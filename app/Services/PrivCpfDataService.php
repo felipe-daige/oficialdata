@@ -88,7 +88,7 @@ class PrivCpfDataService
 
     /**
      * Lembra (persiste durável) os campos de IDENTIDADE PF que o usuário informou numa consulta —
-     * nascimento, filiação, UF de nascimento, UF de domicílio, título eleitoral. Chave por CPF (global, como o
+     * nascimento, sexo, filiação, UF de nascimento, UF de domicílio, título eleitoral. Chave por CPF (global, como o
      * cadastro): resolve 1× e reutiliza pra sempre, no padrão da inscrição municipal. Acessório —
      * nunca derruba a consulta.
      *
@@ -115,6 +115,7 @@ class PrivCpfDataService
         $valores = [
             'nome' => trim((string) ($dados['nome'] ?? '')) ?: null,
             'birthdate' => $birthdate,
+            'sexo' => mb_strtoupper(trim((string) ($dados['sexo'] ?? ''))) ?: null,
             'nome_mae' => trim((string) ($dados['nome_mae'] ?? '')) ?: null,
             'nome_pai' => trim((string) ($dados['nome_pai'] ?? '')) ?: null,
             'uf_nascimento' => strtoupper(trim((string) ($dados['uf_nascimento'] ?? ''))) ?: null,
@@ -131,11 +132,12 @@ class PrivCpfDataService
 
         try {
             DB::statement('
-                INSERT INTO priv_cpf_cadastro (cpf, nome, birthdate, nome_mae, nome_pai, uf_nascimento, uf, titulo_eleitoral, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+                INSERT INTO priv_cpf_cadastro (cpf, nome, birthdate, sexo, nome_mae, nome_pai, uf_nascimento, uf, titulo_eleitoral, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
                 ON CONFLICT (cpf) DO UPDATE SET
                     nome = COALESCE(EXCLUDED.nome, priv_cpf_cadastro.nome),
                     birthdate = COALESCE(EXCLUDED.birthdate, priv_cpf_cadastro.birthdate),
+                    sexo = COALESCE(EXCLUDED.sexo, priv_cpf_cadastro.sexo),
                     nome_mae = COALESCE(EXCLUDED.nome_mae, priv_cpf_cadastro.nome_mae),
                     nome_pai = COALESCE(EXCLUDED.nome_pai, priv_cpf_cadastro.nome_pai),
                     uf_nascimento = COALESCE(EXCLUDED.uf_nascimento, priv_cpf_cadastro.uf_nascimento),
@@ -143,7 +145,7 @@ class PrivCpfDataService
                     titulo_eleitoral = COALESCE(EXCLUDED.titulo_eleitoral, priv_cpf_cadastro.titulo_eleitoral),
                     updated_at = NOW()
             ', [
-                $cpf, $valores['nome'], $valores['birthdate'], $valores['nome_mae'],
+                $cpf, $valores['nome'], $valores['birthdate'], $valores['sexo'], $valores['nome_mae'],
                 $valores['nome_pai'], $valores['uf_nascimento'], $valores['uf'],
                 $valores['titulo_eleitoral'],
             ]);
@@ -166,7 +168,7 @@ class PrivCpfDataService
         }
 
         $linha = PrivCpfCadastro::where('cpf', $cpf)->first([
-            'nome', 'nome_oficial', 'birthdate', 'nome_mae', 'nome_pai', 'uf_nascimento', 'uf', 'titulo_eleitoral',
+            'nome', 'nome_oficial', 'birthdate', 'sexo', 'nome_mae', 'nome_pai', 'uf_nascimento', 'uf', 'titulo_eleitoral',
         ]);
         if (! $linha) {
             return [];
@@ -196,7 +198,7 @@ class PrivCpfDataService
 
         $linhas = PrivCpfCadastro::whereIn('cpf', $normalizados)
             ->get([
-                'cpf', 'nome', 'nome_oficial', 'birthdate', 'nome_mae', 'nome_pai',
+                'cpf', 'nome', 'nome_oficial', 'birthdate', 'sexo', 'nome_mae', 'nome_pai',
                 'uf_nascimento', 'uf', 'titulo_eleitoral',
             ])
             ->keyBy('cpf');
@@ -229,6 +231,7 @@ class PrivCpfDataService
                 $linha->birthdate ? $linha->birthdate->format('Y-m-d') : null
             ),
             'nome_mae' => (string) ($linha->nome_mae ?? ''),
+            'sexo' => (string) ($linha->sexo ?? ''),
             'nome_pai' => (string) ($linha->nome_pai ?? ''),
             'uf_nascimento' => (string) ($linha->uf_nascimento ?? ''),
             'uf' => (string) ($linha->uf ?? ''),

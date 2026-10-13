@@ -347,6 +347,7 @@ class RegularidadeContraparteService
             'total_participantes' => $stale->count(),
             'creditos_cobrados' => 0,
             'tab_id' => $tabId,
+            'origem' => \App\Support\TelaOrigemConsulta::CLEARANCE,
         ]);
 
         $lote->participantes()->attach($stale->pluck('id')->all());

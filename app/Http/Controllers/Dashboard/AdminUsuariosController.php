@@ -174,7 +174,7 @@ class AdminUsuariosController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'sobrenome' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($id)],
-            'telefone' => ['required', 'string', 'max:20'],
+            'telefone' => ['required', 'string', 'max:20', new \App\Rules\TelefoneBr],
             'password' => $passwordRules,
             'empresa' => ['nullable', 'string', 'max:255'],
             'cargo' => ['nullable', 'string', 'max:255'],

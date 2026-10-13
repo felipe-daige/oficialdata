@@ -12,7 +12,7 @@ class EnforceAccountAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->is('app/*') || ! app()->bound(AccountContext::class)) {
+        if (! $request->is('app/*', 'consultas') || ! app()->bound(AccountContext::class)) {
             return $next($request);
         }
 
@@ -55,7 +55,13 @@ class EnforceAccountAccess
             return $this->deny($request, 'Você não tem permissão para acessar este módulo.');
         }
 
-        if ($context->isReadOnly() && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+        // Completar os próprios dados não altera a conta compartilhada. ResolveAccountContext
+        // mantém o ator autenticado nesta rota; a conferência protege contra regressão no swap.
+        $editaProprioPerfil = $name === 'app.perfil.update'
+            && $request->isMethod('PATCH')
+            && (int) $request->user()?->id === (int) $context->actor()->id;
+
+        if ($context->isReadOnly() && ! $editaProprioPerfil && ! in_array($request->method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
             return $this->deny($request, 'Seu acesso é somente para leitura.');
         }
 

@@ -21,6 +21,7 @@ class AccountContext
         'processos' => ['label' => 'Monitoramento processual', 'href' => '/app/processos'],
         'documentos' => ['label' => 'Notas fiscais', 'href' => '/app/notas'],
         'relatorios' => ['label' => 'BI Fiscal', 'href' => '/app/bi/dashboard'],
+        'tarefas' => ['label' => 'Tarefas e equipe', 'href' => '/app/tarefas'],
         'clientes' => ['label' => 'Clientes', 'href' => '/app/clientes'],
     ];
 

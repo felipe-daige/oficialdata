@@ -64,6 +64,18 @@ class AtualizacaoJudicialXlsxBuilder
 
         $this->sheetMemoria($xlsx, $memoria, $form);
         $this->sheetResumo($xlsx, $memoria, $form);
+        if (collect($memoria['linhas'] ?? [])->contains(fn ($l) => ! empty($l['vencimento']))) {
+            $xlsx->addSheet('Parcelas')->larguras(12, 16, 18, 18, 18, 18)
+                ->tituloMarca(ReportTheme::brandName().' — Parcelas e vencimentos')
+                ->subtitulo('Juros simples até cada vencimento, proporcionais aos dias; mês de 30 dias.')
+                ->header(['Parcela', 'Vencimento', 'Valor original', 'Correção', 'Juros', 'A pagar']);
+            foreach ($memoria['linhas'] as $i => $linha) {
+                $xlsx->linha([$i + 1, $this->data($linha['vencimento']),
+                    $this->reais($linha['valor_original_cents']), $this->reais($linha['correcao_cents']),
+                    $this->reais($linha['juros_cents']), $this->reais($linha['subtotal_cents']),
+                ], [], array_fill_keys([2, 3, 4, 5], XlsxReport::FMT_BRL));
+            }
+        }
 
         $xlsx->fechar();
     }

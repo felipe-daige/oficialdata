@@ -39,7 +39,7 @@ class DocsController extends Controller
     {
         return view('api_docs.layout', [
             'view' => 'api_docs.index',
-            'specs' => $this->catalogo->todas(),
+            'specs' => $this->catalogo->publicas(),
             'seo' => [
                 'title' => 'Documentação da API — '.Marca::nome(),
                 'description' => 'Autenticação por Bearer, orçamento antes da cobrança, envelope de resposta '
@@ -52,7 +52,7 @@ class DocsController extends Controller
     /** Doc de UMA fonte. Slug desconhecido é 404 — não existe "quase publicada". */
     public function show(string $slug)
     {
-        $spec = $this->catalogo->porSlug($slug);
+        $spec = $this->catalogo->publicas()[$slug] ?? null;
 
         if ($spec === null) {
             abort(404);
@@ -101,7 +101,6 @@ class DocsController extends Controller
      */
     public function guia(): View
     {
-        $margemPct = (float) config('api.margem_onr_pct', 10.0);
         $registry = app(FonteRegistry::class);
 
         $alvoDoImovel = [
@@ -148,7 +147,7 @@ class DocsController extends Controller
             'host' => Marca::dominioApi(),
             'siteHost' => parse_url((string) config('app.url'), PHP_URL_HOST) ?: 'oficialdata.com.br',
 
-            'margemPct' => rtrim(rtrim(number_format($margemPct, 1, ',', '.'), '0'), ','),
+            'taxasOnr' => (array) config('api.onr_taxas'),
             'ufs' => $ufs,
             // Os extremos pintam de verde e âmbar. Terços da lista ordenada, não faixa fixa em
             // reais: a tabela de emolumento muda por lei estadual, e um corte cravado envelhece.
@@ -162,8 +161,7 @@ class DocsController extends Controller
             'ufsVendaveis' => count($ufs),
             'registroMinimo' => DataBr::formatar((string) config('rpa.onr.registro_minimo')) ?? '01/01/1976',
 
-            'trial' => \App\Support\TrialOferta::maximo(),
-            'trialDias' => (int) config('bonus_qualificacao.validade_dias', 30),
+            'trialDias' => (int) config('trial.validade_dias', 7),
 
             'tetoHora' => $this->catalogo->porSlug('pesquisa-previa-bens')?->limites()['teto_hora'] ?? 50,
             'rateLimit' => (int) config('api.rate_limit.por_minuto', 60),
@@ -177,12 +175,55 @@ class DocsController extends Controller
         ]);
     }
 
-    /**
-     * OpenAPI 3.1 derivado do catálogo, não versionado em disco.
-     *
-     * `JSON_UNESCAPED_*` porque a doc é em português e um `ç` a cada palavra deixa o arquivo
-     * ilegível para quem abre no navegador — que é metade do uso de um OpenAPI.
-     */
+    /** Tabela comercial pública, com valores e faixas derivados do catálogo e da configuração. */
+    public function precosPdf()
+    {
+        $consultas = [];
+        foreach ($this->catalogo->publicas() as $spec) {
+            $consultas[] = [
+                'nome' => $spec->nome(),
+                'slug' => $spec->slug(),
+                'onr' => in_array($spec->chaveFonte(), ['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'], true),
+                'caminho' => $spec->caminho(),
+                'disponivel' => $spec->integravel(),
+                'sobOrcamento' => in_array($spec->chaveFonte(), ['registradores_matricula', 'registradores_certidao'], true),
+                'precos' => $spec->precos(),
+            ];
+        }
+
+        $documentosOnr = [];
+        foreach (['visualizacao' => 'Visualização de Matrícula', 'certidao' => 'Certidão de Inteiro Teor'] as $servico => $nome) {
+            $referencias = [];
+            foreach (\App\Services\Consultas\Cartorio\EmolumentosOnr::ufs() as $uf => $dados) {
+                $valores = array_filter(array_column($dados['municipios'] ?? [], $servico), fn ($valor) => is_numeric($valor) && $valor > 0);
+                $minimo = $valores === [] ? null : (float) min($valores);
+                $referencias[$uf] = [
+                    'minimo' => $minimo,
+                    'maximo' => $valores === [] ? null : (float) max($valores),
+                    'precos' => [$minimo === null ? null : \App\Support\Consultas\PrecoOnr::detalhar($servico === 'visualizacao' ? 'registradores_matricula' : 'registradores_certidao', $minimo, (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48), ['canal' => 'api'])['total']],
+                ];
+            }
+            ksort($referencias);
+            $datas = array_filter(array_column(\App\Services\Consultas\Cartorio\EmolumentosOnr::ufs(), 'medido_em'));
+            $documentosOnr[] = [
+                'nome' => $nome,
+                'referencias' => $referencias,
+                'medidoAte' => $datas === [] ? null : DataBr::formatar(max($datas)),
+            ];
+        }
+
+        return \App\Support\PdfReport::render('api_docs.precos-pdf', [
+            'consultas' => $consultas,
+            'hoje' => HoraBr::agora('d/m/Y'),
+            'base' => Marca::urlApi(),
+            'taxasOnr' => (array) config('api.onr_taxas'),
+            'tarifaApi' => (float) config('api.preco_consulta', 0.40),
+            'documentosOnr' => $documentosOnr,
+            'custoExecucaoOnr' => (float) app(\App\Services\Admin\ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
+        ])->download('oficialdata-precos-api.pdf');
+    }
+
+    /** OpenAPI 3.1 derivado do catálogo, não versionado em disco. */
     public function openapi(Request $request, GeradorOpenApi $gerador): JsonResponse
     {
         return response()->json(

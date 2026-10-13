@@ -33,10 +33,24 @@ class BuscarCarteiraOabJob implements ShouldBeUniqueUntilProcessing, ShouldQueue
         return (string) $this->oabId;
     }
 
+    public function middleware(): array
+    {
+        return [(new \Illuminate\Queue\Middleware\WithoutOverlapping('carteira-oab:'.$this->oabId))->releaseAfter(30)->expireAfter(600)];
+    }
+
     public function handle(CarteiraTribunalOab $carteira): void
     {
         if ($oab = OabMonitorada::find($this->oabId)) {
-            $carteira->buscar($oab);
+            // Conta só de alertas (Gratuito) não busca carteira: cobre a rebusca semanal e
+            // qualquer outro disparo, porque a decisão fica aqui e não em cada chamador.
+            $dono = \App\Models\User::find($oab->user_id);
+            if ($dono !== null && app(\App\Services\Entitlements\EntitlementService::class)->oabSomenteAlertas($dono)) {
+                return;
+            }
+            $resultado = $carteira->buscar($oab);
+            if ($resultado['continuar'] ?? false) {
+                self::dispatch($this->oabId)->delay(now()->addSeconds(5));
+            }
         }
     }
 }

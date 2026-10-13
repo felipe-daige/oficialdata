@@ -30,6 +30,7 @@ class AbasConta
             'processos' => 'Processos',
             'fiscal' => 'Fiscal',
             'consultas' => 'Consultas',
+            'relatorios' => 'Relatórios',
             'notas' => 'Notas fiscais',
             'importacao' => 'Importação',
             'clearance' => 'Clearance',
@@ -43,7 +44,7 @@ class AbasConta
     {
         return match ($familia) {
             self::FINANCEIRO => self::financeiro(),
-            'processos', 'fiscal', 'consultas', 'notas', 'importacao', 'clearance', 'inteligencia' => self::produto($familia),
+            'processos', 'fiscal', 'consultas', 'relatorios', 'notas', 'importacao', 'clearance', 'inteligencia' => self::produto($familia),
             default => self::conta(),
         };
     }
@@ -81,8 +82,8 @@ class AbasConta
         return self::visiveis([
             ['id' => 'saldo', 'label' => 'Saldo e recarga', 'href' => '/app/saldo', 'visivel' => true],
             // Bônus de qualificação: aparece enquanto houver algo a fazer ou acompanhar.
-            ['id' => 'bonus', 'label' => 'Ganhe saldo', 'href' => '/app/ganhe-saldo', 'visivel' => self::bonusVisivel()],
-            ['id' => 'consumo', 'label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'visivel' => true],
+            ['id' => 'bonus', 'label' => 'Solicitar trial', 'href' => '/app/ganhe-saldo', 'visivel' => self::bonusVisivel()],
+            ['id' => 'consumo', 'label' => 'Consumo e benefícios', 'href' => '/app/faixa-comercial', 'visivel' => true],
             ['id' => 'planos', 'label' => 'Planos', 'href' => '/app/planos', 'visivel' => true],
         ]);
     }
@@ -101,6 +102,10 @@ class AbasConta
                 ['nova', 'Nova consulta', ConsultaPorAlvo::entrada()],
                 ['historico', 'Histórico', '/app/consulta/historico'],
                 ['monitoramento', 'Monitoramento', '/app/monitoramento'],
+            ],
+            'relatorios' => [
+                ['novo', 'Novo relatório', '/app/relatorios'],
+                ['historico', 'Histórico', '/app/relatorios/historico'],
             ],
             'fiscal' => [
                 ['notas', 'Notas', self::permiteDestino('/app/notas') ? '/app/notas' : '/app/catalogo'],

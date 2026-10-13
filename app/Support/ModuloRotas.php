@@ -26,6 +26,7 @@ class ModuloRotas
 
     /** @var array<string, list<string>> */
     public const POR_NOME = [
+        'tarefas' => ['app.tarefas', 'app.mensagens'],
         'painel' => ['dashboard', 'app.dashboard', 'app.alertas'],
         'clientes' => ['app.cliente', 'app.clientes', 'app.participante', 'app.participantes'],
         'documentos' => ['app.importacao', 'app.notas', 'app.clearance', 'app.arquivos'],
@@ -44,11 +45,12 @@ class ModuloRotas
 
     /** @var array<string, list<string>> */
     public const POR_CAMINHO = [
+        'tarefas' => ['/app/tarefas', '/app/mensagens'],
         'painel' => ['/app/dashboard', '/app/alertas'],
         'clientes' => ['/app/cliente', '/app/clientes', '/app/participante', '/app/participantes'],
         'documentos' => ['/app/importacao', '/app/notas', '/app/clearance', '/app/arquivos'],
         // /app/score-fiscal responde por app.risk.* — o caminho não denuncia o nome da rota.
-        'consultas' => ['/app/consulta', '/app/consultas', '/app/monitoramento', '/app/score-fiscal', '/app/bens', '/app/investigacao', '/app/relatorios'],
+        'consultas' => ['/consultas', '/app/consulta', '/app/consultas', '/app/monitoramento', '/app/score-fiscal', '/app/bens', '/app/investigacao', '/app/relatorios'],
         'processos' => [
             '/app/processos', '/app/prazos', '/app/vigilancia', '/app/calculos',
             '/app/atualizacao-judicial', '/app/custo-processo',

@@ -212,20 +212,17 @@ class ComercialParametroService
 
         foreach (self::EMOLUMENTOS_REFERENCIA as $praca => $emolumento) {
             foreach ($planos as $plano) {
-                $margemPct = (float) $plano->capability(
-                    'margem_onr_pct',
-                    \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT,
-                );
-                $total = $preco->aplicarMargem($emolumento, $margemPct);
+                $detalhe = \App\Support\Consultas\PrecoOnr::detalhar('registradores_matricula', $emolumento, $custoApi, condicao: \App\Support\Consultas\PrecoOnr::paraPlano('registradores_matricula', $plano->codigo));
+                $total = $detalhe['total'];
 
                 $linhas[] = [
                     'praca' => $praca,
                     'plano' => $plano->nome,
-                    'margem_pct' => $margemPct,
+                    'taxa_servico' => $detalhe['taxa_servico'],
                     'emolumento' => $emolumento,
                     'total' => $total,
                     // O que sobra DEPOIS do repasse e do custo de API — o número que importa.
-                    'margem_real' => round($total - $emolumento - $custoApi, 2),
+                    'margem_real' => round($detalhe['taxa_servico'] + $detalhe['operacional'], 2),
                 ];
             }
         }

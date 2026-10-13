@@ -62,7 +62,61 @@ class AddonService
         );
     }
 
+    /** Preço mensal de 1 OAB extra, em R$ (override comercial > config; 2026-10-08). */
+    public function precoOabExtraReais(): float
+    {
+        $centavos = (int) $this->comercial->valor(
+            'oab_extra_preco_centavos',
+            (int) config('monitoramento_oab.extra.preco_centavos', 1900),
+        );
+
+        return round($centavos / 100, 2);
+    }
+
+    /** Quanto a próxima OAB extra custa HOJE (proporcional ao ciclo), ou `null` sem assinatura ativa. */
+    public function precoOabExtraHoje(User $user): ?float
+    {
+        $sub = $user->accountOwner()->subscription()->where('status', AccountSubscription::STATUS_ATIVA)->first();
+
+        return $sub === null ? null : round($this->precoOabExtraReais() * $this->fracaoRestante($sub), 2);
+    }
+
     // ── Compra / redução ──────────────────────────────────────────────────────
+
+    /**
+     * Define o total de OABs extras da conta (owner). Cobra pró-rata o incremento. Reduzir abaixo
+     * das OABs ativas não é permitido: a OAB já monitorada não pode sumir por uma conta de cabeça.
+     */
+    public function definirOabsExtras(User $user, int $alvo): void
+    {
+        $owner = $user->accountOwner();
+        $alvo = max(0, $alvo);
+
+        DB::transaction(function () use ($owner, $alvo) {
+            $sub = $this->assinaturaAtivaLocked($owner);
+            $atual = (int) $sub->oabs_extras;
+
+            if ($alvo === $atual) {
+                return;
+            }
+            if ($alvo < $atual) {
+                $ativas = \App\Models\OabMonitorada::where('user_id', $owner->id)->where('status', 'ativa')->count();
+                $teto = $this->entitlements->oabsMonitoradasInclusas($owner) - $atual + $alvo;
+                if ($ativas > $teto) {
+                    throw new RuntimeException("Remova OABs antes de reduzir: {$ativas} ativas, limite alvo de {$teto}.");
+                }
+                $sub->oabs_extras = $alvo;
+                $sub->save();
+
+                return;
+            }
+
+            $delta = $alvo - $atual;
+            $this->cobrarProRata($owner, $sub, $this->precoOabExtraReais() * $delta, $delta.' OAB(s) extra(s)');
+            $sub->oabs_extras = $alvo;
+            $sub->save();
+        });
+    }
 
     /** Define o total de assentos extras da conta (owner). Cobra pró-rata o incremento. */
     public function definirAssentosExtras(User $user, int $alvo): void
@@ -142,6 +196,16 @@ class AddonService
                 $sub->assentos_extras = 0;
                 $sub->save();
                 $owner->notify(new AddonSuspensoNotification('assento extra'));
+            }
+        }
+
+        $oabs = (int) $sub->oabs_extras;
+        if ($oabs > 0) {
+            $valor = round($this->precoOabExtraReais() * $oabs, 2);
+            if ($valor > 0 && ! $this->saldo->deduct($owner, $valor, 'addon_renewal', "Renovação mensal: {$oabs} OAB(s) extra(s).", $sub)) {
+                $sub->oabs_extras = 0;
+                $sub->save();
+                $owner->notify(new AddonSuspensoNotification('OAB extra'));
             }
         }
 

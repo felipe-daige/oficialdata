@@ -419,6 +419,13 @@ class RpaClient
         ], (int) config('sigef.timeout', 180));
     }
 
+    public function sigefDetalhesParcela(string $codigoParcela): array
+    {
+        return $this->chamar('post', '/sigef/parcelas/detalhes', [
+            'codigo_parcela' => $codigoParcela,
+        ], (int) config('sigef.timeout', 180));
+    }
+
     /**
      * CRF FGTS direto na CAIXA: situação do empregador e, se REGULAR, o certificado em PDF.
      *
@@ -831,7 +838,6 @@ class RpaClient
             'esperar' => $esperar,
         ], (int) config('rpa.onr.pagar_timeout', 240));
     }
-
 
     /**
      * Cobertura por UF na origem: cartórios alcançados, indisponíveis e VALOR da pesquisa. Grátis.

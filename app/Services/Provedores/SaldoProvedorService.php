@@ -29,6 +29,9 @@ class SaldoProvedorService
 
     public const RIDIGITAL = 'ridigital';
 
+    /** Créditos pré-pagos da API (leitura da matrícula). Saldo derivado: recarga − ledger. */
+    public const OPENAI = 'openai';
+
     /** Origem do número — é o que a tela usa para não vender estimativa como verdade. */
     public const ORIGEM_LIDO = 'lido';
 
@@ -147,6 +150,6 @@ class SaldoProvedorService
     /** @return list<string> */
     public function provedoresComCaixa(): array
     {
-        return [self::INFOSIMPLES, self::RIDIGITAL];
+        return [self::INFOSIMPLES, self::RIDIGITAL, self::OPENAI];
     }
 }

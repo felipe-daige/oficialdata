@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Services\Cartorio;
+
+use App\Jobs\LerMatriculaJob;
+use App\Models\ConsultaResultado;
+use App\Models\MatriculaLeitura;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\SaldoService;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+/**
+ * Compra da leitura da matrícula: autorização, reuso, débito, despacho e estorno.
+ * Spec: docs/produtos/leitura-matricula.md §6.
+ *
+ * 🔴 Guarda de ESTADO, não lock: `UNIQUE (account_id, arquivo_sha256)` é quem garante que o mesmo
+ * documento na mesma conta não é lido nem cobrado duas vezes — inclusive no segundo clique que
+ * chega depois do primeiro terminar. Entre contas não se reusa: o documento é de quem pagou o
+ * emolumento.
+ */
+class LeituraMatriculaService
+{
+    public const TIPO_LANCAMENTO = 'leitura_matricula';
+
+    public const TIPO_ESTORNO = 'leitura_matricula_refund';
+
+    public const FONTES = ['registradores_matricula', 'registradores_certidao'];
+
+    public const MENSAGEM_ESTORNO = 'Não conseguimos ler este documento com segurança. O valor voltou para o seu saldo.';
+
+    /**
+     * Falha do nosso lado (serviço de IA fora, sem crédito, sem chave, erro interno) — não do
+     * documento. O `motivo` gravado é técnico e fica só no banco: o cliente lê uma frase de gente e
+     * recebe o caminho do suporte, sem nome de fornecedor nem detalhe de conta.
+     */
+    public const MENSAGEM_FALHA = 'A leitura não pôde ser feita agora por uma instabilidade na integração com o serviço de leitura. O valor voltou integralmente para o seu saldo. Tente de novo em alguns minutos e, se continuar, fale com a gente pelo WhatsApp.';
+
+    public function __construct(
+        private SaldoService $saldo,
+        private LeituraMatricula $leitor,
+        private AccountService $contas,
+    ) {}
+
+    public static function liberadoPara(?User $ator): bool
+    {
+        if ($ator === null) {
+            return false;
+        }
+
+        return config('cartorio.leitura_matricula.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin;
+    }
+
+    public static function preco(): float
+    {
+        return round((float) config('cartorio.leitura_matricula.preco', 14.90), 2);
+    }
+
+    /**
+     * O documento de matrícula/certidão arquivado no resultado, ou null quando não há o que ler.
+     *
+     * @return array{fonte: string, path: string}|null
+     */
+    public static function documentoDoResultado(ConsultaResultado $resultado): ?array
+    {
+        foreach (self::FONTES as $fonte) {
+            $bloco = data_get($resultado->resultado_dados, $fonte);
+            $path = is_array($bloco) ? (string) ($bloco['comprovante_arquivo'] ?? '') : '';
+            if ($path !== '' && empty($bloco['comprovante_excluido_em']) && ! str_contains($path, '..')) {
+                return ['fonte' => $fonte, 'path' => $path];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Pede a leitura. Devolve a linha nova ou a existente (reuso a R$ 0).
+     *
+     * @throws HttpException 403 (resultado de outra conta / gate) · 404 (sem documento) · 402 (sem saldo)
+     */
+    public function pedir(User $ator, ?int $resultadoId, string $origem = 'resultado', ?string $arquivoPath = null): MatriculaLeitura
+    {
+        abort_unless(in_array($origem, MatriculaLeitura::ORIGENS, true), 422);
+        // O relatório (R2) chama por dentro, já pago; o gate de produto é do botão avulso.
+        if ($origem !== 'relatorio') {
+            abort_unless(self::liberadoPara($ator), 403);
+        }
+
+        $owner = $ator->accountOwner();
+        $accountId = (int) $this->contas->ensureForOwner($owner)->account_id;
+
+        if ($resultadoId !== null) {
+            $resultado = ConsultaResultado::with('lote')->find($resultadoId);
+            // Mesma regra do botão "Ver matrícula (PDF)": o lote é do dono da conta.
+            abort_unless($resultado !== null && (int) $resultado->lote?->user_id === (int) $owner->id, 403);
+            $documento = self::documentoDoResultado($resultado);
+            abort_if($documento === null, 404, 'Este resultado não tem matrícula arquivada.');
+            $arquivoPath = $documento['path'];
+        }
+
+        abort_if($arquivoPath === null || $arquivoPath === '', 404);
+        // O disco é por dono: `comprovantes/{user_id}/...`. Path de outra conta não se lê.
+        abort_unless(str_starts_with($arquivoPath, 'comprovantes/'.$owner->id.'/') && ! str_contains($arquivoPath, '..'), 403);
+        abort_unless(Storage::disk('local')->exists($arquivoPath), 404, 'O documento arquivado não foi encontrado.');
+
+        $sha = hash('sha256', (string) Storage::disk('local')->get($arquivoPath));
+
+        $existente = MatriculaLeitura::where('account_id', $accountId)->where('arquivo_sha256', $sha)->first();
+        if ($existente !== null && ! $existente->semLeitura()) {
+            return $existente;
+        }
+
+        $valor = $origem === 'relatorio' ? 0.0 : self::preco();
+
+        if ($valor > 0 && ! $this->saldo->hasEnough($owner, $valor)) {
+            abort(402, 'Saldo insuficiente para a leitura da matrícula.');
+        }
+
+        try {
+            $leitura = DB::transaction(function () use ($existente, $accountId, $ator, $resultadoId, $arquivoPath, $sha, $valor, $origem, $owner) {
+                $dados = [
+                    'account_id' => $accountId,
+                    'user_id' => $ator->id,
+                    'consulta_resultado_id' => $resultadoId,
+                    'arquivo_path' => $arquivoPath,
+                    'arquivo_sha256' => $sha,
+                    'status' => MatriculaLeitura::STATUS_PENDENTE,
+                    'leitura' => null,
+                    'alertas' => null,
+                    'recusados' => 0,
+                    'motivo' => null,
+                    'valor_cobrado' => $valor,
+                    'saldo_transacao_id' => null,
+                    'estornado_em' => null,
+                    'origem' => $origem,
+                ];
+
+                // Tentativa anterior ilegível/falhou (já estornada): a mesma linha recomeça.
+                $leitura = $existente !== null
+                    ? tap(MatriculaLeitura::whereKey($existente->id)->lockForUpdate()->first())->update($dados)
+                    : MatriculaLeitura::create($dados);
+
+                if ($valor > 0) {
+                    $debito = $this->saldo->debitar($owner, $valor, self::TIPO_LANCAMENTO, 'Leitura da matrícula'.$this->rotuloArquivo($leitura), $leitura);
+                    if ($debito === false) {
+                        abort(402, 'Saldo insuficiente para a leitura da matrícula.');
+                    }
+                    $leitura->update(['saldo_transacao_id' => $debito instanceof SaldoTransacao ? $debito->id : null]);
+                }
+
+                return $leitura;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Corrida de dois cliques: o outro venceu e cobrou. Este devolve a linha dele, R$ 0.
+            return MatriculaLeitura::where('account_id', $accountId)->where('arquivo_sha256', $sha)->firstOrFail();
+        }
+
+        if ($origem === 'relatorio') {
+            // O R2 espera o resultado dentro do próprio job.
+            $this->processar($leitura);
+
+            return $leitura->refresh();
+        }
+
+        LerMatriculaJob::dispatch($leitura->id);
+
+        return $leitura;
+    }
+
+    /** Executa a leitura (no job, ou direto para o R2) e estorna o que não entregou. */
+    public function processar(MatriculaLeitura $leitura): void
+    {
+        $linha = DB::transaction(function () use ($leitura) {
+            $linha = MatriculaLeitura::whereKey($leitura->id)->lockForUpdate()->first();
+            if ($linha === null || $linha->status !== MatriculaLeitura::STATUS_PENDENTE) {
+                return null;
+            }
+            $linha->update(['status' => MatriculaLeitura::STATUS_PROCESSANDO]);
+
+            return $linha;
+        });
+
+        if ($linha === null) {
+            return;
+        }
+
+        try {
+            $saida = $this->leitor->paraConta((int) $linha->account_id, $linha->origem === 'relatorio' ? 'relatorio_imovel' : 'leitura_matricula')
+                ->ler($linha->arquivo_path);
+        } catch (\Throwable $e) {
+            report($e);
+            $saida = ['status' => LeituraMatricula::STATUS_FALHOU, 'leitura' => null, 'recusados' => 0, 'motivo' => 'Erro interno na leitura.', 'medicao' => []];
+        }
+
+        $m = (array) $saida['medicao'];
+        $linha->update([
+            'status' => $saida['status'],
+            'leitura' => $saida['leitura'],
+            'alertas' => $saida['leitura'] !== null ? $this->leitor->alertas($saida['leitura']) : null,
+            'recusados' => (int) $saida['recusados'],
+            'motivo' => $saida['motivo'],
+            'modelo' => $m['modelo'] ?? null,
+            'tokens_entrada' => $m['tokens_entrada'] ?? null,
+            'tokens_saida' => $m['tokens_saida'] ?? null,
+            'custo_reais' => $m['custo_reais'] ?? null,
+            'segundos' => $m['segundos'] ?? null,
+        ]);
+
+        if ($linha->semLeitura()) {
+            $this->estornar($linha);
+        }
+    }
+
+    /** Estorno integral, uma vez só (`estornado_em` é a trava). Leitura parcial nunca fica cobrada. */
+    public function estornar(MatriculaLeitura $leitura): void
+    {
+        DB::transaction(function () use ($leitura) {
+            $linha = MatriculaLeitura::whereKey($leitura->id)->lockForUpdate()->first();
+            if ($linha === null || $linha->estornado_em !== null) {
+                return;
+            }
+
+            $valor = (float) $linha->valor_cobrado;
+            if ($valor > 0 && ($owner = User::find($linha->account?->owner_user_id)) !== null) {
+                $this->saldo->add($owner, $valor, type: self::TIPO_ESTORNO,
+                    description: 'Estorno da leitura da matrícula #'.$linha->id.': documento não lido com segurança',
+                    source: $linha);
+            }
+
+            $linha->update(['estornado_em' => now()]);
+        });
+    }
+
+    private function rotuloArquivo(MatriculaLeitura $leitura): string
+    {
+        $nome = pathinfo($leitura->arquivo_path, PATHINFO_FILENAME);
+
+        return preg_match('/Matricula\s+(\d+)/i', $nome, $m) ? ' '.$m[1] : ' #'.$leitura->id;
+    }
+}

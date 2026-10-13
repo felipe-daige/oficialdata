@@ -106,6 +106,11 @@ class RepositorioDumpRfb
             $partes[] = ['inicio' => $inicio, 'fim' => $fim, 'caminho' => $destino.'.part'.$i];
         }
 
+        // Partes de uma carga anterior que morreu no meio não são reaproveitadas: o arquivo da
+        // origem pode ter mudado. Dentro DESTA chamada, sim — é a retomada.
+        $this->limpar($partes);
+        $this->ultimosErros = [];
+
         for ($tentativa = 1; $tentativa <= $tentativas; $tentativa++) {
             $faltando = array_values(array_filter(
                 $partes,
@@ -116,15 +121,23 @@ class RepositorioDumpRfb
                 break;
             }
 
-            if ($tentativa === $tentativas) {
-                $this->limpar($partes);
-
-                throw new RuntimeException(
-                    "Download de `{$arquivo}` falhou em ".count($faltando)." faixa(s) após {$tentativas} tentativas.",
-                );
-            }
-
             $this->baixarFaixas($url, $faltando);
+        }
+
+        $faltando = array_values(array_filter(
+            $partes,
+            fn (array $p) => ! is_file($p['caminho']) || filesize($p['caminho']) !== ($p['fim'] - $p['inicio'] + 1),
+        ));
+
+        if ($faltando !== []) {
+            $this->limpar($partes);
+
+            // O motivo vai junto: "falhou em 6 faixa(s)" sozinho escondeu por dez dias que a origem
+            // estava ESTRANGULANDO as conexões (206 a ~20 KB/s), não recusando.
+            throw new RuntimeException(
+                "Download de `{$arquivo}` falhou em ".count($faltando)." faixa(s) após {$tentativas} tentativas"
+                .($this->ultimosErros !== [] ? ' — '.implode('; ', array_unique($this->ultimosErros)) : '').'.',
+            );
         }
 
         $this->concatenar($partes, $destino);
@@ -141,23 +154,47 @@ class RepositorioDumpRfb
         return $baixado;
     }
 
-    /** @param list<array{inicio:int,fim:int,caminho:string}> $faixas */
+    /** @var list<string> motivo de cada faixa que não terminou, na última rodada */
+    private array $ultimosErros = [];
+
+    /**
+     * Baixa (ou RETOMA) cada faixa. Parte que já tem bytes continua de onde parou — a origem
+     * estrangula e derruba conexão, e apagar o que veio fazia cada tentativa recomeçar do zero.
+     *
+     * Sem tempo limite TOTAL: download lento mas andando não é falha. O que aborta é ficar abaixo
+     * de `velocidade_minima` por `janela_lenta` segundos — conexão morta de fato.
+     *
+     * @param  list<array{inicio:int,fim:int,caminho:string}>  $faixas
+     */
     private function baixarFaixas(string $url, array $faixas): void
     {
         $multi = curl_multi_init();
         $handles = [];
+        $this->ultimosErros = [];
 
         foreach ($faixas as $faixa) {
-            @unlink($faixa['caminho']);
-            $fh = fopen($faixa['caminho'], 'wb');
+            $esperado = $faixa['fim'] - $faixa['inicio'] + 1;
+            $jaTem = is_file($faixa['caminho']) ? (int) filesize($faixa['caminho']) : 0;
+
+            if ($jaTem > $esperado) {
+                @unlink($faixa['caminho']);
+                $jaTem = 0;
+            }
+
+            if ($jaTem === $esperado) {
+                continue;
+            }
+
+            $fh = fopen($faixa['caminho'], 'ab');
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_FILE => $fh,
-                CURLOPT_RANGE => $faixa['inicio'].'-'.$faixa['fim'],
+                CURLOPT_RANGE => ($faixa['inicio'] + $jaTem).'-'.$faixa['fim'],
                 CURLOPT_USERPWD => config('rfb.origem.token').':',
                 CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_TIMEOUT => (int) config('rfb.origem.timeout', 900),
                 CURLOPT_CONNECTTIMEOUT => 30,
+                CURLOPT_LOW_SPEED_LIMIT => (int) config('rfb.download.velocidade_minima', 10240),
+                CURLOPT_LOW_SPEED_TIME => (int) config('rfb.download.janela_lenta', 120),
                 CURLOPT_FAILONERROR => true,
             ]);
             curl_multi_add_handle($multi, $ch);
@@ -171,7 +208,23 @@ class RepositorioDumpRfb
             }
         } while ($ativos && $status === CURLM_OK);
 
+        $resultado = [];
+        while ($info = curl_multi_info_read($multi)) {
+            $resultado[spl_object_id($info['handle'])] = $info['result'];
+        }
+
         foreach ($handles as [$ch, $fh]) {
+            $codigo = $resultado[spl_object_id($ch)] ?? CURLE_OK;
+
+            if ($codigo !== CURLE_OK) {
+                $this->ultimosErros[] = sprintf(
+                    'HTTP %d, curl %d (%s)',
+                    curl_getinfo($ch, CURLINFO_RESPONSE_CODE),
+                    $codigo,
+                    curl_strerror($codigo),
+                );
+            }
+
             curl_multi_remove_handle($multi, $ch);
             curl_close($ch);
             fclose($fh);

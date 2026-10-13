@@ -47,6 +47,12 @@ class CustoFonte
     private const TABELAS = ['custo_provedor', 'custo_provedor_ciclo', 'custo_provedor_tabela'];
 
     /**
+     * Custo de serviço NOSSO por consulta (captcha resolvido no 2Captcha, por exemplo), que não
+     * passa por provedor pago e por isso o passo 0 zeraria. Vence tudo: é o que sai do caixa hoje.
+     */
+    private const PROPRIO = 'custo_proprio';
+
+    /**
      * Custo em R$ por chamada, ou `null` quando a fonte não está em nenhuma das três tabelas.
      *
      * Sem memo estático de propósito: o custo depende do PROVEDOR de hoje, que é config
@@ -57,6 +63,10 @@ class CustoFonte
     {
         if ($chave === null || $chave === '') {
             return null;
+        }
+
+        if (($proprio = config('advocacia.'.self::PROPRIO.".{$chave}")) !== null) {
+            return max(0.0, (float) $proprio);
         }
 
         // 🔴 O custo é o do provedor de HOJE, não o de quem mediu. Fonte que migrou para robô nosso
@@ -80,10 +90,19 @@ class CustoFonte
         // fatura. O atalho serve só para fonte de UMA etapa, onde "direta liberada" já significa
         // "não sobra chamada paga nenhuma" (`certidao_stj`, `certidao_trf`, `certidao_mpf`: sem
         // linha em `custo_provedor_ciclo`).
+        //
+        // Exceção (2026-10-06): quando o PEDIDO também saiu da revenda — a direta declara
+        // `protocoloDiretoConfigurado()` (SAJ do TJSP/TJMS, desde 2026-09-11) —, o ciclo não tem
+        // mais chamada paga e o custo é o da direta. O eproc do TJSP não declara: o pedido dele
+        // depende da sessão gov.br viva e volta à revenda quando ela cai.
         $temCustoDeCiclo = config("advocacia.custo_provedor_ciclo.{$chave}") !== null;
 
         $direta = \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
-        if (! $temCustoDeCiclo && $direta !== null
+        $cicloTodoDireto = $temCustoDeCiclo && $direta !== null
+            && ($fonteDireta = app(\App\Services\Consultas\FonteRegistry::class)->get($direta)) !== null
+            && method_exists($fonteDireta, 'protocoloDiretoConfigurado')
+            && $fonteDireta->protocoloDiretoConfigurado();
+        if ((! $temCustoDeCiclo || $cicloTodoDireto) && $direta !== null
             && in_array($direta, (array) config('advocacia.fontes_publicas_liberadas', []), true)) {
             $custoDireta = config("advocacia.custo_provedor.{$direta}");
 
@@ -133,6 +152,9 @@ class CustoFonte
 
     public static function tabela(?string $chave): ?string
     {
+        if ($chave !== null && $chave !== '' && config('advocacia.'.self::PROPRIO.".{$chave}") !== null) {
+            return self::PROPRIO;
+        }
         if ($chave === null || $chave === '' || ! self::provedorCobra($chave)) {
             return null;
         }
@@ -176,7 +198,7 @@ class CustoFonte
     {
         $custos = [];
 
-        foreach (self::TABELAS as $tabela) {
+        foreach ([self::PROPRIO, ...self::TABELAS] as $tabela) {
             foreach (array_keys((array) config("advocacia.{$tabela}", [])) as $chave) {
                 // Passa por `de()`, não pelo valor cru: a fonte que migrou para robô nosso entra na
                 // faixa como R$ 0,00, que é o que ela custa e o que a fatura vai mostrar.

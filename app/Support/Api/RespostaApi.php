@@ -69,7 +69,7 @@ class RespostaApi
 
         return [
             'code' => $code,
-            'code_message' => $codeMessage,
+            'code_message' => \App\Support\MensagemPublica::neutralizar($codeMessage),
             'header' => [
                 // Invariante 4: toda resposta declara se foi faturada — inclusive a que falhou.
                 // `false` estrito, nunca `null`: a camada de saúde lê `null` como NÃO faturado, e
@@ -87,7 +87,7 @@ class RespostaApi
             'data_count' => count($data),
             'data' => $data,
             'site_receipts' => array_values($siteReceipts),
-            'errors' => array_values($errors),
+            'errors' => array_values(array_map(\App\Support\MensagemPublica::neutralizar(...), $errors)),
         ];
     }
 

@@ -43,13 +43,13 @@ class EnviarBonusQualificacaoRequest extends FormRequest
         return $regras + [
             'site_ou_instagram' => ['nullable', 'string', 'max:200'],
             'resolver_agora' => ['required', 'string', 'max:1000'],
-            'reuniao_data' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$primeiro, 'before_or_equal:'.$ultimo,
+            'reuniao_data' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:'.$primeiro, 'before_or_equal:'.$ultimo,
                 function (string $attr, mixed $valor, \Closure $falha) {
                     if (CarbonImmutable::createFromFormat('!Y-m-d', (string) $valor, HoraBr::FUSO)?->isWeekend()) {
                         $falha('Escolha um dia útil, de segunda a sexta.');
                     }
                 }],
-            'reuniao_hora' => ['required', Rule::in((array) config('bonus_qualificacao.reuniao_horarios'))],
+            'reuniao_hora' => ['nullable', Rule::in((array) config('bonus_qualificacao.reuniao_horarios'))],
         ];
     }
 
@@ -57,7 +57,9 @@ class EnviarBonusQualificacaoRequest extends FormRequest
     public function respostas(): array
     {
         $dados = $this->validated();
-        $dados['reuniao_sugerida'] = $dados['reuniao_data'].' '.$dados['reuniao_hora'];
+        if (filled($dados['reuniao_data'] ?? null) && filled($dados['reuniao_hora'] ?? null)) {
+            $dados['reuniao_sugerida'] = $dados['reuniao_data'].' '.$dados['reuniao_hora'];
+        }
         unset($dados['reuniao_data'], $dados['reuniao_hora']);
 
         return $dados;

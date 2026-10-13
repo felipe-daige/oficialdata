@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Fonte única do domínio público e dos endereços de e-mail institucionais.
+ * Fonte única da identidade pública, do domínio e dos endereços de e-mail institucionais.
  *
  * Antes desta classe o domínio estava escrito à mão em ~20 lugares (constantes `BASE_URL`,
  * canonicals do AuthController, JSON-LD das blades, rodapé de PDF, robots.txt). Trocar de
@@ -111,6 +111,12 @@ final class Marca
     public static function nome(): string
     {
         return (string) config('app.name', 'OficialData');
+    }
+
+    /** CNPJ da pessoa jurídica responsável pela OficialData. */
+    public static function cnpj(): string
+    {
+        return '63.112.970/0001-07';
     }
 
     /** Canal público de contato (LGPD, comercial, rodapé). */

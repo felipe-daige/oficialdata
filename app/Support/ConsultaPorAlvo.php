@@ -35,7 +35,7 @@ class ConsultaPorAlvo
      */
     public static function entrada(?User $user = null): string
     {
-        return self::liberadaPara($user ?? self::ator()) ? '/app/consultas/alvos' : '/app/consultas';
+        return self::liberadaPara($user ?? self::ator()) ? '/consultas' : '/app/consultas';
     }
 
     private static function ator(): ?User

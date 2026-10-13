@@ -55,6 +55,22 @@ class ExecutarConsultaController extends Controller
 
     public function __invoke(Request $request, string $slug): JsonResponse
     {
+        if (! in_array($this->catalogo->porSlug($slug)?->chaveFonte(), ['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'], true)) {
+            return $this->executar($request, $slug);
+        }
+
+        $conta = Auth::guard('sanctum')->user();
+
+        try {
+            return \Illuminate\Support\Facades\Cache::lock('api:consulta:conta:'.$conta->id, 120)
+                ->block(5, fn () => $this->executar($request, $slug));
+        } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            return RespostaApi::erroTransporte(429, 'Outra consulta está sendo aceita nesta conta. Tente novamente.', [], $request);
+        }
+    }
+
+    private function executar(Request $request, string $slug): JsonResponse
+    {
         $spec = $this->catalogo->porSlug($slug);
         $chaveFonte = $spec?->chaveFonte();
 
@@ -354,6 +370,10 @@ class ExecutarConsultaController extends Controller
             // tier — quem integra é revendedor e precisa de margem própria em cima da nossa. Tem de
             // estar nos DOIS controllers: orçamento que não bate com a fatura é pior que não orçar.
             'canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API,
+            '_preco_onr' => [$spec->chaveFonte() => \App\Support\Consultas\PrecoOnr::condicao($spec->chaveFonte(), [
+                'user_id' => (int) $dono->id,
+                'canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API,
+            ])],
         ]);
     }
 }

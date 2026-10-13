@@ -23,11 +23,24 @@ final class EixoFranquia
 
     public const CERTIDOES = 'certidoes';
 
+    /**
+     * Cesta "Protesto e dívida ativa" (repasse de 2026-10-08): fontes de `advocacia.cesta_protesto_divida`,
+     * 1 unidade cada, com cota própria — não gastam as consultas nem as certidões.
+     */
+    public const PROTESTO_DIVIDA = 'protesto_divida';
+
+    /** Todos os eixos com cota, na ordem em que a tela os mostra. */
+    public const TODOS = [self::CONSULTAS, self::CERTIDOES, self::PROTESTO_DIVIDA];
+
     /** Teto de custo (R$) para uma certidão contar no eixo de certidões. */
     public const CUSTO_MAX_CERTIDAO = 0.05;
 
-    public static function de(string $chave): ?string
+    public static function de(string $chave, bool $ordinarias = false): ?string
     {
+        if ($ordinarias) {
+            return \App\Support\Planos\EscadaPlanos::ordinaria($chave) ? self::CONSULTAS : null;
+        }
+
         // Emolumento de cartório é dinheiro de terceiro: nunca incluso em cota.
         if (AcordoComercial::ehRepasse($chave)) {
             return null;
@@ -36,6 +49,10 @@ final class EixoFranquia
         // Fonte sensível fica com o piso de R$ 1,00, dentro ou fora de cota.
         if (AcordoComercial::ehSensivel($chave)) {
             return null;
+        }
+
+        if (in_array($chave, (array) config('advocacia.cesta_protesto_divida', []), true)) {
+            return self::PROTESTO_DIVIDA;
         }
 
         if (config("consultas.fonte_etapa.{$chave}") !== 'certidoes_judiciais') {
@@ -50,11 +67,18 @@ final class EixoFranquia
     }
 
     /**
-     * Certidão barata conta 1 por célula; consulta (inclusive a certidão cara) usa o peso por
-     * custo. Fora de eixo devolve o peso também — ninguém reserva célula sem eixo.
+     * Certidão barata e item da cesta de protesto/dívida contam 1 por célula; consulta (inclusive
+     * a certidão cara) usa o peso por custo. Fora de eixo devolve o peso também — ninguém reserva
+     * célula sem eixo.
      */
-    public static function unidades(string $chave): int
+    public static function unidades(string $chave, bool $ordinarias = false): int
     {
-        return self::de($chave) === self::CERTIDOES ? 1 : PesoConsulta::de($chave);
+        if ($ordinarias) {
+            return 1;
+        }
+
+        return in_array(self::de($chave), [self::CERTIDOES, self::PROTESTO_DIVIDA], true)
+            ? 1
+            : PesoConsulta::de($chave);
     }
 }

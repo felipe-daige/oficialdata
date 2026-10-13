@@ -6,25 +6,10 @@ use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 
 /**
- * Margem % sobre repasse ONR (emolumento de cartório + custo de API), pelo tier de assinatura do
- * comprador — escada decidida em 2026-08-21 e revista em 2026-09-02: Corporativo (R$3.000/mês)
- * **0%** · Escritório (R$1.200) 10% · Equipe (R$799) 15% · demais planos 25%. O topo é repasse
- * PURO: emolumento, busca e visualização saem pelo custo da origem, e a receita vem da assinatura. Vive em `SubscriptionPlan.capabilities.margem_onr_pct`
- * (mesma mecânica de `desconto_pct`), editável em `/app/admin/planos` sem deploy.
- *
- * Fonte única para as 3 fontes de preço dinâmico do ONR (`PesquisaPreviaBensFonte`,
- * `RegistradoresMatriculaFonte`, `RegistradoresCertidaoFonte`) — nenhuma resolve o tier sozinha.
- *
- * 🔴 **Há DOIS eixos, e o canal vence o tier.** Desde 2026-09-01 a venda que entra pela API paga
- * uma margem única (`config('api.margem_onr_pct')`, 10%), qualquer que seja o plano — quem integra
- * não é consumidor final, é revendedor, e precisa de margem própria em cima da nossa. Sem esse eixo
- * o parceiro caía nos 25% do "demais" (ele costuma chegar sem assinatura), pagando MAIS que o
- * cliente Corporativo da tela — o inverso do que se quer de um canal de revenda.
- *
- * 🔴 Deliberadamente SEPARADA de `EntitlementService::descontoPercentual()`: aquele desconto nunca
- * incide em `FontePrecoDinamico` (o emolumento é repasse, descontar sairia do nosso caixa — ver
- * docblock de `descontoPercentual`). Este é outro eixo: a MARGEM que cobramos por cima do repasse,
- * que também varia por tier, mas por número próprio.
+ * Resolver percentual compartilhado das demais fontes de repasse e compatibilidade histórica.
+ * Desde 09/10/2026, Pesquisa Prévia, Visualização e Inteiro Teor usam PrecoOnr:
+ * taxas fixas por produto/canal, sem desconto automático.
+ * A capability margem_onr_pct continua valendo nas outras fontes, sem reajuste nesta frente.
  */
 final class MargemOnrResolver
 {
@@ -43,7 +28,7 @@ final class MargemOnrResolver
      *
      * Dois eixos, nesta ordem:
      *
-     * 1. **Canal.** `$alvo['canal'] = 'api'` paga `config('api.margem_onr_pct')`, sem olhar plano.
+     * 1. **Canal.** `$alvo['canal'] = 'api'` usa o percentual fixo de `api.margem_onr_pct`.
      *    Posto pelos dois controllers da API — o que ORÇA e o que COBRA, e os dois porque orçamento
      *    que não bate com a fatura é pior que não orçar.
      * 2. **Tier**, o caminho da tela: `$alvo['user_id']` é injetado por
@@ -58,9 +43,12 @@ final class MargemOnrResolver
         }
 
         if (($alvo['canal'] ?? null) === self::CANAL_API) {
-            // Clampado como o do tier: config é editável por env, e margem negativa venderia
-            // abaixo do emolumento — prejuízo silencioso, do tipo que só aparece no fechamento.
-            return max(0.0, min(100.0, (float) config('api.margem_onr_pct', 10.0)));
+            // O servidor congela a margem no alvo para o job não recalcular após outro pedido.
+            if (isset($alvo['_margem_onr_pct'])) {
+                return max(0.0, min(100.0, (float) $alvo['_margem_onr_pct']));
+            }
+
+            return max(0.0, min(100.0, (float) config('api.margem_onr_pct', 20.0)));
         }
 
         $userId = $alvo['user_id'] ?? null;

@@ -47,7 +47,35 @@ class CertidaoLoteProntoNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        // E-mail sempre; WhatsApp é paralelo e o próprio canal decide se manda (opt-out do cliente).
+        return ['mail', \App\Notifications\Channels\WhatsappChannel::class];
+    }
+
+    /**
+     * Aviso do lote no WhatsApp: só texto com a lista e o link. Vários PDFs viram várias
+     * mensagens soltas no celular; o kit completo continua no e-mail e no resultado.
+     */
+    public function toWhatsapp(object $notifiable): \App\Support\Whatsapp\AvisoWhatsapp
+    {
+        $nome = trim((string) strtok((string) ($notifiable->name ?? ''), ' '));
+        $quantidade = count($this->itens);
+
+        $linhas = [
+            ($nome !== '' ? "Olá, {$nome}. " : 'Olá. ')
+                .($quantidade === 1 ? 'Sua certidão ficou pronta.' : "Suas {$quantidade} certidões ficaram prontas."),
+            '',
+        ];
+        foreach ($this->itens as $item) {
+            $linhas[] = '- '.$item['nome'].(filled($item['status']) ? ': '.$item['status'] : '');
+        }
+        $linhas[] = '';
+        $linhas[] = 'Os documentos foram por e-mail e ficam guardados no Meus Arquivos.';
+        $linhas[] = 'Ver o resultado: '.url(route('app.consulta.lote.show', $this->loteId, false));
+
+        return new \App\Support\Whatsapp\AvisoWhatsapp(
+            chave: 'certidao-lote:'.$this->loteId,
+            texto: implode("\n", $linhas),
+        );
     }
 
     public function toMail(object $notifiable): MailMessage

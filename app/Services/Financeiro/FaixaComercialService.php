@@ -113,7 +113,8 @@ class FaixaComercialService
 
         return [
             'quantidade' => $quantidade,
-            'unitario' => $this->precos->porVarreduraDe($user),
+            'unitario' => $this->precos->precoMonitoramentoDe($user),
+            'unidade' => $this->precos->unidadeDe($user),
             'mensal_estimado' => $this->precos->mensalEstimadoDe($user),
         ];
     }

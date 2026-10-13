@@ -33,7 +33,7 @@ class FranquiaNotifier
     {
         $franquia = FranquiaConsumo::paraUsuario($user->id);
 
-        foreach (['consultas', 'certidoes', 'processos'] as $eixo) {
+        foreach (['consultas', 'certidoes', 'protesto_divida', 'processos'] as $eixo) {
             $this->avisarEixo($user, $eixo, $franquia[$eixo], $franquia['renova_em']);
         }
     }
@@ -68,6 +68,7 @@ class FranquiaNotifier
         $nome = match ($eixo) {
             'consultas' => 'consultas',
             'certidoes' => 'certidões de tribunais',
+            'protesto_divida' => 'pesquisas de protesto e dívida ativa',
             default => 'processos monitorados',
         };
 

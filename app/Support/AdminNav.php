@@ -32,11 +32,13 @@ final class AdminNav
                 'fontes' => ['Catálogo e saúde', '/app/admin/fontes'],
                 'pendencias-fontes' => ['Consultas penduradas', '/app/admin/pendencias-fontes'],
                 'tempos-fontes' => ['Tempo por fonte', '/app/admin/fontes/tempos'],
+                'tjgo-teste' => ['Teste TJGO', '/app/admin/tjgo'],
             ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/planos', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
-                'qualificacoes' => ['Bônus de qualificação', '/app/admin/qualificacoes'],
+                'comparativo-planos' => ['Comparativo de planos', '/app/admin/comparativo-planos'],
+                'qualificacoes' => ['Pedidos de trial', '/app/admin/qualificacoes'],
                 'kits' => ['Kits', '/app/admin/kits'],
                 'parametros' => ['Parâmetros', '/app/admin/comercial'],
                 'cadastro' => ['Cadastro', '/app/admin/cadastro'],
@@ -58,6 +60,7 @@ final class AdminNav
             'sistema' => ['rotulo' => 'Sistema', 'href' => '/app/admin/armazenamento', 'filhos' => [
                 'armazenamento' => ['Armazenamento', '/app/admin/armazenamento'],
                 'mapas' => ['Mapas e geolocalização', '/app/admin/mapas'],
+                'bases-locais' => ['Bases locais', '/app/admin/bases-locais'],
                 'auditoria' => ['Auditoria', '/app/admin/auditoria'],
                 'novidades' => ['Novidades', '/app/admin/novidades'],
             ]],

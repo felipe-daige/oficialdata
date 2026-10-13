@@ -12,6 +12,9 @@ class SubscriptionPlan extends Model
 
     public const CODIGO_PERSONALIZADO = 'personalizado';
 
+    /** Códigos da oferta vigente; registros de trial, acordo e históricos ficam fora da vitrine. */
+    public const CODIGOS_VITRINE = ['free', 'essencial', 'profissional', 'escritorio', 'corporativo'];
+
     protected $table = 'subscription_plans';
 
     protected $fillable = [
@@ -72,7 +75,7 @@ class SubscriptionPlan extends Model
      */
     public static function allActive(): \Illuminate\Support\Collection
     {
-        $rows = static::where('is_active', true)->where('codigo', '!=', self::CODIGO_PERSONALIZADO)->orderBy('ordem')->get();
+        $rows = static::where('is_active', true)->whereIn('codigo', self::CODIGOS_VITRINE)->orderBy('ordem')->get();
 
         if ($rows->isNotEmpty()) {
             return $rows->toBase();

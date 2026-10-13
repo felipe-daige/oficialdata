@@ -20,7 +20,9 @@ use App\Models\User;
 final class SolicitanteConta
 {
     /**
-     * Preenche `cpf_solicitante` e `nome_solicitante` que ainda não vieram no alvo.
+     * Preenche `cpf_solicitante`, `nome_solicitante`, `email_solicitante` e
+     * `telefone_solicitante` que ainda não vieram no alvo. E-mail e telefone entraram com a CND
+     * Municipal de São Bernardo do Campo/SP (2026-09-30), que exige os quatro do requerente.
      *
      * @param  array<string, mixed>  $alvo
      * @return array<string, mixed>
@@ -29,12 +31,14 @@ final class SolicitanteConta
     {
         $faltaCpf = empty($alvo['cpf_solicitante']);
         $faltaNome = empty($alvo['nome_solicitante']);
+        $faltaEmail = empty($alvo['email_solicitante']);
+        $faltaTelefone = empty($alvo['telefone_solicitante']);
 
-        if (($userId ?? 0) <= 0 || (! $faltaCpf && ! $faltaNome)) {
+        if (($userId ?? 0) <= 0 || (! $faltaCpf && ! $faltaNome && ! $faltaEmail && ! $faltaTelefone)) {
             return $alvo;
         }
 
-        $user = User::query()->whereKey($userId)->first(['id', 'cpf', 'name', 'sobrenome']);
+        $user = User::query()->whereKey($userId)->first(['id', 'cpf', 'name', 'sobrenome', 'email', 'telefone']);
 
         if ($user === null) {
             return $alvo;
@@ -48,6 +52,15 @@ final class SolicitanteConta
 
         if ($faltaNome && $nome !== '') {
             $alvo['nome_solicitante'] = $nome;
+        }
+
+        if ($faltaEmail && ! empty($user->email)) {
+            $alvo['email_solicitante'] = (string) $user->email;
+        }
+
+        $telefone = preg_replace('/\D/', '', (string) $user->telefone);
+        if ($faltaTelefone && $telefone !== '') {
+            $alvo['telefone_solicitante'] = $telefone;
         }
 
         return $alvo;

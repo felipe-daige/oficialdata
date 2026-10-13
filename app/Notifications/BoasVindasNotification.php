@@ -33,13 +33,13 @@ class BoasVindasNotification extends Notification implements ShouldQueue
             ->greeting('Bem-vindo, '.$notifiable->name.'.')
             ->line('Sua conta gratuita está no ar, **sem cartão e sem cobrança automática**.')
             ->line(Blocos::hero(
-                'até '.Blocos::brl($this->bonusMaximo),
-                'Saldo grátis para testar',
-                'Responda algumas perguntas e converse com a gente',
+                config('trial.validade_dias').' dias',
+                'Trial Empresarial após aprovação',
+                'Responda o formulário e aguarde a aprovação manual',
                 Blocos::VERDE
             ))
-            ->action('Ganhar meu saldo', url('/app/ganhe-saldo'))
-            ->line('Confirme seu e-mail antes: o saldo é liberado para contas com e-mail confirmado.')
+            ->action('Solicitar trial', url('/app/ganhe-saldo'))
+            ->line('Confirme seu e-mail para solicitar o trial. A aprovação não concede saldo.')
             ->line('## Por onde começar')
             ->line(Blocos::passos([
                 ['Consulte um CNPJ', 'Um cliente ou fornecedor. Sai o Score Fiscal com certidões, situação cadastral e regime tributário.'],

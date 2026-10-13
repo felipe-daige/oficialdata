@@ -71,7 +71,7 @@ final class SystemCriticalError
 
     public function buildSupportUrl(array $context = []): string
     {
-        $baseUrl = (string) config('support.whatsapp_url', 'https://wa.me/5567999844366');
+        $baseUrl = (string) config('support.whatsapp_url', 'https://wa.me/551151042175');
         $message = $this->buildSupportMessage($context);
         $separator = str_contains($baseUrl, '?') ? '&' : '?';
 

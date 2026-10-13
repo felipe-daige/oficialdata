@@ -10,6 +10,7 @@ use App\Models\Cliente;
 use App\Models\Participante;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
+use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
 use App\Support\VinculoParticipante;
@@ -56,7 +57,7 @@ class ClienteController extends Controller
             ? $resumoService->mapaRegularidadeCliente((int) $user->id)
             : ['consultados' => [], 'porRegularidade' => [], 'ultimaPorDoc' => []];
 
-        $ids = Cliente::where('user_id', $user->id)
+        $query = Cliente::where('user_id', $user->id)
             ->where('is_empresa_propria', false)
             ->when($importacao !== '', fn ($query) => $query->whereIn(
                 'id',
@@ -70,24 +71,14 @@ class ClienteController extends Controller
                 }
             })
             ->when($tipo !== '', fn ($query) => $query->where('tipo_pessoa', $tipo))
-            ->when($busca !== '', function ($query) use ($busca) {
-                $documento = Documento::normalizar($busca);
-
-                $query->where(function ($sub) use ($busca, $documento) {
-                    $sub->where('razao_social', 'ilike', "%{$busca}%")
-                        ->orWhere('nome', 'ilike', "%{$busca}%");
-
-                    if ($documento !== '') {
-                        $sub->orWhere('documento', 'like', "%{$documento}%");
-                    }
-                });
-            })
             ->when($regime !== '', fn ($query) => $query->where('regime_tributario', 'ilike', $regime))
             ->when($situacao !== '', fn ($query) => $query->where('situacao_cadastral', 'ilike', $situacao))
             ->when($uf !== '', fn ($query) => $query->where('uf', $uf))
             ->when($regularidade !== null || $statusConsulta !== null, fn ($query) => $resumoService
-                ->aplicarFiltroRegularidadeCliente($query, $regularidade, $statusConsulta, $mapaRegularidade))
-            ->pluck('id');
+                ->aplicarFiltroRegularidadeCliente($query, $regularidade, $statusConsulta, $mapaRegularidade));
+
+        // Mesma busca da lista — "selecionar todos" não pode marcar quem a tela não mostra.
+        $ids = BuscaAlvos::filtrarLista($query, $busca, BuscaAlvos::COLUNAS_LISTA_CLIENTE)->pluck('id');
 
         return response()->json([
             'success' => true,
@@ -117,10 +108,10 @@ class ClienteController extends Controller
                     Rule::unique('clientes', 'documento')
                         ->where(fn ($query) => $query->where('user_id', Auth::id())),
                 ],
-                'telefone' => 'nullable|string|max:20',
+                'telefone' => ['nullable', 'string', 'max:20', new \App\Rules\TelefoneBr],
                 'email' => 'nullable|email|max:255',
                 'uf' => 'nullable|string|size:2',
-                'cep' => 'nullable|string|max:9',
+                'cep' => ['nullable', 'string', 'regex:/^\d{5}-?\d{3}$/'],
                 'municipio' => 'nullable|string|max:255',
                 // Campos compartilhados PJ/PF
                 'nome_fantasia' => 'nullable|string|max:255',
@@ -342,10 +333,10 @@ class ClienteController extends Controller
                         ->where(fn ($query) => $query->where('user_id', $user->id))
                         ->ignore($cliente->id),
                 ],
-                'telefone' => 'nullable|string|max:20',
+                'telefone' => ['nullable', 'string', 'max:20', new \App\Rules\TelefoneBr],
                 'email' => 'nullable|email|max:255',
                 'uf' => 'nullable|string|size:2',
-                'cep' => 'nullable|string|max:9',
+                'cep' => ['nullable', 'string', 'regex:/^\d{5}-?\d{3}$/'],
                 'municipio' => 'nullable|string|max:255',
                 // Campos compartilhados PJ/PF
                 'nome_fantasia' => 'nullable|string|max:255',

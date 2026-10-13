@@ -20,6 +20,13 @@ class CatalogoFontesAvulsas
 {
     private array $acordosMemo = [];
 
+    private array $capsMemo = [];
+
+    private function capsPara(?int $userId): array
+    {
+        return $this->capsMemo[$userId ?? 0] ??= \App\Support\Planos\EscadaPlanos::caps($userId);
+    }
+
     private function regraComercial(string $chave, ?int $userId): array
     {
         $id = $userId ?? 0;
@@ -70,6 +77,13 @@ class CatalogoFontesAvulsas
                     }
                 }
             }
+        }
+
+        $caps = $this->capsPara($userId);
+        if (($caps['escada_ordinarias'] ?? false) && isset($caps['extraordinarias_margem_centavos'])
+            && ! isset($this->acordosMemo[$id]['fontes'][$chave])
+            && ! \App\Support\Consultas\AcordoComercial::ehRepasse($chave)) {
+            return ['modo' => 'ordinarias', 'margem_centavos' => $caps['extraordinarias_margem_centavos']];
         }
 
         return \App\Support\Consultas\AcordoComercial::regra($this->acordosMemo[$id], $chave);
@@ -418,6 +432,11 @@ class CatalogoFontesAvulsas
         $tipoPessoa = $tipoPessoa !== null ? strtoupper($tipoPessoa) : null;
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
         $fatorPlano = (100.0 - $descontoPlano) / 100;
+        $usuario = $userId !== null ? \App\Models\User::find($userId) : null;
+        $pricing = app(\App\Services\PricingCatalogService::class);
+        $capGratuito = $usuario !== null && $pricing->gratuitoCapSeAplica($usuario)
+            ? $pricing->gratuitoCapStatus($usuario)
+            : null;
         $out = [];
         foreach ((array) config('advocacia.grupos', []) as $chaveGrupo => $grupo) {
             $fontes = [];
@@ -523,6 +542,7 @@ class CatalogoFontesAvulsas
                 $fontes[] = [
                     'chave' => $chave,
                     'incluso_no_plano' => $inclusoNoCard,
+                    'cap_gratuito' => $precoAnunciado <= 0.0 ? $capGratuito : null,
                     'nome' => \App\Support\NomeFonte::de($chave),
                     // Preço que o card ANUNCIA: já com o desconto do plano do usuário logado (ou o
                     // piso fixo do plano, para fonte elegível), para não prometer R$ 1,00 na vitrine
@@ -537,9 +557,9 @@ class CatalogoFontesAvulsas
                     // `peso_label` fica NULO no peso 1 de propósito — é a esmagadora maioria do
                     // catálogo, e um rótulo "consome 1" em cada card seria ruído que ensina o
                     // usuário a ignorar justamente o aviso que importa.
-                    'peso' => $peso = \App\Support\Consultas\EixoFranquia::unidades($chave),
+                    'peso' => $peso = \App\Support\Consultas\EixoFranquia::unidades($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true)),
                     // Fonte fora das duas cotas (repasse, sensível) não consome franquia nenhuma.
-                    'peso_label' => $peso > 1 && \App\Support\Consultas\EixoFranquia::de($chave) !== null
+                    'peso_label' => $peso > 1 && \App\Support\Consultas\EixoFranquia::de($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true)) !== null
                         ? "Consome {$peso} consultas da franquia" : null,
                     // Percentual DERIVADO da razão preco/preco_cheio (não do `desconto_pct` bruto):
                     // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do
@@ -610,6 +630,10 @@ class CatalogoFontesAvulsas
      */
     public function marcaOrgao(string $chave): array
     {
+        if (\App\Support\RegistroImoveisApresentacao::fonte($chave)) {
+            return \App\Support\RegistroImoveisApresentacao::marca();
+        }
+
         $chaveMarca = config("orgaos.por_fonte.{$chave}");
         $marca = is_string($chaveMarca)
             ? config("orgaos.marcas.{$chaveMarca}", [])
@@ -774,6 +798,17 @@ class CatalogoFontesAvulsas
             $alvo['user_id'] = $userId;
         }
         $regra = $this->regraComercial($chave, $userId);
+        if ($regra['modo'] === 'ordinarias' && $this->gratuitaNaTabela($chave)) {
+            return 0.0;
+        }
+        if ($regra['modo'] === 'ordinarias' && ($alvo['canal'] ?? null) !== \App\Support\Consultas\MargemOnrResolver::CANAL_API) {
+            $custo = config("advocacia.custo_maximo.{$chave}") ?? \App\Support\Consultas\CustoFonte::de($chave);
+            if ($custo !== null) {
+                return \App\Support\Planos\EscadaPlanos::comImpostos((float) $custo + (int) $regra['margem_centavos'] / 100);
+            }
+
+            return $this->precoBaseDe($chave, $alvo, $userId);
+        }
         if ($regra['modo'] === 'cortesia') {
             return 0.0;
         }
@@ -788,9 +823,15 @@ class CatalogoFontesAvulsas
             }
             $custo = \App\Support\Consultas\CustoFonte::de($chave);
             if ($custo !== null) {
-                return round($custo, 2);
+                // `fator` = imposto e taxa da venda, quando o acordo os inclui no custo.
+                return round($custo * ($regra['fator'] ?? 1.0), 2);
             }
         }
+        // ONR possui taxa por produto/canal; não usa o desconto das consultas ordinárias.
+        if (in_array($chave, \App\Support\Consultas\PrecoOnr::FONTES, true)) {
+            return $this->precoBaseDe($chave, $alvo, $userId);
+        }
+
         // Custo + margem do plano (`margem_avulsa`). Canal API e fonte inclusa no plano seguem
         // pelo `precoBaseDe()`: o preço único do canal vence o tier, e inclusão é R$ 0. Custo
         // desconhecido também cai lá — nunca vira margem sobre zero.
@@ -803,6 +844,20 @@ class CatalogoFontesAvulsas
             && ! $this->inclusaNoPlano($chave, $userId)
             && ! $this->gratuitaNaTabela($chave)) {
             $custo = \App\Support\Consultas\CustoFonte::de($chave);
+            // 🔴 Escada PERCENTUAL (Felipe, 2026-10-05): % de desconto sobre o preço do Gratuito,
+            // piso no custo. Vale também com custo desconhecido — aí o piso é só o da fonte.
+            if ($regra['margem']['tipo'] === 'desconto') {
+                $valor = round($this->precoGratuitoDe($chave) * (1 - $regra['margem']['valor'] / 100), 2);
+                // Piso de MARGEM, não só de custo (Felipe, 2026-10-08): nenhuma consulta sai sem
+                // lucro, nem no plano de 80%. Fonte de custo variável (TJBA PJe: 1 a 40 captchas)
+                // usa o custo MÁXIMO declarado, senão a busca grande sairia no prejuízo.
+                $custoPiso = (float) (config("advocacia.custo_maximo.{$chave}") ?? $custo ?? 0.0);
+                if ($custoPiso > 0.0) {
+                    $valor = max($valor, round($custoPiso * (1 + (float) config('advocacia.margem_minima_pct', 20) / 100), 2));
+                }
+
+                return \App\Support\Consultas\AcordoComercial::piso($chave, $valor, $userId);
+            }
             if ($custo !== null) {
                 $m = $regra['margem'];
                 $valor = $m['tipo'] === 'pct' ? $custo * (1 + $m['valor'] / 100) : $custo + $m['valor'];
@@ -818,6 +873,81 @@ class CatalogoFontesAvulsas
         }
 
         return \App\Support\Consultas\AcordoComercial::piso($chave, $this->precoBaseDe($chave, $alvo, $userId), $userId);
+    }
+
+    /**
+     * O preço que o Gratuito paga por esta fonte — a BASE do desconto percentual dos planos.
+     *
+     * Ordem: override do admin (`fonte_precos`) vence; `precos` = 0 é grátis para todos; senão o
+     * MAIOR entre o preço próprio de `precos`, o da categoria (`preco_gratuito_por_categoria`) e o
+     * custo. Decisão do Felipe (2026-10-06): R$ 1 era barato demais frente aos concorrentes.
+     */
+    public function precoGratuitoDe(string $chave): float
+    {
+        $row = $this->precosDb()->get($chave);
+        if ($row !== null) {
+            return (float) $row->preco;
+        }
+        $tabela = config("advocacia.precos.{$chave}");
+        if ($tabela !== null && (float) $tabela <= 0.0) {
+            return 0.0;
+        }
+
+        return round(max(
+            (float) ($tabela ?? 0.0),
+            (float) config('advocacia.preco_gratuito_por_categoria.'.$this->categoriaDePreco($chave), 2.99),
+            \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0,
+        ), 2);
+    }
+
+    /** investigacao | certidoes | processos | simples — ver `preco_gratuito_por_categoria`. */
+    public function categoriaDePreco(string $chave): string
+    {
+        // Bureau de crédito (2026-10-07) é sensível pela FINALIDADE, não é "localizar pessoa": sem
+        // esta linha a categoria `investigacao` (R$ 9,90) passaria por cima do preço decidido
+        // (R$ 4,90 o score, R$ 2,99 o cadastro). O preço próprio de `precos` continua valendo.
+        if (config("consultas.fonte_etapa.{$chave}") === 'credito') {
+            return 'simples';
+        }
+        if (array_key_exists($chave, (array) config('advocacia.fontes_sensiveis', []))) {
+            return 'investigacao';
+        }
+        $etapa = (string) config("consultas.fonte_etapa.{$chave}", '');
+
+        return match (true) {
+            str_starts_with($etapa, 'certidoes') => 'certidoes',
+            // Fonte de processo por tribunal (e-SAJ, eproc, PJe, Projudi, TRTs) quase nunca está em
+            // `fonte_etapa`: quem a identifica é o contrato.
+            $etapa === 'processual',
+            $this->registry->get($chave) instanceof \App\Services\Consultas\Contracts\FonteProcessual => 'processos',
+            default => 'simples',
+        };
+    }
+
+    /** @var array<int, bool> */
+    private array $compradorGratuitoMemo = [];
+
+    /**
+     * Quem compra sem assinatura paga o preço do Gratuito: visitante, conta Gratuita. Trial legado
+     * segue o caminho de antes (tabela do Corporativo com margem) — ver memória de planos.
+     */
+    private function compradorGratuito(?int $userId): bool
+    {
+        if ($userId === null) {
+            return true;
+        }
+
+        return $this->compradorGratuitoMemo[$userId] ??= (function () use ($userId): bool {
+            $user = \App\Models\User::find($userId);
+            if ($user === null) {
+                return true;
+            }
+            if ($user->accountOwner()->hasActiveTrial()) {
+                return false;
+            }
+
+            return app(\App\Services\Entitlements\EntitlementService::class)->planoContratado($user)->codigo === 'free';
+        })();
     }
 
     /** Piso do preço acima da cota no plano de margem PERCENTUAL (escada 2026-10). */
@@ -869,7 +999,7 @@ class CatalogoFontesAvulsas
         // emolumento com a margem de canal (`api.margem_onr_pct`).
         if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
             && $this->publicadaNaApi($chave)) {
-            return max(0.0, (float) config('api.preco_consulta', 0.15));
+            return max(0.0, (float) config('api.preco_consulta', 0.40));
         }
 
         // Inclusa no plano (2026-08-23): R$ 0 e ponto final — vence o preço fixo, o `fonte_precos`
@@ -885,6 +1015,11 @@ class CatalogoFontesAvulsas
         // decisão cai nos blocos de baixo, nunca em zero.
         if ($userId !== null && ($aoCusto = $this->precoAoCustoPara($chave, $userId)) !== null) {
             return $aoCusto;
+        }
+
+        // Sem assinatura (visitante ou conta Gratuita): preço do Gratuito por categoria.
+        if ($this->compradorGratuito($userId)) {
+            return $this->precoGratuitoDe($chave);
         }
 
         // Preço FIXO por plano (2026-08-22): substitui o lookup de tabela/override quando há
@@ -1847,6 +1982,7 @@ class CatalogoFontesAvulsas
             'certidoes_estaduais' => 'Certidões Estaduais/Municipais', 'sancoes' => 'Sanções',
             'certidoes_judiciais' => 'Certidões Judiciais', 'integridade' => 'Integridade e Sanções',
             'ambiental' => 'Regularidade Ambiental', 'passivo' => 'Passivo e Insolvência',
+            'credito' => 'Crédito e Restrições',
             'patrimonio' => 'Patrimônio e Ativos',
             // Etapa, não categoria da vitrine: a chave vem de `consultas.fonte_etapa`, que é
             // outro espaço de nomes. O rótulo perdeu o "e Propriedade Rural" em 2026-08-26

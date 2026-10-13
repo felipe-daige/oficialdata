@@ -46,9 +46,10 @@ class TopbarComposer
         // "Recarregar" some, mas o saldo continua visível — leitura não é cobrança.
         $ehDono = $contexto === null || $contexto->isOwner();
 
-        $plano = $usuario ? app(EntitlementService::class)->planFor($usuario) : null;
+        $dono = $contexto?->owner() ?? $usuario;
+        $plano = $dono ? app(EntitlementService::class)->planFor($dono) : null;
         // Fonte única do trial: User::hasActiveTrial() — mesma regra dos gates e da sidebar.
-        $trialAtivo = (bool) $usuario?->hasActiveTrial();
+        $trialAtivo = (bool) $dono?->hasActiveTrial();
 
         // Convite do bônus: dono elegível sem saldo. `trial_used` curto-circuita a maior parte das
         // contas antigas antes de qualquer query extra.
@@ -57,12 +58,15 @@ class TopbarComposer
             && app(\App\Services\Comercial\BonusQualificacaoService::class)->elegivel($usuario);
 
         $view->with([
-            'topbarTrilha' => Breadcrumb::trilha(request()->path() === '/' ? '/' : '/'.ltrim(request()->path(), '/')),
+            'topbarTrilha' => Breadcrumb::trilha(request()->getRequestUri()),
             'topbarRegistro' => Breadcrumb::registro(),
             'topbarHome' => $contexto?->rotaInicial() ?? '/app/dashboard',
             'topbarAlertas' => $alertas,
             'topbarVerAlertas' => $verAlertas,
             'topbarNovidades' => Novidade::badgePara($ator),
+            'topbarColaboracao' => $contexto && $contexto->permits('tarefas') && \Illuminate\Support\Facades\Schema::hasTable('colaboracao_avisos')
+                ? app(\App\Services\Colaboracao\ColaboracaoService::class)->avisos($contexto)->whereNull('lido_em')->count() : 0,
+            'topbarVerColaboracao' => $contexto?->permits('tarefas') ?? false,
             'topbarSaldo' => round((float) ($usuario?->credits ?? 0), 2),
             'topbarPlano' => $trialAtivo ? 'Trial' : ($plano?->nome ?? 'Gratuito'),
             'topbarEhDono' => $ehDono,

@@ -7,7 +7,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\EnviarBonusQualificacaoRequest;
 use App\Services\Comercial\BonusQualificacaoRecusado;
 use App\Services\Comercial\BonusQualificacaoService;
-use App\Support\Dinheiro;
 use App\Support\TrialOferta;
 use Illuminate\Http\Request;
 
@@ -59,7 +58,7 @@ class GanheSaldoController extends Controller
                 : back()->withErrors(['bonus' => $e->getMessage()]);
         }
 
-        $mensagem = Dinheiro::brl($q->valor_formulario).' de saldo grátis liberados. A gente vai te chamar em breve.';
+        $mensagem = 'Pedido de trial recebido. O administrador analisará suas respostas; o trial começa somente após a aprovação.';
 
         return $this->isAjaxRequest($request)
             ? response()->json(['success' => true, 'message' => $mensagem, 'redirect' => '/app/ganhe-saldo'])

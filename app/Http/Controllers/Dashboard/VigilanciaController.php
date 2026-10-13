@@ -80,7 +80,12 @@ class VigilanciaController extends Controller
                     .'|'.$l->tribunal.'|'.$l->grau => (int) $l->total,
             ]);
 
+        $franquiaPartes = app(\App\Services\Monitoramento\FranquiaPartes::class);
+        $limitePartes = $franquiaPartes->limite(Auth::user());
+        $usadasPartes = $limitePartes > 0 ? $franquiaPartes->inclusas(Auth::user())->count() : 0;
+
         $data = [
+            'cotaPartes' => ['limite' => $limitePartes, 'usadas' => $usadasPartes, 'disponiveis' => max(0, $limitePartes - $usadasPartes)],
             'achadosPorVigilancia' => $achados,
             'habilitada' => $this->vigilancias->habilitada(),
             // O preço é o da CADÊNCIA, e a tela mostra a tabela inteira: quem contrata escolhe o

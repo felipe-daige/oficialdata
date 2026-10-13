@@ -71,6 +71,8 @@ final class TipoSaldo
         'consulta_retry_refund' => ['label' => 'Estorno de reconsulta', 'hex' => '#047857', 'natureza' => self::NATUREZA_ESTORNO, 'grupo' => 'consultas'],
         'relatorio' => ['label' => 'Relatório', 'hex' => '#1e4679', 'natureza' => self::NATUREZA_CONSUMO, 'grupo' => 'consultas'],
         'relatorio_refund' => ['label' => 'Estorno de relatório', 'hex' => '#047857', 'natureza' => self::NATUREZA_ESTORNO, 'grupo' => 'consultas'],
+        'leitura_matricula' => ['label' => 'Leitura da matrícula', 'hex' => '#1e4679', 'natureza' => self::NATUREZA_CONSUMO, 'grupo' => 'consultas'],
+        'leitura_matricula_refund' => ['label' => 'Estorno de leitura da matrícula', 'hex' => '#047857', 'natureza' => self::NATUREZA_ESTORNO, 'grupo' => 'consultas'],
 
         // Clearance
         'clearance_lote' => ['label' => 'Clearance', 'hex' => '#0f766e', 'natureza' => self::NATUREZA_CONSUMO, 'grupo' => 'clearance'],

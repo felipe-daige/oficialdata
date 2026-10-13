@@ -958,7 +958,7 @@ class ProcessosController extends Controller
             // Com preço ANOTADO por tribunal: desde 2026-09-02 a varredura não custa o mesmo em
             // todo lugar (robô próprio tem escada por plano, a gêmea paga da InfoSimples não), e
             // um preço único no topo da tela deixou de valer para a lista inteira.
-            'tribunaisCobertura' => $this->precos->anotarCobertura(
+            'tribunaisCobertura' => $this->precos->anotarCoberturaMonitoramento(
                 Auth::user(),
                 $this->router->coberturaDetalhada(),
             ),
@@ -969,7 +969,9 @@ class ProcessosController extends Controller
             // cobrança usa. Mostrar o preço cheio aqui e cobrar o com desconto (ou o contrário) é
             // o pior bug de billing. `precoVarredura` é o número CERTO; `mensalEstimado` é
             // projeção do ritmo atual e a tela precisa rotulá-la como tal.
-            'precoVarredura' => $this->precos->porVarreduraDe(Auth::user()),
+            // Preço do MONITORAMENTO: mensal no Gratuito (2026-10-08), por verificação nos demais.
+            'precoVarredura' => $this->precos->precoMonitoramentoDe(Auth::user()),
+            'unidadeVarredura' => $this->precos->unidadeDe(Auth::user()),
             'mensalEstimado' => $this->precos->mensalEstimadoDe(Auth::user()),
             // O que JÁ saiu do caixa em varredura de processo nos últimos 30 dias, lido da trilha
             // de crédito. A projeção diz quanto deve custar; esta linha diz quanto está custando —
@@ -1082,7 +1084,9 @@ class ProcessosController extends Controller
             'totalMovimentacoes' => (int) ($processo->movimentacoes_count ?? $processo->movimentacoes->count()),
             'linhaDoTempo' => $linhaDoTempo,
             'contagensLinha' => $this->linhaDoTempo->contagens($linhaDoTempo),
-            'precoVarredura' => $this->precos->porVarreduraDe(Auth::user()),
+            // Preço do MONITORAMENTO: mensal no Gratuito (2026-10-08), por verificação nos demais.
+            'precoVarredura' => $this->precos->precoMonitoramentoDe(Auth::user()),
+            'unidadeVarredura' => $this->precos->unidadeDe(Auth::user()),
             // Quanto o valor da causa vale hoje. Não persiste e não cobra — IPEADATA e BCB são
             // gratuitos. Ver docs/verticais/advocacia/feats/calculo-judicial-no-processo.md.
             'previaValor' => $this->previaValor->calcular($processo),
@@ -2194,10 +2198,11 @@ class ProcessosController extends Controller
                 ->count(),
             // Deste processo, não da carteira: o preço depende do TRIBUNAL dele — robô próprio
             // tem escada própria. Um número genérico aqui mostraria custo que este processo não tem.
-            'preco_varredura' => round($this->precos->porVarreduraDe(
+            'preco_varredura' => round($this->precos->precoMonitoramentoDe(
                 $user,
                 $this->precos->chaveFonteDe($processo->numero_cnj, $processo->grau),
             ), 2),
+            'unidade_varredura' => $this->precos->unidadeDe($user),
             'carteira' => $carteira,
             // O que ESTE processo vinha custando no ritmo dele — é o número que para de ser
             // cobrado. Estimativa, porque a cadência pode ter mudado no meio do mês.

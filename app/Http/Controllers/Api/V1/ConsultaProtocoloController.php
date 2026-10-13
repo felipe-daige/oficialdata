@@ -296,6 +296,10 @@ class ConsultaProtocoloController extends Controller
         $temArquivo = ! empty($dados['comprovante_arquivo']) || ! empty($dados['comprovante']);
         unset($dados['comprovante_arquivo']);
 
+        if (is_string($dados['mensagem'] ?? null)) {
+            $dados['mensagem'] = \App\Support\MensagemPublica::neutralizar($dados['mensagem']);
+        }
+
         // Só entra quando há o que baixar: bloco sem comprovante nenhum não ganha um link que
         // responderia 602, porque link que não abre é pior que campo ausente.
         if ($temArquivo && empty($dados['comprovante_excluido_em'])) {

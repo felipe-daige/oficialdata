@@ -26,6 +26,7 @@ class AdminProvedoresController extends Controller
         private SaldoProvedorService $saldos,
         private MargemFonteService $margens,
         private \App\Services\Provedores\MensalidadeProvedorService $mensalidades,
+        private \App\Services\Provedores\PosPagoProvedorService $posPago,
     ) {}
 
     public function index(Request $request)
@@ -43,11 +44,14 @@ class AdminProvedoresController extends Controller
             $provedores[] = $situacao;
         }
 
-        return view('autenticado.admin.provedores.index', [
+        $dados = [
             'provedores' => $provedores,
             // Outro eixo de caixa: provedor cobrado por mês não tem saldo a derivar — tem data de
             // corte. Ver `MensalidadeProvedorService`.
             'mensalidades' => $this->mensalidades->situacoes(),
+            // Terceiro eixo: pós-pago (Sollos). Lê o faturamento da origem com cache de 15 min — é um
+            // GET grátis e rápido, e sem ele a tela mostraria só o nosso registro.
+            'posPago' => $this->posPago->situacoes(lerOrigem: true),
             // Por onde a CEAT de cada TRT sai agora: caminho próprio ou revenda paga.
             'caminhosCeat' => \App\Support\Consultas\CaminhosCeat::tabela(),
             'margens' => $this->margens->porFonte($de, $ate),
@@ -56,7 +60,16 @@ class AdminProvedoresController extends Controller
             'de' => $de,
             'ate' => $ate,
             'dias' => (int) $request->integer('dias', 30),
-        ]);
+        ];
+
+        // Fragmento para o SPA; página inteira para quem abre o endereço direto (favorito, link
+        // de e-mail do fechamento do pós-pago). Antes devolvia sempre o fragmento: aberta direto,
+        // a tela saía sem layout nem CSS.
+        if ($request->ajax() || $request->wantsJson()) {
+            return response(view('autenticado.admin.provedores.index', $dados)->render())->header('Content-Type', 'text/html');
+        }
+
+        return view('autenticado.layouts.app', array_merge(['initialView' => 'autenticado.admin.provedores.index'], $dados));
     }
 
     /** Registra um marco: recarreguei, ou fui conferir quanto tem. */
@@ -117,6 +130,33 @@ class AdminProvedoresController extends Controller
         return redirect()->route('app.admin.provedores')->with('status', sprintf(
             'Mensalidade registrada. As fontes deste provedor voltaram à venda e o próximo vencimento é %s.',
             $linha->valido_ate?->format('d/m/Y') ?? '—',
+        ));
+    }
+
+    /** Registra o pagamento de uma competência de provedor pós-pago (Sollos). */
+    public function registrarAcertoPosPago(Request $request)
+    {
+        $dados = $request->validate([
+            'provedor' => ['required', 'string', 'in:'.implode(',', $this->posPago->provedores())],
+            'competencia' => ['required', 'date_format:Y-m', 'before_or_equal:'.now()->format('Y-m')],
+            'valor_reais' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'pago_em' => ['required', 'date', 'before_or_equal:today'],
+            'observacao' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $this->posPago->registrarAcerto(
+            $dados['provedor'],
+            $dados['competencia'],
+            (float) $dados['valor_reais'],
+            \Illuminate\Support\Carbon::parse($dados['pago_em']),
+            (int) Auth::id(),
+            $dados['observacao'] ?? null,
+        );
+
+        return redirect()->route('app.admin.provedores')->with('status', sprintf(
+            'Pagamento de %s registrado: R$ %s.',
+            $dados['competencia'],
+            number_format((float) $dados['valor_reais'], 2, ',', '.'),
         ));
     }
 

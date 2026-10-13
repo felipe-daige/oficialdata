@@ -75,6 +75,9 @@ class TrilhaConsultasService
                 l.user_id,
                 l.status,
                 l.origem,
+                l.resultado_resumo->>'modo' AS resumo_modo,
+                l.resultado_resumo->>'tier' AS resumo_tier,
+                EXISTS (SELECT 1 FROM monitoramento_consultas mc WHERE mc.consulta_lote_id = l.id) AS eh_monitoramento,
                 l.creditos_cobrados,
                 l.created_at AS lote_criado_em,
                 l.processado_em AS lote_processado_em,
@@ -147,6 +150,7 @@ class TrilhaConsultasService
                 x.alvo_documento,
                 x.alvo_nome,
                 x.meta->>'billable' AS billable,
+                x.meta->>'preco' AS preco_cobrado,
                 x.meta->>'em' AS fonte_em,
                 (x.erro IS NOT NULL) AS tem_erro,
                 x.erro->>'origem' AS erro_origem,
@@ -323,6 +327,7 @@ class TrilhaConsultasService
             'user_email' => $r->user_email,
             'status' => $r->status,
             'origem' => $r->origem,
+            'tela' => $this->telaDe($r),
             'alvos' => $alvos,
             // O alvo só identifica o pedido quando ele tem UM: com dois, o `min()` devolveria o
             // primeiro em ordem alfabética passando por "o alvo do lote", que é mentira.
@@ -594,7 +599,10 @@ class TrilhaConsultasService
         $registros = DB::select("
             SELECT
                 l.id, l.user_id, l.status, l.total_participantes, l.creditos_cobrados,
-                l.created_at, l.fontes_selecionadas,
+                l.created_at, l.fontes_selecionadas, l.origem,
+                l.resultado_resumo->>'modo' AS resumo_modo,
+                l.resultado_resumo->>'tier' AS resumo_tier,
+                EXISTS (SELECT 1 FROM monitoramento_consultas mc WHERE mc.consulta_lote_id = l.id) AS eh_monitoramento,
                 u.name AS user_nome, u.email AS user_email,
                 (SELECT count(*) FROM consulta_resultados r WHERE r.consulta_lote_id = l.id) AS concluidos
             FROM consulta_lotes l
@@ -615,6 +623,7 @@ class TrilhaConsultasService
                 'user_nome' => $r->user_nome,
                 'user_email' => $r->user_email,
                 'status' => $r->status,
+                'tela' => $this->telaDe($r),
                 'total' => $total,
                 'concluidos' => $concluidos,
                 'percentual' => $total > 0 ? (int) round($concluidos / $total * 100) : 0,
@@ -624,6 +633,19 @@ class TrilhaConsultasService
                 'minutos' => (int) $criado->diffInMinutes(now()),
             ];
         }));
+    }
+
+    /**
+     * De que tela (ou API/monitoramento) saiu o pedido — ver `TelaOrigemConsulta`. Lote de antes
+     * do registro, sem sinal nenhum, diz isso em vez de chutar.
+     */
+    private function telaDe(object $r): string
+    {
+        return \App\Support\TelaOrigemConsulta::rotulo($r->origem, [
+            'monitoramento' => (bool) ($r->eh_monitoramento ?? false),
+            'modo' => $r->resumo_modo ?? null,
+            'tier' => $r->resumo_tier ?? null,
+        ]) ?? 'tela não registrada';
     }
 
     /**
@@ -951,6 +973,10 @@ class TrilhaConsultasService
             'alvo_documento' => $r->alvo_documento,
             'alvo_nome' => $r->alvo_nome,
             'billable' => $r->billable === null ? null : $r->billable === 'true',
+            // O que o cliente pagou por ESTA fonte deste alvo (`_fontes_meta.preco`, bruto, antes de
+            // estorno). Gravado desde 2026-09-30 e só no lote avulso — o de plano não tem preço por
+            // fonte. `null` = não registrado, e a tela diz "—" em vez de inventar rateio.
+            'cobrado' => $r->preco_cobrado === null ? null : (float) $r->preco_cobrado,
             // Preenchido por `atribuirCusto()`: o ledger é por lote, não por linha.
             'custo' => null,
             // Quantas chamadas pagas o ledger tem para este par (lote, fonte) — duas significa

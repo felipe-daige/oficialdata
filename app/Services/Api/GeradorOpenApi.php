@@ -95,7 +95,7 @@ class GeradorOpenApi
     /** @return array<string, EspecificacaoApi> */
     private function integraveis(): array
     {
-        return array_filter($this->catalogo->todas(), fn (EspecificacaoApi $s) => $s->integravel());
+        return array_filter($this->catalogo->publicas(), fn (EspecificacaoApi $s) => $s->integravel());
     }
 
     /** @return array<string, mixed> */

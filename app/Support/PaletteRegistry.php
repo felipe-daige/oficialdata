@@ -49,6 +49,8 @@ class PaletteRegistry
             ...(\App\Support\ConsultaPorAlvo::liberada()
                 ? [['label' => 'Catálogo de consultas', 'href' => '/app/consultas', 'grupo' => 'Consultas', 'keywords' => ['fontes', 'catalogo', 'preco', 'certidoes']]]
                 : []),
+            ['label' => 'Mensagens', 'href' => '/app/mensagens', 'grupo' => 'Escritório', 'keywords' => ['chat', 'conversas', 'equipe', 'geral', 'colegas']],
+            ['label' => 'Tarefas e equipe', 'href' => '/app/tarefas', 'grupo' => 'Escritório', 'keywords' => ['delegar', 'tarefas', 'equipe', 'conversas', 'responsavel', 'entrega', 'revisao']],
             ['label' => 'Histórico de consultas', 'href' => '/app/consulta/historico', 'grupo' => 'Consultas', 'keywords' => ['lotes', 'resultados', 'comprovante', 'anteriores']],
             // Uma entrada só desde 2026-08-17: `/app/monitoramento` é o painel, e a vitrine de
             // contratação saiu daqui de propósito enquanto espera a F2 (o toggle de recorrência na
@@ -69,6 +71,7 @@ class PaletteRegistry
             ['label' => 'Monitoramento por OAB', 'href' => '/app/oab', 'grupo' => 'Consultas', 'keywords' => ['oab', 'intimacao', 'intimacoes', 'djen', 'diario', 'carteira', 'advogado', 'publicacao']],
             // Listagem única + atalho direto para cada calculadora. O palette ignora
             // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
+            ['label' => 'Simulador de regimes tributários', 'href' => '/app/calculos/regimes-tributarios', 'grupo' => 'Consultas', 'keywords' => ['simples', 'presumido', 'real', 'tributario', 'regimes-tributarios', 'cbs', 'ibs']],
             ['label' => 'Cálculos', 'href' => '/app/calculos', 'grupo' => 'Consultas', 'keywords' => ['calculo judicial', 'calculadora', 'honorarios', 'correcao', 'juros', 'selic', 'tema810', 'advocacia', 'liquidacao', 'atualizar divida', 'custo', 'orcamento', 'salvos']],
             ['label' => 'Cumprimento de sentença', 'href' => '/app/atualizacao-judicial/novo?fluxo=sentenca', 'grupo' => 'Consultas', 'keywords' => ['calculo de sentenca', 'cumprimento', 'art 523', 'multa 10', 'execucao', 'condenacao', 'liquidacao', 'honorarios', 'juros', 'correcao']],
             ['label' => 'Atualizar um valor', 'href' => '/app/atualizacao-judicial/novo?fluxo=atualizacao', 'grupo' => 'Consultas', 'keywords' => ['atualizacao de debito', 'correcao monetaria', 'ipca', 'selic', 'atualizar divida', 'calculo judicial', 'tema810']],
@@ -82,8 +85,8 @@ class PaletteRegistry
             ['label' => 'Suporte', 'href' => '/app/suporte', 'grupo' => 'Conta', 'keywords' => ['ajuda', 'whatsapp', 'contato']],
             ['label' => 'Planos', 'href' => '/app/planos', 'grupo' => 'Financeiro', 'keywords' => ['assinatura', 'upgrade', 'precos']],
             ['label' => 'Saldo', 'href' => '/app/saldo', 'grupo' => 'Financeiro', 'keywords' => ['creditos', 'recarga', 'extrato']],
-            ['label' => 'Ganhe saldo grátis', 'href' => '/app/ganhe-saldo', 'grupo' => 'Financeiro', 'keywords' => ['bonus', 'saldo gratis', 'formulario', 'teste']],
-            ['label' => 'Consumo e faixa', 'href' => '/app/faixa-comercial', 'grupo' => 'Financeiro', 'keywords' => ['preco', 'desconto', 'extrato', 'faixa comercial', 'consumo']],
+            ['label' => 'Solicitar trial Empresarial', 'href' => '/app/ganhe-saldo', 'grupo' => 'Financeiro', 'keywords' => ['bonus', 'saldo gratis', 'formulario', 'teste']],
+            ['label' => 'Consumo e benefícios', 'href' => '/app/faixa-comercial', 'grupo' => 'Financeiro', 'keywords' => ['preco', 'desconto', 'extrato', 'faixa comercial', 'consumo']],
         ];
 
         $itens[] = ['label' => 'Clearance — Buscar Notas', 'href' => '/app/clearance/buscar', 'grupo' => 'Fiscal', 'keywords' => ['chave', 'avulsa'], 'gate' => 'clearance_busca'];
@@ -112,6 +115,7 @@ class PaletteRegistry
         $itens[] = ['label' => 'Admin — Kits de consulta', 'href' => '/app/admin/kits', 'grupo' => 'Admin', 'keywords' => ['combo', 'desconto', 'vitrine', 'segmentado'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Consultas penduradas', 'href' => '/app/admin/pendencias-fontes', 'grupo' => 'Admin', 'keywords' => ['pendencia', 'retido', 'estorno', 'reteste', 'fila'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Quarentena de certidões', 'href' => '/app/admin/certidoes-quarentena', 'grupo' => 'Admin', 'keywords' => ['email', 'anexo', 'casar', 'imap', 'advocacia'], 'gate' => 'admin'];
+        $itens[] = ['label' => 'Admin — Bases locais', 'href' => '/app/admin/bases-locais', 'grupo' => 'Admin', 'keywords' => ['dump', 'pgfn', 'divida ativa', 'receita', 'socios', 'carga', 'dados abertos'], 'gate' => 'admin'];
         $itens[] = ['label' => 'Admin — Novidades', 'href' => '/app/admin/novidades', 'grupo' => 'Admin', 'keywords' => ['changelog', 'release', 'anuncio', 'lancamento', 'foguete'], 'gate' => 'admin'];
 
         // Inbox de WhatsApp: gate próprio (`User::podeAcessarWhatsapp()`), não é só admin/marketing

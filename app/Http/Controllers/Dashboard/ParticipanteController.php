@@ -23,6 +23,7 @@ use App\Services\NotaFiscalService;
 use App\Services\ParecerFiscalService;
 use App\Services\Risk\RiscoCreditoCpfService;
 use App\Services\SaldoService;
+use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
 use App\Support\ParticipanteOrigem;
@@ -123,9 +124,9 @@ class ParticipanteController extends Controller
             'inscricao_estadual' => 'nullable|string|max:20',
             'inscricao_municipal' => 'nullable|string|max:30',
             'crt' => 'nullable|'.\App\Support\Crt::regraValidacao(),
-            'telefone' => 'nullable|string|max:20',
+            'telefone' => ['nullable', 'string', 'max:20', new \App\Rules\TelefoneBr],
             'cliente_id' => 'required|integer',
-            'cep' => 'nullable|string|max:9',
+            'cep' => ['nullable', 'string', 'regex:/^\d{5}-?\d{3}$/'],
             'endereco' => 'nullable|string|max:255',
             'numero' => 'nullable|string|max:20',
             'complemento' => 'nullable|string|max:100',
@@ -312,9 +313,9 @@ class ParticipanteController extends Controller
             'inscricao_estadual' => 'nullable|string|max:20',
             'inscricao_municipal' => 'nullable|string|max:30',
             'crt' => 'nullable|'.\App\Support\Crt::regraValidacao(),
-            'telefone' => 'nullable|string|max:20',
+            'telefone' => ['nullable', 'string', 'max:20', new \App\Rules\TelefoneBr],
             'cliente_id' => 'required|integer',
-            'cep' => 'nullable|string|max:9',
+            'cep' => ['nullable', 'string', 'regex:/^\d{5}-?\d{3}$/'],
             'endereco' => 'nullable|string|max:255',
             'numero' => 'nullable|string|max:20',
             'complemento' => 'nullable|string|max:100',
@@ -456,7 +457,7 @@ class ParticipanteController extends Controller
         $regValida = ['regular', 'irregular', 'indeterminada', 'nao_consultado'];
         $regularidade = in_array($request->get('regularidade'), $regValida, true) ? $request->get('regularidade') : null;
         $monitorado = in_array($request->get('monitorado'), ['sim', 'nao'], true) ? $request->get('monitorado') : null;
-        $ordem = in_array($request->get('ordem'), ['movimentacao', 'recentes', 'nome'], true) ? $request->get('ordem') : 'movimentacao';
+        $ordem = in_array($request->get('ordem'), ['movimentacao', 'recentes', 'nome'], true) ? $request->get('ordem') : 'recentes';
 
         // Papel DECLARADO (docs/plataforma/identidade/README.md §F2) — coluna, não derivação. Whitelist:
         // valor fora do conjunto é ignorado, igual aos outros filtros desta tela.
@@ -488,12 +489,6 @@ class ParticipanteController extends Controller
             ->when($importacaoId, fn ($q) => $q->where('importacao_efd_id', $importacaoId))
             ->when($clienteId, fn ($q) => $q->where('cliente_id', $clienteId))
             ->when($origemTipo, fn ($q) => $this->aplicarFiltroOrigem($q, $origemTipo))
-            ->when($busca, function ($q) use ($busca) {
-                $q->where(function ($sub) use ($busca) {
-                    $sub->where('documento', 'like', "%{$busca}%")
-                        ->orWhere('razao_social', 'ilike', "%{$busca}%");
-                });
-            })
             ->when($regimeTributario, fn ($q) => $q->where('regime_tributario', 'ilike', $regimeTributario))
             ->when($situacaoCadastral, fn ($q) => $q->where('situacao_cadastral', $situacaoCadastral))
             ->when($uf, fn ($q) => $q->where('uf', $uf))
@@ -541,11 +536,14 @@ class ParticipanteController extends Controller
                 $monitorado === 'sim' ? $q->whereHas('assinaturas', $ativa) : $q->whereDoesntHave('assinaturas', $ativa);
             });
 
-        // Ordenação: default por volume movimentado (mesmos filtros fiscais do resumo),
-        // pra trazer os participantes mais relevantes primeiro. Agregado via joinSub (1 scan
-        // de efd_notas) — subquery correlacionada no ORDER BY custava ~2s com base real.
+        // Busca depois dos filtros e antes da ordem da tela (ver BuscaAlvos::filtrarLista):
+        // termos em qualquer ordem, sem acento, nome fantasia, CNPJ com ou sem máscara.
+        $participantesQuery = BuscaAlvos::filtrarLista($participantesQuery, $busca, BuscaAlvos::COLUNAS_LISTA_PARTICIPANTE);
+
+        // Mesma ordenação inicial de clientes: últimos cadastros primeiro.
+        // Movimentação permanece opcional e usa agregado via joinSub.
         match ($ordem) {
-            'recentes' => $participantesQuery->orderBy('created_at', 'desc'),
+            'recentes' => $participantesQuery->orderBy('created_at', 'desc')->orderBy('participantes.id', 'desc'),
             'nome' => $participantesQuery->orderByRaw('razao_social asc nulls last'),
             default => $participantesQuery
                 ->leftJoinSub(
@@ -568,13 +566,19 @@ class ParticipanteController extends Controller
         $participanteIds = $participantes->getCollection()->pluck('id')->all();
         $ultimosResultados = ConsultaResultado::query()
             ->whereIn('participante_id', $participanteIds)
-            ->where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereHas('lote', fn ($query) => $query->where('user_id', $userId))
+            ->whereIn('status', [ConsultaResultado::STATUS_SUCESSO, ConsultaResultado::STATUS_ERRO, ConsultaResultado::STATUS_TIMEOUT])
             ->orderBy('consultado_em', 'desc')
             ->get()
-            ->unique('participante_id')
-            ->keyBy('participante_id');
+            ->groupBy('participante_id');
 
-        $participantes->getCollection()->transform(function (Participante $participante) use ($agora, $ultimosResultados, $resumoMov) {
+        $certidoesPorDocumento = \App\Models\Certidao::query()
+            ->where('user_id', $userId)
+            ->whereIn('alvo_documento', $participantes->getCollection()->pluck('documento'))
+            ->get()->groupBy('alvo_documento');
+        $resumoConsultas = app(\App\Services\Cadastros\ConsultaResumo::class);
+
+        $participantes->getCollection()->transform(function (Participante $participante) use ($agora, $ultimosResultados, $resumoMov, $certidoesPorDocumento, $resumoConsultas) {
             $relacaoFiscal = $resumoMov[$participante->id]['papel'] ?? null;
             $relacaoBadge = match ($relacaoFiscal) {
                 'fornecedor' => ['label' => 'Fornecedor', 'hex' => '#2563eb'],
@@ -603,12 +607,11 @@ class ParticipanteController extends Controller
             $participante->setAttribute('origem_arquivo', $origem['arquivo'] ?? null);
 
             $assinatura = $participante->assinaturas->first();
-            $ultimaConsulta = $participante->ultima_consulta_em;
-            $ultimoResultado = $ultimosResultados->get($participante->id);
-            $cndFederal = $ultimoResultado?->getCndFederal() ?? [];
+            $resultados = $ultimosResultados->get($participante->id, collect());
+            $ultimaConsulta = $resultados->first()?->consultado_em ?? $participante->ultima_consulta_em;
 
             $consultaStatus = 'nunca_consultado';
-            $consultaStatusLabel = 'Nunca consultado';
+            $consultaStatusLabel = 'Não Consultado';
             $consultaStatusHex = '#9ca3af';
             $consultaStatusMeta = 'Sem consulta realizada';
 
@@ -628,50 +631,6 @@ class ParticipanteController extends Controller
                 }
             }
 
-            $cndStatusLabel = 'Não consultada';
-            $cndStatusHex = '#9ca3af';
-            $cndMeta = 'Sem CND consultada';
-            $cndStatus = strtoupper((string) ($cndFederal['status'] ?? ''));
-            $cndValidade = $cndFederal['data_validade'] ?? null;
-
-            if ($cndStatus !== '') {
-                if (in_array($cndStatus, ['NEGATIVA', 'REGULAR', 'REGULARIDADE'])) {
-                    $cndStatusLabel = 'Negativa';
-                    $cndStatusHex = '#047857';
-                } elseif (str_contains($cndStatus, 'POSITIVA COM EFEITO') || str_contains($cndStatus, 'EFEITO DE NEGATIVA')) {
-                    $cndStatusLabel = 'Positiva c/ efeito';
-                    $cndStatusHex = '#b45309';
-                } elseif (in_array($cndStatus, ['POSITIVA', 'IRREGULAR', 'IRREGULARIDADE'])) {
-                    $cndStatusLabel = 'Positiva';
-                    $cndStatusHex = '#dc2626';
-                } else {
-                    $cndStatusLabel = $cndStatus;
-                    $cndStatusHex = '#374151';
-                }
-
-                $cndMeta = 'Validade não informada';
-
-                if ($cndValidade) {
-                    try {
-                        $dataValidade = Carbon::parse($cndValidade);
-                        $diasRestantes = $agora->copy()->startOfDay()
-                            ->diffInDays($dataValidade->copy()->startOfDay(), false);
-
-                        if ($agora->greaterThan($dataValidade->copy()->endOfDay())) {
-                            $cndMeta = 'Vencida em '.$dataValidade->format('d/m/Y');
-                        } elseif ((int) $diasRestantes === 0) {
-                            $cndMeta = 'Vence hoje';
-                        } elseif ($diasRestantes <= 7) {
-                            $cndMeta = 'Vence em '.(int) $diasRestantes.' dias';
-                        } else {
-                            $cndMeta = 'Validade: '.$dataValidade->format('d/m/Y');
-                        }
-                    } catch (\Exception $e) {
-                        $cndMeta = 'Validade: '.(string) $cndValidade;
-                    }
-                }
-            }
-
             $assinaturaLabel = null;
             $assinaturaHex = null;
 
@@ -680,34 +639,18 @@ class ParticipanteController extends Controller
                 $assinaturaHex = $assinatura->status === 'ativo' ? '#1f2937' : '#6b7280';
             }
 
-            // Badge compacto de TODAS as fontes que a última consulta trouxe (CND Federal/
-            // Estadual/Municipal, FGTS, CNDT, SINTEGRA). A cor reflete a regularidade
-            // classificada pela fonte única (CertidaoBadge via presenter).
-            $certidoesBadges = [];
-            if ($ultimoResultado) {
-                foreach ($this->detalhePresenter->blocos($ultimoResultado) as $bloco) {
-                    $chave = $bloco['chave'] ?? '';
-                    if ($chave === 'cadastro' || empty($bloco['badge'])) {
-                        continue;
-                    }
-                    $certidoesBadges[] = [
-                        'fonte' => $chave,
-                        'curto' => self::FONTE_CURTA[$chave] ?? ($bloco['titulo'] ?? $chave),
-                        'titulo' => $bloco['titulo'] ?? $chave,
-                        'label' => $bloco['badge']['label'] ?? '—',
-                        'hex' => $bloco['badge']['hex'] ?? '#9ca3af',
-                    ];
-                }
+            $resumo = $resumoConsultas->resumir($resultados, $certidoesPorDocumento->get($participante->documento, collect()));
+            $participante->setAttribute('certidoes_badges', $resumo['fontes']);
+            $participante->setAttribute('consulta_atencao', $resumo['contagens']);
+            if (! $ultimaConsulta && $resumo['fontes'] !== []) {
+                $consultaStatusLabel = 'Certidões arquivadas';
+                $consultaStatusMeta = 'Consulte a validade nos detalhes';
             }
-            $participante->setAttribute('certidoes_badges', $certidoesBadges);
 
             $participante->setAttribute('consulta_status', $consultaStatus);
             $participante->setAttribute('consulta_status_label', $consultaStatusLabel);
             $participante->setAttribute('consulta_status_hex', $consultaStatusHex);
             $participante->setAttribute('consulta_status_meta', $consultaStatusMeta);
-            $participante->setAttribute('cnd_federal_status_label', $cndStatusLabel);
-            $participante->setAttribute('cnd_federal_status_hex', $cndStatusHex);
-            $participante->setAttribute('cnd_federal_meta', $cndMeta);
             $participante->setAttribute('assinatura_label', $assinaturaLabel);
             $participante->setAttribute('assinatura_hex', $assinaturaHex);
 
@@ -800,16 +743,12 @@ class ParticipanteController extends Controller
         $user = Auth::user();
         $userId = (int) $user->id;
 
-        $ids = Participante::where('user_id', $userId)
+        $query = Participante::where('user_id', $userId)
             ->excludingEmpresaPropria()
             ->somenteCnpj()
             ->when($request->importacao, fn ($q, $v) => $q->where('importacao_efd_id', $v))
             ->when($request->cliente, fn ($q, $v) => $q->where('cliente_id', $v))
             ->when(in_array($request->origem, ['efd', 'xml', 'manual'], true), fn ($q) => $this->aplicarFiltroOrigem($q, $request->origem))
-            ->when($request->busca, fn ($q, $v) => $q->where(function ($sub) use ($v) {
-                $sub->where('documento', 'like', "%{$v}%")
-                    ->orWhere('razao_social', 'ilike', "%{$v}%");
-            }))
             ->when($request->regime, fn ($q, $v) => $q->where('regime_tributario', 'ilike', $v))
             ->when($request->situacao, fn ($q, $v) => $q->where('situacao_cadastral', $v))
             ->when($request->uf, fn ($q, $v) => $q->where('uf', $v))
@@ -854,8 +793,10 @@ class ParticipanteController extends Controller
             ->when(in_array($request->monitorado, ['sim', 'nao'], true), function ($q) use ($request) {
                 $ativa = fn ($sub) => $sub->whereIn('status', ['ativo', 'pausado']);
                 $request->monitorado === 'sim' ? $q->whereHas('assinaturas', $ativa) : $q->whereDoesntHave('assinaturas', $ativa);
-            })
-            ->pluck('id');
+            });
+
+        // Mesma busca da lista — "selecionar todos" não pode marcar quem a tela não mostra.
+        $ids = BuscaAlvos::filtrarLista($query, $request->busca, BuscaAlvos::COLUNAS_LISTA_PARTICIPANTE)->pluck('id');
 
         return response()->json(['success' => true, 'ids' => $ids, 'total' => $ids->count()]);
     }

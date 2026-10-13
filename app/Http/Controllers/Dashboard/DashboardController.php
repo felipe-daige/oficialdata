@@ -18,6 +18,7 @@ use App\Services\Dashboard\DashboardDataService;
 use App\Services\NotaFiscalService;
 use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
+use App\Support\BuscaAlvos;
 use App\Support\Documento;
 use App\Support\HoraBr;
 use Carbon\Carbon;
@@ -90,7 +91,7 @@ class DashboardController extends Controller
 
     public function dashboard(Request $request)
     {
-        $dashboardView = self::AUTH_VIEW_PREFIX.'dashboard.index';
+        $dashboardView = self::AUTH_VIEW_PREFIX.($request->boolean('painel') ? 'dashboard.painel' : 'dashboard.index');
 
         if (! view()->exists($dashboardView)) {
             abort(404);
@@ -118,6 +119,14 @@ class DashboardController extends Controller
             ? app(\App\Support\AccountContext::class)->actor()
             : $user;
         $visao = $visaoUser->visaoNavegacao();
+
+        if (! $request->boolean('painel')) {
+            $data = ['visao' => $visao, 'destinosInicio' => \App\Support\PaletteRegistry::build($visaoUser)];
+
+            return $this->isAjaxRequest($request)
+                ? view($dashboardView, $data)
+                : view(self::AUTH_LAYOUT_VIEW, ['initialView' => $dashboardView] + $data);
+        }
 
         // Comum às três visões. Saldo, trial e atividade recente não são de nenhuma persona —
         // são da conta.
@@ -308,7 +317,7 @@ class DashboardController extends Controller
         $statusConsulta = in_array($request->string('status_consulta')->toString(), $stValida, true)
             ? $request->string('status_consulta')->toString() : null;
         $ordem = in_array($request->get('ordem'), ['movimentacao', 'nome', 'recentes'], true)
-            ? $request->get('ordem') : 'movimentacao';
+            ? $request->get('ordem') : 'recentes';
 
         // Mapa documento(normalizado) → regularidade / última consulta, para os dois
         // filtros acima. Só monta quando algum deles é usado.
@@ -333,13 +342,6 @@ class DashboardController extends Controller
                 }
             })
             ->when($tipo !== '', fn ($query) => $query->where('tipo_pessoa', strtoupper($tipo)))
-            ->when($busca !== '', function ($query) use ($busca) {
-                $query->where(function ($sub) use ($busca) {
-                    $sub->where('documento', 'like', '%'.Documento::normalizar($busca).'%')
-                        ->orWhere('razao_social', 'ilike', "%{$busca}%")
-                        ->orWhere('nome', 'ilike', "%{$busca}%");
-                });
-            })
             ->when($regime !== '', fn ($query) => $query->where('regime_tributario', 'ilike', $regime))
             ->when($situacao !== '', fn ($query) => $query->where('situacao_cadastral', 'ilike', $situacao))
             ->when($uf !== '', fn ($query) => $query->where('uf', strtoupper($uf)))
@@ -353,11 +355,16 @@ class DashboardController extends Controller
         // Fonte única de movimentação por cliente (EFD fiscal + XML dedup por chave, EFD vence).
         $notasUnificadas = fn () => MovimentoClienteUnificadoQuery::base($userId);
 
-        // Ordenação: default por volume movimentado desc (empresa própria e clientes mais
-        // relevantes primeiro), como em /app/participantes. Agregado via joinSub (1 scan).
+        // Busca depois dos filtros (o fallback aproximado olha o resultado filtrado) e antes
+        // da ordem da tela: com nome digitado, o melhor casamento vem primeiro. O filtro antigo
+        // fazia `documento LIKE '%%'` quando a busca era texto — casava todo mundo.
+        $clientes = BuscaAlvos::filtrarLista($clientes, $busca, BuscaAlvos::COLUNAS_LISTA_CLIENTE);
+
+        // Últimos cadastrados primeiro; movimentação permanece como ordenação opcional.
+        // O ID desempata cadastros criados no mesmo instante.
         match ($ordem) {
             'nome' => $clientes = $clientes->orderByRaw("COALESCE(razao_social, nome, '') asc"),
-            'recentes' => $clientes = $clientes->orderBy('created_at', 'desc'),
+            'recentes' => $clientes = $clientes->orderBy('created_at', 'desc')->orderBy('clientes.id', 'desc'),
             default => $clientes = $clientes
                 ->leftJoinSub(
                     \Illuminate\Support\Facades\DB::query()->fromSub($notasUnificadas(), 'n')
@@ -400,24 +407,30 @@ class DashboardController extends Controller
 
         $ultimosResultadosClientes = ConsultaResultado::query()
             ->whereIn('participante_id', $participantesPorDocumento->pluck('id'))
-            ->where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereHas('lote', fn ($query) => $query->where('user_id', $userId))
+            ->whereIn('status', [ConsultaResultado::STATUS_SUCESSO, ConsultaResultado::STATUS_ERRO, ConsultaResultado::STATUS_TIMEOUT])
             ->orderBy('consultado_em', 'desc')
             ->get()
-            ->unique('participante_id')
-            ->keyBy('participante_id');
+            ->groupBy('participante_id');
 
         // Consultas com ESCOPO CLIENTE gravam cliente_id direto no resultado (sem passar por
         // participante). Sem este caminho, cliente consultado aparecia "Não Consultado"/sem
         // certidões na lista quando não existia participante consultado de mesmo documento.
         $ultimosResultadosPorClienteId = ConsultaResultado::query()
             ->whereIn('cliente_id', $clientes->getCollection()->pluck('id'))
-            ->where('status', ConsultaResultado::STATUS_SUCESSO)
+            ->whereHas('lote', fn ($query) => $query->where('user_id', $userId))
+            ->whereIn('status', [ConsultaResultado::STATUS_SUCESSO, ConsultaResultado::STATUS_ERRO, ConsultaResultado::STATUS_TIMEOUT])
             ->orderBy('consultado_em', 'desc')
             ->get()
-            ->unique('cliente_id')
-            ->keyBy('cliente_id');
+            ->groupBy('cliente_id');
 
-        $clientes->getCollection()->transform(function (Cliente $cliente) use ($agora, $participantesPorDocumento, $ultimosResultadosClientes, $ultimosResultadosPorClienteId, $movPorCliente) {
+        $certidoesPorDocumento = \App\Models\Certidao::query()
+            ->where('user_id', $userId)
+            ->whereIn('alvo_documento', $documentosClientes)
+            ->get()->groupBy('alvo_documento');
+        $resumoConsultas = app(\App\Services\Cadastros\ConsultaResumo::class);
+
+        $clientes->getCollection()->transform(function (Cliente $cliente) use ($agora, $participantesPorDocumento, $ultimosResultadosClientes, $ultimosResultadosPorClienteId, $movPorCliente, $certidoesPorDocumento, $resumoConsultas) {
             $mov = $movPorCliente->get($cliente->id, collect());
             $entrada = $mov->firstWhere('tipo_operacao', 'entrada');
             $saida = $mov->firstWhere('tipo_operacao', 'saida');
@@ -430,14 +443,10 @@ class DashboardController extends Controller
 
             $documento = Documento::normalizar((string) $cliente->documento);
             $participante = $participantesPorDocumento->get($documento);
-            $viaParticipante = $participante ? $ultimosResultadosClientes->get($participante->id) : null;
-            $viaCliente = $ultimosResultadosPorClienteId->get($cliente->id);
-            // Dois caminhos possíveis (consulta do participante de mesmo documento OU consulta
-            // com escopo cliente) — vence a mais recente.
-            $ultimoResultado = collect([$viaParticipante, $viaCliente])
-                ->filter()
-                ->sortByDesc('consultado_em')
-                ->first();
+            $resultados = collect($participante ? $ultimosResultadosClientes->get($participante->id, collect())->all() : [])
+                ->merge($ultimosResultadosPorClienteId->get($cliente->id, collect()))
+                ->unique('id')->sortByDesc('consultado_em');
+            $ultimoResultado = $resultados->first();
             $ultimaConsulta = $ultimoResultado?->consultado_em;
 
             $consultaStatusLabel = 'Não Consultado';
@@ -458,24 +467,12 @@ class DashboardController extends Controller
                 $consultaStatusMeta = 'Última atualização em '.$ultimaConsulta->format('d/m/Y H:i');
             }
 
-            // Badge compacto de TODAS as fontes que a consulta trouxe (CND Federal/Estadual/
-            // Municipal, FGTS, CNDT, SINTEGRA). A cor reflete a regularidade, classificada
-            // pela fonte única (CertidaoBadge via ResultadoDetalhePresenter).
-            $certidoesBadges = [];
-            if ($ultimoResultado) {
-                foreach ($this->detalhePresenter->blocos($ultimoResultado) as $bloco) {
-                    $chave = $bloco['chave'] ?? '';
-                    if ($chave === 'cadastro' || empty($bloco['badge'])) {
-                        continue;
-                    }
-                    $certidoesBadges[] = [
-                        'fonte' => $chave,
-                        'curto' => self::FONTE_CURTA[$chave] ?? ($bloco['titulo'] ?? $chave),
-                        'titulo' => $bloco['titulo'] ?? $chave,
-                        'label' => $bloco['badge']['label'] ?? '—',
-                        'hex' => $bloco['badge']['hex'] ?? '#9ca3af',
-                    ];
-                }
+            $resumo = $resumoConsultas->resumir($resultados, $certidoesPorDocumento->get($documento, collect()));
+            $certidoesBadges = $resumo['fontes'];
+            $cliente->setAttribute('consulta_atencao', $resumo['contagens']);
+            if (! $ultimaConsulta && $certidoesBadges !== []) {
+                $consultaStatusLabel = 'Certidões arquivadas';
+                $consultaStatusMeta = 'Consulte a validade nos detalhes';
             }
 
             $cliente->setAttribute('consulta_status_label', $consultaStatusLabel);
@@ -883,7 +880,7 @@ class DashboardController extends Controller
         $dados = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'sobrenome' => ['nullable', 'string', 'max:255'],
-            'telefone' => ['nullable', 'string', 'max:20'],
+            'telefone' => ['nullable', 'string', 'max:20', new \App\Rules\TelefoneBr],
             // CPF do solicitante das certidões judiciais (CEAT). Opcional; DV validado quando presente.
             'cpf' => ['nullable', 'string', 'max:14', new \App\Rules\CpfValido],
         ]);
@@ -910,6 +907,7 @@ class DashboardController extends Controller
                     'telefone' => $user->telefone,
                     'cpf' => $user->cpf,
                 ],
+                'pendencias_cadastro' => \App\Support\PendenciasCadastro::paraUsuario($user),
             ]);
         }
 
@@ -1344,6 +1342,7 @@ class DashboardController extends Controller
                     // A ENTREGA da consulta por e-mail (kit de documentos anexo), não um alerta de
                     // risco — por isso toggle próprio e não `alertas_operacionais`.
                     'email_consulta_concluida' => (bool) $user->email_consulta_concluida,
+                    'whatsapp_avisos' => (bool) $user->whatsapp_avisos,
                     'resumo_periodico' => (bool) $user->resumo_periodico,
                     'alertas_severidade_minima' => $user->alertas_severidade_minima ?? 'media',
                     'resumo_frequencia' => $user->resumo_frequencia ?? 'semanal',
@@ -1454,6 +1453,7 @@ class DashboardController extends Controller
                     'alertas_operacionais',
                     'alertas_monitoramento',
                     'email_consulta_concluida',
+                    'whatsapp_avisos',
                     'resumo_periodico',
                 ])],
                 'valor' => ['required', 'boolean'],
@@ -1566,8 +1566,8 @@ class DashboardController extends Controller
 
         $historicoSaldo = SaldoTransacao::where('user_id', $user->id)
             ->orderBy('created_at', 'desc')
-            ->limit(30)
-            ->get();
+            ->orderBy('id', 'desc')
+            ->paginate(20);
 
         $saldoView = self::AUTH_VIEW_PREFIX.'saldo.index';
 

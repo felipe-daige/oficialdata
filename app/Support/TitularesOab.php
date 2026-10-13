@@ -35,6 +35,6 @@ class TitularesOab
 
     public static function rotuloOab(OabMonitorada $oab): string
     {
-        return $oab->uf.' '.number_format((int) $oab->numero, 0, '', '.');
+        return $oab->uf.' '.number_format((int) $oab->numero, 0, '', '.').($oab->complemento ?? '');
     }
 }

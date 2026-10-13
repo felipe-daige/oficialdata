@@ -26,6 +26,7 @@ class MotorAtualizacaoJudicial
         $jurosDebitos = 0;
         $jurosCreditos = 0;
         $custasCorrigido = 0;
+        $jurosCustas = 0;
         $defasado = false;
         $corrigidoAte = null;
         $erro = null;
@@ -36,10 +37,14 @@ class MotorAtualizacaoJudicial
             $valor = (int) $l['valor_cents'];
             $de = ! empty($l['data']) ? Carbon::parse($l['data']) : null;
             $deJuros = ! empty($l['data_inicio_juros']) ? Carbon::parse($l['data_inicio_juros']) : null;
-            $rendeJuros = in_array($tipo, ['debito', 'credito'], true);
+            // `rende_juros` explícito (assistente: escolha do usuário por verba) vence o padrão do tipo:
+            // débito/crédito rendem, custas não.
+            $rendeJuros = array_key_exists('rende_juros', $l)
+                ? (bool) $l['rende_juros']
+                : in_array($tipo, ['debito', 'credito'], true);
 
             if ($ate !== null && $de !== null) {
-                $r = $regime->aplicar($valor, $de, $ate, $rendeJuros, $deJuros);
+                $r = $regime->aplicar($valor, $de, ! empty($l['data_fim']) ? Carbon::parse($l['data_fim']) : $ate, $rendeJuros, $deJuros);
             } else {
                 $r = ['correcao_cents' => 0, 'juros_cents' => 0, 'indice_label' => '',
                     'defasado' => false, 'corrigido_ate' => null, 'erro' => null];
@@ -73,6 +78,7 @@ class MotorAtualizacaoJudicial
                 'tipo' => $tipo,
                 'data' => $de?->toDateString(),
                 'data_inicio_juros' => $deJuros?->toDateString(),
+                'vencimento' => $l['data_fim'] ?? null,
                 'valor_original_cents' => $valor,
                 'indice_label' => $r['indice_label'],
                 'correcao_cents' => $r['correcao_cents'],
@@ -90,7 +96,7 @@ class MotorAtualizacaoJudicial
 
             match ($tipo) {
                 'credito' => [$creditosCorrigido += $corrigido, $jurosCreditos += $juros],
-                'custas', 'despesas' => $custasCorrigido += $corrigido,
+                'custas', 'despesas' => [$custasCorrigido += $corrigido + $juros, $jurosCustas += $juros],
                 default => [$debitosCorrigido += $corrigido, $jurosDebitos += $juros],
             };
         }
@@ -100,9 +106,14 @@ class MotorAtualizacaoJudicial
         $principal = $totalDebitos - $totalCreditos;
         $principalSemJuros = $debitosCorrigido - $creditosCorrigido;
 
+        // Custas reembolsáveis na base do art. 523 (STJ, REsp 1.757.033: "débito acrescido de custas").
+        // Só o assistente liga; no avançado fica fora, para não mudar cálculo já salvo. Nunca entra
+        // na base da sucumbência, que é sobre a condenação.
+        $custasNaBase = ($opcoes['custas_na_base_523'] ?? false) ? $custasCorrigido : 0;
+
         // Multa
         $multaPct = (float) ($opcoes['multa_pct'] ?? 0);
-        $baseMulta = ($opcoes['multa_sobre_juros'] ?? true) ? $principal : $principalSemJuros;
+        $baseMulta = (($opcoes['multa_sobre_juros'] ?? true) ? $principal : $principalSemJuros) + $custasNaBase;
         $multa = (int) round(max(0, $baseMulta) * $multaPct / 100);
 
         // Honorários (separados, nunca somados). Base nunca negativa (pagamento
@@ -117,13 +128,15 @@ class MotorAtualizacaoJudicial
         // Honorários do cumprimento de sentença (art. 523 §1º CPC). Base = principal, SEM a multa
         // e SEM a sucumbência (decisões i e ii, docs/produtos/calculos/assistente.md) — por isso
         // não usa $baseHon, que soma a multa quando `honorarios_sobre_multa`.
-        $cumprimento = (int) round(max(0, $principal) * (float) ($opcoes['pct_cumprimento'] ?? 0) / 100);
+        $cumprimento = (int) round(max(0, $principal + $custasNaBase) * (float) ($opcoes['pct_cumprimento'] ?? 0) / 100);
 
         return [
             'linhas' => $linhas,
             'total_debitos_cents' => $totalDebitos,
             'total_creditos_cents' => $totalCreditos,
             'total_custas_cents' => $custasCorrigido,
+            // Parte de total_custas_cents que é juros (0 quando nenhuma custa rende juros).
+            'juros_custas_cents' => $jurosCustas,
             'juros_total_cents' => $jurosDebitos - $jurosCreditos,
             'multa_cents' => $multa,
             'principal_atualizado_cents' => $principal,

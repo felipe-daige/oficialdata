@@ -8,7 +8,6 @@ use App\Models\TrialQualificacao;
 use App\Models\User;
 use App\Services\Comercial\BonusQualificacaoRecusado;
 use App\Services\Comercial\BonusQualificacaoService;
-use App\Support\Dinheiro;
 use App\Support\HoraBr;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -16,8 +15,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 /**
- * Console admin — fila do BÔNUS DE QUALIFICAÇÃO. O operador lê as respostas, decide o caminho
- * (reunião, WhatsApp ou negado) e, depois da conversa, conclui liberando até o teto.
+ * Console admin — pedidos de trial Empresarial. O operador analisa o formulário e aprova
+ * sete dias de benefícios, sem saldo, ou nega o pedido.
  * Gate: `EnsureAdmin` na rota. Spec: docs/produtos/bonus-qualificacao.md.
  */
 class AdminQualificacoesController extends Controller
@@ -93,17 +92,17 @@ class AdminQualificacoesController extends Controller
     {
         $teto = (float) config('bonus_qualificacao.teto_atendimento');
         $dados = $request->validate([
-            'valor' => ['required', 'numeric', 'min:0', 'max:'.$teto],
+            'valor' => ['sometimes', 'numeric', 'in:0'],
             'observacao' => ['nullable', 'string', 'max:1000'],
         ]);
 
         try {
-            $liberado = $this->bonus->concluir($qualificacao, $request->user(), (float) $dados['valor'], $dados['observacao'] ?? null);
+            $liberado = $this->bonus->concluir($qualificacao, $request->user(), (float) ($dados['valor'] ?? 0), $dados['observacao'] ?? null);
         } catch (BonusQualificacaoRecusado $e) {
             return back()->withErrors(['bonus' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Atendimento concluído: '.Dinheiro::brl($liberado).' liberados.');
+        return back()->with('status', 'Trial Empresarial aprovado por '.config('trial.validade_dias').' dias, sem bônus de saldo.');
     }
 
     /** Outros cadastros com o mesmo telefone, CPF ou documento. Só informa — nunca bloqueia. */

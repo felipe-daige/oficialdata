@@ -45,6 +45,7 @@ final class DossieParticipanteBuilder
 
         $consulta = [
             'tem' => (bool) $ultima,
+            'qsa' => $ultima?->resultado_dados['qsa'] ?? null,
             'aplicavel' => ! $p->is_cpf,
             'resumo' => $ultima ? $this->presenter->resumoTextual($ultima) : null,
             // Passa as certidões que o PLANO desta consulta realmente incluiu → fonte pedida mas

@@ -117,18 +117,50 @@ class AdminUsuariosService
             $donoId = (int) ($linha->conta_owner_id ?? $linha->id);
             $dono = $donos[$donoId] ?? null;
 
-            $memo[$donoId] ??= $dono === null ? null : [
-                'nome' => $entitlements->planFor($dono)->nome,
-                // Trial resolve o Corporativo em `planFor`, e o console precisa da diferença:
-                // benefício com data de morte não é assinatura contratada.
-                'trial' => $dono->hasActiveTrial() && ! ($dono->subscription?->vigente()
-                    && $dono->subscription->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO),
-            ];
+            $memo[$donoId] ??= $dono === null ? null : $this->planoExibido($dono, $entitlements);
 
             $linha->plano_da_conta = $memo[$donoId]['nome'] ?? null;
             $linha->plano_em_trial = (bool) ($memo[$donoId]['trial'] ?? false);
+            $linha->plano_expira_em = $memo[$donoId]['expira_em'] ?? null;
+            $linha->plano_expira_rotulo = $memo[$donoId]['expira_rotulo'] ?? null;
             $linha->plano_herdado = $donoId !== (int) $linha->id;
         }
+    }
+
+    /**
+     * Nome, trial e a data que encerra o que a linha exibe — tudo do DONO.
+     *
+     * A data acompanha o plano mostrado: trial e acordo personalizado têm data de morte
+     * (`expira`); assinatura paga tem ciclo (`renova`). Gratuito não tem data.
+     *
+     * @return array{nome:string,trial:bool,expira_em:?\Illuminate\Support\Carbon,expira_rotulo:?string}
+     */
+    private function planoExibido(User $dono, \App\Services\Entitlements\EntitlementService $entitlements): array
+    {
+        $assinatura = $dono->subscription;
+        $acordoVigente = $assinatura?->vigente()
+            && $assinatura->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO;
+
+        // Trial resolve o Corporativo em `planFor`, e o console precisa da diferença:
+        // benefício com data de morte não é assinatura contratada.
+        $trial = $dono->hasActiveTrial() && ! $acordoVigente;
+
+        [$expiraEm, $rotulo] = match (true) {
+            $trial => [$dono->trial_expires_at, 'expira'],
+            $acordoVigente => [
+                ($fim = $assinatura->acordo_personalizado['termina_em'] ?? null) ? \Illuminate\Support\Carbon::parse($fim) : null,
+                'expira',
+            ],
+            (bool) $assinatura?->vigente() => [$assinatura->renova_em, 'renova'],
+            default => [null, null],
+        };
+
+        return [
+            'nome' => $entitlements->planFor($dono)->nome,
+            'trial' => $trial,
+            'expira_em' => $expiraEm,
+            'expira_rotulo' => $expiraEm ? $rotulo : null,
+        ];
     }
 
     /**
@@ -325,11 +357,11 @@ class AdminUsuariosService
         $q = app(\App\Services\Comercial\BonusQualificacaoService::class)->daConta($usuario->accountOwner());
 
         return match ($q?->status) {
-            null => 'Sem bônus',
+            null => 'Sem pedido',
             'respondido' => 'Em análise',
             'reuniao' => 'Reunião',
             'whatsapp' => 'WhatsApp',
-            'concluido' => 'Concluído (+'.\App\Support\Dinheiro::brl((float) $q->valor_atendimento).')',
+            'concluido' => $q->user?->trial_source === 'trial_empresarial_admin' ? 'Trial aprovado' : 'Atendimento concluído',
             default => 'Negado',
         };
     }

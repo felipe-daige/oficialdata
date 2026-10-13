@@ -21,14 +21,23 @@ use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 
 class ProcessarConsultaJob implements ShouldQueue
 {
-    use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels {
+        InteractsWithQueue::attempts as private tentativasDaFila;
+    }
 
     public int $tries = 3;
+
+    public ?int $maxExceptions = null;
+
+    private ?\DateTimeInterface $filaSigefAte = null;
+
+    private ?int $tentativaSigef = null;
 
     /**
      * Orçamento de tempo DESTE job, calculado no construtor a partir das fontes pedidas.
@@ -39,6 +48,13 @@ class ProcessarConsultaJob implements ShouldQueue
      * PROPRIEDADE vence o `--timeout` do worker, então é aqui que a folga é criada.
      */
     public int $timeout = 600;
+
+    /**
+     * A resposta da fonte em curso veio do cache de dedup numa tentativa 2+ do JOB — a anterior
+     * morreu depois de pagar. Desliga a conversão HTML→PDF do comprovante desta fonte; ver
+     * `consultarProvider()`. Não serializa com o job: é estado da execução.
+     */
+    private bool $replayDeTentativaAnterior = false;
 
     public function __construct(
         public int $loteId,
@@ -104,6 +120,32 @@ class ProcessarConsultaJob implements ShouldQueue
         public bool $retesteDePendencia = false,
     ) {
         $this->timeout = $this->orcamentoSegundos();
+        if ($this->usaSigefProprio()) {
+            // Esperar o lock não é uma tentativa na origem. Prazo fixo no payload,
+            // sem renovar a janela a cada release, e teto de exceções preservado.
+            $this->filaSigefAte = now()->addMinutes(max(1, (int) config('consultas.lote.stale_minutos', 20)))->toImmutable();
+            $this->maxExceptions = 3;
+        }
+    }
+
+    public function retryUntil(): ?\DateTimeInterface
+    {
+        return $this->filaSigefAte;
+    }
+
+    public function attempts()
+    {
+        return $this->tentativaSigef ?? $this->tentativasDaFila();
+    }
+
+    private function usaSigefProprio(): bool
+    {
+        $fontes = $this->somenteFontes ?? array_merge(array_keys($this->consultasIncluidas), array_values($this->consultasIncluidas));
+
+        return (in_array('sigef_parcelas', $fontes, true) && config('sigef.provider') === 'rpa_sigef_parcelas'
+                && config('sigef.habilitado', false))
+            || (in_array('sigef_detalhes_parcela', $fontes, true) && config('sigef.detalhes.provider') === 'rpa_sigef_detalhes'
+                && config('sigef.detalhes.habilitado', false));
     }
 
     /**
@@ -150,7 +192,7 @@ class ProcessarConsultaJob implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [
+        $middleware = [
             function (self $job, \Closure $next) {
                 $custo = app(\App\Services\Provedores\RegistroCustoProvedor::class);
                 $custo->contexto('consulta', $job->loteId, $job->accountIdDoLote());
@@ -162,6 +204,27 @@ class ProcessarConsultaJob implements ShouldQueue
                 }
             },
         ];
+
+        if ($this->usaSigefProprio()) {
+            // Um job por alvo pode rodar em cada worker. O broker recusa concorrentes:
+            // reservar a mesma sessão ANTES do handle faz os demais aguardarem na fila.
+            $middleware[] = (new WithoutOverlapping('rpa:sigef:sessao'))
+                ->shared()->releaseAfter(30)->expireAfter($this->timeout + 60);
+            $middleware[] = function (self $job, \Closure $next) {
+                $uuid = $job->job?->payload()['uuid'] ?? null;
+                if ($job->filaSigefAte !== null && is_string($uuid) && $uuid !== '') {
+                    // Só conta passagens que adquiriram a sessão. O guard de pedidos
+                    // não idempotentes e o replay não podem confundir espera com execução.
+                    $marca = 'consulta:sigef:execucoes:'.$uuid;
+                    Cache::add($marca, 0, 21600);
+                    $job->tentativaSigef = (int) Cache::increment($marca);
+                }
+
+                return $next($job);
+            };
+        }
+
+        return $middleware;
     }
 
     /**
@@ -190,6 +253,21 @@ class ProcessarConsultaJob implements ShouldQueue
         ComprovanteArquivador $comprovanteArquivador,
         InscricaoMunicipalResolver $imResolver,
     ): void {
+        // 🔴 Lote já ENCERRADO por expiração: o `ExpirarLotesTravadosCommand` fechou e estornou o
+        // que não foi entregue. Um job que volta depois disso (worker morto, `tries` restante) só
+        // pagaria provedor sem entregar a ninguém — o SIGEF do lote 807 foi faturado às 15:47 com o
+        // lote expirado às 15:35. Só a passada ORIGINAL: reteste (`somenteFontes`) tem dono próprio,
+        // e a reconsulta manual reabre o lote como `processando` antes de despachar.
+        if ($this->somenteFontes === null && $this->loteExpirado()) {
+            \Illuminate\Support\Facades\Log::warning('consulta: job descartado — lote já expirado', [
+                'consulta_lote_id' => $this->loteId,
+                'alvo' => $this->alvoTipo.':'.$this->alvoId,
+                'tentativa' => $this->attempts(),
+            ]);
+
+            return;
+        }
+
         // Guarda anti-abuso de ORIGEM (2026-09-15). Adiar, nunca falhar: a proteção é nossa, e um
         // erro na tela seria do cliente. Ver `App\Support\Consultas\CadenciaConta` para o porquê
         // de a franquia não cobrir este risco.
@@ -297,6 +375,7 @@ class ProcessarConsultaJob implements ShouldQueue
         // Idempotência de retry: fontes pagas já persistidas numa tentativa anterior não são
         // re-consultadas (evita re-cobrar InfoSimples se o worker matar/re-executar o job).
         $persistencia->gravarContextoAlvo($this->loteId, $this->alvoTipo, $this->alvoId, $alvo);
+        $persistencia->comPrecosVenda($this->precosVenda);
         $jaPersistidas = $persistencia->chavesPersistidas($this->loteId, $this->alvoTipo, $this->alvoId);
 
         $totalFontes = count($fontes);
@@ -308,12 +387,32 @@ class ProcessarConsultaJob implements ShouldQueue
         // payload viajaria a cada tentativa sem necessidade nenhuma.
         $caminhoDireto = app(\App\Services\Consultas\CaminhoDiretoResolver::class);
 
+        $loteRede = \App\Models\ConsultaLote::find($this->loteId);
+        $redeExecucao = [
+            'tab_id' => $this->tabId,
+            'iniciado_em' => $loteRede?->updated_at?->toIso8601String(),
+            'fontes' => array_map(function ($f) use ($caminhoDireto, $alvo) {
+                $efetiva = $caminhoDireto->efetiva($f, $alvo);
+
+                return ['chave' => $this->chaveVendida($efetiva->chave()),
+                    'executada' => $efetiva->chave(), 'nome' => $this->nomeFonte($efetiva->chave()),
+                    'atributos' => $efetiva->fornece()];
+            }, $fontes),
+        ];
+        $persistencia->gravarRedeExecucao($this->loteId, $this->alvoTipo, $this->alvoId, $redeExecucao);
+
+        $notificarParalelas = function (array $chaves) use (&$redeExecucao, $persistencia) {
+            $redeExecucao['ativas'] = array_map(fn ($chave) => $this->chaveVendida($chave), $chaves);
+            $redeExecucao['ativa_em'] = now()->toIso8601String();
+            $persistencia->gravarRedeExecucao($this->loteId, $this->alvoTipo, $this->alvoId, $redeExecucao);
+        };
+
         // ⚡ Certidões do CJF do mesmo alvo (cível, criminal, eleitoral) pedidas JUNTAS, em paralelo,
         // antes do laço: ~35 s em sequência viram ~14 s. O laço abaixo não muda — cada fonte recebe
         // do provider a resposta já pronta. Ver `AnteciparCertidoesCjf`.
-        app(\App\Services\Consultas\Cjf\AnteciparCertidoesCjf::class)->executar($fontes, $alvo, $jaPersistidas);
+        app(\App\Services\Consultas\Cjf\AnteciparCertidoesCjf::class)->executar($fontes, $alvo, $jaPersistidas, $notificarParalelas);
         // Idem para TRF3 e TRF6, cada tribunal no seu pedido conjunto. Ver `AnteciparCertidoesTrf`.
-        app(\App\Services\Consultas\JusticaFederal\AnteciparCertidoesTrf::class)->executar($fontes, $alvo, $jaPersistidas);
+        app(\App\Services\Consultas\JusticaFederal\AnteciparCertidoesTrf::class)->executar($fontes, $alvo, $jaPersistidas, $notificarParalelas);
 
         $creditosFalhos = 0.0;
         // Gêmeo de `$creditosFalhos` para a COTA da franquia: as mesmas fontes, pelo mesmo critério,
@@ -457,11 +556,15 @@ class ProcessarConsultaJob implements ShouldQueue
             // não resetarem a 0% a cada empresa. A mensagem nomeia a fonte (e a empresa, se >1).
             $pct = $this->pctGlobal($i, $totalFontes);
             $nomeFonte = $this->nomeFonte($fonte->chave());
+            $this->fonteRedeAtual = $this->chaveVendida($fonte->chave());
+            $redeExecucao['ativa'] = $this->chaveVendida($fonte->chave());
+            $redeExecucao['ativa_em'] = now()->toIso8601String();
+            $persistencia->gravarRedeExecucao($this->loteId, $this->alvoTipo, $this->alvoId, $redeExecucao);
             $mensagem = $this->prefixoAlvo().'Consultando '.$nomeFonte.' ('.($i + 1)." de {$totalFontes})";
-            // Origem lenta (config consultas.fontes_lentas): avisa explicitamente na tela de
-            // progresso que a demora é do órgão oficial — o usuário não fecha a página achando
-            // que travou. Composto no front com o nome da fonte.
-            $motivoLento = (string) config("consultas.fontes_lentas.{$fonte->chave()}", '');
+            // O tempo do provider efetivo vence o aviso legado; a migração não herda a
+            // latência da revenda. A mesma mensagem segue no snapshot SSE e no polling.
+            $motivoLento = (string) config("consultas.tempos_fontes.{$fonte->chave()}.{$fonte->provider()}.aviso",
+                config("consultas.fontes_lentas.{$fonte->chave()}", ''));
             // O que ESTA certidão não cobre (App\Support\RessalvaDeLeitura) — declarada no
             // catálogo (`advocacia.catalogo_fontes.{chave}.especificidades[].leitura`), lida aqui
             // pra toda fonte que a tiver, não só certidão de tribunal.
@@ -826,6 +929,13 @@ class ProcessarConsultaJob implements ShouldQueue
                 $documento = (string) ($alvo['documento'] ?? $alvo['cpf'] ?? $alvo['cnpj'] ?? '');
                 $rotulo = ComprovanteArquivador::rotuloFonte($fonte->chave(), $documento);
 
+                // Replay de tentativa anterior: guarda o HTML como veio, sem dompdf — ver
+                // `$replayDeTentativaAnterior`. Evidência em HTML é melhor que job morto de novo.
+                $htmlParaPdf = config('consultas.comprovantes.html_para_pdf', true);
+                if ($this->replayDeTentativaAnterior) {
+                    config(['consultas.comprovantes.html_para_pdf' => false]);
+                }
+
                 $arquivo = ! empty($bloco['comprovante'])
                     ? $comprovanteArquivador->arquivar(
                         (string) $bloco['comprovante'],
@@ -836,6 +946,8 @@ class ProcessarConsultaJob implements ShouldQueue
                         ComprovanteArquivador::tamanhoMaximoDe($fonte->chave()),
                     )
                     : null;
+                config(['consultas.comprovantes.html_para_pdf' => $htmlParaPdf]);
+                $this->replayDeTentativaAnterior = false;
 
                 // 🔴 Documento da origem que chega em BYTES, não em URL: o portal serve o PDF
                 // dentro da SESSÃO que o acabou de emitir (WebCidadão/prefeituras), e a URL sozinha
@@ -1419,6 +1531,11 @@ class ProcessarConsultaJob implements ShouldQueue
             );
             $persistencia->gravar($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
 
+            // Titular do telefone / dono da placa viram participante (pacote D). Nunca lança.
+            // docs/produtos/consulta-cnpj/titular-automatico.md
+            app(\App\Services\Consultas\TitularAutomatico::class)
+                ->aposResultado($this->loteId, $this->alvoTipo, $this->alvoId, $resultado);
+
             // Fonte de 2 ETAPAS (fase 4): a etapa 1 (aqui) só CADASTROU o pedido no tribunal. Cria
             // a máquina de estados (CertidaoPedido) que agenda o follow-up da etapa 2 (obter). NÃO
             // grava em `certidoes` — o bloco vem com status "Em andamento" (o registro já o pula).
@@ -1890,8 +2007,19 @@ class ProcessarConsultaJob implements ShouldQueue
      * filiais normaliza pro MESMO CNPJ de matriz (N chamadas pagas viram 1). Só sucesso é
      * cacheado (falha transitória de um alvo não contamina o outro); lote novo re-consulta.
      */
+    private function loteExpirado(): bool
+    {
+        return \App\Models\ConsultaLote::query()
+            ->whereKey($this->loteId)
+            ->where('status', \App\Models\ConsultaLote::STATUS_ERRO)
+            ->where('error_code', 'lote_expirado')
+            ->exists();
+    }
+
     private function consultarProvider(Fonte $fonte, array $alvo, ConsultaProvider $provider, ThrottleProvider $throttle): RespostaProvider
     {
+        $this->replayDeTentativaAnterior = false;
+
         $tokenPreconsulta = trim((string) ($this->preconsultas[$fonte->chave()] ?? ''));
         if ($tokenPreconsulta !== '') {
             $documento = Documento::normalizar((string) ($alvo['documento'] ?? $alvo['cpf'] ?? '')) ?? '';
@@ -1920,6 +2048,11 @@ class ProcessarConsultaJob implements ShouldQueue
 
         $hit = Cache::get($chaveDedup);
         if (is_array($hit)) {
+            // Replay numa tentativa 2+ do JOB: a 1ª pode ter morrido DEPOIS de pagar, dentro do
+            // arquivamento do comprovante (lote 807: o recibo HTML do SIGEF `612` estoura a memória
+            // do dompdf, erro fatal que nenhum catch pega). Refazer a conversão mataria de novo.
+            $this->replayDeTentativaAnterior = $this->attempts() > 1;
+
             // Só SUCESSO é cacheado, então o hit reaproveita a resposta faturada da 1ª chamada:
             // `billable`/`price` viajam junto para o consumo real continuar auditável (e para o hit
             // não parecer uma resposta grátis para a camada de saúde).
@@ -1952,7 +2085,10 @@ class ProcessarConsultaJob implements ShouldQueue
         // — monitoramento, vigilância, clearance, certidões de 2 etapas — também são cobertas.
         // Hit de dedup nunca chega lá, que é o correto: replay não é evidência nova.
 
-        if ($resp->status === 'sucesso') {
+        // 🔴 `nao_encontrado` também: é resposta TERMINAL e paga (o `612` da InfoSimples), não falha
+        // a retentar. Fora do cache, o worker que morria depois dela pagava a mesma chamada a cada
+        // tentativa do job — o SIGEF do lote 807 foi faturado 3×, o do lote 756, 9×.
+        if (in_array($resp->status, ['sucesso', 'nao_encontrado'], true)) {
             Cache::put($chaveDedup, [
                 'status' => $resp->status,
                 'httpCode' => $resp->httpCode,
@@ -2230,6 +2366,8 @@ class ProcessarConsultaJob implements ShouldQueue
         return $this->totalAlvos > 1 ? "Empresa {$this->alvoIndice} de {$this->totalAlvos} · " : '';
     }
 
+    private ?string $fonteRedeAtual = null;
+
     private function progresso(
         int $etapa,
         int $total,
@@ -2262,6 +2400,9 @@ class ProcessarConsultaJob implements ShouldQueue
         }
         if ($fonteNome !== null) {
             $payload['fonte_nome'] = $fonteNome;
+            $payload['fonte_chave'] = $this->fonteRedeAtual;
+            $payload['alvo_tipo'] = $this->alvoTipo;
+            $payload['alvo_id'] = $this->alvoId;
         }
         if ($fonteIndice !== null) {
             $payload['fonte_indice'] = $fonteIndice;

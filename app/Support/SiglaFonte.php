@@ -21,6 +21,15 @@ class SiglaFonte
 
     public static function de(string $chave, string $nome): string
     {
+        if (RegistroImoveisApresentacao::fonte($chave)) {
+            return match ($chave) {
+                'pesquisa_previa_bens' => 'BENS',
+                'registradores_matricula' => 'MAT',
+                'registradores_certidao' => 'CERT',
+                default => 'RI',
+            };
+        }
+
         $curada = config("orgaos.siglas.{$chave}");
 
         if (is_string($curada) && $curada !== '') {

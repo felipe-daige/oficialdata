@@ -50,6 +50,10 @@ class FonteSemVeredito
         // "Regular/Irregular" aqui inventaria um juízo que o cartório não emitiu.
         'certidao_obito',
         'participacao_societaria',
+        // Cadastro em bureau (Quod): achar o cadastro é o produto, não irregularidade de ninguém.
+        'cadastro_quod',
+        // Renda: estimativa de capacidade, não irregularidade.
+        'renda_presumida',
         // Ambientais estaduais: licença e processo ambiental são o estado NORMAL de quem opera
         // atividade regulada. Badge verde/vermelho aqui inverteria o sinal, como no `certidao_tcu`.
         'cetesb_licenciamento',

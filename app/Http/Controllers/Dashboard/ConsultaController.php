@@ -32,7 +32,6 @@ use App\Support\CertidaoBadge;
 use App\Support\CndFederal;
 use App\Support\Cnpj;
 use App\Support\Cpf;
-use App\Support\CsvExport;
 use App\Support\DataBr;
 use App\Support\Dinheiro;
 use App\Support\Documento;
@@ -791,7 +790,7 @@ class ConsultaController extends Controller
             if ($cap['bloqueado']) {
                 return response()->json([
                     'success' => false,
-                    'error' => 'Limite de 3 consultas gratuitas atingido. Adicione saldo para continuar.',
+                    'error' => "Limite de {$cap['limite']} consultas gratuitas atingido. Adicione saldo para continuar.",
                     'trial_cap_atingido' => true,
                     'trial_cap' => $cap,
                     'produto_codigo' => $plano->codigo,
@@ -912,7 +911,7 @@ class ConsultaController extends Controller
             if ($cap['bloqueado']) {
                 return response()->json([
                     'success' => false,
-                    'error' => 'Limite de 3 consultas gratuitas atingido. Adicione saldo para continuar.',
+                    'error' => "Limite de {$cap['limite']} consultas gratuitas atingido. Adicione saldo para continuar.",
                     'trial_cap_atingido' => true,
                     'trial_cap' => $cap,
                     'produto_codigo' => $plano->codigo,
@@ -982,6 +981,7 @@ class ConsultaController extends Controller
                 'total_participantes' => $totalParticipantes,
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $validated['tab_id'],
+                'origem' => \App\Support\TelaOrigemConsulta::daRequisicao($request),
             ]);
 
             // Débito órfão: o lote é o comprovante e nasce depois do dinheiro sair. Amarrar aqui
@@ -1095,7 +1095,7 @@ class ConsultaController extends Controller
      * eram lidos por ninguém desde a tela à la carte — os atalhos que os usavam abriam o catálogo
      * vazio; com a tradução voltam a levar o alvo.
      */
-    private function destinoNoFluxoPorAlvo(Request $request, \App\Models\User $user): string
+    private function destinoNoFluxoPorAlvo(Request $request, \App\Models\User $user, array $extra = []): string
     {
         $lista = function (string $chave) use ($request): array {
             $bruto = $request->query($chave, '');
@@ -1136,6 +1136,7 @@ class ConsultaController extends Controller
             ->except(['clientes', 'participantes', 'alvo', 'fluxo', 'documento'])
             ->filter(fn ($v) => is_string($v) && $v !== '')
             ->all();
+        $resto = $extra + $resto;
 
         if ($refs !== []) {
             return '/app/consultas?'.http_build_query(['fluxo' => 'alvos', 'alvo' => implode(',', $refs)] + $resto);
@@ -1143,7 +1144,7 @@ class ConsultaController extends Controller
 
         $query = ($documentoSolto !== null ? ['documento' => $documentoSolto] : []) + $resto;
 
-        return '/app/consultas/alvos'.($query !== [] ? '?'.http_build_query($query) : '');
+        return '/consultas'.($query !== [] ? '?'.http_build_query($query) : '');
     }
 
     /**
@@ -1153,6 +1154,15 @@ class ConsultaController extends Controller
      */
     public function fontesIndex(Request $request)
     {
+        $modoMonitoramento = $request->routeIs('app.monitoramento.nova');
+        $fluxoPorAlvo = ! $modoMonitoramento && $request->query('fluxo') === 'alvos'
+            && \App\Support\ConsultaPorAlvo::liberada();
+        // Contratar monitoramento PELO ALVO (fase B1, 2026-09-30): a mesma etapa de fontes do
+        // fluxo novo, com a frequência de volta e o envio como `fluxo=monitoramento`.
+        if ($fluxoPorAlvo && $request->query('modo') === 'monitoramento') {
+            $modoMonitoramento = true;
+        }
+
         $fontesView = $this->getViewPrefix().'fontes';
 
         if (! Auth::check()) {
@@ -1163,8 +1173,10 @@ class ConsultaController extends Controller
         // nela (menu, URL, os atalhos com `?clientes=`/`?documento=`/`?fonte=`…) é traduzida para
         // o fluxo novo. Só o Contratar monitoramento continua neste layout. A flag desfaz.
         // docs/produtos/consulta-cnpj/virada-tela-antiga.md
-        if (! $modoMonitoramento && $request->query('fluxo') !== 'alvos' && \App\Support\ConsultaPorAlvo::liberada()) {
-            return redirect($this->destinoNoFluxoPorAlvo($request, Auth::user()));
+        if (! $fluxoPorAlvo && \App\Support\ConsultaPorAlvo::liberada()) {
+            // `/app/monitoramento/contratar` (inclusive o "Monitorar esta seleção" do lote) entra
+            // pela mesma tradução, marcado `modo=monitoramento` até a etapa de fontes.
+            return redirect($this->destinoNoFluxoPorAlvo($request, Auth::user(), $modoMonitoramento ? ['modo' => 'monitoramento'] : []));
         }
 
         $user = Auth::user();
@@ -1313,7 +1325,7 @@ class ConsultaController extends Controller
                     }
                 }
 
-                $montar = function (string $tipo, int $id, ?string $nome, ?string $documento) {
+                $montar = function (string $tipo, int $id, ?string $nome, ?string $documento, bool $propria = false) {
                     $doc = Documento::normalizar((string) $documento);
                     $tipoPessoa = strlen($doc) === 11 ? 'PF' : 'PJ';
                     $formatado = $tipoPessoa === 'PF' ? \App\Support\Cpf::formatar($doc) : \App\Support\Cnpj::formatar($doc);
@@ -1325,6 +1337,10 @@ class ConsultaController extends Controller
                         'tipoPessoa' => $tipoPessoa,
                         'documento' => $doc,
                         'nome' => (string) ($nome ?: ''),
+                        // Empresa própria = o próprio usuário. A tela a sela como "Sua empresa":
+                        // cadastrada com o nome do escritório e o CPF da dona, ela não se
+                        // reconhecia na lista de alvos (2026-10-02).
+                        'propria' => $propria,
                     ];
                 };
 
@@ -1334,10 +1350,28 @@ class ConsultaController extends Controller
                     }
                 }
                 if ($ids['cliente'] !== []) {
-                    foreach (\App\Models\Cliente::where('user_id', $user->id)->whereIn('id', $ids['cliente'])->get(['id', 'nome', 'razao_social', 'documento']) as $c) {
-                        $alvosPorRef[] = $montar('cliente', (int) $c->id, $c->razao_social ?: $c->nome, $c->documento);
+                    foreach (\App\Models\Cliente::where('user_id', $user->id)->whereIn('id', $ids['cliente'])->get(['id', 'nome', 'razao_social', 'documento', 'is_empresa_propria']) as $c) {
+                        $alvosPorRef[] = $montar('cliente', (int) $c->id, $c->razao_social ?: $c->nome, $c->documento, (bool) $c->is_empresa_propria);
                     }
                 }
+            }
+
+            // Alvos vindos da etapa 1 já trazem a identidade durável: não exigir novamente
+            // nascimento/filiação nem depender de o usuário remover e selecionar o CPF.
+            $perfisPrefill = app(\App\Services\PrivCpfDataService::class)->identidadesConhecidas(
+                array_column(array_filter(
+                    array_merge($alvoPrefill ? [$alvoPrefill] : [], $alvosPorRef),
+                    fn (array $alvo) => $alvo['tipoPessoa'] === 'PF',
+                ), 'documento'),
+            );
+            $comIdentidade = fn (array $alvo): array => $alvo + [
+                'dadosPf' => $perfisPrefill[$alvo['documento']]['dados_pf'] ?? [],
+            ];
+            $alvoPrefill = $alvoPrefill ? $comIdentidade($alvoPrefill) : null;
+            $alvosPorRef = array_map($comIdentidade, $alvosPorRef);
+
+            if ($fluxoPorAlvo && ! $alvoPrefill && $alvosPorRef === []) {
+                return redirect('/consultas'.($modoMonitoramento ? '?modo=monitoramento' : ''));
             }
 
             $tipoPrefill = $alvoPrefill['tipoPessoa'] ?? ($alvosPorRef[0]['tipoPessoa'] ?? null);
@@ -1355,13 +1389,20 @@ class ConsultaController extends Controller
                 // já decidiu que quer repetir; abrir com "Apenas uma vez" marcado obrigaria a
                 // refazer a escolha que o link acabou de carregar. Chave desconhecida cai no
                 // default (não repete) — nunca contratar recorrência por querystring inválida.
-                'frequencia' => (function () use ($request): ?string {
+                'frequencia' => (function () use ($request, $fluxoPorAlvo, $modoMonitoramento): ?string {
+                    if ($fluxoPorAlvo && ! $modoMonitoramento) {
+                        return null;
+                    }
                     $bruto = $request->query('frequencia', '');
                     $chave = is_string($bruto) ? trim($bruto) : '';
 
                     return \App\Support\FrequenciaMonitoramento::repete($chave) ? $chave : null;
                 })(),
             ];
+        }
+
+        if ($fluxoPorAlvo && ! $prefill) {
+            return redirect('/consultas'.($modoMonitoramento ? '?modo=monitoramento' : ''));
         }
 
         // Opções dos filtros do painel "Ver todos" (UF/situação dos participantes PJ). Queries
@@ -1412,6 +1453,14 @@ class ConsultaController extends Controller
             'kits' => $catalogo->kits((int) $user->id),
             'meusPlanos' => $catalogo->presets((int) $user->id),
             'prefill' => $prefill,
+            'fluxoPorAlvo' => $fluxoPorAlvo,
+            'modoMonitoramento' => $modoMonitoramento,
+            // Preço da Pesquisa Prévia por estado, no tier de quem compra. A UF é obrigatória na
+            // prévia e o emolumento varia 16x entre estados: quem escolhe o estado vê o preço ao
+            // lado de cada um, em vez de descobrir no total. Uma passada só (`precosPorUf`).
+            'precosPreviaPorUf' => ($previa = $registry->get('pesquisa_previa_bens')) instanceof \App\Services\Consultas\Fontes\Advocacia\PesquisaPreviaBensFonte
+                ? $previa->precosPorUf(['user_id' => (int) $user->id])
+                : [],
             'saldoReais' => $this->saldoService->getBalance($user),
             // Aviso de armazenamento na etapa 3 — AVISO, nunca gate. Toda consulta arquiva o
             // comprovante, e documento de cartório pesa dezenas de MB; o lugar de descobrir que o
@@ -1562,7 +1611,7 @@ class ConsultaController extends Controller
             $ehCertidao
                 ? \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte::TIPO_INTEIRO_TEOR
                 : null,
-            \App\Support\Consultas\MargemOnrResolver::paraAlvo(['user_id' => $request->user()->id]),
+            alvo: ['user_id' => $request->user()->accountOwner()->id],
         );
 
         if ($detalhe === null) {
@@ -1594,14 +1643,25 @@ class ConsultaController extends Controller
                 'success' => false,
                 'bloqueado' => true,
                 'error' => $semCaixa,
+                'aviso' => \App\Services\Consultas\Cartorio\CaixaOnr::aviso(),
             ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
+
+        // O orçamento da tela também respeita preço fixo e cortesia explícitos no acordo.
+        $alvoPreco = [
+            'imovel_uf' => strtoupper($validated['uf']),
+            'imovel_municipio' => $validated['municipio'],
+            'imovel_cartorio' => (string) $validated['cartorio'],
+        ];
+        $total = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe(
+            $chaveFonte, $alvoPreco, $request->user()->accountOwner()->id,
+        );
 
         // Só o total. `detalharPreco()` devolve emolumento, custo de API e margem — despejar isso
         // num JSON de tela é publicar a nossa margem para quem abrir o devtools.
         return response()->json(array_filter([
             'success' => true,
-            'preco' => ['total' => $detalhe['total']],
+            'preco' => ['total' => $total],
             // Prazo PUBLICADO por este cartório para este tipo, da mesma linha da tabela que deu o
             // preço (sem requisição extra — a cascata acima já a trouxe). A vitrine promete "4h
             // úteis" fixo, que é a linha de Taquaritinga: outros cartórios e outros tipos publicam
@@ -1793,6 +1853,7 @@ class ConsultaController extends Controller
             // não roda nada. Incluir a linha vazia não muda a soma (ela é zero), mas `first()` vira
             // `preco_por_alvo_reais`: num carrinho `['cndt']` com um CPF na frente de um CNPJ, a
             // tela anunciava "R$ 0,00/alvo" com total R$ 1,00.
+            //
             $porAlvo = collect($matriz->alvosComFonte())->map(fn (array $alvo) => $this->precoComPreconsultaCpf(
                 $catalogo,
                 $user,
@@ -2805,9 +2866,14 @@ class ConsultaController extends Controller
             return response()->json(['success' => false, 'error' => 'Esta pessoa não foi guardada automaticamente por esta consulta.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        // Apagar cascateia vigilância, grupo e fila de lote, e solta processo, certidão, bem e
+        // alerta (SET NULL) — qualquer uso desses torna o desfazer uma perda silenciosa.
         $usado = ConsultaResultado::where('participante_id', $p->id)->exists()
             || MonitoramentoAssinatura::where('participante_id', $p->id)->exists()
-            || $this->participanteTemMovimento($p->id);
+            || $this->participanteTemMovimento($p->id)
+            || collect(['processos', 'vigilancias_parte', 'participantes_grupos_pivot', 'consulta_lote_participantes',
+                'certidoes', 'certidao_pedidos', 'bens_encontrados', 'alertas'])
+                ->contains(fn (string $tabela) => \Illuminate\Support\Facades\DB::table($tabela)->where('participante_id', $p->id)->exists());
         if ($usado) {
             return response()->json(['success' => false, 'error' => 'Não dá para desfazer: esta pessoa já tem consultas, notas ou monitoramento. Você pode editar a ficha.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -2886,6 +2952,7 @@ class ConsultaController extends Controller
 
         if ($validated['associacao'] === VinculoParticipante::NOVO_CLIENTE) {
             $novoCliente = $this->criarClienteAlvo($user, $tipoPessoa, $documento, $nome, $finalidade);
+            $this->aplicarFichaDescoberta($novoCliente, (array) $linha->resultado_dados, $documento, (int) $linha->id);
 
             return response()->json([
                 'success' => true,
@@ -2925,6 +2992,7 @@ class ConsultaController extends Controller
             // nem de processo. Herdar o default do banco funcionaria por acidente.
             PapelParticipante::INVESTIGADO,
         );
+        $this->aplicarFichaDescoberta($novoParticipante, (array) $linha->resultado_dados, $documento, (int) $linha->id);
 
         return response()->json([
             'success' => true,
@@ -2935,6 +3003,19 @@ class ConsultaController extends Controller
             'tipo_pessoa' => $tipoPessoa,
             'nome' => $nome,
         ]);
+    }
+
+    /**
+     * Completa a ficha recém-criada com o que a consulta devolveu além do nome.
+     *
+     * Só na CRIAÇÃO: ficha que já existia volta como `existente` antes de chegar aqui, e endereço
+     * de base agregada nunca sobrescreve o que o usuário já cadastrou. A `descoberta` no
+     * `origem_ref` é o que permite, meses depois, saber que aquele endereço veio da linha
+     * telefônica X — e não de registro público.
+     */
+    private function aplicarFichaDescoberta(Cliente|Participante $ficha, array $dados, string $documento, int $resultadoId): void
+    {
+        \App\Support\Consultas\FichaAlvoDescoberto::aplicarFicha($ficha, $dados, $documento, $resultadoId);
     }
 
     /**
@@ -2997,41 +3078,14 @@ class ConsultaController extends Controller
         string $papel,
         ?Investigacao $investigacao = null,
     ): Participante {
-        return Participante::create([
-            'user_id' => $user->id,
-            'cliente_id' => $clienteId,
-            'documento' => $documento,
-            'tipo_documento' => $tipoPessoa,
-            'razao_social' => $nome,
-            'origem_tipo' => $investigacao ? 'INVESTIGACAO' : 'MANUAL',
-            'origem_ref' => $this->origemRefAlvo($tipoPessoa, $finalidade, $investigacao),
-            // Papel DECLARADO pela porta: o que sai do canvas é diligência, nunca contraparte de
-            // nota nem parte de processo. Herdar o default do banco funcionaria por acidente.
-            'papel' => $papel,
-        ]);
+        // Porta única: o titular automático do job cria pelo mesmo caminho.
+        return \App\Support\Consultas\FichaAlvoDescoberto::criarParticipante($user, $tipoPessoa, $documento, $nome, $clienteId, $finalidade, $papel, $investigacao);
     }
 
     /** origem_ref do alvo criado; em PF grava a trilha LGPD (finalidade declarada + base legal). */
     private function origemRefAlvo(string $tipoPessoa, string $finalidade, ?Investigacao $investigacao = null): array
     {
-        $ref = $investigacao
-            ? [
-                'fonte' => 'investigacao',
-                'investigacao_id' => $investigacao->id,
-                'investigacao_nome' => $investigacao->nome,
-                'criado_em' => now()->toIso8601String(),
-            ]
-            : ['fonte' => 'consulta_alvo_avulso', 'criado_em' => now()->toIso8601String()];
-
-        if ($tipoPessoa === 'PF' && $finalidade !== '') {
-            $ref['lgpd'] = [
-                'finalidade' => $finalidade,
-                'base_legal' => config('advocacia.sensivel.base_legal'),
-                'declarado_em' => now()->toIso8601String(),
-            ];
-        }
-
-        return $ref;
+        return \App\Support\Consultas\FichaAlvoDescoberto::origemRef($tipoPessoa, $finalidade, $investigacao);
     }
 
     /**
@@ -3207,7 +3261,12 @@ class ConsultaController extends Controller
             'finalidade_sensivel' => 'nullable|string|max:2000',
             // Etapa 3 da tela: `uma_vez` (default) roda o lote e acabou; qualquer outra contrata a
             // repetição no MESMO POST. Ver `App\Actions\Monitoramento\ContratarRecorrencia`.
-            'frequencia' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\FrequenciaMonitoramento::chaves())],
+            'fluxo' => ['nullable', 'string', \Illuminate\Validation\Rule::in(['alvos', 'monitoramento'])],
+            'frequencia' => ['nullable', 'string', \Illuminate\Validation\Rule::in(
+                $request->input('fluxo') === 'alvos'
+                    ? [\App\Support\FrequenciaMonitoramento::UMA_VEZ]
+                    : \App\Support\FrequenciaMonitoramento::chaves()
+            )],
             'dados_pf' => 'nullable|array|max:1000',
             'dados_pf.*.tipo' => 'required_with:dados_pf|string|in:participante,cliente',
             'dados_pf.*.id' => 'required_with:dados_pf|integer',
@@ -3694,6 +3753,7 @@ class ConsultaController extends Controller
                     'cliente_id' => $validated['cliente_id'] ?? null,
                     'finalidade_sensivel' => $finalidadeSensivel,
                     'frequencia_dias' => $frequenciaDias,
+                    'origem' => \App\Support\TelaOrigemConsulta::daRequisicao($request),
                 ],
             );
         } catch (\App\Services\Consultas\Exceptions\CapGratuitoAtingido $e) {
@@ -4343,10 +4403,10 @@ class ConsultaController extends Controller
     }
 
     /**
-     * Download do relatório de um lote (CSV ou PDF).
+     * Download do relatório de um lote — só PDF. Planilha (CSV/XLSX) saiu em 2026-09-29:
+     * ninguém além do contador usava, e mesmo ele pouco.
      *
      * Gera o relatório on-demand a partir dos dados em consulta_resultados.
-     * Fallback para report_csv_base64 se não houver resultados na nova tabela.
      *
      * @return \Symfony\Component\HttpFoundation\Response
      */
@@ -4371,8 +4431,6 @@ class ConsultaController extends Controller
             abort(400, 'Lote ainda não foi processado.');
         }
 
-        $formato = strtolower($request->query('formato', 'csv'));
-
         // Lote sem nenhum resultado não tem o que exportar. Em vez de uma página de
         // erro crua (abort 404), volta para o histórico — defesa caso o link seja
         // acionado direto, já que a view só mostra exportação quando há resultado.
@@ -4382,33 +4440,12 @@ class ConsultaController extends Controller
                 ->with('export_erro', 'Este lote não possui resultados para exportar.');
         }
 
-        // Modelo (preset) escolhido no export ou, por padrão, a visão do próprio usuário —
-        // vale pros 3 formatos: Score/Classificação (RiskScoreService, só fiscal) some da
-        // planilha fora do modelo contador do mesmo jeito que já sumiu do PDF.
+        // Modelo (preset) escolhido no export ou, por padrão, a visão do próprio usuário.
         $presetSlug = $request->query('preset') ?: RelatorioPresetRegistry::padraoParaUsuario($user);
 
-        if ($formato === 'xlsx') {
-            if (! $this->reportService->xlsxDisponivel()) {
-                abort(503, 'Exportação XLSX temporariamente indisponível.');
-            }
+        $pdf = SenhaPdf::aplicar($this->reportService->gerarPdf($lote, $presetSlug), $request);
 
-            return $this->comTokenDownload($this->reportService->gerarXlsx($lote, $presetSlug), $request);
-        }
-
-        if ($formato === 'pdf') {
-            $pdf = SenhaPdf::aplicar($this->reportService->gerarPdf($lote, $presetSlug), $request);
-            $filename = "consulta_lote_{$lote->id}.pdf";
-
-            return $this->comTokenDownload($pdf->download($filename), $request);
-        }
-
-        // CSV (compatível com Excel: separador ";" + BOM UTF-8)
-        $csvContent = $this->reportService->gerarCsv($lote, $presetSlug);
-
-        return $this->comTokenDownload(
-            CsvExport::stream("consulta_lote_{$lote->id}.csv", $csvContent),
-            $request
-        );
+        return $this->comTokenDownload($pdf->download("consulta_lote_{$lote->id}.pdf"), $request);
     }
 
     /**
@@ -5179,6 +5216,7 @@ class ConsultaController extends Controller
         $fonteDestaque = preg_replace('/[^a-z0-9_]/', '', strtolower((string) $request->query('fonte', ''))) ?: null;
 
         $data = [
+            'redeOficial' => app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshot($lote),
             'fonteDestaque' => $fonteDestaque,
             'fontesNaoAplicadas' => $naoAplicadas,
             'penduradas' => $penduradas,
@@ -5601,6 +5639,93 @@ class ConsultaController extends Controller
      * recebe seleção do front (o usuário apenas confirma). Valida ownership, saldo e protege
      * contra duplo-clique (lock por user+lote).
      */
+    /**
+     * Pendura no card da fonte INDISPONÍVEL o formulário "informe e continue" quando o que falta
+     * é um dado do alvo que o usuário pode dar (ex.: inscrição municipal). Só em lote à la carte
+     * finalizado com a fonte na seleção — é o que `CompletarEntradaFonteService` aceita.
+     *
+     * @param  array<int, array<string, mixed>>  $blocos
+     * @return array<int, array<string, mixed>>
+     */
+    private function comEntradaPendente(array $blocos, ConsultaLote $lote, ConsultaResultado $resultado, $participante, $cliente): array
+    {
+        $alvo = $participante ?? $cliente;
+        if ($alvo === null || ! $lote->ehAvulsoPorFontes()
+            || ConsultaLote::normalizeStatus($lote->status) !== ConsultaLote::STATUS_FINALIZADO) {
+            return $blocos;
+        }
+
+        $registry = app(\App\Services\Consultas\FonteRegistry::class);
+        $dados = (array) ($resultado->resultado_dados ?? []);
+        $contexto = (array) ($dados['_alvo_contexto'] ?? []);
+
+        foreach ($blocos as $i => $bloco) {
+            $chave = (string) ($bloco['chave'] ?? '');
+            // O bloco apresentado não carrega o status; o dado bruto da fonte, sim.
+            if (strtoupper((string) ($dados[$chave]['status'] ?? '')) !== 'INDISPONIVEL'
+                || ! in_array($chave, (array) $lote->fontes_selecionadas, true)) {
+                continue;
+            }
+
+            $fonte = $registry->get($chave);
+            if ($fonte === null || ! method_exists($fonte, 'entradaPendente')) {
+                continue;
+            }
+
+            $pedido = $fonte->entradaPendente($contexto + [
+                'cnpj' => $contexto['documento'] ?? null,
+                'inscricao_municipal' => $alvo->inscricao_municipal ?? null,
+            ]);
+            if ($pedido === null) {
+                continue;
+            }
+
+            $blocos[$i]['pede_entrada'] = $pedido + [
+                'url' => route('app.consulta.lote.completar-entrada', ['id' => $lote->id]),
+                'alvo_tipo' => $participante ? 'participante' : 'cliente',
+                'alvo_id' => $alvo->id,
+                'fonte' => $chave,
+            ];
+        }
+
+        return $blocos;
+    }
+
+    /**
+     * Informa o dado que uma fonte pediu no card (hoje: inscrição municipal da CND Municipal) e
+     * roda só aquela fonte para aquele alvo. Ver `CompletarEntradaFonteService`.
+     */
+    public function completarEntrada(Request $request, int $id): JsonResponse
+    {
+        $user = Auth::user();
+        $lote = ConsultaLote::where('id', $id)->where('user_id', $user->id)->firstOrFail();
+
+        $dados = $request->validate([
+            'alvo_tipo' => ['required', 'string', 'in:participante,cliente'],
+            'alvo_id' => ['required', 'integer'],
+            'fonte' => ['required', 'string', 'max:80'],
+            'campo' => ['required', 'string', 'max:40'],
+            'valor' => ['required', 'string', 'max:30'],
+        ]);
+
+        $lock = Cache::lock("consulta_retry_lock:{$user->id}:{$lote->id}", 10);
+        abort_unless($lock->get(), 409, 'Esta consulta já está sendo atualizada.');
+
+        try {
+            $r = app(\App\Services\Consultas\CompletarEntradaFonteService::class)->executar(
+                $lote, $dados['alvo_tipo'], (int) $dados['alvo_id'], $dados['fonte'], $dados['campo'], $dados['valor'],
+            );
+        } finally {
+            $lock->release();
+        }
+
+        return response()->json([
+            'success' => true,
+            'valor_cobrado_reais' => $r['creditos'],
+            'novo_saldo_reais' => $this->saldoService->getBalance($user->fresh()),
+        ]);
+    }
+
     public function retryExecutar(Request $request, int $id): JsonResponse
     {
         $user = Auth::user();
@@ -5627,11 +5752,38 @@ class ConsultaController extends Controller
         ]);
     }
 
-    /**
-     * Retorna status atual do lote (polling fallback para SSE).
-     */
+    /** Releitura autorizada de uma resposta do próprio lote, sem chamada externa. */
+    public function respostaRede(Request $request, int $id, int $resultado): JsonResponse
+    {
+        $lote = ConsultaLote::where('user_id', Auth::id())->findOrFail($id);
+        $row = $lote->resultados()->with([
+            'participante' => fn ($q) => $q->where('user_id', $lote->user_id),
+            'cliente' => fn ($q) => $q->where('user_id', $lote->user_id),
+        ])->findOrFail($resultado);
+        $fonte = (string) $request->query('fonte', '');
+        $snapshot = app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshot($lote);
+        $alvo = collect($snapshot['alvos'])->firstWhere('resultado_id', $row->id);
+        $item = collect($alvo['fontes'] ?? [])->firstWhere('chave', $fonte);
+        abort_unless($item && $item['disponivel'], 404);
+        $registry = app(\App\Services\Consultas\FonteRegistry::class);
+        $chaves = array_unique(array_merge([$fonte, $item['executada']], $registry->get($item['executada'])?->fornece() ?? []));
+        $presenter = app(\App\Services\Consultas\ResultadoDetalhePresenter::class);
+        $blocos = array_values(array_filter($presenter->blocos($row), fn ($b) => in_array($b['chave'] ?? '', $chaves, true)));
+
+        return response()->json(['success' => true, 'html' => view('autenticado.consulta.partials.detalhe-blocos', [
+            'blocos' => $blocos, 'certidoes' => [], 'resumo' => null,
+        ])->render()]);
+    }
+
+    /** Retorna status atual do lote e releituras autorizadas de respostas persistidas. */
     public function statusLote(Request $request, int $id): JsonResponse
     {
+        if ($request->has('resposta_id')) {
+            $request->validate(['resposta_id' => 'required|integer|min:1', 'fonte' => 'required|string|max:100']);
+
+            return $this->respostaRede($request, $id, (int) $request->query('resposta_id'));
+        }
+
         $lote = ConsultaLote::where('id', $id)->where('user_id', Auth::id())->first();
 
         if (! $lote) {
@@ -5639,6 +5791,7 @@ class ConsultaController extends Controller
         }
 
         $totalResultados = $lote->resultados()->count();
+        $redeOficial = app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshot($lote);
         $cacheData = null;
 
         if (! empty($lote->tab_id)) {
@@ -5669,6 +5822,7 @@ class ConsultaController extends Controller
 
             return response()->json([
                 'success' => true,
+                'rede' => $redeOficial,
                 'status' => $cacheData['status'] ?? $lote->status,
                 'progresso' => (int) ($cacheData['progresso'] ?? 0),
                 'mensagem' => $cacheData['mensagem'] ?? null,
@@ -5694,6 +5848,7 @@ class ConsultaController extends Controller
 
         return response()->json([
             'success' => true,
+            'rede' => $redeOficial,
             'status' => $status,
             'progresso' => $progresso,
             'mensagem' => $mensagem,
@@ -5916,6 +6071,16 @@ class ConsultaController extends Controller
             : $detalhePresenter->esperadasDoPlano($lote->plano?->consultas_incluidas);
 
         return $resultados->map(function (ConsultaResultado $resultado) use ($parecerService, $detalhePresenter, $fiscalResumos, $clienteResumos, $esperadasCert, $lote) {
+            // A seleção pertence ao lote; cada alvo pode ter fontes excluídas. No resultado,
+            // só pedimos placeholders para tentativas com erro, nunca para fontes não consultadas.
+            // O presenter continua aceitando o catálogo completo nas telas de seleção.
+            $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
+            $errosFonte = is_array($dados['_fontes_erro'] ?? null) ? $dados['_fontes_erro'] : [];
+            $esperadasDoAlvo = array_values(array_filter(
+                $esperadasCert,
+                fn (string $chave) => ! empty($dados[$chave]) || isset($errosFonte[$chave]),
+            ));
+
             $parecerResumo = $resultado->isSucesso()
                 ? $parecerService->gerarResumo($resultado->getParecerFiscalPayload())
                 : [];
@@ -5973,6 +6138,7 @@ class ConsultaController extends Controller
             $score = $participante?->score;
 
             return [
+                'colaboracao_resultado_id' => $resultado->id,
                 'participante_id' => $participante?->id,
                 'cliente_id' => $cliente?->id,
                 'is_cpf' => $ehCpf,
@@ -5999,10 +6165,12 @@ class ConsultaController extends Controller
                 'cnd_federal_badge' => $cndFederal,
                 'fgts_badge' => $fgts,
                 'cndt_badge' => $cndt,
-                'certidoes' => $detalhePresenter->certidoes($resultado, $esperadasCert),
+                'certidoes' => $detalhePresenter->certidoes($resultado, $esperadasDoAlvo),
                 'parecer' => $parecerResumo,
                 'parecer_count' => count($parecerResumo),
-                'detalhe_blocos' => $detalhePresenter->blocos($resultado, $esperadasCert),
+                'detalhe_blocos' => $this->comEntradaPendente(
+                    $detalhePresenter->blocos($resultado, $esperadasDoAlvo), $lote, $resultado, $participante, $cliente,
+                ),
                 'resumo_texto' => $resultado->isSucesso() ? $detalhePresenter->resumoTextual($resultado) : null,
                 'fiscal_resumo' => $fiscalResumo,
                 'score_total' => $score?->score_total,

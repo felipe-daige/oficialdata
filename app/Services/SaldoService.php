@@ -322,6 +322,9 @@ class SaldoService
 
     public function grantTrial(User $user, float $amount, CarbonInterface $expiresAt, string $source = 'landing_signup'): void
     {
+        if (config('trial.aprovacao_manual', true) && $amount > 0) {
+            throw new \LogicException('Trial automático com saldo desativado. Aprove o pedido no admin.');
+        }
         $amount = round($amount, 2);
 
         if ($amount <= 0) {
@@ -375,6 +378,14 @@ class SaldoService
      */
     public function concederBonusQualificacao(User $user, float $valor, string $descricao, ?Model $source = null): float
     {
+        if (config('trial.aprovacao_manual', false)) {
+            if ($valor > 0) {
+                throw new \RuntimeException('Bônus de saldo desativado. Somente trial aprovado pelo administrador.');
+            }
+
+            return 0.0;
+        }
+
         $valor = round($valor, 2);
 
         if ($valor <= 0) {

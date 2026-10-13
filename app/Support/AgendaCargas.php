@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Support;
+
+use Carbon\CarbonImmutable;
+use Cron\CronExpression;
+use InvalidArgumentException;
+
+/**
+ * Quando cada carga de base local roda — FONTE ÚNICA para o scheduler (`routes/console.php`) e
+ * para o painel `/app/admin/bases-locais`.
+ *
+ * Existe porque numa requisição web o `routes/console.php` não é carregado: o painel não tem como
+ * perguntar ao scheduler "quando é a próxima?". Uma segunda cópia dos horários na tela mentiria na
+ * primeira mudança de agenda.
+ *
+ * Os horários são no fuso do SCHEDULER (`app.schedule_timezone`, senão `app.timezone` = UTC) — é
+ * assim que o `->cron()` os interpreta. A tela converte para São Paulo na exibição.
+ */
+final class AgendaCargas
+{
+    private const CRON = [
+        // RFB publica entre os dias 9 e 12; dia 15 dá folga sem gastar uma carga no mês velho.
+        'rfb_socios' => '0 3 15 * *',
+        // Depois dos sócios, para não disputar rede, disco e CPU.
+        'rfb_contatos' => '0 4 15 * *',
+        // Lista curada do sitemap de empresas: baixa Empresas* + Estabelecimentos* de novo (~7 GB),
+        // então vai para o dia seguinte, sem somar pico de disco com as duas cargas do dia 15.
+        'rfb_cnpj_indexavel' => '0 3 16 * *',
+        // PGFN é trimestral e sem data fixa (06/2026 saiu em 23/07): todo mês, no-op se já publicado.
+        'pgfn' => '0 5 28 * *',
+    ];
+
+    public static function cron(string $base): string
+    {
+        return self::CRON[$base] ?? throw new InvalidArgumentException("Base sem agenda: {$base}");
+    }
+
+    public static function proxima(string $base, ?CarbonImmutable $agora = null): CarbonImmutable
+    {
+        $fuso = (string) (config('app.schedule_timezone') ?: config('app.timezone', 'UTC'));
+        $agora = ($agora ?? CarbonImmutable::now())->setTimezone($fuso);
+
+        return CarbonImmutable::instance(
+            (new CronExpression(self::cron($base)))->getNextRunDate($agora, 0, false, $fuso),
+        );
+    }
+}

@@ -46,10 +46,11 @@ class VigilanciaParte extends Model
         'user_id', 'participante_id', 'cliente_id', 'tribunal', 'grau', 'status',
         'frequencia_dias', 'paginas_por_varredura', 'proxima_pagina', 'paginas_conhecidas',
         'preco_mensal', 'proxima_varredura_em', 'ultima_varredura_em', 'cobrado_ate',
-        'pausada_motivo', 'varreduras_total',
+        'pausada_motivo', 'varreduras_total', 'inclusa_plano',
     ];
 
     protected $casts = [
+        'inclusa_plano' => 'boolean',
         'grau' => 'integer',
         'frequencia_dias' => 'integer',
         'paginas_por_varredura' => 'integer',

@@ -8,6 +8,8 @@ use App\Models\ParticipanteGrupo;
 use App\Support\ConsultaPorAlvo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /**
  * Etapa 1 da consulta pelo alvo (piloto). Só lê: quem cria alvo, casa lista e cobra é o
@@ -30,6 +32,7 @@ class ConsultaAlvosController extends Controller
 
         $dados = [
             'limiteRelacao' => ConsultaPorAlvo::LIMITE_RELACAO,
+            'buscaNome' => $this->ofertaBuscaNome(),
             // Vindos da tradução da tela antiga (ConsultaController::destinoNoFluxoPorAlvo):
             // documento fora da carteira abre no campo de busca, e o resto da query (fonte, kit,
             // campos do imóvel) segue no "Escolher fontes" para a etapa 2 pré-marcar.
@@ -38,6 +41,19 @@ class ConsultaAlvosController extends Controller
                 ->except(['documento', 'alvo', 'fluxo', 'clientes', 'participantes'])
                 ->filter(fn ($v) => is_string($v) && $v !== '')
                 ->all()),
+            // Chips de entrada que a conta ainda não pode usar. O chip continua VISÍVEL para todos
+            // (mostra que dá para começar por telefone ou placa), mas trancado: a fonte de cada um
+            // só roda na conta habilitada (FonteSensivel). É UX — a trava de verdade segue no
+            // catálogo e no /executar.
+            'entradasBloqueadas' => array_keys(array_filter([
+                'nome' => ! \App\Support\FonteSensivel::liberada('busca_cpf_por_nome'),
+                'telefone' => ! \App\Support\FonteSensivel::liberada('titular_telefone'),
+                'placa' => ! \App\Support\FonteSensivel::liberada('confirmacao_veicular'),
+            ])),
+            // Matrícula, telefone ou placa sem ninguém selecionado vão direto, associados à empresa
+            // própria da conta (EnsureEmpresaPropriaExists garante que ela existe). A associação só
+            // organiza o lote: não afirma quem é o titular do bem ou da linha.
+            'empresaPropriaRef' => ($propria = Auth::user()->empresaPropria()) ? 'cliente:'.$propria->id : '',
             'grupos' => ParticipanteGrupo::where('user_id', Auth::id())
                 // Mesma contagem que a expansão do grupo devolve (getParticipantesGrupo só leva CNPJ).
                 // Alias próprio: o model tem accessor `participantes_count`, que sobrescreveria o
@@ -54,6 +70,89 @@ class ConsultaAlvosController extends Controller
         }
 
         return view(self::AUTH_LAYOUT_VIEW, ['initialView' => $view] + $dados);
+    }
+
+    private function ofertaBuscaNome(): array
+    {
+        $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+        $oferta = app(\App\Services\Relatorios\DescobrirAlvoRelatorio::class)->opcoes(Auth::user()->accountOwner())['PF'];
+        $oferta['disponivel'] = $oferta['disponivel']
+            && in_array('busca_cpf_por_nome', $catalogo->chavesDisponiveis(userId: Auth::id()), true);
+
+        return $oferta;
+    }
+
+    /** Descoberta paga no modal da etapa 1; não cria cliente nem lote de fontes. */
+    public function descobrirNome(Request $request, \App\Services\Relatorios\DescobrirAlvoRelatorio $descoberta)
+    {
+        abort_unless(ConsultaPorAlvo::liberada(), 403);
+        $min = (int) config('advocacia.sensivel.finalidade_min', 10);
+        $dados = $request->validate([
+            'nome' => 'required|string|max:120|regex:/^[\\p{L}\\s\\\'\\-\\.]+$/u',
+            'finalidade' => "required|string|min:{$min}|max:2000",
+            'preco_confirmado' => 'required|numeric|min:0',
+            'idempotencia' => 'required|string|min:16|max:80|regex:/^[a-zA-Z0-9-]+$/',
+        ]);
+        abort_unless($this->ofertaBuscaNome()['disponivel'], 403, 'A busca por nome está indisponível para esta conta.');
+        $owner = Auth::user()->accountOwner();
+        $ator = app()->bound(\App\Support\AccountContext::class)
+            ? app(\App\Support\AccountContext::class)->actor() : Auth::user();
+        $resultado = $descoberta->executar($owner, $ator, $dados + ['tipo_pessoa' => 'PF'], 'consultas');
+        if ($resultado['success']) {
+            // O cadastro usa SOMENTE os candidatos e a finalidade guardados no servidor.
+            $token = Str::random(48);
+            Cache::put('consultas:descoberta:selecao:'.$token, [
+                'owner_id' => $owner->id, 'ator_id' => $ator->id,
+                'finalidade' => trim($dados['finalidade']), 'candidatos' => $resultado['candidatos'],
+            ], now()->addDay());
+            $resultado['selecao_token'] = $token;
+        }
+
+        return response()->json($resultado, $resultado['success'] ? 200 : 422);
+    }
+
+    /** Confirma um homônimo e guarda como cliente sem consultar/cobrar novamente. */
+    public function guardarCpfDescoberto(Request $request)
+    {
+        abort_unless(ConsultaPorAlvo::liberada(), 403);
+        $dados = $request->validate([
+            'selecao_token' => 'required|string|size:48|alpha_num',
+            'documento' => 'required|string|size:11',
+        ]);
+        $selecao = Cache::get('consultas:descoberta:selecao:'.$dados['selecao_token']);
+        $ator = app()->bound(\App\Support\AccountContext::class)
+            ? app(\App\Support\AccountContext::class)->actor() : Auth::user();
+        abort_unless($selecao && (int) $selecao['owner_id'] === (int) Auth::id()
+            && (int) $selecao['ator_id'] === (int) $ator->id, 422, 'A busca expirou ou não pertence a esta conta.');
+        $candidato = collect($selecao['candidatos'])->firstWhere('documento', $dados['documento']);
+        abort_unless($candidato, 422, 'Escolha uma pessoa devolvida por esta busca.');
+        $lock = Cache::lock('consultas:descoberta:guardar:'.Auth::id().':'.$dados['documento'], 30);
+        abort_unless($lock->get(), 409, 'Este cliente está sendo salvo. Aguarde.');
+        try {
+            $cadastro = Request::create($request->path(), 'POST', [
+                'documento' => $candidato['documento'], 'nome' => $candidato['nome'],
+                'associacao' => \App\Support\VinculoParticipante::NOVO_CLIENTE,
+                'finalidade' => $selecao['finalidade'],
+            ]);
+            $resposta = app(ConsultaController::class)->resolverAlvo($cadastro);
+            $resultado = $resposta->getData(true);
+            if ($resultado['success'] ?? false) {
+                $data = \App\Support\DataInformada::normalizar($candidato['nascimento'] ?? null);
+                $identidade = array_filter([
+                    'nome' => $candidato['nome'], 'birthdate' => $data,
+                    'sexo' => $candidato['sexo'] ?? null,
+                ]);
+                app(\App\Services\PrivCpfDataService::class)->lembrarIdentidade($candidato['documento'], $identidade);
+                $resultado['dados_pf'] = $identidade;
+                $resultado['nascimento'] = $candidato['nascimento'] ?? null;
+                $resultado['sexo'] = $candidato['sexo'] ?? null;
+                $resposta->setData($resultado);
+            }
+
+            return $resposta;
+        } finally {
+            $lock->release();
+        }
     }
 
     public function atalhos(Request $request)

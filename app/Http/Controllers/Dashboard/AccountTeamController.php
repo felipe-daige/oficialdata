@@ -654,6 +654,7 @@ class AccountTeamController extends Controller
             'consultas' => 'Consultas, score e monitoramento',
             'processos' => 'Processos, prazos e cálculos judiciais',
             'relatorios' => 'BI, catálogo e relatórios',
+            'tarefas' => 'Tarefas e conversas da equipe',
         ];
     }
 }

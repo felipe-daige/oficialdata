@@ -25,6 +25,8 @@ class MensagemPublica
         // Menção solta restante → "provedor" (ex.: "no InfoSimples" → "no provedor").
         $t = preg_replace('/\binfosimples\b/iu', 'provedor', $t);
 
+        $t = RegistroImoveisApresentacao::texto($t);
+
         // Limpeza: espaço antes de pontuação e espaços duplicados.
         $t = preg_replace('/\s+([,.;:!?])/u', '$1', $t);
         $t = preg_replace('/\s{2,}/u', ' ', $t);

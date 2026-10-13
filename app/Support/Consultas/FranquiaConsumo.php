@@ -25,6 +25,7 @@ final class FranquiaConsumo
      * @return array{
      *     consultas: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     certidoes: array{usado:int,limite:?int,dentro:bool,pct:float},
+     *     protesto_divida: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     processos: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     renova_em: ?CarbonInterface
      * }
@@ -37,6 +38,7 @@ final class FranquiaConsumo
             return [
                 'consultas' => self::eixo(0, null),
                 'certidoes' => self::eixo(0, null),
+                'protesto_divida' => self::eixo(0, null),
                 'processos' => self::eixo(0, null),
                 'renova_em' => null,
             ];
@@ -59,11 +61,17 @@ final class FranquiaConsumo
                 $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::CERTIDOES, $inicio),
                 $ent->certidoesInclusasMes($user),
             ),
+            // Cesta "Protesto e dívida ativa" (repasse de 2026-10-08).
+            'protesto_divida' => self::eixo(
+                $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::PROTESTO_DIVIDA, $inicio),
+                $ent->protestoDividaInclusoMes($user),
+            ),
             'processos' => self::eixo(
                 $servico->processosMonitorados($dono->id),
                 $ent->processosMonitoradosInclusos($user),
             ),
-            'renova_em' => $inicio->copy()->addMonthNoOverflow(),
+            'renova_em' => $dono->hasActiveTrial() && $dono->trial_source === 'trial_empresarial_admin'
+                ? $dono->trial_expires_at : $inicio->copy()->addMonthNoOverflow(),
         ];
     }
 

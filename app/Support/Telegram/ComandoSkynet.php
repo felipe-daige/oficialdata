@@ -15,7 +15,7 @@ use App\Support\Documento;
  * errados.
  *
  * O argumento é NORMALIZADO antes de sair: o bot espera telefone como DDD+número tudo junto, sem
- * espaço nem traço, e mandar `(67) 99984-4366` gasta uma consulta para receber "não encontrado".
+ * espaço nem traço, e mandar `(11) 99999-9999` gasta uma consulta para receber "não encontrado".
  */
 enum ComandoSkynet: string
 {

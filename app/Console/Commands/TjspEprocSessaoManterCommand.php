@@ -10,15 +10,15 @@ use Illuminate\Support\Facades\Log;
 
 class TjspEprocSessaoManterCommand extends Command
 {
-    protected $signature = 'tjsp-eproc:sessao-manter {--tribunal= : tjsp ou tjsc; omitido mantém ambos}';
+    protected $signature = 'tjsp-eproc:sessao-manter {--tribunal= : tjsp, tjsc ou tjms; omitido mantém TJSP/TJSC; TJMS exige seleção explícita até homologação}';
 
     protected $description = 'Renova as sessões eproc a cada 20 min, sem login automático (janela de 1 h no TJSP)';
 
     public function handle(RpaClient $rpa): int
     {
         $tribunal = $this->option('tribunal');
-        if ($tribunal !== null && ! in_array($tribunal, ['tjsp', 'tjsc'], true)) {
-            $this->error('Tribunal deve ser tjsp ou tjsc.');
+        if ($tribunal !== null && ! in_array($tribunal, ['tjsp', 'tjsc', 'tjms'], true)) {
+            $this->error('Tribunal deve ser tjsp, tjsc ou tjms.');
 
             return self::FAILURE;
         }

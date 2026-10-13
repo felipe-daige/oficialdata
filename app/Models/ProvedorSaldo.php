@@ -27,6 +27,13 @@ class ProvedorSaldo extends Model
      */
     public const TIPO_MENSALIDADE = 'mensalidade';
 
+    /**
+     * Pagamento de provedor PÓS-PAGO (Sollos, 2026-10-07): o acerto de uma competência mensal.
+     * `saldo_reais` = valor pago; `valido_ate` = último instante da competência que o pagamento
+     * quita (é o que diz "o mês X está pago"). Como a mensalidade, NÃO é marco de saldo.
+     */
+    public const TIPO_ACERTO_POS_PAGO = 'acerto_pos_pago';
+
     protected $fillable = [
         'provedor', 'saldo_reais', 'tipo', 'divergencia_reais',
         'registrado_por_user_id', 'observacao', 'referencia_em', 'valido_ate',
@@ -57,7 +64,7 @@ class ProvedorSaldo extends Model
     public static function ultimoDe(string $provedor): ?self
     {
         return static::where('provedor', $provedor)
-            ->where('tipo', '!=', self::TIPO_MENSALIDADE)
+            ->whereNotIn('tipo', [self::TIPO_MENSALIDADE, self::TIPO_ACERTO_POS_PAGO])
             ->latest('referencia_em')
             ->first();
     }

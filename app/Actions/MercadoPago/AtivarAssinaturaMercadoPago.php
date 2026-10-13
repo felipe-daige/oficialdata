@@ -7,6 +7,7 @@ use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\MercadoPago\MercadoPagoClient;
 use App\Services\Subscription\ConcederSaldoService;
+use App\Support\Consultas\AcordoComercial;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -21,8 +22,8 @@ use Illuminate\Support\Facades\Log;
  * Oferta exclusiva (2026-10-08): preço negociado é um preapproval_plan próprio no MP, cujo link
  * (init_point) vai direto ao cliente. A assinatura nasce no MP, então chega aqui com id que não
  * conhecemos — `services.mercadopago.ofertas_exclusivas` diz de qual conta e de qual plano ela é.
- * O plano é um da escada (ex.: `corporativo`), nunca uma linha nova: ~95 regras de preço são
- * chaveadas pelo código do plano, e um código novo cairia na tabela cheia. Só o valor cobrado muda.
+ * A oferta pode usar um tier existente ou `personalizado` com perfil em `config/ofertas.php`.
+ * No segundo caso, mantém cotas próprias, cobrança ao custo e exceções já negociadas.
  */
 class AtivarAssinaturaMercadoPago
 {
@@ -80,6 +81,24 @@ class AtivarAssinaturaMercadoPago
             return null;
         }
 
+        $condicoes = null;
+        $mensalidade = null;
+        if (isset($oferta['oferta'])) {
+            $perfil = config('ofertas.'.$oferta['oferta']);
+            $mensalidade = is_array($perfil) ? (int) round($perfil['mensalidade'] * 100) : null;
+            $recorrencia = $dados['auto_recurring'] ?? [];
+            if ($plano->codigo !== SubscriptionPlan::CODIGO_PERSONALIZADO || $mensalidade === null
+                || (int) round(($recorrencia['transaction_amount'] ?? 0) * 100) !== $mensalidade
+                || ($recorrencia['currency_id'] ?? null) !== 'BRL'
+                || ($recorrencia['frequency_type'] ?? null) !== 'months'
+                || (int) ($recorrencia['frequency'] ?? 0) !== 1) {
+                Log::warning('Oferta exclusiva não vinculada: condições de cobrança divergentes', ['user_id' => $dona->id]);
+
+                return null;
+            }
+            $condicoes = AcordoComercial::condicoesDaOferta($oferta['oferta']);
+        }
+
         $atual = AccountSubscription::lockForUpdate()->where('user_id', $dona->id)->first();
 
         // Outra cobrança recorrente viva na conta: trocar em silêncio deixaria duas cobranças no
@@ -92,6 +111,20 @@ class AtivarAssinaturaMercadoPago
             return null;
         }
 
+        $acordo = null;
+        if ($condicoes !== null) {
+            $anterior = $atual?->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO
+                ? ($atual->acordo_personalizado ?? []) : [];
+            $acordo = array_replace($anterior, $condicoes, [
+                'beneficios' => array_replace($anterior['beneficios'] ?? [], $condicoes['beneficios']),
+                'fontes' => array_replace($anterior['fontes'] ?? [], $condicoes['fontes']),
+                'mensalidade_centavos' => $mensalidade,
+                'duracao_meses' => null,
+                'termina_em' => null,
+                'cobranca' => 'mercadopago',
+            ]);
+        }
+
         return AccountSubscription::updateOrCreate(['user_id' => $dona->id], [
             'subscription_plan_id' => $plano->id,
             'status' => AccountSubscription::STATUS_PENDENTE,
@@ -99,7 +132,7 @@ class AtivarAssinaturaMercadoPago
             'iniciada_em' => null,
             'renova_em' => null,
             'mp_preapproval_id' => $preapprovalId,
-            'acordo_personalizado' => null,
+            'acordo_personalizado' => $acordo,
             'saldo_mensal_contratado' => (float) $plano->creditos_inclusos,
             'proration_pendente' => null,
         ]);

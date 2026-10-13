@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
  *
  * 🔴 **Só lote de `origem = api`.** Misturar com o que foi feito na tela responderia outra pergunta:
  * quem abre esta aba quer saber quanto a INTEGRAÇÃO dele está gastando, para conferir contra a
- * própria contabilidade. O consumo geral da conta já tem a sua tela, em "Consumo e faixa".
+ * própria contabilidade. O consumo geral da conta já tem a sua tela, em "Consumo e benefícios".
  *
  * 🔴 **O gasto é LÍQUIDO.** `consulta_lotes.creditos_cobrados` é o que foi debitado na aceitação, e
  * fonte que falha é estornada depois, no fechamento — mostrar só o débito faria o total desta tela

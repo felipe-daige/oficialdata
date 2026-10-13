@@ -88,9 +88,12 @@ class ConsultaDocumentoController extends Controller
         }
 
         $emEmissao = strtoupper(trim((string) ($bloco['status_consulta'] ?? ''))) === 'EM_EMISSAO';
-        $temDocumento = ! empty($bloco['comprovante_arquivo']) || ! empty($bloco['comprovante']);
 
-        if ($emEmissao && ! $temDocumento) {
+        // 🔴 Em emissão o documento vendido ainda não existe, POR DEFINIÇÃO — qualquer arquivo no
+        // bloco é provisório (print do portal no lote #774, recibo do cartório no pedido #85). O
+        // acompanhamento já não publica `documento_url` neste estado; servir arquivo aqui seria
+        // entregar pela porta dos fundos o papel que a porta da frente segura.
+        if ($emEmissao) {
             // 🔴 `202`, e não o `602` "a consulta concluiu, mas não há documento arquivado nem link
             // vivo" do fim deste método. Aquela frase é FALSA aqui: a certidão de inteiro teor
             // fecha o lote em `EM_EMISSAO` e o cartório entrega horas depois — nada concluiu, nada

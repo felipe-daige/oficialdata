@@ -1328,7 +1328,7 @@ class AlertaCentralService
         $dias = $item['dias'];
 
         // Rótulo curto quando existir: o nome de catálogo é descritivo demais para virar título
-        // ("Certidão Matrícula do imóvel — certidão de inteiro teor (RI Digital/ONR) vence em...").
+        // ("Certidão de inteiro teor da matrícula vence em...").
         $nomeFonte = (string) config(
             "certidoes.rotulo_alerta.{$certidao->tipo}",
             \App\Support\NomeFonte::de($certidao->tipo),

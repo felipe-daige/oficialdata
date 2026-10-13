@@ -75,6 +75,7 @@ class Breadcrumb
      */
     public static function trilha(string $caminho): array
     {
+        parse_str((string) parse_url($caminho, PHP_URL_QUERY), $parametros);
         $caminho = self::normalizar($caminho);
         $inicial = self::rotaInicial();
 
@@ -103,6 +104,10 @@ class Breadcrumb
         // abria o cabeçalho da view saiu junto: era a mesma volta, repetida um palmo abaixo.
         if ($caminho === self::LOTE_DE_CONSULTA || str_starts_with($caminho, self::LOTE_DE_CONSULTA.'/')) {
             return self::marcarAtual(self::trilhaDoLoteDeConsulta($caminho, $inicial));
+        }
+
+        if (preg_match('#^/app/(calculos|atualizacao-judicial|custo-processo)(/|$)#', $caminho)) {
+            return self::trilhaDosCalculos($caminho, $parametros, $inicial);
         }
 
         $melhor = self::melhorDestino($caminho);
@@ -166,9 +171,39 @@ class Breadcrumb
                 'href' => self::normalizar($item['href']),
                 'label' => $item['label'],
                 'grupo' => $item['grupo'],
+                'fluxo' => self::fluxoDoDestino($item['href']),
             ],
             PaletteRegistry::build(auth()->user())
         ));
+    }
+
+    private static function fluxoDoDestino(string $href): ?string
+    {
+        parse_str((string) parse_url($href, PHP_URL_QUERY), $parametros);
+
+        return is_string($parametros['fluxo'] ?? null) ? $parametros['fluxo'] : null;
+    }
+
+    private static function trilhaDosCalculos(string $caminho, array $parametros, string $inicial): array
+    {
+        $trilha = [
+            ['rotulo' => 'Home', 'href' => $inicial],
+            ['rotulo' => self::rotuloDoDestino('/app/calculos') ?? 'Cálculos', 'href' => self::hrefRegistrado('/app/calculos')],
+        ];
+        if ($caminho === '/app/calculos') {
+            return self::marcarAtual($trilha);
+        }
+
+        $rotulo = str_starts_with($caminho, '/app/custo-processo') ? 'Custo do processo' : 'Atualização judicial';
+        foreach (self::registro() as $item) {
+            if ($item['href'] === $caminho && $item['fluxo'] === ($parametros['fluxo'] ?? null)) {
+                $rotulo = $item['label'];
+                break;
+            }
+        }
+        $trilha[] = ['rotulo' => $rotulo, 'href' => null];
+
+        return $trilha;
     }
 
     /**

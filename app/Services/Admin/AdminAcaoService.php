@@ -374,6 +374,13 @@ class AdminAcaoService
                 'proration_pendente' => null,
             ];
 
+            // Uma troca de plano inicia o saldo mensal do NOVO contrato. Preservar o valor
+            // congelado do contrato anterior (ex.: R$ 750 do enterprise legado) concederia
+            // saldo indevido nos planos atuais, que entregam cotas e têm R$ 0 incluso.
+            if ($assinatura?->subscription_plan_id !== $plano->id) {
+                $payload['saldo_mensal_contratado'] = (float) $plano->creditos_inclusos;
+            }
+
             if ($payload['status'] === AccountSubscription::STATUS_ATIVA && $payload['iniciada_em'] === null) {
                 $payload['iniciada_em'] = now();
             }
@@ -404,7 +411,10 @@ class AdminAcaoService
                 ];
                 $condicoes = array_key_exists('condicoes', $dados)
                     ? \App\Support\Consultas\AcordoComercial::validar($dados['condicoes'])
-                    : array_intersect_key($acordo, array_flip(['rotulo', 'modo_consultas', 'cenprot_liberado', 'beneficios', 'fontes']));
+                    : array_intersect_key($acordo, array_flip(['rotulo', 'modo_consultas', 'custo_com_impostos', 'cenprot_liberado', 'beneficios', 'fontes', 'cotas']));
+                if (isset($dados['condicoes']) && ! array_key_exists('cotas', $dados['condicoes'])) {
+                    $condicoes['cotas'] = $acordo['cotas'] ?? [];
+                }
                 $payload['acordo_personalizado'] = array_replace($payload['acordo_personalizado'], $condicoes);
                 if ($assinatura?->plan?->codigo !== SubscriptionPlan::CODIGO_PERSONALIZADO) {
                     $payload['acordo_personalizado']['modo_consultas'] ??= 'normal';
@@ -444,6 +454,19 @@ class AdminAcaoService
      */
     public function atualizarTrial(User $admin, User $alvo, array $dados, string $motivo): AdminActionLog
     {
+        if (! $admin->is_admin) {
+            throw new \InvalidArgumentException('Somente admin pode gerenciar trial.');
+        }
+        if ((float) ($dados['trial_credits_granted'] ?? 0) > (float) $alvo->trial_credits_granted
+            || (float) ($dados['trial_credits_remaining'] ?? 0) > (float) $alvo->trial_credits_remaining) {
+            throw new \InvalidArgumentException('Não é permitido conceder saldo de trial.');
+        }
+        if (filled($dados['trial_expires_at'] ?? null) && \Carbon\Carbon::parse($dados['trial_expires_at'])->isFuture()
+            && (! $alvo->hasActiveTrial() || ($dados['trial_source'] ?? null) === 'trial_empresarial_admin')
+            && ! \App\Models\TrialQualificacao::where('user_id', $alvo->id)->where('status', 'concluido')->whereNotNull('concluido_por')->exists()) {
+            throw new \InvalidArgumentException('Aprove primeiro o formulário em Pedidos de trial.');
+        }
+
         return DB::transaction(function () use ($admin, $alvo, $dados, $motivo) {
             $campos = [
                 'trial_used', 'trial_started_at', 'trial_expires_at', 'trial_credits_granted',

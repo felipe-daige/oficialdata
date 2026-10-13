@@ -4,16 +4,13 @@ namespace App\Services\Comercial;
 
 use App\Models\TrialQualificacao;
 use App\Models\User;
-use App\Notifications\BonusAtendimentoLiberadoNotification;
 use App\Services\Accounts\AccountService;
 use App\Services\SaldoService;
-use App\Support\Dinheiro;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 /**
- * Escritor único do bônus de qualificação (docs/produtos/bonus-qualificacao.md).
+ * Solicitação e aprovação manual do trial Empresarial (docs/produtos/bonus-qualificacao.md).
  *
  * 🔴 A guarda contra repetição é de ESTADO, não de botão: `UNIQUE(account_id)` + lock do dono no
  * envio, lock da linha na conclusão. Um segundo clique depois do primeiro terminar não é
@@ -42,11 +39,11 @@ class BonusQualificacaoService
     public function enviar(User $dono, array $respostas): TrialQualificacao
     {
         if (! $dono->hasVerifiedEmail()) {
-            throw new BonusQualificacaoRecusado('Confirme seu e-mail para liberar o bônus.', 422);
+            throw new BonusQualificacaoRecusado('Confirme seu e-mail para solicitar o trial.', 422);
         }
 
         $contaId = $this->contas->ensureForOwner($dono)->account_id;
-        $valor = (float) config('bonus_qualificacao.valor_formulario');
+        $valor = 0.0;
 
         try {
             return DB::transaction(function () use ($dono, $respostas, $contaId, $valor) {
@@ -56,7 +53,7 @@ class BonusQualificacaoService
                     throw new BonusQualificacaoRecusado('Você já respondeu o formulário.', 409);
                 }
                 if ($fresh->trial_used) {
-                    throw new BonusQualificacaoRecusado('Esta conta já recebeu o saldo de boas-vindas.', 403);
+                    throw new BonusQualificacaoRecusado('Esta conta já utilizou o trial.', 403);
                 }
 
                 $q = TrialQualificacao::create([
@@ -67,7 +64,7 @@ class BonusQualificacaoService
                     'valor_formulario' => $valor,
                 ]);
 
-                $this->saldo->concederBonusQualificacao($dono, $valor, 'Bônus do formulário', $q);
+                \App\Jobs\AvisarPedidoTrialAdminJob::dispatch($q->id)->afterCommit();
 
                 return $q;
             });
@@ -79,6 +76,9 @@ class BonusQualificacaoService
     /** `$reuniaoEm` é o horário confirmado da conversa; obrigatório ao marcar reunião, ignorado nos demais. */
     public function triar(TrialQualificacao $q, User $admin, string $status, ?string $observacao = null, ?\DateTimeInterface $reuniaoEm = null): TrialQualificacao
     {
+        if (! $admin->is_admin) {
+            throw new BonusQualificacaoRecusado('Somente o administrador pode analisar o pedido.', 403);
+        }
         if ($status === TrialQualificacao::REUNIAO && $reuniaoEm === null) {
             throw new BonusQualificacaoRecusado('Informe o dia e a hora da reunião.', 422);
         }
@@ -108,44 +108,41 @@ class BonusQualificacaoService
         });
     }
 
-    public function concluir(TrialQualificacao $q, User $admin, float $valor, ?string $observacao = null): float
+    /** Aprovação explícita, sete dias do Empresarial, sem saldo. */
+    public function concluir(TrialQualificacao $q, User $admin, float $valor = 0, ?string $observacao = null): float
     {
-        $valor = round($valor, 2);
-        $teto = (float) config('bonus_qualificacao.teto_atendimento');
-        if ($valor < 0 || $valor > $teto) {
-            throw new BonusQualificacaoRecusado('O valor precisa ficar entre R$ 0 e '.Dinheiro::brl($teto).'.', 422);
+        if (! $admin->is_admin) {
+            throw new BonusQualificacaoRecusado('Somente o administrador pode aprovar o trial.', 403);
+        }
+        if ($valor != 0.0) {
+            throw new BonusQualificacaoRecusado('Bônus de saldo desativado. A aprovação libera apenas o trial.', 422);
         }
 
-        [$liberado, $dono] = DB::transaction(function () use ($q, $admin, $valor, $observacao) {
+        return DB::transaction(function () use ($q, $admin, $observacao) {
+            $dono = User::lockForUpdate()->findOrFail($q->user_id);
             $linha = TrialQualificacao::lockForUpdate()->findOrFail($q->id);
-
-            if (! in_array($linha->status, TrialQualificacao::EM_ATENDIMENTO, true) || $linha->valor_atendimento !== null) {
-                throw new BonusQualificacaoRecusado('Este atendimento não está aberto para conclusão.', 422);
+            if (! in_array($linha->status, [TrialQualificacao::RESPONDIDO, ...TrialQualificacao::EM_ATENDIMENTO], true) || $linha->valor_atendimento !== null || $dono->trial_used) {
+                throw new BonusQualificacaoRecusado('Este pedido não está disponível para aprovação.', 422);
             }
-
+            $inicio = now();
+            $fim = $inicio->copy()->addDays((int) config('trial.validade_dias', 7));
+            $dono->forceFill([
+                'trial_used' => true, 'trial_started_at' => $inicio, 'trial_expires_at' => $fim,
+                'trial_source' => 'trial_empresarial_admin',
+            ])->save();
             $linha->forceFill([
-                'status' => TrialQualificacao::CONCLUIDO,
-                'valor_atendimento' => $valor,
-                'concluido_por' => $admin->id,
-                'concluido_em' => now(),
+                'status' => TrialQualificacao::CONCLUIDO, 'valor_atendimento' => 0,
+                'concluido_por' => $admin->id, 'concluido_em' => $inicio,
                 'observacao_admin' => $observacao ?? $linha->observacao_admin,
             ])->save();
+            \App\Models\AdminActionLog::create([
+                'admin_user_id' => $admin->id, 'target_user_id' => $dono->id,
+                'acao' => 'trial_aprovar', 'motivo' => $observacao ?: 'Aprovação manual do pedido de trial Empresarial.',
+                'detalhe' => ['qualificacao_id' => $linha->id, 'plano' => 'empresarial', 'saldo_concedido' => 0, 'termina_em' => $fim->toIso8601String()],
+                'created_at' => $inicio,
+            ]);
 
-            $dono = $linha->user;
-            $liberado = $this->saldo->concederBonusQualificacao($dono, $valor, 'Bônus do atendimento', $linha);
-
-            return [$liberado, $dono];
+            return 0.0;
         });
-
-        // Depois do commit: e-mail não pode sair de transação que ainda pode voltar atrás.
-        if ($liberado > 0) {
-            try {
-                $dono->notify(new BonusAtendimentoLiberadoNotification($liberado, $dono->fresh()->bonus_expira_em));
-            } catch (\Throwable $e) {
-                Log::warning('Falha ao enfileirar aviso de bônus do atendimento', ['user_id' => $dono->id, 'message' => $e->getMessage()]);
-            }
-        }
-
-        return $liberado;
     }
 }

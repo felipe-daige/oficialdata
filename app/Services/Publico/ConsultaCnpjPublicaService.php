@@ -57,7 +57,9 @@ final class ConsultaCnpjPublicaService
 
         $payload = Cache::remember($chave, now()->addHours(self::CACHE_HORAS), function () use ($cnpj) {
             try {
-                $resposta = $this->provider->consultar('', ['cnpj' => $cnpj]);
+                // Sem a reserva CNPJ.ws: este é o caminho do tráfego de robô de busca, que
+                // esgotaria a cota de 3/min que o lote do cliente precisa (ver CnpjWsCadastro).
+                $resposta = $this->provider->consultar('', ['cnpj' => $cnpj, 'reserva' => false]);
             } catch (\Throwable) {
                 // `Http::get()` LANÇA em DNS, conexão recusada e timeout — só devolve
                 // `RespostaProvider` quando alguma resposta HTTP chegou. Sem este catch, a forma

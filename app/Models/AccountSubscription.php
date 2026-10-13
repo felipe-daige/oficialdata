@@ -21,7 +21,7 @@ class AccountSubscription extends Model
     protected $fillable = [
         'user_id', 'subscription_plan_id', 'status', 'ciclo', 'iniciada_em', 'saldo_mensal_contratado',
         'renova_em', 'creditos_inclusos_saldo', 'limite_consumo_automatico', 'assentos_extras',
-        'espaco_extra_pacotes', 'mp_preapproval_id', 'proximo_grant_em', 'ultimo_grant_em',
+        'espaco_extra_pacotes', 'oabs_extras', 'mp_preapproval_id', 'proximo_grant_em', 'ultimo_grant_em',
         'proration_pendente', 'acordo_personalizado',
     ];
 
@@ -33,6 +33,7 @@ class AccountSubscription extends Model
         'limite_consumo_automatico' => 'float',
         'assentos_extras' => 'integer',
         'espaco_extra_pacotes' => 'integer',
+        'oabs_extras' => 'integer',
         'proximo_grant_em' => 'datetime',
         'ultimo_grant_em' => 'datetime',
         'proration_pendente' => 'array',

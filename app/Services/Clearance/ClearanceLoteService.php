@@ -118,6 +118,7 @@ class ClearanceLoteService
                 // Coluna canônica em R$ (lida por dashboards/relatórios/estorno).
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $tabId,
+                'origem' => \App\Support\TelaOrigemConsulta::CLEARANCE,
                 // Tier contratado — a tela de resultado usa isto pra saber se a regularidade da
                 // contraparte foi paga/disparada (num lote básico o bloco nem aparece).
                 'resultado_resumo' => [

@@ -507,7 +507,7 @@ class BuscaBensController extends Controller
             'municipios' => $municipios,
             'total_municipios' => count($municipios),
             'total_cartorios' => array_sum(array_map(fn ($x) => count($x['cartorios']), $municipios)),
-            'fonte' => 'Cascata pública do ONR, serviço de certidão de inteiro teor — cartórios que '
+            'fonte' => 'Cascata pública do serviço de registro de imóveis, serviço de certidão de inteiro teor — cartórios que '
                 .'atendem o documento no município. A prévia varre os cartórios integrados ao PNB, '
                 .'cujo rol a origem não publica.',
         ]);

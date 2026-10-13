@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Actions\MercadoPago\CriarPagamentoMercadoPago;
 use App\Http\Controllers\Controller;
+use App\Models\MercadoPagoPayment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -20,6 +21,47 @@ class PagamentoMercadoPagoController extends Controller
     public function __construct(
         private CriarPagamentoMercadoPago $criarPagamento = new CriarPagamentoMercadoPago,
     ) {}
+
+    public function status(Request $request, int $pagamento): JsonResponse
+    {
+        $payment = MercadoPagoPayment::query()
+            ->where('user_id', $request->user()->id)
+            ->findOrFail($pagamento);
+
+        return response()->json($this->respostaPagamento($payment))
+            ->header('Cache-Control', 'no-store');
+    }
+
+    private function respostaPagamento(MercadoPagoPayment $payment): array
+    {
+        $liberado = $payment->isApproved() && $payment->jaCreditado();
+
+        return [
+            'id' => $payment->id,
+            'mp_payment_id' => $payment->mp_payment_id,
+            'status' => $payment->status,
+            'status_detail' => $payment->status_detail,
+            'status_url' => route('app.pagamento.mercadopago.status', ['pagamento' => $payment->id]),
+            'saldo_liberado' => $liberado,
+            'pacote' => $payment->pacote,
+            'saldo_adicionado_reais' => round($payment->creditos, 2),
+            'valor' => $payment->valor,
+            'point_of_interaction' => $liberado ? null : [
+                'transaction_data' => [
+                    'qr_code' => data_get($payment->payload, 'point_of_interaction.transaction_data.qr_code'),
+                    'qr_code_base64' => data_get($payment->payload, 'point_of_interaction.transaction_data.qr_code_base64'),
+                ],
+            ],
+            'comprovante' => $liberado ? [
+                'valor_pago' => (float) $payment->valor,
+                'saldo_adicionado' => (float) $payment->creditos,
+                'saldo_atual' => (float) $payment->user->credits,
+                'forma' => $payment->payment_method === 'pix' ? 'Pix' : 'Cartão',
+                'confirmado_em' => $payment->credited_at->copy()->timezone('America/Sao_Paulo')->format('d/m/Y H:i'),
+                'referencia' => $payment->mp_payment_id,
+            ] : null,
+        ];
+    }
 
     public function criar(Request $request): JsonResponse
     {
@@ -45,16 +87,6 @@ class PagamentoMercadoPagoController extends Controller
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
-        return response()->json([
-            'id' => $payment->id,
-            'mp_payment_id' => $payment->mp_payment_id,
-            'status' => $payment->status,
-            'status_detail' => $payment->status_detail,
-            'pacote' => $payment->pacote,
-            'saldo_adicionado_reais' => round($payment->creditos, 2),
-            'valor' => $payment->valor,
-            // Para Pix: o front renderiza o QR a partir do payload do MP.
-            'point_of_interaction' => data_get($payment->payload, 'point_of_interaction'),
-        ]);
+        return response()->json($this->respostaPagamento($payment));
     }
 }

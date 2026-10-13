@@ -58,7 +58,41 @@ class CertidaoProntaNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        // E-mail sempre; WhatsApp é paralelo e o próprio canal decide se manda (opt-out do cliente).
+        return ['mail', \App\Notifications\Channels\WhatsappChannel::class];
+    }
+
+    /**
+     * O mesmo aviso no WhatsApp, curto: o que ficou pronto, de quem, o resultado e onde ver. O PDF
+     * vai anexo pelo canal quando cabe. Texto de gente, sem emoji (regra da casa para o cliente).
+     */
+    public function toWhatsapp(object $notifiable): \App\Support\Whatsapp\AvisoWhatsapp
+    {
+        $nome = trim((string) strtok((string) ($notifiable->name ?? ''), ' '));
+        $alvo = trim((string) ($this->contexto['razao_social'] ?? ''))
+            ?: (Documento::formatar($this->documento) ?: $this->documento);
+        [$link] = $this->linkPrincipal();
+
+        $linhas = [
+            ($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').'Sua certidão ficou pronta.',
+            '',
+            \App\Support\NomeFonte::de($this->tipo).' de '.$alvo.'.',
+        ];
+        if ($this->statusCertidao !== null && trim($this->statusCertidao) !== '') {
+            $linhas[] = 'Resultado: '.$this->statusCertidao.'.';
+        }
+        $linhas[] = '';
+        $linhas[] = 'A certidão também fica guardada no Meus Arquivos.';
+        if ($link !== null) {
+            $linhas[] = 'Ver o resultado: '.$link;
+        }
+
+        return new \App\Support\Whatsapp\AvisoWhatsapp(
+            chave: 'certidao:'.sha1($this->tipo.'|'.$this->documento.'|'.($this->arquivoPath ?? $this->concluidoEm ?? '')),
+            texto: implode("\n", $linhas),
+            arquivoPath: $this->arquivoPath,
+            nomeArquivo: $this->nomeAnexo(),
+        );
     }
 
     public function toMail(object $notifiable): MailMessage

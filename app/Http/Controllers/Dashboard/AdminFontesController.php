@@ -439,6 +439,13 @@ class AdminFontesController extends Controller
             'no_catalogo_comercial' => $noCatalogoComercial,
             'preco' => $noCatalogoComercial ? $this->catalogo->precoDe($chave) : null,
             'tem_override' => $override !== null,
+            'custo_sigef' => in_array($chave, ['sigef_parcelas', 'sigef_detalhes_parcela'], true)
+                && in_array($fonte?->provider(), ['rpa_sigef_parcelas', 'rpa_sigef_detalhes'], true)
+                ? [
+                    'provedor' => $fonte->provider(),
+                    'base_cobranca' => \App\Support\Consultas\CustoFonte::de($chave),
+                    'captcha' => config('sigef.custo_captcha'),
+                ] : null,
             'publicada' => $publicada,
             'registrada' => $fonte !== null,
             'pronta' => $pronta,

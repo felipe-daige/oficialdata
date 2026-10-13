@@ -29,6 +29,7 @@ class PrivCpfCadastro extends Model
         'inscricao_municipal',
         'suframa',
         'birthdate',
+        'sexo',
         'nome_mae',
         'nome_pai',
         'uf_nascimento',

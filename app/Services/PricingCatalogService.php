@@ -66,7 +66,7 @@ class PricingCatalogService
     /**
      * Status do cap de consultas GRÁTIS.
      * Uma conta realmente gratuita, sem a 1ª compra confirmada, tem no máximo
-     * `trial.limite_consultas_gratuito` CNPJs consultados sem pagar. Assinatura paga ativa, conta
+     * `trial.limite_consultas_gratuito` alvos consultados sem pagar (CPF/CNPJ). Assinatura paga ativa, conta
      * administrativa ou 1ª compra removem o cap. O que conta como consulta sem pagar é decisão do
      * próprio lote — `ConsultaLote::scopeGratuitos`.
      *
@@ -74,13 +74,9 @@ class PricingCatalogService
      */
     public function gratuitoCapStatus(User $user, int $novos = 0): array
     {
-        $limite = (int) config('trial.limite_consultas_gratuito', 3);
+        $limite = (int) config('trial.limite_consultas_gratuito', 5);
 
-        $plano = $this->entitlements->planFor($user);
-
-        if ($user->is_admin
-            || $plano->codigo !== SubscriptionPlan::CODIGO_FREE
-            || $this->userHasFirstPurchase($user)) {
+        if (! $this->gratuitoCapSeAplica($user)) {
             return ['limite' => $limite, 'usados' => 0, 'restantes' => $limite, 'bloqueado' => false];
         }
 
@@ -94,6 +90,13 @@ class PricingCatalogService
             'restantes' => max(0, $limite - $usados),
             'bloqueado' => ($usados + $novos) > $limite,
         ];
+    }
+
+    public function gratuitoCapSeAplica(User $user): bool
+    {
+        return ! $user->is_admin
+            && $this->entitlements->planFor($user)->codigo === SubscriptionPlan::CODIGO_FREE
+            && ! $this->userHasFirstPurchase($user);
     }
 
     /**

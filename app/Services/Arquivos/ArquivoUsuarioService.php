@@ -273,6 +273,10 @@ class ArquivoUsuarioService
     {
         $arquivos ??= $this->listar($user);
         $usado = (int) $arquivos->sum('tamanho_bytes');
+        // Anexos individuais contam na quota, mas não aparecem na central compartilhada.
+        foreach (Storage::disk(self::DISK)->allFiles('arquivos/'.$user->id.'/mensagens-privadas') as $path) {
+            $usado += max(0, (int) Storage::disk(self::DISK)->size($path));
+        }
         $quota = $this->quotaBytes($user);
         $percentual = $quota === null || $quota <= 0
             ? 0.0
@@ -319,9 +323,9 @@ class ArquivoUsuarioService
      * @param  array<int, UploadedFile>  $uploads
      * @return array<int, string> paths gravados
      */
-    public function armazenar(User $user, array $uploads): array
+    public function armazenar(User $user, array $uploads, bool $conversaPrivada = false): array
     {
-        return Cache::lock("arquivos:upload:{$user->id}", 15)->block(5, function () use ($user, $uploads) {
+        return Cache::lock("arquivos:upload:{$user->id}", 15)->block(5, function () use ($user, $uploads, $conversaPrivada) {
             $bytesNovos = array_sum(array_map(
                 fn (UploadedFile $arquivo) => max(0, (int) $arquivo->getSize()),
                 $uploads,
@@ -340,6 +344,9 @@ class ArquivoUsuarioService
                         $agora->format('m'),
                         Str::ulid(),
                     );
+                    if ($conversaPrivada) {
+                        $diretorio = str_replace('arquivos/'.$user->id.'/', 'arquivos/'.$user->id.'/mensagens-privadas/', $diretorio);
+                    }
                     $nome = $this->sanitizarNome($arquivo->getClientOriginalName());
                     $path = Storage::disk(self::DISK)->putFileAs($diretorio, $arquivo, $nome);
 
@@ -907,6 +914,9 @@ class ArquivoUsuarioService
 
     private function pathPermitido(string $path, User $user): bool
     {
+        if (str_starts_with($path, 'arquivos/'.$user->id.'/mensagens-privadas/')) {
+            return false;
+        }
         if ($path === '' || str_contains($path, '..') || str_contains($path, '\\')) {
             return false;
         }

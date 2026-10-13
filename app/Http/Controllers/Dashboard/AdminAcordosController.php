@@ -85,6 +85,18 @@ class AdminAcordosController extends Controller
             ? ($assinatura->acordo_personalizado ?? [])
             : [];
 
+        // Prévia do modelo; só o formulário validado grava e registra a concessão.
+        if ($request->filled('oferta')) {
+            $chave = (string) $request->query('oferta');
+            abort_unless(is_array(config('ofertas.'.$chave)), 422, 'Oferta desconhecida.');
+            $condicoes = AcordoComercial::condicoesDaOferta($chave);
+            $acordo = array_replace($acordo, $condicoes, [
+                'mensalidade_centavos' => (int) round(config('ofertas.'.$chave.'.mensalidade') * 100),
+                'beneficios' => array_replace($acordo['beneficios'] ?? [], $condicoes['beneficios']),
+                'fontes' => array_replace($acordo['fontes'] ?? [], $condicoes['fontes']),
+            ]);
+        }
+
         $view = 'autenticado.admin.acordos-editar';
         $data = [
             'alvo' => $alvo,

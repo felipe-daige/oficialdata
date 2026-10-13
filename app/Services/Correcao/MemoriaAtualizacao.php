@@ -47,6 +47,18 @@ class MemoriaAtualizacao
      */
     public function deEntrada(array $in): array
     {
+        // Vencimentos individuais só vêm das respostas do assistente, nunca do payload livre.
+        $parcelado = AssistenteSentenca::versaoValida($in['respostas_assistente'] ?? null)
+            && $in['respostas_assistente']['fluxo'] === 'atualizacao'
+            && ($in['respostas_assistente']['respostas']['pagamento'] ?? null) === 'parcelado';
+        if ($parcelado) {
+            $in = array_merge($in, AssistenteSentenca::payload($in['respostas_assistente']));
+        } else {
+            foreach ($in['lancamentos'] ?? [] as $i => $lancamento) {
+                unset($in['lancamentos'][$i]['data_fim']);
+            }
+        }
+
         $regime = $this->regimes->criar($in['regime'] ?? 'taxa_legal', [
             'indice' => $in['indice_correcao'] ?? 'ipca',
             'juros_taxa_mensal' => $in['juros_taxa_mensal'] ?? 1.0,
@@ -77,6 +89,7 @@ class MemoriaAtualizacao
             'pct_contratados' => (float) ($in['pct_contratados'] ?? 0),
             'contratados_fixo_cents' => (int) ($in['contratados_fixo_cents'] ?? 0),
             'pct_cumprimento' => (float) ($in['pct_cumprimento'] ?? 0),
+            'custas_na_base_523' => (bool) ($in['custas_na_base_523'] ?? false),
         ]);
     }
 
@@ -87,7 +100,8 @@ class MemoriaAtualizacao
      */
     public function entradaDoModelo(CalculoAtualizacao $c): array
     {
-        return [
+        $entrada = [
+            'respostas_assistente' => $c->respostas_assistente,
             'regime' => $c->regime,
             'titulo' => $c->titulo,
             'valor_causa_base_cents' => (int) $c->valor_causa_base_cents,
@@ -115,6 +129,15 @@ class MemoriaAtualizacao
                 'data_inicio_juros' => $l->data_inicio_juros?->toDateString(),
             ])->all(),
         ];
+
+        // Nascido no assistente: a conta é DERIVADA das respostas, como na tela. As colunas e os
+        // lançamentos salvos não guardam tudo (juros das custas, custas na base do 523), e
+        // reabrir pelo banco daria outro número. Salvo pelo avançado zera as respostas.
+        if (AssistenteSentenca::versaoValida($c->respostas_assistente)) {
+            $entrada = array_merge($entrada, AssistenteSentenca::payload($c->respostas_assistente));
+        }
+
+        return $entrada;
     }
 
     /**

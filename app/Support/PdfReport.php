@@ -4,6 +4,7 @@ namespace App\Support;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPDF;
+use Illuminate\Support\Facades\File;
 
 final class PdfReport
 {
@@ -12,14 +13,14 @@ final class PdfReport
      */
     public static function render(string $view, array $dados = [], string $orientacao = 'portrait'): DomPDF
     {
-        return Pdf::loadView($view, $dados)
+        return self::comFontes(Pdf::loadView($view, $dados)
             ->setPaper('a4', 'portrait')
             ->setOptions([
                 'isPhpEnabled' => true,          // habilita o script de numeração de página
                 'isHtml5ParserEnabled' => true,
                 'isRemoteEnabled' => false,      // logo é base64, sem remoto
                 'defaultFont' => 'DejaVu Sans',
-            ]);
+            ]));
     }
 
     /**
@@ -32,14 +33,42 @@ final class PdfReport
      */
     public static function renderPaisagem(string $view, array $dados = []): DomPDF
     {
-        return Pdf::loadView($view, $dados)
+        return self::comFontes(Pdf::loadView($view, $dados)
             ->setPaper('a4', 'landscape')
             ->setOptions([
                 'isPhpEnabled' => true,
                 'isHtml5ParserEnabled' => true,
                 'isRemoteEnabled' => false,
                 'defaultFont' => 'DejaVu Sans',
-            ]);
+            ]));
+    }
+
+    /**
+     * Libera a Inter (`public/binary_files/fonts/`, declarada por `ParecerPdf::fontesCss()`).
+     *
+     * 🔴 O `setOptions` acima SUBSTITUI as opções do config, não mescla: o chroot vira
+     * `vendor/dompdf/dompdf` e o diretório de fontes vira `vendor/.../lib/fonts`, que o www-data
+     * não grava. Sem estes três ajustes a @font-face é recusada em silêncio e o PDF sai em
+     * DejaVu/Helvetica. O cache das fontes registradas fica em `storage/fonts`, volume
+     * compartilhado por app, worker e scheduler. As DejaVu continuam resolvendo.
+     */
+    private static function comFontes(DomPDF $pdf): DomPDF
+    {
+        $cache = storage_path('fonts');
+        File::ensureDirectoryExists($cache);
+
+        $opcoes = $pdf->getDomPDF()->getOptions();
+        $opcoes->setChroot([...(array) $opcoes->getChroot(), public_path('binary_files/fonts')]);
+        $opcoes->setFontDir($cache);
+        $opcoes->setFontCache($cache);
+
+        // O FontMetrics nasce no construtor do Dompdf, com as opções ANTIGAS. Sem recriá-lo, o
+        // PRIMEIRO PDF de cada processo perdia a terceira família registrada (InterXB caía para
+        // Inter-Regular) e só os seguintes saíam certos — medido em 2026-10-07.
+        $dom = $pdf->getDomPDF();
+        $dom->setFontMetrics(new \Dompdf\FontMetrics($dom->getCanvas(), $opcoes));
+
+        return $pdf;
     }
 
     /**

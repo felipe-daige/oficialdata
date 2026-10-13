@@ -67,7 +67,7 @@ class RegistrarAtividadeConta
 
     private function registrar(Request $request, Response $response): void
     {
-        if (! app()->bound(AccountContext::class) || ! $request->is('app/*')) {
+        if (! app()->bound(AccountContext::class) || ! $request->is('app/*', 'consultas')) {
             return;
         }
 

@@ -98,6 +98,12 @@ class CatalogoApisProprias
         return $this->memo = $out;
     }
 
+    /** Specs divulgáveis sem login; o catálogo interno e as rotas de execução permanecem intactos. */
+    public function publicas(): array
+    {
+        return array_filter($this->todas(), fn (EspecificacaoApi $spec) => $spec->chaveFonte() === null || \App\Support\EsferaFonte::publicavel($spec->chaveFonte()));
+    }
+
     public function porSlug(string $slug): ?EspecificacaoApi
     {
         return $this->todas()[$slug] ?? null;

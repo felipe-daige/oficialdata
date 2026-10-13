@@ -65,7 +65,7 @@ class ResolveAccountContext
             'accountMembership' => $membership,
         ]);
 
-        if ($request->is('app/*')
+        if ($request->is('app/*', 'consultas')
             && $request->isMethod('GET')
             && ! $request->ajax()
             && ! $request->expectsJson()
@@ -91,7 +91,7 @@ class ResolveAccountContext
             || $request->is('app/reaceite*')
             || $request->is('app/onboarding*');
 
-        if ($request->is('app/*') && ! $personalRoute && $actor->id !== $owner->id) {
+        if ($request->is('app/*', 'consultas') && ! $personalRoute && $actor->id !== $owner->id) {
             Auth::setUser($owner);
             $request->setUserResolver(fn () => $owner);
         }

@@ -18,6 +18,7 @@ use App\Services\Consultas\Contracts\FonteProvedorComFila;
 use App\Services\Consultas\Contracts\FonteVendaBloqueada;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\EscopoConsulta;
+use App\Support\EsferaFonte;
 
 /**
  * Catálogo público das consultas, apresentado como CONTRATO DE INTEGRAÇÃO (`/apis`).
@@ -147,7 +148,13 @@ class CatalogoApiService
         foreach ($this->catalogo->grupos($tipoPessoa) as $chaveGrupo => $grupo) {
             $fontes = [];
             foreach ($grupo['fontes'] as $fonte) {
+                if (! EsferaFonte::publicavel($fonte['chave'])) {
+                    continue;
+                }
                 $fontes[] = $this->enriquecer($fonte, $chaveGrupo, (string) $grupo['label']);
+            }
+            if ($fontes === []) {
+                continue;
             }
             $out[$chaveGrupo] = ['label' => $grupo['label'], 'fontes' => $fontes];
         }
@@ -172,7 +179,7 @@ class CatalogoApiService
     public function fonte(string $chave): ?array
     {
         foreach ($this->todas() as $fonte) {
-            if ($fonte['chave'] === $chave) {
+            if ($fonte['chave'] === $chave || ($fonte['slug_publico'] ?? null) === $chave) {
                 return $fonte;
             }
         }
@@ -266,6 +273,7 @@ class CatalogoApiService
     private function enriquecer(array $fonte, string $chaveGrupo, string $labelGrupo): array
     {
         $chave = (string) $fonte['chave'];
+        $fonte['slug_publico'] = \App\Support\RegistroImoveisApresentacao::slug($chave);
         $classe = $this->registry->get($chave);
 
         $fonte['grupo'] = $chaveGrupo;
@@ -283,6 +291,10 @@ class CatalogoApiService
 
     private function siteOrgao(string $chave): ?string
     {
+        if (\App\Support\RegistroImoveisApresentacao::fonte($chave)) {
+            return null;
+        }
+
         $chaveMarca = config("orgaos.por_fonte.{$chave}");
         if (! is_string($chaveMarca)) {
             return null;

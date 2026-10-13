@@ -9,6 +9,7 @@ use App\Models\CalculoCustoProcesso;
 use App\Models\Cliente;
 use App\Models\ItemCustoProcesso;
 use App\Models\Processo;
+use App\Services\Calculos\RascunhoCalculo;
 use App\Services\CustoProcesso\CatalogoCustoProcesso;
 use App\Services\CustoProcesso\Export\CustoProcessoXlsxBuilder;
 use App\Services\CustoProcesso\MotorCustoProcesso;
@@ -93,12 +94,12 @@ class CustoProcessoController extends Controller
     public function show(Request $request, int $calculo)
     {
         $modelo = $this->acharDoUsuario($request, $calculo);
-        $estado = $this->estadoInicial($modelo, $modelo->cliente_id);
+        $estado = $modelo->rascunho['dados'] ?? $this->estadoInicial($modelo, $modelo->cliente_id);
 
         return $this->render($request, 'editor', [
             'calculo' => $modelo,
             'estado' => $estado,
-            'memoria' => $this->motor->calcular($estado),
+            'memoria' => $modelo->rascunho ? null : $this->motor->calcular($estado),
             'catalogo' => CatalogoCustoProcesso::todos(),
             'clientes' => $this->clientesDoUsuario($request),
         ]);
@@ -124,13 +125,24 @@ class CustoProcessoController extends Controller
     {
         $modelo = $this->acharDoUsuario($request, $calculo);
 
-        DB::transaction(function () use ($request, $modelo) {
+        $modelo = DB::transaction(function () use ($request, $modelo) {
+            $modelo = CalculoCustoProcesso::doUsuario($request->user()->id)->lockForUpdate()->findOrFail($modelo->id);
+            if ($request->boolean('automatico')) {
+                RascunhoCalculo::conferirRevisao($modelo, $request);
+                $memoria = $this->motor->calcular($request->all());
+                if (($erro = $this->recusarExportVazio($memoria)) !== null) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException($erro);
+                }
+            }
+            RascunhoCalculo::concluir($modelo);
             $modelo->update($request->only(self::CAMPOS));
             // Itens são substituídos inteiros: a tela manda sempre a lista
             // completa, e casar linha a linha só criaria caminho para órfão.
             $modelo->itens()->delete();
             $this->sincronizarItens($modelo, $request);
             $this->gravarTotais($modelo, $request);
+
+            return $modelo;
         });
 
         return $this->respostaSalvo($request, $modelo, 'Cálculo de custo atualizado.');
@@ -204,12 +216,24 @@ class CustoProcessoController extends Controller
     /**
      * A tela salva por fetch, então o AJAX recebe o destino em JSON — devolver o
      * 302 faria o fetch segui-lo e trazer o HTML da página inteira de volta.
+     *
+     * Salvar leva à LISTAGEM (/app/calculos), não de volta ao editor: é lá que o
+     * usuário confirma que o cálculo ficou guardado. O aviso vai por flash nos
+     * dois caminhos — o SPA navega por GET logo depois e a listagem o mostra.
      */
     private function respostaSalvo(Request $request, CalculoCustoProcesso $calculo, string $mensagem)
     {
-        $destino = route('app.custo-processo.show', $calculo->id);
+        if ($request->boolean('automatico')) {
+            return response()->json(['id' => $calculo->id, 'revisao' => $calculo->revisao, 'titulo' => $calculo->titulo]);
+        }
+
+        $destino = route('app.calculos.index');
+        // A listagem destaca a linha deste cálculo (CalculosController::index).
+        $request->session()->flash('calculo_salvo', 'custo-'.$calculo->id);
 
         if ($this->isAjaxRequest($request)) {
+            $request->session()->flash('success', $mensagem);
+
             return response()->json([
                 'success' => true,
                 'id' => $calculo->id,

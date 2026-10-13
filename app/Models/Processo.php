@@ -330,7 +330,8 @@ class Processo extends Model
         // motivo do grau: a fonte do PRIMEIRO decidiria a de todos, e o processo do outro sistema
         // cairia no fallback por número no acervo errado. Só ganha sufixo quem o roteador manda a
         // uma fonte `FonteReconheceNumero` — a chave dos demais tribunais não muda.
-        $fonte = app(\App\Services\Monitoramento\TribunalRouter::class)->resolver($this->numero_cnj, $this->grau);
+        $origem = (($this->extras ?? [])['sistema_origem'] ?? null) === 'projudi' ? 'projudi' : null;
+        $fonte = app(\App\Services\Monitoramento\TribunalRouter::class)->resolver($this->numero_cnj, $this->grau, $origem);
         $sistema = $fonte instanceof \App\Services\Consultas\Contracts\FonteReconheceNumero ? '|'.$fonte->sistema() : '';
 
         return "{$this->user_id}|{$parte}|{$this->tribunal}|g{$this->grau}{$sistema}";

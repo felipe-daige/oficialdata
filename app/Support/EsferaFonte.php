@@ -62,6 +62,12 @@ final class EsferaFonte
         return is_string($esfera) && isset(self::LABELS[$esfera]) ? $esfera : null;
     }
 
+    /** Bases privadas são internas: não entram em páginas ou documentação públicas. */
+    public static function publicavel(string $chave): bool
+    {
+        return self::de($chave) !== self::PRIVADA;
+    }
+
     /** Rótulo humano, no plural — é assim que aparece no `<option>` e no chip do card. */
     public static function label(?string $esfera): ?string
     {

@@ -9,6 +9,7 @@ use App\Models\CalculoAtualizacao;
 use App\Models\Cliente;
 use App\Models\LancamentoAtualizacao;
 use App\Models\Processo;
+use App\Services\Calculos\RascunhoCalculo;
 use App\Services\Correcao\AssistenteSentenca;
 use App\Services\Correcao\Export\AtualizacaoJudicialXlsxBuilder;
 use App\Services\Correcao\MemoriaAtualizacao;
@@ -105,9 +106,15 @@ class AtualizacaoJudicialController extends Controller
     {
         $modelo = $this->acharDoUsuario($request, $calculo);
 
+        if ($modelo->rascunho && in_array($modelo->rascunho['editor'], ['sentenca', 'atualizacao'], true)) {
+            return $this->render($request, 'assistente', $this->dadosAssistente(
+                $request, $modelo->rascunho['editor'], $modelo, app(PolosProcesso::class),
+            ));
+        }
+
         // Nascido no assistente reabre no resultado dele; `?avancado=1` (link "Editar em detalhe")
         // e cálculo sem respostas válidas (antigo, versão desconhecida) abrem o editor completo.
-        if (! $request->boolean('avancado') && AssistenteSentenca::versaoValida($modelo->respostas_assistente)) {
+        if (! $modelo->rascunho && (! $request->boolean('avancado') || data_get($modelo->respostas_assistente, 'respostas.pagamento') === 'parcelado') && AssistenteSentenca::versaoValida($modelo->respostas_assistente)) {
             return $this->render($request, 'assistente', $this->dadosAssistente(
                 $request, $modelo->respostas_assistente['fluxo'], $modelo, app(PolosProcesso::class),
             ));
@@ -115,8 +122,8 @@ class AtualizacaoJudicialController extends Controller
 
         return $this->render($request, 'editor', [
             'calculo' => $modelo,
-            'estado' => $this->estadoInicial($modelo, $modelo->cliente_id),
-            'memoria' => $this->tentarMemoria($this->doModelo($modelo)),
+            'estado' => $modelo->rascunho['dados'] ?? $this->estadoInicial($modelo, $modelo->cliente_id),
+            'memoria' => $modelo->rascunho ? null : $this->tentarMemoria($this->doModelo($modelo)),
             'clientes' => $this->clientesDoUsuario($request),
             // Caminho inverso: cálculo salvo cujo número bate com processo do acervo vira link.
             'processoVinculado' => $this->resumoDoProcesso(
@@ -145,7 +152,16 @@ class AtualizacaoJudicialController extends Controller
     {
         $modelo = $this->acharDoUsuario($request, $calculo);
 
-        DB::transaction(function () use ($request, $modelo) {
+        $modelo = DB::transaction(function () use ($request, $modelo) {
+            $modelo = CalculoAtualizacao::doUsuario($request->user()->id)->lockForUpdate()->findOrFail($modelo->id);
+            if ($request->boolean('automatico')) {
+                RascunhoCalculo::conferirRevisao($modelo, $request);
+                $memoria = $this->montarMemoria($request->all());
+                if (($erro = $this->recusarExportVazio($memoria)) !== null) {
+                    throw new \Illuminate\Http\Exceptions\HttpResponseException($erro);
+                }
+            }
+            RascunhoCalculo::concluir($modelo);
             $modelo->fill($request->only(self::CAMPOS));
             $modelo->respostas_assistente = $this->respostasDoRequest($request);
             $modelo->save();
@@ -153,6 +169,8 @@ class AtualizacaoJudicialController extends Controller
             // completa, e casar linha a linha só criaria caminho para órfão.
             $modelo->lancamentos()->delete();
             $this->sincronizarLancamentos($modelo, $request);
+
+            return $modelo;
         });
 
         return $this->respostaSalvo($request, $modelo, 'Cálculo atualizado.');
@@ -183,6 +201,8 @@ class AtualizacaoJudicialController extends Controller
             'fluxo' => $fluxo,
             'salvo' => $modelo === null ? null : [
                 'id' => $modelo->id,
+                'rascunho' => $modelo->rascunho,
+                'revisao' => $modelo->revisao,
                 'titulo' => $modelo->titulo,
                 'cliente_id' => $modelo->cliente_id,
                 'parte_autora' => $modelo->parte_autora,
@@ -221,12 +241,24 @@ class AtualizacaoJudicialController extends Controller
     /**
      * A tela salva por fetch, então o AJAX recebe o destino em JSON — devolver o
      * 302 faria o fetch segui-lo e trazer o HTML da página inteira de volta.
+     *
+     * Salvar leva à LISTAGEM (/app/calculos), não de volta ao editor: é lá que o
+     * usuário confirma que o cálculo ficou guardado. O aviso vai por flash nos
+     * dois caminhos — o SPA navega por GET logo depois e a listagem o mostra.
      */
     private function respostaSalvo(Request $request, CalculoAtualizacao $calculo, string $mensagem)
     {
-        $destino = route('app.atualizacao-judicial.show', $calculo->id);
+        if ($request->boolean('automatico')) {
+            return response()->json(['id' => $calculo->id, 'revisao' => $calculo->revisao, 'titulo' => $calculo->titulo]);
+        }
+
+        $destino = route('app.calculos.index');
+        // A listagem destaca a linha deste cálculo (CalculosController::index).
+        $request->session()->flash('calculo_salvo', 'atualizacao-'.$calculo->id);
 
         if ($this->isAjaxRequest($request)) {
+            $request->session()->flash('success', $mensagem);
+
             return response()->json([
                 'success' => true,
                 'id' => $calculo->id,
@@ -261,6 +293,9 @@ class AtualizacaoJudicialController extends Controller
 
     public function exportarPdf(SalvarCalculoAtualizacaoRequest $request)
     {
+        $request->validate(['modelo_pdf' => ['sometimes', 'required', 'in:simples,completo']]);
+        $modeloPdf = $request->input('modelo_pdf', 'completo');
+
         $memoria = $this->montarMemoria($request->all());
 
         if (($erro = $this->recusarExportVazio($memoria)) !== null) {
@@ -268,12 +303,13 @@ class AtualizacaoJudicialController extends Controller
         }
 
         return Pdf::loadView('autenticado.atualizacao-judicial.pdf.memoria', [
+            'modeloPdf' => $modeloPdf,
             'memoria' => $memoria,
             'form' => $request->all(),
             'geradoEm' => now(),
         ])
             ->setPaper('a4', 'portrait')
-            ->download('atualizacao-judicial.pdf');
+            ->download('atualizacao-judicial-'.$modeloPdf.'.pdf');
     }
 
     public function exportarExcel(SalvarCalculoAtualizacaoRequest $request, AtualizacaoJudicialXlsxBuilder $builder)

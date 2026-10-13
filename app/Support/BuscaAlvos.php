@@ -20,6 +20,11 @@ use Illuminate\Support\Facades\DB;
  */
 final class BuscaAlvos
 {
+    /** Colunas de nome das listas /app/clientes e /app/participantes (cadastro, sem município). */
+    public const COLUNAS_LISTA_CLIENTE = ['razao_social', 'nome', 'nome_fantasia'];
+
+    public const COLUNAS_LISTA_PARTICIPANTE = ['razao_social', 'nome_fantasia'];
+
     /** Mínimo de dígitos para tratar a busca como documento (evita "%1%" pegando tudo). */
     private const MIN_DIGITOS = 3;
 
@@ -222,6 +227,40 @@ final class BuscaAlvos
         }
 
         $query->orderByRaw('CASE '.implode(' ', $casos).' ELSE 4 END', $bind);
+    }
+
+    /**
+     * Busca completa de uma LISTA (/app/clientes, /app/participantes): exata, aproximada se a
+     * exata não achar ninguém, e ordem por relevância à frente da ordem escolhida na tela.
+     *
+     * Chamar DEPOIS dos demais filtros — a decisão de cair na aproximada olha o resultado já
+     * filtrado — e ANTES da ordenação de negócio, que vira desempate.
+     *
+     * @template TQuery of \Illuminate\Database\Eloquent\Builder<*>|\Illuminate\Database\Query\Builder
+     *
+     * @param  TQuery  $query
+     * @param  array<int,string>  $colunas
+     * @return TQuery a query a seguir usando (a aproximada é outro objeto)
+     */
+    public static function filtrarLista($query, ?string $busca, array $colunas, string $colunaDocumento = 'documento')
+    {
+        if (self::termos($busca) === []) {
+            return $query;
+        }
+
+        $semBusca = clone $query;
+        self::aplicar($query, $busca, $colunas, $colunaDocumento);
+
+        if (self::podeAproximar($busca) && ! (clone $query)->exists()) {
+            self::aplicarAproximada($semBusca, $busca, $colunas);
+            self::ordenarPorAproximacao($semBusca, $busca, $colunas);
+
+            return $semBusca;
+        }
+
+        self::ordenarPorRelevancia($query, $busca, $colunas, $colunaDocumento);
+
+        return $query;
     }
 
     /** `_` e `%` digitados são literais, não curinga. */

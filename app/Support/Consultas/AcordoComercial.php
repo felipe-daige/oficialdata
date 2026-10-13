@@ -10,6 +10,39 @@ use Illuminate\Validation\Rule;
 
 final class AcordoComercial
 {
+    /** Cotas negociadas novas, separadas dos benefícios herdados de planos legados. */
+    public const COTAS = [
+        'consultas_inclusas_mes', 'certidoes_inclusas_mes', 'protesto_divida_inclusas_mes',
+        'processos_monitorados_inclusos', 'oabs_monitoradas',
+        'partes_inclusas', 'relatorios_essencial_inclusos_mes', 'relatorios_completo_inclusos_mes',
+    ];
+
+    public static function condicoesDaOferta(string $chave): array
+    {
+        $oferta = config('ofertas.'.$chave);
+        if (! is_array($oferta)) {
+            throw new \InvalidArgumentException('Oferta comercial desconhecida.');
+        }
+
+        return self::validar([
+            'rotulo' => $oferta['rotulo'],
+            'modo_consultas' => 'custo',
+            'custo_com_impostos' => true,
+            'cenprot_liberado' => true,
+            'beneficios' => array_intersect_key(\App\Support\Planos\EscadaPlanos::capabilities($oferta), array_flip(['escada_ordinarias', 'desconto_relatorios_pct'])) + ['extraordinarias_margem_centavos' => $oferta['extraordinarias_margem_centavos']],
+            'cotas' => [
+                'consultas_inclusas_mes' => $oferta['consultas'],
+                'certidoes_inclusas_mes' => $oferta['certidoes'],
+                'protesto_divida_inclusas_mes' => $oferta['protesto_divida'],
+                'processos_monitorados_inclusos' => $oferta['processos'],
+                'oabs_monitoradas' => $oferta['oabs'],
+                'partes_inclusas' => $oferta['partes'],
+                'relatorios_essencial_inclusos_mes' => $oferta['essencial'],
+                'relatorios_completo_inclusos_mes' => $oferta['completo'],
+            ],
+        ]);
+    }
+
     public static function corporativoAssinado(?int $userId): bool
     {
         $assinatura = $userId === null ? null : User::find($userId)?->accountOwner()->subscription;
@@ -34,17 +67,26 @@ final class AcordoComercial
 
     public static function validar(array $dados): array
     {
-        $dados = Validator::make($dados, [
+        $regrasCotas = ['cotas' => ['sometimes', 'array:'.implode(',', self::COTAS)]];
+        foreach (self::COTAS as $cota) {
+            $regrasCotas['cotas.'.$cota] = ['nullable', 'integer', 'min:0', 'max:1000000'];
+        }
+        $dados = Validator::make($dados, array_merge($regrasCotas, [
             // O nome que a conta vê no lugar de "Personalizado". É do ACORDO, não do plano: a
             // linha `personalizado` é a forma que toda a máquina reconhece (`para()`, `vigente()`,
             // `planFor()`, o comando de expiração), e duplicá-la por cliente multiplicaria planos
             // para trocar uma string.
             'rotulo' => ['sometimes', 'nullable', 'string', 'max:60'],
             'modo_consultas' => ['required', Rule::in(['normal', 'custo', 'cortesia'])],
+            // "Preço de custo" que inclui o imposto e a taxa da venda (ver `regra()`).
+            'custo_com_impostos' => ['sometimes', 'boolean'],
             'cenprot_liberado' => ['required', 'boolean'],
             'beneficios' => ['sometimes', 'array'],
             'beneficios.assentos' => ['nullable', 'integer', 'min:1', 'max:100000'],
             'beneficios.armazenamento_mb' => ['nullable', 'integer', 'min:1', 'max:100000000'],
+            'beneficios.escada_ordinarias' => ['nullable', 'boolean'],
+            'beneficios.desconto_relatorios_pct' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'beneficios.extraordinarias_margem_centavos' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'beneficios.api_tokens' => ['nullable', 'boolean'],
             'beneficios.clearance_full' => ['nullable', 'boolean'],
             'beneficios.score_historico' => ['nullable', 'boolean'],
@@ -56,11 +98,11 @@ final class AcordoComercial
             'fontes.*' => ['array:modo,valor'],
             'fontes.*.modo' => ['required', Rule::in(['herdar', 'normal', 'custo', 'cortesia', 'fixo'])],
             'fontes.*.valor' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
-        ])->validate();
+        ]))->validate();
         $beneficios = [];
-        foreach (['assentos', 'armazenamento_mb', 'api_tokens', 'clearance_full', 'score_historico', 'agenda_ics', 'teto_paginas'] as $chave) {
+        foreach (['assentos', 'armazenamento_mb', 'api_tokens', 'clearance_full', 'score_historico', 'agenda_ics', 'teto_paginas', 'escada_ordinarias', 'desconto_relatorios_pct', 'extraordinarias_margem_centavos'] as $chave) {
             if (isset($dados['beneficios'][$chave]) && $dados['beneficios'][$chave] !== '') {
-                $beneficios[$chave] = in_array($chave, ['assentos', 'armazenamento_mb', 'teto_paginas'], true)
+                $beneficios[$chave] = in_array($chave, ['assentos', 'armazenamento_mb', 'teto_paginas', 'desconto_relatorios_pct', 'extraordinarias_margem_centavos'], true)
                     ? (int) $dados['beneficios'][$chave] : (bool) $dados['beneficios'][$chave];
             }
         }
@@ -78,9 +120,18 @@ final class AcordoComercial
             $fontes[$chave] = ['modo' => $regra['modo'], 'valor' => $regra['modo'] === 'fixo' ? round((float) $regra['valor'], 2) : null];
         }
 
+        $cotas = [];
+        foreach (self::COTAS as $cota) {
+            if (isset($dados['cotas'][$cota])) {
+                $cotas[$cota] = (int) $dados['cotas'][$cota];
+            }
+        }
+
         return [
+            'cotas' => $cotas,
             'rotulo' => self::rotuloLimpo($dados['rotulo'] ?? null),
             'modo_consultas' => $dados['modo_consultas'],
+            'custo_com_impostos' => (bool) ($dados['custo_com_impostos'] ?? false),
             'cenprot_liberado' => (bool) $dados['cenprot_liberado'],
             'beneficios' => $beneficios,
             'fontes' => $fontes,
@@ -121,6 +172,22 @@ final class AcordoComercial
      */
     public static function regra(?array $acordo, string $chave): array
     {
+        $regra = self::regraSemImpostos($acordo, $chave);
+
+        // "Preço de custo" com imposto e taxa (2026-10-08): o custo da consulta inclui o que a
+        // venda paga de imposto e de taxa, senão cada consulta paga perde esse percentual. Vale
+        // para o padrão e para a exceção `custo` por fonte. Repasse de cartório fica PURO: o
+        // emolumento é dinheiro de terceiro e já sai pela regra própria (`MargemOnrResolver`).
+        if ($regra['modo'] === 'custo' && ($acordo['custo_com_impostos'] ?? false) === true
+            && ! self::ehRepasse($chave)) {
+            $regra['fator'] = 1 / (1 - (float) config('advocacia.custo_impostos_taxas_pct', 15) / 100);
+        }
+
+        return $regra;
+    }
+
+    private static function regraSemImpostos(?array $acordo, string $chave): array
+    {
         $excecao = $acordo['fontes'][$chave] ?? null;
 
         if ($excecao !== null) {
@@ -146,7 +213,11 @@ final class AcordoComercial
             // D21). É outro provedor, com custo próprio e mais alto, e escada DEDICADA em
             // `precos_por_plano` desenhada sobre ele. A franquia do topo é "tudo que usamos da
             // InfoSimples"; aqui o tier volta à escada, que é a decisão comercial escrita.
-            $doTier && self::ehDirectData($chave) => 'normal',
+            //
+            // Exceção (2026-10-08): a escada PERCENTUAL vale para elas também — o piso de custo +
+            // margem mínima em `precoDe()` protege o custo alto, e a regra é uma só para o catálogo.
+            $doTier && self::ehDirectData($chave)
+                && ! ($modo === 'custo_mais' && ($acordo['margem']['tipo'] ?? null) === 'desconto') => 'normal',
 
             default => $modo,
         };

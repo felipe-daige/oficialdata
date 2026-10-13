@@ -151,7 +151,7 @@ class AuthController extends Controller
             'initialView' => 'auth.criar-conta',
             'seo' => [
                 'title' => 'Criar Conta Grátis — OficialData',
-                'description' => 'Crie sua conta grátis na OficialData e ganhe '.\App\Support\TrialOferta::valorEPrazo().' para testar em casos reais.',
+                'description' => 'Crie sua conta grátis na OficialData e solicite '.\App\Support\TrialOferta::valorEPrazo().' para testar em casos reais.',
                 'canonical' => Marca::url().'/cadastro',
                 'robots' => 'index,follow',
                 'og_type' => 'website',
@@ -308,7 +308,7 @@ class AuthController extends Controller
         try {
             $regrasComuns = [
                 'email' => 'required|email|max:255',
-                'telefone' => 'required|string|max:20',
+                'telefone' => ['required', 'string', 'max:20', new \App\Rules\TelefoneBr],
                 'senha' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised()],
                 'perfil_conta' => ['nullable', 'string', Rule::in($this->opcoes->slugsDePersona())],
                 // Área digitada por quem escolhe "outra área". É o único jeito de descobrir a
@@ -514,7 +514,7 @@ class AuthController extends Controller
                 'nome' => 'required|string|max:255',
                 'sobrenome' => 'required|string|max:255',
                 'email' => 'required|email|max:255',
-                'telefone' => 'required|string|max:20',
+                'telefone' => ['required', 'string', 'max:20', new \App\Rules\TelefoneBr],
             ],
             'acesso' => [
                 'senha' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised()],
@@ -529,7 +529,7 @@ class AuthController extends Controller
             'conta' => [
                 'nome' => ['required', 'string', 'max:255', 'regex:/^\S+\s+\S+/u'],
                 'email' => 'required|email|max:255',
-                'telefone' => 'required|string|max:20',
+                'telefone' => ['required', 'string', 'max:20', new \App\Rules\TelefoneBr],
                 'senha' => ['required', 'confirmed', Password::min(8)->letters()->numbers()->uncompromised()],
             ],
             'perfil' => [
@@ -718,7 +718,7 @@ class AuthController extends Controller
             // Desde 2026-09-30 o cadastro não concede trial: o saldo vem do bônus de qualificação
             // (docs/produtos/bonus-qualificacao.md).
             $bonusMaximo = \App\Support\TrialOferta::maximo();
-            $message = 'Conta criada com sucesso. Responda algumas perguntas e ganhe '
+            $message = 'Conta criada com sucesso. Responda algumas perguntas e solicite '
                 .\App\Support\TrialOferta::valorEPrazo().'.';
 
             // Boas-vindas + verificação de e-mail só depois do commit (o envio não pode

@@ -11,17 +11,17 @@ use Illuminate\Console\Command;
 class TjspEprocSessaoImportarCommand extends Command
 {
     protected $signature = 'tjsp-eproc:sessao-importar
-                            {--tribunal=tjsp : tjsp ou tjsc; cada portal tem sessão própria}
+                            {--tribunal=tjsp : tjsp, tjsc ou tjms; cada portal tem sessão própria}
                             {--porta= : Porta CDP local do Chrome no container RPA, após login humano via VNC}
                             {--arquivo= : Jar JSON Puppeteer/CDP; sem arquivo ou porta, lê JSON de STDIN}';
 
-    protected $description = 'Importa e confere a sessão humana gov.br do portal de certidões TJSP/TJSC';
+    protected $description = 'Importa e confere a sessão humana gov.br do portal de certidões TJSP/TJSC/TJMS';
 
     public function handle(RpaClient $rpa): int
     {
         $tribunal = $this->option('tribunal');
-        if (! in_array($tribunal, ['tjsp', 'tjsc'], true)) {
-            $this->error('Tribunal deve ser tjsp ou tjsc.');
+        if (! in_array($tribunal, ['tjsp', 'tjsc', 'tjms'], true)) {
+            $this->error('Tribunal deve ser tjsp, tjsc ou tjms.');
 
             return self::FAILURE;
         }

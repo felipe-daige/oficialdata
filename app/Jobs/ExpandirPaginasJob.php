@@ -79,7 +79,22 @@ class ExpandirPaginasJob implements ShouldQueue
         $provider = $providers->resolver($fonte->provider());
         $falhas = $this->falhas;
 
-        foreach ($chunk as $pagina) {
+        // 🔴 Orçamento de TEMPO, além do teto de páginas. O teto sozinho supõe uma duração por
+        // página, e a origem decide outra: no pedido #3 (2026-10-07) o portão do e-SAJ segurou
+        // ~90 s por página, 8 páginas passaram dos 600 s do worker, o job foi morto, e com
+        // `tries = 1` a cadeia morreu na página 2 — o lote expirou e o relatório ficou com 2 de
+        // 26 páginas. Estourado o orçamento, o que falta vai para a próxima execução da cadeia.
+        $inicio = microtime(true);
+        $orcamento = (float) config('advocacia.paginacao.segundos_por_execucao', 360);
+        $processadas = 0;
+
+        foreach ($chunk as $i => $pagina) {
+            if ($processadas > 0 && (microtime(true) - $inicio) >= $orcamento) {
+                $restantes = array_merge(array_slice($chunk, $i), $restantes);
+                break;
+            }
+            $processadas++;
+
             if ($this->jaColetada($resultado->fresh(), $pagina)) {
                 continue;
             }
@@ -113,7 +128,7 @@ class ExpandirPaginasJob implements ShouldQueue
             }
         }
 
-        $this->registrarProgresso($lote, count($chunk));
+        $this->registrarProgresso($lote, $processadas);
 
         if ($restantes !== []) {
             self::dispatch(
