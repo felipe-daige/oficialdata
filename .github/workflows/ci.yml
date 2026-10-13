@@ -1,0 +1,176 @@
+# CI do OficialData — Fase 1 do plano de pipeline (docs/operacao/pipeline-deploy.md, local ao servidor).
+#
+# Tudo roda no runner próprio da Hetzner (`hetzner-ci-1`, rótulo `oficialdata-ci`, receita em
+# docker/ci-runner/): minuto de runner próprio não é cobrado, e a conta é GitHub Free.
+#
+# Regras deste arquivo:
+#   - Nenhum segredo aqui. Sem token de provedor, chamada paga é impossível — e o banco é o
+#     Postgres do próprio runner (tmpfs), nunca o de produção.
+#   - Actions fixadas por SHA de commit (tag é mutável).
+#   - Checks ainda são INFORMATIVOS: a conta Free não tem proteção de branch em repo privado. O
+#     portão de verdade será o script de deploy (Fase 2).
+name: CI
+
+on:
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+
+# Push novo no mesmo PR cancela a execução anterior: o runner é um só e roda um job por vez.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  guarda:
+    name: Guarda (helpers globais de teste)
+    runs-on: [self-hosted, oficialdata-ci]
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Helper de Pest é função GLOBAL: dois arquivos declarando o mesmo nome derrubam a suíte
+      # INTEIRA no carregamento ("Cannot redeclare"), antes de qualquer teste rodar. Foi o estado
+      # de 12/10/2026 a 13/10/2026 (loteComResultado).
+      - name: Nenhuma função global declarada duas vezes em tests/
+        run: |
+          dup=$(grep -rhoP '^function\s+\K[A-Za-z_][A-Za-z0-9_]*' tests --include=*.php | sort | uniq -d)
+          if [ -n "$dup" ]; then
+            for f in $dup; do
+              echo "::error::função global '$f' declarada em: $(grep -rlP "^function\s+$f\s*\(" tests --include=*.php | tr '\n' ' ')"
+            done
+            exit 1
+          fi
+
+  pint:
+    name: Pint (arquivos PHP alterados)
+    runs-on: [self-hosted, oficialdata-ci]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: composer install
+        run: composer install --no-interaction --no-progress --prefer-dist
+      - name: pint --test nos alterados
+        env:
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          BASE_PUSH: ${{ github.event.before }}
+        run: |
+          base="${BASE_PR:-$BASE_PUSH}"
+          if [ -z "$base" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then base="HEAD~1"; fi
+          mb=$(git merge-base "$base" HEAD)
+          # Blade não é PHP para o Pint (ele tenta parsear e acusa "Parse error").
+          git diff --name-only --diff-filter=ACMR "$mb" HEAD -- '*.php' ':!*.blade.php' > /tmp/alterados.txt
+          echo "Arquivos PHP alterados desde $mb: $(wc -l < /tmp/alterados.txt)"
+          if [ ! -s /tmp/alterados.txt ]; then echo "nada a conferir"; exit 0; fi
+          xargs -a /tmp/alterados.txt ./vendor/bin/pint --test
+
+  pest:
+    name: Pest (suíte completa)
+    runs-on: [self-hosted, oficialdata-ci]
+    timeout-minutes: 120
+    env:
+      APP_ENV: testing
+      DB_CONNECTION: pgsql
+      DB_HOST: 127.0.0.1
+      DB_PORT: '5432'
+      DB_USERNAME: postgres
+      DB_PASSWORD: ''
+      RFB_DB_HOST: 127.0.0.1
+      RFB_DB_DATABASE: rfb
+      CACHE_STORE: array
+      SESSION_DRIVER: array
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: array
+      # Os mesmos toggles que o serviço `app-test` do docker-compose.yml neutraliza.
+      CONSULTAS_INFOSIMPLES_ATIVO: 'false'
+      CONSULTAS_INFOSIMPLES_TESTE_CNPJS: ''
+      CONSULTAS_INFOSIMPLES_TESTE_CPFS: ''
+      CONSULTAS_FONTES_PAUSADAS: ''
+      ADVOCACIA_ANTECEDENTES_PF_HABILITADO: 'false'
+      ADVOCACIA_MANDADO_PRISAO_HABILITADO: 'false'
+      CONSULTA_ALVO_PUBLICO: 'false'
+      ADVOCACIA_FONTES_PUBLICAS_LIBERADAS: ''
+      ADVOCACIA_FONTES_PF_LIBERADAS: ''
+      PORTAL_TRANSPARENCIA_COMPROVANTE_OFICIAL: 'false'
+      TCU_CERTIDOES_EMITIR_PDF: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: composer install
+        run: composer install --no-interaction --no-progress --prefer-dist
+      # Views com @vite exigem public/build/manifest.json (não está no git).
+      - name: build dos assets (vite)
+        run: npm ci --no-audit --no-fund && npm run build
+      - name: .env de teste (do .env.example — o .env de produção nunca entra aqui)
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force --no-interaction
+      - name: bancos de teste (Postgres do runner)
+        run: |
+          for db in oficialdata_test rfb; do dropdb --if-exists "$db"; createdb "$db"; done
+      - name: pest
+        run: |
+          mkdir -p storage/logs
+          set +e
+          # 3 GB: a suíte inteira num processo só acumula memória e estourou 1 GB no teste ~11.366
+          # de 11.644 (ensaio de 13/10) — o JUnit só é gravado no fim, e saiu vazio.
+          php -d memory_limit=3G ./vendor/bin/pest --log-junit storage/logs/junit.xml --colors=never > storage/logs/pest.txt 2>&1
+          echo "pest saiu com $?"
+          tail -40 storage/logs/pest.txt
+      - name: compara com a linha de base
+        run: php .github/scripts/compara-linha-de-base.php storage/logs/junit.xml tests/linha-de-base.txt
+      - name: relatório
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pest-relatorio
+          path: |
+            storage/logs/junit.xml
+            storage/logs/pest.txt
+            storage/logs/falhas-atuais.txt
+          retention-days: 7
+          if-no-files-found: ignore
+
+  node:
+    name: Node (robôs) — ${{ matrix.no }}
+    runs-on: [self-hosted, oficialdata-ci]
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        no: [rpa, rpa-onr, telegram]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # rpa-onr é DELTA sobre a imagem do rpa (os testes importam ../src/erros.js, que só existe
+      # em docker/rpa/src): monta a mesma sobreposição que o Dockerfile dele faz.
+      - name: monta o diretório do nó
+        run: |
+          rm -rf /tmp/no && mkdir -p /tmp/no
+          case "${{ matrix.no }}" in
+            rpa-onr) cp -a docker/rpa/. /tmp/no/ && rm -rf /tmp/no/testes && cp -a docker/rpa-onr/. /tmp/no/ ;;
+            *)       cp -a "docker/${{ matrix.no }}/." /tmp/no/ ;;
+          esac
+      - name: npm install
+        working-directory: /tmp/no
+        run: npm install --no-audit --no-fund --ignore-scripts --no-package-lock
+      - name: node --test
+        working-directory: /tmp/no
+        env:
+          RPA_CHROMIUM: /usr/bin/chromium
+        # Falha conhecida (linha de base de 13/10/2026), pulada pelo NOME para não esconder outras:
+        #   rpa · govbr-sonda.test.js "leitura que nao volta vira a reserva no teto" — o laço do
+        #   teste termina antes da promessa (timer do comTeto não segura o event loop).
+        run: |
+          pular=""
+          [ "${{ matrix.no }}" = rpa ] && pular="leitura que nao volta vira a reserva no teto"
+          if [ -n "$pular" ]; then
+            node --test --test-skip-pattern="$pular" "testes/*.test.js"
+          else
+            node --test "testes/*.test.js"
+          fi

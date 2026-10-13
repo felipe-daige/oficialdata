@@ -1,0 +1,42 @@
+# Runner do CI na Hetzner (178.104.14.138, arm64). Instalado em /opt/oficialdata-ci.
+# Não é o docker-compose.yml da produção e não tem nada a ver com ele.
+#
+# 🔴 Nesta máquina mora o backup offsite da produção. Por isso, aqui:
+#   - nenhum bind-mount do host, nenhum /var/run/docker.sock (socket do Docker = root na máquina);
+#   - usuário sem privilégio, cap_drop ALL, no-new-privileges;
+#   - nenhuma porta publicada (o runner só faz conexão de SAÍDA para o GitHub).
+#
+# Primeiro boot: `registro.env` com RUNNER_TOKEN=<token de registro>; depois do runner aparecer
+# online no GitHub, apagar o arquivo — as credenciais ficam no volume `estado-1`.
+name: oficialdata-ci
+
+services:
+  runner-1:
+    build: .
+    image: oficialdata-ci-runner:2.338.0
+    restart: unless-stopped
+    env_file:
+      - path: ./registro.env
+        required: false
+    environment:
+      RUNNER_URL: https://github.com/felipe-daige/oficialdata
+      RUNNER_NAME: hetzner-ci-1
+      RUNNER_LABELS: oficialdata-ci,hetzner
+    volumes:
+      - estado-1:/estado
+      - cache:/cache
+    tmpfs:
+      # `exec` explícito: o tmpfs do Docker nasce `noexec`, e aí nada roda de /tmp (vendor/bin,
+      # o binário do esbuild no npm ci, os nós de robô montados em /tmp/no) — rc 126. Medido no
+      # ensaio de 13/10.
+      - /tmp:size=3g,mode=1777,exec
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Sobra 1 núcleo e ~2,5 GB para o nó da jurisprudência e para o sistema.
+    cpus: 3.0
+    mem_limit: 5g
+    pids_limit: 4096
+
+volumes:
+  estado-1:
+  cache:

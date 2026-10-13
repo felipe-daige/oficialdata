@@ -9,7 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function loteComResultado(User $user, array $contexto, array $blocos, array $extra = []): ConsultaResultado
+function historicoLoteComResultado(User $user, array $contexto, array $blocos, array $extra = []): ConsultaResultado
 {
     $lote = ConsultaLote::forceCreate(array_merge([
         'user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1,
@@ -37,10 +37,10 @@ it('classifica email, placa, telefone e matricula', function () {
 it('acha a matricula exata, agrupa por cartorio e nao traz a 89901', function () {
     $user = User::factory()->create();
     $imovel = fn (string $m, string $mun) => ['imovel_matricula' => $m, 'imovel_cartorio' => '1', 'imovel_municipio' => $mun, 'imovel_uf' => 'SP', 'birthdate' => '1959-04-10'];
-    loteComResultado($user, $imovel('8990', 'FARTURA'), ['registradores_matricula' => ['ok' => true]]);
-    loteComResultado($user, $imovel('8990', 'PIRAJU'), ['registradores_matricula' => ['ok' => true]]);
-    loteComResultado($user, $imovel('8990', 'PIRAJU'), ['registradores_matricula' => ['ok' => true]]);
-    loteComResultado($user, $imovel('89901', 'PIRAJU'), ['registradores_matricula' => ['ok' => true]]);
+    historicoLoteComResultado($user, $imovel('8990', 'FARTURA'), ['registradores_matricula' => ['ok' => true]]);
+    historicoLoteComResultado($user, $imovel('8990', 'PIRAJU'), ['registradores_matricula' => ['ok' => true]]);
+    historicoLoteComResultado($user, $imovel('8990', 'PIRAJU'), ['registradores_matricula' => ['ok' => true]]);
+    historicoLoteComResultado($user, $imovel('89901', 'PIRAJU'), ['registradores_matricula' => ['ok' => true]]);
 
     $grupos = app(HistoricoPorIdentificador::class)->buscar($user, '8990');
 
@@ -55,8 +55,8 @@ it('acha a matricula exata, agrupa por cartorio e nao traz a 89901', function ()
 it('telefone so conta quando a fonte de titular rodou, com ou sem DDI', function () {
     $user = User::factory()->create();
     // Telefone DA PESSOA numa certidão comum: não é "consultado".
-    loteComResultado($user, ['telefone' => '67999710175'], ['certidao_tjms' => ['ok' => true]]);
-    $pesquisado = loteComResultado($user, ['telefone' => '5567999710175'], ['titular_telefone' => ['titular_documento' => '52998224725']]);
+    historicoLoteComResultado($user, ['telefone' => '67999710175'], ['certidao_tjms' => ['ok' => true]]);
+    $pesquisado = historicoLoteComResultado($user, ['telefone' => '5567999710175'], ['titular_telefone' => ['titular_documento' => '52998224725']]);
 
     $grupos = app(HistoricoPorIdentificador::class)->buscar($user, '(67) 99971-0175');
 
@@ -69,8 +69,8 @@ it('telefone so conta quando a fonte de titular rodou, com ou sem DDI', function
 it('nao mostra lote de outra conta nem fora da retencao', function () {
     $user = User::factory()->create();
     $outro = User::factory()->create();
-    loteComResultado($outro, ['placa' => 'RWD8J94'], ['confirmacao_veicular' => ['ok' => true]]);
-    $velho = loteComResultado($user, ['placa' => 'RWD8J94'], ['confirmacao_veicular' => ['ok' => true]]);
+    historicoLoteComResultado($outro, ['placa' => 'RWD8J94'], ['confirmacao_veicular' => ['ok' => true]]);
+    $velho = historicoLoteComResultado($user, ['placa' => 'RWD8J94'], ['confirmacao_veicular' => ['ok' => true]]);
     ConsultaLote::whereKey($velho->consulta_lote_id)->update(['created_at' => now()->subYears(3)]);
 
     $entitlements = Mockery::mock(\App\Services\Entitlements\EntitlementService::class);
@@ -83,8 +83,8 @@ it('nao mostra lote de outra conta nem fora da retencao', function () {
 it('alvo excluido devolve ref nula e alvo existente devolve ref e nome', function () {
     $user = User::factory()->create();
     $cli = Cliente::forceCreate(['user_id' => $user->id, 'nome' => 'Horizonte', 'razao_social' => 'Horizonte Ltda', 'documento' => '11222333000181']);
-    loteComResultado($user, ['email' => 'a@b.com'], ['titular_email' => ['ok' => true]], ['resultado' => ['cliente_id' => $cli->id]]);
-    loteComResultado($user, ['email' => 'c@d.com'], ['titular_email' => ['ok' => true]]);
+    historicoLoteComResultado($user, ['email' => 'a@b.com'], ['titular_email' => ['ok' => true]], ['resultado' => ['cliente_id' => $cli->id]]);
+    historicoLoteComResultado($user, ['email' => 'c@d.com'], ['titular_email' => ['ok' => true]]);
 
     $com = app(HistoricoPorIdentificador::class)->buscar($user, 'A@B.com');
     $sem = app(HistoricoPorIdentificador::class)->buscar($user, 'c@d.com');
@@ -97,7 +97,7 @@ it('alvo excluido devolve ref nula e alvo existente devolve ref e nome', functio
 it('rota responde os grupos para quem tem o piloto e fecha para quem nao tem', function () {
     config(['consulta_alvo.publico' => false]);
     $admin = User::factory()->create(['is_admin' => true]);
-    loteComResultado($admin, ['placa' => 'RWD8J94'], ['confirmacao_veicular' => ['ok' => true]]);
+    historicoLoteComResultado($admin, ['placa' => 'RWD8J94'], ['confirmacao_veicular' => ['ok' => true]]);
 
     $this->actingAs($admin)->getJson('/app/consultas/alvos/ja-consultados?termo=rwd8j94')
         ->assertOk()
@@ -122,8 +122,8 @@ it('a etapa alvos entrega a url da busca ao js', function () {
 // não eram achados — PHP e SQL normalizavam diferente.
 it('acha matricula gravada com espaco e telefone com zero de tronco', function () {
     $user = User::factory()->create();
-    loteComResultado($user, ['imovel_matricula' => '8 990', 'imovel_cartorio' => '1', 'imovel_municipio' => 'PIRAJU', 'imovel_uf' => 'SP'], ['registradores_matricula' => ['ok' => true]]);
-    loteComResultado($user, ['telefone' => '067999710175'], ['titular_telefone' => ['ok' => true]]);
+    historicoLoteComResultado($user, ['imovel_matricula' => '8 990', 'imovel_cartorio' => '1', 'imovel_municipio' => 'PIRAJU', 'imovel_uf' => 'SP'], ['registradores_matricula' => ['ok' => true]]);
+    historicoLoteComResultado($user, ['telefone' => '067999710175'], ['titular_telefone' => ['ok' => true]]);
 
     expect(HistoricoPorIdentificador::classificar('067 99971-0175'))->toBe(['tipo' => 'telefone', 'valor' => '67999710175'])
         ->and(app(HistoricoPorIdentificador::class)->buscar($user, '8990'))->toHaveCount(1)
