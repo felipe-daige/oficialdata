@@ -42,12 +42,10 @@ use Illuminate\Support\Facades\Http;
  * processos em 40 s. Timeout volta `retry` (indisponível, sem cobrar e sem dizer nada sobre
  * existirem processos) — jamais "nada consta".
  *
- * 🔴 **2º grau CÍVEL de PJ está QUEBRADO na origem, e não se vende.** `POST /api/pessoaJuridica/`
- * com `modeloCertidao=1` devolve `400` em ~45 s **para todo alvo** — medido no de 15.423 processos
- * e no de zero, com e sem os campos de DAJE. O stack é do próprio tribunal
- * (`PessoaJuridicaSegundoGrauService.criarCertidaoPessoaJuridica` falhando no `onPreInsert` do
- * Hibernate), e um humano no portal leva o mesmo erro. Se algum dia voltar, o desfecho aqui já é o
- * certo: `fatal` com `origemRespondeu: true`, que não vota no breaker.
+ * Cível de segundo grau exige `tipoParticipacao`, como o portal público atual.
+ * Reconferência 2026-10-04: INSS sem polo devolveu 400 em 45 s; com Ambas (3)
+ * devolveu 200/negativa apesar de pesquisa PJe positiva. Erro de transporte corrigido
+ * não comprova cobertura: a certidão não serve para afirmar carteira vazia.
  *
  * ⚠️ **O DAJE é código morto neste portal.** `emissor`, `numSerie` e `numDaje` existem na entidade
  * e voltam `null` em toda resposta; `validarDaje()` está no bundle **sem nenhum call site**, e o
@@ -102,7 +100,7 @@ class TjbaCertidoesProvider implements ConsultaProvider
      * Quem oferece escolha de polo.
      *
      * 🔴 O juizado EXIGE: sem `tipoParticipacao` ele devolve `400 NullPointerException` — foi o
-     * primeiro sintoma quando o ramo foi medido. O 2º grau não tem o campo.
+     * primeiro sintoma quando o ramo foi medido. O cível de 2º grau também oferece seleção de polo.
      */
     private const COM_PARTICIPACAO = [self::PRIMEIRO_GRAU, self::JUIZADO];
 
@@ -118,7 +116,8 @@ class TjbaCertidoesProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
-        if ($slug !== 'tjba-certidoes/emitir') {
+        $carteira = $slug === 'tjba-certidoes/carteira';
+        if (! in_array($slug, ['tjba-certidoes/emitir', 'tjba-certidoes/carteira'], true)) {
             return $this->resposta('fatal', "Slug desconhecido no TJBA: {$slug}");
         }
 
@@ -128,6 +127,25 @@ class TjbaCertidoesProvider implements ConsultaProvider
         $modelo = (string) ($params['modelo'] ?? '');
         $instancia = (string) ($params['instancia'] ?? self::PRIMEIRO_GRAU);
         $pf = strtoupper((string) ($params['tipo_pessoa'] ?? 'PJ')) === 'PF';
+
+        // Descoberta documental homologada nas listas positivas PJ cível/recuperação de primeiro grau.
+        if ($carteira && ($pf || $instancia !== self::PRIMEIRO_GRAU || ! in_array($modelo, ['1', '4'], true))) {
+            return $this->resposta('fatal', 'A descoberta pela certidão está validada para CNPJ cível ou recuperação/falência de primeiro grau.');
+        }
+
+        if ($carteira && ($params['resolver_cadastro'] ?? false)) {
+            if (! preg_match('/^\d{14}$/', $documento) || ! Documento::valido($documento)) {
+                return $this->resposta('fatal', 'Informe CNPJ válido para a descoberta documental.');
+            }
+            $cadastro = app(MinhaReceitaProvider::class)->consultar('cadastro', ['cnpj' => $documento]);
+            if ($cadastro->status !== 'sucesso' || Documento::normalizar((string) ($cadastro->raw['cnpj'] ?? '')) !== $documento) {
+                return $this->resposta('retry', 'O cadastro não confirmou o CNPJ para a identificação da certidão.');
+            }
+            $razao = trim((string) ($cadastro->raw['razao_social'] ?? ''));
+            $municipio = trim((string) ($cadastro->raw['municipio'] ?? ''));
+            $uf = trim((string) ($cadastro->raw['uf'] ?? ''));
+            $endereco = $municipio !== '' && $uf !== '' ? $municipio.'/'.$uf : '';
+        }
 
         if ($documento === '' || $modelo === '') {
             return $this->resposta('fatal', 'Pedido ao TJBA sem documento ou sem modelo de certidão.');
@@ -165,7 +183,8 @@ class TjbaCertidoesProvider implements ConsultaProvider
             );
         }
 
-        $participacao = in_array($instancia, self::COM_PARTICIPACAO, true)
+        $participacao = (in_array($instancia, self::COM_PARTICIPACAO, true)
+            || ($instancia === self::SEGUNDO_GRAU && $modelo === '1'))
             ? (string) ($params['tipo_participacao'] ?? self::AMBAS)
             : null;
 
@@ -174,10 +193,10 @@ class TjbaCertidoesProvider implements ConsultaProvider
         // 🔴 A degradação de polo: `Ambas` varre os dois polos e é o que o produto promete, mas é
         // ela que estoura em alvo grande. `Passiva` responde à pergunta mais importante ("é ré?")
         // e volta — então em vez de devolver INDISPONÍVEL, tenta-se o recorte menor e o resultado
-        // DECLARA que foi recortado. Só no 1º grau: o 2º não tem o parâmetro.
+        // DECLARA que foi recortado. Fallback não homologado no segundo grau.
         $degradou = false;
 
-        if ($envio === null && $participacao === self::AMBAS) {
+        if ($envio === null && $participacao === self::AMBAS && $instancia !== self::SEGUNDO_GRAU) {
             $envio = $this->emitir($instancia, $modelo, $documento, $razao, $endereco, self::PASSIVA, $pf, $params);
             $degradou = $envio !== null;
         }
@@ -207,6 +226,39 @@ class TjbaCertidoesProvider implements ConsultaProvider
         }
 
         $processos = $this->processos($dados);
+
+        if ($carteira) {
+            if ($degradou || $situacao !== self::POSITIVA
+                || (string) ($dados['modeloCertidao'] ?? '') !== $modelo
+                || Documento::normalizar((string) ($dados['cnpj'] ?? '')) !== $documento
+                || (string) ($dados['tipoParticipacao'] ?? '') !== self::AMBAS) {
+                return $this->resposta('indeterminado', 'A certidão não confirmou a lista positiva nos dois polos. Isso não comprova ausência de processos.');
+            }
+            $unicos = [];
+            foreach ((array) ($dados['viewCertidaoCivelUnijudList'] ?? []) as $item) {
+                $cnj = preg_replace('/\D/', '', (string) ($item['processo'] ?? ''));
+                if (strlen($cnj) !== 20 || substr($cnj, 13, 3) !== '805'
+                    || Documento::normalizar((string) ($item['cpfCnpj'] ?? '')) !== $documento
+                    || (int) ($item['instancia'] ?? 0) !== 1
+                    || ! in_array($item['sistema'] ?? null, ['PJE', 'SAIPRO', 'SAJPG'], true)) {
+                    return $this->resposta('retry', 'Uma linha da certidão não confirmou CNJ, documento, sistema ou instância.');
+                }
+                $unicos[$cnj] = ['processo' => $cnj, 'sistema_origem' => $item['sistema'],
+                    'grau' => 1, 'classe' => $item['classe'] ?? '', 'vara' => $item['unidade'] ?? '',
+                    'movimentacoes_nao_servidas' => true, 'leitura_rasa' => true,
+                    'escopo_certidao' => ['numero' => $numero, 'documento' => $documento, 'modelo' => $modelo, 'carteira_integral_tjba' => false]];
+            }
+            if ($unicos === [] || count($processos) !== count((array) ($dados['viewCertidaoCivelUnijudList'] ?? []))) {
+                return $this->resposta('indeterminado', 'A certidão positiva não entregou uma relação reconhecida.');
+            }
+
+            return $this->resposta('sucesso', null, ['certidao_numero' => $numero,
+                'documento_consultado' => $documento, 'quantidade_linhas' => count($processos),
+                'quantidade_processos' => count($unicos), 'processos' => array_values($unicos),
+                'total_encontrado' => count($unicos), 'pagina_atual' => 1, 'paginas' => 1, 'relacao_truncada' => false,
+                'carteira_integral_tjba' => false, 'modelo' => $modelo,
+                'escopo' => ($modelo === '4' ? 'Recuperação/falência/concordata' : 'Cível').' primeiro grau; polos ativo/passivo; PJE/SAIPRO/SAJPG'], origemRespondeu: true);
+        }
 
         $documentoOficial = $this->documentoOficial($instancia, $pf, $documento, $numero, $situacao, $params, count($processos));
 
@@ -361,16 +413,6 @@ class TjbaCertidoesProvider implements ConsultaProvider
      */
     private function pedidoRecusado(Response $resposta, string $instancia, string $modelo): RespostaProvider
     {
-        if ($instancia === self::SEGUNDO_GRAU && $modelo === '1' && $resposta->status() === 400) {
-            return $this->resposta(
-                'fatal',
-                'O TJBA não emite hoje a certidão cível de 2º grau para pessoa jurídica: a própria origem '
-                    .'falha ao gravar o pedido, para qualquer alvo. Isso NÃO significa que não existam '
-                    .'processos. Nada foi cobrado.',
-                origemRespondeu: true,
-            );
-        }
-
         return $this->resposta(
             'retry',
             'O TJBA recusou o pedido de certidão ('.$resposta->status().'). Nada foi cobrado.',
@@ -415,7 +457,11 @@ class TjbaCertidoesProvider implements ConsultaProvider
                     'unidade' => trim((string) ($item['unidade'] ?? $item['nomeUnidade'] ?? '')),
                     'sistema' => trim((string) ($item['sistema'] ?? '')),
                     'instancia' => $item['instancia'] ?? null,
-                    'distribuicao' => trim((string) ($item['dataDistribuicao'] ?? '')),
+                    // A API real manda `dataUltimaDistribuicao` em epoch ms (medido 2026-10-05);
+                    // `dataDistribuicao` fica como grafia tolerada, mas nunca apareceu na resposta.
+                    'distribuicao' => is_numeric($item['dataUltimaDistribuicao'] ?? null)
+                        ? \Carbon\Carbon::createFromTimestampMs((int) $item['dataUltimaDistribuicao'], 'America/Sao_Paulo')->format('d/m/Y')
+                        : trim((string) ($item['dataDistribuicao'] ?? '')),
                 ];
             }
         }

@@ -1,0 +1,518 @@
+---
+status: em-andamento
+atualizado: 2026-10-05
+owner: OficialData
+tags: [provedor, tjba, smokes]
+---
+
+# Evidência operacional — TJBA eproc/e-SAJ
+
+Ledger append-only. Respostas privadas em `assets-privados/smokes/tjba-20261003/`.
+
+## 2026-10-03 — formulário e reconhecimento gratuito
+
+- GET público eproc 1º: HTTP 200, 54.869 bytes, ~0,4 s na sonda inicial; campos de número,
+  CPF/CNPJ, nome e OAB e imagem PNG inline. Sem prova de processo ou trilha, custo R$ 0.
+- e-SAJ: link oficial HTTP, equivalente HTTPS e consultas `/cpopg/open.do`/`/cposg/open.do`
+  com timeout (~13,7 s cada) na saída inicial. Custo R$ 0; contraprova com proxy em curso.
+- Host candidato `eproc2g.tjba.jus.br` sem DNS; isso não prova inexistência de outra porta.
+- DJEN TJBA (01–02/10, primeira página de 10): 5 links PJe e 5 Projudi; amostra de conveniência,
+  não percentual de acervo. Gratuito; resposta inicial em `/tmp/tjba-recon-20261003/djen.txt`.
+
+## 2026-10-04 01:04 UTC (2026-10-03 em SP) — CNPJ INSS e ficha real
+
+Motor `EprocProvider` com portal TJBA ligado só na memória, `max_fichas=1`, saída direta.
+Alvo `29979036000140`: **sucesso, 34 processos**, 7,95 s, quatro requisições à origem.
+Primeira ficha `5000001-03.2025.8.05.0229`: **29 eventos de 1 a 29**, trilha completa na amostra,
+sem chave/login/proxy; o motor seguiu o link de todos os eventos.
+Uma imagem resolvida pelo 2Captcha; API informou `cost = 0.0055` (US$), enquanto o motor declarou
+`price = R$ 0,015` pela estimativa antiga da família — não confundir os dois nem tratar como
+conciliação. Evidências: `eproc/documento-010401/` dentro do diretório privado acima.
+Sem persistência de processo ou débito de cliente. A chamada de OCR é paga por nós.
+
+## 2026-10-04 01:05–01:07 UTC (2026-10-03 em SP) — OAB e número
+
+Mesma configuração isolada e saída direta. Uma imagem por chamada, `cost = US$ 0,0055` em cada
+resultado da API 2Captcha (estimativa do motor R$ 0,015 não conciliada).
+
+| Eixo | Alvo público | Resultado | Tempo | Origem |
+|---|---|---|---|---|
+| OAB | `BA040895`, advogada publicada na primeira ficha do INSS | sucesso, 2 processos; ficha amostrada com 29/29 eventos | 7,65 s | 4 requisições |
+| Número | `5000001-03.2025.8.05.0229` | sucesso, 1 ficha com 29/29 eventos, número conferido | 7,28 s | 3 requisições |
+
+Artefatos `oab-010556/` e `processo-010654/` no diretório eproc de evidências. Sem chave/login,
+sem persistência ou débito de cliente. Prova pontual, não SLA de frescor ou cobertura inteira.
+
+## 2026-10-04 01:07–01:10 UTC (2026-10-03 em SP) — nome, duas etapas
+
+Nome público da autora já encontrada no INSS: `EDINALVA DA SILVA SANTOS`.
+Primeiro POST trouxe **Lista de Partes (1 registro)**, com nome e documento mascarado, e link
+`acao=processo_consulta_nome_parte_publica&id_pessoa=...`. O parser de relação de processos
+retornou `retry` corretamente: é uma lista de pessoas, não ausência de processo.
+Script isolado completou o fluxo, com **nova sessão e novo captcha**: selecionou a única pessoa
+retornada, seguiu o link na mesma sessão e obteve 1 processo, o mesmo da sonda anterior,
+com 29 eventos. Tempo da segunda passagem 8,25 s. Cada passagem consumiu uma imagem:
+`cost = US$ 0,0055` em cada resposta 2Captcha; estimativa de motor R$ 0,015 não conciliada.
+Artefatos `nome-010733/` e `nome-completo-011022/`. Nenhuma alteração no provider de produção.
+
+## 2026-10-04 01:12 UTC (2026-10-03 em SP) — CPF, apenas desfecho vazio
+
+CPF sintético de exemplo `12345678909`, checksum válido: `nao_encontrado`, marcador real de
+resultado vazio, 6,23 s, duas requisições à origem. Uma imagem: `cost = US$ 0,0055` no 2Captcha.
+Artefato `documento-011206/`. Isso comprova o caminho e o desfecho negativo, **não ocorrência
+positiva de CPF**. Não reconstruir CPF a partir do prefixo mascarado da ficha pública.
+
+## 2026-10-03 — contraprovas de transporte e API do legado e-SAJ (gratuitas)
+
+- `network.json`: DNS e-SAJ resolve `168.228.240.160`, mas HTTP/HTTPS e `/cpopg`/`/cposg`
+  estouram conexão direta. `tcp.json`: portas 80/443 em timeout, controle eproc 443 conecta.
+- Residencial retornou 504 também em controles TJSP e ipify (`proxy-control.json`), com e sem
+  sessão nova. Não usar esse resultado para declarar veto do TJBA. ISP respondeu ipify e eproc,
+  mas deu 502 no e-SAJ HTTP/HTTPS (`proxy-more.json`, `esaj-isp.json`). Oracle está desligada.
+- Descoberta no JS oficial `script.txt` e HTML `resultado.txt`: base pública
+  `https://consultaprocessualapi.tjba.jus.br/api/processos`, sem auth/captcha nestas sondas.
+- Número `0000133-19.2010.8.05.0247`: 1 registro `SAJSG`; detalhes pelo `id` dão 69
+  movimentações (16/04–30/06/2010) e 3 partes. Nome da mesma parte: 4 registros, 1 SAJPG,
+  2 SAJSG e 1 PJE1G. Filtrar origem, não anunciar toda a resposta como e-SAJ.
+- Número `0307864-62.2017.8.05.0080`: 2 registros, SAJPG e SAJSG com IDs diferentes. Ficha
+  SAJPG: 82 movimentações, 09/10/2017–24/04/2020. Mesmo número em dois graus não é duplicata.
+- API CNPJ Brasil Salomão (`44230464000160`), OAB `40895`/`BA040895` e número eproc conhecido
+  (`5000001-03.2025.8.05.0229`): 204, sem corpo. Não demonstra ocorrência positiva de OAB/CNPJ;
+  eproc não foi encontrado nessa API, apesar de comprovado na origem eproc.
+- Artefatos `api_saj_*.json`, `api-deep-resumo.json`, `api-filters-resumo.json` e
+  `unificada-resumo.txt`. Dados legados antigos não comprovam atualização corrente da API.
+
+## 2026-10-04 01:15 UTC (2026-10-03 em SP) — filtros adicionais gratuitos
+
+CNPJ INSS na API unificada: timeout em 25,15 s; nome de advogado: erro HTTP, status não
+capturado. Nenhum deles é resultado vazio nem valida ocorrência positiva. Resumo
+`api-extra-resumo.json`. Seis tarefas de imagem ao todo: US$ 0,033 reportados pelo 2Captcha.
+
+## 2026-10-03 — acompanhamento eproc sem novo captcha
+
+Provider instanciado novamente para cada ficha; configuração somente em memória, sem cookies
+da busca original, com `ficha_url` e número conferido. Índices 0/16/33 da relação INSS:
+
+| Processo | Resultado | Eventos | Tempo | Custo reportado motor |
+|---|---|---|---|---|
+| 5000001-03.2025.8.05.0229 | sucesso | 29/29 | 1,41 s | 0 |
+| 5000022-42.2026.8.05.0229 | sucesso | 9/9 | 0,45 s | 0 |
+| 5000048-40.2026.8.05.0229 | sucesso | 1/1 | 0,41 s | 0 |
+
+Nenhuma tarefa de captcha adicional. Prova pontual de ficha endereçada fora da sessão, não de
+longevidade do hash: repetir após dias antes de afirmar validade permanente. Artefatos
+`tjba-ficha.php` e `tjba-ficha-resumo.jsonl` no diretório privado de evidências.
+
+## 2026-10-03 — homologação do código integrado (início)
+
+Autorizado pelo usuário integrar e resolver pendências. Smokes isolados pela fonte/registry/
+provider/normalizer novos, sem cobrança ou persistência de cliente. Previstos eproc número,
+CNPJ, OAB, nome e CPF (uma imagem cada); SAJ número nos dois graus e nome (gratuitos).
+Custo de captcha esperado US$ 0,0055/imagem; estimativa configurada localmente R$ 0,04,
+conservadora e não conciliação cambial. Os resultados e custos medidos serão anexados abaixo.
+
+Filtros gratuitos adicionais (`/tmp/tjba-homologar-resumo.json`): CNPJ MPBA timeout 40 s; CNPJ
+Odebrecht e OAB 23445/BA23445 retornaram 204; número já conhecido 200 com SAJPG e SAJSG.
+Não presumir que campo publicado ou vazio comprova indexação positiva.
+Primeiro smoke integrado SAJ revelou incompatibilidade no resumo de partes estruturadas;
+corrigida tradução para texto no normalizer, preservando o JSON oficial nos comprovantes.
+
+## 2026-10-04 01:48–01:55 UTC (2026-10-03 em SP) — fontes integradas
+
+| Fonte/eixo | Resultado | Tempo | 2Captcha USD |
+|---|---|---|---|
+| SAJ 1º número 0307864-62.2017.8.05.0080 | 1 processo, 82 movimentos | 0,47 s | 0 |
+| SAJ 2º mesmo número | 1 processo, 296 movimentos (14/08/2019–13/02/2020) | 0,51 s | 0 |
+| eproc nome da parte já publicada | 1 processo, 29 eventos | 8,10 s | 0,0055 |
+| eproc CNPJ INSS | 34 processos, primeira ficha 29 eventos | 7,94 s | 0,0055 |
+| eproc número conhecido, tentativa 1 | retry: captcha incorreto, nunca ausência | 6,80 s | 0,0055 |
+| eproc número conhecido, tentativa 2 | 1 processo, 29 eventos | 7,32 s | 0,0055 |
+| eproc OAB BA040895 | 2 processos, primeira ficha 29 eventos | 7,60 s | 0,0055 |
+| eproc CPF sintético | nao_encontrado | 6,35 s | 0,0055 |
+| eproc CPF autorizado pelo usuário, finais 78 | nao_encontrado | 6,55 s | 0,0055 |
+| SAJ CPF autorizado pelo usuário, finais 78 | nao_encontrado (204) | 0,34 s | 0 |
+| SAJ OAB SP173477, enviada como 173477SP | 133 processos SAJPG, primeira ficha 120 movimentos | 0,89 s | 0 |
+
+Smokes via FonteRegistry → params → ProviderResolver → provider → normalizar, sem cobrança
+ou persistência de cliente. Teto de ficha configurado em 1 no processo da sonda: demais linhas
+não foram abertas, não confundir zero eventos coletados com ausência de eventos na origem.
+Artefatos privados `integrado/`, `tjba-smoke-integrado.php`.
+
+**Descoberta OAB:** `173477` = 204; `173477SP` = 192 registros (133 SAJPG, 59 SAJSG);
+`SP173477` = 96 SAIPRO, fora do escopo. Adapter corrigido para `Oab::paraEsaj()`, número+UF
+sem zeros artificiais. Resumo `tjba-api-oab-final.json`.
+
+Sete tarefas adicionais: US$ 0,0385; acumulado da sessão: **13 tarefas, US$ 0,0715**.
+Estimativa local do custo eproc passou a R$ 0,04/tentativa, não conciliação cambial do gasto USD.
+O CPF fornecido não comprovou ocorrência positiva. Revisão automática recusou extrair outros
+documentos de terceiros da carteira OAB para novos testes por ausência de autorização específica.
+Nenhuma consulta derivada foi executada; CPF/CNPJ positivos no legado seguem sem prova.
+
+## 2026-10-04 02:06 UTC (2026-10-03 em SP) — ativação e validação operacional
+
+Gates eproc TJBA 1º e SAJ ligados em `.env` (escrita mantendo inode). Config publicada em app,
+workers 1/2/3 e scheduler; workers recebem restart gracioso. Runtime confirmou fontes
+registradas, `pronta=true`, `selecionavel=true` e marca TJBA nas três. Cobertura de monitoramento
+BA anuncia **somente grau 1**, do eproc; SAJ histórico fora de acompanhamento/vigilância.
+Comando publicado `tjba:processos --sistema=saj --grau=1 --processo=03078646220178050080`: sucesso,
+1 processo, custo zero. Não houve débito ou persistência de cliente.
+
+Validação: 22 testes TJBA passaram; conjunto anterior TJBA/eproc/persistência teve 74 testes
+passando (antes de acrescentar o teste de apresentação). Pint e diff check dos arquivos da
+mudança passaram. Checagens gerais revelaram problemas anteriores: `ccc_ie` sem marca e
+expectativas antigas de nomes do TJRJ. Cache de views root-owned corrigido só no container de
+teste; nenhuma alteração de vendor.
+
+## 2026-10-04 — PJe 1º/2º, homologação e ativação por número
+
+Evidências/scripts: `/var/www/html/assets-privados/smokes/tjba-pje-20261004/`.
+Nenhuma cobrança ou persistência de cliente. Sem proxy nos testes; configuração ISP preparada
+para hipótese de IP divergente, porém não utilizada e arquivo temporário removido.
+
+### Ledger Tencent/2Captcha — 19 tarefas
+
+| Tarefa/etapa | Resultado |
+|---|---|
+| `84026967517`, CNPJ público Brasil Salomão, HTTP inicial | solução 27 s; tabela vazia sem contagem, pesquisa não comprovada |
+| `84026976429`, número localizado na API, HTTP inicial | solução 26 s; sem confirmação; referência descartada após indicação de sigilo |
+| `84026984240`, navegador | solução 11 s; máscara corrompeu dígitos, execução descartada |
+| `84026991069`, INSS/navegador | solução 26 s; espera inicial curta; sem conclusão, token não reaproveitado como prova positiva |
+| `84027007241`, INSS/navegador, token novo | solução 26 s; CNPJ positivo no 1º, até 50; movimentos de setembro/2026 |
+| `84027022820`, INSS/navegador 2º | solução 26 s; CNPJ positivo, classes de recurso, até 50 |
+| `84027030003`, número público conhecido/HTTP corrigido | solução 10 s; 1 processo, confirmou `AJAX:EVENTS_COUNT=1` |
+| 3 tarefas integradas: número 1º, número 2º, nome 1º | sucesso; 44/16/44 movimentos, 28,79/17,90/29,07 s; normalizadores conferidos |
+| 2 tarefas OAB (SP95207 e BA40895) | sem contagem; `retry`, não prova positiva nem ausência |
+| 4 tarefas para variantes de paginação HTTP INSS 1º | falha de filtro/captcha; respostas descartadas, sem documentos derivados |
+| 2 tarefas INSS 1º, incluindo token novo na segunda página | primeira filtrada; segunda não comprovada, `retry` |
+| `84027147199`, paginação pelo controle NATIVO | solução 21 s; primeira filtrada; página 2 acusa captcha incorreto e devolve 9.985.344 registros gerais |
+
+Uma tentativa adicional no 2º grau falhou no formulário **antes de solicitar captcha**. Diagnósticos
+com token antigo e leitura/paginação de fichas não criaram novas tarefas.
+Custo efetivo por Tencent não veio na API legada; não atribuir o preço de imagem eproc a este tipo.
+Estimativa conservadora configurada: **R$ 0,04/tarefa**, R$ 0,76 para 19 tarefas, não conciliada com
+fatura/USD. Não é um valor pago comprovado. APIs gratuitas do TJBA sem tarifa observada.
+
+### Provas operacionais
+
+Fonte → resolver → provider → normalizador: número `0000002-31.1005.8.05.0066` (1º) com
+44/44 movimentos em três páginas, foro/vara/distribuição; número `0000008-61.1980.8.05.0228`
+(2º) com 16/16 em duas páginas, órgão julgador. Ficha por hash reaberta sem captcha e com
+44/44, confirmando slider e contagem. Nome nominal positivo conserva hipótese de identidade.
+O código de pesquisa é experimental: **não foi publicado para clientes**.
+
+Gate `TJBA_PJE_HABILITADO=true`, `busca_partes_habilitada=false` fixo. Config publicada em app,
+workers 1/2/3 e scheduler; `queue:restart` gracioso. App e worker confirmaram duas fontes prontas,
+marca TJBA, acompanhamento por número, nenhum PJe em `fontesPorDocumento()` e cobertura BA
+nos graus **1 e 2**. `tjba:processos --sistema=pje` registrado; CPF/CNPJ/nome/OAB bloqueados sem
+chamada paga no gate comercial. Eproc/SAJ anteriores preservados.
+
+Validação: **32 testes Bahia/110 asserções**, mais **38 testes persistência/cobertura/ressalvas
+com 123 asserções**. Pint dos arquivos novos/comando e diff check passaram. Pest avisa sobre
+permissão do cache de resultados em vendor, sem falha dos testes; vendor preservado.
+
+## 2026-10-04 — revisão de completude e Projudi
+
+Autorização: usuário pediu CPF/CNPJ/OAB e todos os movimentos, autorizou selecionar CNPJ/OAB
+públicos e informou não ter CPF positivo nem conta de advogado disponível. Sem cobrança ou
+persistência de clientes, sem proxy, sem consulta de detalhes restritos.
+Artefatos: `assets-privados/smokes/tjba-completude-20261004/`.
+
+| Prova | Resultado | Tarefas Tencent |
+|---|---|---:|
+| PJe 1º, INSS `29979036000140`, distribuição 30/09/2026 | 50 resultados, 30 na primeira página; ficha `8000780-78.2026.8.05.0096` confirma distribuição 30/09. Filtro diário funciona, mas já excede página/teto | 1 (`84027844556`) |
+| PJe 1º, mesmo CNPJ, distribuição 01/01/2026 | HTML sem contagem reconhecida, zero CNJs; indeterminado, nunca ausência comprovada | 1 (`84027854722`) |
+| PJe 1º, OAB BA24732 de pauta oficial | HTML sem contagem reconhecida, zero CNJs; não prova carteira vazia | 1 (`84027855322`) |
+| Projudi, INSS | 5/5 processos, página 1/1; critérios indicam ATIVO mesmo com status `-1`. Ficha `0011261-07.2024.8.05.0001` tem 112 eventos numerados 1–112 sem lacunas | 1 |
+| Projudi, OAB BA60205N publicada nessa ficha | 575/575 CNJs únicos, 21 páginas (28 por página, 15 na última), filtro/total/página conferidos em todas; mesmo recorte ATIVO | 1 |
+
+**5 tarefas novas**, estimativa R$ 0,20; preço real Tencent não conciliado/informado pela API.
+Com as 19 anteriores: 24 tarefas, estimativa R$ 0,96, nunca apresentar como custo pago comprovado.
+As 21 páginas Projudi não exigiram novo captcha. Nenhuma chamada InfoSimples.
+
+API gratuita: `numOab/24732BA` retornou 85 SAJPG + 11 SAJSG, nenhum PJe/Projudi no alvo.
+`cpfCnpj/29979036000140` atingiu timeout de 60 s, não vazio. Referência OAB:
+[pauta oficial TJBA](https://www.tjba.jus.br/portal/wp-content/uploads/2022/04/2020-08-26-PAUTA-SAJ-DE-JULGAMENTO-COM-DECISAO-pub-DJE-17-08-20-SAJ.pdf).
+
+Projudi **não integrado comercialmente**. `AcessoPublico` inicia cookies necessários à consulta
+avançada. `formEnvia` pagina por POST em `buscas/ProcessosParte`, campos `pagina`,
+`coluna=Processo.NUMEROPROCESSO`, `ordem=ASC` e filtros mantidos. Nunca submeter
+`formProcessos`: adiciona advogado, não consulta. Status disponíveis: 0 ATIVO, 1 ARQUIVADO,
+2 SUSPENSO; falta homologar união dos status e graus. Complemento `N` foi positivo;
+`Oab::de` ainda recusa suplementares, não remover a guarda sem adaptar cada provedor.
+
+Correções publicadas: SP com prefixo/região iguais permanece provável até decisão do usuário;
+PJe aceita acima de mil eventos, exige total estável entre páginas e calcula fichas truncadas
+pelo que realmente abriu. Limite defensivo 100.000 registros/10.000 páginas; excesso falha.
+**43 testes/151 asserções**, Pint 4 arquivos e diff check passaram; `queue:restart` transmitido.
+1.001 eventos é teste simulado, não smoke real de ficha desse tamanho.
+
+### Contraprovas adicionais — status e número Projudi
+
+Mais **2 tarefas Tencent**, estimativa R$ 0,08 (não fatura comprovada). Nesta revisão: 7 tarefas,
+estimativa R$ 0,28; somadas às 19 anteriores: 26 tarefas/estimativa R$ 1,04.
+
+- INSS com `codStatusProcesso=1` (ARQUIVADO): retornou os mesmos 5 CNJs anteriores e os critérios
+  oficiais declararam **ATIVO**. A consulta anônima não respeitou a tentativa de incluir
+  arquivados. Não afirmar que basta unir três consultas de status para obter carteira integral.
+- `numeroProcesso=00112610720248050001`: retorna diretamente a ficha pública, sem relação/contador
+  de processos. Mesmo HTML de 367.511 bytes/112 eventos da ficha já conferida; não interpretar
+  a falta de contador de relação neste caso como vazio. Fonte comercial Projudi segue ausente.
+
+Sem conta disponível (resposta do usuário), acesso autenticado não testado. Os limites dos
+portais públicos impedem garantir todos os processos e atos, inclusive os não publicados.
+
+### Validação manual do usuário — CNPJ e OAB sem complemento
+
+Usuário confirmou 5 resultados na pesquisa INSS. Na OAB pesquisou número `60205`, UF `BA`,
+com complemento vazio; informou critérios ATIVO/NÃO segredo, 575 resultados/21 páginas e
+copiou os 28 CNJs da página 1. Comparação offline com `tjba-projudi-oab.html` (captura com
+complemento N): **28/28 CNJs iguais, na mesma ordem**. Neste alvo, preencher N não foi
+necessário para reproduzir a primeira página e o total. Isso não prova que o complemento é
+ignorado para toda inscrição nem que as outras 20 páginas sem complemento são idênticas.
+Sem nova chamada paga. Para conferência de trilha: processo `0011261-07.2024.8.05.0001`,
+referência automatizada de 112 eventos; confirmação manual da ficha ainda pendente.
+
+## 2026-10-04 — conector Projudi integrado
+
+Usuário confirmou manualmente a ficha do processo `0011261-07.2024.8.05.0001`, copiando
+os 112 eventos de 1 a 112, de 22/01/2024 até 25/08/2026, além dos polos e capa.
+Confirmação de trilha não equivale à validação dos arquivos anexos ou observações dinâmicas.
+
+Três tarefas Tencent adicionais no conector final: INSS CNPJ `29979036000140` = **5 processos**;
+OAB `BA60205`, complemento vazio = **575 CNJs únicos em 21 páginas**; número acima =
+**112 eventos contínuos**, partes/terceiro e advogado com OAB pública.
+Somam **29 tarefas Tencent** nesta investigação (26 anteriores + 3), estimativa adicional
+R$ 0,12 e acumulada R$ 1,16. Custo efetivo do solver permanece sem conciliação; são estimativas.
+Nenhum proxy necessário e nenhuma persistência em conta de cliente nestas sondas.
+
+Completação pelo endereço oficial de ficha com sessão pública nova: **112 eventos**, zero
+captcha, custo de solver R$ 0,00. AcessoPublico → ProcessosParte → DadosProcesso é a sequência
+comprovada. Tentativa preliminar sem abrir ProcessosParte não confirmou a ficha e não foi aceita.
+Parser de produção conferido offline contra todas as 21 páginas anteriores: 575 únicos;
+ficha real: 112 eventos, quatro rótulos de polos, um advogado. Sem chamadas pagas adicionais.
+Evidências privadas: `assets-privados/smokes/tjba-completude-20261004/integracao-{cnpj,oab,numero,ficha}.json`.
+Relação sem ficha é leitura rasa; fila completa pelo endereço público sem captcha, com CNJ
+validado e sem permitir outros hosts. Carteira permanece restrita ao acervo público ATIVO.
+
+## 2026-10-04 — pesquisa autônoma de completude e recursal
+
+Sem credencial ou advogado BA: API unificada retornou 204 para BA60205 nas duas grafias
+`60205BA`/`BA60205`, em contraste com 575 processos no Projudi. CNJ confirmado retornou
+registro PROJUDI e detalhes 200: 324 linhas, 108 pares data/descrição únicos triplicados.
+Portal tem 112 eventos; um evento adicional por data em 31/01/2024, 10/05/2024, 19/08/2024,
+08/08/2025. CNPJ INSS timeout 45 s. Chamadas gratuitas, sem captcha/proxy.
+DataJud público 200: um registro JE, 109 movimentos, atualização 11/09/2026, sistema Eproc
+divergente da ficha Projudi; não assumir equivalência TPU/eventos nem descoberta por identidade.
+
+**Duas tarefas de imagem** no Projudi público recursal: pautas da Primeira Turma 200;
+segunda sonda seguiu pauta 8195 na mesma sessão: **21 recursos, página 1 de 1**, com CNJ,
+partes, relator/data, sem link direto de ficha. Sessão nova sem validação expirou.
+Ainda não integrada como cobertura recursal. Referência US$ 0,0055/imagem; estimativa
+US$ 0,011 para essas duas, custo efetivo não conciliado. Total Tencent permanece 29 tarefas.
+Evidências em `assets-privados/smokes/tjba-completude-20261004/`: `tjba-api-numero.json`,
+`tjba-api-projudi-detalhes.json`, `tjba-datajud-numero.json`, `tjba-busca-resultado.html`,
+`tjba-portal-script.js`, `recursal-pautas.html`, `recursal-processos.html`.
+
+## 2026-10-04 — fichas recursais e busca nominal Projudi
+
+Rotas públicas gratuitas `DadosRecurso?codRecurso=` e `DadosProcesso?numeroProcesso=`:
+dois CNJs, 0237224-96.2025.8.05.0001 e 0041008-31.2026.8.05.0001, com 81/140 eventos
+contínuos, respectivamente. Históricos idênticos nas duas rotas pelo parser de produção.
+Sem captcha adicional, login ou proxy.
+
+Duas tarefas Tencent para nome institucional INSTITUTO NACIONAL DO SEGURO SOCIAL:
+sonda inicial 200, total 63/3 páginas; conector final via `tjba:processos --nome` sucesso,
+63 CNJs únicos/3 páginas, todos `identidade_confirmada=false`, custo retornado R$ 0,04.
+Páginas adicionais sem novo captcha. Estimativa das duas tarefas R$ 0,08; custo efetivo
+não conciliado. Total Tencent destas investigações: 31 tarefas.
+Evidência `integracao-nome.json` em assets-privados/smokes/tjba-completude-20261004/.
+Busca nominal não comprova os 63 como carteira do CNPJ INSS (busca documental retorna 5).
+
+## 2026-10-04 — PJe CCM e identidade dos eventos Projudi
+
+PJe CCM: callback público desativa reCAPTCHA (`if (false)`). INSS/CNPJ e BA60205/OAB:
+HTTP 200, 31 registros, aviso de apenas 30 primeiros. Sem solver, custo zero. Não resolve
+completude. Evidências `pje-ccm-cnpj.html`, `pje-ccm-oab.html` no diretório privado de smokes.
+Parser de produção reaplicado às fichas: 0237224-96.2025.8.05.0001, 81 eventos/76 hashes
+data-texto; 0041008-31.2026.8.05.0001, 140 eventos/134 hashes. Persistência corrigida pela
+sequência oficial, com idempotência e recuperação histórica sem novidades falsas verificadas.
+Sondas gratuitas; total Tencent permanece 31 tarefas.
+
+## 2026-10-04 — Militância OAB, coleta integral
+
+OAB BA60205, 01/01/2000–04/10/2026: API pública sem login/solver/proxy, 15.598 linhas.
+Coleta de cem validou páginas até 150 e parou na referência CNJ+R1. Sonda de tamanho 1000
+foi aceita (16 páginas); leitor final ajustado preserva R1 e retornou 3.841 CNJs únicos,
+15.598/15.598 linhas em 16/16 páginas. Duas tentativas anteriores falharam na referência R1;
+nenhuma coleção parcial aceita. Comparação independente de capturas confirmou todos os
+575 Projudi conhecidos, mais 3.266 CNJs; 2.702 têm arquivamento informado em alguma atuação.
+Consulta gratuita; nenhum POST `gerar-certidao`. Custo zero; Tencent permanece 31 tarefas.
+Provas privadas `integracao-militancia.json`, `militancia-comparacao.json` e capturas paginadas.
+
+- 2026-10-04 — Militância GET BA60205, 01/01/1900–04/10/2026: 16 páginas integrais, 15.598 atuações/3.841 CNJs, mesmos totais do período 2000. Sem login/captcha/proxy, custo R$ 0, nenhuma emissão de certidão. Evidência `assets-privados/smokes/tjba-completude-20261004/militancia-1900-resumo.json`. Integração carteira: 10 testes/47 asserções; gate habilitado.
+
+- 2026-10-04 — Localizador API por CNJ + seis fichas Projudi da Militância: 126/95/34/31/120/110 eventos (616 total), sem captcha/login/proxy, custo R$ 0. Conector final por CNJ sozinho 00367753520198050001 reconfirmou 126 eventos. Evidências `militancia-classificacao.json` e `militancia-fichas-resumo.json` em assets-privados/smokes/tjba-completude-20261004. Gate localização automática publicado no app, três workers e scheduler. Testes Projudi/roteamento 17/60, Pint aprovado.
+
+- 2026-10-04 — Portal Certidões, CNPJ público INSS 29979036000140, nome/endereço cadastrais reais: emissão gratuita cível modelo 1, ambos polos. Primeiro grau HTTP 200/01404097E, 24.439 linhas/24.412 CNJs, todos documento exato (PJE 24.327/SAIPRO 18/SAJPG 94 linhas). Juizado 200/00051115 negativa e segundo 200/00146352E negativa, incompatíveis com tratar esses acervos como carteira total frente aos positivos Projudi/PJe conhecidos. Sem captcha/proxy/login, R$ 0 de origem; nenhum PDF baixado. Capturas privadas `certidao-inss-*-raw.json`, resumo primeiro grau em assets-privados/smokes/tjba-completude-20261004. Modo interno de descoberta positiva CNPJ 7 testes/28 asserções; ainda fora da vigilância.
+
+- 2026-10-04 — Fonte `tjba_carteira_cnpj` integrada à consulta/vigilância, cadastro confirmado e capacidade PJ; sem acompanhamento por número. Reprodução privada da captura real: 24.439 linhas/24.412 CNJs normalizados dentro de 256 MB, sem nova emissão ou persistência massiva em produção. Integração/provider 13 testes/64 asserções; fluxos vigilância 5/17; Pint aprovado. Suite ampla PartesEVigilancia teve 10 falhas de expectativas de cobertura/preços e não foi declarada aprovada. Gate publicado no app, três workers e scheduler; runtime confirmou fonte pronta e presença na descoberta documental.
+
+
+### 2026-10-04 — Revalidação isolada de regressões e captura de volume
+
+Sem chamada externa ou nova emissão: testes dos conectores TJBA 69 aprovados/256 asserções (captura privada opcional omitida nesse comando); repetição separada com `TJBA_SMOKE_CERTIDAO_INSS_FILE=/tmp/tjba-inss-certidao-smoke.json` aprovou 6/36, incluindo 24.412 CNJs da certidão já arquivada. Quatro cenários de cobertura aprovados/23 asserções; cadência 1/8 aprovada após fixar data útil. Suíte ampla antes da última correção de calendário: 71 aprovados/7 falhas; seis falhas comerciais de preços de outros serviços permanecem em auditoria. Não prova acompanhamento de todos os CNJs nem carteira integral CPF/CNPJ. Custo adicional R$ 0.
+
+Confirmação final sequencial: `PartesEVigilanciaTest.php` concluiu com **72 aprovados, seis falhas comerciais, 250 asserções**. As quatro correções de cobertura/apresentação/calendário passaram. Não houve erro de tabela ausente nessa rodada.
+
+
+### 2026-10-04 — Segundo grau: polo obrigatório reconferido na origem
+
+INSS, CNPJ público 29979036000140, identificação cadastral real e modelo cível 1.
+POST `/api/pessoaJuridica/` sem `tipoParticipacao`: HTTP 400/44,903 s, erro arquivado
+em `assets-privados/smokes/tjba-completude-20261004/certidao-inss-segundo-sem-polo-raw.json`.
+Mesmo pedido com `tipoParticipacao=1` (passivo, padrão da UI): HTTP 200/27,158 s,
+certidão 00146354E, situação 0, processoList vazio. Captura irmã `certidao-inss-segundo-passivo-raw.json`.
+Comparação anterior com ambos 3 também retornou vazio. Não comprova ausência do INSS no PJe.
+Conector agora envia polo no cível de segundo grau; criminal conserva transporte anterior;
+400 não recebe diagnóstico universal de falha. 44 testes/205 asserções, Pint aprovado;
+1 teste de captura de volume omitido por ausência de env nessa rodada. Fonte documental
+de descoberta permanece limitada ao primeiro grau homologado. Sem captcha/proxy/login/PDF;
+duas consultas públicas gratuitas, custo adicional R$ 0.
+
+
+### 2026-10-04 — Modelos PJ por classe e integração da recuperação/falência
+
+Quatro POSTs públicos gratuitos a `/api/pessoaJuridicaPrimeiroGrau/`, ambos os polos:
+INSS modelos 4/5, HTTP 200 em 0,73/1,06 s, certidões 01404100E/01404101E,
+situação 0/listas vazias. Modelo 5 não homologado positivo nem ativado na descoberta.
+J A GOMES (Friggoms), CNPJ público 17844545000187, cadastro confirmado SALVADOR/BA:
+modelo 4 HTTP 200/0,83 s, certidão 01404102E, 2 linhas/1 CNJ 82243252720258050001,
+documento exato/PJE/instância 1/Recuperação Judicial; modelo 1 HTTP 200/1,26 s,
+certidão 01404103E, 19 linhas/18 CNJs incluindo o mesmo processo. Nenhum processo
+adicional comprovado pelo modelo 4 nesse alvo. Capturas privadas em
+`assets-privados/smokes/tjba-completude-20261004/certidao-{inss,friggoms}-modelo-{1,4,5}-raw.json`
+(apenas combinações consultadas). Provider+normalizer+persistência deduplicada+
+roteamento/catalogação: 71 testes/318 asserções, incluindo replay privado das capturas
+Friggoms e INSS 24.412 CNJs. Sem nova emissão nos testes; custo adicional total R$ 0.
+Fonte modelo 4 ativa, sem movimentos/CPF/número e sem promessa de carteira integral.
+
+Publicação reconferida: config cache no app/worker-1/worker-2/worker-3/scheduler e queue:restart. Runtime app confirmou chave registrada/pronta, pessoas PJ, modelo 4, leitura por número falsa, custo de origem R$ 0 e presença na lista de fontes por documento.
+
+
+### 2026-10-04 — Observações públicas das movimentações Projudi
+
+GET público com cookie de AcessoPublico/ProcessosParte para DadosProcesso código
+3220240220130, CNJ 00112610720248050001: HTTP 200, sem captcha/proxy/login/cobrança.
+112 spans de observações, 16 preenchidos; parser final associou aos eventos
+110,109,108,99,91,88,83,78,75,70,46,45,34,30,12,8. Nenhuma chamada adicional de teor.
+Capturas privadas `projudi-observacoes-112-raw.html` (bytes ISO-8859-1) e
+`projudi-observacoes-112-utf8.html` em assets-privados/smokes/tjba-completude-20261004.
+Teste com captura real: grava 112 atos sem teor e reprocessa ficha com observações;
+mesmos 112 hashes, 16 teores, zero movimentações novas/históricas adicionais. Testes de
+bloco ausente e preservação da descrição aprovados. Projudi/persistência/varredura:
+77 testes/269 asserções, Pint e diff-check aprovados. Custo adicional R$ 0;
+não comprova conteúdo de anexos ou atos não publicados.
+
+
+### 2026-10-04 — Documentos públicos Projudi por evento
+
+Conector final, sessão pública nova e ficha CNJ 00112610720248050001/código3220240220130:
+sucesso/112 eventos/cinco links. HTMLs 191330005(evento98),180916919(90),157487973(36),
+155438202(14) lidos com CNJ exato, SHA e texto no teor. Ata PDF161063680(evento46)
+abre HTTP200/application/pdf/76.165bytes; extrator PHP produziu glifos ilegíveis, sem
+homologação de teor, permanece pendente. Sessão antiga retornou HTML de expiração200;
+repetição em sessão nova confirmou download, sem contornar autenticação.
+78 testes/278 asserções (uma captura opcional omitida), Pint/diff-check aprovados;
+CNJ divergente mantém pendente e não perde eventos. Limite20 HTMLs/consulta/10s por arquivo,
+gate HTML ativo. Custo adicional R$0, sem captcha/proxy/login.
+
+
+### 2026-10-04 — Ata PDF pública: correção do extrator
+
+Captura privada161063680: TrueType com ToUnicode de um byte, extrator tratava como dois. Corrigida largura pela classe de fonte, preservando Type0/Identity-H. Ata produziu2178 bytes, CNJ e título confirmados; cinco caracteres não mapeados, abaixo do limiar de insuficiência, sem inferir conteúdo ausente. Teste do conector com captura real e regressões de certidões eproc/persistência:63 aprovados/227 asserções,1 captura opcional omitida, Pint aprovado. Documentos PDF agora lidos no mesmo gate dos HTMLs, máximo20/consulta; extração insuficiente permanece pendente. Custo adicional R$0.
+
+Reconsulta real pelo conector em sessão pública nova: sucesso, 112 eventos, cinco documentos publicados lidos e zero documentos pendentes nesta ficha. Isso comprova os cinco links oferecidos publicamente nesta amostra, não todos os documentos dos autos nem a cobertura integral do tribunal.
+
+### 2026-10-04 — Carteira OAB → localização somente por CNJ
+
+Comando final `tjba:processos --sistema=projudi --processo=<CNJ> --json`, sem `ficha_url`, sem persistência de cliente: 00367753520198050001 retornou sucesso/126 eventos; 01215637920198050001 retornou sucesso/120 eventos. Ambos possuem registros de origem e recurso na API; o localizador selecionou a ficha de origem, sem confundir o identificador recursal. Capturas privadas `carteira-cnj-<CNJ>-final.json` no bucket de smokes 20261004. Prova localização automática destes dois processos; não prova carteira completa, atualização independente da turma recursal ou ativação automática de monitoramento (a importação OAB preserva `monitorado=false` nos novos).
+
+### 2026-10-04 — Terceira comparação origem/recursal Projudi
+
+CNJ 00367753520198050001: API indica recurso 1559606229710. GET público `DadosRecurso?codRecurso=1559606229710` exigiu bootstrap AcessoPublico + buscas/ProcessosParte; sem este segundo passo retornou SessionExpired/200, sem prova de bloqueio. Sessão completa abriu HTML de 388.786 bytes, CNJ exato/Primeira Turma Recursal e 126 eventos, sequência 1–126. Comparação por número oficial do evento, descrição e data com a consulta final de origem: zero divergências nos 126. Sem captcha/proxy/login/persistência. Evidências privadas `recursal-ficha-0036775.html` e `recursal-0036775-comparacao.json`. Confirma histórico compartilhado nesta terceira amostra; não demonstra que todos os recursos do tribunal compartilham seus atos com a origem, nem habilita fonte recursal geral.
+
+
+### 2026-10-04 — Contratos complementares PJe e encaminhamento oficial
+
+GET dos WSDL ConsultaPJe publicados oficialmente: segundo grau HTTP403/118bytes; primeiro grau timeout25s/HTTP000. Nenhuma credencial ou método executado. Não há contrato baixado que comprove descoberta integral por documento/OAB. Contato SETIM confirmado no portal oficial: setim@tjba.jus.br; solicitação revisada no README, não enviada. Esses retornos não provam inexistência do serviço nem impossibilidade com credenciamento.
+
+
+### 2026-10-04 — Carteira OAB: falha Projudi não é conclusão
+
+Auditoria achou retry do provider interrompendo a fonte sem erro, seguido de carteira_buscada_em atualizado. Corrigido para fontes TJBA: status diferente de sucesso/nao_encontrado lança exceção; demais fontes seguem e os vínculos existentes permanecem, antes de propagar falha ao job. Teste simulado503/retry confirma data nula; carteira/jobs14 aprovados/45 asserções, Pint aprovado. Não é smoke de disponibilidade nem prova de carteira integral.
+
+
+### 2026-10-04 — Integridade da relação OAB na importação
+
+Guardas antes de vincular relação Projudi: total exato, declaração não truncada, CNJs únicos/segmento805. Captura integracao-oab.json reconferida:575 itens/total575/não truncada/575 únicos/todosTJBA, sem nova chamada paga. Quatro regressões rejeitam truncamento, falta de item, duplicação e outro tribunal, mantendo carteira_buscada_em nulo e zero vínculos dessa fonte. Carteira/jobs18 testes61 asserções e Pint aprovados. Escopo público ATIVO continua parcial.
+
+
+### 2026-10-04 — Solicitação SETIM enviada
+
+Autorização explícita do usuário para envio. Transporte SMTP configurado Hostinger, de contato@oficialdata.com.br para setim@tjba.jus.br, sem cópia/anexos. Assunto: Canal oficial para integração de consulta e monitoramento processual — OficialData. Aceite confirmado em2026-10-04T23:19:07Z, Message-ID4hydkg0R5Xz3yrd. Texto/recibo privados solicitacao-setim-email.txt e solicitacao-setim-envio.json. Solicita API/credenciamento/cobertura/graus/ativos-arquivados/massa de homologação. Não comprova recebimento em caixa, leitura, resposta ou autorização do tribunal.
+
+
+### 2026-10-04 — Novas vias públicas: pautas eproc e SAIPRO
+
+Menu oficial eproc abriu200/46.710bytes e publica pauta_audiencias e consulta_publica/sessao_julgamento/index; nenhum link de lista de distribuição encontrado no menu, sem inferir inexistência. Audiências200/55.582bytes: oferece data+competência, CNJ, vara e OAB/UF. POST OABBA40895,01/11/2025–04/10/2026, confirmou OAB no HTML e retornou Nenhum resultado encontrado; POST vara80500003,01/11/2025–31/10/2026 também vazio. Lista de varas oferecida:80500001/80500003, duas unidades piloto. Sessões200/36.942bytes; endpoint público listar_datatables com datas01/11/2025–04/10/2026 retornou JSON200/recordsTotal0/recordsFiltered0/data[]. Sem login/captcha/proxy/custo. Esses vazios não provam carteira vazia nem abrangência, fontes não ativadas sem positivo. Link SAIPRO do portal http://www2.tjba.jus.br/consultaprocessual/index.wsp retornou403/WAF; versãoHTTPS404 na ferramenta web. Não é via utilizável comprovada. Capturas privadas vias-publicas-* no bucket de evidências.
+
+### 2026-10-05 — PJe: partição por data de autuação, OAB e nome do advogado; eproc 2º grau
+
+Sonda privada (tinker no app, sem gravar cliente nem saldo), 1º grau `consultapublicapje`, 2º
+`pje2g`. **16 tarefas Tencent pagas** (≈ R$ 0,64 pela estimativa R$ 0,04/tarefa; valor efetivo
+do 2Captcha não conciliado). Evidências em
+`assets-privados/smokes/tjba-completude-20261004/pje-particao-20261005/`.
+
+- **Ticket Tencent é de uso único:** reenviar o mesmo `ticket/randstr` em nova busca na mesma
+  sessão devolveu "A verificação de captcha não está correta". Uma busca = uma tarefa.
+- **Total exato abaixo de 50:** INSS `29979036000140`, autuação 01/01/1900–31/12/1990 →
+  "42 resultados encontrados", sem aviso de limite, 30 na 1ª página. 01/01/1900–31/12/1994 →
+  50 + "somente os 50 primeiros" (teto).
+- **Bisseção por data fecha a soma:** folhas 1 + 13 + 28 = 42, igual ao pai; janelas vazias
+  responderam "resultados encontrados" sem número (zero provado só pela soma do pai). Toda folha
+  ≤ 30 cabe na 1ª página: **o paginador quebrado não é acionado**. 9 tarefas.
+- **Referência independente:** os 9/9 CNJs PJE da certidão modelo 1 do INSS com distribuição
+  ≤ 1990 estão nos 42. Os 4 com ano CNJ ≤ 1990 e `dataUltimaDistribuicao` em 2006/2012 ficaram
+  fora, coerente com o filtro de autuação. A lista do PJe traz linhas com "Baixa Definitiva":
+  **o PJe público cobre baixados**, que a certidão exclui.
+- **Filtro OAB não funciona:** BA40895 (`40895` e `040895`, UF pelo select) voltou vazio nos dois
+  graus, embora a Militância liste 17 CNJs PJe-1º dessa OAB. Não é prova de ausência.
+- **Nome do advogado funciona:** `nomeAdv` com o nome publicado na Militância → 28 exatos, em
+  1 página. 20 coincidem com a Militância; 14/17 PJe-1º da Militância presentes; os 3 ausentes são
+  atuações de um dia (`dtMovInicio = dtMovFinal`); 8 só no PJe (candidatos por nome).
+- **Teto num único dia** continua sem partição por data (INSS 30/09/2026, ledger anterior).
+- **eproc 2º grau não existe por desenho:** Decreto Judiciário 835/2025 (DJe 3.901, 01/10/2025)
+  restringe o eproc a competência delegada (previdenciário contra o INSS, art. 109 §3º CF) nas 2ª e
+  3ª Varas Cíveis de Santo Antônio de Jesus; art. 6º manda os recursos ao **PJe do TRF1**. Cópia do
+  decreto no diretório privado. DNS público: `eproc2g`, `eproc2`, `eproctr` e variantes sem registro.
+- **Bug corrigido:** a lista da certidão manda `dataUltimaDistribuicao` (epoch ms), não
+  `dataDistribuicao`; `TjbaCertidoesProvider::processos()` gravava distribuição vazia.
+
+### 2026-10-05 (noite) — PJe por partes implementado: smokes pelo provider final
+
+2Captcha `getstats` do dia: **138 tarefas Tencent, US$ 1,0245** (US$ 0,0074/tarefa ≈ R$ 0,04),
+somando as sondagens acima e estes smokes. Evidências no mesmo diretório privado
+(`smoke*.out`, `smoke-ba52000-paralelo.txt`).
+
+- CNPJ `17844545000187`: 1º grau 24 processos / 2º grau 13, **1 busca cada**, identidade confirmada.
+- OAB BA40895, 1º grau: 28 processos, 20 confirmados pela Militância, 8 pela ficha, 1 busca.
+  2º grau: `nao_encontrado` (1 busca).
+- Falhas passageiras observadas na origem: AJAX redirect para `login.seam` (274 bytes), `502`, e um
+  episódio de alguns minutos com GET recusado. Retentativa por fatia cobre; nada vira ausência.
+- Sequencial (primeira versão): OAB BA52000 estourou o tempo em 17 buscas (572 s), deixando 9
+  períodos pendentes e a conferência de fichas sem rodar. Corrigido com captchas em lote por nível.
+- **Paralelo (versão final):** OAB BA52000, 1º grau → **274 processos, 274 confirmados pela OAB
+  (Militância ou ficha), 0 homônimos, 0 períodos pendentes, 33 buscas, 459 s, ~R$ 1,36.** A
+  Militância lista 53 CNJs na série PJe dessa OAB: 39 encontrados; dos 14 restantes, 6 são de 2º grau
+  (origem 0000) e 8 de 1º grau (provável atuação pontual, como os 3 da BA40895). 232 dos 274 não
+  constam na Militância.

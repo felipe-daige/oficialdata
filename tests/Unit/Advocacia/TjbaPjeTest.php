@@ -1,0 +1,247 @@
+<?php
+
+use App\Services\Captcha\TencentCaptcha;
+use App\Services\Consultas\Fontes\Advocacia\TjbaPjePrimeiroGrauFonte;
+use App\Services\Consultas\Fontes\Advocacia\TjbaPjeSegundoGrauFonte;
+use App\Services\Consultas\Providers\TjbaPjeProvider;
+use App\Services\Monitoramento\TribunalRouter;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function () {
+    config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjba_pje.busca_partes_habilitada' => true, 'services.twocaptcha.key' => 'teste',
+        'advocacia.fontes_publicas_liberadas' => ['tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'tjba_eproc_primeiro_grau'],
+        'consultas.providers.tjba_pje.max_fichas' => 0, 'consultas.providers.tjba_pje.pausa_retentativa_ms' => 0]);
+    Http::preventStrayRequests();
+    $solucao = ['ret' => 0, 'ticket' => 'ticket-teste', 'randstr' => '@teste'];
+    $this->mock(TencentCaptcha::class, function ($m) use ($solucao) {
+        $m->shouldReceive('resolver')->andReturn($solucao);
+        $m->shouldReceive('resolverVarios')->andReturnUsing(fn ($app, $url, int $n) => array_fill(0, $n, $solucao));
+    });
+});
+
+it('PJe lê coleção com mais de mil movimentos sem truncar o histórico público', function () {
+    $rows = '';
+    foreach (range(1, 1001) as $i) {
+        $rows .= '<tr><td>01/10/2026 12:00:00 - Movimento '.$i.'</td></tr>';
+    }
+    $html = '<html><body><table id="ficha:processoEvento" class="rich-table"><tbody>'.$rows
+        .'</tbody></table><span>1001 resultados encontrados</span></body></html>';
+    $movimentos = (new ReflectionMethod(TjbaPjeProvider::class, 'colecao'))
+        ->invoke(new TjbaPjeProvider, $html, 'processoEvento', true);
+    expect($movimentos)->toHaveCount(1001)->and($movimentos[1000]['movimento'])->toBe('Movimento 1001');
+    Http::assertNothingSent();
+});
+
+it('PJe rejeita ficha cujo total muda entre páginas em vez de declarar histórico completo', function () {
+    $p = new TjbaPjeProvider;
+    foreach (['base' => 'https://consultapublicapje.tjba.jus.br', 'cookies' => new GuzzleHttp\Cookie\CookieJar] as $key => $value) {
+        (new ReflectionProperty($p, $key))->setValue($p, $value);
+    }
+    $table = fn (int $total) => '<table id="ficha:processoEvento" class="rich-table"><tbody><tr><td>01/10/2026 - Movimento</td></tr></tbody></table><span>'.$total.' resultados encontrados</span>';
+    $html = '<html><body>'.$table(2).'<div><form id="paginador"><input class="rich-inslider-field" name="pagina">'
+        ."<script>var slider={'similarityGroupingId':'avancar','actionUrl':'/pagina','containerId':'painel'};</script></form></div></body></html>";
+    Http::fakeSequence()->push('<html><body>'.$table(3).'</body></html>');
+    expect(fn () => (new ReflectionMethod(TjbaPjeProvider::class, 'colecao'))
+        ->invoke($p, $html, 'processoEvento', true))->toThrow(RuntimeException::class, 'total da ficha mudou');
+});
+
+function tjbaPjeFormTeste(): string
+{
+    // IDs, botão e ação observados no formulário real; sessão e alvo sanitizados.
+    return '<html><body><form id="fPP" action="/pje/ConsultaPublica/listView.seam">'
+        .'<input name="fPP" value="fPP"><input name="javax.faces.ViewState" value="j_id1">'
+        .'<select name="fPP:Decoration:estadoComboOAB"><option value="4">BA</option></select></form>'
+        ."<script>new TencentCaptcha('189956587',callback);executarPesquisa=function(){A4J.AJAX.Submit('fPP',null,{'similarityGroupingId':'fPP:j_id246'});}</script></body></html>";
+}
+
+function tjbaPjeListaTeste(string $mensagem = '', ?int $total = 1, string $numero = '8000001-00.2026.8.05.0001'): string
+{
+    return '<html><body><dl class="rich-messages">'.$mensagem.'</dl><table id="fPP:processosTable">'
+        .'<tbody>'.($total === 0 || $total === -1 ? '' : '<tr><td><a onclick="openPopUp(\'Consulta\',\'/pje/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=abcdef\');">'.$numero.'</a></td></tr>')
+        .'</tbody></table>'.($total === null ? '' : ($total === -1 ? 'resultados encontrados' : $total.' resultados encontrados')).'</body></html>';
+}
+
+it('consulta por número abre a ficha mesmo com teto zero e não a marca como truncada', function () {
+    $numero = '8000001-00.2026.8.05.0001';
+    $ficha = '<html><body>'.$numero;
+    foreach (['processoEvento', 'processoPartesPoloAtivoResumidoList', 'processoPartesPoloPassivoResumidoList'] as $id) {
+        $ficha .= '<table class="rich-table" id="ficha:'.$id.'"><tbody></tbody></table><span>0 resultados encontrados</span>';
+    }
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeListaTeste())->push($ficha.'</body></html>');
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['processo' => $numero]);
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['fichas_truncadas'])->toBe(0)
+        ->and($r->raw['data'][0]['processos'][0]['movimentacoes_nao_servidas'])->toBeFalse();
+});
+
+it('PJe rejeita captcha com listagem geral e nunca confunde a lista com pesquisa válida', function () {
+    $recusa = tjbaPjeListaTeste('A verificação de captcha não está correta.', 9985339);
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push($recusa)->push(tjbaPjeFormTeste())->push($recusa)
+        ->push(tjbaPjeFormTeste())->push($recusa);
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140']);
+    expect($r->status)->toBe('retry')->and($r->raw)->toBe([])->and($r->mensagem)->toContain('nenhuma fatia');
+    Http::assertSentCount(6);
+});
+
+it('PJe afirma vazio só com tabela e rótulo de resultado; sem rótulo é retry', function ($total, $status) {
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeListaTeste('', $total));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '01234567890']);
+    expect($r->status)->toBe($status);
+})->with([[0, 'nao_encontrado'], [-1, 'nao_encontrado'], [null, 'retry']]);
+
+it('PJe busca OAB pelo nome do advogado; confirma pela Militância ou pela ficha e descarta homônimo', function () {
+    $this->mock(App\Services\Djen\TjbaMilitanciaCarteira::class)->shouldReceive('consultar')->once()
+        ->with('BA40895', '01/01/1900', Mockery::type('string'))
+        ->andReturn(['nome' => 'ADVOGADA EXEMPLO', 'processos' => [['processo' => '00000010020268050001']]]);
+    $ficha = fn (string $n, string $oab) => '<html><body>'.$n.' ADVOGADA EXEMPLO - OAB '.$oab.' - CPF: 000.000.000-00 (ADVOGADO)</body></html>';
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 3, 3))
+        ->push($ficha('0000002-00.2026.8.05.0001', 'BA40895'))->push($ficha('0000003-00.2026.8.05.0001', 'BA408950'));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['oab' => 'BA40895', 'somente_relacao' => true]);
+    $p = $r->raw['data'][0]['processos'];
+    expect($r->status)->toBe('sucesso')->and(array_column($p, 'processo'))->toBe(['0000001-00.2026.8.05.0001', '0000002-00.2026.8.05.0001'])
+        ->and($p[0]['identidade_confirmada'])->toBeTrue()->and($p[1]['identidade_confirmada'])->toBeTrue()
+        ->and($r->raw['data'][0]['homonimos_descartados'])->toBe(1)->and($r->price)->toBe(0.04);
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && $req['AJAX:EVENTS_COUNT'] === '1'
+        && $req['fPP:j_id182:nomeAdv'] === 'ADVOGADA EXEMPLO' && ($req['fPP:Decoration:numeroOAB'] ?? '') === '');
+});
+
+it('ficha que não abre mantém o processo como candidato, nunca confirmado', function () {
+    $this->mock(App\Services\Djen\TjbaMilitanciaCarteira::class)->shouldReceive('consultar')->once()
+        ->andReturn(['nome' => 'ADVOGADA EXEMPLO', 'processos' => []]);
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 1, 1))->push('erro', 502);
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['oab' => 'BA40895', 'somente_relacao' => true]);
+    $p = $r->raw['data'][0]['processos'];
+    expect($p)->toHaveCount(1)->and($p[0]['identidade_confirmada'])->toBeFalse()->and($p[0]['busca_nominal'])->toBeTrue();
+});
+
+it('partição consulta o período mais recente primeiro', function () {
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 50, true))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 20, 20))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(21, 45, 25));
+    app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $posts = collect(Http::recorded())->map(fn ($par) => $par[0])->filter(fn ($req) => $req->method() === 'POST')->values();
+    expect($posts[1]['fPP:dataAutuacaoDecoration:dataAutuacaoFimInputDate'])->toBe(now('America/Sao_Paulo')->format('d/m/Y'))
+        ->and($posts[2]['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate'])->toBe('01/01/1900');
+});
+
+it('OAB sem atuação na Militância é ausência sem gastar captcha', function () {
+    $this->mock(App\Services\Djen\TjbaMilitanciaCarteira::class)->shouldReceive('consultar')->once()
+        ->andReturn(['nome' => '', 'processos' => []]);
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['oab' => 'BA40895']);
+    expect($r->status)->toBe('nao_encontrado')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+});
+
+it('PJe não aceita processo divergente como confirmação do número consultado', function () {
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeListaTeste());
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['processo' => '8000002-00.2026.8.05.0001']);
+    expect($r->status)->toBe('retry');
+    Http::assertSentCount(2);
+});
+
+it('PJe mantém hipóteses nominais e avisa homônimos no normalizador', function () {
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeListaTeste());
+    $f = new TjbaPjePrimeiroGrauFonte;
+    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), ['nome_parte' => 'PESSOA EXEMPLO', 'somente_relacao' => true]);
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'][0]['identidade_confirmada'])->toBeFalse()
+        ->and($r->raw['data'][0]['relacao_truncada'])->toBeFalse()
+        ->and($f->normalizar($r->raw)['tjba_pje_primeiro_grau']['mensagem'])->toContain('homônimos');
+});
+
+it('PJe integra cobertura por grau e respeita sistema explícito', function () {
+    $router = app(TribunalRouter::class);
+    expect((new TjbaPjeSegundoGrauFonte)->grausAtendidos())->toBe([2])
+        ->and($router->resolver('80000010020268050001', 2, 'pje')?->chave())->toBe('tjba_pje_segundo_grau')
+        ->and((new TjbaPjePrimeiroGrauFonte)->reconheceNumero('80000010020268050001', 'eproc'))->toBeFalse();
+});
+
+it('PJe fora do gate e parâmetro inválido não geram chamadas externas', function () {
+    $p = app(TjbaPjeProvider::class);
+    expect($p->consultar('tjba-pje/primeiro-grau', ['processo' => '123'])->status)->toBe('fatal');
+    config(['consultas.providers.tjba_pje.habilitado' => false]);
+    expect($p->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140'])->status)->toBe('fatal');
+    Http::assertNothingSent();
+});
+
+it('PJe em produção oferece acompanhamento mas bloqueia descoberta incompleta sem custo', function () {
+    config(['consultas.providers.tjba_pje.busca_partes_habilitada' => false]);
+    $f = new TjbaPjePrimeiroGrauFonte;
+    expect($f->aceitaNumeroProcesso())->toBeTrue()->and($f->aceitaBuscaPorDocumento())->toBeFalse()
+        ->and($f->aceitaBuscaPorOab())->toBeFalse()->and($f->aplicavelPara(['cpf' => '01234567890']))->toBeFalse()
+        ->and($f->aplicavelPara(['processo' => '80000010020268050001']))->toBeTrue();
+    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), ['documento' => '29979036000140']);
+    expect($r->status)->toBe('fatal')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+});
+
+function tjbaPjeRelacaoTeste(int $inicio, int $fim, int $total, bool $limitada = false): string
+{
+    $rows = '';
+    foreach ($inicio <= $fim ? range($inicio, $fim) : [] as $i) {
+        $n = str_pad((string) $i, 7, '0', STR_PAD_LEFT).'-00.2026.8.05.0001';
+        $rows .= '<tr><td><a onclick="openPopUp(\'Consulta\',\'/pje/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam?ca=abcdef\');">'.$n.'</a></td></tr>';
+    }
+
+    return '<html><body><table id="fPP:processosTable"><tbody>'.$rows.'</tbody></table>'
+        .($total > 0 ? $total.' resultados encontrados' : 'resultados encontrados')
+        .($limitada ? ' Sua consulta retornou muitos processos e somente os 50 primeiros serão exibidos.' : '').'</body></html>';
+}
+
+it('PJe divide o período de autuação até cada fatia caber na 1ª página, sem paginar', function () {
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 50, true))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 20, 20))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(21, 45, 25));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $d = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(45)
+        ->and($d['relacao_truncada'])->toBeFalse()->and($d['buscas_realizadas'])->toBe(3)
+        ->and($r->price)->toBe(0.12);
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && $req['fPP:dpDec:documentoParte'] === '29.979.036/0001-40'
+        && $req['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate'] === '01/01/1900');
+    Http::assertNotSent(fn ($req) => isset($req['ajaxSingle']));
+});
+
+it('PJe recusa partição cuja soma não fecha o total exato do pai', function () {
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 42))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 14, 14))
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(15, 41, 27));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    expect($r->status)->toBe('retry')->and($r->raw)->toBe([])->and($r->mensagem)->toContain('não fecharam');
+});
+
+it('dia único acima de 30 ou orçamento esgotado vira período pendente, nunca ausência', function () {
+    config(['consultas.providers.tjba_pje.max_buscas_particao' => 1]);
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 30, 50, true));
+    $f = new TjbaPjePrimeiroGrauFonte;
+    $r = app(TjbaPjeProvider::class)->consultar($f->slug(), ['documento' => '29979036000140', 'somente_relacao' => true]);
+    $d = $r->raw['data'][0];
+    expect($r->status)->toBe('sucesso')->and($d['processos'])->toHaveCount(30)
+        ->and($d['relacao_truncada'])->toBeTrue()->and($d['periodos_pendentes'])->toHaveCount(2)
+        ->and($f->normalizar($r->raw)['tjba_pje_primeiro_grau']['mensagem'])->toContain('possivelmente incompleta');
+});
+
+it('falha passageira da origem é retentada; fatia que falha três vezes fica pendente', function () {
+    $redirect = '<?xml version="1.0"?><html><head><meta name="Ajax-Response" content="redirect" /></head></html>';
+    Http::fakeSequence()
+        ->push(tjbaPjeFormTeste())->push($redirect)
+        ->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 2, 2));
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'])->toHaveCount(2)
+        ->and($r->raw['data'][0]['buscas_realizadas'])->toBe(2)->and($r->price)->toBe(0.08);
+
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push($redirect)->push(tjbaPjeFormTeste())->push($redirect)
+        ->push(tjbaPjeFormTeste())->push($redirect);
+    $r = app(TjbaPjeProvider::class)->consultar('tjba-pje/primeiro-grau', ['documento' => '29979036000140', 'somente_relacao' => true]);
+    expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('nenhuma fatia');
+});
+
+it('vigilância pede só a autuação recente', function () {
+    $f = new TjbaPjePrimeiroGrauFonte;
+    expect($f->params(['cnpj' => '29979036000140', 'autuacao_desde' => '2026-09-28'])['autuacao_desde'])->toBe('2026-09-28')
+        ->and($f->params(['processo' => '80000010020268050001', 'autuacao_desde' => '2026-09-28']))->not->toHaveKey('autuacao_desde');
+    Http::fakeSequence()->push(tjbaPjeFormTeste())->push(tjbaPjeRelacaoTeste(1, 2, 2));
+    app(TjbaPjeProvider::class)->consultar($f->slug(), $f->params(['cnpj' => '29979036000140', 'autuacao_desde' => '2026-09-28', 'somente_relacao' => true]));
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && $req['fPP:dataAutuacaoDecoration:dataAutuacaoInicioInputDate'] === '28/09/2026');
+});

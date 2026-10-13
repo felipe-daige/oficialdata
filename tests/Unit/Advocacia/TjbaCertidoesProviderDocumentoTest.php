@@ -18,13 +18,33 @@ beforeEach(function () {
     config()->set('consultas.providers.tjba_certidoes.documento_limite_processos', 6000);
 });
 
+it('descobre CNJs únicos na certidão positiva sem baixar PDF ou prometer carteira integral', function () {
+    $linha = ['processo' => '80000010020268050001', 'cpfCnpj' => '51093616000195', 'sistema' => 'PJE', 'instancia' => 1];
+    Http::fake(['*' => Http::response(apiTjbaNegativa(['situacao' => '1', 'viewCertidaoCivelUnijudList' => [$linha, $linha]]))]);
+    $rpa = Mockery::mock(RpaClient::class);
+    $r = providerTjba($rpa)->consultar('tjba-certidoes/carteira', paramsTjba());
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['quantidade_linhas'])->toBe(2)
+        ->and($r->raw['data'][0]['quantidade_processos'])->toBe(1)
+        ->and($r->raw['data'][0]['carteira_integral_tjba'])->toBeFalse()
+        ->and($r->raw['data'][0]['processos'][0]['movimentacoes_nao_servidas'])->toBeTrue();
+    Http::assertSentCount(1);
+});
+
+it('certidão vazia não prova ausência na descoberta e linha de outro documento é recusada', function () {
+    Http::fakeSequence()->push(apiTjbaNegativa())->push(apiTjbaNegativa(['situacao' => '1',
+        'viewCertidaoCivelUnijudList' => [['processo' => '80000010020268050001', 'cpfCnpj' => '29979036000140', 'sistema' => 'PJE', 'instancia' => 1]]]));
+    $provider = providerTjba(Mockery::mock(RpaClient::class));
+    expect($provider->consultar('tjba-certidoes/carteira', paramsTjba())->status)->toBe('indeterminado')
+        ->and($provider->consultar('tjba-certidoes/carteira', paramsTjba())->status)->toBe('retry');
+});
+
 /** A resposta da API como o tribunal a devolve para a certidão cível negativa da fixture. */
 function apiTjbaNegativa(array $extra = []): array
 {
     return $extra + [
         'numCertidao' => '01385492E', 'situacao' => '0', 'dataCriacaoString' => '17/09/2026',
         'cnpj' => '51093616000195', 'razaoSocial' => 'DOM PUB PRODUCOES E ESTRUTURAS LTDA',
-        'tipoParticipacao' => '3', 'viewCertidaoCivelUnijudList' => [],
+        'tipoParticipacao' => '3', 'modeloCertidao' => '1', 'viewCertidaoCivelUnijudList' => [],
     ];
 }
 
@@ -70,6 +90,20 @@ it('robô que falha ou estoura o prazo deixa o PDF PENDENTE para o job — o ver
         ->and($dados['documento_tribunal'])->toMatchArray(['numero' => '01385492E', 'instancia' => 'primeiro_grau']);
 });
 
+it('data de distribuição vem de dataUltimaDistribuicao (epoch ms), no dia de São Paulo', function () {
+    // Grafia real da API medida em 2026-10-05 na lista do INSS; `dataDistribuicao` não existe nela.
+    Http::fake(['portalcertidoesws.tjba.jus.br/*' => Http::response(apiTjbaNegativa([
+        'situacao' => '1', 'viewCertidaoCivelUnijudList' => [
+            ['processo' => '00005300220128050185', 'sistema' => 'PJE', 'instancia' => 1, 'dataUltimaDistribuicao' => 1341457200000],
+        ],
+    ]))]);
+    config()->set('consultas.providers.tjba_certidoes.documento_prazo_s', 0);
+
+    $dados = providerTjba(Mockery::mock(RpaClient::class))->consultar('tjba-certidoes/emitir', paramsTjba())->raw['data'][0];
+
+    expect($dados['processos'][0]['distribuicao'])->toBe('05/07/2012');
+});
+
 it('🔴 acima do teto de processos NEM chama o robô — o portal não monta a tela', function () {
     $processos = array_map(fn ($i) => ['processo' => (string) $i], range(1, 6001));
     Http::fake(['portalcertidoesws.tjba.jus.br/*' => Http::response(apiTjbaNegativa([
@@ -107,4 +141,32 @@ it('prazo zero manda tudo para o job, sem tentar junto', function () {
 
     expect(providerTjba($rpa)->consultar('tjba-certidoes/emitir', paramsTjba())->raw['data'][0]['documento_estado'])
         ->toBe('pendente');
+});
+
+it('envia o polo selecionado no cível de segundo grau como o portal público', function (string $polo) {
+    config()->set('consultas.providers.tjba_certidoes.documento_prazo_s', 0);
+    Http::fake(['*' => Http::response(apiTjbaNegativa(['tipoParticipacao' => $polo]))]);
+    $provider = providerTjba(Mockery::mock(RpaClient::class));
+    $r = $provider->consultar('tjba-certidoes/emitir', paramsTjba([
+        'instancia' => 'segundo_grau', 'tipo_participacao' => $polo,
+    ]));
+    expect($r->status)->toBe('sucesso');
+    Http::assertSent(fn ($request) => $request->url() === 'https://portalcertidoesws.tjba.jus.br/api/pessoaJuridica/'
+        && $request['tipoParticipacao'] === $polo && $request['modeloCertidao'] === '1');
+    Http::assertSentCount(1);
+})->with(['passivo' => '1', 'ativo' => '2', 'ambos' => '3']);
+
+it('recusa 400 em segundo grau não declara indisponibilidade universal nem ausência de processos', function () {
+    Http::fake(['*' => Http::response(['erro' => 'Pedido recusado'], 400)]);
+    $r = providerTjba(Mockery::mock(RpaClient::class))->consultar('tjba-certidoes/emitir', paramsTjba(['instancia' => 'segundo_grau']));
+    expect($r->status)->toBe('retry');
+    Http::assertSentCount(1);
+});
+
+it('modelo retornado divergente e insolvência sem positivo homologado não viram carteira', function () {
+    Http::fake(['*' => Http::response(apiTjbaNegativa(['situacao' => '1']))]);
+    $provider = providerTjba(Mockery::mock(RpaClient::class));
+    expect($provider->consultar('tjba-certidoes/carteira', paramsTjba(['modelo' => '4']))->status)->toBe('indeterminado')
+        ->and($provider->consultar('tjba-certidoes/carteira', paramsTjba(['modelo' => '5']))->status)->toBe('fatal');
+    Http::assertSentCount(1);
 });
