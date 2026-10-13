@@ -104,6 +104,8 @@ return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela
 ```json
 {
   "gerada_em": "2026-10-13T14:02:11-03:00",
+  "iniciado_em": "2026-10-13T13:58:40-03:00",
+  "concluido_em": null,
   "totais": {"origens": 23, "respondidas": 11, "atencao": 2, "problemas": 1},
   "ufs": {
     "SP": {"estado": "atencao", "respondidas": 5, "total": 8},
@@ -118,11 +120,7 @@ return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela
       "motivo": [{"uf": "SP", "tipo": "certidao", "fontes": ["certidao_tjsp_civel"], "situacoes": ["positiva"]}],
       "erro": false,
       "origens": [
-        {
-          "chave": "processos_tjsp", "nome": "TJSP · processos", "sigla": "TJSP", "uf": "SP",
-          "estado": "processando", "rotulo": "Em consulta", "desfecho": null,
-          "situacao": null, "em": null, "passou_do_prazo": false
-        }
+        {"lote": 812, "chave": "processos_tjsp", "nome": "TJSP · processos", "sigla": "TJSP", "uf": "SP", "nacional": false, "estado": "processando", "rotulo": "Em consulta", "desfecho": null, "situacao": null, "em": null, "passou_do_prazo": false, "etapa": "processos"}
       ]
     }
   ],
@@ -131,7 +129,7 @@ return response()->json(['success' => true, 'pedido' => $this->pedidos->paraTela
 }
 ```
 
-`uf: null` = Nacional. `estado` da etapa reaproveita a regra atual (`feita | atual | pendente`).
+`nacional: true` = origem federal (CJF, dívidas, sanções, crédito…). `uf: null` com `nacional: false` = origem estadual cujo lote ainda não gravou a UF. `lote` distingue a mesma origem em lotes diferentes (páginas extras, pesquisa por UF). `estado` da etapa reaproveita a regra atual (`feita | atual | pendente`).
 
 ### 4.3 Estado agregado por UF e Nacional
 
