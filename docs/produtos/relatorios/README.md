@@ -148,7 +148,7 @@ Log: 11/10/2026 — Histórico próprio de Relatórios e ocultação nas etapas 
 | em-andamento | [`r2-compra-imovel.md`](r2-compra-imovel.md) | R2 compra de imóvel: construído e no ar só para admin (2026-10-08); falta smoke real com pedido pago |
 | em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 construído, só admin; teste pago CPF/SP manual pelo usuário; caixa ONR liberado |
 | em-andamento | [`r4-inquilino.md`](r4-inquilino.md) | R4 construído, só admin: parecer de locação, crédito Sollos (sem CCF/sócios) e despejo |
-| pendente | [`trilha-processamento.md`](trilha-processamento.md) | Passo 4 (Processamento): mapa do Brasil + trilha por origem, motivo de processos e achados; spec escrita, sem código |
+| concluido | [`trilha-processamento.md`](trilha-processamento.md) | Passo 4: mapa do Brasil + trilha por origem, motivo de processos e achados; no ar só para admin |
 
 ## 1. Contexto
 
@@ -377,6 +377,8 @@ formato de entrega · prazo · preço por plano · custo · o que já existe e o
 Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) §3 e §14.
 
 ## Log
+
+- 2026-10-13 — Trilha de processamento no ar para admin: mapa por UF, origens por etapa, motivo de processos, achados e últimas respostas; Pest e testes de tela em claro/escuro, sem chamada paga ([`trilha-processamento.md`](trilha-processamento.md)).
 
 - 2026-10-13 — Spec da trilha de processamento (passo 4) escrita a partir do protótipo comparativo; opção com mapa escolhida ([`trilha-processamento.md`](trilha-processamento.md)). Nenhum código alterado.
 
