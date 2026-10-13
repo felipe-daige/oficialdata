@@ -133,8 +133,11 @@ async function andarAteConfirmacao({ url, uf, alvo }) {
     return ler(acao, p);
   };
   const botao = (t, nome, passo) => ({ [nome]: exigir(t, nome, passo).getAttribute('value') ?? '' });
+  // A lista de cidades repete a cidade no topo como atalho, com o MESMO valor (medido em 2026-10-13):
+  // conta-se por valor, e dois valores diferentes com o mesmo nome continuam sendo ambiguidade.
   const opcao = (t, nome, passo, casa) => {
-    const opcoes = [...(exigir(t, nome, passo).querySelectorAll('option'))].filter((o) => (o.getAttribute('value') ?? '-1') !== '-1' && casa(o));
+    const opcoes = [...new Map([...(exigir(t, nome, passo).querySelectorAll('option'))]
+      .filter((o) => (o.getAttribute('value') ?? '-1') !== '-1' && casa(o)).map((o) => [o.getAttribute('value'), o])).values()];
     if (opcoes.length !== 1) throw new Error(`LAYOUT_DESCONHECIDO: ${passo} com ${opcoes.length} opções para o alvo`);
     return opcoes[0];
   };
