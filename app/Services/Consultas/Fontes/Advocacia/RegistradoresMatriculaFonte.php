@@ -118,7 +118,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
             strtoupper(trim((string) ($alvo['imovel_uf'] ?? ''))),
             trim((string) ($alvo['imovel_municipio'] ?? '')),
             $cartorio,
-            margemPct: \App\Support\Consultas\MargemOnrResolver::paraAlvo($alvo),
+            alvo: $alvo,
         );
     }
 
@@ -137,10 +137,10 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         $maisBarato = \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('visualizacao')['valor']
             ?? min(ComercialParametroService::EMOLUMENTOS_REFERENCIA);
 
-        return app(PrecoDocumentoCartorio::class)->aplicarMargem(
-            (float) $maisBarato,
-            \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT,
-        );
+        return \App\Support\Consultas\PrecoOnr::detalhar(
+            'registradores_matricula', (float) $maisBarato,
+            (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
+        )['total'];
     }
 
     /**
@@ -194,7 +194,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
 
         if ($faltaCampo) {
             return 'A visualização de matrícula é pedida pelo imóvel, não pelo CPF/CNPJ. Informe cartório, '
-                .'município, UF e número da matrícula. Se você só tem o imóvel, a fonte "ONR — Cartório e '
+                .'município, UF e número da matrícula. Se você só tem o imóvel, a fonte "Cartório e '
                 .'matrícula do imóvel" descobre em qual cartório ele está registrado.';
         }
 
@@ -214,7 +214,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         if ($conhecidos !== [] && ! $this->municipioConhecido($municipio, $conhecidos)) {
             $parecido = $cotacao->municipioParecido($uf, $municipio);
 
-            return "O município \"{$municipio}\" não existe no cadastro de cartórios do ONR em {$uf}."
+            return "O município \"{$municipio}\" não existe no cadastro de cartórios do serviço de registro de imóveis em {$uf}."
                 .($parecido !== null ? " Você quis dizer \"{$parecido}\"?" : '')
                 .' Lembre que o município é o do CARTÓRIO onde a matrícula está registrada, que pode'
                 .' não ser o do imóvel.';
@@ -761,7 +761,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
                 $uf,
                 $municipio,
                 (int) $cartorio,
-                margemPct: \App\Support\Consultas\MargemOnrResolver::paraAlvo($alvo),
+                alvo: $alvo,
             )
             : null;
 

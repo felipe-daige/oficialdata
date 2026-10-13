@@ -71,7 +71,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
 
     public function mensagemEspera(): string
     {
-        return 'o ONR está varrendo os cartórios de registro de imóveis do estado — costuma '
+        return 'o serviço de registro de imóveis está varrendo os cartórios de registro de imóveis do estado — costuma '
             .'responder em cerca de 1 minuto';
     }
 
@@ -172,8 +172,8 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
     }
 
     /**
-     * Preço de venda = emolumento medido na UF + margem do tier de quem compra (2026-08-21,
-     * `MargemOnrResolver`). `null` quando a UF não tem preço conhecido (inclusive MA, que a origem
+     * Preço de venda = emolumento medido na UF + taxa por produto/canal (09/10/2026,
+     * `PrecoOnr`). `null` quando a UF não tem preço conhecido (inclusive MA, que a origem
      * devolve como R$ 0,00 — zero não é grátis, é desconhecido).
      */
     public function precoPara(array $alvo): ?float
@@ -184,7 +184,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             return null;
         }
 
-        return $this->precoComMargem($emolumento, MargemOnrResolver::paraAlvo($alvo));
+        return \App\Support\Consultas\PrecoOnr::detalhar($this->chave(), $emolumento, alvo: $alvo)['total'];
     }
 
     /**
@@ -204,14 +204,14 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
      */
     public function precosPorUf(array $alvo): array
     {
-        $margem = MargemOnrResolver::paraAlvo($alvo);
+        $condicao = \App\Support\Consultas\PrecoOnr::condicao($this->chave(), $alvo);
         $precos = [];
 
         foreach (array_keys((array) config('rpa.onr.cobertura_por_uf', [])) as $uf) {
             $emolumento = $this->emolumentoDe((string) $uf);
 
             if ($emolumento > 0) {
-                $precos[strtoupper((string) $uf)] = $this->precoComMargem($emolumento, $margem);
+                $precos[strtoupper((string) $uf)] = \App\Support\Consultas\PrecoOnr::detalhar($this->chave(), $emolumento, condicao: $condicao)['total'];
             }
         }
 
@@ -237,13 +237,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
         $ufs = (array) config('rpa.onr.cobertura_por_uf', []);
         $valores = array_filter(array_map(fn ($u) => (float) ($u['valor'] ?? 0), $ufs), fn ($v) => $v > 0);
 
-        return $valores === [] ? 0.0 : $this->precoComMargem(min($valores), MargemOnrResolver::PADRAO_PCT);
-    }
-
-    /** `emolumento × (1 + margem%)`. */
-    private function precoComMargem(float $emolumento, float $margemPct): float
-    {
-        return round($emolumento * (1 + max(0.0, $margemPct) / 100), 2);
+        return $valores === [] ? 0.0 : \App\Support\Consultas\PrecoOnr::detalhar($this->chave(), min($valores))['total'];
     }
 
     /**
@@ -254,7 +248,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
      */
     public function motivoSemReteste(): string
     {
-        return 'Esta busca protocola um pedido pago no ONR, e por isso não é repetida '
+        return 'Esta busca protocola um pedido pago no serviço de registro de imóveis, e por isso não é repetida '
             .'automaticamente: o valor foi devolvido e o pedido, se chegou a existir, é conferido '
             .'pela reconciliação. Se quiser tentar de novo, refaça a busca — nenhum pedido ficou '
             .'pela metade.';
@@ -429,8 +423,8 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             'status' => 'Não consultada',
             'status_consulta' => 'INDISPONIVEL',
             'mensagem' => $motivo !== '' ? $motivo : match ($status) {
-                'nao_aplicavel' => 'A Pesquisa Prévia não se aplica a este alvo — nada foi pedido ao ONR.',
-                default => 'A Pesquisa Prévia não chegou a ser pedida ao ONR. Nenhum emolumento foi gasto.',
+                'nao_aplicavel' => 'A Pesquisa Prévia não se aplica a este alvo — nada foi pedido ao serviço de registro de imóveis.',
+                default => 'A Pesquisa Prévia não chegou a ser pedida ao serviço de registro de imóveis. Nenhum emolumento foi gasto.',
             },
         ]);
     }
@@ -457,7 +451,7 @@ class PesquisaPreviaBensFonte implements Fonte, FonteDocumentoEntrega, FonteEspe
             'previsao_entrega_em' => $previsao,
             // Lido pela tela E pela API: sem "tela", sem emoji, e sem afirmar o pagamento — depois de
             // um timeout no pagar ele fica sem confirmação até a origem provar (lote 889).
-            'mensagem' => 'Pedido protocolado no ONR'
+            'mensagem' => 'Pedido protocolado no serviço de registro de imóveis'
                 .($protocolo !== '' ? ' sob o protocolo '.$protocolo : '')
                 .'. A varredura dos cartórios do estado costuma responder em poucos minutos, mas '
                 .'desta vez está levando mais tempo. Não é preciso fazer nada: o resultado aparece '

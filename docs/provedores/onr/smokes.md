@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-10
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -23,11 +23,53 @@ não autoriza afirmar que o serviço nunca foi testado.
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
 
+## 2026-10-08 — histórico de tempos de matrícula e inteiro teor, leitura local
+
+Consulta somente de leitura à produção (`certidao_pedidos`, `cartorio_documentos_pedidos`,
+`provedor_custos` e `credit_transactions`); nenhuma chamada externa ou novo gasto. Não constitui
+nova homologação do cartório. Todos os horários abaixo são de Brasília (UTC−3).
+
+Cinco visualizações de matrícula entregues, intervalo `solicitado_em → concluido_em`:
+
+| Pedido / lote | Município / UF, cartório | Tempo até entrega |
+|---|---|---|
+| 10 / 355 | Dourados/MS, 1º RI | 6 min 18 s |
+| 69 / 774 | Campo Grande/MS, 1º RI | 1 min 19 s |
+| 71 / 789 | Fartura/SP, 1º RI | 1 min 50 s |
+| 75 / 810 | Piraju/SP, 1º RI | 2 min 3 s |
+| 86 / 901 | Paraguaçu Paulista/SP, 1º RI | 2 min 7 s |
+
+Mediana 123 s, média 163,4 s, mínimo 79 s, máximo 378 s. Medem protocolo aceito até entrega pelo
+sistema, incluindo conferência e arquivamento; não a disponibilização exata no portal nem a
+chamada inicial. A referência antiga de 48 minutos para o lote 355 diverge dos timestamps atuais
+`2026-08-22 01:19:39 → 01:25:57` UTC. Registro consolidado em
+[Tempo por fonte](../../plataforma/camada-consultas/tempo-por-fonte.md).
+
+Inteiro teor da matrícula 19097, Dourados/MS, dois pedidos da usuária 596 em 08/10:
+
+- #85 / lote 888, 1º RI, protocolo `P26100250427D`: aceito às 11:35:58; metadados do PDF da
+  certidão indicam criação às 11:37:19 (1 min 21 s), **não prova de disponibilização nesse instante**.
+  Portal finalizado por volta de 13:15 (aproximadamente 1 h 39 min). Entrega pelo sistema às
+  17:33:49 (5 h 57 min 51 s). A API devolvia o recibo em vez da certidão; download e entrega manual
+  registrados no [ledger InfoSimples](../infosimples/smokes.md). Hora exata de disponibilização
+  do documento desconhecida.
+- #87 / lote 902, 2º RI, protocolo `P26100278497D`: aceito às 18:32:05. Às 19:27:05 tinham passado
+  55 minutos; estado `solicitada`, zero tentativas, sem documento arquivado. Primeira conferência
+  programada para 09/10 às 09:30; **não houve leitura do portal**, portanto não se afirma que
+  ainda estava em emissão no cartório.
+
+Nos dois lotes, débito do cliente R$ 72,56 e emolumento registrado no ledger R$ 57,57 por pedido;
+chamada de pedido InfoSimples R$ 0,28 cada. Registro de pagamento não prova recebimento do documento.
+
 ## 2026-10-07 — saldos das duas contas e abandono MG #15
 
 A pedido do usuário, leitura de saldo apenas, sem pesquisa, matrícula, certidão ou emolumento. Conta pessoal (`principal`, RPA pesquisa prévia): R$ 20,46. Conta PJ OficialData (`registradores/info-conta`, matrícula/certidão): R$ 76,92, code 200. InfoSimples: duas chamadas billable de R$ 0,20 cada (R$ 0,40 total); primeira code 606 por omissão de `email` na seleção manual de parâmetros, corrigida usando o trait canônico `CredencialRegistradores`. Não representa homologação R3. Evidência sem segredo: `assets-privados/r3-homologacao/saldos-contas.json`.
 
 Pedido local MG #15 estava `enfileirado` com erro `SEM_SALDO`, sem protocolo, slug, cobrança, pagamento ou queda de saldo; não havia job de pesquisa na fila. Usuário autorizou abandonar. Transição sob lock para `falha`, erro `ABANDONADO_USUARIO` com erro anterior preservado; linha mantida para auditoria. Reserva caiu de R$ 44,90 para R$ 0,00. Disponível pessoal R$ 20,46; `comporta(7.62)` = true para SP. Nenhuma credencial ou conta foi trocada.
+
+## 2026-10-08 — escolha do documento no atalho, sem consulta externa
+
+Preview Chromium com dados sintéticos em desktop/celular (1440/390/320 px), claro/escuro: escolha explícita encaminha `registradores_matricula` ou `registradores_certidao`, preservando matrícula e associação. Cancelamento não avança. Custo de origem/solver: R$ 0; nenhum pedido, emissão ou protocolo. Esta validação de interface não constitui smoke/homologação do serviço externo.
 
 ## 2026-10-08 — 1º pedido real pela API pública (`/v1`), Pesquisa Prévia PJ
 
@@ -145,6 +187,91 @@ de 09/10 que já estava no código, sem alteração comercial neste trabalho.
 Nenhuma chamada à origem, solver ou nova emissão: **R$ 0 adicional**; acumulado segue
 **R$ 9,45 ONR + um captcha (tarifa nominal US$ 0,0008)**. Portões gerais ainda fechados.
 
+## 2026-10-09 — reajuste comercial, sem pedido pago
+
+Taxas fixas e descontos aplicados conforme [README](README.md#preços-onr-vigentes--09102026).
+Verificação financeira com fakes em banco de testes: preços por plano/canal, cobertura Comercial,
+trial, acordos, cotas, orçamento/debito, cotação por serviço, contexto e bloqueio de caixa.
+Guia, página de Pesquisa Prévia e PDF comercial públicos HTTP200; tabela API R$5/5/10.
+
+Conta79: `AcessoApi::liberado()=true`, piloto até07/11/2026, saldo cliente R$960,67, zero tokens.
+Orçamento real do catálogo em SP R$12,62. Leitura gratuita do saldo ONR por `SaldoOnr`:
+conta `pj-a1`, portal R$38,01, reserva de pesquisas prévias R$0. Cobre quatro pesquisas SP,
+sem reservar caixa para outros documentos que compartilham a conta. Não houve emolumento,
+solver, token novo ou mensagem ao cliente. Reforço de caixa continua necessário antes de volume.
+
+Caches de app/workers/scheduler atualizados; `queue:restart` gracioso para carregar a regra ao
+terminar os jobs. Esta validação comercial não homologa novos conectores ONR.
+
+Resultado final: 98 testes dirigidos passaram (354 asserções; um skip), mais três testes de
+orçamento/execução API (seis asserções). Pint e diff-check dos arquivos desta mudança passaram.
+Revisão visual: 16 cenários desktop/celular × claro/escuro, alternância de tema funcionando,
+sem erros JavaScript ou overflow global; URLs longas do passo a passo agora quebram no celular.
+PDF revisado em A4. As prévias privadas do admin mostram sobreposição da sidebar no desktop
+no layout legado; tabela e campos foram conferidos, mas essa dívida do shell não foi alterada.
+A execução ampla de testes API também encontrou expectativas antigas de preço de CND Federal
+e CNDT, fora dos três produtos ONR; não foram usadas para declarar a suíte geral aprovada.
+
+## 2026-10-10 — material Marvin/NSIGHTS, sem execução na origem
+
+PDF `assets-privados/comercial/propostas/Guia-API-Pesquisa-Previa-Marvin-NSIGHTS-2026-10-10.pdf`
+e HTML revisados: quatro páginas A4 verticais, sem cortes, foco exclusivo na Pesquisa Prévia.
+Config efetiva `api.onr_taxas.pesquisa_previa_bens=5`; catálogo da conta (user620) confirmou
+SP R$12,62, MS R$21,90 e RJ R$127,39, sem pedido pago. Documentação e OpenAPI HTTP200.
+Mensagem WhatsApp apenas redigida em TXT, sem envio. Nenhuma nova faixa por volume,
+token, saldo, acordo ou configuração operacional foi alterada. Não amplia homologação.
+
+Revisão solicitada pelo usuário: material final em
+`assets-privados/comercial/propostas/Pesquisa-Previa-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
+(HTML ao lado), três páginas com capa padrão de parecer, mapa vetorial reaproveitado da proposta
+Brasil Salomão e tabela das 27 UFs. `EspecificacaoPesquisaPreviaBens::precos(user_id=620)`
+confirmou 26 preços positivos e `MA=null`; mapa representa disponibilidade comercial por UF,
+não sucesso homologado em cada cartório. Taxa fixa R$5, emolumentos derivados do catálogo;
+nenhuma consulta paga ou alteração de tarifas. Capa, mapa e tabela revisados visualmente,
+A4 vertical sem cortes; URLs de token/documentação visíveis e clicáveis.
+
+Revisão editorial final: capa “Serviço de APIs”, selo menor “Em beta” e tabela apenas com total
+por UF. HTML/PDF regenerados e revisados visualmente em três páginas; nenhum preço alterado.
+
+## 2026-10-10 — expansão editorial Marvin: Visualização e limites
+
+Artefato final `assets-privados/comercial/propostas/APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
+e HTML, cinco páginas A4 verticais revisadas sem cortes. Snapshot privado em
+`assets-privados/comercial/propostas/Marvin-Visualizacao-referencias-2026-10-10.json`.
+`CoberturaOnr::municipiosPorUf('matricula')` (30/08/2026) tem municípios em 27 UFs;
+`EmolumentosOnr::ufs()` (25/09/2026) tem mínimos positivos nas 27 UFs. Totais indicativos desde
+o mínimo de cada UF, calculados pelo `PrecoOnr`, taxa R$5 e execução vigente R$0,48.
+São referências por município/cartório, não preço único garantido por estado.
+
+Por orientação comercial do usuário, capa, mapa e tabela apresentam Visualização **em
+desenvolvimento e sem integração liberada nesta oferta**. A spec técnica continua beta/integrável
+e o protocolo próprio permanece ativo: não houve mudança de gate, autenticação ou conector.
+Cobertura da origem não afirma entrega homologada em todos os cartórios.
+
+Pesquisa Prévia: validators de orçamento/execução recebem `uf` string, sem multiestado;
+rate efetivo 60/min por token, idempotência 24h, limites publicados 76s/130s, cerca de50/h na
+origem e espera interna180s. Página final distingue fila/SLA e traz JSON200 resumido e fictício,
+conferido contra envelope e controller de acompanhamento. `billable/price` no GET se referem
+ao pedido original, sem nova cobrança. Verificação somente local/leitura; nenhum pedido pago.
+
+## 2026-10-10 — Inteiro Teor no PDF Marvin, sem emissão
+
+Material `assets-privados/comercial/propostas/APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
+atualizado para seis páginas A4 verticais. Snapshot privado:
+`assets-privados/comercial/propostas/Marvin-Inteiro-Teor-referencias-2026-10-10.json`.
+`CoberturaOnr::municipiosPorUf('certidao')` (30/08/2026) tem municípios em 27 UFs;
+`EmolumentosOnr::ufs()` (25/09/2026) tem preço positivo em 23. AC/CE/MA/RR ficam
+“Sob orçamento”, sem preço inventado e sem inferir falta de cobertura. `PrecoOnr` usa
+taxa efetiva R$10 e execução R$0,48; tabela mostra apenas total mínimo por UF, sujeito
+ao município/cartório. Mapa sobrepõe pontos verdes para Inteiro Teor à Prévia e Visualização,
+com legendas e datas; não afirma atendimento de todas as serventias ou homologação integral.
+
+Conforme pedido do usuário, capa e nova página apresentam Inteiro Teor em desenvolvimento,
+sem integração liberada nesta oferta e sem data prometida. Isso é posicionamento do material:
+nenhuma alteração no estado beta/integrável da spec, conector, gates ou preços de produção.
+Capa, mapa e tabela revisados sem cortes; seis páginas, links clicáveis preservados.
+Somente leitura local dos snapshots/configuração; nenhum protocolo, emolumento ou nova chamada paga.
+
 ## 2026-10-09 — ativação do protocolo próprio de matrícula, R$ 0 adicional
 
 Felipe autorizou o rollout após a revisão. Ativados `RPA_ONR_VM_PERMITIR_PEDIDO=true`
@@ -162,6 +289,18 @@ de órfãos permanece pendente; não houve nova prova paga.
 
 Gasto desta ativação: **R$ 0**. Acumulado da frente: **R$ 9,45 ONR + um captcha
 (tarifa nominal US$ 0,0008)**. Último saldo PJ observado após a prova: **R$ 38,01**.
+
+- 2026-10-10 — Apresentação comercial sem marca da operação: 61 testes/294 asserts (mensagens, envelope de erros, marca/sigla, presenter, cards e entrada do imóvel); páginas públicas Prévia e Visualização HTTP 200 sem ONR/RI Digital/logo, em desktop 1440 e celular 390, claro/escuro, sem overflow. IDs dos painéis e seletores sincronizados; integração interna e originais preservados. Revisão visual pública; telas autenticadas verificadas por componentes/código, sem sessão de cliente. Nenhuma consulta paga (R$0).
+
+## 2026-10-10 — Reajuste de taxas, validação local sem chamada paga
+
+API R$5/10/15 e tela R$15/20/25. Removidos descontos automáticos. 46 testes/136 asserções aprovados (preço, orçamento, fonte matrícula); acordos e pedidos aceitos preservados. Nenhuma emissão ou consulta externa paga. Revisão visual dos temas claro/escuro em desktop/celular não realizada nesta sessão.
+
+Complemento: 29 testes adicionais da API aprovados; 3 falhas nas expectativas de CND Federal/CNDT (ConsultaApiTest:290, PrecoCanalApiTest:44/60), fora dos três serviços registrais alterados. Pint e diff check aprovados. Configuração efetiva confirmada em produção: API 5/10/15, tela 15/20/25, faixas ausentes; app/scheduler/workers recarregados e restart gracioso solicitado.
+
+## 2026-10-10 — Frontend das taxas fixas
+
+Revisados guia API, preços públicos, admin comercial, edição de planos e consumo em Chromium, 1440/390 px, claro/escuro (20 combinações, sem overflow horizontal). Telas autenticadas em preview renderizado de leitura; públicas via HTTP. Taxas provenientes da config confirmadas; componente de regras expandido. Trial no guia: sete dias após aprovação, sem saldo. 25 testes de preços/admin e planos vigentes aprovados; admin geral e consumo também aprovados. Cinco expectativas desatualizadas da suíte PlanosViewTest permanecem registradas. Sem chamada paga.
 
 ## 2026-10-10 — retomada F1 do inteiro teor, testes locais
 
@@ -229,6 +368,22 @@ emissão própria, todos os estados de pedidos pendentes nem contador externo de
 Rollback explícito: retirar liberação da direta e atualizar somente essa chave efetiva, renovar
 workers; isso devolve conferência à revenda paga e exige decisão operacional consciente.
 Imagem anterior saudável `rpa-20261010-onr-m-amd64`; histórico pré-frente `onr-l` preservado.
+
+## 2026-10-11 — salvaguardas do relatório de imóvel, validação local
+
+Testes com fakes de atraso além de 60 minutos, resposta ambígua, recusa não faturável, ledger de pagamento prevalecendo sobre erro e estorno idempotente do serviço separado do emolumento. Revisão da interface com HTML real/APIs simuladas em desktop/mobile claro/escuro. Nenhum protocolo, emissão, chamada externa ou solver pago foi executado; custo externo R$ 0. Esta validação não homologa tempo de emissão real nem comprova a resolução automática de reconciliação financeira.
+
+## 2026-10-11 — reconciliação e reembolso de relatório, testes locais
+
+Fakes de não pagamento posteriormente comprovado, documento tardio, arquivo ausente/alheio, intenção falha após envio, reembolso real parcial/total, repetição por hash e documento após estorno. Uma regressão da entrega após estorno foi encontrada e corrigida; suíte conjunta de relatórios/intenção de matrícula: 227 testes/962 asserções aprovados. Pint e UI desktop/mobile claro/escuro com dados simulados aprovados. Sem chamada externa, emissão ou solver; custo externo R$ 0. Não prova reembolso real da origem nem homologação de todos os estados.
+
+## 2026-10-11 — cartórios opcionais no R3, validação local
+
+Orçamento e compra CPF/CNPJ sem UFs iniciam com emolumentos/taxas zerados mesmo com sede conhecida; nenhuma pesquisa prévia criada no banco isolado. Escolha explícita de SP soma os valores vigentes separados; gates de depósito/caixa continuam nos pedidos com UF. 42 testes/225 asserções de Bens/tela e Chromium CPF/CNPJ desktop/celular claro/escuro com transporte simulado. Sem chamada externa, emissão ou solver; custo externo R$ 0. Isto não homologa a saúde ou cobertura atual da origem.
+
+## 2026-10-11 — preferência final: cartório marcado, opção recolhida no R3
+
+Substitui o padrão inicial sem cartório registrado acima: checkbox começa marcado e UF conhecida é sugerida. Desmarcar em “Opções da pesquisa” envia lista vazia e mantém orçamento/compra sem pedido à origem, inclusive com sede conhecida. 43 testes/230 asserções e Pint aprovados em banco isolado; Chromium CPF/CNPJ 1440/390/320 claro/escuro, teclado, contraste e SPA com transporte simulado, incluindo CPF sem UF conhecida. Custos discriminados antes do pagamento. Nenhuma emissão ou consulta à origem/solver; custo externo R$ 0. Validação local não homologa a saúde ou cobertura da origem.
 
 ## 2026-10-12 — nota de correção à entrada "F1 inteiro teor homologada no #85", sem chamada
 

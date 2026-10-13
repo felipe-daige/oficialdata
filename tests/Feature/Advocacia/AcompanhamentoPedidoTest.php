@@ -179,6 +179,22 @@ it('com o cartório aberto, o contador mira o fechamento antes de mirar um prazo
         ->toBe('16:00');
 });
 
+it('o contador mira o prazo do cartório, nunca a próxima conferência', function () {
+    // 🔴 Lote 888 (2026-10-08): protocolado 11h35 com previsão 15h35, e o número grande dizia
+    // "29m" — era a conferência das 12h05. A cliente leu como prazo de entrega. A conferência é
+    // nossa rotina, não marco dela: fica na trilha, fora do contador.
+    $agora = \Carbon\CarbonImmutable::parse('2026-08-13 09:10', 'America/Sao_Paulo');
+    \Illuminate\Support\Carbon::setTestNow($agora);
+    \Carbon\CarbonImmutable::setTestNow($agora);
+
+    [, $a] = pedidoEmFila(User::factory()->create());
+
+    expect($a['eventos'][0]['rotulo'])->toBe('Prazo do cartório vence em')
+        ->and(collect($a['eventos'])->pluck('rotulo'))->not->toContain('Próxima conferência automática em')
+        ->and($a['contador_inicial'])->toBe('3h 50m 00s')
+        ->and(collect($a['linha'])->pluck('label')->implode('|'))->toContain('Conferência automática');
+});
+
 it('mostra as conferências JÁ feitas — a prova de que alguém está olhando', function () {
     $user = User::factory()->create();
 
@@ -206,6 +222,23 @@ it('mostra as conferências JÁ feitas — a prova de que alguém está olhando'
         ->and($etapa['nota'])->toContain('Restam até 22 conferências')
         // A nota de etapa passada normalmente some; nesta ela É a informação.
         ->and($etapa['nota_em_feito'] ?? false)->toBeTrue();
+});
+
+it('conferência que trouxe só documento provisório diz isso ao cliente', function () {
+    // Pedido #85 (2026-10-08): o cartório anexou o recibo do pedido antes da certidão. O motor
+    // retém e segue conferindo; a trilha não pode dizer "a origem não respondeu" — respondeu, com
+    // um papel que não é a certidão, e é isso que explica a espera.
+    [, , $resultado] = pedidoEmFila(User::factory()->create());
+
+    CertidaoPedido::latest('id')->first()->update([
+        'tentativas' => 1,
+        'erro' => \App\Services\Consultas\CertidaoPedidoService::ERRO_DOCUMENTO_PROVISORIO,
+    ]);
+
+    $etapa = collect(acompanhamentoDe($resultado)['linha'])->firstWhere('label', 'Já conferimos 1× de até 24');
+
+    expect($etapa['nota'])->toContain('recibo do pedido')
+        ->and($etapa['nota'])->toContain('a certidão ainda não saiu');
 });
 
 it('busca os pedidos do lote de uma vez — não uma consulta por linha', function () {
@@ -264,4 +297,30 @@ it('a tela renderiza o painel com contador e a linha do tempo', function () {
         // O JS conta até instantes JÁ CALCULADOS no servidor: a regra de feriado/fim de semana não
         // pode ter uma segunda implementação em JS.
         ->toContain('Cartório abre em');
+});
+
+it('no histórico, lote com documento em emissão não aparece como finalizado', function () {
+    // 🔴 Lote 888 (2026-10-08): o lote fecha na etapa 1, e a linha dizia "Finalizado · Concluída
+    // às 11h35" com o cartório ainda emitindo o inteiro teor.
+    $user = User::factory()->create();
+    pedidoEmFila($user);
+
+    $html = actingAs($user)->get('/app/consulta/historico')->assertOk()->getContent();
+
+    expect($html)->toContain('Em emissão')
+        ->toContain('Aguardando a origem')
+        ->toContain('Previsão: 13/08 às 13h00')
+        ->not->toContain('Concluída às');
+});
+
+it('o card do documento em emissão abre com o painel à vista', function () {
+    [$lote] = pedidoEmFila($user = User::factory()->create());
+
+    $html = actingAs($user)->get('/app/consulta/lote/'.$lote->id)->assertOk()->getContent();
+
+    expect($html)->toContain('data-pedido-acompanhamento');
+    // O corpo do `x-card-retratil` que carrega o painel nasce sem `hidden`.
+    $antes = substr($html, 0, strpos($html, 'data-pedido-acompanhamento'));
+    preg_match_all('/<div id="[^"]+" class="([^"]*)px-4 py-4 space-y-3 border-t/', $antes, $corpos);
+    expect(end($corpos[1]))->not->toContain('hidden');
 });

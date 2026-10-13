@@ -65,7 +65,8 @@ function fakeDownloadPronto(): void
             'errors' => null,
             'data' => [['site_receipt' => 'https://exemplo.test/certidao.pdf']],
         ], 200),
-        'exemplo.test/*' => Http::response('%PDF-1.4 conteudo', 200, ['Content-Type' => 'application/pdf']),
+        // Certidão verdadeira: com o link do validador. Sem ele o motor retém (pedido #85).
+        'exemplo.test/*' => Http::response(pdfComValidador('GP4MD-3MDPV-HEDY6-L6XHN'), 200, ['Content-Type' => 'application/pdf']),
     ]);
 }
 

@@ -3,13 +3,13 @@
 namespace App\Services\Consultas\Fontes\Advocacia;
 
 use App\Models\ProvedorPedidoRepresado;
+use App\Services\Admin\ComercialParametroService;
 use App\Services\Consultas\Cartorio\CotacaoRiDigital;
 use App\Services\Consultas\Cartorio\ExpedienteCartorio;
 use App\Services\Consultas\Cartorio\PrazoTabelaRiDigital;
 use App\Services\Consultas\Cartorio\PrecoDocumentoCartorio;
 use App\Services\Consultas\Cartorio\RegistroPedidosCartorio;
 use App\Services\Consultas\Contracts\FonteBloqueioReembolsavel;
-use App\Services\Consultas\Contracts\FonteCodigoNoPdf;
 use App\Services\Consultas\Contracts\FonteComDiagnostico;
 use App\Services\Consultas\Contracts\FonteContextoPedido;
 use App\Services\Consultas\Contracts\FonteDocumentoEntrega;
@@ -17,6 +17,7 @@ use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
+use App\Services\Consultas\Contracts\FonteExigeCodigoNoPdf;
 use App\Services\Consultas\Contracts\FonteNaoIdempotente;
 use App\Services\Consultas\Contracts\FontePrecoDinamico;
 use App\Services\Consultas\Contracts\FonteProvedorComFila;
@@ -54,7 +55,7 @@ use Carbon\CarbonImmutable;
  * alerta com prazo chutado avisaria o cliente na data errada sobre um documento de fé pública.
  * Enquanto isso, esta é fonte de DADO que entrega o PDF — igual à irmã.
  */
-class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteBloqueioReembolsavel, FonteCodigoNoPdf, FonteComDiagnostico, FonteContextoPedido, FonteDocumentoEntrega, FonteDuasEtapas, FonteEntregaEmHorasUteis, FonteEtapa2FalhaTransitoria, FonteEtapa2Processando, FonteNaoIdempotente, FontePrecoDinamico, FonteProvedorComFila, FonteVendaBloqueada
+class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteBloqueioReembolsavel, FonteComDiagnostico, FonteContextoPedido, FonteDocumentoEntrega, FonteDuasEtapas, FonteEntregaEmHorasUteis, FonteEtapa2FalhaTransitoria, FonteEtapa2Processando, FonteExigeCodigoNoPdf, FonteNaoIdempotente, FontePrecoDinamico, FonteProvedorComFila, FonteVendaBloqueada
 {
     use CredencialRegistradores;
     use FalhaTransitoriaEtapa2;
@@ -126,7 +127,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
             $cartorio,
             CotacaoRiDigital::SERVICO_CERTIDAO,
             self::TIPO_INTEIRO_TEOR,
-            \App\Support\Consultas\MargemOnrResolver::paraAlvo($alvo),
+            alvo: $alvo,
         );
     }
 
@@ -172,10 +173,10 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
         $emolumento = \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('certidao')['valor']
             ?? (float) config('consultas.registradores.emolumento_referencia_certidao', 76.98);
 
-        return app(PrecoDocumentoCartorio::class)->aplicarMargem(
-            $emolumento,
-            \App\Support\Consultas\MargemOnrResolver::PADRAO_PCT,
-        );
+        return \App\Support\Consultas\PrecoOnr::detalhar(
+            'registradores_certidao', $emolumento,
+            (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
+        )['total'];
     }
 
     public function pronta(): bool
@@ -231,7 +232,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
         if ($conhecidos !== [] && ! $this->municipioConhecido($municipio, $conhecidos)) {
             $parecido = $cotacao->municipioParecido($uf, $municipio, CotacaoRiDigital::SERVICO_CERTIDAO);
 
-            return "O município \"{$municipio}\" não existe no cadastro de cartórios do ONR em {$uf}."
+            return "O município \"{$municipio}\" não existe no cadastro de cartórios do serviço de registro de imóveis em {$uf}."
                 .($parecido !== null ? " Você quis dizer \"{$parecido}\"?" : '')
                 .' Lembre que o município é o do CARTÓRIO onde a matrícula está registrada, que pode'
                 .' não ser o do imóvel.';
@@ -812,7 +813,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
                 (int) $cartorio,
                 CotacaoRiDigital::SERVICO_CERTIDAO,
                 self::TIPO_INTEIRO_TEOR,
-                \App\Support\Consultas\MargemOnrResolver::paraAlvo($alvo),
+                alvo: $alvo,
             )
             : null;
 

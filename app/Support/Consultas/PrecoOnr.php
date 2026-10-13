@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Support\Consultas;
+
+use App\Models\User;
+use App\Services\Entitlements\EntitlementService;
+
+/** Taxas dos três produtos ONR; não altera as demais fontes de repasse. */
+final class PrecoOnr
+{
+    public const FONTES = ['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'];
+
+    public static function condicao(string $fonte, array $alvo = []): array
+    {
+        $userId = (int) ($alvo['user_id'] ?? 0);
+        $regra = AcordoComercial::regra(AcordoComercial::para($userId), $fonte);
+        if ($regra['modo'] === 'custo' || AcordoComercial::corporativoAssinado($userId)) {
+            return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+        }
+
+        if (($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API) {
+            // Condição aceita pelo servidor, conservada para a conferência assíncrona.
+            if (isset($alvo['_preco_onr'][$fonte])) {
+                return $alvo['_preco_onr'][$fonte];
+            }
+
+            // Pedido anterior ao reajuste: não recalcular a condição já aceita.
+            if (isset($alvo['_margem_onr_pct'])) {
+                return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'percentual_legado' => (float) $alvo['_margem_onr_pct']];
+            }
+
+            return ['taxa' => (float) config('api.onr_taxas.'.$fonte), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+        }
+
+        $user = $userId > 0 ? User::find($userId) : null;
+        $codigo = $user === null ? 'free' : app(EntitlementService::class)->planoContratado($user->accountOwner())->codigo;
+
+        return self::paraPlano($fonte, $codigo);
+    }
+
+    public static function paraPlano(string $fonte, string $codigo): array
+    {
+        return [
+            'taxa' => (float) config('planos.onr.taxas.'.$fonte),
+            'cobertura_pct' => 0.0,
+            'operacional' => 0.0,
+        ];
+    }
+
+    public static function detalhar(string $fonte, float $emolumento, float $execucao = 0.0, array $alvo = [], ?array $condicao = null): array
+    {
+        $condicao ??= self::condicao($fonte, $alvo);
+        if (isset($condicao['percentual_legado'])) {
+            $condicao['taxa'] = round($emolumento * max(0.0, $condicao['percentual_legado']) / 100, 2);
+        }
+        $base = $emolumento + $execucao;
+        $antes = $base + $condicao['taxa'] + $condicao['operacional'];
+        $pct = min(99.0, max(0.0, $condicao['cobertura_pct']));
+        $total = $pct > 0
+            ? ceil(($antes / (1 - $pct / 100) - 0.0000001) * 100) / 100
+            : round($antes, 2);
+
+        return [
+            'emolumento' => round($emolumento, 2),
+            'custo_api' => $execucao,
+            'taxa_servico' => $condicao['taxa'],
+            'operacional' => $condicao['operacional'],
+            'cobertura_pct' => $pct,
+            'impostos_taxas' => round($total - $antes, 2),
+            // Compatibilidade com os presenters existentes: todo acréscimo ao repasse/execução.
+            'margem' => round($total - $base, 2),
+            'margem_pct' => null,
+            'total' => $total,
+        ];
+    }
+}

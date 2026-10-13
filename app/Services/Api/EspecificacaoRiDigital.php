@@ -36,9 +36,14 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
         return ['BR'];
     }
 
+    public function orgao(): array
+    {
+        return \App\Support\RegistroImoveisApresentacao::marca();
+    }
+
     protected function nomeOrgao(): string
     {
-        return 'Registro de Imóveis (RI Digital / ONR)';
+        return 'Registro de Imóveis (Registro de Imóveis)';
     }
 
     protected function siteOrgao(): ?string
@@ -143,7 +148,7 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                 'titulo' => 'O bloqueio de pedido repetido é da CONTA, não da sua',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'O RI Digital recusa um segundo pedido da mesma matrícula, no mesmo cartório, enquanto o '
+                    'O serviço de registro de imóveis recusa um segundo pedido da mesma matrícula, no mesmo cartório, enquanto o '
                         .'anterior estiver vigente. A recusa vem faturada pela origem e não entrega documento '
                         .'nenhum — por isso nós barramos antes, e a resposta é `602` sem cobrança.',
                     '🔴 A plataforma opera com UMA conta no portal para toda a carteira. Isso significa que '

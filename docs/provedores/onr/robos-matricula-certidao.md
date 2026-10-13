@@ -7,7 +7,11 @@ tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 
 # Robôs próprios do RI Digital — visualização de matrícula e certidão de inteiro teor
 
-**Estado em 10/10/2026:** conferencia propria F1 do inteiro teor ativa e homologada no #85, R$ 0. Emissao propria permanece fora deste corte; demais fases desta spec continuam pendentes.
+**Estado de implementação (10/10/2026):** visualização de matrícula homologada e ativa
+em produção com pedido, reconciliação e download próprios. Prova VM031262861 (#88/lote 915)
+e ativação registradas no [ledger](smokes.md); contrato/runtime no [README](README.md).
+Varredura geral de órfãos permanece pendente. A conferência própria do inteiro teor (F1) foi concluída e ativada em 10/10/2026,
+com emissão preservada na revenda. Esta spec descreve também as fases futuras dos dois produtos.
 
 Spec do caminho próprio para os dois produtos de registro de imóveis que hoje saem pela
 InfoSimples: **visualização de matrícula** (`registradores_matricula`) e **certidão de inteiro

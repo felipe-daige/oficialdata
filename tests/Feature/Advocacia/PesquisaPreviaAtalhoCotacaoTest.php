@@ -164,7 +164,7 @@ it('o "a partir de" das duas fontes é o MENOR emolumento medido no país, não 
             ->filter(fn ($v) => is_numeric($v) && $v > 0);
 
         expect($medidos)->not->toBeEmpty()
-            ->and(app($classe)->precoReferencia())->toBe($preco->aplicarMargem((float) $medidos->min(), $padrao));
+            ->and(app($classe)->precoReferencia())->toBe(\App\Support\Consultas\PrecoOnr::detalhar($servico === 'visualizacao' ? 'registradores_matricula' : 'registradores_certidao', (float) $medidos->min(), 0.48)['total']);
     }
 });
 

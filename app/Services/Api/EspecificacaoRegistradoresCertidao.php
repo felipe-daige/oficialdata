@@ -94,7 +94,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
             ['caminho' => 'identificadores.numero_pedido', 'tipo' => 'string', 'descricao' => '🔴 Protocolo no cartório. GUARDE ESTE NÚMERO: sem ele não há como baixar a certidão, e não existe lista que o recupere. Perder o protocolo é perder o documento e o emolumento.', 'nulo' => true],
             ['caminho' => 'previsao_entrega_em', 'tipo' => 'string (ISO 8601)', 'descricao' => 'Quando o documento deve estar pronto, já calculado em horas ÚTEIS do expediente do cartório.', 'nulo' => true],
             ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA. Aponta para o nosso arquivo, autentica com o mesmo Bearer e NÃO expira. A URL da origem morre em 7 dias.', 'nulo' => true],
-            ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código do validador de assinatura do ONR, impresso na camada de texto do PDF. É por ele que um terceiro confere a autenticidade.', 'nulo' => true],
+            ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código do validador de assinatura do serviço de registro de imóveis, impresso na camada de texto do PDF. É por ele que um terceiro confere a autenticidade.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela: no `EM_EMISSAO` traz protocolo, prazo e previsão; no `SUCESSO`, a confirmação de fé pública.'],
             ['caminho' => 'site_receipts[]', 'tipo' => 'array<string>', 'descricao' => '⚠️ URL do PDF NA ORIGEM. Expira em 7 dias — conferência e auditoria, não o seu link.'],
         ];

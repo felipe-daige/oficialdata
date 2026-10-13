@@ -89,6 +89,23 @@ it('a cotação da tela já devolve o bloqueio, antes do clique', function () {
         ->assertJson(['success' => false, 'bloqueado' => true, 'error' => CaixaOnr::MENSAGEM]);
 });
 
+it('o bloqueio da cotação vem estruturado, com o botão para o suporte', function () {
+    marcoOnr(10.00);
+    portalOnrCaixa(10.00);
+
+    $aviso = $this->actingAs(User::factory()->create())
+        ->getJson('/app/consulta/nova/fontes/preco-cartorio?uf=MS&municipio=CAMPO%20GRANDE&cartorio=1&fonte=registradores_matricula')
+        ->assertStatus(422)
+        ->json('aviso');
+
+    expect($aviso['titulo'])->toBe('Consulta de cartório indisponível')
+        ->and($aviso['texto'])->toContain('Operador Nacional do Registro Eletrônico de Imóveis')
+        ->and($aviso['texto'])->not->toContain('saldo')
+        ->and($aviso['acao_label'])->toBe('Falar com o suporte')
+        ->and($aviso['acao_url'])->toStartWith((string) config('support.whatsapp_url'))
+        ->and(urldecode($aviso['acao_url']))->toContain('ONR');
+});
+
 /*
  * 2026-10-08: o derivado marcava R$ −3,51 — depósito de R$ 100 na conta PJ nunca registrado como
  * marco, e o emolumento de um pedido da conta pessoal descontado do caixa da PJ — com R$ 104,11 de

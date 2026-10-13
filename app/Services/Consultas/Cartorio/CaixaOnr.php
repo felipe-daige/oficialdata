@@ -39,6 +39,26 @@ class CaixaOnr
         private SaldoOnr $onr,
     ) {}
 
+    /**
+     * A mesma recusa, em partes, para a tela desenhar título, texto e o botão do suporte — em vez
+     * de uma frase corrida que manda "entrar em contato" sem dizer onde. A conversa já abre dizendo
+     * do que se trata, para o suporte não precisar perguntar.
+     *
+     * @return array{titulo:string, texto:string, acao_label:string, acao_url:string}
+     */
+    public static function aviso(): array
+    {
+        return [
+            'titulo' => 'Consulta de cartório indisponível',
+            'texto' => 'O Operador Nacional do Registro Eletrônico de Imóveis (ONR) não está atendendo '
+                .'este pedido agora. Nada foi cobrado. Fale com o suporte para resolver.',
+            'acao_label' => 'Falar com o suporte',
+            'acao_url' => app(\App\Support\SystemCriticalError::class)->buildSupportUrl([
+                'context' => 'Consulta de cartório indisponível (ONR)',
+            ]),
+        ];
+    }
+
     /** A mensagem para o cliente quando o caixa não cobre, ou `null` quando a venda pode seguir. */
     public function motivoSemCaixa(?float $emolumento): ?string
     {

@@ -97,7 +97,15 @@ it('persiste o código na entrega e mostra onde conferir', function () {
         ->and($bloco['identificadores']['numero_pedido'])->toBe('P26080508027D');
 });
 
-it('entrega mesmo quando o PDF não traz código — o documento vale por si', function () {
+it('PDF sem o código do validador NÃO é entregue — o pedido segue em emissão', function () {
+    // 🔴 Decisão invertida em 2026-10-08 (pedido #85, 1º RI de Dourados/MS). Este teste dizia
+    // "entrega mesmo sem código — o documento vale por si", e foi exatamente por essa porta que o
+    // RECIBO do pedido saiu como certidão paga: o cartório anexou o próprio "Pedido de Certidão" e
+    // o `certid/download` passou a responder `200` com ele. Sem o link do validador o PDF não é a
+    // certidão; o pedido segue conferindo e a equipe é avisada.
+    // Ver `tests/Feature/Advocacia/CertidaoDocumentoProvisorioTest.php`.
+    \Illuminate\Support\Facades\Storage::fake('local');
+    \Illuminate\Support\Facades\Notification::fake();
     [$loteId, $participanteId, $userId] = montarLoteParticipante();
 
     $pedido = CertidaoPedido::create([
@@ -128,9 +136,8 @@ it('entrega mesmo quando o PDF não traz código — o documento vale por si', f
 
     app(\App\Services\Consultas\CertidaoPedidoService::class)->verificar($pedido);
 
-    // 🔴 Custou R$ 76,98 de emolumento não estornável: falha de leitura de PDF não pode virar
-    // pedido não entregue.
-    expect($pedido->refresh()->estado)->toBe(CertidaoPedido::BAIXADA)
+    expect($pedido->refresh()->estado)->toBe(CertidaoPedido::PROCESSANDO)
         ->and($pedido->certidao_codigo)->toBeNull()
-        ->and($pedido->arquivo_path)->not->toBeNull();
+        ->and($pedido->arquivo_path)->toBeNull()
+        ->and($pedido->proxima_verificacao_em->isFuture())->toBeTrue();
 });

@@ -68,7 +68,7 @@ function rodarLote(int $loteId, int $participanteId, int $userId, array $precos 
         loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId,
         tabId: 'tab-test', consultasIncluidas: ['pesquisa_previa_bens'],
         alvo: ['documento' => DOC_ALVO, 'tipo_pessoa' => 'PF', 'uf' => 'SP', 'nome' => 'ALVO'],
-        etapas: ['Preparando consulta', 'Imóveis do titular'],
+        etapas: ['Preparando consulta', 'Pesquisa de matrículas'],
         precosVenda: $precos,
     );
 }

@@ -17,6 +17,7 @@ use App\Services\Consultas\Contracts\FonteEntregaEmail;
 use App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis;
 use App\Services\Consultas\Contracts\FonteEtapa2FalhaTransitoria;
 use App\Services\Consultas\Contracts\FonteEtapa2Processando;
+use App\Services\Consultas\Contracts\FonteExigeCodigoNoPdf;
 use App\Services\Consultas\Saude\EntregaPendencia;
 use App\Support\Documento;
 use Illuminate\Support\Facades\Cache;
@@ -518,7 +519,7 @@ class CertidaoPedidoService
      * passo de persistência falhar DEPOIS da emissão paga, o pedido vai pro estado DISPONIVEL com o
      * veredito guardado em `resultado_bloco` — o sweep retoma daqui SEM re-pagar o obter-certidao.
      */
-    private function finalizar(CertidaoPedido $pedido, FonteDuasEtapas $fonte, array $bloco): void
+    private function finalizar(CertidaoPedido $pedido, FonteDuasEtapas $fonte, array $bloco, bool $exigirCodigo = true): void
     {
         // Devolve ao bloco o que a etapa 2 não trouxe: o objeto pedido (matrícula, cartório) e o
         // protocolo da etapa 1. Antes do arquivamento porque o `resultado_bloco` guardado na
@@ -567,46 +568,271 @@ class CertidaoPedidoService
         }
         unset($bloco['comprovante_bytes_base64']);
 
-        $bloco = $this->carimbarCodigoDoPdf($fonte, $bloco, $arquivoPath);
+        $codigo = $this->codigoDoPdf($fonte, $arquivoPath);
+
+        // 🔴 Sem o código, o PDF não é a certidão — é o recibo do pedido ou outro papel provisório
+        // que a origem pôs no lugar enquanto o cartório trabalha (pedido #85, 2026-10-08). Concluir
+        // aqui marcaria BAIXADA, pararia de conferir e mandaria o recibo como "certidão pronta".
+        // `$exigirCodigo = false` só vem da entrega MANUAL, quando um humano abriu o PDF.
+        if ($exigirCodigo && $fonte instanceof FonteExigeCodigoNoPdf && $codigo === null) {
+            $this->reterDocumentoProvisorio($pedido, $fonte, $arquivoPath);
+
+            return;
+        }
+
+        $bloco = $this->carimbarCodigoDoPdf($fonte, $bloco, $arquivoPath, $codigo);
 
         $this->concluir($pedido, $bloco, $arquivoPath);
     }
 
     /**
-     * Extrai do PDF já arquivado o código que prova a autenticidade do documento e o carimba no
-     * bloco ({@see FonteCodigoNoPdf}).
-     *
-     * Roda DEPOIS do arquivamento e DEPOIS do `enriquecerBloco()` de propósito: o enriquecimento
-     * reescreve `identificadores` do zero, e carimbar antes perderia o código.
-     *
-     * Best-effort por contrato: o documento vale por si, e nenhuma falha de leitura de PDF pode
-     * derrubar a entrega de algo que já custou emolumento não estornável.
+     * Texto gravado em `erro` enquanto a origem só devolve papel provisório. A trilha do card
+     * reconhece este texto ({@see \App\Services\Consultas\ResultadoDetalhePresenter}) para dizer
+     * ao cliente o que está acontecendo em vez de "a origem não respondeu".
      */
-    private function carimbarCodigoDoPdf(FonteDuasEtapas $fonte, array $bloco, ?string $arquivoPath): array
+    public const ERRO_DOCUMENTO_PROVISORIO = 'A origem devolveu um documento provisório (sem o código do validador), não a certidão.';
+
+    /**
+     * A origem respondeu "pronto", mas o PDF não prova ser a certidão: segura e segue conferindo.
+     *
+     * - O arquivo sai de `comprovantes/{user}` (é o que o Meus Arquivos lista e o que a API
+     *   serviria) e fica em `retidos/{pedido}/` para auditoria.
+     * - O pedido volta a PROCESSANDO e entra no backoff normal: a conferência já contou, e no fim
+     *   da janela o caminho de sempre devolve o valor.
+     * - `resultado_bloco` e `arquivo_path` zerados: na retomada do DISPONIVEL eles diriam "já
+     *   emitiu" e o sweep finalizaria de novo sem perguntar à origem — laço sem fim.
+     */
+    private function reterDocumentoProvisorio(CertidaoPedido $pedido, FonteDuasEtapas $fonte, ?string $arquivoPath): void
+    {
+        $retido = $this->tirarDaPastaDoCliente($pedido, $arquivoPath);
+
+        Log::warning('CertidaoPedido: documento provisório retido — PDF sem o código do validador', [
+            'pedido' => $pedido->id,
+            'tipo' => $pedido->tipo,
+            'protocolo' => ((array) ($pedido->correlacao ?? []))['numero_pedido'] ?? null,
+            'retido' => $retido,
+        ]);
+
+        $pedido->update([
+            'estado' => CertidaoPedido::PROCESSANDO,
+            'arquivo_path' => null,
+            'resultado_bloco' => null,
+        ]);
+
+        $this->reagendarOuFalhar($pedido, $fonte, self::ERRO_DOCUMENTO_PROVISORIO);
+
+        $this->avisarDocumentoRetido($pedido, $fonte, $retido);
+    }
+
+    /** Move o PDF para fora da pasta do cliente; devolve onde ficou (ou null, se não havia/sumiu). */
+    private function tirarDaPastaDoCliente(CertidaoPedido $pedido, ?string $arquivoPath): ?string
+    {
+        if ($arquivoPath === null) {
+            return null;
+        }
+
+        $disco = \Illuminate\Support\Facades\Storage::disk('local');
+
+        try {
+            if (! $disco->exists($arquivoPath)) {
+                return null;
+            }
+
+            $destino = 'retidos/'.$pedido->id.'/'.basename($arquivoPath);
+
+            if ($disco->move($arquivoPath, $destino)) {
+                return $destino;
+            }
+        } catch (\Throwable $e) {
+            Log::warning('CertidaoPedido: não moveu o documento retido', [
+                'pedido' => $pedido->id, 'arquivo' => $arquivoPath, 'erro' => $e->getMessage(),
+            ]);
+        }
+
+        // Não moveu: apaga. Na pasta do cliente ele seria lido como a certidão paga.
+        try {
+            $disco->delete($arquivoPath);
+        } catch (\Throwable) {
+            // nada a fazer — o log acima já registrou
+        }
+
+        return null;
+    }
+
+    /**
+     * Dois avisos no máximo por pedido:
+     *
+     * 1. Na primeira retenção. O caso comum (cartório que anexa o recibo antes) é esperado, mas o
+     *    mesmo sintoma aparece se a ORIGEM mudar o layout e a certidão vier sem o código.
+     * 2. Quando o PRAZO DO CARTÓRIO vence e a origem ainda só entrega o provisório. É o pedido #85:
+     *    o cartório emitiu às 13h15 e a InfoSimples seguiu devolvendo o recibo. Sem este aviso o
+     *    pedido terminaria sozinho em estorno, com a certidão emitida no ONR e o emolumento perdido
+     *    — a saída é baixar no portal e rodar `certidoes:entregar-manual`.
+     *
+     * Retenção que já nasce depois do prazo manda só o segundo: é ele que diz o que fazer.
+     */
+    private function avisarDocumentoRetido(CertidaoPedido $pedido, FonteDuasEtapas $fonte, ?string $retido): void
+    {
+        try {
+            $prazoVencido = $this->prazoDoCartorioVencido($pedido, $fonte);
+            $marca = $prazoVencido
+                ? "certidao-retida-prazo-vencido:{$pedido->id}"
+                : "certidao-retida-avisada:{$pedido->id}";
+
+            if (! Cache::add($marca, true, now()->addDays(30))) {
+                return;
+            }
+
+            if ($prazoVencido) {
+                Cache::add("certidao-retida-avisada:{$pedido->id}", true, now()->addDays(30));
+            }
+
+            $admins = \App\Models\User::where('is_admin', true)->whereNotNull('email')->get();
+
+            if ($admins->isEmpty()) {
+                return;
+            }
+
+            $contexto = (array) ($pedido->alvo_contexto ?? []);
+            $local = trim(($contexto['municipio'] ?? '').'/'.($contexto['uf'] ?? ''), '/');
+
+            \Illuminate\Support\Facades\Notification::send($admins, new \App\Notifications\DocumentoProvisorioRetidoAdmin(
+                pedidoId: $pedido->id,
+                fonte: \App\Support\NomeFonte::de($pedido->tipo),
+                protocolo: (string) (((array) ($pedido->correlacao ?? []))['numero_pedido'] ?? ''),
+                origem: isset($contexto['cartorio']) ? $contexto['cartorio'].'º RI de '.$local : $local,
+                retido: $retido,
+                loteId: $pedido->consulta_lote_id,
+                prazoVencido: $prazoVencido,
+            ));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /** O prazo deste pedido (congelado na etapa 1) já passou, contado no expediente da origem? */
+    private function prazoDoCartorioVencido(CertidaoPedido $pedido, FonteDuasEtapas $fonte): bool
+    {
+        $protocolado = $pedido->solicitado_em ?? $pedido->created_at;
+
+        if (! $fonte instanceof FonteEntregaEmHorasUteis || $protocolado === null) {
+            return false;
+        }
+
+        return ExpedienteCartorio::de($fonte->expediente())
+            ->somarMinutosUteis($protocolado, $fonte->prazoEntregaMinutos())
+            ->isPast();
+    }
+
+    /**
+     * Entrega MANUAL: o operador baixou o documento na origem porque o caminho automático não o
+     * alcança (pedido #85: o cartório emitiu e a InfoSimples seguiu devolvendo o recibo) e o
+     * entrega por aqui — pelo MESMO caminho da entrega automática: arquivo no Meus Arquivos, card,
+     * registro de vencimento, e-mail, WhatsApp e webhook da API. Pedido já estornado também
+     * aceita: `concluir()` entrega sem recobrar e registra o prejuízo.
+     *
+     * Exige a mesma prova da automática ({@see FonteExigeCodigoNoPdf}). `$exigirCodigo = false` é
+     * a saída do trade-off daquele contrato — certidão verdadeira cujo código o extrator não acha —
+     * e só um humano que abriu o PDF deve usá-la.
+     *
+     * @throws \RuntimeException com o motivo, sem tocar no pedido
+     */
+    public function entregarManualmente(CertidaoPedido $pedido, string $pdf, bool $exigirCodigo = true): void
+    {
+        if (! in_array($pedido->estado, [...CertidaoPedido::ABERTOS, CertidaoPedido::FALHOU], true)) {
+            throw new \RuntimeException("O pedido #{$pedido->id} já está {$pedido->estado}: não há o que entregar.");
+        }
+
+        if (! str_starts_with($pdf, '%PDF')) {
+            throw new \RuntimeException('O arquivo não é um PDF.');
+        }
+
+        $fonte = $this->registry->get($pedido->tipo);
+        // O bloco de sucesso sai da própria fonte, como na conferência automática — para a tela
+        // não distinguir uma entrega da outra.
+        $mapa = $fonte instanceof FonteDuasEtapas ? $fonte->mapearObter(['site_receipt' => 'entrega-manual']) : [];
+
+        if (empty($mapa['pronta']) || ! is_array($mapa['bloco'] ?? null)) {
+            throw new \RuntimeException("A fonte {$pedido->tipo} não aceita entrega manual.");
+        }
+
+        if ($exigirCodigo && $fonte instanceof FonteExigeCodigoNoPdf
+            && $fonte->codigoValidador(\App\Support\Pdf\TextoPdf::de($pdf)) === null) {
+            throw new \RuntimeException('O PDF não traz o código do validador: não é a certidão (é o recibo do pedido?). '
+                .'Só dispense a exigência depois de abrir o PDF e conferir.');
+        }
+
+        $bloco = $mapa['bloco'];
+        unset($bloco['comprovante']);
+        $bloco['comprovante_bytes_base64'] = base64_encode($pdf);
+
+        // Tira o pedido do alcance do sweep enquanto entrega, e garante que o arquivo arquivado
+        // seja o que o operador trouxe (o `finalizar()` reaproveita `arquivo_path` quando existe).
+        $pedido->update(['proxima_verificacao_em' => now()->addHour(), 'arquivo_path' => null]);
+
+        Log::warning('CertidaoPedido: entrega MANUAL', [
+            'pedido' => $pedido->id, 'tipo' => $pedido->tipo, 'exigiu_codigo' => $exigirCodigo,
+            'protocolo' => ((array) ($pedido->correlacao ?? []))['numero_pedido'] ?? null,
+        ]);
+
+        $this->finalizar($pedido, $fonte, $bloco, $exigirCodigo);
+    }
+
+    /**
+     * O código que prova a autenticidade do PDF já arquivado ({@see FonteCodigoNoPdf}), ou null.
+     *
+     * Null quando a fonte não tem código, quando não há arquivo ou quando a leitura falha — e, para
+     * a fonte que EXIGE o código ({@see FonteExigeCodigoNoPdf}), null significa "não entregar".
+     */
+    private function codigoDoPdf(FonteDuasEtapas $fonte, ?string $arquivoPath): ?string
     {
         if (! $fonte instanceof FonteCodigoNoPdf || $arquivoPath === null) {
-            return $bloco;
+            return null;
         }
 
         try {
             $disco = \Illuminate\Support\Facades\Storage::disk('local');
 
             if (! $disco->exists($arquivoPath)) {
-                return $bloco;
+                return null;
             }
 
             $codigo = $fonte->codigoValidador(\App\Support\Pdf\TextoPdf::de((string) $disco->get($arquivoPath)));
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao extrair código do validador do PDF', [
+                'tipo' => $fonte->chave(), 'arquivo' => $arquivoPath, 'erro' => $e->getMessage(),
+            ]);
 
-            if ($codigo === null) {
-                // Documento entregue SEM o código não é erro de entrega, mas é sinal: ou o cartório
-                // mudou o layout, ou veio um PDF que não é o que esperamos.
-                Log::warning('Certidão entregue sem código de validador no texto do PDF', [
-                    'tipo' => $fonte->chave(), 'arquivo' => $arquivoPath,
-                ]);
+            return null;
+        }
 
-                return $bloco;
-            }
+        if ($codigo === null && ! $fonte instanceof FonteExigeCodigoNoPdf) {
+            // Fonte que entrega mesmo sem o código: não é erro de entrega, mas é sinal — ou a
+            // origem mudou o layout, ou veio um PDF que não é o que esperamos.
+            Log::warning('Certidão entregue sem código de validador no texto do PDF', [
+                'tipo' => $fonte->chave(), 'arquivo' => $arquivoPath,
+            ]);
+        }
 
+        return $codigo;
+    }
+
+    /**
+     * Carimba no bloco o código já extraído e confere na origem.
+     *
+     * Roda DEPOIS do arquivamento e DEPOIS do `enriquecerBloco()` de propósito: o enriquecimento
+     * reescreve `identificadores` do zero, e carimbar antes perderia o código.
+     *
+     * Best-effort: a conferência na origem não segura a entrega de um documento que já provou ser
+     * o que é (o código está nele).
+     */
+    private function carimbarCodigoDoPdf(FonteDuasEtapas $fonte, array $bloco, ?string $arquivoPath, ?string $codigo): array
+    {
+        if (! $fonte instanceof FonteCodigoNoPdf || $codigo === null) {
+            return $bloco;
+        }
+
+        try {
             // `certidao_codigo` é a coluna que as outras certidões do motor já usam (e que
             // `concluir()` persiste no pedido). Os `identificadores` são o que o card mostra.
             $bloco['certidao_codigo'] ??= $codigo;
@@ -615,7 +841,7 @@ class CertidaoPedidoService
 
             $bloco = $this->conferirNaOrigem($bloco, $codigo, $fonte->chave());
         } catch (\Throwable $e) {
-            Log::warning('Falha ao extrair código do validador do PDF', [
+            Log::warning('Falha ao conferir o código do validador na origem', [
                 'tipo' => $fonte->chave(), 'arquivo' => $arquivoPath, 'erro' => $e->getMessage(),
             ]);
         }

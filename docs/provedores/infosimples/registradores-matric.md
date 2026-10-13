@@ -7,6 +7,10 @@ tags: [provedor, infosimples, registradores, imovel, contrato]
 
 # Contrato — `registradores/matric/*` (RI Digital do ONR)
 
+> 🔴 **Em substituição por robô próprio** (sem fallback para cá): spec em
+> [`onr/robos-matricula-certidao.md`](../onr/robos-matricula-certidao.md). Este contrato segue valendo
+> até a F5 de lá.
+
 > **Origem:** página do painel autenticado da InfoSimples, colada pelo Felipe em **2026-08-10**,
 > mais os smokes pagos do mesmo dia. Autoridade sobre parâmetro — o catálogo bruto
 > ([`catalogo.md`](catalogo.md)) serve só para localizar slug.

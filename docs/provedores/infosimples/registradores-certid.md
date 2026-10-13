@@ -1,11 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-08-12
+atualizado: 2026-10-08
 owner: Claude
 tags: [provedor, infosimples, registradores, certidao, contrato]
 ---
 
 # Contrato — `registradores/certid/*` (Certidão Digital, RI Digital do ONR)
+
+> 🔴 **Em substituição por robô próprio** (sem fallback para cá): spec em
+> [`onr/robos-matricula-certidao.md`](../onr/robos-matricula-certidao.md). Este contrato segue valendo
+> até a F5 de lá.
 
 > **Origem:** páginas do painel autenticado da InfoSimples, coladas pelo Felipe em **2026-08-12**.
 > Autoridade sobre parâmetro — o catálogo bruto ([`catalogo.md`](catalogo.md):749-751)
@@ -293,7 +297,43 @@ fora do ar) da visualização.
 ⚠️ Cada verificação custa **R$ 0,20** e não gasta emolumento, então repetir é seguro para o
 emolumento e não para a conta da InfoSimples: agendar em horário útil, não em laço curto.
 
-### ✅ O PRONTO: `200`, e o PDF é o próprio `site_receipt`
+### 🔴 `200` NÃO prova que o PDF é a certidão (2026-10-08, pedido #85)
+
+O cartório pode anexar ao pedido o **próprio recibo** antes da certidão. No 1º RI de
+Dourados/MS (`P26100250427D`), 31 min depois do protocolo, o `certid/download` deixou de responder
+`612 Em Aberto` e passou a responder `200` com o `site_receipt` apontando para um PDF de **1 página**
+gerado pelo sistema do cartório (iText): "Pedido de Certidão", código e senha de acompanhamento no
+site do cartório, nenhum link do validador. Duas chamadas de conferência ainda depois (R$ 0,40)
+devolveram o mesmo recibo. A forma da resposta é **idêntica** à do pronto abaixo — nada no JSON
+distingue um do outro.
+
+🔴 **E o recibo NÃO sai do lugar quando a certidão é emitida.** O acompanhamento público do
+cartório (`1ridourados-ms.sistemaasgard.com.br/api/public/site/acompanhamento/CERTIDAO/NORMAL/{código}/{senha}`,
+código/senha impressos no recibo) dizia `FINALIZADO` — "Certidão emitida pelo Processamento
+Automático - ONR", NF enviada às 13:15 (Brasília) — e o `certid/download` seguia devolvendo o
+MESMO recibo às 13:30, 14:01, 14:32 e 14:39. Com o protocolo externo que o cartório mostra
+(`S26100270024D`) o `200` também traz o mesmo recibo.
+
+✅ **Causa provada (17h32, download manual no portal):** o pedido tem **dois anexos desde 11h37**
+na tela "Meus pedidos" — `S26100270024D_52444573.pdf` (o recibo, 1 página) e
+`S26100270024D_52444574.pdf` (a certidão: 2 páginas, "CERTIDÃO DE INTEIRO TEOR… Matrícula 19.097",
+validador `86X33-P6XAX-ADGT5-VLF95` nas duas). A certidão foi criada 11h37:19, **antes** do recibo.
+O `certid/download` devolve só o **primeiro** anexo da linha — não era atraso de ninguém. Chamado
+aberto na InfoSimples; até a correção, cartório que anexa recibo exige `certidoes:entregar-manual`
+(o 2º aviso do motor, no prazo vencido, diz quando).
+
+**A regra:** só é certidão o PDF que traz o link `assinador-web.onr.org.br/docs/{código}` (a
+certidão verdadeira o traz em todas as páginas; o recibo não). Sem ele, `200` = **ainda em
+emissão**. No código: `FonteExigeCodigoNoPdf` — o `CertidaoPedidoService` retém o PDF em
+`retidos/{pedido}/`, segue conferindo e avisa a equipe — na primeira retenção e, de novo, quando o
+prazo do cartório vence ainda só com o provisório.
+
+**Saída quando o automático não alcança:** baixar a certidão no RI Digital (conta PJ → Meus pedidos)
+e rodar `php artisan certidoes:entregar-manual {pedido} {pdf}` — mesmo caminho da entrega automática
+(card, Meus Arquivos, registro, e-mail, WhatsApp, webhook), mesma exigência do link do validador;
+`--sem-codigo` só depois de abrir o PDF e conferir.
+
+### ✅ O PRONTO: `200`, e o PDF é o próprio `site_receipt` — quando traz o link do validador
 
 Mesmo pedido, 6 h 18 min depois (11h34 BRT):
 

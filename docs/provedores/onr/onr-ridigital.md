@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-25
+atualizado: 2026-10-08
 owner: OficialData
 tags: [plataforma, rpa, onr, ridigital, busca-de-bens]
 ---
@@ -743,6 +743,17 @@ Artefatos binários (a especificação do Web Service e o manual da PNB) ficam e
 
 ## 8. Log
 
+- **2026-10-08 (inteiro teor em emissão, lote 888)** — três leituras erradas da tela corrigidas:
+  o contador grande mirava a próxima conferência automática ("29m") e a cliente leu como prazo
+  (agora mira o prazo do cartório/fechamento; a conferência fica só na trilha); o card em
+  `EM_EMISSAO` nascia fechado (abre quando há painel de acompanhamento); o histórico dizia
+  "Finalizado · Concluída às" (agora "Em emissão · Aguardando a origem · Previsão"). Testes em
+  `AcompanhamentoPedidoTest`.
+- **2026-09-29 (bloqueio com botão do suporte)** — a cotação bloqueada devolve também `aviso`
+  (`CaixaOnr::aviso()`: título, texto, `acao_label`, `acao_url` do WhatsApp do suporte com a
+  conversa já contextualizada). A tela desenha caixa vermelha com o botão "Falar com o suporte" na
+  linha do imóvel e no motivo embaixo do Consultar/Executar, em vez da frase corrida. `error` e
+  `CaixaOnr::MENSAGEM` seguem iguais (gate do `/executar` e fallback).
 - **2026-09-25 (venda recusada sem caixa)** — `CaixaOnr`: quando o saldo DERIVADO do `ridigital`
   (marco − ledger) fica abaixo do emolumento cotado, matrícula, certidão de inteiro teor e pesquisa
   prévia recusam a venda (`FonteVendaBloqueada`) e a cotação da tela (`preco-cartorio`) devolve

@@ -10,6 +10,11 @@ use App\Services\Consultas\CertidaoPedidoService;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+beforeEach(function () {
+    // Isola o preço da fonte do piso comercial por categoria, coberto na suíte de preços.
+    config()->set('advocacia.preco_gratuito_por_categoria.certidoes', 0);
+});
+
 /**
  * Estorno do pedido de certidão de 2 etapas (2026-07-31).
  *

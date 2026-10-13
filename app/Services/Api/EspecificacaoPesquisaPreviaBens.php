@@ -58,13 +58,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
 
     public function orgao(): array
     {
-        $marca = (array) config('orgaos.marcas.onr', []);
-
-        return [
-            'nome' => (string) ($marca['nome'] ?? 'Operador Nacional do Registro (ONR)'),
-            'site' => is_string($marca['site'] ?? null) ? $marca['site'] : null,
-            'logo' => is_string($marca['logo'] ?? null) ? $marca['logo'] : null,
-        ];
+        return \App\Support\RegistroImoveisApresentacao::marca();
     }
 
     /**
@@ -159,7 +153,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
             ['caminho' => 'provisorio', 'tipo' => 'boolean', 'descricao' => '`true` quando ainda há respostas pendentes na origem. O resultado pode mudar.'],
             ['caminho' => 'confianca', 'tipo' => 'string', 'descricao' => 'Sempre `INDICIO`. A prévia não confirma titularidade.'],
             ['caminho' => 'total_registros', 'tipo' => 'integer', 'descricao' => 'Quantidade de ocorrências encontradas nas matrículas.'],
-            ['caminho' => 'protocolo', 'tipo' => 'string', 'descricao' => 'Protocolo do ONR. Pode ser diferente do protocolo de acompanhamento recebido no POST.', 'nulo' => true],
+            ['caminho' => 'protocolo', 'tipo' => 'string', 'descricao' => 'Protocolo do serviço de registro de imóveis. Pode ser diferente do protocolo de acompanhamento recebido no POST.', 'nulo' => true],
             ['caminho' => 'data_pesquisa', 'tipo' => 'string (ISO 8601)', 'descricao' => 'Quando a origem executou a busca.', 'nulo' => true],
             ['caminho' => 'uf', 'tipo' => 'string(2)', 'descricao' => 'UF efetivamente pesquisada.', 'nulo' => true],
 
@@ -248,7 +242,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'Cada pedido pesquisa um estado. Para pesquisar em outro, faça um novo pedido, com cobrança separada.',
-                    'Confira o valor no orçamento antes de iniciar. O preço é o emolumento do cartório mais a margem do seu plano.',
+                    'Confira o valor no orçamento antes de iniciar. O preço é o emolumento do cartório mais a taxa fixa do canal API; acordos vigentes prevalecem.',
                     'O Maranhão está fora da venda: a origem devolve emolumento R$ 0,00, que é preço desconhecido, não gratuito.',
                 ],
             ],
@@ -256,7 +250,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'titulo' => 'Quando o resultado ainda é provisório',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'Se `provisorio` ou `cobertura.retries_pendentes` vier `true`, o ONR ainda tem respostas pendentes. Não trate esse resultado como nada consta definitivo, mesmo sem registros.',
+                    'Se `provisorio` ou `cobertura.retries_pendentes` vier `true`, o serviço de registro de imóveis ainda tem respostas pendentes. Não trate esse resultado como nada consta definitivo, mesmo sem registros.',
                     'Se `cobertura.leitura_parcial` vier `true`, nem todos os dados da origem foram lidos. Marque o resultado como incompleto do seu lado.',
                 ],
             ],
@@ -323,21 +317,11 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
         $out = [];
         foreach ((array) config('rpa.onr.ufs_com_cobertura', []) as $uf) {
             $uf = (string) $uf;
-            // Preço vem de `precoPara()`, o MESMO método que a venda usa. Uma tabela paralela aqui
-            // divergiria em silêncio, e o cliente veria na doc um valor diferente do da fatura.
-            //
-            // 🔴 `$contexto` (com `user_id`) tem de chegar até aqui: `MargemOnrResolver::paraAlvo`
-            // resolve a margem pelo TIER do comprador, e sem `user_id` devolve `PADRAO_PCT` (25%,
-            // o mais caro). Na área logada nós sabemos quem está olhando — omitir seria publicar
-            // preço de outro tier para quem paga menos.
-            $out[$uf] = $fonte !== null && method_exists($fonte, 'precoPara')
-                ? $fonte->precoPara(array_merge($contexto, [
-                    'uf' => $uf,
-                    // Mesma razão do `EspecificacaoApiBase::precos()`: página de API publica preço
-                    // de API. O canal vence o tier no `MargemOnrResolver`, então sem esta chave o
-                    // card mostraria os 5% do Corporativo onde a fatura cobra os 10% do canal.
-                    'canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API,
-                ]))
+            $alvo = array_merge($contexto, ['uf' => $uf, 'canal' => 'api']);
+            $out[$uf] = $fonte !== null && $fonte->precoPara($alvo) !== null
+                ? app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->precoDe(
+                    (string) $this->chaveFonte(), $alvo, isset($contexto['user_id']) ? (int) $contexto['user_id'] : null,
+                )
                 : null;
         }
 

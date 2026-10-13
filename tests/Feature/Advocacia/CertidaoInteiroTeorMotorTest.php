@@ -113,7 +113,9 @@ it('arquiva o PDF quando a certidão fica pronta', function () {
             ]]], 200);
         }
 
-        return Http::response('%PDF-1.4 fake', 200, ['Content-Type' => 'application/pdf']);
+        // A certidão VERDADEIRA traz o link do validador do ONR; PDF sem ele é retido como
+        // provisório (pedido #85 — ver CertidaoDocumentoProvisorioTest).
+        return Http::response(pdfComValidador('JEYHQ-AM7UC-JC75G-9VYYL'), 200, ['Content-Type' => 'application/pdf']);
     });
 
     app(CertidaoPedidoService::class)->verificar($pedido->fresh());

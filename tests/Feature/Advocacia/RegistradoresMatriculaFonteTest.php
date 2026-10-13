@@ -54,14 +54,13 @@ it('cobra emolumento cotado, execução e taxa vigente ao centavo', function () 
     $this->mock(\App\Services\Consultas\Cartorio\CotacaoRiDigital::class)
         ->shouldReceive('emolumento')->andReturn(23.08);
 
-    config(['planos.onr.taxas.registradores_matricula' => 15,
-        'planos.onr.descontos.free' => 0]);
+    config(['planos.onr.taxas.registradores_matricula' => 20]);
     $this->mock(\App\Services\Admin\ComercialParametroService::class)
         ->shouldReceive('valor')->with('custo_api_repasse_cartorio', 0.48)->andReturn(0.48);
 
-    // Contrato vigente de 09/10: sem usuário, taxa do Gratuito; 23,08 + 0,48 + 15 = 38,56.
+    // Contrato vigente de 10/10: sem usuário, taxa do Gratuito; 23,08 + 0,48 + 20 = 43,56.
     // Fixar os parâmetros evita herdar configuração/cache de outras sessões de teste.
-    expect($this->fonte->precoPara(alvoImovelFonte()))->toBe(38.56);
+    expect($this->fonte->precoPara(alvoImovelFonte()))->toBe(43.56);
 });
 
 it('não se aplica só por ter CNPJ — o alvo é o imóvel', function () {

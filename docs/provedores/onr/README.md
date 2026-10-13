@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-09
+atualizado: 2026-10-11
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -17,7 +17,8 @@ tags: [provedor, origem, onr]
 - [f4-f5-multi-uf-e-qualificada](f4-f5-multi-uf-e-qualificada.md): contrato/contexto técnico existente; observar sua data.
 - [onr-ridigital](onr-ridigital.md): contrato/contexto técnico existente; observar sua data.
 - [pesquisa-previa-arquitetura](pesquisa-previa-arquitetura.md): contrato/contexto técnico existente; observar sua data.
-- [pesquisa-previa-escala](pesquisa-previa-escala.md): robustez e escala da Pesquisa Prévia para a API (lote 889, 2026-10-08).
+- [robos-matricula-certidao](robos-matricula-certidao.md): **spec** dos robôs próprios de visualização de matrícula e certidão de inteiro teor (sem InfoSimples), fases F0–F5 e tempos.
+- [robos-matricula-certidao-plano](robos-matricula-certidao-plano.md): **plano** F0 · F1 · F2a (conferência própria), tarefa por tarefa — começar pela Task 1.
 
 ## Contrato e autoridade
 
@@ -82,6 +83,25 @@ ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredur
 órfãos segue pendente. O protocolo próprio já está ativo. Sessão caída exige restauração
 assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
+
+## Preços ONR vigentes — 10/10/2026
+
+- [x] Taxas fixas por canal, sem desconto por volume ou plano nas três fontes registrais.
+Autoridade: `PrecoOnr`, `planos.onr.taxas` e `api.onr_taxas`.
+
+| Canal | Pesquisa Prévia | Visualização | Inteiro Teor |
+|---|---:|---:|---:|
+| API padrão | R$ 5 | R$ 10 | R$ 15 |
+| Tela — todos os planos padrão | R$ 15 | R$ 20 | R$ 25 |
+
+Somar emolumento e execução aplicável. Cartórios não consomem cotas ordinárias.
+Removidos descontos automáticos por plano, isenção Comercial e cálculo por volume mensal.
+Condições negociadas explícitas e Corporativo legado assinado permanecem preservados.
+Pedidos já aceitos mantêm a condição congelada; a compatibilidade histórica não concede desconto a pedidos novos.
+
+Orçamento, débito e contexto usam a mesma regra. API congela a condição no alvo; pedidos anteriores
+com `_margem_onr_pct` preservam o percentual já aceito. Histórico/documentos já pagos não são recalculados.
+
 ### Inteiro teor — conferência própria ativa em 10/10/2026
 
 Provider `rpa_ridigital_certidao`, separado da visualização. A lista tem uma linha por pedido;
@@ -127,11 +147,25 @@ pela árvore; o HEAD só a terá quando esse trabalho for commitado.
 
 ## Log
 
+- 2026-10-11 — Preferência final do R3: pesquisa prévia em cartório marcada por padrão, UF conhecida sugerida. Opção recolhida permite desmarcar e enviar lista vazia, sem pedido à origem nem emolumentos/taxas. Orçamento mantém valores separados; sem UF conhecida a tela exige escolher estado ou desmarcar. Contrato, preço por UF, gates e execução ONR preservados; validação local/sintética, sem chamada à origem.
+
+- 2026-10-10 — [x] Apresentação comercial neutra dos serviços registrais: textos, erros antigos/novos, logos, monogramas e IDs de cobertura sem marca ONR/RI Digital. Slugs públicos do catálogo neutros, com redirecionamento dos antigos; chaves internas e documentos oficiais/provas preservados. Testes direcionados e revisão pública desktop/celular claro/escuro, sem chamada paga.
+
 - 2026-10-10 — Memória de retomada e frontmatter da spec/plano sincronizados com a matrícula ativa; plano original identificado como histórico, sem declarar conclusão de inteiro teor ou varredura de órfãos.
+
+- 2026-10-10 — Inteiro Teor adicionado ao material Marvin como planejamento, não liberado nesta oferta: cobertura de origem em municípios das 27 UFs, 23 com preço medido e quatro sob orçamento. Totais desde incluem taxa R$10 e execução vigente; memória da medição no ledger e snapshot privado.
+
+- 2026-10-10 — PDF Marvin inclui planejamento da Visualização: cobertura de origem em municípios de 27 UFs (snapshot 30/08), totais mínimos por UF (emolumentos 25/09 + taxa/execução efetivas), sem anunciar liberação da integração nesta oferta. Mapa distingue Prévia e Visualização; limites e resposta ilustrativa adicionados. Não altera o estado técnico dos conectores; evidências locais no ledger.
+
+- 2026-10-10 — Revisão do PDF Marvin: três páginas (capa de parecer, mapa, tabela), 25 estados + DF disponíveis para pedidos e MA indisponível; cobertura por cartório ressalvada. Todos os preços por UF conferidos no catálogo da conta, sem novas chamadas à origem; ledger atualizado.
+
+- 2026-10-10 — Material de integração Marvin/NSIGHTS entregue em PDF A4 de quatro páginas, somente Pesquisa Prévia: R$5 + emolumento, exemplos do catálogo e leitura dos campos de cobertura. Expansão para outras APIs apenas futura, sem novas condições por volume; evidência sem consulta paga no ledger.
 
 - 2026-10-09 — Felipe autorizou a substituição: portões Node/Laravel ativos, `registradores_matricula` resolve emissão e conferência para `rpa_ridigital_vm`; imagem `l`, cache em app/workers/scheduler e workers renovados. Nenhum novo gasto; varredura geral de órfãos permanece pendente.
 
 - 2026-10-09 — Revisão pré-rollout: removido fallback implícito do resolver na emissão/conferência quando o portão próprio está ativo; 46 testes Laravel/132 asserts passaram. Teste de preço alinhado à regra comercial já vigente, sem alterar preço. R$ 0 adicional; ativação geral permanece pendente.
+
+- 2026-10-09 — [x] Taxas fixas ONR por canal e descontos de tela aplicados; Comercial sem taxa de serviço, cobertura provisória de 15% e R$0,10 operacional. Orçamento, cobrança, docs/PDF e admin sincronizados; validação sem pedido pago no ledger.
 
 - 2026-10-09, 22h25–22h29 BRT — Prova única autorizada: VM031262861, pedido #88/lote 915, matrícula 4593 Aiuruoca/MG; R$ 9,45 debitados, um captcha CapSolver v2. PDF entregue e arquivado. Recuperação da resposta sem protocolo ajustada com fakes, sem repetir emolumento; portões normais permanecem fechados.
 
@@ -140,6 +174,18 @@ pela árvore; o HEAD só a terá quando esse trabalho for commitado.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 
 - 2026-10-07 — Saldos separados conferidos: pessoal R$ 20,46, PJ R$ 76,92; pedido MG #15 abandonado pelo usuário sem protocolo/débito, reserva zerada ([ledger](smokes.md)).
+
+- 2026-10-08 — Atalho por matrícula na etapa Alvos passa a escolher visualização ou inteiro teor antes do handoff; contratos e conectores preservados. Validação local sem consulta externa registrada no ledger.
+
+- 2026-10-08 — 🔴 Certidão de inteiro teor: `200` do `certid/download` com o RECIBO do cartório (1º RI de Dourados/MS, pedido #85) foi entregue como certidão. Agora só conclui PDF com o link do validador (`FonteExigeCodigoNoPdf`); sem ele retém em `retidos/{pedido}/`, segue conferindo e avisa a equipe. API: em emissão `/documento` nunca serve arquivo. Contrato corrigido em [registradores-certid](../infosimples/registradores-certid.md). Matrícula (visualização) fica sem a trava: o extrator atual não lê o carimbo "SOLICITADO POR", e não há caso de recibo nela.
+- 2026-10-08 — Pedido #85: o cartório FINALIZOU ~13h15 e o `certid/download` seguiu no recibo até 14h39 (5 conferências). Entrou `certidoes:entregar-manual` (baixar no portal e entregar pelo caminho normal, com a mesma prova) e o 2º aviso à equipe quando o prazo do cartório vence só com o provisório.
+- 2026-10-08 — Causa do #85 provada: o pedido tinha 2 anexos desde 11h37 (recibo + certidão); o `certid/download` da InfoSimples só devolve o primeiro. Certidão baixada no portal e entregue por `certidoes:entregar-manual` (17h33).
+- 2026-10-08 — Spec dos robôs próprios de matrícula e certidão ([robos-matricula-certidao](robos-matricula-certidao.md)): sem fallback, escopo do que vendemos (expansão e cadeia dominial registradas), navegador no `rpa-onr`; F1 = conferência própria (corrige o 1º anexo).
+- 2026-10-08 — Histórico de tempos conferido no banco: cinco visualizações entregues, mediana 2 min 3 s; inteiro teor #85 distingue criação do PDF, finalização no portal e entrega ao cliente. Segundo pedido #87 ainda sem conferência às 19h27 BRT. Evidências e limites no [ledger](smokes.md); agregados em [Tempo por fonte](../../plataforma/camada-consultas/tempo-por-fonte.md).
+
+- 2026-10-10 — Taxas API 5/10/15 e tela 15/20/25, sem descontos automáticos; testes de orçamento/cobrança e acordos aprovados.
+
+- 2026-10-10 — [x] Frontend alinhado às taxas fixas API 5/10/15 e tela 15/20/25: admin sem desconto/isenção automática, regras compartilhadas de planos com valores de config, consumo sem promessa de faixa por volume, guia com trial de 7 dias aprovado sem saldo. 25 testes da tabela/admin e planos vigentes aprovados; suítes de admin geral e consumo aprovadas. Cinco expectativas antigas em PlanosViewTest divergem da oferta vigente (cotas, cards, armazenamento e API).
 
 - 2026-10-10 — Retomada do inteiro teor: correções de leitura parcial/chave e download autenticado
   do anexo confirmado validadas em 140 testes Node; publicação/ativação seguem pendentes.
@@ -164,3 +210,11 @@ pela árvore; o HEAD só a terá quando esse trabalho for commitado.
   do conferente real; testes sem chamada ao robô de produção; chave do anexo mascarada em log, `erro`
   e `ri:certidao-conferir`; `52444573.pdf` entra no desempate sem prova; guard de render restrito às
   diretas que só conferem; rótulo da direta corrigido no commit. R$ 0, sem chamada à origem.
+
+## Integração com o relatório de imóvel — 11/10/2026
+
+O prazo técnico de 60 minutos do relatório não encerra emissão nem autoriza devolver emolumento pago. O relatório acompanha o mesmo lote a cada 15 minutos após atraso/ambiguidade. Falha interna devolve somente a parte de serviço identificável; emolumento fica em reconciliação com intenção/protocolo/ledger. Ausência de protocolo não comprova ausência de débito. Conferência financeira final continua assistida, sem repetir ato pago. Ver `docs/produtos/relatorios/r2-compra-imovel.md` e ledger de validação local em `smokes.md`.
+
+### Reconciliação dos relatórios — implementação de 11/10/2026
+
+`relatorios:reconciliar-cartorio` acompanha evidências locais do mesmo pedido e arquivo privado. Ausência de protocolo/timeout não prova ausência de débito. Falha após envio fica em intervenção; recusa explicitamente antes do ato grava `vm_fase=recusado_sem_ato`. Documento tardio é entregue sem nova compra, inclusive após estorno sem recobrança. Reembolso real exige confirmação administrativa e comprovante pertencente à conta, com valor limitado ao restante e hash idempotente; ver runbook em [Relatórios](../../produtos/relatorios/README.md#salvaguardas-em-implementação--11102026). Sem emissão/solver novo nesta etapa.
