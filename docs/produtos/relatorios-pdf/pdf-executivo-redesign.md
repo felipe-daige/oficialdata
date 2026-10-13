@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-23
+atualizado: 2026-10-09
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
@@ -10,6 +10,61 @@ tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 **Branch:** `feat/pdf-padrao-danfe`
 **Escopo:** layout base `resources/views/reports/` + partials. Afeta **Consulta Lote** e **Dossiê Participante**.
 **Fora de escopo:** standalone Clearance (`clearance/pdf/relatorio.blade.php`) e BI Catálogo (`bi/catalogo-itens-pdf.blade.php`) — não migram nesta fase. **→ Migrados em 2026-06-24, ver "Atualização 2026-06-24 (3)".**
+
+## Estado atual — padrão parecer em todos os PDFs (2026-10-07)
+
+Decisão do Felipe depois do R1: a identidade do parecer vale para **todos** os PDFs do
+`reports.layout`; a **capa** só para documento entregue a terceiro.
+
+- [x] **Inter embutida** (`public/binary_files/fonts/`, famílias `Inter`, `InterSemi`, `InterXB`
+  por `ParecerPdf::fontesCss()`). `PdfReport::comFontes` libera chroot e cache em `storage/fonts`
+  e recria o `FontMetrics` (sem isso o 1º PDF de cada processo perdia a `InterXB`).
+- [x] **Cabeçalho** fino: caixa navy `#061122` com o símbolo, nome em Inter ExtraBold, título ao
+  lado, hairline clara. **Rodapé de uma linha** com "N / total" (evento `end_document` do dompdf,
+  registrado pelo script do `_footer`; `page_script` direto via total = 1).
+- [x] **QR saiu do rodapé** (comia 1/5 da folha) para um **fecho** único ao fim
+  (`partials/_fecho`), quando a view declara `rodape_hash`.
+- [x] Título de seção forte sobre o papel com régua navy, nunca órfão; quem pinta o título com
+  fundo inline continua com texto branco. Linha de `.table` não quebra entre páginas.
+- [x] **Capa opcional** (`@section('capa')` + `partials/_capa-parecer`): página 1 sem margem,
+  cabeçalho, rodapé e numeração a partir da 2. Usam: R1 e **resultado da consulta**
+  (`consulta-lote`, que perdeu o `_cabecalho` próprio; o alcance da pesquisa abre a página 2).
+- [x] `.pdf-documento` virou `inline` (o `inline-block` subia o número acima do rótulo).
+- [x] Capa nos dossiês (participante, cliente, lotes, investigação) e no processo individual
+  (`reports/dossie/_capa`: selo = score com a cor de risco). Página 1 sem cabeçalho/rodapé graças
+  a um bloco vazio em fluxo depois da capa — sem ele o rodapé fixo aparecia na capa.
+- [ ] Varredura visual dos demais PDFs (conferidos até aqui: R1, consulta, dossiê de
+  participante, listagem de clientes).
+
+
+
+- [x] Corpo compartilhado em **11 pt**, tabelas em **10 pt** e apoio a partir de **9 pt**.
+- [x] Consultas, dossiês e partials compartilhados usam a escala em pontos; capa e margem do
+  rodapé foram ajustadas para acomodar o texto maior. Não reduzir fonte para caber na folha.
+- [x] CPF/CNPJ renderizados por `components/documento-pdf.blade.php`: `Documento::formatar`,
+  máscara brasileira, zeros iniciais e CNPJ alfanumérico preservados, sem quebra no identificador.
+  Documentos já mascarados são preservados; números de protocolo não recebem máscara de CPF.
+- [x] Listas PDF de clientes e participantes agrupam os dados em quatro colunas legíveis,
+  mantendo cadastro, relação fiscal, movimentação, regularidade e última consulta.
+
+Desde 2026-10-07, o PDF compartilhado usa Inter embutida, com DejaVu Sans como fallback.
+PDFs permanecem claros para leitura/impressão, independentemente do tema do navegador.
+A escala abaixo atualiza o padrão; as seções datadas posteriores registram as decisões históricas.
+Templates especializados que declaram tipografia própria continuam exigindo validação individual.
+
+Validação: testes de consultas/dossiês/listas e documento, mais raster e extração textual de PDFs
+fictícios (incluindo `012.345.678-90`, `00.123.456/0001-99` e texto extenso multipágina).
+Duas falhas anteriores de `PdfMarcaDaguaTest` reproduzidas também com o layout original:
+política do plano Essencial e requerimento TJSP sem layout compartilhado. Não decorrem desta escala.
+
+## Ficha canônica de empresa e quadro societário — 2026-10-08
+
+- [x] `components/empresa-pdf.blade.php` é a estrutura compartilhada: nome, CNPJ canônico em linha própria, campos cadastrais disponíveis, quadro societário e procedência. `FichaEmpresaPdf` organiza situação, natureza, porte, capital, abertura e endereço sem pesquisar dados novos.
+- [x] `components/quadro-societario-pdf.blade.php` preserva nomes, documentos mascarados, qualificação e data de entrada. Distingue informação não disponível de lista vazia; nenhuma delas comprova ausência de sócios. Texto societário preexistente é preservado.
+- [x] Usam a ficha Essencial, Busca de Bens, Inquilino PJ, consulta pública, participação societária, consulta em lote, dossiês de cliente/participante e empresas encontradas no dossiê investigativo. QSA vem somente do resultado já armazenado; minimização da consulta pública e do Inquilino PF preservada.
+- [x] Nome em 13 pt, dados e tabela em 10 pt, apoio em 9 pt; campos e linhas societárias não se dividem entre páginas, sem truncar nomes extensos. PDF permanece claro independentemente do tema da interface.
+
+Validação: 218 testes/909 asserções, Pint e render da ficha investigativa; revisão raster de Essencial e Busca de Bens reais. Os cinco PDFs prontos do usuário 1 foram substituídos no mesmo caminho, com backups privados em `backups/relatorios-user1-visual-20261008-065907/`. Preservados emissão, protocolo, leitura, parecer, anexos e cobrança; somente a contagem de páginas foi atualizada. Sem consultas externas. Nenhuma interface web alterada nesta padronização; a revisão visual refere-se ao PDF claro.
 
 ## Objetivo
 
@@ -38,20 +93,19 @@ Cores: **fonte única = `App\Support\Reports\ReportTheme`** (não redefinir hex 
 
 | Token | Valor |
 |---|---|
-| Base font | 9px DejaVu Sans, tinta `#111827`, line-height 1.4 |
+| Base font | 11pt DejaVu Sans, tinta `#111827`, line-height 1.5 |
 | Rampa tinta | `#111827` / `#374151` / `#6b7280` / `#9ca3af` |
 | Hairline | `#e5e7eb` · zebra `#f9fafb` |
 | Acento estrutural | slate `#1f2937` (barra de seção, régua header) |
 | Marca (wordmark) | navy `#1e4679` — cor da âncora da logo (amostrada do PNG); usada **só** no wordmark "OficialData" do header |
 | Status | `ReportTheme::OK #047857` · `ALERTA #d97706` · `IRREGULAR #dc2626` · `NEUTRO #9ca3af` · `OUTRO #374151` |
-| Mono | DejaVu Sans Mono — CNPJ / chave / CFOP / CST |
+| Identificadores | CPF/CNPJ: `documento-pdf`, sans 10pt sem quebra; chave/CFOP/CST: DejaVu Sans Mono |
 
-Escala de tipo:
-- Título do doc (header): 13px bold slate, caixa-alta, `letter-spacing .04em`
-- Label da barra de seção: 9px bold branco, caixa-alta, `letter-spacing .1em`
-- KPI: label 7px caixa-alta `#9ca3af` · valor 13px bold tinta
-- Tabela: th 7.5px caixa-alta `#6b7280` · td 8px `#374151`
-- kv: k 7px caixa-alta `#9ca3af` · v 8.5px tinta
+Escala atual:
+- Corpo: 11 pt; valores principais: 11–13 pt.
+- Rótulos/apoio: 9–10 pt, com contraste suficiente para impressão.
+- Tabelas: cabeçalhos 9 pt, células 10 pt.
+- CPF/CNPJ: 10 pt, pontuação canônica, sem quebra nem tracking adicional.
 
 ## Chrome
 
@@ -430,3 +484,25 @@ PDF + Support + RelatorioProcessoPdf: **109 verdes**.
 - [x] 2026-09-22 — Identificação unificada no topo, sem tabela e sem repetir nome/documento: CPF mostra nome, CPF e UF disponível; CNPJ acrescenta situação cadastral e regime somente quando informados. Resultados originais das fontes preservados.
 
 - [x] 2026-09-23 — Capa documental: título “Relatório de pesquisa documental”, alvo e CPF/CNPJ em destaque, responsável pela emissão, cliente vinculado quando disponível, período real da consulta em horário de Brasília e emissão separados. Escopo agrupado por tema com fontes presentes no relatório/selecionadas; situação de cada fonte permanece nos resultados. Removidos modelo e contagem redundante para alvo único. Processo/assunto não são campos do lote e não são inferidos.
+
+## Downloads de documentos — 2026-10-09
+
+- [x] PDFs gerados/arquivados no produto e na consulta pública usam modal nativo com spinner, bloqueio de repetição por aba e liberação ao receber o arquivo ou em erro/timeout. Links externos dos provedores e visualização (`preview=1`) conservam seu fluxo.
+- `resources/js/downloads.js`, importado pelo runtime compartilhado `motion.js`, delega links de download e gerencia GET/POST nativos; componentes `download-button`, `export-option` e `catalogo-export-option` preservam filtros, senha, seleção e callbacks. Calculadoras usam `begin()`/`finally` no export via blob; dossiê de investigação e seleção em lote usam o mesmo gerenciador.
+- `SinalizarDownload` (middleware global em `bootstrap/app.php`) confirma respostas de arquivo com cookie `od_download_<token>` exclusivo, sem dados privados. Outro download/aba não encerra o modal atual. Erros HTML liberam a UI; fallback de 260 s preserva a recuperação quando não há resposta. Cookie indica início da transferência, como no protocolo anterior.
+- Validação: 37 testes/123 asserções em `DownloadSpinnerTest` + `AtualizacaoJudicialControllerTest` (inclui sinal na pilha HTTP, componentes e nominais), `node tests/Frontend/downloads.test.mjs` (bundle/CSS reais, rede sintética; repetição, GET/POST, erro, retomada, troca de conteúdo SPA e tema em 1440/390 px claro/escuro), build e revisão das quatro capturas do modal.
+
+## Log de progresso
+
+- [x] 2026-10-09 — Conferência de completude dos dois Rating Premium PF: 27 páginas originais mapeadas e 374 verificações de conteúdo; restaurados avisos legais integrais e descrições dos indicadores antes resumidos. PDFs substituídos nos mesmos caminhos privados (12/11 páginas), com backup da edição anterior e ledger `auditoria-completude.json`; revisão raster e limites de página aprovados.
+
+- [x] 2026-10-09 — Dois PDFs Rating Premium PF fornecidos pelo usuário recriados como documentos OficialData em A4 (11 e 10 páginas), Inter embutida e texto selecionável; dados e escalas preservados com procedência. Artefatos e gerador privados em `assets-privados/rating-redesign-20261009/`; conferência visual por raster e extração textual, sem alteração de UI ou consultas externas.
+
+- 2026-10-09 — Downloads centralizados com modal/spinner, bloqueio de cliques repetidos e sinal exclusivo por resposta; PDF simples de cálculo passa a discriminar os valores nominais.
+
+- 2026-10-03 — PDF de consulta reúne certidões/comprovantes no final, sem links repetidos nos resultados; preserva também links de fontes sem arquivo incorporado.
+
+- 2026-10-03 — Título da capa de consulta centralizado em uma linha, em 20 pt, sem quebra manual; validado em PDF A4.
+- 2026-10-03 — Escala de impressão ampliada no layout, consultas, dossiês e partials; documentos canônicos sem quebra e listas agrupadas para caber em A4. Validado com testes e PDFs fictícios multipágina.
+
+- 2026-10-08 — Relatórios vendáveis Busca de Bens e Inquilino usam capa/miolo do Essencial, com estilos extraídos para reports/relatorio/_parecer-estilos, layout próprio e ParecerPdf para paginação. Dados, regras e avisos preservados; 70 testes/309 asserções aprovados e PDFs fictícios multipágina revisados em raster.

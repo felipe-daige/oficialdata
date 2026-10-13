@@ -10,6 +10,16 @@
     <div>Emitido em: {{ $emitidoEm }}</div>
 @endsection
 
+@section('capa')
+    @include('reports.partials._capa-parecer', [
+        'eyebrow' => 'DOSSIÊ DE INVESTIGAÇÃO',
+        'nome' => $investigacao->nome ?: $investigacao->alvo_documento,
+        'documento' => $investigacao->nome && $investigacao->alvo_documento ? (\App\Support\Documento::formatar((string) $investigacao->alvo_documento) ?? $investigacao->alvo_documento) : null,
+        'selo' => ['rotulo' => 'ACERVO DO CASO', 'valor' => $totais['documentos'].' '.((int) $totais['documentos'] === 1 ? 'documento' : 'documentos'), 'resumo' => $totais['bens'].' bens · '.$totais['processos'].' processos · '.$totais['certidoes'].' certidões'],
+        'meta' => ['Emitido em' => $emitidoEm, 'Natureza' => 'Apoio à investigação, não é certidão'],
+    ])
+@endsection
+
 @section('rodape_nota')
     Documento de apoio à investigação. Reúne o que foi consultado por esta conta e o que o
     cruzamento desses registros sugere — <strong>não é certidão, não prova titularidade e não

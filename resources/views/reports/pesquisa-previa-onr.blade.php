@@ -1,10 +1,10 @@
 @extends('reports.layout')
 
-@section('titulo', 'Pesquisa Prévia de imóveis — ONR')
+@section('titulo', 'Pesquisa Prévia de imóveis — serviço de registro de imóveis')
 @section('rodape_hash', $hashDoc)
 
 @section('meta')
-    <div>Fonte: Pesquisa Prévia — Penhora Nacional de Bens (ONR)</div>
+    <div>Fonte: Pesquisa Prévia — Penhora Nacional de Bens (serviço de registro de imóveis)</div>
     <div>Emitido em: {{ $emitidoEm }}</div>
 @endsection
 
@@ -48,7 +48,7 @@
         <div class="card-slate" style="margin-top:6px;">
             <span style="font-size:8px;">
                 <strong>ISTO NÃO É UMA LISTA DE IMÓVEIS DO PESQUISADO.</strong> O relatório mostra
-                as matrículas em que o CPF/CNPJ <strong>aparece</strong>, e o ONR não qualifica em
+                as matrículas em que o CPF/CNPJ <strong>aparece</strong>, e o serviço de registro de imóveis não qualifica em
                 que papel — pode ser proprietário atual, mas também ex-proprietário que vendeu há
                 décadas, cônjuge que apenas assinou dando anuência, fiador, usufrutuário, credor
                 hipotecário, herdeiro em inventário ou parte em penhora. A busca lê o
@@ -77,10 +77,10 @@
                 <tr><td class="muted" style="width:190px;">Nome informado na solicitação</td><td>{{ $pesquisadoNome ?: '—' }}</td></tr>
                 <tr><td class="muted">Documento pesquisado</td><td class="mono">{{ $pesquisadoDocumento ?: '—' }}</td></tr>
                 <tr><td class="muted">Estado varrido</td><td>{{ $uf ?: '—' }}</td></tr>
-                <tr><td class="muted">Protocolo no ONR</td><td class="mono">{{ $protocolo ?: '—' }}</td></tr>
+                <tr><td class="muted">Protocolo no serviço de registro de imóveis</td><td class="mono">{{ $protocolo ?: '—' }}</td></tr>
                 <tr><td class="muted">Data da pesquisa na origem</td><td>{{ $dataPesquisa ?: '—' }}</td></tr>
                 @if($solicitante)
-                    <tr><td class="muted">Solicitante junto ao ONR</td><td>{{ $solicitante }}</td></tr>
+                    <tr><td class="muted">Solicitante junto ao serviço de registro de imóveis</td><td>{{ $solicitante }}</td></tr>
                 @endif
                 <tr><td class="muted">Emitido em</td><td>{{ $emitidoEm }}</td></tr>
             </table>
@@ -160,7 +160,7 @@
                          contra o ONR ou contra a nossa contagem. --}}
                     <tr>
                         <td class="muted">Procedência dos números</td>
-                        <td>Informados pelo ONR (endpoint de estatísticas da pesquisa)</td>
+                        <td>Informados pelo serviço de registro de imóveis (endpoint de estatísticas da pesquisa)</td>
                     </tr>
                 @endif
                 @if(($finalidade ?? '') !== '')
@@ -182,7 +182,7 @@
                 --}}
                 <tr>
                     <td class="muted">Procedência do nome</td>
-                    <td>Informado na solicitação. O ONR o repete no resultado sem conferi-lo contra
+                    <td>Informado na solicitação. O serviço de registro de imóveis o repete no resultado sem conferi-lo contra
                         o documento — <strong>a única chave da busca é o CPF/CNPJ</strong>.</td>
                 </tr>
                 @if($cobertura['leitura_parcial'] ?? false)
@@ -216,7 +216,7 @@
 
     <div class="card-slate" style="margin-top:6px;">
         <span class="muted" style="font-size:7.5px;">
-            Comprovante gerado pelo OficialData a partir da resposta da Pesquisa Prévia do ONR
+            Comprovante gerado pelo OficialData a partir da resposta da Pesquisa Prévia do serviço de registro de imóveis
             (Penhora Nacional de Bens), protocolo acima. <strong>Não é certidão nem matrícula</strong>:
             a Pesquisa Prévia indica que o documento do pesquisado CONSTA na matrícula, não a que
             título — é INDÍCIO de titularidade, e quem confirma é a certidão de inteiro teor da

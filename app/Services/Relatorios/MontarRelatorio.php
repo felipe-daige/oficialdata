@@ -10,6 +10,8 @@ use App\Support\CertidaoBadge;
 use App\Support\Documento;
 use App\Support\NomeFonte;
 use App\Support\PdfReport;
+use App\Support\Reports\AnexosPdf;
+use App\Support\Reports\ParecerPdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -37,9 +39,10 @@ class MontarRelatorio
 
     public function gerar(RelatorioPedido $pedido): void
     {
+        $inicioMedicao = MedicaoRelatorio::iniciar();
         $dados = $this->dados($pedido);
-
-        $pdf = PdfReport::render('reports.relatorio.essencial', $dados)->output();
+        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+        $pdf = $this->renderComAnexos($dados);
 
         $nome = Str::slug('relatorio-'.($dados['alvo']['nome'] ?: $pedido->documento).'-'.$pedido->id).'-'.now()->format('Ymd-His');
         $path = "arquivos/{$pedido->user_id}/{$nome}.pdf";
@@ -52,18 +55,21 @@ class MontarRelatorio
             'leitura_ia' => $dados['leitura']['texto'],
             'arquivo_path' => $path,
             'hash_doc' => $dados['hash'],
-            'paginas' => preg_match_all('#/Type\s*/Page[^s]#', $pdf) ?: null,
+            'paginas' => AnexosPdf::contar($pdf) ?: null,
             'concluido_em' => now(),
             'erro' => null,
         ]);
+        MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leitura']);
+        app(RetencaoRelatorio::class)->registrar($pedido);
+        app(CoberturaRelatorio::class)->compensar($pedido);
 
         Log::info('relatorio: pronto', ['pedido' => $pedido->id, 'semaforo' => $dados['semaforo']['cor'], 'path' => $path]);
     }
 
     /** O payload completo do PDF. Público para teste e para pré-visualização. */
-    public function dados(RelatorioPedido $pedido): array
+    public function dados(RelatorioPedido $pedido, bool $incluirEmpresas = true): array
     {
-        $resultados = GerarRelatorioJob::dadosDosLotes($pedido->todosLotes(), $pedido);
+        $resultados = GerarRelatorioJob::dadosDosLotes(array_values(array_diff($pedido->todosLotes(), AprofundamentoEmpresas::ids($pedido))), $pedido);
         $comp = (array) ($pedido->composicao ?? []);
         $ident = (array) ($pedido->dados_identificacao ?? []);
         $pf = $pedido->tipo_pessoa === 'PF';
@@ -76,7 +82,7 @@ class MontarRelatorio
                 'chave' => $chave,
                 'rotulo' => NomeFonte::de($chave),
                 'uf' => $uf,
-                'grupo' => $this->leitor->grupoDe($chave),
+                'grupo' => $pedido->tipo === 'completo' && in_array($chave, ['cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida'], true) ? 'privada' : $this->leitor->grupoDe($chave),
                 'situacao' => $situacao,
                 'status_texto' => $this->leitor->statusTexto($resultados, $chave),
                 'bloco' => $this->leitor->bloco($resultados, $chave) ?? [],
@@ -119,7 +125,7 @@ class MontarRelatorio
         $nome = (string) ($ident['nome'] ?? $resultados['razao_social'] ?? $pedido->nome_informado ?? '');
         $porGrupo = fn (array $grupos) => array_values(array_filter($linhas, fn ($l) => in_array($l['grupo'], $grupos, true)));
 
-        $naoResponderam = array_values(array_filter($linhas, fn ($l) => $l['situacao'] === LeitorResultados::NAO_RESPONDEU && $l['grupo'] !== 'privada'));
+        $naoResponderam = array_values(array_filter($linhas, fn ($l) => $l['situacao'] === LeitorResultados::NAO_RESPONDEU && ($l['grupo'] !== 'privada' || ($pedido->tipo === 'completo' && in_array($l['chave'], ['cadastro_quod', 'credito_score_pf', 'credito_score_pj', 'renda_presumida'], true)))));
         $naoConsultadas = array_values(array_filter($linhas, fn ($l) => $l['situacao'] === LeitorResultados::NAO_CONSULTADA));
         foreach ((array) ($comp['indisponiveis'] ?? []) as $chave) {
             $naoConsultadas[] = ['chave' => $chave, 'rotulo' => NomeFonte::de($chave), 'motivo_exclusao' => 'Fonte fora do ar ou pausada na origem no momento do pedido.', 'uf' => null];
@@ -128,13 +134,20 @@ class MontarRelatorio
         $achados = array_slice(array_column($semaforo['gatilhos'], 'texto'), 0, 5);
         if ($achados === []) {
             $respondidas = count(array_filter($linhas, fn ($l) => in_array($l['situacao'], [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA, LeitorResultados::INDETERMINADA], true)));
-            $achados = ["Nenhum apontamento nas {$respondidas} fontes oficiais que responderam."];
+            $achados = ["Nenhum apontamento nas {$respondidas} fontes da diligência que responderam."];
+        }
+
+        $credito = $pedido->tipo === 'completo' ? app(CreditoRelatorio::class)->ler($resultados, $pedido->tipo_pessoa) : null;
+        if ($credito !== null) {
+            $achados[] = 'Crédito (base privada): '.$credito['score']['negativacoes'].'. Score: '.($credito['score']['score'] ?? 'não informado').'. Não altera a classificação oficial.';
         }
 
         $hash = PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento);
 
         $dados = [
             'pedido' => $pedido,
+            'tituloRelatorio' => $pedido->tipo === 'completo' ? 'Relatório Completo' : 'Relatório de diligência',
+            'credito' => $credito,
             'alvo' => [
                 'nome' => $nome,
                 'documento' => Documento::formatar($pedido->documento) ?? $pedido->documento,
@@ -161,11 +174,137 @@ class MontarRelatorio
             'emitidoEm' => \App\Support\HoraBr::agora(),
             'hash' => $hash,
             'rotuloPrivada' => (string) config('relatorios.rotulo_base_privada', 'Base privada · indício'),
+            'marcaDagua' => $this->marcaDagua($pedido),
+            'anexos' => $this->anexos($pedido, $linhas, $resultados),
+            'anexosIncorporados' => AnexosPdf::disponivel(),
         ];
 
-        $dados['leitura'] = $this->leitura->escrever($this->fatosParaLeitura($dados));
+        $dados['empresasAprofundadas'] = [];
+        if ($incluirEmpresas) {
+            foreach ((array) data_get($comp, 'aprofundamento.empresas', []) as $empresa) {
+                $contexto = clone $pedido;
+                $contexto->tipo = 'essencial';
+                $contexto->tipo_pessoa = 'PJ';
+                $contexto->documento = Documento::normalizar($empresa['cnpj'] ?? $empresa['documento']);
+                $contexto->nome_informado = $empresa['razao_social'] ?? '';
+                $contexto->dados_identificacao = ['nome' => $contexto->nome_informado, 'situacao' => $empresa['situacao_cadastral'] ?? null];
+                $contexto->lotes = $empresa['lotes'];
+                $contexto->composicao = ['principal' => $empresa['principal'], 'processos' => $empresa['processos'], 'paginacao' => $empresa['paginacao'] ?? [], 'indisponiveis' => $empresa['indisponiveis'] ?? []];
+                $empresaDados = $this->dados($contexto, false);
+                $empresaDados['vinculo'] = $empresa['qualificacao_descricao'] ?? $empresa['qualificacao'] ?? 'Vínculo informado pela base RFB';
+                $dados['empresasAprofundadas'][] = $empresaDados;
+                foreach ($empresaDados['anexos'] as $anexo) {
+                    $anexo['rotulo'] = $contexto->nome_informado.' · '.$contexto->documentoFormatado().' · '.$anexo['rotulo'];
+                    $dados['anexos'][] = $anexo;
+                }
+            }
+        }
+        $dados['leitura'] = ! $incluirEmpresas ? ['texto' => '', 'origem' => 'regra'] : $this->leitura->escrever($this->fatosParaLeitura($dados));
 
         return $dados;
+    }
+
+    /**
+     * Os documentos oficiais arquivados, na ordem em que o relatório os apresenta. Só PDF do
+     * próprio usuário (`AnexosPdf::caminho`); o que não pode ser anexado continua no índice,
+     * com o motivo, para o leitor saber que ele existe.
+     *
+     * @return list<array{rotulo: string, uf: ?string, resultado: string, emissao: ?string, codigo: ?string, caminho: ?string, paginas: ?int, de: ?int, ate: ?int}>
+     */
+    private function anexos(RelatorioPedido $pedido, array $linhas, array $resultados): array
+    {
+        // Certidões primeiro; o que não tem fé pública (prints das pesquisas) fica por último.
+        $ultimos = (array) config('relatorios.anexos.por_ultimo', []);
+        $ordem = array_merge(
+            array_diff(['fiscal', 'trabalhista', 'judicial_federal', 'tj_civel', 'tj_criminal', 'tj_falencia', 'processos', 'divida', 'protesto', 'sancao'], $ultimos),
+            $ultimos,
+        );
+        $ordem = array_values($ordem);
+        $comDoc = array_filter($linhas, fn ($l) => $l['comprovante'] && in_array($l['grupo'], $ordem, true));
+        usort($comDoc, fn ($a, $b) => array_search($a['grupo'], $ordem, true) <=> array_search($b['grupo'], $ordem, true));
+
+        $saida = [];
+        foreach ($comDoc as $l) {
+            $relativo = $this->leitor->comprovante($resultados, $l['chave']);
+            $caminho = AnexosPdf::caminho($relativo, (int) $pedido->user_id);
+            $total = $caminho !== null ? AnexosPdf::paginas($caminho) : null;
+            $limite = config('relatorios.anexos.limite_paginas.'.$l['chave']);
+            $saida[] = [
+                'rotulo' => $l['rotulo'],
+                // UF só onde ela qualifica o documento (TJ, processos, CND estadual/municipal); a
+                // UF do lote numa certidão federal sugeria um "STJ · DF" que não existe.
+                'uf' => in_array($l['grupo'], ['tj_civel', 'tj_criminal', 'tj_falencia', 'processos'], true)
+                    || in_array($l['chave'], ['cnd_estadual', 'cnd_municipal'], true) ? $l['uf'] : null,
+                'resultado' => self::badge($l['situacao'])[0],
+                'emissao' => $l['bloco']['emissao_data'] ?? null,
+                'codigo' => $l['bloco']['certidao_codigo'] ?? null,
+                'caminho' => $caminho,
+                'paginas' => $total !== null && $limite ? min($total, (int) $limite) : $total,
+                'paginas_total' => $total,
+                'de' => null,
+                'ate' => null,
+            ];
+        }
+
+        return $saida;
+    }
+
+    /**
+     * Renderiza o relatório e junta os originais. O índice dos anexos diz em que página cada
+     * um começa, e isso depende do tamanho do próprio relatório: a 1ª passada mede, a 2ª grava
+     * os números (o índice já reserva o espaço na 1ª, então o total não muda entre elas).
+     */
+    public function renderComAnexos(array $dados): string
+    {
+        $anexaveis = array_filter($dados['anexos'], fn ($a) => $a['caminho'] !== null && $a['paginas'] !== null);
+        if (! $dados['anexosIncorporados'] || $anexaveis === []) {
+            return ParecerPdf::render('reports.relatorio.essencial', $dados);
+        }
+
+        $extras = array_sum(array_column($anexaveis, 'paginas'));
+        $numerar = function (int $paginasPrincipal) use (&$dados) {
+            $proxima = $paginasPrincipal + 1;
+            foreach ($dados['anexos'] as &$a) {
+                if ($a['caminho'] !== null && $a['paginas'] !== null) {
+                    $a['de'] = $proxima;
+                    $a['ate'] = $proxima + $a['paginas'] - 1;
+                    $proxima = $a['ate'] + 1;
+                }
+            }
+        };
+
+        $numerar(999); // reserva a largura dos números na 1ª passada
+        $principal = ParecerPdf::render('reports.relatorio.essencial', $dados, $extras);
+        $numerar(self::contarPaginas($principal));
+        $principal = ParecerPdf::render('reports.relatorio.essencial', $dados, $extras);
+
+        return AnexosPdf::juntar($principal, array_values(array_map(
+            fn ($a) => ['caminho' => $a['caminho'], 'paginas' => $a['paginas'] < ($a['paginas_total'] ?? 0) ? $a['paginas'] : null],
+            $anexaveis,
+        )));
+    }
+
+    private static function contarPaginas(string $pdf): int
+    {
+        return (int) preg_match_all('#/Type\s*/Page[^s]#', $pdf);
+    }
+
+    /**
+     * A regra global de marca d'água (`AppServiceProvider::TIERS_COM_MARCA_DAGUA` + isenção do
+     * trial), lida do DONO do pedido: o PDF nasce no worker, onde não há sessão, e o composer do
+     * `reports.layout` não alcança esta view. Mesmo critério do `DossieExport::marcaDagua`.
+     */
+    private function marcaDagua(RelatorioPedido $pedido): bool
+    {
+        $user = $pedido->user;
+        if ($user === null) {
+            return true;
+        }
+
+        $plano = app(\App\Services\Entitlements\EntitlementService::class)->planFor($user);
+
+        return in_array($plano->codigo, \App\Providers\AppServiceProvider::TIERS_COM_MARCA_DAGUA, true)
+            && ! $user->hasActiveTrial();
     }
 
     /** O recorte que a IA lê: sem bloco cru, sem endereço, só o que o relatório afirma. */
@@ -176,6 +315,16 @@ class MontarRelatorio
         ], $linhas);
 
         return [
+            'tipo' => $dados['pedido']->tipo,
+            'credito' => $dados['credito'] === null ? null : [
+                'score' => $dados['credito']['score']['score'] ?? null,
+                'faixa' => $dados['credito']['score']['score_faixa'] ?? null,
+                'negativacoes' => $dados['credito']['score']['negativacoes'],
+                'quantidade' => $dados['credito']['score']['total_registros'] ?? null,
+                'total' => $dados['credito']['score']['valor_total'] ?? null,
+                'renda' => $dados['credito']['renda']['renda_presumida'] ?? null,
+                'renda_familiar' => $dados['credito']['renda']['renda_familiar'] ?? null,
+            ],
             'alvo' => ['nome' => $dados['alvo']['nome'], 'tipo' => $dados['alvo']['tipo_pessoa'] === 'PF' ? 'pessoa física' : 'empresa', 'ufs' => $dados['alvo']['ufs']],
             'semaforo' => ['cor' => $dados['semaforo']['cor'], 'rotulo' => $dados['semaforo']['rotulo'], 'gatilhos' => array_map(fn ($g) => ['texto' => $g['texto']], $dados['semaforo']['gatilhos'])],
             'certidoes' => $resumo($dados['certidoes']),
@@ -195,6 +344,15 @@ class MontarRelatorio
     {
         $comp = (array) ($pedido->composicao ?? []);
         $saida = [];
+
+        if ($pedido->tipo === 'completo') {
+            foreach ((array) ($comp['identificacao'] ?? []) as $chave) {
+                $saida[$chave] = null;
+            }
+            if ($pedido->tipo_pessoa === 'PF') {
+                $saida['cadastro_pf'] = null;
+            }
+        }
 
         foreach (['principal', 'processos'] as $etapa) {
             foreach ((array) ($comp[$etapa] ?? []) as $uf => $fontes) {
@@ -231,13 +389,22 @@ class MontarRelatorio
         $pag = $paginacao[$chave] ?? $paginacao[\App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? ''] ?? null;
         $porPagina = ($f = $this->registry->get($chave)) instanceof FontePaginada ? $f->paginasPorChamada() : null;
 
+        // O que de fato chegou, não o que foi pedido: no pedido #3 (2026-10-07) a expansão morreu
+        // na página 2 e o PDF afirmava "buscou as 20 primeiras" com 50 de 632 processos.
+        $coletadas = count(array_unique(array_filter(array_map('intval', array_merge(
+            [(int) ($bloco['pagina_atual'] ?? 1)],
+            (array) ($bloco['paginas_coletadas'] ?? []),
+        )))));
+
         $aviso = null;
-        if ($pag !== null && (int) ($pag['restantes'] ?? 0) > 0) {
-            $restantes = (int) $pag['restantes'];
-            $estimativa = $porPagina ? ' (cerca de '.number_format($restantes * $porPagina, 0, ',', '.').' processos)' : '';
-            $aviso = "Há mais {$restantes} ".($restantes === 1 ? 'página' : 'páginas')." nesta origem{$estimativa}. "
-                .'O relatório buscou as '.(int) $pag['buscadas_ate'].' primeiras e mostra os mais recentes e os de maior valor; '
-                .'o restante pode ser buscado à parte em Consultas.';
+        if ($pag !== null && (int) ($pag['total_paginas'] ?? 0) > $coletadas) {
+            $totalPaginas = (int) $pag['total_paginas'];
+            $faltam = $totalPaginas - $coletadas;
+            $estimativa = $porPagina ? ' (cerca de '.number_format($faltam * $porPagina, 0, ',', '.').' processos)' : '';
+            $naoChegaram = max(0, (int) ($pag['buscadas_ate'] ?? 0) - $coletadas);
+            $aviso = "O relatório leu {$coletadas} de {$totalPaginas} páginas desta origem; faltam {$faltam}{$estimativa}. "
+                .($naoChegaram > 0 ? "{$naoChegaram} ".($naoChegaram === 1 ? 'página pedida não respondeu' : 'páginas pedidas não responderam').' a tempo. ' : '')
+                .'Mostra os mais recentes e os de maior valor; o restante pode ser buscado à parte em Consultas.';
         } elseif (! empty($bloco['relacao_limitada']) || ! empty($bloco['tem_mais_paginas'])) {
             $aviso = 'A origem limitou a relação devolvida; pode haver mais processos além dos listados.';
         }
@@ -375,6 +542,7 @@ class MontarRelatorio
             'qualificacao' => (string) ($p['qualificacao_descricao'] ?? $p['qualificacao'] ?? ''),
             'desde' => $this->dataBr($p['data_entrada'] ?? null),
             'situacao' => (string) ($p['situacao_cadastral'] ?? ''),
+            'socios' => $p['socios'] ?? null,
         ], (array) ($bloco['participacoes'] ?? []));
     }
 

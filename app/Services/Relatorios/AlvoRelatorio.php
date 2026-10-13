@@ -101,6 +101,11 @@ class AlvoRelatorio
             'razao_social' => $pf ? null : ($nome !== '' ? $nome : null),
             'nome' => $nome,
             'birthdate' => (string) ($ident['nascimento_iso'] ?? ''),
+            'rg' => (string) ($ident['rg'] ?? ''),
+            'rg_digito' => (string) ($ident['rg_digito'] ?? ''),
+            'cin_expedicao' => (string) ($ident['cin_expedicao'] ?? ''),
+            'genero' => (string) ($ident['genero'] ?? ''),
+            'nome_pai' => (string) ($ident['nome_pai'] ?? ''),
             'nome_mae' => (string) ($ident['nome_mae'] ?? ''),
             'data_inicio_atividade' => (string) ($ident['data_inicio_atividade'] ?? ''),
         ], $extra);

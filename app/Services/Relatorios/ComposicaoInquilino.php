@@ -66,7 +66,7 @@ class ComposicaoInquilino
     {
         $mapa = [];
         foreach ($this->essencial->normalizarUfs($ufs) as $uf) {
-            $fontes = $this->filtrar((array) config("relatorios.tj.{$uf}.processos", []), $tipoPessoa);
+            $fontes = $this->essencial->processosDaUf($uf, $tipoPessoa);
             if ($fontes !== []) {
                 $mapa[$uf] = $fontes;
             }
@@ -85,11 +85,16 @@ class ComposicaoInquilino
     /** UFs sem certidão cível nem processo online — a tela avisa antes de pagar. */
     public function ufsSemCobertura(array $ufs, string $tipoPessoa): array
     {
-        return array_values(array_filter($this->essencial->normalizarUfs($ufs), function (string $uf) use ($tipoPessoa) {
-            $c = $this->essencial->cobertura($uf, $tipoPessoa);
+        return array_values(array_filter($this->essencial->normalizarUfs($ufs),
+            fn (string $uf) => ! in_array(true, $this->cobertura($uf, $tipoPessoa), true)));
+    }
 
-            return ! $c['processos'] && $this->filtrar((array) config("relatorios.tj.{$uf}.certidoes.civel", []), $tipoPessoa) === [];
-        }));
+    public function cobertura(string $uf, string $tipoPessoa): array
+    {
+        return [
+            'certidoes' => $this->filtrar($this->certidoesTj($uf, $tipoPessoa), $tipoPessoa) !== [],
+            'processos' => $this->essencial->processosDaUf($uf, $tipoPessoa) !== [],
+        ];
     }
 
     /** Pior caso (protesto com datas incluso) — base do custo estimado e do piso de preço. */
@@ -116,7 +121,7 @@ class ComposicaoInquilino
 
     private function certidoesTj(string $uf, string $tipoPessoa): array
     {
-        $certidoes = (array) config('relatorios.tj.'.strtoupper($uf).'.certidoes', []);
+        $certidoes = $this->essencial->certidoesTj($uf, $tipoPessoa);
 
         return array_merge((array) ($certidoes['civel'] ?? []), $tipoPessoa === 'PJ' ? (array) ($certidoes['falencia'] ?? []) : []);
     }

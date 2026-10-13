@@ -13,7 +13,7 @@
                             @foreach($bloco['itens'] as $it)<tr><td class="k">{{ $it['label'] }}</td><td>{{ $it['valor'] }}</td></tr>@endforeach
                         </table>
                     @endif
-                    @if(!empty($bloco['comprovante_url']))
+                    @if(!empty($bloco['comprovante_url']) && \App\Support\Reports\AnexosPdf::daOrigem($bloco))
                         <div class="comprovante"><a href="{{ $bloco['comprovante_url'] }}">Baixar comprovante (PDF)</a></div>
                     @endif
                 </div>
@@ -42,7 +42,7 @@
             @forelse($movimentacao['por_cst'] as $c)
                 <tr><td class="mono">{{ $c['cst'] ?: '—' }}</td><td class="right">{{ $c['qtd'] }}</td><td class="right">{{ $fmt($c['valor']) }}</td></tr>
             @empty
-                <tr><td colspan="3" style="color:#9ca3af;">Sem itens EFD.</td></tr>
+                <tr><td colspan="3" style="color:#475569;">Sem itens EFD.</td></tr>
             @endforelse
             </tbody>
         </table>

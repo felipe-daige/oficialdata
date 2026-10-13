@@ -40,9 +40,9 @@
                     <td style="width:2%;padding:2px 3px 2px 0;vertical-align:middle;">
                         <div style="width:8px;height:8px;background-color:{{ $f['hex'] }};font-size:0;line-height:0;"></div>
                     </td>
-                    <td style="width:31.3%;padding:2px 10px 2px 0;font-size:7.5px;color:#374151;vertical-align:middle;">
+                    <td style="width:31.3%;padding:2px 10px 2px 0;font-size:10pt;color:#374151;vertical-align:middle;">
                         {{ $f['label'] }}
-                        <span style="color:#9ca3af;">· {{ $f['pct'] }}%</span>
+                        <span style="color:#475569;">· {{ $f['pct'] }}%</span>
                         @if (! empty($f['valor']))
                             <span style="color:#111827;font-weight:bold;"> {{ $f['valor'] }}</span>
                         @endif
@@ -55,5 +55,5 @@
         @endforeach
     </table>
 @else
-    <span style="font-size:8px;color:#9ca3af;">Sem distribuição no período.</span>
+    <span style="font-size:10pt;color:#475569;">Sem distribuição no período.</span>
 @endif

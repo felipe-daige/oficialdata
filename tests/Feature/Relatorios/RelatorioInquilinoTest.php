@@ -21,7 +21,8 @@ if (! function_exists('relInqCatalogo')) {
         $cat = Mockery::mock(App\Services\Advocacia\CatalogoFontesAvulsas::class);
         $cat->shouldReceive('chavesDisponiveis')->andReturn($disponiveis);
         $cat->shouldReceive('aceitaTipo')->andReturnUsing(fn ($chave, $tipo) => ! ($tipo === 'PJ' && in_array($chave, $soPf, true)) && ! ($tipo === 'PF' && in_array($chave, $soPj, true)));
-        $cat->shouldReceive('fonteDe')->andReturnUsing(fn ($chave) => in_array($chave, $disponiveis, true) ? new stdClass : null);
+        $fonte = Mockery::mock(App\Services\Consultas\Contracts\Fonte::class);
+        $cat->shouldReceive('fonteDe')->andReturnUsing(fn ($chave) => in_array($chave, $disponiveis, true) ? $fonte : null);
         app()->instance(App\Services\Advocacia\CatalogoFontesAvulsas::class, $cat);
 
         return $cat;
@@ -405,4 +406,31 @@ it('R4 admin pede, paga uma vez e o segundo clique devolve o mesmo pedido', func
     expect($r2['id'])->toBe($r1['id'])->and($r1['tipo_rotulo'])->toBe('Inquilino')
         ->and($pedido->tipo)->toBe('inquilino')->and($pedido->composicao['opcoes']['aluguel'])->toBe(2500)
         ->and(app(App\Services\SaldoService::class)->getBalance($admin->fresh()))->toBe(71.0);
+});
+
+it('reserva o custo de todas as páginas pagas e bloqueia fonte com custo desconhecido', function () {
+    $fonte = Mockery::mock(App\Services\Consultas\Contracts\Fonte::class, App\Services\Consultas\Contracts\FontePaginada::class);
+    $fonte->shouldReceive('paginaMaximaConsultavel')->andReturn(4);
+    $registry = Mockery::mock(App\Services\Consultas\FonteRegistry::class);
+    $registry->shouldReceive('get')->andReturnUsing(fn ($chave) => $chave === 'pagina_teste' ? $fonte : null);
+    app()->instance(App\Services\Consultas\FonteRegistry::class, $registry);
+    config(['advocacia.custo_proprio.pagina_teste' => 0.50, 'relatorios.paginas_max_por_tribunal' => 20]);
+
+    expect(App\Services\Relatorios\CustoRelatorio::somar(['pagina_teste', 'pagina_teste'], paginar: true))->toBe(4.0);
+    expect(fn () => App\Services\Relatorios\CustoRelatorio::somar(['fonte_sem_custo_teste']))
+        ->toThrow(RuntimeException::class, 'custo da fonte não definido');
+});
+
+it('R4 usa desconto da escada com piso de custo e impostos', function () {
+    $user = User::factory()->create();
+    $ent = Mockery::mock(App\Services\Entitlements\EntitlementService::class)->makePartial();
+    $ent->shouldReceive('planoContratado')->andReturn(new App\Models\SubscriptionPlan([
+        'codigo' => 'corporativo', 'capabilities' => ['escada_ordinarias' => true, 'desconto_relatorios_pct' => 80],
+    ]));
+    $ent->shouldReceive('margemAvulsa')->andReturnNull();
+    app()->instance(App\Services\Entitlements\EntitlementService::class, $ent);
+    config(['advocacia.custo_impostos_taxas_pct' => 15, 'advocacia.custo_proprio.cnd_federal' => 10]);
+    $orcamento = app(App\Services\Relatorios\PrecoRelatorioInquilino::class)->precificar($user, 'PF', ['MS']);
+    expect($orcamento['desconto_pct'])->toBe(80.0)->and($orcamento['regra'])->toBe('desconto_com_piso')
+        ->and($orcamento['total'])->toBeGreaterThanOrEqual(App\Support\Planos\EscadaPlanos::comImpostos($orcamento['custo_estimado']));
 });

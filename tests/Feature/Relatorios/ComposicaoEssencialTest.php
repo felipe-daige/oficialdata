@@ -91,6 +91,13 @@ it('protesto roda o resumo sem datas; a consulta com datas fica para depois', fu
         ->and($c->protestosComDatas('PF'))->toBe('protestos');
 });
 
+it('dívidas levam a lista da PGFN e o CADIN Nacional, em CPF e CNPJ', function () {
+    $c = relComposicaoCom(todasAsChavesDoR1());
+
+    expect($c->principal('PJ', 'AL', ['AL'])['AL'])->toContain('pgfn_devedores', 'cadin_nacional')
+        ->and($c->principal('PF', 'AL', ['AL'])['AL'])->toContain('pgfn_devedores', 'cadin_nacional');
+});
+
 it('protesto usa a primeira fonte disponível da lista', function () {
     $sem = array_values(array_diff(todasAsChavesDoR1(), ['protestos_resumo']));
     $lotes = relComposicaoCom($sem)->principal('PF', 'SP', ['SP']);
@@ -104,4 +111,23 @@ it('processos da UF e federais por região', function () {
     expect($c->processosDaUf('SP', 'PJ'))->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'])
         ->and($c->processosFederais('PR', 'PJ'))->toBe(['trf4_processos_primeiro_grau', 'trf4_processos_segundo_grau'])
         ->and($c->processosFederais('SP', 'PJ'))->toBe([]);
+});
+
+it('GO compõe negativas homologadas por pessoa e não anuncia falência PJ', function () {
+    $c = app(ComposicaoEssencial::class)->comDisponiveis(todasAsChavesDoR1());
+
+    expect($c->certidoesTj('GO', 'PF'))->toBe([
+        'civel' => ['certidao_tjgo_civel_1g_pf', 'certidao_tjgo_civel_2g_pf'],
+        'criminal' => ['certidao_tjgo_criminal_1g_pf', 'certidao_tjgo_criminal_2g_pf'],
+    ])->and($c->certidoesTj('GO', 'PJ'))->toBe([
+        'civel' => ['certidao_tjgo_civel_2g_pj'],
+        'falencia' => [],
+    ])->and($c->cobertura('GO', 'PF'))->toBe(['certidoes' => true, 'processos' => true])
+        ->and($c->cobertura('GO', 'PJ'))->toBe(['certidoes' => true, 'processos' => true])
+        ->and($c->processosDaUf('GO', 'PJ'))->toBe(['tjgo_projudi_processos']);
+
+    $semCertidoes = array_values(array_filter(todasAsChavesDoR1(), fn ($chave) => ! str_starts_with($chave, 'certidao_tjgo_')));
+    $pausado = app(ComposicaoEssencial::class)->comDisponiveis($semCertidoes);
+    expect($pausado->cobertura('GO', 'PF'))->toBe(['certidoes' => false, 'processos' => true])
+        ->and($pausado->indisponiveis())->toContain('certidao_tjgo_civel_1g_pf', 'certidao_tjgo_criminal_2g_pf');
 });

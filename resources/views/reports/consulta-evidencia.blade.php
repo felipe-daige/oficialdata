@@ -72,7 +72,6 @@
     @include('reports.consulta-evidencia._fichas')
     @include('reports.consulta-evidencia._registros')
     @include('reports.consulta-evidencia._imagens')
-    @include('reports.consulta-evidencia._procedencia')
 
     <div class="card-slate" style="margin-top:6px;">
         <span class="muted" style="font-size:7.5px;">

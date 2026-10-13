@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-12
 owner: Felipe
 tags: [produtos, relatorios, bens, execucao, advocacia, design]
 ---
@@ -29,15 +29,15 @@ Uma versão só (**Bens**). Mesmo pedido do R1 (`relatorio_pedidos.tipo = 'bens'
 
 | Item | Preço Gratuito | Observação |
 |---|---|---|
-| Base | **R$ 99,00** | alvo + até 5 empresas em que ele é sócio |
+| Base | **R$ 49,00** | alvo + até 5 empresas em que ele é sócio |
 | Empresa extra | **R$ 9,90** cada | acima de 5, até 20 |
-| Pesquisa de imóveis por UF | **preço da fonte por UF** | emolumento do registro de imóveis + margem ONR, de `PesquisaPreviaBensFonte::precosPorUf()` — SP R$ 7,62 de emolumento, RJ R$ 122,39 (16×). Zero UF é permitido |
-| **Busca nacional** (opção) | **soma das 26 UFs com preço** | botão "Todos os estados" marca as 26 UFs vendáveis; MA fica fora (a origem devolve emolumento 0,00 = desconhecido). Medido em 2026-10-07: emolumentos R$ 880,13, venda no Gratuito R$ 1.100,21. A tela mostra o total antes de pagar |
+| Pesquisa de imóveis por UF | **preço da fonte por UF** | emolumento do registro de imóveis + taxa de R$15 por UF (regra padrão vigente), de `PesquisaPreviaBensFonte::precosPorUf()` — SP R$ 7,62 de emolumento, RJ R$ 122,39 (16×). Zero UF é permitido |
+| **Busca nacional** (opção) | **soma das 26 UFs com preço** | botão "Todos os estados" marca as 26 UFs vendáveis; MA fica fora (a origem devolve emolumento 0,00 = desconhecido). Medido em 2026-10-07: emolumentos R$ 880,13; o total atual é recalculado com a taxa fixa vigente por UF. A tela mostra o total antes de pagar |
 | Base própria de imóveis | **incluso** | acervo OficialData (§4.2), custo zero |
 
 - Planos pagos: o **mesmo desconto percentual** do R1 (`margem_avulsa`) só sobre a **base e as empresas
-  extras**. A pesquisa de imóveis segue o preço da própria fonte (já tem margem ONR por tier).
-- Piso: nunca abaixo do custo estimado (`CustoFonte::de` + emolumentos).
+  extras**. A pesquisa de imóveis segue o preço da própria fonte: emolumento + R$15 por UF, sem desconto automático por plano; condições negociadas explícitas preservadas.
+- Piso: base/extras nunca abaixo do custo estimado; na escada vigente, piso com impostos de `EscadaPlanos::comImpostos`. Emolumentos e taxas por UF são somados depois do desconto.
 - **Não consome cota.** Cobrança única no pedido, como o R1.
 - 🔴 **Exige o 1º depósito** (`App\Support\Consultas\ExigeDeposito`) quando há UF marcada:
   `pesquisa_previa_bens` está em `advocacia.fontes_exigem_deposito`, e o emolumento é dinheiro de
@@ -51,8 +51,12 @@ Uma versão só (**Bens**). Mesmo pedido do R1 (`relatorio_pedidos.tipo = 'bens'
 1. **Mesma tela, mesmo pedido, mesmo job do R1.** Terceiro card em `/app/relatorios` ("Busca de
    bens"); nada de tela nova nem tabela nova.
 2. **Imóveis por UF marcada, ou busca nacional.** Cada UF é um pedido pago na origem, então a busca
-   nacional é a soma das UFs (26 com preço), mostrada antes do pagamento. A UF da sede (CNPJ) ou do
-   endereço (base privada, CPF) vem pré-marcada; "Todos os estados" marca as 26.
+   nacional é a soma das UFs (26 com preço), mostrada antes do pagamento. **Desde 11/10, cartório
+   começa marcado**, com UF conhecida sugerida. Sem UF conhecida, o usuário escolhe estados ou
+   desmarca “Incluir pesquisa em cartório”, em “Opções da pesquisa” recolhida. “Todos os estados”
+   inclui as 26. “Desmarcar todos os estados” limpa a seleção e desmarca cartório. Desmarcar limpa os estados e envia lista vazia explícita, respeitada mesmo com
+   sede conhecida: sem pedido ao ONR nem emolumentos/taxas; o preço base permanece. Regra comum,
+   sem isenção exclusiva de admin; gate atual de acesso ao R3 preservado.
 3. **A rede entra no relatório**: as empresas em que o alvo é sócio (`participacao_societaria`) são
    consultadas nas bases de bens sem emolumento (SPU, SIGEF, INPI). É o que acha o bem "blindado" na
    holding. Imóvel por registro de imóveis da empresa fica fora (custo por UF × empresa).
@@ -109,7 +113,16 @@ Para cada parcela devolvida pelo `sigef_parcelas` (até 10), rodar `sigef_detalh
 ### 4.4 Empresas do alvo (etapa 3, em paralelo com 4.3)
 
 Das participações **ativas** (situação cadastral ativa), as `N` de maior capital social
-(`N` = 5 + empresas extras compradas). Para cada uma, um lote com alvo = a empresa (Participante
+(`N` = 5 + empresas extras compradas). A tela apresenta o limite total de 5 a 20 empresas em
+“Pesquisar mais empresas”, recolhido por padrão; a opção inicial mantém até 5 incluídas. O seletor
+envia somente a quantidade adicional no mesmo contrato `empresas_extras`, sem alterar preços.
+Seleção ampliada fica explícita no resumo e no orçamento, e o seletor reabre ao restaurar o rascunho. Desde 12/10, o bloco usa diagrama alvo → empresas vinculadas com contagem dinâmica.
+Configuração prioriza mapa e ações de seleção; resumo de compra permanece visível ao lado no desktop.
+Nacional/acervo, fé pública, compensação, fontes previstas e guarda estão recolhidos em
+“Fontes, cobertura e condições”, com os custos preservados junto ao CTA.
+
+
+Para cada uma, um lote com alvo = a empresa (Participante
 INVESTIGADO criado por `AlvoRelatorio::resolver`) e as fontes `spu_dados_imoveis`, `sigef_parcelas`,
 `inpi_marcas_titular`. Sem `pesquisa_previa_bens` (decisão 3).
 
@@ -187,7 +200,7 @@ Iguais ao R1 (§5.3 dele), mais:
 | `pesquisa_previa_bens` falha numa UF | a UF sai "não respondeu"; **sem estorno parcial automático** (emolumento pode ter sido cobrado na origem; reconciliação é do motor). Termômetro no máximo "Inconclusivo" se nada mais achou |
 | Empresa da rede sem resposta | listada como não consultada; não muda o termômetro |
 | Saldo sem 1º depósito com UF marcada | recusa no `store`, antes de cobrar |
-| Pesquisa de uma UF não chegou a ser paga na origem | **estorno do preço daquela UF** (exceção à regra do R1). A prova é do motor: `pesquisa_previa_pedidos` guarda `saldo_antes`/`saldo_depois`. Na busca nacional são até R$ 1.100 em jogo — reter dinheiro de UF não pesquisada seria cobrança sem entrega. Pesquisa paga na origem sem resposta legível: sem estorno, UF "não respondeu" |
+| Pesquisa de uma UF não chegou a ser paga na origem | **estorno do preço daquela UF** (regra específica da pesquisa registral, separada da compensação por blocos do serviço). A prova é do motor: `pesquisa_previa_pedidos` guarda `saldo_antes`/`saldo_depois`. Na busca nacional são até R$ 1.100 em jogo — reter dinheiro de UF não pesquisada seria cobrança sem entrega. Pesquisa paga na origem sem resposta legível: sem estorno, UF "não respondeu" |
 | Saldo da conta ONR insuficiente para as UFs marcadas | checar antes de cobrar (o RPA expõe o saldo); faltando, recusar o pedido com mensagem de indisponibilidade temporária, sem cobrar |
 
 ## 9. Testes (mínimo)
@@ -252,7 +265,7 @@ Iguais ao R1 (§5.3 dele), mais:
 
 ## 13. Em aberto (não bloqueia)
 
-- Preço da base (R$ 99) contra o mercado (eDossiê R$ 5 a R$ 500; BuscaAtivos R$ 4.990+ com analista).
+- [x] Base aprovada em R$49 em10/10/2026; até5 empresas incluídas, sem pesquisa paga obrigatória. Empresas extras permanecem R$9,90 cada.
 - Empresa extra: R$ 9,90 é o mesmo da UF extra do R1; revisar depois do smoke.
 - Monitoramento de bens como adicional (avisar quando surgir imóvel novo).
 - 🔴 **Reuso entre contas da base própria** (decisão 7): o dado é registro público sobre o alvo e não revela
@@ -260,6 +273,10 @@ Iguais ao R1 (§5.3 dele), mais:
   (termos de uso e LGPD, finalidade) antes de liberar para não-admin.
 
 ## Log
+
+- [x] 2026-10-10 — Base reduzida de R$99 para R$49; orçamento discrimina relatório, emolumentos e taxas de pesquisa por UF. Desconto da escada aplicado só à base/extras, com piso de custo e impostos; contratos legados preservados. Testes de SP/RJ, zero/duas UFs, descontos e custo alto, regressão e revisão visual claro/escuro desktop/celular.
+
+- [x] 2026-10-08 — Documentos oficiais originais anexados ao final pelo mesmo mecanismo do Essencial, com índice e total de páginas; coleta de todos os lotes, deduplicação por arquivo e exclusão de sintéticos/documentos removidos. Orientação de vínculo imprime a URL OficialData; logo do cabeçalho centralizada.
 
 - 2026-10-07 — spec escrita para execução em outro terminal, fontes conferidas no catálogo de produção.
 - 2026-10-07 — incluídas busca nacional (26 UFs, total antes de pagar, estorno por UF não pesquisada) e base própria de imóveis (`bens_encontrados` de todas as contas), com camadas de origem e a regra de que só a certidão do cartório tem fé pública.
@@ -336,8 +353,9 @@ O saldo ONR disponível usa `SaldoOnr` (portal menos reservas), sem revelar caix
 ## 15. Estado construído e homologação (2026-10-07)
 
 - [x] `tipo=bens` no pedido e no job R1, identificação compartilhada, exclusivo admin mesmo com R1 liberado para todos.
-- [x] Base R$ 99, até 5 empresas, até 15 extras a R$ 9,90; desconto somente na base/extras, ONR pelo preço da fonte.
+- [x] Base vigente R$ 49 (§2; era R$ 99 na entrega de 07/10), até 5 empresas, até 15 extras a R$ 9,90; desconto somente na base/extras, ONR pelo preço da fonte.
 - [x] Busca nacional de 26 UFs, MA sem preço excluído, total antecipado e zero UF explícito preservado.
+- [x] 2026-10-11 — Preferência final: cartório marcado por padrão, UF conhecida sugerida e opção discreta recolhida em “Opções da pesquisa”. Desmarcar remove os estados e envia `ufs: []`, sem emolumentos/taxas mesmo com sede conhecida. CPF sem UF exige escolher estado ou desmarcar antes de pagar. Orçamento discrimina relatório/empresas, emolumentos e taxas. 43 testes/230 asserções e Chromium CPF/CNPJ 1440/390/320 claro/escuro aprovados, sem chamadas pagas; evidências em `assets-privados/relatorios-cartorios-opcionais-20261011/`.
 - [x] Acervo de imóveis oficiais de todas as contas com whitelist de campos, data/origem, exclusão de associações manuais e dados do próprio pedido.
 - [x] Estratégia `ExecutarRelatorioBens`: um lote por UF, expansão SIGEF até teto da fonte, detalhes até 10 parcelas e empresas ativas por capital.
 - [x] PDF próprio, termômetro por regra, leitura Gemini/fallback, origem em cada bem, avisos de fé pública, limitações e próximos passos.
@@ -378,3 +396,27 @@ Rotas e worker conferidos em produção. A leitura gratuita atual do caixa ONR c
 - 2026-10-07 — Teste pago delegado ao usuário, CPF/SP; fluxo pronto, rotas e worker conferidos, bloqueio de caixa ONR vigente registrado.
 
 **Correção operacional após orientação do usuário (2026-10-07):** o pedido MG #15 havia falhado com `SEM_SALDO`, mas mantinha estado local `enfileirado`. Sem protocolo, slug, cobrança, pagamento ou queda de saldo, foi encerrado sob lock em `falha`/`ABANDONADO_USUARIO`, preservando erro e registro, conforme autorização expressa. Reserva ONR agora R$ 0,00; pessoal R$ 20,46 disponíveis e `comporta(7.62)=true`. PJ OficialData R$ 76,92 conferidos separadamente; a pesquisa prévia continua na pessoal. O bloqueio de caixa descrito na entrega anterior está resolvido; CPF/SP pronto para teste manual, sem consulta paga R3 executada. Provas em `assets-privados/r3-homologacao/saldos-contas.json` e ledger ONR.
+
+- [x] 2026-10-08 — Legenda do mapa: verde = pesquisa de imóveis disponível com preço por UF; cinza = pesquisa indisponível. Contorno e sigla sublinhada indicam seleção. Disponibilidade não afirma que existem imóveis do alvo. Claro/escuro em 1440/390/320 px validados, incluindo troca Essencial/Busca de bens e seleção por teclado; nenhuma consulta paga.
+
+- [x] 2026-10-08 — PDF no padrão do Essencial: capa navy com selo específico, Inter, seções numeradas, tabelas, documento formatado, conferência e paginação via ParecerPdf. Testes e revisão visual multipágina aprovados; novas gerações, sem modificar PDFs já arquivados.
+
+- [x] 2026-10-08 — Fichas patrimoniais e empresas reorganizadas para leitura: matrícula em destaque, cartório sem repetição, campos separados, procedência discreta; empresas com CNPJ completo em linha própria, cadastro e fontes em tabelas e bens identificados na continuação. PDF #5 do usuário 1 atualizado sem novas consultas/cobranças; 17 testes e revisão visual aprovados.
+
+- 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.
+
+## 16. Aprofundamento opcional dos sócios — 11/10/2026
+
+- [x] Em uma Busca de bens **PJ pronta**, “Aprofundar sócios” apresenta somente pessoas físicas do QSA já consultado da empresa alvo. Abrir o modal ou escolher um sócio não faz consulta externa nem cobrança. Gate admin do R3 preservado.
+- [x] CPF integral publicado no QSA dispensa descoberta paga. Caso contrário, o usuário aprova a finalidade e o preço corrente de `busca_cpf_por_nome` antes da chamada; usa o contrato de `DescobrirAlvoRelatorio`. Respostas são filtradas pelo nome canônico exato e pela máscara publicada quando existe. Nenhum candidato é escolhido automaticamente, mesmo sendo único; sem CPF compatível, não há contratação. Nome/máscara continuam sendo indícios: o usuário deve conferir a identidade.
+- [x] A seleção exige token válido por conta, ator, pedido de origem e sócio (24h), CPF presente nos candidatos e aceite de identidade. O nascimento apresentado é apenas sugestão para a confirmação cadastral; não confirma a Receita e não libera o BCB sozinho. Durante a geração do anexo, não se repete descoberta por nome. Nome retornado divergente interrompe antes do patrimônio, com estorno integral do anexo.
+- [x] Após a identidade, novo orçamento usa a **Busca de bens PF vigente**, com desconto/piso/reserva atuais, zero UFs e zero extras. É um relatório integral da pessoa selecionada, não um adicional de preço inventado: a descoberta e o relatório têm pagamentos separados e explícitos. Valor reconferido antes de criar/debitar; uma repetição devolve o mesmo pedido sem cobrar de novo. Outra Busca de bens do CPF já em andamento impede vincular um pedido independente à empresa.
+- [x] Geração reutiliza o pipeline R3: patrimônio do CPF, base própria histórica e até 5 empresas ativas vinculadas, com fontes nacionais previstas no R3; **sem nova pesquisa em cartórios** do sócio ou das empresas vinculadas. Contatos, familiares e comprovantes da pesquisa privada de identidade ficam fora do PDF. A disponibilidade de cada fonte segue o catálogo e sua execução própria/revenda; nenhum contrato, fonte ou cobertura foi alterado.
+- [x] É um **novo `relatorio_pedidos.tipo=bens` PF**, marcado em `composicao.socio_anexo` (origem, empresa, sócio e declaração do ator), necessário para preço, fila, estorno e retenção independentes. Sem tabela/migration/tipo comercial novos. Despacho após commit evita consumo de pedido ainda não confirmado. Trava da conta compartilhada com o pedido Bens comum evita concorrência entre anexo e relatório independente. O PDF original da empresa não é regenerado nem recebe o patrimônio do sócio.
+- [x] PDF identificado como “Anexo patrimonial do sócio”, referência ao CNPJ/pedido da empresa e ressalva de identidade declarada e de separação patrimonial. Histórico distingue “Anexo de sócio · Busca de bens”; modal permite acessar anexos existentes e acompanhar/baixar o pedido separado. Anexos já solicitados, inclusive falhos/expirados, continuam visíveis; repetir a contratação do mesmo CPF/empresa recupera o pedido existente.
+
+Implementação: `AprofundamentoSocios`, `RelatorioSociosController`, `relatorios/_socios.blade.php`, `public/js/relatorios-socios.js`. Rotas do próprio pedido: `GET /app/relatorios/{id}/socios`, `POST .../socios/buscar`, `POST .../socios/orcamento` e `POST .../socios`, com os mesmos controles de conta, autenticação e limite de chamadas do produto.
+
+Validação: regressão inicial de 247 testes/1.069 asserções; após o reaproveitamento do nascimento, 43 testes/192 asserções de sócios/job/R3 aprovados; trava compartilhada de Bens validada em 38 testes/178 asserções. Playwright: escolha de identidade única/múltipla, ausência de busca ao digitar, idempotência, invalidação ao trocar CPF, preço separado, teclado, scroll e retorno SPA em 1440/390/320 px claro/escuro, contraste ≥4,5:1 nos controles habilitados/desabilitados. Transições dos botões deste modal removidas para evitar texto branco sobre a superfície clara ao habilitar o pagamento. PDF sintético renderizado e revisado. Evidências em `assets-privados/relatorios-socios-20261011/`; nenhuma chamada paga nem smoke novo de origem.
+
+Log: 11/10/2026 — Aprofundamento dos sócios entregue como contratação opcional por identidade conferida, com anexo patrimonial separado e fontes preservadas.

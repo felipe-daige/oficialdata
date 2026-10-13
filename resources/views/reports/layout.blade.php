@@ -18,21 +18,28 @@
             // A margem inferior é calculada a partir do que ESTE relatório declara, porque a altura
             // do rodapé varia: quem não tem QR nem ressalva não paga por espaço que não usa.
             //
-            //   19px  base (hairline + padding + linha da marca)
-            //  + 58px QR de conferência, quando o relatório declara `rodape_hash`
-            //  +  9px por LINHA da ressalva, quando declara `rodape_nota`
+            //   26px  base (hairline + padding + linha de identificação e página)
+            //  + 12px por LINHA da ressalva, quando declara `rodape_nota`
             //  + 14px respiro entre o rodapé e a borda do papel
-            $temQr = trim($__env->yieldContent('rodape_hash', '')) !== '';
+            //
+            // O QR de conferência SAIU do rodapé em 2026-10-07 (padrão parecer, ver
+            // docs/produtos/relatorios-pdf/pdf-executivo-redesign.md): repetido em toda folha ele
+            // comia 1/5 da página. Agora vai num fecho único ao fim do conteúdo (`_fecho`).
+            $conferenciaHash = trim($__env->yieldContent('rodape_hash', ''));
+            $conferenciaUrl = $conferenciaHash === '' ? null : \App\Support\Documento\Conferencia::url(
+                trim($__env->yieldContent('rodape_doc_tipo', 'doc')),
+                $conferenciaHash,
+            );
             $nota = trim($__env->yieldContent('rodape_nota', ''));
 
             // A ressalva NÃO tem altura fixa: as do projeto vão de 1 linha (processo) a 3 (LGPD), e
             // nada impede uma view nova de escrever cinco. Um valor fixo cortaria o QR na primeira
             // ressalva mais longa que a estimativa — exatamente o defeito que este cálculo existe
-            // para impedir. Medido em raster: ~125 caracteres por linha a 7px numa faixa de 531px;
-            // 115 é o número conservador, porque errar para MAIS linhas só custa área útil,
-            // enquanto errar para menos volta a cortar o QR.
-            $linhasNota = $nota === '' ? 0 : (int) ceil(mb_strlen(strip_tags($nota)) / 115);
-            $alturaRodape = 19 + ($temQr ? 58 : 0) + ($linhasNota * 9);
+            // para impedir. Estimativa conservadora: ~110 caracteres por linha a 8pt numa faixa de
+            // 531px; 100 é o número conservador, porque errar para MAIS linhas só custa área útil,
+            // enquanto errar para menos sobrepõe a ressalva ao texto.
+            $linhasNota = $nota === '' ? 0 : (int) ceil(mb_strlen(strip_tags($nota)) / 100);
+            $alturaRodape = 26 + ($linhasNota * 12);
             $margemInferior = $alturaRodape + 14;
             // Desloca o rodapé da área de conteúdo para a faixa da margem: a base dele fica a 14px
             // da borda do papel, independentemente do tamanho da margem.
@@ -40,52 +47,89 @@
         @endphp
         @page { size: A4 portrait; margin: 96px 32px {{ $margemInferior }}px 32px; }
         .pdf-rodape { position: fixed; left: 0; width: 100%; bottom: {{ $rodapeBottom }}px; }
+        {{-- Documento com capa (`@section('capa')`, partial `_capa-parecer`): a página 1 sangra até a
+             borda; cabeçalho, rodapé e numeração só a partir da página 2. --}}
+        @hasSection('capa')
+            @page :first { margin: 0; }
+        @endif
         /* dompdf 3.x: resetar margin/padding em `*` OU em html/body ZERA a margem do @page
            (conteúdo full-bleed colide com o header fixo). Resetar só tags internas — nunca html/body. */
         * { box-sizing:border-box; }
         table, tr, td, th, div, p, h1, h2, h3, h4, ul, ol, li { margin:0; padding:0; }
-        body { font-family:"DejaVu Sans", sans-serif; font-size:9px; color:#111827; line-height:1.4; }
+        /* Identidade OficialData (2026-10-07): Inter embutida, mesma do R1. Pesos intermediários
+           são famílias próprias porque o dompdf só conhece normal/bold — ver App\Support\Reports\ParecerPdf. */
+        {!! \App\Support\Reports\ParecerPdf::fontesCss() !!}
+        body { font-family:'Inter', "DejaVu Sans", sans-serif; font-size:10.5pt; color:#0f1a29; line-height:1.5; }
+        .semi { font-family:'InterSemi', 'Inter', sans-serif; font-weight:normal; }
+        h1, h2, h3 { font-family:'InterXB', 'Inter', sans-serif; font-weight:normal; letter-spacing:-0.3pt; color:#0f1a29; }
         .pdf-conteudo { position:relative; z-index:2; }
 
-        /* Componente Seção: barra slate + corpo aberto (sem caixa) */
-        .secao { margin-bottom:14px; }
+        /* Componente Seção (padrão parecer, 2026-10-07): título forte sobre o papel com régua navy,
+           corpo aberto. Nunca fica órfão no pé da folha. Quem pinta o título com fundo inline
+           (`style="background:#374151"`) continua com texto branco e respiro de barra. */
+        .secao { margin-bottom:18px; }
         .secao-header {
-            background:#1f2937; color:#fff;
-            padding:5px 8px; font-size:9px; font-weight:bold;
-            text-transform:uppercase; letter-spacing:.1em;
+            font-family:'InterXB', 'Inter', sans-serif; font-weight:normal; color:#0f1a29;
+            font-size:13pt; letter-spacing:-0.2pt; text-transform:none;
+            padding:0 0 4px; border-bottom:1.2pt solid #061122;
+            page-break-after:avoid;
         }
-        .secao-header .meta { float:right; font-weight:normal; color:#cbd5e1; letter-spacing:.04em; text-transform:none; }
-        .secao-body { padding:8px 2px; }
+        .secao-header .meta { float:right; font-family:'Inter', sans-serif; font-size:8.5pt; color:#6b7585; letter-spacing:0; text-transform:none; padding-top:4pt; }
+        .secao-header[style*="background"] { color:#fff; padding:5px 8px; border-bottom:none; }
+        .secao-header[style*="background"] .meta { color:#e2e8f0; padding-top:1pt; }
+        .secao-body { padding:8px 0; }
 
-        .badge { color:#fff; padding:1px 6px; border-radius:3px; font-size:8px; font-weight:bold; text-transform:uppercase; white-space:nowrap; }
+        .badge { font-family:'InterSemi', 'Inter', sans-serif; color:#fff; padding:1px 6px; border-radius:3px; font-size:8.5pt; font-weight:normal; text-transform:uppercase; white-space:nowrap; }
+        .badge[style*="#9ca3af"], .badge[style*="#d97706"] { color:#111827; }
         .mono { font-family:"DejaVu Sans Mono", monospace; }
         table { border-collapse:collapse; width:100%; }
 
         /* ── Helpers de conteúdo PADRÃO (compartilhados por todos os PDFs) ── */
         .muted { color:#6b7280; }
-        .small { font-size:7px; }
+        .small { font-size:9pt; }
         .right { text-align:right; }
         .center { text-align:center; }
         /* Tabela padrão: th claro com régua slate, td hairline, zebra leve */
         .table { table-layout:fixed; }
-        .table th { background:#f9fafb; border-bottom:1.5px solid #1f2937; padding:5px 4px; text-align:left; font-size:7px; color:#6b7280; text-transform:uppercase; letter-spacing:.08em; word-wrap:break-word; overflow-wrap:anywhere; }
+        .table tr { page-break-inside:avoid; }
+        .table th { font-family:'InterSemi', 'Inter', sans-serif; font-weight:normal; background:#ffffff; border-bottom:1pt solid #0f1a29; padding:4px 4px 5px; text-align:left; font-size:8pt; color:#5f6b7c; text-transform:none; letter-spacing:0.2pt; word-wrap:break-word; overflow-wrap:anywhere; }
         .table th.right { text-align:right; }
         .table th.center { text-align:center; }
-        .table td { border-bottom:1px solid #f3f4f6; padding:4px; vertical-align:top; font-size:7.5px; color:#374151; word-wrap:break-word; overflow-wrap:anywhere; }
+        .table td { border-bottom:1px solid #f3f4f6; padding:4px; vertical-align:top; font-size:10pt; color:#374151; word-wrap:break-word; overflow-wrap:anywhere; }
         .table .mono { word-break:break-all; }
+        /* CPF/CNPJ: máscara preservada e leitura em uma linha, sem fonte mono larga. */
+        .pdf-documento {
+            /* inline, não inline-block: no dompdf o inline-block sobe acima da linha do rótulo
+               ("CPF ⁸¹⁸·⁵⁸¹…"). O nowrap abaixo já impede a quebra. */
+            display:inline;
+            font-family:'Inter', "DejaVu Sans", sans-serif;
+            white-space:nowrap;
+            word-break:normal;
+            word-wrap:normal;
+            overflow-wrap:normal;
+            letter-spacing:0;
+        }
         .table tbody tr:nth-child(even) td { background:#fbfbfc; }
         /* Card padrão: hairline + faixa-topo slate (sem caixa pesada) */
-        .card-slate { border:1px solid #e5e7eb; border-top:2px solid #1f2937; padding:8px 10px; }
+        .card-slate { border:1px solid #e2e6ec; border-top:2px solid #061122; padding:8px 10px; page-break-inside:avoid; }
         /* Ficha de identificação PADRÃO (todos os PDFs): rótulo em cima do valor,
            sem gap horizontal — formal. Ver reports/dossie/_resumo e consulta-lote/_cnpj. */
         .ident { width:100%; border-collapse:separate; border-spacing:0; }
         .ident td { width:50%; vertical-align:top; padding:3px 10px 5px 0; }
-        .ident-k { font-size:6.5px; color:#9ca3af; text-transform:uppercase; letter-spacing:.08em; margin-bottom:1px; }
-        .ident-v { font-size:10px; color:#111827; font-weight:600; }
+        .ident-k { font-size:9pt; color:#475569; text-transform:none; letter-spacing:0; margin-bottom:1px; }
+        .ident-v { font-family:'InterSemi', 'Inter', sans-serif; font-size:10.5pt; color:#0f1a29; font-weight:normal; }
     </style>
     @stack('estilos')
 </head>
 <body>
+    {{-- A capa vem ANTES do cabeçalho e do rodapé fixos: no dompdf um `position:fixed` só passa
+         a repetir a partir da página em que aparece, e é isso que deixa a capa limpa. --}}
+    @hasSection('capa')
+        @yield('capa')
+        {{-- Bloco vazio NO FLUXO: o fixo não ocupa espaço e, sem algo em fluxo antes dele, o
+             dompdf o prende à página da capa (a ressalva do rodapé aparecia no pé da capa). --}}
+        <div style="height:0; font-size:0; line-height:0;">&nbsp;</div>
+    @endif
     @hasSection('cabecalho')
         @yield('cabecalho')
     @else
@@ -100,6 +144,9 @@
     @endif
     <main class="pdf-conteudo">
         @yield('conteudo')
+        @if($conferenciaUrl)
+            @include('reports.partials._fecho', ['conferenciaUrl' => $conferenciaUrl])
+        @endif
     </main>
 </body>
 </html>

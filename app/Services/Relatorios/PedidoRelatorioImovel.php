@@ -1,0 +1,328 @@
+<?php
+
+namespace App\Services\Relatorios;
+
+use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\ConsultaResultado;
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Services\Cartorio\LeituraMatriculaService;
+use App\Services\Consultas\FonteRegistry;
+use App\Services\SaldoService;
+use App\Support\Consultas\ExigeDeposito;
+use App\Support\Documento;
+use App\Support\EscopoConsulta;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Abertura e dinheiro do R2 — compra de imóvel (docs/produtos/relatorios/r2-compra-imovel.md §2-§4).
+ *
+ * O pedido é a compra: cobra UMA vez (relatório + emolumento cotado). Tudo que pode recusar —
+ * matrícula já pedida na nossa conta PJ, cartório sem cotação, 1º depósito — recusa ANTES do débito.
+ * Alvo do pedido = o primeiro vendedor; imóvel, SQL e vendedores extras moram em
+ * `composicao.opcoes` (sem coluna nova).
+ */
+class PedidoRelatorioImovel
+{
+    public const SEM_COTACAO = 'Não conseguimos cotar a matrícula deste cartório. Confira o número do cartório, o município e a UF, ou use uma matrícula que você já comprou.';
+
+    public function __construct(
+        private SaldoService $saldo,
+        private PrecoRelatorioImovel $preco,
+        private ComposicaoImovel $composicao,
+        private AlvoRelatorio $alvos,
+        private FonteRegistry $registry,
+    ) {}
+
+    public static function liberadoPara(?User $ator): bool
+    {
+        return $ator !== null && (config('relatorios.imovel.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin);
+    }
+
+    /**
+     * Normaliza a entrada da tela e diz o preço. Não cobra, não grava.
+     *
+     * @param  array<string,mixed>  $dados  vendedores[], imovel{}, acervo_resultado_id?, sql?
+     * @return array{vendedores: list<array<string,mixed>>, imovel: array<string,string>, sql: ?string, acervo: ?array{resultado_id: int, path: string}, preco: array<string,mixed>, prefeitura: bool}
+     *
+     * @throws \RuntimeException mensagem pronta para a tela
+     */
+    public function orcar(User $owner, array $dados): array
+    {
+        $vendedores = [];
+        foreach ((array) ($dados['vendedores'] ?? []) as $v) {
+            $doc = Documento::normalizar((string) ($v['documento'] ?? ''));
+            if ($doc === '') {
+                continue;
+            }
+            if (! Documento::valido($doc) || ! in_array(strlen($doc), [11, 14], true)) {
+                throw new \RuntimeException('CPF/CNPJ de vendedor inválido: '.($v['documento'] ?? ''));
+            }
+            $vendedores[$doc] = [
+                'documento' => $doc,
+                'tipo_pessoa' => strlen($doc) === 11 ? 'PF' : 'PJ',
+                'nome' => trim((string) ($v['nome'] ?? '')),
+                'nascimento' => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($v['nascimento'] ?? '')) ? (string) $v['nascimento'] : null,
+                'uf' => in_array(strtoupper((string) ($v['uf'] ?? '')), ComposicaoEssencial::UFS, true) ? strtoupper((string) $v['uf']) : null,
+            ];
+        }
+        $vendedores = array_values($vendedores);
+        if ($vendedores === []) {
+            throw new \RuntimeException('Informe o CPF/CNPJ e o nome do vendedor.');
+        }
+        if (count($vendedores) > 1 + (int) config('relatorios.imovel.vendedores_extra_max', 3)) {
+            throw new \RuntimeException('No máximo '.(1 + (int) config('relatorios.imovel.vendedores_extra_max', 3)).' vendedores por relatório.');
+        }
+
+        $acervo = null;
+        $imovel = array_map(fn ($v) => trim((string) $v), (array) ($dados['imovel'] ?? []));
+
+        if (! empty($dados['acervo_resultado_id'])) {
+            $resultado = ConsultaResultado::with('lote')->find((int) $dados['acervo_resultado_id']);
+            $doc = $resultado !== null && (int) $resultado->lote?->user_id === (int) $owner->id
+                ? LeituraMatriculaService::documentoDoResultado($resultado) : null;
+            if ($doc === null) {
+                throw new \RuntimeException('Não encontramos esta matrícula no acervo da conta.');
+            }
+            $acervo = ['resultado_id' => (int) $resultado->id, 'path' => $doc['path']];
+            $bloco = (array) data_get($resultado->resultado_dados, $doc['fonte'], []);
+            $imovel = [
+                'matricula' => (string) ($bloco['matricula'] ?? $imovel['matricula'] ?? ''),
+                'cartorio' => (string) ($bloco['cartorio'] ?? $imovel['cartorio'] ?? ''),
+                'municipio' => (string) ($bloco['municipio'] ?? $imovel['municipio'] ?? ''),
+                'uf' => strtoupper((string) ($bloco['uf'] ?? $imovel['uf'] ?? '')),
+            ];
+        } else {
+            $imovel['uf'] = strtoupper($imovel['uf'] ?? '');
+            foreach (['matricula' => 'o número da matrícula', 'cartorio' => 'o número do cartório', 'municipio' => 'o município do cartório', 'uf' => 'a UF'] as $campo => $rotulo) {
+                if (($imovel[$campo] ?? '') === '') {
+                    throw new \RuntimeException("Informe {$rotulo}.");
+                }
+            }
+        }
+
+        if (! in_array($imovel['uf'] ?? '', ComposicaoEssencial::UFS, true)) {
+            throw new \RuntimeException('Informe a UF do imóvel.');
+        }
+
+        $sql = preg_replace('/\D/', '', (string) ($dados['sql'] ?? '')) ?: null;
+        // O SQL só é pedido na tela para imóvel em São Paulo capital: informado = imóvel na capital.
+        $prefeitura = $sql !== null && $this->composicao->prefeitura($imovel['uf'], 'São Paulo', $sql) !== [];
+
+        $emolumento = 0.0;
+        if ($acervo === null) {
+            $emolumento = $this->emolumento($imovel);
+            if ($emolumento === null) {
+                throw new \RuntimeException(self::SEM_COTACAO);
+            }
+        }
+
+        return [
+            'vendedores' => $vendedores,
+            'imovel' => $imovel,
+            'sql' => $sql,
+            'acervo' => $acervo,
+            'prefeitura' => $prefeitura,
+            'cobertura_prometida' => app(CoberturaRelatorio::class)->planejar('imovel', $vendedores[0]['tipo_pessoa'], [$imovel['uf']], $imovel['uf'], $vendedores[0]['documento'], ['vendedores' => $vendedores, 'imovel' => $imovel]),
+            'preco' => $this->preco->precificar($owner, $vendedores, $imovel['uf'], $prefeitura, $emolumento),
+        ];
+    }
+
+    /**
+     * Abre o pedido, cobra uma vez e despacha.
+     *
+     * @throws \RuntimeException('saldo_insuficiente'|mensagem pronta)
+     */
+    public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
+    {
+        abort_unless(self::liberadoPara($ator), 403);
+        $orc = $this->orcar($owner, $dados);
+        $primeiro = $orc['vendedores'][0];
+
+        // 🔴 Guarda de ESTADO: pedido aberto do mesmo vendedor e da mesma matrícula = o mesmo pedido.
+        $aberto = RelatorioPedido::where('user_id', $owner->id)->where('tipo', 'imovel')
+            ->where('documento', $primeiro['documento'])->whereIn('status', RelatorioPedido::ABERTOS)
+            ->get()->first(fn (RelatorioPedido $p) => data_get($p->composicao, 'opcoes.imovel') == $orc['imovel']);
+        if ($aberto !== null) {
+            return $aberto;
+        }
+
+        if ($orc['acervo'] === null) {
+            if (ExigeDeposito::bloqueada('registradores_matricula', (int) $owner->id)) {
+                throw new \RuntimeException(ExigeDeposito::MOTIVO);
+            }
+            // Duplicata na nossa conta PJ (pode ser de OUTRO cliente) e caixa do ONR: antes do débito.
+            $motivo = $this->fonteMatricula()?->motivoVendaBloqueada($this->alvoImovel($orc['imovel']) + ['user_id' => $owner->id]);
+            if ($motivo !== null) {
+                throw new \RuntimeException($motivo);
+            }
+        }
+
+        $preco = $orc['preco'];
+        if (! $this->saldo->hasEnough($owner, $preco['total'])) {
+            throw new \RuntimeException('saldo_insuficiente');
+        }
+
+        $finalidade = (string) config('relatorios.imovel.finalidade_padrao');
+        $pedido = DB::transaction(function () use ($owner, $ator, $orc, $primeiro, $preco, $finalidade) {
+            $pedido = RelatorioPedido::create([
+                'user_id' => $owner->id,
+                'account_id' => $owner->ownedAccount()->value('id'),
+                'ator_user_id' => $ator->id,
+                'tipo' => 'imovel',
+                'documento' => $primeiro['documento'],
+                'tipo_pessoa' => $primeiro['tipo_pessoa'],
+                'nome_informado' => $primeiro['nome'] ?: null,
+                'ufs' => [$orc['imovel']['uf']],
+                'finalidade' => $finalidade,
+                'status' => RelatorioPedido::STATUS_FILA,
+                'etapa' => RelatorioPedido::ETAPA_IDENTIFICACAO,
+                'preco_cobrado' => $preco['total'],
+                'dados_identificacao' => array_filter(['nome' => $primeiro['nome'] ?: null, 'uf' => $primeiro['uf'] ?? $orc['imovel']['uf'],
+                    'nascimento_iso' => $primeiro['nascimento']]),
+                'composicao' => ['cobertura_prometida' => $orc['cobertura_prometida'], 'preco' => $preco, 'opcoes' => [
+                    'imovel' => $orc['imovel'],
+                    'sql' => $orc['sql'],
+                    'prefeitura' => $orc['prefeitura'],
+                    'vendedores' => $orc['vendedores'],
+                    'acervo' => $orc['acervo'],
+                    // LGPD: finalidade declarada pelo aceite da tela.
+                    'aceite_legitimo_interesse' => true,
+                    'aceite_em' => now()->toIso8601String(),
+                    'aceite_ator_id' => $ator->id,
+                ]],
+            ]);
+
+            $debito = $this->saldo->debitar($owner, $preco['total'], RelatorioPedidoService::TIPO_LANCAMENTO,
+                'Relatório Compra de imóvel · matrícula '.$orc['imovel']['matricula'].' · '.$pedido->documentoFormatado()
+                .($preco['emolumento'] > 0 ? ' · inclui emolumento R$ '.number_format($preco['emolumento'], 2, ',', '.') : ''));
+            if ($debito === false) {
+                throw new \RuntimeException('saldo_insuficiente');
+            }
+            $this->saldo->vincularOrigem($debito, $pedido);
+
+            $alvo = $this->alvos->resolver($owner, $primeiro['documento'], $primeiro['tipo_pessoa'], $primeiro['nome'] ?: null, $finalidade);
+            $pedido->update([
+                'saldo_transacao_id' => $debito instanceof \App\Models\SaldoTransacao ? $debito->id : null,
+                'alvo_tipo' => $alvo['tipo'],
+                'alvo_id' => $alvo['id'],
+            ]);
+
+            return $pedido;
+        });
+
+        GerarRelatorioJob::dispatch($pedido->id);
+
+        return $pedido;
+    }
+
+    /**
+     * "Usar matrícula que já comprei": resultados de matrícula/certidão da conta com PDF arquivado.
+     *
+     * @return list<array{resultado_id: int, rotulo: string, uf: string}>
+     */
+    public static function acervo(User $owner, int $limite = 30): array
+    {
+        $saida = [];
+        $resultados = ConsultaResultado::query()
+            ->whereHas('lote', fn ($q) => $q->where('user_id', $owner->id))
+            ->where(fn ($q) => $q->whereRaw("(resultado_dados->'registradores_matricula'->>'comprovante_arquivo') is not null")
+                ->orWhereRaw("(resultado_dados->'registradores_certidao'->>'comprovante_arquivo') is not null"))
+            ->latest('id')->limit($limite)->get(['id', 'resultado_dados', 'consulta_lote_id']);
+
+        foreach ($resultados as $r) {
+            $doc = LeituraMatriculaService::documentoDoResultado($r);
+            if ($doc === null) {
+                continue;
+            }
+            $b = (array) data_get($r->resultado_dados, $doc['fonte'], []);
+            $saida[] = [
+                'resultado_id' => (int) $r->id,
+                'rotulo' => 'Matrícula '.($b['matricula'] ?? '?').' · '.($b['cartorio'] ?? '?').'º RI · '.($b['municipio'] ?? '').'/'.($b['uf'] ?? '')
+                    .($doc['fonte'] === 'registradores_certidao' ? ' · certidão' : ''),
+                'uf' => strtoupper((string) ($b['uf'] ?? '')),
+            ];
+        }
+
+        return $saida;
+    }
+
+    /** Emolumento cotado da visualização (repasse), ou null quando o cartório não cota. */
+    public function emolumento(array $imovel): ?float
+    {
+        $fonte = $this->fonteMatricula();
+        if ($fonte === null) {
+            return null;
+        }
+        $valor = $fonte->contextoPedido($this->alvoImovel($imovel))['preco']['emolumento'] ?? null;
+
+        return $valor === null ? null : round((float) $valor, 2);
+    }
+
+    /** @return array<string,string> os 4 campos que a `registradores_matricula` lê do alvo */
+    public function alvoImovel(array $imovel): array
+    {
+        return [
+            'imovel_matricula' => (string) ($imovel['matricula'] ?? ''),
+            'imovel_cartorio' => (string) ($imovel['cartorio'] ?? ''),
+            'imovel_municipio' => (string) ($imovel['municipio'] ?? ''),
+            'imovel_uf' => strtoupper((string) ($imovel['uf'] ?? '')),
+        ];
+    }
+
+    /**
+     * Array de alvo de UMA pessoa do pedido (vendedor extra ou dono anterior), no formato do
+     * `AlvoRelatorio::montar()` — que só conhece o alvo principal.
+     *
+     * @param  array{documento: string, tipo_pessoa: string, nome?: ?string, nascimento?: ?string}  $pessoa
+     */
+    public function alvoPessoa(RelatorioPedido $pedido, array $pessoa, string $uf, array $extra = []): array
+    {
+        $owner = User::findOrFail($pedido->user_id);
+        $ref = $this->alvos->resolver($owner, $pessoa['documento'], $pessoa['tipo_pessoa'], ($pessoa['nome'] ?? '') ?: null, (string) $pedido->finalidade);
+        $pf = $pessoa['tipo_pessoa'] === 'PF';
+        $nome = (string) ($pessoa['nome'] ?? '');
+
+        return array_merge([
+            'tipo' => $ref['tipo'],
+            'id' => $ref['id'],
+            'tipo_pessoa' => $pessoa['tipo_pessoa'],
+            'documento' => $pessoa['documento'],
+            'cpf' => $pf ? $pessoa['documento'] : null,
+            'cnpj' => $pf ? null : $pessoa['documento'],
+            'uf' => strtoupper($uf),
+            'municipio' => null,
+            EscopoConsulta::CHAVE_ESCOLHIDOS => EscopoConsulta::escolhidos(['uf' => strtoupper($uf)]),
+            'razao_social' => $pf ? null : ($nome !== '' ? $nome : null),
+            'nome' => $nome,
+            'birthdate' => (string) ($pessoa['nascimento'] ?? ''),
+            'nome_mae' => '',
+            'data_inicio_atividade' => '',
+        ], $extra);
+    }
+
+    /** Devolve parte do valor, uma vez por motivo, sem atrapalhar o estorno total posterior. */
+    public function estornarParcial(RelatorioPedido $pedido, string $motivo, float $valor, string $descricao): void
+    {
+        DB::transaction(function () use ($pedido, $motivo, $valor, $descricao) {
+            $linha = RelatorioPedido::whereKey($pedido->id)->lockForUpdate()->first();
+            $comp = (array) ($linha?->composicao ?? []);
+            if ($linha === null || $linha->estornado_em !== null || isset($comp['estornos_ufs'][$motivo]) || $valor <= 0) {
+                return;
+            }
+            $this->saldo->add(User::findOrFail($linha->user_id), $valor, type: RelatorioPedidoService::TIPO_ESTORNO,
+                description: 'Estorno de R$ '.number_format($valor, 2, ',', '.').' — relatório #'.$linha->id.': '.$descricao, source: $linha);
+            // `estornos_ufs` é o que o `estornarTotal()` desconta: o total nunca devolve duas vezes.
+            $comp['estornos_ufs'][$motivo] = $valor;
+            $linha->update(['composicao' => $comp]);
+            $pedido->composicao = $comp;
+        });
+    }
+
+    private function fonteMatricula(): ?\App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte
+    {
+        $fonte = $this->registry->get('registradores_matricula');
+
+        return $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresMatriculaFonte ? $fonte : null;
+    }
+}

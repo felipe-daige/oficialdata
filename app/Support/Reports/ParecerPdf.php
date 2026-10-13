@@ -1,0 +1,98 @@
+<?php
+
+namespace App\Support\Reports;
+
+use App\Support\PdfReport;
+
+/**
+ * O PDF em formato de parecer (capa própria + miolo com cabeçalho e rodapé corridos). Hoje só o
+ * relatório R1 usa; spec visual em docs/produtos/relatorios/r1-pessoa-empresa.md §9.
+ *
+ * Não estende `reports.layout`: a capa sangra até a borda do papel (`@page :first` sem margem) e o
+ * cabeçalho/rodapé só começam na página 2, coisas que o layout compartilhado não faz.
+ *
+ * 🔴 Três armadilhas do dompdf 3.1 medidas na construção:
+ * - `background: <cor> url('data:...')` no SHORTHAND quebra o parser de CSS e descarta em
+ *   silêncio TODAS as regras seguintes. Imagem de fundo vai em `background-image` separado.
+ * - O dompdf só conhece normal/bold por família. Peso intermediário vira família própria
+ *   (`InterSemi`, `InterXB`) com os dois pesos apontando para o mesmo arquivo — senão um `<b>`
+ *   dentro dela cai em Times-Bold.
+ * - `position:fixed` só repete em toda página se for filho DIRETO do `<body>`; dentro de outro
+ *   bloco aparece numa página só.
+ */
+final class ParecerPdf
+{
+    /** Navy e linha da grade da marca (amostrados do OG `oficialdata-consulte-monitore-og.png`). */
+    public const NAVY = '#061122';
+
+    public const AMBAR = '#f8d85a';
+
+    private const FONTES = [
+        'Inter' => ['normal' => 'Inter-Regular.ttf', 'bold' => 'Inter-Bold.ttf'],
+        'InterSemi' => ['normal' => 'Inter-SemiBold.ttf', 'bold' => 'Inter-SemiBold.ttf'],
+        'InterXB' => ['normal' => 'Inter-ExtraBold.ttf', 'bold' => 'Inter-ExtraBold.ttf'],
+    ];
+
+    /**
+     * Renderiza, numera as páginas do miolo e devolve os bytes.
+     *
+     * O total de páginas só existe depois do render, por isso a numeração é desenhada pelo
+     * `page_script` e não pelo HTML (o `counter(pages)` deste build resolve 0).
+     */
+    public static function render(string $view, array $dados, int $paginasAnexas = 0): string
+    {
+        // Fontes, chroot e cache da Inter: `PdfReport::comFontes`.
+        $pdf = PdfReport::render($view, $dados);
+        $pdf->render();
+
+        // `$paginasAnexas`: originais juntados depois (AnexosPdf) entram no total do "N / total".
+        $pdf->getDomPDF()->getCanvas()->page_script(function (int $pagina, int $total, $canvas, $metricas) use ($paginasAnexas) {
+            if ($pagina === 1) {
+                return; // capa
+            }
+            $fonte = $metricas->getFont('Inter');
+            $texto = $pagina.' / '.($total + $paginasAnexas);
+            $largura = $metricas->getTextWidth($texto, $fonte, 8);
+            // Alinhado à margem direita do miolo (20mm = 56,7pt) e à linha do rodapé fixo.
+            $canvas->text(595.28 - 56.7 - $largura, 842 - 40, $texto, $fonte, 8, [0.42, 0.46, 0.53]);
+        });
+
+        return $pdf->output();
+    }
+
+    /** As @font-face da Inter, por caminho local (o dompdf roda com `isRemoteEnabled` desligado). */
+    public static function fontesCss(): string
+    {
+        $dir = public_path('binary_files/fonts/');
+        $css = '';
+        foreach (self::FONTES as $familia => $pesos) {
+            foreach ($pesos as $peso => $arquivo) {
+                $css .= "@font-face{font-family:'{$familia}';src:url('{$dir}{$arquivo}') format('truetype');font-weight:{$peso};font-style:normal}\n";
+            }
+        }
+
+        return $css;
+    }
+
+    /** Ladrilho da grade de planta da marca: 24px navy com uma linha de 1px no topo e à esquerda. */
+    public static function gradeDataUri(): string
+    {
+        static $uri = null;
+        if ($uri !== null) {
+            return $uri;
+        }
+
+        $lado = 24;
+        $img = imagecreatetruecolor($lado, $lado);
+        imagefill($img, 0, 0, imagecolorallocate($img, 0x06, 0x11, 0x22));
+        $linha = imagecolorallocate($img, 0x0E, 0x27, 0x42);
+        imageline($img, 0, 0, $lado - 1, 0, $linha);
+        imageline($img, 0, 0, 0, $lado - 1, $linha);
+        ob_start();
+        imagepng($img);
+        $png = (string) ob_get_clean();
+        imagedestroy($img);
+
+        return $uri = 'data:image/png;base64,'.base64_encode($png);
+    }
+}

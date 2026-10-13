@@ -7,6 +7,7 @@ use App\Models\RelatorioPedido;
 use App\Support\Documento;
 use App\Support\NomeFonte;
 use App\Support\PdfReport;
+use App\Support\Reports\ParecerPdf;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -32,8 +33,10 @@ class MontarRelatorioInquilino
 
     public function gerar(RelatorioPedido $pedido): void
     {
+        $inicioMedicao = MedicaoRelatorio::iniciar();
         $dados = $this->dados($pedido);
-        $bytes = PdfReport::render('reports.relatorio.inquilino', $dados)->output();
+        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+        $bytes = ParecerPdf::render('reports.relatorio.inquilino', $dados);
         $path = "arquivos/{$pedido->user_id}/relatorio-inquilino-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
             throw new \RuntimeException('Não foi possível arquivar o relatório do inquilino.');
@@ -50,6 +53,9 @@ class MontarRelatorioInquilino
             'concluido_em' => now(),
             'erro' => null,
         ]);
+        MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leitura']);
+        app(RetencaoRelatorio::class)->registrar($pedido);
+        app(CoberturaRelatorio::class)->compensar($pedido);
 
         Log::info('relatorio: inquilino pronto', ['pedido' => $pedido->id, 'parecer' => $dados['parecer']['cor']]);
     }
@@ -175,7 +181,7 @@ class MontarRelatorioInquilino
             'locacao' => $locacao,
             'processos' => $processos,
             'identificacao' => $pf ? $this->identificacaoPf($resultados, $ident, $quod) : $this->identificacaoPj($resultados, $quod),
-            'socios' => $pf ? [] : array_map(fn ($s) => ['nome' => (string) ($s['nome'] ?? ''), 'qualificacao' => (string) ($s['qualificacao'] ?? '')], (array) ($resultados['qsa'] ?? [])),
+            'socios' => $pf ? [] : ($resultados['qsa'] ?? null),
             'naoResponderam' => array_values(array_filter($linhas, fn ($l) => $l['situacao'] === LeitorResultados::NAO_RESPONDEU)),
             'naoConsultadas' => $naoConsultadas,
             'ufsSemCobertura' => (array) ($comp['ufs_sem_cobertura'] ?? []),

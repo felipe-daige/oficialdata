@@ -5,7 +5,6 @@ namespace App\Services\Relatorios;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Consultas\AcordoComercial;
-use App\Support\Consultas\CustoFonte;
 
 /**
  * Preço do R4 (§2): CPF R$ 29, CNPJ R$ 39, UF extra R$ 9,90 no Gratuito. Planos pagos levam a mesma
@@ -22,10 +21,7 @@ class PrecoRelatorioInquilino
         $qtd = max(1, count(array_unique($ufs)));
         $bruto = round((float) config("relatorios.inquilino.precos.{$tipoPessoa}", 29.00)
             + (float) config('relatorios.inquilino.precos.uf_extra', 9.90) * ($qtd - 1), 2);
-        $custo = round(array_sum(array_map(
-            fn (string $f) => (float) (CustoFonte::de($f) ?? 0.0),
-            $this->composicao->todasDoPedido($tipoPessoa, $ufs ?: ['SP']),
-        )), 2);
+        $custo = CustoRelatorio::somar($this->composicao->todasDoPedido($tipoPessoa, $ufs ?: ['SP']), paginar: true);
 
         $regra = 'tabela';
         $descontoPct = null;
@@ -44,10 +40,19 @@ class PrecoRelatorioInquilino
             }
         }
 
+        $reservaOperacional = ReservaOperacionalRelatorio::estimar('inquilino');
+        if (\App\Support\Planos\EscadaPlanos::ativa($owner)) {
+            $custo += $reservaOperacional['total'];
+            $descontoPct = (float) (\App\Support\Planos\EscadaPlanos::caps($owner)['desconto_relatorios_pct'] ?? 0);
+            $total = max(round($bruto * (1 - $descontoPct / 100), 2), \App\Support\Planos\EscadaPlanos::comImpostos($custo));
+            $regra = 'desconto_com_piso';
+        }
+
         return [
             'bruto' => $bruto,
             'total' => round(max($total, $custo), 2),
             'desconto_pct' => $descontoPct,
+            'reserva_operacional' => $reservaOperacional + ['aplicada' => \App\Support\Planos\EscadaPlanos::ativa($owner)],
             'custo_estimado' => $custo,
             'regra' => $regra,
             'ufs' => $qtd,

@@ -37,35 +37,9 @@
             <span class="meta">{{ ($dados['matriz_filial'] ?? '') === 'matriz' ? 'Matriz' : 'Filial' }}</span>
         </div>
         <div class="secao-body">
-            <div class="card-slate">
-                <table class="ident">
-                    <tr>
-                        <td>
-                            <div class="ident-k">Razão social</div>
-                            <div class="ident-v">{{ $dados['razao_social'] ?: '—' }}</div>
-                        </td>
-                        <td>
-                            <div class="ident-k">CNPJ</div>
-                            <div class="ident-v mono">{{ $cnpjFormatado }}</div>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td>
-                            <div class="ident-k">Nome fantasia</div>
-                            <div class="ident-v">{{ $dados['nome_fantasia'] ?: '—' }}</div>
-                        </td>
-                        <td>
-                            <div class="ident-k">Situação cadastral</div>
-                            <div class="ident-v">
-                                <span class="badge" style="background-color:{{ ($dados['ativa'] ?? false) ? '#047857' : '#b45309' }};">
-                                    {{ $dados['situacao_cadastral'] ?: 'Não informada' }}
-                                </span>
-                            </div>
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
+            <x-empresa-pdf :nome="$dados['razao_social']" :documento="$cnpjFormatado"
+                :campos="['Nome fantasia' => $dados['nome_fantasia'] ?? null, 'Situação cadastral' => $dados['situacao_cadastral'] ?? 'Não informada']"
+                :mostrar-socios="false" />
             <table class="table" style="margin-top:8px;">
                 <tr><td class="muted" style="width:170px;">Natureza jurídica</td><td>{{ $dados['natureza_juridica'] ?: '—' }}</td></tr>
                 <tr><td class="muted">Porte</td><td>{{ $dados['porte'] ?: '—' }}</td></tr>
@@ -159,20 +133,7 @@
                     empresário individual e MEI, onde não existe sócio a declarar.
                 </div>
             @else
-                <table class="table">
-                    <thead>
-                        <tr><th>Nome</th><th style="width:140px;">Qualificação</th><th style="width:70px;">Entrada</th></tr>
-                    </thead>
-                    <tbody>
-                        @foreach($qsa as $socio)
-                            <tr>
-                                <td>{{ $socio['nome'] ?: '—' }}</td>
-                                <td>{{ $socio['qualificacao'] ?: '—' }}</td>
-                                <td class="mono">{{ $dataBr($socio['data_entrada'] ?? null) }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                <x-quadro-societario-pdf :socios="$qsa->all()" fonte="Receita Federal (dados abertos)" />
             @endif
         </div>
     </div>

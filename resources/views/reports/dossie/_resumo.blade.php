@@ -26,6 +26,11 @@
 <div class="secao">
     <div class="secao-header">Identificação</div>
     <div class="secao-body">
+        @if(!$isCpf)
+            <x-empresa-pdf :nome="$participante->razao_social" :documento="$participante->documento"
+                :campos="['Situação cadastral' => $situacaoCadastro, 'Regime tributário' => $regimeTributario, 'UF' => $participante->uf]"
+                :socios="$consulta['qsa'] ?? null" fonte-socios="Receita Federal" />
+        @else
         <table class="ident">
             <tr>
                 <td><div class="ident-k">{{ $isCpf ? 'Nome' : 'Razão Social' }}</div><div class="ident-v">{{ $participante->razao_social ?: '—' }}</div></td>
@@ -40,7 +45,7 @@
                 </td>
             </tr>
             <tr>
-                <td><div class="ident-k">{{ $docLabel }}</div><div class="ident-v mono">{{ $participante->documento }}</div></td>
+                <td><div class="ident-k">{{ $docLabel }}</div><div class="ident-v"><x-documento-pdf :valor="$participante->documento" /></div></td>
                 <td>
                     @if($isCpf)
                         <div class="ident-k">Avaliação de crédito</div>
@@ -55,7 +60,7 @@
                 <td><div class="ident-k">UF</div><div class="ident-v">{{ $participante->uf ?: '—' }}</div></td>
                 <td></td>
             </tr>
-        </table>
+        </table>        @endif
     </div>
 </div>
 
@@ -65,7 +70,7 @@
         <table class="grid2"><tr>
             <td>
                 @if($isCpf)
-                    <span style="font-size:8px;color:#4b5563;line-height:1.45;">{{ $score['mensagem'] ?? \App\Services\Risk\RiscoCreditoCpfService::MENSAGEM_NAO_AVALIADO }}</span>
+                    <span style="font-size:10pt;color:#4b5563;line-height:1.45;">{{ $score['mensagem'] ?? \App\Services\Risk\RiscoCreditoCpfService::MENSAGEM_NAO_AVALIADO }}</span>
                 @elseif($consulta['tem'])
                     @foreach(array_slice($consulta['blocos'], 0, 6) as $b)
                         @if(!empty($b['badge']))
@@ -74,7 +79,7 @@
                         @endif
                     @endforeach
                 @else
-                    <span style="font-size:8px;color:#9ca3af;">Sem consulta de certidões para este participante.</span>
+                    <span style="font-size:10pt;color:#475569;">Sem consulta de certidões para este participante.</span>
                 @endif
             </td>
             <td>
@@ -83,9 +88,9 @@
                     <td><div class="lbl">Classificação</div><div class="val">{{ $isCpf ? 'Não avaliado' : $classificacaoLabel }}</div></td>
                 </tr></table></div>
                 @if($isCpf)
-                    <div style="margin-top:4px;font-size:7.5px;color:#6b7280;">A movimentação abaixo é evidência comercial e não foi convertida em nota de crédito.</div>
+                    <div style="margin-top:4px;font-size:10pt;color:#6b7280;">A movimentação abaixo é evidência comercial e não foi convertida em nota de crédito.</div>
                 @elseif($scoreInconclusivo)
-                    <div style="margin-top:4px;font-size:7.5px;color:#6b7280;">Consulta incompleta: o risco só sai com a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).</div>
+                    <div style="margin-top:4px;font-size:10pt;color:#6b7280;">Consulta incompleta: o risco só sai com a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).</div>
                 @elseif(! $scoreNaoAvaliado)
                     {{-- Barra = intensidade do risco: regular (0) cheia verde; crítico (100) cheia vermelha. --}}
                     <div class="score-bar" style="margin-top:4px;"><div style="background-color:{{ $scoreHex }};width:{{ $scoreBarraPct }}%;height:14px;"></div></div>

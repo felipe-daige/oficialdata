@@ -17,6 +17,16 @@
     <div class="mono">{{ count($grupos) }} {{ count($grupos) === 1 ? 'cliente' : 'clientes' }} · {{ $totalParticipantes }} {{ $totalParticipantes === 1 ? 'participante' : 'participantes' }}</div>
 @endsection
 
+@section('capa')
+    @include('reports.partials._capa-parecer', [
+        'eyebrow' => 'DOSSIÊ EM LOTE · CLIENTES',
+        'nome' => count($grupos) === 1 ? ($c1->razao_social ?: $c1->documento) : count($grupos).' clientes e seus participantes',
+        'documento' => null,
+        'selo' => ['rotulo' => 'CONTEÚDO', 'valor' => count($grupos).' '.(count($grupos) === 1 ? 'cliente' : 'clientes'), 'resumo' => $totalParticipantes.' '.($totalParticipantes === 1 ? 'participante' : 'participantes').' por volume EFD'],
+        'meta' => ['Emitido em' => $gerado_em],
+    ])
+@endsection
+
 @push('estilos')
     @include('reports.dossie._estilos')
 @endpush
@@ -31,7 +41,7 @@
                     <tr>
                         <th style="width:24px;">#</th>
                         <th>Cliente</th>
-                        <th style="width:110px;">Documento</th>
+                        <th style="width:150px;">Documento</th>
                         <th class="center" style="width:28px;">UF</th>
                         <th class="center" style="width:70px;">Score</th>
                         <th class="right" style="width:90px;">Participantes</th>
@@ -48,7 +58,7 @@
                         <tr>
                             <td class="mono">{{ $loop->iteration }}</td>
                             <td>{{ $c->razao_social ?: ($c->nome_fantasia ?: '—') }}</td>
-                            <td class="mono">{{ $c->documento }}</td>
+                            <td class="mono"><x-documento-pdf :valor="$c->documento" /></td>
                             <td class="center">{{ $c->uf ?: '—' }}</td>
                             <td class="center"><span class="badge" style="background-color: {{ $hex }};">{{ $clsLabel }}</span></td>
                             <td class="right">
@@ -71,9 +81,9 @@
     @foreach ($grupos as $g)
         @php $c = $g['dossie']['cliente']; @endphp
         <div style="page-break-before:always;">
-            <div class="secao-header" style="background:#374151;letter-spacing:.06em;">
+            <div class="secao-header" style="background:#374151;letter-spacing: 0;">
                 Cliente {{ $loop->iteration }}/{{ count($grupos) }} — {{ $c->razao_social ?: $c->documento }}
-                <span class="meta mono">{{ $c->documento }}</span>
+                <span class="meta mono"><x-documento-pdf :valor="$c->documento" /></span>
             </div>
             <div style="height:8px;"></div>
             @include('reports.dossie._bloco', array_merge($g['dossie'], ['participante' => $c]))
@@ -81,7 +91,7 @@
 
         @foreach ($g['participantes'] as $d)
             <div style="page-break-before:always;">
-                <div class="secao-header" style="background:#6b7280;letter-spacing:.06em;">
+                <div class="secao-header" style="background:#6b7280;letter-spacing: 0;">
                     Participante — {{ $d['participante']->razao_social ?: $d['participante']->documento }}
                     <span class="meta">vinculado a {{ $c->razao_social ?: $c->documento }}</span>
                 </div>

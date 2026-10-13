@@ -18,7 +18,7 @@
         @if(!empty($barsComp))
             @include('reports.partials._bar-chart', ['itens' => $barsComp])
         @else
-            <span style="font-size:8px;color:#9ca3af;">Sem movimentação EFD registrada.</span>
+            <span style="font-size:10pt;color:#475569;">Sem movimentação EFD registrada.</span>
         @endif
     </div>
 </div>
@@ -28,7 +28,7 @@
         @if(!empty($barsCfop))
             @include('reports.partials._bar-chart', ['itens' => $barsCfop])
         @else
-            <span style="font-size:8px;color:#9ca3af;">Sem itens EFD.</span>
+            <span style="font-size:10pt;color:#475569;">Sem itens EFD.</span>
         @endif
     </div>
 </div>

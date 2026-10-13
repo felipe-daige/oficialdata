@@ -47,6 +47,7 @@ class GerarRelatorioJob implements ShouldQueue
     private const ESTRATEGIAS = [
         'bens' => \App\Services\Relatorios\ExecutarRelatorioBens::class,
         'inquilino' => \App\Services\Relatorios\ExecutarRelatorioInquilino::class,
+        'imovel' => \App\Services\Relatorios\ExecutarRelatorioImovel::class,
     ];
 
     public function __construct(public int $pedidoId) {}
@@ -73,7 +74,8 @@ class GerarRelatorioJob implements ShouldQueue
             $pedido->update(['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa_iniciada_em' => $pedido->etapa_iniciada_em ?? now()]);
         }
 
-        if (isset(self::ESTRATEGIAS[$pedido->tipo]) && $pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO) {
+        // O R2 não identifica pessoa: a etapa 1 dele é o documento do imóvel (estratégia própria).
+        if (isset(self::ESTRATEGIAS[$pedido->tipo]) && ($pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO || $pedido->tipo === 'imovel')) {
             app(self::ESTRATEGIAS[$pedido->tipo])->executar($pedido);
 
             return;
@@ -122,12 +124,19 @@ class GerarRelatorioJob implements ShouldQueue
         if ($ids === []) {
             $fontes = $pedido->tipo === 'inquilino'
                 ? app(\App\Services\Relatorios\ComposicaoInquilino::class)->identificacao($pedido->tipo_pessoa)
-                : $composicao->identificacao($pedido->tipo_pessoa);
+                : $composicao->identificacao($pedido->tipo_pessoa, $pedido->tipo);
+            if ($pedido->tipo_pessoa === 'PJ' && (int) data_get($pedido->composicao, 'opcoes.aprofundar_empresas', 0) > 0) {
+                $fontes[] = 'participacao_societaria';
+            }
             if ($pedido->tipo_pessoa === 'PF' && ! $this->reservarBasePrivada($fontes)) {
                 $this->esperar(300);
 
                 return;
             }
+            $comp = (array) ($pedido->composicao ?? []);
+            $comp['identificacao'] = $fontes;
+            $comp['indisponiveis'] = array_values(array_unique(array_merge((array) ($comp['indisponiveis'] ?? []), $composicao->indisponiveis())));
+            $pedido->update(['composicao' => $comp]);
             $lotes->abrir($pedido, $alvos->montar($pedido, (string) ($ident['uf'] ?? '')), $fontes, RelatorioPedido::ETAPA_IDENTIFICACAO);
             $this->esperar();
 
@@ -187,11 +196,23 @@ class GerarRelatorioJob implements ShouldQueue
     ): void {
         $ident = (array) ($pedido->dados_identificacao ?? []);
         $privada = (array) ($leitor->bloco($dados, 'investigativa_cpf') ?? []);
+        $nomeSocio = data_get($pedido->composicao, 'socio_anexo.nome');
+        if ($nomeSocio !== null) {
+            // Data escolhida no modal é sugestão para a Receita; nunca confirmação oficial.
+            $ident['nascimento_iso'] = $ident['nascimento_iso'] ?? $this->dataIso((string) data_get($pedido->composicao, 'socio_anexo.nascimento_sugerido', ''));
+            foreach ([$privada['nome'] ?? null, data_get($leitor->bloco($dados, 'cadastro_pf') ?? [], 'nome')] as $nomeRetornado) {
+                if (filled($nomeRetornado) && \App\Services\Rfb\NomeCanonico::normalizar($nomeRetornado) !== \App\Services\Rfb\NomeCanonico::normalizar($nomeSocio)) {
+                    $this->falhar($pedido, $pedidos, 'A identificação retornada diverge do sócio escolhido. Pesquisa patrimonial não iniciada.');
+
+                    return;
+                }
+            }
+        }
 
         // R4: o cadastro do bureau licenciado (Quod) faz o papel da base privada — nome, nascimento
         // e endereços para chegar à Receita. Telefone não sai daqui.
         $quod = (array) ($leitor->bloco($dados, 'cadastro_quod') ?? []);
-        if ($privada === [] && trim((string) ($quod['nome'] ?? '')) !== '') {
+        if (trim((string) ($privada['nome'] ?? '')) === '' && trim((string) ($quod['nome'] ?? '')) !== '') {
             $privada = [
                 'nome' => $quod['nome'],
                 'nascimento' => (string) ($quod['data_nascimento'] ?? ''),
@@ -211,7 +232,7 @@ class GerarRelatorioJob implements ShouldQueue
 
         // Sem data pela CPF: tenta pelo nome que o cliente informou, uma vez.
         $buscaNome = $composicao->buscaPorNome();
-        if (empty($ident['nascimento_iso']) && filled($pedido->nome_informado) && $buscaNome !== null && empty($ident['busca_nome_feita'])) {
+        if ($nomeSocio === null && empty($ident['nascimento_iso']) && filled($pedido->nome_informado) && $buscaNome !== null && empty($ident['busca_nome_feita'])) {
             if (! $this->reservarBasePrivada([$buscaNome])) {
                 $this->esperar(300);
 
@@ -298,11 +319,11 @@ class GerarRelatorioJob implements ShouldQueue
         if ($ids === []) {
             $ident = (array) ($pedido->dados_identificacao ?? []);
             $ufBase = (string) ($ident['uf'] ?? ($pedido->ufs[0] ?? ''));
-            $mapa = $composicao->principal($pedido->tipo_pessoa, $ufBase, (array) $pedido->ufs);
+            $mapa = $composicao->principal($pedido->tipo_pessoa, $ufBase, (array) $pedido->ufs, $pedido->tipo);
 
             $comp = (array) ($pedido->composicao ?? []);
             $comp['principal'] = $mapa;
-            $comp['indisponiveis'] = $composicao->indisponiveis();
+            $comp['indisponiveis'] = array_values(array_unique(array_merge((array) ($comp['indisponiveis'] ?? []), $composicao->indisponiveis())));
             $comp['ufs_sem_cobertura'] = $composicao->ufsSemCobertura((array) $pedido->ufs, $pedido->tipo_pessoa);
             $pedido->update(['composicao' => $comp]);
 
@@ -490,6 +511,11 @@ class GerarRelatorioJob implements ShouldQueue
 
     private function montagem(RelatorioPedido $pedido): void
     {
+        if (! app(\App\Services\Relatorios\AprofundamentoEmpresas::class)->executar($pedido)) {
+            $this->esperar();
+
+            return;
+        }
         app(MontarRelatorio::class)->gerar($pedido);
     }
 

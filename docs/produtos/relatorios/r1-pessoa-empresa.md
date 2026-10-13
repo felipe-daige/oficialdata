@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-11
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -23,7 +23,7 @@ achados, leitura escrita e a origem de cada dado.
 | Versão | Conteúdo | Preço (Gratuito) | Estado |
 |---|---|---|---|
 | **Essencial** | fontes que já temos (§4) + base privada Skynet | **R$ 39** com 1 UF inclusa · **R$ 9,90** por UF extra | construída; **"Em breve" para todos, liberada só ao admin** |
-| **Completo** | Essencial + crédito e veículos da Consultei (§4.4) | R$ 69 a R$ 79 (a definir) | só o card, "Em breve" para todos inclusive admin |
+| **Completo** | Essencial + score/negativações Sollos PF/PJ, renda PF e Quod (§4.4) | R$ 69 aprovado com 1 UF + R$ 9,90/UF extra | implementado em 08/10; **só admin**; crédito separado do semáforo oficial |
 
 - Planos pagos: o **mesmo desconto percentual** das consultas avulsas (Essencial −20%, Pro −35%,
   Escritório −50%; Comercial segue a regra vigente), nunca abaixo do custo.
@@ -47,7 +47,7 @@ achados, leitura escrita e a origem de cada dado.
    de maior valor, com botão para buscar o resto cobrado à parte (`ExpansaoPaginasService`).
 6. **Semáforo por regra, não por IA** (§6). A IA só escreve o texto.
 7. **Base privada nunca deixa o semáforo vermelho.** É contexto, marcado como indício.
-8. **Fornecedor de crédito/veículos: Consultei** (Direct Data descartada para os relatórios).
+8. **Decisão inicial (07/10): Consultei**, posteriormente substituída na integração de crédito pela **Sollos Consultas**; o Completo planejado em 08/10 usa apenas as quatro fontes já comprovadas (§4.4). Direct Data não volta para este bloco; veículos continuam fora.
 
 ## 4. Conteúdo do Essencial
 
@@ -69,13 +69,39 @@ Sem data confirmável: pedido vai para `aguardando_dados` e a tela pede a data.
 | Certidões federais | `cnd_federal`, `crf_fgts`, `cndt`, `certidao_trf_direta`, `certidao_stj_direta`, `certidao_mpf_direta`, `ceat_trt_direta` | `cnd_federal`, `cndt`, `certidao_trf_direta`, `certidao_stj_direta`, `certidao_mpf_direta` |
 | Certidões estaduais/municipais | `cnd_estadual`, `cnd_municipal` (UF/município da sede) | — |
 | Certidões do TJ | cível + criminal (PF) + falência (PJ) de **cada UF marcada**, pelo mapa `config/relatorios.php` (§7) | idem |
-| Dívidas | `pgfn_devedores` (base própria), `protestos`, `falencias` | `pgfn_devedores`, `protestos` |
+| Dívidas | `pgfn_devedores` (base própria), `cadin_nacional`, `protestos_resumo` → `protestos` condicional | mesmas fontes |
 | Sanções | `ceis`, `cnep`, `improbidade`, `sit_trabalho_escravo`, `ofac_sancoes`, `onu_sancoes` | `ceis`, `cnep`, `improbidade`, `ofac_sancoes`, `onu_sancoes` |
 
-⚠️ `protestos` é Direct Data (custo R$ 3,50, a maior linha do Essencial) e está em
-`advocacia.fontes_exigem_deposito`. Pendente: manter, trocar por `cenprot_sp_protestos` +
-Consultei Protesto SP (R$ 0,36), ou só nas UFs marcadas. O pedido do relatório já é uma compra, então
-o requisito de depósito é satisfeito pelo próprio pagamento.
+**Contrato atual (07/10, já implementado):** `protestos_resumo` Sollos sempre, e `protestos`
+com datas apenas quando o resumo dá positivo; uma linha no PDF quando a fonte com datas responde.
+`cadin_nacional` acompanha a PGFN. `falencias` está pausada e sai da composição; a evidência vem
+da certidão do TJ. A trava de depósito vigente é `ExigeDeposito`; não presumir que o débito do
+relatório é o mesmo que uma compra confirmada de saldo. Detalhes de implementação em §14.
+
+### Aprofundamento opcional nas empresas vinculadas (2026-10-08)
+
+Na **fase 3 da tela**, após identificar o alvo e antes de confirmar o pagamento, Essencial e
+Completo oferecem de 1 a 5 empresas ativas vinculadas diretamente ao CPF/CNPJ. Padrão:
+**Somente o alvo**. Preço aprovado: **R$ 9,90 por empresa**, com desconto do plano, regra de
+Corporativo assinado e piso no custo estimado. Exige ao menos uma UF selecionada.
+
+As empresas são descobertas após a identificação pela participação societária da base RFB,
+selecionadas por maior capital social, sem recursão. Para CPF o casamento de nome e documento
+mascarado é indício; vínculos podem ser de sócio, administrador ou diretor. Para CNPJ, pesquisa
+empresas em que o próprio CNPJ participa; não consulta pessoas do seu QSA.
+
+O adicional cobre cadastro, certidões, dívidas, sanções e pesquisas processuais nas UFs
+escolhidas (até 20 páginas por fonte, conforme disponibilidade); fiscais usam a sede da empresa.
+Não inclui crédito de empresas nem busca de patrimônio. A estimativa reserva paginação e o
+maior custo de sede possível antes de conhecer as empresas; falhas/limites são declarados no PDF.
+Retentativas técnicas continuam sujeitas aos limites do motor, sem nova cobrança ao cliente.
+
+O pedido continua único; lotes internos a R$ 0, resultados/classificação/anexos por empresa
+separados do alvo. O semáforo do alvo não herda apontamentos das empresas. Slots sem empresa
+localizada são devolvidos uma vez pelo valor unitário efetivamente cobrado. Estorno total
+posterior desconta esse valor para evitar devolução duplicada. Relatórios anteriores não são
+alterados. Implementação: `AprofundamentoEmpresas`, `GerarRelatorioJob` na montagem e
+`MontarRelatorio`; estado dentro da composição existente, sem migration.
 
 ### 4.3 Processos (etapa 3, condicional)
 
@@ -83,11 +109,165 @@ Para cada UF marcada cuja certidão cível ou criminal do TJ der **positiva**, e
 roda a fonte processual do tribunal (§7) com paginação até **20 páginas**. Tribunal sem fonte
 processual: a certidão positiva fica sem lista e o relatório diz isso.
 
-### 4.4 Completo (futuro, Consultei)
+### 4.4 Completo — implementado, só admin (2026-10-08)
 
-Score Boa Vista ou Quod, renda (CPF) ou faturamento (CNPJ) presumidos, SCR, CCF, SCPC, PEP, veículos
-por CPF/CNPJ e Quod Cadastral (substituto licenciado da Skynet para nascimento e endereço). Preços em
-[`README.md`](README.md) §R1 bloco 9. Nada disto é construído agora: só o card "Em breve".
+**Estado: implementado e validado com fixtures, sem novo smoke pago.** Disponível em
+`/app/relatorios`, com gate independente `relatorios.completo.liberado_para=admin`.
+Preço runtime conferido: R$ 69 com 1 UF e R$ 9,90 por UF extra. O contrato e o escopo
+abaixo orientam a implementação; a disponibilidade local não amplia a homologação das origens.
+
+#### Produto e escopo
+
+**Completo = todo o Essencial + crédito comprovado + cadastro corroborativo no bureau.**
+Reaproveitar a cobertura por UF, as regras de processos/paginação, o PDF com documentos oficiais,
+o histórico e Meus Arquivos. Não ampliar a escada fiscal do contador, os kits ou a API.
+
+| Alvo | Identificação adicional | Crédito adicional | Custo adicional observado na origem |
+|---|---|---|---:|
+| CPF | `cadastro_quod` (#118) | `credito_score_pf` (#49) + `renda_presumida` (#83) | R$ 0,59 + R$ 0,89 + R$ 0,12 = **R$ 1,60** |
+| CNPJ | `cadastro_quod` (#119) | `credito_score_pj` (#88) | R$ 0,79 + R$ 1,29 = **R$ 2,08** |
+
+**Provas:** contrato [`Sollos §7`](../../provedores/sollos/README.md),
+[`crédito avulso`](../../provedores/sollos/credito-avulsas.md) e
+[`smokes`](../../provedores/sollos/smokes.md). Em 08/10 as quatro chaves tinham classes registradas
+e estavam disponíveis no catálogo runtime. Isso confirma a integração/publicação local; a prova
+externa é o ledger de 07/10 e o R4 de 08/10. Nenhuma chamada externa nova nesta sessão.
+`CaminhoDiretoResolver` não substitui essas quatro chaves por outro provider.
+
+**Fora desta versão:** CCF/cheques sem fundo (#55/#62 falharam), restrições dos sócios (#57 falhou),
+veículos (#139 voltou vazio em alvos com veículos conhecidos), SCR, PEP e faturamento presumido de
+CNPJ. Não prometer nem criar classes/normalizers para essas fontes. A PEP/SCR não tem prova para
+este produto no material conferido. Renda presumida é só CPF e a base não cobre todos os CPFs.
+
+#### Preço e acesso
+
+- **Preço base aprovado pelo usuário em 2026-10-08: R$ 69 com 1 UF inclusa**,
+  mantendo o adicional previsto de R$ 9,90 por UF extra. Não é necessário reconfirmar o preço
+  no prompt da implementação. Usar config/env, sem número espalhado por view/controller.
+- Mesma regra comercial do Essencial: desconto/margem do plano contratado conforme
+  `RelatorioPedidoService::precificar`; Corporativo assinado paga custo estimado; trial não ganha
+  custo só por seu plano efetivo. Nunca vender abaixo do custo estimado de TODAS as fontes.
+- O custo real de Quod PF é R$ 0,59, mas `CustoFonte::de('cadastro_quod')` retorna o custo de tabela
+  conservador de R$ 0,79. Com o contrato atual, estimativa adicional = **R$ 1,80 PF / R$ 2,08 PJ**.
+  Não alterar os preços/custos das fontes avulsas para ajustar o relatório.
+- Lançamento **só para admin**, com gate próprio `relatorios.completo.liberado_para` (env sugerida
+  `RELATORIOS_COMPLETO_LIBERADO_PARA`, default `admin`). Abrir o Essencial não abre o Completo.
+- Reaproveitar a trava `ExigeDeposito` da conta responsável para as fontes de crédito e Quod,
+  antes de debitar. Saldo manual, bônus e trial isolados não liberam; preservar as exceções
+  existentes de assinatura/acordo, sem inventar uma segunda regra de depósito.
+- Finalidade declarada obrigatória, herdada pelos lotes sensíveis (`LoteRelatorio`). Não herdar o
+  aceite/aluguel do Inquilino: Completo é diligência, não parecer de locação.
+
+#### Custo variável estimado — leitura local em 08/10/2026
+
+Exemplo com sede/UF base SP, uma UF, fontes disponíveis no catálogo atual, confirmação PF uma
+vez e sem protesto positivo: Essencial **R$ 1,43 PF / R$ 1,39 PJ**; somando crédito pelos
+custos reais dos smokes, Completo **R$ 3,03 PF / R$ 3,47 PJ**. Protesto positivo acrescenta
+**R$ 1,80** pela consulta com datas: **R$ 4,83 PF / R$ 5,27 PJ**. Usando a tabela conservadora
+Quod PF, acrescentar R$ 0,20 ao custo estimado do CPF. Valores calculados sem executar consultas;
+não são faturamento observado de um Completo, que ainda não existe.
+
+O custo muda com UF, gates, tentativas, páginas e fontes condicionais. Exemplo BA no catálogo
+atual: PJe 1º/2º a R$ 0,40 por chamada, Projudi/eproc a R$ 0,04 cada; **R$ 0,88** com uma página
+por fonte, ou **R$ 17,60** se as quatro fontes pagas chegarem a 20 páginas cada. É cenário máximo
+estimado nesse recorte, não custo típico nem prova nova de resposta. SP usa os caminhos próprios
+processuais a R$ 0 de tabela. Não confundir custo variável do provedor com custo total: IA,
+servidor, mensalidades fixas e impostos não estão nesses números.
+
+**Orçamento implementado:** a composição do Completo inclui adicionais uma vez por alvo.
+`preco.chamadas_estimadas` reserva o teto de páginas por fonte/UF (fontes federais deduplicadas),
+protesto com datas condicional e busca nominal de identificação quando disponível. Custo desconhecido
+recusa o orçamento, em vez de presumir gratuidade. O desconto e o Corporativo usam essa estimativa
+conservadora; não é o consumo efetivo. Retentativas técnicas e novas confirmações de nascimento
+podem excedê-la; não há reconciliação automática nem nova cobrança nessas retomadas. O consumo real
+continua no ledger do motor/provedor. Nenhum Completo real foi comprado nesta validação.
+
+#### Implementação guiada pelos artefatos existentes
+
+1. **Config/model:** adicionar `completo` em `RelatorioPedido::TIPOS`, preço configurável,
+   gate e composição adicional por PF/PJ em `config/relatorios.php`. A tabela já tem `tipo`
+   `varchar(20)` (migration `2026_01_29_000001_create_consulta_lotes_table.php`, confirmado no
+   banco); não precisa de alteração de schema nem de migration nova.
+2. **Composição:** estender `ComposicaoEssencial` com parâmetro de tipo opcional, mantendo
+   o default `essencial`. Somar Quod à identificação e score/renda ao lote principal da UF base.
+   Crédito e Quod rodam uma vez por alvo, não uma vez por UF. Filtrar pelo catálogo e pelo tipo;
+   fontes cortadas ficam registradas como não consultadas. Orçamento e job usam a mesma composição.
+3. **Pedido/controller:** aceitar `tipo=completo` no orçamento e POST; validar gate próprio antes
+   de consultar ficha/cobrar. Precificar o conteúdo completo, preservar desconto/piso e a guarda
+   de pedido aberto por conta + documento + tipo. Essencial e Completo não são o mesmo pedido.
+   Lotes internos continuam a R$ 0; não cobrar as avulsas novamente.
+4. **Disponibilidade:** score PF/PJ é o diferencial mínimo do Completo. Sem a fonte disponível no
+   momento do orçamento/pedido, informar indisponibilidade e recusar antes do débito. Se uma fonte
+   cair após o pedido, mostrar a falha no PDF, sem convertê-la em “nada consta”. Preservar a política
+   existente de estorno total para falha fatal sem entrega; não criar estorno arbitrário por score
+   baixo ou renda ausente. Quod/renda sem dados não impedem entregar o conteúdo restante.
+5. **Job:** reutilizar `GerarRelatorioJob` e suas quatro etapas, passando o tipo à composição;
+   não criar um segundo motor. Aproveitar o fallback Quod já existente em `identificarPf`
+   quando Skynet não trouxer identificação, preservando a confirmação na Receita e a retomada
+   de nascimento sem cobrança adicional. Não consultar Quod de novo na montagem.
+6. **Montagem:** estender `MontarRelatorio` ou extrair um leitor pequeno de crédito que leia
+   resultados já arquivados. Crédito com recorte explícito de campos; nenhuma chamada a origem.
+   Listar as fontes da identificação e da composição efetivamente usadas para não perder Quod,
+   fontes indisponíveis ou metadados entre etapas. Essencial e R4 mantêm o comportamento atual.
+7. **Leitura escrita:** fornecer à `LeituraRelatorio` só os fatos necessários do crédito
+   (score/faixa, veredito disponível, quantidade/total, renda estimada ou ausência). Não enviar
+   blocos crus, contatos, cadastro de terceiros ou lista de credores à IA. Manter fallback por
+   regra e trava de números; não chamar IA adicional apenas para prévia/orçamento.
+8. **Tela:** trocar a faixa “Completo — Em breve” por card selecionável só para admin,
+   com conteúdo real desta versão. Acrescentar opção/evento de seleção; preservar o fluxo de
+   cinco fases, rascunhos e histórico. Com quatro produtos, organizar em 2 × 2 em desktop/tablet
+   e uma coluna em celular; manter o acabamento e tokens de tema do redesign de 08/10.
+
+#### PDF, semáforo e limites
+
+- Mesma identidade do Essencial: meia-capa navy, Inter, seções numeradas, QR, paginação e anexos
+  oficiais. Identificar **Relatório Completo** na capa/cabeçalho e no histórico.
+- Seção própria **Crédito e renda estimada**, com: score/faixa da origem; status das negativações;
+  quantidade e total quando informados; lista de informante, débito/inclusão, praça/UF e valor;
+  renda presumida/familiar e classe para CPF; cadastro corroborativo mínimo (nome,
+  nascimento/abertura, situação). Mostrar data da consulta e origem em cada subseção.
+- **Minimização:** não imprimir telefones, e-mails, parentes, endereço de terceiros, profissão
+  ou cadastro completo que venha anexado ao crédito. Dados investigativos do Essencial mantêm
+  o recorte já aprovado. Bureau é **base privada**, nunca certidão ou documento oficial.
+- Score baixo não significa negativação. Não interpretar `Positiva` da renda como restrição;
+  significa que a base trouxe estimativa. Score zero informado é diferente de score ausente.
+  Renda vazia/classe X significa **“não informada”**, nunca R$ 0 de renda ou falta de capacidade.
+  Score sem bloco de negativações continua **indeterminado**, não “sem negativações”.
+- **Preservar o semáforo vigente do R1 nesta versão.** Crédito aparece separado e seu apontamento
+  deve ser explícito no sumário, sem transformar score/renda em gatilho automático de vermelho.
+  Não mudar `Semaforo` compartilhado para governar R4 ou o Essencial. Uma regra consolidada de
+  risco que passe a usar bureau depende de decisão posterior explícita.
+- Não dizer que todas as fontes do Completo são oficiais nem que ausência de sanção implica
+  ausência de risco de crédito. Explicar a diferença entre diligência oficial e informação do bureau.
+- Sem PDF de origem do bureau: não anexar comprovante sintético OficialData nem inventar certidão.
+  Anexos seguem a regra de 08/10: apenas documentos efetivamente emitidos pela origem.
+
+#### Testes e aceitação
+
+- [x] Composição PF/PJ: todo Essencial preservado, fonte correta por tipo, Quod uma vez e
+      crédito só na UF base; nenhuma fonte reprovada aparece no pedido.
+- [x] Orçamento/preço: tabela escolhida, UF extra, descontos, Corporativo assinado, trial e piso
+      com custo adicional de Quod/score/renda. Sem score disponível, recusa antes de cobrar.
+- [x] Gate admin em tela/orçamento/POST e gate independente quando Essencial estiver aberto;
+      finalidade e primeiro depósito conferidos na conta responsável.
+- [x] Pedido repetido cobra uma vez, Essencial e Completo distintos, lotes internos a R$ 0,
+      retomada/identificação/fallback Quod e estorno fatal sem regressão.
+- [x] Job ponta a ponta com providers/fila simulados: identificação → principal → processos →
+      montagem; resultado, histórico e arquivo identificados como Completo.
+- [x] PDF PF/PJ com crédito presente, negativado, incompleto, ausente e renda vazia;
+      renda/score não alteram o semáforo vigente; nenhum contato privado no PDF ou na IA.
+- [x] PDF renderizado e extraído: capa, seções em ordem, valores, datas, documentos formatados,
+      QR/paginação e apenas anexos da origem. Inspecionar visualmente o PDF também.
+- [x] Navegador em **1440/768/390/320 px**, claro/escuro, alternância de tema, contraste,
+      teclado, hover/foco/desabilitado, detalhes, seleção, preço, volta e histórico; sem overflow.
+- [x] Pest da suíte de Relatórios e Pint dos arquivos tocados. Config nova: aplicado cache
+      em app/worker/scheduler e recarregados workers graciosamente; catálogo/config runtime conferidos.
+- [x] Atualizar esta seção, índice da feature e uma linha no backlog, sem marcar entrega antes
+      dos artefatos/checks. Nenhuma homologação nova é presumida de `pronta()`.
+
+**Smoke pago:** não fazer por padrão. As fontes já têm ledger e fixtures. Implementar/testar com
+fixtures sanitizadas; smoke novo só se solicitado no prompt, com teto de custo e registro no
+ledger Sollos. Não retestar veículos/CCF/restrições dos sócios por tentativa e erro.
 
 ## 5. Arquitetura
 
@@ -104,7 +284,7 @@ por CPF/CNPJ e Quod Cadastral (substituto licenciado da Skynet para nascimento e
 | `App\Services\Relatorios\MontarRelatorio` | achados + `LeituraAssistida` + `PdfReport::render('reports.relatorio.essencial')` + arquivo em Meus Arquivos |
 | `App\Http\Controllers\Dashboard\RelatoriosController` | tela, pedido, status (polling), download, envio da data quando pedida |
 | `config/relatorios.php` | preços, teto de páginas, mapa UF → fontes, gate `relatorios.liberado_para` |
-| `resources/views/autenticado/relatorios/*` + `public/js/relatorios.js` | tela, formulário, progresso, histórico |
+| `resources/views/autenticado/relatorios/index.blade.php` (JS inline) + `public/css/relatorios.css` | tela, formulário, progresso, histórico |
 | `resources/views/reports/relatorio/*` | PDF |
 
 ### 5.2 Fluxo
@@ -135,7 +315,7 @@ débito no lote); a política do relatório é §5.3.
 | Situação | Resultado |
 |---|---|
 | Documento inexistente, CPF/CNPJ inválido, identificação fatal | `falhou`, **estorno total** |
-| Fonte não respondeu / indisponível / pausada | relatório sai; fonte listada como "não respondeu"; semáforo no mínimo amarelo; **sem estorno parcial** |
+| Fonte prometida não respondeu | Fonte identificada no PDF; se faltar bloco inteiro prometido, entrega parcial com compensação proporcional do serviço em saldo após conciliação, preservando custos externos comprovados. Negativa é resposta útil. Fontes indisponíveis antes da compra não criam promessa. |
 | Receita recusa a data da base privada | `aguardando_dados`; a tela pede a data; sem cobrança extra |
 | Teto de 30 min estourado numa etapa | segue com o que respondeu, marca o resto "não respondeu" |
 | Skynet no limite por hora | a etapa de identificação espera na fila (não falha) |
@@ -177,28 +357,105 @@ online") e no PDF.
 
 ## 8. Tela `/app/relatorios`
 
-- Cards **Essencial** e **Completo**. Para não-admin os dois mostram "Em breve" e nenhum formulário.
-- Formulário (admin): documento, nome (opcional, ajuda o CPF), UFs (multi, pré-marcadas após
-  identificar), finalidade (obrigatória), resumo de preço com desconto do plano, botão pagar.
-- Após o pedido: barra de etapas (Identificação → Certidões → Processos → Montagem) por polling.
-- Histórico de pedidos da conta com status, semáforo e download.
+- Abertura navy com prévia ilustrativa do PDF, cards **Essencial** e **Completo**. Para não-admin os dois mostram "Em breve" e nenhum formulário.
+- Campo único **CPF, CNPJ, nome ou razão social**: sugestões imediatamente abaixo a partir de
+  2 letras ou 4 dígitos. `GET /app/relatorios/alvos?busca=…` lê clientes ativos e participantes
+  somente da conta responsável, usando `BuscaAlvos` de Consultas (acentos, termos fora de ordem,
+  trechos de documento e nomes aproximados quando não há correspondência exata). Máximo 8
+  sugestões, sem duplicar CPF/CNPJ, sem chamadas externas ou débito.
+- A lista mostra nome, documento, localidade e origem; permite toque, ↑/↓, Enter e Esc. O alvo
+  escolhido preenche o documento e o nome e abre a cotação; homônimos exigem seleção explícita.
+  A máscara usa `CamposConsulta`. O campo **Buscar ou adicionar ao acervo** reúne a lista existente
+  e a ação de inclusão no mesmo dropdown, sem botão de identificação separado.
+- CPF/CNPJ completo sem correspondente exato oferece **Adicionar ao acervo**. CNPJ reutiliza
+  `POST /app/consultas/alvos/carteira` (ficha pública, quota e cadastro idempotente de Consultas).
+  CPF pede nome/finalidade no próprio dropdown e usa `POST /app/consulta/nova/alvo/resolver`
+  primeiro para conferir existência, depois com `novo_cliente` para guardar explicitamente.
+  Cadastro é gratuito e abre orçamento após concluir; não compra relatório nem executa fonte paga.
+- Busca **fora do acervo** em ação explícita dentro do mesmo dropdown, sem chamadas externas ao digitar: POST
+  `/app/relatorios/descobrir-alvo` (5/min), mesmo gate de produto. `DescobrirAlvoRelatorio`
+  reutiliza `BuscaCpfPorNomeFonte` e `ProviderResolver` observado para CPF por nome completo;
+  exige finalidade, fonte pronta/saudável e mensalidade ativa. Preço por conta vem de
+  `CatalogoFontesAvulsas::precoDe`, confirmado antes do débito, separado do relatório. Negativa
+  concluída é cobrada; falha estorna. Reenvios compartilham resposta/erro por 24h, com chave
+  vinculada a conta, ator e payload; lock por nome impede buscas simultâneas e não há retry automático.
+- CNPJ por razão social exata reutiliza `ParticipacaoSocietaria::buscarEmpresasPorRazaoSocial`,
+  gratuitamente. A cobertura RFB inclui apenas empresas sócias de outras empresas, máximo 25
+  linhas antes de deduplicar; ausência não prova inexistência e a tela explica essa limitação.
+- Todos os candidatos exigem seleção explícita; CPF mostra nascimento/sexo e avisa quando a
+  origem informou mais correspondências que as devolvidas. A escolha preenche documento/nome,
+  reaproveita a finalidade declarada e alimenta a inclusão no acervo descrita acima. A busca nominal
+  não grava candidatos automaticamente nem cria pedido; o candidato é guardado pela ação de inclusão. CPF/CNPJ direto continua disponível.
+- Busca/cotação atrasadas não sobrescrevem uma nova digitação; pagamento depende de cotação
+  válida para o documento atual e é bloqueado enquanto o preço das UFs está sendo recalculado.
+- Fluxo em cinco fases por pedido: Relatório → Alvo → Cobertura → Processamento → PDF pronto.
+  A confirmação continua exigindo finalidade, cobertura e conferência do valor antes de cobrar.
+- Após o pedido: acompanhamento das etapas reais (Identificação → Certidões → Processos → Montagem).
+  “Gerar outro relatório” abre o formulário enquanto os anteriores continuam na fila. O histórico
+  recebe o novo pedido imediatamente e atualiza os pedidos abertos a cada 4 s, incluindo os que
+  aguardam dados. Cada pedido pode ser retomado; pronto, oferece download. Conclusões em segundo
+  plano preservam o rascunho e só atualizam o painel quando pertencem ao pedido selecionado.
+- Histórico de pedidos da conta com status, semáforo e download; no mobile vira fichas,
+  com nome inteiro e botão de ação em largura cheia. Campos em 16 px e ações com pelo menos 48 px.
+- Grade de UFs adaptativa; preço e confirmação empilhados no celular, sem rolagem horizontal.
 - Sidebar: item **Relatórios** no topo comum, com selo "Em breve" para quem não é admin.
 - Rota pública/landing: fora deste escopo.
 
 ## 9. PDF
 
-Padrão `PdfReport` (DejaVu, 11 pt, hash, rodapé). Ordem: capa com semáforo e gatilhos · leitura
-escrita · identificação e vínculos · certidões (tabela com status, data, código, comprovante) ·
-processos por tribunal (com aviso de teto) · dívidas · sanções · base privada (seção separada,
-"indício") · fontes que não responderam · metodologia e limites ("ausência = ausência na base
-consultada").
+**Formato de parecer de diligência com meia-capa (decisão do Felipe, 2026-10-07)**, escolhido
+entre três direções (painel de risco à D&B/Creditsafe, parecer à Kroll/Kronoos, matriz à
+Serasa). Não usa o `reports.layout` compartilhado: view própria
+`reports/relatorio/essencial.blade.php`, renderizada por `App\Support\Reports\ParecerPdf`
+(dompdf, mesma pilha do resto).
+
+- **Capa (página 1, sem margem):** faixa navy `#061122` com a grade de planta da marca e o símbolo
+  OD nos 60% de cima; eyebrow, nome (corpo cai de 30 para 24/19 pt com nome longo) e documento.
+  Selo da classificação na divisa: âmbar `#f8d85a` para Atenção, verde/vermelho do `Semaforo` nos
+  outros. Embaixo, em papel branco: emissão, abrangência, fontes, finalidade, protocolo e **QR de
+  conferência** (`Conferencia::url('rel', hash)`).
+- **Miolo:** cabeçalho fino (ícone, "Relatório de diligência", protocolo) e rodapé de uma linha
+  (alvo + documento; "N / total" desenhado pelo `page_script`) só a partir da página 2. Seções
+  numeradas (01 Sumário · 02 Identificação · 03 Certidões · 04 Processos · 05 Dívidas · 06 Sanções
+  · 07 Base privada só em CPF · último Metodologia e limites). O sumário traz régua, 4 números,
+  leitura e os gatilhos uma vez só, cada um com remissão à seção ("ver 03").
+- **Paginação:** linha de tabela não quebra entre páginas, `thead` repete, título de seção não fica
+  órfão, número CNJ e valor em `nowrap`. Fecho navy com QR e endereço de conferência no fim.
+- **Fonte:** Inter estática (Regular, SemiBold, Bold, ExtraBold) em `public/binary_files/fonts/`
+  (bind-mount de app/worker/scheduler), registrada no cache `storage/fonts`. Peso intermediário é
+  família própria (`InterSemi`, `InterXB`). Mono continua DejaVu Sans Mono.
+- **Marca d'água:** regra global (`TIERS_COM_MARCA_DAGUA`, trial isento) lida do DONO do pedido,
+  porque o PDF nasce no worker sem sessão. Antes desta versão o R1 saía sem marca para todos.
+- Armadilhas do dompdf medidas (shorthand `background` com data URI, `setOptions` que substitui o
+  config, `position:fixed` só repete como filho do `body`): docblock do `ParecerPdf`.
+- **Anexos · documentos oficiais (2026-10-07, pedido do Felipe):** última seção, com índice das
+  certidões e comprovantes arquivados (emissão, código, páginas). Os PDFs ORIGINAIS são juntados
+  ao fim por `App\Support\Reports\AnexosPdf` (`pdfunite`), sem rasterizar; o índice sai de duas
+  passadas do dompdf e o "N / total" conta os anexos. Depende do `poppler-utils`: desde 2026-10-07 a
+  produção roda a imagem delta `app-20261007-poppler-amd64` (a de 2026-09-06 + só o poppler,
+  `vendor/` idêntico). Sem a ferramenta o índice diz "em Meus Arquivos" e nada quebra. O mesmo
+  poppler destravou os comprovantes do resultado da consulta (`ComprovantesPdf`), que saíam
+  "não foi possível incorporar". Ordem e recorte em `relatorios.anexos` (decisão do Felipe, 2026-10-07):
+  certidões primeiro; desde 2026-10-08, comprovantes sintetizados pelo OficialData (inclusive
+  pesquisas processuais e nada consta) são excluídos do índice, dos links e dos anexos.
+  A integração própria não exclui uma certidão emitida pelo órgão. Lista pública inteira
+  (SIT, 40 págs de outros empregadores) entra só com a 1ª página, íntegra em Meus Arquivos.
+  Medido: BB 398 páginas (STJ sozinha 159), Brasil Salomão 109, F D D 37.
+- **Paginação honesta:** o aviso de processos diz quantas páginas CHEGARAM, não quantas foram
+  pedidas. O `ExpandirPaginasJob` ganhou orçamento de tempo (`advocacia.paginacao.segundos_por_execucao`,
+  360 s): no pedido #3 o e-SAJ segurou ~90 s/página, a execução de 8 páginas passou dos 600 s do
+  worker e a cadeia morreu na página 2 (50 de 632 processos, com o PDF dizendo "buscou 20").
+- A capa virou peça compartilhada (`reports/partials/_capa-parecer`) e o resto dos PDFs adotou
+  a mesma identidade: ver `docs/produtos/relatorios-pdf/pdf-executivo-redesign.md`.
+
+Medido no smoke real do Banco do Brasil/SP: 24 → 16 páginas, ~1,5 s de render.
 
 ## 10. Testes
 
 - Unit `Semaforo`: cada gatilho, base privada ignorada, fonte sem resposta → amarelo.
 - Unit `ComposicaoEssencial`: CPF × CNPJ, UFs, UF sem cobertura.
 - Feature: precificação (base + UF extra − desconto, piso no custo), cobrança única, estorno total na
-  identificação fatal, sem estorno parcial, `aguardando_dados` e retomada, etapa de processos só para
+  identificação fatal, compensação por bloco ausente conforme política vigente, `aguardando_dados` e retomada, etapa de processos só para
   positivas, teto de 20 páginas declarado, gate admin (não-admin recebe 403 no POST e vê "Em breve").
 - PDF: bytes > 1 KB, seções presentes, documento formatado.
 - Smoke real ao final: **Banco do Brasil, CNPJ 00.000.000/0001-91, UF SP** — prova o teto de 20
@@ -216,24 +473,29 @@ consultada").
 
 - **Dossiê investigativo do canvas** (`DossiePedidoService`, `/app/investigacao/{id}/dossie`): não
   tocar. Tem alterações locais de outra frente que ficam como estão.
-- Landing pública, API `/v1`, Completo funcional, R2 e R3.
+- Landing pública e API `/v1` ficam fora do R1. Completo foi implementado em 2026-10-08 (§4.4); R2 e R3 têm contratos próprios.
 
 ## 13. Em aberto (não bloqueia o plano)
 
-- Fonte de protestos no Essencial (§4.2).
-- Preço final do Completo.
+- Fonte de protestos já resolvida: Sollos resumo → datas condicional (§4.2/§14).
 - Bens leves (SPU, SIGEF, INPI, BCB) no R1 ou só no R3.
 - Monitoramento mensal como adicional.
 
-## 14. Estado da implementação (2026-10-07)
+## 14. Estado da implementação (atualizado em 2026-10-08)
 
 - [x] Essencial completo, **só admin** (`RELATORIOS_LIBERADO_PARA=admin`): tela `/app/relatorios`, item na
       sidebar (selo "Em breve" para os demais), Ctrl+K, job por etapas, semáforo, PDF, cobrança única e estorno.
+- [x] Redesign da tela e compatibilidade mobile em 320/390/768/1440 px, nos dois temas.
+- [x] Cinco fases por pedido, novo relatório durante o processamento e histórico atualizado sem interromper rascunhos.
+- [x] Busca e sugestões de alvos do acervo por nome/razão social/CPF/CNPJ, com seleção e cotação.
+- [x] Descoberta externa por nome/razão social, preço explícito e seleção de candidato.
+- [x] Campo unificado Buscar ou adicionar: cadastro e existentes no mesmo dropdown, como Consultas.
 - [ ] Liberar para todos (`RELATORIOS_LIBERADO_PARA=todos` + `config:cache` + reciclar workers).
-- [ ] Completo (Consultei) — só o card.
+- [x] Spec do Completo atualizada em 2026-10-08 com fontes Sollos verificadas, escopo e testes (§4.4).
+- [x] Completo (§4.4) implementado em 2026-10-08, só admin: R$ 69 + R$ 9,90/UF extra; card selecionável, crédito apartado do semáforo e PDF PF/PJ.
 
 **Peças (código):** `config/relatorios.php` · `App\Models\RelatorioPedido` · `App\Services\Relatorios\{RelatorioPedidoService,
-ComposicaoEssencial, AlvoRelatorio, LoteRelatorio, LeitorResultados, Semaforo, MontarRelatorio, LeituraRelatorio}` ·
+ComposicaoEssencial, CreditoRelatorio, AlvoRelatorio, LoteRelatorio, LeitorResultados, Semaforo, MontarRelatorio, LeituraRelatorio}` ·
 `App\Jobs\Relatorios\GerarRelatorioJob` · `RelatoriosController` · `resources/views/autenticado/relatorios/index.blade.php` ·
 `resources/views/reports/relatorio/essencial.blade.php` · `public/css/relatorios.css` · testes em `tests/Feature/Relatorios/`.
 
@@ -244,6 +506,7 @@ ComposicaoEssencial, AlvoRelatorio, LoteRelatorio, LeitorResultados, Semaforo, M
 - **Protestos (atualizado 2026-10-07):** Sollos. O Essencial roda `protestos_resumo` (sem datas, R$ 0,28) e,
   **só se der positivo**, `protestos` (com a data de cada protesto, R$ 1,80) na etapa de processos; o PDF
   mostra uma linha só (a com datas, quando respondeu). Contrato: `docs/provedores/sollos/README.md` §7.
+- **CADIN Nacional (2026-10-07):** `cadin_nacional` (Sollos #52/#59, +R$ 0,19) ao lado de `pgfn_devedores` em dívidas; PDF mostra total por origem e avisa quando a PGFN diz Negativa e o CADIN traz SIDA.
   **`falencias`** sai (pausada): falência vem da certidão de falência do TJ de cada UF.
 - **Fonte indisponível no momento do pedido** (pausada, despublicada) vira "não consultada" e **não** acende o
   amarelo; só acende a fonte que foi tentada e não respondeu. Sem isso nenhum relatório sairia verde.
@@ -263,7 +526,7 @@ ComposicaoEssencial, AlvoRelatorio, LoteRelatorio, LeitorResultados, Semaforo, M
 - PDF em Meus Arquivos (`arquivos/{user}/relatorio-…pdf`), conferência pública `rel`.
 
 **Mapa UF → TJ (preenchido a partir das fontes liberadas):** certidões de uma etapa em SP, AL, RS, DF, RJ, MG,
-BA e MS (só falência, PJ); só processos em CE, AC, AM, SC, TO, SE, PR e GO; sem cobertura nas demais. TRF4
+BA e MS (só falência, PJ); GO com negativas cíveis/criminais PF em 1º/2º grau e cível PJ em 2º grau, além dos processos públicos Projudi; TO com negativas automáticas de 1º/2º grau e processos eproc; só processos em CE, AC, AM, SC, SE e PR; sem cobertura nas demais. TRF4
 (PR/SC/RS) e TRF6 (MG) têm processos federais. Detalhe em `config/relatorios.php`.
 
 **Smoke real (2026-10-07, pedido #1):** Banco do Brasil 00.000.000/0001-91, UF SP, conta admin (Comercial,
@@ -286,7 +549,34 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 
 ## Log
 
+- 2026-10-08 — Aprofundamento opcional do Essencial/Completo na fase 3: até 5 empresas ativas diretamente vinculadas, R$ 9,90 por empresa aprovado, desconto/piso conservador e devolução de slots não encontrados. Mesmo pedido, resultados/classificação/anexos separados, fontes indisponíveis declaradas; sem migration ou chamada externa nova. Suíte de 204 testes/826 asserções aprovada em banco e filesystem isolados; após ajuste final, 20 testes/99 asserções de aprofundamento/montagem aprovados. Pint e Chromium 1440/390/320 claro/escuro com APIs simuladas, foco, tema, recálculo e confirmação aprovados; PDF fictício revisado. Configuração aplicada em app/3 workers/scheduler e filas recarregadas. Evidências em `assets-privados/aprofundamento-empresas-20261008/`.
+
+- 2026-10-08 — Completo implementado (§4.4), só admin, R$ 69/1 UF + R$ 9,90 extra; crédito/Quod PF/PJ e renda PF com minimização, semáforo preservado, piso conservador com paginação e proteção de débito concorrente. 173 testes/767 asserções, Pint, PDFs PF/PJ renderizados/extraídos/revisados e Chromium 1440/900/768/390/320 claro/escuro aprovados; fluxo com APIs simuladas, sem chamadas pagas nem migrations. Cache aplicado app/3 workers/scheduler, gates admin e preços/fontes conferidos no runtime; PIDs dos 3 workers renovados. Evidências em `assets-privados/relatorio-completo-20261008/`.
+
+- 2026-10-08 — §4.4 reescrita como spec do Completo para a próxima sessão: score PF/PJ, renda PF e Quod comprovados na Sollos; CCF/SCR/PEP/veículos/sócios fora, preço proposto não aprovado, gates/cobrança/PDF/testes definidos. Catálogo e coluna do pedido verificados por leitura local, sem chamadas pagas. Implementação não realizada a pedido do usuário.
+
+- 2026-10-08 — Anexos limitados aos documentos da origem em todos os relatórios, consultas e dossiês; PDFs sintéticos e trilha de requisições removidos da apresentação.
+
 - 2026-10-07 — design aprovado em conversa e escrito.
+- 2026-10-07 — PDF refeito como parecer de diligência com meia-capa na identidade da marca (§9): Inter embutida, QR na capa e no fecho, seções numeradas, linhas que não quebram; BB/SP de 24 para 16 páginas. 70 testes de Relatórios verdes.
 - 2026-10-07 — Essencial construído (só admin), smoke BB/SP com teto de 20 páginas e validação visual; §14.
+
+- 2026-10-07 — Redesign da vitrine e formulário, CTA com foco no documento, movimento reduzido e histórico em fichas; revisão visual dos dois temas em quatro larguras, alternância de tema e 8 testes HTTP aprovados, sem consultas pagas.
+
+- 2026-10-07 — Autocomplete do acervo no campo principal, preenchimento do alvo e cotação segura; 12 testes HTTP/59 asserções, Pint e cenários no Chromium (nome, homônimos, documento, máscara, teclado/toque, vazio, erro e respostas atrasadas) em 1440/390/320 px, nos dois temas, sem chamadas pagas.
+
+- 2026-10-07 — Entrada por nome fora do acervo concluída: fonte CPF existente com cobrança do catálogo/finalidade e RFB gratuita parcial; homônimos, estorno e reenvios verificados em 18 testes/97 asserções e Chromium 1440/390/320 px nos dois temas, com fontes simuladas sem chamada paga real.
+
+- 2026-10-07 — Ajuste solicitado: o mesmo campo pesquisa o acervo e adiciona novos documentos, com inclusão pela carteira/resolver de Consultas e descoberta nominal dentro do dropdown. Teclado/toque, nomes, trechos de documentos e inclusão PF/PJ validados no Chromium em desktop/320/390 px claro/escuro; 18 testes de Relatórios e 32 das rotas compartilhadas de cadastro aprovados.
 - 2026-10-07 — protesto pela Sollos: resumo sempre, datas só se positivo.
 - 2026-10-07 — Relatório agrupado: uma linha no histórico de consultas e um item em Meus Arquivos (comprovantes em retrátil); §14.
+
+- 2026-10-08 — Acompanhamento por pedido nas fases 4/5, novos pedidos durante a execução, atualização do histórico e retomada de pendências; Chromium desktop/mobile nos dois temas com APIs simuladas e regressão HTTP de dois alvos sem chamadas pagas.
+
+- 2026-10-08 — Mapa GO conferido pela composição operacional PF/PJ e seleção explicita Projudi público; detalhes e limites na [ficha TJGO](../../provedores/tjgo/README.md), sem ampliar fontes de certidões.
+
+- 2026-10-08 — GO passa a certidões e processos no mapa do R1, por tipo de pessoa e disponibilidade; criminal PJ 2º fica na consulta avulsa pela política do R1. Seleção declara PJ 1º/falência/positivas e legado/SEEU pendentes. Legenda evita promessa de cobertura integral. Contrato: [TJGO](../../provedores/tjgo/certidoes.md).
+
+- 2026-10-08 — Usuário aprovou R$ 69 como preço base do Completo após comparação de concorrentes; decisão registrada em §4.4. Implementação permanece pendente para o próximo prompt.
+
+- 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.

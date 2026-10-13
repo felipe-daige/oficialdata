@@ -1,0 +1,259 @@
+---
+status: em-andamento
+atualizado: 2026-10-11
+owner: Felipe
+tags: [produtos, relatorios, imovel, matricula, due-diligence]
+---
+
+# R2 — Relatório de compra de imóvel (spec para execução)
+
+> Quem compra: advogado, imobiliária ou o próprio comprador antes de assinar o compromisso de
+> compra e venda. Pergunta que responde: **"posso comprar este imóvel deste vendedor?"**
+> Pré-requisito duro: [`../leitura-matricula.md`](../leitura-matricula.md) construída (serviço
+> `App\Services\Cartorio\LeituraMatricula`). Se não estiver, parar e avisar o Felipe.
+
+## 1. Objetivo
+
+Um PDF que junta, num pedido só:
+
+1. a **matrícula** do imóvel (visualização do RI Digital) e a **leitura por IA** dela: dono atual,
+   cadeia de donos, ônus em vigor e cancelados;
+2. a **checagem do vendedor**: quem assina é mesmo o dono da matrícula? Tem processo, protesto ou
+   dívida que possa travar ou anular a venda (fraude à execução)?
+3. os **donos anteriores recentes**: processo contra quem vendeu nos últimos anos pode alcançar o
+   imóvel (fraude contra credores);
+4. o **imóvel na prefeitura**, quando a cidade tem fonte (hoje só São Paulo capital): tombamento,
+   desapropriação, melhoramento viário, área contaminada, valor de referência, multas;
+5. um **checklist** do que não dá para consultar e o comprador precisa pedir ao vendedor.
+
+Fecha com semáforo por regra (§6) e leitura escrita (`LeituraRelatorio`, padrão do R1).
+
+## 2. Preço
+
+| Item | Preço Gratuito |
+|---|---|
+| Relatório (1 vendedor, até 2 donos anteriores, bloco da prefeitura quando houver) | **R$ 129,00** |
+| Emolumento da matrícula | **repasse do valor cotado** (`CotacaoRiDigital`), mostrado antes de pagar |
+| Vendedor extra (cônjuge, segundo condômino, PJ + sócio) | R$ 29,00 cada, máx. 3 extras |
+| Matrícula já no acervo da conta | **sem emolumento** (reusa o documento, §4.1) |
+
+- A leitura da matrícula (R$ 14,90 avulsa) está **incluída**: o serviço é chamado com
+  `origem = relatorio`, sem débito próprio.
+- Desconto do plano: mesma regra e piso do R1 (`PrecoRelatorio*` existentes). Emolumento nunca tem
+  desconto nem cortesia (regra do `AcordoComercial::regra()` — cortesia não cobre cartório).
+- Valores em `config/relatorios.php` → bloco `imovel`, com env como os outros tipos.
+- Sem cotação do emolumento (cartório fora da cotação) → o pedido **não sai**; a tela diz
+  "não conseguimos cotar a matrícula deste cartório" e oferece usar uma matrícula do acervo.
+
+## 3. Entrada (formulário)
+
+| Campo | Obrigatório | Nota |
+|---|---|---|
+| Matrícula: número, cartório, município do cartório, UF | sim, ou escolher do acervo | os 4 campos de `advocacia.requisitos_alvo.registradores_matricula`. Município é o do **cartório**, não do imóvel |
+| "Usar matrícula que já comprei" | alternativa | lista os resultados `registradores_matricula`/`registradores_certidao` da conta com `comprovante_arquivo` |
+| Vendedor: CPF/CNPJ e nome | sim (1) | extras pelo botão "+ vendedor" |
+| Imóvel em São Paulo capital? SQL (contribuinte do IPTU, 11 dígitos) | não | só aparece quando UF = SP; sem SQL o bloco da prefeitura fica de fora e o preço não muda |
+| Aceite | sim | "Declaro ter legítimo interesse na compra deste imóvel" (LGPD: finalidade em `composicao.opcoes`) |
+
+Alvo do pedido (`relatorio_pedidos` e lotes) = o **primeiro vendedor**. Imóvel, SQL e vendedores
+extras ficam em `composicao.opcoes`. **Sem coluna nova** em `relatorio_pedidos`.
+
+## 4. Etapas
+
+### 4.1 Documento (etapa 1)
+
+- Matrícula do acervo: copiar `arquivo_path`, pular para 4.2.
+- Senão, lote R$ 0 (`LoteRelatorio`, `origem = relatorio`) com `registradores_matricula`. O
+  emolumento é custo nosso já cobrado no preço do relatório.
+- 🔴 `RegistradoresMatriculaFonte::motivoVendaBloqueada()` recusa pedido duplicado do mesmo imóvel
+  na nossa conta PJ (pode ser de **outro cliente**). Chamar **antes** de debitar; bloqueado → a
+  tela explica e não cobra. Nunca contornar o bloqueio.
+- Sem matrícula não há R2. Atraso ou resposta ambígua **não autorizam estorno integral**: depois do prazo técnico (config `timeout_documento_min`, padrão 60), o relatório acompanha o mesmo lote a cada 15 minutos e informa conferência/espera pelo cartório. Nunca repete o ato pago.
+- Recusa comprovadamente não paga permite estorno integral. `PagamentoCartorioRelatorio` confere intenção, protocolo, ledger de custo e metadados por lote; protocolo/pagamento prevalecem sobre erro não faturável. Ausência de protocolo não prova ausência de pagamento.
+- Falha interna do relatório com emolumento pago/incerto devolve a parte do serviço calculável uma única vez, descontando estornos anteriores, e conserva o emolumento em reconciliação. `estornado_em` só fecha depois de o total ser resolvido. Pedidos antigos sem quebra do preço exigem conferência antes de devolver valores.
+- O prazo técnico não é promessa de emissão. A conclusão depende da origem; o monitoramento é de leitura, sem nova compra. Reconciliação final de valores ambíguos ainda exige operação humana.
+- Na escada padrão, Imóvel usa `desconto_relatorios_pct` e piso das fontes com impostos apenas no serviço; emolumento separado. Acordos anteriores preservam a regra existente. Custo desconhecido bloqueia orçamento; reserva operacional discriminada já entra no piso: referência de uma leitura medida R$ 0,0459, arredondada para R$ 0,05; tarifas de IA do texto/infraestrutura ainda desconhecidas e sem prova de margem integral. Reconciliação e retenção vigentes em [Relatórios](README.md).
+
+### 4.2 Leitura (etapa 2)
+
+- `LeituraMatricula::ler($arquivoPath)`, gravando em `matricula_leituras` com `origem = relatorio`,
+  `valor_cobrado = 0`. Reuso por `(account_id, sha256)` vale aqui também.
+- Leitura `ilegivel`/`falhou` → **o relatório segue** sem a seção da leitura, com o aviso "não
+  conseguimos ler a matrícula com segurança; confira o PDF anexo", semáforo no mínimo amarelo e
+  **desconto automático de R$ 14,90** (estorno parcial com descrição própria).
+
+### 4.3 Conferência vendedor × matrícula (regra, sem IA)
+
+Comparar cada vendedor informado com `proprietarios_atuais` da leitura:
+
+- por CPF/CNPJ quando a leitura tiver documento válido;
+- senão por nome normalizado (sem acento, maiúsculas, sem preposições), exigindo igualdade de
+  nome completo — **nunca** casar parcial.
+
+Resultados: `confere` · `nao_confere` · `nao_verificavel` (leitura sem documento nem nome legível).
+Proprietário atual com CPF/CNPJ válido que **não** foi informado como vendedor (ex.: cônjuge,
+condômino) vira alerta e sugestão "inclua como vendedor" — não é adicionado sozinho, porque muda o
+preço.
+
+### 4.4 Vendedores (etapa 3, em paralelo com 4.5 e 4.6)
+
+Para cada vendedor, a composição do **R1 Essencial** (`ComposicaoEssencial`, mesma UF do imóvel
+como UF judicial, mais a UF do domicílio do vendedor se diferente, sem custo extra até 2 UFs).
+Reaproveitar `LeitorResultados` e os grupos existentes. Nada de fonte nova.
+
+### 4.5 Donos anteriores (etapa 3)
+
+- Da `cadeia` da leitura, pegar as transmissões dos **últimos 5 anos** (config
+  `imovel.donos_anteriores_anos`), mais recentes primeiro, **no máximo 2 pessoas** com CPF/CNPJ
+  válido (DV conferido).
+- Para cada uma: processos (TJ da UF do imóvel + TRF) e `protestos_resumo`. Só isso: o objetivo é
+  achar ação que já existia na data da transmissão.
+- Processo achado: marcar se a distribuição é **anterior** à data da transmissão (dado do processo
+  × data do ato na leitura). Anterior = alerta amarelo "ação contra quem vendeu já existia quando o
+  imóvel foi transmitido".
+- Sem CPF/CNPJ legível → listar o nome no PDF como "não verificado" com o botão de consulta
+  avulsa, sem consultar por nome.
+
+### 4.6 Prefeitura (etapa 3, só São Paulo capital com SQL)
+
+Fontes já no catálogo, todas endereçadas por `sql`:
+`geosampa_tombamento`, `geosampa_desapropriacao`, `geosampa_melhoramento_viario`,
+`geosampa_areas_contaminadas`, `geosampa_imovel_notificado`, `pref_sp_valor_referencia`,
+`pref_sp_multas_unai`. Filtrar por `chavesDisponiveis()`; fonte fora do ar some sem quebrar.
+
+- `svma_certidao_ambiental` **fora**: tem taxa da prefeitura e prazo de balcão.
+- Outras cidades: a seção diz "não temos consulta automática à prefeitura de {cidade}; peça ao
+  vendedor a certidão negativa de débitos do IPTU" e o item vai para o checklist. IPTU de outras
+  capitais é futuro (memória `project_iptu_capitais_futuro`).
+
+## 5. Checklist (texto fixo, no fim do PDF)
+
+Itens que nenhuma fonte entrega, com uma linha de "por quê":
+
+- Declaração de quitação do condomínio assinada pelo síndico, com a ata que o elegeu (dívida de
+  condomínio acompanha o imóvel).
+- Certidão negativa de IPTU (fora de São Paulo capital).
+- Certidão de inteiro teor da matrícula com até 30 dias na data da escritura (fé pública; a
+  visualização deste relatório não tem). Botão para pedir pela própria plataforma.
+- Consulta à CNIB (Central de Indisponibilidade) em nome dos vendedores — **não fazemos
+  automaticamente**; a leitura só pega indisponibilidade já averbada nesta matrícula.
+- Habite-se e averbação da construção, quando a área construída da leitura divergir do anunciado.
+- PJ vendedora: contrato social e ata que autorizam a venda.
+- Vendedor casado: assinatura do cônjuge (outorga), salvo separação total de bens.
+
+## 6. Semáforo (regra pura, classe `SemaforoImovel`)
+
+**Vermelho** se qualquer um:
+- vendedor `nao_confere` com o dono atual da matrícula;
+- ônus em vigor do tipo penhora, arresto, sequestro, indisponibilidade, ou cláusula de
+  inalienabilidade;
+- seção prefeitura com tombamento ou desapropriação;
+- algum vendedor com semáforo vermelho do R1 (regras do `Semaforo` existente).
+
+**Amarelo** se qualquer um (e nenhum vermelho):
+- hipoteca, alienação fiduciária ou usufruto em vigor (quitáveis/negociáveis, mas condicionam a
+  venda);
+- vendedor `nao_verificavel`, ou proprietário atual não informado como vendedor;
+- dono anterior com ação distribuída antes da transmissão (§4.5);
+- área contaminada, melhoramento viário, imóvel notificado;
+- leitura ilegível ou com campos derrubados pela trava (`recusados > 0`);
+- algum vendedor amarelo no R1;
+- fonte do relatório sem resposta.
+
+**Verde**: nada acima. Texto do verde nunca diz "imóvel livre": "Não encontramos impedimento nas
+bases consultadas e na leitura da matrícula. Confira o checklist antes de assinar."
+
+`LeituraRelatorio` recebe `tipo = imovel` e ganha `porRegraImovel()` (mesmo padrão do inquilino),
+com as mesmas travas: IA só redige sobre os fatos montados, número fora dos fatos é derrubado.
+
+## 7. PDF (`resources/views/reports/relatorio/imovel.blade.php`)
+
+Ordem: capa com semáforo e gatilhos → imóvel (dados da leitura) → vendedor × matrícula →
+ônus em vigor / cancelados → cadeia de donos (tabela com ato) → vendedores (blocos do R1) → donos
+anteriores → prefeitura → checklist → fontes consultadas e não respondidas → anexo: o PDF da
+matrícula. Regras de PDF do projeto (corpo 11 pt, tabelas 10 pt, `Documento::formatar`).
+Ressalva da leitura em destaque, igual à do produto avulso.
+
+## 8. Arquitetura
+
+Seguir o mapa `GerarRelatorioJob::ESTRATEGIAS` (já tem `bens` e `inquilino`): adicionar
+`'imovel' => ExecutarRelatorioImovel::class`. Peças:
+
+| Peça | Papel |
+|---|---|
+| `config/relatorios.php` → `imovel` | preços (§2), `liberado_para` (env, padrão admin), `donos_anteriores_anos`, `donos_anteriores_max`, `vendedores_extra_max`, `timeout_documento_min`, fontes da prefeitura SP |
+| `ComposicaoImovel` | fontes por etapa; vendedores via `ComposicaoEssencial` |
+| `PrecoRelatorioImovel` | base + extras + emolumento cotado; desconto só na parte nossa |
+| `ExecutarRelatorioImovel` | etapas 4.1 → 4.6, estornos parciais |
+| `ConferenciaVendedor` | §4.3, pura e testável |
+| `SemaforoImovel` | §6, pura e testável |
+| `MontarRelatorioImovel` + view | §7 |
+| `RelatoriosController` + `index.blade.php` | card "Compra de imóvel", formulário §3, cotação do emolumento ao preencher a matrícula (reusar o endpoint de cotação que a consulta avulsa já usa) |
+| `relatorio_pedidos.tipo` | valor novo `imovel`; sem coluna nova |
+
+## 9. Testes (mínimo)
+
+- `ConferenciaVendedor`: CPF igual → confere; nome igual sem CPF → confere; nome parecido
+  ("JOSE DA SILVA" × "JOSE SILVA") → `nao_confere`; leitura sem dono → `nao_verificavel`;
+  cônjuge na matrícula não informado → alerta.
+- `SemaforoImovel`: cada gatilho vermelho e amarelo isolado; tudo limpo → verde; texto do verde
+  sem "livre".
+- Donos anteriores: transmissão de 6 anos fora; 3 donos recentes → só 2; CPF com DV inválido não
+  consulta; processo anterior × posterior à transmissão.
+- Feature (fakes, sem chamada paga): matrícula do acervo não cobra emolumento; venda bloqueada não
+  debita; recusa comprovadamente não paga → estorno integral; atraso/ambiguidade → acompanha e reconcilia; leitura ilegível → relatório sai + estorno de
+  14,90; não-SP sem bloco da prefeitura e com item no checklist; SP com SQL compõe as 7 fontes;
+  não-admin vê "Em breve" e 403 no POST; débito único; PDF > 1 KB com a seção de ônus.
+- Testes do R1, R3 e R4 continuam verdes.
+
+## 10. Smoke e validação
+
+- Um pedido real como admin com uma matrícula **do acervo** (sem emolumento), vendedor = dono da
+  leitura. Depois um com matrícula nova num cartório de emolumento baixo. Medir duração por etapa e
+  registrar no Log.
+- Validação visual: card, formulário e PDF; claro/escuro, desktop/celular.
+
+## 11. Para quem executa
+
+- Ler antes: R1 §14, R4 (ESTRATEGIAS e o código que deixou), `../leitura-matricula.md`, e o
+  docblock de `RegistradoresMatriculaFonte` (bloqueio de duplicata, URL que expira, PDF escaneado).
+- Working tree = produção: `config:cache` (www-data) em app, worker-1..3 e scheduler; `docker
+  restart` dos três workers conferindo PID; `route:cache` se houver rota nova.
+- `/app/relatorios` e arquivos do R1/R3/R4 podem ter alterações não commitadas de outras sessões:
+  reler fresco e editar por substituição pontual. **Não commitar sem o Felipe pedir.**
+- Ao terminar: status desta spec + Log, `README.md` do diretório, `docs/backlog.md` (1 linha).
+
+## 12. Fora de escopo (v2)
+
+- Certidão de inteiro teor dentro do relatório (chega em horas; exigiria reemitir o PDF).
+- CNIB automática por CPF/CNPJ.
+- IPTU e dados de prefeitura de outras capitais.
+- Imóvel rural (CAR, CCIR, SIGEF): o R3 já cobre a parte de achar; um R2 rural é outro pacote.
+- Monitoramento da matrícula até a escritura.
+
+## Log
+
+- 2026-10-08 — spec criada (leitura da matrícula como base; preço R$ 129 + emolumento).
+- 2026-10-08 — Construído e no ar só para admin (`RELATORIOS_IMOVEL_LIBERADO_PARA=admin`). Peças:
+  `PedidoRelatorioImovel` (orçamento, abertura, cotação do emolumento, bloqueio de duplicata e
+  1º depósito antes do débito, estorno parcial), `ExecutarRelatorioImovel` (Matrícula → Leitura →
+  Vendedores e prefeitura → Montagem; ligado em `GerarRelatorioJob::ESTRATEGIAS`, que agora deixa o
+  `imovel` rodar também a etapa de identificação), `ComposicaoImovel`, `ConferenciaVendedor`,
+  `SemaforoImovel`, `PrecoRelatorioImovel`, `MontarRelatorioImovel` + `reports/relatorio/imovel`
+  (matrícula anexada por `AnexosPdf`), `LeituraRelatorio::porRegraImovel()` (texto da IA com
+  "livre" é descartado), `RelatorioImovelController` + rotas `app.relatorios.imovel.{orcamento,store}`,
+  card e formulário em `autenticado/relatorios/_imovel.blade.php` (incluído no index). 32 testes em
+  `tests/Feature/Relatorios/RelatorioImovelTest.php`; suíte de relatórios + cartório 222 verdes.
+- 2026-10-08 — Decisões de execução: (1) conferência por nome mantém as preposições — tirá-las
+  faria "JOSE DA SILVA" = "JOSE SILVA", contra o teste do §9; (2) processos do vendedor rodam
+  sempre, como no R4 (o R1 só roda onde a certidão não sai negativa); (3) vendedor PF sem etapa de
+  identificação: a tela aceita nascimento opcional, e fonte que exige a data e não a tem sai como
+  "não consultada"; (4) lotes lidos por pessoa (`composicao.pessoas[].lotes`), porque
+  `dadosDosLotes()` soma por chave de fonte; (5) cartório informado pelo número do ofício.
+- Pendente: smoke real (§10) — um pedido com matrícula do acervo debita R$ 129 do saldo do admin e
+  chama as fontes pagas do vendedor; o pedido com matrícula nova paga emolumento. Nenhum dos dois
+  foi feito sem autorização. Medir duração por etapa quando rodar.
+
+- 2026-10-11 — Proteção contra estorno por atraso, reconciliação do pagamento e devolução idempotente da parte do serviço; desconto da escada, custo desconhecido bloqueado e avisos antes da compra. Suíte de 212 testes/884 asserções e Pint aprovados, sem emissão paga; revisão visual desktop/mobile claro/escuro com dados simulados.
+
+- 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.

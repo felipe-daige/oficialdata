@@ -1,8 +1,32 @@
-@if(!empty($comprovantesAnexos))
+@php
+    // Também preserva links de fontes que ainda não têm arquivo incorporado ao acervo.
+    $anexosFinais = collect($comprovantesAnexos ?? []);
+    $urlsIncluidas = $anexosFinais->pluck('url')->filter()->all();
+    foreach (($detalhes ?? []) as $detalhe) {
+        foreach (($detalhe['blocos'] ?? []) as $bloco) {
+            if (!\App\Support\Reports\AnexosPdf::daOrigem($bloco)) {
+                continue;
+            }
+            $url = $bloco['comprovante_url'] ?? null;
+            if (!$url || in_array($url, $urlsIncluidas, true)) {
+                continue;
+            }
+            $urlsIncluidas[] = $url;
+            $anexosFinais->push([
+                'titulo' => $bloco['titulo'],
+                'alvo' => ($detalhe['razao_social'] ?? '').' — '.(\App\Support\Documento::formatar($detalhe['documento'] ?? null) ?? ''),
+                'url' => $url,
+                'paginas' => [],
+                'aviso' => null,
+            ]);
+        }
+    }
+@endphp
+@if($anexosFinais->isNotEmpty())
     <div style="page-break-before: always;">
-        <h1>Comprovantes da consulta</h1>
+        <h1>Certidões e comprovantes</h1>
         <p>Reprodução dos documentos arquivados. Os links permitem acessar os arquivos originais.</p>
-        @foreach($comprovantesAnexos as $anexo)
+        @foreach($anexosFinais as $anexo)
             <p><strong>{{ $loop->iteration }}. {{ $anexo['titulo'] }}</strong><br>
                 {{ $anexo['alvo'] }}
                 @if($anexo['url'])<br><a href="{{ $anexo['url'] }}">Acessar documento original</a>@endif
@@ -10,10 +34,10 @@
             </p>
         @endforeach
     </div>
-    @foreach($comprovantesAnexos as $anexo)
+    @foreach($anexosFinais as $anexo)
         @foreach($anexo['paginas'] as $pagina)
             <div style="page-break-before: always; text-align: center;">
-                <div style="font-size: 9px; margin-bottom: 8px;">
+                <div style="font-size:11pt; margin-bottom: 8px;">
                     <strong>{{ $anexo['titulo'] }}</strong> — {{ $anexo['alvo'] }}<br>
                     Página {{ $loop->iteration }} de {{ count($anexo['paginas']) }}
                     @if($anexo['url']) · <a href="{{ $anexo['url'] }}">Documento original</a>@endif

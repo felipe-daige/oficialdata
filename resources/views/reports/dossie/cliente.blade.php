@@ -7,7 +7,11 @@
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento('cli', $cliente->id, $cliente->documento))
 @section('rodape_doc_tipo', 'cli')
 @section('meta')
-    <div class="mono">{{ $cliente->documento }}</div>
+    <div><x-documento-pdf :valor="$cliente->documento" /></div>
+@endsection
+
+@section('capa')
+    @include('reports.dossie._capa', ['alvo' => $cliente, 'score' => $score ?? [], 'papel' => 'CLIENTE'])
 @endsection
 
 @push('estilos')

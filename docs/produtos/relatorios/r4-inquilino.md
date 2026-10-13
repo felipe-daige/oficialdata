@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-11
 owner: Felipe
 tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 ---
@@ -240,3 +240,7 @@ pronto depois do restart). Suíte de Relatórios: 145 testes / 588 asserções.
 
 - [x] 2026-10-08 — PDF no padrão do Essencial: capa navy com selo específico, Inter, seções numeradas, tabelas, documento formatado, conferência e paginação via ParecerPdf. Testes e revisão visual multipágina aprovados; novas gerações, sem modificar PDFs já arquivados.
 - 2026-10-08 — R4 construído (só admin): composição, preço, parecer, detector, PDF e tela; smoke real #4 (MS, R$ 2.500) = Aprovar com garantia em ~2,4 min; decisões no §5.1.
+
+- 2026-10-11 — Orçamento reserva páginas pagas conforme limites da fonte/relatório, bloqueia fonte sem custo definido e aplica desconto da escada com piso de fontes e impostos; contratos anteriores preservados. Aviso de cobertura/data e limites do score antes de pagar. Política de compensação por bloco ausente foi aprovada e implementada; medição e reserva operacional estão discriminadas, com tarifa de infraestrutura ainda desconhecida. Contrato vigente em [Relatórios](README.md).
+
+- 2026-10-11 — Contrato atualizado para compensação por bloco prometido ausente, reserva única por PDF, reconciliação local e retenção aprovada; regras compartilhadas e evidências em [Relatórios](README.md#salvaguardas-em-implementação--11102026). Sem nova chamada paga. Decisão sobre reserva provisória de R$ 1 ainda pendente.

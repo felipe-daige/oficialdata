@@ -56,7 +56,7 @@
                         </table>
                     @endif
 
-                    <div style="text-align:center;font-size:6.5px;color:#6b7280;padding-top:2px;white-space:nowrap;">{{ $col['label'] }}</div>
+                    <div style="text-align:center;font-size:9pt;color:#6b7280;padding-top:2px;white-space:nowrap;">{{ $col['label'] }}</div>
                 </td>
             @endforeach
         </tr>
@@ -69,12 +69,12 @@
                     <td style="width:1%;padding:0 3px 0 0;vertical-align:middle;">
                         <div style="width:8px;height:8px;background-color:{{ $l['hex'] }};font-size:0;line-height:0;"></div>
                     </td>
-                    <td style="padding:0 12px 0 0;font-size:7.5px;color:#374151;vertical-align:middle;white-space:nowrap;">{{ $l['label'] }}</td>
+                    <td style="padding:0 12px 0 0;font-size:10pt;color:#374151;vertical-align:middle;white-space:nowrap;">{{ $l['label'] }}</td>
                 @endforeach
                 <td>&nbsp;</td>
             </tr>
         </table>
     @endif
 @else
-    <span style="font-size:8px;color:#9ca3af;">Sem série no período.</span>
+    <span style="font-size:10pt;color:#475569;">Sem série no período.</span>
 @endif

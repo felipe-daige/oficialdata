@@ -16,13 +16,26 @@
 
 return [
 
-    // 'admin' = só administradores pedem; 'todos' = vitrine aberta. O Completo não tem chave:
-    // é "Em breve" para todo mundo até a Consultei ser plugada.
+    // R$ por relatório. Ausência de valor é custo desconhecido, nunca custo gratuito.
+    // Preencher após apurar tokens/tarifa, infraestrutura e retenção; acordos antigos preservados.
+    'reserva_operacional' => [],
+
+    // Cada produto tem gate independente; lançamento restrito aos administradores.
     'liberado_para' => env('RELATORIOS_LIBERADO_PARA', 'admin'),
 
     // Preço do plano Gratuito. Planos pagos aplicam `margem_avulsa` (mesmo % das consultas).
+    'completo' => [
+        'liberado_para' => env('RELATORIOS_COMPLETO_LIBERADO_PARA', 'admin'),
+        'composicao' => [
+            'identificacao' => ['PF' => ['cadastro_quod'], 'PJ' => ['cadastro_quod']],
+            'credito' => ['PF' => ['credito_score_pf', 'renda_presumida'], 'PJ' => ['credito_score_pj']],
+        ],
+    ],
+
+    'aprofundamento' => ['preco_empresa' => 9.90, 'max_empresas' => 5],
+
     'bens' => [
-        'precos' => ['base' => 99.00, 'empresa_extra' => 9.90],
+        'precos' => ['base' => 49.00, 'empresa_extra' => 9.90],
         'empresas_inclusas' => 5, 'empresas_max' => 20, 'sigef_detalhes_max' => 10,
         'timeout_por_uf_min' => 3, 'timeout_base_min' => 30,
         'fontes' => ['spu_dados_imoveis', 'spu_certidao_imoveis', 'sigef_parcelas', 'inpi_marcas_titular', 'bcb_valores_receber', 'participacao_societaria', 'jucesp_nire_socio', 'pgfn_devedores'],
@@ -60,7 +73,34 @@ return [
         ],
     ],
 
+    /*
+    | R2 — Compra de imóvel (docs/produtos/relatorios/r2-compra-imovel.md). Só admin no lançamento.
+    | Preço do Gratuito; planos pagos levam a mesma `margem_avulsa` do R1, só na parte nossa — o
+    | emolumento da matrícula é repasse puro (cortesia nunca cobre cartório).
+    */
+    'imovel' => [
+        'liberado_para' => env('RELATORIOS_IMOVEL_LIBERADO_PARA', 'admin'),
+        'precos' => [
+            'base' => (float) env('RELATORIOS_IMOVEL_PRECO', 129.00),
+            'vendedor_extra' => (float) env('RELATORIOS_IMOVEL_VENDEDOR_EXTRA', 29.00),
+        ],
+        'vendedores_extra_max' => 3,
+        'donos_anteriores_anos' => 5,
+        'donos_anteriores_max' => 2,
+        // Teto da espera pelo PDF da visualização (sai em minutos; o portal às vezes demora).
+        'timeout_documento_min' => (int) env('RELATORIOS_IMOVEL_TIMEOUT_DOCUMENTO_MIN', 60),
+        'finalidade_padrao' => 'Análise para compra de imóvel (due diligence imobiliária)',
+        // Endereçadas por `sql` (contribuinte do IPTU). `svma_certidao_ambiental` fica FORA: taxa
+        // da prefeitura e prazo de balcão.
+        'prefeitura_sp' => [
+            'geosampa_tombamento', 'geosampa_desapropriacao', 'geosampa_melhoramento_viario',
+            'geosampa_areas_contaminadas', 'geosampa_imovel_notificado', 'pref_sp_valor_referencia',
+            'pref_sp_multas_unai',
+        ],
+    ],
+
     'precos' => [
+        'completo' => (float) env('RELATORIOS_PRECO_COMPLETO', 69.00),
         'essencial' => (float) env('RELATORIOS_PRECO_ESSENCIAL', 39.00),
         'uf_extra' => (float) env('RELATORIOS_PRECO_UF_EXTRA', 9.90),
     ],
@@ -68,6 +108,20 @@ return [
     // Teto de páginas buscadas por tribunal na etapa de processos. Acima, o relatório declara
     // "há mais N páginas" e o cliente compra o resto à parte (`ExpansaoPaginasService`).
     'paginas_max_por_tribunal' => (int) env('RELATORIOS_PAGINAS_MAX', 20),
+
+    /*
+     * Anexos do PDF (documentos oficiais originais juntados ao fim, AnexosPdf).
+     * `limite_paginas`: fonte cujo documento é uma lista pública inteira, não um documento SOBRE o
+     * alvo, entra só com as primeiras páginas (cabeçalho e data); a íntegra fica em Meus Arquivos.
+     * O SIT é o cadastro inteiro do governo: 40 páginas de outros empregadores (2026-10-07).
+     * `por_ultimo`: grupos sem fé pública (prints das pesquisas processuais) vão depois das certidões.
+     */
+    'anexos' => [
+        'limite_paginas' => [
+            'sit_trabalho_escravo' => 1,
+        ],
+        'por_ultimo' => ['processos'],
+    ],
 
     // Etapa que passa disto segue com o que respondeu; o resto vira "não respondeu".
     'etapa_timeout_min' => (int) env('RELATORIOS_ETAPA_TIMEOUT_MIN', 30),
@@ -107,9 +161,11 @@ return [
         // A primeira disponível da lista entra; a irmã de SP fica de reserva.
         'protestos' => ['protestos_resumo', 'cenprot_sp_protestos'],
         'protestos_datas' => 'protestos',
+        // CADIN Nacional (Sollos, R$ 0,19) ao lado da lista da PGFN: os dados abertos não publicam
+        // dívida negociada, o CADIN publica (Fase A, 2026-10-07 — docs/provedores/sollos/novas-fontes.md).
         'dividas' => [
-            'PJ' => ['pgfn_devedores'],
-            'PF' => ['pgfn_devedores'],
+            'PJ' => ['pgfn_devedores', 'cadin_nacional'],
+            'PF' => ['pgfn_devedores', 'cadin_nacional'],
         ],
         'sancoes' => [
             'PJ' => ['ceis', 'cnep', 'improbidade', 'sit_trabalho_escravo', 'ofac_sancoes', 'onu_sancoes'],
@@ -118,9 +174,10 @@ return [
     ],
 
     /*
-    | UF → certidões e processos do Tribunal de Justiça. Preenchido em 2026-10-07 a partir das
-    | fontes liberadas (`chavesDisponiveis()`), só com certidão de UMA etapa — as de pedido (TJSP
-    | eproc, TJMS cível, TJSC) levam dias e o relatório sai em minutos.
+    | UF → fontes incluídas no relatório, filtradas a cada pedido por `chavesDisponiveis()`.
+    | O mapa não representa todo o catálogo avulso. Certidões de distribuição podem ter duas
+    | etapas; sua inclusão não promete PDF imediato. TJSP eproc/TJSC ficam fora desta
+    | composição. Processos que aceitam apenas número não contam como descoberta por CPF/CNPJ.
     |
     | `certidoes.criminal` só roda para CPF e `certidoes.falencia` só para CNPJ (§4.2). UF ausente
     | = "sem cobertura online", avisado na tela antes do pagamento.
@@ -131,7 +188,8 @@ return [
             'processos' => ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau'],
         ],
         'MS' => [
-            'certidoes' => ['civel' => [], 'criminal' => [], 'falencia' => ['certidao_tjms_falencia']],
+            // CPF só entra quando o catálogo liberar o tipo, após homologação do pedido real.
+            'certidoes' => ['civel' => ['certidao_tjms'], 'criminal' => ['certidao_tjms_criminal'], 'falencia' => ['certidao_tjms_falencia']],
             'processos' => ['tjms_esaj_primeiro_grau', 'tjms_esaj_segundo_grau', 'tjms_eproc_primeiro_grau', 'tjms_eproc_segundo_grau'],
         ],
         'AL' => [
@@ -169,7 +227,20 @@ return [
         ],
         'SE' => ['certidoes' => [], 'processos' => ['tjse_eproc_primeiro_grau']],
         'PR' => ['certidoes' => [], 'processos' => ['tjpr_projudi_primeiro_grau', 'tjpr_projudi_segundo_grau']],
-        'GO' => ['certidoes' => [], 'processos' => ['tjgo_projudi_processos']],
+        'GO' => [
+            // Negativas homologadas; criminal só PF no R1, e falência PJ permanece pendente.
+            'certidoes' => [
+                'civel' => ['certidao_tjgo_civel_1g_pf', 'certidao_tjgo_civel_2g_pf', 'certidao_tjgo_civel_2g_pj'],
+                'criminal' => ['certidao_tjgo_criminal_1g_pf', 'certidao_tjgo_criminal_2g_pf'],
+                'falencia' => [],
+            ],
+            'processos' => ['tjgo_projudi_processos'],
+        ],
+    ],
+
+    'observacoes_tj' => [
+        'MS' => 'MS · TJMS: o tribunal oferece certidões cíveis e criminais para CPF. A emissão nesta plataforma depende da liberação específica e dos dados exigidos por modelo; CPF sozinho não basta. A cível SAJ não cobre eproc; a criminal exclui execuções penais no SEEU e exige certidão complementar desse sistema. As pesquisas processuais consultam e-SAJ e eproc conforme disponibilidade.',
+        'GO' => 'GO · TJGO: processos públicos do Projudi em 1º e 2º grau; certidões negativas cíveis e criminais PF em 1º e 2º grau, e cível PJ em 2º grau. PF de 1º grau abrange todas as comarcas desde 05/1996. PJ de 1º grau, falência/recuperação e positivas dependem de atendimento próprio. Processos físicos e execução penal do SEEU ainda não estão cobertos. Criminal PJ de 2º grau disponível na consulta avulsa.',
     ],
 
     // Processos da Justiça Federal por UF, rodados quando a certidão do TRF não sai negativa.

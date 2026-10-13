@@ -10,6 +10,7 @@
     $gruposCampos = [];
     $curtos = [];
     foreach (($bloco['itens'] ?? []) as $item) {
+        $item['documento'] = (bool) preg_match('/^(CPF|CNPJ|CPF\s*\/\s*CNPJ)$/iu', trim((string) $item['label']));
         if (mb_strlen((string) $item['valor']) > 110 || str_contains((string) $item['valor'], "\n")) {
             if ($curtos) {
                 $gruposCampos[] = ['campos' => $curtos, 'longo' => false];
@@ -52,7 +53,7 @@
         @if($grupo['longo'])
             <div class="resultado-campo-longo">
                 <div class="resultado-campo-label">{{ $grupo['campos'][0]['label'] }}</div>
-                <div class="resultado-campo-valor">{{ $grupo['campos'][0]['valor'] }}</div>
+                <div class="resultado-campo-valor">@if($grupo['campos'][0]['documento'])<x-documento-pdf :valor="$grupo['campos'][0]['valor']" />@else{{ $grupo['campos'][0]['valor'] }}@endif</div>
             </div>
         @else
             <table class="resultado-campos">
@@ -60,7 +61,7 @@
                     @foreach($grupo['campos'] as $item)
                         <td>
                             <div class="resultado-campo-label">{{ $item['label'] }}</div>
-                            <div class="resultado-campo-valor">{{ $item['valor'] }}</div>
+                            <div class="resultado-campo-valor">@if($item['documento'])<x-documento-pdf :valor="$item['valor']" />@else{{ $item['valor'] }}@endif</div>
                         </td>
                     @endforeach
                     @if(count($grupo['campos']) === 1)<td></td>@endif
@@ -80,10 +81,4 @@
         <div class="resultado-nota"><span class="resultado-legenda">Observação</span><br>{{ $bloco['nota'] }}</div>
     @endif
 
-    @if(!empty($bloco['comprovante_url']))
-        <div class="resultado-comprovante">
-            <span class="resultado-campo-label">Documento da fonte</span><br>
-            <a href="{{ $bloco['comprovante_url'] }}">Abrir certidão / comprovante ↗</a>
-        </div>
-    @endif
 </div>

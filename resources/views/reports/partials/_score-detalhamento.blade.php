@@ -23,7 +23,7 @@
                     <td class="right" style="white-space:nowrap;">
                         @if($pesoEfetivo !== null)
                             {{ number_format((float) $pesoEfetivo, 1, ',', '.') }}%
-                            <div class="muted" style="font-size:6.5px;">base {{ number_format((float) $pesoBase, 1, ',', '.') }}%</div>
+                            <div class="muted" style="font-size:9pt;">base {{ number_format((float) $pesoBase, 1, ',', '.') }}%</div>
                         @else
                             <span class="muted small">fora</span>
                         @endif

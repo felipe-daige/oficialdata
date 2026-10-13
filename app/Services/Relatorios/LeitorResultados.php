@@ -56,6 +56,7 @@ class LeitorResultados
         'certidao_stj' => 'judicial_federal',
         'certidao_mpf' => 'judicial_federal',
         'pgfn_devedores' => 'divida',
+        'cadin_nacional' => 'divida',
         'protestos' => 'protesto',
         'protestos_resumo' => 'protesto',
         'cenprot_sp_protestos' => 'protesto',
@@ -181,10 +182,13 @@ class LeitorResultados
         return is_string($status) && $status !== '' ? $status : null;
     }
 
-    /** Arquivo do comprovante arquivado (disco local), quando houver. */
+    /** Documento da origem arquivado; evidências OficialData não entram em relatórios. */
     public function comprovante(array $dados, string $chave): ?string
     {
         $bloco = $this->bloco($dados, $chave) ?? [];
+        if (! \App\Support\Reports\AnexosPdf::daOrigem($bloco)) {
+            return null;
+        }
         $path = trim((string) ($bloco['comprovante_arquivo'] ?? ''));
 
         return $path !== '' ? $path : null;

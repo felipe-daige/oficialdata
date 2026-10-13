@@ -5,7 +5,7 @@
                 <img src="{{ \App\Support\PdfReport::simboloDataUri() }}" alt="" width="25" height="25" style="background-color: #14294a; border-radius: 5px; vertical-align: middle; padding: 3px;">
                 <span style="font-family: DejaVu Sans Mono, monospace; font-size: 17px; font-weight: bold; color: #14294a; vertical-align: middle;">{{ \App\Support\Marca::nome() }}</span>
             </td>
-            <td style="text-align: right; color: #64748b; font-size: 9px; vertical-align: middle;">
+            <td style="text-align: right; color: #64748b; font-size:11pt; vertical-align: middle;">
                 <div>RELATÓRIO DE CONSULTA</div>
                 <div class="mono">Lote #{{ $lote->id }}</div>
             </td>

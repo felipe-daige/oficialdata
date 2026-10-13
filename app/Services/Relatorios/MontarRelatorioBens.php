@@ -10,6 +10,8 @@ use App\Services\Patrimonio\PatrimonioService;
 use App\Support\Documento;
 use App\Support\NomeFonte;
 use App\Support\PdfReport;
+use App\Support\Reports\AnexosPdf;
+use App\Support\Reports\ParecerPdf;
 use Illuminate\Support\Facades\Storage;
 
 class MontarRelatorioBens
@@ -18,18 +20,23 @@ class MontarRelatorioBens
 
     public function gerar(RelatorioPedido $pedido): void
     {
+        $inicioMedicao = MedicaoRelatorio::iniciar();
         foreach ((array) $pedido->ufs as $uf) {
             app(RelatorioPedidoService::class)->estornarUf($pedido, $uf);
         }
         $dados = $this->dados($pedido);
-        $bytes = PdfReport::render('reports.relatorio.bens', $dados)->output();
+        $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+        $bytes = $this->renderComAnexos($dados);
         $path = "arquivos/{$pedido->user_id}/relatorio-bens-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
             throw new \RuntimeException('Não foi possível arquivar o relatório de bens.');
         }
         $pedido->update(['status' => 'pronto', 'semaforo' => null, 'achados' => ['termometro' => $dados['termometro']],
             'leitura_ia' => $dados['leitura']['texto'], 'arquivo_path' => $path, 'hash_doc' => $dados['hashDoc'],
-            'paginas' => preg_match_all('#/Type\s*/Page[^s]#', $bytes) ?: null, 'concluido_em' => now(), 'erro' => null]);
+            'paginas' => AnexosPdf::contar($bytes) ?: null, 'concluido_em' => now(), 'erro' => null]);
+        MedicaoRelatorio::registrar($pedido, $inicioMedicao, $dados['leitura']);
+        app(RetencaoRelatorio::class)->registrar($pedido);
+        app(CoberturaRelatorio::class)->compensar($pedido);
         app(ExecutarRelatorioBens::class)->reconciliarUfs($pedido);
     }
 
@@ -73,7 +80,7 @@ class MontarRelatorioBens
                 $situacao = $this->leitor->situacao($dados, $chave);
                 $uf = array_search($lote->id, (array) ($comp['lotes_ufs'] ?? []), true);
                 $fontes[] = ['fonte' => NomeFonte::de($chave), 'chave' => $chave, 'uf' => $uf ?: null,
-                    'situacao' => $situacao, 'texto' => $this->leitor->statusTexto($dados, $chave),
+                    'situacao' => $situacao, 'texto' => $this->textoLegivel($this->leitor->statusTexto($dados, $chave)),
                     'em' => $this->leitor->metaDe($dados, $chave)['em'] ?? null];
                 if (in_array($chave, ['pesquisa_previa_bens', 'spu_dados_imoveis', 'spu_certidao_imoveis', 'sigef_parcelas', 'inpi_marcas_titular', 'bcb_valores_receber'], true)
                     && ! in_array($situacao, [LeitorResultados::NEGATIVA, LeitorResultados::POSITIVA], true)) {
@@ -126,12 +133,97 @@ class MontarRelatorioBens
             'termometro' => $termometro, 'bens' => $oficiais, 'basePropria' => $base, 'empresas' => $empresas,
             'fontes' => $fontes, 'identificacao' => (array) $pedido->dados_identificacao,
             'jucesp' => $jucesp,
+            'sociosAlvo' => $dadosAlvo['qsa'] ?? null,
             'vinculos' => (array) data_get($dadosAlvo, 'participacao_societaria.participacoes', []),
             'pgfn' => $this->leitor->bloco($dadosAlvo, 'pgfn_devedores') ?? [],
+            'anexos' => $this->anexos($pedido),
+            'anexosIncorporados' => AnexosPdf::disponivel(),
             'leitura' => $this->leitura->escrever($fatos),
             'hashDoc' => PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento),
             'emitidoEm' => \App\Support\HoraBr::agora(), 'marcaDagua' => false,
             'avisoBasePropria' => BaseProprioBens::AVISO];
+    }
+
+    /** Documentos da origem de todos os lotes, inclusive empresas e aprofundamentos. */
+    private function anexos(RelatorioPedido $pedido): array
+    {
+        $anexos = [];
+        $vistos = [];
+        $percorrer = function (array $bloco, string $fonte = '') use (&$percorrer, &$anexos, &$vistos, $pedido): void {
+            if (data_get($pedido->composicao, 'socio_anexo') !== null && in_array($fonte, ['investigativa_cpf', 'busca_cpf_por_nome'], true)) {
+                return;
+            }
+            if (! AnexosPdf::daOrigem($bloco)) {
+                return;
+            }
+            $relativo = $bloco['comprovante_arquivo'] ?? null;
+            if (is_string($relativo) && $relativo !== '' && ! isset($vistos[$relativo])) {
+                $vistos[$relativo] = true;
+                $caminho = AnexosPdf::caminho($relativo, (int) $pedido->user_id);
+                $anexos[] = [
+                    'rotulo' => NomeFonte::de($fonte),
+                    'caminho' => $caminho,
+                    'paginas' => $caminho !== null ? AnexosPdf::paginas($caminho) : null,
+                    'de' => null,
+                    'ate' => null,
+                ];
+            }
+            foreach ($bloco as $chave => $valor) {
+                if (is_array($valor)) {
+                    $percorrer($valor, $fonte === '' ? (string) $chave : $fonte);
+                }
+            }
+        };
+        $ids = array_unique(array_merge(
+            $pedido->todosLotes(),
+            $pedido->lotesDa('expansao'),
+            array_column((array) data_get($pedido->composicao, 'empresas', []), 'lote'),
+        ));
+        foreach (ConsultaResultado::whereHas('lote', fn ($query) => $query->where('user_id', $pedido->user_id))->whereIn('consulta_lote_id', $ids)->orderBy('id')->get() as $resultado) {
+            $percorrer((array) $resultado->resultado_dados);
+        }
+
+        return $anexos;
+    }
+
+    /** Duas passadas para o índice e o total incluírem os documentos originais. */
+    public function renderComAnexos(array $dados): string
+    {
+        $anexaveis = array_filter($dados['anexos'], fn ($a) => $a['caminho'] !== null && $a['paginas'] !== null);
+        if (! $dados['anexosIncorporados'] || $anexaveis === []) {
+            return ParecerPdf::render('reports.relatorio.bens', $dados);
+        }
+        $extras = array_sum(array_column($anexaveis, 'paginas'));
+        $numerar = function (int $principal) use (&$dados): void {
+            $proxima = $principal + 1;
+            foreach ($dados['anexos'] as &$anexo) {
+                if ($anexo['caminho'] !== null && $anexo['paginas'] !== null) {
+                    $anexo['de'] = $proxima;
+                    $anexo['ate'] = $proxima + $anexo['paginas'] - 1;
+                    $proxima = $anexo['ate'] + 1;
+                }
+            }
+        };
+        $numerar(999);
+        $principal = ParecerPdf::render('reports.relatorio.bens', $dados, $extras);
+        $numerar(AnexosPdf::contar($principal));
+        $principal = ParecerPdf::render('reports.relatorio.bens', $dados, $extras);
+
+        return AnexosPdf::juntar($principal, array_values(array_column($anexaveis, 'caminho')));
+    }
+
+    /**
+     * O status cru da fonte é código de máquina (NAO_ENCONTRADO, INDETERMINADO) ou repete o
+     * veredito (Negativa/Positiva) que a coluna Resultado já traduz — no PDF só entra frase.
+     */
+    private function textoLegivel(?string $texto): ?string
+    {
+        $texto = trim((string) $texto);
+        if ($texto === '' || preg_match('/^[A-Z0-9_]+$/', $texto) || in_array(mb_strtolower($texto), ['positiva', 'negativa'], true)) {
+            return null;
+        }
+
+        return $texto;
     }
 
     private function bensDosLotes(array $ids, string $documento): array
@@ -146,6 +238,7 @@ class MontarRelatorioBens
                 $bem['consultado_em'] = $r->consultado_em?->toIso8601String();
                 $bem['cartorio'] = data_get($bem, 'detalhes.cartorio');
                 $bem['matricula'] = data_get($bem, 'detalhes.matricula');
+                $bem['documento'] = $documento;
                 $chave = BaseProprioBens::chave($bem);
                 $bens[$chave] = isset($bens[$chave]) ? array_replace_recursive($bens[$chave], $bem) : $bem;
             }

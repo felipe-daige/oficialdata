@@ -104,6 +104,12 @@
         @if($bens->isNotEmpty())
             <div class="small muted" style="text-transform:uppercase;letter-spacing:.08em;margin:10px 0 3px;">4 · Bens localizados<span style="float:right;">{{ $bens->count() }}</span></div>
             @foreach($bens as $bem)
+                @if(($bem['tipo_chave'] ?? '') === \App\Support\Bem::TIPO_EMPRESA)
+                    <x-empresa-pdf :nome="$bem['descricao'] ?? null" :documento="$bem['identificador'] ?? null"
+                        :campos="['Vínculo do consultado' => $bem['vinculo'] ?? null, 'Confiança' => $bem['confianca'] ?? null, 'Localidade' => $bem['onde'] ?? null] + collect($bem['fatos'] ?? [])->pluck('valor', 'label')->all()"
+                        :socios="$bem['socios'] ?? null" :fonte="$bem['fonte_rotulo'] ?? $bem['fonte'] ?? null"
+                        :fonte-socios="$bem['fonte_rotulo'] ?? $bem['fonte'] ?? null" :consultado-em="$bem['consultado_em'] ?? null" />
+                @else
                 <div class="card-slate" style="margin-bottom:5px;page-break-inside:avoid;">
                     <table style="width:100%;border-collapse:collapse;">
                         <tr>
@@ -135,24 +141,13 @@
                         </table>
                     @endif
                     @if(!empty($bem['socios']))
-                        <table class="table" style="margin-top:4px;">
-                            <thead><tr><th>Quadro societário</th><th style="width:80px;">Documento</th><th style="width:110px;">Qualificação</th><th style="width:55px;">Desde</th></tr></thead>
-                            <tbody>
-                                @foreach($bem['socios'] as $socio)
-                                    <tr>
-                                        <td>{{ $socio['nome'] ?? '—' }}</td>
-                                        <td class="mono">{{ $socio['documento'] ?? '—' }}</td>
-                                        <td>{{ $socio['qualificacao'] ?? '—' }}</td>
-                                        <td>{{ $socio['desde'] ?? '—' }}</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
+                        <x-quadro-societario-pdf :socios="$bem['socios']" :fonte="$bem['fonte_rotulo'] ?? $bem['fonte'] ?? null" />
                     @endif
                     <div class="small muted" style="margin-top:3px;">
                         Fonte: {{ $bem['fonte_rotulo'] ?? $bem['fonte'] ?? '—' }} · consultado em {{ $bem['consultado_em'] ?? '—' }}
                     </div>
                 </div>
+                @endif
             @endforeach
         @endif
 

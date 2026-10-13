@@ -3,6 +3,7 @@
 namespace App\Services\Relatorios;
 
 use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Consultas\Contracts\FonteProcessual;
 
 /**
  * Quais fontes cada etapa do Essencial roda, para um tipo de pessoa e um conjunto de UFs.
@@ -33,9 +34,12 @@ class ComposicaoEssencial
     }
 
     /** @return list<string> */
-    public function identificacao(string $tipoPessoa): array
+    public function identificacao(string $tipoPessoa, string $tipo = 'essencial'): array
     {
-        return $this->filtrar((array) config("relatorios.composicao.identificacao.{$tipoPessoa}", []), $tipoPessoa);
+        return $this->filtrar(array_merge(
+            (array) config("relatorios.composicao.identificacao.{$tipoPessoa}", []),
+            $tipo === 'completo' ? (array) config("relatorios.completo.composicao.identificacao.{$tipoPessoa}", []) : [],
+        ), $tipoPessoa);
     }
 
     /** @return list<string> */
@@ -67,7 +71,7 @@ class ComposicaoEssencial
      * @param  list<string>  $ufs
      * @return array<string, list<string>> UF => fontes
      */
-    public function principal(string $tipoPessoa, string $ufBase, array $ufs): array
+    public function principal(string $tipoPessoa, string $ufBase, array $ufs, string $tipo = 'essencial'): array
     {
         $ufBase = strtoupper($ufBase);
         $base = array_merge(
@@ -75,6 +79,7 @@ class ComposicaoEssencial
             (array) config("relatorios.composicao.estaduais.{$tipoPessoa}", []),
             (array) config("relatorios.composicao.dividas.{$tipoPessoa}", []),
             $this->protestoCandidato($tipoPessoa),
+            $tipo === 'completo' ? (array) config("relatorios.completo.composicao.credito.{$tipoPessoa}", []) : [],
             (array) config("relatorios.composicao.sancoes.{$tipoPessoa}", []),
         );
 
@@ -121,13 +126,23 @@ class ComposicaoEssencial
     /** @return list<string> */
     public function processosDaUf(string $uf, string $tipoPessoa): array
     {
-        return $this->filtrar((array) config('relatorios.tj.'.strtoupper($uf).'.processos', []), $tipoPessoa);
+        return $this->processosPorDocumento((array) config('relatorios.tj.'.strtoupper($uf).'.processos', []), $tipoPessoa);
     }
 
     /** @return list<string> */
     public function processosFederais(string $uf, string $tipoPessoa): array
     {
-        return $this->filtrar((array) config('relatorios.trf_processos.'.strtoupper($uf), []), $tipoPessoa);
+        return $this->processosPorDocumento((array) config('relatorios.trf_processos.'.strtoupper($uf), []), $tipoPessoa);
+    }
+
+    private function processosPorDocumento(array $chaves, string $tipoPessoa): array
+    {
+        return array_values(array_filter($this->filtrar($chaves, $tipoPessoa), function (string $chave) {
+            $fonte = $this->catalogo->fonteDe($chave);
+
+            // Consulta por número continua disponível no catálogo, mas não descobre a parte do relatório.
+            return ! ($fonte instanceof FonteProcessual) || $fonte->aceitaBuscaPorDocumento();
+        }));
     }
 
     /**
@@ -163,18 +178,23 @@ class ComposicaoEssencial
      * @param  list<string>  $ufs
      * @return list<string>
      */
-    public function todasDoPedido(string $tipoPessoa, string $ufBase, array $ufs): array
+    public function todasDoPedido(string $tipoPessoa, string $ufBase, array $ufs, string $tipo = 'essencial'): array
     {
         $todas = array_merge(
-            $this->identificacao($tipoPessoa),
+            $this->identificacao($tipoPessoa, $tipo),
             $tipoPessoa === 'PF' ? $this->confirmacaoPf() : [],
-            ...array_values($this->principal($tipoPessoa, $ufBase, $ufs)),
+            ...array_values($this->principal($tipoPessoa, $ufBase, $ufs, $tipo)),
         );
         foreach ($this->normalizarUfs($ufs) as $uf) {
             $todas = array_merge($todas, $this->processosDaUf($uf, $tipoPessoa), $this->processosFederais($uf, $tipoPessoa));
         }
 
         return array_values(array_unique($todas));
+    }
+
+    public function scoreDisponivel(string $tipoPessoa): bool
+    {
+        return $this->disponivel($tipoPessoa === 'PF' ? 'credito_score_pf' : 'credito_score_pj', $tipoPessoa);
     }
 
     /**

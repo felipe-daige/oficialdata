@@ -231,7 +231,7 @@
     <table class="dados">
         <tbody>
             <tr><td style="width:34%;"><strong>Não é certidão</strong></td><td>Reúne o que foi consultado por esta conta e o que o cruzamento sugere. Prova registral é a certidão do cartório, que se pede à parte.</td></tr>
-            <tr><td><strong>Apontamento não é propriedade</strong></td><td>O indicador pessoal do ONR diz que há registro no nome; quem diz de quem é hoje, e com que ônus, é a matrícula.</td></tr>
+            <tr><td><strong>Apontamento não é propriedade</strong></td><td>O indicador pessoal do serviço de registro de imóveis diz que há registro no nome; quem diz de quem é hoje, e com que ônus, é a matrícula.</td></tr>
             <tr><td><strong>CPF de sócio vem mascarado</strong></td><td>Casamento por máscara + nome produz <em>indício</em> de repetição, nunca identificação.</td></tr>
             <tr><td><strong>"Não procuramos" ≠ "não achamos"</strong></td><td>A cobertura declarada, no relatório, lista base por base o que ficou de fora.</td></tr>
             <tr><td><strong>Correlação não prova intenção</strong></td><td>Sócio recorrente, endereço compartilhado e janela societária desenham silhueta; intenção não está em fonte nenhuma.</td></tr>

@@ -31,6 +31,14 @@
 
 @section('rodape_hash', \App\Support\PdfReport::hashDocumento(auth()->id(), 'participantes-listagem', $total))
 
+@push('estilos')
+<style>
+    .table td { padding:8px 5px; }
+    .badge { display:inline-block; white-space:normal; text-transform:none; }
+    .small { margin-top:4px; }
+</style>
+@endpush
+
 @section('conteudo')
 
     <div class="secao">
@@ -42,16 +50,10 @@
             <table class="table">
                 <thead>
                     <tr>
-                        <th>Participante</th>
-                        <th style="width:120px;">Documento</th>
-                        <th class="center" style="width:36px;">UF</th>
-                        <th style="width:100px;">Situação</th>
-                        <th style="width:100px;">Regime</th>
-                        <th class="center" style="width:74px;">Relação fiscal</th>
-                        <th class="right" style="width:44px;">Notas</th>
-                        <th class="right" style="width:105px;">Movimentado</th>
-                        <th class="center" style="width:88px;">Regularidade</th>
-                        <th class="center" style="width:70px;">Últ. consulta</th>
+                        <th style="width:35%;">Participante e documento</th>
+                        <th style="width:25%;">Cadastro</th>
+                        <th style="width:20%;">Movimentação</th>
+                        <th style="width:20%;">Regularidade</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -63,28 +65,26 @@
                             $regime = $regime !== '' && $regime !== '—' ? $regime : 'Não consultado';
                         @endphp
                         <tr>
-                            <td style="font-weight:600; color:#111827;">{{ $p['nome'] }}</td>
-                            <td class="mono">{{ $p['documento'] }}</td>
-                            <td class="center">{{ $p['uf'] }}</td>
-                            <td><span class="badge" style="background-color:{{ ReportTheme::statusHex($situacao) }};">{{ $situacao }}</span></td>
-                            <td><span class="badge" style="background-color:{{ ReportTheme::regimeHex($regime) }};">{{ $regime }}</span></td>
-                            <td class="center">
-                                <span class="badge" style="background-color:{{ $relacaoHex[$p['relacao_classe']] ?? ReportTheme::NEUTRO }};">{{ $p['relacao'] }}</span>
+                            <td><strong>{{ $p['nome'] }}</strong><br>
+                                <x-documento-pdf :valor="$p['documento']" />
+                                <div class="small muted">UF: {{ $p['uf'] }}</div>
                             </td>
-                            <td class="right mono">{{ $p['notas'] ?: '—' }}</td>
-                            <td class="right mono">{{ $fmtRs($p['movimentado']) }}</td>
-                            <td class="center">
-                                <span class="badge" style="background-color:{{ $regHex[$p['regularidade_classe']] ?? ReportTheme::NEUTRO }};">{{ $p['regularidade'] }}</span>
+                            <td><div class="small muted">Situação</div>
+                                <span class="badge" style="background-color:{{ ReportTheme::statusHex($situacao) }};">{{ $situacao }}</span>
+                                <div class="small muted">Regime</div>
+                                <span class="badge" style="background-color:{{ ReportTheme::regimeHex($regime) }};">{{ $regime }}</span>
                             </td>
-                            <td class="center">{{ $p['ultima_consulta'] ?? '—' }}</td>
+                            <td><div>{{ $fmtRs($p['movimentado']) }}</div><div class="small muted">Relação fiscal</div><div>{{ $p['relacao'] }}</div><div class="small muted">Notas: {{ $p['notas'] ?: '—' }}</div></td>
+                            <td><span class="badge" style="background-color:{{ $regHex[$p['regularidade_classe']] ?? ReportTheme::NEUTRO }};">{{ $p['regularidade'] }}</span>
+                                <div class="small muted">Últ. consulta</div><div>{{ $p['ultima_consulta'] ?? '—' }}</div>
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
                 <tfoot>
                     <tr>
-                        <td colspan="7" class="right" style="border-top:1.5px solid #1f2937; font-weight:bold;">Total movimentado</td>
-                        <td class="right mono" style="border-top:1.5px solid #1f2937; font-weight:bold;">{{ $fmtRs($total_movimentado) }}</td>
-                        <td colspan="2" style="border-top:1.5px solid #1f2937;"></td>
+                        <td colspan="2" class="right" style="border-top:1.5px solid #1f2937; font-weight:bold;">Total movimentado</td>
+                        <td colspan="2" style="border-top:1.5px solid #1f2937; font-weight:bold;">{{ $fmtRs($total_movimentado) }}</td>
                     </tr>
                 </tfoot>
             </table>

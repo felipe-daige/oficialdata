@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Services\Relatorios;
+
+use App\Models\User;
+use App\Services\Entitlements\EntitlementService;
+use App\Support\Consultas\AcordoComercial;
+
+/**
+ * Preço do R2 (§2): R$ 129 + R$ 29 por vendedor extra no Gratuito, mais o emolumento COTADO da
+ * matrícula como repasse. O desconto do plano (mesma regra e piso do R1) vale só na parte nossa;
+ * 🔴 emolumento nunca tem desconto nem cortesia — é dinheiro de cartório pago pela nossa conta PJ.
+ * A leitura da matrícula (R$ 14,90 avulsa) está incluída.
+ */
+class PrecoRelatorioImovel
+{
+    public function __construct(private ComposicaoImovel $composicao, private EntitlementService $entitlements) {}
+
+    /**
+     * @param  list<array{tipo_pessoa: string, uf?: ?string}>  $vendedores
+     * @return array{bruto: float, nosso: float, emolumento: float, total: float, desconto_pct: ?float, custo_estimado: float, regra: string, vendedores: int, ufs: int}
+     */
+    public function precificar(User $owner, array $vendedores, string $ufImovel, bool $comPrefeitura, float $emolumento): array
+    {
+        $qtd = max(1, count($vendedores));
+        $bruto = round((float) config('relatorios.imovel.precos.base', 129.00)
+            + (float) config('relatorios.imovel.precos.vendedor_extra', 29.00) * ($qtd - 1), 2);
+        $custo = CustoRelatorio::somar($this->composicao->todasDoPedido($vendedores ?: [['tipo_pessoa' => 'PF']], $ufImovel, $comPrefeitura));
+
+        $regra = 'tabela';
+        $descontoPct = null;
+        $nosso = $bruto;
+
+        if (AcordoComercial::corporativoAssinado((int) $owner->id)) {
+            $regra = 'custo';
+            $nosso = $custo;
+        } elseif (($margem = $this->entitlements->margemAvulsa($owner)) !== null) {
+            if ($margem['tipo'] === 'desconto') {
+                $regra = 'desconto';
+                $descontoPct = (float) $margem['valor'];
+                $nosso = $bruto * (1 - $descontoPct / 100);
+            } elseif ($margem['tipo'] === 'pct') {
+                $regra = 'custo_mais';
+                $nosso = min($bruto, $custo * (1 + (float) $margem['valor'] / 100));
+            }
+        }
+
+        $reservaOperacional = ReservaOperacionalRelatorio::estimar('imovel');
+        if (\App\Support\Planos\EscadaPlanos::ativa($owner)) {
+            $custo += $reservaOperacional['total'];
+            $descontoPct = (float) (\App\Support\Planos\EscadaPlanos::caps($owner)['desconto_relatorios_pct'] ?? 0);
+            $nosso = max(round($bruto * (1 - $descontoPct / 100), 2), \App\Support\Planos\EscadaPlanos::comImpostos($custo));
+            $regra = 'desconto_com_piso';
+        }
+
+        $nosso = round(max($nosso, $custo), 2);
+        $emolumento = round(max(0.0, $emolumento), 2);
+
+        return [
+            'bruto' => $bruto,
+            'nosso' => $nosso,
+            'emolumento' => $emolumento,
+            'total' => round($nosso + $emolumento, 2),
+            'desconto_pct' => $descontoPct,
+            'reserva_operacional' => $reservaOperacional + ['aplicada' => \App\Support\Planos\EscadaPlanos::ativa($owner)],
+            'custo_estimado' => $custo,
+            'regra' => $regra,
+            'vendedores' => $qtd,
+            'ufs' => 1,
+        ];
+    }
+}

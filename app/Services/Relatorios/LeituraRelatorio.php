@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Log;
  */
 class LeituraRelatorio
 {
+    private array $medicao = [];
+
     private const DIGITOS_MINIMOS = 4;
 
     /**
@@ -27,12 +29,20 @@ class LeituraRelatorio
      */
     public function escrever(array $fatos): array
     {
+        $this->medicao = ['solicitada' => false, 'tokens_entrada' => 0, 'tokens_saida' => 0, 'custo_reais' => 0.0];
+        $inicioIa = hrtime(true);
         $porIa = $this->porIa($fatos);
+        $this->medicao['segundos'] = $this->medicao['solicitada']
+            ? (hrtime(true) - $inicioIa) / 1000000000 : 0.0;
+        // R2: texto que chame o imóvel de "livre" cai — a regra escreve no lugar.
+        if ($porIa !== null && ($fatos['tipo'] ?? null) === 'imovel' && preg_match('/\blivre/iu', $porIa)) {
+            $porIa = null;
+        }
         if ($porIa !== null) {
-            return ['texto' => $porIa, 'origem' => 'ia'];
+            return ['texto' => $porIa, 'origem' => 'ia', 'medicao' => $this->medicao];
         }
 
-        return ['texto' => $this->porRegra($fatos), 'origem' => 'regra'];
+        return ['texto' => $this->porRegra($fatos), 'origem' => 'regra', 'medicao' => $this->medicao];
     }
 
     public function porRegra(array $fatos): string
@@ -46,6 +56,9 @@ class LeituraRelatorio
         }
         if (($fatos['tipo'] ?? null) === 'inquilino') {
             return $this->porRegraInquilino($fatos, $nome);
+        }
+        if (($fatos['tipo'] ?? null) === 'imovel') {
+            return $this->porRegraImovel($fatos);
         }
         $cor = (string) ($fatos['semaforo']['cor'] ?? '');
         $gatilhos = array_column((array) ($fatos['semaforo']['gatilhos'] ?? []), 'texto');
@@ -71,6 +84,34 @@ class LeituraRelatorio
 
         $partes[] = 'Ausência de registro significa ausência na base consultada na data da consulta, não prova de inexistência. '
             .'Dados da base privada aparecem em seção própria, como indício, e não pesam na classificação.';
+
+        if (($fatos['tipo'] ?? null) === 'completo') {
+            $c = (array) ($fatos['credito'] ?? []);
+            $partes[] = 'Crédito (base privada): '.($c['negativacoes'] ?? 'indeterminado').'. Score: '.($c['score'] ?? 'não informado').'. Renda presumida: '.($c['renda'] ?? 'não informada').'. Score baixo não significa negativação; renda estimada não comprova capacidade de pagamento. Esses dados não alteram o semáforo da diligência oficial.';
+        }
+
+        return implode("\n\n", $partes);
+    }
+
+    /**
+     * R2: o semáforo da compra em texto. 🔴 Nunca "imóvel livre": o verde diz o que foi consultado e
+     * manda conferir o checklist.
+     */
+    public function porRegraImovel(array $fatos): string
+    {
+        $sem = (array) ($fatos['semaforo'] ?? []);
+        $gatilhos = array_column((array) ($sem['gatilhos'] ?? []), 'texto');
+        $partes = [match ($sem['cor'] ?? '') {
+            'vermelho' => 'Há impedimento para a compra que precisa ser resolvido antes de assinar qualquer compromisso.',
+            'amarelo' => 'Encontramos pontos que condicionam a compra e precisam de conferência antes da assinatura.',
+            default => \App\Services\Relatorios\SemaforoImovel::TEXTO_VERDE,
+        }];
+        if ($gatilhos !== []) {
+            $partes[] = 'O que definiu a classificação: '.implode('; ', array_map(fn ($g) => mb_strtolower(mb_substr((string) $g, 0, 1)).rtrim(mb_substr((string) $g, 1), '.'), array_slice($gatilhos, 0, 6)))
+                .(count($gatilhos) > 6 ? '; entre outros listados adiante.' : '.');
+        }
+        $partes[] = 'A leitura da matrícula é automática e cada item traz o ato do registro para conferência; só a certidão de inteiro teor tem fé pública. '
+            .'Ausência de registro é ausência na base consultada, na data da consulta. Confira o checklist do fim antes de assinar.';
 
         return implode("\n\n", $partes);
     }
@@ -113,11 +154,11 @@ class LeituraRelatorio
         $base = rtrim((string) config('services.gemini.base_url'), '/');
 
         try {
+            $this->medicao = ['solicitada' => true, 'modelo' => $modelo, 'tokens_entrada' => null, 'tokens_saida' => null, 'custo_reais' => null];
             $resposta = Http::timeout(min(90, (int) config('services.gemini.timeout', 180)))
-                ->retry(2, 3000, throw: false)
                 ->withHeaders(['x-goog-api-key' => (string) config('services.gemini.key')])
                 ->post("{$base}/models/{$modelo}:generateContent", [
-                    'systemInstruction' => ['parts' => [['text' => $this->instrucao().(($fatos['tipo'] ?? null) === 'inquilino' ? "\nEste é o R4, análise de pretendente a locação: explique apenas o parecer de locação fornecido (Aprovar, Aprovar com garantia ou Alto risco) e os gatilhos dele. Score, negativação e renda são estimativas de bureau, não comprovação. Nunca recomende recusar por dado isolado de bureau; no amarelo, cite fiador, seguro-fiança ou caução." : '').(($fatos['tipo'] ?? null) === 'bens' ? '\nEste é o R3 de busca de bens para execução: ignore semáforo de risco; explique apenas o termômetro patrimonial fornecido. Nunca garanta propriedade ou penhorabilidade. Base própria é indício histórico e só a certidão do cartório tem fé pública. Não confunda capital social com bens penhoráveis.' : '')]]],
+                    'systemInstruction' => ['parts' => [['text' => $this->instrucao().(($fatos['tipo'] ?? null) === 'inquilino' ? "\nEste é o R4, análise de pretendente a locação: explique apenas o parecer de locação fornecido (Aprovar, Aprovar com garantia ou Alto risco) e os gatilhos dele. Score, negativação e renda são estimativas de bureau, não comprovação. Nunca recomende recusar por dado isolado de bureau; no amarelo, cite fiador, seguro-fiança ou caução." : '').(($fatos['tipo'] ?? null) === 'imovel' ? "\nEste é o R2, compra de imóvel: explique apenas o semáforo fornecido e os gatilhos dele (vendedor × matrícula, ônus em vigor, prefeitura, processos de vendedores e donos anteriores). Nunca escreva que o imóvel está livre de ônus nem que a compra é segura; a leitura da matrícula é automática e só a certidão de inteiro teor tem fé pública. Mande conferir o checklist." : '').(($fatos['tipo'] ?? null) === 'bens' ? '\nEste é o R3 de busca de bens para execução: ignore semáforo de risco; explique apenas o termômetro patrimonial fornecido. Nunca garanta propriedade ou penhorabilidade. Base própria é indício histórico e só a certidão do cartório tem fé pública. Não confunda capital social com bens penhoráveis.' : '')]]],
                     'contents' => [['role' => 'user', 'parts' => [['text' => "FATOS DO RELATÓRIO (JSON):\n\n".$json]]]],
                     'generationConfig' => [
                         'responseMimeType' => 'application/json',
@@ -128,8 +169,28 @@ class LeituraRelatorio
                         ],
                         'thinkingConfig' => ['thinkingLevel' => (string) config('services.gemini.thinking', 'low')],
                         'temperature' => 0.2,
+                        'maxOutputTokens' => 2048,
                     ],
                 ]);
+
+            $uso = $resposta->json('usageMetadata');
+            if (is_array($uso) && isset($uso['promptTokenCount'], $uso['candidatesTokenCount'])) {
+                $entrada = (int) $uso['promptTokenCount'];
+                $saida = (int) $uso['candidatesTokenCount'] + (int) ($uso['thoughtsTokenCount'] ?? 0);
+                $cfg = (array) config('cartorio.leitura_matricula');
+                $precos = null;
+                foreach ((array) ($cfg['precos_usd'] ?? []) as $prefixo => $par) {
+                    if (str_contains($modelo, (string) $prefixo)) {
+                        $precos = $par;
+                        break;
+                    }
+                }
+                $this->medicao += ['tarifa_origem' => 'cartorio.leitura_matricula.precos_usd', 'cambio' => $cfg['cambio_usd_brl'] ?? null];
+                $this->medicao['tokens_entrada'] = $entrada;
+                $this->medicao['tokens_saida'] = $saida;
+                $this->medicao['custo_reais'] = $precos !== null && isset($cfg['cambio_usd_brl'])
+                    ? round(($entrada * $precos[0] + $saida * $precos[1]) / 1000000 * $cfg['cambio_usd_brl'], 6) : null;
+            }
 
             if ($resposta->failed()) {
                 Log::warning('relatorio: Gemini recusou a leitura', ['status' => $resposta->status()]);
@@ -163,6 +224,7 @@ Regras:
 - A cor do semáforo e os gatilhos já foram decididos por regra: explique-os, não os altere nem discorde deles.
 - Não cite nenhum número com 4 dígitos ou mais que não esteja escrito igual no JSON.
 - Itens da base privada são indício, não registro oficial: se mencionar, diga isso.
+- No Relatório Completo, explique o crédito separado do semáforo oficial. Score baixo não significa negativação, renda presumida não comprova capacidade e renda ausente nunca é zero. Nenhum dado do bureau altera a classificação fornecida.
 - Termine lembrando que ausência de registro é ausência na base consultada, na data da consulta.
 Devolva JSON {"texto": "..."} com os parágrafos separados por linha em branco.
 TXT;

@@ -50,11 +50,11 @@ it('quem não é admin recebe 403 ao pedir', function () {
     expect(RelatorioPedido::count())->toBe(0);
 });
 
-it('admin vê o formulário, e o Completo continua Em breve', function () {
+it('admin vê o formulário e pode escolher o Completo', function () {
     $this->actingAs(relTelaUser(true))->get('/app/relatorios')
         ->assertOk()
         ->assertSee('id="rel-form"', false)
-        ->assertSee('Em breve');
+        ->assertSee('Escolher Completo');
 });
 
 it('orçamento identifica o CNPJ, sugere a UF da sede e devolve o preço', function () {
@@ -64,6 +64,7 @@ it('orçamento identifica o CNPJ, sugere a UF da sede e devolve o preço', funct
         ->postJson('/app/relatorios/orcamento', ['documento' => '00.000.000/0001-91'])
         ->assertOk()
         ->assertJsonPath('identificacao.nome', 'BANCO DO BRASIL SA')
+        ->assertJsonPath('identificacao.municipio', 'Brasília')
         ->assertJsonPath('ufs', ['DF'])
         ->assertJsonPath('preco_label', 'R$ 39,00');
 });
@@ -89,6 +90,33 @@ it('admin pede, é cobrado uma vez e recebe o pedido', function () {
     expect($pedido->ufs)->toBe(['SP'])
         ->and($pedido->dados_identificacao['uf'])->toBe('DF')
         ->and(round(app(SaldoService::class)->getBalance($user->fresh()), 2))->toBe(61.0);
+});
+
+it('permite pedidos de alvos diferentes em andamento e acompanha cada um pelo id', function () {
+    Queue::fake();
+    relTelaFicha();
+    $user = relTelaUser(true);
+    $ids = [];
+
+    foreach (['00000000000191', '11222333000181'] as $documento) {
+        $resposta = $this->actingAs($user)->postJson('/app/relatorios', [
+            'documento' => $documento,
+            'ufs' => ['SP'],
+            'finalidade' => 'Análise de risco do fornecedor.',
+        ])->assertOk()->assertJsonPath('pedido.status', 'fila');
+        $ids[] = $resposta->json('pedido.id');
+    }
+
+    expect($ids[0])->not->toBe($ids[1]);
+    expect(RelatorioPedido::whereIn('status', RelatorioPedido::ABERTOS)->count())->toBe(2);
+    expect(round(app(SaldoService::class)->getBalance($user->fresh()), 2))->toBe(22.0);
+
+    foreach ($ids as $id) {
+        $this->getJson('/app/relatorios/'.$id)
+            ->assertOk()->assertJsonPath('pedido.id', $id)->assertJsonPath('pedido.aberto', true);
+    }
+
+    Queue::assertPushed(App\Jobs\Relatorios\GerarRelatorioJob::class, 2);
 });
 
 it('a data informada retoma o pedido sem nova cobrança', function () {
@@ -121,4 +149,235 @@ it('download é da conta: outra conta recebe 404', function () {
 
     $this->actingAs(relTelaUser(true))->get("/app/relatorios/{$pedido->id}/baixar")->assertNotFound();
     $this->actingAs($dono)->get("/app/relatorios/{$pedido->id}/baixar")->assertOk();
+});
+
+it('relatórios encontram nomes sem acento e documentos parciais apenas no acervo da conta', function () {
+    $user = relTelaUser(true);
+    $outro = relTelaUser(true);
+    \App\Models\Cliente::create([
+        'user_id' => $user->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725',
+        'nome' => 'João da Silva', 'ativo' => true,
+    ]);
+    \App\Models\Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id, 'tipo_documento' => 'CNPJ', 'documento' => '00000000000191',
+        'razao_social' => 'COMÉRCIO EXEMPLO LTDA', 'origem_tipo' => 'manual',
+    ]);
+    \App\Models\Cliente::create([
+        'user_id' => $outro->id, 'tipo_pessoa' => 'PF', 'documento' => '11144477735',
+        'nome' => 'João da Silva', 'ativo' => true,
+    ]);
+
+    $this->actingAs($user)->getJson('/app/relatorios/alvos?busca=joao%20silva')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.nome', 'João da Silva')
+        ->assertJsonPath('data.0.documento', '52998224725')->assertJsonPath('data.0.origem', 'Cliente');
+    $this->getJson('/app/relatorios/alvos?busca=comercio%20exemplo')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.origem', 'Participante')
+        ->assertJsonPath('data.0.documento_formatado', '00.000.000/0001-91');
+    $this->getJson('/app/relatorios/alvos?busca=2247')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.documento', '52998224725');
+    expect(round(app(SaldoService::class)->getBalance($user->fresh()), 2))->toBe(100.0);
+});
+
+it('sugestões de relatórios não duplicam o mesmo documento nem incluem clientes inativos', function () {
+    $user = relTelaUser(true);
+    \App\Models\Cliente::create([
+        'user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => '00000000000191',
+        'razao_social' => 'EXEMPLO LTDA', 'ativo' => true,
+    ]);
+    \App\Models\Participante::create([
+        'cliente_id' => donoTeste($user->id),
+        'user_id' => $user->id, 'tipo_documento' => 'CNPJ', 'documento' => '00000000000191',
+        'razao_social' => 'EXEMPLO LTDA', 'origem_tipo' => 'manual',
+    ]);
+    \App\Models\Cliente::create([
+        'user_id' => $user->id, 'tipo_pessoa' => 'PF', 'documento' => '11144477735',
+        'nome' => 'EXEMPLO INATIVO', 'ativo' => false,
+    ]);
+
+    $this->actingAs($user)->getJson('/app/relatorios/alvos?busca=exemplo')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.origem', 'Cliente');
+});
+
+it('sugestões de relatórios respeitam o gate e recusam busca longa', function () {
+    $this->actingAs(relTelaUser(false))->getJson('/app/relatorios/alvos?busca=joao')->assertForbidden();
+    $this->actingAs(relTelaUser(true))->getJson('/app/relatorios/alvos?busca=a')->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson('/app/relatorios/alvos?busca='.str_repeat('a', 101))->assertUnprocessable();
+});
+
+it('busca de relatórios limita homônimos e indica nomes aproximados sem escolher o alvo', function () {
+    $user = relTelaUser(true);
+    for ($i = 0; $i < 12; $i++) {
+        \App\Models\Cliente::create([
+            'user_id' => $user->id, 'tipo_pessoa' => 'PF', 'documento' => str_pad((string) (10000 + $i), 11, '0', STR_PAD_LEFT),
+            'nome' => 'João da Silva '.$i, 'ativo' => true,
+        ]);
+    }
+    \App\Models\Cliente::create([
+        'user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => '29316596000204',
+        'razao_social' => 'INPASA AGROINDUSTRIAL S A', 'ativo' => true,
+    ]);
+
+    $this->actingAs($user)->getJson('/app/relatorios/alvos?busca=joao')
+        ->assertOk()->assertJsonCount(8, 'data')->assertJsonPath('aproximada', false);
+    $this->getJson('/app/relatorios/alvos?busca=inpaza')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('aproximada', true)
+        ->assertJsonPath('data.0.documento', '29316596000204');
+    expect(RelatorioPedido::count())->toBe(0);
+});
+
+function relDescobertaMock(string $status = 'sucesso', float $preco = 1): Mockery\MockInterface
+{
+    $catalogo = Mockery::mock(App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('precoDe')->with('busca_cpf_por_nome', [], Mockery::any())->andReturn($preco);
+    app()->instance(App\Services\Advocacia\CatalogoFontesAvulsas::class, $catalogo);
+    $fonte = Mockery::mock(App\Services\Consultas\Fontes\Investigacao\BuscaCpfPorNomeFonte::class)->makePartial();
+    $fonte->shouldReceive('pronta')->andReturn(true);
+    $registry = Mockery::mock(App\Services\Consultas\FonteRegistry::class);
+    $registry->shouldReceive('get')->with('busca_cpf_por_nome')->andReturn($fonte);
+    $registry->shouldReceive('indisponivel')->with('busca_cpf_por_nome')->andReturn(false);
+    app()->instance(App\Services\Consultas\FonteRegistry::class, $registry);
+    $mensalidade = Mockery::mock(App\Services\Provedores\MensalidadeProvedorService::class);
+    $mensalidade->shouldReceive('bloqueado')->with('skynet')->andReturn(false);
+    app()->instance(App\Services\Provedores\MensalidadeProvedorService::class, $mensalidade);
+    $rfb = Mockery::mock(App\Services\Rfb\ParticipacaoSocietaria::class);
+    $rfb->shouldReceive('disponivel')->andReturn(true);
+    $rfb->shouldReceive('buscarEmpresasPorRazaoSocial')->with('EMPRESA EXEMPLO LTDA')->andReturn([
+        'status' => 'encontrado', 'empresas' => [['cnpj' => '00000000000191', 'razao_social' => 'EMPRESA EXEMPLO LTDA']],
+    ]);
+    app()->instance(App\Services\Rfb\ParticipacaoSocietaria::class, $rfb);
+    $provider = Mockery::mock(App\Services\Consultas\Contracts\ConsultaProvider::class);
+    $resolver = Mockery::mock(App\Services\Consultas\ProviderResolver::class);
+    $resolver->shouldReceive('resolver')->with('skynet')->andReturn($provider);
+    app()->instance(App\Services\Consultas\ProviderResolver::class, $resolver);
+    if ($status !== 'nao_chamar') {
+        $provider->shouldReceive('consultar')->once()->with('/nome', ['argumento' => 'JOAO DA SILVA'])->andReturn(
+            new App\Services\Consultas\Dto\RespostaProvider($status, 200, ['estruturado' => ['total' => 20, 'candidatos' => [
+                ['cpf' => '52998224725', 'nome' => 'JOÃO DA SILVA', 'nascimento' => '10/05/1980', 'sexo' => 'M'],
+                ['cpf' => '11144477735', 'nome' => 'JOAO DA SILVA', 'nascimento' => '12/08/1990', 'sexo' => 'M'],
+                ['cpf' => '12345678901', 'nome' => 'JOAO DA SILVA'],
+            ]]]),
+        );
+    } else {
+        $provider->shouldNotReceive('consultar');
+    }
+
+    return $provider;
+}
+
+function relDescobertaPayload(array $alteracoes = []): array
+{
+    return array_replace([
+        'nome' => 'João da Silva', 'tipo_pessoa' => 'PF', 'preco_confirmado' => 1,
+        'finalidade' => 'Análise cadastral para contratação de serviços.',
+        'idempotencia' => (string) Illuminate\Support\Str::uuid(),
+    ], $alteracoes);
+}
+
+it('busca externa exige o gate e finalidade antes de qualquer chamada', function () {
+    relDescobertaMock('nao_chamar');
+    $this->actingAs(relTelaUser(false))->postJson('/app/relatorios/descobrir-alvo', relDescobertaPayload())->assertForbidden();
+    $user = relTelaUser(true);
+    $this->actingAs($user)->postJson('/app/relatorios/descobrir-alvo', relDescobertaPayload(['finalidade' => '']))->assertUnprocessable();
+    $this->postJson('/app/relatorios/descobrir-alvo', relDescobertaPayload(['finalidade' => str_repeat(' ', 20)]))->assertUnprocessable();
+    $this->postJson('/app/relatorios/descobrir-alvo', relDescobertaPayload(['nome' => 'João']))->assertUnprocessable();
+    $this->postJson('/app/relatorios/descobrir-alvo', relDescobertaPayload(['preco_confirmado' => 0]))->assertUnprocessable();
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(100.0);
+});
+
+it('busca CPF retorna homônimos sem criar alvo e reenvio não cobra nem consulta de novo', function () {
+    relDescobertaMock();
+    $user = relTelaUser(true);
+    $dados = relDescobertaPayload();
+    $this->actingAs($user)->postJson('/app/relatorios/descobrir-alvo', $dados)
+        ->assertOk()->assertJsonCount(2, 'candidatos')->assertJsonPath('total_origem', 20)
+        ->assertJsonPath('candidatos.0.documento', '52998224725')->assertJsonPath('candidatos.0.nascimento', '10/05/1980');
+    $this->postJson('/app/relatorios/descobrir-alvo', $dados)->assertOk()->assertJsonCount(2, 'candidatos');
+    $this->postJson('/app/relatorios/descobrir-alvo', array_replace($dados, ['nome' => 'Maria da Silva']))->assertUnprocessable();
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(99.0)
+        ->and(RelatorioPedido::count())->toBe(0)
+        ->and(App\Models\Participante::where('user_id', $user->id)->count())->toBe(0);
+});
+
+it('falha da origem estorna exatamente uma vez inclusive no reenvio', function () {
+    relDescobertaMock('fatal');
+    $user = relTelaUser(true);
+    $dados = relDescobertaPayload();
+    $this->actingAs($user)->postJson('/app/relatorios/descobrir-alvo', $dados)->assertUnprocessable();
+    $this->postJson('/app/relatorios/descobrir-alvo', $dados)->assertUnprocessable();
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(100.0)
+        ->and(App\Models\SaldoTransacao::where('user_id', $user->id)->where('type', 'consulta_refund')->count())->toBe(1);
+});
+
+it('negativa válida da origem é uma busca concluída cobrada uma única vez', function () {
+    relDescobertaMock('nao_encontrado');
+    $user = relTelaUser(true);
+    $dados = relDescobertaPayload();
+    $this->actingAs($user)->postJson('/app/relatorios/descobrir-alvo', $dados)->assertOk()->assertJsonCount(0, 'candidatos');
+    $this->postJson('/app/relatorios/descobrir-alvo', $dados)->assertOk();
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(99.0);
+});
+
+it('empresa por razão social usa a RFB gratuitamente sem consultar fonte privada', function () {
+    relDescobertaMock('nao_chamar');
+    $user = relTelaUser(true);
+    $this->actingAs($user)->postJson('/app/relatorios/descobrir-alvo', relDescobertaPayload([
+        'tipo_pessoa' => 'PJ', 'nome' => 'Empresa Exemplo Ltda', 'preco_confirmado' => 0, 'finalidade' => null,
+    ]))->assertOk()->assertJsonPath('preco', 0)->assertJsonPath('candidatos.0.documento', '00000000000191');
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(100.0);
+});
+
+it('preço inclusivo do corporativo permite busca de CPF a zero', function () {
+    relDescobertaMock('sucesso', 0);
+    $user = relTelaUser(true);
+    $this->actingAs($user)->postJson('/app/relatorios/descobrir-alvo', relDescobertaPayload(['preco_confirmado' => 0]))
+        ->assertOk()->assertJsonPath('preco', 0);
+    expect(app(SaldoService::class)->getBalance($user->fresh()))->toBe(100.0);
+});
+
+it('valida TJMS antes de cobrar e preserva dados declarados até os parâmetros SAJ', function () {
+    Queue::fake();
+    $svc = Mockery::mock(\App\Services\Relatorios\DadosCertidoesTjms::class)->makePartial();
+    $svc->shouldReceive('campos')->andReturn(['nome', 'rg', 'rg_digito', 'cin_expedicao', 'genero', 'nome_mae', 'nome_pai', 'nascimento_iso']);
+    app()->instance(\App\Services\Relatorios\DadosCertidoesTjms::class, $svc);
+    $user = relTelaUser(true);
+    $payload = ['documento' => '11144477735', 'ufs' => ['MS'], 'finalidade' => 'Análise autorizada para contratação.'];
+    $this->actingAs($user)->postJson('/app/relatorios', $payload)->assertUnprocessable()->assertJsonValidationErrors(['rg', 'genero', 'nome_pai']);
+    expect(RelatorioPedido::count())->toBe(0);
+    $dados = ['nome' => 'Pessoa de Teste', 'rg' => '1234567', 'rg_digito' => '8', 'genero' => 'F', 'nome_mae' => 'Mãe de Teste', 'nome_pai' => 'Pai de Teste', 'nascimento_iso' => '1990-01-10'];
+    $this->postJson('/app/relatorios', $payload + ['dados_tjms' => $dados])->assertOk();
+    $pedido = RelatorioPedido::firstOrFail();
+    expect($pedido->dados_identificacao)->toMatchArray($dados);
+    $alvo = app(\App\Services\Relatorios\AlvoRelatorio::class)->montar($pedido, 'MS');
+    $params = (new \App\Services\Consultas\Fontes\Advocacia\TjmsCriminalFonte)->params($alvo);
+    expect($params)->toMatchArray(['modelo' => '92', 'rg' => '1234567-8', 'genero' => 'F', 'nome_mae' => 'Mãe de Teste', 'nome_pai' => 'Pai de Teste', 'birthdate' => '1990-01-10']);
+    $civel = (new \App\Services\Consultas\Fontes\Advocacia\TjmsCivelDiretaFonte)->params($alvo);
+    expect($civel)->not->toHaveKeys(['nome_mae', 'nome_pai', 'birthdate']);
+    $transacoes = \App\Models\SaldoTransacao::count();
+    $this->postJson('/app/relatorios', $payload + ['dados_tjms' => $dados])->assertOk()->assertJsonPath('pedido.id', $pedido->id);
+    expect(RelatorioPedido::count())->toBe(1)->and(\App\Models\SaldoTransacao::count())->toBe($transacoes);
+});
+
+it('expõe certidão posterior no mesmo relatório sem criar pedido nem débito', function () {
+    Queue::fake();
+    $user = relTelaUser(true);
+    $pedido = app(\App\Services\Relatorios\RelatorioPedidoService::class)->abrir($user, $user, [
+        'documento' => '11144477735', 'tipo_pessoa' => 'PF', 'ufs' => [], 'finalidade' => 'Consulta autorizada para contratação.',
+    ]);
+    $lote = \App\Models\ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1, 'origem' => 'relatorio']);
+    $pedido->update(['lotes' => ['principal' => [$lote->id]], 'status' => 'pronto', 'arquivo_path' => 'arquivos/teste.pdf']);
+    $certidao = \App\Models\CertidaoPedido::create([
+        'user_id' => $user->id, 'consulta_lote_id' => $lote->id, 'tipo' => 'certidao_tjms_criminal',
+        'alvo_tipo' => $pedido->alvo_tipo, 'alvo_documento' => $pedido->documento,
+        'estado' => \App\Models\CertidaoPedido::SOLICITADA,
+    ]);
+    $transacoes = \App\Models\SaldoTransacao::count();
+    $this->actingAs($user)->getJson('/app/relatorios/'.$pedido->id)->assertOk()
+        ->assertJsonPath('pedido.certidoes_posteriores.0.estado', \App\Models\CertidaoPedido::SOLICITADA);
+    $certidao->update(['estado' => \App\Models\CertidaoPedido::BAIXADA, 'arquivo_path' => 'comprovantes/teste.pdf']);
+    $this->getJson('/app/relatorios/'.$pedido->id)->assertOk()
+        ->assertJsonPath('pedido.certidoes_posteriores.0.estado', \App\Models\CertidaoPedido::BAIXADA)
+        ->assertJsonPath('pedido.certidoes_posteriores.0.url', '/app/consulta/lote/'.$lote->id);
+    expect(RelatorioPedido::count())->toBe(1)->and(\App\Models\SaldoTransacao::count())->toBe($transacoes);
+    $this->actingAs(relTelaUser(true))->getJson('/app/relatorios/'.$pedido->id)->assertNotFound();
 });

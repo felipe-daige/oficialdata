@@ -1,0 +1,223 @@
+<?php
+
+namespace App\Services\Relatorios;
+
+use App\Jobs\Relatorios\GerarRelatorioJob;
+use App\Models\ConsultaResultado;
+use App\Models\MatriculaLeitura;
+use App\Models\RelatorioPedido;
+use App\Models\User;
+use App\Services\Cartorio\LeituraMatriculaService;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Estratégia do R2 — compra de imóvel (docs/produtos/relatorios/r2-compra-imovel.md §4). Estado no
+ * pedido, nunca no job: cada passo se re-agenda sem segurar worker.
+ *
+ *   identificacao (Matrícula) → documento: acervo ou lote R$ 0 da `registradores_matricula`, e a
+ *                                espera pelo PDF (duas etapas no portal);
+ *   principal (Leitura)       → `LeituraMatriculaService` com `origem = relatorio` (sem débito),
+ *                                conferência vendedor × matrícula e abertura dos lotes de pessoas
+ *                                e prefeitura;
+ *   processos (Vendedores)    → espera os lotes;
+ *   montagem                  → `MontarRelatorioImovel`.
+ *
+ * 🔴 Sem matrícula não há R2: atraso ou pagamento incerto exige acompanhamento. Leitura que falha não derruba o
+ * relatório: ele sai sem a seção da leitura e devolve os R$ 14,90 dela.
+ */
+class ExecutarRelatorioImovel
+{
+    public const MOTIVO_ESTORNO_LEITURA = 'leitura';
+
+    public function __construct(
+        private LoteRelatorio $lotes,
+        private ComposicaoImovel $composicao,
+        private ConferenciaVendedor $conferencia,
+        private PedidoRelatorioImovel $pedidos,
+        private RelatorioPedidoService $relatorios,
+    ) {}
+
+    public function executar(RelatorioPedido $pedido): void
+    {
+        match ($pedido->etapa) {
+            RelatorioPedido::ETAPA_IDENTIFICACAO => $this->documento($pedido),
+            RelatorioPedido::ETAPA_PRINCIPAL => $this->leitura($pedido),
+            RelatorioPedido::ETAPA_PROCESSOS => $this->esperarPessoas($pedido),
+            RelatorioPedido::ETAPA_MONTAGEM => app(MontarRelatorioImovel::class)->gerar($pedido),
+            default => null,
+        };
+    }
+
+    // ── 4.1 Documento ──────────────────────────────────────────────────────────────────────────
+
+    private function documento(RelatorioPedido $pedido): void
+    {
+        $comp = (array) ($pedido->composicao ?? []);
+        $opcoes = (array) ($comp['opcoes'] ?? []);
+
+        if (! empty($opcoes['acervo']['path'])) {
+            $comp['documento'] = ['path' => $opcoes['acervo']['path'], 'resultado_id' => (int) $opcoes['acervo']['resultado_id'], 'origem' => 'acervo'];
+            $pedido->update(['composicao' => $comp]);
+            $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL);
+
+            return;
+        }
+
+        $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_IDENTIFICACAO);
+        if ($ids === []) {
+            $imovel = (array) ($opcoes['imovel'] ?? []);
+            $vendedor = (array) (($opcoes['vendedores'] ?? [])[0] ?? []);
+            $alvo = $this->pedidos->alvoPessoa($pedido, $vendedor, (string) $imovel['uf'], $this->pedidos->alvoImovel($imovel) + ['user_id' => $pedido->user_id]);
+            $this->lotes->abrir($pedido, $alvo, ['registradores_matricula'], RelatorioPedido::ETAPA_IDENTIFICACAO);
+            $this->esperar($pedido, 30);
+
+            return;
+        }
+
+        $resultado = ConsultaResultado::whereIn('consulta_lote_id', $ids)->latest('id')->first();
+        $documento = $resultado !== null ? LeituraMatriculaService::documentoDoResultado($resultado) : null;
+        if ($documento !== null) {
+            $comp['documento'] = ['path' => $documento['path'], 'resultado_id' => (int) $resultado->id, 'origem' => 'pedido'];
+            $pedido->update(['composicao' => $comp]);
+            $this->avancar($pedido, RelatorioPedido::ETAPA_PRINCIPAL);
+
+            return;
+        }
+
+        $bloco = (array) data_get($resultado?->resultado_dados, 'registradores_matricula', []);
+        $aCaminho = ($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']);
+        $loteFechado = $this->lotes->fechados($ids);
+        $teto = max(1, (int) config('relatorios.imovel.timeout_documento_min', 60));
+        $estourou = $pedido->etapa_iniciada_em?->lt(now()->subMinutes($teto)) ?? false;
+
+        $semPagamento = app(PagamentoCartorioRelatorio::class)->naoFoiPago($pedido);
+        if (($estourou || $loteFechado) && ! $semPagamento) {
+            $comp['documento_reconciliacao'] = true;
+            $pedido->update(['composicao' => $comp]);
+            $this->esperar($pedido, 900);
+
+            return;
+        }
+
+        if ($semPagamento && ($estourou || ($loteFechado && ! $aCaminho))) {
+            $pedido->update([
+                'status' => RelatorioPedido::STATUS_FALHOU,
+                'erro' => 'O cartório não entregou a matrícula'.(filled($bloco['mensagem'] ?? null) ? ': '.$bloco['mensagem'] : '.')
+                    .' Sem a matrícula não há relatório; o valor foi devolvido ao seu saldo.',
+                'concluido_em' => now(),
+            ]);
+            $this->relatorios->estornarTotal($pedido, 'matrícula não entregue');
+            Log::warning('relatorio imovel: matrícula não entregue', ['pedido' => $pedido->id, 'lote' => $ids, 'estourou' => $estourou]);
+
+            return;
+        }
+
+        $this->esperar($pedido, 60);
+    }
+
+    // ── 4.2 Leitura + abertura das pessoas ─────────────────────────────────────────────────────
+
+    private function leitura(RelatorioPedido $pedido): void
+    {
+        $comp = (array) ($pedido->composicao ?? []);
+        $opcoes = (array) ($comp['opcoes'] ?? []);
+
+        if (! array_key_exists('leitura_id', $comp)) {
+            $owner = User::findOrFail($pedido->user_id);
+            $leitura = null;
+            try {
+                $leitura = app(LeituraMatriculaService::class)->pedir($owner, null, 'relatorio', (string) $comp['documento']['path']);
+            } catch (\Throwable $e) {
+                Log::warning('relatorio imovel: leitura não pôde ser pedida', ['pedido' => $pedido->id, 'erro' => $e->getMessage()]);
+            }
+            // Leitura reaproveitada que ficou presa (worker morto no meio): não espera para sempre.
+            if ($leitura !== null && $leitura->emAndamento() && $leitura->updated_at?->lt(now()->subMinutes(15))) {
+                $leitura->update(['status' => MatriculaLeitura::STATUS_FALHOU, 'motivo' => 'A leitura não terminou.']);
+            }
+            if ($leitura !== null && $leitura->emAndamento()) {
+                $this->esperar($pedido, 30);
+
+                return;
+            }
+            if ($leitura !== null && $leitura->consulta_resultado_id === null && ! empty($comp['documento']['resultado_id'])) {
+                $leitura->update(['consulta_resultado_id' => (int) $comp['documento']['resultado_id']]);
+            }
+            $comp['leitura_id'] = $leitura?->id;
+            $pedido->update(['composicao' => $comp]);
+
+            if ($leitura === null || ! $leitura->concluida()) {
+                $this->pedidos->estornarParcial($pedido, self::MOTIVO_ESTORNO_LEITURA, LeituraMatriculaService::preco(),
+                    'leitura da matrícula não saiu com segurança (o relatório segue sem ela)');
+                $comp = (array) $pedido->fresh()->composicao;
+            }
+        }
+
+        $leitura = ! empty($comp['leitura_id']) ? MatriculaLeitura::find($comp['leitura_id']) : null;
+        $dadosLeitura = $leitura?->concluida() ? (array) $leitura->leitura : [];
+        $vendedores = (array) ($opcoes['vendedores'] ?? []);
+        $imovel = (array) ($opcoes['imovel'] ?? []);
+        $uf = (string) $imovel['uf'];
+
+        $conf = $this->conferencia->conferir($vendedores, (array) ($dadosLeitura['proprietarios_atuais'] ?? []));
+        $donos = $this->composicao->donosAnteriores($dadosLeitura, array_column($vendedores, 'documento'));
+
+        $pessoas = [];
+        foreach ($vendedores as $i => $v) {
+            $mapa = $this->composicao->vendedor($v['tipo_pessoa'], $uf, $v['uf'] ?? null);
+            $lotes = [];
+            foreach ($mapa as $ufLote => $fontes) {
+                $lotes[] = $this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $v, (string) $ufLote), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id;
+                $pedido->refresh();
+            }
+            $pessoas[] = ['papel' => 'vendedor', 'indice' => $i, 'documento' => $v['documento'], 'nome' => $v['nome'], 'tipo_pessoa' => $v['tipo_pessoa'], 'fontes' => $mapa, 'lotes' => $lotes];
+        }
+        foreach ($donos['consultar'] as $d) {
+            $fontes = $this->composicao->donoAnterior($d['tipo_pessoa'], $uf);
+            $lotes = $fontes === [] ? [] : [$this->lotes->abrir($pedido, $this->pedidos->alvoPessoa($pedido, $d, $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id];
+            $pedido->refresh();
+            $pessoas[] = ['papel' => 'dono_anterior', 'documento' => $d['documento'], 'nome' => $d['nome'], 'tipo_pessoa' => $d['tipo_pessoa'],
+                'data_transmissao' => $d['data'], 'ato' => $d['ato'], 'fontes' => [$uf => $fontes], 'lotes' => $lotes];
+        }
+
+        $prefeitura = ['fontes' => [], 'lotes' => []];
+        if (! empty($opcoes['prefeitura']) && ($fontes = $this->composicao->prefeitura($uf, 'São Paulo', (string) ($opcoes['sql'] ?? ''))) !== []) {
+            $v = $vendedores[0];
+            $alvo = $this->pedidos->alvoPessoa($pedido, $v, $uf, ['sql' => (string) $opcoes['sql'], 'municipio' => 'São Paulo']);
+            $prefeitura = ['fontes' => $fontes, 'lotes' => [$this->lotes->abrir($pedido, $alvo, $fontes, RelatorioPedido::ETAPA_PROCESSOS)->id]];
+            $pedido->refresh();
+        }
+
+        $comp = (array) $pedido->composicao;
+        $comp['conferencia'] = $conf;
+        $comp['donos_sem_documento'] = $donos['sem_documento'];
+        $comp['pessoas'] = $pessoas;
+        $comp['prefeitura_lotes'] = $prefeitura;
+        $pedido->update(['composicao' => $comp]);
+
+        $this->avancar($pedido, RelatorioPedido::ETAPA_PROCESSOS);
+    }
+
+    // ── 4.4 a 4.6 Espera ───────────────────────────────────────────────────────────────────────
+
+    private function esperarPessoas(RelatorioPedido $pedido): void
+    {
+        $estourou = $pedido->etapa_iniciada_em?->lt(now()->subMinutes(max(1, (int) config('relatorios.etapa_timeout_min', 30)))) ?? false;
+        if (! $this->lotes->fechados($pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS)) && ! $estourou) {
+            $this->esperar($pedido);
+
+            return;
+        }
+        $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM);
+    }
+
+    private function esperar(RelatorioPedido $pedido, ?int $segundos = null): void
+    {
+        GerarRelatorioJob::dispatch($pedido->id)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
+    }
+
+    private function avancar(RelatorioPedido $pedido, string $etapa): void
+    {
+        $pedido->update(['etapa' => $etapa, 'etapa_iniciada_em' => now(), 'erro' => null]);
+        GerarRelatorioJob::dispatch($pedido->id);
+    }
+}

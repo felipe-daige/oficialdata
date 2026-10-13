@@ -56,41 +56,11 @@
             <div class="secao">
                 <div class="secao-header">{{ $titulo }}</div>
                 <div class="secao-body">
-                    <table class="table">
-                        <tr>
-                            <td class="muted" style="width:95px;">CNPJ</td>
-                            <td class="muted">Empresa</td>
-                            <td class="muted" style="width:120px;">Vínculo do pesquisado</td>
-                            <td class="muted" style="width:{{ $encerrada ? '60px' : '52px' }};">{{ $encerrada ? 'Saída' : 'Situação' }}</td>
-                        </tr>
-                        @foreach($linhas as $p)
-                            <tr>
-                                <td class="mono">{{ $p['cnpj'] ?: '—' }}</td>
-                                <td>
-                                    {{ $p['razao_social'] ?: '—' }}
-                                    @if($p['nome_fantasia'])
-                                        <br><span class="muted" style="font-size:7px;">{{ $p['nome_fantasia'] }}</span>
-                                    @endif
-                                    @if($p['ficha'])
-                                        <br><span class="muted" style="font-size:7px;">{{ $p['ficha'] }}</span>
-                                    @endif
-                                    @if($p['endereco'])
-                                        <br><span class="muted" style="font-size:7px;">{{ $p['endereco'] }}</span>
-                                    @endif
-                                    @if($p['socios'])
-                                        <br><span class="muted" style="font-size:7px;">Quadro societário: {{ $p['socios'] }}</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    {{ $p['qualificacao'] ?: '—' }}
-                                    @if($p['data_entrada'])
-                                        <br><span class="muted" style="font-size:7px;">desde {{ $p['data_entrada'] }}</span>
-                                    @endif
-                                </td>
-                                <td>{{ ($encerrada ? $p['saida_detectada_em'] : $p['situacao_cadastral']) ?: '—' }}</td>
-                            </tr>
-                        @endforeach
-                    </table>
+                    @foreach($linhas as $p)
+                        <x-empresa-pdf :nome="$p['razao_social'] ?? null" :documento="$p['cnpj'] ?? null"
+                            :campos="['Nome fantasia' => $p['nome_fantasia'] ?? null, 'Ficha cadastral' => $p['ficha'] ?? null, 'Endereço' => $p['endereco'] ?? null, 'Vínculo do pesquisado' => $p['qualificacao'] ?? null, 'Entrada no quadro' => $p['data_entrada'] ?? null, ($encerrada ? 'Saída detectada' : 'Situação cadastral') => ($encerrada ? $p['saida_detectada_em'] : $p['situacao_cadastral']) ?? null]"
+                            :socios="$p['socios'] ?: null" fonte-socios="Receita Federal (dados abertos)" />
+                    @endforeach
                 </div>
             </div>
         @endif

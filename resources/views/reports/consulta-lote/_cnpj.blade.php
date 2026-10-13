@@ -4,12 +4,18 @@
     $ehCpf = $d['is_cpf'] ?? false;
     $fiscal = $d['fiscal_resumo'] ?? null;
 @endphp
-<div style="page-break-before: always;">
+{{-- O primeiro documento segue o alcance da pesquisa na mesma folha; os demais abrem folha própria. --}}
+<div style="page-break-before: {{ ($primeiro ?? false) ? 'auto' : 'always' }};">
     <div class="documento-abertura">
         <div class="documento-numero">Documento {{ $loop->iteration }} de {{ $loop->count }} · {{ $ehCpf ? 'Pessoa física' : 'Pessoa jurídica' }}</div>
+        @if(!$ehCpf)
+            <x-empresa-pdf :nome="$d['razao_social']" :documento="$d['documento']"
+                :campos="array_filter(['Situação cadastral' => $d['situacao_cadastral'] ?? null, 'Regime tributário' => $d['regime_tributario'] ?? null, 'UF' => $d['uf'] ?? null], fn ($valor) => !in_array($valor, [null, '', '—', '-', 'Não consultada', 'Não consultado', 'Não informado'], true))"
+                :socios="$d['qsa'] ?? null" fonte-socios="Receita Federal" />
+        @else
         <h2 class="documento-nome">{{ $d['razao_social'] ?: 'Documento consultado' }}</h2>
         <div class="documento-identidade">
-            <span class="mono">{{ $ehCpf ? 'CPF' : 'CNPJ' }} {{ $d['documento'] ?: '—' }}</span>
+            <span class="mono">{{ $ehCpf ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$d['documento']" /></span>
             @if(!empty($d['uf']) && $d['uf'] !== '—')
                 <span class="documento-uf">· {{ $d['uf'] }}</span>
             @endif
@@ -30,7 +36,7 @@
                     @endif
                 </div>
             @endif
-        @endif
+        @endif        @endif
     </div>
 
     @if($d['status_consulta'] !== 'sucesso')

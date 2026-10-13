@@ -17,6 +17,16 @@
     <div class="mono">{{ count($dossies) }} {{ count($dossies) === 1 ? 'participante' : 'participantes' }}</div>
 @endsection
 
+@section('capa')
+    @include('reports.partials._capa-parecer', [
+        'eyebrow' => 'DOSSIÊ EM LOTE · PARTICIPANTES',
+        'nome' => count($dossies) === 1 ? ($p1->razao_social ?: $p1->documento) : count($dossies).' participantes',
+        'documento' => null,
+        'selo' => ['rotulo' => 'CONTEÚDO', 'valor' => count($dossies).' '.(count($dossies) === 1 ? 'dossiê' : 'dossiês'), 'resumo' => 'Um dossiê completo por participante'],
+        'meta' => ['Emitido em' => \App\Support\HoraBr::agora()],
+    ])
+@endsection
+
 @push('estilos')
     @include('reports.dossie._estilos')
 @endpush
@@ -31,7 +41,7 @@
                     <tr>
                         <th style="width:24px;">#</th>
                         <th>Participante</th>
-                        <th style="width:110px;">Documento</th>
+                        <th style="width:150px;">Documento</th>
                         <th class="center" style="width:28px;">UF</th>
                         <th class="center" style="width:70px;">Score</th>
                     </tr>
@@ -47,7 +57,7 @@
                         <tr>
                             <td class="mono">{{ $loop->iteration }}</td>
                             <td>{{ $p->razao_social ?: ($p->nome_fantasia ?: '—') }}</td>
-                            <td class="mono">{{ $p->documento }}</td>
+                            <td class="mono"><x-documento-pdf :valor="$p->documento" /></td>
                             <td class="center">{{ $p->uf ?: '—' }}</td>
                             <td class="center"><span class="badge" style="background-color: {{ $hex }};">{{ $clsLabel }}</span></td>
                         </tr>
@@ -67,9 +77,9 @@
     @foreach ($dossies as $d)
         @php $p = $d['participante']; @endphp
         <div style="page-break-before:always;">
-            <div class="secao-header" style="background:#374151;letter-spacing:.06em;">
+            <div class="secao-header" style="background:#374151;letter-spacing: 0;">
                 Participante {{ $loop->iteration }}/{{ count($dossies) }} — {{ $p->razao_social ?: $p->documento }}
-                <span class="meta mono">{{ $p->documento }}</span>
+                <span class="meta mono"><x-documento-pdf :valor="$p->documento" /></span>
             </div>
             <div style="height:8px;"></div>
             @include('reports.dossie._bloco', $d)

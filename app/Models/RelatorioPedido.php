@@ -44,15 +44,18 @@ class RelatorioPedido extends Model
 
     /** Tipos vendidos e o nome de cada um na tela, no extrato e no histórico. */
     public const TIPOS = [
+        'completo' => 'Completo',
         'essencial' => 'Essencial',
         'bens' => 'Busca de bens',
         'inquilino' => 'Inquilino',
+        'imovel' => 'Compra de imóvel',
     ];
 
     /** Nome das etapas por tipo: a máquina é a mesma, o que cada etapa faz muda. */
     private const ETAPAS_POR_TIPO = [
         'bens' => [self::ETAPA_IDENTIFICACAO => 'Identificação', self::ETAPA_PRINCIPAL => 'Patrimônio', self::ETAPA_PROCESSOS => 'Aprofundamento', self::ETAPA_MONTAGEM => 'Montagem'],
         'inquilino' => [self::ETAPA_IDENTIFICACAO => 'Identificação', self::ETAPA_PRINCIPAL => 'Crédito e certidões', self::ETAPA_PROCESSOS => 'Processos', self::ETAPA_MONTAGEM => 'Montagem'],
+        'imovel' => [self::ETAPA_IDENTIFICACAO => 'Matrícula', self::ETAPA_PRINCIPAL => 'Leitura', self::ETAPA_PROCESSOS => 'Vendedores e prefeitura', self::ETAPA_MONTAGEM => 'Montagem'],
     ];
 
     public const SEMAFORO_VERDE = 'verde';
@@ -131,6 +134,10 @@ class RelatorioPedido extends Model
 
     public function rotuloTipo(): string
     {
+        if (data_get($this->composicao, 'socio_anexo.pedido_origem_id') !== null) {
+            return 'Anexo de sócio · Busca de bens';
+        }
+
         return self::TIPOS[$this->tipo] ?? 'Essencial';
     }
 

@@ -686,9 +686,8 @@ h1,h2,h3{margin:0;font-weight:inherit}
         <h2 class="cta__t">Comece por um CNPJ que já está na sua carteira.</h2>
 
         <p class="cta__lead">
-            Crie a conta grátis e ganhe <b>até {{ $brlCurto($peca['oferta']['saldo']) }} para testar</b>,
-            válidos por {{ $peca['oferta']['dias'] }} dias, respondendo algumas perguntas e conversando
-            com a gente.
+            Crie a conta grátis e solicite <b>{{ config('trial.validade_dias') }} dias do Empresarial</b>.
+            Responda o formulário e aguarde a aprovação manual do administrador. Sem bônus de saldo.
         </p>
 
         <div class="cta__acao">

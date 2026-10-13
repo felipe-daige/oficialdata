@@ -14,6 +14,10 @@ class ComposicaoBens
 
     public function precosPorUf(User $owner): array
     {
+        if (! in_array('pesquisa_previa_bens', $this->catalogo->chavesDisponiveis(userId: $owner->id), true)) {
+            return [];
+        }
+
         return $this->pesquisa->precosPorUf(['user_id' => $owner->id]);
     }
 

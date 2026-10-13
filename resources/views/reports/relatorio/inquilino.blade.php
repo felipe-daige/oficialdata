@@ -1,22 +1,43 @@
-@extends('reports.layout')
+@php
+    $corResumo = $parecer['hex'];
+@endphp
+@extends('reports.relatorio.layout')
 @section('titulo', 'Relatório do inquilino')
 @section('rodape_hash', $hashDoc)
+@section('rodape_doc_tipo', 'rel')
 @section('rodape_nota')
 Informação de bureau de crédito não substitui a consulta formal ao órgão de proteção ao crédito. Ausência de registro é ausência na base consultada.
 @endsection
+@section('capa')
+@include('reports.partials._capa-parecer', [
+    'eyebrow' => 'ANÁLISE PARA LOCAÇÃO'.' · '.($pedido->tipo_pessoa === 'PF' ? 'PESSOA FÍSICA' : 'PESSOA JURÍDICA'),
+    'nome' => $nome ?: 'Nome não identificado',
+    'documento' => ($pedido->tipo_pessoa === 'PF' ? 'CPF ' : 'CNPJ ').\App\Support\Documento::formatar($pedido->documento),
+    'selo' => ['rotulo' => 'PARECER PARA LOCAÇÃO', 'valor' => $parecer['rotulo'], 'resumo' => 'Aluguel pretendido: R$ '.number_format((float) $aluguel, 2, ',', '.'), 'fundo' => $parecer['cor'] === 'amarelo' ? \App\Support\Reports\ParecerPdf::AMBAR : $parecer['hex'], 'texto' => $parecer['cor'] === 'amarelo' ? \App\Support\Reports\ParecerPdf::NAVY : '#ffffff'],
+    'meta' => [
+        'Emitido em' => $emitidoEm,
+        'Abrangência' => implode(', ', $pedido->ufs ?? []) ?: 'Bases nacionais',
+        'Pedido' => '#'.$pedido->id,
+        'Finalidade declarada' => \Illuminate\Support\Str::limit((string) $pedido->finalidade, 60),
+        'Protocolo' => $hashDoc,
+    ],
+    'conferenciaUrl' => \App\Support\Documento\Conferencia::url('rel', $hashDoc),
+])
+@endsection
 @section('conteudo')
+@php
+    $numeroSecao = 0;
+@endphp
 @php
     $brl = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
     $badge = fn ($s) => \App\Services\Relatorios\MontarRelatorio::badge((string) $s);
     $pf = $pedido->tipo_pessoa === 'PF';
 @endphp
-<h1>Relatório do inquilino</h1>
-<h2>{{ $nome ?: 'Pretendente' }}</h2>
-<p><x-documento-pdf :documento="$pedido->documento" /> · Pedido #{{ $pedido->id }} · Emitido em {{ $emitidoEm }}</p>
 <p>Aluguel pretendido: <strong>{{ $brl($aluguel) }}</strong> · UF do imóvel: {{ $ufs[0] ?? '—' }}@if(count($ufs) > 1) · outras UFs pesquisadas: {{ implode(', ', array_slice($ufs, 1)) }}@endif</p>
 
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Sumário executivo'])
 <div class="box" style="border-left:4px solid {{ $parecer['hex'] }}">
-    <h2>Parecer para locação: <span class="badge" style="background-color: {{ $parecer['hex'] }}">{{ $parecer['rotulo'] }}</span></h2>
+    <h3>Parecer para locação: <span class="badge" style="background-color: {{ $parecer['hex'] }}">{{ $parecer['rotulo'] }}</span></h3>
     @forelse($parecer['gatilhos'] as $g)
         <p>{{ $g['cor'] === 'vermelho' ? 'Grave' : 'Atenção' }} — {{ $g['texto'] }}</p>
     @empty
@@ -25,10 +46,10 @@ Informação de bureau de crédito não substitui a consulta formal ao órgão d
     @if($parecer['sugestao'])<p><strong>{{ $parecer['sugestao'] }}</strong></p>@endif
 </div>
 
-<h2>Leitura</h2>
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Leitura'])
 @foreach(explode("\n\n", $leitura['texto']) as $paragrafo)<p>{{ $paragrafo }}</p>@endforeach
 
-<h2>1. Capacidade de pagamento</h2>
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Capacidade de pagamento'])
 @if($pf)
 <table class="table"><tbody>
 <tr><td>Renda presumida</td><td>{{ $renda['valor_texto'] ?? 'Não estimada pela base' }}</td></tr>
@@ -42,7 +63,7 @@ Informação de bureau de crédito não substitui a consulta formal ao órgão d
 <p>Para empresa não há renda presumida. Avalie faturamento pelos documentos contábeis e o capital social na identificação.</p>
 @endif
 
-<h2>2. Crédito</h2>
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Crédito'])
 @php([$rotuloCredito, $hexCredito] = $badge($credito['situacao']))
 <p>Score e negativações: <span class="badge" style="background-color: {{ $hexCredito }}">{{ $rotuloCredito }}</span></p>
 @if($credito['score'] !== null)
@@ -57,7 +78,7 @@ Informação de bureau de crédito não substitui a consulta formal ao órgão d
 <p>Cheques sem fundo (CCF): {{ $ccf ? $badge($ccf['situacao'])[0] : 'não consultada — fonte fora do ar na origem' }}.</p>
 @unless($pf)<p>Restrições da empresa e dos sócios: {{ $restricoesSocios ? $badge($restricoesSocios['situacao'])[0] : 'não consultada — fonte fora do ar na origem' }}.</p>@endunless
 
-<h2>3. Protestos e dívida ativa</h2>
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Protestos e dívida ativa'])
 <table class="table"><thead><tr><th>Fonte</th><th>Resultado</th><th>Detalhe</th></tr></thead><tbody>
 @forelse($dividas as $l)
 @php([$r, $h] = $badge($l['situacao']))
@@ -68,7 +89,7 @@ Informação de bureau de crédito não substitui a consulta formal ao órgão d
 @empty<tr><td colspan="3">Nenhuma fonte de protesto ou dívida consultada.</td></tr>@endforelse
 </tbody></table>
 
-<h2>4. Histórico de locação na Justiça</h2>
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Histórico de locação na Justiça'])
 <p>Ações de despejo, cobrança de aluguel, renovatória ou locação em que o pretendente é réu.</p>
 @forelse($locacao['reu'] as $p)
 <p><strong>{{ $p['numero'] }}</strong> · {{ $p['tribunal'] }} · {{ $p['classe'] }}@if($p['assunto']) · {{ $p['assunto'] }}@endif · {{ $p['distribuicao'] }} @if($p['valor'])· {{ $p['valor'] }}@endif · pretendente no polo passivo</p>
@@ -94,16 +115,18 @@ Informação de bureau de crédito não substitui a consulta formal ao órgão d
 @if($ufsSemCertidaoCivel !== [])<p>Sem certidão cível online em {{ implode(', ', $ufsSemCertidaoCivel) }}: a pesquisa de processos do Tribunal de Justiça substitui a certidão nessas UFs.</p>@endif
 @if($ufsSemCobertura !== [])<p>UFs sem certidão ou processo online: {{ implode(', ', $ufsSemCobertura) }}.</p>@endif
 
-<h2>5. Identificação</h2>
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Identificação'])
+@if($pf)
 <table class="table"><tbody>
 @foreach($identificacao as $rotulo => $valor)<tr><td>{{ $rotulo }}</td><td>{{ $valor }}</td></tr>@endforeach
 </tbody></table>
-@if($socios !== [])
-<h3>Quadro societário (Receita Federal)</h3>
-@foreach($socios as $s)<p>{{ $s['nome'] }} · {{ $s['qualificacao'] }}</p>@endforeach
+@else
+<x-empresa-pdf :nome="$nome" :documento="$pedido->documento"
+    :campos="array_diff_key($identificacao, ['Razão social' => true])"
+    :socios="$socios" fonte-socios="Receita Federal" />
 @endif
 
-<h2>6. Fontes e metodologia</h2>
+@include('reports.relatorio._secao', ['numero' => ++$numeroSecao, 'titulo' => 'Fontes e metodologia'])
 @if($naoResponderam !== [])<p>Não responderam a tempo: {{ implode(', ', array_column($naoResponderam, 'rotulo')) }}. O que elas cobrem não está avaliado.</p>@endif
 @foreach($naoConsultadas as $n)<p>Não consultada: {{ $n['rotulo'] }} — {{ $n['motivo'] }}</p>@endforeach
 <table class="table"><thead><tr><th>Selo</th><th>Dados</th></tr></thead><tbody>
@@ -115,5 +138,4 @@ Informação de bureau de crédito não substitui a consulta formal ao órgão d
 <p>Informação de bureau de crédito não substitui a consulta formal ao órgão de proteção ao crédito; ausência de registro é ausência na base consultada, na data da consulta.</p>
 <p>O parecer segue regra fixa: alto risco para despejo ou cobrança de aluguel como réu, cheque sem fundo, negativação que soma um aluguel ou mais, score na faixa de alto risco, documento irregular ou falência; aprovar com garantia para renda presumida abaixo de {{ (int) config('relatorios.inquilino.renda_minima_multiplo', 3) }} aluguéis, score intermediário, protesto, dívida ativa, negativação menor, outro processo cível como réu ou fonte que não respondeu.</p>
 <p>Finalidade declarada: {{ $pedido->finalidade }}. O solicitante declarou que o pretendente autorizou esta análise para fins de locação.</p>
-<p>Conferência: {{ \App\Support\Documento\Conferencia::url('rel', $hashDoc) }} · {{ $hashDoc }}</p>
 @endsection
