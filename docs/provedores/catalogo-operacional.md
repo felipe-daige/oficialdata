@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-13
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -9,7 +9,8 @@ tags: [provedor, catalogo, inventario]
 
 [Origens](origens.md) · [Convenções](README.md)
 
-Fotografia local de 07/10/2026; ver condições no catálogo de cada órgão. Inclui fontes fora da
+Fotografia local de 07/10/2026, com a conferência própria do inteiro teor acrescentada em
+13/10/2026; ver condições no catálogo de cada órgão. Inclui fontes fora da
 vitrine para localizar caminhos próprios e reservas sem confundi-los com produtos vendidos.
 
 | Chave | Origem / memória | Provider declarado | Presença na vitrine PF/PJ |
@@ -83,6 +84,7 @@ vitrine para localizar caminhos próprios e reservas sem confundi-los com produt
 | `onr_mapa_registro` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `pesquisa_previa_bens` | [onr](onr/catalogo-operacional.md) | `rpa_onr` | PF, PJ |
 | `registradores_certidao` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
+| `registradores_certidao_direta` | [onr](onr/catalogo-operacional.md) | `rpa_ridigital_certidao` | fora da vitrine |
 | `registradores_matricula` | [onr](onr/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `onu_sancoes` | [onu](onu/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `pge_sp_cndt` | [pge-sp](pge-sp/catalogo-operacional.md) | `infosimples` | PF, PJ |

@@ -398,3 +398,13 @@ já gasto. A trava anti-recibo do motor (`FonteExigeCodigoNoPdf` e a retenção 
 outra sessão: produção protegida, HEAD sozinho não. Os resumos citados nas entradas de 10/10 dentro
 do diretório temporário dos containers não sobrevivem a recriação; a evidência durável é a do disco
 local `rpa/ridigital/evidencias/certidao-20261010/`.
+
+## 2026-10-13 — trava anti-recibo commitada, conferência própria sem pedido novo, sem chamada
+
+Conferência local, sem chamada à origem ou solver (R$ 0). A trava anti-recibo (`FonteExigeCodigoNoPdf`
+e a retenção no `CertidaoPedidoService`) entrou no HEAD em `186c3de0` (12/10/2026): HEAD e produção
+têm a mesma proteção, o que fecha a ressalva da nota de 12/10. O robô no ar
+(`rpa-20261010-onr-n-amd64`) é igual ao HEAD em `src/onr/ridigital/` e no `servidor.js`; a liberação
+`registradores_certidao_direta` está no cache de config de app, workers e scheduler, e os workers
+subiram depois desse cache. `certidao_pedidos` não tem pedido de inteiro teor posterior à ativação
+(último: #87, de 08/10), então a entrega pelo motor pela direta segue sem passagem real.

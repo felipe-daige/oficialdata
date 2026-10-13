@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-10
+atualizado: 2026-10-13
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, plano]
 ---
@@ -17,6 +17,10 @@ usa `riCertidaoListagem`/`riCertidaoDocumento`, `rpa_ridigital_certidao`,
 obtida em lista → detalhe; download por fetch Node com redirect oficial, sem login automático.
 Tasks 1–7 concluídas para a certidão: conferente ativo em `onr-n`, #85 comprovado sem gasto,
 179 testes no build e 83 Laravel/302 asserts. Emissão própria fora deste corte. Consulte o README e ledger antes de executar os exemplos históricos.
+**13/10/2026:** as correções da revisão final (painel com a cadência da direta, fallback por nome
+só de dígitos, chave do anexo mascarada fora do provider) e a trava anti-recibo (`186c3de0`) estão
+commitadas; nenhum pedido de inteiro teor entrou desde a ativação. Próximo corte, em plano novo:
+F4 (pedido próprio da certidão), F2b (reconciliação e órfãos) e F5 (desligar a InfoSimples).
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

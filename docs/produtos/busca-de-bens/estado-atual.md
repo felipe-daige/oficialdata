@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-13
 owner: OficialData
 tags: [produtos, busca-de-bens, estado-atual]
 ---
@@ -715,7 +715,7 @@ assertions** (eram 425 — 4 testes novos, incluindo o caso 20-de-1022 e a separ
 | Sobe de | Fonte | Provedor | Preço | Estado |
 |---|---|---|---|---|
 | matrícula | `registradores_matricula` | InfoSimples | R$ 60,00 | ✅ no ar |
-| matrícula | `registradores_certidao` | InfoSimples | R$ 130,00 | ✅ no ar |
+| matrícula | `registradores_certidao` | InfoSimples no pedido · robô próprio (ONR) na conferência | R$ 130,00 | ✅ no ar |
 | CPF + cartório | Pesquisa Qualificada | ONR (RPA) | custas por UF | ❌ RPA F5 |
 | RIP | `spu_certidao_imoveis` | InfoSimples | R$ 1,00 | ✅ no ar |
 | parcela SIGEF | `sigef_detalhes_parcela` | INCRA próprio | catálogo vigente | próprio ativo; job/PDF/patrimônio reais no [contrato INCRA](../../provedores/incra/sigef.md) |

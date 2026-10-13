@@ -11,7 +11,9 @@ tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 em produção com pedido, reconciliação e download próprios. Prova VM031262861 (#88/lote 915)
 e ativação registradas no [ledger](smokes.md); contrato/runtime no [README](README.md).
 Varredura geral de órfãos permanece pendente. A conferência própria do inteiro teor (F1) foi concluída e ativada em 10/10/2026,
-com emissão preservada na revenda. Esta spec descreve também as fases futuras dos dois produtos.
+com emissão preservada na revenda; até 13/10/2026 nenhum pedido de inteiro teor entrou desde a
+ativação, e o próximo corte é a F4 (pedido próprio da certidão). Esta spec descreve também as fases
+futuras dos dois produtos.
 
 Spec do caminho próprio para os dois produtos de registro de imóveis que hoje saem pela
 InfoSimples: **visualização de matrícula** (`registradores_matricula`) e **certidão de inteiro

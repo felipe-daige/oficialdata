@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-13
 owner: Claude
 tags: [provedor, infosimples, registradores, certidao, contrato]
 ---
@@ -10,6 +10,11 @@ tags: [provedor, infosimples, registradores, certidao, contrato]
 > 🔴 **Em substituição por robô próprio** (sem fallback para cá): spec em
 > [`onr/robos-matricula-certidao.md`](../onr/robos-matricula-certidao.md). Este contrato segue valendo
 > até a F5 de lá.
+>
+> **Conferência já substituída (desde 10/10/2026):** com `registradores_certidao_direta` liberada, a
+> conferência e o download do inteiro teor saem pelo robô próprio (`rpa_ridigital_certidao`, nó
+> `rpa-onr`), que lê todos os anexos do pedido e escolhe a certidão pela prova; o `certid/download`
+> sai do fluxo. O **pedido** continua aqui (`certid/pedido`) até a F4.
 
 > **Origem:** páginas do painel autenticado da InfoSimples, coladas pelo Felipe em **2026-08-12**.
 > Autoridade sobre parâmetro — o catálogo bruto ([`catalogo.md`](catalogo.md):749-751)
@@ -320,7 +325,9 @@ na tela "Meus pedidos" — `S26100270024D_52444573.pdf` (o recibo, 1 página) e
 validador `86X33-P6XAX-ADGT5-VLF95` nas duas). A certidão foi criada 11h37:19, **antes** do recibo.
 O `certid/download` devolve só o **primeiro** anexo da linha — não era atraso de ninguém. Chamado
 aberto na InfoSimples; até a correção, cartório que anexa recibo exige `certidoes:entregar-manual`
-(o 2º aviso do motor, no prazo vencido, diz quando).
+(o 2º aviso do motor, no prazo vencido, diz quando). Desde 10/10/2026 a conferência própria (aviso
+no topo) cobre esse caso sem depender da correção; `entregar-manual` fica para quando nem o robô
+prova qual anexo é a certidão.
 
 **A regra:** só é certidão o PDF que traz o link `assinador-web.onr.org.br/docs/{código}` (a
 certidão verdadeira o traz em todas as páginas; o recibo não). Sem ele, `200` = **ainda em

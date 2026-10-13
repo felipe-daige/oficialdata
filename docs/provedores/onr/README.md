@@ -143,12 +143,15 @@ têm a mesma proteção.
 - [x] Pedido próprio implementado com portões fechados e testes de dinheiro com fakes.
 - [x] Única prova paga autorizada: matrícula 4593, 1º RI Aiuruoca/MG, pedido #88/lote 915, PDF entregue com prova/sha256.
 - [x] Protocolo próprio ativo no tráfego normal após autorização de rollout; resolver confirmado em produção, sem nova prova paga.
+- [x] Inteiro teor F1: conferência própria (lista → detalhe → anexo por chave opaca, certidão escolhida pela prova) homologada no #85 sem gasto e ativa desde 10/10/2026 (`32d07550`); trava anti-recibo commitada em `186c3de0`.
+- [ ] Inteiro teor: acompanhar o 1º pedido real pela conferência própria (nenhum até 13/10/2026).
+- [ ] Inteiro teor F4: pedido próprio da certidão (`protocolo.certidao` + `RPA_ONR_CERTIDAO_PERMITIR_PEDIDO`), com uma prova paga autorizada no fim; depois F2b (reconciliação e órfãos) e F5 (desligar a InfoSimples).
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
 
-- 2026-10-13 — Docs corrigidas: a trava anti-recibo está commitada (`186c3de0`), e não é mais trabalho pendente de outra sessão. Nenhum pedido novo de inteiro teor entrou desde a ativação da conferência própria, então a entrega pelo motor segue sem passagem real.
+- 2026-10-13 — Inteiro teor em dia nos docs: trava anti-recibo commitada (`186c3de0`); robô no ar igual ao HEAD (imagem `onr-n`); nenhum pedido novo desde a ativação, então a entrega pelo motor segue sem passagem real. Próximos passos (F4, F2b, F5) registrados aqui, no backlog e nos catálogos.
 
 - 2026-10-11 — Preferência final do R3: pesquisa prévia em cartório marcada por padrão, UF conhecida sugerida. Opção recolhida permite desmarcar e enviar lista vazia, sem pedido à origem nem emolumentos/taxas. Orçamento mantém valores separados; sem UF conhecida a tela exige escolher estado ou desmarcar. Contrato, preço por UF, gates e execução ONR preservados; validação local/sintética, sem chamada à origem.
 

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-13
 owner: OficialData
 tags: [plataforma, rpa, onr, ridigital, busca-de-bens]
 ---
@@ -493,6 +493,10 @@ vazio. Um cartório `indisponivel:true` que devolve zero NÃO é "nada consta": 
 > `docker compose up -d` que recrie o `rpa-1` vira o robô para a PJ também (e derruba as sessões
 > gov.br). ⚠️ O saldo derivado (`ridigital`) é UM só e passa a misturar as duas contas; o marco de
 > R$ 100,00 é da PJ, e a pesquisa prévia debitada nele sai, de fato, da conta do Rigonati.
+>
+> **Atualização 13/10/2026:** o robô próprio já existe e usa a sessão da PJ no `rpa-onr`: pedido e
+> conferência da matrícula desde 09/10, conferência do inteiro teor desde 10/10. O pedido do inteiro
+> teor segue pela InfoSimples, com as credenciais da PJ, até a F4.
 
 **São DUAS contas no RI Digital, e só uma está ligada.**
 
