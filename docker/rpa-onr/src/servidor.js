@@ -52,6 +52,8 @@ import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { medirPedidoCertidao, validarPassos as validarPassosMedicao } from './onr/ridigital/certidao-medir.js';
 import { prepararFormularioCertidao } from './onr/ridigital/certidao-formulario.js';
 import { pedirCertidao, pedidoCertidaoPermitido } from './onr/ridigital/certidao-pedido.js';
+import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
+import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
 import { baixarAnexo } from './onr/ridigital/download.js';
 import { listar as listarRiDigital } from './onr/ridigital/listagem.js';
@@ -331,6 +333,18 @@ const rotas = {
       const p = await prazoVm(() => prepararFormularioCertidao(page, corpo), 85000);
       return { estado: 'SUCESSO', saldo: p.saldo, emolumento: p.emolumento, cns: p.cns, credito_disponivel: p.credito_disponivel,
         finalidades: p.finalidades, pedido_permitido: pedidoCertidaoPermitido() };
+    }))),
+  // Protocolos de certidão do DIA numa serventia (CNS no Número Registral), pela listagem: a leitura
+  // que reconcilia um pedido próprio ambíguo (F4). Não pede, não paga, nunca loga.
+  'POST /onr/certidao/do-dia': async (corpo, req) => emFila(contaOnr(), 'ri-certidao-do-dia', () =>
+    seNaoAbandonada(req, 'ri-certidao-do-dia', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      await page.goto(urlDaPaginaRi('certidao'), { waitUntil: 'domcontentloaded', timeout: 60000 });
+      if (caiuNoLoginRi(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'a listagem de certidões mandou para o login');
+      const cns = String(corpo.cns ?? '').trim();
+      const dia = String(corpo.dia ?? '').trim() || diaDeHoje();
+      const protocolos = await prazoVm(() => lerProtocolosDoDia(page, { cns, dia }), 40000);
+      return { estado: 'SUCESSO', cns, dia, protocolos };
     }))),
   // O ATO pago da certidão, atrás do portão RPA_ONR_CERTIDAO_PERMITIR_PEDIDO. Não é abandonado depois
   // que o cliente HTTP desconecta: intenção e protocolo seguem duráveis em disco.
