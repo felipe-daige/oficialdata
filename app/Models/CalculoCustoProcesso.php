@@ -32,6 +32,8 @@ class CalculoCustoProcesso extends Model
      * controller a partir do usuário autenticado, nunca o payload da request.
      */
     protected $casts = [
+        'rascunho' => 'array',
+        'revisao' => 'integer',
         'duracao_meses' => 'integer',
         'dias_uteis_mes' => 'integer',
         'semanas_mes' => 'float',

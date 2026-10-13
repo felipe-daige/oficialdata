@@ -39,6 +39,8 @@ class CalculoAtualizacao extends Model
      * (senão um `user_id` forjado no corpo criaria cálculo em conta alheia).
      */
     protected $casts = [
+        'rascunho' => 'array',
+        'revisao' => 'integer',
         'data_base' => 'date',
         'data_correcao' => 'date',
         'valor_causa_base_cents' => 'integer',

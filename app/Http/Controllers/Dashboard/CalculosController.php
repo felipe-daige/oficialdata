@@ -46,15 +46,25 @@ class CalculosController extends Controller
         $userId = $request->user()->id;
         $tipo = $request->query('tipo');
         $tipo = isset(self::TIPOS[$tipo]) ? $tipo : null;
+        $busca = trim((string) $request->query('q', ''));
 
-        $calculos = $this->listar($userId, $tipo);
+        $calculos = $this->listar($userId, $tipo, $busca);
         $this->anexarClientes($calculos);
 
         return $this->render($request, 'index', [
             'calculos' => $calculos,
             'tipo' => $tipo,
+            'busca' => $busca,
             'contagens' => $this->contagens($userId),
+            // `{tipo}-{id}` do cálculo que o editor acabou de salvar (flash do respostaSalvo):
+            // a linha dele é destacada para o usuário ver onde o cálculo foi parar.
+            'recemSalvo' => $request->session()->get('calculo_salvo'),
         ]);
+    }
+
+    public function regimesTributarios(Request $request)
+    {
+        return $this->render($request, 'regimes-tributarios');
     }
 
     /**
@@ -86,15 +96,15 @@ class CalculosController extends Controller
      * sabe dar (regime + lançamentos / período + total) e a view monta a
      * segunda linha sob o título.
      */
-    private function listar(int $userId, ?string $tipo): LengthAwarePaginator
+    private function listar(int $userId, ?string $tipo, string $busca = ''): LengthAwarePaginator
     {
         $consultas = [];
 
         if ($tipo === null || $tipo === 'atualizacao') {
-            $consultas[] = $this->consultaAtualizacao($userId);
+            $consultas[] = $this->comBusca($this->consultaAtualizacao($userId), $busca);
         }
         if ($tipo === null || $tipo === 'custo') {
-            $consultas[] = $this->consultaCusto($userId);
+            $consultas[] = $this->comBusca($this->consultaCusto($userId), $busca);
         }
 
         $base = array_shift($consultas);
@@ -107,6 +117,20 @@ class CalculosController extends Controller
             ->orderByDesc('updated_at')
             ->paginate(20)
             ->withQueryString();
+    }
+
+    /** Busca por nome ou número do processo, aplicada em CADA lado do UNION (antes do paginate). */
+    private function comBusca(Builder $consulta, string $busca): Builder
+    {
+        if ($busca === '') {
+            return $consulta;
+        }
+
+        $termo = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $busca).'%';
+
+        return $consulta->where(fn (Builder $q) => $q
+            ->where('c.titulo', 'ilike', $termo)
+            ->orWhere('c.numero_processo', 'ilike', $termo));
     }
 
     /**
@@ -124,7 +148,12 @@ class CalculosController extends Controller
                 c.numero_processo,
                 c.cliente_id,
                 c.updated_at,
+                (c.rascunho is not null) as rascunho,
                 c.regime::text as regime,
+                -- Porta do assistente (sentenca|atualizacao). Nulo = editor completo; aí a linha
+                -- mostra o regime. No assistente o regime é `personalizado` por construção, e
+                -- exibi-lo seria falso para quem escolheu o padrão legal.
+                coalesce(c.rascunho->>'editor', c.respostas_assistente->>'fluxo')::text as fluxo,
                 null::integer as duracao_meses,
                 null::bigint as total_cents,
                 (select count(*) from lancamentos_atualizacao l where l.calculo_atualizacao_id = c.id) as itens_count
@@ -142,7 +171,9 @@ class CalculosController extends Controller
                 c.numero_processo,
                 c.cliente_id,
                 c.updated_at,
+                (c.rascunho is not null) as rascunho,
                 null::text as regime,
+                null::text as fluxo,
                 c.duracao_meses,
                 c.total_cents,
                 (select count(*) from itens_custo_processo i where i.calculo_custo_processo_id = c.id) as itens_count

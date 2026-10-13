@@ -270,3 +270,79 @@ it('estado vazio não quebra o UNION', function () {
 it('exige autenticação', function () {
     $this->get(route('app.calculos.index'))->assertRedirect();
 });
+
+// ─── Busca, fluxo do assistente e destaque do recém-salvo (2026-09-25) ─────────
+
+it('busca por nome ou número do processo, nos dois tipos', function () {
+    $usuario = usuarioLista();
+    atualizacaoDe($usuario, 'Execução contra Banco Alfa');
+    custoDe($usuario, 'Reclamatória trabalhista', ['numero_processo' => '0001234-55.2024.5.02.0001']);
+    atualizacaoDe($usuario, 'Outro caso');
+
+    $this->actingAs($usuario)
+        ->get(route('app.calculos.index', ['q' => 'banco alfa']))
+        ->assertOk()
+        ->assertSee('Execução contra Banco Alfa')
+        ->assertDontSee('Reclamatória trabalhista')
+        ->assertDontSee('Outro caso');
+
+    $this->actingAs($usuario)
+        ->get(route('app.calculos.index', ['q' => '0001234']))
+        ->assertSee('Reclamatória trabalhista')
+        ->assertDontSee('Execução contra Banco Alfa');
+});
+
+it('busca sem resultado diz o que foi buscado e oferece limpar', function () {
+    $usuario = usuarioLista();
+    atualizacaoDe($usuario, 'Execução de sentença');
+
+    $this->actingAs($usuario)
+        ->get(route('app.calculos.index', ['q' => 'inexistente']))
+        ->assertOk()
+        ->assertSee('Nenhum cálculo encontrado para')
+        ->assertSee('inexistente')
+        ->assertDontSee('Execução de sentença');
+});
+
+it('cálculo nascido no assistente mostra o fluxo, não o regime interno', function () {
+    $usuario = usuarioLista();
+    // O assistente monta fases com regime = personalizado; exibir "Personalizado" seria falso.
+    $calculo = atualizacaoDe($usuario, 'Sentença do Banco', ['regime' => 'personalizado']);
+    $calculo->respostas_assistente = ['versao' => 1, 'fluxo' => 'sentenca', 'etapa' => 'resultado', 'respostas' => []];
+    $calculo->save();
+
+    $this->actingAs($usuario)
+        ->get(route('app.calculos.index'))
+        ->assertSee('Cumprimento de sentença')
+        ->assertDontSee('Personalizado');
+});
+
+it('destaca a linha do cálculo que acabou de ser salvo', function () {
+    $usuario = usuarioLista();
+    $calculo = atualizacaoDe($usuario, 'Execução de sentença');
+
+    $this->actingAs($usuario)
+        ->withSession(['calculo_salvo' => 'atualizacao-'.$calculo->id])
+        ->get(route('app.calculos.index'))
+        ->assertSee('data-recem-salvo="1"', false);
+
+    $this->flushSession();
+    $this->actingAs($usuario)
+        ->get(route('app.calculos.index'))
+        ->assertDontSee('data-recem-salvo="1"', false);
+});
+
+it('oferece as calculadoras direto na página, sem depender do modal', function () {
+    $this->actingAs(usuarioLista())
+        ->get(route('app.calculos.index'))
+        ->assertSee('/app/atualizacao-judicial/novo?fluxo=sentenca', false)
+        ->assertSee('/app/atualizacao-judicial/novo?fluxo=atualizacao', false)
+        ->assertSee('Começar um cálculo');
+});
+
+it('acende a aba "Todos" quando não há filtro de tipo', function () {
+    // A chave da aba era `null`, que o PHP converte para '' — a comparação estrita nunca casava.
+    $html = $this->actingAs(usuarioLista())->get(route('app.calculos.index'))->getContent();
+
+    expect($html)->toMatch('#href="/app/calculos" data-link\s+aria-current="page"#');
+});

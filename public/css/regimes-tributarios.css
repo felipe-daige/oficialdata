@@ -1,0 +1,222 @@
+#regimes-tributarios {
+    --rt-surface: var(--ui-surface, #fff);
+    --rt-muted-surface: var(--ui-surface-muted, #f9fafb);
+    --rt-text: var(--ui-text, #111827);
+    --rt-muted: var(--ui-text-muted, #6b7280);
+    --rt-line: var(--ui-border, #d1d5db);
+    --rt-action: var(--ui-action, #1e4679);
+    --rt-danger: var(--ui-tint-red-text, #b91c1c);
+    --c-irpj: #347552; --c-csll: #689877; --c-pis: #9dbba5;
+    --c-cbs: #397b94; --c-ibs: #7faabb; --c-loc: #b58d2a;
+    --c-folha: #8c8577; --c-das: #8974ae;
+    max-width: 1100px;
+    margin: auto;
+    padding: 16px 24px 32px;
+    color: var(--rt-text);
+    font-family: var(--font-sans, Inter, sans-serif);
+    font-size: 16px;
+    line-height: 1.5;
+}
+#regimes-tributarios *, #regimes-tributarios *::before, #regimes-tributarios *::after { box-sizing: border-box; min-width: 0; }
+#regimes-tributarios [hidden] { display: none !important; }
+#regimes-tributarios :is(h1,h2,h3,p) { margin: 0; }
+#regimes-tributarios :is(button,input,select,summary,a) { font: inherit; }
+#regimes-tributarios :is(button,summary,a) { -webkit-tap-highlight-color: transparent; }
+#regimes-tributarios :is(button,input,select,summary,a):focus-visible { outline: 3px solid var(--ui-focus, #60a5fa); outline-offset: 3px; }
+#regimes-tributarios button { cursor: pointer; }
+#regimes-tributarios button:disabled { cursor: not-allowed; }
+#regimes-tributarios h2 { font-size: 22px; font-weight: 700; line-height: 1.35; }
+#regimes-tributarios h3 { font-size: 18px; font-weight: 600; }
+#regimes-tributarios .rt-muted { color: var(--rt-muted); font-size: 14px; line-height: 1.6; }
+#regimes-tributarios .rt-header { display: flex; justify-content: space-between; align-items: center; gap: 20px; background: #1e293b; color: #fff; padding: 18px 22px; border-radius: 4px; }
+#regimes-tributarios .rt-header h1 { font-size: 22px; font-weight: 700; line-height: 1.3; }
+#regimes-tributarios .rt-header p { margin-top: 4px; color: #e2e8f0; font-size: 14px; }
+#regimes-tributarios .rt-header-back { flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 12px; border: 1px solid #64748b; border-radius: 4px; color: #fff; font-size: 14px; text-decoration: none; }
+#regimes-tributarios .rt-header-back:hover { background: #334155; border-color: #cbd5e1; }
+#regimes-tributarios .rt-steps { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; margin: 18px 0 20px; }
+#regimes-tributarios .rt-steps button { display: grid; grid-template-columns: 26px 1fr; gap: 4px 8px; padding: 10px 0 0; border: 0; border-top: 3px solid var(--rt-line); text-align: left; background: transparent; color: var(--rt-muted); min-height: 60px; }
+#regimes-tributarios .rt-step-number { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--rt-muted-surface); border: 1px solid var(--rt-line); font-size: 14px; font-weight: 600; }
+#regimes-tributarios .rt-step-label { align-self: center; font-size: 14px; font-weight: 600; }
+#regimes-tributarios .rt-step-note { grid-column: 2; font-size: 14px; line-height: 1.4; }
+#regimes-tributarios .rt-steps button[aria-current="step"] { border-color: var(--rt-action); color: var(--rt-text); }
+#regimes-tributarios .rt-steps button[aria-current="step"] .rt-step-number { color: #fff; background: var(--ui-action-solido,#1e4679); border-color: var(--ui-action-solido,#1e4679); }
+#regimes-tributarios .rt-steps button[data-completo="true"] { border-color: var(--rt-action); }
+#regimes-tributarios .rt-steps button:enabled:hover .rt-step-label { text-decoration: underline; }
+#regimes-tributarios .rt-steps button:disabled { opacity: .75; }
+#regimes-tributarios .rt-heading { margin: 0 0 18px; scroll-margin-top: 100px; }
+#regimes-tributarios .rt-eyebrow { color: var(--rt-muted); font-size: 14px; margin-bottom: 4px; }
+#regimes-tributarios .rt-heading > .rt-muted { margin-top: 6px; }
+#regimes-tributarios .rt-card { background: var(--rt-surface); border: 1px solid var(--rt-line); border-radius: 4px; padding: 24px; }
+#regimes-tributarios fieldset { border: 0; margin: 0; padding: 0; }
+#regimes-tributarios .rt-label { display: block; margin: 0 0 8px; font-size: 14px; font-weight: 600; color: var(--rt-text); }
+#regimes-tributarios input[type="text"], #regimes-tributarios select { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--rt-line); border-radius: 4px; background: var(--rt-surface); color: var(--rt-text); font-size: 16px; font-variant-numeric: tabular-nums; }
+#regimes-tributarios input::placeholder { color: var(--rt-muted); opacity: 1; }
+#regimes-tributarios input[aria-invalid="true"] { border-color: var(--rt-danger); box-shadow: inset 0 0 0 1px var(--rt-danger); }
+#regimes-tributarios .rt-field-error { color: var(--rt-danger); font-size: 14px; margin-top: 6px; }
+#regimes-tributarios .rt-activity-grid, #regimes-tributarios .rt-check-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+#regimes-tributarios .rt-option { display: flex; gap: 12px; align-items: flex-start; padding: 16px; border: 1px solid var(--rt-line); border-radius: 4px; background: var(--rt-surface); cursor: pointer; transition: border-color .15s, background-color .15s; }
+#regimes-tributarios .rt-option:hover { border-color: var(--ui-border-strong,#9ca3af); }
+#regimes-tributarios .rt-option:has(input:checked) { border-color: var(--rt-action); background: var(--ui-tint-action-bg,#eff6ff); box-shadow: inset 0 0 0 1px var(--rt-action); }
+#regimes-tributarios .rt-option:has(input:focus-visible) { outline: 3px solid var(--ui-focus,#60a5fa); outline-offset: 3px; }
+#regimes-tributarios .rt-option input { flex-shrink: 0; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ui-action-solido,#1e4679); }
+#regimes-tributarios .rt-option strong { display: block; font-size: 16px; font-weight: 600; }
+#regimes-tributarios .rt-option-note { display: block; margin-top: 4px; font-size: 14px; line-height: 1.5; color: var(--rt-muted); }
+#regimes-tributarios .rt-year-row { display: grid; grid-template-columns: minmax(150px,230px) 1fr; gap: 24px; align-items: center; border-top: 1px solid var(--rt-line); padding-top: 20px; margin-top: 22px; }
+#regimes-tributarios .rt-year-note { font-size: 14px; color: var(--rt-muted); line-height: 1.6; }
+#regimes-tributarios .rt-hospital-note { margin-top: 16px; }
+#regimes-tributarios .rt-values-layout { display: grid; grid-template-columns: minmax(0,1fr) 270px; gap: 20px; align-items: start; }
+#regimes-tributarios .rt-revenue { padding: 20px; border: 1px solid var(--rt-line); border-radius: 4px; background: var(--rt-muted-surface); margin-bottom: 24px; }
+#regimes-tributarios .rt-revenue .rt-muted { margin-bottom: 12px; }
+#regimes-tributarios .money { position: relative; }
+#regimes-tributarios .money > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--rt-muted); font-size: 14px; pointer-events: none; }
+#regimes-tributarios .money input { padding-left: 40px; }
+#regimes-tributarios .rt-money-main input { min-height: 62px; font-size: 28px; font-weight: 600; }
+#regimes-tributarios .rt-value-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px 18px; }
+#regimes-tributarios .rt-value-wide { grid-column: 1 / -1; }
+#regimes-tributarios .rt-value-grid .rt-muted { margin-top: 7px; }
+#regimes-tributarios .rt-live-summary { padding: 20px; }
+#regimes-tributarios .rt-live-summary > .rt-muted { margin-top: 5px; }
+#regimes-tributarios .rt-live-summary dl { margin: 18px 0; }
+#regimes-tributarios .rt-live-summary dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--rt-line); }
+#regimes-tributarios .rt-live-summary dt { font-size: 14px; color: var(--rt-muted); }
+#regimes-tributarios .rt-live-summary dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+#regimes-tributarios .rt-summary-note { font-size: 14px; line-height: 1.6; color: var(--rt-action); }
+#regimes-tributarios .rt-soft-note { font-size: 14px; color: var(--rt-muted); margin-bottom: 20px; }
+#regimes-tributarios .rt-conditions-group + .rt-conditions-group { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--rt-line); }
+#regimes-tributarios .rt-conditions-group legend { padding: 0 0 12px; font-size: 16px; font-weight: 600; }
+#regimes-tributarios .rt-check { padding: 14px; }
+#regimes-tributarios .rt-finance-note { padding: 14px; border: 1px solid var(--ui-tint-amber-border,#fde68a); background: var(--ui-tint-amber-bg,#fffbeb); color: var(--ui-tint-amber-text,#92400e); border-radius: 4px; margin-top: 18px; }
+#regimes-tributarios .rt-premises { margin-top: 24px; border-top: 1px solid var(--rt-line); padding-top: 8px; }
+#regimes-tributarios summary { min-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer; padding: 12px 0; }
+#regimes-tributarios summary:hover { color: var(--rt-action); }
+#regimes-tributarios .rt-premises summary span { margin-left: 8px; color: var(--rt-muted); font-weight: 400; }
+#regimes-tributarios .rt-premise-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; margin-top: 18px; }
+#regimes-tributarios .rt-method-note { margin-top: 22px; color: var(--rt-muted); font-size: 14px; line-height: 1.6; }
+#regimes-tributarios .rt-nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; position: sticky; bottom: 0; z-index: 21; padding: 12px 16px max(12px,env(safe-area-inset-bottom)); margin-top: 20px; border: 1px solid var(--rt-line); border-radius: 4px; background: var(--rt-surface); box-shadow: 0 -4px 16px #0000000d; }
+#regimes-tributarios .rt-nav-note { font-size: 14px; color: var(--rt-muted); }
+#regimes-tributarios .rt-nav-actions { display: flex; gap: 10px; flex-shrink: 0; }
+#regimes-tributarios .rt-button { display: inline-flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 16px; min-height: 44px; font-size: 14px; font-weight: 600; border: 1px solid transparent; border-radius: 4px; }
+#regimes-tributarios .rt-button-primary { color: #fff; background: var(--ui-action-solido,#1e4679); }
+#regimes-tributarios .rt-button-primary:enabled:hover { background: var(--ui-action-hover,#17365e); }
+#regimes-tributarios .rt-button-secondary { color: var(--rt-text); background: var(--rt-surface); border-color: var(--rt-line); }
+#regimes-tributarios .rt-button-secondary:enabled:hover { background: var(--rt-muted-surface); border-color: var(--rt-action); }
+#regimes-tributarios .rt-button:disabled { opacity: .5; }
+#regimes-tributarios[data-etapa-atual="4"] .rt-nav { position: static; }
+#regimes-tributarios .rt-verdict { padding: 28px; background: var(--ui-tint-action-bg,#eff6ff); border: 1px solid var(--ui-tint-action-border,#bfdbfe); border-radius: 4px; }
+#regimes-tributarios .rt-verdict-label { color: var(--rt-action); font-size: 14px; font-weight: 600; }
+#regimes-tributarios .rt-verdict-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-top: 10px; }
+#regimes-tributarios .rt-verdict h3 { font-size: 24px; max-width: 500px; font-weight: 700; }
+#regimes-tributarios .rt-verdict-value { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+#regimes-tributarios .rt-verdict-value small { display: block; color: var(--rt-muted); font-size: 14px; font-weight: 400; margin-top: 5px; text-align: right; }
+#regimes-tributarios .rt-savings { border-top: 1px solid var(--ui-tint-action-border,#bfdbfe); padding-top: 16px; margin-top: 20px; font-size: 14px; line-height: 1.6; }
+#regimes-tributarios .rt-verdict-empty h3 { margin-bottom: 8px; }
+#regimes-tributarios .rt-results-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 26px 0 16px; }
+#regimes-tributarios .rt-results-heading .rt-muted { margin-top: 4px; }
+#regimes-tributarios .rt-regime-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; align-items: start; }
+#regimes-tributarios .reg { background: var(--rt-surface); border: 1px solid var(--rt-line); border-radius: 4px; padding: 20px; }
+#regimes-tributarios .reg.best { border-color: var(--rt-action); box-shadow: inset 0 3px 0 var(--rt-action); }
+#regimes-tributarios .reghead { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+#regimes-tributarios .regname { font-size: 18px; font-weight: 600; min-height: 54px; }
+#regimes-tributarios .chip { display: inline-block; font-size: 14px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+#regimes-tributarios .chip.best,#regimes-tributarios .chip.must { color: var(--ui-tint-action-text,#1d4ed8); background: var(--ui-tint-action-bg,#eff6ff); }
+#regimes-tributarios .chip.ok { color: var(--ui-tint-green-text,#15803d); background: var(--ui-tint-green-bg,#f0fdf4); }
+#regimes-tributarios .chip.no { color: var(--rt-danger); background: var(--ui-tint-red-bg,#fef2f2); }
+#regimes-tributarios .total { margin-top: 16px; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#regimes-tributarios .rt-regime-rate { font-size: 14px; color: var(--rt-muted); margin-top: 4px; }
+#regimes-tributarios .rt-unavailable { margin-top: 16px; color: var(--rt-muted); }
+#regimes-tributarios .bar { display: flex; height: 8px; overflow: hidden; border-radius: 3px; margin-top: 16px; background: var(--rt-line); }
+#regimes-tributarios .bar i { height: 100%; display: block; }
+#regimes-tributarios .bar i + i { border-left: 1px solid var(--rt-surface); }
+#regimes-tributarios .rt-breakdown { margin-top: 16px; border-top: 1px solid var(--rt-line); }
+#regimes-tributarios .rt-breakdown summary { color: var(--rt-action); }
+#regimes-tributarios .rt-tax-lines { margin: 0; font-size: 14px; }
+#regimes-tributarios .rt-tax-lines > div { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rt-line); align-items: baseline; }
+#regimes-tributarios .rt-tax-lines dt { color: var(--rt-muted); }
+#regimes-tributarios .rt-tax-lines dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#regimes-tributarios .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+#regimes-tributarios .notes { margin: 16px 0 0; padding-left: 18px; font-size: 14px; color: var(--rt-muted); line-height: 1.6; }
+#regimes-tributarios .notes li + li { margin-top: 6px; }
+#regimes-tributarios .notes .why { color: var(--rt-danger); }
+#regimes-tributarios .rt-regime-warning { margin-top: 14px; font-size: 14px; color: var(--rt-danger); }
+#regimes-tributarios .rt-scenario, #regimes-tributarios .rules { margin-top: 20px; padding: 8px 20px; }
+#regimes-tributarios .rt-param-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; padding: 12px 0; }
+#regimes-tributarios .rt-param-grid dt { font-size: 14px; color: var(--rt-muted); }
+#regimes-tributarios .rt-param-grid dd { margin: 4px 0 0; font-size: 16px; font-variant-numeric: tabular-nums; }
+#regimes-tributarios .rt-edit-links { display: flex; flex-wrap: wrap; gap: 8px 24px; border-top: 1px solid var(--rt-line); padding: 8px 0; }
+#regimes-tributarios .rt-edit-links button { background: transparent; border: 0; color: var(--rt-action); font-size: 14px; font-weight: 600; min-height: 44px; }
+#regimes-tributarios .rt-edit-links button:hover { text-decoration: underline; }
+#regimes-tributarios .rules h2 { font-size: 18px; margin: 20px 0 12px; }
+#regimes-tributarios .rules h3 { font-size: 16px; margin: 20px 0 8px; }
+#regimes-tributarios .rules p { margin: 8px 0 14px; font-size: 14px; line-height: 1.7; }
+#regimes-tributarios .tl { overflow-x: auto; }
+#regimes-tributarios .tl table { border-collapse: collapse; min-width: 520px; font-size: 14px; }
+#regimes-tributarios .tl :is(th,td) { padding: 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rt-line); }
+#regimes-tributarios .disc { color: var(--rt-muted); }
+@media (prefers-reduced-motion: no-preference) {
+    #regimes-tributarios .rt-panel:not([hidden]) { animation: rt-enter .18s ease-out; }
+    @keyframes rt-enter { from { opacity: .5; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+}
+@media (max-width: 800px) {
+    #regimes-tributarios .rt-values-layout { grid-template-columns: 1fr; }
+    #regimes-tributarios .rt-live-summary dl { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    #regimes-tributarios .rt-live-summary dl > div { display: block; padding: 0; border: 0; }
+    #regimes-tributarios .rt-live-summary dd { margin-top: 6px; }
+    #regimes-tributarios .rt-verdict-main { flex-direction: column; }
+    #regimes-tributarios .rt-verdict-value small { text-align: left; }
+}
+@media (max-width: 639px) {
+    #regimes-tributarios { padding: 16px 16px 24px; }
+    #regimes-tributarios .rt-header { padding: 14px 16px; align-items: flex-start; flex-direction: column; gap: 8px; }
+    #regimes-tributarios .rt-header h1 { font-size: 18px; }
+    #regimes-tributarios .rt-header p { display: none; }
+    #regimes-tributarios .rt-header-back { min-height: 32px; padding: 4px 0; border: 0; text-decoration: underline; }
+    #regimes-tributarios .rt-steps { gap: 6px; margin: 14px 0 18px; }
+    #regimes-tributarios .rt-steps button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 8px; min-height: 58px; }
+    #regimes-tributarios .rt-step-label { font-size: 14px; white-space: nowrap; }
+    #regimes-tributarios .rt-step-note { display: none; }
+    #regimes-tributarios h2 { font-size: 20px; }
+    #regimes-tributarios .rt-card { padding: 18px 16px; }
+    #regimes-tributarios .rt-activity-grid, #regimes-tributarios .rt-check-grid, #regimes-tributarios .rt-value-grid, #regimes-tributarios .rt-regime-grid { grid-template-columns: 1fr; }
+    #regimes-tributarios .rt-option { padding: 13px 12px; }
+    #regimes-tributarios .rt-year-row { grid-template-columns: 1fr; gap: 10px; padding-top: 18px; margin-top: 18px; }
+    #regimes-tributarios .rt-revenue { padding: 14px; }
+    #regimes-tributarios .rt-money-main input { font-size: 24px; min-height: 58px; }
+    #regimes-tributarios .rt-value-grid { gap: 20px; }
+    #regimes-tributarios .rt-live-summary dl { gap: 10px; }
+    #regimes-tributarios .rt-live-summary dd { font-size: 16px; }
+    #regimes-tributarios .rt-premise-grid, #regimes-tributarios .rt-param-grid { grid-template-columns: 1fr; }
+    #regimes-tributarios .rt-nav { padding: 10px 12px max(10px,env(safe-area-inset-bottom)); }
+    #regimes-tributarios .rt-nav-note { display: none; }
+    #regimes-tributarios .rt-nav-actions { width: 100%; justify-content: space-between; gap: 8px; }
+    #regimes-tributarios .rt-button { padding: 10px 12px; gap: 8px; }
+    #regimes-tributarios .rt-button-primary { min-width: 136px; }
+    #regimes-tributarios .rt-verdict { padding: 20px 16px; }
+    #regimes-tributarios .rt-verdict h3 { font-size: 20px; }
+    #regimes-tributarios .rt-verdict-value { font-size: 28px; white-space: normal; overflow-wrap: anywhere; }
+    #regimes-tributarios .rt-results-heading { align-items: flex-start; flex-direction: column; }
+    #regimes-tributarios .reg { padding: 18px 16px; }
+    #regimes-tributarios .regname { min-height: 0; }
+    #regimes-tributarios .total { font-size: 24px; overflow-wrap: anywhere; }
+    #regimes-tributarios .rt-tax-lines > div { grid-template-columns: 1fr; gap: 4px; }
+    #regimes-tributarios .rt-tax-lines dd { padding-left: 14px; }
+    #regimes-tributarios .rt-scenario, #regimes-tributarios .rules { padding: 8px 16px; }
+}
+
+#regimes-tributarios .rt-annual { margin-bottom: 24px; }
+#regimes-tributarios .rt-annual > p { margin-top: 10px; }
+#regimes-tributarios .rt-annual-table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+#regimes-tributarios .rt-annual-table caption { text-align: left; margin-bottom: 8px; }
+#regimes-tributarios .rt-annual-table :is(th,td) { padding: 12px 8px; border-bottom: 1px solid var(--rt-line); text-align: right; }
+#regimes-tributarios .rt-annual-table th { background: var(--rt-muted-surface); color: var(--rt-text); }
+#regimes-tributarios .rt-annual-table th:first-child { text-align: left; }
+#regimes-tributarios .rt-annual-table strong { white-space: nowrap; }
+#regimes-tributarios .rt-annual-table small { display: block; font-size: 14px; color: var(--rt-action); }
+@media (max-width: 760px) {
+    #regimes-tributarios .rt-annual-table, #regimes-tributarios .rt-annual-table tbody { display: block; }
+    #regimes-tributarios .rt-annual-table caption { display: block; width: 100%; }
+    #regimes-tributarios .rt-annual-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #regimes-tributarios .rt-annual-table tr { display: block; margin-bottom: 16px; border: 1px solid var(--rt-line); }
+    #regimes-tributarios .rt-annual-table th[scope="row"] { display: block; text-align: left; font-size: 16px; }
+    #regimes-tributarios .rt-annual-table td { display: block; text-align: left; overflow-wrap: anywhere; }
+    #regimes-tributarios .rt-annual-table td::before { content: attr(data-label); display: block; color: var(--rt-muted); margin-bottom: 4px; }
+}

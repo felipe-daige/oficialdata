@@ -1,11 +1,15 @@
 ---
 status: concluido
-atualizado: 2026-09-24
+atualizado: 2026-10-09
 owner: OficialData
 tags: [produtos, calculos, atualizacao-judicial]
 ---
 
 # Atualização de Débito Judicial
+
+- [x] 2026-10-09 — Identificação ampliada fora da grade e separada dos valores; revisão e validação no [README](README.md#downloads-e-juntada--2026-10-09).
+
+- [x] 2026-10-09 — PDF tabular de juntada com identificação compacta, apuração e honorários unidos e escala de fonte aprovada na referência Jusfy; contrato e medições no [README](README.md#downloads-e-juntada--2026-10-09).
 
 > Uma das calculadoras da área **Cálculos**. Convenções compartilhadas, listagem única e o
 > checklist para adicionar uma calculadora nova estão em [README.md](README.md).
@@ -33,6 +37,8 @@ Origem: branch `export/calculadora-judicial-fiscaldock` do repo jusdock, com o g
 `MIGRACAO-FISCALDOCK.md`. O recorte era material de referência e foi descartado após a fase 1 —
 o que sobreviveu está aqui e no código.
 
+- [x] 2026-10-09 — PDF simples discrimina os valores nominais de cada lançamento (descrição, tipo e data base), preservando os totais calculados. Export mostra modal/spinner com bloqueio de repetição; contrato e validação no [README](README.md#downloads-e-juntada--2026-10-09).
+
 ## Estado
 
 | Fase | Escopo | Status |
@@ -56,7 +62,7 @@ ficam cacheadas 24h + fallback em banco).
 
 | Método | Caminho | Nome |
 |---|---|---|
-| GET | `/app/atualizacao-judicial` | `index` — listagem |
+| GET | `/app/atualizacao-judicial` | Redirect 302 para `/app/calculos?tipo=atualizacao` |
 | GET | `/app/atualizacao-judicial/novo` | `create` |
 | POST | `/app/atualizacao-judicial` | `store` |
 | GET/PUT/DELETE | `/app/atualizacao-judicial/{calculo}` | `show` / `update` / `destroy` |
@@ -174,11 +180,10 @@ Não reintroduzir rótulo hardcoded em regime nem `strtoupper($slug)` — dava "
 **Regime `ipca_puro` (2026-09-24):** "IPCA (IBGE)" — só correção pelo IPCA do SIDRA, sem juros
 (`RegimeIpcaPuro`). Antes só existia escondido no Personalizado, que nasce com 1% a.m.
 
-**Rascunho local (2026-09-24):** o editor guarda o `payload()` em `localStorage` a cada gesto
-(chave por usuário + cálculo, validade 7 dias) e o reaplica sobre o `estado` antes da hidratação;
-some ao salvar ou em "Descartar". Antes, F5 apagava tudo que não tinha sido salvo. O `<script>`
-ganhou `?v=` pelo mtime — sem ele o navegador segurava o JS velho. Validado em Chrome real
-(preencher → F5 → tudo volta → descartar limpa).
+**Salvamento automático (2026-10-02):** o editor avançado salva o preenchimento como rascunho
+na conta e conclui após uma prévia válida com valor. Nome opcional, mesmo ID, sem sair da tela.
+O rascunho reabre no avançado; buffers locais só cobrem alterações ainda não confirmadas.
+Contrato, controle de revisão e persistência no [README da área](README.md#salvamento-automático-2026-10-02).
 
 **Memória rastreável (2026-09-24).** `CorrecaoMonetaria::corrigir()` devolve `trecho` (índice, mês e
 número-índice das duas pontas, fator — o mês final é o REALMENTE usado quando defasado); os regimes
@@ -362,3 +367,5 @@ do jusdock.
 - Exports não têm gate de entitlement, ao contrário dos demais exports do produto
   (`RequiresEntitlement::class.':export,excel'`). Foi decisão explícita — a feature é gratuita —,
   mas é a única inconsistência com o resto do repo e merece revisão se a política mudar.
+
+- [x] 2026-10-02 — Editor avançado com rascunho e conclusão automáticos, prévia invalidada desde a edição e ajuda mantida no fim do editor.

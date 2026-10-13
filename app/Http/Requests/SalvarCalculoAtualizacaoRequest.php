@@ -113,6 +113,9 @@ class SalvarCalculoAtualizacaoRequest extends FormRequest
 
         if (AssistenteSentenca::versaoValida($respostas)) {
             $this->merge(AssistenteSentenca::payload($respostas));
+        } else {
+            // Regra do assistente; o avançado não a liga pela tela.
+            $this->merge(['custas_na_base_523' => false]);
         }
     }
 
@@ -124,6 +127,25 @@ class SalvarCalculoAtualizacaoRequest extends FormRequest
     public function withValidator(\Illuminate\Validation\Validator $validator): void
     {
         $validator->after(function ($v) {
+            $r = $this->input('respostas_assistente.respostas', []);
+            if (is_array($r) && ($r['pagamento'] ?? null) === 'parcelado' && ($r['personalizar_vencimentos'] ?? false)) {
+                $datasVencimento = $r['vencimentos'] ?? [];
+                $chave = 'respostas_assistente.respostas.vencimentos';
+                if (is_array($datasVencimento)) {
+                    if (count($datasVencimento) !== (int) ($r['quantidade_parcelas'] ?? 0)) {
+                        $v->errors()->add($chave, 'Informe exatamente um vencimento por parcela.');
+                    }
+                    // Não interpretar datas inválidas; as regras acima já as recusam.
+                    if (! $v->errors()->has($chave.'.*') && ! $v->errors()->has($chave)) {
+                        foreach (array_values($datasVencimento) as $i => $data) {
+                            if ($i > 0 && $data <= $datasVencimento[$i - 1]) {
+                                $v->errors()->add($chave.'.'.$i, 'Cada vencimento precisa ser posterior ao da parcela anterior.');
+                            }
+                        }
+                    }
+                }
+            }
+
             $fases = $this->input('fases', []);
             if (! is_array($fases) || $fases === []) {
                 return;

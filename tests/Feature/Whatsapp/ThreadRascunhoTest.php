@@ -17,7 +17,7 @@ beforeEach(function () {
         'perfil' => User::PERFIL_CLIENTE,
         'name' => 'Joana',
         'sobrenome' => 'Prado',
-        'telefone' => '(67) 99984-4366',
+        'telefone' => '(67) 99123-4567',
     ]);
 });
 
@@ -35,8 +35,8 @@ it('abre o rascunho quando o lead ainda não tem conversa', function () {
 it('manda para a conversa existente em vez de abrir rascunho', function () {
     $conversa = WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '5567999844366@s.whatsapp.net',
-        'telefone_e164' => '67999844366',
+        'remote_jid' => '5567991234567@s.whatsapp.net',
+        'telefone_e164' => '67991234567',
         'canal' => 'comercial',
         'status' => 'aberta',
         'nao_lidas' => 0,
@@ -61,8 +61,8 @@ it('avisa em vez de trocar silenciosamente quando o número já pertence a outro
 
     $conversa = WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '5567999844366@s.whatsapp.net',
-        'telefone_e164' => '67999844366',
+        'remote_jid' => '5567991234567@s.whatsapp.net',
+        'telefone_e164' => '67991234567',
         'lead_user_id' => $outroLead->id,
         'canal' => 'comercial',
         'status' => 'aberta',

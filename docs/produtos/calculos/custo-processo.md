@@ -1,11 +1,15 @@
 ---
 status: concluido
-atualizado: 2026-08-15
+atualizado: 2026-10-09
 owner: OficialData
 tags: [produtos, calculos, custo-processo]
 ---
 
 # Cálculo de Custo de Processo
+
+- [x] 2026-10-09 — Identificação ampliada fora da grade e separada dos valores; revisão e validação no [README](README.md#downloads-e-juntada--2026-10-09).
+
+- [x] 2026-10-09 — PDF compacto: identificação tabular, reembolso junto da apuração e fluxo mensal com dois meses por linha; escala e validação no [README](README.md#downloads-e-juntada--2026-10-09).
 
 Estima **quanto o escritório vai gastar** para tocar um processo ao longo de um período.
 Serve à decisão de aceitar (ou não) uma causa, e ao dimensionamento do que ela consome.
@@ -157,6 +161,13 @@ que poderia forjá-lo.
 
 ## Front
 
+- [x] Editor em três etapas: período e identificação → custos → revisão.
+- Navegação livre pelas etapas, com retorno preservando os campos, foco no título e indicação da etapa atual. Cálculos concluídos reabrem na revisão; rascunhos retomam a etapa salva.
+- Resumo ao vivo acompanha o preenchimento. Cada tipo de custo explica sua multiplicação; período do item, participação e reembolso ficam em um bloco expansível.
+- Revisão explica total, líquido e média mensal e conclui automaticamente o cálculo quando válido. Nome é opcional (título automático); “Salvar agora” repete a tentativa.
+- Export fica bloqueado desde a edição (inclusive no debounce) e após falha de prévia, até uma resposta válida.
+
+
 `public/js/custo-processo.js`, JS puro sem framework nem build (mesmo padrão dos demais bundles
 de página). Registrado em `resources/js/spa.js` no mapa `_spaScriptInitializers`.
 
@@ -174,6 +185,10 @@ junto com os das demais, e `/app/custo-processo` redireciona para lá já filtra
 pelo modal seletor. Os dois estão documentados no [README da área](README.md).
 
 ## Testes
+
+2026-10-02: controller de custo aprovado na suíte completa; autosave também validado no navegador, incluindo falha de rede e retomada após F5. Detalhes no [README](README.md#testes).
+
+Histórico da validação em 2026-10-01: 46 testes / 153 assertions passaram com renderização AJAX (cópia temporária da suíte, removida após execução). A suíte original teve 6 falhas de renderização do layout pela ausência de `trial_qualificacoes` no banco isolado `oficialdata_test_calculos`; 40 testes passaram. Sintaxe JavaScript validada com `node --check`.
 
 | Arquivo | Cobre |
 |---|---|
@@ -195,3 +210,9 @@ linha e o texto não acompanhar, o teste cai — em vez de a documentação enve
 - Não corrige valores no tempo: R$ 1,00 no mês 1 e no mês 40 somam igual. Para isso existe a
   Atualização de Débito Judicial.
 - A qualidade da estimativa é a qualidade das premissas que o usuário informou.
+
+## Log de progresso
+
+- 2026-10-01 — Editor em etapas alinhado ao assistente de cálculos, com orientações contextuais, campos rotulados e revisão dos custos.
+
+- [x] 2026-10-02 — Rascunho durante preenchimento e conclusão automática na revisão, sem duplicar. Banner mobile compacto e “Como funciona” recolhido apenas na revisão.

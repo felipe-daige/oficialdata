@@ -1,21 +1,21 @@
 ---
 status: em-andamento
-atualizado: 2026-09-25
+atualizado: 2026-10-09
 owner: OficialData
 tags: [produtos, calculos]
 ---
 
 # Cálculos
 
-Área das **calculadoras jurídicas** do OficialData. Cada calculadora responde a uma pergunta
-diferente, tem motor e tabelas próprios, e **nenhum total cruza de uma para a outra**. O que elas
+Área das **calculadoras jurídicas e simulações tributárias** do OficialData. Cada calculadora responde a uma pergunta
+diferente, tem motor próprio (e tabelas quando persiste cálculos), e **nenhum total cruza de uma para a outra**. O que elas
 compartilham é a listagem, a porta de criação e um conjunto de convenções.
 
 Documentação por calculadora:
 
 - [Atualização de Débito Judicial](atualizacao-judicial.md)
 - [Cálculo de Custo de Processo](custo-processo.md)
-- [Assistente em etapas — cumprimento de sentença e atualização simples](assistente.md) (spec, pendente)
+- [Assistente em etapas — cumprimento de sentença e atualização simples](assistente.md) (implementado)
 
 ## As calculadoras
 
@@ -24,6 +24,7 @@ Documentação por calculadora:
 | **Atualização de Débito Judicial** | Quanto vale **hoje** um valor de outra data? | Valor atualizado + juros + multa + honorários | ✅ Em produção |
 | ↳ **Assistente** (porta em etapas da mesma calculadora) | Quanto o réu deve no cumprimento de sentença / quanto vale hoje | Total devido, com multa e honorários do art. 523 | ✅ Em produção ([assistente.md](assistente.md)) |
 | **Cálculo de Custo de Processo** | Quanto **eu gasto** para tocar o processo? | Custo total no período + custo líquido | ✅ Em produção |
+| **Simulador de regimes tributários** | Qual a carga anual estimada de cada regime? | Tributos por regime, impedimentos informados e menor carga do cenário | ✅ Simulação sem persistência |
 | **Honorários** | Quanto **cobrar** pelo trabalho? | — | ⏳ Não construída |
 
 A separação não é arbitrária: são três perguntas que um advogado faz em momentos distintos do
@@ -32,6 +33,60 @@ significa nada — daí a regra de ouro da área: **nenhum total de uma calculad
 
 Honorários já ocupa um slot desabilitado no seletor de "Novo cálculo", para o usuário saber que
 está vindo em vez de procurar um menu que não existe.
+
+- [x] 2026-10-01 — Custo de processo em três etapas didáticas, com resumo ao vivo e revisão antes de salvar/exportar.
+
+- [x] 2026-10-08 — Atualizar um valor aceita parcelas mensais, juros por vencimento e PDF/Excel discriminados ([contrato](assistente.md#pagamento-em-parcelas-2026-10-08)).
+
+## Navegação — 2026-09-25
+
+- [x] Atualizar um valor alinhado ao design do cumprimento de sentença: valor destacado, período separado, opções de juros explicadas e identificação acessível.
+
+- [x] Design do assistente de cumprimento de sentença: hierarquia, seleção, progresso, navegação e resultado responsivos.
+
+- [x] Trilha `Home › Cálculos › <tipo>`, respeitando `?fluxo=sentenca|atualizacao` e com retorno à lista. Editor sem fluxo usa Atualização judicial.
+- Log: 2026-09-25 — Corrigidos agrupamento e rótulo da topbar no primeiro render e na navegação SPA.
+
+## Simulador de regimes tributários (2026-10-06)
+
+- [x] Resultado abre com projeção de 2026–2033 por regime, menor estimativa elegível por ano e indicação de impedimentos/ausência de estimativa. Mantém entradas constantes, sem inflação/crescimento; detalhamento por ano acessível apenas no resultado, em “Ver composição de”, sem alterar a projeção completa.
+
+- [x] Assistente em quatro etapas: Empresa → Valores → Condições → Resultado, validação progressiva, resumo ao vivo, edição e nova simulação. Campos monetários começam vazios; a etapa Empresa pede apenas a atividade. A composição no resultado abre no ano atual disponível.
+- [x] Estudo do HTML e dos dois textos em `calculadora-joao/`, integração, validação e revisão visual.
+- URL autenticada: `/app/calculos/regimes-tributarios`; `/app/calculos/calculadora-joao` e `/calculos/calculadora-joao` redirecionam (302).
+  Acesso nos cartões, no seletor de novo cálculo, na palette, nos atalhos do dashboard e no CTA da landing. Usa os gates existentes de Cálculos.
+- `CalculosController::regimesTributarios` entrega partial em AJAX e shell no acesso direto.
+  View `autenticado/calculos/regimes-tributarios.blade.php`, CSS isolado `public/css/regimes-tributarios.css`,
+  motor e apresentação em `public/js/regimes-tributarios.js`; boot idempotente registrado no SPA.
+- Comparação anual de lucro real, presumido, Simples e Simples híbrido (desde 2027), anos
+  2026–2033, anexos I–V/Fator R, sublimite, encargos e restrições informadas. O motor do HTML
+  foi separado do DOM, mantendo suas tabelas e aproximações. Esta ferramenta é uma simulação
+  transitória no navegador: **não salva, não exporta, não cobra e não integra o UNION dos cálculos salvos**.
+  Não há tabela ou migration nova nem duplicação de motor PHP/JS.
+- Ajustes sobre o original: validação estrita dos números (sem NaN virar zero ou aceitar `1abc`),
+  faturamento positivo, folha/compras não negativas, percentuais 0–100, prejuízo permitido,
+  moeda com centavos e invalidação do resultado durante preenchimento inválido.
+  Setor financeiro sinaliza obrigatoriedade, mas não estima valores com CSLL genérica de 9%.
+  O badge obrigatório tem prioridade sobre menor carga.
+- LC 224/2025: CSLL de 2026 considera acréscimo só nos três últimos trimestres.
+  Com receita uniforme, a base é `pCS * R + pCS * 0,1 * max(0, R - 5 milhões) * 0,75`;
+  nos anos seguintes o fator é 1. IRPJ mantém o acréscimo anual completo.
+  Referência: [Receita Federal, perguntas e respostas da LC 224/2025](https://www.gov.br/receitafederal/pt-br/centrais-de-conteudo/publicacoes/perguntas-e-respostas/beneficios-fiscais/perguntas-e-respostas-reducao-dos-incentivos-e-beneficios-tributarios-v3-final.pdf/@@download/file).
+- **Limitações explícitas:** receita uniforme usada também como RBT12 e receita do ano anterior;
+  adicional IRPJ anualizado em R$ 240 mil; compras como base única de créditos; sem LALUR,
+  IPI/ST, regimes especiais ou tributação de dividendos. As partilhas herdadas do HTML para
+  Simples híbrido são aproximações, não tabelas oficiais homologadas da transição; CBS/IBS
+  de referência são parâmetros de cenário. Hospital e transporte permanecem agrupados no
+  modelo fornecido, sem validação de enquadramento/ICMS/ISS por atividade. A tela evidencia
+  esses limites e não confirma elegibilidade fiscal. Não constitui apuração oficial de tributos.
+- Janela de opção de 2027 conferida no [comunicado oficial do CGSN](https://www.gov.br/fazenda/pt-br/assuntos/noticias/2026/agosto/cgsn-atualiza-regras-do-simples-nacional-para-adequacao-a-reforma-tributaria-do-consumo).
+- Validação: 10 testes Node (cenários manuais, limites, prejuízo, CPP, restrições, transição,
+  CSLL 2026 e 816 combinações de atividade/ano/faturamento); 3 testes Pest/8 asserções
+  (auth, partial e shell); Pint e build Vite aprovados. Chromium sobre a partial renderizada
+  pelo Laravel e CSS real em 1440/390/320 px, claro/escuro, alternância, foco, campos inválidos,
+  atividade, ano e reinicialização SPA. Cartão, seletor e listagem também revisados nos dois temas;
+  cabeçalho/CTA corrigidos para contraste e estado vazio esclarece a ausência de persistência tributária.
+  Revisão visual das partials sem sessão de usuário real.
 
 ## Listagem única — `/app/calculos`
 
@@ -80,6 +135,67 @@ A solução é uma **segunda linha sob o título**, onde cada tipo resume o que 
 Execução de sentença          [Atualização]   Tema 810 · 4 lançamentos
 Reclamatória trabalhista      [Custo]         12 meses · R$ 48.320,00 · 9 linhas
 ```
+
+### Layout da listagem (2026-09-25)
+
+Faixa navy → **Começar um cálculo** com quatro cartões de mesma hierarquia (ícone, descrição e
+"Começar cálculo") → **Meus cálculos**, com busca no cabeçalho e abas em uma linha própria.
+No celular, os cartões ficam em uma coluna com descrições visíveis; as abas permitem rolagem
+horizontal. Honorários fica como nota "Em breve", sem ocupar uma quarta opção desabilitada.
+Tabela com `tabela-cards` no mobile e "Abrir" por linha. Cores seguem os tokens dos temas claro/escuro.
+
+- [x] 2026-09-25 — Redesign da entrada `/app/atualizacao-judicial` (redirect para a lista filtrada): cartões, busca, abas e alvos de toque.
+
+- Linha nascida no **assistente** mostra o fluxo ("Cumprimento de sentença · assistente"), lido de
+  `respostas_assistente->>'fluxo'`, e não o regime — que lá é `personalizado` por construção.
+- **Recém-salvo destacado:** `respostaSalvo` dos dois controllers faz flash de
+  `calculo_salvo = "{tipo}-{id}"` e a listagem pinta a linha (`data-recem-salvo="1"`).
+- A aba "Todos" tem chave `''`, não `null`: chave null de array PHP vira `''` e a aba nunca
+  acendia.
+
+## Salvamento automático (2026-10-02)
+
+- [x] Rascunhos na conta desde a primeira edição real; abrir a tela vazia não cria registro.
+- Assistente, atualização avançada e custo usam `public/js/calculo-autosave.js`: debounce de
+  600 ms, fila serial, indicador de salvamento e tentativa novamente. O navegador guarda somente
+  alterações ainda não confirmadas, por usuário/tipo/ID ou UUID de criação.
+- `POST /app/calculos/rascunho` aceita preenchimento incompleto com `{editor, etapa, dados}`.
+  `RascunhoCalculoController` usa escopo de conta, valida cliente, limita o corpo a 256 KiB,
+  serializa a criação por UUID e rejeita revisão antiga (409). Retry idêntico não duplica.
+  Conflito oferece “Carregar versão da conta”, com confirmação antes de descartar alterações locais.
+- As tabelas de cada calculadora têm `rascunho` jsonb nullable, `chave_rascunho` UUID único por
+  usuário e `revisao` integer. Nenhuma tabela ou migration nova. Delta aditivo aplicado ao banco
+  em 2026-10-02; migrations existentes editadas para instalações novas.
+- Resultado válido no assistente, revisão válida no custo ou prévia válida no avançado envia
+  `PUT` ao mesmo ID com `automatico=true` e `revisao`. Validação e cálculo continuam no PHP;
+  apenas depois do sucesso o rascunho é limpo. Nome vazio recebe título automático editável.
+- A conclusão fica na tela, sem redirect. “Salvar agora” é uma tentativa adicional; endpoints
+  antigos sem `automatico` mantêm o contrato de nome obrigatório e redirect à listagem.
+- Edição posterior volta a rascunho; a tela invalida a prévia e o export até recalcular. A lista
+  mostra **Rascunho / Continuar**, sem apresentar totais antigos como resultado do novo estado.
+  Reabrir recupera a etapa e as entradas; cálculos concluídos conservam sua porta de entrada.
+- [x] Mobile: banners compactos, quatro etapas do assistente visíveis na largura do celular, sem rolagem;
+  explicação do custo recolhida na revisão, fora do preenchimento.
+
+- 🔴 **O prefixo nu redireciona só em GET.** `Route::redirect('/', …)` registra ANY; com
+  `route:cache` o matcher compilado entregava o `POST /app/atualizacao-judicial` (e
+  `/app/custo-processo`) ao redirect, e **nenhum cálculo foi gravado em produção de 2026-07-31 a
+  2026-09-25** (tabelas vazias). Sem cache a rota POST posterior sobrescreve a do redirect, então a
+  suíte passava. Guarda: `tests/Feature/Calculos/RedirectNaoEngoleEscritaTest.php`, que compila a
+  coleção como o `route:cache`.
+
+### Exclusão pela listagem
+
+Cada cálculo ou rascunho tem **Excluir** ao lado de Abrir/Continuar, com alvo de toque de 44 px.
+A confirmação usa `x-modal-painel`, com cabeçalho navy, identificação do tipo e título, aviso de
+exclusão definitiva e botão vermelho. No mobile, abre como painel inferior com ações de largura
+completa. Cancelar recebe o foco inicial; Escape fecha, Tab permanece no modal e o foco retorna
+ao botão de origem. O envio bloqueia cliques duplicados. Usa os endpoints DELETE existentes,
+com CSRF e escopo da conta, e retorna à lista com confirmação da remoção.
+
+Comportamento em `public/js/calculos-lista.js`, inicializado também pela navegação SPA. Validado
+no Chromium em 320, 390 e 1280 px: abertura, cancelamento, teclado e envio único com DELETE
+simulado. Suíte de features de cálculos: 32 testes e 151 assertions passando.
 
 ## Seletor de "Novo cálculo"
 
@@ -132,7 +248,7 @@ Este repo **não tem global scope de tenant** nem coluna `tenant_id`. O escopo �
 ### Telas
 
 - **Prévia ao vivo**: a tela recalcula por `POST .../previa` a cada edição (debounce 400 ms), sem
-  persistir. Salvar é opcional.
+  persistir por esse endpoint. O autosave grava o rascunho separadamente e conclui após a prévia válida.
 - **O total nunca é calculado no front.** Toda soma vem do motor em PHP; o JS só desenha. Duplicar
   a aritmética criaria duas verdades, e a que o usuário exporta seria a do PHP.
 - **Resposta fora de ordem**: cada requisição de prévia carrega um número de sequência; só a
@@ -187,7 +303,7 @@ porque é ele que define o formato da memória.
 12. **`PaletteRegistry`**: um atalho `/novo` (a listagem já está lá).
 13. **Testes**: unit do motor com números conferíveis à mão + feature de controller (persistência,
     IDOR, validação, exports, telas) + casos na suíte de listagem.
-14. **Doc** em `docs/calculos/<slug>.md` e linha na tabela deste README.
+14. **Doc** em `docs/produtos/calculos/<slug>.md` e linha na tabela deste README.
 
 A sidebar **não** ganha item novo. É um item para todas.
 
@@ -233,6 +349,16 @@ Ver [atualizacao-judicial.md](atualizacao-judicial.md) e [custo-processo.md](cus
 
 ## Testes
 
+Validação do autosave em 2026-10-02: suíte PHP do módulo com 172 aprovados na rodada completa;
+fixture de cliente corrigida para `PF`/`documento` e os 10 testes de rascunho reexecutados, todos
+aprovados (82 assertions). Seis testes de concorrência/retry no JavaScript aprovados por
+`node tests/Frontend/calculo-autosave.test.mjs`. Chromium: quatro fluxos até conclusão e quatro
+recuperações após falha de rede/F5; mobile 320/390/768 px sem overflow da página, etapas em uma linha.
+Banner do assistente no mobile: ~51 px. Após o ajuste de encaixe, as quatro etapas ficam visíveis simultaneamente, com número acima do rótulo curto. Pint nos arquivos PHP alterados.
+O banco isolado `oficialdata_test_calculos` recebeu as colunas de autosave e a tabela já existente
+`trial_qualificacoes`, que faltava e bloqueava o layout da suíte antiga.
+
+
 | Arquivo | Cobre |
 |---|---|
 | `tests/Feature/Calculos/CalculosControllerTest.php` | UNION, ordenação misturada entre tipos, escopo por conta nos dois lados, filtro, contagens, resumo por tipo, ausência de N+1 no nome do cliente |
@@ -259,3 +385,89 @@ Ver [atualizacao-judicial.md](atualizacao-judicial.md) e [custo-processo.md](cus
 | 2026-09-24 | Crítica de cliente ("informação demais", não achou o cálculo de sentença): a atualização ganha um **assistente em etapas** (cumprimento de sentença com/sem art. 523 + atualizar um valor) como porta padrão; o editor completo vira modo avançado. Ver [assistente.md](assistente.md) |
 | 2026-09-25 | Assistente enxuto: sentença 7→4 etapas (Partes · Condenação · Índice e juros · Honorários; art. 523 vira checkbox opcional), atualização 4→2; busca no acervo e rota `/processos` removidas; passos com resumo no lugar dos chips. Ver [assistente.md](assistente.md) §2 |
 | 2026-09-25 | Resultado do assistente redesenhado: composição com barra e subtotal, "Parâmetros do cálculo" com volta por etapa, Voltar sempre visível, copy jurídica, frase de regime do preset (não "Personalizado"). Ver [assistente.md](assistente.md) §3 |
+| 2026-09-25 | **Salvar não gravava em produção** (redirect ANY do prefixo engolia o POST sob `route:cache`) — corrigido para GET-only. Nome do cálculo obrigatório nos três editores; salvar leva à listagem com a linha destacada; listagem redesenhada (Começar um cálculo, busca, fluxo do assistente, cards no mobile) |
+
+## Downloads e juntada — 2026-10-09
+
+- [x] Revisão a pedido do usuário: identificação fora da grade, processo/partes em 11 pt, título em 14 pt, rótulos em 9 pt e espaço de 15 pt antes dos lançamentos. Total antecipado removido (permanece na apuração); autenticação com menos padding apenas nestes PDFs, preservando o tamanho do QR. Exemplos curtos judicial e custo seguem em uma página. Revisão visual dos PDFs rasterizados; sem navegador desktop/mobile claro/escuro.
+
+- [x] PDFs simples/completo e custo de processo em tabelas compactas para juntada; identificação enxuta, apuração e honorários agrupados, cabeçalhos repetidos e parcelas sem duplicação.
+- **Preferência do usuário (09/10/2026, referência Jusfy `6fbbcde4-c780-4da9-878f-322133fdae26.pdf`):** manter a leitura em lista/tabela do OficialData, usando a escala da referência (tabelas/apoio 8 pt, identificação inicialmente 10 pt, títulos de seção 12 pt). Esta orientação específica substitui o piso anterior de 10 pt nas tabelas destes PDFs. Inter preservada; explicações reduzidas a critérios e ressalvas necessários. Multa, custas e honorários contratados zerados não ocupam linhas na apuração.
+- Validação com dompdf real e exemplos fictícios idênticos antes/depois: judicial completo com 3 lançamentos **3→1 página**, com 24 **10→3**; simples com 3 **2→1**, com 24 **4→2**; custo com 8 linhas/12 meses **3→1**. Contagens dependem do conteúdo. Conferidos documentos rasterizados, continuação de tabelas e apuração unida; 62 testes/219 asserções dos controllers, custo e downloads aprovados. Sem revisão no navegador desktop/celular claro/escuro nesta rodada: alteração restrita ao PDF, sempre claro.
+
+- [x] Export de PDF/Excel nas três interfaces de cálculo mostra modal/spinner e impede requisições repetidas enquanto o arquivo é gerado; `finally` libera em erro ou sucesso.
+- [x] PDF simples de atualização judicial (editor e assistente) discrimina valor nominal, descrição, tipo e data base de cada lançamento, com crédito sinalizado. Usa os centavos originais da memória existente; mantém totais, índices e cálculo.
+- Validação: 37 testes/123 asserções em `DownloadSpinnerTest` + `AtualizacaoJudicialControllerTest`, regressão `tests/Frontend/downloads.test.mjs` e PDF fictício renderizado/rasterizado com débitos, crédito e custas; revisão do modal em desktop/celular claro/escuro.
+
+## Log de progresso
+
+- 2026-10-09 — Identificação ampliada e separada da memória de cálculo, com menos repetição e autenticação compacta para manter os exemplos curtos em uma página.
+
+- 2026-10-09 — PDFs tabulares para juntada, escala de fonte da referência aprovada pelo usuário e textos diretos; redução de páginas medida com fixtures fictícias e revisão visual dos PDFs.
+
+- 2026-10-09 — Modal de download e bloqueio de repetição nos exports; valores nominais de débitos/créditos/custas no PDF simples para juntada.
+
+- [x] 2026-10-09 — Conferidas divulgações de setembro: IPCA, IPCA-E e IGP-M já disponíveis; `indices:atualizar inpc igpdi inccdi` atualizou banco e cache de agosto para setembro. Leitura pelo `RepositorioIndices` confirmou os seis índices em 09/2026; fontes gratuitas, sem alteração do motor.
+
+- [x] 2026-10-09 — Reexecutado `indices:atualizar` para os 12 índices, sem falhas: IPCA/IPCA-E/INPC/IGP-M/IGP-DI/INCC-DI até 09/2026; SELIC/poupança/TR/CDI/TJLP/Taxa Legal com dados disponíveis de 10/2026. Mês corrente disponível não significa mês fechado.
+
+- [x] 2026-10-08 — Parcelamento permite vencimentos individuais editáveis, mantendo o calendário mensal como padrão e os mesmos resultados/exportações.
+
+- [x] 2026-10-08 — Corrigido valor original apagado ao perder o foco: aceita ponto decimal (1000.50 → 1.000,50), preserva texto inválido para correção e mantém milhar brasileiro. 21 testes de moeda e 6 de autosave aprovados; Chromium em 1440/390/320 px, claro/escuro, sobre partial Laravel sem sessão real, com troca de foco, retorno de etapa e alternância de tema.
+
+- [x] 2026-10-07 — Etapa Valores com rótulos curtos: Faturamento anual, Lucro anual, Salários e pró-labore e Compras com crédito tributário; ajuda preserva lucro antes de IRPJ/CSLL e resumo usa os mesmos nomes. Revisão Chromium desktop/mobile nos temas claro/escuro sobre partial Laravel.
+
+- [x] 2026-10-07 — Removido “Ano da simulação” da etapa Empresa; “Ver composição de” no resultado troca apenas os detalhes, mantendo a projeção 2026–2033. Testes Node e fluxo Chromium em 1440/390/320 px, claro/escuro, sobre partial Laravel sem sessão real.
+
+- [x] 2026-10-06 — Projeção anual 2026–2033 no resultado do simulador, reutilizando o motor existente; tabela desktop e cartões por ano no celular. Testes Node e Chromium com valores confrontados por ano, claro/escuro em 1440/390/320 px; revisão em partial Laravel sem sessão real.
+
+- [x] 2026-10-06 — Corrigido 500 em `/app/calculos`: renderizações CLI como root criaram Blade compilado sem escrita para www-data. Cache de views limpo; lista completa com dados existentes renderizada como www-data. Executar futuras renderizações CLI com `docker exec -u www-data -e HOME=/tmp`; renomeação validada por 10 testes Node, 3 Pest/9 asserções, build e revisão visual desktop/mobile claro/escuro.
+
+- [x] 2026-10-06 — Nome público alterado para Simulador de regimes tributários; textos, arquivos, palette e URL atualizados, com redirects dos endereços antigos.
+
+- [x] 2026-10-06 — Calculadora João integrada à área de Cálculos como simulação tributária anual; premissas documentadas, CSLL 2026 ajustada, entradas validadas e temas/responsividade conferidos.
+
+- [x] 2026-10-05 — Vídeo comercial da landing: exemplo de atualização conferido no motor real, seleção até PDF compartilhável, 39s desktop/mobile, Inter, transições e trilha energética; dados fictícios e convite a explorar outras ferramentas. Produção registrada em `docs/comercial/criativos/video-demo/README.md`.
+
+- [x] 2026-10-05 — Assistentes de sentença, atualização e custo de processo: cabeçalho e etapas compactos no desktop; navegação fixada na borda inferior durante a rolagem, sem botão acima do formulário.
+
+- 2026-10-04 — Vitrine pública `/solucoes/calculadoras` apresenta cumprimento de sentença, atualização de valor e custo de processo, com links próprios no hero; motores e fluxos autenticados preservados.
+
+- [x] 2026-10-02 — Cumprimento de sentença genérico: lista "Verbas do título" descrita pelo usuário (principal/custas, devida/paga, datas de correção e juros por verba). Ver [assistente.md](assistente.md) §2.1.
+- [x] 2026-10-02 — `indices:atualizar` agendado (07h/13h) mantém todos os índices de correção no último mês publicado; antes IGP-M/IPCA-E paravam em 08/2026 por só atualizar sob demanda.
+
+- [x] 2026-10-02 — Logo oficial (símbolo branco em caixa navy e nome em mono) no cabeçalho compartilhado dos PDFs simples/completo; conferida em PDF renderizado.
+
+- [x] 2026-10-02 — Exportação judicial em PDF simples (identificação, apuração, honorários e ressalvas) ou completo (também lançamentos, fatores e fontes); visual DANFE com navy/azul, total destacado e leitura em preto de 11 pt. Botões nos dois editores, `modelo_pdf=simples|completo` validado; ausência mantém completo. Validação: 54 testes, 202 asserções e PDFs fictícios renderizados.
+
+- [x] 2026-10-01 — PDF da atualização judicial (incluindo assistente) preparado para juntada: texto preto, corpo de 11 pt, notas de 10 pt e lançamentos em blocos com três colunas monetárias; apuração e honorários mantidos juntos na página. Validado com PDF fictício multipágina e 50 testes (185 asserções).
+
+- [x] 2026-10-01 — Assistente: descrições opcionais em “Contratual ou outra” e “Outra data” preservadas no lançamento, resultado, PDF e Excel; mudança legal em cartões Sim/Não; barra de salvar acompanha a rolagem; rascunho local sinalizado e gravado a cada digitação, inclusive valores monetários.
+
+- 2026-09-25 — Atualização simples com valor original em destaque, datas agrupadas, cartões de juros descritivos e rótulos persistentes nos campos opcionais; fluxo conferido em 1440, 390 e 320 px, temas claro/escuro. Validação: 19 testes, 92 asserções.
+
+- 2026-09-25 — Assistente redesenhado com cabeçalho navy, etapas responsivas, leitura mínima de 14 px, campos de 44 px e resultado destacado; navegação e temas conferidos em 1440, 390 e 320 px.
+
+- 2026-09-25 — Entrada de cálculos reorganizada com três cartões responsivos, descrições visíveis no celular e separação entre busca e abas; mantidos filtros, links SPA e destaque do recém-salvo. Validação: 19 testes da listagem (66 asserções).
+
+- 2026-10-01 — Custo de processo ganhou etapas Período, Custos e Revisão, com design alinhado aos demais assistentes.
+
+- 2026-10-02 — Rascunhos e conclusão automáticos nas calculadoras; retomada por etapa, proteção de concorrência, título automático e interface mobile compacta.
+
+- [x] 2026-10-02 — Corrigida etapa 4 fora da tela: quatro colunas ajustadas à largura mobile, com rótulos curtos, sem rolagem horizontal.
+
+- [x] 2026-10-02 — Datas de correção e juros contidas na largura mobile, altura de 44 px e normalização do controle nativo de data.
+
+- 2026-10-02 — Conferido no Chromium em 320/360/390/430/768 px: quatro etapas inteiras, sem rolagem da faixa ou overflow da página; datas contidas no formulário com 44 px de altura.
+
+- [x] 2026-10-02 — Exclusão direta de cálculos e rascunhos na listagem, com modal no padrão visual, identificação do registro, teclado acessível e painel inferior no mobile.
+
+- [x] 2026-10-03 — Cumprimento de sentença: campos “O que este valor representa?” e “Como este valor entra na conta?”, com opções explícitas de somar/abater e explicação de que custas antecipadas a ressarcir somam ao débito.
+
+- [x] 2026-10-03 — Campos monetários do assistente interpretam inteiros em reais (10000 → R$ 10.000,00), com vírgula para centavos e teclado decimal; formatação ao sair preserva a digitação e o autosave continua em centavos.
+
+- [x] 2026-10-03 — Cumprimento de sentença: etapa “Valores” com quatro campos por item, ações separadas para custas/pagamentos e ajuda recolhida; contratos e cálculos salvos preservados. Validação: 53 testes e Chrome em 320/390/1440 px (inclusão, remoção, rascunho e retorno à etapa).
+
+- [x] 2026-10-03 — Removido o bloco “Ajuda com valores e datas” da etapa Valores a pedido do usuário.
+
+- Log: 2026-10-06 — Simulador redesenhado em quatro etapas; atalhos no dashboard e CTA público. Build, 10 testes Node, 11 testes Pest/99 asserções e revisão Chromium claro/escuro desktop/mobile aprovados; views de testes isoladas do cache da aplicação.

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-25
+atualizado: 2026-10-08
 owner: Felipe
 tags: [produtos, calculos, assistente, cumprimento-de-sentenca]
 ---
@@ -68,6 +68,9 @@ chips), **Voltar** / **Continuar**, no máximo uma frase de ajuda por bloco.
 
 ### Fluxo `sentenca` — 4 etapas (`partes`, `condenacao`, `correcao`, `honorarios`)
 
+> 2026-10-02: etapa 2 virou **Verbas do título executivo** (lista livre, inclui custas e pagamentos),
+> ver §2.1. A tabela abaixo descreve a etapa 2 antiga.
+
 | # | Tela | Campos | Ajuda |
 |---|---|---|---|
 | 1 | Quem são as partes? | autor · réu · número · cliente (todos opcionais, só identificam o PDF) + **o réu é** Particular / Fazenda Pública (obrigatório) | Define as regras legais de correção e juros |
@@ -85,22 +88,39 @@ chips), **Voltar** / **Continuar**, no máximo uma frase de ajuda por bloco.
 
 ### Fluxo `atualizacao` — 2 etapas (`valor`, `indices`)
 
-1. Valor · data do valor · atualizar até (padrão: hoje).
-2. Índice (padrão IPCA; comuns + "outros") · juros: sem / com % ao mês (+ desde, padrão = data do valor).
+1. **Valor e período:** valor original em R$ destacado; bloco separado com data do valor original e atualizar até (padrão: hoje).
+2. **Índice e juros:** índice (padrão IPCA; comuns + "outros") e cartões explicativos sem/com juros; taxa mensal e início aparecem apenas ao selecionar com juros. Botão final: "Ver resultado".
 
-Identificação (partes, número, cliente) fica recolhida no resultado: "Identificação no PDF (opcional)".
+Identificação (partes, número, cliente) fica recolhida no resultado: "Identificação no PDF (opcional)", com rótulos persistentes e campos opcionais. Resultado compartilha o total destacado e a composição do assistente de sentença; a descrição do PDF é específica da atualização simples.
+
+### Pagamento em parcelas (2026-10-08)
+
+- [x] “Atualizar um valor” permite **Em parcelas**, de 2 a 100, com primeiro vencimento completo (dia/mês/ano); datas seguintes mantêm o dia, limitado ao último dia de cada mês, sempre a partir da primeira data.
+- [x] “Escolher o vencimento de cada parcela” preenche sugestões mensais editáveis. Lista `vencimentos[]` exige uma data válida por parcela, a partir da data-base e estritamente crescente. Aumentar a quantidade preserva as datas existentes e sugere as novas; reduzir remove as excedentes. Desmarcar retorna ao calendário mensal, preservando as datas livres para eventual retorno. Datas livres ficam nas respostas/rascunho e alimentam os mesmos exports.
+- O valor original total é dividido em centavos, com o resto distribuído nas primeiras parcelas. Cada parte é corrigida desde a data-base até seu próprio vencimento; juros simples desde a data informada, proporcionais aos dias (taxa mensal / 30). Parcelas podem ter valores diferentes. “Sem correção monetária” permite somente juros.
+- Resultado discrimina vencimento, base, correção, juros e valor a pagar; PDF simples/completo e aba “Parcelas” do Excel usam o mesmo motor PHP. Respostas persistidas reconstroem os vencimentos ao reabrir; não há migration. Parcelamento continua no assistente mesmo com `?avancado=1`, pois o editor avançado não representa datas finais individuais.
+- Com índice escolhido para vencimentos futuros, usam-se apenas séries publicadas, com o aviso existente de defasagem; não há projeção de índices futuros.
+
+### Detalhes opcionais, mudança legal e rascunho (2026-10-01)
+
+“Contratual ou outra” permite descrever a condenação; “Outra data” permite identificar o marco dos juros. Ambos são opcionais, limitados a 100 caracteres e integram a descrição do lançamento no resultado, PDF e Excel. Ao trocar para uma opção específica, o detalhe antigo deixa de compor o lançamento.
+
+Em “Os fixados no título”, a mudança legal aparece em bloco destacado com cartões Sim/Não e explicação do efeito; mantém o padrão Sim e adapta a regra ao réu escolhido. A barra com nome, salvar e exportar acompanha a rolagem do resultado.
+
+O rascunho agora é salvo **na conta** desde a primeira edição, com etapa e respostas incompletas. Chegar a um resultado válido conclui o mesmo registro automaticamente. O navegador mantém uma cópia apenas de alterações pendentes de confirmação. Contrato compartilhado no [README](README.md#salvamento-automático-2026-10-02).
 
 ### Regras de tela (o que mantém a tela limpa)
 
 - **Sem total ao vivo durante as perguntas.** O número só aparece no resultado. A prévia não é
   chamada até a última etapa.
-- **Título sugerido** ("Cumprimento de sentença — {autor} × {réu}", ou a data sem partes),
-  editável no resultado.
+- **Nome opcional no resultado:** sem nome, salva com tipo e partes/data; o usuário pode renomear.
 - **Validação por etapa:** "Continuar" só habilita com a etapa válida; mensagem em uma linha.
 - Opções em cartão com estado marcado por `:has(input:checked)` — CSS local no blade (sem classe
   Tailwind nova, sem rebuild).
 - **"Como funciona"** (o partial de 17 KB) sai do topo. Vira "Como chegamos nesse número" no
   resultado.
+- **Layout (2026-09-25):** cabeçalho navy, largura máxima de 900 px, indicador "Etapa N de 4", passos em uma linha no celular, todos visíveis, com número acima de rótulos curtos e nome completo acessível, opções com seleção azul e foco visível, textos de pelo menos 14 px e controles de 44 px. Última etapa usa "Ver resultado"; total em superfície destacada e valores em linhas próprias no celular.
+- **Desktop (2026-10-05):** cabeçalho e faixa de etapas mais baixos; Voltar/Continuar ficam na borda inferior durante a rolagem, sem ocupar o espaço acima do formulário.
 - Design system DANFE, texto sem emoji (memória `feedback_tom_mensagens_cliente`).
 
 ## 3. Resultado
@@ -129,7 +149,7 @@ Débito atualizado (principal corrigido + juros)   R$ 79.811,02
 ═══════════════════════════════════════════════
 Total do débito                    R$ 107.744,87
 
-[Salvar cálculo | Salvar alterações]  [Baixar PDF]  [Planilha Excel]
+[Salvar agora]  [Baixar PDF]  [Planilha Excel]
 
 Parâmetros do cálculo            (cada linha com "Alterar" → volta à etapa)
   Executado · Condenação · Correção desde (Súm. 362/43) · Juros de mora desde (art. 405 CC /
@@ -153,8 +173,50 @@ Precisa lançar parcelas, abater pagamentos parciais ou definir fases de índice
 - Copy em registro jurídico: exequente/executado, termo inicial, súmulas e artigos citados junto da
   escolha. Texto sem emoji.
 - PDF/Excel: os mesmos exports; a memória técnica completa continua no PDF.
-- **Salvar** usa o título sugerido quando vazio. Botão diz "Salvar cálculo" (novo) ou "Salvar
-  alterações" (já salvo).
+- **Salvamento automático (2026-10-02).** Nome opcional, sem sair do resultado. “Salvar agora” repete a tentativa; status informa confirmação ou falha. No mobile, o banner fica só com o título e as etapas ocupam uma linha.
+
+## 2.1 Verbas do título — formato genérico (2026-10-02)
+
+Pedido do Felipe: o cálculo tem de ser "global e generalista" — **o usuário descreve, não escolhe
+opção pré-pronta** (memória `feedback-calculo-descricao-livre-nao-opcoes`). Primeiro vieram as custas
+(etapa própria → dentro de Honorários, com tipos fixos → descrição livre); depois tudo virou uma
+lista só.
+
+**Etapa 2 “Valores” (simplificada em 2026-10-03):** abre com “Quais valores você quer cobrar?” e
+um item com descrição livre, valor, início da correção e início dos juros (opcional; vazio = sem
+juros). “Adicionar outro valor” inclui outro débito. Custas e pagamentos são incluídos por ações
+separadas e aparecem em grupos próprios: **Custas a reembolsar** (somam) e **Pagamentos a descontar**
+(abatem). Não há seletores de natureza ou situação na tela: a ação de inclusão define esses campos.
+Sem bloco adicional de ajuda sobre valores e datas. Itens salvos conservam classificação, datas
+e valores ao reabrir; os grupos são apenas apresentação, sem reordenar o payload.
+
+Contrato de cada linha (`respostas.verbas[]`, preservado):
+
+| Campo | Regra |
+|---|---|
+| `descricao` | texto livre técnico; `SUGESTOES_VERBAS` só no `<datalist>` |
+| `natureza` | `principal` · `custas` — opção fechada porque muda a regra: sucumbência só sobre principal; custas entram (ou não) na base do 523 |
+| `situacao` | `devido` · `pago` — pago = depósito/pagamento parcial do executado, vira **crédito** (abate) |
+| `valor_cents` | R$ |
+| `data_correcao` | termo da correção; até a `data_calculo` |
+| `data_juros` | termo dos juros moratórios; **vazio = sem juros** (lançamento com `rende_juros = false`). Nas custas, nunca antes do desembolso |
+
+- Mínimo: uma verba `principal` + `devido`. As súmulas (362, 43, 54; art. 405 CC) viraram dica de
+  texto abaixo da lista, sem travar nada.
+- Etapa 4 (Honorários) só mostra **"Base de cálculo da multa e dos honorários do art. 523, §1º"**
+  (`custas_base_523`, padrão condenação + custas, STJ REsp 1.757.033) quando há custas devidas.
+- Motor: `rende_juros` explícito no lançamento vence o padrão do tipo; custas com juros somam em
+  `total_custas_cents` e saem separadas em `juros_custas_cents`; opção `custas_na_base_523`.
+- Resultado: Principal (só débitos) · Correção · Juros moratórios · **(−) Pagamentos do executado** ·
+  Custas e despesas processuais · Débito atualizado · acréscimos. Premissas: uma linha por verba.
+- **Compatibilidade:** respostas no formato antigo (`caso`/`valor_cents`/`data_base`/`data_juros`,
+  e `tem_custas`/`custas[]`/`custas_juros`) continuam válidas no servidor e dão o mesmo número
+  (teste de equivalência). O JS converte para `verbas` ao abrir (`migrarFormatoAntigo`).
+- Sem coluna nova: cálculo do assistente é **recalculado das respostas** em
+  `MemoriaAtualizacao::entradaDoModelo` (inclusive na página do processo). No avançado
+  `custas_na_base_523` é sempre `false`.
+- ⏳ "Atualizar um valor" ainda usa valor único + juros global; levar a mesma lista para lá é o
+  próximo passo natural.
 
 ## 4. Persistência e reabertura
 
@@ -171,7 +233,8 @@ Formato:
 
 | Cálculo | Abre em |
 |---|---|
-| com `respostas_assistente` | Resultado (com "Editar respostas" → assistente preenchido) |
+| com `rascunho` | Etapa e dados recuperados do rascunho |
+| concluído com `respostas_assistente` | Resultado (com "Editar respostas" → assistente preenchido) |
 | sem (antigos, ou editados no avançado) | Modo avançado, como hoje |
 
 - **Salvar pelo modo avançado grava `respostas_assistente = null`.** O cálculo passou a ter o que
@@ -180,8 +243,7 @@ Formato:
   modo avançado."
 - `versao` existe para que uma mudança futura no formato das respostas não quebre cálculo salvo:
   versão desconhecida abre no avançado.
-- Rascunho local (`localStorage`, já existente): passa a guardar também fluxo + etapa atual. F5 no
-  meio do assistente volta à mesma pergunta.
+- Rascunho na conta guarda fluxo, etapa e respostas; F5 ou outro navegador retoma a mesma pergunta. A cópia local guarda apenas alterações ainda não confirmadas.
 
 ## 5. Onde a conta é montada — `AssistenteSentenca`
 
@@ -296,6 +358,15 @@ Suíte: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/
 
 ## Log de progresso
 
+- [x] 2026-10-08 — Vencimento individual opcional por parcela, com validação de quantidade/data/ordem, persistência e juros por data. 96 testes PHP/387 asserções e testes Node aprovados; revisão Chromium claro/escuro desktop/mobile em partial Laravel, sem sessão real.
+
+- [x] 2026-10-08 — Parcelamento mensal em atualização de valor, sem correção opcional, juros por vencimento, centavos preservados, reabertura e PDF/Excel. Caso de 5 parcelas dia 15 a 1% validado; Chromium 1440/390/320 px claro/escuro sobre partial Laravel, sem sessão real.
+
+- [x] 2026-10-08 — Campos monetários aceitam ponto decimal com até dois centavos e preservam texto inválido/zero ao sair, evitando apagar o valor original; 10.000 continua sendo milhar. Testes Node e Chromium desktop/mobile claro/escuro em partial Laravel; foco, exclusão, retorno de etapa e alternância de tema conferidos.
+
+- [x] 2026-10-02 — Cumprimento de sentença genérico: etapa "Verbas do título" com descrição livre, natureza (principal/custas), situação (devida/paga), valor e datas de correção e juros por verba; pagamento parcial abate; custas na base do 523 à escolha (§2.1).
+- [x] 2026-10-01 — Assistente: descrições opcionais em “Contratual ou outra” e “Outra data” preservadas no lançamento, resultado, PDF e Excel; mudança legal em cartões Sim/Não; barra de salvar acompanha a rolagem; rascunho local sinalizado e gravado a cada digitação, inclusive valores monetários.
+
 - 2026-09-24 — spec aprovada em conversa (fluxo C: cumprimento com e sem 523; editor atual vira
   avançado; decisões i/ii/iii confirmadas). Partes 2 e 3 decididas, sem spec ainda.
 - 2026-09-24 — **Parte 1 entregue.** Motor: verba `cumprimento` + `total_devido_cents`;
@@ -315,5 +386,17 @@ Suíte: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Unit/
     IPCA) ainda cortam na data-base. ⚠️ Cálculo salvo no Personalizado com "juros desde" anterior à
     data-base muda de valor ao reabrir.
   - "Editar em detalhe" exige o cálculo salvo (o avançado abre o mesmo id).
-- Pendências: trilha da topbar ignora `?fluxo=` (as três portas mostram "Cumprimento de sentença" —
-  conserto é URL própria por fluxo); validar com login real no navegador; partes 2 e 3.
+- [x] 2026-09-25 — Trilha corrigida para Home › Cálculos › tipo, preservando `?fluxo=` no servidor e no SPA; URLs próprias por fluxo não foram necessárias.
+- Pendências: validar com login real no navegador; partes 2 e 3.
+
+- [x] 2026-10-02 — Autosave na conta com conclusão no resultado; nome opcional, retomada de etapa e cabeçalho/etapas compactos no mobile.
+
+- [x] 2026-10-02 — Corrigida etapa 4 fora da tela: quatro colunas ajustadas à largura mobile, com rótulos curtos, sem rolagem horizontal.
+
+- [x] 2026-10-02 — Datas de correção e juros contidas na largura mobile, altura de 44 px e normalização do controle nativo de data.
+
+- [x] 2026-10-03 — Cumprimento de sentença: campos “O que este valor representa?” e “Como este valor entra na conta?”, com opções explícitas de somar/abater e explicação de que custas antecipadas a ressarcir somam ao débito.
+
+- [x] 2026-10-03 — Campos monetários do assistente interpretam inteiros em reais (10000 → R$ 10.000,00), com vírgula para centavos e teclado decimal; formatação ao sair preserva a digitação e o autosave continua em centavos.
+
+- [x] 2026-10-03 — Etapa 2 simplificada para “Valores”: descrição, valor e datas, com custas e pagamentos opcionais em grupos separados; removidos os seletores por item e recolhida a ajuda.
