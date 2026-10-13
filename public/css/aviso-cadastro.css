@@ -1,0 +1,17 @@
+/* Aviso pessoal persistente no header; tokens compartilhados pelos dois temas. */
+.topbar:has(> [data-aviso-cadastro]:not([hidden])) { flex-wrap: wrap; row-gap: 0; padding-top: 8px; }
+.aviso-cadastro { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; flex: 0 0 100%; box-sizing: border-box; padding: 12px 16px; margin: 8px 0; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-tint-amber-bg); color: var(--ui-tint-amber-text); font-family: var(--font-sans); }
+.aviso-cadastro[hidden] { display: none; }
+.aviso-cadastro__texto { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; font-size: 14px; line-height: 1.5; }
+.aviso-cadastro__texto strong { font-size: 16px; }
+.aviso-cadastro__botao { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; min-height: 44px; padding: 8px 14px; border-radius: 4px; background: var(--ui-action-solido); color: #fff; font-size: 14px; font-weight: 600; text-decoration: none; }
+.aviso-cadastro__botao:hover { filter: brightness(1.12); }
+.aviso-cadastro__botao:focus-visible { outline: 2px solid var(--ui-tint-amber-text); outline-offset: 3px; }
+.mobile-auth-topbar > .aviso-cadastro { width: auto; margin: 0 12px 12px; }
+.perfil-pendencias { margin: 0 0 16px; }
+@media (max-width: 639px) {
+    .aviso-cadastro { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+    .aviso-cadastro__texto { display: block; }
+    .aviso-cadastro__texto > span { display: block; }
+    .aviso-cadastro__botao { width: 100%; }
+}

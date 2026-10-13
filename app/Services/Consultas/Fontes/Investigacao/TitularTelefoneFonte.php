@@ -66,7 +66,7 @@ class TitularTelefoneFonte extends FonteSkynetBase implements FonteComprovanteFi
     /**
      * 🔴 Recusar aqui é de graça. O bot não devolve erro para número malformado: devolve "não
      * encontrado" DEPOIS de consumir a consulta do plano — e ele espera DDD + número tudo junto,
-     * então `(67) 99984-4366` queimaria a consulta por causa dos parênteses.
+     * então `(11) 99999-9999` queimaria a consulta por causa dos parênteses.
      */
     public function aplicavelPara(array $alvo): bool
     {

@@ -20,7 +20,17 @@ class TelefoneBr implements ValidationRule
             return;
         }
 
+        if (! is_string($value) || preg_match('/[^0-9\s()+.\-]/', $value)) {
+            $fail('Informe um telefone com DDD, usando apenas números e a pontuação da máscara.');
+
+            return;
+        }
+
         $digitos = preg_replace('/\D/', '', (string) $value);
+        if (in_array(strlen($digitos), [12, 13], true) && str_starts_with($digitos, '55')) {
+            $digitos = substr($digitos, 2);
+        }
+
         $tamanho = strlen($digitos);
 
         if ($tamanho !== 10 && $tamanho !== 11) {
@@ -29,9 +39,15 @@ class TelefoneBr implements ValidationRule
             return;
         }
 
-        // DDD brasileiro começa em 11.
-        if ((int) substr($digitos, 0, 2) < 11) {
+        $ddds = [11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24, 27, 28, 31, 32, 33, 34, 35, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 53, 54, 55, 61, 62, 63, 64, 65, 66, 67, 68, 69, 71, 73, 74, 75, 77, 79, 81, 82, 83, 84, 85, 86, 87, 88, 89, 91, 92, 93, 94, 95, 96, 97, 98, 99];
+        if (! in_array((int) substr($digitos, 0, 2), $ddds, true)) {
             $fail('O DDD informado não existe.');
+
+            return;
+        }
+
+        if ($tamanho === 10 && ! in_array($digitos[2], ['2', '3', '4', '5'], true)) {
+            $fail('Informe o celular com 9 dígitos após o DDD, ou um telefone fixo válido.');
 
             return;
         }

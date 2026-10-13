@@ -27,8 +27,8 @@ it('separa celular de fixo pela faixa do assinante, não pelo tamanho', function
 });
 
 it('descarta o código do país quando ele vem colado', function () {
-    expect(TelefoneBr::canonico('5567999844366'))->toBe('67999844366')
-        ->and(TelefoneBr::canonico('+55 67 99984-4366'))->toBe('67999844366');
+    expect(TelefoneBr::canonico('5567991234567'))->toBe('67991234567')
+        ->and(TelefoneBr::canonico('+55 67 99123-4567'))->toBe('67991234567');
 });
 
 // Dado de origem externa: o que não tem forma de telefone volta como veio, porque descartar

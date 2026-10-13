@@ -80,6 +80,7 @@
 
             return saida;
         },
+        email: function (v) { return String(v).replace(/\s/g, ''); },
         texto: function (v) { return String(v); }
     };
 
@@ -258,13 +259,13 @@
         // consumir a consulta do plano. Quem recusa nome de uma palavra só é `ComandoSkynet::Nome`.
         { chave: 'nome_busca', label: 'Nome completo pesquisado', maxLength: 120, placeholder: 'Nome e sobrenome', mascara: 'nome', valida: 'nome_busca', largura: 'sm:col-span-2' },
         // As outras duas buscas inversas. Máscara `digitos` no telefone porque o bot quer DDD +
-        // número TUDO JUNTO: mandar `(67) 99984-4366` gasta a consulta para receber "não
+        // número TUDO JUNTO: mandar `(11) 99999-9999` gasta a consulta para receber "não
         // encontrado". O `+55` colado também sai — quem o remove é `ComandoSkynet::Telefone`.
-        { chave: 'telefone', label: 'Telefone pesquisado', inputMode: 'tel', maxLength: 13, placeholder: '67999844366', mascara: 'digitos', valida: 'telefone' },
+        { chave: 'telefone', label: 'Telefone pesquisado', inputMode: 'tel', maxLength: 13, placeholder: '11999999999', mascara: 'digitos', valida: 'telefone' },
         // 🔴 Sem máscara: e-mail tem ponto, hífen, `+` e underline, e qualquer filtro de caractere
         // mutilaria o argumento. `tipo: 'email'` dá o teclado certo no celular; quem recusa
         // endereço inválido é `ComandoSkynet::Email`, de graça, antes de sair.
-        { chave: 'email', label: 'E-mail pesquisado', tipo: 'email', maxLength: 120, placeholder: 'nome@dominio.com', valida: 'email', largura: 'sm:col-span-2' }
+        { chave: 'email', label: 'E-mail pesquisado', tipo: 'email', maxLength: 120, placeholder: 'nome@dominio.com', mascara: 'email', valida: 'email', largura: 'sm:col-span-2' }
     ];
 
     // Índice das chaves de CAMPOS_ALVO. `requisitosDoAlvo` devolve UMA lista (campos do alvo +
@@ -290,7 +291,9 @@
         if (v === '') return false;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
 
-        return v >= DATA_MINIMA && v <= dataHojeIso();
+        var data = new Date(v + 'T12:00:00Z');
+        return !isNaN(data.getTime()) && data.toISOString().slice(0, 10) === v
+            && v >= DATA_MINIMA && v <= dataHojeIso();
     }
 
     // Campos de IDENTIDADE da pessoa física (`advocacia.requisitos_pf`). Fica aqui, e não
@@ -309,7 +312,7 @@
         // asterisco e prende o card aberto até ser preenchido, como antes.
         { chave: 'nome_mae', label: 'Nome da mãe', tipo: 'text', mascara: 'nome', largura: 'sm:col-span-2' },
         { chave: 'nome_pai', label: 'Nome do pai', tipo: 'text', mascara: 'nome', largura: 'sm:col-span-2' },
-        { chave: 'titulo_eleitoral', label: 'Título eleitoral', tipo: 'text', inputMode: 'numeric', mascara: 'digitos', valida: 'titulo_eleitoral' },
+        { chave: 'titulo_eleitoral', label: 'Título eleitoral', tipo: 'text', max: 12, inputMode: 'numeric', placeholder: '12 dígitos', mascara: 'digitos', valida: 'titulo_eleitoral' },
         // Atestado de antecedentes da SSP-SP: o único caso em que a fonte não parte
         // do CPF — é emitida contra o documento de identidade. `genero` tem só dois
         // valores na origem, então é select (chutar gênero cobraria 611 billable).
@@ -532,11 +535,11 @@
             { valor: 'Concubino', label: 'Concubino' },
             { valor: 'Amasiado', label: 'Amasiado' }
         ] },
-        { chave: 'rg', label: 'RG (sem dígito)', tipo: 'text', max: 20 },
+        { chave: 'rg', label: 'RG (sem dígito)', tipo: 'text', max: 20, mascara: 'codigo' },
         // 🔴 Exigido por 20 certidões (11 do TJRS, 9 do TJBA) e é o campo que faltava: sem ele
         // elas ficavam INDISPONÍVEL para todo CPF, porque não havia caminho da tela até o alvo.
         // Curto de propósito — a origem do TJRS aceita 3 caracteres ("SSP"), e a fonte trunca.
-        { chave: 'orgao_expedidor', label: 'Órgão expedidor', tipo: 'text', max: 20 },
+        { chave: 'orgao_expedidor', label: 'Órgão expedidor', tipo: 'text', max: 20, mascara: 'codigo', placeholder: 'Ex.: SSP' },
         // 🔴 O formulário do TJRS NÃO marca a UF do RG como obrigatória, mas o servidor exige:
         // medido em 2026-09-21 no mesmo alvo — sem ela recusa, com ela emite. Sem este campo a
         // fonte devolvia a recusa genérica do tribunal, que o card traduz como "não significa
@@ -594,7 +597,58 @@
         return fn(v) || '';
     }
 
+    // Máscaras visuais; a normalização do payload permanece em mascaraDe.
+    function mascaraEntrada(chave, valor) {
+        var v = String(valor || '');
+        if (chave === 'documento') {
+            if (!/^[\d.\/\-\s]*$/.test(v)) return v;
+            var d = v.replace(/\D/g, '').slice(0, 14);
+            if (d.length <= 11) return d.replace(/^(\d{3})(\d)/, '$1.$2')
+                .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+                .replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4');
+            return d.replace(/^(\d{2})(\d)/, '$1.$2')
+                .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+                .replace(/(\d{2}\.\d{3}\.\d{3})(\d)/, '$1/$2')
+                .replace(/(\/\d{4})(\d)/, '$1-$2');
+        }
+        if (chave === 'telefone') {
+            var numero = v.replace(/\D/g, '');
+            var internacional = /^\s*\+55/.test(v) || (numero.length > 11 && numero.indexOf('55') === 0);
+            if (internacional) numero = numero.slice(2);
+            numero = numero.slice(0, 11);
+            var prefixo = internacional ? '+55 ' : '';
+            if (!numero) return prefixo;
+            if (numero.length <= 2) return prefixo + '(' + numero;
+            var local = numero.slice(2);
+            var corte = local.length > 8 ? 5 : 4;
+            return prefixo + '(' + numero.slice(0, 2) + ') ' + local.slice(0, corte)
+                + (local.length > corte ? '-' + local.slice(corte) : '');
+        }
+        var def = definicaoDe(chave);
+        return mascaraDe(chave)(v).slice(0, (def && (def.maxLength || def.max)) || 200);
+    }
+
+    function aplicarMascaraEntrada(input, chave) {
+        var antes = input.value;
+        var posicao = input.selectionStart;
+        var depois = mascaraEntrada(chave, antes);
+        if (antes === depois) return;
+        input.value = depois;
+        if (posicao !== null && typeof input.setSelectionRange === 'function') {
+            var relevantes = antes.slice(0, posicao).replace(/[^a-zA-Z0-9À-ÿ]/g, '').length;
+            var cursor = 0;
+            while (cursor < depois.length && relevantes > 0) {
+                if (/[a-zA-Z0-9À-ÿ]/.test(depois[cursor])) relevantes--;
+                cursor++;
+            }
+            if (posicao === antes.length) cursor = depois.length;
+            input.setSelectionRange(cursor, cursor);
+        }
+    }
+
     window.CamposConsulta = {
+        mascaraEntrada: mascaraEntrada,
+        aplicarMascaraEntrada: aplicarMascaraEntrada,
         UFS: UFS,
         MASCARAS: MASCARAS,
         CAMPOS_ALVO: CAMPOS_ALVO,
