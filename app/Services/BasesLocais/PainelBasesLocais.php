@@ -1,0 +1,197 @@
+<?php
+
+namespace App\Services\BasesLocais;
+
+use App\Services\Pgfn\DevedoresPgfn;
+use App\Services\Pgfn\OrigemDadosAbertosPgfn;
+use App\Services\Rfb\RepositorioDumpRfb;
+use App\Support\AgendaCargas;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+
+/**
+ * Estado das bases locais (banco `rfb`) para o painel `/app/admin/bases-locais`.
+ *
+ * Lê o que as próprias cargas já gravam — ledger (`pgfn_carga`/`rfb_carga`), view publicada e o
+ * catálogo do Postgres —, sem tabela nova. A versão publicada sai da DEPENDÊNCIA real da view, como
+ * nas classes de sincronização: é o que a busca responde de fato.
+ */
+class PainelBasesLocais
+{
+    /** Carga sem `terminada_em` há mais que isto é considerada interrompida, não "em andamento". */
+    private const HORAS_ANDAMENTO = 6;
+
+    public const BASES = [
+        'pgfn' => [
+            'rotulo' => 'Dívida Ativa (PGFN)',
+            'descricao' => 'Dados abertos trimestrais da PGFN — alimenta a fonte "Dívida Ativa — Lista de Devedores PGFN".',
+            'ledger' => 'pgfn_carga',
+            'versao' => 'trimestre',
+            'prefixo' => 'pgfn_inscricoes_',
+            'view' => 'pgfn_inscricoes',
+            'comando' => 'pgfn:devedores-sync',
+        ],
+        'rfb_socios' => [
+            'rotulo' => 'Sócios (Receita)',
+            'descricao' => 'Quadro societário dos dados abertos do CNPJ — alimenta a participação societária.',
+            'ledger' => 'rfb_carga',
+            'versao' => 'competencia',
+            'prefixo' => 'socios_',
+            'view' => 'socios',
+            'comando' => 'rfb:socios-sync',
+        ],
+        'rfb_contatos' => [
+            'rotulo' => 'Contatos do CNPJ (Receita)',
+            'descricao' => 'E-mails e telefones dos estabelecimentos, dos dados abertos do CNPJ.',
+            'ledger' => 'rfb_carga',
+            'versao' => 'competencia',
+            'prefixo' => 'estabelecimentos_contatos_',
+            'view' => 'estabelecimentos_contatos',
+            'comando' => 'rfb:estabelecimentos-sync',
+        ],
+        'rfb_cnpj_indexavel' => [
+            'rotulo' => 'CNPJs do sitemap (Receita)',
+            'descricao' => 'Lista curada de empresas oferecida ao buscador em /sitemap-empresas.xml.',
+            'ledger' => 'rfb_carga',
+            'versao' => 'competencia',
+            'prefixo' => 'cnpj_indexavel_',
+            'view' => 'cnpj_indexavel',
+            'comando' => 'rfb:cnpj-indexavel-sync',
+        ],
+    ];
+
+    /** @return array<string,string> */
+    public function definicao(string $base): array
+    {
+        return self::BASES[$base] ?? throw new NotFoundHttpException("Base desconhecida: {$base}");
+    }
+
+    /** @return list<array<string,mixed>> */
+    public function bases(): array
+    {
+        return array_map(fn ($base) => $this->estado($base), array_keys(self::BASES));
+    }
+
+    /** @return array<string,mixed> */
+    public function estado(string $base): array
+    {
+        $def = $this->definicao($base);
+        $tabela = $this->tabelaDaView($def['view']);
+        $historico = $this->historico($base);
+        $publicada = $tabela === null ? null : $historico->firstWhere('tabela', $tabela)
+            ?? $this->ledger($base)->where('tabela', $tabela)->orderByDesc('id')->first();
+        $versao = $publicada->{$def['versao']} ?? null;
+        $origem = $this->versaoNaOrigem($base);
+
+        return [
+            'chave' => $base,
+            'rotulo' => $def['rotulo'],
+            'descricao' => $def['descricao'],
+            'comando' => $def['comando'],
+            'versao' => $versao,
+            'versao_rotulo' => $this->rotuloVersao($base, $versao),
+            'publicada' => $publicada,
+            'tamanho' => $tabela !== null ? $this->tamanho($tabela) : null,
+            'origem' => $origem,
+            'origem_rotulo' => $this->rotuloVersao($base, $origem),
+            'desatualizada' => $origem !== null && $versao !== null && strcmp($origem, $versao) > 0,
+            'ultima' => $historico->first(),
+            'historico' => $historico,
+            'em_andamento' => $this->emAndamento($base),
+            'proxima' => AgendaCargas::proxima($base)->setTimezone('America/Sao_Paulo'),
+        ];
+    }
+
+    public function emAndamento(string $base): bool
+    {
+        return $this->ledger($base)
+            ->whereNull('terminada_em')
+            ->where('iniciada_em', '>', now()->subHours(self::HORAS_ANDAMENTO))
+            ->exists();
+    }
+
+    /** `2026_trimestre_02` → `06/2026`; `2026-08` → `08/2026`. */
+    public function rotuloVersao(string $base, ?string $versao): ?string
+    {
+        if ($versao === null) {
+            return null;
+        }
+
+        if ($base === 'pgfn') {
+            return DevedoresPgfn::posicao($versao) ?? $versao;
+        }
+
+        return preg_match('/^(\d{4})-(\d{2})$/', $versao, $m) ? "{$m[2]}/{$m[1]}" : $versao;
+    }
+
+    /**
+     * Versão mais nova publicada pela ORIGEM. É rede (PGFN por HEAD, RFB por WebDAV), então vai para
+     * o cache por 1 h e falha calada: a tela diz "não verificado", nunca derruba o painel.
+     */
+    public function versaoNaOrigem(string $base): ?string
+    {
+        return Cache::remember("bases-locais:origem:{$base}", 3600, function () use ($base) {
+            try {
+                return $base === 'pgfn'
+                    ? app(OrigemDadosAbertosPgfn::class)->ultimoTrimestre()
+                    : app(RepositorioDumpRfb::class)->ultimaCompetencia();
+            } catch (\Throwable) {
+                return null;
+            }
+        });
+    }
+
+    /** @return \Illuminate\Support\Collection<int, object> */
+    private function historico(string $base)
+    {
+        return $this->ledger($base)->orderByDesc('id')->limit(5)->get()->map(function ($c) {
+            $c->iniciada_em = $c->iniciada_em ? CarbonImmutable::parse($c->iniciada_em)->setTimezone('America/Sao_Paulo') : null;
+            $c->terminada_em = $c->terminada_em ? CarbonImmutable::parse($c->terminada_em)->setTimezone('America/Sao_Paulo') : null;
+            $c->minutos = $c->iniciada_em && $c->terminada_em ? (int) round($c->iniciada_em->diffInSeconds($c->terminada_em) / 60) : null;
+
+            return $c;
+        });
+    }
+
+    private function ledger(string $base): \Illuminate\Database\Query\Builder
+    {
+        $def = $this->definicao($base);
+        $query = DB::connection('rfb')->table($def['ledger']);
+
+        // `rfb_carga` é compartilhado por sócios e contatos: o que separa as duas é o nome do snapshot.
+        if ($def['ledger'] === 'rfb_carga') {
+            $query->where('tabela', 'like', $def['prefixo'].'%');
+        }
+
+        return $query;
+    }
+
+    private function tabelaDaView(string $view): ?string
+    {
+        $linha = DB::connection('rfb')->selectOne(<<<'SQL'
+            select c.relname as tabela
+            from pg_depend d
+            join pg_rewrite r on r.oid = d.objid
+            join pg_class v on v.oid = r.ev_class and v.relname = ?
+                and v.relnamespace = to_regnamespace(current_schema())
+            join pg_class c on c.oid = d.refobjid and c.relkind in ('r', 'u')
+            where d.classid = 'pg_rewrite'::regclass and d.refclassid = 'pg_class'::regclass
+            limit 1
+        SQL, [$view]);
+
+        return $linha->tabela ?? null;
+    }
+
+    /** Bytes da tabela publicada com índices — leitura do catálogo, não varre dado. */
+    private function tamanho(string $tabela): ?int
+    {
+        $linha = DB::connection('rfb')->selectOne(
+            'select pg_total_relation_size(c.oid) as b from pg_class c where c.relname = ? and c.relnamespace = to_regnamespace(current_schema())',
+            [$tabela],
+        );
+
+        return isset($linha->b) ? (int) $linha->b : null;
+    }
+}
