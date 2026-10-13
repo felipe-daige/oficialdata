@@ -847,6 +847,9 @@ return [
         'onr_mapa_registro' => 'onr',
         'registradores_matricula' => 'onr',
         'registradores_certidao' => 'onr',
+        // Caminhos próprios do RI Digital: o card leva a chave que RODOU, então a marca é a mesma da vendida.
+        'registradores_matricula_direta' => 'onr',
+        'registradores_certidao_direta' => 'onr',
         // A Pesquisa Prévia sai do MESMO ONR que as três acima (é o serviço 6 do PNB, contra o
         // mesmo balcão), e ficava sem marca no card só porque a chave nunca foi mapeada aqui.
         'pesquisa_previa_bens' => 'onr',

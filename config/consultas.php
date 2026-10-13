@@ -1987,8 +1987,16 @@ return [
     // `registradores/*` ficam INDISPONÍVEL (não chamam, não cobram, não protocolam pedido pago).
     'registradores' => [
         'direta' => [
-            'protocolo' => ['matricula' => (bool) env('CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO', false)],
+            'protocolo' => [
+                'matricula' => (bool) env('CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO', false),
+                // F4: pedido próprio da certidão de inteiro teor. Desligado até ligar em modo vigiado
+                // (docs/provedores/onr/pedido-proprio-certidao-plano.md); o robô tem portão próprio.
+                'certidao' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDAO_DIRETA_PROTOCOLO', false),
+            ],
             'matricula' => ['cadencia_minutos' => [1, 2, 5, 10, 30], 'max_verificacoes' => 48],
+            // Modo vigiado da F4: quantos pedidos de certidão podem entrar pelo caminho próprio, no
+            // total. Cheio, a emissão fica na revenda ANTES de qualquer ato — não é fallback de falha.
+            'certidao' => ['limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDAO_LIMITE_PEDIDOS', 1)],
         ],
         'login' => env('CONSULTAS_REGISTRADORES_LOGIN'),
         'senha' => env('CONSULTAS_REGISTRADORES_SENHA'),

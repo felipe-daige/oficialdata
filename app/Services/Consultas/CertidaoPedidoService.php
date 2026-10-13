@@ -66,6 +66,16 @@ class CertidaoPedidoService
             return app(\App\Services\Consultas\Cartorio\MatriculaOnrPedidoService::class)->ativar(
                 $intencao, $userId, $loteId, (string) ($etapa1Data['numero_pedido'] ?? ''));
         }
+        if ($fonte instanceof \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoDiretaFonte
+            && isset($etapa1Data['_pedido_certidao_id'])) {
+            $intencao = CertidaoPedido::findOrFail((int) $etapa1Data['_pedido_certidao_id']);
+            if ($intencao->alvo_tipo !== $alvoTipo || (int) $intencao->{$alvoTipo.'_id'} !== $alvoId) {
+                throw new \LogicException('Intenção de certidão pertence a outro alvo.');
+            }
+
+            return app(\App\Services\Consultas\Cartorio\CertidaoOnrPedidoService::class)->ativar(
+                $intencao, $userId, $loteId, (string) ($etapa1Data['numero_pedido'] ?? ''));
+        }
         $correlacao = $fonte->extrairCorrelacao($etapa1Data);
         if ($correlacao === []) {
             return null;

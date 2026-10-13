@@ -37,6 +37,9 @@ class RpaClient
         '/onr/certidao/listagem',
         '/onr/certidao/documento',
         '/onr/certidao/medir-pedido',
+        '/onr/certidao/preparar',
+        '/onr/certidao/pedido',
+        '/onr/certidao/do-dia',
         '/onr/vm/listagem',
         '/onr/vm/documento',
         '/onr/vm/preparar',
@@ -92,6 +95,9 @@ class RpaClient
         '/jucesp/socio-empresas' => ['CAPTCHA_PENDENTE'],
         '/onr/vm/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO',
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
+            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'],
+        '/onr/certidao/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO', 'NAO_ENVIADO',
+            'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CREDITO_INDISPONIVEL',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'],
     ];
 
@@ -226,6 +232,39 @@ class RpaClient
     public function riVmPreparar(array $imovel): array
     {
         return $this->chamar('post', '/onr/vm/preparar', $imovel, 180);
+    }
+
+    /**
+     * Pedido próprio da certidão (F4), parte GRATUITA: o nó anda o assistente do RI Digital até a
+     * confirmação e devolve `emolumento`, `saldo`, `cns`, `credito_disponivel` e `pedido_permitido`.
+     *
+     * @param  array{uf: string, municipio: string, cartorio: string|int, matricula: string}  $imovel
+     * @return array<string, mixed>
+     */
+    public function riCertidaoPreparar(array $imovel): array
+    {
+        return $this->chamar('post', '/onr/certidao/preparar', $imovel, 180);
+    }
+
+    /** Ato pago e não idempotente da certidão. Chave e intenção precisam existir ANTES desta chamada. */
+    public function riCertidaoPedido(array $pedido): array
+    {
+        if (! config('consultas.registradores.direta.protocolo.certidao', false)) {
+            return ['estado' => 'PROTOCOLO_DESLIGADO'];
+        }
+
+        return $this->chamar('post', '/onr/certidao/pedido', $pedido, 300);
+    }
+
+    /**
+     * Protocolos de certidão do dia `$dia` (AAAAMMDD, padrão: hoje em São Paulo) na serventia `$cns`,
+     * pela listagem — leitura que reconcilia pedido próprio ambíguo. Não protocola, não gasta.
+     *
+     * @return array<string, mixed>
+     */
+    public function riCertidaoDoDia(string $cns, ?string $dia = null): array
+    {
+        return $this->chamar('post', '/onr/certidao/do-dia', array_filter(['cns' => $cns, 'dia' => $dia]), 90);
     }
 
     /** Ato não idempotente no portal. Chave e intenção precisam existir ANTES desta chamada. */

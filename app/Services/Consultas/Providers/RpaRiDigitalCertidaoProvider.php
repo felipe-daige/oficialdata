@@ -47,6 +47,9 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
 {
     public const SLUG_CONFERIR = 'ri/certidao/conferir';
 
+    /** F4: o pedido próprio (ato pago), servido pelo `CertidaoOnrPedidoService`. */
+    public const SLUG_PEDIR = 'ri/certidao/pedir';
+
     /** Prefixo do "ainda não há documento" — a fonte direta o reconhece em `etapa2AindaProcessando()`. */
     public const EM_ABERTO = 'RI_EM_ABERTO';
 
@@ -75,6 +78,10 @@ class RpaRiDigitalCertidaoProvider implements ConsultaProvider
 
     public function consultar(string $slug, array $params): RespostaProvider
     {
+        if ($slug === self::SLUG_PEDIR) {
+            return app(\App\Services\Consultas\Cartorio\CertidaoOnrPedidoService::class)->pedir($params);
+        }
+
         $protocolo = $this->normalizar((string) ($params['protocolo'] ?? ''));
 
         if ($slug !== self::SLUG_CONFERIR) {
