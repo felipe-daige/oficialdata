@@ -16,9 +16,11 @@
 #                                      diverge dela: falta o bloco `pje`, entre outros)
 #   src/onr/login.js                → da árvore (login por certificado, commit d4636266)
 #   src/onr/pnb.js                  → da árvore + paralelismo/margem/backoff
-#   src/onr/ridigital/*             → da árvore (robôs de matrícula/certidão do RI Digital: só LEEM
-#                                      "Meus pedidos", nunca pedem nem pagam). Os testes e as fixtures
-#                                      (testes/ridigital-*.test.js, testes/fixtures/) rodam no build.
+#   src/onr/ridigital/*             → da árvore (robôs de matrícula/certidão do RI Digital: leem
+#                                      "Meus pedidos"; o pedido próprio só sai atrás dos portões
+#                                      RPA_ONR_VM_PERMITIR_PEDIDO e RPA_ONR_CERTIDAO_PERMITIR_PEDIDO).
+#                                      Os testes e as fixtures (testes/ridigital-*.test.js,
+#                                      testes/fixtures/) rodam no build.
 FROM felipedaige/oficialdata:rpa-20260923-a-amostra-amd64
 
 USER root

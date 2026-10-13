@@ -1,0 +1,180 @@
+---
+status: em-andamento
+atualizado: 2026-10-13
+owner: OficialData
+tags: [provedor, onr, ridigital, rpa, certidao, plano, f4]
+---
+
+# Pedido próprio da certidão de inteiro teor (F4) — plano
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** o pedido da certidão de inteiro teor passa a sair pelo NOSSO robô no RI Digital (nó `rpa-onr`, conta PJ), entregue **desligado** e ligado em **modo vigiado**: no máximo N pedidos próprios (padrão 1), alerta à equipe a cada tentativa, desligamento sem deploy.
+
+**Architecture:** o robô ganha `POST /onr/certidao/preparar` (gratuito: anda o assistente até a confirmação e devolve valor, saldo e CNS) e `POST /onr/certidao/pedido` (o ato pago: intenção durável em disco antes do 1º clique pago, nunca repetido). O Laravel ganha `CertidaoOnrPedidoService` (intenção em `certidao_pedidos` antes do HTTP, cotação conferida, protocolo antes de qualquer efeito), a direta `registradores_certidao_direta` passa a protocolar quando `protocoloPronto()` e o limite vigiado deixam, e a reconciliação de pedido ambíguo lê a listagem própria. A conferência (F1) não muda.
+
+**Tech Stack:** Node 20 + puppeteer-core no `rpa-onr` (fetch + DOMParser na página, testes `node:test` no build); PHP 8.3 / Laravel 12 (Pest no `oficialdata-app-test-1`, banco `oficialdata_test_ridigital`).
+
+**Spec:** [`robos-matricula-certidao.md`](robos-matricula-certidao.md) — §1 (sem fallback automático), §3.1 (regras do ato pago), §4.3 (idempotência e reconciliação), §8 (F4).
+
+## Global Constraints
+
+- R$ 0 até o primeiro pedido real de cliente: testes com fakes; medição só até a confirmação, nunca o botão que paga.
+- Portões desligados por padrão: `RPA_ONR_CERTIDAO_PERMITIR_PEDIDO=false` (robô) e `CONSULTAS_REGISTRADORES_CERTIDAO_DIRETA_PROTOCOLO=false` (Laravel).
+- Limite vigiado: `CONSULTAS_REGISTRADORES_CERTIDAO_LIMITE_PEDIDOS=1` (pedidos próprios abertos no total; acima dele a emissão volta para a revenda ANTES de qualquer ato — não é fallback de falha).
+- Sem fallback automático depois de falha (spec §1): ato ambíguo nunca é repetido, nem pela InfoSimples; só a listagem decide.
+- Teto por pedido: o `RPA_ONR_TETO_EMOLUMENTO` de sempre (150).
+- Contrato de venda inalterado: mesma chave `registradores_certidao`, preço, card, API e webhook.
+- Rotas do RI fora do disjuntor da pesquisa prévia (`RpaClient::ROTAS_ONR_FORA_DO_DISJUNTOR`); rota de leitura nunca loga.
+- Publicar o `rpa-onr` só de código commitado (`git archive HEAD:docker/rpa-onr`), letra de imagem em sequência; working tree é produção (commit só dos próprios trechos).
+
+## Review Focus
+
+1. **Clique pago repetido** (retry, HTTP perdido, worker morto no meio): a intenção em disco e em `certidao_pedidos` existe ANTES do 1º POST que pode debitar; mesma chave → `JA_EXISTE`/`AMBIGUO`, nunca outro ato.
+2. **Pedido do mesmo dia na serventia** (inclusive um que a revenda fez): a listagem do dia com o CNS da serventia bloqueia (`JA_EXISTE_NA_ORIGEM`); quem decide adotar é o Laravel.
+3. **Cotação divergente** (preço da confirmação ≠ preço cotado ao cliente): recusa antes do ato, sem cobrar.
+4. **Limite vigiado mudando a rota de um pedido já começado**: `aplicavelPara()` é pegajoso por escopo — pedido com intenção continua na direta mesmo com o limite cheio.
+5. **Tela que mudou** (passo inesperado, opção ausente, mais de um item no carrinho): `LAYOUT_DESCONHECIDO` antes do ato; depois do ato, `AMBIGUO` e reconciliação.
+
+---
+
+## O assistente de pedido — medido em 2026-10-13 (R$ 0)
+
+Medição pela rota `POST /onr/certidao/medir-pedido` (imagens `onr-o` a `onr-s`), conta PJ, só até a
+confirmação. Telas redigidas em `storage/app/private/rpa/ridigital/{espiar,medir-pedido}/`.
+
+- **Entrada:** `CertidaoDigital/Default.aspx` ("+ Novo Pedido") carrega o assistente num iframe
+  (`#framePage` → `CertidaoDigital/Formulario.aspx`). Postbacks WebForms completos (sem UpdatePanel), um
+  `form1`. Cada GET do `Formulario.aspx` recomeça do passo 1 e o carrinho não acumula entre visitas
+  (2 medições seguidas até a confirmação: 1 item cada).
+- **1 · Estado:** `Estado:txtEstado` = `"<id>|<nome>"` + `Estado:btnClick`. Ids do mapa: AC 1, AL 2,
+  **AM 3, AP 4** (ordem diferente da VM), BA 5, CE 6, DF 7, ES 8, GO 9, MA 10, MG 11, MS 12, MT 13,
+  PA 14, PB 15, PE 16, PI 17, PR 18, RJ 19, RN 20, RO 21, RR 22, RS 23, SC 24, SE 25, SP 26, TO 27.
+- **2 · Condições:** `Contrato:ckbConcordar=on` + `Contrato:btnGoNext`.
+- **3 · Cartório:** postback `__EVENTTARGET=Cartorio$ddlCidade` com `Cartorio:ddlCidade=<id>` (Dourados
+  1581, Jaraguá do Sul 1091) → `Cartorio:ddlCartorio` ("01º - DOURADOS" 2392, "02º - DOURADOS" 11415,
+  "01º - JARAGUÁ DO SUL" 1897) → `Cartorio:btnGoNext`. Pular o postback da cidade não passa.
+- **4 · Solicitação:** postback `TipoCertidao$ddlPedidoPor` com `TipoCertidao:ddlTipoCertidao=3`
+  ("Matrícula - Inteiro Teor") e `TipoCertidao:ddlPedidoPor=4` ("Nº de Matrícula/CNM"; 9 = Endereço) →
+  `TipoCertidao:btnGoNext` → tela das matrículas: `PorMatriculaComComplemento:hdnIDCartorio` = **CNS da
+  serventia** (`062661` no 1º RI de Dourados); números em `hdnTags` (vírgula; até 7 dígitos, ou CNM de
+  16 começando pelo CNS) → `PorMatriculaComComplemento:btnGoNext`. Prazo exibido: "4 horas úteis".
+- **5 · Confirmação:** grade `Confirmacao_gdvConfirmacao` com 1 linha por certidão (Nº, "01º -
+  DOURADOS - MS", "Matrícula - Inteiro Teor", "Nº de Matrícula/CNM: 19097", "4 Hora(s) útel(eis)",
+  "R$ 57,57") e o Total; `Confirmacao:ddlTipoFinalidade` (1 jurídico-econômica · 2 investigação sobre
+  o imóvel · 3 processos · 4 titular de direito real · 5 não declarar); "Créditos: R$ 38,01" no
+  cabeçalho. Botões: `Confirmacao:btnAdicionarNovaCertidao`, `Confirmacao:btnCancelarPedido` e
+  `Confirmacao:btnConcluirPedido` (**`type=button`, `disabled` vindo do servidor**). Formas de pagamento
+  por postback: `Confirmacao$BtnPix`, `$btnBoletoBancario`, `$btnCartaoCreditoSipe` e — **só quando os
+  créditos cobrem o total** (medido em Jaraguá do Sul, R$ 34,65 contra R$ 38,01) —
+  `Confirmacao$btnSaldoCreditos`. Script da página: `redirecionarSaldoInsuficiente()`.
+- **Não medido (exigiria gastar):** o que `btnSaldoCreditos` devolve e como o "Concluir Pedido" envia
+  depois dele; a tela 6 (Protocolo). O robô trata o par como o ato pago: intenção durável antes do
+  primeiro dos dois, nunca repetido, e o protocolo `P\d{11}D` lido da resposta ou, sem ele, só pela
+  listagem do dia.
+- **Preço:** a confirmação traz o emolumento real (Dourados R$ 57,57 = o do #85; Jaraguá R$ 34,65,
+  contra R$ 33,82 na tabela de 25/09) — é ele que se confere contra a cotação.
+
+---
+
+### Task 1: robô — preparar e protocolar no assistente
+
+**Files:**
+- Create: `docker/rpa-onr/src/onr/ridigital/certidao-formulario.js`
+- Test: `docker/rpa-onr/testes/ridigital-certidao-formulario.test.js`
+
+**Interfaces:**
+- Produces: `UFS_CERTIDAO` (mapa UF → id do mapa); `lerConfirmacaoCertidao(texto, html)` (puro: itens,
+  total, créditos, finalidades, botões e formas de pagamento da tela 5);
+  `validarConfirmacaoCertidao(tela, alvo)` → `{ saldo, emolumento, cns, credito_disponivel }` ou
+  `FalhaRpa(FORMA_INESPERADA, 'LAYOUT_DESCONHECIDO: …')`; `finalidadeCertidao(alvo)` (1→1, 2→2, 3→4,
+  padrão 2); `prepararFormularioCertidao(page, alvo)` → `{ saldo, emolumento, cns, credito_disponivel,
+  finalidades, url, tela }` (R$ 0); `protocolarFormularioCertidao(page, alvo, tela)` → `string|null`
+  (protocolo `P\d{11}D` ou `null`; os dois POSTs pagos).
+
+- [ ] Testes puros sobre HTML no formato medido: 1 item e total iguais; 2 itens → recusa; cartório,
+  tipo, matrícula ou total divergentes → recusa; créditos ilegíveis → recusa; `btnSaldoCreditos`
+  ausente → `credito_disponivel: false`; finalidade fora da lista → recusa; `UFS_CERTIDAO.AM === 3`.
+- [ ] Implementar a cadeia de POSTs (estado → condições → cidade → cartório → tipo/pedido por →
+  matrículas → confirmação) com uma exigência por passo (controle esperado presente, opção única por
+  nome normalizado/ordinal), sem eval e sem clique.
+- [ ] `protocolarFormularioCertidao`: exige tela de confirmação reconferida; POST de
+  `Confirmacao$btnSaldoCreditos` com a finalidade; exige "Concluir Pedido" habilitado e total igual;
+  envia (submit por nome, ou o `__doPostBack` do `onclick` quando houver); lê `P\d{11}D` da resposta.
+
+### Task 2: robô — o ato pago, a listagem do dia e as rotas
+
+**Files:**
+- Create: `docker/rpa-onr/src/onr/ridigital/certidao-ato.js`, `certidao-estado.js`, `certidao-dia.js`,
+  `certidao-pedido.js`
+- Modify: `docker/rpa-onr/src/servidor.js` (rotas), `docker-compose.yml` (env do portão)
+- Test: `docker/rpa-onr/testes/ridigital-certidao-pedido.test.js`
+
+**Interfaces:**
+- Produces: `executarAtoCertidao(alvo, d)` → estados `PROTOCOLADO {protocolo, saldo_antes,
+  saldo_depois, emolumento_debitado}` · `JA_EXISTE` · `JA_EXISTE_NA_ORIGEM {protocolos}` · `AMBIGUO` ·
+  `SEM_SALDO` · `COTACAO_DIVERGENTE` · `TETO_EXCEDIDO` · `CREDITO_INDISPONIVEL` · `PEDIDO_INVALIDO` ·
+  `CHAVE_DIVERGENTE` · `PROTOCOLO_DESLIGADO`; `estadoPedidosCertidao(raiz)` (intenção por chave + reserva
+  por imóvel **do dia**); `pedidosDoDia(tabelas, { cns, dia })` → protocolos da serventia no dia;
+  `pedirCertidao(page, alvo)`; `pedidoCertidaoPermitido()`.
+- Rotas: `POST /onr/certidao/preparar` (leitura, abandonável) e `POST /onr/certidao/pedido` (portão,
+  não abandonável, `emFila`).
+
+- [ ] Testes com fakes (nenhum emolumento): portão desligado; chave inválida; mesma chave com e sem
+  protocolo; serventia com pedido do dia; cotação divergente; teto; sem saldo; crédito indisponível;
+  reserva perdida para outra chave; exceção no clique → `AMBIGUO` com intenção gravada e reconciliação
+  por listagem que acha 1 protocolo novo; protocolo gravado antes da leitura de saldo.
+- [ ] `pedidosDoDia` sobre a fixture da listagem real (`ridigital-certidao-listagem.json`): CNS no 3º
+  bloco do Número Registral, dia no 1º.
+- [ ] Rotas + `RPA_ONR_CERTIDAO_PERMITIR_PEDIDO: ${RPA_ONR_CERTIDAO_PERMITIR_PEDIDO:-false}` no compose.
+
+### Task 3: Laravel — serviço do pedido, direta, motor e reconciliação
+
+**Files:**
+- Create: `app/Services/Consultas/Cartorio/CertidaoOnrPedidoService.php`,
+  `app/Services/Consultas/Cartorio/ReconciliacaoCertidaoOnr.php`, `app/Jobs/AcompanharCertidaoOnrJob.php`
+- Modify: `config/consultas.php`, `app/Services/Rpa/RpaClient.php`,
+  `app/Services/Consultas/Providers/RpaRiDigitalCertidaoProvider.php`,
+  `app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoDiretaFonte.php`,
+  `app/Services/Consultas/CertidaoPedidoService.php`
+- Test: `tests/Feature/Advocacia/RiDigitalPedidoCertidaoTest.php`
+
+**Interfaces:**
+- Consumes: as rotas da Task 2 (`riCertidaoPreparar(array)`, `riCertidaoPedido(array)`).
+- Produces: `CertidaoOnrPedidoService::pedir(array $params): RespostaProvider`, `::confirmar()`,
+  `::ativar()`, `::escopoDe(array $params): ?string`, `::pedidosProprios(): int`; direta com
+  `protocoloPronto()` (liberação + `protocolo.certidao`), `aplicavelPara()` (limite pegajoso por escopo),
+  `slug() = 'ri/certidao/pedir'`, `params()`, `reconciliarPedido()`; motor adota `_pedido_certidao_id`.
+
+- [ ] Testes (Http::fake, sem chamada real): portões; intenção antes do HTTP; cotação/saldo/crédito
+  recusados antes do ato; `PROTOCOLADO` → protocolo gravado, custo no ledger, registro do cartório;
+  `AMBIGUO` → nunca pede de novo e agenda o acompanhamento; limite vigiado (1º pedido na direta, 2º na
+  revenda, retry do 1º continua na direta); alerta à equipe a cada tentativa; reconciliação por CNS+dia
+  adota só protocolo único e sem dono.
+
+### Task 4: publicar desligado, documentar e entregar o "como ligar"
+
+**Files:**
+- Modify: `docker-compose.yml` (imagem), `docs/provedores/onr/robos-matricula-certidao.md` (§3.1 e
+  §8), `docs/provedores/onr/README.md`, `docs/provedores/onr/smokes.md`, `docs/backlog.md`
+
+- [ ] Imagem nova só do HEAD, testes do build verdes, fila livre, `up -d --no-deps rpa-onr`, saúde.
+- [ ] Conferir em produção: `/onr/certidao/pedido` responde `PROTOCOLO_DESLIGADO`; `protocoloPronto()`
+  falso; `/onr/certidao/preparar` gratuito devolve valor e saldo de um alvo real (R$ 0).
+- [ ] Runbook "ligar / acompanhar / desligar" no README do ONR.
+
+## Ligar, acompanhar e desligar (modo vigiado)
+
+1. **Pré-requisito:** créditos na conta ONR acima do emolumento (em 13/10/2026: R$ 38,01; Dourados
+   pede R$ 57,57). Sem isso nem a revenda consegue pedir.
+2. **Ligar:** `RPA_ONR_CERTIDAO_PERMITIR_PEDIDO=true` (recriar só o `rpa-onr`, fila livre) e
+   `CONSULTAS_REGISTRADORES_CERTIDAO_DIRETA_PROTOCOLO=true` (`config:cache` em app/worker/scheduler +
+   `queue:restart` + conferir PID). `..._LIMITE_PEDIDOS=1` deixa só UM pedido sair pelo robô.
+3. **Acompanhar:** alerta à equipe na tentativa; card do lote; `certidao_pedidos` com
+   `correlacao.certidao_escopo`; disco do nó em `/estado/onr/certidao/pedidos/`.
+4. **Desligar:** qualquer um dos dois portões em `false`. O limite cheio já devolve os pedidos novos à
+   revenda sozinho.
+
+## Log
+
+- 2026-10-13 — Plano escrito sobre a medição do assistente (R$ 0, imagens `onr-o`..`onr-s`).

@@ -50,6 +50,8 @@ import { prepararFormularioVm } from './onr/ridigital/vm-formulario.js';
 import { prazoVm } from './onr/ridigital/vm-prazo.js';
 import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { medirPedidoCertidao, validarPassos as validarPassosMedicao } from './onr/ridigital/certidao-medir.js';
+import { prepararFormularioCertidao } from './onr/ridigital/certidao-formulario.js';
+import { pedirCertidao, pedidoCertidaoPermitido } from './onr/ridigital/certidao-pedido.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
 import { baixarAnexo } from './onr/ridigital/download.js';
 import { listar as listarRiDigital } from './onr/ridigital/listagem.js';
@@ -318,6 +320,26 @@ const rotas = {
         await restaurarSessao(page);
         return medirPedidoCertidao(page, { passos });
       })));
+  },
+
+  // Pedido próprio da CERTIDÃO (F4, docs/provedores/onr/pedido-proprio-certidao-plano.md). Preparo:
+  // anda o assistente até a confirmação — R$ 0, nada que gaste é enviado — e devolve valor, saldo,
+  // CNS e se os créditos cobrem. Leitura: pode ser abandonada.
+  'POST /onr/certidao/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-certidao-preparar', () =>
+    seNaoAbandonada(req, 'ri-certidao-preparar', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      const p = await prazoVm(() => prepararFormularioCertidao(page, corpo), 85000);
+      return { estado: 'SUCESSO', saldo: p.saldo, emolumento: p.emolumento, cns: p.cns, credito_disponivel: p.credito_disponivel,
+        finalidades: p.finalidades, pedido_permitido: pedidoCertidaoPermitido() };
+    }))),
+  // O ATO pago da certidão, atrás do portão RPA_ONR_CERTIDAO_PERMITIR_PEDIDO. Não é abandonado depois
+  // que o cliente HTTP desconecta: intenção e protocolo seguem duráveis em disco.
+  'POST /onr/certidao/pedido': async (corpo) => {
+    if (!pedidoCertidaoPermitido()) return { estado: 'PROTOCOLO_DESLIGADO' };
+    return emFila(contaOnr(), 'ri-certidao-pedido', () => comPagina(async (page) => {
+      await restaurarSessao(page);
+      return pedirCertidao(page, corpo);
+    }));
   },
 
   'POST /onr/vm/listagem': async (corpo, req) => emFila(contaOnr(), 'vm-listagem', () =>

@@ -760,6 +760,7 @@ services:
       RPA_ONR_TETO_EMOLUMENTO: ${RPA_ONR_TETO_EMOLUMENTO:-150}
       RPA_ONR_PAGINAS_PARALELAS: ${RPA_ONR_PAGINAS_PARALELAS:-4}
       RPA_ONR_VM_PERMITIR_PEDIDO: ${RPA_ONR_VM_PERMITIR_PEDIDO:-false}
+      RPA_ONR_CERTIDAO_PERMITIR_PEDIDO: ${RPA_ONR_CERTIDAO_PERMITIR_PEDIDO:-false}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/vivo').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
