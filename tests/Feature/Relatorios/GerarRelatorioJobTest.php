@@ -246,3 +246,47 @@ it('busca as datas do protesto só quando o resumo deu positivo', function (stri
     'positivo busca as datas' => ['Positiva', true],
     'nada consta não busca' => ['Negativa', false],
 ]);
+
+// Trilha do passo 4: o motivo de cada abertura é gravado junto do mapa de processos.
+it('grava por que a etapa de processos abriu cada UF', function () {
+    // O TRF4 do PR fica fora de `todasAsChavesDoR1()`; aqui ele precisa contar como disponível.
+    $composicao = app(ComposicaoEssencial::class)->comDisponiveis(array_merge(todasAsChavesDoR1(), config('relatorios.trf_processos.PR')));
+    app()->instance(ComposicaoEssencial::class, $composicao);
+    $pedido = relJobPedido([
+        'etapa' => 'processos',
+        'ufs' => ['SP', 'PR'],
+        'composicao' => ['principal' => [
+            'SP' => ['certidao_tjsp_civel', 'certidao_tjsp_falencias', 'certidao_trf', 'protestos_resumo'],
+        ]],
+        'dados_identificacao' => ['uf' => 'SP'],
+    ]);
+    relJobLote($pedido, 'principal', [
+        'certidao_tjsp_civel' => ['status' => 'Positiva'],
+        'certidao_tjsp_falencias' => ['status' => 'Negativa'],
+        'certidao_trf' => ['status' => 'Positiva'],
+        'protestos_resumo' => ['status' => 'Positiva', 'nada_consta' => false, 'total_titulos' => 2],
+    ]);
+
+    $motivo = relJobRodar($pedido)->composicao['processos_motivo'];
+
+    expect($motivo)
+        ->toContain(['uf' => 'SP', 'tipo' => 'certidao', 'fontes' => ['certidao_tjsp_civel'], 'situacoes' => ['positiva']])
+        ->toContain(['uf' => 'PR', 'tipo' => 'sem_certidao'])
+        ->toContain(['uf' => null, 'tipo' => 'federal', 'fontes' => ['certidao_trf'], 'situacoes' => ['positiva']])
+        ->toContain(['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']])
+        ->toHaveCount(4);
+});
+
+it('grava motivo vazio quando todas as certidões saem negativas', function () {
+    $pedido = relJobPedido([
+        'etapa' => 'processos',
+        'composicao' => ['principal' => ['SP' => ['certidao_tjsp_civel', 'certidao_tjsp_falencias']]],
+        'dados_identificacao' => ['uf' => 'SP'],
+    ]);
+    relJobLote($pedido, 'principal', [
+        'certidao_tjsp_civel' => ['status' => 'Negativa'],
+        'certidao_tjsp_falencias' => ['status' => 'Negativa'],
+    ]);
+
+    expect(relJobRodar($pedido)->composicao['processos_motivo'])->toBe([]);
+});

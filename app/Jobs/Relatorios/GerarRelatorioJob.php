@@ -358,9 +358,11 @@ class GerarRelatorioJob implements ShouldQueue
 
         if (! array_key_exists('processos', $comp)) {
             $dados = $this->dadosDosLotes($pedido->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL), $pedido);
-            $mapa = $this->processosAPedir($pedido, $dados, $composicao, $leitor);
+            ['mapa' => $mapa, 'motivo' => $motivo] = $this->processosAPedir($pedido, $dados, $composicao, $leitor);
 
             $comp['processos'] = $mapa;
+            // Lido pela trilha do passo 4: o cliente vê POR QUE a etapa cresceu.
+            $comp['processos_motivo'] = $motivo;
             $pedido->update(['composicao' => $comp]);
 
             foreach ($mapa as $uf => $fontes) {
@@ -405,32 +407,43 @@ class GerarRelatorioJob implements ShouldQueue
 
     /**
      * §4.3: processos só onde a certidão do tribunal não saiu negativa — e nas UFs que não têm
-     * certidão online, onde a pesquisa processual É a evidência.
+     * certidão no relatório, onde a pesquisa processual É a evidência.
      *
-     * @return array<string, list<string>> UF => fontes processuais
+     * O motivo de cada abertura sai junto, para a trilha do passo 4. Só registra o que de fato
+     * abriu lote; `situacoes` guarda o que o leitor disse, porque "não saiu negativa" inclui "não
+     * respondeu" e a frase na tela precisa dizer qual foi.
+     *
+     * @return array{mapa: array<string, list<string>>, motivo: list<array<string, mixed>>}
      */
     private function processosAPedir(RelatorioPedido $pedido, array $dados, ComposicaoEssencial $composicao, LeitorResultados $leitor): array
     {
         $tipo = $pedido->tipo_pessoa;
         $mapa = [];
+        $motivo = [];
         $ufs = (array) $pedido->ufs;
 
         foreach ($ufs as $uf) {
             $certidoes = array_merge(...array_values($composicao->certidoesTj($uf, $tipo) ?: [[]]));
-            $rodar = $certidoes === [];
+            $naoNegativas = [];
             foreach ($certidoes as $chave) {
-                if ($leitor->situacao($dados, $chave) !== LeitorResultados::NEGATIVA) {
-                    $rodar = true;
+                $situacao = $leitor->situacao($dados, $chave);
+                if ($situacao !== LeitorResultados::NEGATIVA) {
+                    $naoNegativas[$chave] = $situacao;
                 }
             }
+            $rodar = $certidoes === [] || $naoNegativas !== [];
             if ($rodar && ($fontes = $composicao->processosDaUf($uf, $tipo)) !== []) {
                 $mapa[$uf] = $fontes;
+                $motivo[] = $certidoes === []
+                    ? ['uf' => $uf, 'tipo' => 'sem_certidao']
+                    : ['uf' => $uf, 'tipo' => 'certidao', 'fontes' => array_keys($naoNegativas), 'situacoes' => array_values($naoNegativas)];
             }
         }
 
         // Justiça Federal: certidão do CJF não negativa → processos do TRF das UFs marcadas.
         if ($this->algumLoteTem($pedido, 'certidao_trf')) {
-            if ($leitor->situacao($dados, 'certidao_trf') !== LeitorResultados::NEGATIVA) {
+            $situacaoTrf = $leitor->situacao($dados, 'certidao_trf');
+            if ($situacaoTrf !== LeitorResultados::NEGATIVA) {
                 $jaPedidas = [];
                 foreach ($ufs as $uf) {
                     $federais = array_values(array_diff($composicao->processosFederais($uf, $tipo), $jaPedidas));
@@ -438,6 +451,9 @@ class GerarRelatorioJob implements ShouldQueue
                         $mapa[$uf] = array_values(array_unique(array_merge($mapa[$uf] ?? [], $federais)));
                         $jaPedidas = array_merge($jaPedidas, $federais);
                     }
+                }
+                if ($jaPedidas !== []) {
+                    $motivo[] = ['uf' => null, 'tipo' => 'federal', 'fontes' => ['certidao_trf'], 'situacoes' => [$situacaoTrf]];
                 }
             }
         }
@@ -449,9 +465,10 @@ class GerarRelatorioJob implements ShouldQueue
             && ($comDatas = $composicao->protestosComDatas($tipo)) !== null) {
             $uf = array_key_first($mapa) ?? (string) (data_get($pedido->dados_identificacao, 'uf') ?: ($ufs[0] ?? ''));
             $mapa[$uf] = array_values(array_unique(array_merge($mapa[$uf] ?? [], [$comDatas])));
+            $motivo[] = ['uf' => $uf, 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => [LeitorResultados::POSITIVA]];
         }
 
-        return $mapa;
+        return ['mapa' => $mapa, 'motivo' => $motivo];
     }
 
     private function algumLoteTem(RelatorioPedido $pedido, string $chave): bool

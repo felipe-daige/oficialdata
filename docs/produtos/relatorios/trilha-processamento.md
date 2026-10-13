@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-13
 owner: Felipe
 tags: [produtos, relatorios, processamento, trilha, mapa, design]
@@ -190,7 +190,7 @@ O motivo hoje é calculado e descartado. Passa a ser gravado no mesmo `update` q
 ```php
 'processos_motivo' => [
     ['uf' => 'SP', 'tipo' => 'certidao', 'fontes' => ['certidao_tjsp_civel'], 'situacoes' => ['positiva']],
-    ['uf' => 'MS', 'tipo' => 'sem_certidao_online'],
+    ['uf' => 'PR', 'tipo' => 'sem_certidao'],
     ['uf' => null, 'tipo' => 'federal', 'fontes' => ['certidao_trf'], 'situacoes' => ['positiva']],
     ['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']],
 ],
@@ -209,10 +209,12 @@ Frases (no front, a partir do `tipo`):
 | tipo | Frase |
 |---|---|
 | `certidao` | "Abriu {tribunal} porque a certidão {natureza} de {UF} {voltou positiva / ficou indeterminada / não respondeu}" |
-| `sem_certidao_online` | "{UF} não emite certidão online; a pesquisa de processos é a evidência" |
+| `sem_certidao` | "{UF}: sem certidão do tribunal neste relatório; a pesquisa de processos é a evidência" |
 | `federal` | "Abriu os TRFs porque a certidão do CJF {voltou positiva / ficou indeterminada / não respondeu}" |
 | `protestos` | "Buscou as datas dos protestos porque o resumo voltou positivo" |
 | `sempre` | "Processos consultados em todas as UFs do pedido" |
+
+`sem_certidao` cobre UF sem certidão no `config/relatorios.php` e UF cuja certidão está fora do ar agora (o `ComposicaoEssencial` já filtra por disponibilidade); por isso a frase não diz "online".
 
 🔴 **Depois do deploy:** `queue:restart` e conferir o PID dos workers (`docker top
 oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docker restart` dos três.

@@ -293,6 +293,10 @@ it('R4 pede processos mesmo com certidão negativa e o protesto com datas só se
 
     expect($abertos)->toHaveCount(1)
         ->and($abertos[0]['fontes'])->toBe(['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'protestos']);
+    expect($pedido->fresh()->composicao['processos_motivo'])->toBe([
+        ['uf' => 'SP', 'tipo' => 'sempre'],
+        ['uf' => 'SP', 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => ['positiva']],
+    ]);
 });
 
 if (! function_exists('relInqPedidoMontado')) {

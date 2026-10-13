@@ -59,13 +59,17 @@ class ExecutarRelatorioInquilino
         $comp = (array) ($pedido->composicao ?? []);
         if (! array_key_exists('processos', $comp)) {
             $mapa = $this->composicao->processos($pedido->tipo_pessoa, (array) $pedido->ufs);
+            // O R4 consulta processos em toda UF do pedido, sem depender de certidão (spec R4).
+            $motivo = array_map(fn (string $uf) => ['uf' => $uf, 'tipo' => 'sempre'], array_keys($mapa));
             $dados = GerarRelatorioJob::dadosDosLotes($pedido->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL));
             if ($this->leitor->situacao($dados, 'protestos_resumo') === LeitorResultados::POSITIVA
                 && ($datas = $this->composicao->protestosComDatas($pedido->tipo_pessoa)) !== null) {
                 $uf = array_key_first($mapa) ?? (string) ((array) $pedido->ufs)[0];
                 $mapa[$uf] = array_values(array_unique(array_merge($mapa[$uf] ?? [], [$datas])));
+                $motivo[] = ['uf' => $uf, 'tipo' => 'protestos', 'fontes' => ['protestos_resumo'], 'situacoes' => [LeitorResultados::POSITIVA]];
             }
             $comp['processos'] = $mapa;
+            $comp['processos_motivo'] = $motivo;
             $pedido->update(['composicao' => $comp]);
             foreach ($mapa as $uf => $fontes) {
                 $this->lotes->abrir($pedido, $this->alvos->montar($pedido, (string) $uf), $fontes, RelatorioPedido::ETAPA_PROCESSOS);
