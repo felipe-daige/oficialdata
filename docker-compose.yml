@@ -732,7 +732,7 @@ services:
   # Subir/recriar só ele: `docker compose --profile rpa up -d --no-deps rpa-onr`.
   # docs/provedores/onr/pesquisa-previa-escala.md
   rpa-onr:
-    image: felipedaige/oficialdata:rpa-20261013-onr-o-amd64
+    image: felipedaige/oficialdata:rpa-20261013-onr-p-amd64
     restart: unless-stopped
     init: true
     mem_limit: 1g
