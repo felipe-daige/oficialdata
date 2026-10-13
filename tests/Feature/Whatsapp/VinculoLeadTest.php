@@ -11,10 +11,10 @@ it('vincula o lead pelo telefone canônico', function () {
     $lead = User::factory()->create([
         'is_admin' => false,
         'perfil' => User::PERFIL_CLIENTE,
-        'telefone' => '(67) 99984-4366',
+        'telefone' => '(67) 99123-4567',
     ]);
 
-    [$clienteId, $participanteId, $leadId] = ResolvedorContato::porTelefone('67999844366');
+    [$clienteId, $participanteId, $leadId] = ResolvedorContato::porTelefone('67991234567');
 
     expect($clienteId)->toBeNull();
     expect($participanteId)->toBeNull();
@@ -24,16 +24,16 @@ it('vincula o lead pelo telefone canônico', function () {
 it('não vincula quando dois cadastros têm o mesmo telefone', function () {
     // Vincular ao cadastro errado é pior que não vincular: o atendimento inteiro ficaria
     // pendurado na ficha de outra pessoa, e nada na tela denunciaria a troca.
-    User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE, 'telefone' => '67999844366']);
-    User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE, 'telefone' => '(67) 99984-4366']);
+    User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE, 'telefone' => '67991234567']);
+    User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE, 'telefone' => '(67) 99123-4567']);
 
-    [, , $leadId] = ResolvedorContato::porTelefone('67999844366');
+    [, , $leadId] = ResolvedorContato::porTelefone('67991234567');
 
     expect($leadId)->toBeNull();
 });
 
 it('não vincula funcionário nem conta anonimizada', function () {
-    User::factory()->create(['is_admin' => true, 'telefone' => '67999844366']);
+    User::factory()->create(['is_admin' => true, 'telefone' => '67991234567']);
     User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_MARKETING, 'telefone' => '11988881111']);
     User::factory()->create([
         'is_admin' => false,
@@ -42,16 +42,16 @@ it('não vincula funcionário nem conta anonimizada', function () {
         'anonimizado_em' => now(),
     ]);
 
-    expect(ResolvedorContato::porTelefone('67999844366')[2])->toBeNull();
+    expect(ResolvedorContato::porTelefone('67991234567')[2])->toBeNull();
     expect(ResolvedorContato::porTelefone('11988881111')[2])->toBeNull();
     expect(ResolvedorContato::porTelefone('11977772222')[2])->toBeNull();
 });
 
 it('não confunde sufixo coincidente com o mesmo número', function () {
     // O LIKE pega os 8 últimos dígitos; quem decide é o canônico completo.
-    User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE, 'telefone' => '1199844366']);
+    User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE, 'telefone' => '1191234567']);
 
-    expect(ResolvedorContato::porTelefone('67999844366')[2])->toBeNull();
+    expect(ResolvedorContato::porTelefone('67991234567')[2])->toBeNull();
 });
 
 it('telefone nulo ou curto demais não resolve nada', function () {

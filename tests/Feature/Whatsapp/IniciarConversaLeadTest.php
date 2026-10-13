@@ -28,12 +28,12 @@ beforeEach(function () {
         'perfil' => User::PERFIL_CLIENTE,
         'name' => 'Joana',
         'sobrenome' => 'Prado',
-        'telefone' => '(67) 99984-4366',
+        'telefone' => '(67) 99123-4567',
     ]);
 });
 
-// 🔴 Underivável de propósito: o telefone canônico do lead é `67999844366`, e
-// `"55{$telefone}@s.whatsapp.net"` monta EXATAMENTE `5567999844366@s.whatsapp.net` — um jid
+// 🔴 Underivável de propósito: o telefone canônico do lead é `67991234567`, e
+// `"55{$telefone}@s.whatsapp.net"` monta EXATAMENTE `5567991234567@s.whatsapp.net` — um jid
 // default nesse formato deixava a asserção "a conversa é chaveada pelo jid do PROVEDOR" incapaz
 // de falhar até para um controller que monta o jid na marra em vez de usar o que a Evolution
 // devolveu. `@lid` nunca é derivável do telefone (é o identificador que o WhatsApp usa quando o
@@ -62,7 +62,7 @@ it('envia a primeira mensagem, cria a conversa e registra o contato', function (
     // remontado localmente a partir do telefone — os dois nunca poderiam coincidir aqui.
     expect($conversa->remote_jid)->toBe(JID_EVOLUTION_PADRAO);
     expect($conversa->lead_user_id)->toBe($this->lead->id);
-    expect($conversa->telefone_e164)->toBe('67999844366');
+    expect($conversa->telefone_e164)->toBe('67991234567');
     expect($conversa->atribuido_a)->toBe($this->marketing->id);
     expect((int) $conversa->nao_lidas)->toBe(0);
 
@@ -81,7 +81,7 @@ it('envia a primeira mensagem, cria a conversa e registra o contato', function (
 
     // Http::assertSent: ninguém checava o que de fato saiu para o provedor — só o que voltou.
     // O `number` tem de ser o telefone do lead COM código do país: este teste afirmava
-    // `67999844366` (o canônico cru) e passava, porque era exatamente o que o código fazia — e a
+    // `67991234567` (o canônico cru) e passava, porque era exatamente o que o código fazia — e a
     // Evolution devolvia 400 `exists:false` em cima disso. Ver `EvolutionWhatsappService::destino()`
     // e `tests/Feature/Whatsapp/DestinoEnvioTest.php`.
     Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
@@ -89,7 +89,7 @@ it('envia a primeira mensagem, cria a conversa e registra o contato', function (
             return false;
         }
 
-        return ($request['number'] ?? null) === '5567999844366';
+        return ($request['number'] ?? null) === '5567991234567';
     });
 });
 
@@ -104,8 +104,8 @@ it('não manda a boas-vindas duas vezes quando o botão é clicado de novo', fun
     // e "iniciar" deixou de ser a operação certa.
     Http::fake([
         '*/message/sendText/*' => Http::sequence()
-            ->push(['key' => ['remoteJid' => '5567999844366@s.whatsapp.net', 'id' => 'MSG-1']], 200)
-            ->push(['key' => ['remoteJid' => '5567999844366@s.whatsapp.net', 'id' => 'MSG-2']], 200),
+            ->push(['key' => ['remoteJid' => '5567991234567@s.whatsapp.net', 'id' => 'MSG-1']], 200)
+            ->push(['key' => ['remoteJid' => '5567991234567@s.whatsapp.net', 'id' => 'MSG-2']], 200),
     ]);
 
     actingAs($this->marketing)->post("/app/whatsapp/lead/{$this->lead->id}/iniciar", ['corpo' => 'Primeira']);
@@ -145,7 +145,7 @@ it('não rouba o dono de uma conversa que outro agente já assumiu', function ()
     $conversa = WhatsappConversa::create([
         'instance' => 'Instancia Teste',
         'remote_jid' => JID_EVOLUTION_PADRAO,
-        'telefone_e164' => '67999844366',
+        'telefone_e164' => '67991234567',
         'lead_user_id' => $this->lead->id,
         'canal' => 'comercial',
         'status' => 'aberta',
@@ -168,7 +168,7 @@ it('preserva `nao_lidas` de uma conversa existente ao reusar', function () {
     WhatsappConversa::create([
         'instance' => 'Instancia Teste',
         'remote_jid' => JID_EVOLUTION_PADRAO,
-        'telefone_e164' => '67999844366',
+        'telefone_e164' => '67991234567',
         'lead_user_id' => $this->lead->id,
         'canal' => 'comercial',
         'status' => 'aberta',

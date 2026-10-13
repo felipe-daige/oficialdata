@@ -1,9 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-10-09
 owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
+
+## Atualização vigente — 09/10/2026
+
+- [x] 10/10/2026 — Envio manual explicitamente autorizado do PDF comercial/API a Marvin (conta79, user620, conversa33) via `AvisoWhatsappService` e `EvolutionWhatsappService`, com mensagem separada sobre token/primeiro uso/60req-min. Dois IDs confirmados333/334 e `delivery_ack`, sem reenvio. Recibo privado `assets-privados/comercial/propostas/Marvin-WhatsApp-envio-2026-10-10.json`; cópias temporárias no container removidas após envio.
+
+- [x] Pedidos de trial disparam `AvisarPedidoTrialAdminJob` após commit para 5567999844366. Mensagem administrativa de novo pedido com link à fila; somente após ID confirmado grava`_aviso_admin_em`. Job único, três tentativas com backoff; usuário/deleção ou confirmação existente não reenviam. Sem mensagem automática ao solicitante e sem teste real nesta entrega.
+
 
 # WhatsApp (Evolution)
 
@@ -271,7 +278,7 @@ Resolvido nos 3 chats `@lid` que tinham gêmeo, e o Felipe Daige vinculou sozinh
 
 | Chat `@lid` | Telefone descoberto |
 |---|---|
-| `281251671978230@lid` | `67999844366` |
+| `281251671978230@lid` | `67991234567` |
 | `100296562876468@lid` | `19999515773` |
 | `233526565810372@lid` | `75998942865` |
 | `33286130807031@lid` | — (não está na agenda: desconhecido de verdade) |
@@ -339,8 +346,8 @@ Medido com `POST /chat/whatsappNumbers`, que é **leitura e não gasta envio**:
 
 | enviado | resposta |
 |---|---|
-| `67999844366` | `exists:false` |
-| `5567999844366` | `exists:true`, jid `556799844366@s.whatsapp.net` |
+| `67991234567` | `exists:false` |
+| `5567991234567` | `exists:true`, jid `556791234567@s.whatsapp.net` |
 
 ⚠️ **O sintoma enganava de novo:** responder funcionava nos chats `@lid` — 4 dos 5 da instância —,
 porque ali `enviar()` cai no `remote_jid` e jid passa cru. Só quebrava quem tinha telefone.
@@ -543,6 +550,30 @@ sessão), não dava pra reproduzir o clique — três gaps genuínos corrigidos 
 Se ainda não abrir depois disso: abrir DevTools (F12) → aba Console, clicar numa conversa, mandar
 o erro exato — a partir daqui incluindo o `erroInline` isso não deveria mais falhar em silêncio.
 
+## Avisos ao cliente pelo canal de notificação (2026-10-08)
+
+Certidão de duas etapas pronta (`CertidaoProntaNotification`, `CertidaoLoteProntoNotification`)
+sai por e-mail **e** pelo `App\Notifications\Channels\WhatsappChannel`. Notificação nova que
+queira o WhatsApp: pôr o canal no `via()` e implementar `toWhatsapp()` devolvendo
+`App\Support\Whatsapp\AvisoWhatsapp` (chave de dedup, texto, PDF opcional). O relatório semanal
+é o próximo candidato.
+
+- **Canal nunca lança nem envia**: checa `services.evolution.avisos_ativo` (env
+  `WHATSAPP_AVISOS_ATIVO`, default = `APP_ENV === production`, porque o `app-test` monta o `.env`
+  de prod), o opt-out `users.whatsapp_avisos` (toggle em `/app/configuracoes`), celular válido e
+  dedup de 7 dias no cache (`whatsapp:aviso:{chave}`); então enfileira `EnviarAvisoWhatsappJob`
+  (3 tentativas, backoff 1/5/15 min).
+- `AvisoWhatsappService`: `numeroExiste === false` pula sem erro; PDF até 15 MB vai como
+  `document` com o texto de legenda, senão só texto; grava conversa/mensagem pelo `remoteJid`
+  devolvido, `updateOrCreate` por `remote_message_id` (o eco do webhook grava a mesma linha),
+  `enviada_por = null` (sistema). Falha ao registrar depois de enviado não vira retry.
+- Envio manual/reenvio: `php artisan certidoes:enviar-whatsapp {pedido} [--previa]` (só WhatsApp).
+- 1º envio real (pedido 85, DDD 67, jid sem o nono dígito): **chegou** — confirmado pelo usuário —
+  apesar de o webhook ter marcado `status_entrega = error` em seguida. ⚠️ Esse `error` não é prova
+  de falha de entrega; não reenviar por causa dele. O PDF enviado era o recibo do cartório, não a
+  certidão: bug do motor, não do canal (ver `docs/provedores/infosimples/registradores-certid.md`).
+- Testes: `tests/Feature/Whatsapp/AvisoWhatsappTest.php`.
+
 ## Backlog (o que falta)
 
 - [ ] Aviso HITL (e-mail + WhatsApp pra equipe designada) quando conversa chega sem
@@ -574,3 +605,6 @@ Funis/disparos/chatbot para lista fria — desenho antigo em
 [`../comercial/leads/n8n/README.md`](../comercial/leads/n8n/README.md), **congelado**: pressupunha
 n8n, que saiu do projeto. Decisão já tomada: reescrever como job na fila `database`, não
 reintroduzir n8n. Reaproveita a mesma instância/webhook desta fundação.
+
+### Log de 09/10/2026
+- 2026-10-09 — Pedidos de trial disparam `AvisarPedidoTrialAdminJob` após commit para 5567999844366.

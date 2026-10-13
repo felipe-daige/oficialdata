@@ -5,8 +5,8 @@
 // O número que sai para a Evolution. Medido contra a instância real em 2026-09-24 com
 // `POST /chat/whatsappNumbers` (chamada de leitura, não envia nada):
 //
-//   "67999844366"    -> exists:false   <- a forma canônica que guardamos
-//   "5567999844366"  -> exists:true    (a Evolution devolve o jid já normalizado)
+//   "67991234567"    -> exists:false   <- a forma canônica que guardamos
+//   "5567991234567"  -> exists:true    (a Evolution devolve o jid já normalizado)
 //
 // `TelefoneBr::canonico()` devolve DDD+número SEM o `55` por desenho (o código do país é do LINK,
 // diz o docblock de `linkWhatsapp`), e todo envio passava esse canônico cru adiante — 400
@@ -45,9 +45,9 @@ function numeroEnviado(): ?string
 it('põe o código do país no celular antes de mandar para a Evolution', function () {
     Http::fake(['*/message/sendText/*' => Http::response(['key' => ['remoteJid' => 'x@lid', 'id' => 'M1']], 200)]);
 
-    app(EvolutionWhatsappService::class)->enviarTexto('67999844366', 'oi');
+    app(EvolutionWhatsappService::class)->enviarTexto('67991234567', 'oi');
 
-    expect(numeroEnviado())->toBe('5567999844366');
+    expect(numeroEnviado())->toBe('5567991234567');
 });
 
 it('põe o código do país também no fixo de 10 dígitos', function () {
@@ -63,17 +63,17 @@ it('põe o código do país também no fixo de 10 dígitos', function () {
 it('acrescenta o nono dígito do celular antigo junto com o país', function () {
     Http::fake(['*/message/sendText/*' => Http::response(['key' => ['remoteJid' => 'x@lid', 'id' => 'M1']], 200)]);
 
-    app(EvolutionWhatsappService::class)->enviarTexto('(67) 9984-4366', 'oi');
+    app(EvolutionWhatsappService::class)->enviarTexto('(67) 9123-4567', 'oi');
 
-    expect(numeroEnviado())->toBe('5567999844366');
+    expect(numeroEnviado())->toBe('5567991234567');
 });
 
 it('não duplica o código do país de um número que já veio com ele', function () {
     Http::fake(['*/message/sendText/*' => Http::response(['key' => ['remoteJid' => 'x@lid', 'id' => 'M1']], 200)]);
 
-    app(EvolutionWhatsappService::class)->enviarTexto('5567999844366', 'oi');
+    app(EvolutionWhatsappService::class)->enviarTexto('5567991234567', 'oi');
 
-    expect(numeroEnviado())->toBe('5567999844366');
+    expect(numeroEnviado())->toBe('5567991234567');
 });
 
 it('manda o jid cru quando o destino é um jid, sem inventar código de país', function () {
@@ -90,9 +90,9 @@ it('manda o jid cru quando o destino é um jid, sem inventar código de país', 
 it('manda o jid clássico cru, sem mexer no número que já está dentro dele', function () {
     Http::fake(['*/message/sendText/*' => Http::response(['key' => ['remoteJid' => 'x@lid', 'id' => 'M1']], 200)]);
 
-    app(EvolutionWhatsappService::class)->enviarTexto('556799844366@s.whatsapp.net', 'oi');
+    app(EvolutionWhatsappService::class)->enviarTexto('556791234567@s.whatsapp.net', 'oi');
 
-    expect(numeroEnviado())->toBe('556799844366@s.whatsapp.net');
+    expect(numeroEnviado())->toBe('556791234567@s.whatsapp.net');
 });
 
 it('o país vale para mídia e para áudio, não só para texto', function () {
@@ -105,13 +105,13 @@ it('o país vale para mídia e para áudio, não só para texto', function () {
 
     $servico = app(EvolutionWhatsappService::class);
 
-    $servico->enviarMidia('67999844366', 'image', 'bytes-falsos', 'foto.png', 'image/png', null);
-    expect(numeroEnviado())->toBe('5567999844366');
+    $servico->enviarMidia('67991234567', 'image', 'bytes-falsos', 'foto.png', 'image/png', null);
+    expect(numeroEnviado())->toBe('5567991234567');
 
     Http::fake([
         '*/message/sendWhatsAppAudio/*' => Http::response(['key' => ['remoteJid' => 'x@lid', 'id' => 'M3']], 200),
     ]);
 
-    $servico->enviarAudio('67999844366', 'bytes-falsos');
-    expect(numeroEnviado())->toBe('5567999844366');
+    $servico->enviarAudio('67991234567', 'bytes-falsos');
+    expect(numeroEnviado())->toBe('5567991234567');
 });

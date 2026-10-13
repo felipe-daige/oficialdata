@@ -48,8 +48,8 @@ class EvolutionWhatsappService
      * com telefone guardado morria em 400. Medido em 2026-09-24 com `POST /chat/whatsappNumbers`,
      * que é leitura e não gasta envio:
      *
-     *   "67999844366"   -> {"exists": false}
-     *   "5567999844366" -> {"exists": true, "jid": "556799844366@s.whatsapp.net"}
+     *   "67991234567"   -> {"exists": false}
+     *   "5567991234567" -> {"exists": true, "jid": "556791234567@s.whatsapp.net"}
      *
      * Só quem tem `@` passa cru: é jid (`@lid` ou `@s.whatsapp.net`), e tratar os dígitos de um
      * `@lid` como telefone produziria um `55` + 15 dígitos que não é ninguém. O que não tem forma

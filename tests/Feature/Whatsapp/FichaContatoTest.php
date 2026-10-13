@@ -28,12 +28,12 @@ it('grava apelido, notas e telefone informados à mão', function () {
         ->patchJson("/app/whatsapp/{$this->conversa->id}/ficha", [
             'apelido' => 'Lead do anúncio',
             'notas' => "Pediu proposta dia 17.\nRetornar segunda.",
-            'telefone' => '(67) 99984-4366',
+            'telefone' => '(67) 99123-4567',
         ])
         ->assertOk()
         ->assertJson([
             'apelido' => 'Lead do anúncio',
-            'telefone' => '(67) 99984-4366',
+            'telefone' => '(67) 99123-4567',
             'rotulo' => 'Lead do anúncio',
         ]);
 
@@ -42,7 +42,7 @@ it('grava apelido, notas e telefone informados à mão', function () {
     expect($this->conversa->apelido)->toBe('Lead do anúncio');
     expect($this->conversa->notas)->toBe("Pediu proposta dia 17.\nRetornar segunda.");
     // Guardado canônico, como o webhook grava — é o que o ResolvedorContato compara.
-    expect($this->conversa->telefone_e164)->toBe('67999844366');
+    expect($this->conversa->telefone_e164)->toBe('67991234567');
 });
 
 it('telefone informado à mão vincula a conversa ao cadastro existente', function () {
@@ -51,13 +51,13 @@ it('telefone informado à mão vincula a conversa ao cadastro existente', functi
         'documento' => '11444777000161',
         'tipo_pessoa' => 'PJ',
         'razao_social' => 'CLIENTE COM TELEFONE LTDA',
-        'telefone' => '(67) 99984-4366',
+        'telefone' => '(67) 99123-4567',
         'ativo' => true,
         'is_empresa_propria' => false,
     ]);
 
     actingAs($this->admin)
-        ->patchJson("/app/whatsapp/{$this->conversa->id}/ficha", ['telefone' => '67999844366'])
+        ->patchJson("/app/whatsapp/{$this->conversa->id}/ficha", ['telefone' => '67991234567'])
         ->assertOk();
 
     expect($this->conversa->refresh()->cliente_id)->toBe($cliente->id);
@@ -73,12 +73,12 @@ it('recusa telefone sem forma de telefone brasileiro', function () {
 });
 
 it('apagar o apelido devolve o rótulo ao telefone', function () {
-    $this->conversa->update(['apelido' => 'Apelido antigo', 'telefone_e164' => '67999844366']);
+    $this->conversa->update(['apelido' => 'Apelido antigo', 'telefone_e164' => '67991234567']);
 
     actingAs($this->admin)
         ->patchJson("/app/whatsapp/{$this->conversa->id}/ficha", ['apelido' => ''])
         ->assertOk()
-        ->assertJson(['apelido' => null, 'rotulo' => '(67) 99984-4366']);
+        ->assertJson(['apelido' => null, 'rotulo' => '(67) 99123-4567']);
 
     expect($this->conversa->refresh()->apelido)->toBeNull();
 });

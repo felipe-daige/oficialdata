@@ -28,8 +28,8 @@ beforeEach(function () {
 
     $this->conversa = WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '556799844366@s.whatsapp.net',
-        'telefone_e164' => '67999844366',
+        'remote_jid' => '556791234567@s.whatsapp.net',
+        'telefone_e164' => '67991234567',
         'canal' => 'comercial',
         'status' => 'aberta',
         'nao_lidas' => 0,
@@ -44,7 +44,7 @@ function respostaNumeroInexistente(): array
     return [
         'status' => 400,
         'error' => 'Bad Request',
-        'response' => ['message' => [['jid' => '67999844366@s.whatsapp.net', 'exists' => false, 'number' => '67999844366']]],
+        'response' => ['message' => [['jid' => '67991234567@s.whatsapp.net', 'exists' => false, 'number' => '67991234567']]],
     ];
 }
 
@@ -97,7 +97,7 @@ it('envio confirmado continua gravando a bolha com o id da origem', function () 
     // A guarda do caminho feliz: a correção não pode transformar sucesso em erro.
     Http::fake([
         '*/message/sendText/*' => Http::response(
-            ['key' => ['remoteJid' => '556799844366@s.whatsapp.net', 'id' => 'MSG-REAL-1']], 200
+            ['key' => ['remoteJid' => '556791234567@s.whatsapp.net', 'id' => 'MSG-REAL-1']], 200
         ),
     ]);
 

@@ -87,7 +87,7 @@ it('acha pelo apelido escrito à mão, não só pelo nome do perfil', function (
 it('acha contato da agenda do aparelho que nunca escreveu para cá', function () {
     // É o caso do pedido: "não consigo disparar para um contato que não tenha conversa".
     agendaFake([
-        ['remoteJid' => '5567999844366@s.whatsapp.net', 'pushName' => 'Marcos Contabilidade'],
+        ['remoteJid' => '5567991234567@s.whatsapp.net', 'pushName' => 'Marcos Contabilidade'],
     ]);
 
     $contatos = actingAs($this->marketing)
@@ -97,7 +97,7 @@ it('acha contato da agenda do aparelho que nunca escreveu para cá', function ()
 
     expect($contatos)->toHaveCount(1);
     expect($contatos[0]['nome'])->toBe('Marcos Contabilidade');
-    expect($contatos[0]['telefone'])->toBe('67999844366');
+    expect($contatos[0]['telefone'])->toBe('67991234567');
     expect($contatos[0]['origem'])->toBe('agenda');
     expect($contatos[0]['conversa_id'])->toBeNull();
 });
@@ -227,7 +227,7 @@ it('agente sem marketing vê conversa e agenda, nunca a base', function () {
     // `whatsapp_agentes`, e quem não passa em `podeAcessarMarketing()` não pode LER a base de
     // leads e clientes — muito menos varrê-la por busca.
     agendaFake([
-        ['remoteJid' => '5567999844366@s.whatsapp.net', 'pushName' => 'Marcos da Agenda'],
+        ['remoteJid' => '5567991234567@s.whatsapp.net', 'pushName' => 'Marcos da Agenda'],
     ]);
 
     $agente = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_CLIENTE]);

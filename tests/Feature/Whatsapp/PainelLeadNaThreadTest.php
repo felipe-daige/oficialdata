@@ -18,15 +18,15 @@ beforeEach(function () {
         'perfil' => User::PERFIL_CLIENTE,
         'name' => 'Joana',
         'sobrenome' => 'Prado',
-        'telefone' => '67999844366',
+        'telefone' => '67991234567',
         'empresa' => 'Contabilidade Prado',
         'credits' => 4242.42,
     ]);
 
     $this->conversa = WhatsappConversa::create([
         'instance' => 'Instancia Teste',
-        'remote_jid' => '5567999844366@s.whatsapp.net',
-        'telefone_e164' => '67999844366',
+        'remote_jid' => '5567991234567@s.whatsapp.net',
+        'telefone_e164' => '67991234567',
         'lead_user_id' => $this->lead->id,
         'canal' => 'comercial',
         'status' => 'aberta',
