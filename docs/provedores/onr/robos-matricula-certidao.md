@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-13
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 ---
@@ -541,10 +541,11 @@ homologação integral de inteiro teor nem emissão própria a partir de `pronta
 "Homologada" aqui é o **robô + provider no #85** (listagem, recibo recusado, certidão escolhida pela
 prova, sha256 igual ao original). O caminho de entrega do motor não foi exercitado: não havia pedido
 de inteiro teor aberto na ativação, então `CertidaoPedidoService::verificar()` → `finalizar()` pela
-direta ainda não rodou em produção. Falha técnica persistente (sessão caída, nó fora do ar) não volta
+direta ainda não rodou em produção (conferido em 13/10/2026: nenhum pedido de inteiro teor entrou
+desde a ativação). Falha técnica persistente (sessão caída, nó fora do ar) não volta
 à revenda: cada conferência consome até 3 tentativas técnicas e, esgotadas as 29 conferências (~21 h
 úteis desde o protocolo, no prazo padrão de 4 h úteis), o motor devolve o valor ao cliente, com o
 emolumento já pago ao cartório.
 A trava anti-recibo do motor (`FonteExigeCodigoNoPdf`, a retenção no `CertidaoPedidoService` e o
-`implements` na vendida) ainda é trabalho **não commitado** de outra sessão: produção roda a árvore e
-está protegida; o HEAD sozinho não está, até esse trabalho ser commitado.
+`implements` na vendida) está commitada desde `186c3de0` (12/10/2026): HEAD e produção têm a mesma
+proteção.

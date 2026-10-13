@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-13
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -127,12 +127,13 @@ varredura de órfãos e ampliação de tipos permanecem fora desta entrega.
 
 O que a prova do #85 cobre (revisão de 12/10/2026): "homologada" é o robô + provider (recibo
 recusado, certidão escolhida pela prova, sha256 original). O caminho de entrega do motor não foi
-exercitado, porque não havia pedido de inteiro teor aberto na ativação. Falha técnica persistente
+exercitado, porque não havia pedido de inteiro teor aberto na ativação (conferido em 13/10/2026:
+nenhum pedido novo de inteiro teor entrou desde então). Falha técnica persistente
 não volta à revenda: esgotadas as 29 conferências (~21 h úteis desde o protocolo, no prazo padrão
 de 4 h úteis), o motor devolve o valor ao cliente, com o emolumento já gasto; o painel do cliente
 mostra essa cadência e essa data. A trava anti-recibo do motor (`FonteExigeCodigoNoPdf` e a
-retenção no `CertidaoPedidoService`) ainda é trabalho não commitado de outra sessão: produção a tem
-pela árvore; o HEAD só a terá quando esse trabalho for commitado.
+retenção no `CertidaoPedidoService`) está commitada desde `186c3de0` (12/10/2026): HEAD e produção
+têm a mesma proteção.
 
 
 ## Próximos passos e manutenção
@@ -146,6 +147,8 @@ pela árvore; o HEAD só a terá quando esse trabalho for commitado.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-13 — Docs corrigidas: a trava anti-recibo está commitada (`186c3de0`), e não é mais trabalho pendente de outra sessão. Nenhum pedido novo de inteiro teor entrou desde a ativação da conferência própria, então a entrega pelo motor segue sem passagem real.
 
 - 2026-10-11 — Preferência final do R3: pesquisa prévia em cartório marcada por padrão, UF conhecida sugerida. Opção recolhida permite desmarcar e enviar lista vazia, sem pedido à origem nem emolumentos/taxas. Orçamento mantém valores separados; sem UF conhecida a tela exige escolher estado ou desmarcar. Contrato, preço por UF, gates e execução ONR preservados; validação local/sintética, sem chamada à origem.
 
