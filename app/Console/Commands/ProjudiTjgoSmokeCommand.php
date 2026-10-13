@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
  */
 class ProjudiTjgoSmokeCommand extends Command
 {
-    protected $signature = 'projudi:smoke-tjgo {documento? : CPF/CNPJ da parte} {--processo=} {--nome=} {--alvo-nome=}';
+    protected $signature = 'projudi:smoke-tjgo {documento? : CPF/CNPJ da parte} {--processo=} {--nome=} {--oab= : OAB com UF, como GO47081A} {--alvo-nome=}';
 
     protected $description = 'Smoke da consulta pública do Projudi (TJGO) — sem cobrança nem persistência.';
 
@@ -28,11 +28,12 @@ class ProjudiTjgoSmokeCommand extends Command
             'documento' => (string) $this->argument('documento'),
             'processo' => (string) $this->option('processo'),
             'nome_parte' => (string) $this->option('nome'),
+            'oab' => (string) $this->option('oab'),
             'alvo_nome' => (string) $this->option('alvo-nome'),
         ], fn ($v) => $v !== '');
 
         if ($params === []) {
-            $this->error('Informe um documento, --processo ou --nome.');
+            $this->error('Informe um documento, --processo, --nome ou --oab.');
 
             return self::FAILURE;
         }

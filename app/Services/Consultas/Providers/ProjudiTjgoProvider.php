@@ -34,13 +34,12 @@ use Illuminate\Support\Str;
  * token só para descobrir isso). Alvo `00000000000191` (Banco do Brasil): 15 processos na página
  * 1 de 1.945 — sucesso de primeira, sem "Captcha inválida".
  *
- * 🔴 **Página N>1 reusa o jar+token da busca (2026-09-22), como o `buscaPublica(N)` do JS de lá.**
- * Cobrada de novo (1 Turnstile por expansão), via `FontePaginada` — `TjgoProjudiProcessosFonte`
- * herda o contrato inteiro de `EsajProcessosFonteBase`, nada a declarar nela. **Não confirmado ao
- * vivo**: o TJGO estava fora do ar no dia desta implementação, então o reuso do token na página 2+
- * segue o comportamento medido do PRÓPRIO JS da origem (que reusa o mesmo valor do DOM), não uma
- * chamada nossa já provada. Primeira expansão real que rodar é a medição — ver
- * docs/provedores/tjgo/projudi.md.
+ * Paginação/sessão homologadas em 23/09/2026. A sessão preservada evita novo captcha;
+ * expiração exige refazer o formulário. Em 08/10, número passou a tratar ficha direta e
+ * OAB ganhou formulário próprio (tipo 1), complemento obrigatório e paginação GET.
+ * CNJ completo tenta ficha pública direta sem captcha; resposta inconclusiva mantém o fluxo
+ * contratado, salvo `somente_gratuito`, que interrompe antes de qualquer custo.
+ * Contrato e smokes: docs/provedores/tjgo/projudi.md e projudi-smokes.md.
  */
 class ProjudiTjgoProvider implements ConsultaProvider
 {
@@ -107,12 +106,37 @@ class ProjudiTjgoProvider implements ConsultaProvider
             return $this->falha('A consulta ao TJGO exige a saída residencial, que está desligada.');
         }
 
-        $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? '')) ?: null;
-        $documento = preg_replace('/\D/', '', (string) ($params['documento'] ?? '')) ?: null;
+        $numero = $this->numeroFormatado((string) ($params['processo'] ?? ''));
+        if (trim((string) ($params['processo'] ?? '')) !== '' && $numero === null) {
+            return $this->falha('Informe um número CNJ completo ou o número curto com dígito verificador.');
+        }
+        $oab = trim((string) ($params['oab'] ?? ''));
+        $documento = \App\Support\Documento::normalizar((string) ($params['documento'] ?? '')) ?: null;
+        if ($numero === null && $documento !== null && ! preg_match('/^(?:\d{11}|\d{14})$/', $documento)) {
+            return $this->falha('A consulta pública do TJGO exige CPF ou CNPJ numérico completo.');
+        }
         $nome = trim((string) ($params['nome_parte'] ?? ''));
+        // Um único critério evita que dados auxiliares restrinjam a busca sem intenção.
+        if ($numero !== null) {
+            $documento = null;
+            $nome = $oab = '';
+        } elseif ($documento !== null) {
+            $nome = $oab = '';
+        } elseif ($oab !== '') {
+            $nome = '';
+        }
 
-        if ($numero === null && $documento === null && $nome === '') {
-            return $this->falha('A consulta ao Projudi (TJGO) precisa do número do processo, do CPF/CNPJ ou do nome da parte.');
+        if ($oab !== '' && $this->inscricaoOab($oab) === null) {
+            return $this->falha('Informe a OAB com UF e complemento cadastrado no TJGO (N, A, B ou S), por exemplo GO47081A.');
+        }
+
+        if ($numero === null && $documento === null && $nome === '' && $oab === '') {
+            return $this->falha('A consulta ao Projudi (TJGO) precisa do número do processo, do CPF/CNPJ, do nome da parte ou da OAB com UF.');
+        }
+
+        $statusProcesso = trim((string) ($params['status_processo'] ?? ''));
+        if ($statusProcesso !== '' && ($statusProcesso !== 'arquivado' || ($oab === '' && $documento === null))) {
+            return $this->falha('O filtro de arquivados exige uma consulta por documento ou OAB completa.');
         }
 
         // Página pedida pelo `ExpansaoPaginasService` (via `FontePaginada`, herdado de
@@ -120,7 +144,22 @@ class ProjudiTjgoProvider implements ConsultaProvider
         // busca normal; N>1 é expansão sob demanda, cobrada de novo.
         $pagina = max(1, (int) ($params['pagina'] ?? 1));
         $base = rtrim((string) $config['url'], '/');
-        $chaveSessao = 'tjgo_projudi:sessao:'.sha1(json_encode([$numero, $documento, $nome]));
+        $incluirResponsaveis = ! ($oab !== '' && ($params['carteira_oab'] ?? false));
+        $chaveSessao = 'tjgo_projudi:sessao:'.sha1(json_encode([$numero, $documento, $nome, $oab]));
+        if ($statusProcesso !== '') {
+            $chaveSessao .= ':'.$statusProcesso;
+        }
+
+        if ($numero !== null && $pagina === 1 && (bool) ($config['numero_direto'] ?? false)) {
+            $direta = $this->fichaPublicaPorNumero($numero, $base,
+                $incluirResponsaveis && (bool) ($config['abrir_responsaveis'] ?? false));
+            if ($direta !== null) {
+                return $direta;
+            }
+        }
+        if ($params['somente_gratuito'] ?? false) {
+            return $this->falha('A ficha pública gratuita não confirmou o processo; nenhum captcha ou proxy pago foi usado.');
+        }
 
         // 🔴 Página N>1 REAPROVEITA a sessão da busca (medido 2026-09-23): mesmo jar, mesmo token,
         // mesmo IP residencial — páginas 2–6 vieram com 15 processos novos cada, ~8 s por página, e
@@ -128,18 +167,60 @@ class ProjudiTjgoProvider implements ConsultaProvider
         // busca custava ~19 s e um Turnstile POR página. Sessão que a origem já esqueceu cai no
         // fluxo completo abaixo — nunca vira falha para o cliente.
         if ($pagina > 1 && is_array($guardada = Cache::get($chaveSessao))) {
-            $resposta = $this->naSessaoGuardada($guardada, $pagina, $base, $chaveSessao);
+            $resposta = $this->naSessaoGuardada($guardada, $pagina, $base, $chaveSessao, $incluirResponsaveis);
             if ($resposta !== null) {
                 return $resposta;
             }
             Cache::forget($chaveSessao);
         }
 
-        return $this->buscaCompleta($config, $numero, $documento, $nome, $pagina, $base, $chaveSessao);
+        return $this->buscaCompleta($config, $numero, $documento, $nome, $pagina, $base, $chaveSessao, $oab, $incluirResponsaveis, $statusProcesso);
+    }
+
+    /** Ficha pública por CNJ completo; uma resposta inconclusiva não confirma ausência. */
+    private function fichaPublicaPorNumero(string $numero, string $base, bool $incluirResponsaveis = false): ?RespostaProvider
+    {
+        if (! preg_match('/^(?:\d{7}-\d{2}\.\d{4}\.8\.09\.\d{4}|\d{1,7}-\d{1,2})$/', $numero)) {
+            return null;
+        }
+        $saida = Egresso::para('tjgo_ficha_publica_numero');
+        // Este caminho foi medido sem proxy. Sobreposição paga não cabe numa tentativa gratuita.
+        if ($saida->recusa() || $saida->url() !== null) {
+            return null;
+        }
+        try {
+            $r = $saida->aplicar(Http::withOptions(['allow_redirects' => false]))
+                ->timeout((int) config('consultas.providers.projudi_tjgo.timeout', 60))
+                ->withHeaders(['User-Agent' => $this->userAgent()])
+                ->get($base.'/BuscaProcesso', ['PaginaAtual' => '2', 'ProcessoNumero' => $numero]);
+            if (! $r->successful()) {
+                return null;
+            }
+            $html = mb_convert_encoding($r->body(), 'UTF-8', 'ISO-8859-1');
+            $ficha = $this->parser->ficha($html);
+            if (! $this->numeroConfere($numero, (string) ($ficha['processo'] ?? ''))
+                || ($ficha['segredo_justica'] ?? '') !== 'Não'
+                || empty($ficha['situacao']) || ! in_array($ficha['grau'] ?? null, [1, 2], true)
+                || empty($ficha['ultimas_movimentacoes'])) {
+                return null;
+            }
+
+            $responsaveis = $incluirResponsaveis
+                ? app(\App\Services\Consultas\Tjgo\ResponsaveisPublicosTjgo::class)->consultar($ficha['processo'])
+                : ['magistrados' => [], 'paginas' => []];
+            $ficha += $responsaveis['magistrados'];
+
+            return new RespostaProvider('sucesso', $r->status(), ['data' => [[
+                'processos' => [$ficha], 'pagina_atual' => 1, 'paginas' => 1,
+                'fichas_truncadas' => 0, 'resultados_restritos' => 0, 'consulta_numero_direta' => true,
+            ]]], billable: false, price: 0.0, paginas: array_merge([['sigla' => 'TJGO', 'titulo' => 'TJGO — ficha pública por número', 'url' => $base.'/BuscaProcesso', 'metodo' => 'GET', 'params' => ['PaginaAtual' => '2', 'ProcessoNumero' => $numero], 'http' => $r->status(), 'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()), 'html' => $html]], $responsaveis['paginas']), origemRespondeu: true);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** @param array{proxy: string, cookies: array, token: string, faixas?: list<array>} $guardada */
-    private function naSessaoGuardada(array $guardada, int $pagina, string $base, string $chaveSessao): ?RespostaProvider
+    private function naSessaoGuardada(array $guardada, int $pagina, string $base, string $chaveSessao, bool $incluirResponsaveis = true): ?RespostaProvider
     {
         $proxyUrl = Egresso::para(self::PONTO, (string) ($guardada['proxy'] ?? ''))->url();
         $token = (string) ($guardada['token'] ?? '');
@@ -158,15 +239,23 @@ class ProjudiTjgoProvider implements ConsultaProvider
         // (~5 min — medido em 2026-09-23), e a já validada continua abrindo.
         $faixas = array_map(fn ($c) => new CookieJar(false, (array) $c), (array) ($guardada['faixas'] ?? []));
 
-        // Nenhum captcha comprado nesta chamada: custo de provedor 0.
-        [$resposta, $faixas] = $this->resposta($pedida['relacao'], $pagina, $proxyUrl, $base, $token, [$pedida['evidencia']], $pedida['http'], 0.0, $jar, $faixas);
+        if ($guardada['busca_nominal'] ?? false) {
+            foreach ($pedida['relacao']['processos'] as &$registro) {
+                $registro['busca_nominal'] = true;
+                $registro['identidade_confirmada'] = false;
+            }
+            unset($registro);
+        }
 
-        $this->guardarSessao($chaveSessao, (string) $guardada['proxy'], $jar, $token, $faixas);
+        // Nenhum captcha comprado nesta chamada: custo de provedor 0.
+        [$resposta, $faixas] = $this->resposta($pedida['relacao'], $pagina, $proxyUrl, $base, $token, [$pedida['evidencia']], $pedida['http'], 0.0, $jar, $faixas, $incluirResponsaveis);
+
+        $this->guardarSessao($chaveSessao, (string) $guardada['proxy'], $jar, $token, $faixas, (bool) ($guardada['busca_nominal'] ?? false));
 
         return $resposta;
     }
 
-    private function buscaCompleta(array $config, ?string $numero, ?string $documento, string $nome, int $pagina, string $base, string $chaveSessao): RespostaProvider
+    private function buscaCompleta(array $config, ?string $numero, ?string $documento, string $nome, int $pagina, string $base, string $chaveSessao, string $oab = '', bool $incluirResponsaveis = true, string $statusProcesso = ''): RespostaProvider
     {
         $sessao = Str::random(10);
         $saida = Egresso::para(self::PONTO, $sessao);
@@ -186,13 +275,35 @@ class ProjudiTjgoProvider implements ConsultaProvider
 
         // 2) Formulário da "Pública processual" (TipoConsultaProcesso=24) — sitekey do Turnstile
         // é lido AQUI, nunca hardcoded: a origem pode trocar sem aviso.
-        $formUrl = $base.'/BuscaProcesso?PaginaAtual=4&TipoConsultaProcesso=24';
+        $tipoConsulta = $oab === '' ? '24' : '1';
+        $formUrl = $base.'/BuscaProcesso?PaginaAtual=4&TipoConsultaProcesso='.$tipoConsulta;
         $form = $this->pegar($formUrl, $jar, $proxyUrl, $base.'/');
         if ($form === null) {
             return $this->retry('O formulário de consulta do TJGO não respondeu.', 0.0);
         }
         if (! preg_match('#sitekey:\s*"([^"]+)"#', $form, $mSk)) {
             return $this->retry('O TJGO não devolveu o sitekey do Turnstile esperado.', 0.0);
+        }
+
+        $camposOab = $oab === '' ? [] : $this->camposOab($oab, $form);
+        if ($oab !== '' && $camposOab === null) {
+            return $this->retry('O TJGO não informou a UF da OAB no formulário.', 0.0);
+        }
+        $camposStatus = [];
+        if ($statusProcesso === 'arquivado') {
+            // O código é o desc2 do autocomplete oficial, não o ID da opção nem um palpite.
+            $status = $this->pegar($base.'/ProcessoStatus?'.http_build_query([
+                'AJAX' => 'ajax', 'Passo' => '1', 'PaginaAtual' => '2', 'nomeBusca1' => 'Arquivado',
+                'PosicaoPaginaAtual' => '0', 'tempFluxo1' => 'undefined', 'tempFluxo2' => 'undefined',
+            ]), $jar, $proxyUrl, $formUrl);
+            $opcoes = $status === null ? null : json_decode($status, true);
+            $arquivados = is_array($opcoes) ? array_values(array_filter($opcoes,
+                fn ($opcao) => is_array($opcao) && ($opcao['desc1'] ?? '') === 'Arquivado'
+                    && ctype_digit((string) ($opcao['desc2'] ?? '')))) : [];
+            if (count($arquivados) !== 1) {
+                return $this->retry('O TJGO não confirmou o filtro de arquivados; nenhum captcha comprado.', 0.0);
+            }
+            $camposStatus = ['ProcessoStatus' => 'Arquivado', 'ProcessoStatusCodigo' => (string) $arquivados[0]['desc2']];
         }
 
         // 3) Turnstile pela saída residencial — proxy-bound por default (padrão seguro, TJSP).
@@ -218,6 +329,11 @@ class ProjudiTjgoProvider implements ConsultaProvider
             'imgSubmeter' => 'Buscar',
         ];
 
+        if ($oab !== '') {
+            $campos = ['PaginaAtual' => '2', 'imgSubmeter' => 'Buscar', 'g-recaptcha-response' => $token] + $camposOab;
+        }
+        $campos = array_replace($campos, $camposStatus);
+
         try {
             $resp = $this->cliente($jar, $proxyUrl)
                 ->asForm()
@@ -233,10 +349,6 @@ class ProjudiTjgoProvider implements ConsultaProvider
         // O token foi comprado: a partir daqui, todo desfecho carrega o custo do captcha.
         $relacao = $this->parser->processos($html, $base);
 
-        if ($relacao['processos'] === [] && ! $relacao['nada_consta']) {
-            return $this->retry('Resposta inesperada do TJGO (nem relação, nem "nada consta").', $custo);
-        }
-
         $paginas = [[
             'url' => $base.'/BuscaProcesso',
             'metodo' => 'POST',
@@ -247,6 +359,25 @@ class ProjudiTjgoProvider implements ConsultaProvider
             'html' => $html,
         ]];
         $http = $resp->status();
+
+        if ($numero !== null && ($ficha = $this->parser->ficha($html)) !== []) {
+            if (! $this->numeroConfere($numero, (string) ($ficha['processo'] ?? ''))) {
+                return $this->retry('O TJGO devolveu a ficha de outro processo.', $custo);
+            }
+            if ((bool) ($config['abrir_responsaveis'] ?? false)
+                && preg_match('/Id_Processo=(\d+)/', $html, $id)
+                && preg_match('#name="CodigoHashEOutros" type="hidden" value="(\d+)"#', $html, $hash)) {
+                $ficha['id_processo'] = $id[1];
+                $ficha += $this->magistrados([$jar], [0], [0 => $hash[1]], [0 => $ficha], $proxyUrl, $base)[0] ?? [];
+            }
+
+            return new RespostaProvider('sucesso', $http, ['data' => [[
+                'processos' => [$ficha], 'pagina_atual' => 1, 'paginas' => 1, 'fichas_truncadas' => 0,
+            ]]], billable: false, price: $custo, paginas: $paginas, origemRespondeu: true);
+        }
+        if ($relacao['processos'] === [] && ! $relacao['nada_consta']) {
+            return $this->retry('Resposta inesperada do TJGO (nem relação, nem ficha, nem "nada consta").', $custo);
+        }
 
         // Página N>1 sem sessão guardada: o `buscaPublica(N)` do PRÓPRIO JS da origem — mesmo jar,
         // mesmo token da busca que acabou de rodar.
@@ -260,10 +391,17 @@ class ProjudiTjgoProvider implements ConsultaProvider
             $http = $pedida['http'];
         }
 
-        [$resposta, $faixas] = $this->resposta($relacao, $pagina, $proxyUrl, $base, $token, $paginas, $http, $custo, $jar);
+        if ($nome !== '') {
+            foreach ($relacao['processos'] as &$registro) {
+                $registro['busca_nominal'] = true;
+                $registro['identidade_confirmada'] = false;
+            }
+            unset($registro);
+        }
+        [$resposta, $faixas] = $this->resposta($relacao, $pagina, $proxyUrl, $base, $token, $paginas, $http, $custo, $jar, [], $incluirResponsaveis);
 
-        if ($relacao['total_paginas'] > $pagina) {
-            $this->guardarSessao($chaveSessao, $sessao, $jar, $token, $faixas);
+        if ($resposta->status === 'sucesso' && $relacao['total_paginas'] > $pagina) {
+            $this->guardarSessao($chaveSessao, $sessao, $jar, $token, $faixas, $nome !== '');
         }
 
         return $resposta;
@@ -277,7 +415,7 @@ class ProjudiTjgoProvider implements ConsultaProvider
      */
     private function paginaDaRelacao(CookieJar $jar, string $proxyUrl, string $base, string $token, int $pagina): ?array
     {
-        $url = $base.'/BuscaProcesso?PaginaAtual=2&PosicaoPaginaAtual='.($pagina - 1)
+        $url = $base.'/BuscaProcesso?PaginaAtual=2&Paginacao=true&PosicaoPaginaAtual='.($pagina - 1)
             .'&PassoBusca=1&TipoConsulta=null&ServletRedirect=null&g-recaptcha-response='.urlencode($token);
 
         try {
@@ -313,9 +451,23 @@ class ProjudiTjgoProvider implements ConsultaProvider
      * @param  list<CookieJar>  $faixas  faixas já validadas de uma página anterior (vazio = criar)
      * @return array{0: RespostaProvider, 1: list<CookieJar>} a resposta e as faixas usadas
      */
-    private function resposta(array $relacao, int $pagina, string $proxyUrl, string $base, string $token, array $paginas, int $http, float $custo, CookieJar $principal, array $faixas = []): array
+    private function resposta(array $relacao, int $pagina, string $proxyUrl, string $base, string $token, array $paginas, int $http, float $custo, CookieJar $principal, array $faixas = [], bool $incluirResponsaveis = true): array
     {
-        [$processos, $truncadas, $faixas] = $this->comFichas($relacao['processos'], $proxyUrl, $base, $token, $principal, $faixas);
+        $restritos = array_values(array_filter($relacao['processos'], fn ($linha) => $linha['ficha_restrita'] ?? false));
+        $publicos = array_values(array_filter($relacao['processos'], fn ($linha) => ! ($linha['ficha_restrita'] ?? false)));
+        [$processos, $truncadas, $faixas] = $this->comFichas($publicos, $proxyUrl, $base, $token, $principal, $faixas, $incluirResponsaveis);
+        foreach ($processos as $processo) {
+            if (! preg_match('/^\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}$/', (string) ($processo['processo'] ?? ''))) {
+                return [$this->retry('O TJGO não confirmou o CNJ completo de todos os resultados.', $custo), $faixas];
+            }
+        }
+        $unicos = [];
+        foreach ($processos as $processo) {
+            $numero = $processo['processo'];
+            $unicos[$numero] = ($unicos[$numero] ?? []) + $processo;
+        }
+        $duplicados = count($processos) - count($unicos);
+        $processos = array_values($unicos);
 
         // `pagina_atual`/`paginas`: sem eles o `EsajProcessosFonteBase::mapearSucesso()` (herdado)
         // nunca calcula `tem_mais_paginas` de verdade.
@@ -324,6 +476,8 @@ class ProjudiTjgoProvider implements ConsultaProvider
             'pagina_atual' => $pagina,
             'paginas' => $relacao['total_paginas'],
             'fichas_truncadas' => $truncadas,
+            'resultados_restritos' => count($restritos),
+            'registros_duplicados' => $duplicados,
         ]]];
 
         return [new RespostaProvider(
@@ -340,9 +494,10 @@ class ProjudiTjgoProvider implements ConsultaProvider
      *
      * @param  list<CookieJar>  $faixas
      */
-    private function guardarSessao(string $chave, string $sessaoProxy, CookieJar $jar, string $token, array $faixas = []): void
+    private function guardarSessao(string $chave, string $sessaoProxy, CookieJar $jar, string $token, array $faixas = [], bool $buscaNominal = false): void
     {
         Cache::put($chave, [
+            'busca_nominal' => $buscaNominal,
             'proxy' => $sessaoProxy,
             'cookies' => $jar->toArray(),
             'token' => $token,
@@ -380,22 +535,30 @@ class ProjudiTjgoProvider implements ConsultaProvider
      * @return array{0: list<array<string, mixed>>, 1: int, 2: list<CookieJar>} processos, quantas
      *                                                                          fichas o teto cortou e as faixas usadas
      */
-    private function comFichas(array $linhas, string $proxyUrl, string $base, string $token, CookieJar $principal, array $faixas = []): array
+    private function comFichas(array $linhas, string $proxyUrl, string $base, string $token, CookieJar $principal, array $faixas = [], bool $incluirResponsaveis = true): array
     {
         $config = (array) config('consultas.providers.projudi_tjgo');
 
-        if (! (bool) ($config['abrir_fichas'] ?? false)) {
+        $numerosCurtos = count(array_filter($linhas, fn ($linha) => ! str_contains((string) ($linha['processo'] ?? ''), '.'))) > 0;
+        if (! $numerosCurtos && ! (bool) ($config['abrir_fichas'] ?? false)) {
             return [$linhas, 0, $faixas];
         }
 
-        $teto = max(0, (int) ($config['max_fichas'] ?? 15));
+        $teto = $numerosCurtos ? count($linhas) : max(0, (int) ($config['max_fichas'] ?? 15));
         $paralelas = max(1, (int) ($config['fichas_paralelas'] ?? 5));
-        $comMagistrado = (bool) ($config['abrir_responsaveis'] ?? false);
+        $comMagistrado = $incluirResponsaveis && (bool) ($config['abrir_responsaveis'] ?? false);
 
         $processos = $linhas;
         $abrir = [];
         foreach ($linhas as $i => $linha) {
             if ($i < $teto && (string) ($linha['id_processo'] ?? '') !== '') {
+                if (! $comMagistrado && (bool) ($config['numero_direto'] ?? false)
+                    && ($direta = $this->fichaPublicaPorNumero((string) ($linha['processo'] ?? ''), $base)) !== null) {
+                    $ficha = $direta->raw['data'][0]['processos'][0];
+                    $processos[$i] = ['processo' => $ficha['processo']] + $linha + $ficha;
+
+                    continue;
+                }
                 $abrir[] = $i;
             } else {
                 $processos[$i] = $linha + ['leitura_rasa' => true];
@@ -435,14 +598,14 @@ class ProjudiTjgoProvider implements ConsultaProvider
                     $ficha = $html === '' ? [] : $this->parser->ficha($html);
 
                     // 🔴 Ficha de OUTRO número nunca é colada: a sessão da origem é estado.
-                    if (($ficha['processo'] ?? null) !== ($linhas[$i]['processo'] ?? null)) {
+                    if (! $this->fichaConfere($linhas[$i], $ficha)) {
                         $falharam[] = $i;
 
                         continue;
                     }
 
                     // A linha vence no que as duas trazem: polo e distribuição já vêm dela.
-                    $processos[$i] = $linhas[$i] + $ficha;
+                    $processos[$i] = ['processo' => $ficha['processo']] + $linhas[$i] + $ficha;
                     if (preg_match('#name="CodigoHashEOutros" type="hidden" value="(\d+)"#', $html, $m)) {
                         $hashes[$i] = $m[1];
                     }
@@ -463,13 +626,20 @@ class ProjudiTjgoProvider implements ConsultaProvider
                 $html = $this->emFaixas([$principal], [$i], $proxyUrl, $corpoFicha, $base)[$i] ?? '';
                 $ficha = $html === '' ? [] : $this->parser->ficha($html);
 
-                if (($ficha['processo'] ?? null) !== ($linhas[$i]['processo'] ?? null)) {
+                if (! $this->fichaConfere($linhas[$i], $ficha)) {
+                    if ((bool) ($config['numero_direto'] ?? false)
+                        && ($direta = $this->fichaPublicaPorNumero((string) ($linhas[$i]['processo'] ?? ''), $base)) !== null) {
+                        $processos[$i] = ['processo' => $direta->raw['data'][0]['processos'][0]['processo']]
+                            + $linhas[$i] + $direta->raw['data'][0]['processos'][0];
+
+                        continue;
+                    }
                     $processos[$i] = $linhas[$i] + ['leitura_rasa' => true];
 
                     continue;
                 }
 
-                $processos[$i] = $linhas[$i] + $ficha;
+                $processos[$i] = ['processo' => $ficha['processo']] + $linhas[$i] + $ficha;
                 if ($comMagistrado && preg_match('#name="CodigoHashEOutros" type="hidden" value="(\d+)"#', $html, $m)) {
                     $processos[$i] += $this->magistrados([$principal], [$i], [$i => $m[1]], $linhas, $proxyUrl, $base)[$i] ?? [];
                 }
@@ -622,6 +792,69 @@ class ProjudiTjgoProvider implements ConsultaProvider
     {
         return (string) config('consultas.providers.projudi_tjgo.user_agent',
             'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36');
+    }
+
+    private function fichaConfere(array $linha, array $ficha): bool
+    {
+        // O ID opaco usado nos links muda entre telas; não é uma chave estável de comparação.
+        return $this->numeroConfere((string) ($linha['processo'] ?? ''), (string) ($ficha['processo'] ?? ''));
+    }
+
+    private function numeroFormatado(string $valor): ?string
+    {
+        if (! preg_match('/^[\d.\s-]+$/', $valor)) {
+            return null;
+        }
+        $digitos = preg_replace('/\D/', '', $valor);
+        if ($digitos === '') {
+            return null;
+        }
+        if (strlen($digitos) === 20) {
+            return preg_replace('/^(\d{7})(\d{2})(\d{4})(\d)(\d{2})(\d{4})$/', '$1-$2.$3.$4.$5.$6', $digitos);
+        }
+
+        return preg_match('/^\d{1,7}-\d{1,2}$/', trim($valor)) ? trim($valor) : null;
+    }
+
+    private function numeroConfere(string $pedido, string $recebido): bool
+    {
+        if (preg_match('/^(\d{1,7})-(\d{1,2})$/', $pedido, $m)) {
+            return str_starts_with($recebido, str_pad($m[1], 7, '0', STR_PAD_LEFT).'-'.str_pad($m[2], 2, '0', STR_PAD_LEFT).'.');
+        }
+
+        return $pedido !== '' && $pedido === $recebido;
+    }
+
+    /** @return array{numero: string, uf: string, complemento: string}|null */
+    private function inscricaoOab(string $valor): ?array
+    {
+        $limpo = strtoupper(preg_replace('/[\s.\/\-]+/', '', $valor) ?? '');
+        $limpo = preg_replace('/^OAB/', '', $limpo) ?? '';
+        if (! preg_match('/^(?:([A-Z]{2})(\d{1,7})([NABS]?)|(\d{1,7})([NABS]?)([A-Z]{2}))$/', $limpo, $m)) {
+            return null;
+        }
+        $inscricao = ['numero' => ($m[1] ?? '') !== '' ? $m[2] : $m[4],
+            'uf' => ($m[1] ?? '') !== '' ? $m[1] : $m[6],
+            'complemento' => ($m[1] ?? '') !== '' ? ($m[3] ?? '') : ($m[5] ?? '')];
+
+        return $inscricao['complemento'] !== '' && in_array($inscricao['uf'], \App\Support\Uf::TODAS, true) ? $inscricao : null;
+    }
+
+    private function camposOab(string $valor, string $form): ?array
+    {
+        $oab = $this->inscricaoOab($valor);
+        if ($oab === null || ! preg_match('/<select[^>]*id="OabUf"[^>]*>(.*?)<\/select>/si', $form, $m)) {
+            return null;
+        }
+        $uf = preg_quote($oab['uf'], '/');
+        if (! preg_match('/<option\s+value="(\d+)"[^>]*>\s*'.$uf.'\s*<\/option>/i', $m[1], $opcao)) {
+            return null;
+        }
+
+        return ['OabNumero' => $oab['numero'], 'OabUf' => $opcao[1],
+            'OabComplemento' => $oab['complemento'], 'SituacaoAdvogadoProcesso' => '3',
+            'ProcessoStatus' => '', 'ProcessoStatusCodigo' => '', 'Id_ProcessoStatusCodigo' => '',
+            'Serventia' => '', 'Id_Serventia' => ''];
     }
 
     private function retry(string $mensagem, float $custo): RespostaProvider

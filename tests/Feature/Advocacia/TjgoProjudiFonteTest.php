@@ -129,3 +129,39 @@ it('diz que a relação CONTINUA no tribunal, com 15 por página — não "15 pr
         ->and($bloco['tem_mais_paginas'])->toBeTrue()
         ->and($bloco['mensagem'])->toContain('1.946 páginas');
 });
+
+it('encaminha e aplica os quatro critérios de busca pelo caminho da fonte', function () {
+    $f = new TjgoProjudiProcessosFonte;
+    foreach ([
+        ['processo' => '5119738-92.2012.8.09.0051'],
+        ['documento' => '000.000.000-00'],
+        ['nome_parte' => 'PARTE PÚBLICA'],
+        ['oab' => 'GO47081A'],
+    ] as $alvo) {
+        expect($f->aplicavelPara($alvo))->toBeTrue();
+    }
+    expect($f->params(['processo' => '5119738-92.2012.8.09.0051'])['processo'])->toBe('5119738-92.2012.8.09.0051')
+        ->and($f->params(['documento' => '000.000.000-00'])['documento'])->toBe('00000000000')
+        ->and($f->params(['nome' => 'PARTE PÚBLICA'])['nome_parte'])->toBe('PARTE PÚBLICA')
+        ->and($f->params(['oab' => 'GO47081A'])['oab'])->toBe('GO47081A')
+        ->and($f->aceitaBuscaPorOab())->toBeTrue()
+        ->and($f->aplicavelPara([]))->toBeFalse();
+});
+
+it('repassa o contexto de carteira somente para a busca OAB', function () {
+    $f = new TjgoProjudiProcessosFonte;
+    expect($f->params(['oab' => 'GO27024S', 'carteira_oab' => true])['carteira_oab'])->toBeTrue()
+        ->and($f->params(['oab' => 'GO27024S']))->not->toHaveKey('carteira_oab')
+        ->and($f->params(['documento' => '00000000000191', 'carteira_oab' => true]))->not->toHaveKey('carteira_oab');
+});
+
+it('leva o critério explícito de arquivados ao provider sem alterar a carteira padrão', function () {
+    $fonte = new TjgoProjudiProcessosFonte;
+    $base = ['oab' => 'GO47081A', 'pagina' => 2, 'carteira_oab' => true];
+    $padrao = $fonte->params($base);
+    $arquivados = $fonte->params($base + ['status_processo' => 'arquivado']);
+    expect($padrao)->not->toHaveKey('status_processo')
+        ->and($arquivados)->toBe($padrao + ['status_processo' => 'arquivado'])
+        ->and($arquivados['carteira_oab'])->toBeTrue()
+        ->and($arquivados['pagina'])->toBe(2);
+});

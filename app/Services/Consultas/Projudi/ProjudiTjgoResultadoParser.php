@@ -43,7 +43,7 @@ class ProjudiTjgoResultadoParser
         $blocos = preg_split('#(?=<tr class="TabelaLinha)#i', $mBody[1]);
 
         foreach ($blocos as $bloco) {
-            if (! preg_match('#<td\s*>\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4})\s*</td>#', $bloco, $mNum)) {
+            if (! preg_match('#<td\s*>\s*(\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}|\d{1,7}-\d{1,2})(?:\s*<font\b[^>]*>\s*\(ARQUIVADO\)\s*</font>)?\s*</td>#i', $bloco, $mNum)) {
                 continue;
             }
 
@@ -52,6 +52,10 @@ class ProjudiTjgoResultadoParser
             // A chave da FICHA (`POST` com `Id_Processo`, na mesma sessão) — ver `ficha()`.
             if (preg_match("#AlterarValue\('Id_Processo','(\d+)'\)#", $bloco, $mId)) {
                 $registro['id_processo'] = $mId[1];
+                if (preg_match('/<tr\s+id="segredojus'.preg_quote($mId[1], '/').'"[^>]*>.*?Processo em segredo de justi/si', $html)) {
+                    $registro['ficha_restrita'] = true;
+                }
+
             }
 
             $rotulos = [];
@@ -125,7 +129,7 @@ class ProjudiTjgoResultadoParser
     /** `d/m/Y H:i:s` (a única forma que a origem usa) → `Y-m-d H:i:s`, nunca via `Carbon::parse`. */
     private function distribuicao(string $bloco): ?string
     {
-        if (! preg_match('#<td\s*>(\d{2})/(\d{2})/(\d{4})\s+(\d{2}:\d{2}:\d{2})</td>#', $bloco, $m)) {
+        if (! preg_match('#<td\s*>\s*(\d{2})/(\d{2})/(\d{4})\s+(\d{2}:\d{2}:\d{2})\s*</td>#', $bloco, $m)) {
             return null;
         }
 
@@ -142,7 +146,8 @@ class ProjudiTjgoResultadoParser
      */
     private function paginacao(string $html): array
     {
-        if (! preg_match_all('#onclick="buscaPublica\((\d+)\)"#', $html, $m)) {
+        if (! preg_match_all('#onclick="buscaPublica\((\d+)\)"#', $html, $m)
+            && ! preg_match_all('/Paginacao=true(?:&amp;|&)PosicaoPaginaAtual=(\d+)/', $html, $m)) {
             return ['tem_mais_paginas' => false, 'total_paginas' => 1];
         }
 
@@ -177,6 +182,22 @@ class ProjudiTjgoResultadoParser
 
         $campos = $this->camposDaFicha($html);
         $registro = ['processo' => $mNum[1]];
+
+        // A consulta por número devolve a ficha sem relação anterior. Ler os nomes públicos
+        // publicados sob cada polo, sem capturar documentos de partes ou de advogados.
+        if (preg_match_all('/<legend>\s*(Polo (?:Ativo|Passivo))\s*\|[^<]*<\/legend>(.*?)(?=<legend>|$)/si', $html, $polos, PREG_SET_ORDER)) {
+            foreach ($polos as $polo) {
+                if (! preg_match_all('/<span[^>]*title="Nome da Parte"[^>]*>(.*?)<\/span>/si', $polo[2], $nomes)) {
+                    continue;
+                }
+                $nomes = array_filter(array_map(fn ($nome) => trim(html_entity_decode(strip_tags($nome), ENT_QUOTES | ENT_HTML5, 'UTF-8')), $nomes[1]));
+                if ($nomes !== []) {
+                    $chave = $this->chavePolo($polo[1]);
+                    $registro[$chave] = implode('; ', array_unique($nomes));
+                    $registro['partes_rotulos'][] = $chave;
+                }
+            }
+        }
 
         // 🔴 Processo no 2º grau: a ficha ganha o bloco "Dados Recurso" ANTES dos dados da ação,
         // com `Serventia Recurso` (a Câmara) e `Data Autuação`, e o campo `Serventia` vira
@@ -227,6 +248,7 @@ class ProjudiTjgoResultadoParser
         $mapa = [
             'Dt. Distribuição' => 'data_distribuicao',
             'Status' => 'situacao',
+            'Segredo de Justiça' => 'segredo_justica',
             'Fase Processual' => 'fase_processual',
             'Área' => 'area',
         ];
@@ -290,6 +312,9 @@ class ProjudiTjgoResultadoParser
     /** @return array<string, list<string>> rótulo decodificado → valores em texto, na ordem da página */
     private function camposDaFicha(string $html): array
     {
+        // O envio STJ/STF tem Status próprio (Sucesso/Falha), anterior ao dos autos.
+        $html = preg_replace('#<fieldset\b[^>]*\bid=["\']stjstf["\'][^>]*>.*?</fieldset>#si', '', $html) ?? $html;
+
         preg_match_all('#<div[^>]*>([^<]{1,60})</div>\s*<span[^>]*>(.*?)</span#si', $html, $ms, PREG_SET_ORDER);
 
         $campos = [];

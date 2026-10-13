@@ -1,0 +1,90 @@
+<form action="CertidaoNegativaPositivaPublica" method="post" name="Formulario" id="Formulario">
+			
+				<input id="PaginaAtual" name="PaginaAtual" type="hidden" value="1" />
+				<input id="PaginaAnterior" name="PaginaAnterior" type="hidden" value="null">
+				<input name="TituloPagina" type="hidden" value="null" />
+				<input id="TipoArea" name="TipoArea" type="hidden" value="1">
+				
+				<div id="divEditar" class="divEditar">					
+					<fieldset class="formEdicao"> 
+				    	<legend class="formEdicaoLegenda">Dados da Certid&atilde;o</legend>
+				    	
+				    	<div class="col50 float_label">				
+			    			<input class="formEdicaoInput" name="Nome" id="Nome" placeholder="*Nome" type="text" size="100" maxlength="255" value="" onkeyup=" autoTab(this,255)"/>
+							<label class="formEdicaoLabel" for="Nome">*Nome</label>
+		    			</div>		
+		    			<br />
+						
+						<div class="col20 float_label">				
+			    			<input class="formEdicaoInput" name="Cpf" id="Cpf" placeholder="*CPF" type="text" size="30" maxlength="11" value="" onkeypress="return DigitarSoNumero(this, event)" onkeyup=" autoTab(this,60)" title="Digite o CPF do requerente."/>
+							<label class="formEdicaoLabel" for="Cpf">*CPF</label>
+		    			</div>	
+		    			<div class="tooltip-container">
+							<span style="font-size:18px; color:#999; vertical-align:middle">
+								<a href="#" id="chamateclado" class="imgIcons"><i class="fa fa-question-circle fa-2xs"></i></a>
+								<span class="tooltip">Digitar somente n&uacute;meros, sem pontos ou h&iacute;fen
+								</span>
+							</span>
+						</div>
+		    			<br />
+		    			
+		    			<div class="col50 float_label">
+		    			<input class="formEdicaoInput" name="NomeMae" id="NomeMae" placeholder="*Nome da M&atilde;e" type="text" size="100" maxlength="255" value="" onkeyup=" autoTab(this,255)"/>
+						<label class="formEdicaoLabel" for="NomeMae">*Nome da M&atilde;e</label> 
+		    			</div>
+		    			<br />	    			
+		    			
+		    			<div class="col15 float_label_fixo datepicker">
+		    			<label class="formEdicaoLabel" for="DataNascimento">*Data de Nascimento
+							<button class="imgIcons" type="button" id="calendarioDataNascimento" title="Calendário"  alt="Calendário" ><i class="fa-solid fa-calendar-days"></i> </button>
+						</label>
+						<input class="formEdicaoInput" name="DataNascimento" id="DataNascimento" placeholder="*Data de Nascimento" type="text" size="10" maxlength="10" value="" onkeyup="mascara_data(this); autoTab(this,10)" onkeypress="return DigitarSoNumero(this, event)" onblur="verifica_data(this)"> 
+						</div>
+		    			<br />	
+		    			
+<!-- 		    			<label class="formEdicaoLabel" for="Territorio">*Território:</label>  <br /> -->
+<!-- 			       		<br /> -->
+			       		<div class="col50 float_label_fixo" id="divComarca">
+				       		<label class="formEdicaoLabel" for="Comarca">*Comarca <button class="imgIcons" type="button" id="imaLocalizarComarca" name="imaLocalizarComarca" 
+				       			onclick="MostrarBuscaPadrao('divEditar','CertidaoNegativaPositivaPublica','Consulta de Comarca', 'Digite a Comarca e clique em consultar.', 'Id_Comarca', 'Comarca', ['Comarca'], [], '1632', '15'); return false;"><i class="fa-solid fa-magnifying-glass"></i> </button> 		</label>   
+				       		<input type="hidden" name="Id_Comarca" id="Id_Comarca" value="" />
+                   			<input class="formEdicaoInput AutoComplete"  placeholder="Digite a Comarca" name="Comarca" id="Comarca" type="text" size="56" maxlength="100" value="" 
+                   				onkeyup="BuscaPadraoCombo(event, 'divEditar','CertidaoNegativaPositivaPublica', 'Id_Comarca', 'Comarca',  '', '1632');"/>
+                   			<br />
+                 		</div>
+                  		<br />	
+		    			
+		    			<div id="divBotoesCentralizados" class="divBotoesCentralizados">
+							<input name="imgSubmeter" type="submit" value="Gerar Certid&atilde;o" onclick="AlterarValue('PaginaAtual','3')">
+							<input name="imgLimpar" type="submit" value="Limpar" onclick="AlterarValue('PaginaAtual','1');"> 
+						</div>
+					</fieldset>
+					
+									
+				</div>			
+				<!-- inclua esse arquivo dentro do form que será submetido
+	utilize o RecaptchaService para validar do lado do servidor
+ -->
+<script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad"
+      defer
+    ></script>
+    <div id="widget-container"></div>
+    <input id="g-recaptcha-response" type="hidden" name="g-recaptcha-response" value=""/>
+    <script>
+      function onTurnstileLoad() {
+        turnstile.render("#widget-container", {
+          sitekey: "0x4AAAAAABeYdOewv6AT0dzB",
+          theme: "light",
+          callback: function (token) {
+            console.log("Challenge completed:", token);
+            $("#g-recaptcha-response").attr("value",token);
+            const btnBuscarElement = document.querySelector('#btnBuscar');
+            if (btnBuscarElement) {
+              btnBuscarElement.disabled = false;
+            }
+          },
+        });
+      }
+    </script>
+</form>

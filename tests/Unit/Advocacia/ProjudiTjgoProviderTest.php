@@ -9,9 +9,8 @@ use Illuminate\Support\Facades\Http;
  * `ProjudiTjgoProvider` pela consulta pública do TJGO — fixtures reais de página 1
  * (`tjgo_projudi_bb.html`, 2026-09-22), e uma fixture SINTÉTICA de página 2
  * (`tjgo_projudi_pagina2_sintetica.html`, mesma estrutura da real, número/Id_Processo trocados —
- * **não é resposta capturada ao vivo**: o TJGO estava fora do ar no dia em que a expansão de
- * página foi implementada, então o reuso de token na página 2+ nunca foi confirmado contra a
- * origem de verdade. Ver docblock de `ProjudiTjgoProvider::executar()`.
+ * **não é resposta capturada ao vivo**. A paginação foi homologada posteriormente em
+ * 23/09/2026; a fixture sintética testa o contrato, e o ledger mantém a prova operacional.
  */
 beforeEach(function () {
     config()->set('consultas.providers.projudi_tjgo', [
@@ -365,4 +364,312 @@ it('ficha que as faixas não abrem é aberta na sessão PRINCIPAL, ficha → "Re
     expect($primeiro['grau'])->toBe(1)
         ->and($primeiro['juiz'])->toBe('Vinícius Caldas da Gama e Abreu')
         ->and($primeiro)->not->toHaveKey('leitura_rasa');
+});
+
+it('formata CNJ com dígitos puros e aceita a ficha direta da origem', function () {
+    Http::fakeSequence()
+        ->push('<html>landing</html>', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push(tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html'), 200);
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html)['processo'];
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))
+        ->consultar('projudi_tjgo/tjgo', ['processo' => preg_replace('/\D/', '', $numero)]);
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['processos'][0]['processo'])->toBe($numero)
+        ->and($r->raw['data'][0]['paginas'])->toBe(1);
+    Http::assertSent(fn (Request $req) => $req->method() === 'POST' && $req['ProcessoNumero'] === $numero);
+});
+
+it('recusa ficha direta de outro CNJ mesmo com HTTP 200', function () {
+    Http::fakeSequence()
+        ->push('<html>landing</html>', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push(tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html'), 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))
+        ->consultar('projudi_tjgo/tjgo', ['processo' => '0000001-01.2026.8.09.0001']);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.03);
+});
+
+it('OAB usa o ID de UF da origem sem misturar os campos da busca de parte', function () {
+    Http::fakeSequence()
+        ->push('<html>landing</html>', 200)
+        ->push('<select id="OabUf"><option value="1">GO</option></select><script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push("<script>var mensagemErro = 'Nenhum Processo foi localizado.';</script>", 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))
+        ->consultar('projudi_tjgo/tjgo', ['oab' => '47081A/GO', 'nome_parte' => 'DADO AUXILIAR']);
+    expect($r->status)->toBe('sucesso');
+    Http::assertSent(fn (Request $req) => $req->method() === 'POST'
+        && $req['OabNumero'] === '47081' && $req['OabComplemento'] === 'A'
+        && $req['OabUf'] === '1' && $req['SituacaoAdvogadoProcesso'] === '3'
+        && ! isset($req['BuscaPublica']) && ! isset($req['NomeParte']));
+});
+
+it('não compra captcha para OAB sem UF', function () {
+    Http::fake();
+    $r = (new ProjudiTjgoProvider)->consultar('projudi_tjgo/tjgo', ['oab' => '47081']);
+    expect($r->status)->not->toBe('sucesso');
+    Http::assertNothingSent();
+});
+
+it('abre ficha de número curto mesmo sem enriquecimento opcional e entrega CNJ completo', function () {
+    config(['consultas.providers.projudi_tjgo.abrir_fichas' => false,
+        'consultas.providers.projudi_tjgo.fichas_paralelas' => 1,
+        'consultas.providers.projudi_tjgo.pausa_ms' => 0]);
+    $ficha = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($ficha)['processo'];
+    $curto = explode('.', $numero)[0];
+    $relacao = '<tbody id="tabListaProcesso"><tr class="TabelaLinha1"><td>'.$curto.'</td><button onclick="AlterarValue(\'Id_Processo\',\'123\')"></button></tr></tbody>';
+    Http::fakeSequence()->push('landing', 200)
+        ->push('<select id="OabUf"><option value="1">GO</option></select><script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push($relacao, 200)->push('faixa', 200)->push($ficha, 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))->consultar('projudi_tjgo/tjgo', ['oab' => 'GO47081A']);
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'][0]['processo'])->toBe($numero);
+});
+
+it('registra segredo de justiça sem abrir a ficha restrita nem declarar nada consta', function () {
+    $relacao = '<tbody id="tabListaProcesso"><tr class="TabelaLinha1"><td>5987210-23</td><button onclick="AlterarValue(\'Id_Processo\',\'123\')"></button></tr><tr id="segredojus123"><td>Processo em segredo de justiça.</td></tr></tbody>';
+    Http::fakeSequence()->push('landing', 200)
+        ->push('<select id="OabUf"><option value="1">GO</option></select><script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)->push($relacao, 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))->consultar('projudi_tjgo/tjgo', ['oab' => 'GO47081A']);
+    $f = new \App\Services\Consultas\Fontes\Advocacia\TjgoProjudiProcessosFonte;
+    $bloco = $f->normalizar($r->raw)['tjgo_projudi_processos'];
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['resultados_restritos'])->toBe(1)
+        ->and($bloco['nada_consta'])->toBeFalse()
+        ->and($bloco['status'])->toBe('Indeterminado');
+    Http::assertSentCount(3);
+});
+
+it('CPF mantém zeros à esquerda e usa o campo documental da origem', function () {
+    Http::fakeSequence()->push('landing', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push("<script>var mensagemErro = 'Nenhum Processo foi localizado.';</script>", 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))->consultar('projudi_tjgo/tjgo', ['documento' => '012.345.678-90']);
+    expect($r->status)->toBe('sucesso');
+    Http::assertSent(fn (Request $req) => $req->method() === 'POST' && $req['CpfCnpjParte'] === '01234567890');
+});
+
+it('recusa OAB sem complemento cadastrado e documento incompleto antes de comprar captcha', function () {
+    Http::fake();
+    foreach ([['oab' => 'GO47081'], ['documento' => '123'], ['processo' => 'texto']] as $params) {
+        expect((new ProjudiTjgoProvider)->consultar('projudi_tjgo/tjgo', $params)->status)->not->toBe('sucesso');
+    }
+    Http::assertNothingSent();
+});
+
+it('deduplica o mesmo CNJ quando a origem repete linhas na página', function () {
+    $html = tjgoFixtureHtml('tjgo_projudi_bb.html');
+    preg_match('/<tr class="TabelaLinha.*?<\/tr>/s', $html, $linha);
+    $html = str_replace('</tbody>', $linha[0].'</tbody>', $html);
+    Http::fakeSequence()->push('landing', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)->push($html, 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))->consultar('projudi_tjgo/tjgo', ['documento' => '00000000000191']);
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'])->toHaveCount(15)
+        ->and($r->raw['data'][0]['registros_duplicados'])->toBe(1);
+});
+
+it('confere o dígito verificador de uma posição contra o CNJ da ficha', function () {
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html)['processo'];
+    $html = str_replace($numero, '5286076-07.2022.8.09.0051', $html);
+    Http::fakeSequence()->push('landing', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)->push($html, 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))->consultar('projudi_tjgo/tjgo', ['processo' => '5286076-7']);
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'][0]['processo'])->toBe('5286076-07.2022.8.09.0051');
+});
+
+it('consulta ficha pública por CNJ sem comprar captcha e guarda evidência estruturada', function () {
+    config(['consultas.providers.projudi_tjgo.numero_direto' => true]);
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $parser = new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser;
+    $numero = $parser->ficha($html)['processo'];
+    Http::fakeSequence()->push($html, 200);
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldNotReceive('resolverTurnstile');
+    $r = (new ProjudiTjgoProvider(capsolver: $solver))->consultar('projudi_tjgo/tjgo', ['processo' => preg_replace('/\D/', '', $numero), 'somente_gratuito' => true]);
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.0)
+        ->and($r->raw['data'][0]['consulta_numero_direta'])->toBeTrue()
+        ->and($r->raw['data'][0]['processos'][0]['segredo_justica'])->toBe('Não')
+        ->and($r->paginas[0]['html'])->toContain('span_proc_numero');
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $req) => $req->method() === 'GET' && $req['ProcessoNumero'] === $numero && $req['PaginaAtual'] === '2');
+});
+
+it('não confirma resposta inconclusiva no modo gratuito e não inicia fluxo pago', function (string $caso) {
+    config(['consultas.providers.projudi_tjgo.numero_direto' => true]);
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html)['processo'];
+    if ($caso === 'outro numero') {
+        $html = str_replace($numero, '0000001-01.2026.8.09.0001', $html);
+    } elseif ($caso === 'sigilo') {
+        $html = preg_replace('/(<div> Segredo de Justi&ccedil;a<\/div>\s*<span class="span2">).*?(<\/span>)/s', '$1Sim$2', $html);
+    } elseif ($caso === 'sem declaracao de sigilo') {
+        $html = str_replace('Segredo de Justi&ccedil;a', 'Campo removido', $html);
+    } elseif ($caso === 'formulario') {
+        $html = '<form>captcha</form>';
+    }
+    Http::fakeSequence()->push($html, $caso === 'http 403' ? 403 : 200);
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldNotReceive('resolverTurnstile');
+    $r = (new ProjudiTjgoProvider(capsolver: $solver))->consultar('projudi_tjgo/tjgo', ['processo' => $numero, 'somente_gratuito' => true]);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0)->and($r->raw)->toBe([]);
+    Http::assertSentCount(1);
+})->with(['outro numero', 'sigilo', 'sem declaracao de sigilo', 'formulario', 'http 403']);
+
+it('respeita bloqueio do egresso gratuito sem tentar rede ou solver', function () {
+    config(['consultas.providers.projudi_tjgo.numero_direto' => true, 'egresso.sobrepor' => 'tjgo_ficha_publica_numero=bloqueado']);
+    Http::fake();
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldNotReceive('resolverTurnstile');
+    $r = (new ProjudiTjgoProvider(capsolver: $solver))->consultar('projudi_tjgo/tjgo', ['processo' => '5119738-92.2012.8.09.0051', 'somente_gratuito' => true]);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+});
+
+it('mantém o fluxo contratado quando a ficha gratuita é inconclusiva', function () {
+    config(['consultas.providers.projudi_tjgo.numero_direto' => true]);
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html)['processo'];
+    Http::fakeSequence()
+        ->push('<form>captcha</form>', 200)
+        ->push('<html>landing</html>', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push($html, 200);
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))->consultar('projudi_tjgo/tjgo', ['processo' => $numero]);
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.03)
+        ->and($r->raw['data'][0]['processos'][0]['processo'])->toBe($numero);
+    Http::assertSentCount(4);
+});
+
+it('confirma linha pública curta pela ficha direta sem entrar na sessão que devolve formulário', function () {
+    config(['consultas.providers.projudi_tjgo.numero_direto' => true]);
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html)['processo'];
+    $curto = explode('.', $numero)[0];
+    Http::fakeSequence()->push($html, 200);
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldNotReceive('resolverTurnstile');
+    $provider = new ProjudiTjgoProvider(capsolver: $solver);
+    $metodo = new ReflectionMethod($provider, 'comFichas');
+    [$processos, $truncadas] = $metodo->invoke($provider, [['processo' => $curto, 'id_processo' => '123', 'polo_ativo' => 'PÚBLICO']], 'https://proxy.test', 'https://projudi.tjgo.jus.br', 'token', new \GuzzleHttp\Cookie\CookieJar);
+    expect($processos[0]['processo'])->toBe($numero)->and($processos[0]['polo_ativo'])->toBe('PÚBLICO')
+        ->and($processos[0]['segredo_justica'])->toBe('Não')->and($processos[0])->not->toHaveKey('leitura_rasa')
+        ->and($truncadas)->toBe(0);
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $req) => $req->method() === 'GET' && $req['ProcessoNumero'] === $curto);
+});
+
+it('preserva a tentativa de responsáveis e recupera por GET a ficha que a sessão não confirma', function () {
+    config(['consultas.providers.projudi_tjgo.numero_direto' => true,
+        'consultas.providers.projudi_tjgo.abrir_responsaveis' => true,
+        'consultas.providers.projudi_tjgo.fichas_paralelas' => 1,
+        'consultas.providers.projudi_tjgo.pausa_ms' => 0]);
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html)['processo'];
+    $curto = explode('.', $numero)[0];
+    Http::fake(fn (Request $r) => Http::response($r->method() === 'GET' && ($r->data()['ProcessoNumero'] ?? null) === $curto ? $html : '<form>Busca</form>', 200));
+    $provider = new ProjudiTjgoProvider(capsolver: Mockery::mock(CapSolver::class));
+    [$processos] = (new ReflectionMethod($provider, 'comFichas'))->invoke($provider, [['processo' => $curto, 'id_processo' => '123']], 'https://proxy.test', 'https://projudi.tjgo.jus.br', 'token', new \GuzzleHttp\Cookie\CookieJar);
+    expect($processos[0]['processo'])->toBe($numero)->and($processos[0])->not->toHaveKey('leitura_rasa');
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['Id_Processo'] === '123');
+    Http::assertSent(fn (Request $r) => $r->method() === 'GET' && ($r->data()['ProcessoNumero'] ?? null) === $curto);
+});
+
+it('carteira OAB confirma fichas nas duas páginas sem responsáveis e preserva o padrão avulso', function () {
+    config(['cache.default' => 'array',
+        'consultas.providers.projudi_tjgo.numero_direto' => true,
+        'consultas.providers.projudi_tjgo.abrir_responsaveis' => true,
+        'consultas.providers.projudi_tjgo.fichas_paralelas' => 1,
+        'consultas.providers.projudi_tjgo.pausa_ms' => 0]);
+    \Illuminate\Support\Facades\Cache::purge();
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $numero = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html)['processo'];
+    $curto = explode('.', $numero)[0];
+    $relacao = '<tbody id="tabListaProcesso"><tr class="TabelaLinha1"><td>'.$curto.'</td><button onclick="AlterarValue(\'Id_Processo\',\'123\')"></button></tr></tbody><a onclick="buscaPublica(1)">2</a>';
+    Http::fake(function (Request $r) use ($html, $relacao) {
+        if ($r->method() === 'GET' && ($r['ProcessoNumero'] ?? '') !== '') {
+            return Http::response($html, 200);
+        }
+        if ($r->method() === 'POST' || ($r['Paginacao'] ?? '') === 'true') {
+            return Http::response($relacao, 200);
+        }
+
+        return Http::response('<select id="OabUf"><option value="1">GO</option></select><script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200);
+    });
+    $provider = new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso());
+    foreach ([1, 2] as $pagina) {
+        $r = $provider->consultar('projudi_tjgo/tjgo', ['oab' => 'GO47081A', 'pagina' => $pagina, 'carteira_oab' => true]);
+        expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['pagina_atual'])->toBe($pagina)
+            ->and($r->raw['data'][0]['processos'][0]['processo'])->toBe($numero);
+    }
+    Http::assertNotSent(fn (Request $r) => $r->method() === 'POST' && isset($r['Id_Processo']));
+    expect(config('consultas.providers.projudi_tjgo.abrir_responsaveis'))->toBeTrue();
+    // Outra chamada no MESMO provider mantém as tentativas de ficha/responsáveis do avulso.
+    (new ReflectionMethod($provider, 'comFichas'))->invoke($provider, [['processo' => $curto, 'id_processo' => '123']], 'https://proxy.test', 'https://projudi.tjgo.jus.br', 'token', new \GuzzleHttp\Cookie\CookieJar);
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && ($r['Id_Processo'] ?? '') === '123');
+});
+
+it('consulta arquivados OAB com o código oficial e isola a paginação da busca sem filtro', function () {
+    config(['cache.default' => 'array']);
+    \Illuminate\Support\Facades\Cache::purge();
+    $relacao = tjgoFixtureHtml('tjgo_projudi_bb.html');
+    Http::fake(function (Request $r) use ($relacao) {
+        if (str_contains($r->url(), '/ProcessoStatus?')) {
+            return Http::response([['id' => '2', 'desc1' => 'Arquivado', 'desc2' => '1'],
+                ['id' => '4', 'desc1' => 'Arquivado Provisoriamente', 'desc2' => '3']]);
+        }
+        if ($r->method() === 'POST' || ($r['Paginacao'] ?? '') === 'true') {
+            return Http::response($relacao);
+        }
+
+        return Http::response('<select id="OabUf"><option value="1">GO</option></select><script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>');
+    });
+    $provider = new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso(2));
+    $base = ['oab' => 'GO47081A', 'carteira_oab' => true];
+    expect($provider->consultar('projudi_tjgo/tjgo', $base)->status)->toBe('sucesso');
+    expect($provider->consultar('projudi_tjgo/tjgo', $base + ['status_processo' => 'arquivado'])->status)->toBe('sucesso');
+    $r = $provider->consultar('projudi_tjgo/tjgo', $base + ['status_processo' => 'arquivado', 'pagina' => 2]);
+    expect($r->status)->toBe('sucesso')->and($r->price)->toBe(0.0);
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['ProcessoStatus'] === 'Arquivado'
+        && $r['ProcessoStatusCodigo'] === '1' && $r['SituacaoAdvogadoProcesso'] === '3');
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['ProcessoStatus'] === ''
+        && $r['ProcessoStatusCodigo'] === '');
+    expect(\Illuminate\Support\Facades\Cache::get('tjgo_projudi:sessao:'.sha1(json_encode([null, null, '', 'GO47081A']))))->toBeArray()
+        ->and(\Illuminate\Support\Facades\Cache::get('tjgo_projudi:sessao:'.sha1(json_encode([null, null, '', 'GO47081A'])).':arquivado'))->toBeArray();
+});
+
+it('não compra captcha sem um código de arquivado confirmado na origem', function ($status) {
+    Http::fakeSequence()->push('landing')->push('<select id="OabUf"><option value="1">GO</option></select><script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>')->push($status);
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldNotReceive('resolverTurnstile');
+    $r = (new ProjudiTjgoProvider(capsolver: $solver))->consultar('projudi_tjgo/tjgo', ['oab' => 'GO47081A', 'status_processo' => 'arquivado']);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0);
+    Http::assertNotSent(fn (Request $r) => $r->method() === 'POST');
+})->with([
+    'sessão inválida' => ['<html>sessão expirada</html>'],
+    'apenas provisório' => [[['id' => '4', 'desc1' => 'Arquivado Provisoriamente', 'desc2' => '3']]],
+    'código não numérico' => [[['id' => '2', 'desc1' => 'Arquivado', 'desc2' => 'x']]],
+    'ambíguo' => [[['id' => '2', 'desc1' => 'Arquivado', 'desc2' => '1'], ['id' => '9', 'desc1' => 'Arquivado', 'desc2' => '8']]],
+]);
+
+it('rejeita filtro de arquivados para critérios não homologados sem chamar a rede', function ($params) {
+    Http::fake();
+    $r = (new ProjudiTjgoProvider(capsolver: Mockery::mock(CapSolver::class)))->consultar('projudi_tjgo/tjgo', $params);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+})->with([
+    [['nome_parte' => 'Controle sintético', 'status_processo' => 'arquivado']],
+    [['oab' => 'GO47081A', 'status_processo' => 'ativo']],
+]);
+
+it('leva o filtro oficial também à pública processual por documento sem descartá-lo', function () {
+    Http::fakeSequence()->push('landing')
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>')
+        ->push([['id' => '2', 'desc1' => 'Arquivado', 'desc2' => '1']])
+        ->push(tjgoFixtureHtml('tjgo_projudi_bb.html'));
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))->consultar('projudi_tjgo/tjgo', ['documento' => '00000000000191', 'status_processo' => 'arquivado']);
+    expect($r->status)->toBe('sucesso');
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && $r['CpfCnpjParte'] === '00000000000191'
+        && $r['TipoConsultaProcesso'] === '24' && $r['ProcessoStatusCodigo'] === '1');
 });

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-22
+atualizado: 2026-10-08
 owner: OficialData
 tags: [provedor, tjgo, catalogo]
 ---
@@ -9,7 +9,7 @@ tags: [provedor, tjgo, catalogo]
 
 | Fonte | Grau | Endereçamento | Custo | Estado |
 |---|---|---|---|---|
-| `tjgo_projudi_processos` | 1º e 2º (busca única, sem distinção por linha) | CPF/CNPJ ou nome; número não confirmado (ver [README](projudi.md#gaps)) | 1 token Turnstile (~R$ 0,03) via residencial | 🟢 **NO AR desde 2026-09-22** |
+| `tjgo_projudi_processos` | 1º e 2º (busca única, sem distinção por linha) | CPF/CNPJ positivos; nome/número corrigidos; OAB por inscrição completa com UF/complemento (ver [contrato](projudi.md)) | 1 token Turnstile (~R$ 0,03) via residencial | 🟢 **NO AR desde 2026-09-22** |
 
 Base: `https://projudi.tjgo.jus.br`. `PROJUDI_TJGO_HABILITADO=true`, registrada em
 `advocacia.fontes_publicas_liberadas`, escada de preço em `precos_por_plano` (mesma da família

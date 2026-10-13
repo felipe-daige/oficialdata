@@ -1,0 +1,69 @@
+<form action="CertidaoSegundoGrauNegativaPositivaPublicaPJ" method="post" name="Formulario" id="Formulario">
+			
+				<input id="PaginaAtual" name="PaginaAtual" type="hidden" value="1" />
+				<input id="PaginaAnterior" name="PaginaAnterior" type="hidden" value="null">
+				<input name="TituloPagina" type="hidden" value="null" />
+				
+				<div id="divEditar" class="divEditar">					
+					<fieldset class="formEdicao"> 
+				    	<legend class="formEdicaoLegenda">Dados da Certid&atilde;o</legend>
+				    	
+				    	<div class="col50 float_label">				
+			    			<input class="formEdicaoInput" name="RazaoSocial" id="RazaoSocial" placeholder="*Raz&atilde;o Social" type="text" size="120" maxlength="255" value="" onkeyup=" autoTab(this,255)"/>
+							<label class="formEdicaoLabel" for="RazaoSocial">*Raz&atilde;o Social</label> 
+		    			</div>	
+		    			<br />
+						
+						<div class="col15 float_label">						
+			    			<input class="formEdicaoInput" name="Cnpj" id="Cnpj" placeholder="*CNPJ" type="text" size="30" maxlength="14" value="" onkeypress="return DigitarSoNumero(this, event)" onkeyup=" autoTab(this,60)" title="Digite o CNPJ do requerente."/>
+							<label class="formEdicaoLabel" for="Cnpj">*CNPJ</label> 
+		    			</div><div class="tooltip-container">
+								<span style="font-size:18px; color:#999; vertical-align:middle">
+									<a href="#" id="chamateclado"class="imgIcons"><i class="fa fa-question-circle fa-2xs"></i></a>
+									<span class="tooltip">Digitar somente números, sem pontos ou hífen.
+									</span>
+								</span>
+							</div>			
+		    			<br />
+		    			
+		    			<div class="col15">
+							<label class="formEdicaoLabel" for="TipoArea">*Tipo de Área:</label>  
+							<input type="radio" name="TipoArea" value="1"  /> Cível 
+				       		<input type="radio" name="TipoArea" value="2"  /> Criminal
+						</div>
+						<br />				
+							
+						<div id="divBotoesCentralizados" class="divBotoesCentralizados">
+							<input name="imgSubmeter" type="submit" value="Gerar Certid&atilde;o" onclick="AlterarValue('PaginaAtual','3')">
+							<input name="imgLimpar" type="submit" value="Limpar" onclick="AlterarValue('PaginaAtual','1');"> 
+						</div>
+					</fieldset>
+					
+									
+				</div>	
+				<!-- inclua esse arquivo dentro do form que será submetido
+	utilize o RecaptchaService para validar do lado do servidor
+ -->
+<script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad"
+      defer
+    ></script>
+    <div id="widget-container"></div>
+    <input id="g-recaptcha-response" type="hidden" name="g-recaptcha-response" value=""/>
+    <script>
+      function onTurnstileLoad() {
+        turnstile.render("#widget-container", {
+          sitekey: "0x4AAAAAABeYdOewv6AT0dzB",
+          theme: "light",
+          callback: function (token) {
+            console.log("Challenge completed:", token);
+            $("#g-recaptcha-response").attr("value",token);
+            const btnBuscarElement = document.querySelector('#btnBuscar');
+            if (btnBuscarElement) {
+              btnBuscarElement.disabled = false;
+            }
+          },
+        });
+      }
+    </script>
+</form>

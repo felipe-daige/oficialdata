@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resposta versao="1" operacao="74">
+	<processos>
+	<dadosProcesso>
+			<numero>5255279-33.2021.8.09.0035</numero>
+			<area>Cível</area>
+			<numeroTco />
+			<rai />
+			<idProcesso>5793577</idProcesso>
+<hashProcesso>275613645554803633561107472732884966018</hashProcesso>
+			<partes>
+			<parte>
+					<parteTipo>Polo Ativo</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			<parte>
+					<parteTipo>Polo Passivo</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			<parte>
+					<parteTipo>Herdeiro</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			<parte>
+					<parteTipo>Terceiro Juridicamente Interessado</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			<parte>
+					<parteTipo>Terceiro Juridicamente Interessado</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			<parte>
+					<parteTipo>Terceiro Juridicamente Interessado</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			<parte>
+					<parteTipo>Meeiro</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			<parte>
+					<parteTipo>Avaliador Judicial</parteTipo>
+					<nome>Nome público sanitizado</nome>
+				</parte>
+			</partes>
+			<outrasInformacoes>
+				<serventia>Corumbaíba - Vara de Família e Sucessões</serventia>
+		   		<classe>PROCESSO CÍVEL E DO TRABALHO -&gt; Processo de Conhecimento -&gt; Procedimento de Conhecimento -&gt; Procedimentos Especiais -&gt; Procedimentos Especiais de Jurisdição Contenciosa -&gt; Inventário</classe>
+				<assuntos>
+				<assunto>DIREITO CIVIL -&gt; Sucessões -&gt; Inventário e Partilha - Lei 10406/02, Lei 5869/73 e Lei 6858/80</assunto>
+				</assuntos>	  	
+	    	  	<valorCausa>101.995,08</valorCausa>
+				<valorCondenacao />
+				<processoOriginario />				
+				<faseProcessual>Conhecimento</faseProcessual>	
+			    <dataDistribuicao>24/05/2021 00:00:00</dataDistribuicao>
+				<segredoJustica>Não</segredoJustica>
+				<dataTransitoJulgado>08/06/2026</dataTransitoJulgado>
+				<status>Arquivado</status>
+				<prioridade>Metas CNJ</prioridade>
+				<efeitoSuspensivo>Não</efeitoSuspensivo>
+				<julgado2Grau>Não</julgado2Grau>
+				<custa>Gratuidade da Justiça</custa>
+				<penhoraRosto>Não</penhoraRosto>
+				<dataPrescricao />
+			</outrasInformacoes>
+			</dadosProcesso>
+		</processos>
+</resposta>

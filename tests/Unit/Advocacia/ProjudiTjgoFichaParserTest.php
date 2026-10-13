@@ -2,6 +2,25 @@
 
 use App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser;
 
+it('separa o status do envio STJ STF da situação dos autos', function (string $envio, string $situacao) {
+    $html = '<span id="span_proc_numero">0000001-00.2026.8.09.0001</span>'
+        .'<fieldset id="stjstf"><legend>STJ | STF</legend><div>Status</div><span>'.$envio.'</span></fieldset>'
+        .'<fieldset><legend>Outras Informações</legend><div>Status</div><span class="span1">'.$situacao.'</span></fieldset>';
+
+    expect((new ProjudiTjgoResultadoParser)->ficha($html)['situacao'])->toBe($situacao);
+})->with([
+    ['Falha', 'Ativo'],
+    ['Sucesso', 'Ativo'],
+    ['Sucesso', 'Arquivado'],
+]);
+
+it('não inventa situação processual quando só há status do envio STJ STF', function () {
+    $html = '<span id="span_proc_numero">0000001-00.2026.8.09.0001</span>'
+        .'<fieldset id="stjstf"><legend>STJ | STF</legend><div>Status</div><span>Sucesso</span></fieldset>';
+
+    expect((new ProjudiTjgoResultadoParser)->ficha($html))->not->toHaveKey('situacao');
+});
+
 /**
  * FICHA do processo no Projudi (TJGO) — `POST /BuscaProcesso` com `Id_Processo`.
  *
@@ -143,4 +162,12 @@ it('"Magistrado UPJ" é o juiz do processo — nas unidades de processamento con
     // Medido em 2026-09-22 (Estado de Goiás): 2 de 13 processos de 1º grau saíam SEM juiz porque
     // o parser só aceitava o cargo "Juiz".
     expect(tjgoResponsaveis('upj'))->toBe(['juiz' => 'Mariuccia Benicio Soares Miguel']);
+});
+
+it('lê os nomes dos polos quando a consulta por número retorna apenas a ficha', function () {
+    $html = file_get_contents(base_path('tests/Fixtures/Consultas/tjgo_projudi_ficha_1grau.html'));
+    $p = (new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser)->ficha($html);
+    expect($p['polo_ativo'])->toBe('MUNICIPIO DE GOIANIA')
+        ->and($p['polo_passivo'])->toContain('BANCO DO BRASIL')
+        ->and($p['partes_rotulos'])->toBe(['polo_ativo', 'polo_passivo']);
 });

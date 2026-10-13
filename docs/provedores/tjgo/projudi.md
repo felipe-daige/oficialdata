@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-22
+atualizado: 2026-10-12
 owner: OficialData
 tags: [provedor, tjgo, projudi, processos]
 ---
@@ -8,6 +8,77 @@ tags: [provedor, tjgo, projudi, processos]
 > **Memória do tribunal:** [TJGO](README.md) reúne processos, certidões, próximos passos e lacunas. Este diretório mantém o contrato técnico e seu ledger.
 
 # TJGO — Projudi, consulta pública "Pública processual"
+
+**Histórico da rodada consentida (08/10/2026):** CPF/CNPJ/OAB medidos com quatro tarefas/R$ 0,12
+estimados autorizados; nenhum arquivado encontrado nos recortes. Provider final em
+`carteira_oab=true` medido nas páginas 41–44/129, 58 CNJs adicionais; teto de produção 40
+preservado. [Ledger e limites](projudi-smokes.md#2026-10-08--buscas-consentidas-e-paginas-41-a-44).
+Na ficha, excluir o fieldset `id="stjstf"` da leitura de campos: seu `Status=Sucesso/Falha`
+descreve envio STJ/STF, não situação dos autos. Não substituir silêncio processual pelo
+status desse bloco. Correção confirmada em duas respostas reais e regressão Ativo/Arquivado.
+
+<a id="ampliacao-gratuita--contratos-e-limites-verificados-em-08102026"></a>
+
+## Ampliação gratuita — contratos e limites verificados em 08/10/2026
+
+Esta rodada não repetiu smokes pagos anteriores nem ampliou sua homologação. Matriz de sistemas,
+URLs e teste pendente por módulo: [ficha TJGO](README.md#ampliacao-processual-gratuita--08102026).
+Provas novas: [ledger](projudi-smokes.md#2026-10-08--ampliacao-processual-sem-gastos).
+
+**Arquivados digitais:** GETs diretos atuais dos tipos 24 e 1 retornaram 200, sem proxy/login.
+Tipo 24 não contém `ProcessoStatus`; tipo 1 traz `ProcessoStatus=Ativo`,
+`ProcessoStatusCodigo=0` e `Id_ProcessoStatusCodigo` vazio. `camposOab()` já limpa os três;
+busca por parte não envia status. Não há filtro adicional a remover nem chave nova a criar.
+Capturas anteriores examinadas de ficha/número/OAB têm status Ativo, sem positivo arquivado.
+Essa ausência de prova inicial foi superada para **ficha por CNJ** pela seção posterior;
+**descoberta por parte/OAB de arquivados não homologada** nesta tarefa. Movimento de arquivamento, baixa,
+trânsito em julgado ou arquivo local não substituem `Status=Arquivado` na origem.
+
+**NATWEB:** `spg`, `ssg`, `stj` e arquivo físico têm proibição expressa de automação;
+nenhuma pesquisa foi submetida neles. Descarte usa `GET /ssg/Consulta_Opcoes_Descarte.php`,
+`opc=oab`, `numroab`, `siglaoab`, `numrproc=8090000` (JS com campos numéricos ocultos vazios),
+`numrinter=0000`, `ultisn=00000000`, `nomepessoa` vazio e `B1=Consultar`.
+Número/nome são ocultos; não homologar como critérios porque há JS de validação.
+Resposta da amostra: HTML ISO-8859-1, OAB/UF refletidas, `omensagem = 'CONSULTA NEGATIVA'`,
+tabela Processo/Feito/Autor/Réu sem linhas. Prova só o desfecho da amostra, não “nada consta no TJGO”.
+Sonda anterior com `opc` numérica incompatível devolveu **200/0 bytes**: indeterminada, nunca
+negativa. Sem parser/fonte registrada: falta positivo e contrato de ficha/páginas/atos/sigilo.
+
+**SEEU existente:** `CnjSeeuProcessosFonte`, chave `cnj_seeu_processos`, provider `infosimples`,
+slug `cnj/seeu/processos`, sem substituição própria em `CaminhoDiretoResolver`.
+Pronta exige pré-requisitos InfoSimples, allowlist `advocacia.fontes_publicas_liberadas` e
+`advocacia.fontes_sensiveis.cnj_seeu_processos` (`ADVOCACIA_CNJ_SEEU_PROCESSOS_HABILITADO`).
+Runtime: gate sensível **false**, `pronta()` **false**. Finalidade/acesso/retenção seguem os gates
+existentes, sem alteração. Parâmetros preparados: exatamente CPF ou CNPJ; nome/mãe/número são
+modos do painel do fornecedor, não do fluxo implementado. Sem OAB homologada;
+`aceitaNumeroProcesso=false`; `grausAtendidos=[1]` pelos números anteriormente medidos;
+`tribunaisAtendidos=[]` evita roteamento falso de tribunal inteiro. Mantém `FonteProcessual`.
+
+Sem `FontePaginada`/fan-out. `lista_max_registros_processual` (default 200) corta apenas resumo
+`registros`; total é de itens **recebidos**, não total nacional/GO. `registrosDe` entrega lista raw
+válida ao acervo. Detalhe de `primeiro_processo` não se atribui aos demais; `movimentacoesDe=[]`.
+Comprovantes de revenda: `site_receipt`/`site_receipts`, não obtidos nesta rodada. Limites da
+revenda não provam os limites de todas as funcionalidades públicas do SEEU.
+
+**Correção defensiva de 08/10:** lista/texto/itens malformados, registro sem número, lista mista
+ou detalhe sem conteúdo reconhecido ficam INDETERMINADOS, sem `nada_consta=true` e sem acervo
+parcial. Lista explicitamente vazia válida e 612 mantêm o contrato anterior; 611 segue
+INDETERMINADO. `registros_truncados` e mensagem explicitam corte local do resumo preservando
+total recebido. Gates/preços/provider/roteamento preservados; testes sintéticos, não homologação GO.
+
+Consulta pública indicada no login: GET retornou **405 Human Verification/AWS WAF**. Não é
+consulta vazia, erro de método homologado ou prova de acesso exclusivamente autenticado.
+Nenhuma credencial usada. Revenda tem referência **R$ 0,24/chamada** em config/ledger de 10/09;
+não é cotação atual nem autorização. Eventual teste pago exige tarifa vigente/autorização
+específica: uma consulta a alvo conhecido com execução GO para medir relação, identidade,
+juízo/grau e comprovante. Isso não homologa ficha/páginas/atos de todos os itens.
+Nesta tarefa, zero chamadas faturáveis.
+
+**EXECPENWEB:** entrada histórica `index2.jsp` (login, 200), link público
+`BuscaProcesso?PaginaAtual=4` abre a pesquisa comum Projudi, sem sistema público distinto.
+Determinação institucional fixa migração/baixa para SEEU em 31/01/2022; não prova migração
+integral, ausência de resíduo ou histórico autenticado. Não logar/criar fonte duplicada
+nem contar cálculos extintos como processos novos.
 
 > 🟢 **NO AR desde 2026-09-22.** `PROJUDI_TJGO_HABILITADO=true`, mesmo preço da família
 > Projudi/eproc (decisão do Felipe). Gaps abaixo continuam abertos — não são bloqueio de venda,
@@ -32,7 +103,7 @@ bate com a medição antiga) tem sim os três forms de login (`formLogin`, `LogO
 </a>
 ```
 
-Sem e-SAJ nem eproc no TJGO (DNS vazio em `esaj.`/`eproc*.tjgo.jus.br`) — este é o único caminho.
+Esta seção descreve o caminho digital Projudi. O portal também lista acervos físicos e administrativos; o inventário completo e suas lacunas estão na [ficha do tribunal](README.md).
 
 ## Entrada
 
@@ -48,7 +119,7 @@ o TJGO é UMA fonte só (`tjgo_projudi_processos`), `grausAtendidos() => [1, 2]`
 
 | Campo | Uso |
 |---|---|
-| `ProcessoNumero` | número do processo — **formato não confirmado** (só testado dígitos puros, sem sucesso; ver §Gaps) |
+| `ProcessoNumero` | CNJ **com máscara** ou curto `5119738-92`, confirmados em 08/10; dígitos puros falharam na amostra; resposta é ficha direta |
 | `NomeParte` | busca por nome (aceita `PesquisarNomeExato=true/false`) |
 | `CpfCnpjParte` | **campo provado** — busca por documento, com ou sem máscara |
 | `Inquerito` | número de inquérito/TCO — não exercitado |
@@ -170,13 +241,11 @@ Página N>1 refaz login+formulário+Turnstile (não dá pra pular: token vem de 
 jar+token que a busca da página 1 acabou de usar, faz o GET de `buscaPublica(N-1)`. Cobra 1
 Turnstile por expansão (mesmo custo da busca normal), nunca fan-out automático.
 
-⚠️ **Reuso do token na página 2+ NÃO confirmado ao vivo.** O TJGO estava fora do ar (504/timeout
-em 3 IPs residenciais diferentes) no dia da implementação — a suíte cobre o fluxo com fixture
-sintética (`tests/Fixtures/Consultas/tjgo_projudi_pagina2_sintetica.html`, estrutura da fixture
-real com número/Id_Processo trocados, **não é captura ao vivo**). Se a primeira expansão real em
-produção devolver "resposta inesperada da origem", é o reuso falhando — precisa medir se a origem
-aceita um solve novo por página em vez de reusar. Ver `docs/provedores/tjgo/projudi-smokes.md`
-(tentativa de 2026-09-22, origem fora do ar, R$ 0 gasto).
+**Homologação posterior (2026-09-23):** o reuso de sessão/token foi confirmado nas páginas 2–6,
+com 15 processos novos por página. Após preservar as faixas de sessão, as páginas 1–4 entregaram
+60/60 fichas e magistrados, inclusive após espera de seis minutos. Ver o ledger
+[de 2026-09-23](projudi-smokes.md). A fixture de página 2 continua sintética; não confundir
+a origem da fixture com a prova operacional posterior.
 
 🔴 **Bug achado de brinde:** o provider nunca declarava `pagina_atual`/`paginas` no raw — sem eles
 o `mapearSucesso()` herdado nunca calculava `tem_mais_paginas` de verdade, então o botão de
@@ -190,11 +259,10 @@ confiável (a página não muda de título nem de shape de outro jeito visível)
 
 ## Gaps (2026-09-22)
 
-1. **Busca por número (`ProcessoNumero`) não confirmada.** Testada com dígitos puros
-   (`preg_replace('/\D/', '', ...)`, mesmo padrão do CPF/CNPJ) e devolveu nem relação nem "nada
-   consta" — resposta que o provider trata como `retry`, sem cobrar de novo. Pode precisar do
-   número COM máscara (o campo tem `DigitarNumeroProcesso.js`, sugerindo auto-formatação). Não
-   remedido: gastar mais um Turnstile só para adivinhar formato não valia o custo nesta rodada.
+1. ~~Número funciona na origem, mas o conector precisa correção~~ **Corrigido em 08/10/2026.**
+   `params()` preserva o número; o provider formata 20 dígitos como CNJ e trata a ficha direta,
+   conferindo que pertence ao pedido (curto compara sequência/DV, completando zeros do DV).
+   Número isolado devolve uma ficha/uma página; smoke final com dígitos puros positivo.
 2. ~~Ficha não implementada~~ ✅ **Implementada e medida nos dois graus em 2026-09-22** (ver
    §Ficha do processo). ⚠️ **Custo em tempo — resolvido em 2026-09-23.** Em fila, 15 fichas +
    15 "Responsáveis" levavam ~100–230 s por página: o TJGO leva ~2,6 s para COMEÇAR a responder
@@ -216,7 +284,7 @@ confiável (a página não muda de título nem de shape de outro jeito visível)
    seguem abrindo. Por isso as 5 faixas são guardadas junto da sessão, e ficha que nenhuma faixa
    abre é tentada por último na sessão principal (ficha → "Responsáveis" em sequência). Sessão que a
    origem esqueceu cai no fluxo completo, com captcha novo, sem falha para o cliente. Reuso de
-   token na página 2+ ainda não confirmado ao vivo (TJGO fora do ar no dia).
+   token na página 2+ confirmado ao vivo em 2026-09-23, conforme o ledger.
 4. **Sem canário/breaker.** O TJPR tem `consulta:canario-projudi` (hourly) religando/desligando a
    fonte pela saúde do pool residencial. O TJGO não tem — `pronta()` cai only quando a residencial
    inteira está desligada, sem sensor de taxa de recusa do PRÓPRIO Turnstile do TJGO.
@@ -233,3 +301,457 @@ Config: `consultas.providers.projudi_tjgo` (`PROJUDI_TJGO_HABILITADO=true` desde
 Preço: `advocacia.precos_por_plano.tjgo_projudi_processos`, mesma escada da família Projudi/eproc.
 Pendência: canário próprio (gap 4) — hoje a fonte só sai do ar se a residencial inteira cair, sem
 sensor de taxa de recusa do Turnstile do TJGO especificamente.
+
+## Contratos adicionais implementados em 08/10/2026
+
+`TjgoProjudiProcessosFonte` sobrescreve `params()`/`aplicavelPara()`: aceita número,
+documento, nome explícito ou fallback de nome/razão social quando não há outro critério, e OAB.
+O provider usa um único critério por consulta: número → documento → OAB → nome. Número é
+formatado antes do POST; não usar os dígitos puros na origem. Documento numérico deve ter
+11/14 posições; CNPJ alfanumérico não é aceito silenciosamente nem convertido em outro alvo.
+
+Nome: `NomeParte`, `PesquisarNomeExato=false`, positivo real. Registros levam
+`busca_nominal=true` e `identidade_confirmada=false`, inclusive em página reaproveitada.
+CPF: zeros preservados; teste do POST e positivo real PF homologados. CPF autorizado retornou
+3 processos, incluindo o CNJ público de controle, com fichas completas; ver ledger.
+
+OAB: GET `/BuscaProcesso?PaginaAtual=4&TipoConsultaProcesso=1`, sessão própria, POST apenas
+campos desse formulário com `PaginaAtual=2`, `imgSubmeter=Buscar`, token e critérios OAB.
+Não enviar `BuscaPublica`/`TipoConsultaProcesso=24` nem campos da busca de parte.
+
+- Entrada completa `GO47081A`, `47081A/GO`, `OAB/GO 47081-A` ou `GO27024S`.
+- `OabNumero`, `OabComplemento=N/A/B/S`, `OabUf` (**ID numérico** lido das opções em runtime,
+  GO=1 na medição), `SituacaoAdvogadoProcesso=3` (ativo/inativo).
+- Status e serventia vazios para não limitar aos ativos. Omitir complemento na origem
+  retornou erro; agora a entrada sem letra é recusada antes do captcha. Não inferir A/N/S.
+- Relação contém números curtos e até DV com uma posição (`5286076-7`). A ficha confirma
+  `5286076-07.2022.8.09.0051`. IDs opacos dos links mudam entre telas: não comparar ID de
+  uma tela com outro como se fosse chave estável; conferir número sequência/DV ou CNJ completo.
+- Linhas acompanhadas de `segredojus<ID>` são contadas como restritas e não abertas. Se
+  só há restritos, normalizer não emite negativa/nada consta. Falha de ficha pública necessária
+  para completar CNJ é `retry`, não ausência nem gravação de identificador curto.
+- Página seguinte GET `PaginaAtual=2&Paginacao=true&PosicaoPaginaAtual=N&PassoBusca=1`, sessão
+  e token reaproveitados; nova sessão só quando a origem esquece a anterior. Cache separa OAB,
+  nome, documento e número. Apenas sucesso guarda sessão de busca nova.
+- CNJs repetidos pela origem são deduplicados na página; `registros_duplicados` informa o corte.
+
+Smoke completo OAB: 13 CNJs públicos e 2 restritos, página seguinte 15 linhas/14 CNJs únicos,
+sem captcha novo. Outra inscrição trouxe relação diferente (130 páginas na primeira medição).
+As fichas públicas atuais não expõem o advogado; consulta por inscrição não é validação civil.
+
+**Monitoramento genérico — atualização posterior em 08/10:** cadastro preserva complemento em coluna própria; `Oab::completa()` compõe a inscrição para DJEN/carteira GO. `Oab::de()` mantém o contrato sem letra nos conectores ainda não homologados para complemento. Carteira GO só consulta com letra explícita, em etapas de quatro páginas e checkpoint transacional, teto 40. Cobertura parcial por inscrição, graus por ficha e restritos separados; sem letra permanece apenas DJEN. Código/regressões implementados; homologação nova da carteira ao vivo pendente. [Ficha](README.md#cadastro-e-carteira-oab--08102026).
+
+Comando: `php artisan projudi:smoke-tjgo --oab=GO47081A`, além de documento/`--processo`/`--nome`.
+Custos dos smokes e ressalvas no ledger. Certidões permanecem em outra frente; contratos
+preliminares na [ficha TJGO](README.md), GET não é emissão.
+
+## Arquivado digital — prova positiva posterior em 08/10/2026
+
+A afirmação anterior de ausência de amostra arquivada foi superada pela
+[prova posterior](projudi-smokes.md#2026-10-08--positivo-arquivado-digital-e-alternativas-seeu-sem-gastos):
+GET público por CNJ conhecido devolveu ficha real `Status=Arquivado`, sem segredo, com
+160 eventos. Parser e fonte reais conferiram identidade, grau e preservação da situação
+em `extras`. Provider final posteriormente comprovado e revalidado na retomada gratuita;
+acesso sem captcha nesta amostra não autoriza prometer esse comportamento para outros números.
+Ainda falta confrontar descoberta por parte/OAB.
+
+Consulta Criminal PDPJ é alternativa autenticada na aplicação examinada (Keycloak
+`login-required`); entrada HTTP 200 não comprova consulta anônima. SEEU Integra
+consulta pública continua em WAF 405 na medição direta. Nenhuma fonte nova liberada.
+
+
+## Pesquisas de atos independentes — 08/10/2026
+
+`ConsultaJurisprudencia` e `ConsultaPublicacao` são formulários próprios, distintos de
+`BuscaProcesso`. Inventário inicial: GETs diretos 200 e Turnstile observados, sem submissão. Não presumir que
+`ProjudiTjgoFichaParser` lê seus resultados nem que o acervo de publicações é idêntico ao DJEN.
+Campos/cortes, SDM2 e consulta PROAD separados no [inventário atual](README.md#acervos-de-atos-e-administrativo--verificacao-gratuita-em-08102026).
+Publicações por CNJ e paginação foram comprovadas posteriormente na seção abaixo. Jurisprudência,
+originais e ausência real seguem pendentes; nenhuma chave comercial/provider/gate novo criado.
+
+
+<a id="ficha-publica-direta-por-cnj--08102026"></a>
+
+## Ficha pública direta por CNJ — 08/10/2026
+
+Mesmo `ProjudiTjgoProvider`, fonte/chave `tjgo_projudi_processos`, sem criar acervo ou card:
+quando `PROJUDI_TJGO_NUMERO_DIRETO=true` (default), CNJ completo TJGO ou número abreviado/página 1 tenta
+`GET /BuscaProcesso?PaginaAtual=2&ProcessoNumero=<CNJ formatado>` pelo ponto auxiliar
+`tjgo_ficha_publica_numero`. Exige gate geral e saída principal disponível; não amplia `pronta()`
+para descoberta sem residencial. Sobreposição/recusa no ponto direto impede essa tentativa.
+Não usar proxy pago nela, não seguir redirecionamento, não chamar solver.
+
+HTTP 2xx só é aceito com ficha do mesmo CNJ, `Segredo de Justiça=Não`, situação preenchida,
+grau 1/2 e movimentações. Parser lê `segredo_justica`; preserva status/grau/eventos. Resultado
+padrão `data[0].processos`, uma ficha, `consulta_numero_direta=true`, custo provedor zero;
+HTML da origem em `paginas[]` com URL/método/parâmetros/HTTP/bytes/hash. A primeira versão não
+consultava magistrados; complemento posterior pelas operações XML 74/77 descrito abaixo.
+Inteiro teor/documentos e dados
+restritos não são prometidos. Custo zero do provider não redefine o preço comercial.
+
+Formulário, sigilo Sim/ausente, CNJ divergente, grau/eventos ausentes, redirect/403 ou falha
+não confirmam ausência. Fluxo normal continua a consulta contratada por captcha/residencial;
+`somente_gratuito=true` é opção interna de smoke que retorna retry antes de fallback/custo.
+Número curto compara sequência e DV ao CNJ completo da ficha, com zeros canônicos. Relações
+por parte/OAB/nome continuam exigindo captcha/residencial. No enriquecimento das linhas públicas,
+sem solicitação de Responsáveis tenta-se primeiro a ficha gratuita; com Responsáveis preserva-se
+o fluxo de sessão e usa-se GET como último recurso apenas se ele não confirmar a ficha.
+O GET não fornece o magistrado da tela separada. Linhas marcadas `ficha_restrita` são excluídas
+antes desse enriquecimento. Ficha arquivada por
+número não homologa descoberta da carteira de arquivados.
+
+Provas reais: arquivado `5255279-33.2021.8.09.0035` (grau 1, 160/160 eventos normalizados) e
+ativo `7085858-12.2011.8.09.0051` (grau 2, 301/301). Sem persistência de clientes/processos;
+[evidências](projudi-smokes.md#2026-10-08--provider-final-por-cnj-sem-captcha-ou-proxy).
+
+
+## Contexto de carteira OAB — validação de 08/10/2026
+
+A carteira envia `carteira_oab=true` à fonte/provider apenas quando a busca contém OAB.
+Esse contexto prioriza a ficha pública por número e preserva CNJ completo, grau da ficha,
+situação e todos os eventos. Não consulta a página opcional de responsáveis. A consulta
+avulsa mantém sua configuração anterior de juiz/relator; não há mudança global de config,
+preço ou gate. O contexto segue também na página reaproveitada da sessão.
+
+Prova de regressão: duas páginas no mesmo provider com responsáveis habilitados em config,
+CNJs confirmados sem seleção POST de ficha; chamada avulsa seguinte mantém a tentativa por
+sessão. Testes de carteira em banco exclusivo verificaram checkpoint, retry, limite e
+preservação de fichas/monitoramento: 15 testes/81 asserções. Provider/ficha/fonte: 55/264.
+Pint dos cinco arquivos passou. A prova real pela fila fica no [ledger](projudi-smokes.md).
+
+**Descoberta de arquivados por nome não homologada:** controle público arquivado acessível
+por CNJ foi pesquisado pelo nome publicado no polo passivo, no provider real. As três páginas
+anunciadas entregaram 40 fichas públicas ativas e nenhuma ficha do controle arquivado.
+Um captcha, sessão reaproveitada nas páginas seguintes, sem débito/persistência de clientes.
+A relação nominal não confirma identidade nem ausência de arquivados. O resultado contradiz
+qualquer promessa de que uma busca por nome já descobre todos os arquivados; a ficha por CNJ
+permanece comprovada. FAQ orienta limpar status, mas essa orientação e campos vazios não
+substituem um positivo real de descoberta. CPF/OAB arquivados permanecem sem prova positiva.
+
+<a id="publicacoes-por-cnj--get-gratuito-comprovado-em-08102026"></a>
+
+## Publicações por CNJ — GET gratuito comprovado em 08/10/2026
+
+Origem `https://projudi.tjgo.jus.br/ConsultaPublicacao`, distinta da ficha processual e do DJEN.
+Contrato medido: GET com `PaginaAtual=2`, `PosicaoPaginaAtual=<página menos 1>`,
+`tipoConsulta=campo`, `ProcessoNumero=<CNJ pontuado>` e `Localizar=Consultar`.
+Sem login, solver, cookie de sessão contratado ou proxy pago. Controles: ativo
+`7085858-12.2011.8.09.0051`, 15 + 1 atos/duas páginas; arquivado
+`5255279-33.2021.8.09.0035`, oito atos/uma página. São 24 IDs únicos nas respectivas relações,
+não prova de integralidade histórica, de recebimento pelo advogado ou de presença no DJEN.
+
+Implementação técnica: `PublicacoesTjgoTransporte` e `PublicacoesTjgoParser` em
+`app/Services/Consultas/Tjgo/`; comando `tjgo:publicacoes-smoke <CNJ> --pagina=1`.
+O ponto auxiliar de egresso `tjgo_publicacoes_cnj` declara `projudi`; saída bloqueada ou
+configurada com proxy resulta inconclusiva sem rede. Não aciona fallback pago, saldo ou
+persistência. A etapa inicial foi técnica/CLI; entrega posterior na ficha descrita abaixo,
+sem nova fonte/card/API comercial. Custo técnico zero não redefine preço processual.
+
+Parser aceita exclusivamente relação não vazia com formulário refletindo CNJ/página,
+CNJ de cada item igual ao pedido, ID numérico sem duplicata, unidade/magistrado/tipo/data
+e texto presentes. Data conserva a grafia da origem, sem inferência de fuso. HTML ISO-8859-1
+é convertido e os acentos protegidos contra o meta antigo. Paginação usa `submitForm(N)`
+zero-indexado. Retorno `confirmado` contém `texto_relacao` e `originais_obtidos=false`.
+Formulário vazio, erro/captcha, metadados inválidos, HTTP não 2xx ou CNJ divergente retornam
+`inconclusivo`, nunca negativa nem lista parcial confirmada.
+
+**Originais não homologados:** GET `PaginaAtual=1&Id_Arquivo=<ID>` para dois atos retornou
+formulário HTML 200, sem PDF. O JavaScript de download exige POST e token captcha; não foi
+executado com solver. Não anunciar PDF/original ou inteiro teor integral por este coletor.
+Pesquisa nominal em publicações retornou 13 atos de outros CNJs e não encontrou o arquivado
+de controle; critério/identidade não homologados. Jurisprudência por CNJ/termo ICMS, GET e POST
+sem token, só devolveu formulário; resultado inconclusivo, não ausência de decisões.
+
+32 testes/467 asserções (incluindo egresso) e Pint/cinco arquivos aprovados. Provas no
+[ledger](projudi-smokes.md#2026-10-08--publicacoes-por-cnj-sem-captcha-ou-custo).
+
+### Entrega na ficha do processo — 08/10/2026
+
+`GET /app/processos/{id}/publicacoes-tjgo?pagina=N`, controller single-action
+`TjgoPublicacoesController`, rota autenticada com throttle 20/minuto. Busca processo da mesma
+conta (`user_id=Auth::id()`), inclusive arquivado, valida segmento TJGO e página positiva;
+CNJ vem exclusivamente do registro. Sem alvo arbitrário, busca automática na abertura,
+fan-out, fallback pago, débito ou persistência. HTML parcial escapado por Blade; não expõe
+HTML bruto/evidência/parâmetros internos. Cache privado `no-store`.
+
+Ficha `/app/processos/{id}` inclui seção independente “Publicações do TJGO” por CNJ,
+botão sob demanda e navegação de páginas. Texto pode ser expandido por ato; não é integrado
+à timeline de movimentações nem ao DJEN. Inconclusivo e falha conservam mensagem explícita
+de que não provam ausência. Nenhum card/fonte/gate/preço novo; complemento sem cobrança adicional.
+Parte do texto real já vem sem separadores na relação da origem. Parser conserva quebras
+estruturais quando presentes e não inventa parágrafos ausentes ou formatação do original.
+
+Controller com origem real: página 2/2, um ato, HTTP 200; saldo e atributos da ficha idênticos,
+zero transações antes/depois em banco exclusivo. Entrega: seis testes/24 asserções;
+entrega/parser/egresso finais: 39/493. Pint quatro arquivos. Ficha completa renderizada em
+banco exclusivo, Chromium desktop 1440/celular 390 nos temas claro/escuro; botão real de
+tema, foco, carregamento/desabilitado, paginação e falhas conferidos, sem overflow ou erros JS.
+Fetch no navegador foi interceptado com HTML de respostas reais preservadas, sem gastos;
+smoke separado do controller foi à origem real. Não confundir essas duas provas.
+
+<a id="webservices-publicos-oficiais--08102026"></a>
+
+## Webservices públicos oficiais — 08/10/2026
+
+[Contrato institucional](https://transparencia.tjgo.jus.br/ti-comunicacoes/acesso-automatizado)
+publica serviços Projudi para automação, por GET em `/ServicosPublicos`. Página atual usa
+SPA; GET direto devolveu shell, conteúdo contratual foi lido na versão indexada pública.
+Operações documentadas e efetivamente positivas em dois controles:
+
+| Operação | Parâmetros exatos medidos | Resposta real |
+|---|---|---|
+| 74 — dados | `PaginaAtual=2`, `PosicaoPaginaAtual=0`, `a=5255279-33.2021` ou `7085858-12.2011` | `resposta versao=1 operacao=74`, um `processos/dadosProcesso`; CNJ completo, ID/hash, `segredoJustica=Não`, status Arquivado/Ativo |
+| 75 — movimentos | `PaginaAtual=3`, `a=<idProcesso>`, `b=<hashProcesso>` devolvidos pela 74 | `situacao=OK`, `mensagem/lista/Movimentacao`; 160 no arquivado/1º e 301 no ativo/2º, iguais às contagens de ficha anteriores |
+| 77 — responsáveis | `PaginaAtual=6`, mesmos `a`/`b` | `responsaveis/responsavel`: dois no arquivado (Juiz/MP), um no ativo (Relator). `advogados/advogado`: sete/seis registros |
+| 76 — pendências, medição posterior | `PaginaAtual=4`, mesmos `a`/`b` | Ativo: cinco pendências, zero conclusões/audiências. Arquivado: três listas vazias. Sem integração comercial desses campos |
+
+XML real declara `iso-8859-1`, embora o exemplo institucional declare UTF-8. Parser XML nativo
+respeita o encoding. Sem login, token, solver ou proxy; HTTP 200 nas seis chamadas. Não
+generalizar essas quatro operações a serviços não documentados ou recortes não medidos.
+Não há busca por CPF/OAB/nome documentada nestas operações; não resolve descoberta de arquivados,
+carteira integral, inteiro teor ou autorização de acesso a segredo de justiça.
+
+`ResponsaveisPublicosTjgo` integra somente 74/77 como complemento opcional da ficha gratuita
+já validada por número, no `ProjudiTjgoProvider` existente. Usa o gate existente
+`abrir_responsaveis`; no contexto de carteira continua dispensado. Exige um único CNJ exato,
+segredo Não, status, ID/hash numéricos e envelopes/versão corretos. Recusa DTD/entidades,
+formulário, outro processo, sigilo, bloqueio ou proxy antes de consultar responsáveis.
+Nome vem do cargo institucional: relator ou juiz/magistrado, sem confundir MP/juiz leigo.
+Serviço opcional limita cada request a 15 s, sem retry/fallback pago; falha não invalida ficha
+confirmada e não gera ausência. Egresso auxiliar `tjgo_servicos_publicos` declara `projudi`,
+mas aceita exclusivamente saída direta. Provas XML escapadas em `<pre>` acompanham a ficha.
+
+Provider final/config real: arquivado com juiz, grau 1/160 eventos; ativo com relator,
+grau 2/301 eventos; três provas por controle, custo zero, sem persistência/débito de clientes.
+Normalização pela fonte comercial existente preservou juiz/relator nos respectivos registros,
+sem nova consulta externa. Nomes em UTF-8 válidos, sem mojibake na prova final.
+Mesmo contrato de fonte/normalizer/gates/preço; sem alteração de UI. 66 testes/611 asserções,
+Pint quatro arquivos. [Ledger](projudi-smokes.md#2026-10-08--webservices-oficiais-e-responsaveis-gratuitos).
+
+POST de download conforme JavaScript (`PaginaAtual=1&Id_Arquivo=<ID>&g-recaptcha-response=`),
+sem solver e com sessão pública, devolveu formulário HTML 200 para ato ativo e arquivado;
+nenhum original/PDF. Confirma limite gratuito dos downloads, não ausência de documentos.
+
+Operação 76 real: `pendenciaTipo`, `responsavel`, `dataInicio`, `dataFim`, `dataLimite`,
+`liberadoAte`, `status`; registros incluem Liberação de Acesso, Aguardando Leitura e
+Aguardando Decurso de Prazo. Datas são estados publicados; não calcular prazo jurídico,
+presumir intimação do usuário, liberar inteiro teor ou gerar alerta com base apenas nesses
+nomes. Ainda sem parser/normalizer/entrega desses campos. Vazio no arquivado é recorte desse
+processo/operação, não negativa geral de pendências ou de histórico.
+
+<a id="editoriais-oficiais--api-publica-verificada-em-08102026"></a>
+
+## Editoriais oficiais — API pública verificada em 08/10/2026
+
+O shell SPA do portal não era prova de ausência do contrato. O JavaScript público
+`/assets/index-BaIVSKCQ.js` referencia `https://transparencia-api.tjgo.jus.br` e as rotas
+abaixo; GETs diretos sem auth/solver/proxy retornaram JSON 200. Não foi adivinhado endpoint
+privado. [Ledger](projudi-smokes.md#2026-10-08--retomada-gratuita-matriz-e-editoriais).
+
+| GET público | Params e envelope medidos | Prova / limite |
+|---|---|---|
+| `/api/v1/tecnologia_informacao_comunicacao/acesso_automatizado` | Sem params. `data.textoExplicativo`, `data.apisFornecidas[]`, `lastUpdatedAt`; cada serviço traz `codigo`, `parametros`, `xmlResposta`, `urlCompleta` | Quatro operações, exatamente 74/75/76/77. O contrato atual não documenta descoberta por CPF/CNPJ/OAB nem download de documentos |
+| `/api/v1/revista_goiana_jurisprudencia` | `page=1&perPage=12`; JS também declara `nome`/`ano`, não exercitados. `data[]`, `meta.{totalItems,totalPages,currentPage,perPage}`, `lastUpdatedAt`; itens `nome`, `ano`, `edicao`, `arquivoUrl`, `secoes[]` | Dez itens recebidos/anunciados, uma página, anos 2016–2025; revista 2025 / edição 64 tem 18 seções catalogadas. Não significa todos os julgados desses anos |
+| `/api/v1/jurisprudencia/informativos_jurisprudencia` | `page=1&perPage=12&ano=2026`; JS também declara `mes`, não exercitado. Mesmo envelope; itens `ano`, `mes`, `arquivoPdfUrl`, `arquivoWordUrl` | Nove itens recebidos/anunciados, janeiro–setembro de 2026, uma página; somente o PDF de setembro foi baixado. DOCX não conferido |
+
+Downloads exclusivamente das URLs devolvidas pela API no host institucional
+`dg-transparencia-admin-prd.s3.tjgo.jus.br`: revista 2025 **200/application/pdf/%PDF**,
+5.802.689 bytes/404 páginas; informativo setembro/2026 **200/application/pdf/%PDF**,
+5.821.800 bytes/140 páginas. `pdfinfo` e texto extraído da capa/sumário confirmaram os
+documentos; revista 2025 foi produzida em fevereiro2026, informativo setembro em outubro2026.
+Ano editorial não deve ser confundido com data do arquivo. A revista oficial 2022,
+obtida por link público `docs.tjgo.jus.br/institucional/ccs/REVISTAJURISPRUDENCIA-2022.pdf`,
+também foi conferida: 200/PDF, 4.418.887 bytes/396 páginas.
+
+São PDFs oficiais de **publicações editoriais**, não originais processuais individuais,
+prova de integralidade de jurisprudência ou solução para `Id_Arquivo` das publicações Projudi.
+Há ementas/textos selecionados; preservar edição/proveniência numa futura integração.
+Sem conector, registro comercial, ingestão de base, embeddings ou entrega nova de produto.
+
+**Originais Projudi:** JS público `abrirArquivo` usa POST com `Id_Arquivo` e token
+`g-recaptcha-response`; `consultaTextoFormatado` usa POST
+`ConsultaJurisprudencia?AJAX=ajax&PaginaAtual=6`, `arquivos` como array JSON e o mesmo
+campo de token. Essa formatação não é download PDF. Nenhuma dessas operações com token
+foi exercitada nesta retomada. Formulário atual 200 não homologa pesquisa/negativa.
+
+**SEEU:** além do host atual, a URL `seeu-consulta-pub.pje.jus.br` publicada em edital
+oficial do TJGO foi medida diretamente: ambos 405/2.087 bytes, Human Verification/AWS WAF.
+Sem login, resolução/contorno de desafio ou positivo GO. Gate sensível e `pronta()` false
+reconfirmados; não generalizar bloqueio desta saída para todo acesso humano ao sistema.
+
+**Carteira:** quatro entradas cache encontradas estavam expiradas; nenhuma sessão válida
+para retomada garantidamente gratuita. Código em `CarteiraTribunalOab::daFonteTjgo` mantém
+teto 40/checkpoint transacional e recusa `limitada=true`. Não executar job de novo supondo
+que páginas anteriores dispensam captcha, nem retirar o teto para homologar a integralidade.
+Novo gasto exige autorização específica; R$ 0,06 anteriores não foram usados.
+
+Chrome em perfil novo/saída direta também mediu SEEU 405/tela Human Verification, sem
+formulário processual, e publicações 200 com token ainda vazio após 15 segundos. Sem interação
+com desafios, solver ou submissão/download. Isso limita esta tentativa, não todo navegador
+humano ou outra saída permitida. Evidências no ledger da retomada.
+
+<a id="documentos-publicos-pela-ficha--08102026"></a>
+
+## Documentos públicos pela ficha — 08/10/2026
+
+**Prova nova gratuita por caminho público diferente do download `ConsultaPublicacao`.**
+HTML da ficha obtido por `BuscaProcesso?PaginaAtual=2&ProcessoNumero=<CNJ>` expõe links
+`buscarArquivosMovimentacaoJSON(<id opaco>, 'BuscaProcesso', 'Id_MovimentacaoArquivo', 6, 'false')`.
+JS referenciado pela própria ficha: `/js/buscarArquivos.js`. Não construir/enumerar IDs.
+
+1. Em sessão anônima direta da ficha, GET
+   `MovimentacaoArquivo?AJAX=ajax&PaginaAtual=8&Id_Movimentacao=<id do link>`.
+   JSON real vem em **ISO-8859-1**, não presumir UTF-8 só porque é JSON. Uma decisão foi
+   medida em cada controle, cada resposta com uma entrada.
+2. Campos: `id`, `id_arquivo`, `nome_arquivo`, `id_arquivo_tipo`, `arquivo_tipo`,
+   `usuario_assinador`, `AcessoUsuario`, `AcessoArquivo`, `valido`, `hash`, `recibo`,
+   `codigo_temp`. Amostras: `AcessoArquivo="1"` (Público no JS), `AcessoUsuario="2"`,
+   `valido="true"`, `recibo="true"`, `codigo_temp=""`.
+   O renderer só habilita links quando `AcessoUsuario >= AcessoArquivo`; a sonda restringiu
+   adicionalmente a arquivo Público/válido. Não consultar arquivo bloqueado/normal ou
+   elevar/modificar permissões; nome/id/hash não provam acesso.
+3. Link comum gerado pelo JS: GET
+   `BuscaProcesso?PaginaAtual=6&Id_MovimentacaoArquivo=<id>&hash=<hash>&id_proc=<valor do DOM>`.
+   Nos HTMLs anônimos não havia `#id_proc`; o JS compõe literalmente `id_proc=undefined`,
+   usado assim na sonda. Retorna o HTML do documento (`online.html`), sem selo/código.
+4. Botão de selo habilitado pelo JS para `recibo="true"`/`codigo_temp == 0` (inclui vazio):
+   mesmos `PaginaAtual=6`, `Id_MovimentacaoArquivo` e `hash`, mais
+   `CodigoVerificacao=true&numero_arquivo=1`, sem `id_proc`. Retornou **PDF real** com
+   código/localizador, CNJ, movimento, data de assinatura/publicação e indicação de páginas.
+5. Botão de recibo: mesmos params básicos, `recibo=true`, sem `id_proc`. Retornou
+   `Recibo/Projudi`, DER CMS/PKCS#7, não PDF. Recibo encapsula formato Projudi com CMS do
+   documento original; auditoria offline extraiu ambos sem executar HTML/JS.
+
+| Controle / ato correlacionado | HTML original | PDF com selo | Recibo |
+|---|---|---|---|
+| Arquivado/1º, mov 126, decisão 19/01/2026 10:16:25, publicação 495415097 | 200/text/html, 14.350 bytes | 200/application/pdf/%PDF, 13.626 bytes/2 páginas | 200/Recibo/Projudi, 22.648 bytes |
+| Ativo/2º, mov 290, monocrática 07/09/2026 15:33:31, publicação 558916425 | 200/text/html, 87.604 bytes | 200/application/pdf/%PDF, 68.112 bytes/11 páginas | 200/Recibo/Projudi, 96.167 bytes |
+
+`pdfinfo`/texto conferiram CNJ e data. CMS externo e interno passaram `openssl cms -verify
+-inform DER -noverify`; payload HTML interno é byte a byte igual ao HTML público baixado.
+Texto desse HTML coincide com a relação de publicações após decodificar entidades/remover
+tags e ignorar caixa, espaços e pontuação. Não confundir essa comparação normalizada com
+igualdade binária; a igualdade binária foi entre HTML público e payload assinado.
+
+**Limites:** `-noverify` não verifica confiança da cadeia/revogação; não conceder garantia
+jurídica a partir da integridade técnica. Somente duas decisões públicas e seus links reais
+medidos, sem cobertura de todos os arquivos/atos, sigilo, negativos ou downloads pela pesquisa
+de jurisprudência. PDF gerado com selo não é o formato original assinado: original é HTML
+encapsulado no recibo. Download `ConsultaPublicacao` continua sem token positivo.
+Nenhum conector/fonte/card/preço ou entrega de documentos no produto criado nesta investigação.
+Prova e scripts no [ledger](projudi-smokes.md#2026-10-08--documentos-publicos-pela-ficha-sem-custo).
+
+<a id="descoberta-arquivada--revisao-de-09102026"></a>
+
+## Descoberta arquivada — revisão de 09/10/2026
+
+GETs diretos gratuitos dos formulários 24/1 voltaram 200 (35.402/36.731 bytes).
+Tipo 24 não contém status dos autos; tipo 1 traz `ProcessoStatus=Ativo`,
+`ProcessoStatusCodigo=0`, `Id_ProcessoStatusCodigo` vazio. `camposOab()` limpa os três e
+`SituacaoAdvogadoProcesso=3` significa exatamente **Ativo ou Inativo**, condição do vínculo
+advogado/processo, distinta do status dos autos. A [FAQ oficial](https://www.tjgo.jus.br/index.php/sic/faq-perguntas-frequentes-informacoes-sobre-servicos-judiciarios-sic)
+orienta remover o status para consultar arquivados; isso já ocorre no conector.
+Não há evidência de filtro ativo indevido a corrigir nesta revisão.
+
+Tipo 24 carrega `QuantidadeRegistrosPagina` vazio e uma única definição JS de
+`AjusteQuantidadeDeProcessoPorPagina`, que atribui 500 se um componente estiver marcado.
+Não há chamada/controle visível correspondente no HTML medido. Tipo 1 não contém esse
+campo/função. **500 não é tamanho de página homologado**: não enviar esse valor nem inferir
+que reduz o acervo sem resposta real autorizada. Não foi identificado parâmetro explícito
+de ordenação nestes formulários; ordem da relação não comprova cronologia ou priorização
+de ativos. Paginação segue `PosicaoPaginaAtual`, base zero, 15 linhas medidas/página;
+contagens 1.955/9 pertencem à rodada anterior, não a nova busca de 09/10.
+
+Runtime consultado: nenhuma entrada `tjgo_projudi:sessao:*` preservada no cache. Rodada
+consentida anterior usou cache `array`, cuja sessão não sobrevive ao processo terminado.
+Não há retomada comprovadamente gratuita; não disparar busca completa/solver supondo reuso.
+`somente_gratuito=true` interrompe antes do reuso das sessões: destina-se à ficha por CNJ,
+não é modo gratuito de descoberta/paginação. Auditoria usou esse parâmetro e solver que
+lança exceção em qualquer tentativa; nenhum captcha comprado.
+
+Dois arquivados retornaram sucesso por CNJ e XML 74/77, custo zero. PJ: vínculo FK na
+conta/documento cadastral conferidos, nome de parte coincide após normalização explícita
+acentos/pontuação/espaços/caixa; documento exato não publicado na resposta. OAB: número e
+complemento confirmados em `oabMatricula`; UF não explícita no XML 77. Não inferir identidade
+civil/UF dessa resposta isolada. Provas privadas; sem documentos pessoais nos docs/fixtures.
+
+Descoberta permanece não homologada. Próximo teste proposto, sem autorização ainda: OAB
+do controle, uma tarefa de solver até R$ 0,03 estimados, páginas 1–9, ambos os estados do
+vínculo e status dos autos vazio, teto de uma tarefa/sem retry pago. Nenhuma mudança no
+provider, normalizer, fila/teto, gate/preço ou UI desta revisão. [Decisão e matriz](README.md#decisao-da-etapa--09102026).
+
+### Seleção de controles e teste preparado — 09/10/2026
+
+Não identificar TJGO com `LIKE %809%`: normalizar os 20 dígitos do CNJ e conferir
+`substr($cnj, 13, 3) === '809'` (índice zero: justiça 8, tribunal 09). A seleção antiga
+incluiu quatro controles de outro tribunal: não eram quatro inconclusivos GO. Seus retornos
+não homologam nem refutam TJGO. Dos 19 controles anteriores, 15 são GO: 14 Ativo/um Arquivado.
+Runtime da conta 1: 30 autos GO, 15 vínculos a documentos PJ e nenhum PF; cinco resultados
+históricos TJGO para dois CNPJs consentidos, nenhum CPF. Isso limita os controles disponíveis,
+não a cobertura externa do tribunal. Metadados antigos de uma página sem ficha não provam
+integralidade; nenhuma seleção mais recente de controle PF arquivado foi comprovada.
+
+Script privado `assets-privados/tjgo-controles-atual-20261009/oab-9paginas-preparado.php`:
+sem argumento de execução autorizada, somente valida critério/config e encerra antes da rede.
+Execução proposta isola cache array, limita nove páginas/uma tarefa, não grava cliente/fila
+nem altera teto 40; middleware impede a reabertura da busca pelo proxy após a primeira página,
+antes de fallback. Segunda tarefa lança exceção. Sintaxe PHP e modo sem rede aprovados;
+**nenhuma busca paga executada** e isso não constitui homologação da descoberta.
+
+## Pesquisa de jurisprudência — contrato positivo em 10/10/2026
+
+Usuário aprovou custos para continuar. Entrada `GET ConsultaJurisprudencia?PaginaAtual=1`,
+mesma sessão residencial do ponto `tjgo_projudi_processos`, sitekey lido do form,
+Turnstile no campo `g-recaptcha-response`. POST da própria origem com `PaginaAtual=2`,
+`PosicaoPaginaAtual=0`, `Texto=ICMS`, número/serventia/usuário/datas vazios,
+`Id_Instancia=0`, `Id_Area=0`, `Id_ServentiaSubTipo=0`, `Localizar=Consultar`.
+Resposta positiva: dez blocos `conteudoTexto ementa`, cada um com CNJ, órgão,
+magistrado, data de julgamento e link `abrirArquivo('ConsultaJurisprudencia', '<ID>')`.
+313 páginas anunciadas; `PosicaoPaginaAtual=1` reusa token/jar, trouxe dez ementas.
+Não homologar filtros não exercitados, todos os graus, total histórico ou integralidade.
+
+JS público `/js/ConsultaJurisprudencia.js?v=0.0.7` gera POST para
+`ConsultaJurisprudencia?PaginaAtual=1&Id_Arquivo=<ID do link>&g-recaptcha-response=<token>`.
+Um link real retornou PDF HTTP200/70.962 bytes/16 páginas, CNJ do primeiro resultado
+confirmado no texto. Não enumerar IDs, retornar HTML como PDF nem tratar links como garantia
+prévia de acesso. Consulta por CNJ de controle retornou zero ementas; sem negativa histórica.
+Pesquisa/download comprovados tecnicamente, ainda sem conector/entrega de jurisprudência no produto.
+
+OAB do arquivado: páginas 1–9 em duas sessões autorizadas entregaram 101 públicos únicos,
+todos Ativo/25 linhas restritas excluídas, sem controle. Filtros limpos preservados;
+descoberta arquivada não homologada, snapshot único não comprovado. Custo novo total da
+rodada: quatro tarefas/R$ 0,12 estimados de solver. Provas/ledger no diretório do tribunal.
+
+<a id="entrega-de-documentos-na-ficha--10102026"></a>
+
+## Entrega de documentos na ficha — 10/10/2026
+
+GET autenticado `/app/processos/{id}/documentos-tjgo` lista as movimentações com links públicos reais; `?movimento=<ID confirmado>` lista somente arquivos válidos/liberados. GET `/app/processos/{id}/documento-tjgo?movimento=<ID>&arquivo=<ID>&formato=pdf|html|recibo` reabre ficha/lista e confere propriedade do processo, CNJ GO, sigilo e permissões antes do download. IDs nunca enumerados; hash/usuário interno não enviados à view. Throttles 20/10 por minuto.
+
+Sem solver, proxy pago, cobrança, persistência ou consulta automática ao abrir a ficha. PDF exige tipo/cabeçalho real; CMS exige envelope medido. Original HTML aceita exclusivamente redirecionamento HTTPS institucional `projudi-AAAA-prd.s3.tjgo.jus.br`, caminho medido, sem segundo redirect; baixado como anexo com `nosniff`/CSP sandbox, sem executar HTML. Respostas privadas/no-store. Falha503 não é ausência documental.
+
+Serviço positivo em dois controles/três formatos e PDF real pelo controller; 31 testes/94 asserções. Interface revisada nos dois temas/desktop/celular usando parciais reais e respostas sintéticas. Sem garantia de todos os arquivos, cadeia/revogação, documentos restritos, originais PROAD ou jurisprudência integrada. [Provas](projudi-smokes.md#2026-10-10--entrega-documental-publica-sem-custo).
+
+<a id="descoberta-explicita-de-arquivados--10102026"></a>
+
+## Descoberta explícita de arquivados — 10/10/2026
+
+`status_processo=arquivado` implementado no provider e transmitido por `TjgoProjudiProcessosFonte::params` para documento/OAB. Critério distinto, sessão/cache separados da busca sem filtro. Não unir silenciosamente resultados, repetir cobrança ou alterar teto/checkpoints da fila. Nome/número com filtro são recusados antes da rede.
+
+Antes do solver, mesma sessão residencial lê `/ProcessoStatus?AJAX=ajax&Passo=1&PaginaAtual=2&nomeBusca1=Arquivado&PosicaoPaginaAtual=0&tempFluxo1=undefined&tempFluxo2=undefined`. JSON real: Arquivado id2/desc2=1; provisório id4/desc2=3. O parâmetro é **desc2**, obtido em runtime por rótulo exato e único, não o ID. Ausência/ambiguidade/falha encerra antes do captcha. POST mantém o critério consentido e acrescenta `ProcessoStatus=Arquivado`, `ProcessoStatusCodigo=<desc2>`.
+
+OAB completa: 14/14 páginas na mesma sessão, 151 CNJs públicos únicos, 53 restritos excluídos, zero fichas truncadas; 133 fichas atualmente Arquivado/18 em outros estados, controle conhecido recuperado na página2. Não forçar Arquivado a todos: a consulta da origem também trouxe fichas atualmente ativas. É integralidade desse recorte anunciado, não de toda carteira/acervo.
+
+CNPJ consentido: primeira página/5.418 anunciadas, 15 arquivados públicos confirmados por fichas, incluindo controle selecionado/confirmado antes da repetição pelo provider final. Relação traz `<font color="red"> (ARQUIVADO) </font>` após o CNJ; parser anterior descartava todas essas linhas. Corrigido para aceitar essa anotação exata sem atribuir status por conta própria. Reparse gratuito confirmou 15/15 por CNJ; nova busca do provider confirmou controle. Documento não exposto independentemente na ficha: vínculo pela busca consentida/cadastro, sem inferir identidade civil apenas de nome.
+
+122 testes/628 asserções e Pint. Provas privadas/ledger. Carteira automática padrão mantém filtro vazio; critério novo não foi acrescentado à UI/API pública nem às fases/checkpoints da fila. Integração automática de ambos os recortes e CPF arquivado com controle positivo continuam pendentes. Custos aprovados; nenhuma fonte/card/gate/preço novo.
+
+CPF cadastrado consentido também testado com critério explícito: vazio nessa consulta, sem controle positivo PF ou negativa histórica. Formatos públicos sem recibo e sem original HTML reconhecido não recebem link HTML presumido; a view informa formato ainda indisponível.
+
+## Consulta de teste admin — 11/10/2026
+
+GET `/app/admin/tjgo` sem chamada à origem; POST `/app/admin/tjgo/consultar` restrito por EnsureAdmin, CSRF e throttle6/min. Campos `tipo=oab|documento`, `alvo`, `recorte=padrao|arquivado`, `pagina=1..40`. OAB validada UF+número+N/A/B/S, documento com dígitos verificadores. `AdminTjgoTesteController` chama provider existente; sem gravar acervo/saldo, fila ou expor hash/IDinterno/evidência. Lista filtra restritos/fichas rasas; JSON privado/no-store. Arquivados é critério explícito; não agrega silenciosamente busca padrão. Paginação pode reutilizar sessão ou gerar nova despesa, estimativa exibida. Endpoint interno do admin com sessão, não API comercial por token.
+
+49 testes/225 asserções e Pint; formulário real/CSS/JS com respostas sintéticas revisado em claro/escuro e desktop/celular. Provas no ledger. Jurisprudência fora desta etapa.
+
+Teste admin relatado em12/10: padrão e arquivados devolveram recortes distintos; situação qualificada de arquivamento e grau2 preservados. Página2 arquivada mostrou estimativa de solverR$0,03: sinal de nova tarefa segundo provider, não prova reuso gratuito nem explica sozinho a expiração/fallback. Sem novo diagnóstico de sessão ou alteração de critérios nesta conferência.

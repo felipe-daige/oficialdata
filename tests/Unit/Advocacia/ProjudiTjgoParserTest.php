@@ -58,3 +58,30 @@ it('reconhece "nenhum processo" sem quebrar', function () {
     expect($r['total_paginas'])->toBe(1);
     expect($r['nada_consta'])->toBeTrue();
 });
+
+it('lê a relação OAB com números curtos e paginação GET sem inventar CNJ', function () {
+    $parser = new \App\Services\Consultas\Projudi\ProjudiTjgoResultadoParser;
+    $r = $parser->processos(file_get_contents(base_path('tests/Fixtures/Consultas/tjgo_projudi_oab_relacao.html')), 'https://projudi.tjgo.jus.br');
+    expect($r['processos'])->toHaveCount(2)
+        ->and($r['processos'][0]['processo'])->toBe('205631-34')
+        ->and($r['processos'][0]['id_processo'])->toBe('109487655432015873967817835')
+        ->and($r['total_paginas'])->toBe(2950)
+        ->and($r['nada_consta'])->toBeFalse();
+});
+
+it('reconhece todas as linhas OAB, inclusive dígito verificador sem zero e sigilo', function () {
+    $r = (new ProjudiTjgoResultadoParser)->processos(projudiTjgoFixture('oab_sigilo'), 'https://projudi.tjgo.jus.br');
+    expect($r['processos'])->toHaveCount(15)
+        ->and(array_filter($r['processos'], fn ($p) => $p['ficha_restrita'] ?? false))->toHaveCount(2)
+        ->and(array_column($r['processos'], 'processo'))->toContain('5286076-7');
+});
+
+it('preserva o CNJ das linhas anotadas ARQUIVADO sem inventar a situação da ficha', function () {
+    $numero = '0000001-00.2026.8.09.0001';
+    $html = '<tbody id="tabListaProcesso"><tr class="TabelaLinha1"><td>'.$numero.'<font color="red"> (ARQUIVADO) </font></td><button onclick="AlterarValue(\'Id_Processo\',\'123\')"></button></tr></tbody>';
+    $r = (new ProjudiTjgoResultadoParser)->processos($html, 'https://projudi.tjgo.jus.br');
+    expect($r['processos'])->toHaveCount(1)->and($r['processos'][0]['processo'])->toBe($numero)
+        ->and($r['processos'][0]['id_processo'])->toBe('123')
+        ->and($r['processos'][0])->not->toHaveKey('situacao')
+        ->and($r['nada_consta'])->toBeFalse();
+});

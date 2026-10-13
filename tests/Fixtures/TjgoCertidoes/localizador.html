@@ -1,0 +1,49 @@
+<form method="post" action="CertidaoPublica" id="Formulario" target=""> 
+				<input id="PaginaAtual" name="PaginaAtual" type="hidden" value="-1" />
+				<input id="PaginaAnterior" name="PaginaAnterior" type="hidden" value="null" />
+			    
+			    <fieldset id="formLocalizar" class="formLocalizar"> 
+			    	<legend id="formLocalizarLegenda" class="formLocalizarLegenda">Localizar Certidão</legend>
+			       	
+			       	<div class="col15 float_label">
+				       	<input class="formEdicaoInput" name="codCertidao" id="codCertidao" placeholder="Código Localizador" type="text" value="" maxlength="12" title="Código da certidão para localização" />
+				       	<label class="formEdicaoLabel" for="codCertidao">Código Localizador</label>
+					</div>
+					
+					<div class="divBotoesCentralizados" id="divBotoesCentralizados">
+						<button type="submit" name="operacao" value="VerificarPublicacao" onclick="$('#Formulario').attr('target','_blank'); AlterarValue('PaginaAtual', '3');">
+						Localizar
+						</button>
+					</div>
+					
+			   	</fieldset>
+			   	<fieldset class="formEdicao"> 
+				 	<legend class="formEdicaoLegenda">Observa&ccedil;&otilde;es</legend>
+					<p>Ao digitar o código de localização será mostrada a certidão original gravada no sistema para conferência de sua autenticidade. Não será gerado "Confirmação de autenticidade de certidões".</p>							
+				</fieldset> <br/>		
+				<!-- inclua esse arquivo dentro do form que será submetido
+	utilize o RecaptchaService para validar do lado do servidor
+ -->
+<script
+      src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad"
+      defer
+    ></script>
+    <div id="widget-container"></div>
+    <input id="g-recaptcha-response" type="hidden" name="g-recaptcha-response" value=""/>
+    <script>
+      function onTurnstileLoad() {
+        turnstile.render("#widget-container", {
+          sitekey: "0x4AAAAAABeYdOewv6AT0dzB",
+          theme: "light",
+          callback: function (token) {
+            console.log("Challenge completed:", token);
+            $("#g-recaptcha-response").attr("value",token);
+            const btnBuscarElement = document.querySelector('#btnBuscar');
+            if (btnBuscarElement) {
+              btnBuscarElement.disabled = false;
+            }
+          },
+        });
+      }
+    </script>
+</form>

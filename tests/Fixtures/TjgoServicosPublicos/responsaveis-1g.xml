@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resposta versao="1" operacao="77">
+	<responsaveis>
+		<responsavel>
+			<cargo>Juiz</cargo>
+			<nome>Nome público sanitizado</nome>
+			<serventia>Corumbaíba - Vara de Família e Sucessões</serventia>
+		</responsavel>
+	<responsavel>
+			<cargo>Ministério Público</cargo>
+			<nome>Nome público sanitizado</nome>
+			<serventia>Corumbaíba - Promotoria de Família e Sucessões</serventia>
+		</responsavel>
+	</responsaveis>
+	</resposta>

@@ -15,7 +15,8 @@ use App\Support\Egresso\Egresso;
  * um valor fixo só porque a base o exige para montar `recebido_em`/`juiz`/`relator` — nenhum dos
  * três é populado aqui, então o ramo escolhido é inerte.
  *
- * Custa um token de Turnstile por consulta (residencial). Ver `ProjudiTjgoProvider` e
+ * Descoberta custa Turnstile/residencial; CNJ completo pode abrir ficha pública direta
+ * sem esses custos (08/10/2026), com validação de identidade e sigilo. Ver `ProjudiTjgoProvider` e
  * docs/provedores/tjgo/projudi.md.
  */
 class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
@@ -33,6 +34,43 @@ class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
     public function slug(): string
     {
         return 'projudi_tjgo/tjgo';
+    }
+
+    public function params(array $alvo): array
+    {
+        $params = parent::params($alvo);
+        if (! empty($params['oab']) && ($alvo['carteira_oab'] ?? false)) {
+            $params['carteira_oab'] = true;
+        }
+        if (($status = trim((string) ($alvo['status_processo'] ?? ''))) !== '') {
+            $params['status_processo'] = $status;
+        }
+        if (($numero = trim((string) ($alvo['processo'] ?? ''))) !== '') {
+            $params['processo'] = $numero;
+        }
+        if (empty($params['processo']) && empty($params['documento']) && empty($params['oab'])) {
+            $params['nome_parte'] = trim((string) ($alvo['nome_parte'] ?? $alvo['nome'] ?? $alvo['razao_social'] ?? ''));
+        }
+
+        return array_filter($params, fn ($valor) => $valor !== '' && $valor !== null);
+    }
+
+    public function aplicavelPara(array $alvo): bool
+    {
+        $params = $this->params($alvo);
+
+        return ! empty($params['processo']) || ! empty($params['documento'])
+            || ! empty($params['nome_parte']) || ! empty($params['oab']);
+    }
+
+    public function motivoIndisponivel(array $alvo): string
+    {
+        return 'Informe o número do processo, CPF/CNPJ, nome da parte ou OAB com UF.';
+    }
+
+    public function aceitaBuscaPorOab(): bool
+    {
+        return true;
     }
 
     protected function tribunal(): string
@@ -112,7 +150,7 @@ class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
     protected function chavesExtras(): array
     {
         return array_merge(parent::chavesExtras(), [
-            'julgado_segundo_grau', 'recursos', 'fase_processual',
+            'julgado_segundo_grau', 'recursos', 'fase_processual', 'busca_nominal', 'identidade_confirmada',
             // Só no 2º grau: onde a ação nasceu, quando o recurso subiu, e a classe da ação (a
             // `classe` do registro passa a ser a do recurso enquanto ele corre).
             'serventia_origem', 'recurso_autuado_em', 'classe_origem',
@@ -162,6 +200,16 @@ class TjgoProjudiProcessosFonte extends EsajProcessosFonteBase
                 number_format($paginas, 0, ',', '.'),
                 $this->paginasPorChamada(),
             );
+        }
+
+        $restritos = (int) ($dados['resultados_restritos'] ?? 0);
+        if ($restritos > 0) {
+            $bloco[$this->chave()]['resultados_restritos'] = $restritos;
+            $bloco[$this->chave()]['nada_consta'] = false;
+            if ($linhas === []) {
+                $bloco[$this->chave()]['status'] = 'Indeterminado';
+            }
+            $bloco[$this->chave()]['mensagem'] .= " {$restritos} resultado(s) em segredo de justiça nesta página não puderam ser detalhados pela consulta pública.";
         }
 
         return $bloco;
