@@ -1,3 +1,4 @@
+import './downloads';
 /**
  * Runtime de movimento da plataforma.
  *

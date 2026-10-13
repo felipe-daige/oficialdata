@@ -370,6 +370,21 @@
         ligarChaveEproc();
 
         page.addEventListener('click', function (e) {
+            var copiar = e.target.closest('[data-copiar-cnj]');
+            if (copiar) {
+                e.preventDefault();
+                if (!navigator.clipboard?.writeText) {
+                    copiar.textContent = 'Selecione o número para copiar';
+                    return;
+                }
+                navigator.clipboard.writeText(copiar.dataset.copiarCnj).then(function () {
+                    copiar.textContent = 'Copiado';
+                    setTimeout(function () { copiar.textContent = 'Copiar'; }, 2000);
+                }).catch(function () {
+                    copiar.textContent = 'Selecione o número para copiar';
+                });
+                return;
+            }
             var parar = e.target.closest('[data-desmonitorar]');
             if (parar) {
                 pararMonitoramento(parar.dataset.desmonitorar);
@@ -848,7 +863,12 @@
                 ? 'verificado todo dia'
                 : 'verificado a cada ' + d.frequencia_dias + ' dias';
 
-            texto('parar-cobranca', 'Este processo vinha sendo ' + ritmo + ' a '
+            // Gratuito (2026-10-08): mensalidade por processo — o mês pago segue pago, e parar só
+            // evita a próxima.
+            texto('parar-cobranca', d.unidade_varredura === 'mês'
+                ? 'Este processo é cobrado a ' + brl(d.preco_varredura) + ' por mês. Parar evita a '
+                    + 'próxima cobrança; o mês já pago não é devolvido.'
+                : 'Este processo vinha sendo ' + ritmo + ' a '
                 + brl(d.preco_varredura) + ' por verificação (cerca de ' + brl(d.mensal_estimado)
                 + '/mês). A cobrança para agora — não há ciclo pago a perder, e voltar a monitorar '
                 + 'depois só cobra a partir da próxima verificação.');

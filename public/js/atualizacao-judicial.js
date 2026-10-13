@@ -61,6 +61,10 @@
     window.initAtualizacaoJudicial = function initAtualizacaoJudicial() {
         const root = document.getElementById('calc-judicial');
         if (!root) return;
+        if (!window.criarAutosaveCalculo) {
+            window.addEventListener('calculo:autosave-pronto', window.initAtualizacaoJudicial, { once: true });
+            return;
+        }
         // O SPA dedupa o <script src>, mas chama o init a cada navegação; sem esta
         // trava os listeners empilhariam e a prévia dispararia N vezes por tecla.
         if (root.dataset.calcInit === '1') return;
@@ -77,36 +81,12 @@
         const blocoFases = root.querySelector('[data-bloco="fases"]');
         const caixaErros = document.getElementById('calc-erros');
 
-        // ─── Rascunho local ───────────────────────────────────────────────────
-        // Nada era guardado até clicar em Salvar: recarregar a página apagava tudo (reclamação
-        // de cliente, 2026-09-24). O rascunho é o próprio payload(), que tem o formato do
-        // `estado` — então entra por cima dele ANTES da hidratação, e a tela se monta sozinha.
-        // Chave por usuário + cálculo; some ao salvar ou ao descartar. Conveniência do
-        // navegador, não persistência: storage bloqueado só desliga o recurso.
-        const CHAVE_RASCUNHO = 'oficialdata.calc-atualizacao.rascunho:'
-            + (root.dataset.usuario || '0') + ':' + (idSalvo || 'novo');
-        const RASCUNHO_VALIDADE_MS = 7 * 24 * 3600 * 1000;
-        let rascunhoRestaurado = false;
-
-        try {
-            const r = JSON.parse(localStorage.getItem(CHAVE_RASCUNHO) || 'null');
-            if (r && r.dados && Date.now() - (r.em || 0) < RASCUNHO_VALIDADE_MS) {
-                Object.assign(estado, r.dados);
-                rascunhoRestaurado = true;
-            } else if (r) {
-                localStorage.removeItem(CHAVE_RASCUNHO);
-            }
-        } catch (e) { /* storage indisponível */ }
-
-        function guardarRascunho() {
-            try {
-                localStorage.setItem(CHAVE_RASCUNHO, JSON.stringify({ em: Date.now(), dados: payload() }));
-            } catch (e) { /* storage cheio ou bloqueado */ }
-        }
-
-        function apagarRascunho() {
-            try { localStorage.removeItem(CHAVE_RASCUNHO); } catch (e) { /* idem */ }
-        }
+        const autosave = window.criarAutosaveCalculo(root, {
+            tipo: 'atualizacao',
+            snapshot: () => ({ editor: 'avancado', etapa: 'editor', dados: payload() }),
+            titulo: () => 'Atualização judicial — ' + new Date().toLocaleDateString('pt-BR'),
+        });
+        if (autosave.recuperado) Object.assign(estado, autosave.recuperado.dados);
 
         // ─── Hidratação dos campos escalares ──────────────────────────────────
         root.querySelectorAll('[data-campo]').forEach((el) => {
@@ -403,7 +383,11 @@
 
         function agendarRecalculo() {
             // Todo gesto do usuário passa por aqui — é o ponto único para guardar o rascunho.
-            guardarRascunho();
+            autosave.changed();
+            requisicaoAtual++;
+            calculando = true;
+            memoria = null;
+            renderMemoria();
             sincronizarVisibilidade();
             clearTimeout(timer);
             timer = setTimeout(recalcular, 400);
@@ -418,6 +402,8 @@
             atualizarBotoesExport();
             // Guarda contra resposta fora de ordem: só a última requisição pinta a tela.
             const meu = ++requisicaoAtual;
+            const snapshot = autosave.snapshot();
+            memoria = null;
 
             try {
                 const resp = await fetch(urlPrevia, {
@@ -435,9 +421,11 @@
 
                 if (resp.ok) {
                     const data = await resp.json();
+                    if (meu !== requisicaoAtual || !root.isConnected) return;
                     memoria = data.memoria || null;
                     esconderErro();
                     renderMemoria();
+                    if ((memoria?.linhas || []).some(l => Math.abs(Number(l.valor_original_cents)) > 0)) autosave.valid(snapshot);
                 } else if (resp.status === 422) {
                     const data = await resp.json().catch(() => ({}));
                     mostrarErrosValidacao(data.errors || {});
@@ -474,46 +462,11 @@
 
         // ─── Salvar e exportar ────────────────────────────────────────────────
         async function salvar() {
-            const url = idSalvo
-                ? '/app/atualizacao-judicial/' + idSalvo
-                : '/app/atualizacao-judicial';
-            const corpo = payload();
-            if (idSalvo) corpo._method = 'PUT';
-
-            try {
-                const resp = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': csrf(),
-                    },
-                    body: JSON.stringify(corpo),
-                });
-
-                if (resp.status === 422) {
-                    const data = await resp.json().catch(() => ({}));
-                    mostrarErrosValidacao(data.errors || {});
-                    return;
-                }
-                if (!resp.ok) {
-                    mostrarErro('Não foi possível salvar. Tente novamente.');
-                    return;
-                }
-
-                const data = await resp.json();
-                apagarRascunho();
-                if (data.redirect) {
-                    if (window.spaNavigate) window.spaNavigate(data.redirect);
-                    else window.location.href = data.redirect;
-                }
-            } catch (e) {
-                mostrarErro('Falha de rede ao salvar.');
-            }
+            await recalcular();
+            await autosave.flush();
         }
 
-        async function exportar(formato) {
+        async function exportar(formato, modeloPdf = 'completo') {
             // Guarda também aqui: o botão desabilitado é a defesa visual, esta é a
             // funcional (teclado, script, clique durante recálculo).
             if (!podeExportar()) {
@@ -522,6 +475,8 @@
             }
 
             const url = formato === 'pdf' ? root.dataset.urlPdf : root.dataset.urlExcel;
+            const downloadDone = window.Downloads.begin(root.querySelector('[data-acao="exportar-pdf"]'));
+            if (!downloadDone) return;
             try {
                 const resp = await fetch(url, {
                     method: 'POST',
@@ -531,7 +486,7 @@
                         'X-Requested-With': 'XMLHttpRequest',
                         'X-CSRF-TOKEN': csrf(),
                     },
-                    body: JSON.stringify(payload()),
+                    body: JSON.stringify({ ...payload(), ...(formato === 'pdf' ? { modelo_pdf: modeloPdf } : {}) }),
                 });
 
                 if (!resp.ok) {
@@ -543,14 +498,14 @@
                 const href = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = href;
-                a.download = 'atualizacao-judicial.' + (formato === 'pdf' ? 'pdf' : 'xlsx');
+                a.download = 'atualizacao-judicial' + (formato === 'pdf' ? '-' + modeloPdf + '.pdf' : '.xlsx');
                 document.body.appendChild(a);
                 a.click();
                 document.body.removeChild(a);
                 URL.revokeObjectURL(href);
             } catch (e) {
                 mostrarErro('Falha de rede ao exportar.');
-            }
+            } finally { downloadDone(); }
         }
 
         // ─── Listeners (delegação a partir do container) ──────────────────────
@@ -615,15 +570,12 @@
                     salvar();
                     break;
                 case 'exportar-pdf':
-                    exportar('pdf');
+                    exportar('pdf', botao.dataset.modeloPdf);
                     break;
                 case 'exportar-excel':
                     exportar('excel');
                     break;
-                case 'descartar-rascunho':
-                    apagarRascunho();
-                    window.location.reload();
-                    break;
+
             }
         });
 
@@ -657,20 +609,7 @@
         sincronizarVisibilidade();
         renderMemoria();
 
-        if (rascunhoRestaurado) {
-            // Avisa em vez de restaurar calado: num cálculo salvo, o rascunho pode estar à frente
-            // da versão do servidor, e a pessoa precisa saber que ainda não salvou.
-            const aviso = document.createElement('div');
-            aviso.className = 'mb-4 rounded border px-4 py-2 text-sm flex flex-wrap items-center justify-between gap-2';
-            aviso.style.borderColor = 'var(--ui-border)';
-            aviso.style.backgroundColor = 'var(--ui-surface-muted)';
-            aviso.innerHTML = '<span>Recuperamos o que você tinha preenchido e ainda não salvou.</span>'
-                + '<button type="button" data-acao="descartar-rascunho" class="text-sm underline text-gray-600">'
-                + 'Descartar e começar de novo</button>';
-            caixaErros.parentNode.insertBefore(aviso, caixaErros);
-        }
-
-        if (idSalvo || rascunhoRestaurado) recalcular();
+        if (idSalvo || autosave.recuperado) recalcular();
     };
 
     // Primeira carga (hit direto na URL): o SPA só chama o init nas navegações.

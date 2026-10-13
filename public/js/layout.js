@@ -312,7 +312,8 @@ function initLayout() {
             // Esta tela é montada pela visão (o dashboard é), então repintar o menu não basta:
             // o conteúdo tem de ser buscado de novo. Lido ANTES do fetch porque a re-navegação
             // troca o nó do formulário.
-            const recarregar = visaoForm.hasAttribute('data-visao-recarrega');
+            const recarregar = visaoForm.hasAttribute('data-visao-recarrega')
+                || window.location.pathname.replace(/\/$/, '') === '/app/dashboard';
 
             // Pinta na hora, sem esperar o roundtrip. Antes o chip e as seções só mudavam
             // quando o POST voltava: um clique numa preferência de MENU ficava com cara de
@@ -345,14 +346,12 @@ function initLayout() {
                         aplicarVisao(efetiva, json.secoes || {});
                     }
 
-                    // Só DEPOIS da confirmação: re-navegar antes do save traria o painel antigo,
-                    // porque o servidor ainda não sabe da troca. `updateHistory: false` porque a
-                    // URL não muda — empilhar a mesma entrada faria o "voltar" do browser não sair
-                    // do lugar.
-                    if (recarregar && typeof window.navigateTo === 'function') {
-                        window.navigateTo(window.location.pathname + window.location.search, {
-                            updateHistory: false,
-                        });
+                    // Recarregar somente depois da confirmação do save, para que o
+                    // servidor renderize a visão já persistida.
+                    if (recarregar) {
+                        // A visão também muda o HTML da rede e da sidebar. Buscar a página
+                        // inteira evita snapshots/prefetch de outra visão no SPA.
+                        window.location.reload();
                     }
                 })
                 // Falha: desfaz o otimismo e permite tentar novamente sem perder a tela.
@@ -992,7 +991,12 @@ function initVisaoPopover() {
     };
     const fora = (e) => { if (!controle.contains(e.target)) fecharVisaoPopover(); };
     const teclado = (e) => { if (e.key === 'Escape') fecharVisaoPopover(true); };
-    const foco = (e) => { if (!controle.contains(e.relatedTarget)) fecharVisaoPopover(); };
+    const foco = (e) => {
+        // Clique/toque pode tirar o foco sem anunciar um novo alvo (relatedTarget=null).
+        // Fechar aqui remove o botão antes do click/submit. Nesse caso o handler de
+        // clique fora decide; Tab para um elemento externo continua fechando o menu.
+        if (e.relatedTarget && !controle.contains(e.relatedTarget)) fecharVisaoPopover();
+    };
     gatilho.addEventListener('click', alternar);
     document.addEventListener('click', fora);
     document.addEventListener('keydown', teclado);

@@ -361,5 +361,138 @@
         };
     }
 
-    window.initDashboard = initDashboardCockpit;
+    function initDashboardAtalhos() {
+        window._cleanupFunctions?.dashboardAtalhos?.();
+        const root = document.querySelector('.inicio-rede');
+        if (!root) return;
+        const map = root.querySelector('.inicio-rede__mapa');
+        const svg = root.querySelector('.inicio-rede__linhas');
+        const hub = root.querySelector('.inicio-rede__hub');
+        const groups = Array.from(root.querySelectorAll('[data-rede-grupo]'));
+        const mobile = matchMedia('(max-width: 767px)');
+        const supportsPopover = 'showPopover' in HTMLElement.prototype;
+        const ns = 'http://www.w3.org/2000/svg';
+        let frame = 0;
+        let disposed = false;
+        function adapt() {
+            groups.forEach(group => {
+                const links = group.querySelector('.inicio-rede__links');
+                if (mobile.matches && supportsPopover) links.setAttribute('popover', 'auto');
+                else links.removeAttribute('popover');
+            });
+            root.classList.toggle('is-ready', supportsPopover);
+            schedule();
+        }
+        function draw() {
+            if (disposed) return;
+            const bounds = map.getBoundingClientRect();
+            svg.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+            svg.replaceChildren();
+            const center = element => {
+                const rect = element.getBoundingClientRect();
+                return { x: rect.left - bounds.left + rect.width / 2, y: rect.top - bounds.top + rect.height / 2, w: rect.width, h: rect.height };
+            };
+            const origin = center(hub);
+            function path(d, slug, child = false) {
+                const line = document.createElementNS(ns, 'path');
+                line.setAttribute('d', d);
+                line.setAttribute('class', `inicio-rede__trilha${child ? ' inicio-rede__trilha--filha' : ''}`);
+                line.dataset.redeTrilha = slug;
+                svg.append(line);
+                if (!child) {
+                    const pulse = document.createElementNS(ns, 'path');
+                    pulse.setAttribute('d', d);
+                    pulse.setAttribute('pathLength', '100');
+                    pulse.setAttribute('class', 'inicio-rede__pulso');
+                    pulse.dataset.redeTrilha = slug;
+                    svg.append(pulse);
+                }
+            }
+            groups.forEach(group => {
+                const target = center(group.querySelector('.inicio-rede__titulo'));
+                const slug = group.dataset.redeGrupo;
+                const direction = target.x < origin.x ? -1 : 1;
+                if (Math.abs(target.x - origin.x) < 40) {
+                    path(`M${origin.x} ${origin.y} C${origin.x} ${target.y} ${target.x} ${origin.y} ${target.x} ${target.y}`, slug);
+                } else {
+                    const end = target.x - direction * target.w / 2;
+                    const start = origin.x + direction * origin.w / 2;
+                    const mid = (start + end) / 2;
+                    path(`M${start} ${origin.y} C${mid} ${origin.y} ${mid} ${target.y} ${end} ${target.y}`, slug);
+                }
+                if (!mobile.matches) group.querySelectorAll('.inicio-rede__links > a').forEach(link => {
+                    const leaf = center(link);
+                    path(`M${target.x} ${target.y} C${target.x} ${leaf.y} ${leaf.x} ${target.y} ${leaf.x} ${leaf.y}`, slug, true);
+                });
+            });
+        }
+        function schedule() {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(draw);
+        }
+        function highlight(event) {
+            const group = event.target.closest('[data-rede-grupo]');
+            if (!group || group.contains(event.relatedTarget)) return;
+            svg.querySelectorAll('[data-rede-trilha]').forEach(line => line.classList.toggle('is-active', line.dataset.redeTrilha === group.dataset.redeGrupo));
+        }
+        function clear(event) {
+            const group = event.target.closest('[data-rede-grupo]');
+            if (group?.contains(event.relatedTarget)) return;
+            svg.querySelectorAll('.is-active').forEach(line => line.classList.remove('is-active'));
+        }
+        // O light-dismiss nativo fecha o popover, mas não consome o toque no link
+        // que está atrás. Guardar desde pointerdown: no click ele já pode estar fechado.
+        let toqueFora = false;
+        const painelAberto = () => root.querySelector('.inicio-rede__links:popover-open');
+        const foraDoPainel = event => {
+            const panel = painelAberto();
+            return panel && !panel.contains(event.target);
+        };
+        const onPointerDown = event => {
+            toqueFora = !!foraDoPainel(event);
+            if (!toqueFora) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        };
+        const onOutsideClick = event => {
+            if (!toqueFora && !foraDoPainel(event)) return;
+            toqueFora = false;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            painelAberto()?.hidePopover();
+        };
+        const onPointerCancel = () => { toqueFora = false; };
+        document.addEventListener('pointerdown', onPointerDown, true);
+        document.addEventListener('click', onOutsideClick, true);
+        document.addEventListener('pointercancel', onPointerCancel, true);
+        root.addEventListener('pointerover', highlight);
+        root.addEventListener('focusin', highlight);
+        root.addEventListener('pointerout', clear);
+        root.addEventListener('focusout', clear);
+        mobile.addEventListener('change', adapt);
+        const observer = new ResizeObserver(schedule);
+        observer.observe(map);
+        adapt();
+        document.fonts.ready.then(() => { if (!disposed) schedule(); });
+        window._cleanupFunctions = window._cleanupFunctions || {};
+        window._cleanupFunctions.dashboardAtalhos = () => {
+            document.removeEventListener('pointerdown', onPointerDown, true);
+            document.removeEventListener('click', onOutsideClick, true);
+            document.removeEventListener('pointercancel', onPointerCancel, true);
+            disposed = true;
+            cancelAnimationFrame(frame);
+            observer.disconnect();
+            mobile.removeEventListener('change', adapt);
+            root.removeEventListener('pointerover', highlight);
+            root.removeEventListener('focusin', highlight);
+            root.removeEventListener('pointerout', clear);
+            root.removeEventListener('focusout', clear);
+            root.querySelectorAll(':popover-open').forEach(panel => panel.hidePopover());
+        };
+    }
+
+    window.initDashboard = function () {
+        initDashboardAtalhos();
+        initDashboardCockpit();
+    };
 })();

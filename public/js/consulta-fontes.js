@@ -152,6 +152,31 @@
         // Cotação de cartório recusada porque o caixa do ONR não cobre o emolumento (`bloqueado` do
         // preco-cartorio). Guarda a FRASE: é ela que substitui o motivo embaixo do botão travado.
         var bloqueioOnr = '';
+        // A mesma recusa em partes (título, texto, botão do suporte), quando o servidor manda.
+        var bloqueioOnrAviso = null;
+
+        // Caixa do bloqueio do ONR: título, texto e o botão que abre a conversa com o suporte.
+        // Link externo sem `data-link` (o SPA só navega /app/*). Sem o aviso estruturado (resposta
+        // antiga em cache), cai na frase corrida.
+        function desenharAvisoOnr(el) {
+            if (!bloqueioOnrAviso) { el.textContent = bloqueioOnr; return; }
+            var titulo = document.createElement('strong');
+            titulo.className = 'block font-semibold';
+            titulo.textContent = bloqueioOnrAviso.titulo;
+            var texto = document.createElement('span');
+            texto.className = 'mt-0.5 block';
+            texto.textContent = bloqueioOnrAviso.texto;
+            var botao = document.createElement('a');
+            botao.href = bloqueioOnrAviso.acao_url;
+            botao.target = '_blank';
+            botao.rel = 'noopener noreferrer';
+            botao.setAttribute('data-no-active', '');
+            botao.className = 'mt-2 inline-flex items-center rounded px-3 py-2 text-sm font-semibold text-white hover:opacity-90';
+            botao.style.backgroundColor = 'var(--ui-action)';
+            botao.style.color = '#fff';
+            botao.textContent = bloqueioOnrAviso.acao_label;
+            el.replaceChildren(titulo, texto, botao);
+        }
         var avisoSaldo = document.getElementById('fontes-saldo-aviso');
 
         // ===== Janela de dados do alvo (híbrida com o card da lista) =====
@@ -199,6 +224,324 @@
         // (`data-etapa` do container): a seleção inteira é estado de memória (checkboxes marcados +
         // o mapa `alvos`), então trocar de rota por etapa a jogaria fora.
         var etapaAtual = 1;
+        var fluxoPorAlvo = container.dataset.fluxoAlvos === '1';
+        // Contratar monitoramento pelo alvo (fase B1): mesma etapa do fluxo novo, com frequência.
+        var monitoramentoPorAlvo = fluxoPorAlvo && container.dataset.modoMonitoramento === '1';
+        var rotuloExecutarPiloto = monitoramentoPorAlvo ? 'Contratar monitoramento' : 'Consultar agora';
+        var cotacaoPiloto = { estado: 'vazia', total: null, mensagem: '' };
+        // Chegada pelo ATALHO da etapa 1 (matrícula, telefone, placa): a pessoa já disse o que quer
+        // consultar, então a tela de fontes não é decisão dela — vai direto aos dados que faltam e
+        // depois à confirmação com o preço. Uma vez por chegada; qualquer desvio (saldo, erro de
+        // cotação, Voltar) a devolve à tela normal com o motivo visível. Nunca envia sozinho.
+        var atalhoPendente = null;
+        var chaveRascunhoAlvos = container.dataset.rascunhoChave;
+        // UF → preço da Pesquisa Prévia no tier de quem compra (servidor, `precosPorUf`).
+        var PRECOS_PREVIA_UF = jsonData(container, 'precosPreviaUf', {}) || {};
+        // A prévia roda NESTE alvo? Então a UF é a pergunta "em qual estado procurar imóveis",
+        // e cada estado mostra quanto custa — o emolumento varia 16x entre UFs.
+        function previaRodaNoAlvo(alvo) {
+            return fontesMarcadas().some(function (cb) {
+                return cb.value === 'pesquisa_previa_bens'
+                    && jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) !== -1;
+            });
+        }
+        function guardarFontesDoPiloto() {
+            if (!fluxoPorAlvo) return;
+            try { sessionStorage.setItem(chaveRascunhoAlvos + ':fontes', JSON.stringify(fontesMarcadas().map(function (cb) { return cb.value; }))); } catch (e) {}
+        }
+        // A recarga conserva dados pessoais apenas em memória desta aba, por até 30 minutos.
+        // O rascunho persistente abaixo continua com sua lista fechada de campos públicos.
+        function prepararRecarga(e) {
+            var link = e.target.closest('a[href]');
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey || link.target === '_blank') return;
+            var url = new URL(link.href, window.location.origin);
+            if (url.origin !== window.location.origin || (url.pathname !== '/app/saldo' && url.pathname.indexOf('/app/checkout/') !== 0)) return;
+            guardarAlvosDoPiloto();
+            guardarFontesDoPiloto();
+            guardarDadosDoPiloto();
+            var finalidade = document.getElementById('fontes-sensivel-finalidade');
+            var frequencia = container.querySelector('input[name="consulta-frequencia"]:checked');
+            clearTimeout(window.__consultaRetornoPagamentoTimer);
+            window.__consultaRetornoPagamento = {
+                chave: chaveRascunhoAlvos, em: Date.now(),
+                origem: window.location.pathname + window.location.search,
+                alvos: JSON.parse(JSON.stringify(alvos)),
+                fontes: fontesMarcadas().map(function (cb) { return cb.value; }),
+                finalidade: finalidade ? finalidade.value : '',
+                frequencia: frequencia ? frequencia.value : null,
+                etapa: etapaAtual
+            };
+            window.__consultaRetornoPagamentoTimer = setTimeout(function () { window.__consultaRetornoPagamento = null; }, 30 * 60 * 1000);
+            url.searchParams.set('return_to', window.location.pathname + window.location.search + window.location.hash);
+            link.href = url.pathname + url.search;
+        }
+        document.addEventListener('click', prepararRecarga, true);
+        window._cleanupFunctions = window._cleanupFunctions || {};
+        window._cleanupFunctions.consultaRetornoPagamento = function () {
+            document.removeEventListener('click', prepararRecarga, true);
+        };
+        // Dados complementares que sobrevivem ao F5. LISTA FECHADA de campos que descrevem imóvel,
+        // lugar ou registro público — nunca dado da pessoa (nome da mãe, nascimento, RG, título,
+        // telefone, e-mail, placa), que segue sem sair da memória da página (decisão LGPD do
+        // rascunho, docs/produtos/consulta-cnpj/fluxo-por-alvo.md). Refazer matrícula, cartório e
+        // município a cada F5 era o custo; o cartório vai por ORDINAL e errar ali custa emolumento.
+        var CAMPOS_RASCUNHO = ['imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
+            'municipio', 'uf', 'comarca', 'municipio_sede', 'uf_sede', 'nire', 'cno', 'car', 'cib',
+            'nirf', 'codigo_imovel', 'sql', 'parcela_codigo'];
+        var RASCUNHO_DADOS_TTL = 24 * 60 * 60 * 1000;
+
+        function guardarDadosDoPiloto() {
+            if (!fluxoPorAlvo) return;
+            var porAlvo = {};
+            Object.keys(alvos).forEach(function (ref) {
+                var d = alvos[ref] && alvos[ref].dadosPf;
+                if (!d) return;
+                CAMPOS_RASCUNHO.forEach(function (campo) {
+                    var v = d[campo];
+                    if (typeof v !== 'string' || v === '' || v.length > 120) return;
+                    (porAlvo[ref] = porAlvo[ref] || {})[campo] = v;
+                });
+            });
+            try {
+                if (Object.keys(porAlvo).length) sessionStorage.setItem(chaveRascunhoAlvos + ':dados', JSON.stringify({ em: Date.now(), alvos: porAlvo }));
+                else sessionStorage.removeItem(chaveRascunhoAlvos + ':dados');
+            } catch (e) {}
+        }
+
+        function dadosSalvosDoPiloto() {
+            if (!fluxoPorAlvo) return {};
+            try {
+                var salvo = JSON.parse(sessionStorage.getItem(chaveRascunhoAlvos + ':dados') || 'null');
+                if (!salvo || !salvo.alvos || Date.now() - salvo.em > RASCUNHO_DADOS_TTL) return {};
+                return salvo.alvos;
+            } catch (e) { return {}; }
+        }
+
+        if (fluxoPorAlvo) {
+            // F5, fechar a aba ou trocar de app no celular: `pagehide`/`visibilitychange` são os
+            // eventos que ainda disparam nesses casos (`beforeunload` falha no mobile).
+            var guardarAoSair = function () { guardarDadosDoPiloto(); guardarFontesDoPiloto(); };
+            var guardarAoOcultar = function () { if (document.visibilityState === 'hidden') guardarAoSair(); };
+            window.addEventListener('pagehide', guardarAoSair);
+            document.addEventListener('visibilitychange', guardarAoOcultar);
+            window._cleanupFunctions = window._cleanupFunctions || {};
+            window._cleanupFunctions.consultaFontesRascunhoDados = function () {
+                // Navegação SPA para fora também guarda: voltar pela trilha reabre com os dados.
+                guardarAoSair();
+                window.removeEventListener('pagehide', guardarAoSair);
+                document.removeEventListener('visibilitychange', guardarAoOcultar);
+            };
+        }
+
+        // Relação de alvos da etapa 1 + o `?alvo=` da URL, alinhados ao mapa `alvos` atual. Sem
+        // isto, um alvo tirado aqui VOLTAVA no F5 (o servidor remonta a lista pela URL) e de novo
+        // ao voltar para a etapa Alvos (que lê o rascunho). Não persiste dado sensível.
+        function guardarAlvosDoPiloto() {
+            if (!fluxoPorAlvo) return;
+            var refs = Object.keys(alvos);
+            try {
+                var itens = refs.map(function (ref) {
+                    var a = alvos[ref];
+                    return { ref: ref, nome: a.nome, doc: a.documento, tipoPessoa: a.tipoPessoa, uf: a.uf };
+                });
+                sessionStorage.setItem(chaveRascunhoAlvos, JSON.stringify({ em: Date.now(), itens: itens }));
+            } catch (e) {}
+            try {
+                var url = new URL(window.location.href);
+                if (url.searchParams.has('alvo')) {
+                    if (refs.length) url.searchParams.set('alvo', refs.join(','));
+                    else url.searchParams.delete('alvo');
+                    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+                }
+            } catch (e) {}
+        }
+
+        // Tira UM alvo da consulta sem voltar à etapa 1. É o mesmo caminho do × do card: o
+        // `sincronizar` recalcula compatibilidade, preço e pendências, e consulta que ficar sem
+        // nenhum alvo compatível abre o `#modal-sem-alvo` (manter, tirar a consulta ou desfazer —
+        // por isso o estado anterior é guardado ANTES). Consulta nenhuma é desmarcada em silêncio.
+        function removerAlvo(chave) {
+            if (!alvos[chave]) return;
+            guardarAlvosAntesDaMudanca();
+            delete alvos[chave];
+            delete janelaPulada[chave];
+            sincronizar();
+            guardarAlvosDoPiloto();
+            guardarDadosDoPiloto();
+        }
+
+        function voltarAosAlvos() {
+            guardarFontesDoPiloto();
+            guardarDadosDoPiloto();
+            guardarAlvosDoPiloto();
+            if (window.navigateTo) window.navigateTo('/consultas'); else window.location.href = '/consultas';
+        }
+        // Alvos do topo da etapa Consultas: um chip por alvo, com o DOCUMENTO e o selo "Sua
+        // empresa". Antes era só a lista de nomes, cortada em três — a empresa própria cadastrada
+        // com o nome do escritório e o CPF da dona não era reconhecível como "eu mesma", e tirá-la
+        // obrigava a voltar à etapa 1 (caso real de 2026-10-02).
+        function renderAlvosDoPiloto(refs) {
+            var resumo = document.getElementById('cfa-alvos-resumo');
+            var lista = document.getElementById('cfa-alvos-chips');
+            if (resumo) {
+                resumo.textContent = refs.length ? '' : 'Nenhum alvo selecionado. Volte para escolher quem consultar.';
+                resumo.hidden = refs.length > 0;
+            }
+            if (!lista) return;
+            lista.replaceChildren();
+            lista.hidden = refs.length === 0;
+            refs.forEach(function (ref) {
+                var a = alvos[ref];
+                var nome = a.nome || (a.documento ? formatarDoc(a.documento) : ref);
+                var li = document.createElement('li');
+                li.className = 'cfa-alvo-chip';
+                var texto = document.createElement('span');
+                texto.className = 'cfa-alvo-chip-texto';
+                var forte = document.createElement('b');
+                forte.textContent = nome;
+                texto.appendChild(forte);
+                if (a.documento) {
+                    var doc = document.createElement('span');
+                    doc.className = 'cfa-alvo-chip-doc';
+                    doc.textContent = (a.tipoPessoa === 'PF' ? 'CPF ' : 'CNPJ ') + formatarDoc(a.documento);
+                    texto.appendChild(doc);
+                }
+                li.appendChild(texto);
+                if (a.propria) {
+                    var selo = document.createElement('span');
+                    selo.className = 'cfa-alvo-chip-selo';
+                    selo.textContent = 'Sua empresa';
+                    li.appendChild(selo);
+                }
+                var x = document.createElement('button');
+                x.type = 'button';
+                x.className = 'cfa-alvo-chip-remover';
+                x.setAttribute('aria-label', 'Tirar ' + nome + ' desta consulta');
+                x.title = 'Tirar este alvo da consulta';
+                x.textContent = '×';
+                x.addEventListener('click', function () { removerAlvo(ref); });
+                li.appendChild(x);
+                lista.appendChild(li);
+            });
+        }
+
+        function renderFontesDoPiloto() {
+            if (!fluxoPorAlvo) return;
+            var lista = document.getElementById('cfa-lista');
+            if (!lista) return;
+            var refs = Object.keys(alvos);
+            renderAlvosDoPiloto(refs);
+            var marcadas = fontesMarcadas();
+            document.getElementById('cfa-contagem').textContent = String(marcadas.length);
+            document.getElementById('cfa-contagem-label').textContent = marcadas.length === 1 ? 'fonte selecionada' : 'fontes selecionadas';
+            var detalhes = document.getElementById('cfa-detalhes');
+            var semSelecaoAnterior = detalhes.hidden;
+            document.getElementById('cfa-vazio').hidden = marcadas.length > 0;
+            detalhes.hidden = marcadas.length === 0;
+            if (marcadas.length && semSelecaoAnterior) detalhes.open = window.matchMedia('(min-width: 1101px)').matches;
+            container.querySelector('.cfa-layout').classList.toggle('cfa-sem-fontes', marcadas.length === 0);
+            if (!marcadas.length) document.getElementById('cfa-detalhes').open = false;
+            var verSelecao = document.getElementById('cfa-ver-selecao');
+            if (verSelecao) {
+                verSelecao.hidden = marcadas.length === 0;
+                verSelecao.textContent = 'Ver lista (' + marcadas.length + ')';
+                if (!marcadas.length) fecharRelacaoPiloto(false);
+            }
+            lista.replaceChildren();
+            marcadas.forEach(function (cb, indice) {
+                var item = document.createElement('div');
+                item.className = 'cfa-item';
+                var texto = document.createElement('div');
+                var nome = document.createElement('strong');
+                nome.textContent = String(indice + 1).padStart(2, '0') + ' · ' + (cb.dataset.nome || cb.value);
+                var detalhe = document.createElement('p');
+                var label = cb.closest('label');
+                var atendidos = alvosAtendidosPor(jsonData(label || cb, 'tiposPessoa', []));
+                detalhe.textContent = (cb.dataset.precoAPartirDe === '1' ? 'A partir de ' : '') + brl(cb.dataset.preco) + '/alvo · tipo compatível com ' + atendidos + ' de ' + refs.length + ' alvos';
+                var remover = document.createElement('button');
+                remover.type = 'button';
+                remover.className = 'cfa-remover';
+                remover.textContent = 'Remover';
+                remover.setAttribute('aria-label', 'Remover ' + (cb.dataset.nome || cb.value));
+                remover.addEventListener('click', function () {
+                    cb.checked = false;
+                    cb.dispatchEvent(new Event('change', { bubbles: true }));
+                    var proximo = lista.querySelector('button');
+                    (proximo || document.getElementById('cfa-editar-alvos')).focus();
+                });
+                texto.append(nome, detalhe);
+                item.append(texto, remover);
+                lista.appendChild(item);
+            });
+        }
+        var editarAlvosPiloto = document.getElementById('cfa-editar-alvos');
+        if (editarAlvosPiloto) editarAlvosPiloto.addEventListener('click', voltarAosAlvos);
+
+        // Relação das fontes escolhidas: painel sobre a barra, aberto pelo "Ver lista". Fica fora
+        // da grade para o catálogo ocupar o eixo da tela; posição lida da barra a cada abertura,
+        // porque a altura dela muda (motivo do bloqueio, largura móvel).
+        function posicionarRelacaoPiloto() {
+            var painel = document.getElementById('cfa-relacao');
+            var barra = document.getElementById('etapas-barra');
+            if (!painel || !barra || barra.hidden) return;
+            var r = barra.getBoundingClientRect();
+            painel.style.bottom = Math.max(8, window.innerHeight - r.top + 8) + 'px';
+            painel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+        }
+        function fecharRelacaoPiloto(devolverFoco) {
+            var painel = document.getElementById('cfa-relacao');
+            var botao = document.getElementById('cfa-ver-selecao');
+            if (!painel || !painel.classList.contains('cfa-relacao--aberta')) return;
+            painel.classList.remove('cfa-relacao--aberta');
+            if (botao) {
+                botao.setAttribute('aria-expanded', 'false');
+                if (devolverFoco && !botao.hidden) botao.focus();
+            }
+        }
+        function abrirRelacaoPiloto() {
+            var painel = document.getElementById('cfa-relacao');
+            var botao = document.getElementById('cfa-ver-selecao');
+            if (!painel || !botao) return;
+            document.getElementById('cfa-detalhes').open = true;
+            painel.classList.add('cfa-relacao--aberta');
+            botao.setAttribute('aria-expanded', 'true');
+            posicionarRelacaoPiloto();
+            var alvoFoco = painel.querySelector('.cfa-remover') || painel.querySelector('summary');
+            if (alvoFoco) alvoFoco.focus();
+        }
+        var verSelecaoPiloto = document.getElementById('cfa-ver-selecao');
+        var relacaoPiloto = document.getElementById('cfa-relacao');
+        if (verSelecaoPiloto && relacaoPiloto) {
+            verSelecaoPiloto.addEventListener('click', function () {
+                if (relacaoPiloto.classList.contains('cfa-relacao--aberta')) fecharRelacaoPiloto(true); else abrirRelacaoPiloto();
+            });
+            // O cabeçalho do <details> vira o "fechar" do painel (a lista não recolhe dentro dele).
+            relacaoPiloto.querySelector('summary').addEventListener('click', function (e) {
+                e.preventDefault();
+                fecharRelacaoPiloto(true);
+            });
+            var aoTeclarRelacao = function (e) {
+                if (e.key === 'Escape' && relacaoPiloto.classList.contains('cfa-relacao--aberta')) fecharRelacaoPiloto(true);
+            };
+            var aoClicarFora = function (e) {
+                if (!relacaoPiloto.classList.contains('cfa-relacao--aberta')) return;
+                if (relacaoPiloto.contains(e.target) || verSelecaoPiloto.contains(e.target)) return;
+                if (!document.body.contains(e.target)) return; // item removido da lista no próprio clique
+                fecharRelacaoPiloto(false);
+            };
+            var aoRedimensionar = function () {
+                if (relacaoPiloto.classList.contains('cfa-relacao--aberta')) posicionarRelacaoPiloto();
+            };
+            document.addEventListener('keydown', aoTeclarRelacao);
+            document.addEventListener('click', aoClicarFora);
+            window.addEventListener('resize', aoRedimensionar);
+            window._cleanupFunctions = window._cleanupFunctions || {};
+            window._cleanupFunctions.consultaFontesRelacaoPiloto = function () {
+                document.removeEventListener('keydown', aoTeclarRelacao);
+                document.removeEventListener('click', aoClicarFora);
+                window.removeEventListener('resize', aoRedimensionar);
+            };
+        }
         var paineis = container.querySelectorAll('[data-etapa-painel]');
         var btnContinuar = document.getElementById('etapa-continuar');
         var btnVoltar = document.getElementById('etapa-voltar');
@@ -208,6 +551,8 @@
         var chipsVazio = document.getElementById('consultas-selecao-vazia');
         var chipsBox = document.getElementById('consultas-selecao-chips');
         var salvarBloco = document.getElementById('salvar-plano-bloco');
+        var salvarSlotPiloto = document.getElementById('cfa-salvar-slot');
+        if (fluxoPorAlvo && salvarBloco && salvarSlotPiloto) salvarSlotPiloto.appendChild(salvarBloco);
         var avisoCompat = document.getElementById('fontes-compat-aviso');
 
         // ===== Recorrência (etapa 3) =====
@@ -1265,7 +1610,7 @@
                         : ('Escolha os alvos que faltam (' + orfas.map(nomeDaFonte).join(', ') + ') ou tire essas consultas da seleção.');
                 }
                 if (!sensivelOk()) return 'Declare a finalidade da consulta a dado sensível (mínimo ' + minimoFinalidade() + ' caracteres) para continuar.';
-                if (!dadosPfCompletos()) return 'Complete os dados da pessoa física nos alvos (campos marcados com *) para continuar.';
+                if (!dadosPfCompletos()) return fluxoPorAlvo ? 'Preencha os dados necessários para consultar (campos marcados com *).' : 'Complete os dados da pessoa física nos alvos (campos marcados com *) para continuar.';
             }
             return '';
         }
@@ -1297,10 +1642,16 @@
         var rolarAoCarregarAlvos = false;
 
         function irParaEtapa(n) {
+            if (fluxoPorAlvo) {
+                // Dados e conferência são seções desta página, não uma terceira etapa.
+                rolarPara(n > 1 ? document.getElementById('etapa-alvos') : document.getElementById('etapa-catalogo'));
+                return;
+            }
             n = Math.min(3, Math.max(1, parseInt(n, 10) || 1));
             // Voltar é sempre livre; avançar respeita o gate do passo pedido e de todos os
             // anteriores (pular do 1 direto pro 3 pelo passo da trilha não pode furar o alvo).
             if (n > etapaAtual && bloqueioDaEtapa(n) !== '') return;
+            if (fluxoPorAlvo && n === 3) n = 2;
             etapaAtual = n;
             container.dataset.etapa = String(n);
             atualizarEtapas();
@@ -1309,7 +1660,7 @@
             // Chegar na revisão recota preço, saldo e o estado do Executar. É o passo onde o usuário
             // confirma a cobrança e o único sem campo para mexer — herdar um estado velho aqui é o
             // que produzia botão travado sem saída.
-            if (n === 3) atualizarResumo();
+            if (n === 3 || fluxoPorAlvo) atualizarResumo();
             // O topo da tela é onde está o cabeçalho do passo novo; sem isso o usuário troca de
             // etapa e continua olhando o rodapé da anterior. As barras grudadas no topo (topbar do
             // desktop, topbar do celular) entram na conta em `rolarPara`.
@@ -1347,19 +1698,22 @@
 
         // Pinta a trilha, mostra o painel do passo e ajusta a barra de ação.
         function atualizarEtapas() {
+            renderFontesDoPiloto();
             var nFontes = fontesMarcadas().length;
             var nAlvos = Object.keys(alvos).length;
             var precoUnitario = fontesMarcadas().reduce(function (s, cb) { return s + parseFloat(cb.dataset.preco || '0'); }, 0);
 
             paineis.forEach(function (painel) {
-                painel.style.display = painel.dataset.etapaPainel === String(etapaAtual) ? '' : 'none';
+                painel.style.display = fluxoPorAlvo
+                    ? (painel.dataset.etapaPainel === '1' || (painel.dataset.etapaPainel === '3' && nFontes > 0) ? '' : 'none')
+                    : (painel.dataset.etapaPainel === String(etapaAtual) ? '' : 'none');
             });
 
             // A etapa de alvos já nasce com a base aberta. A carga só começa quando o painel
             // aparece (inclusive via prefill), evitando buscar 100 registros durante o catálogo.
             // `carregarAlvos` escreve "Carregando…" antes do fetch, então o guard também impede
             // requisições duplicadas se outro sincronismo acontecer enquanto a primeira responde.
-            if (etapaAtual === 2 && modoTodos && resultados && resultados.children.length === 0) {
+            if (!fluxoPorAlvo && etapaAtual === 2 && modoTodos && resultados && resultados.children.length === 0) {
                 carregarAlvos(busca.value.trim());
             }
 
@@ -1383,37 +1737,50 @@
             // só a bolinha do número.
             window.TrilhaEtapas.pintar({
                 prefixo: 'etapa',
-                etapa: etapaAtual,
-                total: 3,
-                titulos: { 1: 'Consultas', 2: 'Alvos e dados', 3: 'Revisão' },
-                ajudas: {
+                etapa: fluxoPorAlvo ? 2 : etapaAtual,
+                total: fluxoPorAlvo ? 2 : 3,
+                titulos: fluxoPorAlvo ? { 1: 'Alvos', 2: 'Fontes' } : { 1: 'Consultas', 2: 'Alvos e dados', 3: 'Revisão' },
+                ajudas: fluxoPorAlvo ? { 1: 'Escolha quem consultar.', 2: 'Escolha as consultas para os selecionados.', 3: 'Complete os dados necessários e confira o preço antes de executar.' } : {
                     1: 'Escolha as consultas que vão rodar.',
                     2: 'Escolha os CPFs/CNPJs e complete o que a consulta exigir.',
                     3: 'Confira o que vai ser executado e o preço antes de cobrar.'
                 },
-                resumos: resumos,
+                resumos: fluxoPorAlvo ? { 1: resumos[2], 2: resumos[1] } : resumos,
                 // Passo à frente do gate não é clicável: o clique morto ensina menos que o cursor.
-                alcancavel: function (n) { return n <= etapaAtual || bloqueioDaEtapa(n) === ''; }
+                alcancavel: function (n) { return fluxoPorAlvo ? (n < 3 || bloqueioDaEtapa(2) === '') : n <= etapaAtual || bloqueioDaEtapa(n) === ''; }
             });
 
-            if (barraAcoes) barraAcoes.hidden = nFontes === 0;
-            if (btnVoltar) btnVoltar.classList.toggle('hidden', etapaAtual === 1);
+            if (fluxoPorAlvo) {
+                container.querySelectorAll('.cfa-trilha .etapa-passo').forEach(function (passo) {
+                    var numero = passo.querySelector('.etapa-passo-numero');
+                    numero.textContent = passo.dataset.irEtapa;
+                    // A aparência segue a trilha de alvos, sem o check verde do fluxo tradicional.
+                    ['background-color', 'border-color', 'opacity'].forEach(function (prop) { passo.style.removeProperty(prop); });
+                    numero.style.removeProperty('background-color');
+                    numero.style.removeProperty('color');
+                });
+            }
+
+            if (barraAcoes) barraAcoes.hidden = nFontes === 0 && (!fluxoPorAlvo || etapaAtual === 1);
+            if (btnVoltar) btnVoltar.classList.toggle('hidden', !fluxoPorAlvo && etapaAtual === 1);
 
             var bloqueio = bloqueioDaEtapa(etapaAtual + 1);
             if (btnContinuar) {
-                btnContinuar.classList.toggle('hidden', etapaAtual === 3);
-                btnContinuar.textContent = etapaAtual === 1 ? 'Continuar para os alvos' : 'Revisar e executar';
+                btnContinuar.classList.toggle('hidden', etapaAtual === 3 || (fluxoPorAlvo && etapaAtual === 2));
+                btnContinuar.textContent = fluxoPorAlvo ? 'Revisar consulta' : (etapaAtual === 1 ? 'Continuar para os alvos' : 'Revisar e executar');
                 btnContinuar.disabled = bloqueio !== '';
             }
             if (continuarMotivo) {
                 // Só cobra o que falta depois de o usuário ter começado: barra vermelha em tela
                 // recém-aberta é ruído, não instrução.
-                var mostrar = etapaAtual < 3 && bloqueio !== '' && (nFontes > 0 || nAlvos > 0);
+                var mostrar = etapaAtual < 3 && bloqueio !== '' && (fluxoPorAlvo && etapaAtual === 1 ? nFontes > 0 : (nFontes > 0 || nAlvos > 0));
                 continuarMotivo.textContent = mostrar ? bloqueio : '';
                 continuarMotivo.classList.toggle('hidden', !mostrar);
             }
             if (barraInfo) {
-                if (etapaAtual === 1) {
+                if (fluxoPorAlvo) {
+                    atualizarAcaoPiloto();
+                } else if (etapaAtual === 1) {
                     barraInfo.textContent = nFontes + (nFontes === 1 ? ' consulta' : ' consultas') + ' · ' + brl(precoUnitario) + ' por alvo';
                 } else if (etapaAtual === 2) {
                     barraInfo.textContent = nFontes + (nFontes === 1 ? ' consulta' : ' consultas') + ' × '
@@ -1435,7 +1802,7 @@
             // Só monta quando o painel está À VISTA: é O(fontes × alvos) de DOM, e com o catálogo
             // inteiro marcado (85) sobre 10 alvos eram 850 chips reconstruídos a cada clique de
             // checkbox, atrás de um `display:none`. `irParaEtapa` chama isto ao entrar na etapa 3.
-            if (etapaAtual !== 3) return;
+            if (!fluxoPorAlvo && etapaAtual !== 3) return;
             caixa.innerHTML = '';
 
             var fontes = fontesMarcadas();
@@ -1787,8 +2154,9 @@
             }
 
             def('modal-sem-alvo-manter-titulo', 'Escolher um ' + docsTexto + ' agora');
-            def('modal-sem-alvo-manter-ajuda', 'Abro a lista já filtrada, só com ' + docsTexto
-                + '. Todas as consultas continuam escolhidas.');
+            def('modal-sem-alvo-manter-ajuda', fluxoPorAlvo
+                ? 'Volte à seleção de alvos para adicionar o documento que falta. Suas consultas ficam guardadas.'
+                : 'Abro a lista já filtrada, só com ' + docsTexto + '. Todas as consultas continuam escolhidas.');
             def('modal-sem-alvo-remover-titulo', fontes.length === 1
                 ? 'Tirar essa consulta'
                 : 'Tirar essas consultas');
@@ -1820,6 +2188,7 @@
             // 1. Mantém a consulta e prepara a busca do alvo que falta: filtra a lista por aquele
             //    tipo de documento e leva o foco para a busca. É o caminho de quem quer os dois.
             if (btnManter) btnManter.addEventListener('click', function () {
+                if (fluxoPorAlvo) { fecharModalSemAlvo(); voltarAosAlvos(); return; }
                 var tipoAlvo = modalSemAlvoFontes.length ? tipoQueFalta(modalSemAlvoFontes[0]) : null;
                 modalSemAlvoFontes.forEach(function (cb) {
                     if (fontesMantidasSemAlvo.indexOf(cb.value) === -1) fontesMantidasSemAlvo.push(cb.value);
@@ -1902,16 +2271,23 @@
 
         // Sincroniza TODAS as superfícies após qualquer mudança de seleção de consultas.
         function sincronizar() {
+            if (fluxoPorAlvo && Object.keys(alvos).length === 0) {
+                guardarAlvosDoPiloto();
+                voltarAosAlvos();
+                return;
+            }
+
             // O escape é declaração DESTE lote: some quando a seleção esvazia, senão a próxima
             // seleção nasceria destravada por causa de um clique que o usuário já esqueceu.
             if (fontesMarcadas().length === 0) travaTipoLiberada = false;
 
             // Sem consulta, o retorno ao catálogo inicia uma nova seleção de documentos.
-            if (etapaAtual === 2 && fontesMarcadas().length === 0) {
+            if (!fluxoPorAlvo && etapaAtual === 2 && fontesMarcadas().length === 0) {
                 Object.keys(alvos).forEach(function (chave) { delete alvos[chave]; });
                 alvosAntesDaMudanca = null;
                 janelaPulada = {};
             }
+            guardarFontesDoPiloto();
             atualizarCompatibilidade();
             sincronizarFiltroTipoPorFontes();
             aplicarFiltrosConsultas();
@@ -2016,7 +2392,8 @@
             var lista = document.getElementById('fontes-sensivel-fontes');
             if (lista) {
                 lista.innerHTML = '';
-                sensiveis.forEach(function (cb) {
+                if (fluxoPorAlvo) lista.textContent = sensiveis.map(function (cb) { return cb.dataset.nome || cb.value; }).join(' · ');
+                (fluxoPorAlvo ? [] : sensiveis).forEach(function (cb) {
                     var chip = document.createElement('span');
                     chip.className = 'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-sm font-semibold';
                     // Chip branco com contorno: o cartão inteiro é vermelho agora, e o
@@ -2047,12 +2424,18 @@
             if (ta && contador) {
                 var escrito = ta.value.trim().length;
                 var minimo = minimoFinalidade();
+                if (fluxoPorAlvo) {
+                    ta.setAttribute('aria-invalid', escrito < minimo ? 'true' : 'false');
+                    bloco.dataset.pendente = escrito < minimo ? '1' : '0';
+                }
                 if (escrito >= minimo) {
-                    contador.textContent = '✓ finalidade declarada';
+                    contador.textContent = fluxoPorAlvo ? 'Motivo preenchido' : '✓ finalidade declarada';
                     contador.style.color = 'var(--ui-tint-green-text)';
                 } else {
-                    contador.textContent = escrito + '/' + minimo + ' caracteres';
-                    contador.style.color = escrito === 0 ? 'var(--ui-text-faint)' : 'var(--ui-tint-amber-text)';
+                    contador.textContent = fluxoPorAlvo
+                        ? (escrito === 0 ? 'Obrigatório · escreva pelo menos ' + minimo + ' caracteres.' : 'Faltam ' + (minimo - escrito) + ' caracteres para completar o motivo.')
+                        : escrito + '/' + minimo + ' caracteres';
+                    contador.style.color = fluxoPorAlvo || escrito > 0 ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-faint)';
                 }
             }
 
@@ -2267,12 +2650,14 @@
 
         /** Chave da frequência marcada na etapa 3. `uma_vez` = não cria assinatura (default). */
         function frequenciaEscolhida() {
+            if (fluxoPorAlvo && !monitoramentoPorAlvo) return 'uma_vez';
             var marcado = container.querySelector('input[name="consulta-frequencia"]:checked');
             return marcado ? marcado.value : 'uma_vez';
         }
 
         /** Dias entre ciclos da escolha atual, ou 0 quando não repete. */
         function frequenciaDias() {
+            if (fluxoPorAlvo) return 0;
             var marcado = container.querySelector('input[name="consulta-frequencia"]:checked');
             return marcado ? (parseInt(marcado.dataset.dias, 10) || 0) : 0;
         }
@@ -2319,7 +2704,9 @@
             var repete = frequenciaEscolhida() !== 'uma_vez' && dias > 0;
 
             if (btnExecutar && !btnExecutar.dataset.ocupado) {
-                btnExecutar.textContent = repete ? 'Executar e monitorar' : 'Executar consulta';
+                btnExecutar.textContent = fluxoPorAlvo
+                    ? (quantidadeDadosPendentes() ? 'Preencher dados' : rotuloExecutarPiloto)
+                    : (repete ? 'Executar e monitorar' : 'Executar consulta');
             }
 
             if (!repete) {
@@ -2412,7 +2799,116 @@
             }
         }
 
+        function quantidadeDadosPendentes() {
+            return Object.keys(alvos).reduce(function (total, chave) {
+                return total + pendenciasDoAlvo(chave).length;
+            }, sensivelOk() ? 0 : 1);
+        }
+
+        function abrirPendenciasPiloto() {
+            janelaPulada = {};
+            var chave = alvosPendentes()[0] || Object.keys(alvos)[0];
+            if (chave) abrirDadosAlvo(chave);
+        }
+
+        function atualizarAcaoPiloto() {
+            if (!fluxoPorAlvo || !btnExecutar) return;
+            var bloqueio = bloqueioDaEtapa(3);
+            if (bloqueioOnr && fonteCartorioSelecionada()) bloqueio = bloqueioOnr;
+            var confirmado = cotacaoPiloto.estado === 'confirmada';
+            var pendencias = quantidadeDadosPendentes();
+            btnExecutar.disabled = !!btnExecutar.dataset.ocupado || (!pendencias && (!!bloqueio || !confirmado));
+            var contagem = fontesMarcadas().length;
+            // Spinner DENTRO do botão enquanto o servidor confere o valor: o botão cinza parado
+            // com "Consultar agora" parecia quebrado, e quem não entende o motivo clica de novo ou
+            // desiste. Só redesenha quando o estado muda — a cada tecla o spinner reiniciaria.
+            var calculando = !pendencias && !bloqueio && cotacaoPiloto.estado === 'pendente'
+                && contagem > 0 && Object.keys(alvos).length > 0;
+            var rotuloBotao = calculando ? 'Calculando o valor…' : (pendencias ? 'Preencher dados' : rotuloExecutarPiloto);
+            if (!btnExecutar.dataset.ocupado && btnExecutar.dataset.rotulo !== rotuloBotao) {
+                btnExecutar.dataset.rotulo = rotuloBotao;
+                definirBotaoProcessando(btnExecutar, calculando, rotuloBotao);
+            }
+            if (barraInfo) {
+                var valor = document.createElement('strong');
+                valor.textContent = confirmado ? 'Total ' + brl(cotacaoPiloto.total)
+                    : (cotacaoPiloto.estado === 'pendente' ? 'Conferindo valor…' : 'Valor ainda não confirmado');
+                var apoio = document.createElement('span');
+                apoio.textContent = contagem + (contagem === 1 ? ' fonte' : ' fontes') + ' · '
+                    + Object.keys(alvos).length + (Object.keys(alvos).length === 1 ? ' alvo' : ' alvos');
+                barraInfo.replaceChildren(valor, apoio);
+            }
+            if (continuarMotivo) {
+                var motivoPiloto = pendencias ? '' : (bloqueio || cotacaoPiloto.mensagem);
+                if (motivoPiloto && motivoPiloto === bloqueioOnr) desenharAvisoOnr(continuarMotivo);
+                else continuarMotivo.textContent = motivoPiloto;
+                continuarMotivo.classList.toggle('hidden', !motivoPiloto || !contagem);
+            }
+            var recotar = document.getElementById('cfa-recotar');
+            if (recotar) recotar.hidden = cotacaoPiloto.estado !== 'erro';
+            seguirAtalho(pendencias, bloqueio);
+        }
+
+        // Passo seguinte do atalho, reavaliado a cada mudança de estado do botão (cotação nova,
+        // janela de dados fechada). Ver `atalhoPendente`.
+        function seguirAtalho(pendencias, bloqueio) {
+            if (!atalhoPendente || btnExecutar.dataset.ocupado || alvoNoModal) return;
+            if (confirmarModal && !confirmarModal.classList.contains('hidden')) return;
+            if (!fontesMarcadas().some(function (cb) { return cb.value === atalhoPendente.fonte; })) { atalhoPendente = null; return; }
+
+            if (pendencias) {
+                // Abre a janela UMA vez. Se ela pular, a tela normal cobra o dado — reabrir a
+                // janela a cada tecla prenderia quem decidiu fazer outra coisa.
+                if (!atalhoPendente.dadosAbertos) {
+                    abrirPendenciasPiloto();
+                    // Só conta como aberta se abriu: no boot a janela ainda pode não existir.
+                    atalhoPendente.dadosAbertos = !!alvoNoModal;
+                }
+                return;
+            }
+            if (cotacaoPiloto.estado === 'pendente' || cotacaoPiloto.estado === 'vazia') return;
+            if (cotacaoPiloto.estado !== 'confirmada' || bloqueio || btnExecutar.disabled) {
+                // Saldo, erro de cotação, bloqueio: fica na tela normal, que mostra o motivo.
+                atalhoPendente = null;
+                return;
+            }
+
+            var atalho = atalhoPendente;
+            atalhoPendente = null;
+            var fontes = fontesMarcadas().map(function (cb) { return cb.value; });
+            var alvosPayload = montarAlvosPayload();
+            if (!alvosPayload.participanteIds.length && !alvosPayload.clienteIds.length) return;
+            var motivos = [{ tipo: 'atalho', texto: descreverAtalho(atalho) }].concat(motivosConfirmacao());
+            abrirConfirmacao(motivos, function () {
+                enviarConsulta(fontes, alvosPayload.participanteIds, alvosPayload.clienteIds, alvosPayload.dadosPf);
+            });
+        }
+
+        // "O que vai ser consultado", em linguagem de quem não conhece o catálogo.
+        function descreverAtalho(atalho) {
+            var cb = container.querySelector('input[name="fontes[]"][value="' + atalho.fonte + '"]');
+            var nomeFonte = cb ? (cb.dataset.nome || atalho.fonte) : atalho.fonte;
+            var alvo = alvos[atalho.ref];
+            var quem = alvo ? (alvo.nome || (alvo.documento ? formatarDoc(alvo.documento) : '')) : '';
+            var valor = String(atalho.valor || '');
+            var oQue = atalho.campo === 'telefone'
+                ? 'Telefone ' + formatarTelefoneAtalho(valor)
+                : atalho.campo === 'placa' ? 'Placa ' + valor
+                    : atalho.campo === 'imovel_matricula' ? 'Matrícula ' + valor : valor;
+
+            return nomeFonte + ': ' + oQue + (quem ? ' · vinculada a ' + quem : '') + '.';
+        }
+
+        function formatarTelefoneAtalho(d) {
+            d = String(d).replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+            if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+            if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+
+            return d;
+        }
+
         function atualizarResumo() {
+            if (fluxoPorAlvo) cotacaoPiloto = { estado: 'pendente', total: null, mensagem: '' };
             var fontes = fontesMarcadas();
             atualizarAvisoEscopo(fontes);
             var precoUnitario = fontes.reduce(function (s, cb) { return s + parseFloat(cb.dataset.preco || '0'); }, 0);
@@ -2426,7 +2922,7 @@
 
             // Local (data-preco) é sempre piso: a fonte dinâmica só tem preço com o alvo em mãos.
             // A resposta do servidor corrige isto logo abaixo; até lá, não prometer total.
-            marcarPrecoEstimado(fontes.some(function (cb) { return cb.dataset.precoAPartirDe === '1'; }));
+            marcarPrecoEstimado(fluxoPorAlvo || fontes.some(function (cb) { return cb.dataset.precoAPartirDe === '1'; }));
 
             // Bloco de declaração LGPD: aparece só quando há fonte sensível na seleção (e se
             // reescreve — consultas nomeadas, contador do mínimo, exemplos).
@@ -2447,7 +2943,7 @@
 
             var pfCompleto = dadosPfCompletos();
             var finalidadeOk = sensivelOk();
-            btnExecutar.disabled = !(fontes.length > 0 && nAlvos > 0 && pfCompleto && finalidadeOk);
+            btnExecutar.disabled = !(fontes.length > 0 && nAlvos > 0 && pfCompleto && finalidadeOk && (!fluxoPorAlvo || bloqueioDaEtapa(3) === ''));
 
             // O servidor recusaria de qualquer jeito (`CaixaOnr`); travar aqui é não deixar o
             // cliente clicar num pedido que vai voltar com erro.
@@ -2457,13 +2953,14 @@
             // finalidade sensível e os dados PF são gates independentes (a fonte sensível pede AMBOS).
             var motivoEl = document.getElementById('fontes-executar-motivo');
             if (motivoEl) {
-                var motivo = '';
+                var motivo = fluxoPorAlvo ? bloqueioDaEtapa(3) : '';
                 if (fontes.length > 0 && nAlvos > 0) {
                     if (!finalidadeOk) motivo = 'Declare a finalidade da consulta a dado sensível (mínimo ' + minimoFinalidade() + ' caracteres) para liberar.';
-                    else if (!pfCompleto) motivo = 'Complete os dados da pessoa física nos alvos (campos marcados com *) para liberar.';
+                    else if (!pfCompleto) motivo = fluxoPorAlvo ? 'Preencha os dados necessários para consultar (campos marcados com *).' : 'Complete os dados da pessoa física nos alvos (campos marcados com *) para liberar.';
                 }
                 if (bloqueioOnr && fonteCartorioSelecionada()) motivo = bloqueioOnr;
-                motivoEl.textContent = motivo;
+                if (motivo && motivo === bloqueioOnr) desenharAvisoOnr(motivoEl);
+                else motivoEl.textContent = motivo;
                 motivoEl.classList.toggle('hidden', motivo === '');
             }
 
@@ -2587,7 +3084,13 @@
                 // array vazio esconde o bloco e nada muda.
                 pintarNaoRodam(data.fontes_resumo || []);
 
-                if (!data.success) return;
+                if (!data.success) {
+                    if (fluxoPorAlvo) {
+                        cotacaoPiloto = { estado: 'erro', total: null, mensagem: data.error || data.message || 'Não foi possível confirmar o valor. Tente novamente.' };
+                        atualizarAcaoPiloto();
+                    }
+                    return;
+                }
                 document.getElementById('fontes-resumo-unitario').textContent = brl(data.preco_bruto_por_alvo_reais || data.preco_por_alvo_reais);
                 document.getElementById('fontes-resumo-total').textContent = brl(data.custo_total_reais);
                 marcarPrecoEstimado(!!data.preco_estimado);
@@ -2621,7 +3124,26 @@
                     avisoSaldo.classList.remove('hidden');
                     btnExecutar.disabled = true;
                 }
-            }).catch(function () { /* preview client-side já exibido */ });
+                if (fluxoPorAlvo) {
+                    var valorValido = data.custo_total_reais != null && Number.isFinite(Number(data.custo_total_reais));
+                    cotacaoPiloto = {
+                        estado: !valorValido ? 'erro' : (data.saldo_suficiente && !data.preco_estimado ? 'confirmada' : 'bloqueada'),
+                        total: valorValido ? Number(data.custo_total_reais) : null,
+                        // Para a confirmação: saldo e quantos alvos cada fonte atende de fato.
+                        saldo: data.saldo_disponivel_reais != null ? Number(data.saldo_disponivel_reais) : null,
+                        fontesResumo: data.fontes_resumo || [],
+                        mensagem: !valorValido ? 'Não foi possível confirmar o valor. Tente novamente.'
+                            : (!data.saldo_suficiente ? 'Saldo insuficiente. Adicione saldo antes de consultar.'
+                                : (data.preco_estimado ? 'Complete os dados para confirmar o valor da consulta.' : ''))
+                    };
+                    atualizarAcaoPiloto();
+                }
+            }).catch(function () {
+                if (fluxoPorAlvo && meuPedidoCusto === seqCalcularCusto) {
+                    cotacaoPiloto = { estado: 'erro', total: null, mensagem: 'Não foi possível confirmar o valor. Tente novamente.' };
+                    atualizarAcaoPiloto();
+                }
+            });
         }, 400);
 
         // Último alvo escolhido abre; os anteriores recolhem — menos os que o usuário abriu à mão
@@ -3250,10 +3772,7 @@
                 x.type = 'button';
                 x.className = 'alvo-remover text-gray-500 hover:text-gray-700 font-bold';
                 x.textContent = '×';
-                x.addEventListener('click', function () {
-                    delete alvos[chave];
-                    sincronizar();
-                });
+                x.addEventListener('click', function () { removerAlvo(chave); });
                 cabecalho.appendChild(x);
                 if (noModal) cabecalho.classList.add('hidden');
                 chip.appendChild(cabecalho);
@@ -3288,7 +3807,8 @@
                     rotulo.className = 'mb-0.5 block text-sm text-gray-500';
                     // Sem `*` no escopo: asterisco em campo que pode ficar em branco treina o
                     // usuário a ignorar o asterisco dos campos que realmente travam a execução.
-                    rotulo.textContent = campo.label + (obrigatorio ? ' *' : '');
+                    var ufDaPrevia = campo.chave === 'uf' && previaRodaNoAlvo(a);
+                    rotulo.textContent = (ufDaPrevia ? 'Em qual estado procurar imóveis?' : campo.label) + (obrigatorio ? ' *' : '');
                     // UF é escolha entre 27, não digitação: o `select` mata de uma vez a UF
                     // inexistente, o caixa-baixa e — o que doía — o estado intermediário de 1 letra.
                     // Digitando, cada tecla emitia um alvo com `uf: "S"`, que não cota cartório
@@ -3305,7 +3825,11 @@
                         vazia.textContent = 'Selecione…';
                         input.appendChild(vazia);
                         var opcoesCampo = campo.controle === 'uf'
-                            ? UFS.map(function (sigla) { return { valor: sigla, label: sigla }; })
+                            ? UFS.map(function (sigla) {
+                                if (!ufDaPrevia) return { valor: sigla, label: sigla };
+                                var preco = PRECOS_PREVIA_UF[sigla];
+                                return { valor: sigla, label: sigla + (preco != null ? ' — ' + brl(preco) : ' — prévia indisponível') };
+                            })
                             : (OPCOES_ESCOPO[campo.chave] || []);
                         opcoesCampo.forEach(function (opcao) {
                             var op = document.createElement('option');
@@ -3348,7 +3872,7 @@
                             input.value = mascarado;
                             // Cursor: máscara que insere separador (SQL) empurra o caret; sem isto, digitar
                             // no meio do campo joga o cursor para o fim a cada tecla.
-                            if (input.type !== 'number' && pos !== null) {
+                            if (['text', 'tel', 'search', 'url', 'password'].indexOf(input.type) !== -1 && pos !== null) {
                                 input.setSelectionRange(pos + (input.value.length - antes), pos + (input.value.length - antes));
                             }
                         }
@@ -3391,7 +3915,7 @@
                         // contra a lista curta.
                         nomes: function (uf) { return municipiosPorUf[chaveMunicipios(uf)]; },
                         carregar: carregarMunicipiosCartorio,
-                        avisoInexistente: 'Município sem cartório cadastrado no ONR nesta UF — escolha um da lista.'
+                        avisoInexistente: 'Município sem cartório cadastrado nesta UF — escolha um da lista.'
                     });
                 }
 
@@ -3524,6 +4048,9 @@
                         function mostrar(texto, cor) {
                             linha.textContent = texto;
                             linha.style.color = cor;
+                            linha.classList.remove('rounded', 'border', 'px-3', 'py-2');
+                            linha.style.backgroundColor = '';
+                            linha.style.borderColor = '';
                             linha.classList.remove('hidden');
                         }
 
@@ -3550,7 +4077,7 @@
                             if (pedido === ultimoPedido) return;
                             ultimoPedido = pedido;
                             // Imóvel ou documento novo: a recusa anterior era de outra cotação.
-                            if (bloqueioOnr) { bloqueioOnr = ''; atualizarResumo(); }
+                            if (bloqueioOnr) { bloqueioOnr = ''; bloqueioOnrAviso = null; atualizarResumo(); }
 
                             mostrar('Consultando a tabela de emolumentos do cartório…', '#6b7280');
 
@@ -3566,8 +4093,14 @@
 
                                     if (!res.ok || !res.data.success) {
                                         bloqueioOnr = res.data && res.data.bloqueado ? (res.data.error || '') : '';
+                                        bloqueioOnrAviso = bloqueioOnr && res.data.aviso ? res.data.aviso : null;
                                         if (bloqueioOnr) {
-                                            mostrar(bloqueioOnr, '#dc2626');
+                                            desenharAvisoOnr(linha);
+                                            linha.style.color = 'var(--ui-tint-red-text, #b91c1c)';
+                                            linha.classList.add('rounded', 'border', 'px-3', 'py-2');
+                                            linha.style.backgroundColor = 'var(--ui-tint-red-bg, #fef2f2)';
+                                            linha.style.borderColor = 'var(--ui-tint-red-border, #fecaca)';
+                                            linha.classList.remove('hidden');
                                             atualizarResumo();
                                             return;
                                         }
@@ -3793,6 +4326,8 @@
                             input = document.createElement('input');
                             input.type = campo.tipo;
                             if (campo.tipo === 'text') input.maxLength = campo.max || 200;
+                            if (campo.inputMode) input.inputMode = campo.inputMode;
+                            if (campo.placeholder) input.placeholder = campo.placeholder;
                             // O range não impede a digitação (nenhum browser trava o campo de
                             // data), mas marca `:invalid` e dá o aviso nativo enquanto o ano está
                             // incompleto — quem barra de fato é `dataCivilValida` no salvamento.
@@ -3803,7 +4338,29 @@
                         }
                         input.value = a.dadosPf[campo.chave] || '';
                         input.className = 'w-full rounded border border-gray-300 bg-white px-2 py-1.5 text-sm focus:border-gray-500 focus:outline-none';
+                        var erroPf = document.createElement('span');
+                        erroPf.className = 'mt-1 block text-sm hidden';
+                        erroPf.style.color = 'var(--ui-tint-amber-text)';
                         input.addEventListener('input', function () {
+                            if (!campo.opcoes && campo.tipo !== 'date') {
+                                var pos = input.selectionStart;
+                                var antes = input.value.length;
+                                var valor = REGISTRO_CAMPOS.mascaraDe(campo.chave)(input.value);
+                                if (input.maxLength > 0) valor = valor.slice(0, input.maxLength);
+                                if (valor !== input.value) {
+                                    input.value = valor;
+                                    if (pos !== null) input.setSelectionRange(
+                                        Math.max(0, pos + valor.length - antes),
+                                        Math.max(0, pos + valor.length - antes)
+                                    );
+                                }
+                            }
+                            var problema = campo.tipo === 'date' && input.value && !dataCivilValida(input.value)
+                                ? 'Informe uma data válida entre 01/01/1900 e hoje.'
+                                : REGISTRO_CAMPOS.validarCampo(campo.chave, input.value);
+                            erroPf.textContent = problema;
+                            erroPf.classList.toggle('hidden', !problema);
+                            input.setAttribute('aria-invalid', problema ? 'true' : 'false');
                             a.dadosPf[campo.chave] = input.value;
                             if (campo.chave === 'nome') repintarSincronizacaoNome();
                             atualizarResumo();
@@ -3819,6 +4376,7 @@
                         input.addEventListener('change', salvarPerfilPfChip);
                         wrap.appendChild(rotulo);
                         wrap.appendChild(input);
+                        wrap.appendChild(erroPf);
 
                         return wrap;
                     }
@@ -3879,7 +4437,7 @@
                         corpo.appendChild(alerta);
                     }
 
-                    if (opcionais.length) {
+                    if (opcionais.length && !fluxoPorAlvo) {
                         var gridOpcional = document.createElement('div');
                         gridOpcional.className = 'mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2';
                         opcionais.forEach(function (campo) { gridOpcional.appendChild(montarCampoPf(campo)); });
@@ -3918,7 +4476,7 @@
                     }
 
                     repintarSincronizacaoNome();
-                    corpo.appendChild(sincronizarNomeBox);
+                    if (!fluxoPorAlvo) corpo.appendChild(sincronizarNomeBox);
                     corpo.appendChild(salvoStatus);
 
                     // Documento não participa do autosave: trocar CPF é trocar a identidade do
@@ -3930,7 +4488,7 @@
                     corrigirCpf.style.color = 'var(--ui-action)';
                     corrigirCpf.textContent = 'CPF incorreto? Corrigir cadastro';
                     corrigirCpf.addEventListener('click', function () { abrirCorrecaoCpfModal(chave); });
-                    corpo.appendChild(corrigirCpf);
+                    if (!fluxoPorAlvo) corpo.appendChild(corrigirCpf);
                 }
 
                 var faltantesAlvo = requisitosAlvo.filter(function (campo) {
@@ -3953,7 +4511,7 @@
                 // "Falta preencher" repetido cinco vezes num resumo logo abaixo dos mesmos cinco
                 // inputs. A janela responde uma pergunta só ("o que falta preencher aqui"); a
                 // conferência do conjunto é da lista, onde a ficha continua inteira.
-                if (aberto && !noModal) corpo.appendChild(montarFichaAlvo(a, chave));
+                if (aberto && !noModal && !fluxoPorAlvo) corpo.appendChild(montarFichaAlvo(a, chave));
 
                 if (noModal && mAlvoDadosCorpo) {
                     // Lembrete no lugar do card: sem ele o alvo simplesmente sumiria da lista
@@ -4046,6 +4604,7 @@
                 var editaveis = campos.filter(function (el) { return el.type !== 'checkbox' && !el.disabled; });
                 var vazio = editaveis.filter(function (el) { return String(el.value || '').trim() === ''; });
                 var el = vazio.length ? vazio[0] : editaveis[0];
+                if (fluxoPorAlvo && !pendenciasDoAlvo(chave).length && !sensivelOk()) el = document.getElementById('fontes-sensivel-finalidade');
                 if (el) el.focus();
             }, 60);
         }
@@ -4061,6 +4620,7 @@
             // Devolve o card à lista. Os valores já estão no alvo (cada tecla escreve em
             // `a.dadosPf`), então não há nada a salvar aqui — fechar nunca perde digitação.
             renderSelecionados();
+            if (fluxoPorAlvo && btnExecutar) btnExecutar.focus({ preventScroll: true });
         }
 
         /**
@@ -4125,7 +4685,7 @@
                 mAlvoDadosFontes.textContent = '';
                 if (pedem.length) {
                     mAlvoDadosFontes.appendChild(document.createTextNode(
-                        pedem.length === 1 ? 'Pedido por ' : 'Pedido por ' + pedem.length + ' consultas: '
+                        'Para: '
                     ));
                     var nomes = document.createElement('strong');
                     nomes.textContent = pedem.join(' · ');
@@ -4142,10 +4702,17 @@
             // Nomeia os campos que faltam, não "complete os campos": com quatro inputs do imóvel na
             // tela, o aviso genérico obriga a caçar o asterisco.
             var faltam = pendenciasDoAlvo(alvoNoModal).map(rotuloCampo);
-            mAlvoDadosMotivo.textContent = faltam.length ? 'Falta preencher: ' + faltam.join(', ') + '.' : '';
-            mAlvoDadosMotivo.classList.toggle('hidden', faltam.length === 0);
+            if (fluxoPorAlvo && !sensivelOk()) faltam.push('Motivo da consulta');
+            mAlvoDadosMotivo.textContent = faltam.length ? 'Falta preencher: ' + faltam.join(', ') + '.'
+                : (fluxoPorAlvo ? (proximoAlvoPendente() ? 'Dados deste alvo completos. Continue para o próximo.' : 'Tudo preenchido. Conclua para voltar às fontes.') : '');
+            mAlvoDadosMotivo.classList.toggle('hidden', !mAlvoDadosMotivo.textContent);
 
-            mAlvoDadosProximo.textContent = proximoAlvoPendente() ? 'Ir pro próximo pendente' : 'Concluir';
+            if (fluxoPorAlvo) mAlvoDadosProximo.disabled = faltam.length > 0 || !sensivelOk();
+            mAlvoDadosProximo.textContent = mAlvoDadosProximo.disabled
+                ? 'Preencha os dados'
+                : (proximoAlvoPendente() ? 'Próximo alvo' : 'Concluir');
+            // O "↓ Role para ver mais" é o do componente (`x-modal-rolagem`), igual em todo modal.
+            if (window.mpRolagemAtualizar) window.mpRolagemAtualizar();
         }
 
         // Faixa da LISTA — a fila que o lote produz. Some com a janela aberta: ela repetiria, atrás
@@ -4167,6 +4734,7 @@
 
         if (mAlvoDadosProximo) {
             mAlvoDadosProximo.addEventListener('click', function () {
+                if (fluxoPorAlvo && (pendenciasDoAlvo(alvoNoModal).length || !sensivelOk())) return;
                 var proximo = proximoAlvoPendente();
                 if (!proximo) { fecharDadosAlvo(); return; }
                 // Avançar deixando este alvo incompleto também é pular: sem marcar, a fila central
@@ -5662,9 +6230,16 @@
         // Navegação da trilha: barra do rodapé + passos do topo + o "Editar" do cabeçalho da
         // etapa 2. Tudo passa por irParaEtapa, que é quem aplica o gate.
         if (btnContinuar) btnContinuar.addEventListener('click', function () { irParaEtapa(etapaAtual + 1); });
-        if (btnVoltar) btnVoltar.addEventListener('click', function () { irParaEtapa(etapaAtual - 1); });
+        if (btnVoltar) btnVoltar.addEventListener('click', function () { if (fluxoPorAlvo && etapaAtual === 1) voltarAosAlvos(); else irParaEtapa(etapaAtual - 1); });
         container.querySelectorAll('[data-ir-etapa]').forEach(function (btn) {
-            btn.addEventListener('click', function () { irParaEtapa(btn.dataset.irEtapa); });
+            btn.addEventListener('click', function () {
+                var n = Number(btn.dataset.irEtapa);
+                if (fluxoPorAlvo && btn.classList.contains('etapa-passo')) {
+                    if (n === 1) { voltarAosAlvos(); return; }
+                    n = n === 2 ? 1 : 2;
+                }
+                irParaEtapa(n);
+            });
         });
 
         // Controles do próprio catálogo (busca com debounce de 150ms, selects, chips de categoria,
@@ -5810,6 +6385,29 @@
         if (container.dataset.prefill) {
             try {
                 var prefill = JSON.parse(container.dataset.prefill);
+                if (fluxoPorAlvo) {
+                    try {
+                        var fontesSalvas = JSON.parse(sessionStorage.getItem(chaveRascunhoAlvos + ':fontes') || 'null');
+                        if (Array.isArray(fontesSalvas)) prefill.fontes = fontesSalvas.filter(function (chave) { return typeof chave === 'string' && /^[a-z0-9_]+$/.test(chave); });
+                    } catch (e) {}
+                }
+                // Entrada explícita da etapa Alvos; dados privados não vão na URL.
+                var entradaInicial = null;
+                if (fluxoPorAlvo) {
+                    try {
+                        var entradaSalva = JSON.parse(sessionStorage.getItem(chaveRascunhoAlvos + ':entrada') || 'null');
+                        var camposEntrada = { registradores_matricula: 'imovel_matricula', registradores_certidao: 'imovel_matricula', titular_telefone: 'telefone', titular_email: 'email', confirmacao_veicular: 'placa' };
+                        if (entradaSalva && Date.now() - entradaSalva.em < 300000
+                            && camposEntrada[entradaSalva.fonte] === entradaSalva.campo
+                            && typeof entradaSalva.valor === 'string' && entradaSalva.valor.length <= 120
+                            && (prefill.alvos || []).length === 1
+                            && prefill.alvos[0].tipo + ':' + prefill.alvos[0].id === entradaSalva.ref) {
+                            entradaInicial = entradaSalva;
+                            prefill.fontes = [entradaInicial.fonte];
+                        }
+                        sessionStorage.removeItem(chaveRascunhoAlvos + ':entrada');
+                    } catch (e) {}
+                }
                 // 🔴 `cb.disabled` é gate de VENDA, não decoração: fonte que entrou em manutenção
                 // depois de o link ser gerado (alerta de vencimento, ?kit=, Busca de Bens) não pode
                 // voltar marcada. Marcar por código ignora o `disabled`, e `fontesMarcadas()` casa
@@ -5820,9 +6418,22 @@
                     var cb = container.querySelector('input[name="fontes[]"][value="' + chave + '"]');
                     if (cb && !cb.disabled) cb.checked = true;
                 });
+                if (entradaInicial) {
+                    var fonteEntrada = container.querySelector('input[name="fontes[]"][value="' + entradaInicial.fonte + '"]');
+                    if (fluxoPorAlvo && fonteEntrada && !fonteEntrada.disabled) {
+                        atalhoPendente = { fonte: entradaInicial.fonte, campo: entradaInicial.campo, valor: entradaInicial.valor, ref: entradaInicial.ref, dadosAbertos: false };
+                    }
+                    if (!fonteEntrada || fonteEntrada.disabled) {
+                        var avisoEntrada = document.createElement('p');
+                        avisoEntrada.setAttribute('role', 'status');
+                        avisoEntrada.className = 'text-sm text-gray-600';
+                        avisoEntrada.textContent = 'A fonte desta busca está indisponível para sua conta no momento. Nenhuma consulta foi iniciada.';
+                        container.prepend(avisoEntrada);
+                    }
+                }
                 if (prefill.alvo && prefill.alvo.id) {
                     prefill.alvo.dadosPf = prefill.alvo.tipoPessoa === 'PF'
-                        ? { nome: prefill.alvo.nome || '' }
+                        ? Object.assign({ nome: prefill.alvo.nome || '' }, prefill.alvo.dadosPf || {})
                         : {};
                     // Campos do imóvel vindos da Busca de Bens (matrícula, UF, município, nº do
                     // RI). O dossiê já imprimiu esses valores; sem trazê-los, o usuário redigita —
@@ -5836,13 +6447,22 @@
                     expandirUltimoAlvo(chavePrefill);
                 }
                 // `?alvo=participante:12,cliente:3` — a carteira inteira do "Monitorar esta
-                // seleção" da tela do lote. Sem `dadosPf`: o que exigir campo de PF segura na
-                // etapa 2, que é onde o campo mora.
+                // seleção" da tela do lote. A identidade durável vem do servidor; só os dados
+                // ainda desconhecidos seguram na etapa de preenchimento.
+                var dadosSalvos = dadosSalvosDoPiloto();
                 (prefill.alvos || []).forEach(function (a) {
                     if (!a || !a.id || !a.tipo) return;
                     var chave = a.tipo + ':' + a.id;
                     if (alvos[chave]) return;
-                    a.dadosPf = a.tipoPessoa === 'PF' ? { nome: a.nome || '' } : {};
+                    a.dadosPf = a.tipoPessoa === 'PF' ? Object.assign({ nome: a.nome || '' }, a.dadosPf || {}) : {};
+                    // Só campo da lista fechada volta, mesmo que o storage tenha sido mexido à mão.
+                    var salvoDoAlvo = dadosSalvos[chave] || {};
+                    CAMPOS_RASCUNHO.forEach(function (campo) {
+                        if (typeof salvoDoAlvo[campo] === 'string' && salvoDoAlvo[campo].length <= 120) a.dadosPf[campo] = salvoDoAlvo[campo];
+                    });
+                    if (entradaInicial && entradaInicial.ref === chave) {
+                        a.dadosPf[entradaInicial.campo] = entradaInicial.valor;
+                    }
                     alvos[chave] = a;
                 });
 
@@ -5850,7 +6470,7 @@
                 // lote já decidiu repetir. O servidor só passa chave válida (e nunca `uma_vez`
                 // por engano); o radio pode estar desabilitado pelo teto do plano, e aí a escolha
                 // simplesmente não vale.
-                if (prefill.frequencia) {
+                if ((!fluxoPorAlvo || monitoramentoPorAlvo) && prefill.frequencia) {
                     var radioFreq = container.querySelector('input[name="consulta-frequencia"][value="' + prefill.frequencia + '"]');
                     if (radioFreq && !radioFreq.disabled) radioFreq.checked = true;
                 }
@@ -5860,11 +6480,32 @@
             // servidor (alerta de vencimento, Busca de Bens, ?kit=), parar no catálogo obrigaria o
             // usuário a refazer o caminho que o link já andou. Falta de campo obrigatório segura no
             // passo 2, que é onde o campo mora.
-            for (var etapaPrefill = 2; etapaPrefill <= 3; etapaPrefill++) {
+            for (var etapaPrefill = 2; !fluxoPorAlvo && etapaPrefill <= 3; etapaPrefill++) {
                 if (bloqueioDaEtapa(etapaPrefill) === '') etapaAtual = etapaPrefill;
             }
             container.dataset.etapa = String(etapaAtual);
         }
+
+        var retornoPagamento = window.__consultaRetornoPagamento;
+        if (retornoPagamento && retornoPagamento.chave === chaveRascunhoAlvos
+            && retornoPagamento.origem === window.location.pathname + window.location.search
+            && Date.now() - retornoPagamento.em < 30 * 60 * 1000) {
+            Object.keys(alvos).forEach(function (ref) { delete alvos[ref]; });
+            Object.keys(retornoPagamento.alvos).forEach(function (ref) { alvos[ref] = retornoPagamento.alvos[ref]; });
+            container.querySelectorAll('input[name="fontes[]"]').forEach(function (cb) {
+                cb.checked = !cb.disabled && retornoPagamento.fontes.indexOf(cb.value) !== -1;
+            });
+            var finalidadeRetorno = document.getElementById('fontes-sensivel-finalidade');
+            if (finalidadeRetorno) finalidadeRetorno.value = retornoPagamento.finalidade;
+            container.querySelectorAll('input[name="consulta-frequencia"]').forEach(function (radio) {
+                radio.checked = !radio.disabled && radio.value === retornoPagamento.frequencia;
+            });
+            etapaAtual = retornoPagamento.etapa;
+            container.dataset.etapa = String(etapaAtual);
+            atalhoPendente = null; // Retornar nunca deve iniciar consulta nem abrir confirmação sozinho.
+        }
+        window.__consultaRetornoPagamento = null;
+        clearTimeout(window.__consultaRetornoPagamentoTimer);
 
         // Trocar a frequência não mexe em fonte nem em alvo, então não passa por `sincronizar`:
         // só o cartão de preço muda (o segundo número, os avisos e o rótulo do botão).
@@ -5878,19 +6519,188 @@
                 });
             });
 
+        if (fluxoPorAlvo) {
+            var finalidadeSlot = document.getElementById('cfa-finalidade-modal');
+            var finalidadeBloco = document.getElementById('fontes-sensivel-bloco');
+            if (finalidadeSlot && finalidadeBloco) finalidadeSlot.appendChild(finalidadeBloco);
+        }
+        var conferirPiloto = document.getElementById('cfa-conferir-resumo');
+        if (conferirPiloto) conferirPiloto.addEventListener('click', function () { rolarPara(document.getElementById('etapa-revisao')); });
+        var recotarPiloto = document.getElementById('cfa-recotar');
+        if (recotarPiloto) recotarPiloto.addEventListener('click', atualizarResumo);
+
         btnExecutar.addEventListener('click', function () {
+            if (fluxoPorAlvo && !btnExecutar.dataset.ocupado && quantidadeDadosPendentes()) {
+                abrirPendenciasPiloto();
+                return;
+            }
+            if (btnExecutar.dataset.ocupado || (fluxoPorAlvo && (btnExecutar.disabled || cotacaoPiloto.estado !== 'confirmada'))) return;
             var fontes = fontesMarcadas().map(function (cb) { return cb.value; });
             var alvosPayload = montarAlvosPayload();
             var participanteIds = alvosPayload.participanteIds;
             var clienteIds = alvosPayload.clienteIds;
             var dadosPf = alvosPayload.dadosPf;
-            if (!fontes.length || (!participanteIds.length && !clienteIds.length) || !dadosPfCompletos()) return;
+            if (!fontes.length || (!participanteIds.length && !clienteIds.length) || !dadosPfCompletos() || (fluxoPorAlvo && bloqueioDaEtapa(3) !== '')) return;
 
+            var motivos = fluxoPorAlvo ? motivosConfirmacao() : [];
+            if (motivos.length) {
+                abrirConfirmacao(motivos, function () { enviarConsulta(fontes, participanteIds, clienteIds, dadosPf); });
+                return;
+            }
+            enviarConsulta(fontes, participanteIds, clienteIds, dadosPf);
+        });
+
+        // ============ Confirmação condicional do piloto ============
+        //
+        // O total confirmado pelo servidor já está no rodapé ANTES de o botão liberar — ele é a
+        // confirmação do caso comum (81% dos lotes têm 1 alvo). Modal em todo clique ensinaria a
+        // fechar sem ler. Pede confirmação só quando errar custa caro; limites no data-* vindos de
+        // config/consulta_alvo.php. Não é regra de cobrança: o `/executar` decide preço e saldo.
+        var confirmarModal = document.getElementById('cfa-confirmar-modal');
+        var aoConfirmar = null;
+
+        function limiteConfirmacao(nome, padrao) {
+            var v = parseFloat(container.dataset[nome]);
+            return Number.isFinite(v) ? v : padrao;
+        }
+
+        function execucoesPrevistas() {
+            var resumo = cotacaoPiloto.fontesResumo || [];
+            if (resumo.length) {
+                return resumo.reduce(function (t, f) { return t + (Number(f.aplicaveis) || 0); }, 0);
+            }
+            return fontesMarcadas().length * Object.keys(alvos).length;
+        }
+
+        function fontesRepasseMarcadas() {
+            return fontesMarcadas().filter(function (cb) { return cb.dataset.precoAPartirDe === '1'; });
+        }
+
+        function motivosConfirmacao() {
+            if (!confirmarModal) return [];
+            var motivos = [];
+            var total = Number(cotacaoPiloto.total) || 0;
+            var saldo = cotacaoPiloto.saldo;
+            var repasse = fontesRepasseMarcadas();
+
+            if (repasse.length) {
+                var nomes = repasse.map(function (cb) { return cb.dataset.nome || cb.value; }).join(', ');
+                motivos.push({ tipo: 'repasse', texto: nomes + ' inclui taxa de cartório. Depois do pedido ela não é devolvida, mesmo com dado errado.' });
+            }
+            var valorMin = limiteConfirmacao('confirmarValor', 50);
+            if (valorMin > 0 && total >= valorMin) {
+                motivos.push({ tipo: 'valor', texto: 'O total passa de ' + brl(valorMin) + '.' });
+            }
+            var fracao = limiteConfirmacao('confirmarFracaoSaldo', 0.5);
+            if (fracao > 0 && saldo != null && saldo > 0 && total >= saldo * fracao) {
+                motivos.push({ tipo: 'saldo', texto: 'Esta consulta usa ' + Math.round(total / saldo * 100) + '% do seu saldo.' });
+            }
+            var execMin = limiteConfirmacao('confirmarExecucoes', 20);
+            var execucoes = execucoesPrevistas();
+            if (execMin > 0 && execucoes >= execMin) {
+                var nAlvos = Object.keys(alvos).length;
+                var nFontes = fontesMarcadas().length;
+                motivos.push({ tipo: 'volume', texto: nAlvos + (nAlvos === 1 ? ' alvo' : ' alvos') + ' e ' + nFontes
+                    + (nFontes === 1 ? ' fonte' : ' fontes') + ' somam ' + execucoes + ' consultas.' });
+            }
+            return motivos;
+        }
+
+        function pintarCartorioConfirmacao(temRepasse) {
+            var caixa = document.getElementById('cfa-confirmar-cartorio');
+            var lista = document.getElementById('cfa-confirmar-cartorio-lista');
+            if (!caixa || !lista) return;
+            var itens = [];
+            if (temRepasse) {
+                Object.keys(alvos).forEach(function (chave) {
+                    var a = alvos[chave];
+                    var d = a.dadosPf || {};
+                    if (!d.imovel_matricula && !d.imovel_cartorio) return;
+                    var li = document.createElement('li');
+                    li.className = 'px-3 py-2 text-sm leading-snug';
+                    var nome = document.createElement('span');
+                    nome.className = 'block font-medium text-gray-900';
+                    nome.textContent = (d.nome || a.nome || a.documento || '');
+                    var det = document.createElement('span');
+                    det.className = 'block text-gray-600';
+                    det.textContent = 'Matrícula ' + (d.imovel_matricula || '—') + ' · ' + (d.imovel_cartorio || '—')
+                        + ' · ' + (d.imovel_municipio || '—') + '/' + (d.imovel_uf || '—');
+                    li.append(nome, det);
+                    itens.push(li);
+                });
+            }
+            lista.replaceChildren.apply(lista, itens);
+            caixa.classList.toggle('hidden', !itens.length);
+        }
+
+        function abrirConfirmacao(motivos, callback) {
+            aoConfirmar = callback;
+            var ul = document.getElementById('cfa-confirmar-motivos');
+            ul.replaceChildren.apply(ul, motivos.map(function (m) {
+                var li = document.createElement('li');
+                li.className = 'flex gap-2';
+                var marca = document.createElement('span');
+                marca.setAttribute('aria-hidden', 'true');
+                marca.className = 'mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full';
+                marca.style.backgroundColor = m.tipo === 'repasse' ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)';
+                var texto = document.createElement('span');
+                texto.textContent = m.texto;
+                li.append(marca, texto);
+                return li;
+            }));
+            pintarCartorioConfirmacao(motivos.some(function (m) { return m.tipo === 'repasse'; }));
+            var total = Number(cotacaoPiloto.total) || 0;
+            document.getElementById('cfa-confirmar-total').textContent = brl(total);
+            document.getElementById('cfa-confirmar-saldo').textContent = cotacaoPiloto.saldo != null
+                ? brl(cotacaoPiloto.saldo - total) : '—';
+            confirmarModal.classList.remove('hidden');
+            var ok = document.getElementById('cfa-confirmar-ok');
+            ok.disabled = false;
+            ok.focus();
+        }
+
+        function fecharConfirmacao() {
+            if (!confirmarModal) return;
+            confirmarModal.classList.add('hidden');
+            aoConfirmar = null;
+            btnExecutar.focus();
+        }
+
+        if (confirmarModal) {
+            document.getElementById('cfa-confirmar-backdrop').addEventListener('click', fecharConfirmacao);
+            document.getElementById('cfa-confirmar-voltar').addEventListener('click', fecharConfirmacao);
+            document.getElementById('cfa-confirmar-ok').addEventListener('click', function () {
+                var cb = aoConfirmar;
+                // Desliga antes de enviar: dois cliques no Confirmar não podem virar dois lotes.
+                this.disabled = true;
+                confirmarModal.classList.add('hidden');
+                aoConfirmar = null;
+                if (cb) cb();
+            });
+            var escConfirmar = function (e) {
+                if (e.key === 'Escape' && !confirmarModal.classList.contains('hidden')) {
+                    e.stopPropagation();
+                    fecharConfirmacao();
+                }
+            };
+            document.addEventListener('keydown', escConfirmar, true);
+            window._cleanupFunctions = window._cleanupFunctions || {};
+            window._cleanupFunctions.consultaFontesConfirmar = function () {
+                document.removeEventListener('keydown', escConfirmar, true);
+            };
+        }
+
+        function enviarConsulta(fontes, participanteIds, clienteIds, dadosPf) {
+            // O saldo ou a seleção podem ter mudado com o modal aberto (cotação refeita).
+            if (btnExecutar.dataset.ocupado || (fluxoPorAlvo && cotacaoPiloto.estado !== 'confirmada')) return;
             btnExecutar.disabled = true;
             // `ocupado` trava o rótulo: sem ele, um `atualizarRecorrencia` disparado no meio do
             // envio (resposta atrasada do calcular-custo) reescreveria "Iniciando…" com o texto
             // do botão parado.
             btnExecutar.dataset.ocupado = '1';
+            // O rótulo do envio sobrescreve o do piloto: esquecer o último faz o
+            // `atualizarAcaoPiloto` redesenhar quando o envio terminar.
+            delete btnExecutar.dataset.rotulo;
             definirBotaoProcessando(btnExecutar, true, 'Iniciando…');
 
             // Fonte de repasse confere a tabela do cartório antes de cobrar, e isso é uma cascata
@@ -5916,12 +6726,22 @@
                     // `uma_vez` = consulta avulsa de sempre; qualquer outra contrata a repetição
                     // no MESMO POST (pipeline única, F2 de 2026-08-17).
                     frequencia: frequenciaEscolhida(),
+                    fluxo: monitoramentoPorAlvo ? 'monitoramento' : (fluxoPorAlvo ? 'alvos' : (container.dataset.modoMonitoramento === '1' ? 'monitoramento' : null)),
                     tab_id: consultaTabId
                 })
             }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
                 .then(function (res) {
                     clearTimeout(avisoDemora);
                     if (res.ok && res.data.success && res.data.redirect_url) {
+                        if (fluxoPorAlvo) {
+                            // Remove os listeners ANTES: o `pagehide` do redirect regravaria os dados.
+                            if (window._cleanupFunctions && window._cleanupFunctions.consultaFontesRascunhoDados) {
+                                window.removeEventListener('pagehide', guardarAoSair);
+                                document.removeEventListener('visibilitychange', guardarAoOcultar);
+                                delete window._cleanupFunctions.consultaFontesRascunhoDados;
+                            }
+                            try { sessionStorage.removeItem(chaveRascunhoAlvos); sessionStorage.removeItem(chaveRascunhoAlvos + ':fontes'); sessionStorage.removeItem(chaveRascunhoAlvos + ':dados'); } catch (e) {}
+                        }
                         window.location.href = res.data.redirect_url;
                         return;
                     }
@@ -5949,7 +6769,7 @@
                     definirBotaoProcessando(btnExecutar, false);
                     atualizarResumo();
                 });
-        });
+        }
 
         sincronizar();
     };

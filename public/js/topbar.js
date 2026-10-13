@@ -142,7 +142,27 @@
     }
 
     function trilha(caminho) {
+        var parametros = new URL(caminho, window.location.origin).searchParams;
         caminho = normalizar(caminho);
+
+        if (/^\/app\/(calculos|atualizacao-judicial|custo-processo)(\/|$)/.test(caminho)) {
+            var registroCalculos = window.topbarRegistro || [];
+            var destinoCalculos = registroCalculos.find(function (item) { return item.href === '/app/calculos'; });
+            var calculos = [
+                { rotulo: 'Home', href: window.topbarHome || '/app/dashboard' },
+                { rotulo: destinoCalculos ? destinoCalculos.label : 'Cálculos', href: hrefRegistrado('/app/calculos') }
+            ];
+            if (caminho === '/app/calculos') {
+                calculos[1].href = null;
+                return calculos;
+            }
+            var rotuloCalculo = caminho.indexOf('/app/custo-processo') === 0 ? 'Custo do processo' : 'Atualização judicial';
+            var destinoCalculo = registroCalculos.find(function (item) {
+                return item.href === caminho && (item.fluxo || null) === parametros.get('fluxo');
+            });
+            calculos.push({ rotulo: destinoCalculo ? destinoCalculo.label : rotuloCalculo, href: null });
+            return calculos;
+        }
 
         if (caminho.indexOf('/app/admin') === 0) {
             return trilhaDoConsole(caminho);
@@ -327,6 +347,38 @@
         });
     }
 
+    function atualizarAvisoCadastro(pendencias) {
+        var campos = Object.values(pendencias || {}).join(', ');
+        document.querySelectorAll('[data-aviso-cadastro]').forEach(function (aviso) {
+            aviso.hidden = !campos;
+            aviso.querySelector('[data-cadastro-campos]').textContent = campos;
+        });
+    }
+
+    document.addEventListener('cadastro:atualizado', function (evento) {
+        // Invalida o resumo iniciado antes de salvar o perfil.
+        atualizarPlano.sequencia++;
+        atualizarAvisoCadastro(evento.detail.pendencias);
+    });
+
+    function atualizarPlano() {
+        var resumos = document.querySelectorAll('[data-topbar-plano-resumo]');
+        if (!resumos.length) return;
+        var sequencia = ++atualizarPlano.sequencia;
+        fetch(resumos[0].dataset.url, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+            credentials: 'same-origin', cache: 'no-store'
+        }).then(function (resposta) {
+            return resposta.ok && !resposta.redirected ? resposta.text() : Promise.reject(resposta.status);
+        }).then(function (html) {
+            if (sequencia !== atualizarPlano.sequencia) return;
+            resumos.forEach(function (resumo) { resumo.outerHTML = html; });
+            var resumoAtual = document.querySelector('[data-topbar-plano-resumo]');
+            if (resumoAtual) atualizarAvisoCadastro(JSON.parse(resumoAtual.dataset.cadastroPendencias || '{}'));
+        }).catch(function () { /* Preserva a última leitura até a próxima navegação. */ });
+    }
+    atualizarPlano.sequencia = 0;
+
     function alternarPainel(botao) {
         var raiz = botao.closest('[data-topbar-novidades]');
         if (!raiz) return;
@@ -338,6 +390,14 @@
         fecharPainel();
         if (!abrindo) return;
 
+        var mobile = raiz.closest('.mobile-auth-topbar');
+        if (mobile) {
+            var topoPainel = mobile.getBoundingClientRect().bottom + 8;
+            painel.style.top = topoPainel + 'px';
+            painel.style.setProperty('--topbar-painel-top', topoPainel + 'px');
+        } else {
+            painel.style.removeProperty('top');
+        }
         painel.removeAttribute('hidden');
         botao.setAttribute('aria-expanded', 'true');
 
@@ -378,12 +438,20 @@
     });
 
     document.addEventListener('keydown', function (evento) {
-        if (evento.key === 'Escape') fecharPainel();
+        if (evento.key === 'Escape') {
+            var ativo = document.querySelector('[data-topbar-novidades-btn][aria-expanded="true"]');
+            fecharPainel();
+            if (ativo) ativo.focus();
+        }
     });
 
     document.addEventListener('spa:navegou', function (evento) {
-        pintarTrilha((evento.detail && evento.detail.path) || window.location.pathname);
+        var caminho = (evento.detail && evento.detail.path) || window.location.pathname;
+        // O SPA emite apenas pathname; o histórico já contém a query da tela atual.
+        if (caminho.indexOf('?') === -1 && caminho === window.location.pathname) caminho += window.location.search;
+        pintarTrilha(caminho);
         fecharPainel();
+        atualizarPlano();
         // Lista buscada de novo na próxima abertura: entre uma tela e outra o operador pode ter
         // publicado alguma coisa.
         document.querySelectorAll('[data-topbar-novidades]').forEach(function (raiz) {

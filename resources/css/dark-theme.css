@@ -56,27 +56,26 @@
 }
 
 :root[data-theme="dark"] {
-    --ui-canvas: #0b111b;
-    --ui-surface: #111a27;
-    --ui-surface-muted: #172231;
-    --ui-surface-raised: #1b2737;
-    --ui-surface-strong: #243246;
-    --ui-border: #405067;
-    --ui-border-soft: #2b394c;
-    --ui-border-strong: #5a6d86;
-    --ui-text: #edf2f8;
-    --ui-text-soft: #cbd5e1;
-    --ui-text-muted: #a6b3c4;
-    --ui-text-faint: #8291a6;
-    --ui-action: #4f83c4;
-    --ui-action-hover: #6095d6;
-    /* Branco sobre #4f83c4 dá 3,91:1 (reprova em AA). #3f6ea4 dá 5,27:1 e continua azul de
-       marca. Vale para TODO botão cheio: faixa do cabeçalho, `.filtro-acao`, chips ativos. */
-    --ui-action-solido: #3f6ea4;
+    /* Mesmos neutros da documentação da API; navy reservado às ações da plataforma. */
+    --ui-canvas: #10161b;
+    --ui-surface: #171f26;
+    --ui-surface-muted: #1e282f;
+    --ui-surface-raised: #243039;
+    --ui-surface-strong: #2c3943;
+    --ui-border: #3b4952;
+    --ui-border-soft: #2a363f;
+    --ui-border-strong: #617480;
+    --ui-text: #e6ecef;
+    --ui-text-soft: #c7d2d9;
+    --ui-text-muted: #a3b4bf;
+    --ui-text-faint: #94a5b0;
+    --ui-action: #8bbcf4;
+    --ui-action-hover: #3f6ea4;
+    /* Texto de ação claro e preenchimento navy têm papéis distintos de contraste. */
+    --ui-action-solido: #315d8d;
     --ui-faixa-acao-bg: #f8fafc;
     --ui-faixa-acao-texto: #1e4679;
-    /* Translúcido BRANCO sobre a faixa clara do escuro dava 3,23:1 — o botão sumia dentro da
-       faixa. Invertido para translúcido ESCURO (8,8:1) com contorno mais firme. */
+    /* A ação secundária escurece a faixa navy e mantém contorno visível. */
     --ui-faixa-secundaria-bg: rgba(9, 15, 25, 0.38);
     --ui-faixa-secundaria-borda: rgba(255, 255, 255, 0.55);
     --ui-focus: #7fb0ff;
@@ -173,7 +172,7 @@ html[data-theme="dark"] body {
 [data-theme="dark"] [class~="text-gray-700"],
 [data-theme="dark"] [class~="text-slate-700"] { color: var(--ui-text-soft); }
 [data-theme="dark"] [class~="text-gray-600"],
-[data-theme="dark"] [class~="text-slate-600"] { color: #b9c5d5; }
+[data-theme="dark"] [class~="text-slate-600"] { color: var(--ui-text-soft); }
 [data-theme="dark"] [class~="text-gray-500"],
 [data-theme="dark"] [class~="text-slate-500"] { color: var(--ui-text-muted); }
 [data-theme="dark"] [class~="text-gray-400"],
@@ -204,7 +203,7 @@ html[data-theme="dark"] body {
 [data-theme="dark"] [class~="hover:bg-gray-50/50"]:hover { background-color: var(--ui-surface-raised); }
 [data-theme="dark"] [class~="hover:bg-gray-100"]:hover { background-color: var(--ui-surface-strong); }
 [data-theme="dark"] [class~="hover:bg-gray-700"]:hover,
-[data-theme="dark"] [class~="hover:bg-gray-800"]:hover { background-color: var(--ui-action-hover); }
+[data-theme="dark"] [class~="hover:bg-gray-800"]:hover { background-color: var(--ui-action-solido); }
 [data-theme="dark"] [class~="hover:text-gray-900"]:hover,
 [data-theme="dark"] [class~="hover:text-gray-800"]:hover,
 [data-theme="dark"] [class~="hover:text-gray-700"]:hover { color: var(--ui-text); }
@@ -367,16 +366,16 @@ html[data-theme="dark"] body {
     --od-blue-200: #a9cdf7;
     --od-blue-100: #304967;
     --od-blue-50: #17263a;
-    --od-ink: #edf2f8;
-    --od-muted: #a7b5c7;
-    --od-line: #2e3e52;
-    --od-paper: #101927;
-    --od-paper-muted: #162233;
+    --od-ink: var(--ui-text);
+    --od-muted: var(--ui-text-muted);
+    --od-line: var(--ui-border-soft);
+    --od-paper: var(--ui-surface);
+    --od-paper-muted: var(--ui-surface-muted);
     --od-success: #6ee7b7;
     --od-danger: #fda4af;
     --od-shadow: 0 28px 70px -38px rgba(0, 0, 0, .72);
 }
-[data-theme="dark"] .od-hero { background: radial-gradient(circle at 82% 32%, rgba(96,149,214,.12), transparent 34%), linear-gradient(180deg, #142238 0%, var(--od-paper) 68%); }
+[data-theme="dark"] .od-hero { background: radial-gradient(circle at 82% 32%, rgba(96,149,214,.12), transparent 34%), linear-gradient(180deg, var(--ui-canvas) 0%, var(--od-paper) 68%); }
 [data-theme="dark"] .od-hero h1,
 [data-theme="dark"] .od-hero__convite,
 [data-theme="dark"] .od-hero__fact strong,
@@ -435,6 +434,82 @@ html[data-theme="dark"] body {
 [data-theme="dark"] .od-cap--monitor { background: #14243b; }
 [data-theme="dark"] .od-api__chip--atencao { color: #f6c768; }
 [data-theme="dark"] .od-api__identidade img { background: #fff; }
+
+/* Home pública: os componentes recentes têm cores fixas no CSS e no partial da vitrine. */
+[data-theme="dark"] .od-home { background: var(--ui-canvas); }
+[data-theme="dark"] .od-home .od-tool-map__card,
+[data-theme="dark"] .od-home .od-tool-map__hub,
+[data-theme="dark"] .od-home-catalog .od-cat-card,
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) {
+    background: var(--od-paper);
+    border-color: var(--ui-border);
+    color: var(--od-ink);
+    box-shadow: 0 14px 32px -26px rgba(0, 0, 0, .8);
+}
+[data-theme="dark"] .od-home .od-tool-map__tags a { background: rgba(36, 48, 57, .7); }
+[data-theme="dark"] .od-demos__tabs a:hover,
+[data-theme="dark"] .od-demos__tabs a[aria-selected="true"] {
+    border-color: #42658b;
+    background: #203752;
+    color: #d9ebff;
+}
+[data-theme="dark"] .od-demo__media { border-color: var(--ui-border); background: radial-gradient(ellipse at 25% 10%, #253d59, transparent 68%), #17242f; }
+[data-theme="dark"] .od-demo__media--calculos { background: radial-gradient(ellipse at 65% 10%, #23463d, transparent 68%), #17242f; }
+[data-theme="dark"] .od-demo__media--processos,
+[data-theme="dark"] .od-demo__media--gestao { background: radial-gradient(ellipse at 65% 10%, #303c62, transparent 68%), #17242f; }
+[data-theme="dark"] .od-demo__media--ia { background: radial-gradient(ellipse at 25% 10%, #3a315c, transparent 68%), #17242f; }
+[data-theme="dark"] .od-demo__media--presenca { background: radial-gradient(ellipse at 25% 10%, #493a2c, transparent 68%), #17242f; }
+[data-theme="dark"] .od-demo__status { border-color: #705b32; background: #302817; color: #f1d18b; }
+[data-theme="dark"] .od-demo__status--illustration { border-color: var(--ui-border); background: #243039; color: var(--od-muted); }
+[data-theme="dark"] .od-demo__secondary,
+[data-theme="dark"] .od-demos__scroll-hint,
+[data-theme="dark"] .od-home-catalog__foot p,
+[data-theme="dark"] .od-home-plans__foot p,
+[data-theme="dark"] .od-home-plans__note { color: var(--od-muted); }
+[data-theme="dark"] .od-demos__rail::after { background: linear-gradient(to right, transparent, var(--ui-canvas)); }
+
+[data-theme="dark"] .od-home-catalog,
+[data-theme="dark"] .od-home-plans { border-color: var(--ui-border-soft); }
+[data-theme="dark"] .od-home-plans { background: var(--ui-surface-muted); }
+[data-theme="dark"] .od-home-catalog .od-cat-busca,
+[data-theme="dark"] .od-home-catalog .od-cat-filtros button,
+[data-theme="dark"] .od-home-catalog .od-cat-recolher {
+    border-color: var(--ui-border);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+}
+[data-theme="dark"] .od-home-catalog .od-cat-filtros button span,
+[data-theme="dark"] .od-home-catalog .od-cat-card__tag { background: var(--ui-surface-strong); color: var(--ui-text-soft); }
+[data-theme="dark"] .od-home-catalog .od-cat-filtros button[aria-pressed="true"],
+[data-theme="dark"] .od-home-catalog .od-cat-mais__botao {
+    border-color: #42658b;
+    background: #203752;
+    color: #d9ebff;
+}
+[data-theme="dark"] .od-home-catalog .od-cat-filtros button[aria-pressed="true"] span { background: #315d8d; color: #fff; }
+[data-theme="dark"] .od-home-catalog .od-cat-card__preco { color: #a9cdf7; }
+[data-theme="dark"] .od-home-catalog .od-cat-card p,
+[data-theme="dark"] .od-home-catalog .od-cat-contador,
+[data-theme="dark"] .od-home-catalog .od-cat-vazio { color: var(--od-muted); }
+[data-theme="dark"] .od-home-catalog .od-cat-card__tag--alerta { background: #3a2e1a; color: #f1d18b; }
+[data-theme="dark"] .od-home-catalog .od-cat-return { background: rgba(16, 22, 27, .96); border-color: var(--ui-border); }
+[data-theme="dark"] .od-home-catalog .od-cat-mais::before { background: linear-gradient(to bottom, transparent, var(--ui-canvas) 88%); }
+[data-theme="dark"] .od-home .od-cnpj-form__fields input { border-color: var(--ui-border); background: var(--ui-surface); color: var(--ui-text); }
+[data-theme="dark"] .od-home .od-cnpj-form__fields input::placeholder { color: var(--ui-text-faint); }
+
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) h3,
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) .od-home-plan__price,
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) .od-home-plan__features li span,
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) .od-home-plan__included { color: var(--ui-text); }
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) .od-home-plan__price > span,
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) .od-home-plan__features li strong { color: var(--ui-text-soft); }
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) .od-home-plan__included,
+[data-theme="dark"] .od-home-plan:not(.od-home-plan--featured) .od-home-plan__features li { border-color: var(--ui-border-soft); }
+[data-theme="dark"] .od-home-plan--featured { background: #123765; border-color: #5b9be0; }
+[data-theme="dark"] .od-home-plans__note a { color: #a9cdf7; }
+[data-theme="dark"] .od-home-faq .od-faq-item { border-color: var(--ui-border-soft); }
+[data-theme="dark"] .od-home-faq .od-faq-item summary { color: var(--ui-text); }
+[data-theme="dark"] .od-home-faq .od-faq-item summary::after { border-color: var(--ui-border); }
 
 /* Marca institucional real (JPG/PNG de config/orgaos.php) SEMPRE traz o canvas branco
    embutido no próprio arquivo — não tem como ficar transparente sem reprocessar os ~40
@@ -609,7 +684,7 @@ html[data-theme="dark"] body {
 [data-theme="dark"] .palette__vazio { color: var(--ui-text-muted); }
 
 /* Scrollbars discretas e coerentes em áreas roláveis. */
-[data-theme="dark"] { scrollbar-color: #415169 var(--ui-canvas); }
+[data-theme="dark"] { scrollbar-color: var(--ui-border-strong) var(--ui-canvas); }
 [data-theme="dark"] ::selection { background: #315680; color: #fff; }
 
 /* ═══ Faixa NAVY do cabeçalho: as duas ações (`x-botao-faixa`) ═══
@@ -638,22 +713,123 @@ html[data-theme="dark"] body {
 /* ═══ Preenchimento sólido de ação no escuro ═══
    Toda a área autenticada pinta botão cheio com `background-color: var(--ui-action)` no `style=`
    (faixa do cabeçalho inclusive). No escuro `--ui-action` é claro porque também serve de TEXTO
-   sobre superfície escura — e branco sobre ele reprova (3,91:1). O catcher troca só o papel de
+   sobre superfície escura. O catcher troca só o papel de
    FUNDO; texto, borda e foco continuam no `--ui-action`. */
 [data-theme="dark"] .auth-ui :is([style*="background-color: var(--ui-action)"], [style*="background-color:var(--ui-action)"], [style*="background: var(--ui-action)"], [style*="background:var(--ui-action)"]) {
     background-color: var(--ui-action-solido) !important;
 }
 
 /* Texto secundário SOBRE a faixa (subtítulo e o link "Parar de monitorar"): `#bfd4ec` foi escolhido
-   contra o navy #1e4679 do claro. No escuro a faixa é `--ui-action-solido` (#3f6ea4) e o mesmo
-   cinza-azul cai para 3,48:1 — abaixo de AA para texto pequeno. #e8f0fa devolve 4,59:1. */
+   contra o navy #1e4679 do claro. No escuro a faixa usa `--ui-action-solido` e o subtítulo
+   mantém uma tinta clara própria, independente da cor de ação textual. */
 [data-theme="dark"] .auth-ui :is([style*="color: #bfd4ec" i], [style*="color:#bfd4ec" i]) { color: #e8f0fa !important; }
 
-/* Botão de ação SECUNDÁRIA sobre fundo pastel (`--ui-tint-action-bg`): o texto vinha em
-   `--ui-action`, que no escuro é claro justamente para viver sobre superfície escura — sobre o
-   pastel escuro do tema dá 4,00:1. O par semântico do próprio pastel (`--ui-tint-action-text`)
-   dá 8,7:1. Só no escuro: no claro os dois já contrastam e a cor de marca fica como está. */
+/* Ação secundária sobre fundo pastel usa o par semântico do próprio pastel. */
 [data-theme="dark"] .auth-ui [style*="background-color: var(--ui-tint-action-bg)"][style*="color: var(--ui-action)"] {
     color: var(--ui-tint-action-text) !important;
     border-color: var(--ui-tint-action-border) !important;
 }
+
+/* Casca com a mesma hierarquia de superfícies da API. Os fades acompanham a sidebar. */
+[data-theme="dark"] .sidebar {
+    --sb-cor-superficie: var(--ui-surface);
+    --sb-cor-superficie-2: var(--ui-canvas);
+    --sb-cor-superficie-3: var(--ui-surface-muted);
+    --sb-cor-borda: var(--ui-border-soft);
+    --sb-cor-borda-forte: var(--ui-border);
+    --sb-cor-texto: var(--ui-text);
+    --sb-cor-texto-2: var(--ui-text-soft);
+    --sb-cor-texto-3: var(--ui-text-muted);
+    --sb-cor-acento: var(--ui-action);
+    --sb-cor-ativo: var(--ui-action-solido);
+    --sb-cor-acento-bg: var(--ui-tint-action-bg);
+    --sb-cor-hover: var(--ui-surface-raised);
+    --sb-cor-superficie-r0: rgba(23, 31, 38, 0);
+    --sb-cor-superficie-r1: rgba(23, 31, 38, .95);
+}
+[data-theme="dark"] .layout-shell { background-color: var(--ui-canvas); }
+[data-theme="dark"] .sidebar__vision-current {
+    background-color: var(--ui-tint-action-bg) !important;
+    color: var(--ui-tint-action-text) !important;
+}
+/* Atalhos usam CSS local, fora do remapeamento dos fundos inline. */
+[data-theme="dark"] .atalho-primario,
+[data-theme="dark"] .atalho:not(.atalho-primario):hover .atalho-icone {
+    background-color: var(--ui-action-solido);
+    color: #fff;
+}
+[data-theme="dark"] .atalho-primario:hover { background-color: var(--ui-action-hover); }
+[data-theme="dark"] .auth-ui :is(input, textarea, select)::placeholder {
+    color: var(--ui-text-faint);
+    opacity: 1;
+}
+[data-theme="dark"] .auth-ui :is(input, textarea, select, button, a):focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 3px;
+}
+/* Tabela como superfície única; o hover destaca somente a linha sob o ponteiro. */
+[data-theme="dark"] :is(.tabela-cards, .historico-tabela) tbody tr {
+    background-color: var(--ui-surface);
+}
+[data-theme="dark"] :is(.tabela-cards, .historico-tabela) tbody tr:hover {
+    background-color: var(--ui-surface-muted);
+}
+
+/* CSS local público usa fallbacks históricos no claro e estes tokens no escuro. */
+:root[data-theme="dark"] {
+    --public-text: var(--ui-text);
+    --public-muted: var(--ui-text-muted);
+    --public-link: var(--ui-action);
+    --public-success: var(--ui-tint-green-text);
+    --public-surface: var(--ui-surface);
+    --public-soft: var(--ui-surface-muted);
+    --public-border: var(--ui-border);
+    --od-cta-primary: var(--ui-action-solido);
+    --od-cta-hover: var(--ui-action-hover);
+    --od-cta-active: #274b73;
+}
+
+/* Texto branco sobre ação sólida; vale também fora da home. */
+.public-site .btn-cta {
+    background: var(--od-cta-primary);
+    border-color: var(--od-cta-primary);
+    color: #fff;
+    box-shadow: none;
+}
+.public-site .btn-cta:hover { background: var(--od-cta-hover); border-color: var(--od-cta-hover); }
+.public-site .btn-cta:active { background: var(--od-cta-active); border-color: var(--od-cta-active); }
+.public-site :is(a, button, summary, input, select, textarea):focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 3px;
+}
+.public-site .btn-cta:focus-visible { box-shadow: none; }
+
+/* Superfícies translúcidas e ações editoriais com fundo escuro ou amarelo. */
+[data-theme="dark"] :is(.sol-anchor-nav, .ct-index) { background: var(--ui-surface); }
+[data-theme="dark"] :is(.pricing-cycle, .faq-nav, .ct-index) { border-color: var(--ui-border); }
+[data-theme="dark"] .pricing-cycle button[aria-pressed="true"] { background: var(--ui-action-solido); }
+[data-theme="dark"] .pricing-plan--featured .pricing-plan-band { background: #123765; }
+[data-theme="dark"] .ct-series-cta { color: #0b1424; }
+[data-theme="dark"] .od-button--outline-dark:hover { background: var(--ui-surface-raised); }
+
+[data-theme="dark"] :is(.pricing-wallet-card, .pricing-balance-chip) { background: var(--ui-surface); }
+[data-theme="dark"] .sol-anchor-nav { border-color: var(--ui-border); }
+[data-theme="dark"] .sol-cnpj-action:hover i { background: var(--ui-action-solido); }
+[data-theme="dark"] .pricing-faq-plus { background: var(--ui-action-solido); }
+[data-theme="dark"] .cookie-consent-panel { background: var(--ui-surface); color: var(--ui-text); border-color: var(--ui-border); }
+[data-theme="dark"] .cookie-consent-copy p { color: var(--ui-text-soft); }
+[data-theme="dark"] .cookie-consent-copy strong { color: var(--ui-text); }
+[data-theme="dark"] .cookie-consent-copy a { color: var(--ui-action); }
+[data-theme="dark"] .cookie-consent-copy a:hover { color: var(--ui-text); }
+[data-theme="dark"] .cookie-consent-button--secondary { background: var(--ui-surface); color: var(--ui-text); border-color: var(--ui-border); }
+[data-theme="dark"] .cookie-consent-button--secondary:hover { background: var(--ui-surface-raised); }
+[data-theme="dark"] .cookie-consent-button--primary { background: var(--ui-action-solido); }
+[data-theme="dark"] .cookie-consent-button--primary:hover { background: var(--ui-action-hover); }
+
+[data-theme="dark"] :is(.pricing-availability--limited, .sol-radar-kpi--risk strong) { color: var(--ui-tint-amber-text); }
+.public-site .od-cat-filtros button span { color: var(--ui-text-soft); }
+
+[data-theme="dark"] :is(.sol-kpi-delta--warn, .sol-cnpj-signal--warning strong, .sol-compare-verdict, .sol-match--alert, .sol-timeline-row--alert b),
+[data-theme="dark"] .sol-compare-row--alert .sol-compare-value:last-child { color: var(--ui-tint-amber-text); }
+[data-theme="dark"] .od-product-free-consultation { background: var(--ui-surface); border-color: var(--ui-border); }
+[data-theme="dark"] .od-product-free-consultation .od-cnpj-form__note { color: var(--ui-text-muted); }

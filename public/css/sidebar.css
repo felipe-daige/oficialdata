@@ -81,3 +81,29 @@
 /* Console e abas administrativas seguem a legibilidade do menu do produto. */
 .sidebar__nav .sidebar__section-title { font-size: 13px; line-height: 20px; }
 .admin-subnav-link { font-size: 16px; line-height: 22px; min-height: 44px; padding-block: 10px; }
+
+/* O avatar ocupa a mesma caixa no rail e no painel, inclusive durante a animação. */
+.sidebar__user-trigger {
+    position: relative;
+    height: 48px;
+    padding: 4px 28px 4px 44px;
+    gap: 0;
+    overflow: hidden;
+}
+.sidebar__user-trigger .sidebar__user-avatar {
+    position: absolute;
+    left: 6px;
+    top: 10px;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    margin: 0;
+    border-radius: 50%;
+    transition: none;
+}
+.sidebar__user-trigger .sidebar__group-arrow {
+    position: absolute;
+    right: 4px;
+    top: 17px;
+    height: 14px;
+}

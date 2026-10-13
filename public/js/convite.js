@@ -47,7 +47,7 @@ function formatarNome(valor) {
 
 function aplicarMascaras(form) {
     const formatadores = {
-        telefone: formatarTelefone,
+        // Telefone é tratado pelo runtime compartilhado, inclusive colagem com +55.
         nome: formatarNome,
     };
 

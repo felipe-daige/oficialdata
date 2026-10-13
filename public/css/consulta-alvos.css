@@ -1,7 +1,7 @@
 /*
  * Consulta pelo alvo · etapa 1 (resources/views/autenticado/consulta/alvos.blade.php).
  * Tudo prefixado em `.ca`: a tela entra no #app por SPA e não pode vazar regra para as vizinhas.
- * Fonte herdada do layout (Instrument Sans). Piso de 14px em todo texto — regra do DS.
+ * Fonte herdada do layout (Inter). Piso de 14px em todo texto — regra do DS.
  * Tema escuro pelo mesmo gatilho do app: `[data-theme="dark"]` no <html>.
  */
 .ca {
@@ -103,21 +103,10 @@
     text-decoration: underline; text-underline-offset: 3px;
 }
 
-/* Cabeçalho + trilha */
+/* Cabeçalho */
 .ca-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin: 0 auto 18px; max-width: 1240px; }
 .ca .ca-titulo { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; color: var(--ca-ink); }
 .ca .ca-sub-titulo { margin-top: 6px; font-size: 15px; max-width: 60ch; }
-.ca-trilha { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.ca-trilha li {
-    display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px;
-    border: 1px solid var(--ca-line); background: var(--ca-surface); color: var(--ca-ink-3); font-weight: 600;
-}
-.ca-trilha-n {
-    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
-    font-family: var(--ca-mono); font-size: 14px; background: var(--ca-mute-soft);
-}
-.ca-trilha li[aria-current] { border-color: var(--ca-navy); color: var(--ca-ink); }
-.ca-trilha li[aria-current] .ca-trilha-n { background: var(--ca-navy); color: var(--ca-navy-ink); }
 
 /* Layout */
 .ca-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; max-width: 1240px; margin: 0 auto; }
@@ -207,6 +196,9 @@
 .ca-opcao input { margin: 3px 0 0; accent-color: var(--ca-primary); width: 16px; height: 16px; }
 .ca-opcao b { font-weight: 600; }
 .ca-opcao .ca-sub { grid-column: 2; }
+.ca-cpf-busca { display: grid; gap: 6px; justify-items: start; margin-top: -4px; }
+.ca-cpf-busca [data-cpf-status][data-tom="ok"] { color: var(--ca-ok); }
+.ca-cpf-busca [data-cpf-status][data-tom="erro"] { color: var(--ca-warn); }
 .ca-novo-acoes { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* Segmento "Pedem atenção": o motivo, escrito, embaixo do nome. */
@@ -329,9 +321,6 @@ tr.is-on .ca-cx svg { display: block; }
 @media (max-width: 640px) {
     .ca { padding: 16px 16px 20px; }
     .ca .ca-titulo { font-size: 21px; }
-    .ca-trilha li { padding: 4px; }
-    .ca-trilha-l { display: none; }
-    .ca-trilha li[aria-current] .ca-trilha-l { display: inline; padding-right: 6px; }
     .ca-painel { padding: 14px; }
     /* Três abas cabem em 358px sem os ícones; com eles o "Em breve" da Planilha saía cortado. */
     .ca .ca-modo svg { display: none; }
@@ -373,6 +362,48 @@ tr.is-on .ca-cx svg { display: block; }
 }
 .ca .ca-sug-item[aria-selected="true"] .ca-badge[data-tom="info"],
 .ca .ca-sug-item[aria-selected="true"] .ca-badge[data-tom="mute"] { background-color: var(--ca-surface) !important; }
+
+/* Busca e seleção: identidade em destaque, ações secundárias compactas. */
+.ca .ca-campo input { font-family: inherit; font-size: 18px; }
+.ca .ca-campo input::placeholder { font-size: 16px; }
+.ca .ca-rel-nome, .ca .ca-sug-nome { font-size: 16px; }
+.ca-rel-flags:empty { display: none; }
+.ca-desfazer { padding: 10px 16px; background: var(--ca-surface-2); }
+.ca-atencao-filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; border-bottom: 1px solid var(--ca-line); }
+.ca-atencao-filtros button { min-height: 40px; border: 1px solid var(--ca-line); border-radius: 6px; background: var(--ca-surface); padding: 6px 10px; }
+.ca-atencao-filtros button[aria-pressed="true"] { background: var(--ca-primary-soft); border-color: var(--ca-primary); color: var(--ca-primary); }
+@media (max-width: 1000px) {
+    .ca-relacao { display: none; scroll-margin-top: 80px; }
+    .ca-revisando .ca-relacao { display: block; }
+    .ca-revisando .ca-barra-mob { position: static; }
+    .ca-barra-mob { position: sticky; }
+    .ca .ca-rm, .ca-atencao-filtros button { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 640px) {
+    .ca-seg { display: flex; overflow-x: auto; }
+    .ca .ca-seg button { flex: 0 0 auto; min-height: 44px; }
+    .ca-campo label { position: static; display: block; padding: 10px 12px 0; }
+    .ca-campo-linha { padding: 8px 12px 12px; }
+}
+
+/* Apoio da identificação compacto no celular; nome permanece completo. */
+.ca-identificacao-apoio { display: grid; gap: 1px; }
+.ca .ca-identificacao-ver { display: none; }
+@media (max-width: 640px) {
+    .ca-identificacao-apoio { max-height: 3em; overflow: hidden; line-height: 1.5; }
+    .ca-identificacao-apoio .ca-motivo-exp { display: none; }
+    .ca-identificacao-aberta .ca-identificacao-apoio .ca-motivo-exp { display: block; }
+    .ca-identificacao-aberta .ca-identificacao-apoio { max-height: none; overflow: visible; }
+    .ca .ca-identificacao-ver { display: block; text-align: left; justify-self: start; min-height: 44px; }
+    .ca-nome-cel > .ca-sub { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+@media (max-width: 640px) {
+    .ca .ca-identificacao-local {
+        display: block; width: 0; min-width: 100%;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+}
 
 /* 🔴 O MOTIVO nunca é cortado no celular. É ele que diz por que o alvo pede atenção ("Para saber o
    risco, falta consultar a CND Federal", "CNDT saiu positiva…") — cortado no meio, a linha vira
@@ -446,8 +477,93 @@ tr.is-on .ca-cx svg { display: block; }
 
 /* Atalhos do topo: Histórico e Monitoramento, no lugar do título. */
 .ca-acoes-topo { display: flex; gap: 8px; flex-wrap: wrap; }
+/* O topo comum (`_topo-consulta-alvo`) ocupa a linha inteira do cabeçalho, como na etapa de fontes. */
+.ca-head > div { flex: 1 1 auto; min-width: 0; }
 .ca .ca-acoes-topo .ca-btn { color: var(--ca-ink-2); text-decoration: none; }
 @media (max-width: 640px) {
     .ca-head > div:first-child { width: 100%; }
     .ca .ca-acoes-topo .ca-btn { flex: 1; min-height: 44px; }
 }
+
+/* Desktop: mesma área útil e proporção de colunas da etapa de fontes.
+   O layout aprovado até 1000px permanece intacto. */
+@media (min-width: 1001px) {
+    .ca { padding: 24px 32px 32px; }
+    .ca-head, .ca-layout { max-width: 1360px; }
+    .ca-head { align-items: center; margin-bottom: 24px; }
+    .ca-layout { grid-template-columns: minmax(0, 1fr) minmax(280px, 320px); gap: 24px; }
+    .ca-console, .ca-carteira, .ca-relacao { border-radius: 8px; }
+    .ca-cart-bar { align-items: stretch; gap: 12px; padding: 16px; }
+    .ca-seg { display: flex; flex-wrap: wrap; }
+    .ca .ca-seg button { min-height: 44px; }
+    .ca-filtro { flex: 1 1 280px; width: 100%; min-height: 44px; }
+    .ca-tabela th, .ca-tabela td { padding-top: 14px; padding-bottom: 14px; }
+    .ca-tabela td { overflow-wrap: anywhere; }
+    .ca-relacao { top: 88px; max-height: calc(100dvh - 112px); display: flex; flex-direction: column; }
+    .ca-relacao > * { flex-shrink: 0; }
+    .ca-rel-lista { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; scrollbar-gutter: stable; }
+    .ca-rel-head { padding: 16px; }
+    .ca-rel-rodape { background: var(--ca-navy); color: var(--ca-navy-ink); padding: 16px; }
+    .ca-rel-rodape .ca-sub { color: inherit; }
+    .ca-rel-rodape .ca-btn-pri { background: var(--ca-navy-ink); color: var(--ca-navy); border-color: transparent; min-height: 48px; font-size: 16px; }
+    .ca-rel-rodape :focus-visible { outline-color: var(--ca-navy-ink); }
+}
+
+/* Entradas por informação conhecida. */
+.ca .ca-entradas { padding: 20px; border-bottom: 1px solid var(--ca-line); }
+.ca .ca-entradas-opcoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.ca .ca-entradas-opcoes .ca-btn { min-height: 44px; white-space: normal; text-align: left; }
+.ca .ca-entradas-opcoes [aria-pressed="true"] { background: var(--ca-primary-soft); border-color: var(--ca-primary); color: var(--ca-primary); }
+/* Chip trancado: visível para mostrar que a entrada existe, apagado para não prometer uso. */
+.ca .ca-entradas-opcoes [data-bloqueada] { opacity: .6; border-style: dashed; cursor: help; }
+.ca .ca-entradas-opcoes [data-bloqueada]:hover { border-color: var(--ca-line, currentColor); color: inherit; }
+.ca .ca-entrada-bloqueio { margin-top: 8px; font-weight: 500; }
+.ca .ca-entrada-bloqueio a { color: inherit; text-decoration: underline; font-weight: 600; }
+.ca #ca-entrada-dados { margin-top: 16px; }
+.ca #ca-entrada-dados .ca-sub { margin-top: 10px; }
+
+.ca #ca-entrada-dados { margin-top: 0; }
+.ca .ca-modos[hidden], .ca .ca-associacao-busca[hidden] { display: none; }
+.ca .ca-associacao-busca { margin-top: 18px; border-top: 1px solid var(--ca-line); padding-top: 14px; }
+.ca .ca-associacao-busca summary { cursor: pointer; color: var(--ca-primary); font-weight: 600; min-height: 44px; padding: 10px 0; }
+.ca .ca-associacao-busca #ca-pessoa-busca { margin-top: 12px; }
+
+/* Documento é uma unidade: reservar sua largura sem cortar ou quebrar os dígitos. */
+.ca .ca-col-doc, .ca .ca-rel-doc, .ca .ca-sug-item .ca-mono {
+    white-space: nowrap;
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+/* "Você já consultou" — docs/produtos/consulta-cnpj/historico-por-identificador.md */
+.ca-ja { margin-top: 8px; border: 1px solid var(--ui-border, #d8dfe9); border-radius: 6px; background: var(--ui-surface, #fff); }
+.ca-ja-cab { padding: 8px 12px; font-size: 14px; font-weight: 600; color: var(--ui-text); border-bottom: 1px solid var(--ui-border-soft, #e5e9f0); }
+.ca-ja-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px; }
+.ca-ja-item + .ca-ja-item { border-top: 1px solid var(--ui-border-soft, #e5e9f0); }
+.ca-ja-id { display: flex; flex-direction: column; min-width: 0; font-size: 15px; }
+.ca-ja-acoes { display: flex; gap: 8px; }
+.ca-ja-acoes > * { min-height: 44px; display: inline-flex; align-items: center; }
+.ca-ja-acoes a.ca-btn { text-decoration: none; }
+
+/* Descoberta por nome permanece no modal da etapa Alvos. */
+.ca .ca-imovel-opcao { display: grid; gap: 6px; justify-items: start; text-align: left; padding: 16px; }
+.ca .ca-imovel-opcao strong { font-size: 16px; }
+.ca .ca-nome-modal { width: min(720px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 1px solid var(--ca-line-strong); border-radius: 16px; background: var(--ca-surface); color: var(--ca-ink); box-shadow: var(--ca-shadow); overflow-y: auto; }
+.ca .ca-nome-modal::backdrop { background: rgba(3, 10, 23, .65); }
+.ca .ca-nome-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--ca-line); }
+.ca .ca-nome-head h2 { font-size: 20px; font-weight: 700; }
+.ca .ca-nome-corpo { display: grid; gap: 16px; padding: 20px; }
+.ca .ca-nome-modal .ca-f { display: grid; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; color: var(--ca-ink-2); }
+.ca .ca-nome-modal input:not([type="radio"]), .ca .ca-nome-modal textarea { min-height: 48px; padding: 10px 12px; border: 1px solid var(--ca-line-strong); border-radius: 8px; background: var(--ca-surface-2); color: var(--ca-ink); font-size: 16px; font-weight: 400; width: 100%; }
+.ca .ca-nome-modal textarea { min-height: 96px; }
+.ca .ca-nome-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ca .ca-nome-modal button { min-height: 44px; white-space: normal; }
+.ca .ca-nome-status { padding: 0 20px 20px; }
+.ca .ca-nome-candidatos { display: grid; gap: 12px; min-width: 0; }
+.ca .ca-nome-candidatos legend { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+.ca .ca-nome-candidato { display: flex; align-items: flex-start; gap: 12px; border: 1px solid var(--ca-line); border-radius: 10px; padding: 14px; cursor: pointer; }
+.ca .ca-nome-candidato:has(input:checked) { border-color: var(--ca-primary); background: var(--ca-primary-soft); }
+.ca .ca-nome-candidato input { margin-top: 5px; width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--ca-primary); }
+.ca .ca-nome-candidato > span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.ca .ca-nome-candidato b { font-size: 16px; }
+@media (max-width: 640px) { .ca .ca-nome-head, .ca .ca-nome-corpo { padding: 16px; } .ca .ca-nome-acoes .ca-btn-pri { width: 100%; } .ca .ca-nome-status { padding: 0 16px 16px; } }

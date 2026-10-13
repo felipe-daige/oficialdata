@@ -145,3 +145,18 @@
  .acervo-clientes--escolha .acervo-cliente__contagem { grid-column:1 / -1; }
  .acervo-clientes--escolha .acervo-cliente__abrir { grid-column:1 / -1; }
 }
+
+/* Vínculo cadastral explícito, separado das partes publicadas pelo tribunal. */
+.processo-previa__vinculo { display:flex; flex-direction:column; gap:3px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--ui-border-soft); overflow-wrap:anywhere; }
+.processo-previa__vinculo span { font-size:14px; color:var(--ui-text-muted); }
+.processo-previa__vinculo strong { font-size:16px; font-weight:600; color:var(--ui-text); }
+.processo-previa__vinculo button,.processo-previa__numero button,.processo-previa__rodape a { color:var(--acervo-link,var(--ui-action)); }
+.processo-previa__vinculo button { align-self:flex-start; }
+.processo-previa__numero button,.processo-previa__vinculo button { font-size:14px; text-decoration:underline; min-height:32px; cursor:pointer; }
+.processo-previa > .processo-previa__dados { margin-left:28px; }
+.processo-previa__rodape { display:flex; justify-content:flex-end; margin-top:14px; font-size:14px; font-weight:600; }
+.processo-previa__rodape a:hover { text-decoration:underline; }
+@media (max-width:767px) {
+ .processo-previa > .processo-previa__dados { margin-left:0; }
+ .processo-previa__numero button,.processo-previa__vinculo button,.processo-previa__rodape a { min-height:44px; display:inline-flex; align-items:center; }
+}

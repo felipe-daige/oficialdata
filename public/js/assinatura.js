@@ -40,7 +40,9 @@ window.initPlanos = function () {
             var acimaDoTeto = centavosDoBotao(btn, ciclo) > teto;
             var labelBase = btn.getAttribute('data-label-base') || 'Assinar';
             btn.textContent = acimaDoTeto ? 'Falar com atendente' : labelBase;
-            btn.style.backgroundColor = acimaDoTeto ? COR_ASSISTIDO : COR_ACAO;
+            btn.style.backgroundColor = '';
+            btn.style.color = '';
+            btn.style.borderColor = '';
             btn.setAttribute('data-assistido', acimaDoTeto ? '1' : '0');
         });
     }
@@ -53,7 +55,7 @@ window.initPlanos = function () {
             el.textContent = el.getAttribute(anual ? 'data-preco-anual' : 'data-preco-mensal') || el.textContent;
         });
         document.querySelectorAll('[data-preco-sufixo]').forEach(function (el) {
-            el.textContent = anual ? '/ano' : '/mês';
+            el.textContent = '/mês';
         });
         document.querySelectorAll('[data-preco-nota]').forEach(function (el) {
             el.textContent = el.getAttribute(anual ? 'data-nota-anual' : 'data-nota-mensal') || '';

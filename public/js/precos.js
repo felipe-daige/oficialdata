@@ -27,7 +27,7 @@
             const number = Number(value || 0);
             const decimals = Number.isInteger(number) ? 0 : 2;
             const formatted = formatBrl(number, decimals).replace(/^R\$\s?/, 'R$\u00A0');
-            price.innerHTML = `${formatted} <span>/mês</span>`;
+            price.textContent = formatted;
         });
 
         document.querySelectorAll('[data-plan-billing-note]').forEach((note) => {

@@ -2,7 +2,7 @@
  * Tour guiado — holofote sobre a tela real, com passos de LER e passos de FAZER.
  *
  * Mora no layout (não na view) porque um tour atravessa telas pela navegação SPA: o da consulta
- * pelo alvo começa em /app/consultas/alvos e termina em /app/consultas?fluxo=alvos. O passo atual
+ * pelo alvo começa em /consultas e termina em /app/consultas?fluxo=alvos. O passo atual
  * fica em sessionStorage e é retomado a cada `spa:navegou`.
  *
  * - Passo `ver`: bloqueia cliques fora do balão, avança no Próximo.
@@ -374,7 +374,7 @@
     window.TourGuiado.registrar({
         chave: 'consulta-alvos',
         pagina: function (loc) {
-            if (loc.pathname === '/app/consultas/alvos') return 'alvos';
+            if (loc.pathname === '/consultas') return 'alvos';
             if (loc.pathname === '/app/consultas' && new URLSearchParams(loc.search).get('fluxo') === 'alvos') return 'fontes';
             return null;
         },

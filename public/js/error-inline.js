@@ -5,7 +5,7 @@
         var config = window.systemSupportConfig || {};
 
         return {
-            whatsappUrl: String(config.whatsappUrl || 'https://wa.me/5567999844366'),
+            whatsappUrl: String(config.whatsappUrl || 'https://wa.me/551151042175'),
             contactLabel: String(config.contactLabel || 'Falar com o suporte')
         };
     }

@@ -252,7 +252,8 @@ function initCriarConta() {
         if (numero === 1) {
             if (!/^\S+\s+\S+/.test(valor('nome'))) erros.nome = 'Informe nome e sobrenome.';
             if (!EMAIL_RE.test(valor('email'))) erros.email = 'Informe um e-mail válido.';
-            if (soDigitos(valor('telefone')).length < 10) erros.telefone = 'Informe um WhatsApp com DDD.';
+            const erroTelefone = window.MascarasFormulario.erroTelefone(valor('telefone'));
+            if (!valor('telefone') || erroTelefone) erros.telefone = erroTelefone || 'Informe um WhatsApp com DDD.';
             const senha = campo('senha')?.value || '';
             const confirmacao = campo('senha_confirmation')?.value || '';
             if (senha.length < 8) {
@@ -266,7 +267,7 @@ function initCriarConta() {
         if (numero === 2) {
             if (soDigitos(valor('cpf')).length !== 11) erros.cpf = 'Informe seu CPF.';
             const semCnpj = document.getElementById('sem_cnpj')?.checked;
-            if (!semCnpj && soDigitos(valor('documento')).length !== 14) {
+            if (!semCnpj && valor('documento').replace(/[^a-z0-9]/gi, '').length !== 14) {
                 erros.documento = 'Informe o CNPJ ou marque que não tem CNPJ.';
             }
             const oab = valor('oab_numero');
@@ -483,116 +484,11 @@ function initCriarConta() {
     /* ─────────────────────────────── máscaras ─────────────────────────────── */
 
     function aplicarMascaras() {
-        // jQuery e jquery.mask vêm de CDNs DIFERENTES: dá para ter `$` sem ter `$.fn.mask`, e aí
-        // a guarda antiga passava e `.mask()` estourava.
-        if (typeof $ === 'undefined' || typeof $.fn?.mask !== 'function') {
-            return;
-        }
-
-        // Só CNPJ desde o cadastro enxuto: o CPF tem campo próprio e "não tenho CNPJ" é caixa.
-        // Máscara fixa — a troca CPF/CNPJ por tecla era a origem do corte ao colar.
-        const MASCARA_CNPJ = '00.000.000/0000-00';
-
-        const $documento = $('#documento');
-        const documentoEl = document.getElementById('documento');
-
-        /*
-         * Histórico (até 2026-09-28 o campo aceitava CPF ou CNPJ): `onKeyPress` era o ÚNICO
-         * lugar que trocava a máscara de CPF pela de CNPJ, e nem colar nem
-         * autofill passam por tecla. Um CNPJ que chegava de uma dessas vias caía na máscara de
-         * CPF, que aceita 12 dígitos: o valor era CORTADO ("11.222.333/0001") e a etapa travava
-         * com "Informe um CPF ou CNPJ válido" apontando para um número que a própria tela
-         * mutilou. Quem digitava nunca via isso; quem copiava do cartão CNPJ ficava preso.
-         *
-         * Duas defesas, nesta ordem:
-         *
-         *   1. `paste`: o texto vem cru do clipboard, então a máscara certa entra ANTES do valor.
-         *   2. rede de segurança no `input`: para o que não é tecla nem colar (autofill de
-         *      gerenciador de senha, restauração do navegador, atribuição por script). Este
-         *      listener é registrado ANTES de `.mask()`, então roda com o valor ainda cru —
-         *      guarda os dígitos e devolve o que a máscara tiver cortado.
-         */
-        let restaurandoDocumento = false;
-
-        if (documentoEl) {
-            documentoEl.addEventListener('input', () => {
-                if (restaurandoDocumento) {
-                    return;
-                }
-                const crus = soDigitos(documentoEl.value).slice(0, 14);
-
-                setTimeout(() => {
-                    if (crus.length <= 11 || soDigitos(documentoEl.value).length >= crus.length) {
-                        return;
-                    }
-                    restaurandoDocumento = true;
-                    $documento.mask(MASCARA_CNPJ);
-                    $documento.val(crus);
-                    documentoEl.dispatchEvent(new Event('input', { bubbles: true }));
-                    restaurandoDocumento = false;
-                }, 0);
-            });
-
-            documentoEl.addEventListener('paste', (e) => {
-                const bruto = (e.clipboardData || window.clipboardData)?.getData('text') || '';
-                const colados = soDigitos(bruto);
-                if (!colados) {
-                    return;
-                }
-                e.preventDefault();
-
-                // Colar SUBSTITUINDO o campo inteiro descartava o que já estava digitado e
-                // ignorava o cursor: quem tinha "11.222.333/0001-8" e colava o "1" que faltava
-                // ficava com o campo valendo "1". O trecho colado entra na posição do cursor
-                // (ou no lugar da seleção), que é o que o colar nativo faria.
-                const atual = documentoEl.value;
-                const digitosAtuais = soDigitos(atual);
-                const inicio = documentoEl.selectionStart ?? atual.length;
-                const fim = documentoEl.selectionEnd ?? atual.length;
-                // As posições do cursor são do texto COM máscara; o que interessa é quantos
-                // dígitos ficam antes delas.
-                const digitosAntes = soDigitos(atual.slice(0, inicio)).length;
-                const digitosSelecionados = soDigitos(atual.slice(inicio, fim)).length;
-
-                const novos = (
-                    digitosAtuais.slice(0, digitosAntes)
-                    + colados
-                    + digitosAtuais.slice(digitosAntes + digitosSelecionados)
-                ).slice(0, 14);
-
-                $documento.mask(MASCARA_CNPJ);
-                $documento.val(novos);
-
-                // Cursor logo depois do que foi colado — no valor JÁ mascarado, então conta
-                // dígitos em vez de caracteres.
-                const alvo = Math.min(digitosAntes + colados.length, 14);
-                const formatado = documentoEl.value;
-                let posicao = formatado.length;
-                for (let i = 0, vistos = 0; i < formatado.length; i++) {
-                    if (/\d/.test(formatado[i])) {
-                        vistos++;
-                        if (vistos === alvo) {
-                            posicao = i + 1;
-                            break;
-                        }
-                    }
-                }
-                try {
-                    documentoEl.setSelectionRange(posicao, posicao);
-                } catch (err) {
-                    /* campo pode não suportar seleção; o valor já está certo */
-                }
-
-                documentoEl.dispatchEvent(new Event('input', { bubbles: true }));
-            });
-        }
-
-        $documento.mask(MASCARA_CNPJ);
-        $('#telefone').mask('(00) 00000-0000');
-        $('#cpf').mask('000.000.000-00');
-        // `9` é dígito OPCIONAL no jQuery Mask; com `0` (obrigatório) a letra final só entrava depois
-        // de 7 dígitos e "12345A" virava "12345". O servidor normaliza e aceita `^\d{1,7}[A-Z]?$`.
-        $('#oab_numero').mask('9999999Z', { translation: { Z: { pattern: /[A-Za-z]/, optional: true } } });
+        const documento = document.getElementById('documento');
+        if (documento) documento.dataset.mascara = 'cnpj';
+        ['telefone', 'cpf', 'documento', 'oab_numero'].forEach(id => {
+            window.MascarasFormulario.aplicar(document.getElementById(id));
+        });
     }
 
     /*
@@ -845,7 +741,7 @@ function initCriarConta() {
         if (!urlDocumento) return;
 
         const bruto = valor('documento');
-        const digitos = bruto.replace(/\D/g, '');
+        const digitos = bruto.replace(/[^a-z0-9]/gi, '').toUpperCase();
 
         // Só CPF e CNPJ completos. Documento pela metade não é erro ainda — é alguém digitando.
         if (digitos.length !== 11 && digitos.length !== 14) {
@@ -954,7 +850,7 @@ function initCriarConta() {
         // ela tocava num chip de área, a página descia e o toque caía no chip vizinho.
         // `ultimoConsultado` evita repetir a chamada quando o blur vier depois.
         campoDocumento.addEventListener('input', () => {
-            if (soDigitos(valor('documento')).length === 14) {
+            if (valor('documento').replace(/[^a-z0-9]/gi, '').length === 14) {
                 consultarDocumento();
             }
         });

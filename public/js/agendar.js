@@ -18,13 +18,13 @@ function initAgendar() {
     if (typeof $ !== 'undefined') {
         $(document).ready(function() {
             $('#cnpj').mask('00.000.000/0000-00');
-            $('#telefone').mask('(00) 00000-0000');
+            window.MascarasFormulario?.aplicar(document.getElementById('telefone'));
         });
     } else {
         setTimeout(() => {
             if (typeof $ !== 'undefined') {
                 $('#cnpj').mask('00.000.000/0000-00');
-                $('#telefone').mask('(00) 00000-0000');
+                window.MascarasFormulario?.aplicar(document.getElementById('telefone'));
             }
         }, 200);
     }

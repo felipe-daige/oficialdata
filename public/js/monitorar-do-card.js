@@ -163,7 +163,7 @@
                         '</button>' +
                     '</div>' +
                 '</header>' +
-                '<div class="mdc-corpo" data-corpo aria-busy="true">' +
+                '<div class="mdc-corpo" data-corpo data-mp-corpo aria-busy="true">' +
                     // Esqueleto com a FORMA do resultado (status, texto, ficha): o conteúdo entra no
                     // lugar sem o modal pular de altura.
                     '<p class="mdc-carregando" role="status"><span class="mdc-spin" aria-hidden="true"></span><span data-carregando-texto>Calculando cobertura e preço…</span></p>' +

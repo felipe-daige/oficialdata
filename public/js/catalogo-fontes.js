@@ -430,7 +430,7 @@
             // 120 no catálogo"), não uma linha só sua.
             contagem.textContent = ativos
                 ? '· ' + visiveis + ' de ' + total
-                : '· ' + total + ' no catálogo';
+                : '· ' + total + (container.dataset && container.dataset.fluxoAlvos === '1' && media.matches ? '' : ' no catálogo');
             if (limpar) limpar.classList.toggle('hidden', !ativos);
             pintarBotaoFiltros();
 

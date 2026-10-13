@@ -65,6 +65,10 @@
     window.initCustoProcesso = function initCustoProcesso() {
         const root = document.getElementById('custo-processo');
         if (!root) return;
+        if (!window.criarAutosaveCalculo) {
+            window.addEventListener('calculo:autosave-pronto', window.initCustoProcesso, { once: true });
+            return;
+        }
         // O SPA dedupa o <script src>, mas chama o init a cada navegação; sem esta
         // trava os listeners empilhariam e a prévia dispararia N vezes por tecla.
         if (root.dataset.custoInit === '1') return;
@@ -85,6 +89,54 @@
         let timer = null;
         let requisicaoAtual = 0;
         let calculando = false;
+        let etapa = 1;
+        const autosave = window.criarAutosaveCalculo(root, {
+            tipo: 'custo',
+            snapshot: () => ({ editor: 'custo', etapa: String(etapa), dados: payload() }),
+            titulo: () => 'Custo do processo — ' + new Date().toLocaleDateString('pt-BR'),
+        });
+        if (autosave.recuperado) Object.assign(estado, autosave.recuperado.dados);
+        const etapas = [
+            ['Por quanto tempo você vai atuar?', 'Identifique o cálculo e estime a duração. Você poderá ajustar tudo depois.'],
+            ['O que será necessário para tocar o processo?', 'Adicione itens do catálogo ou crie um custo. Informe os valores da sua realidade; o resumo acompanha as mudanças.'],
+            ['Confira quanto o processo vai custar', 'Revise o total, os reembolsos e a distribuição por mês. O resultado é salvo automaticamente na sua conta.'],
+        ];
+
+        function irEtapa(destino, focar = true) {
+            etapa = Math.max(1, Math.min(3, destino));
+            root.querySelectorAll('[data-etapa]').forEach((bloco) => { bloco.hidden = Number(bloco.dataset.etapa) !== etapa; });
+            root.querySelectorAll('.cp-passos [data-passo]').forEach((botao) => {
+                if (Number(botao.dataset.passo) === etapa) botao.setAttribute('aria-current', 'step');
+                else botao.removeAttribute('aria-current');
+            });
+            root.querySelector('[data-etapa-heading]').textContent = etapas[etapa - 1][0];
+            root.querySelector('[data-etapa-descricao]').textContent = etapas[etapa - 1][1];
+            root.querySelector('[data-etapa-contador]').textContent = 'Etapa ' + etapa + ' de 3';
+            root.querySelectorAll('[data-acao="anterior"]').forEach((botao) => { botao.hidden = etapa === 1; });
+            root.querySelectorAll('[data-acao="proximo"]').forEach((botao) => {
+                botao.hidden = etapa === 3;
+                botao.textContent = etapa === 1 ? 'Continuar para custos →' : 'Conferir resultado →';
+            });
+            root.querySelectorAll('[data-acao="salvar"]').forEach((botao) => { botao.hidden = etapa !== 3; });
+            if (focar) {
+                autosave.stage();
+                if (etapa === 3 && podeExportar()) autosave.valid(autosave.snapshot());
+            }
+            if (focar) root.querySelector('[data-etapa-titulo]').focus();
+        }
+
+        // Associa os rótulos aos campos sem repetir IDs nos itens clonados.
+        let sequenciaCampo = 0;
+        function rotularCampos(container) {
+            container.querySelectorAll('input, select, textarea').forEach((campo) => {
+                const label = campo.previousElementSibling;
+                if (label && label.tagName === 'LABEL') {
+                    campo.id = 'cp-campo-' + (++sequenciaCampo);
+                    label.htmlFor = campo.id;
+                }
+            });
+        }
+        rotularCampos(root);
 
         // ─── Hidratação dos campos escalares ──────────────────────────────────
         root.querySelectorAll('[data-campo]').forEach((el) => {
@@ -126,6 +178,7 @@
             set('alocacao_pct', d.alocacao_pct !== undefined ? String(d.alocacao_pct).replace('.', ',') : '100');
             set('reembolsavel', !!d.reembolsavel);
 
+            rotularCampos(bloco);
             lista.appendChild(frag);
             sincronizarItem(lista.lastElementChild);
             atualizarVazio();
@@ -139,6 +192,11 @@
             if (!bloco) return;
             const tipo = bloco.querySelector('[data-i="tipo"]').value;
             const frequencia = bloco.querySelector('[data-i="frequencia"]').value;
+            bloco.querySelector('[data-i="ajuda-tipo"]').textContent = tipo === 'hora'
+                ? 'Informe as horas por pessoa e a frequência. Use “total” para um esforço fechado, como a preparação da inicial.'
+                : tipo === 'recorrente'
+                    ? 'O valor mensal será multiplicado pela quantidade e pelos meses de duração deste item.'
+                    : 'Despesa pontual: quantidade × valor por unidade, lançada uma vez no mês de início.';
 
             const mostrar = (chave, condicao) => {
                 const el = bloco.querySelector('[data-i="' + chave + '"]');
@@ -256,8 +314,16 @@
 
         function renderMemoria() {
             atualizarBotoesExport();
-            if (!memoria) return;
+            if (!memoria) {
+                el('total').textContent = '—';
+                el('periodo').textContent = 'Aguardando recálculo';
+                ['totais', 'categorias', 'fluxo', 'avisos'].forEach(nome => { el(nome).style.visibility = 'hidden'; });
+                lista.querySelectorAll('[data-i="total"], [data-i="detalhe"]').forEach(alvo => { alvo.style.visibility = 'hidden'; });
+                return;
+            }
 
+            ['totais', 'categorias', 'fluxo', 'avisos'].forEach(nome => { el(nome).style.visibility = ''; });
+            lista.querySelectorAll('[data-i="total"], [data-i="detalhe"]').forEach(alvo => { alvo.style.visibility = ''; });
             const m = memoria;
 
             el('total').innerHTML = formatarBRL(m.total_cents);
@@ -285,10 +351,10 @@
                         + '<div class="mt-1 h-1.5 bg-gray-100 rounded overflow-hidden">'
                         + '<div class="h-full bg-gray-700" style="width: ' + Math.min(100, Number(c.pct || 0)) + '%"></div>'
                         + '</div>'
-                        + '<div class="text-sm text-gray-400 mt-0.5">' + NUMH.format(c.pct || 0) + '% do total</div>'
+                        + '<div class="text-sm text-gray-500 mt-0.5">' + NUMH.format(c.pct || 0) + '% do total</div>'
                         + '</div>';
                 }).join('')
-                : '<p class="text-sm text-gray-400">Nenhuma linha de custo ainda.</p>';
+                : '<p class="text-sm text-gray-500">Nenhuma linha de custo ainda.</p>';
 
             // Fluxo mensal
             el('fluxo').innerHTML = (m.fluxo_mensal || []).map((f) => {
@@ -333,6 +399,13 @@
 
         // ─── Recálculo ────────────────────────────────────────────────────────
         function agendarRecalculo() {
+            autosave.changed();
+            memoria = null;
+            renderMemoria();
+            // Invalida a prévia já na edição, inclusive durante o debounce.
+            requisicaoAtual++;
+            calculando = true;
+            atualizarBotoesExport();
             clearTimeout(timer);
             timer = setTimeout(recalcular, 400);
         }
@@ -346,6 +419,8 @@
             atualizarBotoesExport();
             // Guarda contra resposta fora de ordem: só a última requisição pinta a tela.
             const meu = ++requisicaoAtual;
+            const snapshot = autosave.snapshot();
+            memoria = null;
 
             try {
                 const resp = await fetch(urlPrevia, {
@@ -363,19 +438,25 @@
 
                 if (resp.ok) {
                     const data = await resp.json();
+                    if (meu !== requisicaoAtual) return;
+                    if (meu !== requisicaoAtual || !root.isConnected) return;
                     memoria = data.memoria || null;
                     esconderErro();
                     renderMemoria();
+                    if (temValor() && etapa === 3) autosave.valid(snapshot);
                 } else if (resp.status === 422) {
+                    memoria = null;
                     const data = await resp.json().catch(() => ({}));
                     mostrarErrosValidacao(data.errors || {});
                 } else if (resp.status === 419) {
+                    memoria = null;
                     mostrarErro('Sua sessão expirou. Recarregue a página e tente novamente.');
                 } else {
+                    memoria = null;
                     mostrarErro('Não foi possível calcular agora. Tente novamente em instantes.');
                 }
             } catch (e) {
-                if (meu === requisicaoAtual) mostrarErro('Falha de rede ao calcular.');
+                if (meu === requisicaoAtual) { memoria = null; mostrarErro('Falha de rede ao calcular.'); }
             } finally {
                 if (meu === requisicaoAtual) {
                     calculando = false;
@@ -391,6 +472,9 @@
         }
 
         function mostrarErrosValidacao(errors) {
+            const chaves = Object.keys(errors);
+            if (chaves.some((chave) => chave.startsWith('itens.'))) irEtapa(2);
+            else if (chaves.some((chave) => ['titulo', 'duracao_meses', 'dias_uteis_mes', 'semanas_mes', 'cliente_id'].includes(chave))) irEtapa(1);
             const msgs = Object.values(errors).flat();
             mostrarErro(msgs.length ? msgs.join(' ') : 'Há campos a corrigir antes de calcular.');
         }
@@ -402,40 +486,8 @@
 
         // ─── Salvar e exportar ────────────────────────────────────────────────
         async function salvar() {
-            const url = idSalvo ? '/app/custo-processo/' + idSalvo : '/app/custo-processo';
-            const corpo = payload();
-            if (idSalvo) corpo._method = 'PUT';
-
-            try {
-                const resp = await fetch(url, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': csrf(),
-                    },
-                    body: JSON.stringify(corpo),
-                });
-
-                if (resp.status === 422) {
-                    const data = await resp.json().catch(() => ({}));
-                    mostrarErrosValidacao(data.errors || {});
-                    return;
-                }
-                if (!resp.ok) {
-                    mostrarErro('Não foi possível salvar. Tente novamente.');
-                    return;
-                }
-
-                const data = await resp.json();
-                if (data.redirect) {
-                    if (window.spaNavigate) window.spaNavigate(data.redirect);
-                    else window.location.href = data.redirect;
-                }
-            } catch (e) {
-                mostrarErro('Falha de rede ao salvar.');
-            }
+            await recalcular();
+            await autosave.flush();
         }
 
         async function exportar(formato) {
@@ -447,6 +499,8 @@
             }
 
             const url = formato === 'pdf' ? root.dataset.urlPdf : root.dataset.urlExcel;
+            const downloadDone = window.Downloads.begin(root.querySelector('[data-acao="exportar-pdf"]'));
+            if (!downloadDone) return;
             try {
                 const resp = await fetch(url, {
                     method: 'POST',
@@ -475,7 +529,7 @@
                 URL.revokeObjectURL(href);
             } catch (e) {
                 mostrarErro('Falha de rede ao exportar.');
-            }
+            } finally { downloadDone(); }
         }
 
         // ─── Eventos ──────────────────────────────────────────────────────────
@@ -499,11 +553,17 @@
         });
 
         root.addEventListener('click', (e) => {
+            const passo = e.target.closest('[data-passo]');
+            if (passo) { irEtapa(Number(passo.dataset.passo)); return; }
             const botao = e.target.closest('[data-acao]');
             if (!botao) return;
             const acao = botao.dataset.acao;
 
-            if (acao === 'add-item') {
+            if (acao === 'proximo') {
+                irEtapa(etapa + 1);
+            } else if (acao === 'anterior') {
+                irEtapa(etapa - 1);
+            } else if (acao === 'add-item') {
                 addItem({ categoria: 'outros', tipo: 'avulso', quantidade: 1, alocacao_pct: 100 });
                 agendarRecalculo();
             } else if (acao === 'add-catalogo') {
@@ -540,6 +600,8 @@
         sincronizarTodos();
         atualizarVazio();
         renderMemoria();
+        irEtapa(Number(autosave.recuperado?.etapa || root.dataset.etapaSalva) || (idSalvo ? 3 : 1), false);
+        if (root.dataset.rascunho === '1' || autosave.recuperado) recalcular();
     };
 
     // Primeira carga (hit direto na URL): o SPA só chama o init nas navegações.

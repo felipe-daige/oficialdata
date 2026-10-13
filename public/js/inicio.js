@@ -5,6 +5,98 @@
 (function () {
     'use strict';
 
+    function initDemonstrations(home) {
+        const root = home.querySelector('[data-demos]');
+        if (!root || root.dataset.demosReady === 'true') return;
+        const tabs = Array.from(root.querySelectorAll('[data-demo-tab]'));
+        const panels = Array.from(root.querySelectorAll('[data-demo-panel]'));
+        root.dataset.demosReady = 'true';
+        const mobileVideo = window.matchMedia('(max-width: 640px)');
+        const responsiveVideos = Array.from(root.querySelectorAll('[data-video-responsive]'));
+        function updateVideoFormat(reload = false) {
+            responsiveVideos.forEach((video) => {
+                video.poster = mobileVideo.matches ? video.dataset.posterMobile : video.dataset.posterDesktop;
+                video.width = mobileVideo.matches ? 1080 : 1920;
+                video.height = mobileVideo.matches ? 1920 : 1080;
+                video.style.aspectRatio = mobileVideo.matches ? '9 / 16' : '16 / 9';
+                if (reload) { video.pause(); video.load(); }
+            });
+        }
+        updateVideoFormat();
+        mobileVideo.addEventListener('change', () => updateVideoFormat(true));
+        const rail = root.querySelector('[data-demo-tabs]');
+        rail.setAttribute('role', 'tablist');
+        const updateRail = () => rail.parentElement.classList.toggle('is-at-end',
+            rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 2);
+        rail.addEventListener('scroll', updateRail, { passive: true });
+        window.addEventListener('resize', updateRail);
+        updateRail();
+        tabs.forEach((tab) => {
+            tab.setAttribute('role', 'tab');
+            tab.setAttribute('aria-controls', 'demo-' + tab.dataset.demoTab);
+        });
+        panels.forEach((panel) => {
+            panel.setAttribute('role', 'tabpanel');
+            panel.tabIndex = 0;
+        });
+        const previews = panels.map((panel) => panel.querySelector('.od-preview__window')).filter(Boolean);
+        const medias = panels.map((panel) => panel.querySelector('.od-demo__media:not(.od-demo__media--video)')).filter(Boolean);
+        let equalizeFrame = null;
+        function equalizePreviews() {
+            if (!root.isConnected) return;
+            const hidden = panels.map((panel) => panel.hidden);
+            panels.forEach((panel) => { panel.hidden = false; });
+            previews.forEach((preview) => { preview.style.minHeight = ''; });
+            medias.forEach((media) => { media.style.minHeight = ''; });
+
+            if (previews.length) {
+                const previewHeight = Math.ceil(Math.max(...previews.map((preview) => preview.getBoundingClientRect().height)));
+                previews.forEach((preview) => { preview.style.minHeight = `${previewHeight}px`; });
+            }
+            const mediaHeight = Math.ceil(Math.max(...medias.map((media) => media.getBoundingClientRect().height)));
+            medias.forEach((media) => { media.style.minHeight = `${mediaHeight}px`; });
+            panels.forEach((panel, index) => { panel.hidden = hidden[index]; });
+        }
+        function scheduleEqualization() {
+            if (equalizeFrame !== null) window.cancelAnimationFrame(equalizeFrame);
+            equalizeFrame = window.requestAnimationFrame(() => {
+                equalizeFrame = null;
+                equalizePreviews();
+            });
+        }
+        function select(index, focus = false) {
+            tabs.forEach((tab, i) => {
+                tab.setAttribute('aria-selected', String(i === index));
+                tab.tabIndex = i === index ? 0 : -1;
+                panels[i].hidden = i !== index;
+                if (i !== index) panels[i].querySelectorAll('video').forEach((video) => video.pause());
+            });
+            if (focus) {
+                tabs[index].focus({ preventScroll: true });
+                const rail = tabs[index].parentElement;
+                rail.scrollLeft = tabs[index].offsetLeft - rail.offsetLeft - (rail.clientWidth - tabs[index].offsetWidth) / 2;
+            }
+        }
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', (event) => {
+                event.preventDefault();
+                select(index);
+            });
+            tab.addEventListener('keydown', (event) => {
+                if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                event.preventDefault();
+                const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1
+                    : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+                select(next, true);
+            });
+        });
+        const hashIndex = panels.findIndex((panel) => '#' + panel.id === window.location.hash);
+        equalizePreviews();
+        select(hashIndex >= 0 ? hashIndex : 0);
+        window.addEventListener('resize', scheduleEqualization);
+        if (document.fonts) document.fonts.ready.then(scheduleEqualization);
+    }
+
     function initFeatureDeck(home) {
         const deck = home.querySelector('[data-feature-deck]');
 
@@ -170,7 +262,41 @@
         }
 
         home.dataset.inicioReady = 'true';
+        initDemonstrations(home);
         initFeatureDeck(home);
+
+        const flow = home.querySelector('[data-flow]');
+        if (flow) {
+            const lines = flow.querySelector('.od-tool-map__lines');
+            const hub = flow.querySelector('.od-tool-map__hub');
+            const drawConnections = () => {
+                const bounds = flow.getBoundingClientRect();
+                const center = hub.getBoundingClientRect();
+                const x = center.left + center.width / 2 - bounds.left;
+                const y = center.top + center.height / 2 - bounds.top;
+                lines.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+                flow.querySelectorAll('.od-tool-map__group').forEach((group) => {
+                    const slug = Array.from(group.classList).find((name) => name.startsWith('od-tool-map__group--')).replace('od-tool-map__group--', '');
+                    const card = group.querySelector('.od-tool-map__card').getBoundingClientRect();
+                    const targetX = (card.left < center.left ? card.right : card.left) - bounds.left;
+                    const targetY = card.top + card.height / 2 - bounds.top;
+                    const bendX = (x + targetX) / 2;
+                    const path = `M${x} ${y} C${bendX} ${y} ${bendX} ${targetY} ${targetX} ${targetY}`;
+                    lines.querySelector(`.od-tool-map__track--${slug}`).setAttribute('d', path);
+                    lines.querySelector(`.od-tool-map__pulse--${slug}`).style.offsetPath = `path('${path}')`;
+                });
+            };
+            drawConnections();
+            if ('ResizeObserver' in window) {
+                const connections = new ResizeObserver(drawConnections);
+                connections.observe(flow);
+                connections.observe(hub);
+                flow.querySelectorAll('.od-tool-map__group').forEach((group) => connections.observe(group));
+            } else {
+                window.addEventListener('resize', drawConnections);
+            }
+            flow.classList.add('is-ready');
+        }
 
         const items = Array.from(home.querySelectorAll('.od-reveal'));
         if (!items.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

@@ -62,7 +62,7 @@
     border: 1px solid var(--ui-border, #d8dfe9); background: var(--ui-surface, #fff); color: var(--ui-text, #0f172a);
 }
 .tg-btn--sec:hover { background: var(--ui-surface-muted, #f1f5f9); }
-.tg-btn--pri { background: var(--ui-action, #2563eb); border-color: var(--ui-action, #2563eb); color: #fff; }
+.tg-btn--pri { background: var(--ui-action-solido, #2563eb); border-color: var(--ui-action, #2563eb); color: #fff; }
 .tg-btn--pri:hover { filter: brightness(1.08); }
 .tg-btn:focus-visible, .tg-sair:focus-visible { outline: 2px solid var(--ui-action, #2563eb); outline-offset: 2px; }
 

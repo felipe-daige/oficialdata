@@ -1,480 +1,271 @@
-(function() {
+(function () {
     'use strict';
-
-    function parseEtapas(raw) {
-        if (!raw) return [];
-
-        try {
-            var parsed = JSON.parse(raw);
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (_) {
-            return [];
-        }
-    }
-
-    function normalizarEtapa(valor) {
-        var etapa = parseInt(valor, 10);
-        if (isNaN(etapa) || etapa < 0) return null;
-        return etapa;
-    }
-
-    function getSequenciaEtapas(etapas) {
-        return (Array.isArray(etapas) ? etapas : []).reduce(function(lista, etapa) {
-            var numero = normalizarEtapa(etapa && etapa.numero);
-            if (numero !== null) {
-                lista.push(numero);
-            }
-            return lista;
-        }, []);
-    }
-
-    function getEtapaPosicaoNaSequencia(etapa, sequencia) {
-        var numero = normalizarEtapa(etapa);
-        if (numero === null) return null;
-
-        var posicao = sequencia.indexOf(numero);
-        if (posicao !== -1) {
-            return posicao;
-        }
-
-        if (sequencia.length && numero > 0) {
-            var positivos = sequencia.filter(function(item) { return item > 0; });
-            if (positivos.length) {
-                var ultimaEtapaPositiva = positivos[positivos.length - 1];
-                if (numero > ultimaEtapaPositiva) {
-                    return sequencia.indexOf(ultimaEtapaPositiva);
-                }
-            }
-        }
-
-        return numero === 0 ? 999999 : numero;
-    }
-
-    function getEtapaAnteriorNaSequencia(etapa, sequencia) {
-        var numero = normalizarEtapa(etapa);
-        if (numero === null) return null;
-
-        var posicao = sequencia.indexOf(numero);
-        if (posicao > 0) {
-            return sequencia[posicao - 1];
-        }
-
-        if (numero > 1) {
-            return numero - 1;
-        }
-
-        return null;
-    }
-
-    // Texto padrão do slot `detalhe` — o mesmo que o servidor já grava no `<x-progresso-card>`
-    // (Blade), repetido aqui porque `resolveDetalhe` precisa dele como "não tenho nada de novo
-    // para dizer", inclusive para RESTAURAR depois que uma origem lenta deixa de ser a atual.
-    var DETALHE_PADRAO = 'Consultamos as fontes oficiais em tempo real — alguns órgãos podem levar alguns segundos.';
-
+    let currentRoot = null;
     function initConsultaLoteDetalhe() {
-        var root = document.getElementById('consulta-lote-detalhe-root');
-        if (!root) return;
-        if (root.dataset.initialized === '1') return;
-        root.dataset.initialized = '1';
-
-        var etapas = parseEtapas(root.dataset.etapas);
-        var sequenciaEtapas = getSequenciaEtapas(etapas);
-        var statusInicial = String(root.dataset.status || 'pendente');
-        var tabId = root.dataset.tabId || '';
-        var streamUrl = root.dataset.streamUrl || '';
-        var statusUrl = root.dataset.statusUrl || '';
-        var resultadosUrl = root.dataset.resultadosUrl || '';
-        var detailUrl = root.dataset.detailUrl || window.location.pathname;
-        var awaitResult = root.dataset.awaitResult === '1';
-        // Epoch (segundos) do início do lote — base do "restam Xs" do contador. Vindo do servidor,
-        // o tempo decorrido fica correto mesmo se a página for recarregada no meio do processamento.
-        var iniciadoEm = parseInt(root.dataset.iniciadoEm, 10);
-
-        // O cartão de espera é o <x-progresso-card> do design system (`prefixo="consulta-lote"`);
-        // este arquivo não conhece mais os ids dele. `ligar()` devolve null quando o cartão não
-        // está na página (lote finalizado sem retry pendente) — todo uso abaixo é guardado.
-        // Spec: docs/plataforma/design-system/progresso-card.md
-        var cartao = window.ProgressoCard ? window.ProgressoCard.ligar('consulta-lote-card') : null;
-
-        var state = {
-            eventSource: null,
-            statusPollHandle: null,
-            resultsPollHandle: null,
-            ultimaEtapaConcluida: null,
-            progressoAtual: statusInicial === 'finalizado' ? 100 : 0,
-            mensagemAtual: '',
-            // Espelha exatamente a regra do aviso de origem lenta (era `updateAvisoLento`): a
-            // AUSÊNCIA do campo numa mensagem não é notícia de que a demora acabou, é só uma
-            // mensagem que não fala de fonte nenhuma (ex.: o polling de status do lote, que não
-            // carrega fonte_lenta). Sem isto o aviso piscava a cada tique do polling.
-            avisoLentoFonte: null,
-        };
-
-        window._cleanupFunctions = window._cleanupFunctions || {};
-        window._cleanupFunctions.consultaLoteDetalhe = function() {
-            if (state.eventSource) {
-                try { state.eventSource.close(); } catch (_) {}
-                state.eventSource = null;
-            }
-
-            if (state.statusPollHandle) {
-                clearTimeout(state.statusPollHandle);
-                state.statusPollHandle = null;
-            }
-
-            if (state.resultsPollHandle) {
-                clearTimeout(state.resultsPollHandle);
-                state.resultsPollHandle = null;
-            }
-        };
-
-        function closeEventSource() {
-            if (!state.eventSource) return;
-
-            try { state.eventSource.close(); } catch (_) {}
-            state.eventSource = null;
+        const root = document.getElementById('consulta-lote-detalhe-root');
+        if (!root || (root === currentRoot && root.dataset.initialized === '1')) return;
+        if (window._cleanupFunctions?.consultaLoteDetalhe) window._cleanupFunctions.consultaLoteDetalhe();
+        const card = root.querySelector('.rede-oficial');
+        if (!card) return;
+        currentRoot = root; root.dataset.initialized = '1';
+        const disclosure = root.querySelector('#rede-acompanhamento-concluido');
+        let rede = {}, alvoId = '', documento = '', fonte = '', signature = '', closed = false;
+        let stream = null, pollTimer = null, clock = null, reloadTimer = null, reconnectTimer = null;
+        let polling = false, terminalHandled = false, requestVersion = 0, partialTimer = null;
+        const abort = new AbortController();
+        const q = selector => card.querySelector(selector);
+        const text = (selector, value) => { const el = q(selector); if (el) el.textContent = value || ''; };
+        const terminal = () => ['finalizado', 'erro', 'timeout'].includes(rede.status);
+        const alvo = () => (rede.alvos || []).find(a => a.id === alvoId);
+        const selecionada = () => (alvo()?.fontes || []).find(f => f.chave === fonte);
+        const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        function timer() {
+            const inicio = Date.parse(rede.iniciado_em), fim = rede.encerrado_em ? Date.parse(rede.encerrado_em) : Date.now();
+            if (!Number.isFinite(inicio) || !Number.isFinite(fim)) { text('[data-rede-tempo]', '—'); return; }
+            const seconds = Math.max(0, Math.floor((fim - inicio) / 1000));
+            const parts = [Math.floor(seconds / 60), seconds % 60];
+            text('[data-rede-tempo]', parts.map(n => String(n).padStart(2, '0')).join(':'));
         }
-
-        function stopStatusPolling() {
-            if (!state.statusPollHandle) return;
-            clearTimeout(state.statusPollHandle);
-            state.statusPollHandle = null;
-        }
-
-        function stopResultsPolling() {
-            if (!state.resultsPollHandle) return;
-            clearTimeout(state.resultsPollHandle);
-            state.resultsPollHandle = null;
-        }
-
-        function resolveProgressMessage(snapshot, fallback) {
-            if (snapshot && snapshot.mensagem) return snapshot.mensagem;
-            if (snapshot && snapshot.etapa_label) return snapshot.etapa_label;
-            if (state.mensagemAtual) return state.mensagemAtual;
-            return fallback || '';
-        }
-
-        function resolveProgressPercent(snapshot, fallback) {
-            if (snapshot && snapshot.status === 'concluido') return 100;
-            if (snapshot && snapshot.progresso !== null && snapshot.progresso !== undefined && snapshot.progresso !== '') {
-                return snapshot.progresso;
+        function draw() {
+            if (closed || !root.isConnected) return;
+            const map = q('.rede-map'), svg = q('.rede-conexoes');
+            if (map.dataset.muitas === 'true') { svg.innerHTML = ''; return; }
+            const r = map.getBoundingClientRect(), hub = q('.rede-selo').getBoundingClientRect();
+            if (!r.width || !r.height) return;
+            const attrs = (el, values) => Object.entries(values).forEach(([key, value]) => {
+                if (el.getAttribute(key) !== String(value)) el.setAttribute(key, value);
+            });
+            const compact = window.matchMedia('(max-width: 520px)').matches;
+            const cx = hub.left - r.left + hub.width / 2, cy = hub.top - r.top + hub.height / 2;
+            svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
+            const nodes = Array.from(q('.rede-nodes').children);
+            // Keep SVG paths mounted: polling, selection and resize must not restart motion.
+            if (svg.children.length !== nodes.length || svg.dataset.signature !== signature) {
+                svg.dataset.signature = signature;
+                svg.innerHTML = nodes.map(() => '<g><ellipse/><path class="lift"/><path data-rede-braco/><circle r="3"/></g>').join('');
             }
-            return state.progressoAtual !== null && state.progressoAtual !== undefined
-                ? state.progressoAtual
-                : (fallback || 0);
-        }
-
-        function atualizarUltimaEtapaConcluida(valor) {
-            var etapa = normalizarEtapa(valor);
-            if (etapa === null) return state.ultimaEtapaConcluida;
-
-            var atualPosicao = getEtapaPosicaoNaSequencia(state.ultimaEtapaConcluida, sequenciaEtapas);
-            var novaPosicao = getEtapaPosicaoNaSequencia(etapa, sequenciaEtapas);
-
-            if (state.ultimaEtapaConcluida === null || (novaPosicao !== null && novaPosicao > atualPosicao)) {
-                state.ultimaEtapaConcluida = etapa;
-            }
-
-            return state.ultimaEtapaConcluida;
-        }
-
-        function inferirUltimaEtapaConcluida(snapshot) {
-            var etapaExplicita = normalizarEtapa(snapshot.ultima_etapa_concluida);
-            if (etapaExplicita !== null) {
-                return atualizarUltimaEtapaConcluida(etapaExplicita);
-            }
-
-            var etapaAtual = normalizarEtapa(snapshot.etapa);
-            var totalEtapas = normalizarEtapa(snapshot.total_etapas);
-
-            if (snapshot.status === 'concluido' && etapaAtual !== null) {
-                return atualizarUltimaEtapaConcluida(etapaAtual);
-            }
-
-            if (snapshot.status === 'finalizado') {
-                var etapaFinal = etapaAtual !== null ? etapaAtual : totalEtapas;
-                if (etapaFinal !== null) {
-                    return atualizarUltimaEtapaConcluida(etapaFinal);
-                }
-
-                return state.ultimaEtapaConcluida;
-            }
-
-            if ((snapshot.status === 'processando' || snapshot.status === 'erro') && etapaAtual !== null) {
-                var etapaAnterior = etapaAtual === 0
-                    ? (totalEtapas !== null ? totalEtapas : getEtapaAnteriorNaSequencia(etapaAtual, sequenciaEtapas))
-                    : getEtapaAnteriorNaSequencia(etapaAtual, sequenciaEtapas);
-
-                if (etapaAnterior !== null) {
-                    return atualizarUltimaEtapaConcluida(etapaAnterior);
-                }
-            }
-
-            return state.ultimaEtapaConcluida;
-        }
-
-        /**
-         * Unidades do cartão = os GRUPOS de etapa (2 a 5, do seeder — `data-etapas`), não a fonte
-         * individual. O grupo é conhecido por completo desde o load da página (numero+label fixos);
-         * a fonte individual só é conhecida uma a uma, conforme o stream avança, e nunca com a
-         * lista completa — não dá para desenhar "espera" num item cujo nome ainda não chegou. Por
-         * isso é o grupo, não a fonte, que sustenta os 3 estados do chip (pronto/agora/espera).
-         */
-        function computeUnidades(snapshot) {
-            if (!Array.isArray(etapas) || etapas.length < 2) return null;
-
-            var etapaAtual = normalizarEtapa(snapshot.etapa);
-            var ultimaEtapaConcluida = inferirUltimaEtapaConcluida(snapshot);
-            var etapaAtualPosicao = getEtapaPosicaoNaSequencia(etapaAtual, sequenciaEtapas);
-            var ultimaEtapaPosicao = getEtapaPosicaoNaSequencia(ultimaEtapaConcluida, sequenciaEtapas);
-
-            return etapas.map(function(etapa) {
-                var numero = normalizarEtapa(etapa && etapa.numero);
-                var posicao = getEtapaPosicaoNaSequencia(numero, sequenciaEtapas);
-                var estado = 'espera';
-
-                if (snapshot.status === 'finalizado') {
-                    estado = 'pronto';
-                } else if (ultimaEtapaPosicao !== null && posicao !== null && posicao <= ultimaEtapaPosicao) {
-                    estado = 'pronto';
-                } else if (etapaAtualPosicao !== null && posicao === etapaAtualPosicao) {
-                    estado = 'agora';
-                }
-
-                var label = (etapa && etapa.label) || ('Etapa ' + numero);
-
-                return { sigla: label, nome: label, estado: estado };
+            nodes.forEach((node, i) => {
+                const n = node.getBoundingClientRect(), x = n.left - r.left + n.width / 2;
+                const bottom = n.bottom - r.top;
+                const edge = compact ? n.left - r.left - 9 : (i % 2 === 0 ? n.left - r.left - 5 : n.right - r.left + 5);
+                const anchorX = compact ? edge : x;
+                const y = compact ? n.top - r.top + n.height / 2 : Math.min(r.height - 17, bottom + (i < 2 ? 65 : 25));
+                const border = node.querySelector('.rede-source-border');
+                attrs(border, {viewBox:`0 0 ${n.width} ${n.height}`});
+                attrs(border.firstElementChild, {width:Math.max(0,n.width - 2),height:Math.max(0,n.height - 2)});
+                const state = terminal() ? (node.classList.contains('recebida') ? 'recebida' : 'falha') : node.dataset.estado;
+                const group = svg.children[i], [shadow, lift, arm, dot] = group.children;
+                attrs(shadow, {cx:x, cy:bottom + 8, rx:compact ? 0 : n.width * .38, ry:7});
+                attrs(lift, {d:compact ? `M${n.left - r.left} ${y} H${edge}` : `M${x} ${bottom + 4} V${y}`});
+                const result = node.dataset.desfecho;
+                const color = result === 'erro' ? 'erro' : result === 'indeterminado' || ['em_emissao','aguardando_retorno'].includes(state) ? 'indeterminado' : state;
+                attrs(arm, {class:color, d:compact ? `M${anchorX} ${y} C${anchorX} ${cy} ${anchorX} ${cy} ${cx} ${cy}` : `M${x} ${y} C${(x + cx) / 2} ${y} ${(x + cx) / 2} ${cy} ${cx} ${cy}`});
+                attrs(dot, {cx:anchorX, cy:y});
             });
         }
-
-        /**
-         * `X de Y fontes`, no grão FINO (a fonte, não o grupo) — fonte_indice/fonte_total contam
-         * todas as fontes do alvo, atravessando os grupos. Sem `decorrido`: o payload não traz
-         * idade da fonte, e o cartão só estima "restam" a partir dele — usar `iniciadoEm` (o
-         * início do LOTE) daria um "restam" contando tempo de fontes que já passaram.
-         *
-         * `undefined` (não `null`) quando esta mensagem não fala de fonte nenhuma: é o caso do
-         * polling de status do lote, que reflete o LOTE, não o progresso fino da fonte — `null`
-         * apagaria o contador da última fonte real vista pelo SSE.
-         */
-        function computeContador(snapshot) {
-            var indice = snapshot ? normalizarEtapa(snapshot.fonte_indice) : null;
-            if (indice === null) return undefined;
-
-            var total = snapshot ? normalizarEtapa(snapshot.fonte_total) : null;
-            if (!total) return undefined;
-
-            return {
-                feitos: indice,
-                total: total,
-                unidade: 'fontes',
-                decorrido: Number.isFinite(iniciadoEm) && iniciadoEm > 0
-                    ? Math.max(0, Math.floor(Date.now() / 1000) - iniciadoEm)
-                    : 0,
-            };
+        function inspect() {
+            const f = selecionada();
+            text('[data-rede-fonte-nome]', f?.nome || 'Selecione uma fonte');
+            text('[data-rede-fonte-estado]', f?.label || '');
+            let explain = f?.estado === 'recebida' ? 'A consulta desta fonte foi concluída. Explore a resposta e os comprovantes disponíveis.'
+                : f?.estado === 'falha' ? 'Esta fonte não concluiu a consulta. O resultado consolidado informa o tratamento e os valores devolvidos quando aplicável.'
+                : f?.estado === 'aguardando_retorno' ? 'A origem não respondeu. O sistema fará novas tentativas automaticamente; acompanhe o tratamento do valor reservado no resultado.'
+                : f?.estado === 'em_emissao' ? 'O pedido foi recebido, mas o documento ainda está em emissão na origem. Acompanhe os marcos na resposta preservada.'
+                : f?.estado === 'nao_aplicada' ? 'Esta fonte não se aplica a este alvo e não foi cobrada.'
+                : f?.estado === 'processando' ? 'Aguardamos a resposta da origem. O tempo depende da fonte; você pode continuar trabalhando.'
+                : 'Aguardando execução. A numeração é a ordem registrada pelo motor para este alvo; outros alvos podem rodar em paralelo.';
+            if (f?.estado === 'recebida' && f.desfecho === 'indeterminado') explain = 'A origem respondeu, mas o resultado ficou indeterminado. Consulte a resposta para conferir os motivos.';
+            if (f?.estado === 'recebida' && f.desfecho === 'erro') explain = 'A origem respondeu com erro nos dados do alvo. Consulte a resposta preservada para identificar o motivo.';
+            if (f?.aviso && f.estado === 'processando') explain += ' ' + f.aviso;
+            if (f?.ressalva) explain += ' ' + f.ressalva;
+            text('[data-rede-explicacao]', explain);
+            const btn = q('[data-rede-resposta]');
+            btn.disabled = !f?.disponivel || !alvo()?.resultado_id;
+            btn.textContent = btn.disabled ? 'Resposta ainda não disponível' : 'Explorar resposta e comprovantes';
         }
-
-        /**
-         * Aviso de origem lenta como DETALHE do cartão (não uma caixa âmbar própria: o cartão já é
-         * âmbar enquanto roda). Porta a regra exata do antigo `updateAvisoLento`: ausência do campo
-         * é falta de informação (ex.: o polling de status, que não carrega fonte alguma), não
-         * notícia de que a demora acabou — senão o texto piscava a cada tique do polling.
-         */
-        function resolveDetalhe(snapshot) {
-            if (snapshot && snapshot.fonte_lenta && snapshot.fonte_aviso_lento) {
-                state.avisoLentoFonte = snapshot.fonte_nome || true;
-
-                var fonte = snapshot.fonte_nome ? String(snapshot.fonte_nome) + ': ' : '';
-                return '⏳ ' + fonte + String(snapshot.fonte_aviso_lento)
-                    + '. Estamos aguardando o órgão oficial — não feche a página.';
+        function render() {
+            if (closed || !root.isConnected) return;
+            const alvos = rede.alvos || [];
+            if (!alvos.some(a => a.id === alvoId)) {
+                alvoId = (alvos.find(a => a.documento && a.documento === documento) || alvos[0])?.id || '';
             }
-
-            if (!snapshot || !snapshot.fonte_nome) return state.detalheAtual || DETALHE_PADRAO;
-
-            // Mesma fonte, sem o campo agora: ainda esperando ela, o aviso continua valendo.
-            if (state.avisoLentoFonte && state.avisoLentoFonte === snapshot.fonte_nome) {
-                return state.detalheAtual || DETALHE_PADRAO;
+            const a = alvo(), fontes = a?.fontes || [];
+            documento = a?.documento || documento;
+            if (!fontes.some(f => f.chave === fonte)) fonte = (fontes.find(f => f.estado === 'processando') || fontes[0])?.chave || '';
+            const recebidas = fontes.filter(f => f.estado === 'recebida').length;
+            const borda = q('[data-rede-borda]');
+            const entregues = fontes.length ? recebidas / fontes.length * 100 : 0;
+            borda.setAttribute('stroke-dasharray', `${entregues} 100`);
+            const parcial = fontes.some(f => ['falha', 'em_emissao', 'aguardando_retorno'].includes(f.estado));
+            text('[data-rede-status]', terminal() ? (rede.status === 'erro' || rede.status === 'timeout' ? 'Consulta não concluída' : parcial ? 'Consulta encerrada · conclusão parcial' : 'Consulta concluída') : rede.status === 'pendente' ? 'Aguardando execução' : 'Consultando fontes');
+            text('[data-rede-identidade]', a?.nome || 'Alvos da consulta');
+            text('[data-rede-documento]', `${a?.documento || ''} · ${rede.total_alvos || alvos.length} alvo(s) no lote`);
+            text('[data-rede-alvo-nome]', a?.nome || 'Aguardando identificação');
+            text('[data-rede-alvo-documento]', a?.documento || '');
+            text('[data-rede-alvos-total]', `${alvos.length} alvo(s) disponível(is) · Explorar ↓`);
+            text('[data-rede-contagem]', `${recebidas} de ${fontes.length} respostas preservadas`);
+            text('[data-rede-mensagem]', terminal() ? (rede.status === 'finalizado' ? 'Consulta concluída. Confira os resultados.' : 'Consulta encerrada. Confira os resultados disponíveis.') : recebidas ? 'Confira as respostas já disponíveis.' : 'O andamento das fontes aparece nesta rede.');
+            text('[data-rede-ordem]', fontes.some(f => f.ordem) ? 'Ordem por alvo' : 'Preparando fontes');
+            const select = q('#rede-alvo-select');
+            const opts = alvos.map(a => `<option value="${esc(a.id)}">${esc(a.nome)} · ${esc(a.documento)}</option>`).join('');
+            if (select.innerHTML !== opts) select.innerHTML = opts;
+            select.value = alvoId;
+            const pagina = Math.floor(Math.max(0,fontes.findIndex(f => f.chave === fonte)) / 6);
+            const visiveis = fontes.slice(pagina * 6, pagina * 6 + 6);
+            const nextSignature = `${alvoId}:${pagina}:${fontes.map(f => f.chave).join(',')}`;
+            q('.rede-map-nav').hidden = fontes.length <= 6;
+            q('[data-rede-anterior]').disabled = pagina === 0;
+            q('[data-rede-proxima]').disabled = (pagina + 1) * 6 >= fontes.length;
+            text('[data-rede-pagina]', `${pagina * 6 + 1}–${Math.min(fontes.length,(pagina + 1) * 6)} de ${fontes.length} fontes`);
+            if (signature !== nextSignature) {
+                signature = nextSignature;
+                const item = (f, tray) => `<button type="button" class="${tray ? 'rede-tray-source' : 'rede-node'}" data-fonte="${esc(f.chave)}" aria-controls="rede-fonte-detalhe"><span class="${tray ? 'rede-marker' : 'rede-number'}" data-numero></span>${tray ? '' : `<svg class="rede-source-border" aria-hidden="true"><rect x="1" y="1" rx="12" pathLength="100"/></svg><span class="rede-outcome" aria-hidden="true"></span><span class="rede-mark" aria-hidden="true">${esc(f.sigla)}</span>`}<span><strong>${esc(f.nome)}</strong><small></small></span></button>`;
+                q('.rede-nodes').innerHTML = visiveis.map(f => item(f, false)).join('');
+                q('.rede-tray-items').innerHTML = fontes.map(f => item(f, true)).join('');
             }
-
-            // Fonte diferente e rápida: a anterior perdeu validade.
-            state.avisoLentoFonte = null;
-            return DETALHE_PADRAO;
-        }
-
-        function scheduleReload(delayMs) {
-            stopStatusPolling();
-            stopResultsPolling();
-            closeEventSource();
-
-            window.setTimeout(function() {
-                if (typeof window.navigateTo === 'function') {
-                    window.navigateTo(detailUrl, { updateHistory: false });
-                    return;
+            const map = q('.rede-map'); map.dataset.muitas = 'false';
+            const mobile = window.matchMedia('(max-width: 520px)').matches;
+            const positions = mobile ? [[20,15],[80,17],[80,40],[80,87],[20,87],[20,40]] : [[22,16],[76,20],[87,49],[73,84],[24,87],[11,48]];
+            card.querySelectorAll('[data-fonte]').forEach(btn => {
+                const f = fontes.find(f => f.chave === btn.dataset.fonte);
+                btn.className = (btn.classList.contains('rede-node') ? 'rede-node ' : 'rede-tray-source ') + f.estado;
+                btn.dataset.estado = f.estado;
+                btn.dataset.desfecho = f.desfecho || (f.estado === 'recebida' ? 'sucesso' : f.estado === 'falha' ? 'erro' : '');
+                const icon = btn.querySelector('.rede-outcome');
+                if (icon) icon.textContent = f.estado === 'processando' ? '↻' : ['em_emissao','aguardando_retorno'].includes(f.estado) ? '…' : btn.dataset.desfecho === 'sucesso' ? '✓' : btn.dataset.desfecho === 'erro' ? '×' : btn.dataset.desfecho === 'indeterminado' ? '?' : '';
+                btn.setAttribute('aria-pressed', String(f.chave === fonte));
+                btn.setAttribute('aria-label', `${f.ordem ? f.ordem + ' · ' : ''}${f.nome}: ${f.label}`);
+                btn.querySelector('[data-numero]').textContent = f.ordem ? String(f.ordem).padStart(2, '0') : '·';
+                btn.querySelector('small').textContent = f.label;
+                if (btn.classList.contains('rede-node')) {
+                    const pos = positions[visiveis.indexOf(f) % 6];
+                    btn.style.left = pos[0] + '%'; btn.style.top = pos[1] + '%';
                 }
-
-                window.location.href = detailUrl;
-            }, delayMs);
+            });
+            q('.rede-inspect').id = 'rede-fonte-detalhe';
+            const events = fontes.filter(f => f.em).sort((a,b) => a.em.localeCompare(b.em));
+            q('[data-rede-atividade]').innerHTML = events.length ? events.map(f => `<li><span>${esc(new Date(f.em).toLocaleTimeString('pt-BR'))} · ${esc(f.nome)}</span>${esc(f.label)}</li>`).join('') : '<li>Aguardando a primeira resposta registrada.</li>';
+            inspect(); timer(); draw();
+            if (terminal()) card.classList.remove('rede-entrando');
+            if (terminal() && clock) { clearInterval(clock); clock = null; }
         }
-
-        async function resultsReady() {
-            if (!resultadosUrl) return false;
-
+        function apply(snapshot) {
+            if (!snapshot || closed) return;
+            if (snapshot.rede) {
+                // Snapshot atrasado do canal anterior não sobrescreve uma reconsulta.
+                if (snapshot.rede.tab_id && root.dataset.tabId && snapshot.rede.tab_id !== root.dataset.tabId) return;
+                rede = snapshot.rede; render();
+            }
+            if (snapshot.status === 'finalizado' && Number(snapshot.total_resultados || 0) === 0) {
+                text('[data-rede-status]', 'Consulta encerrada · aguardando resultados persistidos');
+                text('[data-rede-mensagem]', 'Aguardando os resultados ficarem disponíveis.');
+                if (stream) { stream.close(); stream = null; }
+                clearTimeout(reconnectTimer); if (clock) { clearInterval(clock); clock = null; }
+                return;
+            }
+            if (['finalizado','erro','timeout'].includes(snapshot.status) && !terminalHandled) {
+                terminalHandled = true;
+                if (stream) { stream.close(); stream = null; }
+                clearTimeout(reconnectTimer);
+                if (clock) { clearInterval(clock); clock = null; }
+                if (!snapshot.rede) { rede.status = snapshot.status; rede.encerrado_em = new Date().toISOString(); render(); }
+                // Atualiza os resultados consolidados existentes, preservando a rede no retorno.
+                reloadTimer = setTimeout(() => {
+                    if (closed) return;
+                    const url = root.dataset.detailUrl || location.pathname;
+                    if (window.navigateTo) window.navigateTo(url, {updateHistory:false}); else location.href = url;
+                }, 1200);
+            }
+        }
+        async function poll() {
+            if (closed || polling || terminalHandled) return;
+            polling = true;
+            clearTimeout(pollTimer);
             try {
-                var response = await fetch(resultadosUrl, {
-                    method: 'GET',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                });
-
-                var data = await response.json().catch(function() { return {}; });
-                return response.ok && data.success && Number(data.total || 0) > 0;
-            } catch (_) {
-                return false;
-            }
+                const response = await fetch(root.dataset.statusUrl, {signal:abort.signal, credentials:'same-origin', headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+                const data = await response.json();
+                if (closed) return;
+                if (response.ok && data.success) apply(data);
+                else if ([401,403,404].includes(response.status)) { text('[data-rede-status]', 'Acompanhamento indisponível. Retorne pelo histórico.'); cleanup(); return; }
+            } catch (err) { if (!closed) text('[data-rede-status]', 'Reconectando · sua consulta continua em segundo plano'); }
+            finally { polling = false; if (!closed && !terminalHandled) pollTimer = setTimeout(poll, 5000); }
         }
-
-        async function pollResultsReadiness() {
-            stopResultsPolling();
-
-            var ready = await resultsReady();
-            if (ready) {
-                scheduleReload(250);
-                return;
-            }
-
-            state.resultsPollHandle = window.setTimeout(pollResultsReadiness, 3000);
+        function openStream() {
+            if (closed || terminalHandled || !root.dataset.tabId || !root.dataset.streamUrl) return;
+            if (stream) stream.close();
+            stream = new EventSource(root.dataset.streamUrl + '?tab_id=' + encodeURIComponent(root.dataset.tabId), {withCredentials:true});
+            stream.onmessage = event => {
+                if (closed) return;
+                try { const data = JSON.parse(event.data); if (['finalizado','erro','timeout'].includes(data.status)) poll(); else if (!polling) poll(); } catch (_) { /* heartbeat */ }
+            };
+            stream.onerror = () => {
+                if (stream) stream.close(); stream = null;
+                clearTimeout(reconnectTimer);
+                if (!closed && !terminalHandled) reconnectTimer = setTimeout(openStream, 5000);
+            };
         }
-
-        function handleSnapshot(snapshot) {
-            if (!snapshot || typeof snapshot !== 'object') return;
-
-            if (snapshot.status === 'finalizado') {
-                if (cartao) {
-                    cartao.concluir({
-                        frase: 'Consulta concluída.',
-                        detalhe: 'Carregando o resultado consolidado…',
-                        unidades: computeUnidades(snapshot),
-                    });
-                }
-                pollResultsReadiness();
-                return;
-            }
-
-            if (snapshot.status === 'erro' || snapshot.status === 'timeout') {
-                if (cartao) {
-                    cartao.falhar({
-                        frase: snapshot.error_message || resolveProgressMessage(snapshot, 'Erro no processamento.'),
-                        detalhe: 'A página vai atualizar automaticamente.',
-                        unidades: computeUnidades(snapshot),
-                    });
-                }
-                scheduleReload(500);
-                return;
-            }
-
-            var percentual = resolveProgressPercent(snapshot);
-            state.progressoAtual = Math.max(0, Math.min(100, Number(percentual) || 0));
-
-            var frase = resolveProgressMessage(snapshot, 'Processando...');
-            state.mensagemAtual = frase;
-            state.detalheAtual = resolveDetalhe(snapshot);
-
-            if (cartao) {
-                cartao.atualizar({
-                    frase: frase,
-                    detalhe: state.detalheAtual,
-                    fracao: state.progressoAtual / 100,
-                    contador: computeContador(snapshot),
-                    unidades: computeUnidades(snapshot),
-                });
-            }
-        }
-
-        function scheduleStatusPolling(delayMs) {
-            stopStatusPolling();
-            state.statusPollHandle = window.setTimeout(pollStatusOnce, delayMs);
-        }
-
-        async function pollStatusOnce() {
-            if (!statusUrl) return;
-
+        function clearResponse() { if (partialTimer) { clearInterval(partialTimer); partialTimer = null; } requestVersion++; q('[data-rede-resposta-html]').hidden = true; q('[data-rede-resposta-html]').innerHTML = ''; }
+        async function responseDetails() {
+            const f = selecionada(), a = alvo(); if (!f?.disponivel || !a?.resultado_id) return;
+            const version = ++requestVersion, btn = q('[data-rede-resposta]'), panel = q('[data-rede-resposta-html]');
+            btn.disabled = true; btn.textContent = 'Carregando resposta preservada…';
             try {
-                var response = await fetch(statusUrl, {
-                    method: 'GET',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                });
-
-                var data = await response.json().catch(function() { return {}; });
-                if (!response.ok || !data.success) {
-                    scheduleStatusPolling(5000);
-                    return;
-                }
-
-                handleSnapshot(data);
-
-                if (!['finalizado', 'erro', 'timeout'].includes(String(data.status || ''))) {
-                    scheduleStatusPolling(5000);
-                }
-            } catch (_) {
-                scheduleStatusPolling(5000);
+                const res = await fetch(`${root.dataset.redeRespostaBase}?resposta_id=${a.resultado_id}&fonte=${encodeURIComponent(f.chave)}`, {signal:abort.signal, credentials:'same-origin', headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+                const data = await res.json(); if (closed || version !== requestVersion) return;
+                if (!res.ok || !data.success) throw new Error('resposta');
+                panel.innerHTML = data.html; panel.hidden = false;
+                panel.querySelectorAll('script').forEach(old => { const fresh = document.createElement('script'); fresh.textContent = old.textContent; old.replaceWith(fresh); });
+                partialTimer = window.__comprovanteATempo || null;
+                panel.setAttribute('tabindex','-1'); panel.focus({preventScroll:true});
+            } catch (_) { if (!closed && version === requestVersion) { panel.hidden = false; panel.textContent = 'Não foi possível abrir a resposta. Tente novamente.'; } }
+            finally { if (!closed && version === requestVersion) inspect(); }
+        }
+        function onClick(event) {
+            const source = event.target.closest('[data-fonte]');
+            if (source) { fonte = source.dataset.fonte; clearResponse(); render(); }
+            if (event.target.closest('[data-rede-abrir-alvos]')) {
+                const list = q('#rede-lista-alvos'); list.hidden = !list.hidden;
+                q('[data-rede-abrir-alvos]').setAttribute('aria-expanded',String(!list.hidden));
+                if (!list.hidden) q('#rede-alvo-select').focus();
             }
+            if (event.target.closest('[data-rede-anterior], [data-rede-proxima]')) {
+                const fontes = alvo()?.fontes || [], pagina = Math.floor(Math.max(0,fontes.findIndex(f => f.chave === fonte)) / 6);
+                const dir = event.target.closest('[data-rede-proxima]') ? 1 : -1;
+                fonte = fontes[(pagina + dir) * 6]?.chave || fonte; clearResponse(); render();
+            }
+            if (event.target.closest('[data-rede-resposta]')) responseDetails();
         }
-
-        function openProgressStream() {
-            if (!tabId || !streamUrl) return;
-
-            closeEventSource();
-            state.eventSource = new EventSource(streamUrl + '?tab_id=' + encodeURIComponent(tabId), { withCredentials: true });
-
-            state.eventSource.onmessage = function(event) {
-                var raw = event.data;
-                if (!raw || raw === ':ping') return;
-
-                try {
-                    handleSnapshot(JSON.parse(raw));
-                } catch (_) {
-                    // ignora payload malformado
-                }
-            };
-
-            state.eventSource.onerror = function() {
-                closeEventSource();
-            };
+        function onEntranceEnd(event) {
+            if (event.animationName === 'rede-entrada') card.classList.remove('rede-entrando');
         }
-
-        // Pinta os chips de grupo já no load, antes do 1º tique do SSE — sem etapa corrente ainda,
-        // então todos nascem "espera" (mesmo resultado do antigo `renderSteps` com etapa=null).
-        // Só toca `unidades`: frase/detalhe/fracao ficam com o que o servidor já escreveu no Blade.
-        if (cartao) {
-            cartao.atualizar({ unidades: computeUnidades({ status: statusInicial, etapa: null }) });
+        function onChange(event) { if (event.target.id === 'rede-alvo-select') { alvoId = event.target.value; documento = ''; fonte = ''; clearResponse(); render(); } }
+        const observer = new ResizeObserver(render);
+        function cleanup() {
+            closed = true; card.classList.remove('rede-entrando'); card.removeEventListener('animationend',onEntranceEnd); abort.abort(); if (stream) stream.close();
+            [pollTimer,reloadTimer,reconnectTimer].forEach(clearTimeout); if (clock) clearInterval(clock);
+            if (partialTimer) clearInterval(partialTimer);
+            if (disclosure) disclosure.removeEventListener('toggle',render);
+            if (currentRoot === root) currentRoot = null;
+            observer.disconnect(); card.removeEventListener('click',onClick); card.removeEventListener('change',onChange);
+            q('.rede-conexoes').innerHTML = ''; delete root.dataset.initialized;
         }
-
-        if (statusInicial === 'pendente' || statusInicial === 'processando') {
-            openProgressStream();
-            scheduleStatusPolling(5000);
-            return;
+        window._cleanupFunctions = window._cleanupFunctions || {};
+        window._cleanupFunctions.consultaLoteDetalhe = cleanup;
+        if (disclosure) disclosure.addEventListener('toggle',render);
+        card.addEventListener('click',onClick); card.addEventListener('change',onChange);
+        try { rede = JSON.parse(root.dataset.rede || '{}'); } catch (_) {}
+        if (['pendente','processando'].includes(root.dataset.status)) {
+            rede.status = root.dataset.status; rede.encerrado_em = null;
+            if (rede.tab_id !== root.dataset.tabId) { rede.iniciado_em = null; rede.alvos = []; }
         }
-
-        if (statusInicial === 'finalizado' && awaitResult) {
-            // O cartão não está no DOM neste estado (a mesma condição do Blade que o renderiza
-            // exclui `aguardaPersistencia`) — só resta esperar o resultado ficar disponível. Quem
-            // fala com o usuário aqui é o aviso "Aguardando resultado final" da própria página.
-            pollResultsReadiness();
+        if (!terminal() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            card.classList.add('rede-entrando'); card.addEventListener('animationend',onEntranceEnd);
         }
+        render(); observer.observe(q('.rede-map'));
+        if (!terminal()) { clock = setInterval(timer,1000); openStream(); poll(); }
+        else if (root.dataset.awaitResult === '1') { poll(); }
     }
-
     window.initConsultaLoteDetalhe = initConsultaLoteDetalhe;
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initConsultaLoteDetalhe);
-    } else {
-        initConsultaLoteDetalhe();
-    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',initConsultaLoteDetalhe,{once:true});
+    else initConsultaLoteDetalhe();
 })();

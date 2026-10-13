@@ -5,6 +5,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const app = document.getElementById('app');
     if (!app) return;
 
+    const isAuthenticatedPath = (path) => path === '/consultas' || path.startsWith('/app/');
+    const linkNavegavel = (link, event = null) => {
+        if (!link?.href || (event && (event.defaultPrevented || event.button !== 0
+            || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey))) return false;
+        if (link.hasAttribute('download') || (link.target && link.target.toLowerCase() !== '_self')) return false;
+        const url = new URL(link.href, window.location.origin);
+        return url.origin === window.location.origin && isAuthenticatedPath(url.pathname);
+    };
+    const encontrarAncora = (hash) => {
+        const bruto = hash.slice(1);
+        let id = bruto;
+        try { id = decodeURIComponent(bruto); } catch { /* fragmento literal */ }
+        return document.getElementById(id) || document.getElementById(bruto);
+    };
+
     const _SPA_STATE_KEY = '__oficialdataSpa';
     const _HISTORY_CACHE_LIMIT = 24;
     const _historyCache = new Map();
@@ -124,6 +139,14 @@ document.addEventListener('DOMContentLoaded', () => {
             // pedido é voltar para onde a pessoa estava, não para onde o fragmento aponta.
             const _restaurar = () => window.scrollTo(0, _alvoScroll);
             window.addEventListener('load', () => {
+                if (document.querySelector('.od-home')) {
+                    const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    requestAnimationFrame(() => window.scrollTo({
+                        top: _alvoScroll,
+                        behavior: suave ? 'smooth' : 'auto',
+                    }));
+                    return;
+                }
                 _restaurar();
                 // Fonte web e imagem sem dimensão declarada mudam a altura DEPOIS do `load`; uma
                 // segunda passada no frame seguinte evita parar algumas centenas de px acima.
@@ -190,6 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '/js/atualizacao-judicial.js': 'initAtualizacaoJudicial',
         '/js/calculo-assistente.js': 'initCalculoAssistente',
         '/js/custo-processo.js': 'initCustoProcesso',
+        '/js/regimes-tributarios.js': 'initSimuladorRegimesTributarios',
         '/js/novo-calculo-modal.js': 'initNovoCalculoModal',
         '/js/processos.js': 'initProcessosPage',
         '/js/recarga.js': 'initRecarga',
@@ -199,7 +223,8 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     const _normalizarScriptSrc = (src) => {
         try {
-            return new URL(src, window.location.origin).pathname;
+            const url = new URL(src, window.location.origin);
+            return url.origin === window.location.origin ? url.pathname : url.origin + url.pathname;
         } catch (e) {
             return String(src).split('?')[0];
         }
@@ -336,6 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // SPA de caçar um `initConsultas` derivado do slug. /app/consulta/{nova,painel} e
         // /app/consultas/nova são 301 pra cá — o navegar() reconcilia e resolve por esta chave.
         '/app/consultas': null,
+        '/consultas': null,
         '/app/perfil': 'initPerfil',
         '/app/bi/dashboard': 'initBi',
         '/app/dashboard': 'initDashboard',
@@ -475,22 +501,37 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 1. INTERCEPTAR CLIQUES EM LINKS
     document.body.addEventListener('click', async (e) => {
-        const link = e.target.closest('[data-link]');
-        if (link) {
+        const link = e.target.closest?.('a[data-link][href]');
+        if (linkNavegavel(link, e)) {
             const linkUrl = new URL(link.href, window.location.origin);
+
+            // O browser já sabe navegar dentro do documento sem reconstruir a view.
+            if (linkUrl.hash && linkUrl.pathname + linkUrl.search === _urlRenderizada) return;
 
             // Paginação dentro de [data-spa-list] é tratada pelo navegarLista (swap parcial
             // do container), não pelo swap completo do #app. Deixar o handler dedicado pegar.
-            if (linkUrl.searchParams.has('page') && link.closest('[data-spa-list]')) {
+            if (linkUrl.searchParams.has('page') && link.closest('[data-spa-list]')?.id
+                && linkUrl.pathname === _caminhoRenderizado) {
                 return;
             }
 
             // Ignorar navegação SPA para rotas que NÃO começam com /app/
             const linkPath = linkUrl.pathname;
-            if (!linkPath.startsWith('/app/')) {
+            if (!isAuthenticatedPath(linkPath)) {
                 return; // Deixar o browser fazer navegação normal (full page reload)
             }
 
+            // Guarda a tela que iniciou a recarga no próprio fluxo desta aba.
+            if (linkUrl.origin === window.location.origin
+                && (linkUrl.pathname === '/app/saldo' || linkUrl.pathname.startsWith('/app/checkout/'))
+                && !linkUrl.searchParams.has('return_to')) {
+                const origem = new URL(window.location.href);
+                if (isAuthenticatedPath(origem.pathname)
+                    && !/^\/app\/(saldo|checkout|pagamento)(\/|$)/.test(origem.pathname)) {
+                    linkUrl.searchParams.set('return_to', origem.pathname + origem.search + origem.hash);
+                    link.href = linkUrl.pathname + linkUrl.search;
+                }
+            }
             e.preventDefault(); // Não recarregar página
             e.stopPropagation(); // Evitar propagação
             console.log('[SPA] Link clicado:', link.href, 'Target:', e.target);
@@ -506,14 +547,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 1.0.1. INTERCEPTAR LINKS DE PAGINAÇÃO DENTRO DE [data-spa-list]
     document.body.addEventListener('click', (e) => {
-        const link = e.target.closest('[data-spa-list] a[href]');
-        if (!link) return;
+        const link = e.target.closest?.('[data-spa-list] a[href]');
+        if (!linkNavegavel(link, e)) return;
 
         const url = new URL(link.href, window.location.origin);
 
         // Só links de paginação (têm ?page=) de rotas autenticadas
         if (!url.searchParams.has('page')) return;
-        if (!url.pathname.startsWith('/app/')) return;
+        if (!isAuthenticatedPath(url.pathname)) return;
+        if (url.pathname !== _caminhoRenderizado) return;
 
         const container = link.closest('[data-spa-list]');
         if (!container || !container.id) return;
@@ -569,6 +611,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const _prefetchCache = new Map();       // urlAbs -> { html, ts }
     const _prefetchInFlight = new Map();    // urlAbs -> Promise (dedup)
     const _PREFETCH_TTL = 20000;            // 20s
+    let _prefetchVersao = 0;
 
     function _cacheGet(urlAbs) {
         const hit = _prefetchCache.get(urlAbs);
@@ -587,9 +630,13 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
             return;
         }
-        if (!abs.pathname.startsWith('/app/')) return;
+        if (abs.origin !== window.location.origin || !isAuthenticatedPath(abs.pathname)) return;
+        // Abrir um assunto marca os avisos como lidos: buscar no clique, sem cache de hover.
+        if (abs.pathname === '/app/mensagens' || abs.pathname.startsWith('/app/mensagens/')) return;
+        if (abs.pathname === '/app/tarefas' || abs.pathname.startsWith('/app/tarefas/')) return;
         const key = abs.toString();
         if (_cacheGet(key) || _prefetchInFlight.has(key)) return;
+        const versao = _prefetchVersao;
 
         const p = (async () => {
             try {
@@ -614,7 +661,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 const ct = resposta.headers.get('content-type') || '';
                 if (ct.includes('application/json')) return; // redirect/erro — não cachear
                 const html = await resposta.text();
+                if (versao !== _prefetchVersao) return;
                 _prefetchCache.set(key, { html, ts: Date.now() });
+                while (_prefetchCache.size > _HISTORY_CACHE_LIMIT) {
+                    _prefetchCache.delete(_prefetchCache.keys().next().value);
+                }
             } catch (e) {
                 // best-effort — silencioso
             } finally {
@@ -630,9 +681,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const alvo = e.target;
         if (!alvo || !alvo.closest) return;
         const link = alvo.closest('[data-link]');
-        if (!link || !link.href) return;
+        if (!linkNavegavel(link)) return;
         const url = new URL(link.href, window.location.origin);
-        if (!url.pathname.startsWith('/app/')) return;
+        if (!isAuthenticatedPath(url.pathname)) return;
+        if (url.hash && url.pathname + url.search === _urlRenderizada) return;
         // Paginação de lista usa swap parcial (navegarLista) — não cachear a página inteira
         if (url.searchParams.has('page') && link.closest('[data-spa-list]')) return;
         prefetch(link.href);
@@ -646,6 +698,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // uma da outra (DOM/URL/scripts errados). Cada navegar() captura seu token; ao
     // voltar de um await, se o token mudou, uma navegação mais nova assumiu → aborta.
     let _navToken = 0;
+    let _navEmTransito = null;
     // Caminho do que está RENDERIZADO no #app. Não usar window.location.pathname pra
     // comparar contexto: no popstate o location já mudou pro destino antes do handler,
     // então a comparação daria sempre igual e o reload de troca de layout nunca ocorreria.
@@ -655,10 +708,15 @@ document.addEventListener('DOMContentLoaded', () => {
     let _urlRenderizada = `${window.location.pathname}${window.location.search}`;
     async function navegar(url, options = {}) {
         const meuToken = ++_navToken;
+        _navEmTransito = meuToken;
         // `let` porque um 301/302 (rota renomeada, ex.: /app/consulta/painel → /app/consultas)
         // é seguido pelo fetch: o destino real só se conhece DEPOIS da resposta e precisa
         // sobrescrever a URL da history, o pathname de contexto e o alvo do init.
         let targetUrl = new URL(url, window.location.origin);
+        if (targetUrl.origin !== window.location.origin) {
+            window.location.href = targetUrl.toString();
+            return;
+        }
         let browserUrl = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
 
         try {
@@ -681,7 +739,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const currentPath = _caminhoRenderizado;
             
             // Detectar se estamos navegando para/da área autenticada
-            const isDashboardArea = (path) => path.startsWith('/app/');
+            const isDashboardArea = (path) => isAuthenticatedPath(path);
             
             const currentIsDashboard = isDashboardArea(currentPath);
             const targetIsDashboard = isDashboardArea(urlPath);
@@ -711,6 +769,41 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
             
+            // Views persistentes podem consumir a navegação (inclusive Back/Forward) sem
+            // substituir #app. O núcleo continua sendo dono da URL, tokens e histórico.
+            const local = new CustomEvent('spa:navegacao-local', {
+                cancelable: true,
+                detail: { url: targetUrl.toString(), render: null, isCurrent: () => meuToken === _navToken },
+            });
+            document.dispatchEvent(local);
+            if (local.defaultPrevented && typeof local.detail.render === 'function') {
+                const anterior = _historyCache.get(_renderedHistoryKey);
+                _storeHistoryEntry(_renderedHistoryKey, app.innerHTML, anterior?.url || _urlRenderizada, window.scrollY);
+                const pronta = await local.detail.render();
+                if (meuToken !== _navToken) return;
+                if (pronta === false) {
+                    if (!updateHistory && anterior?.url) history.replaceState(_stateWithSpa(_renderedHistoryKey, anterior.url), '', anterior.url);
+                    return;
+                }
+                let entryKey = historyKey;
+                if (updateHistory) {
+                    entryKey = _newHistoryKey();
+                    history.pushState(_stateWithSpa(entryKey, browserUrl), '', browserUrl);
+                } else if (!entryKey) {
+                    entryKey = _spaState()?.key || _newHistoryKey();
+                    history.replaceState(_stateWithSpa(entryKey, browserUrl), '', browserUrl);
+                }
+                _renderedHistoryKey = entryKey;
+                _caminhoRenderizado = targetUrl.pathname;
+                _urlRenderizada = `${targetUrl.pathname}${targetUrl.search}`;
+                _storeHistoryEntry(entryKey, app.innerHTML, browserUrl, window.scrollY);
+                destacarLinkAtivo(targetUrl.toString());
+                document.dispatchEvent(new CustomEvent('spa:navegou', {
+                    detail: { path: targetUrl.pathname, url: browserUrl, local: true },
+                }));
+                return;
+            }
+
             // Dois sinais para duas faixas de tempo: a barra de topo cobre a navegação curta
             // (aparece na hora), o esqueleto entra só depois de ~180ms e cobre a longa. Sem a
             // barra, todo clique resolvido em 120ms acontecia sem retorno nenhum na tela.
@@ -805,7 +898,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         return;
                     }
                     // Navegar via SPA em vez de recarregar página
-                    await navegar(data.redirect);
+                    await navegar(data.redirect, { updateHistory, historyKey, restoreScroll });
                     return;
                 }
                 
@@ -827,7 +920,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 try {
                     const urlFinal = new URL(resposta.url, window.location.origin);
                     // Redirect que sai da área /app/* muda o layout — só o reload troca o header.
-                    if (isDashboardArea(urlFinal.pathname) !== targetIsDashboard) {
+                    if (urlFinal.origin !== window.location.origin
+                        || isDashboardArea(urlFinal.pathname) !== targetIsDashboard
+                        || chapeuDoCaminho(urlFinal.pathname) !== chapeuDoCaminho(currentPath)) {
                         window.location.href = urlFinal.toString();
                         return;
                     }
@@ -922,6 +1017,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     entryKey = _spaState()?.key || _newHistoryKey();
                     history.replaceState(_stateWithSpa(entryKey, browserUrl), '', browserUrl);
                 }
+                if (!updateHistory && _browserUrl() !== browserUrl) {
+                    history.replaceState(_stateWithSpa(entryKey, browserUrl), '', browserUrl);
+                }
 
                 const scrollDestino = restoreScroll !== null && Number.isFinite(Number(restoreScroll))
                     ? Math.max(0, Number(restoreScroll))
@@ -932,6 +1030,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Marca o que está de fato renderizado antes de qualquer init da view.
                 _caminhoRenderizado = urlPath;
                 _urlRenderizada = `${urlPath}${targetUrl.search}`;
+                _navEmTransito = null;
 
                 // A topbar mora FORA do `#app` e sobrevive ao swap, então ela não descobre
                 // sozinha que a página mudou — a trilha ficaria congelada na tela da primeira
@@ -959,8 +1058,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Deep-link por âncora (#id) após render SPA — ex.: banner do clearance
                 // apontando pro cadastro de certificado em /app/minha-empresa#certificado-digital.
-                if (targetUrl.hash) {
-                    const alvoAncora = document.getElementById(targetUrl.hash.slice(1));
+                if (targetUrl.hash && restoreScroll === null) {
+                    const alvoAncora = encontrarAncora(targetUrl.hash);
                     if (alvoAncora) {
                         alvoAncora.scrollIntoView({ block: 'start' });
                     }
@@ -991,11 +1090,31 @@ document.addEventListener('DOMContentLoaded', () => {
             // é DELA, e derrubá-lo aqui deixaria a tela antiga à mostra durante o fetch que ainda
             // está em voo.
             if (meuToken === _navToken) {
+                _navEmTransito = null;
                 esconderLoading();
                 Motion.progresso.completar();
             }
         }
     }
+
+    document.addEventListener('spa:conteudo-atualizado', (event) => {
+        const prefixo = event.detail?.prefixo;
+        if (typeof prefixo !== 'string' || !prefixo.startsWith('/app/')) return;
+        // Prefetch anterior à escrita não pode recolocar dados velhos depois da invalidação.
+        ++_prefetchVersao;
+        // Uma escrita invalida outras entradas da feature; voltar à lista deve buscar
+        // o estado salvo, não restaurar cartões/versões anteriores à alteração.
+        for (const [key, entry] of _historyCache) {
+            const path = new URL(entry.url, location.origin).pathname;
+            if (key !== _renderedHistoryKey && (path === prefixo || path.startsWith(prefixo + '/'))) _historyCache.delete(key);
+        }
+        for (const key of _prefetchCache.keys()) {
+            const path = new URL(key).pathname;
+            if (path === prefixo || path.startsWith(prefixo + '/')) _prefetchCache.delete(key);
+        }
+        const atual = _historyCache.get(_renderedHistoryKey);
+        _storeHistoryEntry(_renderedHistoryKey, app.innerHTML, atual?.url || _urlRenderizada, window.scrollY);
+    });
 
     window.navigateTo = function(url, options = {}) {
         return navegar(url, options);
@@ -1004,13 +1123,16 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2.1. NAVEGAÇÃO PARCIAL DE LISTA PAGINADA (troca só o container, preserva scroll)
     async function navegarLista(link, container) {
         const meuToken = ++_navToken;
+        _navEmTransito = meuToken;
+        esconderLoading();
+        Motion.progresso.cancelar();
         const url = link.href;
         const targetUrl = new URL(url, window.location.origin);
         const browserUrl = `${targetUrl.pathname}${targetUrl.search}${targetUrl.hash}`;
         const containerId = container.id;
 
         // Mostrar loading localizado (overlay esmaecido sobre a lista)
-        container.setAttribute('data-spa-loading', '');
+        container.setAttribute('data-spa-loading', String(meuToken));
 
         try {
             const resposta = await fetch(url, {
@@ -1022,6 +1144,12 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (meuToken !== _navToken) return;
+
+            // Redirect de sessão/rota pode mudar o layout; o núcleo faz a reconciliação.
+            if (resposta.redirected || (resposta.headers.get('content-type') || '').includes('application/json')) {
+                await navegar(url);
+                return;
+            }
 
             // Sessão expirada → login (igual ao navegar())
             if (resposta.status === 401 || resposta.status === 419) {
@@ -1050,6 +1178,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Trocar SÓ o miolo da lista — não tocar no scroll
             salvarEntradaRenderizada();
+            const snapshot = new DOMParser().parseFromString(
+                _historyCache.get(_renderedHistoryKey)?.html || app.innerHTML, 'text/html');
+            const listaSnapshot = snapshot.getElementById(containerId);
+            if (listaSnapshot) listaSnapshot.innerHTML = novo.innerHTML;
             container.innerHTML = novo.innerHTML;
 
             // Sem animação de entrada aqui, de propósito: paginar/filtrar/ordenar é dos gestos
@@ -1063,17 +1195,20 @@ document.addEventListener('DOMContentLoaded', () => {
             _renderedHistoryKey = entryKey;
             _caminhoRenderizado = targetUrl.pathname;
             _urlRenderizada = `${targetUrl.pathname}${targetUrl.search}`;
-            _storeHistoryEntry(entryKey, html, browserUrl, window.scrollY);
+            _storeHistoryEntry(entryKey, snapshot.body.innerHTML, browserUrl, window.scrollY);
 
             // Avisar quem precisa reagir ao swap (estado derivado, badges, etc.)
             document.dispatchEvent(new CustomEvent('spa:list-updated', {
                 detail: { container, url }
             }));
+            document.dispatchEvent(new CustomEvent('spa:navegou', { detail: { path: targetUrl.pathname, url: browserUrl } }));
         } catch (erro) {
+            if (meuToken !== _navToken) return;
             console.error('[SPA] Erro ao paginar lista, recarregando página:', erro);
             window.location.href = url;
         } finally {
-            container.removeAttribute('data-spa-loading');
+            if (meuToken === _navToken) _navEmTransito = null;
+            if (container.getAttribute('data-spa-loading') === String(meuToken)) container.removeAttribute('data-spa-loading');
         }
     }
 
@@ -1118,110 +1253,72 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     
     // 4. EXECUTAR SCRIPTS
-    function executarScripts(navigationToken = _navToken) {
-        // Remover os <script> inline já executados da navegação anterior. Eles ficam inertes
-        // no <head> após rodar (a IIFE já executou; estado/listeners são limpos por limparRecursos),
-        // então acumulavam ~1 tag por navegação. Os scripts externos (src) NÃO são tocados —
-        // são deduplicados por src e reusados entre navegações.
-        document.head.querySelectorAll('script[data-spa-inline]').forEach((s) => s.remove());
+    const _scriptsEmCarga = new Map();
+    async function carregarScript(src, tipo = '') {
+        const path = _normalizarScriptSrc(src);
+        if (_scriptsEmCarga.has(path)) return _scriptsEmCarga.get(path);
+        if (_scriptsCarregados.has(path)) return true;
+        const script = document.createElement('script');
+        script.src = src;
+        script.async = false;
+        if (tipo) script.type = tipo;
+        const promise = new Promise((resolve) => {
+            script.onload = () => { _scriptsCarregados.add(path); resolve(true); };
+            script.onerror = () => { script.remove(); resolve(false); };
+        });
+        _scriptsEmCarga.set(path, promise);
+        document.head.appendChild(script);
+        try { return await promise; }
+        finally { _scriptsEmCarga.delete(path); }
+    }
 
-        const scripts = app.querySelectorAll('script');
-        const loadPromises = [];
+    async function executarScripts(navigationToken = _navToken) {
+        document.head.querySelectorAll('script[data-spa-inline]').forEach((s) => s.remove());
+        const scripts = Array.from(app.querySelectorAll('script'));
         const initializersToReplay = new Set();
 
-        scripts.forEach((script, index) => {
-            try {
-                // Data-islands (ex.: <script type="application/json" id="cockpit-initial">) NÃO são
-                // JS executável. Recriá-los apaga type/id e quebra quem lê o dado (gráficos do cockpit
-                // ficam vazios). Deixar intactos no DOM — só JS de verdade é reprocessado.
-                const tipoScript = (script.getAttribute('type') || '').toLowerCase();
-                if (tipoScript && tipoScript !== 'text/javascript' && tipoScript !== 'application/javascript' && tipoScript !== 'module') {
-                    return;
-                }
-
-                // Script externo com src - carregar dinamicamente.
-                // Dedup por PATH normalizado (ignora ?v=): já carregado (inclusive no load
-                // inicial, fora do <head>) não recarrega — evita double-load e listeners dobrados.
-                if (script.src) {
-                    const scriptSrc = script.getAttribute('src');
-                    const scriptPath = _normalizarScriptSrc(scriptSrc);
-                    const initializer = script.dataset.spaInit || _spaScriptInitializers[scriptPath] || null;
-                    if (!_scriptsCarregados.has(scriptPath)) {
-                        _scriptsCarregados.add(scriptPath);
-                        const novoScript = document.createElement('script');
-                        novoScript.src = scriptSrc;
-                        // Collect a promise for each NEW external script
-                        const p = new Promise((resolve) => {
-                            novoScript.onload = resolve;
-                            novoScript.onerror = resolve; // resolve even on error so we don't hang
-                        });
-                        loadPromises.push(p);
-                        document.head.appendChild(novoScript);
-                    } else if (initializer) {
-                        // O código global já existe, mas os nós do DOM são novos.
-                        // Reexecuta apenas o init declarado, nunca o arquivo inteiro.
-                        initializersToReplay.add(initializer);
-                    }
-                    script.parentNode.removeChild(script);
-                    return;
-                }
-
-                const novoScript = document.createElement('script');
-                novoScript.textContent = script.textContent;
-                novoScript.setAttribute('data-spa-inline', '1'); // marca p/ remoção na próxima navegação
-
-                // Validar se o script tem conteúdo válido antes de executar
-                if (script.textContent && script.textContent.trim() !== '') {
-                    // Adicionar handler de erro para capturar erros de sintaxe
-                    novoScript.onerror = function(error) {
-                        console.error('Erro ao executar script:', error);
-                    };
-
-                    // Adicionar ao head para executar
-                    document.head.appendChild(novoScript);
-
-                    // Remover script original do app
-                    script.parentNode.removeChild(script);
-                } else {
-                    // Remover script vazio
-                    script.parentNode.removeChild(script);
-                }
-            } catch (error) {
-                console.error('Erro ao processar script:', error);
-                // Continuar com outros scripts mesmo se um falhar
-            }
-        });
-
-        function chamarFuncoesEspecificas() {
+        // Mantém a ordem declarada: um inline pode consumir a biblioteca do src anterior.
+        // Cada await é seguido da guarda para não executar scripts de uma view abandonada.
+        for (const script of scripts) {
             if (navigationToken !== _navToken) return;
-
-            initializersToReplay.forEach((initializer) => {
+            const tipo = (script.getAttribute('type') || '').toLowerCase();
+            if (tipo && !['text/javascript', 'application/javascript', 'module'].includes(tipo)) continue;
+            if (script.src) {
+                const src = script.getAttribute('src');
+                const path = _normalizarScriptSrc(src);
+                const initializer = script.dataset.spaInit || _spaScriptInitializers[path];
+                const jaCarregado = _scriptsCarregados.has(path) || _scriptsEmCarga.has(path);
+                const carregou = await carregarScript(src, tipo);
                 if (navigationToken !== _navToken) return;
-                if (typeof window[initializer] !== 'function') return;
-
-                try {
-                    window[initializer]();
-                } catch (error) {
-                    console.error(`Erro ao reinicializar ${initializer}:`, error);
+                if (carregou && jaCarregado && initializer) initializersToReplay.add(initializer);
+                script.remove();
+            } else {
+                const novo = document.createElement('script');
+                if (tipo) novo.type = tipo;
+                if (script.nonce) novo.nonce = script.nonce;
+                novo.textContent = script.textContent;
+                novo.setAttribute('data-spa-inline', '1');
+                if (script.textContent.trim()) {
+                    if (tipo === 'module') {
+                        await new Promise((resolve) => {
+                            novo.onload = resolve;
+                            novo.onerror = resolve;
+                            document.head.appendChild(novo);
+                        });
+                    } else document.head.appendChild(novo);
                 }
-            });
-
-            try {
-                executarFuncoesEspecificas(navigationToken, initializersToReplay);
-            } catch (error) {
-                console.error('Erro ao executar funções específicas:', error);
+                script.remove();
             }
         }
-
-        if (loadPromises.length > 0) {
-            // Wait for all newly added external scripts to load before calling init functions
-            Promise.all(loadPromises).then(chamarFuncoesEspecificas);
-        } else {
-            // No new external scripts — keep short fallback for inline scripts
-            setTimeout(chamarFuncoesEspecificas, 50);
-        }
+        if (navigationToken !== _navToken) return;
+        initializersToReplay.forEach((initializer) => {
+            if (typeof window[initializer] !== 'function') return;
+            try { window[initializer](); }
+            catch (error) { console.error(`Erro ao reinicializar ${initializer}:`, error); }
+        });
+        executarFuncoesEspecificas(navigationToken, initializersToReplay);
     }
-    
+
     // 4.1. EXECUTAR FUNÇÕES ESPECÍFICAS
     function executarFuncoesEspecificas(navigationToken = _navToken, funcoesJaExecutadas = new Set()) {
         if (navigationToken !== _navToken) return;
@@ -1266,12 +1363,10 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        _scriptsCarregados.add(normalizedPath);
-        const script = document.createElement('script');
-        script.src = scriptPath;
-        script.onload = () => tentarExecutarFuncao(funcaoAlvo, 0, navigationToken);
-        script.onerror = () => console.warn(`[SPA] Script de página não encontrado: ${scriptPath}`);
-        document.head.appendChild(script);
+        carregarScript(scriptPath).then((carregou) => {
+            if (carregou) tentarExecutarFuncao(funcaoAlvo, 0, navigationToken);
+            else console.warn(`[SPA] Script de página não encontrado: ${scriptPath}`);
+        });
     }
     
     // 4.3. EXECUTAR FUNÇÃO ESPECÍFICA (SISTEMA DINÂMICO)
@@ -1390,7 +1485,8 @@ document.addEventListener('DOMContentLoaded', () => {
     function mostrarLoading(caminho) {
         // Remoção pendente de uma navegação anterior não pode apagar o esqueleto desta.
         if (_skeletonRemocao) {
-            clearTimeout(_skeletonRemocao);
+            // O timer remove um nó antigo já desacoplado de _skeletonNo.
+            // Cancelá-lo deixaria esse overlay para sempre na tela.
             _skeletonRemocao = null;
         }
         if (_skeletonTimer) clearTimeout(_skeletonTimer);
@@ -1505,8 +1601,8 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener('popstate', (event) => {
         // Cruzou a fronteira autenticado (/app/*) ↔ público? O layout/header muda, então
         // recarrega a página inteira (o location já é o destino) em vez de fazer swap SPA.
-        const alvoIsApp = location.pathname.startsWith('/app/');
-        const renderIsApp = _caminhoRenderizado.startsWith('/app/');
+        const alvoIsApp = isAuthenticatedPath(location.pathname);
+        const renderIsApp = isAuthenticatedPath(_caminhoRenderizado);
         if (alvoIsApp !== renderIsApp) {
             window.location.reload();
             return;
@@ -1520,6 +1616,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // toque seguinte paga tudo de novo. Vale inclusive para página PÚBLICA, que o SPA nem
         // gerencia (o handler de clique ignora caminho fora de `/app/`).
         if (`${window.location.pathname}${window.location.search}` === _urlRenderizada) {
+            // Back durante um fetch retorna à view que ainda está montada. Também precisa
+            // invalidar o fetch; caso contrário ele renderiza depois e desfaz o Back.
+            if (_navEmTransito !== null) {
+                ++_navToken;
+                _navEmTransito = null;
+            }
+            esconderLoading();
+            Motion.progresso.cancelar();
             const metaFragmento = _spaState(event.state);
             if (metaFragmento?.key) _renderedHistoryKey = metaFragmento.key;
 
@@ -1567,12 +1671,13 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // 8. CARREGAR JAVASCRIPT NA PRIMEIRA CARGA
     function carregarJavaScriptInicial() {
+        const initialToken = _navToken;
         // Scripts presentes no HTML inicial já foram executados pelo parser. Recriá-los aqui
         // executava cada IIFE duas vezes e deixava listeners órfãos após a primeira navegação.
         // Só chamamos o init de página (ou carregamos o bundle convencional, se explícito).
         setTimeout(() => {
             try {
-                executarFuncoesEspecificas(_navToken);
+                executarFuncoesEspecificas(initialToken);
             } catch (error) {
                 console.error('Erro ao executar funções específicas na primeira carga:', error);
             }
