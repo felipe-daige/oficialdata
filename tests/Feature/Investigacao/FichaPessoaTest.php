@@ -1,0 +1,206 @@
+<?php
+
+use App\Models\BemEncontrado;
+use App\Models\Cliente;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\Investigacao;
+use App\Models\User;
+use App\Services\Investigacao\FichaPessoa;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+
+uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+    Storage::fake('local');
+    $this->user = User::factory()->create(['is_admin' => true]);
+    $this->cliente = Cliente::create(['user_id' => $this->user->id, 'tipo_pessoa' => 'PF',
+        'documento' => '52998224725', 'nome' => 'Pessoa Teste']);
+});
+
+function respostaFichaPessoa(User $user, ?Cliente $cliente, string $chave, array $bloco, string $quando, string $status = 'sucesso'): ConsultaResultado
+{
+    $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'fontes_selecionadas' => [$chave], 'creditos_cobrados' => 0]);
+
+    return ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $cliente?->id,
+        'alvo_documento' => $cliente?->documento ?? '52998224725', 'status' => $status,
+        'consultado_em' => $quando, 'resultado_dados' => $bloco === [] ? [] : [$chave => $bloco,
+            '_fontes_meta' => [$chave => ['em' => $quando, 'status' => $status]]]]);
+}
+
+it('preserva o caso 81 com situações independentes, datas, identidade, estimativa e comprovantes', function () {
+    $this->travelTo(now()->setDate(2026, 10, 11));
+    $path = 'comprovantes/'.$this->user->id.'/teste.pdf';
+    Storage::disk('local')->put($path, '%PDF-teste');
+    respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', [
+        'nome' => 'Pessoa Teste', 'status' => 'Positiva', 'status_receita' => 'SUSPENSA', 'nascimento' => '03/01/1952',
+        'mae' => 'Mãe Teste', 'nacionalidade' => 'BRASILEIRA', 'parentes' => [['nome' => 'Mãe Teste', 'cpf' => null]],
+    ], '2026-10-11T20:12:15+00:00');
+    $oficial = respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', [
+        'cpf' => '52998224725',
+        'nome' => 'Pessoa Teste', 'situacao_cadastral' => 'CANCELADA', 'data_nascimento' => '03/01/1952',
+        'falecido' => false, 'comprovante_arquivo' => $path,
+    ], '2026-10-11T20:13:11+00:00');
+    respostaFichaPessoa($this->user, $this->cliente, 'renda_presumida', ['status' => 'Positiva',
+        'renda_presumida' => 'R$ 2.784,00', 'classe_economica' => 'D', 'fonte_renda' => 'AUTÔNOMO'], '2026-10-11T20:15:45+00:00');
+
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['documento'])->toBe('529.982.247-25')
+        ->and($ficha['cpf']['situacao'])->toBe('Cancelado')
+        ->and($ficha['cpf']['resultado_rotulo'])->toBe('CPF cancelado')
+        ->and($ficha['cpf_investigativo']['resultado_rotulo'])->toBe('CPF suspenso')
+        ->and($ficha['identidade'][1]['resultado_rotulo'])->toBe('CPF suspenso')
+        ->and($ficha['renda']['resultado_rotulo'])->toBe('Renda presumida: R$ 2.784,00')
+        ->and($ficha['cpf_investigativo']['situacao'])->toBe('Suspenso')
+        ->and($ficha['cpf']['cpf_consultado'])->toBe('529.982.247-25')
+        ->and($ficha['cpf']['cpf_retornado'])->toBe('529.982.247-25')
+        ->and($ficha['cpf_investigativo']['cpf_retornado'])->toBeNull()
+        ->and($ficha['cpf']['situacao_publicada'])->toBe('CANCELADA')
+        ->and($ficha['cpf_investigativo']['situacao_publicada'])->toBe('SUSPENSA')
+        ->and($ficha['divergencia_cpf'])->toBeTrue()
+        ->and($ficha['cpf']['consultado_em'])->toBe('11/10/2026 17:13 (Brasília)')
+        ->and($ficha['cpf_investigativo']['consultado_em'])->toBe('11/10/2026 17:12 (Brasília)')
+        ->and($ficha['resumo']['idade'])->toBe(74)
+        ->and($ficha['renda']['dados']['renda_presumida'])->toBe('R$ 2.784,00')
+        ->and($ficha['obitos'])->toBe([])
+        ->and($ficha['cpf']['comprovante_url'])->toContain('/resultado/'.$oficial->id.'/comprovante/cadastro_pf')
+        ->and($ficha['historico'])->toHaveCount(3)
+        ->and($ficha['identidade'][1]['itens'])->toContain(['label' => 'Nacionalidade', 'valor' => 'BRASILEIRA']);
+});
+
+it('conserva o CPF retornado diferente do alvo para auditoria sem substituir a identidade', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', [
+        'cpf' => '11144477735', 'nome' => 'Nome privado', 'status_receita' => 'SUSPENSA',
+    ], '2026-10-11T20:00:00Z');
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['cpf_investigativo']['cpf_consultado'])->toBe('529.982.247-25')
+        ->and($ficha['cpf_investigativo']['cpf_retornado'])->toBe('111.444.777-35')
+        ->and($ficha['documento'])->toBe('529.982.247-25')
+        ->and($this->cliente->fresh()->documento)->toBe('52998224725');
+});
+
+it('relê as UFs dos endereços arquivados com origem sem transformar endereço em nascimento', function () {
+    $enderecos = ['SIT DOMINGOS,  - GL 9 - S DOMINGOS, JANIOPOLIS-PR 87380000',
+        'R EXEMPLO, 10 -  - CENTRO, SAO PAULO-SP 01001000',
+        'Sem localidade', 'R TESTE, 5 -  - CENTRO, CIDADE-XX 01001000'];
+    $resultado = respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', [
+        'nome' => 'Pessoa Teste', 'enderecos' => $enderecos,
+    ], '2026-10-11T20:12:15Z');
+    $service = app(FichaPessoa::class);
+    $ficha = $service->paraDocumento($this->user->id, $this->cliente->documento);
+    expect(array_column($ficha['localizacao'], 'uf'))->toBe(['PR', 'SP'])
+        ->and($ficha['localizacao'][0]['municipio'])->toBe('Janiopolis')
+        ->and($ficha['localizacao'][0]['origem'])->toBe('Fonte privada')
+        ->and($ficha['localizacao'][0]['consultado_em'])->toBe('11/10/2026 17:12 (Brasília)')
+        ->and($ficha['cpf']['dados'])->toBe([])
+        ->and($resultado->fresh()->resultado_dados['investigativa_cpf']['enderecos'])->toBe($enderecos);
+    expect($service->paraDocumento($this->user->id, $this->cliente->documento)['localizacao'])->toBe($ficha['localizacao']);
+    respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', [], '2026-10-12T20:00:00Z', 'timeout');
+    expect($service->paraDocumento($this->user->id, $this->cliente->documento)['localizacao'])->toBe([]);
+});
+
+it('diferencia não consultado, sem informação e consulta indisponível sem recuperar renda antiga', function () {
+    $service = app(FichaPessoa::class);
+    expect($service->paraDocumento($this->user->id, $this->cliente->documento)['renda']['estado'])->toBe('Não consultado');
+    respostaFichaPessoa($this->user, $this->cliente, 'renda_presumida', ['status' => 'Positiva', 'renda_presumida' => 'R$ 9.000,00'], '2026-10-09T20:00:00Z');
+    respostaFichaPessoa($this->user, $this->cliente, 'renda_presumida', [], '2026-10-10T20:00:00Z');
+    $ficha = $service->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['renda']['estado'])->toBe('Sem informação')->and($ficha['renda']['dados'])->toBe([]);
+    respostaFichaPessoa($this->user, $this->cliente, 'renda_presumida', [], '2026-10-11T20:00:00Z', 'timeout');
+    $ficha = $service->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['renda']['estado'])->toBe('Consulta indisponível')
+        ->and($ficha['renda']['dados'])->toBe([])->and($ficha['historico'])->toHaveCount(3);
+});
+
+it('não mistura respostas de outro documento ou conta e mantém o resultado órfão acessível', function () {
+    respostaFichaPessoa($this->user, null, 'cadastro_pf', ['status' => 'REGULAR'], '2026-10-09T20:00:00Z');
+    $outro = User::factory()->create();
+    $outroCliente = Cliente::create(['user_id' => $outro->id, 'tipo_pessoa' => 'PF', 'documento' => $this->cliente->documento, 'nome' => 'Outra conta']);
+    respostaFichaPessoa($outro, $outroCliente, 'cadastro_pf', ['status' => 'CANCELADA'], '2026-10-11T20:00:00Z');
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['cpf']['situacao'])->toBe('Regular')->and($ficha['historico'])->toHaveCount(1);
+    expect(app(FichaPessoa::class)->paraDocumento($this->user->id, '11144477735')['historico'])->toBe([]);
+});
+
+it('atualiza cada fonte com sua própria última resposta e mantém histórico além de oito consultas', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['status' => 'CANCELADA'], '2026-10-01T20:00:00Z');
+    for ($dia = 2; $dia <= 11; $dia++) {
+        respostaFichaPessoa($this->user, $this->cliente, 'renda_presumida', ['renda_presumida' => 'R$ '.$dia.',00'], sprintf('2026-10-%02dT20:00:00Z', $dia));
+    }
+    $service = app(FichaPessoa::class);
+    $antes = $service->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($antes['cpf']['situacao'])->toBe('Cancelado')->and($antes['historico'])->toHaveCount(11);
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['status' => 'REGULAR'], '2026-10-12T20:00:00Z');
+    $depois = $service->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($depois['cpf']['situacao'])->toBe('Regular')->and($depois['renda']['dados']['renda_presumida'])->toBe('R$ 11,00')
+        ->and($depois['historico'])->toHaveCount(12);
+});
+
+it('mantém datas de nascimento e nomes divergentes por fonte sem uma identidade global', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'investigativa_cpf', ['nome' => 'Outro Nome', 'nascimento' => '01/01/1980'], '2026-10-10T20:00:00Z');
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['nome' => 'Nome Oficial', 'data_nascimento' => '03/01/1952', 'status' => 'REGULAR'], '2026-10-11T20:00:00Z');
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['resumo']['nome'])->toBe('Nome Oficial')
+        ->and($ficha['identidade'][0]['itens'])->toContain(['label' => 'Nascimento', 'valor' => '03/01/1952'])
+        ->and($ficha['identidade'][1]['itens'])->toContain(['label' => 'Nascimento', 'valor' => '01/01/1980'])
+        ->and($this->cliente->fresh()->nome)->toBe('Pessoa Teste');
+});
+
+it('não calcula idade de uma data impossível e conserva o registro explícito de óbito', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['nome' => 'Pessoa Teste', 'data_nascimento' => '31/02/1980', 'falecido' => true, 'ano_obito' => 2019], '2026-10-11T20:00:00Z');
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['resumo']['idade'])->toBeNull()->and($ficha['obitos'])->toHaveCount(1);
+});
+
+it('expõe a ficha pelo endpoint sem consultar origens e mantém todos os bens da PF', function () {
+    $quadro = Investigacao::create(['user_id' => $this->user->id, 'nome' => 'Teste', 'alvo_documento' => $this->cliente->documento]);
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['status' => 'REGULAR'], '2026-10-11T20:00:00Z');
+    for ($id = 0; $id < 25; $id++) {
+        BemEncontrado::create(['user_id' => $this->user->id, 'cliente_id' => $this->cliente->id,
+            'alvo_documento' => $this->cliente->documento, 'alvo_tipo' => 'cliente', 'tipo' => 'empresa',
+            'identificador' => (string) $id, 'confianca' => 'INDICIO', 'fonte' => 'participacao_societaria', 'consultado_em' => now()]);
+    }
+    $this->actingAs($this->user)->getJson('/app/investigacao/'.$quadro->id.'/informacoes?documento='.$this->cliente->documento)
+        ->assertOk()->assertJsonPath('ficha_pessoa.cpf.situacao', 'Regular')->assertJsonCount(25, 'bens');
+    Http::assertNothingSent();
+    expect(ConsultaResultado::count())->toBe(1);
+    $this->actingAs(User::factory()->create(['is_admin' => true]))
+        ->getJson('/app/investigacao/'.$quadro->id.'/informacoes?documento='.$this->cliente->documento)->assertNotFound();
+});
+
+it('preserva sucesso e falha independentes no mesmo lote parcialmente concluído', function () {
+    $resultado = respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', [], '2026-10-11T20:00:00Z', 'erro');
+    $resultado->lote->update(['fontes_selecionadas' => ['cadastro_pf', 'renda_presumida']]);
+    $resultado->update(['resultado_dados' => [
+        'cadastro_pf' => ['status' => 'REGULAR', 'status_consulta' => 'SUCESSO'],
+        'renda_presumida' => ['status_consulta' => 'INDISPONIVEL'],
+        '_fontes_meta' => ['cadastro_pf' => ['status' => 'sucesso'], 'renda_presumida' => ['status' => 'fatal']],
+    ]]);
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['cpf']['situacao'])->toBe('Regular')->and($ficha['renda']['estado'])->toBe('Consulta indisponível')
+        ->and($ficha['historico'])->toHaveCount(2);
+});
+
+it('não ressuscita comprovante excluído nem oferece arquivo ausente ou código como URL', function () {
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['status' => 'REGULAR',
+        'comprovante' => 'codigo-de-controle', 'comprovante_arquivo' => 'comprovantes/'.$this->user->id.'/ausente.pdf'], '2026-10-10T20:00:00Z');
+    $service = app(FichaPessoa::class);
+    expect($service->paraDocumento($this->user->id, $this->cliente->documento)['cpf']['comprovante_url'])->toBeNull();
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['status' => 'REGULAR',
+        'comprovante' => 'https://example.test/prova.pdf', 'comprovante_excluido_em' => '2026-10-11T20:00:00Z'], '2026-10-11T20:00:00Z');
+    $ficha = $service->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['cpf']['comprovante_url'])->toBeNull()->and($ficha['cpf']['comprovante_estado'])->toBe('Comprovante excluído do acervo');
+});
+
+it('não substitui uma situação ausente do CPF pelo indicador positivo ou negativo', function (string $status) {
+    respostaFichaPessoa($this->user, $this->cliente, 'cadastro_pf', ['status' => $status], '2026-10-11T20:00:00Z');
+    $ficha = app(FichaPessoa::class)->paraDocumento($this->user->id, $this->cliente->documento);
+    expect($ficha['cpf']['resultado_rotulo'])->toBe('Situação do CPF não informada')
+        ->and($ficha['cpf']['situacao'])->toBeNull()
+        ->and($ficha['historico'][0]['resultado_rotulo'])->toBe('Situação do CPF não informada');
+})->with([
+    ['Positiva'], ['Positivo'], ['Negativa'], ['Negativo'],
+]);

@@ -142,15 +142,14 @@ class InvestigacaoController extends Controller
      */
     private const CATALOGO_FORA_DO_CANVAS = ['busca_cpf_por_nome'];
 
+    /*
+     * 🔴 A ORDEM é a lista do drawer, de cima para baixo (2026-10-08), e segue a sequência em que se
+     * investiga: QUEM É (ficha, contatos, cadastro de bureau) → COM QUEM SE LIGA (sociedades) →
+     * REGISTRO DA EMPRESA (IE, Junta) → CRÉDITO E RENDA → PATRIMÔNIO (imóveis, rural, União,
+     * veículos, valores a receber, marcas). A prévia de próximos passos pega as 4 primeiras que se
+     * aplicam — crédito sai dela (`na_previa`), para não tomar o lugar do patrimônio.
+     */
     private const EXPANSOES = [
-        'investigativa_cpf' => [
-            // ⚠️ Gêmeo do rótulo em `consultas.fonte_nome.investigativa_cpf` — mudou lá, muda aqui.
-            // Duas telas com nomes diferentes para a MESMA fonte é o usuário achando que comprou
-            // coisas distintas; foi por isso que o nome antigo ("Fonte Investigativa") saiu.
-            'titulo' => 'Contatos, endereços e parentes pelo CPF',
-            'explica' => 'Busca endereços, telefones, filiação, parentes e e-mails associados ao CPF. É fonte de descoberta sem fé pública.',
-            'tipos' => ['PF'],
-        ],
         'cadastro' => [
             'titulo' => 'Ficha cadastral e QSA brasileiro',
             'explica' => 'Razão social, situação cadastral e, quando publicado pela RFB, o quadro societário brasileiro. A consulta usa a Minha Receita e é gratuita; entidades domiciliadas no exterior podem ter ficha ativa e QSA vazio.',
@@ -170,6 +169,25 @@ class InvestigacaoController extends Controller
         // ANO do óbito (exigindo data de nascimento), não a data. A `certidao_obito` NÃO entra
         // como fixa porque custa emolumento de cartório (R$ 29,50 a R$ 234,56 conforme a UF) —
         // fonte fixa é a que se liga sem pensar, e essa não é.
+        'investigativa_cpf' => [
+            // ⚠️ Gêmeo do rótulo em `consultas.fonte_nome.investigativa_cpf` — mudou lá, muda aqui.
+            // Duas telas com nomes diferentes para a MESMA fonte é o usuário achando que comprou
+            // coisas distintas; foi por isso que o nome antigo ("Fonte Investigativa") saiu.
+            'titulo' => 'Contatos, endereços e parentes pelo CPF',
+            'explica' => 'Busca endereços, telefones, filiação, parentes e e-mails associados ao CPF. É fonte de descoberta sem fé pública.',
+            'tipos' => ['PF'],
+        ],
+        // Bureau de crédito pela Sollos (2026-10-07): ao lado da ficha investigativa porque responde a
+        // mesma pergunta (onde a pessoa ou empresa está), por base licenciada. Sensível como as de
+        // crédito abaixo.
+        'cadastro_quod' => [
+            'titulo' => 'Cadastro no bureau Quod',
+            'explica' => 'Nome, nascimento ou abertura, situação do documento, endereços e telefones, com a data em que a base '
+                .'viu cada um. Base privada de crédito, sem fé pública.',
+            'tipos' => ['PF', 'PJ'],
+            'avaliar_aplicabilidade' => true,
+            'na_previa' => false,
+        ],
         'participacao_societaria' => [
             'titulo' => 'Em que empresas é sócio',
             'explica' => 'Empresas em que o documento é ou foi sócio, com data de entrada. Vem do dump mensal da Receita — por isso é indício, não prova.',
@@ -188,6 +206,34 @@ class InvestigacaoController extends Controller
             // O contrato da própria fonte conhece a cobertura SP-only. Fora dela, a oferta segue
             // visível para explicar a limitação, mas não ganha controle clicável.
             'avaliar_aplicabilidade' => true,
+        ],
+        // Bureau de crédito pela Sollos (2026-10-07). Sensíveis: o painel pede a finalidade antes de
+        // cobrar (`sensivel` vem do catálogo) e o 1º depósito é cobrado pelo `aplicavelPara()` da
+        // fonte — por isso `avaliar_aplicabilidade`. O `explica` diz o limite de cada uma ANTES do
+        // clique: score é estimativa, Quod é cadastro de bureau, renda não cobre todo CPF.
+        'credito_score_pf' => [
+            'titulo' => 'Score e negativações (Boa Vista/SCPC)',
+            'explica' => 'Score de crédito do CPF (estimativa da origem) e as negativações em bureau: credor, data e valor. '
+                .'Base privada — não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+            'tipos' => ['PF'],
+            'avaliar_aplicabilidade' => true,
+            'na_previa' => false,
+        ],
+        'credito_score_pj' => [
+            'titulo' => 'Score e negativações (Boa Vista/SCPC)',
+            'explica' => 'Score de crédito do CNPJ (estimativa da origem) e as negativações em bureau: credor, data e valor. '
+                .'Não traz protestos. Base privada — não substitui a consulta formal ao SPC/Serasa/Boa Vista.',
+            'tipos' => ['PJ'],
+            'avaliar_aplicabilidade' => true,
+            'na_previa' => false,
+        ],
+        'renda_presumida' => [
+            'titulo' => 'Estimativa de renda e classe econômica',
+            'explica' => 'Renda presumida, renda familiar, classe econômica e profissão (estimativa da origem, não comprova renda). '
+                .'Nem todo CPF tem renda na base: quando não tem, volta sem informação e é cobrada.',
+            'tipos' => ['PF'],
+            'avaliar_aplicabilidade' => true,
+            'na_previa' => false,
         ],
         // Patrimônio é à la carte também dentro do canvas. Agrupar estas fontes num pack escondia
         // qual base seria consultada e obrigava o usuário a comprar todas de uma vez.
@@ -210,24 +256,14 @@ class InvestigacaoController extends Controller
             'explica' => 'Documento oficial assinado pelo cartório, com fé pública, para escritura, financiamento e processo. Exige matrícula, UF, município e número do cartório.',
             'tipos' => ['PF', 'PJ'],
         ],
-        'spu_dados_imoveis' => [
-            'titulo' => 'Imóveis da União (SPU)',
-            'explica' => 'Terrenos de marinha, ocupações e aforamentos vinculados ao documento. O vínculo com a SPU não prova propriedade.',
-            'tipos' => ['PF', 'PJ'],
-        ],
         'sigef_parcelas' => [
             'titulo' => 'Parcelas rurais (INCRA/SIGEF)',
             'explica' => 'Parcelas rurais georreferenciadas e certificadas em nome do detentor. Certificação não prova titularidade no cartório.',
             'tipos' => ['PF', 'PJ'],
         ],
-        'inpi_marcas_titular' => [
-            'titulo' => 'Marcas no INPI',
-            'explica' => 'Marcas registradas ou em exame vinculadas ao titular. A primeira página é consultada e páginas adicionais são cobradas à parte.',
-            'tipos' => ['PF', 'PJ'],
-        ],
-        'bcb_valores_receber' => [
-            'titulo' => 'Valores a receber (Banco Central)',
-            'explica' => 'Informa se existem valores a receber; não revela o saldo, a instituição nem conta bancária.',
+        'spu_dados_imoveis' => [
+            'titulo' => 'Imóveis da União (SPU)',
+            'explica' => 'Terrenos de marinha, ocupações e aforamentos vinculados ao documento. O vínculo com a SPU não prova propriedade.',
             'tipos' => ['PF', 'PJ'],
         ],
         // Único bem MÓVEL do drawer — todo o resto aqui é imóvel, marca, cota ou crédito. O
@@ -238,6 +274,16 @@ class InvestigacaoController extends Controller
             'titulo' => 'Veículos no nome (nacional)',
             'explica' => 'Veículos relacionados ao CPF/CNPJ no país inteiro, com placa, chassi e município. '
                 .'A base é anual e não informa data de aquisição — aponta o vínculo, não prova propriedade atual.',
+            'tipos' => ['PF', 'PJ'],
+        ],
+        'bcb_valores_receber' => [
+            'titulo' => 'Valores a receber (Banco Central)',
+            'explica' => 'Informa se existem valores a receber; não revela o saldo, a instituição nem conta bancária.',
+            'tipos' => ['PF', 'PJ'],
+        ],
+        'inpi_marcas_titular' => [
+            'titulo' => 'Marcas no INPI',
+            'explica' => 'Marcas registradas ou em exame vinculadas ao titular. A primeira página é consultada e páginas adicionais são cobradas à parte.',
             'tipos' => ['PF', 'PJ'],
         ],
     ];
@@ -905,7 +951,8 @@ class InvestigacaoController extends Controller
         $passos = [];
 
         foreach (self::EXPANSOES as $chave => $meta) {
-            if (count($passos) >= 4 || ! in_array($tipoPessoa, $meta['tipos'], true) || ! $catalogo->has($chave)) {
+            if (count($passos) >= 4 || ($meta['na_previa'] ?? true) === false
+                || ! in_array($tipoPessoa, $meta['tipos'], true) || ! $catalogo->has($chave)) {
                 continue;
             }
 
@@ -914,6 +961,7 @@ class InvestigacaoController extends Controller
             $passos[] = [
                 'chave' => $chave,
                 'titulo' => $meta['titulo'],
+                'cap_gratuito' => $fonte['cap_gratuito'] ?? null,
                 'preco' => (float) $fonte['preco'],
                 'preco_cheio' => (float) ($fonte['preco_cheio'] ?? $fonte['preco']),
                 'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
@@ -3002,6 +3050,7 @@ class InvestigacaoController extends Controller
                 // transporta o contrato; os painéis pesquisáveis continuam sendo os partials
                 // canônicos, sem copiar município, UF, preço ou data de medição para o JS.
                 'coberturas' => $coberturas,
+                'cap_gratuito' => $fonte['cap_gratuito'] ?? null,
                 'preco' => (float) $fonte['preco'],
                 'preco_cheio' => (float) ($fonte['preco_cheio'] ?? $fonte['preco']),
                 'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
@@ -3145,6 +3194,7 @@ class InvestigacaoController extends Controller
                     'chave' => $chave,
                     'nome' => (string) $fonte['nome'],
                     'descricao' => (string) ($fonte['descricao'] ?? ''),
+                    'cap_gratuito' => $fonte['cap_gratuito'] ?? null,
                     'preco' => (float) $fonte['preco'],
                     'preco_cheio' => (float) ($fonte['preco_cheio'] ?? $fonte['preco']),
                     'preco_a_partir_de' => (bool) $fonte['preco_a_partir_de'],
@@ -3552,9 +3602,9 @@ class InvestigacaoController extends Controller
             'documento' => 'required|string|max:20',
             'nome' => 'nullable|string|max:255',
             'nome_fantasia' => 'nullable|string|max:255',
-            'telefone' => 'nullable|string|max:20',
+            'telefone' => ['nullable', 'string', 'max:20', new \App\Rules\TelefoneBr],
             'email' => 'nullable|email|max:255',
-            'cep' => 'nullable|string|max:9',
+            'cep' => ['nullable', 'string', 'regex:/^\d{5}-?\d{3}$/'],
             'endereco' => 'nullable|string|max:255',
             'numero' => 'nullable|string|max:20',
             'complemento' => 'nullable|string|max:100',
@@ -3564,6 +3614,7 @@ class InvestigacaoController extends Controller
             'birthdate' => ['nullable', 'string', \App\Support\DataInformada::regra('Data de nascimento')],
             'nome_mae' => 'nullable|string|max:200',
             'uf_nascimento' => ['nullable', 'string', \App\Support\Uf::regra()],
+            'uf_nascimento_origem' => ['sometimes', 'required', \Illuminate\Validation\Rule::in(['manual', 'endereco_confirmado'])],
         ]);
 
         $documento = preg_replace('/[^0-9]/', '', (string) $validated['documento']) ?? '';

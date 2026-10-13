@@ -751,7 +751,7 @@ it('prioriza a rede relacional, separa imóveis e apresenta os dados úteis da m
     expect(\App\Support\NomeFonte::de('pesquisaPreviaBens'))
         ->toBe('Pesquisa Previa Bens')
         ->and(\App\Support\NomeFonte::de('pesquisa_previa_bens'))
-        ->toBe('Imóveis do titular — busca por CPF/CNPJ (ONR)')
+        ->toBe('Pesquisa de matrículas por CPF/CNPJ (ONR)')
         ->and($javascript)
         // ⚠️ Sem o NÚMERO da versão: ele sobe a cada mudança de anatomia (9 → 10 → 11) e prender o
         // literal aqui só produz um teste que quebra a cada refinamento de layout. O que precisa
@@ -1264,7 +1264,7 @@ it('projeta a matrícula encontrada pela ONR e a desenha como imóvel-indício n
         ->and($imovel['bem']['vinculo_rotulo'])->toBe('Vínculo não informado')
         ->and($imovel['bem']['confianca_rotulo'])->toBe('Indício')
         ->and($imovel['bem']['confianca_cor'])->toBe('#57534e')
-        ->and($imovel['bem']['fonte_rotulo'])->toBe('Imóveis do titular — busca por CPF/CNPJ (ONR)')
+        ->and($imovel['bem']['fonte_rotulo'])->toBe('Pesquisa de matrículas por CPF/CNPJ (ONR)')
         ->and($grafo['arestas'])->toHaveCount(1);
 });
 
@@ -3395,6 +3395,52 @@ it('sugere razão oficial no formulário de guardar e mantém digitação como f
         ->toContain('data-inv-guardar-nome');
 });
 
+it('oferece no drawer as consultas de crédito e renda, com finalidade e preço do catálogo', function () {
+    // Bureau de crédito pela Sollos (2026-10-07): score, Quod e renda ficam FIXOS no drawer, como os
+    // patrimoniais. Preço, gate do 1º depósito e a exigência de finalidade vêm do catálogo — o
+    // canvas não reescreve nada disso.
+    config()->set('consultas.sollos_ativo', true);
+    config()->set('consultas.providers.sollos.token', 'sk_teste');
+    $user = usuarioInvestigacao();
+    $investigacao = Investigacao::create([
+        'user_id' => $user->id,
+        'nome' => 'Crédito',
+        'alvo_documento' => '19131243000197',
+    ]);
+
+    $chaves = fn (string $doc) => collect($this->actingAs($user)
+        ->getJson('/app/investigacao/'.$investigacao->id.'/acoes?documento='.$doc)
+        ->assertOk()
+        ->json('expansoes'))->keyBy(fn (array $acao) => $acao['chaves'][0] ?? '');
+
+    $pj = $chaves('19131243000197');
+    $pf = $chaves('08403652178');
+
+    foreach (['credito_score_pj', 'cadastro_quod'] as $fonte) {
+        expect($pj->get($fonte))->not->toBeNull("{$fonte} fora do drawer PJ")
+            ->and($pj->get($fonte)['tipo'])->toBe('fonte')
+            ->and($pj->get($fonte)['sensivel'])->toBeTrue()
+            ->and((float) $pj->get($fonte)['preco'])->toBeGreaterThan(0);
+    }
+    foreach (['credito_score_pf', 'cadastro_quod', 'renda_presumida'] as $fonte) {
+        expect($pf->get($fonte))->not->toBeNull("{$fonte} fora do drawer PF")
+            ->and($pf->get($fonte)['sensivel'])->toBeTrue();
+    }
+
+    // Ordem do drawer: quem é → sociedades → crédito e renda → patrimônio.
+    $posPf = $pf->keys()->flip();
+    expect($posPf['cadastro_pf'])->toBeLessThan($posPf['cadastro_quod'])
+        ->and($posPf['cadastro_quod'])->toBeLessThan($posPf['participacao_societaria'])
+        ->and($posPf['participacao_societaria'])->toBeLessThan($posPf['credito_score_pf'])
+        ->and($posPf['credito_score_pf'])->toBeLessThan($posPf['renda_presumida'])
+        ->and($posPf['renda_presumida'])->toBeLessThan($posPf['pesquisa_previa_bens']);
+
+    // Cada uma só no tipo de pessoa que aceita.
+    expect($pj->has('credito_score_pf'))->toBeFalse()
+        ->and($pj->has('renda_presumida'))->toBeFalse()
+        ->and($pf->has('credito_score_pj'))->toBeFalse();
+});
+
 it('oferece cinco buscas patrimoniais e dois documentos registrais à la carte', function () {
     $user = usuarioInvestigacao();
     $investigacao = Investigacao::create([
@@ -4480,6 +4526,7 @@ it('recusa fonte fora do catálogo e o excesso de fontes opcionais', function ()
             // as consultas padrão do drawer, não fontes "adicionais"), então deixá-las aqui derruba
             // a contagem abaixo do teto e o 422 nunca acontece. Fonte nova no drawer entra aqui.
             'historico_veicular',
+            'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida',
         ], true))
         ->take(41)
         ->values()
@@ -4671,6 +4718,93 @@ it('mantém a empresa sem QSA publicado e avisa que a sociedade não foi conferi
 
     expect($no)->not->toBeNull()
         ->and($no['meta']['conferencia_qsa'])->toContain('Não conferida');
+});
+
+it('mostra no card da pessoa o CPF cancelado e a renda presumida de consultas independentes', function () {
+    $user = usuarioInvestigacao();
+    redeComSocioMascaradoDaRaiz($user);
+    $participante = Participante::where('documento', '08403652178')->firstOrFail();
+
+    resultadoDeConsultaNoCanvas($user, $participante, null, [
+        'cadastro_pf' => ['situacao_cadastral' => 'CANCELADA', 'falecido' => false, 'ano_obito' => null],
+    ]);
+    resultadoDeConsultaNoCanvas($user, $participante, null, [
+        'renda_presumida' => [
+            'status' => 'Positiva', 'renda_presumida' => 'R$ 2.784,00',
+            'renda_familiar' => 'R$ 2.784,00', 'classe_economica' => 'D', 'fonte_renda' => 'AUTÔNOMO',
+        ],
+    ]);
+    // A ficha agregada não pode substituir a situação da Receita, nem outra conta a renda.
+    resultadoDeConsultaNoCanvas($user, $participante, null, [
+        'investigativa_cpf' => ['status' => 'Positiva', 'status_receita' => 'SUSPENSA'],
+    ]);
+    $outro = usuarioInvestigacao();
+    $outroParticipante = Participante::create([
+        'user_id' => $outro->id, 'cliente_id' => donoTeste($outro->id),
+        'documento' => $participante->documento, 'razao_social' => 'Outra conta', 'tipo_pessoa' => 'PF',
+    ]);
+    resultadoDeConsultaNoCanvas($outro, $outroParticipante, null, [
+        'renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 99.999,00'],
+    ]);
+
+    $raiz = collect(app(GrafoService::class)->derivarInvestigacao($user->id, investigacaoDaRede($user))['nos'])
+        ->firstWhere('id', 'pf_08403652178');
+
+    expect($raiz['meta']['situacao_cpf'])->toBe('Cancelado')
+        ->and($raiz['meta']['renda_presumida'])->toBe('R$ 2.784,00')
+        ->and($raiz['meta']['renda_familiar'])->toBe('R$ 2.784,00')
+        ->and($raiz['meta']['classe_economica'])->toBe('D')
+        ->and($raiz['cpf_origem'])->toBe('Receita Federal')
+        ->and($raiz['cpf_observacao'])->toContain('não indica')
+        ->and($raiz['renda_observacao'])->toContain('sem comprovação')
+        ->and($raiz)->not->toHaveKey('falecido');
+});
+
+it('mostra CPF e renda já consultados também na pessoa desenhada além da profundidade', function () {
+    $user = usuarioInvestigacao();
+    redeComSocioMascaradoDaRaiz($user);
+    $raiz = Participante::where('documento', '08403652178')->firstOrFail();
+    $parente = Participante::create([
+        'user_id' => $user->id, 'cliente_id' => donoTeste($user->id),
+        'documento' => '52998224725', 'razao_social' => 'PARENTE TESTE',
+    ]);
+    resultadoDeConsultaNoCanvas($user, $raiz, null, [
+        'investigativa_cpf' => [
+            'status' => 'Positiva',
+            'parentes' => [['cpf' => $parente->documento, 'nome' => 'PARENTE TESTE', 'parentesco' => 'Irmão']],
+        ],
+    ]);
+    resultadoDeConsultaNoCanvas($user, $parente, null, [
+        'cadastro_pf' => ['situacao_cadastral' => 'SUSPENSA'],
+        'renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 3.000,00'],
+    ]);
+
+    $grafo = app(GrafoService::class)->derivarLocal($user->id, $raiz->documento, 0);
+    $no = collect($grafo['nos'])->firstWhere('id', 'pf_'.$parente->documento);
+
+    expect($no['nivel'])->toBe(1)
+        ->and($no['meta']['situacao_cpf'])->toBe('Suspenso')
+        ->and($no['meta']['renda_presumida'])->toBe('R$ 3.000,00');
+});
+
+it('usa a última resposta de renda sem transformar falta de cobertura em renda zero', function () {
+    $user = usuarioInvestigacao();
+    redeComSocioMascaradoDaRaiz($user);
+    $participante = Participante::where('documento', '08403652178')->firstOrFail();
+    resultadoDeConsultaNoCanvas($user, $participante, null, [
+        'renda_presumida' => ['status' => 'Positiva', 'renda_presumida' => 'R$ 5.000,00', 'classe_economica' => 'C'],
+    ])->update(['consultado_em' => now()->subDay()]);
+    resultadoDeConsultaNoCanvas($user, $participante, null, [
+        'renda_presumida' => ['status' => 'Negativa', 'nada_consta' => true],
+        'cadastro_pf' => ['status' => 'INDETERMINADO'],
+    ]);
+
+    $raiz = collect(app(GrafoService::class)->derivarInvestigacao($user->id, investigacaoDaRede($user))['nos'])
+        ->firstWhere('id', 'pf_08403652178');
+
+    expect($raiz['meta']['renda_presumida'])->toBe('Sem informação')
+        ->and($raiz['meta'])->not->toHaveKey('classe_economica')
+        ->and($raiz['meta'])->not->toHaveKey('situacao_cpf');
 });
 
 // ── Óbito ────────────────────────────────────────────────────────────────────

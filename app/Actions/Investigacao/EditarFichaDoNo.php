@@ -5,8 +5,10 @@ namespace App\Actions\Investigacao;
 use App\Models\Cliente;
 use App\Models\Participante;
 use App\Services\Consultas\NomeOficialNaFicha;
+use App\Services\Investigacao\FichaPessoa;
 use App\Services\PrivCpfDataService;
 use App\Support\Documento;
+use App\Support\Uf;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -34,6 +36,7 @@ class EditarFichaDoNo
     public function __construct(
         private readonly NomeOficialNaFicha $nomes,
         private readonly PrivCpfDataService $identidadesPf,
+        private readonly FichaPessoa $pessoas,
     ) {}
 
     /**
@@ -59,8 +62,28 @@ class EditarFichaDoNo
 
         $pf = strlen($documento) === 11;
         $nome = trim((string) ($dados['nome'] ?? ''));
+        $nascimento = null;
+        if (array_key_exists('uf_nascimento_origem', $dados) || filled($dados['uf_nascimento'] ?? null)) {
+            if (! $pf || ! Uf::valida($dados['uf_nascimento'] ?? null)) {
+                throw ValidationException::withMessages(['uf_nascimento' => 'Selecione uma UF de nascimento válida para este CPF.']);
+            }
+            $uf = Uf::normalizar($dados['uf_nascimento']);
+            $origem = $dados['uf_nascimento_origem'] ?? 'manual';
+            if (! in_array($origem, ['manual', 'endereco_confirmado'], true)) {
+                throw ValidationException::withMessages(['uf_nascimento_origem' => 'Escolha manualmente ou selecione uma UF deduzida dos endereços.']);
+            }
+            $pistas = $origem === 'endereco_confirmado'
+                ? array_values(array_filter($this->pessoas->paraDocumento($userId, $documento)['localizacao'], fn ($local) => $local['uf'] === $uf))
+                : [];
+            if ($origem === 'endereco_confirmado' && $pistas === []) {
+                throw ValidationException::withMessages(['uf_nascimento' => 'Essa UF não está nos endereços atuais. Informe-a manualmente ou escolha outra pista.']);
+            }
+            $nascimento = ['uf' => $uf, 'origem' => $origem, 'informado_por' => $userId,
+                'informado_em' => now()->toIso8601String(), 'enderecos' => $pistas];
+            $dados['uf_nascimento'] = $uf;
+        }
 
-        DB::transaction(function () use ($fichas, $dados, $nome, $pf): void {
+        DB::transaction(function () use ($fichas, $dados, $nome, $pf, $nascimento): void {
             foreach ($fichas as $ficha) {
                 if ($nome !== '') {
                     $this->nomes->definirManual($ficha, $nome);
@@ -80,6 +103,12 @@ class EditarFichaDoNo
                 // Participante não tem coluna de e-mail.
                 if ($ficha instanceof Cliente && array_key_exists('email', $dados)) {
                     $ficha->email = $dados['email'];
+                }
+
+                if ($nascimento !== null) {
+                    $ref = $ficha->origem_ref ?? [];
+                    $ref['identidade']['uf_nascimento'] = $nascimento;
+                    $ficha->origem_ref = $ref;
                 }
 
                 $ficha->save();

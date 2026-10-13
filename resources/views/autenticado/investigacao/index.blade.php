@@ -144,7 +144,7 @@
    18/20px branco, X de 44px com borda. O ícone de contexto fica, em placa translúcida. */
 .invl-modal-nome-topo {
     display: flex; align-items: flex-start; gap: 12px; padding: 16px;
-    background: var(--ui-action, #1e4679);
+    background: var(--ui-action-solido, #1e4679);
 }
 .invl-modal-nome-icone {
     display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
@@ -190,7 +190,7 @@
 .invl-modal-nome-opcao-explica { display: block; margin-top: 3px; color: var(--ui-text-muted); font-size: 14px; line-height: 1.4; }
 .invl-modal-nome-opcao-check {
     display: none; position: absolute; top: 10px; right: 10px; width: 19px; height: 19px;
-    align-items: center; justify-content: center; color: #fff; background: var(--ui-action);
+    align-items: center; justify-content: center; color: #fff; background: var(--ui-action-solido);
     border-radius: 999px; font-size: 14px; font-weight: 800;
 }
 .invl-modal-nome-opcao.is-escolhido { border-width: 2px; padding: 10px 34px 10px 10px; box-shadow: 0 0 0 3px rgba(30,70,121,.09); }
@@ -220,8 +220,8 @@
 .invl-modal-nome-btn:disabled { opacity: .45; cursor: not-allowed; }
 .invl-modal-nome-btn-cancelar { color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border); }
 .invl-modal-nome-btn-cancelar:hover { color: var(--ui-text); background: var(--ui-surface-strong); border-color: var(--ui-border-strong); }
-.invl-modal-nome-btn-confirmar { min-width: 185px; color: #fff; background: var(--ui-action); border: 1px solid var(--ui-action); }
-.invl-modal-nome-btn-confirmar:hover:not(:disabled) { background: var(--ui-action); }
+.invl-modal-nome-btn-confirmar { min-width: 185px; color: #fff; background: var(--ui-action-solido); border: 1px solid var(--ui-action); }
+.invl-modal-nome-btn-confirmar:hover:not(:disabled) { background: var(--ui-action-solido); }
 @media (max-width: 560px) {
     .invl-modal-nome-acoes { flex-direction: column-reverse; }
     .invl-modal-nome-btn { width: 100%; min-height: 46px; }
@@ -744,7 +744,7 @@
 /* Faixa navy como todo modal; o destrutivo fica na placa vermelha do ícone e no botão. */
 .invl-modal-topo {
     display: flex; align-items: flex-start; gap: 12px;
-    padding: 16px; background: var(--ui-action, #1e4679);
+    padding: 16px; background: var(--ui-action-solido, #1e4679);
 }
 .invl-modal-icone {
     flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
@@ -811,8 +811,8 @@
 .invl-modal-btn:disabled { opacity: .5; cursor: not-allowed; }
 .invl-modal-btn-excluir { background: var(--ui-surface); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text); }
 .invl-modal-btn-excluir:hover:not(:disabled) { background: var(--ui-surface-strong); color: #fff; }
-.invl-modal-btn-manter { background: var(--ui-action); border: 1px solid var(--ui-action); color: #fff; }
-.invl-modal-btn-manter:hover { background: var(--ui-action); }
+.invl-modal-btn-manter { background: var(--ui-action-solido); border: 1px solid var(--ui-action); color: #fff; }
+.invl-modal-btn-manter:hover { background: var(--ui-action-solido); }
 /* Giro do estado "Excluindo…": a exclusão passa por uma ida ao servidor, e sem sinal de
    movimento o segundo clique parece a única saída. */
 .invl-modal-giro {
@@ -1555,7 +1555,7 @@
                     class="invl-modal-nome-x"><svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
 
-        <div class="invl-modal-nome-corpo">
+        <div class="invl-modal-nome-corpo" data-mp-corpo>
             {{-- Identidade primeiro: é o que o usuário confere antes de decidir. --}}
             <div class="invl-modal-nome-alvo">
                 {{-- Entrada PRÓPRIA do modal, só quando ele foi aberto por uma porta do "Comece
@@ -1712,7 +1712,7 @@
      `investigacao.js`, como no resto desta tela. Tokens visuais são os mesmos. --}}
 <div id="modal-excluir-investigacao" class="invl-modal fixed inset-0 z-50 hidden items-center justify-center px-4"
      style="background-color: rgba(15,23,42,0.55)">
-    <div class="invl-modal-cartao" role="dialog" aria-modal="true"
+    <div class="invl-modal-cartao" data-mp-corpo role="dialog" aria-modal="true"
          aria-labelledby="modal-excluir-investigacao-titulo"
          aria-describedby="modal-excluir-investigacao-perde">
 

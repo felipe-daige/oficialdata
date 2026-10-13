@@ -304,7 +304,7 @@ it('desenha TODAS as buscas de telefone pagas do alvo, nao so a mais recente', f
     // documento: ficar na mais recente engoliria duas consultas PAGAS sem dizer nada na tela.
     // Medido em produção 2026-09-04 no cliente 512, que tinha exatamente este cenário.
     foreach ([
-        ['67999844366', '78738733153'],
+        ['67991234567', '78738733153'],
         ['67993254105', '01340960109'],
         ['67996725360', '58046100153'],
     ] as [$telefone, $titular]) {

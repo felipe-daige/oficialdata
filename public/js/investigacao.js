@@ -147,6 +147,18 @@
             + preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
 
+    function cotaGratuitaHtml(item) {
+        var cap = item.cap_gratuito;
+        if (!cap) { return ''; }
+        var esgotada = cap.restantes <= 0;
+        return '<span class="inv-cota-gratuita" style="display:inline-flex;align-items:center;font-size:14px;line-height:1.5;'
+            + 'font-weight:600;padding:3px 9px;border-radius:999px;background-color:'
+            + (esgotada ? '#fffbeb;color:#92400e;border:1px solid #fde68a' : '#eff6ff;color:#1e40af;border:1px solid #bfdbfe') + '"'
+            + ' title="' + esc(cap.restantes) + ' consultas restantes. Cota compartilhada entre consultas gratuitas até o primeiro depósito confirmado.">'
+            + esc(cap.usados) + ' de ' + esc(cap.limite) + ' usadas'
+            + (esgotada ? ' · limite atingido' : '') + '</span>';
+    }
+
     function precoPlanoHtml(item) {
         item = item || {};
         var preco = Number(item.preco || 0);
@@ -1854,7 +1866,7 @@
 
         // Régua de texto da miniatura: um canvas só para todas as medidas — o contexto guarda a
         // fonte entre chamadas, e criar um por rótulo custaria mais que o desenho inteiro.
-        var FAMILIA_MINI = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+        var FAMILIA_MINI = 'Inter, ui-sans-serif, system-ui, sans-serif';
         var reguaMini = null;
 
         function medirMini(texto, tamanho, peso) {
@@ -3524,6 +3536,9 @@
                     if (st.modoDrawer === 'informacoes' && noAnterior.estado === 'consulta'
                         && noAnterior.consulta && noAnterior.consulta.hub) {
                         abrirDrawerHubConsultas(noAnterior);
+                    } else if (st.modoDrawer === 'informacoes' && noAnterior.tipo_pessoa === 'PF'
+                        && noAnterior.documento && !drawer.hidden) {
+                        abrirQuadroInformacoes(noAnterior);
                     }
                 } else if (marcadosAntes.size > 1) {
                     definirSelecao(Array.from(marcadosAntes).filter(function (id) { return st.porId[id]; }));
@@ -5368,6 +5383,15 @@
             if (no.falecido) {
                 return { cor: '#7f1d1d', rotulo: no.obito_ano ? 'Óbito ' + no.obito_ano : 'Óbito' };
             }
+            if (no.tipo_pessoa === 'PF' && no.meta && no.meta.situacao_cpf) {
+                var situacaoCpf = no.meta.situacao_cpf;
+                return {
+                    cor: situacaoCpf === 'Regular' ? '#166534' : (situacaoCpf === 'Cancelado' || situacaoCpf === 'Nulo' ? '#991b1b' : '#92400e'),
+                    rotulo: 'CPF ' + situacaoCpf.toLocaleLowerCase('pt-BR') + ' · ' + no.cpf_origem,
+                    curto: situacaoCpf === 'Pendente de regularização' ? 'CPF pendente'
+                        : (situacaoCpf === 'Titular falecido' ? 'Óbito' : 'CPF ' + situacaoCpf.toLocaleLowerCase('pt-BR')),
+                };
+            }
             if (no.raiz_provisoria) { return CHIP.provisoria; }
             // A pasta não tem chip: o título já é "Telefones" e o contador já está no subtítulo.
             // Um terceiro rótulo dizendo "Grupo" seria a mesma informação escrita três vezes.
@@ -5612,7 +5636,7 @@
 
             // Óbito primeiro: é o único item da ficha que muda CONTRA QUEM a diligência corre.
             var prioridade = [
-                'obito', 'situacao_cadastral', 'qualificacao', 'capital_social', 'data_entrada',
+                'obito', 'situacao_cpf', 'renda_presumida', 'situacao_cadastral', 'qualificacao', 'capital_social', 'data_entrada',
                 'nome_fantasia', 'porte', 'municipio', 'uf', 'competencia', 'confianca',
             ];
             var meta = no.meta || {};
@@ -5651,6 +5675,9 @@
             }
 
             Object.keys(meta).forEach(function (chave) {
+                // O card destaca a estimativa pessoal; o restante da renda fica na ficha completa.
+                if (no.tipo_pessoa === 'PF'
+                    && ['renda_familiar', 'classe_economica', 'fonte_renda'].indexOf(chave) !== -1) { return; }
                 if (meta[chave] && chaves.indexOf(chave) === -1) { chaves.push(chave); }
             });
 
@@ -5831,9 +5858,13 @@
             var origem = rotuloDasOrigens(no);
             var informacao = no.estado === 'informacao';
             var grupo = ehNoGrupo(no);
+            var statusCpf = no.tipo_pessoa === 'PF' && (no.falecido || (no.meta && no.meta.situacao_cpf));
+            var chipHtml = informacao || grupo ? '' : '<span class="inv-no-chip" style="background-color: '
+                + chip.cor + '" title="' + esc(chip.rotulo) + '">' + esc(chip.curto || chip.rotulo) + '</span>';
 
             el.className = 'inv-no'
                 + (no.estado === 'raiz' || no.raiz_provisoria ? ' is-raiz' : '')
+                + (statusCpf ? ' is-cpf-status' : '')
                 + (no.hipotese ? ' is-hipotese' : '')
                 + (no.estado === 'incompleto' ? ' is-incompleto' : '')
                 + (no.estado === 'bem' ? ' is-bem' : '')
@@ -5886,8 +5917,9 @@
                 + (ehNoVeiculo(no) && no.bem.placa ? htmlPlacaVeiculo(no.bem.placa) : esc(no.rotulo))
                 + '</div>'
                 + (no.sub ? '<span class="inv-no-sub">' + esc(no.sub) + '</span>' : '')
+                + (statusCpf ? chipHtml : '')
                 + '</div>'
-                + (informacao || grupo ? '' : '<span class="inv-no-chip" style="background-color: ' + chip.cor + '" title="' + esc(chip.rotulo) + '">' + esc(chip.curto || chip.rotulo) + '</span>')
+                + (statusCpf ? '' : chipHtml)
                 + '</div>'
                 + (meta.length ? '<div class="inv-no-meta">' + meta.map(function (par) {
                     return '<div class="inv-no-meta-linha"><span class="inv-no-meta-rotulo">' + esc(par[0])
@@ -8030,6 +8062,12 @@
         }
 
         function htmlResumoDrawer(no, fichaItens) {
+            if (no.tipo_pessoa === 'PF' && no.documento && no.estado !== 'incompleto') {
+                return '<div class="inv-pessoa-resumo">'
+                    + linhaDl('CPF', no.sub || no.documento)
+                    + (no.meta && no.meta.obito ? '<p class="inv-pessoa-obito">' + esc(no.meta.obito) + '</p>' : '')
+                    + '<p class="inv-dica" role="status">Carregando a ficha das fontes já consultadas…</p></div>';
+            }
             var linhas = linhasResumoDrawer(no, fichaItens);
 
             if (!linhas.length) { return ''; }
@@ -8042,7 +8080,9 @@
                         + '</span><strong' + (ehValorNumerico(valor) ? ' class="is-num"' : '') + '>'
                         + esc(valor) + '</strong></div>';
                 }).join('')
-                + '</div>';
+                + '</div>'
+                + (no.cpf_observacao ? '<p class="inv-resumo-fonte">' + esc(no.cpf_observacao) + '</p>' : '')
+                + (no.renda_observacao ? '<p class="inv-resumo-fonte">' + esc(no.renda_observacao) + '</p>' : '');
         }
 
         /**
@@ -8661,7 +8701,7 @@
                 html += '<div class="inv-detalhes-grupo" data-inv-ficha-slot hidden></div>';
             }
 
-            if (ligacoes) {
+            if (ligacoes && no.tipo_pessoa !== 'PF') {
                 var contatosOcultos = vizinhos.length - relacoesQuadro.length;
                 html += '<div class="inv-detalhes-grupo">'
                     + grupoDetalhe('Relações no quadro', relacoesQuadro.length,
@@ -9783,13 +9823,201 @@
                     throw new Error(dados.error || 'Não foi possível carregar as informações.');
                 }
 
-                if (!quadro.isConnected || !st.infos[no.id]) { return; }
+                if (!quadro.isConnected || !caixa.isConnected || !st.infos[no.id]) { return; }
                 pintarInformacoes(dados, no.id, caixa);
             } catch (e) {
+                if (!caixa.isConnected) { return; }
                 caixa.innerHTML = '<div class="inv-secao-titulo">Dados no sistema</div>'
-                    + '<p class="inv-erro">' + esc(e.message) + '</p>';
+                    + '<p class="inv-erro">' + esc(e.message) + '</p>'
+                    + '<button class="inv-btn" type="button" data-inv-reler-ficha>Tentar carregar a ficha novamente</button>';
+                caixa.querySelector('[data-inv-reler-ficha]').addEventListener('click', function () {
+                    carregarInformacoes(no, quadro);
+                });
                 atualizarVinculoInformacoes(no.id);
             }
+        }
+
+        function origemPessoa(fonte) {
+            return '<p class="inv-pessoa-origem">' + esc(fonte.origem || 'Origem não informada')
+                + ' · ' + esc(fonte.consultado_em || 'Sem data de consulta') + '</p>';
+        }
+
+        function acoesEvidenciaPessoa(fonte) {
+            return (fonte.detalhes_url && !fonte.comprovante_url
+                ? '<p class="inv-dica">' + esc(fonte.comprovante_estado || 'Sem comprovante disponível no acervo.') + '</p>' : '')
+                + '<div class="inv-resultado-acoes">'
+                + (fonte.comprovante_url ? '<a class="inv-resultado-acao" href="' + esc(fonte.comprovante_url)
+                    + '" target="_blank" rel="noopener">Ver comprovante</a>' : '')
+                + (fonte.detalhes_url ? '<a class="inv-resultado-acao" href="' + esc(fonte.detalhes_url)
+                    + '" target="_blank" rel="noopener">Abrir resultado completo</a>' : '') + '</div>';
+        }
+
+        function destaqueStatusPessoa(rotulo, contexto) {
+            if (!rotulo) { return ''; }
+            var normalizado = String(rotulo).toLocaleLowerCase('pt-BR');
+            var tom = normalizado.indexOf('cancelado') !== -1 || normalizado.indexOf('nulo') !== -1
+                || normalizado.indexOf('falecido') !== -1 ? 'red'
+                : (normalizado.indexOf('regular') !== -1 && normalizado.indexOf('pendente') === -1 ? 'green' : 'amber');
+            return '<div class="inv-pessoa-status" style="background-color: var(--ui-tint-' + tom + '-bg);'
+                + ' color: var(--ui-tint-' + tom + '-text); border-color: var(--ui-tint-' + tom + '-border)">'
+                + '<strong>' + esc(rotulo) + '</strong>'
+                + (contexto ? '<span>' + esc(contexto) + '</span>' : '') + '</div>';
+        }
+
+        function htmlFichaPessoa(no, ficha, dados) {
+            var cpf = ficha.cpf || {}, privado = ficha.cpf_investigativo || {};
+            var renda = ficha.renda || {}, resumo = ficha.resumo || {};
+            var historia = ficha.historico || [];
+            var localizacao = ficha.localizacao || [];
+            var cadastroPessoa = dados.ficha_editavel || {};
+            var registroNascimento = cadastroPessoa.uf_nascimento_registro || {};
+            var notaNascimento = !cadastroPessoa.uf_nascimento ? (dados.ficha_editavel
+                ? 'Escolha uma UF abaixo para registrar o nascimento.' : 'Guarde esta pessoa no cadastro para informar a UF de nascimento.')
+                : (registroNascimento.origem === 'manual' ? 'Informada manualmente pelo usuário.'
+                    : (registroNascimento.origem === 'endereco_confirmado'
+                        ? 'Selecionada pelo usuário a partir de um endereço.' : 'Informada no cadastro; origem não registrada.'));
+            if (registroNascimento.informado_em_formatado) { notaNascimento += ' ' + registroNascimento.informado_em_formatado; }
+            var ufsEnderecos = localizacao.map(function (local) { return local.uf + ' · ' + local.uf_nome; })
+                .filter(function (valor, indice, valores) { return valores.indexOf(valor) === indice; });
+            var origensEnderecos = localizacao.map(function (local) { return local.origem; })
+                .filter(function (valor, indice, valores) { return valores.indexOf(valor) === indice; });
+            var identidade = (ficha.identidade || []).map(function (fonte) {
+                var corpo = linhaDl('CPF consultado', fonte.estado === 'Não consultado' ? 'Não consultado' : fonte.cpf_consultado || ficha.documento, '')
+                    + linhaDl('CPF retornado', fonte.cpf_retornado || 'Não informado pela fonte', '')
+                    + (fonte.estado !== 'Consultado' ? linhaDl('Consulta', fonte.estado, '') : '')
+                    + (fonte.itens || []).map(function (item) { return linhaDl(item.label, item.valor, ''); }).join('');
+                corpo += localizacao.filter(function (local) { return local.origem === fonte.origem; }).map(function (local) {
+                    return linhaDl('UF deduzida do endereço', local.uf + ' · ' + local.uf_nome,
+                        (local.municipio ? local.municipio + ' · ' : '') + 'Deduzida do endereço informado por esta fonte. Pista para buscar bens; não confirma UF de nascimento.');
+                }).join('');
+                var contatos = fonte.estado === 'Consultado' ? fonte.dados || {} : {};
+                ['enderecos', 'telefones', 'emails'].forEach(function (chave) {
+                    var valores = contatos[chave] || [];
+                    if (valores.length) {
+                        corpo += linhaDl({ enderecos: 'Endereços associados', telefones: 'Telefones associados', emails: 'E-mails associados' }[chave],
+                            valores.map(function (valor) { return typeof valor === 'string' ? valor : valor.numero || valor.telefone || ''; }).filter(Boolean).join(' · '),
+                            'Indícios de base privada; não confirmam residência ou titularidade.');
+                    }
+                });
+                return '<article class="inv-pessoa-fonte"><h3>'
+                    + esc(fonte.chave === 'cadastro_pf' ? 'Receita Federal · fonte oficial' : 'Fonte privada')
+                    + '</h3>' + origemPessoa(fonte)
+                    + (fonte.resultado_rotulo
+                        ? destaqueStatusPessoa(fonte.resultado_rotulo, fonte.chave === 'cadastro_pf'
+                            ? 'Situação informada pela Receita Federal' : 'Situação informada pela Fonte privada') : '')
+                    + (corpo || '<p class="inv-dica">' + esc(fonte.estado === 'Consultado' ? 'Sem informação' : fonte.estado) + '</p>')
+                    + acoesEvidenciaPessoa(fonte) + '</article>';
+            }).join('');
+
+            var fontesCpf = [cpf, privado];
+            var camposCpf = [
+                ['CPF consultado', function (fonte) { return fonte.estado === 'Não consultado' ? 'Não consultado' : fonte.cpf_consultado || ficha.documento; }],
+                ['CPF retornado', function (fonte) { return fonte.cpf_retornado || 'Não informado pela fonte'; }],
+                ['Situação publicada', function (fonte) { return fonte.situacao_publicada || fonte.situacao || (fonte.estado === 'Consultado' ? 'Sem informação' : fonte.estado); }],
+                ['Resultado da consulta', function (fonte) { return fonte.resultado_rotulo || fonte.estado; }],
+                ['Consulta salva', function (fonte) { return fonte.consultado_em || 'Sem data de consulta'; }],
+                ['Data na resposta', function (fonte) { return fonte.data_resposta || 'Não informada'; }],
+            ];
+            var situacao = '<h3 class="inv-secao-titulo">Comparativo por fonte</h3>'
+                + '<table class="inv-cpf-comparativo"><thead><tr><th scope="col">Campo</th>'
+                + '<th scope="col">Receita Federal<span>Fonte oficial</span></th>'
+                + '<th scope="col">Fonte privada</th></tr></thead><tbody>'
+                + camposCpf.map(function (campo) {
+                    return '<tr><th scope="row">' + esc(campo[0]) + '</th>'
+                        + fontesCpf.map(function (fonte) {
+                            var valor = campo[1](fonte);
+                            return '<td' + (/^\d{3}\.\d{3}\.\d{3}-\d{2}$/.test(valor) ? ' class="is-documento"' : '')
+                                + '>' + esc(valor) + '</td>';
+                        }).join('') + '</tr>';
+                }).join('')
+                + '<tr><th scope="row">Evidências</th>' + fontesCpf.map(function (fonte) {
+                    return '<td>' + acoesEvidenciaPessoa(fonte) + '</td>';
+                }).join('') + '</tr></tbody></table>';
+            var explicacoes = {
+                'Regular': 'O CPF está regular no cadastro da Receita; isso não comprova regularidade fiscal.',
+                'Cancelado': 'O CPF está cancelado no cadastro da Receita. Cancelado não confirma falecimento.',
+                'Suspenso': 'O CPF está suspenso no cadastro da Receita; a situação deve ser conferida junto ao órgão.',
+                'Pendente de regularização': 'A Receita informa pendência de regularização do CPF.',
+                'Nulo': 'A Receita informa nulidade da inscrição no CPF.',
+                'Titular falecido': 'A Receita informa óbito do titular neste cadastro.'
+            };
+            if (cpf.situacao) { situacao += '<p class="inv-dica">' + esc(explicacoes[cpf.situacao] || '') + '</p>'; }
+            situacao += '<p class="inv-dica">Ausência de registro de óbito não confirma que a pessoa está viva.</p>';
+
+            var rendaDados = renda.estado === 'Consultado' ? renda.dados || {} : {};
+            var economia = origemPessoa(renda)
+                + '<p class="inv-pessoa-renda"><span>Renda presumida · estimativa</span><strong>'
+                + esc(rendaDados.renda_presumida || (renda.estado === 'Consultado' ? 'Sem informação' : renda.estado)) + '</strong></p>'
+                + (renda.estado === 'Consultado'
+                    ? linhaDl('Renda familiar estimada', rendaDados.renda_familiar || 'Sem informação', '')
+                        + linhaDl('Classe econômica estimada', rendaDados.classe_economica || 'Sem informação', '')
+                        + linhaDl('Fonte da renda informada', rendaDados.fonte_renda || 'Sem informação', '') : '')
+                + '<p class="inv-dica">Estimativas da origem, sem comprovação de renda.</p>'
+                + acoesEvidenciaPessoa(renda);
+
+            var familiares = privado.estado === 'Consultado' ? (privado.dados || {}).parentes || [] : [];
+            var bens = dados.bens || [];
+            var sociedades = bens.filter(function (bem) { return bem.tipo_chave === 'empresa'; });
+            var outrosBens = bens.filter(function (bem) { return bem.tipo_chave !== 'empresa'; });
+            var relacoes = '<p class="inv-dica">Registro oficial descreve o fato publicado; indício orienta a diligência; hipótese depende de confirmação. Apontamento de bem não confirma propriedade.</p>'
+                + grupoDetalhe('Possíveis familiares', familiares.length,
+                    origemPessoa(privado) + (familiares.length ? familiares.map(function (parente) {
+                        return linhaDl(parente.parentesco || 'Parentesco', parente.nome || 'Sem nome informado',
+                            'Indício · ' + (parente.cpf ? formatarCpf(parente.cpf) : 'CPF sem informação'));
+                    }).join('') : '<p class="inv-dica">' + esc(privado.estado === 'Consultado' ? 'Sem informação de familiares na resposta.' : privado.estado) + '</p>'))
+                + grupoDetalhe('Participações societárias', sociedades.length,
+                    sociedades.length ? blocoBens(sociedades, sociedades.length) : '<p class="inv-dica">Sem participações societárias no acervo salvo.</p>')
+                + grupoDetalhe('Bens encontrados', outrosBens.length,
+                    outrosBens.length ? blocoBens(outrosBens, outrosBens.length) : '<p class="inv-dica">Sem bens no acervo salvo; isso não comprova ausência de patrimônio.</p>');
+            var vizinhos = (st.arestasPorNo[no.id] || []).map(function (aresta) {
+                var outro = st.porId[aresta.de === no.id ? aresta.para : aresta.de];
+                if (!outro || (outro.estado === 'informacao' && (st.arestasPorNo[outro.id] || []).length < 2)) { return ''; }
+                return '<button type="button" class="inv-btn inv-pessoa-relacao" data-inv-ver-no="' + esc(outro.id) + '">'
+                    + esc(aresta.rotulo || 'Relação') + ' · ' + esc(identificaVizinho(outro)) + '</button>'
+                    + '<p class="inv-dica">' + esc(aresta.hipotese || aresta.manual ? 'Hipótese declarada'
+                        : aresta.confianca_rotulo || aresta.confianca || 'Origem da relação disponível no mapa') + '</p>';
+            }).filter(Boolean);
+            if (vizinhos.length) { relacoes += grupoDetalhe('Relações no mapa', vizinhos.length, vizinhos.join('')); }
+
+            var evidencias = historia.length ? historia.map(function (fonte) {
+                return '<article class="inv-pessoa-fonte"><h3>' + esc(fonte.titulo) + '</h3>'
+                    + origemPessoa(fonte) + destaqueStatusPessoa(fonte.resultado_rotulo,
+                        'Resultado informado por esta fonte.')
+                    + linhaDl('Consulta', fonte.estado, '')
+                    + acoesEvidenciaPessoa(fonte) + '</article>';
+            }).join('') : '<p class="inv-dica">Não consultado: não há consultas persistidas para este CPF na conta.</p>';
+            if ((dados.certidoes || []).length || (dados.certidoes_pendentes || []).length) {
+                evidencias += grupoDetalhe('Certidões e comprovantes', (dados.certidoes || []).length + (dados.certidoes_pendentes || []).length,
+                    blocoCertidoes(dados.certidoes || [], dados.certidoes_pendentes || []));
+            }
+            var resumoHtml = '<div class="inv-pessoa-resumo">'
+                + linhaDl('CPF', ficha.documento, '')
+                + destaqueStatusPessoa(cpf.situacao ? 'CPF ' + cpf.situacao.toLocaleLowerCase('pt-BR')
+                    : (cpf.estado === 'Consultado' ? cpf.resultado_rotulo || 'Situação do CPF sem informação' : cpf.estado),
+                    cpf.situacao === 'Cancelado' ? 'Receita Federal · cancelamento não confirma falecimento.'
+                        : (cpf.situacao ? 'Situação cadastral na Receita Federal' : 'Resultado da consulta · Receita Federal'))
+                + (no.meta && no.meta.obito ? '<p class="inv-pessoa-obito">' + esc(no.meta.obito) + '</p>' : '')
+                + (ficha.obitos || []).map(function (fonte) { return origemPessoa(fonte) + acoesEvidenciaPessoa(fonte); }).join('')
+                + (ufsEnderecos.length ? linhaDl('UFs deduzidas dos endereços', ufsEnderecos.join(' · '),
+                    origensEnderecos.join(' · ') + ' · pista para buscar bens; não confirma UF de nascimento.') : '')
+                + linhaDl('UF de nascimento', cadastroPessoa.uf_nascimento || 'Não informada',
+                    notaNascimento)
+                + (dados.ficha_editavel ? grupoDetalhe(cadastroPessoa.uf_nascimento ? 'Editar UF de nascimento' : 'Informar UF de nascimento',
+                    null, formularioUfNascimento(cadastroPessoa, no, localizacao)) : '')
+                + (cadastroPessoa.uf ? linhaDl('UF no cadastro', cadastroPessoa.uf, 'Endereço informado no cadastro da pessoa.') : '')
+                + (resumo.idade !== null && resumo.idade !== undefined ? linhaDl('Idade', resumo.idade + ' anos',
+                    'Calculada pelo nascimento.' + (resumo.idade_origem && resumo.idade_origem !== resumo.origem
+                        ? ' ' + resumo.idade_origem + ' · ' + (resumo.idade_consultado_em || 'Sem data') : '')) : '')
+                + (resumo.origem ? origemPessoa(resumo) : '<p class="inv-dica">Identidade sem informação nas consultas salvas.</p>')
+                + (cpf.situacao && (cpf.origem !== resumo.origem || cpf.consultado_em !== resumo.consultado_em) ? origemPessoa(cpf) : '')
+                + '</div>';
+            return resumoHtml + '<div class="inv-detalhes-grupo inv-pessoa-grupos">'
+                + grupoDetalhe('Identidade', (ficha.identidade || []).length, identidade, true)
+                + grupoDetalhe('Situação do CPF', null, situacao, !!ficha.divergencia_cpf)
+                + grupoDetalhe('Renda e perfil econômico', null, economia, true)
+                + grupoDetalhe('Relações e patrimônio', familiares.length + bens.length, relacoes)
+                + grupoDetalhe('Consultas e evidências', historia.length, evidencias)
+                + '</div>';
         }
 
         function pintarInformacoes(dados, noId, caixa) {
@@ -9811,7 +10039,26 @@
 
             pintarFichaEditavel(dados.ficha_editavel || null, noId);
 
-            if (!ficha && !identidade && !relacoes.length && !certidoes.length && !pendentes.length
+            var noPessoa = st.porId[noId];
+            var fichaPessoa = dados.ficha_pessoa;
+            if (noPessoa && fichaPessoa) {
+                if (drawerTitulo && fichaPessoa.resumo && fichaPessoa.resumo.nome) {
+                    drawerTitulo.textContent = fichaPessoa.resumo.nome;
+                }
+                if (drawerSub) { drawerSub.textContent = ''; }
+                var slotPessoa = drawerCorpo.querySelector('[data-inv-identidade]');
+                if (slotPessoa) {
+                    slotPessoa.innerHTML = htmlFichaPessoa(noPessoa, fichaPessoa, dados);
+                    slotPessoa.querySelectorAll('[data-inv-ver-no]').forEach(function (botao) {
+                        botao.addEventListener('click', function () {
+                            var alvo = st.porId[botao.dataset.invVerNo];
+                            if (alvo) { selecionar(alvo.id); focarNo(alvo); abrirQuadroInformacoes(alvo); }
+                        });
+                    });
+                }
+            }
+
+            if (!fichaPessoa && !ficha && !identidade && !relacoes.length && !certidoes.length && !pendentes.length
                 && !consultas.length && !bens.length && !processos.length && !correlacoes.length) {
                 caixa.innerHTML = '<div class="inv-aviso">Ainda não há acervo salvo para este documento. '
                     + 'Use a lupa do nó para ampliar as relações.</div>';
@@ -9838,7 +10085,7 @@
             } else if (ficha && ficha.status === 'indisponivel') {
                 grupos.push('<div class="inv-aviso">Ficha cadastral temporariamente indisponível. '
                     + 'O vínculo societário continua visível como indício do snapshot mensal.</div>');
-            } else if (identidade && (identidade.itens || []).length && no && alvoIdentidade) {
+            } else if (!fichaPessoa && identidade && (identidade.itens || []).length && no && alvoIdentidade) {
                 // O lado PF do mesmo tratamento: nascimento, UF e nome na Receita já pagos numa
                 // consulta cadastral anterior. Sem isto o nó de PESSOA abria com a tabela do card
                 // e nada mais, mesmo com a `cadastro_pf` arquivada no acervo.
@@ -9869,19 +10116,19 @@
                     }))));
             }
 
-            if (certidoes.length || pendentes.length) {
+            if (!fichaPessoa && (certidoes.length || pendentes.length)) {
                 grupos.push(grupoDetalhe('Certidões', certidoes.length + pendentes.length,
                     blocoCertidoes(certidoes, pendentes)));
             }
 
-            if (consultas.length) {
+            if (!fichaPessoa && consultas.length) {
                 grupos.push(grupoDetalhe('Consultas realizadas', totais.consultas || consultas.length,
                     blocoHistoricoConsultas(consultas)
                     + rodapeParcial(consultas.length, totais.consultas, 'consultas')
                     + blocoGastoNoAlvo(dados.gasto)));
             }
 
-            if (bens.length) {
+            if (!fichaPessoa && bens.length) {
                 grupos.push(grupoDetalhe('Bens já localizados', totais.bens || bens.length, blocoBens(bens, totais.bens)));
             }
 
@@ -10203,6 +10450,29 @@
          * envio leva só o que mudou: a rota grava exatamente as chaves recebidas, e um campo que o
          * usuário não tocou nunca deve sobrescrever o que a Receita preencheu.
          */
+        function formularioUfNascimento(ficha, no, localizacao) {
+            var sugeridas = localizacao.map(function (local) { return local.uf; })
+                .filter(function (uf, indice, valores) { return valores.indexOf(uf) === indice; });
+            var nomes = ficha.ufs_disponiveis || {};
+            var opcoes = '<option value="">Selecione a UF</option>' + Object.keys(nomes).map(function (uf) {
+                return '<option value="' + esc(uf) + '"' + (ficha.uf_nascimento === uf ? ' selected' : '') + '>'
+                    + esc(uf + ' · ' + nomes[uf]) + '</option>';
+            }).join('');
+            return '<form class="inv-secao" data-inv-nascimento-form data-no-id="' + esc(no.id) + '"'
+                + ' data-documento="' + esc(no.documento) + '" data-origem="manual" novalidate>'
+                + (sugeridas.length ? '<p class="inv-dica">Escolha uma UF deduzida dos endereços:</p>'
+                    + sugeridas.map(function (uf) {
+                        return '<button type="button" class="inv-btn" data-inv-uf-sugestao="' + esc(uf) + '" style="margin:0 6px 6px 0">'
+                            + esc(uf + ' · ' + (nomes[uf] || uf)) + '</button>';
+                    }).join('') : '')
+                + '<label class="inv-rotulo" for="inv-nascimento-uf">UF de nascimento · escolha manual</label>'
+                + '<select class="inv-campo" id="inv-nascimento-uf" name="uf_nascimento" required>' + opcoes + '</select>'
+                + '<p class="inv-dica" data-inv-nascimento-contexto>A UF só será registrada como nascimento quando você salvar.</p>'
+                + '<p class="inv-erro" data-inv-ficha-erro role="alert" hidden></p>'
+                + '<button type="submit" class="inv-btn inv-btn-primario" style="margin-top:10px">Salvar UF de nascimento</button>'
+                + '</form>';
+        }
+
         function blocoFichaEditavel(ficha, noId) {
             var no = st.porId[noId] || {};
             var campo = function (nome, rotulo, tipo, extra) {
@@ -10231,7 +10501,7 @@
                 + campo('complemento', 'Complemento', 'text', ' maxlength="100"')
                 + campo('bairro', 'Bairro', 'text', ' maxlength="100"')
                 + campo('municipio', 'Município', 'text', ' maxlength="100"')
-                + campo('uf', 'UF', 'text', ' maxlength="2" autocomplete="off"')
+                + campo('uf', ficha.pf ? 'UF do endereço' : 'UF', 'text', ' maxlength="2" autocomplete="off"')
                 + '<p class="inv-dica">Vale para toda ficha deste documento na sua conta. Quando uma consulta '
                 + 'da Receita trouxer o nome oficial, ele volta a valer.</p>'
                 + '<p class="inv-erro" data-inv-ficha-erro hidden></p>'
@@ -10277,8 +10547,26 @@
             if (!drawerCorpo || drawerCorpo.dataset.invFicha) { return; }
 
             drawerCorpo.dataset.invFicha = '1';
+            drawerCorpo.addEventListener('click', function (ev) {
+                var sugestao = ev.target.closest('[data-inv-uf-sugestao]');
+                if (!sugestao) { return; }
+                var form = sugestao.closest('[data-inv-nascimento-form]');
+                form.querySelector('select').value = sugestao.getAttribute('data-inv-uf-sugestao');
+                form.querySelector('select').classList.remove('is-erro');
+                form.querySelector('[data-inv-ficha-erro]').hidden = true;
+                form.dataset.origem = 'endereco_confirmado';
+                form.querySelector('[data-inv-nascimento-contexto]').textContent = 'Você selecionou uma UF de endereço. Salve para registrá-la como UF de nascimento.';
+            });
+            drawerCorpo.addEventListener('change', function (ev) {
+                var form = ev.target.closest('[data-inv-nascimento-form]');
+                if (!form || ev.target.name !== 'uf_nascimento') { return; }
+                ev.target.classList.remove('is-erro');
+                form.querySelector('[data-inv-ficha-erro]').hidden = true;
+                form.dataset.origem = 'manual';
+                form.querySelector('[data-inv-nascimento-contexto]').textContent = 'A UF escolhida será registrada como informada manualmente por você.';
+            });
             drawerCorpo.addEventListener('submit', async function (ev) {
-                var form = ev.target && ev.target.closest ? ev.target.closest('[data-inv-ficha-form]') : null;
+                var form = ev.target && ev.target.closest ? ev.target.closest('[data-inv-ficha-form], [data-inv-nascimento-form]') : null;
 
                 if (!form) { return; }
 
@@ -10289,17 +10577,26 @@
                 var corpo = { documento: form.getAttribute('data-documento') };
                 var mudou = false;
 
-                form.querySelectorAll('input[name]').forEach(function (input) {
+                var nascimento = form.hasAttribute('data-inv-nascimento-form');
+                form.querySelectorAll('input[name], select[name]').forEach(function (input) {
                     input.classList.remove('is-erro');
                     var valor = input.value.trim();
 
-                    if (valor !== (input.getAttribute('data-original') || '').trim()) {
+                    if (nascimento || valor !== (input.getAttribute('data-original') || '').trim()) {
                         corpo[input.name] = valor;
                         mudou = true;
                     }
                 });
 
                 erro.hidden = true;
+                if (nascimento) {
+                    if (!corpo.uf_nascimento) {
+                        erro.textContent = 'Selecione uma UF de nascimento antes de salvar.';
+                        erro.hidden = false;
+                        return;
+                    }
+                    corpo.uf_nascimento_origem = form.dataset.origem;
+                }
 
                 if (!mudou) {
                     erro.textContent = 'Nada mudou na ficha.';
@@ -10318,7 +10615,7 @@
 
                 try {
                     await postJson('/app/investigacao/' + st.id + '/ficha', corpo);
-                    status('ficha salva');
+                    status(nascimento ? 'UF de nascimento salva' : 'ficha salva');
 
                     var noId = form.getAttribute('data-no-id');
                     // A ficha mora no espaço acima das relações, fora da caixa remota: procurar
@@ -10328,14 +10625,14 @@
                     await recarregar();
 
                     if (caixa && caixa.isConnected && drawerCorpo && st.porId[noId]) {
-                        st.fichaAbrir = { no: noId, focar: false };
+                        if (!nascimento) { st.fichaAbrir = { no: noId, focar: false }; }
                         carregarInformacoes(st.porId[noId], drawerCorpo);
                     }
                 } catch (e) {
                     var campos = (e.dados && e.dados.errors) || {};
 
                     Object.keys(campos).forEach(function (nome) {
-                        var input = form.querySelector('input[name="' + nome + '"]');
+                        var input = form.querySelector('[name="' + nome + '"]');
                         if (input) { input.classList.add('is-erro'); }
                     });
                     erro.textContent = e.message;
@@ -11553,9 +11850,11 @@
                     + '<div class="inv-acao-conteudo">'
                     + '<div class="inv-acao-linha">'
                     + '<span class="inv-acao-titulo">' + esc(acao.titulo) + '</span>'
-                    + '<span class="inv-acao-preco' + (acao.preco > 0 ? '' : ' is-gratis') + '">' + custo.precoHtml + '</span>'
                     + '</div>'
                     + '<p class="inv-acao-explica">' + esc(acao.explica) + '</p>'
+                    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">'
+                    + '<span class="inv-acao-preco' + (acao.preco > 0 ? '' : ' is-gratis') + '">' + custo.precoHtml + '</span>'
+                    + cotaGratuitaHtml(acao) + '</div>'
                     + (acao.contexto_territorial
                         ? '<p class="inv-acao-contexto">' + esc(acao.contexto_territorial) + '</p>'
                         : '')
@@ -11759,7 +12058,7 @@
                         + CATALOGO_PINO + 'Fixa</span>'
                     : '')
                 + '<span class="inv-catalogo-preco' + (fonte.preco > 0 ? '' : ' is-gratis') + '">'
-                + custo + '</span>'
+                + custo + ' ' + cotaGratuitaHtml(fonte) + '</span>'
                 + '</span>'
                 + '<span class="inv-catalogo-explica">' + esc(fonte.descricao) + '</span>'
                 + (meta.length ? '<span class="inv-catalogo-meta">' + meta.join(' · ') + '</span>' : '')
@@ -13900,6 +14199,11 @@
             var mapa = {
                 qualificacao: 'Qualificação',
                 situacao_cadastral: 'Situação',
+                situacao_cpf: 'Status CPF',
+                renda_presumida: 'Renda presumida',
+                renda_familiar: 'Renda familiar estimada',
+                classe_economica: 'Classe econômica',
+                fonte_renda: 'Fonte da renda',
                 capital_social: 'Capital social',
                 natureza_juridica: 'Natureza jurídica',
                 data_inicio_atividade: 'Início da atividade',
@@ -14367,7 +14671,7 @@
 
             botaoDossie.addEventListener('click', async function () {
                 if (pedidoDossie && pedidoDossie.pronto) {
-                    window.location.href = urlDoPedido(pedidoDossie.id) + '/baixar';
+                    window.Downloads.download(urlDoPedido(pedidoDossie.id) + '/baixar', { button: botaoDossie });
                     return;
                 }
 

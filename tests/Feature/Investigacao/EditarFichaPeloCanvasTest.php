@@ -1,13 +1,18 @@
 <?php
 
 use App\Models\Cliente;
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Models\Investigacao;
 use App\Models\Participante;
 use App\Models\User;
 use App\Services\PrivCpfDataService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
+
+beforeEach(fn () => Http::preventStrayRequests());
 
 function quadroParaFicha(User $user, string $documento): Investigacao
 {
@@ -82,6 +87,74 @@ it('PF: nome vai para a ficha; nascimento e mãe vão para o perfil do CPF', fun
         ->and($perfil['birthdate'])->toBe('1995-10-27')
         ->and($perfil['nome_mae'])->toBe('Maria Alice Brunhani Fagundes')
         ->and($perfil['uf_nascimento'])->toBe('SP');
+});
+
+it('salva UF de nascimento manual com origem na conta e relê sem usar a UF do endereço', function () {
+    $user = User::factory()->create(['is_admin' => true]);
+    $quadro = quadroParaFicha($user, '52998224725');
+    $cliente = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725',
+        'nome' => 'Pessoa Teste', 'uf' => 'MS', 'origem_ref' => ['lgpd' => ['finalidade' => 'Execução']]]);
+
+    $this->actingAs($user)->postJson("/app/investigacao/{$quadro->id}/ficha", [
+        'documento' => '52998224725', 'uf_nascimento' => 'sp', 'uf_nascimento_origem' => 'manual',
+    ])->assertOk();
+
+    expect($cliente->fresh()->uf)->toBe('MS')
+        ->and(data_get($cliente->fresh()->origem_ref, 'identidade.uf_nascimento.uf'))->toBe('SP')
+        ->and(data_get($cliente->fresh()->origem_ref, 'identidade.uf_nascimento.origem'))->toBe('manual')
+        ->and(data_get($cliente->fresh()->origem_ref, 'lgpd.finalidade'))->toBe('Execução');
+    // Outro preenchimento do perfil global não troca a escolha desta conta.
+    app(PrivCpfDataService::class)->lembrarIdentidade('52998224725', ['uf_nascimento' => 'RJ']);
+    $this->actingAs($user)->getJson("/app/investigacao/{$quadro->id}/informacoes?documento=52998224725")
+        ->assertOk()->assertJsonPath('ficha_editavel.uf_nascimento', 'SP')
+        ->assertJsonPath('ficha_editavel.uf_nascimento_registro.origem', 'manual')
+        ->assertJsonPath('ficha_editavel.uf_nascimento_registro.informado_por', $user->id)
+        ->assertJsonPath('ficha_editavel.ufs_disponiveis.SP', 'São Paulo');
+});
+
+it('registra a UF de um endereço só após escolha explícita sem modificar o snapshot', function () {
+    $user = User::factory()->create(['is_admin' => true]);
+    $quadro = quadroParaFicha($user, '52998224725');
+    $cliente = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Pessoa Teste']);
+    $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido',
+        'total_participantes' => 1, 'fontes_selecionadas' => ['investigativa_cpf'], 'creditos_cobrados' => 0]);
+    $dados = ['investigativa_cpf' => ['status' => 'Positiva',
+        'enderecos' => ['R TESTE, 10 -  - CENTRO, JANIOPOLIS-PR 87380000']]];
+    $resultado = ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $cliente->id,
+        'alvo_documento' => '52998224725', 'status' => 'sucesso', 'consultado_em' => now(), 'resultado_dados' => $dados]);
+    $this->actingAs($user)->getJson("/app/investigacao/{$quadro->id}/informacoes?documento=52998224725")
+        ->assertOk()->assertJsonPath('ficha_editavel.uf_nascimento', null);
+    $this->actingAs($user)->postJson("/app/investigacao/{$quadro->id}/ficha", [
+        'documento' => '52998224725', 'uf_nascimento' => 'PR', 'uf_nascimento_origem' => 'endereco_confirmado',
+    ])->assertOk();
+    $ref = data_get($cliente->fresh()->origem_ref, 'identidade.uf_nascimento');
+    expect($ref['uf'])->toBe('PR')->and($ref['origem'])->toBe('endereco_confirmado')
+        ->and($ref['enderecos'][0]['origem'])->toBe('Fonte privada')
+        ->and($resultado->fresh()->resultado_dados)->toBe($dados);
+    $this->actingAs($user)->getJson("/app/investigacao/{$quadro->id}/informacoes?documento=52998224725")
+        ->assertOk()->assertJsonPath('ficha_editavel.uf_nascimento', 'PR')
+        ->assertJsonPath('ficha_editavel.uf_nascimento_registro.origem', 'endereco_confirmado');
+    $this->actingAs($user)->postJson("/app/investigacao/{$quadro->id}/ficha", [
+        'documento' => '52998224725', 'uf_nascimento' => 'SP', 'uf_nascimento_origem' => 'manual',
+    ])->assertOk();
+    expect(data_get($cliente->fresh()->origem_ref, 'identidade.uf_nascimento.origem'))->toBe('manual')
+        ->and(data_get($cliente->fresh()->origem_ref, 'identidade.uf_nascimento.enderecos'))->toBe([]);
+});
+
+it('não permite inventar uma UF deduzida nem declarar uma fonte de consulta pelo formulário', function () {
+    $user = User::factory()->create(['is_admin' => true]);
+    $quadro = quadroParaFicha($user, '52998224725');
+    $cliente = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PF', 'documento' => '52998224725', 'nome' => 'Pessoa Teste']);
+    $this->actingAs($user)->postJson("/app/investigacao/{$quadro->id}/ficha", [
+        'documento' => '52998224725', 'uf_nascimento' => 'PR', 'uf_nascimento_origem' => 'endereco_confirmado',
+    ])->assertUnprocessable()->assertJsonValidationErrors('uf_nascimento');
+    $this->actingAs($user)->postJson("/app/investigacao/{$quadro->id}/ficha", [
+        'documento' => '52998224725', 'uf_nascimento' => 'PR', 'uf_nascimento_origem' => 'consulta',
+    ])->assertUnprocessable()->assertJsonValidationErrors('uf_nascimento_origem');
+    $this->actingAs($user)->postJson("/app/investigacao/{$quadro->id}/ficha", [
+        'documento' => '52998224725', 'uf_nascimento_origem' => 'manual',
+    ])->assertUnprocessable()->assertJsonValidationErrors('uf_nascimento');
+    expect(data_get($cliente->fresh()->origem_ref, 'identidade.uf_nascimento'))->toBeNull();
 });
 
 it('documento sem ficha na conta pede para guardar antes', function () {

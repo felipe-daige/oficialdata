@@ -1,0 +1,275 @@
+<?php
+
+namespace App\Services\Investigacao;
+
+use App\Models\ConsultaResultado;
+use App\Support\DataBr;
+use App\Support\Documento;
+use App\Support\Mapas\EnderecoTexto;
+use App\Support\NomeFonte;
+use App\Support\Uf;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+
+/** Ficha de PF a partir do acervo da conta. Não consulta provedores nem altera snapshots. */
+class FichaPessoa
+{
+    private const ORIGENS = [
+        'cadastro_pf' => 'Receita Federal',
+        'investigativa_cpf' => 'Fonte privada',
+        'renda_presumida' => 'Sollos · bureau de crédito',
+        'obito' => 'Direct Data · óbito (histórico)',
+        'obito_parentescos' => 'Direct Data · óbito e parentesco (histórico)',
+    ];
+
+    private const IDENTIDADE = [
+        'cadastro_pf' => ['nome' => 'Nome', 'nome_civil' => 'Nome civil', 'nome_social' => 'Nome social',
+            'data_nascimento' => 'Nascimento', 'nome_mae' => 'Mãe', 'nome_pai' => 'Pai', 'uf' => 'UF',
+            'data_inscricao' => 'Inscrição no CPF'],
+        'investigativa_cpf' => ['nome' => 'Nome', 'nascimento' => 'Nascimento', 'mae' => 'Mãe', 'pai' => 'Pai',
+            'sexo' => 'Sexo', 'estado_civil' => 'Estado civil', 'profissao' => 'Profissão',
+            'escolaridade' => 'Escolaridade', 'nacionalidade' => 'Nacionalidade', 'pis' => 'PIS',
+            'titulo_eleitoral' => 'Título eleitoral'],
+    ];
+
+    public function paraDocumento(int $userId, string $documento): array
+    {
+        $documento = Documento::normalizar($documento) ?? '';
+        $resultados = ConsultaResultado::with('lote:id,user_id,fontes_selecionadas')
+            ->whereHas('lote', fn ($q) => $q->where('user_id', $userId))
+            ->where(function ($q) use ($userId, $documento) {
+                $q->whereHas('cliente', fn ($alvo) => $alvo->where('user_id', $userId)
+                    ->whereRaw(Documento::sqlChave('documento').' = ?', [$documento]))
+                    ->orWhereHas('participante', fn ($alvo) => $alvo->where('user_id', $userId)
+                        ->whereRaw(Documento::sqlChave('documento').' = ?', [$documento]))
+                    ->orWhere(fn ($orfaos) => $orfaos->orfaos()
+                        ->whereRaw(Documento::sqlChave('alvo_documento').' = ?', [$documento]));
+            })
+            ->orderByDesc('consultado_em')->orderByDesc('id')->get();
+
+        $fontes = [];
+        $historico = [];
+        foreach ($resultados as $resultado) {
+            $dados = (array) ($resultado->resultado_dados ?? []);
+            $chaves = array_unique(array_merge(
+                (array) ($resultado->lote?->fontes_selecionadas ?? []),
+                array_keys((array) ($dados['_fontes_meta'] ?? [])),
+                array_values(array_filter(array_keys($dados), fn ($chave) => isset(self::ORIGENS[$chave]))),
+            ));
+            foreach ($chaves as $chave) {
+                if (! is_string($chave) || str_starts_with($chave, '_')) {
+                    continue;
+                }
+                $bloco = is_array($dados[$chave] ?? null) ? $dados[$chave] : [];
+                $meta = (array) ($dados['_fontes_meta'][$chave] ?? []);
+                $estado = $this->estado($resultado, $bloco, $meta);
+                $resposta = [
+                    'chave' => $chave,
+                    'titulo' => NomeFonte::de($chave) ?? $chave,
+                    'origem' => self::ORIGENS[$chave] ?? NomeFonte::de($chave) ?? $chave,
+                    'estado' => $estado,
+                    'resultado_rotulo' => $estado === 'Consultado' ? $this->resultadoRotulo($chave, $bloco) : null,
+                    'cpf_consultado' => Documento::formatar($resultado->alvo_documento
+                        ?: ($dados['_alvo_contexto']['documento'] ?? $documento)),
+                    'cpf_retornado' => ($retornado = $this->texto($bloco['cpf'] ?? null)) !== null
+                        ? Documento::formatar($retornado) : null,
+                    'situacao_publicada' => $estado === 'Consultado'
+                        ? $this->texto($bloco['situacao_cadastral'] ?? $bloco['status_receita'] ?? null) : null,
+                    'consultado_em' => $this->dataHora($meta['em'] ?? null, $resultado),
+                    'data_resposta' => $this->texto($bloco['consulta_em'] ?? null),
+                    'detalhes_url' => route('app.consulta.lote.show', ['id' => $resultado->consulta_lote_id])
+                        .'?fonte='.rawurlencode($chave),
+                    'comprovante_url' => $this->comprovanteUrl($userId, $resultado, $chave, $bloco),
+                    'comprovante_estado' => ! empty($bloco['comprovante_excluido_em'])
+                        ? 'Comprovante excluído do acervo' : null,
+                ];
+                $historico[] = $resposta;
+                if (isset(self::ORIGENS[$chave]) && ! isset($fontes[$chave])) {
+                    $fontes[$chave] = $resposta + ['dados' => $bloco];
+                }
+            }
+        }
+        foreach (['cadastro_pf', 'investigativa_cpf', 'renda_presumida'] as $chave) {
+            $fontes[$chave] ??= ['chave' => $chave, 'origem' => self::ORIGENS[$chave],
+                'estado' => 'Não consultado', 'consultado_em' => null, 'dados' => []];
+        }
+
+        $identidade = [];
+        foreach (self::IDENTIDADE as $chave => $campos) {
+            $fonte = $fontes[$chave];
+            $itens = [];
+            if ($fonte['estado'] === 'Consultado') {
+                foreach ($campos as $campo => $label) {
+                    $valor = $this->texto($fonte['dados'][$campo] ?? null);
+                    if ($valor !== null) {
+                        $itens[] = ['label' => $label, 'valor' => $label === 'Nascimento'
+                            ? (DataBr::formatar($valor) ?? $valor) : $valor];
+                    }
+                }
+            }
+            $identidade[] = ['itens' => $itens] + $fonte;
+        }
+
+        $cpf = $fontes['cadastro_pf'];
+        $investigativa = $fontes['investigativa_cpf'];
+        $cpf['situacao'] = $cpf['estado'] === 'Consultado'
+            ? $this->situacao($cpf['dados']['situacao_cadastral'] ?? $cpf['dados']['status'] ?? null) : null;
+        $investigativa['situacao'] = $investigativa['estado'] === 'Consultado'
+            ? $this->situacao($investigativa['dados']['status_receita'] ?? null) : null;
+        $identificacao = collect($identidade)->first(fn ($fonte) => $fonte['itens'] !== []) ?? [];
+        $nome = collect($identificacao['itens'] ?? [])->firstWhere('label', 'Nome')['valor'] ?? null;
+        $fonteNascimento = collect($identidade)->first(fn ($fonte) => collect($fonte['itens'])->contains('label', 'Nascimento'));
+        $nascimento = collect($fonteNascimento['itens'] ?? [])->firstWhere('label', 'Nascimento')['valor'] ?? null;
+        $idade = null;
+        if ($nascimento !== null) {
+            try {
+                $data = Carbon::createFromFormat('!d/m/Y', $nascimento);
+                if ($data && $data->format('d/m/Y') === $nascimento && $data->lte(now())) {
+                    $idade = (int) $data->diffInYears(now());
+                }
+            } catch (\Throwable) {
+                // Data incompleta/malformada continua legível na fonte; não inventa idade.
+            }
+        }
+
+        return [
+            'documento' => Documento::formatar($documento),
+            'resumo' => ['nome' => $nome, 'idade' => $idade, 'idade_origem' => $fonteNascimento['origem'] ?? null,
+                'idade_consultado_em' => $fonteNascimento['consultado_em'] ?? null,
+                'origem' => $identificacao['origem'] ?? null,
+                'consultado_em' => $identificacao['consultado_em'] ?? null],
+            'identidade' => $identidade,
+            'localizacao' => $this->localizacao([$cpf, $investigativa]),
+            'cpf' => $cpf,
+            'cpf_investigativo' => $investigativa,
+            'divergencia_cpf' => $cpf['situacao'] !== null && $investigativa['situacao'] !== null
+                && $cpf['situacao'] !== $investigativa['situacao'],
+            'renda' => $fontes['renda_presumida'],
+            'obitos' => array_values(array_filter($fontes, fn ($fonte) => $fonte['estado'] === 'Consultado'
+                && (($fonte['dados']['consta_obito'] ?? null) === true || ($fonte['dados']['falecido'] ?? null) === true))),
+            'historico' => $historico,
+        ];
+    }
+
+    /** Pistas territoriais dos endereços já arquivados; não representam naturalidade. */
+    private function localizacao(array $fontes): array
+    {
+        $localidades = [];
+        foreach ($fontes as $fonte) {
+            if ($fonte['estado'] !== 'Consultado') {
+                continue;
+            }
+            foreach ((array) ($fonte['dados']['enderecos'] ?? []) as $endereco) {
+                $partes = is_string($endereco) ? EnderecoTexto::partes($endereco)
+                    : (is_array($endereco) ? $endereco : null);
+                $uf = $this->texto($partes['uf'] ?? null);
+                if (! Uf::valida($uf)) {
+                    continue;
+                }
+                $localidades[] = [
+                    'uf' => Uf::normalizar($uf),
+                    'uf_nome' => Uf::nome($uf),
+                    'municipio' => $this->texto($partes['municipio'] ?? $partes['cidade'] ?? null),
+                    'endereco' => is_string($endereco) ? $endereco : null,
+                    'origem' => $fonte['origem'],
+                    'consultado_em' => $fonte['consultado_em'],
+                ];
+            }
+        }
+
+        return $localidades;
+    }
+
+    private function estado(ConsultaResultado $resultado, array $bloco, array $meta): string
+    {
+        $sucessoDaFonte = mb_strtoupper((string) ($meta['status'] ?? '')) === 'SUCESSO'
+            || ($bloco['status_consulta'] ?? null) === 'SUCESSO';
+        if ((! $sucessoDaFonte && $resultado->isPendente())
+            || in_array($bloco['status_consulta'] ?? null, ['PENDENTE', 'PROCESSANDO'], true)) {
+            return 'Consulta em andamento';
+        }
+        if ((! $sucessoDaFonte && ! $resultado->isSucesso())
+            || in_array(mb_strtoupper((string) ($meta['status'] ?? '')), ['ERRO', 'ERRO_PARTICIPANTE', 'TIMEOUT', 'INDISPONIVEL', 'FATAL', 'RETRY'], true)
+            || in_array(mb_strtoupper((string) ($bloco['status_consulta'] ?? '')), ['ERRO', 'TIMEOUT', 'INDISPONIVEL', 'INDETERMINADO'], true)
+            || in_array(mb_strtoupper((string) ($bloco['status'] ?? '')), ['INDISPONIVEL', 'INDISPONÍVEL', 'ERRO'], true)) {
+            return 'Consulta indisponível';
+        }
+
+        return $bloco === [] ? 'Sem informação' : 'Consultado';
+    }
+
+    private function resultadoRotulo(string $chave, array $bloco): ?string
+    {
+        if (in_array($chave, ['cadastro_pf', 'investigativa_cpf'], true)) {
+            $situacao = $this->situacao($bloco['situacao_cadastral'] ?? $bloco['status_receita'] ?? $bloco['status'] ?? null);
+
+            return $situacao !== null ? 'CPF '.mb_strtolower($situacao)
+                : ($this->texto($bloco['situacao_cadastral'] ?? $bloco['status_receita'] ?? null) ?? 'Situação do CPF não informada');
+        }
+        if ($chave === 'renda_presumida') {
+            $renda = $this->texto($bloco['renda_presumida'] ?? null);
+
+            return $renda !== null ? 'Renda presumida: '.$renda : 'Renda presumida não informada';
+        }
+
+        return match (mb_strtoupper(trim((string) ($bloco['status'] ?? '')))) {
+            'POSITIVA', 'POSITIVO' => 'Consulta positiva',
+            'NEGATIVA', 'NEGATIVO' => 'Consulta negativa',
+            default => $this->situacao($bloco['situacao_cadastral'] ?? $bloco['status'] ?? null),
+        };
+    }
+
+    private function comprovanteUrl(int $userId, ConsultaResultado $resultado, string $chave, array $bloco): ?string
+    {
+        if (! empty($bloco['comprovante_excluido_em'])) {
+            return null;
+        }
+        $path = $bloco['comprovante_arquivo'] ?? null;
+        $local = is_string($path) && str_starts_with($path, 'comprovantes/'.$userId.'/')
+            && ! str_contains($path, '..') && Storage::disk('local')->exists($path);
+        $original = $bloco['comprovante'] ?? null;
+        $remoto = is_string($original) && filter_var($original, FILTER_VALIDATE_URL)
+            && in_array(parse_url($original, PHP_URL_SCHEME), ['http', 'https'], true);
+
+        return $local || $remoto
+            ? route('app.consulta.comprovante', ['resultado' => $resultado->id, 'fonte' => $chave, 'preview' => 1])
+            : null;
+    }
+
+    private function dataHora(?string $em, ConsultaResultado $resultado): ?string
+    {
+        try {
+            $data = $em ? Carbon::parse($em) : $resultado->consultado_em;
+
+            return $data ? $data->copy()->timezone('America/Sao_Paulo')->format('d/m/Y H:i').' (Brasília)' : null;
+        } catch (\Throwable) {
+            return $resultado->consultado_em?->copy()->timezone('America/Sao_Paulo')->format('d/m/Y H:i');
+        }
+    }
+
+    private function texto(mixed $valor): ?string
+    {
+        if (! is_scalar($valor)) {
+            return null;
+        }
+        $texto = trim((string) $valor);
+
+        return $texto === '' || in_array(mb_strtoupper(rtrim($texto, '.')), ['SEM INFORMAÇÃO', 'SEM INFORMACAO'], true)
+            ? null : $texto;
+    }
+
+    private function situacao(mixed $valor): ?string
+    {
+        $valor = $this->texto($valor);
+
+        return match (mb_strtoupper($valor ?? '')) {
+            'CANCELADA', 'CANCELADO' => 'Cancelado',
+            'SUSPENSA', 'SUSPENSO' => 'Suspenso',
+            'REGULAR' => 'Regular',
+            'NULA', 'NULO' => 'Nulo',
+            'TITULAR FALECIDO' => 'Titular falecido',
+            'PENDENTE DE REGULARIZAÇÃO', 'PENDENTE DE REGULARIZACAO' => 'Pendente de regularização',
+            default => null,
+        };
+    }
+}

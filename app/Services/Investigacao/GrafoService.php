@@ -695,6 +695,7 @@ class GrafoService
             $cadastros = $this->comContatosLocais($docs, $alvos, $cadastros);
             $obitos = $this->obitosPorDocumento($userId, $docs);
             $investigativas = $this->investigativasPorDocumento($userId, $docs);
+            $resumosPf = $this->blocosPorDocumento($userId, $docs, ['cadastro_pf', 'renda_presumida']);
             $reversas = $this->buscasReversasPorDocumento($userId, $docs);
             // Uma query por nível: quais dos parentes citados nas fichas deste nível já são
             // cliente ou participante de quem está consultando.
@@ -733,6 +734,8 @@ class GrafoService
                     ),
                     $obitos[$doc] ?? null,
                 );
+
+                $nos[$id] = $this->comResumoPf($nos[$id], $resumosPf[$doc] ?? []);
 
                 if (($reversas[$doc] ?? []) !== []) {
                     $this->adicionarBuscasReversas(
@@ -947,9 +950,11 @@ class GrafoService
         }
 
         $bens = $this->bensPorDocumento($userId, array_keys($pendentes));
+        $resumosPf = $this->blocosPorDocumento($userId, array_keys($pendentes), ['cadastro_pf', 'renda_presumida']);
         $donosVeiculo = $this->donosDeVeiculo->paraBens($userId, collect($bens)->flatten(1)->all());
 
         foreach ($pendentes as $documento => $id) {
+            $nos[$id] = $this->comResumoPf($nos[$id], $resumosPf[$documento] ?? []);
             $nivel = ((int) ($nos[$id]['nivel'] ?? 0)) + 1;
 
             foreach ($bens[$documento] ?? [] as $bem) {
@@ -2294,6 +2299,46 @@ class GrafoService
                 ? 'Falecimento em '.$quando.' ('.$obito['origem'].') — as participações compõem espólio'
                 : 'Óbito registrado ('.$obito['origem'].') — as participações compõem espólio',
         ], (array) ($no['meta'] ?? []));
+
+        return $no;
+    }
+
+    /** Resumos das últimas respostas já pagas, independentes por fonte; nunca do layout salvo. */
+    private function comResumoPf(array $no, array $blocos): array
+    {
+        if (($no['tipo_pessoa'] ?? null) !== 'PF') {
+            return $no;
+        }
+
+        $cpf = (array) ($blocos['cadastro_pf'] ?? []);
+        $situacao = match (mb_strtoupper(trim((string) ($cpf['situacao_cadastral'] ?? $cpf['status'] ?? '')))) {
+            'REGULAR' => 'Regular',
+            'CANCELADA', 'CANCELADO' => 'Cancelado',
+            'SUSPENSA', 'SUSPENSO' => 'Suspenso',
+            'PENDENTE DE REGULARIZAÇÃO', 'PENDENTE DE REGULARIZACAO' => 'Pendente de regularização',
+            'NULA', 'NULO' => 'Nulo',
+            'TITULAR FALECIDO' => 'Titular falecido',
+            default => null,
+        };
+
+        if ($situacao !== null) {
+            $no['meta']['situacao_cpf'] = $situacao;
+            $no['cpf_origem'] = 'Receita Federal';
+            if ($situacao === 'Cancelado') {
+                $no['cpf_observacao'] = 'CPF cancelado não indica, por si só, falecimento do titular.';
+            }
+        }
+
+        $renda = (array) ($blocos['renda_presumida'] ?? []);
+        if (in_array($renda['status'] ?? null, ['Positiva', 'Negativa'], true)) {
+            $no['meta']['renda_presumida'] = $this->texto($renda['renda_presumida'] ?? null) ?? 'Sem informação';
+            foreach (['renda_familiar', 'classe_economica', 'fonte_renda'] as $chave) {
+                if (($valor = $this->texto($renda[$chave] ?? null)) !== null) {
+                    $no['meta'][$chave] = $valor;
+                }
+            }
+            $no['renda_observacao'] = 'Renda estimada por bureau de crédito (Sollos), sem comprovação de renda.';
+        }
 
         return $no;
     }
@@ -4400,7 +4445,8 @@ class GrafoService
         foreach ($dados as $chave => $bloco) {
             $path = is_array($bloco) ? ($bloco['comprovante_arquivo'] ?? null) : null;
 
-            if (is_string($path) && $path !== '' && ! str_contains($path, '..')) {
+            if (is_string($path) && $path !== '' && ! str_contains($path, '..')
+                && \App\Support\Reports\AnexosPdf::daOrigem($bloco)) {
                 $comprovantes[] = ['fonte' => NomeFonte::de((string) $chave) ?? (string) $chave, 'path' => $path];
             }
         }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-25
+atualizado: 2026-10-11
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -20,11 +20,19 @@ tela: nós arrastáveis, arestas com o vínculo escrito, e de qualquer nó o cam
 **Nada de motor novo.** O canvas é camada de apresentação sobre peças que já estavam em produção —
 por isso a F1 saiu sem provedor novo, sem migration de dados e sem um segundo caminho de cobrança.
 
+## Página pública de Investigação
+
+- [x] `/solucoes/investigacao` tem view própria (`resources/views/landing_page/solucoes/investigacao.blade.php`), ligada por `LandingPageController::ferramenta`; o menu Soluções continua vindo de `FerramentasPublicas`.
+- [x] Mapa demonstrativo de cinco nós: empresa → sócia (QSA), empresa → telefone cadastral, telefone → titular, sócia → possível filho e CPF do titular → apontamento de imóvel. Telefone e parentesco convergem pelo mesmo CPF retornado no exemplo, nunca só pelo nome; identidade da sócia explicitamente conferida antes do aprofundamento. Bases privadas são indícios e o apontamento ONR não confirma propriedade. Painéis próprios para telefone, família, imóvel, sociedade e nota manual.
+- [x] Seleção por radios nativos funciona por teclado/toque e sem JavaScript. CSS isolado em `.od-investigacao`, na partial `_investigacao-estilos`; mapa reorganizado verticalmente no celular, mantendo texto a partir de 14 px.
+- [x] Vídeo comercial próprio, desktop/mobile, vem de `DemonstracoesPublicas`, com controles e sem autoplay. Não é o master histórico de setembro descrito ao fim deste README. Dados do exemplo e do vídeo são fictícios.
+- [x] Validação em 2026-10-05: build, Pint do controller e 11 testes públicos (132 asserções); Chromium na URL real em 1440/1024/768/390/320 px, claro/escuro, screenshots revisadas, sem overflow/erros JS. Conferidos teclado, toque emulado, foco/hover, alternância de tema, CTAs e reprodução do vídeo móvel. Celular emulado; sem aparelho físico. Header, rodapé, CSS global e página de Consultas preservados.
+
 ## 1. De onde vem cada aresta
 
 | Direção | Origem | Custo | Estado |
 |---|---|---|---|
-| documento → empresas | `participacao_societaria` (dump da RFB, local), já projetado em `bens_encontrados` como `Bem::TIPO_EMPRESA` | **custo nosso R$ 0** · venda R$ 1,00 · 0,80 · 0,60 por plano, **inclusa no Corporativo** (2026-08-23) | ✅ base carregada, competência 2026-07 |
+| documento → empresas | `participacao_societaria` (dump da RFB, local), já projetado em `bens_encontrados` como `Bem::TIPO_EMPRESA` | **Gratuita na plataforma** · cota compartilhada de 5 alvos antes da primeira compra confirmada | ✅ base carregada, competência 2026-07 |
 | CNPJ → sócios (QSA) | ficha cadastral da minhareceita | **R$ 0 para nós e para o cliente**, em todos os planos | ✅ |
 | documento → imóvel/marca/crédito | `spu_*`, `sigef_*`, `inpi_marcas_titular`, `bcb_valores_receber`, via `bens_encontrados` | já pago | ✅ |
 | documento → imóvel por titular | `pesquisa_previa_bens` (ONR) | variável por UF | fonte pronta, protocolo travado |
@@ -213,13 +221,15 @@ nome), então a aresta continua `INDICIO` e ninguém é promovido por ela.
 ## 2.2 Óbito e espólio (2026-08-24)
 
 Nem o dump nem o QSA dizem que o sócio morreu — a Receita mantém o falecido publicado até a empresa
-alterar o contrato social. Respondem **três fontes do catálogo**, e o canvas lê as três porque o
-painel do nó vende as três (`GrafoService::BLOCOS_OBITO`, na ordem de qualidade da resposta):
+alterar o contrato social. O canvas relê três blocos já persistidos
+(`GrafoService::BLOCOS_OBITO`, na ordem de qualidade da resposta).
+As duas fontes Direct Data foram retiradas da oferta em 2026-09-02; os blocos históricos continuam
+legíveis. Para novas consultas, o painel oferece a situação do CPF e a certidão de óbito:
 
 | Bloco | Fonte | O que devolve |
 |---|---|---|
-| `obito` | Óbito por CPF (Direct Data) — **fixa no painel do nó** desde 2026-08-27 | `consta_obito` + a **data** do falecimento, só com o CPF |
-| `obito_parentescos` | Óbito e Parentesco (Direct Data) — opcional, sensível | a mesma resposta somada aos parentes |
+| `obito` | Óbito por CPF (Direct Data) — histórico, fora da oferta atual | `consta_obito` + a **data** do falecimento, só com o CPF |
+| `obito_parentescos` | Óbito e Parentesco (Direct Data) — histórico, fora da oferta atual | a mesma resposta somada aos parentes |
 | `cadastro_pf` | Situação do CPF (Receita) — fixa | `falecido` + só o **ano**, e exige data de nascimento |
 
 O canvas apenas **relê** esses resultados de `consulta_resultados`
@@ -243,6 +253,61 @@ nó: `requisitos_faltantes` (novo no contrato de `/acoes`) desconta do requisito
 conta já guardou, e quando sobra só `birthdate` o canvas coleta a data ali, grava em
 `/app/consulta/nova/perfil-pf` e executa. Data vazia ou futura morre no navegador — 606/607 na
 InfoSimples é FATURADO. Todo o resto (RG, nome da mãe, UF da busca) continua indo ao painel.
+
+## 2.3 Situação do CPF e renda presumida no card (2026-10-11)
+
+- [x] O card de PF mostra o selo da situação cadastral publicada pela Receita (`cadastro_pf`), com óbito mantendo prioridade. Cancelamento não gera óbito nem espólio; a ressalva fica nos detalhes.
+- [x] Renda presumida aparece entre as primeiras linhas do card; renda familiar estimada, classe econômica e fonte da renda ficam nos detalhes, com origem Sollos e aviso de estimativa sem comprovação.
+- [x] Cada fonte usa seu último bloco persistido, no escopo da conta, inclusive para pessoas no limite de profundidade. A ficha privada não substitui a situação da Receita. Sem cobertura de renda mostra “Sem informação”, sem inventar zero ou reutilizar valor anterior.
+
+`GrafoService::comResumoPf()` reaproveita `blocosPorDocumento()` e o memo de resultados por nível.
+Os resumos são rederivados na abertura/recarga; não entram no layout salvo nem disparam consultas.
+Validação: cinco regressões de CPF/renda/óbito aprovadas (20 asserções), Pint e sintaxe JS;
+Chromium com Blade/JS reais e respostas locais em 1440/390 px, claro/escuro, incluindo contraste,
+alternância de tema, ficha, óbito prioritário e renda sem cobertura. A suíte completa teve 179
+aprovados e nove falhas, reproduzidas nas cópias anteriores à mudança (177 aprovados/nove falhas).
+
+## 2.4 Ficha da pessoa investigada (2026-10-11)
+
+- [x] Resumo no topo do painel: nome, CPF canônico, idade calculada pelo nascimento disponível e situação da Receita. Óbito explícito mantém o destaque e a proveniência; cancelamento e silêncio sobre óbito não permitem inferir falecimento ou vida.
+- [x] Situação cadastral tem destaque de 18 px no resumo (CPF cancelado/regular/suspenso etc.) e o selo do mapa escreve CPF junto ao status em uma linha própria abaixo do nome/documento, sem sobreposição. Identidade, comparativo e histórico priorizam o resultado concreto (**CPF cancelado/CPF suspenso**) em vez de “Consulta positiva/negativa”; quando a fonte só publica esse indicador genérico, exibem “Situação do CPF não informada”. Renda mostra o valor presumido, com ressalva de estimativa, sem banner genérico positivo/negativo.
+- [x] Cinco grupos retráteis completam o resumo: **Identidade**, **Situação do CPF**, **Renda e perfil econômico**, **Relações e patrimônio**, **Consultas e evidências**. Filiação, contatos e outros atributos persistidos ficam separados por fonte; identidade nasce aberta com os dados completos da Receita Federal (oficial) e da Fonte privada, inclusive o nome em ambas; renda aberta e divergência do CPF abre sua comparação.
+- [x] O fornecedor da base investigativa é apresentado ao cliente somente como **Fonte privada** em Identidade, comparativo, proveniência, familiares e histórico. O nome técnico fica restrito à documentação e à integração.
+- [x] UF de nascimento informada no cadastro e UF do endereço do cadastro aparecem no resumo, separadas das **UFs deduzidas dos endereços**. O rótulo e a explicação declaram que a pista para buscar bens vem do endereço informado pela fonte e não confirma UF de nascimento. Essas pistas são relidas dos endereços já persistidos, com município, fonte e data em Identidade; somente siglas válidas e endereços reconhecidos por `EnderecoTexto` entram. A consulta pública da Receita não retorna UF de nascimento: ausência aparece como “Não informada”. Não inferir naturalidade pelo CPF, RG, CEP ou endereço nem preencher automaticamente o recorte de uma busca paga.
+- [x] **Informar/Editar UF de nascimento** fica no próprio resumo: selecionar um botão de UF deduzida do endereço ou escolher manualmente entre as 27 UFs; somente **Salvar UF de nascimento** grava. O resumo distingue “Informada manualmente pelo usuário” de “Selecionada pelo usuário a partir de um endereço”, com data. `origem_ref.identidade.uf_nascimento` em Cliente/Participante guarda UF, origem, usuário, instante e endereços usados na escolha; preserva LGPD e demais metadados. A escolha da conta prevalece sobre o perfil global, que continua recebendo a UF para prefill. O servidor relê o acervo para validar a pista, sem chamadas externas. Uma futura fonte que retorne nascimento explicitamente exigirá contrato/normalização e origem de consulta próprios; nenhuma fonte atual é apresentada como fornecedora desse campo nem o navegador pode declarar essa origem.
+- [x] `FichaPessoa::paraDocumento()` relê apenas `consulta_resultados` da conta, inclusive resultados órfãos pelo alvo preservado. Última tentativa de cada fonte é independente: não consultado, sem informação, indisponibilidade e andamento são estados distintos. Uma fonte bem-sucedida não desaparece porque outra falhou no mesmo lote. Respostas antigas permanecem no histórico completo, com acesso ao lote por fonte.
+- [x] Receita tem prioridade visual, sem reescrever a afirmação privada. Na investigação **81**, respostas persistidas de 11/10/2026: Receita **Cancelada**, 17:13 (Brasília); Skynet **Suspensa**, 17:12; Sollos informa renda presumida **R$ 2.784,00**, 17:15, explicitamente estimada e sem comprovação. A ficha mostra as duas respostas em tabela lado a lado (adaptada ao celular), com CPF consultado, CPF realmente retornado, situação publicada, datas e evidências. O alerta longo de divergência foi removido. CPF ausente na resposta privada aparece como “Não informado pela fonte”; não copiamos o alvo para esse campo.
+- [x] Familiares são indícios da fonte privada; sociedades e bens preservam vínculo, confiança e detalhes do acervo, sem o teto de 24 bens para PF. Relações do mapa permitem abrir o nó relacionado. Os cards continuam compactos, com CPF, óbito e renda, e os grupos dão acesso aos resultados completos.
+- [x] Comprovantes locais existentes abrem pela rota protegida com `preview=1`; comprovante excluído não ressuscita pela URL da origem. Arquivo ausente/código de controle não vira link. A recarga após novas consultas atualiza o painel; resposta atrasada de um painel desmontado é descartada. Falha ao carregar a ficha oferece nova leitura local.
+
+Contrato adicional do endpoint de informações: `ficha_pessoa` (resumo, identidade por origem,
+CPF oficial/privado, localização por endereço, divergência, renda, óbitos e histórico sem corte); contrato anterior preservado.
+Implementação: `app/Services/Investigacao/FichaPessoa.php`, `DossieDoNo`,
+`public/js/investigacao.js` e estilos locais do canvas. Sem nova migration, consulta externa ou cobrança.
+
+Validação: `FichaPessoaTest.php` e `EditarFichaPeloCanvasTest.php`, **26 testes/147 asserções**, HTTP externo bloqueado e banco
+`oficialdata_test_investigacao`; Pint e sintaxe JS aprovados. Suíte geral: **401 aprovados/17 falhas**
+na rodada de implementação; as 17 falhas foram reproduzidas com cópias anteriores de `DossieDoNo`,
+Blade e JS (preços/cotas antigos, nomes de fontes e expectativas visuais já divergentes).
+Chromium com layout Blade/JS reais e snapshot da investigação 81, **1440/390/320 px, claro/escuro**:
+contraste mínimo 4,5:1, Inter/piso 14 px, ausência de overflow/erro JS, alternância pelo controle
+oficial, teclado, expansão, comprovantes, navegação SPA/voltar, recarga e estados de dados conferidos.
+Os três comprovantes da investigação 81 foram lidos do armazenamento local: PDF válido e preview
+com resposta 200 pela rota protegida, sem acessar a origem. As requisições do navegador são
+interceptadas localmente. Limites: celular emulado, sem aparelho
+físico; o grafo da validação usa derivação local de profundidade zero, com as relações imediatas,
+e os estados alternativos são simulados. Capturas em `assets-privados/investigacao-ficha-20261011/`.
+
+Reprodução visual sem chamar provedores nem escrever o banco de produção:
+
+```bash
+docker exec -i -e INV_FICHA_ID=81 oficialdata-app-1 php /dev/stdin \
+  < tests/Frontend/fixtures/investigacao-ficha.php > /tmp/investigacao-ficha-81.json
+node tests/Frontend/investigacao-ficha.test.mjs /tmp/investigacao-ficha-81.json
+```
+
+O exportador bloqueia HTTP, usa cache em memória e transação `READ ONLY`; snapshots e capturas
+contêm dados pessoais e permanecem fora do versionamento.
 
 ## 3. Regra de ouro do que é salvo
 
@@ -2462,6 +2527,32 @@ quadro (que também troca o título da investigação quando ele era o nome abre
 
 ## Log de progresso
 
+- 2026-10-11 — Resultado real de CPF e renda substitui o indicador genérico positivo/negativo na Identidade, no comparativo e no histórico; 26 testes/147 asserções e revisão 1440/390/320 px claro/escuro, sem chamadas externas.
+- 2026-10-11 — UF de nascimento selecionável no resumo, manual ou escolhida dos endereços, com salvamento explícito, origem/data e escolha preservada na conta; 26 testes/143 asserções e revisão 1440/390/320 px claro/escuro, sem chamadas externas ou novas tabelas.
+- 2026-10-11 — Resumo e Identidade identificam a UF como deduzida do endereço da fonte, apenas pista para buscar bens, sem confirmação de nascimento; textos conferidos em desktop/celular claro/escuro, sem chamada externa.
+- 2026-10-11 — UFs dos endereços arquivados destacadas como pistas patrimoniais; UF de nascimento manual e UF do endereço do cadastro visíveis separadamente. 23 testes/110 asserções de ficha e edição, revisão 1440/390/320 px claro/escuro, sem consulta externa ou alteração dos snapshots.
+
+- 2026-10-11 — Nome do fornecedor retirado dos rótulos e da origem da ficha PF; interface exibe somente “Fonte privada”, com revisão desktop/celular claro/escuro e sem consulta externa.
+
+- 2026-10-11 — Identidade exibe Receita e base privada; comparativo lado a lado conserva CPFs consultados/retornados, situação, datas e evidências sem alerta longo. Status ocupa linha própria no mapa, sem cobrir o nome, e positivos/negativos são explícitos por fonte. 14 testes/65 asserções e revisão 1440/390/320 px claro/escuro, sem consultas externas.
+
+- 2026-10-11 — Ficha PF reorganizada em resumo e cinco grupos, com divergência Receita/Skynet da investigação 81, renda estimada, relações e histórico/comprovantes independentes; 9 testes/44 asserções e visual 1440/390/320 px claro/escuro aprovados, sem consulta externa ou cobrança; 17 falhas gerais reproduzidas no baseline.
+
+- 2026-10-11 — Cards de PF mostram situação do CPF e renda presumida; detalhes preservam origem/limites e dados complementares, sem nova consulta. Cinco testes/20 asserções e revisão visual desktop/celular claro/escuro aprovados; nove falhas gerais confirmadas na versão anterior.
+
+- 2026-10-08 — Empresas localizadas no PDF investigativo usam ficha canônica compartilhada, com fatos, vínculo, confiança, procedência e QSA armazenados; render da ficha confirmado, sem consultas novas ou mudança no canvas.
+
+- **2026-10-08** — Drawer ganhou como fixas as 4 de crédito da Sollos (score Boa Vista PF/PJ, cadastro Quod, estimativa de renda), sensíveis e com 1º depósito; lista reordenada por pergunta (quem é → sociedades → registro PJ → crédito e renda → patrimônio) e crédito fora da prévia de 4 passos (`na_previa`); 181 testes do canvas verdes (5 vermelhos pré-existentes). Validação visual pendente.
+
+- **2026-10-06** — Exemplo público de e-mail substituído por cruzamento telefone/familiar/imóvel, com origens, identificação por CPF e limites por relação; build e 8 testes/88 asserções, revisão visual claro/escuro em cinco larguras.
+
+- **2026-10-05** — Página pública de Investigação ganhou composição própria, mapa fictício com origem/limites e evidência selecionável, vídeo responsivo e narrativa de análise patrimonial; build, 11 testes/132 asserções e validação visual claro/escuro em cinco larguras.
+
+- 2026-10-05 — Toolbar do canvas oferece conversas e criação opcional de tarefa para a investigação, respeitando módulo e janela do ator; [contrato](../colaboracao.md).
+
+- 2026-10-04 — Vitrine pública `/solucoes/investigacao` apresenta vínculos societários, busca de bens e canvas relacional, com destinos específicos no fluxograma da home.
+
+- **2026-09-30 (guardar o titular descoberto)** — O botão "Guardar no cadastro" do detalhe da consulta, que só existia na busca por nome, agora aparece no titular do telefone, no proprietário e no possuidor da placa, nos cadastros do e-mail e nos parentes. O alvo e quem já está no cadastro não viram botão. `DocumentosNomeados` passou a aceitar os donos da placa, e `ficha()` leva para as colunas da ficha o endereço e o telefone da linha (lidos do `resultado_dados`, nunca do POST, e só na criação), com `origem_ref.descoberta` = fonte + indício + `resultado_id`. Endereço antigo entra de propósito: serve para citar e procurar bem. Teste: `tests/Feature/Consultas/GuardarTitularDescobertoTest.php`.
 - **2026-09-25 (sócio identificado sozinho + rastro mãe-sócia de volta)** — Investigação 4: a CND
   Federal de 04/09 rodou o cadastro num worker que ainda recortava o bloco da Análise Fiscal e
   gravou `qsa: []` para a DEVECCHI & CAMPOS; o grafo lia o snapshot mais novo e a Lenita (mãe E
@@ -3330,8 +3421,17 @@ quadro (que também troca o título da investigação quando ele era o nome abre
   canvas sem nenhum sócio, calado.
 
 
-### Produção do filme de lançamento — 2026-09-12 (em andamento)
+### Produção do filme de lançamento — registro histórico de 2026-09-12
+
+> Atualização de 2026-10-05: o master abaixo é uma produção distinta. A vitrine atual usa o vídeo comercial de 57s de `DemonstracoesPublicas`, com arquivos desktop/mobile existentes em `public/images/demonstracoes/`; ele também está na página pública de Investigação.
 
 Master e spots em `/var/www/html/video-demo`; spots aguardam aprovação do master. Paleta escura, Instrument Sans e assets originais aprovados. A revisão V2 preserva V1 e altera transições, copy e locução, incluindo telefone, e-mail e endereço no desdobramento do CNPJ. Nove locuções medidas com ffprobe; montagem de 82s. `InvestigacaoVideoSeeder` corrigido para o schema atual e limitado a local/testing. Exportação do grafo para captura bloqueia enriquecimento público no processo de teste.
 
 Em `testing`, atalhos de comprovantes do canvas podem abrir o componente de preview existente. Playwright verificou abertura na mesma aba com documento integral sintético e cinco seções. Essa adaptação não foi habilitada em produção. Os cards e a busca usam recortes do sistema; o contador e o painel de varredura são uma representação animada demonstrativa, não uma gravação de consulta real aos cartórios. O documento é inteiramente fictício. Foram revisados 15 timestamps em ambos os formatos e renderizado o trecho de 26s da busca prévia/matrícula. A trilha opcional `public/audio/track.mp3` não foi encontrada. Ainda não há master aprovado.
+
+- [x] Drawer de investigação e catálogo transportam e mostram o contador da cota gratuita compartilhada.
+- 2026-10-05 — Contador usados/limite e restantes acrescentado aos cards do drawer e do catálogo da investigação, vindo de `CatalogoFontesAvulsas`, igual à aba Consultas.
+
+- 2026-10-05 — Contador da cota nos cards convertido em badge compacto “2 de 5 usadas”; azul com cota disponível, âmbar com “limite atingido”, restantes e regra compartilhada no tooltip.
+
+- 2026-10-05 — Badge da cota movido para a mesma linha do preço “Incluso”, em Consultas e no drawer da investigação.

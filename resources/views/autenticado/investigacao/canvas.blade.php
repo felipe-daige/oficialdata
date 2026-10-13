@@ -329,9 +329,9 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     opacity: 1; transform: translateY(-50%) scale(1);
 }
 .inv-no-conector:hover, .inv-no-conector:focus-visible {
-    color: #fff; background: var(--ui-action); outline: 3px solid rgba(30,70,121,.18); outline-offset: 2px;
+    color: #fff; background: var(--ui-action-solido); outline: 3px solid rgba(30,70,121,.18); outline-offset: 2px;
 }
-.inv-no.is-destino-ligacao .inv-no-conector { color: #fff; background: var(--ui-action); }
+.inv-no.is-destino-ligacao .inv-no-conector { color: #fff; background: var(--ui-action-solido); }
 
 .inv-no-kicker {
     position: absolute; left: 2px; bottom: calc(100% + 5px); color: var(--ui-text-muted);
@@ -353,6 +353,11 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     font-size: 14px; font-weight: 700; line-height: 1; letter-spacing: .04em; white-space: nowrap;
     color: #fff; padding: 4px 8px; border-radius: 999px;
 }
+.inv-no.is-cpf-status .inv-no-chip {
+    position: static; display: table; max-width: 100%; margin-top: 7px;
+    white-space: normal; line-height: 1.4; letter-spacing: 0;
+}
+.inv-no.is-cpf-status .inv-no-rotulo { padding-right: 0; }
 .inv-no-rotulo {
     /* Reserva a faixa do chip absoluto: veredito longo ("Óbito informado" → "Óbito", mas "Nada
        consta" fica) não pode montar sobre a primeira linha do título. */
@@ -470,7 +475,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 .inv-no-acao svg { width: 15px; height: 15px; }
 .inv-no-acao:hover, .inv-no-acao:focus-visible { outline: none; border-color: var(--ui-action); color: var(--ui-action); background: var(--ui-tint-action-bg); }
-.inv-no-acao.is-primaria { color: #fff; background: var(--ui-action); border-color: var(--ui-action); }
+.inv-no-acao.is-primaria { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action); }
 .inv-no-feedback {
     display: flex; align-items: center; gap: 6px; min-height: 32px; max-width: 230px; padding: 0 11px;
     color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 999px;
@@ -563,7 +568,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     border-radius: 4px; color: var(--ui-text-soft); background: var(--ui-surface); font-size: 14px; font-weight: 700; text-decoration: none;
 }
 .inv-resultado-acao:hover { border-color: var(--ui-action); color: var(--ui-action); }
-.inv-resultado-acao.is-primaria { color: #fff; border-color: var(--ui-action); background: var(--ui-action); }
+.inv-resultado-acao.is-primaria { color: #fff; border-color: var(--ui-action); background: var(--ui-action-solido); }
 .inv-info-vinculo {
     fill: none; stroke: var(--ui-border-strong); stroke-width: 1; stroke-dasharray: 3 5;
     vector-effect: non-scaling-stroke; pointer-events: none;
@@ -638,11 +643,11 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 .inv-tool[hidden] { display: none; }
 .inv-tool:hover, .inv-tool:focus-visible { color: var(--ui-action); background: var(--ui-tint-action-bg); outline: none; }
-.inv-tool[aria-pressed="true"] { color: #fff; background: var(--ui-action); }
+.inv-tool[aria-pressed="true"] { color: #fff; background: var(--ui-action-solido); }
 .inv-tool svg { width: 18px; height: 18px; }
 .inv-tool::after {
     content: attr(data-label); position: absolute; left: calc(100% + 9px); top: 50%; padding: 5px 8px;
-    color: #fff; background: var(--ui-action); border-radius: 5px; font-size: 14px; font-weight: 650;
+    color: #fff; background: var(--ui-action-solido); border-radius: 5px; font-size: 14px; font-weight: 650;
     line-height: 1; white-space: nowrap; opacity: 0; pointer-events: none; transform: translateY(-50%);
 }
 .inv-tool:focus-visible::after { opacity: 1; }
@@ -686,7 +691,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-removido-item strong { color: var(--ui-text-soft); font-size: 14px; }
 .inv-removido-item span { margin-top: 2px; color: var(--ui-text-muted); font-size: 14px; }
 .inv-restaurar { flex: 0 0 auto; min-height: 28px; padding: 0 9px; color: var(--ui-action); background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 6px; font-size: 14px; font-weight: 700; cursor: pointer; }
-.inv-restaurar:hover, .inv-restaurar:focus-visible { color: #fff; background: var(--ui-action); border-color: var(--ui-action); outline: none; }
+.inv-restaurar:hover, .inv-restaurar:focus-visible { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action); outline: none; }
 .inv-restaurar:disabled { cursor: wait; opacity: .55; }
 
 /* Laço: retângulo de seleção do Shift+arrasto. Acima dos cards, abaixo de qualquer painel. */
@@ -765,7 +770,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-vazio-titulo { font-size: 14px; font-weight: 700; color: var(--ui-text-soft); }
 .inv-vazio-texto { font-size: 14px; color: var(--ui-text-muted); max-width: 420px; }
 .inv-vazio-link {
-    margin-top: 6px; font-size: 14px; font-weight: 600; color: #fff; background: var(--ui-action);
+    margin-top: 6px; font-size: 14px; font-weight: 600; color: #fff; background: var(--ui-action-solido);
     padding: 8px 14px; border-radius: 4px; text-decoration: none;
 }
 
@@ -788,7 +793,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 }
 .inv-drawer-icone {
     display: grid; place-items: center; width: 54px; height: 54px; flex: 0 0 auto;
-    color: #fff; background: var(--ui-action); border-radius: 11px;
+    color: #fff; background: var(--ui-action-solido); border-radius: 11px;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
 }
 .inv-drawer-icone svg { width: 27px; height: 27px; }
@@ -854,6 +859,43 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-avancado { margin-top: 2px; }
 .inv-avancado-titulo { margin: 0 0 13px; color: var(--ui-text); font-size: 15px; font-weight: 760; line-height: 1.35; }
 .inv-detalhes-grupo { display: grid; gap: 12px; margin: 0 0 18px; }
+.inv-pessoa-resumo { padding: 16px; margin-bottom: 16px; border: 1px solid var(--ui-border-soft); border-radius: 8px; background: var(--ui-surface-muted); }
+.inv-pessoa-nome { margin: 0 0 12px; color: var(--ui-text); font-size: 16px; font-weight: 750; line-height: 1.5; overflow-wrap: anywhere; }
+.inv-pessoa-origem { margin: 6px 0 12px; font-size: 14px; line-height: 1.5; color: var(--ui-text-muted); overflow-wrap: anywhere; }
+.inv-pessoa-fonte { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--ui-border-soft); }
+.inv-pessoa-fonte:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.inv-pessoa-fonte h3 { color: var(--ui-text); font-size: 16px; font-weight: 700; line-height: 1.5; }
+.inv-pessoa-obito { padding: 10px; margin: 10px 0; background: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text); border-radius: 6px; font-size: 14px; line-height: 1.5; }
+.inv-pessoa-renda { display: grid; gap: 4px; padding: 14px; margin: 12px 0; background: var(--ui-tint-action-bg); color: var(--ui-tint-action-text); border-radius: 6px; font-size: 14px; line-height: 1.5; }
+.inv-pessoa-renda strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+.inv-pessoa-relacao { width: 100%; text-align: left; white-space: normal; }
+.inv-pessoa-status { display: grid; gap: 5px; padding: 12px; margin: 10px 0; border: 1px solid; border-radius: 6px; line-height: 1.5; }
+.inv-pessoa-status strong { color: inherit; font-size: 18px; font-weight: 750; }
+.inv-pessoa-status span { color: inherit; font-size: 14px; }
+.inv-cpf-comparativo { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 10px 0 16px; }
+.inv-cpf-comparativo th, .inv-cpf-comparativo td {
+    padding: 10px 6px; border-bottom: 1px solid var(--ui-border-soft); vertical-align: top;
+    text-align: left; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.inv-cpf-comparativo th { color: var(--ui-text-muted); font-weight: 650; }
+.inv-cpf-comparativo thead th { color: var(--ui-text); }
+.inv-cpf-comparativo thead th:first-child { width: 25%; }
+.inv-cpf-comparativo td { color: var(--ui-text); font-variant-numeric: tabular-nums; }
+.inv-cpf-comparativo td.is-documento { white-space: nowrap; }
+.inv-cpf-comparativo thead span { display: block; color: var(--ui-text-muted); font-weight: 400; }
+.inv-cpf-comparativo .inv-resultado-acoes { display: grid; gap: 6px; }
+.inv-cpf-comparativo .inv-resultado-acao { white-space: normal; }
+@media (max-width: 640px) {
+    .inv-cpf-comparativo, .inv-cpf-comparativo thead, .inv-cpf-comparativo tbody { display: block; }
+    .inv-cpf-comparativo { width: calc(100% + 20px); margin-left: -10px; margin-right: -10px; }
+    .inv-cpf-comparativo tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .inv-cpf-comparativo thead th:first-child { display: none; }
+    .inv-cpf-comparativo tbody th { grid-column: 1 / -1; padding-bottom: 0; border-bottom: 0; }
+    .inv-cpf-comparativo tbody td { padding-top: 4px; }
+    .inv-cpf-comparativo td.is-documento { padding-left: 2px; padding-right: 2px; }
+}
+.inv-pessoa-grupos summary:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -3px; }
+.inv-pessoa-grupos .inv-resultado-acao { min-height: 44px; }
 .inv-detalhe { border: 1px solid var(--ui-border-soft); border-radius: 8px; background: var(--ui-surface-muted); overflow: hidden; }
 .inv-detalhe summary {
     display: flex; align-items: center; gap: 11px; min-height: 50px; padding: 10px 14px; list-style: none;
@@ -1059,11 +1101,11 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-acao-marca {
     position: relative; display: flex; width: 42px; height: 42px; box-sizing: border-box;
     align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--ui-border-soft);
-    border-radius: 7px; background: var(--ui-action);
+    border-radius: 7px; background: var(--ui-action-solido);
 }
 .inv-acao-monograma {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: #fff; background: var(--ui-action); font-size: 14px; font-weight: 800; letter-spacing: .02em;
+    color: #fff; background: var(--ui-action-solido); font-size: 14px; font-weight: 800; letter-spacing: .02em;
 }
 .inv-acao-logo { position: relative; z-index: 1; width: 100%; height: 100%; box-sizing: border-box; padding: 4px; object-fit: contain; }
 .inv-acao-conteudo { min-width: 0; }
@@ -1103,10 +1145,10 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
     border-radius: 4px; cursor: pointer;
 }
 .inv-btn:hover { background: var(--ui-surface-muted); border-color: var(--ui-border-strong); }
-.inv-btn-primario { color: #fff; background: var(--ui-action); border-color: var(--ui-action); }
+.inv-btn-primario { color: #fff; background: var(--ui-action-solido); border-color: var(--ui-action); }
 .inv-btn-primario:hover { background: var(--ui-action-hover); }
 .inv-acao-btn {
-    width: 100%; min-height: 38px; margin-top: 8px; color: #fff; background: var(--ui-action);
+    width: 100%; min-height: 38px; margin-top: 8px; color: #fff; background: var(--ui-action-solido);
     border-color: var(--ui-action); text-decoration: none;
 }
 .inv-acao-btn:hover { color: #fff; background: var(--ui-action-hover); border-color: var(--ui-action); }
@@ -1204,7 +1246,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
 .inv-catalogo-preco.is-gratis { color: var(--ui-tint-green-text); }
 .inv-catalogo-fixada {
     display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px 1px 4px; border-radius: 9px;
-    background: var(--ui-action); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .03em;
+    background: var(--ui-action-solido); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .03em;
 }
 .inv-catalogo-pino { width: 11px; height: 11px; }
 .inv-catalogo-explica { display: block; margin-top: 3px; color: var(--ui-text-soft); font-size: 14px; line-height: 1.4; }
@@ -1618,6 +1660,13 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
             </label>
 
             <nav class="inv-toolbar" aria-label="Ferramentas do quadro">
+                @if(isset($accountContext) && $accountContext->permits('tarefas') && !empty($investigacao['id']))
+                    <a href="/app/tarefas?{{ http_build_query(['origem_tipo' => 'investigacao', 'origem_id' => $investigacao['id'], 'aba' => 'conversas']) }}" data-link class="inv-tool" data-label="Conversas da equipe" aria-label="Conversas da equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4Z" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 12h5" stroke-width="1.8" stroke-linecap="round"/></svg></a>
+                    @unless($accountContext->isReadOnly())
+                        <a href="/app/tarefas/nova?{{ http_build_query(['origem_tipo' => 'investigacao', 'origem_id' => $investigacao['id'], 'tipo' => 'conversa']) }}" data-link class="inv-tool" data-label="Conversar com a equipe" aria-label="Conversar com a equipe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 4h16v12H9l-5 4V4ZM8 10h8m-4-4v8" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></a>
+                        <a href="/app/tarefas/nova?{{ http_build_query(['origem_tipo' => 'investigacao', 'origem_id' => $investigacao['id']]) }}" data-link class="inv-tool" data-label="Criar tarefa" aria-label="Criar tarefa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M9 4H5v17h14V4h-4M9 3h6v4H9V3Zm-1 11 3 3 5-6" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></a>
+                    @endunless
+                @endif
                 <button type="button" id="inv-add-nota" class="inv-tool" data-label="Adicionar anotação" aria-label="Adicionar anotação">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-width="2" stroke-linecap="round"/></svg>
                 </button>
@@ -1855,7 +1904,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                 </div>
                 <button type="button" id="inv-drawer-fechar" class="inv-drawer-x" aria-label="Fechar painel">×</button>
             </div>
-            <div class="inv-drawer-corpo" id="inv-drawer-corpo"></div>
+            <div class="inv-drawer-corpo" id="inv-drawer-corpo" data-mp-corpo></div>
         </aside>
     </div>
 
@@ -1873,7 +1922,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
      aria-labelledby="inv-confirmar-expansao-titulo" hidden>
     <button type="button" class="inv-confirmacao-fundo" data-inv-confirmar-expansao-fechar
             aria-label="Cancelar revisão da hipótese"></button>
-    <section class="inv-confirmacao-card">
+    <section class="inv-confirmacao-card" data-mp-corpo>
         <header class="inv-confirmacao-topo">
             <div>
                 <h2 id="inv-confirmar-expansao-titulo" class="inv-confirmacao-titulo">Adicionar vínculos como hipótese?</h2>
@@ -1923,7 +1972,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
      aria-labelledby="inv-confirmar-participacao-titulo" hidden>
     <button type="button" class="inv-confirmacao-fundo" data-inv-confirmar-participacao-fechar
             aria-label="Cancelar confirmação"></button>
-    <section class="inv-confirmacao-card">
+    <section class="inv-confirmacao-card" data-mp-corpo>
         <header class="inv-confirmacao-topo">
             <div>
                 <h2 id="inv-confirmar-participacao-titulo" class="inv-confirmacao-titulo">Confirme a identidade antes da busca</h2>
@@ -1989,7 +2038,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                    placeholder="nome da fonte, órgão ou assunto">
         </div>
 
-        <div id="inv-catalogo-lista" class="inv-catalogo-lista"></div>
+        <div id="inv-catalogo-lista" class="inv-catalogo-lista" data-mp-corpo></div>
 
         <p id="inv-catalogo-erro" class="inv-erro inv-catalogo-erro" role="alert" hidden></p>
 

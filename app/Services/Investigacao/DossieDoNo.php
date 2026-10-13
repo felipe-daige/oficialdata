@@ -21,6 +21,7 @@ use App\Support\Bem;
 use App\Support\DataBr;
 use App\Support\Documento;
 use App\Support\NomeFonte;
+use App\Support\Uf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -88,6 +89,7 @@ class DossieDoNo
         private ResultadoDetalhePresenter $detalheConsultas,
         private ArquivoUsuarioService $arquivos,
         private PrivCpfDataService $identidadesPf,
+        private FichaPessoa $fichaPessoa,
     ) {}
 
     /**
@@ -109,12 +111,12 @@ class DossieDoNo
         $clientes = Cliente::where('user_id', $userId)
             ->whereRaw($normalizado('documento').' = ?', [$documento])
             ->get(['id', 'nome', 'nome_fantasia', 'razao_social', 'tipo_pessoa', 'is_empresa_propria',
-                'telefone', 'email', 'endereco', 'numero', 'complemento', 'bairro', 'municipio', 'uf', 'cep']);
+                'telefone', 'email', 'endereco', 'numero', 'complemento', 'bairro', 'municipio', 'uf', 'cep', 'origem_ref']);
 
         $participantes = Participante::where('user_id', $userId)
             ->whereRaw($normalizado('documento').' = ?', [$documento])
             ->get(['id', 'razao_social', 'nome_fantasia', 'telefone', 'endereco', 'numero', 'complemento',
-                'bairro', 'municipio', 'uf', 'cep']);
+                'bairro', 'municipio', 'uf', 'cep', 'origem_ref']);
 
         $clienteIds = $clientes->pluck('id')->all();
         $participanteIds = $participantes->pluck('id')->all();
@@ -162,10 +164,11 @@ class DossieDoNo
                 ? $this->fichasPublicas->paraDossie($this->fichasPublicas->consultar($documento))
                 : null,
             'identidade' => strlen($documento) === 11 ? $this->identidadePf($documento) : null,
+            'ficha_pessoa' => strlen($documento) === 11 ? $this->fichaPessoa->paraDocumento($userId, $documento) : null,
             'relacoes' => $relacoes,
             'ficha_editavel' => $this->fichaEditavel($documento, $clientes->first(), $participantes->first()),
             'consultas' => $consultas['itens'],
-            'bens' => $this->bens($bensDoAlvo, $comTetos ? self::LIMITE_BENS : null),
+            'bens' => $this->bens($bensDoAlvo, $comTetos && strlen($documento) !== 11 ? self::LIMITE_BENS : null),
             'certidoes' => $this->certidoes($userId, $documento, $normalizado, $comTetos ? self::LIMITE_CERTIDOES : null),
             'certidoes_pendentes' => $this->certidoesPendentes($userId, $documento, $normalizado),
             'processos' => $this->processos($processos, $clientes, $participantes, $comTetos ? self::LIMITE_PROCESSOS : null),
@@ -228,10 +231,17 @@ class DossieDoNo
 
         if ($pf) {
             $perfil = $this->identidadesPf->identidadeConhecida($documento);
+            $nascimento = data_get($ficha->origem_ref, 'identidade.uf_nascimento');
+            if (is_array($nascimento) && ! empty($nascimento['informado_em'])) {
+                $nascimento['informado_em_formatado'] = Carbon::parse($nascimento['informado_em'])
+                    ->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i').' (Brasília)';
+            }
             $valores += [
                 'birthdate' => ($perfil['birthdate'] ?? '') ?: null,
                 'nome_mae' => ($perfil['nome_mae'] ?? '') ?: null,
-                'uf_nascimento' => ($perfil['uf_nascimento'] ?? '') ?: null,
+                'uf_nascimento' => ($nascimento['uf'] ?? $perfil['uf_nascimento'] ?? '') ?: null,
+                'uf_nascimento_registro' => $nascimento,
+                'ufs_disponiveis' => Uf::NOMES,
             ];
         }
 
