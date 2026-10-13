@@ -154,6 +154,9 @@ async function andarAteConfirmacao({ url, uf, alvo }) {
   t = await enviar(t, { 'Cartorio:ddlCidade': cidade.getAttribute('value'), 'Cartorio:ddlCartorio': cartorio.getAttribute('value'),
     ...botao(t, 'Cartorio:btnGoNext', 'cartório') });
   opcao(t, 'TipoCertidao:ddlTipoCertidao', 'tipo', (o) => o.getAttribute('value') === '3' && n(o.textContent) === 'MATRICULA - INTEIRO TEOR');
+  // "Pedido por" só ganha opções depois do postback do tipo (medido em 2026-10-13); daí a escolha.
+  t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': '3', __EVENTTARGET: 'TipoCertidao$ddlTipoCertidao', __EVENTARGUMENT: '' });
+  opcao(t, 'TipoCertidao:ddlPedidoPor', 'pedido por', (o) => o.getAttribute('value') === '4' && /MATRICULA/.test(n(o.textContent)));
   t = await enviar(t, { 'TipoCertidao:ddlTipoCertidao': '3', 'TipoCertidao:ddlPedidoPor': '4', __EVENTTARGET: 'TipoCertidao$ddlPedidoPor', __EVENTARGUMENT: '' });
   const pedidoPor = el(t, 'TipoCertidao:ddlPedidoPor')?.querySelector('option[selected]');
   if (pedidoPor?.getAttribute('value') !== '4' || !/MATRICULA/.test(n(pedidoPor.textContent))) {
