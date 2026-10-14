@@ -12,7 +12,7 @@
             </span>
         @elseif($estado['elegivel'])
             <button type="button"
-                    class="inline-flex min-h-[44px] items-center rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50"
+                    class="inline-flex min-h-11 items-center rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50"
                     onclick="window.renovacaoCertidao && window.renovacaoCertidao.abrir(this, {{ (int) $estado['certidao_id'] }})">
                 {{ $estado['pausada'] ? 'Religar renovação' : 'Renovar automaticamente' }}
             </button>

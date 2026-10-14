@@ -12,19 +12,58 @@
     <form method="GET" action="{{ route('app.consulta.vencimentos') }}" class="mb-4 flex flex-wrap items-center gap-2">
         @foreach(['todas' => 'Todas', '15' => 'Vencem em 15 dias', 'vencidas' => 'Vencidas', 'renovando' => 'Com renovação ligada'] as $valor => $rotulo)
             <a href="{{ route('app.consulta.vencimentos', array_filter(['filtro' => $valor === 'todas' ? null : $valor, 'q' => $busca ?: null])) }}" data-link data-no-active
-               class="inline-flex min-h-[44px] items-center rounded border px-3 py-2 text-sm font-medium {{ $filtro === $valor ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">{{ $rotulo }}</a>
+               class="inline-flex min-h-11 items-center rounded border px-3 py-2 text-sm font-medium {{ $filtro === $valor ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50' }}">{{ $rotulo }}</a>
         @endforeach
         @if($filtro !== 'todas')
             <input type="hidden" name="filtro" value="{{ $filtro }}">
         @endif
         <input type="search" name="q" value="{{ $busca }}" placeholder="Buscar por nome ou documento" aria-label="Buscar por nome ou documento"
-               class="auth-control w-full rounded border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 sm:ml-auto sm:w-auto sm:min-w-[16rem]">
+               class="auth-control w-full rounded border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 sm:ml-auto sm:w-auto sm:w-72">
     </form>
 
+    @php
+        // Badge e prazo uma vez só: a tabela (tela larga) e os cartões (celular) mostram o mesmo.
+        $linhas = $linhas->map(function (array $linha) {
+            $dias = $linha['dias'];
+            $linha['badge'] = \App\Support\CertidaoBadge::classificar($linha['certidao']->status);
+            $linha['prazo'] = match (true) {
+                $dias < 0 => $dias === -1 ? 'venceu ontem' : 'venceu há '.(-$dias).' dias',
+                $dias === 0 => 'vence hoje',
+                $dias === 1 => 'vence amanhã',
+                default => 'em '.$dias.' dias',
+            };
+
+            return $linha;
+        });
+    @endphp
     @if($linhas->isEmpty())
         <p class="rounded border border-gray-200 bg-white px-4 py-8 text-center text-base text-gray-600">Nenhuma certidão neste filtro.</p>
     @else
-        <div class="overflow-x-auto rounded border border-gray-200 bg-white">
+        {{-- Celular: cartão por certidão. Na tabela, rolar de lado afastava o botão do nome do
+             alvo e da certidão — quem tocava não sabia o que estava renovando. --}}
+        <ul class="space-y-3 sm:hidden" data-vencimentos-cartoes>
+            @foreach($linhas as $linha)
+                @php $c = $linha['certidao']; @endphp
+                <li class="rounded border border-gray-200 bg-white p-4" data-renovacao-linha="{{ $c->id }}">
+                    <span class="block text-base font-semibold text-gray-900">{{ $linha['alvo'] }}</span>
+                    <span class="block whitespace-nowrap text-sm text-gray-500">{{ \App\Support\Documento::formatar($c->alvo_documento) ?? $c->alvo_documento }}</span>
+                    <span class="mt-2 block text-base text-gray-800">{{ \App\Support\NomeFonte::de($c->tipo) }}</span>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span class="inline-flex rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $linha['badge']['hex'] }}">{{ $linha['badge']['label'] }}</span>
+                        <span class="text-sm text-gray-900">válida até {{ $c->valida_ate->format('d/m/Y') }}</span>
+                        <span class="text-sm {{ $linha['dias'] < 0 ? 'font-semibold' : 'text-gray-500' }}" @if($linha['dias'] < 0) style="color: var(--ui-tint-red-text)" @endif>{{ $linha['prazo'] }}</span>
+                    </div>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
+                        @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado']])
+                        @if($linha['pdf'])
+                            <a href="{{ $linha['pdf'] }}" target="_blank" rel="noopener" class="text-sm font-medium text-gray-700 underline">PDF</a>
+                        @endif
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+
+        <div class="hidden overflow-x-auto rounded border border-gray-200 bg-white sm:block">
             <table class="min-w-full text-left">
                 <thead class="border-b border-gray-200 bg-gray-50 text-sm font-semibold text-gray-600">
                     <tr>
@@ -40,14 +79,9 @@
                     @foreach($linhas as $linha)
                         @php
                             $c = $linha['certidao'];
-                            $badge = \App\Support\CertidaoBadge::classificar($c->status);
+                            $badge = $linha['badge'];
                             $dias = $linha['dias'];
-                            $prazo = match (true) {
-                                $dias < 0 => $dias === -1 ? 'venceu ontem' : 'venceu há '.(-$dias).' dias',
-                                $dias === 0 => 'vence hoje',
-                                $dias === 1 => 'vence amanhã',
-                                default => 'em '.$dias.' dias',
-                            };
+                            $prazo = $linha['prazo'];
                         @endphp
                         <tr data-renovacao-linha="{{ $c->id }}">
                             <td class="px-4 py-3">

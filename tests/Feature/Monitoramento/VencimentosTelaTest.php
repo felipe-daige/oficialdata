@@ -129,3 +129,15 @@ it('flag desligada: admin já vê a aba e liga a renovação (piloto); cliente s
         ->and(\App\Support\Monitoramento\RenovacaoCertidao::liberadaPara(User::factory()->create()))->toBeFalse();
 });
 
+it('no celular a lista vira cartões: alvo, certidão e o controle juntos', function () {
+    $user = User::factory()->create();
+    vtCertidao($user, 'ALFA SA', '11222333000181', '2026-11-23');
+
+    $html = actingAs($user)->get('/app/consultas/vencimentos')->getContent();
+
+    $inicio = strpos($html, 'data-vencimentos-cartoes');
+    expect($inicio)->not->toBeFalse();
+    $cartoes = substr($html, $inicio, 4000);
+    expect($cartoes)->toContain('ALFA SA')->toContain('Renovar automaticamente')->toContain('23/11/2026');
+});
+

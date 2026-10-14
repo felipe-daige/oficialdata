@@ -72,5 +72,7 @@ it('o painel do monitoramento rotula a renovação e não oferece troca de frequ
     // O seletor `[data-freq-editar]` mora no JS da página; o que não pode existir é o CONTROLE.
     expect($html)->toContain('Renova antes de vencer')
         ->not->toContain('<button type="button" data-freq-editar')
-        ->not->toContain('>Alterar frequência</button>');
+        ->not->toContain('>Alterar frequência</button>')
+        ->toContain('Emitimos de novo antes de a certidão vencer')
+        ->not->toContain('intervalo mais curto que este monitoramento');
 });

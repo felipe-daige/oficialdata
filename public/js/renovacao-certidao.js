@@ -97,7 +97,7 @@
 
     function controleDesligado(certidaoId) {
         return '<div data-renovacao-controle="' + Number(certidaoId) + '"><button type="button" ' +
-            'class="inline-flex min-h-[44px] items-center rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50" ' +
+            'class="inline-flex min-h-11 items-center rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50" ' +
             'onclick="window.renovacaoCertidao && window.renovacaoCertidao.abrir(this, ' + Number(certidaoId) + ')">Renovar automaticamente</button></div>';
     }
 

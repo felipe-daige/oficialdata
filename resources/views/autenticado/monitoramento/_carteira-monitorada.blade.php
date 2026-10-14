@@ -217,7 +217,11 @@
                                             {{-- Uma opção só não vira <select>: um seletor com um item é um controle
                                                  que promete escolha e não tem nenhuma. Diz por que, em vez disso. --}}
                                             <p class="mt-0.5 text-sm leading-relaxed text-gray-500">
-                                                É o intervalo mais curto que este monitoramento permite.
+                                                @if(($a['modo'] ?? 'frequencia') === 'vencimento')
+                                                    Emitimos de novo antes de a certidão vencer, sempre em dia útil.
+                                                @else
+                                                    É o intervalo mais curto que este monitoramento permite.
+                                                @endif
                                             </p>
                                         @endif
                                     </dd>
