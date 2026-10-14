@@ -78,10 +78,17 @@ tags: [api, integracao, catalogo, produto, indice]
 > O catálogo continua **apresentado** como contrato: público em `/apis`, com documentação de
 > integração na área logada em `/app/apis`.
 
-## ONR — preço vigente em 10/10/2026
+## Proposta comercial em PDF
 
-- [x] API padrão: Pesquisa Prévia R$5, Visualização R$10, Inteiro Teor R$15 de taxa por pedido,
-  além do emolumento e execução aplicável. Sem desconto por plano ou volume.
+- [x] `api:proposta-pdf --para="José Vitor" --teste-ate=2026-10-28` gera a proposta com dados locais, sem consulta externa ou cobrança. `--saida=` permite escolher o arquivo; padrão em `storage/app/propostas-api/` dentro do container.
+- [x] Serviço `app/Services/Api/PropostaApiPdf.php` e view `resources/views/api_docs/proposta-pdf.blade.php`: preços padrão do canal API por UF, taxas de pilotos vigentes, seis planos jurídicos públicos, acesso, limites e certidões selecionáveis na plataforma. O orçamento da conta é a referência final; a data no PDF não concede acesso.
+- [x] Certidões preservam PF/PJ, grau/sistema e recorte por comarca, excluindo fontes não selecionáveis; a lista não promete homologação integral. São serviços da plataforma, sem endpoint de execução por API. Empresarial é oferta negociada: o card sintético não determina o acesso efetivo da conta.
+- [x] Proposta José Vitor em `assets-privados/comercial/propostas/Proposta-API-Jose-Vitor-2026-10-14.pdf`: seis páginas A4 revisadas visualmente, escala 11/10/9 pt, impressão clara. Nenhuma tela web alterada nesta entrega; testes dedicados e Pint aprovados. Recarga ONR, smoke pago do inteiro teor e envio ao cliente permanecem pendentes.
+
+## ONR — preço vigente em 14/10/2026
+
+- [x] API padrão: Pesquisa Prévia R$10, Visualização R$15, Inteiro Teor R$20 de taxa por pedido,
+  além do emolumento e execução aplicável. Pilotos vigentes mantêm taxas R$5/10/15 até seu término; sem desconto por plano ou volume.
 - [x] Removidos configuração de faixas e contador mensal de precificação. Acordos explícitos e
   condições congeladas de pedidos anteriores permanecem preservados.
 - [x] Tela: taxas R$30/30/40 em todos os planos padrão (R$15/20/25 até 14/10); contrato no README ONR.
@@ -127,6 +134,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-14 — [x] Proposta da API concluída com comando, dados do sistema e PDF José Vitor revisado em seis páginas; cinco testes (14 assertions) e Pint aprovados, sem chamadas externas, gasto ou envio. Relação de certidões usa disponibilidade comercial e preserva PF/PJ e comarca; Empresarial apresentado como acordo negociado.
 
 - **2026-10-10** — [x] `/apis` ganhou CTA destacado “Acessar portal da API” no hero, apontando para a documentação pública via `Marca::urlApi`; memória do catálogo corrigida quanto aos endpoints existentes. Navegação real conferida nos temas claro/escuro em desktop e celular: HTTP 200, destino correto, foco visível e sem overflow.
 
