@@ -14,7 +14,7 @@
         .od-vitrine__gratuito .od-plan-card__cta:disabled { background: #edf1f6; border-color: #d6e1ef; color: #526175; cursor: default; }
         .od-vitrine__gratuito .od-plan-card__cta:focus-visible { outline: 3px solid #4787d4; outline-offset: 4px; }
         .od-vitrine__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-        .od-vitrine__abas { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #eef4fb; }
+        .od-vitrine__abas { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: #eef4fb; }
         .od-vitrine__aba { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 999px; background: transparent; color: #46576e; font: 600 16px/1.3 var(--font-sans); cursor: pointer; }
         .od-vitrine__aba[aria-selected="true"] { background: #1e4679; color: #fff; }
         .od-vitrine__aba:focus-visible, .od-vitrine__seta:focus-visible, .od-vitrine__trilha:focus-visible { outline: 3px solid #4787d4; outline-offset: 2px; }
@@ -24,7 +24,9 @@
         .od-vitrine__pontos { display: inline-flex; gap: 6px; }
         .od-vitrine__ponto { width: 8px; height: 8px; border-radius: 50%; background: #c3d3e6; }
         .od-vitrine__ponto[aria-current="true"] { background: #1e4679; }
-        [data-vitrine-painel][data-sem-rolagem] .od-vitrine__nav { display: none; }
+        [data-vitrine-painel][data-sem-rolagem] .od-vitrine__topo { display: none; }
+        /* Categoria com menos de 4 planos: os cards ficam no centro, não encostados à esquerda. */
+        [data-vitrine-painel][data-sem-rolagem] .od-vitrine__trilha { justify-content: center; }
         .od-vitrine__trilha { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 18px) / 4); gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 2px 10px; }
         .od-vitrine__trilha::-webkit-scrollbar { display: none; }
         .od-vitrine__trilha > .od-plan-card { scroll-snap-align: start; }
