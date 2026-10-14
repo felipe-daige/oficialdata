@@ -67,6 +67,11 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
     /** Total de itens que NÃO são de processo (monitoramento de consulta à la carte). */
     private int $totalConsultas = 0;
 
+    /** @var list<array{titulo:string,severidade:string,url:?string,rotulo:string}> renovações de certidão, separadas dos grupos */
+    private array $renovacoes = [];
+
+    private int $renovacoesComApontamento = 0;
+
     /**
      * @param  array<int, Alerta>  $alertas
      * @param  array<int, string>  $nomes  id da parte => nome, resolvidos por quem monta o digest
@@ -80,10 +85,18 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         private array $vesperas = [],
         private string $cadencia = 'imediato',
     ) {
-        $this->total = count($alertas);
+        // `total` conta só as novidades de fora da renovação de certidão, que tem seção própria.
+        $this->total = 0;
         $this->grupos = [];
 
         foreach ($alertas as $alerta) {
+            if (in_array($alerta->tipo, \App\Support\Monitoramento\RenovacaoCertidao::TIPOS_ALERTA, true)) {
+                $this->acrescentarRenovacao($alerta);
+
+                continue;
+            }
+
+            $this->total++;
             $processoId = (int) ($alerta->detalhes['processo_id'] ?? 0);
             $nome = $this->nomeDaParte($alerta);
 
@@ -114,6 +127,9 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         // Grupo mais movimentado primeiro: é onde o dia do advogado começa.
         uasort($this->grupos, fn ($a, $b) => count($b) <=> count($a));
 
+        // Apontamento e pausa primeiro: é o que pede ação.
+        usort($this->renovacoes, fn ($a, $b) => ($a['severidade'] === 'alta' ? 0 : 1) <=> ($b['severidade'] === 'alta' ? 0 : 1));
+
         $this->processos = collect($alertas)
             ->map(fn (Alerta $a) => (int) ($a->detalhes['processo_id'] ?? 0))
             ->merge(collect($this->vesperas)->map(fn (array $v) => (int) ($v['processo_id'] ?? 0)))
@@ -121,6 +137,51 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             ->unique()
             ->values()
             ->all();
+    }
+
+    private function acrescentarRenovacao(Alerta $alerta): void
+    {
+        $status = (string) ($alerta->detalhes['certidao_status'] ?? '');
+        $pausa = $alerta->tipo === \App\Support\Monitoramento\RenovacaoCertidao::ALERTA_PAUSADA;
+        $positiva = mb_strtolower(trim($status)) === 'positiva';
+        if ($positiva) {
+            $this->renovacoesComApontamento++;
+        }
+
+        $this->renovacoes[] = [
+            'titulo' => $alerta->titulo
+                .(! $pausa && ! empty($alerta->detalhes['valida_ate']) ? ' · vale até '.$alerta->detalhes['valida_ate'] : ''),
+            'severidade' => $alerta->severidade === 'alta' ? 'alta' : 'baixa',
+            'url' => $alerta->detalhes['arquivo_url'] ?? url('/app/consultas/vencimentos'),
+            'rotulo' => match (true) {
+                $pausa => 'Não renovada',
+                $positiva => 'Renovada · com apontamento',
+                default => 'Renovada'.($status !== '' ? ' · '.$status : ''),
+            },
+        ];
+    }
+
+    public function toWhatsapp(object $notifiable): ?\App\Support\Whatsapp\AvisoWhatsapp
+    {
+        $total = count($this->renovacoes);
+        if ($total === 0) {
+            return null;
+        }
+
+        $nome = trim((string) strtok((string) ($notifiable->name ?? ''), ' '));
+        $linha = $total === 1 ? '1 certidão renovada hoje' : "{$total} certidões renovadas hoje";
+        if ($this->renovacoesComApontamento > 0) {
+            $linha .= ', '.$this->renovacoesComApontamento.' com apontamento';
+        }
+
+        return new \App\Support\Whatsapp\AvisoWhatsapp(
+            chave: 'renovacoes:'.$notifiable->id.':'.now('America/Sao_Paulo')->format('Y-m-d'),
+            texto: implode("\n", [
+                ($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').$linha.'.',
+                '',
+                'O resumo completo está no seu e-mail e em '.url('/app/consultas/vencimentos'),
+            ]),
+        );
     }
 
     private static function urlDoProcesso(int $id): string
@@ -150,7 +211,9 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
 
     public function via(object $notifiable): array
     {
-        return ['mail'];
+        // WhatsApp só quando há renovação: é o único item do resumo que o cliente pediu para
+        // receber no dia, e um WhatsApp diário de "novidades" viraria ruído.
+        return $this->renovacoes === [] ? ['mail'] : ['mail', \App\Notifications\Channels\WhatsappChannel::class];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -169,14 +232,18 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         // Fora isso, o assunto diz de QUAL produto é a novidade — "nos seus processos" num e-mail
         // sobre protesto em cartório manda o leitor procurar no lugar errado antes mesmo de abrir.
         $novidades = $this->total.' '.($this->total === 1 ? 'novidade' : 'novidades');
+        $renovadas = count($this->renovacoes);
         $mail->subject(match (true) {
+            $renovadas > 0 && $this->total === 0 && $vesperas === 0 => $renovadas === 1
+                ? '1 certidão renovada hoje'
+                : $renovadas.' certidões renovadas hoje',
             $vesperas > 0 => $vesperas.' '.($vesperas === 1 ? 'prazo começa' : 'prazos começam').' a correr amanhã',
             $temProcesso && $temConsulta => $novidades.' na sua carteira',
             $temConsulta => $novidades.' no seu monitoramento',
             default => $novidades.' nos seus processos',
         });
 
-        $mail->greeting($this->total > 0 ? 'O que mudou hoje na sua carteira' : 'Sua agenda de amanhã');
+        $mail->greeting($this->total > 0 || $renovadas > 0 ? 'O que mudou hoje na sua carteira' : 'Sua agenda de amanhã');
 
         // A véspera vem ANTES do resumo: é a única parte do e-mail com prazo próprio, e enterrá-la
         // sob a lista de novidades faria dela nota de rodapé de um dia útil que não volta.
@@ -204,6 +271,14 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
                 $mail->line('E mais **'.($vesperas - self::ITENS_POR_GRUPO)
                     .'** na agenda de prazos.');
             }
+        }
+
+        if ($renovadas > 0) {
+            $mail->line('**Certidões renovadas**');
+            $mail->line(Blocos::listaAlertas(array_map(
+                fn (array $item) => $item + ['valor_risco' => 0.0],
+                $this->renovacoes,
+            )));
         }
 
         if ($this->total > 0) {
@@ -235,6 +310,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         // a linha do tempo onde a novidade está; prazo amanhã ⇒ a agenda; qualquer mistura, ou só
         // consulta ⇒ a Central de alertas, que é a única tela que mostra os dois produtos.
         [$rotulo, $destino] = match (true) {
+            $renovadas > 0 && $this->total === 0 && $vesperas === 0 => ['Ver os vencimentos', url('/app/consultas/vencimentos')],
             count($this->processos) === 1 && ! $temConsulta => ['Ver o processo', self::urlDoProcesso($this->processos[0])],
             $vesperas > 0 => ['Ver a agenda de prazos', url('/app/prazos')],
             $temConsulta => ['Ver os alertas', url('/app/alertas')],
@@ -243,18 +319,22 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
 
         $mail->action($rotulo, $destino);
 
-        $mail->line(match (true) {
-            // Na cadência padrão a promessa vale e precisa ser lembrada — mas prometer prazo e
-            // decisão a quem só monitora consulta é falar de um produto que ele não contratou.
-            $this->cadencia === 'imediato' && $temProcesso => 'Prazos e decisões não esperam este resumo — eles são avisados na hora.',
-            $this->cadencia === 'imediato' => 'Mudança grave é avisada na hora — este resumo junta o que ficaria só na Central.',
-            $this->cadencia === 'diario' => 'Você escolheu receber tudo uma vez por dia, inclusive prazos e decisões. '
-                .'Para voltar ao aviso na hora, mude a cadência em Configurações › Notificações.',
-            // Semanal só recebe este e-mail por causa da véspera: a data já está marcada e não
-            // volta. Dizer isso evita que o e-mail pareça um erro de cadência.
-            default => 'Você escolheu receber as movimentações uma vez por semana. Este aviso é '
-                .'exceção: prazo que começa a correr não espera o resumo de segunda.',
-        });
+        // Resumo só de renovação de certidão: a frase de cadência fala de prazos e movimentações
+        // que não estão neste e-mail (e, na semanal, chamaria o resumo de "exceção de véspera").
+        if ($this->total > 0 || $vesperas > 0) {
+            $mail->line(match (true) {
+                // Na cadência padrão a promessa vale e precisa ser lembrada — mas prometer prazo e
+                // decisão a quem só monitora consulta é falar de um produto que ele não contratou.
+                $this->cadencia === 'imediato' && $temProcesso => 'Prazos e decisões não esperam este resumo — eles são avisados na hora.',
+                $this->cadencia === 'imediato' => 'Mudança grave é avisada na hora — este resumo junta o que ficaria só na Central.',
+                $this->cadencia === 'diario' => 'Você escolheu receber tudo uma vez por dia, inclusive prazos e decisões. '
+                    .'Para voltar ao aviso na hora, mude a cadência em Configurações › Notificações.',
+                // Semanal só recebe este e-mail por causa da véspera: a data já está marcada e não
+                // volta. Dizer isso evita que o e-mail pareça um erro de cadência.
+                default => 'Você escolheu receber as movimentações uma vez por semana. Este aviso é '
+                    .'exceção: prazo que começa a correr não espera o resumo de segunda.',
+            });
+        }
 
         // Cada produto tem a sua ressalva. Só a judicial, num e-mail que só fala de certidão e
         // protesto, é ressalva de coisa nenhuma.
@@ -266,6 +346,10 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         if ($temConsulta) {
             $mail->line('Cada consulta vale para a data em que foi feita e não substitui a emissão '
                 .'do documento junto ao órgão.');
+        }
+
+        if ($renovadas > 0) {
+            $mail->line('A renovação cobra cada certidão emitida pela sua tabela do dia. Para desligar, use a aba Vencimentos em Consultas.');
         }
 
         return $mail->line('Para ajustar estes avisos, vá em Configurações › Notificações.');

@@ -160,9 +160,14 @@ class EnviarDigestMonitoramentoCommand extends Command
             ->where('status', 'ativo')
             ->whereNull('notificado_em')
             ->where(fn ($q) => $q
-                ->where('severidade', 'baixa')
-                ->orWhereIn('user_id', $comCadencia('diario')))
-            ->whereNotIn('user_id', $comCadencia('semanal'))
+                // Renovação de certidão sai SEMPRE no resumo do dia, em qualquer cadência e
+                // severidade: o cliente pediu para ser avisado no dia em que ela roda.
+                ->whereIn('tipo', \App\Support\Monitoramento\RenovacaoCertidao::TIPOS_ALERTA)
+                ->orWhere(fn ($q) => $q
+                    ->where(fn ($q) => $q
+                        ->where('severidade', 'baixa')
+                        ->orWhereIn('user_id', $comCadencia('diario')))
+                    ->whereNotIn('user_id', $comCadencia('semanal'))))
             ->when($this->option('user'), fn ($q, $id) => $q->where('user_id', (int) $id))
             ->orderBy('user_id')
             ->orderByDesc('created_at')

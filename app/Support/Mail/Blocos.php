@@ -533,7 +533,8 @@ class Blocos
         foreach ($itens as $i => $item) {
             [, $cor] = self::SEVERIDADES[$item['severidade']] ?? self::SEVERIDADES['baixa'];
             $borda = $i === $total - 1 ? 'none' : '1px solid #e8ebef';
-            $contexto = $rotulos[$item['severidade']] ?? $rotulos['baixa'];
+            // `rotulo` por item: a renovação de certidão não é "risco", é "Renovada · Negativa".
+            $contexto = $item['rotulo'] ?? ($rotulos[$item['severidade']] ?? $rotulos['baixa']);
             if ($numerar) {
                 $contexto .= ' · prioridade '.str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT);
             }
