@@ -138,6 +138,16 @@ class DescobrirIdentidadePorCpf
                 if (! $resposta['respondeu']) {
                     throw new RuntimeException('O bot não respondeu dentro do prazo.');
                 }
+                if (! RespostaSkynet::reconhecida('/cpf3', (string) ($resposta['texto'] ?? ''))) {
+                    throw new RuntimeException('A origem não devolveu uma ficha reconhecida. Tente novamente mais tarde.');
+                }
+                $lida = RespostaSkynet::cpf($resposta['texto']);
+                // A origem usa d/m/Y; o perfil persiste Y-m-d.
+                $nascimento = DataBr::parse($lida['nascimento'] ?? null)?->format('Y-m-d');
+                $nome = trim((string) ($lida['nome'] ?? '')) ?: null;
+                if ($nome === null) {
+                    throw new RuntimeException('A origem não devolveu o nome deste CPF. Informe o nome manualmente.');
+                }
             } catch (Throwable $e) {
                 $this->cota->estornar($reservaCota);
                 // O cliente não assume o risco da ponte: recusa, indisponibilidade e silêncio
@@ -152,18 +162,6 @@ class DescobrirIdentidadePorCpf
                 }
 
                 throw $e;
-            }
-
-            $lida = RespostaSkynet::cpf($resposta['texto']);
-            // 🔴 A origem devolve `d/m/Y` e o cadastro guarda `Y-m-d`. `Carbon::parse('10/04/1959')`
-            // leria abril como DIA — `DataBr::parse` é o único caminho de data pt-BR do projeto.
-            $nascimento = DataBr::parse($lida['nascimento'] ?? null)?->format('Y-m-d');
-            $nome = trim((string) ($lida['nome'] ?? '')) ?: null;
-
-            if ($nome === null) {
-                // Pago e sem nome: a origem não conhece este CPF. Não estorna (a consulta foi
-                // executada), mas a tela precisa dizer isso em vez de mostrar um campo vazio.
-                throw new RuntimeException('A origem não devolveu o nome deste CPF. Informe o nome manualmente.');
             }
 
             $this->identidadesPf->lembrarIdentidade($cpf, [

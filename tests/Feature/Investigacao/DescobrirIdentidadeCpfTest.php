@@ -19,6 +19,8 @@ beforeEach(function () {
     config()->set('telegram.ponte.ativa', true);
     config()->set('telegram.skynet.comandos.cpf', true);
     config()->set('telegram.skynet.precos.cpf', 1.00);
+    // Preço fixo nesta suíte de débito, estorno e idempotência.
+    config()->set('advocacia.preco_gratuito_por_categoria.investigacao', 1.00);
 });
 
 /** Ficha do `/cpf3` como o bot devolve: rótulos em caixa alta, data em `d/m/Y`. */

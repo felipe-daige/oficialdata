@@ -37,6 +37,31 @@ test('Ilimitado sem unidade no dia: o lote é recusado antes de cobrar', functio
     expect($r['precos_por_alvo']['alvo1']['total'])->toBe(0.0);
 });
 
+test('lote investigativo trava a conta antes de precificar e libera ao falhar', function (string $codigo) {
+    $u = usuarioNoPlano($codigo);
+    $conta = Account::firstOrCreate(['owner_user_id' => $u->id], ['nome' => 'x']);
+    $u = $u->fresh();
+    $conexao = Illuminate\Support\Facades\DB::connection();
+    $nivelAntes = $conexao->transactionLevel();
+    $conexao->enableQueryLog();
+    $conexao->flushQueryLog();
+    $catalogo = Mockery::mock(App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $catalogo->shouldReceive('precificar')->once()->andReturnUsing(function () use ($conexao, $nivelAntes, $conta) {
+        expect($conexao->transactionLevel())->toBe($nivelAntes + 1);
+        $travas = array_filter($conexao->getQueryLog(), fn ($q) => str_contains($q['query'], '"accounts"') && str_contains($q['query'], 'for update'));
+        expect($travas)->not->toBeEmpty();
+        expect(array_values($travas)[0]['bindings'])->toContain($conta->id);
+        throw new RuntimeException('Interrupção da cotação para conferir rollback');
+    });
+    app()->instance(App\Services\Advocacia\CatalogoFontesAvulsas::class, $catalogo);
+    $matriz = new App\Services\Consultas\Aplicabilidade\Matriz([], [], []);
+    expect(fn () => app(ExecutarLoteAvulsoService::class)->executar($u, $matriz, ['tab_id' => 'trava-investigativa']))
+        ->toThrow(RuntimeException::class, 'Interrupção da cotação');
+    expect($conexao->transactionLevel())->toBe($nivelAntes)
+        ->and(App\Models\ConsultaLote::count())->toBe(0);
+    $conexao->disableQueryLog();
+})->with(['investigacao_50', 'investigacao_100', 'investigacao_ilimitado']);
+
 test('executar devolve 429 com a mensagem do uso justo, sem cobrar', function () {
     $u = usuarioNoPlano('investigacao_ilimitado');
     Account::firstOrCreate(['owner_user_id' => $u->id], ['nome' => 'x']);

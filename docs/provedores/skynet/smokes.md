@@ -56,3 +56,7 @@ contratado. Preço ao cliente não é custo do fornecedor: a venda dos dois flux
 - 2026-10-08 — Persistência de sexo da pessoa escolhida validada com provider simulado, reutilização individual/em lote e proteção contra adulteração/registro dos homônimos descartados. Nenhuma chamada ao bot, consumo do plano ou novo smoke pago.
 
 - 2026-10-11 — Descoberta opcional de sócios no R3 validada com serviço simulado: filtro de nome/máscara, homônimos, escolha explícita, idempotência, conta/ator/pedido, nascimento sugerido e anexo sem dados de contatos/familiares. Chromium desktop/celular claro/escuro e PDF sintético revisados. Nenhuma chamada ao bot, consumo do plano ou novo smoke pago; isto não prova a saúde atual da origem.
+
+## Validação local — 14/10/2026
+
+Planos investigativos: descoberta `/cpf3` simulada com aviso de limite e ficha sem nome retorna 503, devolve a reserva de cota e preserva saldo. Suítes de identidade/busca nominal usam preço de fixture para medir débito, estorno e idempotência; a regra comercial vigente é coberta separadamente. Nenhuma chamada ao bot, consumo do plano do fornecedor ou novo smoke pago; não prova saúde atual da origem.

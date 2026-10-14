@@ -131,7 +131,7 @@
         <p class="text-sm text-gray-600">Partes: uma combinação de cliente, tribunal e grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</p>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <p class="text-sm text-gray-600">Todos os planos pagos incluem cálculos judiciais ilimitados. Veja os demais recursos no comparativo.</p>
+            <p class="text-sm text-gray-600">Os planos jurídicos pagos incluem cálculos judiciais ilimitados. Veja os demais recursos no comparativo.</p>
             <button type="button" data-planos-comparar-toggle aria-expanded="false" aria-controls="planos-comparativo"
                 class="text-sm font-semibold text-gray-900 underline hover:text-gray-600">Comparar todos os recursos</button>
         </div>
@@ -253,7 +253,7 @@
         </div>
 
         <p class="text-sm text-gray-500">
-            O saldo é pré-pago em reais e cada plano libera o seu a cada ciclo. Estourou, ou prefere não assinar?
+            As consultas incluídas no plano renovam a cada ciclo. Para consultar além da cota ou sem assinatura,
             <a href="/app/saldo" data-link class="text-gray-900 underline hover:text-gray-600">Adicione saldo avulso</a>
             e use quando precisar.
         </p>

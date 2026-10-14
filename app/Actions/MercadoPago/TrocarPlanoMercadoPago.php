@@ -57,7 +57,7 @@ class TrocarPlanoMercadoPago
         }
 
         // Snapshot pra restaurar caso a criação da nova preapproval falhe.
-        $snapshot = $atual->only(['subscription_plan_id', 'status', 'ciclo', 'mp_preapproval_id', 'proration_pendente']);
+        $snapshot = $atual->only(['subscription_plan_id', 'saldo_mensal_contratado', 'status', 'ciclo', 'mp_preapproval_id', 'proration_pendente']);
         $preapprovalAntigo = $atual->mp_preapproval_id;
 
         // Proration de saldo: registra a fração do ciclo corrente ainda não

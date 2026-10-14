@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-09
+atualizado: 2026-10-14
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -229,6 +229,8 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
 
 ## Log de progresso
+
+- 2026-10-14 — Lotes investigativos passam pela mesma transação e trava da conta da escada jurídica, abrangendo precificação e reserva para impedir consulta gratuita além da cota na concorrência. Três regressões verificam trava antes da cotação e rollback.
 
 - 2026-10-07 — Lote841: lock compartilhado da sessão SIGEF no `ProcessarConsultaJob` adia alvos concorrentes antes do handle; prazo fixo e contador de execuções distinguem espera de reexecução, mantendo guardas de cartório. Captcha continua intermitente; diagnóstico sem novas chamadas pagas.
 

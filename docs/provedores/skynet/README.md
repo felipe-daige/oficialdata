@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-11
+atualizado: 2026-10-14
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -44,6 +44,7 @@ as travas anti-flood da ponte vivem em [`../../plataforma/telegram.md`](../../pl
   as partes e só lê anexo textual de até 512 KiB.
 - Silêncio após o envio é ambíguo: o plano do fornecedor pode ter sido consumido. A OficialData
   estorna o cliente e assume esse risco.
+- Descoberta de identidade por `/cpf3` exige ficha reconhecida e nome antes de considerar a consulta concluída; aviso textual, formato desconhecido ou ficha sem nome devolvem saldo/cota. Regressão local de 14/10/2026, sem nova chamada ao bot.
 - Recusa antes do envio (`FLOOD_WAIT`, teto, ponte congelada/desligada) não consome consulta e é
   tratada como não faturada.
 

@@ -177,6 +177,65 @@ it('falha ao criar a nova preapproval restaura o snapshot e não deixa marker', 
     expect($sub->proration_pendente)->toBeNull(); // marker limpo no restore
 });
 
+it('trocar um contrato legado por investigativo não conserva o saldo mensal antigo', function (string $codigo) {
+    $user = User::factory()->create();
+    $destino = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
+    $destino->update(['mp_preapproval_plan_id_mensal' => 'PLAN-INV-MES']);
+    $sub = AccountSubscription::create([
+        'user_id' => $user->id, 'subscription_plan_id' => SubscriptionPlan::where('codigo', 'essencial')->value('id'),
+        'status' => 'ativa', 'ciclo' => 'mensal', 'mp_preapproval_id' => 'PRE-OLD',
+        'saldo_mensal_contratado' => 160, 'ultimo_grant_em' => now()->subDays(15), 'proximo_grant_em' => now()->addDays(15),
+    ]);
+    Http::fake([
+        'api.mercadopago.com/preapproval/PRE-OLD' => Http::response(['id' => 'PRE-OLD', 'status' => 'cancelled']),
+        'api.mercadopago.com/preapproval' => Http::response(['id' => 'PRE-NEW'], 201),
+    ]);
+
+    actingAs($user);
+    postJson(route('app.assinatura.trocar'), ['plano' => $codigo, 'ciclo' => 'mensal', 'token' => 't'])->assertOk();
+    expect($sub->fresh()->saldoMensalDevido())->toBe(0.0);
+    $sub->refresh()->update(['status' => 'ativa']);
+    app(ConcederSaldoService::class)->conceder($sub);
+    app(ConcederSaldoService::class)->conceder($sub); // Renovação também deve conceder R$ 0.
+    expect(SaldoTransacao::where('user_id', $user->id)->where('amount', '>', 0)->count())->toBe(0);
+})->with(['investigacao_50', 'investigacao_100', 'investigacao_ilimitado']);
+
+it('mudar só o ciclo do mesmo plano preserva o saldo mensal legado contratado', function () {
+    $user = User::factory()->create();
+    $plano = SubscriptionPlan::where('codigo', 'essencial')->firstOrFail();
+    $plano->update(['mp_preapproval_plan_id_anual' => 'PLAN-ESS-ANO']);
+    $sub = AccountSubscription::create([
+        'user_id' => $user->id, 'subscription_plan_id' => $plano->id, 'status' => 'ativa',
+        'ciclo' => 'mensal', 'mp_preapproval_id' => 'PRE-OLD', 'saldo_mensal_contratado' => 160,
+    ]);
+    Http::fake([
+        'api.mercadopago.com/preapproval/PRE-OLD' => Http::response(['id' => 'PRE-OLD', 'status' => 'cancelled']),
+        'api.mercadopago.com/preapproval' => Http::response(['id' => 'PRE-NEW'], 201),
+    ]);
+    actingAs($user);
+    postJson(route('app.assinatura.trocar'), ['plano' => 'essencial', 'ciclo' => 'anual', 'token' => 't'])->assertOk();
+    expect($sub->fresh()->saldoMensalDevido())->toBe(160.0)
+        ->and($sub->fresh()->ciclo)->toBe('anual');
+});
+
+it('falha na troca para investigativo restaura inclusive o saldo mensal contratado', function () {
+    $user = User::factory()->create();
+    SubscriptionPlan::where('codigo', 'investigacao_50')->update(['mp_preapproval_plan_id_mensal' => 'PLAN-INV-MES']);
+    $origem = SubscriptionPlan::where('codigo', 'essencial')->firstOrFail();
+    $sub = AccountSubscription::create([
+        'user_id' => $user->id, 'subscription_plan_id' => $origem->id, 'status' => 'ativa',
+        'ciclo' => 'mensal', 'mp_preapproval_id' => 'PRE-OLD', 'saldo_mensal_contratado' => 160,
+    ]);
+    Http::fake(['api.mercadopago.com/preapproval' => Http::response(['status' => 'error'], 500)]);
+    actingAs($user);
+    postJson(route('app.assinatura.trocar'), ['plano' => 'investigacao_50', 'ciclo' => 'mensal', 'token' => 't'])->assertStatus(422);
+    expect($sub->fresh()->saldoMensalDevido())->toBe(160.0)
+        ->and($sub->fresh()->subscription_plan_id)->toBe($origem->id)
+        ->and($sub->fresh()->mp_preapproval_id)->toBe('PRE-OLD')
+        ->and($sub->fresh()->status)->toBe('ativa');
+    Http::assertSentCount(1);
+});
+
 it('concessão normal sem marker concede o mensal cheio (rollover cap)', function () {
     $ess = SubscriptionPlan::where('codigo', 'essencial')->first(); // R$ 35 inclusos
     $user = User::factory()->create();

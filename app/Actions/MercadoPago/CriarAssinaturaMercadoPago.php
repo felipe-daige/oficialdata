@@ -55,10 +55,16 @@ class CriarAssinaturaMercadoPago
         // updateOrCreate por user_id: a tabela tem UNIQUE(user_id) — reusa a linha ao
         // re-assinar depois de um cancelamento (não estoura violação de unique). Não zera
         // o saldo incluso já concedido (guardrail; o rollover cap apara na próxima concessão).
+        $anterior = AccountSubscription::where('user_id', $user->id)->first();
+        // Trocar só o ciclo mantém o valor legado contratado; outro plano inicia outro contrato.
+        $mesmoContrato = $anterior?->subscription_plan_id === $plan->id
+            && in_array($anterior?->status, [AccountSubscription::STATUS_ATIVA, AccountSubscription::STATUS_INADIMPLENTE, AccountSubscription::STATUS_PENDENTE], true);
+        $saldoMensal = $mesmoContrato ? $anterior->saldoMensalDevido() : (float) $plan->creditos_inclusos;
         $sub = AccountSubscription::updateOrCreate(
             ['user_id' => $user->id],
             [
                 'subscription_plan_id' => $plan->id,
+                'saldo_mensal_contratado' => $saldoMensal,
                 'status' => AccountSubscription::STATUS_PENDENTE,
                 'ciclo' => $ciclo,
                 'mp_preapproval_id' => null,

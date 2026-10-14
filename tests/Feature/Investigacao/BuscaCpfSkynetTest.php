@@ -20,6 +20,8 @@ beforeEach(function () {
     config()->set('telegram.ponte.ativa', true);
     config()->set('telegram.skynet.comandos.nome', true);
     config()->set('telegram.skynet.precos.nome', 1.00);
+    // Preço fixo nesta suíte de débito, estorno e idempotência.
+    config()->set('advocacia.preco_gratuito_por_categoria.investigacao', 1.00);
 });
 
 function contextoBuscaCpf(): array

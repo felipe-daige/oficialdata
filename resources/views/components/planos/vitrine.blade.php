@@ -13,21 +13,27 @@
         .od-vitrine__gratuito .od-plan-card__cta { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 22px; border: 1px solid #1e4679; border-radius: 999px; background: #1e4679; color: #fff; font: 750 16px/1.4 var(--font-sans); text-decoration: none; cursor: pointer; }
         .od-vitrine__gratuito .od-plan-card__cta:disabled { background: #edf1f6; border-color: #d6e1ef; color: #526175; cursor: default; }
         .od-vitrine__gratuito .od-plan-card__cta:focus-visible { outline: 3px solid #4787d4; outline-offset: 4px; }
-        .od-vitrine__topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+        .od-vitrine__paineis { display: grid; min-width: 0; }
+        .od-vitrine__painel { display: grid; grid-area: 1 / 1; grid-template-rows: 1fr 8px; gap: 12px; min-width: 0; }
+        /* Os dois painéis dividem a mesma linha: a troca de aba preserva a altura dos cards. */
+        .od-vitrine__painel[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
+        .od-vitrine__carrossel { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; min-width: 0; }
         .od-vitrine__abas { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: #eef4fb; }
         .od-vitrine__aba { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 999px; background: transparent; color: #46576e; font: 600 16px/1.3 var(--font-sans); cursor: pointer; }
         .od-vitrine__aba[aria-selected="true"] { background: #1e4679; color: #fff; }
         .od-vitrine__aba:focus-visible, .od-vitrine__seta:focus-visible, .od-vitrine__trilha:focus-visible { outline: 3px solid #4787d4; outline-offset: 2px; }
-        .od-vitrine__nav { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
-        .od-vitrine__seta { width: 44px; height: 44px; border: 1px solid #d6e1ef; border-radius: 999px; background: #fff; color: #132d50; font-size: 22px; line-height: 1; cursor: pointer; }
-        .od-vitrine__seta:disabled { opacity: .4; cursor: default; }
-        .od-vitrine__pontos { display: inline-flex; gap: 6px; }
+        .od-vitrine__seta { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid #adc5e2; border-radius: 999px; background: #eef4fb; color: #1e4679; box-shadow: 0 3px 10px -6px #132d50; cursor: pointer; transition: background-color .2s ease, border-color .2s ease; }
+        .od-vitrine__seta svg { width: 22px; height: 22px; }
+        .od-vitrine__seta:hover:not(:disabled) { background: #dceafa; border-color: #4787d4; }
+        .od-vitrine__seta:disabled { background: #f4f7fb; border-color: #d6e1ef; color: #8597ae; box-shadow: none; cursor: default; }
+        .od-vitrine__pontos { display: inline-flex; justify-content: center; gap: 6px; }
         .od-vitrine__ponto { width: 8px; height: 8px; border-radius: 50%; background: #c3d3e6; }
         .od-vitrine__ponto[aria-current="true"] { background: #1e4679; }
-        [data-vitrine-painel][data-sem-rolagem] .od-vitrine__topo { display: none; }
+        [data-vitrine-painel][data-sem-rolagem] .od-vitrine__seta, [data-vitrine-painel][data-sem-rolagem] .od-vitrine__pontos { visibility: hidden; }
         /* Categoria com menos de 4 planos: os cards ficam no centro, não encostados à esquerda. */
         [data-vitrine-painel][data-sem-rolagem] .od-vitrine__trilha { justify-content: center; }
-        .od-vitrine__trilha { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 18px) / 4); gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 2px 10px; }
+        .od-vitrine__trilha { display: grid; align-self: stretch; min-width: 0; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 18px) / 4); gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 2px 10px; }
+        .od-vitrine__trilha { scroll-padding-inline: 2px; }
         .od-vitrine__trilha::-webkit-scrollbar { display: none; }
         .od-vitrine__trilha > .od-plan-card { scroll-snap-align: start; }
         .od-vitrine [data-cota-mensal="ilimitada"] .od-plan-card__quota-num { font-size: 30px; }
@@ -37,11 +43,14 @@
         [data-theme="dark"] .od-vitrine__abas { background: #22344b; }
         [data-theme="dark"] .od-vitrine__aba { color: #bdcce0; }
         [data-theme="dark"] .od-vitrine__aba[aria-selected="true"] { background: #93bff5; color: #0f2440; }
-        [data-theme="dark"] .od-vitrine__seta { background: #17253a; border-color: #344760; color: #eef3fb; }
+        [data-theme="dark"] .od-vitrine__seta { background: #22344b; border-color: #6584ab; color: #c6dfff; }
+        [data-theme="dark"] .od-vitrine__seta:hover:not(:disabled) { background: #304d70; border-color: #93bff5; }
+        [data-theme="dark"] .od-vitrine__seta:disabled { background: #17253a; border-color: #344760; color: #71859f; }
         [data-theme="dark"] .od-vitrine__ponto { background: #344760; }
         [data-theme="dark"] .od-vitrine__ponto[aria-current="true"] { background: #93bff5; }
         @media(max-width: 1240px) { .od-vitrine__trilha { grid-auto-columns: calc((100% - 18px) / 2); } }
-        @media(max-width: 640px) { .od-vitrine__trilha { grid-auto-columns: 86%; } .od-vitrine__gratuito { padding: 16px; } .od-vitrine__gratuito-cta, .od-vitrine__gratuito .od-plan-card__cta { width: 100%; } }
+        @media(max-width: 640px) { .od-vitrine__trilha { scroll-padding-inline: 14px; } }
+        @media(max-width: 640px) { .od-vitrine__carrossel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; } .od-vitrine__seta { position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; transform: translateY(-50%); } .od-vitrine__seta[data-vitrine-anterior] { left: -8px; } .od-vitrine__seta[data-vitrine-proximo] { right: -8px; } .od-vitrine__trilha { grid-area: 1 / 1; grid-auto-columns: 86%; padding-inline: 14px; } .od-vitrine__gratuito { padding: 16px; } .od-vitrine__gratuito-cta, .od-vitrine__gratuito .od-plan-card__cta { width: 100%; } }
     </style>
 @endonce
 @php
@@ -71,15 +80,11 @@
             @endforeach
         </div>
     @endif
+    <div class="od-vitrine__paineis">
     @foreach($porCategoria as $cat => $cols)
-        <div id="vitrine-painel-{{ $cat }}" data-vitrine-painel="{{ $cat }}" @if($comAbas) role="tabpanel" aria-labelledby="vitrine-aba-{{ $cat }}" @endif @if($comAbas && ! $loop->first) hidden @endif>
-            <div class="od-vitrine__topo">
-                <div class="od-vitrine__nav">
-                    <span class="od-vitrine__pontos" data-vitrine-pontos aria-hidden="true"></span>
-                    <button type="button" class="od-vitrine__seta" data-vitrine-anterior aria-label="Planos anteriores">‹</button>
-                    <button type="button" class="od-vitrine__seta" data-vitrine-proximo aria-label="Próximos planos">›</button>
-                </div>
-            </div>
+        <div class="od-vitrine__painel" id="vitrine-painel-{{ $cat }}" data-vitrine-painel="{{ $cat }}" @if($comAbas) role="tabpanel" aria-labelledby="vitrine-aba-{{ $cat }}" @endif aria-hidden="{{ $comAbas && ! $loop->first ? 'true' : 'false' }}" @if($comAbas && ! $loop->first) inert @endif>
+            <div class="od-vitrine__carrossel">
+            <button type="button" class="od-vitrine__seta" data-vitrine-anterior aria-label="Planos anteriores"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <div class="od-vitrine__trilha" data-vitrine-trilha tabindex="0" aria-label="Planos {{ \App\Support\Planos\MatrizPlanos::CATEGORIAS[$cat] ?? '' }}">
                 @foreach($cols as $codigo => $coluna)
                     <x-planos.card :coluna="$coluna" :ciclo="$codigo === 'empresarial' ? null : $ciclo" :vitrine="true">
@@ -91,8 +96,12 @@
                     </x-planos.card>
                 @endforeach
             </div>
+            <button type="button" class="od-vitrine__seta" data-vitrine-proximo aria-label="Próximos planos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <span class="od-vitrine__pontos" data-vitrine-pontos aria-hidden="true"></span>
         </div>
     @endforeach
+    </div>
 </div>
 <script>
 (function () {
@@ -101,7 +110,7 @@
         var observadores = [];
         function atualizar(painel) {
             var t = painel.querySelector('[data-vitrine-trilha]');
-            if (!t || painel.hidden) { return; }
+            if (!t || painel.hasAttribute('inert')) { return; }
             var sobra = t.scrollWidth - t.clientWidth;
             painel.toggleAttribute('data-sem-rolagem', sobra <= 2);
             painel.querySelector('[data-vitrine-anterior]').disabled = t.scrollLeft <= 2;
@@ -132,7 +141,9 @@
                 b.tabIndex = sim ? 0 : -1;
             });
             raiz.querySelectorAll('[data-vitrine-painel]').forEach(function (p) {
-                p.hidden = p.getAttribute('data-vitrine-painel') !== cat;
+                var inativo = p.getAttribute('data-vitrine-painel') !== cat;
+                p.setAttribute('aria-hidden', inativo ? 'true' : 'false');
+                p.toggleAttribute('inert', inativo);
                 atualizar(p);
             });
         }

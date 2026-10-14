@@ -82,7 +82,13 @@ it('sincroniza preapproval_plans dos tiers pagos e grava os ids', function () {
             ->push(['id' => 'PLAN-PRO-ANO'], 201)
             ->push(['id' => 'PLAN-ESC-MES'], 201)
             ->push(['id' => 'PLAN-ESC-ANO'], 201)
-            ->push(['id' => 'PLAN-COR-MES'], 201),
+            ->push(['id' => 'PLAN-COR-MES'], 201)
+            ->push(['id' => 'PLAN-INV50-MES'], 201)
+            ->push(['id' => 'PLAN-INV50-ANO'], 201)
+            ->push(['id' => 'PLAN-INV100-MES'], 201)
+            ->push(['id' => 'PLAN-INV100-ANO'], 201)
+            ->push(['id' => 'PLAN-INVILIM-MES'], 201)
+            ->push(['id' => 'PLAN-INVILIM-ANO'], 201),
     ]);
 
     $this->artisan('assinatura:sincronizar-planos')->assertExitCode(0);
@@ -90,6 +96,22 @@ it('sincroniza preapproval_plans dos tiers pagos e grava os ids', function () {
     $ess = SubscriptionPlan::where('codigo', 'essencial')->first();
     expect($ess->mp_preapproval_plan_id_mensal)->toBe('PLAN-ESS-MES');
     expect($ess->mp_preapproval_plan_id_anual)->toBe('PLAN-ESS-ANO');
+
+    foreach (['investigacao_50' => ['INV50', 49], 'investigacao_100' => ['INV100', 99], 'investigacao_ilimitado' => ['INVILIM', 199]] as $codigo => [$ref, $mensal]) {
+        $investigativo = SubscriptionPlan::where('codigo', $codigo)->firstOrFail();
+        expect($investigativo->mpPlanId('mensal'))->toBe("PLAN-{$ref}-MES")
+            ->and($investigativo->mpPlanId('anual'))->toBe("PLAN-{$ref}-ANO");
+        foreach ([1 => $mensal, 12 => $mensal * 12] as $frequencia => $valor) {
+            Http::assertSent(fn ($request) => $request->url() === 'https://api.mercadopago.com/preapproval_plan'
+                && $request['reason'] === "OficialData {$investigativo->nome} (".($frequencia === 1 ? 'mensal' : 'anual').')'
+                && $request['auto_recurring']['frequency'] === $frequencia
+                && $request['auto_recurring']['transaction_amount'] === (float) $valor
+                && $request['auto_recurring']['currency_id'] === 'BRL');
+        }
+    }
+    Http::assertSentCount(13);
+    $this->artisan('assinatura:sincronizar-planos')->assertSuccessful();
+    Http::assertSentCount(13); // IDs gravados impedem planos duplicados na reexecução.
 
     // Só o `free` (Gratuito, preço 0) fica de fora.
     expect(SubscriptionPlan::where('codigo', 'free')->first()->mp_preapproval_plan_id_mensal)->toBeNull();

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
@@ -2526,6 +2526,8 @@ sobrenome. Vale para a descoberta na abertura, o prefill da consulta nova e o `d
 quadro (que também troca o título da investigação quando ele era o nome abreviado).
 
 ## Log de progresso
+
+- 2026-10-14 — Cotas investigativas no canvas e cota ordinária dos jurídicos: reserva antes da chamada, estorno em falha/resposta desconhecida ou sem nome, uso justo de 50/dia no Ilimitado; regressões com ponte simulada, sem chamadas externas. Regras comerciais em `docs/comercial/precos-planos/README.md`.
 
 - 2026-10-11 — Resultado real de CPF e renda substitui o indicador genérico positivo/negativo na Identidade, no comparativo e no histórico; 26 testes/147 asserções e revisão 1440/390/320 px claro/escuro, sem chamadas externas.
 - 2026-10-11 — UF de nascimento selecionável no resumo, manual ou escolhida dos endereços, com salvamento explícito, origem/data e escolha preservada na conta; 26 testes/143 asserções e revisão 1440/390/320 px claro/escuro, sem chamadas externas ou novas tabelas.

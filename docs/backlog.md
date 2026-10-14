@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-14 — [Planos investigativos](comercial/precos-planos/README.md#planos-investigativos--14102026): R$49/99/199, cotas e revisão independente concluídas, setas laterais/altura compartilhada; checkout testado com MP simulado, criação dos seis templates externos aguarda autorização.
+
 - [x] 2026-10-14 — [ONR](provedores/onr/smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api): recarga R$ 50 conferida, saldo R$ 78,20 registrado no admin; API de visualização/entrega e acesso do José revalidados sem novo gasto, token ainda a emitir.
 
 - [x] 2026-10-14 — [API](plataforma/api/README.md#proposta-comercial-em-pdf): comando `api:proposta-pdf` e proposta José Vitor concluídos, dados atuais do sistema, seis páginas revisadas e cinco testes aprovados; sem consulta paga ou envio.

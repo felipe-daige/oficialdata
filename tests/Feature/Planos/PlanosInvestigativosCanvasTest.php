@@ -85,6 +85,24 @@ test('porta real: falha da ponte depois da reserva devolve a cota e não mexe no
         ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
 });
 
+test('descoberta de identidade sem ficha válida devolve a cota e preserva o saldo', function (string $texto) {
+    Illuminate\Support\Facades\Cache::flush();
+    config(['telegram.ponte.ativa' => true, 'telegram.skynet.comandos.cpf' => true]);
+    $u = contaCanvas('investigacao_50');
+    $u->forceFill(['is_admin' => true, 'credits' => 10])->save();
+    app()->instance(App\Services\Telegram\SkynetService::class, Mockery::mock(App\Services\Telegram\SkynetService::class, function ($m) use ($texto) {
+        $m->shouldReceive('consultar')->once()->andReturn(['respondeu' => true, 'texto' => $texto]);
+    }));
+    $this->actingAs($u)->postJson('/app/investigacao/identidade', [
+        'documento' => '52998224725', 'finalidade' => 'Localização patrimonial para cumprimento de sentença.',
+        'idempotency_key' => 'ffffffff-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+    ])->assertStatus(503);
+    expect((float) $u->fresh()->credits)->toBe(10.0)
+        ->and(App\Models\SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0)
+        ->and(FranquiaConsumoRegistro::whereNotNull('estornado_em')->count())->toBe(1)
+        ->and(app(FranquiaCota::class)->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
+})->with(['Limite de consultas atingido. Tente mais tarde.', "• CPF: 52998224725\n• SEXO: F"]);
+
 test('a tela sabe quando a próxima busca sai pela cota', function () {
     $cota = app(CotaNaInvestigacao::class);
     expect($cota->cabe(contaCanvas('investigacao_50'), 'titular_email'))->toBeTrue()

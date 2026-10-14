@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-10
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -159,6 +159,9 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Gaps
 
+- [x] Investigativos suportados pelo checkout existente: seis ciclos e idempotência validados com HTTP simulado; troca de plano atualiza saldo contratado e restaura na falha, enquanto troca só de ciclo preserva contrato legado.
+- [ ] Sincronizar os seis templates investigativos com o Mercado Pago após autorização explícita; os IDs estão nulos em produção.
+
 - [x] Comprovante após saldo liberado, confirmação de Pix e retorno à tela de origem preservando a consulta na mesma aba.
 
 - [x] Paginar o histórico de transações de `/app/saldo` e alinhar a cor do botão de auto top-up.
@@ -166,6 +169,8 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 - [ ] Concluir a varredura de nomes técnicos remanescentes sem afetar idempotência histórica.
 
 ## Log de progresso
+
+- 2026-10-14 — Checkout investigativo revisado sem cobrança externa; contrato de saldo acompanha o plano-destino, preservando legado na troca só de ciclo. Recorte de planos, pagamentos e identidade: 102 testes/575 asserções aprovados. Criação dos templates externos permanece pendente de autorização.
 
 - 2026-10-10 — Saldo reaproveita explicação da cota e da cobrança de extraordinárias/excedentes em bloco recolhido; revisão visual claro/escuro, desktop/celular, sem mudança de cobrança.
 

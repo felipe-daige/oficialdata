@@ -55,7 +55,8 @@ class ExecutarLoteAvulsoService
      */
     public function executar(User $user, Matriz $matriz, array $opcoes): array
     {
-        if (\App\Support\Planos\EscadaPlanos::ativa($user) && ($opcoes['modo'] ?? null) !== 'api') {
+        if (($opcoes['modo'] ?? null) !== 'api'
+            && (\App\Support\Planos\EscadaPlanos::ativa($user) || \App\Support\Planos\EscadaPlanos::investigativo($user))) {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $matriz, $opcoes) {
                 $conta = $user->accountOwner()->ownedAccount;
                 if ($conta) {
@@ -183,9 +184,8 @@ class ExecutarLoteAvulsoService
             // herdar o ator e devolver cota a quem gastou.
             $this->saldo->vincularOrigem($debitado, $lote);
 
-            // Grava a cota das células que saíram a R$ 0. `reservar()` reconfere sob trava e pode
-            // gravar MENOS do que `alocar()` prometeu (outro lote levou a última unidade): aceito, a
-            // célula já foi precificada a R$ 0 — não há segunda passada de preço.
+            // A trava da conta cobre preço e reserva nas duas categorias: outro lote não pode
+            // levar a última unidade entre a cotação gratuita e a gravação do consumo.
             $this->franquia->reservar($user, $lote->id, $celulasCobertas);
 
             // A ficha comprada no modal passa a pertencer a ESTE lote antes do dispatch. Falhar
