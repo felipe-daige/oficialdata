@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-27
+atualizado: 2026-10-14
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo]
 ---
@@ -482,3 +482,4 @@ sweeps do command, agendamento, endpoint de retorno, CRUD de cliente e as duas m
 - 2026-05-14 — Fase 6 (view central): spec + plano dedicados, 11 tasks TDD. `/app/monitoramento/clientes` (Painel) com 4 KPIs + listagem + filtros + modal de "Nova assinatura" (2 etapas, autocomplete via `/buscar-alvo`), `/historico` refatorado com filtro de tipo e coluna Tipo, `/alertas` novo (filtra `categoria='monitoramento'` com KPIs de Não lidos/Críticos/7d), `/clientes` (stub) virou redirect 301 → painel, sidebar com grupo Monitoramento (Painel/Histórico/Alertas/Grupos). 64 testes Monitoramento verdes (era 34; 30 novos). Falta validação manual de browser + end-to-end com n8n.
 
 - 2026-09-27 — Contratação ganhou entrada própria pelo painel e resultado; piloto de consulta avulsa passou a duas etapas sem frequência. Validação: suítes ConsultaPorAlvoTest + ContratarNaConsultaTest (45 testes, 192 assertions).
+- 2026-10-14 — **Spec da renovação automática de certidões** (modo `vencimento` da assinatura + aba Vencimentos em Consultas): [`renovacao-certidoes.md`](renovacao-certidoes.md). Pendente de implementação.

@@ -1,0 +1,257 @@
+---
+status: pendente
+atualizado: 2026-10-14
+owner: Felipe
+tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
+---
+
+# Renovação automática de certidões + aba Vencimentos
+
+Spec de 2026-10-14, desenhada com o Felipe. Ainda não implementada.
+
+## Objetivo
+
+O cliente não quer ser **lembrado** de que a certidão vai vencer. Quer que ela **continue válida**.
+Duas peças:
+
+1. **Aba Vencimentos** em Consultas: toda certidão já consultada, a mais recente por alvo × tipo,
+   ordenada pelo vencimento.
+2. **Botão "Renovar automaticamente"** no resultado da consulta e em cada linha da aba. Ele cria um
+   monitoramento daquela fonte para aquele alvo, agendado pelo vencimento: o sistema reemite antes
+   de a certidão vencer e avisa **só no dia em que a renovação roda**, já com o resultado.
+
+Requisitos ditos pelo Felipe:
+
+- sem spam e sem flood: se forem muitas renovações, **um e-mail só**;
+- a renovação roda **antes** do vencimento, com folga (opção B): prazo típico de emissão da fonte
+  + 3 dias;
+- sempre em **dia útil e horário comercial**.
+
+## O que já existe, e por que não basta
+
+| Peça | Hoje | Lacuna |
+|---|---|---|
+| `certidoes` | guarda a mais recente por `(user_id, alvo_documento, tipo)`, com `valida_ate` | nenhuma tela lista os vencimentos (`AtalhosCarteira` só mostra o recorte de 15 dias na etapa 1) |
+| Alerta `certidao_vencendo` (detectores 3c/3d do `AlertaCentralService`) | escada 15/7/1 antes e +1/+7/+15 depois, configurável no perfil | só **avisa**; o e-mail só sai para as visões `contador` e `imobiliaria` (`CatalogoAlertas`), e o advogado fica só com a Central; não manda WhatsApp |
+| `MonitoramentoAssinatura` à la carte | alvo + `fontes` + `proxima_execucao_em` + executor diário + freio de consumo + pausa sem saldo + retry + digest às 18h | só repete por frequência fixa (`frequencia_dias`); não sabe ler a validade da certidão |
+
+Decisão: **não criar um subsistema novo.** A renovação é um **modo** da assinatura de monitoramento
+que já existe. O motor de disparo, a cobrança, o estorno, o freio e o digest são reaproveitados.
+
+## Dados
+
+`monitoramento_assinaturas.modo` — `varchar(20) NOT NULL DEFAULT 'frequencia'`, com os valores
+`frequencia` (tudo o que existe hoje) e `vencimento`.
+
+- Editar `2026_01_14_000003_create_monitoramento_assinaturas_table.php` (regra do projeto: nunca
+  migration nova). Em prod, aplicar à mão:
+  `ALTER TABLE monitoramento_assinaturas ADD COLUMN modo varchar(20) NOT NULL DEFAULT 'frequencia';`
+- Atualizar `docs/plataforma/schema.md` no mesmo commit.
+- No modo `vencimento`: `fontes` tem **exatamente uma** chave, `frequencia_dias` é ignorado e
+  `proxima_execucao_em` sai da regra de agenda abaixo.
+- **Unicidade por código, não por banco:** no máximo uma assinatura `vencimento` não cancelada por
+  `(user_id, alvo, chave)`. As uniques da tabela usam `plano_id`, que é NULL no à la carte, e em
+  Postgres `NULL != NULL`.
+- 🔴 **`ContratarRecorrencia` faz merge na assinatura viva do alvo.** Esse merge passa a procurar
+  **só `modo = 'frequencia'`**. Sem isso, contratar um monitoramento mensal do mesmo CNPJ fundiria
+  as fontes dentro da assinatura de renovação, e vice-versa.
+
+## Elegibilidade
+
+Uma certidão pode ter renovação automática quando:
+
+1. tem `valida_ate`;
+2. o tipo não está em `certidoes.alvo_proprio` (inteiro teor pede matrícula, cartório e município,
+   que a assinatura não guarda);
+3. não é `FonteSemVeredito` (registro, marca, parcela não é certidão que se renova);
+4. `CatalogoFontesAvulsas::motivoNaoMonitoravel($tipo, $tipoPessoa)` devolve `null`. Isso já cobre
+   `requer_dados`, `indisponivel` e `sensivel`. Fonte sensível fica de fora nesta versão.
+
+Fonte única: `RenovacaoCertidao::motivoInelegivel(Certidao): ?string`. A aba e o botão leem dela.
+Fonte inelegível mostra o motivo escrito, nunca um botão cinza mudo.
+
+Status `Positiva` **é elegível**: renovar é justamente como o cliente descobre que voltou a ser
+negativa.
+
+## Quando a renovação roda
+
+`AgendaRenovacao::proximaExecucao(Certidao $certidao): CarbonImmutable` (retorno em UTC).
+
+1. **Antecedência em dias úteis:**
+   - fonte instantânea: **3**;
+   - fonte assíncrona (`FonteDuasEtapas` ou `FonteEntregaEmail`): **8** (prazo de até 5 dias úteis
+     + 3);
+   - override por chave em `config('certidoes.renovacao.antecedencia_dias_uteis.<chave>')`.
+2. **Teto:** a antecedência, em dias corridos, nunca passa de **25% da validade** da certidão
+   atual (`valida_ate − emitida_em`). Sem o teto, uma certidão judicial de 30 dias com 8 dias úteis
+   de antecedência seria renovada a cada ~19 dias. Sem `emitida_em`, não aplica teto.
+3. **Data:** `valida_ate` menos a antecedência, contando **para trás** só dias úteis.
+4. **Horário:** 10:00 em `America/Sao_Paulo`.
+5. **Expediente** = `ExpedienteCartorio::de(config('certidoes.renovacao.expediente'))`: seg–sex,
+   09:00–17:00 SP, feriados nacionais (fixos e móveis), que esse helper já calcula. Não escrever um
+   segundo calendário.
+6. **Data já passada** (o cliente liga a renovação numa certidão que vence amanhã): o próximo
+   horário útil a partir de agora, com no mínimo 1 h de folga.
+
+## Execução
+
+- O `monitoramento:executar-pendentes` das 04:00 **ignora** o modo `vencimento`.
+- Agenda nova: `monitoramento:executar-pendentes --modo=vencimento`, de hora em hora, seg–sex,
+  09:00–17:00 SP. O comando também confere `ExpedienteCartorio::aberto(now())`: em feriado, sai
+  sem fazer nada. Os retries do modo `vencimento` rodam nesta mesma execução, então também ficam
+  no horário comercial.
+- **Guardas antes de cobrar, nesta ordem:**
+  1. **Já renovada:** se a `certidoes` atual já empurra a próxima data para o futuro (o cliente
+     reemitiu à mão), reagenda e **não cobra**;
+  2. **Pedido aberto:** se há um `CertidaoPedido` aberto do mesmo `(user, alvo, tipo)`, adia 1 dia
+     útil. Sem isso o retry pediria a mesma certidão duas vezes;
+  3. **Freio de consumo:** adia, como já faz hoje;
+  4. **Saldo insuficiente:** pausa com motivo `saldo` e vira um item no resumo do dia, **sem**
+     e-mail imediato (ver "Avisos").
+- O disparo usa `DispararConsultaMonitoramento`, com o lote marcado com a origem nova
+  `TelaOrigemConsulta::RENOVACAO_CERTIDAO = 'renovacao_certidao'`. **Essa origem é o único gate**
+  das supressões abaixo.
+- **Rede de segurança:** logo depois do disparo, `proxima_execucao_em` vai para o próximo dia útil
+  às 10:00. Se a renovação falhar, o retry já está agendado.
+- 🔴 **Quem reagenda de verdade é o escritor de `certidoes`.** Quando `CertidaoRegistro` grava uma
+  certidão nova com `valida_ate`, ele procura a assinatura `vencimento` ativa daquele
+  `(user, alvo, tipo)` e recalcula `proxima_execucao_em`. É o único ponto que cobre os três
+  caminhos (certidão instantânea, duas etapas e por e-mail) e a reemissão manual. Antes de
+  implementar, **varrer todos os escritores** de `certidoes` (`CertidaoPedidoService`,
+  `certidoes:vincular-orfaos` etc.): cada um precisa passar por esse gancho.
+
+## Falhas, saldo e cancelamento
+
+- Ciclo com erro, ou certidão não emitida (`INDETERMINADO`, `NAO_ENCONTRADA`, `INDISPONIVEL`):
+  o retry é a rede de segurança do dia útil seguinte. A pipeline estorna a fonte fatal, como sempre.
+- **3 ciclos seguidos sem certidão nova** → pausa com motivo `falhas` e um item no resumo:
+  "Não conseguimos renovar {certidão} de {alvo}. A atual vence em dd/mm." A contagem sai das
+  `monitoramento_consultas` com erro desde a última renovação bem-sucedida, sem coluna nova.
+- Pausada ou cancelada, os alertas `certidao_vencendo` daquela certidão **voltam** (a supressão só
+  vale com a renovação ativa).
+- Desligar = `cancelar()`. Não estorna nada, porque nada foi cobrado adiantado.
+
+## Avisos (sem spam, sem flood)
+
+Regra: **no máximo 1 e-mail e 1 WhatsApp por dia por usuário**, e só em dia que teve renovação.
+
+- O resultado de cada renovação vira um `Alerta` do tipo novo `certidao_renovada`, categoria
+  `monitoramento`. Ele entra no `CatalogoAlertas` servindo **todas** as visões: é serviço
+  contratado, e não inferência nossa. Severidade `alta` quando sai `Positiva` ou na pausa por
+  falha; `baixa` no resto (isso ordena a Central, não toca campainha).
+- `AlertaCentralService::notificarSeRelevante` **nunca** manda e-mail imediato de
+  `certidao_renovada`. Sai cedo **sem marcar `notificado_em`**, o mesmo padrão da cadência e da
+  visão, para o alerta continuar na fila do digest.
+- **E-mail:** o `monitoramento:digest` das 18:00 SP passa a incluir os `certidao_renovada`
+  pendentes, de qualquer severidade, numa seção **"Certidões renovadas"**. Positivas e falhas vêm
+  no topo. Cada item traz alvo, certidão, situação, nova validade, link do PDF (Meus Arquivos) e
+  link da aba Vencimentos. É o **mesmo** e-mail das outras novidades do monitoramento, não um
+  segundo.
+- **WhatsApp:** o `MonitoramentoDigestNotification` ganha `WhatsappChannel` **só quando** o resumo
+  tem `certidao_renovada`. É uma mensagem curta, sem emoji:
+  "{N} certidões renovadas hoje, 1 com apontamento. Detalhes no e-mail e em {url}."
+  Dedup por usuário + data.
+- Preferências respeitadas: `alertas_monitoramento` (e-mail) e `whatsapp_avisos` (WhatsApp).
+- PDF vai **por link**, nunca anexado: com N renovações no dia, anexar estouraria o e-mail.
+
+### Supressões (sem aviso duplicado)
+
+Quando o lote tem origem `renovacao_certidao`:
+
+| Caminho que hoje avisaria | O que acontece |
+|---|---|
+| `AvaliarMudancaSituacao` (piorou, melhorou, pendências, `certidaoVencendo`, `fonteMudou`) | não notifica; o `certidao_renovada` já carrega o resultado |
+| `CertidaoPedidoService` → `CertidaoProntaNotification` / `CertidaoLoteProntoNotification` (e-mail + WhatsApp imediatos da certidão de duas etapas) | não notifica; a conclusão gera o `certidao_renovada` do dia em que ficou pronta |
+| `AvisoConsultaConcluidaService` (kit por e-mail, opt-in) | não envia |
+| `MonitoramentoNotifier::assinaturaPausadaSemSaldo` (e-mail imediato) | vira item do resumo |
+| Detectores 3c/3d (`certidao_vencendo`) | ignoram o `(user, alvo, tipo)` com renovação ativa |
+
+## Interface
+
+Toda tela nova valida tema claro e escuro, desktop e celular (preferência permanente).
+
+### Botão no resultado
+
+Em `consulta/partials/detalhe-blocos.blade.php`, no bloco de certidão que tem Validade:
+
+- **elegível e desligada:** botão "Renovar automaticamente";
+- **ligada:** chip "Renovação automática · próxima em dd/mm" + "Desligar";
+- **inelegível:** nada no bloco (o motivo aparece na aba).
+
+O modal de confirmação mostra a fonte, o alvo, a data prevista (já em dia útil), o custo de cada
+renovação ("dentro da sua cota" quando é cortesia; senão o valor da tabela de hoje, com o aviso de
+que vale a tabela do dia da renovação) e a frase "Avisamos só no dia da renovação, num resumo
+único por e-mail e WhatsApp." Ligar **não cobra**.
+
+### Aba Vencimentos
+
+- Rota `GET /app/consultas/vencimentos` (`app.consulta.vencimentos`). Em `AbasConta`, família
+  `consultas`: Nova consulta · Histórico · **Vencimentos** · Monitoramento.
+- Dados: `certidoes` do dono da conta com `valida_ate`, menos `FonteSemVeredito`. A tabela já é a
+  mais recente por alvo × tipo, então não precisa de `DISTINCT`.
+- Colunas: Alvo (nome + documento formatado) · Certidão · Situação (`CertidaoBadge`) · Emitida ·
+  Válida até · Dias (vencida em destaque) · Renovação (liga/desliga, ou o motivo de não poder) ·
+  PDF.
+- Filtros: Todas · Vencem em 15 dias · Vencidas · Com renovação ligada. Busca por alvo. Ordenada
+  por `valida_ate` crescente. Paginação sem reload (padrão `clearance-notas.js`).
+- Endpoints compartilhados com o botão:
+  - `POST /app/consultas/renovacao` (`certidao_id`) liga;
+  - `DELETE /app/consultas/renovacao/{assinatura}` desliga.
+
+  Os dois são escopados à conta e passam pelo mesmo gate de permissão de contratar monitoramento,
+  porque gastam saldo. Rota nova exige `route:cache`.
+
+### Painel `/app/monitoramento`
+
+As assinaturas `vencimento` aparecem com "Renova antes de vencer · próxima em dd/mm" no lugar da
+frequência. Editar frequência não se aplica e o controle fica escondido.
+
+## Cobrança
+
+A mesma do monitoramento à la carte: `custoCiclo()` → `CatalogoFontesAvulsas::precificar([chave],
+user)`. Dentro da cota é cortesia, acima dela vale o preço do plano, e acordo personalizado e
+emolumento seguem as regras vigentes. O débito acontece no disparo e o estorno fica com a pipeline.
+Nenhuma regra de preço nova.
+
+## Testes (Pest, TDD)
+
+- `AgendaRenovacao`: instantânea 3 dias úteis; assíncrona 8; override por config; teto de 25%;
+  vencimento na segunda cai para a quarta anterior; feriado móvel; data passada cai no próximo
+  horário útil; resultado em UTC equivalente às 10:00 SP.
+- Elegibilidade: os 4 critérios, um teste de cada lado da fronteira.
+- Executor: o das 04:00 ignora `vencimento`; o horário fora do expediente e o feriado não disparam;
+  as 4 guardas (já renovada não cobra, pedido aberto adia, freio adia, sem saldo pausa sem e-mail
+  imediato).
+- Reagendamento: `CertidaoRegistro` com validade nova move `proxima_execucao_em`; a reemissão
+  manual também move.
+- `ContratarRecorrencia` não funde dentro de assinatura `vencimento`.
+- 3 falhas seguidas pausam com `falhas`, e o alerta `certidao_vencendo` volta.
+- Avisos: 5 renovações no mesmo dia = **1** digest e **1** WhatsApp; `certidao_renovada` nunca sai
+  imediato; cada supressão da tabela é testada com o lote `renovacao_certidao` e com um lote
+  normal (o normal continua avisando).
+- Aba: escopo da conta (membro vê as do dono, outra conta não vê nada), filtros, ordem, inelegível
+  mostra o motivo.
+- Quebrar de propósito e ver vermelho antes de aceitar verde (memória
+  `feedback_assercao_que_nao_pode_falhar`).
+
+## Fora de escopo (v1)
+
+- Ligar renovação em massa na aba.
+- Antecedência escolhida por certidão.
+- PDF anexado ao e-mail.
+- Fonte que pede dado extra do alvo (inteiro teor, matrícula) e fonte sensível.
+
+## Riscos
+
+- **Certidão de validade curta custa mais.** Renovar antes do vencimento encurta o ciclo. O teto
+  de 25% limita o custo a cerca de 1,3× numa certidão de 30 dias.
+- **Roteamento muda o custo.** Fonte com caminho próprio que depende de sessão (eproc via gov.br)
+  sai pela revenda paga quando a sessão cai. A renovação segue o roteamento normal, sem regra
+  própria.
+- **Tabela vazia em prod.** `monitoramento_assinaturas` tem 0 linhas hoje: o modo novo é o
+  primeiro uso real do executor. Fazer um e2e com o worker antes de anunciar.
+
+## Log de progresso
+
+- 2026-10-14 — Spec desenhada com o Felipe: renovar (não só avisar), opção B de antecedência, dia
+  útil e horário comercial, um e-mail por dia, sem flood.
