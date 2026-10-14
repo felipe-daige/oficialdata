@@ -19,13 +19,17 @@ test('a página vende a escada ordinária com os mesmos cards da home', function
         expect($html)->toContain($texto);
     }
     expect($html)->not->toContain('300 certidões')->not->toContain('250 processos de terceiros');
+    // A cota é gratuita dentro da mensalidade e o card precisa dizer isso, não só "consultas".
+    expect(substr_count($html, '<span class="od-plan-card__quota-txt">consultas gratuitas</span>'))->toBe(5)
+        ->and($html)->toContain('inclusas na mensalidade, sem custo por consulta');
 });
 
 test('ciclos mantêm os hooks de preço e de cadastro de cada plano', function () {
     $html = $this->get(route('precos'))->assertOk()->getContent();
-    expect(substr_count($html, 'data-plan-price '))->toBe(4)
-        ->and(substr_count($html, 'data-annual-note='))->toBe(4);
-    foreach (['essencial', 'profissional', 'escritorio', 'corporativo'] as $codigo) {
+    // 4 jurídicos + 3 investigativos (2026-10-14).
+    expect(substr_count($html, 'data-plan-price '))->toBe(7)
+        ->and(substr_count($html, 'data-annual-note='))->toBe(7);
+    foreach (['essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado'] as $codigo) {
         expect($html)->toContain(route('signup', ['plano' => $codigo]));
     }
 });

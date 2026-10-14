@@ -354,6 +354,29 @@ class SubscriptionPlanSeeder extends Seeder
         }
         unset($plano);
 
+        $free = collect($planos)->firstWhere('codigo', 'free');
+        foreach ((array) config('planos.investigativos', []) as $codigo => $o) {
+            $planos[] = [
+                'codigo' => $codigo, 'nome' => $o['nome'], 'ordem' => (int) $o['ordem'],
+                'preco_mensal_centavos' => (int) $o['mensal'], 'preco_anual_centavos' => (int) $o['mensal'] * 12,
+                'creditos_inclusos' => 0, 'faixa_slug' => 'base',
+                'limite_clientes' => null, 'limite_cnpjs_monitorados' => $free['limite_cnpjs_monitorados'],
+                'frequencia_padrao_dias' => $free['frequencia_padrao_dias'], 'profundidade_auto_monitor' => $free['profundidade_auto_monitor'],
+                'assentos_inclusos' => (int) $o['assentos'], 'preco_assento_extra_centavos' => 3900,
+                'rollover_cap_multiplicador' => 1, 'is_active' => true,
+                // Investigativo = Gratuito + cotas investigativas + desconto único (spec 2026-10-14 §2).
+                'capabilities' => array_replace($free['capabilities'], [
+                    'categoria' => \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO,
+                    'localizacao_inclusas_mes' => $o['localizacao'] === null ? null : (int) $o['localizacao'],
+                    'localizacao_ilimitada' => $o['localizacao'] === null,
+                    'localizacao_teto_dia' => $o['teto_dia'] === null ? null : (int) $o['teto_dia'],
+                    'credito_inclusas_mes' => (int) $o['credito'],
+                    'desconto_relatorios_pct' => (int) $o['desconto'],
+                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => (int) $o['desconto']],
+                ]),
+            ];
+        }
+
         return $planos;
     }
 }

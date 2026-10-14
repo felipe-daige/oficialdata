@@ -116,9 +116,12 @@ test('cotas mensais aparecem nos quatro pagos, não só no topo (escada 2026-10)
 test('o 0% de margem ONR fica exclusivo do topo (D6)', function () {
     // A cascata literal poria o 1.200 em 0% e o eixo colapsaria em dois tiers iguais — não existe
     // degrau abaixo de zero sem pagar o cartório do nosso bolso.
+    // Só a escada JURÍDICA: os investigativos (2026-10-14) herdam a margem do Gratuito.
     $onr = SubscriptionPlan::orderBy('ordem')
         ->pluck('capabilities')
+        ->filter(fn ($caps) => ($caps['categoria'] ?? 'juridico') === 'juridico')
         ->map(fn ($caps) => (int) ($caps['margem_onr_pct'] ?? -1))
+        ->values()
         ->all();
 
     expect($onr)->toBe([25, 25, 15, 10, 5, 0]);

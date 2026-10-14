@@ -190,4 +190,14 @@ return [
         'escritorio' => ['consultas' => 100, 'partes' => 3, 'essencial' => 0, 'completo' => 0, 'desconto' => 50],
         'corporativo' => ['consultas' => 320, 'partes' => 5, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
     ],
+
+    // Planos INVESTIGATIVOS (2026-10-14, spec docs/superpowers/specs/2026-10-14-planos-investigativos-design.md):
+    // para quem só quer CPF. Base = Gratuito + estas cotas. `localizacao` null = ilimitada, com `teto_dia`.
+    'investigativos' => [
+        'investigacao_50' => ['nome' => 'Investigação 50', 'mensal' => 4900, 'localizacao' => 50, 'teto_dia' => null, 'credito' => 3, 'assentos' => 1, 'desconto' => 15, 'ordem' => 10],
+        'investigacao_100' => ['nome' => 'Investigação 100', 'mensal' => 9900, 'localizacao' => 100, 'teto_dia' => null, 'credito' => 5, 'assentos' => 2, 'desconto' => 30, 'ordem' => 11],
+        'investigacao_ilimitado' => ['nome' => 'Investigação Ilimitado', 'mensal' => 19900, 'localizacao' => null, 'teto_dia' => 50, 'credito' => 10, 'assentos' => 3, 'desconto' => 50, 'ordem' => 12],
+    ],
+    // As 5 fontes Skynet: a cota de localização dos investigativos.
+    'fontes_localizacao' => ['investigativa_cpf', 'busca_cpf_por_nome', 'titular_telefone', 'titular_email', 'confirmacao_veicular'],
 ];

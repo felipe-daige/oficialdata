@@ -84,7 +84,8 @@ it('sem preapproval sincronizado, os 4 pagos mostram "Assinatura em breve" em ve
     $html = get('/app/planos')->assertOk()->getContent();
 
     expect($html)->not->toContain('data-assinar')
-        ->and(substr_count($html, 'Assinatura em breve'))->toBe(4)
+        // 4 jurídicos + 3 investigativos (2026-10-14), todos sem preapproval no teste.
+        ->and(substr_count($html, 'Assinatura em breve'))->toBe(7)
         ->and($html)->toContain('Fale conosco');
 });
 

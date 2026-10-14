@@ -13,7 +13,17 @@ class SubscriptionPlan extends Model
     public const CODIGO_PERSONALIZADO = 'personalizado';
 
     /** Códigos da oferta vigente; registros de trial, acordo e históricos ficam fora da vitrine. */
-    public const CODIGOS_VITRINE = ['free', 'essencial', 'profissional', 'escritorio', 'corporativo'];
+    public const CODIGOS_VITRINE = ['free', 'essencial', 'profissional', 'escritorio', 'corporativo', 'investigacao_50', 'investigacao_100', 'investigacao_ilimitado'];
+
+    public const CATEGORIA_JURIDICO = 'juridico';
+
+    public const CATEGORIA_INVESTIGATIVO = 'investigativo';
+
+    /** Categoria de vitrine. Ausência = jurídico (todo plano anterior a 2026-10-14). */
+    public function categoria(): string
+    {
+        return (string) ($this->capabilities['categoria'] ?? self::CATEGORIA_JURIDICO);
+    }
 
     protected $table = 'subscription_plans';
 
