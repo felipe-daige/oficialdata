@@ -160,7 +160,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 ## Gaps
 
 - [x] Investigativos suportados pelo checkout existente: seis ciclos e idempotência validados com HTTP simulado; troca de plano atualiza saldo contratado e restaura na falha, enquanto troca só de ciclo preserva contrato legado.
-- [ ] Sincronizar os seis templates investigativos com o Mercado Pago após autorização explícita; os IDs estão nulos em produção.
+- [x] Seis templates investigativos sincronizados com autorização explícita em 14/10/2026; IDs gravados em produção e verificados por GET no Mercado Pago como ativos, em BRL, com valores e ciclos iguais ao catálogo.
 
 - [x] Comprovante após saldo liberado, confirmação de Pix e retorno à tela de origem preservando a consulta na mesma aba.
 
@@ -170,7 +170,9 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
-- 2026-10-14 — Checkout investigativo revisado sem cobrança externa; contrato de saldo acompanha o plano-destino, preservando legado na troca só de ciclo. Recorte de planos, pagamentos e identidade: 102 testes/575 asserções aprovados. Criação dos templates externos permanece pendente de autorização.
+- 2026-10-14 — Após o usuário autorizar, `assinatura:sincronizar-planos` criou os três investigativos × mensal/anual (R$ 49/99/199 e R$ 588/1.188/2.388). Seis GETs confirmaram estado ativo, valores, moeda, nome e recorrência; render somente leitura de produção confirmou Assinar/Trocar de plano habilitados. Oito cenários Chromium com CTAs ativos, contas de teste, claro/escuro e desktop/celular passaram, sem erros JS ou alteração de altura entre categorias; evidências em `assets-privados/planos-conclusao-20261014/mp-ativo/`. Nenhuma assinatura de cliente criada ou cobrança efetuada; e2e com cartão real permanece no gap geral.
+
+- 2026-10-14 — Checkout investigativo revisado sem cobrança externa; contrato de saldo acompanha o plano-destino, preservando legado na troca só de ciclo. Recorte de planos, pagamentos e identidade: 102 testes/575 asserções aprovados. Templates externos sincronizados após autorização, conforme registro acima.
 
 - 2026-10-10 — Saldo reaproveita explicação da cota e da cobrança de extraordinárias/excedentes em bloco recolhido; revisão visual claro/escuro, desktop/celular, sem mudança de cobrança.
 
