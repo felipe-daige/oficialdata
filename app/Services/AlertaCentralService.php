@@ -429,6 +429,12 @@ class AlertaCentralService
             return;
         }
 
+        // Renovação de certidão só sai no resumo das 18h: cinco renovações no dia são UM e-mail.
+        // Sai SEM marcar `notificado_em` — a marca tiraria o alerta da fila do digest.
+        if (in_array($alerta->tipo, \App\Support\Monitoramento\RenovacaoCertidao::TIPOS_ALERTA, true)) {
+            return;
+        }
+
         if ($alerta->status !== 'ativo'
             || ! in_array($alerta->severidade, ['alta', 'media'], true)
             || $alerta->notificado_em !== null) {
@@ -1660,10 +1666,13 @@ class AlertaCentralService
             'descricao' => $payload['descricao'],
             'participante_id' => $payload['participante_id'] ?? null,
             'cliente_id' => $payload['cliente_id'] ?? null,
-            'detalhes' => array_filter([
-                'monitoramento_consulta_id' => $consultaId,
-                'processo_id' => $payload['processo_id'] ?? null,
-            ]) ?: null,
+            'detalhes' => array_filter(array_merge(
+                (array) ($payload['detalhes_extra'] ?? []),
+                [
+                    'monitoramento_consulta_id' => $consultaId,
+                    'processo_id' => $payload['processo_id'] ?? null,
+                ],
+            ), fn ($v) => $v !== null) ?: null,
         ];
 
         return $this->upsertAlerta($userId, $hash, $data);

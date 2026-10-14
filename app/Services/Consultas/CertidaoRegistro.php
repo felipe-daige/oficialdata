@@ -62,7 +62,7 @@ class CertidaoRegistro
         // Chave inclui alvo_tipo: o MESMO documento pode existir como participante (contraparte) E
         // cliente (pessoa gerida) do mesmo usuário — sem isso as duas consultas colidiriam na
         // mesma linha e o alerta/re-emissão apontaria pro alvo errado.
-        return Certidao::updateOrCreate(
+        $certidao = Certidao::updateOrCreate(
             ['user_id' => $userId, 'alvo_tipo' => $alvoTipo, 'alvo_documento' => $documento, 'tipo' => $chaveFonte],
             [
                 'participante_id' => $alvoTipo === 'participante' ? $alvoId : null,
@@ -79,5 +79,15 @@ class CertidaoRegistro
                 'consulta_lote_id' => $loteId > 0 ? $loteId : null,
             ],
         );
+
+        // Renovação automática: reagenda e avisa. Nunca derruba o registro — a certidão já está
+        // gravada e é ela que o cliente tem em mãos.
+        try {
+            app(\App\Support\Monitoramento\RenovacaoCertidao::class)->aoRegistrar($certidao, $loteId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $certidao;
     }
 }

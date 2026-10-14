@@ -110,6 +110,10 @@ class CatalogoAlertas
         // alerta de monitoramento nenhum antes disto.
         'monitoramento_fonte_piorou' => ['label' => 'Consulta mudou para pior', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
         'monitoramento_fonte_melhorou' => ['label' => 'Consulta voltou ao normal', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
+        // Renovação automática de certidão (2026-10-14): serviço CONTRATADO, então serve às três
+        // verticais — e nunca sai em e-mail imediato, só no resumo das 18h.
+        'certidao_renovada' => ['label' => 'Certidão renovada', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
+        'certidao_renovacao_pausada' => ['label' => 'Renovação de certidão pausada', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
 
         // ── Conta e consumo: não é de vertical nenhuma, é de quem paga ───────────────
         'saldo_baixo' => ['label' => 'Saldo baixo', 'classe' => 'conta', 'verticais' => ['contador', 'advogado', 'imobiliaria']],

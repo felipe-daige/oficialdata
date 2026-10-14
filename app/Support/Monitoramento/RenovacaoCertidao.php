@@ -258,6 +258,79 @@ class RenovacaoCertidao
             : route('app.arquivos.download', ['arquivo' => rtrim(strtr(base64_encode($path), '+/', '-_'), '=')]);
     }
 
+    /**
+     * Chamado pelo escritor único de `certidoes` (`CertidaoRegistro`) a cada certidão emitida.
+     * Cobre os três caminhos (na hora, duas etapas, por e-mail) e a reemissão manual: certidão
+     * nova move a próxima renovação para a validade nova, sem cobrar nada a mais.
+     */
+    public function aoRegistrar(Certidao $c, int $loteId): void
+    {
+        $ativa = $this->assinaturaDe($c, ['ativo']);
+        if ($ativa !== null) {
+            $ativa->update([
+                'proxima_execucao_em' => $this->agenda->proximaExecucao($c),
+                'frequencia_dias' => $this->agenda->cicloDias($c),
+            ]);
+        }
+
+        if (self::loteEhRenovacao($loteId)) {
+            $this->avisarRenovada($c);
+        }
+    }
+
+    public function avisarRenovada(Certidao $c): void
+    {
+        $nome = NomeFonte::de((string) $c->tipo);
+        $alvo = $this->nomeDoAlvo($c);
+        $positiva = mb_strtolower(trim((string) $c->status)) === 'positiva';
+        $validade = $c->valida_ate?->format('d/m/Y');
+
+        app(\App\Services\AlertaCentralService::class)->registrarAlertaMonitoramento([
+            'user_id' => $c->user_id,
+            'tipo' => self::ALERTA_RENOVADA,
+            'severidade' => $positiva ? 'alta' : 'baixa',
+            'titulo' => $positiva ? "{$nome} de {$alvo} renovada com apontamento" : "{$nome} de {$alvo} renovada",
+            'descricao' => "Emitimos de novo a {$nome} de {$alvo}. Resultado: {$c->status}."
+                .($validade !== null ? " Vale até {$validade}." : ''),
+            'participante_id' => $c->participante_id,
+            'cliente_id' => $c->cliente_id,
+            'dedup_extra' => 'renovada:'.$c->id.':'.$c->emitida_em?->format('Y-m-d').':'.$c->consulta_lote_id,
+            'detalhes_extra' => [
+                'certidao_id' => (int) $c->id,
+                'certidao_tipo' => $c->tipo,
+                'certidao_status' => $c->status,
+                'valida_ate' => $validade,
+                'arquivo_url' => $this->urlDoPdf($c),
+            ],
+        ]);
+    }
+
+    public function avisarPausa(MonitoramentoAssinatura $a, ?Certidao $c, string $motivo): void
+    {
+        $tipo = $a->fontesSelecionadas()[0] ?? '';
+        $nome = NomeFonte::de($tipo);
+        $alvo = $c !== null ? $this->nomeDoAlvo($c) : $a->nomeDoAlvo();
+        $validade = $c?->valida_ate?->format('d/m/Y');
+
+        app(\App\Services\AlertaCentralService::class)->registrarAlertaMonitoramento([
+            'user_id' => $a->user_id,
+            'tipo' => self::ALERTA_PAUSADA,
+            'severidade' => 'alta',
+            'titulo' => "Não renovamos a {$nome} de {$alvo}",
+            'descricao' => $motivo
+                .($validade !== null ? " A certidão atual vence em {$validade}." : '')
+                .' Renove pela consulta ou religue a renovação em Consultas, aba Vencimentos.',
+            'participante_id' => $a->participante_id,
+            'cliente_id' => $a->cliente_id,
+            'dedup_extra' => 'pausa:'.$a->id.':'.now()->format('Y-m-d'),
+            'detalhes_extra' => [
+                'certidao_id' => $c?->id,
+                'certidao_tipo' => $tipo,
+                'valida_ate' => $validade,
+            ],
+        ]);
+    }
+
     public static function loteEhRenovacao(?int $loteId): bool
     {
         return $loteId !== null && $loteId > 0
