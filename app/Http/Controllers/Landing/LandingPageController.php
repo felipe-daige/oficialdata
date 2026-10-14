@@ -179,6 +179,8 @@ class LandingPageController extends Controller
             // A MESMA matriz de /app/planos. Sem código de plano atual: visitante não tem
             // assinatura para comparar.
             'matrizColunas' => MatrizPlanos::colunas($planos),
+            // A matriz comparativa é da escada jurídica; os investigativos ficam só nos cards (2026-10-14).
+            'matrizJuridica' => MatrizPlanos::daCategoria(MatrizPlanos::colunas($planos), 'juridico'),
             'matrizGrupos' => MatrizPlanos::grupos(),
             'matrizInclusoEmTodos' => MatrizPlanos::inclusoEmTodos(),
             'clearancePricing' => [

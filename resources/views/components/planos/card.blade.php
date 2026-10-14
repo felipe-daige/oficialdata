@@ -8,13 +8,13 @@
     $anual = (float) ($coluna['preco_ano'] ?? 0);
     $destaque = (bool) ($coluna['is_recomendado'] ?? false);
     $itens = $itens ?? \App\Support\Planos\MatrizPlanos::itensCard($coluna);
-    $cotaVitrine = $vitrine ? ($coluna['plano']->capabilities['consultas_inclusas_mes'] ?? null) : null;
-    if ($cotaVitrine !== null) {
+    $cota = $vitrine ? \App\Support\Planos\MatrizPlanos::cotaCard($coluna) : null;
+    if ($cota !== null) {
         $itens = array_values(array_filter($itens, fn ($item) => $item[0] !== 'Consultas ordinárias'));
     }
 @endphp
-<article {{ $attributes->class(['od-plan-card', 'od-plan-card--featured' => $destaque, 'od-plan-card--horizontal' => in_array($codigo, ['free', 'empresarial'])]) }}
-    data-home-plan="{{ $codigo }}" data-plano-card="{{ $codigo }}" @if($destaque) data-destaque @endif>
+<article {{ $attributes->class(['od-plan-card', 'od-plan-card--featured' => $destaque]) }}
+    data-home-plan="{{ $codigo }}" data-plano-card="{{ $codigo }}" data-categoria="{{ $coluna['categoria'] ?? 'juridico' }}" @if($destaque) data-destaque @endif>
     <div class="od-plan-card__intro">
         <div class="od-plan-card__name">
             <h3>{{ $coluna['nome'] }}</h3>
@@ -40,10 +40,10 @@
     @else
         <p class="od-plan-card__note">Cobrança mensal</p>
     @endif
-    @if($cotaVitrine !== null)
+    @if($cota !== null)
         {{-- A cota é o que diferencia os planos: número grande e rótulo legível, nunca rodapé miúdo (2026-10-14).
              "Gratuitas" explícito: dentro da cota a consulta não debita saldo — "15 consultas" sozinho lia como pacote pago. --}}
-        <div class="od-plan-card__quota" data-cota-mensal="{{ $cotaVitrine }}"><p class="od-plan-card__quota-valor"><strong class="od-plan-card__quota-num">{{ $cotaVitrine }}</strong><span class="od-plan-card__quota-per">/mês</span></p><span class="od-plan-card__quota-txt">consultas gratuitas</span><span class="od-plan-card__quota-hint">inclusas na mensalidade, sem custo por consulta</span></div>
+        <div class="od-plan-card__quota" data-cota-mensal="{{ $cota['data'] }}"><p class="od-plan-card__quota-valor"><strong class="od-plan-card__quota-num">{{ $cota['numero'] }}</strong>@if($cota['por'] !== '')<span class="od-plan-card__quota-per">{{ $cota['por'] }}</span>@endif</p><span class="od-plan-card__quota-txt">{{ $cota['rotulo'] }}</span><span class="od-plan-card__quota-hint">{{ $cota['nota'] }}</span></div>
     @endif
     {{-- Botão logo abaixo de preço e cota, antes da lista (hierarquia de 2026-10-14, referência Jusfy). --}}
     <div class="od-plan-card__action">{{ $slot }}</div>

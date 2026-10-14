@@ -571,14 +571,7 @@
             </header>
 
             <div class="od-public-plans__intro"><span>Consultas e certidões na mesma cota</span><span>Desconto nas consultas extras</span><span>Preço antes de confirmar</span></div>
-                <div class="od-plan-grid">
-                @foreach(collect($matrizColunas)->sortBy(fn ($col) => $col['codigo'] === 'free' ? 1 : 0) as $codigo => $coluna)
-                    <x-planos.card :coluna="$coluna" ciclo="publico" :vitrine="true">
-                        <a href="{{ ($codigo === 'free' ? route('signup') : route('signup', ['plano' => $codigo])) }}" class="od-plan-card__cta" aria-label="{{ $codigo === 'free' ? 'Criar conta grátis' : 'Assine agora o plano '.$coluna['nome'] }}">{{ $codigo === 'free' ? 'Criar conta grátis' : 'Assine agora' }}</a>
-                    </x-planos.card>
-                @endforeach
-            </div>
-            @include('landing_page.partials.plano-empresarial', ['vitrinePlanos' => true])
+            <x-planos.vitrine :colunas="$matrizColunas" ciclo="publico" cta="components.planos.cta-publico" />
             <x-planos.regras-consultas :compacto="true" class="od-public-plans__rules" />
             <p class="pricing-plans-note"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v4m0 4h.01M10.3 3.9L2.8 17a2 2 0 001.7 3h15a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span>Partes: cliente × tribunal × grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</span></p>
 
@@ -646,7 +639,7 @@
                     <thead>
                         <tr>
                             <th scope="col" class="pricing-matrix-corner">Recurso</th>
-                            @foreach($matrizColunas as $codigo => $col)
+                            @foreach($matrizJuridica as $codigo => $col)
                                 <th scope="col" class="pricing-matrix-plan {{ $col['is_recomendado'] || $col['is_melhor_custo'] ? 'is-destaque' : '' }}">
                                     {{-- Caixa de altura fixa para o nome do plano cair na mesma linha nas
                                          seis colunas, com ou sem selo — e MAIOR que o selo, senão ele
@@ -678,7 +671,7 @@
                                 {{-- O rótulo vive num `sticky` interno porque a célula com colspan começa
                                      na borda esquerda da TABELA, que sai de vista ao rolar na horizontal —
                                      sem isso a faixa vira uma barra cinza sem texto. --}}
-                                <th scope="colgroup" colspan="{{ count($matrizColunas) + 1 }}">
+                                <th scope="colgroup" colspan="{{ count($matrizJuridica) + 1 }}">
                                     {{-- Escada 2026-10: "Equipe" foi nome de plano da escada velha; na vitrine
                                          pública o grupo se chama "Usuários", a palavra dos cards. --}}
                                     <span class="pricing-matrix-group">{{ $grupo === 'Equipe' ? 'Usuários' : $grupo }}</span>
@@ -689,7 +682,7 @@
                                     <th scope="row" class="pricing-matrix-rowhead">
                                         <span @if($ajuda) title="{{ $ajuda }}" @endif>{{ $rotulo }}</span>
                                     </th>
-                                    @foreach($matrizColunas as $codigo => $col)
+                                    @foreach($matrizJuridica as $codigo => $col)
                                         @php $valor = $col['valores'][$chave]; @endphp
                                         <td class="pricing-matrix-cell {{ $col['is_recomendado'] || $col['is_melhor_custo'] ? 'is-destaque' : '' }}">
                                             @if($valor === true)

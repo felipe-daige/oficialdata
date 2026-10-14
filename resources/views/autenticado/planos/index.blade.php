@@ -51,6 +51,8 @@
     // diferenciar os atributos; mostrar cada atributo uma vez e comparar na horizontal é o que o
     // comprador B2B faz de fato ao escolher tier.
     $colunas = \App\Support\Planos\MatrizPlanos::colunas($planos, $planoAtualCodigo);
+    // A matriz comparativa é da escada jurídica; os investigativos ficam só nos cards (2026-10-14).
+    $colunasJuridicas = \App\Support\Planos\MatrizPlanos::daCategoria($colunas, 'juridico');
     $grupos = \App\Support\Planos\MatrizPlanos::grupos();
     $inclusoEmTodos = \App\Support\Planos\MatrizPlanos::inclusoEmTodos();
 @endphp
@@ -122,58 +124,10 @@
 
         <div class="od-account-plans__selection"><h2>Escolha sua cota mensal</h2><p>Compare o que está incluído e a condição das consultas extraordinárias e excedentes.</p></div>
 
-        <div class="od-plan-grid" data-planos-cards>
-            @foreach($colunas as $codigo => $col)
-                <x-planos.card :coluna="$col" ciclo="app" :vitrine="true">
-                        @if($col['is_atual'])
-                            <button type="button" disabled class="od-plan-card__cta">Seu plano</button>
-                        @elseif($col['is_free'])
-                            {{-- O Gratuito (codigo `free`) só vira CTA quando existe plano pago vigente: descer até ele = cancelar. --}}
-                            @if($temAssinaturaAtiva)
-                                <button type="button" data-cancelar class="od-plan-card__cta">Voltar ao Gratuito</button>
-                            @else
-                                <button type="button" disabled class="od-plan-card__cta">Sem assinatura</button>
-                            @endif
-                        @elseif(! $col['plano']->mpPlanId('mensal') && ! $col['plano']->mpPlanId('anual'))
-                            {{-- Task 2b (2026-09-30): os 4 preapproval_plan foram ZERADOS em produção de
-                                 propósito (preço da escada antiga) — renderizar o CTA ativo aqui levaria o
-                                 cliente a um erro no Brick do MP. Fica fechado até a Task 5 ressincronizar. --}}
-                            <button type="button" disabled class="od-plan-card__cta">Assinatura em breve</button>
-                            <a href="{{ $whatsappUrl }}?text={{ rawurlencode('Olá! Tenho interesse no plano '.$col['nome'].' e não encontrei o botão de assinar. Pode me ajudar?') }}"
-                               target="_blank" rel="noopener"
-                               class="od-plan-card__cta">Fale conosco</a>
-                        @else
-                            @php
-                                $modo = $temAssinaturaAtiva ? 'trocar' : 'assinar';
-                                $labelBase = ! $temAssinaturaAtiva
-                                    ? 'Assinar'
-                                    : ($col['plano']->ordem > $planoAtualOrdem ? 'Fazer upgrade' : 'Fazer downgrade');
-                            @endphp
-                            <button type="button"
-                                data-assinar
-                                data-modo="{{ $modo }}"
-                                data-label-base="{{ $labelBase }}"
-                                data-plano="{{ $codigo }}"
-                                data-nome="{{ $col['nome'] }}"
-                                data-ciclo-mensal-centavos="{{ $col['plano']->preco_mensal_centavos }}"
-                                data-ciclo-anual-centavos="{{ $col['plano']->preco_anual_centavos }}"
-                                class="od-plan-card__cta"
-                                >{{ $labelBase }}</button>
-                        @endif
-
-                        {{-- O ciclo anual deste tier passa do teto de cobrança automática do Mercado
-                             Pago: o cartão recusa, então o aviso vem antes de digitar o cartão. --}}
-                        @if($col['acima_teto'])
-                            <p class="od-plan-card__note">
-                                Anual pelo
-                                <a href="{{ config('support.comercial_whatsapp_url') }}?text={{ rawurlencode('Olá! Quero assinar o plano '.$col['nome'].' no ciclo anual (R$ '.number_format($col['preco_ano'], 2, ',', '.').').') }}"
-                                   target="_blank" rel="noopener" class="underline">atendimento</a>.
-                            </p>
-                        @endif
-                </x-planos.card>
-            @endforeach
+        <div data-planos-cards>
+            <x-planos.vitrine :colunas="$colunas" ciclo="app" cta="autenticado.planos._cta"
+                :cta-dados="['temAssinaturaAtiva' => $temAssinaturaAtiva, 'planoAtualOrdem' => $planoAtualOrdem, 'planoAtualCategoria' => $planoAtualCategoria ?? 'juridico', 'whatsappUrl' => $whatsappUrl]" />
         </div>
-        @include('landing_page.partials.plano-empresarial', ['vitrinePlanos' => true])
         <p class="text-sm text-gray-600">Partes: uma combinação de cliente, tribunal e grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</p>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -196,7 +150,7 @@
                             <th scope="col" class="sticky left-0 z-10 bg-white w-[140px] min-w-[140px] sm:w-[176px] sm:min-w-[176px] px-4 py-3 border-b border-gray-200 align-bottom">
                                 <span class="text-base font-semibold text-gray-900">Comparativo</span>
                             </th>
-                            @foreach($colunas as $codigo => $col)
+                            @foreach($colunasJuridicas as $codigo => $col)
                                 {{-- Cada fatia do cabeçalho tem altura fixa (selo, nome, preço, nota) para as
                                      colunas alinharem. Planos simples 2026-10: o CTA e o aviso de teto do
                                      Mercado Pago moraram para os cards — aqui é só comparação. --}}
@@ -247,7 +201,7 @@
                                 {{-- O rótulo do grupo vive num `sticky` interno: a célula tem colspan e
                                      começa na borda esquerda da TABELA, que sai de vista assim que se
                                      rola na horizontal — sem isto a faixa vira uma barra cinza sem texto. --}}
-                                <th scope="colgroup" colspan="{{ count($colunas) + 1 }}" class="bg-gray-50 p-0 border-y border-gray-200 text-left">
+                                <th scope="colgroup" colspan="{{ count($colunasJuridicas) + 1 }}" class="bg-gray-50 p-0 border-y border-gray-200 text-left">
                                     <div class="sticky left-0 w-fit px-4 py-1.5">
                                         <span class="text-base font-semibold text-gray-900">{{ $grupo }}</span>
                                     </div>
@@ -258,7 +212,7 @@
                                     <th scope="row" class="sticky left-0 z-10 bg-white px-4 py-2 text-left align-middle font-normal">
                                         <span class="text-sm text-gray-700" @if($ajuda) title="{{ $ajuda }}" @endif>{{ $rotulo }}</span>
                                     </th>
-                                    @foreach($colunas as $codigo => $col)
+                                    @foreach($colunasJuridicas as $codigo => $col)
                                         @php $valor = $col['valores'][$chave]; @endphp
                                         <td class="px-3 py-2 text-center align-middle border-l border-gray-100"
                                             @if($col['is_recomendado'] || $col['is_melhor_custo']) style="background-color: {{ $corDestaque }}" @endif>

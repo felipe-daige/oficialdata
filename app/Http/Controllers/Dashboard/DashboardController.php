@@ -1614,6 +1614,7 @@ class DashboardController extends Controller
             'planos' => $planos,
             'planoAtualCodigo' => $planoAtual->codigo,
             'planoAtualOrdem' => (int) $planoAtual->ordem,
+            'planoAtualCategoria' => $planoAtual->categoria(),
             'assinaturaAtual' => $assinatura,
             'mpPublicKey' => (string) config('services.mercadopago.public_key'),
             'mpTetoCentavos' => (int) config('services.mercadopago.preapproval_teto_centavos', 400000),

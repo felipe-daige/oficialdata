@@ -51,3 +51,47 @@ test('a coluna do Empresarial vem pronta da matriz', function () {
         ->and($e['categoria'])->toBe('juridico')
         ->and(MatrizPlanos::cotaCard($e)['numero'])->toBe((string) config('ofertas.empresarial.consultas'));
 });
+
+test('home, preços e /app/planos usam a vitrine com abas quando há duas categorias', function () {
+    (new SubscriptionPlanSeeder)->run();
+
+    foreach ([route('home'), route('precos')] as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+        expect($html)->toContain('data-vitrine-aba="juridico"')->toContain('data-vitrine-aba="investigativo"')
+            ->toContain('data-plano-card="investigacao_ilimitado"')
+            ->toContain('localizações gratuitas')
+            ->toContain('data-plano-card="free"')
+            ->toContain('data-plano-card="empresarial"');
+        // Empresarial é card da trilha jurídica, depois do Comercial.
+        expect(strpos($html, 'data-plano-card="empresarial"'))->toBeGreaterThan(strpos($html, 'data-plano-card="corporativo"'))
+            ->and(strpos($html, 'data-plano-card="empresarial"'))->toBeLessThan(strpos($html, 'data-vitrine-painel="investigativo"'));
+    }
+
+    $u = usuarioNoPlano('essencial');
+    App\Models\Account::firstOrCreate(['owner_user_id' => $u->id], ['nome' => 'x']);
+    $html = $this->actingAs($u)->get(route('app.planos'))->assertOk()->getContent();
+    expect($html)->toContain('data-vitrine-aba="investigativo"')
+        // Matriz comparativa continua só jurídica.
+        ->and(substr_count($html, 'data-plano-col="investigacao_50"'))->toBe(0);
+});
+
+test('sem plano investigativo ativo, não há abas', function () {
+    (new SubscriptionPlanSeeder)->run();
+    SubscriptionPlan::where('codigo', 'like', 'investigacao_%')->update(['is_active' => false]);
+
+    $html = $this->get(route('precos'))->assertOk()->getContent();
+    expect($html)->not->toContain('role="tablist"')->not->toContain('id="vitrine-aba-')->toContain('data-vitrine-trilha');
+});
+
+test('assinante jurídico vê "Trocar de plano" nos investigativos', function () {
+    (new SubscriptionPlanSeeder)->run();
+    $u = usuarioNoPlano('essencial');
+    App\Models\Account::firstOrCreate(['owner_user_id' => $u->id], ['nome' => 'x']);
+    foreach (['mensal', 'anual'] as $ciclo) {
+        SubscriptionPlan::query()->update(["mp_preapproval_plan_id_{$ciclo}" => 'mp-teste']);
+    }
+
+    $html = $this->actingAs($u)->get(route('app.planos'))->assertOk()->getContent();
+    $investigativo = substr($html, strpos($html, 'data-vitrine-painel="investigativo"'));
+    expect($investigativo)->toContain('Trocar de plano')->not->toContain('Fazer upgrade')->not->toContain('Fazer downgrade');
+});

@@ -1,0 +1,1 @@
+<a href="{{ $codigo === 'free' ? route('signup') : route('signup', ['plano' => $codigo]) }}" class="od-plan-card__cta" aria-label="{{ $codigo === 'free' ? 'Criar conta grátis' : 'Assine agora o plano '.$coluna['nome'] }}">{{ $codigo === 'free' ? 'Criar conta grátis' : 'Assine agora' }}</a>
