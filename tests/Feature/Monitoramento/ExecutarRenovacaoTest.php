@@ -191,3 +191,14 @@ it('uma renovação que estoura não derruba a rodada das outras', function () {
 
     expect($chamadas)->toContain($outra->id);
 });
+
+it('o extrato nomeia a renovação, não "monitoramento contínuo"', function () {
+    [$user, , , $a] = erCenario();
+
+    app(ExecutarRenovacao::class)->execute($a);
+
+    $debito = \App\Models\SaldoTransacao::where('user_id', $user->id)->latest('id')->first();
+    expect($debito->description)->toContain('Renovação automática')
+        ->and($debito->description)->toContain('ACME LTDA');
+});
+
