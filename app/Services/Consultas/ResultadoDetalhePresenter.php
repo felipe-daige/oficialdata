@@ -2324,7 +2324,7 @@ class ResultadoDetalhePresenter
         // Fonte única com o modal do "Consultar novamente" (App\Support\ParametrosConsulta): as
         // duas telas respondem à mesma pergunta — "com que dados isto saiu / vai sair?" — e
         // divergirem seria o pior tipo de divergência, a que só aparece quando o cliente compara.
-        $campos = ParametrosConsulta::campos($chave);
+        $campos = ParametrosConsulta::campos($chave, $contexto['tipo_pessoa'] ?? null);
 
         // Fonte que não endereça por parâmetro (a maioria consulta só pelo CPF/CNPJ do alvo) não
         // ganha bloco nenhum — nem os valores, nem a nota de ausência. Não há o que explicar.

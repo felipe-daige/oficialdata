@@ -30,15 +30,20 @@ class ParametrosConsulta
      *    `AplicabilidadeMatriz::documentoIdentidadeSatisfeito()`). Sem isto, um alvo que só tinha
      *    CIN emitia a certidão e a tela "Consultado com" não mostrava com o quê.
      *
+     * `$tipoPessoa` = 'PJ' tira as duas famílias de PF: a CND Federal pede nascimento só ao CPF, e
+     * no CNPJ o card acusava "não ficou guardado" num lote do mesmo dia (lote 947, 2026-10-14).
+     *
      * @return array<int, string>
      */
-    public static function campos(string $fonte): array
+    public static function campos(string $fonte, ?string $tipoPessoa = null): array
     {
+        $pf = strtoupper((string) $tipoPessoa) !== 'PJ';
+
         return array_values(array_unique(array_merge(
             EscopoConsulta::campos($fonte),
             (array) config("advocacia.requisitos_alvo.{$fonte}", []),
-            (array) config("advocacia.requisitos_pf.{$fonte}", []),
-            ...(array) config("advocacia.requisitos_pf_alternativos.{$fonte}", []),
+            $pf ? (array) config("advocacia.requisitos_pf.{$fonte}", []) : [],
+            ...($pf ? (array) config("advocacia.requisitos_pf_alternativos.{$fonte}", []) : []),
         )));
     }
 

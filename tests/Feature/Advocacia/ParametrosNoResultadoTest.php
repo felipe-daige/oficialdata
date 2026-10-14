@@ -172,6 +172,20 @@ it('fonte que não endereça por parâmetro não ganha bloco nem nota', function
         ->and($bloco)->not->toHaveKey('parametros_ausentes');
 });
 
+it('requisito só de PF não acusa ausência no alvo PJ', function () {
+    // A CND Federal pede a data de nascimento só para CPF. No CNPJ ela sai só pelo documento, e a
+    // nota "não ficou guardado nesta consulta" aparecia num lote do mesmo dia (lote 947, 2026-10-14).
+    $r = resultadoComContexto(['documento' => '11444777000161', 'tipo_pessoa' => 'PJ'], [
+        'cnd_federal' => ['status' => 'INDETERMINADO'],
+    ]);
+
+    $bloco = blocoDe($r, 'cnd_federal');
+
+    expect($bloco)->not->toBe([])
+        ->and($bloco)->not->toHaveKey('parametros')
+        ->and($bloco)->not->toHaveKey('parametros_ausentes');
+});
+
 it('a tela renderiza o bloco "Consultado com"', function () {
     $r = resultadoComContexto([
         'documento' => '01540022838',
