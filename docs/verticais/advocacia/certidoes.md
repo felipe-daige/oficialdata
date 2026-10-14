@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-22
+atualizado: 2026-10-14
 owner: OficialData
 tags: [verticais, advocacia, certidoes]
 ---
@@ -118,6 +118,12 @@ botão** dessa decisão — manter um piso escondido de 30 faria a tela mentir s
 controla, e 30 dias de antecedência numa certidão que vale 180 é ruído. `CERTIDAO_VENCENDO_DIAS`
 sobrevive só como fallback para usuário apagado no meio do recalcular. Teste de fronteira:
 `CertidaoVencendoAlertaTest` → *a janela do detector fiscal é a escada do usuário*.
+
+**Renovação automática cala o aviso (2026-10-14).** Certidão com renovação automática ATIVA sai
+dos detectores 3c e 3d (`AlertaCentralService::renovacoesAtivas`): quem pediu para renovar não
+recebe "vence em". Pausou ou desligou, o aviso volta. O resultado da renovação chega como
+`certidao_renovada` no resumo das 18h. Ver
+[`../../produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md`](../../produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md).
 
 ⚠️ **`monitoramento_certidao_vencendo` é um terceiro caminho e NÃO recebe as faixas.** Ele vive em
 `AlertaCentralNotifier::certidaoVencendo`, disparado por `AvaliarMudancaSituacao`, e é

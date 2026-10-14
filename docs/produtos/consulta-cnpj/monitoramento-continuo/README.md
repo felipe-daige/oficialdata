@@ -483,3 +483,4 @@ sweeps do command, agendamento, endpoint de retorno, CRUD de cliente e as duas m
 
 - 2026-09-27 — Contratação ganhou entrada própria pelo painel e resultado; piloto de consulta avulsa passou a duas etapas sem frequência. Validação: suítes ConsultaPorAlvoTest + ContratarNaConsultaTest (45 testes, 192 assertions).
 - 2026-10-14 — **Spec da renovação automática de certidões** (modo `vencimento` da assinatura + aba Vencimentos em Consultas): [`renovacao-certidoes.md`](renovacao-certidoes.md). Pendente de implementação.
+- 2026-10-14 — **Renovação automática de certidões implementada** (modo `vencimento`, aba Vencimentos, resumo único), atrás de `CERTIDOES_RENOVACAO_HABILITADA`; e2e e flag aguardam o Felipe. Ver [`renovacao-certidoes.md`](renovacao-certidoes.md).

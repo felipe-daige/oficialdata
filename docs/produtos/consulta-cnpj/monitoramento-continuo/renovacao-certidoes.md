@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-14
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
@@ -7,7 +7,16 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
 
 # Renovação automática de certidões + aba Vencimentos
 
-Spec de 2026-10-14, desenhada com o Felipe. Ainda não implementada.
+Spec de 2026-10-14, desenhada com o Felipe.
+
+## Estado (2026-10-14)
+
+- [x] Coluna `modo` (prod via ALTER), agenda, liga/desliga, executor horário em expediente, alertas
+      `certidao_renovada`/`certidao_renovacao_pausada`, supressões, resumo das 18h + WhatsApp, aba
+      Vencimentos, botão no resultado, painel do monitoramento — tudo com teste.
+- [ ] **Atrás da flag `CERTIDOES_RENOVACAO_HABILITADA` (desligada).** Sem botão, sem aba, rotas 404.
+- [ ] e2e com consulta real (paga) — aguarda OK do Felipe.
+- [ ] Conferência visual claro/escuro, desktop/celular — só depois de ligar a flag.
 
 ## Objetivo
 
@@ -255,3 +264,7 @@ Nenhuma regra de preço nova.
 
 - 2026-10-14 — Spec desenhada com o Felipe: renovar (não só avisar), opção B de antecedência, dia
   útil e horário comercial, um e-mail por dia, sem flood.
+- 2026-10-14 — Implementado em 10 commits (`40b51187`..`43872ae`), atrás da flag desligada. Testes:
+  `tests/Feature/Monitoramento/{RenovacaoModo,AgendaRenovacao,RenovacaoCertidao,RenovacaoAlertas,ExecutarRenovacao,RenovacaoSupressoes,RenovacaoDigest,VencimentosTela,RenovacaoNoResultado}Test.php`
+  (banco próprio `tests/phpunit-renovacao.xml`). O executor horário já está no agendador de prod e
+  roda vazio enquanto ninguém ligar renovação. Falta: e2e pago, conferência visual e ligar a flag.

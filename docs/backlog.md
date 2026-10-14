@@ -635,6 +635,8 @@ tags: [backlog]
 
 ## Em andamento
 
+- [ ] 2026-10-14 — Renovação automática de certidões entregue atrás de `CERTIDOES_RENOVACAO_HABILITADA` (desligada); falta e2e pago, conferência visual e ligar a flag ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)).
+
 - [x] 2026-09-10 — Conferência #1 (TJAL) feita no portal: cobertura, ordem e "nada consta" corretos; achou 1 defeito real — o polo (apelante/apelado) não chegava ao cliente nas 10 fontes e-SAJ. Corrigido com teste ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
 
 - [x] 2026-09-10 — `consulta:conferir-tribunal` construído (5 testes) e rodado nas 10 fontes e-SAJ: todas RESPONDERAM com números coerentes. ⚠️ Responder não é estar certa — só TJSP (censo) e TJAL 2º grau (conferência do Felipe) têm prova externa; as outras 8 seguem sem ninguém comparar com a tela ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
