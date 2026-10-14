@@ -80,4 +80,28 @@ return [
         '1,7,15' => 'Até 15 dias depois',
         '1,7,15,30' => 'Até 30 dias depois',
     ],
+
+    // Renovação automática (modo `vencimento` da assinatura de monitoramento, 2026-10-14).
+    // docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md
+    'renovacao' => [
+        // Desligada = sem botão, sem aba, rotas 404. Liga depois do e2e com worker.
+        'habilitada' => (bool) env('CERTIDOES_RENOVACAO_HABILITADA', false),
+        // Dias ÚTEIS antes do vencimento. Assíncrona = FonteDuasEtapas | FonteEntregaEmail
+        // (até 5 dias úteis de emissão + 3 de folga).
+        'antecedencia_dias_uteis' => ['instantanea' => 3, 'assincrona' => 8],
+        // Override por chave de fonte, em dias úteis. Ex.: 'certidao_tjmg_civel' => 5.
+        'antecedencia_por_fonte' => [],
+        // A antecedência nunca passa desta fração da validade (dias corridos): sem o teto, uma
+        // certidão de 30 dias com 8 dias úteis de antecedência renovaria a cada ~19 dias.
+        'teto_fracao_validade' => 0.25,
+        'hora' => '10:00',
+        'expediente' => [
+            'timezone' => 'America/Sao_Paulo',
+            'inicio' => '09:00',
+            'fim' => '17:00',
+            'dias' => [1, 2, 3, 4, 5],
+            'feriados' => [],
+        ],
+        'max_tentativas' => 3,
+    ],
 ];
