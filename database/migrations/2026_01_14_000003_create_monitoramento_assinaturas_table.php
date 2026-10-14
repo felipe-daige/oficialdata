@@ -26,6 +26,11 @@ return new class extends Migration
             // Seleção de fontes à la carte (null = assinatura legada por plano). Backward-compat:
             // DispararConsultaMonitoramento deriva consultasIncluidas/etapas/preço daqui quando set.
             $table->jsonb('fontes')->nullable();
+            // Modo de agenda (2026-10-14). `frequencia` = a cada `frequencia_dias` (tudo o que existia).
+            // `vencimento` = renovação de certidão: UMA fonte, e a próxima execução sai da validade
+            // da certidão (AgendaRenovacao), não da frequência. Spec:
+            // docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md
+            $table->string('modo', 20)->default('frequencia');
             $table->enum('status', ['ativo', 'pausado', 'cancelado'])->default('ativo');
             $table->string('pausada_motivo')->nullable(); // manual | saldo | falhas — null quando ativa
             $table->integer('frequencia_dias')->default(30); // 30 = mensal

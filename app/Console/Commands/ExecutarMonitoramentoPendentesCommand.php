@@ -92,7 +92,9 @@ class ExecutarMonitoramentoPendentesCommand extends Command
         foreach ($elegiveis as $consultaErro) {
             $assinatura = $consultaErro->assinatura;
 
-            if (! $assinatura || ! $assinatura->isAtiva()) {
+            // Renovação tem rede de segurança própria (próximo dia útil) e conta tentativas pela
+            // certidão — ver ExecutarRenovacao. Retentá-la aqui cobraria fora do horário comercial.
+            if (! $assinatura || ! $assinatura->isAtiva() || $assinatura->ehRenovacao()) {
                 continue;
             }
 

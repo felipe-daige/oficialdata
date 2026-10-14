@@ -21,6 +21,19 @@ class MonitoramentoAssinatura extends Model
      */
     public const MOTIVO_DOWNGRADE = 'downgrade_auto';
 
+    /** Agenda por `frequencia_dias` — tudo o que existia antes de 2026-10-14. */
+    public const MODO_FREQUENCIA = 'frequencia';
+
+    /**
+     * Renovação de certidão: UMA fonte, e a próxima execução sai da validade da certidão
+     * (`AgendaRenovacao`). Roda em horário comercial, fora da varredura das 04:00.
+     * Spec: docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md
+     */
+    public const MODO_VENCIMENTO = 'vencimento';
+
+    /** Default em memória igual ao do banco: `create()` sem `modo` não deixa o atributo nulo. */
+    protected $attributes = ['modo' => self::MODO_FREQUENCIA];
+
     protected $fillable = [
         'user_id',
         'participante_id',
@@ -28,6 +41,7 @@ class MonitoramentoAssinatura extends Model
         'grupo_id',
         'plano_id',
         'fontes',
+        'modo',
         'status',
         'pausada_motivo',
         'frequencia_dias',
@@ -318,14 +332,20 @@ class MonitoramentoAssinatura extends Model
         $this->update(['status' => 'cancelado']);
     }
 
+    public function ehRenovacao(): bool
+    {
+        return $this->modo === self::MODO_VENCIMENTO;
+    }
+
     /**
      * Assinaturas pendentes de execução, baratas primeiro: o cap do freio §6.2 cobre o
      * máximo de alvos e um grupo caro não bloqueia a fila (custo de grupo é dinâmico —
      * membros atuais × custo do plano — por isso o sort é em PHP, não no SQL).
      */
-    public static function pendentesExecucao()
+    public static function pendentesExecucao(string $modo = self::MODO_FREQUENCIA)
     {
         return static::where('status', 'ativo')
+            ->where('modo', $modo)
             ->whereNotNull('proxima_execucao_em')
             ->where('proxima_execucao_em', '<=', now())
             ->get()

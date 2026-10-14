@@ -130,8 +130,11 @@ class ContratarRecorrencia
                 continue;
             }
 
+            // 🔴 Só funde em assinatura de FREQUÊNCIA. A de renovação é uma fonte só, agendada pela
+            // validade da certidão: fundir uma seleção mensal nela renovaria cndt na data da STJ.
             $assinatura = MonitoramentoAssinatura::where('user_id', $user->id)
                 ->where($tipo === 'participante' ? 'participante_id' : 'cliente_id', $id)
+                ->where('modo', MonitoramentoAssinatura::MODO_FREQUENCIA)
                 ->whereIn('status', ['ativo', 'pausado'])
                 ->first();
 
