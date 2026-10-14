@@ -117,3 +117,15 @@ it('reativar pelo painel agenda a renovação pela validade, não pela frequênc
     expect($a->fresh()->status)->toBe('ativo')
         ->and($a->fresh()->proxima_execucao_em->toIso8601String())->toBe('2026-11-17T13:00:00+00:00');
 });
+
+it('flag desligada: admin já vê a aba e liga a renovação (piloto); cliente segue em 404', function () {
+    config()->set('certidoes.renovacao.habilitada', false);
+    $admin = User::factory()->create(['is_admin' => true]);
+    $c = vtCertidao($admin, 'ALFA SA', '11222333000181', '2026-11-23');
+
+    actingAs($admin)->get('/app/consultas/vencimentos')->assertOk()->assertSee('ALFA SA');
+    actingAs($admin)->postJson('/app/consultas/renovacao', ['certidao_id' => $c->id])->assertOk();
+    expect(\App\Support\Monitoramento\RenovacaoCertidao::liberadaPara($admin))->toBeTrue()
+        ->and(\App\Support\Monitoramento\RenovacaoCertidao::liberadaPara(User::factory()->create()))->toBeFalse();
+});
+

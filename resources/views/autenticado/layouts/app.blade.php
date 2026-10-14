@@ -64,7 +64,7 @@
          chega também por HTML via AJAX (perfil, clearance, nota EFD), onde script de view não roda.
          Spec: docs/produtos/monitoramento-processos/monitorar-a-partir-do-card.md --}}
     <script src="{{ asset('js/monitorar-do-card.js') }}?v={{ filemtime(public_path('js/monitorar-do-card.js')) }}"></script>
-    @if(config('certidoes.renovacao.habilitada'))
+    @if(\App\Support\Monitoramento\RenovacaoCertidao::liberada())
         {{-- Renovação automática de certidão: modal e liga/desliga, global pelo mesmo motivo do
              monitorar-do-card.js. docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md --}}
         <script src="{{ asset('js/renovacao-certidao.js') }}?v={{ filemtime(public_path('js/renovacao-certidao.js')) }}"></script>

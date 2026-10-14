@@ -102,7 +102,7 @@ class AbasConta
                 ['nova', 'Nova consulta', ConsultaPorAlvo::entrada()],
                 ['historico', 'Histórico', '/app/consulta/historico'],
                 // Renovação automática de certidão (2026-10-14), atrás da flag até o e2e.
-                config('certidoes.renovacao.habilitada') ? ['vencimentos', 'Vencimentos', '/app/consultas/vencimentos'] : null,
+                \App\Support\Monitoramento\RenovacaoCertidao::liberada() ? ['vencimentos', 'Vencimentos', '/app/consultas/vencimentos'] : null,
                 ['monitoramento', 'Monitoramento', '/app/monitoramento'],
             ])),
             'relatorios' => [

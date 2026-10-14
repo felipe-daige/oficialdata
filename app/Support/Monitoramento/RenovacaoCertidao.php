@@ -386,6 +386,23 @@ class RenovacaoCertidao
         ]);
     }
 
+    /**
+     * Gate da tela (botão, aba, rotas): flag pública OU ator admin — mesmo desenho do
+     * `ConsultaPorAlvo`. Com a flag desligada o admin pilota em produção sem o cliente ver nada.
+     * Lê o ATOR: em rota de conta `auth()->user()` é o DONO, e um colaborador herdaria o acesso.
+     */
+    public static function liberada(): bool
+    {
+        return self::liberadaPara(app()->bound(\App\Support\AccountContext::class)
+            ? app(\App\Support\AccountContext::class)->actor()
+            : \Illuminate\Support\Facades\Auth::user());
+    }
+
+    public static function liberadaPara(?\App\Models\User $user): bool
+    {
+        return (bool) config('certidoes.renovacao.habilitada') || (bool) $user?->is_admin;
+    }
+
     /** A chave do produto VENDIDO, a partir da que rodou (`certidao_stj_direta` → `certidao_stj`). */
     public static function chaveVendida(string $tipo): string
     {

@@ -144,6 +144,6 @@ class CertidaoVencimentoController extends Controller
 
     private function exigirHabilitada(): void
     {
-        abort_unless((bool) config('certidoes.renovacao.habilitada'), 404);
+        abort_unless(RenovacaoCertidao::liberada(), 404);
     }
 }

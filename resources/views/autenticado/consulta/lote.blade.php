@@ -544,7 +544,7 @@
 
                     @php
                         // Renovação automática: estado de cada certidão dos alvos DESTA página, em 2 queries.
-                        $renovacoes = config('certidoes.renovacao.habilitada')
+                        $renovacoes = \App\Support\Monitoramento\RenovacaoCertidao::liberada()
                             ? app(\App\Support\Monitoramento\RenovacaoCertidao::class)->estadosDoLote((int) auth()->id(), collect($resultados->items()))
                             : [];
                     @endphp

@@ -57,7 +57,7 @@ class PaletteRegistry
             // revisão de `/app/consultas`). Anunciar `/contratar` no Ctrl+K seria oferecer a porta
             // que estamos fechando; quem já a conhece continua chegando pelo botão do painel.
             ['label' => 'Monitoramento', 'href' => '/app/monitoramento', 'grupo' => 'Consultas', 'keywords' => ['monitorar', 'recorrente', 'automatico', 'assinar', 'vigiar cnpj', 'monitorados', 'pausar', 'cancelar', 'assinatura', 'freio', 'limite de consumo']],
-            ...(config('certidoes.renovacao.habilitada')
+            ...(\App\Support\Monitoramento\RenovacaoCertidao::liberada()
                 ? [['label' => 'Vencimentos de certidões', 'href' => '/app/consultas/vencimentos', 'grupo' => 'Consultas', 'keywords' => ['vencimento', 'validade', 'renovar', 'renovacao', 'certidao vencendo', 'certidoes vencidas']]]
                 : []),
             ['label' => 'Score Fiscal', 'href' => '/app/score-fiscal', 'grupo' => 'Fiscal', 'keywords' => ['risco', 'nota', 'rating']],
