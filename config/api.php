@@ -112,6 +112,7 @@ return [
     */
     'piloto_contas' => [
         79 => '2026-11-07', // NSIGHTS — Pesquisa Prévia pela API, piloto de 30 dias decidido em 2026-10-08
+        86 => '2026-10-28', // José Vitor — Visualização de Matrícula, teste de 14 dias decidido em 2026-10-14 (WhatsApp)
     ],
 
     /*
