@@ -106,7 +106,8 @@
             painel.querySelector('[data-vitrine-proximo]').disabled = t.scrollLeft >= sobra - 2;
             var largura = Math.max(1, t.clientWidth);
             var paginas = Math.max(1, Math.ceil(t.scrollWidth / largura - 0.05));
-            var atual = Math.min(paginas - 1, Math.round(t.scrollLeft / largura));
+            // No fim da trilha a última bolinha acende, mesmo quando a última página é parcial.
+            var atual = t.scrollLeft >= sobra - 2 && sobra > 2 ? paginas - 1 : Math.min(paginas - 1, Math.round(t.scrollLeft / largura));
             var pontos = painel.querySelector('[data-vitrine-pontos]');
             if (pontos.children.length !== paginas) {
                 pontos.innerHTML = '';
