@@ -28,9 +28,10 @@ enum Modo
     case PREVIEW;
 
     /**
-     * Oferta de refazer, montada no RENDER da página do lote (`reconsultaTudoPorFontes`). Julga
+     * Oferta montada em RENDER (hoje o `LoteRelatorio`; até 2026-10-14 também o "Consultar
+     * novamente" do lote, que passou a abrir a tela de consulta — `ReconsultaPelaTela`). Julga
      * entrada faltando — oferecer uma fonte que voltaria INDISPONÍVEL é prometer o que não se
-     * entrega — mas não sai para a rede: abrir um lote não pode disparar cotação em terceiro.
+     * entrega — mas não sai para a rede: abrir uma página não pode disparar cotação em terceiro.
      * A rede é cobrada depois, no `EXECUCAO`, quando o usuário confirma.
      */
     case OFERTA;

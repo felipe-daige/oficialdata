@@ -200,7 +200,7 @@
                 $monLevaAlvos = false;
                 $monQuery = [];
 
-                if (($reconsultaTudo['modo'] ?? null) === 'fontes') {
+                if (($reconsultaTudo['modo'] ?? null) === 'tela') {
                     $monAlvos = collect($reconsultaTudo['participante_ids'])->map(fn ($id) => 'participante:'.$id)
                         ->concat(collect($reconsultaTudo['cliente_ids'])->map(fn ($id) => 'cliente:'.$id));
                     $monLevaAlvos = $monAlvos->count() > 0 && $monAlvos->count() <= 50;
@@ -380,102 +380,14 @@
                     </script>
                 @endif
 
-                {{-- Reconsulta TOTAL ("Consultar novamente"): plano escolhível, preço integral,
+                {{-- Reconsulta TOTAL do lote de PLANO (legado): plano escolhível, preço integral,
                      cria LOTE NOVO via executar (histórico preservado). Só em status terminal.
-                     O modo `tela` NÃO tem modal (nem preço, nem alvos elegíveis) — o botão dele é
-                     um link para /app/consultas, e renderizar este bloco quebraria a view em
-                     `preco_por_alvo_reais`/`participante_ids` inexistentes. --}}
+                     O lote à la carte (modo `tela`) não tem modal desde 2026-10-14: o botão é um
+                     link para a tela de consulta já preenchida (`ReconsultaPelaTela`). --}}
                 @if(!empty($reconsultaTudo) && ($reconsultaTudo['modo'] ?? null) !== 'tela')
                     <x-modal-painel id="modal-reconsulta-{{ $lote->id }}" titulo="Consultar novamente" largura="32rem">
                         <x-slot:corpo>
                             <form id="form-reconsulta-{{ $lote->id }}" class="p-4 space-y-3">
-                                @if(($reconsultaTudo['modo'] ?? 'plano') === 'fontes')
-                                    {{-- À la carte: refaz a MESMA seleção. Sem <select> de plano — oferecer a
-                                         escada aqui fazia o lote de fontes cair no 1º item (Gratuito, R$ 0,00). --}}
-                                    <p class="text-sm text-gray-500">Refaz <strong>as mesmas {{ count($reconsultaTudo['fontes']) }} {{ count($reconsultaTudo['fontes']) === 1 ? 'fonte' : 'fontes' }}</strong> deste lote em <strong>{{ $reconsultaTudo['total_alvos'] }} {{ $reconsultaTudo['total_alvos'] === 1 ? 'alvo' : 'alvos' }}</strong>, a preço integral. Cria uma <strong>nova consulta</strong> — esta permanece no histórico.</p>
-                                    <div class="text-sm text-gray-600 border border-gray-100 rounded p-2 leading-relaxed">
-                                        {{ implode(' · ', $reconsultaTudo['fontes_nomes']) }}
-                                    </div>
-                                    {{-- CONSULTADO COM — o mesmo bloco do card de resultado, pela mesma
-                                         fonte única (App\Support\ParametrosConsulta).
-                                         A reconsulta reaproveita em silêncio o contexto guardado do lote
-                                         (matrícula, cartório, nascimento, filiação). Sem esta lista o
-                                         usuário confirmava uma compra sem ver com que dados ela ia sair —
-                                         e numa fonte de cartório o emolumento não estorna. É aqui o
-                                         último ponto em que dá para perceber que a matrícula guardada é
-                                         a errada.
-                                         Some quando o lote não endereça por parâmetro nenhum (a maioria
-                                         consulta só pelo CPF/CNPJ): caixa vazia não informa nada. --}}
-                                    @if(!empty($reconsultaTudo['parametros']))
-                                        <div class="border border-gray-100 rounded p-2">
-                                            <p class="text-sm text-gray-500">Consultado com</p>
-                                            <dl class="mt-1 grid grid-cols-2 gap-x-4 gap-y-1.5">
-                                                @foreach($reconsultaTudo['parametros'] as $par)
-                                                    <div class="min-w-0">
-                                                        <dt class="text-sm text-gray-500">{{ $par['label'] }}</dt>
-                                                        {{-- Valor que DIVERGE entre alvos não vira número na tela:
-                                                             escrever um deles como se valesse para o lote inteiro
-                                                             mentiria sobre os outros. Fica em itálico cinza, que é
-                                                             como o resto do sistema marca "isto não é um dado". --}}
-                                                        <dd @class(['text-sm font-medium break-words mt-0.5', 'font-mono tabular-nums text-gray-800' => !$par['varia'], 'text-gray-500 italic' => $par['varia']])>{{ $par['valor'] }}</dd>
-                                                    </div>
-                                                @endforeach
-                                            </dl>
-                                        </div>
-                                    @endif
-                                    @if(!empty($reconsultaTudo['fontes_removidas']))
-                                        <div class="text-sm rounded px-3 py-2 leading-snug" style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border); color: var(--ui-tint-amber-text)">
-                                            Fora desta reconsulta:
-                                            @foreach($reconsultaTudo['fontes_removidas'] as $fr)
-                                                {{-- Vocabulário da matriz de aplicabilidade
-                                                     (App\Services\Consultas\Aplicabilidade\Matriz).
-                                                     `incompativel`/`sem_entrada` são os nomes antigos, mantidos
-                                                     como apelido enquanto houver lote renderizado por outra
-                                                     origem. Só chega aqui a fonte que não roda em alvo NENHUM —
-                                                     cobertura parcial continua sendo oferecida. --}}
-                                                <strong>{{ $fr['nome'] }}</strong> ({{ [
-                                                    'indisponivel' => 'fora do ar agora',
-                                                    'incompativel_tipo' => 'não atende o tipo de documento deste lote',
-                                                    'incompativel' => 'não atende o tipo de documento deste lote',
-                                                    'falta_dado' => 'precisa de dados extras — refaça pela tela de consulta',
-                                                    'sem_entrada' => 'precisa de dados extras — refaça pela tela de consulta',
-                                                    'fora_de_cobertura' => 'não cobre o município deste alvo',
-                                                ][$fr['motivo']] ?? $fr['motivo'] }}){{ $loop->last ? '' : ' · ' }}
-                                            @endforeach
-                                        </div>
-                                    @endif
-                                    @if($reconsultaTudo['requer_finalidade_sensivel'])
-                                        {{-- Consulta nova = declaração nova (LGPD art. 11). A anterior entra só
-                                             como sugestão editável; herdar aceite não é aceite. --}}
-                                        <div>
-                                            <label class="text-sm text-gray-500 block mb-1">Finalidade da consulta a dado sensível (mín. {{ $reconsultaTudo['finalidade_min'] }} caracteres)</label>
-                                            <textarea id="finalidade-reconsulta-{{ $lote->id }}" rows="2" class="w-full text-sm py-2 px-3 border border-gray-300 rounded" placeholder="Ex.: instrução de defesa no processo nº ...">{{ $reconsultaTudo['finalidade_anterior'] }}</textarea>
-                                        </div>
-                                    @endif
-                                    <div class="border-t border-gray-200 pt-3 text-sm text-gray-600">
-                                        @if($reconsultaTudo['desconto_por_alvo_reais'] > 0)
-                                            <div class="text-sm text-gray-500 mb-1">
-                                                {{ \App\Support\Dinheiro::brl($reconsultaTudo['preco_bruto_por_alvo_reais']) }}/alvo
-                                                @php
-                                                    // A economia pode vir do kit, do desconto do plano de assinatura,
-                                                    // ou dos dois. Creditar tudo ao kit (o texto anterior) passou a
-                                                    // mentir quando o tier também desconta.
-                                                    $origensDesconto = array_filter([
-                                                        $reconsultaTudo['kit']['nome'] ?? null,
-                                                        ($reconsultaTudo['desconto_plano_percentual'] ?? 0) > 0
-                                                            ? 'plano '.rtrim(rtrim(number_format((float) $reconsultaTudo['desconto_plano_percentual'], 1, ',', '.'), '0'), ',').'%'
-                                                            : null,
-                                                    ]);
-                                                @endphp
-                                                <span style="color: var(--ui-tint-green-text)">− {{ \App\Support\Dinheiro::brl($reconsultaTudo['desconto_por_alvo_reais']) }} @if($origensDesconto !== []) ({{ implode(' + ', $origensDesconto) }}) @endif</span>
-                                            </div>
-                                        @endif
-                                        {{-- "N × unitário" só quando o preço é igual em todos os alvos:
-                                             fonte de preço dinâmico (emolumento por cartório) custa
-                                             diferente por alvo e a multiplicação mentiria. --}}
-                                        Custo: <strong>@if($reconsultaTudo['preco_uniforme']){{ $reconsultaTudo['total_alvos'] }} × {{ \App\Support\Dinheiro::brl($reconsultaTudo['preco_por_alvo_reais']) }} = @endif{{ \App\Support\Dinheiro::brl($reconsultaTudo['custo_total_reais']) }}</strong> · Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }}
-                                    </div>
-                                @else
                                     <p class="text-sm text-gray-500">Refaz a consulta dos <strong>{{ $reconsultaTudo['total_alvos'] }} CNPJ(s)</strong> deste lote no plano escolhido, a preço integral. Cria uma <strong>nova consulta</strong> — esta permanece no histórico.</p>
                                     <div>
                                         <label class="text-sm text-gray-500 block mb-1">Plano</label>
@@ -490,7 +402,6 @@
                                     <div class="border-t border-gray-200 pt-3 text-sm text-gray-600">
                                         Custo: <strong id="custo-reconsulta-{{ $lote->id }}"></strong> · Saldo: {{ \App\Support\Dinheiro::brl($saldoReais) }}
                                     </div>
-                                @endif
                             </form>
                         </x-slot:corpo>
 
@@ -508,19 +419,13 @@
                         form.dataset.bound = '1';
                         var alvos = {!! json_encode(['participante_ids' => $reconsultaTudo['participante_ids'], 'cliente_ids' => $reconsultaTudo['cliente_ids']]) !!};
                         var totalAlvos = {{ (int) $reconsultaTudo['total_alvos'] }};
-                        var modo = @json($reconsultaTudo['modo'] ?? 'plano');
-                        // Cada modo posta pro SEU endpoint: fontes → executarFontes (seleção + kit),
-                        // plano → executar (plano_id). Um só endpoint com os dois shapes foi
-                        // exatamente o que fez o lote de fontes ser cobrado como plano Gratuito.
-                        var endpoint = modo === 'fontes'
-                            ? '{{ route('app.consulta.nova.fontes.executar') }}'
-                            : '{{ route('app.consulta.nova.executar') }}';
+                        // Só o lote de PLANO chega aqui: o à la carte refaz pela tela de consulta.
+                        var endpoint = '{{ route('app.consulta.nova.executar') }}';
                         var sel = document.getElementById('select-reconsulta-plano-{{ $lote->id }}');
                         var custoEl = document.getElementById('custo-reconsulta-{{ $lote->id }}');
                         function brl(valor) {
                             return 'R$ ' + Number(valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                         }
-                        // No modo fontes o custo é fixo (seleção imutável) e já vem renderizado do servidor.
                         if (sel && custoEl) {
                             var atualizaCusto = function () {
                                 var opt = sel.options[sel.selectedIndex];
@@ -539,23 +444,7 @@
                                 cliente_ids: alvos.cliente_ids,
                                 tab_id: tabId
                             };
-                            if (modo === 'fontes') {
-                                payload.fontes = @json($reconsultaTudo['fontes'] ?? []);
-                                // Herda o cliente do lote original — sem isso a consulta refeita
-                                // nasce órfã e some dos filtros/rótulo por cliente.
-                                payload.cliente_id = @json($reconsultaTudo['cliente_id'] ?? null);
-                                payload.dados_pf = @json($reconsultaTudo['dados_pf'] ?? []);
-                                @if($reconsultaTudo['requer_finalidade_sensivel'] ?? false)
-                                    var fin = document.getElementById('finalidade-reconsulta-{{ $lote->id }}');
-                                    payload.finalidade_sensivel = fin ? fin.value.trim() : '';
-                                    if (payload.finalidade_sensivel.length < {{ (int) ($reconsultaTudo['finalidade_min'] ?? 10) }}) {
-                                        alert('Descreva a finalidade da consulta a dado sensível (mínimo {{ (int) ($reconsultaTudo['finalidade_min'] ?? 10) }} caracteres).');
-                                        return;
-                                    }
-                                @endif
-                            } else {
-                                payload.plano_id = parseInt(sel.value, 10);
-                            }
+                            payload.plano_id = parseInt(sel.value, 10);
                             if (btn) { btn.disabled = true; btn.textContent = 'Consultando…'; }
                             fetch(endpoint, {
                                 method: 'POST',

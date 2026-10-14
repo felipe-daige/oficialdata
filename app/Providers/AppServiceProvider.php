@@ -65,6 +65,10 @@ class AppServiceProvider extends ServiceProvider
         // reuso da instância, e `IntegracaoStatus` invalida o memo em toda escrita.
         $this->app->scoped(\App\Services\Consultas\Saude\FonteSaudeService::class);
 
+        // ~1.000 das 1.180 queries da tela de fontes (2026-10-14): "assinatura paga?" perguntado por
+        // fonte. ESTE guarda dado de usuário — e é por ser `scoped` que pode: zera entre jobs.
+        $this->app->scoped(\App\Support\Consultas\AssinaturaPagaMemo::class);
+
         // `ConsultaProvider` é interface e NÃO tinha binding: qualquer serviço que a injetasse via
         // container estourava `Target [...] is not instantiable`. O consumo normal passa pelo
         // `ProviderResolver` (a Fonte declara `provider()` e o resolver instancia), mas a varredura

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md): "Consultar novamente" pela tela preenchida e catálogo sem N+1 (3,6 s → 0,76 s no servidor). Falta: a tela de fontes ainda gera 3 MB de HTML (237 cards, 1,4 MB só de indentação, 534 SVGs) — render/parse no navegador; "o que mudou" entre o lote e a reconsulta exige coluna de vínculo.
+
 - [ ] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md#escopo-da-consulta-esfera-e-uf): lugar da consulta conferido com a sede da Receita antes de executar (CNPJ, grátis) e cards com a UF consultada — lote 930. Falta PF: sem fonte grátis de endereço de CPF, UF/município seguem por escolha; validar o aviso na tela logada.
 
 - [x] 2026-10-13 — [Trilha de processamento dos relatórios](produtos/relatorios/trilha-processamento.md): mapa + trilha por origem no passo 4, motivo de processos e achados; no ar só para admin.

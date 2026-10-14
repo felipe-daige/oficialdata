@@ -22,9 +22,11 @@
      data-ja-monitorados='@json($jaMonitorados ?? [])'
      data-ja-monitorados-plano='@json($jaMonitoradosPorPlano ?? [])'
      @if(!empty($prefill)) data-prefill='@json($prefill)' @endif>
-    {{-- Largura TOTAL do shell (sem `max-w-7xl mx-auto`): com a sidebar retrátil, o espaço que ela
-         devolve ao recolher tem que virar catálogo, não margem morta. O respiro fica no padding. --}}
-    <div class="w-full flex flex-1 flex-col px-3 pt-3 pb-4 sm:px-6 sm:pt-8 lg:px-8">
+    {{-- Largura do shell até 1440 px, a mesma do lote (`.consulta-resultado__pagina`). Sem teto, em
+         tela larga o catálogo abria mais largo que a tela de onde o usuário vinha — "Consultar
+         novamente" do lote mudava a largura da página no meio do caminho (2026-10-14). Abaixo de
+         1440 px nada muda: o espaço que a sidebar retrátil devolve continua virando catálogo. --}}
+    <div class="mx-auto w-full flex flex-1 flex-col px-3 pt-3 pb-4 sm:px-6 sm:pt-8 lg:px-8" style="max-width: 1440px" data-fontes-shell>
         @unless($modoMonitoramento)
             <x-planos.regras-consultas :compacto="true" class="mb-3" />
         @endunless

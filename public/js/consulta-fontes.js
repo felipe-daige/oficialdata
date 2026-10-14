@@ -423,6 +423,25 @@
                 li.appendChild(x);
                 lista.appendChild(li);
             });
+
+            // 🔴 No fluxo por alvo o card com "Onde consultar" fica oculto: só abre na janela de dados
+            // quando falta campo obrigatório. A reconsulta do lote 930 (SINTEGRA + CND Estadual em MS
+            // para empresa de SC) sairia sem o usuário ver o lugar. O aviso mora aqui, sob os chips.
+            var avisosLugar = document.getElementById('cfa-alvos-lugar');
+            if (!avisosLugar) {
+                avisosLugar = document.createElement('div');
+                avisosLugar.id = 'cfa-alvos-lugar';
+                lista.insertAdjacentElement('afterend', avisosLugar);
+            }
+            avisosLugar.replaceChildren();
+            refs.forEach(function (ref) {
+                var a = alvos[ref];
+                var local = localUsadoPor(a);
+                if (!local.length) return;
+                pedirSedeReceita(ref);
+                var aviso = avisoSedeReceita(ref, a, local, refs.length > 1);
+                if (aviso) avisosLugar.appendChild(aviso);
+            });
         }
 
         function renderFontesDoPiloto() {
@@ -3697,9 +3716,7 @@
                 var escopoAlvo = escopoDoAlvo(a);
                 // Lugar que alguma fonte marcada usa — como escopo ou como requisito (o município
                 // da CND Municipal é obrigatório). É o que vale conferir contra a sede da Receita.
-                var localDoAlvo = ['uf', 'municipio'].filter(function (campo) {
-                    return escopoAlvo.indexOf(campo) !== -1 || requisitosDeste.indexOf(campo) !== -1;
-                });
+                var localDoAlvo = localUsadoPor(a);
                 if (localDoAlvo.length) pedirSedeReceita(chave);
                 var requisitosAlvo = requisitosDeste.filter(function (campo) {
                     return CHAVES_CAMPO_ALVO.indexOf(campo) !== -1;
@@ -5636,11 +5653,17 @@
         // dela. A ficha é a pública cacheada (grátis); o teto por página poupa o throttle da rota,
         // que é o mesmo do preenchimento do nome. Além dele, o cadastral do job segue corrigindo.
         var SEDES_MAX_POR_PAGINA = 20;
-        var sedesPedidas = 0;
-        var sedesEmVoo = 0;
-        var filaSedes = [];
+        // `x || …`: se um pedido já entrou na fila antes desta linha rodar, não é zerado aqui.
+        var sedesPedidas = sedesPedidas || 0;
+        var sedesEmVoo = sedesEmVoo || 0;
+        var filaSedes = filaSedes || [];
 
         function pedirSedeReceita(chave) {
+            // `var` sobe sem valor: os chips podem ser desenhados antes de a execução passar pelas
+            // declarações acima, e aí a fila ainda seria `undefined`.
+            filaSedes = filaSedes || [];
+            sedesPedidas = sedesPedidas || 0;
+            sedesEmVoo = sedesEmVoo || 0;
             var a = alvos[chave];
             if (!a || a.tipoPessoa !== 'PJ' || a.sedeReceitaPedida) return;
             if (String(a.documento || '').replace(/\D/g, '').length !== 14) return;
@@ -5725,7 +5748,17 @@
             };
         }
 
-        function avisoSedeReceita(chave, a, escopoAlvo) {
+        // Lugar que alguma fonte marcada usa neste alvo — como escopo ou como requisito (o município
+        // da CND Municipal é obrigatório). É o que vale conferir contra a sede da Receita.
+        function localUsadoPor(a) {
+            var escopo = escopoDoAlvo(a);
+            var requisitos = requisitosDoAlvo(a);
+            return ['uf', 'municipio'].filter(function (campo) {
+                return escopo.indexOf(campo) !== -1 || requisitos.indexOf(campo) !== -1;
+            });
+        }
+
+        function avisoSedeReceita(chave, a, escopoAlvo, comNome) {
             var div = sedeDivergente(a, escopoAlvo);
             if (!div) return null;
             var aviso = document.createElement('div');
@@ -5735,7 +5768,8 @@
             aviso.style.color = 'var(--ui-tint-amber-text)';
             aviso.setAttribute('data-aviso-sede', '');
             var texto = document.createElement('p');
-            texto.textContent = 'A Receita Federal registra a sede em ' + div.sede + '. Esta consulta vai para '
+            texto.textContent = (comNome ? (a.nome || formatarDoc(a.documento || '')) + ': a' : 'A')
+                + ' Receita Federal registra a sede em ' + div.sede + '. Esta consulta vai para '
                 + div.consulta + ', e as certidões e cadastros estaduais e municipais sairão de lá.';
             aviso.appendChild(texto);
             var usar = document.createElement('button');
@@ -6541,7 +6575,11 @@
         if (container.dataset.prefill) {
             try {
                 var prefill = JSON.parse(container.dataset.prefill);
-                if (fluxoPorAlvo) {
+                // "Consultar novamente" de um lote: as fontes e os dados DAQUELE lote mandam. O
+                // rascunho da sessão é da última consulta montada nesta aba — outra, talvez de
+                // outro alvo — e trocaria a seleção do lote sem ninguém perceber.
+                var reconsultaDoLote = prefill.reconsulta && prefill.reconsulta.lote_id ? prefill.reconsulta : null;
+                if (fluxoPorAlvo && !reconsultaDoLote) {
                     try {
                         var fontesSalvas = JSON.parse(sessionStorage.getItem(chaveRascunhoAlvos + ':fontes') || 'null');
                         if (Array.isArray(fontesSalvas)) prefill.fontes = fontesSalvas.filter(function (chave) { return typeof chave === 'string' && /^[a-z0-9_]+$/.test(chave); });
@@ -6574,6 +6612,29 @@
                     var cb = container.querySelector('input[name="fontes[]"][value="' + chave + '"]');
                     if (cb && !cb.disabled) cb.checked = true;
                 });
+                // Diz de onde veio a seleção: sem isto a tela parecia uma consulta nova qualquer,
+                // e a UF trazida do lote (que pode ser a errada) passava sem ser conferida.
+                if (reconsultaDoLote) {
+                    var avisoReconsulta = document.createElement('div');
+                    avisoReconsulta.setAttribute('role', 'status');
+                    avisoReconsulta.setAttribute('data-aviso-reconsulta', '');
+                    avisoReconsulta.className = 'mb-3 rounded border border-gray-200 bg-white px-3 py-2 text-sm leading-snug text-gray-700';
+                    var textoReconsulta = document.createElement('p');
+                    textoReconsulta.textContent = 'Refazendo a consulta #' + reconsultaDoLote.lote_id
+                        + (reconsultaDoLote.criado_em ? ' de ' + reconsultaDoLote.criado_em : '')
+                        + '. Os alvos, as fontes e os dados daquela consulta já vêm marcados. '
+                        + 'Desmarque o que não precisa repetir e confira o lugar antes de executar.';
+                    avisoReconsulta.appendChild(textoReconsulta);
+                    var linkLoteOrigem = document.createElement('a');
+                    linkLoteOrigem.href = '/app/consulta/lote/' + encodeURIComponent(reconsultaDoLote.lote_id);
+                    linkLoteOrigem.setAttribute('data-link', '');
+                    linkLoteOrigem.setAttribute('data-no-active', '');
+                    linkLoteOrigem.className = 'mt-1 inline-block text-sm font-semibold underline underline-offset-2';
+                    linkLoteOrigem.style.color = 'var(--ui-action)';
+                    linkLoteOrigem.textContent = 'Ver a consulta #' + reconsultaDoLote.lote_id;
+                    avisoReconsulta.appendChild(linkLoteOrigem);
+                    (container.querySelector('[data-fontes-shell]') || container).prepend(avisoReconsulta);
+                }
                 if (entradaInicial) {
                     var fonteEntrada = container.querySelector('input[name="fontes[]"][value="' + entradaInicial.fonte + '"]');
                     if (fluxoPorAlvo && fonteEntrada && !fonteEntrada.disabled) {
@@ -6605,12 +6666,16 @@
                 // `?alvo=participante:12,cliente:3` — a carteira inteira do "Monitorar esta
                 // seleção" da tela do lote. A identidade durável vem do servidor; só os dados
                 // ainda desconhecidos seguram na etapa de preenchimento.
-                var dadosSalvos = dadosSalvosDoPiloto();
+                var dadosSalvos = reconsultaDoLote ? {} : dadosSalvosDoPiloto();
                 (prefill.alvos || []).forEach(function (a) {
                     if (!a || !a.id || !a.tipo) return;
                     var chave = a.tipo + ':' + a.id;
                     if (alvos[chave]) return;
-                    a.dadosPf = a.tipoPessoa === 'PF' ? Object.assign({ nome: a.nome || '' }, a.dadosPf || {}) : {};
+                    // CNPJ também traz dados do servidor: o lugar escolhido e os requisitos (ano,
+                    // matrícula…) com que o lote refeito saiu. Fora da reconsulta chega vazio.
+                    a.dadosPf = a.tipoPessoa === 'PF'
+                        ? Object.assign({ nome: a.nome || '' }, a.dadosPf || {})
+                        : Object.assign({}, a.dadosPf || {});
                     // Só campo da lista fechada volta, mesmo que o storage tenha sido mexido à mão.
                     var salvoDoAlvo = dadosSalvos[chave] || {};
                     CAMPOS_RASCUNHO.forEach(function (campo) {

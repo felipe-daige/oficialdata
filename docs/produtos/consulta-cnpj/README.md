@@ -7,6 +7,8 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+- [x] 2026-10-14 — **"Consultar novamente" do lote à la carte abre a tela de consulta preenchida** (alvos, fontes e dados do lote, editáveis), no lugar do modal que refazia tudo a preço cheio com a UF congelada — o lote 930 repetiria MS. Lugar escolhido volta junto (UF + município) só quando diverge da sede; aviso "Refazendo a consulta #N". Catálogo de fontes sem N+1 de assinatura: 1.180 → 258 queries e 3,6 s → 0,76 s no servidor (conta 1). Contrato: [reconsulta-manual-por-fonte.md](../../plataforma/camada-consultas/reconsulta-manual-por-fonte.md).
+
 - [x] 2026-10-11 — Prévia compacta do histórico: menos espaço entre cabeçalho, filtros e tabela; células desktop com 8 px de espaçamento vertical e cards mobile mais próximos. Fonte de 14 px preservada; campos e ações de filtro mobile com mínimo de 44 px.
 
 Log: 11/10/2026 — Ajuste visual pedido para avaliação: linhas desktop de 73 para 65 px e mobile de 210 para 196 px na amostra sintética. Chromium em 1440/390 px, claro/escuro, sem overflow; filtros e ações existentes preservados. Evidências em `assets-privados/historicos-layout-20261011/`.
@@ -779,6 +781,8 @@ Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativa
 confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
+
+- 2026-10-14 — Consultar novamente pela tela (`ReconsultaPelaTela`, `?reconsulta=`), memo `AssinaturaPagaMemo` (scoped) e tela de fontes limitada a 1440 px como o lote. Reproduzido em Chrome headless com banco isolado: sem erro de JS no caminho lote → reconsulta (SPA) → fontes; testes `ConsultarNovamenteAlaCarteTest` (9) e `CatalogoSemNmaisUmAssinaturaTest` (3).
 
 - 2026-10-14 — Lugar da consulta (lote 930): sugestão igual ao cadastro deixa de contar como escolha, sede da Receita sugerida e conferida antes de executar (aviso + "Consultar na sede"), e cards de SINTEGRA/CND Estadual/Municipal mostram a UF consultada com ressalva quando não é a sede. Aviso validado em página estática com o CSS real (1280/390 px, claro/escuro); sem consulta paga. Ver [Escopo da consulta](#escopo-da-consulta-esfera-e-uf).
 

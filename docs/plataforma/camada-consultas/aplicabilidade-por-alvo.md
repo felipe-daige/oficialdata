@@ -123,7 +123,7 @@ vez de deixar cada chamador reinventar a regra — que é o defeito original.
 |---|---|---|---|
 | `EXECUCAO` | `executarFontes` — o dinheiro sai agora | ✅ | ✅ |
 | `PREVIEW` | `calcularCustoFontes` — a cada clique de checkbox | ❌ | ❌ |
-| `OFERTA` | `reconsultaTudoPorFontes` — render da página do lote | ✅ | ❌ |
+| `OFERTA` | `LoteRelatorio`. Até 2026-10-14 também `reconsultaTudoPorFontes` (render da página do lote); o "Consultar novamente" passou a abrir a tela de consulta — ver [reconsulta-manual-por-fonte.md](reconsulta-manual-por-fonte.md) | ✅ | ❌ |
 
 `PREVIEW` não julga entrada porque a pergunta ainda não tem resposta (e o contexto de preço não
 carrega identidade PF de propósito — minimização, LGPD art. 6º III); reprovar ali faria o preview

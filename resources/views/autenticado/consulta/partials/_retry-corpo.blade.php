@@ -101,7 +101,7 @@
                                  COMPRA NOVA (preço cheio), por isso sai da reconsulta e vai para "Consultar
                                  novamente" — o modal da página quando existe, senão a tela de nova consulta. --}}
                             @if($motivo === 'nao_idempotente')
-                                <a href="{{ route('app.consulta.nova') }}" data-link
+                                <a href="{{ $reconsultaUrl ?? route('app.consulta.nova') }}" data-link
                                    onclick="var m = document.getElementById('modal-reconsulta-{{ $lote->id }}'); if (m) { event.preventDefault(); event.stopPropagation(); modalPainel('modal-retry-{{ $lote->id }}', false); modalPainel('modal-reconsulta-{{ $lote->id }}', true); }"
                                    class="inline-block text-xs underline font-semibold" style="color: var(--ui-tint-amber-text)">Consultar novamente</a>
                             @endif

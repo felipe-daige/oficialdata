@@ -13,18 +13,8 @@
                         </a>
 
                         @if(($reconsultaTudo['modo'] ?? null) === 'tela')
-                            @php
-                                $telaMotivo = [
-                                    'indisponivel' => 'está fora do ar agora',
-                                    'incompativel_tipo' => 'não atende o tipo de documento deste lote',
-                                    'incompativel' => 'não atende o tipo de documento deste lote',
-                                    'falta_dado' => 'precisa de dados que este lote não guardou',
-                                    'sem_entrada' => 'precisa de dados que este lote não guardou',
-                                    'fora_de_cobertura' => 'não cobre o município deste alvo',
-                                ][$reconsultaTudo['fontes_removidas'][0]['motivo'] ?? ''] ?? 'não pode ser repetida automaticamente';
-                            @endphp
                             <a href="{{ $reconsultaTudo['url'] }}" data-link
-                               title="{{ implode(' · ', $reconsultaTudo['fontes_nomes']) }} — {{ $telaMotivo }}. A tela de consulta abre com a mesma seleção marcada."
+                               title="Abre a consulta com os mesmos alvos e fontes marcados e os dados usados desta vez. Desmarque o que não precisa repetir e confira antes de executar."
                                class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border bg-white font-medium transition-colors hover:bg-gray-50 xl:w-auto"
                                style="border-color: var(--ui-tint-action-border); color: var(--ui-action)">
                                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -46,7 +36,7 @@
                             </button>
                         @endif
 
-                        @if(($reconsultaTudo['modo'] ?? null) === 'fontes')
+                        @if(($reconsultaTudo['modo'] ?? null) === 'tela')
                             <a href="/app/monitoramento/contratar?{{ http_build_query($monQuery) }}" data-link
                                class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border font-medium transition-colors hover:opacity-90 xl:w-auto"
                                style="background-color: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-border); color: var(--ui-action)">

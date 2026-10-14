@@ -322,8 +322,15 @@ final class AcordoComercial
      */
     private static function temAssinaturaPaga(?int $userId): bool
     {
-        $assinatura = $userId === null ? null : User::find($userId)?->accountOwner()->subscription;
+        if ($userId === null) {
+            return false;
+        }
 
-        return (bool) $assinatura?->vigente() && $assinatura->plan?->codigo !== 'free';
+        // Uma vez por request/job, não uma por fonte — ver `AssinaturaPagaMemo`.
+        return app(AssinaturaPagaMemo::class)->de($userId, function () use ($userId): bool {
+            $assinatura = User::find($userId)?->accountOwner()->subscription;
+
+            return (bool) $assinatura?->vigente() && $assinatura->plan?->codigo !== 'free';
+        });
     }
 }

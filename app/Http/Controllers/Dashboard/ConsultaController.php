@@ -1325,14 +1325,14 @@ class ConsultaController extends Controller
                     }
                 }
 
-                $montar = function (string $tipo, int $id, ?string $nome, ?string $documento, bool $propria = false) {
-                    $doc = Documento::normalizar((string) $documento);
+                $montar = function (string $tipo, $registro, ?string $nome, bool $propria = false) {
+                    $doc = Documento::normalizar((string) $registro->documento);
                     $tipoPessoa = strlen($doc) === 11 ? 'PF' : 'PJ';
                     $formatado = $tipoPessoa === 'PF' ? \App\Support\Cpf::formatar($doc) : \App\Support\Cnpj::formatar($doc);
 
                     return [
                         'tipo' => $tipo,
-                        'id' => $id,
+                        'id' => (int) $registro->id,
                         'label' => trim(($nome ?: $doc).' · '.$formatado, ' ·'),
                         'tipoPessoa' => $tipoPessoa,
                         'documento' => $doc,
@@ -1341,17 +1341,22 @@ class ConsultaController extends Controller
                         // cadastrada com o nome do escritório e o CPF da dona, ela não se
                         // reconhecia na lista de alvos (2026-10-02).
                         'propria' => $propria,
+                        // Lugar do CADASTRO: é a sugestão inicial de "Onde consultar", como na
+                        // seleção pela lista. Sem ele o campo abria em branco para quem chegava
+                        // por link (Consultar novamente, Monitorar esta seleção).
+                        'uf' => strtoupper(trim((string) ($registro->uf ?? ''))),
+                        'municipio' => (string) ($registro->municipio ?? ''),
                     ];
                 };
 
                 if ($ids['participante'] !== []) {
-                    foreach (Participante::where('user_id', $user->id)->whereIn('id', $ids['participante'])->get(['id', 'razao_social', 'documento']) as $p) {
-                        $alvosPorRef[] = $montar('participante', (int) $p->id, $p->razao_social, $p->documento);
+                    foreach (Participante::where('user_id', $user->id)->whereIn('id', $ids['participante'])->get(['id', 'razao_social', 'documento', 'uf', 'municipio']) as $p) {
+                        $alvosPorRef[] = $montar('participante', $p, $p->razao_social);
                     }
                 }
                 if ($ids['cliente'] !== []) {
-                    foreach (\App\Models\Cliente::where('user_id', $user->id)->whereIn('id', $ids['cliente'])->get(['id', 'nome', 'razao_social', 'documento', 'is_empresa_propria']) as $c) {
-                        $alvosPorRef[] = $montar('cliente', (int) $c->id, $c->razao_social ?: $c->nome, $c->documento, (bool) $c->is_empresa_propria);
+                    foreach (\App\Models\Cliente::where('user_id', $user->id)->whereIn('id', $ids['cliente'])->get(['id', 'nome', 'razao_social', 'documento', 'is_empresa_propria', 'uf', 'municipio']) as $c) {
+                        $alvosPorRef[] = $montar('cliente', $c, $c->razao_social ?: $c->nome, (bool) $c->is_empresa_propria);
                     }
                 }
             }
@@ -1364,8 +1369,13 @@ class ConsultaController extends Controller
                     fn (array $alvo) => $alvo['tipoPessoa'] === 'PF',
                 ), 'documento'),
             );
+            // "Consultar novamente" do lote (`?reconsulta=`): os dados com que ele saiu voltam como
+            // sugestão editável, por baixo da identidade durável (a mais recente vence).
+            $reconsulta = app(\App\Services\Consultas\ReconsultaPelaTela::class)
+                ->contexto($request->query('reconsulta'), (int) $user->id);
             $comIdentidade = fn (array $alvo): array => $alvo + [
-                'dadosPf' => $perfisPrefill[$alvo['documento']]['dados_pf'] ?? [],
+                'dadosPf' => (array) ($perfisPrefill[$alvo['documento']]['dados_pf'] ?? [])
+                    + ($reconsulta['por_alvo'][$alvo['tipo'].':'.$alvo['id']] ?? []),
             ];
             $alvoPrefill = $alvoPrefill ? $comIdentidade($alvoPrefill) : null;
             $alvosPorRef = array_map($comIdentidade, $alvosPorRef);
@@ -1398,6 +1408,12 @@ class ConsultaController extends Controller
 
                     return \App\Support\FrequenciaMonitoramento::repete($chave) ? $chave : null;
                 })(),
+                // De qual lote veio o "Consultar novamente": a tela diz que está refazendo e deixa
+                // o rascunho da sessão de lado, para não trocar as fontes do lote pelas de outra.
+                'reconsulta' => $reconsulta === null ? null : [
+                    'lote_id' => $reconsulta['lote_id'],
+                    'criado_em' => $reconsulta['criado_em'],
+                ],
             ];
         }
 
@@ -5171,20 +5187,17 @@ class ConsultaController extends Controller
             }
         }
 
-        // "Consultar novamente" (reconsulta total, preço integral): lote terminal expõe os alvos
-        // ainda válidos, e o modal posta pro executar (lote NOVO — histórico preservado).
-        // Backend-autoritativo: o executar re-valida ownership/seleção/saldo.
-        //
-        // DOIS MODOS, porque são dois produtos e oferecer o errado cobra a coisa errada:
-        //  · `fontes` (à la carte) — refaz a MESMA seleção de fontes/kit do lote;
-        //  · `plano` (legado) — escolhe um plano da escada.
-        // Antes existia só o modo plano: no lote à la carte (plano_id null) nenhuma opção vinha
-        // pré-selecionada, o <select> caía na primeira (a mais barata = Gratuito) e "Consultar
-        // novamente" prometia refazer a consulta por R$ 0,00 entregando só o cadastral.
+        // "Consultar novamente" (lote NOVO — histórico preservado). DOIS MODOS, porque são dois
+        // produtos e oferecer o errado cobra a coisa errada:
+        //  · `tela` (à la carte) — link para a tela de consulta já preenchida com alvos, fontes e
+        //    os dados do lote, editáveis (`ReconsultaPelaTela`, 2026-10-14). Era um modal que
+        //    refazia tudo a preço cheio com os parâmetros congelados — repetia a UF errada do
+        //    lote 930 sem deixar corrigir;
+        //  · `plano` (legado) — modal com a escada de planos.
         $reconsultaTudo = null;
         if ($statusLote === ConsultaLote::STATUS_FINALIZADO) {
             $reconsultaTudo = $lote->ehAvulsoPorFontes()
-                ? $this->reconsultaTudoPorFontes($lote, $user)
+                ? app(\App\Services\Consultas\ReconsultaPelaTela::class)->oferta($lote, (int) $user->id)
                 : $this->reconsultaTudoPorPlano($lote, $user);
         }
 
@@ -5365,249 +5378,6 @@ class ConsultaController extends Controller
     }
 
     /**
-     * "Consultar novamente" do lote À LA CARTE: refaz a MESMA seleção de fontes, a preço integral
-     * vigente (com o kit que casar hoje), nos MESMOS alvos — inclusive PF, que o caminho de plano
-     * descartava por consultar só CNPJ.
-     *
-     * Uma fonte só é reofertada se ainda dá para ENTREGAR o que ela promete. Sai da lista quem:
-     *  · saiu do catálogo / está pausada (`chavesDisponiveis`);
-     *  · não aceita o tipo de pessoa de algum alvo do lote (`fontesIncompativeis`);
-     *  · exige entrada extra (`advocacia.requisitos_alvo`) que não está no `_alvo_contexto`
-     *    persistido — ex.: matrícula de imóvel, SQL, CAR. Essas voltariam INDISPONÍVEL: não
-     *    cobrariam, mas prometeriam na tela o que não seria entregue.
-     * As excluídas viajam em `fontes_removidas` para o modal dizer o que ficou de fora e por quê.
-     *
-     * @return array<string, mixed>|null
-     */
-    private function reconsultaTudoPorFontes(ConsultaLote $lote, $user): ?array
-    {
-        $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
-        $documentoValido = Documento::sqlEhDocumento('documento');
-
-        $rows = ConsultaResultado::where('consulta_lote_id', $lote->id)
-            ->get(['participante_id', 'cliente_id', 'resultado_dados']);
-
-        $participantes = Participante::where('user_id', $user->id)
-            ->whereIn('id', $rows->pluck('participante_id')->filter()->unique()->values())
-            ->whereRaw($documentoValido)
-            ->get(['id', 'documento']);
-
-        $clientes = Cliente::where('user_id', $user->id)
-            ->whereIn('id', $rows->pluck('cliente_id')->filter()->unique()->values())
-            ->whereRaw($documentoValido)
-            ->get(['id', 'documento']);
-
-        $alvos = $participantes->map(fn ($p) => ['tipo' => 'participante', 'id' => (int) $p->id, 'documento' => Documento::normalizar((string) $p->documento)])
-            ->concat($clientes->map(fn ($c) => ['tipo' => 'cliente', 'id' => (int) $c->id, 'documento' => Documento::normalizar((string) $c->documento)]))
-            ->values();
-
-        if ($alvos->isEmpty()) {
-            return null;
-        }
-
-        // Contexto persistido por alvo — é o que permite refazer a consulta PF sem re-pedir
-        // identidade (nascimento, filiação, RG do atestado…) ao usuário.
-        $contextoPorAlvo = [];
-        foreach ($rows as $row) {
-            $tipo = $row->cliente_id ? 'cliente' : 'participante';
-            $id = (int) ($row->cliente_id ?: $row->participante_id);
-            $contextoPorAlvo[$tipo.':'.$id] = (array) (($row->resultado_dados ?? [])['_alvo_contexto'] ?? []);
-        }
-
-        // 🔴 A oferta usa a MESMA matriz do executar (modo OFERTA: julga entrada, não sai para a
-        // rede — isto roda no render da página do lote, e abrir um lote não pode disparar cotação
-        // em terceiro). Antes daqui existia uma terceira regra de aplicabilidade, escrita à mão,
-        // que fazia INTERSEÇÃO: bastava um dos alvos do lote não aceitar a fonte para ela ser
-        // removida da oferta de TODOS — o mesmo colapso que o `executarFontes` deixou de fazer.
-        // Ver docs/plataforma/camada-consultas/aplicabilidade-por-alvo.md.
-        $selecionadas = array_values(array_unique((array) $lote->fontes_selecionadas));
-        $alvosComContexto = $alvos->map(
-            fn (array $alvo) => ($contextoPorAlvo[$alvo['tipo'].':'.$alvo['id']] ?? []) + $alvo,
-        );
-        // Guardado porque `$alvos` é reatribuído logo abaixo com o recorte da matriz; o fallback
-        // pela tela precisa dos alvos do LOTE, não dos que sobreviveram à aplicabilidade.
-        $alvosOriginais = $alvos;
-
-        $matriz = app(\App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz::class)
-            ->montar($selecionadas, $alvosComContexto, \App\Services\Consultas\Aplicabilidade\Modo::OFERTA);
-
-        // Só a fonte que não roda em alvo NENHUM sai da oferta e é nomeada. A de cobertura parcial
-        // continua sendo oferecida: ela roda onde couber, e o `executarFontes` cobra só isso.
-        $removidas = [];
-        foreach ($matriz->porFonte() as $resumoFonte) {
-            if ($resumoFonte['aplicaveis'] > 0) {
-                continue;
-            }
-            $removidas[] = [
-                'chave' => $resumoFonte['chave'],
-                'nome' => $resumoFonte['nome'],
-                'motivo' => array_key_first($resumoFonte['motivos']) ?: 'indisponivel',
-            ];
-        }
-
-        // 🔴 Matriz zerou (nenhuma fonte roda em alvo nenhum): ANTES isto devolvia null e o botão
-        // "Consultar novamente" simplesmente SUMIA da tela do lote, sem uma linha dizendo por quê —
-        // ao lado de um "Comunicar com o suporte" que continuava lá. Foi o lote #354
-        // (`registradores_matricula` num resultado gravado antes de o `_alvo_contexto` guardar os
-        // `imovel_*`): o usuário via a fonte falhar, o suporte à mão e nenhuma forma de repetir.
-        // O caminho honesto não é o modal (não há o que cobrar sem os dados que faltam) e sim a
-        // TELA de consulta com a mesma seleção pré-marcada, onde ele completa o que falta.
-        $fontes = $matriz->fontesAplicaveis();
-        $alvos = $fontes === [] ? collect() : collect($matriz->alvosComFonte());
-        if ($alvos->isEmpty()) {
-            return $this->reconsultaTudoPelaTela($lote, $selecionadas, $removidas, $alvosOriginais);
-        }
-
-        // Preço POR ALVO, somado: fonte `FontePrecoDinamico` (emolumento de cartório) custa
-        // diferente por município/UF. Um `precificar` único devolveria o `precoReferencia()` —
-        // um PISO — e o modal prometeria um valor menor do que o `executarFontes` debitaria.
-        // Cada parcela usa a LINHA daquele alvo, como o débito faz.
-        $precoPorAlvo = $alvos->map(fn (array $alvo) => $catalogo->precificar(
-            $matriz->fontesDe($alvo),
-            (int) $user->id,
-            $contextoPorAlvo[$alvo['tipo'].':'.$alvo['id']] ?? [],
-        ));
-        $preco = $precoPorAlvo->first();
-        $totalAlvos = $alvos->count();
-
-        return [
-            'modo' => 'fontes',
-            'participante_ids' => $alvos->where('tipo', 'participante')->pluck('id')->values()->all(),
-            'cliente_ids' => $alvos->where('tipo', 'cliente')->pluck('id')->values()->all(),
-            // O lote novo herda o cliente do original: sem isto `executarFontes` grava
-            // `cliente_id` null e a consulta refeita perde o rótulo e os filtros por cliente.
-            'cliente_id' => $lote->cliente_id,
-            'total_alvos' => $totalAlvos,
-            'fontes' => $fontes,
-            'fontes_nomes' => array_map(fn (string $c) => \App\Support\NomeFonte::de($c), $fontes),
-            'fontes_removidas' => array_values($removidas),
-            // "Consultado com" do modal — o MESMO bloco que o card do resultado mostra, pela mesma
-            // fonte única (App\Support\ParametrosConsulta). Aqui ele responde a outra pergunta,
-            // e mais cara: a reconsulta reaproveita em silêncio o contexto persistido do lote
-            // (matrícula, cartório, nascimento, filiação), então o usuário confirmava uma compra
-            // sem ver com que dados ela ia sair. Se a matrícula guardada for a errada, o modal é o
-            // último lugar onde dá para perceber antes do emolumento sair.
-            'parametros' => \App\Support\ParametrosConsulta::deLote(
-                $fontes,
-                $alvos->map(fn (array $alvo) => $contextoPorAlvo[$alvo['tipo'].':'.$alvo['id']] ?? [])->all(),
-            ),
-            'dados_pf' => $this->dadosPfDoContexto($alvos, $contextoPorAlvo),
-            'preco_por_alvo_reais' => $preco['total'],
-            'preco_bruto_por_alvo_reais' => $preco['bruto'],
-            'desconto_por_alvo_reais' => $preco['desconto_reais'],
-            'kit' => $preco['kit'],
-            'desconto_plano_percentual' => $preco['desconto_plano_percentual'] ?? 0,
-            // Soma real por alvo — só coincide com `total × N` quando nenhuma fonte é de preço
-            // dinâmico, e é justamente aí que multiplicar mentiria.
-            'preco_uniforme' => $precoPorAlvo->pluck('total')->unique()->count() === 1,
-            'custo_total_reais' => round((float) $precoPorAlvo->sum('total'), 2),
-            // Fonte sensível exige declaração de finalidade NOVA (LGPD art. 11): a consulta é
-            // outra. A anterior vai como sugestão editável, não como aceite herdado.
-            'requer_finalidade_sensivel' => $catalogo->selecaoTemSensivel($fontes),
-            'finalidade_anterior' => (string) ($lote->sensivel_finalidade ?? ''),
-            'finalidade_min' => (int) config('advocacia.sensivel.finalidade_min', 10),
-        ];
-    }
-
-    /**
-     * Fallback do "Consultar novamente" quando NENHUMA fonte do lote roda hoje pela reconsulta
-     * automática (falta dado de entrada, fonte pausada, tipo de documento incompatível).
-     *
-     * Não cobra e não abre modal: leva para `/app/consultas` com as MESMAS fontes (e os alvos,
-     * quando cabem na URL) pré-marcadas, que é a única tela onde o dado que falta pode ser
-     * digitado. O botão continua existindo — o que muda é o destino e o rótulo do porquê.
-     *
-     * O teto de 50 alvos é o mesmo do link "Monitorar esta seleção": `alvo=` com uma carteira
-     * inteira estoura o buffer de cabeçalho do nginx (8k) e a página volta 400.
-     *
-     * @param  array<int, string>  $selecionadas
-     * @param  array<int, array{chave:string,nome:string,motivo:string}>  $removidas
-     * @param  \Illuminate\Support\Collection<int, array{tipo:string,id:int,documento:string}>  $alvos
-     * @return array<string, mixed>|null
-     */
-    private function reconsultaTudoPelaTela(ConsultaLote $lote, array $selecionadas, array $removidas, $alvos): ?array
-    {
-        if ($selecionadas === []) {
-            return null;
-        }
-
-        $tokens = $alvos->map(fn (array $alvo) => $alvo['tipo'].':'.$alvo['id']);
-        $levaAlvos = $tokens->count() > 0 && $tokens->count() <= 50;
-        $query = ['fonte' => implode(',', $selecionadas)] + ($levaAlvos ? ['alvo' => $tokens->implode(',')] : []);
-
-        return [
-            'modo' => 'tela',
-            'url' => route('app.consulta.nova').'?'.http_build_query($query),
-            'total_alvos' => $tokens->count(),
-            'fontes' => $selecionadas,
-            'fontes_nomes' => array_map(fn (string $c) => \App\Support\NomeFonte::de($c), $selecionadas),
-            'fontes_removidas' => $removidas,
-        ];
-    }
-
-    /**
-     * Reconstrói o `dados_pf` do executar avulso a partir do `_alvo_contexto` gravado no lote —
-     * só os campos que o endpoint aceita.
-     *
-     * Vale para alvo PJ também, apesar do nome do campo: `executarFontes` valida os
-     * `requisitos_alvo` contra TODOS os alvos (linha ~1907) e devolve 422 "Complete os dados do
-     * alvo" quando falta. Pulando o PJ aqui, um lote com `ibama_autuacoes` (aceita PF e PJ, exige
-     * `ano`) passava no filtro de elegibilidade e depois estourava 422 em todo clique em Confirmar.
-     *
-     * @param  \Illuminate\Support\Collection<int, array{tipo:string,id:int,documento:string}>  $alvos
-     * @param  array<string, array<string, mixed>>  $contextoPorAlvo
-     * @return array<int, array<string, mixed>>
-     */
-    private function dadosPfDoContexto($alvos, array $contextoPorAlvo): array
-    {
-        $campos = [
-            'nome', 'birthdate', 'nome_mae', 'nome_pai', 'uf_nascimento', 'uf', 'titulo_eleitoral',
-            'genero', 'rg', 'rg_digito', 'rg_expedicao', 'cin_expedicao', 'ano',
-            'nacionalidade', 'estado_civil',
-            // Identificadores de imóvel. Passaram a ser gravados no contexto em 2026-08-21
-            // (`PersistenciaCnpj::gravarContextoAlvo`), então as fontes que dependem deles voltam
-            // sozinhas ao "Consultar novamente" em vez de exigir a redigitação do imóvel.
-            'sql', 'cib', 'nirf', 'car', 'codigo_imovel', 'uf_sede', 'municipio_sede',
-            'imovel_matricula', 'imovel_cartorio', 'imovel_municipio', 'imovel_uf',
-            'parcela_codigo',
-            // Certidão de Obra: mesmo motivo do bloco acima. O CNO não sai de lugar nenhum do
-            // sistema — sem ele no contexto, "Consultar novamente" pediria o número de volta.
-            'cno', 'afericao',
-            // JUCESP: mesmo motivo dos identificadores de imóvel acima — sem isto, refazer a
-            // consulta exigiria redigitar o NIRE e o registro do ato.
-            'nire', 'registro',
-            'placa',
-            'nome_busca', 'telefone', 'email',
-        ];
-
-        // Datas do contexto de um lote ANTIGO: gravadas quando a validação só olhava a forma, então
-        // um `0002-04-08` guardado lá reapareceria aqui — e agora tomaria 422 no POST, deixando o
-        // "Consultar novamente" sem saída. Descartar o valor faz a fonte pedir o dado (INDISPONÍVEL,
-        // sem cobrar), que é o desfecho certo para uma data que a origem recusaria de todo jeito.
-        $datas = ['birthdate', 'rg_expedicao', 'cin_expedicao'];
-
-        $out = [];
-        foreach ($alvos as $alvo) {
-            $contexto = $contextoPorAlvo[$alvo['tipo'].':'.$alvo['id']] ?? [];
-            foreach ($datas as $campoData) {
-                if (isset($contexto[$campoData])) {
-                    $contexto[$campoData] = \App\Support\DataInformada::normalizar((string) $contexto[$campoData]);
-                }
-            }
-            $dados = array_filter(
-                array_intersect_key($contexto, array_flip($campos)),
-                fn ($valor) => $valor !== null && $valor !== '',
-            );
-            if ($dados === []) {
-                continue;
-            }
-            $out[] = array_merge(['tipo' => $alvo['tipo'], 'id' => $alvo['id']], $dados);
-        }
-
-        return $out;
-    }
-
-    /**
      * Lista as fontes com falha do lote que podem ser reconsultadas (50% off) + as inelegíveis.
      * Vale para os dois formatos de lote: à la carte precifica por fonte, plano por CNPJ.
      */
@@ -5622,7 +5392,12 @@ class ConsultaController extends Controller
         // `?html=1`: o modal de reconsulta abre com spinner e busca aqui o corpo/rodapé já
         // renderizados — lista e preço saem do estado da hora do clique, não do load da página.
         if ($request->boolean('html')) {
-            $dados = ['lote' => $lote, 'retryPendentes' => $this->comValoresRetry($pend), 'saldoReais' => $saldo];
+            $dados = ['lote' => $lote, 'retryPendentes' => $this->comValoresRetry($pend), 'saldoReais' => $saldo,
+                // "Não repetimos sozinho" aponta para o Consultar novamente: no lote à la carte é a
+                // tela preenchida, não a consulta em branco.
+                'reconsultaUrl' => $lote->ehAvulsoPorFontes()
+                    ? (app(\App\Services\Consultas\ReconsultaPelaTela::class)->oferta($lote, (int) $user->id)['url'] ?? null)
+                    : null];
 
             return response()->json([
                 'corpo' => view('autenticado.consulta.partials._retry-corpo', $dados)->render(),

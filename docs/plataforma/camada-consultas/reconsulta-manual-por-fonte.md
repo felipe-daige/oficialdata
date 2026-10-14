@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-07
+atualizado: 2026-10-14
 owner: OficialData
 tags: [plataforma, camada-consultas, reconsulta-manual-por-fonte]
 ---
@@ -13,9 +13,10 @@ tags: [plataforma, camada-consultas, reconsulta-manual-por-fonte]
   `ConsultaController::executarFontes` → `ExecutarLoteAvulsoService::executar`, que aplica a
   franquia restante por fonte × alvo antes do débito e registra o consumo no novo lote.
   Repetir o mesmo alvo consome novamente a cota; o excedente segue o preço vigente do plano.
-- O modal ainda usa só `CatalogoFontesAvulsas::precificar`, sem `aplicarFranquia`: pode mostrar
-  preço avulso para uma execução que será coberta pela cota. O modo legado `plano` é outro
-  caminho (`ConsultaController::executar`), sem esta alocação por célula.
+- ~~O modal ainda usa só `CatalogoFontesAvulsas::precificar`, sem `aplicarFranquia`~~ — resolvido
+  em 2026-10-14: o lote à la carte não tem mais modal; a tela de consulta cota pela
+  `calcularCustoFontes`, que já aplica a franquia. O modo legado `plano` é outro caminho
+  (`ConsultaController::executar`), sem esta alocação por célula.
 - Limitação concorrente existente: alocação/preço e reserva não estão na mesma transação.
   `FranquiaCota::reservar` reconfere sob trava e não ultrapassa o ledger, mas a célula que perde
   a última unidade para outro lote já foi precificada a zero e não é recobrada.
@@ -131,6 +132,35 @@ serve o reteste automático (`ConsultaCnpjPendenciaHandler`), que herda a corre�
 A regra da pendura **não** vale no lote de plano: lá o job não recebe `precosVenda`, a pendência
 retém o custo interno e pular o estorno deixaria o usuário pagando a diferença.
 
+## "Consultar novamente" abre a TELA de consulta preenchida (2026-10-14)
+
+🔴 **Substitui o modal à la carte descrito na seção seguinte**, que fica como histórico. O modal
+refazia todas as fontes, em todos os alvos, a preço cheio e com os parâmetros congelados. No lote
+930 isso era pagar R$ 4,90 para repetir a consulta em MS — a UF errada, escolhida na tela — sem
+poder corrigir o lugar nem desmarcar o que já tinha dado certo. E o modal mandava a UF do contexto
+**sem** o município: a reconsulta sairia em "MS + ITAJAI", lugar nenhum. O uso real também pedia
+outra coisa: em 45 dias, 68 de 159 lotes voltaram a um alvo já consultado, e 34 deles para fontes
+DIFERENTES.
+
+Agora o lote à la carte devolve o modo `tela` sempre, montado por
+`App\Services\Consultas\ReconsultaPelaTela`:
+
+| Peça | O que faz |
+|---|---|
+| `oferta($lote, $userId)` | link `GET /app/consultas?fonte=…&alvo=…&reconsulta={lote}` (alvos da carteira, teto de 50 na URL) + `participante_ids`/`cliente_ids`/`fontes` para o "Monitorar esta seleção". Não chama a matriz de aplicabilidade no render do lote |
+| `contexto($loteId, $userId)` | os dados com que o lote saiu, por alvo (`tipo:id`), lidos do `_alvo_contexto` — lista FECHADA de campos, datas normalizadas, `nome` só em PF. `null` para lote de outra conta |
+| escopo | `uf`/`municipio` voltam JUNTOS e só quando divergem do endereço da Receita no resultado (foram escolhidos); iguais à sede, quem sugere é a tela. `comarca` volta quando existe |
+
+A tela de consulta (`fontesIndex`) junta esse contexto ao `dadosPf` de cada alvo por baixo da
+identidade durável e devolve `prefill.reconsulta`. O JS ignora o rascunho da sessão quando há
+reconsulta (senão trocaria as fontes do lote pelas da última consulta montada na aba), mantém o
+`dadosPf` também em PJ e mostra *"Refazendo a consulta #N"* com link para o lote. Preço, fonte
+pausada, requisito faltando, finalidade sensível e lugar são decididos pela tela, como em toda
+consulta; o aviso de sede da Receita (mesma data) aparece quando o lugar trazido não é a sede.
+
+O lote de PLANO segue com o modal da escada. O "Consultar novamente" do modal de falhas
+(`_retry-corpo`) aponta para o mesmo link. Testes: `ConsultarNovamenteAlaCarteTest` (9).
+
 ## "Consultar novamente": refaz a seleção, não um plano
 
 O botão de reconsulta TOTAL montava sempre a escada de planos e pré-selecionava
@@ -190,7 +220,7 @@ mínimo de caracteres server-side de qualquer forma.
 |---|---|
 | `app/Services/Consultas/RetryConsultaService.php` | preço por fonte (`precoRetryFonteAvulsa`), filtro `fontesPenduradas()`, envelope por fonte, `por_fonte` + `fontes_detalhe` no retorno |
 | `app/Services/Consultas/FecharRetryService.php` | settlement lê as duas formas do envelope |
-| `app/Http/Controllers/Dashboard/ConsultaController.php` | removidos os 3 gates `ehAvulsoPorFontes()`; `reconsultaTudoPorFontes()` / `reconsultaTudoPorPlano()` / `dadosPfDoContexto()` / `reconsultaTudoPelaTela()` (modo `tela`, 2026-08-21) |
+| `app/Http/Controllers/Dashboard/ConsultaController.php` | removidos os 3 gates `ehAvulsoPorFontes()`; `reconsultaTudoPorPlano()` (legado). `reconsultaTudoPorFontes()` / `dadosPfDoContexto()` / `reconsultaTudoPelaTela()` saíram em 2026-10-14 para `ReconsultaPelaTela` |
 | `resources/views/autenticado/consulta/lote.blade.php` | rótulo por fonte, preço por fonte na linha do CNPJ, linha âmbar de pendurada, modal "Consultar novamente" em dois modos + link (modo `tela`) quando a matriz zera |
 
 ## Testes
