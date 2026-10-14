@@ -149,7 +149,7 @@ Agora o lote à la carte devolve o modo `tela` sempre, montado por
 |---|---|
 | `oferta($lote, $userId)` | link `GET /app/consultas?fonte=…&alvo=…&reconsulta={lote}` (alvos da carteira, teto de 50 na URL) + `participante_ids`/`cliente_ids`/`fontes` para o "Monitorar esta seleção". Não chama a matriz de aplicabilidade no render do lote |
 | `contexto($loteId, $userId)` | os dados com que o lote saiu, por alvo (`tipo:id`), lidos do `_alvo_contexto` — lista FECHADA de campos, datas normalizadas, `nome` só em PF. `null` para lote de outra conta |
-| escopo | `uf`/`municipio` voltam JUNTOS e só quando divergem do endereço da Receita no resultado (foram escolhidos); iguais à sede, quem sugere é a tela. `comarca` volta quando existe |
+| escopo | `uf`/`municipio` voltam JUNTOS e só quando divergem do endereço da Receita **e** o lote tinha fonte de lugar deliberado (tribunal, junta, prévia). Só com fontes do domicílio fiscal (`EscopoConsulta::DOMICILIO_FISCAL`: SINTEGRA, CND Estadual/Municipal), lugar fora da sede foi erro e a tela volta para a sede — senão o 930 voltaria em MS para sempre. Sem sede conhecida (PF), o contexto volta como está. `comarca` volta quando existe |
 
 A tela de consulta (`fontesIndex`) junta esse contexto ao `dadosPf` de cada alvo por baixo da
 identidade durável e devolve `prefill.reconsulta`. O JS ignora o rascunho da sessão quando há

@@ -8,6 +8,7 @@ use App\Models\ConsultaResultado;
 use App\Models\Participante;
 use App\Support\DataInformada;
 use App\Support\Documento;
+use App\Support\EscopoConsulta;
 use App\Support\MunicipiosIbge;
 use App\Support\NomeFonte;
 use App\Support\Uf;
@@ -119,17 +120,25 @@ class ReconsultaPelaTela
             return null;
         }
 
-        $lote = ConsultaLote::where('id', (int) $loteId)->where('user_id', $userId)->first(['id', 'created_at']);
+        $lote = ConsultaLote::where('id', (int) $loteId)->where('user_id', $userId)->first(['id', 'created_at', 'fontes_selecionadas']);
         if (! $lote) {
             return null;
         }
+
+        // O lugar escolhido só volta se alguma fonte do lote usava lugar POR ESCOLHA (tribunal,
+        // junta, prévia de imóveis). Só com fontes do domicílio fiscal, lugar fora da sede foi erro.
+        $lugarDeliberado = collect((array) $lote->fontes_selecionadas)->contains(
+            fn ($chave) => is_string($chave)
+                && EscopoConsulta::campos($chave) !== []
+                && ! in_array($chave, EscopoConsulta::DOMICILIO_FISCAL, true),
+        );
 
         $porAlvo = [];
         foreach (ConsultaResultado::where('consulta_lote_id', $lote->id)->get(['participante_id', 'cliente_id', 'resultado_dados']) as $resultado) {
             $ref = $resultado->cliente_id
                 ? 'cliente:'.$resultado->cliente_id
                 : 'participante:'.$resultado->participante_id;
-            $porAlvo[$ref] = $this->dadosParaRefazer((array) ($resultado->resultado_dados ?? []));
+            $porAlvo[$ref] = $this->dadosParaRefazer((array) ($resultado->resultado_dados ?? []), $lugarDeliberado);
         }
 
         return [
@@ -143,7 +152,7 @@ class ReconsultaPelaTela
      * @param  array<string, mixed>  $dados  `resultado_dados` do alvo no lote
      * @return array<string, string>
      */
-    private function dadosParaRefazer(array $dados): array
+    private function dadosParaRefazer(array $dados, bool $lugarDeliberado): array
     {
         $contexto = (array) ($dados['_alvo_contexto'] ?? []);
         $campos = strtoupper((string) ($contexto['tipo_pessoa'] ?? '')) === 'PF'
@@ -169,13 +178,18 @@ class ReconsultaPelaTela
             }
         }
 
-        return $saida + $this->escopo($contexto, (array) ($dados['endereco'] ?? []));
+        return $saida + $this->escopo($contexto, (array) ($dados['endereco'] ?? []), $lugarDeliberado);
     }
 
     /**
      * ONDE consultar volta só quando foi escolhido: o contexto diverge da sede que a Receita
      * devolveu neste resultado. Igual à sede, quem sugere é a tela (cadastro + sede da Receita),
-     * e devolver o valor aqui o transformaria em escolha — o defeito do lote 930 ao contrário.
+     * e devolver o valor aqui o transformaria em escolha.
+     *
+     * 🔴 E só quando o lote tinha fonte de lugar DELIBERADO (`$lugarDeliberado`). Com a sede
+     * conhecida e só fontes do domicílio fiscal ({@see EscopoConsulta::DOMICILIO_FISCAL}), o lugar
+     * diferente foi erro, e repeti-lo prenderia o cliente num laço: o 930 voltaria em MS para
+     * sempre. Sem sede conhecida (PF, cadastro que não rodou), o contexto é a única referência.
      *
      * UF e município viajam JUNTOS. O modal anterior mandava a UF sem o município, e a reconsulta
      * saía em "MS + ITAJAI", lugar nenhum. Sem endereço da Receita (PF, ou cadastro que não rodou),
@@ -185,10 +199,13 @@ class ReconsultaPelaTela
      * @param  array<string, mixed>  $endereco
      * @return array<string, string>
      */
-    private function escopo(array $contexto, array $endereco): array
+    private function escopo(array $contexto, array $endereco, bool $lugarDeliberado): array
     {
         $uf = Uf::normalizar(is_string($contexto['uf'] ?? null) ? $contexto['uf'] : null);
         $ufSede = Uf::normalizar(is_string($endereco['uf'] ?? null) ? $endereco['uf'] : null);
+        if ($ufSede !== '' && ! $lugarDeliberado) {
+            return [];
+        }
         $municipio = trim((string) ($contexto['municipio'] ?? ''));
         $municipioSede = trim((string) ($endereco['municipio'] ?? ''));
         $saida = [];

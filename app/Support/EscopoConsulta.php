@@ -52,6 +52,20 @@ final class EscopoConsulta
     public const TODOS = [self::CAMPO_UF, self::CAMPO_MUNICIPIO, self::CAMPO_COMARCA];
 
     /**
+     * Fontes com escopo cujo lugar é o DOMICÍLIO FISCAL do contribuinte: o cadastro estadual (SINTEGRA)
+     * e as certidões de débito do estado e do município.
+     *
+     * Consultá-las fora da sede é possível (IE em outro estado), mas raro e sempre de propósito. Por
+     * isso o "Consultar novamente" só repete o lugar de um lote que tinha fonte de tribunal ou de
+     * registro: quando as únicas fontes com lugar eram estas, o lugar diferente da sede foi erro —
+     * medido em 90 dias até 2026-10-14, os 3 lotes fora da sede com tribunal eram escolha, e o único
+     * só com estas (930) levou a cidade da empresa do PRÓPRIO usuário a um CNPJ de outro estado.
+     *
+     * @var list<string>
+     */
+    public const DOMICILIO_FISCAL = ['sintegra', 'cnd_estadual', 'cnd_municipal'];
+
+    /**
      * Chave, no ALVO, da lista de campos de escopo que o USUÁRIO escolheu — os demais vieram do
      * cadastro.
      *

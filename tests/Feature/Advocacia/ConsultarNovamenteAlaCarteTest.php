@@ -177,7 +177,10 @@ it('alvo PJ leva o requisito do contexto (ano) — sem ele a fonte voltaria pedi
         ->and($prefill['alvos'][0]['dadosPf'])->not->toHaveKey('nome');
 });
 
-it('🔴 lugar escolhido fora da sede volta como estava, para a tela avisar (lote 930)', function () {
+it('🔴 lote só com fontes do domicílio fiscal volta para a SEDE, não para o lugar errado (lote 930)', function () {
+    // SINTEGRA e CND Estadual valem para o domicílio fiscal da empresa. No lote 930 o campo de UF
+    // veio vazio, a CND Municipal exigiu município e entrou a cidade da empresa do PRÓPRIO usuário
+    // (MS/Dourados) num CNPJ de Itajaí/SC. Repetir isso na reconsulta seria um laço de erro.
     ligarFontesPagas();
     [$lote, , $user] = montarLoteFontes(
         ['cnd_estadual', 'sintegra'],
@@ -188,9 +191,24 @@ it('🔴 lugar escolhido fora da sede volta como estava, para a tela avisar (lot
 
     $prefill = prefillDaReconsulta($user, reconsultaTudoDoLote($user, $lote));
 
-    // UF e município viajam JUNTOS: o modal mandava a UF sem o município, e a reconsulta saía em
-    // "MS + ITAJAI", lugar nenhum.
-    expect($prefill['alvos'][0]['dadosPf'])->toMatchArray(['uf' => 'MS', 'municipio' => 'Dourados']);
+    expect($prefill['alvos'][0]['dadosPf'])->not->toHaveKey('uf')
+        ->and($prefill['alvos'][0]['dadosPf'])->not->toHaveKey('municipio');
+});
+
+it('lugar escolhido para TRIBUNAL volta como estava — e UF e município viajam juntos', function () {
+    // Certidão do TJSP para empresa de outro estado é escolha deliberada (846/847 em produção).
+    // O modal anterior mandava a UF sem o município: sairia em "SP + ITAJAI", lugar nenhum.
+    ligarFontesPagas();
+    [$lote, , $user] = montarLoteFontes(
+        ['certidao_tjsp', 'cnd_estadual'],
+        '26427482000154',
+        ['documento' => '26427482000154', 'tipo_pessoa' => 'PJ', 'uf' => 'SP', 'municipio' => 'Campinas'],
+        ['endereco' => ['uf' => 'SC', 'municipio' => 'ITAJAI']],
+    );
+
+    $prefill = prefillDaReconsulta($user, reconsultaTudoDoLote($user, $lote));
+
+    expect($prefill['alvos'][0]['dadosPf'])->toMatchArray(['uf' => 'SP', 'municipio' => 'Campinas']);
 });
 
 it('lugar igual à sede da Receita não volta como escolha — a tela sugere a sede de novo', function () {
