@@ -774,14 +774,14 @@ it('a API cobra a margem do CANAL, não a do tier do plano', function () {
     $semPlano = User::factory()->create();
     $base = ['user_id' => $semPlano->id, 'uf' => 'SP'];
 
-    expect($fonte->precoPara($base))->toEqualWithDelta($emolumento + 15.0, 0.01);
+    expect($fonte->precoPara($base))->toEqualWithDelta($emolumento + 30.0, 0.01);
 
     // 🔴 Pela API, 10% — independente de plano. Quem integra é REVENDEDOR e precisa de margem
     // própria em cima da nossa; sem este eixo ele pagava os 25% do "demais" (chega sem assinatura),
     // mais caro que o cliente Corporativo da tela, que é o inverso de um canal de revenda.
     $porApi = $base + ['canal' => App\Support\Consultas\MargemOnrResolver::CANAL_API];
 
-    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + 5.0, 0.01);
+    expect($fonte->precoPara($porApi))->toEqualWithDelta($emolumento + 10.0, 0.01);
 
     // O canal vence o tier nos dois sentidos: o Corporativo (5%) também paga 10% pela API — o
     // número é do canal, não um teto nem um piso sobre a escada.
@@ -825,5 +825,5 @@ it('o cliente não escolhe a própria margem mandando `canal` no payload', funct
 
     // 🔴 A prova é o PREÇO, não o alvo persistido: continua a margem de API (10%), não uma que o
     // cliente tenha escolhido — nem a de tier, nem uma inventada.
-    expect((float) $r->json('header.price'))->toEqualWithDelta($emolumento + 5.0, 0.01);
+    expect((float) $r->json('header.price'))->toEqualWithDelta($emolumento + 10.0, 0.01);
 });

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-14 — [ONR](provedores/onr/README.md): taxas reajustadas — tela 15/20/25 → 30/30/40, API 5/10/15 → 10/15/20; pilotos de API seguem 5/10/15 até o fim (`api.onr_taxas_piloto`).
+
 - [x] 2026-10-14 — [API](plataforma/api/padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14): fila `api` com worker próprio, teto em andamento, balde por conta, sonda e acesso por R$ 500 depositados; 1ª matrícula pela API (lote 945) corrigiu fonte própria quebrada desde 09/10, estorno de erro interno e leitura da chave da direta.
 
 - [ ] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md): "Consultar novamente" pela tela preenchida e catálogo sem N+1 (3,6 s → 0,76 s no servidor). Falta: a tela de fontes ainda gera 3 MB de HTML (237 cards, 1,4 MB só de indentação, 534 SVGs) — render/parse no navegador; "o que mudou" entre o lote e a reconsulta exige coluna de vínculo.

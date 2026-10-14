@@ -46,11 +46,11 @@ it('o preço acompanha o emolumento da UF — não existe preço único nesta fo
     $fonte = new PesquisaPreviaBensFonte;
 
     // 7,62 × 1,25 = 9,525 → 9,53.
-    expect($fonte->precoPara(['uf' => 'SP']))->toBe(22.62)
+    expect($fonte->precoPara(['uf' => 'SP']))->toBe(37.62)
         // 122,39 × 1,25 = 152,9875 → 152,99.
-        ->and($fonte->precoPara(['uf' => 'RJ']))->toBe(137.39)
+        ->and($fonte->precoPara(['uf' => 'RJ']))->toBe(152.39)
         // Piso REAL para a vitrine: a UF mais barata medida, nunca um número inventado.
-        ->and($fonte->precoReferencia())->toBe(22.62);
+        ->and($fonte->precoReferencia())->toBe(37.62);
 });
 
 /** Usuário com plano caro paga margem menor sobre o MESMO emolumento. */

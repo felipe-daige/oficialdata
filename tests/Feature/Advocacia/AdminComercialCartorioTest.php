@@ -42,9 +42,9 @@ it('segue aceitando valor livre nos parâmetros sem opções', function () {
 it('mostra prévia que bate com o preço realmente cobrado, por plano', function () {
     $comercial = app(ComercialParametroService::class);
     foreach ($comercial->previaPrecoCartorio() as $linha) {
-        expect($linha['taxa_servico'])->toBe(20.0);
+        expect($linha['taxa_servico'])->toBe(30.0);
         if ($linha['praca'] === 'São Paulo/SP') {
-            expect($linha['total'])->toBe(43.43);
+            expect($linha['total'])->toBe(53.43);
         }
     }
 });
@@ -57,7 +57,7 @@ it('a prévia acompanha a mudança de parâmetro, sem deploy', function () {
 
     $antes = $linhaDe();
     // Emolumento 22,95 + execução 0,48 + taxa fixa de visualização 20.
-    expect($antes['total'])->toBe(43.43);
+    expect($antes['total'])->toBe(53.43);
 
     $comercial->definir('custo_api_repasse_cartorio', 5.0, null);
 

@@ -29,13 +29,26 @@ final class PrecoOnr
                 return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'percentual_legado' => (float) $alvo['_margem_onr_pct']];
             }
 
-            return ['taxa' => (float) config('api.onr_taxas.'.$fonte), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+            // Piloto de API vigente segue na taxa combinada até o último dia (reajuste de
+            // 2026-10-14): mudar o preço no meio do teste é mudar a regra do teste.
+            $taxas = self::taxasDoPiloto($userId) ?? (array) config('api.onr_taxas', []);
+
+            return ['taxa' => (float) ($taxas[$fonte] ?? 0), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
         $user = $userId > 0 ? User::find($userId) : null;
         $codigo = $user === null ? 'free' : app(EntitlementService::class)->planoContratado($user->accountOwner())->codigo;
 
         return self::paraPlano($fonte, $codigo);
+    }
+
+    /** Taxas de API do piloto (`api.onr_taxas_piloto`) quando a conta do usuário está em piloto vigente. */
+    private static function taxasDoPiloto(int $userId): ?array
+    {
+        $taxas = (array) config('api.onr_taxas_piloto', []);
+        $conta = $taxas !== [] && $userId > 0 ? User::find($userId)?->accountOwner()->ownedAccount()->first() : null;
+
+        return $conta !== null && \App\Support\AcessoApi::emPiloto($conta) ? $taxas : null;
     }
 
     public static function paraPlano(string $fonte, string $codigo): array

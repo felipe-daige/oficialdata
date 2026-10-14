@@ -227,6 +227,11 @@ têm a mesma proteção.
   estornado), corrigido (`protected`) com teste do elo fonte → parâmetros. Prova paga em seguida:
   lote 945, 3º RI de Juiz de Fora/MG, R$ 9,81, entregue pela API. Ver [smokes](smokes.md).
 
+- 2026-10-14 — Reajuste das taxas: tela 15/20/25 → 30/30/40, API 5/10/15 → 10/15/20; pilotos de API
+  seguem 5/10/15 até o fim (`api.onr_taxas_piloto`). Emolumento e execução (R$ 0,48) inalterados.
+  Ainda abaixo do varejo: pesquisa prévia R$ 99,90 fixo, visualização ~R$ 74 e inteiro teor SP
+  R$ 169,90 nos intermediários levantados no dia.
+
 ## Integração com o relatório de imóvel — 11/10/2026
 
 O prazo técnico de 60 minutos do relatório não encerra emissão nem autoriza devolver emolumento pago. O relatório acompanha o mesmo lote a cada 15 minutos após atraso/ambiguidade. Falha interna devolve somente a parte de serviço identificável; emolumento fica em reconciliação com intenção/protocolo/ledger. Ausência de protocolo não comprova ausência de débito. Conferência financeira final continua assistida, sem repetir ato pago. Ver `docs/produtos/relatorios/r2-compra-imovel.md` e ledger de validação local em `smokes.md`.

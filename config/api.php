@@ -55,7 +55,15 @@ return [
     ],
 
     // ONR: taxa fixa por pedido + emolumento e execução. Acordos vigentes prevalecem.
+    // Reajuste de 2026-10-14 (5/10/15 → 10/15/20): revendedor precisa de margem própria, mas a
+    // pesquisa prévia a R$ 5 consumia a mesma capacidade do robô (~50/h) que a tela vende por R$ 30.
     'onr_taxas' => [
+        'pesquisa_previa_bens' => 10.0,
+        'registradores_matricula' => 15.0,
+        'registradores_certidao' => 20.0,
+    ],
+    // Taxa combinada com quem está em `piloto_contas`, até o último dia do piloto (ver PrecoOnr).
+    'onr_taxas_piloto' => [
         'pesquisa_previa_bens' => 5.0,
         'registradores_matricula' => 10.0,
         'registradores_certidao' => 15.0,

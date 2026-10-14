@@ -59,7 +59,7 @@ it('mantém taxa fixa ONR independente do volume mensal cobrado da conta', funct
 
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
-        ->assertOk()->assertJsonPath('data.0.preco.total', 21.90);
+        ->assertOk()->assertJsonPath('data.0.preco.total', 26.90);
 
 })->with([0, 249, 250, 499, 500]);
 
@@ -88,7 +88,7 @@ it('orça o alvo real com o preço que a venda cobraria', function () {
     // ⚠️ Era R$ 21,13 (margem do tier "demais", 25%) até a margem virar eixo de CANAL: quem compra
     // por API é revendedor e paga 10%, qualquer que seja o plano. Na TELA a escada por tier
     // continua valendo — ver `MargemOnrResolver`.
-    expect($r->json('data.0.preco.total'))->toBe(21.90);
+    expect($r->json('data.0.preco.total'))->toBe(26.90);
     // Invariante 7: o que não foi medido é `null`. O p95 da Pesquisa Prévia foi medido na tela
     // (11 pedidos, máximo 126 s, publicado arredondado para 130 s).
     expect($r->json('data.0.limites.latencia_p95_s'))->toBe(130);

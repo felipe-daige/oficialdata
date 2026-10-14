@@ -35,8 +35,9 @@ tags: [api, integracao, catalogo, produto, indice]
 > o caminho inteiro em produção ainda — e `latencia_p95_s` continua publicado como *não medido*.
 > Vender autoatendimento nessas condições é prometer vazão e prazo que ninguém verificou.
 >
-> 💰 **Preço vigente do canal (10/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
-> acordos da conta. ONR usa taxas fixas R$5/10/15 para Pesquisa Prévia/Visualização/Inteiro Teor,
+> 💰 **Preço vigente do canal (14/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
+> acordos da conta. ONR usa taxas fixas R$10/15/20 para Pesquisa Prévia/Visualização/Inteiro Teor
+> (R$5/10/15 até 14/10, mantidos para conta em piloto vigente via `api.onr_taxas_piloto`),
 > mais emolumento e execução aplicável. Sem desconto mensal por consumo definido; o orçamento
 > do alvo é a referência. As faixas percentuais citadas no histórico foram substituídas.
 >
@@ -83,7 +84,7 @@ tags: [api, integracao, catalogo, produto, indice]
   além do emolumento e execução aplicável. Sem desconto por plano ou volume.
 - [x] Removidos configuração de faixas e contador mensal de precificação. Acordos explícitos e
   condições congeladas de pedidos anteriores permanecem preservados.
-- [x] Tela: taxas R$15/20/25 em todos os planos padrão; contrato no README ONR.
+- [x] Tela: taxas R$30/30/40 em todos os planos padrão (R$15/20/25 até 14/10); contrato no README ONR.
 
 ## Documentos neste diretório
 
