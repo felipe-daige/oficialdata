@@ -42,7 +42,15 @@ class ExecutarMonitoramentoPendentesCommand extends Command
             }
 
             foreach (MonitoramentoAssinatura::pendentesExecucao(MonitoramentoAssinatura::MODO_VENCIMENTO) as $assinatura) {
-                $resultado = $renovar->execute($assinatura);
+                // Uma renovação que estoura não pode derrubar a rodada: as outras certidões venceriam.
+                try {
+                    $resultado = $renovar->execute($assinatura);
+                } catch (\Throwable $e) {
+                    report($e);
+                    $this->warn("Renovação #{$assinatura->id}: erro — {$e->getMessage()}");
+
+                    continue;
+                }
                 $this->line("Renovação #{$assinatura->id}: {$resultado}");
 
                 if ($resultado === \App\Actions\Monitoramento\ExecutarRenovacao::ADIADA_FREIO) {

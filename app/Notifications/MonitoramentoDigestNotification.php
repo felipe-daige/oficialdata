@@ -72,6 +72,11 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
 
     private int $renovacoesComApontamento = 0;
 
+    /** Renovações que saíram × as que pausaram (saldo, falhas): só as primeiras são "renovadas". */
+    private int $renovacoesFeitas = 0;
+
+    private int $renovacoesNaoFeitas = 0;
+
     /**
      * @param  array<int, Alerta>  $alertas
      * @param  array<int, string>  $nomes  id da parte => nome, resolvidos por quem monta o digest
@@ -143,10 +148,12 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
     {
         $status = (string) ($alerta->detalhes['certidao_status'] ?? '');
         $pausa = $alerta->tipo === \App\Support\Monitoramento\RenovacaoCertidao::ALERTA_PAUSADA;
-        $positiva = mb_strtolower(trim($status)) === 'positiva';
+        // Classificador canônico: CRF "Irregular", "Devedor" e "Inapta" também são apontamento.
+        $positiva = ! $pausa && \App\Support\Monitoramento\RenovacaoCertidao::temApontamento($status);
         if ($positiva) {
             $this->renovacoesComApontamento++;
         }
+        $pausa ? $this->renovacoesNaoFeitas++ : $this->renovacoesFeitas++;
 
         $this->renovacoes[] = [
             'titulo' => $alerta->titulo
@@ -161,6 +168,26 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         ];
     }
 
+    private function qtdRenovadas(): string
+    {
+        return $this->renovacoesFeitas === 1 ? '1 certidão renovada' : $this->renovacoesFeitas.' certidões renovadas';
+    }
+
+    /** Assunto do resumo que só tem renovação: "renovada" nunca descreve uma pausa. */
+    private function assuntoRenovacoes(): string
+    {
+        $naoFeitas = $this->renovacoesNaoFeitas;
+
+        return match (true) {
+            $naoFeitas === 0 => $this->qtdRenovadas().' hoje',
+            $this->renovacoesFeitas === 0 => $naoFeitas === 1
+                ? '1 renovação de certidão não foi feita'
+                : $naoFeitas.' renovações de certidão não foram feitas',
+            default => $this->qtdRenovadas().' e '
+                .($naoFeitas === 1 ? '1 renovação não feita' : $naoFeitas.' renovações não feitas').' hoje',
+        };
+    }
+
     public function toWhatsapp(object $notifiable): ?\App\Support\Whatsapp\AvisoWhatsapp
     {
         $total = count($this->renovacoes);
@@ -169,15 +196,22 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         $nome = trim((string) strtok((string) ($notifiable->name ?? ''), ' '));
-        $linha = $total === 1 ? '1 certidão renovada hoje' : "{$total} certidões renovadas hoje";
-        if ($this->renovacoesComApontamento > 0) {
-            $linha .= ', '.$this->renovacoesComApontamento.' com apontamento';
+        $frases = [];
+        if ($this->renovacoesFeitas > 0) {
+            $frases[] = $this->qtdRenovadas().' hoje'
+                .($this->renovacoesComApontamento > 0 ? ', '.$this->renovacoesComApontamento.' com apontamento' : '');
+        }
+        if ($this->renovacoesNaoFeitas > 0) {
+            $frases[] = ($this->renovacoesNaoFeitas === 1
+                ? '1 renovação de certidão não foi feita'
+                : $this->renovacoesNaoFeitas.' renovações de certidão não foram feitas')
+                .($this->renovacoesFeitas === 0 ? ' hoje' : '');
         }
 
         return new \App\Support\Whatsapp\AvisoWhatsapp(
             chave: 'renovacoes:'.$notifiable->id.':'.now('America/Sao_Paulo')->format('Y-m-d'),
             texto: implode("\n", [
-                ($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').$linha.'.',
+                ($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').implode('. ', $frases).'.',
                 '',
                 'O resumo completo está no seu e-mail e em '.url('/app/consultas/vencimentos'),
             ]),
@@ -234,9 +268,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         $novidades = $this->total.' '.($this->total === 1 ? 'novidade' : 'novidades');
         $renovadas = count($this->renovacoes);
         $mail->subject(match (true) {
-            $renovadas > 0 && $this->total === 0 && $vesperas === 0 => $renovadas === 1
-                ? '1 certidão renovada hoje'
-                : $renovadas.' certidões renovadas hoje',
+            $renovadas > 0 && $this->total === 0 && $vesperas === 0 => $this->assuntoRenovacoes(),
             $vesperas > 0 => $vesperas.' '.($vesperas === 1 ? 'prazo começa' : 'prazos começam').' a correr amanhã',
             $temProcesso && $temConsulta => $novidades.' na sua carteira',
             $temConsulta => $novidades.' no seu monitoramento',
@@ -274,7 +306,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         if ($renovadas > 0) {
-            $mail->line('**Certidões renovadas**');
+            $mail->line($this->renovacoesNaoFeitas === 0 ? '**Certidões renovadas**' : '**Renovação de certidões**');
             $mail->line(Blocos::listaAlertas(array_map(
                 fn (array $item) => $item + ['valor_risco' => 0.0],
                 $this->renovacoes,

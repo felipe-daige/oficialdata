@@ -42,6 +42,7 @@ class MonitoramentoAssinatura extends Model
         'plano_id',
         'fontes',
         'modo',
+        'tentativas_desde',
         'status',
         'pausada_motivo',
         'frequencia_dias',
@@ -58,6 +59,7 @@ class MonitoramentoAssinatura extends Model
         'fontes' => 'array',
         'frequencia_dias' => 'integer',
         'proxima_execucao_em' => 'datetime',
+        'tentativas_desde' => 'datetime',
         'ultima_execucao_em' => 'datetime',
         'sensivel_declarado_em' => 'datetime',
     ];

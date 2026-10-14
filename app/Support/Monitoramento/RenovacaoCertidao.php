@@ -49,13 +49,17 @@ class RenovacaoCertidao
 
     public function motivoInelegivel(Certidao $c): ?string
     {
+        // 🔴 Pela chave VENDIDA: `certidoes.tipo` guarda a que RODOU (`certidao_stj_direta`), e o
+        // catálogo não conhece a do caminho direto — a certidão do robô próprio sairia "fora do ar".
+        $vendida = self::chaveVendida((string) $c->tipo);
+
         if ($c->valida_ate === null) {
             return 'sem_validade';
         }
-        if (in_array($c->tipo, (array) config('certidoes.alvo_proprio', []), true)) {
+        if (in_array($vendida, (array) config('certidoes.alvo_proprio', []), true)) {
             return 'alvo_proprio';
         }
-        if (FonteSemVeredito::inclui($c->tipo)) {
+        if (FonteSemVeredito::inclui($vendida)) {
             return 'sem_veredito';
         }
         if ($this->alvoId($c) === null) {
@@ -63,10 +67,10 @@ class RenovacaoCertidao
         }
 
         $tipoPessoa = strlen((string) $c->alvo_documento) === 14 ? 'PJ' : 'PF';
-        $chave = $c->tipo.'|'.$tipoPessoa;
+        $chave = $vendida.'|'.$tipoPessoa;
 
         if (! array_key_exists($chave, $this->motivoCatalogo)) {
-            $this->motivoCatalogo[$chave] = $this->catalogo->motivoNaoMonitoravel((string) $c->tipo, $tipoPessoa);
+            $this->motivoCatalogo[$chave] = $this->catalogo->motivoNaoMonitoravel($vendida, $tipoPessoa);
         }
 
         return $this->motivoCatalogo[$chave];
@@ -85,6 +89,9 @@ class RenovacaoCertidao
                 'pausada_motivo' => null,
                 'frequencia_dias' => $this->agenda->cicloDias($c),
                 'proxima_execucao_em' => $this->agenda->proximaExecucao($c),
+                // Marco do contador de tentativas: religar depois de uma pausa por falhas recomeça
+                // a conta — senão as 3 tentativas antigas pausariam de novo na hora.
+                'tentativas_desde' => now(),
             ];
 
             // Guarda de ESTADO, não de lock: ligar de novo (duplo clique, aba e resultado) reaproveita.
@@ -99,7 +106,8 @@ class RenovacaoCertidao
                 'user_id' => $c->user_id,
                 'participante_id' => $c->alvo_tipo === 'participante' ? $c->participante_id : null,
                 'cliente_id' => $c->alvo_tipo === 'cliente' ? $c->cliente_id : null,
-                'fontes' => [$c->tipo],
+                // O PRODUTO vendido: o disparo resolve o caminho (direto ou revenda) na hora.
+                'fontes' => [self::chaveVendida((string) $c->tipo)],
                 'modo' => MonitoramentoAssinatura::MODO_VENCIMENTO,
             ]);
         });
@@ -108,6 +116,24 @@ class RenovacaoCertidao
     public function desligar(MonitoramentoAssinatura $a): void
     {
         $a->cancelar();
+    }
+
+    /**
+     * Reativar uma renovação pausada (painel do monitoramento). Agenda pela validade, nunca por
+     * `frequencia_dias` — que aqui é a duração da certidão e jogaria a renovação para depois do
+     * vencimento, com o aviso de "vence em" calado porque a assinatura voltou a ficar ativa.
+     */
+    public function religar(MonitoramentoAssinatura $a): MonitoramentoAssinatura
+    {
+        $c = $this->certidaoDa($a);
+        $a->update([
+            'status' => 'ativo',
+            'pausada_motivo' => null,
+            'proxima_execucao_em' => ($c !== null ? $this->agenda->proximaExecucao($c) : null) ?? now(),
+            'tentativas_desde' => now(),
+        ]);
+
+        return $a->fresh();
     }
 
     public function assinaturaDe(Certidao $c, array $status = ['ativo', 'pausado']): ?MonitoramentoAssinatura
@@ -121,7 +147,7 @@ class RenovacaoCertidao
             ->where('modo', MonitoramentoAssinatura::MODO_VENCIMENTO)
             ->whereIn('status', $status)
             ->where($c->alvo_tipo === 'cliente' ? 'cliente_id' : 'participante_id', $alvoId)
-            ->whereJsonContains('fontes', $c->tipo)
+            ->whereJsonContains('fontes', self::chaveVendida((string) $c->tipo))
             ->latest('id')
             ->first();
     }
@@ -133,8 +159,10 @@ class RenovacaoCertidao
             return null;
         }
 
+        // As duas chaves do produto: renovar pela revenda e emitir pelo robô (ou o contrário) grava
+        // linhas diferentes, e a certidão em mãos é a de validade maior.
         return Certidao::where('user_id', $a->user_id)
-            ->where('tipo', $tipo)
+            ->whereIn('tipo', self::chavesDoProduto($tipo))
             ->when(
                 $a->cliente_id,
                 fn ($q) => $q->where('alvo_tipo', 'cliente')->where('cliente_id', $a->cliente_id),
@@ -191,10 +219,24 @@ class RenovacaoCertidao
             ->get();
 
         $indice = $this->indiceAssinaturas($userId);
-        $estados = [];
+
+        // Uma certidão por produto (a de validade maior), respondendo pelas duas chaves: o card do
+        // resultado pode vir com a vendida ou com a que rodou.
+        $porProduto = [];
         foreach ($certidoes as $c) {
+            $k = $this->refDe($c).'|'.self::chaveVendida((string) $c->tipo);
+            if (! isset($porProduto[$k]) || $c->valida_ate->gt($porProduto[$k]->valida_ate)) {
+                $porProduto[$k] = $c;
+            }
+        }
+
+        $estados = [];
+        foreach ($porProduto as $c) {
             $ref = $this->refDe($c);
-            $estados[$ref][$c->tipo] = $this->estado($c, $indice[$ref][$c->tipo] ?? null);
+            $estado = $this->estado($c, $indice[$ref][$c->tipo] ?? null);
+            foreach (self::chavesDoProduto((string) $c->tipo) as $chave) {
+                $estados[$ref][$chave] = $estado;
+            }
         }
 
         return $estados;
@@ -211,7 +253,9 @@ class RenovacaoCertidao
             ->each(function (MonitoramentoAssinatura $a) use (&$indice) {
                 $ref = $a->cliente_id ? 'cliente:'.$a->cliente_id : 'participante:'.$a->participante_id;
                 foreach ($a->fontesSelecionadas() as $tipo) {
-                    $indice[$ref][$tipo] = $a;
+                    foreach (self::chavesDoProduto($tipo) as $chave) {
+                        $indice[$ref][$chave] = $a;
+                    }
                 }
             });
 
@@ -265,11 +309,22 @@ class RenovacaoCertidao
      */
     public function aoRegistrar(Certidao $c, int $loteId): void
     {
+        // 🔴 Só conta como renovada a certidão que EMPURROU a data-alvo para o futuro. Há origem
+        // que devolve a MESMA certidão enquanto ela vale (2ª via da CND Federal, do TJDFT, do
+        // CRF): reagendar aí daria "agora + 1 h" e o executor cobraria de hora em hora, e o
+        // contador de tentativas zeraria a cada 2ª via. Nesse caso a rede de segurança (próximo
+        // dia útil) fica, a tentativa conta, e na 3ª a assinatura pausa com aviso.
+        $alvo = $this->agenda->dataAlvo($c);
+        if ($alvo === null || ! $alvo->isFuture()) {
+            return;
+        }
+
         $ativa = $this->assinaturaDe($c, ['ativo']);
         if ($ativa !== null) {
             $ativa->update([
                 'proxima_execucao_em' => $this->agenda->proximaExecucao($c),
                 'frequencia_dias' => $this->agenda->cicloDias($c),
+                'tentativas_desde' => now(),
             ]);
         }
 
@@ -282,7 +337,7 @@ class RenovacaoCertidao
     {
         $nome = NomeFonte::de((string) $c->tipo);
         $alvo = $this->nomeDoAlvo($c);
-        $positiva = mb_strtolower(trim((string) $c->status)) === 'positiva';
+        $positiva = self::temApontamento($c->status);
         $validade = $c->valida_ate?->format('d/m/Y');
 
         app(\App\Services\AlertaCentralService::class)->registrarAlertaMonitoramento([
@@ -329,6 +384,32 @@ class RenovacaoCertidao
                 'valida_ate' => $validade,
             ],
         ]);
+    }
+
+    /** A chave do produto VENDIDO, a partir da que rodou (`certidao_stj_direta` → `certidao_stj`). */
+    public static function chaveVendida(string $tipo): string
+    {
+        $vendida = array_search($tipo, \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+
+        return is_string($vendida) ? $vendida : $tipo;
+    }
+
+    /** @return list<string> as chaves que o mesmo produto pode ter em `certidoes.tipo` */
+    public static function chavesDoProduto(string $tipo): array
+    {
+        $vendida = self::chaveVendida($tipo);
+        $direta = \App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS[$vendida] ?? null;
+
+        return array_values(array_filter([$vendida, $direta]));
+    }
+
+    /**
+     * Apontamento pelo classificador canônico, não pela palavra "Positiva": o CRF diz
+     * "Irregular", outras dizem "Devedor" ou "Inapta". "Positiva com efeitos de negativa" é regular.
+     */
+    public static function temApontamento(?string $status): bool
+    {
+        return \App\Support\CertidaoBadge::classificar((string) $status)['hex'] === \App\Support\CertidaoBadge::HEX_IRREGULAR;
     }
 
     public static function loteEhRenovacao(?int $loteId): bool

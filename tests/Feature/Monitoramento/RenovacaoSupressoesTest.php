@@ -91,7 +91,8 @@ it('certidão de duas etapas pronta num lote de renovação não manda o aviso i
 
     Notification::fake();
     app(CertidaoPedidoService::class)->finalizarPorEmail(
-        $pedido, ['status' => 'Negativa', 'certidao_codigo' => 'CJF-1', 'nada_consta' => true], '%PDF-1.7 certidao',
+        // Com validade: só conta como "renovada" a certidão que empurra a data-alvo para a frente.
+        $pedido, ['status' => 'Negativa', 'certidao_codigo' => 'CJF-1', 'nada_consta' => true, 'data_validade' => now()->addDays(30)->format('d/m/Y')], '%PDF-1.7 certidao',
     );
 
     Notification::assertNotSentTo($user, CertidaoProntaNotification::class);
@@ -157,3 +158,20 @@ it('detector 3c (fiscal) pula a CND com renovação ativa', function () {
 
     expect(Alerta::where('tipo', 'certidao_vencendo')->where('status', 'ativo')->count())->toBe(0);
 });
+
+it('detector 3d reconhece a renovação mesmo com a certidão gravada pela chave do caminho direto', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+    $p = rsAlvo($user);
+    $c = Certidao::create([
+        'user_id' => $user->id, 'participante_id' => $p->id, 'alvo_tipo' => 'participante',
+        'alvo_documento' => $p->documento, 'tipo' => 'certidao_stj_direta', 'status' => 'Negativa',
+        'emitida_em' => now()->subDays(170), 'valida_ate' => now()->addDays(7)->startOfDay(),
+    ]);
+    app(RenovacaoCertidao::class)->ligar($c);
+
+    app(AlertaCentralService::class)->recalcular($user->id);
+
+    expect(Alerta::where('tipo', 'certidao_vencendo')->where('status', 'ativo')->count())->toBe(0);
+});
+

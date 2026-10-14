@@ -149,3 +149,34 @@ it('lote de renovação é reconhecido pela origem', function () {
         ->and(RenovacaoCertidao::loteEhRenovacao($normal->id))->toBeFalse()
         ->and(RenovacaoCertidao::loteEhRenovacao(null))->toBeFalse();
 });
+
+it('certidão emitida pelo caminho direto é elegível e a assinatura guarda a chave vendida', function () {
+    $user = User::factory()->create();
+    $c = rcCertidao($user, rcAlvo($user), 'certidao_stj_direta');
+
+    expect(app(RenovacaoCertidao::class)->motivoInelegivel($c))->toBeNull()
+        ->and(app(RenovacaoCertidao::class)->ligar($c)->fontes)->toBe(['certidao_stj']);
+});
+
+it('certidaoDa enxerga as duas chaves do produto e fica com a validade maior', function () {
+    $user = User::factory()->create();
+    $p = rcAlvo($user);
+    $revenda = rcCertidao($user, $p, 'certidao_stj', '2026-11-23');
+    $a = app(RenovacaoCertidao::class)->ligar($revenda);
+    $direta = rcCertidao($user, $p, 'certidao_stj_direta', '2027-04-12');
+
+    expect(app(RenovacaoCertidao::class)->certidaoDa($a)->id)->toBe($direta->id)
+        ->and(app(RenovacaoCertidao::class)->assinaturaDe($direta)?->id)->toBe($a->id);
+});
+
+it('estados do lote respondem pela chave vendida e pela que rodou', function () {
+    $user = User::factory()->create();
+    $p = rcAlvo($user);
+    app(RenovacaoCertidao::class)->ligar(rcCertidao($user, $p, 'certidao_stj_direta'));
+
+    $estados = app(RenovacaoCertidao::class)->estadosDoLote($user->id, [['participante_id' => $p->id]]);
+
+    expect($estados["participante:{$p->id}"]['certidao_stj']['ativa'])->toBeTrue()
+        ->and($estados["participante:{$p->id}"]['certidao_stj_direta']['ativa'])->toBeTrue();
+});
+

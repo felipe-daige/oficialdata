@@ -100,14 +100,17 @@ class ExecutarRenovacao
     {
         return CertidaoPedido::where('user_id', $c->user_id)
             ->where('alvo_documento', $c->alvo_documento)
-            ->where('tipo', $c->tipo)
+            ->whereIn('tipo', RenovacaoCertidao::chavesDoProduto((string) $c->tipo))
             ->whereIn('estado', CertidaoPedido::ABERTOS)
             ->exists();
     }
 
-    /** Ciclos desta assinatura desde a última vez que a certidão mudou (sem coluna nova). */
+    /**
+     * Ciclos desde o marco (`tentativas_desde`: ligar, religar ou validade que avançou). Não usa
+     * `certidoes.updated_at`: a 2ª via da MESMA certidão também o move, e zeraria a conta.
+     */
     private function tentativasDesde(MonitoramentoAssinatura $a, Certidao $c): int
     {
-        return $a->consultas()->where('created_at', '>', $c->updated_at)->count();
+        return $a->consultas()->where('created_at', '>=', $a->tentativas_desde ?? $c->updated_at)->count();
     }
 }

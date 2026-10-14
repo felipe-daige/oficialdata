@@ -1055,6 +1055,13 @@ class MonitoramentoController extends Controller
             ], Response::HTTP_BAD_REQUEST);
         }
 
+        // Renovação de certidão segue a validade, não `frequencia_dias` (a duração da certidão).
+        if ($assinatura->ehRenovacao()) {
+            app(\App\Support\Monitoramento\RenovacaoCertidao::class)->religar($assinatura);
+
+            return response()->json(['success' => true, 'message' => 'Renovação reativada.']);
+        }
+
         // Recalcular próxima execução baseado em frequencia_dias
         $proximaExecucao = Carbon::now()->addDays($assinatura->frequencia_dias)->setTime(8, 0, 0);
 

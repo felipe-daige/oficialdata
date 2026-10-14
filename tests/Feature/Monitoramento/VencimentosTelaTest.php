@@ -105,3 +105,15 @@ it('flag desligada: rotas 404', function () {
     actingAs($user)->get('/app/consultas/vencimentos')->assertNotFound();
     actingAs($user)->postJson('/app/consultas/renovacao', ['certidao_id' => 1])->assertNotFound();
 });
+
+it('reativar pelo painel agenda a renovação pela validade, não pela frequência', function () {
+    $user = User::factory()->create();
+    $c = vtCertidao($user, 'ALFA SA', '11222333000181', '2026-11-23');
+    $a = app(App\Support\Monitoramento\RenovacaoCertidao::class)->ligar($c);
+    $a->pausar('saldo');
+
+    actingAs($user)->postJson("/app/monitoramento/assinatura/{$a->id}/reativar")->assertOk();
+
+    expect($a->fresh()->status)->toBe('ativo')
+        ->and($a->fresh()->proxima_execucao_em->toIso8601String())->toBe('2026-11-17T13:00:00+00:00');
+});

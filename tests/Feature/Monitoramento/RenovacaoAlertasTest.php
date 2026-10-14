@@ -112,3 +112,13 @@ it('pausa da renovação vira certidao_renovacao_pausada, também sem e-mail ime
         ->and($alerta->descricao)->toContain('23/11/2026');
     Notification::assertNothingSent();
 });
+
+it('CRF "Irregular" também é apontamento: severidade alta', function () {
+    Notification::fake();
+    $user = User::factory()->create();
+
+    raRegistrar($user, raAlvo($user), raLote($user, TelaOrigemConsulta::RENOVACAO_CERTIDAO)->id, 'Irregular');
+
+    expect(Alerta::where('tipo', 'certidao_renovada')->sole()->severidade)->toBe('alta');
+});
+

@@ -36,6 +36,10 @@ return new class extends Migration
             $table->integer('frequencia_dias')->default(30); // 30 = mensal
             $table->timestamp('proxima_execucao_em')->nullable();
             $table->timestamp('ultima_execucao_em')->nullable();
+            // Renovação de certidão (modo `vencimento`): marco do contador de tentativas. Reinicia ao
+            // ligar/religar e quando a validade realmente avança — a 2ª via da MESMA certidão não
+            // reinicia (ver RenovacaoCertidao::aoRegistrar). Aplicada à mão em prod (ALTER).
+            $table->timestamp('tentativas_desde')->nullable();
             $table->timestamps();
 
             $table->unique(['participante_id', 'plano_id']); // Um participante só pode ter uma assinatura por plano

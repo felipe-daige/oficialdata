@@ -72,3 +72,36 @@ it('resumo sem renovação não vai para o WhatsApp', function () {
 
     expect((new MonitoramentoDigestNotification([$outro]))->via($user))->toBe(['mail']);
 });
+
+function rdPausa(User $user): Alerta
+{
+    return app(AlertaCentralService::class)->registrarAlertaMonitoramento([
+        'user_id' => $user->id, 'tipo' => 'certidao_renovacao_pausada', 'severidade' => 'alta',
+        'titulo' => 'Não renovamos CND Federal de ACME', 'descricao' => 'Faltou saldo.',
+        'dedup_extra' => 'p1', 'detalhes_extra' => ['valida_ate' => '23/11/2026'],
+    ]);
+}
+
+it('dia só com pausa não diz "renovada" no assunto nem no WhatsApp', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([rdPausa($user)]);
+
+    expect($n->toMail($user)->subject)->toBe('1 renovação de certidão não foi feita')
+        ->and($n->toWhatsapp($user)->texto)->toContain('1 renovação de certidão não foi feita hoje')
+        ->and($n->toWhatsapp($user)->texto)->not->toContain('renovada');
+});
+
+it('renovação e pausa no mesmo dia aparecem separadas', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([rdRenovada($user, 1), rdPausa($user)]);
+
+    expect($n->toMail($user)->subject)->toBe('1 certidão renovada e 1 renovação não feita hoje')
+        ->and($n->toWhatsapp($user)->texto)->toContain('1 certidão renovada hoje. 1 renovação de certidão não foi feita');
+});
+
+it('CRF "Irregular" conta como apontamento no WhatsApp', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([rdRenovada($user, 1, 'Irregular')]);
+
+    expect($n->toWhatsapp($user)->texto)->toContain('1 certidão renovada hoje, 1 com apontamento');
+});

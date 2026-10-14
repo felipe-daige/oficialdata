@@ -1155,8 +1155,11 @@ class AlertaCentralService
             ->get()
             ->each(function ($a) use (&$ativas) {
                 $ref = $a->cliente_id ? 'cliente:'.$a->cliente_id : 'participante:'.$a->participante_id;
+                // As duas chaves do produto: `certidoes.tipo` guarda a que RODOU (`_direta`).
                 foreach ($a->fontesSelecionadas() as $tipo) {
-                    $ativas[$ref][$tipo] = true;
+                    foreach (\App\Support\Monitoramento\RenovacaoCertidao::chavesDoProduto($tipo) as $chave) {
+                        $ativas[$ref][$chave] = true;
+                    }
                 }
             });
 

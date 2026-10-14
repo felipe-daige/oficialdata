@@ -8,6 +8,7 @@ use App\Models\ConsultaLote;
 use App\Models\MonitoramentoConsulta;
 use App\Models\Participante;
 use App\Models\User;
+use App\Services\Consultas\CertidaoRegistro;
 use App\Support\Monitoramento\RenovacaoCertidao;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -124,4 +125,69 @@ it('o lote disparado tem a origem da renovação', function () {
 
     $consulta = MonitoramentoConsulta::where('assinatura_id', $a->id)->sole();
     expect(ConsultaLote::find($consulta->consulta_lote_id)->origem)->toBe('renovacao_certidao');
+});
+
+/** O que a origem devolve no lote de renovação: aqui, a MESMA certidão (2ª via), mesma validade. */
+function erRegistrarMesma(User $user, Participante $p, MonitoramentoConsulta $consulta): void
+{
+    app(CertidaoRegistro::class)->registrar(
+        'certidao_stj', ['status' => 'Negativa', 'emissao_data' => '27/05/2026', 'data_validade' => '23/11/2026'],
+        $user->id, 'participante', $p->id, $p->documento, (int) $consulta->consulta_lote_id,
+    );
+}
+
+it('origem devolve a mesma certidão: não avisa renovada, não volta em 1 hora e pausa na 3ª tentativa', function () {
+    [$user, $p, , $a] = erCenario();
+
+    foreach (['2026-11-17', '2026-11-18', '2026-11-19'] as $dia) {
+        $this->travelTo(CarbonImmutable::parse($dia.' 13:05:00', 'UTC'));
+        expect(app(ExecutarRenovacao::class)->execute($a->fresh()))->toBe(ExecutarRenovacao::DISPARADA);
+        erRegistrarMesma($user, $p, MonitoramentoConsulta::where('assinatura_id', $a->id)->latest('id')->first());
+
+        // A rede de segurança (próximo dia útil 10h) fica; reagendar para agora + 1 h cobraria de hora em hora.
+        expect($a->fresh()->proxima_execucao_em->isAfter(now()->addHours(12)))->toBeTrue();
+    }
+
+    expect(Alerta::where('tipo', 'certidao_renovada')->count())->toBe(0);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-23 13:05:00', 'UTC'));
+    expect(app(ExecutarRenovacao::class)->execute($a->fresh()))->toBe(ExecutarRenovacao::PAUSADA_FALHAS)
+        ->and(MonitoramentoConsulta::where('assinatura_id', $a->id)->count())->toBe(3);
+});
+
+it('religar depois da pausa por falhas tenta de novo, sem pausar na hora', function () {
+    [$user, $p, $c, $a] = erCenario();
+    foreach (range(1, 3) as $i) {
+        MonitoramentoConsulta::create([
+            'user_id' => $user->id, 'participante_id' => $p->id, 'assinatura_id' => $a->id,
+            'tipo' => 'assinatura', 'status' => 'erro', 'creditos_cobrados' => 0, 'executado_em' => now(),
+        ]);
+    }
+    expect(app(ExecutarRenovacao::class)->execute($a))->toBe(ExecutarRenovacao::PAUSADA_FALHAS);
+
+    $this->travelTo(CarbonImmutable::parse('2026-11-18 13:05:00', 'UTC'));
+    $religada = app(RenovacaoCertidao::class)->ligar($c->fresh());
+    $religada->update(['proxima_execucao_em' => now()]);
+
+    expect(app(ExecutarRenovacao::class)->execute($religada->fresh()))->toBe(ExecutarRenovacao::DISPARADA);
+});
+
+it('uma renovação que estoura não derruba a rodada das outras', function () {
+    [, , , $a] = erCenario();
+    $outra = $a->replicate();
+    $outra->save();
+
+    $chamadas = [];
+    $this->mock(ExecutarRenovacao::class)->shouldReceive('execute')->andReturnUsing(function ($assinatura) use ($a, &$chamadas) {
+        $chamadas[] = $assinatura->id;
+        if ($assinatura->id === $a->id) {
+            throw new RuntimeException('origem respondeu lixo');
+        }
+
+        return ExecutarRenovacao::DISPARADA;
+    });
+
+    $this->artisan('monitoramento:executar-pendentes --modo=vencimento')->assertSuccessful();
+
+    expect($chamadas)->toContain($outra->id);
 });
