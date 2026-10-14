@@ -315,5 +315,8 @@ it('o colaborador não recebe confirmação que não é dele', function () {
         // O caminho continua aberto para ele: a lista está lá, e confirmar não cobra.
         ->and($doColaborador['candidatos'])->toHaveCount(1)
         ->and($doColaborador)->not->toHaveKey('_ator')
-        ->and(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(1);
+        // Profissional com cota livre (2026-10-14): a busca sai pela cota, uma unidade só — o
+        // segundo membro não gasta outra. Antes da cota na investigação, era um débito só.
+        ->and(SaldoTransacao::where('type', 'consulta_lote')->count())->toBe(0)
+        ->and(App\Models\FranquiaConsumoRegistro::whereNull('estornado_em')->count())->toBe(1);
 });

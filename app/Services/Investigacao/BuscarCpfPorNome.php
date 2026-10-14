@@ -43,6 +43,7 @@ class BuscarCpfPorNome
         private readonly GrafoService $grafo,
         private readonly PrivCpfDataService $identidadesPf,
         private readonly CatalogoFontesAvulsas $catalogo,
+        private readonly \App\Services\Consultas\CotaNaInvestigacao $cota,
     ) {}
 
     /**
@@ -89,6 +90,13 @@ class BuscarCpfPorNome
                 return $this->paraOAtor($anterior, $user);
             }
 
+            // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a
+            // cota o que custa — fonte já grátis não queima unidade (mesma regra do lote).
+            $reservaCota = $preco > 0 ? $this->cota->reservar($user, 'busca_cpf_por_nome', 'nome:'.hash('sha256', mb_strtolower(trim($nome)))) : null;
+            if ($reservaCota !== null) {
+                $preco = 0.0;
+            }
+
             if ($preco > 0 && ! $this->saldo->deduct(
                 $user,
                 $preco,
@@ -123,6 +131,7 @@ class BuscarCpfPorNome
                     );
                 }
             } catch (Throwable $e) {
+                $this->cota->estornar($reservaCota);
                 // O cliente não assume o risco da ponte: recusa, indisponibilidade e silêncio
                 // devolvem o valor cobrado. Não há retry automático porque a mensagem pode ter saído.
                 if ($preco > 0) {

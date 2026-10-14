@@ -67,6 +67,7 @@ class ResolverAlvoPorSemente
         private readonly SaldoService $saldo,
         private readonly CatalogoFontesAvulsas $catalogo,
         private readonly PrivCpfDataService $identidadesPf,
+        private readonly \App\Services\Consultas\CotaNaInvestigacao $cota,
     ) {}
 
     /** O comando do bot que resolve cada semente. */
@@ -183,6 +184,13 @@ class ResolverAlvoPorSemente
             // Grátis passa direto: `deduct()` já devolveria `true` para zero, mas o caminho
             // explícito é o que impede uma mensagem de "saldo insuficiente" numa busca que não
             // custa nada — e é ele que sobrevive à fonte virar inclusa no plano.
+            // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a
+            // cota o que custa — fonte já grátis não queima unidade (mesma regra do lote).
+            $reservaCota = $preco > 0 ? $this->cota->reservar($user, $this->chaveFonteDe($tipo), $tipo.':'.$semente) : null;
+            if ($reservaCota !== null) {
+                $preco = 0.0;
+            }
+
             if ($preco > 0 && ! $this->saldo->deduct(
                 $user,
                 $preco,
@@ -216,6 +224,7 @@ class ResolverAlvoPorSemente
                     );
                 }
             } catch (Throwable $e) {
+                $this->cota->estornar($reservaCota);
                 // O cliente não assume o risco da ponte. `add()` ignora zero sozinho, e o
                 // condicional deixa explícito que busca grátis não gera lançamento de estorno.
                 if ($preco > 0) {

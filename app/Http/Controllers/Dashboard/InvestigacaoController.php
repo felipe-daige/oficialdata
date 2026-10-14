@@ -1008,12 +1008,16 @@ class InvestigacaoController extends Controller
         $userId ??= Auth::user()?->accountOwner()->id;
         $preco = round($this->catalogo->precoDe($chave, [], $userId), 2);
         $precoCheio = round($this->catalogo->precoDe($chave), 2);
+        // Cota do plano (2026-10-14): se a próxima sai pela cota, a tela mostra "incluso" e R$ 0 —
+        // o mesmo que `CotaNaInvestigacao::reservar()` vai cobrar no clique.
+        $dono = $userId !== null ? \App\Models\User::find($userId) : null;
+        $naCota = $preco > 0 && $dono !== null && app(\App\Services\Consultas\CotaNaInvestigacao::class)->cabe($dono, $chave);
 
         return [
-            'preco' => $preco,
+            'preco' => $naCota ? 0.0 : $preco,
             'preco_cheio' => $precoCheio,
-            'incluso_no_plano' => $preco <= 0
-                && in_array($chave, FontesInclusasResolver::paraUsuario($userId), true),
+            'incluso_no_plano' => $naCota || ($preco <= 0
+                && in_array($chave, FontesInclusasResolver::paraUsuario($userId), true)),
         ];
     }
 

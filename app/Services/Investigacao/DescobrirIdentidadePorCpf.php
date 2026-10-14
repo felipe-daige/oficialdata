@@ -40,6 +40,7 @@ class DescobrirIdentidadePorCpf
         private readonly CatalogoFontesAvulsas $catalogo,
         private readonly PreconsultaCpfStore $preconsultas,
         private readonly NomeOficialNaFicha $nomes,
+        private readonly \App\Services\Consultas\CotaNaInvestigacao $cota,
     ) {}
 
     /**
@@ -109,6 +110,13 @@ class DescobrirIdentidadePorCpf
                 return $resultadoConhecido;
             }
 
+            // Cota do plano primeiro (spec 2026-10-14): dentro dela a busca sai a R$ 0. Só disputa a
+            // cota o que custa — fonte já grátis não queima unidade (mesma regra do lote).
+            $reservaCota = $preco > 0 ? $this->cota->reservar($user, 'investigativa_cpf', $cpf) : null;
+            if ($reservaCota !== null) {
+                $preco = 0.0;
+            }
+
             if ($preco > 0 && ! $this->saldo->deduct(
                 $user,
                 $preco,
@@ -131,6 +139,7 @@ class DescobrirIdentidadePorCpf
                     throw new RuntimeException('O bot não respondeu dentro do prazo.');
                 }
             } catch (Throwable $e) {
+                $this->cota->estornar($reservaCota);
                 // O cliente não assume o risco da ponte: recusa, indisponibilidade e silêncio
                 // devolvem o valor. Sem retry automático — a mensagem pode ter saído.
                 if ($preco > 0) {
