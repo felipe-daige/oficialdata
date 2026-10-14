@@ -132,7 +132,11 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
      * (BH, SP, RJ), não o mínimo. "A partir de" só é verdade se for o menor preço que existe.
      * Sem medição (arquivo ausente), cai nelas: é o único número que resta, e não inventa praça.
      */
-    public function precoReferencia(): float
+    /**
+     * `$alvo` opcional leva o CANAL (e o comprador) ao piso: sem ele a doc da API publicava a taxa
+     * da tela (2026-10-14: R$ 39,93 onde a API cobra R$ 24,93).
+     */
+    public function precoReferencia(array $alvo = []): float
     {
         $maisBarato = \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('visualizacao')['valor']
             ?? min(ComercialParametroService::EMOLUMENTOS_REFERENCIA);
@@ -140,6 +144,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         return \App\Support\Consultas\PrecoOnr::detalhar(
             'registradores_matricula', (float) $maisBarato,
             (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
+            array_intersect_key($alvo, array_flip(['canal', 'user_id'])),
         )['total'];
     }
 

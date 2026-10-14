@@ -987,7 +987,9 @@ class CatalogoFontesAvulsas
                 }
             }
 
-            return $fonte->precoReferencia();
+            // O alvo vai junto: o piso do cartório depende do CANAL (taxa da API ≠ da tela). Fonte
+            // cuja referência não lê alvo simplesmente ignora o argumento.
+            return $fonte->precoReferencia($alvo);
         }
 
         // Canal API (2026-09-02): preço ÚNICO de `config('api.preco_consulta')`, igual para todo

@@ -168,7 +168,8 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
      * "a partir de" acima do preço real é tão falso quanto um abaixo — o cliente de MS lia um valor
      * que não ia pagar. Sem medição (arquivo ausente), cai no cartório de config, sem inventar praça.
      */
-    public function precoReferencia(): float
+    /** `$alvo` opcional leva o CANAL ao piso — ver `RegistradoresMatriculaFonte::precoReferencia()`. */
+    public function precoReferencia(array $alvo = []): float
     {
         $emolumento = \App\Services\Consultas\Cartorio\EmolumentosOnr::piso('certidao')['valor']
             ?? (float) config('consultas.registradores.emolumento_referencia_certidao', 76.98);
@@ -176,6 +177,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
         return \App\Support\Consultas\PrecoOnr::detalhar(
             'registradores_certidao', $emolumento,
             (float) app(ComercialParametroService::class)->valor('custo_api_repasse_cartorio', 0.48),
+            array_intersect_key($alvo, array_flip(['canal', 'user_id'])),
         )['total'];
     }
 

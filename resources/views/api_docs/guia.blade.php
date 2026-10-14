@@ -124,9 +124,11 @@
         <div class="note note--money">
           <span class="note-label">Acesso e saldo para integrar</span>
           <p>
-            O acesso à API depende de liberação da conta. O trial não concede saldo para consultas:
-            adicione saldo antes de executar pedidos pagos. Pesquisa prévia, visualização e inteiro teor
-            têm taxas fixas, mais emolumentos e execução aplicável.
+            O acesso à API depende de liberação da conta e de uma destas duas condições: assinatura do
+            plano Profissional ou superior, ou <strong>R$ {{ number_format($depositoMinimo, 2, ',', '.') }}
+            em depósitos de saldo</strong> — pré-pago, sem mensalidade, consumido nas próprias consultas.
+            O trial não concede saldo para consultas: adicione saldo antes de executar pedidos pagos.
+            Pesquisa prévia, visualização e inteiro teor têm taxas fixas, mais emolumentos e execução aplicável.
           </p>
         </div>
       </div>
@@ -538,7 +540,10 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
           <thead><tr><th>Limite</th><th>Valor</th><th>Comportamento</th></tr></thead>
           <tbody>
             <tr><td>Requisições por token</td><td class="num">{{ $rateLimit }} / min</td><td><code>429</code> com <code>Retry-After</code></td></tr>
-            <tr><td>Pesquisa Prévia, por conta</td><td class="num">~{{ $tetoHora }} / hora</td><td>Entra em fila — não recusa</td></tr>
+            <tr><td>Requisições por conta (todos os tokens somados)</td><td class="num">{{ $rateLimitConta }} / min</td><td><code>429</code> com <code>Retry-After</code></td></tr>
+            <tr><td>Consultas em andamento por conta</td><td class="num">{{ $emVooConta }}</td><td><code>429</code> com <code>Retry-After</code>, nada cobrado</td></tr>
+            <tr><td>Consultas em andamento, total da API</td><td class="num">{{ $emVooGlobal }}</td><td><code>429</code> com <code>Retry-After</code>, nada cobrado</td></tr>
+            <tr><td>Pesquisa Prévia, por conta</td><td class="num">~{{ $tetoHora }} / hora</td><td>Atendidas em ordem, uma por vez</td></tr>
             <tr><td>Tokens vivos por conta</td><td class="num">{{ $maxTokens }}</td><td>Revogue os que não usa</td></tr>
             <tr><td>Validade do token</td><td class="num">{{ $validadeDias }} dias</td><td>Máximo por emissão</td></tr>
             <tr><td>Janela de idempotência</td><td class="num">{{ $janelaIdem }} h</td><td>Depois disso, chave repetida é pedido novo</td></tr>
@@ -554,8 +559,11 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
           chamadas passam enfileiradas, uma a uma.
         </p>
         <p>
-          Mandar 200 alvos funciona — cada um responde <code>202</code> na hora, com protocolo, e
-          eles são atendidos em ordem. Se o seu volume for maior de forma sustentada, fale conosco
+          Por isso a API aceita até <strong>{{ $emVooConta }} consultas em andamento</strong> por conta.
+          A partir daí responde <code>429</code> com <code>Retry-After</code>, sem cobrar e sem criar
+          protocolo: espere uma concluir e repita com a <strong>mesma</strong> <code>Idempotency-Key</code>
+          — a recusa não fica gravada nela. Para lotes grandes, envie em ondas de {{ $emVooConta }}.
+          Se o seu volume for maior de forma sustentada, fale conosco
           antes de contratar: ampliar a capacidade é operacional do nosso lado e
           <strong>não muda uma linha da sua integração</strong>.
         </p>
