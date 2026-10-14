@@ -1892,9 +1892,18 @@ class ConsultaController extends Controller
             // da soma. Inofensivo pra cota: o LIMITE é por eixo (`FranquiaCota::alocar` soma
             // `unidades` num pool só), a chave de alvo é só o rótulo que liga a célula de volta ao
             // preço dela — qualquer rótulo único por linha serve igualmente bem.
-            ['precos_por_alvo' => $porAlvoCotado, 'cobertas' => $celulasCobertasPelaFranquia] = app(
-                \App\Services\Consultas\ExecutarLoteAvulsoService::class
-            )->aplicarFranquia($user, $porAlvo->all());
+            try {
+                ['precos_por_alvo' => $porAlvoCotado, 'cobertas' => $celulasCobertasPelaFranquia] = app(
+                    \App\Services\Consultas\ExecutarLoteAvulsoService::class
+                )->aplicarFranquia($user, $porAlvo->all());
+            } catch (\App\Services\Consultas\Exceptions\UsoJustoAtingido $e) {
+                // O orçamento avisa ANTES do clique o que o Executar recusaria (uso justo, 2026-10-14).
+                return response()->json([
+                    'success' => false,
+                    'error' => $e->getMessage(),
+                    'uso_justo' => ['teto' => $e->teto],
+                ], Response::HTTP_TOO_MANY_REQUESTS);
+            }
             $porAlvo = collect($porAlvoCotado);
 
             $preco = $porAlvo->first();
@@ -3794,6 +3803,13 @@ class ConsultaController extends Controller
                     .' — adicione saldo para continuar consultando.',
                 'cap_gratuito' => $e->cap,
             ], Response::HTTP_PAYMENT_REQUIRED);
+        } catch (\App\Services\Consultas\Exceptions\UsoJustoAtingido $e) {
+            // Investigação Ilimitado acima do uso justo do dia (2026-10-14): recusa sem cobrar.
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+                'uso_justo' => ['teto' => $e->teto],
+            ], Response::HTTP_TOO_MANY_REQUESTS);
         } catch (\App\Services\Consultas\Exceptions\SaldoInsuficiente $e) {
             return response()->json([
                 'success' => false,

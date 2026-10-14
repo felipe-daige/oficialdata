@@ -461,6 +461,14 @@ class ExecutarLoteAvulsoService
 
         $cobertas = $celulas === [] ? [] : $this->franquia->alocar($user, $celulas);
 
+        // Uso justo do Ilimitado (spec 2026-10-14): localização que não coube no dia é RECUSADA,
+        // nunca cobrada como excedente — cobrar não protege o teto global da ponte.
+        if ($this->localizacaoForaDoDia($user, $celulas, $cobertas)) {
+            throw new \App\Services\Consultas\Exceptions\UsoJustoAtingido(
+                (int) app(\App\Services\Entitlements\EntitlementService::class)->localizacaoTetoDia($user)
+            );
+        }
+
         foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
             $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($precoAlvo, (string) $chaveAlvo, $cobertas);
         }
@@ -469,6 +477,27 @@ class ExecutarLoteAvulsoService
             'precos_por_alvo' => $precosPorAlvo,
             'cobertas' => array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)),
         ];
+    }
+
+    /**
+     * O Ilimitado pediu localização que não coube no uso justo do dia? (cobre também o dia já
+     * esgotado: aí nenhuma célula de localização coube).
+     *
+     * @param  list<array{alvo:string,fonte:string}>  $celulas
+     * @param  array<string, bool>  $cobertas
+     */
+    private function localizacaoForaDoDia(User $user, array $celulas, array $cobertas): bool
+    {
+        if (! app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($user)) {
+            return false;
+        }
+        foreach ($celulas as $c) {
+            if (in_array($c['fonte'], (array) config('planos.fontes_localizacao', []), true) && ! ($cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
