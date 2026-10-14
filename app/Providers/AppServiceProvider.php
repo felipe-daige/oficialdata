@@ -840,20 +840,35 @@ class AppServiceProvider extends ServiceProvider
             // `null` em toda chamada de API — jogando todo mundo no balde por IP.
             $token = $request->user('sanctum')?->currentAccessToken();
 
-            return Limit::perMinute((int) config('api.rate_limit.por_minuto', 60))
-                ->by($token?->id ? 'api-token:'.$token->id : 'api-ip:'.$request->ip())
-                // 🔴 O 2º argumento do callback são os HEADERS que o `ThrottleRequests` montou
-                // (`Retry-After`, `X-RateLimit-*`). Ignorá-los devolve um 429 mudo: o cliente não
-                // tem como saber quando repetir, e a única saída dele é ficar martelando — o
-                // oposto do que o rate limit existe para conseguir. A §Fase 5 do padrão exige o
-                // `Retry-After` junto do 429.
-                ->response(fn ($request, array $headers = []) => \App\Support\Api\RespostaApi::erroTransporte(
-                    429,
-                    'Limite de requisições excedido.',
-                    ['Reduza a cadência e tente de novo depois do intervalo em `Retry-After`.'],
-                    $request,
-                    $headers,
-                ));
+            // 🔴 O 2º argumento do callback são os HEADERS que o `ThrottleRequests` montou
+            // (`Retry-After`, `X-RateLimit-*`). Ignorá-los devolve um 429 mudo: o cliente não
+            // tem como saber quando repetir, e a única saída dele é ficar martelando — o
+            // oposto do que o rate limit existe para conseguir. A §Fase 5 do padrão exige o
+            // `Retry-After` junto do 429.
+            $recusa = fn ($request, array $headers = []) => \App\Support\Api\RespostaApi::erroTransporte(
+                429,
+                'Limite de requisições excedido.',
+                ['Reduza a cadência e tente de novo depois do intervalo em `Retry-After`.'],
+                $request,
+                $headers,
+            );
+
+            $limites = [
+                Limit::perMinute((int) config('api.rate_limit.por_minuto', 60))
+                    ->by($token?->id ? 'api-token:'.$token->id : 'api-ip:'.$request->ip())
+                    ->response($recusa),
+            ];
+
+            // §9.4: o balde da CONTA, por cima do do token. O tokenable é a `Account`, então o id
+            // dela é a chave — 20 tokens da mesma conta dividem este balde, e não somam 20 baldes.
+            $contaId = $token?->tokenable_id;
+            if ($contaId !== null) {
+                $limites[] = Limit::perMinute((int) config('api.rate_limit.por_conta_minuto', 120))
+                    ->by('api-conta:'.$contaId)
+                    ->response($recusa);
+            }
+
+            return $limites;
         });
 
         // A topbar (e o bloco de ações que ela compartilha com a faixa mobile) carrega o estado

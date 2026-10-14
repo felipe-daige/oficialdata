@@ -79,7 +79,15 @@ class ConsultaDocumentoController extends Controller
         }
 
         $resultado = ConsultaResultado::where('consulta_lote_id', $lote->id)->first();
-        $bloco = (array) data_get($resultado?->resultado_dados, $chaveFonte, []);
+        // Vendida primeiro (entrega final da etapa 2), depois a do caminho próprio, que guarda o
+        // aviso de emissão da etapa 1 — ver {@see \App\Support\Api\ChavesDaFonte}.
+        $bloco = [];
+        foreach (\App\Support\Api\ChavesDaFonte::de($chaveFonte) as $chaveExecutada) {
+            $bloco = (array) data_get($resultado?->resultado_dados, $chaveExecutada, []);
+            if ($bloco !== []) {
+                break;
+            }
+        }
 
         if ($bloco === []) {
             return RespostaApi::resultado6xx(602, 'Documento ainda não disponível.', [

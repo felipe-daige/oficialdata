@@ -114,8 +114,60 @@ return [
         79 => '2026-11-07', // NSIGHTS — Pesquisa Prévia pela API, piloto de 30 dias decidido em 2026-10-08
     ],
 
+    /*
+    | Depósito que abre o gate de PLANO sem assinatura (decisão de 2026-10-14, Felipe).
+    |
+    | Integrador não quer mensalidade: o mercado (InfoSimples, Direct Data) vende API pré-paga, e o
+    | compromisso é o saldo, não o plano. Conta que somou este valor em depósitos PAGOS — compras
+    | confirmadas menos estornos do Mercado Pago; trial, bônus e crédito manual não contam — entra
+    | pela mesma porta do assinante. A liberação manual continua exigida. `0` desliga o caminho.
+    | Ver `App\Support\AcessoApi::depositado()`.
+    */
+    'deposito_minimo' => (float) env('API_DEPOSITO_MINIMO', 500),
+
+    /*
+    | Fila própria da API (§9.3 do padrão, 2026-10-14), consumida SÓ pelo serviço `worker-api` do
+    | compose. Os 3 workers da tela não a leem: um lote de integrador nunca entra na frente — nem
+    | ocupa o lugar — de quem clicou na tela.
+    |
+    | 🔴 Trocar o nome exige trocar o `--queue=` do `worker-api` no mesmo ato. Fila sem worker não
+    | dá erro nenhum: o cliente faz polling num protocolo que ninguém processa (a sonda avisa).
+    */
+    'fila' => env('API_FILA', 'api'),
+
     'rate_limit' => [
         'por_minuto' => (int) env('API_RATE_LIMIT_POR_MINUTO', 60),
+
+        // §9.4: o balde de cima, da CONTA. Sem ele, 20 tokens × 60/min = 1.200 req/min por conta,
+        // dentro das regras — basta o cliente paralelizar, que é o que toda doc de API ensina.
+        'por_conta_minuto' => (int) env('API_RATE_LIMIT_POR_CONTA_MINUTO', 120),
+    ],
+
+    /*
+    | Teto de consultas EM ANDAMENTO (lotes `origem = api` ainda pendentes/processando).
+    |
+    | O rate limit conta requisições; isto conta TRABALHO. Uma consulta aceita vira job, e as de
+    | cartório viram pedido no robô compartilhado com a tela (~50/hora por conta ONR). Sem teto, um
+    | lote de 300 alvos enfileira 6 horas de robô na frente do advogado que clicou depois. Passou do
+    | teto: `429` com `Retry-After`, nada cobrado, e a mesma `Idempotency-Key` volta a valer.
+    |
+    | `janela_minutos`: lote mais velho que isto não conta — travado não pode prender a conta para
+    | sempre (os da API fecham em minutos: pesquisa prévia ~2, matrícula ~5).
+    */
+    'em_voo' => [
+        'por_conta' => (int) env('API_EM_VOO_POR_CONTA', 5),
+        'global' => (int) env('API_EM_VOO_GLOBAL', 15),
+        'janela_minutos' => (int) env('API_EM_VOO_JANELA_MINUTOS', 120),
+        'retry_after_s' => 30,
+    ],
+
+    /*
+    | Sonda da fila `api` (§9.5): job disponível há mais que `idade_maxima_minutos` = worker morto
+    | ou entupido. Avisa admin por e-mail + Telegram, no máximo 1× por `janela_aviso_minutos`.
+    */
+    'sonda' => [
+        'idade_maxima_minutos' => (int) env('API_SONDA_IDADE_MAXIMA_MINUTOS', 10),
+        'janela_aviso_minutos' => (int) env('API_SONDA_JANELA_AVISO_MINUTOS', 60),
     ],
 
     /*

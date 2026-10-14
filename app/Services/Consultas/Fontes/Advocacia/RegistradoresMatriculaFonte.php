@@ -846,7 +846,7 @@ class RegistradoresMatriculaFonte extends FonteDadosInfoSimples implements Fonte
         return ltrim((string) $digitos, '0');
     }
 
-    private function finalidadeDe(array $alvo): int
+    protected function finalidadeDe(array $alvo): int
     {
         $informada = (int) ($alvo['imovel_finalidade'] ?? 0);
 

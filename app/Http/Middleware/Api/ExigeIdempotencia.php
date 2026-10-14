@@ -185,6 +185,13 @@ class ExigeIdempotencia
             return false;
         }
 
+        // 🔴 `429` é "nada aconteceu, tente depois" (teto em andamento, trava de aceitação do ONR).
+        // Guardado, ele vira resposta eterna da chave: o cliente obedece o `Retry-After`, repete com
+        // a MESMA chave — como manda o contrato — e recebe o 429 de novo até a janela de 24 h vencer.
+        if ($resposta->getStatusCode() === 429) {
+            return false;
+        }
+
         $dados = $resposta->getData(true);
 
         return is_array($dados) && array_key_exists('code', $dados);

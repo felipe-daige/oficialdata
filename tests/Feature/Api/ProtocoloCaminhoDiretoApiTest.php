@@ -1,0 +1,111 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Api\TokenApiService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+/**
+ * 🔴 Lotes 944/945 (2026-10-14, primeira matrícula pela API): quando a fonte roda pelo CAMINHO
+ * PRÓPRIO (`CaminhoDiretoResolver`), o motor grava o bloco e o erro sob a chave da DIRETA
+ * (`registradores_matricula_direta`), e o acompanhamento procurava só a VENDIDA. Pedido protocolado
+ * no cartório saía `612` "nada consta" faturado; erro interno nosso também saía `612` faturado.
+ *
+ * A entrega final (etapa 2, `CertidaoPedidoService::concluir`) grava sob a chave VENDIDA — por isso a
+ * vendida tem precedência e a direta é o recurso enquanto ela não existe.
+ */
+function loteDiretoApi(array $dados): array
+{
+    $owner = User::factory()->create(['empresa' => 'Integrador RI']);
+    assinarPlanoTeste($owner);
+    $conta = app(AccountService::class)->ensureForOwner($owner)->account;
+    liberarApiTeste($owner);
+    $texto = app(TokenApiService::class)->emitir($conta->refresh(), $owner, 'ERP', ['consultas:visualizacao-matricula'])['texto'];
+
+    $clienteId = DB::table('clientes')->insertGetId([
+        'user_id' => $owner->id, 'razao_social' => 'EMP', 'documento' => '11222333000181',
+        'is_empresa_propria' => true, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+    $lote = ConsultaLote::forceCreate([
+        'user_id' => $owner->id, 'cliente_id' => $clienteId, 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'total_participantes' => 1, 'creditos_cobrados' => 20.29, 'tab_id' => (string) Str::uuid(),
+        'origem' => ConsultaLote::ORIGEM_API, 'fontes_selecionadas' => ['registradores_matricula'],
+    ]);
+    ConsultaResultado::forceCreate([
+        'consulta_lote_id' => $lote->id, 'cliente_id' => $clienteId, 'status' => 'sucesso',
+        'resultado_dados' => $dados,
+    ]);
+
+    return [$lote, $texto, $owner];
+}
+
+it('pedido protocolado pelo caminho próprio responde 202 em emissão, não 612', function () {
+    [$lote, $texto] = loteDiretoApi([
+        'registradores_matricula_direta' => [
+            'status_consulta' => 'EM_EMISSAO',
+            'mensagem' => 'Pedido protocolado no cartório sob o número VM031313300.',
+            'identificadores' => ['numero_pedido' => 'VM031313300'],
+        ],
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertStatus(202)
+        ->assertJsonPath('data.0.estado', 'em_emissao')
+        ->assertJsonPath('data.0.numero_pedido', 'VM031313300');
+});
+
+it('erro interno do caminho próprio responde 601 sem faturar, não 612', function () {
+    [$lote, $texto] = loteDiretoApi([
+        '_fontes_erro' => ['registradores_matricula_direta' => ['codigo' => null, 'origem' => 'interno', 'status' => null]],
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertJsonPath('code', 601)
+        ->assertJsonPath('header.billable', false);
+});
+
+it('a entrega final sob a chave vendida vence o aviso de emissão da direta', function () {
+    [$lote, $texto] = loteDiretoApi([
+        'registradores_matricula_direta' => ['status_consulta' => 'EM_EMISSAO', 'identificadores' => ['numero_pedido' => 'VM1']],
+        'registradores_matricula' => ['status_consulta' => 'SUCESSO', 'mensagem' => 'Matrícula entregue.'],
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertStatus(200)
+        ->assertJsonPath('data.0.status_consulta', 'SUCESSO');
+});
+
+it('o documento do caminho próprio em emissão responde 202 no download, não 602', function () {
+    [$lote, $texto] = loteDiretoApi([
+        'registradores_matricula_direta' => ['status_consulta' => 'EM_EMISSAO', 'identificadores' => ['numero_pedido' => 'VM1']],
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}/documento")
+        ->assertStatus(202)
+        ->assertJsonPath('data.0.estado', 'em_emissao');
+});
+
+it('o documento entregue sob a chave vendida é servido', function () {
+    Storage::fake('local');
+    [$lote, $texto, $owner] = loteDiretoApi([]);
+    $path = "comprovantes/{$owner->id}/2026/10/matricula.pdf";
+    Storage::disk('local')->put($path, '%PDF-1.4 teste');
+    ConsultaResultado::where('consulta_lote_id', $lote->id)->update(['resultado_dados' => json_encode([
+        'registradores_matricula_direta' => ['status_consulta' => 'EM_EMISSAO'],
+        'registradores_matricula' => ['status_consulta' => 'SUCESSO', 'comprovante_arquivo' => $path],
+    ])]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->get("/v1/consultas/{$lote->id}/documento")
+        ->assertOk();
+});

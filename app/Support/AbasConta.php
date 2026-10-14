@@ -156,9 +156,9 @@ class AbasConta
         return $modulos === [] || array_filter($modulos, fn ($modulo) => app(AccountContext::class)->permits($modulo)) !== [];
     }
 
-    /** Só o dono com assinatura ativa Pro ou superior (Essencial não tem `api_tokens`) — ou trial
-     *  Corporativo vigente, que passa o gate de plano normalmente; a liberação manual da conta
-     *  continua exigida nos dois casos. */
+    /** Só o dono que passa no `AcessoApi`: assinatura Pro ou superior (Essencial não tem
+     *  `api_tokens`), trial vigente, piloto ou R$ 500 em depósitos pagos (2026-10-14); a liberação
+     *  manual da conta continua exigida em todos os casos. */
     private static function podeGerenciarApi(): bool
     {
         if (! app()->bound(AccountContext::class)) {

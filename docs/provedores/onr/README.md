@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-10-14
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -220,6 +220,12 @@ têm a mesma proteção.
   do conferente real; testes sem chamada ao robô de produção; chave do anexo mascarada em log, `erro`
   e `ri:certidao-conferir`; `52444573.pdf` entra no desempate sem prova; guard de render restrito às
   diretas que só conferem; rótulo da direta corrigido no commit. R$ 0, sem chamada à origem.
+
+- 2026-10-14 — 🔴 Visualização própria estava QUEBRADA desde 09/10: `RegistradoresMatriculaDiretaFonte::params()`
+  chamava `finalidadeDe()` privado da mãe (`Error` em toda execução pelo motor; a prova de 09/10 rodou
+  por processo isolado e não passava ali). Achado na 1ª matrícula pela API (lote 944, R$ 0 na origem,
+  estornado), corrigido (`protected`) com teste do elo fonte → parâmetros. Prova paga em seguida:
+  lote 945, 3º RI de Juiz de Fora/MG, R$ 9,81, entregue pela API. Ver [smokes](smokes.md).
 
 ## Integração com o relatório de imóvel — 11/10/2026
 

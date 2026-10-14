@@ -316,7 +316,7 @@ class ExecutarLoteAvulsoService
 
             $ciclosMonitoramento = $recorrencia['ciclos'] ?? [];
 
-            Bus::batch($jobs)
+            $batch = Bus::batch($jobs)
                 ->name("consulta-avulsa-{$lote->id}")
                 ->then(function () use ($lote, $ciclosMonitoramento) {
                     app(FecharLoteService::class)
@@ -327,8 +327,15 @@ class ExecutarLoteAvulsoService
                     foreach ($ciclosMonitoramento as $cicloId) {
                         app(\App\Actions\Monitoramento\FinalizarCicloMonitoramento::class)->execute($cicloId);
                     }
-                })
-                ->dispatch();
+                });
+
+            // 🔴 Lote da API na fila PRÓPRIA (`worker-api` no compose), nunca na `default` da tela:
+            // um integrador com 300 alvos não pode passar na frente de quem clicou. Ver `api.fila`.
+            if ($modo === 'api') {
+                $batch->onQueue((string) config('api.fila', 'api'));
+            }
+
+            $batch->dispatch();
 
             return [
                 'lote' => $lote,

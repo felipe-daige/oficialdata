@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Cliente;
+use App\Models\ConsultaLote;
 use App\Models\Participante;
 use App\Models\User;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
@@ -101,6 +102,12 @@ class ExecutarConsultaController extends Controller
             return RespostaApi::resultado6xx(601, 'Conta sem titular.', [
                 'Esta conta não tem titular resolvível. Fale com o suporte.',
             ], $request);
+        }
+
+        // Teto de TRABALHO em andamento (§9 do padrão): antes de qualquer efeito — o alvo ainda não
+        // nasceu no cadastro e nada foi cobrado.
+        if (($recusa = $this->recusaPorCarga($request, $dono)) !== null) {
+            return $recusa;
         }
 
         $validado = $request->validate([
@@ -265,6 +272,46 @@ class ExecutarConsultaController extends Controller
             price: (float) $execucao['custo_total'],
             request: $request,
         ), $request);
+    }
+
+    /**
+     * Teto de consultas EM ANDAMENTO pela API (`api.em_voo`), por conta e somando todas.
+     *
+     * 🔴 O rate limit conta requisições; isto conta TRABALHO. Cada consulta aceita vira job na fila
+     * `api` e, nas de cartório e tribunal, pedido no robô que a tela também usa (~50/hora por conta
+     * ONR). Sem teto, um lote de 300 alvos põe horas de robô na frente do advogado que clicou
+     * depois — o integrador derrubaria a experiência de quem nem usa a API.
+     *
+     * `429` com `Retry-After`, sem cobrar e sem criar alvo; a recusa não fica gravada na
+     * `Idempotency-Key` ({@see \App\Http\Middleware\Api\ExigeIdempotencia}), então repetir com a
+     * mesma chave depois que liberar executa. Lote mais velho que `janela_minutos` não conta:
+     * travado não pode prender a conta para sempre.
+     */
+    private function recusaPorCarga(Request $request, User $dono): ?JsonResponse
+    {
+        $cfg = (array) config('api.em_voo', []);
+        $retry = ['Retry-After' => (string) ((int) ($cfg['retry_after_s'] ?? 30))];
+        $abertos = fn () => ConsultaLote::query()
+            ->where('origem', ConsultaLote::ORIGEM_API)
+            ->whereIn('status', [ConsultaLote::STATUS_PENDENTE, ConsultaLote::STATUS_PROCESSANDO])
+            ->where('created_at', '>=', now()->subMinutes((int) ($cfg['janela_minutos'] ?? 120)));
+
+        $porConta = (int) ($cfg['por_conta'] ?? 5);
+        if ($porConta > 0 && ($daConta = $abertos()->where('user_id', $dono->id)->count()) >= $porConta) {
+            return RespostaApi::erroTransporte(429, 'Limite de consultas simultâneas da conta.', [
+                "Esta conta tem {$daConta} consultas em andamento pela API, e o limite simultâneo é {$porConta}.",
+                'Aguarde uma concluir (acompanhe pelo protocolo) e repita com a mesma `Idempotency-Key` — nada foi cobrado.',
+            ], $request, $retry);
+        }
+
+        $global = (int) ($cfg['global'] ?? 15);
+        if ($global > 0 && $abertos()->count() >= $global) {
+            return RespostaApi::erroTransporte(429, 'API com fila cheia no momento.', [
+                'Há muitas consultas em andamento pela API agora. Repita depois do intervalo em `Retry-After` com a mesma `Idempotency-Key` — nada foi cobrado.',
+            ], $request, $retry);
+        }
+
+        return null;
     }
 
     /**

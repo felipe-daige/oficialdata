@@ -144,7 +144,7 @@ it('recusa com 403 token existente quando a assinatura deixa de estar ativa', fu
         ->assertStatus(403)
         ->assertJsonPath('code', 403)
         ->assertJsonPath('header.billable', false)
-        ->assertJsonFragment(['Tokens de API exigem trial Corporativo vigente ou assinatura ativa do plano Pro ou superior.']);
+        ->assertJsonFragment([App\Support\AcessoApi::mensagem(App\Support\AcessoApi::BLOQUEIO_PLANO)]);
 });
 
 // ---------------------------------------------------------------------------------------------

@@ -8,6 +8,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\Api\ChavesDaFonte;
 use App\Support\Api\EscoposApi;
 use App\Support\Api\RespostaApi;
 use Illuminate\Http\JsonResponse;
@@ -131,15 +132,32 @@ class ConsultaProtocoloController extends Controller
     private function responderConcluida(Request $request, ConsultaResultado $resultado, string $chaveFonte, float $preco, string $protocolo): JsonResponse
     {
         $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
-        $erro = $dados['_fontes_erro'][$chaveFonte] ?? null;
-
-        // Só as chaves que ESTA fonte declara fornecer: o lote pode ter o cadastro grátis junto, e
-        // devolver o payload inteiro entregaria dado que o cliente não pediu nem pagou.
-        $fonte = $this->registry->get($chaveFonte);
+        $erro = null;
         $bloco = [];
-        foreach ((array) ($fonte?->fornece() ?? []) as $chave) {
-            if (array_key_exists($chave, $dados)) {
-                $bloco[$chave] = $dados[$chave];
+
+        // Vendida primeiro, depois a do caminho próprio ({@see ChavesDaFonte}): o robô próprio
+        // grava sob a chave DELA, e ler só a vendida transformava pedido protocolado em "nada
+        // consta" faturado (lotes 944/945).
+        $fornecidasVendida = array_values((array) ($this->registry->get($chaveFonte)?->fornece() ?? []));
+        foreach (ChavesDaFonte::de($chaveFonte) as $chaveExecutada) {
+            // Só as chaves que ESTA fonte declara fornecer: o lote pode ter o cadastro grátis junto,
+            // e devolver o payload inteiro entregaria dado que o cliente não pediu nem pagou.
+            $fornecidas = array_values((array) ($this->registry->get($chaveExecutada)?->fornece() ?? []));
+            // O cliente lê a chave VENDIDA no payload: a direta é detalhe de execução, não contrato.
+            $renomear = $chaveExecutada !== $chaveFonte && count($fornecidas) === count($fornecidasVendida)
+                ? array_combine($fornecidas, $fornecidasVendida)
+                : [];
+
+            foreach ($fornecidas as $chave) {
+                if (array_key_exists($chave, $dados)) {
+                    $bloco[$renomear[$chave] ?? $chave] = $dados[$chave];
+                }
+            }
+
+            $erro = $dados['_fontes_erro'][$chaveExecutada] ?? null;
+
+            if ($bloco !== [] || is_array($erro)) {
+                break;
             }
         }
 

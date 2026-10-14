@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-10
+atualizado: 2026-10-14
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+**Atualização 14/10/2026 — acesso e isolamento:** a porta abre por assinatura Profissional+ **ou** por R$ 500 em depósitos pagos (`api.deposito_minimo`; trial/bônus/crédito manual não contam), e a liberação manual continua. A API roda na fila `api` com worker próprio (`worker-api`), com teto de 5 consultas em andamento por conta e 15 no total (`429` sem cobrar), balde de 120 req/min por conta e sonda `api:sonda-fila` — o integrador não atrasa quem usa a tela. Detalhe e o que falta: [Fase 9](padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14). A 1ª visualização de matrícula pela API (lote 944) achou e corrigiu dois defeitos de produção (fonte própria quebrada desde 09/10 e falta de estorno em erro interno).
 
 > **Estado em 2026-09-01: a API VENDE.** No código: Fase 1 (Bearer com escopo por fonte,
 > `tokenable` = `Account`, `GET /v1/token`, tela `/app/apis/tokens`), **`POST /v1/orcamento/{slug}`**
@@ -14,7 +16,7 @@ tags: [api, integracao, catalogo, produto, indice]
 > serviço que a tela usa) e **`GET /v1/consultas/{protocolo}`** (acompanhamento, que não cobra e não
 > chama origem), com suíte dedicada em `tests/Feature/Api/`.
 >
-> 🔒 **Tokens exigem trial Corporativo vigente ou assinatura ativa Essencial ou superior.** Gratuito
+> 🔒 **Tokens exigem assinatura ativa Profissional ou superior, trial vigente ou R$ 500 em depósitos pagos (2026-10-14).** Gratuito
 > sem trial não emite nem gerencia credenciais/webhook; tokens existentes ficam dormentes após cancelamento ou downgrade
 > e toda chamada `/v1/*` responde `403` sem cobrar. Regularizar a assinatura reativa a credencial —
 > o sistema não apaga segredo do cliente por mudança de plano.

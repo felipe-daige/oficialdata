@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-31
+atualizado: 2026-10-14
 owner: OficialData
 tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 ---
@@ -34,6 +34,10 @@ tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 >
 > **A lição é maior que o bug:** middleware novo mexe em DOIS arquivos, e só um deles é montado. O
 > smoke de deploy da API não pode ser `route:list` — tem que ser um `curl` que espere `401`.
+>
+> 🟡 **Fase 9 parcial desde 2026-10-14:** fila `api` com worker próprio, teto de consultas em
+> andamento, balde por conta e sonda da fila — ver o quadro no início da Fase 9. O texto abaixo é o
+> retrato de 2026-09-03.
 >
 > 🔴 **Fase 9 (escala e disponibilidade) está ESCRITA e NÃO implementada** — 2026-09-03. Ela não
 > trata de uma chamada estar certa, e sim da milésima da mesma hora: fila e cache no mesmo Postgres
@@ -451,7 +455,7 @@ cobre a consulta que acaba na hora; a fonte de duas etapas fecha o lote em `EM_E
 horas depois, então quem avisa lá é `CertidaoPedidoService::concluir()`. A certidão de inteiro teor —
 justamente a que motivou o webhook — passa só pelo segundo.
 
-Configuração: `/app/apis/tokens`, gateada por `isOwner()` + trial Corporativo vigente ou assinatura ativa Essencial ou superior,
+Configuração: `/app/apis/tokens`, gateada por `isOwner()` + `AcessoApi` (assinatura Profissional+, trial vigente ou R$ 500 depositados),
 como o token. O segredo aparece **uma vez**.
 
 ## Fase 5 — Limites — ✅ IMPLEMENTADA
@@ -545,14 +549,32 @@ status HTTP: "respondeu 202" não prova nada sobre dinheiro.
 onde nenhum teste olhava: a fonte existia em `get()` — catálogo listava, precificava e cobrava — e
 era invisível para `fontesDe()`, que o job itera.
 
-## Fase 9 — Escala e disponibilidade — 🔴 NÃO IMPLEMENTADA (escrita em 2026-09-03)
+## Fase 9 — Escala e disponibilidade — 🟡 PARCIAL (escrita em 2026-09-03, isolamento em 2026-10-14)
+
+> ✅ **2026-10-14 — o integrador não atrasa mais quem usa a tela.** Entregues 9.3, 9.4 e 9.5, mais o
+> teto de TRABALHO em andamento que o plano não previa:
+>
+> | Trava | Onde | Valor |
+> |---|---|---|
+> | Fila `api` + serviço `worker-api` (só `--queue=api`) | `ExecutarLoteAvulsoService` (`modo = api`), `docker-compose.yml` | 1 worker |
+> | Teto de consultas EM ANDAMENTO (`pendente`/`processando`, `origem = api`) | `ExecutarConsultaController::recusaPorCarga` | 5 por conta, 15 no total, janela 120 min |
+> | Balde por CONTA além do por token | `RateLimiter::for('api')` | 120/min por conta, 60/min por token |
+> | `429` não fica gravado na `Idempotency-Key` | `ExigeIdempotencia::guardavel` | — |
+> | Sonda da fila | `api:sonda-fila`, a cada 5 min | job parado > 10 min → e-mail + Telegram, 1×/h |
+>
+> Tudo em `config('api.fila' | 'api.em_voo' | 'api.rate_limit' | 'api.sonda')`, com env de mesmo
+> nome. O teto conta TRABALHO, não requisição: a Pesquisa Prévia e a matrícula viram pedido no robô
+> do ONR que a tela também usa (~50/hora por conta), e 5 em andamento por conta é ≤ ~6 min de robô na
+> frente de quem clicou. **Continuam abertos:** 9.2 (Redis) e 9.6 (FPM) — com os tetos acima a API
+> não chega perto de saturar FPM nem Postgres, e mexer no pool exige reiniciar o `app`, o que derruba
+> a sessão gov.br do eproc —, 9.7 (deploy sem janela) e o alerta da 9.5 disparado em teste real.
 
 As oito fases anteriores fazem **uma** chamada estar certa: autenticada, orçada, cobrada uma vez só,
 protocolada, registrada. Esta fase é sobre a **milésima chamada da mesma hora** — e ela não herda
 nada das outras oito. Um endpoint que responde `202` impecável em teste devolve `502` mudo quando o
 pool de FPM satura, e nenhum dos 147 testes vê isso, porque teste não tem vizinho.
 
-> ⚠️ **Nada aqui está implementado.** O que segue é medição de 2026-09-03 em produção, com o
+> ⚠️ **O retrato abaixo é de 2026-09-03.** O que segue é medição daquele dia em produção, com o
 > critério de saída de cada item. Item sem critério mensurável não entra nesta fase — "melhorar
 > performance" é o tipo de tarefa que nunca termina.
 
@@ -581,7 +603,7 @@ não vira fila nem `429` — vira OOM killer, que escolhe a vítima por RSS e ma
 worker no meio de um ato pago. **O limite de admissão precisa vir de um número que caiba na
 máquina; hoje ele não vem.**
 
-### 9.1 Antes de escalar, atravessar UMA vez
+### 9.1 Antes de escalar, atravessar UMA vez — ✅ 2026-10-14 (lote 945)
 
 `consulta_lotes` com `origem = 'api'` está em **zero**. Nenhuma chamada paga percorreu porta → job →
 origem → débito → documento em produção. Otimizar vazão de um caminho que nunca entregou é otimizar
@@ -617,7 +639,7 @@ cache não perde dinheiro), `queue` depois e sozinha — job em voo durante a tr
 de crescer; conexões em pico abaixo de 60 de 100; e um `redis-cli ping` no healthcheck do serviço,
 porque cache indisponível com driver Redis é `500` em toda chamada, não degradação.
 
-### 9.3 Fila `api` própria, com worker próprio
+### 9.3 Fila `api` própria, com worker próprio — ✅ 2026-10-14
 
 Os 3 workers consomem `rpa,telegram,default`, nessa ordem de prioridade. Um lote de Due Diligence da
 tela ocupa a `default` por minutos (~3 min por alvo, pelo próprio comentário do compose). O pedido
@@ -637,7 +659,7 @@ o ponto — **idade do job mais velho na fila `api`**, publicada, com p95 abaixo
 escada de polling que o `202` promete. Escada que promete 72 s numa fila que espera 300 s é contrato
 quebrado sem nenhum erro aparecer.
 
-### 9.4 O balde tem que ser da CONTA, não só do token
+### 9.4 O balde tem que ser da CONTA, não só do token — ✅ 2026-10-14 (cota diária segue aberta)
 
 `RateLimiter::for('api')` limita 60/min chaveado em `api-token:{id}`. Uma conta emite até 20 tokens
 (`API_TOKENS_MAXIMO_POR_CONTA`). **1.200 requisições/min por conta**, dentro das regras, sem burlar
@@ -656,7 +678,7 @@ cliente). O que falta é o balde de cima:
 com `Retry-After` (o `RespostaApi` já monta); e a cota diária respondendo com código do catálogo,
 não com status HTTP inventado.
 
-### 9.5 Sonda antes de trava
+### 9.5 Sonda antes de trava — 🟡 sonda no ar em 2026-10-14; falta o alerta em teste real
 
 Existe log por chamada (`api.log`, com `duracao_ms`) e p50/p95 medido depois do fato
 (`LatenciaFonteService`, janela de 30 dias, mínimo de 20 amostras). Não existe nada que diga **agora**
@@ -836,6 +858,21 @@ Nenhuma. As decisões que bloqueavam a primeira venda estão fechadas — o que 
 tocaram é justamente o que só a origem real exercita.
 
 ## Log
+
+- **2026-10-14 (isolamento da API e a 1ª matrícula pela API)** — Fila `api` + `worker-api`, teto de
+  consultas em andamento (5/conta, 15 total), balde de 120/min por conta, `429` fora da idempotência
+  e sonda `api:sonda-fila`; acesso por depósito pago ≥ R$ 500 (`api.deposito_minimo`) ao lado da
+  assinatura. A primeira visualização de matrícula pela API (lote 944) revelou dois defeitos de
+  produção, corrigidos no mesmo dia: a fonte própria chamava `finalidadeDe()` **privado** da mãe —
+  `Error` em toda execução desde 2026-10-09, para a tela também — e exceção NOSSA numa fonte paga não
+  entrava em estorno (`consultarFonte()` devolve `null`); de quebra, o carimbo INDISPONÍVEL + estorno
+  da fonte fora do ar voltou a valer para lote à la carte (o guard perguntava `somenteFontes`, que
+  todo lote avulso preenche, em vez de `retesteDePendencia`). E o acompanhamento e o download liam
+  só a chave VENDIDA, mas o robô próprio grava sob a da DIRETA: pedido protocolado saía `612` "nada
+  consta" faturado (lote 945). `App\Support\Api\ChavesDaFonte` lê a vendida e cai na direta. Prova
+  paga ✅ (9.1): lote 945, matrícula 85.890 do 3º RI de Juiz de Fora/MG, emolumento R$ 9,81 no
+  ledger, protocolo `VM031313300`, `200` no `GET /v1/consultas/945` e PDF baixado pelo
+  `/documento`. 27 testes da API + 4 do motor.
 
 - **2026-09-03 (a finalidade não chegava ao cartório)** — A Pesquisa Prévia publicava `finalidade`
   como *integer* (`1`/`2`/`3`, declaração AO CARTÓRIO), mas `finalidade` já é **nome próprio** do

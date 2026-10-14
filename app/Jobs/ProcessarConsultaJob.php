@@ -107,12 +107,10 @@ class ProcessarConsultaJob implements ShouldQueue
         // Esta execução é o RETESTE de uma `ConsultaPendencia` já aberta (via
         // `ConsultaCnpjPendenciaHandler`/`ReprocessarPendenciasCommand`), não a passada original.
         //
-        // 🔴 Propriedade existe e é aceita, mas HOJE não gateia nada sozinha: o comportamento que a
-        // motivou ("fonte fora do ar não recebe carimbo de novo aqui") já é coberto por
-        // `$this->somenteFontes !== null`, que é verdadeiro em QUALQUER reteste (manual via
-        // `RetryConsultaService` OU automático via pendência) — ver o guard logo acima do loop de
-        // `$forasDoAr`. Fica reservada para um gate que precise diferenciar os dois retestes entre
-        // si (não existe hoje). Sem este parâmetro, `RetryConsultaService::montarJob()` e
+        // 🔴 É ela que gateia o carimbo de INDISPONÍVEL (fora do ar / sem fonte registrada) desde
+        // 2026-10-14: num reteste de pendência quem é dona do valor retido é a pendência. Antes o
+        // gate era `somenteFontes !== null`, verdadeiro também em todo lote à la carte — e a fonte
+        // fora do ar sumia sem bloco e sem estorno do cliente que pagou. Sem este parâmetro, `RetryConsultaService::montarJob()` e
         // `ConsultaCnpjPendenciaHandler::reprocessar()` quebravam com `Unknown named parameter` em
         // TODA chamada — retry manual e reteste automático de pendência ficaram fora do ar em
         // produção até aqui (achado e corrigido em 2026-09-19, fora do escopo do commit que o traz;
@@ -441,7 +439,12 @@ class ProcessarConsultaJob implements ShouldQueue
         //
         // O caminho de reconsulta MANUAL já barra fonte fora do ar em `RetryConsultaService`
         // (`$foraDoAr` reprova a elegibilidade), então nenhum dos dois retestes perde trilha.
-        foreach ($this->somenteFontes === null ? $forasDoAr : [] as $fonte) {
+        // 🔴 A pergunta é "a PENDÊNCIA é dona deste valor?", e não "veio `somenteFontes`?": todo lote
+        // à la carte (tela, API, relatório) preenche `somenteFontes` com a linha da matriz do alvo, e
+        // o guard antigo tirava o carimbo E o estorno justamente de quem pagou adiantado (lotes
+        // #653/#658, 2026-09-15; reaberto até 2026-10-14). Reteste MANUAL já barra fora do ar na
+        // elegibilidade (`RetryConsultaService`), então só a pendência fica de fora.
+        foreach (! $this->retesteDePendencia ? $forasDoAr : [] as $fonte) {
             // Bloco já persistido numa tentativa anterior manda: o worker pode ter morrido depois
             // de entregar esta fonte, e trocar um resultado bom por INDISPONÍVEL destruiria dado
             // pago. Mesma razão do `$jaPersistidas` no loop principal.
@@ -485,7 +488,7 @@ class ProcessarConsultaJob implements ShouldQueue
         // 🔴 SÓ na passada ORIGINAL, pelo mesmo motivo do bloco de fonte fora do ar: num reteste
         // quem é dona do dinheiro é a pendência, e gravar bloco aqui faria o
         // `ReprocessarPendenciasCommand` declarar entrega e consumir o valor retido sem estorno.
-        foreach ($this->somenteFontes === null ? $semFonte : [] as $chaveSemFonte) {
+        foreach (! $this->retesteDePendencia ? $semFonte : [] as $chaveSemFonte) {
             // Bloco já persistido manda, igual ao laço acima: numa reexecução do job depois de um
             // deploy correto a fonte pode ter entregue de verdade, e trocar isso por INDISPONÍVEL
             // destruiria dado pago.
@@ -657,6 +660,20 @@ class ProcessarConsultaJob implements ShouldQueue
             }
 
             $resultado = $this->consultarFonte($fonte, $alvo, $throttle, $persistencia, $comprovanteArquivador);
+
+            // 🔴 `null` = exceção NOSSA no processamento (já marcada `interno`). Defeito nosso é
+            // `fatal` e estorna: sem isto a fonte paga que estoura não entrava em estorno nenhum, e
+            // a rede "nada entregue" do fechamento não pega quando o cadastro grátis rodou junto —
+            // lote 944 (2026-10-14), R$ 20,29 cobrados sem documento. Lote de plano (sem
+            // `precosVenda`) segue fora, como no fora-do-ar: ele debita por fonte executada.
+            if ($resultado === null && ! $this->temPedidoAbertoDaFonte($fonte->chave())) {
+                $valor = $this->valorEstornavel($fonte->chave(), 0.0);
+
+                if ($valor > 0) {
+                    $creditosFalhos += $valor;
+                    $fontesFalhas[$this->chaveVendida($fonte->chave())] = true;
+                }
+            }
 
             // Colheita grátis: a resposta da CND Municipal traz a inscrição municipal do
             // contribuinte. Grava no perfil (resolve o NÚMERO 1x) pra reusar via cross-cadastro
@@ -2264,6 +2281,20 @@ class ProcessarConsultaJob implements ShouldQueue
         }
 
         return $naoPendurado;
+    }
+
+    /**
+     * Pedido de cartório/tribunal já aberto para esta fonte, neste lote e neste alvo. Exceção que
+     * estoura DEPOIS do protocolo não estorna aqui: a entrega pode chegar horas depois pelo
+     * acompanhamento (`CertidaoPedidoService`), que é quem decide o dinheiro desse pedido.
+     */
+    private function temPedidoAbertoDaFonte(string $chaveFonte): bool
+    {
+        return \App\Models\CertidaoPedido::query()
+            ->where('consulta_lote_id', $this->loteId)
+            ->whereIn('tipo', array_unique([$chaveFonte, $this->chaveVendida($chaveFonte)]))
+            ->where($this->alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id', $this->alvoId)
+            ->exists();
     }
 
     /**

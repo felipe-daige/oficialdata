@@ -426,3 +426,32 @@ R$ 0: nenhuma confirmação enviada, nenhum emolumento, nenhum solver. Conta PJ,
 - Não medido, por exigir gasto: a resposta de `Confirmacao$btnSaldoCreditos` e do "Concluir Pedido", e a
   tela 6 (Protocolo). O robô grava as respostas cruas, redigidas, em
   `storage/app/private/rpa/ridigital/pedido-certidao/` no primeiro pedido real.
+
+## 2026-10-14 — 1ª visualização de matrícula pela API pública, R$ 9,81
+
+Autorização do Felipe nesta conversa: uma visualização pela API, "a chamada mais barata possível".
+Piso nacional medido: **R$ 9,45** (MG inteiro, `EmolumentosOnr`, cotação ao vivo conferida em
+Aiuruoca, Juiz de Fora 1º, Contagem e Alfenas). A única matrícula pública de MG conhecida nesse
+valor (4593, Aiuruoca) estava na janela de 7 dias do pedido de 09/10 (libera 16/10). Usada a
+**85.890 do 3º RI de Juiz de Fora/MG** (imóvel do Município, citada no PL 92/2026 da Câmara de JF),
+cotada ao vivo em **R$ 9,81** — R$ 0,36 acima do piso. Conta 1, token temporário com escopo único,
+revogado ao fim.
+
+- **Lote 944 (15:28 BRT) — R$ 0 na origem.** `202`, job na fila `api` pelo `worker-api` em 2 s, e
+  erro interno na fonte própria: `finalidadeDe()` privado (ver README, 2026-10-14). Nenhum pedido
+  criado no ONR. Saiu `612` "nada consta" faturado em R$ 20,29 e **sem estorno** — dois defeitos do
+  motor/API, corrigidos no mesmo dia; os R$ 20,29 voltaram à conta 1 por `consulta_refund` amarrado
+  ao lote.
+- **Lote 945 (15:51 BRT) — R$ 9,81.** Job de 47 s no `worker-api`; protocolo **`VM031313300`**;
+  ledger `provedor_custos` `ridigital` `emolumento/registradores_matricula/a65c24c4-…` = **R$ 9,81**;
+  `cartorio_documentos_pedidos` #55; `certidao_pedidos` #93 `baixada` na 1ª conferência (cartório
+  liberou ~2 min depois). `GET /v1/consultas/945` → `200 SUCESSO` com `documento_url` (depois de
+  corrigir a leitura da chave da direta — antes respondia `612`). `GET /v1/consultas/945/documento`
+  → PDF 1 página, 567.833 bytes, carimbo "Visualizado em 14/10/2026 15:53:26", matrícula 85.890
+  conferida visualmente. Preço ao cliente (conta 1): R$ 20,29 = 9,81 + taxa API 10,00 + execução 0,48.
+- Captcha: uma resolução (tarifa nominal da prova de 09/10, US$ 0,0008). Saldo PJ não aparece no
+  log do nó; estimado **R$ 28,20** (R$ 38,01 de 09/10 − 9,81), sem outro pedido de matrícula entre
+  as datas.
+
+Acumulado da frente: **R$ 19,26 no ONR** (9,45 + 9,81) + dois captchas.
+

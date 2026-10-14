@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Account;
+use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 
@@ -11,8 +12,10 @@ use App\Services\Entitlements\EntitlementService;
  *
  * São DOIS gates em série, e a ordem importa na mensagem que o cliente lê:
  *
- * 1. **Plano** (`api_tokens`, capability do Pro para cima — Essencial não tem). Comercial,
- *    automático, o cliente resolve sozinho assinando.
+ * 1. **Plano** (`api_tokens`, capability do Pro para cima — Essencial não tem) **ou depósito**
+ *    (`api.deposito_minimo` em compras pagas, decisão de 2026-10-14: integrador compra API
+ *    pré-paga, sem mensalidade) **ou piloto** por conta. Comercial, automático, o cliente
+ *    resolve sozinho assinando ou depositando.
  * 2. **Liberação manual** (`accounts.api_liberada_em`). Operacional, e é a que nasce FECHADA.
  *
  * 🔴 O segundo gate existe porque o produto ainda não sustenta autoatendimento, e isso é medido,
@@ -52,7 +55,9 @@ final class AcessoApi
             return self::BLOQUEIO_PLANO;
         }
 
-        if (! app(EntitlementService::class)->can($dono, 'api_tokens') && ! self::emPiloto($conta)) {
+        if (! app(EntitlementService::class)->can($dono, 'api_tokens')
+            && ! self::emPiloto($conta)
+            && ! self::depositoAbre($dono)) {
             return self::BLOQUEIO_PLANO;
         }
 
@@ -77,6 +82,28 @@ final class AcessoApi
         return is_string($ate) && $ate !== '' && now('America/Sao_Paulo')->toDateString() <= $ate;
     }
 
+    /** O depósito acumulado do dono alcança `api.deposito_minimo`. Mínimo `0` desliga o caminho. */
+    public static function depositoAbre(User $dono): bool
+    {
+        $minimo = (float) config('api.deposito_minimo', 500);
+
+        return $minimo > 0 && self::depositado($dono) >= $minimo;
+    }
+
+    /**
+     * Quanto o DONO depositou de verdade: compras confirmadas (`purchase`) menos o que o Mercado
+     * Pago estornou (`purchase_refund`, gravado negativo). A régua é a de
+     * `PricingCatalogService::userHasFirstPurchase` — trial, bônus e crédito manual não entram,
+     * senão uma cortesia abriria a porta que cobra.
+     */
+    public static function depositado(User $dono): float
+    {
+        return round((float) SaldoTransacao::query()
+            ->where('user_id', $dono->id)
+            ->whereIn('type', ['purchase', 'purchase_refund'])
+            ->sum('amount'), 2);
+    }
+
     public static function liberado(?Account $conta): bool
     {
         return self::bloqueio($conta) === null;
@@ -90,7 +117,10 @@ final class AcessoApi
     public static function mensagem(?string $bloqueio): string
     {
         return match ($bloqueio) {
-            self::BLOQUEIO_PLANO => 'Tokens de API exigem trial Corporativo vigente ou assinatura ativa do plano Profissional ou superior.',
+            self::BLOQUEIO_PLANO => (float) config('api.deposito_minimo', 500) > 0
+                ? 'A API exige assinatura ativa do plano Profissional ou superior, trial vigente ou R$ '
+                    .number_format((float) config('api.deposito_minimo', 500), 2, ',', '.').' em depósitos de saldo na conta.'
+                : 'A API exige assinatura ativa do plano Profissional ou superior ou trial vigente.',
             self::BLOQUEIO_LIBERACAO => 'O acesso à API está em liberação assistida: cada conta é habilitada individualmente pela nossa operação. Fale com o suporte para entrar na fila — a assinatura já está em dia.',
             default => '',
         };
