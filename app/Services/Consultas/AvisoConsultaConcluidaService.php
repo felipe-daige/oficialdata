@@ -51,7 +51,12 @@ class AvisoConsultaConcluidaService
     {
         try {
             // Relatório: cada etapa é um lote, e quem avisa é o pedido — não um e-mail por etapa.
-            if ($lote === null || in_array($lote->origem, [ConsultaLote::ORIGEM_API, ConsultaLote::ORIGEM_RELATORIO], true)) {
+            if ($lote === null || in_array($lote->origem, [
+                ConsultaLote::ORIGEM_API,
+                ConsultaLote::ORIGEM_RELATORIO,
+                // Renovação automática avisa no resumo do dia, não lote a lote.
+                \App\Support\TelaOrigemConsulta::RENOVACAO_CERTIDAO,
+            ], true)) {
                 return;
             }
 

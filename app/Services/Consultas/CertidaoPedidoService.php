@@ -1522,6 +1522,12 @@ class CertidaoPedidoService
      */
     private function notificarLoteSeCompleto(CertidaoPedido $pedido): void
     {
+        // Renovação automática não avisa certidão a certidão: a conclusão vira `certidao_renovada`
+        // (pelo CertidaoRegistro) e sai no resumo do dia, num e-mail só.
+        if (\App\Support\Monitoramento\RenovacaoCertidao::loteEhRenovacao($pedido->consulta_lote_id)) {
+            return;
+        }
+
         $loteId = $pedido->consulta_lote_id;
 
         if ($loteId === null || CertidaoPedido::where('consulta_lote_id', $loteId)->count() <= 1) {

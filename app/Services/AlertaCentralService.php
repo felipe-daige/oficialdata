@@ -1063,12 +1063,18 @@ class AlertaCentralService
             ])
             ->get();
 
+        $renovando = $this->renovacoesAtivas($userId);
         $alvos = [];
         foreach ($scores as $s) {
+            $ref = $s->participante_id ? 'participante:'.$s->participante_id : 'cliente:'.$s->cliente_id;
             $vencendo = [];
             foreach (self::CERTIDOES_MAP as $categoria => $m) {
                 // Só certidões REGULARES (subscore 0). Irregular/positiva vai pra certidao_positiva.
                 if ((int) ($s->{$m['score']} ?? 0) !== 0) {
+                    continue;
+                }
+                // Renovação ativa de qualquer chave desta certidão (fgts tem duas) cala o aviso.
+                if (array_intersect($m['chaves'], array_keys($renovando[$ref] ?? [])) !== []) {
                     continue;
                 }
                 $validade = $this->dataValidadeCertidao($s->dados_consultados, $m['chaves']);
@@ -1131,6 +1137,30 @@ class AlertaCentralService
         }
 
         return $alvos;
+    }
+
+    /**
+     * "participante:ID" => [tipo => true] das renovações ATIVAS: certidão que vai ser renovada
+     * sozinha não recebe "vence em 15/7/1" — o cliente pediu para não ser avisado, e sim renovado.
+     * Pausada ou cancelada sai daqui, e o alerta de vencimento volta a valer.
+     *
+     * @return array<string, array<string, true>>
+     */
+    private function renovacoesAtivas(int $userId): array
+    {
+        $ativas = [];
+        \App\Models\MonitoramentoAssinatura::where('user_id', $userId)
+            ->where('modo', \App\Models\MonitoramentoAssinatura::MODO_VENCIMENTO)
+            ->where('status', 'ativo')
+            ->get()
+            ->each(function ($a) use (&$ativas) {
+                $ref = $a->cliente_id ? 'cliente:'.$a->cliente_id : 'participante:'.$a->participante_id;
+                foreach ($a->fontesSelecionadas() as $tipo) {
+                    $ativas[$ref][$tipo] = true;
+                }
+            });
+
+        return $ativas;
     }
 
     /**
@@ -1304,8 +1334,14 @@ class AlertaCentralService
             ->with(['participante:id,razao_social,documento,cliente_id', 'cliente:id,razao_social,nome,documento'])
             ->get();
 
+        $renovando = $this->renovacoesAtivas($userId);
         $itens = [];
         foreach ($certidoes as $certidao) {
+            $ref = $certidao->alvo_tipo === 'cliente' ? 'cliente:'.$certidao->cliente_id : 'participante:'.$certidao->participante_id;
+            if (isset($renovando[$ref][$certidao->tipo])) {
+                continue;
+            }
+
             $dias = (int) $hoje->diffInDays($certidao->valida_ate->startOfDay(), false);
             $faixa = $this->faixaDe($dias, $faixas, $faixasPos);
 

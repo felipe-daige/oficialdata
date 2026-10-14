@@ -47,6 +47,12 @@ class FinalizarCicloMonitoramento
             proximaValidade: null,
         );
 
+        // Renovação de certidão avisa pelo `certidao_renovada` (resumo das 18h). Avaliar mudança
+        // aqui mandaria "situação melhorou/piorou" na hora, pelo mesmo resultado.
+        if ($consulta->assinatura?->ehRenovacao()) {
+            return;
+        }
+
         $this->avaliar->execute($consulta->fresh());
     }
 }
