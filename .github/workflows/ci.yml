@@ -30,16 +30,24 @@ permissions:
   contents: read
 
 jobs:
-  guarda:
-    name: Guarda (helpers globais de teste)
+  # Guarda, Pint e robôs num job SÓ, em passos que rodam todos mesmo quando um falha
+  # (`!cancelled()`); o job sai vermelho se qualquer passo falhou. Era um job para cada, e com
+  # um runner só a corrida da criação cancelava um deles: os 5 jobs nascem no mesmo segundo, o
+  # GitHub entrega dois ao runner livre, ele aceita um e o outro expira em ~5 min ("not acquired
+  # by Runner of type self-hosted even after multiple attempts") — rpa-onr no run 38488232917 e
+  # telegram no 38500797013. Um job por vez não tem corrida, e poupa ~1 min de troca entre jobs.
+  rapidos:
+    name: Rápidos (guarda, Pint, robôs)
     runs-on: [self-hosted, oficialdata-ci]
-    timeout-minutes: 5
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       # Helper de Pest é função GLOBAL: dois arquivos declarando o mesmo nome derrubam a suíte
       # INTEIRA no carregamento ("Cannot redeclare"), antes de qualquer teste rodar. Foi o estado
       # de 12/10/2026 a 13/10/2026 (loteComResultado).
-      - name: Nenhuma função global declarada duas vezes em tests/
+      - name: Guarda — nenhuma função global declarada duas vezes em tests/
         run: |
           dup=$(grep -rhoP '^function\s+\K[A-Za-z_][A-Za-z0-9_]*' tests --include=*.php | sort | uniq -d)
           if [ -n "$dup" ]; then
@@ -48,18 +56,11 @@ jobs:
             done
             exit 1
           fi
-
-  pint:
-    name: Pint (arquivos PHP alterados)
-    runs-on: [self-hosted, oficialdata-ci]
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
       - name: composer install
+        if: ${{ !cancelled() }}
         run: composer install --no-interaction --no-progress --prefer-dist
-      - name: pint --test nos alterados
+      - name: Pint — arquivos PHP alterados
+        if: ${{ !cancelled() }}
         env:
           ANTES: ${{ github.event.before }}
         run: |
@@ -73,15 +74,43 @@ jobs:
           echo "Arquivos PHP alterados desde $mb: $(wc -l < /tmp/alterados.txt)"
           if [ ! -s /tmp/alterados.txt ]; then echo "nada a conferir"; exit 0; fi
           xargs -a /tmp/alterados.txt ./vendor/bin/pint --test
+      # Robôs: cada nó num diretório próprio em /tmp/no. rpa-onr é DELTA sobre a imagem do rpa (os
+      # testes importam ../src/erros.js, que só existe em docker/rpa/src) — monta a mesma
+      # sobreposição que o Dockerfile dele faz. Testes que abrem navegador leem RPA_CHROMIUM.
+      # Falha conhecida (linha de base de 13/10/2026), pulada pelo NOME para não esconder outras:
+      #   rpa · govbr-sonda.test.js "leitura que nao volta vira a reserva no teto" — o laço do
+      #   teste termina antes da promessa (timer do comTeto não segura o event loop).
+      - name: Robô rpa
+        if: ${{ !cancelled() }}
+        env:
+          RPA_CHROMIUM: /usr/bin/chromium
+        run: |
+          rm -rf /tmp/no && mkdir -p /tmp/no && cp -a docker/rpa/. /tmp/no/ && cd /tmp/no
+          npm install --no-audit --no-fund --ignore-scripts --no-package-lock
+          node --test --test-skip-pattern="leitura que nao volta vira a reserva no teto" "testes/*.test.js"
+      - name: Robô rpa-onr
+        if: ${{ !cancelled() }}
+        env:
+          RPA_CHROMIUM: /usr/bin/chromium
+        run: |
+          rm -rf /tmp/no && mkdir -p /tmp/no
+          cp -a docker/rpa/. /tmp/no/ && rm -rf /tmp/no/testes && cp -a docker/rpa-onr/. /tmp/no/ && cd /tmp/no
+          npm install --no-audit --no-fund --ignore-scripts --no-package-lock
+          node --test "testes/*.test.js"
+      - name: Robô telegram
+        if: ${{ !cancelled() }}
+        run: |
+          rm -rf /tmp/no && mkdir -p /tmp/no && cp -a docker/telegram/. /tmp/no/ && cd /tmp/no
+          npm install --no-audit --no-fund --ignore-scripts --no-package-lock
+          node --test "testes/*.test.js"
 
   pest:
     name: Pest (suíte completa)
     runs-on: [self-hosted, oficialdata-ci]
-    # POR ÚLTIMO: o runner é um só e o Pest o ocupa ~45 min. Job rápido que ficasse na fila atrás
-    # dele estourava a espera do GitHub ("not acquired by Runner ... after multiple attempts") e
-    # saía cancelado — foi o rpa-onr na 1ª execução real (run 38488232917, 14/10/2026).
-    # `!cancelled()`: roda mesmo com Pint ou Node vermelhos; só não roda se o run foi cancelado.
-    needs: [guarda, pint, node]
+    # Depois dos rápidos: assim só existe um job por vez no runner único (ver o comentário do job
+    # `rapidos`). `!cancelled()`: roda mesmo com os rápidos vermelhos; só não roda se o run foi
+    # cancelado.
+    needs: [rapidos]
     if: ${{ !cancelled() }}
     timeout-minutes: 120
     env:
@@ -145,41 +174,3 @@ jobs:
             storage/logs/falhas-atuais.txt
           retention-days: 7
           if-no-files-found: ignore
-
-  node:
-    name: Node (robôs) — ${{ matrix.no }}
-    runs-on: [self-hosted, oficialdata-ci]
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        no: [rpa, rpa-onr, telegram]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # rpa-onr é DELTA sobre a imagem do rpa (os testes importam ../src/erros.js, que só existe
-      # em docker/rpa/src): monta a mesma sobreposição que o Dockerfile dele faz.
-      - name: monta o diretório do nó
-        run: |
-          rm -rf /tmp/no && mkdir -p /tmp/no
-          case "${{ matrix.no }}" in
-            rpa-onr) cp -a docker/rpa/. /tmp/no/ && rm -rf /tmp/no/testes && cp -a docker/rpa-onr/. /tmp/no/ ;;
-            *)       cp -a "docker/${{ matrix.no }}/." /tmp/no/ ;;
-          esac
-      - name: npm install
-        working-directory: /tmp/no
-        run: npm install --no-audit --no-fund --ignore-scripts --no-package-lock
-      - name: node --test
-        working-directory: /tmp/no
-        env:
-          RPA_CHROMIUM: /usr/bin/chromium
-        # Falha conhecida (linha de base de 13/10/2026), pulada pelo NOME para não esconder outras:
-        #   rpa · govbr-sonda.test.js "leitura que nao volta vira a reserva no teto" — o laço do
-        #   teste termina antes da promessa (timer do comTeto não segura o event loop).
-        run: |
-          pular=""
-          [ "${{ matrix.no }}" = rpa ] && pular="leitura que nao volta vira a reserva no teto"
-          if [ -n "$pular" ]; then
-            node --test --test-skip-pattern="$pular" "testes/*.test.js"
-          else
-            node --test "testes/*.test.js"
-          fi
