@@ -26,8 +26,80 @@ class FranquiaCota
             EixoFranquia::CONSULTAS => $this->ent->consultasInclusasMes($user),
             EixoFranquia::CERTIDOES => $this->ent->certidoesInclusasMes($user),
             EixoFranquia::PROTESTO_DIVIDA => $this->ent->protestoDividaInclusoMes($user),
+            EixoFranquia::LOCALIZACAO => $this->ent->localizacaoInclusasMes($user),
+            EixoFranquia::CREDITO => $this->ent->creditoInclusasMes($user),
             default => null,
         };
+    }
+
+    /** Unidades livres agora. Localização ilimitada = o que sobra do teto do DIA (São Paulo). */
+    public function restante(User $user, string $eixo): int
+    {
+        $conta = $user->accountOwner()->ownedAccount;
+        if ($conta === null) {
+            return 0;
+        }
+        if ($eixo === EixoFranquia::LOCALIZACAO && $this->ent->localizacaoIlimitada($user)) {
+            $teto = (int) ($this->ent->localizacaoTetoDia($user) ?? 0);
+
+            return max(0, $teto - $this->usado($conta->id, $eixo, self::inicioDoDia()));
+        }
+        $limite = $this->limite($user, $eixo);
+
+        return $limite === null ? 0 : max(0, $limite - $this->usado($conta->id, $eixo, self::inicioDoCiclo($user->accountOwner())));
+    }
+
+    /** O Ilimitado bateu o uso justo do dia? Falso para qualquer outro plano. */
+    public function usoJustoEsgotado(User $user): bool
+    {
+        return $this->ent->localizacaoIlimitada($user) && $this->restante($user, EixoFranquia::LOCALIZACAO) === 0;
+    }
+
+    /** Meia-noite de HOJE em São Paulo, em UTC — o ledger grava `now()` do Laravel (UTC). */
+    public static function inicioDoDia(): CarbonInterface
+    {
+        return now('America/Sao_Paulo')->startOfDay()->utc();
+    }
+
+    /**
+     * Reserva UMA célula fora de lote (tela de investigação). Devolve o id da linha do ledger para
+     * o estorno, ou `null` quando a célula não cabe em cota nenhuma.
+     */
+    public function reservarUma(User $user, string $fonte, string $alvo, ?int $loteId = null): ?int
+    {
+        $conta = $user->accountOwner()->ownedAccount;
+        if ($conta === null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($user, $conta, $fonte, $alvo, $loteId) {
+            Account::whereKey($conta->id)->lockForUpdate()->first();
+            [$ordinarias, $investigativo] = $this->modos($user);
+            $eixo = EixoFranquia::de($fonte, $ordinarias, $investigativo);
+            $unidades = EixoFranquia::unidades($fonte, $ordinarias, $investigativo);
+            if ($eixo === null || $this->restante($user, $eixo) < $unidades) {
+                return null;
+            }
+
+            return FranquiaConsumoRegistro::create([
+                'account_id' => $conta->id, 'eixo' => $eixo, 'unidades' => $unidades,
+                'fonte_chave' => $fonte, 'alvo_chave' => mb_substr($alvo, 0, 120),
+                'consulta_lote_id' => $loteId, 'created_at' => now(),
+            ])->id;
+        });
+    }
+
+    public function estornarRegistro(?int $id): void
+    {
+        if ($id !== null) {
+            FranquiaConsumoRegistro::whereKey($id)->whereNull('estornado_em')->update(['estornado_em' => now()]);
+        }
+    }
+
+    /** @return array{0: bool, 1: bool} [escada ordinária, investigativo] */
+    private function modos(User $user): array
+    {
+        return [\App\Support\Planos\EscadaPlanos::ativa($user), \App\Support\Planos\EscadaPlanos::investigativo($user)];
     }
 
     public function usado(int $accountId, string $eixo, CarbonInterface $desde): int
@@ -46,23 +118,16 @@ class FranquiaCota
      */
     public function alocar(User $user, array $celulas): array
     {
-        $dono = $user->accountOwner();
-        $conta = $dono->ownedAccount;
-        $inicio = self::inicioDoCiclo($dono);
-
         $restante = [];
         foreach (EixoFranquia::TODOS as $eixo) {
-            $limite = $this->limite($user, $eixo);
-            $restante[$eixo] = $limite === null || $conta === null
-                ? 0
-                : max(0, $limite - $this->usado($conta->id, $eixo, $inicio));
+            $restante[$eixo] = $this->restante($user, $eixo);
         }
 
-        $ordinarias = \App\Support\Planos\EscadaPlanos::ativa($user);
+        [$ordinarias, $investigativo] = $this->modos($user);
         $resultado = [];
         foreach ($celulas as $celula) {
-            $eixo = EixoFranquia::de($celula['fonte'], $ordinarias);
-            $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias);
+            $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo);
+            $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
             $cabe = $eixo !== null && $restante[$eixo] >= $unidades;
 
             if ($cabe) {
@@ -89,18 +154,16 @@ class FranquiaCota
             // Reconfere SOB a trava: `alocar()` rodou antes, sem lock, e outro lote pode ter
             // gastado as últimas unidades no meio. O ledger nunca passa do limite; a célula que
             // perdeu a corrida já saiu a R$ 0 no preço (vazamento limitado, aceito — ver plano).
-            $inicio = self::inicioDoCiclo($user->accountOwner());
             $restante = [];
             foreach (EixoFranquia::TODOS as $eixo) {
-                $limite = $this->limite($user, $eixo);
-                $restante[$eixo] = $limite === null ? 0 : max(0, $limite - $this->usado($conta->id, $eixo, $inicio));
+                $restante[$eixo] = $this->restante($user, $eixo);
             }
 
-            $ordinarias = \App\Support\Planos\EscadaPlanos::ativa($user);
+            [$ordinarias, $investigativo] = $this->modos($user);
             $gravadas = 0;
             foreach ($cobertas as $celula) {
-                $eixo = EixoFranquia::de($celula['fonte'], $ordinarias);
-                $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias);
+                $eixo = EixoFranquia::de($celula['fonte'], $ordinarias, $investigativo);
+                $unidades = EixoFranquia::unidades($celula['fonte'], $ordinarias, $investigativo);
                 if ($eixo === null || $restante[$eixo] < $unidades) {
                     continue;
                 }
@@ -109,8 +172,8 @@ class FranquiaCota
 
                 FranquiaConsumoRegistro::create([
                     'account_id' => $conta->id,
-                    'eixo' => EixoFranquia::de($celula['fonte'], $ordinarias),
-                    'unidades' => EixoFranquia::unidades($celula['fonte'], $ordinarias),
+                    'eixo' => $eixo,
+                    'unidades' => $unidades,
                     'fonte_chave' => $celula['fonte'],
                     'alvo_chave' => $celula['alvo'],
                     'consulta_lote_id' => $loteId ?: null,

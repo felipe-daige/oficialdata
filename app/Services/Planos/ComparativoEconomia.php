@@ -112,7 +112,13 @@ class ComparativoEconomia
             EixoFranquia::CONSULTAS => (int) ($caps['consultas_inclusas_mes'] ?? 0),
             EixoFranquia::CERTIDOES => (int) ($caps['certidoes_inclusas_mes'] ?? 0),
             EixoFranquia::PROTESTO_DIVIDA => (int) ($caps['protesto_divida_inclusas_mes'] ?? 0),
+            // Investigativos (2026-10-14): no mês, o Ilimitado rende no máximo o uso justo × 30.
+            EixoFranquia::LOCALIZACAO => ($caps['localizacao_ilimitada'] ?? false)
+                ? (int) ($caps['localizacao_teto_dia'] ?? 0) * 30
+                : (int) ($caps['localizacao_inclusas_mes'] ?? 0),
+            EixoFranquia::CREDITO => (int) ($caps['credito_inclusas_mes'] ?? 0),
         ];
+        $investigativo = ($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
         $inclusas = (array) ($caps['fontes_inclusas'] ?? []);
         $total = 0.0;
 
@@ -120,8 +126,8 @@ class ComparativoEconomia
             if (in_array($chave, $inclusas, true)) {
                 continue;
             }
-            $eixo = EixoFranquia::de($chave, (bool) ($caps['escada_ordinarias'] ?? false));
-            $unidades = EixoFranquia::unidades($chave, (bool) ($caps['escada_ordinarias'] ?? false));
+            $eixo = EixoFranquia::de($chave, (bool) ($caps['escada_ordinarias'] ?? false), $investigativo);
+            $unidades = EixoFranquia::unidades($chave, (bool) ($caps['escada_ordinarias'] ?? false), $investigativo);
             for ($i = 0; $i < $n; $i++) {
                 if ($eixo !== null && $restante[$eixo] >= $unidades) {
                     $restante[$eixo] -= $unidades;

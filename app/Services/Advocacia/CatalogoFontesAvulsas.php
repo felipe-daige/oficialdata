@@ -557,9 +557,9 @@ class CatalogoFontesAvulsas
                     // `peso_label` fica NULO no peso 1 de propósito — é a esmagadora maioria do
                     // catálogo, e um rótulo "consome 1" em cada card seria ruído que ensina o
                     // usuário a ignorar justamente o aviso que importa.
-                    'peso' => $peso = \App\Support\Consultas\EixoFranquia::unidades($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true)),
+                    'peso' => $peso = \App\Support\Consultas\EixoFranquia::unidades($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true), (($this->capsPara($userId)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO)),
                     // Fonte fora das duas cotas (repasse, sensível) não consome franquia nenhuma.
-                    'peso_label' => $peso > 1 && \App\Support\Consultas\EixoFranquia::de($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true)) !== null
+                    'peso_label' => $peso > 1 && \App\Support\Consultas\EixoFranquia::de($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true), (($this->capsPara($userId)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO)) !== null
                         ? "Consome {$peso} consultas da franquia" : null,
                     // Percentual DERIVADO da razão preco/preco_cheio (não do `desconto_pct` bruto):
                     // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do

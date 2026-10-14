@@ -29,14 +29,31 @@ final class EixoFranquia
      */
     public const PROTESTO_DIVIDA = 'protesto_divida';
 
+    /** Planos investigativos (2026-10-14): as 5 fontes de localização (`planos.fontes_localizacao`). */
+    public const LOCALIZACAO = 'localizacao';
+
+    /** Planos investigativos (2026-10-14): fontes de etapa `credito` (score, Quod, renda). */
+    public const CREDITO = 'credito';
+
     /** Todos os eixos com cota, na ordem em que a tela os mostra. */
-    public const TODOS = [self::CONSULTAS, self::CERTIDOES, self::PROTESTO_DIVIDA];
+    public const TODOS = [self::CONSULTAS, self::CERTIDOES, self::PROTESTO_DIVIDA, self::LOCALIZACAO, self::CREDITO];
 
     /** Teto de custo (R$) para uma certidão contar no eixo de certidões. */
     public const CUSTO_MAX_CERTIDAO = 0.05;
 
-    public static function de(string $chave, bool $ordinarias = false): ?string
+    public static function de(string $chave, bool $ordinarias = false, bool $investigativo = false): ?string
     {
+        // Investigativo (2026-10-14): só localização e crédito têm cota; o resto é avulso com o
+        // desconto do plano. Vem antes da regra "sensível → null" de propósito: a cota de
+        // localização É o produto deste plano.
+        if ($investigativo) {
+            if (in_array($chave, (array) config('planos.fontes_localizacao', []), true)) {
+                return self::LOCALIZACAO;
+            }
+
+            return config("consultas.fonte_etapa.{$chave}") === 'credito' ? self::CREDITO : null;
+        }
+
         if ($ordinarias) {
             return \App\Support\Planos\EscadaPlanos::ordinaria($chave) ? self::CONSULTAS : null;
         }
@@ -71,9 +88,9 @@ final class EixoFranquia
      * a certidão cara) usa o peso por custo. Fora de eixo devolve o peso também — ninguém reserva
      * célula sem eixo.
      */
-    public static function unidades(string $chave, bool $ordinarias = false): int
+    public static function unidades(string $chave, bool $ordinarias = false, bool $investigativo = false): int
     {
-        if ($ordinarias) {
+        if ($ordinarias || $investigativo) {
             return 1;
         }
 

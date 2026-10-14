@@ -1,9 +1,13 @@
 <?php
 
 use App\Models\Account;
+use App\Models\FranquiaConsumoRegistro;
 use App\Models\User;
+use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
+use App\Support\Consultas\EixoFranquia;
 use App\Support\Planos\EscadaPlanos;
+use Illuminate\Support\Carbon;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -48,4 +52,65 @@ test('jurídico, Gratuito e trial manual não ganham cota investigativa', functi
     $trial->forceFill(['trial_used' => true, 'trial_started_at' => now(), 'trial_expires_at' => now()->addDays(7), 'trial_source' => 'trial_empresarial_admin'])->save();
     expect($ent->localizacaoInclusasMes($trial->fresh()))->toBeNull()
         ->and(EscadaPlanos::investigativo($trial->fresh()))->toBeFalse();
+});
+
+test('localização e crédito caem nos eixos próprios só no investigativo', function () {
+    expect(EixoFranquia::de('investigativa_cpf', false, true))->toBe(EixoFranquia::LOCALIZACAO)
+        ->and(EixoFranquia::de('confirmacao_veicular', false, true))->toBe(EixoFranquia::LOCALIZACAO)
+        ->and(EixoFranquia::de('credito_score_pf', false, true))->toBe(EixoFranquia::CREDITO)
+        ->and(EixoFranquia::de('cnd_federal', false, true))->toBeNull()
+        ->and(EixoFranquia::unidades('investigativa_cpf', false, true))->toBe(1)
+        // Jurídico continua como antes.
+        ->and(EixoFranquia::de('investigativa_cpf', true))->toBe(EixoFranquia::CONSULTAS)
+        ->and(EixoFranquia::de('credito_score_pf', false))->toBeNull();
+});
+
+test('a cota de 50 cobre 50 localizações e 3 créditos, e não mais', function () {
+    $u = contaInvestigativa('investigacao_50');
+    $cota = app(FranquiaCota::class);
+    $celulas = [];
+    for ($i = 0; $i < 51; $i++) {
+        $celulas[] = ['alvo' => 'cpf'.$i, 'fonte' => 'investigativa_cpf'];
+    }
+    for ($i = 0; $i < 4; $i++) {
+        $celulas[] = ['alvo' => 'cpf'.$i, 'fonte' => 'credito_score_pf'];
+    }
+    $alocado = $cota->alocar($u, $celulas);
+
+    expect(collect($alocado)->filter(fn ($v, $k) => str_ends_with($k, '|investigativa_cpf') && $v)->count())->toBe(50)
+        ->and(collect($alocado)->filter(fn ($v, $k) => str_ends_with($k, '|credito_score_pf') && $v)->count())->toBe(3)
+        ->and($cota->usoJustoEsgotado($u))->toBeFalse();
+});
+
+test('ilimitado: 50 por dia, a 51ª é recusada, e a virada é meia-noite de São Paulo', function () {
+    Carbon::setTestNow(Carbon::parse('2026-10-14 23:30:00', 'America/Sao_Paulo')->utc());
+    $u = contaInvestigativa('investigacao_ilimitado');
+    $cota = app(FranquiaCota::class);
+
+    for ($i = 0; $i < 50; $i++) {
+        expect($cota->reservarUma($u, 'investigativa_cpf', 'cpf'.$i))->not->toBeNull();
+    }
+    expect($cota->reservarUma($u, 'investigativa_cpf', 'cpf50'))->toBeNull()
+        ->and($cota->usoJustoEsgotado($u))->toBeTrue();
+
+    // 02:59 UTC do dia 15 ainda é dia 14 em São Paulo: continua esgotado.
+    Carbon::setTestNow(Carbon::parse('2026-10-14 23:59:00', 'America/Sao_Paulo')->utc());
+    expect($cota->usoJustoEsgotado($u))->toBeTrue();
+
+    Carbon::setTestNow(Carbon::parse('2026-10-15 00:01:00', 'America/Sao_Paulo')->utc());
+    expect($cota->usoJustoEsgotado($u))->toBeFalse()
+        ->and($cota->reservarUma($u, 'investigativa_cpf', 'cpf51'))->not->toBeNull();
+    Carbon::setTestNow();
+});
+
+test('estornar uma reserva devolve a unidade', function () {
+    $u = contaInvestigativa('investigacao_50');
+    $cota = app(FranquiaCota::class);
+    $id = $cota->reservarUma($u, 'titular_email', 'email:x');
+    expect($cota->restante($u, EixoFranquia::LOCALIZACAO))->toBe(49);
+
+    $cota->estornarRegistro($id);
+    expect(FranquiaConsumoRegistro::find($id)->estornado_em)->not->toBeNull()
+        ->and($cota->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
+    $cota->estornarRegistro(null); // no-op
 });
