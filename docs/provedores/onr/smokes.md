@@ -455,3 +455,13 @@ revogado ao fim.
 
 Acumulado da frente: **R$ 19,26 no ONR** (9,45 + 9,81) + dois captchas.
 
+## 2026-10-14 — recarga de R$ 50 e revalidação local da API
+
+Felipe informou depósito adicional de R$ 50 e autorizou atualizar o saldo no sistema administrativo. Duas leituras gratuitas do portal via `SaldoOnr::noPortal(true, 45)` confirmaram conta `pj-a1`, saldo total **R$ 78,20** e reserva **R$ 0,00**. A leitura usada no registro foi às **19h52min49s BRT**; a recarga corresponde ao saldo estimado anterior R$ 28,20 mais R$ 50.
+
+`SaldoProvedorService::registrarMarco` criou `provedor_saldos` **#15**, tipo `recarga`, saldo total R$ 78,20, operador administrativo #1 e observação da autorização e valor depositado. O painel `/app/admin/provedores` usa esse marco: saldo exibido R$ 78,20, `baixo=false`; estimativa após cache também R$ 78,20, com nenhum custo posterior ao marco no instante conferido. Não foi somado o depósito à estimativa antiga negativa nem gravado R$ 50 como saldo total. Recibo privado: `assets-privados/operacao/onr/recarga-50-2026-10-14.json`.
+
+Conta José **#86**: `AcessoApi::liberado=true`, piloto até **28/10/2026**, saldo da plataforma **R$ 41,03**, nenhum token emitido. Visualização é integrável em beta, fonte pronta sem pausa, protocolo próprio ligado, `worker-api` ativo e fila API vazia no instante conferido. O cliente precisa emitir seu token com escopo `consultas:visualizacao-matricula`; nenhum token criado nesta conferência.
+
+Revalidação **local** dos controllers do lote **945**, com identidade em memória: acompanhamento HTTP/code 200 e `documento_url` presente; download HTTP 200 `application/pdf`, arquivo privado existente, cabeçalho `%PDF-`, **567.833 bytes**. Isso revalida a leitura/entrega do pedido já pago, sem repetir o POST nem fazer nova homologação de emissão. A prova HTTP autenticada ponta a ponta permanece na entrada anterior. Evidência: `assets-privados/operacao/onr/visualizacao-api-conferencia-2026-10-14.json`. Gasto desta conferência **R$ 0,00**; nenhum solver, nova consulta paga, token ou mensagem ao cliente.
+

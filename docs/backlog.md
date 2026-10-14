@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-14 — [ONR](provedores/onr/smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api): recarga R$ 50 conferida, saldo R$ 78,20 registrado no admin; API de visualização/entrega e acesso do José revalidados sem novo gasto, token ainda a emitir.
+
 - [x] 2026-10-14 — [API](plataforma/api/README.md#proposta-comercial-em-pdf): comando `api:proposta-pdf` e proposta José Vitor concluídos, dados atuais do sistema, seis páginas revisadas e cinco testes aprovados; sem consulta paga ou envio.
 
 - [x] 2026-10-14 — [ONR](provedores/onr/README.md): taxas reajustadas — tela 15/20/25 → 30/30/40, API 5/10/15 → 10/15/20; pilotos de API seguem 5/10/15 até o fim (`api.onr_taxas_piloto`).

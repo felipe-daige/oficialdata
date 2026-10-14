@@ -80,6 +80,8 @@ tags: [api, integracao, catalogo, produto, indice]
 
 ## Proposta comercial em PDF
 
+- [x] 14/10/2026, 19h52 BRT: visualização liberada para José (conta #86, piloto até 28/10), saldo cliente R$ 41,03, sem token ainda. Conta ONR `pj-a1` recarregada em R$ 50, saldo real R$ 78,20 e marco admin #15 atualizado. Entrega do lote 945 revalidada por leitura local; [prova e limites](../../provedores/onr/smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api). O cliente deve emitir token com escopo `consultas:visualizacao-matricula`; nenhuma nova consulta paga ou credencial criada.
+
 - [x] `api:proposta-pdf --para="José Vitor" --teste-ate=2026-10-28` gera a proposta com dados locais, sem consulta externa ou cobrança. `--saida=` permite escolher o arquivo; padrão em `storage/app/propostas-api/` dentro do container.
 - [x] Serviço `app/Services/Api/PropostaApiPdf.php` e view `resources/views/api_docs/proposta-pdf.blade.php`: preços padrão do canal API por UF, taxas de pilotos vigentes, seis planos jurídicos públicos, acesso, limites e certidões selecionáveis na plataforma. O orçamento da conta é a referência final; a data no PDF não concede acesso.
 - [x] Certidões preservam PF/PJ, grau/sistema e recorte por comarca, excluindo fontes não selecionáveis; a lista não promete homologação integral. São serviços da plataforma, sem endpoint de execução por API. Empresarial é oferta negociada: o card sintético não determina o acesso efetivo da conta.

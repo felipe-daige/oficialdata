@@ -138,6 +138,9 @@ têm a mesma proteção.
 
 ## Próximos passos e manutenção
 
+- [x] 14/10/2026, 19h52 BRT: recarga de R$ 50 informada pelo Felipe conferida na conta `pj-a1`; saldo real R$ 78,20, reserva R$ 0,00. Marco administrativo #15 (`recarga`) grava o saldo total conferido, com observação do depósito; `/app/admin/provedores` lê o mesmo marco após expirar o cache. Provas e limites no [ledger](smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api).
+- [x] Visualização por API: lote 945 já entregue; acompanhamento e download revalidados por leitura local sem nova emissão. Conta José #86 liberada em piloto até 28/10, fonte disponível e worker ativo; token ainda não emitido pelo cliente.
+
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [x] Visualização: parser, download com prova/sha256 e reconciliação homologados com pedido já pago (lote 901), R$ 0.
 - [x] Pedido próprio implementado com portões fechados e testes de dinheiro com fakes.
@@ -152,6 +155,8 @@ têm a mesma proteção.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-14 — [x] Recarga adicional de R$ 50 conferida no portal (saldo R$ 78,20) e registrada no admin #15; acesso do José e entrega do lote 945 revalidados por leitura, sem novo pedido pago.
 
 - 2026-10-13 — F4 entregue desligada: assistente de pedido do RI Digital medido até a confirmação (R$ 0; o par pago Saldo de Créditos + Concluir não é medível sem gastar), robô e Laravel com intenção durável, limite vigiado (1 pedido), aviso à equipe e reconciliação pela listagem do dia. Preparo real em Dourados (R$ 57,57, créditos não cobrem) e Jaraguá do Sul (R$ 34,65). Conta ONR com R$ 38,01.
 
