@@ -129,6 +129,7 @@
             'resumo' => null,
             'certidoes' => [],
             'ocultarComprovantes' => true,
+            'renovacao' => $renovacao ?? [],
             'cabecalho' => [
                 'razao' => $resultado['razao_social'] ?? null,
                 'documento' => $resultado['documento_formatado'] ?? null,

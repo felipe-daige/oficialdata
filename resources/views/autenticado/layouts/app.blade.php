@@ -64,6 +64,11 @@
          chega também por HTML via AJAX (perfil, clearance, nota EFD), onde script de view não roda.
          Spec: docs/produtos/monitoramento-processos/monitorar-a-partir-do-card.md --}}
     <script src="{{ asset('js/monitorar-do-card.js') }}?v={{ filemtime(public_path('js/monitorar-do-card.js')) }}"></script>
+    @if(config('certidoes.renovacao.habilitada'))
+        {{-- Renovação automática de certidão: modal e liga/desliga, global pelo mesmo motivo do
+             monitorar-do-card.js. docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md --}}
+        <script src="{{ asset('js/renovacao-certidao.js') }}?v={{ filemtime(public_path('js/renovacao-certidao.js')) }}"></script>
+    @endif
     {{-- Leitura da matrícula por IA: botão e polling do card. No LAYOUT pelo mesmo motivo do
          `monitorar-do-card.js` — o card chega por HTML via AJAX. docs/produtos/leitura-matricula.md --}}
     <script src="{{ asset('js/leitura-matricula.js') }}?v={{ filemtime(public_path('js/leitura-matricula.js')) }}"></script>

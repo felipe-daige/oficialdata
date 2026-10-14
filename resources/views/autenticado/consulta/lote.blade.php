@@ -653,12 +653,19 @@
                         @include('autenticado.consulta.partials._resultado-exportar')
                     </div>
 
+                    @php
+                        // Renovação automática: estado de cada certidão dos alvos DESTA página, em 2 queries.
+                        $renovacoes = config('certidoes.renovacao.habilitada')
+                            ? app(\App\Support\Monitoramento\RenovacaoCertidao::class)->estadosDoLote((int) auth()->id(), collect($resultados->items()))
+                            : [];
+                    @endphp
                     <div class="space-y-5" data-resultados-lista>
                         @foreach($resultados as $resultado)
                             @include('autenticado.consulta.partials._resultado-card', [
                                 'resultado' => $resultado,
                                 'indice' => $loop->index,
                                 'detalheAberto' => $autoAbrirDetalhe,
+                                'renovacao' => $renovacoes[! empty($resultado['participante_id']) ? 'participante:'.$resultado['participante_id'] : 'cliente:'.($resultado['cliente_id'] ?? 0)] ?? [],
                                 // Com vários alvos o status de cada um segue no cabeçalho da ficha,
                                 // que é o que permite comparar sem rolar as respostas inteiras.
                                 'exibirStatusResultado' => ! $alvoUnico,

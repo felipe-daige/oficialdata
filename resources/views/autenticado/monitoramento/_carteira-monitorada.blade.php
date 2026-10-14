@@ -87,7 +87,8 @@
                         fn (string $chave) => \App\Support\FrequenciaMonitoramento::DIAS[$chave] >= $freqMinDias,
                         ARRAY_FILTER_USE_KEY,
                     );
-                    $podeTrocarFrequencia = count($opcoesFrequencia) > 1;
+                    // Renovação de certidão segue a validade do documento, não uma frequência.
+                    $podeTrocarFrequencia = ($a['modo'] ?? 'frequencia') !== 'vencimento' && count($opcoesFrequencia) > 1;
                 @endphp
                 <article class="px-4 py-5 sm:px-5" data-mon-item data-mon-estado="{{ $filtro }}" data-mon-chave="{{ $chaveBusca }}"
                          data-monitoramento-ficha="{{ $a['id'] }}" data-mon-ativo="{{ $ativo ? '1' : '0' }}" data-mon-custo-mes="{{ $a['custo_mes'] }}"

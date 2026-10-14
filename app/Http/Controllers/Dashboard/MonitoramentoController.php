@@ -195,9 +195,12 @@ class MonitoramentoController extends Controller
                         $fontesPausadas,
                     ),
                     'frequencia' => $a->frequencia,
+                    'modo' => $a->modo,
                     // Nunca exponha o código técnico (`diario`, `semanal`...) na interface.
                     // O rótulo concorda com "Frequência" e mantém capitalização consistente.
-                    'frequencia_label' => FrequenciaMonitoramento::rotuloCadencia($a->frequencia),
+                    'frequencia_label' => $a->ehRenovacao()
+                        ? 'Renova antes de vencer'
+                        : FrequenciaMonitoramento::rotuloCadencia($a->frequencia),
                     // Piso de cadência DESTA assinatura: o cadastral gratuito é mensal e ponto;
                     // o pago responde ao teto do plano. Vai por linha (e não uma vez para a tela)
                     // porque a mesma conta pode ter uma assinatura gratuita e uma paga, e um
@@ -1165,6 +1168,13 @@ class MonitoramentoController extends Controller
             return response()->json([
                 'success' => false,
                 'error' => 'Este monitoramento foi cancelado. Contrate novamente para voltar a acompanhar.',
+            ], Response::HTTP_BAD_REQUEST);
+        }
+
+        if ($assinatura->ehRenovacao()) {
+            return response()->json([
+                'success' => false,
+                'error' => 'A renovação de certidão segue a validade do documento. Para mudar, desligue em Consultas, aba Vencimentos.',
             ], Response::HTTP_BAD_REQUEST);
         }
 

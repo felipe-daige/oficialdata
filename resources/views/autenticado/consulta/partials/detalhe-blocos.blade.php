@@ -10,6 +10,8 @@
     $blocos = $blocos ?? [];
     $resumo = $resumo ?? null;
     $certidoes = $certidoes ?? [];
+    // Renovação automática de certidão: [chave da fonte => estado]. Só a página do lote manda.
+    $renovacao = $renovacao ?? [];
     $cabecalho = $cabecalho ?? [];
     $monoLabels = ['Certidão nº', 'Emissão', 'Validade', 'Início de atividade', 'Capital social', 'UF', 'Telefone'];
     $cadastro = collect($blocos)->firstWhere('chave', 'cadastro');
@@ -554,6 +556,13 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                     <div class="consulta-fonte-leitura__resumo">
                                         @if(!empty($bloco['mensagem']))
                                             <p class="text-sm text-gray-600" style="line-height:1.5;overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($bloco['mensagem'], 160) }}</p>
+                                        @endif
+                                        {{-- Inelegível não aparece no card (spec): o motivo fica na aba Vencimentos. --}}
+                                        @php $rnc = $renovacao[$bloco['chave'] ?? ''] ?? null; @endphp
+                                        @if($rnc && ($rnc['elegivel'] || $rnc['ativa']))
+                                            <div class="mt-2">
+                                                @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $rnc])
+                                            </div>
                                         @endif
                                         @if(!empty($bloco['pede_entrada']))
                                             @php $pe = $bloco['pede_entrada']; $peId = 'pede-entrada-'.$pe['fonte'].'-'.$pe['alvo_id']; @endphp
