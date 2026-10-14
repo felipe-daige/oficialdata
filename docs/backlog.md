@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): TJGO e integrações em preparação sem preço publicado na lista/doc/PDF; apenas imóveis mantêm valores, cobrança preservada a pedido do Felipe.
+
 - [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): Criar/Gerenciar token destacado, acesso/preços/limites atuais e atalhos públicos diretos; testes e revisão desktop/celular claro/escuro com SPA aprovados.
 
 - [x] 2026-10-14 — [Planos investigativos](comercial/precos-planos/README.md#planos-investigativos--14102026): R$49/99/199, cotas e revisão independente concluídas, setas laterais/altura compartilhada; checkout testado com MP simulado, criação dos seis templates externos aguarda autorização.

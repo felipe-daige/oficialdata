@@ -137,6 +137,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-10-14 — [x] Preços indefinidos retirados da apresentação do TJGO e das APIs em preparação, incluindo fichas/doc pública e PDF; serviços de imóveis preservados. Escopo confirmado pelo Felipe: apenas apresentação, sem alterar cobrança. Oito testes e Chromium claro/escuro desktop/celular aprovados.
+
 - 2026-10-14 — [x] `/app/apis` destaca Criar/Gerenciar token, acesso por depósitos/piloto e limites atuais; preços da conta responsável e documentos desde, com atalhos diretos em `/apis` e na documentação pública. Testes de acesso e Chromium desktop/celular claro/escuro aprovados, incluindo SPA/Voltar; sem credencial ou consulta paga criada.
 
 - 2026-10-14 — [x] Proposta da API concluída com comando, dados do sistema e PDF José Vitor revisado em seis páginas; cinco testes (14 assertions) e Pint aprovados, sem chamadas externas, gasto ou envio. Relação de certidões usa disponibilidade comercial e preserva PF/PJ e comarca; Empresarial apresentado como acordo negociado.

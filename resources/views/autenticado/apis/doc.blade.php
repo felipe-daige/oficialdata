@@ -319,7 +319,7 @@
                         <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $limites['latencia_p50_s'] ? $limites['latencia_p50_s'].'s' : 'não medido' }}</p>
                     </div>
                     <div class="p-3 sm:p-4">
-                        <p class="text-base font-semibold text-gray-900">A partir de</p>
+                        <p class="text-base font-semibold text-gray-900">{{ $precosValidos !== [] ? 'A partir de' : 'Preço a definir' }}</p>
                         <p class="text-lg font-bold text-gray-900 mt-0.5">
                             {{ $precosValidos !== [] ? 'R$ '.number_format(min($precosValidos), 2, ',', '.') : '—' }}
                         </p>

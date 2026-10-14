@@ -60,10 +60,9 @@ tr { page-break-inside: avoid; }
 <p class="eyebrow">Tabela comercial · {{ $hoje }}</p>
 <h1>Consultas oficiais.<br>Preços para sua integração.</h1>
 <p class="lead">Preços e condições para conectar seu sistema às consultas da OficialData.</p>
-<div class="price-card">
-    <p><strong>Tarifa padrão das APIs de consulta</strong></p>
-    <p class="price">{{ $reais($tarifaApi) }} <small>por requisição de consulta</small></p>
-    <p class="apoio">Aplicável às fontes de tarifa fixa de canal. Fontes com preço específico estão identificadas na tabela. A integração depende da disponibilidade de cada API.</p>
+<div class="note">
+    <p><strong>Preços definidos para registro de imóveis.</strong></p>
+    <p class="apoio">TJGO e demais APIs em preparação ainda não têm preço comercial definido.</p>
 </div>
 <h2>serviço de registro de imóveis / serviço de registro de imóveis</h2>
 <p>Emolumento do cartório + custo de execução aplicável + taxa fixa por pedido.</p>
@@ -140,8 +139,8 @@ tr { page-break-inside: avoid; }
 @if ($demais !== [])
 <div class="page">
     <p class="eyebrow">04 / Catálogo de consultas</p>
-    <h2>APIs com tarifa por requisição</h2>
-    <p>Preços públicos por consulta. <strong>Em preparação</strong> significa que a execução por API ainda não está disponível. Consulte o estado antes de planejar a integração.</p>
+    <h2>Demais APIs</h2>
+    <p>Os preços destas integrações ainda serão definidos. <strong>Em preparação</strong> significa que a execução por API ainda não está disponível.</p>
     <table>
         <thead><tr><th style="width: 49%;">Consulta</th><th>UF</th><th class="money">Preço</th><th>Integração</th></tr></thead>
         <tbody>
@@ -154,7 +153,7 @@ tr { page-break-inside: avoid; }
                 <tr>
                     <td><a href="{{ $base }}/docs/{{ $consulta['slug'] }}">{{ $consulta['nome'] }}</a></td>
                     <td class="scope">{{ implode(', ', array_keys($consulta['precos'])) }}</td>
-                    <td class="money">{{ $minimo === null ? 'Sob orçamento' : ($minimo === $maximo ? $reais($minimo) : 'Desde '.$reais($minimo)) }}</td>
+                    <td class="money">{{ $minimo === null ? 'A definir' : ($minimo === $maximo ? $reais($minimo) : 'Desde '.$reais($minimo)) }}</td>
                     <td class="status {{ $consulta['disponivel'] ? 'available' : '' }}">{{ $consulta['disponivel'] ? 'Disponível' : 'Em preparação' }}</td>
                 </tr>
             @endforeach

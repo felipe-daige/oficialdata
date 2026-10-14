@@ -58,6 +58,7 @@
         // Preço DESTA conta, vindo do controller. Recalcular aqui sem `user_id` devolveria o tier
         // "demais" (o mais caro) para quem paga menos.
         $precos = array_filter($precosPorSlug[$spec->slug()] ?? [], fn ($p) => $p !== null);
+        $jurisdicoes = array_keys($precos !== [] ? $precos : ($precosPorSlug[$spec->slug()] ?? []));
         $limites = $spec->limites();
         $variaPorUf = count($precos) > 1;
         $precoDesde = $variaPorUf || $spec instanceof \App\Services\Api\EspecificacaoRiDigital;
@@ -70,9 +71,9 @@
             'p50' => $limites['latencia_p50_s'],
             // Jurisdição única responde a pergunta que traz o integrador ("atende onde eu preciso?").
             // Um traço faria a linha parecer incompleta.
-            'jurisdicao' => $variaPorUf
-                ? count($precos).' UFs'
-                : ($precos === [] ? null : (array_key_first($precos) === 'BR' ? 'Nacional' : array_key_first($precos))),
+            'jurisdicao' => count($jurisdicoes) > 1
+                ? count($jurisdicoes).' UFs'
+                : (($jurisdicoes[0] ?? null) === 'BR' ? 'Nacional' : ($jurisdicoes[0] ?? null)),
             'busca' => mb_strtolower(implode(' ', [
                 $spec->nome(), $spec->orgao()['nome'], $spec->resumo(), $spec->caminho(), $spec->slug(),
             ])),
@@ -254,7 +255,7 @@
                                         @if ($d['precos'] !== [])
                                             R$ {{ number_format(min($d['precos']), 2, ',', '.') }}
                                         @else
-                                            <span class="text-gray-500">—</span>
+                                            <span class="text-gray-500">Preço a definir</span>
                                         @endif
                                     </p>
                                     <p class="text-sm text-gray-500 leading-tight mt-0.5">

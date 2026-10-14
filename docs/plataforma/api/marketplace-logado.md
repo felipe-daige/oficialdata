@@ -69,6 +69,8 @@ todas as specs compartilham o mesmo `estado()`.
 
 ### Acesso ao token e preços — 14/10/2026
 
+- [x] Preços comerciais publicados apenas para Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor. TJGO e APIs em preparação mostram **Preço a definir** na lista/ficha/doc pública/PDF, preservando jurisdição. `EspecificacaoApiBase::precos()` não transforma a tarifa interna em oferta comercial. Felipe confirmou retirada somente da apresentação; orçamento, execução e cobrança existentes preservados.
+
 - [x] Cabeçalho destaca **Criar token** para responsável liberado sem credencial ativa e **Gerenciar tokens** quando já existe. `/app/apis/tokens` usa `data-link`, sem emissão automática; membros são orientados a pedir ao responsável, e liberação pendente leva ao suporte.
 - [x] Condição de acesso: Profissional+ ou `api.deposito_minimo` em depósitos pagos, mais liberação. Mínimo zero não anuncia depósitos; piloto exibe a data configurada na conta. Limites vêm de `api.rate_limit` e `api.em_voo`; orçamento/acompanhamento gratuitos, execução fora da franquia.
 - [x] Preços da conta responsável, inclusive para membros. Matrícula/inteiro teor mostram **a partir de** mesmo com uma referência nacional; Pesquisa Prévia mantém preço por UF. Grupos disponíveis/em preparação vêm de `integravel()`.
@@ -288,6 +290,8 @@ container e o `www-data` passa a dar **500 Permission denied** — enquanto o ti
 | 2026-08-21 | Marca do órgão em SVG | O PNG era o favicon 32×32 e subia 1,5× no hero |
 
 ## Log
+
+- 2026-10-14 — [x] Por orientação do Felipe, retirada da tarifa padrão do TJGO e das APIs em preparação da apresentação, documentação e PDF; somente os três serviços registrais publicam preço. Oito testes e revisão claro/escuro desktop/celular aprovados; cobrança não alterada.
 
 - 2026-10-14 — [x] Acesso ao token destacado, preços e limites por conta, depósitos/piloto/membros e documentos desde; testes e Chromium desktop/celular claro/escuro com SPA/Voltar aprovados, sem consulta paga.
 

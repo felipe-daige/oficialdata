@@ -174,7 +174,7 @@
                                     @if ($teto !== null)
                                         {{ $moeda($teto) }}
                                     @else
-                                        <span class="text-gray-500">—</span>
+                                        <span class="text-gray-500">Preço a definir</span>
                                     @endif
                                 </p>
                                 @if ($spec->estado() === \App\Services\Api\Contracts\EspecificacaoApi::BETA)

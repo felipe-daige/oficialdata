@@ -94,6 +94,13 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
     public function precos(array $contexto = []): array
     {
         $chave = (string) $this->chaveFonte();
+        // Publicação comercial: tarifas do motor não definem preço de uma integração.
+        // Somente os serviços de imóveis têm preço de API acordado neste momento.
+        // Pesquisa Prévia implementa sua tabela por UF na própria spec.
+        if (! $this->integravel() || ! in_array($chave, ['registradores_matricula', 'registradores_certidao'], true)) {
+            return array_fill_keys($this->jurisdicao(), null);
+        }
+
         $userId = (int) ($contexto['user_id'] ?? 0);
 
         $out = [];
