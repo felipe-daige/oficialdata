@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Consultas\FranquiaCota;
 use App\Services\Entitlements\EntitlementService;
 use App\Support\Consultas\EixoFranquia;
+use App\Support\Consultas\FranquiaConsumo;
 use App\Support\Planos\EscadaPlanos;
 use Illuminate\Support\Carbon;
 
@@ -113,4 +114,19 @@ test('estornar uma reserva devolve a unidade', function () {
     expect(FranquiaConsumoRegistro::find($id)->estornado_em)->not->toBeNull()
         ->and($cota->restante($u, EixoFranquia::LOCALIZACAO))->toBe(50);
     $cota->estornarRegistro(null); // no-op
+});
+
+test('o consumo mostra localização e crédito; no Ilimitado, o dia', function () {
+    $u = contaInvestigativa('investigacao_100');
+    app(FranquiaCota::class)->reservarUma($u, 'investigativa_cpf', 'a');
+    $f = FranquiaConsumo::paraUsuario($u->id);
+    expect($f['localizacao'])->toMatchArray(['usado' => 1, 'limite' => 100, 'dentro' => true])
+        ->and($f['credito'])->toMatchArray(['usado' => 0, 'limite' => 5]);
+
+    $il = contaInvestigativa('investigacao_ilimitado');
+    app(FranquiaCota::class)->reservarUma($il, 'investigativa_cpf', 'a');
+    expect(FranquiaConsumo::paraUsuario($il->id)['localizacao'])->toMatchArray(['usado' => 1, 'limite' => 50]);
+
+    $this->actingAs($u)->get(route('app.saldo'))->assertOk()
+        ->assertSee('localizações', false)->assertSee('consultas de crédito', false);
 });

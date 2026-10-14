@@ -9,6 +9,12 @@
         $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + [
             'rotulo' => \App\Support\Planos\EscadaPlanos::ativa(auth()->user()) ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo',
         ] : null,
+        $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
+            'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada(auth()->user()) ? 'localizações hoje (uso justo)' : 'localizações', 'sufixo' => 'no ciclo',
+        ] : null,
+        $franquia['credito']['limite'] !== null ? $franquia['credito'] + [
+            'rotulo' => 'consultas de crédito', 'sufixo' => 'no ciclo',
+        ] : null,
         ! $ordinarias && $franquia['certidoes']['limite'] !== null ? $franquia['certidoes'] + [
             'rotulo' => 'certidões de tribunais', 'sufixo' => 'no ciclo',
         ] : null,

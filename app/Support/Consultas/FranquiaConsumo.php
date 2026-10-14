@@ -26,6 +26,8 @@ final class FranquiaConsumo
      *     consultas: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     certidoes: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     protesto_divida: array{usado:int,limite:?int,dentro:bool,pct:float},
+     *     localizacao: array{usado:int,limite:?int,dentro:bool,pct:float},
+     *     credito: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     processos: array{usado:int,limite:?int,dentro:bool,pct:float},
      *     renova_em: ?CarbonInterface
      * }
@@ -39,6 +41,8 @@ final class FranquiaConsumo
                 'consultas' => self::eixo(0, null),
                 'certidoes' => self::eixo(0, null),
                 'protesto_divida' => self::eixo(0, null),
+                'localizacao' => self::eixo(0, null),
+                'credito' => self::eixo(0, null),
                 'processos' => self::eixo(0, null),
                 'renova_em' => null,
             ];
@@ -65,6 +69,20 @@ final class FranquiaConsumo
             'protesto_divida' => self::eixo(
                 $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::PROTESTO_DIVIDA, $inicio),
                 $ent->protestoDividaInclusoMes($user),
+            ),
+            // Planos investigativos (2026-10-14). No Ilimitado o medidor é o DIA (uso justo).
+            'localizacao' => $ent->localizacaoIlimitada($user)
+                ? self::eixo(
+                    $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, \App\Services\Consultas\FranquiaCota::inicioDoDia()),
+                    $ent->localizacaoTetoDia($user),
+                )
+                : self::eixo(
+                    $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::LOCALIZACAO, $inicio),
+                    $ent->localizacaoInclusasMes($user),
+                ),
+            'credito' => self::eixo(
+                $conta === null ? 0 : app(\App\Services\Consultas\FranquiaCota::class)->usado($conta->id, \App\Support\Consultas\EixoFranquia::CREDITO, $inicio),
+                $ent->creditoInclusasMes($user),
             ),
             'processos' => self::eixo(
                 $servico->processosMonitorados($dono->id),
