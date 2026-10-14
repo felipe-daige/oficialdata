@@ -77,6 +77,12 @@ jobs:
   pest:
     name: Pest (suíte completa)
     runs-on: [self-hosted, oficialdata-ci]
+    # POR ÚLTIMO: o runner é um só e o Pest o ocupa ~45 min. Job rápido que ficasse na fila atrás
+    # dele estourava a espera do GitHub ("not acquired by Runner ... after multiple attempts") e
+    # saía cancelado — foi o rpa-onr na 1ª execução real (run 38488232917, 14/10/2026).
+    # `!cancelled()`: roda mesmo com Pint ou Node vermelhos; só não roda se o run foi cancelado.
+    needs: [guarda, pint, node]
+    if: ${{ !cancelled() }}
     timeout-minutes: 120
     env:
       APP_ENV: testing
