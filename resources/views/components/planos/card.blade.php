@@ -41,8 +41,9 @@
         <p class="od-plan-card__note">Cobrança mensal</p>
     @endif
     @if($cotaVitrine !== null)
-        {{-- A cota é o que diferencia os planos: número grande e rótulo legível, nunca rodapé miúdo (2026-10-14). --}}
-        <div class="od-plan-card__quota" data-cota-mensal="{{ $cotaVitrine }}"><p class="od-plan-card__quota-valor"><strong class="od-plan-card__quota-num">{{ $cotaVitrine }}</strong><span class="od-plan-card__quota-per">/mês</span></p><span class="od-plan-card__quota-txt">consultas</span></div>
+        {{-- A cota é o que diferencia os planos: número grande e rótulo legível, nunca rodapé miúdo (2026-10-14).
+             "Gratuitas" explícito: dentro da cota a consulta não debita saldo — "15 consultas" sozinho lia como pacote pago. --}}
+        <div class="od-plan-card__quota" data-cota-mensal="{{ $cotaVitrine }}"><p class="od-plan-card__quota-valor"><strong class="od-plan-card__quota-num">{{ $cotaVitrine }}</strong><span class="od-plan-card__quota-per">/mês</span></p><span class="od-plan-card__quota-txt">consultas gratuitas</span><span class="od-plan-card__quota-hint">inclusas na mensalidade, sem custo por consulta</span></div>
     @endif
     {{-- Botão logo abaixo de preço e cota, antes da lista (hierarquia de 2026-10-14, referência Jusfy). --}}
     <div class="od-plan-card__action">{{ $slot }}</div>

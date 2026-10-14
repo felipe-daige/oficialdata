@@ -89,6 +89,9 @@ class MatrizPlanos
             'Extraordinárias e excedentes' => preg_match('/^Custo \+ (R\$ [\d.,]+)/u', $valor, $c)
                 ? ['Extras a ', 'custo + '.$c[1], ' + impostos']
                 : ['Extras e excedentes — ', $valor, ''],
+            'Consultas ordinárias' => $porMes($valor) !== null
+                ? ['', $porMes($valor).' consultas gratuitas', ' por mês']
+                : ['Consultas gratuitas — ', $valor, ''],
             'Partes · semanal' => ['', $valor, ' de partes por semana'],
             'Relatório Essencial', 'Relatório Completo' => $porMes($valor) !== null
                 ? ['', $porMes($valor).' '.$rotulo, ' por mês']
