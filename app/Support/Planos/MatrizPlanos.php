@@ -29,6 +29,16 @@ class MatrizPlanos
     public static function itensCard(array $coluna): array
     {
         $caps = $coluna['plano']->capabilities ?? [];
+        if (($coluna['categoria'] ?? 'juridico') === 'investigativo') {
+            $assentos = $coluna['valores']['assentos'];
+
+            return [
+                ['Extras e relatórios', (int) ($caps['desconto_relatorios_pct'] ?? 0).'% de desconto'],
+                ['Sócios', 'grátis'],
+                ['Ferramenta de investigação', ''],
+                ['Equipe', $assentos.' '.($assentos === 1 ? 'usuário' : 'usuários')],
+            ];
+        }
         $itens = [];
         $oabs = (int) ($caps['oabs_monitoradas'] ?? 0);
         if ($oabs > 0) {
@@ -103,8 +113,76 @@ class MatrizPlanos
             },
             'Arquivos' => ['', $valor, ' de arquivos'],
             'Equipe' => ['', $valor, ''],
+            'Sócios' => ['Empresas em que a pessoa é sócia, ', $valor, ''],
+            'Ferramenta de investigação' => ['', 'Ferramenta de investigação', ', do CPF às empresas e bens'],
             default => [$rotulo.' — ', $valor, ''],
         };
+    }
+
+    /** Categorias de vitrine, na ordem de comunicação (advogado primeiro, CLAUDE.md). */
+    public const CATEGORIAS = ['juridico' => 'Jurídico', 'investigativo' => 'Investigativo'];
+
+    /**
+     * @param  array<string, array<string, mixed>>  $colunas
+     * @return array<string, array<string, mixed>>
+     */
+    public static function daCategoria(array $colunas, string $categoria): array
+    {
+        return array_filter($colunas, fn ($c) => ($c['categoria'] ?? 'juridico') === $categoria);
+    }
+
+    /**
+     * Categorias com pelo menos um plano PAGO, na ordem de `CATEGORIAS`.
+     *
+     * @param  array<string, array<string, mixed>>  $colunas
+     * @return array<string, string>
+     */
+    public static function categorias(array $colunas): array
+    {
+        $tem = collect($colunas)->reject(fn ($c) => $c['codigo'] === 'free')->pluck('categoria')->unique()->all();
+
+        return array_filter(self::CATEGORIAS, fn ($chave) => in_array($chave, $tem, true), ARRAY_FILTER_USE_KEY);
+    }
+
+    /**
+     * O bloco de cota do card (número grande + rótulo). "Gratuitas" explícito: dentro da cota a
+     * consulta não debita saldo (pedido do Felipe, 2026-10-14). `null` = plano sem cota (Gratuito).
+     *
+     * @return array{numero: string, por: string, rotulo: string, nota: string, data: string}|null
+     */
+    public static function cotaCard(array $coluna): ?array
+    {
+        $caps = $coluna['plano']->capabilities ?? [];
+        if (($coluna['categoria'] ?? 'juridico') === 'investigativo') {
+            $credito = (int) ($caps['credito_inclusas_mes'] ?? 0);
+            $creditoTxt = $credito.' '.($credito === 1 ? 'consulta' : 'consultas').' de crédito por mês';
+            if ($caps['localizacao_ilimitada'] ?? false) {
+                return ['numero' => 'Ilimitadas', 'por' => '', 'rotulo' => 'localizações gratuitas', 'nota' => 'uso justo de '.(int) ($caps['localizacao_teto_dia'] ?? 0).' por dia · '.$creditoTxt, 'data' => 'ilimitada'];
+            }
+            $n = (int) ($caps['localizacao_inclusas_mes'] ?? 0);
+
+            return $n > 0 ? ['numero' => (string) $n, 'por' => '/mês', 'rotulo' => 'localizações gratuitas', 'nota' => 'e '.$creditoTxt, 'data' => (string) $n] : null;
+        }
+        $n = $caps['consultas_inclusas_mes'] ?? null;
+
+        return ($caps['escada_ordinarias'] ?? false) && $n !== null
+            ? ['numero' => (string) $n, 'por' => '/mês', 'rotulo' => 'consultas gratuitas', 'nota' => 'inclusas na mensalidade, sem custo por consulta', 'data' => (string) $n]
+            : null;
+    }
+
+    /** O card Empresarial (oferta sob consulta) como coluna — antes montado no partial da landing. */
+    public static function colunaEmpresarial(): array
+    {
+        $oferta = config('ofertas.empresarial');
+        $caps = EscadaPlanos::capabilities($oferta) + ['oabs_monitoradas' => $oferta['oabs'], 'extraordinarias_margem_centavos' => $oferta['extraordinarias_margem_centavos']];
+        $base = collect(self::colunas(SubscriptionPlan::allActive()))->firstWhere('codigo', 'corporativo');
+
+        return [
+            'codigo' => 'empresarial', 'nome' => $oferta['rotulo'], 'categoria' => 'juridico',
+            'preco_mes' => $oferta['mensalidade'], 'preco_ano' => 0, 'is_recomendado' => false,
+            'plano' => new SubscriptionPlan(['capabilities' => $caps]),
+            'valores' => $base['valores'],
+        ];
     }
 
     /** Condição de consultas fora da cota, derivada das mesmas capabilities da cobrança. */
@@ -244,6 +322,7 @@ class MatrizPlanos
                 'resumo' => self::resumo($plano, $caps, $oabsN),
                 'nome' => $plano->nome,
                 'codigo' => $codigo,
+                'categoria' => $plano->categoria(),
                 'is_free' => $isFree,
                 'is_atual' => $planoAtualCodigo !== null && $codigo === $planoAtualCodigo,
                 'is_recomendado' => $codigo === self::CODIGO_RECOMENDADO,
