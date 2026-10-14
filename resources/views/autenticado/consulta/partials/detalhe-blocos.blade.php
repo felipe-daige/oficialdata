@@ -557,13 +557,6 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                         @if(!empty($bloco['mensagem']))
                                             <p class="text-sm text-gray-600" style="line-height:1.5;overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($bloco['mensagem'], 160) }}</p>
                                         @endif
-                                        {{-- Inelegível não aparece no card (spec): o motivo fica na aba Vencimentos. --}}
-                                        @php $rnc = $renovacao[$bloco['chave'] ?? ''] ?? null; @endphp
-                                        @if($rnc && ($rnc['elegivel'] || $rnc['ativa']))
-                                            <div class="mt-2">
-                                                @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $rnc])
-                                            </div>
-                                        @endif
                                         @if(!empty($bloco['pede_entrada']))
                                             @php $pe = $bloco['pede_entrada']; $peId = 'pede-entrada-'.$pe['fonte'].'-'.$pe['alvo_id']; @endphp
                                             {{-- Falta um dado do alvo para a fonte rodar: informa aqui e a consulta continua
@@ -719,6 +712,15 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                         </div>
                                     </div>
                                 </x-slot:resumo>
+                                    {{-- Renovação automática no CORPO do card, não no resumo: a vista "mesa de
+                                         análise" do resultado descarta o resumo e preserva o corpo. Inelegível não
+                                         aparece aqui (spec): o motivo fica na aba Vencimentos. --}}
+                                    @php $rnc = $renovacao[$bloco['chave'] ?? ''] ?? null; @endphp
+                                    @if($rnc && ($rnc['elegivel'] || $rnc['ativa']))
+                                        <div class="mb-3">
+                                            @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $rnc])
+                                        </div>
+                                    @endif
                                     {{-- Documento pago e ainda em fila: a linha do tempo vem ANTES dos
                                          campos. É a única pergunta que o cliente tem neste estado. --}}
                                     @if(!empty($bloco['acompanhamento']))
