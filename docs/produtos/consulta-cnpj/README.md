@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-11
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -374,6 +374,24 @@ cadastro — quem não mexe tem o comportamento de antes.
 >
 > `uf` **saiu da lista de campos só-PF** (era "UF domicílio") e virou campo de alvo; desenhá-la nos
 > dois lugares faria o mesmo input aparecer duas vezes no card de um CPF.
+>
+> 🔴 **Desde 2026-10-14 (lote 930): sugestão ≠ escolha, e a sede da Receita chega ANTES de executar.**
+> O lote 930 consultou uma empresa de Itajaí/SC em Dourados/MS: SINTEGRA `612` cobrado em MS e CND
+> "Negativa" da SEFAZ-MS entregue como se fosse a da sede, com o card exibindo "UF SC" (lido do
+> endereço). Três correções:
+> 1. `EscopoConsulta::escolhidos($dadosPf, $cadastro)` não conta como escolha o valor IGUAL ao
+>    cadastro do alvo (município pelo `MunicipiosIbge::mesmoNome`). Antes, todo valor pré-preenchido
+>    virava escolha e o job nunca corrigia cadastro velho com a Receita.
+> 2. `POST /app/consulta/nova/alvo/prefill` devolve `sede: {uf, municipio}` da ficha pública
+>    cacheada (Minha Receita, grátis; município na grafia do IBGE). A tela pede a sede de cada CNPJ
+>    cujas fontes usam UF/município (até 20 por página, 2 em paralelo, mesmo throttle do prefill do
+>    nome), troca a sugestão ainda intocada pela sede oficial e, quando o lugar escolhido difere dela,
+>    mostra aviso âmbar com "Consultar na sede". É aviso, não trava: consultar fora da sede é legítimo.
+>    PF continua sem pré-checagem — não há fonte grátis de endereço de CPF.
+> 3. `ResultadoDetalhePresenter` usa `_alvo_contexto.uf` (a UF consultada) no lugar do endereço e soma
+>    ressalva "Como ler" em SINTEGRA, CND Estadual e CND Municipal quando o lugar consultado não é a
+>    sede. Guardado por `EscopoConsultaEscolhidoTest`, `EscopoEscolhidoSobreviveReceitaTest`,
+>    `PreenchimentoNomeAlvoTest` e `ResultadoDetalhePresenterTest`.
 
 > ⚠️ **O `<select>` do card não é dimensionado aqui.** Quem manda é o bloco "Controles
 > autenticados" de `resources/css/app.css`: desde 2026-08-20 ele SOLTA o select que declara o
@@ -761,6 +779,8 @@ Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativa
 confirmou essas falhas; mantidas fora do escopo.
 
 ### Log de progresso
+
+- 2026-10-14 — Lugar da consulta (lote 930): sugestão igual ao cadastro deixa de contar como escolha, sede da Receita sugerida e conferida antes de executar (aviso + "Consultar na sede"), e cards de SINTEGRA/CND Estadual/Municipal mostram a UF consultada com ressalva quando não é a sede. Aviso validado em página estática com o CSS real (1280/390 px, claro/escuro); sem consulta paga. Ver [Escopo da consulta](#escopo-da-consulta-esfera-e-uf).
 
 - 2026-10-10 — Explicação recolhida de ordinárias na cota, excedentes e extraordinárias reutilizada nas etapas Alvos e Fontes; componente compartilhado com planos/preços/saldo. Validado claro/escuro em desktop/celular, sem chamada paga.
 

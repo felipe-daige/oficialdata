@@ -3695,6 +3695,12 @@
                 // Misturar os dois faria o gate do Executar cobrar um valor que em branco é
                 // legítimo, e o card ficaria preso aberto para sempre.
                 var escopoAlvo = escopoDoAlvo(a);
+                // Lugar que alguma fonte marcada usa — como escopo ou como requisito (o município
+                // da CND Municipal é obrigatório). É o que vale conferir contra a sede da Receita.
+                var localDoAlvo = ['uf', 'municipio'].filter(function (campo) {
+                    return escopoAlvo.indexOf(campo) !== -1 || requisitosDeste.indexOf(campo) !== -1;
+                });
+                if (localDoAlvo.length) pedirSedeReceita(chave);
                 var requisitosAlvo = requisitosDeste.filter(function (campo) {
                     return CHAVES_CAMPO_ALVO.indexOf(campo) !== -1;
                 });
@@ -4182,6 +4188,26 @@
                             + 'responde em outra.';
                         corpo.appendChild(notaComarca);
                     }
+                }
+
+                // Lugar desta consulta ≠ sede da Receita: dito ANTES de executar, com o atalho de
+                // volta. Consultar fora da sede é legítimo (a contraparte opera em outro estado), por
+                // isso é aviso e não trava. Repinta no próprio lugar quando a UF ou o município mudam:
+                // o handler do campo não redesenha o card, para não roubar o foco de quem digita.
+                if (localDoAlvo.length) {
+                    var slotAvisoSede = document.createElement('div');
+                    var pintarAvisoSede = function () {
+                        slotAvisoSede.innerHTML = '';
+                        var aviso = avisoSedeReceita(chave, a, localDoAlvo);
+                        if (aviso) slotAvisoSede.appendChild(aviso);
+                    };
+                    pintarAvisoSede();
+                    corpo.appendChild(slotAvisoSede);
+                    ['uf', 'municipio'].forEach(function (campo) {
+                        if (!camposDoChip[campo]) return;
+                        camposDoChip[campo].input.addEventListener('input', pintarAvisoSede);
+                        camposDoChip[campo].input.addEventListener('change', pintarAvisoSede);
+                    });
                 }
 
                 if (a.tipoPessoa === 'PF') {
@@ -5600,6 +5626,136 @@
                 // a resposta preenche meio segundo depois — pedindo o que já se sabe.
                 .then(pronto)
                 .catch(function () { pronto(); });
+        }
+
+        // ---- Sede oficial (Receita) do CNPJ, ANTES de executar ----
+        // CND Estadual, CND Municipal e SINTEGRA valem para um LUGAR, e a escolha da tela vence a
+        // Receita dentro do job. Sem a sede conhecida aqui, o município obrigatório da CND Municipal
+        // era chute e o cadastro local velho passava como certo — foi o lote 930 (2026-10-14):
+        // empresa de Itajaí/SC consultada em Dourados/MS, CND da SEFAZ-MS entregue como se fosse a
+        // dela. A ficha é a pública cacheada (grátis); o teto por página poupa o throttle da rota,
+        // que é o mesmo do preenchimento do nome. Além dele, o cadastral do job segue corrigindo.
+        var SEDES_MAX_POR_PAGINA = 20;
+        var sedesPedidas = 0;
+        var sedesEmVoo = 0;
+        var filaSedes = [];
+
+        function pedirSedeReceita(chave) {
+            var a = alvos[chave];
+            if (!a || a.tipoPessoa !== 'PJ' || a.sedeReceitaPedida) return;
+            if (String(a.documento || '').replace(/\D/g, '').length !== 14) return;
+            if (sedesPedidas >= SEDES_MAX_POR_PAGINA) return;
+            a.sedeReceitaPedida = true;
+            sedesPedidas++;
+            filaSedes.push(chave);
+            drenarSedes();
+        }
+
+        function drenarSedes() {
+            while (sedesEmVoo < 2 && filaSedes.length) buscarSede(filaSedes.shift());
+        }
+
+        function buscarSede(chave) {
+            var a = alvos[chave];
+            if (!a) return;
+            sedesEmVoo++;
+            fetch('/app/consulta/nova/alvo/prefill', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ documento: a.documento })
+            }).then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (data) {
+                    var alvo = alvos[chave];
+                    var sede = data && data.success ? data.sede : null;
+                    if (!alvo || !sede || !sede.uf) return;
+                    alvo.sedeReceita = { uf: String(sede.uf).toUpperCase(), municipio: String(sede.municipio || '') };
+                    if (aplicarSedeNaSugestao(alvo) || sedeDivergente(alvo, escopoDoAlvo(alvo))) {
+                        renderSelecionados();
+                        sincronizar();
+                    }
+                })
+                .catch(function () {})
+                .then(function () { sedesEmVoo--; drenarSedes(); });
+        }
+
+        // A sugestão ainda INTOCADA (em branco ou igual ao cadastro local) passa a ser a sede da
+        // Receita. O que o usuário digitou fica como está — quem decide é ele, e o aviso abaixo
+        // mostra a diferença. Devolve se mudou algo.
+        function aplicarSedeNaSugestao(a) {
+            var sede = a.sedeReceita;
+            a.dadosPf = a.dadosPf || {};
+            var ufAtual = String(a.dadosPf.uf || '').toUpperCase();
+            var ufIntocada = ufAtual === '' || ufAtual === String(a.uf || '').toUpperCase();
+            var munAtual = String(a.dadosPf.municipio || '');
+            var munIntocado = munAtual === '' || normalizarBusca(munAtual) === normalizarBusca(a.municipio || '');
+            var comarcaAntes = comarcaSugerida(a);
+            var mudou = false;
+
+            if (ufIntocada && ufAtual !== sede.uf) {
+                a.dadosPf.uf = sede.uf;
+                mudou = true;
+            }
+            if (munIntocado && sede.municipio && String(a.dadosPf.uf || '').toUpperCase() === sede.uf
+                && normalizarBusca(munAtual) !== normalizarBusca(sede.municipio)) {
+                a.dadosPf.municipio = sede.municipio;
+                mudou = true;
+            }
+            // A comarca sugerida pelo município antigo não vale para o novo: em branco, a repintura
+            // sugere de novo. A escolhida pelo usuário fica.
+            if (mudou && a.dadosPf.comarca && a.dadosPf.comarca === comarcaAntes) a.dadosPf.comarca = '';
+
+            return mudou;
+        }
+
+        // O lugar desta consulta difere da sede da Receita, nos campos que as fontes marcadas usam?
+        function sedeDivergente(a, escopoAlvo) {
+            var sede = a.sedeReceita;
+            if (!sede) return null;
+            var uf = String((a.dadosPf || {}).uf || '').toUpperCase();
+            var municipio = String((a.dadosPf || {}).municipio || '');
+            var usaMunicipio = escopoAlvo.indexOf('municipio') !== -1;
+            var outraUf = escopoAlvo.indexOf('uf') !== -1 && uf !== '' && uf !== sede.uf;
+            var outroMunicipio = usaMunicipio && municipio !== '' && sede.municipio !== ''
+                && normalizarBusca(municipio) !== normalizarBusca(sede.municipio);
+            if (!outraUf && !outroMunicipio) return null;
+
+            return {
+                sede: (sede.municipio ? sede.municipio + '/' : '') + sede.uf,
+                consulta: (usaMunicipio && municipio ? municipio + '/' : '') + (uf || sede.uf)
+            };
+        }
+
+        function avisoSedeReceita(chave, a, escopoAlvo) {
+            var div = sedeDivergente(a, escopoAlvo);
+            if (!div) return null;
+            var aviso = document.createElement('div');
+            aviso.className = 'mt-2 rounded px-2.5 py-2 text-sm leading-snug';
+            aviso.style.backgroundColor = 'var(--ui-tint-amber-bg)';
+            aviso.style.borderLeft = '3px solid var(--ui-tint-amber-border)';
+            aviso.style.color = 'var(--ui-tint-amber-text)';
+            aviso.setAttribute('data-aviso-sede', '');
+            var texto = document.createElement('p');
+            texto.textContent = 'A Receita Federal registra a sede em ' + div.sede + '. Esta consulta vai para '
+                + div.consulta + ', e as certidões e cadastros estaduais e municipais sairão de lá.';
+            aviso.appendChild(texto);
+            var usar = document.createElement('button');
+            usar.type = 'button';
+            usar.className = 'mt-1 text-sm font-semibold underline underline-offset-2';
+            usar.style.color = 'inherit';
+            usar.textContent = 'Consultar na sede (' + div.sede + ')';
+            usar.addEventListener('click', function () {
+                var alvo = alvos[chave];
+                if (!alvo || !alvo.sedeReceita) return;
+                var comarcaAntes = comarcaSugerida(alvo);
+                alvo.dadosPf.uf = alvo.sedeReceita.uf;
+                if (alvo.sedeReceita.municipio) alvo.dadosPf.municipio = alvo.sedeReceita.municipio;
+                if (alvo.dadosPf.comarca && alvo.dadosPf.comarca === comarcaAntes) alvo.dadosPf.comarca = '';
+                renderSelecionados();
+                sincronizar();
+            });
+            aviso.appendChild(usar);
+
+            return aviso;
         }
 
         // Peek: já existe → adiciona direto; novo → abre modal de associação; inválido → alerta.

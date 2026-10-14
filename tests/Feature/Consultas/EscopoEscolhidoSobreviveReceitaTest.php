@@ -116,3 +116,16 @@ it('marca como escolhido só o que veio preenchido — na tela e na API', functi
 
     expect(App\Support\Api\CamposDeAlvo::daRequisicao($request)['_escopo_escolhido'])->toBe(['uf', 'municipio']);
 });
+
+it('🔴 valor IGUAL ao cadastro é a sugestão da tela, não escolha — senão a Receita nunca corrige cadastro velho', function () {
+    // A tela pré-preenche "Onde consultar" com o cadastro do alvo. Contar isso como escolha
+    // tirava da Receita o poder de corrigir a sede no job: empresa que mudou de estado seguia
+    // consultando a CND Estadual e o SINTEGRA da UF antiga (lote 930, 2026-10-14).
+    $cadastro = ['uf' => 'MS', 'municipio' => 'DOURADOS'];
+
+    expect(App\Support\EscopoConsulta::escolhidos(['uf' => 'ms', 'municipio' => 'Dourados'], $cadastro))->toBe([])
+        ->and(App\Support\EscopoConsulta::escolhidos(['uf' => 'SC', 'municipio' => 'Itajaí'], $cadastro))->toBe(['uf', 'municipio'])
+        ->and(App\Support\EscopoConsulta::escolhidos(['uf' => 'MS', 'municipio' => 'Campo Grande'], $cadastro))->toBe(['municipio'])
+        // Sem cadastro, tudo o que veio preenchido é escolha — o comportamento de antes.
+        ->and(App\Support\EscopoConsulta::escolhidos(['uf' => 'MS'], []))->toBe(['uf']);
+});

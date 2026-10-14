@@ -888,3 +888,33 @@ it('não inventa linha de situação no FGTS regular, que não tem os campos', f
     expect($labels)->not->toContain('Situação na PGFN');
     expect($labels)->not->toContain('Situação no FGTS');
 });
+
+it('🔴 SINTEGRA e CND Estadual mostram a UF CONSULTADA e avisam quando não é a sede da Receita (lote 930)', function () {
+    // O card exibia "UF SC" — o endereço da Receita — numa consulta feita em MS. O cliente lia que
+    // o SINTEGRA de SC não tinha cadastro, e a CND "Negativa" da SEFAZ-MS passava por certidão da sede.
+    $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
+        'endereco' => ['uf' => 'SC', 'municipio' => 'ITAJAI'],
+        '_alvo_contexto' => ['uf' => 'MS', 'municipio' => 'Dourados'],
+        'sintegra' => ['situacao' => 'NAO_ENCONTRADA', 'mensagem' => 'Nenhum cadastro encontrado.'],
+        'cnd_estadual' => ['status' => 'Negativa', 'uf' => null, 'certidao_codigo' => '225050/2026'],
+    ]));
+
+    $sin = bloco($blocos, 'sintegra');
+    expect(collect($sin['itens'])->keyBy('label')->get('UF')['valor'])->toBe('MS');
+    $avisoSintegra = collect($sin['ressalvas_leitura'] ?? [])->pluck('texto')->implode(' ');
+    expect($avisoSintegra)->toContain('MS')->toContain('SC');
+
+    $est = bloco($blocos, 'cnd_estadual');
+    expect(collect($est['itens'])->keyBy('label')->get('UF')['valor'])->toBe('MS');
+    expect(collect($est['ressalvas_leitura'] ?? [])->pluck('texto')->implode(' '))->toContain('SC');
+});
+
+it('sem divergência entre o local consultado e a sede, o card não ganha aviso de local', function () {
+    $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
+        'endereco' => ['uf' => 'SC', 'municipio' => 'ITAJAI'],
+        '_alvo_contexto' => ['uf' => 'SC', 'municipio' => 'ITAJAI'],
+        'sintegra' => ['situacao' => 'NAO_ENCONTRADA'],
+    ]));
+
+    expect(bloco($blocos, 'sintegra')['ressalvas_leitura'] ?? [])->toBe([]);
+});

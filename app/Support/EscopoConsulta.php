@@ -68,15 +68,35 @@ final class EscopoConsulta
      * Os campos de escopo que ESTA entrada preencheu — é o que se grava em
      * {@see self::CHAVE_ESCOLHIDOS}. Em branco não conta: em branco vale o cadastro.
      *
+     * 🔴 Valor IGUAL ao do cadastro também não conta: é a sugestão que a tela pré-preenche, e não
+     * uma escolha. Contá-lo tirava da Receita o poder de corrigir a sede dentro do job — empresa que
+     * mudou de estado seguia consultando CND Estadual e SINTEGRA na UF antiga do cadastro local
+     * (lote 930, 2026-10-14). Quem de fato escolheu o mesmo lugar do cadastro perde só o caso em que
+     * a Receita discorda dele, e aí a sede oficial é a leitura certa.
+     *
      * @param  array<string, mixed>  $entrada  o que o usuário mandou (`dados_pf` da tela, payload da API)
+     * @param  array<string, mixed>  $cadastro  `uf`/`municipio` do cadastro do alvo, quando a tela os sugeriu
      * @return list<string>
      */
-    public static function escolhidos(array $entrada): array
+    public static function escolhidos(array $entrada, array $cadastro = []): array
     {
         return array_values(array_filter(
             self::TODOS,
-            fn (string $campo) => is_scalar($entrada[$campo] ?? null) && trim((string) $entrada[$campo]) !== '',
+            fn (string $campo) => is_scalar($entrada[$campo] ?? null)
+                && trim((string) $entrada[$campo]) !== ''
+                && ! self::igualAoCadastro($campo, (string) $entrada[$campo], $cadastro[$campo] ?? null),
         ));
+    }
+
+    private static function igualAoCadastro(string $campo, string $valor, mixed $cadastro): bool
+    {
+        if (! is_scalar($cadastro) || trim((string) $cadastro) === '') {
+            return false;
+        }
+
+        return $campo === self::CAMPO_MUNICIPIO
+            ? MunicipiosIbge::mesmoNome($valor, (string) $cadastro)
+            : strtoupper(trim($valor)) === strtoupper(trim((string) $cadastro));
     }
 
     /** O usuário escolheu este campo de escopo para este alvo? */

@@ -2187,12 +2187,23 @@ class ConsultaController extends Controller
         if ($tipoPessoa === 'PJ') {
             $ficha = app(\App\Services\Investigacao\FichaCadastralPublica::class)->consultar($documento);
             $nome = trim((string) data_get($ficha, 'dados.razao_social'));
+            // A SEDE oficial, de graça e da mesma ficha cacheada: a tela sugere "Onde consultar"
+            // com ela e avisa quando o usuário aponta para outro lugar. Sem isto o município
+            // obrigatório da CND Municipal era chute, e a escolha chutada vence a Receita no job
+            // (lote 930: empresa de Itajaí/SC consultada em Dourados/MS). Município na grafia do
+            // IBGE, que é a que o campo aceita; fora da lista, vai como a Receita grava.
+            $ufSede = strtoupper(trim((string) data_get($ficha, 'dados.endereco.uf')));
+            $municipioSede = trim((string) data_get($ficha, 'dados.endereco.municipio'));
 
             return response()->json([
                 'success' => true,
                 'status' => $nome !== '' ? 'preenchido' : (string) ($ficha['status'] ?? 'indisponivel'),
                 'tipo_pessoa' => 'PJ',
                 'nome' => $nome !== '' ? $nome : null,
+                'sede' => \App\Support\Uf::valida($ufSede) ? [
+                    'uf' => $ufSede,
+                    'municipio' => \App\Support\MunicipiosIbge::canonico($ufSede, $municipioSede) ?? ($municipioSede ?: null),
+                ] : null,
                 'origem' => 'Receita Federal via Minha Receita',
                 'gratuito' => true,
                 'do_cache' => (bool) ($ficha['do_cache'] ?? false),
@@ -3559,8 +3570,12 @@ class ConsultaController extends Controller
                 // de antes deste campo existir.
                 'comarca' => \App\Support\EscopoConsulta::resolver($dadosPf['comarca'] ?? null, null),
                 // Quais dos três o usuário ESCOLHEU: sem a marca, o cadastral da Receita reescrevia a
-                // escolha dentro do job (ver `EscopoConsulta::CHAVE_ESCOLHIDOS`).
-                \App\Support\EscopoConsulta::CHAVE_ESCOLHIDOS => \App\Support\EscopoConsulta::escolhidos($dadosPf),
+                // escolha dentro do job (ver `EscopoConsulta::CHAVE_ESCOLHIDOS`). O cadastro entra
+                // para separar escolha de sugestão: a tela pré-preenche o campo com ele.
+                \App\Support\EscopoConsulta::CHAVE_ESCOLHIDOS => \App\Support\EscopoConsulta::escolhidos($dadosPf, [
+                    'uf' => $registro->uf ?? null,
+                    'municipio' => $registro->municipio ?? null,
+                ]),
                 'crt' => $registro->crt ?? null,
                 'razao_social' => $nomeBase,
                 'nome' => $nome,

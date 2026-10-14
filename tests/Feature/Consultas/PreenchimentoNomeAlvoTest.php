@@ -364,3 +364,34 @@ it('limita separadamente o prefill gratuito e a descoberta paga', function () {
         ->toContain('"{$ownerId}|{$cpf}"')
         ->toContain('resultadoConhecido($cpf)');
 });
+
+it('devolve a sede da Receita (UF e município do IBGE) para a tela sugerir onde consultar', function () {
+    // A CND Estadual, a Municipal e o SINTEGRA dependem do LUGAR. Sem a sede conhecida antes de
+    // executar, o usuário chuta o município (obrigatório na CND Municipal) e a escolha dele vence
+    // a Receita dentro do job — foi o lote 930: empresa de Itajaí/SC consultada em Dourados/MS.
+    $user = User::factory()->create(['credits' => 8.00]);
+    app()->instance(FichaCadastralPublica::class, new class extends FichaCadastralPublica
+    {
+        public function __construct() {}
+
+        public function consultar(string $cnpj): array
+        {
+            return [
+                'status' => 'sucesso',
+                'cnpj' => $cnpj,
+                'dados' => ['razao_social' => 'AGIL LTDA', 'endereco' => ['uf' => 'sc', 'municipio' => 'ITAJAI']],
+                'consultado_em' => now()->toIso8601String(),
+                'do_cache' => true,
+            ];
+        }
+    });
+
+    $this->actingAs($user)->postJson('/app/consulta/nova/alvo/prefill', [
+        'documento' => CNPJ_PREFILL_ALVO,
+    ])->assertOk()
+        ->assertJsonPath('sede.uf', 'SC')
+        // Grafia da lista do IBGE: é a que o campo da tela aceita e o POST valida.
+        ->assertJsonPath('sede.municipio', 'Itajaí');
+
+    expect((float) $user->fresh()->credits)->toBe(8.0);
+});

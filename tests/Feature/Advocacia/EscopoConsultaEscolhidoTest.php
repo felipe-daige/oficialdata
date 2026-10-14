@@ -301,3 +301,26 @@ it('a UF escolhida destrava a fonte que só roda naquele estado', function () {
     // o cadastro dizia MS, a fonte exigia SP, e não havia onde dizer o contrário.
     expect(alvoDespachado()['uf'])->toBe('SP');
 });
+
+it('🔴 UF pré-preenchida igual ao cadastro não vira escolha — a Receita segue podendo corrigir a sede', function () {
+    Bus::fake();
+    Http::fake();
+    [$user, $pid] = alvoComCadastro('MS', 'DOURADOS');
+
+    // É o que a tela manda quando o usuário não mexe no campo: o próprio cadastro, com a grafia
+    // da lista do IBGE no município.
+    $this->actingAs($user)->postJson('/app/consulta/nova/fontes/executar', [
+        'participante_ids' => [$pid],
+        'fontes' => ['cnd_estadual'],
+        'tab_id' => 'tab-escopo',
+        'dados_pf' => [[
+            'tipo' => 'participante', 'id' => $pid,
+            'uf' => 'MS', 'municipio' => 'Dourados',
+        ]],
+    ])->assertOk();
+
+    $alvo = alvoDespachado();
+
+    expect($alvo['uf'])->toBe('MS')
+        ->and($alvo[EscopoConsulta::CHAVE_ESCOLHIDOS])->toBe([]);
+});

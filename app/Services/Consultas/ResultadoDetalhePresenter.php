@@ -1656,9 +1656,9 @@ class ResultadoDetalhePresenter
         // fontes deste resultado nomearam. Ver `carregarCruzamento()`.
         $this->carregarCruzamento($resultado, $dados);
 
-        // UF do alvo (endereço cadastral) p/ completar certidões cuja resposta vem sem UF
-        // (ex.: SEFAZ/CND Estadual costuma retornar uf=null, mas foi consultada para a UF do alvo).
-        $ufFallback = trim((string) ($dados['endereco']['uf'] ?? $dados['uf'] ?? '')) ?: null;
+        // UF p/ completar certidões cuja resposta vem sem UF (ex.: SEFAZ/CND Estadual costuma
+        // retornar uf=null). Ver `ufConsultada()`: é a UF onde a consulta FOI feita, não a sede.
+        $ufFallback = $this->ufConsultada($dados);
         $errosFonte = is_array($dados['_fontes_erro'] ?? null) ? $dados['_fontes_erro'] : [];
         // Quando o alvo é filial, a CND Federal é emitida para a matriz (regra RFB) — explica no card.
         $notaFederal = $this->notaMatrizFederal($resultado);
@@ -2005,6 +2005,10 @@ class ResultadoDetalhePresenter
                         fn (array $item) => $item + ['acao' => $this->acaoComplementar($item['complemento'] ?? null, $dados, $resultado)],
                         $ressalvas,
                     );
+                }
+
+                if (($local = $this->ressalvaLocalConsultado($chave, $dados)) !== null) {
+                    $bloco['ressalvas_leitura'] = array_merge($bloco['ressalvas_leitura'] ?? [], [['texto' => $local]]);
                 }
 
                 $blocos[] = $this->comParametros($bloco, $chave, $dados);
@@ -2371,7 +2375,7 @@ class ResultadoDetalhePresenter
     public function certidoes(ConsultaResultado $resultado, array $esperadas = []): array
     {
         $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
-        $ufFallback = trim((string) ($dados['endereco']['uf'] ?? $dados['uf'] ?? '')) ?: null;
+        $ufFallback = $this->ufConsultada($dados);
         $errosFonte = is_array($dados['_fontes_erro'] ?? null) ? $dados['_fontes_erro'] : [];
 
         $strip = [];
@@ -7175,6 +7179,78 @@ class ResultadoDetalhePresenter
             'cndt' => 'CNDT (débitos trabalhistas)',
             default => $this->nomeFonte($chave),
         };
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // LOCAL CONSULTADO × SEDE
+    // ──────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Fontes cujo resultado vale para um LUGAR, e qual recorte decide esse lugar. São as que o
+     * "Onde consultar" da tela pode apontar para fora da sede.
+     */
+    private const RECORTE_LOCAL = [
+        'sintegra' => 'uf',
+        'cnd_estadual' => 'uf',
+        'cnd_estadual_direta_mg' => 'uf',
+        'cnd_municipal' => 'municipio',
+        'cnd_municipal_direta' => 'municipio',
+    ];
+
+    /**
+     * A UF onde a consulta FOI feita: o `_alvo_contexto`, regravado pelo job depois do cadastro —
+     * é a escolha da tela quando houve, e a sede da Receita quando não. O endereço da Receita só
+     * entra como reserva, para resultado antigo sem contexto.
+     *
+     * 🔴 Era o contrário até 2026-10-14: o card do SINTEGRA mostrava "UF SC", lida do endereço,
+     * numa consulta feita em MS (lote 930).
+     */
+    private function ufConsultada(array $dados): ?string
+    {
+        foreach ([$dados['_alvo_contexto']['uf'] ?? null, $dados['endereco']['uf'] ?? null, $dados['uf'] ?? null] as $uf) {
+            if (is_string($uf) && trim($uf) !== '') {
+                return strtoupper(trim($uf));
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Frase de leitura quando o lugar consultado não é a sede registrada na Receita. Sem ela, o
+     * "Negativa" da SEFAZ-MS passa por certidão da empresa de SC, e o "não encontrado" do SINTEGRA
+     * em MS passa por "sem inscrição estadual".
+     */
+    private function ressalvaLocalConsultado(string $chave, array $dados): ?string
+    {
+        $recorte = self::RECORTE_LOCAL[$chave] ?? null;
+        $contexto = (array) ($dados['_alvo_contexto'] ?? []);
+        $endereco = (array) ($dados['endereco'] ?? []);
+        $ufConsultada = \App\Support\Uf::normalizar(is_string($contexto['uf'] ?? null) ? $contexto['uf'] : null);
+        $ufSede = \App\Support\Uf::normalizar(is_string($endereco['uf'] ?? null) ? $endereco['uf'] : null);
+
+        if ($recorte === null || $ufConsultada === '' || $ufSede === '') {
+            return null;
+        }
+
+        $municipioConsultado = trim((string) ($contexto['municipio'] ?? ''));
+        $municipioSede = trim((string) ($endereco['municipio'] ?? ''));
+        $outroMunicipio = $recorte === 'municipio' && $municipioConsultado !== '' && $municipioSede !== ''
+            && ! \App\Support\MunicipiosIbge::mesmoNome($municipioConsultado, $municipioSede);
+
+        if ($ufConsultada === $ufSede && ! $outroMunicipio) {
+            return null;
+        }
+
+        if ($recorte === 'municipio' && $municipioConsultado !== '' && $municipioSede !== '') {
+            return "A consulta foi feita em {$municipioConsultado}/{$ufConsultada}, local escolhido para esta consulta. "
+                ."A sede registrada na Receita Federal fica em {$municipioSede}/{$ufSede}, e a situação lá não está neste resultado.";
+        }
+
+        $sede = $municipioSede !== '' ? "{$ufSede} ({$municipioSede})" : $ufSede;
+
+        return "A consulta foi feita em {$ufConsultada}, UF escolhida para esta consulta. "
+            ."A sede registrada na Receita Federal fica em {$sede}, e a situação lá não está neste resultado.";
     }
 
     // ──────────────────────────────────────────────────────────────────────────

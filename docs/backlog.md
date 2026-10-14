@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-14
 owner: OficialData
 tags: [backlog]
 ---
+
+- [ ] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md#escopo-da-consulta-esfera-e-uf): lugar da consulta conferido com a sede da Receita antes de executar (CNPJ, grátis) e cards com a UF consultada — lote 930. Falta PF: sem fonte grátis de endereço de CPF, UF/município seguem por escolha; validar o aviso na tela logada.
 
 - [x] 2026-10-13 — [Trilha de processamento dos relatórios](produtos/relatorios/trilha-processamento.md): mapa + trilha por origem no passo 4, motivo de processos e achados; no ar só para admin.
 - [x] 2026-10-12 — [Relatórios](produtos/relatorios/README.md): campos pendentes destacados ao gerar, mensagem junto ao campo e foco no primeiro; correção limpa destaque e contratação sem cartório preservada.
