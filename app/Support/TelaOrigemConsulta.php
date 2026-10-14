@@ -28,6 +28,9 @@ final class TelaOrigemConsulta
 
     public const MONITORAMENTO_AUTO = 'monitoramento_auto';
 
+    /** Lote disparado pela renovação automática de certidão (modo `vencimento`). Gate das supressões de aviso. */
+    public const RENOVACAO_CERTIDAO = 'renovacao_certidao';
+
     public const CLEARANCE = 'clearance';
 
     public const OUTRA = 'outra';
@@ -64,6 +67,7 @@ final class TelaOrigemConsulta
         'cadastros' => 'Cadastros',
         'dashboard' => 'Dashboard',
         self::MONITORAMENTO_AUTO => 'Monitoramento automático',
+        self::RENOVACAO_CERTIDAO => 'Renovação de certidão',
         self::OUTRA => 'Outra tela',
     ];
 
