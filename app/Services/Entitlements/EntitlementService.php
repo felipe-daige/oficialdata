@@ -432,6 +432,39 @@ class EntitlementService
     }
 
     /**
+     * Localizações (5 fontes Skynet) incluídas por ciclo nos planos investigativos, ou `null` sem
+     * franquia mensal. 🔴 O Ilimitado também devolve `null` aqui — quem decide é
+     * `localizacaoIlimitada()` + `localizacaoTetoDia()`, nunca a ausência.
+     */
+    public function localizacaoInclusasMes(User $user): ?int
+    {
+        $valor = $this->capabilityDePreco($user, 'localizacao_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    public function localizacaoIlimitada(User $user): bool
+    {
+        return $this->capabilityDePreco($user, 'localizacao_ilimitada') === true;
+    }
+
+    /** Teto diário (uso justo) da localização ilimitada, ou `null` sem teto declarado. */
+    public function localizacaoTetoDia(User $user): ?int
+    {
+        $valor = $this->capabilityDePreco($user, 'localizacao_teto_dia');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /** Consultas de crédito (etapa `credito`) incluídas por ciclo, ou `null` sem franquia. */
+    public function creditoInclusasMes(User $user): ?int
+    {
+        $valor = $this->capabilityDePreco($user, 'credito_inclusas_mes');
+
+        return is_numeric($valor) && (int) $valor > 0 ? (int) $valor : null;
+    }
+
+    /**
      * Quantos processos o plano monitora de graça, ou `null` quando não há franquia (D16, 2026-09-14).
      *
      * A franquia é em PROCESSOS e não em varreduras porque a varredura agrupa vários processos

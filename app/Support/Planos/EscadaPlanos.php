@@ -47,6 +47,12 @@ final class EscadaPlanos
         return (self::caps($user)['escada_ordinarias'] ?? false) === true;
     }
 
+    /** O plano que vale para preço e cota é da categoria investigativa? */
+    public static function investigativo(User|int|null $user): bool
+    {
+        return (self::caps($user)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
+    }
+
     public static function ordinaria(string $chave): bool
     {
         if (AcordoComercial::ehRepasse($chave) || ! in_array($chave, config('planos.ordinarias', []), true)) {
