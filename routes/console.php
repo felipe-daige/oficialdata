@@ -100,6 +100,10 @@ Schedule::command('saude:expirar-evidencia')->everyFifteenMinutes()->withoutOver
 Schedule::command('certidoes:ler-inbox')->everyFiveMinutes()->withoutOverlapping(15);
 Schedule::command('assinatura:conceder-saldo')->dailyAt('03:30');
 Schedule::command('monitoramento:executar-pendentes')->dailyAt('04:00')->withoutOverlapping();
+// Renovação automática de certidão: de hora em hora, só em dia útil e horário comercial (SP).
+// Feriado é checado dentro do comando. docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md
+Schedule::command('monitoramento:executar-pendentes --modo=vencimento')
+    ->hourlyAt(5)->weekdays()->between('09:00', '17:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
 // Monitoramento de movimentações processuais. HOURLY e não diário porque a varredura de cada
 // processo é agendada para as 6h do dia dela (cadência adaptativa 1→4 dias): rodar de hora em hora
 // só pega o que venceu e dá margem de recuperação se o worker cair — sem a rodada perder o dia.

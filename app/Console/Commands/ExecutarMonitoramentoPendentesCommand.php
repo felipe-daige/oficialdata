@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Cache;
 
 class ExecutarMonitoramentoPendentesCommand extends Command
 {
-    protected $signature = 'monitoramento:executar-pendentes';
+    protected $signature = 'monitoramento:executar-pendentes
+        {--modo=frequencia : frequencia (varredura das 04:00) ou vencimento (renovação de certidão, horário comercial)}';
 
     protected $description = 'Dispara as consultas recorrentes de monitoramento contínuo vencidas e os retries de erro';
 
@@ -26,8 +27,36 @@ class ExecutarMonitoramentoPendentesCommand extends Command
         SaldoService $saldoService,
         MonitoramentoNotifier $notifier,
         EntitlementService $entitlements,
+        \App\Actions\Monitoramento\ExecutarRenovacao $renovar,
+        \App\Support\Monitoramento\AgendaRenovacao $agenda,
     ): int {
         $this->adiadasPorUsuario = [];
+
+        if ($this->option('modo') === MonitoramentoAssinatura::MODO_VENCIMENTO) {
+            // Dia útil e horário comercial, sempre (pedido do Felipe, 2026-10-14). O agendador já
+            // só chama de seg a sex 9h–17h; esta checagem é a dos feriados.
+            if (! $agenda->expediente()->aberto(now())) {
+                $this->info('Fora do expediente: a renovação fica para o próximo horário útil.');
+
+                return self::SUCCESS;
+            }
+
+            foreach (MonitoramentoAssinatura::pendentesExecucao(MonitoramentoAssinatura::MODO_VENCIMENTO) as $assinatura) {
+                $resultado = $renovar->execute($assinatura);
+                $this->line("Renovação #{$assinatura->id}: {$resultado}");
+
+                if ($resultado === \App\Actions\Monitoramento\ExecutarRenovacao::ADIADA_FREIO) {
+                    $this->adiadasPorUsuario[$assinatura->user_id] = ($this->adiadasPorUsuario[$assinatura->user_id] ?? 0) + 1;
+                }
+                if ($resultado === \App\Actions\Monitoramento\ExecutarRenovacao::DISPARADA) {
+                    $this->alertarConsumoAlto($notifier, $entitlements, $assinatura->user);
+                }
+            }
+
+            $this->notificarFreio($notifier, $entitlements);
+
+            return self::SUCCESS;
+        }
 
         $this->executarVencidas($disparar, $saldoService, $notifier, $entitlements);
         $this->executarRetries($disparar, $saldoService, $notifier, $entitlements);
