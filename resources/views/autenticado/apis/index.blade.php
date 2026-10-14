@@ -59,13 +59,14 @@
         // "demais" (o mais caro) para quem paga menos.
         $precos = array_filter($precosPorSlug[$spec->slug()] ?? [], fn ($p) => $p !== null);
         $limites = $spec->limites();
-        // "a partir de" só quando o preço VARIA por UF. Em API de preço único a frase é falsa.
         $variaPorUf = count($precos) > 1;
+        $precoDesde = $variaPorUf || $spec instanceof \App\Services\Api\EspecificacaoRiDigital;
 
         return [
             'orgao' => $spec->orgao()['nome'],
             'precos' => $precos,
             'variaPorUf' => $variaPorUf,
+            'precoDesde' => $precoDesde,
             'p50' => $limites['latencia_p50_s'],
             // Jurisdição única responde a pergunta que traz o integrador ("atende onde eu preciso?").
             // Um traço faria a linha parecer incompleta.
@@ -79,6 +80,21 @@
     };
 @endphp
 
+<style>
+#apis-marketplace .api-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#apis-marketplace .api-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid var(--ui-border); border-radius: 6px; font-size: 14px; font-weight: 600; text-decoration: none; background: var(--ui-surface); color: var(--ui-text); }
+#apis-marketplace .api-action:hover { border-color: var(--ui-action); background: var(--ui-surface-muted); }
+#apis-marketplace .api-action-primary { background: var(--ui-action-solido, #1e4679); border-color: var(--ui-action-solido, #1e4679); color: #fff; }
+#apis-marketplace .api-action-primary:hover { background: var(--ui-action-hover, #285990); color: #fff; }
+#apis-marketplace a:focus-visible, #apis-marketplace input:focus-visible, #apis-marketplace select:focus-visible { outline: 2px solid var(--ui-focus, #1e4679); outline-offset: 3px; }
+#apis-marketplace .api-start { border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); padding: 20px; margin-bottom: 20px; }
+#apis-marketplace .api-start p { line-height: 1.6; }
+#apis-marketplace .api-limits { display: flex; flex-wrap: wrap; gap: 12px 28px; padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--ui-border-soft); color: var(--ui-text-muted); font-size: 14px; }
+#apis-marketplace .api-limits strong { color: var(--ui-text); }
+#apis-marketplace .api-list-title { color: var(--ui-text); font-size: 16px; overflow-wrap: anywhere; }
+@media (max-width: 639px) { #apis-marketplace .api-start { padding: 16px; } #apis-marketplace .api-actions { width: 100%; } #apis-marketplace .api-actions .api-action { flex: 1 1 auto; } }
+</style>
+
 <div class="min-h-screen bg-gray-100">
     <div class="w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6" id="apis-marketplace">
 
@@ -86,39 +102,68 @@
             <div class="min-w-0">
                 <h1 class="text-xl sm:text-2xl font-bold text-gray-900">APIs</h1>
                 <p class="text-sm text-gray-500 mt-0.5 max-w-3xl leading-relaxed">
-                    Nossas integrações próprias, documentadas como contrato. Consulta revendida de parceiro não entra aqui.
+                    Preços da sua conta, documentação e credenciais para integrar seu sistema.
                 </p>
             </div>
-            <div class="flex items-center gap-2 shrink-0 self-start">
+            <div class="api-actions self-start">
                 {{-- A doc pública vive em outro host (`api.oficialdata.com.br`) e é o endereço que o
                      cliente manda para o time de integração dele — que não tem login aqui. Link
                      externo de verdade: sem `data-link`, com `target`. --}}
-                <a href="{{ $urlDocs }}" target="_blank" rel="noopener"
-                   class="inline-flex items-center gap-1.5 border border-gray-300 rounded px-3 py-2 text-sm font-semibold text-gray-700 bg-white hover:border-gray-500 transition">
-                    Doc pública
-                </a>
                 @if($podeGerenciarTokens ?? false)
                     <a href="{{ route('app.apis.tokens') }}" data-link
-                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-sm font-semibold hover:shadow-sm transition"
-                       style="background-color: var(--ui-surface); border-color: var(--ui-action); color: var(--ui-action);">
-                        Meus tokens
+                       class="api-action api-action-primary" data-api-token-cta>
+                        {{ ($temTokensAtivos ?? false) ? 'Gerenciar tokens' : 'Criar token' }}
                     </a>
-                @elseif($liberacaoPendente ?? false)
+                @elseif(($responsavelConta ?? false) && ($liberacaoPendente ?? false))
                     {{-- Plano em dia, liberação da operação pendente. Mandar para /app/planos aqui
                          faria o cliente tentar comprar o que ele já comprou. --}}
                     <a href="{{ route('app.suporte.index') }}" data-link
-                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-sm font-semibold hover:shadow-sm transition"
-                       style="background-color: var(--ui-surface); border-color: var(--ui-tint-amber-border); color: var(--ui-tint-amber-text);">
+                       class="api-action api-action-primary">
                         Pedir acesso à API
                     </a>
-                @elseif(! ($temPlanoApi ?? false))
-                    <a href="{{ route('app.planos') }}" data-link
-                       class="inline-flex items-center gap-2 border rounded px-3 py-2 text-sm font-semibold hover:shadow-sm transition"
-                       style="background-color: var(--ui-surface); border-color: var(--ui-action); color: var(--ui-action);">
-                        API no Profissional
+                @elseif(($responsavelConta ?? false) && ! ($temPlanoApi ?? false))
+                    <a href="{{ route('app.saldo') }}" data-link class="api-action api-action-primary">
+                        Adicionar saldo
                     </a>
                 @endif
+                <a href="{{ $urlDocs }}" target="_blank" rel="noopener" class="api-action">Documentação</a>
             </div>
+        </div>
+
+        <div class="api-start" data-api-acesso>
+            @if ($podeGerenciarTokens ?? false)
+                <h2 class="text-base font-semibold text-gray-900">{{ ($temTokensAtivos ?? false) ? 'Sua conta está pronta para integrar' : 'Comece criando seu token' }}</h2>
+                <p class="text-base text-gray-700 mt-2">{{ ($temTokensAtivos ?? false) ? 'Gerencie suas credenciais e confira o contrato da API que vai usar.' : 'Dê um nome à integração e selecione as APIs que ela poderá consultar. O token é exibido uma única vez: copie e guarde com segurança.' }}</p>
+            @elseif (! ($responsavelConta ?? true))
+                <h2 class="text-base font-semibold text-gray-900">Peça o token ao responsável pela conta</h2>
+                <p class="text-base text-gray-700 mt-2">Você pode consultar preços e documentação. A criação e a gestão das credenciais ficam com o responsável pela conta.</p>
+            @elseif ($liberacaoPendente ?? false)
+                <h2 class="text-base font-semibold text-gray-900">Falta liberar sua conta</h2>
+                <p class="text-base text-gray-700 mt-2">Sua conta atende à condição de acesso. Peça a liberação à equipe para criar tokens e iniciar a integração.</p>
+            @else
+                <h2 class="text-base font-semibold text-gray-900">Acesse por assinatura ou saldo pré-pago</h2>
+                <p class="text-base text-gray-700 mt-2">
+                    Assine o Profissional ou superior
+                    @if (($depositoMinimo ?? 0) > 0)
+                        ou acumule R$ {{ number_format($depositoMinimo, 2, ',', '.') }} em depósitos pagos.
+                    @else
+                        para integrar.
+                    @endif
+                    A equipe também precisa liberar a conta. Bônus e ajustes manuais não contam como depósitos.
+                </p>
+                <p class="text-sm mt-2"><a href="{{ route('app.planos') }}" data-link class="underline font-semibold" style="color: var(--ui-action);">Ver planos</a></p>
+            @endif
+            @if ($pilotoAte ?? null)
+                <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo até {{ \App\Support\DataBr::formatar($pilotoAte) }}.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
+            @endif
+            <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. A execução é cobrada à parte, fora da franquia da assinatura.</p>
+            @if (! empty($limitesApi))
+                <div class="api-limits" aria-label="Limites da API">
+                    <span><strong>{{ $limitesApi['por_token'] }}</strong> requisições/min por token</span>
+                    <span><strong>{{ $limitesApi['por_conta'] }}</strong> requisições/min por conta</span>
+                    <span><strong>{{ $limitesApi['em_voo_conta'] }}</strong> consultas em andamento por conta · <strong>{{ $limitesApi['em_voo_total'] }}</strong> no total</span>
+                </div>
+            @endif
         </div>
 
         {{--
@@ -137,18 +182,18 @@
                 @elseif($liberacaoPendente ?? false)
                     emitir tokens assim que a sua conta for liberada
                 @else
-                    emitir tokens a partir do plano Essencial
+                    solicitar acesso por assinatura ou depósitos pagos
                 @endif
                 e validá-lo em <code class="font-mono">GET /v1/token</code>, sem custo.
             </p>
         @else
             <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-4">
                 <span class="font-semibold text-gray-900">{{ $qtdAbertas }} de {{ $total }}</span>
-                com endpoint aberto e cobrando. As demais são contrato publicado com a porta ainda
-                fechada — chamá-las hoje responde <code class="font-mono">404</code>. A documentação
-                existe antes do endpoint de propósito: é a especificação contra a qual ele é construído.
+                APIs com integração disponível. Confira requisitos, preço e disponibilidade no orçamento antes de executar.
             </p>
         @endif
+
+        <p class="text-sm text-gray-600 mb-4">Preços do canal API para sua conta. Em documentos de imóveis, o valor é <strong>a partir de</strong> e varia por município e cartório. O orçamento do pedido informa o total, sem cobrar.</p>
 
         @if ($temToolbar)
             {{-- Filtro 100% no cliente: a lista inteira já veio renderizada, e ida ao servidor para
@@ -174,7 +219,7 @@
             </div>
         @endif
 
-        @foreach ([['abertas', 'Disponíveis', $abertas], ['previstas', 'Contrato publicado — porta fechada', $previstas]] as [$id, $titulo, $grupo])
+        @foreach ([['abertas', 'Disponíveis para integração', $abertas], ['previstas', 'Em preparação', $previstas]] as [$id, $titulo, $grupo])
             @if ($grupo !== [])
                 <section data-secao="{{ $id }}" class="mb-4 sm:mb-6">
                     <h2 class="text-base font-semibold text-gray-900 mb-1.5">
@@ -193,7 +238,7 @@
 
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-baseline gap-2 min-w-0">
-                                        <span class="text-sm font-semibold text-gray-900 truncate">{{ $spec->nome() }}</span>
+                                        <span class="api-list-title font-semibold">{{ $spec->nome() }}</span>
                                         <span class="text-sm text-gray-500 truncate hidden sm:inline">{{ $d['orgao'] }}</span>
                                     </div>
                                     <p class="text-sm font-mono text-gray-500 truncate mt-0.5">
@@ -213,7 +258,7 @@
                                         @endif
                                     </p>
                                     <p class="text-sm text-gray-500 leading-tight mt-0.5">
-                                        @if ($d['variaPorUf'])a partir de · @endif
+                                            @if ($d['precoDesde'])a partir de · @endif
                                         {{ $d['jurisdicao'] ?? '—' }}
                                         @if ($d['p50']) · {{ $d['p50'] }}s @endif
                                     </p>

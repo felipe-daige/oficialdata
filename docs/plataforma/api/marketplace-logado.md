@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-08-29
+atualizado: 2026-10-14
 owner: OficialData
 tags: [api, marketplace, documentacao, area-logada, onr, pesquisa-previa, rpa, catalogo]
 ---
@@ -55,7 +55,7 @@ não gera rota para spec não integrável, e o controller confere de novo — ro
 | Quem vê | qualquer um | cliente logado |
 | O que lista | as 88 consultas do catálogo, revendidas inclusive | só o que é **nosso** ponta a ponta |
 | Para que serve | vitrine e prospecção | documentação de integração |
-| Hoje | 88 fontes | 14 APIs, 1 com endpoint |
+| Contagens atuais | derivadas do catálogo público | derivadas das specs, separadas por `integravel()` |
 
 🔴 **Revendida não entra no marketplace.** 83 das 93 fontes são InfoSimples por baixo. Expor aquilo
 como "nossa API" é vender intermediação no contrato de outro — o cliente compara e vai direto na
@@ -66,6 +66,13 @@ busca (`>= 6`) e o filtro por órgão (`>= 3 órgãos`), e mantêm os chips de e
 todas as specs compartilham o mesmo `estado()`.
 
 ## Estado atual
+
+### Acesso ao token e preços — 14/10/2026
+
+- [x] Cabeçalho destaca **Criar token** para responsável liberado sem credencial ativa e **Gerenciar tokens** quando já existe. `/app/apis/tokens` usa `data-link`, sem emissão automática; membros são orientados a pedir ao responsável, e liberação pendente leva ao suporte.
+- [x] Condição de acesso: Profissional+ ou `api.deposito_minimo` em depósitos pagos, mais liberação. Mínimo zero não anuncia depósitos; piloto exibe a data configurada na conta. Limites vêm de `api.rate_limit` e `api.em_voo`; orçamento/acompanhamento gratuitos, execução fora da franquia.
+- [x] Preços da conta responsável, inclusive para membros. Matrícula/inteiro teor mostram **a partir de** mesmo com uma referência nacional; Pesquisa Prévia mantém preço por UF. Grupos disponíveis/em preparação vêm de `integravel()`.
+- [x] Testes de acesso, depósito, piloto e membros e revisão Chromium desktop/celular claro/escuro, foco/hover, filtros, tema e SPA/Voltar aprovados. Evidências em `assets-privados/apis-marketplace-20261014/`; prévias autenticadas de leitura, sem criar token ou consulta paga.
 
 | Camada | Artefato |
 |---|---|
@@ -281,6 +288,8 @@ container e o `www-data` passa a dar **500 Permission denied** — enquanto o ti
 | 2026-08-21 | Marca do órgão em SVG | O PNG era o favicon 32×32 e subia 1,5× no hero |
 
 ## Log
+
+- 2026-10-14 — [x] Acesso ao token destacado, preços e limites por conta, depósitos/piloto/membros e documentos desde; testes e Chromium desktop/celular claro/escuro com SPA/Voltar aprovados, sem consulta paga.
 
 - **2026-09-01** — `EspecificacaoCndt` entra no catálogo (grupo "certidões: origem gratuita"),
   como CARD (`integravel()` = false — sem endpoint, sem cobrança). Passa no teste da revenda: o TST

@@ -14,12 +14,8 @@ use Illuminate\Support\Facades\Auth;
 /**
  * Marketplace das APIs próprias, na área logada (`/app/apis`).
  *
- * 🔴 **A porta existe; a consulta ainda não.** Desde 2026-08-21 a Fase 1 do padrão está no ar:
- * `Authorization: Bearer` com escopo por fonte, emissão em `/app/apis/tokens` e introspecção em
- * `GET /v1/token`. O que NÃO existe é endpoint de consulta — nenhuma fonte é chamável por API.
- * Esta tela nasceu ANTES do endpoint de propósito: o contrato documentado é a especificação
- * contra a qual a API vai ser construída, e escrever a doc depois é como ela passa a divergir
- * do código.
+ * Endpoints disponíveis vêm de `integravel()`. Acesso e emissão de token respeitam
+ * `AcessoApi` e o papel do responsável pela conta; preços usam o canal API e a conta atual.
  *
  * Cada spec (`EspecificacaoApi`) é a fonte única — página do marketplace, página de doc e, quando
  * existir, o OpenAPI saem dela. Nenhum texto de contrato mora no Blade.
@@ -45,7 +41,9 @@ class ApiMarketplaceController extends Controller
         }
 
         $contextoConta = app(AccountContext::class);
-        $contexto = ['user_id' => (int) Auth::id()];
+        $conta = $contextoConta->account();
+        $bloqueio = AcessoApi::bloqueio($conta);
+        $contexto = ['user_id' => (int) $contextoConta->owner()->id];
 
         return $this->render($request, 'autenticado.apis.index', [
             'specs' => $this->catalogo->todas(),
@@ -58,9 +56,21 @@ class ApiMarketplaceController extends Controller
             // uma frase DIFERENTE de quem não assinou: mandá-lo para /app/planos faria o cliente
             // do Corporativo tentar comprar o que já comprou.
             'podeGerenciarTokens' => $contextoConta->isOwner()
-                && AcessoApi::liberado($contextoConta->account()),
-            'temPlanoApi' => AcessoApi::bloqueio($contextoConta->account()) !== AcessoApi::BLOQUEIO_PLANO,
-            'liberacaoPendente' => AcessoApi::bloqueio($contextoConta->account()) === AcessoApi::BLOQUEIO_LIBERACAO,
+                && $bloqueio === null,
+            'temPlanoApi' => $bloqueio !== AcessoApi::BLOQUEIO_PLANO,
+            'liberacaoPendente' => $bloqueio === AcessoApi::BLOQUEIO_LIBERACAO,
+            'responsavelConta' => $contextoConta->isOwner(),
+            'temTokensAtivos' => $contextoConta->isOwner() && $bloqueio === null
+                && $conta->tokens()->where(fn ($query) => $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now()))->exists(),
+            'pilotoAte' => AcessoApi::emPiloto($conta) ? config('api.piloto_contas.'.$conta->id) : null,
+            'depositoMinimo' => (float) config('api.deposito_minimo', 500),
+            'limitesApi' => [
+                'por_token' => (int) config('api.rate_limit.por_minuto', 60),
+                'por_conta' => (int) config('api.rate_limit.por_conta_minuto', 120),
+                'em_voo_conta' => (int) config('api.em_voo.por_conta', 5),
+                'em_voo_total' => (int) config('api.em_voo.global', 15),
+            ],
         ]);
     }
 
@@ -80,7 +90,7 @@ class ApiMarketplaceController extends Controller
         // assinatura (`MargemOnrResolver`), e `precos()` sem `user_id` cai no tier "demais" — 25%,
         // o mais caro. Numa página da área logada nós sabemos exatamente quem é: publicar o preço
         // do tier errado é a doc contradizendo a fatura.
-        $contexto = ['user_id' => (int) Auth::id()];
+        $contexto = ['user_id' => (int) app(AccountContext::class)->owner()->id];
 
         return $this->render($request, 'autenticado.apis.doc', [
             'spec' => $spec,

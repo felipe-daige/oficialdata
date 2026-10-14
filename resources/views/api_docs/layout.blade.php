@@ -73,7 +73,7 @@
                 <a href="{{ $urlDocs }}" class="docs-nav__referencia" @if (str_starts_with($atual, 'docs')) aria-current="page" @endif>Referência</a>
                 <a href="{{ \App\Support\Marca::urlApi('/openapi.json') }}" class="docs-nav__openapi">OpenAPI</a>
                 </div>
-                <a href="{{ $urlSite }}/login" class="docs-cta">Emitir token</a>
+                <a href="{{ $urlSite }}/app/apis/tokens" class="docs-cta">Criar token</a>
             </nav>
         </div>
     </header>

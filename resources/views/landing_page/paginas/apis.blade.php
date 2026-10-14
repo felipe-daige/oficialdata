@@ -36,6 +36,7 @@
 
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:24px;">
                 <a class="btn-cta" href="{{ $urlDocs }}">Acessar portal da API <span aria-hidden="true">→</span></a>
+                <a href="{{ route('app.apis.tokens') }}" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #cddcf1;border-radius:6px;font-size:14px;font-weight:600;color:#ffffff;text-decoration:underline;text-underline-offset:4px;">Criar token</a>
                 <span style="font-size:14px;color:#cddcf1;">Documentação, endpoints e exemplos de integração</span>
             </div>
 

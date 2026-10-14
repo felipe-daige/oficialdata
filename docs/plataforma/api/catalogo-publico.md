@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-10
+atualizado: 2026-10-14
 owner: OficialData
 tags: [api, catalogo, vitrine, publico, integracao, prospeccao]
 ---
@@ -33,6 +33,8 @@ O CTA “Acessar portal da API” no hero leva ao portal público em `api.oficia
 usando `Marca::urlApi('/docs')`, sem exigir login para ler a documentação.
 
 ## Estado atual
+
+- [x] 14/10/2026: `/apis` inclui **Criar token** ao lado do portal; a casca de `api.oficialdata.com.br` abre diretamente `https://oficialdata.com.br/app/apis/tokens`. Visitante sem sessão segue para login, preservando o destino. Links públicos sem `data-link`; desktop/celular claro/escuro e foco/hover revisados, sem emissão automática.
 
 | Camada | Artefato |
 |---|---|
@@ -174,6 +176,8 @@ sintoma acusa o código e o defeito é de dono de arquivo. Conferir com
 | 2026-08-21 | Página pública, sem redirect de logado | Referência técnica, como `/consulta` |
 
 ## Log
+
+- 2026-10-14 — [x] Atalho Criar token no hero público e destino direto na documentação API; visitante segue para login. Chromium desktop/celular claro/escuro, foco e hover aprovados, sem emitir credenciais.
 
 - **2026-08-21** — Tela criada e no ar: `/apis` e `/apis/{chave}`, serviço, views, CSS `od-api*`,
   `site` nas 36 marcas de órgão, link no header (desktop + mobile) e no rodapé. Conferida a 1440px

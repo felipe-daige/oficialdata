@@ -137,6 +137,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-10-14 — [x] `/app/apis` destaca Criar/Gerenciar token, acesso por depósitos/piloto e limites atuais; preços da conta responsável e documentos desde, com atalhos diretos em `/apis` e na documentação pública. Testes de acesso e Chromium desktop/celular claro/escuro aprovados, incluindo SPA/Voltar; sem credencial ou consulta paga criada.
+
 - 2026-10-14 — [x] Proposta da API concluída com comando, dados do sistema e PDF José Vitor revisado em seis páginas; cinco testes (14 assertions) e Pint aprovados, sem chamadas externas, gasto ou envio. Relação de certidões usa disponibilidade comercial e preserva PF/PJ e comarca; Empresarial apresentado como acordo negociado.
 
 - **2026-10-10** — [x] `/apis` ganhou CTA destacado “Acessar portal da API” no hero, apontando para a documentação pública via `Marca::urlApi`; memória do catálogo corrigida quanto aos endpoints existentes. Navegação real conferida nos temas claro/escuro em desktop e celular: HTTP 200, destino correto, foco visível e sem overflow.
