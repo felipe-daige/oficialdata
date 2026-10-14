@@ -268,3 +268,12 @@ Nenhuma regra de preço nova.
   `tests/Feature/Monitoramento/{RenovacaoModo,AgendaRenovacao,RenovacaoCertidao,RenovacaoAlertas,ExecutarRenovacao,RenovacaoSupressoes,RenovacaoDigest,VencimentosTela,RenovacaoNoResultado}Test.php`
   (banco próprio `tests/phpunit-renovacao.xml`). O executor horário já está no agendador de prod e
   roda vazio enquanto ninguém ligar renovação. Falta: e2e pago, conferência visual e ligar a flag.
+- 2026-10-14 — Revisão final da branch (`ab00e4a7`): corrigida a cobrança em laço quando a origem
+  devolve a MESMA certidão (2ª via da CND Federal/TJDFT/CRF) — só conta como renovada a certidão
+  que empurra a data-alvo; contador de tentativas com marco próprio (`tentativas_desde`, ALTER em
+  prod). Também: chave vendida × `_direta`, reativar pelo painel, pausa fora do "renovada",
+  apontamento pelo classificador canônico. **Decisões abertas para o Felipe antes de ligar:**
+  (1) a renovação cobra o preço de FORA da cota — o monitoramento inteiro nunca passou pela
+  franquia; (2) origem que só reemite DEPOIS do vencimento gasta 3 tentativas e pausa —
+  definir `antecedencia_por_fonte` (ex.: 0) para essas fontes.
+
