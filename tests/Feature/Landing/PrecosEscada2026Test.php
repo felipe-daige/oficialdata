@@ -15,7 +15,7 @@ test('a página vende a escada ordinária com os mesmos cards da home', function
     }
     expect(collect($posicoes)->every(fn ($p) => $p !== false))->toBeTrue()
         ->and($posicoes)->toBe(collect($posicoes)->sort()->values()->all());
-    foreach (['12/mês', '25/mês', '65/mês', '200/mês', '300/mês', '170+ fontes no catálogo', 'Relatório Completo', '80% de desconto'] as $texto) {
+    foreach (['data-cota-mensal="15"', 'data-cota-mensal="35"', 'data-cota-mensal="100"', 'data-cota-mensal="320"', 'data-cota-mensal="480"', 'od-plan-card__quota-per', '170+ fontes no catálogo', 'Relatório Completo', '80% de desconto'] as $texto) {
         expect($html)->toContain($texto);
     }
     expect($html)->not->toContain('300 certidões')->not->toContain('250 processos de terceiros');

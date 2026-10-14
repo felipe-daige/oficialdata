@@ -5,7 +5,7 @@ return [
     'empresarial' => [
         'rotulo' => 'Empresarial',
         'mensalidade' => 1299,
-        'consultas' => 300,
+        'consultas' => 480, // 2026-10-14: era 300; acima do Comercial (320) para fechar a escada.
         'certidoes' => 0,
         'protesto_divida' => 0,
         'oabs' => 15,
@@ -19,7 +19,7 @@ return [
     'parceiro_brasil_salomao' => [
         'rotulo' => 'Plano Parceiro · Brasil Salomão',
         'mensalidade' => 699,
-        'consultas' => 300,
+        'consultas' => 480, // 2026-10-14: era 300; acima do Comercial (320) para fechar a escada.
         'certidoes' => 0,
         'protesto_divida' => 0,
         'oabs' => 15, // 2026-10-08: igual ao Empresarial (era 10).

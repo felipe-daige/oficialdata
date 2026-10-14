@@ -49,11 +49,11 @@ it('publica preços e limites do banco sem vender uma assinatura pelo checkout a
             'armazenamento_mb' => 4096],
     ]);
     $this->get('/')->assertOk()->assertSee('Plano de teste')->assertSee(Dinheiro::brl(123.45), false)
-        ->assertSee('Processos por OAB ilimitados</strong><span>4 OABs', false)
+        ->assertSee('<strong>4 OABs</strong> com processos ilimitados', false)
         ->assertSee('Consultas</strong><span>31/mês', false)
         ->assertSee('Certidões de tribunais</strong><span>52/mês', false)
         ->assertSee('Outros processos</strong><span>19 incluídos', false)
-        ->assertSee('Cálculos judiciais</strong><span>Ilimitados', false)
+        ->assertSee('Cálculos judiciais <strong>ilimitados</strong>', false)
         ->assertSee('Arquivos</strong><span>4 GB', false)
         ->assertSee('7 usuários')->assertSee(route('signup', ['plano' => 'profissional']), false);
 });

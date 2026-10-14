@@ -20,7 +20,8 @@ final class EscadaPlanos
             'partes_inclusas' => (int) $oferta['partes'],
             'relatorios_essencial_inclusos_mes' => (int) $oferta['essencial'],
             'relatorios_completo_inclusos_mes' => (int) $oferta['completo'],
-            'desconto_relatorios_pct' => (int) $oferta['desconto_relatorios'],
+            // Escada pública: `desconto` único (extras e relatórios). Ofertas de topo: só relatórios.
+            'desconto_relatorios_pct' => (int) ($oferta['desconto'] ?? $oferta['desconto_relatorios']),
             'fontes_inclusas' => [],
         ];
     }

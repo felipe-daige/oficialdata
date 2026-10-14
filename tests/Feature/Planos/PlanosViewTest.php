@@ -47,8 +47,8 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
     expect($html)->toContain('Monitoramento por OAB')
         ->and($html)->toContain('Consultas ordinárias por mês (inclui certidões)')
         ->and($html)->toContain('Consultas extraordinárias')
-        ->and($html)->toContain('Extraordinárias e excedentes');
-    foreach (['12/mês', '25/mês', '65/mês', '200/mês'] as $cota) {
+        ->and($html)->toContain('em extras e relatórios');
+    foreach (['15/mês', '35/mês', '100/mês', '320/mês'] as $cota) {
         expect($html)->toContain($cota);
     }
 
@@ -118,7 +118,7 @@ it('renderiza os tiers mesmo se a tabela estiver vazia (fallback resiliente)', f
         expect($html)->toContain('>'.$nome.'</p>');
     }
     // Escada 2026-10: cota mensal do Essencial, não mais saldo (`creditos_inclusos` = 0).
-    expect($html)->toContain('12/mês');
+    expect($html)->toContain('15/mês');
 });
 
 it('expõe uso pago sem teto e a proteção do gratuito', function () {
@@ -170,7 +170,7 @@ it('mostra as cotas por tier e nenhum selo de ao custo na vitrine', function () 
         expect($html)->toContain($oab);
     }
     // Certidões: cota por tier, igual à de consultas/processos já cobertas no teste acima.
-    foreach (['12/mês', '25/mês', '65/mês', '200/mês'] as $certidoes) {
+    foreach (['15/mês', '35/mês', '100/mês', '320/mês'] as $certidoes) {
         expect($html)->toContain($certidoes);
     }
 

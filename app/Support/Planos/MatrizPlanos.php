@@ -36,14 +36,21 @@ class MatrizPlanos
         }
         if ($caps['escada_ordinarias'] ?? false) {
             $itens[] = ['Consultas ordinárias', $caps['consultas_inclusas_mes'].'/mês'];
-            $itens[] = ['Extraordinárias e excedentes', self::cobrancaConsultas($caps)];
+            // Um desconto só quando extras e relatórios têm o mesmo % (escada pública, 2026-10-14);
+            // o topo cobra extra a custo + margem e relatório com %, então segue em duas linhas.
+            $unico = self::descontoAvulsa($caps) !== null && self::descontoAvulsa($caps) === (int) ($caps['desconto_relatorios_pct'] ?? -1);
+            $itens[] = $unico
+                ? ['Extras e relatórios', $caps['desconto_relatorios_pct'].'% de desconto']
+                : ['Extraordinárias e excedentes', self::cobrancaConsultas($caps)];
             $itens[] = ['Partes · semanal', $caps['partes_inclusas'].' '.($caps['partes_inclusas'] === 1 ? 'combinação' : 'combinações')];
             foreach (['essencial' => 'Relatório Essencial', 'completo' => 'Relatório Completo'] as $tipo => $rotulo) {
                 if (($qtd = (int) ($caps['relatorios_'.$tipo.'_inclusos_mes'] ?? 0)) > 0) {
                     $itens[] = [$rotulo, $qtd.'/mês'];
                 }
             }
-            $itens[] = ['Demais relatórios', $caps['desconto_relatorios_pct'].'% de desconto'];
+            if (! $unico) {
+                $itens[] = ['Demais relatórios', $caps['desconto_relatorios_pct'].'% de desconto'];
+            }
         } else {
             foreach ([
                 'processos_monitorados_inclusos' => ['Outros processos', ' incluídos'],
@@ -61,6 +68,40 @@ class MatrizPlanos
         $itens[] = ['Equipe', $coluna['valores']['assentos'] === 'Ilimitados' ? 'Usuários ilimitados' : $coluna['valores']['assentos'].' '.($coluna['valores']['assentos'] === 1 ? 'usuário' : 'usuários')];
 
         return $itens;
+    }
+
+    /**
+     * Frase curta do item no card (2026-10-14, referência Jusfy): a parte que muda entre planos vai
+     * em negrito e o resto lê como frase, em vez de "rótulo — valor" quebrando no meio.
+     * Rótulo desconhecido cai no formato "rótulo — valor", nunca some.
+     *
+     * @return array{0: string, 1: string, 2: string} [antes, destaque, depois]
+     */
+    public static function fraseItem(string $rotulo, string $valor): array
+    {
+        $porMes = fn (string $v): ?int => preg_match('/^(\d+)\/mês$/u', $v, $m) ? (int) $m[1] : null;
+
+        return match ($rotulo) {
+            'Processos por OAB ilimitados' => ['', $valor, ' com processos ilimitados'],
+            'Alertas por OAB' => ['', $valor, ', só alertas'],
+            'Extras e relatórios' => ['', $valor, ' em extras e relatórios'],
+            'Demais relatórios' => ['', $valor, ' nos demais relatórios'],
+            'Extraordinárias e excedentes' => preg_match('/^Custo \+ (R\$ [\d.,]+)/u', $valor, $c)
+                ? ['Extras a ', 'custo + '.$c[1], ' + impostos']
+                : ['Extras e excedentes — ', $valor, ''],
+            'Partes · semanal' => ['', $valor, ' de partes por semana'],
+            'Relatório Essencial', 'Relatório Completo' => $porMes($valor) !== null
+                ? ['', $porMes($valor).' '.$rotulo, ' por mês']
+                : [$rotulo.' — ', $valor, ''],
+            'Cálculos judiciais' => match (true) {
+                $valor === 'Ilimitados' => ['Cálculos judiciais ', 'ilimitados', ''],
+                (bool) preg_match('/^(\d+) por mês$/u', $valor, $m) => ['', $m[1].' cálculos judiciais', ' por mês'],
+                default => ['Cálculos judiciais — ', $valor, ''],
+            },
+            'Arquivos' => ['', $valor, ' de arquivos'],
+            'Equipe' => ['', $valor, ''],
+            default => [$rotulo.' — ', $valor, ''],
+        };
     }
 
     /** Condição de consultas fora da cota, derivada das mesmas capabilities da cobrança. */
@@ -117,7 +158,7 @@ class MatrizPlanos
                 ['partes', 'Monitoramento semanal de partes', 'Cada combinação conta um cliente, tribunal e grau. Fontes elegíveis; excedentes e verificações adicionais cobrados à parte.'],
                 ['franquia_consultas', 'Consultas ordinárias por mês (inclui certidões)', 'Consultas a CNPJ, CPF, CNDs, protestos, sanções, processos e demais fontes. Fontes que custam mais caro na origem aparecem marcadas antes do clique.'],
                 ['relatorios_inclusos', 'Relatórios incluídos por mês', 'Uma UF, sem adicionais, nas composições elegíveis.'],
-                ['desconto_relatorios', 'Desconto nos demais relatórios', 'Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
+                ['desconto_relatorios', 'Desconto em consultas extras e relatórios', 'Um percentual só: vale para consultas fora da cota e para relatórios além dos incluídos. Respeita o piso de custos, impostos e taxas; emolumentos à parte.'],
 
                 ['calculos', 'Cálculos judiciais', null],
                 ['reunioes', 'Reuniões com o nosso time', null],
@@ -322,7 +363,7 @@ class MatrizPlanos
                 $oabsN.' OABs com processos ilimitados',
                 $caps['consultas_inclusas_mes'].' consultas ordinárias/mês, incluindo certidões',
                 $caps['partes_inclusas'].' combinações de partes com verificação semanal',
-                $caps['desconto_relatorios_pct'].'% de desconto nos demais relatórios',
+                $caps['desconto_relatorios_pct'].'% de desconto em consultas extras e relatórios',
             ];
         }
 

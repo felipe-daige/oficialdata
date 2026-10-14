@@ -40,16 +40,18 @@
     @else
         <p class="od-plan-card__note">Cobrança mensal</p>
     @endif
+    @if($cotaVitrine !== null)
+        {{-- A cota é o que diferencia os planos: número grande e rótulo legível, nunca rodapé miúdo (2026-10-14). --}}
+        <div class="od-plan-card__quota" data-cota-mensal="{{ $cotaVitrine }}"><p class="od-plan-card__quota-valor"><strong class="od-plan-card__quota-num">{{ $cotaVitrine }}</strong><span class="od-plan-card__quota-per">/mês</span></p><span class="od-plan-card__quota-txt">consultas</span></div>
+    @endif
+    {{-- Botão logo abaixo de preço e cota, antes da lista (hierarquia de 2026-10-14, referência Jusfy). --}}
     <div class="od-plan-card__action">{{ $slot }}</div>
     </div>
     <div class="od-plan-card__benefits">
-        @if($cotaVitrine !== null)
-            <div class="od-plan-card__quota"><strong>{{ $cotaVitrine }}/mês</strong><span>Consultas ordinárias<br>incluindo certidões</span></div>
-        @endif
         <p class="od-plan-card__included">O que está incluído</p>
         <ul class="od-plan-card__features">
             @foreach($itens as [$rotulo, $valor])
-                <li><strong>{{ $rotulo }}</strong><span>{{ $valor }}</span></li>
+                <li><svg class="od-plan-card__check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>@php [$antes, $destaque, $depois] = \App\Support\Planos\MatrizPlanos::fraseItem($rotulo, (string) $valor); @endphp<span>{{ $antes }}<strong>{{ $destaque }}</strong>{{ $depois }}</span></li>
             @endforeach
         </ul>
 

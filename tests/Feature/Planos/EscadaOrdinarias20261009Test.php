@@ -150,14 +150,14 @@ test('as ofertas de 699 e 1299 têm benefícios idênticos e superam o Comercial
     $parceiro = EscadaPlanos::caps($user);
     $oferta = AcordoComercial::condicoesDaOferta('empresarial');
     $comercial = SubscriptionPlan::where('codigo', 'corporativo')->firstOrFail();
-    expect($parceiro['consultas_inclusas_mes'])->toBe(300)
+    expect($parceiro['consultas_inclusas_mes'])->toBe(480)
         ->and($parceiro['certidoes_inclusas_mes'])->toBe(0)
         ->and($parceiro['partes_inclusas'])->toBe(10)
         ->and($parceiro['oabs_monitoradas'])->toBe(15)
         ->and($parceiro['relatorios_essencial_inclusos_mes'])->toBe(1)
         ->and($parceiro['relatorios_completo_inclusos_mes'])->toBe(1)
         ->and($oferta['cotas'])->toBe(AcordoComercial::condicoesDaOferta('parceiro_brasil_salomao')['cotas'])
-        ->and($comercial->capability('consultas_inclusas_mes'))->toBe(200)
+        ->and($comercial->capability('consultas_inclusas_mes'))->toBe(320)
         ->and($comercial->capability('partes_inclusas'))->toBe(5);
 });
 
@@ -259,7 +259,7 @@ test('somente admin aprova sete dias do Empresarial e a expiração remove as va
     $user = $user->fresh();
     expect($user->trial_expires_at->diffInDays($user->trial_started_at, true))->toBe(7.0)
         ->and($user->hasActiveTrial())->toBeTrue()
-        ->and(EscadaPlanos::caps($user)['consultas_inclusas_mes'])->toBe(300)
+        ->and(EscadaPlanos::caps($user)['consultas_inclusas_mes'])->toBe(480)
         ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(15)
         ->and((float) $user->trial_credits_granted)->toBe(0.0);
     $this->travelTo($user->trial_expires_at->copy()->addSecond());
@@ -308,10 +308,10 @@ test('trial aprovado também concede as cotas do Empresarial a quem tem plano me
     $service = app(BonusQualificacaoService::class);
     $pedido = $service->enviar($user, []);
     $service->concluir($pedido, User::factory()->create(['is_admin' => true]));
-    expect(EscadaPlanos::caps($user->fresh())['consultas_inclusas_mes'])->toBe(300)
-        ->and(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(300);
+    expect(EscadaPlanos::caps($user->fresh())['consultas_inclusas_mes'])->toBe(480)
+        ->and(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(480);
     $this->travelTo($user->fresh()->trial_expires_at->copy()->addSecond());
-    expect(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(12);
+    expect(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(15);
 });
 
 test('verificação de parte mantém sete dias mesmo quando vira o ciclo', function () {
@@ -346,8 +346,8 @@ test('vitrines públicas e autenticada usam o mesmo card e cotas atuais', functi
         $response = $url === '/app/planos' ? $this->actingAs($user)->get($url) : $this->get($url);
         $response->assertOk()->assertSee('data-plano-card="essencial"', false)
             ->assertSee('data-plano-card="empresarial"', false)
-            ->assertSee('Consultas ordinárias')->assertSee('Partes · semanal')
-            ->assertSee('300/mês')->assertDontSee('300 certidões');
+            ->assertSee('od-plan-card__quota-per', false)->assertSee('de partes por semana')
+            ->assertSee('data-cota-mensal="480"', false)->assertDontSee('480 certidões');
     }
 });
 

@@ -12,20 +12,17 @@
     .od-public-plans .od-plan-card .od-plan-card__name h3 { font-size: 23px; letter-spacing: -.025em; }
     .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__price { order: 1; margin: 10px 0 14px; }
     .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__note { order: 1; }
-    .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__benefits { order: 2; margin: 6px 0 22px; }
-    .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__action { order: 3; margin-top: auto; align-items: stretch; }
+    .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__quota { order: 1; }
+    .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__benefits { order: 2; margin: 0 0 4px; }
+    .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__action { order: 1; align-items: stretch; }
     .od-public-plans .od-plan-card .od-plan-card__cta { border-radius: 10px; }
-    .od-public-plans .od-plan-card__included { margin: 18px 0 4px; padding-top: 0; border: 0; font-size: 14px; }
-    .od-public-plans .od-plan-card__features li { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; padding: 10px 0; font-size: 15px; line-height: 1.5; gap: 12px; }
-    .od-public-plans .od-plan-card__features li strong { color: var(--plan-muted); }
-    .od-public-plans .od-plan-card__quota { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 16px; border-radius: 12px; background: var(--plan-soft); }
-    .od-public-plans .od-plan-card__quota > strong { color: var(--plan-ink); font-size: 26px; line-height: 1.2; letter-spacing: -.03em; }
-    .od-public-plans .od-plan-card__quota > span { color: var(--plan-muted); font-size: 14px; line-height: 1.5; }
+    .od-public-plans .od-plan-card__included { margin: 22px 0 8px; padding-top: 18px; border: 0; border-top: 1px solid var(--plan-line); font-size: 14px; }
+    .od-public-plans .od-plan-card__features li { padding: 5px 0; font-size: 15px; line-height: 1.5; }
+    .od-public-plans .od-plan-card__features li > span { color: var(--plan-muted); }
+    .od-public-plans .od-plan-card__features li strong { color: var(--plan-ink); }
     .od-public-plans .od-plan-card--featured { border-color: #387ee0; background: #123765; }
-    .od-public-plans .od-plan-card--featured .od-plan-card__quota { background: #214a7c; }
-    .od-public-plans .od-plan-card--featured .od-plan-card__quota > strong { color: #fff; }
-    .od-public-plans .od-plan-card--featured .od-plan-card__quota > span,
-    .od-public-plans .od-plan-card--featured .od-plan-card__features li strong { color: #d7e6f8; }
+    .od-public-plans .od-plan-card--featured .od-plan-card__features li > span { color: #d7e6f8; }
+    .od-public-plans .od-plan-card--featured .od-plan-card__features li strong { color: #fff; }
     .od-public-plans .od-plan-card--horizontal { margin-top: 6px; gap: 36px; }
     .od-public-plans .od-plan-card[data-plano-card="free"]::before { display: none; }
     .od-public-plans .od-plan-card--horizontal .od-plan-card__quota { margin-bottom: 16px; }
@@ -59,8 +56,6 @@
         .od-public-plans .od-plan-card { padding: 22px; }
         .od-public-plans .od-plan-card[data-plano-card="free"] { order: -1; }
         .od-public-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__name { min-height: 32px; }
-        .od-public-plans .od-plan-card__quota { flex-wrap: nowrap; }
-        .od-public-plans .od-plan-card__quota > strong { font-size: 24px; white-space: nowrap; }
         .od-public-plans .od-plan-card--horizontal { grid-template-columns: 1fr; gap: 24px; }
         .od-public-plans__intro { gap: 10px; flex-direction: column; margin-bottom: 22px; }
         .pricing-page .pricing-hero-grid { gap: 28px; }

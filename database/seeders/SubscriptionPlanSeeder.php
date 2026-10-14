@@ -22,7 +22,7 @@ class SubscriptionPlanSeeder extends Seeder
      * Cota substitui saldo incluso: os quatro planos pagos zeram `creditos_inclusos` e
      * passam a declarar `consultas_inclusas_mes`, `certidoes_inclusas_mes`,
      * `processos_monitorados_inclusos` e `oabs_monitoradas` — o incluso do plano é
-     * contado em uso, não em R$ pré-carregado. `margem_avulsa` (desconto % sobre o Gratuito: 10/20/40/80 desde 2026-10-08, piso de custo + 20%)
+     * contado em uso, não em R$ pré-carregado. `margem_avulsa` (desconto % sobre o Gratuito, piso de custo + 20%; vem de `config('planos.escada.*.desconto')`, o mesmo % dos relatórios — 15/30/50/80 desde 2026-10-14, era 10/20/40/80)
      * precifica o que passa da cota; `api_tokens` agora é gate de tier (fora do
      * Essencial) em vez de disponível a partir dele.
      *
@@ -155,7 +155,6 @@ class SubscriptionPlanSeeder extends Seeder
                     'protesto_divida_inclusas_mes' => 5,
                     'processos_monitorados_inclusos' => 10,
                     'oabs_monitoradas' => 1,
-                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 10],
                     'reunioes' => false,
                 ],
             ],
@@ -182,7 +181,6 @@ class SubscriptionPlanSeeder extends Seeder
                     'protesto_divida_inclusas_mes' => 10,
                     'processos_monitorados_inclusos' => 25,
                     'oabs_monitoradas' => 3,
-                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 20],
                     'reunioes' => false,
                 ],
             ],
@@ -209,7 +207,6 @@ class SubscriptionPlanSeeder extends Seeder
                     'protesto_divida_inclusas_mes' => 25,
                     'processos_monitorados_inclusos' => 60,
                     'oabs_monitoradas' => 5, // 2026-10-08: OAB acompanha os usuários (era 10).
-                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 40],
                     'reunioes' => false,
                 ],
             ],
@@ -236,7 +233,6 @@ class SubscriptionPlanSeeder extends Seeder
                     'protesto_divida_inclusas_mes' => 100,
                     'processos_monitorados_inclusos' => 150,
                     'oabs_monitoradas' => 10, // 2026-10-08: teto final aprovado para o Comercial.
-                    'margem_avulsa' => ['tipo' => 'desconto', 'valor' => 80],
                     'reunioes' => true,
                     // Gratuidades condicionadas a fonte própria sem custo e não sensível. Desceram do topo
                     // (`enterprise`) na cascata de 2026-09-14 (D2), itens e comentários intactos.
@@ -352,6 +348,8 @@ class SubscriptionPlanSeeder extends Seeder
             $oferta = config('planos.escada.'.$plano['codigo']);
             if (is_array($oferta)) {
                 $plano['capabilities'] = array_replace($plano['capabilities'], \App\Support\Planos\EscadaPlanos::capabilities($oferta));
+                // Mesmo % das extras e dos relatórios (`planos.escada.*.desconto`, 2026-10-14).
+                $plano['capabilities']['margem_avulsa'] = ['tipo' => 'desconto', 'valor' => (int) $oferta['desconto']];
             }
         }
         unset($plano);

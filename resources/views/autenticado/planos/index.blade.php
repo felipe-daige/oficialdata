@@ -11,7 +11,7 @@
     .od-account-plans .od-plan-card:hover { transform: none; }
     .od-account-plans .od-plan-card__features li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .od-account-plans .od-plan-card__features li:has(strong:first-child) { align-items: start; }
-    .od-account-plans .od-plan-card__features li strong, .od-account-plans .od-plan-card__features li span { overflow-wrap: anywhere; }
+    .od-account-plans .od-plan-card__features li > span { overflow-wrap: break-word; } /* nunca quebra no meio da palavra ("combinaçã/o") */
     [data-theme="dark"] .od-account-plans__current { background: #17253a; border-color: #344760; }
     [data-theme="dark"] .od-account-plans__heading h1, [data-theme="dark"] .od-account-plans__selection h2 { color: #eef3fb; }
     [data-theme="dark"] .od-account-plans__heading p, [data-theme="dark"] .od-account-plans__selection p { color: #bdcce0; }
@@ -23,14 +23,14 @@
     .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__name h3 { font-size: 22px; }
     .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__price { order: 1; margin: 8px 0 14px; }
     .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__note { order: 1; }
-    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__benefits { order: 2; margin-bottom: 18px; }
-    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__included { margin: 0 0 4px; padding-top: 12px; }
-    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px; padding: 8px 0; }
-    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li span { text-align: right; }
-    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__action { order: 3; margin-top: auto; align-items: stretch; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__quota { order: 1; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__benefits { order: 2; margin-bottom: 4px; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__included { margin: 20px 0 6px; padding-top: 16px; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li { gap: 10px; padding: 5px 0; }
+    .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__action { order: 1; align-items: stretch; }
     .od-account-plans .od-plan-card[data-plano-card="free"] { order: 4; }
     .od-account-plans .od-plan-card[data-plano-card="free"]::before { display: none; }
-    @media(max-width: 1200px) { .od-account-plans .od-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li span { text-align: right; } }
+    @media(max-width: 1200px) { .od-account-plans .od-plan-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__features li span { text-align: left; } }
     @media(max-width: 640px) { .od-account-plans .od-plan-grid { grid-template-columns: 1fr; } .od-account-plans .od-plan-card[data-plano-card="free"] { order: -1; } .od-account-plans__heading h1 { font-size: 24px; } .od-account-plans .od-plan-card:not(.od-plan-card--horizontal) .od-plan-card__name { min-height: 32px; } }
 </style>
 @php
@@ -124,7 +124,7 @@
 
         <div class="od-plan-grid" data-planos-cards>
             @foreach($colunas as $codigo => $col)
-                <x-planos.card :coluna="$col" ciclo="app">
+                <x-planos.card :coluna="$col" ciclo="app" :vitrine="true">
                         @if($col['is_atual'])
                             <button type="button" disabled class="od-plan-card__cta">Seu plano</button>
                         @elseif($col['is_free'])
@@ -173,7 +173,7 @@
                 </x-planos.card>
             @endforeach
         </div>
-        @include('landing_page.partials.plano-empresarial')
+        @include('landing_page.partials.plano-empresarial', ['vitrinePlanos' => true])
         <p class="text-sm text-gray-600">Partes: uma combinação de cliente, tribunal e grau, com verificação semanal nos destinos elegíveis. Relatórios incluídos: uma UF, sem adicionais.</p>
 
         <div class="flex flex-wrap items-center justify-between gap-3">

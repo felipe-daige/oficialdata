@@ -149,7 +149,7 @@ test('acessores devolvem a franquia por tier, nulo só no Gratuito (escada 2026-
 
     expect($ent->consultasInclusasMes($topo))->toBe(3000)
         ->and($ent->processosMonitoradosInclusos($topo))->toBe(100)
-        ->and($ent->consultasInclusasMes($mil200))->toBe(200)
+        ->and($ent->consultasInclusasMes($mil200))->toBe(320)
         ->and($ent->processosMonitoradosInclusos($mil200))->toBe(150)
         ->and($ent->consultasInclusasMes($free))->toBeNull()
         ->and($ent->processosMonitoradosInclusos($free))->toBeNull();

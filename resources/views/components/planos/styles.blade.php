@@ -7,28 +7,44 @@
     .od-plan-card .od-plan-card__name h3 { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 750; letter-spacing: -.03em; color: inherit; }
     .od-plan-card__badge { flex: none; border-radius: 100px; padding: 5px 9px; font-size: 14px; font-weight: 750; }
     .od-plan-card__price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 20px 0 16px; color: inherit; }
-    .od-plan-card__price strong { font-size: clamp(30px, 2.5vw, 38px); letter-spacing: .015em; line-height: 1; font-weight: 800; white-space: nowrap; }
-    .od-plan-card__price > span, .od-plan-card__note { color: #63748b; font-size: 15px; line-height: 1.5; }
+    .od-plan-card__price strong { font-size: clamp(38px, 3.1vw, 46px); letter-spacing: .015em; line-height: 1; font-weight: 800; white-space: nowrap; }
+    .od-plan-card__price > span, .od-plan-card__note { color: #63748b; font-size: 14px; line-height: 1.5; }
     .od-plan-card__note { margin: -6px 0 14px; }
     .od-plan-card__action { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .od-plan-card .od-plan-card__cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; max-width: 100%; padding: 11px 24px; border: 1px solid #1e4679; border-radius: 999px; background: #1e4679; font-family: inherit; font-size: 16px; line-height: 1.4; color: #fff; font-weight: 750; text-decoration: none; text-align: center; cursor: pointer; transition: background-color .2s ease; }
     .od-plan-card .od-plan-card__cta:hover { background: #15355e; border-color: #15355e; }
     .od-plan-card .od-plan-card__cta:focus-visible { outline: 3px solid #4787d4; outline-offset: 4px; }
     .od-plan-card .od-plan-card__cta:disabled { background: #edf1f6; border-color: #d6e1ef; color: #526175; cursor: default; }
-    .od-plan-card__included { margin: 23px 0 11px; padding-top: 19px; border-top: 1px solid #e5ebf3; color: inherit; font-size: 15px; line-height: 1.5; font-weight: 750; }
+    .od-plan-card__included { margin: 22px 0 8px; padding-top: 18px; border-top: 1px solid #e5ebf3; color: inherit; font-size: 14px; line-height: 1.5; font-weight: 700; }
     .od-plan-card__features { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; }
-    .od-plan-card__features li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #eef1f6; font-size: 16px; line-height: 1.4; }
-    .od-plan-card__features li:last-child { border-bottom: 0; }
-    .od-plan-card__features li strong { min-width: 0; color: #33445b; font-weight: 500; }
-    .od-plan-card__features li span { overflow-wrap: break-word; color: inherit; font-weight: 750; text-align: right; }
+    .od-plan-card__features li { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; font-size: 15px; line-height: 1.45; }
+    .od-plan-card__check { flex: none; width: 16px; height: 16px; margin-top: 3px; color: #2563eb; }
+    .od-plan-card__features li > span { min-width: 0; color: #46576e; font-weight: 400; overflow-wrap: break-word; }
+    .od-plan-card__features li strong { color: #132d50; font-weight: 700; }
+    .od-plan-card__quota { display: grid; justify-items: center; gap: 4px; margin: 2px 0 18px; padding: 14px 16px; border-radius: 12px; background: #eef4fb; text-align: center; }
+    .od-plan-card__quota-valor { display: flex; align-items: baseline; justify-content: center; gap: 10px; margin: 0; }
+    .od-plan-card__quota-num { color: #123765; font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    .od-plan-card__quota-per { color: #53667e; font-size: 15px; font-weight: 600; }
+    .od-plan-card__quota-txt { color: #123765; font-size: 17px; font-weight: 700; line-height: 1.3; }
+    .od-plan-card--featured .od-plan-card__quota { background: #214a7c; }
+    .od-plan-card--featured .od-plan-card__quota-num, .od-plan-card--featured .od-plan-card__quota-txt { color: #fff; }
+    .od-plan-card--featured .od-plan-card__quota-per { color: #d7e6f8; }
+    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__quota { background: #22344b; }
+    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__quota-num,
+    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__quota-txt { color: #edf4ff; }
+    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__quota-per { color: #bdcce0; }
     .od-plan-card--featured { background: #123765; border: 2px solid #2563eb; padding: 25px 19px 21px; color: #fff; }
     .od-plan-card--featured::before { background: #74aef2; }
-    .od-plan-card--featured .od-plan-card__features li strong, .od-plan-card--featured .od-plan-card__price > span, .od-plan-card--featured .od-plan-card__note { color: #d7e6f8; }
+    .od-plan-card--featured .od-plan-card__features li > span, .od-plan-card--featured .od-plan-card__price > span, .od-plan-card--featured .od-plan-card__note { color: #d7e6f8; }
+    .od-plan-card--featured .od-plan-card__features li strong { color: #fff; }
+    .od-plan-card--featured .od-plan-card__check { color: #9cc7ff; }
     .od-plan-card--featured .od-plan-card__features li, .od-plan-card--featured .od-plan-card__included { border-color: rgba(218,234,253,.2); }
     .od-plan-card--featured .od-plan-card__cta { background: #fff; border-color: #fff; color: #123765; }
     .od-plan-card--featured .od-plan-card__cta:hover { background: #eaf3ff; border-color: #eaf3ff; }
     [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) { background: #17253a; border-color: #344760; color: #eef3fb; }
-    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__features li strong,
+    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__features li strong { color: #eef3fb; }
+    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__check { color: #8db6ee; }
+    [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__features li > span,
     [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__price > span,
     [data-theme="dark"] .od-plan-card:not(.od-plan-card--featured) .od-plan-card__note { color: #bdcce0; }
     [data-theme="dark"] .od-plan-card .od-plan-card__features li, [data-theme="dark"] .od-plan-card .od-plan-card__included { border-color: #344760; }

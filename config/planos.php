@@ -177,10 +177,15 @@ return [
     'custo_max_parte_verificacao' => 0.08,
     'verificacoes_parte_ciclo' => 6,
     'relatorios_custo_max' => ['essencial' => 3.23, 'completo' => 5.27],
+    // Escada 2026-10-14: cotas 15/35/100/320 — preço por consulta cai a cada degrau
+    // (3,27 / 3,11 / 2,97 / 2,81), então N assinaturas de um plano menor nunca rendem mais
+    // consultas que o plano maior de mesmo preço. Empresarial/Parceiro: 480 (`config/ofertas.php`).
+    // `desconto` (2026-10-14) é UM número por plano: vale para consultas fora da cota (`margem_avulsa`,
+    // gravada pelo seeder) e para relatórios além dos incluídos (`desconto_relatorios_pct`).
     'escada' => [
-        'essencial' => ['consultas' => 12, 'partes' => 1, 'essencial' => 0, 'completo' => 0, 'desconto_relatorios' => 10],
-        'profissional' => ['consultas' => 25, 'partes' => 2, 'essencial' => 0, 'completo' => 0, 'desconto_relatorios' => 20],
-        'escritorio' => ['consultas' => 65, 'partes' => 3, 'essencial' => 0, 'completo' => 0, 'desconto_relatorios' => 40],
-        'corporativo' => ['consultas' => 200, 'partes' => 5, 'essencial' => 1, 'completo' => 0, 'desconto_relatorios' => 80],
+        'essencial' => ['consultas' => 15, 'partes' => 1, 'essencial' => 0, 'completo' => 0, 'desconto' => 15],
+        'profissional' => ['consultas' => 35, 'partes' => 2, 'essencial' => 0, 'completo' => 0, 'desconto' => 30],
+        'escritorio' => ['consultas' => 100, 'partes' => 3, 'essencial' => 0, 'completo' => 0, 'desconto' => 50],
+        'corporativo' => ['consultas' => 320, 'partes' => 5, 'essencial' => 1, 'completo' => 0, 'desconto' => 80],
     ],
 ];
