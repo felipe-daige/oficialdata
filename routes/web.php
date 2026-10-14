@@ -1540,6 +1540,15 @@ Route::middleware([
     // Lista grande chega em vários lotes de 20, em série: 60/min cobre 1.200 CNPJs por minuto.
     Route::post('app/consultas/alvos/carteira', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'guardarNaCarteira'])
         ->middleware('throttle:60,1,consulta-alvos-carteira')->name('app.consulta.alvos.carteira');
+    // Renovação automática de certidão + aba Vencimentos (2026-10-14). Nome `app.consulta.*` =
+    // módulo `consultas` (ModuloRotas). docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md
+    Route::get('app/consultas/vencimentos', [\App\Http\Controllers\Dashboard\CertidaoVencimentoController::class, 'index'])->name('app.consulta.vencimentos');
+    Route::get('app/consultas/renovacao/previa', [\App\Http\Controllers\Dashboard\CertidaoVencimentoController::class, 'previa'])
+        ->middleware('throttle:60,1,renovacao-previa')->name('app.consulta.renovacao.previa');
+    Route::post('app/consultas/renovacao', [\App\Http\Controllers\Dashboard\CertidaoVencimentoController::class, 'ligar'])
+        ->middleware('throttle:30,1,renovacao-ligar')->name('app.consulta.renovacao.ligar');
+    Route::delete('app/consultas/renovacao/{assinatura}', [\App\Http\Controllers\Dashboard\CertidaoVencimentoController::class, 'desligar'])
+        ->whereNumber('assinatura')->middleware('throttle:30,1,renovacao-desligar')->name('app.consulta.renovacao.desligar');
 
     // O catálogo comercial em PDF, servido ao lado dos filtros da vitrine. Sem gate de plano: o
     // arquivo traz preço de TABELA e nome de fonte, a mesma informação que a tela já mostra a todo

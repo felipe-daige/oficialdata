@@ -57,6 +57,9 @@ class PaletteRegistry
             // revisão de `/app/consultas`). Anunciar `/contratar` no Ctrl+K seria oferecer a porta
             // que estamos fechando; quem já a conhece continua chegando pelo botão do painel.
             ['label' => 'Monitoramento', 'href' => '/app/monitoramento', 'grupo' => 'Consultas', 'keywords' => ['monitorar', 'recorrente', 'automatico', 'assinar', 'vigiar cnpj', 'monitorados', 'pausar', 'cancelar', 'assinatura', 'freio', 'limite de consumo']],
+            ...(config('certidoes.renovacao.habilitada')
+                ? [['label' => 'Vencimentos de certidões', 'href' => '/app/consultas/vencimentos', 'grupo' => 'Consultas', 'keywords' => ['vencimento', 'validade', 'renovar', 'renovacao', 'certidao vencendo', 'certidoes vencidas']]]
+                : []),
             ['label' => 'Score Fiscal', 'href' => '/app/score-fiscal', 'grupo' => 'Fiscal', 'keywords' => ['risco', 'nota', 'rating']],
             ['label' => 'Relatórios de pessoa ou empresa', 'href' => '/app/relatorios', 'grupo' => 'Consultas', 'keywords' => ['relatorio', 'relatorios', 'dossie', 'due diligence', 'semaforo', 'risco', 'posso fazer negocio', 'pdf']],
             // O canvas responde "quem se liga a quem" — a pergunta é digitada como "sócio",

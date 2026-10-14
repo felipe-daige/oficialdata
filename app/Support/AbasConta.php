@@ -98,11 +98,13 @@ class AbasConta
                 ['vigilancia', 'Vigilância', '/app/vigilancia'],
                 ['prazos', 'Prazos', '/app/prazos'],
             ],
-            'consultas' => [
+            'consultas' => array_values(array_filter([
                 ['nova', 'Nova consulta', ConsultaPorAlvo::entrada()],
                 ['historico', 'Histórico', '/app/consulta/historico'],
+                // Renovação automática de certidão (2026-10-14), atrás da flag até o e2e.
+                config('certidoes.renovacao.habilitada') ? ['vencimentos', 'Vencimentos', '/app/consultas/vencimentos'] : null,
                 ['monitoramento', 'Monitoramento', '/app/monitoramento'],
-            ],
+            ])),
             'relatorios' => [
                 ['novo', 'Novo relatório', '/app/relatorios'],
                 ['historico', 'Histórico', '/app/relatorios/historico'],
