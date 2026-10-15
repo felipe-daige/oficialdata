@@ -1,190 +1,246 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="UTF-8">
-<title>OficialData — Proposta da API{{ $para ? ' para '.$para : '' }}</title>
-<style>
-@page { margin: 38pt 34pt 46pt; }
-body { font-family: Helvetica, sans-serif; font-size: 11pt; line-height: 1.35; color: #243449; }
-h1,h2,h3,p { margin: 0; }
-h1 { font-size: 25pt; line-height: 1.18; color: #183b63; margin: 12pt 0; }
-h2 { font-size: 19pt; line-height: 1.2; color: #183b63; margin: 8pt 0 12pt; }
-h3 { font-size: 12pt; color: #183b63; margin: 14pt 0 7pt; }
-p { margin-bottom: 8pt; }
-a { color: #183b63; text-decoration: none; }
-.page { page-break-before: always; }
-.brand { padding-bottom: 9pt; border-bottom: 2pt solid #183b63; }
-.brand img { width: 28pt; height: 28pt; vertical-align: middle; margin-right: 8pt; }
-.brand strong { color: #183b63; font-size: 17pt; vertical-align: middle; }
-.eyebrow { color: #526174; font-size: 9pt; letter-spacing: 1pt; text-transform: uppercase; margin-top: 10pt; }
-.lead { color: #526174; font-size: 12pt; }
-.apoio { font-size: 9pt; line-height: 1.4; color: #526174; }
-.note { background: #f5f7fa; padding: 10pt 12pt; margin: 12pt 0; page-break-inside: avoid; }
-.highlight { background: #edf4fb; border-left: 4pt solid #183b63; padding: 12pt; margin: 12pt 0; }
-.note p:last-child,.highlight p:last-child { margin-bottom: 0; }
-.contact { border-top: 1pt solid #dde3eb; padding-top: 10pt; margin-top: 14pt; }
-table { width: 100%; border-collapse: collapse; font-size: 10pt; line-height: 1.3; }
-th { background: #183b63; color: #ffffff; text-align: left; padding: 7pt; }
-td { padding: 6pt 7pt; border-bottom: 1pt solid #dde3eb; vertical-align: top; }
-tbody tr:nth-child(even) { background: #f5f7fa; }
-thead { display: table-header-group; }
-tr { page-break-inside: avoid; }
-.money { text-align: right; white-space: nowrap; }
-.prices { line-height: 1.15; }
-.prices td { padding: 2pt 7pt; }
-.plans { line-height: 1.2; }
-.plans td { padding: 5pt 7pt; }
-.certidao { page-break-inside: avoid; border-bottom: 1pt solid #dde3eb; padding: 6pt 0; font-size: 10pt; line-height: 1.25; }
-.certidao h3 { font-size: 10pt; margin: 0 0 3pt; }
-.integration td { padding: 4pt 7pt; }
-.integration p { margin-bottom: 5pt; }
-.step { border-bottom: 1pt solid #dde3eb; padding: 4pt 0; page-break-inside: avoid; }
-code { font-family: 'DejaVu Sans Mono', monospace; font-size: 9pt; }
-</style>
-</head>
-<body>
+{{-- Proposta comercial da API no design system de PDFs (padrão parecer, `reports.layout`):
+     meia-capa navy, cabeçalho/rodapé corridos, seções com régua, tabela padrão. Dados de
+     `App\Services\Api\PropostaApiPdf` — nenhum número digitado aqui. --}}
+@extends('reports.layout')
+
 @php
-    $reais = fn ($valor) => 'R$ '.number_format($valor, 2, ',', '.');
+    $reais = fn ($valor) => 'R$ '.number_format((float) $valor, 2, ',', '.');
     $minimoDocumento = fn ($doc) => collect($doc['referencias'])->pluck('desde')->filter(fn ($v) => $v !== null)->min();
-    $ufs = array_keys($documentos[0]['referencias']);
+    $ufs = array_keys($documentos[0]['referencias'] ?? []);
+    $matricula = collect($documentos)->firstWhere('chave', 'registradores_matricula');
+    $inteiroTeor = collect($documentos)->firstWhere('chave', 'registradores_certidao');
+    $servicos = [
+        ['nome' => 'Pesquisa Prévia de Bens', 'desde' => $previa === [] ? null : min($previa), 'chave' => 'pesquisa_previa_bens',
+            'texto' => 'Imóveis de um CPF ou CNPJ num estado. Devolve matrícula, cartório e município de cada um.'],
+        ['nome' => 'Visualização de Matrícula', 'desde' => $matricula ? $minimoDocumento($matricula) : null, 'chave' => 'registradores_matricula',
+            'texto' => 'Conteúdo completo da matrícula — titular, ônus, penhoras, cadeia de atos. Em minutos, sem fé pública.'],
+        ['nome' => 'Certidão de Inteiro Teor', 'desde' => $inteiroTeor ? $minimoDocumento($inteiroTeor) : null, 'chave' => 'registradores_certidao',
+            'texto' => 'O mesmo conteúdo com fé pública, emitido pelo cartório em até cerca de 4 horas úteis.'],
+    ];
+    $metaCapa = array_filter([
+        'Preparado para' => $para,
+        'Emitido em' => $hoje,
+        'Acesso' => 'Plano Profissional+ ou '.$reais($depositoMinimo).' em depósitos',
+        'Teste' => $testeAte ? 'até '.$testeAte : null,
+        'Documentação' => preg_replace('#^https?://#', '', $base).'/guia',
+        'Contato' => $email,
+    ]);
 @endphp
-<div class="brand">
-    <img src="{{ \App\Support\PdfReport::logoDataUri() }}" alt="">
-    <strong>OficialData <span style="font-weight: normal; font-size: 11pt;">/ API</span></strong>
-</div>
-<p class="eyebrow">Proposta comercial · {{ $hoje }} · Integração em beta</p>
-<h1>Documentos de imóveis<br>para o seu sistema.</h1>
-@if ($para)
-    <p class="lead">Preparado para <strong>{{ $para }}</strong>.</p>
-@endif
-<p>Consulte registros de imóveis pela API e acompanhe a entrega dos documentos por protocolo.</p>
-<table>
-    <thead><tr><th>Serviço</th><th class="money">Preço de referência</th></tr></thead>
-    <tbody>
-        <tr><td>Pesquisa Prévia de Bens</td><td class="money">{{ $previa === [] ? 'Sob orçamento' : 'Desde '.$reais(min($previa)) }}</td></tr>
-        @foreach ($documentos as $documento)
-            <tr><td>{{ $documento['nome'] }}</td><td class="money">{{ $minimoDocumento($documento) === null ? 'Sob orçamento' : 'Desde '.$reais($minimoDocumento($documento)) }}</td></tr>
-        @endforeach
-    </tbody>
-</table>
-<p class="apoio" style="margin-top: 7pt;">Valores padrão da API, por pedido. Emolumentos variam por estado, município e cartório. Consulte o orçamento da sua conta antes de executar.</p>
-<div class="highlight">
-    <p><strong>Duas formas de acesso</strong></p>
-    <p>Assinatura Profissional ou superior, ou {{ $reais($depositoMinimo) }} acumulados em depósitos pagos. A conta também precisa de liberação da equipe.</p>
-    <p class="apoio">Trial, bônus e saldo adicionado manualmente não contam como depósito pago. Pilotos autorizados seguem a condição e o prazo da conta.</p>
-</div>
-@if ($testeAte)
-    <div class="note">
-        <p><strong>Período de teste informado: até {{ $testeAte }}.</strong></p>
-        <p class="apoio">O piloto dispensa a condição de assinatura durante o prazo autorizado. As consultas usam saldo pré-pago; o preço final aparece no orçamento. Esta proposta não cria ou prorroga o acesso.</p>
+
+@section('titulo', 'Proposta comercial da API'.($para ? ' — '.$para : ''))
+@section('rodape_emissor', 'Equipe comercial')
+@section('rodape_nota', 'Valores de referência em '.$hoje.'. O orçamento da API (gratuito) informa o preço exato de cada pedido antes de cobrar.')
+
+@section('capa')
+    @include('reports.partials._capa-parecer', [
+        'eyebrow' => 'PROPOSTA COMERCIAL · API',
+        'nome' => 'Documentos de imóveis para o seu sistema',
+        'documento' => null,
+        'selo' => $matricula && $minimoDocumento($matricula) !== null ? [
+            'rotulo' => 'VISUALIZAÇÃO DE MATRÍCULA',
+            'valor' => 'Desde '.$reais($minimoDocumento($matricula)),
+            'resumo' => 'Emolumento do cartório + taxa, por pedido',
+        ] : null,
+        'meta' => $metaCapa,
+    ])
+@endsection
+
+@push('estilos')
+<style>
+    .prop-lead { font-size:11pt; color:#334155; margin-bottom:12px; }
+    .prop-servico td { padding:8px 10px 8px 0; vertical-align:top; border-bottom:0.5pt solid #e2e6ec; }
+    .prop-servico .nome { font-family:'InterSemi', 'Inter', sans-serif; font-size:11pt; color:#0f1a29; }
+    .prop-servico .preco { font-family:'InterXB', 'Inter', sans-serif; font-size:13pt; color:#0f1a29; text-align:right; white-space:nowrap; }
+    .prop-passo { padding:6px 0; border-bottom:0.5pt solid #e2e6ec; page-break-inside:avoid; }
+    .prop-passo .n { font-family:'InterXB', 'Inter', sans-serif; color:#061122; }
+    .prop-code { font-family:'DejaVu Sans Mono', monospace; font-size:9pt; color:#0f1a29; }
+    .prop-cert { page-break-inside:avoid; margin-bottom:8px; }
+    .prop-cert-titulo { font-family:'InterSemi', 'Inter', sans-serif; font-size:10.5pt; color:#0f1a29; }
+    .prop-cert-preco { float:right; font-size:9pt; color:#475569; }
+    .prop-cert-itens { font-size:10pt; color:#374151; margin-top:3px; }
+    .prop-caminho td { width:50%; vertical-align:top; padding:0 8px 0 0; }
+    /* 27 UFs numa folha: linha compacta, mesma tipografia da tabela padrão. */
+    .prop-uf td { padding:2px 4px; line-height:1.25; }
+    .prop-uf th { padding:4px; }
+    .prop-planos td { line-height:1.3; padding:4px; }
+</style>
+@endpush
+
+@section('conteudo')
+
+    {{-- 1. Síntese: o que a API entrega e por quanto. --}}
+    <div class="pdf-sintese">
+        <h2 class="pdf-sintese-titulo">Registro de imóveis por API</h2>
+        @include('reports.partials._kpi-strip', ['itens' => array_map(fn ($s) => [
+            'label' => $s['nome'],
+            'valor' => $s['desde'] === null ? 'Sob orçamento' : 'Desde '.$reais($s['desde']),
+        ], $servicos)])
+        <p>Três serviços em cadeia: localizar os imóveis de uma pessoa, ler a matrícula e, quando precisar
+           de fé pública, pedir a certidão. Cada pedido custa o <strong>emolumento oficial do cartório</strong>
+           mais uma taxa fixa; não há mensalidade obrigatória para usar a API.</p>
     </div>
-@endif
-<p class="apoio"><strong>Inteiro teor:</strong> emissão assíncrona pelo cartório, com prazo próprio. A integração está em validação assistida; alinhe sua utilização com a equipe.</p>
-<div class="contact apoio">
-    <strong>Documentação e suporte</strong><br>
-    <a href="{{ $base }}/docs">{{ $base }}/docs</a><br>
-    <a href="mailto:{{ $email }}">{{ $email }}</a>
-</div>
 
-<div class="page">
-    <p class="eyebrow">01 / Preços de referência</p>
-    <h2>Registro de imóveis por estado</h2>
-    <p class="apoio">Pesquisa Prévia: preço por UF. Matrícula e inteiro teor: menor preço medido na UF, incluindo a taxa padrão da API e {{ $reais($execucao) }} de execução aplicável.</p>
-    <table class="prices">
-        <thead><tr><th>UF</th><th class="money">Pesquisa<br>Prévia</th><th class="money">Matrícula<br>desde</th><th class="money">Inteiro teor<br>desde</th></tr></thead>
-        <tbody>
-            @foreach ($ufs as $uf)
+    <div class="secao">
+        <div class="secao-header">Serviços</div>
+        <div class="secao-body">
+            <table class="prop-servico">
+                @foreach ($servicos as $s)
+                    <tr>
+                        <td style="width:72%;"><div class="nome">{{ $s['nome'] }}</div><div class="small muted">{{ $s['texto'] }}</div></td>
+                        <td class="preco">{{ $s['desde'] === null ? 'Sob orçamento' : 'Desde '.$reais($s['desde']) }}</td>
+                    </tr>
+                @endforeach
+            </table>
+            <p class="small muted" style="margin-top:6px;">Preço "desde" = menor emolumento medido no país + taxa da API
+                {{ $execucao > 0 ? '+ '.$reais($execucao).' de execução (matrícula e inteiro teor)' : '' }}. A mesma matrícula só pode
+                ser pedida de novo depois de {{ $limites['janela_matricula_dias'] }} dias.</p>
+        </div>
+    </div>
+
+    {{-- 2. Acesso: as duas portas. --}}
+    <div class="secao">
+        <div class="secao-header">Como liberar o acesso</div>
+        <div class="secao-body">
+            <table class="prop-caminho">
                 <tr>
-                    <td><strong>{{ $uf }}</strong></td>
-                    <td class="money">{{ isset($previa[$uf]) ? $reais($previa[$uf]) : 'Indisponível' }}</td>
-                    @foreach ($documentos as $documento)
-                        <td class="money">{{ $documento['referencias'][$uf]['desde'] === null ? 'Sob orçamento' : $reais($documento['referencias'][$uf]['desde']) }}</td>
-                    @endforeach
-                </tr>
-            @endforeach
-        </tbody>
-    </table>
-    <p class="apoio" style="margin-top: 8pt;">Referências de emolumentos medidas até {{ $documentos[0]['medidoAte'] ?? 'data não informada' }}. Preço de referência não garante disponibilidade do cartório ou do documento. “Sob orçamento” indica ausência de referência medida.</p>
-</div>
-
-<div class="page integration">
-    <p class="eyebrow">02 / Integração e cobrança</p>
-    <h2>Do orçamento à entrega</h2>
-    <div class="step"><p><strong>1. Crie seu token na conta liberada.</strong></p><p class="apoio">Use Bearer token com escopo para o serviço. Guarde a credencial no servidor da sua aplicação.</p></div>
-    <div class="step"><p><strong>2. Confira preço e disponibilidade.</strong></p><p class="apoio"><code>POST /v1/orcamento/{slug}</code> não executa a consulta e não cobra. Envie os dados exigidos pelo contrato do serviço.</p></div>
-    <div class="step"><p><strong>3. Execute uma consulta por pedido.</strong></p><p class="apoio"><code>POST /v1/consultas/{slug}</code> usa saldo e exige o cabeçalho <code>Idempotency-Key</code>. A chave protege contra débito duplicado na mesma operação durante {{ $limites['idempotencia_h'] }} horas.</p></div>
-    <div class="step"><p><strong>4. Acompanhe o protocolo.</strong></p><p class="apoio"><code>GET /v1/consultas/{protocolo}</code> não gera nova cobrança. Resposta HTTP 202 indica que ainda há processamento ou emissão; respeite o intervalo de acompanhamento indicado pela API.</p></div>
-    <h3>Limites atuais</h3>
-    <table>
-        <tbody>
-            <tr><td>Requisições por minuto por token</td><td class="money">{{ $limites['por_token'] }}</td></tr>
-            <tr><td>Requisições por minuto por conta</td><td class="money">{{ $limites['por_conta'] }}</td></tr>
-            <tr><td>Consultas em andamento por conta</td><td class="money">{{ $limites['em_voo_conta'] }}</td></tr>
-            <tr><td>Consultas em andamento no conjunto da API</td><td class="money">{{ $limites['em_voo_total'] }}</td></tr>
-        </tbody>
-    </table>
-    <p class="apoio" style="margin-top: 8pt;">Ao atingir os limites, a API responde HTTP 429. Aguarde o prazo de Retry-After antes de tentar novamente. O limite de requisições não representa a capacidade de emissão do cartório.</p>
-    <h3>Taxa de serviço por pedido</h3>
-    <table>
-        <thead><tr><th>Serviço</th><th class="money">API padrão</th><th class="money">Piloto vigente*</th></tr></thead>
-        <tbody>
-            @foreach (['pesquisa_previa_bens' => 'Pesquisa Prévia', 'registradores_matricula' => 'Visualização de Matrícula', 'registradores_certidao' => 'Inteiro Teor'] as $chave => $nome)
-                <tr><td>{{ $nome }}</td><td class="money">{{ $reais($taxasApi[$chave]) }}</td><td class="money">{{ $reais($taxasPiloto[$chave]) }}</td></tr>
-            @endforeach
-        </tbody>
-    </table>
-    <p class="apoio" style="margin-top: 6pt;">Emolumento e execução aplicável somam-se à taxa. *Condição exclusiva de piloto vigente configurado na conta; confirme no orçamento. Franquias e descontos da tela seguem outro canal.</p>
-    <p class="apoio"><a href="{{ $base }}/guia">{{ $base }}/guia</a></p>
-</div>
-
-<div class="page">
-    <p class="eyebrow">03 / Assinaturas da plataforma</p>
-    <h2>Planos e benefícios</h2>
-    <p>Mensalidades e benefícios da plataforma. As chamadas da API são cobradas separadamente, com saldo pré-pago.</p>
-    <table class="plans">
-        <thead><tr><th style="width: 24%;">Plano / mês</th><th>Benefícios na plataforma</th></tr></thead>
-        <tbody>
-            @foreach ($planos as $plano)
-                <tr>
-                    <td><strong>{{ $plano['nome'] }}</strong><br>{{ $reais($plano['preco_mes']) }}</td>
                     <td>
-                        @forelse ($plano['resumo'] as $item)
-                            {{ $item }}@unless ($loop->last)<br>@endunless
-                        @empty
-                            Uso avulso da plataforma.
-                        @endforelse
+                        <div class="card-slate">
+                            <div class="ident-k">Pré-pago, sem mensalidade</div>
+                            <div class="ident-v">{{ $reais($depositoMinimo) }} em depósitos de saldo</div>
+                            <div class="small muted" style="margin-top:3px;">O saldo é seu e vai sendo usado nas próprias consultas. Bônus e créditos manuais não contam.</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="card-slate">
+                            <div class="ident-k">Assinatura</div>
+                            <div class="ident-v">Plano Profissional ou superior</div>
+                            <div class="small muted" style="margin-top:3px;">Os planos trazem consultas e descontos na plataforma web; a API é cobrada à parte, pela tabela da API.</div>
+                        </div>
                     </td>
                 </tr>
-            @endforeach
-        </tbody>
-    </table>
-    <div class="note">
-        <p class="apoio">Consultas ordinárias e certidões compartilham a franquia da plataforma. Documentos de cartório e chamadas da API são cobrados à parte. Empresarial é oferta negociada; acesso à API depende dos benefícios efetivos do acordo e da liberação da conta.</p>
-    </div>
-    <p class="apoio"><a href="{{ $site }}/precos">{{ $site }}/precos</a></p>
-</div>
-
-@foreach (array_chunk($certidoes, 7) as $paginaCertidoes)
-<div class="page">
-    <p class="eyebrow">04 / Certidões na plataforma{{ $loop->first ? '' : ' · Continuação' }}</p>
-    <h2>Certidões cíveis e criminais</h2>
-    <p>Serviços selecionáveis na plataforma na data de emissão. A execução destas certidões por API ainda não está disponível.</p>
-    @foreach ($paginaCertidoes as $grupo)
-        <div class="certidao">
-            <h3>{{ $grupo['tribunal'] }} · {{ $grupo['desde'] === null ? 'Sob orçamento' : 'Desde '.$reais($grupo['desde']) }}</h3>
-            @foreach ($grupo['itens'] as $item)
-                <div>{{ $item }}</div>
-            @endforeach
+            </table>
+            <p class="small muted" style="margin-top:8px;">Nos dois caminhos a conta é liberada pela nossa equipe antes do primeiro token.</p>
+            @if ($testeAte)
+                <div class="card-slate" style="margin-top:8px;">
+                    <div class="ident-k">Período de teste</div>
+                    <div class="ident-v">Até {{ $testeAte }}</div>
+                    <div class="small muted" style="margin-top:3px;">Durante o teste a assinatura não é exigida. As consultas usam o saldo pré-pago, com a taxa do teste; o orçamento mostra o valor final.</div>
+                </div>
+            @endif
         </div>
-    @endforeach
-    <p class="apoio" style="margin-top: 10pt;">PF = pessoa física; PJ = pessoa jurídica. Preços avulsos sem plano. Tipo, grau, sistema, requisitos e disponibilidade devem ser confirmados na seleção da fonte. A lista não representa cobertura integral de cada tribunal.</p>
-</div>
-@endforeach
-<script type="text/php">
-if (isset($pdf)) {
-    $pdf->page_text(34, 812, "OficialData | Proposta comercial da API", null, 9, [0.32, 0.38, 0.45]);
-    $pdf->page_text(460, 812, "{PAGE_NUM} / {PAGE_COUNT}", null, 9, [0.32, 0.38, 0.45]);
-}
-</script>
-</body>
-</html>
+    </div>
+
+    {{-- 3. Preços por estado. --}}
+    <div class="secao" style="page-break-before:always;">
+        <div class="secao-header">Preço por estado <span class="meta">emolumentos medidos até {{ $documentos[0]['medidoAte'] ?? '—' }}</span></div>
+        <div class="secao-body">
+            <table class="table prop-uf">
+                <thead>
+                    <tr>
+                        <th style="width:16%;">UF</th>
+                        <th class="right" style="width:28%;">Pesquisa Prévia</th>
+                        <th class="right" style="width:28%;">Matrícula desde</th>
+                        <th class="right" style="width:28%;">Inteiro teor desde</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($ufs as $uf)
+                        <tr>
+                            <td><span class="semi">{{ $uf }}</span></td>
+                            <td class="right">{{ isset($previa[$uf]) ? $reais($previa[$uf]) : 'Indisponível' }}</td>
+                            @foreach ($documentos as $documento)
+                                <td class="right">{{ $documento['referencias'][$uf]['desde'] === null ? 'Sob orçamento' : $reais($documento['referencias'][$uf]['desde']) }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <p class="small muted" style="margin-top:6px;">Pesquisa Prévia: preço do estado. Matrícula e inteiro teor: menor emolumento medido no estado; o valor varia por município e cartório. "Sob orçamento": sem medição de referência.</p>
+        </div>
+    </div>
+
+    {{-- 4. Integração, taxas e limites. --}}
+    <div class="secao" style="page-break-before:always;">
+        <div class="secao-header">Do orçamento à entrega</div>
+        <div class="secao-body">
+            <div class="prop-passo"><span class="n">1.</span> <span class="semi">Crie o token</span> na conta liberada, com acesso só aos serviços que vai usar. <span class="small muted">Guarde-o no servidor da sua aplicação.</span></div>
+            <div class="prop-passo"><span class="n">2.</span> <span class="semi">Peça o orçamento</span> — <span class="prop-code">POST /v1/orcamento/{serviço}</span> — preço e disponibilidade, sem cobrar.</div>
+            <div class="prop-passo"><span class="n">3.</span> <span class="semi">Faça o pedido</span> — <span class="prop-code">POST /v1/consultas/{serviço}</span> com o cabeçalho <span class="prop-code">Idempotency-Key</span>, que impede cobrança em dobro por {{ $limites['idempotencia_h'] }} h.</div>
+            <div class="prop-passo"><span class="n">4.</span> <span class="semi">Acompanhe o protocolo</span> — <span class="prop-code">GET /v1/consultas/{protocolo}</span> — e baixe o documento pelo nosso link, que não expira. Acompanhar não cobra.</div>
+        </div>
+    </div>
+
+    <div class="secao">
+        <div class="secao-header">Taxa por pedido</div>
+        <div class="secao-body">
+            <table class="table">
+                <thead><tr><th style="width:52%;">Serviço</th><th class="right" style="width:24%;">API</th><th class="right" style="width:24%;">{{ $testeAte ? 'No teste' : 'Plataforma web' }}</th></tr></thead>
+                <tbody>
+                    @foreach (['pesquisa_previa_bens' => 'Pesquisa Prévia', 'registradores_matricula' => 'Visualização de Matrícula', 'registradores_certidao' => 'Certidão de Inteiro Teor'] as $chave => $nome)
+                        <tr>
+                            <td>{{ $nome }}</td>
+                            <td class="right"><span class="semi">{{ $reais($taxasApi[$chave] ?? 0) }}</span></td>
+                            <td class="right">{{ $reais(($testeAte ? $taxasPiloto : $taxasTela)[$chave] ?? 0) }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <p class="small muted" style="margin-top:6px;">Somam-se o emolumento do cartório e {{ $reais($execucao) }} de execução na matrícula e no inteiro teor. Taxa fixa, sem faixas de volume; para volume alto e recorrente, conversamos.</p>
+        </div>
+    </div>
+
+    <div class="secao">
+        <div class="secao-header">Limites</div>
+        <div class="secao-body">
+            <table class="table">
+                <tbody>
+                    <tr><td style="width:76%;">Requisições por minuto, por token</td><td class="right">{{ $limites['por_token'] }}</td></tr>
+                    <tr><td>Requisições por minuto, por conta</td><td class="right">{{ $limites['por_conta'] }}</td></tr>
+                    <tr><td>Consultas em andamento por conta</td><td class="right">{{ $limites['em_voo_conta'] }}</td></tr>
+                    <tr><td>Consultas em andamento no total da API</td><td class="right">{{ $limites['em_voo_total'] }}</td></tr>
+                </tbody>
+            </table>
+            <p class="small muted" style="margin-top:6px;">Acima do limite a API responde HTTP 429 com Retry-After, sem cobrar; repita com a mesma Idempotency-Key. Guia completo: {{ preg_replace('#^https?://#', '', $base) }}/guia</p>
+        </div>
+    </div>
+
+    {{-- 5. Planos (lidos da matriz da plataforma). --}}
+    <div class="secao" style="page-break-before:always;">
+        <div class="secao-header">Planos da plataforma <span class="meta">{{ preg_replace('#^https?://#', '', $site) }}/precos</span></div>
+        <div class="secao-body">
+            <p class="prop-lead">Assinatura é uma das portas da API e traz franquia de consultas na plataforma web. Os pedidos pela API são cobrados à parte, pela tabela da API. Sem plano, a API também é liberada com {{ $reais($depositoMinimo) }} em depósitos de saldo; o Empresarial é oferta negociada.</p>
+            <table class="table prop-planos">
+                <thead><tr><th style="width:26%;">Plano</th><th style="width:16%;" class="right">Mensal</th><th style="width:42%;">Na plataforma</th><th style="width:16%;" class="center">Libera API</th></tr></thead>
+                <tbody>
+                    @foreach ($planos as $plano)
+                        <tr>
+                            <td><span class="semi">{{ $plano['nome'] }}</span>@if($plano['publico'])<br><span class="small muted">{{ $plano['publico'] }}</span>@endif</td>
+                            <td class="right">{{ $plano['preco_mes'] > 0 ? $reais($plano['preco_mes']) : 'Grátis' }}</td>
+                            <td class="small">@forelse ($plano['resumo'] as $item){{ $item }}@unless($loop->last)<br>@endunless @empty Uso avulso. @endforelse</td>
+                            <td class="center">{{ $plano['api'] ? 'Sim' : '—' }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- 6. Certidões na plataforma. --}}
+    @if ($certidoes !== [])
+        <div class="secao" style="page-break-before:always;">
+            <div class="secao-header">Certidões cíveis e criminais na plataforma</div>
+            <div class="secao-body">
+                <p class="prop-lead">Disponíveis hoje na plataforma web; por API, sob consulta. Preço avulso, sem plano — nos planos pagos entram na franquia mensal.</p>
+                @foreach ($certidoes as $grupo)
+                    <div class="card-slate prop-cert">
+                        <span class="prop-cert-preco">{{ $grupo['desde'] === null ? 'Sob orçamento' : 'desde '.$reais($grupo['desde']) }}</span>
+                        <div class="prop-cert-titulo">{{ $grupo['tribunal'] }}</div>
+                        <div class="prop-cert-itens">{{ implode(' · ', $grupo['itens']) }}</div>
+                    </div>
+                @endforeach
+                <p class="small muted" style="margin-top:4px;">PF = pessoa física; PJ = pessoa jurídica. Grau, sistema e requisitos são confirmados na escolha da fonte; a lista não representa cobertura integral de cada tribunal.</p>
+            </div>
+        </div>
+    @endif
+
+@endsection
