@@ -26,6 +26,10 @@
     // e o clique no fundo já fechavam). Para a tela cujo usuário abre o modal para CONSULTAR a
     // lista, não para ler a explicação.
     'variante' => 'padrao',
+    // A busca lista fontes/graus; o monitoramento agrupa por tribunal. Não misturar contagens.
+    'itemSingular' => 'tribunal',
+    'itemPlural' => 'tribunais',
+    'rotuloColuna' => null,
 ])
 @php
     $cobertos = collect($tribunais)->sort(fn ($a, $b) => strnatcasecmp($a['sigla'], $b['sigla']))->values();
@@ -56,6 +60,7 @@
 
             if (!caixa) return;
 
+            if (abrir) caixa.__coberturaFoco = document.activeElement;
             caixa.classList.toggle('hidden', !abrir);
             caixa.classList.toggle('flex', abrir);
 
@@ -63,6 +68,9 @@
                 const sidebar = document.querySelector('.sidebar');
                 const desloca = sidebar && getComputedStyle(sidebar).position === 'sticky' ? sidebar.offsetWidth : 0;
                 caixa.style.paddingLeft = desloca ? desloca + 'px' : '';
+                (caixa.querySelector('input[type="search"]') || caixa.querySelector('button'))?.focus();
+            } else if (caixa.__coberturaFoco?.isConnected && caixa.__coberturaFoco.getClientRects().length) {
+                caixa.__coberturaFoco.focus();
             }
 
             // Só devolve o scroll quando NENHUM modal continua aberto — nem outro deste tipo, nem
@@ -80,6 +88,17 @@
         if (!window.__coberturaEscLigado) {
             window.__coberturaEscLigado = true;
             document.addEventListener('keydown', function (e) {
+                if (e.key === 'Tab') {
+                    const caixa = document.querySelector('[data-cobertura-modal]:not([data-cobertura-externo]):not(.hidden)');
+                    if (!caixa) return;
+                    const controles = [...caixa.querySelectorAll('button, input, a[href], [tabindex="0"]')].filter(el => !el.disabled && el.getClientRects().length);
+                    const primeiro = controles[0], ultimo = controles[controles.length - 1];
+                    if ((e.shiftKey && document.activeElement === primeiro) || (!e.shiftKey && document.activeElement === ultimo) || !caixa.contains(document.activeElement)) {
+                        e.preventDefault();
+                        (e.shiftKey ? ultimo : primeiro)?.focus();
+                    }
+                    return;
+                }
                 if (e.key !== 'Escape') return;
 
                 document.querySelectorAll('[data-cobertura-modal]:not([data-cobertura-externo]):not(.hidden)').forEach(function (caixa) {
@@ -139,6 +158,8 @@
     .cobertura-busca { display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
     .cobertura-busca:focus-within { outline: 2px solid var(--ui-action); outline-offset: 2px; }
     .cobertura-busca input { width: 100%; min-width: 0; height: 46px; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--ui-text); font-size: 16px; }
+    .cobertura-busca input:focus { outline: none !important; box-shadow: none !important; }
+    .cobertura-cobranca { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface-muted); color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
     .cobertura-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 18px 0 12px; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
     .cobertura-lista { display: block; margin: 0; padding: 0; list-style: none; }
     .cobertura-colunas, .cobertura-tribunal { display: grid; grid-template-columns: minmax(0, 1fr) 110px 130px; gap: 12px; align-items: center; }
@@ -161,7 +182,7 @@
     /* O contexto usa texto enxuto na coluna original; somente o catálogo tem rolagem própria. */
     @media (min-width: 640px) {
         .cobertura-layout { grid-template-rows: minmax(0, 1fr); overflow: hidden; }
-        .cobertura-contexto { overflow: visible; }
+        .cobertura-contexto { overflow-y: auto; overscroll-behavior-y: contain; }
         .cobertura-catalogo { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
     }
     @media (max-width: 899px) {
@@ -205,12 +226,13 @@
             item.hidden = !termos.every(termo => normalizar(item.dataset.tribunal).includes(termo));
             if (!item.hidden) total++;
         });
-        modal.querySelector('[data-cobertura-resultados]').textContent = total + (total === 1 ? ' tribunal' : ' tribunais');
+        modal.querySelector('[data-cobertura-resultados]').textContent = total + ' ' + (total === 1 ? modal.dataset.itemSingular : modal.dataset.itemPlural);
         modal.querySelector('[data-cobertura-vazio]').hidden = total !== 0;
     };
 </script>
 @endonce
 <div id="{{ $id }}" data-cobertura-modal @if($externo) data-cobertura-externo @endif
+     data-item-singular="{{ $itemSingular }}" data-item-plural="{{ $itemPlural }}"
      class="hidden fixed inset-0 justify-center items-end sm:items-center sm:p-4"
      style="z-index: {{ (int) $z }}; background-color: rgba(17, 24, 39, 0.55)"
      onclick="if (event.target === event.currentTarget) { {{ $fecharJs }} }"
@@ -227,7 +249,7 @@
         </header>
         <div class="cobertura-layout" data-mp-corpo>
             <aside class="cobertura-contexto">
-                <div class="cobertura-total"><strong>{{ $cobertos->count() }}</strong><span>{{ $cobertos->count() === 1 ? 'tribunal disponível' : 'tribunais disponíveis' }}<br>neste serviço</span></div>
+                <div class="cobertura-total"><strong>{{ $cobertos->count() }}</strong><span>{{ $cobertos->count() === 1 ? $itemSingular.' disponível' : $itemPlural.' disponíveis' }}<br>neste serviço</span></div>
                 @isset($resumo)
                     <h3>Como funciona</h3>
                     <div class="cobertura-explicacao">{{ $resumo }}</div>
@@ -241,16 +263,17 @@
                 @isset($nota)<div class="cobertura-explicacao" style="margin-top: 20px">{{ $nota }}</div>@endisset
             </aside>
             <section class="cobertura-catalogo" data-mp-corpo aria-label="Tribunais cobertos">
+                @isset($cobranca)<div class="cobertura-cobranca">{{ $cobranca }}</div>@endisset
                 <label class="cobertura-busca">
                     <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
                     <input type="search" placeholder="Buscar tribunal ou estado" aria-label="Buscar tribunal ou estado" oninput="filtrarCobertura(this)">
                 </label>
                 <div class="cobertura-meta">
-                    <span data-cobertura-resultados role="status" aria-live="polite">{{ $cobertos->count() }} {{ $cobertos->count() === 1 ? 'tribunal' : 'tribunais' }}</span>
+                    <span data-cobertura-resultados role="status" aria-live="polite">{{ $cobertos->count() }} {{ $cobertos->count() === 1 ? $itemSingular : $itemPlural }}</span>
                     @if($temPreco)<span>Por {{ $unidadePreco }}@if($plano) · Plano {{ $plano }}@endif</span>@endif
                 </div>
                 <p class="cobertura-ordem">Ordem por sigla · regiões em ordem numérica</p>
-                <div class="cobertura-colunas" aria-hidden="true"><span>Tribunal</span><span>Instâncias</span><span>{{ $temPreco ? 'Valor' : '' }}</span></div>
+                <div class="cobertura-colunas" aria-hidden="true"><span>Tribunal</span><span>Instâncias</span><span>{{ $rotuloColuna ?? ($temPreco ? 'Valor' : '') }}</span></div>
                 <ul class="cobertura-lista">
                     @foreach($cobertos as $item)
                         @php
@@ -267,7 +290,9 @@
                                 </div>
                             </div>
                             <div class="cobertura-instancias">{{ $instancias }}</div>
-                            @if($precos !== [])
+                            @if(isset($item['classificacao']))
+                                <div class="cobertura-preco">{{ $item['classificacao'] }}</div>
+                            @elseif($precos !== [])
                                 <div class="cobertura-preco">
                                     @if(count($distintos) === 1)
                                         <span>{{ $distintos[0] <= 0 ? 'Incluído' : \App\Support\Dinheiro::brl($distintos[0]) }}</span>

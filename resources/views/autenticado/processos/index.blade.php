@@ -67,7 +67,11 @@
         </div>
         <p id="reconhecido-buscar-processos" class="processos-busca__ajuda" aria-live="polite">Identificamos o tipo de busca automaticamente.</p>
         <p id="bloco-oab-buscar-processos" hidden>Revise os estados e tribunais para acompanhar sua OAB.</p>
-        <button type="button" class="processos-cobertura" onclick="coberturaModal('modal-cobertura-processos', true)">Ver cobertura <span aria-hidden="true">→</span></button>
+        <button type="button" class="processos-cobertura" aria-haspopup="dialog" aria-controls="modal-cobertura-busca-processos" onclick="coberturaModal('modal-cobertura-busca-processos', true)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18Z"/></svg>
+            Ver tribunais e cobertura
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7"/></svg>
+        </button>
         <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" :inline="true" />
     </section>
 

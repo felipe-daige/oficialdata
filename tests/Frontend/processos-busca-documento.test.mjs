@@ -28,7 +28,7 @@ function tela() {
         'select-associacao-busca', 'select-cliente-busca', 'input-nome-busca', 'bloco-finalidade-busca',
         'input-finalidade-busca', 'check-todas-fontes', 'contagem-fontes', 'resumo-fontes-busca',
         'filtro-tribunais-busca', 'somente-selecionados-busca', 'status-filtro-tribunais',
-        'vazio-filtro-tribunais', 'btn-cancelar-busca'];
+        'vazio-filtro-tribunais', 'btn-cancelar-busca', 'cota-busca', 'recalcular-custo-busca'];
     ids.forEach(elemento);
     const linhas = ['TJSP — São Paulo', 'TJRJ — Rio de Janeiro', 'TJMG — Minas Gerais'].map((nome, i) => {
         const linha = elemento('linha'+i), cb = elemento('fonte'+i);
@@ -43,11 +43,12 @@ function tela() {
     const window = { modalPainel() {} };
     // Expõe apenas a inicialização para testar a busca isolada dos demais modais da página.
     vm.runInNewContext(codigo.replace('    // Primeira carga (hit direto',
-        '    window.iniciarBuscaTeste = ligarBuscaPorDocumento;\n    // Primeira carga (hit direto'), {
-        document, window, setTimeout() {}, clearTimeout() {},
+        '    window.iniciarBuscaTeste = function(p) { paginaAtiva = p; ligarBuscaPorDocumento(p); };\n    // Primeira carga (hit direto'), {
+        document, window, setTimeout(fn, ms) { if (ms === 180) queueMicrotask(fn); }, clearTimeout() {},
         localStorage: { getItem: (k) => storage.get(k) || null, setItem: (k,v) => storage.set(k,v) },
         fetch: async (url, opcoes) => {
             chamadas.push({ url, body: JSON.parse(opcoes.body) });
+            if (url.endsWith('/fontes/calcular-custo')) return { ok: true, json: async () => ({ success: true, custo_total_reais: JSON.parse(opcoes.body).fontes.length, preco_estimado: false, franquia_celulas_cobertas: 0 }) };
             return { ok: true, json: async () => url.endsWith('/alvo/resolver')
                 ? { success: true, tipo: 'cliente', id: 1 }
                 : { success: false, error: 'Envio interceptado no teste.' } };
@@ -57,6 +58,7 @@ function tela() {
     function evento(id, tipo) { elementos.get(id).listeners[tipo]({ target: elementos.get(id) }); }
     evento('btn-buscar-documento', 'click');
     return { elementos, linhas, chamadas,
+        cotar: () => new Promise(setImmediate),
         abrir: () => evento('btn-buscar-documento', 'click'),
         digitar(id, valor) { elementos.get(id).value = valor; evento(id, 'input'); },
         marcar(id, valor) {
@@ -74,6 +76,7 @@ test('filtro ignora acentos e caixa sem alterar total ou fontes enviadas', async
     const t = tela();
     t.digitar('input-documento-busca', '11222333000181');
     t.digitar('filtro-tribunais-busca', 'SAO PAULO');
+    await t.cotar();
     assert.equal(t.exibidas(), 1);
     assert.equal(t.total(), 'R$ 3,00');
     assert.match(t.elementos.get('status-filtro-tribunais').textContent, /2 selecionad/);
@@ -82,21 +85,23 @@ test('filtro ignora acentos e caixa sem alterar total ou fontes enviadas', async
         ['fonte0', 'fonte1', 'fonte2']);
 });
 
-test('todos atua fora do filtro; selecao persiste e apenas filtros visuais reiniciam', () => {
+test('todos atua fora do filtro; selecao persiste e apenas filtros visuais reiniciam', async () => {
     const t = tela();
+    t.digitar('input-documento-busca', '11222333000181');
     t.digitar('filtro-tribunais-busca', 'TJSP');
     t.marcar('check-todas-fontes', false);
     assert.equal(t.total(), 'R$ 0,00');
     t.marcar('fonte0', true);
     t.marcar('somente-selecionados-busca', true);
     t.digitar('filtro-tribunais-busca', 'inexistente');
+    await t.cotar();
     assert.equal(t.exibidas(), 0);
     assert.equal(t.total(), 'R$ 1,00');
     assert.equal(t.elementos.get('vazio-filtro-tribunais').classList.contains('hidden'), false);
     t.abrir();
     assert.equal(t.elementos.get('filtro-tribunais-busca').value, '');
     assert.equal(t.elementos.get('somente-selecionados-busca').checked, false);
-    assert.equal(t.total(), 'R$ 1,00');
+    assert.equal(t.total(), 'R$ 0,00');
     assert.equal(t.elementos.get('check-todas-fontes').indeterminate, true);
     t.marcar('somente-selecionados-busca', true);
     assert.equal(t.exibidas(), 1);
@@ -109,14 +114,17 @@ test('compatibilidade CPF/CNPJ continua excluindo fonte PJ do total e do envio',
     const t = tela();
     t.digitar('input-documento-busca', '52998224725');
     t.digitar('filtro-tribunais-busca', 'TJRJ');
+    await t.cotar();
     assert.equal(t.exibidas(), 0);
     assert.equal(t.total(), 'R$ 2,00');
     t.marcar('check-todas-fontes', true);
+    await t.cotar();
     assert.equal(t.elementos.get('fonte1').checked, false);
     await t.enviar();
     assert.deepEqual(t.chamadas.find((c) => c.url.endsWith('/fontes/executar')).body.fontes, ['fonte0', 'fonte2']);
     t.digitar('input-documento-busca', '11222333000181');
     t.marcar('check-todas-fontes', true);
+    await t.cotar();
     assert.equal(t.total(), 'R$ 3,00');
     assert.equal(t.exibidas(), 1);
 });

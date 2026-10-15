@@ -16,6 +16,8 @@ try {
     config()->set('consultas.providers.infosimples.token', 'fixture');
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_segundo_grau', 'tjmg_eproc_primeiro_grau', 'tjmg_eproc_segundo_grau']);
     $user = App\Models\User::factory()->create(['name' => 'Revisão processual', 'is_admin' => true]);
+    (new Database\Seeders\SubscriptionPlanSeeder)->run();
+    App\Models\AccountSubscription::create(['user_id' => $user->id, 'subscription_plan_id' => App\Models\SubscriptionPlan::where('codigo', 'essencial')->value('id'), 'status' => 'ativa', 'ciclo' => 'mensal']);
     $user->setAttribute('cpf', '52998224725');
     $app['auth']->setUser($user);
     $account = App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta de revisão']);

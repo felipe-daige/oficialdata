@@ -5,6 +5,9 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Processos: cobertura e cota ordinária](produtos/monitoramento-processos/README.md#cobertura-da-busca-e-cota-ordinária--15102026): botão aprimorado, busca separada do monitoramento e orçamento aplica a franquia antes da confirmação.
+
+
 - [x] 2026-10-15 — [Processos: refinamento da prévia e campo automático](produtos/monitoramento-processos/README.md#refinamento-visual-e-campo-automático--15102026): painel compacto, cartões por classe/CNJ, progresso recolhível e máscara CPF/CNPJ/CNJ/OAB; regressões e revisão claro/escuro registradas.
 
 

@@ -403,7 +403,7 @@
                     <span class="odf-passo">2</span>
                     <span class="text-base font-semibold text-gray-900">Onde procurar</span>
                 </span>
-                <span class="text-sm text-gray-500">Preço por fonte/grau</span>
+                <span class="text-sm text-gray-500">Valor fora da cota</span>
             </div>
 
             <div class="odf-filtros">
@@ -454,7 +454,10 @@
                         {{-- "Incluído" e não "R$ 0,00": o plano do comprador pode zerar a fonte
                              (escada por plano), e uma coluna de zeros lê como preço faltando.
                              Mesmo rótulo do modal de cobertura. --}}
-                        <span class="shrink-0 text-sm font-semibold tabular-nums" style="color: var(--ui-action)">
+                        <span class="shrink-0 text-sm font-semibold tabular-nums text-right" style="color: var(--ui-action)">
+                            @if($f['ordinaria'] ?? false)
+                                <span class="block">Ordinária</span>
+                            @endif
                             @if($f['preco'] <= 0)
                                 Incluído
                             @else
@@ -471,7 +474,7 @@
 
             <p class="text-sm text-gray-500 mt-2 leading-relaxed">
                 Cobrança por tribunal e instância selecionados. Consulte os
-                <button type="button" onclick="coberturaModal('modal-cobertura-processos', true)"
+                <button type="button" onclick="coberturaModal('modal-cobertura-busca-processos', true)"
                         class="text-gray-600 hover:text-gray-900 underline">limites de cobertura</button>.
             </p>
         </div>
@@ -484,6 +487,8 @@
             <span class="text-sm font-semibold">Total da busca</span>
             <strong id="custo-busca" class="font-bold tabular-nums">R$ 0,00</strong>
             <span id="resumo-fontes-busca" class="text-sm text-gray-500"></span>
+            <p id="cota-busca" class="text-sm text-gray-500"></p>
+            <button type="button" id="recalcular-custo-busca" class="hidden text-sm underline" style="min-height: 44px">Recalcular valor</button>
         </div>
         <div class="odf-acoes">
             <button type="button" id="btn-cancelar-busca"
@@ -508,6 +513,45 @@
 </x-modal-painel>
 @endif
 
+{{-- A busca por documento tem cobertura e regra próprias: a lista é a mesma do seletor.
+     Classificação vem da EscadaPlanos; não reservar nem simular saldo/cota ao abrir a cobertura. --}}
+@php
+    $coberturaDaBusca = array_map(static fn (array $f) => [
+        'sigla' => $f['sigla'] ?? $f['nome'],
+        'descricao' => ($f['localidade'] ?? '').' · '.$f['nome'].' · '.implode(' / ', array_map(static fn ($tipo) => $tipo === 'PF' ? 'CPF' : 'CNPJ', $f['tipos_pessoa'])),
+        'graus' => $f['graus'] ?? [],
+        'classificacao' => ($f['ordinaria'] ?? false) ? 'Ordinária' : ($f['preco'] <= 0 ? 'Sem débito' : 'À parte'),
+    ], $fontesBusca ?? []);
+    $usaOrdinarias = \App\Support\Planos\EscadaPlanos::ativa(auth()->user());
+    $cotaDaBusca = $usaOrdinarias ? \App\Support\Consultas\FranquiaConsumo::paraUsuario(auth()->id())['consultas'] : null;
+@endphp
+<x-modal-cobertura id="modal-cobertura-busca-processos" :tribunais="$coberturaDaBusca"
+                   titulo="Cobertura da busca" subtitulo="Fontes por CPF/CNPJ e uso da cota do plano."
+                   item-singular="fonte" item-plural="fontes" rotulo-coluna="Na busca"
+                   variante="denso" :z="60">
+    <x-slot:resumo>
+        <p>As fontes <strong>ordinárias</strong> usam a cota mensal do seu plano, enquanto houver unidades disponíveis: uma por fonte e documento.</p>
+        <p class="mt-2">Fontes à parte e consultas acima da cota usam saldo. Confira o valor na revisão antes de confirmar.</p>
+    </x-slot:resumo>
+    <x-slot:cobranca>
+        @if($cotaDaBusca !== null)
+            <p><strong>{{ max(0, (int) $cotaDaBusca['limite'] - $cotaDaBusca['usado']) }} de {{ (int) $cotaDaBusca['limite'] }} ordinárias disponíveis</strong> neste ciclo.</p>
+            <p>Uma unidade por fonte e documento, compartilhada com as outras consultas e certidões.</p>
+        @else
+            <p>Ordinárias usam a cota do plano, quando disponível. Consulte suas condições e o valor antes de confirmar.</p>
+        @endif
+    </x-slot:cobranca>
+    <x-slot:limite>
+        <p><strong>Cobertura em expansão.</strong> A lista informa CPF/CNPJ compatíveis e instâncias por fonte; cada base tem seu acervo e seus limites.</p>
+        <p><strong>Segredo de justiça não é coberto.</strong> Ausência de resultado não prova inexistência de processos.</p>
+    </x-slot:limite>
+    <x-slot:nota>
+        <p><strong>Monitoramento tem cobrança própria.</strong> Buscar por CNJ abre sua contratação; OAB tem seleção própria de estados.</p>
+        <button type="button" class="mt-2 underline" style="color: var(--ui-action); min-height: 44px"
+                onclick="coberturaModal('modal-cobertura-busca-processos', false); coberturaModal('modal-cobertura-processos', true)">Ver cobertura e valores do monitoramento →</button>
+    </x-slot:nota>
+</x-modal-cobertura>
+
 {{-- ═══ Cobertura do monitoramento ═══
      Era a página `/app/processos/cobertura`, apagada em 2026-09-01: uma tela inteira para uma
      lista que se lê de uma vez e que só interessa NO MOMENTO de cadastrar o processo. Como modal
@@ -519,18 +563,18 @@
      A lista é a `coberturaDetalhada()`: aqui o endereço é o NÚMERO do processo, então entra também
      o tribunal que não aceita busca por documento. --}}
 <x-modal-cobertura id="modal-cobertura-processos" :tribunais="$tribunaisCobertura ?? []" :unidade-preco="$unidadeVarredura ?? 'verificação'"
-                   titulo="Cobertura e limites"
+                   titulo="Cobertura do monitoramento"
                    {{-- Sem subtítulo no denso: ele dizia o mesmo que a linha de resumo logo abaixo,
                         e no celular as duas somadas empurravam o limite mais um scroll para baixo. --}}
                    :plano="$planoNome ?? null"
-                   unidade-preco="verificação"
                    variante="denso"
                    :z="60">
     {{-- Denso: quem abre isto quer a LISTA. Os dois cards de antes ("O que fazemos" / "Como
          cobramos") diziam em quatro parágrafos o que cabe nesta linha — e empurravam a lista e o
          limite para baixo da dobra do modal. --}}
     <x-slot:resumo>
-        Verificamos seus processos monitorados diariamente e avisamos sobre novas movimentações.
+        <p>Verificamos seus processos monitorados na frequência contratada e avisamos sobre novas movimentações.</p>
+        <p class="mt-2"><strong>Os valores desta lista são do acompanhamento por processo</strong>, por {{ $unidadeVarredura ?? 'verificação' }}. A cota de buscas ordinárias não inclui essas verificações recorrentes.</p>
     </x-slot:resumo>
 
     <x-slot:limite>
@@ -541,4 +585,8 @@
             <strong>Segredo de justiça não é coberto.</strong> O serviço não substitui o Diário de Justiça nem o sistema do tribunal.
         </p>
     </x-slot:limite>
+    <x-slot:nota>
+        <button type="button" class="underline" style="color: var(--ui-action); min-height: 44px"
+                onclick="coberturaModal('modal-cobertura-processos', false); coberturaModal('modal-cobertura-busca-processos', true)">Ver fontes da busca e cota ordinária →</button>
+    </x-slot:nota>
 </x-modal-cobertura>

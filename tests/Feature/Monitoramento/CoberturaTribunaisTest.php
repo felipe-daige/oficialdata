@@ -8,12 +8,57 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_primeiro_grau', 'tjsp_segundo_grau']);
 
     $this->user = User::factory()->create();
 });
+
+test('busca separa ordinarias dos valores recorrentes do monitoramento', function () {
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau']);
+    config()->set('planos.ordinarias', ['tjsp_esaj_primeiro_grau']);
+    config()->set('advocacia.custo_maximo.tjsp_esaj_primeiro_grau', 0.03);
+    $html = $this->actingAs($this->user)->get('/app/processos')->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $xpath = new DOMXPath($dom);
+    $busca = $xpath->query('//*[@id="modal-cobertura-busca-processos"]')->item(0);
+    $monitoramento = $xpath->query('//*[@id="modal-cobertura-processos"]')->item(0);
+    expect($busca->textContent)->toContain('Cobertura da busca', 'Ordinária', 'À parte', 'uma por fonte e documento')
+        ->not->toContain('Por verificação', 'R$ 0,20');
+    expect($monitoramento->textContent)->toContain('Cobertura do monitoramento', 'acompanhamento por processo', 'não inclui essas verificações recorrentes');
+    expect($xpath->query('//button[@aria-controls="modal-cobertura-busca-processos"]')->length)->toBe(1);
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+test('orcamento processual aplica a cota sem reservar nem executar consulta', function (bool $disponivel) {
+    $user = usuarioNoPlano('essencial');
+    if (! $disponivel) {
+        $plan = $user->subscription->plan;
+        $caps = $plan->capabilities;
+        $caps['consultas_inclusas_mes'] = 0;
+        $plan->update(['capabilities' => $caps]);
+    }
+    \App\Models\Account::firstOrCreate(['owner_user_id' => $user->id], ['nome' => 'Conta teste']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau']);
+    config()->set('planos.ordinarias', ['tjsp_esaj_primeiro_grau']);
+    config()->set('advocacia.custo_maximo.tjsp_esaj_primeiro_grau', 0.03);
+    $dados = ['fontes' => ['tjsp_esaj_primeiro_grau'], 'quantidade' => 1,
+        'dados_pf' => [['documento' => '00000000000191', 'tipo_pessoa' => 'PJ']]];
+    $antes = \App\Models\FranquiaConsumoRegistro::count();
+    $r = $this->actingAs($user)->postJson('/app/consulta/nova/fontes/calcular-custo', $dados)->assertOk();
+    expect($r->json('franquia_celulas_cobertas'))->toBe($disponivel ? 1 : 0)
+        ->and(\App\Models\FranquiaConsumoRegistro::count())->toBe($antes);
+    if ($disponivel) {
+        expect((float) $r->json('custo_total_reais'))->toBe(0.0);
+    } else {
+        expect((float) $r->json('custo_total_reais'))->toBeGreaterThan(0);
+    }
+    $this->get('/app/processos')->assertOk()->assertSee('ordinárias disponíveis');
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+})->with(['disponível' => true, 'esgotada' => false]);
 
 test('TribunalCnj nomeia os segmentos J.TR que o catalogo pode alcancar', function () {
     expect(TribunalCnj::sigla('8.26'))->toBe('TJSP')

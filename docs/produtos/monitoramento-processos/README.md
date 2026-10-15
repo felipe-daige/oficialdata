@@ -5,6 +5,17 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Cobertura da busca e cota ordinária — 15/10/2026
+
+- [x] Botão “Ver tribunais e cobertura” com ícone, borda, hover/foco e toque mínimo de 44 px. Abre a cobertura da busca CPF/CNPJ, derivada das mesmas fontes do seletor, com instâncias e classificação `EscadaPlanos::ordinaria`; monitoramento tem cobertura e preço próprios, com unidade dinâmica correta e frequência contratada explícita.
+- [x] Cota disponível aparece antes da lista. Ordinárias usam uma unidade por fonte × documento; fontes à parte/excedentes usam saldo. Não prometer inclusão ilimitada nem herdar o preço recorrente do monitoramento. A contagem é de fontes, sem apresentar graus como tribunais distintos.
+- [x] Revisão usa `/app/consulta/nova/fontes/calcular-custo` com documento/tipo e fontes selecionadas para aplicar a mesma franquia do motor. Não reserva unidades nem executa consulta; confirmação aguarda valor válido, resposta antiga é ignorada, falha bloqueia e permite recalcular. Preços nas linhas são identificados como valores fora da cota.
+
+Validação: 48 testes PHP/218 asserções (cobertura, orçamento com cota disponível/esgotada, redesign, busca e painel), suítes Node de busca/seleção, máscaras, confirmação e progresso; Pint, build e Chromium desktop/celular claro/escuro. Cenários de cota parcial, falha/recuperação e resposta atrasada com rede interceptada. Evidências em `assets-privados/processos-redesign-20261015/cobertura/`; sem consultas pagas nem mudança da regra de cobrança.
+
+Log 15/10/2026 — Separada cobertura da busca dos preços recorrentes do monitoramento; revisão passou a aplicar cota pelo orçamento oficial.
+
+
 ## Refinamento visual e campo automático — 15/10/2026
 
 - [x] [Prévia aprovada](../../../assets-privados/processos-redesign-20261015/proposta-refinamento-processos.png) aplicada: entrada e atalhos compactos, atenção com movimentações abertas, monitoramentos antes das buscas recentes. Sidebar e topbar preservadas.

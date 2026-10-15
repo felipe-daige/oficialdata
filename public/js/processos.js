@@ -32,7 +32,7 @@
                 Accept: 'application/json',
             },
             body: body ? JSON.stringify(body) : undefined,
-            signal: /verificar-cobertura|alvo\/prefill/.test(url) || (url.endsWith('alvo/resolver') && !body?.associacao) ? leituraAbort?.signal : undefined,
+            signal: /verificar-cobertura|alvo\/prefill|fontes\/calcular-custo/.test(url) || (url.endsWith('alvo/resolver') && !body?.associacao) ? leituraAbort?.signal : undefined,
         });
     }
 
@@ -2033,6 +2033,9 @@
         var feedback = document.getElementById('feedback-documento');
         var confirmar = document.getElementById('btn-confirmar-busca');
         var custo = document.getElementById('custo-busca');
+        var cota = document.getElementById('cota-busca');
+        var recalcular = document.getElementById('recalcular-custo-busca');
+        var cotacaoChave = null, cotacao = null, cotacaoErro = '', cotacaoSeq = 0, cotacaoTimer;
         var blocoAssoc = document.getElementById('bloco-associacao-busca');
         var selAssoc = document.getElementById('select-associacao-busca');
         var selCliente = document.getElementById('select-cliente-busca');
@@ -2234,15 +2237,55 @@
             statusNomeEl.classList.toggle('hidden', !texto);
         }
 
+        // Usa o MESMO preview do checkout: aplica franquia por fonte × alvo sem reservar cota
+        // nem executar fontes. Respostas de seleção/documento anteriores nunca liberam o CTA.
+        function cotar(chave, fontes, documento, seq) {
+            post('/app/consulta/nova/fontes/calcular-custo', {
+                fontes: fontes, quantidade: 1,
+                dados_pf: [{ documento: documento, tipo_pessoa: documento.length === 11 ? 'PF' : 'PJ' }],
+            }).then(function (r) {
+                return r.json().then(function (d) {
+                    if (!r.ok || !d.success || typeof d.custo_total_reais !== 'number' || !Number.isFinite(d.custo_total_reais) || d.custo_total_reais < 0 || d.preco_estimado) {
+                        throw new Error(d.error || 'Não foi possível confirmar o valor da busca.');
+                    }
+                    return d;
+                });
+            }).then(function (d) {
+                if (seq !== cotacaoSeq || chave !== cotacaoChave || !paginaViva() || page !== paginaAtiva) return;
+                cotacao = d;
+                atualizar();
+            }).catch(function (e) {
+                if (seq !== cotacaoSeq || !paginaViva() || page !== paginaAtiva) return;
+                cotacaoErro = e.name === 'AbortError' ? '' : e.message || 'Não foi possível confirmar o valor da busca.';
+                atualizar();
+            });
+        }
+
+        recalcular?.addEventListener('click', function () { cotacaoChave = null; atualizar(); });
+
         function atualizar() {
             filtrarPorTipoPessoa();
 
             var servem = linhasDeFonte().filter(function (l) { return !l.classList.contains('hidden'); });
             var marcadas = fontesMarcadas();
-            var total = marcadas.reduce(function (s, cb) { return s + parseFloat(cb.dataset.preco || '0'); }, 0);
-
-            custo.textContent = brl(total);
-            confirmar.disabled = !documentoCompleto() || marcadas.length === 0;
+            var fontes = marcadas.map(function (cb) { return cb.dataset.fonteBusca; });
+            var chave = documentoCompleto() && fontes.length ? JSON.stringify([digitos(), fontes]) : '';
+            if (chave !== cotacaoChave) {
+                cotacaoChave = chave;
+                cotacao = null;
+                cotacaoErro = '';
+                clearTimeout(cotacaoTimer);
+                var seq = ++cotacaoSeq;
+                if (chave) cotacaoTimer = agendarLeitura(function () { cotar(chave, fontes, JSON.parse(chave)[0], seq); }, 180);
+            }
+            var total = cotacao ? cotacao.custo_total_reais : 0;
+            custo.textContent = cotacao ? brl(total) : (chave ? '—' : brl(0));
+            confirmar.disabled = !chave || !cotacao || enviando;
+            var cobertas = cotacao?.franquia_celulas_cobertas || 0;
+            if (cota) cota.textContent = cotacaoErro || (cotacao
+                ? (cobertas > 0 ? cobertas + (cobertas === 1 ? ' fonte coberta' : ' fontes cobertas') + ' pela cota. ' : 'Seleção fora da cota disponível. ') + (total > 0 ? 'Valor restante debitado do saldo.' : 'Sem débito de saldo nesta busca.')
+                : (chave ? 'Aplicando as condições e a cota do seu plano…' : 'Informe o documento para calcular com a cota do seu plano.'));
+            recalcular?.classList.toggle('hidden', !cotacaoErro);
 
             // O botão diz o COMPROMISSO, não a categoria: "Buscar processos" saía idêntico com 2 e
             // com 17 tribunais marcados. Como a lista rola e o rodapé fica abaixo da dobra em
@@ -2845,6 +2888,10 @@
         }
 
         function fecharModal() {
+            clearTimeout(cotacaoTimer);
+            cotacaoSeq++;
+            cotacaoChave = null;
+            cotacao = null;
             clearTimeout(alvosTimer);
             clearTimeout(identTimer);
             identSeq++;
@@ -2938,7 +2985,7 @@
         function erro(mensagem) {
             feedback.textContent = mensagem;
             feedback.style.color = 'var(--ui-tint-amber-text)';
-            confirmar.disabled = false;
+            confirmar.disabled = !cotacao;
             enviando = false;
             // Volta ao rótulo com o NÚMERO, não ao genérico: quem vai clicar de novo precisa
             // reler quantos tribunais estão em jogo.
@@ -2968,7 +3015,8 @@
             // pergunta o vínculo nasce com "Salvar como Cliente" marcado (`VinculoParticipante::padrao()`).
             // A guarda fica para o caso de o DOM chegar sem opção escolhida; o backend
             // (`resolverAlvo`) também recusa vazio — defesa em profundidade.
-            if (enviando || confirmar.disabled) return;
+            if (enviando || confirmar.disabled || !cotacao) return;
+            var chaveConfirmada = cotacaoChave;
             if (!blocoAssoc.classList.contains('hidden') && !selAssoc.value) {
                 erro('Escolha onde arquivar este documento.');
                 return;
@@ -3002,6 +3050,12 @@
                     if (res.d.requer_associacao) {
                         blocoAssoc.classList.remove('hidden');
                         erro('Este documento ainda não está cadastrado. Escolha onde arquivar e busque de novo.');
+                        return null;
+                    }
+
+                    if (chaveConfirmada !== cotacaoChave || !cotacao) {
+                        erro('A seleção mudou. Confira o valor atualizado antes de confirmar.');
+                        atualizar();
                         return null;
                     }
 

@@ -12,7 +12,11 @@
 .processos-busca button{min-height:54px;padding:12px 30px;border-radius:8px;background:var(--ui-action-solido);color:white;font-size:16px;font-weight:650}
 .processos-busca button:disabled{opacity:.55;cursor:not-allowed}
 .processos-busca__ajuda{min-height:22px;font-size:14px;color:var(--ui-text-muted);margin:12px 0 6px}
-.processos-cobertura{color:var(--ui-action);font-size:14px;min-height:44px;padding:8px 12px}
+.processos-cobertura{display:inline-flex;align-items:center;justify-content:center;gap:9px;color:var(--ui-action);font-size:14px;font-weight:600;line-height:1.4;min-height:44px;max-width:100%;padding:10px 14px;border:1px solid var(--ui-border);border-radius:8px;background:var(--ui-surface);cursor:pointer;transition:background .15s,border-color .15s}
+.processos-cobertura svg{flex-shrink:0}
+.processos-cobertura:hover{border-color:var(--ui-action);background:var(--ui-tint-action-bg)}
+.processos-cobertura:active{background:var(--ui-surface-muted)}
+:is(#modal-cobertura-busca-processos,#modal-cobertura-processos) .mp-rolar-ancora{display:none!important}
 .processos-atalhos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 30px}
 .processos-atalhos a{display:flex;flex-direction:column;align-items:center;gap:9px;min-height:144px;padding:22px 14px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);text-align:center}
 .processos-atalhos svg{color:var(--ui-action);margin-bottom:5px}

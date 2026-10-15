@@ -2017,6 +2017,12 @@ class ProcessosController extends Controller
                 // `planFor()` já resolve o dono da conta, então o id do usuário logado basta.
                 'preco' => $this->catalogo->precoDe($chave, [], Auth::id()),
                 'tipos_pessoa' => array_values(array_map('strtoupper', $fonte->aceitaPessoa())),
+                // A cobertura da busca usa as mesmas fontes do seletor, sem herdar o preço
+                // recorrente do monitoramento nem prometer cota em fonte extraordinária.
+                'sigla' => TribunalCnj::sigla($fonte->tribunaisAtendidos()[0] ?? ''),
+                'localidade' => TribunalCnj::descricao($fonte->tribunaisAtendidos()[0] ?? ''),
+                'graus' => $fonte->grausAtendidos(),
+                'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
             ];
         }
 
