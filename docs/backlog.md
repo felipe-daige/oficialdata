@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-14 — CND Estadual e Municipal próprias (hoje InfoSimples, um endpoint por UF/cidade; CNDT e FGTS já são robôs nossos): [estaduais](provedores/sefaz-estaduais/README.md#próximos-passos-e-manutenção) · [municipais](provedores/prefeituras/README.md#próximos-passos-e-manutenção).
+
 - [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): TJGO e integrações em preparação sem preço publicado na lista/doc/PDF; apenas imóveis mantêm valores, cobrança preservada a pedido do Felipe.
 
 - [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): Criar/Gerenciar token destacado, acesso/preços/limites atuais e atalhos públicos diretos; testes e revisão desktop/celular claro/escuro com SPA aprovados.

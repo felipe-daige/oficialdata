@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-14
 owner: OficialData
 tags: [provedor, origem, prefeituras]
 ---
@@ -33,7 +33,9 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
+- [ ] **CND Municipal própria (pedido do Felipe, 2026-10-14).** Hoje sai pela InfoSimples, um endpoint por cidade (`pref/{uf}/{cidade}/cnd`), só 77 cidades; própria só Piumhi/MG (WebCidadão). Fora disso a fonte fica fora de cobertura. Volume em 30 dias: Betim 2, Rio de Janeiro 2, Belo Horizonte 1, São Bernardo 1, Ribeirão Preto 1. Priorizar sistemas compartilhados por muitas prefeituras (ex.: WebCidadão) antes de cidade a cidade.
 
 ## Log
 
+- 2026-10-14 — Pendência registrada: CND Municipal própria, começando por sistemas compartilhados.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
