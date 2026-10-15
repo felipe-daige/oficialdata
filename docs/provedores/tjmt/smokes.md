@@ -72,3 +72,19 @@ Runtime: fora da janela, `pronta`, card selecionável sem motivo de manutenção
 CPF de pessoa física (autorizado pelo usuário, documento não registrado aqui): `nao_encontrado`, ou
 seja, a origem aceitou a busca por CPF (nem `retry` nem `fatal`). Sem controle positivo de PF — o
 parâmetro `parteCpfCnpj` é o mesmo já provado com o CNPJ do BB.
+
+## 2026-10-15 — SEC: negativas PF online de 1º e 2º grau (emissão real autorizada)
+
+Autorizado pelo usuário, no CPF dele (documento e data de nascimento não registrados aqui). HTTP
+direto pelo app de produção; contrato em [certidoes-sec.md](certidoes-sec.md).
+
+| Operação | Resultado |
+|---|---|
+| `consultar-documento` (1º grau, com data de nascimento) | 200, pessoa validada (`comparacaoDataNascimento: true`) |
+| `certidao/emitir-negativa` (sec-api) | 500 "An error has occurred" — caminho errado |
+| `sec2gestao/certidao/emitir-certidao-negativa` com o corpo do 1º grau | 400 (campos `Requerido`/`RequeridoCpfCnpj`) |
+| `sec2gestao/certidao/emitir-certidao-negativa` (DTO do 2º grau) | 200, certidão nº 317599/2026 — 2º grau, NADA CONSTA, gratuita |
+| `certidao/emitir-certidao-negativa-com-busca` (sec-api) + `documento/obter-documento` | 200, certidão nº 26742824 — 1º grau, NADA CONSTA (em andamento, réu), gratuita |
+
+Custo: R$ 0 de custa; CapSolver 4 tokens reCAPTCHA v3 + 4 imagens (~US$ 0,006). Achado de transporte:
+o TJMT reseta ClientHello com ML-KEM — Chrome não abre o SEC; PHP passa.
