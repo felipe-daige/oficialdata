@@ -14,9 +14,23 @@ Spec de 2026-10-14, desenhada com o Felipe.
 - [x] Coluna `modo` (prod via ALTER), agenda, liga/desliga, executor horário em expediente, alertas
       `certidao_renovada`/`certidao_renovacao_pausada`, supressões, resumo das 18h + WhatsApp, aba
       Vencimentos, botão no resultado, painel do monitoramento — tudo com teste.
-- [ ] **Atrás da flag `CERTIDOES_RENOVACAO_HABILITADA` (desligada).** Sem botão, sem aba, rotas 404.
-- [ ] e2e com consulta real (paga) — aguarda OK do Felipe.
-- [ ] Conferência visual claro/escuro, desktop/celular — só depois de ligar a flag.
+- [ ] **Flag `CERTIDOES_RENOVACAO_HABILITADA` desligada para clientes.** Piloto: admin já vê e usa
+      (`RenovacaoCertidao::liberada()` = flag OU ator admin, mesmo desenho do `ConsultaPorAlvo`).
+      Ligar = trocar o default em `config/certidoes.php` + `config:cache` (app, worker, scheduler) +
+      restart dos workers — sem recriar contêiner, então a sessão gov.br do eproc não cai.
+- [x] e2e pago em prod (conta do Felipe, 14/10): guarda "já renovada", emissão nova (CRF, lote 946),
+      duas etapas (TJMS, lote 948 → pedido 94 baixado em 6 min), inelegível, resumo por e-mail.
+- [ ] e2e do agendador ao vivo: 15/10 10:05 SP (assinatura 107, TJMS criminal).
+- [x] Conferência visual (Chrome headless, claro/escuro, desktop/celular): aba, lote (mesa de
+      análise), painel, modal e e-mail do resumo.
+
+⚠️ **Assinaturas de teste ligadas na conta do Felipe (user 1):** 105 (STJ, 07/01/2027), 106 (CRF Banco
+do Brasil, 06/11), 107 (TJMS criminal, 15/10), 108 (TJMS cível, 06/11). Renovam e cobram de verdade
+até alguém desligar.
+
+⚠️ **O controle mora no CORPO do card, não no resumo.** A vista "mesa de análise" do resultado
+(`public/js/consulta-mesa.js`) descarta o resumo quando ele não tem formulário — o botão sumia com JS
+ligado (8 controles sem JS, 0 com JS, lote 941).
 
 ## Objetivo
 
@@ -276,4 +290,11 @@ Nenhuma regra de preço nova.
   (1) a renovação cobra o preço de FORA da cota — o monitoramento inteiro nunca passou pela
   franquia; (2) origem que só reemite DEPOIS do vencimento gasta 3 tentativas e pausa —
   definir `antecedencia_por_fonte` (ex.: 0) para essas fontes.
+- 2026-10-14 — e2e pago e conferência visual (ver Estado). Corrigido no caminho: texto do extrato
+  ("Renovação automática — {certidão} de {alvo}"), aba em cartões no celular, `min-h-[44px]` que não
+  existia no CSS compilado, texto "intervalo mais curto" no painel, botão sumindo na mesa de análise
+  (movido para o corpo do card). Botão redesenhado no padrão do "Cotar monitoramento" (azul-claro com
+  ícone + "Renovaria em dd/mm"; ligada = faixa verde; pausada = faixa âmbar com motivo e Religar).
+  Os endpoints de ligar/desligar devolvem o HTML do partial — o JS não repete o desenho. WhatsApp do
+  resumo não testado ao vivo: o telefone da conta do Felipe é fixo e o canal só envia para celular.
 
