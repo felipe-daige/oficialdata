@@ -116,3 +116,18 @@ medição anterior (duas chamadas). Documentos não registrados aqui.
 
 Conferência do documento (grau, tipo, CPF, nome, veredito) passou nas seis. Custo: R$ 0 de custa;
 CapSolver 8 tokens v3 (~US$ 0,008).
+
+## 2026-10-15 — Certidões SEC pelo produto (janela de admin)
+
+Lote **973** disparado pelo `executarFontes` como admin, alvo PF do próprio usuário (cliente 512,
+nascimento informado no `dados_pf`), três das seis chaves para ficar no orçamento de captcha.
+
+| Chave | Bloco | Nº | Validade | PDF arquivado e relido |
+|---|---|---|---|---|
+| `certidao_tjmt_civel` | Negativa | 26743476 | 30/11/2026 | sim (grau 1, cível, NEGATIVA) |
+| `certidao_tjmt_criminal_2g` | Negativa | 317767/2026 | 14/12/2026 | sim (grau 2, criminal, NEGATIVA) |
+| `certidao_tjmt_eleitoral_1g` | Negativa | 26743477 | 30/11/2026 | sim (grau 1, eleitoral, NEGATIVA) |
+
+Cobrança: R$ 0 (cota ordinária do plano da conta). Tela do lote conferida em claro/escuro, desktop
+e celular: badge Regular, número, emissão, validade, ressalva de leitura com o complemento
+(`tjmt_processos`) e o comprovante. Custo: CapSolver 3 tokens v3 (~US$ 0,003).

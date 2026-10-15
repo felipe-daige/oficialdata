@@ -10,8 +10,21 @@ tags: [provedor, contrato, tjmt, certidoes, sec]
 [Visão geral](README.md) · [Processos](consulta-processual.md) · [Provas](smokes.md)
 
 SEC = Sistema de Expedição de Certidão (`sec.tjmt.jus.br`), SPA React. Medido em **2026-10-15**
-por leitura do bundle e por emissão real autorizada (CPF do próprio usuário). Ainda **sem classe
-`Fonte`**: os cards `certidao_tjmt_civel`/`certidao_tjmt_criminal` seguem em manutenção.
+por leitura do bundle e por emissão real autorizada (CPF do próprio usuário). Implementado em
+[`TjmtSecProvider`](../../../app/Services/Consultas/Providers/TjmtSecProvider.php) (provider `tjmt_sec`),
+[`CertidaoTjmtDocumento`](../../../app/Services/Consultas/Tjmt/CertidaoTjmtDocumento.php) (leitor do PDF)
+e [`TjmtCertidaoFonte`](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) (seis chaves).
+
+## Regras da integração
+
+- Sem CPF e data de nascimento a fonte nem é oferecida (`foraDeCobertura`, antes do débito).
+- Nome vem do `consultar-documento`; sem nome, ou nascimento que não confere, não emite (`fatal`, estorna).
+- O PDF é lido (`pdftotext`) e conferido — grau, tipo, CPF, nome e veredito; divergência é
+  `DOCUMENTO_DIVERGENTE` (`fatal`, estorna), nunca "nada consta".
+- `errorNumber: 99` (1º grau e homônimos do eleitoral) é recusa sem veredito: `fatal`, estorna.
+- 2º grau com `processos: true` é veredito: `Positiva` sem documento, cobrada.
+- Validade: 1º grau em dias úteis (`CalendarioForense`, ao meio-dia de SP); 2º grau em dias corridos.
+- Alcance que muda a leitura vai no campo `leitura` dos chips do catálogo (`RessalvaDeLeitura`).
 
 ## Transporte
 
