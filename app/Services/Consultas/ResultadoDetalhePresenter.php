@@ -163,6 +163,19 @@ class ResultadoDetalhePresenter
         'certidao_tjgo_criminal_2g_pf',
         'certidao_tjgo_civel_2g_pj',
         'certidao_tjgo_criminal_2g_pj',
+        'certidao_tjgo_civel_1g_pj',
+        'certidao_tjgo_criminal_1g_pj',
+        'certidao_tjgo_licitacao',
+        'certidao_tjgo_manual_1g_pf',
+        'certidao_tjgo_manual_2g_pf',
+        'certidao_tjgo_manual_2g_pj',
+        'certidao_tjgo_autoria_pf',
+        'certidao_tjgo_autoria_pj',
+        'certidao_tjgo_execucao',
+        'certidao_tjgo_interdicao',
+        'certidao_tjgo_pratica_forense',
+        'certidao_tjgo_narrativa_digital',
+        'certidao_tjgo_narrativa_fisica',
         'certidao_tjto_civel_1g',
         'certidao_tjto_criminal_1g',
         'certidao_tjto_falencia_1g',
@@ -558,6 +571,19 @@ class ResultadoDetalhePresenter
         'certidao_tjgo_criminal_2g_pf' => 'TJGO',
         'certidao_tjgo_civel_2g_pj' => 'TJGO',
         'certidao_tjgo_criminal_2g_pj' => 'TJGO',
+        'certidao_tjgo_civel_1g_pj' => 'TJGO',
+        'certidao_tjgo_criminal_1g_pj' => 'TJGO',
+        'certidao_tjgo_licitacao' => 'TJGO',
+        'certidao_tjgo_manual_1g_pf' => 'TJGO',
+        'certidao_tjgo_manual_2g_pf' => 'TJGO',
+        'certidao_tjgo_manual_2g_pj' => 'TJGO',
+        'certidao_tjgo_autoria_pf' => 'TJGO',
+        'certidao_tjgo_autoria_pj' => 'TJGO',
+        'certidao_tjgo_execucao' => 'TJGO',
+        'certidao_tjgo_interdicao' => 'TJGO',
+        'certidao_tjgo_pratica_forense' => 'TJGO',
+        'certidao_tjgo_narrativa_digital' => 'TJGO',
+        'certidao_tjgo_narrativa_fisica' => 'TJGO',
         'certidao_tjto_civel_1g' => 'TJTO',
         'certidao_tjto_criminal_1g' => 'TJTO',
         'certidao_tjto_falencia_1g' => 'TJTO',
@@ -855,6 +881,19 @@ class ResultadoDetalhePresenter
         'certidao_tjgo_criminal_2g_pf' => 'O Tribunal de Justiça do Estado de Goiás',
         'certidao_tjgo_civel_2g_pj' => 'O Tribunal de Justiça do Estado de Goiás',
         'certidao_tjgo_criminal_2g_pj' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_civel_1g_pj' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_criminal_1g_pj' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_licitacao' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_manual_1g_pf' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_manual_2g_pf' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_manual_2g_pj' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_autoria_pf' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_autoria_pj' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_execucao' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_interdicao' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_pratica_forense' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_narrativa_digital' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
+        'certidao_tjgo_narrativa_fisica' => 'O Tribunal de Justiça do Estado de Goiás (TJGO)',
         'certidao_tjto_civel_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
         'certidao_tjto_criminal_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
         'certidao_tjto_falencia_1g' => 'O Tribunal de Justiça do Estado do Tocantins (TJTO)',
@@ -5832,6 +5871,8 @@ class ResultadoDetalhePresenter
             ?? $pedidoEm->addDays(max(1, $fonte->prazoEmailDias()));
 
         $correlacao = (array) ($pedido?->correlacao ?? []);
+        $atendimentoTjgo = $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoAssistidaFonte;
+        $prazoCotado = (int) ($correlacao['orcamento']['prazo_dias'] ?? $fonte->prazoEmailDias());
         $protocoloEm = $this->instante($correlacao['protocolado_em'] ?? null);
         $protocolo = trim((string) ($correlacao['protocolo'] ?? ''));
         // Protocolo interno (`AS-…`) é nosso número de fila, não o do órgão: exibi-lo como
@@ -5847,7 +5888,7 @@ class ResultadoDetalhePresenter
         $eventos = $this->emOrdem(array_filter([
             $limite->isFuture() ? [
                 'em' => $limite->toIso8601String(),
-                'rotulo' => 'Prazo '.$doOrgao.' termina em',
+                'rotulo' => $atendimentoTjgo ? 'Previsão do atendimento' : 'Prazo '.$doOrgao.' termina em',
                 'nota' => 'Avisamos assim que o documento sair — e se não sair, o valor volta sozinho.',
             ] : null,
         ]), 'em');
@@ -5885,16 +5926,20 @@ class ResultadoDetalhePresenter
                 ),
                 $protocoloEm !== null ? $this->etapaPedido(
                     'Protocolado '.$noOrgao, $protocoloEm, $fuso, $agora,
-                    $protocoloOrgao !== null
-                        ? 'Protocolo '.$protocoloOrgao.' — é a partir daqui que o prazo do órgão corre.'
-                        : 'É a partir daqui que o prazo do órgão corre.',
+                    $atendimentoTjgo
+                        ? 'Protocolo conferido; permanece a previsão aceita no orçamento.'
+                        : ($protocoloOrgao !== null
+                            ? 'Protocolo '.$protocoloOrgao.' — é a partir daqui que o prazo do órgão corre.'
+                            : 'É a partir daqui que o prazo do órgão corre.'),
                 ) : null,
                 // 🔴 Prazo e devolução são o MESMO instante nesta trilha (o sweep falha o pedido na
                 // deadline), então são UMA etapa. Duas linhas com a mesma data leem como bug e
                 // gastam a atenção que o cliente tem para a única data que importa.
                 $this->etapaPedido(
-                    'Prazo '.$doOrgao, $limite, $fuso, $agora,
-                    'Prazo de '.$fonte->prazoEmailDias().' dias do próprio órgão, não nosso. '
+                    $atendimentoTjgo ? 'Previsão do atendimento' : 'Prazo '.$doOrgao, $limite, $fuso, $agora,
+                    ($atendimentoTjgo
+                        ? 'Estimativa de '.$prazoCotado.' dias corridos aceita no orçamento, sujeita à análise do TJGO. '
+                        : 'Prazo de '.$fonte->prazoEmailDias().' dias do próprio órgão, não nosso. ')
                         .'Se o documento não chegar até lá, o valor volta ao seu saldo sem você pedir.',
                 ),
             ]), 'iso'),

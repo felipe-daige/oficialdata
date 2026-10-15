@@ -183,7 +183,7 @@ class RegistroCustoProvedor
      * `billable` é `true` e `code` é 200 porque isto só é chamado quando o pedido foi ACEITO: o
      * emolumento saiu. Pedido recusado não chega aqui.
      */
-    public function registrarEmolumento(string $provedor, string $fonteChave, float $emolumento, ?int $loteId = null): void
+    public function registrarEmolumento(string $provedor, string $fonteChave, float $emolumento, ?int $loteId = null, ?int $accountId = null): void
     {
         try {
             // Zero é DESCONHECIDO, nunca grátis (o MA devolve R$ 0,00 de emolumento). Registrar
@@ -207,7 +207,7 @@ class RegistroCustoProvedor
                 'billable' => true,
                 'code' => 200,
                 'status' => 'sucesso',
-                'account_id' => $this->contaAtual(),
+                'account_id' => $accountId ?? $this->contaAtual(),
                 'consulta_lote_id' => $loteId ?? $this->loteId,
                 'origem' => $this->origem,
                 'created_at' => now(),

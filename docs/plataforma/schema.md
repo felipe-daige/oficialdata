@@ -127,7 +127,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `certidoes` | 30 | `Certidao` | A certidão mais recente por `(user_id, alvo_documento, tipo)` |
-| `certidao_pedidos` | 6 | `CertidaoPedido` | Máquina de estados das 2 trilhas assíncronas. `entrega` = `protocolo` \| `email` |
+| `certidao_pedidos` | 6 | `CertidaoPedido` | Máquina de estados das 2 trilhas assíncronas. `entrega` = `protocolo` \| `email`; TJGO usa também `orcamento`/`aguarda_aprovacao`/`cancelado` fora do sweep, orçamento versionado em `correlacao` e contexto/preço em `alvo_contexto`, sem coluna nova ([contrato](../provedores/tjgo/certidoes.md#atendimento-e-orcamento--15102026)) |
 | `certidao_emails_quarentena` | 19 | `CertidaoEmailQuarentena` | E-mail que não casou com pedido aberto. Nunca chuta |
 | `cartorio_documentos_pedidos` | 4 | `CartorioDocumentoPedido` | Matrícula/certidão de imóvel via RI Digital do ONR |
 | `pesquisa_previa_pedidos` | 9 | `PesquisaPreviaPedido` | Pesquisa Prévia de bens no ONR, feita pelo RPA: fila serial por `conta`, `idempotency_key` UNIQUE contra pagar duas vezes, `saldo_antes`/`saldo_depois` como prova de débito. `consulta_lote_id` (2026-09-25) é o lote que pediu — o emolumento é debitado num job da fila `rpa`, e sem ele o custo entrava no ledger sem lote. [ONR](../provedores/onr/onr-ridigital.md) |

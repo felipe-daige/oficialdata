@@ -939,6 +939,7 @@ return [
         'tjac_eproc_segundo_grau' => 'tjac',
         'tjto_sproc_historico' => 'tjto',
         'certidao_tjgo_civel_1g_pf' => 'tjgo',
+        ...array_fill_keys(array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES), 'tjgo'),
         'certidao_tjgo_criminal_1g_pf' => 'tjgo',
         'certidao_tjgo_civel_2g_pf' => 'tjgo',
         'certidao_tjgo_criminal_2g_pf' => 'tjgo',

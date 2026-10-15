@@ -84,6 +84,10 @@ class AdminAtendimentoAssistidoController extends Controller
 
         $view = 'autenticado.admin.atendimento-assistido.index';
         $data = [
+            'orcamentosTjgo' => CertidaoPedido::with('user:id,name,email')
+                ->whereIn('tipo', array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES))
+                ->whereIn('estado', \App\Services\Consultas\Tjgo\OrcamentoCertidao::PREVIOS)
+                ->orderBy('solicitado_em')->limit(200)->get(),
             'abertos' => $abertos,
             'expirados' => $expirados,
             'concluidos' => $concluidos,
@@ -134,6 +138,21 @@ class AdminAtendimentoAssistidoController extends Controller
     {
         abort_unless(in_array($pedido->tipo, $this->chavesAssistidas(), true), 404);
         abort_unless(in_array($pedido->estado, CertidaoPedido::ABERTOS, true), 422, 'Pedido já encerrado.');
+
+        if (array_key_exists($pedido->tipo, \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES)) {
+            $dados = $request->validate([
+                'protocolo' => ['required', 'string', 'max:120'],
+                'observacao' => ['nullable', 'string', 'max:500'],
+                'guia' => ['required', 'string', 'max:120'],
+                'valor_pago' => ['required', 'numeric', 'decimal:0,2', 'gt:0'],
+                'pago_em' => ['required', 'date', 'before_or_equal:now',
+                    'after_or_equal:'.\Carbon\Carbon::parse($pedido->correlacao['aprovado_em'])->format('Y-m-d')],
+                'comprovante_pagamento' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
+            ]);
+            app(\App\Services\Consultas\Tjgo\OrcamentoCertidao::class)->registrarProtocolo($pedido, $dados, $request->file('comprovante_pagamento'));
+
+            return back()->with('status', 'Pagamento realizado e protocolo registrados. Nenhum pagamento bancário foi executado pelo sistema.');
+        }
 
         $dados = $request->validate([
             'protocolo' => ['required', 'string', 'max:120'],
@@ -195,9 +214,15 @@ class AdminAtendimentoAssistidoController extends Controller
             // O vocabulário é o da própria origem (art. 5º da Portaria IEF 114/2017), e não uma
             // simplificação nossa: "positiva com efeitos de negativa" é regularidade, e reduzi-la a
             // "Positiva" marcaria como irregular quem está em dia.
-            'status' => ['required', 'in:Negativa,Positiva,Positiva com efeitos de negativa'],
+            'status' => ['required', \Illuminate\Validation\Rule::in(
+                array_key_exists($pedido->tipo, \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES)
+                    ? ['Negativa', 'Positiva', 'Emitida']
+                    : ['Negativa', 'Positiva', 'Positiva com efeitos de negativa']
+            )],
             'certidao_codigo' => ['nullable', 'string', 'max:120'],
             'valida_ate' => ['nullable', 'date'],
+            'conferencia_tjgo' => \Illuminate\Validation\Rule::when(
+                array_key_exists($pedido->tipo, \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES), ['required', 'accepted'], ['nullable']),
             // 🔴 O teto vem do ARQUIVADOR, não de um número escolhido aqui. Enquanto o formulário
             // aceitava 20 MB e o `ComprovanteArquivador` cortava em 10, o PDF grande passava pela
             // validação, o arquivamento devolvia `null` — e o pedido era concluído do mesmo jeito:
@@ -210,7 +235,7 @@ class AdminAtendimentoAssistidoController extends Controller
             ],
         ]);
 
-        $negativa = $dados['status'] !== 'Positiva';
+        $negativa = $dados['status'] === 'Emitida' ? null : $dados['status'] !== 'Positiva';
 
         $this->pedidos->finalizarPorEmail(
             $pedido,

@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-15
 owner: OficialData
 tags: [judicial, estados, planejamento]
 ---
 
 # Trabalho judicial por estado
+
+**Frente vigente — 15/10/2026: GO/TJGO.** Oferta ampliada, a pedido do usuário, com treze modalidades sob orçamento e atendimento: solicitação sem débito, cotação pela equipe e aceite versionado antes da cobrança/emissão. Seis negativas e processos existentes preservados. Não houve pagamento/emissão real nesta publicação; homologação automática das modalidades pagas continua pendente. [Contrato e limites](../tjgo/certidoes.md#atendimento-e-orcamento--15102026).
 
 [Como manter e consultar](README.md)
 

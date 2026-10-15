@@ -21,6 +21,7 @@
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-700" style="border-left-color:var(--ui-tint-red-text)">{{ $errors->first() }}</div>
         @endif
 
+        @include('autenticado.admin.atendimento-assistido._orcamentos-tjgo', ['orcamentosTjgo' => $orcamentosTjgo ?? collect()])
         <h2 class="text-sm font-bold text-gray-900 mb-2">Na fila ({{ $abertos->count() }})</h2>
 
         @forelse($abertos as $pedido)
@@ -176,9 +177,21 @@
 
                 <div class="mt-3 grid gap-3 lg:grid-cols-2">
                     {{-- 1. Protocolar: começa o prazo, não o encerra. --}}
-                    <form method="POST" action="{{ route('app.admin.atendimento-assistido.protocolar', $pedido) }}" class="border border-gray-200 rounded p-2">
+                    <form method="POST" action="{{ route('app.admin.atendimento-assistido.protocolar', $pedido) }}" enctype="multipart/form-data" class="border border-gray-200 rounded p-2">
                         @csrf
                         <p class="text-sm font-semibold text-gray-700 mb-2">1 · Registrar protocolo</p>
+                        @if(isset($pedido->correlacao['aprovado_em']))
+                            @php $pagamentoTjgo = $pedido->correlacao['pagamento'] ?? []; @endphp
+                            <p class="text-sm text-gray-600">Registre somente o pagamento já realizado, correspondente às custas aprovadas: {{ \App\Support\Dinheiro::brl($pedido->correlacao['orcamento']['custas_centavos'] / 100) }}.</p>
+                            <label class="block text-sm text-gray-600 mt-2">Número da guia<input name="guia" required maxlength="120" value="{{ $pagamentoTjgo['guia'] ?? '' }}" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5"></label>
+                            <label class="block text-sm text-gray-600 mt-2">Valor pago (R$)<input name="valor_pago" required type="number" min="0.01" step="0.01" value="{{ isset($pagamentoTjgo['valor_centavos']) ? number_format($pagamentoTjgo['valor_centavos'] / 100, 2, '.', '') : '' }}" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5"></label>
+                            <label class="block text-sm text-gray-600 mt-2">Data do pagamento<input name="pago_em" required type="date" value="{{ isset($pagamentoTjgo['pago_em']) ? substr($pagamentoTjgo['pago_em'], 0, 10) : '' }}" class="w-full text-sm border border-gray-300 rounded px-2 py-1.5"></label>
+                            @if($pagamentoTjgo === [])
+                                <label class="block text-sm text-gray-600 mt-2">Comprovante bancário (PDF, até 10 MB)<input name="comprovante_pagamento" type="file" accept="application/pdf" required class="w-full text-sm border border-gray-300 rounded px-2 py-1.5"></label>
+                            @else
+                                <p class="text-sm text-gray-600 mt-2"><a href="{{ route('app.admin.atendimento-assistido.comprovante-tjgo', $pedido) }}" target="_blank" rel="noopener" class="underline">Comprovante de pagamento arquivado</a>. Não efetue novo pagamento.</p>
+                            @endif
+                        @endif
 
                         {{-- 🔴 Rótulo GENÉRICO: dizia "Nº do processo no SEI", que é do IEF/MG, e
                              aparecia igual no pedido da UNAI (SP156) e no do cartório. Cada balcão

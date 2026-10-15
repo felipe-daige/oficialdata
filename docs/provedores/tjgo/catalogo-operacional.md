@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, catalogo, tjgo]
 ---
@@ -170,3 +170,27 @@ solver, custos autorizados. Integração documental/descoberta/SEEU/custas conti
 **Teste admin em11/10/2026:** Admin → Fontes → Teste TJGO (`/app/admin/tjgo`), consulta explícita padrão/arquivados por documento/OAB com paginação manual e JSON interno; sem importação/débito ou liberação comercial nova.49 testes/225 asserções, formulário nos dois temas/tamanhos. SEEU WAF revalidado; seis negativas entregues, formulário PJ1 em hostpjd200 ainda sem PDF homologado. Jurisprudência excluída da etapa pelo usuário.
 
 **Admin em12/10:** usuário confirmou resultados distintos na tela:26 públicos listados nas duas páginas arquivadas (um grau2/status qualificado) e8 Ativo na primeira página padrão. Relato de tela, sem nova verificação da origem ou prova de titularidade da OAB; não libera carteira integral/API comercial.
+
+<a id="modalidades-com-orcamento--15102026"></a>
+
+## Modalidades com orçamento — 15/10/2026
+
+Estado comercial `orcamento` (**Sob consulta**), ação **Solicitar orçamento**, sem checkbox de consulta automática nem preço presumido. Execução humana declarada `assistido`; origem institucional TJGO. Solicitação sem cobrança, emissão/pagamento somente depois de orçamento e aceite. As seis automáticas e processos acima preservados. `pronta()` falsa não bloqueia a solicitação do orçamento, mas bloqueia execução pelo motor automático. [Contrato](certidoes.md#atendimento-e-orcamento--15102026).
+
+| Chave | Pessoa | Modelo de guia | Oferta |
+|---|---|---|---|
+| `certidao_tjgo_civel_1g_pj` | PJ | 33056 | Orçamento + atendimento |
+| `certidao_tjgo_criminal_1g_pj` | PJ | 33056 | Orçamento + atendimento |
+| `certidao_tjgo_licitacao` | PJ | 32156 | Orçamento + atendimento |
+| `certidao_tjgo_manual_1g_pf` | PF | 32150 | Orçamento + atendimento |
+| `certidao_tjgo_manual_2g_pf` | PF | 34957 | Orçamento + atendimento |
+| `certidao_tjgo_manual_2g_pj` | PJ | 34956 | Orçamento + atendimento |
+| `certidao_tjgo_autoria_pf` | PF | 32755 | Orçamento + atendimento |
+| `certidao_tjgo_autoria_pj` | PJ | 32855 | Orçamento + atendimento |
+| `certidao_tjgo_execucao` | PF, PJ | 32355 | Orçamento + atendimento |
+| `certidao_tjgo_interdicao` | PF | 30494 | Orçamento + atendimento |
+| `certidao_tjgo_pratica_forense` | PF | 24317 | Orçamento + atendimento |
+| `certidao_tjgo_narrativa_digital` | PF, PJ | 22547 | Orçamento + atendimento |
+| `certidao_tjgo_narrativa_fisica` | PF, PJ | 36057 | Orçamento + atendimento |
+
+Licitação não anuncia certidão falimentar separada; conteúdo precisa ser confirmado na cotação. Guia SANEAGO anterior não paga e sem reemissão nesta publicação. Homologação de compensação/PDF real das modalidades com custas continua pendente.

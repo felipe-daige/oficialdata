@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, evidencias, tjgo]
 ---
@@ -350,3 +350,16 @@ Motor/contratos/documentos em suítes sintéticas passaram no conjunto de 147 te
 asserções; não constituem nova homologação documental. Tabela de egresso regenerada no app.
 Nenhuma certidão emitida, solver/proxy usado nesta correção, nova modalidade, custas ou
 saldo de cliente movimentado. **Custo R$ 0.**
+
+<a id="2026-10-15--catalogo-com-atendimento-e-aprovacao-de-custas"></a>
+
+## 2026-10-15 — Catálogo com atendimento e aprovação de custas
+
+- Autorização do usuário: disponibilizar pagas no catálogo, escolhendo explicitamente “Pedidos com atendimento e custas aprovadas”. Não autoriza novos gastos de teste nem pagamento da guia SANEAGO previamente emitida, que permanece não paga.
+- Treze modalidades sob orçamento, marca/pessoa/modelo e roteiro próprios; solicitação sem lote/débito/captcha/guia. Cotação pela equipe, versão/validade/valor e aceite explícito antes de débito único. Conta, alvo, saldo, pausa, reenvio, expiração e cancelamento verificados em testes isolados.
+- Aprovado vai à fila existente; pagamento bancário continua manual. Registro de pagamento já realizado confere custas aprovadas, guarda recibo privado e grava um custo `tjgo_custas` por pedido; download admin. PDF oficial exige conferência humana, com resultado descritivo sem veredito presumido/validade inventada. Entrega, pós-estorno e estorno do total pago reutilizam motor.
+- Custo externo novo desta implementação: **R$0**. Nenhum solver, emissão, boleto, guia, pagamento ou mensagem ao tribunal. Orçamentos, cobranças, recibos e PDFs usados nos testes são sintéticos em banco de testes com rollback; não homologam a entrega real do TJGO.
+- Validação e capturas: `assets-privados/tjgo-atendimento-20261015/`. Resultado final e auditoria produtiva registrados abaixo após a conclusão dos checks.
+
+- Fechamento: **95 testes/1.486 asserções** aprovados; após ajuste do prazo estimado, **22 testes/210 asserções** de atendimento revalidados. **16 cenários Chromium** (cliente, aprovado, catálogo e fila × 1440/390 px × claro/escuro), alternância, foco, aceite, CTA e ausência de overflow no componente; cards corrigidos após revisão visual. Capturas usam dados sintéticos e rede simulada, sem sessão produtiva.
+- Publicação: config cache atualizado em app, quatro workers e scheduler; rotas cacheadas; recarga graciosa da fila. Auditoria produtiva somente de leitura em15/10/2026 03:24 UTC, conta não admin: **PF5 automáticas/processos +8 orçamentos; PJ3 automáticas/processos +8 orçamentos** (13 modalidades distintas de orçamento). `runtime.json` e `visual.json` no diretório privado acima. Nenhum cliente, pedido, débito ou pagamento real criado pela auditoria.

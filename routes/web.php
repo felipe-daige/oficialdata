@@ -1520,6 +1520,18 @@ Route::middleware([
     // de refs app.consulta.nova.*), URI é o endereço público. Os endpoints AJAX continuam sob
     // /app/consulta/nova/*. `index` (nova.blade) fica legado até a limpeza F6.
     Route::get('app/consultas', [ConsultaController::class, 'fontesIndex'])->name('app.consulta.nova');
+    Route::prefix('app/consultas/tjgo-atendimento')->name('app.consulta.tjgo-assistidas')
+        ->group(function () {
+            $controller = \App\Http\Controllers\Dashboard\TjgoCertidaoAssistidaController::class;
+            Route::get('/', [$controller, 'index']);
+            Route::post('/', [$controller, 'solicitar'])->name('.solicitar')->middleware('throttle:20,1,tjgo-atendimento');
+            Route::post('/{pedido}/aprovar', [$controller, 'aprovar'])->name('.aprovar')->whereNumber('pedido');
+            Route::post('/{pedido}/cancelar', [$controller, 'cancelar'])->name('.cancelar')->whereNumber('pedido');
+        });
+    Route::post('app/admin/atendimento-assistido/{pedido}/cotar-tjgo', [\App\Http\Controllers\Dashboard\TjgoCertidaoAssistidaController::class, 'cotar'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('pedido')->name('app.admin.atendimento-assistido.cotar-tjgo');
+    Route::get('app/admin/atendimento-assistido/{pedido}/comprovante-tjgo', [\App\Http\Controllers\Dashboard\TjgoCertidaoAssistidaController::class, 'comprovante'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('pedido')->name('app.admin.atendimento-assistido.comprovante-tjgo');
 
     // Piloto "consulta pelo alvo" (etapa 1). Fechado para admin por ConsultaPorAlvo; o handoff
     // devolve para /app/consultas?alvo=… e a cobrança segue no fluxo atual.

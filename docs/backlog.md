@@ -1241,3 +1241,5 @@ tags: [backlog]
 - [ ] 2026-10-12 — [SEEU complementar](provedores/cnj/README.md): ressalva TJMS incorporada; confirmar acesso autorizado ao serviço oficial e homologar documento MS, sem confundir consulta processual com certidão.
 
 - [ ] 2026-10-12 — [Certidões eproc TJMS](provedores/tjms/README.md): suporte de sessão preparado; falta login humano, contrato autenticado, emissão/PDF por modelo e liberação integrada.
+
+- [x] 2026-10-15 — [TJGO: atendimento com custas](provedores/tjgo/certidoes.md#atendimento-e-orcamento--15102026): 13 modalidades sob orçamento/aceite antes do débito, fila, recibo e entrega assistidos; seis negativas/processos preservados. Emissão automática paga, CPF arquivado e PDPJ continuam pendentes; guia SANEAGO segue não paga.

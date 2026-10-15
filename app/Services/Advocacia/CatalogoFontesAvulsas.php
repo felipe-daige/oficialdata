@@ -486,6 +486,8 @@ class CatalogoFontesAvulsas
                     && ! $emJanela
                     && ! $semLiberacao
                     && ($tipoPessoa === null || in_array($tipoPessoa, $tiposOperacionais, true));
+                $orcamento = $fonte instanceof \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoAssistidaFonte
+                    && ! $pausada && ! self::emManutencao($chave) && ! $emJanela && ! $semLiberacao;
                 $tiposEmManutencao = array_values(array_diff($tiposPlanejados, $tiposOperacionais));
                 $labelDocumentos = (string) ($meta['documentos_label']
                     ?? $this->rotuloDocumentosAceitos(
@@ -542,7 +544,7 @@ class CatalogoFontesAvulsas
                 $fontes[] = [
                     'chave' => $chave,
                     'incluso_no_plano' => $inclusoNoCard,
-                    'cap_gratuito' => $precoAnunciado <= 0.0 ? $capGratuito : null,
+                    'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
                     'nome' => \App\Support\NomeFonte::de($chave),
                     // Preço que o card ANUNCIA: já com o desconto do plano do usuário logado (ou o
                     // piso fixo do plano, para fonte elegível), para não prometer R$ 1,00 na vitrine
@@ -577,14 +579,16 @@ class CatalogoFontesAvulsas
                     'tipos_pessoa_em_manutencao' => $tiposEmManutencao,
                     'documentos_aceitos_label' => $labelDocumentos,
                     'selecionavel' => $selecionavel,
-                    'estado' => $estado = $this->estadoDe($selecionavel, $pausada, $fonte !== null),
+                    'orcamento_disponivel' => $orcamento,
+                    'preco_sob_consulta' => (bool) ($meta['solicita_orcamento'] ?? false),
+                    'estado' => $estado = $orcamento ? 'orcamento' : $this->estadoDe($selecionavel, $pausada, $fonte !== null),
                     'estado_label' => self::ESTADO_LABEL[$estado],
-                    'em_manutencao' => ! $pronta,
+                    'em_manutencao' => ! $pronta && ! $orcamento,
                     'pausada' => $pausada,
                     'requer_autenticacao' => (bool) ($meta['requer_autenticacao'] ?? false),
-                    'motivo_manutencao' => $semDeposito
+                    'motivo_manutencao' => $orcamento ? null : ($semDeposito
                         ? \App\Support\Consultas\ExigeDeposito::MOTIVO
-                        : $this->motivoManutencao($chave, $fonte, $meta, $pausada),
+                        : $this->motivoManutencao($chave, $fonte, $meta, $pausada)),
                     'descricao' => $meta['descricao'] ?? null,
                     'orgao_nome' => $marcaOrgao['nome'],
                     'orgao_logo' => $marcaOrgao['logo'],
@@ -666,6 +670,7 @@ class CatalogoFontesAvulsas
         'indisponivel' => 'Indisponível',
         'manutencao' => 'Em manutenção',
         'em_breve' => 'Em breve',
+        'orcamento' => 'Sob consulta',
     ];
 
     private function estadoDe(bool $selecionavel, bool $pausada, bool $temIntegracao = true): string

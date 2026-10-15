@@ -2673,6 +2673,7 @@ return [
     // Dá feedback textual por fonte mesmo quando várias caem na mesma etapa/grupo (ex: as 3
     // federais). Fallback = a própria chave quando não mapeada.
     'fonte_nome' => [
+        ...array_map(fn (array $m) => $m['nome'], \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES),
         'certidao_tjgo_civel_1g_pf' => 'Certidão Cível — 1º grau, PF (TJGO)',
         'certidao_tjgo_criminal_1g_pf' => 'Certidão Criminal — 1º grau, PF (TJGO)',
         'certidao_tjgo_civel_2g_pf' => 'Certidão Cível — 2º grau, PF (TJGO)',

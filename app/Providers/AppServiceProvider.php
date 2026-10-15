@@ -575,6 +575,10 @@ class AppServiceProvider extends ServiceProvider
             new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('criminal', 2, 'PF'),
             new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('civel', 2, 'PJ'),
             new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoFonte('criminal', 2, 'PJ'),
+            ...array_map(
+                fn (string $chave) => new \App\Services\Consultas\Fontes\Advocacia\TjgoCertidaoAssistidaFonte($chave),
+                array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES),
+            ),
             new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('civel', 1),
             new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('criminal', 1),
             new \App\Services\Consultas\Fontes\Advocacia\TjtoCertidaoFonte('falencia', 1),

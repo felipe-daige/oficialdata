@@ -83,7 +83,7 @@ não criam órgãos novos. Nomes de provider no código não precisam ser renome
 | [tjba](tjba/README.md) | 17 | [Catálogo](tjba/catalogo-operacional.md) |
 | [tjce](tjce/README.md) | 2 | [Catálogo](tjce/catalogo-operacional.md) |
 | [tjdft](tjdft/README.md) | 6 | [Catálogo](tjdft/catalogo-operacional.md) |
-| [tjgo](tjgo/README.md) | 7 (6 negativas automáticas liberadas: PF 1º/2º, PJ 2º) | [Catálogo](tjgo/catalogo-operacional.md) |
+| [tjgo](tjgo/README.md) | 20 (processos, 6 negativas automáticas e 13 modalidades sob orçamento/atendimento) | [Catálogo](tjgo/catalogo-operacional.md) |
 | [tjmg](tjmg/README.md) | 5 | [Catálogo](tjmg/catalogo-operacional.md) |
 | [tjms](tjms/README.md) | 10 | [Catálogo](tjms/catalogo-operacional.md) |
 | [tjmt](tjmt/README.md) | 3 | [Catálogo](tjmt/catalogo-operacional.md) |

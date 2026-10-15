@@ -1,11 +1,34 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-15
 owner: OficialData
 tags: [tjgo, certidoes, contrato, homologacao]
 ---
 
 # TJGO — certidões
+
+<a id="atendimento-e-orcamento--15102026"></a>
+
+## Atendimento e orçamento — 15/10/2026
+
+Usuário autorizou oferta **com atendimento e custas aprovadas**, preservando a restrição de não pagar/emitir testes. As seis negativas automáticas mantêm seus contratos. As treze modalidades de [catálogo](catalogo-operacional.md#modalidades-com-orcamento--15102026) seguem um fluxo separado, sem entrar na seleção/cobrança automática das consultas.
+
+Autoridades: `CertidoesAssistidas` (modelos/pessoas/nome), `TjgoCertidaoAssistidaFonte` (registro/roteiro), `OrcamentoCertidao` (máquina e cobrança), `TjgoCertidaoAssistidaController` (conta/validação). Provider declarado `assistido`; nenhuma chamada à origem na solicitação. `pronta()` e `aplicavelPara()` são falsas por desenho: comprar exige orçamento e aceite próprios. Estado comercial `orcamento`/“Sob consulta”, CTA “Solicitar orçamento”, sem preço grátis ou inclusão em franquia. FontePrecoDinamico identifica repasse; preço genérico não autoriza venda.
+
+Reutiliza `certidao_pedidos` e suas colunas JSON, sem migration:
+
+1. Cliente escolhe modalidade e cadastro próprio (cliente/participante), comarca/unidade e finalidade. PF exclusivo exige mãe/nascimento; análise manual exige área; narrativa/execução exigem processo; prática exige OAB, período/tipo declarados. Nome e documento vêm do cadastro validado e congelam no pedido.
+2. Estado `orcamento`, sem lote, débito, prazo de emissão, captcha, guia, pagamento ou e-mail ao tribunal. Reenvio de mesma fonte/alvo retorna pedido aberto existente; cancelar permite novo pedido. Estes estados ficam fora do sweep.
+3. Admin cota custas reais e serviço em campos distintos, com referência da custa, distribuidor, escopo, prazo (1–90 dias corridos) e validade da cotação (1–30 dias). Estado `aguarda_aprovacao`; versão UUID muda a cada cotação. Não generalizar R$77,53 das prévias anteriores.
+4. Cliente aceita o valor/escopo e a versão vigente. Lock transacional, conta/alvo, saldo/cota de membro e expiração conferidos; débito único ligado a lote e resultado. Sem aceite, saldo ou cotação válida não há cobrança. Custas são repasse fora da franquia. Após aceite, `solicitada`, trilha assistida existente, preço real congelado para estorno.
+5. Operador reconcilia guia existente, emite/paga manualmente nos limites aprovados e registra guia, data, valor igual às custas aprovadas, recibo PDF privado e protocolo. O sistema apenas registra pagamento **já realizado**, não emite guia nem executa pagamento bancário. Ledger `tjgo_custas`, conta do cliente/lote/fonte; reenvio não duplica. Recibo acessível somente a admin autenticado. Não registrar guia não paga como despesa.
+6. Equipe confere identidade, grau, natureza, conteúdo e autenticidade; upload exige declaração dessa conferência. Documento descritivo pode ser `Emitida` sem veredito presumido, ou Negativa/Positiva conforme documento. PDF arquivado e registrado no motor existente, sem validade presumida. Timeout usa preço congelado e estorno do motor; documento posterior ao estorno não recobra.
+
+Rotas cliente: GET/POST `/app/consultas/tjgo-atendimento`, POST `/{pedido}/aprovar`, POST `/{pedido}/cancelar`. Cotação: POST `/app/admin/atendimento-assistido/{pedido}/cotar-tjgo`; recibo: GET `/{pedido}/comprovante-tjgo`, ambos admin. Protocolo/entrega usam as rotas assistidas existentes. CSRF, autorização da conta/módulo e somente leitura herdados. API pública de emissão não criada.
+
+Limites: o portal publica modelos e encaminha positivas ao distribuidor; atendimento não prova emissão automática nem prazo oficial. Licitação não promete documento falimentar separado sem confirmação do conteúdo. Isenção, competência e requerente reais devem ser conferidos pela equipe; não inferir interesse pessoal. A guia SANEAGO anterior segue **não paga**, sem nova autorização de desembolso por esta oferta. Provas desta entrega são testes isolados e revisão visual, não compensação/PDF real das modalidades pagas.
+
+
 
 [Ficha](README.md) · [Ledger](smokes.md) · [Catálogo](catalogo-operacional.md)
 
@@ -362,3 +385,5 @@ Usuário aprovou custos para continuar o fechamento TJGO. Isso supera o adiament
 ## Formulário PJ1 em outro host oficial — 11/10/2026
 
 GET `https://pjd.tjgo.jus.br/CertidaoNegativaPositivaPublicaPJ?PaginaAtual=1&TipoArea=1` voltou200/12.352 bytes: PJ1 cível/criminal, território estadual/comarca, razão social/CNPJ, reCAPTCHA. Mesmo endpoint no hostProjudi voltou404/1.269 bytes. Revisita apenas de formulário, sem emissão, captcha pago ou PDF conferido. FAQ atual orienta taxa/distribuidor para PJ1, enquanto normas e formulário antigo sugerem disponibilidade eletrônica; divergência não resolvida. Seis modalidades automáticas atuais seguem entregues. Não declarar todas as gratuitas ou PJ1 exclusivamente paga até homologar esse fluxo. Evidências privadas `assets-privados/tjgo-admin-20261011/`; ledger do tribunal.
+
+- 2026-10-15 — Disponibilizado atendimento com orçamento/aceite e débito único; fila, recibo privado/ledger e entrega manual. Sem emissão automática ou pagamento real de homologação.

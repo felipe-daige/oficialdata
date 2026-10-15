@@ -11,6 +11,7 @@
      que ABREM painel de cobertura chamam handlers globais (`window.abrirCoberturaTrf` e afins)
      definidos pelo partial `_catalogo-coberturas`; sem ele o chip vira um clique morto — as duas
      telas devem incluir os dois. --}}
+<style>.tjgo-orcamento-link:focus-visible{outline:3px solid var(--ui-action);outline-offset:3px;border-radius:2px}</style>
 @php
     // Contagem da CND Municipal para o chip. Calculada aqui, e não recebida do controller, para
     // o partial não impor dado a quem só quer a grade — é config pura, sem banco. O painel que o
@@ -638,6 +639,7 @@
                                         @php
                                             $documentosLabel = $fonte['documentos_aceitos_label'];
                                             $selecionavel = (bool) ($fonte['selecionavel'] ?? false);
+                                            $orcamentoDisponivel = (bool) ($fonte['orcamento_disponivel'] ?? false);
                                             $tiposEmManutencao = (array) ($fonte['tipos_pessoa_em_manutencao'] ?? []);
                                             $documentosHex = $documentosLabel === 'CPF e CNPJ'
                                                 ? '#0f766e'
@@ -736,10 +738,11 @@
                                                 'indisponivel' => ['#f3f4f6', '#4b5563', '#e5e7eb'],
                                                 'manutencao' => ['#fffbeb', '#b45309', '#fde68a'],
                                                 'em_breve' => ['#eef2ff', '#4338ca', '#c7d2fe'],
+                                                'orcamento' => ['var(--ui-tint-action-bg)', 'var(--ui-tint-action-text)', 'var(--ui-tint-action-border)'],
                                             ][$estado] ?? ['#fffbeb', '#b45309', '#fde68a'];
                                         @endphp
                                         <label data-tip="{{ $tooltipNome }}" data-tip-delay="500"
-                                               class="fonte-opt {{ $selecionavel ? 'fonte-opt--selecionavel border-gray-300 cursor-pointer' : 'border-gray-200 cursor-not-allowed bg-gray-50' }} relative flex flex-col overflow-hidden rounded-lg border px-3.5 py-3"
+                                               class="fonte-opt {{ $selecionavel ? 'fonte-opt--selecionavel border-gray-300 cursor-pointer' : ($orcamentoDisponivel ? 'border-gray-300' : 'border-gray-200 cursor-not-allowed bg-gray-50') }} relative flex flex-col overflow-hidden rounded-lg border px-3.5 py-3"
                                                style="--fonte-cor:{{ $corCategoria($chaveGrupo) }};min-height:256px"
                                                data-grupo="{{ $chaveGrupo }}"
                                                {{-- O índice é DOIS, não um. `data-busca` é o que IDENTIFICA a fonte — nome,
@@ -777,7 +780,7 @@
                                                 <span class="fonte-opt-logo relative flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg border"
                                                       data-orgao-logo="{{ $logoOrgao ? 'institucional' : 'monograma' }}"
                                                       @if($nomeOrgao) title="{{ $nomeOrgao }}" aria-label="{{ $nomeOrgao }}" @else aria-hidden="true" @endif
-                                                      style="background-color:{{ $logoOrgao ? $fundoLogoOrgao : $corCategoria($chaveGrupo) }};border-color:{{ $logoOrgao ? 'var(--ui-border-soft)' : 'rgba(0,0,0,0.22)' }};{{ $selecionavel ? '' : 'opacity:0.55;' }}">
+                                                      style="background-color:{{ $logoOrgao ? $fundoLogoOrgao : $corCategoria($chaveGrupo) }};border-color:{{ $logoOrgao ? 'var(--ui-border-soft)' : 'rgba(0,0,0,0.22)' }};{{ $selecionavel || $orcamentoDisponivel ? '' : 'opacity:0.55;' }}">
                                                     <x-marca-fonte data-orgao-sigla :sigla="$siglaOrgao"
                                                                    :cor="$corCategoria($chaveGrupo)" :px="44" :raio="0"
                                                                    style="position:absolute;inset:0;width:100%;height:100%" />
@@ -892,7 +895,7 @@
                                                  alinha descrição, preço e chips entre cards vizinhos.
                                                  Clamp INLINE: `line-clamp-*` (display:-webkit-box) perde
                                                  pro `block` na ordem do CSS buildado. --}}
-                                            <span class="fonte-opt-nome mt-0.5 block text-base font-semibold {{ $selecionavel ? 'text-gray-900' : 'text-gray-600' }} leading-tight"
+                                            <span class="fonte-opt-nome mt-0.5 block text-base font-semibold {{ $selecionavel || $orcamentoDisponivel ? 'text-gray-900' : 'text-gray-600' }} leading-tight"
                                                   style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:40px">{{ $fonte['nome'] }}</span>
                                             @if(!empty($fonte['descricao']))
                                                 {{-- `flex-shrink:0` é o que impede o corte NO MEIO da
@@ -921,7 +924,17 @@
                                                  fica no tooltip e continua exibida no resultado. --}}
                                             <span class="fonte-opt-rodape mt-auto flex flex-shrink-0 items-center justify-between gap-2 overflow-hidden border-t border-gray-100 pt-1.5">
                                                 <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0">
-                                                <span class="fonte-opt-preco flex-shrink-0 text-sm leading-tight">{!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}</span>
+                                                <span class="fonte-opt-preco flex-shrink-0 text-sm leading-tight">
+                                                    @if($fonte['preco_sob_consulta'] ?? false)
+                                                        @if(($fonte['orcamento_disponivel'] ?? false) && ! ($modoMonitoramento ?? false))
+                                                            <a href="{{ route('app.consulta.tjgo-assistidas', ['fonte' => $fonte['chave']]) }}" data-link class="tjgo-orcamento-link font-semibold underline" style="color:var(--ui-action);display:inline-flex;align-items:center;min-height:44px">Solicitar orçamento</a>
+                                                        @else
+                                                            <strong>Sob consulta</strong>
+                                                        @endif
+                                                    @else
+                                                        {!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}
+                                                    @endif
+                                                </span>
                                             @if($capFonte = $fonte['cap_gratuito'] ?? null)
                                                 <span class="fonte-opt-cota text-sm leading-snug"
                                                       style="display:inline-flex;align-self:flex-start;align-items:center;padding:3px 9px;border-radius:999px;font-weight:600;flex-shrink:0;background-color:{{ $capFonte['restantes'] > 0 ? '#eff6ff' : '#fffbeb' }};color:{{ $capFonte['restantes'] > 0 ? '#1e40af' : '#92400e' }};border:1px solid {{ $capFonte['restantes'] > 0 ? '#bfdbfe' : '#fde68a' }}"
@@ -929,7 +942,7 @@
                                                     {{ $capFonte['usados'] }} de {{ $capFonte['limite'] }} usadas{{ $capFonte['restantes'] > 0 ? '' : ' · limite atingido' }}
                                                 </span>
                                             @endif                                                </span>
-                                                <span class="flex min-w-0 items-center justify-end gap-1 overflow-hidden">
+                                                <span class="flex min-w-0 items-center justify-end gap-1 overflow-hidden" @if($fonte['preco_sob_consulta'] ?? false) style="display:none" @endif>
                                                     @foreach($chipsVisiveis as $chip)
                                                         @php $chipAtencao = $chip['nivel'] === 'atencao'; @endphp
                                                         {{-- `block` + `min-w-0`, NÃO `inline-flex flex-shrink-0`: (1) o

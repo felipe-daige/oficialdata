@@ -12,10 +12,17 @@
     {{-- As três modalidades do art. 5º da Portaria IEF 114/2017. A do meio é
          REGULAR (débito não vencido, suspenso, em análise) — reduzi-la a
          "Positiva" marcaria como devedor quem está em dia. --}}
+    @php $tjgoAssistida = array_key_exists($pedido->tipo, \App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES); @endphp
     <select id="status-{{ $pedido->id }}" name="status" required class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
+        @if($tjgoAssistida)
+        <option value="Emitida">Emitida — documento descritivo, sem veredito presumido</option>
+        <option value="Negativa">Negativa — conforme o documento</option>
+        <option value="Positiva">Positiva — conforme o documento</option>
+        @else
         <option value="Negativa">Negativa — sem débito</option>
         <option value="Positiva com efeitos de negativa">Positiva com efeitos de negativa — regular</option>
         <option value="Positiva">Positiva — consta débito</option>
+        @endif
     </select>
 
     <div class="mt-2 grid grid-cols-2 gap-2">
@@ -26,9 +33,9 @@
                    class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
         </div>
         <div>
-            <label class="block text-sm text-gray-600 mb-0.5" for="val-{{ $pedido->id }}">Validade <span class="text-gray-500">(120 dias)</span></label>
+            <label class="block text-sm text-gray-600 mb-0.5" for="val-{{ $pedido->id }}">Validade <span class="text-gray-500">{{ $tjgoAssistida ? '(somente se constar no documento)' : '(120 dias)' }}</span></label>
             <input id="val-{{ $pedido->id }}" type="date" name="valida_ate"
-                   value="{{ now()->addDays(120)->format('Y-m-d') }}"
+                   value="{{ $tjgoAssistida ? '' : now()->addDays(120)->format('Y-m-d') }}"
                    class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
         </div>
     </div>
@@ -44,6 +51,9 @@
                   file:mr-2 file:py-1 file:px-2 file:rounded file:border-0 file:text-sm
                   file:font-semibold file:bg-gray-100 file:text-gray-700 file:cursor-pointer">
 
+    @if($tjgoAssistida)
+        <label class="mt-3 block text-sm text-gray-700"><input type="checkbox" name="conferencia_tjgo" value="1" required> Conferi identidade, modalidade, grau, conteúdo e autenticidade do PDF oficial. O arquivo é a certidão, não uma guia ou boleto.</label>
+    @endif
     <button type="submit" class="mt-3 text-sm font-semibold text-white px-3 py-1.5 rounded cursor-pointer" style="background-color:#047857">Entregar documento</button>
     <p class="mt-1.5 text-sm text-gray-500 leading-snug">Entrega o documento, avisa o cliente e encerra o pedido.</p>
 </form>

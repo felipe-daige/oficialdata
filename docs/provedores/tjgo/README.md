@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-15
 owner: OficialData
 tags: [judicial, tribunal, tjgo]
 ---
@@ -9,13 +9,28 @@ tags: [judicial, tribunal, tjgo]
 
 # TJGO — memória de cobertura
 
+## Atendimento com custas — 15/10/2026
+
+**Decisão expressa do usuário:** disponibilizar as modalidades pagas no catálogo, com pedidos atendidos pela equipe e custas aprovadas pelo cliente antes da emissão. Isto substitui o adiamento comercial anterior; não autoriza novos gastos de homologação, pagamento da guia SANEAGO nem emissão de testes.
+
+- [x] Treze entradas de atendimento no catálogo, com marca TJGO, PF/PJ conforme modelo e CTA **Solicitar orçamento**. Incluem PJ cível/criminal 1º, licitação, análise manual PF/PJ, autoria, execução, interdição, prática forense e narrativas digital/física.
+- [x] Solicitação sem débito; equipe discrimina custas/serviço, unidade, escopo, prazo e validade do orçamento. Aceite versionado do cliente precede débito único e emissão. Custas fora da franquia; nenhum valor de prévia vira tarifa universal.
+- [x] Fila assistida recebe os pedidos aprovados; registro de pagamento já realizado exige valor igual ao aprovado e recibo privado, sem duplicar custo. Entrega de PDF oficial usa arquivamento/registro/estorno existentes, com conferência humana e sem validade inventada.
+- [ ] Emissão, compensação e PDF reais de cada modalidade com custas continuam sem homologação automática. A oferta é de atendimento condicionado à cotação, não de emissão automática comprovada.
+
+**Validação/publicação:** 95 testes/1.486 asserções; 16 cenários visuais; caches/rotas atualizados e conta cliente real confirmou 8 orçamentos PF/8 PJ (13 modalidades distintas), mantendo cinco entradas automáticas/processuais PF e três PJ. Nenhum desembolso ou pedido real de teste.
+
+Entrada cliente: `/app/consultas/tjgo-atendimento`; operação: `/app/admin/atendimento-assistido`. [Contrato](certidoes.md#atendimento-e-orcamento--15102026) · [Catálogo](catalogo-operacional.md#modalidades-com-orcamento--15102026) · [Ledger](smokes.md#2026-10-15--catalogo-com-atendimento-e-aprovacao-de-custas).
+
+
+
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **GO**.
 
 ## Onde retomar
 
-**Decisão atual:** continuar a frente técnica, mantendo oferta limitada: descoberta arquivada por OAB/CNPJ agora comprovada pelo critério explícito; CPF positivo e agregação à carteira/UI/API ainda pendentes. [Contrato e provas](projudi.md#descoberta-explicita-de-arquivados--10102026).
+**Decisão atual:** processos e seis negativas preservados; atendimento com custas sob orçamento e aceite disponibilizado em15/10, conforme seção acima. Homologação automática das modalidades pagas continua pendente.
 
 **Auditoria corrente:** [matriz consolidada](#matriz-consolidada--retomada-gratuita-de-08102026), [carteira e oferta](#auditoria-real-da-carteira-e-oferta--08102026) e
 [publicações por CNJ](#publicacoes-por-cnj--prova-gratuita-em-08102026).
@@ -653,3 +668,5 @@ Certidões: seis negativas gratuitas entregues. PJ1 em `pjd.tjgo.jus.br` voltou2
 Smoke admin final:15 públicos/15 Arquivado via controller HTTP200, custo estimadoR$0,03, acervo preservado; comparação global do saldo divergiu durante execução e está preservada no ledger, sem atribuição de causa. Ausência de débito pelo endpoint validada por código/teste isolado.
 
 - [x] 2026-10-12 — Teste relatado pelo usuário na tela admin: Arquivados página1 com12 públicos (um status qualificado e um processo de2º grau); página2 com14 públicos/um restrito/zero truncadas,11 páginas anunciadas; padrão página1 com8 Ativo/um restrito/zero truncadas euma página. Confirma os fluxos nesse recorte, sem conferir origem novamente, vínculo à OAB do próprio usuário, carteira integral ou CPF positivo. Campo OAB relatado usou o exemplo de formato do formulário; não presumir titularidade.
+
+- 2026-10-15 — Catálogo com 13 modalidades sob orçamento, aceite antes do débito, atendimento/recibo/entrega e estorno; 95 testes, 16 cenários visuais e auditoria produtiva sem emissão ou pagamento real.
