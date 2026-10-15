@@ -41,7 +41,12 @@
 
     @endif
 
-    <nav class="flex flex-wrap items-end gap-1 border-b" style="border-color:var(--ui-border)" aria-label="{{ $__titulo }}">
+    {{-- Uma linha só, também no celular (pedido do Felipe, 2026-10-15): o que não cabe rola de
+         lado em vez de descer uma aba para a linha de baixo. A linha de base é `box-shadow`
+         inset, não `border-b` + `-mb-px` na aba: com `overflow-x-auto` a aba que avançava 1 px
+         sobre a borda seria cortada, e a ativa não "abriria" para o conteúdo. --}}
+    <nav class="flex items-end gap-1 overflow-x-auto" data-abas-faixa
+         style="box-shadow:inset 0 -1px 0 var(--ui-border);scrollbar-width:none" aria-label="{{ $__titulo }}">
         @foreach($__abas as $__aba)
             @php $__ativa = $__aba['id'] === $atual; @endphp
             <a href="{{ $__aba['href'] }}" data-link data-no-active
@@ -49,7 +54,7 @@
                 {{-- `border-bottom-width` inline, não `border-b-0`: essa classe NUNCA foi usada
                      no projeto e não existe no CSS já compilado — a aba nasceria com a borda
                      de baixo cortando a faixa até alguém rodar `npm run build`. --}}
-                class="-mb-px rounded-t border px-3 py-2 text-sm font-semibold transition-colors"
+                class="shrink-0 whitespace-nowrap rounded-t border px-2.5 py-2 text-sm font-semibold transition-colors sm:px-3"
                 style="border-bottom-width:0;{{ $__ativa
                     ? 'background-color:var(--ui-surface);color:var(--ui-tint-action-text);border-color:var(--ui-border)'
                     : 'background-color:transparent;color:var(--ui-text-muted);border-color:transparent' }}">
@@ -57,4 +62,13 @@
             </a>
         @endforeach
     </nav>
+    {{-- Faixa que rola: a aba ativa nasce à vista (Prazos e Monitoramento ficavam fora da tela no
+         celular). Só `scrollLeft` da faixa — `scrollIntoView` rolaria a página junto. O SPA roda
+         este script a cada navegação; sem listener, nada vaza. --}}
+    <script>
+        document.querySelectorAll('[data-abas-faixa]').forEach(function (n) {
+            var a = n.querySelector('[aria-current="page"]');
+            if (a && n.scrollWidth > n.clientWidth) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.offsetWidth) / 2;
+        });
+    </script>
 </div>
