@@ -454,3 +454,18 @@ ac3a8b35…55,372s. IDs completos e PDFs já registrados acima. Não são chamad
 Duração do atendente inclui captura do PDF, exclui espera na fila e arquivamento
 no job. Duas/uma/três amostras por condição, sem p50/p95; falhas não são estimativa
 de sucesso. Corrigida referência aproximada17s para15,151s do positivo842.
+
+## 2026-10-15 — reparo do lote 943 após o relogin gov.br
+
+Autorizado pelo dono (1 execução). Causa da falha original: `SESSAO_EXPIRADA` com o keep-alive
+gov.br parado (ver log em [sigef](sigef.md)). Antes, sonda gratuita só do passo SSO: 11 s, logado.
+Job de reparo via `RetryConsultaService::montarJob` só com `sigef_parcelas`, `precosVenda` zero
+(o cliente já tinha sido estornado em R$ 2,99 e não foi cobrado de novo). Backup do resultado
+1886 antes do reparo no scratchpad da sessão (efêmero).
+
+- Pedido `891a2abe-961a-42b2-812f-4051208077b0`: 05:15:13→05:15:50 UTC (37 s). Formulário pronto
+  em 8 s; GridTask 84134442802 resolvida (USD 0.006, uma tarefa); validação oficial 200/vazio.
+- Resultado: VAZIO explícito — "Nenhuma parcela certificada encontrada para este detentor"
+  (CPF do alvo PF), PDF arquivado em `comprovantes/628/2026/10/`. `_fontes_erro` limpo,
+  nenhuma transação nova na conta.
+- Custo novo: USD 0.006 de captcha. Sem InfoSimples. Um sucesso não prova estabilidade do captcha.
