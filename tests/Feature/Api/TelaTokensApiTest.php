@@ -111,14 +111,14 @@ it('troca o atalho de tokens por upgrade no marketplace para o Gratuito', functi
     $this->actingAs($owner)->get('/app/apis')
         ->assertOk()
         ->assertSee('Acesse por assinatura ou saldo pré-pago', false)
-        ->assertDontSee('Meus tokens', false);
+        ->assertDontSee('data-api-token-cta', false);
 
     [$pago] = donoDaConta();
 
     $this->actingAs($pago)->get('/app/apis')
         ->assertOk()
-        ->assertSee('Meus tokens', false)
-        ->assertDontSee('API no Pro', false);
+        ->assertSee('data-api-token-cta', false)
+        ->assertDontSee('Acesse por assinatura ou saldo pré-pago', false);
 });
 
 it('bloqueia a gestão após cancelamento sem apagar token existente', function () {
