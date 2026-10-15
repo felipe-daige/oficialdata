@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [incra, sigef, rpa, parcelas]
 ---
@@ -198,6 +198,8 @@ homologada por esta tarefa. Nenhuma chamada externa.
 - [x] Relação positiva (94 totais, páginas 1/2) e negativa próprias medidas; provider, nó delta e atendente ativos.
 
 ## Log
+
+- 2026-10-15 — Lotes 925/926 (12/10) e 943 (14/10, user 628) falharam com `SESSAO_EXPIRADA` no ledger do atendente: o login SIGEF usa o SSO gov.br do Chrome confiável `tjsp-eproc-processos`, e o keep-alive `govbr-manter` ficou parado de 09/10 ~12h UTC até 15/10 04:09 UTC (sem medições no `medicoes.jsonl`). SIGEF não está entre os alvos do keep-alive; depende da sessão gov.br mantida pelas juntas. R$ 2,99 estornado no 943. Após o relogin, sonda gratuita só do passo SSO (home → Entrar → volta com `/consultar/parcelas`) passou em 11 s, sem formulário nem captcha. O provider grava só a mensagem genérica; o código do robô fica apenas no `smokes.jsonl`.
 
 - 2026-10-07 — Tempo de parcelas/ficha parametrizado pelo provider próprio e condições medidas; aviso antes da chamada, fallback legado preservado, revisão isolada do aviso nos dois temas e memória atualizada, preservando o layout em edição por outro agente.
 
