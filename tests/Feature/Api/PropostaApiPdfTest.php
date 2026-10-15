@@ -70,3 +70,10 @@ it('recusa extensão que não seja PDF', function () {
         ->expectsOutput('O caminho de saída deve terminar em .pdf.')
         ->assertFailed();
 });
+
+it('gera o PDF no design system, com capa e conteúdo', function () {
+    $pdf = app(PropostaApiPdf::class)->render('Cliente de teste', '2026-12-31');
+
+    expect(substr($pdf, 0, 5))->toBe('%PDF-')
+        ->and(strlen($pdf))->toBeGreaterThan(20000);
+});
