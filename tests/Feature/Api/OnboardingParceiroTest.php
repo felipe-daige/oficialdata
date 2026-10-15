@@ -149,6 +149,9 @@ it('o bônus do formulário NÃO paga a certidão — e o 402 diz o quanto falta
 it('o orçamento responde ANTES de existir saldo — é como o parceiro decide integrar', function () {
     $user = parceiroRecemCadastrado($this);
     assinarPlanoTeste($user, 'profissional');
+    // Sem cota: dentro dela o cartório sai só pelo emolumento (2026-10-15), e aqui se prova a taxa do canal.
+    $plano = $user->fresh()->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
     liberarApiTeste($user);
     $conta = Account::where('owner_user_id', $user->id)->first();
 

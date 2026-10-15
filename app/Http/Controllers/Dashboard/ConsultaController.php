@@ -1895,7 +1895,7 @@ class ConsultaController extends Controller
             try {
                 ['precos_por_alvo' => $porAlvoCotado, 'cobertas' => $celulasCobertasPelaFranquia] = app(
                     \App\Services\Consultas\ExecutarLoteAvulsoService::class
-                )->aplicarFranquia($user, $porAlvo->all());
+                )->aplicarFranquia($user, $porAlvo->all(), alvos: collect($matriz->alvosComFonte())->all());
             } catch (\App\Services\Consultas\Exceptions\UsoJustoAtingido $e) {
                 // O orçamento avisa ANTES do clique o que o Executar recusaria (uso justo, 2026-10-14).
                 return response()->json([

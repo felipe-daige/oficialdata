@@ -810,7 +810,10 @@ it('orçamento e execução cobram o MESMO valor — o canal está nos dois', fu
 });
 
 it('o cliente não escolhe a própria margem mandando `canal` no payload', function () {
-    [, , $texto] = contaApi();
+    [, $owner, $texto] = contaApi();
+    // Sem cota: dentro dela o cartório sai só pelo emolumento (2026-10-15) e a margem sumiria da prova.
+    $plano = $owner->fresh()->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
 
     $emolumento = (float) config('rpa.onr.cobertura_por_uf.MS.valor');
 

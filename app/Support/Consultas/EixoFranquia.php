@@ -55,7 +55,11 @@ final class EixoFranquia
         }
 
         if ($ordinarias) {
-            return \App\Support\Planos\EscadaPlanos::ordinaria($chave) ? self::CONSULTAS : null;
+            // Cartório ONR também gasta a cota de consultas (2026-10-15): dentro dela sai só pelo
+            // emolumento (`PrecoOnr::condicao`, marca `_cota_onr`), fora dela volta a taxa.
+            return \App\Support\Planos\EscadaPlanos::ordinaria($chave) || in_array($chave, PrecoOnr::FONTES, true)
+                ? self::CONSULTAS
+                : null;
         }
 
         // Emolumento de cartório é dinheiro de terceiro: nunca incluso em cota.

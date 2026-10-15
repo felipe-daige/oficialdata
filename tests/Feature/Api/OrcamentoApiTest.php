@@ -36,6 +36,7 @@ beforeEach(function () {
 
 it('mantém taxa fixa ONR independente do volume mensal cobrado da conta', function (int $volume) {
     [, $owner, $texto] = contaOrcamento();
+    zerarCotaOrcamento($owner);
     $this->travelTo(\Carbon\CarbonImmutable::parse('2026-10-05 12:00:00', 'America/Sao_Paulo'));
 
     for ($i = 0; $i < $volume; $i++) {
@@ -64,7 +65,8 @@ it('mantém taxa fixa ONR independente do volume mensal cobrado da conta', funct
 })->with([0, 249, 250, 499, 500]);
 
 it('orça o alvo real com o preço que a venda cobraria', function () {
-    [, , $texto] = contaOrcamento();
+    [, $owner, $texto] = contaOrcamento();
+    zerarCotaOrcamento($owner);
 
     $r = $this->withHeader('Authorization', "Bearer {$texto}")
         ->postJson('/v1/orcamento/pesquisa-previa-bens', [
@@ -94,6 +96,23 @@ it('orça o alvo real com o preço que a venda cobraria', function () {
     expect($r->json('data.0.limites.latencia_p95_s'))->toBe(130);
     expect($r->json('data.0.limites.teto_hora'))->toBe(50);
 });
+
+it('assinante com cota sobrando orça o cartório só pelo emolumento, como a venda cobra', function () {
+    // Cartório ONR na cota (2026-10-15): pela API também, dentro da cota sai o emolumento puro
+    // (MS R$ 16,90), sem a taxa do canal. Orçar com a taxa seria anunciar R$ 10 a mais que a fatura.
+    [, , $texto] = contaOrcamento();
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/orcamento/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
+        ->assertOk()->assertJsonPath('data.0.preco.total', 16.90);
+});
+
+/** Plano do teste sem cota: o preço volta a ser emolumento + taxa fixa do canal. */
+function zerarCotaOrcamento(User $owner): void
+{
+    $plano = $owner->fresh()->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
+}
 
 it('não devolve o documento inteiro na resposta', function () {
     [, , $texto] = contaOrcamento();

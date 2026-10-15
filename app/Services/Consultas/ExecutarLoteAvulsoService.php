@@ -55,8 +55,8 @@ class ExecutarLoteAvulsoService
      */
     public function executar(User $user, Matriz $matriz, array $opcoes): array
     {
-        if (($opcoes['modo'] ?? null) !== 'api'
-            && (\App\Support\Planos\EscadaPlanos::ativa($user) || \App\Support\Planos\EscadaPlanos::investigativo($user))) {
+        // A API também trava: cartório ONR pela API disputa a cota desde 2026-10-15.
+        if (\App\Support\Planos\EscadaPlanos::ativa($user) || \App\Support\Planos\EscadaPlanos::investigativo($user)) {
             return \Illuminate\Support\Facades\DB::transaction(function () use ($user, $matriz, $opcoes) {
                 $conta = $user->accountOwner()->ownedAccount;
                 if ($conta) {
@@ -105,16 +105,19 @@ class ExecutarLoteAvulsoService
         }
 
         // Cota do plano (escada 2026-10). Canal API fica FORA (decisão F7): a API vende pelo
-        // preço único do canal, e a cota é benefício da tela.
+        // preço único do canal, e a cota é benefício da tela — exceto o cartório ONR, que gasta a
+        // cota também pela API e sai pelo emolumento (2026-10-15).
         $semCota = [];
+        $alvosPorChave = [];
         foreach ($alvos as $alvo) {
+            $alvosPorChave[Matriz::chaveDe($alvo)] = $alvo;
             if (($opcoes['modo'] ?? null) === 'api'
                 || ($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API) {
                 $semCota[] = Matriz::chaveDe($alvo);
             }
         }
-        ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas] =
-            $this->aplicarFranquia($user, $precosPorAlvo, $semCota);
+        ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas, 'cota_onr' => $cotaOnr] =
+            $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);
 
         $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
 
@@ -264,11 +267,17 @@ class ExecutarLoteAvulsoService
                 $matriz,
                 $preconsultas,
                 $precosPorAlvo,
+                $cotaOnr,
             ) {
                 $chaveAlvo = Matriz::chaveDe($alvo);
                 $token = $preconsultas[$chaveAlvo] ?? null;
                 $precos = $precosPorAlvo[$chaveAlvo]['precos'];
                 unset($alvo['_preconsulta_token']);
+                // Cartório coberto pela cota: o preço congelado no pedido (estorno) tem de ser o
+                // emolumento debitado, não o preço com taxa (`PrecoOnr::condicao`).
+                if (($cotaOnr[$chaveAlvo] ?? []) !== []) {
+                    $alvo['_cota_onr'] = $cotaOnr[$chaveAlvo];
+                }
 
                 return new ProcessarConsultaJob(
                     loteId: $lote->id,
@@ -445,14 +454,19 @@ class ExecutarLoteAvulsoService
      * @param  list<string>  $semCota  chaves de alvo que não disputam a cota (canal API, F7)
      * @return array{precos_por_alvo: array<string, array<string, mixed>>, cobertas: list<array{alvo: string, fonte: string}>}
      */
-    public function aplicarFranquia(User $user, array $precosPorAlvo, array $semCota = []): array
+    public function aplicarFranquia(User $user, array $precosPorAlvo, array $semCota = [], array $alvos = []): array
     {
         $celulas = [];
         foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
-            if (in_array((string) $chaveAlvo, $semCota, true)) {
-                continue;
-            }
+            $foraDaCota = in_array((string) $chaveAlvo, $semCota, true);
             foreach ($precoAlvo['precos'] as $fonte => $valor) {
+                $onr = in_array((string) $fonte, \App\Support\Consultas\PrecoOnr::FONTES, true);
+                // Cartório ONR (2026-10-15) disputa a cota também pela API (exceção ao F7), mas só
+                // com o alvo em mãos: coberto ele sai pelo EMOLUMENTO, não a R$ 0, e sem alvo não
+                // há como cotá-lo — zerar a célula daria o dinheiro do cartório de graça.
+                if (($onr && ! isset($alvos[$chaveAlvo])) || ($foraDaCota && ! $onr)) {
+                    continue;
+                }
                 if ((float) $valor > 0) {
                     $celulas[] = ['alvo' => (string) $chaveAlvo, 'fonte' => (string) $fonte];
                 }
@@ -470,12 +484,22 @@ class ExecutarLoteAvulsoService
         }
 
         foreach ($precosPorAlvo as $chaveAlvo => $precoAlvo) {
-            $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($precoAlvo, (string) $chaveAlvo, $cobertas);
+            $precosPorAlvo[$chaveAlvo] = $this->aplicarCota($user, $precoAlvo, (string) $chaveAlvo, $cobertas, $alvos[$chaveAlvo] ?? []);
+        }
+
+        $cobertasLista = array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']] ?? false));
+        // Fontes ONR que a cota cobriu, por alvo: o débito põe isto no alvo do job (`_cota_onr`).
+        $cotaOnr = [];
+        foreach ($cobertasLista as $c) {
+            if (in_array($c['fonte'], \App\Support\Consultas\PrecoOnr::FONTES, true)) {
+                $cotaOnr[$c['alvo']][] = $c['fonte'];
+            }
         }
 
         return [
             'precos_por_alvo' => $precosPorAlvo,
-            'cobertas' => array_values(array_filter($celulas, fn ($c) => $cobertas[$c['alvo'].'|'.$c['fonte']] ?? false)),
+            'cobertas' => $cobertasLista,
+            'cota_onr' => $cotaOnr,
         ];
     }
 
@@ -509,12 +533,15 @@ class ExecutarLoteAvulsoService
      * @param  array<string, bool>  $cobertas  `"{alvo}|{fonte}" => coberta` (`FranquiaCota::alocar`)
      * @return array<string, mixed>
      */
-    private function aplicarCota(array $preco, string $chaveAlvo, array $cobertas): array
+    private function aplicarCota(User $user, array $preco, string $chaveAlvo, array $cobertas, array $alvo = []): array
     {
         $mudou = false;
         foreach (array_keys($preco['precos']) as $fonte) {
             if ($cobertas[$chaveAlvo.'|'.$fonte] ?? false) {
-                $preco['precos'][$fonte] = 0.0;
+                // Cartório coberto paga o emolumento (dinheiro de terceiro), nunca R$ 0.
+                $preco['precos'][$fonte] = in_array((string) $fonte, \App\Support\Consultas\PrecoOnr::FONTES, true)
+                    ? round($this->catalogo->precoDe((string) $fonte, ['_cota_onr' => [(string) $fonte]] + $alvo, (int) $user->id), 2)
+                    : 0.0;
                 $mudou = true;
             }
         }

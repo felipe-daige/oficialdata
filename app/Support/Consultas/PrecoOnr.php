@@ -12,6 +12,14 @@ final class PrecoOnr
 
     public static function condicao(string $fonte, array $alvo = []): array
     {
+        // Cartório dentro da cota do plano (Felipe, 2026-10-15): o assinante paga SÓ o emolumento
+        // — sem taxa, sem execução — e a emissão gasta 1 consulta da cota. A marca é posta por
+        // `ExecutarLoteAvulsoService::aplicarFranquia()` na célula que a cota cobriu, na tela e na
+        // API, e viaja no alvo do job para o preço congelado do pedido (estorno) bater com o débito.
+        if (in_array($fonte, (array) ($alvo['_cota_onr'] ?? []), true)) {
+            return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'so_emolumento' => true];
+        }
+
         $userId = (int) ($alvo['user_id'] ?? 0);
         $regra = AcordoComercial::regra(AcordoComercial::para($userId), $fonte);
         if ($regra['modo'] === 'custo' || AcordoComercial::corporativoAssinado($userId)) {
@@ -68,6 +76,9 @@ final class PrecoOnr
     public static function detalhar(string $fonte, float $emolumento, float $execucao = 0.0, array $alvo = [], ?array $condicao = null): array
     {
         $condicao ??= self::condicao($fonte, $alvo);
+        if ($condicao['so_emolumento'] ?? false) {
+            $execucao = 0.0;
+        }
         if (isset($condicao['percentual_legado'])) {
             $condicao['taxa'] = round($emolumento * max(0.0, $condicao['percentual_legado']) / 100, 2);
         }
