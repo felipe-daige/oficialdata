@@ -23,6 +23,7 @@
  *
  * Uso direto (normalmente via login-humano-vnc.sh):
  *   node /estado/govbr-manter/govbr-encadear.mjs --encadear --porta PORTA_CDP --alvos eproc,jucees,jucemg [--espera 180]
+ *   node /estado/govbr-manter/govbr-encadear.mjs --encadear --porta PORTA_CDP --alvos pdpj --nova-aba
  */
 
 const eproc = (uf) => ({
@@ -142,6 +143,27 @@ const tjto = (grau) => {
 };
 
 export const ALVOS = Object.freeze({
+  // Medidos em 15/10/2026 após login humano no Jus.br. Entrar pela raiz: `/consulta`
+  // pode ficar em Carregando; o formulário efetivo de processos fica em `/home`.
+  // Sem `manter`: duração e renovação da sessão PDPJ ainda não foram homologadas.
+  pdpjprocessos: {
+    familia: 'pdpj',
+    rotulo: 'PDPJ · consulta de processos',
+    host: 'portaldeservicos.pdpj.jus.br',
+    entrada: 'https://portaldeservicos.pdpj.jus.br/',
+    autenticado: (caminho, html) => /^\/home\/?$/.test(caminho)
+      && /name\s*=\s*["']numeroProcesso["']/.test(html) && /account_circle/.test(html),
+    importar: null,
+  },
+  pdpjseeu: {
+    familia: 'pdpj',
+    rotulo: 'PDPJ · consulta criminal SEEU',
+    host: 'consulta-criminal.pdpj.jus.br',
+    entrada: 'https://consulta-criminal.pdpj.jus.br/',
+    autenticado: (caminho, html) => /^\/tela-consulta\/?$/.test(caminho)
+      && /name\s*=\s*["']strCpf["']/.test(html) && /name\s*=\s*["']strNomeMae["']/.test(html),
+    importar: null,
+  },
   tjto1: tjto(1),
   tjto2: tjto(2),
   tjsp: eproc('tjsp'),
@@ -175,6 +197,7 @@ export const ALVOS = Object.freeze({
 const daFamilia = (familia) => Object.keys(ALVOS).filter((k) => ALVOS[k].familia === familia);
 
 export const GRUPOS = Object.freeze({
+  pdpj: daFamilia('pdpj'),
   eproc: daFamilia('eproc'),
   sigfacil: daFamilia('sigfacil'),
   'portal-servicos': daFamilia('portal-servicos'),
@@ -363,9 +386,10 @@ export const executar = async (argv) => {
   const browser = await conectar({ porta });
   const resultados = [];
   try {
-    // A aba do humano: é nela que ele acompanha, e é nela que o encadeamento foi medido.
+    // `--nova-aba` preserva os serviços já abertos no navegador compartilhado.
     const paginas = (await browser.pages()).filter((p) => !p.url().startsWith('devtools://'));
-    const page = paginas.find((p) => p.url() !== 'about:blank') ?? paginas[0] ?? await browser.newPage();
+    const page = argv.includes('--nova-aba') ? await browser.newPage()
+      : paginas.find((p) => p.url() !== 'about:blank') ?? paginas[0] ?? await browser.newPage();
     await page.bringToFront().catch(() => undefined);
     for (const chave of chaves) resultados.push(await percorrer(page, chave, esperaMs));
   } finally {

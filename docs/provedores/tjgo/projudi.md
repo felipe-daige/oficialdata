@@ -755,3 +755,7 @@ GET `/app/admin/tjgo` sem chamada à origem; POST `/app/admin/tjgo/consultar` re
 49 testes/225 asserções e Pint; formulário real/CSS/JS com respostas sintéticas revisado em claro/escuro e desktop/celular. Provas no ledger. Jurisprudência fora desta etapa.
 
 Teste admin relatado em12/10: padrão e arquivados devolveram recortes distintos; situação qualificada de arquivamento e grau2 preservados. Página2 arquivada mostrou estimativa de solverR$0,03: sinal de nova tarefa segundo provider, não prova reuso gratuito nem explica sozinho a expiração/fallback. Sem novo diagnóstico de sessão ou alteração de critérios nesta conferência.
+
+## Complemento autenticado PDPJ — 15/10/2026
+
+Acesso humano gov.br/certificado concluído. O controle público Projudi `5582515-22.2022.8.09.0011` foi consultado no portal PDPJ geral: total1, TJGO, sigilo0,157 movimentos. A medição não compara integralidade entre origens nem muda o roteamento Projudi existente. Consulta criminal abriu formulário SEEU autenticado, sem consulta documental. Contrato próprio, caminho correto de entrada, encadeamento e pendências ficam no [CNJ](../cnj/README.md#pdpjjusbr-autenticado--15102026); não duplicar provider/card TJGO. [Ledger](projudi-smokes.md#2026-10-15--controle-tjgo-no-pdpj-autenticado).

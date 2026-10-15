@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-15
 owner: OficialData
 tags: [backlog]
 ---
@@ -1245,3 +1245,5 @@ tags: [backlog]
 - [ ] 2026-10-12 — [Certidões eproc TJMS](provedores/tjms/README.md): suporte de sessão preparado; falta login humano, contrato autenticado, emissão/PDF por modelo e liberação integrada.
 
 - [x] 2026-10-15 — [TJGO: atendimento com custas](provedores/tjgo/certidoes.md#atendimento-e-orcamento--15102026): 13 modalidades sob orçamento/aceite antes do débito, fila, recibo e entrega assistidos; seis negativas/processos preservados. Emissão automática paga, CPF arquivado e PDPJ continuam pendentes; guia SANEAGO segue não paga.
+
+- [ ] 2026-10-15 — [PDPJ/TJGO](provedores/cnj/README.md#pdpjjusbr-autenticado--15102026): login e positivo público por CNJ comprovados (157 movimentos), encadeamento com30 testes; faltam renovação/conector comercial, descoberta documental e consulta SEEU por identidade conferida, sem novos gastos.

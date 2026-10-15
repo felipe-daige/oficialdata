@@ -9,6 +9,14 @@ tags: [judicial, tribunal, tjgo]
 
 # TJGO — memória de cobertura
 
+## PDPJ autenticado — 15/10/2026
+
+- [x] Usuário concluiu login humano gov.br/certificado; Jus.br e os dois serviços PDPJ abertos. Consulta geral por CNJ público TJGO retornou HTTP200, um processo de sigilo0 e157 movimentos.
+- [x] Alvos `pdpjprocessos`/`pdpjseeu` adicionados ao encadeamento existente, com reconhecimento real dos formulários e opção de aba nova;30 testes de lógica aprovados.
+- [ ] Renovação de sessão e conector comercial PDPJ, descoberta por documento/paginação e persistência por essa origem. Consulta criminal documental ainda não executada; não confundir formulário logado com homologação SEEU por CPF ou emissão de certidão.
+
+Contrato e log desta ampliação no [CNJ](../cnj/README.md#pdpjjusbr-autenticado--15102026); [prova](../cnj/smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo). Sem desembolso novo ou mudança de gates. A oferta Projudi/certidões já liberada continua independente desta ampliação.
+
 ## Atendimento com custas — 15/10/2026
 
 **Decisão expressa do usuário:** disponibilizar as modalidades pagas no catálogo, com pedidos atendidos pela equipe e custas aprovadas pelo cliente antes da emissão. Isto substitui o adiamento comercial anterior; não autoriza novos gastos de homologação, pagamento da guia SANEAGO nem emissão de testes.

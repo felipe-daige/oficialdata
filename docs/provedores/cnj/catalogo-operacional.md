@@ -28,3 +28,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.
 - [Contrato comercial das fontes](../../plataforma/rpa/contrato-fonte-comercial.md): disponibilidade, autenticação, custo, duração e falhas.
 - [InfoSimples — contrato](../infosimples/README.md) e [ledger](../infosimples/smokes.md): conferir slug, parâmetros e provas; não gastar para descobrir contrato.
+
+## PDPJ autenticado — 15/10/2026
+
+Acesso Jus.br/PDPJ e resposta real de processo público TJGO por CNJ comprovados. Alvos de login `pdpjprocessos`/`pdpjseeu` no encadeamento existente; não são novas chaves comerciais. Sem renovação homologada, consulta criminal documental ou conector comercial PDPJ. Provider/gates da chave `cnj_seeu_processos` preservados. [Contrato e limites](README.md#pdpjjusbr-autenticado--15102026) · [Ledger](smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo).

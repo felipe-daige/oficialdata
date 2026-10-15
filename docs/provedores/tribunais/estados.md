@@ -7,6 +7,8 @@ tags: [judicial, estados, planejamento]
 
 # Trabalho judicial por estado
 
+**Ampliação PDPJ — 15/10/2026: GO/TJGO.** Login humano concluído e processo público TJGO retornado por CNJ com157 movimentos. Encadeamento inclui os dois serviços; renovação de sessão e conector comercial PDPJ, descoberta documental e consulta criminal por CPF continuam pendentes. Oferta já liberada Projudi/certidões preservada. [Estado e limites](../tjgo/README.md#pdpj-autenticado--15102026).
+
 **Frente vigente — 15/10/2026: GO/TJGO.** Oferta ampliada, a pedido do usuário, com treze modalidades sob orçamento e atendimento: solicitação sem débito, cotação pela equipe e aceite versionado antes da cobrança/emissão. Seis negativas e processos existentes preservados. Não houve pagamento/emissão real nesta publicação; homologação automática das modalidades pagas continua pendente. [Contrato e limites](../tjgo/certidoes.md#atendimento-e-orcamento--15102026).
 
 [Como manter e consultar](README.md)

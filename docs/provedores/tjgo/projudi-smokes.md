@@ -1078,3 +1078,7 @@ Smoke do controller final com CNPJ consentido da conta1: HTTP200/sucesso,15 púb
 Evidência declarada pelo operador, sem nova chamada independente à origem. Arquivados página1:12 públicos listados,11 com situação Arquivado/um com situação de arquivamento qualificada, um grau2 e11 grau1; header de total/restritos/custo dessa página não enviado. Página2:14 públicos/um restrito/zero truncadas,11 páginas anunciadas,14 situações Arquivado. Padrão página1:8 públicos Ativo/um restrito/zero truncadas,uma página anunciada. Não guardar nomes/documentos pessoais nem presumir titularidade da OAB usada como exemplo no formulário.
 
 Página2 arquivada e página1 padrão exibiramR$0,03 estimados cada; custo da página1 arquivada e liquidação/tráfego não informados. Não inferir total pago nem reuso gratuito. Conferência/documentação pelo agente custouR$0, sem rede externa/solver. Confirma fluxo manual e preservação de grau/status no recorte relatado, sem cobertura integral, vínculo documental PF, importação à carteira ou API comercial liberada.
+
+## 2026-10-15 — Controle TJGO no PDPJ autenticado
+
+Controle público Projudi `5582515-22.2022.8.09.0011` encontrado no portal PDPJ após login humano autorizado: HTTP200, total1, TJGO, sigilo0 e157 movimentos. Prova do acesso e resposta desta origem, sem homologar conector comercial/renovação, documentos, busca por CPF/CNPJ ou cobertura integral. Sem nova despesa. Evidências e limites no [ledger CNJ](../cnj/smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo); gate/roteamento Projudi preservados.

@@ -4,6 +4,29 @@ import { test } from 'node:test';
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
 const { ALVOS, GRUPOS, resolverAlvos, classificar, linkBroker, caminhoSeguro } = await import('../ferramentas/govbr-encadear.mjs');
 
+test('PDPJ: formularios autenticados em seus hosts, sem prometer manutencao', () => {
+  assert.deepEqual(resolverAlvos('pdpj'), ['pdpjprocessos', 'pdpjseeu']);
+  const geral = '<input name="numeroProcesso"><span>account_circle</span>';
+  const penal = '<input name="strCpf"><input name="strNomeMae">';
+  assert.equal(classificar(ALVOS.pdpjprocessos, { url: 'https://portaldeservicos.pdpj.jus.br/home', html: geral }), 'AUTENTICADO');
+  assert.equal(classificar(ALVOS.pdpjseeu, { url: 'https://consulta-criminal.pdpj.jus.br/tela-consulta', html: penal }), 'AUTENTICADO');
+  for (const [chave, html] of [['pdpjprocessos', geral], ['pdpjseeu', penal]]) {
+    assert.equal(classificar(ALVOS[chave], { url: 'https://outro.example/home', html }), 'OUTRO');
+    assert.equal(classificar(ALVOS[chave], { url: ALVOS[chave].entrada, html: 'Carregando' }), 'OUTRO');
+    assert.equal(classificar(ALVOS[chave], { url: 'https://sso.acesso.gov.br/login', html }), 'GOVBR');
+    assert.equal(ALVOS[chave].manter, undefined);
+  }
+  assert.equal(classificar(ALVOS.pdpjprocessos, { url: 'https://portaldeservicos.pdpj.jus.br/consulta', html: geral }), 'OUTRO');
+  assert.equal(classificar(ALVOS.pdpjseeu, { url: 'https://consulta-criminal.pdpj.jus.br/tela-consulta', html: '<input name="strCpf">' }), 'OUTRO');
+});
+
+test('PDPJ: broker acessogovbr usa o encadeamento existente, sem credenciais', () => {
+  const url = 'https://sso.cloud.pje.jus.br/auth/realms/pje/protocol/openid-connect/auth';
+  const html = '<a href="/auth/realms/pje/broker/acessogovbr/login?client_id=jusbr&amp;tab_id=teste">Entrar com</a>';
+  assert.equal(classificar(ALVOS.pdpjprocessos, { url, html }), 'BROKER');
+  assert.equal(linkBroker(html, url), 'https://sso.cloud.pje.jus.br/auth/realms/pje/broker/acessogovbr/login?client_id=jusbr&tab_id=teste');
+});
+
 test('grupos resolvem para chaves do catalogo, sem repetir e na ordem pedida', () => {
   assert.deepEqual(resolverAlvos('tjsc,eproc'), ['tjsc', 'tjsp']);
   assert.equal(resolverAlvos('juntas').length, GRUPOS.juntas.length);

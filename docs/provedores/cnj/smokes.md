@@ -44,3 +44,9 @@ certidões e autenticação SEEU consultada gratuitamente; serviço exige acesso
 não comprovado. Nenhuma consulta de pessoa/ato SEEU, custo R$0; nenhum gate SEEU aberto.
 
 Validação: 24 testes/177 asserções TJMS+SEEU aprovados no container e banco isolados; Pint aprovado. Ressalva usa componente compartilhado existente; revisão visual específica deste novo texto não executada. Configuração de produção em cache não foi recarregada nesta etapa.
+
+## 2026-10-15 — PDPJ autenticado e consulta TJGO
+
+Usuário concluiu login gov.br/certificado por VNC no navegador existente. Jus.br autenticado e duas abas próprias, preservando os outros serviços. Portal geral abriu pela raiz em `/home`; primeira entrada `/consulta` presa em Carregando foi superada. Consulta do controle público `5582515-22.2022.8.09.0011` respondeu HTTP200 `/api/v2/processos`, total1, TJGO, sigilo0,157 movimentos/9 partes, CNJ conferido. Formulário SEEU autenticado em `/tela-consulta`; nenhuma consulta criminal por CPF realizada, pois conferência da identidade de teste não coincidiu integralmente com o perfil logado. Entradas temporárias documentais descartadas.
+
+Encadeamento reconhece os dois serviços pelo grupo `pdpj`;30 testes de lógica (16 encadeamento/14 manutenção) aprovados e classificação medida nas abas reais. Execução real do CLI `--alvos pdpj --nova-aba` concluiu os dois alvos `AUTENTICADO`, com sessão `SEM_MANUTENCAO`; prova adicional `encadeamento-cli.json`. Nova opção `--nova-aba` preserva abas existentes. Sem promessa de keep-alive, conector comercial, certidão, acesso sigiloso ou cobertura geral. Provas sanitizadas `assets-privados/pdpj-20261015/{manifest,encadeamento}.json`; resposta bruta permanece privada no RPA. Sem credenciais digitadas pelo agente, solver novo, emissão, InfoSimples, débito de cliente ou desembolso.

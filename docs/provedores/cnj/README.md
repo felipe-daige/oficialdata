@@ -58,3 +58,19 @@ orientam solicitar usuário e código do serviço ao administrador nacional. Nã
 comprovado para esta plataforma. Próximo passo: confirmar elegibilidade/credencial e homologar o
 contrato e documento; não anunciar cobertura integral nem usar acesso interno indevido.
 Nenhuma solicitação de acesso enviada e nenhuma chamada paga SEEU realizada nesta pesquisa.
+
+## PDPJ/Jus.br autenticado — 15/10/2026
+
+Login concluído pelo usuário no navegador humano existente, via gov.br/certificado. A entrada `https://www.jus.br/?sso_auth` usa Keycloak `sso.cloud.pje.jus.br/auth/realms/pje/` e broker `acessogovbr`. O agente não digitou credenciais nem resolveu desafio com serviço pago. A sessão autorizada abriu os dois serviços oficiais; não copiar cookies ou tokens entre hosts.
+
+**Processos gerais:** entrar por `https://portaldeservicos.pdpj.jus.br/`, que abriu `/home`. A rota de catálogo `/consulta` ficou em Carregando na primeira visita; isso não significou falha do login. Formulário efetivo `input[name=numeroProcesso]`, busca pelo botão Buscar. Controle público previamente usado no Projudi `5582515-22.2022.8.09.0011`: resposta HTTP200 em `/api/v2/processos`, total1, CNJ conferido, tribunal TJGO, sigilo0, tramitação ativa com157 movimentações e9 partes. Não houve coleta de documentos integrais nem comprovação de descoberta por CPF/CNPJ, paginação ou cobertura integral.
+
+**Consulta Criminal:** `https://consulta-criminal.pdpj.jus.br/` chegou autenticado a `/tela-consulta`; campos `strCpf`, `strNome`, `strNomeMae`, `strDataNascimento`. O próprio serviço declara escopo exclusivo SEEU e informa que a consulta não constitui folha de antecedentes. Formulário autenticado não comprova consulta por CPF: nenhuma foi submetida. A conferência de identidade da entrada própria disponível não coincidiu integralmente com o perfil autenticado; teste documental suspenso, sem enviar CPF de terceiro ou salvar esse documento no catálogo.
+
+**Encadeamento reutilizável:** `docker/rpa/ferramentas/govbr-encadear.mjs` declara os alvos `pdpjprocessos` e `pdpjseeu`, grupo `pdpj`. Reconhecimento exige host, caminho e campos reais. O broker gov.br já era suportado. Usar `--nova-aba` no navegador compartilhado para preservar as abas anteriores. Não há importação de cookies nem `manter` declarado: expiração, renovação e integração comercial ainda precisam de homologação. Estado `AUTENTICADO`/`SEM_MANUTENCAO` significa acesso aberto nesta sessão, sem garantia de disponibilidade contínua.
+
+- [x] Login humano, formulários autenticados e positivo público TJGO por CNJ comprovados.
+- [ ] Conector comercial com sessão renovável, descoberta documental/paginação e persistência/replay por essa origem; gates existentes preservados.
+- [ ] Resultado real da consulta criminal por documento próprio com identidade conferida; certidão complementar SOAP mantém requisitos separados.
+
+Log15/10/2026: login PDPJ resolvido, consulta pública TJGO real com157 atos e alvos incluídos no encadeamento;30 testes de lógica aprovados. Provas sanitizadas em `assets-privados/pdpj-20261015/`; [ledger](smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo). Sem nova despesa.
