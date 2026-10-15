@@ -2,7 +2,8 @@ import { config } from '../../config.js';
 import { listarVm } from './vm.js';
 import { executarAtoVm } from './vm-ato.js';
 import { estadoPedidosVm } from './vm-estado.js';
-import { prepararFormularioVm, protocolarFormularioVm } from './vm-formulario.js';
+import { prepararFormularioVm } from './vm-formulario.js';
+import { protocolarPorCliqueVm } from './vm-clique.js';
 import { prazoVm } from './vm-prazo.js';
 const n=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
 const matricula=s=>String(s??'').replace(/\D/g,'').replace(/^0+/,'');
@@ -24,7 +25,8 @@ export async function pedirVm(page,alvo) {
   listar,
   reconciliar:()=>prazoVm(listar,20000),
   preparar:async()=>{preparo=await prazoVm(()=>prepararFormularioVm(page,alvo),85000);return preparo;},
-  protocolar:()=>prazoVm(()=>protocolarFormularioVm(page,alvo,preparo.tela),70000),
+  // Pela TELA desde 2026-10-15 (o POST por fetch voltava sem ato em MT); o preparo por fetch segue só cotando.
+  protocolar:()=>prazoVm(()=>protocolarPorCliqueVm(page,alvo),150000),
   saldo:async()=>{const r=await prazoVm(()=>prepararFormularioVm(page,alvo),35000);return r.saldo;},
  });
 }

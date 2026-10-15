@@ -18,8 +18,9 @@ test('cascata não avalia código da origem nem aceita cartório em manutenção
 import { lerRespostaVm } from '../src/onr/ridigital/vm-formulario.js';
 test('resposta do pedido: protocolo, formulário de volta e aviso', () => {
   assert.deepEqual(lerRespostaVm('<span id="lblProtocolo2">VM031313300</span>'), { protocolo: 'VM031313300', formularioDeVolta: false, aviso: null });
-  const volta = '<form><input type="submit" id="btnConcluir"></form><script>alert(\'Por favor, confirme que você não é um robô.\');</script>';
-  assert.deepEqual(lerRespostaVm(volta), { protocolo: null, formularioDeVolta: true, aviso: 'Por favor, confirme que você não é um robô.' });
+  // alert fixo do JavaScript da página não é aviso (2026-10-15): eram dezenas, e viravam motivo falso.
+  const volta = '<form><input type="submit" id="btnConcluir"></form><script>function v(){alert(\'Para continuar, selecione a opção: Não sou robô.\');}</script>';
+  assert.deepEqual(lerRespostaVm(volta), { protocolo: null, formularioDeVolta: true, aviso: null });
   const label = '<input id="btnConcluir"><span id="lblMensagem" class="erro"> Matrícula <b>não</b> disponível. </span>';
   assert.equal(lerRespostaVm(label).aviso, 'Matrícula não disponível.');
   assert.deepEqual(lerRespostaVm('<input id="btnConcluir">'), { protocolo: null, formularioDeVolta: true, aviso: null });

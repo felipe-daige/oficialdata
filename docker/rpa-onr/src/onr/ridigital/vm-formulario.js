@@ -77,8 +77,9 @@ const texto = h => String(h ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, '
 export function lerRespostaVm(html) {
  const h = String(html ?? '');
  const protocolo = texto(h.match(/id=["']lblProtocolo2["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]) || null;
+ // `alert(...)` do HTML NÃO entra: a página traz dezenas fixos em funções (captcha, CNM, manutenção) e
+ // eles viravam motivo falso. O aviso real de quem clica vem dos diálogos (`vm-clique.js`).
  const avisos = [
-  ...[...h.matchAll(/alert\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/g)].map(m => m[2].replace(/\\(.)/g, '$1')),
   ...[...h.matchAll(/<(span|div|p)[^>]*id=["'][^"']*(?:lblMensagem|lblErro|lblMsg|lblAviso|lblAlerta|ValidationSummary)[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi)].map(m => texto(m[2])),
  ].map(a => a.trim()).filter(Boolean);
  return { protocolo, formularioDeVolta: /id=["']btnConcluir["']/i.test(h), aviso: avisos.length ? [...new Set(avisos)].join(' ') : null };
