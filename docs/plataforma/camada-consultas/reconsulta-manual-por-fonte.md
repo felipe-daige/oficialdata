@@ -147,7 +147,7 @@ Agora o lote à la carte devolve o modo `tela` sempre, montado por
 
 | Peça | O que faz |
 |---|---|
-| `oferta($lote, $userId)` | link `GET /app/consultas?fonte=…&alvo=…&reconsulta={lote}` (alvos da carteira, teto de 50 na URL) + `participante_ids`/`cliente_ids`/`fontes` para o "Monitorar esta seleção". Não chama a matriz de aplicabilidade no render do lote |
+| `oferta($lote, $userId)` | link `GET /app/consultas?fonte=…&alvo=…&reconsulta={lote}` (alvos da carteira, teto de 50 na URL) + `participante_ids`/`cliente_ids`/`fontes` para o "Monitorar esta seleção". Não chama a matriz de aplicabilidade no render do lote. As fontes vêm de `fontes_selecionadas` **mais** as descartadas em `_fontes_excluidas` por `fora_de_cobertura`, `falta_dado` ou `indisponivel` (nunca `incompativel_tipo`): no 930 a CND Municipal caiu por cobertura em Dourados e o 947, já na sede coberta, rodou sem ela. Se ainda não couber, a tela descarta de novo, sem cobrar |
 | `contexto($loteId, $userId)` | os dados com que o lote saiu, por alvo (`tipo:id`), lidos do `_alvo_contexto` — lista FECHADA de campos, datas normalizadas, `nome` só em PF. `null` para lote de outra conta |
 | escopo | `uf`/`municipio` voltam JUNTOS e só quando divergem do endereço da Receita **e** o lote tinha fonte de lugar deliberado (tribunal, junta, prévia). Só com fontes do domicílio fiscal (`EscopoConsulta::DOMICILIO_FISCAL`: SINTEGRA, CND Estadual/Municipal), lugar fora da sede foi erro e a tela volta para a sede — senão o 930 voltaria em MS para sempre. Sem sede conhecida (PF), o contexto volta como está. `comarca` volta quando existe |
 

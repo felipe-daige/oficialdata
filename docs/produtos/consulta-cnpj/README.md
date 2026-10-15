@@ -8,6 +8,7 @@ tags: [produtos, consulta-cnpj]
 # Compliance / Consulta CNPJ
 
 - [x] 2026-10-14 — **"Consultar novamente" do lote à la carte abre a tela de consulta preenchida** (alvos, fontes e dados do lote, editáveis), no lugar do modal que refazia tudo a preço cheio com a UF congelada — o lote 930 repetiria MS. Lugar escolhido volta junto (UF + município) só quando diverge da sede; aviso "Refazendo a consulta #N". Catálogo de fontes sem N+1 de assinatura: 1.180 → 258 queries e 3,6 s → 0,76 s no servidor (conta 1). Contrato: [reconsulta-manual-por-fonte.md](../../plataforma/camada-consultas/reconsulta-manual-por-fonte.md).
+- [x] 2026-10-14 — Reconsulta traz de volta a fonte descartada por cobertura/dado/pausa (930→947 perdeu a CND Municipal, coberta em Itajaí). SINTEGRA `NAO_ENCONTRADA` vira **"Sem IE"** ("não é contribuinte de ICMS nesse estado"), não "Não encontrada" + "verifique o dado informado".
 
 - [x] 2026-10-11 — Prévia compacta do histórico: menos espaço entre cabeçalho, filtros e tabela; células desktop com 8 px de espaçamento vertical e cards mobile mais próximos. Fonte de 14 px preservada; campos e ações de filtro mobile com mínimo de 44 px.
 

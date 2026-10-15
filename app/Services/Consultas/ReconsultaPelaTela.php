@@ -6,12 +6,14 @@ use App\Models\Cliente;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\Participante;
+use App\Services\Consultas\Aplicabilidade\Matriz;
 use App\Support\DataInformada;
 use App\Support\Documento;
 use App\Support\EscopoConsulta;
 use App\Support\MunicipiosIbge;
 use App\Support\NomeFonte;
 use App\Support\Uf;
+use Illuminate\Support\Facades\DB;
 
 /**
  * "Consultar novamente" do lote À LA CARTE: a TELA de consulta, já preenchida.
@@ -66,7 +68,10 @@ class ReconsultaPelaTela
      */
     public function oferta(ConsultaLote $lote, int $userId): ?array
     {
-        $fontes = array_values(array_unique(array_filter((array) $lote->fontes_selecionadas, 'is_string')));
+        $fontes = array_values(array_unique(array_merge(
+            array_filter((array) $lote->fontes_selecionadas, 'is_string'),
+            $this->fontesDescartadasQueVoltam($lote->id),
+        )));
         if ($fontes === []) {
             return null;
         }
@@ -106,6 +111,35 @@ class ReconsultaPelaTela
             'fontes' => $fontes,
             'fontes_nomes' => array_map(fn (string $chave) => NomeFonte::de($chave), $fontes),
         ];
+    }
+
+    /**
+     * Fontes que o usuário marcou e a matriz descartou em algum alvo por motivo que a reconsulta
+     * pode mudar: lugar fora da cobertura, dado faltando, fonte parada. Elas não ficam em
+     * `fontes_selecionadas` — só em `_fontes_excluidas` do resultado.
+     *
+     * 🔴 Lote 930→947: em Dourados/MS a CND Municipal saiu por cobertura; a reconsulta voltou para
+     * a sede (Itajaí/SC, coberta) e rodou sem ela. `incompativel_tipo` fica de fora: fonte de CPF
+     * num CNPJ não vira aplicável em lugar nenhum. Se ainda não couber, a tela descarta de novo,
+     * sem cobrar.
+     *
+     * @return list<string>
+     */
+    private function fontesDescartadasQueVoltam(int $loteId): array
+    {
+        return ConsultaResultado::query()
+            ->fromRaw("consulta_resultados, jsonb_each(consulta_resultados.resultado_dados->'_fontes_excluidas') AS excluida")
+            ->where('consulta_resultados.consulta_lote_id', $loteId)
+            ->whereRaw("jsonb_typeof(consulta_resultados.resultado_dados->'_fontes_excluidas') = 'object'")
+            ->whereIn(DB::raw("excluida.value->>'motivo'"), [
+                Matriz::FORA_DE_COBERTURA,
+                Matriz::FALTA_DADO,
+                Matriz::INDISPONIVEL,
+            ])
+            ->orderBy('excluida.key')
+            ->distinct()
+            ->pluck('excluida.key')
+            ->all();
     }
 
     /**

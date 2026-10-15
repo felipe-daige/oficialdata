@@ -195,6 +195,32 @@ it('🔴 lote só com fontes do domicílio fiscal volta para a SEDE, não para o
         ->and($prefill['alvos'][0]['dadosPf'])->not->toHaveKey('municipio');
 });
 
+it('🔴 fonte descartada por cobertura ou dado volta no link — o lugar novo pode cobri-la (lote 930→947)', function () {
+    // Em Dourados/MS a CND Municipal saiu de `fontes_selecionadas` por falta de cobertura e ficou
+    // só em `_fontes_excluidas`. A reconsulta voltou para a sede (Itajaí/SC, coberta), mas sem a
+    // fonte: o 947 rodou sem CND Municipal. Quem decide se ela roda agora é a tela.
+    ligarFontesPagas();
+    [$lote, , $user] = montarLoteFontes(
+        ['cnd_estadual', 'sintegra'],
+        '26427482000154',
+        ['documento' => '26427482000154', 'tipo_pessoa' => 'PJ', 'uf' => 'MS', 'municipio' => 'Dourados'],
+        [
+            'endereco' => ['uf' => 'SC', 'municipio' => 'ITAJAI'],
+            '_fontes_excluidas' => [
+                'cnd_municipal' => ['motivo' => 'fora_de_cobertura', 'detalhe' => 'Dourados/MS', 'campos' => []],
+                'certidao_tjsp' => ['motivo' => 'falta_dado', 'detalhe' => 'falta UF', 'campos' => ['uf']],
+                // Fonte só de PF num CNPJ não vira aplicável em lugar nenhum: não volta.
+                'cadastro_pf' => ['motivo' => 'incompativel_tipo', 'detalhe' => 'só CPF', 'campos' => []],
+            ],
+        ],
+    );
+
+    $r = reconsultaTudoDoLote($user, $lote);
+
+    expect($r['fontes'])->toBe(['cnd_estadual', 'sintegra', 'certidao_tjsp', 'cnd_municipal'])
+        ->and(urldecode($r['url']))->toContain('fonte=cnd_estadual,sintegra,certidao_tjsp,cnd_municipal');
+});
+
 it('lugar escolhido para TRIBUNAL volta como estava — e UF e município viajam juntos', function () {
     // Certidão do TJSP para empresa de outro estado é escolha deliberada (846/847 em produção).
     // O modal anterior mandava a UF sem o município: sairia em "SP + ITAJAI", lugar nenhum.

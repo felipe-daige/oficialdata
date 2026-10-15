@@ -2450,7 +2450,7 @@ class ResultadoDetalhePresenter
             // aplicarIndeterminado em TODA certidão: fonte que não emitiu (conseguiu_emitir=false,
             // sem documento) é INDETERMINADA, nunca irregular — mesma regra canônica da Federal.
             $badge = $chave === 'sintegra'
-                ? CertidaoBadge::classificar(['situacao' => $d['situacao'] ?? null])
+                ? $this->badgeSintegra($d)
                 : CertidaoBadge::classificar($d, true);
 
             $estado = $this->bucketHex($badge['hex'] ?? null);
@@ -7262,10 +7262,11 @@ class ResultadoDetalhePresenter
         ?string $ufFallback = null,
         int|string|null $resultadoId = null,
     ): array {
-        $badge = CertidaoBadge::classificar(['situacao' => $d['situacao'] ?? null]);
+        $badge = $this->badgeSintegra($d);
+        $semIe = $this->sintegraSemIe($d);
 
         $itens = [
-            $this->item('Situação', $d['situacao'] ?? null),
+            $this->item('Situação', $semIe ? 'Sem inscrição estadual' : ($d['situacao'] ?? null)),
             $this->item('Inscrição estadual', $d['inscricao_estadual'] ?? null),
             $this->item('UF', trim((string) ($d['uf'] ?? '')) ?: $ufFallback),
             $this->item('Regime de apuração', $d['regime_apuracao'] ?? null),
@@ -7275,7 +7276,10 @@ class ResultadoDetalhePresenter
 
         $uf = trim((string) ($d['uf'] ?? '')) ?: $ufFallback;
         // SINTEGRA tb não traz frase pronta — compõe a partir de situação/UF/IE.
-        $mensagem = $d['mensagem'] ?? $this->resumoSintegra($d, $uf);
+        $mensagem = $semIe
+            ? 'Este CNPJ não tem inscrição estadual '.($uf ? 'em '.strtoupper($uf) : 'na UF consultada')
+                .': não é contribuinte de ICMS nesse estado, o que é comum em prestador de serviço.'
+            : ($d['mensagem'] ?? $this->resumoSintegra($d, $uf));
 
         return $this->bloco(
             'sintegra',
@@ -7339,6 +7343,24 @@ class ResultadoDetalhePresenter
     }
 
     /** Linha-resumo do SINTEGRA (o provedor não devolve frase; deriva de situação/UF/IE). */
+    /**
+     * `NAO_ENCONTRADA` no SINTEGRA é a SEFAZ dizendo que o CNPJ não tem IE naquela UF — resposta,
+     * não falha. Como "Não encontrada", somado ao "Verifique o dado informado" da origem, mandava o
+     * usuário caçar parâmetro errado (lote 947: prestador de serviço de Itajaí, sem IE em SC).
+     */
+    private function sintegraSemIe(array $d): bool
+    {
+        return strtoupper(trim((string) ($d['situacao'] ?? ''))) === 'NAO_ENCONTRADA';
+    }
+
+    /** @return array{label:string, hex:string} */
+    private function badgeSintegra(array $d): array
+    {
+        return $this->sintegraSemIe($d)
+            ? ['label' => 'Sem IE', 'hex' => CertidaoBadge::HEX_NAO_ENCONTRADA]
+            : CertidaoBadge::classificar(['situacao' => $d['situacao'] ?? null]);
+    }
+
     private function resumoSintegra(array $d, ?string $uf): ?string
     {
         $sit = trim((string) ($d['situacao'] ?? ''));

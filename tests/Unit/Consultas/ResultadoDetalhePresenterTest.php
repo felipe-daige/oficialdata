@@ -369,6 +369,32 @@ it('compõe linha-resumo para FGTS e SINTEGRA, que não trazem frase do provedor
     expect($sin['mensagem'])->toBe('Contribuinte HABILITADO no cadastro SINTEGRA-MS (IE 28.337.553-1).');
 });
 
+it('🔴 SINTEGRA sem cadastro na UF diz "Sem IE", não "Não encontrada" (lote 947)', function () {
+    // A SEFAZ-SC respondeu que o CNPJ não tem IE lá — empresa de serviço, fora do ICMS. Isso é
+    // resposta, não falha: "Não encontrada" + "Verifique o dado informado" da origem fazia o
+    // usuário procurar o parâmetro errado.
+    $resultado = resultadoComDados([
+        'endereco' => ['uf' => 'SC'],
+        '_alvo_contexto' => ['uf' => 'SC', 'tipo_pessoa' => 'PJ'],
+        'sintegra' => [
+            'situacao' => 'NAO_ENCONTRADA',
+            'mensagem' => 'A consulta não retornou dados no site ou aplicativo de origem no qual a automação '
+                .'foi executada. Não existe registro de Inscrição Estadual na Secretaria de Estado da Fazenda '
+                .'de Santa Catarina para CNPJ 26.427.482/0001-54.',
+        ],
+    ]);
+    $presenter = new ResultadoDetalhePresenter;
+
+    $sin = bloco($presenter->blocos($resultado, ['sintegra']), 'sintegra');
+    expect($sin['badge']['label'])->toBe('Sem IE')
+        ->and(collect($sin['itens'])->keyBy('label')->get('Situação')['valor'])->toBe('Sem inscrição estadual')
+        ->and($sin['mensagem'])->toBe('Este CNPJ não tem inscrição estadual em SC: não é contribuinte de ICMS '
+            .'nesse estado, o que é comum em prestador de serviço.');
+
+    $chip = collect($presenter->certidoes($resultado, ['sintegra']))->firstWhere('chave', 'sintegra');
+    expect($chip['label'])->toBe('Sem IE');
+});
+
 it('FGTS irregular ganha linha-resumo de pendência', function () {
     $blocos = (new ResultadoDetalhePresenter)->blocos(resultadoComDados([
         'crf_fgts' => ['status' => 'IRREGULAR'],
