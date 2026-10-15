@@ -1,0 +1,60 @@
+---
+status: em-andamento
+atualizado: 2026-10-15
+owner: OficialData
+tags: [provedor, contrato, tjmt, processos]
+---
+
+# TJMT — Consulta Processual unificada (contrato)
+
+[Visão geral](README.md) · [Catálogo](catalogo-operacional.md) · [Provas](smokes.md)
+
+Medido em **2026-10-15**, sem custo, a partir do SPA `consultaprocessual.tjmt.jus.br`.
+Implementação: `TjmtConsultaProcessualProvider` (`tjmt_consulta`) + `TjmtProcessoMapper` +
+`TjmtProcessosFonte` (`tjmt_processos`).
+
+## Busca
+
+`GET https://hellsgate.tjmt.jus.br/consultaprocessual/ProcessosJudiciais/v2?Skip={offset}&Take={n}&{filtro}`
+
+- Sem login, sem captcha, sem WAF observado; 0,2–0,7 s; 12 chamadas seguidas sem bloqueio.
+- `Skip` = deslocamento (Skip=1 desloca um item). `Take` 1–60 (`Take=100` → `422 "O parâmetro 'take' deve ser um valor entre 1 e 60."`).
+- Alcance ~10.000 por busca: Skip 9940 devolveu 58; Skip 9941 → total 0. Usamos 166 páginas × 60.
+- Ordem: último evento mais recente primeiro. Arquivados vêm por padrão (flag `ExibirArquivados` não muda o total).
+- Envelope `{pagina, totalPaginas, totalRegistros, itens}`; vazio = `itens: null`.
+
+| Filtro | Grafia |
+|---|---|
+| número CNJ (20 dígitos) | `numeroUnico` |
+| número/ano de protocolo | `numeroAnoProtocolo` |
+| CPF/CNPJ da parte | `parteCpfCnpj` (só dígitos) |
+| nome da parte | `parteNome` |
+| advogado | `advogadoOAB` (só o número, sem UF) · `advogadoCPF` · `NomeOab` |
+| comarca | `comarca` |
+
+Sistemas (`idSistema`): 1 e 2 PJe, 5 Apolo, 9 Projudi. Apolo vem com `idGrauJurisdicao = 0` (1º grau).
+OAB nos advogados aparece como `20607`, `20.607`, `15695/MT`, `GO 21.287`, `27595/O`.
+
+## Detalhe
+
+`GET .../ProcessosJudiciais/{numeroUnico}/{codigoProcesso}` → `eventos` (trilha desde a distribuição),
+`assuntos` (com `principal`), `partes`, `localidade`, `orgaoJulgador` (objeto), sem `dataHoraInicio`.
+
+## Classificação
+
+| Resposta | Status |
+|---|---|
+| 200 com itens | `sucesso` |
+| 200 total 0 na página 1 | `nao_encontrado` |
+| 422 | `fatal` |
+| 5xx, timeout, HTML, JSON sem `totalRegistros` | `retry` |
+| por número sem ficha | `retry` |
+
+## Limites
+
+- Acima de 9.960 processos a consulta pública não lista o resto; o card declara o total da origem e o alcance.
+- Ficha não aberta (teto `max_fichas` ou falha) = item raso, trilha "não servida".
+- Segredo de justiça: fora da relação, contado em `resultados_restritos`.
+- OAB sem UF na origem: outra UF escrita é descartada; homônimo de número medido em `oab_cpfs_distintos`.
+- Vigilância de parte grande: a ordem é por evento recente, não por distribuição — processo novo de parte com muito volume pode não cair na página 1. Parâmetro de ordenação/data não foi encontrado no bundle do SPA (2026-10-15).
+- Fora do escopo: documentos dos autos (`/pje/consulta-publica/*`, `DocumentosProcessosJudiciais`).

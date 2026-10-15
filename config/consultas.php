@@ -992,6 +992,25 @@ return [
             'pausa_ms' => (int) env('TRF4_CONSULTA_PAUSA_MS', 300),
         ],
 
+        /*
+         * TJMT pela Consulta Processual unificada (PJe 1º/2º, Apolo, Projudi) — 2026-10-15. API
+         * pública JSON, sem login e sem captcha. `Take` ≤ 60 e ~10 mil itens por busca: 166 páginas.
+         * Contrato: docs/provedores/tjmt/consulta-processual.md.
+         */
+        'tjmt_consulta' => [
+            'habilitado' => (bool) env('TJMT_CONSULTA_HABILITADO', true),
+            'url' => env('TJMT_CONSULTA_URL', 'https://hellsgate.tjmt.jus.br/consultaprocessual'),
+            'origem' => env('TJMT_CONSULTA_ORIGEM', 'https://consultaprocessual.tjmt.jus.br'),
+            'timeout' => (int) env('TJMT_CONSULTA_TIMEOUT', 30),
+            // Fichas (detalhe) abertas por página da relação, ~0,3 s cada (medido 2026-10-15).
+            'max_fichas' => (int) env('TJMT_CONSULTA_MAX_FICHAS', 60),
+            // Skip + Take ≤ ~10.000 na origem: 166 × 60 = 9.960 (Skip 9941 já volta vazio).
+            'paginas_maximas' => (int) env('TJMT_CONSULTA_PAGINAS_MAXIMAS', 166),
+            'pausa_ms' => (int) env('TJMT_CONSULTA_PAUSA_MS', 100),
+            // A origem não recebe UF da OAB: só liga depois da prova com OAB/MT de controle.
+            'busca_por_oab' => (bool) env('TJMT_CONSULTA_BUSCA_POR_OAB', false),
+        ],
+
         'projudi_tjgo' => [
             // Ficha pública por CNJ completo, medida sem captcha/proxy em 08/10/2026.
             'numero_direto' => filter_var(env('PROJUDI_TJGO_NUMERO_DIRETO', true), FILTER_VALIDATE_BOOL),

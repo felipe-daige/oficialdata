@@ -1,0 +1,260 @@
+<?php
+
+use App\Services\Consultas\Providers\TjmtConsultaProcessualProvider;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * Provider da Consulta Processual unificada do TJMT — contrato medido em 2026-10-15 (sem login,
+ * sem captcha). Fixtures reais anonimizadas. Contrato: docs/provedores/tjmt/consulta-processual.md.
+ */
+beforeEach(function () {
+    config()->set('consultas.providers.tjmt_consulta', [
+        'habilitado' => true,
+        'url' => 'https://tjmt.test/consultaprocessual',
+        'origem' => 'https://consultaprocessual.tjmt.test',
+        'timeout' => 5,
+        'max_fichas' => 60,
+        'paginas_maximas' => 166,
+        'pausa_ms' => 0,
+        'busca_por_oab' => false,
+    ]);
+});
+
+if (! function_exists('tjmtFixture')) {
+    function tjmtFixture(string $nome): array
+    {
+        return json_decode(file_get_contents(base_path("tests/Fixtures/Tjmt/{$nome}.json")), true);
+    }
+}
+
+if (! function_exists('tjmtTrocarOab')) {
+    function tjmtTrocarOab(array $item, string $de, string $para): array
+    {
+        $item['partes'] = array_map(function (array $parte) use ($de, $para) {
+            $parte['advogados'] = array_map(function (array $adv) use ($de, $para) {
+                $adv['documentos'] = array_map(
+                    fn (array $d) => ($d['descricaoTipo'] ?? '') === 'OAB' && ($d['numero'] ?? '') === $de ? ['numero' => $para] + $d : $d,
+                    $adv['documentos'] ?? [],
+                );
+
+                return $adv;
+            }, $parte['advogados'] ?? []);
+
+            return $parte;
+        }, $item['partes']);
+
+        return $item;
+    }
+}
+
+if (! function_exists('tjmtFakeOrigem')) {
+    /** Busca → `$busca`; detalhe `/{numero}/{codigo}` → `$detalhe($numero, $codigo)` (ou 404). */
+    function tjmtFakeOrigem(array $busca, ?Closure $detalhe = null): void
+    {
+        Http::fake(function ($request) use ($busca, $detalhe) {
+            $caminho = (string) parse_url($request->url(), PHP_URL_PATH);
+
+            if (str_ends_with($caminho, '/ProcessosJudiciais/v2')) {
+                return Http::response($busca, 200);
+            }
+
+            if (preg_match('#/ProcessosJudiciais/(\d{20})/(\d+)$#', $caminho, $m)) {
+                return $detalhe === null ? Http::response('', 404) : $detalhe($m[1], $m[2]);
+            }
+
+            return Http::response('', 404);
+        });
+    }
+}
+
+if (! function_exists('tjmtDetalheDe')) {
+    function tjmtDetalheDe(string $numero)
+    {
+        return Http::response(['numeroUnico' => $numero] + tjmtFixture('detalhe_agravo'), 200);
+    }
+}
+
+if (! function_exists('tjmtConsultar')) {
+    function tjmtConsultar(array $params)
+    {
+        return (new TjmtConsultaProcessualProvider)->consultar('tjmt/consulta-processual', $params);
+    }
+}
+
+it('por CNPJ: Skip/Take da página 1, abre a ficha de cada item e declara o total da origem', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_documento_bb'), fn (string $numero) => tjmtDetalheDe($numero));
+
+    $r = tjmtConsultar(['documento' => '00.000.000/0001-91', 'pagina' => 1]);
+    $d = $r->raw['data'][0];
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), '/ProcessosJudiciais/v2')
+        && str_contains($req->url(), 'Skip=0') && str_contains($req->url(), 'Take=60')
+        && str_contains($req->url(), 'parteCpfCnpj=00000000000191'));
+    Http::assertSent(fn ($req) => $req->hasHeader('Origin', 'https://consultaprocessual.tjmt.test'));
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->price)->toBe(0.0)
+        ->and($r->billable)->toBeFalse()
+        ->and($d['total_encontrado'])->toBe(113258)
+        ->and($d['paginas'])->toBe(1888)
+        ->and($d['pagina_atual'])->toBe(1)
+        ->and($d['processos'])->toHaveCount(3)
+        ->and($d['fichas_truncadas'])->toBe(0)
+        ->and($d['resultados_restritos'])->toBe(0)
+        ->and($d['processos'][0]['ultimas_movimentacoes'])->toHaveCount(32)
+        ->and($d['processos'][0]['parte_consultada'])->toBe('BANCO DO BRASIL SA');
+});
+
+it('a página N vira deslocamento (N-1) × 60', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_documento_bb'));
+
+    tjmtConsultar(['documento' => '00000000000191', 'pagina' => 3, 'somente_relacao' => true]);
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'Skip=120') && str_contains($req->url(), 'Take=60'));
+});
+
+it('somente_relacao (carteira) não abre fichas e marca a trilha como não servida', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_documento_bb'), fn (string $numero) => tjmtDetalheDe($numero));
+
+    $d = tjmtConsultar(['documento' => '00000000000191', 'somente_relacao' => true])->raw['data'][0];
+
+    Http::assertSentCount(1);
+    expect($d['processos'][0]['leitura_rasa'])->toBeTrue()
+        ->and($d['processos'][0]['movimentacoes_nao_servidas'])->toBeTrue()
+        ->and($d['fichas_truncadas'])->toBe(3);
+});
+
+it('max_fichas limita quantas fichas a página abre', function () {
+    config()->set('consultas.providers.tjmt_consulta.max_fichas', 1);
+    tjmtFakeOrigem(tjmtFixture('busca_documento_bb'), fn (string $numero) => tjmtDetalheDe($numero));
+
+    $d = tjmtConsultar(['documento' => '00000000000191'])->raw['data'][0];
+
+    Http::assertSentCount(2);
+    expect($d['fichas_truncadas'])->toBe(2)
+        ->and($d['processos'][0])->not->toHaveKey('leitura_rasa')
+        ->and($d['processos'][1]['leitura_rasa'])->toBeTrue();
+});
+
+it('ficha que falha não derruba a página: o item sai raso e conta como não aberto', function () {
+    $falha = '10004510920268110036';
+    tjmtFakeOrigem(tjmtFixture('busca_documento_bb'),
+        fn (string $numero) => $numero === $falha ? Http::response('erro', 500) : tjmtDetalheDe($numero));
+
+    $r = tjmtConsultar(['documento' => '00000000000191']);
+    $d = $r->raw['data'][0];
+
+    expect($r->status)->toBe('sucesso')
+        ->and($d['processos'][0])->not->toHaveKey('leitura_rasa')
+        ->and($d['processos'][1]['leitura_rasa'])->toBeTrue()
+        ->and($d['processos'][2])->not->toHaveKey('leitura_rasa')
+        ->and($d['fichas_truncadas'])->toBe(1);
+});
+
+it('busca vazia (`itens: null`) é nada consta, nunca erro', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_vazia'));
+
+    $r = tjmtConsultar(['documento' => '11222333000181']);
+
+    expect($r->status)->toBe('nao_encontrado')
+        ->and($r->raw['data'][0]['processos'])->toBe([])
+        ->and($r->raw['data'][0]['total_encontrado'])->toBe(0);
+});
+
+it('422 da origem é fatal: parâmetro nosso errado, não cobra e não insiste', function () {
+    Http::fake(['*' => Http::response(tjmtFixture('take_invalido'), 422)]);
+
+    $r = tjmtConsultar(['documento' => '00000000000191']);
+
+    expect($r->status)->toBe('fatal')->and($r->httpCode)->toBe(422)->and($r->mensagem)->toContain('take');
+});
+
+it('origem fora do ar, HTML ou JSON sem total é retry — nunca nada consta', function ($resposta) {
+    // O Pest resolve closure de dataset antes do teste: aceita a resposta pronta ou a closure.
+    Http::fake(['*' => $resposta instanceof Closure ? $resposta() : $resposta]);
+
+    expect(tjmtConsultar(['documento' => '00000000000191'])->status)->toBe('retry');
+})->with([
+    'http 500' => [fn () => Http::response('erro', 500)],
+    'html 200' => [fn () => Http::response('<html>Making sure you are not a bot</html>', 200, ['Content-Type' => 'text/html'])],
+    'json sem total' => [fn () => Http::response(['itens' => []], 200)],
+]);
+
+it('por número: acha o item, abre a ficha e devolve a trilha inteira', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_numero_agravo'),
+        fn (string $numero, string $codigo) => $codigo === '14906483' ? Http::response(tjmtFixture('detalhe_agravo'), 200) : Http::response('', 404));
+
+    $r = tjmtConsultar(['processo' => '1034124-04.2026.8.11.0000']);
+    $p = $r->raw['data'][0]['processos'][0];
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'numeroUnico=10341240420268110000'));
+    expect($r->status)->toBe('sucesso')
+        ->and($p['processo'])->toBe('1034124-04.2026.8.11.0000')
+        ->and($p['grau'])->toBe(2)
+        ->and($p['ultimas_movimentacoes'])->toHaveCount(32);
+});
+
+it('por número sem ficha é retry — o monitoramento precisa da trilha', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_numero_agravo'), fn () => Http::response('erro', 500));
+
+    expect(tjmtConsultar(['processo' => '10341240420268110000'])->status)->toBe('retry');
+});
+
+it('número inexistente é nao_encontrado', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_vazia'));
+
+    expect(tjmtConsultar(['processo' => '10341240420268110000'])->status)->toBe('nao_encontrado');
+});
+
+it('número fora do padrão CNJ e OAB sem UF não chamam a origem', function (array $params) {
+    Http::fake();
+
+    expect(tjmtConsultar($params)->status)->toBe('retry');
+    Http::assertNothingSent();
+})->with([
+    'numero curto' => [['processo' => '123']],
+    'oab sem uf' => [['oab' => '20607']],
+    'sem alvo' => [[]],
+]);
+
+it('por OAB: manda só o número, confirma pelo CPF do advogado e descarta outra UF', function () {
+    $busca = tjmtFixture('busca_oab_apolo');
+    $busca['itens'][2] = tjmtTrocarOab($busca['itens'][2], '20.607', 'GO 20.607');
+    tjmtFakeOrigem($busca);
+
+    $r = tjmtConsultar(['oab' => 'MT20607', 'somente_relacao' => true]);
+    $d = $r->raw['data'][0];
+
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'advogadoOAB=20607') && ! str_contains($req->url(), 'MT20607'));
+    expect($r->status)->toBe('sucesso')
+        ->and($d['processos'])->toHaveCount(2)
+        ->and($d['oab_descartados_outra_uf'])->toBe(1)
+        ->and($d['oab_cpfs_distintos'])->toBe(1)
+        ->and($d['oab_nao_confirmadas'])->toBe(0)
+        ->and($d['total_encontrado'])->toBe(16);
+});
+
+it('item em segredo de justiça sai da relação e é contado', function () {
+    $busca = tjmtFixture('busca_documento_bb');
+    $busca['itens'][0]['segredo'] = true;
+    tjmtFakeOrigem($busca);
+
+    $d = tjmtConsultar(['documento' => '00000000000191', 'somente_relacao' => true])->raw['data'][0];
+
+    expect($d['processos'])->toHaveCount(2)->and($d['resultados_restritos'])->toBe(1);
+});
+
+it('desligada não chama a origem', function () {
+    config()->set('consultas.providers.tjmt_consulta.habilitado', false);
+    Http::fake();
+
+    expect(tjmtConsultar(['documento' => '00000000000191'])->status)->toBe('retry');
+    Http::assertNothingSent();
+});
+
+it('página além do alcance da origem (166) é fatal e não chama a origem', function () {
+    Http::fake();
+
+    expect(tjmtConsultar(['documento' => '00000000000191', 'pagina' => 167])->status)->toBe('fatal');
+    Http::assertNothingSent();
+});
