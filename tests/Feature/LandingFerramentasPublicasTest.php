@@ -21,7 +21,7 @@ it('abre cada ferramenta sem login com canonical e recursos acessíveis', functi
     }
 })->with(FerramentasPublicas::SLUGS);
 
-it('oferece destinos públicos para todas as opções do fluxograma e do painel', function () {
+it('oferece destinos públicos para as ferramentas da rotina', function () {
     $home = get('/')->assertOk();
     $sitemap = get('/sitemap.xml')->assertOk();
 
@@ -31,14 +31,7 @@ it('oferece destinos públicos para todas as opções do fluxograma e do painel'
         $sitemap->assertSee(Marca::url('/solucoes/'.$slug), false);
     }
 
-    // O hero apresenta uma seleção; o painel mantém o catálogo completo.
-    foreach (['consultas' => [0, 1, 2], 'investigacao' => [0, 1], 'calculadoras' => [0, 1, 2], 'monitoramento' => [0, 2]] as $slug => $indices) {
-        $url = route('solucoes.ferramenta', ['ferramenta' => $slug]);
-        foreach ($indices as $indice) {
-            $ancora = FerramentasPublicas::all()[$slug]['opcoes'][$indice][0];
-            $home->assertSee($url.'#'.$ancora, false);
-        }
-    }
+    $home->assertSee('Uma conta para a rotina inteira.')->assertSee('Do resultado ao dossiê.');
 });
 
 it('recusa slugs desconhecidos sem prejudicar as páginas por profissão', function () {

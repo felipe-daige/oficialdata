@@ -6,7 +6,7 @@ test('the application returns a successful response', function () {
     $response->assertStatus(200);
 });
 
-it('apresenta consulta e monitoramento com radar acessível na página inicial', function () {
+it('apresenta consulta e monitoramento com demonstração acessível na página inicial', function () {
     cache()->forget('landing_resumo_fontes_v2');
 
     $grupos = \App\Support\Landing\ResumoFontesPublicas::porGrupo();
@@ -20,69 +20,34 @@ it('apresenta consulta e monitoramento com radar acessível na página inicial',
         ->assertOk()
         ->assertSee('Consulte uma vez.', false)
         ->assertSee('Acompanhe o que muda.', false)
-        ->assertSee(number_format($totalCatalogo, 0, ',', '.'))
-        ->assertSee('fontes mapeadas no catálogo')
-        ->assertSee('CPF + CNPJ')
-        ->assertSee('pessoas e empresas no mesmo fluxo')
-        ->assertSee('Monitoramento')
-        ->assertSee('mudanças relevantes viram alertas')
+        ->assertSee('170+ fontes no catálogo')
+        ->assertSee('CPF e CNPJ')
+        ->assertSee('Movimentação nova')
         ->assertDontSee('grupos de informação')
         ->assertDontSee('operações em uma plataforma')
-        ->assertSee('od-hero__radar-contact--critical', false)
-        ->assertSee('data-feature-deck', false)
-        ->assertSee('Dossiê operacional')
-        ->assertSee('Mudanças que chegam à equipe')
-        ->assertSee('Dossiê pronto para decisão')
-        ->assertSee('Crédito IBS/CBS em risco')
-        ->assertSee('não é apuração nem garantia de aproveitamento', false)
+        ->assertSee('data-live', false)
+        ->assertSee('Do resultado ao dossiê.')
+        ->assertSee('Demonstração')
+        ->assertSee('Relatório pronto')
         ->assertDontSee('data-deck-toggle', false)
-        ->assertSee('01 / CONSULTA OFICIAL', false)
-        ->assertSee('od-target-scan__contact--attention', false)
-        ->assertSee('od-target-scan__contact--critical', false)
-        ->assertSee('od-target-alert--attention', false)
-        ->assertSee('od-target-alert--critical', false)
-        ->assertSee('Certidão fora da validade')
-        ->assertSee('Movimentação processual recente')
-        ->assertSee('5 regulares')
-        ->assertSee('2 alertas')
+        ->assertSee('Certidão perto de vencer')
+        ->assertSee('Nova ação contra a parte')
+        ->assertSee('data-live-achados>3', false)
         ->assertDontSee('od-target-dossier', false)
         ->assertDontSee('Motivos do alerta', false);
 
-    $css = file_get_contents(resource_path('css/public-site.css'));
-    $core = substr($css, strpos($css, '.od-cap--core {'), 220);
-
-    expect($css)
-        ->toContain('@keyframes od-card-alert-attention')
-        ->toContain('@keyframes od-card-alert-critical')
-        ->toContain('prefers-reduced-motion: reduce')
-        ->not->toContain('od-target-dossier')
-        ->and($core)
-        ->toContain('min-height: 390px')
-        ->not->toContain('min-height: 590px');
 });
 
 it('apresenta a camada operacional para contadores e advogados sem se vender como ERP genérico', function () {
     $this->get('/inicio')
         ->assertOk()
-        ->assertSee('O dado oficial entra. A operação continua dentro da plataforma.', false)
-        ->assertSee('Painel da carteira fiscal')
-        ->assertSee('Clientes + participantes')
-        ->assertSee('Painel do contencioso')
-        ->assertSee('Prazos + audiências')
-        ->assertSee('Carteira e contexto')
-        ->assertSee('Equipe e controle')
-        ->assertSee('Arquivos e relatórios')
-        ->assertSee('A OficialData é apenas uma plataforma de consultas?')
+        ->assertSee('Uma conta para a rotina inteira.')
+        ->assertSee('Contabilidade')
+        ->assertSee('Advocacia')
+        ->assertSee('Rotina do escritório')
+        ->assertSee('Clientes, tarefas, conversas da equipe, agenda e arquivos.')
+        ->assertSee('Relatórios e dossiês')
+        ->assertSee('Preciso ser advogado para usar?')
         ->assertDontSee('ERP completo')
-        ->assertSee('data-deck-pause', false);
-
-    expect(file_get_contents(public_path('js/inicio.js')))
-        ->toContain('userPaused = true')
-        ->toContain("deck.addEventListener('mouseenter'")
-        ->toContain("deck.addEventListener('focusin'")
-        ->toContain("pauseControl.setAttribute('aria-pressed'");
-
-    expect(file_get_contents(resource_path('css/public-site.css')))
-        ->toContain('.od-workspace-grid')
-        ->toContain(".od-feature-deck[data-deck-motion='auto']");
+        ->assertSee('Em desenvolvimento');
 });

@@ -1,66 +1,84 @@
 <?php
 
 use App\Models\SubscriptionPlan;
+use App\Services\Consultas\StatusIntegracoesService;
 use App\Support\Dinheiro;
-use App\Support\Landing\DemonstracoesPublicas;
+use App\Support\Landing\HomeAoVivo;
+use App\Support\Landing\ResumoFontesPublicas;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
 
-it('apresenta seis vídeos e separa recursos disponíveis das duas prévias futuras', function () {
-    (new \Database\Seeders\SubscriptionPlanSeeder)->run();
+beforeEach(fn () => Http::preventStrayRequests());
+
+it('apresenta a D2 com oito fontes respondidas, três apontamentos, mesa e catálogo real', function () {
+    (new SubscriptionPlanSeeder)->run();
     $html = $this->get('/')->assertOk()->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
     $xpath = new DOMXPath($dom);
-
-    expect($xpath->query('//*[@data-demo-tab]')->length)->toBe(8)
-        ->and($xpath->query('//*[@data-demo-tab]//span')->length)->toBe(0)
-        ->and($xpath->query('//*[@data-demo-panel]')->length)->toBe(8)
-        ->and($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(3)
-        ->and($xpath->query('//section[@id="duvidas"]//details[@open]')->length)->toBe(0)
-        ->and($xpath->query('//*[@data-demo-panel]//video')->length)->toBe(6)
-        ->and($xpath->query('//*[@data-demo-panel]//video[@preload="none"][@poster][not(@autoplay)]')->length)->toBe(6)
-        ->and($xpath->query('//section')->length)->toBe(7);
-
-    expect(array_slice(array_keys(DemonstracoesPublicas::all()), 0, 3))->toBe(['consultas', 'investigacao', 'calculos']);
-
-    foreach (DemonstracoesPublicas::all() as $slug => $demo) {
-        $panel = $xpath->query('//*[@id="demo-'.$slug.'"]')->item(0);
-        expect($panel->textContent)->toContain($demo['titulo']);
-        if ($demo['futura']) {
-            expect($panel->textContent)->toContain('Em desenvolvimento');
-            expect($xpath->query('.//video', $panel)->length)->toBe(0);
-        } else {
-            expect($xpath->query('.//source[@type="video/mp4"]', $panel)->length)->toBe(! empty($demo['video_mobile']) ? 2 : 1);
-        }
+    expect($xpath->query('//*[@data-live]//ol/li')->length)->toBe(8)
+        ->and($xpath->query('//*[@data-live]//li[@data-tom="pos"]')->length)->toBe(3)
+        ->and($xpath->query('//*[@data-live]//li[@data-tom="falha"]')->length)->toBe(0)
+        ->and($xpath->query('//section[@id="duvidas"]//details')->length)->toBe(5)
+        ->and($xpath->query('//*[@data-passo]')->length)->toBe(4)
+        ->and($xpath->query('//*[@data-demo-panel]')->length)->toBe(0)
+        ->and($xpath->query('//form[@method="GET"]//input[@name="cnpj"]')->length)->toBe(1);
+    $catalogo = array_column(ResumoFontesPublicas::catalogoPublico(), null, 'chave');
+    $total = 0;
+    foreach ($xpath->query('//*[@data-live]//ol/li') as $fonte) {
+        $preco = $catalogo[$fonte->getAttribute('data-chave')]['preco'];
+        expect((float) $fonte->getAttribute('data-preco'))->toBe($preco);
+        $total += $preco;
     }
-    expect($html)->toContain('data-cat-limite="9"', 'data-cat-limite-estreito="6"', 'Exemplo de rotina: delegação, etapas, tempo de execução, conversa e revisão da entrega.')
-        ->not->toContain('id="operacoes"', 'od-workflow', 'od-final__panel');
+    expect($html)->toContain(Dinheiro::brl($total), 'id="consultar"', 'id="modal-catalogo"', 'Demonstração', 'mesa-analise-', 'comprovante')
+        ->and($xpath->query('//*[@class="who__item"]/h3')->item(0)->textContent)->toBe('Advocacia')
+        ->and($xpath->query('//*[@class="who__item"]/h3')->item(1)->textContent)->toBe('Imobiliárias')
+        ->and($xpath->query('//*[@class="who__item"]/h3')->item(2)->textContent)->toBe('Contabilidade');
+    $dados = json_decode($xpath->query('//*[@id="catalogo-dados"]')->item(0)->textContent, true);
+    expect($dados)->toHaveCount(count($catalogo));
 });
 
-it('publica preços e limites do banco sem vender uma assinatura pelo checkout antigo', function () {
+it('deriva preço total e preço de cada fonte do catálogo recebido sem valores congelados', function () {
+    $catalogo = ResumoFontesPublicas::catalogoPublico();
+    foreach ($catalogo as &$fonte) {
+        $fonte['preco'] = 12.34;
+    }
+    unset($fonte);
+    $dados = HomeAoVivo::dados($catalogo, collect());
+    expect(array_column($dados['fontes'], 'preco'))->toBe(array_fill(0, 8, 12.34))
+        ->and($dados['total_label'])->toBe(Dinheiro::brl(98.72));
+});
+
+it('publica nome, preço, cota e destino do plano do banco', function () {
     SubscriptionPlan::create([
         'codigo' => 'profissional', 'nome' => 'Plano de teste', 'is_active' => true,
         'preco_mensal_centavos' => 12345, 'preco_anual_centavos' => 123450,
         'assentos_inclusos' => 7, 'ordem' => 1,
-        'capabilities' => ['oabs_monitoradas' => 4, 'consultas_inclusas_mes' => 31,
-            'certidoes_inclusas_mes' => 52, 'processos_monitorados_inclusos' => 19,
-            'armazenamento_mb' => 4096],
+        'capabilities' => ['consultas_inclusas_mes' => 31],
     ]);
     $this->get('/')->assertOk()->assertSee('Plano de teste')->assertSee(Dinheiro::brl(123.45), false)
-        ->assertSee('<strong>4 OABs</strong> com processos ilimitados', false)
-        ->assertSee('Consultas</strong><span>31/mês', false)
-        ->assertSee('Certidões de tribunais</strong><span>52/mês', false)
-        ->assertSee('Outros processos</strong><span>19 incluídos', false)
-        ->assertSee('Cálculos judiciais <strong>ilimitados</strong>', false)
-        ->assertSee('Arquivos</strong><span>4 GB', false)
-        ->assertSee('7 usuários')->assertSee(route('signup', ['plano' => 'profissional']), false);
+        ->assertSee('<strong>31</strong> consultas por mês', false)
+        ->assertSee(route('signup', ['plano' => 'profissional']), false);
 });
 
-it('anuncia o saldo de teste condicionado à qualificação com valor e prazo do config', function () {
-    config(['bonus_qualificacao.valor_formulario' => 10, 'bonus_qualificacao.teto_atendimento' => 67,
-        'bonus_qualificacao.validade_dias' => 14]);
-    $this->get('/')->assertOk()->assertSee('até '.Dinheiro::brl(77), false)
-        ->assertSee('ao preencher o formulário e concluir o atendimento, válido por 14 dias');
+it('usa o trial vigente, preserva o rodapé e não inventa disponibilidade quando status falha', function () {
+    config(['trial.validade_dias' => 13]);
+    app()->bind(StatusIntegracoesService::class, fn () => throw new RuntimeException('Status de teste indisponível'));
+    $this->get('/')->assertOk()->assertSee('13 dias do plano '.App\Support\TrialOferta::plano())
+        ->assertSee('liberação é manual')->assertSee('não inclui bônus de saldo')
+        ->assertSee('63.112.970/0001-07')->assertDontSee('integrações operando agora');
+});
+
+it('publica o status composto real com cache curto e exclui fontes em desenvolvimento', function () {
+    $expected = app(StatusIntegracoesService::class)->listar()->reject(fn ($linha) => (bool) $linha->catalogo_em_desenvolvimento);
+    $dados = HomeAoVivo::dados(ResumoFontesPublicas::catalogoPublico(), collect());
+    expect($dados['status'])->toBe([
+        'total' => $expected->count(),
+        'operacionais' => $expected->where('status', App\Models\IntegracaoStatus::STATUS_OPERACIONAL)->count(),
+    ]);
+    app()->bind(StatusIntegracoesService::class, fn () => throw new RuntimeException('Não deve executar: status em cache'));
+    expect(HomeAoVivo::dados([], collect())['status'])->toBe($dados['status']);
 });

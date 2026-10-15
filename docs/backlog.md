@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Home "Ao vivo" (D2)](comercial/landing/README.md#nova-home--15102026): publicada com dados do sistema, rodapé atual, mesa positiva/comprovante e animação com gestos/pausas; 83 testes/584 asserções e dez cenários na URL real aprovados, sem aparelho físico; prévia pública retirada.
+
 - [x] 2026-10-15 — [Relatórios](produtos/relatorios/README.md#entrada-simplificada--15102026): entrada direta, cards compactos no celular, etapas discretas e busca ampliada; revisão desktop/celular claro/escuro e regressão SPA aprovadas.
 
 - [x] 2026-10-15 — [Investigação](produtos/investigacao/README.md#busca-como-foco-da-entrada--15102026): cabeçalho longo removido, busca central ampliada e carteira acessível; revisão desktop/celular claro/escuro aprovada.

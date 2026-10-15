@@ -52,10 +52,10 @@ test('a coluna do Empresarial vem pronta da matriz', function () {
         ->and(MatrizPlanos::cotaCard($e)['numero'])->toBe((string) config('ofertas.empresarial.consultas'));
 });
 
-test('home, preços e /app/planos usam a vitrine com abas quando há duas categorias', function () {
+test('preços e /app/planos usam a vitrine com abas quando há duas categorias', function () {
     (new SubscriptionPlanSeeder)->run();
 
-    foreach ([route('home'), route('precos')] as $url) {
+    foreach ([route('precos')] as $url) {
         $html = $this->get($url)->assertOk()->getContent();
         expect($html)->toContain('data-vitrine-aba="juridico"')->toContain('data-vitrine-aba="investigativo"')
             ->toContain('data-plano-card="investigacao_ilimitado"')

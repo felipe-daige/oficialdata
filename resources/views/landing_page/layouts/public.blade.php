@@ -13,7 +13,7 @@
         $ogImage = $seo['og_image'] ?? asset('binary_files/og/oficialdata-consulte-monitore-og.png');
         $ogImageAlt = $seo['og_image_alt'] ?? 'OficialData — Consulte uma vez. Acompanhe o que muda.';
         $pageScript = match (true) {
-            ($initialView ?? '') === 'paginas.inicio' => 'inicio',
+            ($initialView ?? '') === 'paginas.inicio' => 'home-ao-vivo',
             str_starts_with(($initialView ?? ''), 'solucoes.') => 'solucoes',
             ($initialView ?? '') === 'paginas.precos' => 'precos',
             str_starts_with(($initialView ?? ''), 'blog.') => 'conteudos',
@@ -81,6 +81,9 @@
     <script>document.documentElement.classList.add('motion-js');</script>
 
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
+    @if(($initialView ?? '') === 'paginas.inicio')
+        <link rel="stylesheet" href="{{ asset('css/home-ao-vivo.css') }}?v={{ filemtime(public_path('css/home-ao-vivo.css')) }}">
+    @endif
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
     <script>
         window.systemSupportConfig = @json([

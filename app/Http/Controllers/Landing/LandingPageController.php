@@ -9,6 +9,7 @@ use App\Models\SubscriptionPlan;
 use App\Services\PricingCatalogService;
 use App\Services\ValidacaoContabilService;
 use App\Support\Landing\DemonstracoesPublicas;
+use App\Support\Landing\HomeAoVivo;
 use App\Support\Landing\ResumoFontesPublicas;
 use App\Support\Landing\VerticaisSolucoes;
 use App\Support\Marca;
@@ -28,6 +29,7 @@ class LandingPageController extends Controller
     {
         // A home compara preços e cotas reais dos planos ativos; /precos aprofunda as condições.
         $planos = SubscriptionPlan::allActive();
+        $catalogo = ResumoFontesPublicas::catalogoComDestaques();
 
         return $this->renderLanding($request, 'paginas.inicio', [
             'title' => 'OficialData | Consultas, processos e gestão do escritório',
@@ -39,15 +41,10 @@ class LandingPageController extends Controller
             'verticais' => VerticaisSolucoes::all(),
             'demonstracoes' => DemonstracoesPublicas::all(),
             'planosLanding' => $planos,
+            'homeAoVivo' => HomeAoVivo::dados($catalogo, $planos),
             'totalFontes' => ResumoFontesPublicas::totalCatalogo(),
-            // A seção "Catálogo aberto" mostra o catálogo DE VERDADE (a mesma vitrine do modal da
-            // `/consulta` e da `/precos`), não uma captura de tela dele: print envelhece calado —
-            // preço muda no banco e a imagem segue anunciando o antigo.
-            //
-            // `catalogoComDestaques()` e não `catalogoPublico()`: a lista é a mesma e completa, o
-            // que muda é a ORDEM. A home corta a exibição nos primeiros cartões, então quem vem na
-            // frente é quem explica o produto a quem chega — critério em `DESTAQUES_LANDING`.
-            'catalogoFontes' => ResumoFontesPublicas::catalogoComDestaques(),
+            // Busca, contagens e modal da D2 compartilham o catálogo público e seus preços vivos.
+            'catalogoFontes' => $catalogo,
             'catalogoFontesPj' => count(ResumoFontesPublicas::catalogoPublico('PJ')),
             'catalogoFontesPf' => count(ResumoFontesPublicas::catalogoPublico('PF')),
         ]);

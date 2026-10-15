@@ -31,8 +31,8 @@ it('descobre referência e catálogo pelo sitemap e pelo resumo textual', functi
         ->assertSee(Marca::url('/sobre'), false)
         ->assertSee(Marca::url('/consulta'), false)
         ->assertSee(Marca::url('/apis'), false)
-        ->assertSee('até R$ 37 de saldo de teste, válido por 14 dias', false)
-        ->assertSee('a conta continua no plano Gratuito', false);
+        ->assertSee('trial do plano '.\App\Support\TrialOferta::plano().' de '.(int) config('trial.validade_dias').' dias', false)
+        ->assertSee('nenhum saldo é concedido', false);
 });
 
 it('mantém a identidade do editor e o link institucional nos artigos', function () {
@@ -104,14 +104,13 @@ it('oferece atalhos de equipe e filtra relatórios pela autorização do ator', 
     }
 })->with([true, false]);
 
-it('liga CTA e aba de relatórios à página própria com prévia estática', function () {
+it('liga a etapa do dossiê à página própria de relatórios', function () {
     $url = route('solucoes.ferramenta', ['ferramenta' => 'relatorios']);
     $home = get('/')->assertOk()->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="UTF-8">'.$home);
     $xpath = new DOMXPath($dom);
-    expect($xpath->query('//*[@id="demo-relatorios"]//video')->length)->toBe(0)
-        ->and($xpath->query('//*[@id="demo-relatorios"]//*[@class="od-report-preview"]')->length)->toBe(1)
-        ->and($xpath->query('//*[@id="demo-relatorios"]//a[@href="'.$url.'"]')->length)->toBe(1);
+    expect($xpath->query('//*[@data-passo="4"]//a[@href="'.$url.'"]')->length)->toBe(1)
+        ->and($xpath->query('//*[@data-passo="4"]//img')->length)->toBe(1);
     get('/solucoes/relatorios')->assertOk()->assertSee('PRÉVIA ILUSTRATIVA')->assertSee('ainda não estão liberados para contratação geral');
 });
