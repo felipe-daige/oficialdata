@@ -1,0 +1,146 @@
+@php
+    $mostrarRelatorioBusca = true;
+    $mostrarRelatorioBusca = true;
+    $queryBusca = array_filter(['alvo' => $alvoSelecionado['chave'] ?? '', 'tab' => $tabBusca ?? '']);
+@endphp
+@if(! ($vinculoExato ?? false))
+    <p class="text-sm text-gray-600 mb-3">Relação pela janela desta consulta e de suas expansões. Buscas simultâneas podem compartilhar processos neste recorte.</p>
+@endif
+        {{-- ═══ A relação, selecionável ═══
+             Mesmo partial da lista do acervo (`_lista-processos`), pelo mesmo motivo que o grupo
+             expandido usa: é dele que sai o `data-selecionar-processo` de que a barra de lote
+             depende, e dois markups divergiriam justamente aí. --}}
+
+        {{-- ═══ A relação continua no tribunal ═══
+             No TOPO e com a compra na própria tela. Achado no lote 729 (TJGO, 2026-09-22): a
+             origem declarou 1.946 páginas, a tela mostrou 15 processos e escondia a continuação
+             num aviso de rodapé que mandava para OUTRA tela. Cada página é chamada PAGA —
+             continuar é decisão explícita, nunca fan-out automático. --}}
+        @foreach(($concluido ? ($ofertasExpansao ?? []) : []) as $i => $oferta)
+            <div class="mb-4 rounded border border-gray-300 border-l-4 bg-white px-4 py-3"
+                 style="border-left-color: var(--ui-tint-amber-text)">
+                @if($oferta['em_andamento'])
+                    <p class="text-sm font-semibold text-gray-900">{{ $oferta['fonte_nome'] }}: buscando mais páginas…</p>
+                    <p class="text-sm text-gray-600 mt-0.5">Os processos aparecem nesta lista assim que o tribunal responder.</p>
+                @else
+                    <p class="text-sm font-semibold text-gray-900">
+                        {{ $oferta['fonte_nome'] }}: o tribunal tem
+                        {{ number_format($oferta['total_paginas'], 0, ',', '.') }} páginas de resultados
+                        @if(! empty($oferta['itens_por_pagina']))
+                            (até {{ $oferta['itens_por_pagina'] }} processos cada).
+                        @endif
+                    </p>
+                    <div class="mt-3">
+                        @include('autenticado.consulta.partials._expansao-paginas-oferta', [
+                            'exp' => $oferta, 'expId' => 'exp-busca-'.$i,
+                            'expFonte' => $oferta['fonte_nome'],
+                        ])
+                    </div>
+                @endif
+            </div>
+        @endforeach
+
+        <div class="border border-gray-300 rounded overflow-hidden">
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span class="text-base font-semibold text-gray-900">Processos encontrados</span>
+
+                    @if($processos->contains(fn ($p) => ! $p->monitorado))
+                        <label class="flex items-center gap-1.5 text-sm text-gray-500 cursor-pointer">
+                            <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
+                            Selecionar os não monitorados
+                        </label>
+                    @endif
+                </div>
+
+                <span class="text-sm font-semibold text-gray-500 px-2 py-0.5 rounded" style="background-color: var(--ui-surface-strong)">
+                    {{ $paginacao['total'] }}
+                </span>
+            </div>
+
+            {{-- O resto da parte, que esta busca NÃO tocou. Sem esta linha o usuário conclui que a
+                 parte só tem o que está aqui — e a tela de uma busca é o pior lugar para deixar
+                 alguém achando que conhece a carteira inteira. --}}
+            @if($jaNoAcervo > 0 && $alvoSelecionado)
+                <div class="bg-white px-4 py-2 border-b border-gray-100">
+                    <p class="text-sm text-gray-500">
+                        {{ $jaNoAcervo }} {{ $jaNoAcervo === 1 ? 'outro processo desta parte já estava' : 'outros processos desta parte já estavam' }}
+                        no seu acervo e não {{ $jaNoAcervo === 1 ? 'foi devolvido' : 'foram devolvidos' }} por esta busca.
+                        <a href="{{ route('app.processos.acervo', ['alvo' => $alvoSelecionado['chave'], 'modo' => 'lista']) }}"
+                           data-link class="font-semibold hover:underline" style="color: var(--ui-action)">
+                            Ver todos no acervo</a>.
+                    </p>
+                </div>
+            @endif
+
+            @if($paginacao['total'] === 0)
+                <div class="bg-white px-4 py-10 text-center">
+                    <p class="text-sm font-semibold text-gray-900">
+                        {{ ! $concluido ? 'Ainda consultando as fontes' : ($erroLote ? 'A consulta não chegou a responder' : 'Nenhum processo localizado nesta busca') }}
+                    </p>
+                    <p class="text-sm text-gray-500 mt-1 max-w-md mx-auto leading-relaxed">
+                        @if(! $concluido)
+                            Os resultados aparecem conforme as fontes respondem. A busca continua em segundo plano.
+                        @elseif($erroLote)
+                            Confira o desfecho e as opções de nova tentativa no comprovante da consulta.
+                        @else
+                            Nenhum processo disponível neste recorte. Confira os estados de cada fonte acima;
+                            ausência de resposta não significa ausência de processos.
+                        @endif
+                    </p>
+                </div>
+            @else
+                @include('autenticado.processos._lista-processos', [
+                    'processos' => $processos,
+                    'ultimas' => $ultimas,
+                    'dentroDeGrupo' => false,
+                ])
+            @endif
+
+            @if($paginacao['total_pages'] > 1)
+                <div class="px-4 py-3 border-t border-gray-300 bg-white flex items-center justify-between">
+                    <span class="text-sm text-gray-500">
+                        Mostrando {{ ($paginacao['page'] - 1) * $paginacao['per_page'] + 1 }}–{{ min($paginacao['page'] * $paginacao['per_page'], $paginacao['total']) }}
+                        de {{ $paginacao['total'] }} processo(s)
+                    </span>
+                    <div class="flex gap-1">
+                        @if($paginacao['page'] > 1)
+                            <a href="{{ route('app.processos.busca', array_merge($queryBusca, ['loteId' => $lote->id, 'page' => $paginacao['page'] - 1])) }}"
+                               data-link class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&laquo;</a>
+                        @endif
+                        @for($pg = max(1, $paginacao['page'] - 2); $pg <= min($paginacao['total_pages'], $paginacao['page'] + 2); $pg++)
+                            @if($pg == $paginacao['page'])
+                                <span class="px-2 py-1 text-sm font-bold rounded text-white"
+                                      style="background-color: var(--ui-action)">{{ $pg }}</span>
+                            @else
+                                <a href="{{ route('app.processos.busca', array_merge($queryBusca, ['loteId' => $lote->id, 'page' => $pg])) }}"
+                                   data-link class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">{{ $pg }}</a>
+                            @endif
+                        @endfor
+                        @if($paginacao['page'] < $paginacao['total_pages'])
+                            <a href="{{ route('app.processos.busca', array_merge($queryBusca, ['loteId' => $lote->id, 'page' => $paginacao['page'] + 1])) }}"
+                               data-link class="px-2 py-1 text-sm border border-gray-300 rounded hover:bg-gray-50 text-gray-700">&raquo;</a>
+                        @endif
+                    </div>
+                </div>
+            @endif
+        </div>
+
+        {{-- Onde a relação continua. `tem_mais_paginas` é o aviso que mais vale numa carteira
+             grande, e cada página seguinte é chamada PAGA — continuar é decisão explícita, nunca
+             fan-out automático. --}}
+        {{-- Fallback: a origem disse que há mais, mas não há o que VENDER aqui (teto da relação,
+             página além do limite consultável). A oferta de verdade fica no topo. --}}
+        @if(($temMaisPaginas ?? false) && empty($ofertasExpansao))
+            <div class="mt-4 rounded border border-gray-300 border-l-4 bg-white px-4 py-3"
+                 style="border-left-color: var(--ui-tint-amber-text)">
+                <p class="text-sm font-semibold text-gray-900">A relação não terminou nesta página</p>
+                <p class="text-sm text-gray-600 mt-0.5">
+                    O tribunal indicou que há mais processos além da primeira página. Buscar o
+                    restante é uma nova consulta cobrada —
+                    <a href="{{ route('app.consulta.lote.show', $lote->id) }}" data-link
+                       class="font-semibold hover:underline" style="color: var(--ui-action)">
+                        continuar no comprovante da consulta</a>.
+                </p>
+            </div>
+        @endif

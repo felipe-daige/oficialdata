@@ -1,0 +1,79 @@
+/* Escopo do produto: composição aprovada, sem alterar shell ou outros progressos. */
+#processos-page{--processos-radius:12px;color:var(--ui-text)}
+#processos-page:has(.processos-entrada),#processos-page.processos-resultado{max-width:1220px;margin:auto}
+.processos-entrada{padding:36px 0 26px;text-align:center}
+.processos-sobretitulo{color:var(--ui-text-muted);font-size:14px;letter-spacing:.14em;font-weight:600;margin-bottom:12px}
+.processos-entrada h1{font-size:clamp(24px,2.5vw,34px);line-height:1.25;font-weight:750;letter-spacing:-.035em;color:var(--ui-text);margin-bottom:24px}
+.processos-busca{display:flex;max-width:790px;margin:auto;gap:10px}
+.processos-busca__campo{display:flex;align-items:center;gap:12px;min-width:0;flex:1;padding:0 16px;background:var(--ui-surface);border:1px solid var(--ui-border);border-radius:8px;color:var(--ui-text-muted)}
+.processos-busca__campo svg{flex-shrink:0}
+.processos-busca__campo:focus-within{outline:2px solid var(--ui-action);outline-offset:2px}
+.processos-busca input{border:0;outline:0;box-shadow:none;padding:16px 0;font-size:16px;min-width:0;width:100%;background:transparent;color:var(--ui-text)}
+.processos-busca button{min-height:54px;padding:12px 30px;border-radius:8px;background:var(--ui-action-solido);color:white;font-size:16px;font-weight:650}
+.processos-busca button:disabled{opacity:.55;cursor:not-allowed}
+.processos-busca__ajuda{min-height:22px;font-size:14px;color:var(--ui-text-muted);margin:12px 0 6px}
+.processos-cobertura{color:var(--ui-action);font-size:14px;min-height:44px;padding:8px 12px}
+.processos-atalhos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 30px}
+.processos-atalhos a{display:flex;flex-direction:column;align-items:center;gap:9px;min-height:144px;padding:22px 14px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);text-align:center}
+.processos-atalhos svg{color:var(--ui-action);margin-bottom:5px}
+.processos-atalhos strong{font-size:16px;color:var(--ui-text)}
+.processos-atalhos span{font-size:14px;color:var(--ui-text-muted);line-height:1.45}
+.processos-atalhos a:hover{border-color:var(--ui-action);background:var(--ui-tint-action-bg)}
+#processos-page :is(a,button,input,select,summary):focus-visible,[data-processos-drawer] :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--ui-action);outline-offset:3px}
+.processos-resumo{font-size:14px;margin-bottom:16px;color:var(--ui-text-muted)}
+.processos-recentes{border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);margin:22px 0}
+.processos-recentes h2{padding:18px 20px;font-weight:650;font-size:18px}
+.processos-recentes>a{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;border-top:1px solid var(--ui-border);font-size:14px;color:var(--ui-action)}
+.processos-recentes a>span:first-child{min-width:0}
+.processos-recentes strong{display:block;font-size:16px;overflow-wrap:anywhere;color:var(--ui-text)}
+.processos-recentes a span span,.processos-recentes>p{display:block;color:var(--ui-text-muted);font-size:14px}
+.processos-recentes>p{padding:0 20px 20px}
+#processos-monitoramentos,#processos-recentes{scroll-margin-top:90px}
+[data-processos-drawer]{padding:0!important;justify-content:flex-end!important;align-items:stretch!important}
+[data-processos-drawer]>.mp-rico{width:min(580px,100%)!important;max-width:580px!important;height:100vh;height:100dvh;max-height:100dvh!important;border-radius:0!important;background:var(--ui-surface)!important}
+:is(#modal-busca-documento,#modal-novo-processo)[data-processos-drawer]>div>.mc-topo{padding:22px 24px;background:var(--ui-surface)!important;color:var(--ui-text);border-bottom:1px solid var(--ui-border)}
+:is(#modal-busca-documento-titulo,#modal-novo-processo-titulo){font-size:22px;color:var(--ui-text)!important}
+:is(#modal-busca-documento-titulo,#modal-novo-processo-titulo)+p{color:var(--ui-text-muted)!important;font-size:14px}
+:is(#modal-busca-documento,#modal-novo-processo)[data-processos-drawer] :is(#btn-fechar-busca,#btn-fechar-processo){color:var(--ui-text)!important;border-color:var(--ui-border);width:44px;height:44px}
+[data-processos-drawer] [data-mp-corpo]{min-height:0;overscroll-behavior:contain}
+[data-processos-drawer] .mp-rodape{background:var(--ui-surface-muted);}
+[data-processos-drawer] :is(input,select){font-size:16px}
+[data-processos-drawer] .odf-parte,[data-processos-drawer] .odf-catalogo{padding:20px 24px}
+[data-processos-drawer] .odf-resumo{grid-template-columns:minmax(0,1fr);gap:12px}
+[data-processos-drawer] .odf-acoes{display:flex;flex-wrap:wrap}
+[data-processos-drawer] .odf-acoes button{min-height:44px}
+[data-processos-drawer] #btn-confirmar-busca{flex:1;white-space:normal}
+[data-processos-drawer] :is(.odf-alvo-meta,.odf-alvos-vazio){font-size:14px}
+.processos-trilha{display:flex;align-items:center;justify-content:center;gap:24px;padding:12px 0 24px;font-size:14px;color:var(--ui-text-muted)}
+.processos-trilha span{display:flex;gap:8px;align-items:center}
+.processos-trilha b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:white;background:var(--ui-action-solido)}
+.processos-resultado>header{text-align:center;padding:20px 0 12px}
+.processos-resultado>header h1{font-size:clamp(24px,2.5vw,30px);font-weight:750;letter-spacing:-.025em}
+.processos-resultado>header p{margin-top:8px;font-size:16px;overflow-wrap:anywhere;color:var(--ui-text-muted)}
+.processos-resultado>header a{display:inline-block;font-size:14px;margin:12px 8px;color:var(--ui-action);min-height:30px}
+.processos-timeline{border:1px solid var(--ui-border);background:var(--ui-surface);border-radius:12px;padding:20px;margin-bottom:20px}
+.processos-timeline h2{font-size:18px;font-weight:650}
+.processos-timeline__resumo{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:14px;color:var(--ui-text-muted);margin:12px 0}
+.processos-timeline progress{width:100%;height:8px;accent-color:var(--ui-action-solido)}
+.processos-timeline ul{margin-top:16px}
+.processos-timeline li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 20px;padding:14px 0;border-top:1px solid var(--ui-border-soft);font-size:14px}
+.processos-timeline li strong{display:block;font-size:16px;overflow-wrap:anywhere}
+.processos-timeline li small{display:block;font-size:14px;margin-top:4px;color:var(--ui-text-muted)}
+.processos-timeline__estado{border-radius:5px;padding:4px 8px;font-size:14px}
+.processos-timeline__aviso{margin-top:14px;font-size:14px;color:var(--ui-text-muted)}
+.processos-parciais{margin-bottom:18px}
+.processos-parciais>h2{font-size:20px;font-weight:650;margin:22px 0 12px}
+.processos-resultado .processo-previa{border-radius:10px}
+@media(max-width:639px){.processos-entrada{padding-top:22px}.processos-busca{flex-direction:column}.processos-busca input{padding:14px 0}.processos-busca button{min-height:48px}.processos-atalhos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.processos-atalhos a{padding:18px 10px;min-height:152px}.processos-recentes>a{flex-wrap:wrap}[data-processos-drawer] .odf-parte,[data-processos-drawer] .odf-catalogo{padding:16px}.processos-trilha{gap:12px}.processos-trilha span{gap:5px}.processos-timeline{padding:16px}.processos-timeline li{grid-template-columns:minmax(0,1fr)}.processos-timeline__estado{justify-self:start}}
+@media(prefers-reduced-motion:reduce){[data-processos-drawer] *,#processos-page *{scroll-behavior:auto!important;transition:none!important}}
+
+[data-processos-drawer] .mc-alca{display:none}
+.processos-timeline progress{appearance:none;border:0;border-radius:8px;overflow:hidden;background:var(--ui-border)}
+.processos-timeline progress::-webkit-progress-bar{background:var(--ui-border)}
+.processos-timeline progress::-webkit-progress-value{background:var(--ui-action-solido);border-radius:8px}
+.processos-timeline progress::-moz-progress-bar{background:var(--ui-action-solido);border-radius:8px}
+.processos-resultado .processo-previa__rodape{gap:16px;flex-wrap:wrap}
+.processos-resultado .processo-previa__rodape a{min-height:44px;display:inline-flex;align-items:center}
+#processos-page>[data-progresso-card]:not([data-processos-timeline]){border-radius:12px;background:var(--ui-surface)}
+#processos-page>[data-progresso-card]:not([data-processos-timeline])>.bg-white{padding:22px 24px}
+#processos-page #banner-progresso-titulo{font-size:18px;line-height:1.4}

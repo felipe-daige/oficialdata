@@ -3,7 +3,7 @@
     /**
      * Painel do monitoramento processual.
      *
-     * A tela abre pelo que EXIGE AÇÃO, na ordem em que a informação apodrece: prazo correndo,
+     * A busca central abre a tela. Abaixo dela, preservar os sinais que EXIGEM AÇÃO: prazo correndo,
      * movimentação não lida, processo que movimentou sem assinatura. Depois vem a carteira paga e,
      * só no fim, o comércio (faixa de preço e porta do acervo).
      *
@@ -54,34 +54,37 @@
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" id="processos-page">
 
 
-    {{-- ── HEADER ────────────────────────────────────────────────────────────────────────
-         Faixa NAVY (#1e4679), a mesma âncora do cabeçalho da tela do processo. A versão anterior
-         era título preto solto sobre o cinza da página: nada dizia onde a seção começava, e a
-         tela inteira lia como uma pilha de caixas brancas de mesmo peso.
-         Spec: docs/plataforma/design-system/README.md --}}
-    <div class="rounded overflow-hidden mb-4">
-        <div class="px-4 py-3 flex items-start justify-between gap-3 flex-wrap"
-             style="background-color: var(--ui-action)">
-            <div>
-                <h1 class="text-lg sm:text-xl font-bold text-white">
-                    Monitoramento Processual
-                </h1>
-                {{-- A cobertura saiu daqui para o botão da direita (componente `botao-cobertura`): link no meio
-                     do subtítulo é o lugar onde o acervo NÃO conseguia repetir o mesmo gatilho, e a
-                     pergunta é a mesma nas duas telas. --}}
-
+    <section class="processos-entrada" aria-labelledby="processos-titulo">
+        <p class="processos-sobretitulo">PROCESSOS</p>
+        <h1 id="processos-titulo">Qual processo você quer encontrar?</h1>
+        <div class="processos-busca" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}">
+            <label class="sr-only" for="input-buscar-processos">CPF, CNPJ ou número CNJ</label>
+            <div class="processos-busca__campo">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                <input id="input-buscar-processos" type="text" autocomplete="off" placeholder="CPF, CNPJ ou número CNJ" aria-describedby="reconhecido-buscar-processos">
             </div>
-
-            <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" />
+            <button type="button" id="btn-continuar-buscar-processos" disabled>Continuar</button>
         </div>
-    </div>
+        <p id="reconhecido-buscar-processos" class="processos-busca__ajuda" aria-live="polite">Identificamos o tipo de busca automaticamente.</p>
+        <p id="bloco-oab-buscar-processos" hidden>Revise os estados e tribunais para acompanhar sua OAB.</p>
+        <button type="button" class="processos-cobertura" onclick="coberturaModal('modal-cobertura-processos', true)">Ver cobertura <span aria-hidden="true">→</span></button>
+        <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" :inline="true" />
+    </section>
 
-    <div class="flex items-center justify-between gap-3 flex-wrap mb-4 text-base text-gray-600">
-        <span>{{ $totaisTopo['monitorados'] }} monitorados · {{ $totaisTopo['nao_vistas'] }} movimentações não vistas</span>
-        <a href="{{ route('app.processos.acervo') }}" data-link class="font-semibold hover:underline" style="color: var(--ui-action)">
-            Abrir o acervo ({{ $totalAcervo }}) &rarr;
-        </a>
-    </div>
+    <nav class="processos-atalhos" aria-label="Acessos de processos">
+        @foreach([
+            ['Meu acervo', 'Processos já consultados', route('app.processos.acervo'), 'M3 7h7l2-3h9v16H3z'],
+            ['Monitoramentos', 'Acompanhe seus processos', '#processos-monitoramentos', 'M6 17V10a6 6 0 0 1 12 0v7l2 2H4z M10 22h4'],
+            ['Prazos', 'Veja o que precisa de atenção', route('app.prazos'), 'M4 5h16v16H4z M8 2v6 M16 2v6 M4 11h16'],
+            ['Buscas recentes', 'Retome uma consulta', '#processos-recentes', 'M3 11a9 9 0 1 1 2 7 M3 4v7h7 M12 7v6l4 2'],
+        ] as [$tituloAtalho, $descricaoAtalho, $destinoAtalho, $iconeAtalho])
+            <a href="{{ $destinoAtalho }}" @if(! str_starts_with($destinoAtalho, '#')) data-link @else data-processos-ancora @endif>
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconeAtalho }}"/></svg>
+                <strong>{{ $tituloAtalho }}</strong><span>{{ $descricaoAtalho }}</span>
+            </a>
+        @endforeach
+    </nav>
+    <div class="processos-resumo">{{ $totaisTopo['monitorados'] }} monitorados · {{ $totaisTopo['nao_vistas'] }} movimentações não vistas</div>
     @if($saldoCurto)
         <p class="mb-4 text-base" style="color: var(--ui-tint-amber-text)">
             O saldo não cobre o próximo mês estimado de monitoramento.
@@ -103,7 +106,7 @@
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
             <span class="text-base font-semibold"
                   style="color: {{ $temAcao ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)' }}">
-                Precisa de você
+                Precisa de atenção
             </span>
         </div>
         @endif
@@ -285,12 +288,24 @@
         @endif
     </div>
 
+    <section id="processos-recentes" class="processos-recentes" tabindex="-1" aria-labelledby="processos-recentes-titulo">
+        <h2 id="processos-recentes-titulo">Buscas recentes</h2>
+        @forelse(($buscasRecentes ?? collect()) as $recente)
+            <a href="{{ route('app.processos.busca', $recente->id) }}" data-link>
+                <span><strong>{{ $recente->titulo_busca }}</strong><span>{{ count($recente->fontes_selecionadas ?? []) }} fontes/graus · {{ $recente->created_at->format('d/m/Y H:i') }}</span></span>
+                <span>{{ in_array($recente->status, ['pendente', 'processando'], true) ? 'Em andamento' : ($recente->status === 'erro' ? 'Consultar desfecho' : 'Ver resultados') }} →</span>
+            </a>
+        @empty
+            <p>Suas consultas processuais aparecerão aqui para você retomar.</p>
+        @endforelse
+    </section>
+
     {{-- ═══ BLOCO 2: a carteira paga ═══
          Usa o MESMO partial da lista do acervo: o painel mostra um recorte daquela lista, e markup
          próprio faria o badge de prazo, o contador de novidade e o cadeado divergirem entre as duas
          telas. Teto fixo (`ProcessosController::MONITORADOS_NO_PAINEL`) — quem tem carteira maior
          vai para o acervo, que é a tela com filtro, ordenação e paginação. --}}
-    <div class="border border-gray-300 rounded overflow-hidden mb-4">
+    <div id="processos-monitoramentos" tabindex="-1" class="border border-gray-300 rounded overflow-hidden mb-4">
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
             <span class="text-base font-semibold" style="color: var(--ui-action)">
                 Em monitoramento

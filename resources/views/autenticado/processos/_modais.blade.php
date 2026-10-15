@@ -14,24 +14,20 @@
      Chrome do componente canônico (faixa navy, corpo rolável, rodapé fixo); o `id` do X é o que o
      `processos.js` já liga, e o clique no fundo continua com o handler da tela. --}}
 <style>
-    #modal-novo-processo > div > div:first-child { padding: 20px 24px; background: var(--ui-action-solido) !important; }
-    #modal-novo-processo-titulo { font-size: 24px; line-height: 1.25; }
-    #modal-novo-processo-titulo + p { margin-top: 8px; color: #d4e2f3 !important; }
-    #btn-fechar-processo { width: 44px; height: 44px; margin: 0; border: 1px solid #ffffff45; border-radius: 6px; color: white !important; }
     .cnj-identificacao { padding: 18px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface-muted); }
     .cnj-configuracao { padding: 4px 0; }
     .cnj-custo { padding: 14px 16px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); }
     .cnj-custo strong { font-size: 24px; white-space: nowrap; }
     #btn-confirmar-processo { background: var(--ui-action-solido) !important; }
     @media (max-width: 639px) {
-        #modal-novo-processo > div > div:first-child { padding: 16px; }
-        #modal-novo-processo-titulo { font-size: 20px; }
         .cnj-identificacao { padding: 12px; }
         #input-numero-processo { letter-spacing: normal; padding-left: 8px; padding-right: 8px; }
     }
 </style>
+<link rel="stylesheet" href="{{ asset('css/processos-redesign.css') }}?v={{ filemtime(public_path('css/processos-redesign.css')) }}">
 <x-modal-painel id="modal-novo-processo"
-                titulo="Buscar por número CNJ"
+                data-processos-drawer="1"
+                titulo="Buscar e monitorar"
                 subtitulo="Localize o processo e configure o acompanhamento por e-mail."
                 largura="640px"
                 fechar-id="btn-fechar-processo"
@@ -180,10 +176,14 @@
             <strong class="text-base font-bold tabular-nums" style="color: var(--ui-action)">R$ {{ number_format($precoVarredura, 2, ',', '.') }}</strong>
         </div>
         <p class="text-sm text-gray-500 mt-1 leading-relaxed">
-            A primeira é debitada do seu saldo agora, junto com a consulta ao tribunal. Verificando
-            todo dia, dá cerca de
-            R$ {{ number_format($precoVarredura * \App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES, 2, ',', '.') }}/mês —
-            menos se o processo ficar parado. Você pode parar quando quiser e a cobrança para junto.
+            @if(($unidadeVarredura ?? 'verificação') === 'mês')
+                O primeiro mês é debitado do saldo agora, junto com a consulta ao tribunal.
+                O acompanhamento renova por R$ {{ number_format($precoVarredura, 2, ',', '.') }}/mês até você cancelar.
+            @else
+                A primeira verificação é debitada do saldo agora, junto com a consulta ao tribunal.
+                Verificando todo dia, dá cerca de R$ {{ number_format($precoVarredura * \App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES, 2, ',', '.') }}/mês.
+                O custo diminui se o processo ficar parado. Você pode parar quando quiser.
+            @endif
         </p>
 
         {{-- A escada de volume que ficava aqui morreu em 2026-08-18: o preço é o mesmo em
@@ -214,10 +214,6 @@
 @if(count($fontesBusca) > 0)
 <style>
     /* Escopo local: mantém os contratos de abertura, seleção e cobrança compartilhados. */
-    #modal-busca-documento > div > div:first-child { padding: 16px 24px; background-color: var(--ui-action-solido) !important; }
-    #modal-busca-documento-titulo { font-size: 24px; line-height: 1.25; }
-    #modal-busca-documento-titulo + p { margin-top: 8px; color: #d4e2f3 !important; }
-    #btn-fechar-busca { width: 44px; height: 44px; margin: 0; border: 1px solid #ffffff45; border-radius: 6px; color: white !important; }
     .odf-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
     .odf-parte { min-width: 0; padding: 24px; border-bottom: 1px solid var(--ui-border); }
     .odf-catalogo { min-width: 0; padding: 24px; }
@@ -266,16 +262,15 @@
         #btn-confirmar-busca { min-width: 0; padding-top: 10px; padding-bottom: 10px; }
     }
     @media (max-width: 639px) {
-        #modal-busca-documento > div > div:first-child { padding: 16px; }
-        #modal-busca-documento-titulo { font-size: 20px; }
         .odf-parte, .odf-catalogo { padding: 16px; }
         .odf-resumo { gap: 8px; }
     }
 </style>
 <x-modal-painel id="modal-busca-documento"
-                titulo="Buscar processos por CPF/CNPJ"
+                data-processos-drawer="1"
+                titulo="Revisar busca"
                 subtitulo="Informe a parte e escolha os tribunais que deseja consultar."
-                largura="1120px"
+                largura="580px"
                 fechar-id="btn-fechar-busca"
                 :esc-externo="true"
                 :fundo="false">
@@ -408,7 +403,7 @@
                     <span class="odf-passo">2</span>
                     <span class="text-base font-semibold text-gray-900">Onde procurar</span>
                 </span>
-                <span class="text-sm text-gray-500">Preço por tribunal</span>
+                <span class="text-sm text-gray-500">Preço por fonte/grau</span>
             </div>
 
             <div class="odf-filtros">
@@ -433,7 +428,7 @@
                 <label class="odf-todos flex items-center gap-3 px-3 py-2.5 cursor-pointer">
                     <input type="checkbox" id="check-todas-fontes" class="shrink-0 cursor-pointer" checked>
                     <span class="min-w-0 flex-1 text-sm font-semibold text-gray-700 leading-snug">
-                        Todos os tribunais compatíveis
+                        Todas as fontes compatíveis
                     </span>
                     <span id="contagem-fontes" class="shrink-0 text-sm text-gray-500 tabular-nums"></span>
                 </label>

@@ -307,10 +307,10 @@ test('a tela da busca mostra o progresso enquanto o lote roda', function () {
         ->get('/app/processos/busca/'.$lote->id)
         ->assertOk()
         ->assertSee('data-lote="'.$lote->id.'"', false)
-        ->assertSee('Buscando processos no tribunal')
+        ->assertSee('Buscando seus processos')
         // O lugar vazio da relação: sem ele a tela em curso é um card solto no topo de uma página
         // em branco, e o usuário fecha a aba achando que perdeu o que pagou.
-        ->assertSee('Ainda consultando os tribunais');
+        ->assertSee('Ainda consultando as fontes');
 });
 
 test('a tela da busca nao mostra progresso depois que o lote fecha', function () {

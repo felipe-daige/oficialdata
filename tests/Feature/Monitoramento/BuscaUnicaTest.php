@@ -16,13 +16,15 @@ beforeEach(function () {
     $this->user = User::factory()->create();
 });
 
-test('o painel e o acervo mostram UM botão de busca e o modal único', function (string $url) {
+test('a busca usa entrada inline no painel e preserva modal unico no acervo', function (string $url) {
     $html = $this->actingAs($this->user)->get($url)->assertOk()->getContent();
 
-    expect($html)->toContain('id="btn-buscar-processos"')
-        ->toContain('Buscar processos')
-        ->toContain('id="modal-buscar-processos"')
-        ->toContain('id="input-buscar-processos"')
+    if ($url === '/app/processos') {
+        expect($html)->toContain('Qual processo você quer encontrar?')->not->toContain('id="modal-buscar-processos"');
+    } else {
+        expect($html)->toContain('id="btn-buscar-processos"')->toContain('id="modal-buscar-processos"');
+    }
+    expect($html)->toContain('id="input-buscar-processos"')
         ->toContain('/js/busca-processos.js');
 
     // Os antigos seguem no DOM (o processos.js depende deles), mas escondidos.

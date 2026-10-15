@@ -5,6 +5,9 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Processos: redesign híbrido 1+4](produtos/monitoramento-processos/README.md#redesign-da-busca--entregue-em-15102026): entrada inline, histórico real, drawers CPF/CNPJ/CNJ, progresso por fonte e resultados parciais; regressões e Chromium claro/escuro registrados, sem chamadas pagas.
+
+
 - [ ] 2026-10-15 — [Migração Mercado Pago → Asaas](produtos/payments.md#migração-para-o-asaas-decidida-em-2026-10-15): assinatura e depósito (Pix/boleto/cartão) NO AR, checkout do MP desligado, webhook e José vinculados; faltam prova paga, recarga automática (tokenização do gerente) e oferta exclusiva.
 
 - [x] 2026-10-15 — [Home "Ao vivo" (D2)](comercial/landing/README.md#nova-home--15102026): publicada com dados do sistema, rodapé atual, mesa positiva/comprovante e animação com gestos/pausas; 83 testes/584 asserções e dez cenários na URL real aprovados, sem aparelho físico; prévia pública retirada.

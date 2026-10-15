@@ -114,6 +114,7 @@ class ProcessosController extends Controller
 
         $data = $this->dadosComuns($userId) + [
             'totalAcervo' => Processo::where('user_id', $userId)->count(),
+            'buscasRecentes' => $this->buscasRecentes($userId),
             // Um cliente é "em dia" quando não sobrou movimentação não vista nele. Contar PARTES,
             // e não processos, é o que responde "de quem eu preciso cuidar hoje".
             'partesComNovidade' => $this->partesComNovidade($userId),
@@ -299,7 +300,7 @@ class ProcessosController extends Controller
         // uma tela montada com dado alheio.
         $lote = \App\Models\ConsultaLote::where('user_id', $userId)->findOrFail($loteId);
 
-        $alvo = $this->alvoDaRequest($request) ?? $this->alvoDoLote($lote);
+        $alvo = $this->alvoDoLote($lote) ?? $this->alvoDaRequest($request);
 
         $concluido = in_array($lote->status, [
             \App\Models\ConsultaLote::STATUS_CONCLUIDO,
@@ -315,34 +316,16 @@ class ProcessosController extends Controller
         // creditar à busca o que ela não trouxe.
         $query = $alvo === null ? null : $this->listagemFiltrada($request, $userId, $alvo);
 
-        // 🔴 O recorte que separa ESTA busca do acervo da parte.
-        //
-        // `PersistenciaProcessos::gravar` carimba `ultima_vez_visto_em = now()` em TODO processo
-        // que a fonte devolveu — novo ou já conhecido. A janela do lote é, portanto, a resposta
-        // exata de "o que esta consulta trouxe": no lote #585 são 1160 dos 1219 processos que o
-        // INSS tem no acervo, e os outros 59 vieram de antes e não foram tocados.
-        //
-        // O TETO (`processado_em`) não é decoração: sem ele a varredura do monitoramento, que
-        // grava pelo mesmo caminho, iria empurrando processos para dentro da relação com o passar
-        // dos dias — a tela de um lote fechado mudaria sozinha depois de o usuário já ter decidido
-        // o que monitorar.
+        // A relação normalizada prova os CNJs devolvidos, inclusive os já conhecidos. Quando
+        // ela falta ou foi truncada, conservar a janela histórica do lote e das expansões,
+        // com teto processado_em e ressalva explícita para consultas simultâneas.
         $totalDaParte = $query === null ? 0 : (clone $query)->count();
 
         $expansao = app(\App\Services\Consultas\ExpansaoPaginasService::class);
 
+        $snapshot = app(\App\Services\Monitoramento\ResultadoBuscaProcessos::class)->snapshot($lote);
         if ($query !== null) {
-            // A janela do lote MAIS a de cada expansão de páginas comprada a partir dele: o que o
-            // cliente pagou para ver na página 2..N tem de aparecer na tela que o fez comprar.
-            $janelas = array_merge(
-                [[$lote->created_at, $lote->processado_em?->copy()->addMinute() ?? now()]],
-                $expansao->janelasDeExpansao($lote),
-            );
-
-            $query->where(function ($q) use ($janelas) {
-                foreach ($janelas as [$inicio, $fim]) {
-                    $q->orWhereBetween('ultima_vez_visto_em', [$inicio, $fim]);
-                }
-            });
+            $this->recortarBusca($query, $lote, $snapshot);
         }
 
         $total = $query === null ? 0 : (clone $query)->count();
@@ -363,7 +346,8 @@ class ProcessosController extends Controller
             // Os tribunais COBRADOS, com o rótulo e a sigla — os mesmos que a strip desenha. Depois
             // do desfecho eles continuam sendo a resposta de "o que eu comprei", que some junto com
             // o progresso se ficar só no cache.
-            'fontesDoLote' => $this->fontesDoLote($lote),
+            'fontesDoLote' => $snapshot['fontes'],
+            'vinculoExato' => $snapshot['vinculo_exato'],
             'temMaisPaginas' => $this->loteTemMaisPaginas($lote),
             // A OFERTA de cada tribunal que declarou mais páginas — no topo da própria tela, não
             // num link para outra. Mesma montagem do grupo por cliente (`ExpansaoPaginasService::oferta`).
@@ -390,11 +374,58 @@ class ProcessosController extends Controller
                 : (preg_match('/^[\w-]{1,64}$/', (string) $lote->tab_id) ? (string) $lote->tab_id : null),
         ]);
 
+        // Poll explícito; AJAX também é utilizado pela navegação SPA.
+        if ($request->query('fragmento') === 'processos') {
+            return response()->json([
+                'html' => view('autenticado.processos._resultados-busca', $data)->render(),
+                'total' => $total,
+            ]);
+        }
+
         if ($this->isAjaxRequest($request)) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');
         }
 
         return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $view], $data));
+    }
+
+    private function buscasRecentes(int $userId): \Illuminate\Support\Collection
+    {
+        $chaves = collect(app(\App\Services\Consultas\FonteRegistry::class)->todas())
+            ->filter(fn ($fonte) => $fonte instanceof \App\Services\Consultas\Contracts\FonteProcessual)
+            ->map(fn ($fonte) => $fonte->chave())->values()->all();
+
+        return \App\Models\ConsultaLote::where('user_id', $userId)
+            ->where(function ($q) use ($chaves) {
+                foreach ($chaves as $chave) {
+                    $q->orWhereJsonContains('fontes_selecionadas', $chave);
+                }
+            })
+            ->with(['resultados.participante' => fn ($q) => $q->where('user_id', $userId),
+                'resultados.cliente' => fn ($q) => $q->where('user_id', $userId)])
+            ->latest('id')->limit(6)->get()->each(function ($lote) {
+                $r = $lote->resultados->first();
+                $lote->titulo_busca = $r?->participante?->razao_social
+                    ?: ($r?->cliente?->nomeExibicao() ?: 'Busca #'.$lote->id);
+            });
+    }
+
+    private function recortarBusca($query, \App\Models\ConsultaLote $lote, array $snapshot): void
+    {
+        if ($snapshot['vinculo_exato']) {
+            $query->whereIn('numero_cnj', $snapshot['numeros']);
+
+            return;
+        }
+        $janelas = array_merge(
+            [[$lote->created_at, $lote->processado_em?->copy()->addMinute() ?? now()]],
+            app(\App\Services\Consultas\ExpansaoPaginasService::class)->janelasDeExpansao($lote),
+        );
+        $query->where(function ($q) use ($janelas) {
+            foreach ($janelas as [$inicio, $fim]) {
+                $q->orWhereBetween('ultima_vez_visto_em', [$inicio, $fim]);
+            }
+        });
     }
 
     /**
@@ -1709,8 +1740,8 @@ class ProcessosController extends Controller
     /**
      * Estado da consulta disparada pela busca por documento, para a tela esperar sem SSE.
      *
-     * O lote roda em fila e a tela precisa saber quando parar de esperar. Devolve também quantos
-     * processos daquela parte o acervo já conhece e se a origem avisou que há mais páginas — a
+     * O lote roda em fila e a tela precisa saber quando parar de esperar. Devolve quantos
+     * processos estão no recorte desta consulta e se a origem avisou que há mais páginas — a
      * paginação é chamada PAGA, então continuar tem de ser decisão explícita do usuário, nunca
      * fan-out automático.
      */
@@ -1724,20 +1755,29 @@ class ProcessosController extends Controller
             \App\Models\ConsultaLote::STATUS_ERRO,
         ];
 
-        $alvo = $this->alvoDaRequest($request);
-        $encontrados = $alvo === null ? 0 : Processo::where('user_id', Auth::id())
-            ->where($alvo['tipo'].'_id', $alvo['id'])
-            ->count();
+        $alvo = $this->alvoDoLote($lote) ?? $this->alvoDaRequest($request);
+        $snapshot = app(\App\Services\Monitoramento\ResultadoBuscaProcessos::class)->snapshot($lote);
+        $query = $alvo === null ? null : $this->listagemFiltrada($request, (int) Auth::id(), $alvo);
+        if ($query !== null) {
+            $this->recortarBusca($query, $lote, $snapshot);
+        }
+        $encontrados = $query === null ? 0 : (clone $query)->count();
+        $versao = hash('sha256', json_encode([
+            $lote->status,
+            $query === null ? [] : (clone $query)->reorder()->selectRaw('COUNT(*) as total, MAX(id) as ultimo_id, MAX(updated_at) as atualizacao')->first()?->getAttributes(),
+        ]));
 
         return response()->json([
             'concluido' => in_array($lote->status, $terminais, true),
             'erro' => $lote->status === \App\Models\ConsultaLote::STATUS_ERRO,
             'encontrados' => $encontrados,
+            'versao_resultados' => $versao,
+            'vinculo_exato' => $snapshot['vinculo_exato'],
             'tem_mais_paginas' => $this->loteTemMaisPaginas($lote),
             // Um tribunal por badge, todos visíveis desde o primeiro instante. Vêm do LOTE, não da
             // tela: é o que foi realmente cobrado, e listar o que o frontend achou que marcou
             // deixaria a barra prometer uma consulta que não foi paga.
-            'fontes' => $this->fontesDoLote($lote),
+            'fontes' => $snapshot['fontes'],
             'progresso' => $this->progressoDoLote($request),
             // Quanto tempo a espera já dura, medido no SERVIDOR. É o que permite à tarja estimar
             // o que falta ("6 de 17 · ~40s") em vez de só contar: com 17 tribunais no lote, saber
@@ -1745,24 +1785,6 @@ class ProcessosController extends Controller
             // Relógio de navegador não serve de árbitro — erra por fuso e por máquina atrasada.
             'decorrido_segundos' => max(0, (int) $lote->created_at?->diffInSeconds(now())),
         ]);
-    }
-
-    /**
-     * Rótulo de cada chamada paga do lote, na ordem do catálogo.
-     *
-     * @return list<array{chave: string, nome: string, curto: string|null}>
-     */
-    private function fontesDoLote(\App\Models\ConsultaLote $lote): array
-    {
-        return array_values(array_map(fn ($chave) => [
-            'chave' => (string) $chave,
-            'nome' => \App\Support\NomeFonte::de($chave),
-            // Rótulo do CHIP. O nome por extenso não cabe numa strip de 17 tribunais — a linha
-            // ficava com 6 fileiras de "Processos do 1º grau (Estado)" repetido, e o tribunal da
-            // vez sumia entre iguais. A sigla vem da PRÓPRIA fonte (`FonteAutoDescrita`), a mesma
-            // que o resultado usa, então o chip da espera casa com o chip do desfecho.
-            'curto' => \App\Support\Consultas\MetadadosFonte::sigla((string) $chave),
-        ], (array) ($lote->fontes_selecionadas ?? [])));
     }
 
     /**

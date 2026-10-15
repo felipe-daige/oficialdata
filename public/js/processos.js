@@ -6,6 +6,18 @@
 (function () {
     'use strict';
 
+    var paginaAtiva = null;
+    var leituraAbort = null;
+    var timersLeitura = new Set();
+    function paginaViva() { return !paginaAtiva || paginaAtiva.isConnected !== false; }
+    function agendarLeitura(fn, ms) {
+        if (!paginaViva()) return;
+        var dono = paginaAtiva;
+        var id = setTimeout(function () { timersLeitura.delete(id); if (paginaViva() && dono === paginaAtiva) fn(); }, ms);
+        timersLeitura.add(id);
+        return id;
+    }
+
     function csrf() {
         return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     }
@@ -20,6 +32,7 @@
                 Accept: 'application/json',
             },
             body: body ? JSON.stringify(body) : undefined,
+            signal: /verificar-cobertura|alvo\/prefill/.test(url) || (url.endsWith('alvo/resolver') && !body?.associacao) ? leituraAbort?.signal : undefined,
         });
     }
 
@@ -42,8 +55,15 @@
      * modal de busca. O fallback existe para a tela que renderize um modal sem o componente.
      */
     function painel(id, abrir) {
+        var elemento = document.getElementById(id);
+        if (elemento && abrir) elemento.__processosFoco = document.activeElement;
         if (typeof window.modalPainel === 'function') {
             window.modalPainel(id, abrir);
+            if (!abrir && elemento?.__processosFoco?.isConnected) {
+                var retorno = elemento.__processosFoco;
+                if (retorno.getClientRects && !retorno.getClientRects().length) retorno = document.getElementById('btn-buscar-processos') || document.getElementById('btn-continuar-buscar-processos');
+                retorno?.focus();
+            }
             return;
         }
 
@@ -155,8 +175,34 @@
 
     window.initProcessosPage = function () {
         var page = document.getElementById('processos-page');
-        if (!page || page.dataset.bound === '1') return;
+        if (!page || page.__processosBound) return;
+        page.__processosBound = true;
         page.dataset.bound = '1';
+        if (window.__processosDispose) window.__processosDispose();
+        paginaAtiva = page;
+        cartao = null;
+        leituraAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var observador = typeof MutationObserver !== 'undefined' ? new MutationObserver(function () {
+            if (!paginaViva()) window.__processosDispose();
+        }) : null;
+        window.__processosDispose = function () {
+            leituraAbort?.abort();
+            timersLeitura.forEach(function (id) { clearTimeout(id); });
+            timersLeitura.clear();
+            observador?.disconnect();
+            if (document.body?.style) devolverScrollDoCorpo();
+        };
+        observador?.observe(document.body, { childList: true, subtree: true });
+        page.querySelectorAll?.('[data-processos-ancora]').forEach(function (a) {
+            a.addEventListener('click', function (e) {
+                var destino = document.getElementById(a.getAttribute('href').slice(1));
+                if (!destino) return;
+                e.preventDefault();
+                destino.setAttribute('tabindex', '-1');
+                destino.focus({ preventScroll: true });
+                destino.scrollIntoView({ block: 'start' });
+            });
+        });
 
         var modal = document.getElementById('modal-novo-processo');
         var input = document.getElementById('input-numero-processo');
@@ -196,6 +242,7 @@
         }
 
         function abrirModal() {
+            if (confirmar && confirmar.textContent === 'Ativando…') return;
             painel('modal-novo-processo', true);
             input.value = '';
             feedbackNeutro();
@@ -204,6 +251,8 @@
         }
 
         function fecharModal() {
+            coberturaSeq++;
+            clearTimeout(timer);
             painel('modal-novo-processo', false);
         }
 
@@ -217,6 +266,15 @@
         if (!window.__processosEscBound) {
             window.__processosEscBound = true;
             document.addEventListener('keydown', function (e) {
+                if (e.key === 'Tab') {
+                    var drawer = Array.from(document.querySelectorAll('[data-processos-drawer]:not(.hidden)')).pop();
+                    if (!drawer || document.querySelector('[data-cobertura-modal]:not(.hidden)')) return;
+                    var campos = Array.from(drawer.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href],[tabindex="0"]')).filter(function (el) { return el.getClientRects().length > 0; });
+                    var primeiro = campos[0], ultimo = campos[campos.length - 1];
+                    if (e.shiftKey && (document.activeElement === primeiro || !drawer.contains(document.activeElement))) { e.preventDefault(); ultimo?.focus(); }
+                    else if (!e.shiftKey && (document.activeElement === ultimo || !drawer.contains(document.activeElement))) { e.preventDefault(); primeiro?.focus(); }
+                    return;
+                }
                 if (e.key !== 'Escape') return;
 
                 // Um modal desta tela abre POR DENTRO de outro (a cobertura, z-60, sobre a busca,
@@ -248,7 +306,9 @@
         if (input) ligarBackspaceDeMascara(input, mascaraCnj);
 
         var timer = null;
+        var coberturaSeq = 0;
         input?.addEventListener('input', function () {
+            var seq = ++coberturaSeq;
             aplicarMascara(input);
             clearTimeout(timer);
             confirmar.disabled = true;
@@ -270,10 +330,11 @@
             feedback.textContent = 'Verificando o tribunal…';
             feedback.style.color = 'var(--ui-text-muted)';
 
-            timer = setTimeout(function () {
+            timer = agendarLeitura(function () {
                 post('/app/processos/verificar-cobertura', { numero: numero })
                     .then(function (r) { return r.json(); })
                     .then(function (d) {
+                        if (seq !== coberturaSeq || !paginaViva() || modal.classList.contains('hidden')) return;
                         if (d.coberto) {
                             feedback.textContent = d.numero_formatado + ' — tribunal atendido.';
                             feedback.style.color = 'var(--ui-tint-green-text)';
@@ -295,6 +356,7 @@
                         }
                     })
                     .catch(function () {
+                        if (seq !== coberturaSeq || !paginaViva()) return;
                         feedback.textContent = 'Não foi possível verificar agora. Tente de novo.';
                         feedback.style.color = 'var(--ui-tint-amber-text)';
                     });
@@ -302,6 +364,7 @@
         });
 
         confirmar?.addEventListener('click', function () {
+            if (confirmar.disabled) return;
             // A pasta é obrigatória desde 2026-09-16: sem ela o processo nasceria órfão e cada
             // verificação viraria uma chamada paga só dele. O backend recusa de qualquer jeito —
             // isto é só para o usuário não gastar o clique.
@@ -1190,7 +1253,11 @@
     function pedirJson(url) {
         return fetch(url, {
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        }).then(function (r) { return r.json(); });
+            signal: leituraAbort?.signal,
+        }).then(function (r) {
+            if (r.ok === false) { var erro = new Error('HTTP ' + r.status); erro.status = r.status; throw erro; }
+            return r.json();
+        });
     }
 
     /**
@@ -1319,8 +1386,97 @@
         window.location.reload();
     }
 
-    /** Espera da busca por documento: o lote roda na fila e a listagem recarrega quando fecha. */
+    /** Snapshot por chave e fragmento versionado; somente leituras, inclusive no estado terminal. */
+    function acompanharBuscaParcial(loteId, alvo, tab) {
+        var page = paginaAtiva;
+        var card = document.querySelector('[data-processos-timeline]');
+        var corpo = document.getElementById('processos-resultados-corpo');
+        var versao = null;
+        var falhas = 0;
+        var qs = new URLSearchParams(window.location.search || '');
+        if (alvo) qs.set('alvo', alvo);
+        if (tab) qs.set('tab', tab);
+        qs.delete('fragmento');
+        var base = '/app/processos/busca/' + loteId;
+
+        function escrever(d) {
+            var fontes = d.fontes || [];
+            var encerradas = fontes.filter(function (f) { return ['concluida', 'vazio', 'parcial', 'erro', 'indisponivel', 'sem_atualizacao'].includes(f.estado); }).length;
+            var sucessos = fontes.filter(function (f) { return ['concluida', 'vazio', 'parcial'].includes(f.estado); }).length;
+            card.querySelector('[data-processos-contagem]').textContent = encerradas + ' de ' + fontes.length + ' fontes/graus encerrados · ' + sucessos + ' com resposta';
+            var barra = card.querySelector('progress');
+            barra.max = Math.max(1, fontes.length); barra.value = encerradas;
+            fontes.forEach(function (f) {
+                var linha = Array.from(card.querySelectorAll('[data-processos-fonte]')).find(function (l) { return l.dataset.processosFonte === f.chave; });
+                if (!linha) return;
+                var estado = linha.querySelector('.processos-timeline__estado');
+                estado.textContent = f.rotulo + (f.quantidade === null || f.quantidade === undefined ? '' : ' · ' + f.quantidade + (f.quantidade === 1 ? ' processo' : ' processos'));
+                var cor = ['concluida', 'vazio'].includes(f.estado) ? 'green' : ['erro', 'indisponivel', 'parcial', 'sem_atualizacao'].includes(f.estado) ? 'amber' : 'action';
+                estado.style.backgroundColor = 'var(--ui-tint-' + cor + '-bg)';
+                estado.style.color = 'var(--ui-tint-' + cor + '-text)';
+            });
+            card.querySelector('h2').textContent = d.concluido ? 'Consulta encerrada' : 'Consultando fontes judiciais';
+            card.querySelector('[data-processos-desfecho]').textContent = d.concluido
+                ? (d.erro ? 'A busca foi interrompida. Confira o comprovante e as opções de nova tentativa.' : 'Busca encerrada. Confira os estados de cada fonte; uma falha não comprova ausência de processos.')
+                : (d.progresso?.aviso_lento || (d.decorrido_segundos > 240 ? 'A busca continua em segundo plano. Você pode retomar esta página nas buscas recentes.' : 'Você pode abrir os processos disponíveis enquanto a busca continua.'));
+            var detalhe = card.querySelector('#banner-progresso-detalhe');
+            detalhe.textContent = d.encontrados + (d.encontrados === 1 ? ' processo disponível' : ' processos disponíveis') + ' neste recorte' + (d.vinculo_exato ? '.' : ' pela janela da consulta.');
+        }
+
+        async function atualizarLista(d) {
+            if (!corpo || !d.versao_resultados || d.versao_resultados === versao) return;
+            var dados = new URLSearchParams(qs); dados.set('fragmento', 'processos');
+            var resposta = await pedirJson(base + '?' + dados);
+            if (!paginaViva() || page !== paginaAtiva) return;
+            // O fragmento é só a relação; preservar seleção, foco e posição entre os ticks.
+            var selecionados = Array.from(corpo.querySelectorAll('[data-selecionar-processo]:checked')).map(function (c) { return c.dataset.selecionarProcesso; });
+            var ativo = document.activeElement;
+            var focoId = corpo.contains(ativo) ? ativo.id : null;
+            var focoNumero = corpo.contains(ativo) ? ativo.dataset?.selecionarProcesso : null;
+            var artigo = corpo.contains(ativo) ? ativo.closest('article') : null;
+            var rotuloArtigo = artigo?.getAttribute('aria-label');
+            var indiceFoco = artigo ? Array.from(artigo.querySelectorAll('a,button,input,select,summary')).indexOf(ativo) : -1;
+            var y = window.scrollY;
+            corpo.innerHTML = resposta.html;
+            corpo.querySelectorAll('[data-selecionar-processo]').forEach(function (c) { c.checked = selecionados.includes(c.dataset.selecionarProcesso); });
+            if (focoId) document.getElementById(focoId)?.focus({ preventScroll: true });
+            else if (focoNumero) Array.from(corpo.querySelectorAll('[data-selecionar-processo]')).find(function (c) { return c.dataset.selecionarProcesso === focoNumero; })?.focus({ preventScroll: true });
+            else if (rotuloArtigo && indiceFoco >= 0) Array.from(corpo.querySelectorAll('article')).find(function (a) { return a.getAttribute('aria-label') === rotuloArtigo; })?.querySelectorAll('a,button,input,select,summary')[indiceFoco]?.focus({ preventScroll: true });
+            window.scrollTo(window.scrollX, y);
+            page.dispatchEvent(new Event('acervo:selecao-atualizada'));
+            versao = d.versao_resultados;
+        }
+
+        async function tick() {
+            if (!paginaViva() || page !== paginaAtiva) return;
+            try {
+                var d = await pedirJson(base + '/status?' + qs);
+                if (!paginaViva() || page !== paginaAtiva) return;
+                escrever(d);
+                await atualizarLista(d);
+                falhas = 0;
+                if (d.concluido) {
+                    var titulo = page.querySelector('header h1'); if (titulo) titulo.textContent = 'Resultados da busca';
+                    return;
+                }
+            } catch (e) {
+                if (e.name === 'AbortError' || !paginaViva() || page !== paginaAtiva) return;
+                falhas++;
+                var mensagem = e.status === 401 ? 'Sua sessão expirou. Entre novamente para retomar esta busca.'
+                    : [403, 404].includes(e.status) ? 'Esta busca não está disponível para sua conta.'
+                        : 'Sem conexão com o andamento. Seus resultados permanecem salvos. Recarregue a página para retomar.';
+                card.querySelector('[data-processos-desfecho]').textContent = mensagem;
+                if ([401, 403, 404].includes(e.status) || falhas >= 5) return;
+            }
+            agendarLeitura(tick, BUSCA_INTERVALO_MS);
+        }
+        tick();
+    }
+
+    /** Espera da busca por documento nos consumidores anteriores à tela de resultados. */
     function acompanharBusca(loteId, alvo, tab) {
+        var paginaDoPoll = paginaAtiva;
+        if (document.querySelector('[data-processos-timeline]')) return acompanharBuscaParcial(loteId, alvo, tab);
         // Quanto o acervo desta parte JÁ tinha quando a espera começou. `encontrados` é a contagem
         // total, não o que a busca trouxe: anunciar "1219 processos até agora" enquanto o primeiro
         // tribunal responde seria creditar à consulta um acervo que já estava lá. O que se mostra
@@ -1351,8 +1507,10 @@
         var url = '/app/processos/busca/' + loteId + '/status' + (qs.length ? '?' + qs.join('&') : '');
 
         function tick() {
+            if (!paginaViva() || paginaDoPoll !== paginaAtiva) return;
             pedirJson(url)
                 .then(function (d) {
+                    if (!paginaViva() || paginaDoPoll !== paginaAtiva) return;
                     if (!d.concluido) {
                         var achados = achadosAgora(d);
 
@@ -1369,7 +1527,7 @@
                             );
                         }
 
-                        setTimeout(tick, BUSCA_INTERVALO_MS);
+                        agendarLeitura(tick, BUSCA_INTERVALO_MS);
                         return;
                     }
 
@@ -1388,7 +1546,7 @@
 
                         banner(
                             'A consulta ao tribunal falhou.',
-                            'Nada foi cobrado por esta tentativa. Você pode buscar de novo.',
+                            'Confira o desfecho e as opções de nova tentativa no comprovante da consulta.',
                             {
                                 parado: true,
                                 tom: 'atencao',
@@ -1431,7 +1589,8 @@
                         { parado: true, acoes: [{ rotulo: 'Ver a consulta', href: '/app/consulta/lote/' + loteId }] },
                     );
                 })
-                .catch(function () { setTimeout(tick, BUSCA_INTERVALO_MS); });
+                .catch(function () {
+                    if (!paginaViva() || paginaDoPoll !== paginaAtiva) return; agendarLeitura(tick, BUSCA_INTERVALO_MS); });
         }
 
         tick();
@@ -1447,6 +1606,7 @@
      * até o teto do poll, e o usuário precisava dar F5 para a tela dizer a verdade.
      */
     function acompanharLinhaDeBase(ids) {
+        var paginaDoPoll = paginaAtiva;
         var semSinal = 0;
 
         function etapasDe(d) {
@@ -1491,8 +1651,10 @@
         }
 
         function tick() {
+            if (!paginaViva() || paginaDoPoll !== paginaAtiva) return;
             pedirJson('/app/processos/status?ids=' + encodeURIComponent(ids))
                 .then(function (d) {
+                    if (!paginaViva() || paginaDoPoll !== paginaAtiva) return;
                     var lista = d.processos || [];
                     var etapas = etapasDe(d);
                     var p = progressoDaVez(lista);
@@ -1508,7 +1670,7 @@
 
                     // Movimentação no banco é o melhor desfecho possível: a tela precisa reaparecer
                     // com a timeline preenchida, e isso só acontece com uma recarga.
-                    if (lista.length > 0 && faltam.length === 0 && (!p || (p.concluido && p.estado === 'concluido'))) {
+                    if (lista.length > 0 && faltam.length === 0 && p?.concluido && p.estado === 'concluido') {
                         renderStrip(etapas, etapas.length + 1, 100);
                         banner('Movimentações coletadas.', 'Atualizando a tela…', { parado: true });
                         recarregarUmaVez('proc-base-' + ids, lista);
@@ -1590,11 +1752,19 @@
                         return;
                     }
 
-                    setTimeout(tick, BANNER_INTERVALO_MS);
+                    agendarLeitura(tick, BANNER_INTERVALO_MS);
                 })
-                .catch(function () {
+                .catch(function (erro) {
+                    if (!paginaViva() || paginaDoPoll !== paginaAtiva) return;
                     // Endpoint falhando não pode virar spinner eterno: sem este teto, um 500 no
                     // status deixava a tela girando para sempre.
+                    if ([401, 403, 404].includes(erro.status)) {
+                        banner('Acompanhamento indisponível.', erro.status === 401
+                            ? 'Sua sessão expirou. Entre novamente para retomar o processo.'
+                            : 'Este processo não está disponível para sua conta.',
+                        { parado: true, tom: 'atencao', rotulo: 'Sem atualização' });
+                        return;
+                    }
                     if (++semSinal > 40) {
                         banner(
                             'Não foi possível acompanhar a coleta agora.',
@@ -1604,7 +1774,7 @@
                         return;
                     }
 
-                    setTimeout(tick, BANNER_INTERVALO_MS);
+                    agendarLeitura(tick, BANNER_INTERVALO_MS);
                 });
         }
 
@@ -1618,7 +1788,8 @@
         // O cartão de espera é do design system: já não tem o id fixo `banner-progresso` — quem
         // o identifica agora é o atributo que o componente sempre carrega no raiz.
         var el = document.querySelector('[data-progresso-card]');
-        if (!el || el.dataset.ligado === '1') return;
+        if (!el || el.__processosProgressoLigado) return;
+        el.__processosProgressoLigado = true;
         el.dataset.ligado = '1';
 
         // Ter um aviso guardado significa que a relação da busca já foi USADA. Reabrir o
@@ -1671,7 +1842,7 @@
 
             barra.classList.remove('hidden');
             // A barra é fixa no rodapé e cobriria a última linha da lista.
-            page.style.paddingBottom = '96px';
+            page.style.paddingBottom = ((barra.getBoundingClientRect ? barra.getBoundingClientRect().height : 80) + 16) + 'px';
 
             // O número anunciado é o que sai do saldo AGORA — uma verificação por processo. A
             // projeção mensal vem depois e marcada como estimativa: processo novo nasce diário,
@@ -1693,7 +1864,8 @@
 
         page.addEventListener('acervo:selecao-atualizada', atualizar);
 
-        document.getElementById('check-todos-processos')?.addEventListener('change', function (e) {
+        page.addEventListener('change', function (e) {
+            if (e.target.id !== 'check-todos-processos') return;
             page.querySelectorAll('[data-selecionar-processo]').forEach(function (cb) {
                 cb.checked = e.target.checked;
             });
@@ -1959,7 +2131,7 @@
             });
 
             if (statusFiltroTribunais) {
-                statusFiltroTribunais.textContent = exibidas + (exibidas === 1 ? ' tribunal exibido' : ' tribunais exibidos')
+                statusFiltroTribunais.textContent = exibidas + (exibidas === 1 ? ' fonte/grau exibida' : ' fontes/graus exibidos')
                     + (selecionadasFora ? ' · ' + selecionadasFora
                         + (selecionadasFora === 1 ? ' selecionado fora do filtro, incluído no total'
                             : ' selecionados fora do filtro, incluídos no total') : '');
@@ -2065,7 +2237,7 @@
             // modal alto (documento novo abre o bloco de associação), o número no próprio botão é
             // a última chance de ver o tamanho do que se está comprando.
             rotuloConfirmar = marcadas.length
-                ? 'Buscar em ' + marcadas.length + (marcadas.length === 1 ? ' tribunal' : ' tribunais')
+                ? 'Buscar em ' + marcadas.length + (marcadas.length === 1 ? ' fonte/grau' : ' fontes/graus')
                     + (total > 0 ? ' · ' + brl(total) : '')
                 : 'Buscar processos';
 
@@ -2090,7 +2262,7 @@
             // tribunais a R$ 1,00 ou um a R$ 2,00.
             if (resumoFontes) {
                 resumoFontes.textContent = marcadas.length
-                    ? ' · ' + marcadas.length + (marcadas.length === 1 ? ' tribunal' : ' tribunais')
+                    ? ' · ' + marcadas.length + (marcadas.length === 1 ? ' fonte/grau' : ' fontes/graus')
                     : '';
             }
 
@@ -2216,6 +2388,8 @@
                     }
 
                     if (res.d.status === 'existente') {
+                        alvosSeq++;
+                        fecharAlvos();
                         blocoAssoc.classList.add('hidden');
                         statusNome('');
                         ficha('existente', res.d.nome || mascaraDocumento(doc),
@@ -2262,7 +2436,7 @@
                 return;
             }
 
-            identTimer = setTimeout(function () { identificar(doc); }, 350);
+            identTimer = agendarLeitura(function () { identificar(doc); }, 350);
         }
 
         // ─────────────────────────────────────────────────────────────────────────────────────
@@ -2588,7 +2762,7 @@
             if (!caixaAlvos) return;
 
             clearTimeout(alvosTimer);
-            alvosTimer = setTimeout(abrirAlvos, 250);
+            alvosTimer = agendarLeitura(abrirAlvos, 250);
         }
 
         /** Navegação por seta. O destaque é o MESMO do hover (`data-marcado`) — seta que move uma
@@ -2609,6 +2783,7 @@
         }
 
         function abrirModal() {
+            if (enviando) return;
             painel('modal-busca-documento', true);
             if (filtroTribunais) filtroTribunais.value = '';
             if (somenteSelecionados) somenteSelecionados.checked = false;
@@ -2659,6 +2834,8 @@
 
         function fecharModal() {
             clearTimeout(alvosTimer);
+            clearTimeout(identTimer);
+            identSeq++;
             alvosSeq++;
             fecharAlvos();
             painel('modal-busca-documento', false);
@@ -2779,6 +2956,7 @@
             // pergunta o vínculo nasce com "Salvar como Cliente" marcado (`VinculoParticipante::padrao()`).
             // A guarda fica para o caso de o DOM chegar sem opção escolhida; o backend
             // (`resolverAlvo`) também recusa vazio — defesa em profundidade.
+            if (enviando || confirmar.disabled) return;
             if (!blocoAssoc.classList.contains('hidden') && !selAssoc.value) {
                 erro('Escolha onde arquivar este documento.');
                 return;
@@ -2801,6 +2979,7 @@
 
             resolverAlvo()
                 .then(function (res) {
+                    if (page.isConnected === false) return null;
                     if (!res.ok || !res.d.success) {
                         erro(res.d.error || 'Não foi possível usar este documento.');
                         return null;

@@ -89,7 +89,9 @@
         var aviso = $('reconhecido-buscar-processos');
         var continuar = $('btn-continuar-buscar-processos');
         var blocoOab = $('bloco-oab-buscar-processos');
-        if (!abrir || !campo || !continuar) return;
+        if (!campo || !continuar || campo.__buscaProcessosBound) return;
+        campo.__buscaProcessosBound = true;
+        campo.dataset.buscaBound = '1';
 
         var atual = null;
 
@@ -97,13 +99,13 @@
             atual = reconhecer(campo.value);
             var indisponivel = atual && (atual.tipo === 'cpf' || atual.tipo === 'cnpj') && !$('btn-buscar-documento');
             // Monitoramento por OAB em janela fechada (`App\Support\MonitoramentoOab`): reconhece, avisa, não segue.
-            var modal = $('modal-buscar-processos');
+            var modal = $('modal-buscar-processos') || document.querySelector('.processos-busca');
             var oabFechada = atual && atual.tipo === 'oab' && !(modal && modal.dataset && modal.dataset.oabLiberado === '1');
             continuar.disabled = !atual || !!indisponivel || !!oabFechada;
             continuar.textContent = atual && atual.tipo === 'oab' ? 'Acompanhar OAB' : 'Continuar';
             if (blocoOab) blocoOab.hidden = !(atual && atual.tipo === 'oab') || !!oabFechada;
             if (aviso) {
-                aviso.textContent = !campo.value.trim() ? 'Ex.: 1000744-04.2026.8.26.0022 · 123.456.789-09 · SP 117.177'
+                aviso.textContent = !campo.value.trim() ? 'Identificamos o tipo de busca automaticamente.'
                     : indisponivel ? 'A busca por CPF/CNPJ não está disponível agora.'
                         : oabFechada ? 'Reconhecido: ' + atual.rotulo + '. O monitoramento por OAB chega em breve.'
                         : atual ? 'Reconhecido: ' + atual.rotulo
@@ -111,7 +113,7 @@
             }
         }
 
-        abrir.addEventListener('click', function () {
+        if (abrir) abrir.addEventListener('click', function () {
             campo.value = '';
             atualizar();
             painel('modal-buscar-processos', true);

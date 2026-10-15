@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-21
+atualizado: 2026-10-15
 owner: OficialData
 tags: [produtos, monitoramento-processos, busca-por-documento]
 ---
@@ -22,11 +22,16 @@ A ironia é que o motor já fazia o caminho inverso internamente: a `VarreduraPr
 parte e consulta **por documento** porque uma chamada cobre até 25 processos pelo preço de uma que
 cobre 1. O que faltava era expor isso na entrada.
 
-## Interface atual (2026-09-21)
+## Interface atual (2026-10-15)
 
-Janela compartilhada por painel e acervo, até 1120 px: identificação no topo, tribunais em lista
-única com nome e preço, total/quantidade/ação no rodapé fixo. O corpo do modal rola; a lista de
-tribunais não tem rolagem própria. Campos de cadastro continuam condicionais.
+Entrada inline na home com reconhecimento de CPF/CNPJ/CNJ. CPF/CNPJ abre diretamente a revisão
+lateral de 580 px, compartilhada com o acervo e ocupando a tela no celular: identificação no
+topo, fontes/graus em lista única, seleção e preço efetivo no rodapé fixo. Só o corpo rola.
+Os números representam fontes/graus, sem tratá-los como tribunais distintos. O acervo mantém a
+busca única anterior para entrada e OAB. Histórico de buscas vem dos lotes reais da conta.
+Cadastro e finalidade continuam condicionais; CPF/CNPJ não ativa monitoramento. CNJ usa outro
+drawer, com pasta obrigatória, frequência e aceite explícito de busca e monitoramento.
+
 A lista segue a sigla do tribunal em ordem natural e o grau (1º antes do 2º), mantendo cada
 tribunal junto. TJs ficam em ordem alfabética, seguidos dos TRFs por região. A ordem usa metadados
 da fonte, não a posição no catálogo nem o texto do nome comercial.
@@ -284,3 +289,5 @@ processo avulso).
 
 Verificação de interface: screenshots (listagem recortada, barra de lote com 2 selecionados, modal
 de busca) e harness dirigido por eventos cobrindo os 6 estados do modal e a máscara CNJ.
+
+Log 15/10/2026 — Redesign de entrada/revisão e resultados parciais entregue; seleção e preço preservados, validação e ressalvas no [README](README.md#redesign-da-busca--entregue-em-15102026).

@@ -21,6 +21,11 @@
         'tab' => $bannerTab ?? null,
     ]) : [];
 @endphp
+@if(($bannerVisivel ?? false) && ! empty($bannerIds))
+    <nav class="processos-trilha" aria-label="Etapas da busca do processo">
+        <span><b aria-hidden="true">✓</b> Busca</span><span><b aria-hidden="true">✓</b> Revisão</span><span aria-current="step"><b>3</b> Resultados</span>
+    </nav>
+@endif
 <x-progresso-card
     prefixo="banner-progresso"
     :titulo="$bannerTitulo ?? 'Consultando o tribunal…'"

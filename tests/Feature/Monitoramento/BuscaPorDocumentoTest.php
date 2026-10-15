@@ -406,7 +406,7 @@ test('a lista de tribunais tem o comando de marcar e desmarcar todos', function 
     $this->actingAs($this->user)->get('/app/processos')
         ->assertOk()
         ->assertSee('id="check-todas-fontes"', false)
-        ->assertSee('Todos os tribunais')
+        ->assertSee('Todas as fontes compatíveis')
         ->assertSee('id="contagem-fontes"', false);
 });
 
@@ -496,12 +496,12 @@ test('o status da busca so responde ao dono do lote', function () {
     $this->actingAs($outro)->getJson('/app/processos/busca/'.$lote->id.'/status')->assertNotFound();
 });
 
-test('o status conta os processos da parte e diz que o lote ainda roda', function () {
+test('o status conta o recorte da consulta e nao o acervo anterior da parte', function () {
     $cliente = Cliente::create([
         'user_id' => $this->user->id, 'documento' => '02558157000162',
         'razao_social' => 'Vivo', 'ativo' => true,
     ]);
-    processoNoAcervo($this->user, '00419136220068260224', ['cliente_id' => $cliente->id]);
+    $processo = processoNoAcervo($this->user, '00419136220068260224', ['cliente_id' => $cliente->id]);
 
     $lote = ConsultaLote::create([
         'user_id' => $this->user->id,
@@ -515,5 +515,9 @@ test('o status conta os processos da parte e diz que o lote ainda roda', functio
     $this->actingAs($this->user)
         ->getJson('/app/processos/busca/'.$lote->id.'/status'.'?alvo=cliente:'.$cliente->id)
         ->assertOk()
-        ->assertJson(['concluido' => false, 'encontrados' => 1]);
+        ->assertJson(['concluido' => false, 'encontrados' => 0]);
+
+    $processo->update(['ultima_vez_visto_em' => now()]);
+    $this->getJson('/app/processos/busca/'.$lote->id.'/status?alvo=cliente:'.$cliente->id)
+        ->assertOk()->assertJson(['concluido' => false, 'encontrados' => 1]);
 });

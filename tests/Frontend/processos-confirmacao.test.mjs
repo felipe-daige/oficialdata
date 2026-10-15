@@ -10,7 +10,7 @@ function tela(previa, ativacao = { ok: true, processo_id: 2712 }) {
     function elemento() {
         return { dataset: {}, textContent: '', disabled: false, style: {}, listeners: {},
             addEventListener(tipo, fn) { this.listeners[tipo] = fn; }, focus() {},
-            querySelector: () => null, classList: { remove() {} } };
+            querySelector: () => null, closest: () => null, classList: { remove() {} } };
     }
     const page = elemento();
     elementos.set('processos-page', page);

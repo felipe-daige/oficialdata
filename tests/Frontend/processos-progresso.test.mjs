@@ -20,7 +20,8 @@ async function abrirDetalhe(respostas, emConsulta = true, memoria = new Map()) {
         document: {
             readyState: 'complete',
             getElementById: (id) => id === 'processos-page' ? page : null,
-            querySelector: () => card,
+            querySelector: (s) => s === '[data-processos-timeline]' ? null : card,
+            querySelectorAll: () => [],
             addEventListener() {},
             body: { contains: () => true },
         },
@@ -134,7 +135,8 @@ async function abrirBusca(respostas) {
         document: {
             readyState: 'complete',
             getElementById: (id) => id === 'processos-page' ? page : null,
-            querySelector: () => card,
+            querySelector: (s) => s === '[data-processos-timeline]' ? null : card,
+            querySelectorAll: () => [],
             addEventListener() {},
             body: { contains: () => true },
         },

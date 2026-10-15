@@ -2,6 +2,7 @@
     // Fontes de busca por documento habilitadas. Vazio esconde o botão do meio — e aí a cobertura
     // toma a linha inteira do celular, senão sobra uma célula vazia ao lado dela.
     'fontesBusca' => [],
+    'inline' => false,
     // Quais ações a tela oferece. A vigilância não cadastra processo (ela assina PARTE), então
     // entra só com a cobertura — e a mesma fileira serve as três telas sem cópia de markup.
     'busca' => true,
@@ -35,6 +36,7 @@
 
      Os ids (`btn-buscar-documento`, `btn-novo-processo`) são o contrato com o JS das duas telas,
      que liga os handlers por `getElementById` — não renomear sem procurar os dois lados. --}}
+@if(! $inline)
 <div {{ $attributes->merge(['class' => 'w-full sm:w-auto mt-3 sm:mt-0 grid grid-cols-2 gap-2 sm:flex sm:items-center']) }}>
     {{-- Sem o botão de busca sobra uma célula vazia ao lado: aí a cobertura toma a linha. --}}
     {{-- `acao` vazia deixa o componente cair no toggler genérico dele (o painel e o acervo); a
@@ -69,7 +71,16 @@
     @endif
 </div>
 
-@if($temBuscaUnica)
+@endif
+
+@if($inline)
+    <div hidden aria-hidden="true">
+        @if($temBusca)<button type="button" id="btn-buscar-documento" hidden tabindex="-1">Buscar por CPF/CNPJ</button>@endif
+        @if($monitorar)<button type="button" id="btn-novo-processo" hidden tabindex="-1">Buscar por número CNJ</button>@endif
+    </div>
+@endif
+
+@if($temBuscaUnica && ! $inline)
     <x-modal-painel id="modal-buscar-processos" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}"
                     titulo="Buscar processos"
                     subtitulo="Digite o número do processo, um CPF/CNPJ ou a OAB do advogado."
@@ -103,5 +114,7 @@
             </div>
         </x-slot:rodape>
     </x-modal-painel>
+@endif
+@if($temBuscaUnica)
     <script src="/js/busca-processos.js?v={{ filemtime(public_path('js/busca-processos.js')) }}" data-spa-init="iniciarBuscaProcessos"></script>
 @endif

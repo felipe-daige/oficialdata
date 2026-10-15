@@ -224,6 +224,9 @@
     </div>
 
     <div class="processo-previa__rodape">
+        @if($mostrarRelatorioBusca ?? false)
+            <a href="{{ route('app.processos.relatorio', ['id' => $p->id]) }}">Gerar relatório (PDF)</a>
+        @endif
         <a href="{{ route('app.processos.show', $p->id) }}" data-link>Abrir processo →</a>
     </div>
 </article>

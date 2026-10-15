@@ -1,9 +1,51 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-15
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Redesign da busca — entregue em 15/10/2026
+
+**Estado vigente: implementado e validado.** Esta seção substitui o estado de preparação do
+handoff abaixo. A feature geral continua `em-andamento` pelas demais frentes do produto.
+
+- [x] Busca inline “CPF, CNPJ ou número CNJ”, reconhecimento automático e cobertura; quatro
+  atalhos com destinos reais. Buscas recentes vêm dos lotes processuais da conta no banco.
+- [x] Revisão em drawer de 580 px, ocupando a tela no celular, com foco contido, Escape e retorno
+  ao controle de origem. CPF/CNPJ conserva cadastro, finalidade, exclusões, compatibilidade e
+  preço efetivo; CNJ conserva pasta obrigatória, frequência e aceite “Buscar e monitorar”.
+- [x] Progresso por chave, a partir da execução e dos resultados persistidos do lote: aguardando,
+  consultando, resposta recebida, vazio, parcial, erro, indisponível e sem atualização. Término
+  e resposta bem-sucedida têm contadores distintos; encerramento não pinta todas as fontes de verde.
+- [x] Resultados parciais autenticados em `?fragmento=processos`; status traz versão do recorte.
+  Atualiza só a lista quando muda, conservando seleção, foco e paginação. A relação normalizada
+  de CNJs prova o vínculo com o lote, inclusive processos conhecidos; sem relação suficiente,
+  mantém a janela do lote/expansões e informa a limitação de buscas simultâneas.
+- [x] Linha de base CNJ mantém desfecho explícito e recarga protegida, inclusive sem movimentos;
+  leitura cancelada ao sair via SPA, reentrada inicializada e falhas de sessão legíveis.
+- [x] Regressões, build e revisão Chromium em 1440/1024/390/320 px, claro/escuro; entrada,
+  drawers, parcial/final, falha parcial, sessão expirada e linha de base CNJ. Rede interceptada,
+  fixtures em transação revertida no `oficialdata_test`, nenhuma consulta paga.
+
+**Artefatos:** `ResultadoBuscaProcessos`, extensão somente de leitura do `ProcessosController`,
+`processos-redesign.css`, `_progresso-busca`, `_resultados-busca` e ajustes locais nos JS existentes.
+Relatório individual usa a rota PDF existente; seleção múltipla, comprovante/retry e expansão
+paga continuam nos caminhos do produto.
+
+**Validação reproduzível:** `tests/Feature/Monitoramento/RedesignProcessosTest.php` e os arquivos
+de regressão listados no handoff; quatro arquivos Node de busca/seleção/progresso/confirmação;
+`tests/Frontend/processos-redesign.test.mjs` (Playwright em `video/node_modules/playwright`).
+Capturas e relatório: `assets-privados/processos-redesign-20261015/validacao.json`.
+A rodada PHP de 108 cenários teve 107 aprovados e uma divergência já presente na baseline:
+`BuscaPorDocumentoTest`, “só a parte processual”: abatimento esperado R$ 1,00, atual R$ 3,90.
+O redesign não altera esse contrato comercial. A revisão de aparência usa respostas sintéticas;
+a disponibilidade e o tempo de resposta dos tribunais não foram homologados nesta tarefa.
+
+Log 15/10/2026 — Híbrido 1+4 implementado: entrada, revisão lateral, progresso persistido e
+resultados parciais; cobrança preservada, validação funcional/visual registrada no diretório acima.
+
+
 
 ## Atualização vigente — 09/10/2026
 

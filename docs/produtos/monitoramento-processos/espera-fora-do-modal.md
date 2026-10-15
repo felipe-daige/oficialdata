@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-17
+atualizado: 2026-10-15
 owner: OficialData
 tags: [produtos, monitoramento-processos, espera-fora-do-modal]
 ---
@@ -13,6 +13,31 @@ tags: [produtos, monitoramento-processos, espera-fora-do-modal]
 > entregue 2026-09-05**; **F10 (a busca ganha tela reservada) entregue 2026-09-06**
 > **Tela:** `/app/processos`, `/app/processos/{id}`
 > **Spec-mãe:** [`README.md`](README.md) · irmã: [`busca-por-documento.md`](busca-por-documento.md)
+
+## Estado vigente — 15/10/2026
+
+A busca por documento atualiza uma timeline por fonte/grau e mostra processos parciais na própria
+tela, antes de o último órgão responder. `ResultadoBuscaProcessos` lê os resultados e a execução
+persistidos; a posição no job não prova sucesso. Conclusão sem processos, parcial, falha,
+indisponibilidade e ausência de atualização são estados distintos.
+
+`statusBusca.encontrados` agora conta o recorte da busca, inclusive processos já conhecidos que
+ela devolveu; não é delta nem total do acervo da parte. A lista usa os CNJs da relação normalizada
+quando suficientes. Resultados antigos/truncados mantêm a janela do lote e de suas expansões,
+com aviso de possível sobreposição de consultas simultâneas. A relação exata continua disponível
+mesmo se outra busca atualizar depois o carimbo `ultima_vez_visto_em`.
+
+O poll usa versão do recorte e `?fragmento=processos`, separado da navegação SPA em HTML; conserva
+seleção/foco/rolagem e página. Sem mudança, não busca HTML novamente. Ao sair cancela timers e
+leituras; ao voltar inicializa o nó recuperado do histórico. HTTP 401/403/404 e falha de rede têm
+saída legível. O desfecho da busca não exige reload; o CNJ mantém desfecho explícito e proteção
+contra recargas repetidas, incluindo sucesso sem movimentação. Não há consulta externa no poll.
+
+As seções F1–F10 abaixo registram o histórico anterior e não definem mais a interface vigente.
+Validação/capturas/limites: [redesign entregue](README.md#redesign-da-busca--entregue-em-15102026).
+
+Log 15/10/2026 — Timeline e fragmentos parciais entregues; reentrada SPA, estados e contagem
+validados com banco isolado e navegador sem acesso às origens.
 
 ## Problema
 
