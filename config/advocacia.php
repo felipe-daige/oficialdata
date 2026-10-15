@@ -463,6 +463,17 @@ $fontesPublicasValidadas = [
      */
     'tjmt_processos',
     /*
+     * TJMT — certidões online do SEC, 2026-10-15: cível e criminal de 1º e 2º grau e as duas para
+     * fins eleitorais, PF, grátis na origem. Prova técnica com as seis emitidas e conferidas em
+     * docs/provedores/tjmt/smokes.md. Vendem só a admin enquanto estiverem em `fontes_janela_admin`.
+     */
+    'certidao_tjmt_civel',
+    'certidao_tjmt_criminal',
+    'certidao_tjmt_civel_2g',
+    'certidao_tjmt_criminal_2g',
+    'certidao_tjmt_eleitoral_1g',
+    'certidao_tjmt_eleitoral_2g',
+    /*
      * TJDFT pela consulta pública do PJe **2.x** — 2026-09-19. Fecha a praça DF na pesquisa
      * processual, que até aqui só tinha certidão de distribuição.
      *
@@ -1562,6 +1573,15 @@ return [
             // tooltip: as CRIMINAIS só acusam condenação TRANSITADA EM JULGADO, a CÍVEL e a
             // FALÊNCIA só listam processos ATIVOS, e a "positiva" de 2º grau é ENCAMINHAMENTO ao
             // SECOMGE (sai INDETERMINADO, nunca Positiva em vermelho).
+            //
+            // 🟡 TJMT/SEC (2026-10-15): as seis certidões online, provadas pelo provider em produção;
+            // saem daqui depois da prova pelo produto (lote com PDF arquivado) e do OK do dono.
+            'certidao_tjmt_civel',
+            'certidao_tjmt_criminal',
+            'certidao_tjmt_civel_2g',
+            'certidao_tjmt_criminal_2g',
+            'certidao_tjmt_eleitoral_1g',
+            'certidao_tjmt_eleitoral_2g',
         ],
         [
             // 🟡 2026-09-22: os 4 modelos do TJMS que faltavam (criminal, falência, crime militar,
