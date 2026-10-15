@@ -5,6 +5,9 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Processos: refinamento da prévia e campo automático](produtos/monitoramento-processos/README.md#refinamento-visual-e-campo-automático--15102026): painel compacto, cartões por classe/CNJ, progresso recolhível e máscara CPF/CNPJ/CNJ/OAB; regressões e revisão claro/escuro registradas.
+
+
 - [x] 2026-10-15 — [ONR](provedores/onr/README.md): duplicata de município com mesmo código corrigida na imagem `onr-z`; 207 testes e confirmação real sem emissão, assinante avisado pelo WhatsApp.
 
 - [x] 2026-10-15 — [Histórico de consultas](produtos/admin/README.md#trilha-de-consultas-por-usuário): pedido assistido #971 identificado como Suporte no cliente/admin; cobrança e documento preservados.

@@ -1,7 +1,7 @@
 /**
- * Botão único "Buscar processos" — um campo que reconhece o que foi digitado e segue para o fluxo
- * que já existe. Não é um segundo caminho de cobrança: número CNJ e CPF/CNPJ abrem os MESMOS modais
- * de sempre (`processos.js`), só que já preenchidos; OAB leva ao monitoramento por OAB (`/app/oab`).
+ * Campo automático na home e busca única no acervo: reconhece e formata sem truncar, abrindo
+ * a revisão CNJ ou CPF/CNPJ já preenchida. Reutiliza os mesmos fluxos de cadastro/cobrança de
+ * processos.js; OAB segue para o acompanhamento existente em /app/oab, sob o gate atual.
  *
  * Spec: docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §Busca única.
  * Os botões antigos (`btn-novo-processo`, `btn-buscar-documento`) continuam no DOM, ocultos: é por
@@ -46,6 +46,35 @@
     }
 
     function $(id) { return document.getElementById(id); }
+
+    /** Formata sem truncar e sem impor CPF/CNPJ a um CNJ ainda incompleto. */
+    function formatar(bruto) {
+        var texto = String(bruto || '');
+        var reconhecido = reconhecer(texto);
+        var limpo = texto.trim().toUpperCase().replace(/[^0-9A-Z]/g, '');
+        if (reconhecido?.tipo === 'oab') {
+            var oab = limpo.replace(/^OAB/, '');
+            var m = oab.match(/^([A-Z]{2})(\d{1,7})$/) || oab.match(/^(\d{1,7})([A-Z]{2})$/);
+            return /^\d/.test(m[1]) ? m[1] + '/' + m[2] : m[1] + ' ' + m[2];
+        }
+        if (reconhecido?.tipo === 'cpf') return limpo.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+        if (reconhecido?.tipo === 'cnpj') return limpo.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5');
+        if (/^\d{15,20}$/.test(limpo)) {
+            var grupos = [[0, 7, ''], [7, 9, '-'], [9, 13, '.'], [13, 14, '.'], [14, 16, '.'], [16, 20, '.']];
+            return grupos.map(function (g) { var trecho = limpo.slice(g[0], g[1]); return trecho ? g[2] + trecho : ''; }).join('');
+        }
+        // 12/13 posições podem ser continuação de CPF/CNPJ ou CNJ: conservar os caracteres.
+        if (/^[\d.\-/\s]+$/.test(texto) && /^\d{1,14}$/.test(limpo)) return limpo;
+        return texto;
+    }
+
+    function posicaoDepoisDe(texto, quantidade) {
+        if (quantidade <= 0) return 0;
+        for (var i = 0, vistos = 0; i < texto.length; i++) {
+            if (/[0-9A-Za-z]/.test(texto[i]) && ++vistos === quantidade) return i + 1;
+        }
+        return texto.length;
+    }
 
     function painel(id, abrir) {
         if (typeof window.modalPainel === 'function') window.modalPainel(id, abrir);
@@ -94,9 +123,22 @@
         campo.dataset.buscaBound = '1';
 
         var atual = null;
+        var compondo = false;
 
         function atualizar() {
+            if (compondo) return;
+            var anterior = campo.value;
+            var inicio = campo.selectionStart ?? anterior.length;
+            var fim = campo.selectionEnd ?? inicio;
+            var antesInicio = (anterior.slice(0, inicio).match(/[0-9A-Za-z]/g) || []).length;
+            var antesFim = (anterior.slice(0, fim).match(/[0-9A-Za-z]/g) || []).length;
+            var formatado = formatar(anterior);
+            if (formatado !== anterior) {
+                campo.value = formatado;
+                if (campo.setSelectionRange) campo.setSelectionRange(posicaoDepoisDe(formatado, antesInicio), posicaoDepoisDe(formatado, antesFim));
+            }
             atual = reconhecer(campo.value);
+            campo.dataset.tipoReconhecido = atual?.tipo || '';
             var indisponivel = atual && (atual.tipo === 'cpf' || atual.tipo === 'cnpj') && !$('btn-buscar-documento');
             // Monitoramento por OAB em janela fechada (`App\Support\MonitoramentoOab`): reconhece, avisa, não segue.
             var modal = $('modal-buscar-processos') || document.querySelector('.processos-busca');
@@ -120,11 +162,25 @@
             if (campo.focus) campo.focus();
         });
         campo.addEventListener('input', atualizar);
+        campo.addEventListener('compositionstart', function () { compondo = true; continuar.disabled = true; });
+        campo.addEventListener('compositionend', function () { compondo = false; atualizar(); });
         campo.addEventListener('keydown', function (e) {
+            if (compondo || e.isComposing) return;
+            var pos = campo.selectionStart;
+            if (e.key === 'Backspace' && !e.ctrlKey && !e.metaKey && pos > 0 && pos === campo.selectionEnd && /[.\-/\s]/.test(campo.value[pos - 1])) {
+                var alvo = pos;
+                while (alvo > 0 && !/[0-9A-Za-z]/.test(campo.value[alvo - 1])) alvo--;
+                if (alvo > 0) {
+                    e.preventDefault();
+                    campo.value = campo.value.slice(0, alvo - 1) + campo.value.slice(pos);
+                    campo.setSelectionRange(alvo - 1, alvo - 1);
+                    atualizar();
+                }
+            }
             if (e.key === 'Enter' && !continuar.disabled) { e.preventDefault(); continuar.click(); }
         });
         continuar.addEventListener('click', function () {
-            if (!atual) return;
+            if (!atual || compondo || continuar.disabled) return;
             if (atual.tipo === 'cnj') return seguirPara('btn-novo-processo', 'input-numero-processo', campo.value.trim());
             if (atual.tipo === 'cpf' || atual.tipo === 'cnpj') return seguirPara('btn-buscar-documento', 'input-documento-busca', campo.value.trim());
             if (atual.tipo === 'oab') return acompanharOab(atual, continuar);
@@ -132,7 +188,7 @@
         atualizar();
     }
 
-    window.BuscaProcessos = { reconhecer: reconhecer };
+    window.BuscaProcessos = { reconhecer: reconhecer, formatar: formatar };
     window.iniciarBuscaProcessos = iniciarBuscaProcessos;
     iniciarBuscaProcessos();
 })();

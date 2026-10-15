@@ -77,3 +77,69 @@
 #processos-page>[data-progresso-card]:not([data-processos-timeline]){border-radius:12px;background:var(--ui-surface)}
 #processos-page>[data-progresso-card]:not([data-processos-timeline])>.bg-white{padding:22px 24px}
 #processos-page #banner-progresso-titulo{font-size:18px;line-height:1.4}
+
+/* Refinamento aprovado: a rotina ocupa a primeira dobra e as respostas ficam mais diretas. */
+.processos-painel .processos-entrada{padding:16px 0 18px}
+.processos-painel .processos-sobretitulo{display:none}
+.processos-painel .processos-entrada h1{font-size:clamp(24px,2.3vw,30px);margin-bottom:20px}
+.processos-painel .processos-atalhos{gap:12px;margin-bottom:20px}
+.processos-painel .processos-atalhos a{align-items:flex-start;text-align:left;min-height:108px;padding:16px 18px;gap:5px;position:relative}
+.processos-painel .processos-atalhos svg{width:24px;height:24px;margin-bottom:6px}
+.processos-painel .processos-atalhos a::after{content:'›';position:absolute;right:16px;top:18px;font-size:22px;color:var(--ui-action)}
+.processos-painel .processos-resumo{margin-bottom:12px}
+.processos-painel .processos-atencao,.processos-painel #processos-monitoramentos{border-radius:10px}
+.processos-painel #processos-monitoramentos>div:first-child{padding:14px 18px}
+.processos-painel .processos-recentes{margin:18px 0}
+.processos-painel .processos-recentes h2{padding:14px 18px;font-size:16px}
+.processos-painel .processos-recentes>a{padding:12px 18px}
+.processos-timeline[data-fontes-expandido="false"] [data-fonte-recolhida="1"]{display:none}
+.processos-timeline__expandir{min-height:44px;width:100%;font-size:14px;color:var(--ui-action);border-top:1px solid var(--ui-border);margin-top:8px;text-align:center}
+.processos-timeline li{padding:10px 0}
+.processos-timeline li small{max-width:48ch}
+.processos-timeline__aviso{margin-top:8px}
+.processos-timeline__resumo{margin:10px 0}
+.processos-timeline[data-fontes-expandido="false"] li small{display:none}
+/* Indicação de rolagem junto ao rodapé, fora do conteúdo. */
+[data-processos-drawer] .mp-rolar-ancora{display:none!important}
+[data-processos-drawer] .mp-rodape{position:relative}
+[data-processos-drawer] .mp-rodape::before{content:'Role para revisar os próximos campos ↓';display:none;padding-bottom:8px;font-size:14px;line-height:1.4;color:var(--ui-text-muted)}
+.processo-previa--foco{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 20px;padding:18px!important}
+.processo-previa--foco>div:first-child{grid-column:1/9;grid-row:1;min-width:0}
+.processo-previa--foco>div:first-child>.flex-1{display:flex;flex-direction:column}
+.processo-previa--foco .processo-previa__cabecalho{order:0;margin:0}
+.processo-previa--foco .processo-previa__cabecalho a{color:var(--ui-text)!important;font-weight:650}
+.processo-previa--foco .processo-previa__numero{order:1;margin-top:4px}
+.processo-previa--foco .processo-previa__partes{order:2;font-size:16px;line-height:1.5;margin-top:6px;overflow-wrap:anywhere}
+.processo-previa--foco .processo-previa__assunto{order:3;margin-top:6px;font-size:14px}
+.processo-previa--foco .processo-previa__movimentacao,.processo-previa--foco .processo-previa__sem-movimento{grid-column:9/-1;grid-row:1;margin:0;padding:0 0 0 18px;border:0;border-left:1px solid var(--ui-border);background:transparent;align-self:start}
+.processo-previa--foco .processo-previa__movimento-topo{flex-wrap:wrap;gap:4px 12px}
+.processo-previa--foco .processo-previa__movimentacao .processo-previa__texto{font-size:16px;line-height:1.5}
+.processo-previa--foco .processo-previa__acervo{grid-column:1/4;grid-row:2;font-size:14px;color:var(--ui-text-muted);margin-top:0}
+.processo-previa--foco .processo-previa__acervo summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--ui-action)}
+.processo-previa--foco .processo-previa__acervo summary::before{content:'+';margin-right:8px}
+.processo-previa--foco .processo-previa__acervo[open] summary::before{content:'−'}
+.processo-previa--foco .processo-previa__pasta{font-size:14px;margin-bottom:10px;overflow-wrap:anywhere}
+.processo-previa--foco .processo-previa__rodape{grid-column:4/-1;grid-row:2;align-self:start;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px 18px;margin-top:0}
+.processo-previa--foco .processo-previa__rodape a{min-height:44px;display:inline-flex;align-items:center}
+.processo-previa--foco .processo-previa__rodape a:last-child{order:-1;background:var(--ui-action-solido);color:white;border-radius:6px;padding:8px 14px}
+.processo-previa--foco .processo-previa__rodape [data-monitorar]{min-height:44px;background:var(--ui-surface)!important;color:var(--ui-action)!important;border:1px solid var(--ui-border);padding:8px 12px}
+.processo-previa--foco .processo-previa__rodape a:last-child:hover{opacity:.9}
+.processo-previa--foco>.mt-2\.5{grid-column:1/-1}
+@media(max-width:767px){
+ .processo-previa--foco{grid-template-columns:minmax(0,1fr);gap:10px;padding:14px!important}
+ .processo-previa--foco .processo-previa__movimentacao,.processo-previa--foco .processo-previa__sem-movimento{grid-column:1;grid-row:auto;border-left:0;border-top:1px solid var(--ui-border);padding:12px 0 0}
+ .processo-previa--foco .processo-previa__rodape{justify-content:flex-start;gap:8px 14px}
+ .processo-previa--foco .processo-previa__rodape [data-monitorar]{white-space:normal;text-align:left}
+ .processos-painel .processos-atalhos a{padding:14px 12px;min-height:110px}
+ .processos-timeline li{grid-template-columns:minmax(0,1fr);gap:4px;padding:8px 0}
+ .processos-timeline__estado{padding:2px 6px}
+}
+
+[data-processos-drawer]:has(.mp-rolar-ancora--ativo) .mp-rodape::before{display:block}
+#processos-page .processos-busca input:focus-visible{outline:0}
+.processo-previa--foco .processo-previa__movimentacao{border-left-color:var(--ui-border)!important}
+@media(max-width:899px){
+ .processo-previa--foco{grid-template-columns:minmax(0,1fr);gap:10px}
+ .processo-previa--foco>div:first-child,.processo-previa--foco .processo-previa__movimentacao,.processo-previa--foco .processo-previa__sem-movimento,.processo-previa--foco .processo-previa__acervo,.processo-previa--foco .processo-previa__rodape{grid-column:1;grid-row:auto}
+ .processo-previa--foco .processo-previa__movimentacao,.processo-previa--foco .processo-previa__sem-movimento{border-left:0;border-top:1px solid var(--ui-border);padding:12px 0 0}
+}

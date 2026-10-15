@@ -193,6 +193,14 @@
             if (document.body?.style) devolverScrollDoCorpo();
         };
         observador?.observe(document.body, { childList: true, subtree: true });
+        var fontesToggle = page.querySelector('[data-processos-fontes-toggle]');
+        fontesToggle?.addEventListener('click', function () {
+            var timeline = fontesToggle.closest('[data-processos-timeline]');
+            var expandido = timeline.dataset.fontesExpandido !== 'true';
+            timeline.dataset.fontesExpandido = String(expandido);
+            fontesToggle.setAttribute('aria-expanded', String(expandido));
+            fontesToggle.textContent = expandido ? 'Recolher fontes ↑' : 'Ver todas as fontes (' + timeline.querySelectorAll('[data-processos-fonte]').length + ') ↓';
+        });
         page.querySelectorAll?.('[data-processos-ancora]').forEach(function (a) {
             a.addEventListener('click', function (e) {
                 var destino = document.getElementById(a.getAttribute('href').slice(1));
@@ -1406,9 +1414,11 @@
             card.querySelector('[data-processos-contagem]').textContent = encerradas + ' de ' + fontes.length + ' fontes/graus encerrados · ' + sucessos + ' com resposta';
             var barra = card.querySelector('progress');
             barra.max = Math.max(1, fontes.length); barra.value = encerradas;
+            var esperasVisiveis = 0;
             fontes.forEach(function (f) {
                 var linha = Array.from(card.querySelectorAll('[data-processos-fonte]')).find(function (l) { return l.dataset.processosFonte === f.chave; });
                 if (!linha) return;
+                linha.dataset.fonteRecolhida = ['concluida', 'vazio'].includes(f.estado) || (f.estado === 'aguardando' && ++esperasVisiveis > 1) ? '1' : '0';
                 var estado = linha.querySelector('.processos-timeline__estado');
                 estado.textContent = f.rotulo + (f.quantidade === null || f.quantidade === undefined ? '' : ' · ' + f.quantidade + (f.quantidade === 1 ? ' processo' : ' processos'));
                 var cor = ['concluida', 'vazio'].includes(f.estado) ? 'green' : ['erro', 'indisponivel', 'parcial', 'sem_atualizacao'].includes(f.estado) ? 'amber' : 'action';
@@ -1420,7 +1430,9 @@
                 ? (d.erro ? 'A busca foi interrompida. Confira o comprovante e as opções de nova tentativa.' : 'Busca encerrada. Confira os estados de cada fonte; uma falha não comprova ausência de processos.')
                 : (d.progresso?.aviso_lento || (d.decorrido_segundos > 240 ? 'A busca continua em segundo plano. Você pode retomar esta página nas buscas recentes.' : 'Você pode abrir os processos disponíveis enquanto a busca continua.'));
             var detalhe = card.querySelector('#banner-progresso-detalhe');
-            detalhe.textContent = d.encontrados + (d.encontrados === 1 ? ' processo disponível' : ' processos disponíveis') + ' neste recorte' + (d.vinculo_exato ? '.' : ' pela janela da consulta.');
+            var semResposta = fontes.filter(function (f) { return ['erro', 'indisponivel', 'sem_atualizacao'].includes(f.estado); }).length;
+            detalhe.textContent = d.encontrados + (d.encontrados === 1 ? ' processo disponível' : ' processos disponíveis') + ' · ' + sucessos + (sucessos === 1 ? ' fonte respondeu' : ' fontes responderam')
+                + (semResposta ? ' · ' + semResposta + ' sem resposta' : '') + (d.vinculo_exato ? '' : ' · recorte pela janela da consulta');
         }
 
         async function atualizarLista(d) {

@@ -3,6 +3,7 @@
     // Prazos e teor de movimentações travadas mantêm a mesma regra da tela do processo.
     $ocultarParte = $ocultarParte ?? false;
     $compacto = $compacto ?? false;
+    $leituraFoco = $leituraFoco ?? false;
     $mostrarArea = $mostrarArea ?? false;
     $mostrarGrau = $mostrarGrau ?? false;
     $prazo = $prazo ?? null;
@@ -27,6 +28,10 @@
     $subtitulo = ($temParte || $partesResumo !== '')
         ? trim(($p->classe ?: 'Classe não informada').($p->assunto ? ' · '.$p->assunto : ''))
         : trim((string) $p->assunto);
+    if ($leituraFoco) {
+        $titulo = $p->classe ?: 'Classe não informada';
+        $subtitulo = trim((string) $p->assunto);
+    }
     $metaContexto = collect([
             $mostrarArea ? $p->area : null,
             $foro,
@@ -50,9 +55,10 @@
         && $p->ultima_verificacao_em?->toDateString() !== $verificadoRef->toDateString();
 @endphp
 
-<article class="processo-previa {{ $compacto ? 'processo-previa--compacta' : '' }}" aria-label="Processo {{ $p->numero_formatado ?: $p->numero_cnj }}">
+<article class="processo-previa {{ $compacto ? 'processo-previa--compacta' : '' }} {{ $leituraFoco ? 'processo-previa--foco' : '' }}" aria-label="Processo {{ $p->numero_formatado ?: $p->numero_cnj }}">
     <div class="flex items-start gap-2.5">
 
+        @if(! $leituraFoco || ! $p->monitorado)
         <span class="shrink-0 mt-1" style="width:18px; display:inline-block">
             @if(! $p->monitorado)
                 <input type="checkbox" class="cursor-pointer block"
@@ -65,9 +71,11 @@
                        aria-label="Selecionar {{ $p->numero_formatado ?: $p->numero_cnj }}">
             @endif
         </span>
+        @endif
 
         <div class="min-w-0 flex-1">
 
+            @if(! $leituraFoco || ! $cadastroVinculado)
             <div class="processo-previa__vinculo">
                 @if($cadastroVinculado)
                     <span>{{ $p->cliente ? 'Cliente vinculado' : 'Participante vinculado' }}</span>
@@ -77,6 +85,7 @@
                     <button type="button" data-vincular-parte="{{ $p->id }}">Vincular</button>
                 @endif
             </div>
+            @endif
             <div class="processo-previa__cabecalho">
                 <div class="min-w-0 flex-1">
 
@@ -141,9 +150,9 @@
 
                 <div class="shrink-0 flex items-center gap-2">
 
-                    @if(! $p->monitorado)
+                    @if(! $p->monitorado && ! $leituraFoco)
                         <x-processos.botao-monitorar :numero="$p->numero_cnj" :grau="$p->grau" />
-                    @elseif(! $ocultarMonitorado && ! $p->monitoramento_pausado_motivo)
+                    @elseif($p->monitorado && ! $ocultarMonitorado && ! $p->monitoramento_pausado_motivo)
                         <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold"
                               style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); border: 1px solid var(--ui-tint-green-border)">
                             <span class="rounded-full" aria-hidden="true"
@@ -170,6 +179,9 @@
                     <span>{{ (int) $p->grau }}º grau</span>
                 @endif
             </div>
+            @if($leituraFoco)
+                <p class="processo-previa__partes">{{ $partesResumo ?: ($temParte ? $nomeParte : 'Partes não informadas pela fonte') }}</p>
+            @endif
             @if($verificadoDiverge && ! $compacto)
                 <p class="text-sm text-gray-500 mt-0.5 font-mono">
                     Verificado em {{ $p->ultima_verificacao_em?->format('d/m/Y H:i') ?? '—' }}
@@ -210,6 +222,13 @@
     @else
         <p class="processo-previa__sem-movimento">Nenhuma movimentação disponível no acervo.</p>
     @endif
+    @if($leituraFoco)
+        <details class="processo-previa__acervo">
+            <summary>Dados do acervo</summary>
+            @if($cadastroVinculado)
+                <p class="processo-previa__pasta">Pasta: {{ $nomeVinculado ?: 'Cadastro #'.$cadastroVinculado->id }}</p>
+            @endif
+    @endif
     <div class="processo-previa__dados" @if(! $compacto && $metaContexto !== '') title="{{ $metaContexto }}" @endif>
         <div><span>Foro / vara</span><p>{{ $p->foro ?: 'Foro não informado' }}</p>@if($p->vara)<p>{{ $p->vara }}</p>@endif</div>
         @if($p->valor_acao !== null)
@@ -223,7 +242,12 @@
         @endif
     </div>
 
+    @if($leituraFoco)</details>@endif
+
     <div class="processo-previa__rodape">
+        @if($leituraFoco && ! $p->monitorado)
+            <x-processos.botao-monitorar :numero="$p->numero_cnj" :grau="$p->grau" />
+        @endif
         @if($mostrarRelatorioBusca ?? false)
             <a href="{{ route('app.processos.relatorio', ['id' => $p->id]) }}">Gerar relatório (PDF)</a>
         @endif

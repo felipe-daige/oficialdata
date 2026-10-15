@@ -51,17 +51,17 @@
 @endphp
 
 <div class="min-h-screen bg-gray-100">
-<div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" id="processos-page">
+    <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 processos-painel" id="processos-page">
 
 
     <section class="processos-entrada" aria-labelledby="processos-titulo">
         <p class="processos-sobretitulo">PROCESSOS</p>
         <h1 id="processos-titulo">Qual processo você quer encontrar?</h1>
         <div class="processos-busca" data-oab-liberado="{{ \App\Support\MonitoramentoOab::liberado() ? '1' : '0' }}">
-            <label class="sr-only" for="input-buscar-processos">CPF, CNPJ ou número CNJ</label>
+            <label class="sr-only" for="input-buscar-processos">CPF, CNPJ, CNJ ou OAB</label>
             <div class="processos-busca__campo">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-                <input id="input-buscar-processos" type="text" autocomplete="off" placeholder="CPF, CNPJ ou número CNJ" aria-describedby="reconhecido-buscar-processos">
+                <input id="input-buscar-processos" type="text" autocomplete="off" placeholder="CPF, CNPJ, CNJ ou OAB" aria-describedby="reconhecido-buscar-processos">
             </div>
             <button type="button" id="btn-continuar-buscar-processos" disabled>Continuar</button>
         </div>
@@ -84,7 +84,7 @@
             </a>
         @endforeach
     </nav>
-    <div class="processos-resumo">{{ $totaisTopo['monitorados'] }} monitorados · {{ $totaisTopo['nao_vistas'] }} movimentações não vistas</div>
+    <div class="processos-resumo">{{ $totaisTopo['monitorados'] }} {{ $totaisTopo['monitorados'] === 1 ? 'monitorado' : 'monitorados' }} · {{ $totaisTopo['nao_vistas'] }} {{ $totaisTopo['nao_vistas'] === 1 ? 'movimentação não vista' : 'movimentações não vistas' }}</div>
     @if($saldoCurto)
         <p class="mb-4 text-base" style="color: var(--ui-tint-amber-text)">
             O saldo não cobre o próximo mês estimado de monitoramento.
@@ -100,7 +100,7 @@
          para o que varia: o estado de cada prazo.
 
          Cada sub-bloco só aparece se tiver conteúdo — moldura de alarme vazia ensina a ignorar. --}}
-    <div class="border border-gray-300 rounded overflow-hidden mb-4 {{ $temAcao ? 'border-l-4' : '' }}"
+    <div class="processos-atencao border border-gray-300 rounded overflow-hidden mb-4 {{ $temAcao ? 'border-l-4' : '' }}"
          @if($temAcao) style="border-left-color: var(--ui-tint-amber-text)" @endif>
         @if($pausados > 0 || $agenda['itens']->isNotEmpty() || $naoVistas->isNotEmpty())
         <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
@@ -234,7 +234,7 @@
              Só de processo monitorado: em processo sem assinatura o teor está travado, e imprimi-lo
              aqui anularia a trava que o acervo e a linha do tempo sustentam. --}}
         @if($naoVistas->isNotEmpty())
-            <details class="bg-white border-b border-gray-200">
+            <details class="bg-white border-b border-gray-200" open>
                 <summary class="px-4 py-3 cursor-pointer text-base font-semibold text-gray-600">
                     Movimentações que você ainda não viu ({{ $totaisTopo['nao_vistas'] }})
                 </summary>
@@ -288,17 +288,6 @@
         @endif
     </div>
 
-    <section id="processos-recentes" class="processos-recentes" tabindex="-1" aria-labelledby="processos-recentes-titulo">
-        <h2 id="processos-recentes-titulo">Buscas recentes</h2>
-        @forelse(($buscasRecentes ?? collect()) as $recente)
-            <a href="{{ route('app.processos.busca', $recente->id) }}" data-link>
-                <span><strong>{{ $recente->titulo_busca }}</strong><span>{{ count($recente->fontes_selecionadas ?? []) }} fontes/graus · {{ $recente->created_at->format('d/m/Y H:i') }}</span></span>
-                <span>{{ in_array($recente->status, ['pendente', 'processando'], true) ? 'Em andamento' : ($recente->status === 'erro' ? 'Consultar desfecho' : 'Ver resultados') }} →</span>
-            </a>
-        @empty
-            <p>Suas consultas processuais aparecerão aqui para você retomar.</p>
-        @endforelse
-    </section>
 
     {{-- ═══ BLOCO 2: a carteira paga ═══
          Usa o MESMO partial da lista do acervo: o painel mostra um recorte daquela lista, e markup
@@ -348,6 +337,7 @@
                 // O bloco já se chama "Em monitoramento" — repetir o selo verde em cada cartão
                 // é dizer a mesma coisa 6 vezes.
                 'ocultarMonitorado' => true,
+                'leituraFoco' => true,
             ])
 
             @if($totaisTopo['monitorados'] > $monitorados->count())
@@ -362,6 +352,19 @@
             @endif
         @endif
     </div>
+
+    <section id="processos-recentes" class="processos-recentes" tabindex="-1" aria-labelledby="processos-recentes-titulo">
+        <h2 id="processos-recentes-titulo">Buscas recentes</h2>
+        @forelse(($buscasRecentes ?? collect()) as $recente)
+            <a href="{{ route('app.processos.busca', $recente->id) }}" data-link>
+                <span><strong>{{ $recente->titulo_busca }}</strong><span>{{ count($recente->fontes_selecionadas ?? []) }} fontes/graus · {{ $recente->created_at->format('d/m/Y H:i') }}</span></span>
+                <span>{{ in_array($recente->status, ['pendente', 'processando'], true) ? 'Em andamento' : ($recente->status === 'erro' ? 'Consultar desfecho' : 'Ver resultados') }} →</span>
+            </a>
+        @empty
+            <p>Suas consultas processuais aparecerão aqui para você retomar.</p>
+        @endforelse
+    </section>
+
 
     <details class="border border-gray-300 rounded bg-white text-base text-gray-600">
         <summary class="px-4 py-3 cursor-pointer font-semibold">Custos e saldo</summary>

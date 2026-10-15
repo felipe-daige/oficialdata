@@ -5,6 +5,20 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Refinamento visual e campo automático — 15/10/2026
+
+- [x] [Prévia aprovada](../../../assets-privados/processos-redesign-20261015/proposta-refinamento-processos.png) aplicada: entrada e atalhos compactos, atenção com movimentações abertas, monitoramentos antes das buscas recentes. Sidebar e topbar preservadas.
+- [x] Cartões do painel e da busca destacam classe/CNJ, partes e última movimentação; pasta, foro/vara, valor e distribuição seguem acessíveis em “Dados do acervo”. Abrir, monitorar com confirmação, relatório, seleção e paginação preservados. Acervo mantém a apresentação anterior.
+- [x] Progresso recolhe respostas concluídas e esperas adicionais; fonte ativa, parciais e falhas permanecem visíveis. “Ver todas as fontes” é expansível por teclado e não refaz consultas. Resumo mostra processos disponíveis, fontes que responderam e fontes sem resposta; não chama fontes/graus de tribunais distintos.
+- [x] Campo universal automático, recomendado ao usuário: CPF com 11 posições, CNPJ com 14 (inclusive letras), CNJ entre 15–20 e OAB com UF. Formatos intermediários numéricos ficam neutros quando ambíguos; não truncar CNJ em 11/14 dígitos. Preserva zeros, correção/caret/seleção, Backspace e composição; digitar não envia consulta. OAB mantém o gate e o fluxo existentes.
+- [x] Indicador de rolagem do drawer fica junto ao rodapé, condicionado a conteúdo abaixo, sem pílula cobrindo os campos. Claro/escuro e desktop/celular revistos com dados sintéticos e rede interceptada; nenhuma chamada paga.
+
+Validação: `busca-processos.test.mjs` cobre os quatro formatos, continuidade do CNJ, caracteres/zeros, caret, Backspace e composição; 15 cenários de máscara e quatro suítes Node aprovados. 81 testes PHP/273 asserções de `RedesignProcessosTest`, `ProcessosTelaTest`, `BuscaUnicaTest`, `EsperaForaDoModalTest` e `BuscaComExpansaoTest`; Pint e build. Chromium em 1440/1024/390/320 px, claro/escuro, expansão das fontes, campos, drawers, seleção/foco, vazio/erro, sessão e ciclo SPA. Capturas e relatório em `assets-privados/processos-redesign-20261015/refinamento/`.
+
+Log 15/10/2026 — Refinamento da prévia aprovado implementado com máscara automática dos quatro tipos, cartões mais diretos e progresso recolhível; contratos de consulta/monitoramento preservados.
+
+
+
 ## Redesign da busca — entregue em 15/10/2026
 
 **Estado vigente: implementado e validado.** Esta seção substitui o estado de preparação do

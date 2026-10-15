@@ -1,6 +1,6 @@
 @php
     $mostrarRelatorioBusca = true;
-    $mostrarRelatorioBusca = true;
+    $leituraFoco = true;
     $queryBusca = array_filter(['alvo' => $alvoSelecionado['chave'] ?? '', 'tab' => $tabBusca ?? '']);
 @endphp
 @if(! ($vinculoExato ?? false))

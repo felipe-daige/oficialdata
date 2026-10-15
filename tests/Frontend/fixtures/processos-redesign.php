@@ -31,6 +31,8 @@ try {
     $dados = ['tjsp_segundo_grau' => ['status' => 'Positiva', 'total_registros' => 1, 'registros' => [['processo' => $num]], 'tem_mais_paginas' => false], '_fontes_meta' => ['tjsp_segundo_grau' => ['status' => 'sucesso', 'em' => now()->toIso8601String()]]];
     $row = App\Models\ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'cliente_id' => $cliente->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => $cliente->documento, 'status' => 'pendente', 'resultado_dados' => $dados]);
     $p = App\Models\Processo::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => $num, 'numero_formatado' => App\Models\Processo::formatarNumero($num), 'tribunal' => 'TJSP', 'grau' => 2, 'classe' => 'Ação de cobrança', 'assunto' => 'Contrato de prestação de serviços', 'monitorado' => false, 'ultima_vez_visto_em' => now()]);
+    $p->update(['polos' => ['reqte' => 'Aurora Comércio e Participações Ltda.', 'reqdo' => 'Delta Serviços Ltda.']]);
+    App\Models\ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => now()->subDay(), 'texto' => 'Juntada de petição', 'hash' => sha1('refino-fixture'), 'tier' => 'RELEVANTE', 'detectada_em' => now()->subDay()]);
     $controller = app(App\Http\Controllers\Dashboard\ProcessosController::class);
     $render = function ($path, $method, ...$args) use ($app, $controller) {
         $req = Illuminate\Http\Request::create('https://processos.test'.$path);
@@ -44,8 +46,10 @@ try {
         return $r instanceof Illuminate\View\View ? $r->render() : $r->getContent();
     };
     $out = ['id' => $lote->id, 'cliente' => $cliente->id];
+    $p->update(['monitorado' => true]);
     $out['home'] = $render('/app/processos', 'index');
     $out['home_fragment'] = $render('/app/processos?fragmento_spa=1', 'index');
+    $p->update(['monitorado' => false]);
     $out['busca'] = $render('/app/processos/busca/'.$lote->id, 'busca', $lote->id);
     $out['busca_fragment'] = $render('/app/processos/busca/'.$lote->id.'?fragmento_spa=1', 'busca', $lote->id);
     $out['fragmento'] = json_decode($render('/app/processos/busca/'.$lote->id.'?fragmento=processos', 'busca', $lote->id), true);

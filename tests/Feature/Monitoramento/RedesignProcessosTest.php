@@ -101,3 +101,30 @@ test('fragmento parcial apresenta a lista antes de encerrar e nao inclui a pagin
     $r = $this->actingAs($this->user)->getJson('/app/processos/busca/'.$this->lote->id.'?fragmento=processos')->assertOk()->assertJsonPath('total', 1);
     expect($r->json('html'))->toContain('data-selecionar-processo')->not->toContain('<!DOCTYPE', 'id="processos-page"');
 });
+
+test('painel prioriza monitoramentos e permite retomar buscas depois da carteira', function () {
+    $html = $this->actingAs($this->user)->get('/app/processos')->assertOk()->getContent();
+    expect(strpos($html, 'id="processos-monitoramentos"'))->toBeLessThan(strpos($html, 'id="processos-recentes"'));
+    expect($html)->toContain('CPF, CNPJ, CNJ ou OAB');
+});
+
+test('cartao da busca destaca classe sem duplicar a pasta e preserva acoes e vinculo', function () {
+    $numero = '10007440420268260022';
+    $p = processoRedesign($this->user, $this->cliente, $numero);
+    $p->update(['classe' => 'Ação de cobrança', 'polos' => ['reqte' => 'Empresa Autora', 'reqdo' => 'Empresa Ré'], 'foro' => 'Foro central']);
+    $this->row->update(['resultado_dados' => respostaRedesign($numero)]);
+    $html = $this->actingAs($this->user)->getJson('/app/processos/busca/'.$this->lote->id.'?fragmento=processos')->assertOk()->json('html');
+    expect($html)->toContain('processo-previa--foco', 'Ação de cobrança', 'Empresa Autora × Empresa Ré', 'Dados do acervo', 'Pasta: Alvo da busca', 'Foro central', 'data-monitorar="'.$numero.'"', 'Gerar relatório (PDF)')
+        ->not->toContain('Cliente vinculado', '>Monitorado<');
+});
+
+test('timeline recolhe concluidas e mantem falhas visiveis sem perder o acesso a todas', function () {
+    $dados = respostaRedesign('10007440420268260022');
+    $dados['_fontes_meta']['tjmg_eproc_primeiro_grau'] = ['status' => 'retry', 'em' => now()->toIso8601String()];
+    $dados['tjmg_eproc_primeiro_grau'] = ['status_consulta' => 'INDISPONIVEL'];
+    $this->row->update(['resultado_dados' => $dados]);
+    $this->actingAs($this->user)->get('/app/processos/busca/'.$this->lote->id)->assertOk()
+        ->assertSee('data-processos-fonte="tjsp_segundo_grau" data-fonte-recolhida="1"', false)
+        ->assertSee('data-processos-fonte="tjmg_eproc_primeiro_grau" data-fonte-recolhida="0"', false)
+        ->assertSee('Ver todas as fontes (2)')->assertSee('1 sem resposta');
+});

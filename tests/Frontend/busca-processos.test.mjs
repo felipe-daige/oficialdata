@@ -121,3 +121,61 @@ test('OAB fora da janela (quem não é admin): reconhece, mas avisa que está em
     assert.equal(t.el('btn-continuar-buscar-processos').disabled, true);
     assert.match(t.el('reconhecido-buscar-processos').textContent, /em breve/i);
 });
+
+test('formata os quatro tipos sem perder zeros ou letras', () => {
+    const {w} = tela();
+    for (const [entrada,esperado] of [
+        ['00123456789','001.234.567-89'], ['00000000000191','00.000.000/0001-91'],
+        ['12abc34501de35','12.ABC.345/01DE-35'], ['10007440420268260022','1000744-04.2026.8.26.0022'],
+        ['OAB/SP 0017177','SP 0017177'], ['0017177/SP','0017177/SP'],
+    ]) {
+        assert.equal(w.BuscaProcessos.formatar(entrada),esperado);
+        assert.equal(w.BuscaProcessos.formatar(esperado),esperado,'formatar novamente conserva o valor');
+    }
+});
+
+test('digitar CNJ passa por 11 e 14 digitos sem truncar nem impedir os proximos', () => {
+    const t=tela();const campo=t.el('input-buscar-processos');
+    const numero='10007440420268260022';
+    for(let i=0;i<numero.length;i++) {
+        campo.value+=numero[i];campo.listeners.input();
+        assert.equal(campo.value.replace(/\D/g,''),numero.slice(0,i+1));
+    }
+    assert.equal(campo.value,'1000744-04.2026.8.26.0022');
+    assert.equal(campo.dataset.tipoReconhecido,'cnj');
+    t.el('btn-continuar-buscar-processos').listeners.click();
+    assert.deepEqual(t.clicados,['btn-novo-processo']);
+});
+
+test('entrada desconhecida ou longa continua corrigivel sem truncamento', () => {
+    const {w}=tela();
+    for(const entrada of ['Processo do João','123456789012345678901','OAB/XX 123456','12ABC34501DE3']) {
+        assert.equal(w.BuscaProcessos.formatar(entrada),entrada);
+    }
+});
+
+test('formatacao conserva caret e selecao ao inserir pontuacao', () => {
+    const t=tela();const campo=t.el('input-buscar-processos');
+    campo.setSelectionRange=(a,b)=>{campo.selectionStart=a;campo.selectionEnd=b;};
+    campo.value='00123456789';campo.setSelectionRange(4,7);campo.listeners.input();
+    assert.equal(campo.value,'001.234.567-89');
+    assert.equal(campo.selectionStart,5);assert.equal(campo.selectionEnd,9);
+});
+
+test('backspace junto ao separador remove caractere e permite continuar corrigindo', () => {
+    const t=tela();const campo=t.el('input-buscar-processos');let preveniu=false;
+    campo.setSelectionRange=(a,b)=>{campo.selectionStart=a;campo.selectionEnd=b;};
+    campo.value='001.234.567-89';campo.setSelectionRange(4,4);
+    campo.listeners.keydown({key:'Backspace',preventDefault(){preveniu=true;}});
+    assert.equal(preveniu,true);assert.equal(campo.value,'0023456789');assert.equal(campo.selectionStart,2);
+});
+
+test('composicao de teclado e preservada ate terminar', () => {
+    const t=tela();const campo=t.el('input-buscar-processos');
+    campo.value='00123456789';campo.listeners.input();
+    campo.listeners.compositionstart();campo.value='00000000000191';campo.listeners.input();
+    t.el('btn-continuar-buscar-processos').listeners.click();
+    assert.equal(t.el('btn-continuar-buscar-processos').disabled,true);assert.deepEqual(t.clicados,[]);
+    assert.equal(campo.value,'00000000000191');campo.listeners.compositionend();
+    assert.equal(campo.value,'00.000.000/0001-91');
+});
