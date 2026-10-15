@@ -7,6 +7,8 @@ tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 
 # Robôs próprios do RI Digital — visualização de matrícula e certidão de inteiro teor
 
+- [x] 2026-10-15 — `vm-clique.js` seleciona município pelo conjunto de códigos únicos das opções com o nome normalizado. No DOM real, Barra do Garças aparece duas vezes com valor `2930`; o critério anterior de exatamente uma opção recusava o lote #972 antes do ato. Imagem `onr-z` ativa; homônimos com códigos diferentes, ausência e sentinelas continuam recusados. 207 testes e confirmação real sem envio registrados no ledger.
+
 - [x] 2026-10-15 — Ao entregar, `CertidaoPedidoService` sincroniza também o bloco direto que ainda está em emissão e tem o mesmo protocolo. Preserva comprovantes e blocos de outros protocolos; corrige o estado residual no histórico sem outro pedido ao portal.
 
 **Estado de implementação (10/10/2026):** visualização de matrícula homologada e ativa

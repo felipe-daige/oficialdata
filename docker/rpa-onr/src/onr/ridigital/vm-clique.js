@@ -7,6 +7,15 @@ import { lerRespostaVm, urlFormularioVm, validarConfirmacaoVm } from './vm-formu
 const PASTA = 'app/private/rpa/ridigital/pedido-vm';
 const NAV = { waitUntil: 'networkidle2', timeout: 60000 };
 
+/** Executada também no navegador: opções repetidas do mesmo código não são cidades distintas. */
+export function selecionarCidadeVm(opcoes, municipio) {
+  const normal = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase().replace(/\s+/g, ' ').trim();
+  const codigos = [...new Set(opcoes.filter((o) => o.value && o.value !== '0'
+    && normal(o.textContent) === normal(municipio)).map((o) => o.value))];
+  return codigos.length === 1 ? codigos[0] : null;
+}
+
 /**
  * ÚNICO ato pago da VM, pela TELA, como uma pessoa (2026-10-15): o envio por `fetch` voltava com o
  * formulário intacto e sem aviso no 1º RI de Barra do Garças/MT, com 2Captcha e capsolver. Aqui a
@@ -29,11 +38,7 @@ export async function protocolarPorCliqueVm(page, alvo) {
       await Promise.all([page.waitForNavigation(NAV), page.$eval('#btnProsseguir', (b) => b.click())]);
     }
 
-    const cidade = await page.$$eval('#dpdCidade option', (os, m) => {
-      const n = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().trim();
-      const c = os.filter((o) => o.value && n(o.textContent) === n(m));
-      return c.length === 1 ? c[0].value : null;
-    }, alvo.municipio);
+    const cidade = await page.$$eval('#dpdCidade option', selecionarCidadeVm, alvo.municipio);
     if (!cidade) return semAto('Município não encontrado no formulário.');
     await page.select('#dpdCidade', cidade);
 

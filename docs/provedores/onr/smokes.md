@@ -483,3 +483,22 @@ revenda, caminho próprio e preservação de outro protocolo. 21 testes/63 asser
 Cliente/admin revisados em Chromium 1440/390 px claro/escuro, sem overflow; HTML real e recursos
 locais, rede externa bloqueada. Evidências temporárias em `/tmp/suporte-visual/`.
 Custo desta verificação: R$ 0, sem pedido externo, reemissão, nova cobrança ou notificação.
+
+## 2026-10-15 — Barra do Garças duplicada na lista do município
+
+Pedido #102/lote #972, matrícula 84833, 1º RI de Barra do Garças/MT: falhou antes de enviar ao
+cartório e os R$ 25,52 foram integralmente estornados. Seleção real por navegador encontrou
+81 opções; `BARRA DO GARÇAS` aparecia duas vezes com o mesmo código `2930`. O preparador por
+fetch já deduplicava pelo código; o clique exigia exatamente uma opção e recusava silenciosamente.
+
+Imagem `onr-z`: seleção usa códigos únicos por nome normalizado. Homônimo de código distinto,
+opção vazia, sentinela e ausência continuam bloqueados. 207 testes passaram no build sem rede.
+Validação real da função corrigida chegou à confirmação da matrícula 84833, cidade BARRA DO GARÇAS,
+cartório 01°, finalidade 2 e emolumento R$ 25,52. O clique `btnConcluir` foi interceptado ANTES da
+execução e a requisição paga também foi bloqueada: nenhum protocolo foi emitido, nenhum solver
+foi chamado e não houve custo desta validação. Não é prova ponta a ponta de nova entrega.
+
+Imagem ativada somente com fila ociosa, container saudável e seletor revalidado no runtime.
+Avisos autorizados ao cliente: mensagem #574 (identificação/correção), seguida do aviso de
+correção ativa e pedido para tentar novamente pela API; sem nova emissão automática pelo suporte.
+Evidências: `assets-privados/tecnico/onr-municipio-duplicado-20261015/` (build, validação e roteiro).

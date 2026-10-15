@@ -32,6 +32,10 @@ e `rpa_ridigital_certidao` (conferência própria do inteiro teor).
 
 ### Visualização própria — conta PJ
 
+- [x] 2026-10-15 — Imagem `onr-z` corrige a seleção da cidade: opções duplicadas com o mesmo código são uma cidade só; códigos distintos continuam ambíguos. Falha do lote #972 reproduzida sem ato pago, confirmação real da matrícula 84833/Barra do Garças alcançada com R$ 25,52 e envio bloqueado. [Prova e limites](smokes.md#2026-10-15--barra-do-garças-duplicada-na-lista-do-município).
+
+Log: 15/10/2026 — Correção ativada com fila ociosa; 207 testes passaram e imagem saudável, sem nova emissão de validação.
+
 - [x] 2026-10-15 — Entrega atualiza o bloco direto pendente do mesmo protocolo, além da chave comercial; lote #971 reconciliado para não continuar “Em emissão” após a baixa. Pedido assistido identificado como Suporte. [Verificação sem nova emissão](smokes.md#2026-10-15--reconciliação-do-histórico-do-pedido-assistido).
 
 A chave vendida continua `registradores_matricula`; o `CaminhoDiretoResolver` usa
