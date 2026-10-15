@@ -12,11 +12,14 @@ uses(RefreshDatabase::class);
  * na taxa combinada até o último dia do piloto — mudar o preço no meio do teste é mudar a regra do
  * teste. Vencido o piloto, a conta paga a tabela vigente sem que ninguém mexa nela.
  */
-function donoEmPiloto(?string $ate): User
+function donoEmPiloto(?string $ate, bool $vendidoNaTaxaDoPiloto = true): User
 {
     $owner = User::factory()->create();
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
-    config(['api.piloto_contas' => $ate === null ? [] : [$conta->id => $ate]]);
+    config([
+        'api.piloto_contas' => $ate === null ? [] : [$conta->id => $ate],
+        'api.onr_taxas_piloto_contas' => $vendidoNaTaxaDoPiloto ? [$conta->id] : [],
+    ]);
 
     return $owner;
 }
@@ -33,6 +36,14 @@ it('conta em piloto vigente paga a taxa de API do piloto', function () {
 
     expect(PrecoOnr::condicao('registradores_matricula', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])->toBe(10.0)
         ->and(PrecoOnr::condicao('pesquisa_previa_bens', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])->toBe(5.0);
+});
+
+it('piloto que não foi vendido na taxa do piloto paga a tabela vigente', function () {
+    // José (conta 86, 2026-10-15): piloto abre o acesso, mas a proposta dele foi em 10/15/20.
+    $owner = donoEmPiloto(now('America/Sao_Paulo')->addDays(5)->toDateString(), vendidoNaTaxaDoPiloto: false);
+
+    expect(PrecoOnr::condicao('registradores_matricula', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])->toBe(15.0)
+        ->and(PrecoOnr::condicao('pesquisa_previa_bens', ['canal' => 'api', 'user_id' => $owner->id])['taxa'])->toBe(10.0);
 });
 
 it('piloto vencido volta para a tabela vigente', function () {

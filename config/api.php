@@ -68,6 +68,12 @@ return [
         'registradores_matricula' => 10.0,
         'registradores_certidao' => 15.0,
     ],
+    // Quem paga `onr_taxas_piloto`: só a conta cujo teste foi VENDIDO nessa taxa, e só enquanto o
+    // piloto dela vale. Piloto sozinho abre o acesso e cobra `onr_taxas` (2026-10-15: o José recebeu
+    // a proposta em 10/15/20). Proposta gerada com `--teste-ate` promete esta taxa: incluir a conta.
+    'onr_taxas_piloto_contas' => [
+        79, // NSIGHTS — guia de 2026-10-10 em 5/10/15, até o fim do piloto (07/11)
+    ],
     // Outras fontes de repasse ainda usam o resolver percentual compartilhado.
     'margem_onr_pct' => (float) env('API_MARGEM_ONR_PCT', 20.0),
 
@@ -119,7 +125,9 @@ return [
     | nada. Ver `App\Support\AcessoApi::emPiloto()`.
     */
     'piloto_contas' => [
-        79 => '2026-11-07', // NSIGHTS — Pesquisa Prévia pela API, piloto de 30 dias decidido em 2026-10-08
+        // NSIGHTS — o acesso já vem do depósito (R$ 1.000); a entrada só segura a taxa de 5/10/15
+        // (`onr_taxas_piloto_contas`) até 07/11. Depois paga 10/15/20, sem mexer em nada.
+        79 => '2026-11-07',
         // José Vitor — Visualização de Matrícula. 14 dias a partir da 1ª consulta paga (combinado por WhatsApp
         // em 2026-10-14); `ate_maximo` encerra mesmo sem uso. Ver `AcessoApi::piloto()`.
         86 => ['dias_apos_uso' => 14, 'ate_maximo' => '2026-11-30'],

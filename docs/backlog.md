@@ -17,6 +17,8 @@ tags: [backlog]
 
 - [x] 2026-10-14 — [API](plataforma/api/README.md#proposta-comercial-em-pdf): comando `api:proposta-pdf` e proposta José Vitor concluídos, dados atuais do sistema, seis páginas revisadas e cinco testes aprovados; sem consulta paga ou envio.
 
+- [x] 2026-10-15 — [ONR](provedores/onr/README.md): taxa de piloto 5/10/15 só para conta vendida nessa taxa (`api.onr_taxas_piloto_contas`: NSIGHTS até 07/11); piloto do José cobra 10/15/20.
+
 - [x] 2026-10-14 — [ONR](provedores/onr/README.md): taxas reajustadas — tela 15/20/25 → 30/30/40, API 5/10/15 → 10/15/20; pilotos de API seguem 5/10/15 até o fim (`api.onr_taxas_piloto`).
 
 - [x] 2026-10-14 — [API](plataforma/api/padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14): fila `api` com worker próprio, teto em andamento, balde por conta, sonda e acesso por R$ 500 depositados; 1ª matrícula pela API (lote 945) corrigiu fonte própria quebrada desde 09/10, estorno de erro interno e leitura da chave da direta.

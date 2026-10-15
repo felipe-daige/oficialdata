@@ -42,13 +42,18 @@ final class PrecoOnr
         return self::paraPlano($fonte, $codigo);
     }
 
-    /** Taxas de API do piloto (`api.onr_taxas_piloto`) quando a conta do usuário está em piloto vigente. */
+    /**
+     * Taxas de API do piloto (`api.onr_taxas_piloto`) quando a conta está em piloto vigente E foi
+     * vendida nessa taxa (`api.onr_taxas_piloto_contas`). Piloto sozinho só abre o acesso.
+     */
     private static function taxasDoPiloto(int $userId): ?array
     {
         $taxas = (array) config('api.onr_taxas_piloto', []);
         $conta = $taxas !== [] && $userId > 0 ? User::find($userId)?->accountOwner()->ownedAccount()->first() : null;
 
-        return $conta !== null && \App\Support\AcessoApi::emPiloto($conta) ? $taxas : null;
+        return $conta !== null
+            && in_array($conta->id, array_map('intval', (array) config('api.onr_taxas_piloto_contas', [])), true)
+            && \App\Support\AcessoApi::emPiloto($conta) ? $taxas : null;
     }
 
     public static function paraPlano(string $fonte, string $codigo): array

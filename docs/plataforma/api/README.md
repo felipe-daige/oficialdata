@@ -37,7 +37,7 @@ tags: [api, integracao, catalogo, produto, indice]
 >
 > 💰 **Preço vigente do canal (14/10/2026):** a tabela vem de `CatalogoFontesAvulsas`, respeitando
 > acordos da conta. ONR usa taxas fixas R$10/15/20 para Pesquisa Prévia/Visualização/Inteiro Teor
-> (R$5/10/15 até 14/10, mantidos para conta em piloto vigente via `api.onr_taxas_piloto`),
+> (R$5/10/15 até 14/10, mantidos só para a conta em piloto vendido nessa taxa — `api.onr_taxas_piloto_contas`, hoje a NSIGHTS até 07/11),
 > mais emolumento e execução aplicável. Sem desconto mensal por consumo definido; o orçamento
 > do alvo é a referência. As faixas percentuais citadas no histórico foram substituídas.
 >
@@ -90,7 +90,7 @@ tags: [api, integracao, catalogo, produto, indice]
 ## ONR — preço vigente em 14/10/2026
 
 - [x] API padrão: Pesquisa Prévia R$10, Visualização R$15, Inteiro Teor R$20 de taxa por pedido,
-  além do emolumento e execução aplicável. Pilotos vigentes mantêm taxas R$5/10/15 até seu término; sem desconto por plano ou volume.
+  além do emolumento e execução aplicável. R$5/10/15 só para piloto vendido nessa taxa (`api.onr_taxas_piloto_contas`) até seu término — piloto sozinho abre o acesso e cobra a tabela; sem desconto por plano ou volume.
 - [x] Removidos configuração de faixas e contador mensal de precificação. Acordos explícitos e
   condições congeladas de pedidos anteriores permanecem preservados.
 - [x] Tela: taxas R$30/30/40 em todos os planos padrão (R$15/20/25 até 14/10); contrato no README ONR.

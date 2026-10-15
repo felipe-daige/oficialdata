@@ -139,7 +139,7 @@ têm a mesma proteção.
 ## Próximos passos e manutenção
 
 - [x] 14/10/2026, 19h52 BRT: recarga de R$ 50 informada pelo Felipe conferida na conta `pj-a1`; saldo real R$ 78,20, reserva R$ 0,00. Marco administrativo #15 (`recarga`) grava o saldo total conferido, com observação do depósito; `/app/admin/provedores` lê o mesmo marco após expirar o cache. Provas e limites no [ledger](smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api).
-- [x] Visualização por API: lote 945 já entregue; acompanhamento e download revalidados por leitura local sem nova emissão. Conta José #86 liberada em piloto até 28/10, fonte disponível e worker ativo; token ainda não emitido pelo cliente.
+- [x] Visualização por API: lote 945 já entregue; acompanhamento e download revalidados por leitura local sem nova emissão. Conta José #86 liberada em piloto de 14 dias a partir da 1ª chamada (teto 30/11), na taxa vigente 10/15/20; fonte disponível e worker ativo; token ainda não emitido pelo cliente.
 
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [x] Visualização: parser, download com prova/sha256 e reconciliação homologados com pedido já pago (lote 901), R$ 0.
@@ -236,6 +236,9 @@ têm a mesma proteção.
   seguem 5/10/15 até o fim (`api.onr_taxas_piloto`). Emolumento e execução (R$ 0,48) inalterados.
   Ainda abaixo do varejo: pesquisa prévia R$ 99,90 fixo, visualização ~R$ 74 e inteiro teor SP
   R$ 169,90 nos intermediários levantados no dia.
+- 2026-10-15 — Taxa de piloto (5/10/15) passa a valer só para conta listada em
+  `api.onr_taxas_piloto_contas` (NSIGHTS, até 07/11, depois 10/15/20). Piloto do José abre o acesso e
+  cobra 10/15/20, como na proposta que ele recebeu.
 
 ## Integração com o relatório de imóvel — 11/10/2026
 

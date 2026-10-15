@@ -62,6 +62,7 @@ it('preserva a condição de piloto nos preços API e rotula documentos como pre
     $conta->forceFill(['api_liberada_em' => now()])->save();
     config([
         'api.piloto_contas' => [$conta->id => now('America/Sao_Paulo')->addDays(14)->toDateString()],
+        'api.onr_taxas_piloto_contas' => [$conta->id],
         'api.onr_taxas.registradores_matricula' => 15,
         'api.onr_taxas_piloto.registradores_matricula' => 10,
         'api.rate_limit.por_conta_minuto' => 137,
@@ -75,7 +76,10 @@ it('preserva a condição de piloto nos preços API e rotula documentos como pre
 it('membro vê os preços da conta e orientação para o responsável sem acesso ao token', function () {
     [$owner, $conta] = contaMarketplaceAtual();
     $conta->forceFill(['api_liberada_em' => now()])->save();
-    config(['api.piloto_contas' => [$conta->id => now('America/Sao_Paulo')->addDays(14)->toDateString()]]);
+    config([
+        'api.piloto_contas' => [$conta->id => now('America/Sao_Paulo')->addDays(14)->toDateString()],
+        'api.onr_taxas_piloto_contas' => [$conta->id],
+    ]);
     $membro = User::factory()->create();
     AccountMember::create([
         'account_id' => $conta->id, 'user_id' => $membro->id,
