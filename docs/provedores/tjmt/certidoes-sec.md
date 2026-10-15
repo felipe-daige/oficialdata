@@ -48,10 +48,26 @@ PDF: `GET /certidao/obter-certidao-pdf?idCertidao=<guid>`.
 PDF: "Certidão de Distribuição — Segundo Grau, feitos de competência originária e recursos", NADA
 CONSTA cível e criminal, polo ativo/passivo, 20 anos, Proteus + PJe; gratuita; validade 60 dias.
 
+## Modalidades medidas (2026-10-15, emissão real)
+
+| Modalidade | Chamada | Negativa (CPF do usuário) | Pessoa com processo (réu em ação penal pública) |
+|---|---|---|---|
+| Cível 1º grau | sec-api `emitir-certidao-negativa-com-busca` `tipoCertidao:["2"]` | PDF "NADA CONSTA … PROCESSOS CÍVEIS, EM ANDAMENTO, como RÉU" | — |
+| Criminal 1º grau | idem `["1"]` | PDF idem, CRIMINAIS | **500 `errorNumber: 99`** "será necessário criar um pedido … Central de Distribuição" — recusa SEM veredito (pode ser homônimo) |
+| Cível 2º grau | sec2 `emitir-certidao-negativa` `idOpcaoCertidao:1, idTipoCertidao:2, idTipoSituacaoProcesso:3` | PDF "NADA CONSTA … Cíveis … POLO ATIVO/PASSIVO, 20 anos" | — |
+| Criminal 2º grau | idem `idTipoCertidao:1` | PDF idem, Criminais | **200 `{sucesso:false, processos:true}`** "não pode emitir a certidão negativa" — veredito explícito, sem documento |
+| Eleitoral 1º grau (criminal) | sec-api `parte-homonima/verificar-partes-homonimas-eleitoral` → `certidao/emitir-certidao-eleitoral-com-busca` `{CPFRequerido, tipoAcao:[], tipoCertidao:["1"], NomeRequerido, DataNascimento}` → `documento/obter-documento-da-certidao-eleitoral {hash}` | PDF "CERTIDÃO CRIMINAL DE 1º GRAU PARA FINS ELEITORAIS … ANDAMENTO e ARQUIVADOS, NADA CONSTA" | **PDF POSITIVO**: "CONSTAM processos", classe, tipo de parte, variações de grafia (2 páginas) |
+| Eleitoral 2º grau | sec2 `emitir-certidao-negativa` `idOpcaoCertidao:4, idTipoCertidao:3` | PDF "Para Fins Eleitorais … LC 64/1990 … NADA CONSTA … feitos Criminais" | PDF NADA CONSTA (alcance da LC 64/90 ≠ distribuição criminal) |
+
+🔴 **O 2º grau emite sem conferir o nome:** uma emissão saiu com o nome EM BRANCO no PDF quando a
+consulta da pessoa não devolveu nome. Nome é obrigatório antes de emitir, e o leitor do PDF confere
+CPF **e** nome.
+
+Validade: 1º grau 30 dias úteis; 2º grau 60 dias. Todas gratuitas (Provimento 24/2019-CGJ / Portaria
+739/2022-PRES). ~6 s por emissão (consulta + emissão + PDF), 1 token reCAPTCHA v3 cada.
+
 ## Ainda não medido
 
-- Resultado **positivo** (o online só emite negativa; positiva vira pedido pago — "busca avançada").
-- Eleitoral 1º grau (`/certidao/emitir-certidao-eleitoral-com-busca`) e 2º grau.
 - PJ (só por pedido com guia), falência, antecedentes, militância, objeto e pé — custas pelo
   Provimento 28/2026-CGJ: 1º grau R$ 51,13 / 2º grau R$ 25,57 até 1 ano de busca, + R$ 7,05 / R$ 3,53
   por ano até R$ 118,30.

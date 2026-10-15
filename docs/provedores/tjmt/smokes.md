@@ -88,3 +88,11 @@ direto pelo app de produção; contrato em [certidoes-sec.md](certidoes-sec.md).
 
 Custo: R$ 0 de custa; CapSolver 4 tokens reCAPTCHA v3 + 4 imagens (~US$ 0,006). Achado de transporte:
 o TJMT reseta ClientHello com ML-KEM — Chrome não abre o SEC; PHP passa.
+
+## 2026-10-15 — SEC: as seis modalidades online e o caso positivo
+
+Autorizado pelo usuário: CPF dele (6 emissões + 1 reemissão) e o CPF de um réu em ação penal pública
+do TJMT, tirado da consulta processual pública (3 + 1 chamadas; identidade não registrada aqui).
+Resultado por modalidade em [certidoes-sec.md](certidoes-sec.md#modalidades-medidas-2026-10-15-emissão-real).
+Custo: R$ 0 de custa; CapSolver 11 tokens v3 (~US$ 0,011). Achado: o 2º grau emitiu uma certidão com
+nome em branco quando a consulta da pessoa falhou — nome passa a ser obrigatório.
