@@ -120,7 +120,9 @@ return [
     */
     'piloto_contas' => [
         79 => '2026-11-07', // NSIGHTS — Pesquisa Prévia pela API, piloto de 30 dias decidido em 2026-10-08
-        86 => '2026-10-28', // José Vitor — Visualização de Matrícula, teste de 14 dias decidido em 2026-10-14 (WhatsApp)
+        // José Vitor — Visualização de Matrícula. 14 dias a partir da 1ª consulta paga (combinado por WhatsApp
+        // em 2026-10-14); `ate_maximo` encerra mesmo sem uso. Ver `AcessoApi::piloto()`.
+        86 => ['dias_apos_uso' => 14, 'ate_maximo' => '2026-11-30'],
     ],
 
     /*

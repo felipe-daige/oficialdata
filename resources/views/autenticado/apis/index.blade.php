@@ -156,6 +156,8 @@
             @endif
             @if ($pilotoAte ?? null)
                 <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo até {{ \App\Support\DataBr::formatar($pilotoAte) }}.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
+            @elseif ($pilotoDiasAposUso ?? null)
+                <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo: {{ $pilotoDiasAposUso }} dias a partir da primeira consulta paga pela API.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
             @endif
             <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. A execução é cobrada à parte, fora da franquia da assinatura.</p>
             @if (! empty($limitesApi))

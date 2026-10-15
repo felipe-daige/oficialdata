@@ -77,9 +77,55 @@ final class AcessoApi
      */
     public static function emPiloto(Account $conta): bool
     {
-        $ate = ((array) config('api.piloto_contas', []))[$conta->id] ?? null;
+        $piloto = self::piloto($conta);
 
-        return is_string($ate) && $ate !== '' && now('America/Sao_Paulo')->toDateString() <= $ate;
+        return $piloto !== null
+            && ($piloto['ate'] === null || now('America/Sao_Paulo')->toDateString() <= $piloto['ate']);
+    }
+
+    /**
+     * O piloto da conta, nas duas formas de `api.piloto_contas`:
+     *
+     * - `'AAAA-MM-DD'` — último dia fixo;
+     * - `['dias_apos_uso' => N, 'ate_maximo' => 'AAAA-MM-DD']` — N dias a partir do dia da PRIMEIRA
+     *   chamada paga pela API (2026-10-14: o combinado com o cliente foi contar do uso, porque a
+     *   integração leva dias e um prazo corrido desde a liberação vencia antes da primeira consulta).
+     *   Antes do uso, `ate` é `null` e o piloto vale até `ate_maximo` — que também corta os N dias.
+     *
+     * @return array{ate: ?string, iniciado: bool, dias_apos_uso: ?int}|null
+     */
+    public static function piloto(Account $conta): ?array
+    {
+        $regra = ((array) config('api.piloto_contas', []))[$conta->id] ?? null;
+
+        if (is_string($regra) && $regra !== '') {
+            return ['ate' => $regra, 'iniciado' => true, 'dias_apos_uso' => null];
+        }
+
+        if (! is_array($regra) || (int) ($regra['dias_apos_uso'] ?? 0) <= 0) {
+            return null;
+        }
+
+        $dias = (int) $regra['dias_apos_uso'];
+        $maximo = is_string($regra['ate_maximo'] ?? null) && $regra['ate_maximo'] !== '' ? $regra['ate_maximo'] : null;
+
+        $primeira = \App\Models\ConsultaLote::query()
+            ->where('user_id', $conta->owner_user_id)
+            ->where('origem', \App\Models\ConsultaLote::ORIGEM_API)
+            ->min('created_at');
+
+        if ($primeira === null) {
+            // Sem uso, sem data de fim própria: só o teto. Já passado, o piloto acabou.
+            return $maximo !== null && now('America/Sao_Paulo')->toDateString() > $maximo
+                ? null
+                : ['ate' => null, 'iniciado' => false, 'dias_apos_uso' => $dias];
+        }
+
+        // `created_at` é UTC sem fuso (convenção do Laravel); o dia comercial é o de Brasília.
+        $ate = \Illuminate\Support\Carbon::parse((string) $primeira, 'UTC')
+            ->setTimezone('America/Sao_Paulo')->addDays($dias)->toDateString();
+
+        return ['ate' => $maximo !== null && $maximo < $ate ? $maximo : $ate, 'iniciado' => true, 'dias_apos_uso' => $dias];
     }
 
     /** O depósito acumulado do dono alcança `api.deposito_minimo`. Mínimo `0` desliga o caminho. */

@@ -63,7 +63,10 @@ class ApiMarketplaceController extends Controller
             'temTokensAtivos' => $contextoConta->isOwner() && $bloqueio === null
                 && $conta->tokens()->where(fn ($query) => $query->whereNull('expires_at')
                     ->orWhere('expires_at', '>', now()))->exists(),
-            'pilotoAte' => AcessoApi::emPiloto($conta) ? config('api.piloto_contas.'.$conta->id) : null,
+            'pilotoAte' => AcessoApi::emPiloto($conta) ? AcessoApi::piloto($conta)['ate'] : null,
+            // Piloto que conta do primeiro uso e ainda não começou: não há data a mostrar, há regra.
+            'pilotoDiasAposUso' => AcessoApi::emPiloto($conta) && ! AcessoApi::piloto($conta)['iniciado']
+                ? AcessoApi::piloto($conta)['dias_apos_uso'] : null,
             'depositoMinimo' => (float) config('api.deposito_minimo', 500),
             'limitesApi' => [
                 'por_token' => (int) config('api.rate_limit.por_minuto', 60),
