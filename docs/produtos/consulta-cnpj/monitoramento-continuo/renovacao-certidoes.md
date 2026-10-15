@@ -385,3 +385,7 @@ Nenhuma regra de preço nova.
 - 2026-10-15 — Travas do "sem emissão" (fonte de certidão, origem respondeu, bloco sem código nem
   validade) depois de medir os 47 INDETERMINADO de prod: o backfill caiu de 32 para 18 (16 CND
   Federal com o sintetizado + 2 TRF que o CJF disse não gerar).
+- 2026-10-15 — Agendador ao vivo: 10h05 renovou a 107 sozinho (débito único, pedido baixado,
+  próxima em 09/11). Achado e corrigido: a janela 09h–17h estava em UTC (`between()` antes de
+  `timezone()`), então rodava 06h–13h de SP e nunca às 14h, 15h e 16h. Nada rodou fora de hora,
+  porque o comando confere o expediente antes. Teste no `RenovacaoModoTest`.

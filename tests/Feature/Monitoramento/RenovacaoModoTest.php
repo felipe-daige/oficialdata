@@ -84,3 +84,26 @@ it('contratar monitoramento mensal não funde fontes na renovação do mesmo alv
     expect($renovacao->fresh()->fontes)->toBe(['certidao_stj'])
         ->and(MonitoramentoAssinatura::where('participante_id', $p->id)->where('modo', 'frequencia')->count())->toBe(1);
 });
+
+/**
+ * `between()` congela o fuso NA HORA em que é chamado: antes de `->timezone()`, a janela
+ * 09h–17h ficava em UTC (06h–14h de SP) e as rodadas das 14h, 15h e 16h de SP nunca saíam.
+ */
+test('janela do agendador da renovação é 09h–17h de São Paulo', function (string $utc, bool $roda) {
+    $this->travelTo(\Carbon\CarbonImmutable::parse($utc, 'UTC'));
+    app()->forgetInstance(\Illuminate\Console\Scheduling\Schedule::class);
+    \Illuminate\Support\Facades\Facade::clearResolvedInstance(\Illuminate\Console\Scheduling\Schedule::class);
+    require base_path('routes/console.php');
+
+    $evento = collect(app(\Illuminate\Console\Scheduling\Schedule::class)->events())
+        ->first(fn ($e) => str_contains($e->command ?? '', '--modo=vencimento'));
+
+    expect($evento)->not->toBeNull()
+        ->and($evento->isDue(app()) && $evento->filtersPass(app()))->toBe($roda);
+})->with([
+    '06:05 SP' => ['2026-10-15 09:05:00', false],
+    '10:05 SP' => ['2026-10-15 13:05:00', true],
+    '15:05 SP' => ['2026-10-15 18:05:00', true],
+    '16:05 SP' => ['2026-10-15 19:05:00', true],
+    '17:05 SP' => ['2026-10-15 20:05:00', false],
+]);
