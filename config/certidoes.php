@@ -84,8 +84,9 @@ return [
     // Renovação automática (modo `vencimento` da assinatura de monitoramento, 2026-10-14).
     // docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md
     'renovacao' => [
-        // Desligada = sem botão, sem aba, rotas 404. Liga depois do e2e com worker.
-        'habilitada' => (bool) env('CERTIDOES_RENOVACAO_HABILITADA', false),
+        // Ligada para clientes em 2026-10-15, depois do e2e em produção (renovação, duas etapas,
+        // agendador, apontamento, sem emissão). Desligada = sem botão, sem aba, rotas 404.
+        'habilitada' => (bool) env('CERTIDOES_RENOVACAO_HABILITADA', true),
         // Dias ÚTEIS antes do vencimento. Assíncrona = FonteDuasEtapas | FonteEntregaEmail
         // (até 5 dias úteis de emissão + 3 de folga).
         'antecedencia_dias_uteis' => ['instantanea' => 3, 'assincrona' => 8],

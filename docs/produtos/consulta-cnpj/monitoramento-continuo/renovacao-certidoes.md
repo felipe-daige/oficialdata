@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-15
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
@@ -397,3 +397,6 @@ Nenhuma regra de preço nova.
   Visual claro/escuro, desktop/celular: card (mesa), modal, aba, painel, e-mail e PDF sem emissão.
   Corrigido no caminho: resumo chamava acompanhamento de "renovada" (`350c17eb`), regular que volta
   positiva dizia "segue com apontamento", modal prometia aviso em toda tentativa (`cadadc69`).
+- 2026-10-15 — **Ligada para clientes** (default de `CERTIDOES_RENOVACAO_HABILITADA` = `true`,
+  `config:cache` em app/scheduler/workers e restart dos workers), com OK do Felipe depois de todos
+  os casos passarem. Seguem abertas as decisões de produto listadas acima.
