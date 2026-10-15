@@ -124,7 +124,12 @@
 .ca > .ca-console .ca-campo input { font-family: var(--font-sans); font-size: 22px; min-height: 36px; background: transparent !important; }
 .ca > .ca-console .ca-campo input::placeholder { font-size: 20px; opacity: 1; }
 .ca-busca-icone { width: 24px; height: 24px; flex-shrink: 0; color: var(--ca-primary); }
-.ca > .ca-console > .ca-modos { justify-content: center; margin-top: 14px; border: 0; border-radius: 0; background: transparent; }
+/* Abas como controle segmentado, entre o título e o campo que elas trocam. */
+.ca > .ca-console > .ca-modos {
+    width: fit-content; max-width: 100%; margin: 16px auto 0; padding: 4px; gap: 4px;
+    border: 1px solid var(--ca-line); border-radius: 10px; background: var(--ca-surface-2);
+}
+.ca > .ca-console .ca-modo[aria-selected="true"] { border-color: var(--ca-primary); color: var(--ca-primary); }
 .ca > .ca-console > .ca-entradas { padding: 14px 0 0; margin-top: 14px; border-bottom: 0; border-top: 1px solid var(--ca-line); text-align: center; }
 .ca > .ca-console .ca-entradas-opcoes { justify-content: center; }
 .ca > .ca-console .ca-entradas-opcoes .ca-btn { background: transparent; }
@@ -142,8 +147,8 @@
     .ca > .ca-console .ca-campo input, .ca > .ca-console .ca-campo input::placeholder { font-size: 16px; }
     .ca > .ca-console .ca-campo label { left: 12px; }
     .ca > .ca-console .ca-campo-linha { padding-left: 12px; gap: 8px; }
-    .ca > .ca-console > .ca-modos { justify-content: flex-start; padding: 0; gap: 4px; }
-    .ca > .ca-console .ca-modo { min-height: 44px; }
+    .ca > .ca-console > .ca-modos { display: grid; grid-template-columns: 1fr 1fr; width: 100%; margin-top: 14px; }
+    .ca > .ca-console .ca-modo { min-height: 44px; justify-content: center; }
     .ca > .ca-console > .ca-entradas { text-align: left; }
     .ca-entradas-cabecalho { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
     .ca .ca-entradas-cabecalho .ca-rotulo { margin: 0; }

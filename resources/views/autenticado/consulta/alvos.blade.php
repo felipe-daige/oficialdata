@@ -36,6 +36,17 @@
 
     <section class="ca-console" aria-label="Adicionar alvo">
         <div class="ca-busca-intro"><h1>Quem você vai consultar?</h1></div>
+
+        {{-- Abas logo abaixo do título: trocam o painel de baixo, então ficam ACIMA dele. --}}
+        <div class="ca-modos" role="tablist" aria-label="Como adicionar">
+            <button type="button" class="ca-modo" role="tab" aria-selected="true" aria-controls="ca-painel-digitar" data-modo="digitar">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h10M4 17h7"/></svg>Buscar ou adicionar
+            </button>
+            <button type="button" class="ca-modo" role="tab" aria-selected="false" aria-controls="ca-painel-colar" data-modo="colar" tabindex="-1">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-6 0a2 2 0 002 2h2a2 2 0 002-2m-6 0a2 2 0 012-2h2a2 2 0 012 2m-9 1h-1a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-1"/></svg>Colar lista
+            </button>
+        </div>
+
         <div class="ca-painel" id="ca-painel-digitar" role="tabpanel" data-painel="digitar">
             <div id="ca-busca-principal">
                 <div id="ca-pessoa-busca">
@@ -77,15 +88,6 @@
             <label for="ca-lista" class="ca-rotulo">Um documento por linha. Pode vir com ponto, traço, barra e nome do lado.</label>
             <textarea id="ca-lista" spellcheck="false" placeholder="12.345.678/0001-90&#10;98.765.432/0001-10  Agro Vale&#10;123.456.789-09"></textarea>
             <div class="ca-contagem" id="ca-contagem" aria-live="polite"></div>
-        </div>
-
-        <div class="ca-modos" role="tablist" aria-label="Como adicionar">
-            <button type="button" class="ca-modo" role="tab" aria-selected="true" aria-controls="ca-painel-digitar" data-modo="digitar">
-                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h10M4 17h7"/></svg>Buscar ou adicionar
-            </button>
-            <button type="button" class="ca-modo" role="tab" aria-selected="false" aria-controls="ca-painel-colar" data-modo="colar" tabindex="-1">
-                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-6 0a2 2 0 002 2h2a2 2 0 002-2m-6 0a2 2 0 012-2h2a2 2 0 012 2m-9 1h-1a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-1"/></svg>Colar lista
-            </button>
         </div>
 
         <div class="ca-entradas">
