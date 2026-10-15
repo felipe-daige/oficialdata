@@ -94,7 +94,10 @@ function fakeVmRecusa(array $respostasPedido, array &$chaves): void
 }
 
 it('captcha recusado sem ato tenta de novo uma vez, com outro token e outra chave', function () {
-    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->twice()->andReturn('tok-1', 'tok-2');
+    // Troca de resolvedor entre tentativas: em 2026-10-15 o ONR recusou 4 tokens seguidos do capsolver.
+    $m = $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class);
+    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['twocaptcha'])->andReturn('tok-1');
+    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['capsolver'])->andReturn('tok-2');
     $chaves = [];
     fakeVmRecusa([['estado' => 'CAPTCHA_RECUSADO', 'mensagem' => 'Confirme que você não é um robô.'],
         ['estado' => 'PROTOCOLADO', 'protocolo' => 'VM031239929', 'emolumento_debitado' => 23.08]], $chaves);

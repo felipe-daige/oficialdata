@@ -77,8 +77,9 @@ class MatriculaOnrPedidoService
             $token = null;
             if ($preparo['captcha'] ?? null) {
                 // Solver só após os portões e o caixa. Testes de dinheiro usam fake, jamais token pago.
+                // 2Captcha primeiro e capsolver na 2ª: em 2026-10-15 o ONR recusou 4 tokens seguidos do capsolver.
                 $token = app(\App\Services\Captcha\RecaptchaV2Cascata::class)->resolver(
-                    (string) $preparo['captcha'], (string) $preparo['url'], solvers: ['capsolver'], tetoSegundos: 90);
+                    (string) $preparo['captcha'], (string) $preparo['url'], solvers: [$tentativa === 1 ? 'twocaptcha' : 'capsolver'], tetoSegundos: 90);
                 if ($token === null) {
                     return $this->recusarAntesDoAto($pedido, 'O desafio do ONR não foi resolvido. Nenhum pedido foi enviado.');
                 }
