@@ -666,7 +666,7 @@ tags: [backlog]
 
 ## Em andamento
 
-- [ ] 2026-10-15 — MT integral: S1 TJMT processos (Consulta Processual unificada) em janela de admin → abrir; depois S2 certidões SEC, S3 TRT23, S4 TRF1, S5 TRE-MT — [ficha](provedores/tjmt/README.md)
+- [ ] 2026-10-15 — MT integral: S1 TJMT processos ✅ à venda (com OAB); próximo S2 certidões SEC, depois S3 TRT23, S4 TRF1, S5 TRE-MT — [ficha](provedores/tjmt/README.md)
 
 - [ ] 2026-10-14 — Renovação automática de certidões: e2e pago e visual OK, piloto liberado para admin; falta o agendador ao vivo (15/10 10:05) e ligar `CERTIDOES_RENOVACAO_HABILITADA` para clientes ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)).
 

@@ -19,9 +19,8 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 **Processos — S1 (2026-10-15):** `tjmt_processos` pela [Consulta Processual unificada](consulta-processual.md)
 — PJe 1º/2º grau, Apolo e Projudi numa busca, JSON público sem captcha. Pesquisa por CPF/CNPJ,
-monitoramento por número (`8.11`) e carteira por OAB (três grafias da origem). Liberado em janela
-de admin; abertura ao cliente e ligação da busca por OAB dependem do OK do usuário. Provas em
-[smokes](smokes.md).
+monitoramento por número (`8.11`) e carteira por OAB (três grafias da origem). **À venda desde
+2026-10-15**, com a busca por OAB ligada (carteira MT "completa"). Provas em [smokes](smokes.md).
 
 **Certidões — próximo (S2):** SEC (`sec.tjmt.jus.br`) — negativa PF 1º/2º grau, PJ e busca
 avançada por pedido com guia; reCAPTCHA v3 + captcha próprio; ainda não medido. Os cards
@@ -40,7 +39,7 @@ avançada por pedido com guia; reCAPTCHA v3 + captcha próprio; ainda não medid
 ## Critério para encerrar a frente
 
 - [x] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações (PJe 1º/2º, Apolo, Projudi — mesmo CNJ em várias instâncias).
-- [ ] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ e OAB provados em 2026-10-15; CPF de PF pendente.
+- [x] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ, OAB e CPF provados em 2026-10-15 (CPF sem controle positivo de PF).
 - [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo.
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
@@ -48,3 +47,4 @@ avançada por pedido com guia; reCAPTCHA v3 + captcha próprio; ainda não medid
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-15 — Consulta Processual unificada medida e integrada (`tjmt_processos`), liberada em janela de admin; achados: CNJ em várias instâncias e OAB por grafia gravada.
+- 2026-10-15 — `tjmt_processos` aberto ao cliente e busca por OAB/MT ligada, com OK do usuário.

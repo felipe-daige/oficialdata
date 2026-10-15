@@ -1007,8 +1007,9 @@ return [
             // Skip + Take ≤ ~10.000 na origem: 166 × 60 = 9.960 (Skip 9941 já volta vazio).
             'paginas_maximas' => (int) env('TJMT_CONSULTA_PAGINAS_MAXIMAS', 166),
             'pausa_ms' => (int) env('TJMT_CONSULTA_PAUSA_MS', 100),
-            // A origem não recebe UF da OAB: só liga depois da prova com OAB/MT de controle.
-            'busca_por_oab' => (bool) env('TJMT_CONSULTA_BUSCA_POR_OAB', false),
+            // Ligada em 2026-10-15 após a prova com a OAB 20607/MT (três grafias, um advogado só,
+            // nenhuma outra UF). Desligar sem deploy: TJMT_CONSULTA_BUSCA_POR_OAB=false.
+            'busca_por_oab' => (bool) env('TJMT_CONSULTA_BUSCA_POR_OAB', true),
         ],
 
         'projudi_tjgo' => [

@@ -1564,8 +1564,6 @@ return [
             'certidao_tjms_falencia',
             'certidao_tjms_crime_militar',
             'certidao_tjms_inventarios',
-            // TJMT processos (2026-10-15): prova técnica feita; abre após a prova pelo produto.
-            'tjmt_processos',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -4140,8 +4138,6 @@ return [
                     .'partes com mais de 9.960 processos no TJMT, a consulta pública do tribunal alcança só '
                     .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
             ]],
-            // Lido só enquanto a fonte não está pronta (antes da liberação da Task 6).
-            'motivo_manutencao' => 'Em preparação: a consulta do TJMT voltou com novo portal e está em validação.',
         ],
         'sefaz_mg_cadin' => [
             'descricao' => 'Pendências no Cadastro Informativo de Inadimplência (CADIN) do estado de Minas Gerais.',

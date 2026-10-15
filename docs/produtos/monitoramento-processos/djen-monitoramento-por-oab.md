@@ -192,6 +192,8 @@ consumindo a cota. Uma camada alimenta a outra; não competem.
 4. **Busca por OAB nos tribunais dos estados marcados**, onde `aceitaBuscaPorOab()` for verdadeiro:
    só a RELAÇÃO (sem abrir ficha), processo entra na carteira com origem `tribunal`. Onde não houver,
    a tela diz "neste tribunal, só processos com intimação".
+   TJMT (2026-10-15): pela Consulta Processual unificada, em três grafias da OAB (`MT20607`,
+   `20607`, `20607MT`) — ver `docs/provedores/tjmt/consulta-processual.md`.
 5. **Todo dia:** varredura do DJEN por OAB na janela do dia anterior + hoje, país inteiro, SEMPRE —
    independente dos estados marcados. Comunicação nova = alerta + processo entra/atualiza na carteira.
 6. **Toda semana:** (a) reconciliação de cancelados — rever os últimos 30 dias e marcar

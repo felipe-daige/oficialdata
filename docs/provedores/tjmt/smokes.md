@@ -61,3 +61,14 @@ em janela, `TribunalRouter::cobre('…8.11…')` = true, busca por OAB desligada
 | Monitoramento por número | aceito pelo roteador; não ativado (cobrança recorrente na conta admin) |
 
 Custo de origem R$ 0; os dois lotes caíram na cota da conta admin (R$ 0 debitado).
+
+## 2026-10-15 — Abertura ao cliente e busca por OAB
+
+Com OK do usuário: `tjmt_processos` saiu de `fontes_janela_admin` (todo cliente compra) e a busca por
+OAB foi ligada (`busca_por_oab` padrão `true`; desliga por `TJMT_CONSULTA_BUSCA_POR_OAB=false`).
+Runtime: fora da janela, `pronta`, card selecionável sem motivo de manutenção, carteira OAB de MT
+"completa".
+
+CPF de pessoa física (autorizado pelo usuário, documento não registrado aqui): `nao_encontrado`, ou
+seja, a origem aceitou a busca por CPF (nem `retry` nem `fatal`). Sem controle positivo de PF — o
+parâmetro `parteCpfCnpj` é o mesmo já provado com o CNPJ do BB.
