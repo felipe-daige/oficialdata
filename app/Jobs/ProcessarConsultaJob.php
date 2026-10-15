@@ -953,7 +953,34 @@ class ProcessarConsultaJob implements ShouldQueue
                     config(['consultas.comprovantes.html_para_pdf' => false]);
                 }
 
-                $arquivo = ! empty($bloco['comprovante'])
+                // 🔴 A origem respondeu e NÃO EMITIU (INDETERMINADO — o 611 da CND Federal): não
+                // existe documento do órgão. O que o provedor manda é um arquivo "sintetizado"
+                // dele, que expõe a API e diz "dados incompletos" como se o erro fosse nosso
+                // (lote 947). O comprovante é NOSSO, com a mensagem literal da origem e o mesmo
+                // "o que fazer" do card — qualquer fonte. Falhou o nosso, fica o do provedor.
+                $arquivo = null;
+                if (\App\Support\Monitoramento\RenovacaoCertidao::semEmissao($bloco['status'] ?? null)) {
+                    $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
+                        $this->userId,
+                        $fonte->chave(),
+                        $rotulo,
+                        [
+                            'documento' => $documento,
+                            'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                            'mensagem' => (string) ($bloco['mensagem'] ?? ''),
+                            'consultado_em' => now(),
+                            'sem_emissao' => true,
+                            'nota' => app(\App\Services\Consultas\ResultadoDetalhePresenter::class)
+                                ->notaSemEmissao($fonte->chave(), isset($alvo['uf']) ? (string) $alvo['uf'] : null),
+                        ],
+                    );
+                    if ($arquivo !== null) {
+                        $dados[$fonte->chave()]['comprovante_sintetico'] = true;
+                        unset($dados[$fonte->chave()]['comprovante']);
+                    }
+                }
+
+                $arquivo ??= ! empty($bloco['comprovante'])
                     ? $comprovanteArquivador->arquivar(
                         (string) $bloco['comprovante'],
                         $this->userId,

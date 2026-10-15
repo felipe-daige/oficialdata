@@ -80,18 +80,40 @@
         if (e.key === 'Escape') fechar();
     }
 
-    function trocarControle(certidaoId, html) {
-        document.querySelectorAll('[data-renovacao-controle="' + certidaoId + '"]').forEach(function (el) {
+    function trocarControle(ref, html) {
+        document.querySelectorAll('[data-renovacao-controle="' + ref + '"]').forEach(function (el) {
             el.outerHTML = html;
         });
     }
 
-    function abrir(botao, certidaoId) {
+    /**
+     * `ref` = id da certidão, ou "resultado:chave" quando a origem não emitiu e ainda não há
+     * certidão (acompanhar até emitir). Devolve os parâmetros dos endpoints para cada caso.
+     */
+    function alvoDe(botao, ref) {
+        var texto = String(ref);
+        var i = texto.indexOf(':');
+        var params = i > 0
+            ? { resultado_id: texto.slice(0, i), chave: texto.slice(i + 1) }
+            : { certidao_id: texto };
+        var raiz = botao && botao.closest ? botao.closest('[data-renovacao-controle]') : null;
+        if (raiz && raiz.getAttribute('data-compacto') === '1') params.compacto = 1;
+        return params;
+    }
+
+    function query(params) {
+        return Object.keys(params).map(function (k) {
+            return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+        }).join('&');
+    }
+
+    function abrir(botao, ref) {
         injetarCss();
         fechar();
         botao.disabled = true;
+        var params = alvoDe(botao, ref);
 
-        pedir('/app/consultas/renovacao/previa?certidao_id=' + encodeURIComponent(certidaoId), 'GET').then(function (j) {
+        pedir('/app/consultas/renovacao/previa?' + query(params), 'GET').then(function (j) {
             botao.disabled = false;
             if (!j.success) {
                 window.alert(j.error || 'Não foi possível carregar a renovação agora.');
@@ -99,16 +121,23 @@
             }
             var p = j.previa;
             // Com apontamento não se espera o vencimento: consulta a cada N dias até regularizar.
+            // Sem emissão (a origem não emitiu): tenta de novo a cada N dias até emitir.
             var acompanha = !!p.acompanhamento;
-            var titulo = acompanha ? 'Acompanhar até regularizar' : 'Renovar automaticamente';
+            var emissao = !!p.emissao;
+            var titulo = emissao ? 'Acompanhar até emitir' : (acompanha ? 'Acompanhar até regularizar' : 'Renovar automaticamente');
             var linhaValidade = p.valida_ate
                 ? '<div><dt>A atual vale até</dt><dd>' + esc(p.valida_ate) + '</dd></div>'
                 : '';
-            var linhaProxima = acompanha
+            var linhaProxima = emissao
+                ? '<div><dt>Situação hoje</dt><dd>' + esc(p.status) + '</dd></div>' +
+                  '<div><dt>Próxima tentativa</dt><dd>' + esc(p.data_prevista) + ', e a cada ' + esc(p.intervalo_dias) + ' dias até emitir (até ' + esc(p.max_tentativas) + ' tentativas)</dd></div>'
+                : acompanha
                 ? '<div><dt>Situação hoje</dt><dd>' + esc(p.status) + '</dd></div>' +
                   '<div><dt>Próxima consulta</dt><dd>' + esc(p.data_prevista) + ', e a cada ' + esc(p.intervalo_dias) + ' dias enquanto houver apontamento</dd></div>'
                 : '<div><dt>Próxima emissão</dt><dd>' + esc(p.data_prevista) + ', ' + esc(p.antecedencia) + ' dias úteis antes de vencer</dd></div>';
-            var nota = acompanha
+            var nota = emissao
+                ? 'Quem destrava a emissão é o próprio contribuinte, no portal do órgão. Quando a certidão sair, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos só no dia da tentativa, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
+                : acompanha
                 ? 'Quando sair sem apontamento, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos só no dia da consulta, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
                 : 'Avisamos só no dia da renovação, num resumo único por e-mail e WhatsApp, já com a certidão nova. Ligar não cobra nada agora.';
             var caixa = document.createElement('div');
@@ -145,7 +174,7 @@
             confirmar.focus();
             confirmar.addEventListener('click', function () {
                 confirmar.disabled = true;
-                pedir('/app/consultas/renovacao', 'POST', { certidao_id: certidaoId }).then(function (r) {
+                pedir('/app/consultas/renovacao', 'POST', params).then(function (r) {
                     if (!r.success) {
                         confirmar.disabled = false;
                         var erro = caixa.querySelector('[data-rnc-erro]');
@@ -154,23 +183,25 @@
                         return;
                     }
                     // O servidor devolve o controle pronto, do mesmo partial da tela.
-                    trocarControle(certidaoId, r.html || '');
+                    trocarControle(ref, r.html || '');
                     fechar();
                 });
             });
         });
     }
 
-    function desligar(botao, assinaturaId, certidaoId) {
-        if (!window.confirm('Desligar a renovação automática desta certidão?')) return;
+    function desligar(botao, assinaturaId, ref) {
+        if (!window.confirm('Desligar o acompanhamento desta certidão?')) return;
         botao.disabled = true;
-        pedir('/app/consultas/renovacao/' + encodeURIComponent(assinaturaId), 'DELETE').then(function (j) {
+        var params = alvoDe(botao, ref);
+        delete params.certidao_id;
+        pedir('/app/consultas/renovacao/' + encodeURIComponent(assinaturaId) + '?' + query(params), 'DELETE').then(function (j) {
             if (!j.success) {
                 botao.disabled = false;
                 window.alert(j.error || 'Não foi possível desligar agora.');
                 return;
             }
-            trocarControle(certidaoId, j.html || '');
+            trocarControle(ref, j.html || '');
         });
     }
 

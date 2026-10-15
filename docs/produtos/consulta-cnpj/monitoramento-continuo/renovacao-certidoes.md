@@ -142,6 +142,38 @@ Uma CND Estadual recusada nem tem validade.
 - **Aba Vencimentos:** a com apontamento sem validade aparece no fim, com "sem validade · com
   apontamento". Os filtros de prazo não a mostram.
 
+### Sem emissão: acompanhar até emitir (decisão de 2026-10-15)
+
+A origem respondeu e **não emitiu** (INDETERMINADO — o `611` da CND Federal, "informações
+insuficientes para emitir pela internet"). Em 30 dias, 13 de 44 CND Federal deram isso (8 alvos).
+Vale para qualquer fonte, exceto certidão judicial de duas etapas (lá o INDETERMINADO é pedido que
+o tribunal não concluiu, já estornado: motivo `pedido`).
+
+- **Não grava em `certidoes`.** A tabela é "certidão de fato emitida" e tem ~40 leitores (dossiê,
+  reuso de certidão vigente, relatórios). A assinatura nasce **sem certidão em mãos**: mesmo `modo`
+  (`vencimento`), uma fonte, o alvo do resultado. `certidaoDa()` nulo = acompanhar até emitir.
+- **Botão:** no card do resultado, quando o bloco é INDETERMINADO e o produto não tem certidão em
+  mãos para o alvo. O `ref` do controle é `resultado:chave`; `POST /app/consultas/renovacao` com
+  `resultado_id` + `chave`, e o servidor relê o status gravado (`motivoInelegivelEmissao`) — o
+  botão não decide nada. Com certidão em mãos, delega ao `ligar()` de sempre.
+- **Destaque (pedido do Felipe):** faixa com a frase do que acontece e botão **sólido**
+  ("Acompanhar até emitir", "Primeira tentativa em dd/mm"), empilhada sempre — na mesa de análise
+  a coluna é estreita até no desktop. Mesmo desenho para "Acompanhar até regularizar". A aba
+  Vencimentos usa a versão compacta (`compacto`).
+- **Agenda:** `AgendaRenovacao::proximaTentativaEmissao()` = agora + 30 dias, primeiro dia útil,
+  10:00 SP. Depois de cada tentativa, +30 (não o "próximo dia útil" do retry: quem destrava a
+  emissão é o contribuinte, e tentar amanhã pagaria a mesma recusa).
+- **Fim:** na 3ª tentativa sem emitir, pausa (`falhas`) com "Paramos de tentar emitir a {fonte} de
+  {alvo}". Quando a certidão sai, o `CertidaoRegistro` cria a linha, o `aoRegistrar()` acha a
+  assinatura (alvo + chave) e reagenda pelo vencimento — ou pelo acompanhamento, se sair com
+  apontamento. O resumo diz "emitida" (`wasRecentlyCreated`).
+- **Comprovante NOSSO:** o INDETERMINADO não tem documento do órgão. O que o provedor mandava era o
+  arquivo "sintetizado" dele ("Este é um arquivo de visualização de consulta sintetizado", "API:
+  Receita Federal / PGFN") — expunha o provedor e parecia erro nosso. O `ProcessarConsultaJob` gera
+  `reports.consulta-evidencia` com veredito **"Sem emissão"**, a mensagem literal da origem e o
+  "O que fazer" do card (`ResultadoDetalhePresenter::notaSemEmissao`, agora público), sem baixar o
+  recibo do provedor. Se o nosso falhar, fica o do provedor. Resultados antigos mantêm o PDF antigo.
+
 ## Execução
 
 - O `monitoramento:executar-pendentes` das 04:00 **ignora** o modo `vencimento`.
@@ -327,3 +359,8 @@ Nenhuma regra de preço nova.
   dias da emissão; ao regularizar, volta à renovação pelo vencimento), pelo resultado e para
   qualquer fonte, com ou sem validade. Motivo: CNDT positiva do lote 947 só renovaria em 07/04/2027.
   Teste: `tests/Feature/Monitoramento/RenovacaoApontamentoTest.php`.
+- 2026-10-15 — **Acompanhar até emitir** (INDETERMINADO, qualquer fonte menos duas etapas):
+  assinatura sem certidão em mãos, tentativa a cada 30 dias, pausa na 3ª; botão em faixa de
+  destaque com botão sólido no card. Comprovante do INDETERMINADO passa a ser NOSSO ("Sem
+  emissão" + o que fazer), no lugar do arquivo sintetizado do provedor. Teste:
+  `tests/Feature/Monitoramento/RenovacaoSemEmissaoTest.php`.

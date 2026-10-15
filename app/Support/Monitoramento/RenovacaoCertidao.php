@@ -4,6 +4,7 @@ namespace App\Support\Monitoramento;
 
 use App\Models\Certidao;
 use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Models\MonitoramentoAssinatura;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Support\Dinheiro;
@@ -37,6 +38,8 @@ class RenovacaoCertidao
         'indisponivel' => 'A fonte está fora do ar ou fora do seu plano neste momento.',
         'sensivel' => 'Fonte com dado sensível: a renovação automática ainda não está disponível para ela.',
         'requer_dados' => 'A fonte precisa de um dado do alvo que a renovação automática ainda não guarda.',
+        'pedido' => 'O pedido ao tribunal não foi concluído e o valor voltou ao saldo. Peça de novo pela consulta.',
+        'nao_emitida' => 'Só dá para acompanhar a emissão de certidão que a origem deixou de emitir.',
     ];
 
     /** Motivo da pausa em frase de gente, para o controle da tela. */
@@ -148,16 +151,21 @@ class RenovacaoCertidao
 
     public function assinaturaDe(Certidao $c, array $status = ['ativo', 'pausado']): ?MonitoramentoAssinatura
     {
-        $alvoId = $this->alvoId($c);
+        return $this->assinaturaDoAlvo((int) $c->user_id, (string) $c->alvo_tipo, $this->alvoId($c), (string) $c->tipo, $status);
+    }
+
+    /** A renovação de um produto para um alvo — com ou sem certidão em mãos (acompanhar até emitir). */
+    public function assinaturaDoAlvo(int $userId, string $alvoTipo, ?int $alvoId, string $tipo, array $status = ['ativo', 'pausado']): ?MonitoramentoAssinatura
+    {
         if ($alvoId === null) {
             return null;
         }
 
-        return MonitoramentoAssinatura::where('user_id', $c->user_id)
+        return MonitoramentoAssinatura::where('user_id', $userId)
             ->where('modo', MonitoramentoAssinatura::MODO_VENCIMENTO)
             ->whereIn('status', $status)
-            ->where($c->alvo_tipo === 'cliente' ? 'cliente_id' : 'participante_id', $alvoId)
-            ->whereJsonContains('fontes', self::chaveVendida((string) $c->tipo))
+            ->where($alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id', $alvoId)
+            ->whereJsonContains('fontes', self::chaveVendida($tipo))
             ->latest('id')
             ->first();
     }
@@ -202,24 +210,183 @@ class RenovacaoCertidao
 
         return [
             'certidao_id' => (int) $c->id,
+            // Identificador do controle na tela e nos endpoints: o id da certidão, ou
+            // "resultado:chave" quando ainda não há certidão (acompanhar até emitir).
+            'ref' => (string) $c->id,
+            'emissao' => false,
             'elegivel' => $motivo === null,
             // Com apontamento o controle fala de "acompanhar até regularizar", não de renovar.
             'acompanhamento' => $this->agenda->acompanhando($c),
             'motivo' => $motivo !== null ? (self::MOTIVOS[$motivo] ?? null) : null,
+            // Quando ela RODARIA se ligada agora — o botão diz o que vai acontecer antes do clique.
+            'prevista' => $motivo === null
+                ? $this->agenda->proximaExecucao($c)?->setTimezone('America/Sao_Paulo')->format('d/m/Y')
+                : null,
+        ] + $this->estadoDaAssinatura($a);
+    }
+
+    /**
+     * Acompanhar até EMITIR: a origem respondeu e não emitiu (INDETERMINADO), e ainda não há
+     * certidão em mãos. O controle vive no RESULTADO — `ref` = "resultado:chave".
+     */
+    public function estadoEmissao(ConsultaResultado $r, string $chave, ?MonitoramentoAssinatura $a): array
+    {
+        $motivo = $this->motivoInelegivelEmissao($r, $chave);
+
+        return [
+            'certidao_id' => null,
+            'ref' => $r->id.':'.$chave,
+            'emissao' => true,
+            'elegivel' => $motivo === null,
+            'acompanhamento' => true,
+            'motivo' => $motivo !== null ? (self::MOTIVOS[$motivo] ?? null) : null,
+            'prevista' => $motivo === null
+                ? $this->agenda->proximaTentativaEmissao()->setTimezone('America/Sao_Paulo')->format('d/m/Y')
+                : null,
+        ] + $this->estadoDaAssinatura($a);
+    }
+
+    /** @return array{ativa:bool, pausada:bool, assinatura_id:?int, proxima:?string, pausa_motivo:?string} */
+    private function estadoDaAssinatura(?MonitoramentoAssinatura $a): array
+    {
+        return [
             'ativa' => $a?->status === 'ativo',
             'pausada' => $a?->status === 'pausado',
             'assinatura_id' => $a?->id,
             'proxima' => $a?->status === 'ativo'
                 ? $a->proxima_execucao_em?->copy()->setTimezone('America/Sao_Paulo')->format('d/m/Y')
                 : null,
-            // Quando ela RODARIA se ligada agora — o botão diz o que vai acontecer antes do clique.
-            'prevista' => $motivo === null
-                ? $this->agenda->proximaExecucao($c)?->setTimezone('America/Sao_Paulo')->format('d/m/Y')
-                : null,
             'pausa_motivo' => $a?->status === 'pausado'
                 ? (self::MOTIVOS_PAUSA[$a->pausada_motivo] ?? 'pausada')
                 : null,
         ];
+    }
+
+    /** A origem respondeu e não emitiu — só INDETERMINADO; INDISPONIVEL é falha nossa ou dela, não resposta. */
+    public static function semEmissao(?string $status): bool
+    {
+        return strtoupper(trim((string) $status)) === 'INDETERMINADO';
+    }
+
+    public function motivoInelegivelEmissao(ConsultaResultado $r, string $chave): ?string
+    {
+        $bloco = ((array) $r->resultado_dados)[$chave] ?? null;
+        if (! is_array($bloco) || ! self::semEmissao($bloco['status'] ?? null)) {
+            return 'nao_emitida';
+        }
+
+        $vendida = self::chaveVendida($chave);
+        if (FonteSemVeredito::inclui($vendida)) {
+            return 'sem_veredito';
+        }
+        if (in_array($vendida, (array) config('certidoes.alvo_proprio', []), true)) {
+            return 'alvo_proprio';
+        }
+        // Duas etapas: ali o INDETERMINADO é o pedido que o tribunal não concluiu, já estornado.
+        $registro = app(\App\Services\Consultas\FonteRegistry::class);
+        foreach ([$vendida, $chave] as $k) {
+            if ($registro->get($k) instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas) {
+                return 'pedido';
+            }
+        }
+
+        $documento = $this->documentoDoResultado($r);
+        if ($documento === null) {
+            return 'sem_alvo';
+        }
+
+        $tipoPessoa = strlen($documento) === 14 ? 'PJ' : 'PF';
+        $memo = $vendida.'|'.$tipoPessoa;
+        if (! array_key_exists($memo, $this->motivoCatalogo)) {
+            $this->motivoCatalogo[$memo] = $this->catalogo->motivoNaoMonitoravel($vendida, $tipoPessoa);
+        }
+
+        return $this->motivoCatalogo[$memo];
+    }
+
+    /**
+     * Liga o acompanhamento até emitir a partir do resultado. O status é relido do resultado
+     * gravado — o botão não decide nada. Com certidão em mãos, é a renovação de sempre.
+     */
+    public function ligarEmissao(ConsultaResultado $r, string $chave): MonitoramentoAssinatura
+    {
+        $motivo = $this->motivoInelegivelEmissao($r, $chave);
+        if ($motivo !== null) {
+            throw new \DomainException(self::MOTIVOS[$motivo] ?? 'Esta certidão não pode ser acompanhada.');
+        }
+
+        $r->loadMissing('lote:id,user_id');
+        $userId = (int) $r->lote->user_id;
+        [$alvoTipo, $alvoId] = $r->participante_id ? ['participante', (int) $r->participante_id] : ['cliente', (int) $r->cliente_id];
+        $vendida = self::chaveVendida($chave);
+
+        $emMaos = Certidao::where('user_id', $userId)
+            ->where('alvo_tipo', $alvoTipo)
+            ->where($alvoTipo === 'cliente' ? 'cliente_id' : 'participante_id', $alvoId)
+            ->whereIn('tipo', self::chavesDoProduto($vendida))
+            ->orderByRaw('emitida_em DESC NULLS LAST, valida_ate DESC NULLS LAST, id DESC')
+            ->first();
+        if ($emMaos !== null) {
+            return $this->ligar($emMaos);
+        }
+
+        return DB::transaction(function () use ($userId, $alvoTipo, $alvoId, $vendida) {
+            $dados = [
+                'status' => 'ativo',
+                'pausada_motivo' => null,
+                'frequencia_dias' => $this->agenda->acompanhamentoDias(),
+                'proxima_execucao_em' => $this->agenda->proximaTentativaEmissao(),
+                'tentativas_desde' => now(),
+            ];
+
+            $existente = $this->assinaturaDoAlvo($userId, $alvoTipo, $alvoId, $vendida);
+            if ($existente !== null) {
+                $existente->update($dados);
+
+                return $existente->fresh();
+            }
+
+            return MonitoramentoAssinatura::create($dados + [
+                'user_id' => $userId,
+                'participante_id' => $alvoTipo === 'participante' ? $alvoId : null,
+                'cliente_id' => $alvoTipo === 'cliente' ? $alvoId : null,
+                'fontes' => [$vendida],
+                'modo' => MonitoramentoAssinatura::MODO_VENCIMENTO,
+            ]);
+        });
+    }
+
+    /** @return array<string, mixed> mesmo formato da {@see previa()} */
+    public function previaEmissao(ConsultaResultado $r, string $chave): array
+    {
+        $r->loadMissing(['lote:id,user_id', 'participante:id,razao_social,documento', 'cliente:id,razao_social,nome,documento']);
+        $custo = round((float) ($this->catalogo->precificar([self::chaveVendida($chave)], (int) $r->lote->user_id)['total'] ?? 0), 2);
+
+        return [
+            'fonte' => NomeFonte::de($chave),
+            'alvo' => (string) ($r->participante?->razao_social ?? $r->cliente?->razao_social ?? $r->cliente?->nome
+                ?? Documento::formatar((string) $this->documentoDoResultado($r)) ?? ''),
+            'status' => 'Sem emissão online',
+            'acompanhamento' => true,
+            'emissao' => true,
+            'intervalo_dias' => $this->agenda->acompanhamentoDias(),
+            'valida_ate' => null,
+            'data_prevista' => $this->agenda->proximaTentativaEmissao()->setTimezone('America/Sao_Paulo')->format('d/m/Y'),
+            'antecedencia' => 0,
+            'max_tentativas' => (int) config('certidoes.renovacao.max_tentativas', 3),
+            'custo' => $custo,
+            'custo_label' => $custo > 0
+                ? Dinheiro::brl($custo).' por tentativa, pela sua tabela do dia em que ela rodar'
+                : 'Sem custo pela sua tabela de hoje',
+        ];
+    }
+
+    private function documentoDoResultado(ConsultaResultado $r): ?string
+    {
+        $r->loadMissing(['participante:id,documento', 'cliente:id,documento']);
+        $doc = Documento::normalizar((string) ($r->participante?->documento ?? $r->cliente?->documento ?? ''));
+
+        return $doc !== null && $doc !== '' ? $doc : null;
     }
 
     /**
@@ -266,6 +433,35 @@ class RenovacaoCertidao
             $estado = $this->estado($c, $indice[$ref][$c->tipo] ?? null);
             foreach (self::chavesDoProduto((string) $c->tipo) as $chave) {
                 $estados[$ref][$chave] = $estado;
+            }
+        }
+
+        // Acompanhar até EMITIR: bloco que a origem não emitiu e cujo produto não tem certidão em
+        // mãos. O status sai do resultado GRAVADO (3ª query), escopado à conta — nunca da tela.
+        $ids = [];
+        foreach ($resultados as $r) {
+            if (! empty($r['colaboracao_resultado_id'])) {
+                $ids[] = (int) $r['colaboracao_resultado_id'];
+            }
+        }
+        if ($ids !== []) {
+            $daConta = ConsultaResultado::whereIn('id', $ids)
+                ->whereHas('lote', fn ($q) => $q->where('user_id', $userId))
+                ->get(['id', 'consulta_lote_id', 'participante_id', 'cliente_id', 'resultado_dados']);
+            foreach ($daConta as $r) {
+                $ref = $r->participante_id ? 'participante:'.$r->participante_id : ($r->cliente_id ? 'cliente:'.$r->cliente_id : null);
+                if ($ref === null) {
+                    continue;
+                }
+                foreach ((array) $r->resultado_dados as $chave => $bloco) {
+                    if (! is_array($bloco) || ! self::semEmissao($bloco['status'] ?? null) || isset($estados[$ref][$chave])) {
+                        continue;
+                    }
+                    $estado = $this->estadoEmissao($r, (string) $chave, $indice[$ref][$chave] ?? null);
+                    foreach (self::chavesDoProduto((string) $chave) as $k) {
+                        $estados[$ref][$k] ??= $estado;
+                    }
+                }
             }
         }
 
@@ -379,6 +575,15 @@ class RenovacaoCertidao
         $proxima = $this->agenda->proximaExecucao($c)?->setTimezone('America/Sao_Paulo')->format('d/m/Y');
 
         [$titulo, $descricao] = match (true) {
+            // Primeira certidão do produto: veio do "acompanhar até emitir" — a origem não emitia.
+            $c->wasRecentlyCreated => [
+                "{$nome} de {$alvo} emitida".($positiva ? ' com apontamento' : ''),
+                "A origem emitiu a {$nome} de {$alvo}. Resultado: {$c->status}."
+                    .($validade !== null ? " Vale até {$validade}." : '')
+                    .($positiva
+                        ? ($proxima !== null ? " Consultamos de novo em {$proxima}, até sair sem apontamento." : '')
+                        : ' Daqui em diante renovamos antes de vencer.'),
+            ],
             // Com apontamento a origem pode nem ter emitido (CND Estadual recusada): "renovada" mentiria.
             $positiva => [
                 "{$nome} de {$alvo} segue com apontamento",
@@ -429,10 +634,13 @@ class RenovacaoCertidao
             'user_id' => $a->user_id,
             'tipo' => self::ALERTA_PAUSADA,
             'severidade' => 'alta',
-            'titulo' => "Não renovamos a {$nome} de {$alvo}",
+            // Sem certidão em mãos não há o que "renovar": era o acompanhamento até emitir.
+            'titulo' => $c !== null ? "Não renovamos a {$nome} de {$alvo}" : "Paramos de tentar emitir a {$nome} de {$alvo}",
             'descricao' => $motivo
                 .($validade !== null ? " A certidão atual vence em {$validade}." : '')
-                .' Renove pela consulta ou religue a renovação em Consultas, aba Vencimentos.',
+                .($c !== null
+                    ? ' Renove pela consulta ou religue a renovação em Consultas, aba Vencimentos.'
+                    : ' Consulte de novo quando a situação for resolvida, ou religue o acompanhamento no Monitoramento.'),
             'participante_id' => $a->participante_id,
             'cliente_id' => $a->cliente_id,
             'dedup_extra' => 'pausa:'.$a->id.':'.now()->format('Y-m-d'),

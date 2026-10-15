@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Models\Certidao;
+use App\Models\ConsultaResultado;
 use App\Models\MonitoramentoAssinatura;
 use App\Support\FonteSemVeredito;
 use App\Support\Monitoramento\RenovacaoCertidao;
@@ -101,6 +102,14 @@ class CertidaoVencimentoController extends Controller
     public function previa(Request $request): JsonResponse
     {
         $this->exigirHabilitada();
+
+        // Sem certidão em mãos (acompanhar até emitir): a prévia sai do resultado da consulta.
+        if ($request->filled('resultado_id')) {
+            [$r, $chave] = $this->resultadoDaConta($request);
+
+            return response()->json(['success' => true, 'previa' => $this->renovacao->previaEmissao($r, $chave)]);
+        }
+
         $c = $this->certidaoDaConta((int) $request->query('certidao_id'));
 
         return response()->json(['success' => true, 'previa' => $this->renovacao->previa($c)]);
@@ -109,6 +118,18 @@ class CertidaoVencimentoController extends Controller
     public function ligar(Request $request): JsonResponse
     {
         $this->exigirHabilitada();
+
+        if ($request->filled('resultado_id')) {
+            [$r, $chave] = $this->resultadoDaConta($request);
+            try {
+                $a = $this->renovacao->ligarEmissao($r, $chave);
+            } catch (\DomainException $e) {
+                return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+            }
+
+            return $this->respostaControle($this->renovacao->estadoEmissao($r, $chave, $a));
+        }
+
         $c = $this->certidaoDaConta((int) $request->input('certidao_id'));
 
         try {
@@ -120,7 +141,7 @@ class CertidaoVencimentoController extends Controller
         return $this->respostaControle($this->renovacao->estado($c, $a));
     }
 
-    public function desligar(int $assinatura): JsonResponse
+    public function desligar(Request $request, int $assinatura): JsonResponse
     {
         $this->exigirHabilitada();
         $a = MonitoramentoAssinatura::where('id', $assinatura)
@@ -130,6 +151,13 @@ class CertidaoVencimentoController extends Controller
 
         $this->renovacao->desligar($a);
         $c = $this->renovacao->certidaoDa($a);
+
+        // Acompanhamento até emitir: o botão volta, relido do resultado.
+        if ($c === null && $request->filled('resultado_id')) {
+            [$r, $chave] = $this->resultadoDaConta($request);
+
+            return $this->respostaControle($this->renovacao->estadoEmissao($r, $chave, null));
+        }
 
         return $c !== null
             ? $this->respostaControle($this->renovacao->estado($c, null))
@@ -142,8 +170,25 @@ class CertidaoVencimentoController extends Controller
         return response()->json([
             'success' => true,
             'estado' => $estado,
-            'html' => view('autenticado.consulta.partials._renovacao-controle', ['estado' => $estado])->render(),
+            'html' => view('autenticado.consulta.partials._renovacao-controle', [
+                'estado' => $estado,
+                // A aba manda `compacto`: na célula da tabela, a faixa de destaque do card não cabe.
+                'compacto' => request()->boolean('compacto'),
+            ])->render(),
         ]);
+    }
+
+    /** @return array{0: ConsultaResultado, 1: string} resultado da CONTA e a chave da fonte */
+    private function resultadoDaConta(Request $request): array
+    {
+        $chave = (string) $request->input('chave', '');
+        abort_unless(preg_match('/^[a-z0-9_]{2,80}$/', $chave) === 1, 422);
+
+        $r = ConsultaResultado::where('id', (int) $request->input('resultado_id'))
+            ->whereHas('lote', fn ($q) => $q->where('user_id', Auth::id()))
+            ->firstOrFail();
+
+        return [$r, $chave];
     }
 
     private function certidaoDaConta(int $id): Certidao

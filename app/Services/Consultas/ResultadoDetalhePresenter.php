@@ -7144,7 +7144,7 @@ class ResultadoDetalhePresenter
      * a certidão online, onde o CONTRIBUINTE verifica o detalhe (que não é público) e o aviso de
      * que a recusa, sozinha, não comprova irregularidade. Complementa a mensagem oficial do órgão.
      */
-    private function notaSemEmissao(string $chave, ?string $uf): string
+    public function notaSemEmissao(string $chave, ?string $uf): string
     {
         $ufU = $uf ? strtoupper($uf) : null;
 
@@ -7171,6 +7171,7 @@ class ResultadoDetalhePresenter
                 .'(cav.receita.fazenda.gov.br) ou em uma unidade da RFB. Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
             'cnd_obra' => 'O que isso significa: a Receita Federal não emitiu a certidão DESTA OBRA pela internet — '
                 .'costuma haver contribuição previdenciária da obra em aberto, aferição pendente ou dado do CNO em análise. '
+     * Pública porque o comprovante NOSSO do INDETERMINADO imprime o mesmo texto do card.
                 .'Quem resolve é o responsável pela obra, no e-CAC (cav.receita.fazenda.gov.br) ou numa unidade da RFB. '
                 .'Sem certidão emitida, a recusa por si só não comprova débito da obra — e não diz nada sobre quem consultou.',
             'crf_fgts' => 'O que isso significa: a Caixa recusou a emissão do CRF FGTS pela internet, geralmente por constar '

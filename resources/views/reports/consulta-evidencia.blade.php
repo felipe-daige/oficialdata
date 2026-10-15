@@ -26,6 +26,9 @@
         $temFicha = $fichas->contains(fn ($f) => collect($f['itens'] ?? [])->contains(fn ($i) => trim((string) ($i['valor'] ?? '')) !== '')
             || collect($f['listas'] ?? [])->contains(fn ($l) => ! empty($l['linhas'])));
         $vazio = $registros->isEmpty() && ! $temFicha;
+        // A origem respondeu sem emitir (INDETERMINADO): não é "nada consta" nem achado.
+        $semEmissao = (bool) ($semEmissao ?? false);
+        $notaSemEmissao = trim((string) ($notaSemEmissao ?? ''));
     @endphp
 
     <div class="evidencia-abertura">
@@ -41,10 +44,12 @@
         </table>
     </div>
 
-    <div class="evidencia-resultado" style="border-left-color: {{ $vazio ? \App\Support\Reports\ReportTheme::OK : '#0f766e' }};">
+    <div class="evidencia-resultado" style="border-left-color: {{ $semEmissao ? \App\Support\CertidaoBadge::HEX_INDETERMINADO : ($vazio ? \App\Support\Reports\ReportTheme::OK : '#0f766e') }};">
         <div class="evidencia-legenda">Resultado da consulta</div>
         <div class="evidencia-veredito">
-            @if($vazio)
+            @if($semEmissao)
+                Sem emissão
+            @elseif($vazio)
                 Nada consta
             @elseif($registros->isNotEmpty())
                 {{ $registros->count() }} {{ $registros->count() === 1 ? 'registro' : 'registros' }}
@@ -53,7 +58,9 @@
             @endif
         </div>
         <div class="muted">
-            @if($vazio)
+            @if($semEmissao)
+                A origem respondeu à consulta, mas não emitiu a certidão para o documento informado.
+            @elseif($vazio)
                 A fonte consultada não retornou registros para o documento informado.
             @elseif($registros->isNotEmpty())
                 A fonte consultada retornou os registros relacionados abaixo para o documento informado.
@@ -64,6 +71,9 @@
     </div>
     @if($mensagemOrigem !== '')
         <div class="evidencia-mensagem"><div class="evidencia-legenda">Mensagem da origem</div>{{ $mensagemOrigem }}</div>
+    @endif
+    @if($semEmissao && $notaSemEmissao !== '')
+        <div class="evidencia-mensagem"><div class="evidencia-legenda">O que fazer</div>{{ $notaSemEmissao }}</div>
     @endif
     @if(isset($codigo) && (string) $codigo !== '')
         <div class="evidencia-nota">Código de retorno da origem: <span class="mono">{{ $codigo }}</span></div>

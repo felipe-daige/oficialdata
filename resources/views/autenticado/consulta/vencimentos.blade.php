@@ -57,7 +57,7 @@
                         <span class="text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $linha['prazo'] }}</span>
                     </div>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-                        @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado']])
+                        @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado'], 'compacto' => true])
                         @if($linha['pdf'])
                             <a href="{{ $linha['pdf'] }}" target="_blank" rel="noopener" class="text-sm font-medium text-gray-700 underline">PDF</a>
                         @endif
@@ -101,7 +101,7 @@
                                 <span class="block text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $prazo }}</span>
                             </td>
                             <td class="px-3 py-3" data-renovacao-celula>
-                                @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado']])
+                                @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado'], 'compacto' => true])
                             </td>
                             <td class="px-3 py-3 text-right">
                                 @if($linha['pdf'])

@@ -45,8 +45,12 @@ class ExecutarRenovacao
     public function execute(MonitoramentoAssinatura $a): string
     {
         $c = $this->renovacao->certidaoDa($a);
+        // Sem certidão em mãos = acompanhar até EMITIR (a origem não emitia quando ligou).
+        if ($c === null) {
+            return $this->tentarEmitir($a);
+        }
         // Sem data-alvo = nem validade nem apontamento (a positiva sem validade agenda pela emissão).
-        if ($c === null || $this->agenda->dataAlvo($c) === null) {
+        if ($this->agenda->dataAlvo($c) === null) {
             $a->pausar('falhas');
             $this->renovacao->avisarPausa($a, null, 'A certidão de referência não está mais no seu acervo.');
 
@@ -92,6 +96,50 @@ class ExecutarRenovacao
         $a->update([
             'ultima_execucao_em' => now(),
             'proxima_execucao_em' => $this->agenda->proximoDiaUtil(),
+        ]);
+
+        return self::DISPARADA;
+    }
+
+    /**
+     * Ainda sem certidão: tenta emitir. Mesmas guardas de cobrança, sem as que dependem da
+     * certidão. A próxima tentativa vai para daqui a 30 dias, não para amanhã — quem destrava a
+     * emissão é o contribuinte, na origem; tentar no dia seguinte pagaria a mesma recusa. Na 3ª
+     * sem emitir, pausa e avisa.
+     */
+    private function tentarEmitir(MonitoramentoAssinatura $a): string
+    {
+        if ($a->participante_id === null && $a->cliente_id === null) {
+            $a->pausar('falhas');
+            $this->renovacao->avisarPausa($a, null, 'O cadastro desta pessoa ou empresa foi removido.');
+
+            return self::SEM_CERTIDAO;
+        }
+
+        $max = (int) config('certidoes.renovacao.max_tentativas', 3);
+        if ($a->consultas()->where('created_at', '>=', $a->tentativas_desde ?? $a->created_at)->count() >= $max) {
+            $a->pausar('falhas');
+            $this->renovacao->avisarPausa($a, null, "Tentamos {$max} vezes e a origem ainda não emitiu a certidão. O motivo fica com o próprio contribuinte, no portal do órgão.");
+
+            return self::PAUSADA_FALHAS;
+        }
+
+        $custo = $a->custoCiclo();
+        if ($this->entitlements->monitoramentoCapEstourado($a->user, $custo)) {
+            return self::ADIADA_FREIO;
+        }
+
+        if (! $this->saldo->hasEnough($a->user, $custo)) {
+            $a->pausar('saldo');
+            $this->renovacao->avisarPausa($a, null, 'Faltou saldo para tentar emitir a certidão.');
+
+            return self::PAUSADA_SALDO;
+        }
+
+        $this->disparar->execute($a);
+        $a->update([
+            'ultima_execucao_em' => now(),
+            'proxima_execucao_em' => $this->agenda->proximaTentativaEmissao(),
         ]);
 
         return self::DISPARADA;

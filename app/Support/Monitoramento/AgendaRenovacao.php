@@ -125,6 +125,23 @@ class AgendaRenovacao
         return $alvo->lt($minimo) ? $this->expediente()->proximaAbertura($minimo) : $alvo;
     }
 
+    /**
+     * Acompanhar até EMITIR (a origem não emitiu — INDETERMINADO): sem certidão não há data de
+     * emissão nem de validade, então a próxima tentativa conta de agora. Tentar amanhã seria pagar
+     * a mesma recusa: quem resolve é o contribuinte, na origem.
+     */
+    public function proximaTentativaEmissao(?CarbonInterface $agora = null): CarbonImmutable
+    {
+        $exp = $this->expediente();
+        $dia = $this->naHora(CarbonImmutable::instance($agora ?? now())->setTimezone($exp->timezone()))
+            ->addDays($this->acompanhamentoDias());
+        for ($i = 0; ! $exp->aberto($dia) && $i < self::MAX_DIAS; $i++) {
+            $dia = $dia->addDay();
+        }
+
+        return $dia->utc();
+    }
+
     /** 10h (SP) do próximo dia útil depois de hoje — rede de segurança do retry. */
     public function proximoDiaUtil(?CarbonInterface $agora = null): CarbonImmutable
     {

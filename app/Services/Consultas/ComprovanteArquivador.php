@@ -408,7 +408,7 @@ class ComprovanteArquivador
      * Não é a certidão oficial do órgão (a fonte não a emitiu): é comprovante de que a consulta foi
      * feita, com data, fonte, alvo, resultado e a mensagem original da origem — carimbado OficialData.
      *
-     * @param  array{documento?:string,alvo_nome?:string,mensagem?:string,codigo?:int,consultado_em?:string,registros?:array,colunas?:array,total_registros?:int,procedencia?:array,capturas?:array,fichas?:array,localizacoes?:array}  $contexto
+     * @param  array{documento?:string,alvo_nome?:string,mensagem?:string,codigo?:int,consultado_em?:string,registros?:array,colunas?:array,total_registros?:int,procedencia?:array,capturas?:array,fichas?:array,localizacoes?:array,sem_emissao?:bool,nota?:string}  $contexto
      * @return array{path: string, arquivado_em: string}|null
      */
     public function arquivarEvidenciaNadaConsta(
@@ -439,6 +439,10 @@ class ComprovanteArquivador
                 'alvoNome' => (string) ($contexto['alvo_nome'] ?? ''),
                 'mensagemOrigem' => (string) ($contexto['mensagem'] ?? ''),
                 'codigo' => $contexto['codigo'] ?? null,
+                // A origem respondeu mas NÃO EMITIU (INDETERMINADO): o veredito é "Sem emissão",
+                // nunca "Nada consta", e a nota diz onde o contribuinte vê o motivo.
+                'semEmissao' => (bool) ($contexto['sem_emissao'] ?? false),
+                'notaSemEmissao' => (string) ($contexto['nota'] ?? ''),
                 'emitidoEm' => \App\Support\HoraBr::agora(),
                 // A peça pode ser emitida DEPOIS da consulta (backfill de resultado já pago, como o
                 // lote 628). Sem isto a linha "Data/hora da consulta" imprimia a hora da emissão e

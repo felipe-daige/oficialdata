@@ -34,7 +34,7 @@ it('o card da fonte mostra o controle da renovação quando o estado chega', fun
         ]],
     ])->render();
 
-    expect($html)->toContain('Renovar automaticamente')->toContain('renovacaoCertidao.abrir(this, 7)');
+    expect($html)->toContain('Renovar automaticamente')->toContain("renovacaoCertidao.abrir(this, '7')");
 });
 
 it('inelegível não aparece no card do resultado', function () {
