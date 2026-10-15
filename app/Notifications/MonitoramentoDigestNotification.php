@@ -77,6 +77,13 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
 
     private int $renovacoesNaoFeitas = 0;
 
+    /** Acompanhamento (apontamento, sem emissão): consulta que NÃO é renovação — conta à parte. */
+    private int $certidoesEmitidas = 0;
+
+    private int $seguemComApontamento = 0;
+
+    private int $emissoesEncerradas = 0;
+
     /**
      * @param  array<int, Alerta>  $alertas
      * @param  array<int, string>  $nomes  id da parte => nome, resolvidos por quem monta o digest
@@ -150,10 +157,19 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         $pausa = $alerta->tipo === \App\Support\Monitoramento\RenovacaoCertidao::ALERTA_PAUSADA;
         // Classificador canônico: CRF "Irregular", "Devedor" e "Inapta" também são apontamento.
         $positiva = ! $pausa && \App\Support\Monitoramento\RenovacaoCertidao::temApontamento($status);
-        if ($positiva) {
+        // O que aconteceu vem do aviso (`RenovacaoCertidao::avisarRenovada/avisarPausa`); aviso
+        // antigo, sem `evento`, segue a regra de antes: renovada ou não renovada.
+        $evento = (string) ($alerta->detalhes['evento'] ?? ($pausa ? 'nao_renovada' : 'renovada'));
+        match ($evento) {
+            'emitida' => $this->certidoesEmitidas++,
+            'apontamento' => $this->seguemComApontamento++,
+            'nao_emitida' => $this->emissoesEncerradas++,
+            'nao_renovada' => $this->renovacoesNaoFeitas++,
+            default => $this->renovacoesFeitas++,
+        };
+        if ($positiva && in_array($evento, ['renovada', 'apontamento_novo'], true)) {
             $this->renovacoesComApontamento++;
         }
-        $pausa ? $this->renovacoesNaoFeitas++ : $this->renovacoesFeitas++;
 
         $this->renovacoes[] = [
             'titulo' => $alerta->titulo
@@ -161,7 +177,11 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             'severidade' => $alerta->severidade === 'alta' ? 'alta' : 'baixa',
             'url' => $alerta->detalhes['arquivo_url'] ?? url('/app/consultas/vencimentos'),
             'rotulo' => match (true) {
+                $evento === 'nao_emitida' => 'Não emitida',
                 $pausa => 'Não renovada',
+                $evento === 'apontamento' => 'Segue com apontamento',
+                $evento === 'emitida' => 'Emitida'.($positiva ? ' · com apontamento' : ($status !== '' ? ' · '.$status : '')),
+                $evento === 'regularizada' => 'Regularizada'.($status !== '' ? ' · '.$status : ''),
                 $positiva => 'Renovada · com apontamento',
                 default => 'Renovada'.($status !== '' ? ' · '.$status : ''),
             },
@@ -173,18 +193,47 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         return $this->renovacoesFeitas === 1 ? '1 certidão renovada' : $this->renovacoesFeitas.' certidões renovadas';
     }
 
+    /** Só renovação e pausa de renovação — sem acompanhamento no dia. */
+    private function soRenovacao(): bool
+    {
+        return $this->certidoesEmitidas + $this->seguemComApontamento + $this->emissoesEncerradas === 0;
+    }
+
+    /**
+     * "1 certidão renovada, 2 seguem com apontamento e 1 não emitida hoje": cada evento pelo
+     * nome dele — acompanhamento não é renovação. O primeiro item leva "certidão".
+     */
+    private function resumoRenovacoes(): string
+    {
+        $q = fn (int $n, string $um, string $varios) => $n === 1 ? "1 {$um}" : "{$n} {$varios}";
+        $partes = [];
+        foreach ([
+            [$this->renovacoesFeitas, ['certidão renovada', 'certidões renovadas'], ['renovada', 'renovadas']],
+            [$this->certidoesEmitidas, ['certidão emitida', 'certidões emitidas'], ['emitida', 'emitidas']],
+            [$this->seguemComApontamento, ['certidão segue com apontamento', 'certidões seguem com apontamento'], ['segue com apontamento', 'seguem com apontamento']],
+            [$this->renovacoesNaoFeitas, ['renovação não feita', 'renovações não feitas'], ['renovação não feita', 'renovações não feitas']],
+            [$this->emissoesEncerradas, ['certidão não emitida', 'certidões não emitidas'], ['não emitida', 'não emitidas']],
+        ] as [$n, $comNome, $curto]) {
+            if ($n > 0) {
+                $partes[] = $q($n, ...($partes === [] ? $comNome : $curto));
+            }
+        }
+        $ultima = array_pop($partes);
+
+        return ($partes === [] ? $ultima : implode(', ', $partes).' e '.$ultima).' hoje';
+    }
+
     /** Assunto do resumo que só tem renovação: "renovada" nunca descreve uma pausa. */
     private function assuntoRenovacoes(): string
     {
-        $naoFeitas = $this->renovacoesNaoFeitas;
+        $total = count($this->renovacoes);
 
         return match (true) {
-            $naoFeitas === 0 => $this->qtdRenovadas().' hoje',
-            $this->renovacoesFeitas === 0 => $naoFeitas === 1
+            $this->renovacoesNaoFeitas === $total => $total === 1
                 ? '1 renovação de certidão não foi feita'
-                : $naoFeitas.' renovações de certidão não foram feitas',
-            default => $this->qtdRenovadas().' e '
-                .($naoFeitas === 1 ? '1 renovação não feita' : $naoFeitas.' renovações não feitas').' hoje',
+                : $total.' renovações de certidão não foram feitas',
+            $this->emissoesEncerradas === $total => 'Paramos de tentar emitir '.($total === 1 ? '1 certidão' : $total.' certidões'),
+            default => $this->resumoRenovacoes(),
         };
     }
 
@@ -197,11 +246,13 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
 
         $nome = trim((string) strtok((string) ($notifiable->name ?? ''), ' '));
         $frases = [];
-        if ($this->renovacoesFeitas > 0) {
+        if (! $this->soRenovacao()) {
+            $frases[] = $this->resumoRenovacoes();
+        } elseif ($this->renovacoesFeitas > 0) {
             $frases[] = $this->qtdRenovadas().' hoje'
                 .($this->renovacoesComApontamento > 0 ? ', '.$this->renovacoesComApontamento.' com apontamento' : '');
         }
-        if ($this->renovacoesNaoFeitas > 0) {
+        if ($this->soRenovacao() && $this->renovacoesNaoFeitas > 0) {
             $frases[] = ($this->renovacoesNaoFeitas === 1
                 ? '1 renovação de certidão não foi feita'
                 : $this->renovacoesNaoFeitas.' renovações de certidão não foram feitas')
@@ -306,7 +357,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         if ($renovadas > 0) {
-            $mail->line($this->renovacoesNaoFeitas === 0 ? '**Certidões renovadas**' : '**Renovação de certidões**');
+            $mail->line($this->renovacoesFeitas === count($this->renovacoes) ? '**Certidões renovadas**' : '**Renovação de certidões**');
             $mail->line(Blocos::listaAlertas(array_map(
                 fn (array $item) => $item + ['valor_risco' => 0.0],
                 $this->renovacoes,
@@ -381,7 +432,9 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         if ($renovadas > 0) {
-            $mail->line('A renovação cobra cada certidão emitida pela sua tabela do dia. Para desligar, use a aba Vencimentos em Consultas.');
+            $mail->line($this->soRenovacao()
+                ? 'A renovação cobra cada certidão emitida pela sua tabela do dia. Para desligar, use a aba Vencimentos em Consultas.'
+                : 'A renovação e o acompanhamento cobram cada consulta pela sua tabela do dia. Para desligar, use a aba Vencimentos em Consultas ou o Monitoramento.');
         }
 
         return $mail->line('Para ajustar estes avisos, vá em Configurações › Notificações.');

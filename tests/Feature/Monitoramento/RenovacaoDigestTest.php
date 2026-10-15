@@ -105,3 +105,59 @@ it('CRF "Irregular" conta como apontamento no WhatsApp', function () {
 
     expect($n->toWhatsapp($user)->texto)->toContain('1 certidão renovada hoje, 1 com apontamento');
 });
+
+function rdEvento(User $user, int $i, string $evento, string $status, string $titulo): Alerta
+{
+    return app(AlertaCentralService::class)->registrarAlertaMonitoramento([
+        'user_id' => $user->id, 'tipo' => 'certidao_renovada',
+        'severidade' => $status === 'Positiva' ? 'alta' : 'baixa',
+        'titulo' => $titulo, 'descricao' => 'x', 'dedup_extra' => "e{$i}",
+        'detalhes_extra' => ['certidao_status' => $status, 'evento' => $evento, 'valida_ate' => '12/04/2027'],
+    ]);
+}
+
+function rdPausaEmissao(User $user): Alerta
+{
+    return app(AlertaCentralService::class)->registrarAlertaMonitoramento([
+        'user_id' => $user->id, 'tipo' => 'certidao_renovacao_pausada', 'severidade' => 'alta',
+        'titulo' => 'Paramos de tentar emitir a CND Federal de ACME', 'descricao' => 'x',
+        'dedup_extra' => 'pe1', 'detalhes_extra' => ['certidao_id' => null, 'evento' => 'nao_emitida'],
+    ]);
+}
+
+it('acompanhamento não é contado como renovação no assunto, no selo nem no WhatsApp', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([
+        rdEvento($user, 1, 'renovada', 'Negativa', 'TJMS de ACME renovada'),
+        rdEvento($user, 2, 'apontamento', 'Positiva', 'CNDT de ACME segue com apontamento'),
+        rdEvento($user, 3, 'apontamento', 'Positiva', 'CND Estadual de ACME segue com apontamento'),
+        rdPausaEmissao($user),
+    ]);
+    $mail = $n->toMail($user);
+    $html = (string) $mail->render();
+
+    expect($mail->subject)->toBe('1 certidão renovada, 2 seguem com apontamento e 1 não emitida hoje')
+        ->and($html)->toContain('Segue com apontamento')
+        ->and($html)->toContain('Não emitida')
+        ->and($html)->not->toContain('Renovada · com apontamento')
+        ->and($html)->not->toContain('Não renovada')
+        ->and($n->toWhatsapp($user)->texto)->toContain('1 certidão renovada, 2 seguem com apontamento e 1 não emitida hoje');
+});
+
+it('selo de cada evento', function (string $evento, string $status, string $selo) {
+    $user = User::factory()->create();
+    $html = (string) (new MonitoramentoDigestNotification([rdEvento($user, 1, $evento, $status, 'Certidão de ACME')]))->toMail($user)->render();
+
+    expect($html)->toContain($selo);
+})->with([
+    'emitida' => ['emitida', 'Negativa', 'Emitida · Negativa'],
+    'regularizada' => ['regularizada', 'Negativa', 'Regularizada · Negativa'],
+    'passou a ter' => ['apontamento_novo', 'Positiva', 'Renovada · com apontamento'],
+]);
+
+it('dia só com emissão encerrada: o assunto diz o que parou', function () {
+    $user = User::factory()->create();
+
+    expect((new MonitoramentoDigestNotification([rdPausaEmissao($user)]))->toMail($user)->subject)
+        ->toBe('Paramos de tentar emitir 1 certidão');
+});

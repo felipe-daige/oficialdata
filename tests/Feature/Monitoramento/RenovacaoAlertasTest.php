@@ -122,3 +122,36 @@ it('CRF "Irregular" também é apontamento: severidade alta', function () {
     expect(Alerta::where('tipo', 'certidao_renovada')->sole()->severidade)->toBe('alta');
 });
 
+it('regular que volta positiva PASSOU a ter apontamento, não "segue"', function () {
+    $user = User::factory()->create();
+    $p = raAlvo($user);
+    raRegistrar($user, $p, raLote($user, 'consultas')->id, 'Negativa', '20/10/2026');
+
+    raRegistrar($user, $p, raLote($user, TelaOrigemConsulta::RENOVACAO_CERTIDAO)->id, 'Positiva');
+
+    $alerta = Alerta::where('tipo', 'certidao_renovada')->sole();
+    expect($alerta->titulo)->toContain('passou a ter apontamento')->not->toContain('segue')
+        ->and($alerta->detalhes['evento'])->toBe('apontamento_novo');
+});
+
+it('o aviso guarda o que aconteceu, para o resumo dizer certo', function (string $antes, string $depois, string $evento) {
+    $user = User::factory()->create();
+    $p = raAlvo($user);
+    raRegistrar($user, $p, raLote($user, 'consultas')->id, $antes, '20/10/2026');
+
+    raRegistrar($user, $p, raLote($user, TelaOrigemConsulta::RENOVACAO_CERTIDAO)->id, $depois);
+
+    expect(Alerta::where('tipo', 'certidao_renovada')->sole()->detalhes['evento'])->toBe($evento);
+})->with([
+    'renovada' => ['Negativa', 'Negativa', 'renovada'],
+    'segue com apontamento' => ['Positiva', 'Positiva', 'apontamento'],
+    'regularizada' => ['Positiva', 'Negativa', 'regularizada'],
+]);
+
+it('primeira certidão do produto pela renovação é "emitida"', function () {
+    $user = User::factory()->create();
+
+    raRegistrar($user, raAlvo($user), raLote($user, TelaOrigemConsulta::RENOVACAO_CERTIDAO)->id);
+
+    expect(Alerta::where('tipo', 'certidao_renovada')->sole()->detalhes['evento'])->toBe('emitida');
+});

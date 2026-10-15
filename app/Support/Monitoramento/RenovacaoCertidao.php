@@ -619,7 +619,17 @@ class RenovacaoCertidao
         // Status de antes do `updateOrCreate` do `CertidaoRegistro` (só existe quando mudou).
         $anterior = $c->getPrevious()['status'] ?? null;
         $regularizou = $anterior !== null && self::temApontamento($anterior) && ! $positiva;
+        // Regular que voltou positiva: "segue com apontamento" diria que ela já tinha.
+        $passouATer = $anterior !== null && ! self::temApontamento($anterior) && $positiva;
         $proxima = $this->agenda->proximaExecucao($c)?->setTimezone('America/Sao_Paulo')->format('d/m/Y');
+        // O que aconteceu, para o resumo das 18h não chamar de "renovada" o que foi acompanhamento.
+        $evento = match (true) {
+            $c->wasRecentlyCreated => 'emitida',
+            $passouATer => 'apontamento_novo',
+            $positiva => 'apontamento',
+            $regularizou => 'regularizada',
+            default => 'renovada',
+        };
 
         [$titulo, $descricao] = match (true) {
             // Primeira certidão do produto: veio do "acompanhar até emitir" — a origem não emitia.
@@ -630,6 +640,12 @@ class RenovacaoCertidao
                     .($positiva
                         ? ($proxima !== null ? " Consultamos de novo em {$proxima}, até sair sem apontamento." : '')
                         : ' Daqui em diante renovamos antes de vencer.'),
+            ],
+            $passouATer => [
+                "{$nome} de {$alvo} passou a ter apontamento",
+                "Renovamos a {$nome} de {$alvo} e ela saiu com apontamento. Resultado: {$c->status}."
+                    .($validade !== null ? " Vale até {$validade}." : '')
+                    .($proxima !== null ? " Consultamos de novo em {$proxima}, até sair sem apontamento." : ''),
             ],
             // Com apontamento a origem pode nem ter emitido (CND Estadual recusada): "renovada" mentiria.
             $positiva => [
@@ -664,6 +680,7 @@ class RenovacaoCertidao
                 'certidao_id' => (int) $c->id,
                 'certidao_tipo' => $c->tipo,
                 'certidao_status' => $c->status,
+                'evento' => $evento,
                 'valida_ate' => $validade,
                 'arquivo_url' => $this->urlDoPdf($c),
             ],
@@ -694,6 +711,7 @@ class RenovacaoCertidao
             'detalhes_extra' => [
                 'certidao_id' => $c?->id,
                 'certidao_tipo' => $tipo,
+                'evento' => $c !== null ? 'nao_renovada' : 'nao_emitida',
                 'valida_ate' => $validade,
             ],
         ]);
