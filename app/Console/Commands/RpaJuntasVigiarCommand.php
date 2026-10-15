@@ -14,19 +14,22 @@ use Illuminate\Console\Command;
  */
 class RpaJuntasVigiarCommand extends Command
 {
-    protected $signature = 'rpa:juntas-vigiar';
+    protected $signature = 'rpa:juntas-vigiar {--sem-aviso : Somente lê os problemas, sem notificar ou alterar marcadores}';
 
     protected $description = 'Avisa os admins se o keep-alive das sessões das juntas parou de relatar';
 
     public function handle(JuntasSessaoVigia $vigia): int
     {
-        if ($vigia->silencioso()) {
-            $this->warn('Keep-alive das juntas sem relato há mais de '.JuntasSessaoVigia::SILENCIO_MINUTOS.' min.');
+        $problemas = $vigia->verificar(! $this->option('sem-aviso'));
+        if ($problemas !== []) {
+            foreach ($problemas as $alvo => $motivo) {
+                $this->warn(JuntasSessaoVigia::JUNTAS[$alvo].': '.$motivo);
+            }
 
             return self::FAILURE;
         }
 
-        $this->info('Keep-alive das juntas relatando (ou nunca ligado).');
+        $this->info('Sessões inscritas sem problemas detectados; alvos nunca inscritos não são comprovados.');
 
         return self::SUCCESS;
     }

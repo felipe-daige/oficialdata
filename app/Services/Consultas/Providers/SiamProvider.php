@@ -87,6 +87,10 @@ class SiamProvider implements ConsultaProvider
 
         $achou = $raw['empreendedores'] !== [] || $raw['processos_como_empreendimento'] !== [];
 
+        if (! $achou && (! $empreendedor['reconhecido'] || ! $empreendimento['reconhecido'])) {
+            return $this->falha('retry', 200, 'O SIAM/MG não confirmou os dois caminhos; ausência de processos não comprovada.');
+        }
+
         return $achou
             ? new RespostaProvider('sucesso', 200, $raw, billable: false, price: 0.0, paginas: $this->paginasColetadas())
             : new RespostaProvider(

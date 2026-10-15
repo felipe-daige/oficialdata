@@ -91,9 +91,14 @@ class DataJudProvider implements ConsultaProvider
             return $this->retry('DataJud devolveu HTTP '.$resposta->status());
         }
 
-        $pecas = $resposta->json('hits.hits') ?? [];
+        $pecas = $resposta->json('hits.hits');
+        $total = $resposta->json('hits.total.value');
+        if (! is_array($pecas) || ! array_is_list($pecas) || ! is_int($total) || $total < 0
+            || ($pecas === [] && $total !== 0)) {
+            return $this->retry('DataJud respondeu em formato desconhecido ou com contagem incompatível; ausência de processo não comprovada');
+        }
 
-        if (! is_array($pecas) || $pecas === []) {
+        if ($pecas === []) {
             return new RespostaProvider(
                 'nao_encontrado',
                 200,
@@ -104,7 +109,13 @@ class DataJudProvider implements ConsultaProvider
             );
         }
 
-        return $this->sucesso($numero, $pecas, (int) ($resposta->json('hits.total.value') ?? count($pecas)));
+        foreach ($pecas as $peca) {
+            if (! is_array($peca) || ! is_array($peca['_source'] ?? null)) {
+                return $this->retry('DataJud retornou uma peça sem estrutura reconhecida');
+            }
+        }
+
+        return $this->sucesso($numero, $pecas, $total);
     }
 
     /**

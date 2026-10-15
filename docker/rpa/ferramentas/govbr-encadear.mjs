@@ -83,7 +83,9 @@ const ccc = () => ({
   host: 'dfe-portal.svrs.rs.gov.br',
   entrada: 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC',
   manter: ['https://dfe-portal.svrs.rs.gov.br/NFE/CCC'],
-  autenticado: (caminho) => /^\/nfe\/ccc\/?$/i.test(caminho),
+  autenticado: (caminho, html) => /^\/nfe\/ccc\/?$/i.test(caminho)
+    && /name\s*=\s*["']CodUf["']/.test(html) && /name\s*=\s*["']CodInscrMf["']/.test(html)
+    && /BtnPesquisarCodInscrMf/.test(html),
   importar: null,
 });
 
@@ -99,7 +101,8 @@ const mte = () => ({
   entrada: 'https://eprocesso.sit.trabalho.gov.br/login/Gov_Br?returnUrl=%2FCertidao%2FEmitir',
   depois: 'https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir',
   manter: ['https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir'],
-  autenticado: (caminho) => /^\/certidao\/emitir\/?$/i.test(caminho),
+  autenticado: (caminho, html) => /^\/certidao\/emitir\/?$/i.test(caminho)
+    && /name\s*=\s*["']Consulta\.NrInscricao["']/.test(html) && /inscricaoEmpregadorDropdownList/.test(html),
   importar: null,
 });
 
@@ -145,12 +148,14 @@ const tjto = (grau) => {
 export const ALVOS = Object.freeze({
   // Medidos em 15/10/2026 após login humano no Jus.br. Entrar pela raiz: `/consulta`
   // pode ficar em Carregando; o formulário efetivo de processos fica em `/home`.
-  // Sem `manter`: duração e renovação da sessão PDPJ ainda não foram homologadas.
+  // GET periódico só observa o formulário/SSO; duração e renovação PDPJ seguem não homologadas.
   pdpjprocessos: {
     familia: 'pdpj',
     rotulo: 'PDPJ · consulta de processos',
     host: 'portaldeservicos.pdpj.jus.br',
     entrada: 'https://portaldeservicos.pdpj.jus.br/',
+    depois: 'https://portaldeservicos.pdpj.jus.br/home',
+    manter: ['https://portaldeservicos.pdpj.jus.br/'],
     autenticado: (caminho, html) => /^\/home\/?$/.test(caminho)
       && /name\s*=\s*["']numeroProcesso["']/.test(html) && /account_circle/.test(html),
     importar: null,
@@ -160,6 +165,7 @@ export const ALVOS = Object.freeze({
     rotulo: 'PDPJ · consulta criminal SEEU',
     host: 'consulta-criminal.pdpj.jus.br',
     entrada: 'https://consulta-criminal.pdpj.jus.br/',
+    manter: ['https://consulta-criminal.pdpj.jus.br/'],
     autenticado: (caminho, html) => /^\/tela-consulta\/?$/.test(caminho)
       && /name\s*=\s*["']strCpf["']/.test(html) && /name\s*=\s*["']strNomeMae["']/.test(html),
     importar: null,
@@ -258,13 +264,15 @@ export const classificar = (alvo, { url, html = '' }) => {
   // WAF do alvo classificou o acesso como robô (TJSC, 2026-09-23: "Bloqueio temporário do portal
   // institucional", Support ID terminado em `_BOT`). Esperar não destrava; relatar e seguir.
   if (/bloqueio tempor[aá]rio|Support ID:\s*\d+_BOT/i.test(html)) return 'BLOQUEADO';
+  if (alvo.familia === 'ccc' && u.hostname === alvo.host && /^\/Erro\/NivelGovBrInsuficiente\/?$/i.test(u.pathname)) return 'ACESSO_RECUSADO';
 
   const keycloak = /\/realms\//.test(u.pathname);
   if (keycloak) return linkBroker(html, url) ? 'BROKER' : 'LOGIN';
   if (u.hostname !== alvo.host) return 'OUTRO';
   if (alvo.autenticado(u.pathname, String(html))) return 'AUTENTICADO';
   if (alvo.familia === 'tjto' && linkBroker(html, url)) return 'BROKER';
-  if (/\/(pre-)?login\/?$|identificarSolicitante/i.test(u.pathname) || /identificarSolicitante/.test(html)) return 'LOGIN';
+  if (/\/(pre-)?login\/?$|identificarSolicitante/i.test(u.pathname) || /identificarSolicitante/.test(html)
+    || (alvo.familia === 'mte' && /^\/Entrar\/?$/i.test(u.pathname))) return 'LOGIN';
   return 'OUTRO';
 };
 

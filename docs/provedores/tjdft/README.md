@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [judicial, tribunal, tjdft]
 ---
@@ -37,3 +37,13 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## Contrato defensivo PJe público — 15/10/2026
+
+- [x] Auditoria de sessão/sinais e correção do monitor/contrato, preservando gates.
+
+`PjeConsultaPublicaProvider` agora exige `result` como lista de linhas com `numeroProcesso`: null, texto, objeto e linhas de erro viram retry, nunca ausência de processos. Negativa explícita de lista vazia preservada. Testes simulados, sem consultar processo ou alterar cobertura/gates dos dois graus.
+
+Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+Log 15/10/2026: contrato defensivo pje público revisado com implementação e produção; evidências e limites no ledger do órgão.

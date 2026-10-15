@@ -28,6 +28,18 @@ beforeEach(function () {
     config()->set('consultas.providers.pje_consulta_publica.max_fichas', 0);
 });
 
+it('result nulo ou malformado nao comprova lista processual vazia', function ($result) {
+    Http::fake(['pje-api.test/*' => Http::response(['result' => $result, 'pageInfo' => ['count' => 0]])]);
+    $r = app(PjeConsultaPublicaProvider::class)->consultar('pje-consulta-publica/tjdft/primeiro-grau', ['documento' => '00000000000191']);
+    expect($r->status)->toBe('retry');
+})->with([
+    'nulo' => [null],
+    'texto' => ['acesso negado'],
+    'lista de escalares' => [['erro']],
+    'linha de erro' => [[['erro' => 'estrutura mudou']]],
+    'objeto' => [['idProcesso' => 'objeto em vez de lista']],
+]);
+
 /** Uma linha da relação, no formato exato que a origem devolveu na medição. */
 function linhaPje(string $numero, string $ativo = 'BANCO DO BRASIL SA', int $outros = 0): array
 {

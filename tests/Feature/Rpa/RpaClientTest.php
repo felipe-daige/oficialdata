@@ -18,6 +18,10 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  * LADO LARAVEL diante de cada desfecho, com atenção ao que não pode ser retentado sozinho.
  */
 beforeEach(function () {
+    Notification::fake();
+    \Illuminate\Support\Facades\Storage::fake('local');
+    config(['rpa.vigilancia.raiz_app' => \Illuminate\Support\Facades\Storage::disk('local')->path('raiz-app'),
+        'consultas.certificado_a1.caminho' => '', 'consultas.certificado_a1.senha' => '']);
     config()->set('rpa.base_url', 'http://rpa:3000');
     config()->set('rpa.token', 'token-de-teste');
     config()->set('rpa.canario.ativo', true);

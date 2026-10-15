@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Rpa\EstadoLeitura;
+use App\Services\Rpa\JuntasSessaoVigia;
 use App\Services\Rpa\RpaClient;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -30,7 +31,14 @@ class RpaSessaoManterCommand extends Command
         }
 
         $situacao = $rpa->sessao();
+        if (EstadoLeitura::de($situacao['estado'] ?? null) !== EstadoLeitura::SUCESSO) {
+            app(JuntasSessaoVigia::class)->registrarManutencao('onr', 'INDEFINIDO');
+            $this->error('Não foi possível ler a sessão do ONR; estado e jar preservados.');
+
+            return self::FAILURE;
+        }
         if (($situacao['sessao']['existe'] ?? false) !== true) {
+            app(JuntasSessaoVigia::class)->registrarManutencao('onr', null);
             $this->comment('Sem sessão importada — nada a manter.');
 
             return self::SUCCESS;
@@ -39,16 +47,22 @@ class RpaSessaoManterCommand extends Command
         $r = $rpa->manterSessao();
 
         if (EstadoLeitura::de($r['estado'] ?? null) === EstadoLeitura::SUCESSO) {
+            $expira = strtotime((string) ($r['sessao']['expiraEm'] ?? '')) ?: 0;
+            $viva = ($r['semSessao'] ?? false) !== true && ($r['sessao']['viva'] ?? true) !== false && $expira > now()->timestamp;
+            app(JuntasSessaoVigia::class)->registrarManutencao('onr', $viva ? 'VIVO' : 'INDEFINIDO');
             $this->info('Sessão mantida. Vence em: '.($r['sessao']['expiraEm'] ?? '?'));
 
             return self::SUCCESS;
         }
 
-        // Sessão morta é operacional, não é falha do robô: alguém precisa logar de novo no navegador.
-        Log::warning('Sessão do RI Digital caiu e precisa de novo login humano', [
+        $expirada = ($r['codigo'] ?? null) === 'SESSAO_EXPIRADA';
+        app(JuntasSessaoVigia::class)->registrarManutencao('onr', $expirada ? 'CAIU' : 'INDEFINIDO');
+        Log::warning('Manutenção do RI Digital não concluiu', [
             'codigo' => $r['codigo'] ?? null,
         ]);
-        $this->error('A sessão caiu ('.($r['codigo'] ?? '?').'). É preciso rodar `rpa:sessao-importar` de novo.');
+        $this->error($expirada
+            ? 'A sessão caiu (SESSAO_EXPIRADA). É preciso rodar `rpa:sessao-importar` de novo.'
+            : 'Falha técnica na manutenção ('.($r['codigo'] ?? '?').'); confira o RPA e a origem antes de pedir login.');
 
         return self::FAILURE;
     }

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-29
+atualizado: 2026-10-15
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -885,3 +885,28 @@ Para o segundo alvo (CNIB, CENSEC/CEP, o que vier) não recomeçar do zero:
    tentar é grátis, o documento vale meses e o resto do fluxo é determinístico, o desenho certo é
    **retentativa**, não desistência. Falhando qualquer uma das três, a decisão vira comercial
    (convênio/API oficial) — e aí também se diz o número.
+
+## Vigilância de integrações próprias — 15/10/2026
+
+- [x] Inventário completo em produção: 338 fontes, 217 com executor próprio/61 providers e 28 pares diretos; [matriz por fonte](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).
+- [x] Mesmo `govbr-manter`/`JuntasSessaoVigia`/`rpa:juntas-vigiar`: PDPJ, silêncio por alvo, falha prolongada, lembretes e recuperação; monitor parado de09/10 religado no Chrome ativo.
+- [x] Batimentos dos atendentes e sinal por grau TJTO; ONR/eproc relatam nas manutenções existentes; A1 local tem aviso de validade/ausência/ilegibilidade.
+- [ ] Expiração/renovação PDPJ real, conector comercial, canários das demais fontes e watchdog independente permanecem conforme matriz; formulário/heartbeat não encerram essas pendências.
+
+O navegador é observado a cada 5min mais duração da rodada, com relatos imediatos por alvo;
+20min sem sinal ou de falha técnica persistente gera aviso. ONR usa80min de silêncio (manutenção
+horária), eproc35min (*/20). Queda/recusa de acesso/CDP são causas diferentes. Atendentes usam os
+batimentos existentes; um grau TJTO não encobre o outro. O A1 avisa até14dias antes/vencido/ilegível,
+com lembrete diário; demais incidentes têm lembretes6h e recuperação por sinal positivo.
+
+Não se introduziu gate de venda no vigia: ele avisa o operador. `ProviderObservado` mantém o
+breaker existente e agora registra exceções de conexão; erro de programação não vota.
+HTTP público sem sessão consta “não se aplica”: nenhum keep-alive artificial foi ligado.
+
+Operação read-only: `php artisan rpa:juntas-vigiar --sem-aviso` não envia nem consome deduplicação.
+`login-humano-vnc.sh manter` recusa substituir outro processo ativo. Preservar perfil/abas e usar
+porta do Chrome existente; não abrir/reiniciar browser para tentar corrigir uma recusa de acesso.
+Estado persistente em `rpa/govbr-manter/status.json` no disco local permite reconstruir expectativas
+após cache limpo; incidentes conhecidos não caducam em sete dias. Não publica cookie/token/HTML.
+
+Log15/10/2026: auditoria de todas as fontes próprias, correções e testes de falha/recuperação no monitor compartilhado; ledgers institucionais atualizados sem gastos ou mensagens de teste.

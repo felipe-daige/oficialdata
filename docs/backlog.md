@@ -1254,3 +1254,5 @@ tags: [backlog]
 - [x] 2026-10-15 — [TJGO: atendimento com custas](provedores/tjgo/certidoes.md#atendimento-e-orcamento--15102026): 13 modalidades sob orçamento/aceite antes do débito, fila, recibo e entrega assistidos; seis negativas/processos preservados. Emissão automática paga, CPF arquivado e PDPJ continuam pendentes; guia SANEAGO segue não paga.
 
 - [ ] 2026-10-15 — [PDPJ/TJGO](provedores/cnj/README.md#pdpjjusbr-autenticado--15102026): login e positivo público por CNJ comprovados (157 movimentos), encadeamento com30 testes; faltam renovação/conector comercial, descoberta documental e consulta SEEU por identidade conferida, sem novos gastos.
+
+- [x] 2026-10-15 — [Auditoria de fontes próprias](provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026): inventário completo, monitor compartilhado religado/PDPJ incluído, silêncio por alvo/lembretes/recuperação/processos/A1 e contratos defensivos corrigidos; renovação PDPJ, canários restantes e watchdog independente mantidos explícitos na matriz.

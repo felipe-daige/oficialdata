@@ -251,6 +251,13 @@ it('um caminho fora do ar não apaga o outro, e o resultado avisa que pode falta
         ->and($bloco['mensagem'])->toContain('pode estar incompleta');
 });
 
+it('zero em um caminho e falha no outro nao comprovam ausencia ambiental', function () {
+    Http::fake(fn ($request) => str_contains($request->url(), 'index.jsp')
+        ? Http::response(siamZeroHtml()) : Http::response('<h1>Manutencao</h1>', 503));
+    $r = (new SiamProvider)->consultar('siam/processos', ['documento' => '33592510000154']);
+    expect($r->status)->toBe('retry');
+});
+
 it('não abre a etapa 2 além do teto, e marca quem ficou de fora', function () {
     config()->set('consultas.providers.siam.max_empreendedores', 0);
     siamFake(siamListaHtml(), siamProcessosHtml([['10807/2012', '692037', 'VALE S.A', '40']]), siamZeroHtml());

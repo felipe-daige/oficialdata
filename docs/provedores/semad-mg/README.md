@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, origem, semad-mg]
 ---
@@ -33,3 +33,13 @@ Providers declarados no registry: `assistido`, `siam`.
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## Falha parcial não comprova ausência no SIAM — 15/10/2026
+
+- [x] Auditoria de sessão/sinais e correção do monitor/contrato, preservando gates.
+
+SIAM mantém resultados positivos parciais com ressalva. Se um caminho reconhecido retorna zero e o outro falha/tem forma desconhecida, agora devolve retry; só zero reconhecido nos dois caminhos permite ausência. Testes simulados; HTTP público sem sessão, manutenção de login não se aplica.
+
+Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+Log 15/10/2026: falha parcial não comprova ausência no siam revisado com implementação e produção; evidências e limites no ledger do órgão.

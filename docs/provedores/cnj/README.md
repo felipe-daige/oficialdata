@@ -67,10 +67,26 @@ Login concluído pelo usuário no navegador humano existente, via gov.br/certifi
 
 **Consulta Criminal:** `https://consulta-criminal.pdpj.jus.br/` chegou autenticado a `/tela-consulta`; campos `strCpf`, `strNome`, `strNomeMae`, `strDataNascimento`. O próprio serviço declara escopo exclusivo SEEU e informa que a consulta não constitui folha de antecedentes. Formulário autenticado não comprova consulta por CPF: nenhuma foi submetida. A conferência de identidade da entrada própria disponível não coincidiu integralmente com o perfil autenticado; teste documental suspenso, sem enviar CPF de terceiro ou salvar esse documento no catálogo.
 
-**Encadeamento reutilizável:** `docker/rpa/ferramentas/govbr-encadear.mjs` declara os alvos `pdpjprocessos` e `pdpjseeu`, grupo `pdpj`. Reconhecimento exige host, caminho e campos reais. O broker gov.br já era suportado. Usar `--nova-aba` no navegador compartilhado para preservar as abas anteriores. Não há importação de cookies nem `manter` declarado: expiração, renovação e integração comercial ainda precisam de homologação. Estado `AUTENTICADO`/`SEM_MANUTENCAO` significa acesso aberto nesta sessão, sem garantia de disponibilidade contínua.
+**Encadeamento reutilizável:** `docker/rpa/ferramentas/govbr-encadear.mjs` declara os alvos `pdpjprocessos` e `pdpjseeu`, grupo `pdpj`. Reconhecimento exige host, caminho e campos reais. O broker gov.br já era suportado. Usar `--nova-aba` no navegador compartilhado para preservar as abas anteriores. O monitor compartilhado agora inclui ambos os serviços, com GET de observação e reentrada por SSO quando possível, sinais independentes e sem copiar cookies. Expiração/renovação após perda real e integração comercial continuam sem homologação; `VIVO` comprova o formulário reconhecido nesta leitura, não disponibilidade contínua ou consulta comercial.
 
 - [x] Login humano, formulários autenticados e positivo público TJGO por CNJ comprovados.
 - [ ] Conector comercial com sessão renovável, descoberta documental/paginação e persistência/replay por essa origem; gates existentes preservados.
 - [ ] Resultado real da consulta criminal por documento próprio com identidade conferida; certidão complementar SOAP mantém requisitos separados.
 
 Log15/10/2026: login PDPJ resolvido, consulta pública TJGO real com157 atos e alvos incluídos no encadeamento;30 testes de lógica aprovados. Provas sanitizadas em `assets-privados/pdpj-20261015/`; [ledger](smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo). Sem nova despesa.
+
+## Vigilância PDPJ e contrato DataJud — 15/10/2026
+
+- [x] PDPJ Processos e Criminal inscritos no vigia existente, com sinais independentes e repetidos em produção.
+- [x] DataJud: envelope desconhecido/contagem incompatível não vira processo ausente; conexão sem resposta alimenta o observador existente.
+- [ ] Renovação PDPJ após expiração, consulta criminal por identidade própria e integração comercial continuam abertas.
+
+PDPJ Processos teve uma leitura indefinida na raiz e voltou a VIVO; `/home` é continuação medida.
+GET periódico não prova refresh de token nem amplia cobertura. Detalhes, mecanismos e limites na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+**DataJud:** APIKey configurada foi aceita em POST gratuito com `size=0` e `query.match_none`,
+HTTP200 com `hits.hits=[]` e `hits.total.value=0/relation=eq`; nenhuma pessoa/processo consultado.
+O provider agora exige lista e contagem explícitas/coerentes; HTML/JSON de erro, null e peça sem
+estrutura retornam retry. Não há sessão humana/OAuth a manter; rotação de APIKey é manual.
+
+Log 15/10/2026: vigilância compartilhada PDPJ e contrato defensivo DataJud validados por sinais reais e falhas simuladas, sem emissão/solver ou gates novos.

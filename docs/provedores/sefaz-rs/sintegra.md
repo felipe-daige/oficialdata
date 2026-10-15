@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-09-23
+atualizado: 2026-10-15
 owner: OficialData
 tags: [plataforma, rpa, sintegra, sefaz, inscricao-estadual, icms, cadconsultacadastro, a1, ccc, credenciamento-voluntario]
 ---
@@ -788,3 +788,9 @@ de segurança, aguarda decisão). Fallback conhecido: login humano gov.br via VN
   lista de todas as IEs em ordem de preferência com o papel de cada uma (coluna "Observação"). A
   mensagem abre com a resposta (quantas IEs e qual a sugerida), antes do corte do card.
 
+
+## Vigilância e contrato revalidados — 15/10/2026
+
+`govbr-encadear` exige agora, além de `/NFE/CCC`, os campos `CodUf`, `CodInscrMf` e o botão `BtnPesquisarCodInscrMf`; página de erro na mesma URL não prova autenticação. `/Erro/NivelGovBrInsuficiente` é `ACESSO_RECUSADO` imediato. Mesmo vigia distingue sessão e processo do atendente. Revalidado sem documento/POST de pesquisa.
+
+Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).

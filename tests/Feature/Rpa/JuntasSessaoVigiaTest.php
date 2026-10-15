@@ -4,6 +4,7 @@ use App\Models\User;
 use App\Notifications\JuntaSessaoCaiuAdmin;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -18,6 +19,9 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 beforeEach(function () {
     Cache::flush();
     Notification::fake();
+    Storage::fake('local');
+    config(['rpa.vigilancia.raiz_app' => Storage::disk('local')->path('raiz-app')]);
+    config(['consultas.certificado_a1.caminho' => '', 'consultas.certificado_a1.senha' => '']);
     config(['rpa.token' => 'segredo-rpa']);
 });
 
@@ -59,7 +63,8 @@ it('queda avisa os admins UMA vez por episodio, e volta a avisar depois de recup
     // Recuperou (login humano novo) e caiu de novo: é outro episódio, avisa de novo.
     $relatar(['jucees' => ['estado' => 'VIVO']]);
     $relatar(['jucees' => ['estado' => 'CAIU']]);
-    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 2);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'recuperou');
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 3);
 });
 
 it('Chrome morto conta como queda — as sessoes morreram com ele', function () use ($relatar) {
@@ -115,4 +120,238 @@ it('o CCC entra na mesma vigilância: queda avisa o admin com o passo do atenden
     expect($caidas)->toBe(['ccc']);
     \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\JuntaSessaoCaiuAdmin::class,
         fn ($n) => str_contains($n->toMail($admin)->render(), 'atendente --rotulo govbr'));
+});
+
+it('inclui os dois servicos PDPJ sem criar resultado comercial', function () use ($relatar) {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $relatar(['pdpjprocessos' => ['estado' => 'VIVO'], 'pdpjseeu' => ['estado' => 'CAIU']])->assertOk();
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
+        fn ($n) => $n->juntas === ['pdpjseeu'] && $n->motivo === 'caiu');
+});
+
+it('o sinal de uma fonte nao esconde o silencio nem a recuperacao da outra', function () use ($relatar) {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $relatar(['pdpjprocessos' => ['estado' => 'VIVO'], 'pdpjseeu' => ['estado' => 'VIVO']]);
+    $this->travel(21)->minutes();
+    $relatar(['pdpjprocessos' => ['estado' => 'VIVO']]);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
+        fn ($n) => $n->juntas === ['pdpjseeu'] && $n->motivo === 'silencio');
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+    $relatar(['pdpjseeu' => ['estado' => 'VIVO']]);
+    $relatar(['pdpjseeu' => ['estado' => 'VIVO']]);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
+        fn ($n) => $n->juntas === ['pdpjseeu'] && $n->motivo === 'recuperou');
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 2);
+});
+
+it('falha tecnica persistente avisa sem chamar WAF ou contrato desconhecido de sessao expirada', function () use ($relatar) {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $relatar(['pdpjprocessos' => ['estado' => 'BLOQUEADO']]);
+    $this->travel(19)->minutes();
+    $relatar(['pdpjprocessos' => ['estado' => 'ERRO_REDE']]);
+    Notification::assertNothingSent();
+    $this->travel(2)->minutes();
+    $relatar(['pdpjprocessos' => ['estado' => 'INDEFINIDO']]);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'falha_tecnica');
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+    expect((string) (new JuntaSessaoCaiuAdmin(['pdpjprocessos'], 'falha_tecnica'))->toMail($admin)->render())
+        ->toContain('resposta não reconhecida')->not->toContain('Precisa de login humano');
+});
+
+it('falhas prolongadas recebem lembrete a cada seis horas e nao somem em sete dias', function () use ($relatar) {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $this->travel(21)->minutes();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    $this->travel(359)->minutes();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+    $this->travel(1)->minutes();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 2);
+    $this->travel(8)->days();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 3);
+    expect(Cache::get('rpa:juntas:estado:jucees')['estado'])->toBe('VIVO');
+});
+
+it('inscricao inicial que nunca termina tambem fica em silencio', function () use ($relatar) {
+    User::factory()->create(['is_admin' => true]);
+    $relatar(['pdpjprocessos' => ['estado' => 'INICIANDO']]);
+    $this->travel(21)->minutes();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+});
+
+it('inspecao sem aviso nao envia nem consome deduplicacao', function () use ($relatar) {
+    User::factory()->create(['is_admin' => true]);
+    $relatar(['pdpjprocessos' => ['estado' => 'VIVO']]);
+    $this->travel(21)->minutes();
+    $this->artisan('rpa:juntas-vigiar --sem-aviso')->assertExitCode(1);
+    Notification::assertNothingSent();
+    expect(Cache::has('rpa:juntas:incidente:pdpjprocessos'))->toBeFalse();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+});
+
+it('sem destinatario nao consome aviso e tenta novamente quando um admin existe', function () use ($relatar) {
+    $relatar(['ccc' => ['estado' => 'CAIU']]);
+    expect(Cache::has('rpa:juntas:incidente:ccc'))->toBeFalse();
+    User::factory()->create(['is_admin' => true]);
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+});
+
+it('falha ao enfileirar nao consome deduplicacao e a proxima verificacao tenta de novo', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    Notification::shouldReceive('send')->once()->andThrow(new \RuntimeException('fila simulada indisponivel'));
+    $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
+    $vigia->registrar(['ccc' => ['estado' => 'CAIU']]);
+    expect(Cache::has('rpa:juntas:incidente:ccc'))->toBeFalse();
+    Notification::fake();
+    $vigia->verificar();
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'caiu');
+});
+
+it('reconstroi silencio pelo espelho persistente mesmo com todo o cache perdido', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    Storage::disk('local')->put('rpa/govbr-manter/status.json', json_encode([
+        'pdpjprocessos' => ['estado' => 'VIVO', 'ultimaLeitura' => now()->subDays(9)->toIso8601String()],
+    ]));
+    $this->artisan('rpa:juntas-vigiar --sem-aviso')->assertExitCode(1);
+    expect(Cache::has('rpa:juntas:estado:pdpjprocessos'))->toBeFalse();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
+        fn ($n) => $n->juntas === ['pdpjprocessos'] && $n->motivo === 'silencio');
+    expect(Cache::has('rpa:juntas:estado:pdpjprocessos'))->toBeTrue();
+});
+
+it('vigia os batimentos existentes sem confundir processo vivo com sessao viva', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    Storage::disk('local')->put('rpa/ccc/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'EXPIRADA']));
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
+    Notification::assertNothingSent(); // mede só o processo; sessão tem alvo próprio
+    $this->travel(2)->minutes();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
+        fn ($n) => $n->juntas === ['ccc_atendente'] && $n->motivo === 'processo_parado');
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+    Storage::disk('local')->put('rpa/ccc/status.json', json_encode(['ts' => now()->toIso8601String()]));
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'recuperou');
+});
+
+it('arquivo de batimento removido depois de observado pede intervencao', function () {
+    User::factory()->create(['is_admin' => true]);
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String()]));
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
+    Storage::disk('local')->delete('rpa/mte/status.json');
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+});
+
+it('SIGEF usa milissegundos e cada atendente tem seu prazo', function () {
+    User::factory()->create(['is_admin' => true]);
+    Storage::disk('local')->put('raiz-app/rpa/sigef/fila/status.json', json_encode(['ts' => now()->getTimestampMs()]));
+    Storage::disk('local')->put('rpa/tjto/status.json', json_encode(['ts' => now()->toIso8601String(), 'graus' => ['1' => true, '2' => true]]));
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
+    $this->travel(46)->seconds();
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    $n = Notification::sent(User::where('is_admin', true)->first(), JuntaSessaoCaiuAdmin::class)->first();
+    expect($n->juntas)->toBe(['sigef_atendente']);
+});
+
+it('batimento malformado nao passa como processo saudavel', function () {
+    User::factory()->create(['is_admin' => true]);
+    Storage::disk('local')->put('rpa/eproc-transporte/status.json', '{malformado');
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+});
+
+it('batimento do TJTO e acesso do primeiro grau nao escondem falha do segundo', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    Storage::disk('local')->put('rpa/tjto/status.json', json_encode(['ts' => now()->toIso8601String(), 'graus' => ['1' => true, '2' => false]]));
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
+    $this->travel(21)->minutes();
+    Storage::disk('local')->put('rpa/tjto/status.json', json_encode(['ts' => now()->toIso8601String(), 'graus' => ['1' => true, '2' => false]]));
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
+        fn ($n) => $n->juntas === ['tjto_2g'] && $n->motivo === 'falha_tecnica');
+});
+
+it('certificado vencido ou proximo do vencimento avisa e a troca valida recupera', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    config(['consultas.certificado_a1.caminho' => 'certificados/teste.pfx', 'consultas.certificado_a1.senha' => 'teste']);
+    Storage::disk('local')->put('certificados/teste.pfx', 'PFX simulado');
+    $leitor = Mockery::mock(\App\Services\Clearance\CertificadoDigitalService::class);
+    $leitor->shouldReceive('validadeDoPfx')->once()->andReturn(now()->subDay());
+    $leitor->shouldReceive('validadeDoPfx')->once()->andReturn(now()->addDays(10));
+    $leitor->shouldReceive('validadeDoPfx')->once()->andReturn(now()->addYear());
+    app()->instance(\App\Services\Clearance\CertificadoDigitalService::class, $leitor);
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(0);
+    foreach (['certificado_vencido', 'certificado_a_vencer', 'recuperou'] as $motivo) {
+        Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class,
+            fn ($n) => $n->juntas === ['certificado_a1'] && $n->motivo === $motivo);
+    }
+});
+
+it('certificado configurado mas ilegivel nunca e sinal verde', function () {
+    User::factory()->create(['is_admin' => true]);
+    config(['consultas.certificado_a1.caminho' => 'arquivo-ausente.pfx', 'consultas.certificado_a1.senha' => 'teste']);
+    $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+});
+
+it('mantencao ONR e eproc respeita cadencia propria e nao inscreve sessao inexistente', function () {
+    User::factory()->create(['is_admin' => true]);
+    $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
+    $vigia->registrarManutencao('eproc_tjms', null);
+    expect(Cache::has('rpa:juntas:estado:eproc_tjms'))->toBeFalse();
+    $vigia->registrarManutencao('onr', 'VIVO');
+    $vigia->registrarManutencao('eproc_tjsp', 'VIVO');
+    $this->travel(34)->minutes();
+    expect($vigia->verificar(false))->toBe([]);
+    $this->travel(2)->minutes();
+    expect($vigia->verificar(false))->toBe(['eproc_tjsp' => 'silencio']);
+    $vigia->registrarManutencao('eproc_tjsp', 'VIVO');
+    $this->travel(45)->minutes();
+    expect($vigia->verificar(false)['onr'])->toBe('silencio');
+});
+
+it('ONR com leitura falha nao e confundido com jar ausente e nao pede novo login', function () {
+    User::factory()->create(['is_admin' => true]);
+    config(['rpa.base_url' => 'http://rpa.test', 'rpa.onr.base_url' => 'http://rpa.test']);
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['estado' => 'FALHA', 'codigo' => 'RPA_INALCANCAVEL'], 503)]);
+    $this->artisan('rpa:sessao-manter')->expectsOutputToContain('jar preservados')->assertFailed();
+    expect(Cache::get('rpa:juntas:estado:onr')['estado'])->toBe('INDEFINIDO');
+    Notification::assertNothingSent();
+});
+
+it('sessao ONR realmente expirada gera aviso e manutencao bem sucedida recupera', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    config(['rpa.base_url' => 'http://rpa.test', 'rpa.onr.base_url' => 'http://rpa.test']);
+    \Illuminate\Support\Facades\Http::fake([
+        'rpa.test/onr/sessao' => \Illuminate\Support\Facades\Http::response(['estado' => 'SUCESSO', 'sessao' => ['existe' => true]]),
+        'rpa.test/onr/sessao/manter' => \Illuminate\Support\Facades\Http::sequence()
+            ->push(['estado' => 'FALHA', 'codigo' => 'SESSAO_EXPIRADA'], 401)
+            ->push(['estado' => 'SUCESSO', 'sessao' => ['expiraEm' => now()->addHours(4)->toIso8601String()]]),
+    ]);
+    $this->artisan('rpa:sessao-manter')->assertFailed();
+    $this->artisan('rpa:sessao-manter')->assertSuccessful();
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['onr'] && $n->motivo === 'caiu');
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->juntas === ['onr'] && $n->motivo === 'recuperou');
+});
+
+it('leitor de validade abre PFX gerado sem extrair chave para disco', function () {
+    $key = openssl_pkey_new(['private_key_bits' => 2048]);
+    $csr = openssl_csr_new(['commonName' => 'Certificado de teste'], $key);
+    $cert = openssl_csr_sign($csr, null, $key, 30);
+    openssl_pkcs12_export($cert, $pfx, $key, 'teste');
+    $fim = app(\App\Services\Clearance\CertificadoDigitalService::class)->validadeDoPfx($pfx, 'teste');
+    expect($fim)->not->toBeNull()->and($fim->greaterThan(now()->addDays(29)))->toBeTrue();
 });

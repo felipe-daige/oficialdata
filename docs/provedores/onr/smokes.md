@@ -465,3 +465,9 @@ Conta José **#86**: `AcessoApi::liberado=true`, piloto até **28/10/2026**, sal
 
 Revalidação **local** dos controllers do lote **945**, com identidade em memória: acompanhamento HTTP/code 200 e `documento_url` presente; download HTTP 200 `application/pdf`, arquivo privado existente, cabeçalho `%PDF-`, **567.833 bytes**. Isso revalida a leitura/entrega do pedido já pago, sem repetir o POST nem fazer nova homologação de emissão. A prova HTTP autenticada ponta a ponta permanece na entrada anterior. Evidência: `assets-privados/operacao/onr/visualizacao-api-conferencia-2026-10-14.json`. Gasto desta conferência **R$ 0,00**; nenhum solver, nova consulta paga, token ou mensagem ao cliente.
 
+
+## 2026-10-15 — Auditoria de sessão e intervenção
+
+Manutenção horária agora relata sucesso, falha técnica e sessão expirada ao mesmo vigia; silêncio tem janela de 80min. Erro ao ler o RPA não é mais confundido com ausência de jar nem pedido imediato de login. Status read-only atual informou sessão viva; nenhuma pesquisa, protocolo, download ou pagamento novo.
+
+Infraestrutura e testes simulados na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026). Evidência sanitizada em `assets-privados/auditoria-fontes-proprias-20261015/`. Custo novo de consulta/solver/custas: R$ 0; sem emissão, envio externo de teste ou alteração comercial. Observação de sinais não é homologação integral.

@@ -16,6 +16,16 @@ class CertificadoDigitalService
 {
     private const DISK = 'local';
 
+    /** Validade da folha do PFX, sem extrair chave privada ou abrir sessão na origem. */
+    public function validadeDoPfx(string $conteudo, string $senha): ?Carbon
+    {
+        $pem = $this->certificadoPem($conteudo, $senha);
+        $dados = $pem !== null ? openssl_x509_parse($pem) : false;
+        $fim = is_array($dados) ? ($dados['validTo_time_t'] ?? null) : null;
+
+        return is_int($fim) ? Carbon::createFromTimestamp($fim) : null;
+    }
+
     public function validarEArmazenar(UploadedFile $arquivo, string $senha, Cliente $cliente): CertificadoDigital
     {
         $conteudo = file_get_contents($arquivo->getRealPath());

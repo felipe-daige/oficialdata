@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -39,3 +39,13 @@ Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidõe
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## Sessão de certidões eproc no vigia compartilhado — 15/10/2026
+
+- [x] Auditoria de sessão/sinais e correção do monitor/contrato, preservando gates.
+
+O comando existente */20 agora relata por tribunal ao mesmo vigia (silêncio em 35min), distinguindo falha técnica e sessão expirada. Jar e prazo declarados atuais preservados; ausência inicial de sessão não inscreve integração artificial. Nenhuma certidão ou processo novo consultado.
+
+Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+Log 15/10/2026: sessão de certidões eproc no vigia compartilhado revisado com implementação e produção; evidências e limites no ledger do órgão.

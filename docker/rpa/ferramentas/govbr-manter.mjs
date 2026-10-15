@@ -21,7 +21,7 @@
  *   node /estado/govbr-manter/manter.mjs --manter --porta PORTA_CDP --alvos jucees,jucemg [--intervalo 5]
  *   node /estado/govbr-manter/manter.mjs --resumo
  */
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ALVOS, caminhoSeguro, classificar, linkBroker, resolverAlvos } from './govbr-encadear.mjs';
 
@@ -46,20 +46,13 @@ export const alvosManteveis = (texto) => {
  */
 export const proximoPasso = (alvo, estado, tentativas, msNoGovbr, host = '') => {
   if (estado === 'AUTENTICADO') return { fim: 'VIVO' };
-  if (estado === 'BLOQUEADO' || estado === 'ERRO_REDE') return { fim: estado };
+  if (['BLOQUEADO', 'ERRO_REDE', 'ACESSO_RECUSADO'].includes(estado)) return { fim: estado };
   if (estado === 'BROKER') return tentativas.broker < 1 ? { ir: 'broker' } : { fim: 'CAIU' };
   if (estado === 'LOGIN') return tentativas.entrada < 1 ? { ir: 'entrada' } : { fim: 'CAIU' };
   if (estado === 'GOVBR') return msNoGovbr >= ESPERA_GOVBR_MS ? { fim: 'CAIU' } : { esperar: true };
   if (estado === 'OUTRO' && alvo.depois && tentativas.depois < 1 && host === alvo.host) return { ir: 'depois' };
   return { esperar: true };
 };
-
-/**
- * Encerrar só com o Chrome ausente em várias rodadas SEGUIDAS. 🔴 2026-09-25: a manutenção saía na
- * PRIMEIRA rodada sem conexão, e duas vezes a conexão ao CDP só tinha falhado de passagem — o Chrome
- * estava vivo, e as juntas ficaram sem manutenção até alguém notar.
- */
-export const RODADAS_SEM_CHROME_PARA_ENCERRAR = 3;
 
 /**
  * Relogin automático do gov.br (`govbr-relogar.mjs`, e-CNPJ + desafio resolvido na aba), ligado por
@@ -77,7 +70,6 @@ export const deveRelogar = (linhas, relogaveis, tentativas, agora) => {
   if (recentes.length >= RELOGIN_MAXIMO_DIA) return false;
   return recentes.every((t) => agora - t >= RELOGIN_INTERVALO_MS);
 };
-export const deveEncerrar = (seguidas) => seguidas >= RODADAS_SEM_CHROME_PARA_ENCERRAR;
 
 /** Último estado de cada junta, desde quando está viva sem cair, e quantas reentradas fez. */
 export const resumirManter = (medicoes) => {
@@ -98,10 +90,10 @@ export const resumirManter = (medicoes) => {
  * cookie ou HTML. Quem decide avisar o operador é o Laravel (`JuntasSessaoVigia`).
  */
 export const montarRelato = (linhas) => ({
-  // Só o que `JuntasSessaoVigia::JUNTAS` conhece (juntas + `ccc` + `mte`): o endpoint recusa o corpo INTEIRO
+  // Só o que `JuntasSessaoVigia::JUNTAS` conhece: o endpoint recusa o corpo INTEIRO
   // (422) se vier outra chave, e a vigilância de todos ficaria cega por causa de um alvo só.
   alvos: Object.fromEntries(linhas
-    .filter((l) => ['sigfacil', 'portal-servicos', 'ccc', 'mte'].includes(ALVOS[l.alvo]?.familia))
+    .filter((l) => ['sigfacil', 'portal-servicos', 'ccc', 'mte', 'pdpj'].includes(ALVOS[l.alvo]?.familia))
     .map((l) => [l.alvo, { estado: l.estado, reentrou: Boolean(l.reentrou) }])),
 });
 
@@ -109,11 +101,13 @@ export const montarRelato = (linhas) => ({
 const relatar = async (linhas) => {
   const token = process.env.RPA_TOKEN;
   if (!token) return 'sem RPA_TOKEN';
+  const corpo = montarRelato(linhas);
+  if (!Object.keys(corpo.alvos).length) return 'sem alvos vigiados';
   try {
     const r = await fetch(process.env.JUNTAS_RELATO_URL ?? 'http://app/api/rpa/juntas/sessao', {
       method: 'POST',
       headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify(montarRelato(linhas)),
+      body: JSON.stringify(corpo),
       signal: AbortSignal.timeout(15000),
     });
     return r.ok ? 'ok' : `HTTP ${r.status}`;
@@ -171,26 +165,73 @@ const manterAlvo = async (browser, chave) => {
   return resultado;
 };
 
+/** Uma visita com erro não mascara outros alvos; ausência de Chrome também produz sinais. */
+export const manterRodada = async (browser, chaves, registrar, medir = manterAlvo) => {
+  const linhas = [];
+  for (const alvo of chaves) {
+    const resultado = browser
+      ? await medir(browser, alvo).catch(() => ({ estado: 'INDEFINIDO', reentrou: false }))
+      : { estado: 'SEM_CHROME', reentrou: false };
+    const linha = { ts: new Date().toISOString(), alvo, ...resultado };
+    linhas.push(linha);
+    await registrar([linha]);
+  }
+  return linhas;
+};
+
 export const executar = async (argv) => {
-  const porta = Number(argumento(argv, 'porta'));
+  let porta = Number(argumento(argv, 'porta'));
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
   const chaves = alvosManteveis(argumento(argv, 'alvos'));
   const intervaloMs = Math.max(2, Math.min(60, Number(argumento(argv, 'intervalo', 5)) || 5)) * 60000;
   const dir = argumento(argv, 'saida', '/estado/govbr-manter');
   await mkdir(dir, { recursive: true });
+  const statusCompartilhado = argumento(argv, 'status-compartilhado', '/dados/app/private/rpa/govbr-manter/status.json');
+  await mkdir(join(statusCompartilhado, '..'), { recursive: true });
   // CDP cru, não Puppeteer: `puppeteer.connect` trava no Chrome 153 (ver `cdp-cru.mjs`).
   const { conectar } = await import('./cdp-cru.mjs');
-  let seguidasSemChrome = 0;
   const relogaveis = String(argumento(argv, 'relogar', '') || '').split(',').filter(Boolean);
   const tentativasRelogin = [];
+
+  // Inscreve todos antes da primeira visita: um alvo travado não esconde os seguintes.
+  await relatar(chaves.map((alvo) => ({ alvo, estado: 'INICIANDO', reentrou: false })));
+  const resumo = resumirManter(await lerMedicoes(dir));
+  for (const alvo of chaves) resumo[alvo] = { ...resumo[alvo], estado: 'INICIANDO', ultimaLeitura: new Date().toISOString() };
+  const persistir = async () => {
+    const json = JSON.stringify(resumo, null, 2);
+    await writeFile(join(dir, 'status.json'), json);
+    // Não expõe URL, cookie, token ou HTML. O Laravel pode reconstruir o monitor sem cache.
+    await writeFile(statusCompartilhado + '.tmp', json, { mode: 0o640 });
+    await rename(statusCompartilhado + '.tmp', statusCompartilhado);
+  };
+  await persistir();
+  const registrar = async (linhas) => {
+    await appendFile(join(dir, 'medicoes.jsonl'), linhas.map((l) => JSON.stringify(l)).join('\n') + '\n');
+    for (const l of linhas) {
+      const anterior = resumo[l.alvo];
+      const atual = resumirManter([l])[l.alvo];
+      resumo[l.alvo] = { ...atual, leituras: (anterior?.leituras ?? 0) + 1,
+        reentradas: (anterior?.reentradas ?? 0) + (l.reentrou ? 1 : 0),
+        falhaDesde: l.estado === 'VIVO' ? null : (anterior?.falhaDesde ?? l.ts),
+        vivoDesde: l.estado === 'VIVO' ? (anterior?.vivoDesde ?? l.ts) : null };
+    }
+    await persistir();
+    const relato = await relatar(linhas);
+    console.log(`[manter] ${linhas.map((l) => `${l.alvo}=${l.estado}${l.reentrou ? '(reentrou)' : ''}`).join(' ')} · relato ${relato}`);
+  };
 
   for (;;) {
     let browser;
     const linhas = [];
     try {
+      // O perfil pode ganhar outra porta após intervenção humana; não reinicia o Chrome.
+      const perfil = argumento(argv, 'perfil');
+      if (perfil) {
+        const ativa = Number((await readFile(join(perfil, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]);
+        if (Number.isInteger(ativa) && ativa >= 1024 && ativa <= 65535) porta = ativa;
+      }
       browser = await comTeto(conectar({ porta }).catch(() => null), 30000, null);
-      if (!browser) throw new Error('sem chrome');
-      for (const chave of chaves) linhas.push({ ts: new Date().toISOString(), alvo: chave, ...(await manterAlvo(browser, chave)) });
+      linhas.push(...await manterRodada(browser, chaves, registrar));
 
       if (deveRelogar(linhas, relogaveis, tentativasRelogin, Date.now())) {
         tentativasRelogin.push(Date.now());
@@ -203,22 +244,14 @@ export const executar = async (argv) => {
           for (const l of linhas.filter((x) => x.estado === 'CAIU')) {
             Object.assign(l, { ts: new Date().toISOString(), ...(await manterAlvo(browser, l.alvo)), relogou: true });
             if (l.estado === 'VIVO') l.reentrou = true;
+            await registrar([l]);
           }
         }
       }
-    } catch {
-      // Chrome do login morreu (restart do rpa-1, fechar): não há mais sessão para manter.
-      for (const chave of chaves) linhas.push({ ts: new Date().toISOString(), alvo: chave, estado: 'SEM_CHROME', reentrou: false });
     } finally {
       await comTeto(Promise.resolve(browser?.disconnect()).catch(() => undefined), 10000, undefined);
     }
-    await appendFile(join(dir, 'medicoes.jsonl'), linhas.map((l) => JSON.stringify(l)).join('\n') + '\n');
-    // Estado corrente legível sem varrer o histórico: é o que um alerta vai ler.
-    await writeFile(join(dir, 'status.json'), JSON.stringify(resumirManter(await lerMedicoes(dir)), null, 2));
-    const relato = await relatar(linhas);
-    console.log(`[manter] ${linhas.map((l) => `${l.alvo}=${l.estado}${l.reentrou ? '(reentrou)' : ''}`).join(' ')} · relato ${relato}`);
-    seguidasSemChrome = linhas.every((l) => l.estado === 'SEM_CHROME') ? seguidasSemChrome + 1 : 0;
-    if (deveEncerrar(seguidasSemChrome)) return 3;
+    // Continua observando e relendo a porta. O vigia avisa; só o humano decide reabrir o Chrome.
     await dormir(intervaloMs);
   }
 };

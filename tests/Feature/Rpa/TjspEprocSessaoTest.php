@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 beforeEach(function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    \Illuminate\Support\Facades\Cache::flush();
+    \Illuminate\Support\Facades\Storage::fake('local');
+    config(['rpa.vigilancia.raiz_app' => \Illuminate\Support\Facades\Storage::disk('local')->path('raiz-app'),
+        'consultas.certificado_a1.caminho' => '', 'consultas.certificado_a1.senha' => '']);
     config(['rpa.token' => 'token-de-teste', 'rpa.base_url' => 'http://rpa:3000']);
     Http::preventStrayRequests();
 });

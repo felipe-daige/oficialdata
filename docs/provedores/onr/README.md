@@ -247,3 +247,13 @@ O prazo técnico de 60 minutos do relatório não encerra emissão nem autoriza 
 ### Reconciliação dos relatórios — implementação de 11/10/2026
 
 `relatorios:reconciliar-cartorio` acompanha evidências locais do mesmo pedido e arquivo privado. Ausência de protocolo/timeout não prova ausência de débito. Falha após envio fica em intervenção; recusa explicitamente antes do ato grava `vm_fase=recusado_sem_ato`. Documento tardio é entregue sem nova compra, inclusive após estorno sem recobrança. Reembolso real exige confirmação administrativa e comprovante pertencente à conta, com valor limitado ao restante e hash idempotente; ver runbook em [Relatórios](../../produtos/relatorios/README.md#salvaguardas-em-implementação--11102026). Sem emissão/solver novo nesta etapa.
+
+## Manutenção da sessão no vigia compartilhado — 15/10/2026
+
+- [x] Auditoria de sessão/sinais e correção do monitor/contrato, preservando gates.
+
+Manutenção horária agora relata sucesso, falha técnica e sessão expirada ao mesmo vigia; silêncio tem janela de 80min. Erro ao ler o RPA não é mais confundido com ausência de jar nem pedido imediato de login. Status read-only atual informou sessão viva; nenhuma pesquisa, protocolo, download ou pagamento novo.
+
+Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+Log 15/10/2026: manutenção da sessão no vigia compartilhado revisado com implementação e produção; evidências e limites no ledger do órgão.

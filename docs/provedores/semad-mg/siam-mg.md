@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-24
+atualizado: 2026-10-15
 owner: OficialData
 tags: [origem-gratuita, mg, ambiental, semad, ief, feam, siam]
 ---
@@ -14,8 +14,9 @@ tags: [origem-gratuita, mg, ambiental, semad, ief, feam, siam]
 
 **NO AR desde 2026-08-24** como fonte `siam_processos` — `SiamProvider` +
 `App\Services\Consultas\Siam\ProcessoParser` + `SiamProcessosFonte`, testes em
-`tests/Unit/Advocacia/SiamProcessosFonteTest.php`. Falta só ligar a chave em
-`ADVOCACIA_FONTES_PUBLICAS_LIBERADAS` para ela sair da manutenção e entrar na vitrine.
+`tests/Unit/Advocacia/SiamProcessosFonteTest.php`. Na revisão de 15/10/2026, a configuração
+de produção já a declara pronta; a antiga pendência de ligar o gate não representa o runtime
+atual. Isso não comprova nova consulta à origem nesta data.
 
 Medido em **2026-08-24**, custo total R$ 0,00. Gatilho: item 5 da lista da UTAM
 ([`../../verticais/utam.md`](../../verticais/utam.md)), que estava marcado `❌ falta` presumindo RPA.
@@ -235,3 +236,9 @@ plano UTAM — decisão de produto (fila assíncrona com SLA declarado), não de
 
 O índice tem **2.158 cadastros de 11 dígitos** contra 957 de 14 num probe de prefixo — pessoa
 física no SIAM não é exceção, é metade da base.
+
+## Vigilância e contrato revalidados — 15/10/2026
+
+Ausência só é válida com os dois caminhos reconhecidos. Zero de um caminho e falha/contrato desconhecido do outro agora devolve retry. Positivo parcial continua com ressalva. Testes de falha/recuperação simulados, sem consulta nova; monitor passivo existente não é canário de contrato.
+
+Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).

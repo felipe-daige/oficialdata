@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-24
+atualizado: 2026-10-15
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -1069,3 +1069,13 @@ de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`6
     saíram do teste unitário em vez de divergirem.
   - `IntegracaoStatusTest` esperava `label === 'Fora do ar'`, a copy anterior aos rótulos suaves.
     Atualizado para os 4 rótulos de `statusLabels()`, que é a cara que o cliente lê em `/app/status`.
+
+## Auditoria de transporte e intervenção — 15/10/2026
+
+- [x] `ProviderObservado`: `ConnectionException` sem resposta também chama o serviço de saúde com retry/código0, preservando a exceção original; erro local de programação não vota.
+- [x] Falhas desconhecidas DataJud/PJe e zero parcial SIAM não viram ausência legítima.
+- [ ] Providers multi-origem ainda podem agregar votos por chave comercial; divisão por portal não foi alterada nesta auditoria.
+
+Monitor de sessão/processo é o `JuntasSessaoVigia` existente, sem acrescentar outro gate/comercial.
+[Matriz e limites atuais](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).
+Log15/10/2026: rede sem resposta observada, contrato defensivo validado por falhas/recuperação simuladas; sem nova chamada paga.

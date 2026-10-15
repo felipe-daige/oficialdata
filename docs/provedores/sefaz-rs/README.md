@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
@@ -33,3 +33,13 @@ Providers declarados no registry: `ccc`.
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## CCC: acesso recusado — 15/10/2026
+
+- [x] Auditoria de sessão/sinais e correção do monitor/contrato, preservando gates.
+
+Consulta da página de entrada, sem submeter documento: origem devolveu `/Erro/NivelGovBrInsuficiente`. Detector agora relata `ACESSO_RECUSADO`, separado de sessão ausente e de lista vazia. Atendente tem batimento, mas isso não corrige o nível de autorização. Operador precisa conferir nível/acesso na origem.
+
+Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+Log 15/10/2026: ccc: acesso recusado revisado com implementação e produção; evidências e limites no ledger do órgão.

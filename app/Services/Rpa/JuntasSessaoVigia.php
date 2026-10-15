@@ -4,9 +4,11 @@ namespace App\Services\Rpa;
 
 use App\Models\User;
 use App\Notifications\JuntaSessaoCaiuAdmin;
+use App\Services\Clearance\CertificadoDigitalService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Estado das sessões das JUNTAS mantidas vivas pelo navegador, e quem acorda o operador.
@@ -19,11 +21,8 @@ use Illuminate\Support\Facades\Notification;
  * APLICAÇÃO sobrevive se mantida viva. Quando ela cai de vez, só login humano pelo VNC resolve — e
  * sem este aviso ninguém fica sabendo até um cliente pedir certidão e ela não sair.
  *
- * Dois gatilhos:
- * - **queda** (`CAIU`, `SEM_CHROME`): um aviso por episódio. O episódio termina quando a junta volta
- *   a relatar `VIVO`; cair de novo depois disso é aviso novo.
- * - **silêncio**: o keep-alive parou de relatar (processo morto, restart do `rpa-1`). Ver
- *   `rpa:juntas-vigiar`.
+ * Vigia cada alvo independentemente: sessão, falha técnica persistente, silêncio e batimentos
+ * dos atendentes. Deduplica por causa e repete lembretes; só sinal positivo encerra o incidente.
  */
 class JuntasSessaoVigia
 {
@@ -40,18 +39,55 @@ class JuntasSessaoVigia
         'ccc' => 'CCC · Inscrição Estadual (SVRS)',
         // Idem: o eProcesso da SIT, que emite a `mte_certidao_debitos` sem fallback. 2026-09-28.
         'mte' => 'MTE · Certidão de Débitos Trabalhistas (eProcesso SIT)',
+        'pdpjprocessos' => 'PDPJ · consulta de processos',
+        'pdpjseeu' => 'PDPJ · consulta criminal SEEU',
+        'ccc_atendente' => 'CCC · processo atendente',
+        'mte_atendente' => 'MTE · processo atendente',
+        'sigef_atendente' => 'SIGEF · processo atendente',
+        'eproc_transporte' => 'eproc · processo de transporte',
+        'tjto_atendente' => 'TJTO · processo atendente',
+        'tjto_1g' => 'TJTO · acesso público do 1º grau',
+        'tjto_2g' => 'TJTO · acesso público do 2º grau',
+        'certificado_a1' => 'Certificado A1 de sistema',
+        'onr' => 'ONR · sessão mantida',
+        'eproc_tjsp' => 'TJSP · sessão de certidões eproc',
+        'eproc_tjsc' => 'TJSC · sessão de certidões eproc',
+        'eproc_tjms' => 'TJMS · sessão de certidões eproc',
     ];
 
     /** Estados que o `govbr-manter.mjs` emite. */
-    public const ESTADOS = ['VIVO', 'CAIU', 'SEM_CHROME', 'BLOQUEADO', 'ERRO_REDE', 'TRAVADA', 'INDEFINIDO'];
+    public const ESTADOS = ['VIVO', 'INICIANDO', 'CAIU', 'SEM_CHROME', 'BLOQUEADO', 'ERRO_REDE', 'TRAVADA', 'INDEFINIDO', 'PROCESSO_PARADO', 'ACESSO_RECUSADO', 'CERTIFICADO_VENCIDO', 'CERTIFICADO_A_VENCER', 'CERTIFICADO_INVALIDO'];
 
-    /** Só estes pedem humano. WAF, rede e leitura travada são passageiros e não sessão perdida. */
+    /** Desconexão do Chrome não comprova perda da sessão; a mensagem explica essa diferença. */
     public const QUEDA = ['CAIU', 'SEM_CHROME'];
 
     /** Keep-alive roda a cada 5 min; 20 sem relato = ele parou. */
     public const SILENCIO_MINUTOS = 20;
 
-    private const TTL = 7 * 24 * 3600;
+    /** Falha técnica persistente pede intervenção, sem afirmar que a sessão expirou. */
+    public const FALHA_MINUTOS = 20;
+
+    public const LEMBRETE_MINUTOS = 360;
+
+    /** Batimentos existentes: inscrever só componentes observados, sem criar sessões. */
+    private const PROCESSOS = [
+        'ccc_atendente' => ['arquivo' => 'rpa/ccc/status.json', 'segundos' => 90],
+        'mte_atendente' => ['arquivo' => 'rpa/mte/status.json', 'segundos' => 90],
+        'sigef_atendente' => ['arquivo' => 'rpa/sigef/fila/status.json', 'segundos' => 45, 'raiz_app' => true],
+        'eproc_transporte' => ['arquivo' => 'rpa/eproc-transporte/status.json', 'segundos' => 180],
+        'tjto_atendente' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360],
+        'tjto_1g' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360, 'sinal' => 'graus.1'],
+        'tjto_2g' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360, 'sinal' => 'graus.2'],
+    ];
+
+    /** Ausência inicial de sessão não inscreve uma integração nunca mantida. */
+    public function registrarManutencao(string $alvo, ?string $estado): void
+    {
+        if ($estado === null && ! Cache::has("rpa:juntas:estado:{$alvo}")) {
+            return;
+        }
+        $this->registrar([$alvo => ['estado' => $estado ?? 'CAIU']]);
+    }
 
     /**
      * @param  array<string, array{estado: string, reentrou?: bool}>  $alvos
@@ -62,65 +98,212 @@ class JuntasSessaoVigia
         $caidas = [];
 
         foreach ($alvos as $junta => $relato) {
+            if (! isset(self::JUNTAS[$junta]) || ! in_array($relato['estado'] ?? null, self::ESTADOS, true)) {
+                continue;
+            }
+
             $estado = $relato['estado'];
-            Cache::put("rpa:juntas:estado:{$junta}", [
+            $anterior = (array) Cache::get("rpa:juntas:estado:{$junta}", []);
+            // A expectativa de relato não expira junto com a falha. Só VIVO encerra o episódio.
+            Cache::forever("rpa:juntas:estado:{$junta}", [
                 'estado' => $estado,
                 'reentrou' => (bool) ($relato['reentrou'] ?? false),
                 'em' => now()->toIso8601String(),
-            ], self::TTL);
+                'falha_desde' => $estado === 'VIVO' ? null : ($anterior['falha_desde'] ?? now()->toIso8601String()),
+            ]);
 
             if ($estado === 'VIVO') {
-                // Fim do episódio: a próxima queda é aviso novo.
-                Cache::forget("rpa:juntas:avisada:{$junta}");
-            } elseif (in_array($estado, self::QUEDA, true) && Cache::add("rpa:juntas:avisada:{$junta}", true, self::TTL)) {
-                $caidas[] = $junta;
+                Cache::forget("rpa:juntas:avisada:{$junta}"); // marcador legado
             }
         }
 
-        Cache::put('rpa:juntas:ultimo_relato', now()->timestamp, self::TTL);
-        Cache::forget('rpa:juntas:silencio_avisado');
+        if ($alvos !== []) {
+            // Compatibilidade operacional; não é mais usado para julgar o silêncio dos alvos.
+            Cache::forever('rpa:juntas:ultimo_relato', now()->timestamp);
+        }
 
-        if ($caidas !== []) {
-            $this->avisar($caidas, 'caiu');
+        foreach ($this->verificar() as $junta => $motivo) {
+            if (isset($alvos[$junta]) && in_array($alvos[$junta]['estado'], self::QUEDA, true)) {
+                $caidas[] = $junta;
+            }
         }
 
         return $caidas;
     }
 
-    /** true se o keep-alive estava ligado e parou de relatar (e o aviso saiu nesta chamada ou antes). */
+    /** Compatibilidade com consumidores anteriores; a decisão agora é individual. */
     public function silencioso(): bool
     {
-        $ultimo = Cache::get('rpa:juntas:ultimo_relato');
-        if ($ultimo === null) {
-            return false; // nunca ligado (ou desligado há mais de uma semana): nada a vigiar
+        return in_array('silencio', $this->verificar(), true);
+    }
+
+    /**
+     * @return array<string, string> problemas atuais por alvo; semAviso não grava nem deduplica
+     */
+    public function verificar(bool $avisar = true): array
+    {
+        $problemas = [];
+        $avisos = [];
+        // Espelho do status já produzido pelo keep-alive, no volume compartilhado. Permite
+        // reconstruir a expectativa de sinal mesmo depois de cache:clear ou de semanas parado.
+        $persistidos = [];
+        try {
+            $disco = Storage::disk('local');
+            if ($disco->exists('rpa/govbr-manter/status.json')) {
+                $persistidos = (array) json_decode($disco->get('rpa/govbr-manter/status.json'), true);
+            }
+        } catch (\Throwable) {
+            Log::warning('Vigia de sessões: espelho de status ilegível; usando cache.');
+        }
+        // O mesmo lock serializa a reserva de avisos entre o endpoint e o scheduler.
+        $lock = $avisar ? Cache::lock('rpa:juntas:vigia-lock', 30) : null;
+        if ($lock !== null && ! $lock->get()) {
+            return $this->verificar(false);
         }
 
-        if (now()->timestamp - (int) $ultimo < self::SILENCIO_MINUTOS * 60) {
-            return false;
+        try {
+            foreach (self::JUNTAS as $junta => $_) {
+                $relato = Cache::get("rpa:juntas:estado:{$junta}");
+                if (isset(self::PROCESSOS[$junta])) {
+                    $relato = $this->lerBatimento(self::PROCESSOS[$junta], $relato);
+                }
+                if ($junta === 'certificado_a1') {
+                    $relato = $this->lerCertificado($relato);
+                }
+                $persistido = $persistidos[$junta] ?? null;
+                if (is_array($persistido) && (! is_array($relato)
+                    || (strtotime($persistido['ultimaLeitura'] ?? '') ?: 0) > (strtotime($relato['em'] ?? '') ?: 0))) {
+                    $relato = [
+                        'estado' => in_array($persistido['estado'] ?? null, self::ESTADOS, true) ? $persistido['estado'] : 'INDEFINIDO',
+                        'em' => $persistido['ultimaLeitura'] ?? null,
+                        'falha_desde' => $persistido['falhaDesde'] ?? $persistido['ultimaLeitura'] ?? null,
+                    ];
+                }
+                if (! is_array($relato)) {
+                    continue; // ainda não inscrito neste monitor
+                }
+                if ($avisar) {
+                    Cache::forever("rpa:juntas:estado:{$junta}", $relato); // migra o TTL legado
+                }
+                $em = strtotime($relato['em'] ?? '') ?: 0;
+                $desde = strtotime($relato['falha_desde'] ?? $relato['em'] ?? '') ?: 0;
+                $estado = $relato['estado'] ?? 'INDEFINIDO';
+                $silencioMinutos = match ($junta) {
+                    'onr' => 80, // manutenção horária
+                    'eproc_tjsp', 'eproc_tjsc', 'eproc_tjms' => 35, // manutenção a cada 20 min
+                    default => self::SILENCIO_MINUTOS,
+                };
+                $motivo = match (true) {
+                    $estado === 'PROCESSO_PARADO' => 'processo_parado',
+                    $estado === 'ACESSO_RECUSADO' => 'acesso_recusado',
+                    str_starts_with($estado, 'CERTIFICADO_') => strtolower($estado),
+                    now()->timestamp - $em >= $silencioMinutos * 60 => 'silencio',
+                    $estado === 'CAIU' => 'caiu',
+                    $estado === 'SEM_CHROME' => 'sem_chrome',
+                    $estado !== 'VIVO' && now()->timestamp - $desde >= self::FALHA_MINUTOS * 60 => 'falha_tecnica',
+                    default => null,
+                };
+                if ($motivo === null) {
+                    if ($avisar && $estado === 'VIVO' && Cache::has("rpa:juntas:incidente:{$junta}")) {
+                        $avisos['recuperou'][] = $junta;
+                    }
+
+                    continue;
+                }
+                $problemas[$junta] = $motivo;
+                $incidente = Cache::get("rpa:juntas:incidente:{$junta}", []);
+                if ($avisar && (($incidente['motivo'] ?? null) !== $motivo
+                    || now()->timestamp - ($incidente['em'] ?? 0) >= ($junta === 'certificado_a1' ? 1440 : self::LEMBRETE_MINUTOS) * 60)) {
+                    $avisos[$motivo][] = $junta;
+                }
+            }
+            foreach ($avisos as $motivo => $juntas) {
+                if ($this->avisar($juntas, $motivo)) {
+                    foreach ($juntas as $junta) {
+                        if ($motivo === 'recuperou') {
+                            Cache::forget("rpa:juntas:incidente:{$junta}");
+                        } else {
+                            Cache::forever("rpa:juntas:incidente:{$junta}", ['motivo' => $motivo, 'em' => now()->timestamp]);
+                        }
+                    }
+                }
+            }
+        } finally {
+            $lock?->release();
         }
 
-        if (Cache::add('rpa:juntas:silencio_avisado', true, self::TTL)) {
-            $this->avisar(array_keys(array_filter(
-                self::JUNTAS,
-                fn (string $_, string $junta) => Cache::has("rpa:juntas:estado:{$junta}"),
-                ARRAY_FILTER_USE_BOTH,
-            )), 'silencio');
+        return $problemas;
+    }
+
+    /** Só lê metadados de processo; VIVO aqui não afirma sessão ou consulta funcional. */
+    private function lerBatimento(array $spec, mixed $anterior): ?array
+    {
+        $caminho = ($spec['raiz_app'] ?? false)
+            ? rtrim((string) config('rpa.vigilancia.raiz_app', storage_path('app')), '/').'/'.$spec['arquivo']
+            : Storage::disk('local')->path($spec['arquivo']);
+        if (! is_file($caminho) && ! is_array($anterior)) {
+            return null; // processo nunca observado
+        }
+        try {
+            $dados = is_readable($caminho) ? json_decode((string) file_get_contents($caminho), true) : null;
+        } catch (\Throwable) {
+            $dados = null; // remoção/rotação concorrente: sinal ilegível, não queda do vigia
+        }
+        $valor = $dados['ts'] ?? null;
+        $ts = is_numeric($valor) ? (int) floor((float) $valor / 1000) : (is_string($valor) ? (strtotime($valor) ?: 0) : 0);
+        $vivo = $ts > 0 && $ts <= now()->timestamp + 5 && now()->timestamp - $ts <= $spec['segundos'];
+        $estado = ! $vivo ? 'PROCESSO_PARADO'
+            : (isset($spec['sinal']) && data_get($dados, $spec['sinal']) !== true ? 'INDEFINIDO' : 'VIVO');
+
+        return [
+            'estado' => $estado,
+            'em' => $ts > 0 ? date(DATE_ATOM, $ts) : ($anterior['em'] ?? now()->toIso8601String()),
+            'falha_desde' => $estado === 'VIVO' ? null : ($anterior['falha_desde'] ?? now()->toIso8601String()),
+        ];
+    }
+
+    private function lerCertificado(mixed $anterior): ?array
+    {
+        $arquivo = trim((string) config('consultas.certificado_a1.caminho', ''));
+        $senha = (string) config('consultas.certificado_a1.senha', '');
+        if ($arquivo === '' && ! is_array($anterior)) {
+            return null;
+        }
+        $estado = 'CERTIFICADO_INVALIDO';
+        try {
+            $disco = Storage::disk('local');
+            if ($arquivo !== '' && $senha !== '' && $disco->exists($arquivo)) {
+                $fim = app(CertificadoDigitalService::class)->validadeDoPfx($disco->get($arquivo), $senha);
+                if ($fim !== null) {
+                    $estado = match (true) {
+                        $fim->lessThanOrEqualTo(now()) => 'CERTIFICADO_VENCIDO',
+                        $fim->lessThanOrEqualTo(now()->addDays(14)) => 'CERTIFICADO_A_VENCER',
+                        default => 'VIVO',
+                    };
+                }
+            }
+        } catch (\Throwable) {
+            // Mensagem de OpenSSL/config pode conter caminhos/segredos: não a propagar.
         }
 
-        return true;
+        return ['estado' => $estado, 'em' => now()->toIso8601String()];
     }
 
     /** @param list<string> $juntas */
-    private function avisar(array $juntas, string $motivo): void
+    private function avisar(array $juntas, string $motivo): bool
     {
         try {
             $admins = User::where('is_admin', true)->get();
             if ($admins->isNotEmpty()) {
                 Notification::send($admins, new JuntaSessaoCaiuAdmin($juntas, $motivo));
+
+                return true;
             }
         } catch (\Throwable $e) {
             // Aviso que falha não pode derrubar o relato: o estado já foi gravado.
             Log::warning('Aviso de sessão de junta não saiu', ['juntas' => $juntas, 'motivo' => $motivo, 'erro' => $e->getMessage()]);
         }
+
+        return false;
     }
 }

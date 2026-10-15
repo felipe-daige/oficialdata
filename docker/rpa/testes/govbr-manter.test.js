@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
-const { proximoPasso, alvosManteveis, resumirManter, montarRelato, deveEncerrar, deveRelogar, RELOGIN_MAXIMO_DIA } = await import('../ferramentas/govbr-manter.mjs');
+const { proximoPasso, alvosManteveis, resumirManter, montarRelato, manterRodada, deveRelogar, RELOGIN_MAXIMO_DIA } = await import('../ferramentas/govbr-manter.mjs');
 const { ALVOS } = await import('../ferramentas/govbr-encadear.mjs');
 
 const zero = { broker: 0, entrada: 0, depois: 0 };
@@ -70,10 +70,32 @@ test('relato ao Laravel leva juntas e ccc; alvo que o Laravel nao vigia fica de 
   assert.deepEqual(corpo, { alvos: { jucees: { estado: 'VIVO', reentrou: false }, ccc: { estado: 'CAIU', reentrou: false } } });
 });
 
-test('uma rodada sem Chrome nao encerra: so varias seguidas', () => {
-  assert.equal(deveEncerrar(1), false);
-  assert.equal(deveEncerrar(2), false);
-  assert.equal(deveEncerrar(3), true);
+test('PDPJ participa do keep-alive e do mesmo relato sem expor URL ou tokens', () => {
+  assert.deepEqual(alvosManteveis('pdpj'), ['pdpjprocessos', 'pdpjseeu']);
+  assert.deepEqual(montarRelato([
+    { alvo: 'pdpjprocessos', estado: 'VIVO', onde: 'segredo' },
+    { alvo: 'pdpjseeu', estado: 'INDEFINIDO', onde: 'segredo' },
+  ]), { alvos: {
+    pdpjprocessos: { estado: 'VIVO', reentrou: false },
+    pdpjseeu: { estado: 'INDEFINIDO', reentrou: false },
+  } });
+});
+
+test('erro de um alvo nao vira SEM_CHROME dos outros e o sinal chega por alvo', async () => {
+  const sinais = [];
+  await manterRodada({}, ['pdpjprocessos', 'pdpjseeu'], async (l) => sinais.push(...l), async (_b, alvo) => {
+    if (alvo === 'pdpjprocessos') throw new Error('aba indisponivel');
+    return { estado: 'VIVO' };
+  });
+  assert.deepEqual(sinais.map((l) => [l.alvo, l.estado]), [['pdpjprocessos', 'INDEFINIDO'], ['pdpjseeu', 'VIVO']]);
+});
+
+test('Chrome desconectado por varias rodadas continua relatando e pode recuperar', async () => {
+  const sinais = [];
+  const registrar = async (l) => sinais.push(...l);
+  for (let i = 0; i < 4; i++) await manterRodada(null, ['pdpjprocessos'], registrar);
+  await manterRodada({}, ['pdpjprocessos'], registrar, async () => ({ estado: 'VIVO' }));
+  assert.deepEqual(sinais.map((l) => l.estado), ['SEM_CHROME', 'SEM_CHROME', 'SEM_CHROME', 'SEM_CHROME', 'VIVO']);
 });
 
 const caiu = [{ alvo: 'jucees', estado: 'CAIU' }, { alvo: 'jucemg', estado: 'CAIU' }];

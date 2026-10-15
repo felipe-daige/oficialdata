@@ -4,7 +4,7 @@ import { test } from 'node:test';
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
 const { ALVOS, GRUPOS, resolverAlvos, classificar, linkBroker, caminhoSeguro } = await import('../ferramentas/govbr-encadear.mjs');
 
-test('PDPJ: formularios autenticados em seus hosts, sem prometer manutencao', () => {
+test('PDPJ: formularios autenticados em seus hosts e GET de vigilancia sem consulta', () => {
   assert.deepEqual(resolverAlvos('pdpj'), ['pdpjprocessos', 'pdpjseeu']);
   const geral = '<input name="numeroProcesso"><span>account_circle</span>';
   const penal = '<input name="strCpf"><input name="strNomeMae">';
@@ -14,7 +14,7 @@ test('PDPJ: formularios autenticados em seus hosts, sem prometer manutencao', ()
     assert.equal(classificar(ALVOS[chave], { url: 'https://outro.example/home', html }), 'OUTRO');
     assert.equal(classificar(ALVOS[chave], { url: ALVOS[chave].entrada, html: 'Carregando' }), 'OUTRO');
     assert.equal(classificar(ALVOS[chave], { url: 'https://sso.acesso.gov.br/login', html }), 'GOVBR');
-    assert.equal(ALVOS[chave].manter, undefined);
+    assert.deepEqual(ALVOS[chave].manter, [ALVOS[chave].entrada]);
   }
   assert.equal(classificar(ALVOS.pdpjprocessos, { url: 'https://portaldeservicos.pdpj.jus.br/consulta', html: geral }), 'OUTRO');
   assert.equal(classificar(ALVOS.pdpjseeu, { url: 'https://consulta-criminal.pdpj.jus.br/tela-consulta', html: '<input name="strCpf">' }), 'OUTRO');
@@ -116,8 +116,11 @@ test('CCC da SVRS: Soe/Login e LOGIN; a tela do CCC e AUTENTICADO', () => {
   assert.deepEqual(resolverAlvos('ccc'), ['ccc']);
   assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/Soe/Login?returnUrl=%2fNFE%2fCCC&provider=OpenIdConnect', html: '' }), 'LOGIN');
   assert.equal(classificar(ccc, { url: 'https://sso.acesso.gov.br/login?client_id=p-dfe-portal.svrs.rs.gov.br', html: '' }), 'GOVBR');
-  assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC', html: '<form>Consulta Cadastro</form>' }), 'AUTENTICADO');
-  assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/Nfe/CCC?origem=2', html: '' }), 'AUTENTICADO');
+  const form = '<select name="CodUf"></select><input name="CodInscrMf"><button id="BtnPesquisarCodInscrMf">Pesquisar</button>';
+  assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC', html: form }), 'AUTENTICADO');
+  assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/Nfe/CCC?origem=2', html: form }), 'AUTENTICADO');
+  assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC', html: '<h1>Erro</h1>' }), 'OUTRO');
+  assert.equal(classificar(ccc, { url: 'https://dfe-portal.svrs.rs.gov.br/Erro/NivelGovBrInsuficiente', html: '' }), 'ACESSO_RECUSADO');
   assert.ok(ccc.manter.length > 0, 'CCC declara pagina de manutencao');
 });
 
@@ -126,8 +129,9 @@ test('MTE: /Entrar nao e autenticado; /Certidao/Emitir e (anonimo e redirecionad
   assert.ok(mte, 'mte no catalogo');
   assert.deepEqual(resolverAlvos('mte'), ['mte']);
   assert.match(mte.entrada, /\/login\/Gov_Br\?returnUrl=%2FCertidao%2FEmitir$/);
-  assert.notEqual(classificar(mte, { url: 'https://eprocesso.sit.trabalho.gov.br/Entrar?ReturnUrl=%2FCertidao%2FEmitir', html: 'Entrar com GOV.BR' }), 'AUTENTICADO');
+  assert.equal(classificar(mte, { url: 'https://eprocesso.sit.trabalho.gov.br/Entrar?ReturnUrl=%2FCertidao%2FEmitir', html: 'Entrar com GOV.BR' }), 'LOGIN');
   assert.equal(classificar(mte, { url: 'https://sso.acesso.gov.br/authorize?client_id=eprocesso.sit.trabalho.gov.br', html: '' }), 'GOVBR');
-  assert.equal(classificar(mte, { url: 'https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir', html: '<form></form>' }), 'AUTENTICADO');
+  assert.equal(classificar(mte, { url: 'https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir', html: '<input name="Consulta.NrInscricao"><select id="inscricaoEmpregadorDropdownList"></select>' }), 'AUTENTICADO');
+  assert.equal(classificar(mte, { url: 'https://eprocesso.sit.trabalho.gov.br/Certidao/Emitir', html: '<h1>Erro</h1>' }), 'OUTRO');
   assert.ok(mte.manter.length > 0, 'MTE declara pagina de manutencao');
 });

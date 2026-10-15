@@ -260,8 +260,11 @@ manter() {
   PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
   [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir', logue e 'encadear' antes" >&2; exit 1; }
 
-  # pkill SOZINHO (as chamadas seguintes carregam o caminho do script e casariam com o padrão).
-  docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_MANTER}' 2>/dev/null || true"
+  # Não substituir manutenção de outra tarefa/perfil silenciosamente.
+  if docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_MANTER}' >/dev/null"; then
+    echo "keep-alive já está rodando; confira manter-status e coordene qualquer alteração antes de parar" >&2
+    exit 1
+  fi
   copiar_ferramentas
   # --relogar (2026-10-05): alvo que cai reloga o gov.br sozinho pelo e-CNPJ (govbr-relogar.mjs).
   # A chave do 2Captcha sai do .env do projeto e vai só para o ambiente deste processo.
@@ -272,7 +275,7 @@ manter() {
     [ -n "$CHAVE_2C" ] || { echo "--relogar exige TWOCAPTCHA_KEY no .env" >&2; exit 1; }
   fi
   docker exec -d -u www-data -w /app -e TWOCAPTCHA_KEY="$CHAVE_2C" "$CONTAINER" sh -c \
-    "node ${DIR_MANTER}/manter.mjs --manter --porta ${PORTA_CDP} --alvos ${ALVOS} --intervalo ${INTERVALO}${RELOGAR:+ --relogar ${RELOGAR}} >> ${DIR_MANTER}/manter.log 2>&1"
+    "node ${DIR_MANTER}/manter.mjs --manter --porta ${PORTA_CDP} --perfil ${DIR_ESTADO}/perfil --alvos ${ALVOS} --intervalo ${INTERVALO}${RELOGAR:+ --relogar ${RELOGAR}} >> ${DIR_MANTER}/manter.log 2>&1"
   sleep 3
   docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_MANTER}' >/dev/null" \
     && echo "keep-alive rodando a cada ${INTERVALO} min em: ${ALVOS}; acompanhe com: $0 manter-status --rotulo $ROTULO" >&2 \

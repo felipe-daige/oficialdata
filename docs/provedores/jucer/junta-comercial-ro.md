@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-15
 owner: OficialData
 tags: [rpa, junta-comercial, jucer, ro, sigfacil, govbr, certificado-a1, utam]
 ---
@@ -539,3 +539,9 @@ conhecido: os três estados cobram emolumento, o que muda a economia para o prov
 | 2026-08-29 (noite) | **Solucionador de hCaptcha in-browser CONSTRUÍDO, ~R$ 0,60 de captcha em 8 corridas.** Vence a grade 3×3 do Login Único em 2 rodadas e o hCaptcha emite token real de ~1.510 chars no formulário da página. **O gov.br recusa assim mesmo** (`ERL0033800`/`ERL0000900`). Eliminados por medição: serviço de captcha, fingerprint headless, UA, CPF ausente, montagem do POST, token vazio/velho e o certificado A1. Sobrou o **IP de datacenter** — a recomendação de proxy residencial VOLTA, agora medida. 5 armadilhas do widget documentadas no §0.1.1 |
 | 2026-08-29 (tarde) | **Auditoria da compra recomendada, R$ 0,10 de captcha.** As 4 perguntas do §0.1 respondidas medindo: a conta de 2Captcha já resolve `GridTask`/`imgInstructions`/`CoordinatesTask`; headless, UA e perfil persistente **descartados** como causa do desafio (4 corridas na tela real, `hcaptcha.execute()` sem submeter nada); `convenios.jucer.ro.gov.br` conferido de novo (200 do IP alemão, PHP 5.4, sem captcha) e o e-mail do §6 **ainda não saiu**. **Proxy residencial descartado — conclusão REVOGADA na mesma noite, ver linha acima.** Achado colateral: `UA_FIXO` declara `Chrome/126` contra chromium 151 |
 | 2026-08-29 | Recon completo, R$ 0,00. Hosts mapeados, fluxo OIDC medido, A1 montado no chromium e removido depois. Parede identificada: hCaptcha em toda operação de login do gov.br, print do desafio guardado. Recomendação: convênio JUCER |
+
+## Vigilância e contrato revalidados — 15/10/2026
+
+O monitor existente foi religado no Chrome ativo, sem recriar navegador/container nem usar `--relogar`. Relatos por alvo, silêncio independente, lembretes 6h e recuperação; estados/expectativas duráveis e espelho em volume compartilhado. Isso não homologa emissão de novas juntas ou duração/renovação de sessão.
+
+Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).

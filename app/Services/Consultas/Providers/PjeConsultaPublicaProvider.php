@@ -734,7 +734,9 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
 
         // Forma inesperada é `retry`, jamais negativa. Um JSON sem `result` pode ser manutenção,
         // mudança de contrato ou página de bloqueio — nenhuma dessas afirma ausência de processo.
-        if (! is_array($corpo) || ! array_key_exists('result', $corpo)) {
+        if (! is_array($corpo) || ! is_array($corpo['result'] ?? null) || ! array_is_list($corpo['result'])
+            || count(array_filter($corpo['result'], fn ($item) => is_array($item)
+                && is_string($item['numeroProcesso'] ?? null) && trim($item['numeroProcesso']) !== '')) !== count($corpo['result'])) {
             return new RespostaProvider(
                 'retry',
                 $resposta->status(),
@@ -747,7 +749,7 @@ class PjeConsultaPublicaProvider implements ConsultaProvider
         }
 
         return [
-            array_values(array_filter(is_array($corpo['result']) ? $corpo['result'] : [], 'is_array')),
+            $corpo['result'],
             is_array($corpo['pageInfo'] ?? null) ? $corpo['pageInfo'] : [],
             [$this->procedencia($url, $query, $resposta)],
         ];

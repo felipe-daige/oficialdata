@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: Claude
 tags: [provedor, integracao, pago, contrato]
 ---
@@ -147,3 +147,10 @@ Aprendidas caro na InfoSimples; presumir que valem no próximo até prova em con
   sem deploy. Remover o slug do catálogo é pior: devolve erro fatal e não volta.
 - **Alvo limpo nunca prova fonte de lista.** Se todo mundo dá "nada consta", o smoke não provou
   nada — precisa de alvo com ocorrência conhecida e pública.
+
+## Auditoria operacional — 15/10/2026
+
+- [x] Registry, providers, resolver, configuração e produção conferidos sem consultas pagas:338 fontes,217 com executor próprio/61 providers,251 chaves na vitrine e28 pares diretos. [Matriz de sessões, monitor e intervenção por fonte](origens.md#auditoria-de-sessões-e-intervenção--15102026).
+- [ ] Homologação integral/renovação de cada fluxo permanece conforme as pendências da matriz e ledgers; ausência de sessão em HTTP público é “não se aplica”.
+
+Log15/10/2026: inventário atual e lacunas de vigilância registrados, correções no monitor existente com testes simulados; gates e oferta preservados.

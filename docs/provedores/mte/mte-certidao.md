@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-10-15
 owner: OficialData
 tags: [rpa, mte, sit, certidao, govbr, turnstile, caminho-direto]
 ---
@@ -128,3 +128,9 @@ playbook).
 - 2026-09-28: Fase 0 + login pelo e-CNPJ (humano resolveu só o captcha do gov.br, sem 2FA) + emissão
   para CNPJ de terceiro provada (POSITIVA igual à InfoSimples) e NEGATIVA no nosso. Alvo `mte` no
   encadear/keep-alive. R$ 0,00.
+
+## Vigilância e contrato revalidados — 15/10/2026
+
+`/Entrar` é LOGIN. `VIVO` exige `/Certidao/Emitir` com `Consulta.NrInscricao` e `inscricaoEmpregadorDropdownList`, não apenas caminho ou status antigo do atendente. Reentrada por SSO atual comprovada sem emitir; vigia independente para sessão e processo, silêncio/falha persistente/lembretes/recuperação no canal existente.
+
+Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).

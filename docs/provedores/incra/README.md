@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, origem, incra]
 ---
@@ -36,3 +36,13 @@ Providers declarados no registry: `infosimples`, `rpa_sigef_detalhes`, `rpa_sige
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## Sinal do atendente SIGEF — 15/10/2026
+
+- [x] Auditoria de sessão/sinais e correção do monitor/contrato, preservando gates.
+
+O vigia compartilhado passou a ler o batimento existente (45s), sem executar consulta nem solver. Processo atual com batimento não comprova sessão ou entrega: falhas/último fatal do fluxo e revalidação continuam registrados no ledger específico SIGEF. Perfil/navegador/atendente de outra tarefa preservados.
+
+Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+Log 15/10/2026: sinal do atendente sigef revisado com implementação e produção; evidências e limites no ledger do órgão.

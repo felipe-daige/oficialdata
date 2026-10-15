@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-15
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -67,8 +67,9 @@ venda e trilha sem escrever nada**. Provider novo = 1 linha no `match`.
 | evidência arquivada | `ComprovanteArquivador.php` |
 | expansão de páginas (paga) | `ExpansaoPaginasService.php` |
 
-**101 classes `Fonte`** registradas no `AppServiceProvider` — 77 InfoSimples, 1 Skynet e o restante
-DirectData/cadastral/derivada.
+**338 fontes registradas no runtime em15/10/2026**, incluindo217 com executor próprio/61 providers;
+[matriz atual por fonte e caminhos condicionais](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).
+Registro/configuração não comprovam saúde externa ou homologação.
 
 ## Classificação de código (fonte única: `config/consultas.php` → `codigos`)
 
@@ -248,3 +249,5 @@ A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_c
 
 ### Log de 09/10/2026
 - 2026-10-09 — Escada ordinária09/10: lista fixa em`config/planos.
+
+- [x] 2026-10-15 — Auditoria de transporte/contrato: conexão sem resposta alimenta saúde; DataJud/PJe/SIAM não convertem resposta desconhecida/falha parcial em ausência. Vigia compartilhado, evidências e pendências na [matriz institucional](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).

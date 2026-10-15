@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, origem, jucer]
 ---
@@ -31,3 +31,13 @@ concluir quem executa a consulta.
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## Vigilância das juntas — 15/10/2026
+
+- [x] Auditoria de sessão/sinais e correção do monitor/contrato, preservando gates.
+
+JUCEES, JUCESE e JUCEMG com sinal autenticado atual; JUCEMG reentrou por SSO. As outras 16 juntas do catálogo de encadeamento não estão inscritas no processo atual. Teto fixo/renovação além do SSO continuam datados nas provas anteriores. Nenhuma certidão ou custa nova.
+
+Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+Log 15/10/2026: vigilância das juntas revisado com implementação e produção; evidências e limites no ledger do órgão.

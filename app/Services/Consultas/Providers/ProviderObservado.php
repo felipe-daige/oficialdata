@@ -60,6 +60,14 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
                 $this->interno->nome(), $slug, $chave, FonteChamada::STATUS_EXCECAO, null, $this->msDesde($inicio),
             );
 
+            // DNS, TLS e timeout sem resposta também alimentam o observador existente. Erro
+            // de programação não é prova de indisponibilidade da origem.
+            if ($chave !== null && $e instanceof \Illuminate\Http\Client\ConnectionException) {
+                $this->saude->registrar($chave,
+                    new RespostaProvider('retry', 0, [], 'Falha de transporte sem resposta da origem.', billable: false),
+                    $this->documentoDe($params));
+            }
+
             throw $e;
         }
 

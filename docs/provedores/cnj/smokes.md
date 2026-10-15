@@ -50,3 +50,17 @@ Validação: 24 testes/177 asserções TJMS+SEEU aprovados no container e banco 
 Usuário concluiu login gov.br/certificado por VNC no navegador existente. Jus.br autenticado e duas abas próprias, preservando os outros serviços. Portal geral abriu pela raiz em `/home`; primeira entrada `/consulta` presa em Carregando foi superada. Consulta do controle público `5582515-22.2022.8.09.0011` respondeu HTTP200 `/api/v2/processos`, total1, TJGO, sigilo0,157 movimentos/9 partes, CNJ conferido. Formulário SEEU autenticado em `/tela-consulta`; nenhuma consulta criminal por CPF realizada, pois conferência da identidade de teste não coincidiu integralmente com o perfil logado. Entradas temporárias documentais descartadas.
 
 Encadeamento reconhece os dois serviços pelo grupo `pdpj`;30 testes de lógica (16 encadeamento/14 manutenção) aprovados e classificação medida nas abas reais. Execução real do CLI `--alvos pdpj --nova-aba` concluiu os dois alvos `AUTENTICADO`, com sessão `SEM_MANUTENCAO`; prova adicional `encadeamento-cli.json`. Nova opção `--nova-aba` preserva abas existentes. Sem promessa de keep-alive, conector comercial, certidão, acesso sigiloso ou cobertura geral. Provas sanitizadas `assets-privados/pdpj-20261015/{manifest,encadeamento}.json`; resposta bruta permanece privada no RPA. Sem credenciais digitadas pelo agente, solver novo, emissão, InfoSimples, débito de cliente ou desembolso.
+
+## 2026-10-15 — Vigilância PDPJ e contrato DataJud
+
+Monitor parado desde 09/10 foi religado no Chrome humano ativo, sem reiniciar recursos ou copiar
+cookies; PDPJ Processos/Criminal passaram a relatar individualmente. Formulários VIVO em ciclos
+repetidos; uma leitura indefinida do Processos na raiz recuperou posteriormente. A consulta TJGO
+com157 atos já registrada não foi repetida. Renovação após expiração e conector comercial pendentes.
+
+DataJud: POST gratuito `size=0/query.match_none` em índice público retornou HTTP200 com lista vazia
+e contagem explícita zero; chave configurada aceita. Não consultou CNJ, pessoa ou certidão. Novos
+testes simulam bloqueio/HTML, erro JSON, hits nulos, contagem incompatível e peça inválida: retry.
+
+[matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026); evidências sanitizadas em `assets-privados/auditoria-fontes-proprias-20261015/`.
+Custo novo R$0, nenhuma emissão, solver pago ou mensagem externa de teste.

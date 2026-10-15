@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Rpa\EstadoLeitura;
+use App\Services\Rpa\JuntasSessaoVigia;
 use App\Services\Rpa\RpaClient;
 use App\Services\Rpa\SessaoEprocGovbr;
 use Illuminate\Console\Command;
@@ -32,10 +33,12 @@ class TjspEprocSessaoManterCommand extends Command
             if (EstadoLeitura::de($r['estado'] ?? null) === EstadoLeitura::SUCESSO) {
                 // O protocolo direto lê este estado — ver `SessaoEprocGovbr`.
                 if (($r['semSessao'] ?? false) === true) {
+                    app(JuntasSessaoVigia::class)->registrarManutencao('eproc_'.$alvo, null);
                     SessaoEprocGovbr::registrarCaida($alvo);
                     $this->comment(strtoupper($alvo).': sem sessão importada — nada a manter.');
                 } else {
                     SessaoEprocGovbr::registrarViva($alvo, $r['sessao']['expiraEm'] ?? null);
+                    app(JuntasSessaoVigia::class)->registrarManutencao('eproc_'.$alvo, SessaoEprocGovbr::viva($alvo) ? 'VIVO' : 'INDEFINIDO');
                     $this->info(strtoupper($alvo).': sessão mantida até '.($r['sessao']['expiraEm'] ?? '?').'.');
                 }
 
@@ -43,6 +46,7 @@ class TjspEprocSessaoManterCommand extends Command
             }
 
             $codigo = $r['codigo'] ?? 'FALHA';
+            app(JuntasSessaoVigia::class)->registrarManutencao('eproc_'.$alvo, $codigo === 'SESSAO_EXPIRADA' ? 'CAIU' : 'INDEFINIDO');
             Log::warning('Falha ao manter sessão eproc', ['tribunal' => $alvo, 'codigo' => $codigo]);
             $this->error(strtoupper($alvo).': manutenção falhou ('.$codigo.').');
             if ($codigo === 'SESSAO_EXPIRADA') {

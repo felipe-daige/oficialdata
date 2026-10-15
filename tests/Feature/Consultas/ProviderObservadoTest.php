@@ -58,6 +58,28 @@ it('o resolver entrega um provider OBSERVADO, não o cru', function () {
     expect(app(ProviderResolver::class)->resolver('minhareceita'))->toBeInstanceOf(ProviderObservado::class);
 });
 
+it('transporte sem resposta alimenta saude e preserva a excecao original', function (bool $rede) {
+    $erro = $rede ? new \Illuminate\Http\Client\ConnectionException('falha simulada') : new \LogicException('bug local');
+    $interno = Mockery::mock(ConsultaProvider::class);
+    $interno->shouldReceive('nome')->andReturn('infosimples');
+    $interno->shouldReceive('consultar')->once()->andThrow($erro);
+    $saude = Mockery::mock(\App\Services\Consultas\Saude\FonteSaudeService::class);
+    if ($rede) {
+        $saude->shouldReceive('registrar')->once()->with('cnd_federal',
+            Mockery::on(fn ($r) => $r->status === 'retry' && $r->httpCode === 0 && $r->billable === false), '11111111000191');
+    } else {
+        $saude->shouldNotReceive('registrar');
+    }
+    $provider = new ProviderObservado($interno, $saude, app(\App\Services\Consultas\FonteRegistry::class),
+        app(\App\Services\Provedores\RegistroCustoProvedor::class));
+    try {
+        $provider->consultar('receita-federal/pgfn', ['cnpj' => '11111111000191']);
+        $this->fail('A exceção original deve continuar para o chamador.');
+    } catch (\Throwable $recebido) {
+        expect($recebido)->toBe($erro);
+    }
+})->with([true, false]);
+
 it('qualquer caller que use o resolver alimenta o breaker — não só a Consulta CNPJ', function () {
     fakeProvider(new RespostaProvider('retry', 615, [], 'origem fora', billable: false));
 
