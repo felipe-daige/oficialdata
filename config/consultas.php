@@ -3013,6 +3013,7 @@ return [
         // Busca ÚNICA pros dois graus — a origem não marca instância por linha, então o rótulo
         // não diz "1º grau" como os irmãos acima.
         'tjgo_projudi_processos' => 'TJGO — Processos (Goiás)',
+        'tjmt_processos' => 'TJMT — Processos (Mato Grosso)',
         'tjrs_eproc_primeiro_grau' => 'TJRS / eproc — Processos do 1º grau (Rio Grande do Sul)',
         'tjsc_eproc_primeiro_grau' => 'TJSC / eproc — Processos do 1º grau (Santa Catarina)',
         'tjmg_eproc_segundo_grau' => 'TJMG / eproc — Processos do 2º grau (Minas Gerais)',

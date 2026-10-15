@@ -158,6 +158,7 @@ return [
         'tjpr_projudi_primeiro_grau',
         'tjpr_projudi_segundo_grau',
         'tjgo_projudi_processos',
+        'tjmt_processos',
         'tjdft_pje_primeiro_grau',
         'tjdft_pje_segundo_grau',
         'sefaz_mg_protesto',

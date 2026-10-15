@@ -952,9 +952,9 @@ $fontesPesquisaProcessual = [
     // Ver o duelo medido no bloco do PJe acima. Segue registrada como queda.
     'mp_sp_inquerito_civil', 'carf_processo', 'comprot_processo',
     'cade_processos', 'cvm_processo_administrativo', 'cnj_seeu_processos',
-    // ⛔ TJMT — card nasce DIRETO em manutenção (2026-09-22): PJe institucional fora do ar por
-    // incidente de segurança, sem e-SAJ/eproc alternativo e sem pesquisa processual paga no
-    // catálogo InfoSimples. Ver `catalogo_fontes.tjmt_processos`. Sem classe `Fonte` registrada.
+    // ✅ TJMT (2026-10-15) — o portal voltou com a Consulta Processual unificada (PJe 1º/2º,
+    // Apolo, Projudi), JSON público sem captcha. Card único para os dois graus. Classe:
+    // `TjmtProcessosFonte`. Liberação em `fontes_publicas_liberadas` + `fontes_janela_admin`.
     'tjmt_processos',
 ];
 
@@ -4101,6 +4101,8 @@ return [
          * (`tribunal/tjmt/primeiro-grau-pf`, ver `docs/provedores/infosimples/README.md`), sem
          * pesquisa processual nenhuma. Nenhum smoke pago é possível enquanto durar — os três
          * ficam sem classe `Fonte` registrada até o portal voltar e o contrato puder ser medido.
+         * Atualização 2026-10-15: a pesquisa processual voltou (TjmtProcessosFonte); as certidões
+         * seguem aqui até o S2 (SEC).
          */
         'certidao_tjmt_civel' => [
             'descricao' => 'Certidão CÍVEL da Justiça ESTADUAL de Mato Grosso (TJMT), 1ª instância.',
@@ -4119,13 +4121,18 @@ return [
                 .'o contrato com um pedido pago enquanto o portal não voltar.',
         ],
         'tjmt_processos' => [
-            'descricao' => 'Processos em que o consultado é parte no TJMT.',
+            'descricao' => 'Processos em que o consultado é parte no TJMT — PJe (1º e 2º grau), Apolo e Projudi.',
             'tipos_pessoa' => ['PF', 'PJ'],
             'uf_escopo' => ['MT'],
-            'motivo_manutencao' => 'Fora de venda: o PJe do TJMT está fora do ar desde 2026-09-22 por '
-                .'incidente de segurança, e o tribunal não tem e-SAJ nem eproc como alternativa. Sem '
-                .'fonte de pesquisa processual disponível para o TJMT hoje — nem paga (a InfoSimples '
-                .'só cataloga a certidão de 1º grau, não a relação de processos), nem própria.',
+            'especificidades' => [[
+                'rotulo' => 'Até 9.960 processos',
+                'peso' => 3,
+                'texto' => 'Lista ativos e arquivados, do mais movimentado recentemente para o mais antigo. Para '
+                    .'partes com mais de 9.960 processos no TJMT, a consulta pública do tribunal alcança só '
+                    .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
+            ]],
+            // Lido só enquanto a fonte não está pronta (antes da liberação da Task 6).
+            'motivo_manutencao' => 'Em preparação: a consulta do TJMT voltou com novo portal e está em validação.',
         ],
         'sefaz_mg_cadin' => [
             'descricao' => 'Pendências no Cadastro Informativo de Inadimplência (CADIN) do estado de Minas Gerais.',
@@ -7012,6 +7019,15 @@ return [
         // TJGO Projudi (2026-09-22) — mesma escada da família Projudi/captcha-por-consulta
         // (TJPR, TJRJ eproc): decisão do Felipe, "o mesmo preço dos demais".
         'tjgo_projudi_processos' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        // TJMT pela Consulta Processual unificada (2026-10-15) — a mesma escada da pesquisa
+        // processual dos demais tribunais ("o mesmo preço dos demais").
+        'tjmt_processos' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,

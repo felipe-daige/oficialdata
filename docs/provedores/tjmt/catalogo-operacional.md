@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, catalogo, tjmt]
 ---
@@ -16,7 +16,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
-| `tjmt_processos` (sem classe registrada) | `—` | Não implementado no registry | não | não / não | — |
+| [tjmt_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmtProcessosFonte.php) | `tjmt_consulta` | Próprio (API pública) | não (até a liberação) | sim / sim (após liberação) | — |
 | `certidao_tjmt_criminal` (sem classe registrada) | `—` | Não implementado no registry | não | não / fora da vitrine | — |
 | `certidao_tjmt_civel` (sem classe registrada) | `—` | Não implementado no registry | não | não / fora da vitrine | — |
 
