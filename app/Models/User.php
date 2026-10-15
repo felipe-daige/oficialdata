@@ -377,11 +377,13 @@ class User extends Authenticatable implements MustVerifyEmail
     /** Identidade individual do login; dados e cobrança podem pertencer ao owner da conta. */
     public function accountOwner(): self
     {
-        $membership = $this->relationLoaded('accountMembership')
-            ? $this->accountMembership
-            : $this->accountMembership()->with('account.owner')->first();
+        return \App\Support\Monitoramento\LeituraProcessos::lembrar('conta:'.($this->id !== null ? 'usuario:'.$this->id : 'objeto:'.spl_object_id($this)), function () {
+            $membership = $this->relationLoaded('accountMembership')
+                ? $this->accountMembership
+                : $this->accountMembership()->with('account.owner')->first();
 
-        return $membership?->account?->owner ?? $this;
+            return $membership?->account?->owner ?? $this;
+        });
     }
 
     // Helper - mantém compatibilidade com código antigo

@@ -295,11 +295,17 @@ class ExpansaoPaginasService
     private function avisoDeTeto(ConsultaResultado $resultado, string $chaveFonte): ?array
     {
         $fonte = $this->registry->get($chaveFonte);
+        if (! $fonte instanceof FontePaginada) {
+            return null;
+        }
         $bloco = (array) (((array) $resultado->resultado_dados)[$chaveFonte] ?? []);
         $totalPaginas = (int) ($bloco['total_paginas'] ?? 0);
+        if ($totalPaginas < 2) {
+            return null;
+        }
         $teto = $this->tetoPaginas($resultado);
 
-        if (! $fonte instanceof FontePaginada || $teto === null || $totalPaginas <= $teto
+        if ($teto === null || $totalPaginas <= $teto
             // Limite da ORIGEM menor que o teto: não é o teto que para, e não há a quem pedir.
             || ($fonte->paginaMaximaConsultavel() ?? PHP_INT_MAX) < $teto) {
             return null;

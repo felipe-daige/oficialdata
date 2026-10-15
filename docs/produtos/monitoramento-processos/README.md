@@ -5,6 +5,26 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Desempenho de abertura — 15/10/2026
+
+- [x] Leituras repetidas de conta, plano contratado/efetivo e cotas reaproveitadas somente na mesma request GET de processos, por usuário. Estado nos atributos da request, sem cache persistente: nova navegação relê; POSTs de orçamento, reserva e cobrança e os demais produtos preservam a leitura atual.
+- [x] Paginação do acervo conta apenas as chaves dos grupos, sem repetir as subconsultas de movimentações/alterações. A ordenação e os totais dos grupos continuam no agregado original. Campos internos e fontes sem páginas adicionais não consultam acordo/teto por item.
+
+Medição pelo controller + render AJAX do mesmo acervo real, com chamadas HTTP bloqueadas e transação revertida (inclusive o carimbo de leitura da ficha). Não mede rede/navegador nem é promessa de SLA:
+
+| Tela | Antes | Depois | Queries antes → depois |
+|---|---:|---:|---:|
+| Painel | 7,886 s | 0,645 s | 7.452 → 71 |
+| Acervo por cliente | 11,421 s | 1,164 s | 10.678 → 38 |
+| Ficha do processo | 0,231 s | 0,083 s | 235 → 29 |
+
+Contraprova por render direto sem reaproveitamento: painel 8,681 s/6.563 queries; acervo 9,487 s/6.466 queries (já com as otimizações de contagem/paginação). Medições resumidas em `assets-privados/processos-performance-20261015/medicoes.json`; markup/CSS preservados.
+
+Validação principal: 83 testes/497 asserções, cobrindo nova request/POST, isolamento por usuário, troca de plano/cota, orçamento, painel, acervo, cobertura e expansão de páginas; Pint. O teste de performance limita o total de queries do render e verifica zero queries nas releituras de conta/plano/cota na mesma página. Rodada ampliada legada: 63 aprovados/10 divergências de expectativas de texto do painel e preços/franquias; esses testes antigos não foram reescritos nesta correção. Nenhuma chamada paga ou migration.
+
+Log 15/10/2026 — Corrigida abertura lenta por milhares de leituras repetidas e trabalho desnecessário na paginação; medições reais e regressões registradas.
+
+
 ## Cobertura da busca e cota ordinária — 15/10/2026
 
 - [x] Botão “Ver tribunais e cobertura” com ícone, borda, hover/foco e toque mínimo de 44 px. Abre a cobertura da busca CPF/CNPJ, derivada das mesmas fontes do seletor, com instâncias e classificação `EscadaPlanos::ordinaria`; monitoramento tem cobertura e preço próprios, com unidade dinâmica correta e frequência contratada explícita.

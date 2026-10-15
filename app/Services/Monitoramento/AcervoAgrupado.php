@@ -108,7 +108,12 @@ class AcervoAgrupado
             ->orderByDesc('monitorados')
             ->orderByDesc('total');
 
-        $total = DB::query()->fromSub((clone $agregado), 'g')->count();
+        // Contar grupos não exige calcular suas movimentações/alterações. Reusar o SELECT
+        // completo fazia o PostgreSQL repetir todas as subconsultas apenas para a paginação.
+        $contagem = (clone $base)->getQuery()->reorder()
+            ->selectRaw("{$chaveSql} as grupo_chave")
+            ->groupByRaw($chaveSql);
+        $total = DB::query()->fromSub($contagem, 'g')->count();
         $totalPaginas = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($page, $totalPaginas));
 

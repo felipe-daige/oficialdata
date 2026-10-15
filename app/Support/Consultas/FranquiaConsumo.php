@@ -34,6 +34,11 @@ final class FranquiaConsumo
      */
     public static function paraUsuario(?int $userId): array
     {
+        return \App\Support\Monitoramento\LeituraProcessos::lembrar('franquia:'.($userId ?? 'anonimo'), fn () => self::calcularParaUsuario($userId));
+    }
+
+    private static function calcularParaUsuario(?int $userId): array
+    {
         $user = $userId === null ? null : User::find($userId);
 
         if ($user === null) {

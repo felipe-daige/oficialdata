@@ -5,6 +5,9 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Processos: abertura lenta](produtos/monitoramento-processos/README.md#desempenho-de-abertura--15102026): eliminadas leituras repetidas de conta/plano/cota; render do painel 7,9→0,65 s e acervo 11,4→1,16 s no acervo medido, 83 testes aprovados.
+
+
 - [x] 2026-10-15 — [Processos: cobertura e cota ordinária](produtos/monitoramento-processos/README.md#cobertura-da-busca-e-cota-ordinária--15102026): botão aprimorado, busca separada do monitoramento e orçamento aplica a franquia antes da confirmação.
 
 

@@ -20,6 +20,11 @@ class EntitlementService
 
     public function planFor(User $user): SubscriptionPlan
     {
+        return \App\Support\Monitoramento\LeituraProcessos::lembrar('plano:'.$user->id, fn () => $this->resolverPlano($user));
+    }
+
+    private function resolverPlano(User $user): SubscriptionPlan
+    {
         $user = $user->accountOwner();
 
         $subscription = $user->relationLoaded('subscription')
@@ -53,6 +58,11 @@ class EntitlementService
      * recursos do Corporativo, sem o preço de custo dele (lotes 630, 654, 789 — 2026-09-28).
      */
     public function planoContratado(User $user): SubscriptionPlan
+    {
+        return \App\Support\Monitoramento\LeituraProcessos::lembrar('plano-contratado:'.$user->id, fn () => $this->resolverPlanoContratado($user));
+    }
+
+    private function resolverPlanoContratado(User $user): SubscriptionPlan
     {
         $user = $user->accountOwner();
 
