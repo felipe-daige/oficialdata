@@ -651,7 +651,7 @@ tags: [backlog]
 
 ## Em andamento
 
-- [ ] 2026-10-14 — Renovação automática de certidões entregue atrás de `CERTIDOES_RENOVACAO_HABILITADA` (desligada); falta e2e pago, conferência visual e ligar a flag ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)).
+- [ ] 2026-10-14 — Renovação automática de certidões: e2e pago e visual OK, piloto liberado para admin; falta o agendador ao vivo (15/10 10:05) e ligar `CERTIDOES_RENOVACAO_HABILITADA` para clientes ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)).
 
 - [x] 2026-09-10 — Conferência #1 (TJAL) feita no portal: cobertura, ordem e "nada consta" corretos; achou 1 defeito real — o polo (apelante/apelado) não chegava ao cliente nas 10 fontes e-SAJ. Corrigido com teste ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
 
