@@ -98,6 +98,8 @@ Schedule::command('saude:expirar-evidencia')->everyFifteenMinutes()->withoutOver
 // enquanto o reader não estiver disponível (sem ext-imap ou sem creds) — barato. everyFiveMinutes
 // basta (o tribunal entrega em ~6h). docs/verticais/advocacia/certidoes.md.
 Schedule::command('certidoes:ler-inbox')->everyFiveMinutes()->withoutOverlapping(15);
+// Antes da concessão: renovação paga no Asaas cujo webhook se perdeu entra aqui.
+Schedule::command('asaas:conciliar-assinaturas')->dailyAt('03:15')->withoutOverlapping(30);
 Schedule::command('assinatura:conceder-saldo')->dailyAt('03:30');
 Schedule::command('monitoramento:executar-pendentes')->dailyAt('04:00')->withoutOverlapping();
 // Renovação automática de certidão: de hora em hora, só em dia útil e horário comercial (SP).

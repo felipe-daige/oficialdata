@@ -4,7 +4,12 @@ window.initPlanos = function () {
     if (root.__init) return;
     root.__init = true;
 
-    var mp = (window.MercadoPago && window.__MP_PUBLIC_KEY)
+    // Asaas (2026-10-15): o modal gera a fatura (boleto, Pix ou cartão) e mostra o link dela; o
+    // plano só muda quando o webhook confirma o pagamento. Mercado Pago: Brick do cartão.
+    var viaAsaas = window.__GATEWAY_ASSINATURA === 'asaas';
+    var pedido = null;
+
+    var mp = (!viaAsaas && window.MercadoPago && window.__MP_PUBLIC_KEY)
         ? new MercadoPago(window.__MP_PUBLIC_KEY, { locale: 'pt-BR' })
         : null;
     var bricks = mp ? mp.bricks() : null;
@@ -151,7 +156,62 @@ window.initPlanos = function () {
         cancelConfirmBtn.classList.toggle('cursor-wait', cancelando);
     }
 
+    function abrirAsaas(plano, modo) {
+        pedido = { plano: plano, modo: modo };
+        document.getElementById('assinatura-erro').classList.add('hidden');
+        var gerar = document.getElementById('assinatura-asaas-gerar');
+        var pronta = document.getElementById('assinatura-asaas-pronta');
+        var doc = document.getElementById('assinatura-documento');
+        if (gerar) { gerar.disabled = false; gerar.textContent = 'Continuar para o pagamento'; gerar.parentElement.classList.remove('hidden'); }
+        if (pronta) pronta.classList.add('hidden');
+        if (doc) doc.parentElement.classList.remove('hidden');
+        window.modalPainel('assinatura-modal', true);
+    }
+
+    function gerarFaturaAsaas() {
+        if (!pedido) return;
+        var gerar = document.getElementById('assinatura-asaas-gerar');
+        var doc = document.getElementById('assinatura-documento');
+        var corpo = { plano: pedido.plano, ciclo: cicloAtual() };
+        if (doc) {
+            if (!doc.value.trim()) { mostrarErro('Informe o CPF ou CNPJ de quem paga.'); doc.focus(); return; }
+            corpo.documento = doc.value.trim();
+        }
+        document.getElementById('assinatura-erro').classList.add('hidden');
+        gerar.disabled = true;
+        gerar.textContent = 'Gerando fatura...';
+
+        fetch(pedido.modo === 'trocar' ? window.__TROCAR_URL : window.__ASSINAR_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
+            body: JSON.stringify(corpo),
+        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+                if (!res.ok || !res.j.invoice_url) {
+                    mostrarErro((res.j && (res.j.error || res.j.message)) || 'Não foi possível gerar a fatura.');
+                    gerar.disabled = false;
+                    gerar.textContent = 'Continuar para o pagamento';
+                    return;
+                }
+                // Link clicado pelo usuário (e não window.open depois do fetch): bloqueador de pop-up
+                // não barra, e a nossa aba continua aberta para ele voltar.
+                document.getElementById('assinatura-asaas-pagar').href = res.j.invoice_url;
+                gerar.parentElement.classList.add('hidden');
+                if (doc) doc.parentElement.classList.add('hidden');
+                document.getElementById('assinatura-asaas-pronta').classList.remove('hidden');
+            })
+            .catch(function () {
+                mostrarErro('Falha de rede.');
+                gerar.disabled = false;
+                gerar.textContent = 'Continuar para o pagamento';
+            });
+    }
+
+    var gerarAsaasBtn = document.getElementById('assinatura-asaas-gerar');
+    if (gerarAsaasBtn) gerarAsaasBtn.addEventListener('click', gerarFaturaAsaas);
+
     function abrir(plano, valorReais, modo) {
+        if (viaAsaas) { abrirAsaas(plano, modo); return; }
         if (!bricks) { mostrarErro('Pagamento indisponível no momento.'); return; }
         window.modalPainel('assinatura-modal', true);
         document.getElementById('assinatura-erro').classList.add('hidden');

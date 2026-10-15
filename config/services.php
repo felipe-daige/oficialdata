@@ -211,6 +211,17 @@ return [
             explode(',', (string) env('ASAAS_RECEBEDORES_GUIA', '18715615000160')),
         ))),
         'timeout' => (int) env('ASAAS_TIMEOUT', 20),
+        // Recebimento (assinatura; o depósito avulso vem depois) — 2026-10-15. Ambiente PRÓPRIO: a
+        // guia da junta segue em `ambiente` (sandbox até o 1º pedido real), e assinatura é dinheiro
+        // de verdade desde o 1º boleto.
+        'recebimento_ambiente' => env('ASAAS_RECEBIMENTO_AMBIENTE', 'producao'),
+        // Header `asaas-access-token` do webhook de recebimento (32–255 caracteres). Sem env, o
+        // token deriva da APP_KEY (`App\Services\Asaas\TokenWebhook`): secreto e estável sem editar
+        // o `.env`. Trocar a APP_KEY exige `asaas:webhook-recebimento --aplicar` de novo.
+        'webhook_token' => env('ASAAS_WEBHOOK_TOKEN'),
+        // Assinatura pelo Asaas (fatura com boleto, Pix ou cartão) no lugar do preapproval do
+        // Mercado Pago, que só aceita cartão e trava acima de R$ 4.000.
+        'assinatura' => (bool) env('ASAAS_ASSINATURA', false),
     ],
 
 ];

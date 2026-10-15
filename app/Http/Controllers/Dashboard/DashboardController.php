@@ -1617,7 +1617,13 @@ class DashboardController extends Controller
             'planoAtualCategoria' => $planoAtual->categoria(),
             'assinaturaAtual' => $assinatura,
             'mpPublicKey' => (string) config('services.mercadopago.public_key'),
-            'mpTetoCentavos' => (int) config('services.mercadopago.preapproval_teto_centavos', 400000),
+            // Assinatura pelo Asaas: fatura com boleto/Pix/cartão e sem o teto de R$ 4.000 do
+            // preapproval (o teto vira só um número que nenhum plano alcança).
+            'gatewayAssinatura' => config('services.asaas.assinatura') ? 'asaas' : 'mercadopago',
+            'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
+            'mpTetoCentavos' => config('services.asaas.assinatura')
+                ? 1_000_000_000
+                : (int) config('services.mercadopago.preapproval_teto_centavos', 400000),
             // Checkout assistido de assinatura é VENDA, não defeito: canal comercial.
             'whatsappUrl' => (string) config('support.comercial_whatsapp_url'),
         ];

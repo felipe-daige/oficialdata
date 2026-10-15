@@ -21,7 +21,7 @@ class AccountSubscription extends Model
     protected $fillable = [
         'user_id', 'subscription_plan_id', 'status', 'ciclo', 'iniciada_em', 'saldo_mensal_contratado',
         'renova_em', 'creditos_inclusos_saldo', 'limite_consumo_automatico', 'assentos_extras',
-        'espaco_extra_pacotes', 'oabs_extras', 'mp_preapproval_id', 'proximo_grant_em', 'ultimo_grant_em',
+        'espaco_extra_pacotes', 'oabs_extras', 'mp_preapproval_id', 'asaas_subscription_id', 'proximo_grant_em', 'ultimo_grant_em',
         'proration_pendente', 'acordo_personalizado',
     ];
 
@@ -56,6 +56,33 @@ class AccountSubscription extends Model
     public function saldoMensalDevido(): float
     {
         return round((float) ($this->saldo_mensal_contratado ?? $this->plan?->creditos_inclusos ?? 0), 2);
+    }
+
+    /**
+     * Fração [0..1] do ciclo de concessão corrente ainda NÃO consumida agora — o marker da troca de
+     * plano (`proration_pendente`), em qualquer gateway. Janela = último grant → próximo grant
+     * (cadência mensal, mensal E anual). Clampa nas bordas.
+     */
+    public function fracaoCicloRestante(): float
+    {
+        $inicio = $this->ultimo_grant_em ?? $this->iniciada_em;
+        if ($inicio === null) {
+            return 0.0; // nunca concedido → não há incluso pra proratear
+        }
+
+        $inicio = \Illuminate\Support\Carbon::parse($inicio);
+        $fim = $this->proximo_grant_em
+            ? \Illuminate\Support\Carbon::parse($this->proximo_grant_em)
+            : $inicio->copy()->addMonthNoOverflow();
+
+        $total = $inicio->diffInSeconds($fim);
+        if ($total <= 0) {
+            return 0.0;
+        }
+
+        $restante = now()->diffInSeconds($fim, false); // negativo se já venceu
+
+        return max(0.0, min(1.0, $restante / $total));
     }
 
     public function vigente(): bool

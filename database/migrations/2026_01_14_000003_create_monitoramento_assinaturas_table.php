@@ -73,6 +73,7 @@ return new class extends Migration
                 $table->integer('espaco_extra_pacotes')->default(0); // pacotes de armazenamento extra (add-on mensal via saldo)
                 $table->integer('oabs_extras')->default(0); // OABs acima do teto do plano (add-on mensal via saldo, 2026-10-08)
                 $table->string('mp_preapproval_id')->nullable()->unique(); // id do preapproval (assinatura) no MP
+                $table->string('asaas_subscription_id')->nullable()->unique(); // id da assinatura no Asaas (sub_…)
                 $table->timestamp('proximo_grant_em')->nullable();         // quando o scheduler concede o próximo mês
                 $table->timestamp('ultimo_grant_em')->nullable();          // última concessão (guard de idempotência)
                 // Proration da troca de plano: fração do ciclo ainda não usada no momento da troca.
@@ -121,6 +122,14 @@ return new class extends Migration
             && ! Schema::hasColumn('account_subscriptions', 'oabs_extras')) {
             Schema::table('account_subscriptions', function (Blueprint $table) {
                 $table->integer('oabs_extras')->default(0)->after('espaco_extra_pacotes');
+            });
+        }
+
+        // Assinatura recorrente pelo Asaas (idempotente, 2026-10-15): boleto/Pix/cartão.
+        if (Schema::hasTable('account_subscriptions')
+            && ! Schema::hasColumn('account_subscriptions', 'asaas_subscription_id')) {
+            Schema::table('account_subscriptions', function (Blueprint $table) {
+                $table->string('asaas_subscription_id')->nullable()->unique()->after('mp_preapproval_id');
             });
         }
 

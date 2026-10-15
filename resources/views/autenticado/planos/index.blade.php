@@ -260,12 +260,40 @@
 
     </div>
 
-    {{-- Modal do cartão (Card Payment Brick) --}}
-    {{-- Quem abre/fecha é o `assinatura.js` (ele monta o Brick do Mercado Pago dentro). Daqui vem
-         só o esqueleto canônico. --}}
-    <x-modal-painel id="assinatura-modal" titulo="Dados do cartão" largura="28rem"
+    {{-- Modal de pagamento da assinatura. Quem abre/fecha é o `assinatura.js`: no Mercado Pago ele
+         monta o Brick do cartão dentro; no Asaas gera a fatura e mostra o link dela. Daqui vem só
+         o esqueleto canônico. --}}
+    @php $viaAsaas = ($gatewayAssinatura ?? 'mercadopago') === 'asaas'; @endphp
+    <x-modal-painel id="assinatura-modal" :titulo="$viaAsaas ? 'Pagamento da assinatura' : 'Dados do cartão'" largura="28rem"
                     fechar-id="assinatura-fechar" :esc-externo="true">
-        <div id="assinatura-brick"></div>
+        @if($viaAsaas)
+            <div id="assinatura-asaas" class="space-y-3">
+                <p class="text-sm text-gray-700">Você escolhe <strong>Pix, boleto ou cartão</strong> na página de pagamento do Asaas. No cartão, as próximas mensalidades são cobradas automaticamente.</p>
+                @if($pedirDocumento ?? false)
+                    <div class="space-y-1">
+                        <label for="assinatura-documento" class="block text-sm font-medium text-gray-700">CPF ou CNPJ de quem paga</label>
+                        <input id="assinatura-documento" type="text" inputmode="numeric" autocomplete="off" maxlength="18"
+                               placeholder="000.000.000-00"
+                               class="w-full rounded border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-offset-0" style="--tw-ring-color: var(--ui-action)">
+                        <p class="text-sm text-gray-500">Obrigatório para emitir a cobrança. Fica salvo no seu cadastro.</p>
+                    </div>
+                @endif
+                <p class="text-sm text-gray-500">O plano muda quando o pagamento é confirmado: Pix e cartão em minutos, boleto em até 3 dias úteis.</p>
+                <div class="flex">
+                    <x-botao-modal id="assinatura-asaas-gerar">Continuar para o pagamento</x-botao-modal>
+                </div>
+                <div id="assinatura-asaas-pronta" class="hidden space-y-3">
+                    <p class="text-sm text-gray-700">Fatura gerada. Abra a página de pagamento, pague e volte aqui: o plano aparece assim que o Asaas confirmar.</p>
+                    <div class="flex">
+                        <a id="assinatura-asaas-pagar" href="#" target="_blank" rel="noopener"
+                           class="flex-1 inline-flex items-center justify-center rounded text-sm px-4 text-white font-semibold transition-opacity hover:opacity-90"
+                           style="background-color: #1e4679; min-height: 2.75rem">Abrir página de pagamento</a>
+                    </div>
+                </div>
+            </div>
+        @else
+            <div id="assinatura-brick"></div>
+        @endif
         <p id="assinatura-erro" class="hidden mt-3 text-sm" style="color: var(--ui-tint-red-text)"></p>
     </x-modal-painel>
 
@@ -310,8 +338,11 @@
     @endif
 </div>
 
+@unless($viaAsaas)
 <script src="https://sdk.mercadopago.com/js/v2"></script>
+@endunless
 <script>
+    window.__GATEWAY_ASSINATURA = @json($viaAsaas ? 'asaas' : 'mercadopago');
     window.__MP_PUBLIC_KEY = @json($mpPublicKey);
     window.__ASSINAR_URL = @json(route('app.assinatura.criar'));
     window.__TROCAR_URL = @json(route('app.assinatura.trocar'));

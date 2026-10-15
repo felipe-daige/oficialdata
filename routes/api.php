@@ -57,3 +57,9 @@ Route::post('/rpa/juntas/sessao', RpaJuntasSessaoController::class)
 Route::post('/asaas/validacao-saque', AsaasValidacaoSaqueController::class)
     ->middleware('throttle:120,1')
     ->name('api.asaas.validacao-saque');
+
+// Asaas — recebimento (cobranças e assinaturas). Token no header `asaas-access-token`; a cobrança é
+// relida na API antes de mexer em plano ou saldo.
+Route::post('/asaas/webhook', \App\Http\Controllers\Api\AsaasWebhookController::class)
+    ->middleware('throttle:240,1')
+    ->name('api.asaas.webhook');

@@ -11,6 +11,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * Estados: pending -> approved (libera saldo) | rejected | cancelled; depois de approved pode virar
  * refunded ou charged_back, e aí o saldo comprado sai da conta (`ProcessarPagamentoMercadoPago`).
  * Idempotência: UNIQUE em mp_payment_id + idempotency_key; o timestamp de processamento trava liberação dupla.
+ *
+ * ⚠️ Nome legado: desde 2026-10-15 guarda também as cobranças de assinatura do Asaas (`gateway =
+ * asaas`, `mp_payment_id` = `pay_…`), porque os relatórios de receita só leem esta tabela.
  */
 class MercadoPagoPayment extends Model
 {
@@ -26,9 +29,17 @@ class MercadoPagoPayment extends Model
 
     public const STATUS_CHARGED_BACK = 'charged_back';
 
+    /** Cobrança do Asaas que passou do vencimento sem pagamento (boleto/Pix não pago, cartão recusado). */
+    public const STATUS_OVERDUE = 'overdue';
+
+    public const GATEWAY_MERCADOPAGO = 'mercadopago';
+
+    public const GATEWAY_ASAAS = 'asaas';
+
     protected $fillable = [
         'user_id',
         'tipo',
+        'gateway',
         'account_subscription_id',
         'pacote',
         'mp_payment_id',

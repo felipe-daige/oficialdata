@@ -44,6 +44,9 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
                 $table->string('tipo', 20)->default('avulso'); // avulso | subscription
+                // ⚠️ Nome legado: desde 2026-10-15 a tabela guarda o Asaas também. `gateway` diz de
+                // quem é a linha, e `mp_payment_id` passa a ser o id NO GATEWAY (pay_… no Asaas).
+                $table->string('gateway', 20)->default('mercadopago'); // mercadopago | asaas
                 $table->foreignId('account_subscription_id')->nullable()->constrained('account_subscriptions')->nullOnDelete();
                 $table->string('pacote'); // slug do catálogo (business, enterprise, custom)
                 $table->string('mp_payment_id')->nullable()->unique(); // id do pagamento no MP
@@ -64,6 +67,15 @@ return new class extends Migration
 
         // Recarga automática por tempo (Fase 2): recompra recorrente de um pacote de
         // créditos via preapproval do Mercado Pago. Uma por usuário (unique user_id).
+        // Gateway do pagamento (idempotente, 2026-10-15): o Asaas entra na mesma tabela para os
+        // relatórios de receita, que só leem `mercado_pago_payments` aprovados.
+        if (Schema::hasTable('mercado_pago_payments')
+            && ! Schema::hasColumn('mercado_pago_payments', 'gateway')) {
+            Schema::table('mercado_pago_payments', function (Blueprint $table) {
+                $table->string('gateway', 20)->default('mercadopago')->after('tipo');
+            });
+        }
+
         if (! Schema::hasTable('recarga_automaticas')) {
             Schema::create('recarga_automaticas', function (Blueprint $table) {
                 $table->id();

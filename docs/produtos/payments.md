@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-15
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -133,7 +133,21 @@ Depósito mínimo e as margens do repasse de cartório **não são constantes de
 `ComercialParametroService::valor()`, que cai no default quando a chave não está gravada. Ou seja:
 a tabela ter poucas linhas não significa que só existem aqueles parâmetros.
 
-## Gateway único — pesquisa de 2026-09-23 (decisão pendente do dono)
+## Migração para o Asaas (decidida em 2026-10-15)
+
+O dono decidiu levar todo o recebimento ao Asaas: Pix, boleto e cartão também na assinatura (o
+`preapproval` do MP só aceita cartão e trava acima de R$ 4.000). Volume medido até 2026-10-15: 7
+pagamentos aprovados no MP, todos avulsos (6 Pix, 1 cartão), R$ 1.650, tarifa R$ 46,24 — no Asaas
+seriam R$ 42,33 (padrão) ou R$ 26,33 (promoção dos 3 primeiros meses). Depósito mínimo segue
+**R$ 50** (decisão de 2026-10-15) e o CPF/CNPJ é pedido no checkout quando falta.
+
+1. **Assinatura** — código no ar, checkout desligado (`ASAAS_ASSINATURA`). Contrato e o que falta
+   para ligar: [`../provedores/asaas/README.md`](../provedores/asaas/README.md) § Recebimento.
+2. **Depósito avulso** — Pix na tela, boleto e cartão hospedado no Asaas.
+3. **Desligar o checkout do MP**, mantendo o webhook dele por 180 dias (contestação do cartão).
+4. Recarga automática por último (cartão tokenizado exige liberação do gerente; ninguém usa).
+
+## Gateway único — pesquisa de 2026-09-23 (decidida em 2026-10-15: Asaas)
 
 Motivo: pagar guias de junta (DUA/DAE por QR Pix) exige conta que **paga** por API; o Mercado Pago só
 recebe. Dono quer **um gateway para receber e pagar**, sem transferir saldo entre contas.
@@ -165,10 +179,13 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 - [x] Comprovante após saldo liberado, confirmação de Pix e retorno à tela de origem preservando a consulta na mesma aba.
 
 - [x] Paginar o histórico de transações de `/app/saldo` e alinhar a cor do botão de auto top-up.
+- [ ] Migração para o Asaas (§ acima): fase 1 assinatura com código no ar, falta ligar; fases 2–4 não começadas.
 - [ ] Validar assinatura e recarga com cartão real ponta a ponta.
 - [ ] Concluir a varredura de nomes técnicos remanescentes sem afetar idempotência histórica.
 
 ## Log de progresso
+
+- 2026-10-15 — Fase 1 da migração para o Asaas: assinatura com boleto/Pix/cartão (`CriarAssinaturaAsaas`, `ProcessarCobrancaAsaas`, webhook `/api/asaas/webhook`, conciliação diária, cancelamento). Plano só muda com a 1ª cobrança paga; troca com proration; colunas `account_subscriptions.asaas_subscription_id` e `mercado_pago_payments.gateway` (ALTER em prod). `AssinaturaAsaasTest` (17 testes) + suítes MP/Asaas verdes; sandbox medido. Checkout desligado até o webhook de produção e a prova paga.
 
 - 2026-10-14 — Após o usuário autorizar, `assinatura:sincronizar-planos` criou os três investigativos × mensal/anual (R$ 49/99/199 e R$ 588/1.188/2.388). Seis GETs confirmaram estado ativo, valores, moeda, nome e recorrência; render somente leitura de produção confirmou Assinar/Trocar de plano habilitados. Oito cenários Chromium com CTAs ativos, contas de teste, claro/escuro e desktop/celular passaram, sem erros JS ou alteração de altura entre categorias; evidências em `assets-privados/planos-conclusao-20261014/mp-ativo/`. Nenhuma assinatura de cliente criada ou cobrança efetuada; e2e com cartão real permanece no gap geral.
 

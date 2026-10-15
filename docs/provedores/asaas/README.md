@@ -40,8 +40,56 @@ com `$` — no `.env`, entre aspas simples.
   para os pagamentos de guia). Motivo: cliente de API que não paga com cartão, e o `preapproval` do
   Mercado Pago só aceita cartão. **Não há webhook de recebimento:** o plano é concedido pelo admin
   (`AdminAcaoService::atualizarAssinatura`, sem `mp_preapproval_id`), plano não personalizado com
-  status `ativa` não expira sozinho, e a inadimplência é conferida no painel e cancelada à mão.
+  status `ativa` não expira sozinho, e a inadimplência é conferida no painel e cancelada à mão —
+  até o vínculo listado em § Recebimento › Pendente para ligar.
   Tarifa medida: R$ 0,99 por boleto (R$ 297 → R$ 296,01 líquido).
+
+## Recebimento — assinatura (2026-10-15, código no ar, checkout DESLIGADO)
+
+Fase 1 da migração do Mercado Pago (decisão do dono, 2026-10-15): assinatura pelo Asaas, com o
+cliente escolhendo boleto, Pix ou cartão. Depósito avulso é a fase 2; desligar o checkout do MP, a 3.
+
+- **Ambiente próprio:** `services.asaas.recebimento_ambiente` (`ASAAS_RECEBIMENTO_AMBIENTE`, padrão
+  `producao`) via `AsaasClient::recebimento()`. O `ambiente` das guias segue `sandbox`.
+- **Chave do checkout:** `services.asaas.assinatura` (`ASAAS_ASSINATURA`, padrão `false`). Ligada,
+  `/app/planos` troca o Brick do cartão pela fatura do Asaas e some o teto de R$ 4.000 (anual do
+  Comercial passa a ser self-service).
+- **Checkout** (`CriarAssinaturaAsaas`): cliente achado por `cpfCnpj` ou criado; assinatura
+  `billingType: UNDEFINED`, `nextDueDate` = hoje (SP) + 3 dias, `cycle` `MONTHLY`/`YEARLY`, valor do
+  catálogo, `externalReference` = `user:{id}|plano:{codigo}|ciclo:{ciclo}`. Devolve o `invoiceUrl`
+  da 1ª cobrança; a tela mostra o link (aba nova). CPF/CNPJ que falta é pedido no modal e gravado
+  no usuário. 🔴 **Nada muda na conta no checkout** — boleto de 3 dias não tira o plano atual.
+- **Webhook** `POST /api/asaas/webhook` (`AsaasWebhookController`): token no header
+  `asaas-access-token` = `TokenWebhook::valor()` (`ASAAS_WEBHOOK_TOKEN`, ou derivado da `app.key` —
+  existe sem `config:cache`). Toda cobrança é RELIDA na API (`ProcessarCobrancaAsaas`):
+  assinatura desconhecida + paga = 1ª cobrança → lê o pedido no `externalReference`, confere valor ×
+  catálogo, assina/troca (proration igual ao MP) e concede o 1º mês como `purchase`; vinculada + paga
+  = renovação (`renova_em` = vencimento + ciclo); `OVERDUE` = inadimplente; 1ª cobrança vencida de
+  checkout nosso = remove a assinatura lá. `SUBSCRIPTION_DELETED`/`INACTIVATED` = cancelada.
+- **Cadastro do webhook:** `php artisan asaas:webhook-recebimento [--aplicar] [--email=]` (eventos
+  validados no sandbox). **Conciliação:** `asaas:conciliar-assinaturas [--assinatura=] [--sem-aviso]`,
+  agendada 03:15 — rede de segurança de webhook perdido.
+- **Cancelar pela tela:** `DELETE /v3/subscriptions/{id}` (o Asaas apaga as pendentes) + `cancelada`.
+
+### Medido no sandbox (2026-10-15)
+
+- Pagar a 1ª cobrança de assinatura `UNDEFINED` no cartão **troca a assinatura para `CREDIT_CARD` e
+  guarda o `creditCardToken`**: as mensalidades seguintes saem sozinhas no cartão. Pix/boleto geram
+  fatura a cada ciclo.
+- `callback.successUrl` exige site cadastrado na conta ("Não há nenhum domínio configurado…", 400).
+  Por isso o checkout NÃO manda callback: o cliente volta pela aba que ficou aberta.
+- A cobrança herda o `externalReference` da assinatura. Listagem: `GET /v3/subscriptions/{id}/payments`.
+- Assinatura removida: `deleted: true`, `status: INACTIVE`; cobrança já paga continua `CONFIRMED`.
+- UNDEFINED R$ 49 → `netValue` R$ 47,54 (estimativa no cartão com a promoção).
+
+### Pendente para ligar
+
+- [ ] Vincular a assinatura do José (`account_subscriptions` 32 ← `sub_bioyb43j7gfj8x6q`) e rodar a
+  conciliação com `--sem-aviso` (a cobrança de outubro, Pix R$ 297, foi `RECEIVED`).
+- [ ] `asaas:webhook-recebimento --aplicar` em produção (nenhum webhook cadastrado em 2026-10-15).
+- [ ] `ASAAS_ASSINATURA=true` + `config:cache` (app/worker/scheduler) + `queue:restart`.
+- [ ] Revisão visual do modal (claro/escuro, desktop/celular) — ainda não feita: com a chave desligada a tela não muda.
+- [ ] Prova paga ponta a ponta com OK do dono (menor plano, cancelar depois).
 
 ## Endpoints usados (`App\Services\Asaas\AsaasClient`)
 
@@ -52,6 +100,10 @@ com `$` — no `.env`, entre aspas simples.
 | Status | `GET /v3/pix/transactions/{id}` | `DONE`, `REFUSED`, `CANCELLED`, `AWAITING_…` |
 | Cancelar pendente | `POST /v3/pix/transactions/{id}/cancel` | devolve o valor reservado |
 | Saldo | `GET /v3/finance/balance` | |
+| Cliente | `GET /v3/customers?cpfCnpj=` · `POST /v3/customers` | `cpfCnpj` obrigatório para cobrar |
+| Assinatura | `POST /v3/subscriptions` · `GET`/`DELETE /v3/subscriptions/{id}` · `GET …/{id}/payments` | `billingType` aceita `UNDEFINED`, `BOLETO`, `CREDIT_CARD`, `PIX` |
+| Cobrança | `GET /v3/payments/{id}` | fonte de verdade do webhook |
+| Webhook | `GET`/`POST /v3/webhooks` · `PUT /v3/webhooks/{id}` | `authToken` 32–255; 15 falhas seguidas pausam a fila |
 
 ## Segurança de saída (pagamento por API)
 

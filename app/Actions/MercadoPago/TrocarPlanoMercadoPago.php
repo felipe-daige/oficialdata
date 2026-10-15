@@ -64,7 +64,7 @@ class TrocarPlanoMercadoPago
         // consumida. A concessão do tier destino (no webhook de ativação) usa esse marker pra
         // expirar o incluso antigo pro-rata e conceder o novo pro-rata. Sem risco de saldo
         // prematuro — nada é movimentado aqui, só o marker é persistido.
-        $fracaoRestante = $this->fracaoCicloRestante($atual);
+        $fracaoRestante = $atual->fracaoCicloRestante();
         if ($fracaoRestante > 0) {
             $atual->update(['proration_pendente' => [
                 'fracao_restante' => $fracaoRestante,
@@ -92,32 +92,5 @@ class TrocarPlanoMercadoPago
         }
 
         return $novo;
-    }
-
-    /**
-     * Fração [0..1] do ciclo de concessão corrente ainda NÃO consumida no momento da troca.
-     * Janela = último grant → próximo grant (cadência mensal, mensal E anual). Clampa nas bordas.
-     */
-    private function fracaoCicloRestante(AccountSubscription $sub): float
-    {
-        $inicio = $sub->ultimo_grant_em ?? $sub->iniciada_em;
-        if ($inicio === null) {
-            return 0.0; // nunca concedido → não há incluso pra proratear
-        }
-
-        $inicio = \Illuminate\Support\Carbon::parse($inicio);
-        $fim = $sub->proximo_grant_em
-            ? \Illuminate\Support\Carbon::parse($sub->proximo_grant_em)
-            : $inicio->copy()->addMonthNoOverflow();
-
-        $total = $inicio->diffInSeconds($fim);
-        if ($total <= 0) {
-            return 0.0;
-        }
-
-        $restante = now()->diffInSeconds($fim, false); // negativo se já venceu
-        $fracao = $restante / $total;
-
-        return max(0.0, min(1.0, $fracao));
     }
 }

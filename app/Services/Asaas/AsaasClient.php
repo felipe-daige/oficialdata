@@ -13,6 +13,15 @@ use Illuminate\Support\Facades\Http;
  */
 class AsaasClient
 {
+    /** @param  string|null  $ambienteFixo  `producao`/`sandbox`; nulo segue `services.asaas.ambiente` (guias). */
+    public function __construct(private ?string $ambienteFixo = null) {}
+
+    /** Cliente do RECEBIMENTO (assinaturas): ambiente próprio, independente do pagamento de guias. */
+    public static function recebimento(): self
+    {
+        return new self((string) config('services.asaas.recebimento_ambiente', 'producao'));
+    }
+
     public function configurado(): bool
     {
         return $this->chave() !== '';
@@ -20,7 +29,7 @@ class AsaasClient
 
     public function ambiente(): string
     {
-        return config('services.asaas.ambiente') === 'producao' ? 'producao' : 'sandbox';
+        return ($this->ambienteFixo ?? config('services.asaas.ambiente')) === 'producao' ? 'producao' : 'sandbox';
     }
 
     private function chave(): string
@@ -81,5 +90,82 @@ class AsaasClient
     public function transacaoPix(string $id): array
     {
         return $this->http()->get('/v3/pix/transactions/'.rawurlencode($id))->throw()->json();
+    }
+
+    // ── Recebimento ──────────────────────────────────────────────────────────────────────────
+
+    /** @return array<string, mixed>|null */
+    public function clientePorDocumento(string $cpfCnpj): ?array
+    {
+        $r = $this->http()->get('/v3/customers', ['cpfCnpj' => $cpfCnpj, 'limit' => 1])->throw()->json();
+
+        return $r['data'][0] ?? null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function criarCliente(array $dados): array
+    {
+        return $this->http()->post('/v3/customers', $dados)->throw()->json();
+    }
+
+    /**
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function criarAssinatura(array $dados): array
+    {
+        return $this->http()->post('/v3/subscriptions', $dados)->throw()->json();
+    }
+
+    /** @return array<string, mixed> */
+    public function assinatura(string $id): array
+    {
+        return $this->http()->get('/v3/subscriptions/'.rawurlencode($id))->throw()->json();
+    }
+
+    /** Remove a assinatura; o Asaas apaga junto as cobranças pendentes e vencidas dela. */
+    public function removerAssinatura(string $id): array
+    {
+        return $this->http()->delete('/v3/subscriptions/'.rawurlencode($id))->throw()->json();
+    }
+
+    /**
+     * Cobranças geradas pela assinatura (a 1ª nasce com ela; as seguintes, 40 dias antes do vencimento).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function cobrancasDaAssinatura(string $id): array
+    {
+        $r = $this->http()->get('/v3/subscriptions/'.rawurlencode($id).'/payments', ['limit' => 100])->throw()->json();
+
+        return array_values((array) ($r['data'] ?? []));
+    }
+
+    /** @return array<string, mixed> */
+    public function cobranca(string $id): array
+    {
+        return $this->http()->get('/v3/payments/'.rawurlencode($id))->throw()->json();
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function webhooks(): array
+    {
+        return array_values((array) ($this->http()->get('/v3/webhooks')->throw()->json('data') ?? []));
+    }
+
+    /**
+     * Cria (sem `$id`) ou atualiza o webhook.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function salvarWebhook(array $dados, ?string $id = null): array
+    {
+        return ($id === null
+            ? $this->http()->post('/v3/webhooks', $dados)
+            : $this->http()->put('/v3/webhooks/'.rawurlencode($id), $dados))->throw()->json();
     }
 }
