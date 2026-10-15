@@ -157,9 +157,18 @@ Em `/app/admin/consultas?user={id}`, o filtro reúne lotes da conta própria e o
 
 **Desfecho `sem emissão · estornado` (azul, 2026-10-15):** a origem respondeu sobre o alvo, não havia o
 que emitir e o valor voltou ao cliente (CRF FGTS de CPF sem empregador, TJRJ pedida há menos de 30
-dias, matrícula já pedida no ONR). O job grava `fatal` só para estornar e marca
-`_fontes_erro.{fonte}.origem_respondeu`; a trilha lê a marca antes do status. Sem ela, o lote #951
-aparecia "falha permanente" numa consulta que funcionou. "Falha permanente" fica para o que quebrou.
+dias, matrícula já pedida no ONR, TJRS "não fornecido por meio eletrônico", TJTO requerimento
+manual, CNDT documento recusado). O job grava `fatal` só para estornar e marca
+`_fontes_erro.{fonte}.origem_respondeu` em duas situações: bloqueio reembolsável
+(`FonteBloqueioReembolsavel`) ou `fatal` cujo provider declarou `origemRespondeu: true`. A trilha
+lê a marca antes do status. Sem ela, o lote #951 aparecia "falha permanente" numa consulta que
+funcionou. "Falha permanente" fica para o que quebrou — inclusive o `403` da SEFAZ-MG, de causa
+desconhecida, que o provider de propósito não declara como resposta.
+
+**Mensagem por fonte (2026-10-15):** `_fontes_erro.{fonte}.mensagem` guarda o recado de cada fonte.
+`consulta_resultados.error_message` é uma coluna só por alvo (fica com a última que falhou): no
+lote #949 a CND Federal exibia o texto do CRF FGTS. A trilha lê a mensagem da fonte, depois a do
+bloco, e só usa a coluna do alvo quando ele tem uma falha — com mais, mostra nada em vez de errado.
 
 **O seletor lista TODA pessoa do sistema (2026-09-12), agrupada pela conta dela, com o dono marcado
 `★` e a contagem de lotes ao lado — inclusive `(0)`.** Antes ele era montado a partir da evidência,
@@ -348,6 +357,7 @@ Nenhuma.
 ## Log de progresso
 
 - 2026-10-15 — Trilha de consultas: desfecho `sem emissão · estornado` para estorno por resposta da origem (marca `origem_respondeu` em `_fontes_erro`); 7 linhas antigas do CRF FGTS marcadas e 4 com código 200 → 620.
+- 2026-10-15 — Trilha: "sem emissão" vale para todo `fatal` com `origemRespondeu` do provider (3 linhas antigas TJRS/TJTO marcadas); mensagem guardada por fonte em `_fontes_erro`, sem vazar a de outra fonte do mesmo alvo.
 - 2026-10-08 — Acordo personalizado ganhou a marca "Preço de custo inclui imposto e taxa" (`custo_com_impostos`): a fonte paga sai a `custo ÷ (1 − advocacia.custo_impostos_taxas_pct)` (15% hoje, +17,6%), o ponto de equilíbrio; custo zero segue grátis e o emolumento de cartório segue puro. Uma regra só em `AcordoComercial::regra()` (campo `fator`). Aplicada no acordo do Brasil Salomão (#553), que saiu de cortesia. Testes em `tests/Feature/Entitlements/AcordoComercialTest.php`.
 - 2026-10-07 — Admin → Fontes informa custo próprio SIGEF, captcha USD e base ao custo separados da venda. Campos e máscaras ampliados no card; revisão claro/escuro desktop/celular.
 

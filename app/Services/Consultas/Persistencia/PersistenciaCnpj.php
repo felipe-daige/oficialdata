@@ -355,6 +355,9 @@ class PersistenciaCnpj
      * @param  bool  $origemRespondeu  a origem RESPONDEU sobre o alvo e não havia o que emitir
      *                                 (`FonteBloqueioReembolsavel`): o `fatal` existe só para
      *                                 estornar. A trilha do admin mostra "sem emissão", não falha.
+     * @param  string|null  $mensagem  o recado DESTA fonte. `error_message` é uma coluna só por
+     *                                 alvo e fica com a última fonte que falhou — com duas
+     *                                 falhas, a trilha mostrava a mensagem de uma na outra.
      */
     public function marcarErroFonte(
         int $loteId,
@@ -366,6 +369,7 @@ class PersistenciaCnpj
         ?int $codigo = null,
         bool $reconciliado = false,
         bool $origemRespondeu = false,
+        ?string $mensagem = null,
     ): void {
         $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
@@ -387,6 +391,9 @@ class PersistenciaCnpj
         }
         if ($origemRespondeu) {
             $erros[$chave]['origem_respondeu'] = true;
+        }
+        if (filled($mensagem)) {
+            $erros[$chave]['mensagem'] = $mensagem;
         }
         $dados['_fontes_erro'] = $erros;
 
@@ -442,6 +449,9 @@ class PersistenciaCnpj
                 }
                 if (($val['origem_respondeu'] ?? false) === true) {
                     $out[$chave]['origem_respondeu'] = true;
+                }
+                if (is_string($val['mensagem'] ?? null) && $val['mensagem'] !== '') {
+                    $out[$chave]['mensagem'] = $val['mensagem'];
                 }
             }
         }

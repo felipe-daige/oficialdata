@@ -153,6 +153,11 @@ class TrilhaConsultasService
                 x.meta->>'preco' AS preco_cobrado,
                 x.meta->>'em' AS fonte_em,
                 (x.erro IS NOT NULL) AS tem_erro,
+                x.erro->>'mensagem' AS erro_mensagem,
+                r.resultado_dados->f.chave->>'mensagem' AS bloco_mensagem,
+                (SELECT count(*) FROM jsonb_object_keys(
+                    CASE WHEN jsonb_typeof(r.resultado_dados->'_fontes_erro') = 'object'
+                         THEN r.resultado_dados->'_fontes_erro' ELSE '{}'::jsonb END)) AS erros_no_alvo,
                 x.erro->>'origem' AS erro_origem,
                 (x.erro->>'tentativas')::int AS tentativas,
                 x.meta->'backfill'->>'em' AS reexecucao_em,
@@ -944,6 +949,14 @@ class TrilhaConsultasService
         return $chaves->isEmpty() ? 'NULL' : "'".$chaves->implode("','")."'";
     }
 
+    private function mensagemDaFonte(object $r): ?string
+    {
+        $mensagem = $r->erro_mensagem ?: $r->bloco_mensagem
+            ?: ((int) $r->erros_no_alvo === 1 ? $r->error_message : null);
+
+        return filled($mensagem) ? Str::limit((string) $mensagem, 140) : null;
+    }
+
     private function montarLinha(object $r): object
     {
         // Histórico anterior ao `_fontes_meta`: a fonte está gravada, o código não. Um resultado
@@ -1014,7 +1027,12 @@ class TrilhaConsultasService
             // página do tribunal arquivada — exibiram "Um erro inesperado ocorreu e será
             // analisado", que era o `600` do TJSP 2º grau, a ÚNICA fonte que falhou. A dona da
             // consulta concluiu, com razão, que não podia confiar em nenhuma das 17 linhas.
-            'error_message' => $r->tem_erro ? Str::limit((string) $r->error_message, 140) : null,
+            //
+            // E nem isso basta com DUAS falhas no mesmo alvo: no lote #949 a CND Federal (608)
+            // exibia "A CAIXA não encontrou inscrição de empregador", do CRF FGTS. A mensagem vem
+            // da própria fonte (`_fontes_erro.mensagem`, gravada desde 2026-10-15, ou do bloco);
+            // a coluna do alvo só vale quando ele tem UMA falha — senão, nada em vez de errado.
+            'error_message' => $r->tem_erro ? $this->mensagemDaFonte($r) : null,
         ];
     }
 

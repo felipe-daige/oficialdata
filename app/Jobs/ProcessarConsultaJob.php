@@ -1708,8 +1708,13 @@ class ProcessarConsultaJob implements ShouldQueue
                     // repetiria "o pedido pode ter sido registrado no cartório" mesmo depois de a
                     // origem ter dito que não foi — duas frases sobre o mesmo dinheiro.
                     reconciliado: $reconciliacaoConclusiva,
-                    // A origem respondeu e não havia o que emitir: o `fatal` acima é só o estorno.
-                    origemRespondeu: $bloqueioReembolsavel,
+                    // A origem respondeu e não havia o que emitir: o `fatal` é só o estorno. Vale
+                    // para o bloqueio reembolsável e para todo provider que DECLARA que a origem
+                    // atendeu (TJRS "não fornecido por meio eletrônico", TJTO requerimento manual,
+                    // CNDT documento recusado). Sem a declaração, segue falha.
+                    origemRespondeu: $bloqueioReembolsavel
+                        || ($resultado->status === 'fatal' && $resp->origemRespondeu === true),
+                    mensagem: $resultado->mensagem,
                 );
             }
 

@@ -627,6 +627,25 @@ it('mostra o estorno por resposta da origem como sem emissão, não como falha p
     expect($selos[1])->toBe(['sem emissão · estornado']);
 });
 
+it('cada fonte mostra a PRÓPRIA mensagem quando o alvo tem duas falhas', function () {
+    // Lote #949: CND Federal (608) e CRF FGTS falharam no mesmo CPF. `error_message` é uma coluna
+    // só por alvo e guardava a do CRF — a linha da CND Federal exibia "A CAIXA não encontrou
+    // inscrição de empregador".
+    $p = new PersistenciaCnpj;
+    $p->marcarErroFonte($this->loteId, 'participante', $this->participanteId, 'cnd_federal', 'integracao', 'erro_participante', 608, mensagem: 'Dados insuficientes na Receita.');
+    $p->marcarErroFonte($this->loteId, 'participante', $this->participanteId, 'crf_fgts', 'integracao', 'fatal', 620, origemRespondeu: true, mensagem: 'A CAIXA não encontrou inscrição de empregador.');
+    DB::table('consulta_resultados')->where('consulta_lote_id', $this->loteId)
+        ->update(['error_message' => 'A CAIXA não encontrou inscrição de empregador.']);
+
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([])->keyBy('fonte_chave');
+
+    expect($linhas['cnd_federal']->error_message)->toBe('Dados insuficientes na Receita.')
+        ->and($linhas['crf_fgts']->error_message)->toBe('A CAIXA não encontrou inscrição de empregador.')
+        // Registro antigo, sem mensagem própria, num alvo com várias falhas: a coluna do alvo
+        // pode ser de outra fonte — melhor nada do que a mensagem errada.
+        ->and($linhas['cnd_estadual']->error_message)->toBeNull();
+});
+
 it('quebra o desfecho das fontes no cabeçalho do lote', function () {
     $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
 
