@@ -129,6 +129,7 @@
 .ca > .ca-console .ca-entradas-opcoes { justify-content: center; }
 .ca > .ca-console .ca-entradas-opcoes .ca-btn { background: transparent; }
 .ca > .ca-console .ca-entradas-opcoes [aria-pressed="true"] { background: var(--ca-primary-soft); }
+.ca-entradas-deslize { display: none; }
 .ca-ajuda { max-width: 1360px; margin: 12px auto 20px; }
 .ca .ca-ajuda .od-consultas-rule { background: transparent; color: var(--ca-ink-2); border: 0; border-radius: 0; padding: 0; }
 .ca .ca-ajuda .od-consultas-rule summary { padding: 10px 0; min-height: 44px; font-size: 14px; }
@@ -144,8 +145,18 @@
     .ca > .ca-console > .ca-modos { justify-content: flex-start; padding: 0; gap: 4px; }
     .ca > .ca-console .ca-modo { min-height: 44px; }
     .ca > .ca-console > .ca-entradas { text-align: left; }
-    .ca > .ca-console .ca-entradas-opcoes { justify-content: flex-start; gap: 6px; }
-    .ca > .ca-console .ca-entradas-opcoes .ca-btn { padding: 8px 10px; }
+    .ca-entradas-cabecalho { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+    .ca .ca-entradas-cabecalho .ca-rotulo { margin: 0; }
+    .ca-entradas-deslize { display: inline; color: var(--ca-ink-3); font-size: 14px; }
+    .ca > .ca-console .ca-entradas-opcoes {
+        justify-content: flex-start; flex-wrap: nowrap; gap: 8px; max-width: 100%;
+        overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+        padding: 4px 32px 6px 4px; scroll-padding-inline: 4px;
+        -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+        mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+    }
+    .ca > .ca-console .ca-entradas-opcoes::-webkit-scrollbar { display: none; }
+    .ca > .ca-console .ca-entradas-opcoes .ca-btn { flex: 0 0 auto; padding: 8px 14px; white-space: nowrap; border-radius: 999px; }
 }
 .ca-modos {
     display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--ca-line); background: var(--ca-surface-2);

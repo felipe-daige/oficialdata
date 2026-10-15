@@ -5,6 +5,9 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Investigação](produtos/investigacao/README.md#busca-como-foco-da-entrada--15102026): cabeçalho longo removido, busca central ampliada e carteira acessível; revisão desktop/celular claro/escuro aprovada.
+- [x] 2026-10-15 — [Consultas](produtos/consulta-cnpj/README.md#busca-como-foco-da-página--15102026): “Outras formas de consultar” em faixa deslizável mobile com toque de 44 px; revisão nos dois temas aprovada.
+
 - [x] 2026-10-15 — [Consultas](produtos/consulta-cnpj/README.md#busca-como-foco-da-página--15102026): busca central antes das opções e da ajuda, visível na primeira tela mobile; revisão Chromium desktop/celular claro/escuro aprovada.
 
 - [ ] 2026-10-14 — CND Estadual e Municipal próprias (hoje InfoSimples, um endpoint por UF/cidade; CNDT e FGTS já são robôs nossos): [estaduais](provedores/sefaz-estaduais/README.md#próximos-passos-e-manutenção) · [municipais](provedores/prefeituras/README.md#próximos-passos-e-manutenção).

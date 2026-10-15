@@ -2886,7 +2886,7 @@ it('mostra a vitrine em breve para quem não é admin e a tela real para quem é
     $admin = usuarioInvestigacao(true);
     $this->actingAs($admin)->get('/app/investigacao')
         ->assertOk()
-        ->assertSee('Abrir a rede de uma pessoa ou empresa', false);
+        ->assertSee('Quem você quer investigar?', false);
 });
 
 it('não usa no canvas o modal de associação do painel de consultas', function () {

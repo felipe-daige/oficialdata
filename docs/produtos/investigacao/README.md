@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-15
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Busca como foco da entrada — 15/10/2026
+
+- [x] Cabeçalho “Investigação” e descrição longa removidos. Busca central com campo maior, label “Quem você quer investigar?”, botão “Abrir investigação” e acesso explícito à carteira; opções e preços abaixo. Sugestões e carteira funcionam por teclado e toque, sem fechamento tardio ao devolver o foco ao campo; estado acessível sincronizado. Sem foco automático ou mudança de cobrança.
+
+Log: 15/10/2026 — Chromium com Blade/layout real e dados sintéticos em 1440/900/390/320 px, claro/escuro: primeira tela, sugestões, carteira pelo teclado, limpar, máscara, portas/modal, erro/retry, avanço e tema aprovados; sem overflow/erro JS. Três testes HTTP existentes aprovados (13 asserções). Capturas em `assets-privados/investigacao-busca-central-20261015/`; sem chamadas externas ou sessão real de produção. Estilos locais, sem build Vite.
 
 > **F1 a F8 entregues em 2026-08-23.** Rota `/app/investigacao`, gate
 > `App\Support\BuscaBens::liberada()`. ⚠️ **Aberta a todos desde que `BUSCA_BENS_PUBLICA=true`
@@ -133,7 +139,7 @@ O que a tela faz agora:
 
 | Onde | Comportamento |
 |---|---|
-| Campo | placeholder lista as 6 portas; faixa **Comece por** com Nome · CPF/CNPJ · CPF mascarado · Telefone · Placa · E-mail, cada uma com o preço (`sementesParaATela()`); porta de semente desligada não aparece. A porta que o formato digitado casa acende (`marcarPortaAtiva`) |
+| Campo | placeholder curto `Nome, CPF ou CNPJ`; faixa **Comece por** com Nome · CPF/CNPJ · CPF mascarado · Telefone · Placa · E-mail, cada uma com o preço (`sementesParaATela()`); porta de semente desligada não aparece. A porta que o formato digitado casa acende (`marcarPortaAtiva`) |
 | Porta clicada | **Nome, Telefone, Placa e E-mail abrem o modal** com entrada própria (`PORTAS_MODAL`: rótulo, exemplo, dica de formato e alerta de formato inválido). A porta sugere, o formato decide: clicou em Placa e colou telefone, o card vira telefone. O valor é espelhado no campo principal (é de lá que `abrirPorNome` lê e para lá que a recusa devolve). **CPF/CNPJ e máscara** só trocam o exemplo do campo e dão foco — são grátis e a prévia da rede aparece ali mesmo |
 | Abrir canvas / Enter | `detectarSemente()` roda ANTES do teste de documento e abre o modal |
 | Modal | finalidade visível; botão `Abrir e descobrir o dono · R$ 1,00` (ou `o titular`); `POST /app/investigacao {alvo_tipo, semente, finalidade}` → `POST /{id}/alvo/resolver` |

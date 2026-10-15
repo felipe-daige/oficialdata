@@ -1021,34 +1021,55 @@
     content: "Escolha quem é o alvo para abrir a rede."; color: var(--ui-text-muted); font-size: 13px;
 }
 @media (prefers-reduced-motion: reduce) { .invl-entrada-campo { transition: none; } }
+
+/* Busca principal: primeira decisão da página, com espaço próprio antes das investigações salvas. */
+.invl-abrir { padding: 28px; border-color: var(--ui-tint-action-border); box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+.invl-busca-titulo { margin: 0 0 22px; color: var(--ui-text); font-size: 28px; line-height: 1.25; font-weight: 700; text-align: center; }
+.invl-abrir > .invl-busca-linha, .invl-busca-apoio { max-width: 960px; margin-inline: auto; }
+.invl-abrir > .invl-busca-linha { align-items: flex-start; gap: 12px; }
+#inv-combo { min-width: 0; }
+#inv-documento {
+    min-height: 64px; padding: 16px 52px 16px 48px; font-size: 20px;
+    border: 2px solid var(--ui-tint-action-text); border-radius: 10px;
+    background: var(--ui-surface) !important; box-shadow: 0 4px 18px var(--ui-tint-action-bg);
+}
+#inv-documento::placeholder { color: var(--ui-text-muted); opacity: 1; }
+#inv-documento:focus { box-shadow: 0 0 0 4px var(--ui-tint-action-bg); }
+#inv-combo > .invl-combo-lupa { left: 16px; width: 22px; height: 22px; margin-top: -11px; color: var(--ui-tint-action-text); }
+#inv-limpar { right: 6px; width: 44px; height: 44px; margin-top: -22px; font-size: 22px; background: transparent; }
+#inv-limpar[hidden] { display: none; }
+#inv-abrir { min-height: 64px; padding-inline: 24px; font-size: 16px; }
+.invl-busca-apoio { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin-top: 8px; }
+.invl-carteira-botao { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 0; background: transparent; border: 0; color: var(--ui-tint-action-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.invl-carteira-botao svg { width: 18px; height: 18px; }
+.invl-carteira-botao:hover { text-decoration: underline; text-underline-offset: 3px; }
+.invl-carteira-botao.is-aberto svg { transform: rotate(180deg); }
+.invl-abrir :focus-visible { outline: 2px solid var(--ui-tint-action-text); outline-offset: 3px; }
+.invl-abrir > .invl-portas { justify-content: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ui-border-soft); }
+.invl-abrir .invl-portas-rotulo, .invl-abrir .invl-porta, .invl-abrir .invl-porta-preco, .invl-abrir .invl-porta-preco .line-through { font-size: 14px; }
+.invl-abrir .invl-porta { min-height: 44px; padding: 8px 12px; }
+.invl-abrir > .invl-ajuda { text-align: center; }
+.invl-salvas-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin: 24px 0 12px; }
+.invl-salvas-topo h2 { margin: 0; color: var(--ui-text); font-size: 18px; font-weight: 700; }
+@media (max-width: 620px) {
+    .invl-abrir { padding: 18px 14px; }
+    .invl-busca-titulo { margin-bottom: 18px; font-size: 22px; text-align: left; }
+    #inv-documento { min-height: 60px; padding-left: 42px; font-size: 16px; }
+    #inv-combo > .invl-combo-lupa { left: 12px; width: 20px; height: 20px; margin-top: -10px; }
+    #inv-abrir { min-height: 48px; width: 100%; }
+    .invl-abrir > .invl-portas { justify-content: flex-start; }
+    .invl-abrir > .invl-ajuda { text-align: left; }
+}
 </style>
 
 <div class="min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
 
-    <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Investigação</h1>
-            <p class="text-sm text-gray-500 max-w-2xl">
-                A rede de um CPF ou CNPJ desenhada: <strong>sócios, empresas e bens localizados</strong>,
-                ligados uns aos outros. Abrir não consulta nada — o quadro mostra o que você já
-                consultou, e cada passo novo tem o preço na tela antes do clique.
-            </p>
-        </div>
-        @if(count($investigacoes) > 0)
-            {{-- `id` para o JS reescrever a contagem quando uma investigação é excluída sem F5. --}}
-            <span id="inv-total" class="text-sm text-gray-500">{{ count($investigacoes) }} {{ count($investigacoes) === 1 ? 'investigação salva' : 'investigações salvas' }}</span>
-        @endif
-    </div>
-
     {{-- ═══ Abrir ═══
          O campo aceita NOME, não só documento. A caixa surda anterior exigia saber o CPF de cor:
          quem tem 40 clientes saía da tela para copiar o número em `/app/clientes` — ou desistia. --}}
     <div class="invl-abrir">
-        <div class="invl-abrir-topo">
-            <label for="inv-documento" class="invl-kicker">Abrir a rede de uma pessoa ou empresa</label>
-            <span class="invl-abrir-dica">Nada é consultado nem cobrado ao abrir</span>
-        </div>
+        <h1 class="invl-busca-titulo"><label for="inv-documento">Quem você quer investigar?</label></h1>
 
         <div class="invl-busca-linha">
             <div class="invl-combo" id="inv-combo">
@@ -1058,19 +1079,9 @@
                 <input id="inv-documento" type="text" inputmode="text" autocomplete="off"
                        role="combobox" aria-expanded="false" aria-autocomplete="list"
                        aria-controls="inv-sugestoes" aria-describedby="inv-combo-ajuda"
-                       placeholder="Nome, CPF, CNPJ, telefone, placa ou e-mail"
+                       placeholder="Nome, CPF ou CNPJ"
                        class="invl-combo-campo">
                 <button type="button" id="inv-limpar" class="invl-combo-limpar" aria-label="Limpar busca" hidden>&times;</button>
-                {{-- Folhear a carteira sem digitar. Quem não lembra o nome do cliente também não
-                     consegue digitá-lo: sem esta porta, a caixa obrigava a sair da tela para
-                     descobrir o que existe. --}}
-                <button type="button" id="inv-todos" class="invl-combo-todos"
-                        aria-label="Ver todos os seus clientes e investigados">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                        <path d="m6 9 6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                </button>
-
                 <div id="inv-sugestoes" class="invl-sugestoes" role="listbox" aria-label="Alvos encontrados na sua conta" hidden></div>
             </div>
 
@@ -1081,7 +1092,18 @@
                        class="invl-combo-campo invl-combo-campo-solto">
             </div>
 
-            <button id="inv-abrir" type="button" class="invl-botao-primario">Abrir canvas</button>
+            <button id="inv-abrir" type="button" class="invl-botao-primario">Abrir investigação</button>
+        </div>
+
+        <div class="invl-busca-apoio">
+            <button type="button" id="inv-todos" class="invl-carteira-botao"
+                    aria-label="Ver todos os seus clientes e investigados" aria-controls="inv-sugestoes" aria-expanded="false">
+                <span>Ver minha carteira</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="m6 9 6 6 6-6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+            <span class="invl-abrir-dica">Abrir o quadro não cobra.</span>
         </div>
 
         {{-- A frase antiga terminava em "ou cole um documento novo" e listava a regra da máscara
@@ -1123,10 +1145,7 @@
                 @endif
             @endforeach
         </div>
-        <p class="invl-ajuda">
-            Quem já está na sua conta aparece enquanto você digita. Telefone, placa e e-mail
-            descobrem de quem é o dado e abrem a rede dessa pessoa; o preço aparece antes da busca.
-        </p>
+        <p class="invl-ajuda">Busque na sua carteira ou informe um novo alvo. Descobertas pagas têm preço antes da confirmação.</p>
         {{-- Só aparece quando o campo tem uma máscara: é exceção, não instrução de partida. --}}
         <p id="inv-ajuda-mascara" class="invl-ajuda" hidden>
             Com CPF mascarado (<span class="invl-mono">***123456**</span>) o nome civil é
@@ -1354,6 +1373,13 @@
     </div>
 
     {{-- ═══ Salvas ═══ --}}
+    <div class="invl-salvas-topo">
+        <h2>Suas investigações</h2>
+        @if(count($investigacoes) > 0)
+            {{-- `id` para o JS reescrever a contagem quando uma investigação é excluída sem F5. --}}
+            <span id="inv-total" class="text-sm text-gray-500">{{ count($investigacoes) }} {{ count($investigacoes) === 1 ? 'investigação salva' : 'investigações salvas' }}</span>
+        @endif
+    </div>
     @if(count($investigacoes) === 0)
         <div class="bg-white rounded border border-gray-300 px-4 py-8 text-center">
             <p class="text-sm text-gray-700 font-semibold">Nenhuma investigação salva ainda.</p>

@@ -9,6 +9,10 @@ tags: [produtos, consulta-cnpj]
 
 ## Busca como foco da página — 15/10/2026
 
+- [x] “Outras formas de consultar” em faixa horizontal no celular: botões de pelo menos 44 px, rótulos completos, indicação para deslizar e espaço para exibir a última opção sem corte. Desktop mantém a disposição existente.
+
+Log: 15/10/2026 — Faixa revisada no Chromium em 1440/900/390/320 px, claro/escuro: uma linha no celular, última opção alcançável, troca de entrada, foco, modais, seleção/avanço e tema aprovados; sem overflow da página. Capturas em `assets-privados/consulta-opcoes-mobile-20261015/`; dados sintéticos, sem consulta externa.
+
 - [x] Etapa Alvos abre com a busca em destaque, antes dos tipos de entrada e da ajuda de cota. Campo central no desktop, visível na primeira tela mobile, título explícito, ícone e foco com contraste nos dois temas. Abas mobile em faixa horizontal; carteira e selecionados abaixo. Destaque visual sem abrir o teclado automaticamente.
 
 Log: 15/10/2026 — Blade/layout real com dados sintéticos no Chromium em 1440/900/390/320 px, claro/escuro: busca na primeira tela, colar lista, tipos de entrada, modal nominal, ajuda, seleção/avanço e alternância de tema aprovados; sem overflow ou erro JS. Teste HTTP existente de abertura aprovado (3 asserções). Capturas em `assets-privados/consulta-busca-central-20261015/`; sem consulta externa ou sessão real de produção. CSS próprio, sem build Vite.

@@ -546,7 +546,7 @@ it('mostra na abertura todas as portas de entrada, com o preço das pagas', func
 
     $this->actingAs($user)->get('/app/investigacao')
         ->assertOk()
-        ->assertSee('Nome, CPF, CNPJ, telefone, placa ou e-mail', false)
+        ->assertSee('Nome, CPF ou CNPJ', false)
         ->assertSee('data-inv-porta="telefone"', false)
         ->assertSee('data-inv-porta="placa"', false)
         ->assertSee('data-inv-porta="email"', false)

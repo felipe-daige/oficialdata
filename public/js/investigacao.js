@@ -1534,7 +1534,10 @@
             caixa.hidden = true;
             caixa.innerHTML = '';
             campo.setAttribute('aria-expanded', 'false');
-            if (verTodos) { verTodos.classList.remove('is-aberto'); }
+            if (verTodos) {
+                verTodos.classList.remove('is-aberto');
+                verTodos.setAttribute('aria-expanded', 'false');
+            }
             sugestoes = [];
             ativo = -1;
         }
@@ -1605,6 +1608,7 @@
                     + '</p>';
                 caixa.hidden = false;
                 campo.setAttribute('aria-expanded', 'true');
+                if (verTodos) { verTodos.setAttribute('aria-expanded', 'true'); }
                 ativo = -1;
                 return;
             }
@@ -1640,7 +1644,10 @@
 
             caixa.hidden = false;
             campo.setAttribute('aria-expanded', 'true');
-            if (verTodos) { verTodos.classList.toggle('is-aberto', folhear); }
+            if (verTodos) {
+                verTodos.classList.toggle('is-aberto', folhear);
+                verTodos.setAttribute('aria-expanded', 'true');
+            }
             // Folhear não pré-seleciona: Enter numa lista que a pessoa abriu para OLHAR abriria o
             // quadro de um alvo qualquer. Na busca, o primeiro resultado é o palpite certo.
             marcarAtivo(folhear ? -1 : 0);
@@ -2429,7 +2436,7 @@
                     marcarErroCampo(e.campo === 'finalidade' ? identFinalidade : identNome);
                 }
                 botao.disabled = false;
-                botao.textContent = 'Abrir canvas';
+                botao.textContent = 'Abrir investigação';
             }
         }
 
@@ -2700,8 +2707,12 @@
 
         campo.addEventListener('blur', function () {
             // Atraso para o `mousedown` da opção chegar antes do fechamento em navegadores que
-            // disparam `blur` primeiro.
-            setTimeout(fecharSugestoes, 120);
+            // disparam `blur` primeiro. Voltar pelo botão da carteira cancela o fechamento antigo.
+            setTimeout(function () {
+                if (document.activeElement !== campo && document.activeElement !== verTodos) {
+                    fecharSugestoes();
+                }
+            }, 120);
         }, { signal: sinal });
 
         campo.addEventListener('focus', function () {
@@ -2713,10 +2724,10 @@
 
         if (verTodos) {
             verTodos.addEventListener('mousedown', function (ev) {
-                // `mousedown` para o `blur` do campo não fechar a caixa entre o clique e o handler,
-                // o que faria o botão parecer não funcionar quando a lista já está aberta.
+                // Mantém o foco no campo até o click; teclado e toque usam a mesma ação nativa.
                 ev.preventDefault();
-
+            }, { signal: sinal });
+            verTodos.addEventListener('click', function () {
                 if (caixa && !caixa.hidden) { fecharSugestoes(); return; }
 
                 campo.focus();

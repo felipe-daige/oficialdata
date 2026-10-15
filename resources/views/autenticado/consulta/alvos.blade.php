@@ -89,7 +89,10 @@
         </div>
 
         <div class="ca-entradas">
-            <p class="ca-rotulo">Outras formas de consultar</p>
+            <div class="ca-entradas-cabecalho">
+                <p class="ca-rotulo">Outras formas de consultar</p>
+                <span class="ca-entradas-deslize">Deslize para ver mais <span aria-hidden="true">→</span></span>
+            </div>
             <div class="ca-entradas-opcoes" role="group" aria-label="Tipo de busca">
                 <button type="button" class="ca-btn" data-entrada="pessoa" aria-pressed="true">Pessoa ou empresa</button>
                 <button type="button" class="ca-btn" data-entrada="imovel" aria-pressed="false">Imóvel · matrícula</button>
