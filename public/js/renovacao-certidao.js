@@ -136,7 +136,7 @@
                   '<div><dt>Próxima consulta</dt><dd>' + esc(p.data_prevista) + ', e a cada ' + esc(p.intervalo_dias) + ' dias enquanto houver apontamento</dd></div>'
                 : '<div><dt>Próxima emissão</dt><dd>' + esc(p.data_prevista) + ', ' + esc(p.antecedencia) + ' dias úteis antes de vencer</dd></div>';
             var nota = emissao
-                ? 'Quem destrava a emissão é o próprio contribuinte, no portal do órgão. Quando a certidão sair, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos só no dia da tentativa, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
+                ? 'Quem destrava a emissão é o próprio contribuinte, no portal do órgão. Quando a certidão sair, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos quando ela sair, ou se pararmos de tentar, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
                 : acompanha
                 ? 'Quando sair sem apontamento, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos só no dia da consulta, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
                 : 'Avisamos só no dia da renovação, num resumo único por e-mail e WhatsApp, já com a certidão nova. Ligar não cobra nada agora.';

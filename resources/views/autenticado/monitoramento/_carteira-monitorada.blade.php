@@ -218,7 +218,7 @@
                                                  que promete escolha e não tem nenhuma. Diz por que, em vez disso. --}}
                                             <p class="mt-0.5 text-sm leading-relaxed text-gray-500">
                                                 @if(($a['modo'] ?? 'frequencia') === 'vencimento')
-                                                    Emitimos de novo antes de a certidão vencer, sempre em dia útil. Com apontamento, consultamos a cada {{ (int) config('certidoes.renovacao.acompanhamento_dias', 30) }} dias até regularizar.
+                                                    Emitimos de novo antes de a certidão vencer, sempre em dia útil. Com apontamento, consultamos a cada {{ (int) config('certidoes.renovacao.acompanhamento_dias', 30) }} dias até regularizar; se a origem não emitiu, tentamos de novo no mesmo intervalo.
                                                 @else
                                                     É o intervalo mais curto que este monitoramento permite.
                                                 @endif
