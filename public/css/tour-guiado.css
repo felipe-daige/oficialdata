@@ -33,7 +33,7 @@
 }
 .tg--centro .tg-balao { top: 50% !important; left: 50% !important; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px)); }
 /* Celular: no pé ou no alto (o JS escolhe o lado oposto ao alvo) — vence o balão centralizado. */
-.tg .tg-balao.tg-balao--topo { top: 76px !important; bottom: auto; left: 12px !important; right: 12px; width: auto; transform: none !important; }
+.tg .tg-balao.tg-balao--topo { top: var(--tg-topo, 76px) !important; bottom: auto; left: 12px !important; right: 12px; width: auto; transform: none !important; }
 @media (max-width: 639px) {
     .tg-balao { padding: 12px 14px; }
     .tg-titulo { font-size: 15px; margin-top: 2px; }

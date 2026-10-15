@@ -25,7 +25,7 @@
     if (window.TourGuiado) return;
 
     var CHAVE_ESTADO = 'tour-guiado:ativo';
-    var TOPO_CELULAR = 68; // altura da faixa do topo no celular (.mobile-auth-topbar)
+    var TOPO_CELULAR = 68; // reserva, se a faixa do topo do celular (.mobile-auth-topbar) não existir
     var tours = {};
     var atual = null; // { tour, indice, ctx, timer }
     var ui = null;
@@ -52,6 +52,14 @@
     function gravar(k, v) { try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
     function toast(msg) { if (typeof window.showToast === 'function') window.showToast(msg, 'info'); }
+
+    // Fundo da faixa do topo no celular, MEDIDO: ela quebra em duas linhas (plano + ações) e ganha
+    // o aviso de cadastro, então passa de 120 px. Fixo em 68, o alvo rolava para baixo dela.
+    function topoCelular() {
+        var t = document.querySelector('.mobile-auth-topbar');
+        var r = t ? t.getBoundingClientRect() : null;
+        return r && r.height > 0 ? Math.max(Math.round(r.bottom), 0) : TOPO_CELULAR;
+    }
 
     function vistos() { return Array.isArray(window.toursVistos) ? window.toursVistos : []; }
 
@@ -153,10 +161,11 @@
         // ele cobria justamente onde se toca (lista de sugestões, carteira, barra "Escolher
         // fontes", que é grudada no rodapé). Decide pelo espaço livre, reavaliado a cada tique.
         if (celular) {
-            var noAlto = false;
+            var noAlto = false, topo = topoCelular();
+            ui.raiz.style.setProperty('--tg-topo', (topo + 8) + 'px');
             if (!ui.foco.hidden) {
                 var fc = ui.foco.getBoundingClientRect(), altura = b.offsetHeight + 16;
-                var livreAbaixo = vh - fc.bottom, livreAcima = fc.top - TOPO_CELULAR;
+                var livreAbaixo = vh - fc.bottom, livreAcima = fc.top - topo;
                 noAlto = livreAbaixo < altura && livreAcima > livreAbaixo;
             }
             b.classList.toggle('tg-balao--base', !noAlto);
@@ -229,9 +238,9 @@
             if (window.innerWidth < 640) {
                 // Celular: alvo logo abaixo da topbar, sobrando a metade de baixo para o balão e
                 // para o que o alvo abre (lista de sugestões). Grudado (barra do rodapé) não rola.
-                var pos = getComputedStyle(alvo).position;
-                if (pos !== 'fixed' && pos !== 'sticky' && Math.abs(r.top - (TOPO_CELULAR + 12)) > 8) {
-                    window.scrollBy({ top: r.top - (TOPO_CELULAR + 12), behavior: 'smooth' });
+                var pos = getComputedStyle(alvo).position, folga = topoCelular() + 12;
+                if (pos !== 'fixed' && pos !== 'sticky' && Math.abs(r.top - folga) > 8) {
+                    window.scrollBy({ top: r.top - folga, behavior: 'smooth' });
                 }
             } else if (r.top < 70 || r.bottom > window.innerHeight - 20) {
                 alvo.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -370,6 +379,10 @@
     // Nenhum passo `fazer` cria cadastro ou cobra. docs/produtos/consulta-cnpj/fluxo-por-alvo.md
     function relCount() { return document.querySelectorAll('#ca-rel-lista > li').length; }
     function fontesMarcadas() { return document.querySelectorAll('input[name="fontes[]"]:checked').length; }
+    function limiteRelacao() {
+        var tela = q('#consulta-alvos'), n = tela ? parseInt(tela.dataset.limiteRelacao, 10) : 0;
+        return n > 0 ? n : 50;
+    }
 
     window.TourGuiado.registrar({
         chave: 'consulta-alvos',
@@ -406,12 +419,15 @@
             },
             {
                 pagina: 'alvos', tipo: 'ver',
-                alvo: function () { return primeiroVisivel('#ca-relacao', '#ca-barra-mob'); },
-                titulo: 'Sua relação de alvos',
+                // Celular sem ninguém escolhido: a lista e a barra do rodapé ainda não existem, e o
+                // contador sob o campo é o que está na tela.
+                alvo: function () { return primeiroVisivel('#ca-relacao', '#ca-barra-mob', '#ca-limite'); },
+                titulo: 'Seus selecionados',
                 texto: function () {
+                    var lim = limiteRelacao();
                     return relCount() === 0
-                        ? 'Quem você escolher aparece na relação, numerado — no celular, na barra do rodapé. Dá para somar até 50 alvos por consulta.'
-                        : 'Quem você escolhe fica aqui, numerado. Repita a busca para somar mais gente — até 50 por consulta. Para tirar alguém, use o X na linha.';
+                        ? 'Quem você escolher entra em Selecionados, numerado (no celular, na barra do rodapé). O contador sob o campo mostra quantos já foram: até ' + lim + ' por consulta.'
+                        : 'Quem você escolhe fica em Selecionados, numerado. Repita a busca para somar mais gente; o contador sob o campo mostra quantos já foram, até ' + lim + ' por consulta. Para tirar alguém, use o X na linha.';
                 }
             },
             {

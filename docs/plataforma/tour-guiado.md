@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-30
+atualizado: 2026-10-15
 owner: OficialData
 tags: [plataforma, ux, onboarding, topbar]
 ---
@@ -40,7 +40,7 @@ muda e o `topbar.js` segue abrindo `#modal-tour-breve`. Por isso o `topbar.js` n
 
 - `public/js/tour-guiado.js` — motor + roteiro do tour `consulta-alvos` (no layout, não na view:
   script de view morre na troca de tela do SPA).
-- `public/css/tour-guiado.css` — holofote/balão; `z-index` 80; celular = balão de largura cheia no pé ou no alto, do lado oposto ao alvo.
+- `public/css/tour-guiado.css` — holofote/balão; `z-index` 80; celular = balão de largura cheia no pé ou no alto, do lado oposto ao alvo; o alto fica logo abaixo da faixa do topo, MEDIDA a cada tique (`--tg-topo`).
 - `app/Support/ToursGuiados.php` — chaves aceitas (`CHAVES`) e "já viu". Tour novo = chave aqui
   **e** `TourGuiado.registrar()` no JS.
 - `POST /app/tour/{chave}/visto` → `TourGuiadoController` (404 para chave desconhecida).
@@ -55,3 +55,4 @@ muda e o `topbar.js` segue abrindo `#modal-tour-breve`. Por isso o `topbar.js` n
   `?` na etapa de fontes, Esc, sem erro de JS. Falta conferência na tela real logada.
 - 2026-09-30 — "Visto" por tela: a etapa 2 abre sozinha na 1ª chegada mesmo com o tour da etapa 1 fechado (no teste do Felipe ela só apareceu pelo `?`). Contador por tela ("Fontes · passo 1 de 4"); "Pular este passo" virou "Próximo passo". Conferido com o HTML REAL das duas telas no Chromium (banco de teste).
 - 2026-09-30 — Celular: balão fixo no pé cobria a lista de sugestões, a carteira e a barra "Escolher fontes". Agora o alvo rola para logo abaixo da topbar e o balão vai para o lado OPOSTO ao alvo (pé ou alto, reavaliado a cada tique); balão compacto abaixo de 640 px. Conferido a 390×844 com o HTML real das duas telas: 10 passos, nenhum balão sobre o alvo, sem rolagem horizontal.
+- 2026-10-15 — Busca virou destaque no topo (título, abas Buscar/Colar acima do campo, contador "N de 50 selecionados" sob ele). A faixa do topo do celular passou de 68 para ~121 px (duas linhas), e o tour usava 68 fixo: o campo rolava para baixo dela e o balão do alto a cobria. Altura agora medida (`topoCelular()`). Passo da relação virou "Seus selecionados" e, no celular sem ninguém escolhido, aponta o contador sob o campo (antes ficava sem alvo). Conferido no HTML real em headless: 1440, 1024, 390 e 360 px, claro e escuro, sem rolagem horizontal.
