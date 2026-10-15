@@ -68,7 +68,9 @@ class RpaCrfFgtsProvider implements ConsultaProvider
             'REGULAR' => $this->regular($r, $frase),
             'NAO_VERIFICADA', 'IRREGULAR' => new RespostaProvider(
                 'erro_participante',
-                200,
+                // O MESMO `620` do envelope, como a revenda devolve: é o código que a trilha do
+                // admin e o ledger exibem. Com `200` o lote #951 saía "falha permanente · 200".
+                620,
                 // `620` + `errors[]` com a frase CRUA da CAIXA: é a assinatura que a `CrfFgtsFonte`
                 // já lê para decidir entre estorno (sem empregador) e situação da PGFN.
                 ['code' => 620, 'errors' => [$frase !== '' ? $frase : (string) ($r['texto'] ?? '')]],

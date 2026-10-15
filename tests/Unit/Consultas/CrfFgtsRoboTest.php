@@ -73,7 +73,10 @@ it('"sem empregador" chega como o 620 da InfoSimples e ESTORNA pelo caminho que 
         'inscricao' => '98.765.432/0001-98',
     ])->consultar('caixa/regularidade', ['cnpj' => '98765432000198']);
 
+    // 🔴 `httpCode` é o código que a trilha do admin exibe: ele precisa ser o MESMO `620` do
+    // envelope, como na revenda. Com `200` o lote #951 aparecia "falha permanente · 200".
     expect($resp->status)->toBe('erro_participante')
+        ->and($resp->httpCode)->toBe(620)
         ->and($resp->raw['code'])->toBe(620)
         ->and($resp->origemRespondeu)->toBeTrue();
 

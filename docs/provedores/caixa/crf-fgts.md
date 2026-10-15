@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-10-15
 owner: OficialData
 tags: [rpa, crf-fgts, caixa, certidao, caminho-direto, custo-zero, proxy]
 ---
@@ -113,6 +113,8 @@ Quando o `rpa` for reconstruído com as rotas do CJF e do CRF, apagar `rpa-crf` 
 `RPA_CRF_FGTS_BASE_URL`.
 
 ## Log
+
+- 2026-10-15 — `NAO_VERIFICADA`/`IRREGULAR` passam a devolver `httpCode` `620` (era `200` com `620` só no corpo). A trilha do admin lê o `httpCode`: o lote #951 (CPF sem empregador, estornado) aparecia "falha permanente · 200". Breaker não muda (`erro_participante` + `origemRespondeu` já saíam antes).
 
 - 2026-09-28 — Velocidade: navegador quente + bloqueio até a consulta + pausas curtas → de ~11 s para ~3–4 s (a partir da 2ª consulta), imagem `rpa-20260928-crf-c-amd64`.
 
