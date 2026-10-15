@@ -1,12 +1,18 @@
 @php
     $isCustomCheckout = (bool) ($pacote['is_custom'] ?? false);
     $publicKey = config('services.mercadopago.public_key');
+    // Asaas (2026-10-15): o mesmo checkout, com QR Pix na tela e a página do Asaas para boleto e
+    // cartão no lugar do Brick do Mercado Pago. Quem escolhe é `GatewayRecebimento`.
+    $viaAsaas = (bool) ($viaAsaas ?? false);
+    $gatewayNome = $viaAsaas ? 'Asaas' : 'Mercado Pago';
 @endphp
 
-{{-- Checkout — Mercado Pago Checkout Bricks (coluna única, minimalista) --}}
+{{-- Checkout — Mercado Pago Checkout Bricks ou Asaas (coluna única, minimalista) --}}
 <div class="min-h-screen bg-gray-100" id="checkout-container"
-     data-mp-public-key="{{ $publicKey }}"
-     data-mp-endpoint="{{ route('app.pagamento.mercadopago.criar') }}"
+     data-gateway="{{ $viaAsaas ? 'asaas' : 'mercadopago' }}"
+     data-mp-public-key="{{ $viaAsaas ? '' : $publicKey }}"
+     @unless($viaAsaas) data-mp-sdk-url="https://sdk.mercadopago.com/js/v2" @endunless
+     data-mp-endpoint="{{ $viaAsaas ? route('app.pagamento.asaas.criar') : route('app.pagamento.mercadopago.criar') }}"
      data-mp-pacote="{{ $pacote['slug'] }}"
      data-mp-amount="{{ number_format($pacote['preco'], 2, '.', '') }}"
      data-mp-saldo="{{ number_format((float) $pacote['preco'], 2, '.', '') }}">
@@ -41,13 +47,32 @@
             <div class="border-t border-gray-100 my-6"></div>
 
             {{-- Formulário de pagamento --}}
-            @if(empty($publicKey))
+            @if(! $viaAsaas && empty($publicKey))
                 {{-- Gateway não configurado — fallback honesto, sem simulação --}}
                 <div class="p-4 rounded border border-gray-300 border-l-4 border-l-amber-500 bg-amber-50">
                     <p class="text-sm text-gray-800 font-semibold mb-1">Pagamento on-line indisponível</p>
                     <p class="text-sm text-gray-600">O gateway de pagamento ainda não está configurado nesta conta. Tente novamente em instantes.</p>
                 </div>
             @else
+                @if($viaAsaas)
+                    {{-- Asaas: uma cobrança só. O QR Pix aparece aqui; boleto e cartão, na página do Asaas. --}}
+                    <div id="ck-asaas-form" class="hidden space-y-4">
+                        <p class="text-sm text-gray-700">Pague com <strong>Pix</strong> nesta tela, ou com <strong>boleto ou cartão</strong> na página do Asaas.</p>
+                        @if($pedirDocumento ?? false)
+                            <div class="space-y-1">
+                                <label for="ck-asaas-documento" class="block text-sm font-medium text-gray-700">CPF ou CNPJ de quem paga</label>
+                                <input id="ck-asaas-documento" type="text" inputmode="numeric" autocomplete="off" maxlength="18"
+                                       placeholder="000.000.000-00"
+                                       class="w-full rounded border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-offset-0" style="--tw-ring-color: var(--ui-action)">
+                                <p class="text-sm text-gray-500">Obrigatório para emitir a cobrança. Fica salvo no seu cadastro.</p>
+                            </div>
+                        @endif
+                        <button type="button" id="ck-asaas-gerar"
+                                class="w-full inline-flex items-center justify-center rounded text-sm px-4 text-white font-semibold transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                                style="background-color: #1e4679; min-height: 2.75rem">Gerar cobrança</button>
+                    </div>
+                @endif
+
                 {{-- Estado de carregamento do Brick --}}
                 <div id="ck-brick-loading" class="py-10 text-center">
                     <svg class="w-6 h-6 ck-spinner text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -79,6 +104,11 @@
                         </div>
                     </div>
                     <p class="text-sm text-gray-500 mt-3">Após pagar, aguarde nesta tela: o comprovante aparecerá quando o saldo for liberado.</p>
+                    @if($viaAsaas)
+                        <p class="text-sm text-gray-600 mt-3">Prefere boleto ou cartão?
+                            <a id="ck-asaas-pagina" href="#" target="_blank" rel="noopener" class="font-semibold underline" style="color: var(--ui-action)">Abrir a página de pagamento</a>
+                        </p>
+                    @endif
                 </div>
 
                 <div id="ck-payment-waiting" class="hidden mt-4 p-3 rounded border border-gray-200 bg-gray-50" role="status">
@@ -96,7 +126,7 @@
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                     </svg>
-                    <span>Pagamento processado pelo Mercado Pago · saldo liberado após a confirmação</span>
+                    <span>Pagamento processado pelo {{ $gatewayNome }} · saldo liberado após a confirmação</span>
                 </div>
             </div>
 
@@ -116,7 +146,7 @@
                 <h2 id="ck-comprovante-titulo" class="text-base font-semibold text-gray-900 mb-1">Comprovante de pagamento</h2>
                 <p class="text-sm text-gray-600 mb-4">Pagamento confirmado e saldo disponível para usar.</p>
                 <dl class="text-sm text-left space-y-3 mb-6" aria-live="polite">
-                    @foreach(['valor' => 'Valor pago', 'forma' => 'Forma de pagamento', 'data' => 'Confirmado em', 'referencia' => 'Transação Mercado Pago', 'adicionado' => 'Saldo adicionado', 'saldo' => 'Saldo atual'] as $campo => $rotulo)
+                    @foreach(['valor' => 'Valor pago', 'forma' => 'Forma de pagamento', 'data' => 'Confirmado em', 'referencia' => 'Transação '.$gatewayNome, 'adicionado' => 'Saldo adicionado', 'saldo' => 'Saldo atual'] as $campo => $rotulo)
                         <div class="flex justify-between gap-3">
                             <dt class="text-gray-600">{{ $rotulo }}</dt>
                             <dd id="ck-recibo-{{ $campo }}" class="text-gray-900 font-medium text-right break-words min-w-0">—</dd>
@@ -149,6 +179,7 @@ window.initCheckout = function() {
     if (root.__ckInit) return;
     root.__ckInit = true;
 
+    var GATEWAY = root.getAttribute('data-gateway');
     var PUBLIC_KEY = root.getAttribute('data-mp-public-key');
     var ENDPOINT = root.getAttribute('data-mp-endpoint');
     var returnTo = new URL(window.location.href).searchParams.get('return_to');
@@ -169,7 +200,7 @@ window.initCheckout = function() {
         ? 'Voltar à consulta' : (returnTo === '/app/dashboard' ? 'Ir para o dashboard' : 'Voltar e continuar');
     var PACOTE = root.getAttribute('data-mp-pacote');
     var AMOUNT = parseFloat(root.getAttribute('data-mp-amount'));
-    if (!PUBLIC_KEY) return; // gateway não configurado — view já mostra o fallback
+    if (GATEWAY !== 'asaas' && !PUBLIC_KEY) return; // gateway não configurado — view já mostra o fallback
 
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
@@ -255,7 +286,7 @@ window.initCheckout = function() {
             }).then(function (d) {
                 if (!active) return;
                 if (d.saldo_liberado) { finish(d); return; }
-                if (['rejected', 'cancelled', 'refunded', 'charged_back'].indexOf(d.status) !== -1) {
+                if (['rejected', 'cancelled', 'refunded', 'charged_back', 'overdue'].indexOf(d.status) !== -1) {
                     clearPending();
                     hide('ck-pix-result');
                     show('paymentBrick_container');
@@ -278,6 +309,9 @@ window.initCheckout = function() {
             clearTimeout(pollTimer);
             pollTimer = setTimeout(checkPayment, 3000);
         }
+        var pagina = root.querySelector('#ck-asaas-pagina');
+        if (pagina && d.invoice_url) pagina.href = d.invoice_url;
+        hide('ck-asaas-form');
         var poi = d.point_of_interaction;
         var pix = poi && poi.transaction_data;
         if (pix && (pix.qr_code || pix.qr_code_base64)) {
@@ -299,8 +333,46 @@ window.initCheckout = function() {
         boot();
     }
 
+    // Asaas: sem Brick. O botão cria a cobrança e a resposta segue o mesmo `handleResult` (QR + polling).
+    function bootAsaas() {
+        hide('ck-brick-loading');
+        hide('ck-pix-result');
+        show('ck-asaas-form');
+        var gerar = root.querySelector('#ck-asaas-gerar');
+        if (!gerar || gerar.__ligado) return;
+        gerar.__ligado = true;
+        gerar.addEventListener('click', function () {
+            var doc = root.querySelector('#ck-asaas-documento');
+            var corpo = { amount: AMOUNT };
+            if (doc) {
+                if (!doc.value.trim()) { showError('Informe o CPF ou CNPJ de quem paga.'); doc.focus(); return; }
+                corpo.documento = doc.value.trim();
+            }
+            hide('ck-error');
+            gerar.disabled = true;
+            gerar.textContent = 'Gerando cobrança...';
+            fetch(ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(corpo),
+            }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
+            }).then(function (res) {
+                gerar.disabled = false;
+                gerar.textContent = 'Gerar cobrança';
+                if (!res.ok) { showError((res.d && (res.d.error || res.d.message)) || 'Não foi possível gerar a cobrança.'); return; }
+                handleResult(res.d);
+            }).catch(function () {
+                gerar.disabled = false;
+                gerar.textContent = 'Gerar cobrança';
+                showError('Falha de conexão. Tente novamente.');
+            });
+        });
+    }
+
     function boot() {
         if (!active) return;
+        if (GATEWAY === 'asaas') { bootAsaas(); return; }
         if (!window.MercadoPago) { showError('Falha ao carregar o pagamento seguro.'); return; }
 
         // Idempotência (defense-in-depth): mesmo que boot seja chamado mais de uma vez
@@ -383,7 +455,7 @@ window.initCheckout = function() {
                 showError('Não foi possível recuperar o pagamento. Recarregue a página para tentar novamente.');
             });
     }
-    if (window.MercadoPago) {
+    if (GATEWAY === 'asaas' || window.MercadoPago) {
         resumeOrBoot();
     } else {
         var existing = document.querySelector('script[data-mp-sdk]');
@@ -391,7 +463,7 @@ window.initCheckout = function() {
             existing.addEventListener('load', resumeOrBoot);
         } else {
             var s = document.createElement('script');
-            s.src = 'https://sdk.mercadopago.com/js/v2';
+            s.src = root.getAttribute('data-mp-sdk-url');
             s.setAttribute('data-mp-sdk', '1');
             s.onload = resumeOrBoot;
             s.onerror = function () { hide('ck-brick-loading'); showError('Falha ao carregar o pagamento seguro.'); };

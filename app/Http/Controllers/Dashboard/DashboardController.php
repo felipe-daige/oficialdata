@@ -1619,9 +1619,9 @@ class DashboardController extends Controller
             'mpPublicKey' => (string) config('services.mercadopago.public_key'),
             // Assinatura pelo Asaas: fatura com boleto/Pix/cartão e sem o teto de R$ 4.000 do
             // preapproval (o teto vira só um número que nenhum plano alcança).
-            'gatewayAssinatura' => config('services.asaas.assinatura') ? 'asaas' : 'mercadopago',
+            'gatewayAssinatura' => \App\Support\Pagamentos\GatewayRecebimento::asaas() ? 'asaas' : 'mercadopago',
             'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
-            'mpTetoCentavos' => config('services.asaas.assinatura')
+            'mpTetoCentavos' => \App\Support\Pagamentos\GatewayRecebimento::asaas()
                 ? 1_000_000_000
                 : (int) config('services.mercadopago.preapproval_teto_centavos', 400000),
             // Checkout assistido de assinatura é VENDA, não defeito: canal comercial.
@@ -1648,19 +1648,19 @@ class DashboardController extends Controller
         }
 
         $checkoutView = self::AUTH_VIEW_PREFIX.'plano.checkout';
-
-        if ($this->isAjaxRequest($request)) {
-            return view($checkoutView, [
-                'pacote' => $dados,
-                'pricing' => $this->pricingCatalogService->getCommercialSummaryForUser(Auth::user()),
-            ]);
-        }
-
-        return view(self::AUTH_LAYOUT_VIEW, [
-            'initialView' => $checkoutView,
+        $data = [
             'pacote' => $dados,
             'pricing' => $this->pricingCatalogService->getCommercialSummaryForUser(Auth::user()),
-        ]);
+            // Asaas: QR Pix na tela + página com boleto e cartão, no lugar do Brick do Mercado Pago.
+            'viaAsaas' => \App\Support\Pagamentos\GatewayRecebimento::asaas(),
+            'pedirDocumento' => ! Auth::user()->cpf && ! Auth::user()->cnpj,
+        ];
+
+        if ($this->isAjaxRequest($request)) {
+            return view($checkoutView, $data);
+        }
+
+        return view(self::AUTH_LAYOUT_VIEW, array_merge(['initialView' => $checkoutView], $data));
     }
 
     private function buildTrialResumo($user): array

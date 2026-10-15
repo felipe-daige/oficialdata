@@ -9,13 +9,14 @@ use App\Actions\MercadoPago\CriarAssinaturaMercadoPago;
 use App\Actions\MercadoPago\TrocarPlanoMercadoPago;
 use App\Http\Controllers\Controller;
 use App\Models\AccountSubscription;
+use App\Support\Pagamentos\GatewayRecebimento;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use RuntimeException;
 
 /**
- * Assinar, trocar e cancelar. Com `services.asaas.assinatura` ligada, assinar e trocar abrem a
+ * Assinar, trocar e cancelar. Com o Asaas como gateway ({@see GatewayRecebimento}), assinar e trocar abrem a
  * fatura do Asaas (boleto, Pix ou cartão) e a troca só acontece quando ela é paga; sem ela, segue o
  * preapproval do Mercado Pago (só cartão). Cancelar segue o gateway da assinatura vigente.
  */
@@ -23,7 +24,7 @@ class AssinaturaController extends Controller
 {
     public function criar(Request $request, CriarAssinaturaMercadoPago $action): JsonResponse
     {
-        if (config('services.asaas.assinatura')) {
+        if (GatewayRecebimento::asaas()) {
             return $this->checkoutAsaas($request);
         }
 
@@ -48,7 +49,7 @@ class AssinaturaController extends Controller
 
     public function trocar(Request $request, TrocarPlanoMercadoPago $action): JsonResponse
     {
-        if (config('services.asaas.assinatura')) {
+        if (GatewayRecebimento::asaas()) {
             return $this->checkoutAsaas($request);
         }
 

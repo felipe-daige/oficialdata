@@ -30,7 +30,7 @@ use Throwable;
  * - VENCIDA = inadimplente; no checkout que nunca pagou, remove a assinatura no Asaas para ela não
  *   seguir gerando boleto todo mês.
  *
- * Cobrança avulsa (sem `subscription`) fica para o depósito pelo Asaas, que ainda não existe.
+ * Cobrança avulsa (sem `subscription`) é depósito de saldo: {@see ProcessarDepositoAsaas}.
  */
 class ProcessarCobrancaAsaas
 {
@@ -48,7 +48,8 @@ class ProcessarCobrancaAsaas
         $assinaturaId = (string) ($cobranca['subscription'] ?? '');
 
         if ($assinaturaId === '') {
-            return null;
+            // Avulsa: depósito de saldo nosso (ou cobrança alheia, que o depósito ignora).
+            return app(ProcessarDepositoAsaas::class)->execute($cobranca, $avisar);
         }
 
         $status = self::status($cobranca);
@@ -238,7 +239,7 @@ class ProcessarCobrancaAsaas
         };
     }
 
-    private static function meio(?string $billingType): ?string
+    public static function meio(?string $billingType): ?string
     {
         return match ($billingType) {
             'PIX' => 'pix',

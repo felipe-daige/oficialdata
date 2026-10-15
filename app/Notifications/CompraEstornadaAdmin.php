@@ -54,11 +54,11 @@ class CompraEstornadaAdmin extends Notification implements ShouldQueue
         $mail = Blocos::comEtiqueta(new MailMessage, $this->motivo(), $negativo ? Blocos::VERMELHO : Blocos::AMBAR);
 
         $mail->subject("{$this->motivo()} de compra: ".Blocos::brl($this->valorEstornado).' retirados do saldo')
-            ->greeting('Uma compra de saldo voltou para o cartão do cliente.')
+            ->greeting('Uma compra de saldo voltou para quem pagou.')
             ->line('O valor devolvido já saiu do saldo da conta.')
             ->line(Blocos::ficha([
                 'Cliente' => $this->cliente(),
-                'Pagamento' => "Mercado Pago #{$this->payment->mp_payment_id}",
+                'Pagamento' => "{$this->payment->gatewayNome()} #{$this->payment->mp_payment_id}",
                 'Valor da compra' => Blocos::brl((float) $this->payment->valor),
                 'Retirado agora' => Blocos::brl($this->valorEstornado),
                 'Saldo depois' => Blocos::brl($this->saldoApos),
@@ -72,7 +72,7 @@ class CompraEstornadaAdmin extends Notification implements ShouldQueue
         }
 
         if ($this->status === MercadoPagoPayment::STATUS_CHARGED_BACK) {
-            $mail->line('Chargeback pode ser contestado no painel do Mercado Pago, dentro do prazo. Se a disputa for ganha, o saldo não volta sozinho: é ajuste manual.');
+            $mail->line("Chargeback pode ser contestado no painel do {$this->payment->gatewayNome()}, dentro do prazo. Se a disputa for ganha, o saldo não volta sozinho: é ajuste manual.");
         }
 
         return $mail;
@@ -82,11 +82,11 @@ class CompraEstornadaAdmin extends Notification implements ShouldQueue
     {
         $msg = Mensagem::make("{$this->motivo()} de compra", $this->saldoApos < 0 ? '🔴 Conta negativa' : '🟡 Saldo retirado');
 
-        $msg->linha('Compra de saldo voltou para o cartão. O valor já saiu da conta.');
+        $msg->linha('Compra de saldo voltou para quem pagou. O valor já saiu da conta.');
 
         $msg->ficha([
             'Cliente' => $this->cliente(),
-            'Pagamento' => "MP #{$this->payment->mp_payment_id}",
+            'Pagamento' => ($this->payment->gateway === MercadoPagoPayment::GATEWAY_ASAAS ? 'Asaas' : 'MP')." #{$this->payment->mp_payment_id}",
             'Retirado' => Blocos::brl($this->valorEstornado),
             'Saldo depois' => Blocos::brl($this->saldoApos),
         ]);

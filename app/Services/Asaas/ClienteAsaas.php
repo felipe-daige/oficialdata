@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Services\Asaas;
+
+use App\Models\User;
+use App\Support\Documento;
+use RuntimeException;
+
+/**
+ * O cliente do Asaas de quem paga: achado pelo CPF/CNPJ ou criado. O Asaas exige o documento para
+ * cobrar; vale o do cadastro e, sem ele, o informado no checkout — que fica gravado no usuário.
+ */
+class ClienteAsaas
+{
+    public function __construct(private ?AsaasClient $client = null)
+    {
+        $this->client ??= AsaasClient::recebimento();
+    }
+
+    /** @return string id do cliente no Asaas (`cus_…`) */
+    public function garantir(User $user, ?string $documentoInformado): string
+    {
+        $doc = $this->documento($user, $documentoInformado);
+
+        $cliente = $this->client->clientePorDocumento($doc)
+            ?? $this->client->criarCliente([
+                'name' => $user->name,
+                'cpfCnpj' => $doc,
+                'email' => $user->email,
+                'externalReference' => 'user:'.$user->id,
+            ]);
+
+        return (string) $cliente['id'];
+    }
+
+    private function documento(User $user, ?string $informado): string
+    {
+        $doc = Documento::normalizar($informado);
+
+        if ($doc === '') {
+            $doc = Documento::normalizar($user->cnpj ?: $user->cpf);
+        }
+
+        if ($doc === '' || ! Documento::valido($doc)) {
+            throw new RuntimeException('Informe um CPF ou CNPJ válido para emitir a cobrança.');
+        }
+
+        if (! $user->cpf && ! $user->cnpj) {
+            $user->forceFill(Documento::ehCnpj($doc) ? ['cnpj' => $doc] : ['cpf' => $doc])->save();
+        }
+
+        return $doc;
+    }
+}

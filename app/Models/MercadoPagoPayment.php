@@ -61,6 +61,12 @@ class MercadoPagoPayment extends Model
         'payload' => 'array',
     ];
 
+    /** Nome do gateway para recibo, extrato e aviso ao admin. */
+    public function gatewayNome(): string
+    {
+        return $this->gateway === self::GATEWAY_ASAAS ? 'Asaas' : 'Mercado Pago';
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

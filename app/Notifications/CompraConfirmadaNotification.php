@@ -9,7 +9,7 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Recibo de compra avulsa de saldo aprovada (Mercado Pago, tipo=purchase).
+ * Recibo de compra avulsa de saldo aprovada (Mercado Pago ou Asaas, tipo=purchase).
  * Disparada de ProcessarPagamentoMercadoPago após o commit. Valor sempre em R$.
  */
 class CompraConfirmadaNotification extends Notification implements ShouldQueue
@@ -20,6 +20,8 @@ class CompraConfirmadaNotification extends Notification implements ShouldQueue
         public string $pacote,
         public float $valor,
         public string $mpPaymentId,
+        // Forma de pagamento no comprovante: o Asaas diz se foi Pix, boleto ou cartão.
+        public string $forma = 'Mercado Pago',
     ) {}
 
     public function via(object $notifiable): array
@@ -44,7 +46,7 @@ class CompraConfirmadaNotification extends Notification implements ShouldQueue
             ->line(Blocos::ficha([
                 'Pacote' => $this->pacote,
                 'Valor pago' => Blocos::brl($this->valor),
-                'Forma' => 'Mercado Pago',
+                'Forma' => $this->forma,
                 'Data' => now()->format('d/m/Y \à\s H:i'),
                 'Referência' => $this->mpPaymentId,
             ], 'Comprovante'))

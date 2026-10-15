@@ -536,6 +536,14 @@ Route::middleware([
         ->whereNumber('pagamento')->middleware('throttle:30,1')
         ->name('app.pagamento.mercadopago.status');
 
+    // Asaas — depósito avulso de saldo (QR Pix na tela + página com boleto e cartão).
+    Route::post('/app/pagamento/asaas', [\App\Http\Controllers\Dashboard\PagamentoAsaasController::class, 'criar'])
+        ->middleware('throttle:20,1')
+        ->name('app.pagamento.asaas.criar');
+    Route::get('/app/pagamento/asaas/{pagamento}/status', [\App\Http\Controllers\Dashboard\PagamentoAsaasController::class, 'status'])
+        ->whereNumber('pagamento')->middleware('throttle:30,1')
+        ->name('app.pagamento.asaas.status');
+
     // Assinatura recorrente (preapproval Mercado Pago) — front envia o card_token do Brick.
     Route::post('/app/assinatura', [\App\Http\Controllers\Dashboard\AssinaturaController::class, 'criar'])
         ->name('app.assinatura.criar');

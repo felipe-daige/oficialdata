@@ -5,17 +5,13 @@ namespace App\Actions\MercadoPago;
 use App\Mail\RecargaAutomaticaPausada;
 use App\Models\MercadoPagoPayment;
 use App\Models\RecargaAutomatica;
-use App\Models\SaldoTransacao;
-use App\Models\User;
 use App\Notifications\CompraConfirmadaNotification;
-use App\Notifications\CompraEstornadaAdmin;
 use App\Notifications\RecargaAutomaticaConfirmadaNotification;
 use App\Services\MercadoPago\MercadoPagoClient;
+use App\Services\Pagamentos\EstornoCompra;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Notification;
 
 /**
  * Processa uma notificação de pagamento do Mercado Pago.
@@ -33,7 +29,10 @@ class ProcessarPagamentoMercadoPago
     public function __construct(
         private MercadoPagoClient $client = new MercadoPagoClient,
         private SaldoService $credits = new SaldoService,
-    ) {}
+        private ?EstornoCompra $estornos = null,
+    ) {
+        $this->estornos ??= new EstornoCompra($this->credits);
+    }
 
     public function execute(string $mpPaymentId): ?MercadoPagoPayment
     {
@@ -119,7 +118,7 @@ class ProcessarPagamentoMercadoPago
         });
 
         if ($estorno !== null) {
-            $this->avisarAdmins($payment, $estorno);
+            $this->estornos->avisarAdmins($payment, $estorno);
         }
 
         if ($emailPausado !== null) {
@@ -168,63 +167,6 @@ class ProcessarPagamentoMercadoPago
             $alvo = $devolvido > 0 && $valor > 0 ? round($creditado * min(1.0, $devolvido / $valor), 2) : 0.0;
         }
 
-        $jaEstornado = round(-(float) SaldoTransacao::where('type', 'purchase_refund')
-            ->where('source_type', MercadoPagoPayment::class)
-            ->where('source_id', $payment->id)
-            ->sum('amount'), 2);
-
-        $falta = round($alvo - $jaEstornado, 2);
-
-        if ($falta <= 0) {
-            return null;
-        }
-
-        $rotulo = $status === MercadoPagoPayment::STATUS_CHARGED_BACK ? 'Chargeback' : 'Reembolso';
-        $transacao = $this->credits->estornarCompra(
-            $payment->user,
-            $falta,
-            "{$rotulo} da compra de saldo (Mercado Pago #{$payment->mp_payment_id})",
-            $payment,
-        );
-
-        if ($transacao === null) {
-            return null;
-        }
-
-        return [
-            'valor' => $falta,
-            'saldo_apos' => (float) $transacao->balance_after,
-            'status' => (string) $status,
-        ];
-    }
-
-    /** @param array{valor: float, saldo_apos: float, status: string} $estorno */
-    private function avisarAdmins(MercadoPagoPayment $payment, array $estorno): void
-    {
-        $admins = User::where('is_admin', true)->whereNotNull('email')->get();
-
-        if ($admins->isEmpty()) {
-            Log::error('Compra estornada no Mercado Pago e nenhum admin para avisar', [
-                'payment_id' => $payment->id,
-                'estorno' => $estorno,
-            ]);
-
-            return;
-        }
-
-        // Depois do commit e sem derrubar o webhook: o saldo já saiu, o aviso é o cutucão.
-        try {
-            Notification::send($admins, new CompraEstornadaAdmin(
-                $payment,
-                $estorno['valor'],
-                $estorno['saldo_apos'],
-                $estorno['status'],
-            ));
-        } catch (\Throwable $e) {
-            Log::error('Falha ao avisar admins de compra estornada', [
-                'payment_id' => $payment->id,
-                'erro' => $e->getMessage(),
-            ]);
-        }
+        return $this->estornos->ate($payment, $alvo, (string) $status);
     }
 }

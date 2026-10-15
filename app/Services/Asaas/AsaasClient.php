@@ -144,6 +144,24 @@ class AsaasClient
         return array_values((array) ($r['data'] ?? []));
     }
 
+    /**
+     * Cobrança avulsa. `billingType: UNDEFINED` deixa o cliente escolher e ainda tem QR Pix
+     * ({@see qrPix()}) — medido no sandbox em 2026-10-15.
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function criarCobranca(array $dados): array
+    {
+        return $this->http()->post('/v3/payments', $dados)->throw()->json();
+    }
+
+    /** @return array{encodedImage?: string, payload?: string, expirationDate?: string} */
+    public function qrPix(string $cobrancaId): array
+    {
+        return $this->http()->get('/v3/payments/'.rawurlencode($cobrancaId).'/pixQrCode')->throw()->json();
+    }
+
     /** @return array<string, mixed> */
     public function cobranca(string $id): array
     {

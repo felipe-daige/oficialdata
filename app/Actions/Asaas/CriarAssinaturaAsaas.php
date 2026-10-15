@@ -5,8 +5,8 @@ namespace App\Actions\Asaas;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Asaas\AsaasClient;
+use App\Services\Asaas\ClienteAsaas;
 use App\Services\Asaas\ReferenciaAssinatura;
-use App\Support\Documento;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -28,9 +28,10 @@ class CriarAssinaturaAsaas
     /** Folga do 1º vencimento: dá tempo de o boleto compensar antes de a fatura vencer. */
     private const DIAS_PRIMEIRO_VENCIMENTO = 3;
 
-    public function __construct(private ?AsaasClient $client = null)
+    public function __construct(private ?AsaasClient $client = null, private ?ClienteAsaas $clientes = null)
     {
         $this->client ??= AsaasClient::recebimento();
+        $this->clientes ??= new ClienteAsaas($this->client);
     }
 
     /** @return array{invoice_url: string, asaas_subscription_id: string} */
@@ -48,18 +49,8 @@ class CriarAssinaturaAsaas
             throw new RuntimeException('Plano sem preço para este ciclo.');
         }
 
-        $doc = $this->documento($user, $documento);
-
-        $cliente = $this->client->clientePorDocumento($doc)
-            ?? $this->client->criarCliente([
-                'name' => $user->name,
-                'cpfCnpj' => $doc,
-                'email' => $user->email,
-                'externalReference' => 'user:'.$user->id,
-            ]);
-
         $assinatura = $this->client->criarAssinatura([
-            'customer' => $cliente['id'],
+            'customer' => $this->clientes->garantir($user, $documento),
             'billingType' => 'UNDEFINED',
             'value' => round($centavos / 100, 2),
             'nextDueDate' => Carbon::now('America/Sao_Paulo')->addDays(self::DIAS_PRIMEIRO_VENCIMENTO)->toDateString(),
@@ -76,28 +67,5 @@ class CriarAssinaturaAsaas
         }
 
         return ['invoice_url' => (string) $fatura, 'asaas_subscription_id' => $id];
-    }
-
-    /**
-     * O Asaas exige CPF/CNPJ de quem paga. Usa o do cadastro; sem ele, o informado — que fica
-     * gravado para a próxima vez.
-     */
-    private function documento(User $user, ?string $informado): string
-    {
-        $doc = Documento::normalizar($informado);
-
-        if ($doc === '') {
-            $doc = Documento::normalizar($user->cnpj ?: $user->cpf);
-        }
-
-        if ($doc === '' || ! Documento::valido($doc)) {
-            throw new RuntimeException('Informe um CPF ou CNPJ válido para emitir a cobrança.');
-        }
-
-        if (! $user->cpf && ! $user->cnpj) {
-            $user->forceFill(Documento::ehCnpj($doc) ? ['cnpj' => $doc] : ['cpf' => $doc])->save();
-        }
-
-        return $doc;
     }
 }

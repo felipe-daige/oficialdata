@@ -53,6 +53,19 @@ class ComercialParametroService
             'dica' => 'Atingido o teto, a prévia de endereço para de emitir imagem. 0 = sem limite.',
         ],
 
+        // Gateway que COBRA (assinatura e depósito avulso) — migração Mercado Pago → Asaas, 2026-10-15.
+        // No banco, e não no `.env`, de propósito: virar exige só gravar a linha, sem `config:cache`
+        // (que arrasta junto config pela metade de outras sessões). Webhooks dos dois seguem vivos:
+        // pagamento antigo de um, cobrança nova do outro.
+        'gateway_recebimento' => [
+            'rotulo' => 'Gateway de recebimento',
+            'tipo' => 'string',
+            'default' => 'mercadopago',
+            'opcoes' => ['mercadopago' => 'Mercado Pago', 'asaas' => 'Asaas'],
+            'grupo' => self::GRUPO_EXTERNO,
+            'dica' => 'Por onde saem assinatura e depósito avulso. Ver docs/produtos/payments.md.',
+        ],
+
         'minimum_deposit' => [
             'rotulo' => 'Depósito mínimo (R$)',
             'tipo' => 'float',
