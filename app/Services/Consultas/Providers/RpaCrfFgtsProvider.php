@@ -16,8 +16,9 @@ use Illuminate\Support\Facades\Log;
  * saiu. E as regras de veredito que aquela classe já tem valem para os dois caminhos sem cópia:
  *
  *  - `REGULAR` + certificado → `200` com `data[0]` (situação, número, validade, `arquivo_rpa`);
- *  - `NAO_VERIFICADA` → `620` com a frase da CAIXA, que `CrfFgtsFonte::blocoDedupReembolsavel()`
- *    reconhece e ESTORNA (não há empregador inscrito, nada foi lido nem emitido);
+ *  - `NAO_VERIFICADA` → `620` com a frase da CAIXA, que `CrfFgtsFonte::normalizar()` reconhece e
+ *    transforma em SEM_REGISTRO cobrado (não há empregador inscrito; desde 2026-10-15 a resposta
+ *    basta, sem estorno);
  *  - `IRREGULAR` → `620` com a frase, que `blocoSituacaoEmpregador()` transforma em INDETERMINADO
  *    com a situação lida — cobrado, porque a CAIXA respondeu sobre o alvo (mesma regra do lote 450).
  *
@@ -72,7 +73,7 @@ class RpaCrfFgtsProvider implements ConsultaProvider
                 // admin e o ledger exibem. Com `200` o lote #951 saía "falha permanente · 200".
                 620,
                 // `620` + `errors[]` com a frase CRUA da CAIXA: é a assinatura que a `CrfFgtsFonte`
-                // já lê para decidir entre estorno (sem empregador) e situação da PGFN.
+                // já lê para decidir entre Sem registro (sem empregador) e situação da PGFN.
                 ['code' => 620, 'errors' => [$frase !== '' ? $frase : (string) ($r['texto'] ?? '')]],
                 $frase !== '' ? $frase : null,
                 billable: false,

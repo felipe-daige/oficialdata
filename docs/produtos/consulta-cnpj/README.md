@@ -877,6 +877,7 @@ confirmou essas falhas; mantidas fora do escopo.
 
 - 2026-09-24 — "Município da consulta" virou escolha da lista do IBGE e passou a ser obrigatório para CND Municipal (qualquer UF) e CEAT em SP; o servidor recusa município que não existe na UF.
 
+- 2026-10-15 — FGTS `620` sem inscrição de empregador deixa de ser estornado: vira `SEM_REGISTRO` cobrado ("Sem registro"), a resposta da CAIXA basta. Detalhe em `docs/provedores/caixa/crf-fgts.md`.
 - 2026-09-24 — Lote 748 (CPF): o FGTS `620` sem inscrição de empregador passou a ser estornado, com explicação no lugar de "tente mais tarde". O motivo da CEAT sem município agora diz CPF ou CNPJ e domicílio ou sede, conforme o alvo.
 
 - [x] 2026-09-23 — Comprovante PDF refatorado em partials: identificação e resultado em destaque, campos curtos em duas colunas, textos longos com fluxo entre páginas, registros antes das imagens e procedência em largura integral. Tabelas com mais de cinco colunas viram fichas. Preservados data da consulta, ressalvas, SHA-256, QR e aviso de corte; arquivos já arquivados não são reemitidos.

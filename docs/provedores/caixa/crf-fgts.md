@@ -16,7 +16,7 @@ troca, por `consultas.crf_fgts_provider` (`infosimples` | `rpa_crf_fgts`), como 
 - [x] Acesso à origem destravado (2026-09-27) — proxy ISP do IPRoyal + Chrome real
 - [x] Robô `crf-fgts/consulta.js` + testes (13) · provider `RpaCrfFgtsProvider` + testes (10)
 - [x] Nó `rpa-crf` no ar (imagem delta, sem recriar o `rpa-1`)
-- [x] Ponta a ponta pelo `app-1`: Regular com número, validade e PDF; "sem empregador" estorna
+- [x] Ponta a ponta pelo `app-1`: Regular com número, validade e PDF; "sem empregador" vira `SEM_REGISTRO` cobrado (estornava até 2026-10-15)
 - [x] **Ligado em produção em 2026-09-28**: `CONSULTAS_CRF_FGTS_PROVIDER=rpa_crf_fgts` + `config:cache` + workers com PID novo; e2e de dentro do `worker-1`
 - [ ] 1ª consulta de cliente pelo `ProcessarConsultaJob` (acompanhar a adoção do PDF e o card)
 - [ ] Amostra real de IRREGULAR na tela (hoje casado só pelas palavras do `620` da revenda)
@@ -113,6 +113,8 @@ Quando o `rpa` for reconstruído com as rotas do CJF e do CRF, apagar `rpa-crf` 
 `RPA_CRF_FGTS_BASE_URL`.
 
 ## Log
+
+- 2026-10-15 — "Sem empregador" (`620` "Não foi possível verificar a regularidade junto à CAIXA", sem PGFN) deixa de estornar: decisão do dono, a CAIXA respondeu sobre o alvo e a resposta basta. `CrfFgtsFonte::normalizar()` devolve `SEM_REGISTRO` (badge neutro "Sem registro", como o CTF do IBAMA; score não avalia); o bloco não vazio conta como resposta entregue, então fica fora de `_fontes_erro`, sem estorno e sem reconsulta. Vale para robô e revenda. Visto em CPF (lotes 748–951) e no CNPJ da casa (lote 853).
 
 - 2026-10-15 — `NAO_VERIFICADA`/`IRREGULAR` passam a devolver `httpCode` `620` (era `200` com `620` só no corpo). A trilha do admin lê o `httpCode`: o lote #951 (CPF sem empregador, estornado) aparecia "falha permanente · 200". Breaker não muda (`erro_participante` + `origemRespondeu` já saíam antes).
 

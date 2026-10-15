@@ -156,9 +156,11 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 Em `/app/admin/consultas?user={id}`, o filtro reúne lotes da conta própria e os executados pelo usuário em outras contas. A autoria vem de `credit_transactions.actor_user_id` ligado ao lote ou do evento `consulta_criada` em `account_activity_logs`. Não depende do vínculo atual na equipe, nem atribui ao membro todas as consultas dos colegas.
 
 **Desfecho `sem emissão · estornado` (azul, 2026-10-15):** a origem respondeu sobre o alvo, não havia o
-que emitir e o valor voltou ao cliente (CRF FGTS de CPF sem empregador, TJRJ pedida há menos de 30
-dias, matrícula já pedida no ONR, TJRS "não fornecido por meio eletrônico", TJTO requerimento
-manual, CNDT documento recusado). O job grava `fatal` só para estornar e marca
+que emitir e o valor voltou ao cliente (TJRJ pedida há menos de 30 dias, matrícula já pedida no
+ONR, TJRS "não fornecido por meio eletrônico", TJTO requerimento manual, CNDT documento recusado).
+O CRF FGTS sem empregador saiu desta lista em 2026-10-15: é resposta cobrada (`SEM_REGISTRO`), porque
+a CAIXA respondeu sobre o alvo. Regra do dono: estorna quando não há veredito; cobra quando há.
+O job grava `fatal` só para estornar e marca
 `_fontes_erro.{fonte}.origem_respondeu` em duas situações: bloqueio reembolsável
 (`FonteBloqueioReembolsavel`) ou `fatal` cujo provider declarou `origemRespondeu: true`. A trilha
 lê a marca antes do status. Sem ela, o lote #951 aparecia "falha permanente" numa consulta que

@@ -65,7 +65,7 @@ it('🔴 REGULAR SEM número de certificado não é regular — vira falha, não
     expect($resp->status)->toBe('retry');
 });
 
-it('"sem empregador" chega como o 620 da InfoSimples e ESTORNA pelo caminho que já existe', function () {
+it('"sem empregador" chega como o 620 da InfoSimples e vira Sem registro cobrado, sem estorno', function () {
     $resp = crfRoboCom([
         'estado' => 'SUCESSO',
         'situacao' => 'NAO_VERIFICADA',
@@ -80,10 +80,12 @@ it('"sem empregador" chega como o 620 da InfoSimples e ESTORNA pelo caminho que 
         ->and($resp->raw['code'])->toBe(620)
         ->and($resp->origemRespondeu)->toBeTrue();
 
-    $estorno = (new CrfFgtsFonte)->blocoDedupReembolsavel($resp->raw);
+    expect((new CrfFgtsFonte)->blocoDedupReembolsavel($resp->raw))->toBeNull();
 
-    expect($estorno['crf_fgts']['status'])->toBe('INDISPONIVEL')
-        ->and($estorno['crf_fgts']['mensagem'])->toContain('estornado');
+    $bloco = (new CrfFgtsFonte)->normalizar($resp->raw, $resp->status)['crf_fgts'];
+
+    expect($bloco['status'])->toBe('SEM_REGISTRO')
+        ->and($bloco['mensagem'])->not->toContain('estornado');
 });
 
 it('IRREGULAR com PGFN preserva a situação lida e fica INDETERMINADO, nunca Regular', function () {

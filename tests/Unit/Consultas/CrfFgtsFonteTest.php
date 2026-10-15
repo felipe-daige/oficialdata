@@ -63,15 +63,12 @@ it('lê IRREGULAR na PGFN sem confundir com REGULAR', function () {
     expect($bloco['crf_fgts']['situacao_pgfn'])->toBe('Irregular');
 });
 
-/**
- * O 620 do smoke de 2026-08-24 (CPF sem inscrição de empregador) NÃO traz a página de situação —
- * a CAIXA não leu nada. Esse caso tem de continuar exatamente como estava: sem veredito inventado.
- */
-it('mantém o 620 sem página de situação como INDETERMINADO puro', function () {
+/** Um `620` que não é o "sem empregador" nem traz a PGFN segue sem veredito inventado. */
+it('mantém como INDETERMINADO puro o 620 que não é sem empregador nem traz a PGFN', function () {
     $bloco = (new CrfFgtsFonte)->normalizar([
         'code' => 620,
         'code_message' => 'O site ou aplicativo de origem emitiu um erro que provavelmente não mudará em breve para esta consulta. Leia-o para saber mais.',
-        'errors' => ['Não foi possível verificar a regularidade junto à CAIXA.'],
+        'errors' => ['Outro erro qualquer da CAIXA.'],
     ], 'erro_participante');
 
     $d = $bloco['crf_fgts'];
@@ -79,26 +76,33 @@ it('mantém o 620 sem página de situação como INDETERMINADO puro', function (
     expect($d['status'])->toBe('INDETERMINADO');
     expect($d)->not->toHaveKey('situacao_pgfn');
     expect($d)->not->toHaveKey('situacao_fgts');
-    expect($d['mensagem'])->toContain('Não foi possível verificar a regularidade');
+    expect($d['mensagem'])->toContain('Outro erro qualquer da CAIXA');
 });
 
 /**
  * Lote 748 (2026-09-24, CPF que não é empregador): a CAIXA devolveu o `620` "Não foi possível
- * verificar a regularidade" mandando "tentar mais tarde". A tela mostrava falha temporária COBRADA,
- * e reconsultar só compraria a mesma resposta. Estorna (via FonteBloqueioReembolsavel) e explica.
+ * verificar a regularidade" mandando "tentar mais tarde". Desde 2026-10-15 (decisão do dono) é
+ * resposta cobrada: a CAIXA respondeu sobre o alvo — não há inscrição de empregador. Sai como
+ * "Sem registro", o mesmo desfecho neutro do CTF do IBAMA, e não pede estorno.
  */
-it('estorna e explica o 620 sem inscrição de empregador', function () {
-    $bloco = (new CrfFgtsFonte)->blocoDedupReembolsavel([
+it('cobra o 620 sem inscrição de empregador como Sem registro, sem estorno', function () {
+    $raw = [
         'code' => 620,
         'code_message' => 'O site ou aplicativo de origem emitiu um erro que provavelmente não mudará em breve para esta consulta. Leia-o para saber mais.',
         'errors' => ['Não foi possível verificar a regularidade junto à CAIXA. Solicitamos tentar mais tarde. Caso persista solicitamos comparecer a uma das Agências da CAIXA para obter esclarecimentos adicionais.'],
-    ]);
+    ];
 
-    expect($bloco)->not->toBeNull();
-    expect($bloco['crf_fgts']['status'])->toBe('INDISPONIVEL');
-    expect($bloco['crf_fgts']['mensagem'])->toContain('inscrição de empregador');
-    expect($bloco['crf_fgts']['mensagem'])->toContain('estornado');
-    expect($bloco['crf_fgts']['mensagem'])->not->toContain('tentar mais tarde');
+    expect((new CrfFgtsFonte)->blocoDedupReembolsavel($raw))->toBeNull();
+
+    $d = (new CrfFgtsFonte)->normalizar($raw, 'erro_participante')['crf_fgts'];
+
+    expect($d['status'])->toBe('SEM_REGISTRO')
+        ->and($d['conseguiu_emitir'])->toBeFalse()
+        ->and($d['mensagem'])->toContain('inscrição de empregador')
+        ->and($d['mensagem'])->not->toContain('estornado')
+        ->and($d['mensagem'])->not->toContain('tentar mais tarde')
+        ->and($d['mensagem_origem'])->toContain('Não foi possível verificar a regularidade')
+        ->and(\App\Support\CertidaoBadge::classificar($d)['label'])->toBe('Sem registro');
 });
 
 /** O 620 do lote 450 LEU a situação da PGFN: entregou dado, continua cobrado. */

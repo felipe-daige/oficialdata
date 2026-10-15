@@ -19,8 +19,8 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
      * CAIXA, R$ 0 de provedor). Troca STAGED como a da CNDT, reversível sem deploy.
      *
      * A chave `crf_fgts`, o preço e o veredito são os MESMOS nos dois ramos: o `RpaCrfFgtsProvider`
-     * devolve o envelope no formato da InfoSimples, e as regras abaixo (`620` sem empregador estorna,
-     * `620` com PGFN vira INDETERMINADO) valem para os dois sem cópia. Ver docs/provedores/caixa/crf-fgts.md.
+     * devolve o envelope no formato da InfoSimples, e as regras abaixo (`620` sem empregador vira
+     * Sem registro cobrado, `620` com PGFN vira INDETERMINADO) valem para os dois sem cópia. Ver docs/provedores/caixa/crf-fgts.md.
      */
     public function provider(): string
     {
@@ -99,7 +99,9 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
         if ($status === 'erro_participante' && (int) ($raw['code'] ?? 0) === 620) {
-            return $this->blocoSituacaoEmpregador($raw) ?? parent::normalizar($raw, 'indeterminado');
+            return $this->blocoSituacaoEmpregador($raw)
+                ?? $this->blocoSemEmpregador($raw)
+                ?? parent::normalizar($raw, 'indeterminado');
         }
 
         return parent::normalizar($raw, $status);
@@ -144,33 +146,40 @@ class CrfFgtsFonte extends FonteCertidaoInfoSimples
 
     /**
      * O `620` "Não foi possível verificar a regularidade junto à CAIXA", SEM a página de situação
-     * da PGFN, é a CAIXA dizendo que não tem empregador a verificar — nada foi lido, nada foi
-     * emitido. Visto no smoke de 2026-08-24 e no lote 748 (2026-09-24), ambos CPF que não é
-     * empregador; em CNPJ nunca apareceu. O texto da origem manda "tentar mais tarde", e a tela
-     * mostrava isso como falha temporária cobrada — o cliente pagava R$ 0,40 e era convidado a
-     * pagar de novo pela mesma resposta.
+     * da PGFN, é a CAIXA dizendo que não tem empregador a verificar — nada foi emitido porque não
+     * há inscrição. Visto no smoke de 2026-08-24, no lote 748 (2026-09-24, CPF) e no lote 853
+     * (CNPJ da casa, micro sem empregado). O texto da origem manda "tentar mais tarde", e a tela
+     * mostrava isso como falha temporária, convidando a pagar de novo pela mesma resposta.
      *
-     * Estorna e explica, pelo mesmo contrato do dedup do TJRJ. O `620` que TRAZ a situação da
-     * PGFN (lote 450, CPF empregador) não casa aqui: aquele entregou dado e segue cobrado.
+     * 🔴 **Desde 2026-10-15 é resposta COBRADA, não estorno** (decisão do dono: "veio resultado e
+     * não veio certidão, o resultado basta"). A CAIXA respondeu sobre o alvo, e a resposta é o
+     * dado: não há inscrição de empregador. Entre 2026-09-24 e 2026-10-15 isto ia pelo
+     * `blocoDedupReembolsavel()` e estornava. Sai como `SEM_REGISTRO`, o desfecho neutro do CTF do
+     * IBAMA (`IbamaRegularidadeFonte`): nem falha, nem irregularidade, nunca "Regular". Como o bloco
+     * não é vazio, o `erro_participante` conta como resposta entregue
+     * (`ResultadoFonte::entregouResposta`): fica fora de `_fontes_erro`, sem estorno e sem
+     * reconsulta. O `620` que TRAZ a situação da PGFN (lote 450) cai antes, no
+     * `blocoSituacaoEmpregador()`.
+     *
+     * @return array<string,mixed>|null
      */
-    public function blocoDedupReembolsavel(array $raw): ?array
+    private function blocoSemEmpregador(array $raw): ?array
     {
-        if (($bloco = parent::blocoDedupReembolsavel($raw)) !== null) {
-            return $bloco;
-        }
-
-        $erros = implode(' ', array_map('strval', (array) ($raw['errors'] ?? [])));
+        $erros = trim(implode(' ', array_map('strval', (array) ($raw['errors'] ?? []))));
 
         if (! preg_match('/n[ãa]o foi poss[íi]vel verificar a regularidade junto [àa] CAIXA/iu', $erros)
             || preg_match('/PGFN|Procuradoria-Geral da Fazenda Nacional/iu', $erros)) {
             return null;
         }
 
-        return $this->bloco([
-            'status' => 'INDISPONIVEL',
+        return $this->blocoFiltrado([
+            'status' => 'SEM_REGISTRO',
+            'conseguiu_emitir' => false,
             'mensagem' => 'A CAIXA não encontrou inscrição de empregador no FGTS para este documento, '
                 .'então não há certificado a emitir. Para pessoa física, o CRF só existe quando o CPF '
-                .'é empregador (por exemplo, de empregado doméstico). O valor desta consulta foi estornado.',
+                .'é empregador (por exemplo, de empregado doméstico).',
+            'mensagem_origem' => $erros,
+            'comprovante' => $this->comprovanteDe($raw),
         ]);
     }
 

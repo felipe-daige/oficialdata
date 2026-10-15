@@ -130,6 +130,15 @@ it('estorna os R$ 44,00 quando o cartório recusa por pedido já existente', fun
     expect((float) Cache::get("consulta_estorno:{$lote->id}:participante:{$this->participanteId}"))
         ->toBe(44.00);
 
+    // Sai de `_fontes_erro` como `fatal` (o status FINAL), não com o `erro_participante` cru:
+    // gravar o cru fazia a reconsulta ser oferecida e cobrada (lote 751). A origem RESPONDEU —
+    // sem a marca, a trilha do admin pintava "falha permanente" (lote #951). A mensagem é da
+    // fonte, porque `error_message` é uma coluna só para o alvo inteiro (lote #949).
+    $erro = ConsultaResultado::where('consulta_lote_id', $lote->id)->first()->resultado_dados['_fontes_erro']['registradores_matricula'] ?? [];
+    expect($erro['status'] ?? null)->toBe('fatal')
+        ->and($erro['origem_respondeu'] ?? null)->toBeTrue()
+        ->and($erro['mensagem'] ?? null)->not->toBeEmpty();
+
     $saldoAntes = app(\App\Services\SaldoService::class)->getBalance($this->user->fresh());
     app(\App\Services\Consultas\FecharLoteService::class)->fechar($lote->id, resumo: []);
 

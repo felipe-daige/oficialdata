@@ -24,7 +24,7 @@ beforeEach(function () {
     config()->set('advocacia.fontes_pf_liberadas', ['crf_fgts']);
 });
 
-it('CRF FGTS de CPF sem empregador fica fatal em _fontes_erro e não aparece para reconsulta', function () {
+it('CRF FGTS de CPF sem empregador é resposta cobrada: Sem registro, fora de _fontes_erro e sem reconsulta', function () {
     Http::fake(['api.infosimples.com/*' => Http::response([
         'code' => 620,
         'code_message' => 'O site ou aplicativo de origem emitiu um erro que provavelmente não mudará em breve para esta consulta.',
@@ -49,14 +49,12 @@ it('CRF FGTS de CPF sem empregador fica fatal em _fontes_erro e não aparece par
 
     $dados = ConsultaResultado::where('consulta_lote_id', $loteId)->first()->resultado_dados;
 
-    expect($dados['crf_fgts']['status'] ?? null)->toBe('INDISPONIVEL')
-        ->and($dados['_fontes_erro']['crf_fgts']['status'] ?? null)->toBe('fatal')
-        // A origem RESPONDEU — o `fatal` existe só para estornar. Sem a marca, a trilha do admin
-        // pintava "falha permanente" numa consulta que funcionou (lote #951, 2026-10-15).
-        ->and($dados['_fontes_erro']['crf_fgts']['origem_respondeu'] ?? null)->toBeTrue()
-        // A mensagem é DA FONTE: a coluna `error_message` é uma só para o alvo inteiro, e a
-        // trilha repetia a do CRF na linha da CND Federal (lote #949).
-        ->and($dados['_fontes_erro']['crf_fgts']['mensagem'] ?? '')->toContain('inscrição de empregador');
+    // Desde 2026-10-15 (decisão do dono): a CAIXA respondeu sobre o alvo, e a resposta basta.
+    // Fora de `_fontes_erro` = nada a estornar nem a reconsultar.
+    expect($dados['crf_fgts']['status'] ?? null)->toBe('SEM_REGISTRO')
+        ->and($dados['crf_fgts']['mensagem'] ?? '')->toContain('inscrição de empregador')
+        ->and($dados['_fontes_erro']['crf_fgts'] ?? null)->toBeNull()
+        ->and((float) Cache::get("consulta_estorno:{$loteId}:participante:{$participanteId}", 0))->toBe(0.0);
 
     $retry = app(\App\Services\Consultas\RetryConsultaService::class)->pendentesRetry(\App\Models\ConsultaLote::findOrFail($loteId));
     $elegiveis = collect($retry['elegiveis'])->pluck('fonte')->all();
@@ -66,7 +64,7 @@ it('CRF FGTS de CPF sem empregador fica fatal em _fontes_erro e não aparece par
 
 it('fatal em que o PROVIDER diz que a origem respondeu também é sem emissão, com a mensagem da fonte', function () {
     // CNDT pelo robô: o TST atendeu e recusou o documento do alvo. Nada a emitir, estornado —
-    // a mesma história do CRF sem empregador, vinda de outro caminho (`origemRespondeu`).
+    // a mesma marca do bloqueio reembolsável, vinda de outro caminho (`origemRespondeu`).
     config()->set('consultas.cndt_provider', 'rpa_cndt');
     config()->set('rpa.cndt.permitir_emissao', true);
     config()->set('rpa.cndt.ocr_provider', 'capsolver');
