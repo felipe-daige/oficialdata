@@ -5,7 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
-- [ ] 2026-10-15 — [Migração Mercado Pago → Asaas](produtos/payments.md#migração-para-o-asaas-decidida-em-2026-10-15): fase 1 (assinatura boleto/Pix/cartão) com código no ar e checkout desligado; falta vincular o José, cadastrar o webhook de produção, ligar `ASAAS_ASSINATURA` e uma prova paga; fases 2–4 (avulso, desligar MP, recarga) não começadas.
+- [ ] 2026-10-15 — [Migração Mercado Pago → Asaas](produtos/payments.md#migração-para-o-asaas-decidida-em-2026-10-15): assinatura e depósito (Pix/boleto/cartão) NO AR, checkout do MP desligado, webhook e José vinculados; faltam prova paga, recarga automática (tokenização do gerente) e oferta exclusiva.
 
 - [x] 2026-10-15 — [Home "Ao vivo" (D2)](comercial/landing/README.md#nova-home--15102026): publicada com dados do sistema, rodapé atual, mesa positiva/comprovante e animação com gestos/pausas; 83 testes/584 asserções e dez cenários na URL real aprovados, sem aparelho físico; prévia pública retirada.
 

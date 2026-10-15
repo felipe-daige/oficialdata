@@ -141,11 +141,13 @@ pagamentos aprovados no MP, todos avulsos (6 Pix, 1 cartão), R$ 1.650, tarifa R
 seriam R$ 42,33 (padrão) ou R$ 26,33 (promoção dos 3 primeiros meses). Depósito mínimo segue
 **R$ 50** (decisão de 2026-10-15) e o CPF/CNPJ é pedido no checkout quando falta.
 
-1. **Assinatura** — código no ar, checkout desligado (`ASAAS_ASSINATURA`). Contrato e o que falta
-   para ligar: [`../provedores/asaas/README.md`](../provedores/asaas/README.md) § Recebimento.
-2. **Depósito avulso** — Pix na tela, boleto e cartão hospedado no Asaas.
-3. **Desligar o checkout do MP**, mantendo o webhook dele por 180 dias (contestação do cartão).
-4. Recarga automática por último (cartão tokenizado exige liberação do gerente; ninguém usa).
+1. ✅ **Assinatura** — fatura do Asaas com boleto, Pix ou cartão (no cartão, recorrência automática).
+2. ✅ **Depósito avulso** — QR Pix na tela, boleto e cartão na página do Asaas.
+3. ✅ **Checkout do MP desligado em 2026-10-15** (`comercial_parametros.gateway_recebimento = asaas`).
+   O webhook do MP segue vivo por 180 dias (contestação do cartão de R$ 1.000 da conta 620).
+4. ⏳ Recarga automática segue no MP: cartão tokenizado no Asaas exige liberação do gerente; ninguém usa.
+
+Contrato, fluxo e pendências: [`../provedores/asaas/README.md`](../provedores/asaas/README.md) § Recebimento.
 
 ## Gateway único — pesquisa de 2026-09-23 (decidida em 2026-10-15: Asaas)
 
@@ -179,11 +181,13 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 - [x] Comprovante após saldo liberado, confirmação de Pix e retorno à tela de origem preservando a consulta na mesma aba.
 
 - [x] Paginar o histórico de transações de `/app/saldo` e alinhar a cor do botão de auto top-up.
-- [ ] Migração para o Asaas (§ acima): fase 1 assinatura com código no ar, falta ligar; fases 2–4 não começadas.
+- [ ] Migração para o Asaas (§ acima): assinatura e depósito NO AR desde 2026-10-15; faltam prova paga, recarga automática e oferta exclusiva.
 - [ ] Validar assinatura e recarga com cartão real ponta a ponta.
 - [ ] Concluir a varredura de nomes técnicos remanescentes sem afetar idempotência histórica.
 
 ## Log de progresso
+
+- 2026-10-15 — Depósito avulso pelo Asaas (`CriarDepositoAsaas`/`ProcessarDepositoAsaas`, QR Pix na tela + página com boleto/cartão), estorno compartilhado com o MP (`EstornoCompra`), gateway por `comercial_parametros.gateway_recebimento` e conciliação dos depósitos. Virado para `asaas` em produção; webhook cadastrado; assinatura do José vinculada. 40 testes Asaas + 99 MP verdes; telas revisadas claro/escuro, desktop/celular. Falta a prova paga.
 
 - 2026-10-15 — Fase 1 da migração para o Asaas: assinatura com boleto/Pix/cartão (`CriarAssinaturaAsaas`, `ProcessarCobrancaAsaas`, webhook `/api/asaas/webhook`, conciliação diária, cancelamento). Plano só muda com a 1ª cobrança paga; troca com proration; colunas `account_subscriptions.asaas_subscription_id` e `mercado_pago_payments.gateway` (ALTER em prod). `AssinaturaAsaasTest` (17 testes) + suítes MP/Asaas verdes; sandbox medido. Checkout desligado até o webhook de produção e a prova paga.
 

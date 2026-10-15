@@ -44,16 +44,25 @@ com `$` — no `.env`, entre aspas simples.
   até o vínculo listado em § Recebimento › Pendente para ligar.
   Tarifa medida: R$ 0,99 por boleto (R$ 297 → R$ 296,01 líquido).
 
-## Recebimento — assinatura (2026-10-15, código no ar, checkout DESLIGADO)
+## Recebimento — assinatura e depósito (2026-10-15, NO AR)
 
-Fase 1 da migração do Mercado Pago (decisão do dono, 2026-10-15): assinatura pelo Asaas, com o
-cliente escolhendo boleto, Pix ou cartão. Depósito avulso é a fase 2; desligar o checkout do MP, a 3.
+Migração do Mercado Pago (decisão do dono, 2026-10-15): assinatura e depósito avulso pelo Asaas, com
+o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-15** pela linha
+`comercial_parametros.gateway_recebimento = asaas` (`GatewayRecebimento`; voltar = gravar
+`mercadopago`, sem deploy). Webhooks dos dois gateways seguem vivos.
 
 - **Ambiente próprio:** `services.asaas.recebimento_ambiente` (`ASAAS_RECEBIMENTO_AMBIENTE`, padrão
   `producao`) via `AsaasClient::recebimento()`. O `ambiente` das guias segue `sandbox`.
-- **Chave do checkout:** `services.asaas.assinatura` (`ASAAS_ASSINATURA`, padrão `false`). Ligada,
-  `/app/planos` troca o Brick do cartão pela fatura do Asaas e some o teto de R$ 4.000 (anual do
-  Comercial passa a ser self-service).
+- **Chave do gateway:** `comercial_parametros.gateway_recebimento` (grupo `externo`, fora da tela do
+  admin) ou `ASAAS_ASSINATURA=true`. Com Asaas, `/app/planos` troca o Brick pela fatura e some o teto
+  de R$ 4.000 (anual do Comercial vira self-service), e `/app/checkout/custom` troca o Brick pelo
+  depósito abaixo.
+- **Depósito avulso** (`CriarDepositoAsaas`, `POST /app/pagamento/asaas`): linha pendente em
+  `mercado_pago_payments` (`gateway = asaas`, `tipo = avulso`) gravada ANTES; cobrança `UNDEFINED`
+  com `dueDate` = amanhã (SP) e `externalReference` = `deposito:{id}`; `GET …/pixQrCode` mostra o QR
+  na tela e o `invoiceUrl` abre boleto/cartão. Mesmo piso do MP. O webhook (`ProcessarDepositoAsaas`)
+  credita uma vez (`purchase`); estorno/chargeback tiram o saldo por `EstornoCompra` (o mesmo do MP);
+  parcial pela soma dos `refunds` `DONE`. Polling: `GET /app/pagamento/asaas/{id}/status`.
 - **Checkout** (`CriarAssinaturaAsaas`): cliente achado por `cpfCnpj` ou criado; assinatura
   `billingType: UNDEFINED`, `nextDueDate` = hoje (SP) + 3 dias, `cycle` `MONTHLY`/`YEARLY`, valor do
   catálogo, `externalReference` = `user:{id}|plano:{codigo}|ciclo:{ciclo}`. Devolve o `invoiceUrl`
@@ -67,8 +76,10 @@ cliente escolhendo boleto, Pix ou cartão. Depósito avulso é a fase 2; desliga
   = renovação (`renova_em` = vencimento + ciclo); `OVERDUE` = inadimplente; 1ª cobrança vencida de
   checkout nosso = remove a assinatura lá. `SUBSCRIPTION_DELETED`/`INACTIVATED` = cancelada.
 - **Cadastro do webhook:** `php artisan asaas:webhook-recebimento [--aplicar] [--email=]` (eventos
-  validados no sandbox). **Conciliação:** `asaas:conciliar-assinaturas [--assinatura=] [--sem-aviso]`,
-  agendada 03:15 — rede de segurança de webhook perdido.
+  validados no sandbox). Em produção desde 2026-10-15: id `cd71ee0d-7f4b-4f21-9dea-177079124003`,
+  `SEQUENTIALLY`, 10 eventos, aviso de fila parada para `contato@oficialdata.com.br`.
+  **Conciliação:** `asaas:conciliar-assinaturas [--assinatura=] [--sem-aviso]`, agendada 03:15 —
+  assinaturas vinculadas e depósitos pendentes dos últimos 10 dias.
 - **Cancelar pela tela:** `DELETE /v3/subscriptions/{id}` (o Asaas apaga as pendentes) + `cancelada`.
 
 ### Medido no sandbox (2026-10-15)
@@ -82,14 +93,20 @@ cliente escolhendo boleto, Pix ou cartão. Depósito avulso é a fase 2; desliga
 - Assinatura removida: `deleted: true`, `status: INACTIVE`; cobrança já paga continua `CONFIRMED`.
 - UNDEFINED R$ 49 → `netValue` R$ 47,54 (estimativa no cartão com a promoção).
 
-### Pendente para ligar
+### Pendente
 
-- [ ] Vincular a assinatura do José (`account_subscriptions` 32 ← `sub_bioyb43j7gfj8x6q`) e rodar a
-  conciliação com `--sem-aviso` (a cobrança de outubro, Pix R$ 297, foi `RECEIVED`).
-- [ ] `asaas:webhook-recebimento --aplicar` em produção (nenhum webhook cadastrado em 2026-10-15).
-- [ ] `ASAAS_ASSINATURA=true` + `config:cache` (app/worker/scheduler) + `queue:restart`.
-- [ ] Revisão visual do modal (claro/escuro, desktop/celular) — ainda não feita: com a chave desligada a tela não muda.
-- [ ] Prova paga ponta a ponta com OK do dono (menor plano, cancelar depois).
+- [x] Assinatura do José vinculada (`account_subscriptions` 32 ← `sub_bioyb43j7gfj8x6q`) e outubro
+  conciliado sem e-mail (`mercado_pago_payments` 11, Pix R$ 297, `approved`).
+- [x] Webhook de produção cadastrado; token conferido por requisição interna (`200 ignorado`).
+- [x] Gateway virado para `asaas` (2026-10-15).
+- [x] Revisão visual dos dois checkouts (claro/escuro, desktop/celular) por render interno + Chrome
+  headless, cliques simulados; sem erro de JS.
+- [ ] Prova paga ponta a ponta: um depósito Pix real (pago pelo dono) e a 1ª assinatura nova.
+- [ ] Recarga automática (por tempo e por saldo) segue no Mercado Pago: cartão tokenizado no Asaas
+  exige liberação do gerente. Ninguém usa (0 linhas em `recarga_automaticas`).
+- [ ] Oferta exclusiva (preço negociado) segue no link do Mercado Pago; no Asaas exigiria assinatura
+  com valor próprio, criada pelo admin.
+- [ ] Site cadastrado na conta para usar `callback.successUrl` (volta automática após pagar).
 
 ## Endpoints usados (`App\Services\Asaas\AsaasClient`)
 
@@ -102,7 +119,7 @@ cliente escolhendo boleto, Pix ou cartão. Depósito avulso é a fase 2; desliga
 | Saldo | `GET /v3/finance/balance` | |
 | Cliente | `GET /v3/customers?cpfCnpj=` · `POST /v3/customers` | `cpfCnpj` obrigatório para cobrar |
 | Assinatura | `POST /v3/subscriptions` · `GET`/`DELETE /v3/subscriptions/{id}` · `GET …/{id}/payments` | `billingType` aceita `UNDEFINED`, `BOLETO`, `CREDIT_CARD`, `PIX` |
-| Cobrança | `GET /v3/payments/{id}` | fonte de verdade do webhook |
+| Cobrança | `POST /v3/payments` · `GET /v3/payments/{id}` · `GET …/{id}/pixQrCode` | `UNDEFINED` também tem QR Pix (`encodedImage`, `payload`); `GET` é a fonte de verdade do webhook |
 | Webhook | `GET`/`POST /v3/webhooks` · `PUT /v3/webhooks/{id}` | `authToken` 32–255; 15 falhas seguidas pausam a fila |
 
 ## Segurança de saída (pagamento por API)

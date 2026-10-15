@@ -22,3 +22,6 @@ tags: [provedores, asaas, smokes]
 | 2026-10-15 | sandbox | `POST /v3/webhooks` desligado com os 10 eventos do recebimento + `SUBSCRIPTION_UPDATED` | aceitos (nomes válidos); webhook removido em seguida | R$ 0 |
 | 2026-10-15 | sandbox | `DELETE /v3/subscriptions/{id}` | `deleted: true`, `INACTIVE`; cobrança paga segue `CONFIRMED` | R$ 0 |
 | 2026-10-15 | produção | `GET` da assinatura do José (`sub_bioyb43j7gfj8x6q`) e cobranças | `BOLETO` mensal R$ 297, próxima 2026-11-15; outubro pago por **Pix**, `RECEIVED`, líquido R$ 296,01; nenhum webhook cadastrado | R$ 0 |
+| 2026-10-15 | sandbox | cobrança avulsa `UNDEFINED` R$ 50 + `GET /pixQrCode` | QR devolvido (`payload` 185 chars, PNG), validade 1 ano; `externalReference` `deposito:…` mantido. `POST /v3/sandbox/payment/{id}/confirm` dá **500** em `UNDEFINED` (só confirma Pix); cobrança removida | R$ 0 |
+| 2026-10-15 | produção | `asaas:conciliar-assinaturas --assinatura=sub_bioyb43j7gfj8x6q --sem-aviso` (só `GET`) | cobrança de outubro do José gravada `approved`/`RECEIVED`/Pix, R$ 297, sem saldo nem e-mail | R$ 0 |
+| 2026-10-15 | produção | `asaas:webhook-recebimento --aplicar` | webhook `cd71ee0d-…` criado, `enabled`, 10 eventos, `hasAuthToken`; requisição interna com o token → `200 ignorado` | R$ 0 |
