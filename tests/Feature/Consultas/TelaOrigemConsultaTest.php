@@ -118,3 +118,23 @@ it('a trilha do admin diz a tela do pedido, e não chuta a de lote sem registro'
     expect($voo[$novo->id]->tela)->toBe('Processos')
         ->and($voo[$antigo->id]->tela)->toBe('tela não registrada');
 });
+
+it('identifica pedido feito pelo suporte nos históricos do cliente e do admin', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $user = User::factory()->create();
+    $lote = telaOrigemLote($user, ['origem' => TelaOrigemConsulta::SUPORTE]);
+    \App\Models\ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'alvo_tipo' => 'PJ',
+        'alvo_documento' => '19131243000197',
+        'status' => 'sucesso',
+        'consultado_em' => now(),
+        'resultado_dados' => ['_fontes_meta' => ['cndt' => ['codigo' => 200, 'status' => 'sucesso']]],
+    ]);
+
+    $html = $this->actingAs($user)->get('/app/consulta/historico')->assertOk()->getContent();
+    expect(preg_match('/<span aria-hidden="true">·<\/span>\s*Suporte\s*<\/p>/u', $html))->toBe(1);
+
+    $this->actingAs($admin)->get('/app/admin/consultas?lote='.$lote->id)
+        ->assertOk()->assertSee('via Suporte')->assertDontSee('via tela não registrada');
+});

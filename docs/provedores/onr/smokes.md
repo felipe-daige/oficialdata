@@ -471,3 +471,15 @@ Revalidação **local** dos controllers do lote **945**, com identidade em memó
 Manutenção horária agora relata sucesso, falha técnica e sessão expirada ao mesmo vigia; silêncio tem janela de 80min. Erro ao ler o RPA não é mais confundido com ausência de jar nem pedido imediato de login. Status read-only atual informou sessão viva; nenhuma pesquisa, protocolo, download ou pagamento novo.
 
 Infraestrutura e testes simulados na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026). Evidência sanitizada em `assets-privados/auditoria-fontes-proprias-20261015/`. Custo novo de consulta/solver/custas: R$ 0; sem emissão, envio externo de teste ou alteração comercial. Observação de sinais não é homologação integral.
+
+## 2026-10-15 — reconciliação do histórico do pedido assistido
+
+Verificação local do pedido #101/lote #971, protocolo VM031342434: documento arquivado e pedido
+`baixada`, mas o bloco direto conservava `EM_EMISSAO`. Reconciliado somente o resultado #1915,
+conferindo protocolo nas duas chaves, baixa do pedido e caminho do PDF. Origem vazia do lote
+identificada como `suporte`, pois foi executado pelo atendimento; não reclassificado como API.
+Motor passa a sincronizar o bloco direto pendente do mesmo protocolo na entrega; testes cobrem
+revenda, caminho próprio e preservação de outro protocolo. 21 testes/63 asserções e Pint aprovados.
+Cliente/admin revisados em Chromium 1440/390 px claro/escuro, sem overflow; HTML real e recursos
+locais, rede externa bloqueada. Evidências temporárias em `/tmp/suporte-visual/`.
+Custo desta verificação: R$ 0, sem pedido externo, reemissão, nova cobrança ou notificação.

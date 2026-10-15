@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 ---
 
 # Robôs próprios do RI Digital — visualização de matrícula e certidão de inteiro teor
+
+- [x] 2026-10-15 — Ao entregar, `CertidaoPedidoService` sincroniza também o bloco direto que ainda está em emissão e tem o mesmo protocolo. Preserva comprovantes e blocos de outros protocolos; corrige o estado residual no histórico sem outro pedido ao portal.
 
 **Estado de implementação (10/10/2026):** visualização de matrícula homologada e ativa
 em produção com pedido, reconciliação e download próprios. Prova VM031262861 (#88/lote 915)

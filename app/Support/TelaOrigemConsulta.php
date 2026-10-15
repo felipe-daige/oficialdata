@@ -33,6 +33,8 @@ final class TelaOrigemConsulta
 
     public const CLEARANCE = 'clearance';
 
+    public const SUPORTE = 'suporte';
+
     public const OUTRA = 'outra';
 
     /** Primeiro segmento depois de `/app/` → código. Só telas que criam lote. */
@@ -64,6 +66,7 @@ final class TelaOrigemConsulta
         'monitoramento_cnpj' => 'Monitoramento de CNPJ',
         'vigilancia' => 'Vigilância de partes',
         self::CLEARANCE => 'Clearance',
+        self::SUPORTE => 'Suporte',
         'cadastros' => 'Cadastros',
         'dashboard' => 'Dashboard',
         self::MONITORAMENTO_AUTO => 'Monitoramento automático',

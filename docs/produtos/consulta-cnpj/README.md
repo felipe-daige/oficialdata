@@ -7,6 +7,10 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+- [x] 2026-10-15 — Histórico identifica pedidos assistidos pela origem explícita “Suporte”; lote #971 corrigido por evidência de execução, sem reclassificá-lo como API nem alterar cobrança/documento.
+
+Log: 15/10/2026 — Origem compartilhada entre cliente/admin validada com testes e Pint. Entrega ONR sincroniza o bloco direto do mesmo protocolo; lote #971 deixou de aparecer “Em emissão”. Revisão Chromium 1440/390 px claro/escuro, HTML real, rede externa bloqueada; capturas em `/tmp/suporte-visual/`.
+
 ## Busca como foco da página — 15/10/2026
 
 - [x] “Outras formas de consultar” em faixa horizontal no celular: botões de pelo menos 44 px, rótulos completos, indicação para deslizar e espaço para exibir a última opção sem corte. Desktop mantém a disposição existente.

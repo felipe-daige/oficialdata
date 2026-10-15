@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-15
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -152,6 +152,10 @@ liberação, o painel acompanha sem deploy. O cliente não vê isto: a vitrine m
 atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 
 ### Trilha de consultas por usuário
+
+- [x] 2026-10-15 — Origem explícita `suporte` aparece como “Suporte”, compartilhada com o histórico do cliente. Pedido #971 reconciliado de origem vazia para suporte pela evidência da execução assistida; pedidos de API preservam `api`, sem alterar preço ou documento.
+
+Log: 15/10/2026 — Identificação do pedido assistido corrigida. Motor sincroniza a entrega com o bloco direto do mesmo protocolo, eliminando o “Em emissão” residual do lote #971. Testes de origem/entrega e Pint aprovados; oito cenários Chromium em 1440/390 px, claro/escuro, sem overflow, com HTML real e rede externa bloqueada. Capturas locais em `/tmp/suporte-visual/`.
 
 Em `/app/admin/consultas?user={id}`, o filtro reúne lotes da conta própria e os executados pelo usuário em outras contas. A autoria vem de `credit_transactions.actor_user_id` ligado ao lote ou do evento `consulta_criada` em `account_activity_logs`. Não depende do vínculo atual na equipe, nem atribui ao membro todas as consultas dos colegas.
 

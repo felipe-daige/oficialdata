@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Histórico de consultas](produtos/admin/README.md#trilha-de-consultas-por-usuário): pedido assistido #971 identificado como Suporte no cliente/admin; cobrança e documento preservados.
+
 - [x] 2026-10-15 — [Processos: redesign híbrido 1+4](produtos/monitoramento-processos/README.md#redesign-da-busca--entregue-em-15102026): entrada inline, histórico real, drawers CPF/CNPJ/CNJ, progresso por fonte e resultados parciais; regressões e Chromium claro/escuro registrados, sem chamadas pagas.
 
 

@@ -1469,6 +1469,15 @@ class CertidaoPedidoService
             $bloco,
         );
         $dados[$chave] = $bloco;
+        // A etapa 1 própria fica na chave direta. Atualizar só a vendida deixava o histórico
+        // em emissão mesmo após a entrega. Sincroniza apenas o mesmo protocolo já registrado.
+        $direta = CaminhoDiretoResolver::CAMINHOS_DIRETOS[$chave] ?? null;
+        $protocolo = $pedido->correlacao['numero_pedido'] ?? null;
+        if ($direta !== null && filled($protocolo)
+            && ($dados[$direta]['status_consulta'] ?? null) === 'EM_EMISSAO'
+            && ($dados[$direta]['identificadores']['numero_pedido'] ?? null) === $protocolo) {
+            $dados[$direta] = ComprovanteArquivador::preservarComprovanteAnterior($dados[$direta], $bloco);
+        }
         $resultado->resultado_dados = $dados;
         $resultado->save();
     }

@@ -23,6 +23,8 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 
 ## Fluxo executável
 
+- [x] 2026-10-15 — Entrega de duas etapas sincroniza o bloco direto ainda em emissão somente quando corresponde ao mesmo `numero_pedido`, preservando comprovantes anteriores. Evita pendência residual após entrega pela chave comercial. Regressão própria/revenda/protocolo distinto em `RiDigitalVmMotorTest`; resultado #1915/lote #971 reconciliado sem reemissão ou cobrança.
+
 - [x] 2026-10-07 — Progresso usa `consultas.tempos_fontes.{chave}.{provider}.aviso` quando medido; fallback em `consultas.fontes_lentas` para os demais. SIGEF próprio tem condições/amostras datadas, sem confundir timeout com duração ou herdar revenda.
 
 ### Fontes que exigem o primeiro depósito — Cenprot Nacional e RI Digital (2026-09-28)

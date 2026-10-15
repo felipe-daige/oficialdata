@@ -32,6 +32,8 @@ e `rpa_ridigital_certidao` (conferência própria do inteiro teor).
 
 ### Visualização própria — conta PJ
 
+- [x] 2026-10-15 — Entrega atualiza o bloco direto pendente do mesmo protocolo, além da chave comercial; lote #971 reconciliado para não continuar “Em emissão” após a baixa. Pedido assistido identificado como Suporte. [Verificação sem nova emissão](smokes.md#2026-10-15--reconciliação-do-histórico-do-pedido-assistido).
+
 A chave vendida continua `registradores_matricula`; o `CaminhoDiretoResolver` usa
 `registradores_matricula_direta` na conferência. O provider específico `rpa_ridigital_vm` evita
 misturar a implementação da certidão de inteiro teor, mantida em outra frente.
