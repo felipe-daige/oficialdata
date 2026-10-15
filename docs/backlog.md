@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Consultas](produtos/consulta-cnpj/README.md#busca-como-foco-da-página--15102026): busca central antes das opções e da ajuda, visível na primeira tela mobile; revisão Chromium desktop/celular claro/escuro aprovada.
+
 - [ ] 2026-10-14 — CND Estadual e Municipal próprias (hoje InfoSimples, um endpoint por UF/cidade; CNDT e FGTS já são robôs nossos): [estaduais](provedores/sefaz-estaduais/README.md#próximos-passos-e-manutenção) · [municipais](provedores/prefeituras/README.md#próximos-passos-e-manutenção).
 
 - [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): TJGO e integrações em preparação sem preço publicado na lista/doc/PDF; apenas imóveis mantêm valores, cobrança preservada a pedido do Felipe.

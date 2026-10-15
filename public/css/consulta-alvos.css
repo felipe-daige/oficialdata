@@ -105,6 +105,7 @@
 
 /* Cabeçalho */
 .ca-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin: 0 auto 18px; max-width: 1240px; }
+.ca-head .cfa-topo { margin-bottom: 0; }
 .ca .ca-titulo { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.01em; text-wrap: balance; color: var(--ca-ink); }
 .ca .ca-sub-titulo { margin-top: 6px; font-size: 15px; max-width: 60ch; }
 
@@ -114,6 +115,38 @@
 
 /* Console de entrada */
 .ca-console { background: var(--ca-surface); border: 1px solid var(--ca-line-strong); border-radius: 12px; box-shadow: var(--ca-shadow); }
+.ca > .ca-console { max-width: 1360px; margin: 0 auto; border-color: var(--ca-primary); padding: 24px; }
+.ca-busca-intro, .ca > .ca-console > .ca-painel { max-width: 880px; margin: 0 auto; }
+.ca-busca-intro h1 { font-size: 28px; line-height: 1.25; font-weight: 700; text-align: center; }
+.ca > .ca-console > .ca-painel { padding: 20px 0 0; }
+.ca > .ca-console .ca-campo { border: 2px solid var(--ca-primary); box-shadow: 0 4px 18px var(--ca-primary-soft); }
+.ca > .ca-console .ca-campo:focus-within { box-shadow: 0 0 0 4px var(--ca-primary-soft); }
+.ca > .ca-console .ca-campo input { font-family: var(--font-sans); font-size: 22px; min-height: 36px; background: transparent !important; }
+.ca > .ca-console .ca-campo input::placeholder { font-size: 20px; opacity: 1; }
+.ca-busca-icone { width: 24px; height: 24px; flex-shrink: 0; color: var(--ca-primary); }
+.ca > .ca-console > .ca-modos { justify-content: center; margin-top: 14px; border: 0; border-radius: 0; background: transparent; }
+.ca > .ca-console > .ca-entradas { padding: 14px 0 0; margin-top: 14px; border-bottom: 0; border-top: 1px solid var(--ca-line); text-align: center; }
+.ca > .ca-console .ca-entradas-opcoes { justify-content: center; }
+.ca > .ca-console .ca-entradas-opcoes .ca-btn { background: transparent; }
+.ca > .ca-console .ca-entradas-opcoes [aria-pressed="true"] { background: var(--ca-primary-soft); }
+.ca-ajuda { max-width: 1360px; margin: 12px auto 20px; }
+.ca .ca-ajuda .od-consultas-rule { background: transparent; color: var(--ca-ink-2); border: 0; border-radius: 0; padding: 0; }
+.ca .ca-ajuda .od-consultas-rule summary { padding: 10px 0; min-height: 44px; font-size: 14px; }
+.ca-abas nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ca-abas nav a { flex-shrink: 0; white-space: nowrap; min-height: 44px; }
+@media (max-width: 640px) {
+    .ca > .ca-console { padding: 18px 14px 14px; }
+    .ca-busca-intro h1 { font-size: 22px; text-align: left; }
+    .ca > .ca-console > .ca-painel { padding-top: 16px; }
+    .ca > .ca-console .ca-campo input, .ca > .ca-console .ca-campo input::placeholder { font-size: 16px; }
+    .ca > .ca-console .ca-campo label { left: 12px; }
+    .ca > .ca-console .ca-campo-linha { padding-left: 12px; gap: 8px; }
+    .ca > .ca-console > .ca-modos { justify-content: flex-start; padding: 0; gap: 4px; }
+    .ca > .ca-console .ca-modo { min-height: 44px; }
+    .ca > .ca-console > .ca-entradas { text-align: left; }
+    .ca > .ca-console .ca-entradas-opcoes { justify-content: flex-start; gap: 6px; }
+    .ca > .ca-console .ca-entradas-opcoes .ca-btn { padding: 8px 10px; }
+}
 .ca-modos {
     display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid var(--ca-line); background: var(--ca-surface-2);
     border-radius: 12px 12px 0 0; overflow-x: auto; scrollbar-width: none;

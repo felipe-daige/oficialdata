@@ -1,5 +1,4 @@
-<x-abas-produto familia="consultas" atual="nova" />
-<div class="px-4 pt-3 sm:px-6 lg:px-8"><x-planos.regras-consultas :compacto="true" /></div>
+<div class="ca-abas"><x-abas-produto familia="consultas" atual="nova" /></div>
 {{-- Consulta pelo alvo · etapa 1 "Quem você vai consultar?" (piloto, só admin — ConsultaPorAlvo).
      A tela só MONTA a relação: quem cria alvo, casa lista colada e cobra continua sendo o
      ConsultaController de sempre, e o que sai daqui é só `/app/consultas?alvo=cliente:1,…`.
@@ -30,92 +29,94 @@
      data-repasse="{{ $repasse ?? '' }}">
     <header class="ca-head">
         <div>
-            {{-- Título só para leitor de tela: o texto visível ocupava o topo do celular. --}}
-            <h1 class="ca-sr">Quem você vai consultar?</h1>
             {{-- Trilha + Suas consultas: mesma peça da etapa de fontes. --}}
             @include('autenticado.consulta.partials._topo-consulta-alvo', ['etapaAtual' => 1])
         </div>
     </header>
 
+    <section class="ca-console" aria-label="Adicionar alvo">
+        <div class="ca-busca-intro"><h1>Quem você vai consultar?</h1></div>
+        <div class="ca-painel" id="ca-painel-digitar" role="tabpanel" data-painel="digitar">
+            <div id="ca-busca-principal">
+                <div id="ca-pessoa-busca">
+            <div class="ca-campo">
+                <label for="ca-campo">CNPJ, CPF ou nome completo</label>
+                <div class="ca-campo-linha">
+                    <svg class="ca-busca-icone" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
+                    <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="CPF, CNPJ ou nome" inputmode="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
+                    <span class="ca-kbd" aria-hidden="true">Enter</span>
+                </div>
+            </div>
+            <div class="ca-sr" id="ca-tipos" aria-live="polite"></div>
+            <div id="ca-ja" aria-live="polite"></div>
+            <div id="ca-previa" aria-live="polite"></div>
+            <div class="ca-previa" id="ca-atalho-nome" hidden>
+                <div class="ca-previa-rod">
+                    <span class="ca-sub">Busque CPF e data de nascimento pelo nome completo. Confira os homônimos antes de continuar. Preço e motivo da consulta no modal desta tela.</span>
+                    <button type="button" class="ca-btn-pri" id="ca-buscar-cpf-nome">Buscar CPF pelo nome</button>
+                </div>
+            </div>
+                </div>
+            <div id="ca-entrada-dados" hidden>
+                <div class="ca-campo">
+                    <label for="ca-entrada-valor" id="ca-entrada-label"></label>
+                    <div class="ca-campo-linha"><input id="ca-entrada-valor" autocomplete="off" aria-describedby="ca-entrada-ajuda"></div>
+                </div>
+                <p class="ca-sub" id="ca-entrada-ajuda"></p>
+                <p class="ca-sub" id="ca-entrada-associacao">Digite e siga direto: sem ninguém selecionado, a consulta fica associada à sua própria empresa. Para associá-la a outra pessoa ou empresa, selecione abaixo. Isso não confirma quem é o proprietário ou titular.</p>
+                <p class="ca-aviso" id="ca-entrada-erro" role="alert" hidden></p>
+            </div>
+            </div>
+            <details id="ca-associacao-busca" class="ca-associacao-busca" hidden>
+                <summary>Associar a uma pessoa ou empresa</summary>
+                <p class="ca-sub">Busque ou cadastre abaixo, ou selecione alguém da carteira.</p>
+            </details>
+        </div>
+
+        <div class="ca-painel" id="ca-painel-colar" role="tabpanel" data-painel="colar" hidden>
+            <label for="ca-lista" class="ca-rotulo">Um documento por linha. Pode vir com ponto, traço, barra e nome do lado.</label>
+            <textarea id="ca-lista" spellcheck="false" placeholder="12.345.678/0001-90&#10;98.765.432/0001-10  Agro Vale&#10;123.456.789-09"></textarea>
+            <div class="ca-contagem" id="ca-contagem" aria-live="polite"></div>
+        </div>
+
+        <div class="ca-modos" role="tablist" aria-label="Como adicionar">
+            <button type="button" class="ca-modo" role="tab" aria-selected="true" aria-controls="ca-painel-digitar" data-modo="digitar">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h10M4 17h7"/></svg>Buscar ou adicionar
+            </button>
+            <button type="button" class="ca-modo" role="tab" aria-selected="false" aria-controls="ca-painel-colar" data-modo="colar" tabindex="-1">
+                <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-6 0a2 2 0 002 2h2a2 2 0 002-2m-6 0a2 2 0 012-2h2a2 2 0 012 2m-9 1h-1a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-1"/></svg>Colar lista
+            </button>
+        </div>
+
+        <div class="ca-entradas">
+            <p class="ca-rotulo">Outras formas de consultar</p>
+            <div class="ca-entradas-opcoes" role="group" aria-label="Tipo de busca">
+                <button type="button" class="ca-btn" data-entrada="pessoa" aria-pressed="true">Pessoa ou empresa</button>
+                <button type="button" class="ca-btn" data-entrada="imovel" aria-pressed="false">Imóvel · matrícula</button>
+                {{-- Telefone e placa aparecem para TODOS, mas só a conta habilitada usa
+                     (`entradasBloqueadas`, do FonteSensivel): o chip trancado explica o
+                     caminho em vez de sumir. --}}
+                @foreach(['nome' => 'CPF pelo nome', 'telefone' => 'Telefone ou celular', 'placa' => 'Veículo · placa'] as $entradaChave => $entradaRotulo)
+                    @php($entradaTrancada = in_array($entradaChave, $entradasBloqueadas ?? [], true))
+                    <button type="button" class="ca-btn" data-entrada="{{ $entradaChave }}" aria-pressed="false"
+                            @if($entradaTrancada) data-bloqueada="1" aria-disabled="true" aria-describedby="ca-entrada-bloqueio" @endif>
+                        @if($entradaTrancada)
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>
+                        @endif
+                        {{ $entradaRotulo }}
+                    </button>
+                @endforeach
+            </div>
+            <p class="ca-aviso ca-entrada-bloqueio" id="ca-entrada-bloqueio" role="status" hidden></p>
+
+        </div>
+
+    </section>
+
+    <div class="ca-ajuda"><x-planos.regras-consultas :compacto="true" /></div>
+
     <div class="ca-layout">
         <div class="ca-col">
-            <section class="ca-console" aria-label="Adicionar alvo">
-                <div class="ca-entradas">
-                    <p class="ca-rotulo">Por onde você quer começar?</p>
-                    <div class="ca-entradas-opcoes" role="group" aria-label="Tipo de busca">
-                        <button type="button" class="ca-btn" data-entrada="pessoa" aria-pressed="true">Pessoa ou empresa</button>
-                        <button type="button" class="ca-btn" data-entrada="imovel" aria-pressed="false">Imóvel · matrícula</button>
-                        {{-- Telefone e placa aparecem para TODOS, mas só a conta habilitada usa
-                             (`entradasBloqueadas`, do FonteSensivel): o chip trancado explica o
-                             caminho em vez de sumir. --}}
-                        @foreach(['nome' => 'CPF pelo nome', 'telefone' => 'Telefone ou celular', 'placa' => 'Veículo · placa'] as $entradaChave => $entradaRotulo)
-                            @php($entradaTrancada = in_array($entradaChave, $entradasBloqueadas ?? [], true))
-                            <button type="button" class="ca-btn" data-entrada="{{ $entradaChave }}" aria-pressed="false"
-                                    @if($entradaTrancada) data-bloqueada="1" aria-disabled="true" aria-describedby="ca-entrada-bloqueio" @endif>
-                                @if($entradaTrancada)
-                                    <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>
-                                @endif
-                                {{ $entradaRotulo }}
-                            </button>
-                        @endforeach
-                    </div>
-                    <p class="ca-aviso ca-entrada-bloqueio" id="ca-entrada-bloqueio" role="status" hidden></p>
-
-                </div>
-
-                <div class="ca-modos" role="tablist" aria-label="Como adicionar">
-                    <button type="button" class="ca-modo" role="tab" aria-selected="true" aria-controls="ca-painel-digitar" data-modo="digitar">
-                        <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M4 12h10M4 17h7"/></svg>Buscar ou adicionar
-                    </button>
-                    <button type="button" class="ca-modo" role="tab" aria-selected="false" aria-controls="ca-painel-colar" data-modo="colar" tabindex="-1">
-                        <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5h6m-6 0a2 2 0 002 2h2a2 2 0 002-2m-6 0a2 2 0 012-2h2a2 2 0 012 2m-9 1h-1a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V7a1 1 0 00-1-1h-1"/></svg>Colar lista
-                    </button>
-                </div>
-
-                <div class="ca-painel" id="ca-painel-digitar" role="tabpanel" data-painel="digitar">
-                    <div id="ca-busca-principal">
-                        <div id="ca-pessoa-busca">
-                    <div class="ca-campo">
-                        <label for="ca-campo">CNPJ, CPF ou nome completo</label>
-                        <div class="ca-campo-linha">
-                            <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="CPF, CNPJ ou nome" inputmode="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
-                            <span class="ca-kbd" aria-hidden="true">Enter</span>
-                        </div>
-                    </div>
-                    <div class="ca-sr" id="ca-tipos" aria-live="polite"></div>
-                    <div id="ca-ja" aria-live="polite"></div>
-                    <div id="ca-previa" aria-live="polite"></div>
-                    <div class="ca-previa" id="ca-atalho-nome" hidden>
-                        <div class="ca-previa-rod">
-                            <span class="ca-sub">Busque CPF e data de nascimento pelo nome completo. Confira os homônimos antes de continuar. Preço e motivo da consulta no modal desta tela.</span>
-                            <button type="button" class="ca-btn-pri" id="ca-buscar-cpf-nome">Buscar CPF pelo nome</button>
-                        </div>
-                    </div>
-                        </div>
-                    <div id="ca-entrada-dados" hidden>
-                        <div class="ca-campo">
-                            <label for="ca-entrada-valor" id="ca-entrada-label"></label>
-                            <div class="ca-campo-linha"><input id="ca-entrada-valor" autocomplete="off" aria-describedby="ca-entrada-ajuda"></div>
-                        </div>
-                        <p class="ca-sub" id="ca-entrada-ajuda"></p>
-                        <p class="ca-sub" id="ca-entrada-associacao">Digite e siga direto: sem ninguém selecionado, a consulta fica associada à sua própria empresa. Para associá-la a outra pessoa ou empresa, selecione abaixo. Isso não confirma quem é o proprietário ou titular.</p>
-                        <p class="ca-aviso" id="ca-entrada-erro" role="alert" hidden></p>
-                    </div>
-                    </div>
-                    <details id="ca-associacao-busca" class="ca-associacao-busca" hidden>
-                        <summary>Associar a uma pessoa ou empresa</summary>
-                        <p class="ca-sub">Busque ou cadastre abaixo, ou selecione alguém da carteira.</p>
-                    </details>
-                </div>
-
-                <div class="ca-painel" id="ca-painel-colar" role="tabpanel" data-painel="colar" hidden>
-                    <label for="ca-lista" class="ca-rotulo">Um documento por linha. Pode vir com ponto, traço, barra e nome do lado.</label>
-                    <textarea id="ca-lista" spellcheck="false" placeholder="12.345.678/0001-90&#10;98.765.432/0001-10  Agro Vale&#10;123.456.789-09"></textarea>
-                    <div class="ca-contagem" id="ca-contagem" aria-live="polite"></div>
-                </div>
-
-            </section>
-
             <section class="ca-carteira" aria-label="Carteira">
                 <div class="ca-cart-bar">
                     <div class="ca-seg" id="ca-seg" role="group" aria-label="Parte da carteira">

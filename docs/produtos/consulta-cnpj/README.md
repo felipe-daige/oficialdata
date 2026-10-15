@@ -1,11 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-10-15
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Busca como foco da página — 15/10/2026
+
+- [x] Etapa Alvos abre com a busca em destaque, antes dos tipos de entrada e da ajuda de cota. Campo central no desktop, visível na primeira tela mobile, título explícito, ícone e foco com contraste nos dois temas. Abas mobile em faixa horizontal; carteira e selecionados abaixo. Destaque visual sem abrir o teclado automaticamente.
+
+Log: 15/10/2026 — Blade/layout real com dados sintéticos no Chromium em 1440/900/390/320 px, claro/escuro: busca na primeira tela, colar lista, tipos de entrada, modal nominal, ajuda, seleção/avanço e alternância de tema aprovados; sem overflow ou erro JS. Teste HTTP existente de abertura aprovado (3 asserções). Capturas em `assets-privados/consulta-busca-central-20261015/`; sem consulta externa ou sessão real de produção. CSS próprio, sem build Vite.
 
 - [x] 2026-10-14 — **"Consultar novamente" do lote à la carte abre a tela de consulta preenchida** (alvos, fontes e dados do lote, editáveis), no lugar do modal que refazia tudo a preço cheio com a UF congelada — o lote 930 repetiria MS. Lugar escolhido volta junto (UF + município) só quando diverge da sede; aviso "Refazendo a consulta #N". Catálogo de fontes sem N+1 de assinatura: 1.180 → 258 queries e 3,6 s → 0,76 s no servidor (conta 1). Contrato: [reconsulta-manual-por-fonte.md](../../plataforma/camada-consultas/reconsulta-manual-por-fonte.md).
 - [x] 2026-10-14 — Reconsulta traz de volta a fonte descartada por cobertura/dado/pausa (930→947 perdeu a CND Municipal, coberta em Itajaí). SINTEGRA `NAO_ENCONTRADA` vira **"Sem IE"** ("não é contribuinte de ICMS nesse estado"), não "Não encontrada" + "verifique o dado informado".
