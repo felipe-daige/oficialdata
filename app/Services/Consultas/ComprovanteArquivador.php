@@ -290,7 +290,74 @@ class ComprovanteArquivador
      *
      * @return array{path: string, arquivado_em: string}|null
      */
-    public function arquivar(?string $url, int $userId, ?string $rotulo = null, ?int $tamanhoMaximoBytes = null): ?array
+    /**
+     * Marca do arquivo que o PROVEDOR monta quando a origem não gera documento ("Este é um arquivo
+     * de visualização de consulta sintetizado…"). Não é página nem documento do órgão: expõe a API
+     * e diz "dados incompletos" como se o erro fosse nosso (lote 947).
+     */
+    public const MARCA_SINTETIZADO = 'arquivo de visualização de consulta sintetizado';
+
+    public static function ehSintetizadoDoProvedor(string $texto): bool
+    {
+        return mb_stripos((string) preg_replace('/\s+/u', ' ', $texto), self::MARCA_SINTETIZADO) !== false;
+    }
+
+    /** O arquivo já guardado é o sintetizado do provedor? PDF pelo texto da 1ª página, HTML pelo corpo. */
+    public static function arquivoEhSintetizado(string $path): bool
+    {
+        $disco = Storage::disk('local');
+        if (! $disco->exists($path)) {
+            return false;
+        }
+        $abs = $disco->path($path);
+        $texto = str_ends_with(strtolower($path), '.pdf')
+            ? (string) shell_exec('pdftotext -l 1 '.escapeshellarg($abs).' - 2>/dev/null')
+            : (string) file_get_contents($abs, false, null, 0, 262144);
+
+        return self::ehSintetizadoDoProvedor($texto);
+    }
+
+    /**
+     * A origem respondeu e NÃO EMITIU (INDETERMINADO), e a peça de arquivo é NOSSA quando não há
+     * documento da origem — qualquer fonte. Duas etapas fica de fora: ali o INDETERMINADO é o
+     * pedido que o tribunal não concluiu, já estornado, e não uma resposta sobre o alvo.
+     */
+    public static function pedeComprovanteSemEmissao(string $chave, ?string $status): bool
+    {
+        return \App\Support\Monitoramento\RenovacaoCertidao::semEmissao($status)
+            && ! (app(FonteRegistry::class)->get($chave) instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas);
+    }
+
+    /**
+     * Comprovante NOSSO do "sem emissão": veredito "Sem emissão", a mensagem literal da origem e o
+     * mesmo "o que fazer" do card. Usado pelo motor e pelo `comprovantes:sem-emissao` (antigos).
+     *
+     * @return array{path: string, arquivado_em: string}|null
+     */
+    public function arquivarSemEmissao(
+        int $userId,
+        string $chave,
+        string $documento,
+        string $alvoNome,
+        string $mensagem,
+        ?string $uf,
+        mixed $consultadoEm,
+    ): ?array {
+        return $this->arquivarEvidenciaNadaConsta($userId, $chave, self::rotuloFonte($chave, $documento), [
+            'documento' => $documento,
+            'alvo_nome' => $alvoNome,
+            'mensagem' => $mensagem,
+            'consultado_em' => $consultadoEm,
+            'sem_emissao' => true,
+            'nota' => app(ResultadoDetalhePresenter::class)->notaSemEmissao($chave, $uf),
+        ]);
+    }
+
+    /**
+     * @param  bool  $recusarSintetizado  devolve null, sem guardar nada, quando o que veio é o
+     *                                    arquivo sintetizado do provedor ({@see MARCA_SINTETIZADO})
+     */
+    public function arquivar(?string $url, int $userId, ?string $rotulo = null, ?int $tamanhoMaximoBytes = null, bool $recusarSintetizado = false): ?array
     {
         if ($url === null || trim($url) === '') {
             return null;
@@ -368,6 +435,11 @@ class ComprovanteArquivador
             }
 
             $extensao = $this->extensao((string) $response->header('Content-Type'), $url);
+
+            if ($recusarSintetizado && $extensao !== 'pdf'
+                && self::ehSintetizadoDoProvedor((string) file_get_contents($temporario, false, null, 0, 262144))) {
+                return null;
+            }
 
             // Comprovante HTML (SEFAZ-SP, Caixa/FGTS etc.) vira PDF pra o download ser sempre PDF.
             // Conversão falha → guarda o HTML original (não perde a evidência). HTML é texto e cabe

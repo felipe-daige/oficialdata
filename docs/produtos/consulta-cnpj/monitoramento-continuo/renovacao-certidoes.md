@@ -167,12 +167,20 @@ o tribunal não concluiu, já estornado: motivo `pedido`).
   {alvo}". Quando a certidão sai, o `CertidaoRegistro` cria a linha, o `aoRegistrar()` acha a
   assinatura (alvo + chave) e reagenda pelo vencimento — ou pelo acompanhamento, se sair com
   apontamento. O resumo diz "emitida" (`wasRecentlyCreated`).
-- **Comprovante NOSSO:** o INDETERMINADO não tem documento do órgão. O que o provedor mandava era o
-  arquivo "sintetizado" dele ("Este é um arquivo de visualização de consulta sintetizado", "API:
-  Receita Federal / PGFN") — expunha o provedor e parecia erro nosso. O `ProcessarConsultaJob` gera
+- **Comprovante NOSSO, só quando não há documento da origem:** o que o provedor manda no
+  INDETERMINADO é, em geral, um arquivo "sintetizado" dele ("Este é um arquivo de visualização de
+  consulta sintetizado", "API: Receita Federal / PGFN"), que expunha o provedor e parecia erro
+  nosso. O `arquivar(recusarSintetizado: true)` descarta esse arquivo sem gravar
+  (`ComprovanteArquivador::MARCA_SINTETIZADO`), e o `arquivarSemEmissao()` gera
   `reports.consulta-evidencia` com veredito **"Sem emissão"**, a mensagem literal da origem e o
-  "O que fazer" do card (`ResultadoDetalhePresenter::notaSemEmissao`, agora público), sem baixar o
-  recibo do provedor. Se o nosso falhar, fica o do provedor. Resultados antigos mantêm o PDF antigo.
+  "O que fazer" do card (`ResultadoDetalhePresenter::notaSemEmissao`). 🔴 **Documento da origem
+  FICA:** dos 47 INDETERMINADO medidos em 2026-10-15, 14 tinham a tela do órgão ou a certidão do
+  robô (TJSP, TRF, MPSP, PGE-SP, Caixa, CGU). A 1ª versão trocava tudo pelo nosso e foi corrigida
+  na mesma noite, antes de afetar consulta real. Duas etapas fica de fora
+  (`pedeComprovanteSemEmissao`).
+- **Antigos:** `php artisan comprovantes:sem-emissao [--force] [--resultado=ID]` aplica a mesma
+  regra. Simula por padrão; o sintetizado vai para `comprovantes-substituidos/` (fora de Meus
+  Arquivos e da cota, sem apagar) e o caminho fica em `comprovante_provedor_arquivo`.
 
 ## Execução
 
@@ -364,3 +372,5 @@ Nenhuma regra de preço nova.
   destaque com botão sólido no card. Comprovante do INDETERMINADO passa a ser NOSSO ("Sem
   emissão" + o que fazer), no lugar do arquivo sintetizado do provedor. Teste:
   `tests/Feature/Monitoramento/RenovacaoSemEmissaoTest.php`.
+- 2026-10-15 — Corrigido: o comprovante nosso só substitui o arquivo sintetizado do provedor ou a
+  falta de arquivo; documento da origem fica. Backfill `comprovantes:sem-emissao` para os antigos.

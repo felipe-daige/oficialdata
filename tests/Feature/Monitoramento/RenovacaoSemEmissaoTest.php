@@ -80,7 +80,7 @@ function rseEstadoDoCard(User $user, Participante $p, ConsultaResultado $r, stri
 
 // ── Comprovante próprio ─────────────────────────────────────────────────────────────────────
 
-it('INDETERMINADO gera o NOSSO comprovante e não baixa o arquivo sintetizado do provedor', function () {
+it('INDETERMINADO gera o NOSSO comprovante no lugar do arquivo sintetizado do provedor', function () {
     Storage::fake('local');
     config()->set('consultas.comprovantes.arquivar', true);
     config()->set('consultas.infosimples_teste_cnpjs', []);
@@ -112,7 +112,8 @@ it('INDETERMINADO gera o NOSSO comprovante e não baixa o arquivo sintetizado do
     expect($bloco['status'])->toBe('INDETERMINADO')
         ->and($bloco['comprovante_sintetico'] ?? false)->toBeTrue()
         ->and($bloco['comprovante_arquivo'] ?? null)->not->toBeNull();
-    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'storage.provedor.test'));
+    // O recibo é baixado (só assim se sabe que é o sintetizado), mas não é guardado.
+    expect(Storage::disk('local')->allFiles())->toBe([$bloco['comprovante_arquivo']]);
 
     $texto = (string) shell_exec('pdftotext -layout '.escapeshellarg(Storage::disk('local')->path($bloco['comprovante_arquivo'])).' -');
     expect($texto)->toContain('Sem emissão')
@@ -121,6 +122,113 @@ it('INDETERMINADO gera o NOSSO comprovante e não baixa o arquivo sintetizado do
         ->toContain('14/10/2026 10:00')
         ->not->toContain('Não informada no registro')
         ->not->toContain('sintetizado');
+});
+
+/** CND Federal 611 com o recibo que o provedor devolver (corpo do HTML). */
+function rseRodarCndFederal611(string $corpoRecibo): array
+{
+    Storage::fake('local');
+    config()->set('consultas.comprovantes.arquivar', true);
+    config()->set('consultas.infosimples_teste_cnpjs', []);
+    config()->set('consultas.retry.auto.max_tentativas', 0);
+    Http::fake([
+        'api.infosimples.com/*' => Http::response([
+            'code' => 611, 'code_message' => 'Não foi possível emitir.',
+            'errors' => ['As informações disponíveis são insuficientes para emitir a certidão pela Internet.'],
+            'data' => [], 'site_receipts' => ['https://storage.provedor.test/recibo.html'],
+        ]),
+        'storage.provedor.test/*' => Http::response($corpoRecibo, 200, ['Content-Type' => 'text/html']),
+    ]);
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId,
+        tabId: 'tab-sem-emissao-2', consultasIncluidas: ['cnd_federal'],
+        alvo: ['cnpj' => '19131243000197', 'documento' => '19131243000197', 'uf' => 'SP'],
+        etapas: ['Preparando consulta', 'Certidões'],
+    );
+
+    return ConsultaResultado::where('consulta_lote_id', $loteId)->sole()->resultado_dados['cnd_federal'];
+}
+
+it('recibo que é a TELA da origem fica: o nosso só substitui o arquivo sintetizado', function () {
+    $bloco = rseRodarCndFederal611('<html><body><h1>Receita Federal</h1><p>Certidão não emitida: informações insuficientes.</p></body></html>');
+
+    $texto = (string) shell_exec('pdftotext -layout '.escapeshellarg(Storage::disk('local')->path($bloco['comprovante_arquivo'])).' -');
+    expect($bloco['comprovante_sintetico'] ?? false)->toBeFalse()
+        ->and($texto)->toContain('Certidão não emitida')->not->toContain('Sem emissão');
+});
+
+it('recibo sintetizado do provedor nunca chega ao disco', function () {
+    $bloco = rseRodarCndFederal611('<html><body>Este é um arquivo de visualização de consulta sintetizado.</body></html>');
+
+    $arquivos = Storage::disk('local')->allFiles();
+    expect($bloco['comprovante_sintetico'] ?? false)->toBeTrue()
+        ->and($arquivos)->toHaveCount(1)
+        ->and($arquivos[0])->toBe($bloco['comprovante_arquivo']);
+});
+
+// ── Backfill dos antigos ────────────────────────────────────────────────────────────────────
+
+/** Resultado antigo de CND Federal INDETERMINADO com o arquivo dado (ou sem arquivo). */
+function rseAntigo(User $user, Participante $p, ?string $conteudoHtml, string $chave = 'cnd_federal'): ConsultaResultado
+{
+    $bloco = ['status' => 'INDETERMINADO', 'mensagem' => 'insuficientes para emitir a certidão pela Internet.'];
+    if ($conteudoHtml !== null) {
+        $path = 'comprovantes/'.$user->id.'/2026/10/antigo-'.uniqid().'.pdf';
+        Storage::disk('local')->put($path, \Barryvdh\DomPDF\Facade\Pdf::loadHTML($conteudoHtml)->output());
+        $bloco += ['comprovante' => 'https://storage.provedor.test/x', 'comprovante_arquivo' => $path];
+    }
+
+    return rseResultado($user, $p, [$chave => $bloco]);
+}
+
+it('backfill troca o sintetizado antigo, gera onde não havia arquivo e guarda a tela real', function () {
+    Storage::fake('local');
+    config()->set('consultas.comprovantes.arquivar', true);
+    $user = User::factory()->create();
+    $p = rseAlvo($user);
+    $sintetizado = rseAntigo($user, $p, '<p>Este é um arquivo de visualização de consulta sintetizado.</p>');
+    $semArquivo = rseAntigo($user, $p, null);
+    $real = rseAntigo($user, $p, '<p>TRIBUNAL REGIONAL FEDERAL — certidão</p>');
+    $velho = $sintetizado->resultado_dados['cnd_federal']['comprovante_arquivo'];
+    $tela = $real->resultado_dados['cnd_federal']['comprovante_arquivo'];
+
+    // Sem --force só simula.
+    $this->artisan('comprovantes:sem-emissao')->assertSuccessful();
+    expect($sintetizado->fresh()->resultado_dados['cnd_federal']['comprovante_arquivo'])->toBe($velho);
+
+    $this->artisan('comprovantes:sem-emissao', ['--force' => true])->assertSuccessful();
+
+    $a = $sintetizado->fresh()->resultado_dados['cnd_federal'];
+    $b = $semArquivo->fresh()->resultado_dados['cnd_federal'];
+    expect($a['comprovante_sintetico'])->toBeTrue()
+        ->and($a['comprovante_arquivo'])->not->toBe($velho)
+        ->and($a)->not->toHaveKey('comprovante')
+        ->and(Storage::disk('local')->exists($velho))->toBeFalse()
+        ->and(Storage::disk('local')->exists($a['comprovante_provedor_arquivo']))->toBeTrue()
+        ->and(str_starts_with($a['comprovante_provedor_arquivo'], 'comprovantes/'))->toBeFalse()
+        ->and($b['comprovante_sintetico'])->toBeTrue()
+        ->and(Storage::disk('local')->exists($b['comprovante_arquivo']))->toBeTrue()
+        ->and($real->fresh()->resultado_dados['cnd_federal']['comprovante_arquivo'])->toBe($tela);
+
+    $texto = (string) shell_exec('pdftotext -layout '.escapeshellarg(Storage::disk('local')->path($a['comprovante_arquivo'])).' -');
+    expect($texto)->toContain('Sem emissão')->toContain('ACME LTDA');
+
+    // Idempotente: rodar de novo não gera outro.
+    $this->artisan('comprovantes:sem-emissao', ['--force' => true])->assertSuccessful();
+    expect($sintetizado->fresh()->resultado_dados['cnd_federal']['comprovante_arquivo'])->toBe($a['comprovante_arquivo']);
+});
+
+it('backfill não mexe em certidão de duas etapas', function () {
+    Storage::fake('local');
+    config()->set('consultas.comprovantes.arquivar', true);
+    $user = User::factory()->create();
+    $r = rseAntigo($user, rseAlvo($user), null, 'certidao_tjsp');
+
+    $this->artisan('comprovantes:sem-emissao', ['--force' => true])->assertSuccessful();
+
+    expect($r->fresh()->resultado_dados['certidao_tjsp'])->not->toHaveKey('comprovante_arquivo');
 });
 
 it('a evidência sem emissão diz o que fazer, e não "nada consta"', function () {

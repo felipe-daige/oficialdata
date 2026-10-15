@@ -953,34 +953,14 @@ class ProcessarConsultaJob implements ShouldQueue
                     config(['consultas.comprovantes.html_para_pdf' => false]);
                 }
 
-                // 🔴 A origem respondeu e NÃO EMITIU (INDETERMINADO — o 611 da CND Federal): não
-                // existe documento do órgão. O que o provedor manda é um arquivo "sintetizado"
-                // dele, que expõe a API e diz "dados incompletos" como se o erro fosse nosso
-                // (lote 947). O comprovante é NOSSO, com a mensagem literal da origem e o mesmo
-                // "o que fazer" do card — qualquer fonte. Falhou o nosso, fica o do provedor.
-                $arquivo = null;
-                if (\App\Support\Monitoramento\RenovacaoCertidao::semEmissao($bloco['status'] ?? null)) {
-                    $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
-                        $this->userId,
-                        $fonte->chave(),
-                        $rotulo,
-                        [
-                            'documento' => $documento,
-                            'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
-                            'mensagem' => (string) ($bloco['mensagem'] ?? ''),
-                            'consultado_em' => now(),
-                            'sem_emissao' => true,
-                            'nota' => app(\App\Services\Consultas\ResultadoDetalhePresenter::class)
-                                ->notaSemEmissao($fonte->chave(), isset($alvo['uf']) ? (string) $alvo['uf'] : null),
-                        ],
-                    );
-                    if ($arquivo !== null) {
-                        $dados[$fonte->chave()]['comprovante_sintetico'] = true;
-                        unset($dados[$fonte->chave()]['comprovante']);
-                    }
-                }
+                // 🔴 A origem respondeu e NÃO EMITIU (INDETERMINADO — o 611 da CND Federal). O
+                // documento da origem, quando existe (a tela do órgão, a certidão do robô), FICA.
+                // O que se recusa é o arquivo "sintetizado" do provedor, que expõe a API e diz
+                // "dados incompletos" como se o erro fosse nosso (lote 947): aí, e quando não sobra
+                // documento nenhum, o comprovante é NOSSO — logo abaixo do download por bytes.
+                $semEmissao = ComprovanteArquivador::pedeComprovanteSemEmissao($fonte->chave(), $bloco['status'] ?? null);
 
-                $arquivo ??= ! empty($bloco['comprovante'])
+                $arquivo = ! empty($bloco['comprovante'])
                     ? $comprovanteArquivador->arquivar(
                         (string) $bloco['comprovante'],
                         $this->userId,
@@ -988,6 +968,7 @@ class ProcessarConsultaJob implements ShouldQueue
                         // Fonte que entrega DOCUMENTO (matrícula, certidão, pesquisa prévia) tem
                         // teto próprio — o de comprovante recusava a entrega já paga.
                         ComprovanteArquivador::tamanhoMaximoDe($fonte->chave()),
+                        recusarSintetizado: $semEmissao,
                     )
                     : null;
                 config(['consultas.comprovantes.html_para_pdf' => $htmlParaPdf]);
@@ -1016,6 +997,24 @@ class ProcessarConsultaJob implements ShouldQueue
                 }
 
                 unset($bloco['comprovante_bytes_base64'], $dados[$fonte->chave()]['comprovante_bytes_base64']);
+
+                // Sem emissão e sem documento da origem (nem o do robô, que já vem no bloco): o
+                // comprovante é nosso. Ver o comentário de `$semEmissao` acima.
+                if ($arquivo === null && $semEmissao && empty($bloco['comprovante_arquivo'])) {
+                    $arquivo = $comprovanteArquivador->arquivarSemEmissao(
+                        $this->userId,
+                        $fonte->chave(),
+                        $documento,
+                        (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
+                        (string) ($bloco['mensagem'] ?? ''),
+                        isset($alvo['uf']) ? (string) $alvo['uf'] : null,
+                        now(),
+                    );
+                    if ($arquivo !== null) {
+                        $dados[$fonte->chave()]['comprovante_sintetico'] = true;
+                        unset($dados[$fonte->chave()]['comprovante']);
+                    }
+                }
 
                 // Pesquisa Prévia do ONR: a origem devolve JSON e NADA mais — sem `site_receipt`
                 // (InfoSimples) e sem PDF (RI Digital). O comprovante é nosso, e sai nos dois
