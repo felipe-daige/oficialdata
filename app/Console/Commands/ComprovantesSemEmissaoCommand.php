@@ -13,8 +13,9 @@ use Illuminate\Support\Facades\Storage;
  * Backfill do comprovante NOSSO para o "sem emissão" (INDETERMINADO) já consultado — o motor faz
  * o mesmo nas consultas novas desde 2026-10-15 (`ProcessarConsultaJob`).
  *
- * Mesma regra do motor, qualquer fonte menos duas etapas
- * ({@see ComprovanteArquivador::pedeComprovanteSemEmissao()}):
+ * Mesma regra do motor, qualquer fonte menos duas etapas, e só quando a ORIGEM respondeu
+ * (`_fontes_meta`; falha nossa também sai INDETERMINADO) —
+ * {@see ComprovanteArquivador::pedeComprovanteSemEmissao()}:
  *   - arquivo é o "sintetizado" do provedor → troca pelo nosso;
  *   - não há arquivo → gera o nosso;
  *   - arquivo é documento da origem (tela do órgão, certidão do robô) → FICA, não se toca.
@@ -52,7 +53,11 @@ class ComprovantesSemEmissaoCommand extends Command
                     foreach ($dados as $chave => $bloco) {
                         if (! is_array($bloco)
                             || ! empty($bloco['comprovante_sintetico'])
-                            || ! ComprovanteArquivador::pedeComprovanteSemEmissao((string) $chave, $bloco['status'] ?? null)) {
+                            || ! ComprovanteArquivador::pedeComprovanteSemEmissao(
+                                (string) $chave,
+                                $bloco,
+                                $dados['_fontes_meta'][$chave]['status'] ?? null,
+                            )) {
                             continue;
                         }
 

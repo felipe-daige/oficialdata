@@ -220,6 +220,49 @@ it('backfill troca o sintetizado antigo, gera onde não havia arquivo e guarda a
     expect($sintetizado->fresh()->resultado_dados['cnd_federal']['comprovante_arquivo'])->toBe($a['comprovante_arquivo']);
 });
 
+it('backfill pula a falha nossa: sem resposta da origem não há o que comprovar', function () {
+    Storage::fake('local');
+    config()->set('consultas.comprovantes.arquivar', true);
+    $user = User::factory()->create();
+    $p = rseAlvo($user);
+    $r = rseResultado($user, $p, rseIndeterminado() + ['_fontes_meta' => ['cnd_federal' => ['status' => 'retry']]]);
+
+    $this->artisan('comprovantes:sem-emissao', ['--force' => true])->assertSuccessful();
+
+    expect($r->fresh()->resultado_dados['cnd_federal'])->not->toHaveKey('comprovante_arquivo');
+});
+
+it('busca de processos não é certidão: INDETERMINADO ali é "não dá para afirmar"', function () {
+    Storage::fake('local');
+    config()->set('consultas.comprovantes.arquivar', true);
+    $user = User::factory()->create();
+    $p = rseAlvo($user);
+    $r = rseResultado($user, $p, ['tjms_esaj_segundo_grau' => ['status' => 'INDETERMINADO', 'mensagem' => 'Esta consulta NÃO afirma ausência de processos.']]);
+
+    $estado = rseEstadoDoCard($user, $p, $r, 'tjms_esaj_segundo_grau');
+    $this->artisan('comprovantes:sem-emissao', ['--force' => true])->assertSuccessful();
+
+    expect($estado === null || $estado['elegivel'] === false)->toBeTrue()
+        ->and($r->fresh()->resultado_dados['tjms_esaj_segundo_grau'])->not->toHaveKey('comprovante_arquivo');
+});
+
+it('INDETERMINADO com código e validade é certidão emitida: nem botão nem PDF "sem emissão"', function () {
+    Storage::fake('local');
+    config()->set('consultas.comprovantes.arquivar', true);
+    $user = User::factory()->create();
+    $p = rseAlvo($user);
+    $r = rseResultado($user, $p, ['cnd_federal' => [
+        'status' => 'INDETERMINADO', 'mensagem' => 'CERTIDÃO POSITIVA COM EFEITOS DE NEGATIVA',
+        'certidao_codigo' => '67E1.EEE9.503E.6FB1', 'data_validade' => '21/12/2026',
+    ]]);
+
+    $estado = rseEstadoDoCard($user, $p, $r);
+    $this->artisan('comprovantes:sem-emissao', ['--force' => true])->assertSuccessful();
+
+    expect($estado === null || $estado['elegivel'] === false)->toBeTrue()
+        ->and($r->fresh()->resultado_dados['cnd_federal'])->not->toHaveKey('comprovante_arquivo');
+});
+
 it('backfill não mexe em certidão de duas etapas', function () {
     Storage::fake('local');
     config()->set('consultas.comprovantes.arquivar', true);
@@ -299,6 +342,24 @@ it('resultado que não é INDETERMINADO não ganha o botão', function () {
 
     expect($estado)->toBeNull();
 });
+
+it('falha nossa (robô que não concluiu) não vira "a origem não emitiu"', function (string $statusResposta) {
+    $user = User::factory()->create();
+    $p = rseAlvo($user);
+    $r = rseResultado($user, $p, rseIndeterminado() + ['_fontes_meta' => ['cnd_federal' => ['status' => $statusResposta, 'billable' => false]]]);
+
+    $estado = rseEstadoDoCard($user, $p, $r);
+
+    expect($estado === null || $estado['elegivel'] === false)->toBeTrue();
+})->with(['retry', 'fatal']);
+
+it('a origem respondeu (indeterminado/sucesso no meta) e o botão aparece', function (string $statusResposta) {
+    $user = User::factory()->create();
+    $p = rseAlvo($user);
+    $r = rseResultado($user, $p, rseIndeterminado() + ['_fontes_meta' => ['cnd_federal' => ['status' => $statusResposta]]]);
+
+    expect(rseEstadoDoCard($user, $p, $r)['elegivel'])->toBeTrue();
+})->with(['indeterminado', 'sucesso']);
 
 it('certidão judicial de duas etapas fica de fora: o INDETERMINADO lá é pedido estornado', function () {
     $user = User::factory()->create();

@@ -958,7 +958,7 @@ class ProcessarConsultaJob implements ShouldQueue
                 // O que se recusa é o arquivo "sintetizado" do provedor, que expõe a API e diz
                 // "dados incompletos" como se o erro fosse nosso (lote 947): aí, e quando não sobra
                 // documento nenhum, o comprovante é NOSSO — logo abaixo do download por bytes.
-                $semEmissao = ComprovanteArquivador::pedeComprovanteSemEmissao($fonte->chave(), $bloco['status'] ?? null);
+                $semEmissao = ComprovanteArquivador::pedeComprovanteSemEmissao($fonte->chave(), $bloco, $resp->status);
 
                 $arquivo = ! empty($bloco['comprovante'])
                     ? $comprovanteArquivador->arquivar(

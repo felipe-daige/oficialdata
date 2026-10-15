@@ -40,6 +40,7 @@ class RenovacaoCertidao
         'requer_dados' => 'A fonte precisa de um dado do alvo que a renovação automática ainda não guarda.',
         'pedido' => 'O pedido ao tribunal não foi concluído e o valor voltou ao saldo. Peça de novo pela consulta.',
         'nao_emitida' => 'Só dá para acompanhar a emissão de certidão que a origem deixou de emitir.',
+        'falha' => 'A consulta não chegou a uma resposta da origem. Consulte de novo.',
     ];
 
     /** Motivo da pausa em frase de gente, para o controle da tela. */
@@ -268,11 +269,54 @@ class RenovacaoCertidao
         return strtoupper(trim((string) $status)) === 'INDETERMINADO';
     }
 
+    /**
+     * O BLOCO diz "não emitiu": INDETERMINADO e sem código nem validade. Há resultado antigo de
+     * robô gravado INDETERMINADO com a certidão em mãos (código, emissão e validade, lote de
+     * 2026-09-04) — chamá-lo de "sem emissão" seria desmentir o documento.
+     */
+    public static function blocoSemEmissao(array $bloco): bool
+    {
+        return self::semEmissao($bloco['status'] ?? null)
+            && trim((string) ($bloco['certidao_codigo'] ?? '')) === ''
+            && trim((string) ($bloco['data_validade'] ?? '')) === '';
+    }
+
+    /**
+     * 🔴 O INDETERMINADO do bloco também é usado para falha NOSSA sem cobrança ("a emissão direta
+     * na Receita não concluiu desta vez", TJTO que caiu no requerimento manual). Quem separa é o
+     * status do provedor gravado em `_fontes_meta`: `indeterminado` (o 611) e `sucesso` (o CJF que
+     * informa que não gera) são resposta da origem; `retry`/`fatal` não. Meta ausente (resultado
+     * antigo) conta como resposta.
+     */
+    /**
+     * A fonte EMITE certidão — o mesmo gate que grava em `certidoes` (`FonteDocumentoVigente` +
+     * `documentoComVigencia()` no `ProcessarConsultaJob`). Busca de processos e fonte de lista
+     * também dizem INDETERMINADO, mas lá quer dizer "não dá para afirmar", não "não emitiu".
+     * Duas etapas fica de fora: o INDETERMINADO é o pedido que o tribunal não concluiu, estornado.
+     */
+    public static function fonteEmiteCertidao(string $chave): bool
+    {
+        $fonte = app(\App\Services\Consultas\FonteRegistry::class)->get($chave);
+
+        return $fonte instanceof \App\Services\Consultas\Contracts\FonteDocumentoVigente
+            && $fonte->documentoComVigencia()
+            && ! $fonte instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas;
+    }
+
+    public static function origemRespondeu(?string $statusResposta): bool
+    {
+        return $statusResposta === null || in_array(strtolower($statusResposta), ['indeterminado', 'sucesso'], true);
+    }
+
     public function motivoInelegivelEmissao(ConsultaResultado $r, string $chave): ?string
     {
-        $bloco = ((array) $r->resultado_dados)[$chave] ?? null;
-        if (! is_array($bloco) || ! self::semEmissao($bloco['status'] ?? null)) {
+        $dados = (array) $r->resultado_dados;
+        $bloco = $dados[$chave] ?? null;
+        if (! is_array($bloco) || ! self::blocoSemEmissao($bloco)) {
             return 'nao_emitida';
+        }
+        if (! self::origemRespondeu($dados['_fontes_meta'][$chave]['status'] ?? null)) {
+            return 'falha';
         }
 
         $vendida = self::chaveVendida($chave);
@@ -288,6 +332,9 @@ class RenovacaoCertidao
             if ($registro->get($k) instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas) {
                 return 'pedido';
             }
+        }
+        if (! self::fonteEmiteCertidao($chave) && ! self::fonteEmiteCertidao($vendida)) {
+            return 'sem_veredito';
         }
 
         $documento = $this->documentoDoResultado($r);
@@ -454,7 +501,7 @@ class RenovacaoCertidao
                     continue;
                 }
                 foreach ((array) $r->resultado_dados as $chave => $bloco) {
-                    if (! is_array($bloco) || ! self::semEmissao($bloco['status'] ?? null) || isset($estados[$ref][$chave])) {
+                    if (! is_array($bloco) || ! self::blocoSemEmissao($bloco) || isset($estados[$ref][$chave])) {
                         continue;
                     }
                     $estado = $this->estadoEmissao($r, (string) $chave, $indice[$ref][$chave] ?? null);

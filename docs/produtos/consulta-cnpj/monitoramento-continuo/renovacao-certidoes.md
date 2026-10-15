@@ -178,6 +178,14 @@ o tribunal não concluiu, já estornado: motivo `pedido`).
   robô (TJSP, TRF, MPSP, PGE-SP, Caixa, CGU). A 1ª versão trocava tudo pelo nosso e foi corrigida
   na mesma noite, antes de afetar consulta real. Duas etapas fica de fora
   (`pedeComprovanteSemEmissao`).
+- 🔴 **INDETERMINADO não quer dizer sempre "o órgão recusou".** Três travas, as mesmas no card
+  (botão), no motor e no backfill: (1) a fonte **emite certidão** (`FonteDocumentoVigente` +
+  `documentoComVigencia()`, o gate de `certidoes`; busca de processos diz INDETERMINADO para "não
+  dá para afirmar"); (2) a **origem respondeu** (`_fontes_meta.status` = `indeterminado` ou
+  `sucesso`; `retry`/`fatal` é falha nossa sem cobrança, como "a emissão direta na Receita não
+  concluiu desta vez"); (3) o bloco **não traz código nem validade** (há robô de 2026-09-04
+  gravado INDETERMINADO com a certidão em mãos). `RenovacaoCertidao::blocoSemEmissao()`,
+  `origemRespondeu()`, `fonteEmiteCertidao()`.
 - **Antigos:** `php artisan comprovantes:sem-emissao [--force] [--resultado=ID]` aplica a mesma
   regra. Simula por padrão; o sintetizado vai para `comprovantes-substituidos/` (fora de Meus
   Arquivos e da cota, sem apagar) e o caminho fica em `comprovante_provedor_arquivo`.
@@ -374,3 +382,6 @@ Nenhuma regra de preço nova.
   `tests/Feature/Monitoramento/RenovacaoSemEmissaoTest.php`.
 - 2026-10-15 — Corrigido: o comprovante nosso só substitui o arquivo sintetizado do provedor ou a
   falta de arquivo; documento da origem fica. Backfill `comprovantes:sem-emissao` para os antigos.
+- 2026-10-15 — Travas do "sem emissão" (fonte de certidão, origem respondeu, bloco sem código nem
+  validade) depois de medir os 47 INDETERMINADO de prod: o backfill caiu de 32 para 18 (16 CND
+  Federal com o sintetizado + 2 TRF que o CJF disse não gerar).

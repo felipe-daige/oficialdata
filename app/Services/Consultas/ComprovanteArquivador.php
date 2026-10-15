@@ -319,13 +319,16 @@ class ComprovanteArquivador
 
     /**
      * A origem respondeu e NÃO EMITIU (INDETERMINADO), e a peça de arquivo é NOSSA quando não há
-     * documento da origem — qualquer fonte. Duas etapas fica de fora: ali o INDETERMINADO é o
-     * pedido que o tribunal não concluiu, já estornado, e não uma resposta sobre o alvo.
+     * documento da origem — qualquer fonte que emita certidão (menos duas etapas, cujo
+     * INDETERMINADO é o pedido estornado). Ver `RenovacaoCertidao::fonteEmiteCertidao()`.
      */
-    public static function pedeComprovanteSemEmissao(string $chave, ?string $status): bool
+    public static function pedeComprovanteSemEmissao(string $chave, array $bloco, ?string $statusResposta = null): bool
     {
-        return \App\Support\Monitoramento\RenovacaoCertidao::semEmissao($status)
-            && ! (app(FonteRegistry::class)->get($chave) instanceof \App\Services\Consultas\Contracts\FonteDuasEtapas);
+        // Falha NOSSA também sai INDETERMINADO no bloco; comprovar "a origem respondeu" ali seria
+        // falso. Ver `RenovacaoCertidao::origemRespondeu()` e `blocoSemEmissao()`.
+        return \App\Support\Monitoramento\RenovacaoCertidao::blocoSemEmissao($bloco)
+            && \App\Support\Monitoramento\RenovacaoCertidao::origemRespondeu($statusResposta)
+            && \App\Support\Monitoramento\RenovacaoCertidao::fonteEmiteCertidao($chave);
     }
 
     /**
