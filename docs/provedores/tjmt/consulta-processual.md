@@ -35,6 +35,14 @@ Implementação: `TjmtConsultaProcessualProvider` (`tjmt_consulta`) + `TjmtProce
 Sistemas (`idSistema`): 1 e 2 PJe, 5 Apolo, 9 Projudi. Apolo vem com `idGrauJurisdicao = 0` (1º grau).
 OAB nos advogados aparece como `20607`, `20.607`, `15695/MT`, `GO 21.287`, `27595/O`.
 
+**OAB casa pela grafia GRAVADA em cada sistema** (medido com a 20607/MT): `advogadoOAB=MT20607` → 282
+no PJe; `=20607` → 16 no Apolo (gravada `20.607`); `=20607MT` → 1 no Apolo (gravada `20607/MT`);
+`=020607` → 0; sem sobreposição entre elas. O provider consulta as três grafias por página.
+
+**O mesmo CNJ pode vir em vários registros**: o recurso mantém o número e o processo migrado do
+Apolo também. `0007620-10.2019.8.11.0004` → Apolo 1º grau (arquivado), PJe 1º grau e PJe 2º grau,
+cada um com `codigoProcesso` e trilha próprios.
+
 ## Detalhe
 
 `GET .../ProcessosJudiciais/{numeroUnico}/{codigoProcesso}` → `eventos` (trilha desde a distribuição),
@@ -56,5 +64,6 @@ OAB nos advogados aparece como `20607`, `20.607`, `15695/MT`, `GO 21.287`, `2759
 - Ficha não aberta (teto `max_fichas` ou falha) = item raso, trilha "não servida".
 - Segredo de justiça: fora da relação, contado em `resultados_restritos`.
 - OAB sem UF na origem: outra UF escrita é descartada; homônimo de número medido em `oab_cpfs_distintos`.
+- Mesmo CNJ em várias instâncias: a persistência grava uma linha por número; o provider põe por último a de movimentação mais recente (é a que vence). As movimentações das instâncias se somam na linha do tempo.
 - Vigilância de parte grande: a ordem é por evento recente, não por distribuição — processo novo de parte com muito volume pode não cair na página 1. Parâmetro de ordenação/data não foi encontrado no bundle do SPA (2026-10-15).
 - Fora do escopo: documentos dos autos (`/pje/consulta-publica/*`, `DocumentosProcessosJudiciais`).
