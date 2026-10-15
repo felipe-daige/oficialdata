@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-09
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, tjto, eproc, processos, govbr]
 ---
@@ -76,6 +76,8 @@ pilha); mutantes sem `targetFilter` ou sem a guarda da última aba ficam vermelh
 
 ## Validação
 
+- [x] Sessão operacional revalidada em 15/10/2026 às 05:51 BRT: heartbeat das 05:50:48 BRT com ambos os graus autenticados; leitura local, sem novo smoke de consulta. Ver [ledger](eproc-smokes.md#2026-10-15--verificação-operacional-dos-dois-graus).
+
 - [x] Fase 1 número/CNPJ nos dois graus, fixtures reais (somente nome do usuário autenticado substituído).
 - [x] Testes parser, sessão/gate, resposta ambígua, sequência de eventos e total/paginação; banco `tests/phpunit-eproc.xml`.
 - [x] Atendente com validação estrita de grau, ação, documento, número e página.
@@ -84,6 +86,8 @@ pilha); mutantes sem `targetFilter` ou sem a guarda da última aba ficam vermelh
 - [x] Atendente só toca abas próprias e fecha todas (2026-10-09): 7 testes em Chrome descartável.
 
 ## Log
+
+- 2026-10-15 — Ambos os graus autenticados no heartbeat recente; pendência de login de 09/10 superada nesta verificação. Sessões continuam sujeitas a expiração.
 
 - 2026-10-06 — Contrato próprio medido, fontes e atendente integrados; sessão expira apesar de ping, reentrada pelo broker validada. Ver ledger para smokes finais.
 - 2026-10-09 — Atendente refeito após o incidente de CPU: filtro de abas próprias, fechamento em todo desfecho, registro de órfãs e rejeição sem dono sem derrubar o processo. 6 abas órfãs fechadas; atendente religado às 11:05 (1º grau autenticado pela reentrada do broker, 2º pede login humano).

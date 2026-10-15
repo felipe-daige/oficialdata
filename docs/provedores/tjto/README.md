@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-09
+atualizado: 2026-10-15
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -24,7 +24,7 @@ Requerimento manual permanece não homologado: exige solicitante real, dados com
 orçamento/pagamento. Encaminhamento não cria protocolo nem determina veredito; falha estorna.
 Falência/Execuções Fiscais PJ ficam fechadas; positivo/negativa com rol ainda sem documento real.
 
-Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe. O atendente eproc só toca e sempre fecha as próprias abas desde o incidente de CPU de 09/10 ([regra](eproc.md#abas-do-atendente--incidente-de-2026-10-09)); **2º grau aguarda login humano** (`encadear --alvos tjto2`). Consulta pública não cobre segredo de justiça. **Cobertura integral não comprovada.**
+Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe. O atendente eproc só toca e sempre fecha as próprias abas desde o incidente de CPU de 09/10 ([regra](eproc.md#abas-do-atendente--incidente-de-2026-10-09)); **1º e 2º graus autenticados na verificação de 15/10/2026 às 05:51 BRT**, conforme heartbeat das 05:50:48 BRT. É um retrato da sessão, não garantia de duração; evidência no [ledger](eproc-smokes.md#2026-10-15--verificação-operacional-dos-dois-graus). Consulta pública não cobre segredo de justiça. **Cobertura integral não comprovada.**
 
 ## Documentos neste diretório
 
@@ -63,3 +63,5 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 - 2026-10-07 — Relatórios passam a incluir certidões cíveis 1º/2º (PF/PJ) e criminais 1º/2º (PF) junto aos processos eproc. TO aparece como “Completo” na legenda de processos + certidões; isso não encerra as lacunas de cobertura integral/manual/custas PJ.
 
 - 2026-10-09 — Incidente de CPU: aba TJTO presa em "carregando" no Chrome confiável (GPU process a 2 núcleos por 9 h, VPS limitada pela Hostinger) e atendente morto às 09:46. Atendente refeito (abas próprias, fechamento garantido, órfãs) e religado; 1º grau autenticado, 2º pendente de login humano. Detalhe em [eproc](eproc.md).
+
+- 2026-10-15 — Verificação somente de leitura confirmou heartbeat recente com ambos os graus autenticados; encerrada a pendência de login registrada em 09/10. Sem consulta externa ou chamada paga.

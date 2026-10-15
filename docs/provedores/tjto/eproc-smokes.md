@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-06
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, tjto, eproc, processos, govbr]
 ---
@@ -65,3 +65,12 @@ keep-alive das 11:05:50 e 11:08:00 com **1º grau autenticado** (reentrada pelo 
 Ensaio ponta a ponta em Chrome descartável (DNS do TJTO bloqueado): órfã do registro fechada na
 partida, aba alheia congelada intocada, FICHA presa em "carregando" encerrada por timeout com a aba
 fechada, SIGTERM sai com 0 e remove o `status.json`.
+
+## 2026-10-15 — Verificação operacional dos dois graus
+
+Leitura às 05:51:31 BRT de `/dados/app/private/rpa/tjto/status.json` no
+`oficialdata-rpa-1`: `ts=2026-10-15T08:50:48.629Z`,
+`graus={"1":true,"2":true}`. Heartbeat com aproximadamente 43 segundos de idade:
+ambos os graus autenticados, superando a pendência de login registrada em 09/10.
+Verificação somente de leitura, sem abrir abas, executar consulta de cliente ou chamada paga.
+Não é nova homologação de resultados nem prova de duração da sessão.
