@@ -389,3 +389,11 @@ Nenhuma regra de preço nova.
   próxima em 09/11). Achado e corrigido: a janela 09h–17h estava em UTC (`between()` antes de
   `timezone()`), então rodava 06h–13h de SP e nunca às 14h, 15h e 16h. Nada rodou fora de hora,
   porque o comando confere o expediente antes. Teste no `RenovacaoModoTest`.
+- 2026-10-15 — e2e pago dos fluxos novos (lote 947, AGIL): ligar pelos endpoints não cobra; CNDT
+  positiva (109, lote 960) e CND Estadual positiva sem validade (111, lote 961) reconsultadas,
+  seguem positivas, próxima em 16/11, um aviso "segue com apontamento" cada; CND Federal 611 (110,
+  lote 959) tentou emitir, voltou sem emissão, cobrou R$ 0,98, sem aviso, próxima em 16/11; pausa
+  da emissão testada sem custo (limite baixado na execução) com aviso "Paramos de tentar emitir".
+  Visual claro/escuro, desktop/celular: card (mesa), modal, aba, painel, e-mail e PDF sem emissão.
+  Corrigido no caminho: resumo chamava acompanhamento de "renovada" (`350c17eb`), regular que volta
+  positiva dizia "segue com apontamento", modal prometia aviso em toda tentativa (`cadadc69`).
