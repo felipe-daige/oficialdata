@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-07
+status: em-andamento
+atualizado: 2026-10-15
 owner: OficialData
 tags: [judicial, tribunal, tjmt]
 ---
@@ -15,7 +15,17 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
-Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
+**Frente MT (2026-10-15, pedido após reunião): cobertura integral, todas as justiças.**
+
+**Processos — S1 (2026-10-15):** `tjmt_processos` pela [Consulta Processual unificada](consulta-processual.md)
+— PJe 1º/2º grau, Apolo e Projudi numa busca, JSON público sem captcha. Pesquisa por CPF/CNPJ,
+monitoramento por número (`8.11`) e carteira por OAB (três grafias da origem). Liberado em janela
+de admin; abertura ao cliente e ligação da busca por OAB dependem do OK do usuário. Provas em
+[smokes](smokes.md).
+
+**Certidões — próximo (S2):** SEC (`sec.tjmt.jus.br`) — negativa PF 1º/2º grau, PJ e busca
+avançada por pedido com guia; reCAPTCHA v3 + captcha próprio; ainda não medido. Os cards
+`certidao_tjmt_civel`/`certidao_tjmt_criminal` seguem sem classe, em manutenção.
 
 ## Documentos neste diretório
 
@@ -24,16 +34,17 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Contratos, provas e contexto
 
-- Contrato específico ainda precisa ser consolidado; não criar parâmetros ou prometer cobertura com base apenas no nome do tribunal.
+- [Consulta Processual unificada](consulta-processual.md): contrato medido de processos (busca, detalhe, OAB, limites).
 - [Inventário documental completo](../tribunais/referencias.md): specs, produto, sistemas e memórias anteriores.
 
 ## Critério para encerrar a frente
 
-- [ ] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações.
-- [ ] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade.
+- [x] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações (PJe 1º/2º, Apolo, Projudi — mesmo CNJ em várias instâncias).
+- [ ] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ e OAB provados em 2026-10-15; CPF de PF pendente.
 - [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo.
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- 2026-10-15 — Consulta Processual unificada medida e integrada (`tjmt_processos`), liberada em janela de admin; achados: CNJ em várias instâncias e OAB por grafia gravada.

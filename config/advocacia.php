@@ -456,6 +456,13 @@ $fontesPublicasValidadas = [
      */
     'tjgo_projudi_processos',
     /*
+     * TJMT pela Consulta Processual unificada — 2026-10-15. Descobre por CPF/CNPJ nos dois graus
+     * (PJe, Apolo, Projudi), lê por número para o monitoramento. JSON público, sem captcha.
+     * Prova técnica em docs/provedores/tjmt/smokes.md. Vende só a admin enquanto estiver em
+     * `fontes_janela_admin`.
+     */
+    'tjmt_processos',
+    /*
      * TJDFT pela consulta pública do PJe **2.x** — 2026-09-19. Fecha a praça DF na pesquisa
      * processual, que até aqui só tinha certidão de distribuição.
      *
@@ -1557,6 +1564,8 @@ return [
             'certidao_tjms_falencia',
             'certidao_tjms_crime_militar',
             'certidao_tjms_inventarios',
+            // TJMT processos (2026-10-15): prova técnica feita; abre após a prova pelo produto.
+            'tjmt_processos',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',

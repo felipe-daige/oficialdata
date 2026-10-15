@@ -7,6 +7,8 @@ tags: [judicial, estados, planejamento]
 
 # Trabalho judicial por estado
 
+**Frente MT — 15/10/2026 (pedido após reunião): cobertura integral no Mato Grosso, todas as justiças.** Ordem: TJMT processos → TJMT certidões (SEC) → TRT23 (Anubis) → TRF1 processos → TRE-MT/TSE → fechamento. S1 em curso: [TJMT](../tjmt/README.md) pela Consulta Processual unificada (PJe, Apolo, Projudi), em janela de admin. GO segue com as pendências registradas na própria ficha.
+
 **Ampliação PDPJ — 15/10/2026: GO/TJGO.** Login humano concluído e processo público TJGO retornado por CNJ com157 movimentos. Encadeamento inclui os dois serviços; renovação de sessão e conector comercial PDPJ, descoberta documental e consulta criminal por CPF continuam pendentes. Oferta já liberada Projudi/certidões preservada. [Estado e limites](../tjgo/README.md#pdpj-autenticado--15102026).
 
 **Frente vigente — 15/10/2026: GO/TJGO.** Oferta ampliada, a pedido do usuário, com treze modalidades sob orçamento e atendimento: solicitação sem débito, cotação pela equipe e aceite versionado antes da cobrança/emissão. Seis negativas e processos existentes preservados. Não houve pagamento/emissão real nesta publicação; homologação automática das modalidades pagas continua pendente. [Contrato e limites](../tjgo/certidoes.md#atendimento-e-orcamento--15102026).
@@ -43,7 +45,7 @@ militar sem TJM próprio deve ser investigada no TJ competente; não inferir aus
 | ES — Espírito Santo | [TJES](../tjes/README.md) | [TRF2](../trf2/README.md) | [TRT17](../trt17/README.md) | [TRE-ES](../tre-es/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | GO — Goiás | [TJGO](../tjgo/README.md) | [TRF1](../trf1/README.md) | [TRT18](../trt18/README.md) | [TRE-GO](../tre-go/README.md) | Ver TJ | Processos Projudi e seis negativas liberados; carteira limitada validada; publicações por CNJ disponíveis na ficha sem cobrança adicional; originais pendentes; custas adiadas; legado/SEEU, carteira integral e descoberta de arquivados pendentes |
 | MA — Maranhão | [TJMA](../tjma/README.md) | [TRF1](../trf1/README.md) | [TRT16](../trt16/README.md) | [TRE-MA](../tre-ma/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| MT — Mato Grosso | [TJMT](../tjmt/README.md) | [TRF1](../trf1/README.md) | [TRT23](../trt23/README.md) | [TRE-MT](../tre-mt/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
+| MT — Mato Grosso | [TJMT](../tjmt/README.md) | [TRF1](../trf1/README.md) | [TRT23](../trt23/README.md) | [TRE-MT](../tre-mt/README.md) | Ver TJ | TJMT processos (Consulta Processual unificada) em janela de admin; próximos: certidões SEC, TRT23, TRF1, TRE-MT |
 | MS — Mato Grosso do Sul | [TJMS](../tjms/README.md) | [TRF3](../trf3/README.md) | [TRT24](../trt24/README.md) | [TRE-MS](../tre-ms/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | MG — Minas Gerais | [TJMG](../tjmg/README.md) | [TRF6](../trf6/README.md) | [TRT3](../trt3/README.md) | [TRE-MG](../tre-mg/README.md) | [TJMMG](../tjmmg/README.md) | Escolher após fechar ou registrar limites da frente atual |
 | PA — Pará | [TJPA](../tjpa/README.md) | [TRF1](../trf1/README.md) | [TRT8](../trt8/README.md) | [TRE-PA](../tre-pa/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |

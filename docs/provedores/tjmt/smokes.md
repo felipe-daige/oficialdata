@@ -46,3 +46,18 @@ Achados que mudaram o código no mesmo dia:
   (`20.607`); `20607MT` → 1 no Apolo (`20607/MT`); sem sobreposição. O provider consulta as três.
 
 Custo de origem: R$ 0.
+
+## 2026-10-15 — Liberação em janela de admin e prova pelo produto
+
+`tjmt_processos` liberada em `fontes_publicas_liberadas` + `fontes_janela_admin` (só admin compra);
+`config:cache` em app/scheduler/workers e workers reciclados (PID conferido). Runtime: `pronta`,
+em janela, `TribunalRouter::cobre('…8.11…')` = true, busca por OAB desligada.
+
+| Prova | Resultado |
+|---|---|
+| Lote admin #956 (CNPJ BB, tela de consulta) | concluído; Positiva, total 113.258, 60 linhas, 1.888 páginas; 60 processos gravados (grau 2) |
+| Visual #956 (claro/escuro, 1280 e 390 px) | ok, exceto "Instância": ` · ` quebrava o valor no card → trocado por travessão |
+| Lote admin #957 (mesmo alvo, após a troca) | "Instância 2º grau — PJe" correto nos dois temas, desktop e celular |
+| Monitoramento por número | aceito pelo roteador; não ativado (cobrança recorrente na conta admin) |
+
+Custo de origem R$ 0; os dois lotes caíram na cota da conta admin (R$ 0 debitado).

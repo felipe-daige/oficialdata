@@ -29,7 +29,7 @@ Implementação: `TjmtConsultaProcessualProvider` (`tjmt_consulta`) + `TjmtProce
 | número/ano de protocolo | `numeroAnoProtocolo` |
 | CPF/CNPJ da parte | `parteCpfCnpj` (só dígitos) |
 | nome da parte | `parteNome` |
-| advogado | `advogadoOAB` (só o número, sem UF) · `advogadoCPF` · `NomeOab` |
+| advogado | `advogadoOAB` (grafia gravada — ver abaixo) · `advogadoCPF` · `NomeOab` |
 | comarca | `comarca` |
 
 Sistemas (`idSistema`): 1 e 2 PJe, 5 Apolo, 9 Projudi. Apolo vem com `idGrauJurisdicao = 0` (1º grau).
