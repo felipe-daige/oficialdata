@@ -772,6 +772,10 @@ return [
         'tjgo_projudi_processos' => 'tjgo',
         'certidao_tjmt_civel' => 'tjmt',
         'certidao_tjmt_criminal' => 'tjmt',
+        'certidao_tjmt_civel_2g' => 'tjmt',
+        'certidao_tjmt_criminal_2g' => 'tjmt',
+        'certidao_tjmt_eleitoral_1g' => 'tjmt',
+        'certidao_tjmt_eleitoral_2g' => 'tjmt',
         'tjmt_processos' => 'tjmt',
         'sefaz_mg_protesto' => 'sefaz_mg',
         // IEF é autarquia do SISEMA, o mesmo sistema do SIAM — a marca é a da SEMAD, como lá.

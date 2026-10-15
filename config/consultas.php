@@ -2522,6 +2522,12 @@ return [
         'certidao_tjba_interdicao' => 'certidoes_judiciais',
         'certidao_tjba_eleitoral_2g' => 'certidoes_judiciais',
         'certidao_tjba_juizado_criminal' => 'certidoes_judiciais',
+        'certidao_tjmt_civel' => 'certidoes_judiciais',
+        'certidao_tjmt_criminal' => 'certidoes_judiciais',
+        'certidao_tjmt_civel_2g' => 'certidoes_judiciais',
+        'certidao_tjmt_criminal_2g' => 'certidoes_judiciais',
+        'certidao_tjmt_eleitoral_1g' => 'certidoes_judiciais',
+        'certidao_tjmt_eleitoral_2g' => 'certidoes_judiciais',
         'certidao_tjsp' => 'certidoes_judiciais',
         'certidao_tjsp_civel_2grau' => 'certidoes_judiciais',
         'certidao_tjsp_criminal_2grau' => 'certidoes_judiciais',
@@ -2822,6 +2828,12 @@ return [
         'certidao_tjba_interdicao' => 'Certidão de Interdição e Curatela (TJBA)',
         'certidao_tjba_eleitoral_2g' => 'Certidão Eleitoral de 2º grau (TJBA)',
         'certidao_tjba_juizado_criminal' => 'Certidão Criminal dos Juizados Especiais (TJBA)',
+        'certidao_tjmt_civel' => 'Certidão Cível de 1º Grau (TJMT)',
+        'certidao_tjmt_criminal' => 'Certidão Criminal de 1º Grau (TJMT)',
+        'certidao_tjmt_civel_2g' => 'Certidão Cível de 2º Grau (TJMT)',
+        'certidao_tjmt_criminal_2g' => 'Certidão Criminal de 2º Grau (TJMT)',
+        'certidao_tjmt_eleitoral_1g' => 'Certidão Criminal para Fins Eleitorais de 1º Grau (TJMT)',
+        'certidao_tjmt_eleitoral_2g' => 'Certidão para Fins Eleitorais de 2º Grau (TJMT)',
         // 🔴 O rótulo TEM de dizer "eproc": este card e o `certidao_tjsp_civel` ficam lado a lado no
         // grupo "Certidões judiciais", falam do mesmo tribunal e da mesma matéria, e o comprador
         // precisa das DUAS (o TJSP manda complementar uma com a outra). Enquanto se chamou
@@ -3680,6 +3692,12 @@ return [
         'certidao_tjba_interdicao' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_INTERDICAO', 1.00),
         'certidao_tjba_eleitoral_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_ELEITORAL_2G', 1.00),
         'certidao_tjba_juizado_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJBA_JUIZADO_CRIMINAL', 1.00),
+        'certidao_tjmt_civel' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMT_CIVEL', 1.00),
+        'certidao_tjmt_criminal' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMT_CRIMINAL', 1.00),
+        'certidao_tjmt_civel_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMT_CIVEL_2G', 1.00),
+        'certidao_tjmt_criminal_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMT_CRIMINAL_2G', 1.00),
+        'certidao_tjmt_eleitoral_1g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMT_ELEITORAL_1G', 1.00),
+        'certidao_tjmt_eleitoral_2g' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJMT_ELEITORAL_2G', 1.00),
         'certidao_tjsp' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP', 1.00),
         'certidao_tjsp_civel_2grau' => (float) env('CONSULTA_CREDITOS_CERTIDAO_TJSP_2GRAU', 1.00),
         // 🔴 R$ 1,00, e NÃO os R$ 2,00 das irmãs: aquele preço paga as N conferências pagas da

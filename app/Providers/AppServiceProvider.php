@@ -609,6 +609,12 @@ class AppServiceProvider extends ServiceProvider
             // TJMT — Consulta Processual unificada (PJe 1º/2º, Apolo, Projudi), busca única, JSON
             // público sem captcha (2026-10-15). Ver docs/provedores/tjmt/consulta-processual.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjmtProcessosFonte,
+            // TJMT — certidões online do SEC (2026-10-15): cível e criminal de 1º e 2º grau e as duas
+            // para fins eleitorais, PF. Ver docs/provedores/tjmt/certidoes-sec.md.
+            ...array_map(
+                fn (\App\Services\Consultas\Tjmt\SecModalidade $m) => new \App\Services\Consultas\Fontes\Advocacia\TjmtCertidaoFonte($m->tipo, $m->grau),
+                \App\Services\Consultas\Tjmt\SecModalidade::todas(),
+            ),
             new \App\Services\Consultas\Fontes\Advocacia\TjrsEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjscEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjmgEprocSegundoGrauFonte,

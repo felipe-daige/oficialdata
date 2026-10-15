@@ -201,9 +201,13 @@ vitrine para localizar caminhos próprios e reservas sem confundi-los com produt
 | `tjms_eproc_segundo_grau` | [tjms](tjms/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjms_esaj_primeiro_grau` | [tjms](tjms/catalogo-operacional.md) | `esaj` | PF, PJ |
 | `tjms_esaj_segundo_grau` | [tjms](tjms/catalogo-operacional.md) | `esaj` | PF, PJ |
-| `certidao_tjmt_civel` | [tjmt](tjmt/catalogo-operacional.md) | `sem classe` | PF |
-| `certidao_tjmt_criminal` | [tjmt](tjmt/catalogo-operacional.md) | `sem classe` | PF |
-| `tjmt_processos` | [tjmt](tjmt/catalogo-operacional.md) | `sem classe` | PF, PJ |
+| `certidao_tjmt_civel` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
+| `certidao_tjmt_criminal` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
+| `certidao_tjmt_civel_2g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
+| `certidao_tjmt_criminal_2g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
+| `certidao_tjmt_eleitoral_1g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
+| `certidao_tjmt_eleitoral_2g` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_sec` | PF |
+| `tjmt_processos` | [tjmt](tjmt/catalogo-operacional.md) | `tjmt_consulta` | PF, PJ |
 | `tjpr_projudi_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
 | `tjpr_projudi_segundo_grau` | [tjpr](tjpr/catalogo-operacional.md) | `projudi` | PF, PJ |
 | `tjpr_scmpp_primeiro_grau` | [tjpr](tjpr/catalogo-operacional.md) | `tjpr_scmpp` | fora da vitrine |

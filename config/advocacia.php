@@ -1377,6 +1377,13 @@ return [
         'certidao_tjba_interdicao' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_eleitoral_2g' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
         'certidao_tjba_juizado_criminal' => ['nome', 'rg', 'orgao_expedidor', 'nacionalidade', 'estado_civil', 'nome_mae'],
+        // TJMT (SEC, 2026-10-15): CPF + data de nascimento; o nome vem do próprio cadastro do tribunal.
+        'certidao_tjmt_civel' => ['birthdate'],
+        'certidao_tjmt_criminal' => ['birthdate'],
+        'certidao_tjmt_civel_2g' => ['birthdate'],
+        'certidao_tjmt_criminal_2g' => ['birthdate'],
+        'certidao_tjmt_eleitoral_1g' => ['birthdate'],
+        'certidao_tjmt_eleitoral_2g' => ['birthdate'],
         // TJAL — MEDIDO em 2026-09-12 pelas recusas de validação do próprio tribunal, que não
         // protocolam nada. Duas formas, como no TJSP: a mínima (cível 38, falência 40) e a
         // completa (criminal 39), que soma mãe e nascimento. Provadas com certidão na mão —
@@ -1870,6 +1877,10 @@ return [
         // institucional inteiro, PJe incluso, está fora do ar por incidente de segurança.
         'certidao_tjmt_civel' => 'estadual',
         'certidao_tjmt_criminal' => 'estadual',
+        'certidao_tjmt_civel_2g' => 'estadual',
+        'certidao_tjmt_criminal_2g' => 'estadual',
+        'certidao_tjmt_eleitoral_1g' => 'estadual',
+        'certidao_tjmt_eleitoral_2g' => 'estadual',
         'tjmt_processos' => 'estadual',
         // Assumiu o card do TJMG em 2026-09-03; mesma esfera, mesmo tribunal.
         'tjmg_pje_processos' => 'estadual',
@@ -4108,24 +4119,108 @@ return [
          * (`tribunal/tjmt/primeiro-grau-pf`, ver `docs/provedores/infosimples/README.md`), sem
          * pesquisa processual nenhuma. Nenhum smoke pago é possível enquanto durar — os três
          * ficam sem classe `Fonte` registrada até o portal voltar e o contrato puder ser medido.
-         * Atualização 2026-10-15: a pesquisa processual voltou (TjmtProcessosFonte); as certidões
-         * seguem aqui até o S2 (SEC).
+         * Atualização 2026-10-15: a pesquisa processual voltou (TjmtProcessosFonte) e as certidões
+         * online saem pelo SEC (TjmtCertidaoFonte, docs/provedores/tjmt/certidoes-sec.md).
          */
         'certidao_tjmt_civel' => [
-            'descricao' => 'Certidão CÍVEL da Justiça ESTADUAL de Mato Grosso (TJMT), 1ª instância.',
+            'descricao' => 'Certidão Cível de 1º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
+            'uf_escopo' => ['MT'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
-            'motivo_manutencao' => 'Fora de venda: o portal institucional do TJMT (PJe incluso) está fora '
-                .'do ar desde 2026-09-22 por incidente de segurança — o próprio tribunal fala em '
-                .'"medida preventiva e de contenção" e redefinição de credenciais. Sem como confirmar '
-                .'o contrato com um pedido pago enquanto o portal não voltar.',
+            'especificidades' => [[
+                'rotulo' => 'Andamento, como réu',
+                'peso' => 4,
+                'leitura' => 'Só processos cíveis em andamento em que a pessoa é ré: arquivados e ações em que ela é autora não entram.',
+                'complemento' => 'tjmt_processos',
+                'texto' => 'A busca do TJMT de 1º grau cobre só processos cíveis EM ANDAMENTO em que a pessoa é RÉ (Justiça Comum e Juizados). Arquivados e ações em que ela é autora não entram. Se constarem processos, o TJMT não emite a certidão online e pede um pedido pago na Central de Distribuição.',
+            ], [
+                'rotulo' => 'Pede o nascimento',
+                'peso' => 3,
+                'texto' => 'O TJMT só emite para pessoa física com CPF e data de nascimento, que ele confere no próprio cadastro antes de emitir. Sem a data no cadastro do alvo a consulta não é oferecida.',
+            ]],
         ],
         'certidao_tjmt_criminal' => [
-            'descricao' => 'Certidão CRIMINAL da Justiça ESTADUAL de Mato Grosso (TJMT), 1ª instância.',
+            'descricao' => 'Certidão Criminal de 1º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
+            'uf_escopo' => ['MT'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
             'tipos_pessoa' => ['PF'],
-            'motivo_manutencao' => 'Fora de venda: o portal institucional do TJMT (PJe incluso) está fora '
-                .'do ar desde 2026-09-22 por incidente de segurança — o próprio tribunal fala em '
-                .'"medida preventiva e de contenção" e redefinição de credenciais. Sem como confirmar '
-                .'o contrato com um pedido pago enquanto o portal não voltar.',
+            'especificidades' => [[
+                'rotulo' => 'Andamento, como réu',
+                'peso' => 4,
+                'leitura' => 'Só processos criminais em andamento em que a pessoa é ré: arquivados não entram.',
+                'complemento' => 'tjmt_processos',
+                'texto' => 'A busca do TJMT de 1º grau cobre só processos criminais EM ANDAMENTO em que a pessoa é RÉ, incluindo a Justiça Militar. Arquivados não entram. Se constarem processos, o TJMT não emite a certidão online e pede um pedido pago na Central de Distribuição.',
+            ], [
+                'rotulo' => 'Pede o nascimento',
+                'peso' => 3,
+                'texto' => 'O TJMT só emite para pessoa física com CPF e data de nascimento, que ele confere no próprio cadastro antes de emitir. Sem a data no cadastro do alvo a consulta não é oferecida.',
+            ]],
+        ],
+        'certidao_tjmt_civel_2g' => [
+            'descricao' => 'Certidão Cível de 2º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
+            'uf_escopo' => ['MT'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => '20 anos, autor e réu',
+                'peso' => 4,
+                'leitura' => 'Só o 2º grau do TJMT, nos últimos 20 anos.',
+                'complemento' => 'certidao_tjmt_civel',
+                'texto' => 'Cobre o 2º grau do TJMT (feitos originários e recursos), com a pessoa como autora ou ré, nos últimos 20 anos. Se constarem processos, o TJMT informa e não emite a negativa online: o resultado sai Positiva, sem documento.',
+            ], [
+                'rotulo' => 'Pede o nascimento',
+                'peso' => 3,
+                'texto' => 'O TJMT só emite para pessoa física com CPF e data de nascimento, que ele confere no próprio cadastro antes de emitir. Sem a data no cadastro do alvo a consulta não é oferecida.',
+            ]],
+        ],
+        'certidao_tjmt_criminal_2g' => [
+            'descricao' => 'Certidão Criminal de 2º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
+            'uf_escopo' => ['MT'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => '20 anos, autor e réu',
+                'peso' => 4,
+                'leitura' => 'Só o 2º grau do TJMT, nos últimos 20 anos.',
+                'complemento' => 'certidao_tjmt_criminal',
+                'texto' => 'Cobre o 2º grau do TJMT (feitos originários e recursos), com a pessoa como autora ou ré, nos últimos 20 anos. Se constarem processos, o TJMT informa e não emite a negativa online: o resultado sai Positiva, sem documento.',
+            ], [
+                'rotulo' => 'Pede o nascimento',
+                'peso' => 3,
+                'texto' => 'O TJMT só emite para pessoa física com CPF e data de nascimento, que ele confere no próprio cadastro antes de emitir. Sem a data no cadastro do alvo a consulta não é oferecida.',
+            ]],
+        ],
+        'certidao_tjmt_eleitoral_1g' => [
+            'descricao' => 'Certidão Criminal de 1º grau para fins eleitorais do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
+            'uf_escopo' => ['MT'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Ativos e arquivados',
+                'peso' => 4,
+                'leitura' => 'Certidão para fins eleitorais: só as classes criminais que o TRE selecionou.',
+                'texto' => 'Certidão para fins eleitorais: processos criminais EM ANDAMENTO e ARQUIVADOS em que a pessoa é ré, nas classes que o TRE selecionou. Ao contrário das outras, o TJMT emite também a POSITIVA, com a lista dos processos.',
+            ], [
+                'rotulo' => 'Pede o nascimento',
+                'peso' => 3,
+                'texto' => 'O TJMT só emite para pessoa física com CPF e data de nascimento, que ele confere no próprio cadastro antes de emitir. Sem a data no cadastro do alvo a consulta não é oferecida.',
+            ]],
+        ],
+        'certidao_tjmt_eleitoral_2g' => [
+            'descricao' => 'Certidão para fins eleitorais de 2º grau do TJMT, emitida na hora pelo SEC, com o PDF oficial.',
+            'uf_escopo' => ['MT'],
+            'uf_escopo_aviso' => 'A certidão cobre os processos distribuídos em Mato Grosso — vale para pessoa de qualquer estado.',
+            'tipos_pessoa' => ['PF'],
+            'especificidades' => [[
+                'rotulo' => 'Lei da Ficha Limpa',
+                'peso' => 4,
+                'leitura' => 'Certidão para fins eleitorais (LC 64/1990): não é uma certidão criminal geral.',
+                'texto' => 'Certidão de 2º grau para os fins da Lei Complementar 64/1990 (Ficha Limpa): feitos criminais na instância. Não é uma certidão criminal geral.',
+            ], [
+                'rotulo' => 'Pede o nascimento',
+                'peso' => 3,
+                'texto' => 'O TJMT só emite para pessoa física com CPF e data de nascimento, que ele confere no próprio cadastro antes de emitir. Sem a data no cadastro do alvo a consulta não é oferecida.',
+            ]],
         ],
         'tjmt_processos' => [
             'descricao' => 'Processos em que o consultado é parte no TJMT — PJe (1º e 2º grau), Apolo e Projudi.',
@@ -6105,6 +6200,12 @@ return [
         'certidao_tjba_interdicao' => 1.00,
         'certidao_tjba_eleitoral_2g' => 1.00,
         'certidao_tjba_juizado_criminal' => 1.00,
+        'certidao_tjmt_civel' => 1.00,
+        'certidao_tjmt_criminal' => 1.00,
+        'certidao_tjmt_civel_2g' => 1.00,
+        'certidao_tjmt_criminal_2g' => 1.00,
+        'certidao_tjmt_eleitoral_1g' => 1.00,
+        'certidao_tjmt_eleitoral_2g' => 1.00,
         // R$ 1,00: origem gratuita, síncrona e sem captcha — o ciclo do TJDFT custa R$ 0,00.
         'certidao_tjdft_civel' => 1.00,
         'certidao_tjdft_falencia' => 1.00,
@@ -6465,6 +6566,13 @@ return [
         'certidao_tjba_interdicao' => 0.00,
         'certidao_tjba_eleitoral_2g' => 0.00,
         'certidao_tjba_juizado_criminal' => 0.00,
+        // TJMT (SEC): origem grátis; um token reCAPTCHA v3 por emissão.
+        'certidao_tjmt_civel' => 0.01,
+        'certidao_tjmt_criminal' => 0.01,
+        'certidao_tjmt_civel_2g' => 0.01,
+        'certidao_tjmt_criminal_2g' => 0.01,
+        'certidao_tjmt_eleitoral_1g' => 0.01,
+        'certidao_tjmt_eleitoral_2g' => 0.01,
         // Medido em 2026-09-15: 3 requisições HTTP, nenhum captcha, nenhum provedor pago.
         'certidao_tjdft_civel' => 0.00,
         'certidao_tjdft_falencia' => 0.00,
@@ -8235,6 +8343,12 @@ return [
         'certidao_tjba_interdicao' => 'ba bahia salvador interdicao curatela capacidade civil certidao tjba',
         'certidao_tjba_eleitoral_2g' => 'ba bahia salvador eleitoral segundo grau certidao distribuicao tjba',
         'certidao_tjba_juizado_criminal' => 'ba bahia salvador juizado especial criminal jecrim certidao tjba',
+        'certidao_tjmt_civel' => 'mt mato grosso cuiaba civel primeiro grau certidao distribuicao nada consta sec tjmt',
+        'certidao_tjmt_criminal' => 'mt mato grosso cuiaba criminal primeiro grau certidao distribuicao nada consta sec tjmt',
+        'certidao_tjmt_civel_2g' => 'mt mato grosso cuiaba civel segundo grau certidao distribuicao nada consta sec tjmt',
+        'certidao_tjmt_criminal_2g' => 'mt mato grosso cuiaba criminal segundo grau certidao distribuicao nada consta sec tjmt',
+        'certidao_tjmt_eleitoral_1g' => 'mt mato grosso cuiaba eleitoral criminal primeiro grau ficha limpa certidao distribuicao nada consta sec tjmt',
+        'certidao_tjmt_eleitoral_2g' => 'mt mato grosso cuiaba eleitoral segundo grau ficha limpa certidao distribuicao nada consta sec tjmt',
         'certidao_tjrj_falencia' => 'rj rio de janeiro capital falencia concordata recuperacao judicial certidao distribuicao cje licitacao',
         'certidao_tjrj_criminal' => 'rj rio de janeiro capital criminal crime juri violencia domestica certidao distribuicao cje antecedentes',
         'certidao_tjrj_fazendaria' => 'rj rio de janeiro capital fazendaria fazenda publica divida ativa execucao fiscal certidao distribuicao cje',
@@ -8271,7 +8385,7 @@ return [
             // funciona". Não entrega — aquela é do **SAJ** e esta é do **eproc**, dois acervos que
             // não se enxergam e que o próprio TJSP manda somar desde 31/03/2025. As duas ficam lado
             // a lado de propósito, e o card diz por que (ver `especificidades`).
-            'fontes' => [...array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES), 'certidao_tjgo_civel_1g_pf', 'certidao_tjgo_criminal_1g_pf', 'certidao_tjgo_civel_2g_pf', 'certidao_tjgo_criminal_2g_pf', 'certidao_tjgo_civel_2g_pj', 'certidao_tjgo_criminal_2g_pj', 'certidao_tjto_civel_1g', 'certidao_tjto_criminal_1g', 'certidao_tjto_falencia_1g', 'certidao_tjto_execucao_fiscal_1g', 'certidao_tjto_geral_1g', 'certidao_tjto_tutela_curatela_1g', 'certidao_tjto_civel_2g', 'certidao_tjto_criminal_2g', 'certidao_tjto_geral_2g', 'certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal'],
+            'fontes' => [...array_keys(\App\Services\Consultas\Tjgo\CertidoesAssistidas::MODALIDADES), 'certidao_tjgo_civel_1g_pf', 'certidao_tjgo_criminal_1g_pf', 'certidao_tjgo_civel_2g_pf', 'certidao_tjgo_criminal_2g_pf', 'certidao_tjgo_civel_2g_pj', 'certidao_tjgo_criminal_2g_pj', 'certidao_tjto_civel_1g', 'certidao_tjto_criminal_1g', 'certidao_tjto_falencia_1g', 'certidao_tjto_execucao_fiscal_1g', 'certidao_tjto_geral_1g', 'certidao_tjto_tutela_curatela_1g', 'certidao_tjto_civel_2g', 'certidao_tjto_criminal_2g', 'certidao_tjto_geral_2g', 'certidao_stj', 'certidao_trf', 'certidao_trf_criminal', 'certidao_trf_eleitoral', 'ceat_trt', 'ceat_trt_digital', 'certidao_mpt', 'certidao_mpf', 'certidao_tjms', 'certidao_tjms_criminal', 'certidao_tjms_falencia', 'certidao_tjms_crime_militar', 'certidao_tjms_inventarios', 'certidao_tjal_civel', 'certidao_tjal_criminal', 'certidao_tjal_falencia', 'certidao_tjrs_civel', 'certidao_tjrs_falencia', 'certidao_tjrs_familia', 'certidao_tjrs_orfanologica', 'certidao_tjrs_insolvencia', 'certidao_tjrs_execucao_patrimonial', 'certidao_tjrs_execucao_fiscal', 'certidao_tjrs_folha_corrida', 'certidao_tjrs_criminal', 'certidao_tjrs_inelegibilidade_criminal', 'certidao_tjrs_inelegibilidade_civel', 'certidao_tjdft_civel', 'certidao_tjdft_falencia', 'certidao_tjdft_criminal', 'certidao_tjdft_especial', 'certidao_trf3', 'certidao_trf3_criminal', 'certidao_trf3_eleitoral', 'certidao_tjrj_civel', 'certidao_tjrj_falencia', 'certidao_tjrj_criminal', 'certidao_tjrj_fazendaria', 'certidao_tjsc', 'certidao_tjsp', 'certidao_tjsp_falencias', 'certidao_tjsp_inventarios', 'certidao_tjsp_civel', 'certidao_tjsp_criminal', 'certidao_tjsp_execucao_penal', 'certidao_tjsp_civel_2grau', 'certidao_tjsp_criminal_2grau', 'certidao_tjsp_criminal_eproc', 'certidao_mpsp_civel', 'certidao_mpsp_criminal', 'certidao_trf6_civel', 'certidao_trf6_criminal', 'certidao_trf6_eleitoral', 'certidao_tjmg_civel', 'certidao_tjmg_criminal', 'certidao_tjba_civel', 'certidao_tjba_falencia', 'certidao_tjba_criminal', 'certidao_tjba_criminal_2g', 'certidao_tjba_juizado_civel', 'certidao_tjba_inventario', 'certidao_tjba_interdicao', 'certidao_tjba_eleitoral_2g', 'certidao_tjba_juizado_criminal', 'certidao_tjmt_civel', 'certidao_tjmt_criminal', 'certidao_tjmt_civel_2g', 'certidao_tjmt_criminal_2g', 'certidao_tjmt_eleitoral_1g', 'certidao_tjmt_eleitoral_2g'],
         ],
         'integridade' => [
             'label' => 'Integridade e sanções',
