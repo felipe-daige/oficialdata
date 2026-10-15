@@ -110,7 +110,7 @@ it('troca o atalho de tokens por upgrade no marketplace para o Gratuito', functi
 
     $this->actingAs($owner)->get('/app/apis')
         ->assertOk()
-        ->assertSee('API no Pro', false)
+        ->assertSee('Acesse por assinatura ou saldo pré-pago', false)
         ->assertDontSee('Meus tokens', false);
 
     [$pago] = donoDaConta();
