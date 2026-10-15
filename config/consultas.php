@@ -1012,6 +1012,22 @@ return [
             'busca_por_oab' => (bool) env('TJMT_CONSULTA_BUSCA_POR_OAB', true),
         ],
 
+        /*
+         * TJMT — certidões online do SEC (seis modalidades PF, grátis), 2026-10-15. HTTP direto +
+         * reCAPTCHA v3. Contrato: docs/provedores/tjmt/certidoes-sec.md.
+         */
+        'tjmt_sec' => [
+            'habilitado' => (bool) env('TJMT_SEC_HABILITADO', true),
+            'api' => env('TJMT_SEC_API', 'https://sec-api.tjmt.jus.br'),
+            'sec2' => env('TJMT_SEC_SEC2', 'https://hellsgate.tjmt.jus.br/sec2gestao'),
+            'origem' => env('TJMT_SEC_ORIGEM', 'https://sec.tjmt.jus.br'),
+            'recaptcha_chave' => env('TJMT_SEC_RECAPTCHA', '6LcMi8woAAAAAAugqjQJZj_kvD50tTkHK2YNH3-U'),
+            'timeout' => (int) env('TJMT_SEC_TIMEOUT', 90),
+            'user_agent' => env('TJMT_SEC_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+            // Um token reCAPTCHA v3 (CapSolver) por emissão (~US$ 0,001).
+            'custo_captcha' => (float) env('TJMT_SEC_CUSTO_CAPTCHA', 0.01),
+        ],
+
         'projudi_tjgo' => [
             // Ficha pública por CNJ completo, medida sem captcha/proxy em 08/10/2026.
             'numero_direto' => filter_var(env('PROJUDI_TJGO_NUMERO_DIRETO', true), FILTER_VALIDATE_BOOL),
