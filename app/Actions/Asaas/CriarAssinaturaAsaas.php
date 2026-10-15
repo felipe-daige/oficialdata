@@ -49,15 +49,48 @@ class CriarAssinaturaAsaas
             throw new RuntimeException('Plano sem preço para este ciclo.');
         }
 
-        $assinatura = $this->client->criarAssinatura([
-            'customer' => $this->clientes->garantir($user, $documento),
-            'billingType' => 'UNDEFINED',
+        return $this->abrir($user, $documento, [
             'value' => round($centavos / 100, 2),
-            'nextDueDate' => Carbon::now('America/Sao_Paulo')->addDays(self::DIAS_PRIMEIRO_VENCIMENTO)->toDateString(),
             'cycle' => $ciclo === 'anual' ? 'YEARLY' : 'MONTHLY',
             'description' => "OficialData {$plan->nome} ({$ciclo})",
             'externalReference' => ReferenciaAssinatura::montar($user->id, $plan->codigo, $ciclo),
-        ]);
+        ], self::DIAS_PRIMEIRO_VENCIMENTO);
+    }
+
+    /**
+     * Oferta exclusiva (preço negociado em `config/ofertas.php`), aberta pelo admin: a fatura vai ao
+     * cliente por fora. O pagamento assina o `personalizado` com as condições do perfil
+     * ({@see ProcessarCobrancaAsaas}). Vencimento mais folgado, porque a fatura viaja por e-mail ou
+     * WhatsApp antes de ser paga.
+     *
+     * @return array{invoice_url: string, asaas_subscription_id: string}
+     */
+    public function oferta(User $user, string $chave, int $diasVencimento = 7): array
+    {
+        $perfil = config('ofertas.'.$chave);
+        if (! is_array($perfil) || (float) ($perfil['mensalidade'] ?? 0) <= 0) {
+            throw new RuntimeException("Oferta desconhecida ou sem mensalidade: {$chave}.");
+        }
+
+        return $this->abrir($user, null, [
+            'value' => round((float) $perfil['mensalidade'], 2),
+            'cycle' => 'MONTHLY',
+            'description' => 'OficialData '.($perfil['rotulo'] ?? $chave).' (mensal)',
+            'externalReference' => ReferenciaAssinatura::montarOferta($user->id, $chave),
+        ], $diasVencimento);
+    }
+
+    /**
+     * @param  array<string, mixed>  $dados
+     * @return array{invoice_url: string, asaas_subscription_id: string}
+     */
+    private function abrir(User $user, ?string $documento, array $dados, int $diasVencimento): array
+    {
+        $assinatura = $this->client->criarAssinatura([
+            'customer' => $this->clientes->garantir($user, $documento),
+            'billingType' => 'UNDEFINED',
+            'nextDueDate' => Carbon::now('America/Sao_Paulo')->addDays($diasVencimento)->toDateString(),
+        ] + $dados);
 
         $id = (string) ($assinatura['id'] ?? '');
         $fatura = $id !== '' ? ($this->client->cobrancasDaAssinatura($id)[0]['invoiceUrl'] ?? null) : null;

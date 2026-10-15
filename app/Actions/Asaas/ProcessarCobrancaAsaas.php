@@ -12,6 +12,7 @@ use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ReferenciaAssinatura;
 use App\Services\MercadoPago\MercadoPagoClient;
 use App\Services\Subscription\ConcederSaldoService;
+use App\Support\Consultas\AcordoComercial;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -143,7 +144,7 @@ class ProcessarCobrancaAsaas
      * (UNIQUE user_id), a proration do ciclo em curso fica marcada para a concessão, e a cobrança
      * antiga (Asaas ou Mercado Pago) sai depois do commit.
      *
-     * @param  array{user_id: int, plano: string, ciclo: string}  $pedido
+     * @param  array{user_id: int, plano: string, ciclo: string, oferta?: ?string}  $pedido
      * @param  array<string, mixed>  $cobranca
      * @return array{0: AccountSubscription, 1: ?string, 2: ?string}|null
      */
@@ -151,7 +152,11 @@ class ProcessarCobrancaAsaas
     {
         $user = User::find($pedido['user_id']);
         $plan = SubscriptionPlan::where('codigo', $pedido['plano'])->first();
-        $centavos = $plan?->precoCentavos($pedido['ciclo']);
+        // Oferta exclusiva: o preço é o do perfil negociado, não o do catálogo.
+        $perfil = ($pedido['oferta'] ?? null) !== null ? config('ofertas.'.$pedido['oferta']) : null;
+        $centavos = ($pedido['oferta'] ?? null) !== null
+            ? (is_array($perfil) ? (int) round(((float) $perfil['mensalidade']) * 100) : null)
+            : $plan?->precoCentavos($pedido['ciclo']);
 
         if ($user === null || $plan === null || (int) round(((float) ($cobranca['value'] ?? 0)) * 100) !== $centavos) {
             Log::error('Cobrança paga de assinatura Asaas NÃO vinculada: conta, plano ou valor não confere', [
@@ -170,9 +175,25 @@ class ProcessarCobrancaAsaas
         $fracao = $viva ? $atual->fracaoCicloRestante() : 0.0;
 
         $asaasAntiga = $atual?->asaas_subscription_id !== $assinaturaId ? $atual?->asaas_subscription_id : null;
+
+        // Oferta: as condições do perfil por cima do acordo que já existia (exceções por fonte
+        // negociadas ficam), sem prazo — o pagamento encerra o piloto. Mesma regra do link do MP.
+        $acordo = [];
+        if (is_array($perfil)) {
+            $condicoes = AcordoComercial::condicoesDaOferta($pedido['oferta']);
+            $anterior = $atual?->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO ? ($atual->acordo_personalizado ?? []) : [];
+            $acordo = ['acordo_personalizado' => array_replace($anterior, $condicoes, [
+                'beneficios' => array_replace($anterior['beneficios'] ?? [], $condicoes['beneficios'] ?? []),
+                'fontes' => array_replace($anterior['fontes'] ?? [], $condicoes['fontes'] ?? []),
+                'mensalidade_centavos' => $centavos,
+                'duracao_meses' => null,
+                'termina_em' => null,
+                'cobranca' => 'asaas',
+            ])];
+        }
         $preapprovalAntigo = $atual?->mp_preapproval_id;
 
-        $sub = AccountSubscription::updateOrCreate(['user_id' => $user->id], [
+        $sub = AccountSubscription::updateOrCreate(['user_id' => $user->id], $acordo + [
             'subscription_plan_id' => $plan->id,
             'saldo_mensal_contratado' => $mesmoContrato ? $atual->saldoMensalDevido() : (float) $plan->creditos_inclusos,
             'status' => AccountSubscription::STATUS_PENDENTE,

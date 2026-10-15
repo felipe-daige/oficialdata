@@ -24,7 +24,8 @@ class ClienteAsaas
 
         $cliente = $this->client->clientePorDocumento($doc)
             ?? $this->client->criarCliente([
-                'name' => $user->name,
+                // Pagador PJ aparece no boleto pelo nome da empresa, não pelo de quem clicou.
+                'name' => Documento::ehCnpj($doc) && $user->empresa ? $user->empresa : $user->name,
                 'cpfCnpj' => $doc,
                 'email' => $user->email,
                 'externalReference' => 'user:'.$user->id,

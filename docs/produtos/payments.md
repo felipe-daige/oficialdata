@@ -187,6 +187,8 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-15 — Oferta exclusiva pelo Asaas (`asaas:oferta-exclusiva`): a 1ª fatura paga assina o `personalizado` com o perfil de `config/ofertas.php`, como o link do MP fazia. Brasil Salomão: fatura de R$ 699 emitida (vence 22/10). 1º depósito real (José, Pix R$ 50) creditado pelo webhook em 30 s.
+
 - 2026-10-15 — Depósito avulso pelo Asaas (`CriarDepositoAsaas`/`ProcessarDepositoAsaas`, QR Pix na tela + página com boleto/cartão), estorno compartilhado com o MP (`EstornoCompra`), gateway por `comercial_parametros.gateway_recebimento` e conciliação dos depósitos. Virado para `asaas` em produção; webhook cadastrado; assinatura do José vinculada. 40 testes Asaas + 99 MP verdes; telas revisadas claro/escuro, desktop/celular. Falta a prova paga.
 
 - 2026-10-15 — Fase 1 da migração para o Asaas: assinatura com boleto/Pix/cartão (`CriarAssinaturaAsaas`, `ProcessarCobrancaAsaas`, webhook `/api/asaas/webhook`, conciliação diária, cancelamento). Plano só muda com a 1ª cobrança paga; troca com proration; colunas `account_subscriptions.asaas_subscription_id` e `mercado_pago_payments.gateway` (ALTER em prod). `AssinaturaAsaasTest` (17 testes) + suítes MP/Asaas verdes; sandbox medido. Checkout desligado até o webhook de produção e a prova paga.

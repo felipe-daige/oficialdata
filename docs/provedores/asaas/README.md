@@ -104,8 +104,13 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
 - [ ] Prova paga ponta a ponta: um depósito Pix real (pago pelo dono) e a 1ª assinatura nova.
 - [ ] Recarga automática (por tempo e por saldo) segue no Mercado Pago: cartão tokenizado no Asaas
   exige liberação do gerente. Ninguém usa (0 linhas em `recarga_automaticas`).
-- [ ] Oferta exclusiva (preço negociado) segue no link do Mercado Pago; no Asaas exigiria assinatura
-  com valor próprio, criada pelo admin.
+- [x] Oferta exclusiva no Asaas: `php artisan asaas:oferta-exclusiva {user} {oferta} [--dias=7]
+  [--aplicar]` abre a assinatura no valor do perfil (`config/ofertas.php`) com `externalReference`
+  `user:{id}|oferta:{chave}|ciclo:mensal`; a 1ª fatura paga assina o `personalizado` com as condições
+  do perfil, mantém as exceções por fonte e zera o prazo do piloto (`cobranca: asaas`). 1ª =
+  Brasil Salomão (conta 553): `sub_xlfpfledk71ms5eu`, fatura `https://www.asaas.com/i/tul51ooqfnxauoz5`,
+  R$ 699, vence 2026-10-22. O link antigo do MP (`e448c1…`) segue mapeado em
+  `services.mercadopago.ofertas_exclusivas` até um `config:cache` seguro; mandar só o do Asaas.
 - [ ] Site cadastrado na conta para usar `callback.successUrl` (volta automática após pagar).
 
 ## Endpoints usados (`App\Services\Asaas\AsaasClient`)
