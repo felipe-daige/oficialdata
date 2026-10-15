@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-15
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
@@ -123,6 +123,8 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
    `/app/consultas`.
 
 ## Log
+
+- 2026-10-15 — Abas Buscar ou adicionar / Colar lista sobem para entre o título e o campo (estavam abaixo do painel que trocam), como controle segmentado; no celular, duas metades iguais. Revisado no Chrome headless em 1440/390 px, claro/escuro, nos dois modos.
 
 - 2026-10-11 — Substituído o grupo Saldo/Histórico/Monitoramento por “Suas consultas” no topo compartilhado e retirada a leitura de saldo sem uso em Alvos. Blade/layout real com dados sintéticos revisados em Chromium nos dois temas, 1440/390/320 px, incluindo contraste/hover/foco/alternância; topo sem overflow. Preview do layout compartilhado mantém overflow em 320 px mesmo ocultando o topo. Teste de renderização HTTP e Pint aprovados, sem consultas externas.
 
