@@ -10,6 +10,7 @@
 @endphp
 
 <div id="relatorios-container"
+     data-passo-atual="1"
      data-estado-escopo="{{ auth()->id() }}:{{ $atorRelatorios?->id }}"
      data-precos-bens='@json($bensPrecosUf ?? [])'
      data-liberado="{{ $liberado ? '1' : '0' }}"
@@ -20,16 +21,16 @@
      data-finalidade-min="{{ $finalidadeMin }}"
      data-inquilino-finalidade="{{ $inquilinoFinalidade ?? '' }}">
     <div class="rel-wrap">
-        <header class="rel-hero">
+        <header class="rel-hero" data-rel-inicial>
             <div class="rel-hero__conteudo">
-                <h1 class="rel-titulo">Relatórios</h1>
-                <p class="rel-sub">Escolha uma análise ou acesse os PDFs que você já gerou.</p>
+                <h1 class="rel-titulo" id="rel-modelos-titulo">Qual relatório você precisa?</h1>
             </div>
-            @if($liberado)<a class="rel-btn rel-btn--secundario" href="{{ route('app.relatorios.historico') }}" data-link data-rel-inicial>Seus relatórios →</a>@endif
+            @if($liberado)<a class="rel-historico-link" href="{{ route('app.relatorios.historico') }}" data-link>Seus relatórios <span aria-hidden="true">→</span></a>@endif
         </header>
 
         @if($liberado)
         <nav class="rel-navegacao" aria-label="Etapas do relatório">
+            <span class="rel-navegacao__contagem" id="rel-etapa-contagem">Etapa 1 de 5</span>
             <ol>
                 <li><button type="button" data-rel-passo="1" aria-current="step"><span>1</span>Relatório</button></li>
                 <li><button type="button" data-rel-passo="2" disabled><span>2</span>Alvo</button></li>
@@ -41,7 +42,6 @@
         </nav>
         @endif
         <section aria-labelledby="rel-modelos-titulo" class="rel-modelos" id="rel-modelos">
-            <div class="rel-secao-topo"><div><h2 id="rel-modelos-titulo">Escolha seu relatório</h2></div></div>
             <div class="rel-cards">
                 <section class="rel-card rel-produto rel-card--essencial" aria-labelledby="rel-essencial-titulo">
 
@@ -123,10 +123,13 @@
                     <div class="rel-col">
                         <div class="rel-campo" hidden><label for="rel-tipo">Relatório</label><select id="rel-tipo"><option value="essencial">Essencial</option>@if($completoLiberado ?? false)<option value="completo">Completo</option>@endif @if($bensLiberado ?? false)<option value="bens">Busca de bens</option>@endif @if($inquilinoLiberado ?? false)<option value="inquilino">Inquilino</option>@endif</select></div>
                         <div id="rel-alvo-etapa" class="rel-col">
-                            <div class="rel-passo"><span class="rel-passo__numero" aria-hidden="true">02</span><div><h3>Quem você quer consultar?</h3><p>Digite o documento, o nome ou a razão social.</p></div></div>
+                            <div class="rel-passo rel-busca-titulo"><div><h3>Quem você quer consultar?</h3></div></div>
                         <div class="rel-campo">
-                            <label for="rel-documento">Buscar ou adicionar ao acervo</label>
-                            <input id="rel-documento" name="documento" inputmode="text" autocomplete="off" spellcheck="false" maxlength="100" placeholder="CPF, CNPJ, nome ou razão social" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rel-sugestoes-lista" aria-describedby="rel-documento-ajuda" required>
+                            <label for="rel-documento">Nome, CPF ou CNPJ</label>
+                            <div class="rel-busca-campo">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
+                                <input id="rel-documento" name="documento" inputmode="text" autocomplete="off" spellcheck="false" maxlength="100" placeholder="Digite para buscar" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="rel-sugestoes-lista" aria-describedby="rel-documento-ajuda" required>
+                            </div>
                         </div>
                         <div id="rel-sugestoes" hidden>
                             <div id="rel-sugestoes-conteudo"></div>
@@ -413,6 +416,8 @@
     var relatorioEscolhido = false;
     var continuar = porId('rel-continuar');
     function atualizarNavegacao() {
+        raiz.dataset.passoAtual = String(passoAtual);
+        porId('rel-etapa-contagem').textContent = 'Etapa ' + passoAtual + ' de 5';
         raiz.querySelectorAll('[data-rel-inicial]').forEach(function (el) { mostrar(el, passoAtual === 1); });
         var alvoPronto = !!documentoOrcado && documentoOrcado === digitos(doc.value);
         continuar.disabled = !alvoPronto;
@@ -437,6 +442,7 @@
         modoRelatorio = passo >= 4 ? 'pedido' : 'novo';
         mostrar(porId('rel-imovel-pedido'), false);
         passoAtual = passo;
+        mostrar(raiz.querySelector('.rel-navegacao'), true);
         mostrar(porId('rel-modelos'), passo === 1);
         mostrar(raiz.querySelector('.rel-como'), passo === 1);
         mostrar(porId('rel-pedido'), passo === 2 || passo === 3);
@@ -447,10 +453,17 @@
         setErro(''); atualizarNavegacao();
         if (focar === false) return;
         if (passo === 3) atualizarCobertura();
-        var destino = passo === 1 ? porId('rel-modelos-titulo') : passo === 2 ? doc : passo === 3 ? etapa2.querySelector('h3') : porId('rel-andamento-titulo');
-        destino.setAttribute('tabindex', passo === 2 ? '0' : '-1');
+        var buscaComTeclado = passo === 2 && !window.matchMedia('(max-width: 640px), (pointer: coarse)').matches;
+        var destino = passo === 1 ? porId('rel-modelos-titulo') : passo === 2 ? (buscaComTeclado ? doc : porId('rel-alvo-etapa').querySelector('h3')) : passo === 3 ? etapa2.querySelector('h3') : porId('rel-andamento-titulo');
+        destino.setAttribute('tabindex', buscaComTeclado ? '0' : '-1');
         destino.focus({ preventScroll: true });
-        raiz.querySelector('.rel-navegacao').scrollIntoView({ behavior: 'instant', block: 'start' });
+        var topoVisivel = 0;
+        document.querySelectorAll('.topbar, .mobile-auth-topbar').forEach(function (el) {
+            if (el.getClientRects().length) topoVisivel = Math.max(topoVisivel, el.getBoundingClientRect().bottom);
+        });
+        var ancora = passo === 1 ? porId('rel-modelos-titulo') : raiz.querySelector('.rel-navegacao');
+        ancora.style.scrollMarginTop = Math.max(0, topoVisivel) + 12 + 'px';
+        ancora.scrollIntoView({ behavior: 'instant', block: 'start' });
     }
     continuar.addEventListener('click', function () { irParaPasso(3); });
     raiz.querySelectorAll('[data-rel-voltar], [data-rel-passo]').forEach(function (b) {
@@ -1373,6 +1386,7 @@
     raiz.addEventListener('click', function () { queueMicrotask(salvarEstado); });
     raiz.addEventListener('relatorios:imovel', function (ev) {
         modoRelatorio = ev.detail.aberto ? 'imovel' : 'novo';
+        mostrar(raiz.querySelector('.rel-navegacao'), !ev.detail.aberto);
         if (!ev.detail.aberto) irParaPasso(1);
         salvarEstado();
     });

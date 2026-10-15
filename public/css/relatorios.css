@@ -301,6 +301,45 @@
     .rel-historico-filtro-acoes .rel-btn { flex: 1; }
 }
 
+/* Entrada orientada pela escolha do relatório; busca em destaque na etapa seguinte. */
+.rel-historico-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 0; color: var(--ui-text-muted); font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.rel-historico-link:hover { color: var(--ui-tint-action-text); text-decoration: underline; text-underline-offset: 3px; }
+.rel-historico-link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 3px; border-radius: 4px; }
+#relatorios-container .rel-navegacao { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.rel-navegacao__contagem { color: var(--ui-text-muted); font-size: 14px; white-space: nowrap; }
+#relatorios-container .rel-navegacao ol { display: flex; flex-wrap: wrap; gap: 6px; }
+#relatorios-container .rel-navegacao li { flex: 0 0 auto; }
+#relatorios-container .rel-navegacao button { min-height: 44px; padding: 8px 12px; border-color: transparent; background: transparent; border-radius: 999px; font-size: 14px; flex-direction: row; }
+#relatorios-container .rel-navegacao button[aria-current="step"] { background: var(--ui-tint-action-bg); border-color: var(--ui-tint-action-border); }
+#rel-resumo-escolhas { flex-basis: 100%; }
+#relatorios-container[data-passo-atual="1"] #rel-resumo-escolhas { display: none; }
+#relatorios-container[data-passo-atual="2"] #rel-pedido { max-width: 960px; width: 100%; margin-inline: auto; border-color: var(--ui-tint-action-border); }
+#relatorios-container[data-passo-atual="2"] #rel-pedido > .rel-secao-topo { padding-bottom: 16px; }
+#relatorios-container[data-passo-atual="2"] #rel-pedido > .rel-secao-topo p,
+#relatorios-container[data-passo-atual="2"] #rel-pedido > .rel-secao-topo > .rel-selo { display: none; }
+#relatorios-container .rel-busca-titulo h3 { font-size: 26px; line-height: 1.25; font-weight: 700; }
+.rel-busca-campo { position: relative; }
+.rel-busca-campo > svg { position: absolute; top: 50%; left: 16px; width: 24px; height: 24px; transform: translateY(-50%); color: var(--ui-tint-action-text); pointer-events: none; }
+#rel-documento { min-height: 64px; padding-left: 52px; border: 2px solid var(--ui-tint-action-text); border-radius: 10px; font-size: 20px; box-shadow: 0 4px 18px var(--ui-tint-action-bg); }
+#rel-documento:focus { outline: 0; box-shadow: 0 0 0 4px var(--ui-tint-action-bg); }
+@media (max-width: 640px) {
+    #relatorios-container .rel-wrap { gap: 16px; }
+    #relatorios-container .rel-titulo { font-size: 24px; }
+    #relatorios-container .rel-hero { gap: 4px 16px; }
+    #relatorios-container .rel-navegacao li:not(:has([aria-current="step"])) { display: none; }
+    #relatorios-container .rel-cards { grid-auto-rows: auto; gap: 12px; }
+    #relatorios-container .rel-cards .rel-produto { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; gap: 12px; padding: 16px; }
+    #relatorios-container .rel-produto__identidade { grid-column: 1 / -1; grid-row: auto; gap: 10px; }
+    #relatorios-container .rel-produto__inclui { display: none; }
+    #relatorios-container .rel-produto__oferta { grid-column: 1 / -1; border: 0; padding: 0; gap: 4px; }
+    #relatorios-container .rel-produto .rel-card__rodape { grid-column: 1; }
+    #relatorios-container .rel-produto .rel-btn { min-height: 52px; font-size: 14px; padding: 8px; gap: 6px; }
+    #relatorios-container .rel-produto .rel-conteudo-abrir { grid-column: 2; min-height: 52px; padding: 6px; border: 0; justify-content: center; text-align: center; }
+    #relatorios-container .rel-busca-titulo h3 { font-size: 22px; }
+    #rel-documento { min-height: 60px; font-size: 16px; padding-left: 44px; }
+    .rel-busca-campo > svg { left: 12px; width: 20px; height: 20px; }
+}
+
 /* Vitrine compacta: identidade, preço e ação; conteúdo completo sob demanda. */
 #relatorios-container .rel-wrap { gap: 20px; }
 .rel-hero { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0; background: transparent; overflow: visible; }

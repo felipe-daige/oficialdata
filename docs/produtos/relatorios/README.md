@@ -5,6 +5,12 @@ owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
 
+## Entrada simplificada — 15/10/2026
+
+- [x] Uma chamada “Qual relatório você precisa?”, histórico secundário e cinco opções com finalidade/preço/ação. No celular, cards com altura pelo conteúdo e “Ver o que inclui” ao lado da escolha; escopo completo permanece no modal. Etapas em faixa discreta, exibindo só o passo atual no celular. Após escolher, busca ampliada com lupa e identificação do relatório; foco de teclado no desktop, sem abrir teclado automaticamente no celular. Entrada por matrícula e busca se posicionam abaixo da topbar, inclusive com aviso de cadastro.
+
+Log: 15/10/2026 — Blade/layout real e transporte simulado revisados no Chromium em 1440/900/390/320 px, claro/escuro: cinco formatos, conteúdo, busca/seleção/cobertura/voltar, foco, tema e ausência de overflow. Regressão de F5/histórico SPA e isolamento de respostas aprovada em 1440/390 px nos dois temas; cinco modais com teclado, fechamento e contraste em 1440/390/320 px. Dois testes HTTP de renderização/gates aprovados (10 asserções). Evidências em `assets-privados/relatorios-entrada-20261015/`; sem consulta externa, compra ou alteração de PDF. CSS próprio, sem build Vite. Celular emulado, sem validação em aparelho físico.
+
 ## Atualização vigente — 09/10/2026
 
 - [x] 2026-10-12 — Ao gerar com informações pendentes, os campos recebem borda e mensagem de erro, `aria-invalid` e foco/rolagem ao primeiro: finalidade, UFs obrigatórias, aluguel e autorização. Correção limpa o destaque; ausência de UF com cartório desmarcado permanece permitida. Erros estruturados do servidor também destacam campos da confirmação e dados TJMS.
@@ -57,7 +63,7 @@ Log: 11/10/2026 — Ajustes de sede e seleção de estados, sem consultas adicio
 
 Log: 11/10/2026 — Cinco atalhos de relatório e histórico no mapa inicial, com filtros de módulo/ator. Validação Chromium com Blade/bundle reais e transporte simulado em 1440/390 px, claro/escuro: seleção, cliques, retorno SPA, foco/hover, tema e ausência de overflow. Testes existentes da tela e navegação aprovados; sem consultas ou pedidos pagos.
 
-- [x] 2026-10-11 — Os cinco cards de `/app/relatorios` têm alturas iguais por largura de tela; botões de escolha com largura uniforme, altura mínima de 64 px e alinhamento consistente. A grade acompanha o maior conteúdo sem truncar descrições/preços e mantém “Ver o que inclui” no rodapé.
+- [x] 2026-10-11 — Os cinco cards de `/app/relatorios` têm alturas iguais no desktop, com botões de escolha de 64 px. Desde 15/10, o celular usa altura pelo conteúdo e ações de pelo menos 52 px lado a lado, preservando descrições/preços e “Ver o que inclui”.
 
 - [x] 2026-10-11 — Cartório marcado por padrão no R3, com UF conhecida sugerida. A opção de desmarcar fica recolhida em “Opções da pesquisa”; ao desmarcar, remove todos os estados e zera emolumentos/taxas. Relatório/empresas, emolumentos e taxas continuam discriminados antes do pagamento. Gate atual de Bens preservado.
 

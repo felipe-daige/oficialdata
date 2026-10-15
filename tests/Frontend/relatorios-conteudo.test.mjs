@@ -58,7 +58,7 @@ try {
             assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
             assert.equal(await modal.evaluate(el => el.scrollWidth <= el.clientWidth), true);
             assert.equal(await modal.evaluate(el => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }), true);
-            assert.equal(await page.locator('.rel-conteudo-fechar').evaluate(el => el === document.activeElement), true);
+            assert.equal(await modal.locator('.rel-conteudo-fechar').evaluate(el => el === document.activeElement), true);
             const contrastes = await modal.evaluate(el => {
                 const luminancia = rgb => {
                     const [r, g, b] = rgb.slice(0, 3).map(v => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
@@ -96,7 +96,7 @@ try {
             } else if (tipo === 'completo') {
                 await page.mouse.click(2, 2);
             } else {
-                await page.locator(tipo === 'bens' ? '.rel-conteudo-fechar' : '.rel-conteudo-modal__rodape button').click();
+                await modal.locator(tipo === 'bens' ? '.rel-conteudo-fechar' : '.rel-conteudo-modal__rodape button').click();
             }
             await page.waitForFunction(() => !document.getElementById('rel-conteudo-modal').open && document.body.style.overflow === '');
             assert.equal(await page.evaluate(() => document.body.style.overflow), '');

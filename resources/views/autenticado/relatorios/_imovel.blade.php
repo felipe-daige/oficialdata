@@ -187,8 +187,15 @@
         painel.hidden = false;
         if (!lista.children.length) addVendedor();
         sincronizar();
-        if (restaurar !== true) painel.scrollIntoView({ behavior: 'smooth', block: 'start' });
         raiz.dispatchEvent(new CustomEvent('relatorios:imovel', { detail: { aberto: true } }));
+        if (restaurar !== true) {
+            var topoVisivel = 0;
+            document.querySelectorAll('.topbar, .mobile-auth-topbar').forEach(function (el) {
+                if (el.getClientRects().length) topoVisivel = Math.max(topoVisivel, el.getBoundingClientRect().bottom);
+            });
+            painel.style.scrollMarginTop = Math.max(0, topoVisivel) + 12 + 'px';
+            painel.scrollIntoView({ behavior: 'instant', block: 'start' });
+        }
     }
     var botao = $('rel-novo-imovel'); if (botao) botao.addEventListener('click', abrir);
     $('rel-imovel-fechar').addEventListener('click', function () {

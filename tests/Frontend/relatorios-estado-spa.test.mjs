@@ -113,7 +113,7 @@ try {
             await reload(); await step(2);
             assert.equal(await page.locator('#rel-tipo').inputValue(), tipo);
             assert.equal(await page.locator('#rel-documento').inputValue(), 'Alvo ainda não selecionado');
-            await page.locator('[data-rel-passo="1"]').click();
+            await page.locator('[data-rel-voltar="1"]').click();
         }
         await page.locator('#rel-novo-imovel').click();
         await page.locator('#rel-imovel-matricula').fill('12345');
