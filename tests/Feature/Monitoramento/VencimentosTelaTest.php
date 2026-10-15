@@ -141,3 +141,14 @@ it('no celular a lista vira cartões: alvo, certidão e o controle juntos', func
     expect($cartoes)->toContain('ALFA SA')->toContain('Renovar automaticamente')->toContain('23/11/2026');
 });
 
+it('ligar e desligar devolvem o HTML do controle pronto, o mesmo da tela', function () {
+    $user = User::factory()->create();
+    $c = vtCertidao($user, 'ALFA SA', '11222333000181', '2026-11-23');
+
+    $ligar = actingAs($user)->postJson('/app/consultas/renovacao', ['certidao_id' => $c->id])->assertOk();
+    expect($ligar->json('html'))->toContain('Renovação automática ligada')->toContain('data-renovacao-controle="'.$c->id.'"');
+
+    $desligar = actingAs($user)->deleteJson('/app/consultas/renovacao/'.$ligar->json('estado.assinatura_id'))->assertOk();
+    expect($desligar->json('html'))->toContain('Renovar automaticamente');
+});
+

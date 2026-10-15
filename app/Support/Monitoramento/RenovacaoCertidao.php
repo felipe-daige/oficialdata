@@ -39,6 +39,14 @@ class RenovacaoCertidao
         'requer_dados' => 'A fonte precisa de um dado do alvo que a renovação automática ainda não guarda.',
     ];
 
+    /** Motivo da pausa em frase de gente, para o controle da tela. */
+    public const MOTIVOS_PAUSA = [
+        'saldo' => 'faltou saldo',
+        'falhas' => 'a origem não emitiu',
+        MonitoramentoAssinatura::MOTIVO_DOWNGRADE => 'limite do plano',
+        'manual' => 'pausada por você',
+    ];
+
     /** @var array<string, ?string> motivo do catálogo por "tipo|PJ/PF" — a tela pergunta N vezes */
     private array $motivoCatalogo = [];
 
@@ -172,7 +180,7 @@ class RenovacaoCertidao
             ->first();
     }
 
-    /** @return array{certidao_id:int, elegivel:bool, motivo:?string, ativa:bool, pausada:bool, assinatura_id:?int, proxima:?string} */
+    /** @return array{certidao_id:int, elegivel:bool, motivo:?string, ativa:bool, pausada:bool, assinatura_id:?int, proxima:?string, prevista:?string, pausa_motivo:?string} */
     public function estado(Certidao $c, ?MonitoramentoAssinatura $a): array
     {
         $motivo = $this->motivoInelegivel($c);
@@ -186,6 +194,13 @@ class RenovacaoCertidao
             'assinatura_id' => $a?->id,
             'proxima' => $a?->status === 'ativo'
                 ? $a->proxima_execucao_em?->copy()->setTimezone('America/Sao_Paulo')->format('d/m/Y')
+                : null,
+            // Quando ela RODARIA se ligada agora — o botão diz o que vai acontecer antes do clique.
+            'prevista' => $motivo === null
+                ? $this->agenda->proximaExecucao($c)?->setTimezone('America/Sao_Paulo')->format('d/m/Y')
+                : null,
+            'pausa_motivo' => $a?->status === 'pausado'
+                ? (self::MOTIVOS_PAUSA[$a->pausada_motivo] ?? 'pausada')
                 : null,
         ];
     }

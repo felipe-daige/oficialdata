@@ -86,21 +86,6 @@
         });
     }
 
-    function controleLigado(estado) {
-        return '<div data-renovacao-controle="' + Number(estado.certidao_id) + '"><span class="inline-flex flex-wrap items-center gap-2 text-sm">' +
-            '<span class="rounded px-2 py-0.5 font-semibold text-white" style="background-color: #047857">Ligada</span>' +
-            '<span class="text-gray-700">próxima em ' + esc(estado.proxima) + '</span>' +
-            '<button type="button" class="font-medium text-gray-600 underline hover:text-gray-900" ' +
-            'onclick="window.renovacaoCertidao && window.renovacaoCertidao.desligar(this, ' + Number(estado.assinatura_id) + ', ' + Number(estado.certidao_id) + ')">Desligar</button>' +
-            '</span></div>';
-    }
-
-    function controleDesligado(certidaoId) {
-        return '<div data-renovacao-controle="' + Number(certidaoId) + '"><button type="button" ' +
-            'class="inline-flex min-h-11 items-center rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-50" ' +
-            'onclick="window.renovacaoCertidao && window.renovacaoCertidao.abrir(this, ' + Number(certidaoId) + ')">Renovar automaticamente</button></div>';
-    }
-
     function abrir(botao, certidaoId) {
         injetarCss();
         fechar();
@@ -155,7 +140,8 @@
                         erro.hidden = false;
                         return;
                     }
-                    trocarControle(certidaoId, controleLigado(r.estado));
+                    // O servidor devolve o controle pronto, do mesmo partial da tela.
+                    trocarControle(certidaoId, r.html || '');
                     fechar();
                 });
             });
@@ -171,7 +157,7 @@
                 window.alert(j.error || 'Não foi possível desligar agora.');
                 return;
             }
-            trocarControle(certidaoId, controleDesligado(certidaoId));
+            trocarControle(certidaoId, j.html || '');
         });
     }
 

@@ -102,7 +102,7 @@ class CertidaoVencimentoController extends Controller
             return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
         }
 
-        return response()->json(['success' => true, 'estado' => $this->renovacao->estado($c, $a)]);
+        return $this->respostaControle($this->renovacao->estado($c, $a));
     }
 
     public function desligar(int $assinatura): JsonResponse
@@ -116,9 +116,18 @@ class CertidaoVencimentoController extends Controller
         $this->renovacao->desligar($a);
         $c = $this->renovacao->certidaoDa($a);
 
+        return $c !== null
+            ? $this->respostaControle($this->renovacao->estado($c, null))
+            : response()->json(['success' => true, 'estado' => ['ativa' => false], 'html' => '']);
+    }
+
+    /** O controle pronto, do mesmo partial da tela: o JS troca o nó e não repete o desenho. */
+    private function respostaControle(array $estado): JsonResponse
+    {
         return response()->json([
             'success' => true,
-            'estado' => $c !== null ? $this->renovacao->estado($c, null) : ['ativa' => false],
+            'estado' => $estado,
+            'html' => view('autenticado.consulta.partials._renovacao-controle', ['estado' => $estado])->render(),
         ]);
     }
 

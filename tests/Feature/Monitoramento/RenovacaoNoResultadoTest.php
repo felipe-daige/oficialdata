@@ -76,3 +76,13 @@ it('o painel do monitoramento rotula a renovação e não oferece troca de frequ
         ->toContain('Emitimos de novo antes de a certidão vencer')
         ->not->toContain('intervalo mais curto que este monitoramento');
 });
+
+it('o controle mostra a data prevista, a faixa de ligada e o motivo da pausa', function () {
+    $base = ['certidao_id' => 9, 'elegivel' => true, 'motivo' => null, 'assinatura_id' => 3, 'proxima' => '07/01/2027', 'prevista' => '07/04/2027', 'pausa_motivo' => null];
+    $render = fn (array $e) => view('autenticado.consulta.partials._renovacao-controle', ['estado' => $e + $base])->render();
+
+    expect($render(['ativa' => false, 'pausada' => false]))->toContain('Renovar automaticamente')->toContain('Renovaria em 07/04/2027')
+        ->and($render(['ativa' => true, 'pausada' => false]))->toContain('Renovação automática ligada')->toContain('próxima em 07/01/2027')->toContain('Desligar')
+        ->and($render(['ativa' => false, 'pausada' => true, 'pausa_motivo' => 'faltou saldo']))->toContain('Renovação pausada: faltou saldo')->toContain('Religar');
+});
+

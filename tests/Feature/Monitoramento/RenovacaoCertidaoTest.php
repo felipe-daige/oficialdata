@@ -180,3 +180,16 @@ it('estados do lote respondem pela chave vendida e pela que rodou', function () 
         ->and($estados["participante:{$p->id}"]['certidao_stj_direta']['ativa'])->toBeTrue();
 });
 
+it('estado traz a data prevista da renovação e o motivo da pausa', function () {
+    $user = User::factory()->create();
+    $svc = app(RenovacaoCertidao::class);
+    $c = rcCertidao($user, rcAlvo($user));
+
+    expect($svc->estado($c, null)['prevista'])->toBe('17/11/2026');
+
+    $a = $svc->ligar($c);
+    $a->pausar('saldo');
+
+    expect($svc->estado($c, $a->fresh()))->toMatchArray(['pausada' => true, 'pausa_motivo' => 'faltou saldo']);
+});
+
