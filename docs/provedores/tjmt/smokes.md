@@ -96,3 +96,23 @@ do TJMT, tirado da consulta processual pública (3 + 1 chamadas; identidade não
 Resultado por modalidade em [certidoes-sec.md](certidoes-sec.md#modalidades-medidas-2026-10-15-emissão-real).
 Custo: R$ 0 de custa; CapSolver 11 tokens v3 (~US$ 0,011). Achado: o 2º grau emitiu uma certidão com
 nome em branco quando a consulta da pessoa falhou — nome passa a ser obrigatório.
+
+## 2026-10-15 — `TjmtSecProvider`: prova técnica em produção
+
+Provider e leitor de PDF (commits `36dd12a4`, `31a88780`) chamados direto no app de produção, fonte
+ainda fora da vitrine. Autorizado pelo usuário: CPF dele (seis modalidades) e o mesmo réu público da
+medição anterior (duas chamadas). Documentos não registrados aqui.
+
+| Modalidade | Status | Veredito / número | Validade calculada | PDF conferido | Tempo |
+|---|---|---|---|---|---|
+| `certidao_tjmt_civel` | `sucesso` | NEGATIVA · 26743463 | 30/11/2026 (30 úteis) | sim | 7,3 s |
+| `certidao_tjmt_criminal` | `sucesso` | NEGATIVA · 26743466 | 30/11/2026 (30 úteis) | sim | 6,5 s |
+| `certidao_tjmt_eleitoral_1g` | `sucesso` | NEGATIVA · 26743467 | 30/11/2026 (30 úteis) | sim | 6,5 s |
+| `certidao_tjmt_civel_2g` | `sucesso` | NEGATIVA · 317764/2026 | 14/12/2026 (60 dias) | sim | 7,3 s |
+| `certidao_tjmt_criminal_2g` | `sucesso` | NEGATIVA · 317765/2026 | 14/12/2026 (60 dias) | sim | 7,4 s |
+| `certidao_tjmt_eleitoral_2g` | `sucesso` | NEGATIVA · 317766/2026 | 14/11/2026 (30 dias) | sim | 10,4 s |
+| réu · `certidao_tjmt_criminal` | `fatal` (estorna) | recusa sem veredito (`errorNumber: 99`, pedido na Central) | — | — | 6,1 s |
+| réu · `certidao_tjmt_criminal_2g` | `sucesso` | Positiva sem documento (`processos: true`) | — | — | 5,7 s |
+
+Conferência do documento (grau, tipo, CPF, nome, veredito) passou nas seis. Custo: R$ 0 de custa;
+CapSolver 8 tokens v3 (~US$ 0,008).
