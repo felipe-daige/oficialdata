@@ -45,7 +45,8 @@ class ExecutarRenovacao
     public function execute(MonitoramentoAssinatura $a): string
     {
         $c = $this->renovacao->certidaoDa($a);
-        if ($c === null || $c->valida_ate === null) {
+        // Sem data-alvo = nem validade nem apontamento (a positiva sem validade agenda pela emissão).
+        if ($c === null || $this->agenda->dataAlvo($c) === null) {
             $a->pausar('falhas');
             $this->renovacao->avisarPausa($a, null, 'A certidão de referência não está mais no seu acervo.');
 

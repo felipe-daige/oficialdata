@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-15
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
 ---
@@ -83,7 +83,7 @@ que já existe. O motor de disparo, a cobrança, o estorno, o freio e o digest s
 
 Uma certidão pode ter renovação automática quando:
 
-1. tem `valida_ate`;
+1. tem `valida_ate`, **ou** tem apontamento e data de emissão (ver "Com apontamento");
 2. o tipo não está em `certidoes.alvo_proprio` (inteiro teor pede matrícula, cartório e município,
    que a assinatura não guarda);
 3. não é `FonteSemVeredito` (registro, marca, parcela não é certidão que se renova);
@@ -93,8 +93,9 @@ Uma certidão pode ter renovação automática quando:
 Fonte única: `RenovacaoCertidao::motivoInelegivel(Certidao): ?string`. A aba e o botão leem dela.
 Fonte inelegível mostra o motivo escrito, nunca um botão cinza mudo.
 
-Status `Positiva` **é elegível**: renovar é justamente como o cliente descobre que voltou a ser
-negativa.
+Status com apontamento **é elegível**, mas não renova pelo vencimento: vira **acompanhar até
+regularizar** (seção abaixo). Ordem das checagens: sem veredito → sem data-alvo → alvo próprio →
+catálogo.
 
 ## Quando a renovação roda
 
@@ -115,6 +116,31 @@ negativa.
    segundo calendário.
 6. **Data já passada** (o cliente liga a renovação numa certidão que vence amanhã): o próximo
    horário útil a partir de agora, com no mínimo 1 h de folga.
+
+### Com apontamento: acompanhar até regularizar (decisão de 2026-10-15)
+
+O Felipe definiu: o resultado importa, não só a fonte, e a regra vale para todas. Uma CNDT
+positiva vale 180 dias, mas o cliente quer saber quando a empresa regulariza, não esperar 6 meses.
+Uma CND Estadual recusada nem tem validade.
+
+- **Quem decide é o resultado:** `RenovacaoCertidao::temApontamento()` (classificador canônico
+  `CertidaoBadge`). "Positiva", "Irregular" do CRF e "Devedor" entram. "Positiva com efeitos de
+  negativa" é regular e renova pelo vencimento.
+- **Data:** emissão + `certidoes.renovacao.acompanhamento_dias` (30) corridos, no primeiro dia útil
+  a partir dali, às 10:00 SP. **Nunca depois** da data que o vencimento daria: certidão curta
+  continua renovando antes de vencer.
+- **Sem validade:** com apontamento e `emitida_em`, é elegível. Sem apontamento e sem validade,
+  continua `sem_validade`.
+- **Troca sozinha:** a agenda lê o status da certidão em mãos. Quando a consulta seguinte sai sem
+  apontamento, o `CertidaoRegistro` reagenda pela regra do vencimento, e nada muda na assinatura
+  (o `modo` continua `vencimento`).
+- **Certidão em mãos** (`certidaoDa`/`estadosDoLote`) = a **emitida por último**. Empate: a de
+  validade maior. Antes era a de validade maior, e a positiva nova perderia para a negativa antiga.
+- **Textos:** botão "Acompanhar até regularizar" / "Consultaria em dd/mm"; ligado "Acompanhamento
+  ligado · próxima consulta em dd/mm". No resumo: "segue com apontamento" (alta), "regularizada"
+  (baixa, pelo status anterior via `getPrevious()`) ou "renovada".
+- **Aba Vencimentos:** a com apontamento sem validade aparece no fim, com "sem validade · com
+  apontamento". Os filtros de prazo não a mostram.
 
 ## Execução
 
@@ -297,4 +323,7 @@ Nenhuma regra de preço nova.
   ícone + "Renovaria em dd/mm"; ligada = faixa verde; pausada = faixa âmbar com motivo e Religar).
   Os endpoints de ligar/desligar devolvem o HTML do partial — o JS não repete o desenho. WhatsApp do
   resumo não testado ao vivo: o telefone da conta do Felipe é fixo e o canal só envia para celular.
-
+- 2026-10-15 — Certidão com apontamento passa a **acompanhar até regularizar** (consulta a cada 30
+  dias da emissão; ao regularizar, volta à renovação pelo vencimento), pelo resultado e para
+  qualquer fonte, com ou sem validade. Motivo: CNDT positiva do lote 947 só renovaria em 07/04/2027.
+  Teste: `tests/Feature/Monitoramento/RenovacaoApontamentoTest.php`.

@@ -6,7 +6,7 @@
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6" id="vencimentos-certidoes">
     <header class="mb-5">
         <h1 class="text-2xl font-bold text-gray-900">Vencimentos</h1>
-        <p class="mt-1 text-base text-gray-600">As certidões que você já consultou, pela data em que vencem. Ligue a renovação automática e nós emitimos de novo antes do vencimento, em dia útil.</p>
+        <p class="mt-1 text-base text-gray-600">As certidões que você já consultou, pela data em que vencem. Ligue a renovação automática e nós emitimos de novo antes do vencimento, em dia útil. Com apontamento, consultamos a cada {{ (int) config('certidoes.renovacao.acompanhamento_dias', 30) }} dias até regularizar.</p>
     </header>
 
     <form method="GET" action="{{ route('app.consulta.vencimentos') }}" class="mb-4 flex flex-wrap items-center gap-2">
@@ -26,7 +26,9 @@
         $linhas = $linhas->map(function (array $linha) {
             $dias = $linha['dias'];
             $linha['badge'] = \App\Support\CertidaoBadge::classificar($linha['certidao']->status);
+            // Sem validade só chega aqui com apontamento: não vence, acompanha até regularizar.
             $linha['prazo'] = match (true) {
+                $dias === null => 'com apontamento',
                 $dias < 0 => $dias === -1 ? 'venceu ontem' : 'venceu há '.(-$dias).' dias',
                 $dias === 0 => 'vence hoje',
                 $dias === 1 => 'vence amanhã',
@@ -50,8 +52,9 @@
                     <span class="mt-2 block text-base text-gray-800">{{ \App\Support\NomeFonte::de($c->tipo) }}</span>
                     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span class="inline-flex rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $linha['badge']['hex'] }}">{{ $linha['badge']['label'] }}</span>
-                        <span class="text-sm text-gray-900">válida até {{ $c->valida_ate->format('d/m/Y') }}</span>
-                        <span class="text-sm {{ $linha['dias'] < 0 ? 'font-semibold' : 'text-gray-500' }}" @if($linha['dias'] < 0) style="color: var(--ui-tint-red-text)" @endif>{{ $linha['prazo'] }}</span>
+                        <span class="text-sm text-gray-900">{{ $c->valida_ate ? 'válida até '.$c->valida_ate->format('d/m/Y') : 'sem validade' }}</span>
+                        @php $vencida = $linha['dias'] !== null && $linha['dias'] < 0; @endphp
+                        <span class="text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $linha['prazo'] }}</span>
                     </div>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                         @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado']])
@@ -93,8 +96,9 @@
                                 <span class="inline-flex rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $badge['hex'] }}">{{ $badge['label'] }}</span>
                             </td>
                             <td class="px-3 py-3">
-                                <span class="block whitespace-nowrap text-base text-gray-900">{{ $c->valida_ate->format('d/m/Y') }}</span>
-                                <span class="block text-sm {{ $dias < 0 ? 'font-semibold' : 'text-gray-500' }}" @if($dias < 0) style="color: var(--ui-tint-red-text)" @endif>{{ $prazo }}</span>
+                                <span class="block whitespace-nowrap text-base text-gray-900">{{ $c->valida_ate ? $c->valida_ate->format('d/m/Y') : 'sem validade' }}</span>
+                                @php $vencida = $dias !== null && $dias < 0; @endphp
+                                <span class="block text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $prazo }}</span>
                             </td>
                             <td class="px-3 py-3" data-renovacao-celula>
                                 @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado']])

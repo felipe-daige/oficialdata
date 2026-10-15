@@ -94,6 +94,10 @@ return [
         // A antecedência nunca passa desta fração da validade (dias corridos): sem o teto, uma
         // certidão de 30 dias com 8 dias úteis de antecedência renovaria a cada ~19 dias.
         'teto_fracao_validade' => 0.25,
+        // Certidão COM APONTAMENTO (classificador canônico) não espera o vencimento: consulta de
+        // novo N dias corridos depois da emissão, até sair sem apontamento — aí volta sozinha
+        // para a antecedência acima. Vale para qualquer fonte, com ou sem validade (2026-10-15).
+        'acompanhamento_dias' => 30,
         'hora' => '10:00',
         'expediente' => [
             'timezone' => 'America/Sao_Paulo',

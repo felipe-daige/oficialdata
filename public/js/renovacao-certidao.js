@@ -98,6 +98,19 @@
                 return;
             }
             var p = j.previa;
+            // Com apontamento não se espera o vencimento: consulta a cada N dias até regularizar.
+            var acompanha = !!p.acompanhamento;
+            var titulo = acompanha ? 'Acompanhar até regularizar' : 'Renovar automaticamente';
+            var linhaValidade = p.valida_ate
+                ? '<div><dt>A atual vale até</dt><dd>' + esc(p.valida_ate) + '</dd></div>'
+                : '';
+            var linhaProxima = acompanha
+                ? '<div><dt>Situação hoje</dt><dd>' + esc(p.status) + '</dd></div>' +
+                  '<div><dt>Próxima consulta</dt><dd>' + esc(p.data_prevista) + ', e a cada ' + esc(p.intervalo_dias) + ' dias enquanto houver apontamento</dd></div>'
+                : '<div><dt>Próxima emissão</dt><dd>' + esc(p.data_prevista) + ', ' + esc(p.antecedencia) + ' dias úteis antes de vencer</dd></div>';
+            var nota = acompanha
+                ? 'Quando sair sem apontamento, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos só no dia da consulta, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
+                : 'Avisamos só no dia da renovação, num resumo único por e-mail e WhatsApp, já com a certidão nova. Ligar não cobra nada agora.';
             var caixa = document.createElement('div');
             caixa.id = ID;
             caixa.setAttribute('role', 'dialog');
@@ -105,21 +118,21 @@
             caixa.setAttribute('aria-labelledby', ID + '-titulo');
             caixa.innerHTML =
                 '<div class="rnc-painel">' +
-                    '<div class="rnc-topo"><h2 id="' + ID + '-titulo">Renovar automaticamente</h2></div>' +
+                    '<div class="rnc-topo"><h2 id="' + ID + '-titulo">' + esc(titulo) + '</h2></div>' +
                     '<div class="rnc-corpo">' +
                         '<dl class="rnc-ficha">' +
                             '<div><dt>Certidão</dt><dd>' + esc(p.fonte) + '</dd></div>' +
                             '<div><dt>De</dt><dd>' + esc(p.alvo) + '</dd></div>' +
-                            '<div><dt>A atual vale até</dt><dd>' + esc(p.valida_ate) + '</dd></div>' +
-                            '<div><dt>Próxima emissão</dt><dd>' + esc(p.data_prevista) + ', ' + esc(p.antecedencia) + ' dias úteis antes de vencer</dd></div>' +
+                            linhaValidade +
+                            linhaProxima +
                             '<div><dt>Custo</dt><dd>' + esc(p.custo_label) + '</dd></div>' +
                         '</dl>' +
-                        '<p class="rnc-nota">Avisamos só no dia da renovação, num resumo único por e-mail e WhatsApp, já com a certidão nova. Ligar não cobra nada agora.</p>' +
+                        '<p class="rnc-nota">' + esc(nota) + '</p>' +
                         '<p class="rnc-erro" data-rnc-erro hidden></p>' +
                     '</div>' +
                     '<div class="rnc-rodape">' +
                         '<button type="button" class="rnc-secundario" data-rnc-cancelar>Cancelar</button>' +
-                        '<button type="button" class="rnc-primario" data-rnc-confirmar>Ligar renovação</button>' +
+                        '<button type="button" class="rnc-primario" data-rnc-confirmar>' + (acompanha ? 'Ligar acompanhamento' : 'Ligar renovação') + '</button>' +
                     '</div>' +
                 '</div>';
             document.body.appendChild(caixa);

@@ -15,7 +15,8 @@ use Carbon\CarbonInterface;
  *
  * Regra da spec (docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md):
  * `valida_ate` menos N dias ÚTEIS (3 na instantânea, 8 na assíncrona), às 10h de São Paulo, sem
- * passar de 25% da validade, e nunca no passado.
+ * passar de 25% da validade, e nunca no passado. Com apontamento, a cada 30 dias da emissão até
+ * regularizar ({@see dataAlvo()}).
  *
  * O calendário é o do `ExpedienteCartorio` (dias úteis + feriados nacionais fixos e móveis): um
  * segundo calendário divergiria do primeiro no primeiro feriado que alguém acrescentasse.
@@ -50,10 +51,48 @@ class AgendaRenovacao
     }
 
     /**
+     * Certidão com apontamento: o cliente quer saber quando regulariza, não esperar o vencimento.
+     * Pelo RESULTADO (classificador canônico), nunca pela fonte — CNDT positiva, CRF irregular e
+     * CND Estadual recusada seguem a mesma regra.
+     */
+    public function acompanhando(Certidao $c): bool
+    {
+        return RenovacaoCertidao::temApontamento($c->status);
+    }
+
+    public function acompanhamentoDias(): int
+    {
+        return max(1, (int) config('certidoes.renovacao.acompanhamento_dias', 30));
+    }
+
+    /**
      * Data-alvo crua (UTC), SEM o piso de "agora". É o que a guarda "já renovada" compara: com o
      * piso, toda certidão vencendo pareceria agendada para daqui a 1 hora.
+     *
+     * Com apontamento: emissão + `acompanhamento_dias`, no primeiro dia útil a partir dali — e
+     * nunca depois da data que o vencimento daria. A emissão nova empurra a data, então a guarda
+     * "já renovada" e o reagendamento do `CertidaoRegistro` valem igual; saindo sem apontamento,
+     * a próxima conta já cai na regra do vencimento, sem ninguém trocar nada.
      */
     public function dataAlvo(Certidao $c): ?CarbonImmutable
+    {
+        $vencimento = $this->dataAlvoPeloVencimento($c);
+        if (! $this->acompanhando($c) || $c->emitida_em === null) {
+            return $vencimento;
+        }
+
+        $exp = $this->expediente();
+        $dia = $this->naHora(CarbonImmutable::parse($c->emitida_em->format('Y-m-d'), $exp->timezone()))
+            ->addDays($this->acompanhamentoDias());
+        for ($i = 0; ! $exp->aberto($dia) && $i < self::MAX_DIAS; $i++) {
+            $dia = $dia->addDay();
+        }
+        $dia = $dia->utc();
+
+        return $vencimento !== null && $vencimento->lt($dia) ? $vencimento : $dia;
+    }
+
+    private function dataAlvoPeloVencimento(Certidao $c): ?CarbonImmutable
     {
         if ($c->valida_ate === null) {
             return null;
@@ -103,9 +142,16 @@ class AgendaRenovacao
     public function cicloDias(Certidao $c): int
     {
         if ($c->emitida_em === null || $c->valida_ate === null) {
-            return 30;
+            return $this->acompanhando($c) ? $this->acompanhamentoDias() : 30;
         }
 
+        return $this->acompanhando($c)
+            ? min($this->acompanhamentoDias(), $this->validadeDias($c))
+            : $this->validadeDias($c);
+    }
+
+    private function validadeDias(Certidao $c): int
+    {
         return max(1, (int) abs($c->emitida_em->diffInDays($c->valida_ate)));
     }
 
@@ -119,7 +165,7 @@ class AgendaRenovacao
             return $alvo;
         }
 
-        $tetoDias = (int) floor($this->cicloDias($c) * (float) config('certidoes.renovacao.teto_fracao_validade', 0.25));
+        $tetoDias = (int) floor($this->validadeDias($c) * (float) config('certidoes.renovacao.teto_fracao_validade', 0.25));
         $piso = $vence->subDays($tetoDias);
         if (! $alvo->lt($piso)) {
             return $alvo;

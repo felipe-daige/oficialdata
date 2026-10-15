@@ -37,11 +37,24 @@ class CertidaoVencimentoController extends Controller
         $hoje = CarbonImmutable::now('America/Sao_Paulo')->startOfDay();
         $indice = $this->renovacao->indiceAssinaturas($userId);
 
+        // Sem validade entra só com apontamento (CND Estadual recusada): é a que se acompanha até
+        // regularizar. O apontamento é do classificador canônico, que não roda em SQL — os status
+        // distintos da conta são poucos, então classifica no PHP e filtra por eles.
+        $statusComApontamento = Certidao::where('user_id', $userId)
+            ->whereNull('valida_ate')
+            ->distinct()
+            ->pluck('status')
+            ->filter(fn ($s) => RenovacaoCertidao::temApontamento($s))
+            ->values()
+            ->all();
+
         $query = Certidao::where('user_id', $userId)
-            ->whereNotNull('valida_ate')
+            ->where(fn ($q) => $q->whereNotNull('valida_ate')
+                ->orWhere(fn ($q) => $q->whereNotNull('emitida_em')->whereIn('status', $statusComApontamento ?: ['']))
+            )
             ->whereNotIn('tipo', FonteSemVeredito::CHAVES)
             ->with(['participante:id,razao_social', 'cliente:id,razao_social,nome'])
-            ->orderBy('valida_ate')
+            ->orderByRaw('valida_ate ASC NULLS LAST')
             ->orderBy('id');
 
         // Datas calculadas no PHP (SP), nunca CURRENT_DATE do banco.
@@ -67,7 +80,9 @@ class CertidaoVencimentoController extends Controller
             return [
                 'certidao' => $c,
                 'alvo' => $this->renovacao->nomeDoAlvo($c),
-                'dias' => (int) $hoje->diffInDays(CarbonImmutable::parse($c->valida_ate->format('Y-m-d'), 'America/Sao_Paulo'), false),
+                'dias' => $c->valida_ate !== null
+                    ? (int) $hoje->diffInDays(CarbonImmutable::parse($c->valida_ate->format('Y-m-d'), 'America/Sao_Paulo'), false)
+                    : null,
                 'pdf' => $this->renovacao->urlDoPdf($c),
                 'estado' => $this->renovacao->estado($c, $indice[$ref][$c->tipo] ?? null),
             ];

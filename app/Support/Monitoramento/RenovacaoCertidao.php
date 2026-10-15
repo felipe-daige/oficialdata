@@ -61,14 +61,16 @@ class RenovacaoCertidao
         // catálogo não conhece a do caminho direto — a certidão do robô próprio sairia "fora do ar".
         $vendida = self::chaveVendida((string) $c->tipo);
 
-        if ($c->valida_ate === null) {
+        if (FonteSemVeredito::inclui($vendida)) {
+            return 'sem_veredito';
+        }
+        // Sem validade só fica de fora quando não há apontamento: com apontamento a agenda conta
+        // da emissão (CND Estadual recusada não traz validade e é justo a que o cliente quer seguir).
+        if ($this->agenda->dataAlvo($c) === null) {
             return 'sem_validade';
         }
         if (in_array($vendida, (array) config('certidoes.alvo_proprio', []), true)) {
             return 'alvo_proprio';
-        }
-        if (FonteSemVeredito::inclui($vendida)) {
-            return 'sem_veredito';
         }
         if ($this->alvoId($c) === null) {
             return 'sem_alvo';
@@ -168,7 +170,8 @@ class RenovacaoCertidao
         }
 
         // As duas chaves do produto: renovar pela revenda e emitir pelo robô (ou o contrário) grava
-        // linhas diferentes, e a certidão em mãos é a de validade maior.
+        // linhas diferentes, e a certidão em mãos é a emitida por último — o RESULTADO dela decide
+        // entre acompanhar e renovar. Empate na emissão: a de validade maior.
         return Certidao::where('user_id', $a->user_id)
             ->whereIn('tipo', self::chavesDoProduto($tipo))
             ->when(
@@ -176,11 +179,23 @@ class RenovacaoCertidao
                 fn ($q) => $q->where('alvo_tipo', 'cliente')->where('cliente_id', $a->cliente_id),
                 fn ($q) => $q->where('alvo_tipo', 'participante')->where('participante_id', $a->participante_id),
             )
-            ->orderByDesc('valida_ate')
+            ->orderByRaw('emitida_em DESC NULLS LAST, valida_ate DESC NULLS LAST, id DESC')
             ->first();
     }
 
-    /** @return array{certidao_id:int, elegivel:bool, motivo:?string, ativa:bool, pausada:bool, assinatura_id:?int, proxima:?string, prevista:?string, pausa_motivo:?string} */
+    /** Mesmo critério do {@see certidaoDa()}, em memória: a emitida por último, depois a de validade maior. */
+    private static function maisAtual(Certidao $a, Certidao $b): Certidao
+    {
+        $chave = fn (Certidao $c) => [
+            $c->emitida_em?->format('Y-m-d') ?? '',
+            $c->valida_ate?->format('Y-m-d') ?? '',
+            (int) $c->id,
+        ];
+
+        return $chave($b) > $chave($a) ? $b : $a;
+    }
+
+    /** @return array{certidao_id:int, elegivel:bool, acompanhamento:bool, motivo:?string, ativa:bool, pausada:bool, assinatura_id:?int, proxima:?string, prevista:?string, pausa_motivo:?string} */
     public function estado(Certidao $c, ?MonitoramentoAssinatura $a): array
     {
         $motivo = $this->motivoInelegivel($c);
@@ -188,6 +203,8 @@ class RenovacaoCertidao
         return [
             'certidao_id' => (int) $c->id,
             'elegivel' => $motivo === null,
+            // Com apontamento o controle fala de "acompanhar até regularizar", não de renovar.
+            'acompanhamento' => $this->agenda->acompanhando($c),
             'motivo' => $motivo !== null ? (self::MOTIVOS[$motivo] ?? null) : null,
             'ativa' => $a?->status === 'ativo',
             'pausada' => $a?->status === 'pausado',
@@ -226,8 +243,8 @@ class RenovacaoCertidao
             return [];
         }
 
+        // Sem filtro de validade: a certidão com apontamento sem validade também tem controle.
         $certidoes = Certidao::where('user_id', $userId)
-            ->whereNotNull('valida_ate')
             ->where(fn ($q) => $q
                 ->where(fn ($q) => $q->where('alvo_tipo', 'participante')->whereIn('participante_id', $participantes ?: [0]))
                 ->orWhere(fn ($q) => $q->where('alvo_tipo', 'cliente')->whereIn('cliente_id', $clientes ?: [0])))
@@ -235,14 +252,12 @@ class RenovacaoCertidao
 
         $indice = $this->indiceAssinaturas($userId);
 
-        // Uma certidão por produto (a de validade maior), respondendo pelas duas chaves: o card do
-        // resultado pode vir com a vendida ou com a que rodou.
+        // Uma certidão por produto (a mesma do `certidaoDa`), respondendo pelas duas chaves: o card
+        // do resultado pode vir com a vendida ou com a que rodou.
         $porProduto = [];
         foreach ($certidoes as $c) {
             $k = $this->refDe($c).'|'.self::chaveVendida((string) $c->tipo);
-            if (! isset($porProduto[$k]) || $c->valida_ate->gt($porProduto[$k]->valida_ate)) {
-                $porProduto[$k] = $c;
-            }
+            $porProduto[$k] = isset($porProduto[$k]) ? self::maisAtual($porProduto[$k], $c) : $c;
         }
 
         $estados = [];
@@ -277,21 +292,25 @@ class RenovacaoCertidao
         return $indice;
     }
 
-    /** @return array{fonte:string, alvo:string, valida_ate:?string, data_prevista:?string, antecedencia:int, custo:float, custo_label:string} */
+    /** @return array{fonte:string, alvo:string, status:?string, acompanhamento:bool, intervalo_dias:int, valida_ate:?string, data_prevista:?string, antecedencia:int, custo:float, custo_label:string} */
     public function previa(Certidao $c): array
     {
         $custo = round((float) ($this->catalogo->precificar([$c->tipo], (int) $c->user_id)['total'] ?? 0), 2);
         $prevista = $this->agenda->proximaExecucao($c);
+        $acompanhamento = $this->agenda->acompanhando($c);
 
         return [
             'fonte' => NomeFonte::de((string) $c->tipo),
             'alvo' => $this->nomeDoAlvo($c),
+            'status' => $c->status,
+            'acompanhamento' => $acompanhamento,
+            'intervalo_dias' => $this->agenda->acompanhamentoDias(),
             'valida_ate' => $c->valida_ate?->format('d/m/Y'),
             'data_prevista' => $prevista?->setTimezone('America/Sao_Paulo')->format('d/m/Y'),
             'antecedencia' => $this->agenda->antecedenciaDiasUteis((string) $c->tipo),
             'custo' => $custo,
             'custo_label' => $custo > 0
-                ? Dinheiro::brl($custo).' por renovação, pela sua tabela do dia em que ela rodar'
+                ? Dinheiro::brl($custo).($acompanhamento ? ' por consulta' : ' por renovação').', pela sua tabela do dia em que ela rodar'
                 : 'Sem custo pela sua tabela de hoje',
         ];
     }
@@ -354,14 +373,38 @@ class RenovacaoCertidao
         $alvo = $this->nomeDoAlvo($c);
         $positiva = self::temApontamento($c->status);
         $validade = $c->valida_ate?->format('d/m/Y');
+        // Status de antes do `updateOrCreate` do `CertidaoRegistro` (só existe quando mudou).
+        $anterior = $c->getPrevious()['status'] ?? null;
+        $regularizou = $anterior !== null && self::temApontamento($anterior) && ! $positiva;
+        $proxima = $this->agenda->proximaExecucao($c)?->setTimezone('America/Sao_Paulo')->format('d/m/Y');
+
+        [$titulo, $descricao] = match (true) {
+            // Com apontamento a origem pode nem ter emitido (CND Estadual recusada): "renovada" mentiria.
+            $positiva => [
+                "{$nome} de {$alvo} segue com apontamento",
+                "Consultamos de novo a {$nome} de {$alvo}. Resultado: {$c->status}."
+                    .($validade !== null ? " Vale até {$validade}." : '')
+                    .($proxima !== null ? " Consultamos de novo em {$proxima}, até sair sem apontamento." : ''),
+            ],
+            $regularizou => [
+                "{$nome} de {$alvo} regularizada",
+                "Consultamos de novo a {$nome} de {$alvo} e o apontamento saiu. Resultado: {$c->status}."
+                    .($validade !== null ? " Vale até {$validade}." : '')
+                    .' Daqui em diante renovamos antes de vencer.',
+            ],
+            default => [
+                "{$nome} de {$alvo} renovada",
+                "Emitimos de novo a {$nome} de {$alvo}. Resultado: {$c->status}."
+                    .($validade !== null ? " Vale até {$validade}." : ''),
+            ],
+        };
 
         app(\App\Services\AlertaCentralService::class)->registrarAlertaMonitoramento([
             'user_id' => $c->user_id,
             'tipo' => self::ALERTA_RENOVADA,
             'severidade' => $positiva ? 'alta' : 'baixa',
-            'titulo' => $positiva ? "{$nome} de {$alvo} renovada com apontamento" : "{$nome} de {$alvo} renovada",
-            'descricao' => "Emitimos de novo a {$nome} de {$alvo}. Resultado: {$c->status}."
-                .($validade !== null ? " Vale até {$validade}." : ''),
+            'titulo' => $titulo,
+            'descricao' => $descricao,
             'participante_id' => $c->participante_id,
             'cliente_id' => $c->cliente_id,
             'dedup_extra' => 'renovada:'.$c->id.':'.$c->emitida_em?->format('Y-m-d').':'.$c->consulta_lote_id,
