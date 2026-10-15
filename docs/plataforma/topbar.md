@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-12
+atualizado: 2026-10-14
 owner: Felipe / Claude
 tags: [plataforma, topbar, navegacao, novidades]
 ---
@@ -138,6 +138,8 @@ por assunto".
   demais o botão segue "em breve".
 
 ## Log
+
+- **2026-10-14** — Nome do plano por `App\Support\Planos\NomePlano` (topbar, resumo e sidebar): acordo vigente vence o trial, como em `planFor()`. Na escada, só o eixo de consultas diz "consultas ordinárias livres"; localização e crédito mantêm o próprio rótulo.
 
 - **2026-10-12** — Aviso de cadastro pessoal pendente no header, link para completar dados e atualização imediata/SPA; validado em desktop/celular e nos dois temas.
 

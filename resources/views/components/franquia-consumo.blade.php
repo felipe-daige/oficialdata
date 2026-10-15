@@ -7,7 +7,8 @@
     $ordinarias = \App\Support\Planos\EscadaPlanos::ativa(auth()->user());
     $eixos = array_values(array_filter([
         $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + [
-            'rotulo' => \App\Support\Planos\EscadaPlanos::ativa(auth()->user()) ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo',
+            'rotulo' => $ordinarias ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo',
+            'cabecalho' => $ordinarias ? ['consultas ordinárias livres', 'ordinárias livres'] : null,
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
             'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada(auth()->user()) ? 'localizações hoje (uso justo)' : 'localizações', 'sufixo' => 'no ciclo',
@@ -40,8 +41,9 @@
                 @php $restante = max(0, $e['limite'] - $e['usado']); @endphp
                 <span class="topbar__plano-cota" title="{{ ucfirst($e['rotulo']) }} disponíveis">
                     <strong style="color: {{ $e['pct'] >= 100 || $e['limite'] === 0 ? 'var(--ui-tint-red-text)' : ($e['pct'] >= 80 ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)') }}">{{ number_format($restante, 0, ',', '.') }}/{{ number_format($e['limite'], 0, ',', '.') }}</strong>
-                    @if($ordinarias)
-                        <span class="topbar__plano-cota-completa">consultas e certidões livres</span><span class="topbar__plano-cota-curta">consultas livres</span>
+                    {{-- Só o eixo de consultas é "ordinárias": localização e crédito têm rótulo próprio. --}}
+                    @if(! empty($e['cabecalho']))
+                        <span class="topbar__plano-cota-completa">{{ $e['cabecalho'][0] }}</span><span class="topbar__plano-cota-curta">{{ $e['cabecalho'][1] }}</span>
                     @else
                         {{ $e['rotulo'].' livres' }}
                     @endif

@@ -138,8 +138,8 @@ it('busca as cotas atuais do plano sem cache compartilhado', function () {
     actingAs($user)->get('/app/conta/resumo-plano', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()
         ->assertSee('Plano Trial')
-        ->assertSee('300/300')
-        ->assertSee('consultas e certidões livres')
+        ->assertSee('320/320')
+        ->assertSee('consultas ordinárias livres')
         ->assertHeader('Cache-Control', 'max-age=0, no-cache, no-store, private');
 });
 
@@ -159,9 +159,33 @@ it('permite ao leitor ver o plano do dono sem oferecer acesso à cobrança', fun
     actingAs($reader)->get('/app/conta/resumo-plano', ['X-Requested-With' => 'XMLHttpRequest'])
         ->assertOk()
         ->assertSee('Plano Trial')
-        ->assertSee('300/300')
-        ->assertSee('consultas e certidões livres')
+        ->assertSee('320/320')
+        ->assertSee('consultas ordinárias livres')
         ->assertDontSee('href="'.route('app.saldo').'"', false);
+});
+
+it('🔴 acordo vigente vence o trial no nome e só a cota de consultas vira ordinárias', function () {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+    $this->seed(\Database\Seeders\PlanoPersonalizadoSeeder::class);
+    // Trial antigo ainda ativo por baixo: planFor() entrega o acordo, e o header dizia "Trial".
+    $user = User::factory()->trialAtivo()->create(['trial_source' => 'landing_signup']);
+    \App\Models\AccountSubscription::create([
+        'user_id' => $user->id,
+        'subscription_plan_id' => \App\Models\SubscriptionPlan::where('codigo', 'personalizado')->value('id'),
+        'status' => 'ativa',
+        'ciclo' => 'mensal',
+        'iniciada_em' => now()->subDay(),
+        'acordo_personalizado' => \App\Support\Consultas\AcordoComercial::condicoesDaOferta('empresarial')
+            + ['termina_em' => now()->addMonth()->toIso8601String(), 'cobranca' => 'administrativa'],
+    ]);
+
+    actingAs($user)->get('/app/conta/resumo-plano', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()
+        ->assertSee('Plano Empresarial')
+        ->assertDontSee('Plano Trial')
+        ->assertSee('480/480')
+        ->assertSee('consultas ordinárias livres')
+        ->assertDontSee('consultas e certidões livres');
 });
 
 it('exige login para consultar as cotas no header', function () {

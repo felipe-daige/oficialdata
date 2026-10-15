@@ -269,7 +269,7 @@
             $__actor = $actorUser ?? auth()->user();
             $__u = isset($accountContext) ? $accountContext->owner() : auth()->user();
             // Fonte única: User::hasActiveTrial() (prazo independente do saldo restante)
-            $__trialOn = $__u && $__u->hasActiveTrial();
+            $__trialOn = $__u && \App\Support\Planos\NomePlano::emTrial($__u);
         @endphp
         @if($__trialOn && $__ehDono)
             @php
@@ -305,7 +305,7 @@
                     @php
                         $__saldoBrl = round(($__u?->credits ?? 0), 2);
                         $__planoAtual = $__u ? app(\App\Services\Entitlements\EntitlementService::class)->planFor($__u) : null;
-                        $__planoNome = $__trialOn ? 'Trial' : ($__planoAtual?->nome ?? 'Gratuito');
+                        $__planoNome = $__u ? \App\Support\Planos\NomePlano::de($__u, $__planoAtual) : 'Gratuito';
                     @endphp
                     <span class="sidebar__user-copy min-w-0 flex-1">
                         <span class="sidebar__user-name">{{ $__actor?->name ?? 'Usuário' }}</span>

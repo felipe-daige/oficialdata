@@ -49,7 +49,7 @@ class TopbarComposer
         $dono = $contexto?->owner() ?? $usuario;
         $plano = $dono ? app(EntitlementService::class)->planFor($dono) : null;
         // Fonte única do trial: User::hasActiveTrial() — mesma regra dos gates e da sidebar.
-        $trialAtivo = (bool) $dono?->hasActiveTrial();
+        $trialAtivo = $dono !== null && \App\Support\Planos\NomePlano::emTrial($dono);
 
         // Convite do bônus: dono elegível sem saldo. `trial_used` curto-circuita a maior parte das
         // contas antigas antes de qualquer query extra.
