@@ -53,7 +53,10 @@ final class TjmtProcessoMapper
         ];
 
         if (($fonte['segredo'] ?? false) === true) {
-            return $base + ['situacao' => 'Segredo de justiça', 'ficha_restrita' => true];
+            // Leitura RASA: a persistência só preenche o que falta — processo monitorado que vira
+            // sigiloso não perde a ficha já lida — e o card diz "não servidas", nunca "0".
+            return $base + ['situacao' => 'Segredo de justiça', 'ficha_restrita' => true,
+                'leitura_rasa' => true, 'movimentacoes_nao_servidas' => true];
         }
 
         $registro = $base + array_filter([

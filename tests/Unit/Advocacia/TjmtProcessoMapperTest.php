@@ -155,6 +155,10 @@ it('processo em segredo de justiça sai só com número, grau e sistema', functi
         'sistema_origem' => 'PJe',
         'situacao' => 'Segredo de justiça',
         'ficha_restrita' => true,
+        // Leitura rasa: a persistência só preenche o que falta (não apaga a ficha de quem já era
+        // monitorado) e o card diz "não servidas", nunca "0 movimentações".
+        'leitura_rasa' => true,
+        'movimentacoes_nao_servidas' => true,
     ]);
 });
 
