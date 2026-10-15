@@ -34,6 +34,7 @@ Saldos e trials anteriores já concedidos permanecem com vencimento original. Pe
 `tests/Feature/Planos/EscadaOrdinarias20261009Test.php`, `tests/Feature/Cadastro/OfertaTrialPublicaTest.php`, `tests/Feature/Cadastro/TrialAposVerificacaoTest.php`: 112 testes/417 asserções. WhatsApp simulado; sem mensagem real de teste. Formulário e admin revisados em Chromium em1440/390px, claro/escuro.
 
 ## Log
+- 2026-10-14 — Os 13 trials legados `landing_signup` ainda ativos viraram trial manual (Comercial) até 30/10/2026 23:59 SP, saldo restante preservado até o fim; contas de acordo antigo (Brasil Salomão ×2, Grupo UTAM, Lange e Conti) e o `enterprise` legado do Santiago foram para o acordo Empresarial. Trilha em `admin_action_logs`.
 - 2026-10-09 — Substituído bônus por trial manual Empresarial de sete dias, sem saldo, com aviso WhatsApp administrativo e guarda de aprovação/repetição.
 
 - 2026-10-09 — Revisão final: 112 testes/417 asserções; Pint em 37 arquivos; Chromium: 60 revisões em 1440/390 px, claro/escuro, sem overflow ou erros JS; alternância verificada e cards com benefícios/cores idênticos. Evidências em `assets-privados/comercial/propostas/revisao-2026-10-09/`. Evolution conectada (`open`), sem mensagem real de teste. Configuração recarregada em app/scheduler/3 workers e restart gracioso de fila solicitado.
