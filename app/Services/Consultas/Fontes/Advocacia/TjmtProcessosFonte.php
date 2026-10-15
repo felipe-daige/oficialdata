@@ -183,12 +183,16 @@ class TjmtProcessosFonte extends EsajProcessosFonteBase
             + parent::colunasComprovante();
     }
 
-    /** `2º grau · PJe`, `1º grau · Apolo`. */
+    /**
+     * `2º grau — PJe`, `1º grau — Apolo`. Travessão e não ` · `: o card
+     * (`_registro-estruturado.blade.php`) quebra a linha em ` · ` e `; ` — com o ponto, o sistema
+     * virava um campo sem rótulo acima do número (visto no lote #956, 2026-10-15).
+     */
     private function instancia(array $registro): string
     {
         $grau = ($registro['grau'] ?? 1) === 2 ? '2º grau' : '1º grau';
         $sistema = trim((string) ($registro['sistema_origem'] ?? ''));
 
-        return $sistema === '' ? $grau : "{$grau} · {$sistema}";
+        return $sistema === '' ? $grau : "{$grau} — {$sistema}";
     }
 }
