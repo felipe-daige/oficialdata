@@ -246,21 +246,68 @@ it('número fora do padrão CNJ e OAB sem UF não chamam a origem', function (ar
     'sem alvo' => [[]],
 ]);
 
-it('por OAB: manda só o número, confirma pelo CPF do advogado e descarta outra UF', function () {
-    $busca = tjmtFixture('busca_oab_apolo');
-    $busca['itens'][2] = tjmtTrocarOab($busca['itens'][2], '20.607', 'GO 20.607');
-    tjmtFakeOrigem($busca);
+if (! function_exists('tjmtFakeOab')) {
+    /**
+     * A origem casa a OAB pela grafia GRAVADA em cada sistema (medido em 2026-10-15, OAB 20607/MT):
+     * `MT20607` → 282 no PJe; `20607` → 16 no Apolo (`20.607`); `20607MT` → 1 no Apolo (`20607/MT`).
+     *
+     * @param  array<string, array>  $porGrafia  valor de `advogadoOAB` → corpo da busca
+     */
+    function tjmtFakeOab(array $porGrafia): void
+    {
+        Http::fake(function ($request) use ($porGrafia) {
+            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $q);
+
+            return Http::response($porGrafia[$q['advogadoOAB'] ?? ''] ?? tjmtFixture('busca_vazia'), 200);
+        });
+    }
+}
+
+it('por OAB: consulta as três grafias da origem, junta PJe e Apolo e confirma pelo CPF do advogado', function () {
+    tjmtFakeOab(['MT20607' => tjmtFixture('busca_numero_agravo'), '20607' => tjmtFixture('busca_oab_apolo')]);
 
     $r = tjmtConsultar(['oab' => 'MT20607', 'somente_relacao' => true]);
     $d = $r->raw['data'][0];
 
-    Http::assertSent(fn ($req) => str_contains($req->url(), 'advogadoOAB=20607') && ! str_contains($req->url(), 'MT20607'));
+    foreach (['MT20607', '20607', '20607MT'] as $grafia) {
+        Http::assertSent(fn ($req) => str_contains($req->url(), "advogadoOAB={$grafia}&") || str_ends_with($req->url(), "advogadoOAB={$grafia}"));
+    }
     expect($r->status)->toBe('sucesso')
-        ->and($d['processos'])->toHaveCount(2)
-        ->and($d['oab_descartados_outra_uf'])->toBe(1)
+        ->and(array_column($d['processos'], 'sistema_origem'))->toBe(['PJe', 'Apolo', 'Apolo', 'Apolo'])
+        ->and($d['total_encontrado'])->toBe(17)
+        ->and($d['paginas'])->toBe(1)
         ->and($d['oab_cpfs_distintos'])->toBe(1)
         ->and($d['oab_nao_confirmadas'])->toBe(0)
+        ->and($d['oab_descartados_outra_uf'])->toBe(0);
+});
+
+it('por OAB: descarta o item cujo advogado de mesmo número é de outra UF', function () {
+    $apolo = tjmtFixture('busca_oab_apolo');
+    $apolo['itens'][2] = tjmtTrocarOab($apolo['itens'][2], '20.607', 'GO 20.607');
+    tjmtFakeOab(['20607' => $apolo]);
+
+    $d = tjmtConsultar(['oab' => 'MT20607', 'somente_relacao' => true])->raw['data'][0];
+
+    expect($d['processos'])->toHaveCount(2)
+        ->and($d['oab_descartados_outra_uf'])->toBe(1)
         ->and($d['total_encontrado'])->toBe(16);
+});
+
+it('por OAB: o mesmo processo achado por duas grafias entra uma vez só', function () {
+    tjmtFakeOab(['MT20607' => tjmtFixture('busca_oab_apolo'), '20607' => tjmtFixture('busca_oab_apolo')]);
+
+    $d = tjmtConsultar(['oab' => 'MT20607', 'somente_relacao' => true])->raw['data'][0];
+
+    expect($d['processos'])->toHaveCount(3);
+});
+
+it('por OAB: a página N pede o deslocamento (N-1) × 60 em todas as grafias', function () {
+    tjmtFakeOab([]);
+
+    tjmtConsultar(['oab' => 'MT20607', 'pagina' => 2, 'somente_relacao' => true]);
+
+    Http::assertSentCount(3);
+    Http::assertSent(fn ($req) => str_contains($req->url(), 'Skip=60') && str_contains($req->url(), 'advogadoOAB=20607MT'));
 });
 
 it('item em segredo de justiça sai da relação e é contado', function () {

@@ -61,7 +61,7 @@ class TjmtConsultaProcessualProvider implements ConsultaProvider
         }
 
         if ($documento !== '') {
-            return $this->relacao(['parteCpfCnpj' => $documento], $pagina, $somenteRelacao, $documento, null);
+            return $this->relacao([['parteCpfCnpj' => $documento]], $pagina, $somenteRelacao, $documento, null);
         }
 
         if (($informada = trim((string) ($params['oab'] ?? ''))) !== '') {
@@ -69,7 +69,7 @@ class TjmtConsultaProcessualProvider implements ConsultaProvider
 
             return $oab === null
                 ? $this->falha('OAB inválida: informe a UF e o número da inscrição.')
-                : $this->relacao(['advogadoOAB' => $oab->numero], $pagina, $somenteRelacao, null, $oab);
+                : $this->relacao(self::grafiasOab($oab), $pagina, $somenteRelacao, null, $oab);
         }
 
         return $this->falha('A consulta ao TJMT precisa do número do processo, do CPF/CNPJ da parte ou da OAB.');
@@ -115,8 +115,30 @@ class TjmtConsultaProcessualProvider implements ConsultaProvider
         return $this->sucesso($this->ordenarInstancias($processos), 1, 1, count($processos));
     }
 
-    /** @param  array<string, string>  $filtro */
-    private function relacao(array $filtro, int $pagina, bool $somenteRelacao, ?string $documento, ?Oab $oab): RespostaProvider
+    /**
+     * A origem casa a OAB pela grafia GRAVADA em cada sistema — medido em 2026-10-15 com a 20607/MT:
+     * `MT20607` → 282 no PJe; `20607` → 16 no Apolo (gravada `20.607`); `20607MT` → 1 no Apolo
+     * (gravada `20607/MT`), sem sobreposição. Uma grafia só perderia a maior parte da carteira.
+     *
+     * @return list<array<string, string>>
+     */
+    public static function grafiasOab(Oab $oab): array
+    {
+        return [
+            ['advogadoOAB' => $oab->uf.$oab->numero],
+            ['advogadoOAB' => $oab->numero],
+            ['advogadoOAB' => $oab->numero.$oab->uf],
+        ];
+    }
+
+    /**
+     * Uma página da relação, somando as buscas de `$filtros` (uma no documento; uma por grafia na
+     * OAB). Total = soma; páginas = a maior; o mesmo processo achado por duas buscas entra uma vez.
+     * Qualquer busca que falhe derruba a página: relação parcial não se afirma como inteira.
+     *
+     * @param  list<array<string, string>>  $filtros
+     */
+    private function relacao(array $filtros, int $pagina, bool $somenteRelacao, ?string $documento, ?Oab $oab): RespostaProvider
     {
         $maximas = max(1, (int) config('consultas.providers.tjmt_consulta.paginas_maximas', 166));
 
@@ -124,10 +146,28 @@ class TjmtConsultaProcessualProvider implements ConsultaProvider
             return new RespostaProvider('fatal', 0, [], "A consulta pública do TJMT alcança só as {$maximas} primeiras páginas.", billable: false, price: 0.0);
         }
 
-        [$busca, $erro] = $this->buscar($filtro, ($pagina - 1) * self::POR_PAGINA, self::POR_PAGINA);
+        $busca = ['total' => 0, 'itens' => []];
+        $paginas = 1;
+        $vistos = [];
 
-        if ($erro !== null) {
-            return $erro;
+        foreach ($filtros as $filtro) {
+            [$parcial, $erro] = $this->buscar($filtro, ($pagina - 1) * self::POR_PAGINA, self::POR_PAGINA);
+
+            if ($erro !== null) {
+                return $erro;
+            }
+
+            $busca['total'] += $parcial['total'];
+            $paginas = max($paginas, (int) ceil($parcial['total'] / self::POR_PAGINA));
+
+            foreach ($parcial['itens'] as $item) {
+                $chave = ($item['numeroUnico'] ?? '').'/'.($item['codigoProcesso'] ?? '');
+
+                if (! isset($vistos[$chave])) {
+                    $vistos[$chave] = true;
+                    $busca['itens'][] = $item;
+                }
+            }
         }
 
         if ($busca['total'] === 0 && $pagina === 1) {
@@ -194,7 +234,7 @@ class TjmtConsultaProcessualProvider implements ConsultaProvider
             ];
         }
 
-        return $this->sucesso($this->ordenarInstancias($processos), $pagina, (int) ceil($busca['total'] / self::POR_PAGINA), $busca['total'], $naoAbertas, $extras);
+        return $this->sucesso($this->ordenarInstancias($processos), $pagina, $paginas, $busca['total'], $naoAbertas, $extras);
     }
 
     /**
