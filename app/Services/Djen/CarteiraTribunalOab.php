@@ -78,7 +78,7 @@ class CarteiraTribunalOab
             } catch (\Throwable $e) {
                 // Um portal que cai não pode levar os outros junto: a busca semanal tenta de novo.
                 report($e);
-                if (array_intersect(['8.05', '8.09'], $fonte->tribunaisAtendidos())) {
+                if (array_intersect(['8.05', '8.09', '8.11'], $fonte->tribunaisAtendidos())) {
                     $falhaTjba = $e;
                 }
             }
@@ -111,6 +111,10 @@ class CarteiraTribunalOab
             return 'TJGO — Projudi público, 1º e 2º grau';
         }
 
+        if ($fonte->chave() === 'tjmt_processos') {
+            return 'TJMT — Consulta Processual, 1º e 2º grau';
+        }
+
         return explode('-', $fonte->siglaCurta())[0].' '.($fonte->grausAtendidos()[0] ?? 1).'º grau';
     }
 
@@ -126,7 +130,7 @@ class CarteiraTribunalOab
             $params = $fonte->params(['oab' => $oab->uf.$oab->numero.($oab->complemento ?? ''), 'pagina' => $pagina]) + ['somente_relacao' => true];
             $r = $provider->consultar($fonte->slug(), $params);
             if ($r->status !== 'sucesso') {
-                if ($r->status !== 'nao_encontrado' && array_intersect(['8.05', '8.09'], $fonte->tribunaisAtendidos())) {
+                if ($r->status !== 'nao_encontrado' && array_intersect(['8.05', '8.09', '8.11'], $fonte->tribunaisAtendidos())) {
                     throw new \RuntimeException('A origem não confirmou a consulta da carteira OAB.');
                 }
                 break;
@@ -220,11 +224,12 @@ class CarteiraTribunalOab
             return false;
         }
 
-        $dadosTjgo = $fonte->chave() === 'tjgo_projudi_processos' ? $fonte->dadosProcessoDe($registro) : [];
+        $grauDoRegistro = in_array($fonte->chave(), ['tjgo_projudi_processos', 'tjmt_processos'], true);
+        $dadosTjgo = $grauDoRegistro ? $fonte->dadosProcessoDe($registro) : [];
         $p = Processo::withoutGlobalScopes()->firstOrCreate(
             ['user_id' => $oab->user_id, 'numero_cnj' => $numero],
             ['numero_formatado' => $formatado, 'tribunal' => RegistrarComunicacoesDjen::segmentoDe($numero),
-                'grau' => $fonte->chave() === 'tjgo_projudi_processos' ? ($dadosTjgo['grau'] ?? null) : ($fonte->grausAtendidos()[0] ?? 1), 'fonte_chave' => $fonte->chave(), 'monitorado' => false,
+                'grau' => $grauDoRegistro ? ($dadosTjgo['grau'] ?? null) : ($fonte->grausAtendidos()[0] ?? 1), 'fonte_chave' => $fonte->chave(), 'monitorado' => false,
                 'primeira_vez_em' => now(), 'ultima_vez_visto_em' => now()] + $dadosTjgo,
         );
 
