@@ -221,6 +221,9 @@
             aviso.textContent = excede
                 ? 'A relação tem ' + total + ' alvos. O máximo por consulta é ' + LIMITE + '; tire ' + (total - LIMITE) + ' para continuar.'
                 : '';
+            var limite = $('#ca-limite');
+            limite.textContent = total + ' de ' + LIMITE + ' selecionados';
+            limite.toggleAttribute('data-excede', excede);
 
             $('#ca-continuar').innerHTML = esc('Escolher fontes') + ICO.seta;
             estadoContinuar();

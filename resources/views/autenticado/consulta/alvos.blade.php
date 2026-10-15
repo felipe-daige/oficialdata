@@ -90,6 +90,9 @@
             <div class="ca-contagem" id="ca-contagem" aria-live="polite"></div>
         </div>
 
+        {{-- Limite da relação, discreto sob o campo; o JS atualiza a cada seleção. --}}
+        <p class="ca-limite" id="ca-limite" title="Máximo de {{ $limiteRelacao }} alvos por consulta">0 de {{ $limiteRelacao }} selecionados</p>
+
         <div class="ca-entradas">
             <div class="ca-entradas-cabecalho">
                 <p class="ca-rotulo">Outras formas de consultar</p>

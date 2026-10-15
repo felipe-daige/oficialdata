@@ -130,6 +130,8 @@
     border: 1px solid var(--ca-line); border-radius: 10px; background: var(--ca-surface-2);
 }
 .ca > .ca-console .ca-modo[aria-selected="true"] { border-color: var(--ca-primary); color: var(--ca-primary); }
+.ca > .ca-console > .ca-limite { max-width: 880px; margin: 8px auto 0; text-align: right; font-size: 14px; color: var(--ca-ink-3); font-variant-numeric: tabular-nums; }
+.ca > .ca-console > .ca-limite[data-excede] { color: var(--ca-warn); font-weight: 600; }
 .ca > .ca-console > .ca-entradas { padding: 14px 0 0; margin-top: 14px; border-bottom: 0; border-top: 1px solid var(--ca-line); text-align: center; }
 .ca > .ca-console .ca-entradas-opcoes { justify-content: center; }
 .ca > .ca-console .ca-entradas-opcoes .ca-btn { background: transparent; }
