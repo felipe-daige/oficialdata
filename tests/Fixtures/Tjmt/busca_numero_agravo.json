@@ -1,0 +1,259 @@
+{
+ "pagina": 0,
+ "totalPaginas": 1,
+ "totalRegistros": 1,
+ "itens": [
+  {
+   "links": {
+    "detalhe": "http://consultaprocessual-api.tjmt.jus.br/ProcessosJudiciais/10341240420268110000/14906483"
+   },
+   "nomePartePoloAtivo": "",
+   "nomePartePoloPassivo": "",
+   "ultimoEvento": {
+    "data": "2026-10-15T13:35:43.111-04:00",
+    "descricao": "Juntada de Petição de manifestação",
+    "tipo": "Petição",
+    "idProcesso": 0,
+    "idProcessoEvento": 259969957,
+    "codigoTipoEvento": 85,
+    "parametroArquivamento": 254,
+    "sigilo": false,
+    "valorComplemento": null,
+    "tipoComplemento": null,
+    "documentos": null
+   },
+   "partes": [
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 53,
+      "descricao": "AGRAVADO"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 4",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000004"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "31764"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 8993,
+     "nome": "BANCO DO BRASIL SA",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CNPJ",
+       "numero": "00000000000191"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 53,
+      "descricao": "AGRAVADO"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 10",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000010"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "84676"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 15621,
+     "nome": "BRASILSEG COMPANHIA DE SEGUROS",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CNPJ",
+       "numero": "28196889000143"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 52,
+      "descricao": "AGRAVANTE"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 12",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000012"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "20607"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 186077,
+     "nome": "PESSOA FISICA 11",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000011"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 52,
+      "descricao": "AGRAVANTE"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 12",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000012"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "20607"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 26717,
+     "nome": "ADVOGADO 12",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000012"
+      }
+     ]
+    }
+   ],
+   "idSistema": 2,
+   "jurisdicao": {
+    "idJurisdicao": 2,
+    "nome": "TJMT - 2º Grau"
+   },
+   "idOrgaoJulgador": 25,
+   "orgaoJulgador": "Gabinete 1 - Segunda Câmara de Direito Privado",
+   "idOrgaoJulgadorColegiado": 8,
+   "orgaoJulgadorColegiado": "Segunda Câmara de Direito Privado",
+   "dataHoraInicio": "2026-07-28T20:45:36.823",
+   "dataDessobrestamento": null,
+   "dataSobrestamento": null,
+   "idGrauJurisdicao": 2,
+   "idInstancia": 2,
+   "valorCausa": 130000.0,
+   "codigoProcesso": 14906483,
+   "processoCriminal": false,
+   "codigoProcessoStr": "14906483",
+   "arquivado": false,
+   "dataArquivamento": null,
+   "cadeiraCompetenteNome": null,
+   "historicoArquivamento": [],
+   "count": 0,
+   "protocolo": {
+    "numero": 1034124,
+    "ano": 2026,
+    "dataProtocolo": null
+   },
+   "numeroUnico": "10341240420268110000",
+   "segredo": false,
+   "classe": {
+    "idClasse": 0,
+    "codigo": 202,
+    "nome": "AGRAVO DE INSTRUMENTO",
+    "hierarquia": "PROCESSO CÍVEL E DO TRABALHO (2) | RECURSOS (197) | AGRAVOS (200) | AGRAVO DE INSTRUMENTO (202)",
+    "permitida": true
+   },
+   "idNivelVisibilidade": 0
+  }
+ ]
+}

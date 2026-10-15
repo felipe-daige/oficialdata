@@ -1,0 +1,635 @@
+{
+ "pagina": 0,
+ "totalPaginas": 37753,
+ "totalRegistros": 113258,
+ "itens": [
+  {
+   "links": {
+    "detalhe": "http://consultaprocessual-api.tjmt.jus.br/ProcessosJudiciais/10433425620268110000/15278007"
+   },
+   "nomePartePoloAtivo": "",
+   "nomePartePoloPassivo": "",
+   "ultimoEvento": {
+    "data": "2026-10-15T14:09:26.612-04:00",
+    "descricao": "Juntada de Petição de contrarrazões",
+    "tipo": "Petição",
+    "idProcesso": 0,
+    "idProcessoEvento": 259986942,
+    "codigoTipoEvento": 85,
+    "parametroArquivamento": 254,
+    "sigilo": false,
+    "valorComplemento": null,
+    "tipoComplemento": null,
+    "documentos": null
+   },
+   "partes": [
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 53,
+      "descricao": "AGRAVADO"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [],
+     "idProcesso": 0,
+     "idPessoaProcesso": 23824956,
+     "nome": "PESSOA FISICA 1",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000001"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 53,
+      "descricao": "AGRAVADO"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 3",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000003"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "59209"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 5392339,
+     "nome": "PESSOA FISICA 2",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000002"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 52,
+      "descricao": "AGRAVANTE"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 4",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000004"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "31764"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 8993,
+     "nome": "BANCO DO BRASIL SA",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CNPJ",
+       "numero": "00000000000191"
+      }
+     ]
+    }
+   ],
+   "idSistema": 2,
+   "jurisdicao": {
+    "idJurisdicao": 2,
+    "nome": "TJMT - 2º Grau"
+   },
+   "idOrgaoJulgador": 11218,
+   "orgaoJulgador": "Gabinete 3 - Quinta Câmara de Direito Privado",
+   "idOrgaoJulgadorColegiado": 3583,
+   "orgaoJulgadorColegiado": "Quinta Câmara de Direito Privado",
+   "dataHoraInicio": "2026-09-14T14:05:09.698",
+   "dataDessobrestamento": null,
+   "dataSobrestamento": null,
+   "idGrauJurisdicao": 2,
+   "idInstancia": 2,
+   "valorCausa": 2486909.5,
+   "codigoProcesso": 15278007,
+   "processoCriminal": false,
+   "codigoProcessoStr": "15278007",
+   "arquivado": false,
+   "dataArquivamento": null,
+   "cadeiraCompetenteNome": null,
+   "historicoArquivamento": [],
+   "count": 0,
+   "protocolo": {
+    "numero": 1043342,
+    "ano": 2026,
+    "dataProtocolo": null
+   },
+   "numeroUnico": "10433425620268110000",
+   "segredo": false,
+   "classe": {
+    "idClasse": 0,
+    "codigo": 202,
+    "nome": "AGRAVO DE INSTRUMENTO",
+    "hierarquia": "PROCESSO CÍVEL E DO TRABALHO (2) | RECURSOS (197) | AGRAVOS (200) | AGRAVO DE INSTRUMENTO (202)",
+    "permitida": true
+   },
+   "idNivelVisibilidade": 0
+  },
+  {
+   "links": {
+    "detalhe": "http://consultaprocessual-api.tjmt.jus.br/ProcessosJudiciais/10004510920268110036/15296984"
+   },
+   "nomePartePoloAtivo": "",
+   "nomePartePoloPassivo": "",
+   "ultimoEvento": {
+    "data": "2026-10-15T14:07:20.495-04:00",
+    "descricao": "Juntada de Petição de pedido de destaque",
+    "tipo": "Petição",
+    "idProcesso": 0,
+    "idProcessoEvento": 259971483,
+    "codigoTipoEvento": 85,
+    "parametroArquivamento": 254,
+    "sigilo": false,
+    "valorComplemento": null,
+    "tipoComplemento": null,
+    "documentos": null
+   },
+   "partes": [
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 70,
+      "descricao": "APELADO"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 4",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000004"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "31764"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 8993,
+     "nome": "BANCO DO BRASIL SA",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CNPJ",
+       "numero": "00000000000191"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 69,
+      "descricao": "APELANTE"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 6",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000006"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "27595/O"
+        }
+       ]
+      },
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 7",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000007"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "27949"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 23017443,
+     "nome": "PESSOA FISICA 5",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000005"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 69,
+      "descricao": "APELANTE"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 4",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000004"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "31764"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 8993,
+     "nome": "BANCO DO BRASIL SA",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CNPJ",
+       "numero": "00000000000191"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 70,
+      "descricao": "APELADO"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 7",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000007"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "27949"
+        }
+       ]
+      },
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 6",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000006"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "27595/O"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 23017443,
+     "nome": "PESSOA FISICA 5",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000005"
+      }
+     ]
+    }
+   ],
+   "idSistema": 2,
+   "jurisdicao": {
+    "idJurisdicao": 2,
+    "nome": "TJMT - 2º Grau"
+   },
+   "idOrgaoJulgador": 11216,
+   "orgaoJulgador": "Gabinete 1 - Quinta Câmara de Direito Privado",
+   "idOrgaoJulgadorColegiado": 3583,
+   "orgaoJulgadorColegiado": "Quinta Câmara de Direito Privado",
+   "dataHoraInicio": "2026-09-15T22:32:35.479",
+   "dataDessobrestamento": null,
+   "dataSobrestamento": null,
+   "idGrauJurisdicao": 2,
+   "idInstancia": 2,
+   "valorCausa": 8119.27,
+   "codigoProcesso": 15296984,
+   "processoCriminal": false,
+   "codigoProcessoStr": "15296984",
+   "arquivado": false,
+   "dataArquivamento": null,
+   "cadeiraCompetenteNome": null,
+   "historicoArquivamento": [],
+   "count": 0,
+   "protocolo": {
+    "numero": 1000451,
+    "ano": 2026,
+    "dataProtocolo": null
+   },
+   "numeroUnico": "10004510920268110036",
+   "segredo": false,
+   "classe": {
+    "idClasse": 0,
+    "codigo": 198,
+    "nome": "APELAÇÃO CÍVEL",
+    "hierarquia": "PROCESSO CÍVEL E DO TRABALHO (2) | RECURSOS (197) | APELAÇÃO CÍVEL (198)",
+    "permitida": true
+   },
+   "idNivelVisibilidade": 0
+  },
+  {
+   "links": {
+    "detalhe": "http://consultaprocessual-api.tjmt.jus.br/ProcessosJudiciais/10325799320268110000/14835990"
+   },
+   "nomePartePoloAtivo": "",
+   "nomePartePoloPassivo": "",
+   "ultimoEvento": {
+    "data": "2026-10-15T14:07:18.747-04:00",
+    "descricao": "Juntada de Petição de manifestação",
+    "tipo": "Petição",
+    "idProcesso": 0,
+    "idProcessoEvento": 259971480,
+    "codigoTipoEvento": 85,
+    "parametroArquivamento": 254,
+    "sigilo": false,
+    "valorComplemento": null,
+    "tipoComplemento": null,
+    "documentos": null
+   },
+   "partes": [
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 53,
+      "descricao": "AGRAVADO"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 9",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000009"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "27738"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 16868970,
+     "nome": "PESSOA FISICA 8",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000008"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 52,
+      "descricao": "AGRAVANTE"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": 1,
+      "descricao": "Parte"
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 4",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000004"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "31764"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 8993,
+     "nome": "BANCO DO BRASIL SA",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CNPJ",
+       "numero": "00000000000191"
+      }
+     ]
+    }
+   ],
+   "idSistema": 2,
+   "jurisdicao": {
+    "idJurisdicao": 2,
+    "nome": "TJMT - 2º Grau"
+   },
+   "idOrgaoJulgador": 21,
+   "orgaoJulgador": "Gabinete 3 - Terceira Câmara de Direito Privado",
+   "idOrgaoJulgadorColegiado": 9,
+   "orgaoJulgadorColegiado": "Terceira Câmara de Direito Privado",
+   "dataHoraInicio": "2026-07-21T09:13:32.05",
+   "dataDessobrestamento": null,
+   "dataSobrestamento": null,
+   "idGrauJurisdicao": 2,
+   "idInstancia": 2,
+   "valorCausa": 19004.86,
+   "codigoProcesso": 14835990,
+   "processoCriminal": false,
+   "codigoProcessoStr": "14835990",
+   "arquivado": false,
+   "dataArquivamento": null,
+   "cadeiraCompetenteNome": null,
+   "historicoArquivamento": [],
+   "count": 0,
+   "protocolo": {
+    "numero": 1032579,
+    "ano": 2026,
+    "dataProtocolo": null
+   },
+   "numeroUnico": "10325799320268110000",
+   "segredo": false,
+   "classe": {
+    "idClasse": 0,
+    "codigo": 202,
+    "nome": "AGRAVO DE INSTRUMENTO",
+    "hierarquia": "PROCESSO CÍVEL E DO TRABALHO (2) | RECURSOS (197) | AGRAVOS (200) | AGRAVO DE INSTRUMENTO (202)",
+    "permitida": true
+   },
+   "idNivelVisibilidade": 0
+  }
+ ]
+}

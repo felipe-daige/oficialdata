@@ -1,0 +1,737 @@
+{
+ "orgaoJulgador": {
+  "entrancia": {
+   "nome": null
+  },
+  "idOrgaoJulgador": 25,
+  "nome": "Gabinete 1 - Segunda Câmara de Direito Privado",
+  "tipo": null
+ },
+ "orgaoJulgadorColegiado": {
+  "idOrgaoJulgador": 8,
+  "nome": "Segunda Câmara de Direito Privado",
+  "tipo": null
+ },
+ "jurisdicao": {
+  "idJurisdicao": 2,
+  "nome": "TJMT - 2º Grau"
+ },
+ "localidade": {
+  "idLocalidade": 28,
+  "tipoLocalidade": "Gabinete 1 - Segunda Camara de Direito Privado",
+  "descricao": "CUIABÁ"
+ },
+ "protocolo": {
+  "numero": 1034124,
+  "ano": 2026,
+  "dataProtocolo": null
+ },
+ "cadeirasCompetentes": [],
+ "assuntos": [
+  {
+   "idProcesso": 0,
+   "principal": false,
+   "descricao": "Seguro"
+  },
+  {
+   "idProcesso": 0,
+   "principal": false,
+   "descricao": "Contratos Bancários"
+  },
+  {
+   "idProcesso": 0,
+   "principal": true,
+   "descricao": "Honorários Advocatícios"
+  }
+ ],
+ "partes": [
+  {
+   "dataNascimento": null,
+   "filiacao": {
+    "nomePai": null,
+    "nomeMae": null
+   },
+   "tipo": {
+    "idTipoParte": 53,
+    "descricao": "AGRAVADO"
+   },
+   "tipoParticipacaoProcessual": "Passivo",
+   "tipoPessoaProcesso": {
+    "idTipoPessoaProcesso": 1,
+    "descricao": "Parte"
+   },
+   "idTipoParticipacaoProcessual": "P",
+   "menorIdade": false,
+   "vitima": false,
+   "advogados": [
+    {
+     "idProcesso": 0,
+     "idPessoaProcesso": 0,
+     "nome": "ADVOGADO 4",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000004"
+      },
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "OAB",
+       "numero": "31764"
+      }
+     ]
+    }
+   ],
+   "idProcesso": 0,
+   "idPessoaProcesso": 8993,
+   "nome": "BANCO DO BRASIL SA",
+   "documentos": [
+    {
+     "idTipoDocumento": 0,
+     "descricaoTipo": "CNPJ",
+     "numero": "00000000000191"
+    }
+   ]
+  },
+  {
+   "dataNascimento": null,
+   "filiacao": {
+    "nomePai": null,
+    "nomeMae": null
+   },
+   "tipo": {
+    "idTipoParte": 53,
+    "descricao": "AGRAVADO"
+   },
+   "tipoParticipacaoProcessual": "Passivo",
+   "tipoPessoaProcesso": {
+    "idTipoPessoaProcesso": 1,
+    "descricao": "Parte"
+   },
+   "idTipoParticipacaoProcessual": "P",
+   "menorIdade": false,
+   "vitima": false,
+   "advogados": [
+    {
+     "idProcesso": 0,
+     "idPessoaProcesso": 0,
+     "nome": "ADVOGADO 10",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000010"
+      },
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "OAB",
+       "numero": "84676"
+      }
+     ]
+    }
+   ],
+   "idProcesso": 0,
+   "idPessoaProcesso": 15621,
+   "nome": "BRASILSEG COMPANHIA DE SEGUROS",
+   "documentos": [
+    {
+     "idTipoDocumento": 0,
+     "descricaoTipo": "CNPJ",
+     "numero": "28196889000143"
+    }
+   ]
+  },
+  {
+   "dataNascimento": null,
+   "filiacao": {
+    "nomePai": null,
+    "nomeMae": null
+   },
+   "tipo": {
+    "idTipoParte": 52,
+    "descricao": "AGRAVANTE"
+   },
+   "tipoParticipacaoProcessual": "Ativo",
+   "tipoPessoaProcesso": {
+    "idTipoPessoaProcesso": 1,
+    "descricao": "Parte"
+   },
+   "idTipoParticipacaoProcessual": "A",
+   "menorIdade": false,
+   "vitima": false,
+   "advogados": [
+    {
+     "idProcesso": 0,
+     "idPessoaProcesso": 0,
+     "nome": "ADVOGADO 12",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000012"
+      },
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "OAB",
+       "numero": "20607"
+      }
+     ]
+    }
+   ],
+   "idProcesso": 0,
+   "idPessoaProcesso": 186077,
+   "nome": "PESSOA FISICA 11",
+   "documentos": [
+    {
+     "idTipoDocumento": 0,
+     "descricaoTipo": "CPF",
+     "numero": "00000000011"
+    }
+   ]
+  },
+  {
+   "dataNascimento": null,
+   "filiacao": {
+    "nomePai": null,
+    "nomeMae": null
+   },
+   "tipo": {
+    "idTipoParte": 52,
+    "descricao": "AGRAVANTE"
+   },
+   "tipoParticipacaoProcessual": "Ativo",
+   "tipoPessoaProcesso": {
+    "idTipoPessoaProcesso": 1,
+    "descricao": "Parte"
+   },
+   "idTipoParticipacaoProcessual": "A",
+   "menorIdade": false,
+   "vitima": false,
+   "advogados": [
+    {
+     "idProcesso": 0,
+     "idPessoaProcesso": 0,
+     "nome": "ADVOGADO 12",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000012"
+      },
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "OAB",
+       "numero": "20607"
+      }
+     ]
+    }
+   ],
+   "idProcesso": 0,
+   "idPessoaProcesso": 26717,
+   "nome": "ADVOGADO 12",
+   "documentos": [
+    {
+     "idTipoDocumento": 0,
+     "descricaoTipo": "CPF",
+     "numero": "00000000012"
+    }
+   ]
+  }
+ ],
+ "processosVinculados": [],
+ "eventos": [
+  {
+   "data": "2026-10-15T13:35:43.111-04:00",
+   "descricao": "Juntada de Petição de manifestação",
+   "tipo": "Petição",
+   "idProcesso": 0,
+   "idProcessoEvento": 259969957,
+   "codigoTipoEvento": 85,
+   "parametroArquivamento": 254,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-10-15T02:13:59.263-04:00",
+   "descricao": "Publicado Intimação de pauta em 15/10/2026.",
+   "tipo": "Publicação",
+   "idProcesso": 0,
+   "idProcessoEvento": 259893222,
+   "codigoTipoEvento": 92,
+   "parametroArquivamento": 256,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-10-15T02:13:58.853-04:00",
+   "descricao": "Disponibilizado no DJ Eletrônico em 14/10/2026",
+   "tipo": "Disponibilização no Diário da Justiça Eletrônico",
+   "idProcesso": 0,
+   "idProcessoEvento": 259893221,
+   "codigoTipoEvento": 1061,
+   "parametroArquivamento": 281,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-10-13T15:37:41.518-04:00",
+   "descricao": "Expedição de Outros documentos",
+   "tipo": "Expedição de documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 259513438,
+   "codigoTipoEvento": 60,
+   "parametroArquivamento": 252,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-10-13T15:36:22.006-04:00",
+   "descricao": "Expedição de Outros documentos",
+   "tipo": "Expedição de documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 259511457,
+   "codigoTipoEvento": 60,
+   "parametroArquivamento": 252,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-10-10T12:23:09.224-04:00",
+   "descricao": "Pedido de inclusão em pauta de sessão virtual",
+   "tipo": "Pedido de Inclusão em Pauta de Sessão Virtual",
+   "idProcesso": 0,
+   "idProcessoEvento": 259245981,
+   "codigoTipoEvento": 12313,
+   "parametroArquivamento": 1000007359,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-10-04T00:11:36.712-04:00",
+   "descricao": "Juntada de Certidão",
+   "tipo": "Documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 257850511,
+   "codigoTipoEvento": 581,
+   "parametroArquivamento": 255,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-09-06T22:08:01.432-04:00",
+   "descricao": "Conclusos para julgamento",
+   "tipo": "Conclusão",
+   "idProcesso": 0,
+   "idProcessoEvento": 253510956,
+   "codigoTipoEvento": 51,
+   "parametroArquivamento": 251,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-09-03T19:19:53.315-04:00",
+   "descricao": "Juntada de Petição de manifestação",
+   "tipo": "Petição",
+   "idProcesso": 0,
+   "idProcessoEvento": 253077348,
+   "codigoTipoEvento": 85,
+   "parametroArquivamento": 254,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-09-03T02:05:29.11-04:00",
+   "descricao": "Decorrido prazo de BRASILSEG COMPANHIA DE SEGUROS em 02/09/2026 23:59  - expediente de n° 63938074",
+   "tipo": "Decurso de Prazo",
+   "idProcesso": 0,
+   "idProcessoEvento": 252818952,
+   "codigoTipoEvento": 1051,
+   "parametroArquivamento": 276,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-09-02T09:47:09.542-04:00",
+   "descricao": "Juntada de Petição de contrarrazões",
+   "tipo": "Petição",
+   "idProcesso": 0,
+   "idProcessoEvento": 252634848,
+   "codigoTipoEvento": 85,
+   "parametroArquivamento": 254,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-09-01T15:10:13.645-04:00",
+   "descricao": "Juntada de Petição de contrarrazões",
+   "tipo": "Petição",
+   "idProcesso": 0,
+   "idProcessoEvento": 252487846,
+   "codigoTipoEvento": 85,
+   "parametroArquivamento": 254,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-09-01T07:08:28.365-04:00",
+   "descricao": "Juntada de Petição de manifestação",
+   "tipo": "Petição",
+   "idProcesso": 0,
+   "idProcessoEvento": 252349345,
+   "codigoTipoEvento": 85,
+   "parametroArquivamento": 254,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-08-19T19:15:43.177-04:00",
+   "descricao": "Juntada de Petição de manifestação",
+   "tipo": "Petição",
+   "idProcesso": 0,
+   "idProcessoEvento": 249943379,
+   "codigoTipoEvento": 85,
+   "parametroArquivamento": 254,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-08-12T02:12:51.209-04:00",
+   "descricao": "Publicado Intimação em 12/08/2026.",
+   "tipo": "Publicação",
+   "idProcesso": 0,
+   "idProcessoEvento": 248381884,
+   "codigoTipoEvento": 92,
+   "parametroArquivamento": 256,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-08-08T02:08:47.017-04:00",
+   "descricao": "Disponibilizado no DJ Eletrônico em 07/08/2026",
+   "tipo": "Disponibilização no Diário da Justiça Eletrônico",
+   "idProcesso": 0,
+   "idProcessoEvento": 248172577,
+   "codigoTipoEvento": 1061,
+   "parametroArquivamento": 281,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-08-06T13:42:49.798-04:00",
+   "descricao": "Ato ordinatório praticado",
+   "tipo": "Ato ordinatório",
+   "idProcesso": 0,
+   "idProcessoEvento": 247759338,
+   "codigoTipoEvento": 11383,
+   "parametroArquivamento": 286,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-08-06T13:42:00.146-04:00",
+   "descricao": "Expedição de Outros documentos",
+   "tipo": "Expedição de documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 247756880,
+   "codigoTipoEvento": 60,
+   "parametroArquivamento": 252,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-08-06T13:17:41.21-04:00",
+   "descricao": "Não Concedida a Medida Liminar",
+   "tipo": "Liminar",
+   "idProcesso": 0,
+   "idProcessoEvento": 247749847,
+   "codigoTipoEvento": 792,
+   "parametroArquivamento": 107,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": [
+    {
+     "nomeDocumento": "Decisão",
+     "tipoDocumento": "text/html",
+     "dataInclusao": "2026-08-05T00:00:00",
+     "dataJuntada": "2026-08-06T00:00:00",
+     "chaveAcesso": "PJEDBTJHRSJWX",
+     "sigiloso": false,
+     "idProcessoEvento": 247749847,
+     "idDocumentoPrincipal": null,
+     "idDocumento": 388703879,
+     "anexoSincronizado": true
+    }
+   ]
+  },
+  {
+   "data": "2026-08-05T20:23:32.582-04:00",
+   "descricao": "Conclusos para julgamento",
+   "tipo": "Conclusão",
+   "idProcesso": 0,
+   "idProcessoEvento": 247635840,
+   "codigoTipoEvento": 51,
+   "parametroArquivamento": 251,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-30T02:20:12.146-04:00",
+   "descricao": "Publicado Informação em 30/07/2026.",
+   "tipo": "Publicação",
+   "idProcesso": 0,
+   "idProcessoEvento": 246310862,
+   "codigoTipoEvento": 92,
+   "parametroArquivamento": 256,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-30T02:20:12.071-04:00",
+   "descricao": "Disponibilizado no DJ Eletrônico em 29/07/2026",
+   "tipo": "Disponibilização no Diário da Justiça Eletrônico",
+   "idProcesso": 0,
+   "idProcessoEvento": 246310861,
+   "codigoTipoEvento": 1061,
+   "parametroArquivamento": 281,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-29T11:51:21.784-04:00",
+   "descricao": "Ato ordinatório praticado",
+   "tipo": "Ato ordinatório",
+   "idProcesso": 0,
+   "idProcessoEvento": 246095863,
+   "codigoTipoEvento": 11383,
+   "parametroArquivamento": 286,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-29T11:34:26.677-04:00",
+   "descricao": "Conclusos para decisão",
+   "tipo": "Conclusão",
+   "idProcesso": 0,
+   "idProcessoEvento": 246093854,
+   "codigoTipoEvento": 51,
+   "parametroArquivamento": 251,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-29T11:30:11.399-04:00",
+   "descricao": "Juntada de Certidão",
+   "tipo": "Documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 246093846,
+   "codigoTipoEvento": 581,
+   "parametroArquivamento": 255,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-29T11:27:37.12-04:00",
+   "descricao": "Expedição de Outros documentos",
+   "tipo": "Expedição de documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 246092845,
+   "codigoTipoEvento": 60,
+   "parametroArquivamento": 252,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": [
+    {
+     "nomeDocumento": "Certidão de Redistribuição (AUT)",
+     "tipoDocumento": "text/html",
+     "dataInclusao": "2026-07-29T00:00:00",
+     "dataJuntada": "2026-07-29T00:00:00",
+     "chaveAcesso": "PJEDBZYZDLDWR",
+     "sigiloso": false,
+     "idProcessoEvento": 246092845,
+     "idDocumentoPrincipal": null,
+     "idDocumento": 386755888,
+     "anexoSincronizado": true
+    }
+   ]
+  },
+  {
+   "data": "2026-07-29T11:27:36.695-04:00",
+   "descricao": "Redistribuído por prevenção em razão de erro material",
+   "tipo": "Redistribuição",
+   "idProcesso": 0,
+   "idProcessoEvento": 246092844,
+   "codigoTipoEvento": 36,
+   "parametroArquivamento": 246,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-29T11:26:11.01-04:00",
+   "descricao": "Juntada de prevenção e retificação (com red)",
+   "tipo": "Documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 246092352,
+   "codigoTipoEvento": 581,
+   "parametroArquivamento": 255,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-28T20:56:32.689-04:00",
+   "descricao": "Juntada de Petição de manifestação",
+   "tipo": "Petição",
+   "idProcesso": 0,
+   "idProcessoEvento": 245979856,
+   "codigoTipoEvento": 85,
+   "parametroArquivamento": 254,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-28T20:55:11.83-04:00",
+   "descricao": "Juntada de comprovante de pagamento - guia de agravo",
+   "tipo": "Documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 245980347,
+   "codigoTipoEvento": 581,
+   "parametroArquivamento": 255,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-28T20:50:48.463-04:00",
+   "descricao": "Expedição de Outros documentos",
+   "tipo": "Expedição de documento",
+   "idProcesso": 0,
+   "idProcessoEvento": 245979849,
+   "codigoTipoEvento": 60,
+   "parametroArquivamento": 252,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  },
+  {
+   "data": "2026-07-28T20:50:47.015-04:00",
+   "descricao": "Distribuído por sorteio",
+   "tipo": "Distribuição",
+   "idProcesso": 0,
+   "idProcessoEvento": 245979848,
+   "codigoTipoEvento": 26,
+   "parametroArquivamento": 245,
+   "sigilo": false,
+   "valorComplemento": null,
+   "tipoComplemento": null,
+   "documentos": null
+  }
+ ],
+ "idSistema": 2,
+ "idInstancia": 2,
+ "idGrauJurisdicao": 2,
+ "valorCausa": 130000.0,
+ "codigoProcesso": 14906483,
+ "codigoProcessoStr": "14906483",
+ "arquivado": false,
+ "dataArquivamento": null,
+ "historicoArquivamento": [],
+ "processosJudiciaisResumido": [],
+ "cpfConsultante": "",
+ "cpfsComAcesso": [
+  {
+   "idProcesso": 0,
+   "numero": "00000000004"
+  },
+  {
+   "idProcesso": 0,
+   "numero": "00000000010"
+  },
+  {
+   "idProcesso": 0,
+   "numero": "00000000012"
+  },
+  {
+   "idProcesso": 0,
+   "numero": "00000000000191"
+  },
+  {
+   "idProcesso": 0,
+   "numero": "28196889000143"
+  },
+  {
+   "idProcesso": 0,
+   "numero": "00000000011"
+  },
+  {
+   "idProcesso": 0,
+   "numero": "00000000012"
+  }
+ ],
+ "numeroUnico": "10341240420268110000",
+ "segredo": false,
+ "classe": {
+  "idClasse": 0,
+  "codigo": 202,
+  "nome": "AGRAVO DE INSTRUMENTO",
+  "hierarquia": "PROCESSO CÍVEL E DO TRABALHO (2) | RECURSOS (197) | AGRAVOS (200) | AGRAVO DE INSTRUMENTO (202)",
+  "permitida": true
+ },
+ "idNivelVisibilidade": 0
+}

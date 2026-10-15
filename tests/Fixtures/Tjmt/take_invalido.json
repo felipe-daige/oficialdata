@@ -1,0 +1,7 @@
+{
+ "error": "Unprocessable Entity",
+ "message": "O parâmetro 'take' deve ser um valor entre 1 e 60.",
+ "parameter": "take",
+ "received": 100,
+ "statusCode": 422
+}

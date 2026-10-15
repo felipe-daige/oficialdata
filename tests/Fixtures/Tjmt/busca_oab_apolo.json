@@ -1,0 +1,565 @@
+{
+ "pagina": 0,
+ "totalPaginas": 6,
+ "totalRegistros": 16,
+ "itens": [
+  {
+   "links": {
+    "detalhe": "http://consultaprocessual-api.tjmt.jus.br/ProcessosJudiciais/00015922620198110004/38518375"
+   },
+   "nomePartePoloAtivo": "",
+   "nomePartePoloPassivo": "",
+   "ultimoEvento": {
+    "data": "2023-11-07T16:29:00-04:00",
+    "descricao": "De: Segunda Vara Criminal\r\nPara: CENTRAL DE ARQUIVO\r\n",
+    "tipo": "Entrega em carga/vista",
+    "idProcesso": 0,
+    "idProcessoEvento": 10004000017678047,
+    "codigoTipoEvento": 493,
+    "parametroArquivamento": 0,
+    "sigilo": false,
+    "valorComplemento": null,
+    "tipoComplemento": null,
+    "documentos": null
+   },
+   "partes": [
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 5,
+      "descricao": "Indiciado(a)"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 14",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000014"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "5734"
+        }
+       ]
+      },
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 15",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000015"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "15695/MT"
+        }
+       ]
+      },
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 16",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000012"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "20.607"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 129448,
+     "nome": "PESSOA FISICA 13",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000013"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 59,
+      "descricao": "Vítima"
+     },
+     "tipoParticipacaoProcessual": null,
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": null,
+     "menorIdade": false,
+     "vitima": true,
+     "advogados": [],
+     "idProcesso": 0,
+     "idPessoaProcesso": 175678,
+     "nome": "PESSOA FISICA 17",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000016"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 59,
+      "descricao": "Vítima"
+     },
+     "tipoParticipacaoProcessual": null,
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": null,
+     "menorIdade": false,
+     "vitima": true,
+     "advogados": [],
+     "idProcesso": 0,
+     "idPessoaProcesso": 175677,
+     "nome": "PESSOA FISICA 17",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000017"
+      }
+     ]
+    }
+   ],
+   "idSistema": 5,
+   "jurisdicao": {
+    "idJurisdicao": 4,
+    "nome": "Barra do Garças"
+   },
+   "idOrgaoJulgador": 118,
+   "orgaoJulgador": "Segunda Vara Criminal",
+   "idOrgaoJulgadorColegiado": 0,
+   "orgaoJulgadorColegiado": null,
+   "dataHoraInicio": "2019-02-14T00:00:00",
+   "dataDessobrestamento": null,
+   "dataSobrestamento": null,
+   "idGrauJurisdicao": 0,
+   "idInstancia": 1,
+   "valorCausa": 0.0,
+   "codigoProcesso": 38518375,
+   "processoCriminal": true,
+   "codigoProcessoStr": "38518375",
+   "arquivado": true,
+   "dataArquivamento": "2023-08-31T00:00:00",
+   "cadeiraCompetenteNome": null,
+   "historicoArquivamento": [
+    {
+     "idProcessoEvento": 0,
+     "data": "2023-08-31T00:00:00-04:00"
+    }
+   ],
+   "count": 0,
+   "protocolo": {
+    "numero": 0,
+    "ano": 0,
+    "dataProtocolo": null
+   },
+   "numeroUnico": "00015922620198110004",
+   "segredo": false,
+   "classe": {
+    "idClasse": 0,
+    "codigo": 279,
+    "nome": "Inquérito Policial",
+    "hierarquia": "Inquérito Policial->Procedimentos Investigatórios->PROCESSO CRIMINAL",
+    "permitida": true
+   },
+   "idNivelVisibilidade": 0
+  },
+  {
+   "links": {
+    "detalhe": "http://consultaprocessual-api.tjmt.jus.br/ProcessosJudiciais/00076201020198110004/38732515"
+   },
+   "nomePartePoloAtivo": "",
+   "nomePartePoloPassivo": "",
+   "ultimoEvento": {
+    "data": "2023-10-17T18:27:39-04:00",
+    "descricao": "Processo enviado   .",
+    "tipo": "Remessa",
+    "idProcesso": 0,
+    "idProcessoEvento": 10004000017677956,
+    "codigoTipoEvento": 123,
+    "parametroArquivamento": 0,
+    "sigilo": false,
+    "valorComplemento": null,
+    "tipoComplemento": null,
+    "documentos": null
+   },
+   "partes": [
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 19,
+      "descricao": "Requerido(a)"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [],
+     "idProcesso": 0,
+     "idPessoaProcesso": 177984,
+     "nome": "PESSOA FISICA 18",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000018"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 19,
+      "descricao": "Requerido(a)"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 14",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000014"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "5734"
+        }
+       ]
+      },
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 16",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000012"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "20.607"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 21302,
+     "nome": "PESSOA FISICA 19",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000019"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 13,
+      "descricao": "Requerente"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 21",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000021"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "GO 21.287"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 177980,
+     "nome": "PESSOA FISICA 20",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000020"
+      }
+     ]
+    }
+   ],
+   "idSistema": 5,
+   "jurisdicao": {
+    "idJurisdicao": 4,
+    "nome": "Barra do Garças"
+   },
+   "idOrgaoJulgador": 114,
+   "orgaoJulgador": "Segunda Vara Cível",
+   "idOrgaoJulgadorColegiado": 0,
+   "orgaoJulgadorColegiado": null,
+   "dataHoraInicio": "2019-06-19T00:00:00",
+   "dataDessobrestamento": null,
+   "dataSobrestamento": null,
+   "idGrauJurisdicao": 0,
+   "idInstancia": 1,
+   "valorCausa": 1000000.0,
+   "codigoProcesso": 38732515,
+   "processoCriminal": false,
+   "codigoProcessoStr": "38732515",
+   "arquivado": true,
+   "dataArquivamento": "2020-08-29T00:00:00",
+   "cadeiraCompetenteNome": null,
+   "historicoArquivamento": [
+    {
+     "idProcessoEvento": 0,
+     "data": "2020-08-29T00:00:00-04:00"
+    }
+   ],
+   "count": 0,
+   "protocolo": {
+    "numero": 0,
+    "ano": 0,
+    "dataProtocolo": null
+   },
+   "numeroUnico": "00076201020198110004",
+   "segredo": false,
+   "classe": {
+    "idClasse": 0,
+    "codigo": 7,
+    "nome": "Procedimento Comum Cível",
+    "hierarquia": "Procedimento Ordinário->Procedimento de Conhecimento->Processo de Conhecimento->PROCESSO CÍVEL E DO TRABALHO",
+    "permitida": true
+   },
+   "idNivelVisibilidade": 0
+  },
+  {
+   "links": {
+    "detalhe": "http://consultaprocessual-api.tjmt.jus.br/ProcessosJudiciais/00036507020178110004/35423390"
+   },
+   "nomePartePoloAtivo": "",
+   "nomePartePoloPassivo": "",
+   "ultimoEvento": {
+    "data": "2023-08-03T17:34:39-04:00",
+    "descricao": "De: Segunda Vara Criminal\r\nPara: CENTRAL DE ARQUIVO\r\n\r\n Processo Híbrido (Parte Fisica) ",
+    "tipo": "Remessa",
+    "idProcesso": 0,
+    "idProcessoEvento": 10004000017675457,
+    "codigoTipoEvento": 123,
+    "parametroArquivamento": 0,
+    "sigilo": false,
+    "valorComplemento": null,
+    "tipoComplemento": null,
+    "documentos": null
+   },
+   "partes": [
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 27,
+      "descricao": "Autor(a)"
+     },
+     "tipoParticipacaoProcessual": "Ativo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": "A",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [],
+     "idProcesso": 0,
+     "idPessoaProcesso": 81285,
+     "nome": "PROCURADORIA GERAL DE JUSTICA DO ESTADO DE MATO GROSSO",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CNPJ",
+       "numero": "14921092000157"
+      }
+     ]
+    },
+    {
+     "dataNascimento": null,
+     "filiacao": {
+      "nomePai": null,
+      "nomeMae": null
+     },
+     "tipo": {
+      "idTipoParte": 28,
+      "descricao": "Réu(s)"
+     },
+     "tipoParticipacaoProcessual": "Passivo",
+     "tipoPessoaProcesso": {
+      "idTipoPessoaProcesso": null,
+      "descricao": null
+     },
+     "idTipoParticipacaoProcessual": "P",
+     "menorIdade": false,
+     "vitima": false,
+     "advogados": [
+      {
+       "idProcesso": 0,
+       "idPessoaProcesso": 0,
+       "nome": "ADVOGADO 16",
+       "documentos": [
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "CPF",
+         "numero": "00000000012"
+        },
+        {
+         "idTipoDocumento": 0,
+         "descricaoTipo": "OAB",
+         "numero": "20.607"
+        }
+       ]
+      }
+     ],
+     "idProcesso": 0,
+     "idPessoaProcesso": 160160,
+     "nome": "PESSOA FISICA 22",
+     "documentos": [
+      {
+       "idTipoDocumento": 0,
+       "descricaoTipo": "CPF",
+       "numero": "00000000022"
+      }
+     ]
+    }
+   ],
+   "idSistema": 5,
+   "jurisdicao": {
+    "idJurisdicao": 4,
+    "nome": "Barra do Garças"
+   },
+   "idOrgaoJulgador": 118,
+   "orgaoJulgador": "Segunda Vara Criminal",
+   "idOrgaoJulgadorColegiado": 0,
+   "orgaoJulgadorColegiado": null,
+   "dataHoraInicio": "2017-03-09T00:00:00",
+   "dataDessobrestamento": null,
+   "dataSobrestamento": null,
+   "idGrauJurisdicao": 0,
+   "idInstancia": 1,
+   "valorCausa": 0.0,
+   "codigoProcesso": 35423390,
+   "processoCriminal": true,
+   "codigoProcessoStr": "35423390",
+   "arquivado": true,
+   "dataArquivamento": "2021-04-13T00:00:00",
+   "cadeiraCompetenteNome": null,
+   "historicoArquivamento": [
+    {
+     "idProcessoEvento": 0,
+     "data": "2021-04-13T00:00:00-04:00"
+    }
+   ],
+   "count": 0,
+   "protocolo": {
+    "numero": 0,
+    "ano": 0,
+    "dataProtocolo": null
+   },
+   "numeroUnico": "00036507020178110004",
+   "segredo": false,
+   "classe": {
+    "idClasse": 0,
+    "codigo": 283,
+    "nome": "Ação Penal - Procedimento Ordinário",
+    "hierarquia": "Ação Penal - Procedimento Ordinário->Procedimento Comum->PROCESSO CRIMINAL",
+    "permitida": true
+   },
+   "idNivelVisibilidade": 0
+  }
+ ]
+}
