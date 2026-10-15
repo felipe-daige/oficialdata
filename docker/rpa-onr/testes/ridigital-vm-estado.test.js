@@ -21,3 +21,18 @@ test('reserva durável sobrevive a outro processo e impede chave diferente no me
  await assert.rejects(a.ler('../fora'));
  } finally {await rm(raiz,{recursive:true,force:true});}
 });
+
+test('liberar solta só a reserva da própria chave e o imóvel volta a aceitar pedido', async () => {
+ const raiz=await mkdtemp(join(tmpdir(),'vm-estado-'));
+ try {
+ const e=estadoPedidosVm(raiz);
+ const registro={identidade:'b'.repeat(64),imovel:'c'.repeat(64),estado:'AMBIGUO'};
+ const k='00000000-0000-4000-8000-000000000011', outra='00000000-0000-4000-8000-000000000012';
+ assert.equal(await e.reservar(k,registro),true);
+ await e.liberar(outra,{...registro,estado:'NAO_PROTOCOLADO'});           // chave alheia: reserva fica
+ assert.equal(await e.reservar('00000000-0000-4000-8000-000000000013',registro),false);
+ await e.liberar(k,{...registro,estado:'CAPTCHA_RECUSADO'});
+ assert.equal((await e.ler(k)).estado,'CAPTCHA_RECUSADO');
+ assert.equal(await e.reservar('00000000-0000-4000-8000-000000000014',registro),true);
+ } finally {await rm(raiz,{recursive:true,force:true});}
+});

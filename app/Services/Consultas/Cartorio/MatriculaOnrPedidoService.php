@@ -70,30 +70,57 @@ class MatriculaOnrPedidoService
             || (float) ($preparo['saldo'] ?? -1) < $emolumento) {
             return $this->recusarAntesDoAto($pedido, 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.');
         }
-        $token = null;
-        if ($preparo['captcha'] ?? null) {
-            // Solver só após os portões e o caixa. Testes de dinheiro usam fake, jamais token pago.
-            $token = app(\App\Services\Captcha\RecaptchaV2Cascata::class)->resolver(
-                (string) $preparo['captcha'], (string) $preparo['url'], solvers: ['capsolver'], tetoSegundos: 90);
-            if ($token === null) {
-                return $this->recusarAntesDoAto($pedido, 'O desafio do ONR não foi resolvido. Nenhum pedido foi enviado.');
+        // Recusa SEM ato provada pelo nó (formulário de volta + lista vazia + saldo intacto, 2026-10-15):
+        // captcha recusado ganha UMA nova tentativa, com outro token e outra chave — a anterior ficou
+        // gravada no nó como desfecho sem ato e nunca é reusada.
+        for ($tentativa = 1; ; $tentativa++) {
+            $token = null;
+            if ($preparo['captcha'] ?? null) {
+                // Solver só após os portões e o caixa. Testes de dinheiro usam fake, jamais token pago.
+                $token = app(\App\Services\Captcha\RecaptchaV2Cascata::class)->resolver(
+                    (string) $preparo['captcha'], (string) $preparo['url'], solvers: ['capsolver'], tetoSegundos: 90);
+                if ($token === null) {
+                    return $this->recusarAntesDoAto($pedido, 'O desafio do ONR não foi resolvido. Nenhum pedido foi enviado.');
+                }
             }
-        }
-        $c = $pedido->correlacao;
-        $c['vm_fase'] = 'envio';
-        $pedido->update(['correlacao' => $c]); // durável ANTES do único HTTP que pode debitar
-        AcompanharMatriculaOnrJob::dispatch($pedido->id)->delay(now()->addMinutes(2));
-        $r = $this->rpa->riVmPedido($imovel + ['chave_idempotencia' => $c['chave_idempotencia'],
-            'emolumento' => $emolumento, 'captcha_token' => $token]);
-        if (in_array($r['estado'] ?? '', ['PROTOCOLADO', 'JA_EXISTE'], true)
-            && preg_match('/^VM\d{6,}$/D', (string) ($r['protocolo'] ?? ''))) {
-            $this->confirmar($pedido, $r['protocolo'], is_numeric($r['emolumento_debitado'] ?? null) ? (float) $r['emolumento_debitado'] : null);
+            $c = $pedido->correlacao;
+            $c['vm_fase'] = 'envio';
+            if ($tentativa > 1) {
+                $c['chave_idempotencia'] = (string) Str::uuid();
+                $c['vm_tentativas_sem_ato'] = $tentativa - 1;
+            }
+            $pedido->update(['correlacao' => $c]); // durável ANTES do único HTTP que pode debitar
+            if ($tentativa === 1) {
+                AcompanharMatriculaOnrJob::dispatch($pedido->id)->delay(now()->addMinutes(2));
+            }
+            $r = $this->rpa->riVmPedido($imovel + ['chave_idempotencia' => $c['chave_idempotencia'],
+                'emolumento' => $emolumento, 'captcha_token' => $token]);
+            if (in_array($r['estado'] ?? '', ['PROTOCOLADO', 'JA_EXISTE'], true)
+                && preg_match('/^VM\d{6,}$/D', (string) ($r['protocolo'] ?? ''))) {
+                $this->confirmar($pedido, $r['protocolo'], is_numeric($r['emolumento_debitado'] ?? null) ? (float) $r['emolumento_debitado'] : null);
 
-            return $this->doPedido($pedido->refresh());
-        }
-        if (in_array($r['estado'] ?? '', ['SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
-            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'], true)) {
-            return $this->recusarAntesDoAto($pedido, 'O ONR recusou o pedido antes do ato: '.$r['estado']);
+                return $this->doPedido($pedido->refresh());
+            }
+            if (in_array($r['estado'] ?? '', ['CAPTCHA_RECUSADO', 'NAO_PROTOCOLADO', 'RECUSADO_ORIGEM'], true)) {
+                Log::warning('Matrícula ONR: pedido recusado sem ato', ['pedido_id' => $pedido->id, 'tentativa' => $tentativa,
+                    'estado' => $r['estado'], 'mensagem' => $r['mensagem'] ?? null]);
+                if ($r['estado'] === 'RECUSADO_ORIGEM') {
+                    $motivo = trim((string) ($r['mensagem'] ?? ''));
+
+                    return $this->recusarAntesDoAto($pedido, 'O cartório recusou o pedido'.($motivo !== '' ? ': '.rtrim($motivo, '.') : '').'. Nada foi cobrado.');
+                }
+                if ($tentativa < 2) {
+                    continue;
+                }
+
+                return $this->recusarAntesDoAto($pedido, 'O portal do registro de imóveis não aceitou o pedido e nada foi cobrado. Pode pedir de novo.');
+            }
+            if (in_array($r['estado'] ?? '', ['SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
+                'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'], true)) {
+                return $this->recusarAntesDoAto($pedido, 'O ONR recusou o pedido antes do ato: '.$r['estado']);
+            }
+
+            break;
         }
 
         // HTTP perdido / estado desconhecido / candidato na origem: somente a listagem decide.

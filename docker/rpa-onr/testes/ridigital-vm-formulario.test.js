@@ -14,3 +14,13 @@ test('cascata não avalia código da origem nem aceita cartório em manutenção
  assert.deepEqual(cartoriosVm("[['','','False'],['305','01°','False']]"),[['','','False'],['305','01°','False']]);
  assert.throws(()=>cartoriosVm("process.exit()"));assert.throws(()=>urlFormularioVm('XX'));
 });
+
+import { lerRespostaVm } from '../src/onr/ridigital/vm-formulario.js';
+test('resposta do pedido: protocolo, formulário de volta e aviso', () => {
+  assert.deepEqual(lerRespostaVm('<span id="lblProtocolo2">VM031313300</span>'), { protocolo: 'VM031313300', formularioDeVolta: false, aviso: null });
+  const volta = '<form><input type="submit" id="btnConcluir"></form><script>alert(\'Por favor, confirme que você não é um robô.\');</script>';
+  assert.deepEqual(lerRespostaVm(volta), { protocolo: null, formularioDeVolta: true, aviso: 'Por favor, confirme que você não é um robô.' });
+  const label = '<input id="btnConcluir"><span id="lblMensagem" class="erro"> Matrícula <b>não</b> disponível. </span>';
+  assert.equal(lerRespostaVm(label).aviso, 'Matrícula não disponível.');
+  assert.deepEqual(lerRespostaVm('<input id="btnConcluir">'), { protocolo: null, formularioDeVolta: true, aviso: null });
+});

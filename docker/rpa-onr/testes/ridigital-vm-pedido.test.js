@@ -68,3 +68,44 @@ test('reconciliação após ato ausente, ambígua ou transitória nunca repete',
   assert.equal((await executarAtoVm(alvo,d)).estado,'AMBIGUO');assert.equal(atos,1);
  }
 });
+
+// Formulário devolvido sem protocolo (2026-10-15, José/Barra do Garças): com a lista vazia E o saldo
+// intacto, está PROVADO que não houve ato — a reserva do imóvel é solta e o motivo vai ao Laravel.
+const recusado=(aviso)=>({protocolo:null,formularioDeVolta:true,aviso});
+function fakeRecusa(resposta,{lista=[],saldoDepois=47.46}={}){
+ const d=fake();const liberados=[];
+ d.protocolar=async()=>resposta;d.reconciliar=async()=>lista;d.saldo=async()=>saldoDepois;
+ d.liberar=async(k,v)=>{liberados.push([k,v]);d.registros.set(k,v);};
+ return Object.assign(d,{liberados});
+}
+test('captcha recusado com lista vazia e saldo intacto solta a reserva',async()=>{
+ const d=fakeRecusa(recusado('Por favor, confirme que você não é um robô.'));
+ const r=await executarAtoVm(alvo,d);
+ assert.equal(r.estado,'CAPTCHA_RECUSADO');assert.equal(d.liberados.length,1);
+ assert.equal(d.liberados[0][1].estado,'CAPTCHA_RECUSADO');
+});
+test('aviso da origem vira RECUSADO_ORIGEM com a mensagem',async()=>{
+ const d=fakeRecusa(recusado('Matrícula não disponível para visualização.'));
+ const r=await executarAtoVm(alvo,d);
+ assert.equal(r.estado,'RECUSADO_ORIGEM');assert.equal(r.mensagem,'Matrícula não disponível para visualização.');
+ assert.equal(d.liberados.length,1);
+});
+test('formulário de volta sem aviso é NAO_PROTOCOLADO e solta a reserva',async()=>{
+ const d=fakeRecusa(recusado(null));
+ assert.equal((await executarAtoVm(alvo,d)).estado,'NAO_PROTOCOLADO');assert.equal(d.liberados.length,1);
+});
+test('sem prova completa continua AMBIGUO e não solta nada',async()=>{
+ const casos=[
+  fakeRecusa(recusado('erro'),{saldoDepois:24.38}),                         // saldo caiu
+  fakeRecusa({protocolo:null,formularioDeVolta:false,aviso:'erro'}),        // outra página
+  fakeRecusa(recusado('erro'),{saldoDepois:null}),                          // saldo ilegível
+ ];
+ const semLista=fakeRecusa(recusado('erro'));semLista.reconciliar=async()=>{throw new Error('sessão');};
+ for(const d of [...casos,semLista]){
+  assert.equal((await executarAtoVm(alvo,d)).estado,'AMBIGUO');assert.equal(d.liberados.length,0);
+ }
+});
+test('aviso não vence protocolo achado na reconciliação',async()=>{
+ const d=fakeRecusa(recusado('erro'),{lista:['VM031262861']});
+ assert.equal((await executarAtoVm(alvo,d)).protocolo,'VM031262861');assert.equal(d.liberados.length,0);
+});

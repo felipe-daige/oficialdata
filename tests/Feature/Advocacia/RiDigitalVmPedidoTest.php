@@ -75,3 +75,55 @@ it('motor adota a intenção existente sem criar pedido ou custo novamente', fun
     expect($p->estado)->toBe('solicitada')->and($p->tipo)->toBe('registradores_matricula')
         ->and(CertidaoPedido::count())->toBe(1)->and(ProvedorCusto::count())->toBe(1);
 });
+
+/**
+ * Recusa SEM ato (2026-10-15, José/Barra do Garças): o nó prova que não houve pedido (formulário de
+ * volta + lista vazia + saldo intacto) e diz o motivo. Captcha recusado = outro token e outra chave,
+ * uma vez; recusa da origem = falha com o motivo real, nunca "o cartório não respondeu a tempo".
+ */
+function fakeVmRecusa(array $respostasPedido, array &$chaves): void
+{
+    Http::fake(function ($r) use (&$respostasPedido, &$chaves) {
+        if (str_ends_with($r->url(), '/preparar')) {
+            return Http::response(['estado' => 'SUCESSO', 'pedido_permitido' => true, 'emolumento' => 23.08, 'saldo' => 47.46, 'captcha' => 'sitekey', 'url' => 'https://ridigital.org.br/x']);
+        }
+        $chaves[] = [$r['chave_idempotencia'], $r['captcha_token']];
+
+        return Http::response(array_shift($respostasPedido));
+    });
+}
+
+it('captcha recusado sem ato tenta de novo uma vez, com outro token e outra chave', function () {
+    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->twice()->andReturn('tok-1', 'tok-2');
+    $chaves = [];
+    fakeVmRecusa([['estado' => 'CAPTCHA_RECUSADO', 'mensagem' => 'Confirme que você não é um robô.'],
+        ['estado' => 'PROTOCOLADO', 'protocolo' => 'VM031239929', 'emolumento_debitado' => 23.08]], $chaves);
+
+    expect(app(MatriculaOnrPedidoService::class)->pedir($this->alvo)->status)->toBe('sucesso');
+    expect($chaves)->toHaveCount(2)
+        ->and($chaves[0][0])->not->toBe($chaves[1][0])
+        ->and([$chaves[0][1], $chaves[1][1]])->toBe(['tok-1', 'tok-2'])
+        ->and(CertidaoPedido::sole()->correlacao['chave_idempotencia'])->toBe($chaves[1][0]);
+});
+
+it('captcha recusado duas vezes desiste sem ato e diz que nada foi cobrado', function () {
+    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->twice()->andReturn('tok-1', 'tok-2');
+    $chaves = [];
+    fakeVmRecusa([['estado' => 'CAPTCHA_RECUSADO'], ['estado' => 'NAO_PROTOCOLADO']], $chaves);
+
+    $r = app(MatriculaOnrPedidoService::class)->pedir($this->alvo);
+    expect($r->status)->toBe('fatal')->and($chaves)->toHaveCount(2)
+        ->and(CertidaoPedido::sole()->estado)->toBe(CertidaoPedido::FALHOU)
+        ->and(ProvedorCusto::where('provedor', 'ridigital')->count())->toBe(0);
+});
+
+it('recusa da origem devolve o motivo real e não tenta de novo', function () {
+    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->once()->andReturn('tok-1');
+    $chaves = [];
+    fakeVmRecusa([['estado' => 'RECUSADO_ORIGEM', 'mensagem' => 'Matrícula não disponível para visualização.']], $chaves);
+
+    $r = app(MatriculaOnrPedidoService::class)->pedir($this->alvo);
+    expect($r->status)->toBe('fatal')
+        ->and(CertidaoPedido::sole()->erro)->toContain('Matrícula não disponível para visualização.')
+        ->and($chaves)->toHaveCount(1);
+});

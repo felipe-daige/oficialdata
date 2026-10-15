@@ -1,4 +1,4 @@
-import { mkdir, open, readFile, rename } from 'node:fs/promises';
+import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /** Intenção em disco antes do ato, fsync antes de devolver. Nunca expira para permitir retry. */
@@ -32,6 +32,18 @@ export function estadoPedidosVm(raiz = '/estado/onr/vm/pedidos') {
         await sincronizarDiretorio();
         return true;
       } catch (e) { if (e.code === 'EEXIST') return false; throw e; }
+    },
+    /** Solta a reserva do imóvel SÓ quando ela é desta chave, depois de gravar o desfecho sem ato. */
+    async liberar(chave, valor) {
+      const imovel = valor.imovel ?? valor.identidade;
+      if (!/^[a-f0-9]{64}$/.test(imovel)) throw new Error('imóvel VM inválido');
+      await this.gravar(chave, valor);
+      const reserva = join(raiz, `${imovel}.reserva`);
+      try {
+        if (JSON.parse(await readFile(reserva, 'utf8')).chave !== chave) return;
+        await unlink(reserva);
+        await sincronizarDiretorio();
+      } catch (e) { if (e.code !== 'ENOENT') throw e; }
     },
     async gravar(chave, valor) {
       const path = arquivo(chave);

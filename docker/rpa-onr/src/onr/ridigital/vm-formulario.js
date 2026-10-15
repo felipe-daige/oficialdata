@@ -1,4 +1,7 @@
+import { mkdir, writeFile } from 'node:fs/promises';
 import { CODIGO, FalhaRpa } from '../../erros.js';
+import { redigir } from './redigir.js';
+const PASTA_PEDIDO = 'app/private/rpa/ridigital/pedido-vm';
 const normal = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 const erro = m => { throw new FalhaRpa(CODIGO.FORMA_INESPERADA, `LAYOUT_DESCONHECIDO: ${m}`); };
 const ufs = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'];
@@ -64,16 +67,37 @@ export async function prepararFormularioVm(page,alvo) {
  return { ...valores, url, tela };
 }
 
-/** ÚNICO POST pago, chamado somente após reservar intenção durável. Nunca retry. */
+const texto = h => String(h ?? '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+/**
+ * Leitura da página que o ONR devolve ao "Concluir" (2026-10-15): protocolo, se o formulário de
+ * confirmação voltou (= a origem NÃO processou o ato) e o aviso que ela mostrou (alert de script ou
+ * rótulo de mensagem). Pura, sobre o HTML — sem DOM nem eval.
+ */
+export function lerRespostaVm(html) {
+ const h = String(html ?? '');
+ const protocolo = texto(h.match(/id=["']lblProtocolo2["'][^>]*>([\s\S]*?)<\/span>/i)?.[1]) || null;
+ const avisos = [
+  ...[...h.matchAll(/alert\(\s*(['"])((?:\\.|(?!\1).)*)\1\s*\)/g)].map(m => m[2].replace(/\\(.)/g, '$1')),
+  ...[...h.matchAll(/<(span|div|p)[^>]*id=["'][^"']*(?:lblMensagem|lblErro|lblMsg|lblAviso|lblAlerta|ValidationSummary)[^"']*["'][^>]*>([\s\S]*?)<\/\1>/gi)].map(m => texto(m[2])),
+ ].map(a => a.trim()).filter(Boolean);
+ return { protocolo, formularioDeVolta: /id=["']btnConcluir["']/i.test(h), aviso: avisos.length ? [...new Set(avisos)].join(' ') : null };
+}
+
+/** ÚNICO POST pago, chamado somente após reservar intenção durável. Nunca retry. A página devolvida vai redigida ao disco. */
 export async function protocolarFormularioVm(page,alvo,tela) {
  if(tela.url!==urlFormularioVm(alvo.uf)) erro('URL da confirmação divergente');
  validarConfirmacaoVm(tela,alvo);
- return page.evaluate(async ({alvo,tela})=>{
+ const html = await page.evaluate(async ({alvo,tela})=>{
   const p=new URLSearchParams(tela.campos);p.set('dpdFinalidade',String(alvo.finalidade));
   p.set('__EVENTTARGET','btnConcluir');p.set('__EVENTARGUMENT','');
   if(tela.captcha)p.set('g-recaptcha-response',alvo.captcha_token);
   const r=await fetch(tela.url,{method:'POST',credentials:'include',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:p,signal:AbortSignal.timeout(60000)});
-  const doc=new DOMParser().parseFromString(await r.text(),'text/html');
-  return doc.querySelector('#lblProtocolo2')?.textContent.trim() ?? null;
+  return await r.text();
  },{alvo,tela});
+ try {
+  await mkdir(`/dados/${PASTA_PEDIDO}`, { recursive: true });
+  await writeFile(`/dados/${PASTA_PEDIDO}/${alvo.chave_idempotencia}.html`, redigir(html));
+ } catch { /* diagnóstico; nunca derruba o ato já feito */ }
+ return lerRespostaVm(html);
 }

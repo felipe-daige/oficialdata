@@ -95,7 +95,9 @@ class RpaClient
         '/jucesp/socio-empresas' => ['CAPTCHA_PENDENTE'],
         '/onr/vm/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO',
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
-            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'],
+            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE',
+            // Recusa SEM ato provada pelo nó (2026-10-15): o serviço tenta de novo ou dá o motivo.
+            'CAPTCHA_RECUSADO', 'NAO_PROTOCOLADO', 'RECUSADO_ORIGEM'],
         '/onr/certidao/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO', 'NAO_ENVIADO',
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CREDITO_INDISPONIVEL',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'],
