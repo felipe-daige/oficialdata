@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-25
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedores, asaas, pagamentos, pix]
 ---
@@ -34,6 +34,14 @@ com `$` — no `.env`, entre aspas simples.
   põe dinheiro real em jogo.
 - ⚠️ `.env` editado por humano num editor aberto antes de um append apaga o append (2026-09-25: as
   linhas do sandbox sumiram e foram restauradas do config em cache).
+- **Recebimento em produção começou em 2026-10-15, MANUAL:** primeira assinatura mensal por boleto
+  (`POST /v3/customers` + `POST /v3/subscriptions`, `billingType: BOLETO`, `cycle: MONTHLY`),
+  criada pela chave de produção direto, sem passar pelo `ASAAS_AMBIENTE` (que segue `sandbox`
+  para os pagamentos de guia). Motivo: cliente de API que não paga com cartão, e o `preapproval` do
+  Mercado Pago só aceita cartão. **Não há webhook de recebimento:** o plano é concedido pelo admin
+  (`AdminAcaoService::atualizarAssinatura`, sem `mp_preapproval_id`), plano não personalizado com
+  status `ativa` não expira sozinho, e a inadimplência é conferida no painel e cancelada à mão.
+  Tarifa medida: R$ 0,99 por boleto (R$ 297 → R$ 296,01 líquido).
 
 ## Endpoints usados (`App\Services\Asaas\AsaasClient`)
 
