@@ -1361,11 +1361,13 @@ class ProcessarConsultaJob implements ShouldQueue
             // CertidaoPedido (status ≠ sucesso). Quem não declara o contrato segue a política padrão.
             $statusFonte = $resp->status;
             $mensagemFonte = $resp->mensagem;
+            $bloqueioReembolsavel = false;
             if ($resp->status === 'erro_participante'
                 && $fonte instanceof \App\Services\Consultas\Contracts\FonteBloqueioReembolsavel
                 && ($blocoDedup = $fonte->blocoDedupReembolsavel($resp->raw)) !== null) {
                 $dados = $blocoDedup;
                 $statusFonte = 'fatal';
+                $bloqueioReembolsavel = true;
                 $mensagemFonte = $blocoDedup[$fonte->chave()]['mensagem'] ?? $mensagemFonte;
 
                 // A origem acabou de declarar que este documento já está vigente na nossa conta.
@@ -1706,6 +1708,8 @@ class ProcessarConsultaJob implements ShouldQueue
                     // repetiria "o pedido pode ter sido registrado no cartório" mesmo depois de a
                     // origem ter dito que não foi — duas frases sobre o mesmo dinheiro.
                     reconciliado: $reconciliacaoConclusiva,
+                    // A origem respondeu e não havia o que emitir: o `fatal` acima é só o estorno.
+                    origemRespondeu: $bloqueioReembolsavel,
                 );
             }
 

@@ -39,7 +39,7 @@ class TrilhaConsultasService
     public const ESCOPO_PESSOA = 'pessoa';
 
     /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
-    private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'erro_participante', 'retry', 'fatal'];
+    private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'sem_emissao', 'erro_participante', 'retry', 'fatal'];
 
     /** Resultado de parte (região/tribunal) que NÃO entregou — ver `parcial` em `montarBase()`. */
     private const PARTES_SEM_ENTREGA = ['nao_emitida', 'ilegivel'];
@@ -898,6 +898,12 @@ class TrilhaConsultasService
                     -- CHAMADA, e a trilha lia como se falasse da certidão. Fonte com partes
                     -- (`regioes` no bloco) em que alguma não entregou vira desfecho `parcial`.
                     CASE
+                        -- 🔴 A origem respondeu e não havia o que emitir (CPF sem empregador na
+                        -- CAIXA, certidão do TJRJ pedida há menos de 30 dias, matrícula já pedida
+                        -- no ONR). O `fatal` gravado existe só para estornar; mostrá-lo como
+                        -- falha permanente dizia que quebrou o que funcionou (lote #951).
+                        WHEN r.resultado_dados->'_fontes_erro'->f.chave->>'origem_respondeu' = 'true'
+                        THEN 'sem_emissao'
                         WHEN coalesce(
                                 r.resultado_dados->'_fontes_meta'->f.chave->>'status',
                                 r.resultado_dados->'_fontes_erro'->f.chave->>'status',

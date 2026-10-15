@@ -352,6 +352,9 @@ class PersistenciaCnpj
      *                              (`FonteReconciliavelPorLista`). Só faz sentido em fonte cuja
      *                              repetição custa emolumento; muda a frase que a tela de
      *                              reconsulta mostra, de "pode ter sido pedido" para "não foi".
+     * @param  bool  $origemRespondeu  a origem RESPONDEU sobre o alvo e não havia o que emitir
+     *                                 (`FonteBloqueioReembolsavel`): o `fatal` existe só para
+     *                                 estornar. A trilha do admin mostra "sem emissão", não falha.
      */
     public function marcarErroFonte(
         int $loteId,
@@ -362,6 +365,7 @@ class PersistenciaCnpj
         ?string $status = null,
         ?int $codigo = null,
         bool $reconciliado = false,
+        bool $origemRespondeu = false,
     ): void {
         $linha = $this->linhaDoAlvo($loteId, $alvoTipo, $alvoId);
 
@@ -380,6 +384,9 @@ class PersistenciaCnpj
         // conferido", que é a leitura segura para um registro anterior à reconciliação existir.
         if ($reconciliado) {
             $erros[$chave]['reconciliado'] = true;
+        }
+        if ($origemRespondeu) {
+            $erros[$chave]['origem_respondeu'] = true;
         }
         $dados['_fontes_erro'] = $erros;
 
@@ -432,6 +439,9 @@ class PersistenciaCnpj
                 // e o veredito da origem sobre o emolumento não pode evaporar por causa disso.
                 if (($val['reconciliado'] ?? false) === true) {
                     $out[$chave]['reconciliado'] = true;
+                }
+                if (($val['origem_respondeu'] ?? false) === true) {
+                    $out[$chave]['origem_respondeu'] = true;
                 }
             }
         }

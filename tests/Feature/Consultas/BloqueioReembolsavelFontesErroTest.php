@@ -50,7 +50,10 @@ it('CRF FGTS de CPF sem empregador fica fatal em _fontes_erro e não aparece par
     $dados = ConsultaResultado::where('consulta_lote_id', $loteId)->first()->resultado_dados;
 
     expect($dados['crf_fgts']['status'] ?? null)->toBe('INDISPONIVEL')
-        ->and($dados['_fontes_erro']['crf_fgts']['status'] ?? null)->toBe('fatal');
+        ->and($dados['_fontes_erro']['crf_fgts']['status'] ?? null)->toBe('fatal')
+        // A origem RESPONDEU — o `fatal` existe só para estornar. Sem a marca, a trilha do admin
+        // pintava "falha permanente" numa consulta que funcionou (lote #951, 2026-10-15).
+        ->and($dados['_fontes_erro']['crf_fgts']['origem_respondeu'] ?? null)->toBeTrue();
 
     $retry = app(\App\Services\Consultas\RetryConsultaService::class)->pendentesRetry(\App\Models\ConsultaLote::findOrFail($loteId));
     $elegiveis = collect($retry['elegiveis'])->pluck('fonte')->all();

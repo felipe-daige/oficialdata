@@ -603,6 +603,30 @@ it('agrupa a trilha por lote, uma linha por pedido', function () {
         ->and($lote->user_id)->toBe($this->clienteUserId);
 });
 
+it('mostra o estorno por resposta da origem como sem emissão, não como falha permanente', function () {
+    // Lote #951: a CAIXA respondeu que o CPF não é empregador. O job grava `fatal` só para
+    // estornar; a trilha dizia "falha permanente" numa consulta que funcionou.
+    $p = new PersistenciaCnpj;
+    $p->marcarErroFonte($this->loteId, 'participante', $this->participanteId, 'crf_fgts', 'integracao', 'fatal', 620, origemRespondeu: true);
+    // Uma falha de verdade no mesmo lote continua falha permanente.
+    $p->marcarErroFonte($this->loteId, 'participante', $this->participanteId, 'cndt', 'integracao', 'fatal', 0);
+
+    $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([])->keyBy('fonte_chave');
+    $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
+
+    // A marcação seguinte reconstrói o mapa inteiro: a marca da CRF tem de sobreviver a ela.
+    expect($linhas['crf_fgts']->status)->toBe('sem_emissao')
+        ->and($linhas['crf_fgts']->codigo)->toBe(620)
+        ->and($linhas['cndt']->status)->toBe('fatal')
+        ->and($lote->desfechos)->toHaveKey('sem_emissao', 1)
+        ->and($lote->desfechos)->toHaveKey('fatal', 1);
+
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?status=sem_emissao')->assertOk()->getContent();
+    preg_match_all('/data-label="Resultado">\s*<span[^>]*>\s*(.*?)\s*<\/span>/s', $html, $selos);
+
+    expect($selos[1])->toBe(['sem emissão · estornado']);
+});
+
 it('quebra o desfecho das fontes no cabeçalho do lote', function () {
     $lote = collect(app(TrilhaConsultasService::class)->lotes([])->items())->first();
 

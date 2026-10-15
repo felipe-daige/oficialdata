@@ -7,7 +7,7 @@
     $_tom = function (?string $status): array {
         return match ($status) {
             'sucesso' => ['#047857', '#ecfdf5'],
-            'nao_encontrado', 'indeterminado' => ['#1d4ed8', '#eff6ff'],
+            'nao_encontrado', 'indeterminado', 'sem_emissao' => ['#1d4ed8', '#eff6ff'],
             // A chamada deu certo, mas nem todas as partes (TRFs) emitiram — ver `partes` na linha.
             'parcial' => ['#b45309', '#fffbeb'],
             'erro_participante' => ['#b45309', '#fffbeb'],
@@ -20,6 +20,8 @@
         'sucesso' => 'sucesso',
         'nao_encontrado' => 'nada consta',
         'indeterminado' => 'indeterminado',
+        // A origem respondeu, não havia o que emitir, e o valor voltou ao cliente.
+        'sem_emissao' => 'sem emissão · estornado',
         'parcial' => 'parcial',
         // Fonte que não vale para o tipo do alvo (ex.: mandado de prisão para CNPJ). Sem rótulo, o
         // selo saía com a chave crua "nao_aplicavel".
