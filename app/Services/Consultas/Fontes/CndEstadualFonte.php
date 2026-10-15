@@ -3,10 +3,11 @@
 namespace App\Services\Consultas\Fontes;
 
 use App\Services\Consultas\Contracts\FonteComDiagnostico;
+use App\Services\Consultas\Contracts\FonteLeComprovante;
 use App\Services\Consultas\Fontes\Concerns\CredencialGovBr;
 use App\Services\Consultas\JanelaPortal;
 
-class CndEstadualFonte extends FonteCertidaoInfoSimples implements FonteComDiagnostico
+class CndEstadualFonte extends FonteCertidaoInfoSimples implements FonteComDiagnostico, FonteLeComprovante
 {
     use CredencialGovBr;
 
@@ -165,6 +166,73 @@ class CndEstadualFonte extends FonteCertidaoInfoSimples implements FonteComDiagn
         }
 
         return parent::normalizar($raw, $status);
+    }
+
+    /**
+     * Órgãos com pendência impressos na página da SEFAZ, quando a certidão NÃO saiu.
+     *
+     * 🔴 Lote 947 (2026-10-14, SEF/SC): a InfoSimples devolve só `conseguiu_emitir: false` e "este
+     * contribuinte possui débitos"; o card tratava como recusa sem motivo. Mas a página do SAT
+     * lista o órgão (TJSC) e o link do boleto — o motivo é público. Só HTML, só a tabela
+     * `grpDebitos` do SAT: sem ela o bloco volta como veio, e a recusa segue indeterminada
+     * (lote 382, SEFAZ-SP: a mesma frase genérica para devedor e para quem não tem IE).
+     */
+    public function completarComComprovante(array $bloco, string $caminhoArquivo): array
+    {
+        if (($bloco['conseguiu_emitir'] ?? null) !== false
+            || ! str_ends_with(strtolower($caminhoArquivo), '.html')
+            || ! is_readable($caminhoArquivo)) {
+            return $bloco;
+        }
+
+        $pendencias = self::pendenciasDaPagina((string) file_get_contents($caminhoArquivo));
+
+        return $pendencias === [] ? $bloco : ['status' => 'Positiva', 'pendencias' => $pendencias] + $bloco;
+    }
+
+    /** @return list<array{orgao: string, contato: string, url: ?string}> */
+    public static function pendenciasDaPagina(string $html): array
+    {
+        if (! str_contains($html, 'grpDebitos_gridView')) {
+            return [];
+        }
+
+        $dom = new \DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NOERROR | LIBXML_NOWARNING);
+        $celulas = (new \DOMXPath($dom))->query('//table[contains(@id, "grpDebitos_gridView")]//tbody//td');
+
+        $pendencias = [];
+        foreach ($celulas ?: [] as $td) {
+            $orgao = '';
+            $contato = '';
+            foreach ($td->childNodes as $no) {
+                // Antes do primeiro <br> é o NOME do órgão; o resto é o contato.
+                if ($orgao === '' && $no->nodeName === 'br') {
+                    $orgao = trim($contato);
+                    $contato = '';
+
+                    continue;
+                }
+                $contato .= $no->textContent;
+            }
+            if ($orgao === '') {
+                [$orgao, $contato] = [trim($contato), ''];
+            }
+            if ($orgao === '') {
+                continue;
+            }
+
+            $link = $td->getElementsByTagName('a')->item(0);
+            $url = $link instanceof \DOMElement ? trim($link->getAttribute('href')) : '';
+
+            $pendencias[] = [
+                'orgao' => $orgao,
+                'contato' => preg_replace(['/\s+/u', '/\s+([.,;])/u'], [' ', '$1'], trim($contato)),
+                'url' => str_starts_with($url, 'http') ? $url : null,
+            ];
+        }
+
+        return $pendencias;
     }
 
     protected function mapearSucesso(array $data): array

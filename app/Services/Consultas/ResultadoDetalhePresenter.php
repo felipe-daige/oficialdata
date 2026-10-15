@@ -6784,6 +6784,15 @@ class ResultadoDetalhePresenter
             }
         }
 
+        // CND Estadual recusada com o órgão da pendência impresso na página (SEF/SC, lote 947):
+        // QUEM cobra e onde ver o débito/boleto. Sem isto o card dizia "possui débitos" sem dizer de quem.
+        if ($chave === 'cnd_estadual' && ($pendencias = array_filter((array) ($d['pendencias'] ?? []), 'is_array')) !== []) {
+            $listas[] = $this->lista('Órgãos com pendência', array_map(
+                fn (array $p) => trim((string) ($p['orgao'] ?? '')).(trim((string) ($p['contato'] ?? '')) !== '' ? ' — '.trim((string) $p['contato']) : ''),
+                array_values($pendencias),
+            ));
+        }
+
         // CEAT positiva: QUAIS ações. Os processos eram gravados e nunca exibidos — o card dizia
         // "Irregular" sem dizer do quê (lote 763, 2026-09-24). Por vara quando a origem manda a
         // vara (família PJe); senão a lista simples, que no TRT15 vem lida da própria certidão.

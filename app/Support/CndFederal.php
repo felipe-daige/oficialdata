@@ -49,8 +49,12 @@ class CndFederal
         $emitida = trim((string) ($cnd['certidao_codigo'] ?? '')) !== ''
             || trim((string) ($cnd['emissao_data'] ?? '')) !== '';
 
+        // Recusa com o órgão da pendência NOMEADO pela origem (SEF/SC lista "Órgãos com
+        // pendência" — `CndEstadualFonte::completarComComprovante`) é débito, não recusa sem motivo.
+        $pendenciaNomeada = ! empty($cnd['pendencias']);
+
         $indeterminado = $status === 'INDETERMINADO'
-            || ($conseguiuEmitir === false && ! $statusRegular && ! $emitida);
+            || ($conseguiuEmitir === false && ! $statusRegular && ! $emitida && ! $pendenciaNomeada);
 
         if (! $indeterminado) {
             return $vazio;
