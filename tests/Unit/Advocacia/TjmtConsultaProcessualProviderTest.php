@@ -194,6 +194,35 @@ it('por número: acha o item, abre a ficha e devolve a trilha inteira', function
         ->and($p['ultimas_movimentacoes'])->toHaveCount(32);
 });
 
+it('mesmo número em três instâncias: todas voltam, e a de movimentação mais recente fica por último', function () {
+    // Medido em 2026-10-15: 0007620-10.2019.8.11.0004 = PJe 2º grau, PJe 1º grau e Apolo arquivado.
+    // A persistência grava UMA linha por número e o último registro vence — logo, o último é o vivo.
+    $base = tjmtFixture('busca_numero_agravo')['itens'][0];
+    $instancia = fn (int $codigo, int $grau, string $data) => ['codigoProcesso' => $codigo, 'idGrauJurisdicao' => $grau,
+        'ultimoEvento' => ['data' => "{$data}T10:00:00-04:00", 'descricao' => 'Evento'] + $base['ultimoEvento']] + $base;
+    $busca = ['pagina' => 0, 'totalPaginas' => 1, 'totalRegistros' => 3, 'itens' => [
+        $instancia(111, 2, '2026-10-15'), $instancia(222, 1, '2024-01-10'), $instancia(333, 1, '2025-05-05'),
+    ]];
+    $datas = ['111' => '2026-10-15', '222' => '2024-01-10', '333' => '2025-05-05'];
+    tjmtFakeOrigem($busca, fn (string $numero, string $codigo) => Http::response(['numeroUnico' => $numero, 'codigoProcesso' => (int) $codigo,
+        'eventos' => [['data' => "{$datas[$codigo]}T10:00:00-04:00", 'descricao' => "Evento {$codigo}"]]] + tjmtFixture('detalhe_agravo'), 200));
+
+    $processos = tjmtConsultar(['processo' => '10341240420268110000'])->raw['data'][0]['processos'];
+
+    expect(array_column($processos, 'codigo_processo'))->toBe(['222', '333', '111'])
+        ->and(end($processos)['grau'])->toBe(2);
+});
+
+it('números diferentes mantêm a ordem da origem', function () {
+    tjmtFakeOrigem(tjmtFixture('busca_documento_bb'));
+
+    $processos = tjmtConsultar(['documento' => '00000000000191', 'somente_relacao' => true])->raw['data'][0]['processos'];
+
+    expect(array_column($processos, 'processo'))->toBe([
+        '1043342-56.2026.8.11.0000', '1000451-09.2026.8.11.0036', '1032579-93.2026.8.11.0000',
+    ]);
+});
+
 it('por número sem ficha é retry — o monitoramento precisa da trilha', function () {
     tjmtFakeOrigem(tjmtFixture('busca_numero_agravo'), fn () => Http::response('erro', 500));
 

@@ -112,7 +112,7 @@ class TjmtConsultaProcessualProvider implements ConsultaProvider
             return $this->retry('O TJMT não confirmou o número do processo solicitado.');
         }
 
-        return $this->sucesso($processos, 1, 1, count($processos));
+        return $this->sucesso($this->ordenarInstancias($processos), 1, 1, count($processos));
     }
 
     /** @param  array<string, string>  $filtro */
@@ -194,7 +194,37 @@ class TjmtConsultaProcessualProvider implements ConsultaProvider
             ];
         }
 
-        return $this->sucesso($processos, $pagina, (int) ceil($busca['total'] / self::POR_PAGINA), $busca['total'], $naoAbertas, $extras);
+        return $this->sucesso($this->ordenarInstancias($processos), $pagina, (int) ceil($busca['total'] / self::POR_PAGINA), $busca['total'], $naoAbertas, $extras);
+    }
+
+    /**
+     * Mesmo número em mais de um sistema/grau — o recurso mantém o número, e o processo migrado do
+     * Apolo para o PJe também (medido em 2026-10-15: `0007620-10.2019.8.11.0004` = PJe 2º grau,
+     * PJe 1º grau e Apolo arquivado). A persistência grava UMA linha por número e o último registro
+     * vence; por isso, dentro de cada número, a instância de movimentação mais recente vai por
+     * último. Entre números diferentes, a ordem da origem fica.
+     *
+     * @param  list<array<string, mixed>>  $processos
+     * @return list<array<string, mixed>>
+     */
+    private function ordenarInstancias(array $processos): array
+    {
+        $grupos = [];
+        foreach ($processos as $i => $processo) {
+            $grupos[(string) ($processo['processo'] ?? '')][] = [$i, $processo];
+        }
+
+        $saida = [];
+        foreach ($grupos as $grupo) {
+            usort($grupo, fn (array $a, array $b) => [(string) ($a[1]['ultimo_evento_em'] ?? ''), $a[0]]
+                <=> [(string) ($b[1]['ultimo_evento_em'] ?? ''), $b[0]]);
+
+            foreach ($grupo as [, $processo]) {
+                $saida[] = $processo;
+            }
+        }
+
+        return $saida;
     }
 
     /**

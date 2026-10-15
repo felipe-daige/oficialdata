@@ -105,6 +105,18 @@ it('não confirma identidade quando o documento do alvo não está nas partes', 
         ->and($r)->not->toHaveKey('parte_consultada');
 });
 
+it('guarda a data da movimentação mais recente: do último evento da busca, ou da trilha da ficha', function () {
+    $item = tjmtFixture('busca_numero_agravo')['itens'][0];
+    $detalhe = tjmtFixture('detalhe_agravo');
+    $detalhe['eventos'] = [
+        ['data' => '2024-03-01T10:00:00-04:00', 'descricao' => 'Antigo'],
+        ['data' => '2026-11-20T10:00:00-04:00', 'descricao' => 'Mais novo'],
+    ];
+
+    expect((new TjmtProcessoMapper)->registro($item)['ultimo_evento_em'])->toBe('2026-10-15')
+        ->and((new TjmtProcessoMapper)->registro($item, $detalhe)['ultimo_evento_em'])->toBe('2026-11-20');
+});
+
 it('com a ficha: trilha inteira da mais nova para a mais antiga, assunto principal e localidade', function () {
     $r = (new TjmtProcessoMapper)->registro(tjmtFixture('busca_numero_agravo')['itens'][0], tjmtFixture('detalhe_agravo'));
     $movs = $r['ultimas_movimentacoes'];

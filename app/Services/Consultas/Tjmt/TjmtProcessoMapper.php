@@ -30,7 +30,7 @@ final class TjmtProcessoMapper
         'juiz', 'relator', 'valor_acao', 'normalizado_valor_acao', 'distribuicao', 'situacao',
         'partes_rotulos', 'partes_documentos', 'parte_consultada', 'parte_consultada_polo',
         'identidade_confirmada', 'ultimas_movimentacoes', 'leitura_rasa', 'movimentacoes_nao_servidas',
-        'ficha_restrita', 'oab_nao_confirmada',
+        'ficha_restrita', 'oab_nao_confirmada', 'ultimo_evento_em',
     ];
 
     /**
@@ -69,6 +69,12 @@ final class TjmtProcessoMapper
         if ($valor > 0) {
             $registro['valor_acao'] = 'R$ '.number_format($valor, 2, ',', '.');
             $registro['normalizado_valor_acao'] = $valor;
+        }
+
+        // `Y-m-d` da movimentação mais recente: decide qual instância de um mesmo número vence
+        // na persistência (ver `TjmtConsultaProcessualProvider::ordenarInstancias`).
+        if (($ultimo = $this->ultimoEvento($item, $detalhe)) !== '') {
+            $registro['ultimo_evento_em'] = $ultimo;
         }
 
         $registro += $this->partes((array) ($fonte['partes'] ?? []), $documentoAlvo);
@@ -247,6 +253,18 @@ final class TjmtProcessoMapper
         }
 
         return $saida;
+    }
+
+    /** A data mais recente da trilha da ficha; sem ficha, a do último evento da busca. */
+    private function ultimoEvento(array $item, ?array $detalhe): string
+    {
+        $datas = array_map(
+            fn ($evento) => is_array($evento) ? substr((string) ($evento['data'] ?? ''), 0, 10) : '',
+            $detalhe !== null ? (array) ($detalhe['eventos'] ?? []) : [$item['ultimoEvento'] ?? null],
+        );
+        $datas = array_filter($datas, fn (string $d) => (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $d));
+
+        return $datas === [] ? '' : max($datas);
     }
 
     private function assunto(?array $detalhe): string
