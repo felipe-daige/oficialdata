@@ -617,3 +617,28 @@ Chromium em 1440/390 px e claro/escuro, 12 combinações: resposta de exemplo, n
 alternância de tema e ausência de overflow/erro JS conferidas. Capturas em
 `/tmp/onr-reconsulta-visual/`; inspeção das notas em desktop/celular nos dois temas. Só conteúdo
 das specs foi alterado na apresentação; nenhuma nova emissão, solver, cobrança ou mensagem.
+
+## 2026-10-16 — Nelson: acesso à API e redesign do PDF
+
+Por autorização do usuário, `AdminAcaoService::definirAcessoApi` liberou a conta 88, dono 630
+(Nelson), às 17:47:46 UTC; auditoria administrativa 108, operador 1. Releitura confirma
+`api_liberada_em` preenchida e `AcessoApi::bloqueio()` nulo. Escopos de Pesquisa Prévia de Bens
+e Visualização de Matrícula disponíveis para emissão. Não havia token e nenhum foi criado;
+cliente pode selecionar ambos em `/app/apis/tokens`. Não houve chamada autenticada com
+credencial real de Nelson nem alteração de saldo, plano ou preços.
+
+PDF sintético redesenhado no template compartilhado da tela/API. Quatro testes dedicados
+renderizam o PDF e extraem texto: matrícula e ressalva na primeira página, CPF/CNPJ formatados,
+cobertura e recibo, todas as 45 matrículas, cabeçalho repetido e avisos de negativo/provisório.
+36 testes/856 asserções no conjunto PDF/arquivamento/acesso; última revisão do template:
+4 testes/66 asserções e Pint aprovados. Inspeção visual local de positivo, negativo, provisório,
+45 registros, nome extenso e lote 985 previamente pago. Amostra real: 3 → 2 páginas, matrícula
+na primeira. Lista/nome extensos têm paginação variável; QR mantém dimensões de leitura.
+
+Novo modelo aplica-se às próximas gerações do OficialData, não altera documento oficial nem
+arquivo anterior. Original do lote 985 permanece com SHA-256
+`562461f5097dbf1d13c32e0368ec765e692ce0f561eea9bb55fec10dbba8e765` antes/depois.
+Downloads continuam no disco privado `local`, via endpoint autenticado; S3 não é usado neste
+fluxo. Amostra de revisão em `assets-privados/nelson-api-pesquisa-previa-20261016/`, apresentada
+ao usuário antes de mensagem ao cliente. PDF claro independente do tema; nenhuma tela web
+alterada. Custo externo desta tarefa: **R$ 0,00**. Nenhuma mensagem enviada ao Nelson.

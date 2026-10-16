@@ -7,6 +7,14 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Nelson: acesso à API e PDF da Pesquisa Prévia — 16/10/2026
+
+- [x] Conta 88 (usuário 630/Nelson) liberada por `AdminAcaoService::definirAcessoApi`, auditoria 108. Pesquisa Prévia de Bens (`pesquisa-previa-bens`) e Visualização de Matrícula (`visualizacao-matricula`) têm endpoint e escopos disponíveis; o cliente seleciona ambos em `/app/apis/tokens`. Nenhum token emitido nesta operação; plano, saldo e preços preservados.
+- [x] Relatório gerado pelo OficialData apresenta pesquisado, documento, resultado, cobertura resumida e matrículas na abertura, com identidade navy/dourado, tabelas de 10 pt e apoio de 9 pt. Mantém protocolo, solicitante, cobertura, finalidade, recibo, advertências e autenticação. Modelo compartilhado pela tela/API, para as próximas gerações; PDFs oficiais e arquivos anteriores não são substituídos.
+- [x] Amostras positiva, negativa, provisória, 45 matrículas e nome extenso renderizadas localmente, mais lote 985 já pago (3 → 2 páginas, com matrícula na primeira). Sem nova emissão, cobrança ou mensagem ao Nelson. [Prova e limites](smokes.md#2026-10-16--nelson-acesso-à-api-e-redesign-do-pdf).
+
+Log 16/10/2026 — Acesso conferido em produção, sem credencial criada; PDF apresentado ao usuário antes de qualquer mensagem ao cliente.
+
 ## Reconsulta das APIs — 16/10/2026
 
 - [x] As três APIs (Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor) recomendam

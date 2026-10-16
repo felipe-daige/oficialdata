@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Nelson: API e PDF](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): conta 88 liberada para emitir token de Pesquisa Prévia/Visualização; PDF sintético redesenhado com matrículas na abertura, amostra apresentada antes de mensagem ao cliente, sem nova consulta paga.
+
 - [x] 2026-10-16 — [Reconsulta nas APIs ONR](provedores/onr/README.md#reconsulta-das-apis--16102026): recomendação de 10 s nas três APIs, inclusive emissão/download pendente, com exemplos e contrato alinhados; sem nova consulta paga.
 
 - [x] 2026-10-16 — [Pesquisa Prévia: otimização de espera](provedores/onr/README.md#pesquisa-prévia--otimização-de-espera-16102026): leituras finais paralelas e orientação de polling 10 s; lote 985 entregue em 113 s antes da mudança, sem nova emissão para validar.
