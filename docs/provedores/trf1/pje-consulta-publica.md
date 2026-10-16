@@ -72,8 +72,13 @@ núcleo `App\Services\Consultas\PjeLegado\RichFacesPje` (o mesmo do PJe 1.x do T
 
 ## Por número
 
-1º grau, depois 2º; número originário do tribunal (`.0000`) começa pelo 2º. Ficha com 3 tentativas.
-`nao_encontrado` só se os dois graus responderam com a frase de vazio.
+Lê os **dois graus** (originário do tribunal, `.0000`, começa pelo 2º) e devolve uma instância por grau
+achado, cada uma com ficha (3 tentativas). O recurso mantém o número: no monitoramento a apelação mora
+no 2º grau enquanto o 1º para em "remetidos os autos" — medido em 2026-10-16 no
+`1002368-87.2025.4.01.3600`: 1º grau parado em 16/04, apelação com movimento em 15/10. A persistência
+guarda uma linha por número e a instância de movimentação mais recente vence. `nao_encontrado` só se
+os dois graus responderam com a frase de vazio; grau que não responde depois de outro ter achado o
+processo não derruba o que veio.
 
 ## Ficha
 

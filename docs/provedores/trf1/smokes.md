@@ -75,3 +75,10 @@ como usuário), origem real:
 Texto genérico da plataforma "Movimentações: não servidas pela origem nesta consulta" aparece nas
 linhas da busca por parte (a ficha não é aberta de propósito; o histórico vem ao monitorar por número)
 — mesma frase do TJMT/TJBA; não alterado aqui.
+
+## 2026-10-16 — por número nos dois graus (R$ 0)
+
+`1002368-87.2025.4.01.3600` (Energisa, tarifa): `sucesso` em 4 s com DUAS instâncias — 1º grau
+(procedimento comum, 64 movimentações, última em 16/04/2026) e 2º grau (apelação, 31 movimentações,
+última em 15/10/2026). Antes, a busca por número parava no 1º grau e o monitoramento perderia a
+apelação.

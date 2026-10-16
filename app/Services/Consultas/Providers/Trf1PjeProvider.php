@@ -85,16 +85,25 @@ class Trf1PjeProvider implements ConsultaProvider
     }
 
     /**
-     * Um número, uma ficha. Originário do tribunal (`.0000`) começa pelo 2º grau; o resto, pelo 1º.
-     * "Não encontrado" só quando os dois graus responderam de verdade.
+     * Um número, os dois graus: o recurso mantém o número, então no monitoramento a apelação mora no
+     * 2º grau enquanto o 1º fica parado em "remetidos os autos" — ler só o grau em que o número
+     * aparece primeiro perderia o andamento que importa (visto no TRT23 em 2026-10-16). Cada grau
+     * achado vira uma instância com ficha; a persistência guarda uma linha por número e a de
+     * movimentação mais recente vence. Originário do tribunal (`.0000`) começa pelo 2º grau.
+     * "Não encontrado" só quando os dois graus responderam de verdade; grau que não responde depois
+     * de outro ter achado o processo não derruba o que já veio.
      */
     private function porNumero(string $numero): RespostaProvider
     {
         $mascara = substr($numero, 0, 7).'-'.substr($numero, 7, 2).'.'.substr($numero, 9, 4).'.4.01.'.substr($numero, 16, 4);
+        $achados = [];
         foreach (substr($numero, 16, 4) === '0000' ? [2, 1] : [1, 2] as $grau) {
             $r = $this->tentar(fn () => $this->buscar($grau, ['numero' => $mascara]));
             if ($r === null) {
-                return $this->resposta('retry', 'O PJe do TRF1 não respondeu à pesquisa por número. Tente novamente.');
+                if ($achados === []) {
+                    return $this->resposta('retry', 'O PJe do TRF1 não respondeu à pesquisa por número. Tente novamente.');
+                }
+                break;
             }
             if ($r['total'] === 0) {
                 continue;
@@ -109,11 +118,12 @@ class Trf1PjeProvider implements ConsultaProvider
             if ($ficha === null) {
                 return $this->resposta('retry', 'O PJe do TRF1 não abriu a ficha do processo. Tente novamente.');
             }
-
-            return $this->sucesso([$ficha], [], 0);
+            $achados[] = $ficha;
         }
 
-        return $this->vazio('Processo não localizado no PJe do TRF1 (1º e 2º grau).');
+        return $achados === []
+            ? $this->vazio('Processo não localizado no PJe do TRF1 (1º e 2º grau).')
+            : $this->sucesso($this->ordenarInstancias($achados), [], 0);
     }
 
     private function porDocumento(string $documento, \DateTimeImmutable $desde, bool $somenteRelacao): RespostaProvider

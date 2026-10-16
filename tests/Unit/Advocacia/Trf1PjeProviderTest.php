@@ -233,7 +233,8 @@ it('vigilância: autuacao_desde é o início da janela', function () {
 
 it('número originário do tribunal (.0000) vai direto ao 2º grau e abre a ficha com polos', function () {
     Http::fakeSequence()->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-numero-2g.html'))
-        ->push(trf1Fixture('ficha-2g.html'))->push(trf1PaginaEventos(16, 21, 21));
+        ->push(trf1Fixture('ficha-2g.html'))->push(trf1PaginaEventos(16, 21, 21))
+        ->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-vazia.html'));
 
     $r = app(Trf1PjeProvider::class)->consultar('trf1-pje/processos', ['processo' => '10048951120264010000']);
     $p = $r->raw['data'][0]['processos'][0];
@@ -244,7 +245,26 @@ it('número originário do tribunal (.0000) vai direto ao 2º grau e abre a fich
         ->and($p)->not->toHaveKey('partes')->and($p['ultimas_movimentacoes'])->toHaveCount(21)
         ->and($p['movimentacoes_nao_servidas'])->toBeFalse();
     expect(trf1Posts()[0]['fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso'])->toBe('1004895-11.2026.4.01.0000')
-        ->and(trf1Posts()[0]->url())->toStartWith('https://pje2g-consultapublica.trf1.jus.br/');
+        ->and(trf1Posts()[0]->url())->toStartWith('https://pje2g-consultapublica.trf1.jus.br/')
+        // O outro grau também é lido: no monitoramento, a apelação mora no 2º grau com o MESMO número.
+        ->and(trf1Posts()->last()->url())->toStartWith('https://pje1g-consultapublica.trf1.jus.br/')
+        ->and(trf1Posts()->last()['fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso'])->toBe('1004895-11.2026.4.01.0000');
+});
+
+it('número presente nos dois graus traz as duas instâncias, a de movimentação mais recente por último', function () {
+    $ficha = fn (string $n) => str_replace('1004895-11.2026.4.01.0000', $n, trf1Fixture('ficha-2g.html'));
+    $relacao = fn (string $n) => str_replace('1004895-11.2026.4.01.0000', $n, trf1Fixture('relacao-numero-2g.html'));
+    Http::fakeSequence()
+        ->push(trf1Fixture('formulario.html'))->push($relacao('1002368-87.2025.4.01.3600'))
+        ->push($ficha('1002368-87.2025.4.01.3600'))->push(trf1PaginaEventos(16, 21, 21))
+        ->push(trf1Fixture('formulario.html'))->push($relacao('1002368-87.2025.4.01.3600'))
+        ->push($ficha('1002368-87.2025.4.01.3600'))->push(trf1PaginaEventos(16, 21, 21));
+
+    $r = app(Trf1PjeProvider::class)->consultar('trf1-pje/processos', ['processo' => '10023688720254013600']);
+
+    expect($r->status)->toBe('sucesso')
+        ->and(array_column($r->raw['data'][0]['processos'], 'grau'))->toEqualCanonicalizing([1, 2])
+        ->and(array_unique(array_column($r->raw['data'][0]['processos'], 'processo')))->toBe(['1002368-87.2025.4.01.3600']);
 });
 
 it('número de 1º grau ausente nos dois graus é não encontrado', function () {
@@ -267,7 +287,8 @@ it('número que a origem não confirma é retry', function () {
 
 it('ficha que falha uma vez na busca por número é aberta de novo', function () {
     Http::fakeSequence()->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-numero-2g.html'))
-        ->push('erro', 502)->push(trf1Fixture('ficha-2g.html'))->push(trf1PaginaEventos(16, 21, 21));
+        ->push('erro', 502)->push(trf1Fixture('ficha-2g.html'))->push(trf1PaginaEventos(16, 21, 21))
+        ->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-vazia.html'));
 
     $r = app(Trf1PjeProvider::class)->consultar('trf1-pje/processos', ['processo' => '10048951120264010000']);
 

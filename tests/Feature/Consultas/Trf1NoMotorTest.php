@@ -142,7 +142,8 @@ it('monitoramento por número: a varredura acha o TRF1, abre a ficha e grava gra
     $user = User::factory()->create();
     donoTeste($user->id);
     Http::fakeSequence()->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-numero-2g.html'))
-        ->push(trf1Fixture('ficha-2g.html'))->push(trf1PaginaEventos(16, 21, 21));
+        ->push(trf1Fixture('ficha-2g.html'))->push(trf1PaginaEventos(16, 21, 21))
+        ->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-vazia.html'));
     $p = Processo::create(['user_id' => $user->id, 'numero_cnj' => '10048951120264010000', 'tribunal' => '4.01', 'monitorado' => true]);
 
     $r = app(VarreduraProcessos::class)->executar(collect([$p]));
