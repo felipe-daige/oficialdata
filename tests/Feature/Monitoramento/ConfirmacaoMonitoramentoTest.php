@@ -102,3 +102,35 @@ test('processo com só publicações do DJEN ainda tem consulta inicial na prév
     $this->postJson('/app/processos/verificar-cobertura', ['numero' => $this->numero])
         ->assertOk()->assertJsonPath('consulta_inicial', true);
 });
+
+test('agenda recebe unidade e frequencia do servico de monitoramento sem executar consulta', function () {
+    $this->precos->shouldReceive('porVarreduraDe')->andReturn(0.2);
+    $this->precos->shouldReceive('precoMonitoramentoDe')->andReturn(3.0);
+    $this->precos->shouldReceive('unidadeDe')->andReturn('mês');
+    $this->precos->shouldReceive('frequenciaMinimaDias')->andReturn(4);
+
+    $this->postJson('/app/processos/verificar-cobertura', ['numero' => $this->numero])
+        ->assertOk()->assertJsonPath('preco_verificacao', 0.2)
+        ->assertJsonPath('monitoramento.preco', 3)
+        ->assertJsonPath('monitoramento.unidade', 'mês')
+        ->assertJsonPath('monitoramento.frequencia_minima_dias', 4);
+
+    expect(Processo::count())->toBe(0);
+    Bus::assertNotDispatched(VarrerProcessosJob::class);
+    Http::assertNothingSent();
+});
+
+test('agenda recusa valor mensal alterado mesmo com preco avulso confirmado correto', function () {
+    $this->precos->shouldReceive('porVarreduraDe')->andReturn(0.2);
+    $this->precos->shouldReceive('precoMonitoramentoDe')->andReturn(3.0);
+    $this->precos->shouldReceive('unidadeDe')->andReturn('mês');
+    $this->precos->shouldReceive('frequenciaMinimaDias')->andReturn(4);
+
+    $this->postJson('/app/processos/monitorar', ['numero' => $this->numero,
+        'preco_confirmado' => 0.2, 'preco_monitoramento_confirmado' => 1.0])
+        ->assertStatus(409)->assertJsonPath('ok', false);
+
+    expect(Processo::count())->toBe(0);
+    Bus::assertNotDispatched(VarrerProcessosJob::class);
+    Http::assertNothingSent();
+});

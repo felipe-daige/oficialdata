@@ -1,27 +1,8 @@
 <x-abas-produto familia="processos" atual="prazos" />
 @php
-    /**
-     * Agenda de prazos e audiências — calendário do mês + lista por semana.
-     *
-     * A tela responde "o que vem primeiro" SEM rolagem: o calendário abre no mês do próximo
-     * compromisso, com o dia já expandido, e o resumo do topo diz em quantos dias ele é.
-     *
-     * A janela tem 14 dias de passado de propósito (prazo iniciado anteontem ainda corre). Em
-     * ordem crescente isso fazia a página abrir pelo que já começou — o próximo compromisso, que
-     * é a única pergunta que traz o advogado aqui, ficava atrás de tudo. O passado agora vive num
-     * bloco próprio, retrátil, acima da lista: continua na tela, deixa de liderar.
-     *
-     * Filtro, busca e teclado são da MESMA camada: a janela inteira (14 dias atrás + 90 à frente)
-     * já veio nesta requisição, então recortar por cliente, por tipo ou por período não pode
-     * custar ida ao servidor — e o mesmo recorte vale para o calendário e para a lista, senão as
-     * duas visões passam a responder perguntas diferentes.
-     *
-     * Spec: docs/verticais/advocacia/feats/agenda-de-prazos.md
-     */
+    // Agenda local: a mesma janela e o mesmo recorte alimentam lista e calendário.
     $semanas = $semanas ?? [];
     $emCurso = $emCurso ?? collect();
-    $proximos = $proximos ?? collect();
-    $resumo = $resumo ?? ['proximo' => null, 'em_curso' => 0, 'esta_semana' => 0, 'em_30_dias' => 0, 'audiencias' => 0];
     $calendario = $calendario ?? [];
     $janela = $janela ?? ['hoje' => now()->toDateString(), 'inicio' => now()->toDateString(), 'fim' => now()->toDateString(), 'foco' => null];
     $total = $total ?? 0;
@@ -31,38 +12,11 @@
     // Publicar a agenda num calendário externo é entitlement de tier (`agenda_ics`). A tela de
     // prazos continua livre — o que o plano libera é a saída, não a informação.
     $feedLiberado = $feedLiberado ?? true;
-    $cores = \App\Services\Monitoramento\AgendaPrazos::CORES;
     $hoje = now()->startOfDay();
 
-    // Vermelho crítico do produto — o MESMO `LinhaDoTempoProcesso::COR_TRAVA` da trava na linha do
-    // tempo do processo. É a mesma falta sendo relatada em duas telas, e cor diferente para a
-    // mesma falta faria o usuário procurar a distinção que não existe.
-    //
-    // Vermelho e não âmbar: âmbar é "confira isto"; aqui a trilha ESTÁ interrompida.
-    //
-    // Hex inline por regra dura: classe Tailwind de cor compila para oklch() e não renderiza em
-    // todos os browsers.
-    $alerta = \App\Services\Monitoramento\LinhaDoTempoProcesso::COR_TRAVA;
-    $alertaTexto = '#991b1b';
-    $alertaFundo = '#fef2f2';
-    $alertaBorda = '#fecaca';
-
-    // Navy da marca — usado só no dia de hoje e na seleção. Um acento só no calendário inteiro:
-    // se tudo destaca, nada destaca.
-    $marca = '#1e4679';
-
-    // Quantos dias faltam para o próximo compromisso, em palavra e não em data: "em 3 dias" é o
-    // que o advogado processa de relance; "06/08" ele ainda precisa subtrair de cabeça.
-    // `(int)` porque o Carbon 3 devolve float em `diffInDays` — sem o cast, `=== 1` nunca casa e
-    // o "amanhã" jamais apareceria.
-    $proximo = $resumo['proximo'] ?? null;
-    $faltam = $proximo ? (int) $hoje->diffInDays($proximo['data']->copy()->startOfDay(), false) : null;
-    $quando = match (true) {
-        $faltam === null => null,
-        $faltam <= 0 => 'hoje',
-        $faltam === 1 => 'amanhã',
-        default => 'em '.$faltam.' dias',
-    };
+    $dias = collect($semanas)->flatMap(fn ($s) => $s['itens'])
+        ->groupBy(fn ($i) => $i['data']->toDateString());
+    $diasAnteriores = $emCurso->groupBy(fn ($i) => $i['data']->toDateString());
 @endphp
 
 {{-- CSS próprio e não utilitários novos do Tailwind: classe inédita numa blade não sai no CSS
@@ -74,7 +28,7 @@
     .pz-cabecalho, .pz-semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .pz-cabecalho span {
         font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
-        color: var(--ui-text-faint); text-align: center; padding: 6px 0; background: var(--ui-surface-muted);
+        color: var(--ui-text-muted); text-align: center; padding: 6px 0; background: var(--ui-surface-muted);
         border-right: 1px solid var(--ui-border-soft); border-bottom: 1px solid var(--ui-border-soft);
     }
     .pz-dia {
@@ -172,46 +126,8 @@
     .pz-copiar.pz-copiado { color: var(--ui-tint-green-text); background: var(--ui-tint-green-bg); border-color: var(--ui-tint-green-border); }
     li:hover .pz-copiar, .pz-cartao:hover .pz-copiar { color: var(--ui-text-muted); }
 
-    {{-- Barra de filtro: os chips de tipo SÃO a legenda do calendário. Legenda passiva ao lado de
-         um filtro que faz a mesma distinção seria a mesma informação duas vezes, e a versão morta
-         ainda ocuparia a linha. --}}
-    .pz-filtro {
-        display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600;
-        color: var(--ui-text-soft); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 999px;
-        padding: 4px 10px; white-space: nowrap; transition: background-color .12s ease, border-color .12s ease;
-    }
-    .pz-filtro:hover { background: var(--ui-surface-muted); }
-    .pz-filtro i { width: 8px; height: 8px; border-radius: 999px; display: inline-block; flex: 0 0 auto; }
-    {{-- O apagado vale só para os chips de TIPO, onde "desligado" significa escondendo dado. No
-         chip de cobertura o estado normal é desligado, e nascer apagado o faria parecer inerte. --}}
-    .pz-filtro[data-tipo][aria-pressed="false"] { opacity: .45; }
-    .pz-filtro[data-tipo][aria-pressed="false"] i { background: var(--ui-surface-strong) !important; border-color: var(--ui-border) !important; }
-    .pz-filtro-ativo { border-color: var(--ui-action); box-shadow: inset 0 0 0 1px var(--ui-action); color: var(--ui-action); }
-
-    {{-- `hidden` não vence classe utilitária de display: a linha da lista é `flex` e continuaria
-         visível com o atributo posto. É o filtro inteiro que dependia disto. --}}
     [data-pz-item][hidden], [data-pz-grupo][hidden] { display: none !important; }
-
-    {{-- O Tailwind v4 não devolve mais `cursor: pointer` ao botão: sem isto, tudo que virou botão
-         nesta tela (tile, chip, copiar) continua com a seta de texto e não parece clicável. --}}
-    .pz-tile, .pz-filtro, .pz-copiar, .pz-fechar, .pz-mais, .pz-nav,
-    #pz-imprimir, #pz-limpar, #pz-hoje-btn, #pz-ir-proximo, .pz-limpar-atalho { cursor: pointer; }
-    .pz-nav:disabled { cursor: default; }
-
-    .pz-tile { position: relative; display: block; width: 100%; text-align: left; background: transparent; transition: background-color .12s ease; }
-    .pz-tile:hover { background: var(--ui-surface-muted); }
-    .pz-tile:focus-visible { outline: 2px solid var(--ui-action); outline-offset: -2px; }
-    .pz-tile[aria-pressed="true"] { background: var(--ui-tint-action-bg); box-shadow: inset 3px 0 0 var(--ui-action); }
-    {{-- Funil discreto no canto: o número sozinho não anuncia que o tile filtra, e affordance que
-         só aparece no hover não existe para quem está de celular. --}}
-    .pz-tile-icone { position: absolute; top: 10px; right: 12px; color: var(--ui-text-faint); transition: color .12s ease; }
-    .pz-tile:hover .pz-tile-icone { color: var(--ui-text-muted); }
-    .pz-tile[aria-pressed="true"] .pz-tile-icone { color: var(--ui-action); }
-
-    .pz-atalhos kbd {
-        font-family: inherit; font-size: 14px; font-weight: 700; color: var(--ui-text-soft); background: var(--ui-canvas);
-        border: 1px solid var(--ui-border-soft); border-bottom-width: 2px; border-radius: 3px; padding: 0 4px; line-height: 1.5;
-    }
+    .pz-fechar, .pz-mais, .pz-nav, .pz-copiar { cursor: pointer; }
 
     @media (max-width: 767px) {
         .pz-dia { min-height: 58px; padding: 4px 3px; gap: 3px; }
@@ -232,241 +148,62 @@
         #pz-lista details { display: block !important; }
         #pz-lista details > summary { list-style: none; }
         {{-- O `Ctrl+P` do navegador não passa pelo botão que abre o bloco retrátil: sem esta
-             regra, o "em curso" sairia como um título solto e o advogado só descobriria o buraco
+             regra, Eventos anteriores sairia como um título solto e o advogado só descobriria o buraco
              com o papel na mão. --}}
         #pz-lista details > *:not(summary) { display: block !important; }
-        .pz-tile-icone { display: none !important; }
         li[data-pz-item] { break-inside: avoid; page-break-inside: avoid; }
         .pz-copiar { display: none !important; }
         a[data-link] { text-decoration: none; color: #111827 !important; }
-        {{-- Faixa navy no papel: o navegador não imprime background por padrão, então título
-             branco sobre branco sairia invisível. A faixa vira documento. --}}
-        #pz-cabecalho > div { background-color: #ffffff !important; border-bottom: 1px solid #d1d5db; padding-left: 0; }
-        #pz-cabecalho h1 { color: #111827 !important; }
-        #pz-cabecalho p { color: #4b5563 !important; }
     }
 </style>
 
 <div class="min-h-screen bg-gray-100" id="pz-pagina">
-<div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+<div class="pz-conteudo">
+    <div class="pz-layout" id="pz-layout">
+        <section class="pz-agenda" id="pz-agenda" aria-label="Compromissos">
 
-    {{-- ── HEADER ────────────────────────────────────────────────────────────────────────
-         Faixa NAVY (#1e4679) — mesma âncora de `processos/index`, `processos/show`, do acervo e
-         da vigilância. Spec: docs/plataforma/design-system/README.md §Faixa NAVY no cabeçalho.
-         No papel a faixa vira branca (ver @media print): navegador não imprime background por
-         padrão, e título branco sobre branco sairia invisível na pauta impressa. --}}
-    <div class="rounded overflow-hidden mb-4" id="pz-cabecalho">
-        <div class="px-4 py-3 flex flex-wrap items-start justify-between gap-3"
-             style="background-color: var(--ui-action)">
-            <div>
-                <h1 class="text-lg sm:text-xl font-bold text-white">Prazos e audiências</h1>
-                <p class="text-sm mt-0.5" style="color: #bfd4ec">
-                    {{ $total }} {{ $total === 1 ? 'compromisso' : 'compromissos' }} na janela &mdash;
-                    {{ \App\Services\Monitoramento\AgendaPrazos::DIAS_ADIANTE }} dias à frente e
-                    {{ \App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS }} atrás.
-                </p>
-            </div>
-            <div class="w-full sm:w-auto mt-3 sm:mt-0 grid grid-cols-2 gap-2 sm:flex sm:items-center pz-nao-imprime">
-                {{-- Alternância de visão: o calendário responde "quando", a lista responde "o quê".
-                     A escolha fica no localStorage porque é preferência de leitura, não estado do
-                     dado — voltar sempre no calendário irritaria quem prefere ler em lista.
-                     Sobre o navy a seleção INVERTE: o botão ativo é o branco sólido (o JS pinta em
-                     `visao()`), o inativo fica no contorno translúcido. --}}
-                <div id="pz-visao" class="faixa-acao--secundaria inline-flex rounded overflow-hidden col-span-2 sm:col-span-1 w-full sm:w-auto" role="group" aria-label="Visão da agenda">
-                    <button type="button" id="pz-visao-calendario" aria-pressed="true"
-                            class="px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 flex-1 sm:flex-none">
-                        Calendário
-                    </button>
-                    <button type="button" id="pz-visao-lista" aria-pressed="false"
-                            class="px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 flex-1 sm:flex-none"
-                            style="border-left: 1px solid var(--ui-faixa-secundaria-borda)">
-                        Lista
-                    </button>
-                </div>
-                {{-- Imprimir a pauta é o gesto que fecha o dia no escritório: sai a lista inteira,
-                     sem controle nenhum. --}}
-                <x-botao-faixa id="pz-imprimir" title="Imprimir a pauta">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a1 1 0 0 1-1 1h-2"/>
-                        <path d="M6 14h12v7H6z"/>
-                    </svg>
-                    <span>Imprimir</span>
-                </x-botao-faixa>
-                <x-botao-faixa :href="route('app.processos.acervo')">Ver acervo</x-botao-faixa>
-            </div>
+    <header id="pz-cabecalho" class="pz-header pz-nao-imprime">
+        <h1>Agenda de prazos</h1>
+        <button type="button" id="pz-conectar" class="pz-botao pz-botao-conectar" aria-haspopup="dialog">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>
+            Conectar calendário
+        </button>
+    </header>
+
+    <nav class="pz-abas pz-nao-imprime" aria-label="Filtrar compromissos">
+        <button type="button" id="pz-todos" aria-pressed="true">Todos</button>
+        <button type="button" class="pz-filtro" data-tipo="prazo" aria-pressed="false">Inícios de prazo</button>
+        <button type="button" class="pz-filtro" data-tipo="audiencia" aria-pressed="false">Audiências</button>
+        <button type="button" id="pz-anteriores" aria-pressed="false">Eventos anteriores</button>
+    </nav>
+
+    <div id="pz-barra" class="pz-barra pz-nao-imprime">
+        <div class="pz-periodo">
+            <button type="button" id="pz-anterior" class="pz-botao pz-nav" aria-label="Mês anterior">‹</button>
+            <span id="pz-mes" aria-live="polite"></span>
+            <button type="button" id="pz-proximo" class="pz-botao pz-nav" aria-label="Próximo mês">›</button>
         </div>
+        <div class="pz-busca-campo">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+            <label for="pz-busca" class="sr-only">Buscar cliente ou processo</label>
+            <input type="search" id="pz-busca" autocomplete="off" placeholder="Buscar cliente ou processo">
+        </div>
+        <div id="pz-visao" class="pz-visao" role="group" aria-label="Visão da agenda">
+            <button type="button" id="pz-visao-lista" aria-pressed="true">Lista</button>
+            <button type="button" id="pz-visao-calendario" aria-pressed="false">Calendário</button>
+        </div>
+        <button type="button" id="pz-imprimir" class="pz-botao" title="Imprimir a pauta">Imprimir</button>
     </div>
-
-    {{-- ═══ Lacuna de cobertura ═══
-         Um aviso só, no topo, e não repetido em cada linha: o texto longo repetido vira ruído e
-         o olho para de ler justamente o que precisa ser lido. A linha traz só o selo compacto. --}}
-    @if($descobertos > 0)
-        <div class="rounded border mb-4 overflow-hidden"
-             style="background-color: {{ $alertaFundo }}; border-color: {{ $alertaBorda }}">
-            <div class="flex items-start gap-3 px-4 py-3">
-                <svg class="w-5 h-5 shrink-0 mt-px" fill="none" viewBox="0 0 24 24"
-                     stroke-width="2" stroke="{{ $alerta }}" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"/>
-                </svg>
-                <div class="min-w-0 flex-1">
-                    {{-- A frase inteira numa expressão só, e não interpolada em três linhas: o
-                         Blade preserva a indentação entre `{{ }}`, então a versão quebrada saía no
-                         HTML com quebras de linha no meio e nenhum teste conseguia afirmar a
-                         cópia. --}}
-                    <p class="text-sm font-semibold leading-snug" style="color: {{ $alertaTexto }}">
-                        {{ $descobertos === 1
-                            ? '1 processo desta agenda não está sendo monitorado.'
-                            : $descobertos.' processos desta agenda não estão sendo monitorados.' }}
-                    </p>
-                    {{-- A CONSEQUÊNCIA, não o estado: é ela que faz agir. O advogado que lê só
-                         "não monitorado" assume que a agenda continua certa. --}}
-                    <p class="text-sm mt-1 leading-relaxed" style="color: {{ $alertaTexto }}">
-                        O que aparece aqui é o que foi lido na busca — o tribunal não é
-                        reconsultado, então <strong>movimentação e prazo novos não chegam</strong>,
-                        e o aviso de véspera por e-mail não é enviado. Ative o monitoramento para
-                        receber as atualizações.
-                    </p>
-                    <div class="flex flex-wrap items-center gap-2 mt-2">
-                        <a href="{{ route('app.processos.acervo') }}" data-link
-                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                           style="background-color: {{ $alerta }}">
-                            Monitorar no acervo
-                            <span aria-hidden="true">&rsaquo;</span>
-                        </a>
-                        {{-- Ver QUAIS são, sem sair da tela: o banner diz quantos, e a pergunta
-                             seguinte é sempre "quais". --}}
-                        <button type="button" id="pz-ver-descobertos"
-                                class="pz-nao-imprime inline-flex items-center px-3 py-1.5 rounded text-sm font-semibold bg-white transition-colors"
-                                style="color: {{ $alertaTexto }}; border: 1px solid {{ $alertaBorda }}">
-                            Ver quais são
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    @endif
-
-    {{-- ═══ Resumo ═══
-         A resposta antes da rolagem. O primeiro tile é o próximo compromisso por extenso porque
-         é a pergunta que traz o usuário; os outros três são contagens de conferência.
-
-         Os três de contagem são BOTÕES: o número sozinho responde "quantos" e deixa o usuário sem
-         caminho para o "quais" — clicar recorta a agenda inteira (calendário e lista) naquele
-         período. --}}
-    <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
-        <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
-            @if($proximo)
-                <button type="button" id="pz-tile-proximo"
-                        class="pz-tile px-4 py-3 col-span-2 lg:col-span-1"
-                        title="Abrir o dia do próximo compromisso no calendário">
-                    <div class="text-sm font-semibold text-gray-600">Próximo compromisso</div>
-                    <div class="flex items-baseline gap-2 mt-0.5 flex-wrap">
-                        <span class="text-lg font-bold text-gray-900">{{ $quando }}</span>
-                        <span class="text-sm text-gray-500">
-                            {{ $proximo['data']->locale('pt_BR')->isoFormat('ddd, D [de] MMMM') }}
-                        </span>
-                    </div>
-                    <div class="text-sm text-gray-600 mt-0.5 truncate" title="{{ $proximo['parte'] }}">
-                        <span class="font-semibold" style="color: {{ $proximo['cor'] }}">
-                            {{ $proximo['tipo'] === 'prazo' ? 'Prazo' : 'Audiência' }}
-                        </span>
-                        · {{ $proximo['parte'] }}
-                    </div>
-                </button>
-            @else
-                <div class="px-4 py-3 col-span-2 lg:col-span-1">
-                    <div class="text-sm font-semibold text-gray-600">Próximo compromisso</div>
-                    <div class="text-lg font-bold text-gray-500 mt-0.5">—</div>
-                    <div class="text-sm text-gray-500">Nada marcado à frente.</div>
-                </div>
-            @endif
-            <button type="button" class="pz-tile px-4 py-3" data-faixa="semana" aria-pressed="false">
-                <svg class="pz-tile-icone" width="11" height="11" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                    <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>
-                </svg>
-                <div class="text-sm font-semibold text-gray-600">Esta semana</div>
-                <div class="text-lg font-bold text-gray-900">{{ $resumo['esta_semana'] }}</div>
-                <div class="text-sm text-gray-500">até domingo</div>
-            </button>
-            <button type="button" class="pz-tile px-4 py-3" data-faixa="30" aria-pressed="false">
-                <svg class="pz-tile-icone" width="11" height="11" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                    <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>
-                </svg>
-                <div class="text-sm font-semibold text-gray-600">Próximos 30 dias</div>
-                <div class="text-lg font-bold text-gray-900">{{ $resumo['em_30_dias'] }}</div>
-                <div class="text-sm text-gray-500">
-                    {{ $resumo['audiencias'] }} {{ $resumo['audiencias'] === 1 ? 'audiência' : 'audiências' }} à frente
-                </div>
-            </button>
-            <button type="button" class="pz-tile px-4 py-3" data-faixa="curso" aria-pressed="false">
-                <svg class="pz-tile-icone" width="11" height="11" viewBox="0 0 24 24" fill="none"
-                     stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-                    <path d="M3 5h18l-7 8v6l-4 2v-8L3 5Z"/>
-                </svg>
-                <div class="text-sm font-semibold text-gray-600">Em curso</div>
-                <div class="text-lg font-bold text-gray-900">{{ $resumo['em_curso'] }}</div>
-                <div class="text-sm text-gray-500">começaram e ainda correm</div>
-            </button>
-        </div>
+    <div class="pz-auxiliar pz-nao-imprime">
+        <span>Dados de {{ \Illuminate\Support\Carbon::parse($janela['inicio'])->format('d/m/Y') }} a {{ \Illuminate\Support\Carbon::parse($janela['fim'])->format('d/m/Y') }}.</span>
+        <button type="button" id="pz-hoje-btn" class="pz-link">Hoje</button>
+        <button type="button" id="pz-ir-proximo" class="pz-link" hidden></button>
+        @if($descobertos > 0)
+            <button type="button" id="pz-filtro-descoberto" class="pz-link" aria-pressed="false">Sem monitoramento</button>
+        @endif
+        <span id="pz-contagem" role="status"></span>
+        <button type="button" id="pz-limpar" class="pz-link" hidden>Limpar filtros</button>
     </div>
-
-    {{-- ═══ Busca e filtro ═══
-         Recorte no cliente: a janela inteira já está na página, e uma agenda de 90 dias só é
-         legível quando dá para perguntar "o que tem do fulano" sem abrir processo por processo.
-         O mesmo recorte vale para o calendário e para a lista — duas visões filtradas de formas
-         diferentes seriam duas respostas para a mesma pergunta. --}}
-    {{-- `data-mobile-filters` traz a altura/fonte canônica de campo de filtro (44px e 16px no
-         toque — sem isso o iOS dá zoom ao focar a busca de 12px). `-native` mantém a barra
-         SEMPRE aberta: aqui o filtro é a própria leitura da pauta, não um painel opcional.
-         Mesma dupla de `notas/index` e `alertas/central`. --}}
-    <div id="pz-barra" data-mobile-filters data-mobile-filters-native
-         class="pz-nao-imprime bg-white rounded border border-gray-300 mb-4 px-3 py-2.5
-                flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="relative flex-1 min-w-[220px]">
-            <svg class="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" fill="none"
-                 viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z"/>
-            </svg>
-            <label for="pz-busca" class="sr-only">Buscar por cliente, número do processo ou classe</label>
-            <input type="search" id="pz-busca" autocomplete="off" placeholder="Buscar cliente, número ou classe…"
-                   class="w-full text-sm border border-gray-300 rounded pl-8 pr-3 py-1.5 text-gray-800 placeholder-gray-400
-                          focus:outline-none focus:ring-2 focus:ring-offset-0"
-                   style="--tw-ring-color: var(--ui-action)">
-        </div>
-
-        <div class="flex items-center gap-1.5 flex-wrap">
-            <button type="button" class="pz-filtro" data-tipo="prazo" aria-pressed="true">
-                <i style="background-color: {{ $cores['prazo'] }}"></i> Prazos
-            </button>
-            <button type="button" class="pz-filtro" data-tipo="audiencia" aria-pressed="true">
-                <i style="background-color: {{ $cores['audiencia'] }}"></i> Audiências
-            </button>
-            @if($descobertos > 0)
-                {{-- Só existe quando HÁ lacuna: filtro que nunca recorta nada é controle morto na
-                     barra, e o usuário clica procurando o que a tela prometeu. --}}
-                <button type="button" class="pz-filtro" id="pz-filtro-descoberto" aria-pressed="false"
-                        title="Mostrar apenas os compromissos de processos sem monitoramento">
-                    <i style="background-color: {{ $alertaFundo }}; border: 1px solid {{ $alerta }}"></i>
-                    Sem monitoramento
-                </button>
-            @endif
-        </div>
-
-        <div class="flex items-center gap-2 ml-auto">
-            <span id="pz-contagem" class="text-sm text-gray-500" aria-live="polite"></span>
-            <button type="button" id="pz-limpar" hidden
-                    class="text-sm font-semibold text-gray-600 hover:text-gray-900 underline">
-                Limpar filtros
-            </button>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 items-start">
-
-        <div class="lg:col-span-3 space-y-4">
 
             {{-- ═══ Calendário ═══
                  Começa oculto e o script revela: sem JS a lista server-side continua sendo a
@@ -476,33 +213,6 @@
                  data-inicio="{{ $janela['inicio'] }}"
                  data-fim="{{ $janela['fim'] }}"
                  data-foco="{{ $janela['foco'] }}">
-                <div class="bg-gray-50 px-3 sm:px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2 flex-wrap">
-                    <div class="flex items-center gap-1">
-                        <button type="button" id="pz-anterior" aria-label="Mês anterior"
-                                class="pz-nav w-7 h-7 inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-100">
-                            <span aria-hidden="true">&lsaquo;</span>
-                        </button>
-                        <button type="button" id="pz-proximo" aria-label="Próximo mês"
-                                class="pz-nav w-7 h-7 inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-100">
-                            <span aria-hidden="true">&rsaquo;</span>
-                        </button>
-                        <span id="pz-mes" class="ml-2 text-base font-bold text-gray-800"></span>
-                        <button type="button" id="pz-hoje-btn"
-                                class="ml-2 text-sm font-semibold text-gray-500 hover:text-gray-900 underline">
-                            Hoje
-                        </button>
-                        {{-- Só aparece quando o próximo compromisso NÃO está no mês visível:
-                             navegar dois meses para trás e não achar como voltar ao que interessa
-                             é o jeito mais fácil de se perder num calendário. --}}
-                        <button type="button" id="pz-ir-proximo" hidden
-                                class="ml-1 text-sm font-semibold underline" style="color: var(--ui-action)"></button>
-                    </div>
-                    <div class="pz-atalhos hidden lg:flex items-center gap-2 text-sm text-gray-500">
-                        <span><kbd>←</kbd><kbd>→</kbd> dia</span>
-                        <span><kbd>Enter</kbd> abrir</span>
-                        <span><kbd>Esc</kbd> fechar</span>
-                    </div>
-                </div>
                 <div class="pz-cabecalho">
                     <span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span>
                 </div>
@@ -517,58 +227,40 @@
                 </div>
             </div>
 
-            {{-- ═══ Lista por semana ═══ --}}
-            <div id="pz-lista" class="space-y-4">
-
-                {{-- O passado, retrátil e ACIMA da lista: continua acessível sem empurrar o
-                     próximo compromisso para fora da tela. Fechado precisa ter cara de linha
-                     clicável e dizer o que guarda — chevron sozinho não é affordance. --}}
-                @if($emCurso->isNotEmpty())
-                    <details id="pz-em-curso" class="bg-white rounded border border-gray-300 overflow-hidden" data-pz-grupo>
-                        <summary class="cursor-pointer list-none bg-gray-50 px-4 py-2.5 flex items-center gap-2 hover:bg-gray-100">
-                            <span class="text-gray-500 text-sm" aria-hidden="true">&#9656;</span>
-                            <span class="text-sm font-semibold text-gray-700">
-                                {{ $emCurso->count() }} {{ $emCurso->count() === 1 ? 'prazo já em curso' : 'prazos já em curso' }}
-                            </span>
-                            <span class="text-sm text-gray-500 truncate">
-                                — começaram nos últimos {{ \App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS }} dias e ainda correm
-                            </span>
-                        </summary>
-                        <ul class="divide-y divide-gray-100 border-t border-gray-200">
-                            @foreach($emCurso as $item)
-                                @include('autenticado.processos._prazo-linha', ['item' => $item, 'hoje' => $hoje, 'alerta' => $alerta])
+            <div id="pz-lista">
+                @foreach($dias as $data => $itens)
+                    <section class="pz-grupo" data-pz-grupo>
+                        <h2>{{ $data === $janela['hoje'] ? 'Hoje · ' : ($data === $hoje->copy()->addDay()->toDateString() ? 'Amanhã · ' : '') }}{{ $itens->first()['data']->locale('pt_BR')->isoFormat('D [de] MMMM') }}</h2>
+                        <ul class="pz-linhas">
+                            @foreach($itens as $item)
+                                @include('autenticado.processos._prazo-linha', ['item' => $item])
                             @endforeach
                         </ul>
+                    </section>
+                @endforeach
+                @if($emCurso->isNotEmpty())
+                    <details id="pz-em-curso" class="pz-anteriores" data-pz-grupo>
+                        <summary>Eventos anteriores <span>· {{ $emCurso->count() }}</span></summary>
+                        <p class="pz-nota">Datas anteriores dentro da janela disponível. O início não informa o vencimento ou a conclusão.</p>
+                        @foreach($diasAnteriores as $data => $itens)
+                            <section class="pz-grupo" data-pz-grupo>
+                                <h2>{{ $itens->first()['data']->locale('pt_BR')->isoFormat('D [de] MMMM') }}</h2>
+                                <ul class="pz-linhas">
+                                    @foreach($itens as $item)
+                                        @include('autenticado.processos._prazo-linha', ['item' => $item])
+                                    @endforeach
+                                </ul>
+                            </section>
+                        @endforeach
                     </details>
                 @endif
-
-                @forelse($semanas as $semana)
-                    <div class="bg-white rounded border border-gray-300 overflow-hidden" data-pz-grupo>
-                        <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-2">
-                            <span class="text-base font-semibold text-gray-900">
-                                {{ $semana['inicio']->format('d/m') }} a {{ $semana['fim']->format('d/m/Y') }}
-                            </span>
-                            <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded" data-pz-contagem-grupo>
-                                {{ count($semana['itens']) }}
-                            </span>
-                        </div>
-                        <ul class="divide-y divide-gray-100">
-                            @foreach($semana['itens'] as $item)
-                                @include('autenticado.processos._prazo-linha', ['item' => $item, 'hoje' => $hoje, 'alerta' => $alerta])
-                            @endforeach
-                        </ul>
+                @if($total === 0)
+                    <div class="pz-vazio">
+                        <h2>Nenhum compromisso nesta janela</h2>
+                        <p>Inícios de prazo e audiências aparecem conforme as informações dos processos chegam ao acervo.</p>
+                        <a href="{{ route('app.processos.acervo') }}" data-link class="pz-link">Ver acervo</a>
                     </div>
-                @empty
-                    <div class="bg-white rounded border border-gray-300 px-4 py-12 text-center">
-                        <p class="text-sm text-gray-500">Nenhum prazo ou audiência à frente na janela.</p>
-                        <p class="text-sm text-gray-500 mt-1 leading-relaxed">
-                            Os prazos vêm da publicação no DJE e do decurso da leitura no portal eletrônico,
-                            conforme o tribunal registra no teor do ato — aparecem aqui à medida que as
-                            movimentações chegam.
-                        </p>
-                    </div>
-                @endforelse
-
+                @endif
                 {{-- Estado vazio DO FILTRO, separado do estado vazio da agenda: "não tenho nada" e
                      "escondi tudo" pedem ações opostas. --}}
                 <div id="pz-lista-vazia" class="hidden bg-white rounded border border-gray-300 px-4 py-10 text-center">
@@ -578,136 +270,17 @@
                     </button>
                 </div>
             </div>
-        </div>
-
-        <aside class="lg:col-span-1 space-y-4">
-
-            {{-- ═══ O que vem primeiro ═══
-                 Fixo na coluna lateral e independente da visão escolhida: navegar o calendário
-                 para outro mês não pode fazer o próximo compromisso sair da tela. --}}
-            @if($proximos->isNotEmpty())
-                <div class="bg-white rounded border border-gray-300 overflow-hidden">
-                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                        <span class="text-base font-semibold text-gray-900">O que vem primeiro</span>
-                    </div>
-                    <ul class="divide-y divide-gray-100">
-                        @foreach($proximos as $item)
-                            @php
-                                $dias = (int) $hoje->diffInDays($item['data']->copy()->startOfDay(), false);
-                                $rotulo = $dias <= 0 ? 'hoje' : ($dias === 1 ? 'amanhã' : 'em '.$dias.' d');
-                                $semDono = ($item['parte'] ?? '') === 'Sem cliente vinculado';
-                            @endphp
-                            <li class="px-3 py-2.5 flex items-start gap-2"
-                                style="border-left: 3px solid {{ ($item['monitorado'] ?? true) ? 'transparent' : $alerta }}">
-                                <span class="mt-1 w-2 h-2 rounded-full shrink-0" style="background-color: {{ $item['cor'] }}"></span>
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex items-baseline justify-between gap-2">
-                                        <span class="text-sm font-bold text-gray-900">
-                                            {{ $item['data']->locale('pt_BR')->isoFormat('DD/MM ddd') }}
-                                        </span>
-                                        <span class="text-sm font-semibold text-gray-500 shrink-0">{{ $rotulo }}</span>
-                                    </div>
-                                    <a href="{{ route('app.processos.show', $item['processo_id']) }}" data-link
-                                       class="block text-sm mt-0.5 hover:underline leading-snug break-words
-                                              {{ $semDono ? 'text-gray-500 italic' : 'text-gray-800 font-semibold' }}">
-                                        {{ $item['parte'] }}
-                                    </a>
-                                    <p class="text-sm text-gray-500 leading-snug">{{ $item['acao'] ?? $item['titulo'] }}</p>
-                                </div>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
+            <p class="pz-nota pz-ressalva">A data indicada é o <strong>início</strong> do prazo, não o vencimento. Serviço auxiliar de acompanhamento: não substitui a consulta ao Diário de Justiça nem ao sistema do tribunal, e não constitui aviso oficial de prazo.</p>
+            @if($descobertos > 0)
+                <p class="pz-nota">{{ $descobertos === 1 ? '1 processo desta agenda não está sendo monitorado.' : $descobertos.' processos desta agenda não estão sendo monitorados.' }} Os dados são da última leitura; novas movimentações e avisos de véspera dependem do monitoramento.</p>
             @endif
-
-            {{-- ═══ Feed de calendário ═══ --}}
-            <div class="bg-white rounded border border-gray-300 overflow-hidden pz-nao-imprime">
-                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <span class="text-base font-semibold text-gray-900">Assinar no calendário</span>
-                </div>
-                <div class="px-4 py-3">
-                    <p class="text-sm text-gray-500 leading-relaxed">
-                        Assine uma vez e os prazos aparecem no seu Google Agenda ou Outlook
-                        sozinhos, sem precisar entrar aqui.
-                    </p>
-
-                    @if(! $feedLiberado)
-                        <div class="mt-2 border border-gray-200 rounded px-3 py-2 bg-gray-50">
-                            <p class="text-sm text-gray-600 leading-relaxed">
-                                Publicar a agenda no Google Agenda ou Outlook está no plano
-                                <strong>Profissional</strong> em diante. Os prazos continuam aqui na tela.
-                            </p>
-                            <a href="{{ route('app.planos') }}"
-                               class="inline-flex items-center gap-1 mt-2 px-3 py-1.5 rounded text-sm font-medium text-white transition-opacity hover:opacity-90"
-                               style="background-color: var(--ui-action)">
-                                Ver planos
-                            </a>
-                        </div>
-                    @endif
-
-                    <div id="agenda-feed" class="{{ $feedUrl && $feedLiberado ? '' : 'hidden' }} mt-2">
-                        {{-- Os botões de assinatura fazem o trabalho que a URL colada à mão fazia:
-                             "assinar por URL" está escondido em três níveis de menu nos dois
-                             aplicativos, e é ali que a feature morria. A URL continua visível para
-                             quem assina em aparelho de terceiro. --}}
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <a id="agenda-google" href="#" target="_blank" rel="noopener"
-                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-sm font-semibold text-white transition-opacity hover:opacity-90"
-                               style="background-color: var(--ui-action)">
-                                Google Agenda
-                            </a>
-                            <a id="agenda-outlook" href="#"
-                               class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-sm font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50">
-                                Outlook / Apple
-                            </a>
-                        </div>
-
-                        <div class="flex items-center gap-1.5 mt-2">
-                            <input type="text" readonly id="agenda-feed-url" value="{{ $feedUrl }}"
-                                   onclick="this.select()" aria-label="Endereço do feed de calendário"
-                                   class="flex-1 min-w-0 text-sm font-mono border border-gray-300 rounded py-2 px-2 bg-gray-50 text-gray-700">
-                            <button type="button" id="agenda-copiar" onclick="agendaCopiarUrl(this)"
-                                    class="shrink-0 px-2.5 py-2 rounded text-sm font-semibold text-gray-700 bg-white border border-gray-300 hover:bg-gray-50">
-                                Copiar
-                            </button>
-                        </div>
-                        <p id="agenda-feed-data" class="text-sm text-gray-500 mt-1">
-                            @if($feedGeradoEm) Gerado em {{ $feedGeradoEm->format('d/m/Y H:i') }} @endif
-                        </p>
-                    </div>
-
-                    <div class="{{ $feedLiberado ? 'flex' : 'hidden' }} items-center gap-2 mt-2 flex-wrap">
-                        {{-- onclick inline, não listener em arquivo .js: o nginx serve os .js com 1h
-                             de cache, então listener novo fica inerte para quem tem o bundle antigo.
-                             Padrão do design system (memory project_design_system_modal). --}}
-                        <button type="button" onclick="agendaGerarToken(this)"
-                                class="px-3 py-1.5 rounded text-sm font-medium text-white transition-opacity hover:opacity-90"
-                                style="background-color: var(--ui-action)">
-                            {{ $feedUrl ? 'Gerar novo endereço' : 'Gerar endereço' }}
-                        </button>
-                        <button type="button" onclick="agendaRevogarToken(this)"
-                                id="agenda-revogar"
-                                class="{{ $feedUrl ? '' : 'hidden' }} text-sm text-gray-600 hover:text-gray-900 hover:underline">
-                            Revogar
-                        </button>
-                    </div>
-
-                    <p class="text-sm text-gray-500 mt-2 leading-relaxed">
-                        Quem tiver o endereço vê seus prazos sem senha. Gerar um novo invalida o
-                        anterior — quem já tinha assinado precisa assinar de novo.
-                    </p>
-                </div>
-            </div>
-
-            <p class="text-sm text-gray-500 leading-relaxed">
-                A data indicada é o <strong>início</strong> do prazo, não o vencimento. Serviço
-                auxiliar de acompanhamento: não substitui a consulta ao Diário de Justiça nem ao
-                sistema do tribunal, e não constitui aviso oficial de prazo.
-            </p>
-        </aside>
+        </section>
+        @include('autenticado.processos._prazos-paineis')
     </div>
 </div>
 </div>
+<link rel="stylesheet" href="{{ asset('css/prazos.css') }}?v={{ filemtime(public_path('css/prazos.css')) }}">
+<script src="{{ asset('js/prazos-paineis.js') }}?v={{ filemtime(public_path('js/prazos-paineis.js')) }}"></script>
 
 {{-- Ilha de dados: `type="application/json"` faz o executor de scripts do SPA pular a tag em vez
      de tentar avaliá-la, e o conteúdo continua no DOM para o calendário ler. --}}
@@ -768,30 +341,17 @@
             return (s || '').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
         }
 
-        const limites = (function () {
-            const h = dataDe(hojeIso);
-            // Domingo desta semana (a semana do escritório fecha no domingo, como o agrupamento
-            // da lista).
-            const fimSemana = new Date(h.getTime());
-            fimSemana.setDate(fimSemana.getDate() + ((7 - fimSemana.getDay()) % 7));
-            const em30 = new Date(h.getTime());
-            em30.setDate(em30.getDate() + 30);
-
-            return { semana: isoDia(fimSemana), em30: isoDia(em30) };
-        })();
-
         function passaFaixa(dataIso) {
-            if (estado.faixa === 'curso') return dataIso <hojeIso;
-            if (estado.faixa === 'semana') return dataIso >= hojeIso && dataIso <= limites.semana;
-            if (estado.faixa === '30') return dataIso >= hojeIso && dataIso <= limites.em30;
+            if (estado.faixa === 'curso') return dataIso <hojeIso && dataIso.slice(0, 7) === isoMes(cursor);
 
-            return true;
+            return dataIso.slice(0, 7) === isoMes(cursor);
         }
 
-        function passa(i) {
+        function passa(i, ignorarMes = false) {
             if (!estado.tipos.has(i.tipo)) return false;
             if (estado.soDescobertos && i.monitorado) return false;
-            if (!passaFaixa(i.data)) return false;
+            if (estado.faixa === 'curso' && i.data >= hojeIso) return false;
+            if (!ignorarMes && !passaFaixa(i.data)) return false;
             if (estado.texto === '') return true;
 
             return normaliza([i.parte, i.processo, i.acao, i.classe, i.detalhe].join(' ')).includes(estado.texto);
@@ -806,7 +366,7 @@
         let visiveis = [];
 
         function reagrupar() {
-            visiveis = todos.filter(passa);
+            visiveis = todos.filter(i => passa(i));
             porDia = {};
             visiveis.forEach(function (i) {
                 if (!porDia[i.data]) porDia[i.data] = [];
@@ -892,7 +452,8 @@
                 // Dia vazio não é alvo de clique nem parada de teclado: 30 tabs até o dia que
                 // interessa é pior que não navegar por teclado.
                 b.tabIndex = -1;
-                b.setAttribute('aria-hidden', 'true');
+                b.setAttribute('aria-label', dia.getDate() + ' de ' + MESES[dia.getMonth()] + ': sem compromissos');
+                b.disabled = chave < raiz.dataset.inicio || chave > raiz.dataset.fim;
                 return b;
             }
 
@@ -941,65 +502,12 @@
         }
 
         function cartao(i) {
-            const c = tag('div', 'pz-cartao');
-            c.style.borderLeftColor = i.cor;
-
-            const selos = tag('div', 'pz-selos');
-            const tipo = tag('span', 'pz-selo', i.tipo === 'prazo' ? 'Prazo' : 'Audiência');
-            tipo.style.backgroundColor = i.cor;
-            selos.appendChild(tipo);
-
-            if (i.data <hojeIso) {
-                selos.appendChild(tag('span', 'pz-selo pz-selo-cinza', 'Em curso'));
-            }
-
-            @if($descobertos > 0)
-                // Emitido só quando HÁ processo descoberto na agenda — sem lacuna não há selo a
-                // desenhar, e um rótulo de falta no código de uma tela sem falta é o tipo de
-                // sobra que reaparece na tela um dia.
-                if (!i.monitorado) {
-                    const selo = tag('span', 'pz-selo pz-selo-vazado', 'Sem monitoramento');
-                    selo.style.color = '{{ $alerta }}';
-                    selo.title = 'O tribunal não é reconsultado neste processo — movimentação e prazo novos não chegam.';
-                    selos.appendChild(selo);
-                }
-            @endif
-
-            c.appendChild(selos);
-
-            const semDono = i.parte === 'Sem cliente vinculado';
-            const parte = tag('a', 'pz-parte' + (semDono ? ' pz-sem-dono' : ''), i.parte);
-            parte.href = i.url;
-            parte.setAttribute('data-link', '');
-            c.appendChild(parte);
-
-            c.appendChild(tag('p', 'pz-acao', i.acao));
-
-            // Número + cópia: é o dado que sai daqui para o sistema do tribunal.
-            const linhaNumero = tag('p', 'pz-numero-linha');
-            linhaNumero.appendChild(tag('span', 'pz-numero', i.processo));
-            const copiar = tag('button', 'pz-copiar');
-            copiar.type = 'button';
-            copiar.dataset.copiar = i.processo;
-            copiar.title = 'Copiar número';
-            copiar.setAttribute('aria-label', 'Copiar número do processo');
-            copiar.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
-                + ' stroke-width="2.2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/>'
-                + '<path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
-            linhaNumero.appendChild(copiar);
-            c.appendChild(linhaNumero);
-
-            const meta = [i.detalhe, i.classe];
-            if (!i.monitorado) meta.push('lido em ' + (i.lido_em || 'data desconhecida'));
-
-            const texto = meta.filter(Boolean).join(' · ');
-            if (texto) c.appendChild(tag('p', 'pz-meta', texto));
-
-            const abrir = tag('a', 'pz-abrir', 'Abrir processo ›');
-            abrir.href = i.url;
-            abrir.setAttribute('data-link', '');
-            c.appendChild(abrir);
-
+            const c = tag('button', 'pz-cartao pz-evento-calendario');
+            c.type = 'button';
+            c.dataset.pzSelecionar = i.uid;
+            c.appendChild(tag('strong', 'pz-parte', i.parte));
+            c.appendChild(tag('span', 'pz-acao', i.tipo === 'prazo' ? 'Início de prazo' : 'Audiência'));
+            c.appendChild(tag('span', 'pz-numero', i.processo));
             return c;
         }
 
@@ -1105,7 +613,8 @@
 
             cursor = mesDe(chaveDia);
             selecionado = porDia[chaveDia] ? chaveDia : null;
-            desenhar(focar);
+            aplicar();
+            if (focar) grade.querySelector('[data-dia="' + chaveDia + '"]')?.focus();
         }
 
         grade.addEventListener('click', function (e) {
@@ -1144,7 +653,7 @@
 
             if (isoMes(d) !== isoMes(cursor)) {
                 cursor = mesDe(chave);
-                desenhar();
+                aplicar();
             }
 
             const alvo = grade.querySelector('[data-dia="' + chave + '"]');
@@ -1157,7 +666,7 @@
 
         function andar(passo) {
             cursor = new Date(cursor.getFullYear(), cursor.getMonth() + passo, 1);
-            desenhar();
+            aplicar();
         }
 
         btnAnterior.addEventListener('click', function () { andar(-1); });
@@ -1166,7 +675,7 @@
         btnHoje.addEventListener('click', function () {
             cursor = mesDe(hojeIso);
             selecionado = porDia[hojeIso] ? hojeIso : null;
-            desenhar();
+            aplicar();
         });
 
         btnIrProximo.addEventListener('click', function () { irPara(btnIrProximo.dataset.dia, true); });
@@ -1197,10 +706,15 @@
                 if (contador) contador.textContent = String(vivas);
             });
 
-            listaVazia.classList.toggle('hidden', !(filtrando() && visiveis.length === 0));
+            listaVazia.classList.toggle('hidden', visiveis.length > 0 || todos.length === 0);
         }
 
         function aplicar(opcoes) {
+            if (opcoes?.saltar) {
+                const matches = todos.filter(i => passa(i, true));
+                const alvo = matches.find(i => i.data >= hojeIso) || matches[matches.length - 1];
+                if (alvo) cursor = mesDe(alvo.data);
+            }
             reagrupar();
 
             if (selecionado && !porDia[selecionado]) selecionado = null;
@@ -1220,6 +734,11 @@
 
             aplicarNaLista();
             desenhar();
+            document.getElementById('pz-anteriores').setAttribute('aria-pressed', estado.faixa === 'curso' ? 'true' : 'false');
+            document.getElementById('pz-todos').setAttribute('aria-pressed', estado.faixa !== 'curso' && estado.tipos.size === 2 ? 'true' : 'false');
+            chipsTipo.forEach(c => c.setAttribute('aria-pressed', estado.faixa !== 'curso' && estado.tipos.size === 1 && estado.tipos.has(c.dataset.tipo) ? 'true' : 'false'));
+            if (estado.faixa === 'curso' || estado.texto) document.getElementById('pz-em-curso')?.setAttribute('open', '');
+            window.prazosPaineis?.filtrar(visiveis.map(i => i.uid));
 
             const n = visiveis.length;
             rotuloContagem.textContent = filtrando()
@@ -1232,6 +751,7 @@
         campoBusca.addEventListener('input', function () {
             clearTimeout(debounce);
             debounce = setTimeout(function () {
+                if (!pagina.isConnected) return;
                 estado.texto = normaliza(campoBusca.value.trim());
                 aplicar({ saltar: true });
             }, 140);
@@ -1239,32 +759,27 @@
 
         // ── Chips de tipo ─────────────────────────────────────────────────────────────────────
         //
-        // Clicar num tipo com os dois ligados ISOLA aquele tipo — é o que o usuário quer dizer
-        // ("só audiências") e custa um clique em vez de dois. Clicar no que já está isolado volta
-        // aos dois. Assim nunca se chega, por acidente, no estado que não mostra nada.
+        // Uma seleção de tipo por vez; Todos restaura os dois tipos.
         const chipsTipo = Array.from(pagina.querySelectorAll('.pz-filtro[data-tipo]'));
 
         chipsTipo.forEach(function (chip) {
             chip.addEventListener('click', function () {
                 const tipo = chip.dataset.tipo;
 
-                if (estado.tipos.size === 2) {
-                    estado.tipos = new Set([tipo]);
-                } else if (estado.tipos.has(tipo)) {
-                    estado.tipos = new Set(['prazo', 'audiencia']);
-                } else {
-                    estado.tipos.add(tipo);
-                }
-
-                chipsTipo.forEach(function (c) {
-                    c.setAttribute('aria-pressed', estado.tipos.has(c.dataset.tipo) ? 'true' : 'false');
-                    c.classList.toggle('pz-filtro-ativo', estado.tipos.size === 1 && estado.tipos.has(c.dataset.tipo));
-                });
+                estado.tipos = new Set([tipo]);
+                estado.faixa = 'tudo';
 
                 aplicar({ saltar: true });
             });
         });
 
+        document.getElementById('pz-todos').addEventListener('click', function () {
+            estado.tipos = new Set(['prazo', 'audiencia']); estado.faixa = 'tudo'; aplicar({ saltar: true });
+        });
+        document.getElementById('pz-anteriores').addEventListener('click', function () {
+            estado.tipos = new Set(['prazo', 'audiencia']); estado.faixa = 'curso'; aplicar({ saltar: true });
+            document.getElementById('pz-em-curso')?.setAttribute('open', '');
+        });
         const chipDescoberto = document.getElementById('pz-filtro-descoberto');
 
         function alternarDescobertos(ligar) {
@@ -1284,40 +799,6 @@
             chipDescoberto.addEventListener('click', function () { alternarDescobertos(); });
         }
 
-        const verDescobertos = document.getElementById('pz-ver-descobertos');
-        if (verDescobertos) {
-            verDescobertos.addEventListener('click', function () {
-                alternarDescobertos(true);
-                document.getElementById('pz-barra')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            });
-        }
-
-        // ── Tiles de período ──────────────────────────────────────────────────────────────────
-        const tiles = Array.from(pagina.querySelectorAll('.pz-tile[data-faixa]'));
-
-        tiles.forEach(function (tile) {
-            tile.addEventListener('click', function () {
-                estado.faixa = estado.faixa === tile.dataset.faixa ? 'tudo' : tile.dataset.faixa;
-
-                tiles.forEach(function (t) {
-                    t.setAttribute('aria-pressed', estado.faixa === t.dataset.faixa ? 'true' : 'false');
-                });
-
-                aplicar({ saltar: true });
-            });
-        });
-
-        const tileProximo = document.getElementById('pz-tile-proximo');
-        if (tileProximo) {
-            // O tile do próximo compromisso não filtra: ele LEVA até ele. Filtrar por "próximo"
-            // esconderia justamente o resto da semana que o advogado precisa ver junto.
-            tileProximo.addEventListener('click', function () {
-                visao('calendario');
-                irPara(proximoVisivel()?.data, true);
-                raiz.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            });
-        }
-
         function limpar() {
             estado.texto = '';
             estado.tipos = new Set(['prazo', 'audiencia']);
@@ -1333,7 +814,6 @@
                 chipDescoberto.setAttribute('aria-pressed', 'false');
                 chipDescoberto.classList.remove('pz-filtro-ativo');
             }
-            tiles.forEach(function (t) { t.setAttribute('aria-pressed', 'false'); });
 
             aplicar({ saltar: true });
         }
@@ -1396,7 +876,6 @@
         document.getElementById('pz-imprimir')?.addEventListener('click', function () {
             // O passado é retrátil na tela, mas no papel a pauta precisa sair inteira: uma seção
             // fechada imprimiria em branco e o advogado só descobriria na mesa da audiência.
-            document.getElementById('pz-em-curso')?.setAttribute('open', '');
             window.print();
         });
 
@@ -1410,13 +889,6 @@
             lista.classList.toggle('hidden', ehCalendario);
             btnCalendario.setAttribute('aria-pressed', ehCalendario ? 'true' : 'false');
             btnLista.setAttribute('aria-pressed', ehCalendario ? 'false' : 'true');
-            // Mesmo par da ação principal da faixa (`--ui-faixa-acao-*`): `--ui-surface` deixava o botão
-            // ATIVO escuro dentro da faixa no modo escuro, invertendo a leitura da seleção.
-            btnCalendario.style.backgroundColor = ehCalendario ? 'var(--ui-faixa-acao-bg)' : '';
-            btnCalendario.style.color = ehCalendario ? 'var(--ui-faixa-acao-texto)' : '';
-            btnLista.style.backgroundColor = ehCalendario ? '' : 'var(--ui-faixa-acao-bg)';
-            btnLista.style.color = ehCalendario ? '' : 'var(--ui-faixa-acao-texto)';
-
             try { localStorage.setItem(PZ_VISAO_CHAVE, ehCalendario ? 'calendario' : 'lista'); } catch (e) {}
         }
 
@@ -1425,6 +897,7 @@
 
         // `reagrupar()` antes da seleção inicial: `porDia` só existe depois dele, e escolher o dia
         // em foco antes deixaria a tela abrir com o painel fechado.
+        window.initPrazosPaineis?.();
         reagrupar();
         selecionado = porDia[foco] ? foco : null;
         aplicar();
@@ -1439,8 +912,7 @@
             return;
         }
 
-        // No celular o grid de 7 colunas cabe em 45px por dia — texto nenhum sobrevive ali. Sem
-        // preferência gravada, quem abre no telefone começa na lista, que é legível de primeira.
+        // A lista é a visão inicial em qualquer tela; preferências anteriores continuam válidas.
         let preferida = null;
         try {
             // Chave migrada na troca de marca (prefixo `fd_` da anterior). Lê a antiga uma vez
@@ -1452,7 +924,7 @@
             }
             localStorage.removeItem(PZ_VISAO_CHAVE_LEGADA);
         } catch (e) {}
-        visao(preferida || (window.innerWidth < 640 ? 'lista' : 'calendario'));
+        visao(preferida || 'lista');
     })();
 
     /** Cópia com fallback: `navigator.clipboard` não existe fora de contexto seguro. */
@@ -1479,101 +951,4 @@
         }
     }
 
-    /**
-     * Liga os botões de assinatura ao endereço atual do feed.
-     *
-     * O Google abre a tela de "assinar por URL" já preenchida; o `webcal://` é o protocolo que
-     * Outlook e Apple Calendário registram no sistema — os dois esconderiam a mesma ação atrás de
-     * três menus, que é onde a feature morria.
-     */
-    window.agendaLigarBotoes = function (url) {
-        const semEsquema = url.replace(/^https?:\/\//, '');
-        const google = document.getElementById('agenda-google');
-        const outlook = document.getElementById('agenda-outlook');
-
-        if (google) google.href = 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent('webcal://' + semEsquema);
-        if (outlook) outlook.href = 'webcal://' + semEsquema;
-    };
-
-    window.agendaCopiarUrl = async function (botao) {
-        const campo = document.getElementById('agenda-feed-url');
-        if (!campo || !campo.value) return;
-
-        const ok = await copiarTexto(campo.value);
-        const antes = botao.textContent;
-
-        botao.textContent = ok ? 'Copiado' : 'Copie à mão';
-        setTimeout(function () { botao.textContent = antes; }, 1600);
-    };
-
-    window.agendaGerarToken = async function (botao) {
-        // Gerar de novo invalida a assinatura anterior — confirmação explícita, porque o efeito
-        // acontece em aparelho que o usuário não está olhando.
-        if (botao.textContent.trim().startsWith('Gerar novo')
-            && !confirm('Gerar um novo endereço invalida o atual. Quem já assinou precisará assinar de novo. Continuar?')) {
-            return;
-        }
-
-        botao.disabled = true;
-
-        try {
-            const r = await fetch('{{ route('app.prazos.token') }}', {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                    'Accept': 'application/json',
-                },
-            });
-
-            if (!r.ok) throw new Error('falha');
-
-            const dados = await r.json();
-            document.getElementById('agenda-feed-url').value = dados.url;
-            document.getElementById('agenda-feed-data').textContent = 'Gerado em ' + dados.gerado_em;
-            document.getElementById('agenda-feed').classList.remove('hidden');
-            document.getElementById('agenda-revogar').classList.remove('hidden');
-            window.agendaLigarBotoes(dados.url);
-            botao.textContent = 'Gerar novo endereço';
-        } catch (e) {
-            alert('Não foi possível gerar o endereço. Tente novamente.');
-        } finally {
-            botao.disabled = false;
-        }
-    };
-
-    window.agendaRevogarToken = async function (botao) {
-        if (!confirm('Revogar o endereço? Os prazos somem do calendário de quem o tiver assinado.')) {
-            return;
-        }
-
-        botao.disabled = true;
-
-        try {
-            const r = await fetch('{{ route('app.prazos.token.revogar') }}', {
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
-                    'Accept': 'application/json',
-                },
-            });
-
-            if (!r.ok) throw new Error('falha');
-
-            document.getElementById('agenda-feed').classList.add('hidden');
-            document.getElementById('agenda-feed-url').value = '';
-            botao.classList.add('hidden');
-            document.querySelector('[onclick="agendaGerarToken(this)"]').textContent = 'Gerar endereço';
-        } catch (e) {
-            alert('Não foi possível revogar. Tente novamente.');
-        } finally {
-            botao.disabled = false;
-        }
-    };
-
-    // Endereço já emitido: os botões de assinatura precisam nascer ligados, não só depois de
-    // gerar um novo.
-    (function () {
-        const campo = document.getElementById('agenda-feed-url');
-        if (campo && campo.value) window.agendaLigarBotoes(campo.value);
-    })();
 </script>

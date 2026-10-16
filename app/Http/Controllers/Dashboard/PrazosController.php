@@ -113,6 +113,9 @@ class PrazosController extends Controller
     private function paraCalendario(Collection $compromissos): array
     {
         return $compromissos->map(fn (array $c) => [
+            'uid' => $c['uid'],
+            'cliente_id' => $c['cliente_id'] ?? null,
+            'participante_id' => $c['participante_id'] ?? null,
             'data' => $c['data']->format('Y-m-d'),
             'tipo' => $c['tipo'],
             'cor' => $c['cor'],

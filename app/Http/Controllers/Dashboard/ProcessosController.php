@@ -1469,6 +1469,12 @@ class ProcessosController extends Controller
             'preco_verificacao' => $preco,
             'preco_inicial' => $consultaInicial ? $preco : 0.0,
             'consulta_inicial' => $consultaInicial,
+            // Agenda: o monitoramento pode ser mensal; a consulta avulsa mantém seu contrato.
+            'monitoramento' => $motivo === null ? [
+                'preco' => $this->precos->precoMonitoramentoDe(Auth::user(), $this->precos->chaveFonteDe($numero, $processo?->grau), $processo),
+                'unidade' => $this->precos->unidadeDe(Auth::user()),
+                'frequencia_minima_dias' => $this->precos->frequenciaMinimaDias(Auth::user(), $this->precos->chaveFonteDe($numero, $processo?->grau)),
+            ] : null,
             'ja_monitorado' => (bool) $processo?->monitorado,
             'processo_id' => $processo?->id,
         ]);
@@ -1657,14 +1663,18 @@ class ProcessosController extends Controller
             // Período de verificação escolhido pelo cliente; ausente = automático.
             'periodo' => ['nullable', 'integer'],
             'preco_confirmado' => ['sometimes', 'numeric', 'min:0'],
+            'preco_monitoramento_confirmado' => ['sometimes', 'numeric', 'min:0'],
         ]);
 
         // A prévia pode envelhecer entre abrir o modal e confirmar (plano/fonte alterados).
         // O clique gratuito também envia zero: preço novo exige uma nova decisão, sem despacho.
-        if (array_key_exists('preco_confirmado', $validado)) {
+        if (array_key_exists('preco_confirmado', $validado) || array_key_exists('preco_monitoramento_confirmado', $validado)) {
             $previa = $this->verificarCobertura($request)->getData(true);
-            if ($previa['coberto'] && round((float) $validado['preco_confirmado'], 2)
-                !== round((float) $previa['preco_verificacao'], 2)) {
+            $mudouConsulta = array_key_exists('preco_confirmado', $validado)
+                && round((float) $validado['preco_confirmado'], 2) !== round((float) $previa['preco_verificacao'], 2);
+            $mudouMonitoramento = array_key_exists('preco_monitoramento_confirmado', $validado)
+                && round((float) $validado['preco_monitoramento_confirmado'], 2) !== round((float) ($previa['monitoramento']['preco'] ?? 0), 2);
+            if ($previa['coberto'] && ($mudouConsulta || $mudouMonitoramento)) {
                 return response()->json([
                     'ok' => false,
                     'erro' => 'O preço mudou. Confira o valor atualizado antes de confirmar.',

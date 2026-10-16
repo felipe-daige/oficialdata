@@ -5,6 +5,17 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Redesign da agenda de prazos — 15/10/2026
+
+- [x] Referência aprovada aplicada a `/app/prazos`: cabeçalho compacto sem KPIs, lista por dia, seleção e detalhes laterais; tela inteira no celular, Inter e tokens claro/escuro. Sidebar/topbar preservadas, calendário anterior e preferência de visão mantidos.
+- [x] Busca, tipos, mês, eventos anteriores, impressão e cópia de CNJ preservados. A tela declara a janela real de 14 dias anteriores + 90 seguintes; não afirma que datas passadas estejam em curso, vencidas ou concluídas, nem acrescenta horários ou cálculo de prazo.
+- [x] Monitoramento usa prévia e ativação existentes, com frequência e preço efetivo por mês/verificação do serviço vigente; aceite explícito inclusive a custo zero. Mudança de preço exige nova conferência. ICS em duas etapas, com confirmação própria de substituição/revogação, erros inline e entitlement existente.
+- [x] Regressões PHP e Chromium desktop/celular claro/escuro, incluindo foco, teclado, rolagem, falhas, SPA e impressão; dados sintéticos em transação revertida e rede interceptada, sem chamadas pagas.
+
+Contrato, arquivos e evidências: [agenda de prazos](../../verticais/advocacia/feats/agenda-de-prazos.md#redesign-vigente--15102026). Capturas e relatório em `assets-privados/prazos-redesign-20261015/`.
+
+Log 15/10/2026 — Redesign aprovado da agenda implementado com detalhes responsivos e conexão ICS guiada; datas e contratos comerciais preservados.
+
 ## Desempenho de abertura — 15/10/2026
 
 - [x] Leituras repetidas de conta, plano contratado/efetivo e cotas reaproveitadas somente na mesma request GET de processos, por usuário. Estado nos atributos da request, sem cache persistente: nova navegação relê; POSTs de orçamento, reserva e cobrança e os demais produtos preservam a leitura atual.

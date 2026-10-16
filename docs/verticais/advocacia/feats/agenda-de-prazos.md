@@ -1,18 +1,41 @@
 ---
 status: concluido
-atualizado: 2026-08-03
+atualizado: 2026-10-15
 owner: Felipe
 tags: [verticais, advocacia, feats, agenda-de-prazos]
 ---
 
 # Agenda de prazos + feed .ics
 
-> **Status:** F1–F6 entregues (2026-08-03) — **fechada**
+> **Status:** F1–F7 e redesign entregues (2026-10-15) — **fechada**
 > **Owner:** Felipe
 > **Índice:** [`README.md`](README.md)
 > **Depende de:** [digest-e-alertas.md](digest-e-alertas.md)
 
 ## Contexto
+
+O contexto e as fases de agosto abaixo são históricos. O contrato vigente da apresentação é a seção seguinte; em particular, a agenda informa **inícios**, sem determinar vencimento ou continuidade de prazo.
+
+## Redesign vigente — 15/10/2026
+
+- [x] [Imagem aprovada](../../../../assets-privados/prazos-redesign-20261015/referencia-aprovada.png) aplicada somente ao conteúdo: lista por dia como padrão, cabeçalho sem KPIs, busca por cliente/processo, tipos e navegação mensal. A preferência existente Calendário/Lista continua válida.
+- [x] Linha selecionada abre data, cliente, evento, CNJ, classe e origem **quando sustentada pelo dado existente**. Nenhum teor integral foi adicionado à ilha JSON; não inventar trecho da movimentação, horário ou origem de audiência. Painel lateral no desktop, tela inteira no celular, foco contido em modal móvel, Escape, retorno ao disparador e rolagem com ações acessíveis.
+- [x] Eventos anteriores continuam no recorte real de **14 dias anteriores e 90 seguintes**. O mês não permite navegar fora dessa janela. “Em curso” saiu da apresentação: a data de início não prova que o prazo ainda esteja correndo. Sem estados inferidos de vencido/concluído, cálculo jurídico ou alteração dos eventos ICS.
+- [x] Monitorar usa `POST /app/processos/verificar-cobertura` e `POST /app/processos/monitorar`: preço e unidade do `PrecoMonitoramento`, frequência de `Processo::PERIODOS`/piso do serviço, vínculo existente e aceite explícito até quando gratuito. A prévia ganhou `monitoramento.{preco,unidade,frequencia_minima_dias}`; `preco_monitoramento_confirmado` é opcional e recusa divergência com 409, além do guard avulso existente. Nenhum preço, fonte ou regra comercial foi alterado.
+- [x] ICS: escolher Google/Outlook/Apple/outro → instruções e assinatura por URL; gerar é ação explícita. Substituir/revogar têm confirmação curta própria, sem `confirm()`/`alert()`. Erro conserva endereço; plano sem `agenda_ics` continua sem gerar/publicar feed. Não prometer remoção imediata de cópias já salvas em aplicativos externos.
+- [x] Impressão usa a lista com o recorte selecionado e abre o conteúdo de Eventos anteriores; endereço de assinatura não vai ao papel. Navegação SPA desmonta listeners/trava de foco e ignora prévias abandonadas.
+
+Instruções de conexão conferidas nos guias oficiais: [Google Agenda](https://support.google.com/calendar/answer/37100), [Outlook](https://support.microsoft.com/pt-br/office/importar-ou-assinar-um-calend%C3%A1rio-no-outlook-com-ou-no-outlook-na-web-cff1429c-5af6-41ec-a5b4-74f2c278e98c), [Apple](https://support.apple.com/pt-pt/102301). A atualização é controlada pelo aplicativo, sem intervalo prometido.
+
+**Arquivos da entrega:** `PrazosController.php`, trechos de prévia/aceite em `ProcessosController.php`, comentário de janela em `AgendaPrazos.php`; `processos/prazos.blade.php`, `_prazo-linha.blade.php`, `_prazos-paineis.blade.php`; `public/css/prazos.css`, `public/js/prazos-paineis.js`; regressões `AgendaPrazosTest.php`, `ConfirmacaoMonitoramentoTest.php` e `tests/Frontend/{prazos-redesign.test.mjs,fixtures/prazos-redesign.php}`. Documentação nesta ficha, README do produto e uma linha no backlog.
+
+**Verificações e capturas:** build Vite, Pint e 40 testes PHP/228 asserções de agenda/ICS/confirmação aprovados. Chromium em 1536/1440/1024/390/320 px, claro/escuro: lista, seleção, calendário, filtros, janela, foco/Tab/Escape, rolagem, assinatura, confirmação e falha 409; cenários complementares de mensalidade, gratuidade, sessão, conexão, permissões, vazio, impressão e SPA. As respostas do navegador são sintéticas e interceptadas; não houve consulta paga, envio ou ativação real. Isso não homologa disponibilidade dos tribunais nem a sincronização por aplicativos externos/aparelhos físicos.
+
+Evidências em `assets-privados/prazos-redesign-20261015/`: `validacao.json`, `pauta.pdf`, `agenda-*`, `detalhes-*`, `monitoramento-*`, `calendario-*`, `anteriores-*`, `permissao-*`, `vazio-*`, `falha-conexao-*`, `sessao-expirada-*`. O fixture exige `APP_ENV=testing` e o banco exclusivo `oficialdata_test_prazos`, com transação revertida; gerar seu JSON com o container de teste em `/tmp/prazos-fixture.json` antes de executar `node tests/Frontend/prazos-redesign.test.mjs`. A rodada inicial encontrou concorrência no banco compartilhado; as provas acima são da rodada isolada.
+
+Log 15/10/2026 — Redesign aprovado entregue: detalhes responsivos, conexão em duas etapas e confirmação de monitoramento pelo contrato vigente; anterioridade tratada como data, sem inferência jurídica.
+
+## Contexto original — agosto de 2026
 
 O classificador já extrai `prazo_inicio_em` do teor do ato (`Data da Publicação: dd/mm/aaaa`,
 presente em **38 dos 350** movimentos do corpus). Esse dado tem uma propriedade rara: é **futuro** em

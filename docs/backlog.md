@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-15 — [Agenda de prazos](produtos/monitoramento-processos/README.md#redesign-da-agenda-de-prazos--15102026): redesign aprovado com lista diária, detalhes responsivos e conexão ICS guiada; monitoramento com frequência/custo/aceite, janela real preservada e revisão claro/escuro registrada.
+
 - [x] 2026-10-15 — [Processos: abertura lenta](produtos/monitoramento-processos/README.md#desempenho-de-abertura--15102026): eliminadas leituras repetidas de conta/plano/cota; render do painel 7,9→0,65 s e acervo 11,4→1,16 s no acervo medido, 83 testes aprovados.
 
 

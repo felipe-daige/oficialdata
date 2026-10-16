@@ -35,8 +35,8 @@ class AgendaPrazos
     /**
      * Quantos dias para trás a agenda ainda mostra.
      *
-     * Não é zero: prazo que começou anteontem ainda está correndo e é exatamente o que o advogado
-     * não pode perder de vista. Some depois de duas semanas, quando qualquer rito comum já fechou.
+     * Mantém datas anteriores acessíveis. Esta janela de leitura não determina se um prazo
+     * continua em curso ou terminou: a agenda conhece o início, não calcula o vencimento.
      */
     public const DIAS_ATRAS = 14;
 

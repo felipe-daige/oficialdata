@@ -379,7 +379,9 @@ test('o passado sai da lista principal e vira bloco próprio, sem sumir da agend
         // O total da tela não muda: o item foi movido de lugar, não descartado.
         ->and($resposta->viewData('total'))->toBe(2);
 
-    $resposta->assertSee('1 prazo já em curso');
+    $resposta->assertSee('Eventos anteriores')
+        ->assertDontSee('ainda correm')
+        ->assertDontSee('prazo já em curso');
 });
 
 test('o resumo do topo responde qual é o próximo compromisso antes de qualquer rolagem', function () {
@@ -397,8 +399,10 @@ test('o resumo do topo responde qual é o próximo compromisso antes de qualquer
         ->and($resumo['em_30_dias'])->toBe(1)
         ->and($resumo['audiencias'])->toBe(0);
 
-    // "amanhã" e não a data: é o que se lê de relance, sem subtrair de cabeça.
-    $resposta->assertSee('amanhã');
+    // A lista por dia mantém o próximo evento visível, sem os KPIs antigos.
+    $resposta->assertSee('Amanhã ·')
+        ->assertSee('Agenda de prazos')
+        ->assertDontSee('Próximo compromisso');
 });
 
 /**
