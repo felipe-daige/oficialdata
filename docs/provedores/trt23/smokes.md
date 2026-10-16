@@ -39,3 +39,11 @@ devolveu JSON. Achado: sem `Accept-Language` o mesmo cookie recebe o desafio —
 esse cabeçalho (corrigido em `bfc064f3`). Custo R$ 0. Fontes seguem em `fontes_em_manutencao` até a
 ficha real paga e a varredura.
 
+## 2026-10-16 — ficha real 1º grau pelo provider (paga, autorizada)
+
+`consulta:smoke-fonte trt23_pje_consulta_api_primeiro_grau --processo=0000011-88.2026.5.23.0022`
+(01:42 SP): `sucesso`, passaporte Anubis + captcha de imagem (2Captcha, R$ 0,015). Ficha: ATSum, 2ª Vara
+do Trabalho de Rondonópolis, situação Arquivo, distribuição 2026-01-12, valor R$ 20.000,00, 1 parte
+em cada polo, **70 movimentações** (DataJud: 63), última em 2026-09-03 "Arquivados os autos
+definitivamente". Custo R$ 0,015.
+
