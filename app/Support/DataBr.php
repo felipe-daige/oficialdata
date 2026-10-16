@@ -27,6 +27,19 @@ class DataBr
             }
         }
 
+        // Data BR COM hora (`14/10/2026 11:51:42`), como o PJe publica as movimentações. Sem este
+        // ramo o `Carbon::parse` lia no formato americano: `01/10` virava 10 de janeiro e dia > 12
+        // virava null — movimentação do PJe com data errada ou sumida (achado em 2026-10-16).
+        if (preg_match('#^(\d{2}/\d{2}/\d{4}) (\d{2}:\d{2})(:\d{2})?$#', $valor, $m)) {
+            try {
+                $data = Carbon::createFromFormat('!d/m/Y H:i:s', $m[1].' '.$m[2].($m[3] ?? ':00'));
+
+                return $data !== false && $data->format('d/m/Y') === $m[1] ? $data : null;
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+
         // Formatos não-BR (ISO 8601 etc.) seguem o parse padrão.
         try {
             return Carbon::parse($valor);
