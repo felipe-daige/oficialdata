@@ -13,6 +13,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 /**
@@ -79,7 +80,27 @@ class ProcessarAutoTopUpJob implements ShouldQueue
         }
 
         if ($recarga !== null) {
-            $cobrar->execute($recarga);
+            $payment = $cobrar->execute($recarga);
+
+            // Recusa IMEDIATA (o MP nem criou o pagamento, ex.: "security_code_id can't be null"):
+            // não há webhook a caminho para soltar a trava, e a recarga ficava presa em
+            // `cobranca_em_andamento` para sempre, sem pausar nem avisar. Faz aqui o que o webhook
+            // faria numa recusa.
+            if ($payment->mp_payment_id === null && $payment->status === MercadoPagoPayment::STATUS_REJECTED) {
+                $recarga->update([
+                    'status' => RecargaAutomatica::STATUS_INADIMPLENTE,
+                    'cobranca_em_andamento' => false,
+                ]);
+                Log::error('Recarga automática recusada na criação do pagamento', [
+                    'user_id' => $recarga->user_id,
+                    'payment_id' => $payment->id,
+                    'motivo' => $payment->status_detail,
+                ]);
+                $usuario = User::find($recarga->user_id);
+                if ($usuario !== null) {
+                    Mail::to($usuario->email)->queue(new RecargaAutomaticaPausada($usuario, 'a cobrança no cartão não foi aceita'));
+                }
+            }
         }
     }
 }

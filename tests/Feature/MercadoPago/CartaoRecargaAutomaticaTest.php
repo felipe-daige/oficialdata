@@ -12,6 +12,8 @@ use function Pest\Laravel\postJson;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+beforeEach(fn () => Http::preventStrayRequests());
+
 beforeEach(fn () => config([
     'services.mercadopago.access_token' => 'TEST-token',
     'services.mercadopago.base_url' => 'https://api.mercadopago.com',
@@ -95,7 +97,7 @@ it('trocar cartão salva o novo, remove o antigo do MP e reativa a recarga pausa
         'api.mercadopago.com/v1/customers/CUS-1/cards' => Http::response(cartaoMpSalvo('CARD-NOVO', '9999', 'master'), 201),
         'api.mercadopago.com/v1/customers/CUS-1/cards/CARD-VELHO' => Http::response([], 200),
     ]);
-    $user = User::factory()->create();
+    $user = User::factory()->create(['credits' => 1000]); // acima do limite: trocar não dispara recarga
     recargaSaldoComCartao($user, 'inadimplente');
     actingAs($user);
 
@@ -225,4 +227,22 @@ it('ativar com o saldo já abaixo do limite dispara a recarga na hora', function
     postJson(route('app.recarga.criar-saldo'), ['valor' => 200, 'limite_creditos' => 50, 'token' => 'tok'])->assertOk();
 
     Illuminate\Support\Facades\Bus::assertDispatched(App\Jobs\ProcessarAutoTopUpJob::class);
+});
+
+it('recusa imediata do MP pausa a recarga, solta a trava e avisa — não fica presa em andamento', function () {
+    Illuminate\Support\Facades\Mail::fake();
+    Http::fake([
+        'api.mercadopago.com/v1/card_tokens' => Http::response(['id' => 'TOK-SALVO'], 201),
+        'api.mercadopago.com/v1/payments' => Http::response(['message' => 'security_code_id can\'t be null', 'status' => 400, 'cause' => [['code' => 4033, 'description' => 'security_code_id can\'t be null']]], 400),
+    ]);
+    $user = User::factory()->create(['credits' => 10]);
+    recargaSaldoComCartao($user)->update(['limite_creditos' => 50]);
+
+    (new App\Jobs\ProcessarAutoTopUpJob($user->id))->handle();
+
+    $r = RecargaAutomatica::first();
+    expect($r->cobranca_em_andamento)->toBeFalse();
+    expect($r->status)->toBe('inadimplente');
+    expect(App\Models\MercadoPagoPayment::first()->status)->toBe('rejected');
+    Illuminate\Support\Facades\Mail::assertQueued(App\Mail\RecargaAutomaticaPausada::class);
 });
