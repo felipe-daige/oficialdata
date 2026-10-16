@@ -103,6 +103,7 @@ tags: [api, integracao, catalogo, produto, indice]
 | `em-andamento` | [`marketplace-logado.md`](marketplace-logado.md) | **O marketplace da área logada (`/app/apis`) e a documentação da primeira API própria — Pesquisa Prévia do ONR.** A `EspecificacaoApi` é a fonte única: API nova = 1 classe + 1 linha |
 | `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
 | `em-andamento` | [`handoff-testes-e2e.md`](handoff-testes-e2e.md) | **Onde parou o primeiro teste e2e**: quem está liberado, qual token existe, qual das três APIs dá para executar hoje e com que caixa. Retome por aqui |
+| `concluido` | [`tela-tokens.md`](tela-tokens.md) | **Tela `/app/apis/tokens` e ver o token de novo.** Cópia cifrada (`token_cifrado`), senha confirmada por 15 min, trilha e ocultação em 30 s; segredo do webhook no mesmo fluxo |
 
 **Fora deste diretório, e obrigatório:**
 [`../rpa/contrato-fonte-comercial.md`](../rpa/contrato-fonte-comercial.md) — o que uma fonte precisa
@@ -136,6 +137,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-16 — [x] Tela de tokens redesenhada e token visível de novo sob senha ([spec](tela-tokens.md)); 35 testes da tela/revelar verdes, claro/escuro × desktop/celular conferidos. Os 2 tokens de prod são anteriores e só têm hash.
 
 - 2026-10-14 — [x] Preços indefinidos retirados da apresentação do TJGO e das APIs em preparação, incluindo fichas/doc pública e PDF; serviços de imóveis preservados. Escopo confirmado pelo Felipe: apenas apresentação, sem alterar cobrança. Oito testes e Chromium claro/escuro desktop/celular aprovados.
 

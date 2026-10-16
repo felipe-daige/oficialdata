@@ -108,8 +108,12 @@ importa: trocar o pacote um dia não pode ser tratado como quebra de contrato.
 - **Emissão, gestão e uso exigem trial Corporativo vigente ou assinatura ativa Essencial ou superior.** A liberação manual continua obrigatória. Após
   cancelamento/downgrade o token fica dormente e responde `403`; não é apagado, então regularizar a
   assinatura não obriga o cliente a trocar segredo no ERP.
-- Revogação imediata, e a tela que emite mostra **prefixo + últimos 4**, nunca o token inteiro
-  depois da criação.
+- Revogação imediata, e a lista mostra **prefixo + últimos 4**. Desde 2026-10-15 o dono pode **ver
+  e copiar o token de novo**, confirmando a senha (15 min), com a visualização na trilha da conta e
+  o texto sumindo em 30 s: o banco guarda o hash (que autentica) e uma cópia **cifrada** com a
+  `APP_KEY` (`token_cifrado`, que só serve para ver). Dump + `.env` passa a bastar para ler os
+  tokens — o custo aceito. Token emitido antes disso só tem hash e não pode ser mostrado.
+  [`tela-tokens.md`](tela-tokens.md).
 - **O token entregue é `od_<51 chars>` e nada mais** — sem o `{id}|` que o `createToken()` do
   Sanctum prepende. O `findToken()` do pacote aceita as duas formas (com barra busca pela chave
   primária, sem barra casa o SHA-256 na coluna única `token`), então **token emitido antes de
@@ -134,8 +138,8 @@ qualquer efeito financeiro.
 | `AutenticaTokenApi` (`api.token`) | 401/403 | Só `Bearer`; token em query string é **recusado explicitamente** (não ignorado); curinga morre na porta; conta suspensa ou sem Essencial ativo dá 403 |
 | `ExigeEscopoApi` (`api.escopo:{slug}`) | 403 | Slug escrito na ROTA, nunca lido do payload — escopo derivado do que o cliente manda é escopo que o cliente escolhe |
 | `GET /v1/token` | introspecção | Não cobra e não chama origem. Sem ele, a primeira prova de que token e escopo estão certos seria uma consulta **paga** |
-| `/app/apis/tokens` | tela | Só `isOwner()` + assinatura ativa com `api_tokens`. Segredo em claro aparece **uma vez**, por flash |
-| `x-segredo-revelavel` | componente | O segredo nasce **mascarado** e o dono revela no olho, como campo de senha; o botão Copiar lê o `data-segredo-valor`, então copiar **não** exige revelar. O motivo não é o banco (ali só existe o SHA-256) — é a tela, aberta em compartilhamento e em gravação de suporte. A máscara é servida pelo SERVIDOR: pintá-la no `DOMContentLoaded` deixaria o segredo visível no primeiro quadro, que é o quadro que a gravação pega. `<noscript>` traz o valor em claro — segredo de uma vez só que fica inalcançável é pior que exposto |
+| `/app/apis/tokens` | tela | Só `isOwner()` + assinatura ativa com `api_tokens`. O texto do token vem no HTML só no flash da emissão; depois, por `POST app/apis/tokens/{id}/revelar` com senha confirmada (`App\Support\ConfirmacaoSenha`, 15 min), `throttle:6,1,revelar-segredo`, trilha `api_token_visualizado`. O segredo do webhook tem a rota irmã. [`tela-tokens.md`](tela-tokens.md) |
+| `x-segredo-revelavel` | componente | Hoje só para o segredo do webhook **recém-gerado** (flash); token e segredo existentes usam `apis/partials/campo-revelavel`, que nem traz o texto no HTML. O segredo nasce **mascarado** e o dono revela no olho, como campo de senha; o botão Copiar lê o `data-segredo-valor`, então copiar **não** exige revelar. O motivo é a tela, aberta em compartilhamento e em gravação de suporte. A máscara é servida pelo SERVIDOR: pintá-la no `DOMContentLoaded` deixaria o segredo visível no primeiro quadro, que é o quadro que a gravação pega. `<noscript>` traz o valor em claro — segredo de uma vez só que fica inalcançável é pior que exposto |
 
 🔴 **As rotas `/v1` moram na RAIZ, não sob `/api`** — registradas em `routes/api_publica.php` pelo
 `then:` do `bootstrap/app.php`. O `/api` já é do health check e dos webhooks do Mercado Pago, e

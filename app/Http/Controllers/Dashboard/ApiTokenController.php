@@ -56,15 +56,15 @@ class ApiTokenController extends Controller
         return $this->render($request, 'autenticado.apis.tokens', [
             'tokens' => $contexto->account()->tokens()->with('criadoPor')->latest()->get(),
             'escopos' => $this->escopos->emissiveis(),
-            // O texto em claro só existe nesta ida e volta, via flash. Nunca é relido do banco —
-            // porque lá ele não está.
+            // O texto só vem no HTML nesta ida e volta, via flash (modal "Token criado"). Depois,
+            // só por `revelar`, com senha — nunca na renderização da página.
             'tokenNovo' => session('api_token_novo'),
             'maximo' => (int) config('api.tokens.maximo_por_conta', 20),
             'validadeMaximaDias' => (int) config('api.tokens.validade_maxima_dias', 365),
             'webhookUrl' => (string) ($contexto->account()->webhook_url ?? ''),
-            // Existe segredo? — nunca o segredo. Ele é mostrado UMA vez, quando nasce, pelo mesmo
-            // motivo do token: guardá-lo numa tela que recarrega é multiplicar o lugar de onde ele
-            // pode vazar. Quem perdeu gera outro.
+            // Existe segredo? — nunca o segredo. Fora do flash de quando nasce, ele só chega por
+            // `revelarSegredoWebhook`, com senha: pôr o valor numa tela que recarrega é multiplicar
+            // o lugar de onde ele pode vazar.
             'webhookTemSegredo' => ($contexto->account()->webhook_segredo ?? '') !== '',
             'webhookSegredoNovo' => session('api_webhook_segredo'),
             // Consumo PELA API, não da conta inteira: quem abre esta aba quer conferir o gasto da
@@ -133,9 +133,9 @@ class ApiTokenController extends Controller
         );
 
         return redirect()->route('app.apis.tokens')
-            // 🔴 Flash, não sessão persistente: o token em claro precisa sumir depois de ser
-            // mostrado uma vez. Guardá-lo em sessão longa é recriar, no nosso lado, o segredo
-            // que a gente acabou de decidir não guardar.
+            // 🔴 Flash, não sessão persistente: o texto precisa sumir do HTML depois do modal de
+            // emissão. Ver de novo é pelo `revelar`, com senha e trilha — sessão longa seria uma
+            // segunda cópia sem nenhum desses controles.
             ->with('api_token_novo', [
                 'texto' => $emitido['texto'],
                 'nome' => $emitido['token']->name,
@@ -149,7 +149,8 @@ class ApiTokenController extends Controller
      * de um cliente; em texto claro isso viaja legível por toda a rede entre nós e ele. Aceitar
      * `http` seria oferecer uma integração que vaza por desenho.
      *
-     * O segredo nasce junto do primeiro endereço e é mostrado UMA vez. Trocar a URL não gera
+     * O segredo nasce junto do primeiro endereço e aparece no flash; depois, só sob senha
+     * (`revelarSegredoWebhook`). Trocar a URL não gera
      * segredo novo — quem já validava a assinatura continuaria validando, e girar a chave sem
      * pedir quebraria a integração do cliente no meio de um dia normal.
      */
@@ -197,7 +198,7 @@ class ApiTokenController extends Controller
 
         return redirect()->route('app.apis.tokens')
             ->with('status', 'Webhook salvo.')
-            // Flash, como o token: em claro uma vez só.
+            // Flash, como o token: no HTML só agora; depois, sob senha.
             ->with('api_webhook_segredo', $segredoNovo);
     }
 

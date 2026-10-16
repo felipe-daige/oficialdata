@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-15
+status: concluido
+atualizado: 2026-10-16
 owner: Claude
 tags: [api, tokens, seguranca, tela, design]
 ---
@@ -122,13 +122,13 @@ Ordem de cima para baixo, igual aos mockups:
 
 **Painéis:**
 
-- **Novo token** — painel lateral com o formulário atual (nome, validade com atalhos, cards de
+- **Novo token** — `x-modal-painel` (folha no celular; o esqueleto canônico do DS para modal de decisão, no lugar da gaveta lateral do mockup) com o formulário atual (nome, validade com atalhos, cards de
   API, "Em construção" recolhido). Abre por `onclick` inline. Reabre já no render do servidor
   quando houver erro em `nome`/`escopos`/`expira_em` (sem pisca-fecha).
 - **Confirmar senha** — modal `<x-modal>`; abre quando o `revelar` devolve `428`, reenvia com a
   senha e completa a ação pedida (mostrar ou copiar). Foco no campo; Esc fecha.
-- **Token criado** — modal que abre sozinho quando há o flash `api_token_novo`: token completo,
-  "Copiar token" primário, cabeçalho `Authorization: Bearer od_…` e aviso de que dá para ver de
+- **Token criado** — modal que abre sozinho quando há o flash `api_token_novo`: token completo
+  (sem botão Ocultar: fechar o modal oculta), "Copiar token" primário, cabeçalho `Authorization: Bearer od_…` e aviso de que dá para ver de
   novo com a senha.
 
 **Regras de implementação da tela:**
@@ -183,3 +183,4 @@ Ordem de cima para baixo, igual aos mockups:
 ## Log
 
 - 2026-10-15 — Especificação escrita depois da aprovação dos mockups (opção A).
+- 2026-10-16 — Implementado: cópia cifrada, rotas de revelar (token e webhook), tela em cards com modais. Desvios: modal-painel no lugar da gaveta; sem Ocultar no token criado. 35 testes da tela/revelar verdes; 2 falhas de preço na suíte da API vêm de arquivos alterados por outras sessões.
