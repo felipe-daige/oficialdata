@@ -4,8 +4,9 @@
      *
      * 🔴 O texto do token NUNCA vem neste HTML, com uma exceção: o flash da emissão, que abre o
      * modal "Token criado". Depois disso ele só chega por `POST app/apis/tokens/{id}/revelar`, com
-     * a senha confirmada nos últimos 15 minutos, e some da tela em 30 s. O banco guarda o hash (que
-     * autentica) e uma cópia cifrada (que só serve para ver de novo).
+     * a senha confirmada nos últimos 15 minutos, direto para a área de transferência (sem botão
+     * "Mostrar" desde 2026-10-16). O banco guarda o hash (que autentica) e uma cópia cifrada (que só
+     * serve para copiar de novo).
      * docs/plataforma/api/tela-tokens.md.
      *
      * Nada de contrato mora nesta view: a lista de escopos vem do `EscoposApi`, que deriva do
@@ -156,7 +157,7 @@
             <section class="tk-cartao tk-grade__principal" aria-labelledby="tk-titulo-lista">
                 <div class="tk-cartao__cabeca">
                     <h3 id="tk-titulo-lista" class="tk-cartao__titulo">Tokens ativos</h3>
-                    <span class="tk-nota">Mostrar e copiar pedem a sua senha a cada {{ $minutosSenha }} minutos</span>
+                    <span class="tk-nota">Copiar pede a sua senha a cada {{ $minutosSenha }} minutos</span>
                 </div>
 
                 @forelse ($tokens as $token)
@@ -696,14 +697,6 @@
             });
         };
 
-        var trocarIcone = function (botao, revelado) {
-            var rotulo = botao.querySelector('[data-rotulo]');
-            if (rotulo) rotulo.textContent = revelado ? 'Ocultar' : 'Mostrar';
-            botao.querySelectorAll('[data-icone]').forEach(function (svg) {
-                svg.style.display = svg.getAttribute('data-icone') === (revelado ? 'ocultar' : 'mostrar') ? '' : 'none';
-            });
-        };
-
         var legenda = function (raiz, mensagem, erro) {
             var caixa = raiz ? raiz.querySelector('[data-revelavel-legenda]') : null;
             if (!caixa) { if (erro) window.alert(mensagem); return; }
@@ -716,21 +709,18 @@
             clearTimeout(temporizadores.get(raiz));
             var texto = raiz.querySelector('[data-revelavel-texto]');
             var campo = raiz.querySelector('[data-revelavel-campo]');
-            var botao = raiz.querySelector('[data-revelavel-acao="mostrar"]');
             var caixa = raiz.querySelector('[data-revelavel-legenda]');
             if (texto) texto.textContent = texto.getAttribute('data-mascara') || '';
             if (campo) campo.classList.remove('tk-campo--revelado');
             if (caixa) caixa.hidden = true;
-            if (botao) { botao.setAttribute('aria-pressed', 'false'); trocarIcone(botao, false); }
         };
 
+        // Só o recurso de quando o navegador recusa a cópia: não há mais botão "Mostrar".
         var mostrar = function (raiz, texto, segundos, aviso) {
             var alvo = raiz.querySelector('[data-revelavel-texto]');
             var campo = raiz.querySelector('[data-revelavel-campo]');
-            var botao = raiz.querySelector('[data-revelavel-acao="mostrar"]');
             if (alvo) alvo.textContent = texto;
             if (campo) campo.classList.add('tk-campo--revelado');
-            if (botao) { botao.setAttribute('aria-pressed', 'true'); trocarIcone(botao, true); }
             legenda(raiz, (aviso ? aviso + ' ' : '') + 'Some sozinho em ' + segundos + ' s. A visualização fica registrada em Atividade.', false);
             clearTimeout(temporizadores.get(raiz));
             temporizadores.set(raiz, setTimeout(function () { mascarar(raiz); }, segundos * 1000));
@@ -866,12 +856,6 @@
                 if (!raiz || acao.disabled) return;
                 var url = raiz.getAttribute('data-revelar-url');
                 var nome = raiz.getAttribute('data-revelavel-nome') || 'o token';
-
-                if (acao.getAttribute('data-revelavel-acao') === 'mostrar') {
-                    if (acao.getAttribute('aria-pressed') === 'true') { mascarar(raiz); return; }
-                    executar(url, 'mostrar', nome, raiz, function (texto, segundos) { mostrar(raiz, texto, segundos); });
-                    return;
-                }
 
                 // Copiar não desenha: o texto vai direto para a área de transferência. Se o navegador
                 // recusar (Safari depois de um `fetch`), o texto aparece para ser copiado à mão.

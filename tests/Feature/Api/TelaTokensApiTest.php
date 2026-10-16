@@ -64,6 +64,23 @@ it('lista o token mascarado, nunca o inteiro', function () {
         ->assertDontSee($texto);
 });
 
+it('o token da lista só tem o botão de copiar, sem mostrar', function () {
+    [$owner] = donoDaConta();
+
+    $this->actingAs($owner)->post('/app/apis/tokens', [
+        'nome' => 'ERP',
+        'escopos' => ['consultas:pesquisa-previa-bens'],
+    ]);
+    $this->actingAs($owner)->get('/app/apis/tokens');
+
+    // Sem "Mostrar" desde 2026-10-16: copiar manda o texto direto para a área de transferência.
+    $this->actingAs($owner)->get('/app/apis/tokens')
+        ->assertOk()
+        ->assertSee('data-revelavel-acao="copiar"', false)
+        ->assertDontSee('data-revelavel-acao="mostrar"', false)
+        ->assertDontSee('Mostrar e copiar pedem');
+});
+
 /*
 |--------------------------------------------------------------------------
 | Ver de novo (2026-10-15) — docs/plataforma/api/tela-tokens.md

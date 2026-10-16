@@ -104,7 +104,7 @@ Ordem de cima para baixo, igual aos mockups:
    `N de 20 tokens`, link "Documentação" e botão primário **Novo token**.
 2. **Tokens ativos** — um card por token (partial novo `apis/partials/token-card.blade.php`):
    nome, selo de estado, "Criado por X em D", botão Revogar; campo mono com
-   `prefixo••••ultimos4` + **Mostrar/Ocultar** + **Copiar**; abaixo, "Pode chamar" (nomes,
+   `prefixo••••ultimos4` + **Copiar** (o **Mostrar/Ocultar** saiu em 2026-10-16); abaixo, "Pode chamar" (nomes,
    nunca slug cru), Último uso, Validade.
    - Selo: `Ativo` (verde) · `Expira em N dias` quando ≤ 30 (âmbar) · `Sem prazo` (âmbar) ·
      `Expirado` (vermelho).
@@ -116,7 +116,7 @@ Ordem de cima para baixo, igual aos mockups:
    - **Testar um token**: `<select>` de tokens, `curl` com o token mascarado (ou completo se
      revelado), botão "Copiar comando" que passa pelo mesmo `revelar` com `modo=copiar`.
    - **Webhook de conclusão**: endereço só leitura + "Editar endereço" (abre o formulário atual
-     no lugar); segredo com Mostrar/Copiar; "Gerar novo segredo" com `confirm()` (envia
+     no lugar); segredo só com Copiar; "Gerar novo segredo" com `confirm()` (envia
      `girar_segredo=1` para a rota existente).
 4. **Consumo pela API**: os 4 totais numa faixa logo abaixo do cabeçalho (sem uso: uma linha); embaixo, só o detalhe — barras em "Por API" + "Últimas chamadas".
 
@@ -205,4 +205,5 @@ API nova entra no token que o ERP já usa, sem trocar o segredo.
 - 2026-10-16 — [x] Editar as APIs de um token existente sem trocar o segredo (§8).
 - 2026-10-15 — Especificação escrita depois da aprovação dos mockups (opção A).
 - 2026-10-16 — Implementado: cópia cifrada, rotas de revelar (token e webhook), tela em cards com modais. Desvios: modal-painel no lugar da gaveta; sem Ocultar no token criado. 35 testes da tela/revelar verdes; 2 falhas de preço na suíte da API vêm de arquivos alterados por outras sessões.
+- 2026-10-16 — Botão **Mostrar** removido do campo do token e do segredo do webhook (`campo-revelavel`), pedido do Felipe: fica só **Copiar**. O texto só aparece se o navegador recusar a cópia (30 s, para copiar à mão). O `modo=mostrar` da rota segue aceito, sem botão que o chame.
 - 2026-10-16 — Consumo subiu para uma faixa no topo (4 totais + "Ver chamadas" até o detalhe); sem uso, uma linha só e sem card vazio embaixo. Pedido do Felipe: no fim da tela ele ficava escondido.
