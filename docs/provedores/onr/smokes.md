@@ -526,3 +526,10 @@ Pedidos pagos pela própria conta de teste (#1, ao custo), pela API pública, ro
   `falhou` (já estavam estornados).
 
 Gasto da frente nesta data: R$ 18,90 de emolumento ONR + tokens de captcha (centavos).
+- **Lote 977 (cliente José, conta #86, 07:45 BRT)**, pedido #106, matrícula 84833, 1º RI Barra do
+  Garças/MT — a mesma que falhou no lote 972 pela duplicata do município. **R$ 25,52** debitados =
+  emolumento no ledger, sem estorno. Protocolo **`VM031346526`** em **55 s** (preparo 7,6 s · captcha
+  19,8 s, CapSolver · envio 26,5 s); PDF arquivado em **3 min 7 s** do `202`. O cliente recebeu o `200`
+  às 10:48:31 UTC e baixou o documento (2×). Antes, reconsultou os protocolos antigos e recebeu
+  `615`/`601` (não mais `code: 0`). O `cadastro` ainda rodou neste lote: `api.dispensa_cadastro` só
+  valeu depois do `config:cache` das 12:4x UTC.
