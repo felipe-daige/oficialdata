@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Pesquisa Prévia: cabeçalho do PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md#pesquisa-prévia-de-imóveis--16102026): marca/título/protocolo alinhados em cabeçalho próprio, prévia de duas páginas e quatro testes aprovados; sem mudança no corpo ou envio ao cliente.
+
 - [x] 2026-10-16 — [Nelson: API e PDF](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): conta 88 liberada para emitir token de Pesquisa Prévia/Visualização; PDF sintético redesenhado com matrículas na abertura, amostra apresentada antes de mensagem ao cliente, sem nova consulta paga.
 
 - [x] 2026-10-16 — [Reconsulta nas APIs ONR](provedores/onr/README.md#reconsulta-das-apis--16102026): recomendação de 10 s nas três APIs, inclusive emissão/download pendente, com exemplos e contrato alinhados; sem nova consulta paga.

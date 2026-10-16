@@ -1,6 +1,21 @@
 <style>
     /* Mesmo papel claro/Inter/navy dos pareceres; sem capa extra para uma consulta pontual. */
     body { font-size:11pt; line-height:1.42; }
+    .pp-cabecalho { position:fixed; left:0; width:100%; }
+    .pp-cabecalho-linha { table-layout:fixed; border-collapse:collapse; }
+    .pp-cabecalho-linha td { vertical-align:middle; padding:4px 0; border:0; }
+    .pp-cabecalho-marca { width:28%; white-space:nowrap; }
+    .pp-cabecalho-simbolo { display:inline-block; position:relative; width:32px; height:32px; background-color:#0b1b30; border-radius:7px; vertical-align:middle; }
+    .pp-cabecalho-simbolo img { position:absolute; top:4px; left:4px; }
+    .pp-cabecalho-nome { font-family:'InterXB'; font-size:13pt; color:#0b1b30; vertical-align:middle; margin-left:6px; }
+    .pp-cabecalho-linha .pp-cabecalho-titulo { width:39%; padding-left:14px; }
+    .pp-cabecalho-titulo p { font-family:'InterXB'; font-size:16pt; line-height:1.2; color:#0b1b30; }
+    .pp-cabecalho-titulo span { font-size:9pt; color:#526175; }
+    .pp-cabecalho-protocolo { width:33%; text-align:right; }
+    .pp-cabecalho-rotulo { font-size:9pt; color:#526175; }
+    .pp-cabecalho-codigo { font-family:'InterSemi'; font-size:10pt; line-height:1.3; color:#0b1b30; word-wrap:break-word; }
+    .pp-cabecalho-data { font-size:9pt; color:#526175; margin-top:2px; }
+    .pp-cabecalho-regua { height:1.4pt; background-color:#0b1b30; border-left:32mm solid #bf9b54; }
     .pp-abertura { background-color:#0b1b30; border-top:3pt solid #bf9b54; padding:5mm; margin-bottom:5mm; page-break-inside:avoid; }
     .pp-abertura .pp-edicao { color:#dfc78f; font-family:'InterSemi'; font-size:9pt; margin-bottom:2mm; }
     .pp-abertura h1 { color:#fff; font-size:21pt; line-height:1.18; margin:0 0 2mm; overflow-wrap:anywhere; }

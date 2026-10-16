@@ -9,6 +9,10 @@ tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 
 ## Pesquisa Prévia de imóveis — 16/10/2026
 
+- [x] Cabeçalho próprio refinado por pedido do usuário: marca maior, título em destaque e protocolo/data à direita, repetidos nas páginas. Alteração restrita ao cabeçalho deste PDF, com estilos isolados; conteúdo e margem/paginação preservados. Quatro testes existentes/66 asserções aprovados; seis amostras renderizadas, revisão visual das duas páginas do lote 985. PDF claro independente do tema, sem alteração de interface web.
+
+Log 16/10/2026 — Ajuste somente no cabeçalho e nova prévia privada `pesquisa-previa-cabecalho.pdf`, com duas páginas; sem consulta paga ou mensagem ao Nelson.
+
 - [x] `reports/pesquisa-previa-onr` usa abertura navy/dourada, CPF/CNPJ formatado, resultado e ressalva de titularidade imediatos, indicadores de alcance e tabela de matrículas antes da identificação detalhada. Cabeçalho da tabela repete em páginas seguintes; linhas não são cortadas. Estilos restritos em `partials/_pesquisa-previa-estilos`.
 - [x] Cobertura, finalidade, protocolo, solicitante, situação, recibo e mensagem integral continuam presentes. Negativo não comprova ausência de bens; provisório/leitura parcial têm aviso na abertura. Apoio mínimo 9 pt e tabelas 10 pt. PDF permanece claro, independente do tema da interface; nenhuma tela web foi alterada.
 - [x] Quatro testes dedicados renderizam o PDF e conferem texto/páginas, CPF/CNPJ, todas as 45 matrículas, recibo e ressalvas. Suíte combinada: 36 testes/856 asserções; Pint aprovado. Inspeção visual de seis cenários: positivo, negativo, provisório, extenso, nome longo e dados já persistidos do lote 985. Amostra real passou de três para duas páginas, matrícula na primeira. Documentos extensos têm paginação variável.

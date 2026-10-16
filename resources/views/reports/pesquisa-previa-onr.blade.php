@@ -8,6 +8,29 @@
     <div>Protocolo {{ $protocolo ?: 'não informado' }}</div>
 @endsection
 
+@section('cabecalho')
+    <div class="pp-cabecalho" style="top:{{ 6 - ($margemSuperior ?? 96) }}px;">
+        <table class="pp-cabecalho-linha">
+            <tr>
+                <td class="pp-cabecalho-marca">
+                    <span class="pp-cabecalho-simbolo"><img src="{{ \App\Support\PdfReport::simboloDataUri() }}" alt="" width="24" height="24"></span>
+                    <span class="pp-cabecalho-nome">{{ \App\Support\Marca::nome() }}</span>
+                </td>
+                <td class="pp-cabecalho-titulo">
+                    <p>Pesquisa Prévia</p>
+                    <span>Registro de imóveis · {{ $uf ?: 'UF não informada' }}</span>
+                </td>
+                <td class="pp-cabecalho-protocolo">
+                    <p class="pp-cabecalho-rotulo">Protocolo da pesquisa</p>
+                    <p class="pp-cabecalho-codigo">{{ $protocolo ?: 'Não informado' }}</p>
+                    <p class="pp-cabecalho-data">Emitido em {{ $emitidoEm }}</p>
+                </td>
+            </tr>
+        </table>
+        <div class="pp-cabecalho-regua"></div>
+    </div>
+@endsection
+
 @push('estilos')
     @include('reports.partials._pesquisa-previa-estilos')
 @endpush
