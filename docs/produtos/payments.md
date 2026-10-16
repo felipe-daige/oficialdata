@@ -20,7 +20,9 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
 - Compra avulsa: `/app/checkout/custom?amount=` → pagamento → webhook aprovado → saldo liberado.
 - Compra avulsa pelo Asaas (2026-10-16): as três etapas acontecem em `/app/saldo` — valor →
   **Pix** (QR na tela) ou **cartão** (página do Asaas em outra aba) → comprovante quando o webhook
-  libera o saldo. `POST /app/pagamento/asaas` com `forma`; `?pagamento={id}` retoma após F5. A tela
+  libera o saldo. Boleto também (linha digitável + PDF na tela; saldo em até 3 dias úteis). Os três
+  cards ficam lado a lado e o painel acompanha a altura do resumo. `POST /app/pagamento/asaas` com
+  `forma` (`pix`|`cartao`|`boleto`); `?pagamento={id}` retoma após F5. A tela
   abre direto na escolha do valor (sem título; franquia e avisos de trial abaixo). Com o Mercado Pago,
   "Avançar" continua indo ao Brick em `/app/checkout/custom`.
 - Assinatura: preapproval mensal/anual → webhook → concessão mensal do saldo incluso.
@@ -192,6 +194,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-16 — **Boleto na etapa de pagamento de `/app/saldo`** (pedido do dono): cobrança `BOLETO` com linha digitável (`identificationField`, medido no sandbox) e PDF na tela; consulta de status mais espaçada. Pix, cartão e boleto em três cards lado a lado, esticados até a altura do resumo; no celular empilham e a tela sobe até o QR/boleto depois de gerar. `DepositoAsaasTest` +2.
 - 2026-10-16 — **Recarga em três etapas na própria `/app/saldo`** (pedido do dono: o depósito ia direto para o QR Pix, sem escolha, e saía da trilha): valor → Pix (cobrança `PIX`, QR na tela) ou cartão (`CREDIT_CARD`, página do Asaas em outra aba) → comprovante pelo polling do status; retoma por `?pagamento=` após F5. Tela abre na escolha do valor, sem título nem descrição. MP segue no checkout. `DepositoAsaasTest` +3, `SaldoViewTest` +4; conferida em claro/escuro × desktop/celular com respostas simuladas, sem cobrança real.
 - 2026-10-16 — **Cancelar a assinatura vale até o fim do período pago** (Termos v1.2): a cobrança sai do gateway na hora, a conta segue `ativa` até `cancela_em` (= `renova_em`) e `assinatura:encerrar-canceladas` (a cada 5 min) encerra. Sem período pela frente (pendente, sem data), encerra na hora. Webhook de cancelado (Asaas/MP) respeita o agendamento; reassinar limpa. `CancelamentoFimDoPeriodoTest` (11).
 - 2026-10-16 — Recarga automática no Asaas **implementada e desligada** (`comercial_parametros.gateway_recarga`): 1ª recarga paga no cartão na fatura liga a recarga com o `creditCardToken`; as seguintes cobram pelo token sem CVV, recusa pausa e avisa. Sandbox (pela API): token devolvido na avulsa e cobrança pelo token `CONFIRMED` em ~1,4 s; a página da fatura não paga por robô (reCAPTCHA v2), fica para a prova paga. Liga após a liberação do gerente. [ponto de retomada](../provedores/asaas/recarga-automatica.md)

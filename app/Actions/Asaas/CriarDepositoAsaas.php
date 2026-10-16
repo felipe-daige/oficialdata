@@ -18,7 +18,8 @@ use RuntimeException;
  *
  * A forma escolhida na etapa de pagamento de `/app/saldo` decide o `billingType` (2026-10-16): `pix`
  * gera cobrança PIX com o QR na nossa tela; `cartao` gera CREDIT_CARD, cuja página do Asaas abre
- * direto no formulário do cartão (sem QR — o Asaas não emite QR para cobrança de cartão). Sem forma
+ * direto no formulário do cartão (sem QR — o Asaas não emite QR para cobrança de cartão); `boleto`
+ * gera BOLETO, com a linha digitável na tela e o PDF (`bankSlipUrl`). Sem forma
  * (checkout legado `/app/checkout/custom`), UMA cobrança `UNDEFINED`: QR na tela + página com boleto
  * e cartão.
  *
@@ -29,9 +30,9 @@ use RuntimeException;
 class CriarDepositoAsaas
 {
     /** Formas aceitas da tela → `billingType` da cobrança. */
-    public const FORMAS = ['pix', 'cartao'];
+    public const FORMAS = ['pix', 'cartao', 'boleto'];
 
-    private const BILLING_TYPE = ['pix' => 'PIX', 'cartao' => 'CREDIT_CARD'];
+    private const BILLING_TYPE = ['pix' => 'PIX', 'cartao' => 'CREDIT_CARD', 'boleto' => 'BOLETO'];
 
     public function __construct(
         private ?AsaasClient $client = null,
@@ -45,7 +46,7 @@ class CriarDepositoAsaas
     public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null): MercadoPagoPayment
     {
         if ($forma !== null && ! isset(self::BILLING_TYPE[$forma])) {
-            throw new RuntimeException('Escolha Pix ou cartão para pagar.');
+            throw new RuntimeException('Escolha Pix, cartão ou boleto para pagar.');
         }
         $billingType = self::BILLING_TYPE[$forma] ?? 'UNDEFINED';
 
@@ -84,20 +85,24 @@ class CriarDepositoAsaas
             throw new RuntimeException('O Asaas não criou a cobrança. Tente de novo em instantes.');
         }
 
-        // Sem QR o boleto/cartão pela página do Asaas ainda funcionam: falha aqui não derruba o depósito.
+        // QR (Pix/UNDEFINED) e linha digitável (boleto) são extras da tela: sem eles a página do Asaas e
+        // o PDF ainda cobram, então falha aqui não derruba o depósito.
         $pix = null;
-        if ($billingType !== 'CREDIT_CARD') {
-            try {
+        $boleto = null;
+        try {
+            if ($billingType === 'BOLETO') {
+                $boleto = $this->client->linhaDigitavel($id);
+            } elseif ($billingType !== 'CREDIT_CARD') {
                 $pix = $this->client->qrPix($id);
-            } catch (\Throwable $e) {
-                report($e);
             }
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         $payment->update([
             'mp_payment_id' => $id,
             'status_detail' => (string) ($cobranca['status'] ?? 'PENDING'),
-            'payload' => ['cobranca' => $cobranca, 'pix' => $pix],
+            'payload' => ['cobranca' => $cobranca, 'pix' => $pix, 'boleto' => $boleto],
         ]);
 
         return $payment->refresh();

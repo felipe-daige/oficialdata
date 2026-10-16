@@ -33,6 +33,11 @@ final class RespostaPagamento
             'saldo_adicionado_reais' => round($payment->creditos, 2),
             'valor' => $payment->valor,
             'invoice_url' => $asaas && ! $liberado ? data_get($payment->payload, 'cobranca.invoiceUrl') : null,
+            // Depósito por boleto (etapa de pagamento de `/app/saldo`): linha digitável e PDF na tela.
+            'boleto' => $asaas && ! $liberado && data_get($payment->payload, 'cobranca.billingType') === 'BOLETO' ? [
+                'linha_digitavel' => data_get($payment->payload, 'boleto.identificationField'),
+                'pdf_url' => data_get($payment->payload, 'cobranca.bankSlipUrl'),
+            ] : null,
             // 1ª recarga automática no Asaas: paga sem cartão de crédito, o saldo entra e a recarga não liga.
             'recarga' => $payment->tipo === 'recarga_ativacao'
                 ? ['ativada' => data_get($payment->payload, 'recarga_ativada')]

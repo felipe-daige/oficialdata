@@ -61,7 +61,8 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
   `mercado_pago_payments` (`gateway = asaas`, `tipo = avulso`) gravada ANTES; `dueDate` = amanhã (SP)
   e `externalReference` = `deposito:{id}`. Desde 2026-10-16 o cliente escolhe a forma em `/app/saldo`
   (`forma`): `pix` → cobrança `PIX` com `GET …/pixQrCode` na tela; `cartao` → `CREDIT_CARD`, sem QR,
-  e o `invoiceUrl` abre direto no cartão. Sem `forma` (checkout legado `/app/checkout/custom`), uma
+  e o `invoiceUrl` abre direto no cartão; `boleto` → `BOLETO`, linha digitável
+  (`GET …/identificationField`) e PDF (`bankSlipUrl`) na tela. Sem `forma` (checkout legado `/app/checkout/custom`), uma
   cobrança `UNDEFINED`: QR na tela + `invoiceUrl` com boleto/cartão. Mesmo piso do MP. O webhook (`ProcessarDepositoAsaas`)
   credita uma vez (`purchase`); estorno/chargeback tiram o saldo por `EstornoCompra` (o mesmo do MP);
   parcial pela soma dos `refunds` `DONE`. Polling: `GET /app/pagamento/asaas/{id}/status`.
@@ -129,7 +130,7 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
 | Saldo | `GET /v3/finance/balance` | |
 | Cliente | `GET /v3/customers?cpfCnpj=` · `POST /v3/customers` | `cpfCnpj` obrigatório para cobrar |
 | Assinatura | `POST /v3/subscriptions` · `GET`/`DELETE /v3/subscriptions/{id}` · `GET …/{id}/payments` | `billingType` aceita `UNDEFINED`, `BOLETO`, `CREDIT_CARD`, `PIX` |
-| Cobrança | `POST /v3/payments` · `GET /v3/payments/{id}` · `GET …/{id}/pixQrCode` | `UNDEFINED` também tem QR Pix (`encodedImage`, `payload`); `GET` é a fonte de verdade do webhook |
+| Cobrança | `POST /v3/payments` · `GET /v3/payments/{id}` · `GET …/{id}/pixQrCode` · `GET …/{id}/identificationField` | `UNDEFINED` também tem QR Pix (`encodedImage`, `payload`); `GET` é a fonte de verdade do webhook; `BOLETO` traz `bankSlipUrl` (PDF) e `identificationField` dá a linha digitável de 47 dígitos (+ `nossoNumero`, `barCode`) — medido no sandbox em 2026-10-16 |
 | Cobrança pelo token | `POST /v3/payments` `{customer, billingType: CREDIT_CARD, value, dueDate, creditCardToken}` | sem CVV/holder/`remoteIp`; `CONFIRMED` na resposta; recusa = `400 errors[0].description`; token só do customer que o gerou ([recarga](recarga-automatica.md)) |
 | Webhook | `GET`/`POST /v3/webhooks` · `PUT /v3/webhooks/{id}` | `authToken` 32–255; 15 falhas seguidas pausam a fila |
 

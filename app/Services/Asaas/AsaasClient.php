@@ -162,6 +162,16 @@ class AsaasClient
         return $this->http()->get('/v3/payments/'.rawurlencode($cobrancaId).'/pixQrCode')->throw()->json();
     }
 
+    /**
+     * Linha digitável do boleto (`identificationField`, 47 dígitos) — medido no sandbox em 2026-10-16.
+     *
+     * @return array{identificationField?: string, nossoNumero?: string, barCode?: string}
+     */
+    public function linhaDigitavel(string $cobrancaId): array
+    {
+        return $this->http()->get('/v3/payments/'.rawurlencode($cobrancaId).'/identificationField')->throw()->json();
+    }
+
     /** @return array<string, mixed> */
     public function cobranca(string $id): array
     {

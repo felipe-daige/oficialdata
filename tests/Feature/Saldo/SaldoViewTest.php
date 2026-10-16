@@ -52,6 +52,7 @@ it('com o Asaas, a forma de pagamento é escolhida na própria tela de saldo', f
         ->toContain('Como você quer pagar?')
         ->toContain('name="saldo_forma" value="pix"')
         ->toContain('name="saldo_forma" value="cartao"')
+        ->toContain('name="saldo_forma" value="boleto"')
         ->toContain('<button type="button" id="saldo-avancar"')
         ->not->toContain('<a id="saldo-avancar"')
         // Nada pré-marcado: a escolha é do cliente.

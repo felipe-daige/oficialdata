@@ -32,14 +32,16 @@
 
     $trilha = [
         ['rotulo' => 'Recarga', 'descricao' => 'Escolha o valor', 'estado' => 'ativo'],
-        ['rotulo' => 'Pagamento', 'descricao' => 'Cartão ou Pix', 'estado' => 'pendente'],
+        ['rotulo' => 'Pagamento', 'descricao' => 'Pix, cartão ou boleto', 'estado' => 'pendente'],
         ['rotulo' => 'Confirmação', 'descricao' => 'Saldo liberado', 'estado' => 'pendente'],
     ];
 
-    // Etapa 2 (só Asaas): forma → [rótulo, dica, ícone]. A chave é o `forma` do POST de depósito.
+    // Etapa 2 (só Asaas): forma → [rótulo, dica, ícone, prazo do saldo]. A chave é o `forma` do POST
+    // de depósito.
     $formasPagamento = [
-        'pix' => ['Pix', 'QR Code nesta tela. O saldo entra segundos depois do pagamento.', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z'],
-        'cartao' => ['Cartão de crédito', 'À vista, na página segura do Asaas, que abre em outra aba.', 'M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z'],
+        'pix' => ['Pix', 'QR Code e copia e cola nesta tela.', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z', 'Saldo em segundos'],
+        'cartao' => ['Cartão de crédito', 'À vista, na página segura do Asaas, em outra aba.', 'M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z', 'Saldo em segundos'],
+        'boleto' => ['Boleto', 'Linha digitável e PDF nesta tela.', 'M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14', 'Saldo em até 3 dias úteis'],
     ];
     $viaAsaas = (bool) ($viaAsaas ?? false);
 @endphp
@@ -84,13 +86,16 @@
             </p>
         </nav>
 
-        <div id="saldo-fluxo" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] gap-6 items-start"
+        {{-- Sem `items-start`: as duas colunas esticam até a mais alta, e o painel da etapa ativa
+             (`flex-1`) acompanha a altura do resumo. O resumo fica numa célula própria para seguir
+             `sticky` com a altura natural. --}}
+        <div id="saldo-fluxo" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] gap-6"
              data-gateway="{{ $viaAsaas ? 'asaas' : 'mercadopago' }}"
              data-endpoint="{{ route('app.pagamento.asaas.criar') }}">
 
-            <div class="min-w-0">
+            <div class="min-w-0 flex flex-col">
             {{-- Etapa 1 — escolha do valor --}}
-            <div data-etapa-painel="1" tabindex="-1" class="bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
+            <div data-etapa-painel="1" tabindex="-1" class="flex-1 bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <span class="text-base font-semibold text-gray-900">Escolha o valor da recarga</span>
                 </div>
@@ -154,38 +159,44 @@
 
             @if($viaAsaas)
                 {{-- Etapa 2 — forma de pagamento. A escolha é obrigatória (nada pré-marcado): o depósito
-                     ia direto para o QR Pix sem perguntar, e quem queria cartão não achava onde. --}}
-                <div data-etapa-painel="2" tabindex="-1" class="hidden bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
+                     ia direto para o QR Pix sem perguntar, e quem queria cartão não achava onde. Três
+                     cards lado a lado, esticados até a altura do resumo (pedido do Felipe, 2026-10-16). --}}
+                <div data-etapa-painel="2" tabindex="-1" class="hidden flex-1 flex flex-col bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
                     <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
                         <span class="text-base font-semibold text-gray-900">Como você quer pagar?</span>
                         <button type="button" data-voltar-valor class="text-sm font-semibold underline cursor-pointer" style="color: var(--ui-action)">Alterar valor</button>
                     </div>
 
-                    <div id="saldo-formas" class="p-4 sm:p-6 space-y-3">
-                        @foreach($formasPagamento as $forma => [$formaRotulo, $formaDica, $formaIcone])
-                            <label data-forma-opcao
-                                   class="flex items-center gap-4 rounded border px-4 py-4 cursor-pointer transition-colors"
-                                   style="border-color: var(--ui-border)">
-                                <input type="radio" name="saldo_forma" value="{{ $forma }}" class="sr-only">
-                                <span data-marca class="shrink-0 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center" style="border-color: var(--ui-border)">
-                                    <svg data-check class="w-3 h-3 text-white" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
-                                    </svg>
-                                </span>
-                                <span class="shrink-0 inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $formaIcone }}"/>
-                                    </svg>
-                                </span>
-                                <span class="flex-1 min-w-0">
-                                    <span class="block text-base font-bold text-gray-900">{{ $formaRotulo }}</span>
-                                    <span class="block text-sm text-gray-500 mt-0.5">{{ $formaDica }}</span>
-                                </span>
-                            </label>
-                        @endforeach
+                    <div id="saldo-formas" class="flex-1 flex flex-col gap-4 p-4 sm:p-6">
+                        <div class="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            @foreach($formasPagamento as $forma => [$formaRotulo, $formaDica, $formaIcone, $formaPrazo])
+                                <label data-forma-opcao
+                                       class="flex flex-col gap-3 rounded border p-4 cursor-pointer transition-colors"
+                                       style="border-color: var(--ui-border)">
+                                    <input type="radio" name="saldo_forma" value="{{ $forma }}" class="sr-only">
+                                    <span class="flex items-start justify-between gap-3">
+                                        <span class="shrink-0 inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">
+                                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $formaIcone }}"/>
+                                            </svg>
+                                        </span>
+                                        <span data-marca class="shrink-0 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center" style="border-color: var(--ui-border)">
+                                            <svg data-check class="w-3 h-3 text-white" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                        </span>
+                                    </span>
+                                    <span class="min-w-0">
+                                        <span class="block text-base font-bold text-gray-900">{{ $formaRotulo }}</span>
+                                        <span class="block text-sm text-gray-500 mt-1">{{ $formaDica }}</span>
+                                    </span>
+                                    <span class="mt-auto text-sm font-semibold text-gray-700">{{ $formaPrazo }}</span>
+                                </label>
+                            @endforeach
+                        </div>
 
                         @if($pedirDocumento ?? false)
-                            <div class="pt-2 space-y-1">
+                            <div class="space-y-1">
                                 <label for="saldo-documento" class="block text-sm font-semibold text-gray-700">CPF ou CNPJ de quem paga</label>
                                 <input id="saldo-documento" type="text" inputmode="numeric" autocomplete="off" maxlength="18"
                                        placeholder="000.000.000-00"
@@ -222,9 +233,28 @@
                         </a>
                     </div>
 
+                    {{-- Boleto: linha digitável (o que se copia vai sem pontuação) e o PDF do Asaas. --}}
+                    <div id="saldo-boleto" class="hidden p-4 sm:p-6 text-center">
+                        <p class="text-sm font-semibold text-gray-700 mb-3">Pague pela linha digitável ou pelo PDF do boleto</p>
+                        <div id="saldo-boleto-linha-bloco" class="flex items-center gap-2 max-w-lg mx-auto">
+                            <input type="text" readonly id="saldo-boleto-linha" aria-label="Linha digitável do boleto"
+                                   class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-500 bg-gray-50 font-mono truncate">
+                            <button type="button" id="saldo-boleto-copiar"
+                                    class="px-3 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 rounded text-sm font-semibold text-gray-700 transition-colors whitespace-nowrap cursor-pointer">Copiar</button>
+                        </div>
+                        <a id="saldo-boleto-pdf" href="#" target="_blank" rel="noopener"
+                           class="mt-4 inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
+                           style="background-color: {{ $corAcao }}">
+                            Abrir o boleto (PDF)
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                            </svg>
+                        </a>
+                    </div>
+
                     <div class="px-4 sm:px-6">
                     <div id="saldo-aguardando" class="hidden mb-4 p-3 rounded border border-gray-200 bg-gray-50 text-center" role="status" aria-live="polite">
-                        <p class="text-sm text-gray-700">Aguardando a confirmação do pagamento. Esta tela avança sozinha quando o saldo for liberado.</p>
+                        <p id="saldo-aguardando-texto" class="text-sm text-gray-700">Aguardando a confirmação do pagamento. Esta tela avança sozinha quando o saldo for liberado.</p>
                         <button type="button" data-trocar-forma class="mt-2 text-sm font-semibold underline cursor-pointer" style="color: var(--ui-action)">Trocar a forma de pagamento</button>
                     </div>
 
@@ -234,7 +264,7 @@
                 </div>
 
                 {{-- Etapa 3 — comprovante, preenchido pelo status quando o webhook libera o saldo. --}}
-                <div data-etapa-painel="3" tabindex="-1" class="hidden bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
+                <div data-etapa-painel="3" tabindex="-1" class="hidden flex-1 bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
                     <div class="p-4 sm:p-6 text-center">
                         <span class="w-14 h-14 rounded-full inline-flex items-center justify-center mb-3" style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">
                             <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -264,6 +294,7 @@
             </div>
 
             {{-- Resumo do pedido — acompanha as três etapas; o botão muda de papel a cada uma. --}}
+            <div class="min-w-0">
             <div class="bg-white rounded border border-gray-300 overflow-hidden xl:sticky xl:top-6">
                 <div class="p-4 sm:p-6">
                     <span class="inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: {{ $corAcao }}">
@@ -300,6 +331,7 @@
                        class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Ver extrato</a>
                     <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo {{ $viaAsaas ? 'Asaas' : 'Mercado Pago' }} · saldo liberado após a confirmação.</p>
                 </div>
+            </div>
             </div>
         </div>
 
@@ -580,8 +612,9 @@
 // inline a cada navegação, então não depende do cache de 1h dos /js/*.js. Estilo de seleção aplicado
 // por style inline (regra do DS para cor de destaque), nunca por classe Tailwind de cor.
 //
-// Etapa 1 escolhe o valor. Com o Asaas, "Avançar" abre a etapa 2 aqui (Pix com QR nesta tela ou
-// cartão na página do Asaas) e o polling do status leva à etapa 3 (comprovante) quando o webhook
+// Etapa 1 escolhe o valor. Com o Asaas, "Avançar" abre a etapa 2 aqui (Pix com QR nesta tela, cartão
+// na página do Asaas ou boleto com linha digitável e PDF) e o polling do status leva à etapa 3
+// (comprovante) quando o webhook
 // libera o saldo. Com o Mercado Pago, "Avançar" segue para o Brick em /app/checkout/custom.
 // `?pagamento={id}` na URL retoma a cobrança depois de um F5, sem criar outra.
 (function () {
@@ -590,7 +623,7 @@
     var COR_SELECIONADO_FUNDO = 'var(--ui-tint-action-bg)';
     var COR_BORDA = 'var(--ui-border)';
     var MINIMO = {{ (int) $minimoDigitado }};
-    var FORMAS = { pix: 'Pix', cartao: 'Cartão de crédito' };
+    var FORMAS = { pix: 'Pix', cartao: 'Cartão de crédito', boleto: 'Boleto' };
     var FALHOU = ['rejected', 'cancelled', 'refunded', 'charged_back', 'overdue'];
 
     function brl(valor) {
@@ -644,7 +677,7 @@
         var elAviso = document.getElementById('saldo-aviso-minimo');
         var btn = document.getElementById('saldo-avancar');
 
-        var estado = { etapa: 1, valor: 0, href: null, forma: null, statusUrl: null, timer: null, ativo: true, enviando: false };
+        var estado = { etapa: 1, valor: 0, href: null, forma: null, tipo: null, statusUrl: null, timer: null, ativo: true, enviando: false };
 
         function $(id) { return document.getElementById(id); }
         function mostrar(id, sim) { var el = $(id); if (el) el.classList.toggle('hidden', !sim); }
@@ -749,7 +782,8 @@
                 rotulo = estado.enviando ? 'Gerando a cobrança...'
                     : estado.forma === 'pix' ? 'Gerar Pix de ' + brl(estado.valor)
                     : estado.forma === 'cartao' ? 'Pagar ' + brl(estado.valor) + ' com cartão'
-                    : 'Escolha Pix ou cartão';
+                    : estado.forma === 'boleto' ? 'Gerar boleto de ' + brl(estado.valor)
+                    : 'Escolha a forma de pagamento';
             }
             btn.textContent = rotulo;
             btn.disabled = !pode;
@@ -798,6 +832,7 @@
             mostrar('saldo-formas', true);
             mostrar('saldo-pix', false);
             mostrar('saldo-cartao', false);
+            mostrar('saldo-boleto', false);
             mostrar('saldo-aguardando', false);
             atualizarBotao();
         }
@@ -812,15 +847,29 @@
             erro('');
         });
 
-        $('saldo-pix-copiar').addEventListener('click', function () {
-            var campo = $('saldo-pix-codigo');
-            var botao = this;
-            campo.select();
-            try { document.execCommand('copy'); } catch (e) {}
-            if (navigator.clipboard) navigator.clipboard.writeText(campo.value).catch(function () {});
-            botao.textContent = 'Copiado';
-            setTimeout(function () { botao.textContent = 'Copiar'; }, 1500);
-        });
+        // Copia o `data-copiar` do campo quando houver (linha digitável vai sem pontuação).
+        function ligarCopia(botaoId, campoId) {
+            $(botaoId).addEventListener('click', function () {
+                var campo = $(campoId);
+                var botao = this;
+                var texto = campo.getAttribute('data-copiar') || campo.value;
+                campo.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                if (navigator.clipboard) navigator.clipboard.writeText(texto).catch(function () {});
+                botao.textContent = 'Copiado';
+                setTimeout(function () { botao.textContent = 'Copiar'; }, 1500);
+            });
+        }
+        ligarCopia('saldo-pix-copiar', 'saldo-pix-codigo');
+        ligarCopia('saldo-boleto-copiar', 'saldo-boleto-linha');
+
+        // 47 dígitos → AAAAA.AAAAA BBBBB.BBBBBB CCCCC.CCCCCC D EEEEEEEEEEEEEE
+        function formatarLinha(d) {
+            d = String(d || '').replace(/\D/g, '');
+            if (d.length !== 47) return d;
+            return d.slice(0, 5) + '.' + d.slice(5, 10) + ' ' + d.slice(10, 15) + '.' + d.slice(15, 21) + ' '
+                + d.slice(21, 26) + '.' + d.slice(26, 32) + ' ' + d.slice(32, 33) + ' ' + d.slice(33);
+        }
 
         function limparIdDaUrl() {
             var url = new URL(window.location.href);
@@ -866,7 +915,9 @@
                         erro('Pagamento não confirmado. Escolha a forma de pagamento e tente de novo.');
                     }
                 }).catch(function () {}).finally(function () {
-                    if (estado.ativo && estado.statusUrl) estado.timer = setTimeout(verificar, document.hidden ? 10000 : 3000);
+                    // Boleto compensa em dias: consulta mais espaçada que Pix e cartão.
+                    var lento = estado.tipo === 'boleto';
+                    if (estado.ativo && estado.statusUrl) estado.timer = setTimeout(verificar, document.hidden ? (lento ? 30000 : 10000) : (lento ? 10000 : 3000));
                 });
         }
 
@@ -876,7 +927,10 @@
             if (FALHOU.indexOf(d.status) !== -1) { reabrirFormas(); erro('Pagamento não confirmado. Tente de novo.'); return; }
             var pix = d.point_of_interaction && d.point_of_interaction.transaction_data;
             var temPix = !!(pix && (pix.qr_code || pix.qr_code_base64));
-            if (!temPix && !d.invoice_url) { erro('Não foi possível abrir o pagamento. Tente de novo.'); return; }
+            var boleto = d.boleto && (d.boleto.linha_digitavel || d.boleto.pdf_url) ? d.boleto : null;
+            var tipo = boleto ? 'boleto' : (temPix ? 'pix' : (d.invoice_url ? 'cartao' : null));
+            if (!tipo) { erro('Não foi possível abrir o pagamento. Tente de novo.'); return; }
+            estado.tipo = tipo;
 
             estado.statusUrl = d.status_url;
             if (d.id) {
@@ -885,18 +939,28 @@
                 window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
             }
             mostrar('saldo-formas', false);
-            $('saldo-resumo-forma').textContent = temPix ? FORMAS.pix : FORMAS.cartao;
+            $('saldo-resumo-forma').textContent = FORMAS[tipo];
             mostrar('saldo-resumo-forma-linha', true);
-            if (temPix) {
+            mostrar('saldo-pix', tipo === 'pix');
+            mostrar('saldo-cartao', tipo === 'cartao');
+            mostrar('saldo-boleto', tipo === 'boleto');
+            if (tipo === 'pix') {
                 if (pix.qr_code_base64) $('saldo-pix-qr').src = 'data:image/png;base64,' + pix.qr_code_base64;
                 $('saldo-pix-codigo').value = pix.qr_code || '';
-                mostrar('saldo-pix', true);
-                mostrar('saldo-cartao', false);
-            } else {
+            } else if (tipo === 'cartao') {
                 $('saldo-cartao-link').href = d.invoice_url;
-                mostrar('saldo-cartao', true);
-                mostrar('saldo-pix', false);
+            } else {
+                var linha = $('saldo-boleto-linha');
+                linha.value = formatarLinha(boleto.linha_digitavel);
+                linha.setAttribute('data-copiar', String(boleto.linha_digitavel || '').replace(/\D/g, ''));
+                $('saldo-boleto-linha-bloco').style.display = boleto.linha_digitavel ? '' : 'none';
+                var pdf = $('saldo-boleto-pdf');
+                pdf.href = boleto.pdf_url || d.invoice_url || '#';
+                pdf.style.display = boleto.pdf_url || d.invoice_url ? '' : 'none';
             }
+            $('saldo-aguardando-texto').textContent = tipo === 'boleto'
+                ? 'O banco confirma o boleto em até 3 dias úteis. Pode fechar esta tela: o saldo entra sozinho e o recibo chega por e-mail.'
+                : 'Aguardando a confirmação do pagamento. Esta tela avança sozinha quando o saldo for liberado.';
             mostrar('saldo-aguardando', true);
             erro('');
             atualizarBotao();
@@ -930,6 +994,9 @@
                     return;
                 }
                 mostrarCobranca(res.d);
+                // No celular o botão fica no resumo, abaixo do painel: sobe até o QR/boleto/link.
+                var painel = fluxo.querySelector('[data-etapa-painel="2"]');
+                if (painel && painel.getBoundingClientRect().top < 0) painel.scrollIntoView({ block: 'start', behavior: 'smooth' });
             }).catch(function () {
                 estado.enviando = false;
                 erro('Falha de conexão. Tente de novo.');

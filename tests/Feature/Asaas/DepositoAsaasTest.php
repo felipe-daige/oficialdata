@@ -112,6 +112,40 @@ it('forma cartao gera cobrança CREDIT_CARD sem pedir QR Pix e devolve a página
     Http::assertNotSent(fn ($req) => str_contains($req->url(), 'pixQrCode'));
 });
 
+it('forma boleto gera cobrança BOLETO com a linha digitável e o PDF, sem QR Pix', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    // Formato medido no sandbox em 2026-10-16.
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/payments' => Http::response(['id' => 'pay_bol', 'status' => 'PENDING', 'billingType' => 'BOLETO',
+            'invoiceUrl' => 'https://www.asaas.com/i/bol', 'bankSlipUrl' => 'https://www.asaas.com/b/pdf/bol']),
+        '*/v3/payments/pay_bol/identificationField' => Http::response(['identificationField' => '46191110000000000000013607210013616020000005000',
+            'nossoNumero' => '13607210', 'barCode' => '46196160200000050001110000000000001360721001']),
+    ]);
+
+    actingAs($user)->postJson('/app/pagamento/asaas', ['amount' => 100, 'forma' => 'boleto'])->assertOk()
+        ->assertJsonPath('boleto.linha_digitavel', '46191110000000000000013607210013616020000005000')
+        ->assertJsonPath('boleto.pdf_url', 'https://www.asaas.com/b/pdf/bol')
+        ->assertJsonPath('point_of_interaction.transaction_data.qr_code', null);
+
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && str_ends_with($req->url(), '/v3/payments') && $req['billingType'] === 'BOLETO');
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'pixQrCode'));
+});
+
+it('boleto sem a linha digitável ainda entrega o PDF', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/payments' => Http::response(['id' => 'pay_bol', 'status' => 'PENDING', 'billingType' => 'BOLETO',
+            'invoiceUrl' => 'https://www.asaas.com/i/bol', 'bankSlipUrl' => 'https://www.asaas.com/b/pdf/bol']),
+        '*/v3/payments/pay_bol/identificationField' => Http::response(['errors' => [['code' => 'x']]], 400),
+    ]);
+
+    actingAs($user)->postJson('/app/pagamento/asaas', ['amount' => 100, 'forma' => 'boleto'])->assertOk()
+        ->assertJsonPath('boleto.linha_digitavel', null)
+        ->assertJsonPath('boleto.pdf_url', 'https://www.asaas.com/b/pdf/bol');
+});
+
 it('recusa forma de pagamento desconhecida sem chamar o Asaas', function () {
     $user = User::factory()->create(['cpf' => '24971563792']);
     // Fakes completos: sem a validação a cobrança sairia — o 422 não pode vir de request barrada.
@@ -121,7 +155,7 @@ it('recusa forma de pagamento desconhecida sem chamar o Asaas', function () {
         '*/v3/payments/pay_x/pixQrCode' => Http::response(['success' => true, 'encodedImage' => 'QkFTRTY0', 'payload' => '00020101PIX']),
     ]);
 
-    actingAs($user)->postJson('/app/pagamento/asaas', ['amount' => 100, 'forma' => 'boleto'])->assertStatus(422);
+    actingAs($user)->postJson('/app/pagamento/asaas', ['amount' => 100, 'forma' => 'cheque'])->assertStatus(422);
 
     expect(MercadoPagoPayment::count())->toBe(0);
     Http::assertNothingSent();
