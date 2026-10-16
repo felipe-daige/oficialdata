@@ -624,6 +624,13 @@ return [
             'logo' => 'images/orgaos/tjsp.png',
             'referencia_url' => 'https://www.tjsp.jus.br/',
         ],
+        'trf1' => [
+            'nome' => 'Tribunal Regional Federal da 1ª Região (TRF1)',
+            'site' => 'https://www.trf1.jus.br/',
+            // Símbolo compartilhado da Justiça Federal — ver o comentário de `trf2`.
+            'logo' => 'images/orgaos/justica-federal.svg',
+            'referencia_url' => 'https://www.trf2.jus.br/themes/custom/pun_barrio5/logo.svg',
+        ],
         'trf2' => [
             'nome' => 'Tribunal Regional Federal da 2ª Região (TRF2)',
             'site' => 'https://www.trf2.jus.br/',
@@ -777,6 +784,7 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'tjmt',
         'certidao_tjmt_eleitoral_2g' => 'tjmt',
         'tjmt_processos' => 'tjmt',
+        'trf1_pje_processos' => 'trf1',
         'sefaz_mg_protesto' => 'sefaz_mg',
         // IEF é autarquia do SISEMA, o mesmo sistema do SIAM — a marca é a da SEMAD, como lá.
         'certidao_florestal_mg' => 'semad',

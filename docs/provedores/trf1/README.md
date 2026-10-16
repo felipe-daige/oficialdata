@@ -18,6 +18,7 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- [Catálogo operacional](catalogo-operacional.md): chave, provider, `pronta()` e vitrine.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto

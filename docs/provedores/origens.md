@@ -98,6 +98,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [tjsp](tjsp/README.md) | 22 | [Catálogo](tjsp/catalogo-operacional.md) |
 | [tjto](tjto/README.md) | 3 | [Catálogo](tjto/catalogo-operacional.md) |
 | [trf1](trf1/README.md) | 1 | [Catálogo](trf1/catalogo-operacional.md) |
+| [trf1](trf1/README.md) | 1 | [Catálogo](trf1/catalogo-operacional.md) |
 | [trf2](trf2/README.md) | 1 | [Catálogo](trf2/catalogo-operacional.md) |
 | [trf3](trf3/README.md) | 4 | [Catálogo](trf3/catalogo-operacional.md) |
 | [trf4](trf4/README.md) | 2 | [Catálogo](trf4/catalogo-operacional.md) |

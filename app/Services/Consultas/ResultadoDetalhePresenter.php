@@ -437,6 +437,8 @@ class ResultadoDetalhePresenter
         'tjgo_projudi_processos',
         // TJMT pela Consulta Processual unificada (2026-10-15), card único 1º/2º grau.
         'tjmt_processos',
+        // TRF1 pelo PJe 1.x (2026-10-16), card único 1º/2º grau.
+        'trf1_pje_processos',
         'tjrs_eproc_primeiro_grau',
         'tjsc_eproc_primeiro_grau',
         'tjmg_eproc_segundo_grau',
@@ -835,6 +837,7 @@ class ResultadoDetalhePresenter
         'tjpr_projudi_segundo_grau' => 'TJPR-PJ-2',
         'tjgo_projudi_processos' => 'TJGO-PJ',
         'tjmt_processos' => 'TJMT',
+        'trf1_pje_processos' => 'TRF1',
         'tjrs_eproc_primeiro_grau' => 'TJRS-1',
         'tjsc_eproc_primeiro_grau' => 'TJSC-1',
         'tjmg_eproc_segundo_grau' => 'TJMG-2',

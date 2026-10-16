@@ -552,6 +552,7 @@ $fontesPublicasValidadas = [
     // — classes, provider e rota do RPA. A consulta pública do PJe entrega no máximo 30 processos
     // por documento, os mais ANTIGOS, sem paginar e sem avisar que cortou. Liberar chave sem classe
     // registrada publica card órfão: o cliente escolhe e a consulta não roda.
+    // O TRF1 VOLTOU em 2026-10-16 por outro caminho (Trf1PjeProcessosFonte, partição por data).
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -974,6 +975,10 @@ $fontesPesquisaProcessual = [
     // Apolo, Projudi), JSON público sem captcha. Card único para os dois graus. Classe:
     // `TjmtProcessosFonte`. Liberação em `fontes_publicas_liberadas` + `fontes_janela_admin`.
     'tjmt_processos',
+    // ✅ TRF1 (2026-10-16) — consulta pública do PJe 1.x, 1º e 2º grau, sem captcha. Teto de 30 por
+    // busca contornado por partição da data de autuação (`Trf1PjeProvider`). Card único. Liberação
+    // em `fontes_publicas_liberadas` + `fontes_janela_admin`.
+    'trf1_pje_processos',
 ];
 
 // Fontes cujo ramo PF foi EXERCIDO contra a origem, com pedido real e documento na mão. Vive em
@@ -1896,6 +1901,7 @@ return [
         'certidao_tjmt_eleitoral_1g' => 'estadual',
         'certidao_tjmt_eleitoral_2g' => 'estadual',
         'tjmt_processos' => 'estadual',
+        'trf1_pje_processos' => 'federal',
         // Assumiu o card do TJMG em 2026-09-03; mesma esfera, mesmo tribunal.
         'tjmg_pje_processos' => 'estadual',
         // As leituras diretas do e-SAJ. Mesma esfera das gêmeas pagas (`tjsp_primeiro_grau` já
@@ -4232,6 +4238,25 @@ return [
                     .'partes com mais de 9.960 processos no TJMT, a consulta pública do tribunal alcança só '
                     .'os 9.960 mais recentes. Processos em segredo de justiça não são detalhados.',
             ]],
+        ],
+        'trf1_pje_processos' => [
+            'descricao' => 'Processos em que o consultado é parte na Justiça Federal da 1ª Região (TRF1) — PJe, 1º e 2º grau.',
+            'tipos_pessoa' => ['PF', 'PJ'],
+            'uf_escopo' => ['AC', 'AM', 'AP', 'BA', 'DF', 'GO', 'MA', 'MT', 'PA', 'PI', 'RO', 'RR', 'TO'],
+            'especificidades' => [[
+                'rotulo' => 'Só o PJe',
+                'peso' => 3,
+                'texto' => 'Cobre os processos eletrônicos do PJe do TRF1, nos dois graus. Autos físicos antigos, '
+                    .'que só existem no sistema processual legado, ficam de fora.',
+            ], [
+                'rotulo' => 'Partes muito grandes',
+                'peso' => 3,
+                'texto' => 'O tribunal mostra no máximo 30 processos por busca. A consulta divide o período de '
+                    .'autuação para passar desse limite; quando ainda assim algum período não cabe, o resultado '
+                    .'diz quais períodos ficaram sem verificar.',
+            ]],
+            // Lido só enquanto a fonte não está pronta (antes da liberação em janela de admin).
+            'motivo_manutencao' => 'Em preparação: a consulta ao TRF1 está em validação.',
         ],
         'sefaz_mg_cadin' => [
             'descricao' => 'Pendências no Cadastro Informativo de Inadimplência (CADIN) do estado de Minas Gerais.',
@@ -8236,6 +8261,7 @@ return [
         'tjms_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica mato grosso do sul segunda instancia',
         'tjse_eproc_primeiro_grau' => 'processo judicial eproc tribunal de justica sergipe primeira instancia',
         'trf4_processos_primeiro_grau' => 'processo judicial justica federal acao trf4 parana rio grande do sul santa catarina primeira instancia',
+        'trf1_pje_processos' => 'processo judicial justica federal acao trf1 mato grosso goias bahia distrito federal brasilia para maranhao piaui tocantins amazonas acre amapa rondonia roraima cuiaba goiania salvador belem sao luis teresina manaus',
         'trf4_processos_segundo_grau' => 'processo judicial justica federal recurso apelacao agravo trf4 segunda instancia',
         'tjsp_eproc_distribuicao' => 'processo judicial eproc tribunal de justica sao paulo processo novo distribuicao',
         'tjpr_projudi_primeiro_grau' => 'processo judicial projudi acao tribunal de justica parana primeira instancia',
