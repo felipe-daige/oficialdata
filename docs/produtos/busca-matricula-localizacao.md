@@ -9,7 +9,12 @@ tags: [imoveis, matricula, mapa, onr, desenho]
 
 ## Estado e pedido
 
-**Atualização D1 — 16/10/2026:** acesso direto ao mapa classificado como **restrito para
+**Situação vigente — 16/10/2026:** Felipe informou que há autorização ONR e pediu não gastar
+saldo ainda. Pendência agora é confirmar modalidade/credencial/limites do acesso e realizar
+provas sem custo, além de implementar o fluxo já desenhado. Nenhuma chamada potencialmente
+faturável é autorizada; usar fixtures e desenvolvimento local até confirmar a gratuidade.
+
+**Histórico D1, antes dessa informação — 16/10/2026:** acesso direto ao mapa classificado como **restrito para
 integração comercial** pelos termos específicos. A homologação não está concluída;
 provas automatizadas de imóveis e D2 dependem de autorização escrita ONR. A leitura de
 documentos/configuração e os contratos possíveis foram registrados abaixo e no
@@ -26,8 +31,9 @@ nenhuma rota desta feature foi publicada, nenhum gate alterado, nenhuma emissão
 - [x] Protótipo interativo com dados ilustrativos, revisão visual em 1440/390/320 px nos dois temas.
 - [x] Revisão crítica pelo Astra e incorporação das observações; rechecagem sem bloqueios de desenho para D1.
 - [x] D1: termos específicos, mecanismo declarado de visitante, capacidades dos snapshots e configuração/custos de mapas conferidos; solicitação institucional preparada, não enviada.
-- [ ] D1: autorização ONR e provas reais de endereço/ponto/área, rural/urbano e paginação — pendentes; não liberar D2.
-- [ ] Implementação: desenho revisado; aguarda conclusão de D1 e autorização de acesso, sem liberação operacional nesta etapa.
+- [x] D1: autorização ONR informada pelo Felipe; instrução expressa de não gastar saldo registrada.
+- [ ] D1: modalidade de acesso, autenticação/limites e provas gratuitas de endereço/ponto/área, rural/urbano e paginação — pendentes; não liberar tráfego pago.
+- [ ] Implementação: desenho revisado; não há conector/tela operacional, e sua publicação depende das provas do acesso efetivamente autorizado.
 
 **Autoridades:** [contrato/inventário da origem](../provedores/onr/mapa-localizacao.md),
 [ficha ONR](../provedores/onr/README.md), [ledger](../provedores/onr/smokes.md),
@@ -465,3 +471,6 @@ ele demonstra decisões de UX, não comprova paridade operacional com a ONR.
 - 2026-10-16 — D1 parcial, acesso comercial/automação ONR restritos pelos termos específicos;
   solicitação preparada sem envio. Compatibilidade Google/mapa, custos/SKUs e teto operacional
   R$50 conferidos. Sem novo teste de feições ou geocoding pago; D2 ainda não liberada.
+- 2026-10-16 — Autorização ONR informada pelo Felipe; proibição de gasto de saldo mantida.
+  Revisão local confirmou chaves de mapas presentes e ausência de implementação do fluxo;
+  confirmar acesso público autorizado versus API com credencial antes de qualquer probe.

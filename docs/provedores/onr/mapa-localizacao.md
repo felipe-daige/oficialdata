@@ -7,12 +7,36 @@ tags: [onr, mapa, contrato, descoberta, desenho]
 
 # ONR — mapa, localização e inventário de camadas
 
-**D1: caminho direto restrito; falta autorização ONR. Não há conector homologado nem liberação comercial.**
+**D1: autorização informada pelo Felipe; modalidade técnica de acesso e provas sem gasto pendentes. Não há conector homologado nem liberação comercial.**
 [Ficha](README.md) · [Ledger](smokes.md) · [Produto/desenho](../../produtos/busca-matricula-localizacao.md).
+
+## Situação vigente — autorização informada e gasto vedado
+
+Em 16/10/2026 Felipe informou que **há autorização ONR** e determinou **não gastar saldo
+ainda**. Tratar autorização como informada pelo responsável; não repetir sua obtenção como
+impedimento. A avaliação abaixo descreve o estado anterior a essa informação, sem alterar
+o texto dos termos ou afirmar que um documento de autorização foi conferido nesta sessão.
+
+Pendência atual: definir o caminho concedido (camadas públicas autorizadas ou API com
+credencial própria), autenticação/renovação, escopo e limites. Autorização de uso não prova
+que foi fornecida chave nova, e API privada não deve ser inventada como requisito se o
+acesso público foi o autorizado. Pergunta de modalidade enviada ao usuário, sem pedir segredos.
+
+Verificação local sem rede externa: Google web/servidor e assinatura presentes; há base
+do RPA ONR dos serviços existentes. Não foi encontrada configuração específica de API do
+mapa/SIG-RI nas variáveis e contratos de configuração revisados. A fonte legada continua
+InfoSimples/CAR e não há controller/rotas/conector por localização implementados.
+Credenciais do RI Digital/pesquisa prévia não comprovam acesso à API geográfica.
+
+Até nova autorização de gasto: zero consultas InfoSimples, pedidos de documento, captcha,
+geocoding/tiles/Street View faturáveis ou prova que possa debitar saldo do cliente/provedor.
+Chaves configuradas e eventual franquia não são garantia de custo zero. Desenvolvimento e
+testes locais podem usar dados fictícios/fixtures; origem só é chamada após confirmar o
+acesso e que a operação não cobra. Não alterar gates ou habilitar tráfego pago por esse registro.
 
 ## D1 — decisão de acesso em 16/10/2026
 
-**Classificação: restrito para a integração comercial proposta.** A revisão do desenho não
+**Histórico anterior à informação do Felipe: restrito para a integração comercial proposta.** A revisão do desenho não
 libera D2. A autorização para navegar no geoportal não basta para oferecer seu conteúdo
 em solução de terceiros. Nos documentos locais revisados não foi identificada autorização
 específica para esse novo fluxo.
@@ -213,7 +237,8 @@ acesso, licença e validade do arquivo/link continuam não verificados. Não inf
 ## Pendências de homologação
 
 - [x] Termos específicos lidos: integração comercial e automação restritas; decisão e solicitação institucional registradas na D1.
-- [ ] Autorização e acesso suportado de integração, com renovação/limites provados; sem usar nível restrito.
+- [x] Autorização informada pelo Felipe; não tratar sua obtenção como pendência vigente.
+- [ ] Modalidade de acesso suportada, com autenticação/renovação/limites e gratuidade das provas confirmadas; sem operar nível restrito não autorizado.
 - [ ] Busca espacial por ponto/raio/área, precisão, CRS, fronteiras/buracos e sobreposições.
 - [ ] Campos/normalização/identidade de cada camada, alias SIGEF e sobreposição das transferências.
 - [ ] Competência/CNS/ordinal por serviço de emissão, sem heurística nominal de cartório.
@@ -228,3 +253,5 @@ acesso, licença e validade do arquivo/link continuam não verificados. Não inf
 - 2026-10-16 — D1 parcial: termos específicos §§5/6.2(d)/8 condicionam integração/automação;
   caminho restrito até autorização. Schemas D0 conferidos localmente, sem novos probes de
   imóveis. Solicitação pronta e não enviada; runtime/custos de mapas conferidos sem gasto.
+- 2026-10-16 — Felipe informou autorização ONR e vedou gasto de saldo. Pendência passa a ser
+  modalidade técnica e provas sem custo; revisão somente local, sem chaves expostas ou origem acionada.

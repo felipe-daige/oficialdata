@@ -7,6 +7,15 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Mapa por localização — autorização informada, sem gasto
+
+- [x] Felipe informou autorização ONR em 16/10/2026 e pediu não gastar saldo ainda.
+- [ ] Confirmar modalidade técnica/credencial/limites e provas gratuitas. Não há implementação
+  por localização; chaves de mapas existentes não autorizam cobrança. [Estado vigente](mapa-localizacao.md#situação-vigente--autorização-informada-e-gasto-vedado).
+
+Log 16/10/2026 — Informação do responsável registrada, sem exigir novamente autorização;
+verificação somente local, sem consulta à origem, emissão, solver ou gasto.
+
 ## Mapa por localização — D1 restrita em 16/10/2026
 
 - [x] Termos específicos e runtime conferidos; decisão de acesso comercial **restrito**,

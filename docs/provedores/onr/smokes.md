@@ -743,3 +743,22 @@ e privacidade, textos extraídos, capacidades do snapshot D0 e runtime sanitizad
 Custo externo R$0, zero consultas novas de feições, geocoding pago, solver, emissão,
 pesquisa prévia ou alteração de código operacional/configuração/gates. D1 parcial: não
 libera implementação ou publicação.
+
+
+## 2026-10-16 — autorização informada e restrição de gasto do mapa
+
+Felipe informou que há autorização ONR e pediu não gastar saldo ainda. Registro da
+informação do responsável; não foi solicitada novamente a autorização nem afirmada
+verificação de documento/credencial específica. Pendência é técnica: acesso público
+autorizado versus API com credenciais próprias, autenticação/renovação, limites e custo
+das operações. Pergunta sobre modalidade encaminhada ao usuário sem pedir tokens/senhas.
+
+Verificação somente local: Google web/servidor/assinatura e base do RPA ONR presentes,
+sem revelar valores; nenhuma configuração específica de API geográfica identificada
+nos contratos e nomes de variáveis revisados. Fonte legada continua InfoSimples/CAR;
+conector/controller/rotas por localização não implementados. A base do robô dos demais
+serviços não comprova acesso geográfico. Nenhuma chamada externa ou alteração operacional.
+
+Custo R$0, zero consumo de saldo do cliente/provedor, solver, emissão, geocoding, tiles
+ou Street View. Mesmo chamadas dentro de possível franquia ficam fora desta autorização
+até comprovar custo zero. Testes locais/fixtures continuam possíveis.
