@@ -187,13 +187,15 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-16 — Modal do cartão da recarga automática no escuro: nome/CPF/e-mail do Brick (inputs no nosso DOM) saíam pretos pela regra global de `dark-theme.css`, dentro de um cartão branco. Regra local em `saldo/index.blade.php` devolve as cores claras do Brick; iframes do MP seguem claros (fundo opaco do Chrome). Chromium claro/escuro, 1440/390, sem cobrança.
+
 - 2026-10-15 — Oferta exclusiva pelo Asaas (`asaas:oferta-exclusiva`): a 1ª fatura paga assina o `personalizado` com o perfil de `config/ofertas.php`, como o link do MP fazia. Brasil Salomão: fatura de R$ 699 emitida (vence 22/10). 1º depósito real (José, Pix R$ 50) creditado pelo webhook em 30 s.
 
 - 2026-10-15 — Depósito avulso pelo Asaas (`CriarDepositoAsaas`/`ProcessarDepositoAsaas`, QR Pix na tela + página com boleto/cartão), estorno compartilhado com o MP (`EstornoCompra`), gateway por `comercial_parametros.gateway_recebimento` e conciliação dos depósitos. Virado para `asaas` em produção; webhook cadastrado; assinatura do José vinculada. 40 testes Asaas + 99 MP verdes; telas revisadas claro/escuro, desktop/celular. Falta a prova paga.
 
 - 2026-10-15 — Fase 1 da migração para o Asaas: assinatura com boleto/Pix/cartão (`CriarAssinaturaAsaas`, `ProcessarCobrancaAsaas`, webhook `/api/asaas/webhook`, conciliação diária, cancelamento). Plano só muda com a 1ª cobrança paga; troca com proration; colunas `account_subscriptions.asaas_subscription_id` e `mercado_pago_payments.gateway` (ALTER em prod). `AssinaturaAsaasTest` (17 testes) + suítes MP/Asaas verdes; sandbox medido. Checkout desligado até o webhook de produção e a prova paga.
 
-- 2026-10-14 — Após o usuário autorizar, `assinatura:sincronizar-planos` criou os três investigativos × mensal/anual (R$ 49/99/199 e R$ 588/1.188/2.388). Seis GETs confirmaram estado ativo, valores, moeda, nome e recorrência; render somente leitura de produção confirmou Assinar/Trocar de plano habilitados. Oito cenários Chromium com CTAs ativos, contas de teste, claro/escuro e desktop/celular passaram, sem erros JS ou alteração de altura entre categorias; evidências em `assets-privados/planos-conclusao-20261014/mp-ativo/`. Nenhuma assinatura de cliente criada ou cobrança efetuada; e2e com cartão real permanece no gap geral.
+- 2026-10-14 — Após o usuário autorizar, `assinatura:sincronizar-planos` criou os três investigativos × mensal/anual (R$ 49/99/199 e R$ 588/1.188/2.388). Seis GETs confirmaram estado ativo, valores, moeda, nome e recorrência; render somente leitura de produção confirmou Assinar/Trocar de plano habilitados. Oito cenários Chromium com CTAs ativos, contas de teste, claro/escuro e desktop/celular passaram, sem erros JS ou alteração de altura entre categorias; evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/planos-conclusao-20261014/mp-ativo/`. Nenhuma assinatura de cliente criada ou cobrança efetuada; e2e com cartão real permanece no gap geral.
 
 - 2026-10-14 — Checkout investigativo revisado sem cobrança externa; contrato de saldo acompanha o plano-destino, preservando legado na troca só de ciclo. Recorte de planos, pagamentos e identidade: 102 testes/575 asserções aprovados. Templates externos sincronizados após autorização, conforme registro acima.
 

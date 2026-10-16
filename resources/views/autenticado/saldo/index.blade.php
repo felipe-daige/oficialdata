@@ -370,6 +370,21 @@
     <x-modal-painel id="recarga-modal" titulo="Cartão da recarga automática" largura="28rem"
                     fechar-id="recarga-fechar" :esc-externo="true">
         <div id="recarga-brick"></div>
+        {{-- O Brick do MP é um cartão CLARO: número/validade/CVV vêm em iframes do MP, cujo fundo
+             o Chrome pinta opaco e não dá para escurecer. Nome, CPF e e-mail, porém, são inputs no
+             NOSSO DOM, e a regra global de `dark-theme.css` os pintava de escuro — metade do
+             formulário preta dentro de um cartão branco. No escuro, devolve a esses campos as cores
+             do tema claro do Brick (medidas nele) para o formulário inteiro ficar coerente. --}}
+        <style>
+            [data-theme="dark"] #recarga-brick { color-scheme: light; }
+            [data-theme="dark"] #recarga-brick :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+                background-color: transparent;
+                border-color: #bfbfbf;
+                color: #1a1a1a;
+                caret-color: #1a1a1a;
+            }
+            [data-theme="dark"] #recarga-brick :is(input, textarea)::placeholder { color: #737373; }
+        </style>
         <p id="recarga-erro" class="hidden mt-3 text-sm" style="color: var(--ui-tint-red-text)"></p>
     </x-modal-painel>
 </div>
