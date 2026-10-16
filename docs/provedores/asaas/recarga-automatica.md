@@ -36,7 +36,11 @@ O token "substitui `creditCard` + `creditCardHolderInfo` nas operações que sup
 - Cobrar com o token: `POST /v3/payments` `CREDIT_CARD` + `customer` + `creditCardToken`, **sem CVV,
   sem `creditCardHolderInfo`, sem `remoteIp`** → `CONFIRMED` na própria resposta (~1,4 s).
 - Token de outro customer ou inexistente → `400 invalid_creditCard` "CreditCardToken … não encontrado".
-- 🔴 **Não provado: pagar pela PÁGINA da fatura devolve o token.** Por robô a página não paga: o
+- **Asaas confirmou (suporte de integrações, 2026-10-16):** "com a tokenização habilitada, o sistema
+  retorna o `creditCardToken` nessa consulta" — a cobrança paga pela fatura, no `GET /v3/payments/{id}`.
+  Pedido de habilitação em análise (prazo de até 4 dias úteis depois das respostas: motivo, modelo de
+  negócio, nota/contrato, site).
+- 🔴 **Não provado por nós: pagar pela PÁGINA da fatura devolve o token.** Por robô a página não paga: o
   reCAPTCHA Enterprise dá nota baixa, o servidor responde `recaptchaV2Enabled: true` + "erro
   desconhecido", e o checkbox v2 nem aparece (headless, Chrome honesto + Xvfb, IP do servidor e ISP).
   Fecha na prova paga real (abaixo). Se lá o token não vier, a ativação falha **fechada**: o saldo
