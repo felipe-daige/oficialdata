@@ -1,5 +1,5 @@
 ---
-status: concluido
+status: em-andamento
 atualizado: 2026-10-16
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, avisos]
@@ -25,6 +25,10 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
 - [x] e2e em prod (16/10, sem chamada paga): aviso do lote 979 (alerta 1391, "ainda não emitida"),
       prevista da assinatura 114 (alerta 1392) e resumo do user 1 enviado pelo worker. O alerta 1388
       ("renovada" falso, anterior ao fix) foi marcado `resolvido`.
+- [ ] **Pendente: e2e de uma renovação real.** Ver um lote de renovação rodar pelo executor e fechar
+      no worker, gerar o aviso (renovada, mesma certidão ou ainda não emitida) e chegar no resumo
+      das 18h por e-mail e WhatsApp em tópicos. A primeira que roda sozinha é a CRF da AGIL
+      (assinatura 114) em 28/10, que depende da decisão da CRF abaixo.
 
 ## Decisão (Felipe, 2026-10-16)
 
@@ -179,6 +183,8 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
 - 2026-10-16 — WhatsApp do resumo em tópicos, a pedido do Felipe: linha de contagem, depois
   "*Hoje*" e "*Próximos dias*" com uma linha por certidão (o mesmo texto do e-mail), até 10 por
   seção. Telefone da conta trocado para celular e WhatsApp entregue (DELIVERY_ACK).
+- 2026-10-16 — Anotado como pendente o e2e de uma renovação real (lote fechando no worker até o
+  WhatsApp), a pedido do Felipe.
 
 ## Estado do e2e em 16/10, para retomar
 

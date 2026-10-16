@@ -711,6 +711,7 @@ tags: [backlog]
 
 - [x] 2026-10-15 — Renovação automática de certidões ligada para clientes, depois do e2e de todos os casos em produção ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)).
 - [ ] 2026-10-16 — Renovação de certidões: avisos antes e depois no ar (16/10); falta decidir a CRF antes de 28/10 ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md)).
+- [ ] 2026-10-16 — e2e de uma renovação de certidão real: lote fechando no worker até o aviso no resumo (e-mail + WhatsApp); primeira natural é a CRF da AGIL em 28/10 ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md)).
 
 - [x] 2026-09-10 — Conferência #1 (TJAL) feita no portal: cobertura, ordem e "nada consta" corretos; achou 1 defeito real — o polo (apelante/apelado) não chegava ao cliente nas 10 fontes e-SAJ. Corrigido com teste ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
 
