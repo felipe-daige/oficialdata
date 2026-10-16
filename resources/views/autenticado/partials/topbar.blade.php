@@ -1,5 +1,5 @@
 {{-- Header compartilhado: plano e cotas visíveis, saldo e ações. docs/plataforma/topbar.md --}}
-<header class="topbar" data-topbar>
+<x-layout.header class="topbar" data-topbar>
     <div class="topbar__contexto">
         @include('autenticado.partials.topbar-plano-conteudo', ['planoNome' => $topbarPlano ?? 'Gratuito'])
     </div>
@@ -8,7 +8,7 @@
             @csrf
             <input type="hidden" name="espaco" value="api">
             <button type="submit" class="topbar__espaco-api" aria-label="Trocar para o espaço API">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8 8-4 4 4 4m8-8 4 4-4 4m-3-10-2 20"/></svg>
+                <x-icone-api />
                 Espaço API
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M7 7h10v10"/></svg>
             </button>
@@ -23,4 +23,4 @@
     @endif
     @include('autenticado.partials.topbar-acoes')
     @include('autenticado.partials.aviso-cadastro')
-</header>
+</x-layout.header>

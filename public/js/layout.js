@@ -146,6 +146,8 @@ function initLayout() {
         sidebarOverlay.classList.add('sidebar__overlay--visible');
         sidebarOverlay.classList.remove('hidden');
         document.body.classList.add('overflow-hidden');
+        sidebarOpenBtn?.setAttribute('aria-expanded', 'true');
+        sidebarCloseBtn?.focus({ preventScroll: true });
     };
 
     const closeSidebarDrawer = () => {
@@ -154,6 +156,8 @@ function initLayout() {
         sidebarOverlay.classList.remove('sidebar__overlay--visible');
         sidebarOverlay.classList.add('hidden');
         document.body.classList.remove('overflow-hidden');
+        sidebarOpenBtn?.setAttribute('aria-expanded', 'false');
+        if (sidebar.contains(document.activeElement)) sidebarOpenBtn?.focus({ preventScroll: true });
     };
 
     // Expose globally for SPA navigation
@@ -927,6 +931,28 @@ function setActiveLink(path) {
         }
     });
 }
+
+// Teclado do drawer compartilhado: fechar com Escape e manter o foco dentro enquanto aberto.
+document.addEventListener('keydown', event => {
+    const drawer = document.querySelector('.sidebar--open');
+    if (!drawer || window.matchMedia('(min-width: 768px)').matches) return;
+    if (event.key === 'Escape') {
+        event.preventDefault();
+        window.closeSidebarDrawer?.();
+    } else if (event.key === 'Tab') {
+        const controls = [...drawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex="0"]')]
+            .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden');
+        const first = controls[0], last = controls[controls.length - 1];
+        if (!first) return;
+        if (event.shiftKey && (document.activeElement === first || !drawer.contains(document.activeElement))) {
+            event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && (document.activeElement === last || !drawer.contains(document.activeElement))) {
+            event.preventDefault(); first.focus();
+        }
+    }
+});
+
+window.matchMedia('(min-width: 768px)').addEventListener('change', () => window.closeSidebarDrawer?.());
 
 // Initialize on first load
 document.addEventListener('DOMContentLoaded', () => {

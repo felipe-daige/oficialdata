@@ -15,6 +15,10 @@
     <title>{{ $portalEntrada ? 'Escolha seu espaço' : 'Portal da API' }} — OficialData</title>
     @include('partials.theme-head')
     @vite(['resources/css/app.css'])
+    @include('partials.layout-canonico')
+    @include('api_docs.partials.paleta')
+    <script>document.documentElement.classList.add('sidebar-rail');</script>
+    <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
     <link rel="stylesheet" href="{{ asset('css/api-portal.css') }}?v={{ filemtime(public_path('css/api-portal.css')) }}">
     <link rel="icon" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
     <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}"></script>
@@ -24,18 +28,16 @@
 <a class="portal-skip" href="#conteudo-api">Ir para o conteúdo</a>
 <div class="portal-shell {{ $portalEntrada ? 'portal-shell--entrada' : '' }}">
     @unless($portalEntrada)
-        <aside class="portal-sidebar" aria-label="Menu da API">
-            <x-brand-lockup :href="\App\Support\Api\PortalApi::url()" size="sm" tagline="API" />
-            <p class="portal-label">Seu espaço de integração</p>
-            @include('api_portal.menu')
-            <div class="portal-sidebar-foot"><p>Conta compartilhada.<br>O mesmo saldo e a mesma cota.</p></div>
-        </aside>
+        @include('api_portal.partials.sidebar')
     @endunless
     <div class="portal-body">
-        <header class="portal-topbar">
+        <x-layout.header class="portal-topbar">
+            @unless($portalEntrada)
+                <button id="sidebar-open-btn" class="mobile-auth-topbar__button portal-menu-toggle" type="button" aria-label="Abrir menu da API" aria-controls="sidebar" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+            @endunless
+            <x-brand-lockup :href="\App\Support\Api\PortalApi::url()" size="xs" mark-class="mobile-auth-topbar__brand-logo" class="mobile-auth-topbar__brand portal-mobile-brand" />
             <div class="portal-identidade">
-                <span class="portal-marca-mobile">OficialData <span>API</span></span>
-                <strong>{{ $portalContexto->account()->nome ?: $portalContexto->actor()->name }}</strong>
+                <strong class="portal-conta">{{ $portalContexto->account()->nome ?: $portalContexto->actor()->name }}</strong>
                 <span class="portal-plan">{{ $portalPlano->nome }} · @brl($portalContexto->owner()->credits) de saldo</span>
                 @if($portalCota['consultas']['limite'] !== null)<span class="portal-plan">{{ max(0, $portalCota['consultas']['limite'] - $portalCota['consultas']['usado']) }} de {{ $portalCota['consultas']['limite'] }} consultas restantes</span>@endif
             </div>
@@ -49,10 +51,7 @@
                     <form method="POST" action="{{ route('portal.api.sair') }}">@csrf<button class="portal-btn portal-btn--quiet" type="submit">Sair</button></form>
                 @endunless
             </div>
-        </header>
-        @unless($portalEntrada)
-            <details class="portal-mobile-menu"><summary>Menu da API</summary>@include('api_portal.menu')</details>
-        @endunless
+        </x-layout.header>
         <main id="conteudo-api" class="portal-content" tabindex="-1">
             @if($errors->any() && ! str_contains($initialView ?? '', 'tokens'))
                 <div class="portal-notice portal-notice--error" role="alert">{{ $errors->first() }}</div>

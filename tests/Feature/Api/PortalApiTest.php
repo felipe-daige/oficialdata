@@ -98,7 +98,9 @@ it('as páginas do portal usam menu próprio e não autenticam a API com sessão
     $dono = donoPortalApi();
     foreach (['/', '/tokens', '/catalogo', '/chamadas', '/webhook', '/saldo', '/suporte', '/catalogo/visualizacao-matricula'] as $path) {
         $r = $this->actingAs($dono)->get('https://api.oficialdata.com.br'.$path)->assertOk();
-        $r->assertSee('portal-sidebar', false)->assertSee('Trocar para Plataforma');
+        $r->assertSee('portal-sidebar', false)->assertSee('Trocar para Plataforma')
+            ->assertSee('css/api-paleta.css', false)->assertSee('css/layout-canonico.css', false)
+            ->assertSee('sidebar__panel', false)->assertSee('data-layout-header', false);
         $r->assertDontSee('data-sidebar-visao', false);
         if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
             if (! is_dir($dir)) {
@@ -112,6 +114,10 @@ it('as páginas do portal usam menu próprio e não autenticam a API com sessão
             $r = $this->actingAs($dono)->get('https://oficialdata.com.br'.$path)->assertOk();
             file_put_contents($dir.'/'.$arquivo.'.html', $r->getContent());
         }
+    }
+    $docs = $this->get('https://api.oficialdata.com.br/docs')->assertOk()->assertSee('css/api-paleta.css', false);
+    if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
+        file_put_contents($dir.'/documentacao.html', $docs->getContent());
     }
     $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
 });

@@ -7,6 +7,12 @@ tags: [plataforma, topbar, navegacao, novidades]
 
 # Topbar da área logada
 
+## Geometria compartilhada — 16/10/2026
+
+- [x] `/app` e API usam `x-layout.header` e os tokens de `public/css/layout-canonico.css`: mínimo de 64 px no desktop, controles de 44 px e faixa móvel em duas linhas com mínimo de 120 px. Avisos e conteúdo continuam aumentando a altura naturalmente. **Espaço API** passa a usar `x-icone-api` (terminal SVG de 20 px), preservando POST de troca e posição.
+
+Log 16/10/2026 — Componentes e medidas compartilhados com a API; [contrato e validação](api/area-isolada.md#casca-compartilhada-com-o-portal-api--16102026).
+
 ## Troca para o espaço API — 16/10/2026
 
 - [x] Botão **Espaço API** próprio no desktop, entre plano/cotas e os controles, separado dos ícones de notificações; troca por POST e preserva a visão profissional. No cabeçalho móvel foi removido a pedido do Felipe; acesso pelo menu lateral. [Contrato do portal](api/area-isolada.md).

@@ -7,6 +7,16 @@ tags: [api, area-logada, navegacao, especificacao]
 
 # Espaço da API — especificação aprovada e implementação
 
+## Casca compartilhada com o portal API — 16/10/2026
+
+- [x] `x-layout.header`, `x-sidebar.layout` e `x-sidebar.item` são compartilhados entre `/app` e o portal. O layout da sidebar aceita `brandHref` e `tagline`; destinos, gates e estado ativo vêm do menu de cada espaço. O portal mantém um inventário único de destinos em `api_portal/menu.blade.php` para a sidebar e Ctrl+K, com ícones SVG de 20 px.
+- [x] `partials/layout-canonico.blade.php` carrega `public/css/layout-canonico.css`: header/marca com mínimo de **64 px**, rail **64 px**, painel expandido **256 px**, drawer **min(320px, 88vw)**, controles **44 px** e header móvel em duas linhas com mínimo de **120 px**. Conteúdo e avisos podem ampliar a altura; a expansão sobrepõe a página sem alterar a pegada do rail. Breakpoint comum: **768 px**, rail somente com hover.
+- [x] `api_docs/partials/paleta.blade.php` carrega `public/css/api-paleta.css`, extraído da documentação sem alterar seus valores. O portal adapta `--p-*`, `--ui-*` e `--sb-cor-*` aos mesmos tokens semânticos. No escuro: fundo `#10161B`, superfície `#171F26`, seleção `#16302C`, ação `#57B7A4`, código `#0C181C`; no claro: ação `#0F6B5C`. Inter permanece na interface.
+- [x] O portal carrega `layout.js` para usar o mesmo drawer e rail. Escape, Tab/Shift+Tab, retorno de foco, `aria-expanded`, fechamento por overlay/link e troca de breakpoint compartilham o comportamento; o drawer fechado não participa do foco móvel. O portal continua sem interceptor SPA.
+- [x] **Espaço API** usa `x-icone-api`, SVG de terminal com caixa de 20 px e traço de 1,8 px. O botão permanece separado das notificações no desktop; o acesso móvel e o tablet de toque abaixo de 1024 px seguem pelo menu, preservando o espaço dos controles.
+
+Validação: 42 testes de portal/header (251 asserções), 80 cenários dos espaços + 8 referências da documentação e 8 modais com contraste ≥4,5:1; Chromium com HTML real de teste e rede interceptada em 1440/768/390/320 px, claro/escuro; verificação de overflow, cores calculadas, dimensões, foco, drawer, paleta Ctrl+K, modal de token e troca de tema. Evidências em `assets-privados/api-casca-canonica-20261016/`. A referência pública `/docs` já apresenta overflow de 29 px em 320 px: a comparação com o CSS anterior reproduz os mesmos 349 px de largura; a extração da paleta preserva esse comportamento. Em tablet de toque de 768 px, a casca termina em 768 px e a sidebar mede 256 px, mas links do mapa inicial da plataforma avançam até 804 px; o mapa não foi alterado nesta tarefa. Sem chamada paga.
+
 ## Estado e referência
 
 **Aprovada pelo Felipe e implementada em 16/10/2026, no subdomínio `api.oficialdata.com.br`.** O desenho de quatro

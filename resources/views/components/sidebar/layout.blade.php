@@ -1,7 +1,7 @@
 @once
 <link rel="stylesheet" href="{{ asset('css/sidebar.css') }}?v={{ filemtime(public_path('css/sidebar.css')) }}">
 @endonce
-@props(['visao' => null])
+@props(['visao' => null, 'brandHref' => null, 'tagline' => null])
 
 @php
     // A logo aponta para o painel, que é módulo `painel`. Num acesso sem esse módulo ela virava
@@ -9,7 +9,7 @@
     $__ctx = app()->bound(\App\Support\AccountContext::class)
         ? app(\App\Support\AccountContext::class)
         : null;
-    $__brandHref = $__ctx ? $__ctx->rotaInicial() : '/app/dashboard';
+    $__brandHref = $brandHref ?: ($__ctx ? $__ctx->rotaInicial() : '/app/dashboard');
 @endphp
 
 {{-- Sidebar retrátil (2026-08-15): no desktop a `<aside>` é só a PEGADA no fluxo (64px de rail).
@@ -22,6 +22,7 @@
             <x-brand-lockup
                 :href="url($__brandHref)"
                 size="sm"
+                :tagline="$tagline"
                 tone="brand"
                 mark-class="sidebar__brand-logo"
                 copy-class="sidebar__brand-copy"

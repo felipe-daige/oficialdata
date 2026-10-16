@@ -42,17 +42,18 @@
                 input.focus();
                 return;
             }
-            const nav = document.querySelector('.portal-sidebar .portal-nav');
-            if (matchMedia('(max-width: 800px)').matches) {
-                const details = document.querySelector('.portal-mobile-menu');
-                if (details) { details.open = true; details.querySelector('a')?.focus(); }
+            const nav = document.querySelector('.portal-sidebar .sidebar__nav');
+            if (matchMedia('(max-width: 767px)').matches) {
+                document.getElementById('sidebar-open-btn')?.click();
             } else { nav?.querySelector('a')?.focus(); }
         }
         if (event.key === 'Escape') {
             const palette = document.getElementById('portal-palette');
             if (palette?.open) { palette.close(); event.preventDefault(); return; }
-            const details = document.querySelector('.portal-mobile-menu[open]');
-            if (details) { details.open = false; details.querySelector('summary').focus(); }
+            if (document.querySelector('.sidebar--open')) {
+                window.closeSidebarDrawer?.();
+                document.getElementById('sidebar-open-btn')?.focus();
+            }
         }
     });
 })();

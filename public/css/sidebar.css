@@ -14,7 +14,7 @@
 .sidebar__section-title { font-size: 11px; line-height: 14px; padding-bottom: 0; letter-spacing: .06em; }
 @media (min-width: 768px) and (hover: hover) {
     html.sidebar-rail .sidebar:hover,
-    html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) { --sb-largura: 256px; }
+    html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) { --sb-largura: var(--app-sidebar-expanded, 256px); }
     html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__vision-toggle { width: 0; opacity: 0; pointer-events: none; }
     html.sidebar-rail .sidebar:not(:hover):not(.sidebar--teclado):not(.sidebar--conta) .sidebar__vision-control { gap: 0; }
 }

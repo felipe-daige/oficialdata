@@ -190,6 +190,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-10-16 — [x] [Casca compartilhada do portal](area-isolada.md#casca-compartilhada-com-o-portal-api--16102026): header/sidebar canônicos nos dois espaços, menu por rotas da API, ícone SVG de terminal e paleta verde da documentação em CSS único; drawer/rail pelo mesmo `layout.js`, com foco/Escape/breakpoint. 42 testes/251 asserções; Chromium em quatro larguras e dois temas, sem chamada paga.
+
 - 2026-10-16 — [x] [Portal API](area-isolada.md) aprovado e publicado na raiz de `api.oficialdata.com.br`, com sessão de uso único entre hosts, menu próprio, preferência por ator, visão geral, tokens/catálogo reutilizados, chamadas líquidas e saldo/extrato compartilhado. **Espaço API** separado dos ícones no desktop; sem botão no header móvel, com acesso pelo menu lateral. 54 testes/307 asserções direcionados aprovados; sem consulta paga, webhook ou envio ao José.
 
 - 2026-10-16 — [x] [Especificação/plano do espaço API](area-isolada.md) preparados, aguardando aprovação antes da interface. Exemplo automático trocado de CNDT para Visualização de Matrícula: 5 testes/25 asserções e Pint aprovados; arquivo/dependências alheios ainda não versionados, preservados fora deste commit. Suíte API: 266 passaram, 1 ignorado, 2 falhas de preço em `ConsultaApiTest` (CND Federal já conhecida; taxa ONR passou ao repetir isoladamente: 1 teste/1 asserção). Portfólio comercial sem commit preservado; aviso ao José preparado, sem envio.
