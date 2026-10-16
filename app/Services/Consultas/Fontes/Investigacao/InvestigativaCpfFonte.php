@@ -184,9 +184,8 @@ class InvestigativaCpfFonte extends FonteSkynetBase implements FonteComprovanteF
      * Os endereços conhecidos, na ordem que a origem devolveu.
      *
      * ⚠️ A origem não diz qual é o atual e **não** ordena por data — a primeira linha é a primeira,
-     * e nada além. Quem corta é o job (teto de 2): um dossiê com nove endereços viraria dezoito
-     * imagens pagas e um PDF que ninguém lê. Aqui devolvemos tudo e deixamos o corte com quem
-     * conhece o teto.
+     * e nada além. Desde 16/10/2026, comprovante e relatório incluem imagens de todos os
+     * endereços distintos, respeitando disponibilidade, precisão e orçamento do serviço de mapas.
      */
     public function enderecosComprovante(array $bloco): array
     {

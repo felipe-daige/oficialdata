@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Relatório investigativo completo](produtos/consulta-cnpj/README.md#relatório-investigativo-completo--16102026): comprovante privado incorporado, listas completas e imagens de todos os endereços distintos; arquivos antigos complementados na exportação, sem reconsulta ao bot.
+
 - [x] 2026-10-16 — [Titularidade pelo telefone](produtos/investigacao/README.md#titularidade-a-partir-do-telefone--16102026): atalho no quadro/pastas e resultado investigativo; comprovante com números formatados e lista integral validada no PDF.
 
 - [ ] 2026-10-16 — [Matrícula por localização](produtos/busca-matricula-localizacao.md): inventário completo do mapa ONR, paridade/arquitetura e protótipo para revisão Astra; implementar somente após o desenho e homologação do acesso, sem nova fonte liberada nesta etapa.

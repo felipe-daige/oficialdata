@@ -67,6 +67,10 @@
                 <div class="secao-body">
                     @include('reports.partials._score-detalhamento', ['detalhamento' => $d['score_detalhamento']])
                 </div>
+        @if(!empty($d['localizacoes_investigativas']))
+            @include('reports.consulta-evidencia._imagens', ['localizacoes' => $d['localizacoes_investigativas'], 'capturas' => []])
+        @endif
+
             </div>
         @endif
 

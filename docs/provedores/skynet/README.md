@@ -9,6 +9,13 @@ tags: [provedor, telegram, investigacao, dados-sensiveis]
 
 # Skynet — contrato observado
 
+## Comprovante no relatório e imagens completas — 16/10/2026
+
+- [x] Exportação do lote inclui o comprovante arquivado de `investigativa_cpf` com rótulo de base privada; não muda a regra dos demais sintéticos nem reescreve o original. Comprovante novo recebe imagens de todos os endereços distintos, sem o corte anterior em dois. Ausência de imagem é declarada e não remove o endereço.
+- [x] `comprovante_enderecos_ilustrados` registra no resultado os endereços com imagens dentro do comprovante. O relatório só usa essa cobertura se conseguiu incorporar as páginas do arquivo da própria conta; fotos faltantes são preparadas a partir dos endereços salvos. Não repete `/cpf3`; serviço de mapas mantém seus gates, precisão e orçamento.
+
+Log: 16/10/2026 — Exportação e comprovante validados com dados e imagens sintéticos; [registro local](smokes.md#relatório-investigativo-com-imagens--16102026).
+
 ## Telefones do comprovante — 16/10/2026
 
 - [x] `InvestigativaCpfFonte::fichasComprovante()` mantém todos os telefones retornados e os formata com `TelefoneBr::formatar`, incluindo DDD e forma atual do celular. A impressão atravessa páginas sem limitar a lista aos cinco registros iniciais da tela. Atalhos de titularidade na tela apenas preenchem o fluxo canônico de Consultas.

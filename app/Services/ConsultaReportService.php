@@ -121,6 +121,18 @@ class ConsultaReportService
 
         return \App\Support\PdfReport::render('reports.consulta-lote', $dados, 'portrait');
     }
+        $imagens = app(\App\Services\Mapas\ImagensLocalizacaoComprovante::class);
+        $dados['detalhes'] = $dados['detalhes']->map(function (array $detalhe) use ($imagens, $dados): array {
+            // O comprovante novo já contém as fotos. Complementar apenas o que o arquivo antigo
+            // não ilustra, evitando repetir páginas e comprar de novo as mesmas imagens.
+            $ilustrados = collect($dados['comprovantesAnexos'])
+                ->where('resultado_id', $detalhe['resultado_id'])->where('fonte', 'investigativa_cpf')
+                ->flatMap(fn (array $anexo) => $anexo['enderecos_ilustrados'] ?? [])->all();
+
+            return $detalhe + ['localizacoes_investigativas' => $imagens->paraEnderecos(
+                array_values(array_diff($detalhe['enderecos_investigativos'] ?? [], $ilustrados)),
+            )];
+        });
 
     /**
      * Detalhamento completo por CNPJ — TODOS os dados, descrições e links de comprovante
@@ -179,6 +191,7 @@ class ConsultaReportService
                 'participante_id' => $resultado->participante_id,
                 'cliente_id' => $resultado->cliente_id,
                 'is_cpf' => $ehCpf,
+                'resultado_id' => $resultado->id,
                 'documento' => $this->formatarDocumento($documento),
                 // `Cliente` guarda nome de PF em `nome`, não em `razao_social` (esse fica só pra
                 // PJ) — `Participante` não tem `nome`, então o encadeamento é seguro pros dois.
@@ -192,6 +205,9 @@ class ConsultaReportService
                 'error_message' => $resultado->publicErrorMessage(),
                 'consultado_em' => $resultado->consultado_em?->format('d/m/Y H:i'),
                 'resumo' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
+                'enderecos_investigativos' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
+                    && empty($dados['investigativa_cpf']['comprovante_excluido_em'])
+                    ? (array) ($dados['investigativa_cpf']['enderecos'] ?? []) : [],
                     ? $this->detalhePresenter->resumoTextual($resultado)
                     : null,
                 'blocos' => $resultado->status === ConsultaResultado::STATUS_SUCESSO

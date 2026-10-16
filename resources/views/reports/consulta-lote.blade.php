@@ -156,6 +156,9 @@
     .resultado-lista-item { padding: 6px 14px; border-bottom: 1px solid #e2e8f0; font-size:11pt; word-wrap: break-word; }
     .resultado-comprovante { padding: 10px 14px 0; page-break-inside: avoid; }
     .resultado-comprovante a { color: #1d4ed8; font-size:11pt; font-weight: bold; text-decoration: underline; }
+    .evidencia-subtitulo { font-size:10pt; font-weight:normal; margin-top:5px; color:#475569; word-wrap:break-word; }
+    .evidencia-imagem { margin-bottom:10px; page-break-inside:avoid; }
+    .evidencia-foto { display:block; max-width:100%; max-height:300px; margin:0 auto; border:1px solid #e5e7eb; }
 </style>
 @endpush
 

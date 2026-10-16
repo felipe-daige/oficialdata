@@ -64,3 +64,7 @@ Planos investigativos: descoberta `/cpf3` simulada com aviso de limite e ficha s
 ## Validação local — 16/10/2026
 
 Atalhos de titularidade em telefone solto/pasta e resultado investigativo, com deduplicação e número preenchido; PDF sintético com 36 números validado por `pdftotext`, inclusive após quebra de página. 41 testes/194 asserções aprovados. Nenhuma chamada ao bot, consulta paga ou consumo de plano; não constitui smoke externo. Amostra visual/PDF em `/tmp/titularidade-20261016/`.
+
+## Relatório investigativo com imagens — 16/10/2026
+
+Relatório incorpora o comprovante privado de `/cpf3`; comprovante novo ilustra todos os endereços distintos e o relatório complementa arquivos antigos. Testados seis endereços, indisponibilidade, exclusão, caminho alheio, arquivo ausente e reutilização sem nova busca de imagens. Amostras de relatório/comprovante em `assets-privados/relatorio-investigativo-20261016/`, com imagens explicitamente sintéticas. Nenhuma chamada ao bot, Maps ou provedor externo; não constitui smoke pago nem prova saúde atual da origem.

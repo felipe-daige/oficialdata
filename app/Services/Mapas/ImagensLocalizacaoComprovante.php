@@ -40,6 +40,32 @@ class ImagensLocalizacaoComprovante
 
     public function __construct(private readonly PreviaLocalizacao $previa) {}
 
+    /** Todos os endereços distintos; ausência de imagem fica explícita no PDF. */
+    public function paraEnderecos(array $enderecos): array
+    {
+        $saida = [];
+        foreach ($enderecos as $endereco) {
+            if (! is_array($endereco) && ! is_string($endereco)) {
+                continue;
+            }
+            $rotulo = is_string($endereco) ? trim($endereco) : EnderecoTexto::formatar($endereco);
+            if ($rotulo === '') {
+                continue;
+            }
+            $chave = EnderecoTexto::canonico($endereco) ?? mb_strtoupper($rotulo);
+            if (isset($saida[$chave])) {
+                continue;
+            }
+            $saida[$chave] = $this->para($endereco) ?? [
+                'endereco' => $rotulo,
+                'imagens' => [],
+                'aviso' => 'Imagem indisponível para este endereço nesta emissão. O endereço informado pela fonte foi preservado.',
+            ];
+        }
+
+        return array_values($saida);
+    }
+
     /**
      * Uma seção de localização, pronta para a blade, ou `null` quando não há o que mostrar.
      *

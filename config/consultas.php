@@ -33,11 +33,8 @@ return [
 
         // Teto de ENDEREÇOS que ganham satélite + fachada no comprovante.
         //
-        // 🔴 Dois, e o número é deliberado. A ficha investigativa de um CPF costuma trazer seis a
-        // nove endereços conhecidos; cada um custa duas imagens pagas e duas páginas de PDF. Nove
-        // pares de fotos não deixam a peça mais completa — deixam longa demais para ser lida e cara
-        // sem necessidade. A fonte devolve em ordem de relevância (`FonteComprovanteLocalizavel`) e
-        // quem escolheu a ordem decide o que sobrevive ao corte.
+        // A ficha investigativa de CPF é exceção desde 16/10/2026: todos os endereços distintos
+        // ganham seção, sem corte numérico, respeitando os gates e o orçamento de mapas.
         'max_localizacoes' => (int) env('CONSULTAS_COMPROVANTE_MAX_LOCALIZACOES', 2),
 
         // Origem que responde uma TELA e mais nada (CETESB, SIAM/MG): a página que ela devolveu é

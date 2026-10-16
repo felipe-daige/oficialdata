@@ -15,9 +15,11 @@ final class ComprovantesPdf
         foreach ($lote->resultados()->with(['participante', 'cliente'])->get() as $resultado) {
             $alvo = $resultado->participante ?? $resultado->cliente;
             $contexto = $alvo === null ? $resultado->alvoContexto() : [];
-            $identificacao = ($alvo?->razao_social ?: $alvo?->nome ?: ($contexto['nome'] ?? '')).' — '.($alvo?->documento ?: ($contexto['documento'] ?? ''));
+            $identificacao = ($alvo?->razao_social ?: $alvo?->nome ?: ($contexto['nome'] ?? '')).' — '
+                .\App\Support\Documento::formatar($alvo?->documento ?: ($contexto['documento'] ?? ''));
             $percorrer = function (array $dados, string $fonte = '') use (&$percorrer, &$anexos, &$vistos, $lote, $resultado, $identificacao): void {
-                if (! \App\Support\Reports\AnexosPdf::daOrigem($dados)) {
+                $investigativa = $fonte === 'investigativa_cpf' && empty($dados['comprovante_excluido_em']);
+                if (! \App\Support\Reports\AnexosPdf::daOrigem($dados) && ! $investigativa) {
                     return;
                 }
                 $path = $dados['comprovante_arquivo'] ?? null;
@@ -33,10 +35,16 @@ final class ComprovantesPdf
                     }
                     $anexos[] = [
                         'titulo' => config('consultas.fonte_nome.'.$fonte, $fonte ?: 'Comprovante'),
+                        'sintetico' => $investigativa || ! empty($dados['comprovante_sintetico']),
+                        'resultado_id' => $resultado->id,
+                        'fonte' => $fonte,
+                        'enderecos_ilustrados' => $investigativa && $paginas !== []
+                            ? (array) ($dados['comprovante_enderecos_ilustrados'] ?? []) : [],
                         'alvo' => $identificacao,
                         'url' => route('app.consulta.comprovante', ['resultado' => $resultado->id, 'fonte' => $fonte]),
                         'paginas' => $paginas,
-                        'aviso' => $paginas === [] ? 'Não foi possível incorporar este arquivo. Consulte o documento pelo link.' : null,
+                        'aviso' => $paginas === [] ? 'Não foi possível incorporar este arquivo. Consulte o documento pelo link.'
+                            : ($investigativa ? 'Comprovante da consulta gerado pela OficialData a partir de base privada; não é certidão oficial.' : null),
                     ];
                 } elseif (empty($path) && (! empty($dados['comprovante']) || ! empty($dados['comprovante_pendente']) || ! empty($dados['comprovante_indisponivel']))) {
                     $url = $dados['comprovante'] ?? null;

@@ -1,7 +1,7 @@
     @foreach($localizacoes as $local)
         @php $imagens = collect($local['imagens'] ?? [])->filter(); @endphp
-        @if($imagens->isNotEmpty())
-            <div class="secao">
+        @if($imagens->isNotEmpty() || !empty($local['aviso']))
+            <div class="secao" @if($imagens->isNotEmpty()) style="page-break-before:always;" @endif>
                 <div class="secao-header">
                     Localização do endereço informado
                     @if(trim((string) ($local['endereco'] ?? '')) !== '')
@@ -9,6 +9,9 @@
                     @endif
                 </div>
                 <div class="secao-body">
+                    @if(!empty($local['aviso']))
+                        <p class="muted" style="font-size:10pt;">{{ $local['aviso'] }}</p>
+                    @endif
                     @foreach($imagens as $img)
                         <div class="evidencia-imagem">
                             <div class="muted" style="font-size:7.5px; margin-bottom:2px;">

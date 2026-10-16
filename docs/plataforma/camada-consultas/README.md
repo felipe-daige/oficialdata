@@ -172,9 +172,12 @@ Registro/configuração não comprovam saúde externa ou homologação.
     Não é ilustração: é filtro de diligência — satélite de terreno baldio diz que o endereço
     envelheceu ANTES de o escritório pagar um oficial de justiça, e a fachada diz se é casa, prédio
     ou galpão, o que muda quem recebe a citação. A legenda é obrigatória e limita o que a imagem
-    afirma (como É o imóvel na data da captura, nunca que o alvo mora ali). Teto de 2 endereços por
-    peça, sob o mesmo orçamento de `ConsumoMapasService` que freia o canvas; teto batido, o
-    comprovante sai sem a seção — nunca sem o comprovante.
+    afirma (como É o imóvel na data da captura, nunca que o alvo mora ali). Teto configurado de 2
+    endereços, com exceção aprovada em 16/10/2026: `investigativa_cpf` inclui todos os endereços
+    distintos no comprovante e o relatório complementa imagens ausentes nos arquivos antigos.
+    Orçamento e precisão continuam em `ConsumoMapasService`/`PreviaLocalizacao`; imagem indisponível
+    não remove o endereço nem impede o comprovante. A cobertura registrada no resultado só evita
+    nova busca quando o arquivo correspondente foi efetivamente incorporado ao PDF.
 13. **Lote que não entrega NADA devolve tudo, seja qual for o motivo** (`FecharLoteService`). O
     estorno preciso por fonte só cobre a fonte que rodou e falhou — ele soma o que os JOBS gravaram
     no cache, e job que morre antes da primeira fonte não grava nada. A rede de segurança pergunta
@@ -236,6 +239,8 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
 
 ## Log de progresso
+
+- 2026-10-16 — `investigativa_cpf`: comprovante no relatório do lote, todos os endereços ilustrados e cobertura registrada para reaproveitamento; 53 testes/322 asserções, imagens sintéticas e nenhum acesso à origem na validação.
 
 - [x] 2026-10-16 — Alertas Telegram retentáveis no job próprio do canal, sem repetir e-mail;3 tentativas/backoff60–300s nos avisos de saúde, logs saneados,93 testes/464 asserções. Workers carregaram código após job corrente, sem mensagem externa de teste; [prova e limites](saude-fontes.md#retentativa-de-canal-sem-repetir-e-mail--16102026).
 

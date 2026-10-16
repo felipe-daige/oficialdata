@@ -788,11 +788,9 @@ class ProcessarConsultaJob implements ShouldQueue
     /**
      * Satélite e fachada dos endereços que o resultado trouxe, prontos para o PDF.
      *
-     * 🔴 **Teto de 2 endereços, e o corte é aqui e não na fonte.** A ficha investigativa de um CPF
-     * devolve com frequência seis a nove endereços conhecidos, e cada um custa duas imagens pagas
-     * mais duas páginas de PDF. Nove pares de fotos não deixam o documento mais completo: deixam
-     * o documento longo demais para ser lido e caro sem necessidade. A fonte devolve em ordem de
-     * relevância (`enderecosComprovante`), e quem escolheu a ordem decide o que sobrevive ao corte.
+     * A ficha investigativa inclui todos os endereços distintos, por decisão de 16/10/2026.
+     * As demais fontes mantêm o teto configurado; orçamento e precisão do mapa continuam no
+     * serviço compartilhado. Falta de imagem não apaga o endereço da ficha investigativa.
      *
      * ⚠️ Falha aqui NUNCA tira o comprovante de quem pagou — o serviço já degrada em `null` e o
      * documento sai sem a seção. É a mesma regra do print da tela da origem.
@@ -808,6 +806,9 @@ class ProcessarConsultaJob implements ShouldQueue
 
         $teto = max(1, (int) config('consultas.comprovantes.max_localizacoes', 2));
         $servico = app(\App\Services\Mapas\ImagensLocalizacaoComprovante::class);
+        if ($fonte instanceof \App\Services\Consultas\Fontes\Investigacao\InvestigativaCpfFonte) {
+            return $servico->paraEnderecos($fonte->enderecosComprovante($bloco));
+        }
         $saida = [];
 
         foreach ($fonte->enderecosComprovante($bloco) as $endereco) {
@@ -1147,6 +1148,7 @@ class ProcessarConsultaJob implements ShouldQueue
                         $dados[$fonte->chave()]['origem_paginas'] = $procedencia;
                     }
 
+                    $localizacoes = $this->localizacoesDoComprovante($fonte, $bloco);
                     $arquivo = $comprovanteArquivador->arquivarEvidenciaNadaConsta(
                         $this->userId,
                         $fonte->chave(),
@@ -1163,12 +1165,19 @@ class ProcessarConsultaJob implements ShouldQueue
                             'fichas' => $fonte instanceof \App\Services\Consultas\Contracts\FonteComprovanteFicha
                                 ? $fonte->fichasComprovante($bloco)
                                 : [],
-                            'localizacoes' => $this->localizacoesDoComprovante($fonte, $bloco),
+                            'localizacoes' => $localizacoes,
                         ],
                     );
 
                     if ($arquivo !== null) {
                         $dados[$fonte->chave()]['comprovante_sintetico'] = true;
+
+                        if ($fonte instanceof \App\Services\Consultas\Fontes\Investigacao\InvestigativaCpfFonte) {
+                            $dados[$fonte->chave()]['comprovante_enderecos_ilustrados'] = array_values(array_column(
+                                array_filter($localizacoes, fn (array $local) => ! empty($local['imagens'])),
+                                'endereco',
+                            ));
+                        }
 
                         // O print da tela vai POR FORA, como o comprovante oficial do ONR: subir o
                         // chromium leva segundos e prenderia o worker com o cliente parado na tela.

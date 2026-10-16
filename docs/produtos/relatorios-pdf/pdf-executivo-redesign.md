@@ -7,6 +7,12 @@ tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 
 # Redesign do PDF executivo (padrão compartilhado) — 2026-06-23
 
+## Relatório de contatos, endereços e parentes — 16/10/2026
+
+- [x] Comprovante privado da consulta incorporado ao relatório do lote; identificado como OficialData/base privada. Quantidades e listas completas no corpo; imagens de todos os endereços distintos no comprovante novo e complemento no relatório para arquivos anteriores. Uma localização ilustrada começa em nova página para manter endereço e fotos juntos; datas e ressalvas preservadas. Imagem indisponível gera aviso, sem excluir endereço. Sem alteração da interface web; PDF permanece claro independentemente do tema.
+
+Log: 16/10/2026 — 53 testes/322 asserções aprovados; PDFs sintéticos de relatório e comprovante revisados, incluindo último endereço e anexos. Sem chamadas externas ou substituição de originais. Contrato em [Consulta CNPJ](../consulta-cnpj/README.md#relatório-investigativo-completo--16102026).
+
 ## Pesquisa Prévia de imóveis — 16/10/2026
 
 - [x] Rodapé próprio em três colunas: marca/site, código do documento e paginação, com régua navy/dourada igual ao cabeçalho. Seção opcional `rodape_conteudo` preserva o rodapé padrão e seu callback de numeração nas demais views. Conteúdo, código de conferência e paginação mantidos; seis amostras locais renderizadas e duas páginas reais revisadas, sem sobreposição. PDF permanece claro independentemente do tema.

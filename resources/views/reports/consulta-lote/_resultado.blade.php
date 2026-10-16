@@ -4,7 +4,7 @@
     // Fonte de DADO não tem selo de certidão: o desfecho dela é o "Status da consulta" que o
     // presenter já traduz. Sem isto a JUCESP abria cada alvo com "Resultado não informado"
     // sobre empresas encontradas (lote 755, 2026-09-24).
-    $statusConsulta = collect($bloco['itens'] ?? [])->firstWhere('label', 'Status da consulta')['valor'] ?? null;
+    $statusConsulta = collect($bloco['itens'] ?? [])->first(fn ($item) => in_array($item['label'] ?? '', ['Status da consulta', 'Situação da busca'], true))['valor'] ?? null;
     $rotuloResultado = $bloco['badge']['label'] ?? $statusConsulta ?? 'Resultado não informado';
     // Campos curtos lado a lado; textos extensos fluem fora de células indivisíveis do dompdf.
     $gruposCampos = [];
@@ -41,6 +41,15 @@
     @endif
 
     @if(!empty($bloco['ressalvas_leitura']))
+    @if(($bloco['chave'] ?? '') === 'investigativa_cpf')
+        <div class="resultado-nota">
+            <strong>Dados retornados pela busca</strong><br>
+            @foreach(($bloco['listas'] ?? []) as $lista)
+                {{ $lista['titulo'] }}: {{ count($lista['linhas'] ?? []) }}{{ $loop->last ? '.' : ' · ' }}
+            @endforeach
+        </div>
+    @endif
+
         <div class="resultado-ressalva">
             <div class="resultado-legenda">Como ler esta certidão</div>
             @foreach($bloco['ressalvas_leitura'] as $ressalva)

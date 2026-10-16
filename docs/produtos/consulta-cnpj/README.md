@@ -7,6 +7,13 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Relatório investigativo completo — 16/10/2026
+
+- [x] PDF de **Contatos, endereços e parentes pelo CPF** incorpora o comprovante arquivado dessa consulta, identificado como comprovante OficialData de base privada, sem apresentá-lo como certidão oficial. O resumo mostra quantidades de endereços, telefones, e-mails e parentes; listas continuam por extenso.
+- [x] Todos os endereços distintos entram nas imagens do comprovante novo. Ao exportar resultado antigo, o relatório complementa as imagens que o comprovante incorporado ainda não registra. Endereço sem imagem permanece com aviso; disponibilidade, precisão e orçamento de mapas continuam valendo. Fotos já presentes no comprovante incorporado não são baixadas nem impressas outra vez. Arquivos originais não são regravados.
+
+Log: 16/10/2026 — Testes de relatório, comprovante, isolamento de conta, documento excluído, lista com seis endereços, indisponibilidade e reutilização de imagens; amostra PDF sintética revisada. Nenhuma reconsulta ao bot ou chamada externa de mapas na validação. Evidências em `assets-privados/relatorio-investigativo-20261016/`.
+
 ## Titularidade e telefones no comprovante — 16/10/2026
 
 - [x] Resultado de **Contatos, endereços e parentes pelo CPF** oferece **Buscar titularidade** em cada telefone único, inclusive nas linhas recolhidas depois da quinta. A fonte e o número seguem preenchidos para revisão e confirmação. PDF do comprovante imprime os números por extenso com DDD, preservando a lista completa entre páginas; arquivos já arquivados não são regravados.
@@ -48,7 +55,7 @@ Log: 11/10/2026 — Ajuste visual pedido para avaliação: linhas desktop de 73 
 
 - [x] 2026-10-08 — Entrada por matrícula pergunta se deseja cotar visualização ou certidão de inteiro teor antes de selecionar a fonte; nenhum serviço pré-selecionado. Validado em Chromium com preview e dados sintéticos, desktop/celular (1440/390/320 px), claro/escuro, escolha das duas fontes, cancelamento e matrícula vazia; sem chamada externa.
 
-- [x] 2026-10-08 — Todos os relatórios e dossiês apresentam apenas documentos da origem: `comprovante_sintetico` exclui anexos e links de PDFs OficialData, inclusive nada consta e fontes próprias sem documento oficial. Certidões oficiais obtidas por integração própria permanecem. Requisições/HTTP/bytes/SHA-256 removidos do template de evidência; coleta interna preservada.
+- [x] 2026-10-08 — Regra geral de relatórios/dossiês: `comprovante_sintetico` exclui anexos e links de PDFs OficialData; certidões oficiais obtidas por integração própria permanecem. **Exceção aprovada em 16/10:** relatório do lote incorpora o comprovante da `investigativa_cpf`, identificado como base privada. Requisições/HTTP/bytes/SHA-256 não saem no template de evidência; coleta interna preservada.
 
 
 - [x] 2026-10-08 — Etapa Alvos em `/consultas`; endereço antigo redireciona com parâmetros. Etapa Fontes sem alvo válido e remoção do último alvo retornam à etapa 1; SPA e permissões da conta preservadas. Build Vite, sintaxe JS e Pint aprovados; 64 testes aprovados entre a rodada principal e os casos específicos de redirect/seleção vazia. Revisão visual no navegador em desktop/celular e claro/escuro não realizada nesta sessão.
@@ -117,9 +124,9 @@ Regularidade fiscal de pessoa jurídica. Estado medido em **2026-08-15**.
 
 - [x] 2026-09-28 — Tipo de entrada substitui o campo principal; associação CPF/CNPJ fica recolhida nos modos imóvel, telefone e placa.
 
-A exportação PDF, desde 2026-10-08, inclui somente documentos da origem; comprovantes
-sintéticos OficialData e seus links não aparecem nos anexos. Certidões oficiais obtidas
-por integração própria permanecem.
+A exportação PDF inclui documentos da origem e, desde 16/10/2026, o comprovante privado da
+`investigativa_cpf`, com identificação explícita da OficialData e natureza de descoberta.
+Os demais comprovantes sintéticos continuam fora dos anexos; documentos excluídos não voltam.
 
 ## Resultado da consulta — interface (2026-09-07)
 
