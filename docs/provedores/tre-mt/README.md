@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-10-07
+status: em-andamento
+atualizado: 2026-10-16
 owner: OficialData
 tags: [judicial, tribunal, tre-mt]
 ---
@@ -13,7 +13,30 @@ Ramo: **Eleitoral**. Recorte territorial para organizar o trabalho: **MT**.
 
 ## Onde retomar
 
-Nenhuma fonte específica deste tribunal foi identificada no recorte do registry inspecionado. Isso não prova ausência de software, acervo ou acesso público. Próximo passo: Fase 1, identificar sistemas e certidões antes de implementar.
+**S5 da frente Mato Grosso — sondagem de 2026-10-16 (1 captcha pago autorizado, < R$ 0,01).** Sem fonte
+implementada. Próximo passo: spec do S5 sobre a Consulta Unificada do TSE, com a decisão de custo
+abaixo (hCaptcha por busca).
+
+- A consulta pública do PJe eleitoral de TODOS os TREs (`pje1g-mt.tse.jus.br`, `pje.tre-mt.jus.br`,
+  `pje.tse.jus.br`) redireciona para a **Consulta Pública Unificada** `https://consultaunificadapje.tse.jus.br/`
+  (Angular, v1.2.18.40): TSE, TREs e cartórios eleitorais numa busca só.
+- **Duas barreiras.** (1) Borda F5 (TSPD) com captcha de IMAGEM (6 caracteres) antes da página — vale
+  até para Chrome headless; resolvido 1× pelo 2Captcha (`resolverImagem`, acertou). Cookies
+  `TSf273801c029` (~1 h), `TSf273801c073` (~1,5 min), `TSf273801c077`/`TS01683a6d`/`sticky` (sessão).
+  Fora do navegador a borda derruba a conexão (curl → HTTP 000). (2) Dentro da aplicação, **hCaptcha
+  invisível** por busca (`captcha-habilitado` = true para rede externa; sitekey
+  `1a9c24e2-4634-4a40-b0ca-e0ee20a0ebdc`), enviado no header `captchaResponse`.
+- **API:** `POST /consulta-publica-unificada/processo/{qtd}/{inicio}` (multipart) — **pagina** — com
+  `numeroProcesso`, `partes.cpfCnpjParte`, `partes.nomeParte`, `partes.advogados.numeroOAB` (+ tipo e
+  UF), `ufOrigem`, `origem` (município), `orgao`, `anoEleicao`, `codigoClasseJudicial`, período de
+  autuação, `filtrarPorNovoProcesso=true`. Ficha/documentos: `/processo/` (por número),
+  `/processoDocumentosPaginados/`, `/remessa/`. Listas auxiliares sem captcha (`/classes`, `/orgaos`,
+  `/ufsOrigens`, `/origens`, `/anosEleicoes`).
+- **DataJud não serve para alerta:** índice `api_publica_tre-mt` com 106.372 processos, última carga
+  em 13/09/2026 (33 dias de atraso em 16/10) — regra do projeto: DataJud nunca alerta.
+- Custo estimado por busca: hCaptcha (~R$ 0,02 no 2Captcha) + captcha de imagem da borda por sessão
+  (~R$ 0,005). Falta provar: busca com token de hCaptcha resolvido fora do navegador (o siteverify
+  pode recusar o egresso, como na Receita) e a duração real da passagem pela borda.
 
 ## Documentos neste diretório
 
@@ -34,4 +57,5 @@ Nenhuma fonte específica deste tribunal foi identificada no recorte do registry
 
 ## Log
 
+- 2026-10-16 — S5: sondagem da Consulta Unificada do TSE (F5 + hCaptcha, API paginada mapeada); DataJud do TRE-MT 33 dias atrasado.
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
