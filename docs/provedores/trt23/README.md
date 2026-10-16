@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-16
 owner: OficialData
 tags: [judicial, tribunal, trt23]
 ---
@@ -15,6 +15,13 @@ Ramo: **Trabalhista**. Recorte territorial para organizar o trabalho: **MT**.
 
 ## Onde retomar
 
+**Frente MT — S3 (2026-10-16): processos por número (PJe).** A `pje-consulta-api` do TRT23 está
+atrás do Anubis; o passaporte é renovado sozinho pelo `pje:anubis-renovar` ([contrato](pje-consulta-anubis.md)).
+Prova técnica feita (R$ 0). As duas fontes `trt23_pje_consulta_api_*` seguem em
+`fontes_em_manutencao` até a ficha real (1º e 2º grau, captcha pago com OK) e uma varredura de
+monitoramento. Busca por CPF/CNPJ/OAB não existe sem login de advogado (`consultaterceiros`):
+descoberta segue por DJEN e CEAT. CEAT do TRT23 sem Anubis, já direta.
+
 Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledger por operação antes de ampliar; disponibilidade não comprova todos os acervos.
 
 ## Documentos neste diretório
@@ -24,6 +31,7 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 
 ## Contratos, provas e contexto
 
+- [PJe consulta atrás do Anubis](pje-consulta-anubis.md): desafio, prova, passaporte, renovação e runbook.
 - [Contrato compartilhado PJe/TRTs e medições históricas](../../produtos/monitoramento-processos/proxy-residencial-e-os-24-trts.md).
 - [Inventário documental completo](../tribunais/referencias.md): specs, produto, sistemas e memórias anteriores.
 
@@ -37,3 +45,4 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- 2026-10-16 — S3: Anubis na `pje-consulta-api` medido e resolvido; passaporte renovado pela agenda (prova técnica R$ 0); fontes ainda em manutenção até a ficha real.

@@ -22,3 +22,20 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-10-16 — Anubis na `pje-consulta-api`: spike autorizado
+
+Desafio `fast`/dificuldade 8 resolvido por binário C em 330 s (2 threads); `pass-challenge` → `302`
+com `techaro.lol-anubis-auth-347ddb4a` (JWT, 7 dias, preso a IP + UA); `dadosbasicos` do
+0000011-88.2026.5.23.0022 voltou JSON (`id 625401`, `ATSum`). Ficha completa NÃO puxada (captcha de
+imagem). Custo de origem/solver R$ 0. Comparação com DataJud no mesmo processo em
+[contrato](pje-consulta-anubis.md#por-que-não-o-datajud).
+
+## 2026-10-16 — prova técnica do renovador (produção)
+
+Primeira renovação pela agenda (`pje:anubis-renovar`, scheduler, 04:30 SP): 10,77 s, passaporte até
+2026-10-23 04:30. Do `app-1`, com o passaporte gravado e os cabeçalhos do provider, `dadosbasicos`
+devolveu JSON. Achado: sem `Accept-Language` o mesmo cookie recebe o desafio — a `restriction` inclui
+esse cabeçalho (corrigido em `bfc064f3`). Custo R$ 0. Fontes seguem em `fontes_em_manutencao` até a
+ficha real paga e a varredura.
+
