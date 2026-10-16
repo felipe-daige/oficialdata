@@ -313,7 +313,7 @@
                                     <p class="text-sm text-gray-500">vence {{ $recargaAtual->cartao_validade }}</p>
                                 @endif
                             @else
-                                <p class="mt-1 text-base text-gray-900">Cartão registrado no Mercado Pago</p>
+                                <p class="mt-1 text-base text-gray-900">Cartão registrado no {{ $recargaAtual->noAsaas() ? 'Asaas' : 'Mercado Pago' }}</p>
                             @endif
                             <button type="button" id="recarga-trocar-cartao" data-valor="{{ (float) $recargaAtual->valor }}"
                                     class="mt-3 px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Trocar cartão</button>
@@ -337,6 +337,14 @@
                     @include('autenticado.saldo.partials.recarga-saldo-form')
                 @else
                     <p class="text-sm text-gray-700">A recarga automática está indisponível no momento.</p>
+                @endif
+                {{-- Asaas: a 1ª recarga (ativar ou trocar o cartão) é paga na página do Asaas, em outra
+                     aba; `recarga.js` mostra aqui o link e acompanha o pagamento. --}}
+                @if(\App\Support\Pagamentos\GatewayRecebimento::recargaAsaas())
+                    <div id="recarga-asaas-aviso" class="hidden mt-4 rounded border border-gray-200 px-3 py-3 text-sm text-gray-700" role="status" aria-live="polite">
+                        <p id="recarga-asaas-texto"></p>
+                        <a id="recarga-asaas-link" href="#" target="_blank" rel="noopener" class="hidden mt-2 inline-block font-semibold underline" style="color: {{ $corAcao }}">Abrir a página de pagamento</a>
+                    </div>
                 @endif
             </div>
         </div>
@@ -537,6 +545,7 @@
     window.__RECARGA_CANCELAR_URL = @json(route('app.recarga.cancelar'));
     window.__RECARGA_CARTAO_URL = @json(route('app.recarga.cartao.trocar'), JSON_UNESCAPED_SLASHES);
     window.__RECARGA_VALORES_URL = @json(route('app.recarga.valores'), JSON_UNESCAPED_SLASHES);
+    window.__RECARGA_ASAAS = @json(\App\Support\Pagamentos\GatewayRecebimento::recargaAsaas());
     window.__CSRF = @json(csrf_token());
 </script>
 <script src="{{ asset('js/recarga.js') }}?v={{ filemtime(public_path('js/recarga.js')) }}"></script>

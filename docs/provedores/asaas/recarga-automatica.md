@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-16
 owner: Felipe
 tags: [provedores, asaas, pagamentos, recarga, cartao]
@@ -28,6 +28,58 @@ saldo cair abaixo do limite (agora pausa + e-mail, commit `3e39aba1`).
 
 Endpoint: `POST /v3/creditCard/tokenizeCreditCard` (devolve `creditCardToken`, vinculado ao customer).
 O token "substitui `creditCard` + `creditCardHolderInfo` nas operações que suportam tokenização".
+
+## Medido no sandbox (2026-10-16, R$ 0 — linhas em [`smokes.md`](smokes.md))
+
+- Cobrança AVULSA paga no cartão guarda o token: `GET /v3/payments/{id}` devolve
+  `creditCard {creditCardNumber, creditCardBrand, creditCardToken}` (provado com `payWithCreditCard`).
+- Cobrar com o token: `POST /v3/payments` `CREDIT_CARD` + `customer` + `creditCardToken`, **sem CVV,
+  sem `creditCardHolderInfo`, sem `remoteIp`** → `CONFIRMED` na própria resposta (~1,4 s).
+- Token de outro customer ou inexistente → `400 invalid_creditCard` "CreditCardToken … não encontrado".
+- 🔴 **Não provado: pagar pela PÁGINA da fatura devolve o token.** Por robô a página não paga: o
+  reCAPTCHA Enterprise dá nota baixa, o servidor responde `recaptchaV2Enabled: true` + "erro
+  desconhecido", e o checkbox v2 nem aparece (headless, Chrome honesto + Xvfb, IP do servidor e ISP).
+  Fecha na prova paga real (abaixo). Se lá o token não vier, a ativação falha **fechada**: o saldo
+  entra, a recarga não liga e a tela diz por quê (`recarga.ativada = false`).
+- Em produção a tokenização depende de liberação do gerente — inclusive, provavelmente, o token
+  devolvido na cobrança. Sem ela a ativação falha fechada do mesmo jeito.
+
+## Implementado (2026-10-16) — desligado até a liberação
+
+Chave: `comercial_parametros.gateway_recarga` (`mercadopago` padrão | `asaas`), grupo externo,
+`GatewayRecebimento::recargaAsaas()`. Decide só a ATIVAÇÃO nova; cada linha cobra pelo próprio
+`recarga_automaticas.gateway`.
+
+- **Ativar** (`POST /app/recarga-automatica/saldo`, sem `token`; `documento` se faltar CPF/CNPJ) →
+  `AtivarRecargaAsaas`: valida em `RegraRecargaSaldo`, cria o depósito `tipo = recarga_ativacao`
+  com a regra em `payload.recarga` e a cobrança `CREDIT_CARD` (`externalReference` `deposito:{id}`),
+  devolve `invoice_url` + `status_url`. **Nada muda na recarga até pagar** (fatura abandonada não
+  desliga a do MP).
+- **Webhook/conciliação** → `ProcessarDepositoAsaas` credita como depósito e chama
+  `AplicarRecargaAsaas`: com `CREDIT_CARD` + token, `updateOrCreate` da recarga (`gateway = asaas`,
+  token, customer, bandeira/final; validade o Asaas não dá) e, depois do commit, apaga o cartão do
+  vault do MP (e cancela preapproval antigo). Sem token: só o saldo, `payload.recarga_ativada = false`.
+- **Cobrar** → `ProcessarAutoTopUpJob` escolhe pelo `gateway` da linha → `CobrarAutoTopUpAsaas`:
+  `POST /v3/payments` com o token; a resposta já é aplicada pelo mesmo `ProcessarDepositoAsaas`
+  (o webhook depois não credita de novo). Recusa (`400`) ou falha de rede → linha `rejected` sem id,
+  o job pausa (`inadimplente`), solta a trava e avisa. Se a falha foi só de rede e a cobrança passou,
+  o webhook acha pelo `externalReference` e credita (e reativa). Em análise (`AWAITING_RISK_ANALYSIS`)
+  a trava fica até o webhook; vencida/removida = pausa + e-mail.
+- **Trocar cartão** = nova 1ª recarga com a regra atual (cobra o valor da recarga). **Desligar** =
+  esquece o token (o Asaas não tem endpoint para apagá-lo).
+- **Tela**: aviso "A 1ª recarga é paga agora…", campo de CPF/CNPJ quando falta, link "Abrir a página
+  de pagamento" (clicado pelo usuário, sem pop-up) e polling; paga sem crédito, avisa que não ligou.
+  Conferida claro/escuro, 1280/390, por render interno com o parâmetro sobreposto no processo.
+- Testes: `tests/Feature/Asaas/RecargaAutomaticaAsaasTest.php` (15, `pest -c tests/phpunit-asaas.xml`).
+
+### Para ligar (nesta ordem)
+
+1. Dono: liberação da tokenização em produção com o gerente (pedido de 16/10).
+2. Gravar `gateway_recarga = asaas` (sem deploy; workers já carregam o job novo desde 16/10).
+3. Prova paga: o dono ativa com o próprio cartão e valor mínimo (admin: piso R$ 1) e paga a fatura.
+   Conferir no banco `asaas_card_token` preenchido; depois forçar uma recarga (saldo abaixo do
+   limite) e ver a cobrança pelo token `CONFIRMED`. Se o token não vier, voltar o parâmetro.
+4. Só então o José (user 628): a recarga dele no MP segue como está até ele ativar no Asaas.
 
 ## Desenho proposto (sem tocar em número de cartão)
 
@@ -73,8 +125,10 @@ PCI). Em vez disso:
 
 ## Pendente
 
-- [ ] Provar no sandbox que o cartão pago na fatura avulsa devolve `creditCardToken`.
-- [ ] Implementar ativação, cobrança e recusa no Asaas; testes.
+- [x] Sandbox: avulsa paga no cartão devolve `creditCardToken`; cobrança pelo token sem CVV
+  `CONFIRMED` (pela API — a PÁGINA da fatura não paga por robô, ver § Medido).
+- [x] Ativação, cobrança e recusa no Asaas, desligadas em `gateway_recarga`; 15 testes.
+- [ ] Prova pela página da fatura (vai junto da prova paga real).
 - [ ] Dono: cadastro aprovado/documentos no painel; pedir a liberação em produção.
 - [ ] Prova paga real (cartão do dono, valor mínimo) antes de liberar para o José.
 - [ ] Decidir o que fazer com a recarga MP do José até lá (pausar sem apagar, ou deixar).

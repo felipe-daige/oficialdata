@@ -33,6 +33,10 @@ final class RespostaPagamento
             'saldo_adicionado_reais' => round($payment->creditos, 2),
             'valor' => $payment->valor,
             'invoice_url' => $asaas && ! $liberado ? data_get($payment->payload, 'cobranca.invoiceUrl') : null,
+            // 1ª recarga automática no Asaas: paga sem cartão de crédito, o saldo entra e a recarga não liga.
+            'recarga' => $payment->tipo === 'recarga_ativacao'
+                ? ['ativada' => data_get($payment->payload, 'recarga_ativada')]
+                : null,
             'point_of_interaction' => $liberado ? null : [
                 'transaction_data' => $asaas ? [
                     'qr_code' => data_get($payment->payload, 'pix.payload'),

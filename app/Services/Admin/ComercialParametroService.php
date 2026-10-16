@@ -66,6 +66,18 @@ class ComercialParametroService
             'dica' => 'Por onde saem assinatura e depósito avulso. Ver docs/produtos/payments.md.',
         ],
 
+        // Gateway da recarga automática por saldo (2026-10-16). Separado do recebimento: no Asaas a
+        // recarga cobra pelo `creditCardToken`, e a tokenização em produção depende de liberação do
+        // gerente. Só decide a ATIVAÇÃO nova; cada recarga ligada cobra pelo `gateway` da própria linha.
+        'gateway_recarga' => [
+            'rotulo' => 'Gateway da recarga automática',
+            'tipo' => 'string',
+            'default' => 'mercadopago',
+            'opcoes' => ['mercadopago' => 'Mercado Pago', 'asaas' => 'Asaas'],
+            'grupo' => self::GRUPO_EXTERNO,
+            'dica' => 'Onde o cliente registra o cartão da recarga. Ver docs/provedores/asaas/recarga-automatica.md.',
+        ],
+
         'minimum_deposit' => [
             'rotulo' => 'Depósito mínimo (R$)',
             'tipo' => 'float',

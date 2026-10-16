@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Actions\Asaas\CobrarAutoTopUpAsaas;
 use App\Actions\MercadoPago\CobrarAutoTopUp;
 use App\Mail\RecargaAutomaticaPausada;
 use App\Models\MercadoPagoPayment;
@@ -32,7 +33,7 @@ class ProcessarAutoTopUpJob implements ShouldQueue
 
     public function __construct(public int $userId) {}
 
-    public function handle(CobrarAutoTopUp $cobrar = new CobrarAutoTopUp): void
+    public function handle(CobrarAutoTopUp $cobrar = new CobrarAutoTopUp, ?CobrarAutoTopUpAsaas $cobrarAsaas = null): void
     {
         $emailPausado = null;
 
@@ -80,9 +81,12 @@ class ProcessarAutoTopUpJob implements ShouldQueue
         }
 
         if ($recarga !== null) {
-            $payment = $cobrar->execute($recarga);
+            // Cada recarga cobra pelo gateway onde o cartão dela foi registrado.
+            $payment = $recarga->noAsaas()
+                ? ($cobrarAsaas ?? new CobrarAutoTopUpAsaas)->execute($recarga)
+                : $cobrar->execute($recarga);
 
-            // Recusa IMEDIATA (o MP nem criou o pagamento, ex.: "security_code_id can't be null"):
+            // Recusa IMEDIATA (o gateway nem criou o pagamento, ex.: "security_code_id can't be null"):
             // não há webhook a caminho para soltar a trava, e a recarga ficava presa em
             // `cobranca_em_andamento` para sempre, sem pausar nem avisar. Faz aqui o que o webhook
             // faria numa recusa.

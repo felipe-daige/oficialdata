@@ -96,9 +96,24 @@ return new class extends Migration
                 $table->string('cartao_bandeira', 40)->nullable(); // ex.: Visa, Master
                 $table->string('cartao_final', 4)->nullable();     // últimos 4 dígitos
                 $table->string('cartao_validade', 5)->nullable();  // MM/AA
+                // Recarga por saldo no Asaas (2026-10-16): o cartão vem da 1ª recarga paga na fatura
+                // (`creditCardToken`, preso ao customer). `gateway` diz quem cobra as seguintes.
+                $table->string('gateway', 20)->default('mercadopago'); // mercadopago | asaas
+                $table->string('asaas_customer_id')->nullable();
+                $table->string('asaas_card_token')->nullable();
                 $table->boolean('cobranca_em_andamento')->default(false); // guarda de cobrança em voo
                 $table->timestamp('ultima_tentativa_em')->nullable();     // cooldown + teto diário
                 $table->timestamps();
+            });
+        }
+
+        // Colunas do Asaas na tabela que já existia (idempotente, 2026-10-16; em prod foi ALTER manual).
+        if (Schema::hasTable('recarga_automaticas')
+            && ! Schema::hasColumn('recarga_automaticas', 'asaas_card_token')) {
+            Schema::table('recarga_automaticas', function (Blueprint $table) {
+                $table->string('gateway', 20)->default('mercadopago');
+                $table->string('asaas_customer_id')->nullable();
+                $table->string('asaas_card_token')->nullable();
             });
         }
     }

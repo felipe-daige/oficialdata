@@ -4,6 +4,7 @@ namespace App\Actions\Asaas;
 
 use App\Models\MercadoPagoPayment;
 use App\Notifications\CompraConfirmadaNotification;
+use App\Notifications\RecargaAutomaticaConfirmadaNotification;
 use App\Services\Pagamentos\EstornoCompra;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,7 @@ class ProcessarDepositoAsaas
     public function __construct(
         private SaldoService $saldo = new SaldoService,
         private ?EstornoCompra $estornos = null,
+        private AplicarRecargaAsaas $recarga = new AplicarRecargaAsaas,
     ) {
         $this->estornos ??= new EstornoCompra($this->saldo);
     }
@@ -36,13 +38,15 @@ class ProcessarDepositoAsaas
         $status = ProcessarCobrancaAsaas::status($cobranca);
         $recibo = false;
         $estorno = null;
+        $acoesRecarga = [];
 
-        $payment = DB::transaction(function () use ($cobranca, $cobrancaId, $status, &$recibo, &$estorno) {
+        $payment = DB::transaction(function () use ($cobranca, $cobrancaId, $status, &$recibo, &$estorno, &$acoesRecarga) {
             $payment = $this->localizar($cobrancaId, $cobranca['externalReference'] ?? null);
             if ($payment === null) {
                 return null;
             }
 
+            $statusAnterior = $payment->status;
             $payload = (array) $payment->payload;
             $payload['cobranca'] = $cobranca; // o QR Pix gerado no checkout fica
 
@@ -68,6 +72,9 @@ class ProcessarDepositoAsaas
 
             $estorno = $this->estornos->ate($payment, $this->alvoEstorno($payment, $cobranca, $status), $status);
 
+            // Recarga automática: liga com o token da 1ª recarga, ou solta/pausa a cobrança pelo token.
+            $acoesRecarga = $this->recarga->aplicar($payment, $cobranca, $status, $statusAnterior, $recibo);
+
             $payment->save();
 
             return $payment;
@@ -81,9 +88,13 @@ class ProcessarDepositoAsaas
             $this->estornos->avisarAdmins($payment, $estorno);
         }
 
+        $this->recarga->depoisDoCommit($acoesRecarga);
+
         if ($recibo && $avisar && $payment->user !== null) {
             $forma = ['pix' => 'Pix', 'boleto' => 'Boleto', 'credit_card' => 'Cartão', 'debit_card' => 'Cartão de débito'][$payment->payment_method] ?? 'Asaas';
-            $payment->user->notify(new CompraConfirmadaNotification((string) $payment->pacote, (float) $payment->valor, $cobrancaId, $forma));
+            $payment->user->notify($payment->tipo === AplicarRecargaAsaas::TIPO_COBRANCA
+                ? new RecargaAutomaticaConfirmadaNotification((string) $payment->pacote, (float) $payment->valor, $cobrancaId)
+                : new CompraConfirmadaNotification((string) $payment->pacote, (float) $payment->valor, $cobrancaId, $forma));
         }
 
         return $payment;
@@ -95,8 +106,10 @@ class ProcessarDepositoAsaas
 
         $payment = $cobrancaId !== '' ? (clone $query)->where('mp_payment_id', $cobrancaId)->first() : null;
 
+        // Pela referência também acha a recarga: a cobrança pelo token que deu timeout do nosso lado
+        // não tem o id do Asaas gravado, e ainda assim pode ter passado.
         if ($payment === null && is_string($referencia) && preg_match('/^deposito:(\d+)$/', $referencia, $m)) {
-            $payment = (clone $query)->whereKey((int) $m[1])->where('tipo', 'avulso')->first();
+            $payment = (clone $query)->whereKey((int) $m[1])->whereIn('tipo', ['avulso', ...AplicarRecargaAsaas::TIPOS])->first();
         }
 
         return $payment;

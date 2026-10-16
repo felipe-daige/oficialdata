@@ -17,4 +17,13 @@ final class GatewayRecebimento
         return (bool) config('services.asaas.assinatura')
             || app(ComercialParametroService::class)->valor('gateway_recebimento') === 'asaas';
     }
+
+    /**
+     * Onde nasce a recarga automática por saldo: `gateway_recarga`. Fica à parte do recebimento
+     * porque a cobrança pelo token do Asaas só funciona em produção depois da liberação do gerente.
+     */
+    public static function recargaAsaas(): bool
+    {
+        return app(ComercialParametroService::class)->valor('gateway_recarga') === 'asaas';
+    }
 }

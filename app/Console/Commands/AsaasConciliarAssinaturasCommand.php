@@ -46,8 +46,9 @@ class AsaasConciliarAssinaturasCommand extends Command
 
         // Depósito avulso pendente dos últimos 10 dias: Pix pago com o webhook perdido não pode
         // ficar sem saldo. Mais velho que isso, a cobrança venceu e foi abandonada.
+        // A recarga automática também: 1ª recarga paga na fatura e cobrança pelo token em análise.
         $depositos = MercadoPagoPayment::where('gateway', MercadoPagoPayment::GATEWAY_ASAAS)
-            ->where('tipo', 'avulso')
+            ->whereIn('tipo', ['avulso', ...\App\Actions\Asaas\AplicarRecargaAsaas::TIPOS])
             ->where('status', MercadoPagoPayment::STATUS_PENDING)
             ->whereNotNull('mp_payment_id')
             ->where('created_at', '>=', now()->subDays(10))

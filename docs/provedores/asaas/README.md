@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedores, asaas, pagamentos, pix]
 ---
@@ -102,9 +102,11 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
 - [x] Revisão visual dos dois checkouts (claro/escuro, desktop/celular) por render interno + Chrome
   headless, cliques simulados; sem erro de JS.
 - [ ] Prova paga ponta a ponta: um depósito Pix real (pago pelo dono) e a 1ª assinatura nova.
-- [ ] Recarga automática no Asaas — ponto de retomada em [`recarga-automatica.md`](recarga-automatica.md) (MP recusa cobrar sem CVV, 16/10).
-- [ ] Recarga automática (só por saldo na tela desde 16/10) segue no Mercado Pago: cartão tokenizado no Asaas
-  exige liberação do gerente (pedido de 16/10 em andamento). Em uso desde 16/10: José e o dono, no vault do MP.
+- [ ] Recarga automática no Asaas — **implementada e desligada** (`comercial_parametros.gateway_recarga`,
+  16/10): 1ª recarga paga no cartão na fatura dá o `creditCardToken`, as seguintes cobram pelo token sem
+  CVV (provado no sandbox pela API). Para ligar: liberação da tokenização pelo gerente → parâmetro →
+  prova paga do dono. Ver [`recarga-automatica.md`](recarga-automatica.md). Até lá a recarga segue no
+  Mercado Pago (José e o dono no vault), que recusa cobrar sem CVV.
 - [x] Oferta exclusiva no Asaas: `php artisan asaas:oferta-exclusiva {user} {oferta} [--dias=7]
   [--aplicar]` abre a assinatura no valor do perfil (`config/ofertas.php`) com `externalReference`
   `user:{id}|oferta:{chave}|ciclo:mensal`; a 1ª fatura paga assina o `personalizado` com as condições
@@ -126,6 +128,7 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
 | Cliente | `GET /v3/customers?cpfCnpj=` · `POST /v3/customers` | `cpfCnpj` obrigatório para cobrar |
 | Assinatura | `POST /v3/subscriptions` · `GET`/`DELETE /v3/subscriptions/{id}` · `GET …/{id}/payments` | `billingType` aceita `UNDEFINED`, `BOLETO`, `CREDIT_CARD`, `PIX` |
 | Cobrança | `POST /v3/payments` · `GET /v3/payments/{id}` · `GET …/{id}/pixQrCode` | `UNDEFINED` também tem QR Pix (`encodedImage`, `payload`); `GET` é a fonte de verdade do webhook |
+| Cobrança pelo token | `POST /v3/payments` `{customer, billingType: CREDIT_CARD, value, dueDate, creditCardToken}` | sem CVV/holder/`remoteIp`; `CONFIRMED` na resposta; recusa = `400 errors[0].description`; token só do customer que o gerou ([recarga](recarga-automatica.md)) |
 | Webhook | `GET`/`POST /v3/webhooks` · `PUT /v3/webhooks/{id}` | `authToken` 32–255; 15 falhas seguidas pausam a fila |
 
 ## Segurança de saída (pagamento por API)

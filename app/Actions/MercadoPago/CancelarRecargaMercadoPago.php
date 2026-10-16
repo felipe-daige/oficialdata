@@ -35,10 +35,12 @@ class CancelarRecargaMercadoPago
             $this->client->removerCartao($recarga->mp_customer_id, $recarga->mp_card_id);
         }
 
+        // Asaas: não há como apagar o token lá; esquecê-lo aqui basta (sem ele nada cobra o cartão).
         $recarga->update([
             'status' => RecargaAutomatica::STATUS_CANCELADA,
             'cobranca_em_andamento' => false,
             'mp_card_id' => null,
+            'asaas_card_token' => null,
             'cartao_bandeira' => null,
             'cartao_final' => null,
             'cartao_validade' => null,

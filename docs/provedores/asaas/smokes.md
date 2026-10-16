@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedores, asaas, smokes]
 ---
@@ -27,3 +27,7 @@ tags: [provedores, asaas, smokes]
 | 2026-10-15 | produção | `asaas:webhook-recebimento --aplicar` | webhook `cd71ee0d-…` criado, `enabled`, 10 eventos, `hasAuthToken`; requisição interna com o token → `200 ignorado` | R$ 0 |
 | 2026-10-15 | produção | `asaas:oferta-exclusiva 553 parceiro_brasil_salomao --aplicar` | cliente `cus_000207069094` "Brasil Salomão" (CNPJ 44.230.464/0001-60, notificações do Asaas ligadas), assinatura `sub_xlfpfledk71ms5eu` `UNDEFINED` R$ 699 mensal, 1ª cobrança `pay_tul51ooqfnxauoz5` vence 2026-10-22 | R$ 0 (só emitida) |
 | 2026-10-15 | produção | 1º depósito real pelo checkout novo (José, conta 86) | Pix R$ 50 `pay_em1oy18d95j6voja` creditado pelo webhook 30 s depois; líquido R$ 49,01 | tarifa R$ 0,99 |
+| 2026-10-16 | sandbox | cobrança avulsa `UNDEFINED` R$ 10 + `payWithCreditCard` (cartão de teste 5162…8829, holder com CEP/número/telefone) | `CONFIRMED`; o `GET /v3/payments/{id}` devolve `creditCard {creditCardNumber: "8829", creditCardBrand: "MASTERCARD", creditCardToken}` — **avulsa também guarda o token** | R$ 0 |
+| 2026-10-16 | sandbox | `POST /v3/payments` `CREDIT_CARD` só com `customer` + `creditCardToken` (sem CVV, sem `creditCardHolderInfo`, sem `remoteIp`) | **`CONFIRMED` na própria resposta, ~1,4 s** — é a cobrança da recarga automática | R$ 0 |
+| 2026-10-16 | sandbox | mesmo token em OUTRO customer · token inexistente | os dois `400` `invalid_creditCard` "CreditCardToken … não encontrado." — o token é preso ao customer; é também o formato da recusa | R$ 0 |
+| 2026-10-16 | sandbox | pagar a fatura (`invoiceUrl`) com cartão de teste por robô: Chrome headless, Chrome honesto + Xvfb, customer com e sem endereço, egresso do servidor e ISP | `creditCard/pay` → `{"success":false,"text":"Ocorreu um erro desconhecido…","recaptchaV2Enabled":true}`: o reCAPTCHA Enterprise v3 dá nota baixa e o servidor passa a exigir o checkbox v2, que nem aparece. **Pela fatura não dá para provar por robô** sem solver pago; fica para a prova paga real | R$ 0 |

@@ -109,7 +109,69 @@ window.initRecarga = function () {
             }).catch(function () { mostrarErro('Falha de rede.'); });
     }
 
+    // --- Asaas: o cartão só fica registrado pagando a 1ª recarga na página do Asaas (outra aba).
+    // Nada liga antes do pagamento; a tela acompanha pelo `status_url` e recarrega quando o saldo entra.
+    var viaAsaas = window.__RECARGA_ASAAS === true;
+    var pollAsaas = null;
+
+    function avisoAsaas(texto, link) {
+        var box = document.getElementById('recarga-asaas-aviso');
+        if (!box) return;
+        document.getElementById('recarga-asaas-texto').textContent = texto;
+        var a = document.getElementById('recarga-asaas-link');
+        // Link clicado pelo usuário (e não window.open depois do fetch): bloqueador de pop-up.
+        if (link) { a.href = link; a.classList.remove('hidden'); } else { a.classList.add('hidden'); }
+        box.classList.remove('hidden');
+    }
+
+    function acompanharAsaas(url) {
+        if (pollAsaas) clearInterval(pollAsaas);
+        pollAsaas = setInterval(function () {
+            fetch(url, { headers: { 'Accept': 'application/json' } })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    if (!j.saldo_liberado) return;
+                    clearInterval(pollAsaas); pollAsaas = null;
+                    if (j.recarga && j.recarga.ativada === false) {
+                        avisoAsaas('O valor entrou no seu saldo, mas a recarga automática não ligou: o pagamento não foi com cartão de crédito. Tente de novo pagando com cartão de crédito.', null);
+                        return;
+                    }
+                    window.location.reload();
+                }).catch(function () {});
+        }, 5000);
+    }
+
+    function primeiraRecargaAsaas(url, corpo, botao) {
+        if (botao) botao.disabled = true;
+        fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
+            body: JSON.stringify(corpo),
+        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+                if (botao) botao.disabled = false;
+                if (!res.ok || !res.j.invoice_url) {
+                    avisoAsaas(res.j.error || (res.j.errors && Object.values(res.j.errors)[0][0]) || 'Não foi possível abrir o pagamento.', null);
+                    return;
+                }
+                avisoAsaas(res.j.mensagem || 'Pague a 1ª recarga com cartão de crédito na página do Asaas.', res.j.invoice_url);
+                if (res.j.status_url) acompanharAsaas(res.j.status_url);
+            }).catch(function () {
+                if (botao) botao.disabled = false;
+                avisoAsaas('Falha de rede.', null);
+            });
+    }
+
     function abrirSaldo() {
+        if (viaAsaas) {
+            var conf = recargaSaldoConfigurada();
+            if (!conf) { avisoAsaas('Informe o valor da recarga e o limite de saldo.', null); return; }
+            var docEl = document.getElementById('recarga-saldo-documento');
+            primeiraRecargaAsaas(window.__RECARGA_SALDO_URL, {
+                valor: conf.valor, limite_creditos: conf.limite, documento: docEl ? docEl.value : null,
+            }, document.getElementById('recarga-saldo-ativar'));
+            return;
+        }
         if (!bricks) { mostrarErro('Pagamento indisponível no momento.'); return; }
         var pac = recargaSaldoConfigurada();
         if (!pac) { mostrarErro('Informe o valor da recarga e o limite de saldo.'); return; }
@@ -192,6 +254,7 @@ window.initRecarga = function () {
     var trocarBtn = document.getElementById('recarga-trocar-cartao');
     if (trocarBtn) {
         trocarBtn.addEventListener('click', function () {
+            if (viaAsaas) { primeiraRecargaAsaas(window.__RECARGA_CARTAO_URL, {}, trocarBtn); return; }
             if (!bricks) { mostrarErro('Pagamento indisponível no momento.'); return; }
             var valor = parseFloat(trocarBtn.getAttribute('data-valor')) || 1;
             window.modalPainel('recarga-modal', true);
@@ -206,6 +269,7 @@ window.initRecarga = function () {
     window._cleanupFunctions.recarga = function () {
         if (controller && controller.unmount) { try { controller.unmount(); } catch (e) {} }
         controller = null;
+        if (pollAsaas) { clearInterval(pollAsaas); pollAsaas = null; }
         if (root) { root.__init = false; }
     };
 };

@@ -24,15 +24,24 @@ class RecargaAutomatica extends Model
 
     public const GATILHO_SALDO = 'saldo';
 
+    public const GATEWAY_MERCADOPAGO = 'mercadopago';
+
+    /** Cartão vindo da 1ª recarga paga na fatura (`creditCardToken`, preso ao `asaas_customer_id`). */
+    public const GATEWAY_ASAAS = 'asaas';
+
     protected $table = 'recarga_automaticas';
 
     protected $fillable = [
         'user_id', 'pacote', 'creditos', 'valor', 'frequencia_meses',
         'status', 'mp_preapproval_id', 'ultima_cobranca_em',
         'gatilho', 'limite_creditos', 'mp_customer_id', 'mp_card_id',
+        'gateway', 'asaas_customer_id', 'asaas_card_token',
         'cartao_bandeira', 'cartao_final', 'cartao_validade',
         'cobranca_em_andamento', 'ultima_tentativa_em',
     ];
+
+    /** O token cobra o cartão sem CVV: nunca vai para JSON nem para log de modelo. */
+    protected $hidden = ['asaas_card_token'];
 
     protected $casts = [
         'creditos' => 'float',
@@ -57,5 +66,10 @@ class RecargaAutomatica extends Model
     public function ehTempo(): bool
     {
         return $this->gatilho === self::GATILHO_TEMPO;
+    }
+
+    public function noAsaas(): bool
+    {
+        return $this->gateway === self::GATEWAY_ASAAS;
     }
 }
