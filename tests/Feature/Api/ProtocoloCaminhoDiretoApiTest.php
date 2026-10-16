@@ -58,6 +58,7 @@ it('pedido protocolado pelo caminho próprio responde 202 em emissão, não 612'
         ->getJson("/v1/consultas/{$lote->id}")
         ->assertStatus(202)
         ->assertJsonPath('data.0.estado', 'em_emissao')
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10)
         ->assertJsonPath('data.0.numero_pedido', 'VM031313300');
 });
 
@@ -153,7 +154,8 @@ it('o documento do caminho próprio em emissão responde 202 no download, não 6
     $this->withHeader('Authorization', "Bearer {$texto}")
         ->getJson("/v1/consultas/{$lote->id}/documento")
         ->assertStatus(202)
-        ->assertJsonPath('data.0.estado', 'em_emissao');
+        ->assertJsonPath('data.0.estado', 'em_emissao')
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10);
 });
 
 it('o documento entregue sob a chave vendida é servido', function () {

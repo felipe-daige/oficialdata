@@ -123,6 +123,7 @@ class ConsultaDocumentoController extends Controller
                     'numero_pedido' => (string) data_get($bloco, 'identificadores.numero_pedido', ''),
                     'previsao_entrega_em' => (string) ($bloco['previsao_entrega_em'] ?? ''),
                     'consultar_em' => '/'.config('api.versao', 'v1').'/consultas/'.$lote->id,
+                    'intervalo_consulta_segundos' => $this->catalogo->porSlug($slug)?->limites()['intervalo_consulta_segundos'] ?? 30,
                 ], fn ($valor) => $valor !== ''),
                 ],
                 // O saldo caiu na aceitação da consulta. Baixar o documento nunca cobra, mas o

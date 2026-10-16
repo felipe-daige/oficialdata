@@ -131,7 +131,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                 'protocolo' => '4711',
                 'estado' => 'processando',
                 'consultar_em' => '/v1/consultas/4711',
-                'intervalo_consulta_segundos' => 30,
+                'intervalo_consulta_segundos' => 10,
             ]],
             'site_receipts' => [],
             'errors' => [],
@@ -216,7 +216,8 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                     'Tempos medidos em produção (16/10/2026, 2 pedidos em MG — amostra pequena, não é SLA): '
                         .'o protocolo no cartório sai em cerca de 80 s (formulário ~8 s, desafio anti-robô '
                         .'13–39 s, envio ~30 s) e o documento chega em cerca de 3 min. A liberação depende do '
-                        .'cartório e pode levar mais. Consultar a cada 30 s é suficiente.',
+                        .'cartório e pode levar mais. Reconsulte o mesmo protocolo após '
+                        .'`intervalo_consulta_segundos` (10 s), inclusive em emissão; isso não faz outro pedido.',
                 ],
             ],
             [

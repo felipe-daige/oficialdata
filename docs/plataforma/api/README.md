@@ -7,6 +7,18 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Reconsulta nas três APIs ONR — 16/10/2026
+
+- [x] Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor recomendam 10 s no campo
+  `data[0].intervalo_consulta_segundos`: POST aceito, GET em processamento, GET em emissão
+  e download que responde 202 por documento em emissão. Prazo de emissão fica separado.
+- [x] Specs, exemplos públicos e notas das APIs usam a mesma recomendação; acompanhar é GET
+  do protocolo existente, sem novo pedido ou débito. As demais APIs mantêm seu intervalo.
+
+Log 16/10/2026 — Orientação de reconsulta estendida às três APIs ONR por decisão do usuário;
+contrato atualizado também no [padrão de implementação](padrao-de-implementacao.md#42-quando-não-cabe-202-e-protocolo).
+Validação: 27 testes/113 asserções, Pint e Chromium em desktop/celular nos dois temas; sem consulta paga.
+
 ## Pesquisa Prévia — espera e processamento, 16/10/2026
 
 - [x] POST e GET em processamento orientam `intervalo_consulta_segundos = 10` para Pesquisa Prévia,

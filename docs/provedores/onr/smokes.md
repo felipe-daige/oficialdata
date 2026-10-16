@@ -600,3 +600,20 @@ custo externo na otimização. Ganho real ainda não medido em outro pedido.
 
 Saída após ativação: container `running/healthy`, `/vivo` 200, função paralela presente,
 spec runtime com intervalo 10 s, OpenAPI/doc pública 200 e `/v1/token` sem credencial 401.
+
+## 2026-10-16 — reconsulta nas três APIs ONR
+
+Por decisão do usuário, Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor recomendam
+`data[0].intervalo_consulta_segundos = 10`: aceite, acompanhamento em processamento, acompanhamento
+em emissão e download que retorna 202 por documento em emissão. Prazo do cartório continua em
+`previsao_entrega_em`; fontes sem recomendação explícita conservam seu fallback anterior.
+
+Validação sem pedido pago: 27 testes/113 asserções no banco isolado da API, Pint em oito arquivos.
+Casos das três fontes confirmam GET sem mudança no saldo nem chamada HTTP à origem; caminhos
+de emissão próprio/revenda e download preservam o estado 202 e trazem o intervalo. OpenAPI
+público 200 com os três exemplos em 10 s; docs públicas das três APIs responderam 200.
+
+Chromium em 1440/390 px e claro/escuro, 12 combinações: resposta de exemplo, nota de reconsulta,
+alternância de tema e ausência de overflow/erro JS conferidas. Capturas em
+`/tmp/onr-reconsulta-visual/`; inspeção das notas em desktop/celular nos dois temas. Só conteúdo
+das specs foi alterado na apresentação; nenhuma nova emissão, solver, cobrança ou mensagem.

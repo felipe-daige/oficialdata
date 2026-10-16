@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Reconsulta nas APIs ONR](provedores/onr/README.md#reconsulta-das-apis--16102026): recomendação de 10 s nas três APIs, inclusive emissão/download pendente, com exemplos e contrato alinhados; sem nova consulta paga.
+
 - [x] 2026-10-16 — [Pesquisa Prévia: otimização de espera](provedores/onr/README.md#pesquisa-prévia--otimização-de-espera-16102026): leituras finais paralelas e orientação de polling 10 s; lote 985 entregue em 113 s antes da mudança, sem nova emissão para validar.
 
 - [x] 2026-10-16 — [Matrícula: cópia opcional de leitura](provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026): tela e API permitem baixar sem a tarja diagonal conhecida, com ONR/rodapé e original preservados; 27 testes/139 asserções e revisão visual nos dois temas, sem chamada paga.

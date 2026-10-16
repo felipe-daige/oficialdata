@@ -100,7 +100,7 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 | "O cartório recusou: …" | Recusa do ONR provada sem ato (formulário de volta + saldo intacto) | Motivo é real (matrícula inexistente, município etc.) |
 | Polling eterno em `202` | Fila `api` parada ou cartório lento | `docker top oficialdata-worker-api-1`; `api:sonda-fila`; matrícula leva ~3 min |
 | `402` | Saldo do cliente | Recarga; nada foi cobrado |
-| `429` | 60 req/min por token, 120 por conta, 5 em andamento por conta, 15 no total | Respeitar `Retry-After`; polling de 30 s basta |
+| `429` | 60 req/min por token, 120 por conta, 5 em andamento por conta, 15 no total | Respeitar `Retry-After`; seguir `intervalo_consulta_segundos` do último 202 (ONR: 10 s) |
 
 ## 4. Dinheiro — as invariantes da conciliação
 
@@ -160,7 +160,8 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
    `api.piloto_contas`; e liberação manual em `/app/admin/usuarios/{id}`.
 2. O DONO emite o token em `/app/apis/tokens` com o escopo da fonte (`consultas:visualizacao-matricula`).
    API nova depois: **Editar APIs** no mesmo token, sem trocar o segredo.
-3. Orientar: orçar antes (grátis); `Idempotency-Key` UUID por pedido; polling de 30 s em
+3. Orientar: orçar antes (grátis); `Idempotency-Key` UUID por pedido; polling conforme
+   `intervalo_consulta_segundos` do último 202 (ONR: 10 s, inclusive em emissão) em
    `GET /v1/consultas/{protocolo}`; HTTP 200 = terminou, `code` diz o desfecho; baixar por
    `documento_url` (não expira) e conferir `Content-Type` antes de salvar.
 4. Primeira consulta dele: acompanhar ao vivo com §3.

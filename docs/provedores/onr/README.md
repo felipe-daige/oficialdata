@@ -7,6 +7,16 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Reconsulta das APIs — 16/10/2026
+
+- [x] As três APIs (Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor) recomendam
+  `intervalo_consulta_segundos = 10`, inclusive quando o documento está em emissão.
+  O download pendente também devolve a orientação no 202. O cliente acompanha por GET;
+  a previsão de emissão não muda a frequência e não há novo pedido/cobrança.
+
+Log 16/10/2026 — Recomendação uniforme no aceite/acompanhamento/download pendente e nos exemplos;
+validação sem emissão registrada no [ledger](smokes.md#2026-10-16--reconsulta-nas-três-apis-onr).
+
 ## Pesquisa Prévia — otimização de espera, 16/10/2026
 
 - [x] Estatísticas e recibo do pedido já pago são lidos em paralelo. Ambas terminam antes de
