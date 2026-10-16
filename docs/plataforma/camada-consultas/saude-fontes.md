@@ -16,6 +16,8 @@ tags: [plataforma, camada-consultas, saude-fontes]
 
 Escopo: mesmo canal e destinatários já configurados, mesmas caixas de queda/retorno e mesmo comando periódico; não cria outro sistema. Confirmação é **enfileiramento**, não recibo no telefone/caixa postal. Falha parcial durante despacho pode gerar repetição no retry (entrega ao menos uma vez), sem garantia de exatamente uma mensagem externa. Perda/limpeza do cache continua podendo perder lotes/marcadores; não é uma nova tabela durável. Regras carregadas em workers persistentes dependem da reciclagem normal desses processos; não houve restart indiscriminado para esta mudança. Registro local do runtime às03:33 UTC: saúde ativa, agrupamento120s, janela360min; sem envio externo de teste, emissão ou consulta paga.
 
+**Execução automática comprovada:** scheduler PID1034056 observado vivo; no ciclo normal de16/10, `saude:expirar-evidencia` iniciou03:45:09 UTC e terminou em1s. Log próprio às03:45:10: `Revisão de avisos de saúde concluída`. Não houve disparo manual do comando, falha provocada ou mensagem externa de teste. Às03:44:25 os dois lotes estavam vazios/sem agendamento; isso não é recibo de entrega nem prova da saúde das origens.
+
 ## Vigilância do scheduler fora do Laravel — 16/10/2026
 
 - [x] `saude:batimento-scheduler` agendado everyMinute, trava de 2min, grava epoch atômico em `storage/logs/saude-scheduler.timestamp` (bind host/scheduler). Sem consulta, fila ou segredo. Dois ticks reais medidos às03:28:02 e03:29:01 UTC, sem execução manual do comando.

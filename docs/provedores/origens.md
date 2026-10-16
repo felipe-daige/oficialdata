@@ -186,6 +186,11 @@ própria em63 providers**. Diferença de sete fontes/dois providers: Consulta Pr
 modalidades SEC, implementadas pela frente MT e acrescentadas à matriz abaixo. Contagens de
 vitrine/pares da fotografia de15/10 não foram repetidas nesta leitura. Nenhuma consulta emitida.
 
+Comparação automática posterior entre chaves próprias do registry e linhas da matriz em16/10:
+**224 fontes próprias / 224 linhas / nenhuma ausente**. Não converte pendências de canário,
+sessão ou contrato em funcionamento comprovado. Sweep de avisos executado normalmente às03:45:10
+UTC, com log de conclusão; provas e limites no [contrato compartilhado](../plataforma/camada-consultas/saude-fontes.md#avisos-persistentes-e-falha-de-fila--16102026).
+
 As tabelas abaixo são a matriz da auditoria; contrato e prova por órgão continuam nos respectivos
 diretórios. `G=sim/não` significa somente `pronta()` observada; `V=` lista tipos selecionáveis sem
 usuário. Todas as linhas próprias têm classe implementada. A evidência de `fonte_chamadas` é a
