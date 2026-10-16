@@ -5,16 +5,15 @@ namespace App\Services\Consultas\Providers;
 use App\Services\Captcha\TencentCaptcha;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\PjeLegado\RichFacesPje;
 use App\Services\Djen\TjbaMilitanciaCarteira;
 use App\Support\Documento;
 use App\Support\Oab;
-use DOMDocument;
-use DOMElement;
 use DOMXPath;
 use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Support\Facades\Http;
 
-/** RichFaces com Tencent; contrato e evidências em docs/provedores/tjba/sistemas.md. */
+/** RichFaces com Tencent; núcleo em PjeLegado\RichFacesPje; contrato e evidências em docs/provedores/tjba/sistemas.md. */
 class TjbaPjeProvider implements ConsultaProvider
 {
     private array $evidencias = [];
@@ -303,17 +302,11 @@ class TjbaPjeProvider implements ConsultaProvider
     private function pesquisar(array $filtro, ?\DateTimeImmutable $de = null, ?\DateTimeImmutable $ate = null, ?array $solucao = null): array
     {
         $url = $this->base.'/pje/ConsultaPublica/listView.seam';
-        $html = $this->request($url, null, false);
-        $x = $this->dom($html);
-        $form = $x->query('//form[@id="fPP"]')->item(0);
-        if (! $form instanceof DOMElement || ! preg_match('/executarPesquisa=function\(\).*?similarityGroupingId\x27:\x27([^\x27]+)/s', $html, $m)) {
-            throw new \RuntimeException('Formulário PJe não reconhecido.');
-        }
-        if (! str_contains($html, "TencentCaptcha('".$this->appId."'")) {
+        $f = $this->pje()->formulario();
+        if (! str_contains($f['html'], "TencentCaptcha('".$this->appId."'")) {
             throw new \RuntimeException('Captcha do PJe mudou de contrato.');
         }
-        $fields = $this->campos($x, $form);
-        $urlPesquisa = $this->base.$form->getAttribute('action');
+        $fields = $f['campos'];
         $campo = ['numero' => 'fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso',
             'documento' => 'fPP:dpDec:documentoParte', 'nome' => 'fPP:dnp:nomeParte', 'advogado' => 'fPP:j_id182:nomeAdv'];
         foreach ($filtro as $chave => $valor) {
@@ -331,33 +324,23 @@ class TjbaPjeProvider implements ConsultaProvider
             $this->custo += (float) config('consultas.providers.tjba_pje.custo_captcha', 0.04);
         }
         $this->buscas++;
-        $fields += ['AJAXREQUEST' => '_viewRoot', 'AJAX:EVENTS_COUNT' => '1', $m[1] => $m[1]];
+        $fields += ['AJAXREQUEST' => '_viewRoot', 'AJAX:EVENTS_COUNT' => '1', $f['botao'] => $f['botao']];
         $fields['fPP:tencentCaptchaTicket'] = $solucao['ticket'];
         $fields['fPP:tencentCaptchaRandStr'] = $solucao['randstr'];
-        $html = $this->request($urlPesquisa, $fields);
+        $html = $this->pje()->request($f['acao'], $fields);
         if (str_contains($html, 'content="redirect"')) {
             throw new \RuntimeException('A origem encerrou a sessão da pesquisa.');
         }
-        $x = $this->dom($html);
-        $text = $this->texto($x->query('//body')->item(0));
-        if (preg_match('/captcha|verifica[cç][aã]o.*incorreta/i', $this->mensagens($x))) {
+        $x = RichFacesPje::dom($html);
+        $text = RichFacesPje::texto($x->query('//body')->item(0));
+        if (preg_match('/captcha|verifica[cç][aã]o.*incorreta/i', RichFacesPje::mensagens($x))) {
             throw new \RuntimeException('O TJBA recusou o captcha.');
         }
         if (! $x->query('//table[@id="fPP:processosTable"]')->item(0)) {
             throw new \RuntimeException('Tabela de processos ausente.');
         }
         $lista = $this->relacao($x);
-        // O nó do rótulo, não o texto corrido: colado nele, o CNJ da última linha viraria "total".
-        $rotulo = $x->query('//text()[contains(.,"resultados encontrados")]')->item(0)?->nodeValue;
-        if ($rotulo !== null && preg_match('/([\d.]+)\s+resultados encontrados/u', $rotulo, $c)) {
-            $total = (int) str_replace('.', '', $c[1]);
-        } elseif ($rotulo !== null && $lista === []) {
-            // Pesquisa aceita sem nenhum processo: a origem escreve o rótulo sem número. Medido em
-            // 2026-10-05: fatias assim somaram zero dentro de um pai de total exato.
-            $total = 0;
-        } else {
-            throw new \RuntimeException('O PJe não confirmou o resultado da pesquisa.');
-        }
+        $total = RichFacesPje::totalDeclarado($x, $lista);
         if ($total > 50) {
             throw new \RuntimeException('O PJe devolveu relação sem confirmar o filtro.');
         }
@@ -367,231 +350,31 @@ class TjbaPjeProvider implements ConsultaProvider
 
     private function relacao(DOMXPath $x): array
     {
-        $lista = [];
-        foreach ($x->query('//table[@id="fPP:processosTable"]/tbody/tr') as $row) {
-            $text = $this->texto($row);
-            if (! preg_match('/\d{7}-\d{2}\.\d{4}\.8\.05\.\d{4}/', $text, $m)) {
-                throw new \RuntimeException('Registro sem CNJ.');
-            }
-            $link = $x->query('.//*[@onclick]', $row)->item(0);
-            if (! $link || ! preg_match('~/pje/ConsultaPublica/DetalheProcessoConsultaPublica/listView\.seam\?ca=[a-f0-9]+~', $link->getAttribute('onclick'), $u)) {
-                throw new \RuntimeException('Ficha não reconhecida.');
-            }
-            $lista[] = ['processo' => $m[0], 'url' => $this->base.$u[0],
-                'partes' => '', 'ultimas_movimentacoes' => [], 'movimentacoes_nao_servidas' => true];
-        }
-
-        return $lista;
+        return $this->pje()->relacao($x, '/\d{7}-\d{2}\.\d{4}\.8\.05\.\d{4}/');
     }
 
     private function ficha(string $url, string $numero): array
     {
-        $html = $this->request($url);
-        $x = $this->dom($html);
-        if (! str_contains($this->texto($x->query('//body')->item(0)), $numero)) {
-            throw new \RuntimeException('Ficha não confirmou o número.');
-        }
-        $p = [];
-        foreach (['Número Processo' => 'processo', 'Data da Distribuição' => 'distribuicao',
-            'Classe Judicial' => 'classe', 'Assunto' => 'assunto', 'Jurisdição' => 'foro', 'Órgão Julgador' => 'vara'] as $label => $key) {
-            $node = $x->query('//div[contains(@class,"propertyView")][div[contains(@class,"name")][normalize-space(.)="'.$label.'"]]/div[contains(@class,"value")]')->item(0);
-            if ($node) {
-                $p[$key] = $this->texto($node);
-            }
-        }
-        $orgao = $x->query('//b[normalize-space(.)="Órgão Julgador"]')->item(0);
-        if ($orgao) {
-            $valor = '';
-            for ($n = $orgao->nextSibling; $n; $n = $n->nextSibling) {
-                if ($n instanceof DOMElement && $n->tagName === 'div') {
-                    break;
-                }
-                $valor .= $n->textContent;
-            }
-            $p['vara'] = trim(preg_replace('/\s+/u', ' ', $valor));
-        }
-        $movs = $this->colecao($html, 'processoEvento', true);
-        $partes = [];
-        foreach (['processoPartesPoloAtivoResumidoList', 'processoPartesPoloPassivoResumidoList'] as $table) {
-            $partes = array_merge($partes, $this->colecao($html, $table, false));
-        }
-        $p['partes'] = implode('; ', $partes);
-        $p['ultimas_movimentacoes'] = $movs;
-        $p['total_movimentacoes'] = count($movs);
-        $p['movimentacoes_nao_servidas'] = false;
+        $p = $this->pje()->ficha($url, $numero, ['processoPartesPoloAtivoResumidoList', 'processoPartesPoloPassivoResumidoList']);
+        $p['partes'] = implode('; ', array_merge(...array_values($p['partes_colecoes'])));
+        unset($p['partes_colecoes']);
 
         return $p;
     }
 
     private function colecao(string $html, string $sufixo, bool $movimentos): array
     {
-        $x = $this->dom($html);
-        $table = $x->query('//table[contains(@id, ":'.$sufixo.'") and contains(@class,"rich-table")]')->item(0);
-        if (! $table instanceof DOMElement) {
-            throw new \RuntimeException('Coleção da ficha ausente.');
-        }
-        $id = $table->getAttribute('id');
-        $contagem = $this->texto($table).' '.$this->texto($x->query('./following-sibling::span[1]', $table)->item(0));
-        preg_match('/(\d+)\s+resultados encontrados/', $contagem, $m);
-        if (! isset($m[1])) {
-            throw new \RuntimeException('Total da coleção ausente.');
-        }
-        $total = (int) $m[1];
-        if ($total > 100000) {
-            throw new \RuntimeException('Ficha excedeu o limite de leitura.');
-        }
-        $out = [];
-        $assinaturas = [];
-        for ($pagina = 1; $pagina <= min(10000, max(1, $total)); $pagina++) {
-            $n = $x->query('//table[@id="'.$id.'"]')->item(0);
-            if (! $n) {
-                throw new \RuntimeException('Página da coleção ausente.');
-            }
-            $contagemPagina = $this->texto($n).' '.$this->texto($x->query('./following-sibling::span[1]', $n)->item(0));
-            if (! preg_match('/(\d+)\s+resultados encontrados/', $contagemPagina, $contagemAtual)
-                || (int) $contagemAtual[1] !== $total) {
-                throw new \RuntimeException('O total da ficha mudou durante a leitura.');
-            }
-            $assinatura = hash('sha256', $this->texto($n));
-            if (isset($assinaturas[$assinatura])) {
-                throw new \RuntimeException('A paginação repetiu a mesma página.');
-            }
-            $assinaturas[$assinatura] = true;
-            foreach ($x->query('//table[@id="'.$id.'"]/tbody/tr') as $row) {
-                $cell = $x->query('./td[1]', $row)->item(0);
-                $text = $this->texto($cell);
-                if ($movimentos) {
-                    if (! preg_match('/^(\d{2}\/\d{2}\/\d{4}(?: \d{2}:\d{2}:\d{2})?)\s*-\s*(.+)$/s', $text, $m)) {
-                        throw new \RuntimeException('Movimentação não reconhecida.');
-                    }
-                    $out[] = ['data' => $m[1], 'movimento' => $m[2]];
-                } else {
-                    $out[] = $text;
-                }
-            }
-            if (count($out) >= $total) {
-                if (count($out) !== $total) {
-                    throw new \RuntimeException('Contagem da ficha divergente.');
-                }
-
-                return $out;
-            }
-            $html = $this->paginar($html, $id, $pagina + 1);
-            $x = $this->dom($html);
-        }
-        throw new \RuntimeException('Paginação da ficha não concluída.');
+        return $this->pje()->colecao($html, $sufixo, $movimentos);
     }
 
-    private function paginar(string $html, string $table, int $pagina): string
+    /**
+     * O núcleo é refeito por chamada: a sessão é `$this->cookies`, trocada a cada pesquisa. `??`
+     * porque os testes de reflexão chamam `colecao()` antes de qualquer pesquisa.
+     */
+    private function pje(): RichFacesPje
     {
-        $x = $this->dom($html);
-        $sliderForm = $x->query('//table[@id="'.$table.'"]/following-sibling::div[1]//form[.//input[contains(@class,"rich-inslider-field")]]')->item(0);
-        if ($sliderForm instanceof DOMElement) {
-            $script = str_replace("\\'", "'", $this->textoScript($x, $sliderForm));
-            if (! preg_match("/similarityGroupingId':'([^']+)'/", $script, $action)
-                || ! preg_match("/actionUrl':'([^']+)'/", $script, $url)) {
-                throw new \RuntimeException('Slider da ficha não reconhecido.');
-            }
-            $fields = $this->campos($x, $sliderForm);
-            $input = $x->query('.//input[contains(@class,"rich-inslider-field")]', $sliderForm)->item(0);
-            $fields[$input->getAttribute('name')] = $pagina;
-            preg_match("/containerId':'([^']+)'/", $script, $container);
-            $fields += ['AJAXREQUEST' => $container[1] ?? '_viewRoot', 'AJAX:EVENTS_COUNT' => '1', $action[1] => $action[1]];
-
-            return $this->request($this->base.$url[1], $fields);
-        }
-        if (! preg_match("/new Richfaces\\.Datascroller\\('(".preg_quote($table, '/')."[^']*)', function\\(event\\)\\{A4J\\.AJAX\\.Submit\\('([^']+)'[^;]+/s", $html, $m)) {
-            throw new \RuntimeException('Controle de paginação ausente.');
-        }
-        $form = $x->query('//form[@id="'.$m[2].'"]')->item(0);
-        // Respostas AJAX não repetem o formulário; ViewState e identidade são suficientes no scroller.
-        $fields = $form instanceof DOMElement ? $this->campos($x, $form) : [$m[2] => $m[2]];
-        $state = $x->query('//input[@name="javax.faces.ViewState"]')->item(0);
-        if (! $state) {
-            throw new \RuntimeException('ViewState ausente.');
-        }
-        $fields['javax.faces.ViewState'] = $state->getAttribute('value');
-        $fields += ['AJAXREQUEST' => '_viewRoot', 'AJAX:EVENTS_COUNT' => '1', 'ajaxSingle' => $m[1], $m[1] => $pagina];
-        // Só a ficha pagina aqui: a relação da pesquisa perde o filtro na página 2 e é coberta pela
-        // partição por data em `particionar()`.
-        $next = $this->request($this->base.'/pje/ConsultaPublica/DetalheProcessoConsultaPublica/listView.seam', $fields);
-        if (preg_match('/captcha/i', $this->mensagens($this->dom($next)))) {
-            throw new \RuntimeException('O TJBA recusou a paginação da ficha.');
-        }
-
-        return $next;
-    }
-
-    private function textoScript(DOMXPath $x, DOMElement $form): string
-    {
-        $s = '';
-        foreach ($x->query('.//script', $form) as $script) {
-            $s .= $script->textContent;
-        }
-
-        return $s;
-    }
-
-    private function campos(DOMXPath $x, DOMElement $form): array
-    {
-        $out = [];
-        foreach ($x->query('.//input[@name and not(@type="button") and not(@type="submit")]', $form) as $input) {
-            $out[$input->getAttribute('name')] = $input->getAttribute('value') ?: ($input->getAttribute('type') === 'radio' ? 'on' : '');
-        }
-        foreach ($x->query('.//select[@name]', $form) as $select) {
-            $o = $x->query('./option[@selected]', $select)->item(0) ?? $x->query('./option', $select)->item(0);
-            $out[$select->getAttribute('name')] = $o?->getAttribute('value') ?? '';
-        }
-
-        return $out;
-    }
-
-    private function request(string $url, ?array $params = null, bool $evidencia = true): string
-    {
-        $http = Http::withOptions(['cookies' => $this->cookies])->connectTimeout(10)->timeout(90);
-        $r = $params === null ? $http->get($url) : $http->asForm()->post($url, $params);
-        if (! $r->successful() || strlen($r->body()) > 5000000) {
-            throw new \RuntimeException('Origem indisponível (HTTP '.$r->status().').');
-        }
-        $html = mb_check_encoding($r->body(), 'UTF-8') ? $r->body() : mb_convert_encoding($r->body(), 'UTF-8', 'ISO-8859-1');
-        if ($evidencia) {
-            $this->evidencias[] = ['titulo' => 'TJBA — PJe', 'url' => $url, 'metodo' => $params === null ? 'GET' : 'POST',
-                'params' => [], 'http' => $r->status(), 'bytes' => strlen($r->body()), 'sha256' => hash('sha256', $r->body()), 'html' => $html];
-        }
-
-        return $html;
-    }
-
-    private function dom(string $html): DOMXPath
-    {
-        $d = new DOMDocument;
-        @$d->loadHTML('<?xml encoding="UTF-8">'.$html);
-
-        return new DOMXPath($d);
-    }
-
-    private function texto(?\DOMNode $node): string
-    {
-        if (! $node) {
-            return '';
-        }
-        $clone = $node->cloneNode(true);
-        $x = new DOMXPath($clone->ownerDocument);
-        foreach ($x->query('.//script|.//style', $clone) as $script) {
-            $script->parentNode->removeChild($script);
-        }
-
-        return trim(preg_replace('/\s+/u', ' ', $clone->textContent));
-    }
-
-    private function mensagens(DOMXPath $x): string
-    {
-        $texts = [];
-        foreach ($x->query('//*[contains(@class,"rich-messages")]') as $n) {
-            $texts[] = $this->texto($n);
-        }
-
-        return implode(' ', $texts);
+        return new RichFacesPje($this->base ?? '', '/pje', $this->cookies ??= new CookieJar, 'TJBA — PJe',
+            fn (array $e) => $this->evidencias[] = $e);
     }
 
     private function mascara(string $n): string
