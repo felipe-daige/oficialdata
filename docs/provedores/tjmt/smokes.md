@@ -156,3 +156,11 @@ Processos: HTTP público, sessão não se aplica. SEC: cookie anônimo e token r
 
 Alertas compartilhados receberam retry de lote/fila e lembretes para fonte automática ainda indisponível, sem mudar preço/gate/oferta. Validados por simulação (79 testes/173 asserções); nenhuma emissão, consulta, solver, custas ou mensagem externa de teste nesta revisão. Token, contrato/PDF e recusa não foram retestados ao vivo. Custo novo R$0.
 
+
+## 2026-10-16 — monitoramento por número, prova recorrente (R$ 0, banco de teste)
+
+`VarreduraProcessos` três vezes no `0007620-10.2019.8.11.0004` (PJe 2º, PJe 1º e Apolo) recém-monitorado:
+1ª varredura gravou 444 movimentações; 2ª sem novidade; 3ª (apagada a mais recente para simular ato
+novo) detectou 1 e avisou 1. 🔴 Achado e consertado: a 1ª varredura disparava **378 alertas** de atos
+antigos — as instâncias seguintes do mesmo número não herdavam a linha de base (commit `36d84c7d`).
+Depois do conserto, 1ª varredura com 0 alertas.

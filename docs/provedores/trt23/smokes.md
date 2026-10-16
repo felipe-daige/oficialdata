@@ -59,3 +59,13 @@ despacho") — o índice do DataJud estava parado em 05/10. Custo R$ 0,015.
 `trt23_pje_consulta_api_primeiro_grau` e `_segundo_grau` saíram de `advocacia.fontes_em_manutencao`
 (OK do dono); `config:cache` em app, scheduler e workers; workers reciclados (PIDs novos). Registry:
 as duas `pronta()` e fora da manutenção. Varredura real de processo monitorado: pendente.
+
+## 2026-10-16 — varredura real de processo monitorado (R$ 0, banco de teste)
+
+`VarreduraProcessos` três vezes no `0000985-02.2024.5.23.0021` com o passaporte vigente do Anubis:
+1ª varredura gravou 179 movimentações como histórico (0 alertas); 2ª sem novidade; 3ª (apagada a mais
+recente para simular ato novo) detectou 1 e avisou 1. Fonte `trt23_pje_consulta_api_primeiro_grau`.
+⚠️ Limite: a varredura por número lê só o grau gravado no processo. Este processo subiu ao 2º grau em
+27/05/2026 ("Remetidos os autos para Órgão jurisdicional competente para processar recurso") e o 2º
+grau tem movimento até 14/10 — o monitoramento não acompanha a subida (lacuna da plataforma para
+tribunal com fonte por grau; decisão pendente com o dono).
