@@ -48,6 +48,10 @@ abaixo (hCaptcha por busca).
   Conclusão: a defesa é em duas pontas (bot defense da borda + validação no backend). Próximo passo,
   se for retomado: investigação dedicada (o que o backend valida além do token — cabeçalho injetado
   pela borda? `remoteip`? hCaptcha Enterprise com `rqdata`?) antes de qualquer spec.
+- **Encerrado em 16/10 (decisão técnica):** o site funciona para pessoa (teste manual do Felipe: captcha
+  e depois o processo), mas recusa acesso automatizado pela borda. Não seguimos tentando contornar a
+  defesa antirrobô do tribunal. Caminho para cobertura: canal institucional com o TSE (API ou convênio
+  de acesso para consulta processual eleitoral). Até lá, TRE-MT é limite declarado da frente MT.
 
 ## Documentos neste diretório
 
