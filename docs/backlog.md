@@ -686,7 +686,7 @@ tags: [backlog]
 
 ## Em andamento
 
-- [ ] 2026-10-15 — MT integral: S1 TJMT processos ✅ à venda (com OAB); S2a seis certidões online SEC ✅ à venda; S2b certidões pagas medido e estacionado até automatizar o pagamento; próximo S3 TRT23, depois S4 TRF1, S5 TRE-MT — [ficha](provedores/tjmt/README.md)
+- [ ] 2026-10-15 — MT integral: S1 TJMT processos ✅ à venda (com OAB); S2a seis certidões online SEC ✅ à venda; S2b certidões pagas medido e estacionado até automatizar o pagamento; S3 TRT23 por número ✅ (Anubis); próximo S4 TRF1, depois S5 TRE-MT — [ficha](provedores/tjmt/README.md)
 
 - [x] 2026-10-15 — Renovação automática de certidões ligada para clientes, depois do e2e de todos os casos em produção ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)).
 
