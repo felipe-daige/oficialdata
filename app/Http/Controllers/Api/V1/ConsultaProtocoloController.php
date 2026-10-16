@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
+use App\Models\SaldoTransacao;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\Api\ChavesDaFonte;
@@ -162,7 +163,13 @@ class ConsultaProtocoloController extends Controller
         }
 
         if (is_array($erro)) {
-            $codigo = (int) ($erro['codigo'] ?? 601);
+            $codigo = (int) ($erro['codigo'] ?? 0);
+
+            // 🔴 O contrato publica só 6xx. Robô próprio grava `0` (não há código de origem) e o
+            // `0` chegava cru ao integrador (lote 974, 2026-10-16) — vira o código da CLASSE.
+            if ($codigo < 600 || $codigo > 699) {
+                $codigo = ($erro['status'] ?? null) === 'retry' ? 615 : 601;
+            }
 
             // 🔴 `billable` sai do que a ORIGEM cobrou, e o estorno de falha estornável já rodou no
             // fechamento do lote. Códigos que não estornam (`erro_participante`: 608, 619, 620)
@@ -170,12 +177,20 @@ class ConsultaProtocoloController extends Controller
             $faturado = in_array($codigo, (array) config('consultas.codigos.erro_participante', [608, 619, 620]), true)
                 || $codigo === 612;
 
+            // O saldo caiu no `202`; sem dizer que voltou, `price: 0` sozinho foi lido como cobrança.
+            // Só afirma o estorno que o ledger registrou.
+            $estornado = ! $faturado && SaldoTransacao::where('type', 'consulta_refund')
+                ->where('source_type', ConsultaLote::class)
+                ->where('source_id', (int) $protocolo)
+                ->exists();
+
             return RespostaApi::resultado6xx(
                 $codigo,
                 (string) ($erro['mensagem'] ?? $resultado->error_message ?? 'A consulta não pôde ser concluída.'),
                 array_values(array_filter([
                     (string) ($erro['mensagem'] ?? ''),
                     isset($erro['origem']) ? 'Origem: '.$erro['origem'].'.' : null,
+                    $estornado ? 'O valor debitado na aceitação já foi devolvido ao seu saldo.' : null,
                 ])),
                 $request,
                 billable: $faturado,

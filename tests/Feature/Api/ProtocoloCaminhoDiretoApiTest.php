@@ -72,6 +72,45 @@ it('erro interno do caminho próprio responde 601 sem faturar, não 612', functi
         ->assertJsonPath('header.billable', false);
 });
 
+/**
+ * 🔴 Lote 974 (2026-10-16): o robô próprio grava `codigo: 0` (não há código de origem) e o
+ * acompanhamento repassava o `0` — fora da faixa 6xx que o contrato publica. O integrador ainda leu
+ * "cobrado" porque nada dizia que o estorno já tinha rodado.
+ */
+it('código fora da faixa 6xx vira o da classe, e o estorno feito é dito', function (string $status, int $esperado) {
+    [$lote, $texto, $owner] = loteDiretoApi([
+        '_fontes_erro' => ['registradores_matricula_direta' => [
+            'codigo' => 0, 'origem' => 'integracao', 'status' => $status,
+            'mensagem' => 'O desafio do ONR não foi resolvido. Nenhum pedido foi enviado.',
+        ]],
+    ]);
+    DB::table('credit_transactions')->insert([
+        'user_id' => $owner->id, 'amount' => 20.29, 'balance_after' => 20.29, 'type' => 'consulta_refund',
+        'description' => "Estorno — lote #{$lote->id}", 'source_type' => ConsultaLote::class,
+        'source_id' => $lote->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertJsonPath('code', $esperado)
+        ->assertJsonPath('header.billable', false)
+        ->assertJsonPath('header.price', 0.0)
+        ->assertJsonPath('errors.2', 'O valor debitado na aceitação já foi devolvido ao seu saldo.');
+})->with([['fatal', 601], ['retry', 615]]);
+
+it('sem estorno registrado não anuncia devolução', function () {
+    [$lote, $texto] = loteDiretoApi([
+        '_fontes_erro' => ['registradores_matricula_direta' => ['codigo' => 0, 'origem' => 'integracao', 'status' => 'fatal', 'mensagem' => 'Falhou.']],
+    ]);
+
+    $erros = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertJsonPath('code', 601)
+        ->json('errors');
+
+    expect(implode(' ', $erros))->not->toContain('devolvido');
+});
+
 it('a entrega final sob a chave vendida vence o aviso de emissão da direta', function () {
     [$lote, $texto] = loteDiretoApi([
         'registradores_matricula_direta' => ['status_consulta' => 'EM_EMISSAO', 'identificadores' => ['numero_pedido' => 'VM1']],

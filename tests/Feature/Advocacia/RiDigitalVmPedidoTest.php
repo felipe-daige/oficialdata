@@ -120,6 +120,32 @@ it('captcha recusado duas vezes desiste sem ato e diz que nada foi cobrado', fun
         ->and(ProvedorCusto::where('provedor', 'ridigital')->count())->toBe(0);
 });
 
+/**
+ * Solver que desiste ANTES do envio (lote 974, 2026-10-16: 2Captcha "estado desconhecido") não é
+ * recusa do ONR — nenhum ato saiu, então o outro solver ganha a vez na mesma tentativa.
+ */
+it('solver que desiste antes do envio passa a vez ao outro, sem ato duplicado', function () {
+    $m = $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class);
+    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['twocaptcha'])->andReturnNull();
+    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['capsolver'])->andReturn('tok-2');
+    $chaves = [];
+    fakeVmRecusa([['estado' => 'PROTOCOLADO', 'protocolo' => 'VM031239929', 'emolumento_debitado' => 23.08]], $chaves);
+
+    expect(app(MatriculaOnrPedidoService::class)->pedir($this->alvo)->status)->toBe('sucesso');
+    expect($chaves)->toHaveCount(1)->and($chaves[0][1])->toBe('tok-2');
+});
+
+it('os dois solvers desistindo recusa sem ato e sem chamar o pedido', function () {
+    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->twice()->andReturnNull();
+    $chaves = [];
+    fakeVmRecusa([], $chaves);
+
+    $r = app(MatriculaOnrPedidoService::class)->pedir($this->alvo);
+    expect($r->status)->toBe('fatal')->and($chaves)->toHaveCount(0)
+        ->and(CertidaoPedido::sole()->estado)->toBe(CertidaoPedido::FALHOU)
+        ->and(ProvedorCusto::where('provedor', 'ridigital')->count())->toBe(0);
+});
+
 it('recusa da origem devolve o motivo real e não tenta de novo', function () {
     $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->once()->andReturn('tok-1');
     $chaves = [];

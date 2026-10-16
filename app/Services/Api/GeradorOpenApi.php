@@ -130,7 +130,11 @@ class GeradorOpenApi
                 'summary' => 'Resultado de uma consulta já pedida',
                 'description' => 'Busca o resultado do pedido existente, sem nova cobrança. Se retornar `202`, aguarde '
                     .'`data[0].intervalo_consulta_segundos` segundos e repita o GET no mesmo protocolo. '
-                    .'Não repita o POST para acompanhar.',
+                    .'Não repita o POST para acompanhar.'
+                    ."\n\n**HTTP `200` significa que a consulta TERMINOU, não que entregou.** O desfecho está em `code`: "
+                    .'`200` = entregue; `6xx` = terminou sem entrega, com o motivo em `errors`. Nesse caso '
+                    .'`header.billable` diz se ficou cobrado e, quando o valor debitado no `202` voltou ao saldo, '
+                    .'`errors` diz isso com todas as letras.',
                 'operationId' => 'consultarProtocolo',
                 'parameters' => [$this->parametroProtocolo()],
                 'responses' => [
@@ -138,7 +142,8 @@ class GeradorOpenApi
                     // `examples` nomeados: gerador de SDK e Swagger UI mostram o formato REAL de
                     // cada fonte sem que a rota precise ser duplicada por slug.
                     '200' => $this->respostaEnvelope(
-                        'Consulta concluída. `data[0]` traz o resultado da fonte — o formato varia por fonte.',
+                        'Consulta terminada. Com `code` 200, `data[0]` traz o resultado da fonte — o formato varia por '
+                        .'fonte. Com `code` 6xx, terminou sem entrega: `data` vem vazio e `errors` explica.',
                         $this->exemplosPorFonte(),
                     ),
                     '202' => $this->respostaEnvelope('Ainda em execução. Consulte de novo em `data[0].intervalo_consulta_segundos` segundos.'),
@@ -154,16 +159,23 @@ class GeradorOpenApi
                 'summary' => 'O documento que a consulta entregou',
                 'description' => 'Serve o arquivo que o motor arquivou. Existe porque a URL da ORIGEM expira '
                     .'em ~7 dias: sem esta rota, todo documento pago viraria link morto na semana '
-                    .'seguinte. Não cobra.',
+                    .'seguinte. Não cobra.'
+                    ."\n\n**Confira o `Content-Type` antes de salvar.** `application/pdf` é o arquivo. Sem documento "
+                    .'para servir, a resposta é o envelope em `application/json` com `code` 6xx (ex.: `602` documento '
+                    .'ainda não disponível) — também em HTTP `200`, pela mesma regra do acompanhamento.',
                 'operationId' => 'baixarDocumento',
                 'parameters' => [$this->parametroProtocolo()],
                 'responses' => [
                     '200' => [
-                        'description' => 'O documento.',
-                        'content' => ['application/pdf' => ['schema' => ['type' => 'string', 'format' => 'binary']]],
+                        'description' => 'O documento (`application/pdf`), ou o envelope JSON com `code` 6xx quando não há documento.',
+                        'content' => [
+                            'application/pdf' => ['schema' => ['type' => 'string', 'format' => 'binary']],
+                            'application/json' => ['schema' => ['$ref' => '#/components/schemas/Envelope']],
+                        ],
                     ],
+                    '202' => $this->respostaEnvelope('Documento em emissão pela origem. Volte a consultar o protocolo.'),
                     '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
-                    '404' => $this->respostaEnvelope('Protocolo inexistente, de outra conta, ou consulta sem documento.'),
+                    '404' => $this->respostaEnvelope('Protocolo inexistente ou de outra conta.'),
                 ],
             ],
         ];
@@ -189,8 +201,9 @@ class GeradorOpenApi
         return [
             'tags' => [$spec->nome()],
             'summary' => 'Preço e disponibilidade — sem executar e sem cobrar',
-            'description' => 'Obrigatório, não conveniência: o emolumento de fonte de repasse varia por UF, '
-                .'e sem orçar o cliente só descobriria o custo na fatura.',
+            'description' => 'Recomendado antes de toda consulta paga: o emolumento de fonte de repasse varia por UF, '
+                .'e sem orçar o cliente só descobriria o custo na fatura. A consulta não exige orçamento prévio '
+                .'(as rotas são independentes) — o preço cobrado é o de `header.price` do `202`.',
             'operationId' => 'orcamento_'.str_replace('-', '_', $slug),
             'security' => [['bearerAuth' => []]],
             'requestBody' => $this->corpoRequisicao($spec),
@@ -226,8 +239,13 @@ class GeradorOpenApi
             'parameters' => $this->parametrosHeader($spec),
             'requestBody' => $this->corpoRequisicao($spec),
             'responses' => [
-                '202' => $this->respostaEnvelope('Aceita e faturada. `data[0].protocolo` é o número do acompanhamento.'),
+                '200' => $this->respostaEnvelope('Recusada SEM cobrar e sem protocolo: `code` 6xx diz o motivo '
+                    .'(ex.: `602` consulta inaplicável ao alvo, com o campo que falta em `errors`).'),
+                '202' => $this->respostaEnvelope('Aceita e faturada. `data[0].protocolo` é o número do acompanhamento. '
+                    .'Se a consulta terminar sem entrega por falha nossa ou da origem, o valor volta ao saldo.'),
                 '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
+                '402' => $this->respostaEnvelope('Saldo insuficiente (ou limite de consultas gratuitas atingido) — '
+                    .'recusada SEM cobrar. `errors` traz o valor necessário e o disponível.'),
                 '403' => $this->respostaEnvelope("Token sem o escopo `consultas:{$slug}`."),
                 '422' => $this->respostaEnvelope('Payload inválido — recusada SEM cobrar.'),
                 '429' => $this->respostaEnvelope('Limite de requisições. Respeite o `Retry-After`.'),

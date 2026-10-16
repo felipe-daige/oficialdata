@@ -263,3 +263,5 @@ Manutenção horária agora relata sucesso, falha técnica e sessão expirada ao
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: manutenção da sessão no vigia compartilhado revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+Log 16/10/2026: pedido VM próprio — solver de reCAPTCHA que desiste ANTES do envio (lote 974: 2Captcha "estado desconhecido") passa a vez ao outro na mesma tentativa (90 s + 60 s), sem ato no ONR; antes a consulta morria sem tentar o capsolver. Ordem por tentativa mantida (2Captcha → capsolver na 1ª, inversa na 2ª). Teste: `tests/Feature/Advocacia/RiDigitalVmPedidoTest.php`.
