@@ -74,6 +74,9 @@ it('resolve o desafio, passa e guarda o passaporte provado', function () {
         && str_contains($r->url(), 'nonce=4242')
         && str_contains($r->header('Cookie')[0] ?? '', 'techaro.lol-anubis-cookie-verification-347ddb4a=verif-1'));
     Http::assertSent(fn ($r) => $r->hasHeader('User-Agent', 'UA-de-teste'));
+    // 🔴 Medido em 2026-10-16: a `restriction` do JWT inclui o Accept-Language — o provider tem de
+    // mandar o MESMO valor, senão o passaporte recém-emitido é recusado na consulta.
+    Http::assertSent(fn ($r) => $r->hasHeader('Accept-Language', App\Services\Consultas\Providers\PjeConsultaApiProvider::ACCEPT_LANGUAGE));
 });
 
 it('devolve null e não grava quando a origem não pede prova', function () {

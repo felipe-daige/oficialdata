@@ -79,6 +79,12 @@ class PjeConsultaApiProvider implements ConsultaProvider
     /** Sessão pegajosa da consulta em curso. Nasce em `consultar()`, morre com ela. */
     private ?string $sessao = null;
 
+    /**
+     * 🔴 Também é identidade para o Anubis (TRT23): a `restriction` do passaporte inclui o
+     * Accept-Language, medido em 2026-10-16. O `RenovadorAnubis` usa esta MESMA constante.
+     */
+    public const ACCEPT_LANGUAGE = 'pt-BR,pt;q=0.9';
+
     public const MSG_ANUBIS = 'O tribunal está exigindo a verificação anti-robô (Anubis); a renovação automática roda em seguida.';
 
     /** A origem devolveu o desafio do Anubis nesta consulta? Nasce em `consultar()`. */
@@ -402,7 +408,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
                 // (`HeadlessChrome`) leva `403` do AWS WAF pelo MESMO IP residencial em que o
                 // `curl` passa. Medido em 2026-09-02.
                 'User-Agent' => (string) config('consultas.providers.pje_consulta_api.user_agent'),
-                'Accept-Language' => 'pt-BR,pt;q=0.9',
+                'Accept-Language' => self::ACCEPT_LANGUAGE,
                 // O SPA sempre chama a API a partir da própria página. Regra de borda que confere
                 // origem recusa requisição sem isto.
                 'Referer' => $portal['base'].'/consultaprocessual/',

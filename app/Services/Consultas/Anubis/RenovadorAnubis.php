@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Anubis;
 
+use App\Services\Consultas\Providers\PjeConsultaApiProvider;
 use App\Support\Egresso\Egresso;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -90,7 +91,8 @@ class RenovadorAnubis
         $headers = [
             'X-Grau-Instancia' => '1',
             'User-Agent' => (string) config('consultas.providers.pje_consulta_api.user_agent'),
-            'Accept-Language' => 'pt-BR,pt;q=0.9',
+            // Faz parte da identidade do passaporte — ver PjeConsultaApiProvider::ACCEPT_LANGUAGE.
+            'Accept-Language' => PjeConsultaApiProvider::ACCEPT_LANGUAGE,
             'Referer' => $base.'/consultaprocessual/',
         ];
 
