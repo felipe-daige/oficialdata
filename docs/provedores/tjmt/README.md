@@ -46,7 +46,7 @@ pé) — custas do Provimento 28/2026-CGJ em [certidoes-sec.md](certidoes-sec.md
 ## Critério para encerrar a frente
 
 - [x] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações (PJe 1º/2º, Apolo, Projudi — mesmo CNJ em várias instâncias).
-- [x] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ, OAB e CPF provados em 2026-10-15 (CPF sem controle positivo de PF).
+- [x] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ, OAB e CPF provados em 2026-10-15, CPF com controle positivo (58 processos). Busca por nome não é oferecida; monitoramento por número aceito pelo roteador, sem prova recorrente.
 - [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo — seis online PF à venda (S2a); pagas e PJ no S2b.
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
@@ -57,3 +57,4 @@ pé) — custas do Provimento 28/2026-CGJ em [certidoes-sec.md](certidoes-sec.md
 - 2026-10-15 — `tjmt_processos` aberto ao cliente e busca por OAB/MT ligada, com OK do usuário.
 - 2026-10-15 — S2a: seis certidões online do SEC integradas (`TjmtSecProvider`, `TjmtCertidaoFonte`), provadas pelo provider e pelo lote 973, liberadas em janela de admin.
 - 2026-10-15 — S2a aberto ao cliente: as seis saíram de `fontes_janela_admin`, com OK do usuário.
+- 2026-10-15 — Busca por CPF com controle positivo: 58 processos, identidade confirmada em todos.

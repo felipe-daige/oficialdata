@@ -137,3 +137,14 @@ e celular: badge Regular, número, emissão, validade, ressalva de leitura com o
 Com OK do usuário, as seis chaves saíram de `fontes_janela_admin`; `config:cache` em app, scheduler e
 os quatro workers, `queue:restart` com PIDs conferidos. Runtime: `pronta=true`, janela fechada,
 vitrine PF sem motivo de bloqueio, preço de tabela igual ao das certidões vizinhas (R$ 4,90 sem plano).
+
+## 2026-10-15 — Busca processual por CPF com controle positivo (R$ 0)
+
+Provider `tjmt_consulta` chamado direto, sem gravar, com o CPF do mesmo réu público das medições do
+SEC (autorizado pelo usuário; identidade não registrada aqui). Fecha a pendência "CPF sem controle
+positivo de PF".
+
+| Operação | Resultado | Tempo |
+|---|---|---|
+| CPF PF, página 1 com fichas | `sucesso`, 60 itens → 58 processos; identidade confirmada em 58/58; 1º grau 30, 2º grau 28; PJe 46, Apolo 12; polos variados (impetrante, réu, exequente, autor, testemunha…) | 21,6 s |
+
