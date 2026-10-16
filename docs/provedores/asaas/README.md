@@ -102,6 +102,7 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
 - [x] Revisão visual dos dois checkouts (claro/escuro, desktop/celular) por render interno + Chrome
   headless, cliques simulados; sem erro de JS.
 - [ ] Prova paga ponta a ponta: um depósito Pix real (pago pelo dono) e a 1ª assinatura nova.
+- [ ] Recarga automática no Asaas — ponto de retomada em [`recarga-automatica.md`](recarga-automatica.md) (MP recusa cobrar sem CVV, 16/10).
 - [ ] Recarga automática (só por saldo na tela desde 16/10) segue no Mercado Pago: cartão tokenizado no Asaas
   exige liberação do gerente (pedido de 16/10 em andamento). Em uso desde 16/10: José e o dono, no vault do MP.
 - [x] Oferta exclusiva no Asaas: `php artisan asaas:oferta-exclusiva {user} {oferta} [--dias=7]
