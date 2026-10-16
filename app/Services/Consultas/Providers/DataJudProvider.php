@@ -91,10 +91,18 @@ class DataJudProvider implements ConsultaProvider
             return $this->retry('DataJud devolveu HTTP '.$resposta->status());
         }
 
+        $raiz = json_decode($resposta->body());
+        if (! ($raiz instanceof \stdClass) || ! is_array($raiz->hits->hits ?? null)
+            || property_exists($raiz, 'error') || ($raiz->timed_out ?? false) !== false
+            || ($raiz->_shards->failed ?? 0) !== 0) {
+            return $this->retry('DataJud respondeu com erro, falha parcial ou estrutura desconhecida; ausência de processo não comprovada');
+        }
+
         $pecas = $resposta->json('hits.hits');
         $total = $resposta->json('hits.total.value');
         if (! is_array($pecas) || ! array_is_list($pecas) || ! is_int($total) || $total < 0
-            || ($pecas === [] && $total !== 0)) {
+            || $total < count($pecas)
+            || ($pecas === [] && ($total !== 0 || $resposta->json('hits.total.relation') !== 'eq'))) {
             return $this->retry('DataJud respondeu em formato desconhecido ou com contagem incompatível; ausência de processo não comprovada');
         }
 

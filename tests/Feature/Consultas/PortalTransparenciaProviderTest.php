@@ -292,3 +292,25 @@ it('retry não vaza procedência de varredura descartada', function () {
 
     expect($r->status)->toBe('retry')->and($r->paginas)->toBe([]);
 });
+
+it('objeto JSON não é lista vazia da CGU nem encerra relação parcial', function (string $corpo) {
+    Http::preventStrayRequests();
+    Http::fake(['*' => Http::response($corpo, 200)]);
+    $r = (new PortalTransparenciaProvider)->consultar('portal-transparencia/ceis', ['cnpj' => '26427482000154']);
+    expect($r->status)->toBe('retry')->and($r->billable)->toBeFalse()->and($r->paginas)->toBe([]);
+})->with(['{}', '{"0": {}}', 'null', '<html>acesso recusado</html>']);
+
+it('objeto vazio após página positiva da CGU descarta a relação incompleta', function () {
+    Http::preventStrayRequests();
+    Http::fakeSequence()->push([itemCeis('26427482000154', 'p1')])->push('{}', 200);
+    $r = (new PortalTransparenciaProvider)->consultar('portal-transparencia/ceis', ['cnpj' => '26427482000154']);
+    expect($r->status)->toBe('retry')->and($r->paginas)->toBe([]);
+});
+
+it('CGU volta a aceitar lista vazia explícita após contrato desconhecido', function () {
+    Http::preventStrayRequests();
+    Http::fakeSequence()->push('{}')->push([]);
+    $p = new PortalTransparenciaProvider;
+    expect($p->consultar('portal-transparencia/ceis', ['cnpj' => '26427482000154'])->status)->toBe('retry')
+        ->and($p->consultar('portal-transparencia/ceis', ['cnpj' => '26427482000154'])->status)->toBe('nao_encontrado');
+});

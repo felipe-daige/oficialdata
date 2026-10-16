@@ -104,7 +104,9 @@ class PortalTransparenciaProvider implements ConsultaProvider
             $paginas[] = $this->procedenciaDaPagina($base, $endpoint, $doc, $pagina, $resp);
 
             $lote = $resp->json();
-            if (! is_array($lote) || ! array_is_list($lote)) {
+            // JSON associativo transforma {} e {"0":...} em arrays PHP. Só [] é
+            // a lista vazia oficial; um objeto não comprova ausência nem fim de paginação.
+            if (! is_array(json_decode($resp->body())) || ! is_array($lote) || ! array_is_list($lote)) {
                 return $this->retryPagina($pagina, 'corpo não é uma lista JSON');
             }
 

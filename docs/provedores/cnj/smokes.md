@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, evidencias, cnj]
 ---
@@ -64,3 +64,12 @@ testes simulam bloqueio/HTML, erro JSON, hits nulos, contagem incompatível e pe
 
 [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026); evidências sanitizadas em `assets-privados/auditoria-fontes-proprias-20261015/`.
 Custo novo R$0, nenhuma emissão, solver pago ou mensagem externa de teste.
+
+
+## 2026-10-16 — DataJud, contrato defensivo e sonda sem processo
+
+DataJud exige array JSON real em `hits.hits`; um objeto vazio não vira lista de peças. Rejeita `error`, timeout declarado e shards falhos, inclusive com peças positivas. Total não pode ser menor que as peças recebidas; negativo exige contagem zero e `relation=eq` (limite inferior `gte` não comprova ausência). Falhas retornam `retry`, preservando o fluxo de saúde existente. Campos opcionais ausentes não são inventados; não há nova garantia sobre atraso ou todos os índices.
+
+Prova gratuita direta às13:44:46 UTC de16/10: POST em `api_publica_tjsp/_search` com `size=0/query.match_none`, sem CNJ ou pessoa; HTTP200, array real vazio, total0/eq, `timed_out=false`, `_shards.failed=0`. Comprova acesso nesse índice, sem consulta processual ou prova dos demais índices.
+
+Validação16/10/2026: oito casos falharam antes da correção (resultado ausente ou relação parcial indevidos); após corrigir,90 testes/333 asserções em seis arquivos passaram, incluindo recuperação e regressão do observador; Pint em quatro arquivos aprovado. Tudo simulado nos testes, sem envio externo. Não há login humano ou OAuth: APIKey estática, rotação manual. O retorno retentável alimenta o observador existente quando a chamada passa pelo resolver; não foi criado outro sistema nem alterado gate, oferta, preço ou fonte comercial. Canário periódico de credencial ainda pendente; validação direta isolada não comprova agendamento nem entrega de alerta. Custo novo R$0, sem mensagem externa de teste ou sessão humana tocada. Evidência sanitizada: `assets-privados/saude-contratos-cgu-datajud-20261016/`. Não comprova renovação PDPJ nem consulta integral.

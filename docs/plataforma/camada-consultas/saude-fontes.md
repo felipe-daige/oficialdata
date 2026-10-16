@@ -1099,3 +1099,11 @@ de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`6
 Monitor de sessão/processo é o `JuntasSessaoVigia` existente, sem acrescentar outro gate/comercial.
 [Matriz e limites atuais](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).
 Log15/10/2026: rede sem resposta observada, contrato defensivo validado por falhas/recuperação simuladas; sem nova chamada paga.
+
+
+## Contrato desconhecido não prova negativo — 16/10/2026
+
+- [x] CGU diferencia objeto JSON e lista real, inclusive no encerramento da paginação. DataJud rejeita falha parcial/timeout/error, objeto em hits e ausência com total apenas limitado. Testes reproduziram o desfecho indevido antes da correção; não houve observação desses payloads em produção.
+- [x] Validação16/10/2026: oito casos falharam antes da correção (resultado ausente ou relação parcial indevidos); após corrigir,90 testes/333 asserções em seis arquivos passaram, incluindo recuperação e regressão do observador; Pint em quatro arquivos aprovado. Tudo simulado nos testes, sem envio externo.
+
+Não há login humano ou OAuth: APIKey estática, rotação manual. O retorno retentável alimenta o observador existente quando a chamada passa pelo resolver; não foi criado outro sistema nem alterado gate, oferta, preço ou fonte comercial. Canário periódico de credencial ainda pendente; validação direta isolada não comprova agendamento nem entrega de alerta. Provas atuais gratuitas: CEIS página1 e DataJud match_none/TJSP; escopo e limites nos contratos/ledgers [CGU](../../provedores/cgu/portal-transparencia.md#respostas-desconhecidas-e-credencial--16102026) e [CNJ](../../provedores/cnj/README.md#datajud-falha-parcial-e-ausência-comprovada--16102026).
