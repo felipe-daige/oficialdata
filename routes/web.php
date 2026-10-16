@@ -37,6 +37,9 @@ use App\Http\Middleware\RequiresEntitlement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+// Portal autenticado no subdomínio: domínio específico antes das rotas genéricas.
+require __DIR__.'/api_portal.php';
+
 Route::get('/', [LandingPageController::class, 'inicio'])->name('home');
 
 Route::get('/inicio', [LandingPageController::class, 'inicio'])->name('inicio');

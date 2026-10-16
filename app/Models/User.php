@@ -297,6 +297,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function visaoNavegacao(): string
     {
         $salva = $this->dashboard_prefs['visao'] ?? null;
+        // API é um espaço; preservar a profissão ao visitar uma ferramenta por link direto.
+        if ($salva === 'api') {
+            $salva = $this->dashboard_prefs['visao_plataforma'] ?? $this->persona;
+        }
 
         if (is_string($salva) && in_array($salva, self::VISOES, true)) {
             return $salva;

@@ -1,0 +1,1 @@
+<div class="portal-notice"><strong>Acesso em liberação assistida</strong><p>O acesso à API depende da liberação manual da sua conta. Plano e depósito não são requisitos para liberar.</p><a href="{{ \App\Support\Api\PortalApi::url('/suporte') }}">Falar com o suporte →</a></div>

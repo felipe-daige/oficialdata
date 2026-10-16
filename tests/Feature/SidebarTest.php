@@ -191,7 +191,7 @@ it('menu tem grupos discretos e mantém destinos da conta no rodapé', function 
     expect($nav)->toContain('sidebar__block-heading')->toContain('Organização')->not->toContain('href="/app/status"')
         ->not->toContain('href="/app/apis"')->not->toContain('href="/app/minha-empresa"')
         ->not->toContain('href="/app/bens"');
-    foreach (['/app/status', '/app/apis', '/app/minha-empresa'] as $rota) {
+    foreach (['/app/status', \App\Support\Marca::temHostApi() ? \App\Support\Api\PortalApi::url('/entrar') : '/app/apis', '/app/minha-empresa'] as $rota) {
         expect(substr($sidebar, strpos($sidebar, 'sidebar__user-menu')))->toContain('href="'.$rota.'"');
     }
 });

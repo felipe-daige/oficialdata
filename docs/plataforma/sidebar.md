@@ -1,11 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-10-12
+atualizado: 2026-10-16
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
 
 # Sidebar — refatoração por frequência de uso
+
+## Espaço API — 16/10/2026
+
+- [x] Acesso API do menu da conta abre o novo portal no subdomínio, em navegação completa, inclusive no celular. O portal tem menu próprio; as três visões profissionais permanecem intactas. [Contrato](api/area-isolada.md).
+
+Log 16/10/2026 — API ligada ao portal com login único; header móvel preservado sem novo botão, conforme orientação do Felipe. Chromium em 1440/390/320 px, claro/escuro: foco e largura conferidos; header móvel sem o botão e acesso pelo menu. Evidências em `assets-privados/api-portal-20261016/`.
 
 > **Status:** concluído (revisão por feedback, 2026-10-01)
 > **Owner:** Felipe / Claude

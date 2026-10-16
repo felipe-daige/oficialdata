@@ -7,7 +7,7 @@ tags: [backlog]
 
 - [ ] 2026-10-16 — [Matrícula por localização](produtos/busca-matricula-localizacao.md): inventário completo do mapa ONR, paridade/arquitetura e protótipo para revisão Astra; implementar somente após o desenho e homologação do acesso, sem nova fonte liberada nesta etapa.
 
-- [ ] 2026-10-16 — [Área de API isolada](plataforma/api/area-isolada.md): especificação/plano escritos, aguardando aprovação do Felipe antes da interface; exemplo de integração corrigido (5 testes/25 asserções, Pint), portfólio alheio sem commit preservado e aviso ao José preparado, sem envio.
+- [x] 2026-10-16 — [Área de API isolada](plataforma/api/area-isolada.md): publicada em api.oficialdata.com.br com login único, menu próprio, mesmo saldo/cota; header desktop com Espaço API e mobile pelo menu lateral, 54 testes direcionados aprovados; sem webhook, consulta paga ou aviso ao José.
 - [x] 2026-10-16 — [API: acesso só por liberação manual](plataforma/api/README.md#log): sem plano nem depósito mínimo; cota do plano vale pela API (R$ 0), Gratuito R$ 0,30. Próximo: brainstorm da plataforma de API isolada.
 - [x] 2026-10-16 — [Nelson: liberação e aviso](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): dispensa de primeiro depósito só para Pesquisa Prévia/Visualização da conta 88, auditoria 109; mensagem 716 entregue com instruções de termos/token/saldo, sem conceder saldo ou fazer consulta paga.
 

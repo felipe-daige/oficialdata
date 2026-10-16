@@ -83,7 +83,8 @@ class ResolveAccountContext
         // trocado pelo DONO ao abrir /app/perfil e acabaria editando o perfil de outra pessoa.
         // As URIs antigas (`app/conta*` — prefixo até 2026-08-18 — e as pré-abas) continuam aqui
         // porque ainda respondem (301) e porque os verbos de escrita nunca saíram delas.
-        $personalRoute = $request->is('app/perfil*')
+        $personalRoute = $request->is('app/api/conectar', 'app/espacos*')
+            || $request->is('app/perfil*')
             || $request->is('app/conta*')
             || $request->is('app/configuracoes*')
             || $request->is('app/privacidade*')

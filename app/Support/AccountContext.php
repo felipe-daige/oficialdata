@@ -121,6 +121,10 @@ class AccountContext
      */
     public function rotaInicialDoProduto(): string
     {
+        if ($destinoApi = \App\Support\Api\PortalApi::inicio($this->actor)) {
+            return $destinoApi;
+        }
+
         $destinos = $this->destinosPermitidos();
 
         return $destinos === [] ? self::ROTA_SEM_ACESSO : $destinos[0]['href'];
@@ -135,6 +139,10 @@ class AccountContext
 
         if ($user->ehMarketing()) {
             return self::ROTA_MARKETING;
+        }
+
+        if ($destinoApi = \App\Support\Api\PortalApi::inicio($user)) {
+            return $destinoApi;
         }
 
         $membership = AccountMember::where('user_id', $user->id)->first();

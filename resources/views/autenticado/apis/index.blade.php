@@ -111,14 +111,14 @@
                      cliente manda para o time de integração dele — que não tem login aqui. Link
                      externo de verdade: sem `data-link`, com `target`. --}}
                 @if($podeGerenciarTokens ?? false)
-                    <a href="{{ route('app.apis.tokens') }}" data-link
+                    <a href="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens') }}" data-link
                        class="api-action api-action-primary" data-api-token-cta>
                         {{ ($temTokensAtivos ?? false) ? 'Gerenciar tokens' : 'Criar token' }}
                     </a>
                 @elseif(($responsavelConta ?? false) && ($liberacaoPendente ?? false))
                     {{-- Desde 2026-10-16 a única porta é a liberação manual: não há plano nem
                          depósito a pedir, só a operação a acionar. --}}
-                    <a href="{{ route('app.suporte.index') }}" data-link
+                    <a href="{{ \App\Support\Api\PortalApi::rota('app.suporte.index') }}" data-link
                        class="api-action api-action-primary">
                         Pedir acesso à API
                     </a>
@@ -168,7 +168,7 @@
             <p class="text-sm text-gray-600 leading-relaxed max-w-3xl mb-4">
                 Nenhuma fonte tem endpoint aberto ainda. A autenticação já está no ar — dá para
                 @if($podeGerenciarTokens ?? false)
-                    <a href="{{ route('app.apis.tokens') }}" data-link class="font-semibold underline">emitir um token</a>
+                    <a href="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens') }}" data-link class="font-semibold underline">emitir um token</a>
                 @elseif($liberacaoPendente ?? false)
                     emitir tokens assim que a sua conta for liberada
                 @else
@@ -222,7 +222,7 @@
 
                             {{-- `data-link`: a rota é `/app/*` e a linha é o caminho para a doc interna.
                                  Sem ele a sidebar entrava pelo SPA e a linha saía por recarga inteira. --}}
-                            <a href="/app/apis/{{ $spec->slug() }}" data-link
+                            <a href="{{ request()->routeIs('portal.api.*') ? \App\Support\Api\PortalApi::rota('app.apis.doc', $spec->slug()) : '/app/apis/'.$spec->slug() }}" data-link
                                data-api-linha data-orgao="{{ $d['orgao'] }}" data-busca="{{ $d['busca'] }}"
                                class="flex items-start gap-3 px-3 sm:px-4 py-2.5 hover:bg-gray-50 transition-colors">
 

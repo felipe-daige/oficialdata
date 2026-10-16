@@ -31,7 +31,7 @@
     }
 @endphp
 <article class="tk-token" @unless ($primeiro) style="border-top: 1px solid var(--ui-border-soft);" @endunless
-         data-revelavel-raiz data-revelar-url="{{ route('app.apis.tokens.revelar', $token->id) }}"
+         data-revelavel-raiz data-revelar-url="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens.revelar', $token->id) }}"
          data-revelavel-nome="{{ $token->name }}">
     <div class="tk-token__topo">
         <div class="tk-token__id">
@@ -53,7 +53,7 @@
         </div>
         <div style="display: flex; flex-wrap: wrap; gap: 8px;">
             {{-- `Js::from` no confirm: nome com apóstrofo quebrava a string JS escrita à mão. --}}
-            <form method="POST" action="{{ route('app.apis.tokens.destroy', $token->id) }}"
+            <form method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens.destroy', $token->id) }}"
                   onsubmit="return confirm({{ Js::from('Revogar «'.$token->name.'»? Quem usa esta credencial perde o acesso imediatamente.') }});">
                 @csrf
                 @method('DELETE')

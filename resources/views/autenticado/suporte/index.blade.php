@@ -98,7 +98,7 @@
 
         <div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
             <main class="xl:col-span-8">
-                <form method="POST" action="{{ route('app.suporte.store') }}"
+                <form method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.suporte.store') }}"
                       class="overflow-hidden rounded border border-gray-300 bg-white" aria-labelledby="abrir-atendimento-titulo">
                     @csrf
 

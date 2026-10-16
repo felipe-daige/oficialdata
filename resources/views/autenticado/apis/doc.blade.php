@@ -32,9 +32,9 @@
      *
      * O padrão é o comportamento de sempre — quem não passa nada continua na área logada.
      */
-    $voltarUrl = $voltarUrl ?? '/app/apis';
+    $voltarUrl = $voltarUrl ?? (request()->routeIs('portal.api.*') ? \App\Support\Api\PortalApi::url('/catalogo') : '/app/apis');
     $voltarRotulo = $voltarRotulo ?? 'Todas as APIs';
-    $suporteUrl = $suporteUrl ?? '/app/suporte';
+    $suporteUrl = $suporteUrl ?? (request()->routeIs('portal.api.*') ? \App\Support\Api\PortalApi::url('/suporte') : '/app/suporte');
 
     $json = fn (array $v) => json_encode($v, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 

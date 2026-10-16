@@ -1,15 +1,15 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-10-16
 owner: Felipe / Codex
 tags: [api, area-logada, navegacao, especificacao]
 ---
 
-# Espaço da API — especificação e plano para aprovação
+# Espaço da API — especificação aprovada e implementação
 
 ## Estado e referência
 
-**Especificação proposta; implementação depende da aprovação do Felipe.** O desenho de quatro
+**Aprovada pelo Felipe e implementada em 16/10/2026, no subdomínio `api.oficialdata.com.br`.** O desenho de quatro
 telas foi aprovado antes desta sessão: [rascunho](https://claude.ai/artifact/AeVtgEqBcHFvhPTZRinmy2).
 O link não pôde ser aberto nesta sessão; a descrição das telas e as decisões da passagem de
 16/10/2026 são a referência disponível, sem afirmar fidelidade visual ao artefato.
@@ -45,7 +45,10 @@ O link não pôde ser aberto nesta sessão; a descrição das telas e as decisõ
 
 ## Entrada e persistência propostas
 
-Adicionar `api` a `User::VISOES`, sem mudar a `persona`. Guardar a última visão profissional
+Implementação: guardar `api` em `dashboard_prefs['visao']`, sem mudar a `persona`. A API é um
+espaço, não uma quarta profissão: `User::VISOES` continua com os três verticais, pois também
+alimenta alertas e presets de relatórios. `User::visaoNavegacao()` conserva a visão profissional
+para links diretos da plataforma. Guardar a última visão profissional
 em `dashboard_prefs['visao_plataforma']` ao entrar em API. Ao voltar, restaurá-la; usar o
 fallback profissional atual quando não houver preferência. Preservar as demais chaves JSON.
 Não exige migration nem alteração de saldo, assinatura ou dados comerciais.
@@ -70,19 +73,19 @@ mantém credenciais dormentes e a regra atual de `403`; navegar entre espaços n
 Respeitar permissões existentes: tokens e financeiro somente para o dono; membros não ganham
 gestão por escolher API. Visibilidade de resumos segue as permissões de leitura atuais.
 
-## Navegação e rotas propostas
+## Navegação e rotas entregues
 
 | Menu/tela | Destino e comportamento |
 |---|---|
-| Escolha inicial | `GET /app/espacos`; salvar escolha pelo `POST /app/visao` existente. |
-| Visão geral | `GET /app/apis`, substitui a listagem como entrada do espaço. |
-| APIs e preços | `GET /app/apis/catalogo`, reaproveita listagem/filtros atuais e specs. |
-| Tokens | `GET /app/apis/tokens`, mantém URLs e ações existentes. |
-| Chamadas | `GET /app/apis/chamadas`, pedidos da API com paginação e filtros locais. |
-| Webhook | `GET /app/apis/webhook`, somente Em breve e orientação para polling; POST continua bloqueado. |
-| Saldo e extrato | `/app/saldo` existente, com casca API quando esta for a preferência; mantém caixa único e recarga existente. |
-| Documentação | Documentação pública via `Marca::urlApi`, nova aba com `rel="noopener"`, sem `data-link`; docs por fonte continuam em `/app/apis/{slug}`. |
-| Suporte | `/app/suporte`, com casca API quando esta for a preferência e permissões atuais. |
+| Escolha inicial | `GET /app/espacos`; salvar escolha por `POST /app/espacos` (plataforma) ou `POST /espacos` (portal). |
+| Visão geral | `GET https://api.oficialdata.com.br/`. `/app/apis` permanece como catálogo de compatibilidade da plataforma. |
+| APIs e preços | `GET /catalogo` no subdomínio, reutiliza controller, filtros e specs atuais. |
+| Tokens | `GET/POST /tokens`, `DELETE /tokens/{id}`, `POST /tokens/{id}/revelar`; reutiliza serviço/controller e confirmação de senha. URLs antigas preservadas na plataforma. |
+| Chamadas | `GET /chamadas`, pedidos da API com paginação, filtros e valores líquidos após estorno. |
+| Webhook | `GET /webhook`, somente Em breve e polling; POST continua bloqueado. |
+| Saldo e extrato | `GET /saldo`, saldo e ledger compartilhados, restritos ao dono. Adicionar saldo abre a central financeira existente em nova aba. |
+| Documentação | Documentação pública via `Marca::urlApi`, nova aba com `rel="noopener"`, sem `data-link`; docs autenticadas por fonte em `/catalogo/{slug}`; endereços antigos mantidos. |
+| Suporte | `GET/POST /suporte`, com controller/formulário existentes e casca da API. |
 
 Menu API não mostra ferramentas jurídicas/fiscais, mapa de ferramentas, anúncios ou tours da
 plataforma. Topo mantém troca de espaço, identificação da conta/ator, saldo/cota, tema e perfil;
@@ -126,7 +129,7 @@ persistido comprovado. Não ler logs do servidor para simular histórico HTTP. A
 linha com estornos do ledger: `recentes`/`por_api` atuais ainda usam bruto. Download e resultados
 usam os gates existentes; não expor caminhos internos ou resultados de outra conta.
 
-## Plano de implementação após aprovação
+## Plano de implementação executado
 
 1. **Entrada e preferência:** resolver espaço/destino em um lugar, `User::VISOES`, salvamento da
    visão, `AccountContext` e login. Cobrir primeira escolha, retorno direto, troca e links explícitos;
@@ -153,9 +156,9 @@ usam os gates existentes; não expor caminhos internos ou resultados de outra co
 - [x] Correção do exemplo automatizado: Visualização de Matrícula integrável, cinco testes e
   25 asserções aprovados, Pint aprovado; preservados timeout, replay, prazo e trava.
 - [x] Especificação/plano escritos contra os artefatos e rotas atuais.
-- [ ] Felipe aprovar esta especificação, inclusive entrada para contas sem escolha e retorno
+- [x] Felipe aprovou esta especificação e confirmou o subdomínio com páginas na raiz, inclusive entrada para contas sem escolha e retorno
   ao último espaço, organização das rotas e métrica Chamadas como pedidos aceitos.
-- [ ] Implementar e validar a área conforme etapas acima, depois da aprovação.
+- [x] Área implementada e publicada no subdomínio, com menu e casca próprios; validação registrada abaixo.
 - [ ] Felipe autorizar separadamente o aviso ao José (conta 86), pelo `IniciarConversaService`.
 
 Texto preparado para o aviso: “José, seu token agora permite usar todas as APIs abertas da
@@ -165,9 +168,54 @@ Não enviado; consultar conversa existente para evitar abordagem duplicada antes
 
 O portfólio comercial ainda está sem commit de sua sessão dona. Preservado; contém a regra antiga
 de plano ou R$ 500, inclusive referências nas notas dos planos. Corrigir quando o arquivo estiver
-commitado. Esta especificação não publica interface, não habilita webhook e não autoriza smoke pago.
+commitado. A implementação não habilita webhook nem autoriza smoke pago.
+
+## Implementação e validação — 16/10/2026
+
+- `routes/api_portal.php` é incluído antes das rotas genéricas, com domínio específico;
+  `RestringeHostApi` mantém fechadas landing/cadastro e as demais páginas `/app/*` no subdomínio.
+- Login único sem ampliar `SESSION_DOMAIN`: `/entrar` guarda estado na sessão do navegador e
+  envia ao login central; `/app/api/conectar` passa pelos gates existentes e entrega por POST
+  um segredo de uso único, válido por 60 s. `/conectar` valida estado, expiração, senha, conta e
+  sessão de origem. Sem segredo na URL. CSRF dispensado somente nesse callback, protegido pelo
+  estado; criar/revogar/copiar tokens continuam sob os controles existentes.
+- Produção usa sessões `database`, cookies restritos a cada host. Sessão da API é invalidada
+  quando a origem expira/sai ou a senha muda. A identidade de origem vem do payload do guard,
+  pois o `user_id` informativo da linha pode refletir o dono no domínio legado multiusuário.
+  Sair pelo portal encerra também sua sessão de origem, sem apagar sessões de outro usuário.
+- `/docs`, `/guia`, OpenAPI e `/v1` continuam stateless. Sessão web não autentica `/v1`;
+  conta sem liberação continua sem emitir token ou executar. CNDT/Inteiro Teor preservados.
+- Preferência fica no ator e mantém as demais chaves JSON. Topo do desktop tem **Espaço API**,
+  separado das notificações, com troca via POST; no header móvel ele foi removido conforme
+  orientação do Felipe. Menu lateral da plataforma mantém acesso API no celular. Ctrl+K no
+  portal busca apenas seus destinos e oferece voltar à plataforma.
+- Chamadas contam lotes aceitos com `origem=api`, sem orçamento/polling/download/replay.
+  Filtro de datas usa dias de São Paulo convertidos para UTC; finalizados abrangem o estado
+  legado e o atual, separados dos pedidos em emissão. Valores por linha e total descontam
+  `consulta_refund` do ledger da própria conta. Cota vem de `FranquiaConsumo`, sem cálculo por canal.
+- Recarga e perfil abrem a central da mesma conta em nova aba; o portal permanece aberto.
+  A antiga listagem `/app/apis` e os endereços de token/doc seguem compatíveis.
+- Validação PHP: 54 testes/307 asserções de portal, preços publicados, login e topbar aprovados;
+  o arquivo do portal isolado passou com 16 testes/110 asserções. Pint nos arquivos novos.
+  Suíte ampliada anterior: 376 passaram, um ignorado, seis falhas; a de URL dos cards foi
+  corrigida e revalidada, taxa ONR passou isoladamente. Persistem a expectativa antiga da CND
+  Federal e três expectativas de sidebar fora dos trechos desta frente (monitoramento,
+  seletor antigo e Mensagens da equipe). Sem alterar esses comportamentos para satisfazer testes.
+- Revisão visual concluída em **60 cenários**: 10 telas × 1440/390/320 px × claro/escuro,
+  sem overflow ou erro JS; copiar curl, Ctrl+K, menu móvel, modal de token, foco e alternância
+  de tema exercitados. Botão Espaço API conferido separado das ações no desktop e ausente
+  do header móvel; evidências em `assets-privados/api-portal-20261016/`.
+- `route:cache` publicado no app; raiz → entrada, `/docs` 200 e `/v1/token` 401 sem Bearer
+  conferidos por HTTP. `queue:restart` aplicado e quatro PIDs novos confirmados (três workers
+  gerais e o worker exclusivo API). Configuração pendente de outras sessões não foi regenerada.
+  Render por container de teste e Chrome com rede interceptada, sem sessão real de cliente.
+  Nenhuma consulta paga, emissão de produção, webhook ou mensagem ao José nesta entrega.
 
 ## Log de progresso
+
+- 2026-10-16 — Portal aprovado e publicado no subdomínio; 54 testes direcionados/307 asserções,
+  16 testes do portal e revisão visual de 60 cenários aprovados. Login de uso único entre hosts,
+  saldo/cota compartilhados e botão Espaço API reposicionado conforme feedback; sem envio ao José.
 
 - 2026-10-16 — Especificação e plano preparados; aguardando aprovação. Exemplo CNDT substituído
   pela Visualização de Matrícula, com teste isolado/Pint aprovados. Portfólio alheio preservado;

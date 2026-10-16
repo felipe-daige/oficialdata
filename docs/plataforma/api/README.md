@@ -7,11 +7,12 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
-## Espaço próprio da API — especificação para aprovação, 16/10/2026
+## Espaço próprio da API — publicado em 16/10/2026
 
 - [x] [Especificação e plano](area-isolada.md) escritos: entrada Plataforma/API, preferência
   por ator, menu próprio, quatro telas e reutilização de saldo/cota/serviços atuais.
-- [ ] Aprovação do Felipe antes de implementar. Webhook segue Em breve; aviso ao José depende
+- [x] Aprovado pelo Felipe e publicado em `https://api.oficialdata.com.br/`, com caminhos na raiz,
+  login único e menu próprio. Webhook segue Em breve; aviso ao José depende
   de autorização separada. Portfólio comercial alheio ainda sem commit, preservado.
 - [x] `ExemplosIntegracaoApiTest` usa Visualização de Matrícula aberta, com cinco testes/25
   asserções e Pint aprovados. Correção mantida no arquivo não versionado da outra sessão,
@@ -148,7 +149,7 @@ Log 16/10/2026 — Download opcional validado junto às rotas de comprovantes/ac
 
 | Status | Doc | Assunto |
 |---|---|---|
-| `pendente` | [`area-isolada.md`](area-isolada.md) | Especificação e plano do espaço próprio da API; implementação aguardando aprovação do Felipe |
+| `concluido` | [`area-isolada.md`](area-isolada.md) | Espaço próprio da API no subdomínio: login único, menu, visão geral, catálogo, tokens, chamadas, saldo e suporte |
 | `em-andamento` | [`catalogo-publico.md`](catalogo-publico.md) | A tela `/apis` que está no ar: como deriva do gate de venda, o que publica e o que ainda não consegue publicar |
 | `em-andamento` | [`marketplace-logado.md`](marketplace-logado.md) | **O marketplace da área logada (`/app/apis`) e a documentação da primeira API própria — Pesquisa Prévia do ONR.** A `EspecificacaoApi` é a fonte única: API nova = 1 classe + 1 linha |
 | `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
@@ -188,6 +189,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-16 — [x] [Portal API](area-isolada.md) aprovado e publicado na raiz de `api.oficialdata.com.br`, com sessão de uso único entre hosts, menu próprio, preferência por ator, visão geral, tokens/catálogo reutilizados, chamadas líquidas e saldo/extrato compartilhado. **Espaço API** separado dos ícones no desktop; sem botão no header móvel, com acesso pelo menu lateral. 54 testes/307 asserções direcionados aprovados; sem consulta paga, webhook ou envio ao José.
 
 - 2026-10-16 — [x] [Especificação/plano do espaço API](area-isolada.md) preparados, aguardando aprovação antes da interface. Exemplo automático trocado de CNDT para Visualização de Matrícula: 5 testes/25 asserções e Pint aprovados; arquivo/dependências alheios ainda não versionados, preservados fora deste commit. Suíte API: 266 passaram, 1 ignorado, 2 falhas de preço em `ConsultaApiTest` (CND Federal já conhecida; taxa ONR passou ao repetir isoladamente: 1 teste/1 asserção). Portfólio comercial sem commit preservado; aviso ao José preparado, sem envio.
 

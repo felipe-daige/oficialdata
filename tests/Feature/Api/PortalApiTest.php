@@ -1,0 +1,220 @@
+<?php
+
+use App\Models\AccountMember;
+use App\Models\ConsultaLote;
+use App\Models\SaldoTransacao;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Api\ChamadasPortalApi;
+use App\Services\Api\SessaoPortalApi;
+use App\Support\AccountContext;
+use App\Support\Api\PortalApi;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    Http::preventStrayRequests();
+});
+
+function donoPortalApi(): User
+{
+    $dono = User::factory()->create(['terms_version' => config('legal.terms_version'),
+        'privacy_version' => config('legal.privacy_version')]);
+    app(AccountService::class)->ensureForOwner($dono);
+    liberarApiTeste($dono);
+
+    return $dono->fresh();
+}
+
+it('a raiz do subdomínio entra pelo login único e continua bloqueando a plataforma', function () {
+    $this->get('https://api.oficialdata.com.br/')->assertRedirect();
+    $this->get('https://api.oficialdata.com.br/entrar?destino=/tokens')->assertRedirectContains('https://oficialdata.com.br/app/api/conectar');
+    $this->get('https://api.oficialdata.com.br/app/dashboard')->assertNotFound();
+    $this->get('https://api.oficialdata.com.br/cadastro')->assertNotFound();
+    $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
+});
+
+it('a passagem de sessão expira, é de uso único e exige o estado correto', function () {
+    $dono = donoPortalApi();
+    $sessoes = app(SessaoPortalApi::class);
+    $estado = str_repeat('a', 64);
+    $token = $sessoes->emitir($dono, $estado, 'sessao-origem', '/tokens');
+    expect($sessoes->consumir($token, str_repeat('b', 64)))->toBeNull();
+    expect($sessoes->consumir($token, $estado)['ator'])->toBe($dono->id);
+    expect($sessoes->consumir($token, $estado))->toBeNull();
+    $outro = $sessoes->emitir($dono, $estado, 'origem', '/');
+    $this->travel(61)->seconds();
+    expect($sessoes->consumir($outro, $estado))->toBeNull();
+});
+
+it('conecta sem segunda senha, sem emitir token de API e sem aceitar replay', function () {
+    $dono = donoPortalApi();
+    $estado = str_repeat('a', 64);
+    $token = app(SessaoPortalApi::class)->emitir($dono, $estado, 'origem', '/tokens');
+    $this->withSession(['portal_api.estado' => $estado])->post('https://api.oficialdata.com.br/conectar', compact('token', 'estado'))
+        ->assertRedirect('https://api.oficialdata.com.br/tokens');
+    $this->assertAuthenticatedAs($dono);
+    expect($dono->ownedAccount->tokens()->count())->toBe(0);
+    $this->withSession(['portal_api.estado' => $estado])->post('https://api.oficialdata.com.br/conectar', compact('token', 'estado'))->assertRedirect('https://api.oficialdata.com.br/entrar');
+});
+
+it('a passagem recusa estado ausente e credencial de usuário suspenso', function () {
+    $dono = donoPortalApi();
+    $estado = str_repeat('a', 64);
+    $token = app(SessaoPortalApi::class)->emitir($dono, $estado, 'origem', '/');
+    $this->post('https://api.oficialdata.com.br/conectar', compact('token', 'estado'))->assertRedirect('https://api.oficialdata.com.br/entrar');
+    $dono->forceFill(['bloqueado_em' => now()])->save();
+    $this->withSession(['portal_api.estado' => $estado])->post('https://api.oficialdata.com.br/conectar', compact('token', 'estado'))->assertForbidden();
+});
+
+it('destinos de outro host e rotas da plataforma não entram na passagem', function () {
+    foreach (['https://malicioso.test/tokens', '//malicioso.test', '/\\malicioso.test', '/app/admin', '/tokens/../app/admin'] as $destino) {
+        expect(PortalApi::destino($destino))->toBe('/');
+    }
+    expect(PortalApi::destino('/chamadas?protocolo=123'))->toBe('/chamadas?protocolo=123');
+});
+
+it('lembrar API não perde a profissão e escolher a plataforma restaura a visão anterior', function () {
+    $dono = donoPortalApi();
+    $dono->forceFill(['dashboard_prefs' => ['visao' => 'advogado', 'outra' => 'preservada']])->save();
+    PortalApi::escolher($dono, 'api');
+    expect($dono->dashboard_prefs['visao'])->toBe('api')
+        ->and($dono->visaoNavegacao())->toBe('advogado')
+        ->and(AccountContext::rotaInicialParaUsuario($dono))->toBe('https://api.oficialdata.com.br/entrar');
+    PortalApi::escolher($dono, 'plataforma');
+    expect($dono->dashboard_prefs['visao'])->toBe('advogado')->and($dono->dashboard_prefs['outra'])->toBe('preservada')
+        ->and(AccountContext::rotaInicialParaUsuario($dono))->toBe('/app/dashboard');
+});
+
+it('quem foi liberado escolhe o espaço no primeiro login', function () {
+    $dono = donoPortalApi();
+    expect(AccountContext::rotaInicialParaUsuario($dono))->toBe('https://oficialdata.com.br/app/espacos');
+    $this->actingAs($dono)->get('https://oficialdata.com.br/app/espacos')->assertOk()->assertSee('Uma conta, dois espaços');
+});
+
+it('as páginas do portal usam menu próprio e não autenticam a API com sessão de browser', function () {
+    $dono = donoPortalApi();
+    foreach (['/', '/tokens', '/catalogo', '/chamadas', '/webhook', '/saldo', '/suporte', '/catalogo/visualizacao-matricula'] as $path) {
+        $r = $this->actingAs($dono)->get('https://api.oficialdata.com.br'.$path)->assertOk();
+        $r->assertSee('portal-sidebar', false)->assertSee('Trocar para Plataforma');
+        $r->assertDontSee('data-sidebar-visao', false);
+        if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
+            if (! is_dir($dir)) {
+                mkdir($dir, 0777, true);
+            }
+            file_put_contents($dir.'/'.(trim(str_replace('/', '-', $path), '-') ?: 'inicio').'.html', $r->getContent());
+        }
+    }
+    if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
+        foreach (['/app/espacos' => 'espacos', '/app/dashboard' => 'plataforma'] as $path => $arquivo) {
+            $r = $this->actingAs($dono)->get('https://oficialdata.com.br'.$path)->assertOk();
+            file_put_contents($dir.'/'.$arquivo.'.html', $r->getContent());
+        }
+    }
+    $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
+});
+
+it('emissão e revogação de token usam as mesmas regras e voltam para o portal', function () {
+    $dono = donoPortalApi();
+    $this->actingAs($dono)->post('https://api.oficialdata.com.br/tokens', ['nome' => 'ERP'])
+        ->assertRedirect('https://api.oficialdata.com.br/tokens');
+    $token = $dono->ownedAccount->tokens()->firstOrFail();
+    expect($token->abilities)->toBe(['consultas:todas']);
+    $outro = donoPortalApi();
+    $this->actingAs($outro)->deleteJson('https://api.oficialdata.com.br/tokens/'.$token->id)->assertUnprocessable();
+    $this->actingAs($dono)->delete('https://api.oficialdata.com.br/tokens/'.$token->id)->assertRedirect('https://api.oficialdata.com.br/tokens');
+    expect($dono->ownedAccount->tokens()->count())->toBe(0);
+});
+
+it('o acesso pendente não oferece emissão e o webhook continua desabilitado', function () {
+    $dono = donoPortalApi();
+    $dono->ownedAccount->forceFill(['api_liberada_em' => null])->save();
+    $this->actingAs($dono)->get('https://api.oficialdata.com.br/tokens')->assertOk()->assertSee('liberação assistida');
+    $this->post('https://api.oficialdata.com.br/tokens', ['nome' => 'ERP'])->assertForbidden();
+    $this->post('https://api.oficialdata.com.br/webhook', ['webhook_url' => 'https://exemplo.test'])->assertForbidden();
+    $this->actingAs(donoPortalApi())->post('https://api.oficialdata.com.br/webhook', ['webhook_url' => 'https://exemplo.test'])->assertStatus(503);
+});
+
+it('chamadas contam somente pedidos da conta e conciliam estornos no total e na linha', function () {
+    $dono = donoPortalApi();
+    $outro = donoPortalApi();
+    $criar = fn ($user, $origem) => ConsultaLote::create(['user_id' => $user->id, 'origem' => $origem,
+        'status' => ConsultaLote::STATUS_CONCLUIDO, 'fontes_selecionadas' => ['registradores_matricula'],
+        'creditos_cobrados' => 30, 'total_participantes' => 1]);
+    $lote = $criar($dono, 'api');
+    $criar($dono, 'consultas');
+    $alheio = $criar($outro, 'api');
+    SaldoTransacao::create(['user_id' => $dono->id, 'amount' => 20, 'balance_after' => 20,
+        'type' => 'consulta_refund', 'description' => 'Estorno parcial', 'source_type' => ConsultaLote::class, 'source_id' => $lote->id]);
+    $servico = app(ChamadasPortalApi::class);
+    expect($servico->resumo($dono))->toMatchArray(['consultas' => 1, 'gasto_liquido' => 10.0]);
+    $linha = $servico->listar($dono, [])->items()[0];
+    expect($linha['preco'])->toBe(10.0)->and($linha['estornado'])->toBe(20.0);
+    $this->actingAs($dono)->get('https://api.oficialdata.com.br/chamadas?protocolo='.$alheio->id)
+        ->assertOk()->assertSee('Nenhuma chamada encontrada');
+    $this->get('https://api.oficialdata.com.br/chamadas?protocolo='.$lote->id)->assertOk()->assertSee(\App\Support\Dinheiro::brl(10));
+});
+
+it('filtros inválidos não provocam consulta externa e o portal não abre CNDT ao cliente', function () {
+    $dono = donoPortalApi();
+    $this->actingAs($dono)->getJson('https://api.oficialdata.com.br/chamadas?protocolo=errado')->assertUnprocessable();
+    $r = $this->get('https://api.oficialdata.com.br/catalogo/cndt')->assertOk();
+    $r->assertDontSee('data-aba-codigo="node"', false);
+    Http::assertNothingSent();
+});
+
+it('a escolha de um membro não altera o dono e não concede gestão financeira ou tokens', function () {
+    $dono = donoPortalApi();
+    $membro = User::factory()->create(['terms_version' => config('legal.terms_version'), 'privacy_version' => config('legal.privacy_version')]);
+    AccountMember::create(['account_id' => $dono->ownedAccount->id, 'user_id' => $membro->id,
+        'papel' => AccountMember::PAPEL_LEITURA, 'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_LEITURA)]);
+    $this->actingAs($membro)->post('https://oficialdata.com.br/app/espacos', ['espaco' => 'api'])->assertRedirect();
+    expect($membro->fresh()->dashboard_prefs['visao'])->toBe('api')
+        ->and($dono->fresh()->dashboard_prefs['visao'] ?? null)->not->toBe('api');
+    $this->actingAs($membro)->get('https://api.oficialdata.com.br/saldo')->assertForbidden();
+    $this->get('https://api.oficialdata.com.br/tokens')->assertForbidden();
+});
+
+it('a passagem dispensa CSRF apenas no callback e mantém proteção para criar token', function () {
+    $dono = donoPortalApi();
+    $estado = str_repeat('c', 64);
+    $token = app(SessaoPortalApi::class)->emitir($dono, $estado, 'origem', '/tokens');
+    app()->instance('env', 'local');
+    try {
+        $this->withSession(['portal_api.estado' => $estado])->post('https://api.oficialdata.com.br/conectar', compact('token', 'estado'))
+            ->assertRedirect('https://api.oficialdata.com.br/tokens');
+        $this->postJson('https://api.oficialdata.com.br/tokens', ['nome' => 'CSRF ausente'])->assertStatus(419);
+        expect($dono->ownedAccount->tokens()->count())->toBe(0);
+    } finally {
+        app()->instance('env', 'testing');
+    }
+});
+
+it('sessão de origem expirada ou encerrada invalida a passagem e o logout apaga somente sua origem', function () {
+    $dono = donoPortalApi();
+    $outro = donoPortalApi();
+    config(['session.driver' => 'database']);
+    $db = Illuminate\Support\Facades\DB::table('sessions');
+    $db->insert(['id' => 'origem-valida', 'user_id' => $outro->id, 'payload' => base64_encode(serialize([Auth::guard('web')->getName() => $dono->id])), 'last_activity' => now()->timestamp]);
+    $db->insert(['id' => 'origem-alheia', 'user_id' => $outro->id, 'payload' => base64_encode(serialize([Auth::guard('web')->getName() => $outro->id])), 'last_activity' => now()->timestamp]);
+    $servico = app(SessaoPortalApi::class);
+    expect($servico->origemAtiva('origem-valida', $dono->id))->toBeTrue()
+        ->and($servico->origemAtiva('origem-alheia', $dono->id))->toBeFalse();
+    $servico->encerrarOrigem('origem-alheia', $dono->id);
+    expect($servico->origemAtiva('origem-alheia', $outro->id))->toBeTrue();
+    $servico->encerrarOrigem('origem-valida', $dono->id);
+    expect($servico->origemAtiva('origem-valida', $dono->id))->toBeFalse();
+});
+
+it('filtra dias no horário brasileiro e mantém os timestamps persistidos em UTC', function () {
+    $dono = donoPortalApi();
+    $lote = ConsultaLote::create(['user_id' => $dono->id, 'origem' => 'api', 'status' => ConsultaLote::STATUS_CONCLUIDO,
+        'fontes_selecionadas' => ['registradores_matricula'], 'creditos_cobrados' => 10,
+        'total_participantes' => 1]);
+    $lote->forceFill(['created_at' => '2026-10-16 02:30:00'])->save();
+    $servico = app(ChamadasPortalApi::class);
+    expect($servico->listar($dono, ['de' => '2026-10-15', 'ate' => '2026-10-15'])->total())->toBe(1)
+        ->and($servico->listar($dono, ['de' => '2026-10-16', 'ate' => '2026-10-16'])->total())->toBe(0);
+});

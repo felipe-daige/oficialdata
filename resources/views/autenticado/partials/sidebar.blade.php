@@ -356,7 +356,7 @@
             Status
         </x-sidebar.item>
                     @if($__permite('consultas'))
-                    <x-sidebar.item :conta="true" data-sidebar-user-link class="sidebar__user-menu-item" href="/app/apis">
+                    <x-sidebar.item :conta="true" data-sidebar-user-link class="sidebar__user-menu-item" :href="\App\Support\Marca::temHostApi() ? \App\Support\Api\PortalApi::url('/entrar') : '/app/apis'">
             <x-slot:icon>
                 <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 8l-5 4 5 4m6-8l5 4-5 4"></path>

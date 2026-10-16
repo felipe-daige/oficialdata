@@ -82,8 +82,10 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
         {{-- A tela mora fora do prefixo `/app/perfil` de propósito (o endereço já existia e pode
              estar em favorito de integrador) — a aba é navegação, não rota. --}}
+        @unless(request()->routeIs('portal.api.*'))
         <x-abas-pagina class="mb-5" familia="conta" atual="api"
             descricao="Credenciais, webhook e o que a sua integração consumiu." />
+        @endunless
 
         @if (session('status'))
             <div class="tk-faixa" style="background-color: var(--ui-tint-green-bg); border-color: var(--ui-tint-green-border); color: var(--ui-tint-green-text);">
@@ -111,7 +113,7 @@
             </div>
             <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
                 <span class="tk-nota" style="padding: 0 8px;">{{ $tokens->count() }} de {{ $maximo }} tokens</span>
-                <a href="{{ route('app.apis.index') }}" data-link data-no-active class="tk-botao tk-botao--secundario">
+                <a href="{{ \App\Support\Api\PortalApi::rota('app.apis.index') }}" data-link data-no-active class="tk-botao tk-botao--secundario">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>
@@ -206,7 +208,7 @@
                             <label for="tk-token-teste" class="tk-rotulo tk-rotulo--forte">Token</label>
                             <select id="tk-token-teste" class="tk-select" data-curl-select>
                                 @foreach ($revelaveis as $opcao)
-                                    <option value="{{ route('app.apis.tokens.revelar', $opcao->id) }}"
+                                    <option value="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens.revelar', $opcao->id) }}"
                                             data-mascarado="{{ $opcao->mascarado() }}">{{ $opcao->name }}</option>
                                 @endforeach
                             </select>
@@ -261,7 +263,7 @@
                             </div>
                         @endif
 
-                        <form id="tk-webhook-form" method="POST" action="{{ route('app.apis.webhook') }}"
+                        <form id="tk-webhook-form" method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.apis.webhook') }}"
                               @unless ($abrirWebhook) hidden @endunless style="display: flex; flex-direction: column; gap: 8px;">
                             @csrf
                             <label for="webhook_url" class="tk-rotulo tk-rotulo--forte" style="margin: 0;">Endereço (https)</label>
@@ -281,7 +283,7 @@
                         </form>
 
                         @if ($webhookTemSegredo)
-                            <div data-revelavel-raiz data-revelar-url="{{ route('app.apis.webhook.segredo.revelar') }}"
+                            <div data-revelavel-raiz data-revelar-url="{{ \App\Support\Api\PortalApi::rota('app.apis.webhook.segredo.revelar') }}"
                                  data-revelavel-nome="o segredo do webhook">
                                 <p class="tk-rotulo tk-rotulo--forte" style="margin-bottom: 0;">Segredo de assinatura</p>
                                 @include('autenticado.apis.partials.campo-revelavel', [
@@ -294,7 +296,7 @@
                             </div>
                             {{-- Girar quebra a integração até o outro lado atualizar: por isso o `confirm`,
                                  e por isso o endereço atual vai junto (endereço vazio DESLIGARIA o webhook). --}}
-                            <form method="POST" action="{{ route('app.apis.webhook') }}"
+                            <form method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.apis.webhook') }}"
                                   onsubmit="return confirm('Gerar um segredo novo? A integração para de validar até você atualizar o segredo do outro lado.');">
                                 @csrf
                                 <input type="hidden" name="webhook_url" value="{{ $webhookUrl }}">
@@ -369,7 +371,7 @@
     <x-modal-painel id="modal-novo-token" titulo="Novo token"
                     :subtitulo="$tokens->count().' de '.$maximo.' tokens usados nesta conta'"
                     largura="44rem" :data-tk-abrir="$abrirNovoToken ? '1' : null">
-        <form id="form-novo-token" method="POST" action="{{ route('app.apis.tokens.store') }}"
+        <form id="form-novo-token" method="POST" action="{{ \App\Support\Api\PortalApi::rota('app.apis.tokens.store') }}"
               style="display: flex; flex-direction: column; gap: 22px;">
             @csrf
 
@@ -453,7 +455,7 @@
             <input id="tk-senha" type="password" name="senha" autocomplete="current-password" class="tk-input">
             <p class="tk-erro" data-senha-erro role="alert" hidden></p>
             {{-- Rota pública: fora do SPA, em outra aba (o `data-link` jogaria para a landing). --}}
-            <a href="{{ route('password.forgot') }}" target="_blank" rel="noopener" class="tk-link"
+            <a href="{{ \App\Support\Api\PortalApi::rota('password.forgot') }}" target="_blank" rel="noopener" class="tk-link"
                style="align-self: flex-start; font-size: 14px; color: var(--ui-action);">Esqueci a senha</a>
             <p class="tk-nota" style="margin: 8px 0 0;">Quem viu e quando fica registrado em Minha conta › Atividade.</p>
         </form>

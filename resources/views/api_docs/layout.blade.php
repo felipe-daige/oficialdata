@@ -1,10 +1,9 @@
 {{--
     Casca da documentação pública em `api.oficialdata.com.br`.
 
-    🔴 **Sem sessão, de propósito.** Esta casca não chama `csrf_token()` nem inclui o
-    `partials.tracking-base` — os dois iniciam sessão/cookie, e o host da API existe justamente
-    para NÃO ter cookie. Uma linha de CSRF aqui faria o Laravel gravar o cookie de sessão no
-    subdomínio da API, que é o desfecho que o `RestringeHostApi` foi escrito para impedir.
+    Documentação pública sem sessão: não chama `csrf_token()` nem inclui tracking que
+    inicie cookie. O portal autenticado na raiz do mesmo host tem rotas web próprias desde
+    16/10/2026; isso não adiciona sessão à documentação nem autentica `/v1` pelo navegador.
 
     🔴 **O `@vite` continua, e não é resíduo.** A view de cada fonte
     (`autenticado/apis/doc.blade.php`) é compartilhada com a área logada e resolve LAYOUT por
@@ -73,7 +72,7 @@
                 <a href="{{ $urlDocs }}" class="docs-nav__referencia" @if (str_starts_with($atual, 'docs')) aria-current="page" @endif>Referência</a>
                 <a href="{{ \App\Support\Marca::urlApi('/openapi.json') }}" class="docs-nav__openapi">OpenAPI</a>
                 </div>
-                <a href="{{ $urlSite }}/app/apis/tokens" class="docs-cta">Criar token</a>
+                <a href="{{ \App\Support\Api\PortalApi::url() }}" class="docs-cta">Acessar painel</a>
             </nav>
         </div>
     </header>

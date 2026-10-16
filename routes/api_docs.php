@@ -13,9 +13,9 @@ use Illuminate\Support\Facades\Route;
 | responde na raiz, então a doc tem UM endereço canônico e não vira conteúdo duplicado com a
 | landing `/apis`, que continua sendo a vitrine indexada do domínio principal.
 |
-| 🔴 **Sem o grupo `web`.** Sessão e CSRF gravariam cookie no host da API — que é a coisa que o
-| subdomínio existe para não ter. A casca `api_docs.layout` foi escrita sem `csrf_token()` por
-| causa desta linha; se alguém puser o grupo `web` aqui, o cookie volta em silêncio.
+| Sem o grupo `web`: visitar a documentação não inicia sessão nem exige login. Desde
+| 16/10/2026 o portal autenticado tem suas próprias rotas web em api_portal.php. A documentação
+| e /v1 continuam independentes dessa sessão; /v1 só aceita Bearer.
 |
 | ⚠️ `Route::domain()` é resolvido no momento em que a rota é REGISTRADA — com `route:cache`, no
 | momento do build do cache. Trocar `API_URL` exige `php artisan route:cache` de novo, em app,

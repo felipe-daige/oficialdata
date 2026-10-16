@@ -7,6 +7,13 @@ tags: [plataforma, topbar, navegacao, novidades]
 
 # Topbar da área logada
 
+## Troca para o espaço API — 16/10/2026
+
+- [x] Botão **Espaço API** próprio no desktop, entre plano/cotas e os controles, separado dos ícones de notificações; troca por POST e preserva a visão profissional. No cabeçalho móvel foi removido a pedido do Felipe; acesso pelo menu lateral. [Contrato do portal](api/area-isolada.md).
+
+Log 16/10/2026 — Posição revisada por orientação do usuário; login/saldo/cota compartilhados, sem emissão ou chamada paga. Chromium em 1440/390/320 px, claro/escuro: foco e largura conferidos; header móvel sem o botão e acesso pelo menu. Evidências em `assets-privados/api-portal-20261016/`.
+
+
 ## Estado atual — 11/10/2026
 
 - [x] Plano e cotas restantes visíveis no header compartilhado, sem abrir menu ou clicar.

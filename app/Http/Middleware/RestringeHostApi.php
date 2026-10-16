@@ -8,25 +8,11 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * No host de API (`api.oficialdata.com.br`), só responde o que é API. Todo o resto é 404.
+ * No host da API só responde a API, a documentação e o portal explicitamente registrado.
  *
- * 🔴 Sem isto o subdomínio serviria a aplicação INTEIRA — `/login`, `/cadastro`, a landing, o
- * `/app/*` — porque as rotas do Laravel não olham Host. Isso custaria três coisas de uma vez:
- *
- * 1. **Cookie de sessão no host da API.** Basta uma visita a `/login` no host errado para o
- *    browser passar a mandar cookie de sessão junto de toda chamada autenticada por Bearer. O
- *    isolamento é a razão de o subdomínio existir; servir a app nele o desfaz no primeiro acesso.
- * 2. **Conteúdo duplicado.** Cada página pública responderia em dois endereços com o mesmo texto,
- *    e o canonical (que aponta para a raiz, via `Marca::url()`) não impede o crawl — só declara o
- *    preferido depois de gastar o orçamento de rastreio.
- * 3. **Um segundo endereço de login** que ninguém audita e que continuaria de pé caso o host da
- *    API um dia fosse exposto a uma rede diferente da raiz.
- *
- * A checagem é por HOST, não por rota: rota nova nasce protegida por padrão, que é a direção
- * certa do erro. Uma rota que PRECISE responder aqui entra na lista abaixo de propósito.
- *
- * Sem `API_URL` definida (`Marca::temHostApi()` falso) o middleware é inerte — ambiente local e
- * de teste seguem servindo tudo na raiz, sem host de API para separar.
+ * Portal aprovado em 16/10/2026: sessão restrita ao host, criada pela passagem de login da
+ * plataforma. /v1 continua stateless e exige Bearer; a documentação não inicia sessão.
+ * Rotas da plataforma, cadastro e landing seguem 404. Sem API_URL o middleware é inerte.
  */
 class RestringeHostApi
 {
@@ -69,6 +55,13 @@ class RestringeHostApi
         }
 
         $caminho = ltrim($request->path(), '/');
+
+        // Portal aprovado em 16/10/2026: somente as páginas explícitas, com sessão web.
+        // /v1 e documentação conservam os grupos stateless; /app e landing seguem fechados.
+        if (\Illuminate\Support\Facades\Route::has('portal.api.inicio')
+            && preg_match('~^(?:|entrar|conectar|espacos|sair|catalogo(?:/[a-z0-9-]+)?|tokens(?:/[0-9]+(?:/revelar)?)?|chamadas|saldo|suporte|webhook(?:/segredo/revelar)?)$~D', $caminho)) {
+            return $next($request);
+        }
 
         foreach (self::PERMITIDO as $padrao) {
             if ($caminho === $padrao || fnmatch($padrao, $caminho)) {
