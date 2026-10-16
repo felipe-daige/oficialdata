@@ -35,3 +35,12 @@ it('o 202 do POST que cobra traz o exemplo do aceite', function () {
     expect($aceite['example']['code'] ?? null)->toBe(202)
         ->and($aceite['example']['data'][0]['protocolo'] ?? null)->not->toBeNull();
 });
+
+it('as três APIs ONR publicam o intervalo de reconsulta de dez segundos', function (string $slug) {
+    $spec = app(\App\Services\Api\CatalogoApisProprias::class)->porSlug($slug);
+    $doc = app(GeradorOpenApi::class)->documento();
+    $aceite = $doc['paths']["/v1/consultas/{$slug}"]['post']['responses']['202']['content']['application/json']['example'];
+
+    expect($spec->limites()['intervalo_consulta_segundos'])->toBe(10)
+        ->and($aceite['data'][0]['intervalo_consulta_segundos'])->toBe(10);
+})->with(['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor']);

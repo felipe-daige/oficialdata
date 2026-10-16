@@ -102,7 +102,7 @@ class ConsultaProtocoloController extends Controller
                     'protocolo' => (string) $lote->id,
                     'estado' => 'processando',
                     'iniciada_em' => $lote->created_at?->toIso8601String(),
-                    'intervalo_consulta_segundos' => 30,
+                    'intervalo_consulta_segundos' => $this->catalogo->porSlug($slug)?->limites()['intervalo_consulta_segundos'] ?? 30,
                 ]],
                 // O saldo já caiu na aceitação: declarar `false` aqui e `true` no fim faria o
                 // cliente somar a mesma consulta duas vezes.
@@ -216,7 +216,7 @@ class ConsultaProtocoloController extends Controller
         $estadoDaFonte = strtoupper(trim((string) ($payload[$chaveFonte]['status_consulta'] ?? $payload['status_consulta'] ?? '')));
 
         if ($estadoDaFonte === 'EM_EMISSAO') {
-            return $this->responderEmEmissao($request, $payload, $preco, $protocolo, $estornado);
+            return $this->responderEmEmissao($request, $payload, $preco, $protocolo, $chaveFonte, $estornado);
         }
 
         if ($estadoDaFonte === 'INDISPONIVEL') {
@@ -249,9 +249,11 @@ class ConsultaProtocoloController extends Controller
      *
      * @param  array<string, mixed>  $payload
      */
-    private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo, bool $estornado = false): JsonResponse
+    private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo, string $chaveFonte, bool $estornado = false): JsonResponse
     {
         $previsao = $this->texto($payload, 'previsao_entrega_em');
+        $spec = collect($this->catalogo->todas())->first(fn ($spec) => $spec->chaveFonte() === $chaveFonte);
+        $intervalo = $spec?->limites()['intervalo_consulta_segundos'] ?? $this->esperaAte($previsao);
 
         return RespostaApi::json(202, RespostaApi::envelope(
             code: 202,
@@ -263,7 +265,7 @@ class ConsultaProtocoloController extends Controller
                 'numero_pedido' => $this->texto($payload, 'identificadores.numero_pedido'),
                 'previsao_entrega_em' => $previsao,
                 'mensagem' => $this->texto($payload, 'mensagem'),
-                'intervalo_consulta_segundos' => $this->esperaAte($previsao),
+                'intervalo_consulta_segundos' => $intervalo,
             ], fn ($valor) => $valor !== null && $valor !== ''),
             ],
             billable: ! $estornado || $preco > 0,
@@ -392,9 +394,10 @@ class ConsultaProtocoloController extends Controller
     }
 
     /**
-     * Quantos segundos até valer a pena perguntar de novo.
+     * Fallback de espera para fontes sem intervalo explícito na especificação.
      *
-     * 🔴 O `30` do polling normal não serve aqui: a certidão leva ~4 h ÚTEIS, e mandar o cliente
+     * A recomendação própria da fonte tem precedência (ONR: 10 s, inclusive em emissão).
+     * Sem essa recomendação, a certidão leva ~4 h ÚTEIS, e mandar o cliente
      * voltar em meio minuto é pedir 480 chamadas para um documento só. Sai da previsão de entrega
      * que a fonte já calculou (em horas úteis do cartório), com piso de 5 min — previsão vencida
      * não vira polling em rajada — e teto de 1 h, para o cliente não sumir depois que ela vence.

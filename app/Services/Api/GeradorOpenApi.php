@@ -164,7 +164,13 @@ class GeradorOpenApi
                     .'para servir, a resposta é o envelope em `application/json` com `code` 6xx (ex.: `602` documento '
                     .'ainda não disponível) — também em HTTP `200`, pela mesma regra do acompanhamento.',
                 'operationId' => 'baixarDocumento',
-                'parameters' => [$this->parametroProtocolo()],
+                'parameters' => [$this->parametroProtocolo(), [
+                    'name' => 'remover_tarja_consulta',
+                    'in' => 'query',
+                    'required' => false,
+                    'description' => 'Somente visualização de matrícula. true/1 entrega uma cópia de leitura sem a tarja diagonal conhecida, preservando ONR e rodapé. Padrão false: PDF original. Sem nova cobrança. Formato não reconhecido responde 422.',
+                    'schema' => ['type' => 'boolean', 'default' => false],
+                ]],
                 'responses' => [
                     '200' => [
                         'description' => 'O documento (`application/pdf`), ou o envelope JSON com `code` 6xx quando não há documento.',
@@ -174,6 +180,7 @@ class GeradorOpenApi
                         ],
                     ],
                     '202' => $this->respostaEnvelope('Documento em emissão pela origem. Volte a consultar o protocolo.'),
+                    '422' => $this->respostaEnvelope('Opção inválida, fonte incompatível ou tarja não reconhecida com segurança. O original permanece disponível sem a opção.'),
                     '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
                     '404' => $this->respostaEnvelope('Protocolo inexistente ou de outra conta.'),
                 ],

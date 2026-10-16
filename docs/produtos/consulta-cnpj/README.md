@@ -1,11 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Matrícula: cópia opcional para leitura — 16/10/2026
+
+- [x] No documento local de Visualização de Matrícula, **Opção de leitura do PDF** abre a ação **Baixar cópia sem a tarja**. O fluxo padrão abre o original. A cópia remove apenas a tarja diagonal conhecida, mantendo ONR e rodapé/data; continua sendo visualização, sem valor de certidão. Disponível também pela API, por escolha a cada download. [Contrato, formato aceito e limites](../../provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026).
+
+Log 16/10/2026 — 27 testes/139 asserções e revisão Chromium do card real em 1440/390/320 px, claro/escuro: contraste, foco, hover, toque 44 px, recolhimento inicial e alternância de tema aprovados. Evidência privada em `assets-privados/onr-copia-leitura-20261016/`. Sem nova consulta/emissão ou envio ao cliente.
 
 - [x] 2026-10-15 — Histórico identifica pedidos assistidos pela origem explícita “Suporte”; lote #971 corrigido por evidência de execução, sem reclassificá-lo como API nem alterar cobrança/documento.
 

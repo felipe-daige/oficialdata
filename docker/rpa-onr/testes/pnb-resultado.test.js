@@ -5,7 +5,7 @@ import { mkdtemp, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LIMITE_PAGINA_RESULTADO_MS, PAGINAS_PARALELAS, cacheEmDisco, resultado, resultadoSeRespondido, sessaoCobre } from '../src/onr/pnb.js';
+import { LIMITE_PAGINA_RESULTADO_MS, PAGINAS_PARALELAS, cacheEmDisco, leiturasOficiais, resultado, resultadoSeRespondido, sessaoCobre } from '../src/onr/pnb.js';
 
 /**
  * O download do resultado da Pesquisa Prévia — medido no lote 889 (2026-10-08).
@@ -42,6 +42,34 @@ const paginaFalsa = ({ totalPaginas, itensPorPagina = 2, atrasoMs = 20 }) => {
 };
 
 const sessao = { token: 't', perfilId: 'p' };
+
+test('estatísticas e recibo começam juntos e preservam os campos mesmo chegando fora de ordem', async () => {
+  const pendentes = new Map();
+  const page = { evaluate: (_fn, args) => new Promise((resolve) => pendentes.set(args.caminho, resolve)) };
+  const prefixo = '/v1/pnb/pesquisa_previa/pesquisa/slug';
+  const leitura = leiturasOficiais(page, sessao, 'slug');
+
+  assert.equal(pendentes.size, 2, 'as duas leituras devem começar antes de qualquer resposta');
+  pendentes.get(`${prefixo}/pagamento/recibo`)({ status: 200, json: { result: { valor: 7.62 } } });
+  pendentes.get(`${prefixo}/estatisticas`)({ status: 200, json: { result: { total: 330 } } });
+
+  assert.deepEqual(await leitura, { estatisticas: { total: 330 }, recibo: { valor: 7.62 } });
+});
+
+test('falha de uma leitura aguarda a outra terminar antes de liberar a página', async () => {
+  const pendentes = new Map();
+  const page = { evaluate: (_fn, args) => new Promise((resolve) => pendentes.set(args.caminho, resolve)) };
+  const prefixo = '/v1/pnb/pesquisa_previa/pesquisa/slug';
+  let terminou = false;
+  const leitura = leiturasOficiais(page, sessao, 'slug').finally(() => { terminou = true; });
+  const rejeicao = assert.rejects(leitura, /devolveu 500/);
+
+  pendentes.get(`${prefixo}/estatisticas`)({ status: 500, json: { message: 'falha' } });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(terminou, false, 'a página precisa continuar aberta para o recibo em voo');
+  pendentes.get(`${prefixo}/pagamento/recibo`)({ status: 200, json: { result: { valor: 7.62 } } });
+  await rejeicao;
+});
 
 test('baixa as páginas em paralelo, sem passar do teto', async () => {
   const { page, medida } = paginaFalsa({ totalPaginas: 20 });

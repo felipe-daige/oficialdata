@@ -218,7 +218,7 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'protocolo' => '4713',
                 'estado' => 'processando',
                 'consultar_em' => '/v1/consultas/4713',
-                'intervalo_consulta_segundos' => 76,
+                'intervalo_consulta_segundos' => 10,
             ]],
             'site_receipts' => [],
             'errors' => [],
@@ -348,6 +348,8 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
         return [
             'latencia_p50_s' => $medido['latencia_p50_s'] ?? 76,
             'latencia_p95_s' => $medido['latencia_p95_s'] ?? 130,
+            // Polling lê só nosso banco, sem repetir consulta na origem.
+            'intervalo_consulta_segundos' => 10,
             // 🔴 PROMESSA declarada, não observação (decisão de 2026-09-01): a sessão do portal é
             // única por conta, o job serializa por ela (`WithoutOverlapping("rpa:conta:{conta}")`)
             // e 3600 / 72 ≈ 50. Lote maior entra em FILA, não é recusado. Sobe somando conta no

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Controller;
 use App\Models\ConsultaResultado;
 use App\Services\Arquivos\ArquivoUsuarioService;
+use App\Services\Consultas\Cartorio\MatriculaCopiaLeitura;
 use App\Services\Consultas\ComprovanteArquivador;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,10 +26,28 @@ class ConsultaComprovanteController extends Controller
         $bloco = data_get($resultado->resultado_dados, $fonte);
         abort_unless(is_array($bloco), 404, 'Comprovante não encontrado para esta fonte.');
 
+        $request->validate([MatriculaCopiaLeitura::PARAMETRO => ['sometimes', 'in:0,1,true,false']]);
+        $copiaLeitura = $request->boolean(MatriculaCopiaLeitura::PARAMETRO);
+        abort_if($copiaLeitura && ! MatriculaCopiaLeitura::aceitaFonte($fonte), 422,
+            'Opção disponível somente para visualização de matrícula.');
+        abort_if($copiaLeitura && (! empty($bloco['comprovante_excluido_em'])
+            || strtoupper((string) ($bloco['status_consulta'] ?? '')) === 'EM_EMISSAO'), 422,
+            'O documento final precisa estar disponível para gerar a cópia de leitura.');
+
         $path = $bloco['comprovante_arquivo'] ?? null;
         if ($this->pathDoUsuario($path) && Storage::disk('local')->exists($path)) {
             $extensao = pathinfo($path, PATHINFO_EXTENSION) ?: 'bin';
             $nome = ComprovanteArquivador::rotuloDePath($path) ?? "comprovante-{$fonte}";
+
+            if ($copiaLeitura) {
+                $copia = app(MatriculaCopiaLeitura::class)->gerar(Storage::disk('local')->path($path));
+                abort_if($copia === null, 422, MatriculaCopiaLeitura::ERRO);
+
+                return response()->download($copia, "{$nome}-copia-leitura.pdf", [
+                    'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
+                    'X-Documento-Versao' => 'copia-leitura', 'X-Content-Type-Options' => 'nosniff',
+                ])->deleteFileAfterSend(true);
+            }
 
             // ?preview=1: exibição inline (modal no desktop, aba nativa no celular) — fonte
             // única em ArquivoUsuarioService::previewResponse, que é quem garante o `Range`
@@ -47,6 +66,7 @@ class ConsultaComprovanteController extends Controller
         }
 
         $original = $bloco['comprovante'] ?? null;
+        abort_if($copiaLeitura, 422, 'A cópia de leitura exige o PDF original arquivado na plataforma.');
         if (is_string($original) && filter_var($original, FILTER_VALIDATE_URL)) {
             return redirect()->away($original);
         }

@@ -6,6 +6,20 @@ tags: [backlog]
 ---
 
 - [x] 2026-10-16 — [API: acesso só por liberação manual](plataforma/api/README.md#log): sem plano nem depósito mínimo; cota do plano vale pela API (R$ 0), Gratuito R$ 0,30. Próximo: brainstorm da plataforma de API isolada.
+- [x] 2026-10-16 — [Nelson: liberação e aviso](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): dispensa de primeiro depósito só para Pesquisa Prévia/Visualização da conta 88, auditoria 109; mensagem 716 entregue com instruções de termos/token/saldo, sem conceder saldo ou fazer consulta paga.
+
+- [x] 2026-10-16 — [Pesquisa Prévia: rodapé do PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md#pesquisa-prévia-de-imóveis--16102026): régua navy/dourada, marca/site, código do documento e paginação em colunas; nova prévia de duas páginas, sem consulta paga ou envio ao cliente.
+
+- [x] 2026-10-16 — [Pesquisa Prévia: cabeçalho do PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md#pesquisa-prévia-de-imóveis--16102026): marca/título/protocolo alinhados em cabeçalho próprio, prévia de duas páginas e quatro testes aprovados; sem mudança no corpo ou envio ao cliente.
+
+- [x] 2026-10-16 — [Nelson: API e PDF](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): conta 88 liberada para emitir token de Pesquisa Prévia/Visualização; PDF sintético redesenhado com matrículas na abertura, amostra apresentada antes de mensagem ao cliente, sem nova consulta paga.
+
+- [x] 2026-10-16 — [Reconsulta nas APIs ONR](provedores/onr/README.md#reconsulta-das-apis--16102026): recomendação de 10 s nas três APIs, inclusive emissão/download pendente, com exemplos e contrato alinhados; sem nova consulta paga.
+
+- [x] 2026-10-16 — [Pesquisa Prévia: otimização de espera](provedores/onr/README.md#pesquisa-prévia--otimização-de-espera-16102026): leituras finais paralelas e orientação de polling 10 s; lote 985 entregue em 113 s antes da mudança, sem nova emissão para validar.
+
+- [x] 2026-10-16 — [Matrícula: cópia opcional de leitura](provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026): tela e API permitem baixar sem a tarja diagonal conhecida, com ONR/rodapé e original preservados; 27 testes/139 asserções e revisão visual nos dois temas, sem chamada paga.
+
 - [x] 2026-10-16 — [Editar APIs do token](plataforma/api/tela-tokens.md#8-editar-as-apis-de-um-token--2026-10-16): API nova entra no token existente sem trocar o segredo; CNDT provada em produção (lote 982).
 - [x] 2026-10-16 — [API CNDT + preço R$ 0,30](plataforma/api/README.md#log): CNDT aberta na API (beta, conta 86) com contrato v1 entregue; preço padrão do canal R$ 0,30 como piso (cota OU piso, nunca os dois). Próximas para o José: CND Federal (hoje só revenda InfoSimples) e protestos.
 - [x] 2026-10-16 — [Resumo da operação no WhatsApp](produtos/admin/README.md#resumo-da-operação-no-whatsapp--16102026): diário 8h e semanal segunda 8h05, consultas por origem, dinheiro real, falhas e alertas.
