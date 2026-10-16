@@ -46,6 +46,11 @@ const NAO_LOCALIZADO = /Contribuinte n[aã]o localizado no Cadastro Centralizado
 export const interpretar = ({ caminho, linhas = [], texto = '' }) => {
   if (!/^\/nfe\/ccc\/?$/i.test(caminho)) return { status: 'sessao_expirada', registros: [], mensagem: 'Sessão do CCC não está ativa.' };
   if (NAO_LOCALIZADO.test(texto)) return { status: 'nao_encontrado', registros: [], mensagem: 'Contribuinte não localizado no CCC.' };
+  if (!Array.isArray(linhas) || linhas.some((l) => !Array.isArray(l) || l.length !== 8
+    || l.some((c) => typeof c !== 'string') || !UFS[l[0].replace(/\s*-\s*\d+$/, '').trim()]
+    || ![11, 14].includes(l[1].replace(/\D/g, '').length) || !l[2].trim())) {
+    return { status: 'erro', registros: [], mensagem: 'Estrutura da tabela do CCC não reconhecida.' };
+  }
 
   const registros = linhas
     .filter((l) => l.length >= 5)
@@ -84,6 +89,20 @@ const carregarPuppeteer = async () => {
 
 const ENTRADA = 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC';
 
+/** Executada no navegador: detalhes e histórico são tabelas aninhadas, não novos contribuintes. */
+export const lerPaginaCcc = () => {
+  const tabela = document.querySelector('table#ListaContribuintes');
+  const cabecalho = tabela ? [...tabela.querySelectorAll('th')]
+    .filter((th) => th.closest('table') === tabela).map((th) => th.innerText.trim()) : [];
+  const esperado = ['UF', 'CNPJ', 'IE', 'Tipo IE', 'Situação IE', 'Situação CNPJ', 'UF Endereço', 'DFe Habilitados'];
+  const reconhecida = esperado.every((nome, i) => cabecalho[i] === nome) && cabecalho.length === esperado.length;
+  const linhas = reconhecida ? [...tabela.rows]
+    .filter((tr) => tr.closest('table') === tabela && tr.cells.length === 8
+      && [...tr.cells].every((td) => td.tagName === 'TD' && td.colSpan === 1 && !td.querySelector('table')))
+    .map((tr) => [...tr.cells].map((td) => td.innerText.trim())) : [];
+  return { linhas, texto: document.body.innerText.slice(0, 5000) };
+};
+
 /** Sinal por fonte do keep-alive existente; nunca um batimento global ou anterior à consulta. */
 export const sessaoDoMonitor = (monitor, agora = Date.now(), ultimaConsulta = 0) => {
   const ccc = monitor?.ccc;
@@ -110,13 +129,7 @@ const consultar = async (page, pedido) => {
     page.click('#BtnPesquisarCodInscrMf'),
   ]);
 
-  const lido = await page.evaluate(() => {
-    const tabela = [...document.querySelectorAll('table')].find((t) => /Situa[cç][aã]o IE/i.test(t.innerText));
-    const linhas = tabela
-      ? [...tabela.querySelectorAll('tbody tr')].map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.trim()))
-      : [];
-    return { linhas, texto: document.body.innerText.slice(0, 5000) };
-  });
+  const lido = await page.evaluate(lerPaginaCcc);
   return interpretar({ caminho: new URL(page.url()).pathname, ...lido });
 };
 

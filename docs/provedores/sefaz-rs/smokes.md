@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, evidencias, sefaz-rs]
 ---
@@ -37,3 +37,12 @@ Infraestrutura e testes simulados na [matriz de sessões e intervenção](../ori
 - Correção: atendente reaproveita o sinal específico e recente do monitor, sem sondagem paralela. Processo CCC ocioso atualizado após conferir PID e ausência de `.atendendo`; navegador/container intocados. Às 02:10:22 e 02:10:53 UTC ambos os status do atendente eram `VIVA`; Laravel confirmou `atendenteVivo()` e fonte `pronta()` verdadeiros.
 - Validação simulada: 9 casos CCC (queda/recuperação, frescor, isolamento por fonte e precedência) + 16 manter + 16 encadear aprovados. Sintaxe Node aprovada.
 - Custo de origem/solver/custas: R$ 0. Sem emissão, consulta por CPF/CNPJ ou mensagem externa de teste. Abertura/reutilização comprovadas; consulta integral e renovação após expiração real não retestadas.
+
+## 2026-10-16 00:14–00:16 BRT — Consulta CCC real após login humano
+
+- Autorização: operador pediu consulta e teste. Alvo empresarial já homologado: CNPJ `61301776000136`, UF SP. Sem alvo pessoal.
+- Primeira consulta via `CccConsultaService::consultar`: 03:14:39 UTC, `sucesso`, 4,04s, IE correta `105506330112`, mas parser também incorporou linhas aninhadas de detalhes/histórico.
+- Correção validada na mesma resposta aberta: `ListaContribuintes`, cabeçalho e linhas diretas de oito células; um único contribuinte. Contrato/linha desconhecidos retornam erro. Somente atendente ocioso atualizado, com PID e fila conferidos; navegador, abas e containers preservados.
+- Repetição do mesmo alvo pelo fluxo real completo às 03:16:51 UTC: `sucesso`, 3,52s, exatamente um registro: SP, IE `105506330112`, IE Normal, Habilitado, NFe; mensagem nula.
+- Testes: 11 Node CCC e 11 PHP `CccInscricaoEstadualFonteTest` (49 asserções) aprovados; sintaxe Node e diff sem erros.
+- Duas consultas gratuitas, R$ 0 de origem/solver/custas; sem emissão, cobrança, envio externo de teste ou alteração de oferta/gates. Smoke comprova este alvo SP/CNPJ; CPF, outras UFs e renovação após expiração real não medidos.

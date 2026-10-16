@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
@@ -52,3 +52,10 @@ Log 15/10/2026: ccc: acesso recusado revisado com implementação e produção; 
 A página de recusa informa exigência de conta prata ou superior. Operador declarou conta ouro; após novo login, `/NFE/CCC` apresentou `CodUf`, `CodInscrMf` e `BtnPesquisarCodInscrMf`. Isto comprova abertura/reutilização do formulário, não consulta integral nem renovação ilimitada. Somente o processo ocioso do atendente foi atualizado; navegador, perfis, abas e containers preservados. Contrato e prova no ledger deste diretório.
 
 Log 15/10/2026 23:10 BRT: CCC recuperado após login humano; corrigido bloqueio residual no atendente, com 41 testes Node aprovados e sem consulta/solver/emissão/envio externo de teste.
+
+## CCC: consulta real após recuperação — 16/10/2026
+
+- [x] Consulta gratuita SP/CNPJ executada pelo serviço Laravel, fila e atendente existentes: IE `105506330112`, Normal, Habilitado, NFe, um registro em 3,52s.
+- [x] Corrigida leitura de tabelas aninhadas: detalhes/histórico não entram como contribuintes; cabeçalho desconhecido e linha inválida retornam erro.
+
+Log 16/10/2026 00:16 BRT: smoke real autorizado confirmou consulta CCC após login humano; parser corrigido e validado com 11 testes Node e 11 PHP (49 asserções). Custo R$ 0, sem emissão ou mudanças comerciais. Expiração real/renovação automática continuam sem nova prova.

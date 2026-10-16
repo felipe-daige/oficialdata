@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [plataforma, rpa, sintegra, sefaz, inscricao-estadual, icms, cadconsultacadastro, a1, ccc, credenciamento-voluntario]
 ---
@@ -802,3 +802,9 @@ Depois de refazer o login, a sessão foi reutilizada em aba temporária: `/NFE/C
 Havia bloqueio circular: o atendente só atualizava `sessao` após uma consulta, mas o Laravel recusava enfileirar consultas enquanto `sessao=EXPIRADA`. Agora cada batimento de 30s reaproveita o resumo já existente de `govbr-manter`, apenas a chave `ccc`, com leitura de no máximo 10min e posterior à última consulta: `VIVO` → `VIVA`; `CAIU`/`ACESSO_RECUSADO` → `EXPIRADA`. Arquivo ausente/ilegível, sinais antigos/futuros/técnicos e outras fontes não mudam o estado. Não cria nova sondagem à origem nem transforma falha em resultado vazio.
 
 Atualizado somente o atendente ocioso, conferindo PID e fila sem consulta em andamento. Ambos os batimentos ficaram `VIVA`; `atendenteVivo()` e `pronta()` verdadeiros. Navegador/container não reiniciados. Testes de recuperação, nova queda, isolamento por fonte, frescor e precedência da consulta: 9 casos CCC; regressão manter/encadear: 16+16. Sem novo CPF/CNPJ consultado; prova integral da consulta e expiração real permanecem fora deste smoke.
+
+### Contrato de tabela e smoke real — 16/10/2026
+
+Consulta gratuita autorizada pelo operador, CNPJ empresarial de homologação `61301776000136`, SP: o caminho Laravel → arquivo de pedido → atendente → CCC respondeu em 4,04s, mas o seletor abrangente também leu tabelas internas de detalhes/histórico. Corrigido para `table#ListaContribuintes`, cabeçalho exato de oito colunas e somente linhas/células diretamente pertencentes à tabela principal. Linhas de expansão com colspan e tabelas aninhadas não são contribuintes. Linha malformada, UF/documento incompatíveis e contrato desconhecido viram erro, nunca ausência.
+
+Correção validada primeiro contra a resposta já aberta e, depois da atualização exclusiva do atendente ocioso, pelo mesmo caminho real: 03:16:51 UTC (00:16:51 BRT), `sucesso`, exatamente um registro, IE `105506330112`, Normal, Habilitado, NFe, 3,52s. Sem reinício do navegador/container, emissão, consulta paga, solver ou mensagem externa de teste. Onze testes Node do atendente e onze PHP do contrato (49 asserções) aprovados. CPF, outras UFs e expiração real não retestados.

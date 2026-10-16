@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
-const { validarPedido, interpretar, UFS, sessaoDoMonitor } = await import('../ferramentas/ccc-atendente.mjs');
+const { validarPedido, interpretar, UFS, sessaoDoMonitor, lerPaginaCcc } = await import('../ferramentas/ccc-atendente.mjs');
 
 test('as 27 UFs do seletor do CCC estao mapeadas', () => {
   assert.equal(Object.keys(UFS).length, 27);
@@ -71,4 +71,38 @@ test('monitor anterior não sobrescreve falha ou sucesso de consulta mais recent
   assert.equal(sessaoDoMonitor(monitor, agora, Date.parse('2026-10-16T02:07:00Z')), null);
   assert.equal(sessaoDoMonitor(monitor, agora, Date.parse('2026-10-16T02:07:30Z')), null);
   assert.equal(sessaoDoMonitor(monitor, agora, Date.parse('2026-10-16T02:06:00Z')), 'VIVA');
+});
+
+test('tabelas de detalhes e histórico aninhadas não viram registros de contribuintes', () => {
+  const anterior = globalThis.document;
+  const nomes = ['UF', 'CNPJ', 'IE', 'Tipo IE', 'Situação IE', 'Situação CNPJ', 'UF Endereço', 'DFe Habilitados'];
+  const valores = ['SP - 35', '61.301.776/0001-36', '105506330112', 'IE Normal', 'Habilitado', 'Sem restrição', 'SP', 'NFe'];
+  const tabela = {};
+  const celula = (texto, tagName = 'TD', colSpan = 1) => ({ innerText: texto, tagName, colSpan, querySelector: () => null });
+  tabela.querySelectorAll = () => nomes.map((n) => ({ innerText: n, closest: () => tabela }));
+  tabela.rows = [
+    { closest: () => tabela, cells: nomes.map((n) => celula(n, 'TH')) },
+    { closest: () => tabela, cells: valores.map((n) => celula(n)) },
+    { closest: () => tabela, cells: [celula('Detalhes completos', 'TD', 8)] },
+    { closest: () => ({}), cells: valores.map((n) => celula(n)) },
+  ];
+  globalThis.document = { querySelector: () => tabela, body: { innerText: 'Resultado de consulta' } };
+  try {
+    const lido = lerPaginaCcc();
+    assert.deepEqual(lido.linhas, [valores]);
+    assert.equal(interpretar({ caminho: '/Nfe/Ccc', ...lido }).registros.length, 1);
+    nomes[0] = 'Contrato alterado';
+    assert.equal(interpretar({ caminho: '/Nfe/Ccc', ...lerPaginaCcc() }).status, 'erro');
+    document.querySelector = () => null;
+    assert.equal(interpretar({ caminho: '/Nfe/Ccc', ...lerPaginaCcc() }).status, 'erro');
+  } finally { globalThis.document = anterior; }
+});
+
+test('linha desconhecida ou parcial não vira registro nem ausência de contribuinte', () => {
+  const valida = ['SP - 35', '61.301.776/0001-36', '105506330112', 'IE Normal', 'Habilitado', 'Sem restrição', 'SP', 'NFe'];
+  for (const linhas of [[valida.slice(0, 5)], [valida, ['Regime ICMS', 'Normal', 'Data', '', '', '', '', '']], [null], 'erro']) {
+    const r = interpretar({ caminho: '/Nfe/Ccc', linhas });
+    assert.equal(r.status, 'erro');
+    assert.deepEqual(r.registros, []);
+  }
 });
