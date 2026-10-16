@@ -559,6 +559,10 @@ Route::middleware([
         ->name('app.recarga.criar-saldo');
     Route::post('/app/recarga-automatica/cancelar', [\App\Http\Controllers\Dashboard\RecargaController::class, 'cancelar'])
         ->name('app.recarga.cancelar');
+    Route::post('/app/recarga-automatica/cartao', [\App\Http\Controllers\Dashboard\RecargaController::class, 'trocarCartao'])
+        ->name('app.recarga.cartao.trocar');
+    Route::post('/app/recarga-automatica/valores', [\App\Http\Controllers\Dashboard\RecargaController::class, 'editarValores'])
+        ->name('app.recarga.valores');
 
     // Consulta de saldo
     Route::prefix('app/saldo')->name('app.saldo.')->group(function () {

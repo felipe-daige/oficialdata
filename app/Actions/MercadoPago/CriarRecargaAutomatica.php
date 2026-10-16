@@ -25,10 +25,10 @@ class CriarRecargaAutomatica
 
     public function execute(User $user, float $valorRecarga, string $cardToken): RecargaAutomatica
     {
-        $deposito = $this->catalog->buildCustomDeposit($valorRecarga);
+        $deposito = $this->catalog->buildCustomDeposit($valorRecarga, $user);
 
         if ($deposito === null) {
-            throw new RuntimeException('Valor mínimo de recarga: '.\App\Support\Dinheiro::brl($this->catalog->getMinimumDeposit()).'.');
+            throw new RuntimeException('Valor mínimo de recarga: '.\App\Support\Dinheiro::brl($this->catalog->minimoPara($user)).'.');
         }
 
         $valor = round((float) $deposito['preco'], 2);

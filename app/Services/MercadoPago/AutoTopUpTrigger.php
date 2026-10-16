@@ -15,6 +15,15 @@ use Throwable;
  */
 class AutoTopUpTrigger
 {
+    /**
+     * O mesmo teste logo depois de ativar, editar ou trocar o cartão: quem põe o limite acima do
+     * saldo que já tem espera a recarga agora, não no próximo débito.
+     */
+    public function aposConfigurar(User $user): void
+    {
+        $this->aposDeducao($user->fresh() ?? $user);
+    }
+
     public function aposDeducao(User $user): void
     {
         try {

@@ -60,8 +60,8 @@ it('endpoint recusa valor abaixo do mínimo, sem tocar no vault', function () {
     Http::assertNothingSent();
 });
 
-it('cancelar recarga por saldo limpa o vault sem chamar preapproval', function () {
-    Http::fake();
+it('cancelar recarga por saldo remove o cartão do vault sem chamar preapproval', function () {
+    Http::fake(['api.mercadopago.com/v1/customers/CUS-1/cards/CARD-1' => Http::response([], 200)]);
     $user = User::factory()->create();
     RecargaAutomatica::create([
         'user_id' => $user->id, 'gatilho' => 'saldo', 'limite_creditos' => 50,
@@ -73,5 +73,7 @@ it('cancelar recarga por saldo limpa o vault sem chamar preapproval', function (
     postJson(route('app.recarga.cancelar'))->assertOk();
 
     expect(RecargaAutomatica::first()->status)->toBe('cancelada');
-    Http::assertNothingSent(); // sem preapproval a cancelar
+    expect(RecargaAutomatica::first()->mp_card_id)->toBeNull();
+    Http::assertSentCount(1); // só o DELETE do cartão — sem preapproval a cancelar
+    Http::assertSent(fn ($req) => $req->method() === 'DELETE' && str_ends_with($req->url(), '/v1/customers/CUS-1/cards/CARD-1'));
 });

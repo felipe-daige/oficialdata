@@ -73,7 +73,10 @@ window.initRecarga = function () {
     var cancelarBtn = document.getElementById('recarga-cancelar');
     if (cancelarBtn) {
         cancelarBtn.addEventListener('click', function () {
-            if (!confirm('Cancelar a recarga automática? Você pode reativar quando quiser.')) return;
+            var removeCartao = cancelarBtn.getAttribute('data-remove-cartao') === '1';
+            if (!confirm(removeCartao
+                ? 'Desligar a recarga automática? O cartão registrado também será removido.'
+                : 'Desligar a recarga automática? Você pode reativar quando quiser.')) return;
             fetch(window.__RECARGA_CANCELAR_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
@@ -114,18 +117,90 @@ window.initRecarga = function () {
         document.getElementById('recarga-erro').classList.add('hidden');
         document.getElementById('recarga-brick').innerHTML = '';
         if (controller && controller.unmount) { try { controller.unmount(); } catch (e) {} }
+        montarBrickCartao(pac.valor, function (token) { return enviarSaldo(pac, token); });
+    }
+
+    // Brick só para REGISTRAR o cartão: ativar a recarga ou trocar o cartão não cobra nada na
+    // hora, então o botão diz "Salvar cartão" — "Pagar" (o padrão do Brick) assustava.
+    function montarBrickCartao(valor, aoEnviar) {
         bricks.create('cardPayment', 'recarga-brick', {
-            initialization: { amount: pac.valor },
+            initialization: { amount: valor },
+            // Parcela não existe aqui: a recarga é cobrada à vista. Sem o teto, o Brick pedia
+            // "número de parcelas" depois de ler o BIN do cartão.
+            customization: { visual: { texts: { formSubmit: 'Salvar cartão' } }, paymentMethods: { maxInstallments: 1 } },
             callbacks: {
                 onReady: function () {},
                 onError: function () { mostrarErro('Erro ao carregar o cartão.'); },
-                onSubmit: function (formData) { return enviarSaldo(pac, formData.token); },
+                onSubmit: function (formData) { return aoEnviar(formData.token); },
             },
         }).then(function (c) { controller = c; });
     }
 
     var ativarSaldoBtn = document.getElementById('recarga-saldo-ativar');
     if (ativarSaldoBtn) ativarSaldoBtn.addEventListener('click', abrirSaldo);
+
+    // --- Trocar o cartão da recarga ativa/pausada (mesmo modal/Brick) ---
+    function enviarTroca(token) {
+        return fetch(window.__RECARGA_CARTAO_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
+            body: JSON.stringify({ token: token }),
+        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+                if (!res.ok) { mostrarErro(res.j.error || 'Falha ao trocar o cartão.'); return; }
+                window.location.reload();
+            }).catch(function () { mostrarErro('Falha de rede.'); });
+    }
+
+    // --- Editar limite e valor da recarga ligada (sem mexer no cartão) ---
+    var editarBtn = document.getElementById('recarga-editar');
+    if (editarBtn) {
+        var regraTexto = document.getElementById('recarga-regra-texto');
+        var regraForm = document.getElementById('recarga-regra-form');
+        var editarErro = document.getElementById('recarga-editar-erro');
+        var alternarEdicao = function (editando) {
+            regraTexto.classList.toggle('hidden', editando);
+            regraForm.classList.toggle('hidden', !editando);
+            editarErro.classList.add('hidden');
+            if (editando) document.getElementById('recarga-editar-limite').focus();
+        };
+        editarBtn.addEventListener('click', function () { alternarEdicao(true); });
+        document.getElementById('recarga-editar-cancelar').addEventListener('click', function () { alternarEdicao(false); });
+        document.getElementById('recarga-editar-salvar').addEventListener('click', function () {
+            var salvar = this;
+            var numero = function (id) { return parseFloat(String(document.getElementById(id).value || '').replace(',', '.')) || 0; };
+            salvar.disabled = true;
+            fetch(window.__RECARGA_VALORES_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
+                body: JSON.stringify({ valor: numero('recarga-editar-valor'), limite_creditos: numero('recarga-editar-limite') }),
+            }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+                .then(function (res) {
+                    if (res.ok) { window.location.reload(); return; }
+                    var msg = res.j.error || (res.j.errors && Object.values(res.j.errors)[0][0]) || 'Não foi possível salvar.';
+                    editarErro.textContent = msg;
+                    editarErro.classList.remove('hidden');
+                    salvar.disabled = false;
+                }).catch(function () {
+                    editarErro.textContent = 'Falha de rede.';
+                    editarErro.classList.remove('hidden');
+                    salvar.disabled = false;
+                });
+        });
+    }
+
+    var trocarBtn = document.getElementById('recarga-trocar-cartao');
+    if (trocarBtn) {
+        trocarBtn.addEventListener('click', function () {
+            if (!bricks) { mostrarErro('Pagamento indisponível no momento.'); return; }
+            var valor = parseFloat(trocarBtn.getAttribute('data-valor')) || 1;
+            window.modalPainel('recarga-modal', true);
+            document.getElementById('recarga-erro').classList.add('hidden');
+            document.getElementById('recarga-brick').innerHTML = '';
+            if (controller && controller.unmount) { try { controller.unmount(); } catch (e) {} }
+            montarBrickCartao(valor, enviarTroca);
+        });
+    }
 
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.recarga = function () {

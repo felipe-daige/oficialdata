@@ -26,9 +26,19 @@ class PricingCatalogService
         private \App\Services\Admin\ComercialParametroService $comercial = new \App\Services\Admin\ComercialParametroService
     ) {}
 
+    // Piso de quem é admin: deposita e configura a recarga com o valor que quiser (testes reais
+    // com cartão próprio, ajustes). R$ 1 porque abaixo disso os gateways recusam a cobrança.
+    public const MINIMO_ADMIN = 1.00;
+
     public function getMinimumDeposit(): float
     {
         return (float) $this->comercial->valor('minimum_deposit', self::MINIMUM_DEPOSIT);
+    }
+
+    /** Piso do depósito para QUEM age: o do catálogo, ou o de admin. */
+    public function minimoPara(?User $ator): float
+    {
+        return $ator?->is_admin ? self::MINIMO_ADMIN : $this->getMinimumDeposit();
     }
 
     public function getFirstPurchaseLockedProducts(): array
@@ -103,11 +113,11 @@ class PricingCatalogService
      * Depósito livre: o valor escolhido pelo usuário, desde que acima do mínimo.
      * Devolve `null` abaixo do piso — é o guard de cobrança de todo o caminho de pagamento.
      */
-    public function buildCustomDeposit(float $amount): ?array
+    public function buildCustomDeposit(float $amount, ?User $ator = null): ?array
     {
         $normalizedAmount = round($amount, 2);
 
-        if ($normalizedAmount < $this->getMinimumDeposit()) {
+        if ($normalizedAmount < $this->minimoPara($ator)) {
             return null;
         }
 
@@ -130,7 +140,7 @@ class PricingCatalogService
      * vem do usuário e o piso, do catálogo comercial. Qualquer outro slug é
      * inválido de propósito: o preço nunca vem do front.
      */
-    public function resolveCheckoutSelection(string $slug, mixed $amount = null): ?array
+    public function resolveCheckoutSelection(string $slug, mixed $amount = null, ?User $ator = null): ?array
     {
         if ($slug !== 'custom') {
             return null;
@@ -142,7 +152,7 @@ class PricingCatalogService
             return null;
         }
 
-        return $this->buildCustomDeposit($normalizedAmount);
+        return $this->buildCustomDeposit($normalizedAmount, $ator);
     }
 
     /**

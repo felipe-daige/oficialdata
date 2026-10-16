@@ -1637,13 +1637,13 @@ class DashboardController extends Controller
 
     public function checkout(Request $request, string $pacote)
     {
-        $dados = $this->pricingCatalogService->resolveCheckoutSelection($pacote, $request->query('amount'));
+        $dados = $this->pricingCatalogService->resolveCheckoutSelection($pacote, $request->query('amount'), $request->user());
 
         if (! $dados) {
             return redirect()
                 ->route('app.saldo')
                 ->withErrors([
-                    'amount' => 'Informe um valor válido a partir de R$ '.number_format($this->pricingCatalogService->getMinimumDeposit(), 0, ',', '.').'.',
+                    'amount' => 'Informe um valor válido a partir de R$ '.number_format($this->pricingCatalogService->minimoPara($request->user()), 0, ',', '.').'.',
                 ]);
         }
 

@@ -148,7 +148,7 @@ it('a página /app/saldo renderiza o opt-in de recarga com SDK e public key', fu
     $html = \Pest\Laravel\get('/app/saldo')->assertOk()->getContent();
 
     expect($html)->toContain('Recarga automática');
-    expect($html)->toContain('recarga-ativar');           // botão de opt-in
+    expect($html)->toContain('recarga-saldo-ativar');     // botão de opt-in (só a recarga por saldo)
     expect($html)->toContain('sdk.mercadopago.com/js/v2'); // SDK
     expect($html)->toContain('TEST-PK-RECARGA');           // public key
     expect($html)->toContain('/js/recarga.js');

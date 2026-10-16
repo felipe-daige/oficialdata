@@ -29,10 +29,10 @@ class CriarPagamentoMercadoPago
      */
     public function execute(User $user, string $slug, ?float $amount, array $dadosPagamento): MercadoPagoPayment
     {
-        $pacote = $this->catalog->resolveCheckoutSelection($slug, $amount);
+        $pacote = $this->catalog->resolveCheckoutSelection($slug, $amount, $user);
 
         if ($pacote === null) {
-            throw new RuntimeException('Valor mínimo de recarga: '.\App\Support\Dinheiro::brl($this->catalog->getMinimumDeposit()).'.');
+            throw new RuntimeException('Valor mínimo de recarga: '.\App\Support\Dinheiro::brl($this->catalog->minimoPara($user)).'.');
         }
 
         $valor = round((float) $pacote['preco'], 2);

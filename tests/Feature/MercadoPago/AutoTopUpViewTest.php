@@ -8,14 +8,14 @@ use function Pest\Laravel\get;
 
 uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
 
-it('mostra o opt-in de auto top-up por saldo com input de limite e rota', function () {
+it('mostra o opt-in da recarga automática por saldo com input de limite e rota', function () {
     config(['services.mercadopago.public_key' => 'TEST-PK', 'services.mercadopago.auto_topup.habilitado' => true]);
     $user = User::factory()->create();
     actingAs($user);
 
     $html = get('/app/saldo')->assertOk()->getContent();
 
-    expect($html)->toContain('Auto top-up por saldo');
+    expect($html)->toContain('Ativar recarga automática');
     expect($html)->toContain('recarga-saldo-limite');     // input do limite
     expect($html)->toContain('/app/recarga-automatica/saldo');
 });
@@ -31,5 +31,5 @@ it('mostra banner de inadimplente quando a recarga por saldo está pausada', fun
     actingAs($user);
 
     $html = get('/app/saldo')->assertOk()->getContent();
-    expect($html)->toContain('recarga pausada');
+    expect($html)->toContain('Recarga pausada');
 });

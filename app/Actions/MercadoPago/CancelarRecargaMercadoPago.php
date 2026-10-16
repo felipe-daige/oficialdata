@@ -25,12 +25,24 @@ class CancelarRecargaMercadoPago
             throw new RuntimeException('Nenhuma recarga automática ativa para cancelar.');
         }
 
-        // Por tempo: cancela o preapproval no MP. Por saldo: não há preapproval, só limpa.
+        // Por tempo: cancela o preapproval no MP. Por saldo: apaga o cartão do vault — sem
+        // recarga ele não serve para mais nada, e cartão guardado sem uso é risco sem motivo.
         if ($recarga->mp_preapproval_id !== null) {
             $this->client->cancelarPreapproval($recarga->mp_preapproval_id);
         }
 
-        $recarga->update(['status' => RecargaAutomatica::STATUS_CANCELADA, 'cobranca_em_andamento' => false]);
+        if ($recarga->mp_customer_id !== null && $recarga->mp_card_id !== null) {
+            $this->client->removerCartao($recarga->mp_customer_id, $recarga->mp_card_id);
+        }
+
+        $recarga->update([
+            'status' => RecargaAutomatica::STATUS_CANCELADA,
+            'cobranca_em_andamento' => false,
+            'mp_card_id' => null,
+            'cartao_bandeira' => null,
+            'cartao_final' => null,
+            'cartao_validade' => null,
+        ]);
 
         return $recarga->fresh();
     }

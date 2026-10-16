@@ -92,6 +92,10 @@ return new class extends Migration
                 $table->decimal('limite_creditos', 12, 2)->nullable(); // threshold em R$ (só gatilho=saldo)
                 $table->string('mp_customer_id')->nullable();    // vault: customer MP (só saldo)
                 $table->string('mp_card_id')->nullable();        // vault: cartão salvo (só saldo)
+                // Identificação do cartão salvo para a tela (nunca o número): o que o MP devolve ao salvar.
+                $table->string('cartao_bandeira', 40)->nullable(); // ex.: Visa, Master
+                $table->string('cartao_final', 4)->nullable();     // últimos 4 dígitos
+                $table->string('cartao_validade', 5)->nullable();  // MM/AA
                 $table->boolean('cobranca_em_andamento')->default(false); // guarda de cobrança em voo
                 $table->timestamp('ultima_tentativa_em')->nullable();     // cooldown + teto diário
                 $table->timestamps();

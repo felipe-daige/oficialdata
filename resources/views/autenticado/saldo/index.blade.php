@@ -5,6 +5,9 @@
 
     $corAcao = '#1e4679';
     $minimo = (float) ($pricing['minimum_deposit'] ?? 100);
+    // Piso do valor DIGITADO: admin deposita o que quiser (`PricingCatalogService::minimoPara`);
+    // os atalhos abaixo continuam derivando do mínimo do catálogo.
+    $minimoDigitado = auth()->user()?->is_admin ? \App\Services\PricingCatalogService::MINIMO_ADMIN : $minimo;
 
     // Não há mais pacote de recarga (2026-08-19): o produto é depósito livre com piso.
     // Os degraus abaixo são só atalho de digitação — derivam do mínimo do catálogo, e
@@ -161,7 +164,7 @@
                         </span>
                         <span class="flex-1 min-w-0">
                             <span class="block text-sm font-semibold text-gray-900">Outro valor</span>
-                            <span class="block text-sm text-gray-500 mt-0.5">Mínimo de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}. Entra como saldo pré-pago e conta para a sua faixa.</span>
+                            <span class="block text-sm text-gray-500 mt-0.5">Mínimo de R$&nbsp;{{ number_format($minimoDigitado, 0, ',', '.') }}. Entra como saldo pré-pago e conta para a sua faixa.</span>
                         </span>
                         <span class="shrink-0 flex items-center rounded border border-gray-300 bg-white w-32">
                             <span class="pl-3 text-sm text-gray-500">R$</span>
@@ -169,9 +172,9 @@
                                    name="amount"
                                    type="number"
                                    inputmode="numeric"
-                                   min="{{ (int) $minimo }}"
+                                   min="{{ (int) $minimoDigitado }}"
                                    step="1"
-                                   placeholder="{{ (int) $minimo }}"
+                                   placeholder="{{ (int) $minimoDigitado }}"
                                    class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none">
                         </span>
                     </label>
@@ -179,7 +182,7 @@
                     @if($errors->has('amount'))
                         <p class="text-sm text-red-600">{{ $errors->first('amount') }}</p>
                     @endif
-                    <p id="saldo-aviso-minimo" class="hidden text-sm text-red-600">Informe um valor a partir de R$&nbsp;{{ number_format($minimo, 0, ',', '.') }}.</p>
+                    <p id="saldo-aviso-minimo" class="hidden text-sm text-red-600">Informe um valor a partir de R$&nbsp;{{ number_format($minimoDigitado, 0, ',', '.') }}.</p>
                 </div>
             </div>
 
@@ -243,64 +246,97 @@
             </div>
         </div>
 
-        {{-- Recarga automática por tempo (Fase 2) --}}
+        {{-- Recarga automática. Para o cliente existe UMA: a recarga por saldo (o gatilho `saldo`,
+             cartão no vault do MP). A recarga mensal (gatilho `tempo`) saiu da tela em 2026-10-16
+             por confundir — ninguém a usava; o ramo abaixo só mostra uma legada que ainda esteja ativa. --}}
+        @php
+            $recargaLigada = $recargaAtual && in_array($recargaAtual->status, ['ativa', 'inadimplente'], true);
+            $recargaPorSaldo = $recargaLigada && $recargaAtual->gatilho === 'saldo';
+            [$recargaRotulo, $recargaCor] = match (true) {
+                $recargaLigada && $recargaAtual->status === 'inadimplente' => ['Pausada', '#b91c1c'],
+                $recargaLigada => ['Ativa', '#047857'],
+                default => ['Desligada', '#6b7280'],
+            };
+        @endphp
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
-            <div class="px-4 py-3 border-b border-gray-200">
+            <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between gap-3">
                 <span class="text-base font-semibold text-gray-900">Recarga automática</span>
+                <span id="recarga-estado" class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $recargaCor }}">{{ $recargaRotulo }}</span>
             </div>
             <div class="p-4 sm:p-6">
-                @if(config('services.mercadopago.auto_topup.habilitado') && $recargaAtual && in_array($recargaAtual->status, ['ativa', 'inadimplente']) && $recargaAtual->gatilho === 'saldo')
-                    {{-- Estado ativo: auto top-up por saldo baixo --}}
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm text-gray-700">
-                            Recompra de <span class="font-semibold">@brl(($recargaAtual->creditos))</span>
-                            quando o saldo cai abaixo de
-                            <span class="font-semibold">@brl(($recargaAtual->limite_creditos))</span>.
-                            @if($recargaAtual->status === 'inadimplente')
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pausada</span>
-                            @else
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Ativa</span>
-                            @endif
+                @if($recargaPorSaldo)
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="rounded border border-gray-200 p-4">
+                            <p class="text-sm text-gray-500">Regra</p>
+                            <div id="recarga-regra-texto">
+                                <p class="mt-1 text-base text-gray-900">
+                                    Recarrega <span class="font-semibold">@brl($recargaAtual->creditos)</span>
+                                    quando o saldo fica abaixo de <span class="font-semibold">@brl($recargaAtual->limite_creditos)</span>.
+                                </p>
+                                <button type="button" id="recarga-editar"
+                                        class="mt-3 px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Editar</button>
+                            </div>
+                            {{-- Edição inline dos valores (sem mexer no cartão): `recarga.js` alterna os blocos. --}}
+                            <div id="recarga-regra-form" class="hidden mt-2">
+                                <div class="flex flex-wrap items-end gap-3">
+                                    <div>
+                                        <label for="recarga-editar-limite" class="block text-sm text-gray-500 mb-1">Quando o saldo ficar abaixo de</label>
+                                        <span class="inline-flex items-center rounded border border-gray-300 bg-white w-36">
+                                            <span class="pl-3 text-sm text-gray-500">R$</span>
+                                            <input id="recarga-editar-limite" type="number" inputmode="decimal" min="0.01" step="0.01"
+                                                   value="{{ (float) $recargaAtual->limite_creditos }}"
+                                                   class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none" />
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <label for="recarga-editar-valor" class="block text-sm text-gray-500 mb-1">Recarregar</label>
+                                        <span class="inline-flex items-center rounded border border-gray-300 bg-white w-36">
+                                            <span class="pl-3 text-sm text-gray-500">R$</span>
+                                            <input id="recarga-editar-valor" type="number" inputmode="decimal" min="1" step="0.01"
+                                                   value="{{ (float) $recargaAtual->creditos }}"
+                                                   class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none" />
+                                        </span>
+                                    </div>
+                                </div>
+                                <p id="recarga-editar-erro" class="hidden mt-2 text-sm" style="color: var(--ui-tint-red-text)"></p>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    <button type="button" id="recarga-editar-salvar" class="px-3 py-2 text-sm font-semibold text-white rounded" style="background-color: {{ $corAcao }}">Salvar</button>
+                                    <button type="button" id="recarga-editar-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar</button>
+                                </div>
+                            </div>
                         </div>
-                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
+                        <div class="rounded border border-gray-200 p-4">
+                            <p class="text-sm text-gray-500">Cartão registrado</p>
+                            @if($recargaAtual->cartao_final)
+                                <p class="mt-1 text-base font-semibold text-gray-900">{{ $recargaAtual->cartao_bandeira ?: 'Cartão' }} •••• {{ $recargaAtual->cartao_final }}</p>
+                                @if($recargaAtual->cartao_validade)
+                                    <p class="text-sm text-gray-500">vence {{ $recargaAtual->cartao_validade }}</p>
+                                @endif
+                            @else
+                                <p class="mt-1 text-base text-gray-900">Cartão registrado no Mercado Pago</p>
+                            @endif
+                            <button type="button" id="recarga-trocar-cartao" data-valor="{{ (float) $recargaAtual->valor }}"
+                                    class="mt-3 px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Trocar cartão</button>
+                        </div>
                     </div>
                     @if($recargaAtual->status === 'inadimplente')
-                        <div class="mt-3 rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-red-bg); color:var(--ui-tint-red-text);">
-                            Sua recarga pausada — o cartão foi recusado ou o limite diário foi atingido. Reative atualizando o cartão abaixo.
+                        <div class="mt-4 rounded px-3 py-2 text-sm" style="background-color:var(--ui-tint-red-bg); color:var(--ui-tint-red-text);">
+                            Recarga pausada: o cartão foi recusado ou o limite diário de recargas foi atingido. Troque o cartão para reativar.
                         </div>
-                        <div class="mt-4">@include('autenticado.saldo.partials.recarga-saldo-form')</div>
                     @endif
-                @elseif($recargaAtual && in_array($recargaAtual->status, ['ativa', 'inadimplente']))
-                    {{-- Estado ativo: recarga por tempo (mensal) --}}
+                    <div class="mt-4">
+                        <button type="button" id="recarga-cancelar" data-remove-cartao="1" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Desligar e remover cartão</button>
+                    </div>
+                @elseif($recargaLigada)
+                    {{-- Legado: recarga mensal (preapproval) ainda ativa. --}}
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm text-gray-700">
-                            Recompra de <span class="font-semibold">@brl($recargaAtual->valor)</span> todo mês.
-                            @if($recargaAtual->status === 'inadimplente')
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pagamento pendente</span>
-                            @else
-                                <span class="whitespace-nowrap ml-2 px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #047857">Ativa</span>
-                            @endif
-                        </div>
-                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Cancelar recarga</button>
+                        <p class="text-sm text-gray-700">Recarrega <span class="font-semibold">@brl($recargaAtual->valor)</span> todo mês.</p>
+                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Desligar</button>
                     </div>
+                @elseif(config('services.mercadopago.auto_topup.habilitado'))
+                    @include('autenticado.saldo.partials.recarga-saldo-form')
                 @else
-                    {{-- Sem recarga: oferece os DOIS gatilhos (exclusivos — ativar um cancela o outro) --}}
-                    <p class="text-sm text-gray-700 mb-3">Adiciona saldo automaticamente todo mês, sem precisar lembrar. Cancele quando quiser.</p>
-                    <div class="flex flex-wrap items-end gap-3">
-                        <div>
-                            <label for="recarga-valor" class="block text-sm text-gray-500 mb-1">Valor por mês (mínimo R$&nbsp;{{ number_format($minimo, 0, ',', '.') }})</label>
-                            <span class="inline-flex items-center rounded border border-gray-300 bg-white w-40">
-                                <span class="pl-3 text-sm text-gray-500">R$</span>
-                                <input id="recarga-valor" type="number" inputmode="numeric" min="{{ (int) $minimo }}" step="1"
-                                       value="{{ (int) $minimo }}" placeholder="{{ (int) $minimo }}"
-                                       class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none" />
-                            </span>
-                        </div>
-                        <button type="button" id="recarga-ativar" class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: {{ $corAcao }}">Ativar recarga automática</button>
-                    </div>
-                    @if(config('services.mercadopago.auto_topup.habilitado'))
-                        <div class="mt-6 border-t border-gray-100 pt-6">@include('autenticado.saldo.partials.recarga-saldo-form')</div>
-                    @endif
+                    <p class="text-sm text-gray-700">A recarga automática está indisponível no momento.</p>
                 @endif
             </div>
         </div>
@@ -397,7 +433,7 @@
     var COR_ACAO = @json($corAcao);
     var COR_SELECIONADO_FUNDO = 'var(--ui-tint-action-bg)';
     var COR_BORDA = 'var(--ui-border)';
-    var MINIMO = {{ (int) $minimo }};
+    var MINIMO = {{ (int) $minimoDigitado }};
 
     function initSaldoEscolha() {
         var raiz = document.getElementById('saldo-opcoes');
@@ -499,6 +535,8 @@
     window.__RECARGA_URL = @json(route('app.recarga.criar'));
     window.__RECARGA_SALDO_URL = @json(route('app.recarga.criar-saldo'), JSON_UNESCAPED_SLASHES);
     window.__RECARGA_CANCELAR_URL = @json(route('app.recarga.cancelar'));
+    window.__RECARGA_CARTAO_URL = @json(route('app.recarga.cartao.trocar'), JSON_UNESCAPED_SLASHES);
+    window.__RECARGA_VALORES_URL = @json(route('app.recarga.valores'), JSON_UNESCAPED_SLASHES);
     window.__CSRF = @json(csrf_token());
 </script>
-<script src="{{ asset('js/recarga.js') }}"></script>
+<script src="{{ asset('js/recarga.js') }}?v={{ filemtime(public_path('js/recarga.js')) }}"></script>

@@ -34,9 +34,9 @@ class CriarDepositoAsaas
 
     public function execute(User $user, ?float $amount, ?string $documento): MercadoPagoPayment
     {
-        $pacote = $this->catalog->resolveCheckoutSelection('custom', $amount);
+        $pacote = $this->catalog->resolveCheckoutSelection('custom', $amount, $user);
         if ($pacote === null) {
-            throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($this->catalog->getMinimumDeposit()).'.');
+            throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($this->catalog->minimoPara($user)).'.');
         }
 
         $cliente = $this->clientes->garantir($user, $documento);

@@ -30,6 +30,7 @@ class RecargaAutomatica extends Model
         'user_id', 'pacote', 'creditos', 'valor', 'frequencia_meses',
         'status', 'mp_preapproval_id', 'ultima_cobranca_em',
         'gatilho', 'limite_creditos', 'mp_customer_id', 'mp_card_id',
+        'cartao_bandeira', 'cartao_final', 'cartao_validade',
         'cobranca_em_andamento', 'ultima_tentativa_em',
     ];
 

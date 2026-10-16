@@ -157,6 +157,17 @@ class MercadoPagoClient
             ->json() ?? [];
     }
 
+    /**
+     * Apaga um cartão salvo do customer no vault. Devolve se o MP aceitou (404 conta como
+     * apagado: o cartão já não está lá).
+     */
+    public function removerCartao(string $customerId, string $cardId): bool
+    {
+        $resposta = $this->request()->delete($this->baseUrl.'/v1/customers/'.$customerId.'/cards/'.$cardId);
+
+        return $resposta->successful() || $resposta->status() === 404;
+    }
+
     private function request(): PendingRequest
     {
         return Http::withToken($this->accessToken)

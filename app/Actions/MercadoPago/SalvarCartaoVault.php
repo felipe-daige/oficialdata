@@ -12,9 +12,8 @@ use RuntimeException;
  * Setup do auto top-up por saldo baixo: salva o cartão do usuário no vault do MP
  * (Customers + Cards) e grava a config exclusiva com gatilho=saldo.
  *
- * Regra dura: o valor é depósito livre (pacote fixo morreu em 2026-08-19) e passa
- * pelo mesmo piso do catálogo — o front manda o número, o backend valida. A recarga
- * tem que superar o limite (senão cairia abaixo do próprio gatilho = loop).
+ * Regra dura: o valor é depósito livre (pacote fixo morreu em 2026-08-19); piso, teto e a
+ * regra do limite moram em `RegraRecargaSaldo`, a mesma que a edição dos valores usa.
  * Exclusividade: se havia recarga por tempo (preapproval), cancela antes.
  */
 class SalvarCartaoVault
@@ -26,23 +25,7 @@ class SalvarCartaoVault
 
     public function execute(User $user, string $cardToken, float $valorRecarga, float $limiteCreditos): RecargaAutomatica
     {
-        $deposito = $this->catalog->buildCustomDeposit($valorRecarga);
-
-        if ($deposito === null) {
-            throw new RuntimeException('Valor mínimo de recarga: '.\App\Support\Dinheiro::brl($this->catalog->getMinimumDeposit()).'.');
-        }
-
-        $valor = round((float) $deposito['preco'], 2);
-        $creditos = round((float) $deposito['creditos'], 2);
-
-        if ($limiteCreditos < 0.01 || $creditos <= $limiteCreditos) {
-            throw new RuntimeException('A recarga precisa ser maior que o limite de saldo.');
-        }
-
-        $teto = (int) config('services.mercadopago.preapproval_teto_centavos', 400000);
-        if ((int) round($valor * 100) > $teto) {
-            throw new RuntimeException('Valor acima do limite de cobrança automática. Fale com o atendimento.');
-        }
+        $regra = (new RegraRecargaSaldo($this->catalog))->validar($user, $valorRecarga, $limiteCreditos);
 
         // Vault: reusa customer por email; senão cria.
         $busca = $this->client->buscarCustomerPorEmail($user->email);
@@ -70,18 +53,37 @@ class SalvarCartaoVault
             ['user_id' => $user->id],
             [
                 'gatilho' => RecargaAutomatica::GATILHO_SALDO,
-                'limite_creditos' => $limiteCreditos,
-                'pacote' => $deposito['slug'],
-                'creditos' => $creditos,
-                'valor' => $valor,
+                'limite_creditos' => $regra['limite'],
+                'pacote' => $regra['pacote'],
+                'creditos' => $regra['creditos'],
+                'valor' => $regra['valor'],
                 'frequencia_meses' => null,
                 'mp_preapproval_id' => null,
                 'mp_customer_id' => (string) $customerId,
                 'mp_card_id' => (string) $cardId,
+                ...self::identificacao($cartao),
                 'cobranca_em_andamento' => false,
                 'ultima_tentativa_em' => null,
                 'status' => RecargaAutomatica::STATUS_ATIVA,
             ],
         )->fresh();
+    }
+
+    /**
+     * O que a tela mostra do cartão salvo, lido da resposta do MP ao salvar (nunca o número).
+     *
+     * @param  array<string, mixed>  $cartao
+     * @return array{cartao_bandeira: ?string, cartao_final: ?string, cartao_validade: ?string}
+     */
+    public static function identificacao(array $cartao): array
+    {
+        $mes = (int) ($cartao['expiration_month'] ?? 0);
+        $ano = (int) ($cartao['expiration_year'] ?? 0);
+
+        return [
+            'cartao_bandeira' => ($cartao['payment_method']['name'] ?? null) ?: (isset($cartao['payment_method']['id']) ? ucfirst((string) $cartao['payment_method']['id']) : null),
+            'cartao_final' => isset($cartao['last_four_digits']) ? substr((string) $cartao['last_four_digits'], -4) : null,
+            'cartao_validade' => $mes > 0 && $ano > 0 ? sprintf('%02d/%02d', $mes, $ano % 100) : null,
+        ];
     }
 }

@@ -21,7 +21,7 @@ it('vende depósito livre, não pacote de recarga', function () {
 
     // Recarga automática e auto top-up pedem VALOR, não pacote.
     expect($html)->not->toContain('recarga-pacote');
-    expect($html)->toContain('recarga-valor');
+    expect($html)->toContain('recarga-saldo-valor');
 });
 
 it('usa a validade do trial do config (não hardcoda 30 dias)', function () {
