@@ -117,6 +117,11 @@ Schedule::command('monitoramento:executar-pendentes --modo=vencimento')
 // Cadência diária é requisito de CORREÇÃO: a fonte devolve só as 5 últimas movimentações, e em 11%
 // dos processos essa janela cobre menos de 7 dias (medido). docs/produtos/monitoramento-processos/README.md
 Schedule::command('monitoramento:varrer-processos')->hourly()->withoutOverlapping(90);
+
+// Passaporte do Anubis (TRT23): a cada 10 min decide; renova só quando falta/vence (madrugada,
+// ou < 12 h a qualquer hora). Em background: a prova come ~5 min de CPU e não pode segurar a
+// agenda. Trava de 30 min — nunca `withoutOverlapping()` sem argumento (trava 1440 min).
+Schedule::command('pje:anubis-renovar')->everyTenMinutes()->withoutOverlapping(30)->runInBackground();
 // Digest do monitoramento: 18h, depois da varredura das 6h e do dia inteiro de recuperação dos
 // ticks horários. Carrega o que NÃO é urgente (movimentação relevante e mudança cadastral de
 // severidade baixa); prazo e decisão saem na hora e nunca esperam aqui. Fim de tarde e não manhã
