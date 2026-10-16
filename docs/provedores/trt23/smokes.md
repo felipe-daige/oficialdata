@@ -33,8 +33,8 @@ imagem). Custo de origem/solver R$ 0. Comparação com DataJud no mesmo processo
 
 ## 2026-10-16 — prova técnica do renovador (produção)
 
-Primeira renovação pela agenda (`pje:anubis-renovar`, scheduler, 04:30 SP): 10,77 s, passaporte até
-2026-10-23 04:30. Do `app-1`, com o passaporte gravado e os cabeçalhos do provider, `dadosbasicos`
+Primeira renovação pela agenda (`pje:anubis-renovar`, scheduler, 01:30 SP = 04:30 UTC — sem passaporte, renova a qualquer
+hora): 10,77 s, passaporte até 2026-10-23 01:30 SP. Do `app-1`, com o passaporte gravado e os cabeçalhos do provider, `dadosbasicos`
 devolveu JSON. Achado: sem `Accept-Language` o mesmo cookie recebe o desafio — a `restriction` inclui
 esse cabeçalho (corrigido em `bfc064f3`). Custo R$ 0. Fontes seguem em `fontes_em_manutencao` até a
 ficha real paga e a varredura.

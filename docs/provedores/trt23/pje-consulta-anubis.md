@@ -43,7 +43,7 @@ entrega.
 | Binário C (OpenSSL/SHA-NI, midstate), 2 threads, `nice 19` | ~11,8 M/s | **330 s** (spike) |
 
 A duração é geométrica: a média é ~5 min com 2 threads, mas cada desafio pode sair em segundos (a
-1ª renovação agendada, 2026-10-16 04:30 SP, levou 10,77 s) ou passar de 10 min (timeout de 900 s; a
+1ª renovação agendada, 2026-10-16 01:30 SP, levou 10,77 s) ou passar de 10 min (timeout de 900 s; a
 falha só adia para o próximo ciclo de 10 min).
 
 ## A entrega
