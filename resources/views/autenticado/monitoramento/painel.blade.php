@@ -29,9 +29,13 @@
     // definir") e repetia em toda visita o que o usuário já contratou. Quem já monitora quer
     // saber o ESTADO: quantos alvos, quantos parados, quando cai a próxima varredura, quanto
     // custa. A frase institucional continua — só para quem ainda não monitora ninguém.
-    $nAtivos = $assinaturas->where('status', 'ativo')->count();
-    $nPausados = $assinaturas->where('status', 'pausado')->count();
-    $nPiorou = $assinaturas->where('urgencia', 0)->count();
+    // Contagens por FICHA (o que a tela mostra): as renovações de um alvo são N assinaturas numa
+    // ficha só, e "Acompanhados 3" com uma empresa na lista não bate. Custo e próxima data seguem
+    // por assinatura, que é onde o valor e a agenda moram.
+    $fichas = $fichas ?? $assinaturas;
+    $nAtivos = $fichas->where('status', 'ativo')->count();
+    $nPausados = $fichas->where('status', 'pausado')->count();
+    $nPiorou = $fichas->where('urgencia', 0)->count();
     $nAtencao = collect($precisaDeVoce['urgencia'] ?? [])->filter(fn ($rank) => $rank < 3)->count();
     $custoMes = $assinaturas->where('status', 'ativo')->sum('custo_mes');
     // A próxima varredura da CARTEIRA é a mais próxima entre as ativas; ignora as vencidas
@@ -88,7 +92,7 @@
             <div class="grid grid-cols-2 border-t lg:grid-cols-4" style="border-color: rgba(255,255,255,.18); background-color: rgba(0,0,0,.08)">
                 <div class="px-4 py-2 sm:px-5">
                     <span class="block text-sm" style="color: #bfd4ec">Acompanhados</span>
-                    <span class="block text-sm font-bold text-white">{{ $assinaturas->count() }}</span>
+                    <span class="block text-sm font-bold text-white">{{ $fichas->count() }}</span>
                 </div>
                 <div class="border-l px-4 py-2 sm:px-5" style="border-color: rgba(255,255,255,.18)">
                     <span class="block text-sm" style="color: #bfd4ec">Em funcionamento</span>
@@ -980,6 +984,14 @@
     function painelAcao(url, method) {
         fetch(url, { method: method, headers: { 'X-CSRF-TOKEN': painelCsrf(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } })
             .then(function (r) { return r.json().catch(function () { return {}; }); })
+            .then(function () { window.location.reload(); })
+            .catch(function () { alert('Falha de rede.'); });
+    }
+    // A mesma ação em várias assinaturas (as renovações de uma ficha): todas as chamadas, um reload só.
+    function painelAcaoVarias(urls, method) {
+        Promise.all(urls.map(function (url) {
+            return fetch(url, { method: method, headers: { 'X-CSRF-TOKEN': painelCsrf(), 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } });
+        }))
             .then(function () { window.location.reload(); })
             .catch(function () { alert('Falha de rede.'); });
     }

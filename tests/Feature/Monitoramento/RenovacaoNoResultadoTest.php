@@ -73,7 +73,8 @@ it('o painel do monitoramento rotula a renovação e não oferece troca de frequ
     expect($html)->toContain('Renova antes de vencer')
         ->not->toContain('<button type="button" data-freq-editar')
         ->not->toContain('>Alterar frequência</button>')
-        ->toContain('Emitimos de novo antes de a certidão vencer')
+        // A renovação mora na ficha "Certidões que renovamos", uma linha por certidão.
+        ->toContain('Certidões que renovamos')
         ->not->toContain('intervalo mais curto que este monitoramento');
 });
 
@@ -85,4 +86,3 @@ it('o controle mostra a data prevista, a faixa de ligada e o motivo da pausa', f
         ->and($render(['ativa' => true, 'pausada' => false]))->toContain('Renovação automática ligada')->toContain('próxima em 07/01/2027')->toContain('Desligar')
         ->and($render(['ativa' => false, 'pausada' => true, 'pausa_motivo' => 'faltou saldo']))->toContain('Renovação pausada: faltou saldo')->toContain('Religar');
 });
-

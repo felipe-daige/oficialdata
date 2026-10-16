@@ -19,6 +19,7 @@ use App\Support\CndFederal;
 use App\Support\Dinheiro;
 use App\Support\Documento;
 use App\Support\FrequenciaMonitoramento;
+use App\Support\Monitoramento\RenovacaoCertidao;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -175,6 +176,9 @@ class MonitoramentoController extends Controller
                 return [
                     'id' => $a->id,
                     'alvo_tipo' => $a->alvoTipo(),
+                    // Junta as renovações do mesmo alvo numa ficha ({@see fichasDaCarteira()}).
+                    'alvo_chave' => $a->grupo_id ? null : ($a->cliente_id ? 'cliente:'.$a->cliente_id : 'participante:'.$a->participante_id),
+                    'renovacao' => $a->ehRenovacao() ? $this->linhaDeRenovacao($a) : null,
                     'alvo_nome' => $a->grupo_id
                         ? $a->nomeDoAlvo()
                         : (string) ($alvo?->razao_social ?? $alvo?->nome ?? $alvo?->nome_fantasia ?? 'Sem nome informado'),
@@ -245,6 +249,7 @@ class MonitoramentoController extends Controller
             // acima é preservada, então o monitorado novo continua no topo dos quietos.
             ->sortBy('urgencia')
             ->values();
+        $fichas = $this->fichasDaCarteira($assinaturas);
 
         $grupos = ParticipanteGrupo::doUsuario($user->id)
             ->withCount('participantes')
@@ -285,6 +290,7 @@ class MonitoramentoController extends Controller
 
         $data = [
             'assinaturas' => $assinaturas,
+            'fichas' => $fichas,
             'precisaDeVoce' => $precisaDeVoce,
             'grupos' => $grupos,
             'gruposMonitorados' => $gruposMonitorados,
@@ -1273,6 +1279,85 @@ class MonitoramentoController extends Controller
         return ! $assinatura->usaAlaCarte()
             && ((bool) ($assinatura->plano->is_gratuito ?? false)
                 || (float) ($assinatura->plano->custo_creditos ?? 0) <= 0);
+    }
+
+    /**
+     * O que a renovação faz com ESTA certidão, pela mesma certidão que o executor lê
+     * ({@see RenovacaoCertidao::certidaoDa()}): sem certidão em mãos tenta emitir, com apontamento
+     * acompanha até regularizar, senão renova pelo vencimento.
+     *
+     * @return array{fonte: string, acao: string, acao_label: string, situacao: ?string}
+     */
+    private function linhaDeRenovacao(MonitoramentoAssinatura $a): array
+    {
+        $c = app(RenovacaoCertidao::class)->certidaoDa($a);
+        $acao = match (true) {
+            $c === null => 'emitir',
+            RenovacaoCertidao::temApontamento($c->status) => 'regularizar',
+            default => 'renovar',
+        };
+
+        return [
+            'fonte' => \App\Support\NomeFonte::de((string) ($a->fontesSelecionadas()[0] ?? '')),
+            'acao' => $acao,
+            'acao_label' => [
+                'renovar' => 'Renova antes de vencer',
+                'regularizar' => 'Acompanha até regularizar',
+                'emitir' => 'Tenta emitir de novo',
+            ][$acao],
+            'situacao' => match ($acao) {
+                'emitir' => 'a origem não emitiu',
+                'regularizar' => 'certidão com apontamento',
+                default => $c->valida_ate ? 'vence em '.$c->valida_ate->format('d/m/Y') : null,
+            },
+        ];
+    }
+
+    /**
+     * Uma ficha por alvo para as renovações de certidão; o resto segue uma por assinatura.
+     *
+     * Cada certidão renovada é uma assinatura (o executor agenda cada uma pela própria validade),
+     * e uma ficha por assinatura repetia a empresa N vezes, cada uma com "1 item" e o mesmo texto.
+     * O monitoramento por frequência do mesmo alvo continua na ficha dele: outro produto, outra
+     * cadência. A ficha fica na posição da linha mais urgente, porque a lista já chega ordenada.
+     */
+    private function fichasDaCarteira(\Illuminate\Support\Collection $linhas): \Illuminate\Support\Collection
+    {
+        $fichas = [];
+        foreach ($linhas as $linha) {
+            if ($linha['renovacao'] === null || $linha['alvo_chave'] === null) {
+                $fichas[] = $linha;
+
+                continue;
+            }
+            $fichas['renovacao:'.$linha['alvo_chave']]['renovacoes'][] = $linha;
+        }
+
+        return collect(array_values($fichas))
+            ->map(fn (array $f) => isset($f['renovacoes']) ? $this->fichaDeRenovacoes($f['renovacoes']) : $f);
+    }
+
+    /**
+     * A ficha soma as linhas: ativa se alguma estiver ativa, custo das ativas, urgência da pior.
+     * Dentro dela, ativas primeiro e a próxima a rodar no topo.
+     */
+    private function fichaDeRenovacoes(array $itens): array
+    {
+        usort($itens, fn (array $x, array $y) => [$x['status'] !== 'ativo', $x['proxima_dias'] ?? PHP_INT_MAX]
+            <=> [$y['status'] !== 'ativo', $y['proxima_dias'] ?? PHP_INT_MAX]);
+        $ativas = array_values(array_filter($itens, fn (array $i) => $i['status'] === 'ativo'));
+        $motivos = array_values(array_unique(array_column($itens, 'pausada_motivo')));
+
+        return array_merge($itens[0], [
+            'urgencia' => min(array_column($itens, 'urgencia')),
+            'status' => $ativas !== [] ? 'ativo' : 'pausado',
+            'pausada_motivo' => $ativas === [] && count($motivos) === 1 ? $motivos[0] : null,
+            'aguardando_ciclo' => in_array(true, array_column($ativas, 'aguardando_ciclo'), true),
+            'custo_mes' => round(array_sum(array_column($ativas, 'custo_mes')), 2),
+            'fontes' => array_map(fn (array $i) => $i['renovacao']['fonte'], $itens),
+            'ultima' => null,
+            'renovacoes' => $itens,
+        ]);
     }
 
     /**

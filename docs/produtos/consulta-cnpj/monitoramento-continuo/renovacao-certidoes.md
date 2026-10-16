@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
 ---
@@ -300,8 +300,13 @@ que vale a tabela do dia da renovação) e a frase "Avisamos só no dia da renov
 
 ### Painel `/app/monitoramento`
 
-As assinaturas `vencimento` aparecem com "Renova antes de vencer · próxima em dd/mm" no lugar da
-frequência. Editar frequência não se aplica e o controle fica escondido.
+As renovações do mesmo alvo saem numa ficha só, "Certidões que renovamos", uma linha por certidão
+(`MonitoramentoController::fichasDaCarteira`). Cada linha diz o que fazemos com ela, pela mesma
+certidão que o executor lê (`certidaoDa`): "Renova antes de vencer · vence em", "Acompanha até
+regularizar" ou "Tenta emitir de novo", com a próxima data, o preço e o próprio ⋮ (pausar,
+reativar, desligar). O ⋮ da ficha age em todas. Os contadores do topo contam fichas; custo e
+próxima data seguem por assinatura. O monitoramento por frequência do mesmo alvo fica na ficha dele.
+Editar frequência não se aplica.
 
 ## Cobrança
 
@@ -400,3 +405,6 @@ Nenhuma regra de preço nova.
 - 2026-10-15 — **Ligada para clientes** (default de `CERTIDOES_RENOVACAO_HABILITADA` = `true`,
   `config:cache` em app/scheduler/workers e restart dos workers), com OK do Felipe depois de todos
   os casos passarem. Seguem abertas as decisões de produto listadas acima.
+- 2026-10-16 — Painel: uma ficha por empresa para as renovações, uma linha por certidão com o que
+  fazemos com ela (renovar, acompanhar até regularizar, tentar emitir) e ações próprias. Antes saía
+  uma ficha por assinatura: três da mesma empresa, cada uma com "1 item" e o mesmo texto genérico.

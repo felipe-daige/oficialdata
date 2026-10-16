@@ -26,7 +26,7 @@
         </div>
     </div>
 
-    @if($assinaturas->isEmpty())
+    @if($fichas->isEmpty())
         <div class="px-5 py-10 text-center">
             <p class="text-sm font-semibold text-gray-800">Sua carteira monitorada aparecerá aqui</p>
             <p class="mx-auto mt-1 max-w-md text-sm leading-relaxed text-gray-500">Comece por uma consulta, escolha a frequência e nós mostraremos nesta tela exatamente quais fontes serão acompanhadas.</p>
@@ -35,11 +35,11 @@
             </a>
         </div>
     @else
-        @if($assinaturas->count() >= 5)
+        @if($fichas->count() >= 5)
             <div class="flex flex-wrap items-center gap-2 border-b border-gray-200 px-4 py-3 sm:px-5" data-mon-filtros>
                 @php
                     $_chips = [
-                        ['k' => 'todos', 'rotulo' => 'Todos', 'n' => $assinaturas->count()],
+                        ['k' => 'todos', 'rotulo' => 'Todos', 'n' => $fichas->count()],
                         ['k' => 'piorou', 'rotulo' => 'Com mudança', 'n' => $nPiorou],
                         ['k' => 'ativo', 'rotulo' => 'Em dia', 'n' => $nAtivos - $nPiorou],
                         ['k' => 'pausado', 'rotulo' => 'Pausados', 'n' => $nPausados],
@@ -64,8 +64,11 @@
         @endif
 
         <div class="divide-y divide-gray-200" data-mon-lista>
-            @foreach($assinaturas as $a)
+            @foreach($fichas as $a)
                 @php
+                    // Renovações de certidão do mesmo alvo: uma ficha, uma linha por certidão.
+                    $renovacoes = $a['renovacoes'] ?? null;
+                    $nRen = $renovacoes ? count($renovacoes) : 0;
                     $situacao = strtolower((string) ($a['ultima']['situacao'] ?? ''));
                     $piorou = ($a['urgencia'] ?? 3) === 0;
                     $ativo = $a['status'] === 'ativo';
@@ -117,6 +120,21 @@
                                 <span class="sm:hidden">{{ $ativo && !$piorou ? 'Em dia' : $statusLabel }}</span>
                             </div>
                                 <x-acoes-menu trigger="kebab" label="Gerenciar monitoramento de {{ $a['alvo_nome'] }}">
+                                    @if($renovacoes)
+                                        @php
+                                            $_rotas = fn (string $rota, ?string $status = null) => collect($renovacoes)
+                                                ->when($status, fn ($c) => $c->where('status', $status))
+                                                ->map(fn ($r) => route($rota, ['id' => $r['id']]))->values()->all();
+                                            $_todas = $nRen > 1 ? ' todas' : '';
+                                        @endphp
+                                        @if(collect($renovacoes)->contains('status', 'ativo'))
+                                            <button type="button" data-acoes-item role="menuitem" onclick='painelAcaoVarias(@json($_rotas('app.monitoramento.assinatura.pausar', 'ativo')), "POST")' class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Pausar{{ $_todas }}</button>
+                                        @endif
+                                        @if(collect($renovacoes)->contains('status', 'pausado'))
+                                            <button type="button" data-acoes-item role="menuitem" onclick='painelAcaoVarias(@json($_rotas('app.monitoramento.assinatura.reativar', 'pausado')), "POST")' class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar{{ $_todas }}</button>
+                                        @endif
+                                        <button type="button" data-acoes-item role="menuitem" onclick='if(confirm("{{ $nRen > 1 ? "Desligar a renovação das {$nRen} certidões?" : 'Desligar a renovação desta certidão?' }}")) painelAcaoVarias(@json($_rotas('app.monitoramento.assinatura.cancelar')), "DELETE")' class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Desligar{{ $_todas }}</button>
+                                    @else
                                     @if($a['ultima'] && $a['ultima']['lote_id'])
                                         <a href="{{ route('app.consulta.lote.show', ['id' => $a['ultima']['lote_id']]) }}" data-link data-acoes-item role="menuitem" class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Ver último resultado</a>
                                     @endif
@@ -133,10 +151,63 @@
                                         <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $a['id']]) }}', 'POST')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar acompanhamento</button>
                                     @endif
                                     <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Cancelar este monitoramento?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $a['id']]) }}', 'DELETE')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Cancelar monitoramento</button>
+                                    @endif
                                 </x-acoes-menu>
                         </div>
                     </div>
 
+                    @if($renovacoes)
+                        @php
+                            $pausaRenovacao = [
+                                'saldo' => 'Pausada: faltou saldo',
+                                'falhas' => 'Pausada após falhas seguidas',
+                                'manual' => 'Pausada por você',
+                                \App\Models\MonitoramentoAssinatura::MOTIVO_DOWNGRADE => 'Pausada após mudança de plano',
+                            ];
+                        @endphp
+                        <div class="mt-4 rounded border border-gray-200" style="background-color: var(--ui-surface-muted)">
+                            <div class="flex items-center justify-between gap-3 border-b border-gray-200 px-3 py-2.5">
+                                <p class="text-sm font-semibold text-gray-800">Certidões que renovamos</p>
+                                <span class="shrink-0 text-sm text-gray-500">{{ $nRen }} {{ $nRen === 1 ? 'certidão' : 'certidões' }}</span>
+                            </div>
+                            <ul class="divide-y divide-gray-200" aria-label="Certidões renovadas de {{ $a['alvo_nome'] }}">
+                                @foreach($renovacoes as $r)
+                                    @php
+                                        $rAtiva = $r['status'] === 'ativo';
+                                        $rDias = $r['proxima_dias'] ?? null;
+                                    @endphp
+                                    <li class="flex items-start gap-2 px-3 py-3" data-renovacao-item="{{ $r['id'] }}">
+                                        <div class="min-w-0 flex-1 sm:flex sm:items-start sm:justify-between sm:gap-4">
+                                            <div class="min-w-0">
+                                                <p class="text-sm font-semibold text-gray-900">{{ $r['renovacao']['fonte'] }}</p>
+                                                <p class="mt-0.5 text-sm text-gray-600">{{ $r['renovacao']['acao_label'] }}@if($r['renovacao']['situacao'])<span class="text-gray-500"> · {{ $r['renovacao']['situacao'] }}</span>@endif</p>
+                                            </div>
+                                            <div class="mt-1.5 shrink-0 text-sm sm:mt-0 sm:text-right">
+                                                @if($rAtiva && $rDias !== null)
+                                                    <p class="font-semibold text-gray-800" @if($rDias < 0) style="color: var(--ui-tint-amber-text)" @endif>{{ $emDias($rDias) }} <span class="font-mono font-normal text-gray-500">{{ $r['proxima_em'] }}</span></p>
+                                                @else
+                                                    <p class="font-semibold" style="color: var(--ui-tint-amber-text)">{{ $pausaRenovacao[$r['pausada_motivo'] ?? ''] ?? 'Pausada' }}</p>
+                                                @endif
+                                                <p class="text-gray-500">{{ \App\Support\Dinheiro::brl($r['custo_ciclo']) }} por consulta</p>
+                                            </div>
+                                        </div>
+                                        <x-acoes-menu trigger="kebab" label="Gerenciar a renovação de {{ $r['renovacao']['fonte'] }}">
+                                            @if($r['ultima'] && $r['ultima']['lote_id'])
+                                                <a href="{{ route('app.consulta.lote.show', ['id' => $r['ultima']['lote_id']]) }}" data-link data-acoes-item role="menuitem" class="flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Ver último resultado</a>
+                                            @endif
+                                            @if($rAtiva)
+                                                <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.pausar', ['id' => $r['id']]) }}', 'POST')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm text-gray-700 hover:bg-gray-50">Pausar</button>
+                                            @else
+                                                <button type="button" data-acoes-item role="menuitem" onclick="painelAcao('{{ route('app.monitoramento.assinatura.reativar', ['id' => $r['id']]) }}', 'POST')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-gray-50" style="color: var(--ui-tint-green-text)">Reativar</button>
+                                            @endif
+                                            <button type="button" data-acoes-item role="menuitem" onclick="if(confirm('Desligar a renovação desta certidão?')) painelAcao('{{ route('app.monitoramento.assinatura.cancelar', ['id' => $r['id']]) }}', 'DELETE')" class="flex w-full cursor-pointer items-center gap-2 whitespace-nowrap px-3 py-2 text-left text-sm hover:bg-red-50" style="color: var(--ui-tint-red-text)">Desligar</button>
+                                        </x-acoes-menu>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        <p class="mt-3 text-sm leading-relaxed text-gray-500">Cobramos cada consulta só quando ela roda. Os avisos chegam num resumo às 18h, por e-mail e WhatsApp.</p>
+                    @else
                     <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(20rem,1.7fr)_minmax(16rem,1fr)] xl:gap-6">
                         <div class="min-w-0 rounded border border-gray-200 p-3" style="background-color: var(--ui-surface-muted)">
                             <div class="flex items-center justify-between gap-3">
@@ -217,11 +288,7 @@
                                             {{-- Uma opção só não vira <select>: um seletor com um item é um controle
                                                  que promete escolha e não tem nenhuma. Diz por que, em vez disso. --}}
                                             <p class="mt-0.5 text-sm leading-relaxed text-gray-500">
-                                                @if(($a['modo'] ?? 'frequencia') === 'vencimento')
-                                                    Emitimos de novo antes de a certidão vencer, sempre em dia útil. Com apontamento, consultamos a cada {{ (int) config('certidoes.renovacao.acompanhamento_dias', 30) }} dias até regularizar; se a origem não emitiu, tentamos de novo no mesmo intervalo.
-                                                @else
-                                                    É o intervalo mais curto que este monitoramento permite.
-                                                @endif
+                                                É o intervalo mais curto que este monitoramento permite.
                                             </p>
                                         @endif
                                     </dd>
@@ -269,6 +336,7 @@
                             @endif
                         </div>
                     </div>
+                    @endif
                 </article>
             @endforeach
         </div>
