@@ -13,9 +13,14 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Depósito avulso de saldo pelo Asaas: UMA cobrança `UNDEFINED`, com o QR Pix mostrado na nossa
- * tela e a página do Asaas para boleto ou cartão. O saldo só entra quando a cobrança é relida paga
+ * Depósito avulso de saldo pelo Asaas. O saldo só entra quando a cobrança é relida paga
  * ({@see ProcessarDepositoAsaas}).
+ *
+ * A forma escolhida na etapa de pagamento de `/app/saldo` decide o `billingType` (2026-10-16): `pix`
+ * gera cobrança PIX com o QR na nossa tela; `cartao` gera CREDIT_CARD, cuja página do Asaas abre
+ * direto no formulário do cartão (sem QR — o Asaas não emite QR para cobrança de cartão). Sem forma
+ * (checkout legado `/app/checkout/custom`), UMA cobrança `UNDEFINED`: QR na tela + página com boleto
+ * e cartão.
  *
  * Mesmas regras do checkout do Mercado Pago: valor livre com piso (`PricingCatalogService`), linha
  * pendente gravada ANTES da chamada (o `externalReference` é o id dela), e o front nunca diz quanto
@@ -23,6 +28,11 @@ use RuntimeException;
  */
 class CriarDepositoAsaas
 {
+    /** Formas aceitas da tela → `billingType` da cobrança. */
+    public const FORMAS = ['pix', 'cartao'];
+
+    private const BILLING_TYPE = ['pix' => 'PIX', 'cartao' => 'CREDIT_CARD'];
+
     public function __construct(
         private ?AsaasClient $client = null,
         private ?ClienteAsaas $clientes = null,
@@ -32,8 +42,13 @@ class CriarDepositoAsaas
         $this->clientes ??= new ClienteAsaas($this->client);
     }
 
-    public function execute(User $user, ?float $amount, ?string $documento): MercadoPagoPayment
+    public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null): MercadoPagoPayment
     {
+        if ($forma !== null && ! isset(self::BILLING_TYPE[$forma])) {
+            throw new RuntimeException('Escolha Pix ou cartão para pagar.');
+        }
+        $billingType = self::BILLING_TYPE[$forma] ?? 'UNDEFINED';
+
         $pacote = $this->catalog->resolveCheckoutSelection('custom', $amount, $user);
         if ($pacote === null) {
             throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($this->catalog->minimoPara($user)).'.');
@@ -55,7 +70,7 @@ class CriarDepositoAsaas
 
         $cobranca = $this->client->criarCobranca([
             'customer' => $cliente,
-            'billingType' => 'UNDEFINED',
+            'billingType' => $billingType,
             'value' => $valor,
             // Vencimento curto: Pix e cartão caem na hora; o boleto ganha o dia seguinte.
             'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
@@ -70,11 +85,13 @@ class CriarDepositoAsaas
         }
 
         // Sem QR o boleto/cartão pela página do Asaas ainda funcionam: falha aqui não derruba o depósito.
-        try {
-            $pix = $this->client->qrPix($id);
-        } catch (\Throwable $e) {
-            report($e);
-            $pix = null;
+        $pix = null;
+        if ($billingType !== 'CREDIT_CARD') {
+            try {
+                $pix = $this->client->qrPix($id);
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         $payment->update([

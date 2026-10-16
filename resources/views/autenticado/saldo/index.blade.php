@@ -35,6 +35,13 @@
         ['rotulo' => 'Pagamento', 'descricao' => 'Cartão ou Pix', 'estado' => 'pendente'],
         ['rotulo' => 'Confirmação', 'descricao' => 'Saldo liberado', 'estado' => 'pendente'],
     ];
+
+    // Etapa 2 (só Asaas): forma → [rótulo, dica, ícone]. A chave é o `forma` do POST de depósito.
+    $formasPagamento = [
+        'pix' => ['Pix', 'QR Code nesta tela. O saldo entra segundos depois do pagamento.', 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z'],
+        'cartao' => ['Cartão de crédito', 'À vista, na página segura do Asaas, que abre em outra aba.', 'M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z'],
+    ];
+    $viaAsaas = (bool) ($viaAsaas ?? false);
 @endphp
 
 <div class="min-h-screen bg-gray-100">
@@ -42,76 +49,28 @@
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6">
 
-        <x-abas-pagina familia="financeiro" atual="saldo"
-            descricao="Escolha o valor, pague por cartão ou Pix e o saldo entra na conta assim que o pagamento é confirmado." />
+        {{-- Sem título nem descrição (2026-10-16, pedido do Felipe): a tela abre direto na escolha do
+             valor — trilha, valor e resumo no topo; franquia, avisos de trial e extrato vêm abaixo. --}}
+        <x-abas-pagina familia="financeiro" atual="saldo" :cabecalho="false" />
 
-        {{-- Franquias do plano (2026-09-14). Fica SEMPRE visível, não só perto do limite: se o
-             primeiro sinal for a cobrança voltando, a franquia vira pegadinha. E a 4% de uso o
-             medidor não é ruído — é o argumento de venda se repetindo. O componente não renderiza
-             nada em plano sem franquia. --}}
-        <x-franquia-consumo variante="painel" />
-        <x-planos.regras-consultas :compacto="true" class="mb-3" />
-
-        {{-- Trial retido até a confirmação do e-mail (2026-09-08).
-
-             Saldo R$ 0,00 sem explicação é indistinguível de "acabou": quem não entende por que
-             está zerado não procura o link no e-mail, some. Por isso o valor prometido aparece
-             por extenso e o reenvio fica a um clique.
-
-             `trial_used` é a trava e cobre as contas anteriores à mudança, que receberam o saldo
-             na porta e nunca confirmaram — prometer de novo a elas seria mentira. Só o DONO vê:
-             é o e-mail dele e o saldo é da conta dele, não do colaborador que está olhando. --}}
-        {{-- ⚠️ Condição inline, sem `@php(...)`: o `storePhpBlocks` do Blade casa `@php … @endphp`
-             por regex ANTES de compilar diretiva, então um `@php()` curto aqui emparelha com o
-             `@endphp` da trilha lá embaixo e engole a tela inteira num bloco PHP cru. --}}
-        @if((! isset($accountContext) || $accountContext->isOwner()) && ! auth()->user()->hasVerifiedEmail() && ! auth()->user()->trial_used)
-            <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: #b45309;">
-                <p class="text-sm font-semibold text-gray-600">Confirme seu e-mail para solicitar o trial</p>
-                <p class="mt-2 text-sm text-gray-700">
-                    Com o e-mail confirmado você pode responder o formulário e solicitar um trial Empresarial de {{ config('trial.validade_dias') }} dias. O administrador libera manualmente, sem bônus de saldo.
-                </p>
-                <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
-                    @csrf
-                    <button type="submit"
-                            class="inline-flex items-center gap-2 rounded px-3 py-2 text-sm font-semibold text-white cursor-pointer"
-                            style="background-color: #b45309;">
-                        Reenviar o e-mail de confirmação
-                    </button>
-                </form>
-            </div>
-        @endif
-
-        @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
-            <div class="bg-white rounded border border-gray-300 p-4 border-l-4 {{ ($trialResumo['is_active'] ?? false) ? 'border-l-blue-500' : 'border-l-amber-500' }}">
-                <p class="text-sm font-semibold text-gray-600">Status do trial</p>
-                @if($trialResumo['is_active'] ?? false)
-                    <p class="mt-2 text-sm text-gray-700">
-                        @if(auth()->user()->accountOwner()->trial_source === 'trial_empresarial_admin')
-                            Trial Empresarial aprovado até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Sem bônus de saldo.
-                        @else
-                            Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
-                        @endif
-                    </p>
-                @else
-                    <p class="mt-2 text-sm text-gray-700">
-                        Trial encerrado em {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Compras novas não expiram.
-                    </p>
-                @endif
-            </div>
-        @endif
-
-        {{-- Trilha do fluxo. Três passos porque três é o que existe: escolher valor aqui,
-             pagar em /app/checkout e receber o saldo na confirmação do gateway. --}}
-        <div class="bg-white rounded border border-gray-300 px-4 sm:px-6 py-4">
-            <ol class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+        {{-- Trilha do fluxo. Com o Asaas as três etapas acontecem NESTA tela (2026-10-16): o valor, a
+             forma de pagamento (Pix com QR aqui, cartão na página do Asaas) e o comprovante. O script
+             no fim da página repinta a trilha a cada avanço. Compacta no celular (sem a descrição)
+             para não empurrar a escolha do valor para baixo da dobra. --}}
+        <nav aria-label="Etapas da recarga" class="bg-white rounded border border-gray-300 px-4 sm:px-6 py-3 flex items-center gap-3">
+            <ol id="saldo-trilha" class="flex items-center gap-2 sm:gap-4 sm:flex-1 min-w-0">
                 @foreach($trilha as $indice => $passo)
-                    @php $ativo = $passo['estado'] === 'ativo'; @endphp
-                    <li class="flex items-center gap-3 sm:flex-1 min-w-0">
-                        <span class="shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center text-sm font-bold {{ $ativo ? 'text-white' : 'text-gray-500 border border-gray-300' }}"
-                              style="background-color: {{ $ativo ? $corAcao : 'var(--ui-canvas)' }}">{{ $indice + 1 }}</span>
+                    <li data-passo="{{ $indice + 1 }}" class="flex items-center gap-2 sm:gap-3 sm:flex-1 min-w-0" @if($indice === 0) aria-current="step" @endif>
+                        <span data-circulo class="shrink-0 w-9 h-9 rounded-full border inline-flex items-center justify-center text-sm font-bold"
+                              style="{{ $indice === 0 ? 'background-color:'.$corAcao.';border-color:'.$corAcao.';color:#fff' : 'background-color:var(--ui-canvas);border-color:var(--ui-border);color:var(--ui-text-muted)' }}">
+                            <span data-numero>{{ $indice + 1 }}</span>
+                            <svg data-feito class="w-4 h-4" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </span>
                         <span class="min-w-0">
-                            <span class="block text-sm font-semibold {{ $ativo ? 'text-gray-900' : 'text-gray-500' }}">{{ $passo['rotulo'] }}</span>
-                            <span class="block text-sm text-gray-500">{{ $passo['descricao'] }}</span>
+                            <span data-rotulo class="hidden sm:block text-sm font-semibold truncate" style="color: {{ $indice === 0 ? 'var(--ui-text)' : 'var(--ui-text-muted)' }}">{{ $passo['rotulo'] }}</span>
+                            <span data-descricao class="hidden sm:block text-sm text-gray-500 truncate">{{ $passo['descricao'] }}</span>
                         </span>
                         @if(! $loop->last)
                             <span class="hidden sm:block flex-1 h-px bg-gray-200 ml-2"></span>
@@ -119,12 +78,19 @@
                     </li>
                 @endforeach
             </ol>
-        </div>
+            {{-- Celular: três rótulos não cabem lado a lado — só a etapa atual, por extenso. --}}
+            <p id="saldo-trilha-celular" class="sm:hidden min-w-0 text-sm text-gray-500" aria-hidden="true">
+                <span class="font-semibold text-gray-900">{{ $trilha[0]['rotulo'] }}</span> · {{ $trilha[0]['descricao'] }}
+            </p>
+        </nav>
 
-        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] gap-6 items-start">
+        <div id="saldo-fluxo" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] gap-6 items-start"
+             data-gateway="{{ $viaAsaas ? 'asaas' : 'mercadopago' }}"
+             data-endpoint="{{ route('app.pagamento.asaas.criar') }}">
 
-            {{-- Escolha do valor --}}
-            <div class="bg-white rounded border border-gray-300 overflow-hidden">
+            <div class="min-w-0">
+            {{-- Etapa 1 — escolha do valor --}}
+            <div data-etapa-painel="1" tabindex="-1" class="bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <span class="text-base font-semibold text-gray-900">Escolha o valor da recarga</span>
                 </div>
@@ -186,7 +152,118 @@
                 </div>
             </div>
 
-            {{-- Resumo do pedido --}}
+            @if($viaAsaas)
+                {{-- Etapa 2 — forma de pagamento. A escolha é obrigatória (nada pré-marcado): o depósito
+                     ia direto para o QR Pix sem perguntar, e quem queria cartão não achava onde. --}}
+                <div data-etapa-painel="2" tabindex="-1" class="hidden bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
+                    <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
+                        <span class="text-base font-semibold text-gray-900">Como você quer pagar?</span>
+                        <button type="button" data-voltar-valor class="text-sm font-semibold underline cursor-pointer" style="color: var(--ui-action)">Alterar valor</button>
+                    </div>
+
+                    <div id="saldo-formas" class="p-4 sm:p-6 space-y-3">
+                        @foreach($formasPagamento as $forma => [$formaRotulo, $formaDica, $formaIcone])
+                            <label data-forma-opcao
+                                   class="flex items-center gap-4 rounded border px-4 py-4 cursor-pointer transition-colors"
+                                   style="border-color: var(--ui-border)">
+                                <input type="radio" name="saldo_forma" value="{{ $forma }}" class="sr-only">
+                                <span data-marca class="shrink-0 w-5 h-5 rounded-full border-2 inline-flex items-center justify-center" style="border-color: var(--ui-border)">
+                                    <svg data-check class="w-3 h-3 text-white" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                </span>
+                                <span class="shrink-0 inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: var(--ui-tint-action-bg); color: var(--ui-tint-action-text)">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="{{ $formaIcone }}"/>
+                                    </svg>
+                                </span>
+                                <span class="flex-1 min-w-0">
+                                    <span class="block text-base font-bold text-gray-900">{{ $formaRotulo }}</span>
+                                    <span class="block text-sm text-gray-500 mt-0.5">{{ $formaDica }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+
+                        @if($pedirDocumento ?? false)
+                            <div class="pt-2 space-y-1">
+                                <label for="saldo-documento" class="block text-sm font-semibold text-gray-700">CPF ou CNPJ de quem paga</label>
+                                <input id="saldo-documento" type="text" inputmode="numeric" autocomplete="off" maxlength="18"
+                                       placeholder="000.000.000-00"
+                                       class="w-full rounded border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-offset-0" style="--tw-ring-color: var(--ui-action)">
+                                <p class="text-sm text-gray-500">Obrigatório para emitir a cobrança. Fica salvo no seu cadastro.</p>
+                            </div>
+                        @endif
+                    </div>
+
+                    {{-- Pix gerado: QR na tela, acompanhamento pelo polling do status. --}}
+                    <div id="saldo-pix" class="hidden p-4 sm:p-6 text-center">
+                        <p class="text-sm font-semibold text-gray-700 mb-3">Escaneie o QR Code ou copie o código Pix</p>
+                        <span class="w-48 h-48 max-w-full mx-auto mb-4 border border-gray-200 rounded block bg-white">
+                            <img id="saldo-pix-qr" alt="QR Code Pix" decoding="async" width="192" height="192" class="w-full h-full">
+                        </span>
+                        <div class="flex items-center gap-2 max-w-sm mx-auto">
+                            <input type="text" readonly id="saldo-pix-codigo" aria-label="Código Pix copia e cola"
+                                   class="flex-1 min-w-0 px-3 py-2.5 border border-gray-300 rounded text-sm text-gray-500 bg-gray-50 font-mono truncate">
+                            <button type="button" id="saldo-pix-copiar"
+                                    class="px-3 py-2.5 bg-white border border-gray-300 hover:bg-gray-50 rounded text-sm font-semibold text-gray-700 transition-colors whitespace-nowrap cursor-pointer">Copiar</button>
+                        </div>
+                    </div>
+
+                    {{-- Cartão: a cobrança CREDIT_CARD abre direto no formulário do cartão, na página do Asaas. --}}
+                    <div id="saldo-cartao" class="hidden p-4 sm:p-6 text-center">
+                        <p class="text-sm text-gray-700 mb-4">Cobrança criada. Pague com o cartão na página segura do Asaas.</p>
+                        <a id="saldo-cartao-link" href="#" target="_blank" rel="noopener"
+                           class="inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
+                           style="background-color: {{ $corAcao }}">
+                            Abrir a página do cartão
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                            </svg>
+                        </a>
+                    </div>
+
+                    <div class="px-4 sm:px-6">
+                    <div id="saldo-aguardando" class="hidden mb-4 p-3 rounded border border-gray-200 bg-gray-50 text-center" role="status" aria-live="polite">
+                        <p class="text-sm text-gray-700">Aguardando a confirmação do pagamento. Esta tela avança sozinha quando o saldo for liberado.</p>
+                        <button type="button" data-trocar-forma class="mt-2 text-sm font-semibold underline cursor-pointer" style="color: var(--ui-action)">Trocar a forma de pagamento</button>
+                    </div>
+
+                    <div id="saldo-pagamento-erro" class="hidden mb-4 p-3 rounded text-sm" role="alert"
+                         style="background-color: var(--ui-tint-red-bg); color: var(--ui-tint-red-text)"></div>
+                    </div>
+                </div>
+
+                {{-- Etapa 3 — comprovante, preenchido pelo status quando o webhook libera o saldo. --}}
+                <div data-etapa-painel="3" tabindex="-1" class="hidden bg-white rounded border border-gray-300 overflow-hidden focus:outline-none">
+                    <div class="p-4 sm:p-6 text-center">
+                        <span class="w-14 h-14 rounded-full inline-flex items-center justify-center mb-3" style="background-color: var(--ui-tint-green-bg); color: var(--ui-tint-green-text)">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </span>
+                        <h2 class="text-base font-bold text-gray-900">Pagamento confirmado</h2>
+                        <p class="text-sm text-gray-500 mt-1">O saldo já está disponível para usar.</p>
+                    </div>
+                    <dl class="border-t border-gray-200 px-4 sm:px-6 py-4 text-sm space-y-3" aria-live="polite">
+                        @foreach(['valor' => 'Valor pago', 'forma' => 'Forma de pagamento', 'data' => 'Confirmado em', 'referencia' => 'Transação Asaas', 'adicionado' => 'Saldo adicionado', 'saldo' => 'Saldo atual'] as $campo => $rotulo)
+                            <div class="flex justify-between gap-3">
+                                <dt class="text-gray-600">{{ $rotulo }}</dt>
+                                <dd id="saldo-recibo-{{ $campo }}" class="text-gray-900 font-semibold text-right break-words min-w-0">—</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+                    <div class="border-t border-gray-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row gap-2">
+                        <a id="saldo-concluir" href="/app/dashboard" data-link
+                           class="flex-1 inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
+                           style="background-color: #047857">Ir para o dashboard</a>
+                        <a href="/app/saldo" data-link
+                           class="flex-1 inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Fazer outra recarga</a>
+                    </div>
+                </div>
+            @endif
+            </div>
+
+            {{-- Resumo do pedido — acompanha as três etapas; o botão muda de papel a cada uma. --}}
             <div class="bg-white rounded border border-gray-300 overflow-hidden xl:sticky xl:top-6">
                 <div class="p-4 sm:p-6">
                     <span class="inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: {{ $corAcao }}">
@@ -195,32 +272,97 @@
                         </svg>
                     </span>
                     <h2 class="mt-4 text-base font-bold text-gray-900">Recarga de saldo</h2>
-                    <p class="text-sm text-gray-500 mt-1">Saldo atual @brl(($saldoAtual)) · pré-pago</p>
+                    <p class="text-sm text-gray-500 mt-1">Saldo atual <span data-saldo-atual>@brl(($saldoAtual))</span> · pré-pago</p>
                 </div>
                 <div class="border-t border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
                     <span class="text-sm font-semibold text-gray-600">Recarga selecionada</span>
                     <span id="saldo-resumo-valor" class="text-sm font-semibold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
+                </div>
+                <div id="saldo-resumo-forma-linha" class="hidden border-t border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+                    <span class="text-sm font-semibold text-gray-600">Forma de pagamento</span>
+                    <span id="saldo-resumo-forma" class="text-sm font-semibold text-gray-900">—</span>
                 </div>
                 <div class="border-t border-gray-200 px-4 sm:px-6 py-4 flex items-end justify-between gap-3">
                     <span class="text-sm font-semibold text-gray-600">Total a pagar</span>
                     <span id="saldo-resumo-total" class="text-xl font-bold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
                 </div>
                 <div class="px-4 sm:px-6 pb-5 space-y-2">
-                    <a id="saldo-avancar" href="{{ $opcoes[$indicePadrao]['href'] ?? '/app/checkout/custom' }}" data-link
-                       class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
-                       style="background-color: {{ $corAcao }}">Avançar para o pagamento</a>
+                    @if($viaAsaas)
+                        <button type="button" id="saldo-avancar"
+                                class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity cursor-pointer disabled:cursor-not-allowed"
+                                style="background-color: {{ $corAcao }}">Avançar para o pagamento</button>
+                    @else
+                        <a id="saldo-avancar" href="{{ $opcoes[$indicePadrao]['href'] ?? '/app/checkout/custom' }}" data-link
+                           class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
+                           style="background-color: {{ $corAcao }}">Avançar para o pagamento</a>
+                    @endif
                     <a href="/app/faixa-comercial" data-link
                        class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Ver extrato</a>
-                    <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo Mercado Pago · saldo liberado após a confirmação.</p>
+                    <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo {{ $viaAsaas ? 'Asaas' : 'Mercado Pago' }} · saldo liberado após a confirmação.</p>
                 </div>
             </div>
         </div>
+
+        {{-- Franquias do plano (2026-09-14). Fica SEMPRE visível, não só perto do limite: se o
+             primeiro sinal for a cobrança voltando, a franquia vira pegadinha. E a 4% de uso o
+             medidor não é ruído — é o argumento de venda se repetindo. O componente não renderiza
+             nada em plano sem franquia. --}}
+        <x-franquia-consumo variante="painel" />
+        <x-planos.regras-consultas :compacto="true" class="mb-3" />
+
+        {{-- Trial retido até a confirmação do e-mail (2026-09-08).
+
+             Saldo R$ 0,00 sem explicação é indistinguível de "acabou": quem não entende por que
+             está zerado não procura o link no e-mail, some. Por isso o valor prometido aparece
+             por extenso e o reenvio fica a um clique.
+
+             `trial_used` é a trava e cobre as contas anteriores à mudança, que receberam o saldo
+             na porta e nunca confirmaram — prometer de novo a elas seria mentira. Só o DONO vê:
+             é o e-mail dele e o saldo é da conta dele, não do colaborador que está olhando. --}}
+        {{-- ⚠️ Condição inline, sem `@php(...)`: o `storePhpBlocks` do Blade casa `@php … @endphp`
+             por regex ANTES de compilar diretiva, então um `@php()` curto aqui emparelha com o
+             `@endphp` da trilha lá embaixo e engole a tela inteira num bloco PHP cru. --}}
+        @if((! isset($accountContext) || $accountContext->isOwner()) && ! auth()->user()->hasVerifiedEmail() && ! auth()->user()->trial_used)
+            <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: #b45309;">
+                <p class="text-sm font-semibold text-gray-600">Confirme seu e-mail para solicitar o trial</p>
+                <p class="mt-2 text-sm text-gray-700">
+                    Com o e-mail confirmado você pode responder o formulário e solicitar um trial Empresarial de {{ config('trial.validade_dias') }} dias. O administrador libera manualmente, sem bônus de saldo.
+                </p>
+                <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
+                    @csrf
+                    <button type="submit"
+                            class="inline-flex items-center gap-2 rounded px-3 py-2 text-sm font-semibold text-white cursor-pointer"
+                            style="background-color: #b45309;">
+                        Reenviar o e-mail de confirmação
+                    </button>
+                </form>
+            </div>
+        @endif
+
+        @if(($trialResumo['is_active'] ?? false) || ($trialResumo['is_expired'] ?? false))
+            <div class="bg-white rounded border border-gray-300 p-4 border-l-4 {{ ($trialResumo['is_active'] ?? false) ? 'border-l-blue-500' : 'border-l-amber-500' }}">
+                <p class="text-sm font-semibold text-gray-600">Status do trial</p>
+                @if($trialResumo['is_active'] ?? false)
+                    <p class="mt-2 text-sm text-gray-700">
+                        @if(auth()->user()->accountOwner()->trial_source === 'trial_empresarial_admin')
+                            Trial Empresarial aprovado até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Sem bônus de saldo.
+                        @else
+                            Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
+                        @endif
+                    </p>
+                @else
+                    <p class="mt-2 text-sm text-gray-700">
+                        Trial encerrado em {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Compras novas não expiram.
+                    </p>
+                @endif
+            </div>
+        @endif
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4 sm:p-6">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Saldo atual</p>
-                    <p class="text-lg sm:text-xl font-bold text-gray-900">@brl(($saldoAtual))</p>
+                    <p class="text-lg sm:text-xl font-bold text-gray-900" data-saldo-atual>@brl(($saldoAtual))</p>
                     <p class="text-sm text-gray-500 mt-1">disponível</p>
                 </div>
                 <div class="p-4 sm:p-6">
@@ -434,19 +576,65 @@
 </div>
 
 <script>
-// Seleção do valor da recarga. Inline de propósito: o spa.js re-injeta script inline a cada
-// navegação, então não depende do cache de 1h dos /js/*.js. Estilo de seleção aplicado por
-// style inline (regra do DS para cor de destaque), nunca por classe Tailwind de cor.
+// Recarga em três etapas na mesma tela (2026-10-16). Inline de propósito: o spa.js re-injeta script
+// inline a cada navegação, então não depende do cache de 1h dos /js/*.js. Estilo de seleção aplicado
+// por style inline (regra do DS para cor de destaque), nunca por classe Tailwind de cor.
+//
+// Etapa 1 escolhe o valor. Com o Asaas, "Avançar" abre a etapa 2 aqui (Pix com QR nesta tela ou
+// cartão na página do Asaas) e o polling do status leva à etapa 3 (comprovante) quando o webhook
+// libera o saldo. Com o Mercado Pago, "Avançar" segue para o Brick em /app/checkout/custom.
+// `?pagamento={id}` na URL retoma a cobrança depois de um F5, sem criar outra.
 (function () {
     var COR_ACAO = @json($corAcao);
+    var COR_FEITO = '#047857';
     var COR_SELECIONADO_FUNDO = 'var(--ui-tint-action-bg)';
     var COR_BORDA = 'var(--ui-border)';
     var MINIMO = {{ (int) $minimoDigitado }};
+    var FORMAS = { pix: 'Pix', cartao: 'Cartão de crédito' };
+    var FALHOU = ['rejected', 'cancelled', 'refunded', 'charged_back', 'overdue'];
 
-    function initSaldoEscolha() {
+    function brl(valor) {
+        return 'R$ ' + (Number(valor) || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Marca visual das linhas selecionáveis (valor e forma usam o mesmo desenho).
+    function pintar(itens) {
+        itens.forEach(function (item) {
+            var marcado = item.querySelector('input[type=radio]').checked;
+            var marca = item.querySelector('[data-marca]');
+            var check = item.querySelector('[data-check]');
+            item.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
+            item.style.backgroundColor = marcado ? COR_SELECIONADO_FUNDO : 'var(--ui-surface)';
+            if (marca) {
+                marca.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
+                marca.style.backgroundColor = marcado ? COR_ACAO : 'var(--ui-surface)';
+            }
+            if (check) check.style.display = marcado ? 'block' : 'none';
+        });
+    }
+
+    // Só caminho local autenticado; saldo/checkout/pagamento não são destino de conclusão.
+    function destinoRetorno() {
+        var r = new URL(window.location.href).searchParams.get('return_to');
+        try {
+            if (!r || !r.startsWith('/') || r.startsWith('//') || /[\\\x00-\x1f]/.test(r)) throw new Error();
+            var d = new URL(r, window.location.origin);
+            if (d.origin !== window.location.origin || (d.pathname !== '/consultas' && !d.pathname.startsWith('/app/'))
+                || /^\/app\/(saldo|checkout|pagamento)(\/|$)/.test(d.pathname)) throw new Error();
+            return d.pathname + d.search + d.hash;
+        } catch (e) { return null; }
+    }
+
+    function initSaldoRecarga() {
+        var fluxo = document.getElementById('saldo-fluxo');
         var raiz = document.getElementById('saldo-opcoes');
-        if (!raiz || raiz.__saldoInit) return;
-        raiz.__saldoInit = true;
+        if (!fluxo || !raiz || fluxo.__saldoInit) return;
+        fluxo.__saldoInit = true;
+
+        var VIA_ASAAS = fluxo.getAttribute('data-gateway') === 'asaas';
+        var ENDPOINT = fluxo.getAttribute('data-endpoint');
+        var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
 
         var itens = Array.prototype.slice.call(raiz.querySelectorAll('[data-opcao]'));
         var campoLivre = document.getElementById('saldo-valor-livre');
@@ -456,33 +644,20 @@
         var elAviso = document.getElementById('saldo-aviso-minimo');
         var btn = document.getElementById('saldo-avancar');
 
-        function brl(valor) {
-            return 'R$ ' + (valor || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        }
+        var estado = { etapa: 1, valor: 0, href: null, forma: null, statusUrl: null, timer: null, ativo: true, enviando: false };
 
-        function pintar() {
-            itens.forEach(function (item) {
-                var marcado = item.querySelector('input[type=radio]').checked;
-                var marca = item.querySelector('[data-marca]');
-                var check = item.querySelector('[data-check]');
-                item.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
-                item.style.backgroundColor = marcado ? COR_SELECIONADO_FUNDO : 'var(--ui-surface)';
-                if (marca) {
-                    marca.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
-                    marca.style.backgroundColor = marcado ? COR_ACAO : 'var(--ui-surface)';
-                }
-                if (check) check.style.display = marcado ? 'block' : 'none';
-            });
-        }
+        function $(id) { return document.getElementById(id); }
+        function mostrar(id, sim) { var el = $(id); if (el) el.classList.toggle('hidden', !sim); }
 
         function selecionado() {
-            for (var i = 0; i <itens.length; i++) {
+            for (var i = 0; i < itens.length; i++) {
                 if (itens[i].querySelector('input[type=radio]').checked) return itens[i];
             }
             return null;
         }
 
-        function atualizar() {
+        // ── Etapa 1: valor ────────────────────────────────────────────────────────────────────
+        function atualizarValor() {
             var item = selecionado();
             var valor = 0;
             var href = null;
@@ -496,6 +671,7 @@
                 href = item.getAttribute('data-href');
             }
 
+            estado.valor = href ? (livre ? Math.floor(valor) : valor) : 0;
             elValor.textContent = brl(valor);
             elTotal.textContent = brl(valor);
 
@@ -505,34 +681,299 @@
                 checkoutUrl.searchParams.set('return_to', returnTo);
                 href = checkoutUrl.pathname + checkoutUrl.search;
             }
-            btn.setAttribute('href', href || '#');
-            btn.setAttribute('aria-disabled', href ? 'false' : 'true');
-            btn.style.opacity = href ? '' : '0.45';
-            btn.style.pointerEvents = href ? '' : 'none';
-
+            estado.href = href;
+            if (!VIA_ASAAS) btn.setAttribute('href', href || '#');
             if (elAviso) elAviso.classList.toggle('hidden', !livre || !!href);
 
-            pintar();
+            pintar(itens);
+            atualizarBotao();
         }
 
-        raiz.addEventListener('change', atualizar);
+        // ── Trilha e painéis ──────────────────────────────────────────────────────────────────
+        function pintarTrilha() {
+            document.querySelectorAll('#saldo-trilha [data-passo]').forEach(function (li) {
+                var n = parseInt(li.getAttribute('data-passo'), 10);
+                var feito = n < estado.etapa || estado.etapa === 3;
+                var ativo = n === estado.etapa && !feito;
+                var circulo = li.querySelector('[data-circulo]');
+                circulo.style.backgroundColor = feito ? COR_FEITO : (ativo ? COR_ACAO : 'var(--ui-canvas)');
+                circulo.style.borderColor = feito ? COR_FEITO : (ativo ? COR_ACAO : 'var(--ui-border)');
+                circulo.style.color = feito || ativo ? '#fff' : 'var(--ui-text-muted)';
+                li.querySelector('[data-numero]').style.display = feito ? 'none' : '';
+                li.querySelector('[data-feito]').style.display = feito ? 'block' : 'none';
+                li.querySelector('[data-rotulo]').style.color = feito || ativo ? 'var(--ui-text)' : 'var(--ui-text-muted)';
+                if (n === estado.etapa) {
+                    li.setAttribute('aria-current', 'step');
+                    var celular = $('saldo-trilha-celular');
+                    if (celular) {
+                        celular.firstElementChild.textContent = li.querySelector('[data-rotulo]').textContent;
+                        celular.lastChild.textContent = ' · ' + li.querySelector('[data-descricao]').textContent;
+                    }
+                } else {
+                    li.removeAttribute('aria-current');
+                }
+            });
+        }
 
+        function irPara(etapa, focar) {
+            estado.etapa = etapa;
+            fluxo.querySelectorAll('[data-etapa-painel]').forEach(function (p) {
+                p.classList.toggle('hidden', parseInt(p.getAttribute('data-etapa-painel'), 10) !== etapa);
+            });
+            pintarTrilha();
+            mostrar('saldo-resumo-forma-linha', etapa >= 2 && !!estado.forma);
+            atualizarBotao();
+            var painel = fluxo.querySelector('[data-etapa-painel="' + etapa + '"]');
+            if (focar && painel) {
+                painel.focus({ preventScroll: true });
+                if (painel.getBoundingClientRect().top < 0) painel.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            }
+        }
+
+        // O botão do resumo muda de papel: avançar (1), gerar a cobrança (2), some na espera e em 3.
+        function atualizarBotao() {
+            if (!VIA_ASAAS) {
+                var ok = !!estado.href;
+                btn.setAttribute('aria-disabled', ok ? 'false' : 'true');
+                btn.style.opacity = ok ? '' : '0.45';
+                btn.style.pointerEvents = ok ? '' : 'none';
+                return;
+            }
+            var visivel = estado.etapa === 1 || (estado.etapa === 2 && !estado.statusUrl);
+            // `style.display`, não `.hidden`: o `inline-flex` do botão vem depois no CSS e venceria.
+            btn.style.display = visivel ? '' : 'none';
+            var rotulo = 'Avançar para o pagamento';
+            var pode = !!estado.href;
+            if (estado.etapa === 2) {
+                pode = !!estado.forma && !estado.enviando;
+                rotulo = estado.enviando ? 'Gerando a cobrança...'
+                    : estado.forma === 'pix' ? 'Gerar Pix de ' + brl(estado.valor)
+                    : estado.forma === 'cartao' ? 'Pagar ' + brl(estado.valor) + ' com cartão'
+                    : 'Escolha Pix ou cartão';
+            }
+            btn.textContent = rotulo;
+            btn.disabled = !pode;
+            btn.style.opacity = pode ? '' : '0.45';
+        }
+
+        raiz.addEventListener('change', atualizarValor);
         if (campoLivre) {
             var marcarLivre = function () {
                 if (radioLivre && !radioLivre.checked) radioLivre.checked = true;
-                atualizar();
+                atualizarValor();
             };
             campoLivre.addEventListener('input', marcarLivre);
             campoLivre.addEventListener('focus', marcarLivre);
         }
 
-        atualizar();
+        atualizarValor();
+        if (!VIA_ASAAS) return;
+
+        // ── Etapa 2: forma de pagamento ───────────────────────────────────────────────────────
+        var formas = $('saldo-formas');
+        var itensForma = Array.prototype.slice.call(formas.querySelectorAll('[data-forma-opcao]'));
+
+        function erro(msg) {
+            var el = $('saldo-pagamento-erro');
+            el.textContent = msg || '';
+            el.classList.toggle('hidden', !msg);
+        }
+
+        function escolherForma() {
+            var marcado = formas.querySelector('input[name=saldo_forma]:checked');
+            estado.forma = marcado ? marcado.value : null;
+            $('saldo-resumo-forma').textContent = estado.forma ? FORMAS[estado.forma] : '—';
+            mostrar('saldo-resumo-forma-linha', !!estado.forma);
+            pintar(itensForma);
+            erro('');
+            atualizarBotao();
+        }
+        formas.addEventListener('change', escolherForma);
+
+        // Volta à lista de formas (a cobrança anterior expira sozinha no Asaas no dia seguinte).
+        function reabrirFormas() {
+            pararPolling();
+            estado.statusUrl = null;
+            limparIdDaUrl();
+            mostrar('saldo-formas', true);
+            mostrar('saldo-pix', false);
+            mostrar('saldo-cartao', false);
+            mostrar('saldo-aguardando', false);
+            atualizarBotao();
+        }
+
+        fluxo.querySelector('[data-voltar-valor]').addEventListener('click', function () {
+            reabrirFormas();
+            erro('');
+            irPara(1, true);
+        });
+        fluxo.querySelector('[data-trocar-forma]').addEventListener('click', function () {
+            reabrirFormas();
+            erro('');
+        });
+
+        $('saldo-pix-copiar').addEventListener('click', function () {
+            var campo = $('saldo-pix-codigo');
+            var botao = this;
+            campo.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            if (navigator.clipboard) navigator.clipboard.writeText(campo.value).catch(function () {});
+            botao.textContent = 'Copiado';
+            setTimeout(function () { botao.textContent = 'Copiar'; }, 1500);
+        });
+
+        function limparIdDaUrl() {
+            var url = new URL(window.location.href);
+            if (!url.searchParams.has('pagamento')) return;
+            url.searchParams.delete('pagamento');
+            window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+        }
+
+        function pararPolling() { clearTimeout(estado.timer); estado.timer = null; }
+
+        // ── Etapa 3: comprovante ──────────────────────────────────────────────────────────────
+        function concluir(d) {
+            var c = d.comprovante;
+            var campos = { valor: brl(c.valor_pago), forma: c.forma, data: c.confirmado_em,
+                referencia: c.referencia, adicionado: brl(c.saldo_adicionado), saldo: brl(c.saldo_atual) };
+            Object.keys(campos).forEach(function (k) { $('saldo-recibo-' + k).textContent = campos[k] || '—'; });
+            pararPolling();
+            estado.statusUrl = null;
+            document.querySelectorAll('[data-topbar-saldo], [data-sidebar-saldo], [data-saldo-atual]').forEach(function (el) { el.textContent = brl(c.saldo_atual); });
+            var destino = destinoRetorno();
+            var link = $('saldo-concluir');
+            link.href = destino || '/app/dashboard';
+            link.textContent = !destino ? 'Ir para o dashboard'
+                : (/^\/(app\/)?consultas?(\/|$)/.test(destino) ? 'Voltar à consulta' : 'Voltar e continuar');
+            irPara(3, true);
+        }
+
+        function verificar() {
+            if (!estado.ativo || !estado.statusUrl) return;
+            fetch(estado.statusUrl, { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+                .then(function (r) {
+                    if ([401, 403, 404, 419].indexOf(r.status) !== -1) {
+                        estado.statusUrl = null;
+                        erro('Não foi possível acompanhar o pagamento. Recarregue a página para tentar de novo.');
+                    }
+                    if (!r.ok) throw new Error();
+                    return r.json();
+                }).then(function (d) {
+                    if (!estado.ativo) return;
+                    if (d.saldo_liberado && d.comprovante) { concluir(d); return; }
+                    if (FALHOU.indexOf(d.status) !== -1) {
+                        reabrirFormas();
+                        erro('Pagamento não confirmado. Escolha a forma de pagamento e tente de novo.');
+                    }
+                }).catch(function () {}).finally(function () {
+                    if (estado.ativo && estado.statusUrl) estado.timer = setTimeout(verificar, document.hidden ? 10000 : 3000);
+                });
+        }
+
+        // Mostra a cobrança criada (ou retomada) e começa a acompanhar o status.
+        function mostrarCobranca(d) {
+            if (d.saldo_liberado && d.comprovante) { concluir(d); return; }
+            if (FALHOU.indexOf(d.status) !== -1) { reabrirFormas(); erro('Pagamento não confirmado. Tente de novo.'); return; }
+            var pix = d.point_of_interaction && d.point_of_interaction.transaction_data;
+            var temPix = !!(pix && (pix.qr_code || pix.qr_code_base64));
+            if (!temPix && !d.invoice_url) { erro('Não foi possível abrir o pagamento. Tente de novo.'); return; }
+
+            estado.statusUrl = d.status_url;
+            if (d.id) {
+                var url = new URL(window.location.href);
+                url.searchParams.set('pagamento', d.id);
+                window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+            }
+            mostrar('saldo-formas', false);
+            $('saldo-resumo-forma').textContent = temPix ? FORMAS.pix : FORMAS.cartao;
+            mostrar('saldo-resumo-forma-linha', true);
+            if (temPix) {
+                if (pix.qr_code_base64) $('saldo-pix-qr').src = 'data:image/png;base64,' + pix.qr_code_base64;
+                $('saldo-pix-codigo').value = pix.qr_code || '';
+                mostrar('saldo-pix', true);
+                mostrar('saldo-cartao', false);
+            } else {
+                $('saldo-cartao-link').href = d.invoice_url;
+                mostrar('saldo-cartao', true);
+                mostrar('saldo-pix', false);
+            }
+            mostrar('saldo-aguardando', true);
+            erro('');
+            atualizarBotao();
+            pararPolling();
+            estado.timer = setTimeout(verificar, 3000);
+        }
+
+        function gerarCobranca() {
+            if (estado.enviando || !estado.forma) return;
+            var corpo = { amount: estado.valor, forma: estado.forma };
+            var doc = $('saldo-documento');
+            if (doc) {
+                if (!doc.value.trim()) { erro('Informe o CPF ou CNPJ de quem paga.'); doc.focus(); return; }
+                corpo.documento = doc.value.trim();
+            }
+            erro('');
+            estado.enviando = true;
+            atualizarBotao();
+            fetch(ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF, 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(corpo),
+            }).then(function (r) {
+                return r.json().catch(function () { return {}; }).then(function (d) { return { ok: r.ok, d: d }; });
+            }).then(function (res) {
+                estado.enviando = false;
+                if (!res.ok) {
+                    var msg = res.d && (res.d.error || res.d.message);
+                    erro(msg || 'Não foi possível gerar a cobrança.');
+                    atualizarBotao();
+                    return;
+                }
+                mostrarCobranca(res.d);
+            }).catch(function () {
+                estado.enviando = false;
+                erro('Falha de conexão. Tente de novo.');
+                atualizarBotao();
+            });
+        }
+
+        btn.addEventListener('click', function () {
+            if (estado.etapa === 1) {
+                if (!estado.href) return;
+                irPara(2, true);
+                return;
+            }
+            if (estado.etapa === 2) gerarCobranca();
+        });
+
+        // Retomada depois de F5: a cobrança da URL volta para a etapa 2 (ou 3, se já foi creditada).
+        var pendente = new URL(window.location.href).searchParams.get('pagamento');
+        if (pendente && /^\d+$/.test(pendente)) {
+            fetch(ENDPOINT + '/' + pendente + '/status', { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+                .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+                .then(function (d) {
+                    if (!estado.ativo) return;
+                    estado.valor = Number(d.valor) || estado.valor;
+                    elValor.textContent = brl(estado.valor);
+                    elTotal.textContent = brl(estado.valor);
+                    irPara(2, false);
+                    mostrarCobranca(d);
+                })
+                .catch(function () { limparIdDaUrl(); });
+        }
+
+        // Cleanup SPA — contrato de OBJETO (o spa.js itera Object.values e reseta {}).
+        window._cleanupFunctions = window._cleanupFunctions || {};
+        window._cleanupFunctions.saldoRecarga = function () {
+            estado.ativo = false;
+            pararPolling();
+        };
     }
 
     if (document.readyState !== 'loading') {
-        initSaldoEscolha();
+        initSaldoRecarga();
     } else {
-        document.addEventListener('DOMContentLoaded', initSaldoEscolha);
+        document.addEventListener('DOMContentLoaded', initSaldoRecarga);
     }
 })();
 </script>

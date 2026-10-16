@@ -58,9 +58,11 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
   de R$ 4.000 (anual do Comercial vira self-service), e `/app/checkout/custom` troca o Brick pelo
   depósito abaixo.
 - **Depósito avulso** (`CriarDepositoAsaas`, `POST /app/pagamento/asaas`): linha pendente em
-  `mercado_pago_payments` (`gateway = asaas`, `tipo = avulso`) gravada ANTES; cobrança `UNDEFINED`
-  com `dueDate` = amanhã (SP) e `externalReference` = `deposito:{id}`; `GET …/pixQrCode` mostra o QR
-  na tela e o `invoiceUrl` abre boleto/cartão. Mesmo piso do MP. O webhook (`ProcessarDepositoAsaas`)
+  `mercado_pago_payments` (`gateway = asaas`, `tipo = avulso`) gravada ANTES; `dueDate` = amanhã (SP)
+  e `externalReference` = `deposito:{id}`. Desde 2026-10-16 o cliente escolhe a forma em `/app/saldo`
+  (`forma`): `pix` → cobrança `PIX` com `GET …/pixQrCode` na tela; `cartao` → `CREDIT_CARD`, sem QR,
+  e o `invoiceUrl` abre direto no cartão. Sem `forma` (checkout legado `/app/checkout/custom`), uma
+  cobrança `UNDEFINED`: QR na tela + `invoiceUrl` com boleto/cartão. Mesmo piso do MP. O webhook (`ProcessarDepositoAsaas`)
   credita uma vez (`purchase`); estorno/chargeback tiram o saldo por `EstornoCompra` (o mesmo do MP);
   parcial pela soma dos `refunds` `DONE`. Polling: `GET /app/pagamento/asaas/{id}/status`.
 - **Checkout** (`CriarAssinaturaAsaas`): cliente achado por `cpfCnpj` ou criado; assinatura

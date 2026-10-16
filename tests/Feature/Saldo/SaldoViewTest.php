@@ -35,3 +35,65 @@ it('usa a validade do trial do config (não hardcoda 30 dias)', function () {
     expect($html)->toContain('expira em 60 dias');
     expect($html)->not->toContain('expira em 30 dias');
 });
+
+/**
+ * Recarga em três etapas na mesma tela (2026-10-16). Com o Asaas, "Avançar para o pagamento" não sai
+ * de /app/saldo: abre a escolha entre Pix e cartão, e o comprovante aparece aqui. Com o Mercado Pago o
+ * avanço continua indo ao Brick em /app/checkout/custom.
+ */
+it('com o Asaas, a forma de pagamento é escolhida na própria tela de saldo', function () {
+    app(\App\Services\Admin\ComercialParametroService::class)->definir('gateway_recebimento', 'asaas', null);
+    $user = User::factory()->create(['cpf' => '24971563792']);
+
+    $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
+
+    expect($html)->toContain('data-gateway="asaas"')
+        ->toContain('data-etapa-painel="2"')
+        ->toContain('Como você quer pagar?')
+        ->toContain('name="saldo_forma" value="pix"')
+        ->toContain('name="saldo_forma" value="cartao"')
+        ->toContain('<button type="button" id="saldo-avancar"')
+        ->not->toContain('<a id="saldo-avancar"')
+        // Nada pré-marcado: a escolha é do cliente.
+        ->not->toMatch('/name="saldo_forma" value="[a-z]+"[^>]*checked/')
+        // Documento já no cadastro: não pede de novo.
+        ->not->toContain('id="saldo-documento"');
+});
+
+it('pede o CPF ou CNPJ na etapa de pagamento quando o cadastro não tem', function () {
+    app(\App\Services\Admin\ComercialParametroService::class)->definir('gateway_recebimento', 'asaas', null);
+    $user = User::factory()->create(['cpf' => null, 'cnpj' => null]);
+
+    actingAs($user)->get('/app/saldo')->assertOk()->assertSee('id="saldo-documento"', false);
+});
+
+it('com o Mercado Pago, avançar segue para o checkout e não há etapa de pagamento na tela', function () {
+    app(\App\Services\Admin\ComercialParametroService::class)->definir('gateway_recebimento', 'mercadopago', null);
+    $user = User::factory()->create();
+
+    $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
+
+    expect($html)->toContain('data-gateway="mercadopago"')
+        ->toContain('<a id="saldo-avancar" href="/app/checkout/custom?amount=')
+        ->not->toContain('data-etapa-painel="2"')
+        ->not->toContain('Como você quer pagar?');
+});
+
+it('abre direto na escolha do valor, sem o título da família e acima dos avisos', function () {
+    $user = User::factory()->create(['email_verified_at' => null, 'trial_used' => false]);
+
+    $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
+
+    expect($html)->not->toContain('<h1 class="text-xl sm:text-2xl font-bold text-gray-900">Assinatura e saldo</h1>')
+        ->not->toContain('Escolha o valor, pague por cartão ou Pix e o saldo entra na conta');
+
+    $valor = strpos($html, 'Escolha o valor da recarga');
+    $resumo = strpos($html, 'Recarga de saldo');
+    $aviso = strpos($html, 'Confirme seu e-mail para solicitar o trial');
+    expect($valor)->not->toBeFalse()
+        ->and($resumo)->not->toBeFalse()
+        ->and($aviso)->not->toBeFalse()
+        ->and($valor)->toBeLessThan($aviso)
+        ->and($resumo)->toBeLessThan($aviso)
+        ->and($valor)->toBeLessThan(strpos($html, 'Histórico de transações'));
+});

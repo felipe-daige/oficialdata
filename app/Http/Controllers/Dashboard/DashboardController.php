@@ -1581,6 +1581,10 @@ class DashboardController extends Controller
             'trialResumo' => $this->buildTrialResumo($user),
             'mpPublicKey' => (string) config('services.mercadopago.public_key'),
             'recargaAtual' => \App\Models\RecargaAutomatica::where('user_id', $user->id)->first(),
+            // Asaas: as três etapas (valor → Pix ou cartão → comprovante) acontecem nesta tela. Com o
+            // Mercado Pago o avanço segue para o Brick em `/app/checkout/custom`.
+            'viaAsaas' => \App\Support\Pagamentos\GatewayRecebimento::asaas(),
+            'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
         ];
 
         if ($this->isAjaxRequest($request)) {

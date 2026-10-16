@@ -83,6 +83,50 @@ it('gera a cobrança UNDEFINED com QR Pix e página do Asaas, valor validado no 
         && $req['externalReference'] === 'deposito:'.$p->id);
 });
 
+it('forma pix gera cobrança PIX com o QR na tela', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/payments' => Http::response(['id' => 'pay_pix', 'status' => 'PENDING', 'billingType' => 'PIX', 'invoiceUrl' => 'https://www.asaas.com/i/pix']),
+        '*/v3/payments/pay_pix/pixQrCode' => Http::response(['success' => true, 'encodedImage' => 'QkFTRTY0', 'payload' => '00020101PIX']),
+    ]);
+
+    actingAs($user)->postJson('/app/pagamento/asaas', ['amount' => 100, 'forma' => 'pix'])->assertOk()
+        ->assertJsonPath('point_of_interaction.transaction_data.qr_code', '00020101PIX');
+
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && str_ends_with($req->url(), '/v3/payments') && $req['billingType'] === 'PIX');
+});
+
+it('forma cartao gera cobrança CREDIT_CARD sem pedir QR Pix e devolve a página do cartão', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/payments' => Http::response(['id' => 'pay_cc', 'status' => 'PENDING', 'billingType' => 'CREDIT_CARD', 'invoiceUrl' => 'https://www.asaas.com/i/cc']),
+    ]);
+
+    actingAs($user)->postJson('/app/pagamento/asaas', ['amount' => 100, 'forma' => 'cartao'])->assertOk()
+        ->assertJsonPath('invoice_url', 'https://www.asaas.com/i/cc')
+        ->assertJsonPath('point_of_interaction.transaction_data.qr_code', null);
+
+    Http::assertSent(fn ($req) => $req->method() === 'POST' && str_ends_with($req->url(), '/v3/payments') && $req['billingType'] === 'CREDIT_CARD');
+    Http::assertNotSent(fn ($req) => str_contains($req->url(), 'pixQrCode'));
+});
+
+it('recusa forma de pagamento desconhecida sem chamar o Asaas', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    // Fakes completos: sem a validação a cobrança sairia — o 422 não pode vir de request barrada.
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/payments' => Http::response(['id' => 'pay_x', 'status' => 'PENDING', 'invoiceUrl' => 'https://www.asaas.com/i/x']),
+        '*/v3/payments/pay_x/pixQrCode' => Http::response(['success' => true, 'encodedImage' => 'QkFTRTY0', 'payload' => '00020101PIX']),
+    ]);
+
+    actingAs($user)->postJson('/app/pagamento/asaas', ['amount' => 100, 'forma' => 'boleto'])->assertStatus(422);
+
+    expect(MercadoPagoPayment::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
 it('recusa depósito abaixo do mínimo sem chamar o Asaas', function () {
     $user = User::factory()->create(['cpf' => '24971563792']);
 

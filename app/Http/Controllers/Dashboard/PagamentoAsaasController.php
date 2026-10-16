@@ -11,9 +11,10 @@ use Illuminate\Http\Request;
 use RuntimeException;
 
 /**
- * Depósito avulso de saldo pelo Asaas: cria a cobrança (QR Pix na tela + página com boleto e cartão)
- * e devolve o estado para o polling do checkout. O valor vem do usuário, mas só vira cobrança depois
- * do piso do catálogo; o saldo só entra pelo webhook.
+ * Depósito avulso de saldo pelo Asaas: cria a cobrança e devolve o estado para o polling da tela.
+ * `forma` vem da etapa de pagamento de `/app/saldo` (`pix` = QR na tela, `cartao` = página do cartão
+ * no Asaas); sem ela, o checkout legado cria a cobrança `UNDEFINED` (QR + boleto e cartão). O valor
+ * vem do usuário, mas só vira cobrança depois do piso do catálogo; o saldo só entra pelo webhook.
  */
 class PagamentoAsaasController extends Controller
 {
@@ -22,10 +23,11 @@ class PagamentoAsaasController extends Controller
         $dados = $request->validate([
             'amount' => ['required', 'numeric'],
             'documento' => ['nullable', 'string', 'max:32'],
+            'forma' => ['nullable', 'string', 'in:'.implode(',', CriarDepositoAsaas::FORMAS)],
         ]);
 
         try {
-            $payment = $criar->execute($request->user(), (float) $dados['amount'], $dados['documento'] ?? null);
+            $payment = $criar->execute($request->user(), (float) $dados['amount'], $dados['documento'] ?? null, $dados['forma'] ?? null);
         } catch (RuntimeException $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
