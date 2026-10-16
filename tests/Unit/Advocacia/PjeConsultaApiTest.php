@@ -320,3 +320,62 @@ it('declara o segmento CNJ e o grau de cada tribunal', function () {
         // Custa do NOSSO caixa: declarar 0.0 faria a vigilância precificar como grátis.
         ->and((new Trt24PjeConsultaApiPrimeiroGrauFonte)->custoCreditos())->toBe(0.015);
 });
+
+if (! function_exists('anubisJwt')) {
+    function anubisJwt(int $exp): string
+    {
+        $b64 = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+
+        return $b64('{"alg":"EdDSA","typ":"JWT"}').'.'.$b64(json_encode(['action' => 'CHALLENGE', 'exp' => $exp, 'iat' => $exp - 604800])).'.assinatura';
+    }
+}
+
+/**
+ * 🔴 Anubis (TRT23, 2026-10): a origem devolve `200` em HTML no lugar do JSON. Sem tratar, o
+ * `json()` vira null e a consulta parece "a origem não respondeu" — e, pior, um HTML não pode
+ * nunca virar "nada consta".
+ */
+it('manda o passaporte do Anubis só no portal que o exige', function () {
+    config()->set('consultas.providers.pje_consulta_api.portais.trt24', ['url' => 'https://trt24.test', 'anubis' => true]);
+    $passaporte = new App\Services\Consultas\Anubis\PassaporteAnubis;
+    $passaporte->guardar('trt24', 'techaro.lol-anubis-auth-x', anubisJwt(now()->addDays(7)->getTimestamp()));
+    Http::fake(['trt24.test/*' => Http::response('', 204)]);
+
+    (new PjeConsultaApiProvider(new App\Services\Consultas\PjeConsultaApi\FichaParser, pjeApiSolverOk(), $passaporte))
+        ->consultar('pje-consulta-api/trt24/primeiro-grau', ['processo' => '0024067-19.2020.5.24.0007']);
+
+    Http::assertSent(fn ($r) => str_starts_with($r->header('Cookie')[0] ?? '', 'techaro.lol-anubis-auth-x='));
+});
+
+it('não manda cookie em portal sem anubis', function () {
+    Http::fake(['trt24.test/*' => Http::response('', 204)]);
+
+    pjeApiProvider()->consultar('pje-consulta-api/trt24/primeiro-grau', ['processo' => '0024067-19.2020.5.24.0007']);
+
+    Http::assertNotSent(fn ($r) => $r->hasHeader('Cookie'));
+});
+
+it('consulta sem cookie quando não há passaporte, e funciona se a origem não pedir prova', function () {
+    config()->set('consultas.providers.pje_consulta_api.portais.trt24', ['url' => 'https://trt24.test', 'anubis' => true]);
+    Http::fake(['trt24.test/*' => Http::response('', 204)]);
+
+    $r = pjeApiProvider()->consultar('pje-consulta-api/trt24/primeiro-grau', ['processo' => '0024067-19.2020.5.24.0007']);
+
+    expect($r->status)->toBe('nao_encontrado');
+});
+
+it('trata o desafio do Anubis como retry, invalida o passaporte e não compra captcha', function () {
+    config()->set('consultas.providers.pje_consulta_api.portais.trt24', ['url' => 'https://trt24.test', 'anubis' => true]);
+    $passaporte = new App\Services\Consultas\Anubis\PassaporteAnubis;
+    $passaporte->guardar('trt24', 'techaro.lol-anubis-auth-x', anubisJwt(now()->addDays(7)->getTimestamp()));
+    Http::fake(['trt24.test/*' => Http::response(file_get_contents(base_path('tests/Fixtures/Anubis/desafio.html')), 200, ['Content-Type' => 'text/html'])]);
+
+    $r = (new PjeConsultaApiProvider(new App\Services\Consultas\PjeConsultaApi\FichaParser, pjeApiSolverFalha(), $passaporte))
+        ->consultar('pje-consulta-api/trt24/primeiro-grau', ['processo' => '0024067-19.2020.5.24.0007']);
+
+    expect($r->status)->toBe('retry')
+        ->and($r->mensagem)->toBe(PjeConsultaApiProvider::MSG_ANUBIS)
+        ->and($r->price)->toBe(0.0)
+        ->and($passaporte->cookie('trt24'))->toBeNull();
+    Http::assertSentCount(1);   // não insiste 4× contra o desafio, não chega ao captcha
+});

@@ -3,6 +3,8 @@
 namespace App\Services\Consultas\Providers;
 
 use App\Services\Captcha\TwoCaptcha;
+use App\Services\Consultas\Anubis\DesafioAnubis;
+use App\Services\Consultas\Anubis\PassaporteAnubis;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeConsultaApi\FichaParser;
@@ -77,10 +79,21 @@ class PjeConsultaApiProvider implements ConsultaProvider
     /** Sessão pegajosa da consulta em curso. Nasce em `consultar()`, morre com ela. */
     private ?string $sessao = null;
 
+    public const MSG_ANUBIS = 'O tribunal está exigindo a verificação anti-robô (Anubis); a renovação automática roda em seguida.';
+
+    /** A origem devolveu o desafio do Anubis nesta consulta? Nasce em `consultar()`. */
+    private bool $barradoPeloAnubis = false;
+
     public function __construct(
         private readonly FichaParser $parser = new FichaParser,
         private ?TwoCaptcha $solver = null,
+        private ?PassaporteAnubis $passaporte = null,
     ) {}
+
+    private function passaporte(): PassaporteAnubis
+    {
+        return $this->passaporte ??= app(PassaporteAnubis::class);
+    }
 
     private function solver(): TwoCaptcha
     {
@@ -116,15 +129,22 @@ class PjeConsultaApiProvider implements ConsultaProvider
 
         // Uma sessão de saída para as TRÊS chamadas. Ver o cabeçalho da classe.
         $this->sessao = Str::random(12);
+        $this->barradoPeloAnubis = false;
 
         try {
-            return $this->consultarProcesso($portal, $numero);
+            $resposta = $this->consultarProcesso($portal, $numero);
+
+            // 🔴 Desafio do Anubis no meio do caminho: nunca veredito. O passaporte já foi
+            // invalidado em `tentar()`; o `pje:anubis-renovar` renova no próximo ciclo.
+            return $this->barradoPeloAnubis
+                ? $this->retry(self::MSG_ANUBIS, $resposta->price ?? 0.0)
+                : $resposta;
         } finally {
             $this->sessao = null;
         }
     }
 
-    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string} $portal */
+    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool} $portal */
     private function consultarProcesso(array $portal, string $numero): RespostaProvider
     {
         $basicos = $this->dadosBasicos($portal, $numero);
@@ -210,7 +230,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * origem, `null` é falha nossa, e confundi-los transformaria indisponibilidade em "nada
      * consta".
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
      * @return array<string, mixed>|null
      */
     private function dadosBasicos(array $portal, string $numero): ?array
@@ -263,7 +283,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
     /**
      * Passo 2 — o desafio para ESTE processo.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
      * @return array{token: string, imagem: string}|null
      */
     private function captcha(array $portal, int $id): ?array
@@ -287,7 +307,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * ⚠️ Pelo NÚMERO a origem devolve `500 ARQ-505 "Tipo de argumento inválido"`. O `id` é interno
      * do tribunal e sai do passo 1 — é por isso que os três saltos não podem virar dois.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
      * @return array<string, mixed>|null
      */
     private function fichaCompleta(array $portal, int $id, string $token, string $resposta): ?array
@@ -332,7 +352,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
      * `403` não entra no laço: é veredito de borda, e insistir só queima banda residencial, que é
      * cobrada por GB.
      *
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
      * @param  array<string, mixed>  $query
      */
     private function tentar(array $portal, string $caminho, array $query = []): ?Response
@@ -342,6 +362,14 @@ class PjeConsultaApiProvider implements ConsultaProvider
                 $resposta = $this->cliente($portal, $i)->get($this->url($portal, $caminho), $query);
             } catch (\Throwable) {
                 continue;
+            }
+
+            // Anubis: `200` em HTML no lugar do JSON. Repetir não adianta — o desafio volta igual.
+            if ($portal['anubis'] && $resposta->successful() && DesafioAnubis::ehDesafio($resposta->body())) {
+                $this->passaporte()->invalidar($portal['chave']);
+                $this->barradoPeloAnubis = true;
+
+                return null;
             }
 
             if ($resposta->successful() || $resposta->status() === 204) {
@@ -357,7 +385,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
     }
 
     /**
-     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}  $portal
+     * @param  array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}  $portal
      * @param  int  $tentativa  entra na sessão pegajosa: nó novo a cada volta
      */
     private function cliente(array $portal, int $tentativa)
@@ -380,12 +408,18 @@ class PjeConsultaApiProvider implements ConsultaProvider
                 'Referer' => $portal['base'].'/consultaprocessual/',
             ]);
 
+        // Passaporte do Anubis (portal com `anubis: true`). Sem ele, tenta assim mesmo: se o
+        // tribunal tirou o Anubis, nada trava; se não tirou, `tentar()` reconhece o desafio.
+        if ($portal['anubis'] && ($cookie = $this->passaporte()->cookie($portal['chave'])) !== null) {
+            $http = $http->withHeaders(['Cookie' => $cookie]);
+        }
+
         // Saída residencial com sessão pegajosa por tentativa (nó novo a cada volta) — declarada
         // pelo `via_proxy_residencial` do portal e resolvida em App\Support\Egresso.
         return Egresso::para($portal['ponto'], $this->sessao.$tentativa)->aplicar($http);
     }
 
-    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string} $portal */
+    /** @param array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool} $portal */
     private function url(array $portal, string $caminho): string
     {
         return $portal['base'].'/pje-consulta-api/api/'.ltrim($caminho, '/');
@@ -393,7 +427,7 @@ class PjeConsultaApiProvider implements ConsultaProvider
 
     // ------------------------------------------------------------------ config
 
-    /** @return array{base: string, grau: int, via_proxy_residencial: bool, ponto: string}|null */
+    /** @return array{base: string, grau: int, via_proxy_residencial: bool, ponto: string, chave: string, anubis: bool}|null */
     private function portalDe(string $slug): ?array
     {
         $partes = explode('/', trim($slug, '/'));
@@ -414,6 +448,8 @@ class PjeConsultaApiProvider implements ConsultaProvider
             'via_proxy_residencial' => (bool) ($portal['via_proxy_residencial'] ?? true),
             // Ponto de egresso = chave da fonte (`trt15_pje_consulta_api_primeiro_grau`).
             'ponto' => $partes[1].'_pje_consulta_api_'.str_replace('-', '_', $partes[2]),
+            'chave' => $partes[1],
+            'anubis' => (bool) ($portal['anubis'] ?? false),
         ];
     }
 

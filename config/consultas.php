@@ -1603,7 +1603,9 @@ return [
                 'trt20' => ['url' => env('PJE_CONSULTA_API_TRT20_URL', 'https://pje.trt20.jus.br'), 'via_proxy_residencial' => false],  // Sergipe
                 'trt21' => ['url' => env('PJE_CONSULTA_API_TRT21_URL', 'https://pje.trt21.jus.br')],  // Rio Grande do Norte
                 'trt22' => ['url' => env('PJE_CONSULTA_API_TRT22_URL', 'https://pje.trt22.jus.br')],  // Piauí
-                'trt23' => ['url' => env('PJE_CONSULTA_API_TRT23_URL', 'https://pje.trt23.jus.br'), 'via_proxy_residencial' => false],  // Mato Grosso
+                // Anubis na frente da API desde 2026-10 (dificuldade 8): passaporte renovado pelo
+                // `pje:anubis-renovar`. Direto de propósito — o cookie é preso ao IP de saída.
+                'trt23' => ['url' => env('PJE_CONSULTA_API_TRT23_URL', 'https://pje.trt23.jus.br'), 'via_proxy_residencial' => false, 'anubis' => true],  // Mato Grosso
                 'trt24' => ['url' => env('PJE_CONSULTA_API_TRT24_URL', 'https://pje.trt24.jus.br'), 'via_proxy_residencial' => false],  // Mato Grosso do Sul
             ],
         ],
