@@ -47,3 +47,10 @@ do Trabalho de Rondonópolis, situação Arquivo, distribuição 2026-01-12, val
 em cada polo, **70 movimentações** (DataJud: 63), última em 2026-09-03 "Arquivados os autos
 definitivamente". Custo R$ 0,015.
 
+## 2026-10-16 — ficha real 2º grau pelo provider (paga, autorizada)
+
+`consulta:smoke-fonte trt23_pje_consulta_api_segundo_grau --processo=0000985-02.2024.5.23.0021`:
+`sucesso`, R$ 0,015. AP, "OJ de Análise de Recurso", situação "Elaborar despacho", valor R$ 7.983,07,
+1 parte em cada polo, **126 movimentações**, última em **2026-10-14** ("Conclusos os autos para
+despacho") — o índice do DataJud estava parado em 05/10. Custo R$ 0,015.
+
