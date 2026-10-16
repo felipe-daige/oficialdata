@@ -70,7 +70,7 @@ class TokenApiService
                 'escopos' => trim(implode(' ', array_filter([
                     $semEndpoint === [] ? null
                         : 'Estas APIs ainda não têm endpoint para chamar, então não podem receber token: '
-                            .implode(', ', $semEndpoint).'. Elas aparecem na lista para você conhecer o catálogo — quando abrirem, emita um token novo.',
+                            .implode(', ', $semEndpoint).'. Elas aparecem na lista para você conhecer o catálogo — quando abrirem, marque-as no token que você já usa (Editar APIs) ou emita um novo.',
                     $inexistentes === [] ? null
                         : 'Estes escopos não existem: '.implode(', ', $inexistentes).'.',
                 ]))),
@@ -139,6 +139,59 @@ class TokenApiService
             ]);
 
             return ['token' => $token->refresh(), 'texto' => $corpo];
+        });
+    }
+
+    /**
+     * Troca as APIs que um token existente pode chamar (2026-10-16). O segredo NÃO muda: é o que
+     * permite a integração do cliente ganhar uma API nova sem mexer no ERP dele.
+     *
+     * As travas são as da emissão: acesso à API vigente, só API com endpoint, nunca vazio, nunca
+     * curinga. A exceção é o que o token JÁ tinha: API que fechou depois da emissão continua nele
+     * enquanto o dono não a desmarcar — salvar outra mudança não pode cortar a integração dele.
+     *
+     * @param  list<string>  $escopos
+     *
+     * @throws ValidationException
+     */
+    public function alterarEscopos(Account $conta, User $ator, ApiToken $token, array $escopos): ApiToken
+    {
+        $this->garantirDaConta($conta, $token);
+
+        if (($bloqueio = AcessoApi::bloqueio($conta)) !== null) {
+            throw new AuthorizationException(AcessoApi::mensagem($bloqueio));
+        }
+
+        $antes = array_values(array_filter((array) $token->abilities, fn ($e) => is_string($e) && $e !== '*'));
+        [$validos, $recusados] = array_values($this->escopos->separar($escopos));
+        $mantidos = array_values(array_intersect($recusados, $antes));
+        $recusados = array_values(array_diff($recusados, $mantidos));
+
+        if ($recusados !== []) {
+            throw ValidationException::withMessages([
+                'escopos' => 'Estas APIs não podem ser marcadas — não existem ou ainda não têm endpoint: '
+                    .implode(', ', $recusados).'.',
+            ]);
+        }
+
+        $depois = array_values(array_unique([...$validos, ...$mantidos]));
+        if ($depois === []) {
+            throw ValidationException::withMessages([
+                'escopos' => 'Deixe pelo menos uma API marcada. Para tirar o acesso inteiro, revogue o token.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($conta, $ator, $token, $antes, $depois) {
+            $token->forceFill(['abilities' => $depois])->save();
+
+            $this->registrarNaTrilha($conta, $ator, 'api_token_escopos_alterados', $token, [
+                'nome' => (string) $token->name,
+                'mascarado' => $token->mascarado(),
+                'antes' => $antes,
+                'depois' => $depois,
+            ]);
+
+            return $token->refresh();
         });
     }
 

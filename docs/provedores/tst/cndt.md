@@ -102,6 +102,9 @@ Aberta para a conta 86 (imobiliária, dossiê de compra e venda: CNDT do vendedo
   (`CndtResultadoV1::deBloco()`) e entrega o v1. Até esta data a doc publicava o v1 e o
   acompanhamento entregaria o bloco da tela — e o parâmetro publicado era `documento`, que dá `422`.
 - Caminho de disco (`comprovante_arquivo`, `arquivo_path`, `arquivo_rpa`) nunca sai na API.
+- **Token:** o dono marca a CNDT no token que já usa (**Editar APIs** em `/app/apis/tokens`) ou emite um
+  novo com `consultas:cndt`.
+- **Prova paga 2026-10-16** (lote 982, conta interna): ver [`cndt-smokes.md`](cndt-smokes.md).
 
 ## Códigos / bordas
 

@@ -139,6 +139,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-10-16 — [x] **Editar APIs** de um token existente em `/app/apis/tokens` (sem trocar o segredo, trilha `api_token_escopos_alterados`) — [spec §8](tela-tokens.md#8-editar-as-apis-de-um-token--2026-10-16). CNDT publicada em produção e provada no lote 982: `202` → `200` em ~18 s, v1 completo, PDF `application/pdf`, R$ 0,30 debitados, replay idempotente sem novo lote.
+
 - 2026-10-16 — [x] Preço padrão da API **R$ 0,30** (era R$ 0,40), como piso: toda chamada paga a operação uma vez — gasta 1 da cota (cartório na cota = só emolumento) ou paga ≥ R$ 0,30 de parte nossa. Doc publica preço de toda API aberta. **CNDT aberta** (`/v1/consultas/cndt`, beta) para a conta 86: resposta no v1 do DTO (antes a doc publicava v1 e `documento`, e a entrega seria o bloco da tela com caminho de disco), `cpf_cnpj` + `Idempotency-Key`; `arquivo_path`/`arquivo_rpa` fora de toda resposta. [Contrato](../../provedores/tst/cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta).
 
 - 2026-10-16 — [x] [Playbook de operação](playbook-operacao.md) escrito a partir dos lotes 974–977: acompanhamento, triagem, dinheiro, publicação e matrícula.

@@ -180,8 +180,29 @@ Ordem de cima para baixo, igual aos mockups:
 - Os 2 tokens existentes aparecem como não-reveláveis, com o caminho para substituir.
 - Suíte da API verde; Pint limpo; tela conferida em claro/escuro × desktop/celular.
 
+## 8. Editar as APIs de um token — 2026-10-16
+
+Pedido do primeiro integrador ("Vamos integrar no mesmo Token?") e do Felipe, ao abrir a CNDT:
+API nova entra no token que o ERP já usa, sem trocar o segredo.
+
+- **Rota:** `PATCH /app/apis/tokens/{token}/escopos` (`app.apis.tokens.escopos`) →
+  `ApiTokenController::escopos` → `TokenApiService::alterarEscopos`.
+- **Travas da emissão:** só o dono, acesso à API vigente, token da conta (senão erro, sem
+  confirmar que o id existe), só API com endpoint, nunca vazio, nunca `*`. Senha **não** é pedida —
+  igual a emitir: o segredo não aparece e o ato vai para a trilha (`api_token_escopos_alterados`,
+  com `antes`/`depois`).
+- **API que fechou depois da emissão** continua no token enquanto o dono não a desmarcar: vai
+  como campo oculto e o serviço aceita o que o token já tinha. Salvar outra mudança não corta a
+  integração.
+- **Tela:** botão "Editar APIs" no cartão, modal `modal-escopos-{id}` com as caixas da emissão
+  (partial `apis/partials/escopos-escolha`, `data-escopos-grupo` isola "Marcar todas"/contagem por
+  formulário). Erro volta no bag `escoposToken` + flash `tk_escopos_abrir` e reabre o modal DELE.
+- **Testes:** `tests/Feature/Api/EscoposTokenApiTest.php` (10). Claro/escuro × desktop/celular
+  conferidos em Chrome headless.
+
 ## Log
 
+- 2026-10-16 — [x] Editar as APIs de um token existente sem trocar o segredo (§8).
 - 2026-10-15 — Especificação escrita depois da aprovação dos mockups (opção A).
 - 2026-10-16 — Implementado: cópia cifrada, rotas de revelar (token e webhook), tela em cards com modais. Desvios: modal-painel no lugar da gaveta; sem Ocultar no token criado. 35 testes da tela/revelar verdes; 2 falhas de preço na suíte da API vêm de arquivos alterados por outras sessões.
 - 2026-10-16 — Consumo subiu para uma faixa no topo (4 totais + "Ver chamadas" até o detalhe); sem uso, uma linha só e sem card vazio embaixo. Pedido do Felipe: no fim da tela ele ficava escondido.

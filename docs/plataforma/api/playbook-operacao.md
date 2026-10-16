@@ -65,7 +65,8 @@ o protocolo); a entrega do documento é `certidao_pedidos.concluido_em`.
 
 **APIs abertas em 2026-10-16:** pesquisa prévia, visualização de matrícula, inteiro teor, TJGO e
 **CNDT** (beta, R$ 0,30 — [contrato](../../provedores/tst/cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta)).
-Token antigo não ganha escopo novo: o dono emite outro com `consultas:cndt`.
+Token existente não ganha a API nova sozinho: o dono abre **Editar APIs** no token, em `/app/apis/tokens`,
+marca a CNDT e salva — o segredo não muda (trilha `api_token_escopos_alterados`).
 
 ## 3. Triagem — "o cliente disse que deu erro"
 
@@ -158,6 +159,7 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 1. Conta com plano que dá `api_tokens` (Profissional ou acima), R$ 500 depositados, ou piloto em
    `api.piloto_contas`; e liberação manual em `/app/admin/usuarios/{id}`.
 2. O DONO emite o token em `/app/apis/tokens` com o escopo da fonte (`consultas:visualizacao-matricula`).
+   API nova depois: **Editar APIs** no mesmo token, sem trocar o segredo.
 3. Orientar: orçar antes (grátis); `Idempotency-Key` UUID por pedido; polling de 30 s em
    `GET /v1/consultas/{protocolo}`; HTTP 200 = terminou, `code` diz o desfecho; baixar por
    `documento_url` (não expira) e conferir `Content-Type` antes de salvar.

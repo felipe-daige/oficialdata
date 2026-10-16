@@ -143,3 +143,23 @@ Nada cobrado do cliente, nenhum lote criado.
       provider ativo. Canário pós-flip 14/14 e saúde inicial operacional em 2026-09-01.
 - [x] F4: contrato tipado (`CndtResultadoV1`) + `manifesto()` + card de API própria
       (`EspecificacaoCndt`, `integravel()=false`). Emissão real pelo caminho novo provada acima.
+- [x] 2026-10-16: endpoint `/v1/consultas/cndt` aberto (beta, R$ 0,30) — prova paga abaixo.
+
+## 2026-10-16 — primeira CNDT pela API pública (`POST /v1/consultas/cndt`)
+
+Autorizada pelo Felipe. Conta interna #1, token temporário só com `consultas:cndt` (revogado em
+seguida), alvo `19131243000197` (OPEN KNOWLEDGE BRASIL).
+
+| Protocolo | Aceite | Concluído | Classe | Certidão | Cobrado |
+|---|---|---|---|---|---|
+| 982 | 12:09:19 `202` (`price: 0.3`, `billable: true`) | 12:09:37 `200` | NEGATIVA (`regular: true`) | 87539600/2026 | **R$ 0,30** (saldo 89,59 → 89,29; `consulta_lote` −0,30) |
+
+- ✅ `data[0]` = contrato v1 publicado: `versao`, `classe`, `regular`, `conseguiu_emitir_negativa`,
+  datas ISO (`2026-10-16`/`2027-04-14`), `validador_url`, `documento_url`. Nenhum caminho de disco.
+- ✅ `GET /v1/consultas/982/documento` → `200`, `Content-Type: application/pdf`, PDF 1 página.
+- ✅ Mesmo `POST` com a mesma `Idempotency-Key` → `202` com `Idempotent-Replayed: true`, nenhum lote
+  novo, nenhuma cobrança.
+- Origem R$ 0,00; custo nosso ~1 solve 2Captcha (~R$ 0,015) + proxy BR.
+- ⚠️ Ao publicar, `/openapi.json` respondeu `500` por alguns minutos: o exemplo concluído da spec
+  lia `tests/Fixtures/…`, que não existe no contêiner de produção. Exemplo agora é literal na spec;
+  3 respostas `500` no log, todas do nosso IP.

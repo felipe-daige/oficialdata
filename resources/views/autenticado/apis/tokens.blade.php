@@ -164,6 +164,8 @@
                         'token' => $token,
                         'nomePorSlug' => $nomePorSlug,
                         'primeiro' => $loop->first,
+                        'escoposDisponiveis' => $escoposDisponiveis,
+                        'seloEstado' => $seloEstado,
                     ])
                 @empty
                     <div style="padding: 32px 20px; text-align: center;">
@@ -421,39 +423,11 @@
                 @if ($escoposDisponiveis === [])
                     <p class="tk-nota">Nenhuma API disponível para emissão no momento.</p>
                 @else
-                    <div class="grid gap-2 sm:grid-cols-2">
-                        @foreach ($escoposDisponiveis as $chave => $meta)
-                            @php [$rotulo, $cor, $fundo] = $seloEstado[$meta['estado']] ?? ['—', '#374151', '#f3f4f6']; @endphp
-                            {{-- O card inteiro é o alvo de clique e o checkbox vive escondido: aparece
-                                 o RESULTADO da escolha (borda navy + fundo claro + selo). O `@supports`
-                                 devolve o checkbox onde `:has()` não existir. --}}
-                            <label class="api-escopo relative flex flex-col gap-1.5 border rounded px-3 py-2.5 cursor-pointer border-gray-200 hover:bg-gray-50">
-                                <input type="checkbox" name="escopos[]" value="{{ $chave }}" class="api-escopo__check"
-                                       @checked(in_array($chave, $marcados, true))>
-                                <span class="api-escopo__selo" aria-hidden="true">
-                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff"
-                                         stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-2.5 h-2.5"><path d="m4.5 12.5 5 5 10-11"/></svg>
-                                </span>
-                                <span class="flex items-start justify-between gap-2">
-                                    <span class="text-sm font-semibold text-gray-900 leading-snug">{{ $meta['nome'] }}</span>
-                                    <span class="text-sm font-semibold px-1.5 py-0.5 rounded shrink-0"
-                                          style="color: {{ $cor }}; background-color: {{ $fundo }};">{{ $rotulo }}</span>
-                                </span>
-                                <span class="block text-sm font-mono text-gray-500 break-words">{{ $chave }}</span>
-                                @if ($meta['sensivel'] ?? false)
-                                    <span class="block text-sm font-semibold" style="color: var(--ui-tint-amber-text);">
-                                        Exige <code class="font-mono">finalidade</code> em cada chamada
-                                    </span>
-                                @endif
-                            </label>
-                        @endforeach
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2 mt-2">
-                        <button type="button" data-escopos-acao="todos" class="tk-link" style="color: var(--ui-action);">Marcar todas</button>
-                        <span style="color: var(--ui-text-faint);">·</span>
-                        <button type="button" data-escopos-acao="nenhum" class="tk-link" style="color: var(--ui-action);">Limpar</button>
-                        <span class="tk-nota" data-escopos-eco></span>
-                    </div>
+                    @include('autenticado.apis.partials.escopos-escolha', [
+                        'escoposDisponiveis' => $escoposDisponiveis,
+                        'seloEstado' => $seloEstado,
+                        'marcados' => $marcados,
+                    ])
                 @endif
 
                 @if ($escoposEmBreve !== [])
@@ -470,7 +444,7 @@
                             @endforeach
                         </div>
                         <p class="tk-nota" style="margin: 0; padding: 0 12px 12px;">
-                            Quando abrirem, é só emitir um token novo — os que existem hoje não passam a alcançá-las sozinhos.
+                            Quando abrirem, marque-as no token que você já usa (Editar APIs) — nenhum token passa a alcançá-las sozinho.
                         </p>
                     </details>
                 @endif
@@ -872,11 +846,14 @@
             });
         };
 
+        // Por GRUPO (`data-escopos-grupo`): a emissão e cada token têm a sua escolha na página.
         var ecoEscopos = function () {
-            var eco = document.querySelector('[data-escopos-eco]');
-            if (!eco) return;
-            var n = document.querySelectorAll('.api-escopo__check:checked').length;
-            eco.textContent = n === 0 ? 'Nenhuma marcada.' : (n === 1 ? '1 API marcada.' : n + ' APIs marcadas.');
+            document.querySelectorAll('[data-escopos-grupo]').forEach(function (grupo) {
+                var eco = grupo.querySelector('[data-escopos-eco]');
+                if (!eco) return;
+                var n = grupo.querySelectorAll('.api-escopo__check:checked').length;
+                eco.textContent = n === 0 ? 'Nenhuma marcada.' : (n === 1 ? '1 API marcada.' : n + ' APIs marcadas.');
+            });
         };
 
         // ── Um ouvinte só, delegado ─────────────────────────────────────────────────────────
@@ -981,7 +958,8 @@
             var acaoEscopos = alvo.closest('[data-escopos-acao]');
             if (acaoEscopos) {
                 var marcar = acaoEscopos.getAttribute('data-escopos-acao') === 'todos';
-                document.querySelectorAll('.api-escopo__check').forEach(function (c) { c.checked = marcar; });
+                var grupo = acaoEscopos.closest('[data-escopos-grupo]') || document;
+                grupo.querySelectorAll('.api-escopo__check').forEach(function (c) { c.checked = marcar; });
                 ecoEscopos();
             }
         });

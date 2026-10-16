@@ -219,6 +219,40 @@ class ApiTokenController extends Controller
     }
 
     /**
+     * Troca as APIs de um token existente (2026-10-16), sem trocar o segredo. Erro volta no bag
+     * `escoposToken` com o id do token no flash, para a tela reabrir o modal DELE e não o de
+     * emissão (que lê o bag padrão).
+     */
+    public function escopos(Request $request, int $token)
+    {
+        if ($naoAutenticado = $this->exigeLogin($request)) {
+            return $naoAutenticado;
+        }
+
+        $contexto = app(AccountContext::class);
+        abort_unless($contexto->isOwner(), 403, 'Só o dono da conta altera token de API.');
+        $this->exigeAssinaturaApi($contexto);
+
+        $alvo = ApiToken::find($token);
+        $escopos = array_values(array_filter((array) $request->input('escopos', []), 'is_string'));
+
+        try {
+            if ($alvo === null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['token' => 'Este token não pertence à sua conta.']);
+            }
+            $alvo = $this->tokens->alterarEscopos($contexto->account(), $contexto->actor(), $alvo, $escopos);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return redirect()->route('app.apis.tokens')
+                ->withErrors($e->errors(), 'escoposToken')
+                ->with('tk_escopos_abrir', $token)
+                ->withInput(['escopos_token' => $escopos]);
+        }
+
+        return redirect()->route('app.apis.tokens')
+            ->with('status', 'APIs do token «'.$alvo->name.'» atualizadas. O token continua o mesmo — nada muda na sua integração além do acesso.');
+    }
+
+    /**
      * O texto de um token da conta, para ver ou copiar de novo (docs/plataforma/api/tela-tokens.md).
      *
      * A ordem das recusas é contrato: dono e acesso → token da conta (404, sem confirmar que o id

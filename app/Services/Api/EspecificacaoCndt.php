@@ -176,13 +176,23 @@ class EspecificacaoCndt extends EspecificacaoApiBase
         ];
     }
 
-    /** O v1 do smoke pago de 2026-09-01 (fixture única do manifesto), entregue pela nossa URL. */
+    /**
+     * O v1 do smoke pago de 2026-09-01 (`tests/Fixtures/Consultas/cndt-v1-exemplo.json`, a fixture
+     * do manifesto), entregue pela nossa URL. 🔴 Escrito aqui, não lido do arquivo: `tests/` não
+     * existe no contêiner de produção, e ler a fixture derrubou o `/openapi.json` em 500
+     * (2026-10-16). O teste confere que os dois continuam iguais.
+     */
     public function exemploConcluido(): ?array
     {
-        $exemplo = $this->manifestoExemplo();
-        unset($exemplo['arquivo_comprovante']);
-
-        return $exemplo + [
+        return [
+            'versao' => 'v1',
+            'classe' => 'NEGATIVA',
+            'regular' => true,
+            'conseguiu_emitir_negativa' => true,
+            'certidao_codigo' => '73893848/2026',
+            'emissao_data' => '2026-09-01',
+            'data_validade' => '2027-02-28',
+            'mensagem' => 'Certidão Negativa de Débitos Trabalhistas emitida.',
             'validador_url' => 'https://cndt-certidao.tst.jus.br/consultarCertidao',
             'documento_url' => 'https://api.oficialdata.com.br/v1/consultas/4711/documento',
         ];
@@ -249,14 +259,6 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 ],
             ],
         ];
-    }
-
-    /** @return array<string, mixed> */
-    private function manifestoExemplo(): array
-    {
-        $fixture = json_decode((string) file_get_contents(base_path($this->manifesto()->exemplo)), true);
-
-        return (array) ($fixture['response']['data'][0] ?? []);
     }
 
     private function manifesto(): ManifestoFonte
