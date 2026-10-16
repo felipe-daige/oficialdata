@@ -16,6 +16,16 @@
     .pp-cabecalho-codigo { font-family:'InterSemi'; font-size:10pt; line-height:1.3; color:#0b1b30; word-wrap:break-word; }
     .pp-cabecalho-data { font-size:9pt; color:#526175; margin-top:2px; }
     .pp-cabecalho-regua { height:1.4pt; background-color:#0b1b30; border-left:32mm solid #bf9b54; }
+    .pp-rodape-regua { height:1.4pt; background-color:#0b1b30; border-left:32mm solid #bf9b54; }
+    .pp-rodape-linha { table-layout:fixed; }
+    .pp-rodape-linha td { vertical-align:top; padding-top:6px; line-height:1.25; font-size:9pt; color:#526175; }
+    .pp-rodape-marca { width:53%; }
+    .pp-rodape-marca p { font-family:'InterXB'; font-size:10pt; color:#0b1b30; }
+    .pp-rodape-marca span { font-size:9pt; }
+    .pp-rodape-documento { width:33%; }
+    .pp-rodape-documento span { font-family:'DejaVu Sans Mono', monospace; font-size:9pt; color:#0b1b30; }
+    .pp-rodape-pagina { width:14%; text-align:right; }
+    .pp-rodape-pagina span { display:block; height:12px; }
     .pp-abertura { background-color:#0b1b30; border-top:3pt solid #bf9b54; padding:5mm; margin-bottom:5mm; page-break-inside:avoid; }
     .pp-abertura .pp-edicao { color:#dfc78f; font-family:'InterSemi'; font-size:9pt; margin-bottom:2mm; }
     .pp-abertura h1 { color:#fff; font-size:21pt; line-height:1.18; margin:0 0 2mm; overflow-wrap:anywhere; }

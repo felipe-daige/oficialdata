@@ -35,6 +35,29 @@
     @include('reports.partials._pesquisa-previa-estilos')
 @endpush
 
+@section('rodape_conteudo')
+    <div class="pdf-rodape pp-rodape">
+        <div class="pp-rodape-regua"></div>
+        <table class="pp-rodape-linha">
+            <tr>
+                <td class="pp-rodape-marca">
+                    <p>{{ \App\Support\Marca::nome() }}</p>
+                    <span>{{ \App\Support\PdfReport::emissor() }}</span>
+                </td>
+                <td class="pp-rodape-documento">
+                    <p>Código do documento</p>
+                    <span>{{ $hashDoc }}</span>
+                </td>
+                <td class="pp-rodape-pagina">
+                    <p>Página</p>
+                    {{-- A numeração definitiva é desenhada pelo callback compartilhado do rodapé. --}}
+                    <span>&nbsp;</span>
+                </td>
+            </tr>
+        </table>
+    </div>
+@endsection
+
 @section('conteudo')
     {{--
         🔴 O veredito vem PRIMEIRO e com a cor invertida em relação às certidões: aqui ACHAR é o

@@ -8,6 +8,9 @@
      Numeração: `counter(pages)` resolve 0 neste build do dompdf, então o "N / total" é desenhado
      pelo `page_script` do script PHP abaixo (isPhpEnabled), que roda depois da paginação e
      conhece o total (o PdfReport liga `isPhpEnabled` em todo PDF). --}}
+@hasSection('rodape_conteudo')
+    @yield('rodape_conteudo')
+@else
 <div class="pdf-rodape" style="border-top:0.6pt solid #e2e6ec; padding-top:4px;">
     {{-- Ressalva do relatório, repetida em TODAS as páginas. Fora do produto o PDF circula
          sozinho — quem recebe não viu a tela onde o aviso estava. Opcional: só os relatórios
@@ -27,6 +30,7 @@
         </tr>
     </table>
 </div>
+@endif
 <script type="text/php">
     // `page_script` chamado direto daqui roda no meio da paginação e vê total = 1 (era o
     // "{PAGE_COUNT} resolve 1" de antes). O evento `end_document` roda depois do reflow, com o
