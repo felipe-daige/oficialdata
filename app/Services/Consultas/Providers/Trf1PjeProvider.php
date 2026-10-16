@@ -257,6 +257,8 @@ class Trf1PjeProvider implements ConsultaProvider
             throw new \RuntimeException('Tabela de processos ausente.');
         }
         $lista = $pje->relacao($x, self::CNJ, fn (DOMElement $row, DOMXPath $x) => $this->linha($row, $x, $grau));
+        // Com os polos lidos, a chave `partes` (vazia, do núcleo) sai — senão o card a imprime.
+        $lista = array_map(fn (array $p) => isset($p['partes_rotulos']) ? array_diff_key($p, ['partes' => true]) : $p, $lista);
         $total = RichFacesPje::totalDeclarado($x, $lista);
         if ($total > self::TETO || count($lista) !== $total) {
             throw new \RuntimeException('A relação do PJe do TRF1 não fecha com o total declarado.');
@@ -287,7 +289,13 @@ class Trf1PjeProvider implements ConsultaProvider
         $texto = RichFacesPje::texto($processo);
         if ($titulo !== '' && str_contains($texto, $titulo)) {
             [$classe, $partes] = explode($titulo, $texto, 2);
-            $out += ['classe' => trim($classe), 'partes' => trim($partes)];
+            $out['classe'] = trim($classe);
+            // Por polo, como a ficha ("ATIVO X PASSIVO" é o formato do PJe): a chave `partes` sairia
+            // no card como "Partes: Partes: …" (visto na tela em 2026-10-16).
+            $polos = preg_split('/\s+X\s+/u', trim($partes), 2);
+            $out += count($polos) === 2 && $polos[0] !== '' && $polos[1] !== ''
+                ? ['ativo' => $polos[0], 'passivo' => $polos[1], 'partes_rotulos' => ['ativo', 'passivo']]
+                : ['envolvidos' => trim($partes), 'partes_rotulos' => ['envolvidos']];
         }
         if (preg_match(self::CNJ, $titulo, $n)) {
             $out['processo'] = $n[0];

@@ -202,7 +202,9 @@ it('linha da relação: classe, assunto, partes, última movimentação e grau p
 
     expect($p['grau'])->toBe(2)->and($p['sistema_origem'])->toBe('PJe')->and($p['identidade_confirmada'])->toBeTrue()
         ->and($p['classe'])->not->toBe('')->and($p['assunto'])->toBe('Gestão de Florestas Públicas')
-        ->and($p['partes'])->toBe('AUTOR EXEMPLO 1 X ENERGISA MATO GROSSO - DISTRIBUIDORA DE ENERGIA S.A.')
+        // Por polo, como a ficha: a chave `partes` sairia no card como "Partes: Partes: …".
+        ->and($p['ativo'])->toBe('AUTOR EXEMPLO 1')->and($p['passivo'])->toBe('ENERGISA MATO GROSSO - DISTRIBUIDORA DE ENERGIA S.A.')
+        ->and($p['partes_rotulos'])->toBe(['ativo', 'passivo'])->and($p)->not->toHaveKey('partes')
         ->and($p['ultimas_movimentacoes'])->toHaveCount(1)
         ->and($p['ultimas_movimentacoes'][0]['data'])->toMatch('#^\d{2}/\d{2}/\d{4}( \d{2}:\d{2}:\d{2})?$#')
         ->and($p['ultimo_evento_em'])->toMatch('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/')

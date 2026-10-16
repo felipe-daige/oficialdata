@@ -163,6 +163,8 @@ class Trf1PjeProcessosFonte extends EsajProcessosFonteBase
         $pendentes = (array) ($raw['data'][0]['periodos_pendentes'] ?? []);
         if ($pendentes !== []) {
             $bloco[$this->chave()]['mensagem'] .= ' '.$this->avisoParcial($pendentes);
+            // O aviso fica no fim do card, depois de toda a relação; o chip do topo vira "278+".
+            $bloco[$this->chave()]['relacao_limitada'] = true;
         }
 
         return $bloco;

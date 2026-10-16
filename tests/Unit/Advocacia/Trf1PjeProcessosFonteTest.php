@@ -88,7 +88,13 @@ it('o card diz a instância e declara a relação parcial com os períodos não 
         ->and($bloco['mensagem'])->toContain('Relação parcial')
         ->and($bloco['mensagem'])->toContain('01/01/1960 a 31/12/1999 no 1º grau')
         ->and($bloco['mensagem'])->not->toContain('; ')
+        // O aviso fica no fim do card, depois de toda a relação: o "278+" do topo é o que se vê.
+        ->and($bloco['relacao_limitada'])->toBeTrue()
         ->and($f->colunasComprovante())->toHaveKey('instancia');
+
+    $inteira = $f->normalizar(['data' => [['processos' => [['processo' => '0007700-04.2015.4.01.3600', 'grau' => 2]],
+        'pagina_atual' => 1, 'paginas' => 1, 'total_encontrado' => 1, 'periodos_pendentes' => []]]])['trf1_pje_processos'];
+    expect($inteira['relacao_limitada'])->toBeFalse()->and($inteira['mensagem'])->not->toContain('Relação parcial');
 });
 
 it('vazio é Negativa e retry não vira bloco', function () {
