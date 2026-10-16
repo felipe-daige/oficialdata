@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Resumo da operação no WhatsApp](produtos/admin/README.md#resumo-da-operação-no-whatsapp--16102026): diário 8h e semanal segunda 8h05, consultas por origem, dinheiro real, falhas e alertas.
 - [x] 2026-10-16 — [API visualização de matrícula](plataforma/api/README.md#log): pronta para as contas habilitadas; lote 976 ponta a ponta (protocolo 82 s, documento 3 min); listagem ONR, captcha em corrida, ambíguo, preço líquido, sonda paga e exemplos do OpenAPI corrigidos.
 - [ ] 2026-10-16 — [ONR VM ambíguo](provedores/onr/README.md): clique incerto ainda estorna na hora e, se o pedido aparecer, entrega sem cobrar (perdemos o emolumento); manter o lote em confirmação e estornar só quando a reconciliação desistir.
 

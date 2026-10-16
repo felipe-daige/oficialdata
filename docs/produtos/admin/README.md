@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -15,6 +15,22 @@ tags: [produtos, admin]
 > **Status:** em andamento
 > **Owner:** Codex
 > **Backlog:** `docs/backlog.md` -> "Admin console"
+
+## Resumo da operação no WhatsApp — 16/10/2026
+
+`resumo:operacao` manda ao WhatsApp administrativo (`config/resumo.php`, o mesmo número dos avisos de
+trial) o **diário** às 8h (ontem; dia sem movimento não envia) e o **semanal** na segunda às 8h05 (semana
+passada, comparada com a anterior). Fonte única: `App\Services\Comercial\ResumoOperacao`.
+
+- **Consultas por origem:** tela de consulta, API, investigação, relatórios, renovação automática,
+  monitoramento automático, suporte, testes, outras — clientes × internas (`users.is_admin` e `smoke`).
+- **Dinheiro só de clientes, real:** consumo, estorno, receita líquida (bônus/trial à parte), consumo por
+  produto, custo de provedores (uso interno separado), margem e depósitos.
+- **Quem mais usou** (3 no diário, 5 no semanal + clientes ativos), **falhas estornadas por fonte**,
+  **Atenção** (emolumento pago e devolvido ao cliente; pedido de cartório ambíguo há mais de 30 min) e
+  **novos** (cadastros, pedidos de trial, assinaturas com plano).
+- Janela no dia de São Paulo convertida para UTC (colunas sem fuso). Conferir sem enviar:
+  `php artisan resumo:operacao diario --data=AAAA-MM-DD`. Testes: `tests/Feature/Comercial/ResumoOperacaoTest.php`.
 
 ## Contexto
 A area `/app/admin` concentra as telas operacionais internas da OficialData. As views usam o layout autenticado e a subnav compartilhada `autenticado.admin.partials.nav`.
@@ -362,6 +378,7 @@ Nenhuma.
 
 ## Log de progresso
 
+- 2026-10-16 — [Resumo da operação no WhatsApp](#resumo-da-operação-no-whatsapp--16102026): diário 8h e semanal segunda 8h05; envio de teste do dia 15/10 feito; 4 testes.
 - 2026-10-15 — Trilha de consultas: desfecho `sem emissão · estornado` para estorno por resposta da origem (marca `origem_respondeu` em `_fontes_erro`); 7 linhas antigas do CRF FGTS marcadas e 4 com código 200 → 620.
 - 2026-10-15 — Trilha: "sem emissão" vale para todo `fatal` com `origemRespondeu` do provider (3 linhas antigas TJRS/TJTO marcadas); mensagem guardada por fonte em `_fontes_erro`, sem vazar a de outra fonte do mesmo alvo.
 - 2026-10-08 — Acordo personalizado ganhou a marca "Preço de custo inclui imposto e taxa" (`custo_com_impostos`): a fonte paga sai a `custo ÷ (1 − advocacia.custo_impostos_taxas_pct)` (15% hoje, +17,6%), o ponto de equilíbrio; custo zero segue grátis e o emolumento de cartório segue puro. Uma regra só em `AcordoComercial::regra()` (campo `fator`). Aplicada no acordo do Brasil Salomão (#553), que saiu de cortesia. Testes em `tests/Feature/Entitlements/AcordoComercialTest.php`.

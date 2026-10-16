@@ -33,6 +33,11 @@ abaixo tem um desses lotes por trás.
 
 ## 2. Acompanhar o uso
 
+**Resumo no WhatsApp:** `resumo:operacao` (diário às 8h, semanal na segunda) já traz as consultas por
+origem — API inclusa —, o dinheiro real, falhas estornadas e o que pede ação
+([admin](../../produtos/admin/README.md#resumo-da-operação-no-whatsapp--16102026)). A consulta abaixo é
+para o detalhe que o resumo não mostra.
+
 **Sonda automática:** `api:sonda-fila` a cada 5 min avisa se a fila `api` parou. Fila sem worker não dá
 erro — o cliente faz polling num protocolo que ninguém processa.
 

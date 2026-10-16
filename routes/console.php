@@ -39,6 +39,10 @@ Schedule::command('provedores:verificar-mensalidades')->dailyAt('09:05');
 // Provedor PÓS-PAGO (Sollos): fecha no dia 1 (`provedores.pos_pago.*.dia_fechamento`). Roda todo dia
 // e avisa UMA vez por competência — se a Sollos estiver fora no dia 1, o aviso sai no dia seguinte.
 Schedule::command('provedores:fechar-pos-pago')->dailyAt('09:10')->timezone('America/Sao_Paulo');
+// Resumo da operação no WhatsApp do admin: ontem às 8h (dia sem movimento não manda nada) e a
+// semana passada na segunda às 8h05, comparada com a anterior. Ver `ResumoOperacao`.
+Schedule::command('resumo:operacao diario --enviar')->dailyAt('08:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
+Schedule::command('resumo:operacao semanal --enviar')->weeklyOn(1, '08:05')->timezone('America/Sao_Paulo')->withoutOverlapping();
 Schedule::command('importacao:expirar-travadas')->everyMinute();
 // 🔴 `withoutOverlapping()` SEM argumento trava por 1440 min. A trava mora no banco (cache
 // driver `database`) e o processo que morre — worker reciclado, container reiniciado, OOM — a
