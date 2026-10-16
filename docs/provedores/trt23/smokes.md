@@ -54,3 +54,8 @@ definitivamente". Custo R$ 0,015.
 1 parte em cada polo, **126 movimentações**, última em **2026-10-14** ("Conclusos os autos para
 despacho") — o índice do DataJud estava parado em 05/10. Custo R$ 0,015.
 
+## 2026-10-16 — abertura
+
+`trt23_pje_consulta_api_primeiro_grau` e `_segundo_grau` saíram de `advocacia.fontes_em_manutencao`
+(OK do dono); `config:cache` em app, scheduler e workers; workers reciclados (PIDs novos). Registry:
+as duas `pronta()` e fora da manutenção. Varredura real de processo monitorado: pendente.
