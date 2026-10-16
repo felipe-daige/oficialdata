@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Titularidade pelo telefone](produtos/investigacao/README.md#titularidade-a-partir-do-telefone--16102026): atalho no quadro/pastas e resultado investigativo; comprovante com números formatados e lista integral validada no PDF.
+
 - [ ] 2026-10-16 — [Matrícula por localização](produtos/busca-matricula-localizacao.md): inventário completo do mapa ONR, paridade/arquitetura e protótipo para revisão Astra; implementar somente após o desenho e homologação do acesso, sem nova fonte liberada nesta etapa.
 
 - [x] 2026-10-16 — [Área de API isolada](plataforma/api/area-isolada.md): publicada em api.oficialdata.com.br com login único, menu próprio, mesmo saldo/cota; header desktop com Espaço API e mobile pelo menu lateral, 54 testes direcionados aprovados; sem webhook, consulta paga ou aviso ao José.

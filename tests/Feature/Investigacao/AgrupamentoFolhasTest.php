@@ -111,6 +111,18 @@ it('deixa poucas folhas soltas, porque três cards não são bagunça', function
         ->and(collect($saida['nos'])->where('estado', GrafoService::NO_INFORMACAO))->toHaveCount(3);
 });
 
+it('mantém o atalho de titularidade no telefone solto e na lista da pasta fechada', function () {
+    foreach ([1, 6] as $quantos) {
+        $saida = grafoParaAgrupar()->agruparFolhas(redeComTelefones($quantos), []);
+        $pasta = collect($saida['nos'])->firstWhere('estado', GrafoService::NO_GRUPO);
+        $telefone = $pasta ? $pasta['grupo']['itens'][0]
+            : collect($saida['nos'])->firstWhere('estado', GrafoService::NO_INFORMACAO);
+
+        expect($telefone['titularidade_url'])
+            ->toBe('/app/consultas?fonte=titular_telefone&documento=01234567890&telefone=67999990001');
+    }
+});
+
 it('🔴 nunca recolhe o valor que tem dois donos', function () {
     $rede = redeComTelefones(6);
     // O sexto telefone ganha um SEGUNDO dono — é a coincidência que a tela existe para mostrar.

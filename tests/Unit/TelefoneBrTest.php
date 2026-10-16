@@ -2,6 +2,15 @@
 
 use App\Support\TelefoneBr;
 
+it('preenche a titularidade com o número canônico sem executar a consulta', function () {
+    expect(TelefoneBr::linkTitularidade('+55 (67) 8162-5058', '529.982.247-25'))
+        ->toBe('/app/consultas?fonte=titular_telefone&documento=52998224725&telefone=67981625058')
+        ->and(TelefoneBr::linkTitularidade('(67) 3253-1418', '00000000000191'))
+        ->toContain('telefone=6732531418')
+        ->and(TelefoneBr::linkTitularidade('9999', '52998224725'))->toBeNull()
+        ->and(TelefoneBr::linkTitularidade('(67) 98162-5058', null))->toBeNull();
+});
+
 // 🔴 O caso real que criou esta classe: a investigação 4 desenhou `(67) 98162-5058` (CLARO) e
 // `(67) 8162-5058` (VIVO) como dois nós — o mesmo aparelho, antes e depois do nono dígito, com
 // operadoras conflitantes. Um investigador ligaria duas vezes para a mesma pessoa.

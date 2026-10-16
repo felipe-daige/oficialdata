@@ -1625,6 +1625,26 @@ class GrafoService
         $abertos = array_flip($expandidos);
         $preservar = array_flip($preservados);
 
+        // Antes de recolher folhas: cada telefone mantém o atalho também dentro da pasta.
+        foreach ($nos as $id => &$no) {
+            if (($no['tipo_informacao'] ?? null) !== 'telefone' || ($no['estado'] ?? null) !== self::NO_INFORMACAO) {
+                continue;
+            }
+
+            $documento = $nos[$raiz]['documento'] ?? null;
+            foreach ($arestas as $aresta) {
+                $outro = ($aresta['de'] ?? null) === $id ? ($aresta['para'] ?? '')
+                    : (($aresta['para'] ?? null) === $id ? ($aresta['de'] ?? '') : '');
+                if (! empty($nos[$outro]['documento'])) {
+                    $documento = $nos[$outro]['documento'];
+                    break;
+                }
+            }
+
+            $no['titularidade_url'] = TelefoneBr::linkTitularidade($no['sub'] ?? null, $documento);
+        }
+        unset($no);
+
         $grau = [];
         $unica = [];
 
@@ -1760,6 +1780,7 @@ class GrafoService
                     ?? $this->texto($item['aresta']['vinculo_rotulo'] ?? null),
                 'estado' => (string) ($no['estado'] ?? ''),
                 'tipo_informacao' => $this->texto($no['tipo_informacao'] ?? null),
+                'titularidade_url' => $no['titularidade_url'] ?? null,
                 'documento' => $this->texto($no['documento'] ?? null),
                 // A miniatura viaja junto: o card fechado de "Endereços" mostra a fachada do
                 // primeiro, e sem isso a pasta apagaria a única informação que se reconhece antes

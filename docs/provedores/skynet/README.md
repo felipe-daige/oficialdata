@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, telegram, investigacao, dados-sensiveis]
 ---
@@ -8,6 +8,12 @@ tags: [provedor, telegram, investigacao, dados-sensiveis]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # Skynet — contrato observado
+
+## Telefones do comprovante — 16/10/2026
+
+- [x] `InvestigativaCpfFonte::fichasComprovante()` mantém todos os telefones retornados e os formata com `TelefoneBr::formatar`, incluindo DDD e forma atual do celular. A impressão atravessa páginas sem limitar a lista aos cinco registros iniciais da tela. Atalhos de titularidade na tela apenas preenchem o fluxo canônico de Consultas.
+
+Log: 16/10/2026 — PDF sintético com 36 números conferido por extração de texto; sem chamada ao bot ou consumo de plano. [Ledger local](smokes.md#validação-local--16102026).
 
 > Agregador privado acessado pelo `@Skynet07Robot` através da ponte MTProto da OficialData. É
 > fonte de **descoberta**, sem fé pública: acha contatos, endereços e relações para aprofundar uma

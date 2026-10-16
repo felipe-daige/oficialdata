@@ -118,6 +118,31 @@ it('a ficha investigativa imprime contatos e relações item a item, não resumi
     expect(collect($fichas[0]['itens'])->pluck('rotulo'))->not->toContain('Idade');
 });
 
+it('imprime todos os números de telefone no PDF do comprovante investigativo', function () {
+    $fonte = new App\Services\Consultas\Fontes\Investigacao\InvestigativaCpfFonte;
+    $telefones = array_map(fn ($i) => ['numero' => '673253'.str_pad((string) $i, 4, '0', STR_PAD_LEFT)], range(1, 35));
+    $telefones[] = ['numero' => '+55 (67) 8162-5058'];
+    $fichas = $fonte->fichasComprovante(['nome' => 'Pessoa de exemplo', 'telefones' => $telefones]);
+    $pdf = App\Support\PdfReport::render('reports.consulta-evidencia', [
+        'fonteLabel' => 'Contatos, endereços e parentes pelo CPF',
+        'chaveFonte' => 'investigativa_cpf', 'alvoNome' => 'Pessoa de exemplo',
+        'documento' => '52998224725', 'emitidoEm' => '16/10/2026',
+        'hashDoc' => 'teste-telefones', 'mensagemOrigem' => '', 'fichas' => $fichas,
+    ])->output();
+    $arquivo = tempnam(sys_get_temp_dir(), 'comprovante-telefones-');
+    try {
+        file_put_contents($arquivo, $pdf);
+        $processo = new Symfony\Component\Process\Process(['pdftotext', '-layout', $arquivo, '-']);
+        $texto = $processo->mustRun()->getOutput();
+        foreach ($telefones as $telefone) {
+            expect($texto)->toContain(App\Support\TelefoneBr::formatar($telefone['numero']));
+        }
+        expect($texto)->toContain('Telefones')->not->toContain('Buscar titularidade');
+    } finally {
+        unlink($arquivo);
+    }
+});
+
 // 🔴 O valor desta peça não é o dado: é o REGISTRO DA DECISÃO. Meses depois a pergunta é "por que
 // este CPF entre onze?", e a resposta defensável exige os descartados impressos.
 it('a busca por nome preserva TODOS os candidatos, inclusive os descartados', function () use ($bloco) {

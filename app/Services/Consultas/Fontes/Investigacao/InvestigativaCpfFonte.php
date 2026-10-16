@@ -9,6 +9,7 @@ use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteSkynetBase;
 use App\Support\Cpf;
 use App\Support\Parentesco;
+use App\Support\TelefoneBr;
 
 /**
  * Ficha investigativa de uma pessoa física a partir do CPF (`/cpf3`).
@@ -108,7 +109,7 @@ class InvestigativaCpfFonte extends FonteSkynetBase implements FonteComprovanteF
     {
         $telefones = array_map(
             fn (array $t) => trim(implode(' · ', array_filter([
-                $t['numero'] ?? null,
+                TelefoneBr::formatar($t['numero'] ?? null),
                 $t['operadora'] ?? null,
                 match ($t['tipo'] ?? null) {
                     'proprietario' => 'titular',

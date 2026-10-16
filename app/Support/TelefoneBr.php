@@ -78,6 +78,23 @@ final class TelefoneBr
             : $url.'?text='.rawurlencode(trim($texto));
     }
 
+    /** Abre a consulta com o contato preenchido; o documento apenas organiza o pedido. */
+    public static function linkTitularidade(?string $telefone, ?string $documento): ?string
+    {
+        $numero = self::canonico($telefone);
+        $alvo = Documento::normalizar((string) $documento);
+
+        if (! preg_match('/^[1-9]\d{9,10}$/', $numero) || ! in_array(strlen($alvo), [11, 14], true)) {
+            return null;
+        }
+
+        return '/app/consultas?'.http_build_query([
+            'fonte' => 'titular_telefone',
+            'documento' => $alvo,
+            'telefone' => $numero,
+        ]);
+    }
+
     /** Pronto para leitura. Formata sobre o canônico: o antigo é EXIBIDO na forma de hoje. */
     public static function formatar(?string $telefone): string
     {

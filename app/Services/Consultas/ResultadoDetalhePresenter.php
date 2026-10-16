@@ -1767,7 +1767,7 @@ class ResultadoDetalhePresenter
                 'busca_cpf_por_nome' => $this->blocoBuscaCpfPorNome($dados[$chave], $resultado->getKey()),
                 'titular_telefone' => $this->blocoTitularTelefone($dados[$chave], $resultado->getKey()),
                 'titular_email' => $this->blocoTitularEmail($dados[$chave], $resultado->getKey()),
-                'investigativa_cpf' => $this->blocoInvestigativaCpf($dados[$chave], $resultado->getKey()),
+                'investigativa_cpf' => $this->blocoInvestigativaCpf($dados[$chave], $resultado->getKey(), $resultado),
                 'confirmacao_veicular' => $this->blocoConfirmacaoVeicular($dados[$chave], $resultado->getKey()),
                 'sintegra' => $this->blocoSintegra($dados[$chave], $ufFallback, $resultado->getKey()),
                 'ccc_ie' => $this->blocoCccIe($dados[$chave]),
@@ -4051,7 +4051,7 @@ class ResultadoDetalhePresenter
     }
 
     /** Ficha agregada de descoberta: sem badge de regularidade e sem promessa de fé pública. */
-    private function blocoInvestigativaCpf(array $d, int|string|null $resultadoId = null): array
+    private function blocoInvestigativaCpf(array $d, int|string|null $resultadoId = null, ?ConsultaResultado $resultado = null): array
     {
         $itens = [
             $this->item('Situação da busca', $d['status'] ?? null),
@@ -4080,7 +4080,25 @@ class ResultadoDetalhePresenter
             fn ($endereco) => (string) $endereco,
             (array) ($d['enderecos'] ?? []),
         ));
-        $listas[] = $this->lista('Telefones associados', $this->telefonesInvestigativos((array) ($d['telefones'] ?? [])));
+        $telefones = (array) ($d['telefones'] ?? []);
+        $listaTelefones = $this->lista('Telefones associados', $this->telefonesInvestigativos($telefones));
+        $documento = $resultado?->participante?->documento ?: $resultado?->cliente?->documento ?: $resultado?->alvo_documento;
+        $numeros = array_values(array_unique(array_filter(array_map(
+            fn ($telefone) => TelefoneBr::canonico((string) ($telefone['numero'] ?? '')),
+            $telefones,
+        ), fn (string $numero) => $numero !== '')));
+        $listaTelefones['acoes'] = array_map(function (string $numero) use ($documento): array {
+            $url = TelefoneBr::linkTitularidade($numero, $documento);
+
+            return $url ? [[
+                'estado' => 'cotar',
+                'url' => $url,
+                'titulo' => 'Consultar titularidade de '.TelefoneBr::formatar($numero),
+                'rotulo' => 'Buscar titularidade',
+                'preco_label' => null,
+            ]] : [];
+        }, $numeros);
+        $listas[] = $listaTelefones;
         $listas[] = $this->lista('E-mails associados', array_map(
             fn ($email) => (string) $email,
             (array) ($d['emails'] ?? []),

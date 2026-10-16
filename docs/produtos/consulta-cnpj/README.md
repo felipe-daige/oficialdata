@@ -7,6 +7,12 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Titularidade e telefones no comprovante — 16/10/2026
+
+- [x] Resultado de **Contatos, endereços e parentes pelo CPF** oferece **Buscar titularidade** em cada telefone único, inclusive nas linhas recolhidas depois da quinta. A fonte e o número seguem preenchidos para revisão e confirmação. PDF do comprovante imprime os números por extenso com DDD, preservando a lista completa entre páginas; arquivos já arquivados não são regravados.
+
+Log: 16/10/2026 — 41 testes/194 asserções aprovados, incluindo extração do PDF com 36 telefones e verificação dos atalhos por número. Chromium em 1440/390/320 px, claro/escuro: número preenchido, expansão após a quinta linha e navegação conferidos com dados sintéticos; PDF renderizado revisado. Evidências em `/tmp/titularidade-20261016/`. Nenhuma consulta paga ou chamada à origem.
+
 ## Matrícula: cópia opcional para leitura — 16/10/2026
 
 - [x] No documento local de Visualização de Matrícula, **Opção de leitura do PDF** abre a ação **Baixar cópia sem a tarja**. O fluxo padrão abre o original. A cópia remove apenas a tarja diagonal conhecida, mantendo ONR e rodapé/data; continua sendo visualização, sem valor de certidão. Disponível também pela API, por escolha a cada download. [Contrato, formato aceito e limites](../../provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026).

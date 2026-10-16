@@ -60,3 +60,7 @@ contratado. Preço ao cliente não é custo do fornecedor: a venda dos dois flux
 ## Validação local — 14/10/2026
 
 Planos investigativos: descoberta `/cpf3` simulada com aviso de limite e ficha sem nome retorna 503, devolve a reserva de cota e preserva saldo. Suítes de identidade/busca nominal usam preço de fixture para medir débito, estorno e idempotência; a regra comercial vigente é coberta separadamente. Nenhuma chamada ao bot, consumo do plano do fornecedor ou novo smoke pago; não prova saúde atual da origem.
+
+## Validação local — 16/10/2026
+
+Atalhos de titularidade em telefone solto/pasta e resultado investigativo, com deduplicação e número preenchido; PDF sintético com 36 números validado por `pdftotext`, inclusive após quebra de página. 41 testes/194 asserções aprovados. Nenhuma chamada ao bot, consulta paga ou consumo de plano; não constitui smoke externo. Amostra visual/PDF em `/tmp/titularidade-20261016/`.

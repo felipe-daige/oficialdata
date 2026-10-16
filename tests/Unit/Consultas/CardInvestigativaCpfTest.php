@@ -15,7 +15,7 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
  *
  * @param  array<string,mixed>  $payload
  */
-function cardInvestigativaCpf(array $payload): array
+function cardInvestigativaCpf(array $payload, ?string $documento = null): array
 {
     $user = User::factory()->create();
     $lote = ConsultaLote::create([
@@ -28,6 +28,7 @@ function cardInvestigativaCpf(array $payload): array
         'consulta_lote_id' => $lote->id,
         'participante_id' => null, 'cliente_id' => null, 'status' => 'sucesso',
         'resultado_dados' => ['investigativa_cpf' => $payload],
+        'alvo_documento' => $documento,
     ]);
 
     $blocos = app(ResultadoDetalhePresenter::class)->blocos($resultado, ['investigativa_cpf']);
@@ -41,6 +42,19 @@ function linhasDoCardInvestigativo(array $card, string $tituloParcial): array
     return collect($card['listas'] ?? [])
         ->first(fn (array $lista) => str_contains($lista['titulo'], $tituloParcial))['linhas'] ?? [];
 }
+
+it('oferece titularidade para cada telefone único, inclusive depois da quinta linha', function () {
+    $telefones = array_map(fn ($i) => ['numero' => '673253141'.$i], range(1, 6));
+    array_splice($telefones, 1, 0, [['numero' => 'inválido'], ['numero' => '6732531411']]);
+    $card = cardInvestigativaCpf(['status' => 'Positiva', 'telefones' => $telefones], '52998224725');
+    $lista = collect($card['listas'])->firstWhere('titulo', 'Telefones associados');
+
+    expect($lista['linhas'])->toHaveCount(6)
+        ->and($lista['acoes'])->toHaveCount(6);
+    foreach ($lista['acoes'] as $indice => $acoes) {
+        expect($acoes[0]['url'])->toContain('documento=52998224725', 'telefone=673253141'.($indice + 1));
+    }
+});
 
 // 🔴 O mesmo aparelho vinha em DUAS formas — antes e depois do nono dígito — e o card listava as
 // duas, com operadoras conflitantes. Quem lê ligaria duas vezes para a mesma pessoa.

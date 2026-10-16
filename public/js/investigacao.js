@@ -8524,7 +8524,8 @@
                 // O valor da direita é o que IDENTIFICA (o CPF do parente, o cartório da
                 // matrícula); a relação publicada desce para a nota, porque ela se repete em
                 // quase toda linha e viraria uma coluna de "Telefone associado".
-                return linhaDl(item.rotulo || '—', item.sub || '', item.relacao || '');
+                return linhaDl(item.rotulo || '—', item.sub || '', item.relacao || '')
+                    + atalhoTitularidade(item, item.rotulo);
             }).join('');
 
             return '<div class="inv-detalhes-grupo">'
@@ -8568,6 +8569,15 @@
                     alternarGrupo(no);
                 });
             }
+        }
+
+        function atalhoTitularidade(no, numero) {
+            if (!no.titularidade_url) { return ''; }
+
+            return '<div class="inv-secao"><a class="inv-btn" style="min-height:44px" data-link href="'
+                + esc(no.titularidade_url) + '" aria-label="Buscar titularidade de '
+                + esc(numero || no.sub || no.rotulo || 'telefone')
+                + '">Buscar titularidade</a></div>';
         }
 
         /** O drawer do grupo: ficha de leitura, e o botão que decide se a rede ganha cards. */
@@ -8663,6 +8673,7 @@
             // faltam no `meta` do nó entram AQUI, em vez de abrirem um segundo bloco
             // "Informações cadastrais" repetindo razão social, situação, porte e capital.
             html += '<div data-inv-identidade>' + htmlResumoDrawer(no) + '</div>';
+            html += atalhoTitularidade(no);
 
             // Antes de "Informações avançadas": restrição decide se o bem presta, e é a primeira
             // pergunta de quem abriu a ficha do carro.

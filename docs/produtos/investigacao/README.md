@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [produtos, investigacao, busca-de-bens, advocacia]
 ---
 
 # Canvas de investigação — a rede de um CPF/CNPJ
+
+## Titularidade a partir do telefone — 16/10/2026
+
+- [x] A ficha de um telefone e cada número da pasta de telefones oferecem **Buscar titularidade**, com número canônico e documento de contexto preenchidos no fluxo de Consultas. O clique abre a revisão; preço, finalidade, permissões e execução continuam no fluxo existente. O vínculo do contexto não afirma que o telefone pertence ao alvo.
+
+Log: 16/10/2026 — Atalho preservado em folhas soltas e pastas fechadas; regressão de agrupamento, deduplicação e PDF aprovada em 41 testes/194 asserções. Chromium com Blade real e dados sintéticos em 1440/390/320 px, claro/escuro: fichas, listas, foco, toque e navegação conferidos; capturas em `/tmp/titularidade-20261016/`. Sem chamada externa.
 
 ## Busca como foco da entrada — 15/10/2026
 
