@@ -9,6 +9,12 @@ tags: [imoveis, matricula, mapa, onr, desenho]
 
 ## Estado e pedido
 
+**Atualização D1 — 16/10/2026:** acesso direto ao mapa classificado como **restrito para
+integração comercial** pelos termos específicos. A homologação não está concluída;
+provas automatizadas de imóveis e D2 dependem de autorização escrita ONR. A leitura de
+documentos/configuração e os contratos possíveis foram registrados abaixo e no
+[contrato da origem](../provedores/onr/mapa-localizacao.md#d1--decisão-de-acesso-em-16102026).
+
 **Somente descoberta e desenho. Não implementado.** Felipe pediu uma experiência completa,
 igual ou melhor que o mapa ONR, e determinou mapear/desenhar primeiro para revisão do Astra.
 O rascunho operacional iniciado antes dessa orientação foi retirado por trechos próprios;
@@ -19,7 +25,9 @@ nenhuma rota desta feature foi publicada, nenhum gate alterado, nenhuma emissão
 - [x] Desenho de jornadas, semântica espacial, arquitetura e critérios de aceite.
 - [x] Protótipo interativo com dados ilustrativos, revisão visual em 1440/390/320 px nos dois temas.
 - [x] Revisão crítica pelo Astra e incorporação das observações; rechecagem sem bloqueios de desenho para D1.
-- [ ] Implementação: aguarda revisão do desenho; fases abaixo são propostas, não entrega autorizada nesta etapa.
+- [x] D1: termos específicos, mecanismo declarado de visitante, capacidades dos snapshots e configuração/custos de mapas conferidos; solicitação institucional preparada, não enviada.
+- [ ] D1: autorização ONR e provas reais de endereço/ponto/área, rural/urbano e paginação — pendentes; não liberar D2.
+- [ ] Implementação: desenho revisado; aguarda conclusão de D1 e autorização de acesso, sem liberação operacional nesta etapa.
 
 **Autoridades:** [contrato/inventário da origem](../provedores/onr/mapa-localizacao.md),
 [ficha ONR](../provedores/onr/README.md), [ledger](../provedores/onr/smokes.md),
@@ -354,6 +362,68 @@ interação, com referência observada e destino desenhado; não declara tudo im
 | Download/QR | Gerenciadores de download/compartilhar | Export / compartilhar planejado | Formato/licença não presumidos; sem link privado público |
 | Acervo/histórico privado | Integração nossa proposta | Salvar planejado em D4 | Schema/ACL/retenção resolvidos antes de habilitar |
 
+## D1 — geocodificação, mapas e decisão de fornecedor
+
+Leitura do runtime em 16/10/2026, sem consulta paga: mapas ativos, presença de chave web
+e servidor confirmada sem exibir valores; teto da config R$0, mas **teto operacional R$50**
+resolvido pelo serviço existente. A fonte `onr_mapa_registro` permanece não pronta. Rotas
+`/app/imoveis*` e `/app/matriculas*` propostas não existem. Não alterar o teto vigente
+ou herdar a presença de chave como habilitação de uma nova API/SKU.
+
+Há uma correção necessária na hipótese de reuso: Google Geocoding/Places exige mapa
+Google quando seus resultados são exibidos no mapa; cache/retenção têm restrições próprias.
+Não juntar coordenadas do resolver Google com Leaflet/OSM/Esri só porque há chave configurada.
+O cache de 180 dias do resolver atual **não é autorização contratual reutilizável** nesta
+feature. Auditoria do uso existente fora do escopo; esse desenho não altera seus consumidores.
+[Política Geocoding](https://developers.google.com/maps/documentation/geocoding/policies)
+· [Política Places](https://developers.google.com/maps/documentation/places/web-service/policies).
+Os [termos específicos §6.3](https://cloud.google.com/maps-platform/terms/maps-service-terms)
+admitem cache temporário de coordenadas por 30 dias e uma exceção de retenção maior para
+funcionalidade direta do usuário, com isolamento por usuário e sem substituir novas chamadas.
+Não generalizar essa exceção ao cache global atual nem ao acervo compartilhado entre contas.
+Places UI Kit tem exceção própria para mapas externos; não se confunde com as APIs de
+Geocoding/Places propostas e requer análise separada se for escolhido.
+
+| Caminho avaliado | Compatibilidade com o produto | Decisão D1 |
+|---|---|---|
+| Google Maps JavaScript + Google Geocoding/Places | Mapa/satélite/Street View, candidatos mediante API apropriada; atribuição e políticas próprias | Candidato preferencial se preservar qualidade de endereço e infraestrutura já configurada; não contratado/habilitado nesta tarefa |
+| Leaflet + geocoder independente contratado | Evita acoplar endereço ao mapa Google; exige provedor de mapa/satélite e contrato/qualidade de geocoder | Alternativa em aberto, sem credenciais ou compra |
+| OpenCage Geocoding | FAQ permite cache durável; cobertura/precisão de endereço precisa de casos reais | Candidato para avaliação, não integrado; Geosearch é outro serviço e não cobre endereço completo conforme o fornecedor |
+| Nominatim público OSM | Máximo 1 req/s global por aplicação, identificação e atribuição; sem autocomplete | Não escolher como autocomplete ou serviço de escala comercial desta feature |
+| BrasilAPI CEP | Centro aproximado do CEP, sem identificação de lote | Auxílio de posicionamento, nunca confirmação do imóvel |
+
+[FAQ OpenCage](https://opencagedata.com/faq)
+· [Escopo de Geosearch e produção](https://opencagedata.com/pricing)
+· [Política do Nominatim](https://operations.osmfoundation.org/policies/nominatim/).
+Nominatim público não foi integrado nem consultado: além das restrições acima, sua política
+requer decisão consciente do operador e não é serviço genérico a embutir automaticamente.
+
+Referência global Google em 16/10/2026, por SKU/mês: Dynamic Maps, Geocoding e Autocomplete
+Requests têm franquia de 10.000 eventos cada; primeira faixa paga custa, respectivamente,
+US$7, US$5 e US$2,83 por mil. Autocomplete pode depender de sessão/Details e não se reduz
+automaticamente a esse custo por usuário. Dynamic Street View é outra SKU. Infra, câmbio,
+impostos e consumo compartilhado da conta ficam fora desses valores. Sem chamada paga,
+alteração de billing/quota ou contratação.
+[Tabela oficial](https://developers.google.com/maps/billing-and-pricing/pricing).
+
+Exemplo apenas de orçamento: 12.000 carregamentos Dynamic Maps e 12.000 geocodes/mês,
+sem outros consumos na conta/SKU e sem autocomplete/Street View, dariam US$24 de excedente
+na tabela consultada. Não é preço do produto nem gasto desta tarefa. Contagem do mapa
+interativo ainda não existe no ledger atual; exige instrumentação e proteção concorrente
+antes de habilitar. Atribuição e limites de imprimir/exportar mapas são verificados para
+o fornecedor escolhido, separados da exportação das referências registrárias autorizadas.
+
+**Decisão executável:** manter geocoder/base como adaptadores substituíveis; preferir conjunto
+Google/Google para homologação de endereço se o acesso ONR for autorizado e custos aprovados.
+Não fazer prova paga enquanto a frente registral estiver restrita. Precisão real e comparação
+de fornecedores continuam não homologadas; os testes sintéticos do protótipo não as substituem.
+
+Fontes diretas INCRA são alternativa a investigar para o recorte rural, sem equivalência
+com a matrícula urbana ONR. A [página oficial do Acervo](https://acervofundiario.incra.gov.br/acervo/login.php)
+anuncia WMS/WFS e atualmente exige gov.br para entrada; a API SIGEFGEO no
+[Conecta](https://www.gov.br/conecta/catalogo/apis/sigef-geo) tem habilitação institucional.
+Não assumir endpoint livre, usar conta de outra frente ou prometer cobertura substituta.
+
 ## Parecer Astra — 16/10/2026
 
 Primeira revisão aprovou a direção e apontou lacunas de acesso, candidatos de endereço,
@@ -392,3 +462,6 @@ ele demonstra decisões de UX, não comprova paridade operacional com a ONR.
 - 2026-10-16 — Parecer Astra incorporado e rechecado sem bloqueios para D1. Protótipo com 16
   cenários revisado no Chromium nos dois temas e em desktop/celular; D0 concluída. Implementação
   operacional aguarda homologação de acesso/contratos e decisões comerciais ainda explícitas.
+- 2026-10-16 — D1 parcial, acesso comercial/automação ONR restritos pelos termos específicos;
+  solicitação preparada sem envio. Compatibilidade Google/mapa, custos/SKUs e teto operacional
+  R$50 conferidos. Sem novo teste de feições ou geocoding pago; D2 ainda não liberada.

@@ -7,8 +7,103 @@ tags: [onr, mapa, contrato, descoberta, desenho]
 
 # ONR — mapa, localização e inventário de camadas
 
-**Contrato parcial para desenho. Não há conector homologado nem liberação comercial.**
+**D1: caminho direto restrito; falta autorização ONR. Não há conector homologado nem liberação comercial.**
 [Ficha](README.md) · [Ledger](smokes.md) · [Produto/desenho](../../produtos/busca-matricula-localizacao.md).
+
+## D1 — decisão de acesso em 16/10/2026
+
+**Classificação: restrito para a integração comercial proposta.** A revisão do desenho não
+libera D2. A autorização para navegar no geoportal não basta para oferecer seu conteúdo
+em solução de terceiros. Nos documentos locais revisados não foi identificada autorização
+específica para esse novo fluxo.
+
+Fonte específica: [Termo de Uso do Mapa, PDF de 24 páginas](https://mapa.onr.org.br/intranet/arquivos/termo-de-uso/termo-de-uso.pdf),
+vinculado pela [página oficial de termos](https://mapa.onr.org.br/sigri/termo-de-uso).
+Leitura decisiva: §5, p.8, exige autorização escrita para disponibilização em solução de
+terceiros; §6.2(d), p.11, restringe mecanismos automatizados de coleta; §8(II/IV), p.22,
+condiciona exploração comercial/reprodução/distribuição e limita extração substancial.
+O §4.1, p.4, descreve a visualização pública conforme o nível de publicidade.
+
+**Efeito técnico:** não executar novos probes automatizados de imóveis, renovação do token,
+extração em escala ou integração enquanto esse acesso não for autorizado. Continuar trabalho
+local com dados fictícios e documentos públicos. Não muda as fontes de pesquisa prévia,
+visualização e inteiro teor já existentes: têm contratos e fluxos próprios.
+
+Evidências privadas em `assets-privados/onr-localizacao-d1-20261016/`:
+PDF original, texto extraído e `manifesto-d1.json`. SHA-256 do termo:
+`fe140e093bee22b3c8de1b0e68c461c668362ab9ab115194f5e323f7dc2071da`.
+O HTML dos termos/privacidade mostrou aviso de manutenção, mas ambos incorporam PDFs
+acessíveis. O PDF prevaleceu na leitura; não concluir indisponibilidade pelo aviso genérico.
+
+### Estado de cada parte da homologação
+
+| Parte | Resultado medido nesta D1 | O que falta |
+|---|---|---|
+| Uso público versus integração comercial | Restrição expressa nos termos específicos | Autorização escrita e modalidade de integração |
+| Credencial visitante | Código público informa renovação preventiva de 7h, expiração declarada de 8h, erro 498 e endpoint de renovação | Tempos são declarações do frontend, sem prova de duração; não executada renovação |
+| Autenticação suportada para OficialData | Nenhuma credencial de integração do mapa identificada | ONR deve indicar mecanismo/ambiente e escopo concedido |
+| Quatro schemas prioritários | Snapshot D0 reanalisado localmente, tabela abaixo | Provas reais por ponto, raio, área e páginas após acesso permitido |
+| Competência/cartórios e transferências recentes | Caminhos inventariados, sem schema homologado | Medição específica; não inferir pelo schema de outra camada |
+| Casos urbanos/rurais e negativos | Não houve consulta nova de feições nesta D1 | Casos conhecidos, incluindo limites/ausência/falha, permanecem pendentes |
+| Endereço → matrícula | Não executado ponta a ponta | Geocoder/custos compatíveis e acesso ONR permitido |
+| Produto/runtime | Fonte legada não pronta; rotas propostas não existem | Nenhum gate/liberação/novo caminho implementado |
+
+### Capacidades declaradas dos quatro schemas D0
+
+As linhas abaixo vêm dos metadados preservados em D0, não de nova consulta D1 nem de
+smoke ponta a ponta. `supports*` é declaração de serviço e não aprovação de licença.
+
+| Serviço | ID | Geometria | Máximo declarado | Paginação / ordenação / distância |
+|---|---|---|---:|---|
+| `imoveis_georreferenciamento` | `objectid` | Polígono | 2000 | sim / sim / sim |
+| `layer_transacoes_6965161_1754671667` | `objectid` | Ponto | 2000 | sim / sim / sim |
+| `SIGEF_Atualizado` | `fid` | Polígono | 2000 | sim / sim / sim |
+| `snci_competencias_matriculas` | `fid` | Polígono | 2000 | sim / sim / sim |
+
+Após autorização, probar com `orderByFields=<ID> ASC`, `resultOffset` e
+`resultRecordCount` pequeno; comparar páginas/IDs/limites e validar geometria na origem.
+Não adotar 2000 como tamanho padrão de resposta. Capabilities gerais que mencionem edição
+não concedem permissão ao visitante: nenhum endpoint de alteração integra esta frente.
+
+### Solicitação de autorização preparada, não enviada
+
+Destinatário institucional indicado no §10, p.23: `servicedesk@onr.org.br`.
+O texto abaixo serve para revisão/envio pelo responsável; preparar não autoriza enviar.
+
+**Assunto:** Integração autorizada ao Mapa/SIG-RI — OficialData
+
+Prezados,
+
+O OficialData (oficialdata.com.br) está avaliando uma funcionalidade de descoberta de
+referências de matrícula por localização para clientes autenticados. Pretendemos permitir
+busca por endereço/coordenada/área e exibir referências de CNM/matrícula, perímetros públicos
+e circunscrição, preservando origem, data, nível de publicidade e limites da informação.
+A eventual solicitação de documento registral continuará separada e sujeita à confirmação.
+
+Antes de desenvolver a integração, solicitamos orientação sobre o canal e a autorização
+escrita aplicáveis, considerando os §§5, 6.2(d) e 8 do Termo de Uso do Mapa:
+
+1. Existe API ou modalidade de parceria habilitada para consulta de referências públicas
+   por ponto, raio, área e identificador em plataforma comercial de terceiros?
+2. Quais credenciais, escopos, ambientes de homologação, documentação, limites e custos
+   se aplicam? A renovação deve usar qual mecanismo oficialmente suportado?
+3. É permitido exibir os dados públicos a clientes autenticados, manter cache temporário
+   de até 15 minutos e guardar/exportar evidência mediante solicitação explícita?
+4. Quais atribuições, restrições por camada, regras de redistribuição e requisitos de
+   privacidade/retenção devem ser cumpridos? Há distinção entre camadas ONR e bases de outros órgãos?
+5. Quais procedimentos/termos devemos seguir para obter a autorização e executar testes
+   limitados, incluindo casos urbanos e rurais, sem extração em massa?
+
+Não solicitamos acesso a dados restritos, operação de cartório ou uso de credenciais de
+terceiros. Agradecemos o encaminhamento à equipe responsável pela integração do SIG-RI.
+
+### Condição para retomar
+
+Registrar a autorização/contrato no diretório institucional (anexos privados), seu escopo,
+titularidade e limites; ajustar o adaptador ao acesso concedido. Só depois executar provas
+limitadas de ponto/raio/área/identificador/paginação. Recusa ou ausência de acesso adequado
+mantém o caminho restrito; fontes diretas de outros órgãos exigem contratos próprios e
+não substituem silenciosamente a cobertura registral ONR.
 
 ## Evidência e alcance da inspeção
 
@@ -117,7 +212,8 @@ acesso, licença e validade do arquivo/link continuam não verificados. Não inf
 
 ## Pendências de homologação
 
-- [ ] Acesso/termos/licenças, credencial visitante e renovação com limite; sem operar nível restrito.
+- [x] Termos específicos lidos: integração comercial e automação restritas; decisão e solicitação institucional registradas na D1.
+- [ ] Autorização e acesso suportado de integração, com renovação/limites provados; sem usar nível restrito.
 - [ ] Busca espacial por ponto/raio/área, precisão, CRS, fronteiras/buracos e sobreposições.
 - [ ] Campos/normalização/identidade de cada camada, alias SIGEF e sobreposição das transferências.
 - [ ] Competência/CNS/ordinal por serviço de emissão, sem heurística nominal de cartório.
@@ -129,3 +225,6 @@ acesso, licença e validade do arquivo/link continuam não verificados. Não inf
 
 - 2026-10-16 — Inventário completo das configurações da página, controles/scripts selecionados
   e quatro schemas públicos lidos para o desenho. Sem implementação/habilitação nem chamada paga.
+- 2026-10-16 — D1 parcial: termos específicos §§5/6.2(d)/8 condicionam integração/automação;
+  caminho restrito até autorização. Schemas D0 conferidos localmente, sem novos probes de
+  imóveis. Solicitação pronta e não enviada; runtime/custos de mapas conferidos sem gasto.

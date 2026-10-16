@@ -709,3 +709,37 @@ overflow, erro JS ou rede externa; ajustes finais de barra/entradas mobile e con
 do modal conferidos nas quatro combinações mobile/tema. Capturas inspecionadas nos dois
 temas; JSONs de validação preservados. Aprovação do desenho não libera implementação
 operacional/publicação: acesso visitante, licenças e contratos ainda dependem de D1.
+
+
+## 2026-10-16 — D1 do mapa por localização: acesso comercial restrito
+
+Felipe autorizou seguir à homologação após a revisão Astra. Foram lidos os documentos
+públicos específicos da origem, código público do gerenciador de credencial e configuração
+do Laravel em modo somente leitura. A página de termos incorpora um PDF de 24 páginas,
+embora o HTML mostre aviso genérico de manutenção. PDF preservado com hash no manifesto
+privado; não foi interpretado o aviso como ausência de documento.
+
+Resultado da porta de acesso: **restrito**, conforme [contrato e solicitação preparada](mapa-localizacao.md#d1--decisão-de-acesso-em-16102026).
+Termo específico: §5/p.8 (soluções de terceiros), §6.2(d)/p.11 (automação de coleta) e
+§8(II/IV)/p.22 (uso comercial e base de dados). Nenhuma autorização específica desse
+mapa identificada nos contratos locais revisados. Não executar novos probes automatizados
+de imóveis nem renovação de token até acesso permitido; não muda pesquisa prévia,
+visualização ou inteiro teor existentes. Nenhuma solicitação enviada à ONR.
+
+Quatro schemas D0 reanalisados **localmente**: RIB/transferências usam objectid; SIGEF/SNCI
+usam fid; os quatro declaram máximo 2000 e suporte a paginação, ordenação e distância.
+Isso não prova páginas/raio/casos positivos/negativos reais: seguem não homologados.
+Rotas propostas de mapa/imóveis não existem no runtime; fonte legada permanece não pronta.
+Código público informa renovação preventiva 7h e validade 8h; tempos não testados.
+
+Mapas ativos com presença de chaves web/servidor conferida, sem exibir valores; teto
+config R$0 e teto operacional efetivo R$50. O desenho precisa respeitar Google Geocoding
+com mapa compatível e política de cache; SKUs interativas/controle concorrente não estão
+cobertas automaticamente pelo ledger atual. Opções/custos e fontes oficiais registrados
+no [produto](../../produtos/busca-matricula-localizacao.md#d1--geocodificação-mapas-e-decisão-de-fornecedor).
+
+Evidências: `assets-privados/onr-localizacao-d1-20261016/manifesto-d1.json`, PDFs de termos
+e privacidade, textos extraídos, capacidades do snapshot D0 e runtime sanitizado.
+Custo externo R$0, zero consultas novas de feições, geocoding pago, solver, emissão,
+pesquisa prévia ou alteração de código operacional/configuração/gates. D1 parcial: não
+libera implementação ou publicação.

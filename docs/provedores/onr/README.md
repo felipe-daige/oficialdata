@@ -7,6 +7,17 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Mapa por localização — D1 restrita em 16/10/2026
+
+- [x] Termos específicos e runtime conferidos; decisão de acesso comercial **restrito**,
+  sem novas consultas automatizadas de imóveis. [Cláusulas, evidências e solicitação pronta](mapa-localizacao.md#d1--decisão-de-acesso-em-16102026).
+- [ ] Obter autorização ONR e homologar endereço/ponto/área, páginas e identidade registral;
+  sem essa saída D1 não libera a implementação operacional.
+
+Log 16/10/2026 — PDF específico do mapa exige autorização para integração comercial e
+automação; quatro schemas D0 reanalisados localmente. R$0, sem envio de solicitação,
+solver, emissão, liberação da fonte ou alteração dos serviços cartoriais existentes.
+
 ## Mapa por localização — desenho revisado em 16/10/2026
 
 - [x] Inventário completo da configuração ONR e [desenho/matriz de paridade](../../produtos/busca-matricula-localizacao.md),

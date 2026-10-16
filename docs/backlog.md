@@ -9,7 +9,7 @@ tags: [backlog]
 
 - [x] 2026-10-16 — [Titularidade pelo telefone](produtos/investigacao/README.md#titularidade-a-partir-do-telefone--16102026): atalho no quadro/pastas e resultado investigativo; comprovante com números formatados e lista integral validada no PDF.
 
-- [ ] 2026-10-16 — [Matrícula por localização](produtos/busca-matricula-localizacao.md): inventário completo do mapa ONR, paridade/arquitetura e protótipo para revisão Astra; implementar somente após o desenho e homologação do acesso, sem nova fonte liberada nesta etapa.
+- [ ] 2026-10-16 — [Matrícula por localização](produtos/busca-matricula-localizacao.md): D0 revisada pelo Astra; D1 parcial/restrita pelos termos específicos ONR, aguardando autorização escrita para automação/integração comercial; solicitação pronta e não enviada, sem nova fonte liberada.
 
 - [x] 2026-10-16 — [Área de API isolada](plataforma/api/area-isolada.md): publicada em api.oficialdata.com.br com login único, menu próprio, mesmo saldo/cota; header desktop com Espaço API e mobile pelo menu lateral, 54 testes direcionados aprovados; sem webhook, consulta paga ou aviso ao José.
 - [x] 2026-10-16 — [API: acesso só por liberação manual](plataforma/api/README.md#log): sem plano nem depósito mínimo; cota do plano vale pela API (R$ 0), Gratuito R$ 0,30. Próximo: brainstorm da plataforma de API isolada.
