@@ -1,8 +1,11 @@
 {{--
-    Um segredo que aparece UMA vez: token de API, segredo do webhook.
+    Um segredo que JÁ ESTÁ na página: hoje, o segredo do webhook recém-gerado (flash).
 
-    Nasce MASCARADO e o dono revela no olho, como campo de senha. O motivo não é o dump do banco
-    (ali só existe o SHA-256) — é a tela: esta página é aberta com gente olhando, em
+    ⚠️ O token da API e o segredo do webhook já existentes NÃO usam este componente desde
+    2026-10-15: lá o texto nem vem no HTML, é pedido sob senha (`apis/partials/campo-revelavel`,
+    docs/plataforma/api/tela-tokens.md).
+
+    Nasce MASCARADO e o dono revela no olho, como campo de senha. O motivo é a tela: ela é aberta com gente olhando, em
     compartilhamento de tela e em gravação de suporte, e o segredo ficava em texto claro dentro do
     quadro sem ninguém ter pedido. Copiar não exige revelar: o botão lê o `data-segredo-valor`,
     então o caminho normal é copiar e colar sem que o segredo chegue a ser desenhado.

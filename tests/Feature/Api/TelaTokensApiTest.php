@@ -50,12 +50,72 @@ it('lista o token mascarado, nunca o inteiro', function () {
         'nome' => 'ERP',
         'escopos' => ['consultas:pesquisa-previa-bens'],
     ]);
+    $texto = session('api_token_novo')['texto'];
 
     $token = ApiToken::firstOrFail();
 
+    // A primeira tela depois de emitir ainda traz o flash; a lista é conferida na seguinte.
+    $this->actingAs($owner)->get('/app/apis/tokens');
+
     $this->actingAs($owner)->get('/app/apis/tokens')
         ->assertOk()
-        ->assertSee($token->mascarado());
+        ->assertSee($token->prefixo)
+        ->assertSee($token->ultimos4)
+        ->assertDontSee($texto);
+});
+
+/*
+|--------------------------------------------------------------------------
+| Ver de novo (2026-10-15) — docs/plataforma/api/tela-tokens.md
+|--------------------------------------------------------------------------
+|
+| O texto só chega por POST com senha. No HTML ele aparece uma única vez: no modal de emissão.
+*/
+
+it('o texto do token só vem no HTML no flash da emissão', function () {
+    [$owner] = donoDaConta();
+
+    $this->actingAs($owner)->post('/app/apis/tokens', [
+        'nome' => 'ERP',
+        'escopos' => ['consultas:pesquisa-previa-bens'],
+    ]);
+    $texto = session('api_token_novo')['texto'];
+
+    $this->actingAs($owner)->get('/app/apis/tokens')
+        ->assertOk()
+        ->assertSee('id="modal-token-criado"', false)
+        ->assertSee($texto);
+
+    $html = $this->actingAs($owner)->get('/app/apis/tokens')->assertOk()->getContent();
+
+    expect($html)->not->toContain($texto)
+        ->and($html)->not->toContain('id="modal-token-criado"')
+        ->and($html)->toContain(route('app.apis.tokens.revelar', ApiToken::firstOrFail()->id));
+});
+
+it('avisa que token antigo, só com hash, não pode ser mostrado', function () {
+    [$owner] = donoDaConta();
+
+    $this->actingAs($owner)->post('/app/apis/tokens', [
+        'nome' => 'Antigo',
+        'escopos' => ['consultas:pesquisa-previa-bens'],
+    ]);
+    ApiToken::query()->update(['token_cifrado' => null]);
+
+    $this->actingAs($owner)->get('/app/apis/tokens')
+        ->assertOk()
+        ->assertSee('guardamos só o hash', false);
+});
+
+it('reabre o modal de novo token quando a emissão volta com erro', function () {
+    [$owner] = donoDaConta();
+
+    $this->actingAs($owner)->from('/app/apis/tokens')->post('/app/apis/tokens', ['nome' => '', 'escopos' => []]);
+
+    $this->actingAs($owner)->get('/app/apis/tokens')
+        ->assertOk()
+        ->assertSee('id="modal-novo-token" data-trava-scroll', false)
+        ->assertSee('data-tk-abrir="1"', false);
 });
 
 it('recusa colaborador que não é dono, na leitura e na emissão', function () {
