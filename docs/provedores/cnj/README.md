@@ -101,3 +101,26 @@ Prova gratuita direta às13:44:46 UTC de16/10: POST em `api_publica_tjsp/_search
 Validação16/10/2026: oito casos falharam antes da correção (resultado ausente ou relação parcial indevidos); após corrigir,90 testes/333 asserções em seis arquivos passaram, incluindo recuperação e regressão do observador; Pint em quatro arquivos aprovado. Tudo simulado nos testes, sem envio externo. Não há login humano ou OAuth: APIKey estática, rotação manual. O retorno retentável alimenta o observador existente quando a chamada passa pelo resolver; não foi criado outro sistema nem alterado gate, oferta, preço ou fonte comercial. Canário periódico de credencial ainda pendente; validação direta isolada não comprova agendamento nem entrega de alerta.
 
 Log16/10/2026: testes reproduziram falso negativo em resposta parcial/objeto; guardas corrigidas. Renovação PDPJ e integração comercial permanecem pendentes.
+
+
+## Canário DataJud por índice — 16/10/2026
+
+- [x] 58 alvos independentes derivados de `TribunalCnj::siglas()`, o mesmo mapa utilizado pelo provider para transformar segmento CNJ em índice. Não é nova promessa de cobertura: o canário detecta falha de cada índice esperado, inclusive endpoint não acessível. POST `_search` com `size=0/query.match_none={}`, sem CNJ, pessoa ou resultado processual. Exige lista real vazia, total0/eq, `timed_out=false`, shards falhos0 e nenhum `error`. Timeout segue a configuração do provider, limitado a5–45s, com leitura de stream limitada; não busca chave nova automaticamente. Sucesso de TJAP/TJMT não encerra incidente TJSP ou outro índice.
+
+Mesmo `rpa:canario-publico`/`JuntasSessaoVigia`, sem monitor paralelo. Intervalo saudável6h, falha elegível ao reteste10min; comando */10 com trava8min. Ciclo tem orçamento5min e prioriza leituras mais antigas: uma rodada pode adiar alvos quando a origem está lenta, com contagem `adiados` no log; a próxima rodada dá vez aos não medidos. Sinais são gravados imediatamente por alvo, e avisos do ciclo agrupados por motivo ao final. O vigia periódico continua detectando silêncio/falha se o comando for interrompido. Silêncio6h20min, falha técnica sem aprovação20min, lembrete6h e recuperação próprios, mesmos destinatários/e-mail/Telegram; não há teste externo de mensagem.
+
+APIKey usada apenas no header sobre HTTPS, sem seguir redirects; ausente ou URL sem TLS é configuração inválida. Nenhuma chave, cookie, conteúdo da resposta ou documento entra nos logs, espelho ou catálogo. Não há sessão humana/OAuth nem manutenção de login; rotação continua manual, aviso pede conferir credencial e não VNC. HTTP401 (também403 no DataJud, conforme seu provider) é recusa de autenticação;403/429 CGU continuam bloqueio/limite sem presumir chave expirada. Timeout/rede não são ausência de dados. Não altera preço, gate, oferta, fonte comercial ou breaker.
+
+Leitura atual16/10: recon sem processo encontrou índices TJAP/TJMT HTTP200 e timeouts em vários outros. TJSP medido pelo canário às14:17:22 UTC: ERRO_REDE/HTTP0 em30,37s. Diagnóstico de transporte às14:15 confirmou DNS/TCP/TLS concluídos, sem primeiro byte em30s (cURL28); não comprova revogação de chave nem causa remota específica. Prova200 TJSP às13:44 é histórica e não deve ocultar a falha atual.
+
+81 testes/449 asserções aprovados (canário, vigia e regressão GeoSampa); Pint em cinco arquivos aprovado. Ensaios cobrem APIKey/header/TLS, POST sem processo, métodos do catálogo, schema por endpoint, timeout/falha parcial, isolamento, limite de ciclo, retomada dos adiados, agrupamento/deduplicação e recuperação, com HTTP/notificações simulados. Evidências sanitizadas: `assets-privados/saude-canarios-apis-20261016/`.
+
+Log16/10/2026: canários DataJud independentes por índice no vigia existente; falha real atual preservada como comunicação. Renovação PDPJ/conector comercial continuam pendentes.
+
+Complemento de prova pelo comando real16/10: TJAP retornou ERRO_REDE/HTTP0 às14:18:33 UTC (30,37s), apesar de200 no recon anterior; TJMT VIVO/HTTP200 às14:19:03 UTC (29,69s). Não é recuperação global do DataJud. Os sinais por índice preservam a oscilação sem classificar como chave revogada ou processo ausente.
+
+Recon concluído14:22 UTC:58 índices esperados,6 HTTP200 (TJAP/TJMT/TRT15/TRT22/TRT23/TRT24) e52 timeouts sob limite de12s. Não equivale a52 quedas comprovadas: essa janela é menor que o timeout normal30s do canário/provider. O canário real já comprovou TJSP/TJAP ERRO_REDE em30s e TJMT aprovado em29,69s. Nenhum outro índice foi promovido a saudável por associação.
+
+Execução automática comprovada16/10: ciclo iniciado14:20:29 UTC e concluído14:25:49 UTC,16 medições/39 adiadas entre os55 índices elegíveis; os três medidos manualmente ainda estavam dentro do próprio intervalo. Log `catalogo=87/houve_falha=true`; não se declarou sucesso global. Orçamento5min impede iniciar outra medição após o prazo, mas a requisição em curso termina no próprio timeout: duração real5min20s, inferior à trava8min. No mesmo ciclo, TJPE/TJPI aprovaram em18,93s/27,99s, enquanto outros índices falharam em30s. Adiados conservam leitura antiga e prioridade na próxima rodada; não são aprovações.
+
+Resposta DataJud que declara `timed_out=true` ou shards falhos é ERRO_REDE (falha da busca), não mudança de schema ou processo ausente. Schema/contagem desconhecidos continuam CONTRATO_ALTERADO.

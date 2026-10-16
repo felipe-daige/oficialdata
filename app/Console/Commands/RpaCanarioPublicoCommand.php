@@ -13,7 +13,7 @@ class RpaCanarioPublicoCommand extends Command
 {
     protected $signature = 'rpa:canario-publico {--alvo=*} {--listar} {--forcar} {--sem-aviso} {--json}';
 
-    protected $description = 'Confere entradas/schemas públicos por GET sem alvo, solver, emissão ou alteração de gates';
+    protected $description = 'Confere dados públicos/credenciais sem alvo, solver, emissão ou alteração de gates';
 
     public function handle(CanariosHttpPublicos $canario, JuntasSessaoVigia $vigia, FonteRegistry $registry): int
     {
@@ -28,13 +28,14 @@ class RpaCanarioPublicoCommand extends Command
         $pior = self::SUCCESS;
         $inscrever = [];
         $medir = [];
+        $prioridades = [];
         foreach ($catalogo as $id => $spec) {
             if ($pedidos !== [] && ! in_array($id, $pedidos, true)) {
                 continue;
             }
             $fontes = $fontesPorAlvo[$id];
             if ($this->option('listar')) {
-                $this->line(json_encode(['alvo' => $id, 'rotulo' => $spec['rotulo'], 'fontes' => $fontes, 'metodo' => 'GET',
+                $this->line(json_encode(['alvo' => $id, 'rotulo' => $spec['rotulo'], 'fontes' => $fontes, 'metodo' => $spec['metodo'] ?? 'GET',
                     'intervalo_minutos' => CanariosHttpPublicos::INTERVALO_MINUTOS], JSON_UNESCAPED_UNICODE));
 
                 continue;
@@ -52,22 +53,33 @@ class RpaCanarioPublicoCommand extends Command
                 $inscrever[$id] = ['estado' => 'INICIANDO'];
             }
             $medir[$id] = [$spec, $fontes];
+            $prioridades[$id] = is_array($ultimo) ? (strtotime($ultimo['em'] ?? '') ?: 0) : 0;
         }
         if ($this->option('listar')) {
             return self::SUCCESS;
         }
         $avisar = ! $this->option('sem-aviso');
         if ($inscrever !== []) {
-            $vigia->registrar($inscrever, $avisar);
+            $vigia->registrar($inscrever, false);
         }
-        foreach ($medir as $id => [$spec, $fontes]) {
+        // Origens lentas não podem ultrapassar a trava nem deixar os últimos alvos sem vez.
+        // Os ainda não medidos conservam sua data antiga e passam à frente na próxima rodada.
+        asort($prioridades, SORT_NUMERIC);
+        $fim = now()->timestamp + 300;
+        $medidos = 0;
+        foreach ($prioridades as $id => $_) {
+            if (now()->timestamp >= $fim) {
+                break;
+            }
+            [$spec, $fontes] = $medir[$id];
             $inicio = microtime(true);
             try {
                 $resultado = $canario->medir($spec);
             } catch (\Throwable) {
                 $resultado = ['estado' => 'INDEFINIDO', 'http' => 0];
             }
-            $vigia->registrar([$id => ['estado' => $resultado['estado']]], $avisar);
+            $vigia->registrar([$id => ['estado' => $resultado['estado']]], false);
+            $medidos++;
             $linha = ['alvo' => $id, 'fontes' => $fontes, 'estado' => $resultado['estado'], 'http' => $resultado['http'],
                 'segundos' => round(microtime(true) - $inicio, 2), 'em' => now()->toIso8601String()];
             Log::info('Canário HTTP público medido', $linha);
@@ -78,7 +90,14 @@ class RpaCanarioPublicoCommand extends Command
             }
         }
 
-        Log::info('Canários HTTP públicos: ciclo concluído', ['medidos' => count($medir), 'catalogo' => count($catalogo), 'houve_falha' => $pior !== self::SUCCESS]);
+        // Sinal imediato por alvo; avisos agrupados por motivo ao final do ciclo. O vigia
+        // periódico continua lendo os sinais se este processo for interrompido no meio.
+        if ($avisar) {
+            $vigia->verificar();
+        }
+
+        Log::info('Canários HTTP públicos: ciclo concluído', ['medidos' => $medidos, 'adiados' => count($medir) - $medidos,
+            'catalogo' => count($catalogo), 'houve_falha' => $pior !== self::SUCCESS]);
 
         return $pior;
     }

@@ -20,6 +20,9 @@ beforeEach(function () {
     Http::preventStrayRequests();
     config(['rpa.canario.ativo' => true, 'consultas.certificado_a1.caminho' => '', 'consultas.certificado_a1.senha' => '',
         'consultas.spu_dados_imoveis_provider' => 'spu_cadastro',
+        'consultas.ceis_provider' => 'portal_transparencia', 'consultas.cnep_provider' => 'portal_transparencia',
+        'consultas.cepim_provider' => 'portal_transparencia', 'consultas.leniencia_provider' => 'portal_transparencia',
+        'consultas.ceaf_provider' => 'portal_transparencia',
         'rpa.vigilancia.raiz_app' => Storage::disk('local')->path('raiz-app')]);
 });
 
@@ -93,7 +96,7 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
             $fontes[$f->chave()] = true;
         }
     }
-    expect(count($fontes))->toBe(12);
+    expect(count($fontes))->toBe(18);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -200,4 +203,95 @@ it('duas camadas do mesmo provider mantêm incidentes independentes', function (
     $vigia = app(JuntasSessaoVigia::class);
     $vigia->registrar([$ids[0] => ['estado' => 'CONTRATO_ALTERADO'], $ids[1] => ['estado' => 'VIVO']], false);
     expect($vigia->verificar(false))->toHaveKey($ids[0], 'contrato_publico')->not->toHaveKey($ids[1]);
+});
+
+it('CGU confere schema de cada endpoint sem consultar documento', function (string $fonte) {
+    $spec = CanariosHttpPublicos::catalogo()['http_cgu_'.$fonte];
+    $corpo = file_get_contents(base_path('tests/Fixtures/Consultas/portal-transparencia/'.$fonte.'-positivo.json'));
+    expect(CanariosHttpPublicos::interpretar($spec, 200, $corpo)['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, '{}')['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, '[]')['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, '[{"erro":"contrato"}]')['estado'])->toBe('CONTRATO_ALTERADO');
+})->with(['ceis', 'cnep', 'cepim', 'leniencia', 'ceaf']);
+
+it('DataJud aprova somente match_none íntegro e separa auth de indisponibilidade', function () {
+    $spec = CanariosHttpPublicos::catalogo()['http_datajud_tjsp'];
+    $bom = ['timed_out' => false, '_shards' => ['failed' => 0], 'hits' => ['hits' => [], 'total' => ['value' => 0, 'relation' => 'eq']]];
+    expect(CanariosHttpPublicos::interpretar($spec, 200, json_encode($bom))['estado'])->toBe('VIVO');
+    foreach ([['timed_out' => true], ['_shards' => ['failed' => 1]]] as $mudanca) {
+        expect(CanariosHttpPublicos::interpretar($spec, 200, json_encode(array_replace_recursive($bom, $mudanca)))['estado'])->toBe('ERRO_REDE');
+    }
+    foreach ([['error' => 'recusado'],
+        ['hits' => ['total' => ['relation' => 'gte']]], ['hits' => ['total' => ['value' => 1]]]] as $mudanca) {
+        expect(CanariosHttpPublicos::interpretar($spec, 200, json_encode(array_replace_recursive($bom, $mudanca)))['estado'])->toBe('CONTRATO_ALTERADO');
+    }
+    expect(CanariosHttpPublicos::interpretar($spec, 403, '')['estado'])->toBe('AUTENTICACAO_RECUSADA')
+        ->and(CanariosHttpPublicos::interpretar(CanariosHttpPublicos::catalogo()['http_cgu_ceis'], 403, '')['estado'])->toBe('BLOQUEADO');
+});
+
+it('DataJud usa APIKey só no header e POST sem processo em cada índice', function () {
+    config(['consultas.providers.datajud.api_key' => 'segredo-simulado', 'consultas.providers.datajud.base_url' => 'https://datajud.example']);
+    Http::fake(['*' => Http::response(['timed_out' => false, '_shards' => ['failed' => 0], 'hits' => ['hits' => [], 'total' => ['value' => 0, 'relation' => 'eq']]])]);
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_datajud_tjsp'])['estado'])->toBe('VIVO');
+    Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/api_publica_tjsp/_search')
+        && $r->hasHeader('Authorization', 'APIKey segredo-simulado')
+        && json_decode($r->body(), true) === ['size' => 0, 'query' => ['match_none' => []]]
+        && ! str_contains($r->url().$r->body(), 'segredo-simulado') && str_contains($r->body(), '"match_none":{}'));
+    Http::assertSentCount(1);
+});
+
+it('CGU envia apenas pagina=1, sem filtros pessoais ou persistência do corpo', function () {
+    config(['consultas.providers.portal_transparencia.api_key' => 'segredo-simulado', 'consultas.providers.portal_transparencia.base_url' => 'https://cgu.example']);
+    Http::fake(['*' => Http::response(file_get_contents(base_path('tests/Fixtures/Consultas/portal-transparencia/ceis-positivo.json')))]);
+    $this->artisan('rpa:canario-publico --alvo=http_cgu_ceis --sem-aviso --json')->assertSuccessful();
+    Http::assertSent(fn ($r) => $r->method() === 'GET' && $r->data() === ['pagina' => 1]
+        && $r->hasHeader('chave-api-dados', 'segredo-simulado') && ! str_contains($r->url(), 'segredo-simulado'));
+    $espelho = Storage::disk('local')->get('rpa/canarios-publicos/status.json');
+    expect($espelho)->not->toContain('segredo-simulado', 'pessoa', 'cnpjFormatado', 'corpo');
+    Notification::assertNothingSent();
+});
+
+it('credencial ausente ou HTTP sem TLS não sai à rede', function () {
+    foreach (['http_cgu_ceis', 'http_datajud_tjsp'] as $id) {
+        $spec = CanariosHttpPublicos::catalogo()[$id];
+        config(['consultas.providers.'.$spec['provider'].'.api_key' => '']);
+        expect(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('CONFIGURACAO_INVALIDA');
+        config(['consultas.providers.'.$spec['provider'].'.api_key' => 'segredo', $spec['config'] => 'http://origem.example']);
+        expect(app(CanariosHttpPublicos::class)->medir($spec)['estado'])->toBe('CONFIGURACAO_INVALIDA');
+    }
+    Http::assertNothingSent();
+});
+
+it('DataJud não usa sucesso de um índice para encerrar falha de outro', function () {
+    $vigia = app(JuntasSessaoVigia::class);
+    $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'AUTENTICACAO_RECUSADA'], 'http_datajud_tjmg' => ['estado' => 'VIVO']], false);
+    expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'autenticacao_publica')->not->toHaveKey('http_datajud_tjmg');
+    expect(count(array_filter(CanariosHttpPublicos::catalogo(), fn ($s) => $s['tipo'] === 'datajud')))->toBe(58);
+});
+
+it('ciclo com origem lenta adia os demais e dá vez ao mais antigo na próxima rodada', function () {
+    $mock = Mockery::mock(CanariosHttpPublicos::class);
+    $mock->shouldReceive('medir')->once()->with(Mockery::on(fn ($s) => $s['provider'] === 'siam'))->andReturnUsing(function () {
+        $this->travel(301)->seconds();
+
+        return ['estado' => 'VIVO', 'http' => 200];
+    });
+    $mock->shouldReceive('medir')->once()->with(Mockery::on(fn ($s) => $s['provider'] === 'spu_cadastro'))->andReturn(['estado' => 'VIVO', 'http' => 200]);
+    app()->instance(CanariosHttpPublicos::class, $mock);
+    $this->artisan('rpa:canario-publico --alvo=http_siam --alvo=http_spu --sem-aviso')->assertSuccessful();
+    expect(Cache::get('rpa:juntas:estado:http_spu')['estado'])->toBe('INICIANDO');
+    $this->travel(10)->minutes();
+    $this->artisan('rpa:canario-publico --alvo=http_siam --alvo=http_spu --sem-aviso')->assertSuccessful();
+    expect(Cache::get('rpa:juntas:estado:http_spu')['estado'])->toBe('VIVO');
+});
+
+it('recusa compartilhada de credencial agrupa o aviso e mantém incidentes separados', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $mock = Mockery::mock(CanariosHttpPublicos::class);
+    $mock->shouldReceive('medir')->twice()->andReturn(['estado' => 'AUTENTICACAO_RECUSADA', 'http' => 401]);
+    app()->instance(CanariosHttpPublicos::class, $mock);
+    $this->artisan('rpa:canario-publico --alvo=http_datajud_tjsp --alvo=http_datajud_tjmg')->assertFailed();
+    Notification::assertSentToTimes($admin, JuntaSessaoCaiuAdmin::class, 1);
+    expect(Cache::has('rpa:juntas:incidente:http_datajud_tjsp'))->toBeTrue()
+        ->and(Cache::has('rpa:juntas:incidente:http_datajud_tjmg'))->toBeTrue();
 });

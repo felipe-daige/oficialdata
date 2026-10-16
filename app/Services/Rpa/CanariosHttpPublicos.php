@@ -3,10 +3,12 @@
 namespace App\Services\Rpa;
 
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 use App\Services\Consultas\Providers\GeoSampaProvider;
+use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Support\Facades\Http;
 
-/** GET sem alvo/solver/emissão. Resultado alimenta o vigia compartilhado, nunca gates comerciais. */
+/** Dados públicos sem alvo/solver/emissão. Usa o vigia compartilhado, nunca gates comerciais. */
 class CanariosHttpPublicos
 {
     public const INTERVALO_MINUTOS = 360;
@@ -50,6 +52,26 @@ class CanariosHttpPublicos
             ];
         }
 
+        foreach (EndpointCgu::cases() as $endpoint) {
+            $campos = match ($endpoint->familia()) {
+                'ceis_cnep' => ['pessoa.cpfFormatado' => 'string', 'pessoa.cnpjFormatado' => 'string',
+                    'tipoSancao.descricaoPortal' => 'string', 'orgaoSancionador.nome' => 'string'],
+                'cepim' => ['pessoaJuridica.cnpjFormatado' => 'string', 'motivo' => 'string', 'convenio.codigo' => 'string'],
+                'ceaf' => ['pessoa.cpfFormatado' => 'string', 'punicao.nomePunido' => 'string', 'tipoPunicao.descricao' => 'string'],
+                'leniencia' => ['orgaoResponsavel' => 'string', 'situacaoAcordo' => 'string', 'sancoes' => 'array'],
+            };
+            $alvos['http_cgu_'.$endpoint->chaveFonte()] = ['rotulo' => 'CGU · '.$endpoint->chaveFonte(),
+                'provider' => 'portal_transparencia', 'slugs' => [$endpoint->value],
+                'config' => 'consultas.providers.portal_transparencia.base_url', 'caminho' => '/'.$endpoint->path(),
+                'tipo' => 'cgu', 'campos_tipados' => $campos];
+        }
+        foreach (TribunalCnj::siglas() as $sigla) {
+            $alias = strtolower($sigla);
+            $alvos['http_datajud_'.$alias] = ['rotulo' => 'DataJud · '.$sigla,
+                'provider' => 'datajud', 'config' => 'consultas.providers.datajud.base_url',
+                'caminho' => '/api_publica_'.$alias.'/_search', 'tipo' => 'datajud', 'metodo' => 'POST'];
+        }
+
         return $alvos;
     }
 
@@ -75,17 +97,35 @@ class CanariosHttpPublicos
         $query = $spec['tipo'] === 'wfs' ? [
             'service' => 'WFS', 'version' => '2.0.0', 'request' => 'DescribeFeatureType',
             'typeName' => $spec['camada'], 'outputFormat' => 'application/json',
-        ] : [];
+        ] : ($spec['tipo'] === 'cgu' ? ['pagina' => 1] : []);
+        $credencial = in_array($spec['tipo'], ['cgu', 'datajud'], true);
+        $chave = $credencial ? trim((string) config('consultas.providers.'.$spec['provider'].'.api_key')) : '';
+        if ($credencial && ($chave === '' || parse_url($base, PHP_URL_SCHEME) !== 'https')) {
+            return ['estado' => 'CONFIGURACAO_INVALIDA', 'http' => 0];
+        }
         try {
-            $resposta = Http::connectTimeout(5)->timeout(15)->withUserAgent('Mozilla/5.0')
-                ->withOptions(['allow_redirects' => false, 'stream' => true])
-                ->get($base.($spec['caminho'] ?? ''), $query);
+            $timeout = $spec['tipo'] === 'datajud'
+                ? min(45, max(5, (int) config('consultas.providers.datajud.timeout', 30))) : 15;
+            $fim = microtime(true) + $timeout;
+            $http = Http::connectTimeout(5)->timeout($timeout)->withUserAgent('Mozilla/5.0')
+                ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => 5]);
+            if ($credencial) {
+                $http = $http->acceptJson()->withHeaders($spec['tipo'] === 'datajud'
+                    ? ['Authorization' => 'APIKey '.$chave] : ['chave-api-dados' => $chave]);
+            }
+            $url = $base.($spec['caminho'] ?? '');
+            $resposta = $spec['tipo'] === 'datajud'
+                ? $http->post($url, ['size' => 0, 'query' => ['match_none' => (object) []]])
+                : $http->get($url, $query);
             $stream = $resposta->toPsrResponse()->getBody();
             if ($stream->isSeekable()) {
                 $stream->rewind();
             }
             $corpo = '';
             while (! $stream->eof() && strlen($corpo) <= 262144) {
+                if (microtime(true) > $fim) {
+                    return ['estado' => 'ERRO_REDE', 'http' => $resposta->status()];
+                }
                 $trecho = $stream->read(min(16384, 262145 - strlen($corpo)));
                 if ($trecho === '') {
                     break;
@@ -104,7 +144,7 @@ class CanariosHttpPublicos
     public static function interpretar(array $spec, int $http, string $corpo): array
     {
         $base = ['http' => $http];
-        if ($http === 401) {
+        if ($http === 401 || ($spec['tipo'] === 'datajud' && $http === 403)) {
             return $base + ['estado' => 'AUTENTICACAO_RECUSADA'];
         }
         if (in_array($http, [202, 403, 429], true)) {
@@ -115,6 +155,38 @@ class CanariosHttpPublicos
         }
         if (strlen($corpo) > 262144 || trim($corpo) === '') {
             return $base + ['estado' => 'CONTRATO_ALTERADO'];
+        }
+        if ($spec['tipo'] === 'datajud') {
+            $dados = json_decode($corpo);
+            if (($dados->timed_out ?? null) === true
+                || (is_int($dados->_shards->failed ?? null) && $dados->_shards->failed > 0)) {
+                return $base + ['estado' => 'ERRO_REDE']; // falha declarada da busca, não mudança de schema
+            }
+            $aprovado = $dados instanceof \stdClass && ! property_exists($dados, 'error')
+                && ($dados->timed_out ?? null) === false && ($dados->_shards->failed ?? null) === 0
+                && ($dados->hits->hits ?? null) === [] && ($dados->hits->total->value ?? null) === 0
+                && ($dados->hits->total->relation ?? null) === 'eq';
+
+            return $base + ['estado' => $aprovado ? 'VIVO' : 'CONTRATO_ALTERADO'];
+        }
+        if ($spec['tipo'] === 'cgu') {
+            $dados = json_decode($corpo);
+            // Sem filtro: [] global não prova o schema de uma base conhecida como não vazia.
+            if (! is_array($dados) || $dados === []) {
+                return $base + ['estado' => 'CONTRATO_ALTERADO'];
+            }
+            foreach ($dados as $item) {
+                if (! ($item instanceof \stdClass)) {
+                    return $base + ['estado' => 'CONTRATO_ALTERADO'];
+                }
+                foreach ($spec['campos_tipados'] as $campo => $tipo) {
+                    if (get_debug_type(data_get($item, $campo)) !== $tipo) {
+                        return $base + ['estado' => 'CONTRATO_ALTERADO'];
+                    }
+                }
+            }
+
+            return $base + ['estado' => 'VIVO'];
         }
         if ($spec['tipo'] === 'wfs') {
             $dados = json_decode($corpo, true);

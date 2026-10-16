@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-03
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, portal-transparencia, cgu, catalogo, slugs]
 ---
@@ -22,9 +22,7 @@ Sanções e impedimentos publicados pela CGU, por CPF/CNPJ:
 | `portal-transparencia/cepim` | `/cepim` | Entidades Privadas Sem Fins Lucrativos Impedidas | PJ |
 | `portal-transparencia/leniencia` | `/acordos-leniencia` | Acordos de leniência firmados com a CGU | PJ |
 
-⚠️ **CEAF (`portal-transparencia/ceaf`) fica FORA deste provider** — segue na revenda InfoSimples
-(`CeafFonte`). É PF-only, de menor volume e valor comercial; a mesma API oficial cobre depois sem
-retrabalho. Fora de escopo desta entrega (spec §13).
+**Fotografia histórica03/09:** CEAF ficou fora da primeira onda. Em16/10/2026, `EndpointCgu::CEAF` e o provider nativo existem; seleção segue `consultas.ceaf_provider`, sem mudança comercial por esta auditoria. Endpoint `/ceaf`, filtro `cpfSancionado`, PF-only, shape próprio. Os cinco endpoints agora têm canários independentes; [contrato e limites](portal-transparencia.md#canários-de-credencial-e-contrato-por-endpoint--16102026).
 
 ## Precificação
 

@@ -39,8 +39,8 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
     {
         return match ($this->motivo) {
             'contrato_publico' => 'Uma entrada ou camada pública respondeu fora do contrato esperado. Confira campos, schema e endpoint; isto não comprova ausência de dados nem falha da consulta completa.',
-            'autenticacao_publica' => 'A entrada que era pública respondeu HTTP 401. Confira mudança de autenticação ou configuração; nenhum login foi tentado.',
-            'configuracao_publica' => 'O canário público está sem URL válida configurada. Confira a mesma configuração usada pelo provider; não é uma resposta da origem.',
+            'autenticacao_publica' => 'A origem de dados públicos recusou autenticação (401, ou 403 da API DataJud). Confira a APIKey ou mudança de acesso. Não é resultado negativo; nenhum login humano foi tentado.',
+            'configuracao_publica' => 'O canário de dados públicos está sem URL válida ou credencial de serviço configurada. Confira a mesma configuração usada pelo provider; não é uma resposta da origem.',
             'silencio_canario' => 'O canário público inscrito ultrapassou seu intervalo de 6h mais 20min sem relato. Confira scheduler, trava e logs; silêncio não prova queda da origem.',
             'falha_publica' => 'As verificações públicas estão sem aprovação há pelo menos 20min: rede, bloqueio ou resposta não reconhecida. Confira a saída e os logs; não é lista vazia nem sessão expirada.',
             'silencio' => 'Estes alvos ultrapassaram o prazo de relato: navegador 20 minutos, sessões eproc 35 minutos e ONR 80 minutos. Confira o processo de manutenção, o container e a conexão CDP; silêncio não prova sessão expirada.',
@@ -65,7 +65,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
         }
 
         if (array_filter($this->juntas, fn ($alvo) => str_starts_with($alvo, 'http_')) !== []) {
-            return 'Confira os registros de rpa:canario-publico e o contrato do órgão. A sonda faz somente GET sem alvo, solver ou emissão; não exige manutenção de sessão. Preserve os recursos existentes. O monitor não altera preço, oferta ou gates.';
+            return 'Confira os registros de rpa:canario-publico e o contrato do órgão. Sondas GET sem alvo; DataJud usa POST size=0/match_none, sem processo. Não há solver, emissão ou login humano. APIKey recusada exige conferir rotação/configuração, sem divulgar o segredo. Preserve os recursos existentes. O monitor não altera preço, oferta ou gates.';
         }
 
         if ($this->motivo === 'processo_parado') {

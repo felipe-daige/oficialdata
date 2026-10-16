@@ -115,6 +115,12 @@ class TribunalCnj
         return self::MAPA[$segmento][0] ?? $segmento;
     }
 
+    /** Siglas do mesmo mapa usado para resolver o índice DataJud de um número. */
+    public static function siglas(): array
+    {
+        return array_values(array_unique(array_column(self::MAPA, 0)));
+    }
+
     /** Jurisdição do tribunal, ou rótulo neutro quando não catalogado. */
     public static function descricao(string $segmento): string
     {
