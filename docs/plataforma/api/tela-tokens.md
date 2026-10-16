@@ -7,6 +7,11 @@ tags: [api, tokens, seguranca, tela, design]
 
 # Tela de tokens da API — ver o token de novo
 
+> **16/10/2026 — Webhook Em breve:** desativado por decisão do usuário, inclusive nos testes.
+> A tela não oferece endereço, formulário ou segredo; gestão retorna `503`, despacho e envio
+> bloqueados por `WebhookApiService::ativo()` / `api.webhook.ativo = false`. O acompanhamento
+> permanece pelo protocolo. As referências ao webhook abaixo registram a implementação dormente.
+
 > Especificação do redesenho de `/app/apis/tokens`. Decisão do Felipe em 2026-10-15: **o dono
 > pode ver e copiar o token de novo**, confirmando a senha (opção A). Mockups aprovados no canvas
 > "Tokens da API — redesenho" (claro, escuro, celular, confirmar senha, novo token, token criado).
@@ -180,7 +185,11 @@ Ordem de cima para baixo, igual aos mockups:
 - Os 2 tokens existentes aparecem como não-reveláveis, com o caminho para substituir.
 - Suíte da API verde; Pint limpo; tela conferida em claro/escuro × desktop/celular.
 
-## 8. Editar as APIs de um token — 2026-10-16
+## 8. Editar as APIs de um token — 2026-10-16 (SUPERADO no mesmo dia)
+
+> 🧊 Removido horas depois: desde 2026-10-16 todo token nasce com `consultas:todas` e chama toda API
+> aberta (`EscoposApi::todas()`/`permite()`); não há mais escolha nem edição de APIs. Token antigo de
+> escopo único segue aceito para a fonte dele. O texto abaixo é histórico.
 
 Pedido do primeiro integrador ("Vamos integrar no mesmo Token?") e do Felipe, ao abrir a CNDT:
 API nova entra no token que o ERP já usa, sem trocar o segredo.

@@ -113,14 +113,11 @@ class ApiTokenController extends Controller
 
         $dados = $request->validate([
             'nome' => ['required', 'string', 'max:60'],
-            'escopos' => ['required', 'array', 'min:1'],
-            'escopos.*' => ['string', 'max:120'],
             'expira_em' => ['nullable', 'date', 'after:today'],
         ], [
             'expira_em.after' => 'A data de expiração precisa ser futura.',
         ], [
             'nome' => 'nome',
-            'escopos' => 'APIs',
             'expira_em' => 'validade',
         ]);
 
@@ -128,7 +125,7 @@ class ApiTokenController extends Controller
             $contexto->account(),
             $contexto->actor(),
             $dados['nome'],
-            $dados['escopos'],
+            [],
             isset($dados['expira_em']) ? \Illuminate\Support\Carbon::parse($dados['expira_em'])->endOfDay() : null,
         );
 
@@ -216,40 +213,6 @@ class ApiTokenController extends Controller
         $this->tokens->revogar($contexto->account(), $contexto->actor(), $alvo);
 
         return redirect()->route('app.apis.tokens')->with('status', 'Token revogado. Quem usava esta credencial perde o acesso agora.');
-    }
-
-    /**
-     * Troca as APIs de um token existente (2026-10-16), sem trocar o segredo. Erro volta no bag
-     * `escoposToken` com o id do token no flash, para a tela reabrir o modal DELE e não o de
-     * emissão (que lê o bag padrão).
-     */
-    public function escopos(Request $request, int $token)
-    {
-        if ($naoAutenticado = $this->exigeLogin($request)) {
-            return $naoAutenticado;
-        }
-
-        $contexto = app(AccountContext::class);
-        abort_unless($contexto->isOwner(), 403, 'Só o dono da conta altera token de API.');
-        $this->exigeAssinaturaApi($contexto);
-
-        $alvo = ApiToken::find($token);
-        $escopos = array_values(array_filter((array) $request->input('escopos', []), 'is_string'));
-
-        try {
-            if ($alvo === null) {
-                throw \Illuminate\Validation\ValidationException::withMessages(['token' => 'Este token não pertence à sua conta.']);
-            }
-            $alvo = $this->tokens->alterarEscopos($contexto->account(), $contexto->actor(), $alvo, $escopos);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return redirect()->route('app.apis.tokens')
-                ->withErrors($e->errors(), 'escoposToken')
-                ->with('tk_escopos_abrir', $token)
-                ->withInput(['escopos_token' => $escopos]);
-        }
-
-        return redirect()->route('app.apis.tokens')
-            ->with('status', 'APIs do token «'.$alvo->name.'» atualizadas. O token continua o mesmo — nada muda na sua integração além do acesso.');
     }
 
     /**

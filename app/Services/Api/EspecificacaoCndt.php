@@ -39,12 +39,12 @@ class EspecificacaoCndt extends EspecificacaoApiBase
         return 'Certidão Negativa de Débitos Trabalhistas (CNDT) — TST';
     }
 
-    public function estado(): string
-    {
-        return self::BETA;
-    }
-
-    public function integravel(): bool
+    /**
+     * Só admin, para teste interno (Felipe, 2026-10-16): para o cliente é "em breve" — o card fica
+     * na lista das que vão abrir e o endpoint responde 404. Abrir = trocar por `integravel()` true
+     * e `estado()` BETA, mais `route:cache`.
+     */
+    public function somenteAdmin(): bool
     {
         return true;
     }
@@ -129,9 +129,11 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
                 'obrigatorio' => true,
-                'descricao' => '🔴 Cabeçalho HTTP, obrigatório: cada chamada debita saldo. Janela de '
-                    .(int) config('api.idempotencia.janela_horas', 24).' h. Nunca use CPF/CNPJ como chave — '
-                    .'documento pessoal em header fica em log de acesso.',
+                'descricao' => 'Identificador técnico gerado e guardado automaticamente pelo código da integração. '
+                    .'Os exemplos Node.js e PHP/Laravel desta página já enviam este cabeçalho; quem usa o '
+                    .'sistema não precisa criar ou copiar a chave. O mesmo pedido reutiliza o valor por até '
+                    .(int) config('api.idempotencia.janela_horas', 24).' h para evitar outra consulta e cobrança. '
+                    .'Uma nova emissão recebe outro identificador. Nunca use CPF/CNPJ como chave.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ];
@@ -247,13 +249,23 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 ],
             ],
             [
-                'titulo' => 'Cada emissão é uma certidão nova, e a `Idempotency-Key` é obrigatória',
+                'titulo' => 'Proteção automática contra pedido duplicado',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'A CNDT é gratuita no TST, mas cada chamada aqui é cobrada e gera uma certidão com número '
-                        .'próprio. Mande uma `Idempotency-Key` (UUID) por pedido: se a conexão cair, repita o '
-                        .'`POST` com a MESMA chave e os mesmos dados e você recebe o mesmo protocolo, sem nova '
-                        .'cobrança.',
+                    'Quem usa o sistema só pede a certidão. O código da integração cria e guarda um '
+                        .'identificador técnico chamado `Idempotency-Key`. Ele é separado do token de acesso '
+                        .'e não precisa ser digitado nem copiado por uma pessoa.',
+                    'Use os exemplos de backend Node.js ou PHP/Laravel desta página. A função recebe o ID '
+                        .'interno do pedido já existente no ERP e o token do servidor, e cuida da chave '
+                        .'automaticamente. O ID interno também não deve conter CPF/CNPJ.',
+                    'Se a conexão cair, execute a função de novo com o mesmo ID e os mesmos dados. Dentro '
+                        .'de '.(int) config('api.idempotencia.janela_horas', 24).' horas, a API reconhece a '
+                        .'repetição e devolve o mesmo protocolo, sem outra consulta ou cobrança. Os exemplos '
+                        .'guardam o protocolo e passam a acompanhar por GET, que não cobra.',
+                    'Outra emissão usa outro ID interno. Não apague o registro de um pedido para tentar '
+                        .'novamente: perder a chave remove a proteção. Se o prazo acabar sem protocolo '
+                        .'guardado, os exemplos param para conferir o histórico antes de repetir. Uma nova '
+                        .'emissão usa a cota do plano ou o saldo, conforme as condições da conta.',
                     'Quando o TST falha ou o desafio anti-robô não é resolvido no teto de tentativas, a resposta '
                         .'é um `6xx` de falha transitória, o valor volta ao saldo e nada é dito sobre o alvo.',
                 ],

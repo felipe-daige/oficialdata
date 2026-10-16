@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-16 — [Área de API isolada](plataforma/api/README.md#log): mesmo login, menu só de API; rascunho aprovado, falta spec/plano (Codex). Token sem escolha de API e inteiro teor/CNDT só admin já no ar.
 - [x] 2026-10-16 — [API: acesso só por liberação manual](plataforma/api/README.md#log): sem plano nem depósito mínimo; cota do plano vale pela API (R$ 0), Gratuito R$ 0,30. Próximo: brainstorm da plataforma de API isolada.
 - [x] 2026-10-16 — [Nelson: liberação e aviso](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): dispensa de primeiro depósito só para Pesquisa Prévia/Visualização da conta 88, auditoria 109; mensagem 716 entregue com instruções de termos/token/saldo, sem conceder saldo ou fazer consulta paga.
 

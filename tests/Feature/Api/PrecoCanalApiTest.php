@@ -27,7 +27,7 @@ test('tarifa padrão da API é trinta centavos por consulta (Felipe, 2026-10-16)
     $catalogo = app(CatalogoApisProprias::class);
 
     // Só a API com endpoint publica preço; a em preparação segue "a definir" (2026-10-14).
-    foreach (['cndt', 'processos-tjgo'] as $slug) {
+    foreach (['processos-tjgo'] as $slug) { // CNDT: só admin desde 2026-10-16, sem preço publicado
         foreach ($catalogo->porSlug($slug)->precos() as $preco) {
             expect($preco)->toBe(0.30, $slug);
         }

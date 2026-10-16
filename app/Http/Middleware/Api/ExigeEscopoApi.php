@@ -38,7 +38,8 @@ class ExigeEscopoApi
 
         $escopo = $this->escopos->paraSlug($slug);
 
-        if (! $token->can($escopo)) {
+        // `consultas:todas` (todo token desde 2026-10-16) ou o escopo da fonte (token antigo).
+        if (! $this->escopos->permite($token, $slug)) {
             return RespostaApi::erroTransporte(
                 403,
                 'Escopo insuficiente.',

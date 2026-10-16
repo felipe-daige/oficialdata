@@ -366,7 +366,8 @@ it('cobra a escada do plano: a API paga o mesmo preço da tela', function () {
 /** Conta com escopo das três APIs do registro de imóveis. */
 function contaRiDigital(float $saldo = 500.0): array
 {
-    $owner = User::factory()->create(['empresa' => 'Parceiro RI']);
+    // Admin: a certidão de inteiro teor é só de teste interno desde 2026-10-16 (`somenteAdmin`).
+    $owner = User::factory()->create(['empresa' => 'Parceiro RI', 'is_admin' => true]);
     assinarPlanoTeste($owner);
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
     liberarApiTeste($owner);
@@ -434,8 +435,9 @@ it('as duas APIs do RI Digital respondem na rota, com escopo próprio', function
 
 it('o token de uma das APIs do RI Digital não abre a outra', function () {
     [$conta, $owner] = contaRiDigital();
-    $soVisualizacao = app(TokenApiService::class)
-        ->emitir($conta, $owner, 'Só visualização', ['consultas:visualizacao-matricula'])['texto'];
+    // Token ANTIGO, de escopo único: desde 2026-10-16 o emitido vale para todas, mas o de antes
+    // continua preso à fonte dele.
+    $soVisualizacao = $conta->createToken('Só visualização', ['consultas:visualizacao-matricula'])->plainTextToken;
 
     Auth::forgetGuards();
 
@@ -535,9 +537,8 @@ it('o download do documento exige o escopo da fonte daquele protocolo', function
         'consultado_em' => now(),
     ]);
 
-    // Token sem o escopo da certidão: não baixa o documento dela.
-    $outro = app(TokenApiService::class)
-        ->emitir($conta, $owner, 'Só visualização', ['consultas:visualizacao-matricula'])['texto'];
+    // Token antigo, sem o escopo da certidão: não baixa o documento dela.
+    $outro = $conta->createToken('Só visualização', ['consultas:visualizacao-matricula'])->plainTextToken;
 
     Auth::forgetGuards();
     $this->withHeader('Authorization', "Bearer {$outro}")

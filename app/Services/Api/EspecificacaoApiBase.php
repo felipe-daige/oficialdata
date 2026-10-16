@@ -51,6 +51,17 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
         return false;
     }
 
+    /**
+     * API em teste interno (2026-10-16): a rota existe, mas só conta de admin chama. Para todo o
+     * resto ela é "em breve" — `integravel()` fica `false`, então tela, catálogo, documentação,
+     * OpenAPI e preço a tratam como fechada sem saber desta flag. Fora da interface de propósito
+     * (playbook §5.5). Ver `CatalogoApisProprias::abertaPara()`.
+     */
+    public function somenteAdmin(): bool
+    {
+        return false;
+    }
+
     public function metodo(): string
     {
         return 'POST';

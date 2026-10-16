@@ -84,7 +84,8 @@ class ExecutarConsultaController extends Controller
         // 🔴 Card publicado ≠ endpoint no ar. O catálogo é o roteador desta rota genérica, então
         // uma spec registrada só para o marketplace mostrar o card ligaria a COBRANÇA junto. Quem
         // ainda não tem endpoint responde 404 aqui, e o card diz "em construção" lá.
-        if (! $spec->integravel()) {
+        // API em teste interno (`somenteAdmin`) também cai aqui fora de admin (2026-10-16).
+        if (! app(\App\Services\Api\CatalogoApisProprias::class)->abertaPara($spec, Auth::guard('sanctum')->user())) {
             return RespostaApi::erroTransporte(404, 'Consulta ainda não integrável.', [
                 "A API `{$slug}` está publicada no catálogo, mas ainda não tem endpoint de consulta.",
                 'Acompanhe o estado dela em /app/apis — quando abrir, o contrato é o que já está documentado lá.',

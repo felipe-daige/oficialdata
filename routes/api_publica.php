@@ -55,9 +55,12 @@ Route::prefix('v1')
         // rota para elas criaria uma porta que cobra por engano — a de consulta debita de verdade.
         // O controller repete a checagem: rota cacheada por `route:cache` sobrevive a um deploy que
         // mude o estado da spec, e a segunda tranca é o que impede a janela.
+        // `roteavel()`: as abertas e as em teste só para admin (2026-10-16) — estas precisam da
+        // rota; quem barra o cliente é `abertaPara()`, no controller.
+        $catalogoRotas = app(CatalogoApisProprias::class);
         $integraveis = array_keys(array_filter(
-            app(CatalogoApisProprias::class)->todas(),
-            fn ($spec) => $spec->integravel(),
+            $catalogoRotas->todas(),
+            fn ($spec) => $catalogoRotas->roteavel($spec),
         ));
 
         foreach ($integraveis as $slugApi) {

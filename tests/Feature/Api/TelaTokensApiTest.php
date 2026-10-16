@@ -212,16 +212,6 @@ it('cancelar não bloqueia; retirar a liberação bloqueia a gestão sem apagar 
     expect(ApiToken::find($token->id))->not->toBeNull();
 });
 
-it('recusa emissão sem escopo escolhido', function () {
-    [$owner] = donoDaConta();
-
-    $this->actingAs($owner)
-        ->post('/app/apis/tokens', ['nome' => 'sem escopo'])
-        ->assertSessionHasErrors('escopos');
-
-    expect(ApiToken::count())->toBe(0);
-});
-
 it('revoga pela tela', function () {
     [$owner] = donoDaConta();
 
@@ -263,47 +253,6 @@ it('não deixa a rota da tela ser confundida com a doc de uma API chamada tokens
 | que autentica, passa no escopo e recebe 404 na primeira consulta — um defeito que só aparece
 | depois de o cliente escrever o cliente HTTP dele.
 */
-
-it('o catálogo da tela marca quais APIs podem ser escolhidas', function () {
-    $emissiveis = app(App\Support\Api\EscoposApi::class)->emissiveis();
-
-    // O card CONTINUA na lista: é ele que anuncia o que vem, e sumir com ele faria o integrador
-    // achar que a fonte não existe.
-    expect($emissiveis)->toHaveKey('consultas:certidao-tjmg-civel');
-    expect($emissiveis['consultas:certidao-tjmg-civel']['disponivel'])->toBeFalse();
-
-    expect($emissiveis['consultas:certidao-inteiro-teor']['disponivel'])->toBeTrue();
-});
-
-it('o servidor recusa escopo sem endpoint — o `disabled` da tela some com um F12', function () {
-    [$owner] = donoDaConta();
-
-    $r = $this->actingAs($owner)->post(route('app.apis.tokens.store'), [
-        'nome' => 'Tentativa',
-        'escopos' => ['consultas:certidao-tjmg-civel'],
-    ]);
-
-    $r->assertSessionHasErrors('escopos');
-    expect(App\Models\ApiToken::count())->toBe(0);
-});
-
-it('a mensagem separa "ainda não abriu" de "não existe" — são ações diferentes', function () {
-    [$owner] = donoDaConta();
-
-    $this->actingAs($owner)->post(route('app.apis.tokens.store'), [
-        'nome' => 'Tentativa',
-        // Um de cada: o primeiro é só cedo demais (nada a corrigir, é esperar); o segundo é erro
-        // de digitação ou catálogo que mudou.
-        'escopos' => ['consultas:certidao-tjmg-civel', 'consultas:nao-existe'],
-    ])->assertSessionHasErrors('escopos');
-
-    $erro = session('errors')->first('escopos');
-
-    expect($erro)->toContain('ainda não têm endpoint');
-    expect($erro)->toContain('consultas:certidao-tjmg-civel');
-    expect($erro)->toContain('não existem');
-    expect($erro)->toContain('consultas:nao-existe');
-});
 
 it('emite normalmente para API que já tem endpoint', function () {
     [$owner] = donoDaConta();
@@ -395,15 +344,3 @@ it('a tela pede DD/MM/AAAA e não deixa o navegador escolher o formato', functio
     expect($html)->not->toContain('type="date" name="expira_em"');
 });
 
-it('lista as APIs em construção sem oferecer checkbox para elas', function () {
-    [$owner] = donoDaConta();
-
-    $html = $this->actingAs($owner)->get(route('app.apis.tokens'))->assertOk()->getContent();
-
-    // Continuam VISÍVEIS — é o card que anuncia o que vem.
-    expect($html)->toContain('consultas:certidao-tjmg-civel');
-
-    // Mas sem controle: checkbox desabilitado é ruído, e some com um F12 de qualquer jeito (quem
-    // recusa de verdade é o servidor, coberto pelo teste do `disabled` acima).
-    expect($html)->not->toContain('value="consultas:certidao-tjmg-civel"');
-});

@@ -63,10 +63,10 @@ o protocolo); a entrega do documento é `certidao_pedidos.concluido_em`.
 **Contas habilitadas em 2026-10-16:** #1 (interna) · #79 NSIGHTS (piloto até 07/11, ainda sem token) ·
 #86 José (piloto até 29/10, mas o plano Escritório já dá `api_tokens` — não perde acesso).
 
-**APIs abertas em 2026-10-16:** pesquisa prévia, visualização de matrícula, inteiro teor, TJGO e
-**CNDT** (beta, R$ 0,30 — [contrato](../../provedores/tst/cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta)).
-Token existente não ganha a API nova sozinho: o dono abre **Editar APIs** no token, em `/app/apis/tokens`,
-marca a CNDT e salva — o segredo não muda (trilha `api_token_escopos_alterados`).
+**APIs abertas em 2026-10-16:** pesquisa prévia, visualização de matrícula e TJGO. **Inteiro teor e
+CNDT só para admin** (teste interno: `somenteAdmin()`; para o cliente "em breve", endpoint 404 —
+`CatalogoApisProprias::abertaPara`). Todo token vale para todas as abertas (`consultas:todas`); os 4
+tokens de produção foram migrados (trilha `api_token_escopos_alterados`).
 
 ## 3. Triagem — "o cliente disse que deu erro"
 
@@ -160,7 +160,7 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 1. Liberação manual em `/app/admin/usuarios/{id}` — basta ela (sem plano nem depósito mínimo; o saldo
    é pré-pago). Assinante usa a cota do plano pela API; sem cota, R$ 0,30 por consulta.
 2. O DONO emite o token em `/app/apis/tokens` com o escopo da fonte (`consultas:visualizacao-matricula`).
-   API nova depois: **Editar APIs** no mesmo token, sem trocar o segredo.
+   Sem escolher API: todo token chama todas as abertas (`consultas:todas`), inclusive as que abrirem depois.
 3. Orientar: orçar antes (grátis); `Idempotency-Key` UUID por pedido; polling conforme
    `intervalo_consulta_segundos` do último 202 (ONR: 10 s, inclusive em emissão) em
    `GET /v1/consultas/{protocolo}`; HTTP 200 = terminou, `code` diz o desfecho; baixar por

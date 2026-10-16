@@ -11,13 +11,14 @@ use App\Services\Consultas\Fontes\CndtFonte;
  * Entra no catálogo pelo critério da OPERAÇÃO, não do transporte: o TST não tem API, então não há
  * base URL para o cliente trocar. A doc SAI do `CndtFonte::manifesto()` — fonte única.
  */
-it('a CNDT está no catálogo de APIs próprias, com endpoint aberto em beta', function () {
+it('a CNDT está no catálogo como em breve, com rota só para admin testar', function () {
     $todas = app(CatalogoApisProprias::class)->todas();
 
     expect($todas)->toHaveKey('cndt');
     expect($todas['cndt'])->toBeInstanceOf(EspecificacaoCndt::class)
-        ->and($todas['cndt']->integravel())->toBeTrue()           // 2026-10-16: aberta para o José (conta 86)
-        ->and($todas['cndt']->estado())->toBe(EspecificacaoApi::BETA)
+        ->and($todas['cndt']->integravel())->toBeFalse()          // 2026-10-16: só admin, por ora
+        ->and($todas['cndt']->somenteAdmin())->toBeTrue()
+        ->and($todas['cndt']->estado())->toBe(EspecificacaoApi::EM_CONSTRUCAO)
         ->and($todas['cndt']->caminho())->toBe('/v1/consultas/cndt');
 });
 

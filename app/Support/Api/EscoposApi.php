@@ -9,6 +9,15 @@ use App\Services\Api\Contracts\EspecificacaoApi;
 /**
  * O que um token de API pode receber como escopo.
  *
+ * 🔴 **Desde 2026-10-16 todo token nasce com UM escopo só, `consultas:todas`** (decisão do Felipe):
+ * ele chama toda API aberta, inclusive as que abrirem depois, sem o cliente escolher. O escopo por
+ * fonte limitava pouco o estrago de um token vazado — saldo pré-pago, revogação, teto de consultas
+ * em andamento e a liberação de fonte sensível POR CONTA (na execução) seguem valendo — e custava
+ * reemitir ou editar token a cada API nova. Token antigo, com escopo de uma fonte, continua aceito
+ * para ela. A pergunta "este token chama esta API?" é {@see permite()}, num lugar só.
+ *
+ * O texto abaixo é o desenho anterior, que segue valendo para a lista de APIs do catálogo.
+ *
  * 🔴 Escopo é POR FONTE (`consultas:pesquisa-previa-bens`), nunca por conta inteira. Cliente
  * que integrou uma consulta não ganha, de brinde, acesso às outras 87 — que é o que uma chave
  * "de conta" faria, e é exatamente por isso que a Stripe criou restricted keys e o GitHub o
@@ -31,6 +40,21 @@ class EscoposApi
     public function prefixo(): string
     {
         return (string) config('api.tokens.escopo_prefixo', 'consultas:');
+    }
+
+    /** O escopo de todo token emitido desde 2026-10-16: toda API aberta. Não é curinga `*`. */
+    public function todas(): string
+    {
+        return $this->prefixo().'todas';
+    }
+
+    /**
+     * Este token chama esta API? `consultas:todas` ou o escopo daquela fonte (token antigo).
+     * Lido pela porta (`api.escopo`), pelo acompanhamento e pelo download do documento.
+     */
+    public function permite(?\Laravel\Sanctum\Contracts\HasAbilities $token, string $slug): bool
+    {
+        return $token !== null && ($token->can($this->todas()) || $token->can($this->paraSlug($slug)));
     }
 
     /** `pesquisa-previa-bens` → `consultas:pesquisa-previa-bens`. */

@@ -43,4 +43,4 @@ it('as três APIs ONR publicam o intervalo de reconsulta de dez segundos', funct
 
     expect($spec->limites()['intervalo_consulta_segundos'])->toBe(10)
         ->and($aceite['data'][0]['intervalo_consulta_segundos'])->toBe(10);
-})->with(['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor']);
+})->with(['pesquisa-previa-bens', 'visualizacao-matricula']); // inteiro teor: só admin desde 2026-10-16, fora do OpenAPI

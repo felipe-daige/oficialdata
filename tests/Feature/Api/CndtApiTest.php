@@ -26,7 +26,8 @@ uses(RefreshDatabase::class);
  */
 function contaApiCndt(float $saldo = 50.0): array
 {
-    $owner = User::factory()->create(['empresa' => 'Conta API CNDT']);
+    // Admin: a CNDT é só de teste interno desde 2026-10-16 (`somenteAdmin`).
+    $owner = User::factory()->create(['empresa' => 'Conta API CNDT', 'is_admin' => true]);
     assinarPlanoTeste($owner);
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
     liberarApiTeste($owner);
@@ -135,11 +136,10 @@ it('o piso de R$ 0,30 vale para quem recebe a fonte de graça ou ao custo na tel
     }
 });
 
-it('a doc publica R$ 0,30 na CNDT', function () {
-    // Robô próprio (o provedor de produção): custo R$ 0, sem o piso de R$ 1,00 de quem não assina.
+it('a CNDT, só admin, não publica preço na vitrine', function () {
     config()->set('consultas.cndt_provider', 'rpa_cndt');
 
-    expect(app(CatalogoApisProprias::class)->porSlug('cndt')->precos())->toBe(['BR' => 0.3]);
+    expect(app(CatalogoApisProprias::class)->porSlug('cndt')->precos())->toBe(['BR' => null]);
 });
 
 /*
@@ -163,7 +163,7 @@ it('assinante com cota sobrando não paga a CNDT pela API e gasta 1 da cota', fu
 });
 
 it('conta sem plano, liberada à mão, usa a API e paga R$ 0,30', function () {
-    $owner = User::factory()->create(['empresa' => 'Integrador sem plano']);
+    $owner = User::factory()->create(['empresa' => 'Integrador sem plano', 'is_admin' => true]);
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
     liberarApiTeste($owner);
     $conta->refresh();

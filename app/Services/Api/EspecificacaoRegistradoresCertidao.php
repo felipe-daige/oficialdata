@@ -40,12 +40,12 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
         return 'A certidão de inteiro teor da matrícula, com fé pública e assinatura digital do cartório.';
     }
 
-    public function estado(): string
-    {
-        return self::BETA;
-    }
-
-    public function integravel(): bool
+    /**
+     * Só admin, para teste interno (Felipe, 2026-10-16): para o cliente é "em breve" — o card fica
+     * na lista das que vão abrir e o endpoint responde 404. Abrir = trocar por `integravel()` true
+     * e `estado()` BETA, mais `route:cache`.
+     */
+    public function somenteAdmin(): bool
     {
         return true;
     }

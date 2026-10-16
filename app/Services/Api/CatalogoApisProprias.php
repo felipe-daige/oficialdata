@@ -108,4 +108,26 @@ class CatalogoApisProprias
     {
         return $this->todas()[$slug] ?? null;
     }
+
+    /**
+     * A rota `/v1/consultas/{slug}` existe? Aberta a todos (`integravel()`) ou só a admin
+     * (`EspecificacaoApiBase::somenteAdmin()`, 2026-10-16: API em teste interno). Lido pelo
+     * `routes/api_publica.php` — a rota precisa existir para a conta de admin testar.
+     */
+    public function roteavel(EspecificacaoApi $spec): bool
+    {
+        return $spec->integravel() || $this->somenteAdmin($spec);
+    }
+
+    /** Esta conta pode chamar a API? Fora de admin, API `somenteAdmin` é "em breve" e responde 404. */
+    public function abertaPara(EspecificacaoApi $spec, ?\App\Models\Account $conta): bool
+    {
+        return $spec->integravel()
+            || ($this->somenteAdmin($spec) && (bool) ($conta?->owner?->is_admin ?? false));
+    }
+
+    private function somenteAdmin(EspecificacaoApi $spec): bool
+    {
+        return $spec instanceof EspecificacaoApiBase && $spec->somenteAdmin();
+    }
 }

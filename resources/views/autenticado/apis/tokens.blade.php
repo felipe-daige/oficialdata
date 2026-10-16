@@ -165,8 +165,6 @@
                         'token' => $token,
                         'nomePorSlug' => $nomePorSlug,
                         'primeiro' => $loop->first,
-                        'escoposDisponiveis' => $escoposDisponiveis,
-                        'seloEstado' => $seloEstado,
                     ])
                 @empty
                     <div style="padding: 32px 20px; text-align: center;">
@@ -417,39 +415,20 @@
                 </div>
             </div>
 
+            {{-- Sem escolha de API (2026-10-16): todo token chama todas as abertas, inclusive as que
+                 abrirem depois. A lista abaixo só informa o que está aberto hoje. --}}
             <div>
-                <span class="tk-rotulo tk-rotulo--forte" style="margin: 0;">APIs que este token pode chamar</span>
-                <p class="tk-nota" style="margin: 2px 0 8px;">Escolha só as que a integração usa. Não existe opção de acesso a tudo.</p>
-
-                @if ($escoposDisponiveis === [])
-                    <p class="tk-nota">Nenhuma API disponível para emissão no momento.</p>
-                @else
-                    @include('autenticado.apis.partials.escopos-escolha', [
-                        'escoposDisponiveis' => $escoposDisponiveis,
-                        'seloEstado' => $seloEstado,
-                        'marcados' => $marcados,
-                    ])
-                @endif
-
-                @if ($escoposEmBreve !== [])
-                    {{-- As em construção ficam VISÍVEIS, e recolhidas, sem checkbox: controle que não pode
-                         ser acionado é ruído, e quem recusa de verdade é o servidor. --}}
-                    <details class="tk-detalhes">
-                        <summary>Em construção: {{ count($escoposEmBreve) }} APIs no catálogo, ainda sem endpoint</summary>
-                        <div class="grid gap-x-4 gap-y-1.5 sm:grid-cols-2" style="padding: 4px 12px 12px;">
-                            @foreach ($escoposEmBreve as $chave => $meta)
-                                <a href="{{ route('app.apis.doc', $meta['slug']) }}" data-link class="block group">
-                                    <span class="block text-sm text-gray-700 leading-snug group-hover:underline">{{ $meta['nome'] }}</span>
-                                    <span class="block text-sm font-mono text-gray-500 break-words">{{ $chave }}</span>
-                                </a>
-                            @endforeach
-                        </div>
-                        <p class="tk-nota" style="margin: 0; padding: 0 12px 12px;">
-                            Quando abrirem, marque-as no token que você já usa (Editar APIs) — nenhum token passa a alcançá-las sozinho.
-                        </p>
-                    </details>
-                @endif
-            </div>
+                <span class="tk-rotulo tk-rotulo--forte" style="margin: 0;">Todas as APIs abertas</span>
+                <p class="tk-nota" style="margin: 2px 0 8px;">
+                    O token chama todas as APIs abertas da conta, inclusive as que abrirem depois — não é preciso escolher.
+                    Fontes sensíveis seguem exigindo a liberação da conta e a <code class="font-mono">finalidade</code> em cada chamada.
+                </p>
+                @if ($escoposDisponiveis !== [])
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                        @foreach ($escoposDisponiveis as $meta)
+                            <span class="tk-chip">{{ $meta['nome'] }}</span>
+                        @endforeach
+                    </div>
         </form>
         <x-slot:rodape>
             <div class="tk-linha" style="margin-top: 0;">

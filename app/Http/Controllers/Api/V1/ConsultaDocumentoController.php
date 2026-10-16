@@ -73,7 +73,7 @@ class ConsultaDocumentoController extends Controller
         // Mesmo desenho do acompanhamento: o escopo é CONFERIDO contra a fonte que o lote executou,
         // e não derivado do que o cliente mandou. Sem isto um token com escopo de uma fonte baixaria
         // o documento de outra.
-        if ($token === null || ! $token->can($this->escopos->paraSlug($slug))) {
+        if (! $this->escopos->permite($token, $slug)) {
             return RespostaApi::erroTransporte(403, 'Escopo insuficiente.', [
                 "Este token não tem o escopo `{$this->escopos->paraSlug($slug)}`, que é o da consulta deste protocolo.",
             ], $request);

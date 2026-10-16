@@ -249,39 +249,6 @@ it('autentica o token sem a barra, e o antigo COM a barra continua valendo', fun
         ->assertOk();
 });
 
-it('recusa emissão sem escopo, e nunca cai no curinga', function () {
-    $owner = User::factory()->create();
-    assinarPlanoTeste($owner);
-    $conta = app(AccountService::class)->ensureForOwner($owner)->account;
-    liberarApiTeste($owner);
-    $conta->refresh();
-
-    expect(fn () => app(TokenApiService::class)->emitir($conta, $owner, 'vazio', []))
-        ->toThrow(ValidationException::class);
-
-    expect($conta->tokens()->count())->toBe(0);
-});
-
-it('recusa escopo que não existe no catálogo, dizendo qual', function () {
-    $owner = User::factory()->create();
-    assinarPlanoTeste($owner);
-    $conta = app(AccountService::class)->ensureForOwner($owner)->account;
-    liberarApiTeste($owner);
-    $conta->refresh();
-
-    try {
-        app(TokenApiService::class)->emitir($conta, $owner, 'x', ['consultas:inventada']);
-        $this->fail('deveria ter recusado');
-    } catch (ValidationException $e) {
-        expect($e->errors()['escopos'][0])->toContain('consultas:inventada');
-    }
-});
-
-// 🔴 Este teste afirmava o CONTRÁRIO até 2026-08-28: fonte sensível não era escopo emissível, e a
-// ausência era o gate de LGPD. A decisão de produto de vender as investigativas por API moveu o
-// controle — o escopo existe, vem MARCADO, e quem cobra a finalidade é o endpoint que executa
-// (ver `recusa fonte sensível sem finalidade declarada`, em ConsultaApiTest). O gate não sumiu;
-// mudou de lugar para um onde é verificável a cada chamada, e não só na emissão do token.
 it('oferece fonte sensível como escopo emissível, marcada como sensível', function () {
     $sensiveis = app(App\Services\Advocacia\CatalogoFontesAvulsas::class)->chavesSensiveis();
     $emissiveis = app(EscoposApi::class)->emissiveis();
@@ -354,7 +321,7 @@ it('descreve o próprio token sem cobrar e sem mostrar o segredo', function () {
         ->assertJsonPath('header.api_version', 'v1')
         ->assertJsonPath('data_count', 1)
         ->assertJsonPath('data.0.conta.id', (int) $conta->id)
-        ->assertJsonPath('data.0.escopos.0', 'consultas:pesquisa-previa-bens')
+        ->assertJsonPath('data.0.escopos.0', 'consultas:todas')
         ->assertJsonPath('data.0.token.mascarado', $token->mascarado());
 
     // `data` é SEMPRE lista, mesmo com um item — cliente que fez parser de objeto quebra no

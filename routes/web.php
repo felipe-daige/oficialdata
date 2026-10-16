@@ -1181,9 +1181,6 @@ Route::middleware([
         ->name('app.apis.tokens.store');
     Route::delete('app/apis/tokens/{token}', [\App\Http\Controllers\Dashboard\ApiTokenController::class, 'destroy'])
         ->whereNumber('token')->name('app.apis.tokens.destroy');
-    // Trocar as APIs de um token existente, sem trocar o segredo (2026-10-16).
-    Route::patch('app/apis/tokens/{token}/escopos', [\App\Http\Controllers\Dashboard\ApiTokenController::class, 'escopos'])
-        ->whereNumber('token')->name('app.apis.tokens.escopos');
     // Ver o token de novo, com senha confirmada (docs/plataforma/api/tela-tokens.md). O prefixo do
     // throttle é obrigatório: sem ele o contador seria o mesmo de outras rotas do usuário.
     Route::post('app/apis/tokens/{token}/revelar', [\App\Http\Controllers\Dashboard\ApiTokenController::class, 'revelar'])

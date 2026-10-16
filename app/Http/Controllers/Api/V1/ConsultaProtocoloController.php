@@ -84,7 +84,7 @@ class ConsultaProtocoloController extends Controller
             ], $request);
         }
 
-        if ($token === null || ! $token->can($this->escopos->paraSlug($slug))) {
+        if (! $this->escopos->permite($token, $slug)) {
             return RespostaApi::erroTransporte(403, 'Escopo insuficiente.', [
                 "Este token não tem o escopo `{$this->escopos->paraSlug($slug)}`, que é o da consulta deste protocolo.",
             ], $request);

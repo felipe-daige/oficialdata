@@ -58,7 +58,7 @@ class OrcamentoController extends Controller
 
         // Mesmo gate do endpoint que cobra: orçar uma consulta que não se pode pedir é responder
         // preço de porta fechada. Ver `EspecificacaoApi::integravel()`.
-        if (! $spec->integravel()) {
+        if (! app(\App\Services\Api\CatalogoApisProprias::class)->abertaPara($spec, \Illuminate\Support\Facades\Auth::guard('sanctum')->user())) {
             return RespostaApi::erroTransporte(404, 'Consulta ainda não integrável.', [
                 "A API `{$slug}` está publicada no catálogo, mas ainda não tem endpoint de consulta.",
                 'O preço dela já está publicado em /app/apis — esta rota só responde quando a consulta abrir.',
@@ -94,10 +94,6 @@ class OrcamentoController extends Controller
 
         $preco = $aplicavel ? $this->fontes->precificar([$chaveFonte], $userId, $alvo) : null;
 
-        return RespostaApi::sucessoSemCobranca([[
-            'consulta' => [
-                'slug' => $spec->slug(),
-                'nome' => $spec->nome(),
         // Cota do plano pela API (cartório desde 2026-10-15, toda fonte desde 2026-10-16): o débito
         // aplica a cota (`ExecutarLoteAvulsoService::aplicarFranquia`), então o orçamento lê a MESMA
         // cota — sem isto anunciaria um preço que a fatura não cobra. Só lê, não reserva.
@@ -108,6 +104,10 @@ class OrcamentoController extends Controller
                 ->aplicarFranquia($dono, [$chaveAlvo => $preco], [], [$chaveAlvo => $alvo])['precos_por_alvo'][$chaveAlvo];
         }
 
+        return RespostaApi::sucessoSemCobranca([[
+            'consulta' => [
+                'slug' => $spec->slug(),
+                'nome' => $spec->nome(),
                 'estado' => $spec->estado(),
                 'metodo' => $spec->metodo(),
                 'caminho' => $spec->caminho(),

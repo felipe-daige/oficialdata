@@ -43,8 +43,8 @@ it('retira números de todas as linhas em preparação no marketplace', function
     }
 });
 
-it('publica R$ 0,30 do TJGO e da CNDT na documentação pública', function () {
-    foreach (['processos-tjgo', 'cndt'] as $slug) {
+it('publica R$ 0,30 do TJGO na documentação pública', function () {
+    foreach (['processos-tjgo'] as $slug) { // CNDT: só admin desde 2026-10-16
         $response = $this->get('https://api.oficialdata.com.br/docs/'.$slug)->assertOk();
         expect($response->getContent())->toContain('R$ 0,30', $slug)->not->toContain('Preço a definir', 'R$ 0,40');
     }

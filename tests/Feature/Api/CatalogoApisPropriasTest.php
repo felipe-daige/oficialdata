@@ -59,7 +59,7 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As três do registro de imóveis abriram em 2026-08-31; as demais seguem card.
  */
-it('registro de imóveis e CNDT têm endpoint hoje — o resto é card', function () {
+it('pesquisa prévia e visualização estão abertas; inteiro teor e CNDT, só admin', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -68,9 +68,10 @@ it('registro de imóveis e CNDT têm endpoint hoje — o resto é card', functio
     expect($integraveis)->toBe([
         'pesquisa-previa-bens',
         'visualizacao-matricula',
-        'certidao-inteiro-teor',
-        'cndt', // 2026-10-16, conta 86
     ]);
+    // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
+    expect(app(CatalogoApisProprias::class)->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeTrue()
+        ->and(app(CatalogoApisProprias::class)->porSlug('cndt')->somenteAdmin())->toBeTrue();
     expect(app(EspecificacaoPesquisaPreviaBens::class)->integravel())->toBeTrue();
 });
 
@@ -95,16 +96,18 @@ it('toda spec de fonte sensível exige finalidade nos parâmetros documentados',
     expect($vistas)->toBeGreaterThan(0);
 });
 
-it('recusa emitir token para card que ainda não tem endpoint', function () {
+it('token novo (todas as APIs) não abre card sem endpoint: a rota não existe', function () {
     [$conta, $owner] = contaComSaldo();
 
-    // 🔴 Desde 2026-08-31 a defesa começa AQUI, e não na rota: token para uma API sem endpoint
-    // autentica, passa no escopo e toma 404 na primeira chamada — credencial que não abre porta
-    // nenhuma é um defeito que só aparece depois de o cliente escrever o cliente HTTP dele.
-    expect(fn () => app(TokenApiService::class)->emitir($conta, $owner, 'ERP', ['consultas:certidao-tjmg-civel']))
-        ->toThrow(Illuminate\Validation\ValidationException::class);
+    // Desde 2026-10-16 o token não escolhe API (`consultas:todas`), então a defesa de card sem
+    // endpoint é só a ROTA — e ela não é gerada para o card.
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'ERP')['texto'];
 
-    expect($conta->tokens()->count())->toBe(0);
+    $this->postJson('/v1/consultas/certidao-tjmg-civel', ['cpf_cnpj' => '11222333000181'], [
+        'Authorization' => "Bearer {$texto}",
+        'Idempotency-Key' => (string) Str::uuid(),
+    ])->assertStatus(404);
+    expect(App\Models\ConsultaLote::where('user_id', $owner->id)->count())->toBe(0);
 });
 
 it('token ANTIGO de card sem endpoint continua sem abrir porta nenhuma', function () {
@@ -133,9 +136,11 @@ it('não registra rota de orçamento nem de consulta para os cards', function ()
     $rotas = collect(Route::getRoutes()->getRoutes())->map(fn ($r) => $r->uri())->all();
 
     foreach (app(CatalogoApisProprias::class)->todas() as $slug => $spec) {
+        // `roteavel()`: abertas + as de teste interno só para admin (2026-10-16).
+        $roteavel = app(CatalogoApisProprias::class)->roteavel($spec);
         $tem = in_array("v1/consultas/{$slug}", $rotas, true);
-        expect($tem)->toBe($spec->integravel(), "rota de `{$slug}` não bate com integravel()");
-        expect(in_array("v1/orcamento/{$slug}", $rotas, true))->toBe($spec->integravel());
+        expect($tem)->toBe($roteavel, "rota de `{$slug}` não bate com roteavel()");
+        expect(in_array("v1/orcamento/{$slug}", $rotas, true))->toBe($roteavel);
     }
 });
 

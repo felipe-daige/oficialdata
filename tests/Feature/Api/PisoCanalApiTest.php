@@ -31,8 +31,8 @@ it('a doc da API publica o piso da matrícula e do inteiro teor com a taxa do ca
 
     expect(min(array_filter($catalogo->porSlug('visualizacao-matricula')->precos())))
         ->toBe(pisoEsperado('visualizacao', 'registradores_matricula', 15.0))
-        ->and(min(array_filter($catalogo->porSlug('certidao-inteiro-teor')->precos())))
-        ->toBe(pisoEsperado('certidao', 'registradores_certidao', 20.0));
+        // Inteiro teor é só admin desde 2026-10-16: fora do catálogo aberto, sem preço publicado.
+        ->and(array_filter($catalogo->porSlug('certidao-inteiro-teor')->precos()))->toBe([]);
 });
 
 it('o piso da tela continua com a taxa da tela', function () {
