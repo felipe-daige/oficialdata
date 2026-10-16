@@ -3,6 +3,7 @@
 namespace App\Services\Monitoramento;
 
 use App\Models\Processo;
+use App\Models\ProcessoMovimentacao;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteProcessual;
@@ -249,6 +250,13 @@ class VarreduraProcessos
             }
         }
 
+        foreach ($grupo as $p) {
+            $outro = $this->acompanharOutroGrau($fonte, $p->fresh(), $porDocumento !== null);
+            foreach (array_keys($resultado) as $k) {
+                $resultado[$k] += $outro[$k];
+            }
+        }
+
         $houve = $resultado['movimentacoes_novas'] > 0;
         $grupo->each(fn (Processo $p) => $this->monitorar->agendarProxima($p->fresh(), $houve));
 
@@ -263,6 +271,120 @@ class VarreduraProcessos
         }
 
         return $resultado;
+    }
+
+    /** Remessa/devolução dos autos entre vara e tribunal, ou recurso interposto. */
+    private const SINAL_OUTRO_GRAU = '/(remet|remessa|enviad|devolvid|baixad|recebid)\w*(?!\s+(ao|para o|no)\s+(dje|di[aá]rio))\s.{0,80}?(tribunal|inst[aâ]ncia|recurs|turma|\btr[tf]\b|\bstj\b|\btst\b|origem)|interpos\w*.{0,30}recurso|recurso (ordin[aá]rio|de revista|inominado|especial)|apela[cç][aã]o|agravo de peti[cç][aã]o/iu';
+
+    /**
+     * Acompanha o processo no OUTRO grau do mesmo tribunal: o recurso mantém o número, o 1º grau para
+     * em "remetidos os autos" e o andamento passa ao 2º (e volta, no cumprimento de sentença). Medido
+     * no TRT23 em 2026-10-16: lendo só o grau gravado, o monitoramento ficava cego para o recurso.
+     *
+     * - Origem sem custo por chamada, em varredura por número: lê o outro grau toda vez. Com custo, ou
+     *   em grupo varrido por documento: só com sinal concreto num dos 5 últimos atos (remessa ou
+     *   devolução dos autos, recurso interposto).
+     * - Grava só se o outro grau tem ato MAIS RECENTE que o último conhecido — aí ele vira a capa.
+     *   Mais antigo não grava: não troca a capa para trás.
+     * - Primeira leitura do grau: ato com mais de 15 dias entra no histórico (sem aviso por ato, sem
+     *   prazo morto) e a troca de grau gera um aviso próprio.
+     * - Falha do outro grau não estorna nem pausa: o grau principal já respondeu.
+     *
+     * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
+     */
+    private function acompanharOutroGrau(FonteProcessual $fonte, ?Processo $p, bool $porDocumento): array
+    {
+        $zero = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
+        $grauAtual = $p?->grau ?? ($fonte->grausAtendidos()[0] ?? null);
+
+        if ($p === null || ! in_array($grauAtual, [1, 2], true)) {
+            return $zero;
+        }
+
+        $irma = $this->router->outroGrau($fonte, $p->numero_cnj, $grauAtual);
+
+        if ($irma === null) {
+            return $zero;
+        }
+
+        $recentes = ProcessoMovimentacao::where('processo_id', $p->id)->orderByDesc('data')->limit(5)->get();
+        $ultimo = $recentes->first();
+        $gratuita = ! $irma instanceof Fonte || $irma->custoCreditos() <= 0.0;
+        // Sinal CONCRETO de troca de grau num dos 5 últimos atos: remessa/devolução dos autos entre
+        // vara e tribunal, ou recurso interposto. Não conta "parado há X dias" (processo fica meses
+        // parado — seria chamada paga extra em toda varredura), nem processo sem trilha, nem
+        // "Remetido ao DJE" (publicação).
+        $sinal = $recentes->contains(fn (ProcessoMovimentacao $m) => preg_match(self::SINAL_OUTRO_GRAU, (string) $m->texto) === 1);
+
+        if (! (($gratuita && ! $porDocumento) || $sinal)) {
+            return $zero;
+        }
+
+        $outroGrau = $irma->grausAtendidos()[0];
+        try {
+            $raw = $this->consultar($irma, ['documento' => null, 'processo' => $p->numero_cnj, 'grau' => $outroGrau]);
+        } catch (\Throwable $e) {
+            report($e);
+            $raw = null;
+        }
+        $zero['chamadas'] = 1;
+
+        if ($raw === null) {
+            return $zero;
+        }
+
+        // Ato mais recente que o outro grau publica para ESTE número.
+        $maisRecente = null;
+        foreach ($irma->registrosDe($raw) as $registro) {
+            $numero = Processo::normalizarNumero($registro[$irma->chaveNumeroNoRegistro()] ?? null);
+            if ($numero !== '' && $numero !== $p->numero_cnj) {
+                continue;
+            }
+            foreach ($irma->movimentacoesDe($registro) as $mov) {
+                $maisRecente = max($maisRecente ?? $mov['data'], $mov['data']);
+            }
+        }
+
+        if ($maisRecente === null || ($ultimo !== null && $maisRecente <= $ultimo->data->toDateString())) {
+            return $zero;
+        }
+
+        $lidos = array_values(array_unique(array_map('intval', (array) (((array) $p->extras)['graus_lidos'] ?? [$grauAtual]))));
+        $primeiraLeitura = ! in_array($outroGrau, $lidos, true);
+        $r = $this->persistencia->gravar(
+            $irma, $raw, $p->user_id, $p->participante_id, $p->cliente_id, $p->numero_cnj,
+            historicoAntesDe: $primeiraLeitura ? now('America/Sao_Paulo')->subDays(15)->toDateString() : null,
+        );
+
+        $depois = $p->fresh();
+        $lidos = array_values(array_unique(array_merge($lidos, [$outroGrau])));
+        sort($lidos);
+        $depois->extras = array_replace((array) $depois->extras, ['graus_lidos' => $lidos]);
+        $depois->save();
+
+        if ((int) $depois->grau !== (int) $grauAtual && $depois->monitorado) {
+            try {
+                $this->alertas->registrarAlertaMonitoramento([
+                    'user_id' => $depois->user_id,
+                    'tipo' => 'processo_movimentado_informativo',
+                    'severidade' => 'media',
+                    'titulo' => "Processo {$depois->numero_formatado} agora tramita no {$depois->grau}º grau",
+                    'descricao' => $depois->grau === 2
+                        ? 'O processo subiu em recurso e o andamento passou ao 2º grau. O monitoramento passou a acompanhar o tribunal; '
+                            .'os atos anteriores foram adicionados ao histórico.'
+                        : 'O processo voltou ao 1º grau e o monitoramento passou a acompanhá-lo lá; os atos anteriores foram '
+                            .'adicionados ao histórico.',
+                    'participante_id' => $depois->participante_id,
+                    'cliente_id' => $depois->cliente_id,
+                    'detalhes_extra' => ['processo_id' => $depois->id],
+                    'dedup_extra' => 'processo:'.$depois->id.':grau:'.$depois->grau,
+                ]);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return ['chamadas' => 1, 'processos' => $r['processos'], 'movimentacoes_novas' => $r['movimentacoes_novas'], 'notificadas' => $r['notificadas']];
     }
 
     /**

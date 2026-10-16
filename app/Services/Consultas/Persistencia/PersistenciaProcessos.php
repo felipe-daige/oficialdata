@@ -59,6 +59,9 @@ class PersistenciaProcessos
         ?int $participanteId = null,
         ?int $clienteId = null,
         ?string $numeroConsultado = null,
+        // Ato com data ANTERIOR a esta (Y-m-d) entra como histórico — primeira leitura do outro
+        // grau de um processo que já tinha trilha (ver `VarreduraProcessos::acompanharOutroGrau`).
+        ?string $historicoAntesDe = null,
     ): array {
         $registros = $fonte->registrosDe($raw);
 
@@ -102,7 +105,7 @@ class PersistenciaProcessos
             }
 
             $r = DB::transaction(fn () => $this->gravarUm($fonte, $registro, $numero, $userId, $participanteId, $clienteId, $numeroConsultado !== null,
-                isset($linhaDeBaseNestaGravacao[$numero])));
+                isset($linhaDeBaseNestaGravacao[$numero]), $historicoAntesDe));
             if ($r['linha_de_base']) {
                 $linhaDeBaseNestaGravacao[$numero] = true;
             }
@@ -267,6 +270,7 @@ class PersistenciaProcessos
         ?int $clienteId,
         bool $porNumero,
         bool $linhaDeBaseHerdada = false,
+        ?string $historicoAntesDe = null,
     ): array {
         // 🔴 `comArquivados()` é OBRIGATÓRIO aqui. O scope global esconde o processo dormente, e
         // sem ele o `firstOrNew` não acharia a linha existente: tentaria INSERT e bateria na
@@ -491,6 +495,7 @@ class PersistenciaProcessos
             // A primeira captura de movimentações pode chegar muito depois do cadastro.
             $backfill = $linhaDeBase
                 || ($maisAntigaConhecida !== null && $mov['data'] < $maisAntigaConhecida)
+                || ($historicoAntesDe !== null && $mov['data'] < $historicoAntesDe)
                 // Recuperar duplicatas colapsadas no legado não deve alertar como ato novo.
                 || (! $eventosProjudiSequenciados && $hash !== $hashLegado && in_array($hashLegado, $conhecidos, true));
 

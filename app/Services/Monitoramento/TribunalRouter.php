@@ -94,6 +94,41 @@ class TribunalRouter
     }
 
     /**
+     * A fonte do OUTRO grau do mesmo tribunal e do mesmo sistema, para a varredura acompanhar o
+     * processo que subiu em recurso (ou desceu para cumprimento) com o MESMO número.
+     *
+     * Medido em 2026-10-16 no TRT23 (`0000985-02.2024.5.23.0021`): o 1º grau parou em "remetidos os
+     * autos" em 27/05 e o 2º grau andou até 14/10 — lendo só a fonte do grau gravado, o
+     * monitoramento ficava cego para o recurso. "Mesmo sistema" é o mesmo `provider()`: o e-SAJ do
+     * 1º grau tem irmã no e-SAJ do 2º, nunca na gêmea paga do mesmo tribunal. Fonte que já atende os
+     * dois graus (TJMT, TRF1) não tem irmã — ela mesma lê os dois.
+     */
+    public function outroGrau(FonteProcessual $usada, ?string $numeroCnj, int $grauAtual): ?FonteProcessual
+    {
+        $tribunal = Processo::tribunalDoNumero($numeroCnj);
+
+        if ($tribunal === null || count($usada->grausAtendidos()) !== 1 || ! $usada instanceof Fonte) {
+            return null;
+        }
+
+        $alvo = $grauAtual === 1 ? 2 : 1;
+
+        foreach ($this->fontesDe($tribunal) as $fonte) {
+            if ($fonte !== $usada
+                && ! $fonte instanceof FonteAcervoHistorico
+                && $fonte->grausAtendidos() === [$alvo]
+                && $fonte instanceof Fonte && $fonte->provider() === $usada->provider()
+                && $this->vendavel($fonte)
+                && $fonte->aceitaNumeroProcesso()
+                && (! $fonte instanceof FonteReconheceNumero || $fonte->reconheceNumero((string) $numeroCnj))) {
+                return $fonte;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Os OUTROS acervos do destino que buscam por CPF/CNPJ, além de `$principal`.
      *
      * A vigilância da parte lê um acervo principal (paginado) e estes, porque e-SAJ e eproc do
