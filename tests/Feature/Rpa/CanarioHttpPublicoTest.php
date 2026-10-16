@@ -23,6 +23,8 @@ beforeEach(function () {
         'consultas.ceis_provider' => 'portal_transparencia', 'consultas.cnep_provider' => 'portal_transparencia',
         'consultas.cepim_provider' => 'portal_transparencia', 'consultas.leniencia_provider' => 'portal_transparencia',
         'consultas.ceaf_provider' => 'portal_transparencia',
+        'consultas.inpi_marcas_titular_provider' => 'inpi_pepi', 'consultas.sefaz_mg_protesto_provider' => 'siare_mg',
+        'consultas.providers.trf1_pje.habilitado' => true,
         'rpa.vigilancia.raiz_app' => Storage::disk('local')->path('raiz-app')]);
 });
 
@@ -96,7 +98,7 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
             $fontes[$f->chave()] = true;
         }
     }
-    expect(count($fontes))->toBe(18);
+    expect(count($fontes))->toBe(21);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -330,4 +332,68 @@ it('reinscrição após cache limpo conserva falha comprovada e data da mediçã
     expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'falha_publica');
     $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'ERRO_REDE']], false);
     expect(Cache::get('rpa:juntas:estado:http_datajud_tjsp')['falha_desde'])->toBe($antes['falha_desde']);
+});
+
+it('SIARE aceita opções efêmeras por rótulo e recusa form sem CPF ou CNPJ', function () {
+    $spec = CanariosHttpPublicos::catalogo()['http_siare'];
+    $html = file_get_contents(base_path('tests/Fixtures/SiareMg/formulario.html'));
+    expect(CanariosHttpPublicos::interpretar($spec, 200, $html)['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace('CNPJ', 'OUTRO', $html))['estado'])->toBe('CONTRATO_ALTERADO');
+});
+
+it('TRF1 exige form real ViewState documento e captcha desligado nos dois graus', function () {
+    $html = file_get_contents(base_path('tests/Fixtures/Trf1Pje/formulario.html'));
+    foreach (['http_trf1_1g', 'http_trf1_2g'] as $id) {
+        $spec = CanariosHttpPublicos::catalogo()[$id];
+        expect(CanariosHttpPublicos::interpretar($spec, 200, $html)['estado'])->toBe('VIVO')
+            ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace('if (false)', 'if (true)', $html))['estado'])->toBe('CONTRATO_ALTERADO')
+            ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace('javax.faces.ViewState', 'outroCampo', $html))['estado'])->toBe('CONTRATO_ALTERADO');
+    }
+});
+
+it('INPI abre apenas sessão anônima própria e reutiliza o mesmo jar no formulário', function () {
+    config(['consultas.providers.inpi_pepi.base_url' => 'https://inpi.example/pePI']);
+    $pedidos = [];
+    Http::fake(function ($request, $options) use (&$pedidos) {
+        $pedidos[] = ['jar' => $options['cookies'] ?? null, 'metodo' => $request->method(), 'url' => $request->url()];
+        if (str_contains($request->url(), 'LoginController')) {
+            return Http::response('<title>INPI</title>');
+        }
+
+        return Http::response('<form>'.implode('', array_map(fn ($c) => '<input name="'.$c.'">', CanariosHttpPublicos::catalogo()['http_inpi']['campos'])).'</form>');
+    });
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_inpi'])['estado'])->toBe('VIVO')
+        ->and($pedidos)->toHaveCount(2)->and($pedidos[0]['jar'])->toBeInstanceOf(\GuzzleHttp\Cookie\CookieJar::class)
+        ->and($pedidos[1]['jar'])->toBe($pedidos[0]['jar'])
+        ->and(array_column($pedidos, 'metodo'))->toBe(['GET', 'GET']);
+    Http::assertSentCount(2);
+});
+
+it('entrada INPI recusada não abre formulário nem envia documento', function () {
+    Http::fake(['*' => Http::response('', 403)]);
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_inpi'])['estado'])->toBe('BLOQUEADO');
+    Http::assertSentCount(1);
+});
+
+it('SIARE e TRF1 usam IPv4 como o transporte do provider', function () {
+    $ipv4 = [];
+    Http::fake(function ($r, $options) use (&$ipv4) {
+        $ipv4[] = $options['force_ip_resolve'] ?? null;
+
+        return Http::response(file_get_contents(base_path('tests/Fixtures/SiareMg/formulario.html')));
+    });
+    app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_siare']);
+    app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_trf1_1g']);
+    expect($ipv4)->toBe(['v4', 'v4']);
+});
+
+it('TRF1 ainda sem configuração habilitada não exige sinal nem cria falsa recuperação', function () {
+    $vigia = app(JuntasSessaoVigia::class);
+    $vigia->registrar(['http_trf1_1g' => ['estado' => 'CONFIGURACAO_INVALIDA']], false);
+    config(['consultas.providers.trf1_pje.habilitado' => false]);
+    expect(CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class))['http_trf1_1g'])->toBe([])
+        ->and($vigia->verificar(false))->not->toHaveKey('http_trf1_1g');
+    $this->artisan('rpa:canario-publico --alvo=http_trf1_1g --alvo=http_trf1_2g --forcar')->assertSuccessful();
+    Http::assertNothingSent();
+    Notification::assertNothingSent();
 });

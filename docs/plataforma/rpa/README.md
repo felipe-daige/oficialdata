@@ -957,3 +957,13 @@ Retentativa após timeout pode duplicar uma mensagem Telegram já aceita sem res
 Falha reproduzida por2 testes antes da correção.73 testes/423 asserções aprovados depois (canário/vigia), com fila/HTTP/notificações simulados, mais cenário de cache limpo; Pint em2 arquivos aprovado. Produção: antes34 INICIANDO classificados falha_publica,18 VIVO e6 ERRO_REDE. Após correção e avanço normal da rodada:28 INICIANDO sem falha,24 VIVO,6 ERRO_REDE com falha preservada. Contagens são fotografias de16/10, sem promover alvos aguardando a saudáveis ou afirmar consulta integral. Nenhuma mensagem externa de teste, consulta paga ou reinício de browser/container. Evidências sanitizadas: `assets-privados/saude-canarios-inicializacao-20261016/`.
 
 Log16/10/2026: corrigida classificação de espera como falha após expansão DataJud; silêncio e falhas reais permanecem independentes.
+
+
+## Entradas INPI/SIARE e cadastro TRF1 — 16/10/2026
+
+- [x] INPI: sessão anônima temporária e formulário em dois GETs; SIARE: formulário/opções dinâmicas por IPv4, ambos HTTP200/VIVO às14:47:33 UTC.
+- [x] TRF1: dois formulários por grau implementados/testados, aguardando configuração habilitada no app atual; não inscreve obrigação artificial antes disso.
+
+Catálogo91 alvos/21 fontes possíveis; runtime89 alvos/20 fontes configurados,2 TRF1 aguardando. Matriz de próprias ampliada para225 fontes/64 providers no registry346, sem alterar a oferta da nova frente TRF1. Mesmo `rpa:canario-publico`/`JuntasSessaoVigia`, sem sistema paralelo: comando */10, saudável6h, falha elegível10min sujeita ao orçamento de ciclo5min; prioridade das leituras antigas, silêncio6h20min, lembrete6h/recuperação por alvo e espelho persistente. Inscrição inicial adiada não é falha comprovada. Sem POST de busca, CPF/CNPJ de alvo, solver, emissão ou mensagem externa de teste. O monitor não altera gates/oferta/preços; formulário aprovado não prova resultado integral/paginação.
+
+101 testes/529 asserções aprovados (canários/vigia e providers INPI/SIARE), incluindo alteração de formulário/opções/captcha, jar temporário reutilizado, IPv4, recusa da entrada e gate TRF1 sem expectativa artificial; HTTP/notificações simulados. Pint em2 arquivos aprovado. Provas sanitizadas: `assets-privados/saude-canarios-formularios-20261016/`. Log16/10/2026: sessão pública sem login humano e formulários incorporados ao mesmo motor.

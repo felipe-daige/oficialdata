@@ -27,7 +27,25 @@ class CanariosHttpPublicos
                 'config' => 'consultas.providers.datageo.base_url', 'tipo' => 'wfs',
                 'camada' => 'datageo:VWM_AREAS_CONTAMINADAS_GEODADOS_CETESB_PTO',
                 'campos' => ['Razao_Social', 'Municipio', 'Classificacao_Atual', 'MGEOM']],
+            'http_siare' => ['rotulo' => 'SIARE MG · formulário de protesto', 'provider' => 'siare_mg',
+                'config' => 'consultas.providers.siare_mg.base_url', 'query' => ['ACAO' => 'VISUALIZAR'],
+                'campos' => ['ACAO', 'identificacao', 'numeroIdentificacao'], 'tipo' => 'formulario',
+                'opcoes_rotulos' => ['identificacao' => ['CPF', 'CNPJ']], 'ipv4' => true],
+            'http_inpi' => ['rotulo' => 'INPI · sessão anônima e formulário titular', 'provider' => 'inpi_pepi',
+                'config' => 'consultas.providers.inpi_pepi.base_url', 'caminho' => '/jsp/marcas/Pesquisa_titular.jsp',
+                'preparar_caminho' => '/servlet/LoginController?action=login',
+                'campos' => ['cpf_cgc_numINPI', 'nomeTitular', 'registerPerPage', 'Action', 'precisao', 'tipoPesquisa'],
+                'tipo' => 'formulario'],
         ];
+        foreach ([1 => 'primeiro', 2 => 'segundo'] as $grau => $nome) {
+            $alvos['http_trf1_'.$grau.'g'] = ['rotulo' => 'TRF1 · formulário '.$grau.'º grau',
+                'provider' => 'trf1_pje', 'config' => 'consultas.providers.trf1_pje.url_'.$nome.'_grau',
+                'habilitado_config' => 'consultas.providers.trf1_pje.habilitado',
+                'caminho' => '/consultapublica/ConsultaPublica/listView.seam', 'ipv4' => true,
+                'campos' => ['fPP', 'fPP:dpDec:documentoParte', 'javax.faces.ViewState'],
+                'form_id' => 'fPP', 'tipo' => 'formulario',
+                'regex' => '/function\s+executarReCaptcha\s*\(\)\s*\{\s*if\s*\(false\)/'];
+        }
         $geo = GeoSampaProvider::camadasParaCanario();
         $camadas = [$geo['lote'] => ['rotulo' => 'GeoSampa · lote compartilhado', 'slugs' => array_keys($geo['fontes']),
             'campos' => ['ge_poligono', 'cd_setor_fiscal', 'cd_quadra_fiscal', 'cd_lote']]];
@@ -80,6 +98,11 @@ class CanariosHttpPublicos
     {
         $mapa = [];
         foreach (self::catalogo() as $id => $spec) {
+            if (isset($spec['habilitado_config']) && ! config($spec['habilitado_config'], false)) {
+                $mapa[$id] = [];
+
+                continue;
+            }
             $mapa[$id] = array_values(array_map(fn ($f) => $f->chave(), array_filter($registry->todas(),
                 fn ($f) => $f->provider() === $spec['provider']
                     && (! isset($spec['slugs']) || in_array($f->slug(), $spec['slugs'], true)))));
@@ -97,7 +120,7 @@ class CanariosHttpPublicos
         $query = $spec['tipo'] === 'wfs' ? [
             'service' => 'WFS', 'version' => '2.0.0', 'request' => 'DescribeFeatureType',
             'typeName' => $spec['camada'], 'outputFormat' => 'application/json',
-        ] : ($spec['tipo'] === 'cgu' ? ['pagina' => 1] : []);
+        ] : ($spec['tipo'] === 'cgu' ? ['pagina' => 1] : ($spec['query'] ?? []));
         $credencial = in_array($spec['tipo'], ['cgu', 'datajud'], true);
         $chave = $credencial ? trim((string) config('consultas.providers.'.$spec['provider'].'.api_key')) : '';
         if ($credencial && ($chave === '' || parse_url($base, PHP_URL_SCHEME) !== 'https')) {
@@ -109,11 +132,28 @@ class CanariosHttpPublicos
             $fim = microtime(true) + $timeout;
             $http = Http::connectTimeout(5)->timeout($timeout)->withUserAgent('Mozilla/5.0')
                 ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => 5]);
+            if ($spec['ipv4'] ?? false) {
+                $http = $http->withOptions(['force_ip_resolve' => 'v4']);
+            }
             if ($credencial) {
                 $http = $http->acceptJson()->withHeaders($spec['tipo'] === 'datajud'
                     ? ['Authorization' => 'APIKey '.$chave] : ['chave-api-dados' => $chave]);
             }
             $url = $base.($spec['caminho'] ?? '');
+            if (isset($spec['preparar_caminho'])) {
+                // Jar efêmero do próprio canário. Não lê/regrava a sessão de consultas ou navegador.
+                $http = $http->withOptions(['cookies' => new \GuzzleHttp\Cookie\CookieJar])
+                    ->withHeaders(['Referer' => $url]);
+                $entrada = $http->get($base.$spec['preparar_caminho']);
+                if ($entrada->status() !== 200) {
+                    return self::interpretar($spec, $entrada->status(), '');
+                }
+                $entrada->toPsrResponse()->getBody()->close();
+                if (microtime(true) >= $fim) {
+                    return ['estado' => 'ERRO_REDE', 'http' => 0];
+                }
+                $http = $http->timeout(max(1, $fim - microtime(true)));
+            }
             $resposta = $spec['tipo'] === 'datajud'
                 ? $http->post($url, ['size' => 0, 'query' => ['match_none' => (object) []]])
                 : $http->get($url, $query);
@@ -202,9 +242,30 @@ class CanariosHttpPublicos
             $anterior = libxml_use_internal_errors(true);
             try {
                 $doc->loadHTML($corpo, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                if (isset($spec['regex']) && preg_match($spec['regex'], $corpo) !== 1) {
+                    return $base + ['estado' => 'CONTRATO_ALTERADO'];
+                }
+                if (isset($spec['form_id'])) {
+                    $forms = array_map(fn ($f) => $f->getAttribute('id'), iterator_to_array($doc->getElementsByTagName('form')));
+                    if (! in_array($spec['form_id'], $forms, true)) {
+                        return $base + ['estado' => 'CONTRATO_ALTERADO'];
+                    }
+                }
                 $campos = [];
                 foreach ((new \DOMXPath($doc))->query('//input[@name]|//select[@name]|//textarea[@name]') as $campo) {
                     $campos[] = $campo->getAttribute('name');
+                    $rotulos = $spec['opcoes_rotulos'][$campo->getAttribute('name')] ?? [];
+                    if ($rotulos !== []) {
+                        $encontradas = [];
+                        foreach ($campo->getElementsByTagName('option') as $opcao) {
+                            if (trim($opcao->getAttribute('value')) !== '') {
+                                $encontradas[] = trim($opcao->textContent);
+                            }
+                        }
+                        if (array_diff($rotulos, $encontradas) !== []) {
+                            return $base + ['estado' => 'CONTRATO_ALTERADO'];
+                        }
+                    }
                     $exigidas = $spec['opcoes'][$campo->getAttribute('name')] ?? [];
                     if ($exigidas !== []) {
                         $opcoes = [];
