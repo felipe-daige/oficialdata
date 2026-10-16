@@ -17,7 +17,7 @@
         .od-vitrine__painel { display: grid; grid-area: 1 / 1; grid-template-rows: 1fr 8px; gap: 12px; min-width: 0; }
         /* Os dois painéis dividem a mesma linha: a troca de aba preserva a altura dos cards. */
         .od-vitrine__painel[aria-hidden="true"] { visibility: hidden; pointer-events: none; }
-        .od-vitrine__carrossel { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; min-width: 0; }
+        .od-vitrine__carrossel { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; gap: 12px; min-width: 0; container-type: inline-size; }
         .od-vitrine__abas { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 999px; background: #eef4fb; }
         .od-vitrine__aba { min-height: 44px; padding: 8px 20px; border: 0; border-radius: 999px; background: transparent; color: #46576e; font: 600 16px/1.3 var(--font-sans); cursor: pointer; }
         .od-vitrine__aba[aria-selected="true"] { background: #1e4679; color: #fff; }
@@ -32,7 +32,7 @@
         [data-vitrine-painel][data-sem-rolagem] .od-vitrine__seta, [data-vitrine-painel][data-sem-rolagem] .od-vitrine__pontos { visibility: hidden; }
         /* Categoria com menos de 4 planos: os cards ficam no centro, não encostados à esquerda. */
         [data-vitrine-painel][data-sem-rolagem] .od-vitrine__trilha { justify-content: center; }
-        .od-vitrine__trilha { display: grid; align-self: stretch; min-width: 0; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 18px) / 4); gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 2px 10px; }
+        .od-vitrine__trilha { display: grid; align-self: stretch; align-items: start; min-width: 0; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 18px) / 4); gap: 18px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 6px 2px 10px; }
         .od-vitrine__trilha { scroll-padding-inline: 2px; }
         .od-vitrine__trilha::-webkit-scrollbar { display: none; }
         .od-vitrine__trilha > .od-plan-card { scroll-snap-align: start; }
@@ -48,7 +48,12 @@
         [data-theme="dark"] .od-vitrine__seta:disabled { background: #17253a; border-color: #344760; color: #71859f; }
         [data-theme="dark"] .od-vitrine__ponto { background: #344760; }
         [data-theme="dark"] .od-vitrine__ponto[aria-current="true"] { background: #93bff5; }
-        @media(max-width: 1240px) { .od-vitrine__trilha { grid-auto-columns: calc((100% - 18px) / 2); } }
+        /* Quantos cards cabem depende do ESPAÇO da vitrine, não da tela (2026-10-15): com a sidebar
+           aberta num notebook de 1280px, 4 por vez davam 180px de largura e 1.276px de altura por card.
+           Mínimo de ~300px por card; a largura da vitrine inclui as duas setas (120px). */
+        @container (max-width: 1373px) { .od-vitrine__trilha { grid-auto-columns: calc((100% - 2 * 18px) / 3); } }
+        @container (max-width: 1073px) { .od-vitrine__trilha { grid-auto-columns: calc((100% - 18px) / 2); } }
+        @container (max-width: 737px) { .od-vitrine__trilha { grid-auto-columns: 86%; } }
         @media(max-width: 640px) { .od-vitrine__trilha { scroll-padding-inline: 14px; } }
         @media(max-width: 640px) { .od-vitrine__carrossel { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; } .od-vitrine__seta { position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; transform: translateY(-50%); } .od-vitrine__seta[data-vitrine-anterior] { left: -8px; } .od-vitrine__seta[data-vitrine-proximo] { right: -8px; } .od-vitrine__trilha { grid-area: 1 / 1; grid-auto-columns: 86%; padding-inline: 14px; } .od-vitrine__gratuito { padding: 16px; } .od-vitrine__gratuito-cta, .od-vitrine__gratuito .od-plan-card__cta { width: 100%; } }
     </style>
