@@ -80,6 +80,12 @@ class PersistenciaProcessos
             return $resumo;
         }
 
+        // Números cuja PRIMEIRA instância nesta gravação foi linha de base. O mesmo número chega em
+        // várias instâncias na mesma resposta (TJMT: PJe 2º, PJe 1º e Apolo); sem herdar a linha de
+        // base, as instâncias seguintes encontravam as movimentações da primeira e viravam
+        // novidade — 378 alertas de atos antigos na 1ª varredura de um processo (2026-10-16).
+        $linhaDeBaseNestaGravacao = [];
+
         foreach ($registros as $registro) {
             if (! is_array($registro)) {
                 continue;
@@ -95,7 +101,11 @@ class PersistenciaProcessos
                 continue;
             }
 
-            $r = DB::transaction(fn () => $this->gravarUm($fonte, $registro, $numero, $userId, $participanteId, $clienteId, $numeroConsultado !== null));
+            $r = DB::transaction(fn () => $this->gravarUm($fonte, $registro, $numero, $userId, $participanteId, $clienteId, $numeroConsultado !== null,
+                isset($linhaDeBaseNestaGravacao[$numero])));
+            if ($r['linha_de_base']) {
+                $linhaDeBaseNestaGravacao[$numero] = true;
+            }
 
             // Linha sem ficha e sem nenhuma movimentação conhecida: o processo está no acervo, mas
             // ainda não foi LIDO. Fica na fila de completação (ver `CompletarFichasProcessuaisJob`).
@@ -256,6 +266,7 @@ class PersistenciaProcessos
         ?int $participanteId,
         ?int $clienteId,
         bool $porNumero,
+        bool $linhaDeBaseHerdada = false,
     ): array {
         // 🔴 `comArquivados()` é OBRIGATÓRIO aqui. O scope global esconde o processo dormente, e
         // sem ele o `firstOrNew` não acharia a linha existente: tentaria INSERT e bateria na
@@ -280,6 +291,9 @@ class PersistenciaProcessos
         $doTribunal = fn () => ProcessoMovimentacao::where('processo_id', $processo->id)
             ->where(fn ($q) => $q->whereNull('rotulo')->orWhere('rotulo', '!=', 'djen'));
         $conhecidos = $novo ? [] : $doTribunal()->pluck('hash')->all();
+        // Linha de base: nenhuma movimentação conhecida, OU outra instância deste mesmo número já
+        // abriu a linha de base nesta gravação (ver `gravar()`).
+        $linhaDeBase = $linhaDeBaseHerdada || $conhecidos === [];
         $ultimaConhecida = $novo ? null : $doTribunal()->max('data');
 
         // 🔴 A data MAIS ANTIGA já conhecida — a fronteira do backfill histórico.
@@ -475,7 +489,7 @@ class PersistenciaProcessos
             // ficou mais funda. Nasce com `notificada_em` preenchida — entra na timeline (que é
             // o ganho da origem nova) sem virar alerta.
             // A primeira captura de movimentações pode chegar muito depois do cadastro.
-            $backfill = $conhecidos === []
+            $backfill = $linhaDeBase
                 || ($maisAntigaConhecida !== null && $mov['data'] < $maisAntigaConhecida)
                 // Recuperar duplicatas colapsadas no legado não deve alertar como ato novo.
                 || (! $eventosProjudiSequenciados && $hash !== $hashLegado && in_array($hashLegado, $conhecidos, true));
@@ -574,7 +588,7 @@ class PersistenciaProcessos
             'alteracoes' => count($alteracoes),
             'lacuna' => $lacuna,
             // Nada conhecido antes desta captura ⇒ o que chegou é histórico, não novidade.
-            'linha_de_base' => $conhecidos === [],
+            'linha_de_base' => $linhaDeBase,
             'processo' => $processo,
         ];
     }
