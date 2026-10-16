@@ -1,17 +1,18 @@
-@props(['variante' => 'painel', 'contexto' => null])
+@props(['variante' => 'painel', 'contexto' => null, 'usuario' => null])
 
 @php
     // Todas as superfícies leem a mesma contagem usada pela cobrança.
-    $franquia = \App\Support\Consultas\FranquiaConsumo::paraUsuario(auth()->id());
+    $usuarioCota = $usuario ?? auth()->user();
+    $franquia = \App\Support\Consultas\FranquiaConsumo::paraUsuario($usuarioCota->id);
 
-    $ordinarias = \App\Support\Planos\EscadaPlanos::ativa(auth()->user());
+    $ordinarias = \App\Support\Planos\EscadaPlanos::ativa($usuarioCota);
     $eixos = array_values(array_filter([
         $franquia['consultas']['limite'] !== null ? $franquia['consultas'] + [
             'rotulo' => $ordinarias ? 'consultas ordinárias (inclui certidões)' : 'consultas', 'sufixo' => 'no ciclo',
             'cabecalho' => $ordinarias ? ['consultas ordinárias livres', 'ordinárias livres'] : null,
         ] : null,
         $franquia['localizacao']['limite'] !== null ? $franquia['localizacao'] + [
-            'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada(auth()->user()) ? 'localizações hoje (uso justo)' : 'localizações', 'sufixo' => 'no ciclo',
+            'rotulo' => app(\App\Services\Entitlements\EntitlementService::class)->localizacaoIlimitada($usuarioCota) ? 'localizações hoje (uso justo)' : 'localizações', 'sufixo' => 'no ciclo',
         ] : null,
         $franquia['credito']['limite'] !== null ? $franquia['credito'] + [
             'rotulo' => 'consultas de crédito', 'sufixo' => 'no ciclo',

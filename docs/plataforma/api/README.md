@@ -190,6 +190,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-10-16 — [x] [Header canônico e encaixe com a sidebar](area-isolada.md#encontro-entre-header-e-sidebar--16102026): mesmos partials nos dois espaços, faixa de 64 px com borda alinhada à marca; aviso abaixo, saldo/cota do dono e avatar do ator. 43 testes/288 asserções; desktop/mobile claro/escuro e teclado conferidos, sem chamada paga.
+
 - 2026-10-16 — [x] [Casca compartilhada do portal](area-isolada.md#casca-compartilhada-com-o-portal-api--16102026): header/sidebar canônicos nos dois espaços, menu por rotas da API, ícone SVG de terminal e paleta verde da documentação em CSS único; drawer/rail pelo mesmo `layout.js`, com foco/Escape/breakpoint. 42 testes/251 asserções; Chromium em quatro larguras e dois temas, sem chamada paga.
 
 - 2026-10-16 — [x] [Portal API](area-isolada.md) aprovado e publicado na raiz de `api.oficialdata.com.br`, com sessão de uso único entre hosts, menu próprio, preferência por ator, visão geral, tokens/catálogo reutilizados, chamadas líquidas e saldo/extrato compartilhado. **Espaço API** separado dos ícones no desktop; sem botão no header móvel, com acesso pelo menu lateral. 54 testes/307 asserções direcionados aprovados; sem consulta paga, webhook ou envio ao José.

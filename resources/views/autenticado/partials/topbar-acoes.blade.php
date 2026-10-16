@@ -4,7 +4,10 @@
      mobile do `layouts/app` (onde a trilha não cabe). Duplicar o markup era garantir que o
      mobile ficasse sem a novidade seguinte. `$compacto` some com o texto, nunca com o botão:
      sumir com o sino no celular é esconder o alerta de quem só usa celular. --}}
-@php($__compacto = $compacto ?? false)
+@php
+    $__compacto = $compacto ?? false;
+    $__espacoApi = $espacoApi ?? false;
+@endphp
 
 @once
     {{-- 🔴 Painel do foguete no celular (2026-09-30). No desktop ele é `absolute right-0` do botão,
@@ -57,13 +60,13 @@
                  qualquer `[data-link]` genérico de `text-gray-600` (e de `text-blue-500` quando
                  casa a rota). Sem o atributo, o rótulo branco do botão azul nascia cinza —
                  ilegível sobre #1e4679, medido no headless antes de entregar. --}}
-            <a href="/app/saldo" data-link data-no-active class="topbar__recarregar" title="Adicionar saldo">
+            <a href="{{ $__espacoApi ? \App\Support\Api\PortalApi::url('/saldo') : '/app/saldo' }}" data-link data-no-active class="topbar__recarregar" title="Adicionar saldo">
                 <svg class="topbar__recarregar-icone" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 5v14M5 12h14"></path>
                 </svg>
                 <span class="topbar__recarregar-rotulo">Recarregar</span>
             </a>
-            @if($topbarBonus ?? false)
+            @if(! $__espacoApi && ($topbarBonus ?? false))
                 {{-- Convite do bônus de qualificação: só dono elegível e com saldo zerado. --}}
                 <a href="/app/ganhe-saldo" data-link data-no-active data-topbar-bonus class="topbar__bonus" title="Responda o formulário para solicitar o trial">
                     Solicitar trial
@@ -72,6 +75,9 @@
         @endif
     </div>
 
+    @if($__espacoApi)
+        @include('api_portal.partials.topbar-links')
+    @else
     {{-- Tour guiado: o botão nasce antes do tour de propósito, para o lugar dele na barra já
          estar definido quando a trilha guiada existir. Enquanto isso ele se anuncia como EM BREVE
          (2026-08-18) — apagado, com o selo no canto e `aria-disabled` — em vez de parecer uma
@@ -130,6 +136,8 @@
         </a>
     @endif
 
+    @endif
+
     {{-- Tema: vivia numa faixa própria acima dos chips de Visão no dashboard, e nessa faixa ele
          brigava por espaço com os TRÊS chips no celular (390px), que já saíam apertados sozinhos.
          A topbar é o lugar que já existe em toda tela — dashboard, prazos, investigação... — sem
@@ -139,7 +147,7 @@
     {{-- Avatar = iniciais do ATOR, a mesma peça do hero de /app/perfil e do rodapé da sidebar
          (`x-avatar-usuario` + `App\Support\AvatarUsuario`). O boneco genérico não dizia de quem
          era a sessão — e numa conta com equipe é exatamente isso que o canto precisa dizer. --}}
-    <a href="/app/perfil" data-link data-no-active class="topbar__perfil" title="{{ $topbarNome ?? 'Perfil' }} — abrir perfil"
+    <a href="{{ $__espacoApi ? \App\Support\Marca::url('/app/perfil') : '/app/perfil' }}" @if($__espacoApi) target="_blank" rel="noopener" @endif data-link data-no-active class="topbar__perfil" title="{{ $topbarNome ?? 'Perfil' }} — abrir perfil"
        aria-label="Perfil de {{ $topbarNome ?? 'usuário' }}">
         <x-avatar-usuario :user="$topbarAtor ?? null" tamanho="md" />
     </a>

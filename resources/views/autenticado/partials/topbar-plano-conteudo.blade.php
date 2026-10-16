@@ -6,5 +6,5 @@
 @endphp
 <div class="topbar__plano-resumo" data-topbar-plano-resumo data-cadastro-pendencias="{{ json_encode(\App\Support\PendenciasCadastro::doAtor()) }}" data-url="{{ route('app.conta.resumo-plano') }}" aria-label="Seu plano">
     <span class="topbar__plano-nome">{{ $nomePlano }}</span>
-    <x-franquia-consumo variante="header" />
+    <x-franquia-consumo variante="header" :usuario="$donoPlano" />
 </div>

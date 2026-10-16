@@ -256,6 +256,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-10-16 — [Header/sidebar canônicos](plataforma/api/area-isolada.md#encontro-entre-header-e-sidebar--16102026): partials únicos nos dois espaços, borda em 64 px e aviso em faixa abaixo; 43 testes/288 asserções e claro/escuro desktop/mobile conferidos.
+
 - [x] 2026-10-16 — [Portal API: casca e paleta](plataforma/api/area-isolada.md#casca-compartilhada-com-o-portal-api--16102026): header/sidebar compartilhados, medidas canônicas, ícone de terminal e verde da documentação; desktop/mobile claro/escuro e teclado validados.
 
 - [x] 2026-10-09 — Downloads de PDF com modal/spinner e bloqueio de repetição; PDF simples de cálculo com valores nominais ([contrato](produtos/relatorios-pdf/pdf-executivo-redesign.md#downloads-de-documentos--2026-10-09)).

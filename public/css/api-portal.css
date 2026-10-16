@@ -151,59 +151,32 @@
     padding:16px;
     font-size:14px;
     white-space:nowrap;
-    overflow:hidden;
-    opacity:var(--sb-texto,1)
+    overflow:hidden
 }
+.portal-sidebar-foot form { margin:0; }
+.portal-sidebar-foot .sidebar__item { min-height:44px; font-size:14px; }
 .portal-body {
     min-width:0;
     flex:1;
     display:flex;
     flex-direction:column
 }
-.portal-topbar {
-    display:flex;
-    position:sticky;
-    top:0;
-    z-index:30;
-    justify-content:space-between;
-    align-items:center;
-    gap:16px;
-    padding:8px 24px;
-    background:var(--p-surface);
-    border-bottom:1px solid var(--p-border)
+/* Os dois espaços usam os partials e a geometria da topbar da plataforma.
+   Este host adapta apenas as tintas; não mantém uma segunda estrutura de header. */
+.portal :is(.topbar,.mobile-auth-topbar,.mobile-auth-topbar__inner,.topbar__saldo,.topbar__icone) {
+    background-color:var(--surface);
+    border-color:var(--rule)
 }
-.portal-identidade {
-    display:flex;
-    flex:1;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:0 12px;
-    min-width:0
+.portal :is(.topbar__saldo-valor,.topbar__icone) { color:var(--ink); }
+.portal .topbar__recarregar, .portal .aviso-cadastro__botao {
+    color:var(--api-sobre-acao);
+    background-color:var(--accent)
 }
-.portal-conta { display:none; }
-.portal-plan { font-size:14px; color:var(--p-soft); }
-.portal-menu-toggle, .portal-mobile-brand { display:none; }
-.portal .portal-mobile-brand .brand-lockup__copy { display:none; }
-.portal .portal-mobile-brand .brand-lockup__mark { background-color:var(--code-bg); }
-.portal-topbar-actions {
-    display:flex;
-    align-items:center;
-    gap:12px;
-    flex-wrap:wrap
+.portal .topbar__perfil .avatar-usuario {
+    background-color:var(--accent)!important;
+    color:var(--api-sobre-acao)
 }
-.portal-topbar-actions form {
-    margin:0
-}
-.portal-avatar {
-    display:grid;
-    place-items:center;
-    border:1px solid var(--p-border);
-    width:40px;
-    height:40px;
-    border-radius:50%;
-    text-decoration:none;
-    font-weight:600
-}
+.portal .mobile-auth-topbar__brand-logo { background-color:var(--code-bg); }
 .portal-content {
     padding:36px 32px;
     max-width:1370px;
@@ -636,12 +609,6 @@
     .portal-stats {
         grid-template-columns:repeat(2,minmax(0,1fr))
     }
-    .portal-topbar {
-        padding:8px 24px
-    }
-    .portal-topbar-actions {
-        gap:6px
-    }
     .portal-steps {
         grid-template-columns:1fr;
         gap:24px
@@ -651,28 +618,6 @@
     }
 }
 @media(max-width:767px) {
-    .portal-topbar {
-        min-height:var(--app-mobile-header-height);
-        padding:12px;
-        gap:8px;
-        flex-wrap:wrap
-    }
-    .portal-menu-toggle { display:inline-flex; }
-    .portal-mobile-brand { display:flex; flex:0 0 var(--app-control-size); }
-    .portal-identidade { flex:1; display:block; }
-    .portal-plan { display:block; line-height:22px; }
-    .portal-topbar-actions {
-        width:100%;
-        gap:6px;
-        justify-content:space-between;
-        flex-wrap:nowrap
-    }
-    .portal-topbar-actions .portal-btn { padding:8px; font-size:14px; }
-    .portal-topbar-actions .portal-avatar {
-        width:var(--app-control-size);
-        height:var(--app-control-size);
-        flex-shrink:0
-    }
     .portal-content {
         padding:24px 16px
     }
@@ -739,9 +684,6 @@
 @media(max-width:359px) {
     .portal-stats {
         grid-template-columns:1fr
-    }
-    .portal-topbar-actions {
-        gap:4px
     }
     .portal-content {
         padding:22px 12px

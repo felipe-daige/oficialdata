@@ -8,8 +8,19 @@
     --app-mobile-header-height: 120px;
 }
 [data-layout-header] { min-height: var(--app-header-height); }
+.topbar__troca-espaco { flex: 0 0 auto; margin: 0 12px 0 0; }
+.topbar__espaco {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: var(--app-control-size); padding: 9px 14px; border: 1px solid var(--ui-border);
+    border-radius: 7px; color: var(--ui-action); background: var(--ui-surface);
+    font: 600 14px/1.4 var(--font-sans); cursor: pointer; white-space: nowrap;
+}
+.topbar__espaco:hover { background: var(--ui-tint-action-bg); border-color: var(--ui-action); }
+.topbar__espaco:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 3px; }
 .topbar__contexto { min-height: calc(var(--app-header-height) - 1px); align-content: center; }
-.topbar:has(> [data-aviso-cadastro]:not([hidden])) { padding-top: 0; }
+.topbar__aviso-cadastro { display: none; padding-inline: 16px; }
+@media (min-width: 768px) { .topbar__aviso-cadastro { display: block; } }
+@media (min-width: 1024px) { .topbar__aviso-cadastro { padding-inline: 24px; } }
 .sidebar { width: var(--app-sidebar-mobile); height: 100dvh; max-height: 100dvh; }
 .sidebar__brand { min-height: var(--app-header-height); }
 .mobile-auth-topbar__inner { min-height: var(--app-mobile-header-height); }
@@ -24,13 +35,14 @@
     html.sidebar-rail .sidebar:hover,
     html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) { --sb-largura: var(--app-sidebar-expanded); }
 }
-/* Tablet de toque conserva 256px de menu; a troca de espaço já está nesse menu. */
-@media (min-width: 768px) and (max-width: 1023px) and (hover: none) {
+/* A troca de espaço está também no menu; a faixa de tablet preserva seus controles. */
+@media (min-width: 768px) and (max-width: 1023px) {
     .topbar__troca-espaco { display: none; }
     .topbar__acoes { flex-wrap: wrap; flex-shrink: 1; min-width: 0; }
 }
 /* O botão de fechar só ocupa espaço no drawer móvel. */
 @media (max-width: 767px) {
+    .topbar__troca-espaco { display: none; }
     .sidebar:not(.sidebar--open) { visibility: hidden; }
     .sidebar.sidebar--open { visibility: visible; }
     .sidebar__brand { padding-block: 9px; }

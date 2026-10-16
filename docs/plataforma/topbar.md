@@ -7,6 +7,12 @@ tags: [plataforma, topbar, navegacao, novidades]
 
 # Topbar da área logada
 
+## Estrutura única e borda alinhada — 16/10/2026
+
+- [x] Plataforma e API usam o mesmo header desktop e móvel, plano/cota, saldo/recarga, avatar e troca de espaço. A borda da faixa de 64 px encontra exatamente a marca da sidebar; aviso de cadastro ocupa faixa abaixo. O portal só muda cores, destinos e atalhos próprios.
+
+Log 16/10/2026 — 43 testes/288 asserções, Pint e Chromium claro/escuro em quatro larguras. [Contrato e evidências](api/area-isolada.md#encontro-entre-header-e-sidebar--16102026).
+
 ## Geometria compartilhada — 16/10/2026
 
 - [x] `/app` e API usam `x-layout.header` e os tokens de `public/css/layout-canonico.css`: mínimo de 64 px no desktop, controles de 44 px e faixa móvel em duas linhas com mínimo de 120 px. Avisos e conteúdo continuam aumentando a altura naturalmente. **Espaço API** passa a usar `x-icone-api` (terminal SVG de 20 px), preservando POST de troca e posição.

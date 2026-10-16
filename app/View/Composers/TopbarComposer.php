@@ -67,7 +67,7 @@ class TopbarComposer
             'topbarColaboracao' => $contexto && $contexto->permits('tarefas') && \Illuminate\Support\Facades\Schema::hasTable('colaboracao_avisos')
                 ? app(\App\Services\Colaboracao\ColaboracaoService::class)->avisos($contexto)->whereNull('lido_em')->count() : 0,
             'topbarVerColaboracao' => $contexto?->permits('tarefas') ?? false,
-            'topbarSaldo' => round((float) ($usuario?->credits ?? 0), 2),
+            'topbarSaldo' => round((float) ($dono?->credits ?? 0), 2),
             'topbarPlano' => $trialAtivo ? 'Trial' : ($plano?->nome ?? 'Gratuito'),
             'topbarEhDono' => $ehDono,
             'topbarBonus' => $topbarBonus,

@@ -100,7 +100,9 @@ it('as páginas do portal usam menu próprio e não autenticam a API com sessão
         $r = $this->actingAs($dono)->get('https://api.oficialdata.com.br'.$path)->assertOk();
         $r->assertSee('portal-sidebar', false)->assertSee('Trocar para Plataforma')
             ->assertSee('css/api-paleta.css', false)->assertSee('css/layout-canonico.css', false)
-            ->assertSee('sidebar__panel', false)->assertSee('data-layout-header', false);
+            ->assertSee('sidebar__panel', false)->assertSee('data-layout-header', false)
+            ->assertSee('topbar__plano-resumo', false)->assertSee('topbar__saldo', false)
+            ->assertSee('topbar__perfil', false)->assertDontSee('portal-topbar', false);
         $r->assertDontSee('data-sidebar-visao', false);
         if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
             if (! is_dir($dir)) {
@@ -120,6 +122,27 @@ it('as páginas do portal usam menu próprio e não autenticam a API com sessão
         file_put_contents($dir.'/documentacao.html', $docs->getContent());
     }
     $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
+});
+
+it('header do portal mostra saldo e cota do dono e avatar do membro', function () {
+    $this->seed(\Database\Seeders\SubscriptionPlanSeeder::class);
+    $dono = donoPortalApi();
+    $dono->forceFill(['credits' => 123.45, 'trial_used' => true, 'trial_started_at' => now(), 'trial_expires_at' => now()->addDays(7),
+        'trial_source' => 'trial_empresarial_admin'])->save();
+    $membro = User::factory()->create(['name' => 'Maria', 'sobrenome' => 'Silva', 'credits' => 7,
+        'terms_version' => config('legal.terms_version'), 'privacy_version' => config('legal.privacy_version')]);
+    AccountMember::create(['account_id' => $dono->ownedAccount->id, 'user_id' => $membro->id,
+        'papel' => AccountMember::PAPEL_LEITURA, 'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_LEITURA)]);
+    $html = $this->actingAs($membro)->get('https://api.oficialdata.com.br/')->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $xpath = new DOMXPath($dom);
+    $header = $xpath->query('//header[@data-layout-header]')->item(0);
+    expect($header)->not->toBeNull();
+    $texto = $header->textContent;
+    expect($texto)->toContain('123,45')->toContain('Plano Trial')->toContain('320/320');
+    expect($xpath->query('.//*[contains(@class,"avatar-usuario")]', $header)->item(0)->textContent)->toBe('MS');
+    expect($xpath->query('.//a[contains(@class,"topbar__recarregar")]', $header)->length)->toBe(0);
 });
 
 it('emissão e revogação de token usam as mesmas regras e voltam para o portal', function () {

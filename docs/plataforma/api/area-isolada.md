@@ -7,6 +7,14 @@ tags: [api, area-logada, navegacao, especificacao]
 
 # Espaço da API — especificação aprovada e implementação
 
+## Encontro entre header e sidebar — 16/10/2026
+
+- [x] Plataforma e API passam a renderizar os mesmos partials `topbar`, `topbar-mobile`, `topbar-acoes`, `topbar-plano-conteudo` e `topbar-troca-espaco`. O header próprio da API e seus estilos de estrutura foram removidos; o portal adapta somente as tintas e seus dois atalhos (documentação/suporte).
+- [x] A faixa desktop tem 64 px incluindo a borda; a borda inferior coincide com a da marca da sidebar e a borda esquerda começa exatamente depois do rail. O aviso de cadastro fica em faixa própria abaixo, preservando essa junção mesmo com pendências. Tablet abaixo de 1024 px usa a troca pelo menu, sem alargar o header. Celular mantém duas linhas com 120 px, tema, avatar e drawer compartilhados.
+- [x] Saldo/recarga, avatar e botão de troca usam as peças da plataforma. O saldo e a cota vêm do dono; avatar e pendências vêm do ator. Membro leitor não ganha recarga. O portal conserva sua paleta verde; troca e logout também estão no rodapé da sidebar.
+
+Validação: 43 testes/288 asserções de portal/header, incluindo membro com saldo e identidade diferentes do titular; Pint aprovado. Chromium com HTML real no container de teste, rede interceptada, claro/escuro em 1440/768/390/320 px: medidas da junção, rail expandido, drawer, tema e Ctrl+K. Evidências em `assets-privados/api-header-canonico-20261016/`; sem chamada paga. Os 4 testes de pendências de cadastro e 12 verificações frontend também passaram. Na checagem complementar de `FranquiaConsumoTest`, 8 passaram e 2 falharam em reserva/peso de fontes (`certidao_stj`/`certidao_tjsc`); esses casos não renderizam views nem exercitam o header alterado.
+
 ## Casca compartilhada com o portal API — 16/10/2026
 
 - [x] `x-layout.header`, `x-sidebar.layout` e `x-sidebar.item` são compartilhados entre `/app` e o portal. O layout da sidebar aceita `brandHref` e `tagline`; destinos, gates e estado ativo vêm do menu de cada espaço. O portal mantém um inventário único de destinos em `api_portal/menu.blade.php` para a sidebar e Ctrl+K, com ícones SVG de 20 px.

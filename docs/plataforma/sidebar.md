@@ -7,6 +7,12 @@ tags: [plataforma, sidebar]
 
 # Sidebar — refatoração por frequência de uso
 
+## Junção com o header — 16/10/2026
+
+- [x] Marca e header desktop compartilham a borda em 64 px nos dois espaços; rail de 64 px e painel de 256 px preservados. Aviso de cadastro abaixo da faixa, sem deslocar o encontro. A API usa os partials reais da topbar e mantém troca/logout no rodapé do menu.
+
+Log 16/10/2026 — [Contrato e validação da junção](api/area-isolada.md#encontro-entre-header-e-sidebar--16102026).
+
 ## Casca reutilizada no portal API — 16/10/2026
 
 - [x] `x-sidebar.layout` aceita `brandHref`/`tagline` e é usado pela plataforma e API, com `x-sidebar.item` e menus próprios. Tokens compartilhados: rail 64 px, expansão 256 px, drawer `min(320px, 88vw)` e marca de no mínimo 64 px. A API troca apenas destinos/ícones/estado ativo e tintas semânticas. `layout.js` compartilhado controla o drawer, foco, Escape, overlay e fechamento na troca de breakpoint; sidebar móvel fechada não recebe Tab.
