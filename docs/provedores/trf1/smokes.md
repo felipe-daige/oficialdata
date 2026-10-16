@@ -82,3 +82,16 @@ linhas da busca por parte (a ficha não é aberta de propósito; o histórico ve
 (procedimento comum, 64 movimentações, última em 16/04/2026) e 2º grau (apelação, 31 movimentações,
 última em 15/10/2026). Antes, a busca por número parava no 1º grau e o monitoramento perderia a
 apelação.
+
+## 2026-10-16 — janela de admin e prova pelo produto (R$ 0)
+
+`trf1_pje_processos` liberada em `fontes_publicas_liberadas` + `fontes_janela_admin` (OK do Felipe,
+commit `52cc4ccc`); `config:cache` em app/scheduler/workers, workers reciclados (PIDs novos). Runtime
+em app e worker: `pronta`, em janela, `TribunalRouter::cobre(4.01)` = true.
+
+| Prova | Resultado |
+|---|---|
+| Lote admin #986 (Energisa, participante criado na conta admin) | concluído; Positiva, chip "278+ processos", aviso de relação parcial (1º grau pendente de dia), R$ 0 cobrado |
+| Visual #986 (claro/escuro, 1280 e 390 px) | ok — partes por polo, instância, última movimentação |
+
+Próximo: abertura ao cliente com OK do Felipe; re-prova do 1º grau grande de madrugada agendada.

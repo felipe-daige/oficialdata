@@ -15,9 +15,9 @@ Ramo: **Federal**. Recorte territorial para organizar o trabalho: **AC, AP, AM, 
 
 **S4 da frente Mato Grosso (2026-10-16).** `trf1_pje_processos` — consulta pública do PJe 1.x, 1º e
 2º grau, card único: busca por CPF/CNPJ com partição por data de autuação contra o teto de 30, ficha
-e monitoramento por número. Prova técnica R$ 0 feita (ver [smokes](smokes.md)). **Próximo passo:**
-liberar em janela de admin e provar pelo produto (lote real na conta admin); abrir ao cliente só com
-OK do Felipe.
+e monitoramento por número (os dois graus). Prova técnica, validação pela plataforma e prova pelo
+produto (lote admin #986) feitas — ver [smokes](smokes.md). **Em janela de admin desde 16/10/2026.**
+**Próximo passo:** abrir ao cliente com OK do Felipe.
 
 Limites declarados: só o PJe (autos físicos ficam no processual legado, só por número); parte com
 mais de 30 processos num mesmo dia sai parcial; de dia, parte muito grande no 1º grau pode estourar
@@ -41,7 +41,8 @@ OAB: o filtro responde (ver contrato), ainda não implementada.
 - [x] Conferir sistemas e graus: PJe 1º e 2º grau medidos; processual legado (autos físicos) fora, só por número.
 - [ ] Homologar as buscas: número ✅ (1º e 2º grau), CPF ✅ (controle positivo), CNPJ grande — ver smokes; OAB medida, não implementada.
 - [x] Certidões: cobertas pelo CJF.
-- [ ] Janela de admin, prova pelo produto e abertura com OK.
+- [x] Janela de admin e prova pelo produto (lote #986).
+- [ ] Abertura ao cliente com OK.
 
 ## Log
 
