@@ -111,6 +111,28 @@ it('sem estorno registrado não anuncia devolução', function () {
     expect(implode(' ', $erros))->not->toContain('devolvido');
 });
 
+/**
+ * Lote 975 (2026-10-16): estornado no fechamento e entregue minutos depois pela reconciliação. O `200`
+ * anunciava `price: 9.45` faturado sobre um saldo que já tinha voltado — o preço é o LÍQUIDO do ledger.
+ */
+it('entrega depois do estorno não anuncia cobrança que voltou ao saldo', function () {
+    [$lote, $texto, $owner] = loteDiretoApi([
+        'registradores_matricula' => ['status_consulta' => 'SUCESSO', 'mensagem' => 'Matrícula entregue.'],
+    ]);
+    DB::table('credit_transactions')->insert([
+        'user_id' => $owner->id, 'amount' => 20.29, 'balance_after' => 20.29, 'type' => 'consulta_refund',
+        'description' => "Estorno — lote #{$lote->id}", 'source_type' => ConsultaLote::class,
+        'source_id' => $lote->id, 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->withHeader('Authorization', "Bearer {$texto}")
+        ->getJson("/v1/consultas/{$lote->id}")
+        ->assertStatus(200)
+        ->assertJsonPath('code', 200)
+        ->assertJsonPath('header.billable', false)
+        ->assertJsonPath('header.price', 0.0);
+});
+
 it('a entrega final sob a chave vendida vence o aviso de emissão da direta', function () {
     [$lote, $texto] = loteDiretoApi([
         'registradores_matricula_direta' => ['status_consulta' => 'EM_EMISSAO', 'identificadores' => ['numero_pedido' => 'VM1']],

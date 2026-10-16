@@ -138,6 +138,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-10-16 — [x] Visualização de matrícula pronta para as contas habilitadas (#1, #79, #86; sem gate por fonte além do acesso à API). Ponta a ponta no lote 976: protocolo em 82 s, documento em 3 min 8 s, débito = emolumento. Resolvidas: listagem ONR com filtro da sessão (imagem `onr-za`), captcha em corrida 2Captcha × CapSolver, ambíguo nunca afirma "nada protocolado", preço líquido do ledger na entrega tardia, sem sonda paga `info-conta` no caminho próprio, sem `cadastro` em API endereçada pelo imóvel, exemplos do OpenAPI (envelope aninhado → resultado real; `202` do POST com exemplo). Tempos e notas na doc pública da matrícula.
+
 - 2026-10-16 — [x] Relatório de integração (protocolo 974, `oficialdata-api-tests/RELATORIO-API.md`) conferido. A "cobrança sem envio" não procede: estorno automático em 29 s (`credit_transactions` #898). Corrigidos: `code` fora de 6xx (robô próprio grava `0`) vira o da classe (`retry` → 615, demais → 601) e `errors` passa a dizer quando o valor voltou ao saldo; OpenAPI ganhou `402`, o `200` de recusa sem cobrança no POST, a regra "HTTP 200 = terminou, `code` diz o desfecho" no acompanhamento e no `/documento` (conferir `Content-Type`), e o orçamento deixou de se dizer obrigatório. HTTP 200 + 6xx e a ausência de CORS seguem por decisão (Invariante 2; token não vai a navegador).
 
 - 2026-10-16 — [x] Tela de tokens redesenhada e token visível de novo sob senha ([spec](tela-tokens.md)); 35 testes da tela/revelar verdes, claro/escuro × desktop/celular conferidos. Os 2 tokens de prod são anteriores e só têm hash.

@@ -268,6 +268,7 @@ class ExecutarLoteAvulsoService
                 $preconsultas,
                 $precosPorAlvo,
                 $cotaOnr,
+                $modo,
             ) {
                 $chaveAlvo = Matriz::chaveDe($alvo);
                 $token = $preconsultas[$chaveAlvo] ?? null;
@@ -293,6 +294,7 @@ class ExecutarLoteAvulsoService
                     somenteFontes: $this->catalogo->fontesExecutaveisPara(
                         $matriz->fontesDe($alvo),
                         (string) ($alvo['tipo_pessoa'] ?? 'PJ'),
+                        modoApi: $modo === 'api',
                     ),
                     precosVenda: $precos,
                     preconsultas: $token !== null ? ['investigativa_cpf' => $token] : null,

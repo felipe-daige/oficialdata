@@ -125,7 +125,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
         return [
             'code' => 202,
             'code_message' => 'Consulta aceita.',
-            'header' => ['billable' => true, 'price' => 28.85, 'api_version' => 'v1'],
+            'header' => ['billable' => true, 'price' => 19.45, 'api_version' => 'v1'],
             'data_count' => 1,
             'data' => [[
                 'protocolo' => '4711',
@@ -135,6 +135,23 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
             ]],
             'site_receipts' => [],
             'errors' => [],
+        ];
+    }
+
+    /** Formato real entregue no lote 976 (2026-10-16), com protocolo e identificadores fictícios. */
+    public function exemploConcluido(): ?array
+    {
+        return [
+            'status_consulta' => 'SUCESSO',
+            'mensagem' => 'Visualização de matrícula obtida junto ao registro de imóveis.',
+            'identificadores' => ['matricula' => '2791', 'numero_pedido' => 'VM031300000'],
+            'dados' => [
+                'uf' => 'MG',
+                'cartorio' => '1º RI de Aiuruoca/MG',
+                'municipio' => 'Aiuruoca',
+                'total_pago' => 'R$ 19,45',
+            ],
+            'documento_url' => 'https://api.oficialdata.com.br/v1/consultas/4711/documento',
         ];
     }
 
@@ -182,6 +199,10 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                         .'documento (ou um `6xx` dizendo o que houve).',
                     'O `header.billable` já vem `true` no `202`: o valor foi debitado na aceitação. Não '
                         .'some o preço de novo quando o `200` chegar.',
+                    'Tempos medidos em produção (16/10/2026, 2 pedidos em MG — amostra pequena, não é SLA): '
+                        .'o protocolo no cartório sai em cerca de 80 s (formulário ~8 s, desafio anti-robô '
+                        .'13–39 s, envio ~30 s) e o documento chega em cerca de 3 min. A liberação depende do '
+                        .'cartório e pode levar mais. Consultar a cada 30 s é suficiente.',
                 ],
             ],
             [
@@ -192,8 +213,11 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                         .'saiu ou não? Nós não chutamos — perguntamos à lista de pedidos da origem antes de '
                         .'decidir.',
                     'Achou o protocolo: o valor fica, o documento é entregue e você recebe normalmente. Não '
-                        .'achou: o valor é estornado integralmente e a resposta diz que nada foi cobrado '
-                        .'pelo cartório. A reconciliação roda sozinha a cada 30 min.',
+                        .'achou: o valor é estornado integralmente e a resposta NÃO afirma que nada foi '
+                        .'protocolado — a lista da origem pode demorar a mostrar um pedido novo. A '
+                        .'reconciliação segue sozinha (a cada 2 min no início, depois a cada 30 min) e, se o '
+                        .'pedido aparecer, o documento é entregue no mesmo protocolo sem nova cobrança: '
+                        .'o `200` sai com `header.billable: false` e `price: 0`.',
                     '🔴 Não reenvie com chave de idempotência nova depois de um timeout. É exatamente o '
                         .'caso em que um segundo ato registral seria protocolado e pago.',
                 ],

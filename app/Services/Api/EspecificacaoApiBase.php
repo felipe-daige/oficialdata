@@ -121,6 +121,22 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
     }
 
     /**
+     * O `data[0]` de uma consulta CONCLUÍDA — o exemplo do `200` do acompanhamento no OpenAPI.
+     *
+     * Nas APIs de fluxo assíncrono `exemploResposta()` é o envelope `202` do aceite, e embrulhá-lo
+     * como `data[0]` de um `200` publicava um envelope dentro do outro (relatório de integração,
+     * 2026-10-16). Sem exemplo concluído próprio, a spec não publica exemplo — melhor que um falso.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function exemploConcluido(): ?array
+    {
+        $exemplo = $this->exemploResposta();
+
+        return isset($exemplo['code'], $exemplo['data']) ? null : $exemplo;
+    }
+
+    /**
      * Limites da API. **Medidos, nunca estimados** — a invariante 7.
      *
      * A latência sai do que as consultas por API desta fonte realmente levaram, do `POST` aceito ao

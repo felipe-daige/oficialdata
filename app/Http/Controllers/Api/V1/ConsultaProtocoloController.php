@@ -127,10 +127,18 @@ class ConsultaProtocoloController extends Controller
             ], $request);
         }
 
-        return $this->responderConcluida($request, $resultado, $chaveFonte, $preco, (string) $lote->id);
+        // O preço é o LÍQUIDO do ledger: pedido ambíguo é estornado no fechamento e pode ser entregue
+        // depois pela reconciliação (lote 975, 2026-10-16) — anunciar o bruto faturaria de novo, no
+        // papel, um valor que já voltou ao saldo.
+        $estorno = (float) SaldoTransacao::where('type', 'consulta_refund')
+            ->where('source_type', ConsultaLote::class)
+            ->where('source_id', $lote->id)
+            ->sum('amount');
+
+        return $this->responderConcluida($request, $resultado, $chaveFonte, max(0.0, round($preco - $estorno, 2)), (string) $lote->id, $estorno > 0);
     }
 
-    private function responderConcluida(Request $request, ConsultaResultado $resultado, string $chaveFonte, float $preco, string $protocolo): JsonResponse
+    private function responderConcluida(Request $request, ConsultaResultado $resultado, string $chaveFonte, float $preco, string $protocolo, bool $estornado = false): JsonResponse
     {
         $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
         $erro = null;
@@ -179,10 +187,7 @@ class ConsultaProtocoloController extends Controller
 
             // O saldo caiu no `202`; sem dizer que voltou, `price: 0` sozinho foi lido como cobrança.
             // Só afirma o estorno que o ledger registrou.
-            $estornado = ! $faturado && SaldoTransacao::where('type', 'consulta_refund')
-                ->where('source_type', ConsultaLote::class)
-                ->where('source_id', (int) $protocolo)
-                ->exists();
+            $estornado = $estornado && ! $faturado;
 
             return RespostaApi::resultado6xx(
                 $codigo,
@@ -210,7 +215,7 @@ class ConsultaProtocoloController extends Controller
         $estadoDaFonte = strtoupper(trim((string) ($payload[$chaveFonte]['status_consulta'] ?? $payload['status_consulta'] ?? '')));
 
         if ($estadoDaFonte === 'EM_EMISSAO') {
-            return $this->responderEmEmissao($request, $payload, $preco, $protocolo);
+            return $this->responderEmEmissao($request, $payload, $preco, $protocolo, $estornado);
         }
 
         if ($estadoDaFonte === 'INDISPONIVEL') {
@@ -221,7 +226,7 @@ class ConsultaProtocoloController extends Controller
             code: 200,
             codeMessage: 'OK',
             data: [$payload],
-            billable: true,
+            billable: ! $estornado || $preco > 0,
             price: $preco,
             siteReceipts: $this->comprovantes($payload),
             request: $request,
@@ -243,7 +248,7 @@ class ConsultaProtocoloController extends Controller
      *
      * @param  array<string, mixed>  $payload
      */
-    private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo): JsonResponse
+    private function responderEmEmissao(Request $request, array $payload, float $preco, string $protocolo, bool $estornado = false): JsonResponse
     {
         $previsao = $this->texto($payload, 'previsao_entrega_em');
 
@@ -260,7 +265,7 @@ class ConsultaProtocoloController extends Controller
                 'intervalo_consulta_segundos' => $this->esperaAte($previsao),
             ], fn ($valor) => $valor !== null && $valor !== ''),
             ],
-            billable: true,
+            billable: ! $estornado || $preco > 0,
             price: $preco,
             request: $request,
         ), $request);

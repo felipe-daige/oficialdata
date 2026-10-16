@@ -502,3 +502,27 @@ Imagem ativada somente com fila ociosa, container saudável e seletor revalidado
 Avisos autorizados ao cliente: mensagem #574 (identificação/correção), seguida do aviso de
 correção ativa e pedido para tentar novamente pela API; sem nova emissão automática pelo suporte.
 Evidências: `assets-privados/tecnico/onr-municipio-duplicado-20261015/` (build, validação e roteiro).
+
+## 2026-10-16 — visualização pela API, lotes 975 e 976 (conta #1, testes do Felipe)
+
+Pedidos pagos pela própria conta de teste (#1, ao custo), pela API pública, robô próprio
+(`registradores_matricula_direta`), conta ONR PJ `cert-pj-a1`.
+
+- **Lote 975**, pedido #104, matrícula 2790, 1º RI Aiuruoca/MG, **R$ 9,45**. Protocolo
+  **`VM031346102`** confirmado por e-mail do ONR na hora. O robô não leu o número na tela e devolveu
+  `AMBIGUO`; a listagem "sem filtro" vinha com o ÚLTIMO filtro da sessão (`VM031342434`), a
+  reconciliação declarou "nada foi protocolado" e o cliente foi estornado. Corrigido na imagem
+  `rpa-20261016-onr-za-amd64` (`aplicarFiltroVm`): a lista completa passou de 1 para 6 pedidos. O job
+  de acompanhamento achou o protocolo às 05:47 UTC e baixou o PDF; emolumento no ledger `provedor_custos`.
+  Tempos: preparo 4,5 s · captcha 103 s (2Captcha estourou 90 s, CapSolver 13 s — antes da corrida) ·
+  envio 29,5 s.
+- **Lote 976**, pedido #105, matrícula 2791, mesmo cartório, **R$ 9,45**, protocolo **`VM031346121`**,
+  sem ambiguidade. Débito do cliente = emolumento no ledger = R$ 9,45; nenhum estorno.
+  Tempos (UTC): `202` 05:58:21 · preparo 8,3 s · captcha 38,9 s (corrida 2Captcha × CapSolver,
+  venceu CapSolver) · envio 31,7 s · **protocolo em 82 s** · cartório liberou e PDF arquivado às
+  06:01:29 (**3 min 8 s do `202`**, download 14,5 s).
+- Leituras gratuitas da listagem (sem pedido, sem emolumento) usadas no diagnóstico. A lista completa
+  provou que os pedidos #96/#97 (lotes 953/955, Barra do Garças) NÃO foram protocolados; fechados como
+  `falhou` (já estavam estornados).
+
+Gasto da frente nesta data: R$ 18,90 de emolumento ONR + tokens de captcha (centavos).

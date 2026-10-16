@@ -83,7 +83,14 @@ class RegistradoresMatriculaDiretaFonte extends RegistradoresMatriculaFonte impl
         $r = app(\App\Services\Consultas\Cartorio\ReconciliacaoMatriculaOnr::class)
             ->resultadoNaLista($this->contextoPedido($alvo), (array) ($lista['pedidos'] ?? []));
 
-        return ['respondeu' => $r['respondeu'], 'correlacao' => $r['protocolo'] === null ? [] : ['numero_pedido' => $r['protocolo']]];
+        // A lista só RECUPERA. Depois de um clique ambíguo, ausência nela não prova que o ato não
+        // aconteceu (lote 975, 2026-10-16: "nada foi protocolado" sobre o VM031346102 pago) — fica
+        // inconclusivo, e o `AcompanharMatriculaOnrJob` segue procurando e entrega se aparecer.
+        if ($r['protocolo'] === null) {
+            return ['respondeu' => false, 'correlacao' => []];
+        }
+
+        return ['respondeu' => $r['respondeu'], 'correlacao' => ['numero_pedido' => $r['protocolo']]];
     }
 
     public function mapearObter(array $data): array

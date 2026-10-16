@@ -1922,6 +1922,13 @@ class ProcessarConsultaJob implements ShouldQueue
             return true;
         }
 
+        // Caminho PRÓPRIO confere o caixa da conta PJ antes do clique (`CaixaOnr`, `SEM_SALDO` do
+        // nó). O `info-conta` é saldo da REVENDA: R$ 0,20 por falha para ler outra conta, e um saldo
+        // baixo lá represava pedido próprio por falta de caixa que não existe (2026-10-16).
+        if ($fonte instanceof \App\Services\Consultas\Contracts\FonteCertidaoDireta) {
+            return false;
+        }
+
         // Falha MUDA: só aqui vale gastar a consulta de saldo. Sucesso não passa por este caminho,
         // e falha com mensagem já foi decidida acima.
         if (! in_array($resp->status, ['retry', 'erro_participante', 'fatal'], true)) {

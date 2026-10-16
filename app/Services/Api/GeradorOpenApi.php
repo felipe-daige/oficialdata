@@ -241,8 +241,8 @@ class GeradorOpenApi
             'responses' => [
                 '200' => $this->respostaEnvelope('Recusada SEM cobrar e sem protocolo: `code` 6xx diz o motivo '
                     .'(ex.: `602` consulta inaplicável ao alvo, com o campo que falta em `errors`).'),
-                '202' => $this->respostaEnvelope('Aceita e faturada. `data[0].protocolo` é o número do acompanhamento. '
-                    .'Se a consulta terminar sem entrega por falha nossa ou da origem, o valor volta ao saldo.'),
+                '202' => $this->comExemplo($this->respostaEnvelope('Aceita e faturada. `data[0].protocolo` é o número do acompanhamento. '
+                    .'Se a consulta terminar sem entrega por falha nossa ou da origem, o valor volta ao saldo.'), $this->exemploAceite($spec)),
                 '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
                 '402' => $this->respostaEnvelope('Saldo insuficiente (ou limite de consultas gratuitas atingido) — '
                     .'recusada SEM cobrar. `errors` traz o valor necessário e o disponível.'),
@@ -307,6 +307,16 @@ class GeradorOpenApi
      * @param  array<string, mixed>  $exemplos
      * @return array<string, mixed>
      */
+    /** Anexa um exemplo único (`example`) à resposta, quando a spec o tem. */
+    private function comExemplo(array $resposta, ?array $exemplo): array
+    {
+        if ($exemplo !== null) {
+            $resposta['content']['application/json']['example'] = $exemplo;
+        }
+
+        return $resposta;
+    }
+
     private function respostaEnvelope(string $descricao, array $exemplos = []): array
     {
         $midia = ['schema' => ['$ref' => '#/components/schemas/Envelope']];
@@ -332,6 +342,12 @@ class GeradorOpenApi
         $exemplos = [];
 
         foreach ($this->integraveis() as $slug => $spec) {
+            // Spec sem exemplo CONCLUÍDO não publica exemplo: o `exemploResposta()` das APIs
+            // assíncronas é o `202` do aceite, e embrulhá-lo aqui era um envelope dentro do outro.
+            $concluido = $this->exemploConcluido($spec);
+            if ($concluido === null) {
+                continue;
+            }
             $exemplos[$slug] = [
                 'summary' => $spec->nome(),
                 'value' => [
@@ -339,12 +355,12 @@ class GeradorOpenApi
                     'code_message' => 'OK',
                     'header' => [
                         'billable' => true,
-                        'price' => 1.0,
+                        'price' => $this->precoDoExemplo($concluido),
                         'api_version' => (string) config('api.versao', 'v1'),
                         'request_id' => '00000000-0000-0000-0000-000000000000',
                     ],
                     'data_count' => 1,
-                    'data' => [$spec->exemploResposta()],
+                    'data' => [$concluido],
                     'site_receipts' => [],
                     'errors' => [],
                 ],
@@ -352,6 +368,40 @@ class GeradorOpenApi
         }
 
         return $exemplos;
+    }
+
+    /** O `header.price` do exemplo é o `dados.total_pago` dele, quando há — o mesmo número nos dois. */
+    private function precoDoExemplo(array $concluido): float
+    {
+        $total = (string) data_get($concluido, 'dados.total_pago', '');
+
+        return preg_match('/(\d+(?:\.\d{3})*),(\d{2})/', $total, $m) === 1
+            ? (float) (str_replace('.', '', $m[1]).'.'.$m[2])
+            : 1.0;
+    }
+
+    /**
+     * O `data[0]` de uma consulta concluída. Nem toda spec herda de `EspecificacaoApiBase` (a da
+     * Pesquisa Prévia não), então o método é opcional e a regra padrão mora aqui também: envelope
+     * completo em `exemploResposta()` é o `202` do aceite, não resultado.
+     */
+    private function exemploConcluido(EspecificacaoApi $spec): ?array
+    {
+        if (method_exists($spec, 'exemploConcluido')) {
+            return $spec->exemploConcluido();
+        }
+
+        $exemplo = $spec->exemploResposta();
+
+        return isset($exemplo['code'], $exemplo['data']) ? null : $exemplo;
+    }
+
+    /** O `202` do aceite, quando a spec o publica como `exemploResposta()` (APIs assíncronas). */
+    private function exemploAceite(EspecificacaoApi $spec): ?array
+    {
+        $exemplo = $spec->exemploResposta();
+
+        return ($exemplo['code'] ?? null) === 202 ? $exemplo : null;
     }
 
     /** A spec marca cabeçalho no próprio tipo: `header (UUID)`. Convenção de `EspecificacaoApi`. */

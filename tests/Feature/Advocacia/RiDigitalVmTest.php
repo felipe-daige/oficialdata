@@ -71,3 +71,25 @@ it('cutover seleciona própria mesmo sem configuração ou alvo aplicável, sem 
         ->and($resolver->conferenteDaEtapa2($vendida))->toBe($direta);
     Http::assertNothingSent();
 });
+
+/**
+ * Lote 975 (2026-10-16): depois de um clique ambíguo, "não está na lista" virou "nada foi protocolado,
+ * pode pedir de novo" — e o pedido existia (VM031346102). A lista só RECUPERA; ausência nela não prova
+ * que o ato não aconteceu (a origem pode demorar a listar), então a reconciliação fica inconclusiva.
+ */
+it('pedido ambíguo ausente da lista é inconclusivo; presente é recuperado', function () {
+    Http::preventStrayRequests();
+    $hoje = now()->setTimezone('America/Sao_Paulo')->format('d/m/Y');
+    $alvo = ['imovel_uf' => 'MG', 'imovel_municipio' => 'Aiuruoca', 'imovel_cartorio' => '1', 'imovel_matricula' => '2791'];
+    $direta = app(FonteRegistry::class)->get('registradores_matricula_direta');
+
+    Http::fake(['rpa-onr:3000/onr/vm/listagem' => Http::sequence()
+        ->push(['estado' => 'SUCESSO', 'pedidos' => [
+            ['numero_pedido' => 'VM031342434', 'protocolo' => 'VM031342434', 'data' => $hoje, 'matricula' => '40457', 'cartorio' => '01º - BARRA DO GARÇAS - MT'],
+        ]])
+        ->push(['estado' => 'SUCESSO', 'pedidos' => [
+            ['numero_pedido' => 'VM031346121', 'protocolo' => 'VM031346121', 'data' => $hoje, 'matricula' => '2791', 'cartorio' => '01º - AIURUOCA - MG'],
+        ]])]);
+    expect($direta->reconciliarPedido($alvo))->toBe(['respondeu' => false, 'correlacao' => []]);
+    expect($direta->reconciliarPedido($alvo))->toBe(['respondeu' => true, 'correlacao' => ['numero_pedido' => 'VM031346121']]);
+});

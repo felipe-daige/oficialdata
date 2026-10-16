@@ -5,6 +5,9 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [API visualização de matrícula](plataforma/api/README.md#log): pronta para as contas habilitadas; lote 976 ponta a ponta (protocolo 82 s, documento 3 min); listagem ONR, captcha em corrida, ambíguo, preço líquido, sonda paga e exemplos do OpenAPI corrigidos.
+- [ ] 2026-10-16 — [ONR VM ambíguo](provedores/onr/README.md): clique incerto ainda estorna na hora e, se o pedido aparecer, entrega sem cobrar (perdemos o emolumento); manter o lote em confirmação e estornar só quando a reconciliação desistir.
+
 - [x] 2026-10-16 — [Tokens da API](plataforma/api/tela-tokens.md): tela redesenhada e token visível de novo com senha, trilha e 30 s; pendente: coluna "Token" em Últimas chamadas (o lote não guarda o token).
 
 - [x] 2026-10-15 — [Agenda de prazos](produtos/monitoramento-processos/README.md#redesign-da-agenda-de-prazos--15102026): redesign aprovado com lista diária, detalhes responsivos e conexão ICS guiada; monitoramento com frequência/custo/aceite, janela real preservada e revisão claro/escuro registrada.
@@ -153,7 +156,7 @@ tags: [backlog]
 
 - [x] 2026-10-09 — [Cálculos](produtos/calculos/README.md): índices de setembro conferidos; INPC, IGP-DI e INCC-DI atualizados pelo comando existente, com banco/cache verificados.
 
-- [ ] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): pedido e conferência próprios ativos após prova VM031262861 (#88/lote 915, R$ 9,45 + um captcha); pendente varredura geral de órfãos, sem nova prova paga autorizada.
+- [x] 2026-10-09 — [ONR matrícula](provedores/onr/README.md): pedido e conferência próprios ativos após prova VM031262861 (#88/lote 915, R$ 9,45 + um captcha); varredura de órfãos feita em 16/10 pela lista completa (6 VMs, todos com pedido; #96/#97 não protocolados).
 
 - [x] 2026-10-09 — [Landing](comercial/landing/README.md): CTA do hero somente com “Criar conta grátis”; removidos links extras e apoio, com revisão desktop/celular claro/escuro.
 

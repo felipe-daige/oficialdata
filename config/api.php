@@ -162,6 +162,13 @@ return [
     */
     'fila' => env('API_FILA', 'api'),
 
+    /*
+    | Fontes endereçadas pelo IMÓVEL: pela API, o lote não roda a "Situação Cadastral" (`cadastro`)
+    | quando só elas foram pedidas (lote 976, 2026-10-16). Na tela o cadastro segue — é o card de
+    | situação. Não incluir fonte que decide `aplicavelPara()` pela UF/município da sede.
+    */
+    'dispensa_cadastro' => ['registradores_matricula', 'registradores_certidao'],
+
     'rate_limit' => [
         'por_minuto' => (int) env('API_RATE_LIMIT_POR_MINUTO', 60),
 

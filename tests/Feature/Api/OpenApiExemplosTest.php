@@ -1,0 +1,37 @@
+<?php
+
+use App\Services\Api\GeradorOpenApi;
+
+/**
+ * Relatório de integração de 2026-10-16: o exemplo de `200` do acompanhamento da matrícula trazia o
+ * envelope `202` do POST ANINHADO em `data[0]` (com `price: 1`) — o integrador não tinha de onde tirar
+ * os campos que realmente consome. O `202` do POST não tinha exemplo nenhum.
+ */
+it('o 200 do acompanhamento mostra o resultado concluído da matrícula, nunca um envelope aninhado', function () {
+    $doc = app(GeradorOpenApi::class)->documento();
+    $exemplo = $doc['paths']['/v1/consultas/{protocolo}']['get']['responses']['200']['content']['application/json']['examples']['visualizacao-matricula']['value'];
+    $resultado = $exemplo['data'][0];
+
+    expect($resultado)->not->toHaveKey('code')->not->toHaveKey('header')
+        ->and($resultado['status_consulta'])->toBe('SUCESSO')
+        ->and($resultado['identificadores']['numero_pedido'])->toStartWith('VM')
+        ->and($resultado['documento_url'])->toContain('/v1/consultas/')
+        ->and($exemplo['header']['price'])->toBe(19.45);
+});
+
+it('nenhum exemplo de 200 do acompanhamento carrega envelope dentro de data', function () {
+    $doc = app(GeradorOpenApi::class)->documento();
+    $exemplos = $doc['paths']['/v1/consultas/{protocolo}']['get']['responses']['200']['content']['application/json']['examples'] ?? [];
+
+    foreach ($exemplos as $slug => $exemplo) {
+        expect(array_key_exists('code_message', $exemplo['value']['data'][0] ?? []))->toBeFalse($slug);
+    }
+});
+
+it('o 202 do POST que cobra traz o exemplo do aceite', function () {
+    $doc = app(GeradorOpenApi::class)->documento();
+    $aceite = $doc['paths']['/v1/consultas/visualizacao-matricula']['post']['responses']['202']['content']['application/json'];
+
+    expect($aceite['example']['code'] ?? null)->toBe(202)
+        ->and($aceite['example']['data'][0]['protocolo'] ?? null)->not->toBeNull();
+});

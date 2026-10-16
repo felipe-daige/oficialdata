@@ -139,3 +139,32 @@ it('não confunde "não sei o saldo" com "sem saldo"', function () {
 
     expect(ProvedorPedidoRepresado::where('referencia_tipo', 'consulta_lote')->where('referencia_id', $loteId)->count())->toBe(0);
 });
+
+/**
+ * 2026-10-16: toda matrícula pelo caminho PRÓPRIO que falhava gastava R$ 0,20 no `info-conta` da
+ * REVENDA (8 vezes em 2 dias) — o saldo de outra conta. O pedido próprio confere o caixa da conta PJ
+ * antes do clique (`CaixaOnr`, `SEM_SALDO` do nó); a sonda paga não diz nada sobre ele.
+ */
+it('falha do caminho próprio não sonda o saldo pago da revenda', function () {
+    config()->set('consultas.registradores.direta.protocolo.matricula', true);
+    $this->mock(App\Services\Consultas\Cartorio\MatriculaOnrPedidoService::class)
+        ->shouldReceive('pedir')->andReturn(new App\Services\Consultas\Dto\RespostaProvider(
+            'fatal', 0, ['errors' => ['O desafio do ONR não foi resolvido.'], 'data' => []], 'O desafio do ONR não foi resolvido.',
+            billable: false, price: 0.0,
+        ));
+    fakePedidoMudoComSaldo(1.00);
+    [$loteId, $participanteId, $userId] = montarLoteParticipante();
+
+    ProcessarConsultaJob::dispatchSync(
+        loteId: $loteId, alvoTipo: 'participante', alvoId: $participanteId, userId: $userId,
+        tabId: 'tab-test', consultasIncluidas: ['registradores_matricula'],
+        alvo: [
+            'cnpj' => '19131243000197', 'documento' => '19131243000197', 'imovel_matricula' => '2791',
+            'imovel_cartorio' => '1', 'imovel_municipio' => 'Aiuruoca', 'imovel_uf' => 'MG', 'imovel_finalidade' => '2',
+        ],
+        etapas: ['Preparando consulta', 'Visualização da matrícula'],
+    );
+
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'info-conta'));
+    expect(ProvedorPedidoRepresado::where('referencia_id', $loteId)->exists())->toBeFalse();
+});

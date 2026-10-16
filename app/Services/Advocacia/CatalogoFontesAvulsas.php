@@ -1964,11 +1964,16 @@ class CatalogoFontesAvulsas
      * @param  list<string>  $chaves
      * @return list<string>
      */
-    public function fontesExecutaveisPara(array $chaves, string $tipoPessoa): array
+    public function fontesExecutaveisPara(array $chaves, string $tipoPessoa, bool $modoApi = false): array
     {
         $chaves = array_values(array_unique($chaves));
 
-        if (strtoupper($tipoPessoa) === 'PJ' && $this->registry->get('cadastro') !== null) {
+        // API endereçada pelo IMÓVEL (lote 976, 2026-10-16): o cadastro não alimenta nada ali e só
+        // somava ~0,9 s e uma fonte que o integrador não pediu. Na tela ele é o card de situação.
+        $dispensaCadastro = $modoApi && $chaves !== []
+            && array_diff($chaves, (array) config('api.dispensa_cadastro', [])) === [];
+
+        if (! $dispensaCadastro && strtoupper($tipoPessoa) === 'PJ' && $this->registry->get('cadastro') !== null) {
             array_unshift($chaves, 'cadastro');
         }
 
