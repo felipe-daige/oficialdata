@@ -561,14 +561,16 @@ class FonteSaudeService
         $janela = (int) config('consultas.saude.aviso_admin_janela_minutos', 360);
         $chaveThrottle = "fonte_saude:aviso:{$fonte}";
 
-        if ($janela > 0 && Cache::has($chaveThrottle)) {
-            return false;
-        }
-
+        $lock = Cache::lock("fonte_saude:aviso-lock:{$fonte}", 120);
+        $adquirido = false;
         try {
+            $adquirido = $lock->get();
+            if (! $adquirido || ($janela > 0 && Cache::has($chaveThrottle))) {
+                return false;
+            }
             $linha = IntegracaoStatus::where('chave', $fonte)->first();
 
-            if ($linha === null) {
+            if ($linha === null || $linha->status !== IntegracaoStatus::STATUS_FORA) {
                 return false;
             }
 
@@ -598,10 +600,9 @@ class FonteSaudeService
             // Marca de "eu te avisei", com o INSTANTE da queda: é o que autoriza o "voltou" e o que
             // permite dizer quanto tempo a fonte ficou fora. Guarda data, não booleano — o tempo
             // fora é a informação que responde "isso foi grave?" sem abrir a tela.
-            Cache::put(
+            Cache::forever(
                 $this->chaveAlertado($fonte),
-                ($linha->detectado_em ?? now())->toIso8601String(),
-                (int) config('consultas.saude.alertado_ttl_dias', 30) * 86400,
+                Cache::get($this->chaveAlertado($fonte)) ?? ($linha->detectado_em ?? now())->toIso8601String(),
             );
 
             return true;
@@ -613,6 +614,10 @@ class FonteSaudeService
             ]);
 
             return false;
+        } finally {
+            if ($adquirido) {
+                $lock->release();
+            }
         }
     }
 
@@ -625,15 +630,18 @@ class FonteSaudeService
     private function avisarRetorno(IntegracaoStatus $linha): void
     {
         $chaveAlertado = $this->chaveAlertado($linha->chave);
-        $desde = Cache::get($chaveAlertado);
-
-        if ($desde === null) {
+        if (! Cache::has($chaveAlertado)) {
             return;
         }
-
+        $lock = Cache::lock("fonte_saude:aviso-lock:{$linha->chave}", 120);
+        $adquirido = false;
         try {
-            Cache::forget($chaveAlertado);
-            Cache::forget("fonte_saude:aviso:{$linha->chave}");
+            $adquirido = $lock->get();
+            $desde = Cache::get($chaveAlertado);
+            if (! $adquirido || $desde === null
+                || $linha->fresh()?->status !== IntegracaoStatus::STATUS_OPERACIONAL) {
+                return;
+            }
 
             $admins = \App\Models\User::where('is_admin', true)->get();
             if ($admins->isEmpty()) {
@@ -645,12 +653,39 @@ class FonteSaudeService
                 'nome' => $linha->nome,
                 'fora_desde' => \Illuminate\Support\Carbon::parse($desde)->toIso8601String(),
             ]);
+            Cache::forget($chaveAlertado);
+            Cache::forget("fonte_saude:aviso:{$linha->chave}");
         } catch (\Throwable $e) {
             Log::warning('Falha ao avisar admin sobre retorno da fonte', [
                 'fonte' => $linha->chave,
                 'erro' => $e->getMessage(),
             ]);
+        } finally {
+            if ($adquirido) {
+                $lock->release();
+            }
         }
+    }
+
+    /** Lembretes e retornos pendentes no sweep existente; não altera status, preço ou gate. */
+    public function revisarAvisos(): void
+    {
+        if (! (bool) config('consultas.saude.ativo', true)) {
+            return;
+        }
+
+        app(AvisosFonteAgrupados::class)->reagendarPendentes();
+        foreach (IntegracaoStatus::query()->where('origem', IntegracaoStatus::ORIGEM_AUTO)
+            ->whereIn('status', [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_OPERACIONAL])->cursor() as $linha) {
+            if ($linha->status === IntegracaoStatus::STATUS_OPERACIONAL) {
+                $this->avisarRetorno($linha);
+            } elseif ($linha->detectado_em !== null && $linha->detectado_em->lte(now()->subMinutes(
+                max(1, (int) config('consultas.saude.aviso_admin_atraso_minutos', 5)),
+            ))) {
+                $this->confirmarSaida($linha->chave, (string) $linha->motivo_auto);
+            }
+        }
+        Log::info('Revisão de avisos de saúde concluída', ['em' => now()->toIso8601String()]);
     }
 
     /** Marca de "a saída desta fonte foi anunciada ao operador" — guarda o instante da queda. */

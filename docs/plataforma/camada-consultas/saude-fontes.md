@@ -7,6 +7,15 @@ tags: [plataforma, camada-consultas, saude-fontes]
 
 # Saúde das fontes — breaker, pendura e entrega diferida
 
+## Avisos persistentes e falha de fila — 16/10/2026
+
+- [x] Caixa existente de avisos não é mais removida antes de enfileirar notificações. `EnviarAvisosFonteJob` usa `processar`: exceção preserva o lote; ausência de admins é erro retentável. Após esgotar tentativas, libera só o agendamento, mantendo os itens para o próximo sweep.
+- [x] `AvisosFonteAgrupados` conserva lotes sem TTL de um dia, deduplica por fonte e limpa reserva de dispatch recusado. O sweep `saude:expirar-evidencia` já agendado */15 também recupera lotes sem job e revisa avisos, sem nova consulta à origem.
+- [x] Fontes automáticas que continuam `fora` após a confirmação usam a janela já configurada de6h para lembretes, sem exigir nova transição. Incidente não expira em30 dias. Retorno pendente conserva seu marcador até conseguir enfileirar; ausência de admins/falha da fila não encerram o episódio. Locks por fonte serializam reservas.
+- [x] Regressão de79 cenários/173 asserções (agrupamento, persistência, breaker e observador) aprovada com fila/notificações simuladas; Pint em6 arquivos aprovado. Mantidos os critérios de expiração, preço, gate, pausa manual e cadastro de fontes. Estado `degradado` por evidência vencida não anuncia recuperação.
+
+Escopo: mesmo canal e destinatários já configurados, mesmas caixas de queda/retorno e mesmo comando periódico; não cria outro sistema. Confirmação é **enfileiramento**, não recibo no telefone/caixa postal. Falha parcial durante despacho pode gerar repetição no retry (entrega ao menos uma vez), sem garantia de exatamente uma mensagem externa. Perda/limpeza do cache continua podendo perder lotes/marcadores; não é uma nova tabela durável. Regras carregadas em workers persistentes dependem da reciclagem normal desses processos; não houve restart indiscriminado para esta mudança. Registro local do runtime às03:33 UTC: saúde ativa, agrupamento120s, janela360min; sem envio externo de teste, emissão ou consulta paga.
+
 ## Vigilância do scheduler fora do Laravel — 16/10/2026
 
 - [x] `saude:batimento-scheduler` agendado everyMinute, trava de 2min, grava epoch atômico em `storage/logs/saude-scheduler.timestamp` (bind host/scheduler). Sem consulta, fila ou segredo. Dois ticks reais medidos às03:28:02 e03:29:01 UTC, sem execução manual do comando.

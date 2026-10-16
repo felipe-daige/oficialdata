@@ -22,6 +22,7 @@ class ExpirarEvidenciaSaudeCommand extends Command
     public function handle(FonteSaudeService $saude): int
     {
         $soltas = $saude->expirarEvidencia();
+        $saude->revisarAvisos();
 
         $this->info($soltas === 0
             ? 'Nenhuma fonte com evidência vencida.'

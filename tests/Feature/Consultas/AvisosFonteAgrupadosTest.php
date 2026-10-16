@@ -14,6 +14,12 @@ use Illuminate\Support\Facades\Queue;
  */
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
+beforeEach(function () {
+    \Illuminate\Support\Facades\Cache::flush();
+    Queue::fake();
+    Notification::fake();
+});
+
 function itemQueda(string $chave, string $motivo = 'origem fora do ar'): array
 {
     return ['chave' => $chave, 'nome' => strtoupper($chave), 'motivo' => $motivo, 'permanente' => false, 'pendencias' => 0, 'valor_retido' => 0.0];
@@ -69,4 +75,70 @@ it('depois de descarregar, a próxima queda agenda um job novo', function () {
     $caixa->enfileirar(AvisosFonteAgrupados::RETORNO, ['chave' => 'b', 'nome' => 'B', 'fora_desde' => now()->toIso8601String()]);
 
     Queue::assertPushed(EnviarAvisosFonteJob::class, 2);
+});
+
+it('falha de enfileiramento das notificações preserva o lote para retry', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $caixa = app(AvisosFonteAgrupados::class);
+    $caixa->enfileirar(AvisosFonteAgrupados::SAIDA, itemQueda('cndt'));
+    Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('fila indisponível'));
+    $job = new EnviarAvisosFonteJob(AvisosFonteAgrupados::SAIDA);
+
+    expect(fn () => $job->handle($caixa))->toThrow(RuntimeException::class, 'fila indisponível');
+
+    Notification::fake();
+    $job->handle($caixa);
+    $job->handle($caixa);
+    Notification::assertSentToTimes($admin, FonteIndisponivelAdmin::class, 1);
+});
+
+it('ausência de admins não descarta aviso e nova configuração permite recuperação', function () {
+    $caixa = app(AvisosFonteAgrupados::class);
+    $caixa->enfileirar(AvisosFonteAgrupados::SAIDA, itemQueda('cndt'));
+    $job = new EnviarAvisosFonteJob(AvisosFonteAgrupados::SAIDA);
+    expect(fn () => $job->handle($caixa))->toThrow(RuntimeException::class);
+    $job->failed(new RuntimeException('tentativas esgotadas'));
+    $admin = User::factory()->create(['is_admin' => true]);
+    $caixa->reagendarPendentes();
+    Queue::assertPushed(EnviarAvisosFonteJob::class, 2);
+    $job->handle($caixa);
+    Notification::assertSentToTimes($admin, FonteIndisponivelAdmin::class, 1);
+});
+
+it('falha de dispatch não consome deduplicação e aviso pendente não expira em um dia', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $dispatcher = Mockery::mock(\Illuminate\Contracts\Bus\Dispatcher::class);
+    $dispatcher->shouldReceive('dispatch')->once()->andThrow(new RuntimeException('banco da fila fora'));
+    $real = app(\Illuminate\Contracts\Bus\Dispatcher::class);
+    app()->instance(\Illuminate\Contracts\Bus\Dispatcher::class, $dispatcher);
+    $caixa = app(AvisosFonteAgrupados::class);
+    expect(fn () => $caixa->enfileirar(AvisosFonteAgrupados::SAIDA, itemQueda('cndt')))->toThrow(RuntimeException::class);
+    app()->instance(\Illuminate\Contracts\Bus\Dispatcher::class, $real);
+    $this->travel(8)->days();
+    $caixa->reagendarPendentes();
+    Queue::assertPushed(EnviarAvisosFonteJob::class, 1);
+    (new EnviarAvisosFonteJob(AvisosFonteAgrupados::SAIDA))->handle($caixa);
+    Notification::assertSentToTimes($admin, FonteIndisponivelAdmin::class, 1);
+});
+
+it('repetir a mesma fonte atualiza o lote sem duplicar fonte ou job', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $caixa = app(AvisosFonteAgrupados::class);
+    $caixa->enfileirar(AvisosFonteAgrupados::SAIDA, itemQueda('cndt', 'primeiro sinal'));
+    $caixa->enfileirar(AvisosFonteAgrupados::SAIDA, itemQueda('cndt', 'sinal confirmado'));
+    Queue::assertPushed(EnviarAvisosFonteJob::class, 1);
+    (new EnviarAvisosFonteJob(AvisosFonteAgrupados::SAIDA))->handle($caixa);
+    Notification::assertSentToTimes($admin, FonteIndisponivelAdmin::class, 1);
+    Notification::assertSentTo($admin, FonteIndisponivelAdmin::class, fn ($n) => $n->motivo === 'sinal confirmado');
+});
+
+it('lembrete e retorno usam caixas independentes e retry não mistura tipos', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $caixa = app(AvisosFonteAgrupados::class);
+    $caixa->enfileirar(AvisosFonteAgrupados::SAIDA, itemQueda('a'));
+    $caixa->enfileirar(AvisosFonteAgrupados::RETORNO, ['chave' => 'b', 'nome' => 'B', 'fora_desde' => now()->toIso8601String()]);
+    (new EnviarAvisosFonteJob(AvisosFonteAgrupados::SAIDA))->handle($caixa);
+    Notification::assertNotSentTo($admin, \App\Notifications\FonteVoltouAdmin::class);
+    (new EnviarAvisosFonteJob(AvisosFonteAgrupados::RETORNO))->handle($caixa);
+    Notification::assertSentToTimes($admin, \App\Notifications\FonteVoltouAdmin::class, 1);
 });

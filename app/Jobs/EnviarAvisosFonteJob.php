@@ -28,25 +28,31 @@ class EnviarAvisosFonteJob implements ShouldQueue
 
     public function handle(AvisosFonteAgrupados $caixa): void
     {
-        $itens = $caixa->descarregar($this->tipo);
         $admins = User::where('is_admin', true)->get();
 
-        if ($itens === [] || $admins->isEmpty()) {
-            return;
+        if ($admins->isEmpty()) {
+            throw new \RuntimeException('Nenhum administrador disponível para os avisos de fontes.');
         }
 
-        if (count($itens) > 1) {
-            Notification::send($admins, new FontesAgrupadasAdmin($this->tipo, $itens));
+        $caixa->processar($this->tipo, function (array $itens) use ($admins) {
+            if (count($itens) > 1) {
+                Notification::send($admins, new FontesAgrupadasAdmin($this->tipo, $itens));
 
-            return;
-        }
+                return;
+            }
 
-        $i = $itens[0];
-        Notification::send($admins, $this->tipo === AvisosFonteAgrupados::SAIDA
-            ? new FonteIndisponivelAdmin(
-                chave: $i['chave'], nome: $i['nome'], motivo: $i['motivo'], permanente: (bool) $i['permanente'],
-                pendenciasAfetadas: (int) $i['pendencias'], valorRetido: (float) $i['valor_retido'],
-            )
-            : new FonteVoltouAdmin(chave: $i['chave'], nome: $i['nome'], foraDesde: Carbon::parse($i['fora_desde'])));
+            $i = $itens[0];
+            Notification::send($admins, $this->tipo === AvisosFonteAgrupados::SAIDA
+                ? new FonteIndisponivelAdmin(
+                    chave: $i['chave'], nome: $i['nome'], motivo: $i['motivo'], permanente: (bool) $i['permanente'],
+                    pendenciasAfetadas: (int) $i['pendencias'], valorRetido: (float) $i['valor_retido'],
+                )
+                : new FonteVoltouAdmin(chave: $i['chave'], nome: $i['nome'], foraDesde: Carbon::parse($i['fora_desde'])));
+        });
+    }
+
+    public function failed(?\Throwable $erro): void
+    {
+        app(AvisosFonteAgrupados::class)->desagendar($this->tipo);
     }
 }

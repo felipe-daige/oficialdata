@@ -233,6 +233,8 @@ A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_c
 
 ## Log de progresso
 
+- [x] 2026-10-16 — Saúde: avisos preservados em falha de fila/destinatário, incidente sem expiração arbitrária e lembretes na janela existente; recuperação só limpa marcador após enfileirar. Sweep */15 reaproveitado, 79 testes/173 asserções, sem alteração de gate/preço; [contrato e limites](saude-fontes.md#avisos-persistentes-e-falha-de-fila--16102026).
+
 - [x] 2026-10-16 — Batimento do scheduler a cada minuto, consumido pela telemetria do host existente: detecta silêncio em 5min mesmo com container rodando, relembra em 6h e avisa recuperação. Watchdog ampliado para worker-api e executores RPA ativos; falha/recuperação simuladas e tick real comprovados, sem reinício ou mensagem externa de teste. Limites na [saúde das fontes](saude-fontes.md#vigilância-do-scheduler-fora-do-laravel--16102026).
 
 - 2026-10-14 — Lotes investigativos passam pela mesma transação e trava da conta da escada jurídica, abrangendo precificação e reserva para impedir consulta gratuita além da cota na concorrência. Três regressões verificam trava antes da cotação e rollback.

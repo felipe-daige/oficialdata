@@ -128,3 +128,7 @@ R$ 118,30). A origem **não cobra isso hoje**: provável tabela futura. Vale o s
 
 **Fora do S2b quando ele voltar** (escopo decidido: PJ 1º e PJ 2º grau): busca avançada PF,
 antecedentes criminais, militância, objeto e pé, pedido eleitoral.
+
+## Sessão e vigilância — 16/10/2026
+
+As seis modalidades online usam jar e desafio por operação (`C1/T1`), sem sessão humana persistente a manter. O observador comum vê HTTP/retry/fatal no uso; a telemetria cobre scheduler/containers. Falha prolongada pode gerar lembrete na janela existente de6h; isso não é canário da forma/contrato. Nenhuma nova emissão/solver nesta revisão. Estado por modalidade e limites na [matriz de saúde](../origens.md#inclusões-revalidadas-no-registry--16102026), evidências no ledger deste órgão.

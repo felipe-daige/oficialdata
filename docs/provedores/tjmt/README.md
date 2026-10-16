@@ -56,6 +56,8 @@ PJ 1º e PJ 2º grau. Fluxo, custas reais medidas pelo simulador e gratuidade PF
 
 ## Log
 
+- 2026-10-16 — Auditoria de saúde: sete fontes presentes no registry, sessão processual não se aplica; SEC usa jar e token por operação. Observador/telemetria comuns conferidos sem consulta nova, canário periódico ainda pendente; [matriz por fonte](../origens.md#inclusões-revalidadas-no-registry--16102026) e ledger atualizados.
+
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-15 — Consulta Processual unificada medida e integrada (`tjmt_processos`), liberada em janela de admin; achados: CNJ em várias instâncias e OAB por grafia gravada.
 - 2026-10-15 — `tjmt_processos` aberto ao cliente e busca por OAB/MT ligada, com OK do usuário.

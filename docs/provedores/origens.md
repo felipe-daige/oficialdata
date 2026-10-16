@@ -129,10 +129,10 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 
 ## Escopo e limites
 
-O inventário contém 302 classes registradas e 217 chaves da vitrine PF/PJ (197 selecionáveis
-para ao menos um tipo nesta leitura). Três entradas planejadas do TJMT estão na vitrine sem
-classe registrada; são explicitamente não implementadas. As 26 relações do resolver de
-caminhos diretos estão preservadas. Isso não é um censo de disponibilidade externa.
+Na fotografia de07/10, o inventário continha302 classes registradas e217 chaves da vitrine PF/PJ
+(197 selecionáveis), três entradas TJMT planejadas sem classe e26 relações de caminho direto.
+Essa fotografia foi superada pelas medições abaixo; em16/10 há sete fontes TJMT implementadas.
+Contagem de código não é censo de disponibilidade externa.
 
 Cada diretório existente de tribunal permanece como sua memória institucional; o inventário
 comercial complementa as informações processuais. As demais fichas judiciais ainda sem fonte
@@ -181,6 +181,11 @@ providers**, 98 executadas por fornecedores comerciais (82 InfoSimples, 4 Direct
 1 derivada. API nossa que envolve Skynet continua tendo dado e execução externos. Registro não
 prova disponibilidade, seleção, gratuidade ou entrega. Contagens anteriores deste índice são históricas.
 
+**Revalidação em16/10/2026 03:39 UTC:** registry de produção com345 fontes, **224 de execução
+própria em63 providers**. Diferença de sete fontes/dois providers: Consulta Processual TJMT e seis
+modalidades SEC, implementadas pela frente MT e acrescentadas à matriz abaixo. Contagens de
+vitrine/pares da fotografia de15/10 não foram repetidas nesta leitura. Nenhuma consulta emitida.
+
 As tabelas abaixo são a matriz da auditoria; contrato e prova por órgão continuam nos respectivos
 diretórios. `G=sim/não` significa somente `pronta()` observada; `V=` lista tipos selecionáveis sem
 usuário. Todas as linhas próprias têm classe implementada. A evidência de `fonte_chamadas` é a
@@ -204,7 +209,7 @@ Não usar sucesso de outro grau, serviço ou fonte como prova da linha.
 | Monitor | Implementado / configurado / agendado / executando / comprovado | Problemas e canal |
 |---|---|---|
 | H (dependência comum) | Telemetria existente no host/systemd, independente de Laravel/fila; timer ativo. Em16/10 passou a ler tick real do scheduler a cada minuto e a vigiar todos os executores RPA ativos por label | Scheduler sem sinal≥5min, ausente/ilegível/futuro; Docker indisponível e executor parado/unhealthy. SMTP administrativo existente, lembrete6h e recuperação; testes simulados sem envio externo. Host/rede inteiros sem sonda em outra máquina. Aplica-se à infraestrutura de todas as linhas abaixo; não prova saúde das respectivas origens. |
-| P | Observador existente no `ProviderResolver`, saúde ativa; reage às chamadas, **não é canário periódico** | `retry`/`fatal`, HTTP, rede/contrato segundo cada provider; breaker e aviso aos admins por e-mail/Telegram ao mudar de estado. Exceção de conexão também passa a votar; bug local não. Recuperação existente; sem chamada não há sinal e não se presume funcionamento. |
+| P | Observador existente no `ProviderResolver`, saúde ativa; reage às chamadas, **não é canário periódico**. Sweep */15 revisa avisos e lotes pendentes | `retry`/`fatal`, HTTP, rede/contrato segundo cada provider; breaker e e-mail/Telegram existentes. A partir de16/10, falha prolongada `fora` relembra na janela360min; lote sobrevive a falha de fila/admin ausente, retorno só limpa marca após enfileirar. Exceção de conexão vota; bug local não. Sem chamada não se presume saúde. |
 | G | `govbr-manter.mjs` → endpoint interno autenticado → `JuntasSessaoVigia`; religado no Chrome ativo, intervalo 5min mais duração das visitas | `CAIU`, `SEM_CHROME`, acesso recusado imediatos; bloqueio/rede/travada/indefinido persistentes por 20min; silêncio por alvo após 20min. E-mail aos admins + Telegram do operador; lembrete 6h e recuperação por alvo. Não altera preço/gate/oferta. |
 | F | O mesmo vigia lê os `status.json` existentes dos atendentes; `rpa:juntas-vigiar` */10 confirmado no scheduler | CCC/MTE 90s, SIGEF 45s, transporte eproc 180s, TJTO 360s; detecção na próxima execução. Batimento não prova sessão. TJTO mede os graus separadamente, evitando 1º saudável esconder 2º falho. Mesmo canal G. |
 | ON | Manutenção ONR horária existente agora relata ao mesmo vigia; silêncio em 80min | Sessão ausente após uso, expirada, falha técnica persistente, silêncio; mesmo canal G. Canário público 07:20 e repescagens 09:20/11:20/13:20 não autentica nem emite. |
@@ -463,6 +468,20 @@ por associação. “Gate não” não foi alterado por causa desta auditoria.
 | [`trt9_pje_consulta_api_segundo_grau`](trt9/README.md) | `pje_consulta_api` | T1 | token de desafio amarrado à operação, recriado quando necessário; **P** | rede, desafio/contrato e resposta recusada | G=sim; V=não/fora; sem registro 30d | Sem renovação persistente: não se aplica; solver não testado externamente |
 | [`cndt`](tst/README.md) | `rpa_cndt` | T1 | API pública TST, desafio por emissão; sem login humano; **CN/P** | forma a cada hora, acesso a cada 10min; HTTP, OCR, token | G=sim; V=PF/PJ; 2026-10-14 23:34:59 sucesso | Canário não emite; solver e emissão só nas provas históricas |
 
+### Inclusões revalidadas no registry — 16/10/2026
+
+Mesmo contrato de colunas da matriz anterior. Em todas estas linhas, canal P = e-mail/Telegram existentes; H cobre infraestrutura, não a origem. Não houve consulta/solver/emissão nesta revalidação.
+
+| Fonte / instituição | Executor | Sessão | Manutenção / monitor | Problemas detectados | Evidência atual local | Pendências |
+|---|---|---|---|---|---|---|
+| [`tjmt_processos`](tjmt/README.md) | `tjmt_consulta` | N0: HTTP público, sessão não se aplica | não se aplica; P/H | rede/HTTP, envelope/totais, identidade e ficha parcial | G=sim; catálogo PF/PJ; última chamada sucesso15/10 19:32:56 UTC, provider próprio | Sem canário periódico; prova por CPF/CNPJ/OAB no ledger, sem consulta nova nesta auditoria |
+| [`certidao_tjmt_civel`](tjmt/README.md) | `tjmt_sec` | C1/T1: cookie/desafio por operação, sem sessão humana persistente | jar/token novos na emissão; P/H | rede, captcha, pessoa/nome, grau/tipo/identidade/PDF e contrato | G=sim; PF; última chamada sucesso15/10 22:34:41 UTC | Sem canário periódico; solver pago/emissão não autorizados nesta auditoria |
+| [`certidao_tjmt_criminal`](tjmt/README.md) | `tjmt_sec` | C1/T1 | jar/token por operação; P/H | rede, captcha, recusa sem veredito e contrato/PDF | G=sim; PF; sem registro em fonte_chamadas; provas históricas no ledger TJMT | Sem canário; não confundir recusa da origem com negativa |
+| [`certidao_tjmt_civel_2g`](tjmt/README.md) | `tjmt_sec` | C1/T1 | jar/token por operação; P/H | rede, captcha, nome obrigatório e contrato/PDF | G=sim; PF; sem registro em fonte_chamadas; provas históricas no ledger TJMT | Sem canário periódico; sem nova emissão nesta auditoria |
+| [`certidao_tjmt_criminal_2g`](tjmt/README.md) | `tjmt_sec` | C1/T1 | jar/token por operação; P/H | rede, captcha, veredito explícito versus recusa, identidade/PDF | G=sim; PF; última chamada sucesso15/10 22:34:49 UTC | Sem canário periódico; sem nova emissão nesta auditoria |
+| [`certidao_tjmt_eleitoral_1g`](tjmt/README.md) | `tjmt_sec` | C1/T1 | jar/token por operação; P/H | rede, captcha, identidade/positivo e contrato/PDF | G=sim; PF; última chamada sucesso15/10 22:34:55 UTC | Sem canário periódico; sem nova emissão nesta auditoria |
+| [`certidao_tjmt_eleitoral_2g`](tjmt/README.md) | `tjmt_sec` | C1/T1 | jar/token por operação; P/H | rede, captcha, escopo do veredito e contrato/PDF | G=sim; PF; sem registro em fonte_chamadas; provas históricas no ledger TJMT | Sem canário periódico; sem nova emissão nesta auditoria |
+
 ### Caminhos condicionais e chaves comerciais
 
 **28 pares**, sem unificar cards nem presumir fallback automático. O provider declarado da chave
@@ -539,7 +558,7 @@ autenticação. Não inferir gratuidade do custo de origem: há solver, proxy e 
 - SIGEF: processo com batimento e último fatal por sessão/desafio não provam entrega atual; não usar solver pago para encerrar auditoria. Mesma limitação nas fontes cuja consulta emite documento.
 - HTTP público sem sessão: manutenção de sessão é “não se aplica”; várias fontes têm apenas observação passiva e nenhum canário de contrato. Detectam no próximo uso; ausência de uso não é incidente nem sinal verde.
 - Fontes agrupadas/multi-origem (CEAT, eproc, municipal): observador de fonte comercial pode agregar UFs/portais; um sucesso pode reabrir o estado agregado. A divisão completa por origem não foi alterada por esta auditoria. O vigia compartilhado e os graus TJTO agora são independentes.
-- Canais: o envio enfileirado e as simulações comprovam contrato, destinatário configurado e deduplicação; falta recibo externo de entrega completo por canal. Telegram falho permanece no log; não há teste externo autorizado.
+- Canais: lote e incidente agora persistem durante falha de fila/destinatário, com retry pelo sweep existente; lembrete de fonte automática ainda fora a cada janela6h. Testes comprovam enfileiramento/deduplicação, não recibo externo completo por canal. Telegram falho permanece no log; sem teste externo autorizado. Perda do cache e falha parcial de despacho ainda podem causar perda/repetição; ver contrato de saúde.
 - Scheduler: watchdog da telemetria do host passou a vigiar seu tick em16/10 (silêncio≥5min), além de containers dos executores próprios; independe de Laravel/fila. Queda do host/rede/canal inteiro ainda sem sonda em outra máquina. Tick não comprova execução integral dos canários; reativação do keep-alive após recreate segue operacional, preservando o Chrome existente.
 - A1: leitura local atual válida até 24/08/2027; cópias NSS/políticas não são renovadas automaticamente. Alerta de validade/ausência/ilegibilidade foi acoplado ao mesmo vigia.
 

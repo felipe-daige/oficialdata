@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, contrato, tjmt, processos]
 ---
@@ -67,3 +67,7 @@ cada um com `codigoProcesso` e trilha próprios.
 - Mesmo CNJ em várias instâncias: a persistência grava uma linha por número; o provider põe por último a de movimentação mais recente (é a que vence). As movimentações das instâncias se somam na linha do tempo.
 - Vigilância de parte grande: a ordem é por evento recente, não por distribuição — processo novo de parte com muito volume pode não cair na página 1. Parâmetro de ordenação/data não foi encontrado no bundle do SPA (2026-10-15).
 - Fora do escopo: documentos dos autos (`/pje/consulta-publica/*`, `DocumentosProcessosJudiciais`).
+
+## Sessão e vigilância — 16/10/2026
+
+HTTP público sem cookie/token de login: sessão/manutenção não se aplicam. Saúde observada no uso pelo resolver, com alerta e recuperação comuns; infraestrutura pelo watchdog do host. Ausência de uso não prova queda nem funcionamento. Canário periódico específico ainda pendente. Revalidação local do registry/última chamada, sem nova consulta à origem, na [matriz](../origens.md#inclusões-revalidadas-no-registry--16102026) e no ledger do TJMT.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, evidencias, tjmt]
 ---
@@ -147,4 +147,12 @@ positivo de PF".
 | Operação | Resultado | Tempo |
 |---|---|---|
 | CPF PF, página 1 com fichas | `sucesso`, 60 itens → 58 processos; identidade confirmada em 58/58; 1º grau 30, 2º grau 28; PJe 46, Apolo 12; polos variados (impetrante, réu, exequente, autor, testemunha…) | 21,6 s |
+
+## 2026-10-16 — Auditoria local de sessão e saúde, sem consulta nova
+
+Às03:39 UTC foram conferidas sete fontes no registry de produção: `tjmt_processos` (`tjmt_consulta`) e seis modalidades de `tjmt_sec`, todas com `pronta()` verdadeiro. Isso é configuração, não nova prova de origem.
+
+Processos: HTTP público, sessão não se aplica. SEC: cookie anônimo e token reCAPTCHA por operação, sem login persistente/manutenção humana. Ambos passam pelo observador P e dependências comuns H da [matriz](../origens.md#inclusões-revalidadas-no-registry--16102026); sem canário periódico próprio. Leitura local de `fonte_chamadas`, por chave e executor: processo sucesso15/10 19:32:56 UTC; cível1º22:34:41, criminal2º22:34:49, eleitoral1º22:34:55. As outras três modalidades não têm entrada nesse ledger; as provas anteriores deste documento continuam válidas em seus escopos.
+
+Alertas compartilhados receberam retry de lote/fila e lembretes para fonte automática ainda indisponível, sem mudar preço/gate/oferta. Validados por simulação (79 testes/173 asserções); nenhuma emissão, consulta, solver, custas ou mensagem externa de teste nesta revisão. Token, contrato/PDF e recusa não foram retestados ao vivo. Custo novo R$0.
 
