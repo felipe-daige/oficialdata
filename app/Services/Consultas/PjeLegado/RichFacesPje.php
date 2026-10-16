@@ -180,6 +180,11 @@ final class RichFacesPje
                 throw new \RuntimeException('Página da coleção ausente.');
             }
             $contagemPagina = self::texto($n).' '.self::texto($x->query('./following-sibling::span[1]', $n)->item(0));
+            // Página sem o total vale o da 1ª: o Datascroller do TRF1 re-renderiza só a tabela, sem o
+            // <span> irmão (2026-10-16). Total presente e diferente continua sendo erro.
+            if ($pagina > 1 && ! preg_match('/\d+\s+resultados encontrados/', $contagemPagina)) {
+                $contagemPagina = $total.' resultados encontrados';
+            }
             if (! preg_match('/(\d+)\s+resultados encontrados/', $contagemPagina, $contagemAtual)
                 || (int) $contagemAtual[1] !== $total) {
                 throw new \RuntimeException('O total da ficha mudou durante a leitura.');

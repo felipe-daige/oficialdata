@@ -128,6 +128,19 @@ it('pagina partes pelo Datascroller do TRF1, embrulhado em if (function(event){�
         && (string) $r['j_id150:processoPartesPoloAtivoResumidoTableBinding:j_id341:j_id342'] === '2');
 });
 
+it('página do Datascroller que volta só com a tabela (sem o total) mantém o total da 1ª página', function () {
+    // Medido em 2026-10-16 (ficha 1080004-50.2025.4.01.3400): a resposta AJAX re-renderiza a tabela
+    // e o scroller, mas não o <span> irmão com "N resultados encontrados".
+    $tabela = fn (int $de, int $ate) => '<table class="rich-table clearfix" id="j_id150:processoPartesPoloAtivoResumidoTableBinding"><tbody>'
+        .implode('', array_map(fn ($i) => '<tr><td>PARTE '.$i.' (AUTOR)</td></tr>', range($de, $ate))).'</tbody></table>';
+    $scroller = '<form id="j_id150:processoPartesPoloAtivoResumidoTableBinding:j_id341"><input type="hidden" name="javax.faces.ViewState" value="j_id9">'
+        ."<script>new Richfaces.Datascroller('j_id150:processoPartesPoloAtivoResumidoTableBinding:j_id341:j_id342', function(event){if (function(event){A4J.AJAX.Submit('j_id150:processoPartesPoloAtivoResumidoTableBinding:j_id341',event,{'parameters':{} } ); return true;}(event)) {A4J.AJAX.Submit('j_id150:processoPartesPoloAtivoResumidoTableBinding:j_id341',event,{} ); return false;}});</script></form>";
+    $pagina1 = '<html><body><div class="grid">'.$tabela(1, 10).'<span class="pull-right text-muted">12 resultados encontrados</span>'.$scroller.'</div></body></html>';
+    Http::fakeSequence()->push('<html><body><span id="ajax-view-state"><input name="javax.faces.ViewState" value="j_id10"></span>'.$tabela(11, 12).'</body></html>');
+
+    expect(trf1Nucleo()->colecao($pagina1, 'processoPartesPoloAtivoResumidoTableBinding', false))->toHaveCount(12);
+});
+
 it('registra a evidência de cada página, menos a do formulário', function () {
     $evidencias = [];
     $pje = new RichFacesPje('https://pje1g-consultapublica.trf1.jus.br', '/consultapublica', new CookieJar, 'TRF1 — PJe',
