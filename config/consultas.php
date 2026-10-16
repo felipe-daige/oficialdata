@@ -1543,6 +1543,21 @@ return [
             // 🔴 Um token de 2Captcha por PROCESSO — o `captchaToken` devolvido no header NÃO vale
             // para outro processo (medido: reusar devolve `200` com desafio novo no corpo).
             'custo_captcha' => (float) env('PJE_CONSULTA_API_CUSTO_CAPTCHA', 0.015),
+            // Anubis (techaro) na frente da API — TRT23 desde 2026-10. Prova de trabalho resolvida
+            // por binário nativo, passaporte (cookie de 7 dias, preso a IP + UA) no cache. Ligado
+            // por portal (`'anubis' => true`). Contrato: docs/provedores/trt23/pje-consulta-anubis.md.
+            'anubis' => [
+                'binario' => env('ANUBIS_BINARIO', base_path('app/Services/Consultas/Anubis/bin/anubis-pow')),
+                // 2 threads = ~330 s na dificuldade 8 (medido). A VPS tem teto de CPU: não subir sem medir.
+                'threads' => (int) env('ANUBIS_THREADS', 2),
+                'timeout' => (int) env('ANUBIS_TIMEOUT', 900),
+                // Cada dígito a mais = 16× o trabalho. Acima disto recusa antes de gastar CPU, e alerta.
+                'dificuldade_maxima' => (int) env('ANUBIS_DIFICULDADE_MAXIMA', 8),
+                'renovar_antes_horas' => 48,
+                'renovar_ja_horas' => 12,
+                // Entre `renovar_antes_horas` e `renovar_ja_horas`, só nestas horas (SP, inclusive).
+                'janela_madrugada' => [2, 5],
+            ],
             'portais' => [
                 /*
                  * 🔴 `via_proxy_residencial` é MEDIDO, e a medida é do par TRIBUNAL × IP DE SAÍDA —
