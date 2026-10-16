@@ -103,3 +103,4 @@ yarn-error.log
 
 # Nó de jurisprudência: dependências instaladas pelo container de teste
 /docker/juris/node_modules
+/app/Services/Consultas/Anubis/bin/anubis-pow
