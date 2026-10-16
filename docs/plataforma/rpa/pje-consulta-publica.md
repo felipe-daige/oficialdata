@@ -96,6 +96,9 @@ Brasil e Telefônica (TJPE), INSS no TRF1 e Itaú no TJMG — o INSS é o réu m
 Federal. O `regexTotal` lê o texto `N resultados encontrados` da própria página, e o robô não
 percorre a relação além dela. ~~Se o portal limita a busca em 30 ou pagina de 30 em 30 segue **em
 aberto**.~~ 🟢 **RESPONDIDO em 2026-09-19: ele PAGINA de 30 em 30, e o robô é que não paginava.**
+⚠️ Vale para a consulta pública **2.x** (TJDFT). A **1.x** do TRF1 NÃO pagina — teto de 30, os mais
+antigos, sem `Datascroller` na relação; a saída lá é a partição por data de autuação
+(`docs/provedores/trf1/pje-consulta-publica.md`, medido em 2026-10-16).
 A prova veio do PJe **2.x**, que serve a mesma consulta por API REST e publica o que a 1.x esconde:
 `pageInfo {"current":1,"last":10,"size":30,"count":300}` no TJDFT. **`size: 30` é o tamanho da
 PÁGINA**, e `page=0,1,2` devolvem processos diferentes — nada ali é teto de acervo. O teto real é
