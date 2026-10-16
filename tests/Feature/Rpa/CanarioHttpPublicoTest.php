@@ -295,3 +295,39 @@ it('recusa compartilhada de credencial agrupa o aviso e mantém incidentes separ
     expect(Cache::has('rpa:juntas:incidente:http_datajud_tjsp'))->toBeTrue()
         ->and(Cache::has('rpa:juntas:incidente:http_datajud_tjmg'))->toBeTrue();
 });
+
+it('alvo público adiado antes da primeira leitura não é falha comprovada em vinte minutos', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $vigia = app(JuntasSessaoVigia::class);
+    $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'INICIANDO']], false);
+    $this->travel(21)->minutes();
+    expect($vigia->verificar(false))->not->toHaveKey('http_datajud_tjsp');
+    $vigia->verificar();
+    Notification::assertNothingSent();
+    $this->travel(360)->minutes();
+    expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'silencio_canario');
+    $vigia->verificar();
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => $n->motivo === 'silencio_canario');
+});
+
+it('prazo de falha técnica começa com a primeira medição que falhou, após a espera', function () {
+    $vigia = app(JuntasSessaoVigia::class);
+    $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'INICIANDO']], false);
+    $this->travel(40)->minutes();
+    $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'ERRO_REDE']], false);
+    expect($vigia->verificar(false))->not->toHaveKey('http_datajud_tjsp');
+    $this->travel(21)->minutes();
+    expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'falha_publica');
+});
+
+it('reinscrição após cache limpo conserva falha comprovada e data da medição', function () {
+    $vigia = app(JuntasSessaoVigia::class);
+    $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'ERRO_REDE']], false);
+    $antes = Cache::get('rpa:juntas:estado:http_datajud_tjsp');
+    $this->travel(30)->minutes();
+    Cache::flush();
+    $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'INICIANDO']], false);
+    expect($vigia->verificar(false))->toHaveKey('http_datajud_tjsp', 'falha_publica');
+    $vigia->registrar(['http_datajud_tjsp' => ['estado' => 'ERRO_REDE']], false);
+    expect(Cache::get('rpa:juntas:estado:http_datajud_tjsp')['falha_desde'])->toBe($antes['falha_desde']);
+});

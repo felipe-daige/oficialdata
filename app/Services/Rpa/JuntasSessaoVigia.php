@@ -113,14 +113,22 @@ class JuntasSessaoVigia
             $estado = $relato['estado'];
             $anterior = (array) Cache::get("rpa:juntas:estado:{$junta}", []);
             if ($anterior === [] && isset($espelho[$junta])) {
-                $anterior['falha_desde'] = $espelho[$junta]['falhaDesde'] ?? null;
+                $anterior = ['estado' => $espelho[$junta]['estado'] ?? null,
+                    'em' => $espelho[$junta]['ultimaLeitura'] ?? null,
+                    'falha_desde' => $espelho[$junta]['falhaDesde'] ?? null];
             }
+            $publico = str_starts_with($junta, 'http_');
+            if ($publico && $estado === 'INICIANDO' && $anterior !== []) {
+                continue; // reinscrição/cache limpo não rejuvenesce a medição ou apaga sua falha.
+            }
+            $inicioFalha = $publico && ($anterior['estado'] ?? null) === 'INICIANDO'
+                ? now()->toIso8601String() : ($anterior['falha_desde'] ?? now()->toIso8601String());
             // A expectativa de relato não expira junto com a falha. Só VIVO encerra o episódio.
             Cache::forever("rpa:juntas:estado:{$junta}", [
                 'estado' => $estado,
                 'reentrou' => (bool) ($relato['reentrou'] ?? false),
                 'em' => now()->toIso8601String(),
-                'falha_desde' => $estado === 'VIVO' ? null : ($anterior['falha_desde'] ?? now()->toIso8601String()),
+                'falha_desde' => $estado === 'VIVO' ? null : $inicioFalha,
             ]);
             if (str_starts_with($junta, 'http_')) {
                 $salvo = Cache::get("rpa:juntas:estado:{$junta}");
@@ -226,6 +234,7 @@ class JuntasSessaoVigia
                     $publico && $estado === 'AUTENTICACAO_RECUSADA' => 'autenticacao_publica',
                     $publico && $estado === 'CONFIGURACAO_INVALIDA' => 'configuracao_publica',
                     $publico && now()->timestamp - $em >= $silencioMinutos * 60 => 'silencio_canario',
+                    $publico && $estado === 'INICIANDO' => null, // inscrição não é medição com falha.
                     $publico && $estado !== 'VIVO' && now()->timestamp - $desde >= self::FALHA_MINUTOS * 60 => 'falha_publica',
                     $estado === 'PROCESSO_PARADO' => 'processo_parado',
                     $estado === 'ACESSO_RECUSADO' => 'acesso_recusado',
