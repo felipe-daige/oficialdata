@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, organizacao, catalogo]
 ---
@@ -203,6 +203,7 @@ Não usar sucesso de outro grau, serviço ou fonte como prova da linha.
 
 | Monitor | Implementado / configurado / agendado / executando / comprovado | Problemas e canal |
 |---|---|---|
+| H (dependência comum) | Telemetria existente no host/systemd, independente de Laravel/fila; timer ativo. Em16/10 passou a ler tick real do scheduler a cada minuto e a vigiar todos os executores RPA ativos por label | Scheduler sem sinal≥5min, ausente/ilegível/futuro; Docker indisponível e executor parado/unhealthy. SMTP administrativo existente, lembrete6h e recuperação; testes simulados sem envio externo. Host/rede inteiros sem sonda em outra máquina. Aplica-se à infraestrutura de todas as linhas abaixo; não prova saúde das respectivas origens. |
 | P | Observador existente no `ProviderResolver`, saúde ativa; reage às chamadas, **não é canário periódico** | `retry`/`fatal`, HTTP, rede/contrato segundo cada provider; breaker e aviso aos admins por e-mail/Telegram ao mudar de estado. Exceção de conexão também passa a votar; bug local não. Recuperação existente; sem chamada não há sinal e não se presume funcionamento. |
 | G | `govbr-manter.mjs` → endpoint interno autenticado → `JuntasSessaoVigia`; religado no Chrome ativo, intervalo 5min mais duração das visitas | `CAIU`, `SEM_CHROME`, acesso recusado imediatos; bloqueio/rede/travada/indefinido persistentes por 20min; silêncio por alvo após 20min. E-mail aos admins + Telegram do operador; lembrete 6h e recuperação por alvo. Não altera preço/gate/oferta. |
 | F | O mesmo vigia lê os `status.json` existentes dos atendentes; `rpa:juntas-vigiar` */10 confirmado no scheduler | CCC/MTE 90s, SIGEF 45s, transporte eproc 180s, TJTO 360s; detecção na próxima execução. Batimento não prova sessão. TJTO mede os graus separadamente, evitando 1º saudável esconder 2º falho. Mesmo canal G. |
@@ -232,8 +233,9 @@ O arquivo de sinais compartilhado preserva a expectativa de relato se o cache fo
 conhecidos e incidentes não caducam em 7 dias. Um relato de outro alvo não apaga silêncio nem falha.
 O keep-alive não encerra após três desconexões e relê a porta do perfil; o script de operação não
 mata manutenção já ativa. Restart de container ainda exige reativar o processo, avisado por silêncio.
-Se o scheduler/app/canais inteiros caírem juntos, falta um watchdog externo independente: limitação
-registrada, sem criar um sistema paralelo nesta auditoria.
+A revisão de16/10 confirmou e ampliou o watchdog da telemetria no host: cobre containers e silêncio
+do tick do scheduler fora de Laravel/fila (código H). Queda do host/rede/canal inteiro ainda precisa
+de sonda em outra máquina; não foi criada nem comprovada.
 
 ### Matriz por fonte própria
 
@@ -538,7 +540,7 @@ autenticação. Não inferir gratuidade do custo de origem: há solver, proxy e 
 - HTTP público sem sessão: manutenção de sessão é “não se aplica”; várias fontes têm apenas observação passiva e nenhum canário de contrato. Detectam no próximo uso; ausência de uso não é incidente nem sinal verde.
 - Fontes agrupadas/multi-origem (CEAT, eproc, municipal): observador de fonte comercial pode agregar UFs/portais; um sucesso pode reabrir o estado agregado. A divisão completa por origem não foi alterada por esta auditoria. O vigia compartilhado e os graus TJTO agora são independentes.
 - Canais: o envio enfileirado e as simulações comprovam contrato, destinatário configurado e deduplicação; falta recibo externo de entrega completo por canal. Telegram falho permanece no log; não há teste externo autorizado.
-- Scheduler fora do ar não consegue alertar sua própria parada; containers saudáveis não substituem watchdog externo. Reativação do keep-alive após recreate é operacional, preservando o Chrome existente.
+- Scheduler: watchdog da telemetria do host passou a vigiar seu tick em16/10 (silêncio≥5min), além de containers dos executores próprios; independe de Laravel/fila. Queda do host/rede/canal inteiro ainda sem sonda em outra máquina. Tick não comprova execução integral dos canários; reativação do keep-alive após recreate segue operacional, preservando o Chrome existente.
 - A1: leitura local atual válida até 24/08/2027; cópias NSS/políticas não são renovadas automaticamente. Alerta de validade/ausência/ilegibilidade foi acoplado ao mesmo vigia.
 
 ### Validação e registro

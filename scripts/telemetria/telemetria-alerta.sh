@@ -15,6 +15,7 @@ ENV_PROD=/var/www/html/.env
 DIR_TSV=${TELEMETRIA_DIR:-/var/log/telemetria}
 ESTADO_DIR=${TELEMETRIA_ESTADO_DIR:-/var/lib/telemetria}
 PROC_STAT=${TELEMETRIA_PROC_STAT:-/proc/stat}
+BATIMENTO_SCHEDULER=${TELEMETRIA_BATIMENTO_SCHEDULER:-/var/www/html/storage/logs/saude-scheduler.timestamp}
 ENVIO_SIMULADO=${TELEMETRIA_ENVIO_SIMULADO:-}
 ESTADO=$ESTADO_DIR/alerta.state
 DESTINO=felipedaige@gmail.com
@@ -44,8 +45,9 @@ JANELA_STEAL_MIN=10
 # containers.tsv ficou sem dado das 06:57 às 09:45, justamente durante o limite.
 LIM_COLETA_CONTAINERS_MIN=10
 LIM_COLETA_MIN=5
+LIM_SCHEDULER_SEG=300
 COMPOSE_PROJECT=oficialdata
-SERVICOS_COMPOSE_CRITICOS="app worker scheduler rpa"
+SERVICOS_COMPOSE_CRITICOS="app worker worker-api scheduler rpa rpa-onr rpa-sigef rpa-ceat rpa-cjf rpa-crf telegram"
 CONTAINERS_EXTERNOS_CRITICOS="postgres traefik"
 
 mkdir -p "$ESTADO_DIR"
@@ -180,6 +182,20 @@ if [ "$docker_disponivel" != "true" ]; then
     disparos[docker_indisponivel]="CRITICO: Docker não respondeu em 10s; saúde dos containers não pôde ser aferida"
 elif [ -n "$caidos" ]; then
     disparos[container_fora]="CRITICO: serviço/container crítico fora do ar ou sem instância rodando: $caidos"
+fi
+
+# Container rodando não prova que schedule:work dispara comandos. O tick escreve um epoch
+# atômico no bind de logs; nenhum docker exec/HTTP/fila é necessário para detectar sua parada.
+scheduler_ts=$(head -c 32 "$BATIMENTO_SCHEDULER" 2>/dev/null || true)
+scheduler_ok=false
+if [[ "$scheduler_ts" =~ ^[0-9]{10}$ ]] && [ "$scheduler_ts" -le "$agora" ]; then
+    scheduler_idade=$(( agora - scheduler_ts ))
+    if [ "$scheduler_idade" -lt "$LIM_SCHEDULER_SEG" ]; then
+        scheduler_ok=true
+    fi
+fi
+if [ "$scheduler_ok" != "true" ]; then
+    disparos[scheduler_sem_batimento]="CRITICO: scheduler sem batimento válido há pelo menos 5 min, ou sinal ausente/ilegível/futuro; vigias e canários agendados podem estar parados. Conferir schedule:work e logs, preservando sessões."
 fi
 
 while read -r nome cpu_min cpu_media cpu_lim; do

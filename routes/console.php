@@ -10,6 +10,9 @@ Artisan::command('inspire', function () {
 use App\Console\Commands\RpaCanarioCommand;
 use Illuminate\Support\Facades\Schedule;
 
+// Executado pelo tick real; a telemetria do host lê sem depender de Laravel, fila ou Docker exec.
+Schedule::command('saude:batimento-scheduler')->everyMinute()->withoutOverlapping(2);
+
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
 // Cruzamento entre o que as consultas JÁ PAGAS nomearam e o cadastro do usuário. Não consulta
 // origem e não cobra: relê `consulta_resultados`. Roda logo depois do recálculo diário porque o

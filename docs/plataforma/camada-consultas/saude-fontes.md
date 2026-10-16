@@ -1,11 +1,20 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
 
 # Saúde das fontes — breaker, pendura e entrega diferida
+
+## Vigilância do scheduler fora do Laravel — 16/10/2026
+
+- [x] `saude:batimento-scheduler` agendado everyMinute, trava de 2min, grava epoch atômico em `storage/logs/saude-scheduler.timestamp` (bind host/scheduler). Sem consulta, fila ou segredo. Dois ticks reais medidos às03:28:02 e03:29:01 UTC, sem execução manual do comando.
+- [x] `scripts/telemetria/telemetria-alerta.sh`/cópia instalada `/usr/local/bin/telemetria-alerta.sh` leem o arquivo fora do Docker/Laravel. Sinal ausente, inválido, futuro ou com idade ≥300s gera `scheduler_sem_batimento`. Reaproveita timer/canal SMTP/cooldown de 6h/recuperação existentes; não cria outro monitor.
+- [x] Labels Compose de produção conferidos: app, worker (ao menos uma instância saudável), worker-api, scheduler, rpa, rpa-onr, rpa-sigef, rpa-ceat, rpa-cjf, rpa-crf, telegram; postgres/traefik externos. Cadastro-PF dormente e sondas experimentais não inscritos artificialmente.
+- [x] Seis testes operacionais simulam sinal ausente/velho/futuro/ilegível, falha persistente, lembrete após6h, recuperação única, isolamento de executor e modo seco sem envio/alteração de incidente; dois testes PHP verificam escrita/substituição atômica e cadência/trava. Pint e bash aprovados. `TELEMETRIA_ENVIO_SIMULADO` grava só em diretório temporário.
+
+Timer do host ativo e independente do scheduler, com leitura real em modo seco sem incidente de scheduler/container. Cópia instalada atualizada atomicamente, SHA256 `c204de8b4040f48af0c82bdcee623d5b05c789304ebba07f5f7648cba48c74fc`, execução real do timer às03:30:44–03:30:47 UTC com `ExecMainStatus=0`; tick do scheduler também atualizado às03:31. Sem reiniciar timer/container/navegador. O tick prova despacho do scheduler, não a conclusão de todos os seus comandos: sinais de canários/fontes precisam ser independentes e continuam na [matriz](../../provedores/origens.md). Queda do host/rede/canal SMTP inteiro ainda exige sonda em outra máquina; não foi configurada nem comprovada. Logs anteriores de telemetria mostram SMTP `rc=0` (aceitação), sem prova de recebimento no destino. Nenhum envio externo de teste nesta validação.
 
 > **Status:** em andamento (spec fechada 2026-08-04)
 > **Owner:** Felipe

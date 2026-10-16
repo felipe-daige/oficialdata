@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -232,6 +232,8 @@ Preço de custo desconhecido usa tabela. Cenprot Nacional e RI Digital exigem o 
 A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_consultas_gratuito` (5 alvos). Primeira compra confirmada, plano não gratuito ou administrador removem o limite, conforme o serviço existente. Seleções com fontes pagas seguem a cobrança normal e não usam essa cota.
 
 ## Log de progresso
+
+- [x] 2026-10-16 — Batimento do scheduler a cada minuto, consumido pela telemetria do host existente: detecta silêncio em 5min mesmo com container rodando, relembra em 6h e avisa recuperação. Watchdog ampliado para worker-api e executores RPA ativos; falha/recuperação simuladas e tick real comprovados, sem reinício ou mensagem externa de teste. Limites na [saúde das fontes](saude-fontes.md#vigilância-do-scheduler-fora-do-laravel--16102026).
 
 - 2026-10-14 — Lotes investigativos passam pela mesma transação e trava da conta da escada jurídica, abrangendo precificação e reserva para impedir consulta gratuita além da cota na concorrência. Três regressões verificam trava antes da cotação e rollback.
 

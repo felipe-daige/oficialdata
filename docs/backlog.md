@@ -1281,6 +1281,6 @@ tags: [backlog]
 
 - [ ] 2026-10-15 — [PDPJ/TJGO](provedores/cnj/README.md#pdpjjusbr-autenticado--15102026): login e positivo público por CNJ comprovados (157 movimentos), encadeamento com30 testes; faltam renovação/conector comercial, descoberta documental e consulta SEEU por identidade conferida, sem novos gastos.
 
-- [x] 2026-10-15 — [Auditoria de fontes próprias](provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026): inventário completo, monitor compartilhado religado/PDPJ incluído, silêncio por alvo/lembretes/recuperação/processos/A1 e contratos defensivos corrigidos; CCC recuperado após login humano às23:10 BRT e retenção de EXPIRADA no atendente corrigida (41 testes Node); renovação PDPJ, canários restantes e watchdog independente mantidos explícitos na matriz.
+- [x] 2026-10-15/16 — [Auditoria de fontes próprias](provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026): inventário e monitor compartilhado/PDPJ, silêncio/lembretes/recuperação/processos/A1 e contratos defensivos; CCC recuperado e consulta real SP/CNPJ comprovada; telemetria do host ampliada para executores e batimento do scheduler (5min), 8 testes e execução real comprovados. Renovação PDPJ, canários restantes e sonda em outra máquina continuam pendentes.
 
 - [x] 2026-10-15 — [TJTO](provedores/tjto/README.md): ficha, contrato e ledger atualizados com heartbeat recente dos dois graus autenticados; pendência de login de 09/10 superada, sem chamada paga.
