@@ -63,6 +63,10 @@ o protocolo); a entrega do documento é `certidao_pedidos.concluido_em`.
 **Contas habilitadas em 2026-10-16:** #1 (interna) · #79 NSIGHTS (piloto até 07/11, ainda sem token) ·
 #86 José (piloto até 29/10, mas o plano Escritório já dá `api_tokens` — não perde acesso).
 
+**APIs abertas em 2026-10-16:** pesquisa prévia, visualização de matrícula, inteiro teor, TJGO e
+**CNDT** (beta, R$ 0,30 — [contrato](../../provedores/tst/cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta)).
+Token antigo não ganha escopo novo: o dono emite outro com `consultas:cndt`.
+
 ## 3. Triagem — "o cliente disse que deu erro"
 
 Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
@@ -103,6 +107,10 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
   `consulta_refund` no fechamento. Preço publicado no acompanhamento é o LÍQUIDO do ledger.
 - **Cliente pagou = emolumento + taxa da conta** (José ao custo: R$ 25,52 debitados = R$ 25,52 no
   `provedor_custos`). Divergência entre os dois é bug — investigar antes de qualquer outra coisa.
+- **Toda chamada paga a operação UMA vez** (2026-10-16): ou gasta 1 da cota (cartório na cota = só
+  emolumento), ou paga o piso `api.preco_consulta` = **R$ 0,30** — preço das fontes de tabela (CNDT,
+  TJGO) e parte mínima nossa no cartório fora da cota/ao custo. Ver `PrecoOnr::condicao` e
+  `CatalogoFontesAvulsas::comPisoDaApi`.
 - **Pedido de cartório não se repete sozinho** (`FonteNaoIdempotente`): ambíguo nunca vira segundo ato.
 - **Órfão = emolumento sem pedido nosso.** Varredura: listagem COMPLETA do ONR (leitura grátis)
   contra `certidao_pedidos.correlacao.numero_pedido`. Em 16/10: 6 VMs, todas com pedido.
@@ -157,6 +165,7 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 
 ## Log
 
+- 2026-10-16 — [x] Preço padrão R$ 0,30 (piso que paga a operação uma vez) e CNDT aberta na API.
 - 2026-10-16 — [x] Criado a partir dos lotes 974–977: mapa, acompanhamento com consulta testada,
   triagem por protocolo com tabela de sintomas, invariantes de dinheiro, checklist de publicação e
   particularidades da matrícula.

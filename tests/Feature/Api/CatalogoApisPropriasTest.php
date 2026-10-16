@@ -59,7 +59,7 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As três do registro de imóveis abriram em 2026-08-31; as demais seguem card.
  */
-it('só as APIs do registro de imóveis têm endpoint hoje — o resto é card', function () {
+it('registro de imóveis e CNDT têm endpoint hoje — o resto é card', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -69,6 +69,7 @@ it('só as APIs do registro de imóveis têm endpoint hoje — o resto é card',
         'pesquisa-previa-bens',
         'visualizacao-matricula',
         'certidao-inteiro-teor',
+        'cndt', // 2026-10-16, conta 86
     ]);
     expect(app(EspecificacaoPesquisaPreviaBens::class)->integravel())->toBeTrue();
 });

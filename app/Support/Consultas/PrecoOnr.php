@@ -16,6 +16,13 @@ final class PrecoOnr
         // — sem taxa, sem execução — e a emissão gasta 1 consulta da cota. A marca é posta por
         // `ExecutarLoteAvulsoService::aplicarFranquia()` na célula que a cota cobriu, na tela e na
         // API, e viaja no alvo do job para o preço congelado do pedido (estorno) bater com o débito.
+        // 🔴 Toda chamada pela API paga a operação UMA vez (Felipe, 2026-10-16): ou gasta 1 da cota,
+        // ou a NOSSA parte não fica abaixo do piso `api.preco_consulta`. Na cota, só o emolumento —
+        // a assinatura já pagou captcha, robô e servidor; ao custo, a taxa some mas o piso fica.
+        $piso = ($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API
+            ? max(0.0, (float) config('api.preco_consulta', 0.30))
+            : 0.0;
+
         if (in_array($fonte, (array) ($alvo['_cota_onr'] ?? []), true)) {
             return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'so_emolumento' => true];
         }
@@ -23,7 +30,7 @@ final class PrecoOnr
         $userId = (int) ($alvo['user_id'] ?? 0);
         $regra = AcordoComercial::regra(AcordoComercial::para($userId), $fonte);
         if ($regra['modo'] === 'custo' || AcordoComercial::corporativoAssinado($userId)) {
-            return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+            return ['taxa' => $piso, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
         if (($alvo['canal'] ?? null) === MargemOnrResolver::CANAL_API) {
@@ -41,7 +48,7 @@ final class PrecoOnr
             // 2026-10-14): mudar o preço no meio do teste é mudar a regra do teste.
             $taxas = self::taxasDoPiloto($userId) ?? (array) config('api.onr_taxas', []);
 
-            return ['taxa' => (float) ($taxas[$fonte] ?? 0), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
+            return ['taxa' => max($piso, (float) ($taxas[$fonte] ?? 0)), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
         $user = $userId > 0 ? User::find($userId) : null;

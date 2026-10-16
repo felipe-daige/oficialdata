@@ -77,6 +77,28 @@ final class CndtResultadoV1
     }
 
     /**
+     * Reidrata a partir do bloco de `resultado_dados` ({@see projetarBloco()}, ou o mapeamento do
+     * ramo InfoSimples, que tem as mesmas chaves). É o caminho da API: o motor grava o bloco da
+     * tela e o acompanhamento entrega o v1. `null` quando a classe é ilegível (`INDISPONIVEL`).
+     */
+    public static function deBloco(array $bloco): ?self
+    {
+        $classe = CndtClasse::deRotulo($bloco['status'] ?? null);
+
+        if ($classe === null) {
+            return null;
+        }
+
+        return self::de(
+            $classe,
+            $bloco['certidao_codigo'] ?? null,
+            self::deBr($bloco['emissao_data'] ?? null),
+            self::deBr($bloco['data_validade'] ?? null),
+            $bloco['mensagem'] ?? null,
+        );
+    }
+
+    /**
      * `data[0]` no shape InfoSimples-compatível — o envelope que o provider devolve e que
      * `CndtFonte::mapearSucesso` (ramo InfoSimples) sabe ler. Datas `d/m/Y`.
      *

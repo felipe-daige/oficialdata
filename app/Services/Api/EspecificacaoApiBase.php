@@ -94,10 +94,10 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
     public function precos(array $contexto = []): array
     {
         $chave = (string) $this->chaveFonte();
-        // Publicação comercial: tarifas do motor não definem preço de uma integração.
-        // Somente os serviços de imóveis têm preço de API acordado neste momento.
-        // Pesquisa Prévia implementa sua tabela por UF na própria spec.
-        if (! $this->integravel() || ! in_array($chave, ['registradores_matricula', 'registradores_certidao'], true)) {
+        // Só API com endpoint aberto publica preço; a em preparação segue "Preço a definir"
+        // (2026-10-14). Desde o preço padrão de R$ 0,30 (Felipe, 2026-10-16) o número de tabela
+        // do canal É oferta comercial. Pesquisa Prévia implementa sua tabela por UF na própria spec.
+        if (! $this->integravel()) {
             return array_fill_keys($this->jurisdicao(), null);
         }
 
@@ -134,6 +134,21 @@ abstract class EspecificacaoApiBase implements EspecificacaoApi
         $exemplo = $this->exemploResposta();
 
         return isset($exemplo['code'], $exemplo['data']) ? null : $exemplo;
+    }
+
+    /**
+     * O `data[0]` entregue a partir do bloco que o motor gravou — identidade por padrão.
+     *
+     * Fora da interface de propósito (playbook §5.5): `EspecificacaoPesquisaPreviaBens` não herda
+     * esta base, e método novo na interface derrubaria o `/openapi.json`. Spec cujo contrato
+     * publicado difere do bloco da tela sobrescreve (CNDT: v1 do DTO).
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function projetarResposta(array $dados): array
+    {
+        return $dados;
     }
 
     /**

@@ -643,6 +643,7 @@ manual autorizado — 1 PDF `Negativa` + 1 `Positiva com efeito de negativa` + 1
 | 2026-09-01 | OCR do captcha por **2Captcha** (`RPA_CNDT_OCR_PROVIDER=2captcha`) | O captcha PJe do TST derruba o CapSolver a ~25% (medido, 8 solves); 2Captcha resolve de primeira. ~5 s e ~R$ 0,015 é aceitável para uma fonte de R$ 0,40 |
 | 2026-09-03 | **Lane de concorrência própria** da CNDT no contêiner, fora do semáforo serial | CNDT é a única origem stateless por request (contexto isolado, JSF próprio, portal público). Serializá-la contra ONR/TJMG/JUCER é o gargalo quando vender por API. Default 2, guarda de RSS no 1 g |
 | 2026-09-03 | Disjuntor próprio (`CndtDisponibilidade`), **sem fallback automático para InfoSimples** | A revenda custa ~R$ 0,24/call (~16× o RPA próprio) e fatura em falha — auto-fallback dispara o custo no PICO (queda do TST em horário de volume). O disjuntor PARA a fonte (INDISPONÍVEL sem cobrar); virar para o InfoSimples é decisão humana |
+| 2026-10-16 | Endpoint `/v1/consultas/cndt` **LIGADO** (beta), R$ 0,30 | Cliente de API integrado pedindo (conta 86). Resposta = v1 do DTO via `EspecificacaoCndt::projetarResposta()`; ver [`cndt.md`](cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta) |
 | 2026-09-03 | Endpoint `/v1/consultas/cndt` **NÃO ligado** nesta rodada | `integravel()=true` é irreversível (contrato v1 congela). Só com cliente de API integrado — decisão do Felipe. Esta rodada fecha tudo ATÉ o flip |
 
 ## 10. Decisões em aberto

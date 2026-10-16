@@ -100,8 +100,15 @@ return [
     | 🔴 Preço fixo por canal, não por plano: é o que impede o benefício de assinatura de virar
     | revenda de graça. Um Corporativo com token teria consulta ilimitada a custo zero, e o
     | integrador que compra sem assinar pagaria mais do que ele.
+    |
+    | 🔴 PISO de toda consulta pela API (Felipe, 2026-10-16: R$ 0,40 → R$ 0,30). Toda chamada paga
+    | a operação (captcha, robô, servidor) UMA vez: ou gasta 1 da cota, ou paga ao menos este valor
+    | de parte nossa — inclusive a fonte que a tela dá de graça ou ao custo. O cartório DENTRO da
+    | cota sai só pelo emolumento (a assinatura já pagou); fora dela, ao custo, a parte nossa
+    | (`PrecoOnr::condicao`) nunca fica abaixo do piso. Orçamento, acompanhamento e download não
+    | cobram. Fonte com captcha ou operação cara pode ganhar preço próprio acima — ainda nenhuma.
     */
-    'preco_consulta' => (float) env('API_PRECO_CONSULTA', 0.40),
+    'preco_consulta' => (float) env('API_PRECO_CONSULTA', 0.30),
 
     /*
     | Rate limit por TOKEN (§ Fase 5). Nomeado `api` e registrado no

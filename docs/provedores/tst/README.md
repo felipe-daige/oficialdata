@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-16
 owner: OficialData
 tags: [judicial, tribunal, tst]
 ---
@@ -37,3 +37,4 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- 2026-10-16 — CNDT aberta na API pública (`/v1/consultas/cndt`, beta, R$ 0,30); contrato e decisão em [cndt.md](cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta); roteiro de review de 03/09 congelado.

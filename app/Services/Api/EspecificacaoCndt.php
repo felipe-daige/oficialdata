@@ -2,6 +2,7 @@
 
 namespace App\Services\Api;
 
+use App\Services\Consultas\Dto\CndtResultadoV1;
 use App\Services\Consultas\Fontes\CndtFonte;
 use App\Services\Consultas\Manifesto\ManifestoFonte;
 
@@ -15,8 +16,11 @@ use App\Services\Consultas\Manifesto\ManifestoFonte;
  * automação e o arquivamento, não o dado.
  *
  * A doc SAI do manifesto da fonte ({@see CndtFonte::manifesto()}) — nome, órgão, jurisdição,
- * latência e o exemplo têm uma fonte só. Card em prospecção (`integravel()` = false, herdado):
- * publica o card, não liga o endpoint nem a cobrança.
+ * latência e o exemplo têm uma fonte só.
+ *
+ * Endpoint aberto em 2026-10-16 (beta), a pedido da conta 86 (imobiliária, dossiê de compra e
+ * venda), no preço padrão da API (`api.preco_consulta`, R$ 0,30). 🔴 A resposta é o contrato v1 do
+ * {@see CndtResultadoV1}, não o bloco da tela: {@see projetarResposta()}.
  */
 class EspecificacaoCndt extends EspecificacaoApiBase
 {
@@ -33,6 +37,16 @@ class EspecificacaoCndt extends EspecificacaoApiBase
     public function nome(): string
     {
         return 'Certidão Negativa de Débitos Trabalhistas (CNDT) — TST';
+    }
+
+    public function estado(): string
+    {
+        return self::BETA;
+    }
+
+    public function integravel(): bool
+    {
+        return true;
     }
 
     public function resumo(): string
@@ -96,18 +110,29 @@ class EspecificacaoCndt extends EspecificacaoApiBase
     {
         return [
             [
-                'nome' => 'documento',
+                'nome' => 'cpf_cnpj',
                 'tipo' => 'string',
                 'obrigatorio' => true,
-                'descricao' => 'CPF (11 dígitos) ou CNPJ (14 dígitos) do interessado. Com ou sem máscara.',
+                'descricao' => 'CPF (11 dígitos) ou CNPJ (14 dígitos) do interessado. Com ou sem máscara; o '
+                    .'tipo de pessoa é deduzido pelo tamanho.',
                 'exemplo' => '19131243000197',
             ],
             [
-                'nome' => 'tipo_pessoa',
+                'nome' => 'finalidade',
                 'tipo' => 'string',
                 'obrigatorio' => false,
-                'descricao' => '`PF` ou `PJ`. Omitido, é deduzido pelo tamanho do documento.',
-                'exemplo' => 'PJ',
+                'descricao' => 'Motivo da consulta, com no mínimo 10 caracteres. 🔴 Obrigatório na PRIMEIRA '
+                    .'consulta de um CPF que ainda não está no seu cadastro (LGPD); depois disso, opcional.',
+                'exemplo' => 'Due diligence do vendedor na compra do imóvel da matrícula 21916',
+            ],
+            [
+                'nome' => 'Idempotency-Key',
+                'tipo' => 'header (UUID)',
+                'obrigatorio' => true,
+                'descricao' => '🔴 Cabeçalho HTTP, obrigatório: cada chamada debita saldo. Janela de '
+                    .(int) config('api.idempotencia.janela_horas', 24).' h. Nunca use CPF/CNPJ como chave — '
+                    .'documento pessoal em header fica em log de acesso.',
+                'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ];
     }
@@ -123,28 +148,64 @@ class EspecificacaoCndt extends EspecificacaoApiBase
             ['caminho' => 'emissao_data', 'tipo' => 'date', 'descricao' => 'Data de emissão, em ISO-8601.', 'nulo' => true],
             ['caminho' => 'data_validade', 'tipo' => 'date', 'descricao' => 'Validade (180 dias da emissão), em ISO-8601.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela e laudo.'],
-            ['caminho' => 'arquivo_comprovante', 'tipo' => 'string', 'descricao' => 'Caminho interno do PDF arquivado; o download sai por rota nossa, não pela URL da origem.', 'nulo' => true],
+            ['caminho' => 'validador_url', 'tipo' => 'string (URL)', 'descricao' => 'Página do TST onde qualquer pessoa confere a certidão pelo `certidao_codigo`.', 'nulo' => true],
+            ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA: o PDF oficial que arquivamos. Autentica com o mesmo Bearer e NÃO expira — o TST apaga o arquivo dele depois de um tempo.', 'nulo' => true],
         ];
     }
 
     public function exemploRequisicao(): array
     {
-        return ['documento' => '19131243000197'];
+        return ['cpf_cnpj' => '19131243000197'];
     }
 
     public function exemploResposta(): array
     {
         return [
-            'versao' => 'v1',
-            'classe' => 'NEGATIVA',
-            'regular' => true,
-            'conseguiu_emitir_negativa' => true,
-            'certidao_codigo' => '73893848/2026',
-            'emissao_data' => '2026-09-01',
-            'data_validade' => '2027-02-28',
-            'mensagem' => 'Certidão Negativa de Débitos Trabalhistas emitida.',
-            'arquivo_comprovante' => 'rpa/cndt/cndt__certidao__2026-09-01T22-57-47-756Z.pdf',
+            'code' => 202,
+            'code_message' => 'Consulta aceita.',
+            'header' => ['billable' => true, 'price' => (float) config('api.preco_consulta', 0.30), 'api_version' => 'v1'],
+            'data_count' => 1,
+            'data' => [[
+                'protocolo' => '4711',
+                'estado' => 'processando',
+                'consultar_em' => '/v1/consultas/4711',
+                'intervalo_consulta_segundos' => 30,
+            ]],
+            'site_receipts' => [],
+            'errors' => [],
         ];
+    }
+
+    /** O v1 do smoke pago de 2026-09-01 (fixture única do manifesto), entregue pela nossa URL. */
+    public function exemploConcluido(): ?array
+    {
+        $exemplo = $this->manifestoExemplo();
+        unset($exemplo['arquivo_comprovante']);
+
+        return $exemplo + [
+            'validador_url' => 'https://cndt-certidao.tst.jus.br/consultarCertidao',
+            'documento_url' => 'https://api.oficialdata.com.br/v1/consultas/4711/documento',
+        ];
+    }
+
+    /**
+     * Bloco da tela → contrato v1. O motor grava em `resultado_dados` a projeção da TELA
+     * (`status` em texto, datas `d/m/Y`, `arquivo_rpa`/`arquivo_path` com caminho do disco); a API
+     * entrega o DTO, que é a verdade. Bloco ilegível (classe desconhecida) segue como veio, sem
+     * inventar veredito.
+     */
+    public function projetarResposta(array $dados): array
+    {
+        $dto = CndtResultadoV1::deBloco($dados);
+
+        if ($dto === null) {
+            return $dados;
+        }
+
+        $v1 = $dto->paraArrayV1();
+        unset($v1['arquivo_comprovante']);
+
+        return $v1 + array_intersect_key($dados, array_flip(['validador_url', 'documento_url']));
     }
 
     public function notas(): array
@@ -162,25 +223,40 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 ],
             ],
             [
-                'titulo' => 'Reemitir é grátis, e a fonte é retry-bounded (não idempotente por chave)',
+                'titulo' => 'A resposta é 202: a emissão roda na fila',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'A CNDT é gratuita e pública na origem; cada emissão gera uma certidão nova, com número '
-                        .'próprio. Não há `Idempotency-Key` obrigatória — repetir não protocola um ato pago, '
-                        .'só consome mais uma resolução de captcha do nosso lado.',
-                    'O provider tem teto de tentativas de captcha. Estourou o teto, a chamada volta como '
-                        .'falha transitória, sem cobrança e sem virar veredito sobre o alvo.',
+                    'O `POST` responde `202` com `data[0].protocolo` na hora, e a certidão chega depois. '
+                        .'Consulte `GET /v1/consultas/{protocolo}` a cada poucos segundos: ele NÃO cobra e não '
+                        .'fala com o TST. Enquanto roda responde `202`; quando termina, `200` com a certidão '
+                        .'(ou um `6xx` dizendo o que houve).',
+                    'Medido no robô (não é SLA): cerca de 13 s do pedido aceito ao PDF arquivado — desafio '
+                        .'anti-robô, leitura e emissão. A fila pode somar alguns segundos.',
+                    'O `header.billable` já vem `true` no `202`: o valor foi debitado na aceitação. Não some o '
+                        .'preço de novo quando o `200` chegar.',
                 ],
             ],
             [
-                'titulo' => 'Síncrona, ~13 s',
+                'titulo' => 'Cada emissão é uma certidão nova, e a `Idempotency-Key` é obrigatória',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'A origem gera o PDF na hora — não há protocolo nem segunda etapa. Medido em smoke: '
-                        .'~13 s da chamada aceita ao documento arquivado (desafio + OCR + emissão + download).',
+                    'A CNDT é gratuita no TST, mas cada chamada aqui é cobrada e gera uma certidão com número '
+                        .'próprio. Mande uma `Idempotency-Key` (UUID) por pedido: se a conexão cair, repita o '
+                        .'`POST` com a MESMA chave e os mesmos dados e você recebe o mesmo protocolo, sem nova '
+                        .'cobrança.',
+                    'Quando o TST falha ou o desafio anti-robô não é resolvido no teto de tentativas, a resposta '
+                        .'é um `6xx` de falha transitória, o valor volta ao saldo e nada é dito sobre o alvo.',
                 ],
             ],
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private function manifestoExemplo(): array
+    {
+        $fixture = json_decode((string) file_get_contents(base_path($this->manifesto()->exemplo)), true);
+
+        return (array) ($fixture['response']['data'][0] ?? []);
     }
 
     private function manifesto(): ManifestoFonte

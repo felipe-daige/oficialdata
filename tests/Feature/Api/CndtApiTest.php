@@ -1,0 +1,141 @@
+<?php
+
+use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
+use App\Models\Participante;
+use App\Models\User;
+use App\Services\Accounts\AccountService;
+use App\Services\Advocacia\CatalogoFontesAvulsas;
+use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\TokenApiService;
+use App\Services\SaldoService;
+use App\Support\Consultas\MargemOnrResolver;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Bus;
+
+uses(RefreshDatabase::class);
+
+/**
+ * CNDT pela API (2026-10-16) — primeira API de preço de tabela aberta depois do preço padrão de
+ * R$ 0,30 por consulta (Felipe, 2026-10-16).
+ *
+ * 🔴 O acompanhamento entregava o bloco da TELA (`status` em texto, datas `d/m/Y`, `arquivo_rpa` e
+ * `arquivo_path` com caminho do disco) enquanto a doc publicava o contrato v1 do
+ * `CndtResultadoV1` (`classe`, `regular`, datas ISO). Quem integrasse pela doc lia `null` em tudo.
+ */
+function contaApiCndt(float $saldo = 50.0): array
+{
+    $owner = User::factory()->create(['empresa' => 'Conta API CNDT']);
+    assinarPlanoTeste($owner);
+    $conta = app(AccountService::class)->ensureForOwner($owner)->account;
+    liberarApiTeste($owner);
+    $conta->refresh();
+
+    App\Models\Cliente::create([
+        'user_id' => $owner->id,
+        'tipo_pessoa' => 'PJ',
+        'documento' => '11222333000181',
+        'nome' => 'Conta API CNDT',
+        'razao_social' => 'Conta API CNDT',
+        'is_empresa_propria' => true,
+        'ativo' => true,
+    ]);
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'ERP', ['consultas:cndt'])['texto'];
+    app(SaldoService::class)->add($owner, $saldo, type: 'purchase', description: 'Teste');
+
+    return [$conta, $owner, $texto];
+}
+
+/** Bloco real da tela (lote 980, 2026-10-16), com caminhos fictícios. */
+function blocoCndtTela(string $status = 'Positiva'): array
+{
+    return [
+        'status' => $status,
+        'mensagem' => 'Certidão Positiva de Débitos Trabalhistas.',
+        'arquivo_rpa' => 'rpa/cndt/26427482000154-20261016-133719-x.pdf',
+        'comprovante' => null,
+        'arquivo_path' => 'comprovantes/1/2026/10/cndt__x.pdf',
+        'emissao_data' => '16/10/2026',
+        'data_validade' => '14/04/2027',
+        'validador_url' => 'https://cndt-certidao.tst.jus.br/consultarCertidao',
+        'certidao_codigo' => '87499298/2026',
+        'conseguiu_emitir' => $status === 'Negativa',
+        'comprovante_arquivo' => 'comprovantes/1/2026/10/cndt__x.pdf',
+        'comprovante_arquivado_em' => '2026-10-16T13:37:19+00:00',
+    ];
+}
+
+beforeEach(function () {
+    Bus::fake();
+    config()->set('api.preco_consulta', 0.30);
+    config()->set('consultas.cndt_provider', 'infosimples');
+    config()->set('consultas.infosimples_ativo', true);
+    config()->set('consultas.providers.infosimples.token', 'token-de-teste');
+});
+
+it('a CNDT pela API debita R$ 0,30 no aceite, fora da cota', function () {
+    [, $owner, $texto] = contaApiCndt();
+    $antes = (float) app(SaldoService::class)->getBalance($owner);
+
+    $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
+        ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197']);
+
+    $r->assertStatus(202)->assertJsonPath('header.price', 0.3);
+    expect(round($antes - (float) app(SaldoService::class)->getBalance($owner->fresh()), 2))->toBe(0.30)
+        ->and(ConsultaLote::where('user_id', $owner->id)->firstOrFail()->fontes_selecionadas)->toContain('cndt');
+});
+
+it('o acompanhamento entrega o contrato v1 publicado, sem caminho de disco', function (string $status, string $classe, bool $regular) {
+    [, $owner, $texto] = contaApiCndt();
+    $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
+        ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197'])->assertStatus(202);
+    $lote = ConsultaLote::findOrFail((int) $r->json('data.0.protocolo'));
+    $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'participante_id' => Participante::where('user_id', $owner->id)->value('id'),
+        'status' => 'sucesso',
+        'resultado_dados' => ['cndt' => blocoCndtTela($status)],
+        'consultado_em' => now(),
+    ]);
+    Auth::forgetGuards();
+
+    $resposta = $this->withHeader('Authorization', "Bearer {$texto}")->getJson('/v1/consultas/'.$lote->id)->assertOk();
+
+    $resposta->assertJsonPath('data.0.versao', 'v1')
+        ->assertJsonPath('data.0.classe', $classe)
+        ->assertJsonPath('data.0.regular', $regular)
+        ->assertJsonPath('data.0.emissao_data', '2026-10-16')
+        ->assertJsonPath('data.0.data_validade', '2027-04-14')
+        ->assertJsonPath('data.0.certidao_codigo', '87499298/2026')
+        ->assertJsonPath('data.0.documento_url', url("/v1/consultas/{$lote->id}/documento"));
+    expect($resposta->json('data.0'))->not->toHaveKeys(['arquivo_rpa', 'arquivo_path', 'comprovante_arquivo', 'arquivo_comprovante', 'cndt']);
+
+    // Contrato publicado = contrato entregue: todo campo da doc existe na resposta.
+    foreach (app(CatalogoApisProprias::class)->porSlug('cndt')->camposResposta() as $campo) {
+        expect(array_key_exists($campo['caminho'], (array) $resposta->json('data.0')))->toBeTrue($campo['caminho']);
+    }
+})->with([
+    'positiva' => ['Positiva', 'POSITIVA', false],
+    'positiva com efeitos de negativa' => ['Positiva com Efeitos de Negativa', 'POSITIVA_COM_EFEITO_NEGATIVA', true],
+    'negativa' => ['Negativa', 'NEGATIVA', true],
+]);
+
+it('o piso de R$ 0,30 vale para quem recebe a fonte de graça ou ao custo na tela', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+
+    foreach (['free', 'escritorio', 'enterprise'] as $codigo) {
+        $user = usuarioNoPlano($codigo);
+
+        expect($catalogo->precificar(['cndt'], $user->id, ['canal' => MargemOnrResolver::CANAL_API])['total'])
+            ->toBeGreaterThanOrEqual(0.30, "cndt no plano {$codigo}");
+    }
+});
+
+it('a doc publica R$ 0,30 na CNDT', function () {
+    // Robô próprio (o provedor de produção): custo R$ 0, sem o piso de R$ 1,00 de quem não assina.
+    config()->set('consultas.cndt_provider', 'rpa_cndt');
+
+    expect(app(CatalogoApisProprias::class)->porSlug('cndt')->precos())->toBe(['BR' => 0.3]);
+});

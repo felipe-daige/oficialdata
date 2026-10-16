@@ -8,6 +8,7 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\SaldoTransacao;
 use App\Services\Api\CatalogoApisProprias;
+use App\Services\Api\EspecificacaoApiBase;
 use App\Services\Consultas\FonteRegistry;
 use App\Support\Api\ChavesDaFonte;
 use App\Support\Api\EscoposApi;
@@ -319,6 +320,10 @@ class ConsultaProtocoloController extends Controller
      * aponta para `/v1/consultas/{protocolo}/documento`, que autentica com o mesmo Bearer e lê o
      * arquivo que arquivamos — a URL do cartório expira em ~7 dias (medido em 2026-08-11) e
      * continua em `site_receipts[]` para auditoria, mas ela não pode ser a entrega.
+     * `arquivo_path` e `arquivo_rpa` (CNDT, 2026-10-16) são o mesmo tipo de ponteiro e saem junto.
+     *
+     * **3. A spec projeta o próprio contrato** ({@see EspecificacaoApiBase::projetarResposta()}):
+     * a CNDT grava o bloco da tela e publica o v1 do DTO.
      *
      * @param  array<string, mixed>  $bloco
      * @return array<string, mixed>
@@ -332,7 +337,7 @@ class ConsultaProtocoloController extends Controller
         }
 
         $temArquivo = ! empty($dados['comprovante_arquivo']) || ! empty($dados['comprovante']);
-        unset($dados['comprovante_arquivo']);
+        unset($dados['comprovante_arquivo'], $dados['arquivo_path'], $dados['arquivo_rpa']);
 
         if (is_string($dados['mensagem'] ?? null)) {
             $dados['mensagem'] = \App\Support\MensagemPublica::neutralizar($dados['mensagem']);
@@ -342,6 +347,11 @@ class ConsultaProtocoloController extends Controller
         // responderia 602, porque link que não abre é pior que campo ausente.
         if ($temArquivo && empty($dados['comprovante_excluido_em'])) {
             $dados['documento_url'] = url("/v1/consultas/{$protocolo}/documento");
+        }
+
+        $spec = collect($this->catalogo->todas())->first(fn ($s) => $s->chaveFonte() === $chaveFonte);
+        if ($spec instanceof EspecificacaoApiBase) {
+            $dados = $spec->projetarResposta($dados);
         }
 
         $bloco[$chaveFonte] = $dados;

@@ -40,6 +40,9 @@ beforeEach(function () {
 });
 
 it('com a marca de cota, o preço ONR é só o emolumento, na tela e na API', function (?string $canal) {
+    // Na API também: a chamada paga a operação uma vez, e aqui quem pagou foi a cota — o piso de
+    // R$ 0,30 do canal (2026-10-16) NÃO entra.
+    config()->set('api.preco_consulta', 0.30);
     $user = usuarioNoPlano('escritorio');
     $catalogo = app(CatalogoFontesAvulsas::class);
     $alvo = alvoImovelCartorioNaCota() + ($canal ? ['canal' => $canal] : []);
@@ -87,7 +90,8 @@ it('cota esgotada volta a cobrar a taxa e não reserva', function () {
     Bus::assertBatched(fn ($batch) => ! array_key_exists('_cota_onr', $batch->jobs->first()->alvo));
 });
 
-it('pela API o cartório também gasta a cota e sai só pelo emolumento', function () {
+it('pela API o cartório também gasta a cota e sai só pelo emolumento, sem o piso do canal', function () {
+    config()->set('api.preco_consulta', 0.30);
     $user = contaEscritorioCartorioNaCota(consultas: 5);
 
     $r = app(ExecutarLoteAvulsoService::class)->executar(

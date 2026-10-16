@@ -214,6 +214,34 @@ class CatalogoFontesAvulsas
      *
      * Memo estático: o catálogo instancia ~20 specs, e `precificar()` roda dentro do laço de fontes.
      */
+    /**
+     * Piso de toda consulta pela API (`api.preco_consulta`, Felipe, 2026-10-16): cortesia, inclusão
+     * no plano e preço ao custo zeram a TELA, nunca a chamada — cada uma custa captcha, robô e
+     * servidor nossos. Vem por último, depois de acordo e piso de fonte, para nada derrubá-lo.
+     *
+     * Só fonte publicada como API e de preço de tabela: a de cartório tem o piso na NOSSA parte,
+     * dentro de `PrecoOnr::condicao` (o emolumento é de terceiro), e a `cadastro` que o lote injeta
+     * não é pedido do cliente.
+     *
+     * @param  array<string, float>  $precos
+     * @return array<string, float>
+     */
+    private function comPisoDaApi(array $precos, bool $canalApi): array
+    {
+        if (! $canalApi) {
+            return $precos;
+        }
+
+        $piso = max(0.0, (float) config('api.preco_consulta', 0.30));
+        foreach ($precos as $chave => $preco) {
+            if ($this->publicadaNaApi($chave) && ! ($this->registry->get($chave) instanceof FontePrecoDinamico)) {
+                $precos[$chave] = round(max((float) $preco, $piso), 2);
+            }
+        }
+
+        return $precos;
+    }
+
     private function publicadaNaApi(string $chave): bool
     {
         self::$chavesApiMemo ??= array_values(array_filter(array_map(
@@ -1802,6 +1830,11 @@ class CatalogoFontesAvulsas
         // pelo `precoDe()`, que já a devolve ao custo com margem 0. Sem esta exceção, o acordo de
         // cortesia entregaria matrícula e pesquisa prévia de graça — com a fatura do cartório na
         // nossa conta PJ, sem teto, enquanto durasse a concessão.
+        // Canal API: preço de tabela do canal, sem kit e sem desconto de assinatura (o bloco no
+        // fim deste método também os pula). Os dois benefícios são de quem compra na tela; aplicá-los
+        // aqui derrubaria o preço único abaixo do custo de operar a chamada.
+        $canalApi = ($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API;
+
         if ($this->consumoGratuitoPara($userId)) {
             $precos = [];
             foreach (array_unique($chaves) as $chave) {
@@ -1809,6 +1842,7 @@ class CatalogoFontesAvulsas
                     ? $this->precoDe($chave, $alvo, $userId)
                     : 0.0;
             }
+            $precos = $this->comPisoDaApi($precos, $canalApi);
             $total = round(array_sum($precos), 2);
 
             return [
@@ -1819,11 +1853,6 @@ class CatalogoFontesAvulsas
         }
 
         $chaves = array_values(array_unique($chaves));
-
-        // Canal API: preço de tabela do canal, sem kit e sem desconto de assinatura (o bloco no
-        // fim deste método também os pula). Os dois benefícios são de quem compra na tela; aplicá-los
-        // aqui derrubaria o preço único abaixo do custo de operar a chamada.
-        $canalApi = ($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API;
 
         $kit = $canalApi ? null : $this->kitPara($chaves, $userId);
 
@@ -1867,6 +1896,7 @@ class CatalogoFontesAvulsas
                 ? $unitarios[$chave]
                 : \App\Support\Consultas\AcordoComercial::piso($chave, $preco, $userId);
         }
+        $precos = $this->comPisoDaApi($precos, $canalApi);
         $total = round(array_sum($precos), 2);
 
         return [

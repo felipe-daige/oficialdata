@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-16
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -138,6 +138,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-16 — [x] Preço padrão da API **R$ 0,30** (era R$ 0,40), como piso: toda chamada paga a operação uma vez — gasta 1 da cota (cartório na cota = só emolumento) ou paga ≥ R$ 0,30 de parte nossa. Doc publica preço de toda API aberta. **CNDT aberta** (`/v1/consultas/cndt`, beta) para a conta 86: resposta no v1 do DTO (antes a doc publicava v1 e `documento`, e a entrega seria o bloco da tela com caminho de disco), `cpf_cnpj` + `Idempotency-Key`; `arquivo_path`/`arquivo_rpa` fora de toda resposta. [Contrato](../../provedores/tst/cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta).
 
 - 2026-10-16 — [x] [Playbook de operação](playbook-operacao.md) escrito a partir dos lotes 974–977: acompanhamento, triagem, dinheiro, publicação e matrícula.
 

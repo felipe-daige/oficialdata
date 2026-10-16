@@ -65,11 +65,15 @@ it('preserva custo e preço fixo negociados na tela e na API', function () {
         'custo_com_impostos' => true,
         'fontes' => ['registradores_certidao' => ['modo' => 'fixo', 'valor' => 70.0]],
     ]]);
+    config()->set('api.preco_consulta', 0.30);
     foreach (['tela', 'api'] as $canal) {
         $catalogo = app(CatalogoFontesAvulsas::class);
         $alvo = ['canal' => $canal, 'uf' => 'SP', 'imovel_uf' => 'SP', 'imovel_municipio' => 'São Paulo', 'imovel_cartorio' => '1'];
-        expect($catalogo->precoDe('pesquisa_previa_bens', $alvo, $user->id))->toBe(7.62)
-            ->and($catalogo->precoDe('registradores_matricula', $alvo, $user->id))->toBe(23.84)
+        // Ao custo, a API ainda cobra o piso de R$ 0,30 por consulta (2026-10-16); o preço FIXO
+        // negociado por fonte é o valor inteiro e não ganha acréscimo.
+        $piso = $canal === 'api' ? 0.30 : 0.0;
+        expect($catalogo->precoDe('pesquisa_previa_bens', $alvo, $user->id))->toBe(round(7.62 + $piso, 2))
+            ->and($catalogo->precoDe('registradores_matricula', $alvo, $user->id))->toBe(round(23.84 + $piso, 2))
             ->and($catalogo->precoDe('registradores_certidao', $alvo, $user->id))->toBe(70.0);
     }
 });

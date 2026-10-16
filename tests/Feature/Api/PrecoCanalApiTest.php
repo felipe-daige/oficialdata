@@ -22,15 +22,14 @@ function chavesProprias(): array
         ->all();
 }
 
-test('tarifa pública padrão da API é quarenta centavos por consulta', function () {
-    config()->set('consultas.cndt_provider', 'direto');
-    config()->set('consultas.cndt_provider', 'direto');
-    expect((float) config('api.preco_consulta'))->toBe(0.40);
+test('tarifa padrão da API é trinta centavos por consulta (Felipe, 2026-10-16)', function () {
+    expect((float) config('api.preco_consulta'))->toBe(0.30);
     $catalogo = app(CatalogoApisProprias::class);
 
-    foreach (['certidao-tjmg-civel', 'cndt', 'cnd-estadual-mg', 'cnd-municipal-direta', 'cetesb-licenciamento', 'areas-contaminadas-sp', 'siam-processos-mg', 'processos-tjsp-primeiro-grau', 'participacao-societaria'] as $slug) {
+    // Só a API com endpoint publica preço; a em preparação segue "a definir" (2026-10-14).
+    foreach (['cndt', 'processos-tjgo'] as $slug) {
         foreach ($catalogo->porSlug($slug)->precos() as $preco) {
-            expect($preco)->toBe(0.40, $slug);
+            expect($preco)->toBe(0.30, $slug);
         }
     }
 });
@@ -57,7 +56,9 @@ test('API respeita custo do Corporativo e tabela de canal dos demais planos', fu
 
         foreach (chavesProprias() as $chave) {
             expect($catalogo->precificar([$chave], $user->id, $canal)['total'])
-                ->toBe($codigo === 'enterprise' ? round(App\Support\Consultas\CustoFonte::de($chave), 2) : (App\Support\Consultas\AcordoComercial::permiteGratuidade($chave) ? $esperado : max(1.0, $esperado)), "{$chave} no plano {$codigo}");
+                // 🔴 Piso de R$ 0,30 por consulta na API (2026-10-16), inclusive para quem tem a fonte
+                // de graça ou ao custo na tela: toda chamada custa saldo.
+                ->toBe($codigo === 'enterprise' ? max($esperado, round(App\Support\Consultas\CustoFonte::de($chave), 2)) : (App\Support\Consultas\AcordoComercial::permiteGratuidade($chave) ? $esperado : max(1.0, $esperado)), "{$chave} no plano {$codigo}");
         }
     }
 });
@@ -85,9 +86,9 @@ test('repasse de cartório sai pelo custo da origem no Corporativo, e com a marg
     ]);
 
     // Margem ZERO no topo: o que se cobra na tela é o emolumento + custo de origem, nada nosso.
-    // Pela API o canal vence o tier e cobra `api.margem_onr_pct` — por isso é estritamente maior.
+    // Pela API soma só o piso de R$ 0,30 por consulta (2026-10-16): captcha e robô são nossos.
     expect($tela)->toBeGreaterThan(0.0)
-        ->and($api)->toBe($tela);
+        ->and($api)->toBe(round($tela + (float) config('api.preco_consulta'), 2));
 
     $margem = app(\App\Services\Entitlements\EntitlementService::class)->margemOnrPercentual($user);
     expect($margem)->toBe(0.0);

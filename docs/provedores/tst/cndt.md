@@ -1,8 +1,8 @@
 ---
 status: em-andamento
-atualizado: 2026-09-01
+atualizado: 2026-10-16
 owner: OficialData
-tags: [provedor, cndt, tst, rpa, contrato]
+tags: [provedor, cndt, tst, rpa, contrato, api]
 ---
 
 # CNDT/TST — contrato (RPA próprio)
@@ -82,7 +82,26 @@ catálogo 6xx com regra de estorno por classe, `latenciaP50=13s` (dos 3 smokes),
 1º lote. Exemplo real (fixture única): `tests/Fixtures/Consultas/cndt-v1-exemplo.json`.
 
 Borda declarada por ausência: a `CndtFonte` **não** é `FonteNaoIdempotente` — reemitir é grátis na
-origem, é retry-bounded (teto de `rpa.cndt.tentativas_captcha`), sem `idempotency_key`.
+origem, é retry-bounded (teto de `rpa.cndt.tentativas_captcha`), sem `idempotency_key` NA ORIGEM.
+
+## API pública `POST /v1/consultas/cndt` — aberta em 2026-10-16 (beta)
+
+Aberta para a conta 86 (imobiliária, dossiê de compra e venda: CNDT do vendedor). Spec:
+`App\Services\Api\EspecificacaoCndt`; testes `tests/Feature/Api/{CndtApi,EspecificacaoCndt}Test.php`.
+
+- **Preço:** R$ 0,30 por emissão, o padrão do canal (`api.preco_consulta`), fora da cota do plano
+  (regra F7 do canal). Custo real: ~R$ 0,015 de OCR (2Captcha) + proxy BR.
+- **Entrada:** `cpf_cnpj` (o endpoint não lê `documento`), `finalidade` na 1ª consulta de um CPF
+  novo, `Idempotency-Key` obrigatória (o middleware exige em todo endpoint que cobra — a nota antiga
+  "sem `Idempotency-Key`" vale só para a origem).
+- **Fluxo:** `202` + protocolo; polling em `GET /v1/consultas/{protocolo}`; PDF em
+  `GET /v1/consultas/{protocolo}/documento` (não cobra, não expira).
+- 🔴 **A resposta é o v1 acima, sem `arquivo_comprovante`, mais `validador_url` e `documento_url`.**
+  O motor grava em `resultado_dados` o bloco da TELA (`status` em texto, datas `d/m/Y`,
+  `arquivo_rpa`/`arquivo_path`); `EspecificacaoCndt::projetarResposta()` reidrata o DTO
+  (`CndtResultadoV1::deBloco()`) e entrega o v1. Até esta data a doc publicava o v1 e o
+  acompanhamento entregaria o bloco da tela — e o parâmetro publicado era `documento`, que dá `422`.
+- Caminho de disco (`comprovante_arquivo`, `arquivo_path`, `arquivo_rpa`) nunca sai na API.
 
 ## Códigos / bordas
 

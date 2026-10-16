@@ -1,6 +1,6 @@
 ---
-status: pendente
-atualizado: 2026-09-03
+status: congelado
+atualizado: 2026-10-16
 owner: OficialData
 tags: [rpa, cndt, api, review, gate, verificacao]
 concluido_em:
@@ -8,6 +8,15 @@ parecer:
 ---
 
 # Review — fonte `cndt` (RPA + API) antes de abrir o gate `/v1/consultas/cndt`
+
+> 🧊 **SUPERADO em 2026-10-16 — o gate foi aberto por decisão do Felipe** (cliente de API pedindo:
+> conta 86). Este roteiro não foi executado como escrito e não deve ser: a **Etapa 1** (rebuild +
+> `up -d` do `rpa`) reverteria a produção, porque a imagem do `rpa-1` diverge da working tree e
+> recriá-lo derruba o login gov.br. O que foi conferido no lugar está em
+> [`cndt.md` §API pública](cndt.md#api-pública-post-v1consultascndt--aberta-em-2026-10-16-beta):
+> contrato v1 publicado = entregue (teste), dinheiro (R$ 0,30, estorno na falha), fonte degradada
+> sai pelo `pronta()` sem cobrar, saúde real 14/14 emissões em 14 dias. O item da Etapa 9 sobre o
+> `PrecoCanalApiTest` vermelho está resolvido.
 
 > **Para outro agente executar.** Rodar a §Routemap na ordem, marcar cada etapa
 > (`- [ ]` → `- [x]`) e preencher o **Resultado**. Ao terminar TODAS as etapas: preencher a

@@ -9,7 +9,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(fn () => Http::preventStrayRequests());
 
-it('publica preços de API apenas para os serviços de imóveis definidos', function () {
+it('publica preço só para API com endpoint aberto', function () {
     $catalogo = app(CatalogoApisProprias::class);
     $comPreco = [];
     foreach ($catalogo->todas() as $slug => $spec) {
@@ -17,18 +17,24 @@ it('publica preços de API apenas para os serviços de imóveis definidos', func
             $comPreco[] = $slug;
         }
     }
-    expect($comPreco)->toBe(['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor'])
-        ->and($catalogo->porSlug('processos-tjgo')->precos())->toBe(['GO' => null]);
+    $integraveis = array_keys(array_filter($catalogo->todas(), fn ($spec) => $spec->integravel()));
+    sort($comPreco);
+    sort($integraveis);
+
+    // Preço padrão de R$ 0,30 (Felipe, 2026-10-16): toda API aberta publica o seu; a em preparação
+    // segue "Preço a definir".
+    expect($comPreco)->toBe($integraveis)
+        ->and($catalogo->porSlug('processos-tjgo')->precos())->toBe(['GO' => 0.3]);
 });
 
-it('retira números do TJGO e de todas as linhas em preparação no marketplace', function () {
+it('retira números de todas as linhas em preparação no marketplace', function () {
     $owner = User::factory()->create();
     $html = $this->actingAs($owner)->get('/app/apis')->assertOk()->getContent();
     $dom = new DOMDocument;
     @$dom->loadHTML('<?xml encoding="utf-8" ?>'.$html);
     $xpath = new DOMXPath($dom);
     foreach (app(CatalogoApisProprias::class)->todas() as $slug => $spec) {
-        if ($slug !== 'processos-tjgo' && $spec->integravel()) {
+        if ($spec->integravel()) {
             continue;
         }
         $linha = $xpath->query('//a[@data-api-linha and @href="/app/apis/'.$slug.'"]')->item(0);
@@ -37,9 +43,9 @@ it('retira números do TJGO e de todas as linhas em preparação no marketplace'
     }
 });
 
-it('retira o preço do TJGO da documentação pública e da ficha detalhada', function () {
-    $response = $this->get('https://api.oficialdata.com.br/docs/processos-tjgo')->assertOk();
-    expect($response->getContent())->toContain('Preço a definir')->not->toContain('R$ 0,40', 'Preço por UF');
-    $response = $this->get('https://api.oficialdata.com.br/docs')->assertOk();
-    expect($response->getContent())->not->toContain('R$ 0,40');
+it('publica R$ 0,30 do TJGO e da CNDT na documentação pública', function () {
+    foreach (['processos-tjgo', 'cndt'] as $slug) {
+        $response = $this->get('https://api.oficialdata.com.br/docs/'.$slug)->assertOk();
+        expect($response->getContent())->toContain('R$ 0,30', $slug)->not->toContain('Preço a definir', 'R$ 0,40');
+    }
 });
