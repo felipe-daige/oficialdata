@@ -230,8 +230,8 @@ o tribunal não concluiu, já estornado: motivo `pedido`).
 
 ## Avisos (sem spam, sem flood)
 
-> Próximo passo aprovado em 2026-10-16: aviso **antes** (3 dias, no resumo, com falta de saldo)
-> e **depois de toda execução** (inclusive sem emissão, mesma certidão e falha) — spec em
+> Desde 2026-10-16: aviso **antes** (3 dias, no resumo, com falta de saldo) e **depois de toda
+> execução** (inclusive sem emissão, mesma certidão e falha), em
 > [`renovacao-avisos.md`](renovacao-avisos.md).
 
 Regra: **no máximo 1 e-mail e 1 WhatsApp por dia por usuário**, e só em dia que teve renovação.
@@ -415,3 +415,5 @@ Nenhuma regra de preço nova.
 - 2026-10-16 — e2e manual adiantado (lotes 979–981) mostrou execuções que cobram sem avisar e a
   CRF devolvendo a mesma certidão antes de vencer. Spec do aviso antes/depois em
   [`renovacao-avisos.md`](renovacao-avisos.md); decisão da CRF pendente.
+- 2026-10-16 — Avisos antes e depois implementados ([`renovacao-avisos.md`](renovacao-avisos.md)).
+  A mesma certidão devolvida deixou de virar "renovada" (alerta 1388).

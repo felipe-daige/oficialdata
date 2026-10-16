@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-10-16
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo]
 ---
@@ -485,3 +485,4 @@ sweeps do command, agendamento, endpoint de retorno, CRUD de cliente e as duas m
 - 2026-10-14 — **Spec da renovação automática de certidões** (modo `vencimento` da assinatura + aba Vencimentos em Consultas): [`renovacao-certidoes.md`](renovacao-certidoes.md). Pendente de implementação.
 - 2026-10-14 — **Renovação automática de certidões implementada** (modo `vencimento`, aba Vencimentos, resumo único), atrás de `CERTIDOES_RENOVACAO_HABILITADA`; e2e e flag aguardam o Felipe. Ver [`renovacao-certidoes.md`](renovacao-certidoes.md).
 - 2026-10-14 — Renovação: e2e pago e visual OK; piloto liberado para admin; falta o agendador ao vivo (15/10) e ligar para clientes. Ver [`renovacao-certidoes.md`](renovacao-certidoes.md).
+- 2026-10-16 — Renovação de certidões avisa antes (3 dias, falta de saldo) e depois de toda execução, no resumo das 18h. Ver [`renovacao-avisos.md`](renovacao-avisos.md).

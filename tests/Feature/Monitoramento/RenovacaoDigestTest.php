@@ -161,3 +161,129 @@ it('dia só com emissão encerrada: o assunto diz o que parou', function () {
     expect((new MonitoramentoDigestNotification([rdPausaEmissao($user)]))->toMail($user)->subject)
         ->toBe('Paramos de tentar emitir 1 certidão');
 });
+
+// ── Avisos antes e depois (renovacao-avisos.md) ─────────────────────────────────────────────
+
+function rdDesfecho(User $user, int $i, string $evento, string $descricao): Alerta
+{
+    return app(AlertaCentralService::class)->registrarAlertaMonitoramento([
+        'user_id' => $user->id, 'tipo' => 'certidao_renovada', 'severidade' => 'baixa',
+        'titulo' => "Certidão {$i} de ACME", 'descricao' => $descricao, 'dedup_extra' => "d{$i}",
+        'detalhes_extra' => ['evento' => $evento, 'valida_ate' => '03/11/2026'],
+    ]);
+}
+
+function rdPrevista(User $user, int $i, string $titulo): Alerta
+{
+    return app(AlertaCentralService::class)->registrarAlertaMonitoramento([
+        'user_id' => $user->id, 'tipo' => 'certidao_renovacao_prevista', 'severidade' => 'baixa',
+        'titulo' => $titulo, 'descricao' => $titulo, 'dedup_extra' => "pv{$i}",
+        'detalhes_extra' => ['evento' => 'prevista', 'prevista_em' => '2026-10-28'],
+    ]);
+}
+
+function rdFaltaSaldo(User $user): Alerta
+{
+    return app(AlertaCentralService::class)->registrarAlertaMonitoramento([
+        'user_id' => $user->id, 'tipo' => 'certidao_renovacao_prevista', 'severidade' => 'alta',
+        'titulo' => 'Falta saldo para as próximas renovações de certidão',
+        'descricao' => 'Faltam R$ 1,86 no saldo para as 2 renovações previstas até 28/10. Sem saldo, a renovação pausa.',
+        'dedup_extra' => 'falta', 'detalhes_extra' => ['evento' => 'falta_saldo'],
+    ]);
+}
+
+it('rótulo de cada desfecho sem certidão nova, com a frase do que aconteceu', function (string $evento, string $rotulo) {
+    $user = User::factory()->create();
+    $html = (string) (new MonitoramentoDigestNotification([rdDesfecho($user, 1, $evento, 'Tentamos de novo em 29/10.')]))->toMail($user)->render();
+
+    expect($html)->toContain($rotulo)
+        ->and($html)->toContain('Tentamos de novo em 29/10.')
+        ->and($html)->not->toContain('Renovada');
+})->with([
+    'ainda não emitida' => ['nao_emitida_ainda', 'Ainda não emitida'],
+    'mesma certidão' => ['mesma_certidao', 'Mesma certidão'],
+    'falhou' => ['falhou', 'Não consultada, tentamos de novo'],
+]);
+
+it('desfecho sem certidão nova não conta como renovada: assunto e WhatsApp dizem cada um', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([
+        rdRenovada($user, 1),
+        rdDesfecho($user, 2, 'nao_emitida_ainda', 'x'),
+        rdDesfecho($user, 3, 'mesma_certidao', 'x'),
+        rdDesfecho($user, 4, 'falhou', 'x'),
+    ]);
+
+    $resumo = '1 certidão renovada, 1 ainda não emitida, 1 igual à atual e 1 não consultada hoje';
+    expect($n->toMail($user)->subject)->toBe($resumo)
+        ->and($n->toWhatsapp($user)->texto)->toContain($resumo);
+});
+
+it('dia só com desfecho sem certidão nova não diz "renovada"', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([rdDesfecho($user, 1, 'mesma_certidao', 'x')]);
+
+    expect($n->toMail($user)->subject)->toBe('1 certidão igual à atual hoje')
+        ->and($n->toWhatsapp($user)->texto)->toContain('1 certidão igual à atual hoje')
+        ->and($n->toWhatsapp($user)->texto)->not->toContain('renovada');
+});
+
+it('dia só com previstas: assunto, bloco "Próximas renovações" e WhatsApp, sem "renovada"', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([
+        rdPrevista($user, 1, 'Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.'),
+        rdPrevista($user, 2, 'Vamos consultar de novo a CNDT de AGIL LTDA em 29/10, por R$ 0,98.'),
+    ]);
+    $mail = $n->toMail($user);
+    $html = (string) $mail->render();
+    $whats = $n->toWhatsapp($user)->texto;
+
+    expect($mail->subject)->toBe('2 renovações de certidão previstas')
+        ->and($html)->toContain('Próximas renovações')
+        ->and($html)->toContain('Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.')
+        ->and($html)->not->toContain('Certidões renovadas')
+        ->and($html)->not->toContain('renovada')
+        ->and($n->via($user))->toContain(WhatsappChannel::class)
+        ->and($whats)->toContain('2 renovações de certidão previstas para os próximos dias')
+        ->and($whats)->not->toContain('renovada')
+        ->and($whats)->not->toContain('. .');
+});
+
+it('falta de saldo vem no topo das próximas, dá o assunto e o botão leva ao saldo', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([
+        rdPrevista($user, 1, 'Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.'),
+        rdFaltaSaldo($user),
+    ]);
+    $mail = $n->toMail($user);
+    $html = (string) $mail->render();
+
+    expect($mail->subject)->toBe('Falta saldo para as próximas renovações de certidão')
+        ->and(strpos($html, 'Faltam R$ 1,86'))->toBeLessThan(strpos($html, 'Vamos renovar a CRF'))
+        ->and($mail->actionUrl)->toBe(url('/app/saldo'))
+        ->and($n->toWhatsapp($user)->texto)->toContain('Faltam R$ 1,86 no saldo');
+});
+
+it('resultado e prevista no mesmo dia: blocos separados, resultados primeiro', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $n = new MonitoramentoDigestNotification([
+        rdRenovada($user, 1),
+        rdPrevista($user, 2, 'Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.'),
+    ]);
+    $mail = $n->toMail($user);
+    $html = (string) $mail->render();
+
+    expect($mail->subject)->toBe('1 certidão renovada hoje')
+        ->and(strpos($html, 'Certidões renovadas'))->toBeLessThan(strpos($html, 'Próximas renovações'))
+        ->and($n->toWhatsapp($user)->texto)->toContain('1 certidão renovada hoje. 1 renovação de certidão prevista para os próximos dias');
+});
+
+it('o resumo das 18h sai num dia só com previstas', function () {
+    Notification::fake();
+    $user = User::factory()->create(['alertas_monitoramento' => true]);
+    rdPrevista($user, 1, 'Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.');
+
+    $this->artisan('monitoramento:digest')->assertSuccessful();
+
+    Notification::assertSentToTimes($user, MonitoramentoDigestNotification::class, 1);
+});

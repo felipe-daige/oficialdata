@@ -201,6 +201,14 @@ class FecharLoteService
         if ($lote?->user !== null) {
             app(\App\Services\FranquiaNotifier::class)->verificar($lote->user);
         }
+
+        // Renovação de certidão que terminou sem certidão nova também avisa, no resumo das 18h.
+        // Best-effort: o lote já está fechado e pago.
+        try {
+            app(\App\Support\Monitoramento\AvisosRenovacao::class)->avisarDesfecho($loteId);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

@@ -1021,6 +1021,7 @@ class CertidaoPedidoService
 
             $this->notificarLoteSeCompleto($pedido);
             $this->notificarWebhookApi($pedido);
+            $this->avisarRenovacao($pedido);
         } catch (\Throwable $e) {
             // Certidão já existe (paga/recebida) mas a persistência falhou: guarda o veredito e
             // marca DISPONIVEL. O sweep retoma o concluir SEM re-consultar/re-arquivar.
@@ -1224,6 +1225,7 @@ class CertidaoPedidoService
                 ? ' O valor já voltou integralmente para o seu saldo — não é preciso pedir estorno.'
                 : ' Nada foi cobrado por ela.'),
         ]);
+        $this->avisarRenovacao($pedido);
 
         return true;
     }
@@ -1246,6 +1248,24 @@ class CertidaoPedidoService
         // prometendo "Devolvemos o valor" numa data futura — sobre dinheiro que já tinha voltado.
         // Pior: sem marco futuro nenhum, o painel entrava no ramo "acabou" e recarregava sozinho.
         $this->marcarBlocoComoFalho($pedido, $erro);
+        $this->avisarRenovacao($pedido);
+    }
+
+    /**
+     * Pedido de um lote de renovação terminou: o resumo das 18h diz o desfecho quando não veio
+     * certidão nova (a nova já avisou pelo `CertidaoRegistro`). Best-effort: o pedido já fechou.
+     */
+    private function avisarRenovacao(CertidaoPedido $pedido): void
+    {
+        if (! $pedido->consulta_lote_id) {
+            return;
+        }
+
+        try {
+            app(\App\Support\Monitoramento\AvisosRenovacao::class)->avisarDesfecho((int) $pedido->consulta_lote_id);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /**

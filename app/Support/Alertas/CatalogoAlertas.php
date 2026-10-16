@@ -114,6 +114,7 @@ class CatalogoAlertas
         // verticais — e nunca sai em e-mail imediato, só no resumo das 18h.
         'certidao_renovada' => ['label' => 'Certidão renovada', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
         'certidao_renovacao_pausada' => ['label' => 'Renovação de certidão pausada', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
+        'certidao_renovacao_prevista' => ['label' => 'Renovação de certidão prevista', 'classe' => 'monitoramento', 'verticais' => ['contador', 'advogado', 'imobiliaria']],
 
         // ── Conta e consumo: não é de vertical nenhuma, é de quem paga ───────────────
         'saldo_baixo' => ['label' => 'Saldo baixo', 'classe' => 'conta', 'verticais' => ['contador', 'advogado', 'imobiliaria']],

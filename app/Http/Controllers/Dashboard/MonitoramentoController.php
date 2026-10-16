@@ -1291,11 +1291,7 @@ class MonitoramentoController extends Controller
     private function linhaDeRenovacao(MonitoramentoAssinatura $a): array
     {
         $c = app(RenovacaoCertidao::class)->certidaoDa($a);
-        $acao = match (true) {
-            $c === null => 'emitir',
-            RenovacaoCertidao::temApontamento($c->status) => 'regularizar',
-            default => 'renovar',
-        };
+        $acao = RenovacaoCertidao::acaoPara($c);
 
         return [
             'fonte' => \App\Support\NomeFonte::de((string) ($a->fontesSelecionadas()[0] ?? '')),

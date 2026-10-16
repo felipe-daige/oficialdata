@@ -693,7 +693,7 @@ tags: [backlog]
 - [ ] 2026-10-15 — MT integral: S1 TJMT processos ✅ à venda (com OAB); S2a seis certidões online SEC ✅ à venda; S2b certidões pagas medido e estacionado até automatizar o pagamento; S3 TRT23 por número ✅ (Anubis); próximo S4 TRF1, depois S5 TRE-MT — [ficha](provedores/tjmt/README.md)
 
 - [x] 2026-10-15 — Renovação automática de certidões ligada para clientes, depois do e2e de todos os casos em produção ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-certidoes.md)).
-- [ ] 2026-10-16 — Renovação de certidões: aviso antes (3 dias, falta de saldo) e depois de toda execução; decidir CRF antes de 28/10 ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md)).
+- [ ] 2026-10-16 — Renovação de certidões: avisos antes e depois no ar (16/10); falta decidir a CRF antes de 28/10 ([spec](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md)).
 
 - [x] 2026-09-10 — Conferência #1 (TJAL) feita no portal: cobertura, ordem e "nada consta" corretos; achou 1 defeito real — o polo (apelante/apelado) não chegava ao cliente nas 10 fontes e-SAJ. Corrigido com teste ([conferência de tribunais](verticais/advocacia/conferencia-tribunais.md)).
 

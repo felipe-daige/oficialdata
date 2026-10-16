@@ -27,8 +27,11 @@ class RenovacaoCertidao
 
     public const ALERTA_PAUSADA = 'certidao_renovacao_pausada';
 
+    /** Aviso ANTES: renovação prevista nos próximos dias, ou saldo/teto que não a cobre. */
+    public const ALERTA_PREVISTA = 'certidao_renovacao_prevista';
+
     /** Tipos que NUNCA saem em e-mail imediato: vão juntos no resumo das 18h. */
-    public const TIPOS_ALERTA = [self::ALERTA_RENOVADA, self::ALERTA_PAUSADA];
+    public const TIPOS_ALERTA = [self::ALERTA_RENOVADA, self::ALERTA_PAUSADA, self::ALERTA_PREVISTA];
 
     public const MOTIVOS = [
         'sem_validade' => 'A origem não informa validade para esta certidão.',
@@ -595,6 +598,12 @@ class RenovacaoCertidao
         if ($alvo === null || ! $alvo->isFuture()) {
             return;
         }
+        // A data-alvo no futuro não basta: numa execução ADIANTADA ela já estava lá, e a mesma CRF
+        // virava "renovada" (alerta 1388, 2026-10-16). Quem avisa a mesma certidão é o desfecho
+        // do lote (`AvisosRenovacao`).
+        if (! self::certidaoNova($c)) {
+            return;
+        }
 
         $ativa = $this->assinaturaDe($c, ['ativo']);
         if ($ativa !== null) {
@@ -608,6 +617,42 @@ class RenovacaoCertidao
         if (self::loteEhRenovacao($loteId)) {
             $this->avisarRenovada($c);
         }
+    }
+
+    /**
+     * O `updateOrCreate` do `CertidaoRegistro` trouxe certidão NOVA: primeira do produto, ou a
+     * validade mudou. Sem validade (apontamento), a emissão. A emissão sozinha não serve quando há
+     * validade: origem sem `emissao_data` grava a data da consulta, e a mesma certidão mudaria de
+     * emissão todo dia.
+     */
+    public static function certidaoNova(Certidao $c): bool
+    {
+        if ($c->wasRecentlyCreated) {
+            return true;
+        }
+        $antes = $c->getPrevious();
+
+        return array_key_exists('valida_ate', $antes)
+            || ($c->valida_ate === null && array_key_exists('emitida_em', $antes));
+    }
+
+    /**
+     * O que a próxima execução faz com a certidão em mãos — a mesma escolha do painel e do aviso
+     * de renovação prevista: renovar, acompanhar até regularizar ou tentar emitir.
+     */
+    public function acaoDe(MonitoramentoAssinatura $a): string
+    {
+        return self::acaoPara($this->certidaoDa($a));
+    }
+
+    /** {@see acaoDe()} para quem já tem a certidão em mãos (`certidaoDa`). */
+    public static function acaoPara(?Certidao $c): string
+    {
+        return match (true) {
+            $c === null => 'emitir',
+            self::temApontamento($c->status) => 'regularizar',
+            default => 'renovar',
+        };
     }
 
     public function avisarRenovada(Certidao $c): void
@@ -683,6 +728,8 @@ class RenovacaoCertidao
                 'evento' => $evento,
                 'valida_ate' => $validade,
                 'arquivo_url' => $this->urlDoPdf($c),
+                // O desfecho do lote (`AvisosRenovacao`) procura por aqui: lote já avisado não repete.
+                'consulta_lote_id' => $c->consulta_lote_id,
             ],
         ]);
     }

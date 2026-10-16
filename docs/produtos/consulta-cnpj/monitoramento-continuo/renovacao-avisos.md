@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-16
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, avisos]
@@ -7,8 +7,22 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, a
 
 # Renovação de certidões: aviso antes e depois de cada execução
 
-Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos". Spec escrita para
-handoff: nada daqui está implementado.
+Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos".
+
+## Estado (2026-10-16)
+
+- [x] Depois: todo lote de renovação que termina sem certidão nova avisa (`nao_emitida_ainda`,
+      `mesma_certidao`, `falhou`), um aviso por lote.
+- [x] Bug do alerta 1388 corrigido: a mesma certidão devolvida nunca vira "renovada".
+- [x] Antes: `monitoramento:renovacoes-previstas` às 17:50 SP, 3 dias antes, e um alerta por usuário
+      quando o saldo ou o teto de consumo não cobre a soma das previstas.
+- [x] Resumo das 18h: rótulos novos, bloco "Próximas renovações", assunto, botão e WhatsApp.
+- [x] Testes: `tests/Feature/Monitoramento/RenovacaoAvisosTest.php` (19) e
+      `RenovacaoDigestTest.php` (+9), banco próprio `tests/phpunit-renovacao.xml`.
+- [x] E-mail conferido em desktop e celular. O layout trava o tema claro (`color-scheme: only
+      light`), então no escuro o cliente que respeita mostra igual; a inversão do app do Gmail não
+      dá para simular aqui.
+- [ ] e2e ao vivo: primeira rodada das previstas às 17:50 e resumo das 18h de 16/10.
 
 ## Decisão (Felipe, 2026-10-16)
 
@@ -20,9 +34,9 @@ handoff: nada daqui está implementado.
 - **Canal:** só o resumo diário das 18h (e-mail + WhatsApp para celular). Nunca mensagem avulsa
   por certidão: quem tem 50 certidões recebe 1 mensagem por dia, não 100.
 
-## Estado hoje (conferido no código em 2026-10-16)
+## Como era antes (conferido no código em 2026-10-16, antes da implementação)
 
-- Avisos que existem:
+- Avisos que existiam:
   - `RenovacaoCertidao::avisarRenovada`, chamado por `aoRegistrar` (em `CertidaoRegistro.php:86`);
   - `RenovacaoCertidao::avisarPausa`, chamado pelo `ExecutarRenovacao`.
   - Tipos `certidao_renovada` e `certidao_renovacao_pausada`, ambos só no resumo diário.
@@ -34,14 +48,44 @@ handoff: nada daqui está implementado.
   - `acrescentarRenovacao`: rótulo por evento;
   - `assuntoRenovacoes`: assunto;
   - `soRenovacao` + `resumoRenovacoes()`: frase do WhatsApp.
-- **Execuções que cobram e ficam caladas hoje:**
+- **Execuções que cobravam e ficavam caladas:**
   1. **Acompanhar até emitir com nova recusa da origem** (INDETERMINADO). O `tentarEmitir` cobra e
      reagenda para +30 dias, sem aviso até emitir ou pausar na 3ª tentativa. Provado em 16/10 no
      lote 979: R$ 0,98 cobrado, nenhum alerta.
   2. **Origem devolve a mesma certidão** (CRF, 2ª via da CND Federal, TJDFT). O `aoRegistrar` sai
      cedo quando a data-alvo não andou. Sem aviso; retry no próximo dia útil; pausa na 3ª.
   3. **Falha da fonte** (indisponível ou erro, valor estornado). Sem aviso até a pausa.
-- Não existe aviso antes.
+- Não existia aviso antes.
+
+## Implementação
+
+- **`App\Support\Monitoramento\AvisosRenovacao`** mora o aviso antes e o depois.
+- **Depois (`avisarDesfecho(loteId)`):**
+  - chamado por `FecharLoteService::fechar`, pelo fim do pedido de duas etapas
+    (`CertidaoPedidoService`: conclusão, falha e `naoEmitidaPelaOrigem`) e pelo fim da pendência
+    retida (`PendenciaService`: entregue e estornada). Todos best-effort, depois do dinheiro;
+  - espera enquanto o lote tiver pedido aberto ou pendência aguardando;
+  - não repete: procura `certidao_renovada` com `detalhes.consulta_lote_id` do lote, que o
+    `avisarRenovada` passou a gravar;
+  - o desfecho sai do bloco do produto no resultado (chave vendida ou a que rodou): status emitido
+    = mesma certidão; INDETERMINADO com resposta da origem = ainda não emitida; o resto = falhou.
+    "O valor voltou ao saldo" só quando há `consulta_refund` do lote, do pedido ou da pendência;
+  - **última tentativa:** se a assinatura já fez `max_tentativas`, o texto diz que paramos, em vez
+    de prometer outra tentativa (a próxima execução pausa). Assinatura pausada ou cancelada não
+    ganha a frase da próxima tentativa.
+- **Regra de "certidão nova"** (`RenovacaoCertidao::certidaoNova`): primeira do produto, ou
+  `valida_ate` mudou; sem validade, `emitida_em` mudou. Mais estrita que "emissão ou validade":
+  origem sem `emissao_data` grava a data da consulta, e a mesma certidão mudaria de emissão todo dia.
+- **Antes (`avisarPrevistas`):**
+  - tipo novo `certidao_renovacao_prevista` (`TIPOS_ALERTA`, nunca e-mail imediato,
+    `CatalogoAlertas` nas três visões);
+  - `detalhes.evento` = `prevista`, `falta_saldo` ou `teto`; o de saldo/teto tem dedup por
+    usuário + dia, então se repete enquanto faltar;
+  - ação pela mesma escolha do painel (`RenovacaoCertidao::acaoPara`, que o
+    `MonitoramentoController` passou a usar);
+  - prevista cuja data passou vira `resolvido`, para não ficar na Central.
+- **Resumo:** nos três desfechos novos o item mostra a frase inteira (descrição), não só o título.
+  Falta de saldo vem no topo das próximas, dá o assunto e o botão "Adicionar saldo" (`/app/saldo`).
 
 ## Desenho
 
@@ -122,6 +166,12 @@ handoff: nada daqui está implementado.
 - Saldo insuficiente para a soma → 1 alerta por usuário com o valor que falta; saldo suficiente → nenhum.
 - Resumo: rótulos novos; assunto só com previstas; WhatsApp com `resumoRenovacoes()` cobrindo os
   eventos novos.
+
+## Log de progresso
+
+- 2026-10-16 — Spec aprovada pelo Felipe.
+- 2026-10-16 — Implementado com TDD (aviso depois, bug do 1388, previstas às 17:50, resumo). Workers
+  reiniciados. Falta o e2e ao vivo das 17:50/18h.
 
 ## Estado do e2e em 16/10, para retomar
 

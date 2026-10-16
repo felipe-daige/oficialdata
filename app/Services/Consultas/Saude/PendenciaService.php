@@ -179,6 +179,8 @@ class PendenciaService
             'encerrada_em' => now(),
             'motivo_encerramento' => 'Resultado obtido no reteste automático.',
         ])->save();
+
+        $this->avisarRenovacao($pendencia);
     }
 
     /**
@@ -233,6 +235,25 @@ class PendenciaService
             'valor' => (float) $pendencia->valor_retido,
             'motivo' => $motivo,
         ]);
+
+        $this->avisarRenovacao($pendencia);
+    }
+
+    /**
+     * Pendência de um lote de renovação de certidão encerrou: o desfecho vai para o resumo das
+     * 18h (o lote esperou por ela). Best-effort — o dinheiro já foi decidido acima.
+     */
+    private function avisarRenovacao(ConsultaPendencia $pendencia): void
+    {
+        if ($pendencia->tipo !== ConsultaPendencia::TIPO_CONSULTA_CNPJ || ! $pendencia->referencia_id) {
+            return;
+        }
+
+        try {
+            app(\App\Support\Monitoramento\AvisosRenovacao::class)->avisarDesfecho((int) $pendencia->referencia_id);
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     /** Total retido (R$) — o número que o admin precisa ver: é dinheiro de cliente parado. */

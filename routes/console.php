@@ -132,6 +132,9 @@ Schedule::command('pje:anubis-renovar')->everyTenMinutes()->withoutOverlapping(3
 // de propósito: é resumo do que aconteceu, não pauta do dia — quem precisa agir hoje já foi
 // avisado. docs/verticais/advocacia/feats/digest-e-alertas.md
 Schedule::command('monitoramento:digest')->dailyAt('18:00')->timezone('America/Sao_Paulo')->withoutOverlapping();
+// Aviso ANTES da renovação de certidões (3 dias, e a falta de saldo para elas): grava os alertas
+// 10 min antes do resumo, que é o único canal deles. docs/produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md
+Schedule::command('monitoramento:renovacoes-previstas')->dailyAt('17:50')->timezone('America/Sao_Paulo')->withoutOverlapping(30);
 // Vigilância da parte (processo NOVO contra o cliente). Hourly pelo mesmo motivo da varredura de
 // processos: cada vigilância é agendada para o dia dela, então o tick só pega o que venceu. O
 // comando sai cedo quando a feature está desligada — docs/verticais/advocacia/feats/vigilancia-da-parte.md
