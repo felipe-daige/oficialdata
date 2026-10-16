@@ -131,3 +131,9 @@ nascimento informado no `dados_pf`), três das seis chaves para ficar no orçame
 Cobrança: R$ 0 (cota ordinária do plano da conta). Tela do lote conferida em claro/escuro, desktop
 e celular: badge Regular, número, emissão, validade, ressalva de leitura com o complemento
 (`tjmt_processos`) e o comprovante. Custo: CapSolver 3 tokens v3 (~US$ 0,003).
+
+## 2026-10-15 — Certidões SEC abertas ao cliente
+
+Com OK do usuário, as seis chaves saíram de `fontes_janela_admin`; `config:cache` em app, scheduler e
+os quatro workers, `queue:restart` com PIDs conferidos. Runtime: `pronta=true`, janela fechada,
+vitrine PF sem motivo de bloqueio, preço de tabela igual ao das certidões vizinhas (R$ 4,90 sem plano).

@@ -17,12 +17,12 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [tjmt_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmtProcessosFonte.php) | `tjmt_consulta` | Próprio (API pública) | sim | sim / sim | — |
-| [certidao_tjmt_civel](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | não (até a liberação) | sim (após liberação) / não | — |
-| [certidao_tjmt_criminal](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | não (até a liberação) | sim (após liberação) / não | — |
-| [certidao_tjmt_civel_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | não (até a liberação) | sim (após liberação) / não | — |
-| [certidao_tjmt_criminal_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | não (até a liberação) | sim (após liberação) / não | — |
-| [certidao_tjmt_eleitoral_1g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | não (até a liberação) | sim (após liberação) / não | — |
-| [certidao_tjmt_eleitoral_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | não (até a liberação) | sim (após liberação) / não | — |
+| [certidao_tjmt_civel](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
+| [certidao_tjmt_criminal](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
+| [certidao_tjmt_civel_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
+| [certidao_tjmt_criminal_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
+| [certidao_tjmt_eleitoral_1g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
+| [certidao_tjmt_eleitoral_2g](../../../app/Services/Consultas/Fontes/Advocacia/TjmtCertidaoFonte.php) | `tjmt_sec` | Próprio (SEC, reCAPTCHA v3) | sim | sim / não (só PF) | — |
 
 ## Evidência e regras compartilhadas
 

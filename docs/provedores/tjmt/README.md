@@ -24,8 +24,8 @@ monitoramento por número (`8.11`) e carteira por OAB (três grafias da origem).
 
 **Certidões online — S2a (2026-10-15):** seis certidões PF pelo [SEC](certidoes-sec.md) —
 cível e criminal de 1º e 2º grau e as duas para fins eleitorais —, grátis na origem, emitidas por nós
-com PDF arquivado e conferido (grau, tipo, CPF, nome, veredito). **Em janela de admin**, provadas
-pelo provider (6/6) e pelo produto (lote 973, 3 modalidades). Falta o OK para abrir. Exigem data de
+com PDF arquivado e conferido (grau, tipo, CPF, nome, veredito). **À venda desde 2026-10-15** (OK do
+dono), provadas pelo provider (6/6) e pelo produto (lote 973, 3 modalidades). Exigem data de
 nascimento; o 1º grau só cobre processos em andamento em que a pessoa é ré; positivo do 1º grau é
 recusa sem veredito (estorna), do 2º grau é Positiva sem documento.
 
@@ -47,7 +47,7 @@ pé) — custas do Provimento 28/2026-CGJ em [certidoes-sec.md](certidoes-sec.md
 
 - [x] Conferir todos os sistemas e graus relevantes, inclusive legado e migrações (PJe 1º/2º, Apolo, Projudi — mesmo CNJ em várias instâncias).
 - [x] Homologar as buscas necessárias (número, CPF, CNPJ, OAB/nome), com limites e identidade — número, CNPJ, OAB e CPF provados em 2026-10-15 (CPF sem controle positivo de PF).
-- [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo — seis online PF provadas (S2a, em janela); pagas e PJ no S2b.
+- [ ] Homologar as certidões necessárias por tipo/grau/PF/PJ, com PDF, prazo e custo — seis online PF à venda (S2a); pagas e PJ no S2b.
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
 ## Log
@@ -56,3 +56,4 @@ pé) — custas do Provimento 28/2026-CGJ em [certidoes-sec.md](certidoes-sec.md
 - 2026-10-15 — Consulta Processual unificada medida e integrada (`tjmt_processos`), liberada em janela de admin; achados: CNJ em várias instâncias e OAB por grafia gravada.
 - 2026-10-15 — `tjmt_processos` aberto ao cliente e busca por OAB/MT ligada, com OK do usuário.
 - 2026-10-15 — S2a: seis certidões online do SEC integradas (`TjmtSecProvider`, `TjmtCertidaoFonte`), provadas pelo provider e pelo lote 973, liberadas em janela de admin.
+- 2026-10-15 — S2a aberto ao cliente: as seis saíram de `fontes_janela_admin`, com OK do usuário.
