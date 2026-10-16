@@ -176,6 +176,9 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
   reiniciados.
 - 2026-10-16 — e2e em prod sem chamada paga: avisos 1391 e 1392 gravados e resumo enviado pelo worker
   (e-mail em 4 s; WhatsApp não sai porque o telefone da conta é fixo). Alerta 1388 resolvido.
+- 2026-10-16 — WhatsApp do resumo em tópicos, a pedido do Felipe: linha de contagem, depois
+  "*Hoje*" e "*Próximos dias*" com uma linha por certidão (o mesmo texto do e-mail), até 10 por
+  seção. Telefone da conta trocado para celular e WhatsApp entregue (DELIVERY_ACK).
 
 ## Estado do e2e em 16/10, para retomar
 

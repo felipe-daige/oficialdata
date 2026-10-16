@@ -287,3 +287,34 @@ it('o resumo das 18h sai num dia só com previstas', function () {
 
     Notification::assertSentToTimes($user, MonitoramentoDigestNotification::class, 1);
 });
+
+it('o WhatsApp lista cada certidão em tópicos: hoje e próximos dias', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $texto = (new MonitoramentoDigestNotification([
+        rdDesfecho($user, 1, 'nao_emitida_ainda', 'A Receita ainda não emitiu a CND Federal de AGIL LTDA. Tentamos de novo em 16/11.'),
+        rdPrevista($user, 2, 'Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.'),
+        rdFaltaSaldo($user),
+    ]))->toWhatsapp($user)->texto;
+
+    expect($texto)->toContain("*Hoje*\n• A Receita ainda não emitiu a CND Federal de AGIL LTDA. Tentamos de novo em 16/11.")
+        ->and($texto)->toContain("*Próximos dias*\n• Faltam R$ 1,86 no saldo")
+        ->and($texto)->toContain('• Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.')
+        ->and(strpos($texto, '*Hoje*'))->toBeLessThan(strpos($texto, '*Próximos dias*'))
+        ->and(preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', $texto))->toBe(0);
+});
+
+it('dia sem previstas não abre a seção de próximos dias', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $texto = (new MonitoramentoDigestNotification([rdRenovada($user, 1)]))->toWhatsapp($user)->texto;
+
+    expect($texto)->toContain("*Hoje*\n• Certidão 1 de ACME renovada · vale até 12/04/2027")
+        ->and($texto)->not->toContain('Próximos dias');
+});
+
+it('muitos tópicos: mostra 10 por seção e manda o resto para o e-mail', function () {
+    $user = User::factory()->create(['name' => 'Maria Souza']);
+    $texto = (new MonitoramentoDigestNotification(array_map(fn ($i) => rdRenovada($user, $i), range(1, 12))))->toWhatsapp($user)->texto;
+
+    expect(substr_count($texto, "\n• Certidão "))->toBe(10)
+        ->and($texto)->toContain('• E mais 2 no e-mail.');
+});

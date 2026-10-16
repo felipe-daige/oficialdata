@@ -35,6 +35,9 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
     /** Máximo de itens no corpo, por grupo. O resto fica na Central. */
     private const ITENS_POR_GRUPO = 6;
 
+    /** Tópicos por seção no WhatsApp: quem tem 50 certidões recebe a lista inteira só no e-mail. */
+    private const TOPICOS_WHATSAPP = 10;
+
     /** @var array<string, list<array{titulo:string,severidade:string,url:?string}>> nome da parte => itens */
     private array $grupos;
 
@@ -334,14 +337,31 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         if ($this->qtdPrevistas > 0) {
             $frases[] = $this->qtdPrevistasTexto().' para os próximos dias';
         }
-        if ($this->bloqueio !== null) {
-            $frases[] = rtrim((string) $this->bloqueio->descricao, '.');
+        // A falta de saldo não vai no resumo: é o primeiro tópico dos próximos dias.
+        if ($frases === [] && $this->bloqueio !== null) {
+            $frases[] = rtrim((string) $this->bloqueio->titulo, '.');
+        }
+
+        // Uma linha por certidão, na mesma ordem e com o mesmo texto do e-mail.
+        $linhas = [($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').implode('. ', $frases).'.'];
+        foreach (['Hoje' => $this->renovacoes, 'Próximos dias' => $this->previstas] as $secao => $itens) {
+            if ($itens === []) {
+                continue;
+            }
+            $linhas[] = '';
+            $linhas[] = "*{$secao}*";
+            foreach (array_slice($itens, 0, self::TOPICOS_WHATSAPP) as $item) {
+                $linhas[] = '• '.$item['titulo'];
+            }
+            if (count($itens) > self::TOPICOS_WHATSAPP) {
+                $linhas[] = '• E mais '.(count($itens) - self::TOPICOS_WHATSAPP).' no e-mail.';
+            }
         }
 
         return new \App\Support\Whatsapp\AvisoWhatsapp(
             chave: 'renovacoes:'.$notifiable->id.':'.now('America/Sao_Paulo')->format('Y-m-d'),
             texto: implode("\n", [
-                ($nome !== '' ? "Olá, {$nome}. " : 'Olá. ').implode('. ', $frases).'.',
+                ...$linhas,
                 '',
                 'O resumo completo está no seu e-mail e em '.url('/app/consultas/vencimentos'),
             ]),
