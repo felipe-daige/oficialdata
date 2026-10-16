@@ -1,5 +1,5 @@
 ---
-status: em-andamento
+status: concluido
 atualizado: 2026-10-16
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, avisos]
@@ -22,7 +22,9 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
 - [x] E-mail conferido em desktop e celular. O layout trava o tema claro (`color-scheme: only
       light`), então no escuro o cliente que respeita mostra igual; a inversão do app do Gmail não
       dá para simular aqui.
-- [ ] e2e ao vivo: primeira rodada das previstas às 17:50 e resumo das 18h de 16/10.
+- [x] e2e em prod (16/10, sem chamada paga): aviso do lote 979 (alerta 1391, "ainda não emitida"),
+      prevista da assinatura 114 (alerta 1392) e resumo do user 1 enviado pelo worker. O alerta 1388
+      ("renovada" falso, anterior ao fix) foi marcado `resolvido`.
 
 ## Decisão (Felipe, 2026-10-16)
 
@@ -171,7 +173,9 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
 
 - 2026-10-16 — Spec aprovada pelo Felipe.
 - 2026-10-16 — Implementado com TDD (aviso depois, bug do 1388, previstas às 17:50, resumo). Workers
-  reiniciados. Falta o e2e ao vivo das 17:50/18h.
+  reiniciados.
+- 2026-10-16 — e2e em prod sem chamada paga: avisos 1391 e 1392 gravados e resumo enviado pelo worker
+  (e-mail em 4 s; WhatsApp não sai porque o telefone da conta é fixo). Alerta 1388 resolvido.
 
 ## Estado do e2e em 16/10, para retomar
 
