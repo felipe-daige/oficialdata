@@ -1,0 +1,394 @@
+---
+status: em-andamento
+atualizado: 2026-10-16
+owner: OficialData
+tags: [imoveis, matricula, mapa, onr, desenho]
+---
+
+# Busca de matrícula por localização — mapeamento e desenho
+
+## Estado e pedido
+
+**Somente descoberta e desenho. Não implementado.** Felipe pediu uma experiência completa,
+igual ou melhor que o mapa ONR, e determinou mapear/desenhar primeiro para revisão do Astra.
+O rascunho operacional iniciado antes dessa orientação foi retirado por trechos próprios;
+nenhuma rota desta feature foi publicada, nenhum gate alterado, nenhuma emissão ou solver executado.
+
+- [x] Orientação documental, artefatos existentes e rotas do runtime conferidos.
+- [x] Inventário do HTML/scripts públicos da ONR: 672 configurações de camadas, não 672 fontes homologadas.
+- [x] Desenho de jornadas, semântica espacial, arquitetura e critérios de aceite.
+- [x] Protótipo interativo com dados ilustrativos, revisão visual em 1440/390/320 px nos dois temas.
+- [x] Revisão crítica pelo Astra e incorporação das observações; rechecagem sem bloqueios de desenho para D1.
+- [ ] Implementação: aguarda revisão do desenho; fases abaixo são propostas, não entrega autorizada nesta etapa.
+
+**Autoridades:** [contrato/inventário da origem](../provedores/onr/mapa-localizacao.md),
+[ficha ONR](../provedores/onr/README.md), [ledger](../provedores/onr/smokes.md),
+[design system](../plataforma/design-system/README.md).
+Artefatos privados: `assets-privados/onr-localizacao-desenho-20261016/`.
+[Abrir protótipo](../../assets-privados/onr-localizacao-desenho-20261016/prototipo.html)
+· [desktop claro](../../assets-privados/onr-localizacao-desenho-20261016/desenho-1440-light-referencia.png)
+· [celular escuro](../../assets-privados/onr-localizacao-desenho-20261016/desenho-320-dark-encontrar.png).
+
+## O que existe hoje, verificado
+
+| Peça | Evidência | Consequência |
+|---|---|---|
+| `OnrMapaRegistroImoveisFonte` | Classe existente; `params()` envia CAR, camada opcional; `aplicavelPara()` exige CAR | Não oferece endereço/coordenada. Manter a chave comercial e seu gate |
+| Runtime em 16/10 | Rotas de leitura de matrícula e consultas existentes; nenhuma de localização. Medição anterior registra `onr_mapa_registro.pronta() = false` | Criar experiência própria depois do desenho; não anunciar fonte liberada |
+| `CaminhoDiretoResolver` | Sem par próprio do mapa ONR | Não transformar a busca em substituição automática da revenda |
+| `Geocodificador` + `Coordenada` | BrasilAPI CEP e Google; precisão `rotulo`, `rua`, `aproximada`; cache positivo/negativo. `porGoogle()` lê somente `results.0` e `resolver()` devolve uma coordenada | Reusar precisão/custos; criar operação de candidatos para permitir escolha, preservando consumidores atuais |
+| `ConsumoMapasService` | Ledger de custo e `tetoAtingido()` | Geocoding não é custo zero garantido; aplicar teto antes de chamada nova |
+| `CotacaoRiDigital` | Municípios e cartórios por serviço; ordinal vem do dropdown | CNS não é ordinal do RI; competência territorial não basta para emitir |
+| Emissão existente | `registradores_matricula` e `registradores_certidao`, cotação, confirmação, protocolo e acompanhamento | Reusar após escolha explícita; navegar no mapa nunca compra documento |
+
+## Paridade ONR: inventário funcional e proposta
+
+“Observado” significa controle/implementação presente no frontend público. Não equivale a teste
+integral, cobertura nacional, contrato de redistribuição ou possibilidade de operar sem credencial.
+
+| Recurso da ONR observado | Experiência proposta no OficialData | Dependência / estado |
+|---|---|---|
+| Busca por endereço com sugestões | Campo principal, sugestões de endereço e lista de alternativas; cidade/UF visíveis | Provedor próprio e custo a homologar; não copiar chave da ONR |
+| Latitude/longitude | Colar par ou preencher campos; prévia e confirmação do ponto | Decimal primeiro; formatos adicionais só com testes de parser |
+| Busca por CNM | Entrada em Identificadores; resultado mostra livro, CNS e número derivados | Formato conforme ONR; autenticidade só por verificação específica |
+| Matrícula + filtros | Exigir cartório/CNS ou município; nunca buscar um número solto como se fosse único | Schema/índices e filtros da camada precisam de prova |
+| CAR, CCIR/SNCR, hash SIGEF, certificado SNCI | Entradas avançadas com máscara e fonte explícitas | Homologar cada campo, sem usar um identificador como outro |
+| Nome de imóvel/fazenda, projeto/lote/quadra/setor, RIP | Busca avançada por camada/contexto; resultados ambíguos são lista | Nem todos os municípios/camadas têm esses campos |
+| Filtros UF, município, CNS | Painel com chips de filtros ativos, limpar individualmente e restaurar | Município do imóvel e do cartório ficam separados |
+| Competência registral e localização de cartórios | Camada e ficha própria “Cartório competente para a região” | Não comprova matrícula nem cartório histórico de um imóvel |
+| Perímetros e pontos com dados de registro | Lista sincronizada com mapa, tipo de relação e origem em cada ocorrência | Nível público obrigatório; quatro contratos iniciais medidos |
+| Catálogo amplo de camadas | Grupos pesquisáveis, legenda, data da camada, disponibilidade e opacidade | 672 configs inventariadas; acesso/utilidade por camada ainda pendentes |
+| Bases de mapa e imagens | Mapa/satélite, atribuição permanente, escala e geolocalização voluntária | Licença, provedor, custos e níveis de zoom precisam de escolha explícita |
+| Cluster, zoom e sobreposição | Agrupar pontos; ao clicar abrir lista de feições sobrepostas | Não escolher automaticamente primeiro polígono ou CNM |
+| Street View | Ação contextual separada, somente quando há posição suficiente | Reusar precisão/custo de mapas; não mostrar fachada de CEP como imóvel exato |
+| UTM | Ferramenta avançada com fuso/datum explícitos | Conversão e datum a homologar; não interpretar UTM como decimal |
+| Medidas/topografia | Régua de distância/área com unidade e aviso de aproximação | Desenho proposto; não homologado como ferramenta na ONR por esta auditoria |
+| Impressão A4 | Mapa, legenda, referências, origem, data e ressalvas em modo claro | Corpo 11 pt, tabela 10 pt, apoio 9 pt; sem substituir certidão |
+| Download de polígono | Exportar somente geometrias públicas autorizadas, com CRS/origem/limites | ONR tem ação de download; formato real não verificado; GeoJSON é proposta nossa |
+| Compartilhar polígono/QR | Compartilhar ponto/camada; resultado salvo exige conta e ACL | ONR tem ação de QR; não enviar evidência privada via link público |
+| Avisos e tempo de sessão | Estado de conexão, atualização, parcialidade e “tentar novamente” por camada | Não reutilizar sessão autenticada de cartório para esse mapa |
+
+**Não reduzir o pedido a quatro camadas.** O desenho contempla catálogo/contexto e ferramentas.
+A entrega pode ser faseada por homologação, mas a interface nunca deve mostrar uma camada não
+medida como disponível. A divisão proposta é uma decisão de execução a revisar, não redução
+silenciosa de escopo. Polígonos ambientais não são matrículas e não recebem o mesmo veredito.
+
+## Organização da tela
+
+Desktop: topo com título “Mapa de imóveis”, busca unificada, modo Endereço/Coordenadas/
+Identificadores, filtros e tema. Mapa ocupa a área principal; painel esquerdo alterna
+“Encontrar”, “Camadas” e “Resultados”. Ficha lateral/detalhe mostra a seleção sem cobrir o
+imóvel. Barra do mapa: mapa/satélite, zoom, posição, escala, medir, expandir, imprimir.
+Legenda e atribuição permanecem visíveis. Ação principal contextual: “Buscar nesta área” ou
+“Buscar neste ponto”, nunca execução durante cada pan/zoom.
+
+Celular: busca em cima, mapa utilizável e painel inferior recolhível com contador. Navegação
+Encontrar/Camadas/Resultados mantém o ponto; detalhes abrem folha própria com voltar. Não
+exigir atravessar formulário longo para alcançar o mapa. Controles de toque ≥44 px, sem
+arrastar como único mecanismo; coordenadas e lista são alternativas de teclado ao mapa.
+
+Melhorias propostas: separar relação espacial de qualidade da informação; sincronizar seleção
+mapa/lista; explicar cada camada com linguagem comum; refinar sem perder contexto; distinguir
+falha, ausência e limite; histórico/evidência e passagem para cotação com confirmação.
+
+## Jornadas
+
+1. **Endereço:** digitar → escolher sugestão (nunca o primeiro resultado automaticamente) →
+   mostrar precisão/posição → ajustar ponto se necessário → escolher camadas/raio → buscar →
+   selecionar referência → conferir matrícula/CNM/CNS e local → abrir cotação existente.
+2. **Coordenada ou clique:** marcar ponto → validar Brasil/CRS → prévia → buscar. Pan/zoom não
+   muda o ponto confirmado nem consulta origem automaticamente. Mudança de seleção torna
+   resultados anteriores visualmente desatualizados.
+3. **Área visível:** recorte limitado e zoom mínimo → consulta explícita → clusters/perímetros
+   → refinamento/paginação. Serve para exploração; não atribui todos os registros a um endereço.
+4. **Identificador:** selecionar tipo/camada → máscara/validação → filtros necessários → lista
+   ou ocorrência → mapa e ficha. Número de matrícula sem cartório é ambíguo.
+5. **Rural:** SIGEF/SNCI/CAR em grupos distintos → referências com data/situação publicada →
+   sobreposições apresentadas em lista. CAR não é prova de domínio nem matrícula; SIGEF e
+   SNCI não comprovam situação registral atual.
+6. **Documento:** “Conferir e cotar” → escolha Visualização/Inteiro teor → confirmação de RI,
+   município e matrícula → orçamento atual → consentimento ao preço → pedido idempotente.
+   Fonte indisponível não provoca compra em outra fonte automaticamente.
+7. **Guardar/exportar:** sessão local sem coordenadas em telemetria; salvar ao acervo somente
+   por ação explícita. Export privado com origem, horário, filtros, parcialidade e CRS.
+
+## Relações e resultados: contrato semântico proposto
+
+| Relação | Regra | Texto da tela |
+|---|---|---|
+| `perimetro_contem_ponto` | Geometria publicada contém ponto; validar fronteira/sobreposições | “O ponto está neste perímetro publicado” |
+| `proximidade_ponto` | Ponto de transferência dentro do raio medido | “Referência a X m; pode corresponder a outro imóvel” |
+| `intersecao_area` | Feição cruza área selecionada | “Referência na área pesquisada” |
+| `competencia_territorial` | Polígono de circunscrição publicado cobre ponto | “Circunscrição publicada que abrange este ponto” |
+| `identificador_exato` | Campo corresponde ao identificador normalizado | “Identificador encontrado nesta camada” |
+
+Nenhuma relação atribui proprietário, regularidade ou garantia de matrícula atual. Um polígono
+e um ponto da mesma matrícula são evidências distintas: agrupar sob identidade confirmada, mas
+preservar as fontes/feições. Sem CNS/CNM seguro, não fundir pelo número local. Edifício com
+várias unidades pode ter várias matrículas; não selecionar a mais próxima como resposta única.
+`qualidade_identificador` separa formato lido, formato validado e autenticidade consultada.
+
+**Confirmação não muda precisão:** escolher ou ajustar um ponto grava `confirmado_pelo_usuario`,
+mas preserva a precisão original do geocoder e `metodo_posicionamento`. Não converter um CEP
+ou endereço interpolado em imóvel georreferenciado por confirmação manual.
+
+CNM atual: `CCCCCC.L.NNNNNNN-DD`; CNS é o primeiro campo, Livro 2 permite ler o número da
+matrícula; Livro 3 é registro auxiliar e não deve virar pedido de matrícula Livro 2. Ler campos
+não valida DV, autenticidade ou situação do CNM. [Estrutura oficial](https://cnm.onr.org.br/institucional.php).
+
+DTO proposto por ocorrência: `id`, `origem_institucional`, `executor`, `camada`, `feicao_id`,
+`referencias[]` (valor literal, tipo, CNS/CNM/livro quando informado), `relacao_espacial`,
+`distancia_metros`, `geometria` (GeoJSON EPSG:4326), `local_imovel`, `local_cartorio`,
+`data_catalogo`, `data_feicao` (quando disponível), `consultado_em`, `restricoes`, `proveniencia`. Envelope: `consulta_id`,
+`entrada_confirmada`, `precisao`, `camadas_solicitadas`, `camadas_concluidas`, `camadas_com_erro`,
+`truncada`, `continuacoes`, `ocorrencias`, `agrupamentos`, `avisos`.
+
+## Estados obrigatórios no desenho
+
+Inicial; sugestões ambíguas; geocode aproximado; ponto confirmado; carregando por camada;
+resultado no perímetro; várias unidades/sobreposições; somente proximidade; vazio completo;
+vazio parcial; uma camada falhou; token público expirado; limite/página incompleta; dados
+antigos; identificador inválido; sessão da conta expirada; cota/teto de mapas atingido;
+conexão perdida; documento indisponível; cotação pendente. Vazio só é completo quando todas
+as camadas solicitadas terminarem sem erro e sem truncamento.
+
+## Arquitetura proposta (a revisar)
+
+```mermaid
+flowchart LR
+    UI[Mapa e lista no SPA] --> API[Controller autenticado e validação]
+    API --> GEO[Geocoding com precisão e teto]
+    API --> ORQ[Orquestrador espacial]
+    ORQ --> CAT[Catálogo aprovado de camadas]
+    ORQ --> ONR[Adaptador do mapa ONR público]
+    ORQ --> OUT[Outras origens já contratadas]
+    ORQ --> NORM[Normalização e proveniência]
+    NORM --> UI
+    UI --> CONF[Conferência do imóvel e cartório]
+    CONF --> COT[Cotação e emissão existentes]
+```
+
+- Rotas sugeridas, **não existentes**: `GET /app/imoveis/mapa`, `POST .../geocodificar`,
+  `POST .../buscar`, `POST .../identificar`, `GET .../camadas`; salvar/exportar após decisão de
+  persistência. Desenho não altera sidebar, cards do catálogo nem APIs comerciais.
+- Camadas declaradas em catálogo controlado no servidor: origem, executor, URL fixa, campos
+  permitidos, condição de acesso, geometria, filtro público, limites, atribuição e homologação.
+  Não aceitar URL, SQL, `outFields`, token ou caminho de camada arbitrários do cliente.
+- Adaptador específico no domínio ONR; regras reutilizáveis em mapas. Não criar contrato
+  institucional em `plataforma/rpa/` nem substituir `onr_mapa_registro` sem decisão separada.
+- Coordenadas WGS84 explícitas, transformação de CRS validada; considerar buracos, ilhas,
+  anéis, fronteiras e múltiplos polígonos. Serializar ArcGIS para GeoJSON com testes.
+- Geocoder é independente do ONR. Credenciais nossas, teto antes de chamada, cache com
+  proveniência/precisão, sem aceitar silenciosamente centro do CEP como endereço exato.
+  `Geocodificador::resolver()` atual NÃO oferece sugestões: criar operação separada de
+  candidatos/seleção, sem mudar o comportamento de fachada/canvas. Sugestões dependem do
+  contrato/licença do geocoder escolhido; não vender autocomplete antes dessa decisão.
+- ONR publica credencial de visitante na própria página, sujeita a expiração/termos. Uso não
+  é garantia de API pública contratada. Não copiar conta/chave privada, resolver captcha,
+  forjar perfil de cartório ou elevar nível de acesso; falha restritiva desabilita o caminho.
+- Cache da credencial só no servidor, curta duração, sem logs/URLs ao cliente; renovação
+  limitada após expiração; jamais recursão de retry. `nivel_acesso=1` na consulta e no resultado.
+- Limites propostos para revisão: 1 busca ativa por usuário, 20/min por conta, teto global,
+  até 4 consultas espaciais paralelas, deadline global 25 s, páginas explícitas, área/zoom
+  máximos por família, cache 15 min somente para resposta completa. Medir antes de fixar.
+- Se resultado tem limite do servidor, não chamar os 50 primeiros de “mais próximos”. Distância
+  se calcula em metros geodésicos; ordenar a amostra não prova ordenação global.
+- Ao alterar ponto/filtro, cancelar chamada anterior e invalidar geração de resposta. Resultado
+  tardio não ocupa a seleção nova. SPA destrói mapa/listeners e restaura somente estado válido.
+- Acervo/persistência dependem de auditoria das tabelas existentes antes de escolher extensão.
+  Não criar migration nova. Cache público só para feições públicas; associação a cliente,
+  endereço e evidências da conta exigem isolamento de owner/actor e autorização em cada leitura.
+
+## Custos, acesso e publicação
+
+O mapa público respondeu sem emolumento, revenda ou solver nesta auditoria. Isso não fixa preço
+do produto nem custo de escala. Google geocoding, imagens, tiles e infraestrutura têm regras
+próprias. Plano proposto: cotar/medir teto e atribuição antes da implementação; decisão comercial
+em aberto. Não criar promessa “grátis” nem liberar API comercial por consequência deste desenho.
+O protótipo identifica toda informação como ilustração e não emite requisições de imóveis.
+
+Tiles: respeitar atribuição/licença, cache e ausência de varredura; não usar tiles reais para
+testes automatizados de pan/zoom. [Política OSM](https://operations.osmfoundation.org/policies/tiles/).
+Provedor de satélite/Street View e direito de exportar imagens permanecem decisões pendentes.
+
+## Fases propostas e critérios de aceite
+
+| Fase | Entrega | Saída necessária |
+|---|---|---|
+| D0 (agora) | Mapeamento, protótipo, contratos conhecidos e revisão Astra | Observações incorporadas; nenhuma entrega operacional |
+| D1 | Homologar acesso público, geocoding, competência/cartórios e camadas de matrícula | Positivo urbano/rural e negativos completos/erro, sem compra de documento |
+| D2 | Experiência principal completa de ponto/área, filtros, mapa/lista, identificadores medidos | Navegação, acessibilidade, limites, precisão e testes aprovados |
+| D3 | Ferramentas/contexto ONR por famílias inventariadas | Contrato e homologação de cada camada/ferramenta antes de habilitar |
+| D4 | Evidência, acervo, PDF e passagem para emissão | ACL por conta e cartório confirmado; sem pedido implícito |
+| D5 | Piloto, observabilidade e eventual API | Escopo/preço aprovados separadamente; métricas reais e rollout explícito |
+
+Aceite funcional: endereço ambíguo exige escolha; centro de CEP fica explícito; ponto/perímetro
+e proximidade nunca se misturam; polígono restrito não aparece; CNM Livro 3 não emite Livro 2;
+nenhum ato pago por mapa/filtro/pan; cartório só pelo mapeamento confirmado; limitações/páginas
+visíveis. Positivos conhecidos e casos de cobertura ausente em Campinas/RMC e capitais; não
+calcular taxa de cobertura sem denominador.
+
+Aceite técnico: fakes de falha parcial, token expirado, timeout global, paginação/truncamento,
+raio em metros, CRS/anéis/buracos/fronteira, geocode aproximado, isolamento owner/actor, cache,
+concor­rência/cancelamento, SPA voltar/avançar; nenhum teste chama emissão/solver em produção.
+Visual: 1440/390/320 px, claro/escuro, contraste 4,5:1, 14/16 px, foco/hover/desabilitado,
+teclado e alternância; PDFs claros no padrão vigente.
+
+## Contratos refinados após a revisão Astra
+
+### Viabilidade de acesso (saída obrigatória de D1)
+
+Antes de implementação dependente da ONR, D1 deve registrar **apto/restrito/inviável** com
+evidência de: modalidade permitida de consulta, cache, armazenamento e redistribuição;
+autenticação suportada, expiração/renovação, volume e indisponibilidade. O token de visitante
+observado não satisfaz sozinho esse aceite. Sem caminho permitido e estável, bloquear o adaptador
+e apresentar o limite ou selecionar outra integração autorizada; não adotar scraping contínuo
+de token como arquitetura implícita. Até lá, só desenho e provas gratuitas estritamente permitidas.
+
+Catálogo separa origem institucional, host executor, família FeatureServer/MapServer e capacidades
+`visualizar`, `consultar_geometria`, `buscar_identificador`, `exportar`, cada uma com estado
+`inventariada/contrato-conferido/homologada/indisponivel`. O snapshot contém **670 caminhos
+distintos** para 672 configurações, 671 configurações FeatureServer e uma MapServer municipal
+externa. Credencial ONR só segue para host ONR aprovado, nunca para serviços municipais externos.
+Cada um possui seu contrato/custos/licença; origem nova não nasce automaticamente habilitada.
+
+### Regras espaciais executáveis
+
+- Calcular relação na geometria da consulta, não na simplificada da exibição. Preservar
+  referência à versão/hash e CRS; display é derivado, sem alterar a evidência.
+- Interior estrito: `perimetro_contem_ponto`; sobre a borda: `ponto_na_fronteira`, apresentando
+  todas as feições adjacentes e sem escolher uma delas. Tolerância visual não transforma
+  proximidade em pertencimento. Não aplicar buffer para declarar o ponto “dentro”.
+- Política inicial para erros numéricos: predicado robusto no CRS validado, sem tolerância
+  comercial positiva. Distância à fronteira pode ser mostrada separadamente como aproximada.
+  Unidade/erro das fontes diferentes fazem parte da homologação, não de um epsilon mágico.
+- Geometria inválida, CRS desconhecido, coordenada fora do domínio, anel incorreto ou feição
+  sem geometria: preservar atributos públicos úteis, marcar `geometria_nao_validada` ou
+  `sem_geometria`, desabilitar pertencimento/distância e enquadramento. Não corrigir silenciosamente.
+- Ocorrência sem matrícula/CNM permanece contexto cadastral se útil, com `sem_referencia_registral`;
+  não conta como matrícula nem permite cotação. Fontes restritas são recusadas antes disso.
+- Sobreposição preserva todas as feições; condomínio/unidades, alias e acervos históricos
+  exigem identidade composta. Distância zero de transferência continua sendo proximidade.
+- Extensões publicadas têm anomalias (RIB até longitude positiva/latitude 84; cartórios também
+  fora do Brasil). Não usar bbox de metadados para prometer cobertura nem enquadrar o mapa
+  automaticamente. Validar cada geometria e mostrar falhas de qualidade explicitamente.
+
+### Páginas, volume e consistência
+
+Por serviço: campo de ID, ordenação estável suportada, `supportsPagination`, tamanho máximo,
+suporte a IDs/conjunto, precisão/CRS e condição de término devem constar do contrato aprovado.
+Se a origem não suporta continuação segura, resposta é amostra truncada e exige refinamento;
+não simular página completa. Nunca ordenar 50 registros como se fossem o top 50 global.
+
+Cursor opaco e assinado vinculado à conta/consulta, entrada, filtros, camadas e versão do
+catálogo; validade curta e sem SQL/URL livre. Interface conta **ocorrências carregadas**,
+**referências agrupadas confirmadas** e **total estimado da origem**, quando houver, separadamente.
+Não apresentar feições sem identidade como matrículas únicas. “Carregar mais” é explícito;
+marca `parcial` até todas as páginas concluírem. Deduplicar por origem/camada/ID/versão e
+avisar que a origem pode mudar entre páginas; não prometer snapshot consistente sem garantia.
+
+Limites de D2 são hipóteses a medir, com máximos combinados: 4 subconsultas simultâneas,
+25 s por operação, até 50 ocorrências por página e 200 por consulta, até 5 MB de resposta e
+100 mil vértices por operação, além de zoom/área. Limite atingido sinaliza truncamento,
+oferece refinamento/continuação cabível e não descarta dado como “ausente”. Quotas globais e
+por conta incluem continuações, bytes/vértices e chamadas ao geocoder.
+
+### Custo e orçamento
+
+`ConsumoMapasService` atual registra origem fixa `investigacao` e operações de geocode,
+Street View/metadados e imagens estáticas. Não cobre automaticamente autocomplete, sessões,
+mapa interativo ou outros provedores. Adaptar/estender a contabilidade com `feature`, conta,
+operação, unidade, fornecedor e custo/franquia; preservar consumidores atuais. Nenhuma estimativa
+ou franquia vira promessa de gratuidade. Endereço é resolvido somente por ação explícita.
+
+Orçamento requer reserva atômica **antes** de chamadas concorrentes cobradas, reconciliação
+depois e expiração de reserva sem dupla liberação. `tetoAtingido()` sozinho não é freio
+concorrente. Sem reserva suportada, não habilitar operação paga nesta feature; coordenadas e
+mapa permitido podem continuar. Não criar tabela/migration nova para isso sem auditar schema
+e soluções de reserva já existentes. Tarifas de sugestões, sessões, geocode, tiles, satélite,
+Street View, export/print e infra entram na decisão de fornecedor de D1.
+
+### Acervo, dados e compartilhamento
+
+Decisão inicial proposta: **sem acervo persistente e sem link compartilhável de resultados**
+na primeira entrega funcional. Estado de navegação efêmero guarda somente filtros/ponto pelo
+tempo da aba, sem anexar a pessoa/cliente automaticamente. D4 só avança depois de selecionar
+no schema existente como guardar snapshot público e vínculo privado, retenção, exclusão e ACL.
+Sem definição, botões de salvar/compartilhar mostram planejamento, sem gerar link público.
+
+Compartilhar ponto/filtro também pode revelar interesse/endereço e exige ação explícita.
+Compartilhamento privado futuro: ACL reavaliada a cada acesso/download, acesso removido com
+a saída do membro, link revogável e expiração, sem token/credencial de origem na URL.
+Retenção proposta para revisão: 15 min no cache completo de evidência pública; nenhum snapshot
+privado durável nesta fase. Retenção/exclusão do acervo futuro são decisão prévia a D4.
+
+Não incluir endereço/coordenada em URL de navegação compartilhável, analytics, log de payload
+ou mensagem de erro. Fornecedores de geocode/tiles recebem posição/área necessária e o
+navegador pode manter histórico/cache; isso deve ser explicado na política do produto.
+Export solicitado pelo usuário é privado e contém entrada, precisão original/confirmação,
+filtros, consultas/páginas concluídas, falhas/truncamento, origem, datas separadas, CRS e
+proveniência. Documento exportado não vira certidão nem recebe identidade oficial indevida.
+
+## Matriz de paridade verificável para revisão
+
+O inventário JSON é o índice completo de configurações. Esta matriz cobre as famílias de
+interação, com referência observada e destino desenhado; não declara tudo implementado.
+
+| Recurso | Evidência ONR | Tela/estado no desenho | Aceite / dependência |
+|---|---|---|---|
+| Endereço e sugestões | `index-leaflet.js`, geosearch | Encontrar → alternativas → ponto | Lista/custo/provedor próprios, precisão preservada |
+| Decimal/UTM | `funcoes-mapa.js`, `FerramentaZonasUtm.js` | Coordenadas + ferramenta avançada | CRS, fuso e datum explícitos; parser testado |
+| CNM, matrícula, número do polígono | Providers em `index-leaflet.js` | Identificadores com campos dinâmicos | Livro 3, CNS ausente e matrícula ambígua bloqueiam cotação |
+| CAR/CCIR/SIGEF/SNCI/nome rural | Providers em `index-leaflet.js` | Identificadores / Rural | Schema e busca homologados por tipo |
+| RIP/projeto/lote/quadra/setor | Providers em `index-leaflet.js` | Identificadores / camada municipal | Filtros/município e schema específicos |
+| UF/cidade/CNS | `GerenciadorFiltrosBuscaMapa.js` | Filtros com chips | Município do imóvel separado do cartório |
+| Ponto e área visível | Camadas/gerenciador de cliques | Barra buscar ponto/área | Limites/zoom e relação espacial explícitos |
+| Cartórios/competência | `layer_cartorios`, `layer_poligonos` | Camadas → ficha de circunscrição | Data/versão, sem atribuir registro automaticamente |
+| SIGEF/SNCI/transferências | Schemas lidos | Resultados rural/perímetro/proximidade | Identidade, alias e fonte preservados |
+| Catálogo das 672 configs | `oCamadas` completo | Camadas pesquisáveis por família | Capacidade/host/estado por configuração; não habilitar por presença |
+| Sobreposição/cluster | `GerenciadorCliquesLayers.js`, cluster | Várias referências e escolha | Nunca selecionar primeiro nem “mais próximo” automaticamente |
+| Página/limite | `CamadaBasePontosPaginavel.js` listado | Carregar mais, parcial, limite | Contrato e cursor aprovado por serviço |
+| Satélite/Street View | Bases e `LeaftleStreetView.js` | Barra / ferramenta contextual | Custo/licença e precisão; stub claramente identificado |
+| Medir/expandir | Ferramentas propostas, topografia indicada | Barra de mapa | Medida aproximada; expansão/retorno por teclado |
+| A4/legenda | BrowserPrint no `index-leaflet.js` | Imprimir / exportar mapa | Preview com filtros/fontes/datas e layout claro |
+| Download/QR | Gerenciadores de download/compartilhar | Export / compartilhar planejado | Formato/licença não presumidos; sem link privado público |
+| Acervo/histórico privado | Integração nossa proposta | Salvar planejado em D4 | Schema/ACL/retenção resolvidos antes de habilitar |
+
+## Parecer Astra — 16/10/2026
+
+Primeira revisão aprovou a direção e apontou lacunas de acesso, candidatos de endereço,
+semântica espacial, paginação, mobile, custos e acervo. Foram incorporadas nos contratos
+acima e estados do protótipo. Na rechecagem: **“Sem bloqueios de desenho restantes para
+avançar de D0 à homologação D1.”** Condicionou fechar D0 ao registro da revisão visual.
+Revisão do Astra foi documental/código, sem navegador independente. Não é aprovação para
+implementar operacionalmente ou publicar: D1 ainda precisa provar acesso e contratos.
+
+Validação concluída no Chromium: 16 cenários em 1440/390/320 px, claro/escuro, sem overflow,
+erros JavaScript ou rede externa. Mapa fictício e fontes locais; correção final de sobreposição
+dos controles e entrada por identificador validada nas quatro combinações mobile/tema.
+Inspeção visual de leitura/contraste nos dois temas, foco dos controles, Escape, painel recolhível,
+alternância de tema, bloqueios e confirmação do modal conferidos. Registros em
+`validacao-visual.json`, `validacao-ajustes-mobile.json` e capturas no diretório privado.
+Ferramentas avançadas que apresentam aviso de planejamento não estão implementadas no mock;
+ele demonstra decisões de UX, não comprova paridade operacional com a ONR.
+
+## Decisões em aberto para o Astra e Felipe
+
+1. Paridade completa: ordem das famílias e critérios para dizer “igual/melhor”, sem prometer
+   672 camadas prontas. A proposta preserva o inventário inteiro e explicita habilitação gradual.
+2. Contrato de acesso/redistribuição e estabilidade do acesso visitante ONR antes de depender
+   dele comercialmente; geocoding e base satélite sob credenciais/provedor próprios.
+3. Busca por área, zoom/raio/página e controle de volume: valores acima são hipóteses a medir.
+4. Modelo de preço, contas piloto, acesso de membros, ponto de entrada/sidebar e API futura.
+5. Onde guardar evidências no schema existente, retenção e compartilhamento entre membros.
+6. Identificação segura do cartório/ordinal na passagem para emissão; manter usuário conferindo
+   até haver correspondência provada por serviço, sem inferir CNS como ordinal.
+
+## Log
+
+- 2026-10-16 — Pedido refinado para paridade/melhoria ONR e desenho antes do código. Inventário
+  público de 672 configurações capturado sem segredos; quatro schemas de referência conferidos;
+  rascunho operacional retirado apenas pelos próprios trechos. Sem emissão, solver ou gasto pago.
+- 2026-10-16 — Parecer Astra incorporado e rechecado sem bloqueios para D1. Protótipo com 16
+  cenários revisado no Chromium nos dois temas e em desktop/celular; D0 concluída. Implementação
+  operacional aguarda homologação de acesso/contratos e decisões comerciais ainda explícitas.

@@ -7,6 +7,17 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Mapa por localização — desenho revisado em 16/10/2026
+
+- [x] Inventário completo da configuração ONR e [desenho/matriz de paridade](../../produtos/busca-matricula-localizacao.md),
+  com [contrato parcial](mapa-localizacao.md) e protótipo privado de dados ilustrativos.
+  Astra revisou e rechecagem não apontou bloqueios para D1 (homologação); não aprova
+  implementação operacional nem publicação. As 672 configurações não são fontes homologadas.
+
+Log 16/10/2026 — Desenho antes do código conforme Felipe; protótipo isolado, sem emissão,
+solver, cobrança ou fonte liberada. Evidências e limites no ledger e documento do produto.
+
+
 ## Nelson: acesso à API e PDF da Pesquisa Prévia — 16/10/2026
 
 - [x] Revisão final encontrou `ExigeDeposito` ainda bloqueando Pesquisa Prévia e Visualização para a conta 88 (Gratuito, sem compra confirmada). Por autorização explícita, `advocacia.fontes_dispensa_deposito_por_conta[88]` dispensa somente `pesquisa_previa_bens`/`registradores_matricula`, pela tela/API e membros. Auditoria 109; saldo, preço, plano, inteiro teor e outras fontes preservados. Duas fontes selecionáveis em produção. Mensagem 716 na conversa 44 confirmou liberação, token/termos/saldo e melhoria do PDF, com `delivery_ack`. [Detalhes e limites](smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
@@ -56,6 +67,8 @@ Log 16/10/2026 — Opção por download na interface/API, após preferência exp
 
 - [Catálogo operacional](catalogo-operacional.md): chaves comerciais, execução, disponibilidade local e caminhos diretos.
 - [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
+- [Mapa por localização](mapa-localizacao.md): inventário completo das configurações ONR,
+  schemas prioritários e pendências de acesso; desenho para revisão, sem conector liberado.
 - [auditoria-15-24-onr](auditoria-15-24-onr.md): contrato/contexto técnico existente; observar sua data.
 - [f4-f5-multi-uf-e-qualificada](f4-f5-multi-uf-e-qualificada.md): contrato/contexto técnico existente; observar sua data.
 - [onr-ridigital](onr-ridigital.md): contrato/contexto técnico existente; observar sua data.

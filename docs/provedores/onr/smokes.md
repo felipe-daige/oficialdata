@@ -673,3 +673,39 @@ não nasceram da dispensa e não foram alteradas nesta tarefa. Nenhuma consulta 
 aceite dos termos, saldo pré-pago sem mensalidade e novo PDF. Sem token emitido, crédito
 concedido, aceite feito pelo cliente, anexo com dados de terceiros ou reenvio. Recibo privado:
 `assets-privados/nelson-api-pesquisa-previa-20261016/whatsapp-liberacao-716.json`.
+
+## 2026-10-16 — inventário e desenho da busca por localização para revisão Astra
+
+Felipe pediu experiência completa, igual/melhor que o mapa ONR, e definiu mapear/desenhar
+antes de implementar. HTML e scripts públicos lidos por GET, sem aceitar termos por conta
+do usuário e sem executar ações de download/compartilhamento do portal. Quatro schemas
+FeatureServer conferidos (RIB, transferências, SIGEF, SNCI); três responderam 499 sem a
+credencial visitante publicada pela página e responderam com o acesso visitante, sem conta.
+Tokens/cookies não foram preservados nos artefatos. Presença de token público não resolve
+licença, modalidade de integração ou autorização de redistribuição.
+
+Snapshot: 672 configurações de camadas, 670 caminhos distintos (671 configurações
+FeatureServer, uma MapServer municipal externa). Categorias/limites e pendências em
+[mapa-localizacao.md](mapa-localizacao.md); fontes não foram ativadas. Campos de referência
+conferidos não provam identidade registral, precisão por endereço ou cobertura nacional.
+
+[Desenho do produto](../../produtos/busca-matricula-localizacao.md) inclui jornadas, matriz
+de paridade, estados, semântica espacial, paginação, segurança/custos e acervo. Revisão
+Astra solicitada pelo usuário apontou condições antes da implementação, incorporadas ao
+desenho: contrato de acesso visitante por host, geocoder de candidatos separado do resolver
+existente, fronteiras/geometrias inválidas, volume/continuação, mobile, orçamento concorrente
+e compartilhamento condicionado a ACL/retenção.
+
+Evidências em `assets-privados/onr-localizacao-desenho-20261016/`: inventário sanitizado,
+extratos de controles/scripts, `prototipo.html` e capturas/validação visual. Protótipo com
+mapa esquemático e referências fictícias; nenhuma chamada externa de imóveis. Rascunho
+operacional iniciado nesta sessão retirado somente dos próprios caminhos/trechos; rotas
+da feature não publicadas, nenhum gate/cache de produção alterado. Custo externo R$ 0,
+sem solver, revenda, geocoding pago, pesquisa prévia, protocolo ou emissão.
+
+Rechecagem Astra: sem bloqueios de desenho para avançar D0 → D1, condicionada ao registro
+visual agora concluído. Chromium: 16 cenários × 1440/390/320 px × claro/escuro, sem
+overflow, erro JS ou rede externa; ajustes finais de barra/entradas mobile e confirmação
+do modal conferidos nas quatro combinações mobile/tema. Capturas inspecionadas nos dois
+temas; JSONs de validação preservados. Aprovação do desenho não libera implementação
+operacional/publicação: acesso visitante, licenças e contratos ainda dependem de D1.
