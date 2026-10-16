@@ -1,0 +1,157 @@
+---
+status: em-andamento
+atualizado: 2026-10-16
+owner: OficialData
+tags: [api, operacao, playbook, triagem, onr]
+---
+
+# Playbook de operação da API pública
+
+Como OPERAR a API em produção: acompanhar o uso, investigar o "deu erro" de um cliente, conferir o
+dinheiro e publicar mudança sem derrubar nada. Como CONSTRUIR um endpoint está em
+[`padrao-de-implementacao.md`](padrao-de-implementacao.md); este arquivo começa quando ele já vende.
+
+Nasceu do dia 2026-10-16: um relatório de integrador (protocolo 974), uma matrícula paga declarada
+"não protocolada" (lote 975) e o primeiro uso de cliente ponta a ponta (lote 977, José). Cada regra
+abaixo tem um desses lotes por trás.
+
+## 1. Mapa — onde vive cada coisa
+
+| Peça | Onde |
+|---|---|
+| Rotas `/v1/*` | `routes/api_publica.php`, na raiz de `api.oficialdata.com.br` (não em `/api`) |
+| Doc pública e OpenAPI | `/docs`, `/docs/{slug}`, `/openapi.json` — gerados de `CatalogoApisProprias` + `GeradorOpenApi` |
+| Execução | fila `api`, consumida SÓ pelo `worker-api` (`docker compose --profile worker up -d --no-deps worker-api`) |
+| Log de cada chamada | `storage/logs/laravel.log`, linha `API pública · chamada` com `request_id`, `conta_id`, `endpoint`, `status_http`, `code`, `billable`, `price` |
+| Lote / resultado | `consulta_lotes` (`origem = 'api'`; o `protocolo` É o `id`) · `consulta_resultados.resultado_dados` (`_fontes_erro`, `_fontes_meta`, bloco da fonte) |
+| Pedido de cartório | `certidao_pedidos` (`estado`, `correlacao.numero_pedido`, `correlacao.vm_fase`) |
+| Dinheiro do cliente | `credit_transactions` (`consulta_lote` = débito, `consulta_refund` = estorno; `source_id` = protocolo) |
+| Dinheiro nosso | `provedor_custos` (`ridigital` = emolumento ONR; `infosimples`; captcha fora daqui) |
+| Robô do ONR | container `oficialdata-rpa-onr-1`, imagem delta `docker/rpa-onr` — **não** é bind-mount |
+| Acesso | `App\Support\AcessoApi` (plano com `api_tokens` · R$ 500 depositados · piloto em `api.piloto_contas`) **e** liberação manual (`accounts.api_liberada_em`, botão em `/app/admin/usuarios/{id}`) |
+| Token | `/app/apis/tokens`, só o dono da conta; escopo por fonte `consultas:{slug}` |
+
+## 2. Acompanhar o uso
+
+**Sonda automática:** `api:sonda-fila` a cada 5 min avisa se a fila `api` parou. Fila sem worker não dá
+erro — o cliente faz polling num protocolo que ninguém processa.
+
+**Resumo da semana** (tinker no `app-1`, `-u www-data -e HOME=/tmp`), por conta e fonte, com estorno:
+
+```php
+$dias = 7;
+$estornos = DB::table('credit_transactions')->selectRaw('source_id, sum(amount) as estornado')
+    ->where('type', 'consulta_refund')->where('source_type', App\Models\ConsultaLote::class)->groupBy('source_id');
+DB::table('consulta_lotes as l')->where('l.origem', 'api')->where('l.created_at', '>=', now()->subDays($dias))
+    ->leftJoinSub($estornos, 'e', 'e.source_id', '=', 'l.id')
+    ->selectRaw("l.user_id, l.fontes_selecionadas::text as fonte, count(*) as lotes, sum(l.creditos_cobrados) as debitado, coalesce(sum(e.estornado), 0) as estornado, count(e.source_id) as com_estorno, round(avg(extract(epoch from (l.processado_em - l.created_at)))) as seg_medio")
+    ->groupBy('l.user_id', 'fonte')->orderBy('l.user_id')->get()
+    ->each(fn ($r) => print(json_encode($r, JSON_UNESCAPED_UNICODE).PHP_EOL));
+```
+
+⚠️ `source_type` vai por binding (`ConsultaLote::class`), nunca escrito no SQL cru: a barra invertida
+escapada errado devolve estorno ZERO sem erro nenhum.
+
+O que olhar: `com_estorno / lotes` alto = fonte falhando; `seg_medio` é até o lote FECHAR (na matrícula,
+o protocolo); a entrega do documento é `certidao_pedidos.concluido_em`.
+
+**Contas habilitadas em 2026-10-16:** #1 (interna) · #79 NSIGHTS (piloto até 07/11, ainda sem token) ·
+#86 José (piloto até 29/10, mas o plano Escritório já dá `api_tokens` — não perde acesso).
+
+## 3. Triagem — "o cliente disse que deu erro"
+
+Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
+
+1. **Raio-x do protocolo** (tinker):
+
+   ```php
+   $p = 977;
+   $lote = DB::table('consulta_lotes')->find($p, ['id', 'user_id', 'origem', 'status', 'creditos_cobrados', 'fontes_selecionadas', 'created_at', 'processado_em']);
+   $dados = json_decode((string) DB::table('consulta_resultados')->where('consulta_lote_id', $p)->value('resultado_dados'), true) ?? [];
+   $pedido = DB::table('certidao_pedidos')->where('consulta_lote_id', $p)->first(['id', 'estado', 'correlacao', 'erro', 'solicitado_em', 'concluido_em']);
+   $saldo = DB::table('credit_transactions')->where('source_type', App\Models\ConsultaLote::class)->where('source_id', $p)->get(['type', 'amount', 'created_at']);
+   $custo = DB::table('provedor_custos')->where('consulta_lote_id', $p)->get(['provedor', 'slug', 'custo_reais', 'created_at']);
+   print(json_encode(compact('lote', 'pedido', 'saldo', 'custo') + ['erros' => $dados['_fontes_erro'] ?? null, 'meta' => $dados['_fontes_meta'] ?? null], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).PHP_EOL);
+   ```
+
+2. **O que o cliente viu:** `grep '"conta_id":<id>' storage/logs/laravel.log` — a sequência de
+   `endpoint`/`status_http`/`code` mostra se ele orçou, quanto fez polling e se baixou o documento.
+3. **O que o robô fez** (matrícula): `docker logs --since <hora> oficialdata-rpa-onr-1 | grep vm-` —
+   `vm-preparar`, `vm-pedido`, `vm-listagem`, `vm-documento`, com `duracaoMs`. Captcha no `laravel.log`:
+   `recaptcha v2 resolvido|solver desistiu|corrida estourou`.
+4. **Confira o dinheiro antes de responder** (§4). Só depois diga ao cliente o que houve.
+
+| Sintoma | Causa provável | Ação |
+|---|---|---|
+| "Cobrou e falhou" | Estorno automático já rodou (débito no `202`, `consulta_refund` segundos depois) | Mostrar o estorno; a resposta da API diz "O valor debitado na aceitação já foi devolvido" |
+| `code` 615 / 601 | Falha temporária / definitiva, valor devolvido | Ler `_fontes_erro.*.mensagem`; repetir só se a mensagem disser que nada foi protocolado |
+| E-mail do ONR confirma pedido, API disse falha | Clique ambíguo (lote 975) | `certidao_pedidos.correlacao.vm_fase = envio` sem `numero_pedido`; o `AcompanharMatriculaOnrJob` recupera e entrega com preço líquido 0. **Nunca** mandar pedir de novo |
+| "O desafio do ONR não foi resolvido" | Os dois solvers falharam em 90 s | Nada saiu ao cartório; pode repetir |
+| "O cartório recusou: …" | Recusa do ONR provada sem ato (formulário de volta + saldo intacto) | Motivo é real (matrícula inexistente, município etc.) |
+| Polling eterno em `202` | Fila `api` parada ou cartório lento | `docker top oficialdata-worker-api-1`; `api:sonda-fila`; matrícula leva ~3 min |
+| `402` | Saldo do cliente | Recarga; nada foi cobrado |
+| `429` | 60 req/min por token, 120 por conta, 5 em andamento por conta, 15 no total | Respeitar `Retry-After`; polling de 30 s basta |
+
+## 4. Dinheiro — as invariantes da conciliação
+
+- **Débito no aceite, estorno automático na falha.** O `202` debita; falha estornável gera
+  `consulta_refund` no fechamento. Preço publicado no acompanhamento é o LÍQUIDO do ledger.
+- **Cliente pagou = emolumento + taxa da conta** (José ao custo: R$ 25,52 debitados = R$ 25,52 no
+  `provedor_custos`). Divergência entre os dois é bug — investigar antes de qualquer outra coisa.
+- **Pedido de cartório não se repete sozinho** (`FonteNaoIdempotente`): ambíguo nunca vira segundo ato.
+- **Órfão = emolumento sem pedido nosso.** Varredura: listagem COMPLETA do ONR (leitura grátis)
+  contra `certidao_pedidos.correlacao.numero_pedido`. Em 16/10: 6 VMs, todas com pedido.
+- **Pendência conhecida** ([backlog](../../backlog.md)): no ambíguo o cliente é estornado na hora; se o
+  pedido aparecer, recebe o documento sem pagar e o emolumento fica conosco.
+
+## 5. Publicar mudança sem quebrar
+
+`app/`, `config/`, `routes/` são bind-mount: **salvar é publicar**. Checklist, na ordem:
+
+1. **Testes da API em banco próprio:** `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest -c phpunit-api.xml tests/Feature/Api'`.
+   Nunca `config:cache` no `app-test`.
+2. **Mexeu em `config/*.php`?** `php artisan config:cache` como `www-data` em `app-1`, `worker-1..3`,
+   `worker-api-1` e `scheduler-1` — senão a chave nova devolve o default em silêncio (o
+   `api.dispensa_cadastro` não valeu no lote 977 por isto).
+3. **Mexeu em job, serviço ou config que o worker usa?** `queue:restart` e conferir
+   `docker top <worker> -eo pid,etimes,cmd` — PID com `etimes` grande = não reciclou.
+4. **Rota nova?** `route:cache` no `app-1`.
+5. **Interface PHP?** `grep -rn "implements <Interface>"` antes: nem toda implementadora herda a base
+   (`EspecificacaoPesquisaPreviaBens` não herda `EspecificacaoApiBase`). Método opcional fica fora da
+   interface. Em 16/10 o `/openapi.json` ficou 500 por ~2 min por isto.
+6. **Robô do ONR (`docker/rpa-onr`)?** Imagem DELTA, letra seguinte (`rpa-20261016-onr-za-amd64` foi a
+   última), build roda os testes do nó; trocar só a linha `image:` do `rpa-onr` no compose; recriar só
+   ele (`docker compose --profile rpa up -d --no-deps rpa-onr`) **sem pedido em voo** (sem job
+   reservado, sem Pesquisa Prévia aberta). Provar com leitura grátis (listagem), nunca com pedido pago.
+7. **Smoke de saída:** `/openapi.json` 200 · `/v1/token` sem credencial 401 · `/docs/{slug}` 200.
+
+## 6. Visualização de matrícula — o que só ela tem
+
+- **Caminho 100% próprio** (`registradores_matricula_direta`, conta ONR PJ). InfoSimples não entra.
+- **Tempos medidos** ([ledger](../../provedores/onr/smokes.md), n=3, 16/10): protocolo em 55–82 s
+  (formulário ~8 s, captcha 13–39 s, envio ~30 s); PDF em ~3 min do `202`. p50/p95 só com 20 amostras.
+- **Captcha:** 2Captcha e CapSolver correm juntos; vence o primeiro token. Teto de 90 s.
+- **Listagem do ONR guarda o último filtro da sessão** — o nó reaplica e confere (`aplicarFiltroVm`).
+  Consulta manual filtrada muda o que a próxima leitura mostra.
+- **Reconciliação:** `AcompanharMatriculaOnrJob` (2 min × 5, depois 30 min, 24 tentativas) e
+  `consulta:reconciliar-cartorio` a cada 30 min. Lista sem o pedido é INCONCLUSIVA, nunca prova.
+- **Mesma matrícula no mesmo cartório** é recusada enquanto o pedido anterior estiver vigente.
+- **Caixa do ONR é um só** (Pesquisa Prévia + matrícula + certidão): saldo em `/app/admin/provedores`.
+  Sem caixa, o pedido é recusado antes do clique.
+- **Sem `cadastro`:** API endereçada pelo imóvel não roda a Situação Cadastral (`api.dispensa_cadastro`).
+
+## 7. Novo integrador
+
+1. Conta com plano que dá `api_tokens` (Profissional ou acima), R$ 500 depositados, ou piloto em
+   `api.piloto_contas`; e liberação manual em `/app/admin/usuarios/{id}`.
+2. O DONO emite o token em `/app/apis/tokens` com o escopo da fonte (`consultas:visualizacao-matricula`).
+3. Orientar: orçar antes (grátis); `Idempotency-Key` UUID por pedido; polling de 30 s em
+   `GET /v1/consultas/{protocolo}`; HTTP 200 = terminou, `code` diz o desfecho; baixar por
+   `documento_url` (não expira) e conferir `Content-Type` antes de salvar.
+4. Primeira consulta dele: acompanhar ao vivo com §3.
+
+## Log
+
+- 2026-10-16 — [x] Criado a partir dos lotes 974–977: mapa, acompanhamento com consulta testada,
+  triagem por protocolo com tabela de sintomas, invariantes de dinheiro, checklist de publicação e
+  particularidades da matrícula.

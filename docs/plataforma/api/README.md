@@ -102,6 +102,7 @@ tags: [api, integracao, catalogo, produto, indice]
 | `em-andamento` | [`catalogo-publico.md`](catalogo-publico.md) | A tela `/apis` que está no ar: como deriva do gate de venda, o que publica e o que ainda não consegue publicar |
 | `em-andamento` | [`marketplace-logado.md`](marketplace-logado.md) | **O marketplace da área logada (`/app/apis`) e a documentação da primeira API própria — Pesquisa Prévia do ONR.** A `EspecificacaoApi` é a fonte única: API nova = 1 classe + 1 linha |
 | `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
+| `em-andamento` | [`playbook-operacao.md`](playbook-operacao.md) | **Como operar a API em produção.** Acompanhar o uso (consulta pronta), triagem de "deu erro" por protocolo, invariantes de dinheiro, checklist de publicação (config:cache, workers, imagem do ONR) e particularidades da matrícula. |
 | `em-andamento` | [`handoff-testes-e2e.md`](handoff-testes-e2e.md) | **Onde parou o primeiro teste e2e**: quem está liberado, qual token existe, qual das três APIs dá para executar hoje e com que caixa. Retome por aqui |
 | `concluido` | [`tela-tokens.md`](tela-tokens.md) | **Tela `/app/apis/tokens` e ver o token de novo.** Cópia cifrada (`token_cifrado`), senha confirmada por 15 min, trilha e ocultação em 30 s; segredo do webhook no mesmo fluxo |
 
@@ -137,6 +138,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-16 — [x] [Playbook de operação](playbook-operacao.md) escrito a partir dos lotes 974–977: acompanhamento, triagem, dinheiro, publicação e matrícula.
 
 - 2026-10-16 — [x] Visualização de matrícula pronta para as contas habilitadas (#1, #79, #86; sem gate por fonte além do acesso à API). Ponta a ponta no lote 976: protocolo em 82 s, documento em 3 min 8 s, débito = emolumento. Resolvidas: listagem ONR com filtro da sessão (imagem `onr-za`), captcha em corrida 2Captcha × CapSolver, ambíguo nunca afirma "nada protocolado", preço líquido do ledger na entrega tardia, sem sonda paga `info-conta` no caminho próprio, sem `cadastro` em API endereçada pelo imóvel, exemplos do OpenAPI (envelope aninhado → resultado real; `202` do POST com exemplo). Tempos e notas na doc pública da matrícula.
 
