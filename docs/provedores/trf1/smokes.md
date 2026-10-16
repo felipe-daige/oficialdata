@@ -58,3 +58,20 @@ Mesmo `rpa:canario-publico`/`JuntasSessaoVigia`, sem sistema paralelo: comando *
 101 testes/529 asserções aprovados (canários/vigia e providers INPI/SIARE), incluindo alteração de formulário/opções/captcha, jar temporário reutilizado, IPv4, recusa da entrada e gate TRF1 sem expectativa artificial; HTTP/notificações simulados. Pint em2 arquivos aprovado. Provas sanitizadas: `assets-privados/saude-canarios-formularios-20261016/`. Custo novo de origem/solver/custas R$0; recursos de outras tarefas preservados.
 
 Log16/10/2026: entrada incluída na vigilância compartilhada; evidência e limites acima, sem nova homologação de consulta integral.
+
+## 2026-10-16 — validação pela plataforma, sem liberar (R$ 0)
+
+Decisão do Felipe: nada liberado (nem janela de admin) antes de validar na própria plataforma. Rodado
+no banco de teste, pelo motor real (`ProcessarConsultaJob` + persistência + tela do lote renderizada
+como usuário), origem real:
+
+| Caso | Resultado |
+|---|---|
+| CPF de controle (PF) | 2 s; card Positiva, 1 processo, instância 1º grau, classe/assunto/última movimentação; processo gravado (grau 1) |
+| CNPJ Energisa (dia) | 273 s; 278 processos gravados (2º grau), aviso de relação parcial (1º grau pendente) |
+| Visual (claro/escuro, 1280 e 390 px) | legível nos dois temas; achou "Partes: Partes: …" na linha da relação e o aviso de parcial só no fim do card — consertados em `e17d911a`: ativo/passivo por polo e chip "278+ processos" |
+| Monitoramento por número (teste de integração) | `VarreduraProcessos` acha o TRF1 pelo `4.01`, abre a ficha do 2º grau, grava fonte, grau, classe e 21 movimentações com a data certa |
+
+Texto genérico da plataforma "Movimentações: não servidas pela origem nesta consulta" aparece nas
+linhas da busca por parte (a ficha não é aberta de propósito; o histórico vem ao monitorar por número)
+— mesma frase do TJMT/TJBA; não alterado aqui.
