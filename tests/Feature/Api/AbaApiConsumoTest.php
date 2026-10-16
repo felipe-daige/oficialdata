@@ -129,3 +129,41 @@ it('a tela renderiza o consumo para o dono', function () {
         ->assertSee('Certidão de Inteiro Teor', false)
         ->assertSee('96,83', false);
 });
+
+/*
+| Consumo no topo (2026-10-16): no fim da tela ele ficava escondido atrás dos tokens e do webhook.
+| A faixa resume; o detalhe (por API e últimas chamadas) continua embaixo, a um clique.
+*/
+
+it('o resumo do consumo aparece no topo, antes dos tokens', function () {
+    $dono = User::factory()->create();
+    assinarPlanoTeste($dono);
+    app(AccountService::class)->ensureForOwner($dono);
+    liberarApiTeste($dono);
+    loteApi($dono, 'registradores_certidao', 96.83);
+
+    $html = $this->actingAs($dono)->get('/app/apis/tokens')->assertOk()->getContent();
+
+    $resumo = strpos($html, 'data-tk-resumo');
+    $tokens = strpos($html, 'Tokens ativos');
+
+    expect($resumo)->not->toBeFalse()
+        ->and($resumo)->toBeLessThan($tokens)
+        ->and(substr($html, $resumo, $tokens - $resumo))->toContain('96,83')
+        ->and($html)->toContain('id="tk-consumo"');
+});
+
+it('sem uso, o topo leva uma linha só e o detalhe some', function () {
+    $dono = User::factory()->create();
+    assinarPlanoTeste($dono);
+    app(AccountService::class)->ensureForOwner($dono);
+    liberarApiTeste($dono);
+
+    $html = $this->actingAs($dono)->get('/app/apis/tokens')->assertOk()->getContent();
+
+    $resumo = strpos($html, 'data-tk-resumo');
+
+    expect($resumo)->not->toBeFalse()
+        ->and(substr($html, $resumo, strpos($html, 'Tokens ativos') - $resumo))->toContain('Nenhuma consulta por API')
+        ->and($html)->not->toContain('id="tk-consumo"');
+});

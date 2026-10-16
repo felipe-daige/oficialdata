@@ -127,6 +127,31 @@
             </div>
         </div>
 
+        {{-- Resumo do consumo NO TOPO (2026-10-16): no fim da tela ele ficava escondido atrás dos
+             tokens e do webhook. Desceu em 2026-08-31 porque, sem uso, era um card vazio por cima do
+             formulário — por isso aqui o "sem uso" é UMA linha, e o detalhe embaixo só existe com uso.
+             🔴 Os números são LÍQUIDOS no fim: fonte que falha é estornada depois da cobrança. --}}
+        <section class="tk-resumo" data-tk-resumo aria-label="Consumo pela API nos últimos {{ $consumo['dias'] }} dias">
+            <span class="tk-resumo__periodo">Consumo · últimos {{ $consumo['dias'] }} dias</span>
+            @if ($consumo['tem_uso'])
+                <span class="tk-resumo__item"><strong>{{ $consumo['consultas'] }}</strong> {{ $consumo['consultas'] === 1 ? 'consulta' : 'consultas' }}</span>
+                <span class="tk-resumo__item"><strong>{{ $brl($consumo['gasto_bruto']) }}</strong> cobrado</span>
+                <span class="tk-resumo__item"><strong style="color: {{ $consumo['estornado'] > 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-text)' }};">{{ $brl($consumo['estornado']) }}</strong> estornado</span>
+                <span class="tk-resumo__item"><strong>{{ $brl($consumo['gasto_liquido']) }}</strong> líquido</span>
+                <a href="#tk-consumo" class="tk-resumo__link"
+                   onclick="event.preventDefault(); document.getElementById('tk-consumo').scrollIntoView({ behavior: 'smooth', block: 'start' });">
+                    Ver chamadas
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+                </a>
+            @else
+                <span class="tk-resumo__item" style="flex: 1 1 260px;">
+                    Nenhuma consulta por API ainda. O que foi feito nas telas aparece em
+                    <a href="/app/faixa-comercial" data-link style="color: var(--ui-action); text-decoration: underline;">Consumo e benefícios</a>.
+                </span>
+            @endif
+        </section>
+
         <div class="tk-grade">
             <section class="tk-cartao tk-grade__principal" aria-labelledby="tk-titulo-lista">
                 <div class="tk-cartao__cabeca">
@@ -281,40 +306,13 @@
             </aside>
         </div>
 
-        {{-- CONSUMO da integração: quanto a API gastou, em quê, e o que voltou.
-             🔴 O total é LÍQUIDO. `creditos_cobrados` é o débito da aceitação, e fonte que falha é
-             estornada depois — mostrar só o bruto deixaria este número acima do extrato de saldo. --}}
-        <section class="tk-cartao" style="margin-top: 24px;" aria-labelledby="tk-titulo-consumo">
-            <div class="tk-cartao__cabeca" style="align-items: baseline;">
-                <h3 id="tk-titulo-consumo" class="tk-cartao__titulo">Consumo pela API</h3>
-                <span class="tk-nota">Últimos {{ $consumo['dias'] }} dias</span>
-            </div>
-            @if (! $consumo['tem_uso'])
-                <div class="tk-cartao__corpo">
-                    <p style="margin: 0; font-size: 15px; color: var(--ui-text-soft);">Nenhuma consulta por API neste período.</p>
-                    <p class="tk-nota" style="margin: 4px 0 0;">
-                        Só entra aqui o que passou por <code class="tk-mono">/v1/consultas/…</code> — o que foi feito nas telas
-                        aparece em <a href="/app/faixa-comercial" data-link style="color: var(--ui-action); text-decoration: underline;">Consumo e benefícios</a>.
-                    </p>
-                </div>
-            @else
-                <div class="tk-kpis">
-                    <div class="tk-kpi">
-                        <p class="tk-rotulo" style="margin: 0;">Consultas</p>
-                        <p class="tk-kpi__valor">{{ $consumo['consultas'] }}</p>
-                    </div>
-                    <div class="tk-kpi">
-                        <p class="tk-rotulo" style="margin: 0;">Cobrado</p>
-                        <p class="tk-kpi__valor">{{ $brl($consumo['gasto_bruto']) }}</p>
-                    </div>
-                    <div class="tk-kpi">
-                        <p class="tk-rotulo" style="margin: 0;">Estornado</p>
-                        <p class="tk-kpi__valor" style="color: {{ $consumo['estornado'] > 0 ? 'var(--ui-tint-green-text)' : 'var(--ui-text)' }};">{{ $brl($consumo['estornado']) }}</p>
-                    </div>
-                    <div class="tk-kpi">
-                        <p class="tk-rotulo" style="margin: 0;">Líquido</p>
-                        <p class="tk-kpi__valor">{{ $brl($consumo['gasto_liquido']) }}</p>
-                    </div>
+        {{-- DETALHE do consumo: em quê a API gastou. Os totais estão na faixa do topo; aqui só o
+             que não cabe nela. Sem uso não há detalhe — a faixa já disse isso em uma linha. --}}
+        @if ($consumo['tem_uso'])
+            <section id="tk-consumo" class="tk-cartao" style="margin-top: 24px; scroll-margin-top: 80px;" aria-labelledby="tk-titulo-consumo">
+                <div class="tk-cartao__cabeca" style="align-items: baseline;">
+                    <h3 id="tk-titulo-consumo" class="tk-cartao__titulo">Consumo pela API</h3>
+                    <span class="tk-nota">Últimos {{ $consumo['dias'] }} dias</span>
                 </div>
                 <div style="display: flex; flex-wrap: wrap;">
                     <div class="tk-cartao__corpo" style="flex: 2 1 300px; min-width: 0;">
@@ -362,8 +360,8 @@
                         </p>
                     </div>
                 </div>
-            @endif
-        </section>
+            </section>
+        @endif
     </div>
 
     {{-- ── Novo token ────────────────────────────────────────────────────────────────────────── --}}
@@ -618,10 +616,12 @@
     .tk-detalhes { margin-top: 14px; border: 1px solid var(--ui-border-soft); border-radius: 6px; background: var(--ui-surface-muted); }
     .tk-detalhes > summary { padding: 10px 12px; font-size: 14px; font-weight: 600; color: var(--ui-text-soft); cursor: pointer; }
 
-    .tk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-bottom: 1px solid var(--ui-border-soft); }
-    .tk-kpi { padding: 16px 20px; border-right: 1px solid var(--ui-border-soft); }
-    .tk-kpi:last-child { border-right: 0; }
-    .tk-kpi__valor { margin: 2px 0 0; font-size: 24px; font-weight: 700; color: var(--ui-text); }
+    .tk-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 20px; margin: -4px 0 20px; padding: 12px 16px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); font-size: 15px; color: var(--ui-text-soft); }
+    .tk-resumo__periodo { font-size: 14px; font-weight: 600; color: var(--ui-text-muted); }
+    .tk-resumo__item strong { font-size: 17px; font-weight: 700; color: var(--ui-text); }
+    .tk-resumo__link { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; font-size: 14px; font-weight: 600; color: var(--ui-action); text-decoration: none; }
+    .tk-resumo__link:hover { text-decoration: underline; }
+    .tk-resumo__link:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
     .tk-barra { height: 8px; margin-top: 6px; border-radius: 4px; background: var(--ui-surface-strong); }
     .tk-barra > span { display: block; height: 8px; border-radius: 4px; background: var(--ui-action); }
     .tk-tabela { width: 100%; min-width: 420px; border-collapse: collapse; font-size: 15px; }

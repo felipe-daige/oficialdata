@@ -118,7 +118,7 @@ Ordem de cima para baixo, igual aos mockups:
    - **Webhook de conclusão**: endereço só leitura + "Editar endereço" (abre o formulário atual
      no lugar); segredo com Mostrar/Copiar; "Gerar novo segredo" com `confirm()` (envia
      `girar_segredo=1` para a rota existente).
-4. **Consumo pela API**: os 4 números atuais + barras em "Por API" + "Últimas chamadas".
+4. **Consumo pela API**: os 4 totais numa faixa logo abaixo do cabeçalho (sem uso: uma linha); embaixo, só o detalhe — barras em "Por API" + "Últimas chamadas".
 
 **Painéis:**
 
@@ -184,3 +184,4 @@ Ordem de cima para baixo, igual aos mockups:
 
 - 2026-10-15 — Especificação escrita depois da aprovação dos mockups (opção A).
 - 2026-10-16 — Implementado: cópia cifrada, rotas de revelar (token e webhook), tela em cards com modais. Desvios: modal-painel no lugar da gaveta; sem Ocultar no token criado. 35 testes da tela/revelar verdes; 2 falhas de preço na suíte da API vêm de arquivos alterados por outras sessões.
+- 2026-10-16 — Consumo subiu para uma faixa no topo (4 totais + "Ver chamadas" até o detalhe); sem uso, uma linha só e sem card vazio embaixo. Pedido do Felipe: no fim da tela ele ficava escondido.
