@@ -84,6 +84,16 @@ const carregarPuppeteer = async () => {
 
 const ENTRADA = 'https://dfe-portal.svrs.rs.gov.br/NFE/CCC';
 
+/** Sinal por fonte do keep-alive existente; nunca um batimento global ou anterior à consulta. */
+export const sessaoDoMonitor = (monitor, agora = Date.now(), ultimaConsulta = 0) => {
+  const ccc = monitor?.ccc;
+  const leitura = Date.parse(ccc?.ultimaLeitura ?? '');
+  if (!Number.isFinite(leitura) || leitura > agora || agora - leitura > 10 * 60000 || leitura <= ultimaConsulta) return null;
+  if (ccc.estado === 'VIVO') return 'VIVA';
+  if (['CAIU', 'ACESSO_RECUSADO'].includes(ccc.estado)) return 'EXPIRADA';
+  return null;
+};
+
 /** Uma consulta na aba dedicada. Clique por `page.click` (mouse real), nunca `element.click()`. */
 const consultar = async (page, pedido) => {
   await page.goto(ENTRADA, { waitUntil: 'networkidle2', timeout: 45000 });
@@ -115,6 +125,7 @@ export const executar = async (argv) => {
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
   const fila = argumento(argv, 'fila', '/dados/app/private/rpa/ccc');
   const dirEstado = argumento(argv, 'saida', '/estado/ccc-atendente');
+  const monitor = argumento(argv, 'monitor', '/dados/app/private/rpa/govbr-manter/status.json');
   const pedidos = join(fila, 'pedidos');
   const respostas = join(fila, 'respostas');
   for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
@@ -125,9 +136,14 @@ export const executar = async (argv) => {
   let sessao = 'DESCONHECIDA';
   let atendidos = 0;
   let ultimoBatimento = 0;
+  let ultimaConsulta = 0;
 
   for (;;) {
     if (Date.now() - ultimoBatimento > 30000) {
+      // Sem isto, EXPIRADA bloqueia a fila no Laravel para sempre, mesmo após login humano.
+      // Reaproveita o formulário já verificado pelo keep-alive; não faz outra consulta à origem.
+      const sinal = await readFile(monitor, 'utf8').then(JSON.parse).catch(() => null);
+      sessao = sessaoDoMonitor(sinal, Date.now(), ultimaConsulta) ?? sessao;
       const batimento = { ts: new Date().toISOString(), sessao, atendidos };
       await gravarAtomico(join(dirEstado, 'status.json'), batimento).catch(() => undefined);
       // Cópia na fila: é por ela que o Laravel sabe se há atendente vivo antes de deixar pedido.
@@ -177,6 +193,7 @@ export const executar = async (argv) => {
           }
         }
         sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');
+        ultimaConsulta = Date.now();
         atendidos += 1;
       }
 

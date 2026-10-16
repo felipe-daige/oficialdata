@@ -794,3 +794,11 @@ de segurança, aguarda decisão). Fallback conhecido: login humano gov.br via VN
 `govbr-encadear` exige agora, além de `/NFE/CCC`, os campos `CodUf`, `CodInscrMf` e o botão `BtnPesquisarCodInscrMf`; página de erro na mesma URL não prova autenticação. `/Erro/NivelGovBrInsuficiente` é `ACESSO_RECUSADO` imediato. Mesmo vigia distingue sessão e processo do atendente. Revalidado sem documento/POST de pesquisa.
 
 Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+### Recuperação sem consulta após login humano — 15/10/2026 23:10 BRT
+
+Depois de refazer o login, a sessão foi reutilizada em aba temporária: `/NFE/CCC` com `CodUf`, `CodInscrMf` e `BtnPesquisarCodInscrMf`. A página anterior dizia exigir conta prata ou superior; operador informou conta ouro. Monitor `VIVO` desde 01:41 UTC de 16/10 (22:41 BRT de 15/10).
+
+Havia bloqueio circular: o atendente só atualizava `sessao` após uma consulta, mas o Laravel recusava enfileirar consultas enquanto `sessao=EXPIRADA`. Agora cada batimento de 30s reaproveita o resumo já existente de `govbr-manter`, apenas a chave `ccc`, com leitura de no máximo 10min e posterior à última consulta: `VIVO` → `VIVA`; `CAIU`/`ACESSO_RECUSADO` → `EXPIRADA`. Arquivo ausente/ilegível, sinais antigos/futuros/técnicos e outras fontes não mudam o estado. Não cria nova sondagem à origem nem transforma falha em resultado vazio.
+
+Atualizado somente o atendente ocioso, conferindo PID e fila sem consulta em andamento. Ambos os batimentos ficaram `VIVA`; `atendenteVivo()` e `pronta()` verdadeiros. Navegador/container não reiniciados. Testes de recuperação, nova queda, isolamento por fonte, frescor e precedência da consulta: 9 casos CCC; regressão manter/encadear: 16+16. Sem novo CPF/CNPJ consultado; prova integral da consulta e expiração real permanecem fora deste smoke.

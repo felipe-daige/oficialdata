@@ -43,3 +43,12 @@ Consulta da página de entrada, sem submeter documento: origem devolveu `/Erro/N
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: ccc: acesso recusado revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+## CCC: recuperação após login humano — 15/10/2026 23:10 BRT
+
+- [x] Formulário reutilizado em aba nova após login humano; monitor `VIVO`, atendente `VIVA` e `pronta()` verdadeiro, sem consulta por documento.
+- [x] Corrigida retenção de `EXPIRADA` no atendente: reconcilia a cada 30s com o sinal recente e específico `ccc` do keep-alive existente, posterior à última consulta. Sinais antigos, futuros, técnicos ou de outra fonte não liberam a sessão.
+
+A página de recusa informa exigência de conta prata ou superior. Operador declarou conta ouro; após novo login, `/NFE/CCC` apresentou `CodUf`, `CodInscrMf` e `BtnPesquisarCodInscrMf`. Isto comprova abertura/reutilização do formulário, não consulta integral nem renovação ilimitada. Somente o processo ocioso do atendente foi atualizado; navegador, perfis, abas e containers preservados. Contrato e prova no ledger deste diretório.
+
+Log 15/10/2026 23:10 BRT: CCC recuperado após login humano; corrigido bloqueio residual no atendente, com 41 testes Node aprovados e sem consulta/solver/emissão/envio externo de teste.

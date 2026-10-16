@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
-const { validarPedido, interpretar, UFS } = await import('../ferramentas/ccc-atendente.mjs');
+const { validarPedido, interpretar, UFS, sessaoDoMonitor } = await import('../ferramentas/ccc-atendente.mjs');
 
 test('as 27 UFs do seletor do CCC estao mapeadas', () => {
   assert.equal(Object.keys(UFS).length, 27);
@@ -40,4 +40,35 @@ test('fora da tela do CCC e sessao expirada, nunca nada consta', () => {
 
 test('pagina sem tabela nem mensagem conhecida e erro, nunca nada consta', () => {
   assert.equal(interpretar({ caminho: '/Nfe/Ccc', texto: 'algo novo' }).status, 'erro');
+});
+
+test('login humano recupera atendente expirado sem pedido ou nova consulta à origem', () => {
+  const agora = Date.parse('2026-10-16T02:08:00Z');
+  let sessao = 'EXPIRADA';
+  const monitor = { ccc: { estado: 'VIVO', ultimaLeitura: '2026-10-16T02:07:00Z' } };
+  sessao = sessaoDoMonitor(monitor, agora) ?? sessao;
+  assert.equal(sessao, 'VIVA');
+  monitor.ccc = { estado: 'ACESSO_RECUSADO', ultimaLeitura: '2026-10-16T02:08:00Z' };
+  assert.equal(sessaoDoMonitor(monitor, agora), 'EXPIRADA');
+  monitor.ccc.estado = 'CAIU';
+  assert.equal(sessaoDoMonitor(monitor, agora), 'EXPIRADA');
+});
+
+test('outra fonte, sinal velho, futuro, ilegível ou técnico não comprova recuperação CCC', () => {
+  const agora = Date.parse('2026-10-16T02:08:00Z');
+  for (const monitor of [null, {}, { pdpjprocessos: { estado: 'VIVO', ultimaLeitura: '2026-10-16T02:08:00Z' } },
+    { ccc: { estado: 'VIVO', ultimaLeitura: '2026-10-16T01:57:59Z' } },
+    { ccc: { estado: 'VIVO', ultimaLeitura: '2026-10-16T02:08:01Z' } },
+    { ccc: { estado: 'VIVO', ultimaLeitura: 'invalida' } },
+    { ccc: { estado: 'INDEFINIDO', ultimaLeitura: '2026-10-16T02:08:00Z' } }]) {
+    assert.equal(sessaoDoMonitor(monitor, agora), null);
+  }
+});
+
+test('monitor anterior não sobrescreve falha ou sucesso de consulta mais recente', () => {
+  const agora = Date.parse('2026-10-16T02:08:00Z');
+  const monitor = { ccc: { estado: 'VIVO', ultimaLeitura: '2026-10-16T02:07:00Z' } };
+  assert.equal(sessaoDoMonitor(monitor, agora, Date.parse('2026-10-16T02:07:00Z')), null);
+  assert.equal(sessaoDoMonitor(monitor, agora, Date.parse('2026-10-16T02:07:30Z')), null);
+  assert.equal(sessaoDoMonitor(monitor, agora, Date.parse('2026-10-16T02:06:00Z')), 'VIVA');
 });
