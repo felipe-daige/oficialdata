@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, contrato, tjmt, certidoes, sec]
 ---
@@ -79,8 +79,52 @@ CPF **e** nome.
 Validade: 1º grau 30 dias úteis; 2º grau 60 dias. Todas gratuitas (Provimento 24/2019-CGJ / Portaria
 739/2022-PRES). ~6 s por emissão (consulta + emissão + PDF), 1 token reCAPTCHA v3 cada.
 
-## Ainda não medido
+## Pedidos pagos (S2b) — medido, ESTACIONADO
 
-- PJ (só por pedido com guia), falência, antecedentes, militância, objeto e pé — custas pelo
-  Provimento 28/2026-CGJ: 1º grau R$ 51,13 / 2º grau R$ 25,57 até 1 ano de busca, + R$ 7,05 / R$ 3,53
-  por ano até R$ 118,30.
+🔴 **Decisão de 2026-10-16:** nenhuma certidão com custas sai agora. Volta quando o pagamento da
+guia estiver automatizado. Medido por leitura do bundle e pelo simulador de custas, que não gera
+guia. Nenhuma guia foi emitida e nada foi pago.
+
+**Fluxo 1º grau:**
+
+1. Guia: `POST arrecadacao-api/emissorguiadescritiva/primeira-instancia/certidao-negativa`
+   `{comarca, nomeParte, cpfCnpj, quantidade, pagante, paganteCpfCnpj}`.
+2. Pedido: `POST sec-api/pedido/criar-pedido-com-boleto` (formulário + `guia`). Volta o nº do pedido.
+3. A Central de Distribuição da comarca faz a busca, que abrange **todo o estado**: a comarca só
+   escolhe quem atende. Prazo de **5 dias úteis contados do 1º dia útil após a compensação**.
+4. Entrega por e-mail do requerente e no "Acompanhar Pedido" público
+   (`GET sec-api/pedido/consulta-publica?tipoConsulta=codigoPedido&busca=<nº>`, últimos 60 dias).
+   Com status 3 (Expedida) aparece a 2ª via por `idCertidao`.
+
+**Fluxo 2º grau:** o mesmo, pelo sec2gestao, com a guia em `emissorguiadescritiva/segunda-instancia/certidao-negativa`
+(`comarca: 999`; payload montado por `buildGuiaSec2ApiPayload`: `cpf`, `requeridoCpfCnpj`,
+`paganteCpfCnpj`, `quantidade`).
+
+**O pedido exige:** endereço do requerido (UF, cidade, logradouro, número, CEP), e-mail e telefone do
+requerente.
+
+**Opções** (`GET sec-api/valueslists`): tipo criminal (1) / cível (2) / ambos; situação em andamento
+(1) / arquivado (2) / ambos; parte autor (1) / réu (2) / ambos; anos de 1 a 99; filtro `tipoAcao`
+(`2-1` falência e concordata, `2-2` RJ, `2-3` recuperação extrajudicial, `2-6` execução fiscal…).
+"Certidão de falência" é a cível filtrada por esse `tipoAcao`.
+
+**Gratuidade:** PF com CPF do requerente = CPF do requerido sai como `criar-pedido-simples`, sem
+guia. É o caminho da **positiva** do 1º grau que a negativa online recusa (`errorNumber: 99`). PJ
+sempre paga.
+
+**Guia = boleto Banco do Brasil em favor do FUNAJURIS**, com linha digitável. A tela não mostra PIX;
+o modelo tem um campo `dataPix`, ainda não confirmado.
+
+**Custas medidas pelo simulador em 2026-10-16**
+(`POST arrecadacao-api/simulador/{primeira|segunda}-instancia/certidao-negativa`, sem captcha):
+
+| Grau | 1 ano | Por ano a mais | Exemplos |
+|---|---|---|---|
+| 1º | R$ 43,37 | R$ 5,98 | 5 anos R$ 67,29; teto R$ 100,33 a partir de 11 anos |
+| 2º | R$ 21,68 | R$ 2,98 | 5 anos R$ 33,60; 20 anos R$ 78,30 |
+
+⚠️ Este doc citava o Provimento 28/2026-CGJ (R$ 51,13 / R$ 25,57, + R$ 7,05 / R$ 3,53 por ano, teto
+R$ 118,30). A origem **não cobra isso hoje**: provável tabela futura. Vale o simulador.
+
+**Fora do S2b quando ele voltar** (escopo decidido: PJ 1º e PJ 2º grau): busca avançada PF,
+antecedentes criminais, militância, objeto e pé, pedido eleitoral.
