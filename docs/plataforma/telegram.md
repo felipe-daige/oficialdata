@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-08-26
+status: em-andamento
+atualizado: 2026-10-16
 owner: Felipe / Claude
 tags: [plataforma, notificacoes, telegram, operacao]
 ---
@@ -36,9 +36,9 @@ que faz o e-mail ser aberto agora. `via()` devolve os dois — nunca só um.
 | `app/Notifications/Channels/TelegramChannel.php` | POST em `sendMessage`, `parse_mode: HTML` |
 | `app/Support/Telegram/Mensagem.php` | Builder do corpo (`linha`/`ficha`/`link`), escape e teto de 4096 |
 | `App\Models\User::routeNotificationForTelegram()` | Quem recebe |
-| `config/services.php` → `telegram` | Token, chat, operador, timeout |
+| `config/telegram.php` → `bot` | Token, chat, operador, timeout |
 | `php artisan telegram:teste` | Prova de ponta a ponta; sem `chat_id`, lista os chats conhecidos |
-| `tests/Feature/TelegramCanalTest.php` | 10 casos |
+| `tests/Feature/TelegramCanalTest.php` | Roteamento, falha/recuperação, isolamento por canal e saneamento |
 
 **Sem pacote de terceiro, de propósito.** A Bot API é um POST com dois campos, e `vendor/` vem da
 IMAGEM enquanto `app/` vem de bind-mount: `composer require` publica o código sem o pacote e derruba
@@ -46,11 +46,9 @@ a produção inteira em 500.
 
 ## Invariantes
 
-🔴 **O canal NUNCA lança.** A notificação vai por `mail` E por Telegram dentro do **mesmo job de
-fila**, e o `NotificationSender` percorre os canais em sequência. Exceção depois do e-mail já
-enviado derruba o job, a fila repete, e o operador recebe **o e-mail duas vezes** por causa de uma
-falha de rede no Telegram. Toda falha vira `Log::warning` e nada mais — é por isso que existe
-`telegram:teste`, que é onde o erro grita.
+**Revalidado16/10/2026:** Em Laravel12 da imagem em uso, `NotificationSender::queueNotification()` despacha `SendQueuedNotifications` com um único canal por job. Prova simulada:2 jobs para1 aviso, canais mail/Telegram separados. A justificativa antiga de engolir erro para não repetir e-mail estava incorreta nessa execução. O canal agora lança RuntimeException saneada em falha de transporte ou HTTP/`ok:false` para notificações ShouldQueue; o job Telegram pode retentar sem reenviar o job mail. Notificação sem ShouldQueue continua registrando falha sem lançar. Chamadores que forcem `sendNow` em uma notificação ShouldQueue não recebem essa garantia de isolamento; nenhum uso Telegram assim foi localizado.
+
+Avisos de sessão/processo/A1/canário público, fontes agrupadas/queda/retorno, canário RPA/tribunal e passaporte Anubis usam3 tentativas com backoff60/300s nos jobs existentes. Outros avisos ShouldQueue herdam a política do worker. Não cria fila, tabela ou monitor paralelo. Token/chat ausentes continuam skip intencional; conferir configuração e destinatário faz parte da saúde do canal. Sucesso exige HTTP2xx e `ok=true`; log de aceitação contém somente classe, ID da notificação e HTTP. Falha contém tipo da exceção ou HTTP/código, sem URL com token, texto, destino pessoal ou descrição remota; exceção sem encadear segredo para `failed_jobs`.
 
 🔴 **A API devolve `200` com `ok:false`** em erro de aplicação (chat errado, bot bloqueado). Olhar
 só o status HTTP dá sucesso silencioso — conferir `ok`.
@@ -314,3 +312,15 @@ terceiros. Vender aquela relação sem este passo é vender lista de placas velh
 - **2026-08-26** — canal do bot, builder, roteamento, `telegram:teste` e 10 testes. `.env` preenchido,
   containers recriados (o bind de arquivo exigiu — ver aviso acima) e `config:cache` nos 5.
   Entrega confirmada no chat do operador. 118 testes de notificação passando.
+
+
+## Retentativa e evidência de canal — 16/10/2026
+
+- [x] Falha antes engolida permanece retentável no job isolado do Telegram; mesmos avisos/destinatários/canais.
+- [x] 93 testes/464 asserções aprovados em16/10 (canal Telegram, vigia, canários e agrupamento), com HTTP/mail/fila simulados; teste executa mail1vez, falha Telegram e retenta só seu job. Ensaios também cobrem recusa `ok:false`, transporte, recuperação, configuração, roteamento, backoff e ausência de segredo nos logs/exceções. Pint em13 arquivos aprovado. Suíte usa TEST_TOKEN próprio para isolar Storage::fake de outras tarefas simultâneas.
+- [x] Produção16/10/2026 14:39 UTC:3 admins com e-mail,1 rota Telegram, token configurado, fila database/mailer smtp. Fila pendente0, failed_jobs17, nenhum dos17 é envio de notificação (classes/datas conferidas sem publicar payloads). Isso não é recibo de entrega. `queue:restart` sinalizou encerramento após job corrente; três workers e worker-api voltaram às14:39:14–14:39:16 UTC, comprovando carregamento do código. Não foi reiniciado navegador nem container RPA. Evidências sanitizadas em `assets-privados/saude-alertas-telegram-20261016/`.
+- [ ] Entrega/leitura externa por canal e recuperação definitiva de job falho ainda sem comprovação.
+
+Retentativa após timeout pode duplicar uma mensagem Telegram já aceita sem resposta: entrega exatamente uma vez não está provada. Falha definitiva após3 tentativas fica em `failed_jobs`; lembretes de incidentes persistentes seguem as janelas existentes, mas uma recuperação cujo job de envio falhe definitivamente não tem recibo externo garantido. Aceitação pela API não prova leitura no telefone. Não houve envio externo de teste, replay da fila, alteração de preço/gate ou sessão/browser. Falha geral de canal/host ainda exige vigilância independente.
+
+Log16/10/2026: corrigida premissa de canais no mesmo job; retentativa e registros sem segredo, workers atualizados após job corrente e prova simulada sem mensagem externa.

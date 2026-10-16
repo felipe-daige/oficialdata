@@ -21,7 +21,7 @@ use Illuminate\Notifications\Notification;
  */
 class CanarioTribunalQuebrouAdmin extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Concerns\RetentaAvisoOperacional, Queueable;
 
     public function __construct(
         public string $fonte,

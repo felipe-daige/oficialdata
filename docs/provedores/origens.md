@@ -229,8 +229,8 @@ Não usar sucesso de outro grau, serviço ou fonte como prova da linha.
 **Canais verificados:** fila `database`, mailer `smtp`, token Telegram configurado. Há três admins
 com e-mail cadastrado; somente o operador ID 1 tem rota Telegram configurada. Destinos pessoais e
 segredos omitidos. Notificações foram validadas por simulação; fila vazia ou ausência de erro não
-provam recebimento no telefone/caixa postal. Falha Telegram é logada pelo canal, não propagada ao
-job; falha de enfileiramento não deve consumir deduplicação. Não foram enviadas mensagens de teste.
+provam recebimento no telefone/caixa postal. Falha Telegram agora é logada sem segredo e propagada ao seu job isolado para retry,
+sem repetir o job de e-mail; avisos de saúde usam3 tentativas/backoff60–300s. Falha de enfileiramento não deve consumir deduplicação. Não foram enviadas mensagens de teste.
 
 **Estado observado:** keep-alive estava parado desde 09/10 12:57 UTC com `SEM_CHROME`; perfil
 `govbr` apontava porta indisponível, enquanto o Chrome do perfil `tjsp-eproc-processos` estava vivo.
@@ -565,7 +565,7 @@ autenticação. Não inferir gratuidade do custo de origem: há solver, proxy e 
 - SIGEF: processo com batimento e último fatal por sessão/desafio não provam entrega atual; não usar solver pago para encerrar auditoria. Mesma limitação nas fontes cuja consulta emite documento.
 - HTTP público sem sessão: manutenção de sessão é “não se aplica”. SIAM/SPU/DataGEO e9 GeoSampa agora têm24 alvos de entrada/schema periódicos; demais famílias ainda só passivas continuam pendentes. Ausência de uso não é incidente nem sinal verde. Licenciamento CETESB: entrada histórica devolveu404 na sonda, consulta POST não retestada; não confundir com DataGEO aprovado.
 - Fontes agrupadas/multi-origem (CEAT, eproc, municipal): observador comercial P ainda pode agregar UFs/portais e sucesso reabrir o estado agregado; isolamento completo segue pendente. O vigia compartilhado, graus TJTO e agora cada camada GIS têm sinais e incidentes independentes; camada verde não encerra incidente de outra.
-- Canais: lote e incidente agora persistem durante falha de fila/destinatário, com retry pelo sweep existente; lembrete de fonte automática ainda fora a cada janela6h. Testes comprovam enfileiramento/deduplicação, não recibo externo completo por canal. Telegram falho permanece no log; sem teste externo autorizado. Perda do cache e falha parcial de despacho ainda podem causar perda/repetição; ver contrato de saúde.
+- Canais: lote e incidente agora persistem durante falha de fila/destinatário, com retry pelo sweep existente; lembrete de fonte automática ainda fora a cada janela6h. Testes comprovam enfileiramento/deduplicação, não recibo externo completo por canal. Telegram falho retenta o próprio job, com logs saneados e3 tentativas nos avisos de saúde; esgotamento fica em failed_jobs, sem garantia de recibo. Workers atualizados após job corrente em16/10 14:39 UTC;93 testes/464 asserções. Sem teste externo autorizado. Perda do cache e falha parcial de despacho ainda podem causar perda/repetição; ver contrato de saúde.
 - Scheduler: watchdog da telemetria do host passou a vigiar seu tick em16/10 (silêncio≥5min), além de containers dos executores próprios; independe de Laravel/fila. Queda do host/rede/canal inteiro ainda sem sonda em outra máquina. Tick não comprova execução integral dos canários; reativação do keep-alive após recreate segue operacional, preservando o Chrome existente.
 - A1: leitura local atual válida até 24/08/2027; cópias NSS/políticas não são renovadas automaticamente. Alerta de validade/ausência/ilegibilidade foi acoplado ao mesmo vigia.
 

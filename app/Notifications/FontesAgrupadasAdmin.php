@@ -20,7 +20,7 @@ use Illuminate\Notifications\Notification;
  */
 class FontesAgrupadasAdmin extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Concerns\RetentaAvisoOperacional, Queueable;
 
     /** @param  list<array<string, mixed>>  $itens */
     public function __construct(public string $tipo, public array $itens) {}

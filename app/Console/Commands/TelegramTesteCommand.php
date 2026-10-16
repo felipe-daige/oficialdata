@@ -11,10 +11,9 @@ use Illuminate\Support\Facades\Http;
  * Prova de ponta a ponta do canal de plantão do Telegram, e a única peça que GRITA quando algo
  * está errado.
  *
- * O {@see \App\Notifications\Channels\TelegramChannel} engole toda falha de propósito — não pode
- * derrubar o e-mail que vai junto. O efeito colateral é que um token errado ou um chat inexistente
- * viram uma linha de log que ninguém lê, e o plantão fica mudo sem ninguém saber. Aqui é o
- * contrário: cada etapa é conferida e o erro sai na cara.
+ * O {@see \App\Notifications\Channels\TelegramChannel} registra aceitação/falha sem segredos e
+ * permite retentar o job isolado do Telegram. Aqui cada etapa é conferida explicitamente,
+ * incluindo o roteamento; o comando envia mensagem real e exige autorização para teste externo.
  *
  * Também resolve o ovo-e-galinha do `chat_id`: sem ele configurado, mostra os chats que já falaram
  * com o bot (`getUpdates`) para o valor ser copiado pro `.env`.

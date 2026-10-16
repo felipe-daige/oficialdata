@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notification;
  */
 class AnubisPassaporteFalhouAdmin extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Concerns\RetentaAvisoOperacional, Queueable;
 
     public function __construct(
         public string $portal,

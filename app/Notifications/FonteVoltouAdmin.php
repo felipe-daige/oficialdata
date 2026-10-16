@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  */
 class FonteVoltouAdmin extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Concerns\RetentaAvisoOperacional, Queueable;
 
     public function __construct(
         public string $chave,

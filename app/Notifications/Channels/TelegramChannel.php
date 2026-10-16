@@ -3,6 +3,7 @@
 namespace App\Notifications\Channels;
 
 use App\Support\Telegram\Mensagem;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -14,10 +15,9 @@ use Illuminate\Support\Facades\Log;
  * saldo do provedor acabou, fonte saiu da venda, canário do RPA quebrou. Coisas em que o e-mail
  * chega certo mas pode ficar horas sem ser aberto, e o custo da demora é fila de cliente parada.
  *
- * 🔴 **Nunca lança.** A notificação vai por `mail` E por aqui, e o `NotificationSender` percorre os
- * canais em sequência dentro do MESMO job de fila: uma exceção depois do e-mail já enviado derruba
- * o job, a fila repete, e o operador recebe o e-mail duas vezes por causa do Telegram. Falha de
- * rede aqui vira linha de log e nada mais.
+ * Em ShouldQueue, Laravel cria um job por canal. Falha daqui precisa lançar para a fila
+ * retentar somente o Telegram; não reenfileira o e-mail. Chamadas síncronas continuam sem
+ * exceção de transporte. Logs/exceções não incluem URL com token nem corpo da mensagem.
  *
  * Sem pacote de terceiro de propósito: a Bot API é um POST com dois campos, e `vendor/` vem da
  * IMAGEM enquanto `app/` vem de bind-mount — dependência nova publica código sem o pacote e derruba
@@ -64,22 +64,34 @@ class TelegramChannel
                 ]);
 
             if ($resposta->successful() && $resposta->json('ok') === true) {
+                Log::info('telegram: sendMessage aceito', [
+                    'notificacao' => $notification::class,
+                    'id_notificacao' => $notification->id ?? null,
+                    'status' => $resposta->status(),
+                ]);
+
                 return;
             }
 
             // A API devolve 200 com `ok:false` em erro de aplicação (chat_id errado, bot bloqueado):
             // olhar só o status HTTP daria sucesso silencioso.
-            Log::warning('telegram: sendMessage recusado', [
-                'notificacao' => $notification::class,
+            $codigo = $resposta->json('error_code');
+            $falha = [
                 'status' => $resposta->status(),
-                'error_code' => $resposta->json('error_code'),
-                'description' => $resposta->json('description'),
-            ]);
+                'error_code' => is_int($codigo) ? $codigo : null,
+            ];
         } catch (\Throwable $e) {
-            Log::warning('telegram: sendMessage falhou', [
-                'notificacao' => $notification::class,
-                'erro' => $e->getMessage(),
-            ]);
+            // A mensagem de ConnectionException pode conter a URL inteira com o bot token.
+            $falha = ['falha_tipo' => $e::class];
+        }
+
+        Log::warning('telegram: sendMessage falhou', $falha + [
+            'notificacao' => $notification::class,
+            'id_notificacao' => $notification->id ?? null,
+        ]);
+        if ($notification instanceof ShouldQueue) {
+            // Sem encadear a exceção HTTP: failed_jobs também deve ficar sem token/URL.
+            throw new \RuntimeException('Falha no canal Telegram do plantão; confira status e tipo no log.');
         }
     }
 

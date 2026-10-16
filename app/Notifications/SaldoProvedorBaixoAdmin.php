@@ -38,7 +38,7 @@ class SaldoProvedorBaixoAdmin extends Notification implements ShouldQueue
     {
         // Telegram entra ao LADO do e-mail, nunca no lugar: o e-mail é o documento com a causa e o
         // passo a passo; o Telegram é o cutucão que faz o operador abrir o e-mail agora, e não à
-        // tarde. Falha no push não derruba o e-mail — o canal engole a exceção de propósito.
+        // tarde. Laravel enfileira um job por canal; falha do push retenta sem repetir e-mail.
         return ['mail', TelegramChannel::class];
     }
 

@@ -17,7 +17,7 @@ use Illuminate\Notifications\Notification;
  */
 class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
 {
-    use Queueable;
+    use Concerns\RetentaAvisoOperacional, Queueable;
 
     /** @param list<string> $juntas chaves do catálogo (`jucees`, `jucemg`…) */
     public function __construct(public array $juntas, public string $motivo) {}

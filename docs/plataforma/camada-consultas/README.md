@@ -233,6 +233,8 @@ A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_c
 
 ## Log de progresso
 
+- [x] 2026-10-16 — Alertas Telegram retentáveis no job próprio do canal, sem repetir e-mail;3 tentativas/backoff60–300s nos avisos de saúde, logs saneados,93 testes/464 asserções. Workers carregaram código após job corrente, sem mensagem externa de teste; [prova e limites](saude-fontes.md#retentativa-de-canal-sem-repetir-e-mail--16102026).
+
 - [x] 2026-10-16 — CGU não converte objeto JSON em ausência/fim de paginação; DataJud rejeita resposta parcial e total ambíguo.90 testes/333 asserções, falha e recuperação simuladas; credenciais aceitas em sondas gratuitas limitadas CEIS/DataJud, sem canário de chave novo; [limites](saude-fontes.md#contrato-desconhecido-não-prova-negativo--16102026).
 
 - [x] 2026-10-16 — Canários HTTP de entrada:24 alvos/12 fontes no vigia compartilhado (SIAM/SPU/DataGEO/9 GeoSampa), sinais por camada, silêncio/lembrete/recuperação e espelho persistente; prova manual04:02 UTC e agendada10:10 UTC,69 testes/268 asserções. Não prova consulta integral nem muda gates; [matriz e limites](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).
