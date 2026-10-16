@@ -175,6 +175,8 @@ class ProviderResolver
             'tjmt_consulta' => app(\App\Services\Consultas\Providers\TjmtConsultaProcessualProvider::class),
             // TJMT — certidões online do SEC (2026-10-15), HTTP direto + reCAPTCHA v3.
             'tjmt_sec' => app(\App\Services\Consultas\Providers\TjmtSecProvider::class),
+            // TRF1 pela consulta pública do PJe 1.x (2026-10-16) — HTTP direto, sem captcha, partição por data.
+            'trf1_pje' => app(\App\Services\Consultas\Providers\Trf1PjeProvider::class),
             'eproc_distribuicao' => app(\App\Services\Consultas\Providers\IndiceDistribuicaoProvider::class),
             // A API pública do `pjekz` da Justiça do Trabalho. Não confundir com o PJe LEGADO dos
             // TJs e TRFs, retirado do projeto em 2026-09-14: aquele só entregava a tabela a um

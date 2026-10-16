@@ -1013,6 +1013,33 @@ return [
         ],
 
         /*
+         * TRF1 pela consulta pública do PJe 1.x (1º e 2º grau), sem captcha — 2026-10-16. Teto de 30
+         * por busca, sem paginar: a busca por CPF/CNPJ divide o período de autuação (orçamento de
+         * buscas e tempo abaixo). Só IPv4. Contrato: docs/provedores/trf1/pje-consulta-publica.md.
+         */
+        'trf1_pje' => [
+            'habilitado' => (bool) env('TRF1_PJE_HABILITADO', true),
+            'url_primeiro_grau' => env('TRF1_PJE_URL_1G', 'https://pje1g-consultapublica.trf1.jus.br'),
+            'url_segundo_grau' => env('TRF1_PJE_URL_2G', 'https://pje2g-consultapublica.trf1.jus.br'),
+            'user_agent' => env('TRF1_PJE_USER_AGENT', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+            // A origem leva ~12 s por busca de madrugada; de dia, parte grande estoura ~60 s com
+            // "Falha na transação" (2026-10-16). 90 s cobre a resposta lenta sem esperar a borda.
+            'timeout' => (int) env('TRF1_PJE_TIMEOUT', 90),
+            'autuacao_inicial' => env('TRF1_PJE_AUTUACAO_INICIAL', '1960-01-01'),
+            // Decisão do Felipe (2026-10-16): 40 buscas, 8 reservadas ao 2º grau; o que o 1º não
+            // usar passa ao 2º. Cada tentativa gasta uma.
+            'max_buscas' => (int) env('TRF1_PJE_MAX_BUSCAS', 40),
+            'buscas_reservadas_2g' => (int) env('TRF1_PJE_BUSCAS_2G', 8),
+            // Cabe no job (600 s); o 1º grau para 60 s antes para o 2º sempre ter vez.
+            'tempo_max_s' => (int) env('TRF1_PJE_TEMPO_MAX_S', 480),
+            'tempo_reservado_2g_s' => (int) env('TRF1_PJE_TEMPO_2G_S', 60),
+            // Fichas abertas na busca por parte: 0 — a linha da relação já traz classe, partes e
+            // última movimentação, e o tempo vai para a partição. Por número a ficha sempre abre.
+            'max_fichas' => (int) env('TRF1_PJE_MAX_FICHAS', 0),
+            'pausa_retentativa_ms' => (int) env('TRF1_PJE_PAUSA_MS', 3000),
+        ],
+
+        /*
          * TJMT — certidões online do SEC (seis modalidades PF, grátis), 2026-10-15. HTTP direto +
          * reCAPTCHA v3. Contrato: docs/provedores/tjmt/certidoes-sec.md.
          */
