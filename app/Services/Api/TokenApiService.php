@@ -126,6 +126,9 @@ class TokenApiService
             $token->forceFill([
                 'prefixo' => mb_substr($corpo, 0, (int) config('api.tokens.prefixo_visivel', 12)),
                 'ultimos4' => mb_substr($corpo, -4),
+                // Cópia cifrada para o dono ver de novo (docs/plataforma/api/tela-tokens.md).
+                // Autenticar continua sendo só pelo hash da coluna `token`.
+                'token_cifrado' => $corpo,
                 'criado_por_user_id' => $ator->id,
             ])->save();
 

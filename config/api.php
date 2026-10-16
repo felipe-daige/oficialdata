@@ -52,6 +52,14 @@ return [
         | revogar sem que a gente precise guardar o token inteiro.
         */
         'prefixo_visivel' => 12,
+
+        /*
+        | Ver o token de novo (docs/plataforma/api/tela-tokens.md). A senha confirmada vale 15
+        | minutos — curto para sessão esquecida aberta não virar vitrine, longo para copiar dois
+        | tokens sem digitar duas vezes. O texto revelado volta à máscara em 30 s.
+        */
+        'confirmacao_senha_segundos' => 900,
+        'visualizacao_segundos' => 30,
     ],
 
     // ONR: taxa fixa por pedido + emolumento e execução. Acordos vigentes prevalecem.

@@ -31,9 +31,9 @@ return new class extends Migration
 
             $table->text('name');
 
-            // SHA-256 do texto do token. O texto em claro é mostrado UMA vez, na criação, e
-            // nunca mais existe no banco: é o que torna o vazamento do dump insuficiente para
-            // autenticar.
+            // SHA-256 do texto do token: é ELE que autentica (`findToken()` casa por hash). Um
+            // dump do banco sozinho continua insuficiente para autenticar — a cópia legível só
+            // existe cifrada, em `token_cifrado`, com a chave que mora no `.env`.
             $table->string('token', 64)->unique();
 
             // Escopos concedidos, em JSON. Aqui é sempre a lista fechada `consultas:{slug}`.
@@ -52,6 +52,12 @@ return new class extends Migration
             // exibirem exatamente estes dois pedaços.
             $table->string('prefixo', 24)->nullable();
             $table->string('ultimos4', 4)->nullable();
+
+            // Cópia CIFRADA do token (cast `encrypted`, chave `APP_KEY`), para o dono ver e copiar
+            // de novo depois de confirmar a senha — decisão de 2026-10-15,
+            // docs/plataforma/api/tela-tokens.md. O Guard nunca lê esta coluna. Token emitido
+            // antes dela fica NULL e não pode ser mostrado: só existe o hash.
+            $table->text('token_cifrado')->nullable();
 
             // Quem clicou em "emitir". O token é da conta, mas o ato é de uma pessoa, e a
             // trilha da conta precisa responder "quem criou isto". `nullOnDelete` porque a

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -34,6 +35,39 @@ class ApiToken extends PersonalAccessToken
         'ultimos4',
         'criado_por_user_id',
     ];
+
+    /** O hash e a cópia cifrada nunca saem num `toArray()`/JSON. */
+    protected $hidden = ['token', 'token_cifrado'];
+
+    /** Somado ao `$casts` do Sanctum (o Laravel funde os dois). */
+    protected function casts(): array
+    {
+        return ['token_cifrado' => 'encrypted'];
+    }
+
+    /** Existe cópia cifrada? Lê o bruto: decifrar só para saber se existe seria desperdício. */
+    public function revelavel(): bool
+    {
+        return $this->getRawOriginal('token_cifrado') !== null;
+    }
+
+    /**
+     * O texto do token, para o dono ver de novo (docs/plataforma/api/tela-tokens.md). Null quando
+     * não há cópia (emitido antes de 2026-10-15) ou ela não decifra (APP_KEY girada sem
+     * APP_PREVIOUS_KEYS) — nunca exceção.
+     */
+    public function textoEmClaro(): ?string
+    {
+        if (! $this->revelavel()) {
+            return null;
+        }
+
+        try {
+            return $this->token_cifrado;
+        } catch (DecryptException) {
+            return null;
+        }
+    }
 
     /** A conta dona do token. Atalho tipado sobre o `tokenable` polimórfico do Sanctum. */
     public function conta(): BelongsTo
