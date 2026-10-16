@@ -1,11 +1,20 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Cópia opcional de leitura da matrícula — 16/10/2026
+
+- [x] Download padrão conserva o PDF original. A tela oferece **Opção de leitura do PDF → Baixar cópia sem a tarja**; a API aceita `GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1` (ou `true`). Escolha por download, disponível a todas as contas com acesso ao documento, sem nova consulta/cobrança.
+- `MatriculaCopiaLeitura` normaliza o PDF com `pdftocairo` já instalado e neutraliza somente os dois XObjects conhecidos de “PARA SIMPLES CONSULTA / NÃO VALE COMO CERTIDÃO”, identificados pelo SHA-256 dos pixels alfa. Não seleciona imagens por dimensão/posição apenas. Conteúdo do registro, ONR, CNM, solicitante e data permanecem; a cópia continua sem valor de certidão.
+- Original arquivado permanece intacto. A cópia é temporária privada (0600), removida após envio, com `X-Documento-Versao: copia-leitura` e `Cache-Control: private, no-store`. Inteiro teor e PDFs assinados não são tratados. Entrada até 64 MB, normalização até 32 MB/45 s; formato/camadas desconhecidos retornam 422, com o original disponível sem a opção. Não busca novamente na origem.
+- [x] 27 testes/139 asserções, Pint e Chromium 1440/390/320 px nos dois temas; prova local no PDF já pago VM031239928. [Ledger e limites](smokes.md#2026-10-16--cópia-opcional-de-leitura-sem-a-tarja-diagonal).
+
+Log 16/10/2026 — Opção por download na interface/API, após preferência explícita do usuário; original preservado e sem nova emissão, solver ou mensagem ao cliente.
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
 

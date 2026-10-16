@@ -7,6 +7,13 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Cópia de leitura da matrícula — 16/10/2026
+
+- [x] `GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1` (ou `true`) entrega cópia opcional sem as duas camadas conhecidas da tarja diagonal; omitido/`false`/`0` entrega o original. É parâmetro do **download**, não do POST de consulta. Não cobra nem repete pedido.
+- Mesmo Bearer, escopo e isolamento por conta; ONR e rodapé preservados, sem valor de certidão. Cópia temporária identificada por `X-Documento-Versao: copia-leitura`; original não é substituído. Fonte diferente, falta de arquivo local ou formato não reconhecido respondem 422. O OpenAPI e a página de Visualização de Matrícula publicam a opção. [Contrato e limites](../../provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026).
+
+Log 16/10/2026 — Download opcional validado junto às rotas de comprovantes/acompanhamento: 27 testes/139 asserções; sem consulta paga.
+
 **Atualização 14/10/2026 — acesso e isolamento:** a porta abre por assinatura Profissional+ **ou** por R$ 500 em depósitos pagos (`api.deposito_minimo`; trial/bônus/crédito manual não contam), e a liberação manual continua. A API roda na fila `api` com worker próprio (`worker-api`), com teto de 5 consultas em andamento por conta e 15 no total (`429` sem cobrar), balde de 120 req/min por conta e sonda `api:sonda-fila` — o integrador não atrasa quem usa a tela. Detalhe e o que falta: [Fase 9](padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14). A 1ª visualização de matrícula pela API (lote 944) achou e corrigiu dois defeitos de produção (fonte própria quebrada desde 09/10 e falta de estorno em erro interno).
 
 > **Estado em 2026-09-01: a API VENDE.** No código: Fase 1 (Bearer com escopo por fonte,

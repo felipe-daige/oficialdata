@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Matrícula: cópia opcional de leitura](provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026): tela e API permitem baixar sem a tarja diagonal conhecida, com ONR/rodapé e original preservados; 27 testes/139 asserções e revisão visual nos dois temas, sem chamada paga.
+
 - [x] 2026-10-16 — [Editar APIs do token](plataforma/api/tela-tokens.md#8-editar-as-apis-de-um-token--2026-10-16): API nova entra no token existente sem trocar o segredo; CNDT provada em produção (lote 982).
 - [x] 2026-10-16 — [API CNDT + preço R$ 0,30](plataforma/api/README.md#log): CNDT aberta na API (beta, conta 86) com contrato v1 entregue; preço padrão do canal R$ 0,30 como piso (cota OU piso, nunca os dois). Próximas para o José: CND Federal (hoje só revenda InfoSimples) e protestos.
 - [x] 2026-10-16 — [Resumo da operação no WhatsApp](produtos/admin/README.md#resumo-da-operação-no-whatsapp--16102026): diário 8h e semanal segunda 8h05, consultas por origem, dinheiro real, falhas e alertas.

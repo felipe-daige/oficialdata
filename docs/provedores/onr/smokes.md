@@ -533,3 +533,26 @@ Gasto da frente nesta data: R$ 18,90 de emolumento ONR + tokens de captcha (cent
   às 10:48:31 UTC e baixou o documento (2×). Antes, reconsultou os protocolos antigos e recebeu
   `615`/`601` (não mais `code: 0`). O `cadastro` ainda rodou neste lote: `api.dispensa_cadastro` só
   valeu depois do `config:cache` das 12:4x UTC.
+
+## 2026-10-16 — cópia opcional de leitura sem a tarja diagonal
+
+Prova **local**, sem chamada à origem, solver ou emolumento: PDF já arquivado de VM031239928,
+com 2 páginas e criptografia AES-256 com abertura sem senha. `MatriculaCopiaLeitura` gerou uma
+cópia temporária removendo as duas imagens sobrepostas da tarja conhecida. Imagens desenhadas
+passaram de 10 para 6 (duas camadas a menos por página); as 2 páginas e o texto do rodapé
+permaneceram. Renderização visual conferida: registro legível, ONR e rodapé preservados. Original
+sha256 `f8695af26aa54992db78daf109df1969652f1df31429ce6b0c86205bef2bac30`, sem alteração.
+
+Interface e API usam a mesma opção de **download**, disponível a todos, desligada por padrão:
+`remover_tarja_consulta=1` ou `true`. Não aplica a inteiro teor/PDF assinado, não busca na origem,
+não cobra e não altera o original. Só trata as duas máscaras alfa conhecidas; formato diferente
+ou limites excedidos retornam 422, mantendo acesso ao original. Não prova cobertura de todo PDF
+de cartório nem todo modelo de tarja.
+
+27 testes/139 asserções aprovados (processamento real de fixture sintética, conteúdo/imagem,
+original intacto, temporários/permissão, API, conta alheia, inteiro teor recusado, erro 422,
+rotas existentes e OpenAPI), Pint em 6 arquivos. Chromium com o card Blade real e dados
+sintéticos em 1440/390/320 px, claro/escuro: contraste mínimo 10,30:1 no componente, foco/hover,
+área de toque 44 px, opção recolhida por padrão e alternância de tema conferidos. Evidências:
+`assets-privados/onr-copia-leitura-20261016/` (`prova-local.json`, capturas e roteiro visual).
+Custo externo desta tarefa: **R$ 0,00**. Nenhuma nova mensagem enviada ao cliente.
