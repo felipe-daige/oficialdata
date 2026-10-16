@@ -7,6 +7,16 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Espaço próprio da API — especificação para aprovação, 16/10/2026
+
+- [x] [Especificação e plano](area-isolada.md) escritos: entrada Plataforma/API, preferência
+  por ator, menu próprio, quatro telas e reutilização de saldo/cota/serviços atuais.
+- [ ] Aprovação do Felipe antes de implementar. Webhook segue Em breve; aviso ao José depende
+  de autorização separada. Portfólio comercial alheio ainda sem commit, preservado.
+- [x] `ExemplosIntegracaoApiTest` usa Visualização de Matrícula aberta, com cinco testes/25
+  asserções e Pint aprovados. Correção mantida no arquivo não versionado da outra sessão,
+  junto de suas dependências também não versionadas; não incorporadas ao commit da especificação.
+
 ## Liberação do Nelson — 16/10/2026
 
 - [x] Revisão de uso: dispensa do histórico de primeiro depósito somente nas duas fontes da conta 88, com auditoria 109 e configuração ativada na tela/filas. Nelson avisado na mensagem 716 (`delivery_ack`): aceitar os termos atualizados, gerar token com ambas as APIs e carregar saldo pré-pago para pedidos. Nenhum token/depósito foi criado pela operação. [Prova e escopo](../../provedores/onr/smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
@@ -138,6 +148,7 @@ Log 16/10/2026 — Download opcional validado junto às rotas de comprovantes/ac
 
 | Status | Doc | Assunto |
 |---|---|---|
+| `pendente` | [`area-isolada.md`](area-isolada.md) | Especificação e plano do espaço próprio da API; implementação aguardando aprovação do Felipe |
 | `em-andamento` | [`catalogo-publico.md`](catalogo-publico.md) | A tela `/apis` que está no ar: como deriva do gate de venda, o que publica e o que ainda não consegue publicar |
 | `em-andamento` | [`marketplace-logado.md`](marketplace-logado.md) | **O marketplace da área logada (`/app/apis`) e a documentação da primeira API própria — Pesquisa Prévia do ONR.** A `EspecificacaoApi` é a fonte única: API nova = 1 classe + 1 linha |
 | `em-andamento` | [`padrao-de-implementacao.md`](padrao-de-implementacao.md) | **Como todo endpoint se comporta.** 7 invariantes, envelope, dinheiro, tempo, limites, erros, observabilidade, testes e checklist. **Fases 1 a 4, 7 e 8 implementadas** — a API cobra e entrega |
@@ -177,6 +188,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-16 — [x] [Especificação/plano do espaço API](area-isolada.md) preparados, aguardando aprovação antes da interface. Exemplo automático trocado de CNDT para Visualização de Matrícula: 5 testes/25 asserções e Pint aprovados; arquivo/dependências alheios ainda não versionados, preservados fora deste commit. Suíte API: 266 passaram, 1 ignorado, 2 falhas de preço em `ConsultaApiTest` (CND Federal já conhecida; taxa ONR passou ao repetir isoladamente: 1 teste/1 asserção). Portfólio comercial sem commit preservado; aviso ao José preparado, sem envio.
 
 - 2026-10-16 — [x] **Token sem escolha de API** (`consultas:todas`; `EscoposApi::permite()` na porta, no acompanhamento e no download; token antigo de escopo único segue valendo) — sai o "Editar APIs" do mesmo dia; 4 tokens de prod migrados. **Inteiro teor e CNDT só para admin** (`somenteAdmin()` + `CatalogoApisProprias::roteavel/abertaPara`): rota existe, cliente toma 404 e vê "em breve". **Retomar (Codex):** (1) `tests/Feature/Api/ExemplosIntegracaoApiTest.php` (outra sessão, não commitado) usa a CNDT como API aberta — trocar por `EspecificacaoRegistradoresMatricula`; (2) área de API isolada: rascunho aprovado em https://claude.ai/artifact/AeVtgEqBcHFvhPTZRinmy2 (mesmo login, menu próprio: visão geral, APIs, tokens, chamadas, webhook, saldo, docs) — falta spec e plano; (3) `reports/portfolio-comercial.blade.php` ainda fala em "duas portas de acesso"; (4) `ConsultaApiTest` "cobra a escada do plano" falha antes desta frente (preço da tela da `cnd_federal`).
 

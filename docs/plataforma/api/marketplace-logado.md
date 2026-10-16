@@ -67,12 +67,12 @@ todas as specs compartilham o mesmo `estado()`.
 
 ## Estado atual
 
-### Acesso ao token e preços — 14/10/2026
+### Acesso ao token e preços — atualizado em 16/10/2026
 
-- [x] Preços comerciais publicados apenas para Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor. TJGO e APIs em preparação mostram **Preço a definir** na lista/ficha/doc pública/PDF, preservando jurisdição. `EspecificacaoApiBase::precos()` não transforma a tarifa interna em oferta comercial. Felipe confirmou retirada somente da apresentação; orçamento, execução e cobrança existentes preservados.
+- [x] APIs abertas: Pesquisa Prévia, Visualização de Matrícula e Processos TJGO. Inteiro Teor e CNDT são restritos a admin e aparecem Em breve para clientes. Disponibilidade vem de `integravel()` e `CatalogoApisProprias::abertaPara()`; rota existente não comprova liberação pública. Preço publicado deriva da spec e da conta.
 
 - [x] Cabeçalho destaca **Criar token** para responsável liberado sem credencial ativa e **Gerenciar tokens** quando já existe. `/app/apis/tokens` usa `data-link`, sem emissão automática; membros são orientados a pedir ao responsável, e liberação pendente leva ao suporte.
-- [x] Condição de acesso: Profissional+ ou `api.deposito_minimo` em depósitos pagos, mais liberação. Mínimo zero não anuncia depósitos; piloto exibe a data configurada na conta. Limites vêm de `api.rate_limit` e `api.em_voo`; orçamento/acompanhamento gratuitos, execução fora da franquia.
+- [x] Acesso exige somente liberação manual (`AcessoApi`), sem plano ou depósito mínimo; piloto conserva apenas sua taxa ONR. Cota ordinária vale também na API; dentro dela cartório cobra só emolumento. Parte nossa, quando cobrada, tem piso de R$ 0,30, preservando sensíveis/acordos. Limites vêm de `api.rate_limit` e `api.em_voo`; orçamento/acompanhamento não cobram. Token novo chama todas as APIs abertas (`consultas:todas`), preservando tokens antigos por fonte.
 - [x] Preços da conta responsável, inclusive para membros. Matrícula/inteiro teor mostram **a partir de** mesmo com uma referência nacional; Pesquisa Prévia mantém preço por UF. Grupos disponíveis/em preparação vêm de `integravel()`.
 - [x] Testes de acesso, depósito, piloto e membros e revisão Chromium desktop/celular claro/escuro, foco/hover, filtros, tema e SPA/Voltar aprovados. Evidências em `assets-privados/apis-marketplace-20261014/`; prévias autenticadas de leitura, sem criar token ou consulta paga.
 
