@@ -556,3 +556,13 @@ sintéticos em 1440/390/320 px, claro/escuro: contraste mínimo 10,30:1 no compo
 área de toque 44 px, opção recolhida por padrão e alternância de tema conferidos. Evidências:
 `assets-privados/onr-copia-leitura-20261016/` (`prova-local.json`, capturas e roteiro visual).
 Custo externo desta tarefa: **R$ 0,00**. Nenhuma nova mensagem enviada ao cliente.
+
+### Complemento — controllers em produção, 16/10/2026 13:51 BRT
+
+Leitura local do documento já pago do lote 976/resultado 1920, com identidade e guard somente
+em memória (nenhum token ou sessão criado). Controllers da tela e da API retornaram 200,
+`application/pdf`, `X-Documento-Versao: copia-leitura`, 2 páginas e 506.514 bytes cada; hash do
+original permaneceu igual antes/depois. Sem parâmetro, ambos continuaram retornando o original
+com 200. OpenAPI runtime publica a opção. Temporários removidos. Não é prova de HTTP externo
+com Bearer real; autenticação/isolamento foram exercitados na suíte isolada. Sem nova consulta,
+emissão, cobrança ou mensagem ao cliente.
