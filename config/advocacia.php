@@ -463,6 +463,13 @@ $fontesPublicasValidadas = [
      */
     'tjmt_processos',
     /*
+     * TRF1 pela consulta pública do PJe 1.x — 2026-10-16. Descobre por CPF/CNPJ nos dois graus com
+     * partição por data de autuação (teto de 30 por busca), lê por número (os dois graus) para o
+     * monitoramento. Sem captcha. Prova técnica e validação pela plataforma em
+     * docs/provedores/trf1/smokes.md. Vende só a admin enquanto estiver em `fontes_janela_admin`.
+     */
+    'trf1_pje_processos',
+    /*
      * TJMT — certidões online do SEC, 2026-10-15: cível e criminal de 1º e 2º grau e as duas para
      * fins eleitorais, PF, grátis na origem. Prova técnica com as seis emitidas e conferidas em
      * docs/provedores/tjmt/smokes.md. Abertas ao cliente em 2026-10-15, com OK do dono do produto.
@@ -1590,6 +1597,9 @@ return [
             'certidao_tjms_falencia',
             'certidao_tjms_crime_militar',
             'certidao_tjms_inventarios',
+            // TRF1 processos (2026-10-16): prova técnica e validação pela plataforma feitas; abre
+            // após a prova pelo produto e o OK do dono.
+            'trf1_pje_processos',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
@@ -4261,8 +4271,6 @@ return [
                     .'autuação para passar desse limite; quando ainda assim algum período não cabe, o resultado '
                     .'diz quais períodos ficaram sem verificar.',
             ]],
-            // Lido só enquanto a fonte não está pronta (antes da liberação em janela de admin).
-            'motivo_manutencao' => 'Em preparação: a consulta ao TRF1 está em validação.',
         ],
         'sefaz_mg_cadin' => [
             'descricao' => 'Pendências no Cadastro Informativo de Inadimplência (CADIN) do estado de Minas Gerais.',
