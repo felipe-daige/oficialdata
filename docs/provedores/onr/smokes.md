@@ -566,3 +566,37 @@ original permaneceu igual antes/depois. Sem parâmetro, ambos continuaram retorn
 com 200. OpenAPI runtime publica a opção. Temporários removidos. Não é prova de HTTP externo
 com Bearer real; autenticação/isolamento foram exercitados na suíte isolada. Sem nova consulta,
 emissão, cobrança ou mensagem ao cliente.
+
+## 2026-10-16 — Pesquisa Prévia lote 985 e otimização de espera
+
+Execução iniciada pelo Felipe na integração, CPF mascarado `***8879`, SP. Acompanhamento por
+leitura de banco/logs, sem repetir o POST pago. Lote/protocolo 985, pedido local 29, ONR
+`PB261000069021`. Horários UTC:
+
+- Aceite 17:19:25, pagamento confirmado 17:20:15, resultado baixado 17:21:10,
+  lote concluído/comprovante sintético arquivado 17:21:18: 113 s até entrega disponível.
+- Uma ocorrência, matrícula 7669, 2º RI São José dos Campos/SP; 330 cartórios, 6 indisponíveis,
+  5 com acervo incompleto, sem leitura parcial ou retries pendentes. É indício, não prova de domínio.
+- Um débito de R$ 7,62 no cliente, um emolumento de R$ 7,62 no ledger `ridigital`, sem estorno.
+  HTTP externo GET do resultado 200 às 17:22:32 e download 200 às 17:22:41.
+- Decomposição do nó: saldo/sessão 11,086 s; listagem de segurança 2,949 s; criar 19,250 s;
+  pagar 12,674 s; 50–55 s entre pagamento e resultado baixado; leituras finais 6,941 s.
+  Os quatro trechos do resultado já eram baixados em paralelo. Tempos não isolam todo o
+  processamento interno do ONR da detecção por sondas.
+- Relatório oficial assíncrono do mesmo pedido falhou em timeout às 17:23:31; comprovante
+  sintético 102.873 bytes permaneceu disponível e foi o documento entregue. A otimização
+  desta tarefa não resolve o timeout da impressão oficial nem altera o original arquivado.
+
+Otimização: estatísticas/recibo passam a rodar em paralelo e aguardam as duas respostas antes
+de liberar a página. API orienta polling local 10 s (antes POST 76 s e GET 30 s); mediana de
+processamento continua medida separadamente. 212 testes Node passaram, incluindo concorrência
+e falha com leitura ainda em voo; 46 testes API passaram, Pint aprovado. Uma falha de preço da
+CND Federal reproduzida isoladamente (R$ 4,90 versus R$ 1,00 esperado) não atravessa o código alterado.
+
+Imagem delta `rpa-20261016-onr-zb-amd64`, construída sem rede sobre a imagem ativa `onr-za`,
+copiando só `pnb.js` e o teste de resultado. Troca restrita ao `rpa-onr`, com fila interna
+livre, nenhuma pesquisa aberta e filas `api`/`rpa` vazias. Nenhuma nova emissão, solver ou
+custo externo na otimização. Ganho real ainda não medido em outro pedido.
+
+Saída após ativação: container `running/healthy`, `/vivo` 200, função paralela presente,
+spec runtime com intervalo 10 s, OpenAPI/doc pública 200 e `/v1/token` sem credencial 401.

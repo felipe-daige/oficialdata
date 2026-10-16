@@ -1178,6 +1178,19 @@ export const estatisticas = async (page, sessao, slug) =>
 export const reciboPagamento = async (page, sessao, slug) =>
   (await api(page, sessao, 'GET', `/v1/pnb/pesquisa_previa/pesquisa/${slug}/pagamento/recibo`))?.result ?? null;
 
+/** Leituras independentes do mesmo pedido pago, sem somar as duas latências. */
+export const leiturasOficiais = async (page, sessao, slug) => {
+  const leituras = await Promise.allSettled([
+    estatisticas(page, sessao, slug),
+    reciboPagamento(page, sessao, slug),
+  ]);
+  // Aguarda ambas mesmo na falha: comPagina não pode fechar a página com fetch ainda em voo.
+  const falha = leituras.find((leitura) => leitura.status === 'rejected');
+  if (falha) throw falha.reason;
+
+  return { estatisticas: leituras[0].value, recibo: leituras[1].value };
+};
+
 /**
  * Imprime a tela oficial do relatório em PDF.
  *
@@ -1198,10 +1211,7 @@ export const comprovanteOficial = async (page, slug, { forcar = false, somenteLe
   // 🔴 As leituras vêm ANTES de sair da origem do app: `api()` roda `fetch` DENTRO da página e
   // depende da origem para o CORS passar. Buscar depois de navegar para o outro host seria apostar
   // que a api2 libera a origem nova — aposta desnecessária, os dados são os mesmos.
-  const oficiais = {
-    estatisticas: await estatisticas(page, sessao, slug),
-    recibo: await reciboPagamento(page, sessao, slug),
-  };
+  const oficiais = await leiturasOficiais(page, sessao, slug);
 
   // 🔴 `somenteLeituras`: os números SEM a impressão, em ~1 s em vez de ~10 s.
   //

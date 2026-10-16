@@ -88,7 +88,8 @@ it('aceita com 202, cobra UMA vez e pelo mesmo valor que o orçamento disse', fu
         // cliente somar a mesma consulta duas vezes.
         ->assertJsonPath('header.billable', true)
         ->assertJsonPath('header.price', $cotado)
-        ->assertJsonPath('data.0.intervalo_consulta_segundos', 76);
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10)
+        ->assertJsonPath('data.0.escada_polling_s', [10, 10, 30, 60]);
 
     // 🔴 Orçar e cobrar têm de dar o MESMO número: é a razão de os dois passarem pelo
     // `precificar()`. Divergir aqui é o cliente integrar por um preço e receber outro na fatura.
@@ -201,7 +202,7 @@ it('o acompanhamento devolve 202 enquanto roda e 200 com o dado quando fecha', f
         ->getJson("/v1/consultas/{$protocolo}")
         ->assertStatus(202)
         ->assertJsonPath('data.0.estado', 'processando')
-        ->assertJsonPath('data.0.intervalo_consulta_segundos', 30);
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10);
 
     $lote = ConsultaLote::find((int) $protocolo);
     $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);

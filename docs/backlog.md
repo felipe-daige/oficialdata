@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Pesquisa Prévia: otimização de espera](provedores/onr/README.md#pesquisa-prévia--otimização-de-espera-16102026): leituras finais paralelas e orientação de polling 10 s; lote 985 entregue em 113 s antes da mudança, sem nova emissão para validar.
+
 - [x] 2026-10-16 — [Matrícula: cópia opcional de leitura](provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026): tela e API permitem baixar sem a tarja diagonal conhecida, com ONR/rodapé e original preservados; 27 testes/139 asserções e revisão visual nos dois temas, sem chamada paga.
 
 - [x] 2026-10-16 — [Editar APIs do token](plataforma/api/tela-tokens.md#8-editar-as-apis-de-um-token--2026-10-16): API nova entra no token existente sem trocar o segredo; CNDT provada em produção (lote 982).

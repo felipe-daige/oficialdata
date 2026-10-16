@@ -7,6 +7,18 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Pesquisa Prévia — otimização de espera, 16/10/2026
+
+- [x] Estatísticas e recibo do pedido já pago são lidos em paralelo. Ambas terminam antes de
+  liberar a página, mesmo se uma falhar. Ordem de criação/pagamento e trava por conta preservadas.
+- [x] API orienta checagem local a cada 10 s no aceite e durante processamento da Pesquisa Prévia;
+  mediana publicada permanece separada. Imagem delta `rpa-20261016-onr-zb-amd64` sobre `onr-za`,
+  com 212 testes Node aprovados e ativação com filas interna/Laravel ociosas.
+- [ ] Medir ganho em novas execuções autorizadas; uma amostra não permite prometer prazo.
+
+Log 16/10/2026 — Lote 985 acompanhado até entrega: R$ 7,62 uma vez, 113 s, uma ocorrência em 330
+cartórios. Otimização sem nova emissão; [ledger](smokes.md#2026-10-16--pesquisa-prévia-lote-985-e-otimização-de-espera).
+
 ## Cópia opcional de leitura da matrícula — 16/10/2026
 
 - [x] Download padrão conserva o PDF original. A tela oferece **Opção de leitura do PDF → Baixar cópia sem a tarja**; a API aceita `GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1` (ou `true`). Escolha por download, disponível a todas as contas com acesso ao documento, sem nova consulta/cobrança.

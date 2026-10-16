@@ -102,7 +102,7 @@ class ConsultaProtocoloController extends Controller
                     'protocolo' => (string) $lote->id,
                     'estado' => 'processando',
                     'iniciada_em' => $lote->created_at?->toIso8601String(),
-                    'intervalo_consulta_segundos' => 30,
+                    'intervalo_consulta_segundos' => $this->catalogo->porSlug($slug)?->limites()['intervalo_consulta_segundos'] ?? 30,
                 ]],
                 // O saldo já caiu na aceitação: declarar `false` aqui e `true` no fim faria o
                 // cliente somar a mesma consulta duas vezes.

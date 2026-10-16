@@ -7,6 +7,20 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Pesquisa Prévia — espera e processamento, 16/10/2026
+
+- [x] POST e GET em processamento orientam `intervalo_consulta_segundos = 10` para Pesquisa Prévia,
+  separado da latência medida. Outras APIs preservam a orientação anterior. GET só lê o banco;
+  frequência recomendada não acelera a origem nem gera outro pedido/cobrança.
+- [x] Leituras finais de estatísticas e recibo do ONR executam em paralelo, aguardando ambas
+  inclusive na falha, antes de liberar a página. Imagem delta `rpa-20261016-onr-zb-amd64`.
+- [x] Validação: 212 testes Node, 46 testes API e Pint aprovados; uma falha isolada de preço
+  da CND Federal (esperado R$ 1,00, catálogo retornou R$ 4,90) fora dos trechos alterados.
+  Sem alteração de tela. Ganho de tempo real ainda depende de nova execução solicitada pelo usuário.
+
+Log 16/10/2026 — Otimizações baseadas no lote 985 (113 s até resultado/comprovante sintético;
+cliente leu o 200 após mais 74 s), sem repetir emissão. [Evidência e limites](../../provedores/onr/smokes.md#2026-10-16--pesquisa-prévia-lote-985-e-otimização-de-espera).
+
 ## Cópia de leitura da matrícula — 16/10/2026
 
 - [x] `GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1` (ou `true`) entrega cópia opcional sem as duas camadas conhecidas da tarja diagonal; omitido/`false`/`0` entrega o original. É parâmetro do **download**, não do POST de consulta. Não cobra nem repete pedido.
