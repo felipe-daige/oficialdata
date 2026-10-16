@@ -78,12 +78,20 @@ class AssinaturaController extends Controller
         $noAsaas = AccountSubscription::where('user_id', $user->id)->whereNotNull('asaas_subscription_id')->exists();
 
         try {
-            $noAsaas ? $asaas->execute($user) : $mercadoPago->execute($user);
+            $sub = $noAsaas ? $asaas->execute($user) : $mercadoPago->execute($user);
         } catch (RuntimeException $e) {
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
-        return response()->json(['status' => 'cancelada', 'mensagem' => 'Assinatura cancelada.']);
+        $ate = $sub->cancelamentoAgendado() ? $sub->cancela_em : null;
+
+        return response()->json([
+            'status' => 'cancelada',
+            'cancela_em' => $ate?->toDateString(),
+            'mensagem' => $ate
+                ? 'Assinatura cancelada. Os benefícios do plano seguem até '.$ate->format('d/m/Y').'.'
+                : 'Assinatura cancelada.',
+        ]);
     }
 
     private function checkoutAsaas(Request $request): JsonResponse

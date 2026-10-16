@@ -314,6 +314,9 @@ Schedule::command('rpa:pesquisa-previa-despachar')->everyMinute()->withoutOverla
 // Concessões administrativas: o entitlement já respeita o instante exato de término.
 Schedule::command('assinatura:expirar-personalizados')->everyMinute()->withoutOverlapping();
 
+// Cancelada pelo cliente: o plano vale até o fim do período pago (Termos de Uso, 2026-10-16).
+Schedule::command('assinatura:encerrar-canceladas')->everyFiveMinutes()->withoutOverlapping();
+
 // Sonda da fila `api` (§9.5 do padrão da API, 2026-10-14). Com worker próprio, o modo de falha da
 // API é parar em silêncio: o cliente faz polling num protocolo que ninguém processa. Avisa admin por
 // e-mail + Telegram quando um job passa de `api.sonda.idade_maxima_minutos` esperando; 1 aviso/hora.

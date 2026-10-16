@@ -30,19 +30,23 @@ class CancelarAssinaturaAsaas
             throw new RuntimeException('Nenhuma assinatura ativa para cancelar.');
         }
 
-        // Removida lá, o Asaas apaga as cobranças pendentes: nada mais é cobrado.
+        // Removida lá, o Asaas apaga as cobranças pendentes: nada mais é cobrado. O plano segue até
+        // o fim do período já pago.
         $this->client->removerAssinatura($sub->asaas_subscription_id);
-        $sub->update(['status' => AccountSubscription::STATUS_CANCELADA]);
+        $sub->cancelarNoFimDoPeriodo();
 
         return $sub->fresh();
     }
 
-    /** Webhook `SUBSCRIPTION_DELETED`/`SUBSCRIPTION_INACTIVATED`: idempotente. */
+    /**
+     * Webhook `SUBSCRIPTION_DELETED`/`SUBSCRIPTION_INACTIVATED`: idempotente. O cancelamento pela
+     * tela também dispara este evento: com o fim do período agendado, quem encerra é o agendamento.
+     */
     public function registrarEncerramento(string $asaasSubscriptionId): ?AccountSubscription
     {
         $sub = AccountSubscription::where('asaas_subscription_id', $asaasSubscriptionId)->first();
 
-        if ($sub !== null && $sub->status !== AccountSubscription::STATUS_CANCELADA) {
+        if ($sub !== null && $sub->status !== AccountSubscription::STATUS_CANCELADA && ! $sub->cancelamentoAgendado()) {
             $sub->update(['status' => AccountSubscription::STATUS_CANCELADA]);
         }
 

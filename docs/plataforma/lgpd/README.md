@@ -180,7 +180,9 @@ Total Fase 1: 9 testes verdes (52 assertions).
 
 ## Log de progresso
 
+- 2026-10-16 — **Termos v1.2** (vigente 16/10, re-aceite de todos): empresa responsável, preços com aviso de 30 dias, planos e assinaturas, saldo pré-pago, recarga automática, cancelamento no fim do período pago, arrependimento de 7 dias, nota fiscal e foro. Motivo imediato: análise da tokenização no Asaas. A versão entrou no config em cache trocando só as chaves `legal.*` em `app-1` (outras sessões tinham config pela metade); o próximo `config:cache` lê a mesma fonte. Interstitial e textos conferidos claro/escuro, 1280/390.
+
 - 2026-10-05 — Situação com badges por estado e orientação de reaceite na tela; card compacto com botão Exportar meus dados e modal JSON/PDF/CSV com cores por formato e descrições sem truncamento.
 
 - 2026-10-04 — Banner redesenhado como painel claro e compacto, com botões de escolha explícitos e texto alinhado ao tracking de análise e publicidade; documentação corrigida conforme o código vigente.
-- **Foro de Dourados/MS** (sede da F. DEVECCHI DAIGE E CIA LTDA) — não usar foro do consumidor para B2B.
+- **Foro de Dourados/MS, ressalvado o do consumidor** (Termos v1.2, decisão do dono em 2026-10-16; antes era sem ressalva). Empresa nos Termos: F. D. D. Serviços Ltda., CNPJ `Marca::cnpj()` (o e-CNPJ e o Asaas mostram `F D D SERVICOS LTDA`).

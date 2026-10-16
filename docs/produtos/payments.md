@@ -187,6 +187,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-16 — **Cancelar a assinatura vale até o fim do período pago** (Termos v1.2): a cobrança sai do gateway na hora, a conta segue `ativa` até `cancela_em` (= `renova_em`) e `assinatura:encerrar-canceladas` (a cada 5 min) encerra. Sem período pela frente (pendente, sem data), encerra na hora. Webhook de cancelado (Asaas/MP) respeita o agendamento; reassinar limpa. `CancelamentoFimDoPeriodoTest` (11).
 - 2026-10-16 — Recarga automática no Asaas **implementada e desligada** (`comercial_parametros.gateway_recarga`): 1ª recarga paga no cartão na fatura liga a recarga com o `creditCardToken`; as seguintes cobram pelo token sem CVV, recusa pausa e avisa. Sandbox (pela API): token devolvido na avulsa e cobrança pelo token `CONFIRMED` em ~1,4 s; a página da fatura não paga por robô (reCAPTCHA v2), fica para a prova paga. Liga após a liberação do gerente. [ponto de retomada](../provedores/asaas/recarga-automatica.md)
 - 2026-10-16 — **1ª cobrança real da recarga automática RECUSADA pelo MP**: `security_code_id can't be null` (pagamento #15, R$ 2, conta do dono). A conta MP não tem cobrança de cartão salvo sem CVV; a recarga por saldo NÃO funciona no MP até isso ser liberado ou ir para a tokenização do Asaas. Bug corrigido junto: recusa na criação do pagamento (sem webhook a caminho) deixava `cobranca_em_andamento` preso para sempre — agora `ProcessarAutoTopUpJob` pausa (`inadimplente`), solta a trava, loga e avisa o cliente. Workers reciclados.
 

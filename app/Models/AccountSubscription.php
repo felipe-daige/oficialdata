@@ -20,7 +20,7 @@ class AccountSubscription extends Model
 
     protected $fillable = [
         'user_id', 'subscription_plan_id', 'status', 'ciclo', 'iniciada_em', 'saldo_mensal_contratado',
-        'renova_em', 'creditos_inclusos_saldo', 'limite_consumo_automatico', 'assentos_extras',
+        'renova_em', 'cancela_em', 'creditos_inclusos_saldo', 'limite_consumo_automatico', 'assentos_extras',
         'espaco_extra_pacotes', 'oabs_extras', 'mp_preapproval_id', 'asaas_subscription_id', 'proximo_grant_em', 'ultimo_grant_em',
         'proration_pendente', 'acordo_personalizado',
     ];
@@ -29,6 +29,7 @@ class AccountSubscription extends Model
         'saldo_mensal_contratado' => 'float',
         'iniciada_em' => 'datetime',
         'renova_em' => 'datetime',
+        'cancela_em' => 'datetime',
         'creditos_inclusos_saldo' => 'float',
         'limite_consumo_automatico' => 'float',
         'assentos_extras' => 'integer',
@@ -40,7 +41,6 @@ class AccountSubscription extends Model
         'acordo_personalizado' => 'array',
     ];
 
-    /** A concessão administrativa vale no intervalo [início, fim). */
     /**
      * Saldo mensal que ESTA assinatura tem direito a receber, em R$.
      *
@@ -85,9 +85,49 @@ class AccountSubscription extends Model
         return max(0.0, min(1.0, $restante / $total));
     }
 
+    protected static function booted(): void
+    {
+        // Assinar de novo (outra assinatura no gateway, outro plano) desfaz o cancelamento agendado:
+        // a cobrança voltou a existir. Mora aqui para valer em todo escritor (checkout, webhook, admin).
+        static::saving(function (self $sub) {
+            if ($sub->exists && $sub->cancela_em !== null && ! $sub->isDirty('cancela_em')
+                && $sub->isDirty(['subscription_plan_id', 'asaas_subscription_id', 'mp_preapproval_id'])) {
+                $sub->cancela_em = null;
+            }
+        });
+    }
+
+    /**
+     * Cancelamento pelo cliente (Termos de Uso, 2026-10-16): com período pago pela frente (`ativa` e
+     * `renova_em` no futuro) os benefícios seguem até lá e `assinatura:encerrar-canceladas` encerra;
+     * sem ele (pendente de pagamento, sem data), encerra agora. A cobrança recorrente sai do gateway
+     * antes, em quem chama.
+     */
+    public function cancelarNoFimDoPeriodo(): void
+    {
+        if ($this->status === self::STATUS_ATIVA && $this->renova_em?->isFuture()) {
+            $this->update(['cancela_em' => $this->renova_em]);
+
+            return;
+        }
+
+        $this->update(['status' => self::STATUS_CANCELADA, 'cancela_em' => null]);
+    }
+
+    /** Cancelada pelo cliente, ainda dentro do período pago. */
+    public function cancelamentoAgendado(): bool
+    {
+        return $this->status === self::STATUS_ATIVA && $this->cancela_em?->isFuture() === true;
+    }
+
+    /** A concessão administrativa vale no intervalo [início, fim). */
     public function vigente(): bool
     {
         if ($this->status !== self::STATUS_ATIVA) {
+            return false;
+        }
+
+        if ($this->cancela_em !== null && ! $this->cancela_em->isFuture()) {
             return false;
         }
 

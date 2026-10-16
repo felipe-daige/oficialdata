@@ -23,6 +23,8 @@ class AssinaturaConcederSaldo extends Command
             ->where('status', AccountSubscription::STATUS_ATIVA)
             ->whereNotNull('proximo_grant_em')
             ->where('proximo_grant_em', '<=', now())
+            // Cancelada pelo cliente: só a cota de períodos que começam antes do fim do pago.
+            ->where(fn ($q) => $q->whereNull('cancela_em')->orWhereColumn('cancela_em', '>', 'proximo_grant_em'))
             ->get();
 
         foreach ($assinaturas as $sub) {

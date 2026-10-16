@@ -22,11 +22,11 @@ return [
     // registro da trilha de consentimento. Texto mudou => versão sobe, e todo titular
     // re-aceita no próximo full-load. Para adiar o gate em produção sem mexer no código,
     // basta LEGAL_TERMS_VERSION=1.0 / LEGAL_PRIVACY_VERSION=1.0 no .env.
-    'terms_version' => env('LEGAL_TERMS_VERSION', '1.1'),
+    'terms_version' => env('LEGAL_TERMS_VERSION', '1.2'),
 
     'privacy_version' => env('LEGAL_PRIVACY_VERSION', '1.1'),
 
-    'terms_vigente_desde' => env('LEGAL_TERMS_VIGENTE_DESDE', '2026-08-08'),
+    'terms_vigente_desde' => env('LEGAL_TERMS_VIGENTE_DESDE', '2026-10-16'),
 
     'privacy_vigente_desde' => env('LEGAL_PRIVACY_VIGENTE_DESDE', '2026-08-08'),
 
@@ -37,14 +37,17 @@ return [
     |
     | Aparece no interstitial de re-aceite. Sem isto, "atualizamos os termos" é
     | um pedido de assinatura em branco: o titular não tem como saber o que está
-    | aceitando sem reler as 8 cláusulas inteiras. Ao subir a versão, TROCAR
+    | aceitando sem reler todas as cláusulas. Ao subir a versão, TROCAR
     | estes itens — lista velha ao lado de texto novo é pior que lista nenhuma.
     | Lista vazia esconde o bloco.
     |
     */
 
     'terms_novidades' => [
-        'Item 8 (Atualizações): quando o texto muda, o novo aceite passa a ser pedido dentro da plataforma, não por e-mail.',
+        'Novos itens 5 a 10: planos e assinaturas, saldo pré-pago, recarga automática, cancelamento, reembolso e arrependimento (7 dias) e nota fiscal.',
+        'Item 4 (Preços): mudança de preço só com aviso por e-mail 30 dias antes, a partir do ciclo seguinte; período pago e valor de recarga nunca mudam.',
+        'Item 8 (Cancelamento): os benefícios do plano seguem até o fim do período já pago.',
+        'Item 1 (Aceite) identifica a empresa responsável, e o novo item 15 trata de lei e foro.',
     ],
 
     'privacy_novidades' => [

@@ -38,7 +38,8 @@ O token "substitui `creditCard` + `creditCardHolderInfo` nas operações que sup
 - Token de outro customer ou inexistente → `400 invalid_creditCard` "CreditCardToken … não encontrado".
 - **Asaas confirmou (suporte de integrações, 2026-10-16):** "com a tokenização habilitada, o sistema
   retorna o `creditCardToken` nessa consulta" — a cobrança paga pela fatura, no `GET /v3/payments/{id}`.
-  Pedido de habilitação em análise (prazo de até 4 dias úteis depois das respostas: motivo, modelo de
+  Os Termos v1.2 (16/10) cobrem a recarga (item 7), o cancelamento e o reembolso — é o "contrato" que o
+  Asaas pediu. Pedido de habilitação em análise (prazo de até 4 dias úteis depois das respostas: motivo, modelo de
   negócio, nota/contrato, site).
 - 🔴 **Não provado por nós: pagar pela PÁGINA da fatura devolve o token.** Por robô a página não paga: o
   reCAPTCHA Enterprise dá nota baixa, o servidor responde `recaptchaV2Enabled: true` + "erro

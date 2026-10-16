@@ -8,8 +8,8 @@ use App\Services\MercadoPago\MercadoPagoClient;
 use RuntimeException;
 
 /**
- * Cancela a assinatura ativa do usuário: PUT status=cancelled no preapproval do MP
- * e marca a linha como cancelada. NÃO apaga saldo/dados (guardrail de downgrade).
+ * Cancela a assinatura ativa do usuário: PUT status=cancelled no preapproval do MP; o plano segue até
+ * o fim do período pago ({@see AccountSubscription::cancelarNoFimDoPeriodo()}). NÃO apaga saldo/dados.
  * O webhook de preapproval cancelled confirma de forma idempotente.
  */
 class CancelarAssinaturaMercadoPago
@@ -27,7 +27,7 @@ class CancelarAssinaturaMercadoPago
         }
 
         $this->client->cancelarPreapproval($sub->mp_preapproval_id);
-        $sub->update(['status' => AccountSubscription::STATUS_CANCELADA]);
+        $sub->cancelarNoFimDoPeriodo(); // o plano segue até o fim do período já pago
 
         return $sub->fresh();
     }

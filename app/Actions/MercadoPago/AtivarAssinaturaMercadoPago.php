@@ -56,7 +56,10 @@ class AtivarAssinaturaMercadoPago
                     $this->conceder->conceder($sub, primeiraComoCompra: true);
                 }
             } elseif (in_array($status, ['cancelled', 'finished'], true)) {
-                $sub->update(['status' => AccountSubscription::STATUS_CANCELADA]);
+                // Cancelada pela tela dentro do período pago: quem encerra é o agendamento.
+                if (! $sub->cancelamentoAgendado()) {
+                    $sub->update(['status' => AccountSubscription::STATUS_CANCELADA]);
+                }
             } elseif ($status === 'paused') {
                 $sub->update(['status' => AccountSubscription::STATUS_INADIMPLENTE]);
             }

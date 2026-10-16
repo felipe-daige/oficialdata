@@ -35,6 +35,8 @@
 </style>
 @php
     $temAssinaturaAtiva = $assinaturaAtual && in_array($assinaturaAtual->status, ['ativa', 'inadimplente']);
+    // Cancelada pelo cliente, ainda no período pago: o plano vale até `cancela_em` (Termos de Uso).
+    $cancelamentoAgendado = $temAssinaturaAtiva && $assinaturaAtual->cancelamentoAgendado();
 
     // Cor de AÇÃO do DS (docs/plataforma/design-system/README.md): navy da marca.
     $corAcao = '#1e4679';
@@ -82,7 +84,7 @@
             <div class="min-w-0">
                 <p class="text-base font-semibold text-gray-900" data-planos-status>
                     @if($temAssinaturaAtiva)
-                        Você está no {{ $acordo['rotulo'] ?? $assinaturaAtual->plan->nome ?? 'plano atual' }}@if($assinaturaAtual->renova_em) · renova em {{ $assinaturaAtual->renova_em->format('d/m/Y') }}@endif
+                        Você está no {{ $acordo['rotulo'] ?? $assinaturaAtual->plan->nome ?? 'plano atual' }}@if($cancelamentoAgendado) · cancelada · benefícios até {{ $assinaturaAtual->cancela_em->format('d/m/Y') }}@elseif($assinaturaAtual->renova_em) · renova em {{ $assinaturaAtual->renova_em->format('d/m/Y') }}@endif
                         @if($assinaturaAtual->status === 'inadimplente')
                             <span class="ml-1 whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: #b91c1c">Pagamento pendente</span>
                         @endif
@@ -113,7 +115,7 @@
                         <span data-ciclo-opcao="anual" class="block px-3 py-1.5 rounded text-sm font-semibold transition-colors whitespace-nowrap">Anual</span>
                     </label>
                 </div>
-                @if($temAssinaturaAtiva)
+                @if($temAssinaturaAtiva && ! $cancelamentoAgendado)
                     {{-- Reusa o modal de cancelamento (assinatura.js escuta este id). --}}
                     <button type="button" id="assinatura-cancelar" class="text-sm font-semibold text-gray-700 underline hover:text-gray-900">Gerenciar assinatura</button>
                 @endif
@@ -303,26 +305,27 @@
                         subtitulo="Plano {{ $assinaturaAtual->plan->nome ?? 'atual' }} · ciclo {{ $assinaturaAtual->ciclo }}"
                         :fundo="false" fechar-id="assinatura-cancel-fechar" :esc-externo="true">
             <div class="space-y-3">
+                {{-- Mesma regra de AccountSubscription::cancelarNoFimDoPeriodo(): ativa com renovação
+                     futura vale até ela; pendente ou sem data, encerra na hora. --}}
                 <div class="rounded p-3" style="background-color: var(--ui-tint-amber-bg); border: 1px solid var(--ui-tint-amber-border)">
-                    <p class="text-sm font-semibold text-gray-900">Você mantém o saldo já concedido até o fim do ciclo.</p>
-                    <p class="text-sm text-gray-600 mt-1">O cancelamento interrompe novas cobranças e novas liberações automáticas de saldo do plano.</p>
+                    @if($assinaturaAtual->status === 'ativa' && $assinaturaAtual->renova_em?->isFuture())
+                        <p class="text-sm font-semibold text-gray-900">O plano segue até {{ $assinaturaAtual->renova_em->format('d/m/Y') }}.</p>
+                        <p class="text-sm text-gray-600 mt-1">O cancelamento interrompe as próximas cobranças. Até essa data você usa tudo o que o plano inclui; depois, a conta passa para o Gratuito.</p>
+                    @else
+                        <p class="text-sm font-semibold text-gray-900">O cancelamento vale na hora.</p>
+                        <p class="text-sm text-gray-600 mt-1">Não há período pago pela frente: a conta passa para o Gratuito e nada mais é cobrado.</p>
+                    @endif
                 </div>
 
                 <div class="space-y-2 text-sm text-gray-700">
                     <div class="flex items-start gap-2">
                         <span class="mt-1 h-1.5 w-1.5 rounded-full shrink-0" style="background-color: #047857"></span>
-                        <span>Seus dados, relatórios e histórico permanecem na conta.</span>
+                        <span>Seus dados, relatórios, histórico e o saldo comprado permanecem na conta.</span>
                     </div>
                     <div class="flex items-start gap-2">
                         <span class="mt-1 h-1.5 w-1.5 rounded-full shrink-0" style="background-color: #047857"></span>
                         <span>Você pode assinar outro plano depois, se precisar.</span>
                     </div>
-                    @if($assinaturaAtual->renova_em)
-                        <div class="flex items-start gap-2">
-                            <span class="mt-1 h-1.5 w-1.5 rounded-full shrink-0" style="background-color: #b45309"></span>
-                            <span>Próxima cobrança prevista: {{ $assinaturaAtual->renova_em->format('d/m/Y') }}.</span>
-                        </div>
-                    @endif
                 </div>
 
                 <p id="assinatura-cancel-erro" class="hidden text-sm rounded px-3 py-2" style="color: var(--ui-tint-red-text); background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border)"></p>

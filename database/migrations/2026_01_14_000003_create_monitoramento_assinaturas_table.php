@@ -58,6 +58,9 @@ return new class extends Migration
                 $table->string('ciclo')->default('mensal');  // mensal, anual
                 $table->timestamp('iniciada_em')->nullable();
                 $table->timestamp('renova_em')->nullable();
+                // Cancelamento pelo cliente (2026-10-16): os benefícios seguem até o fim do período
+                // pago. A assinatura fica `ativa` até aqui, e `assinatura:encerrar-canceladas` encerra.
+                $table->timestamp('cancela_em')->nullable();
                 $table->decimal('creditos_inclusos_saldo', 12, 2)->default(0);
                 // Saldo mensal COMO CONTRATADO nesta assinatura (2026-09-15). Reduzir o saldo do
                 // plano no meio do contrato é downgrade unilateral — o cliente assinou vendo um
@@ -130,6 +133,14 @@ return new class extends Migration
             && ! Schema::hasColumn('account_subscriptions', 'asaas_subscription_id')) {
             Schema::table('account_subscriptions', function (Blueprint $table) {
                 $table->string('asaas_subscription_id')->nullable()->unique()->after('mp_preapproval_id');
+            });
+        }
+
+        // Cancelamento no fim do período (idempotente, 2026-10-16; em prod foi ALTER manual).
+        if (Schema::hasTable('account_subscriptions')
+            && ! Schema::hasColumn('account_subscriptions', 'cancela_em')) {
+            Schema::table('account_subscriptions', function (Blueprint $table) {
+                $table->timestamp('cancela_em')->nullable()->after('renova_em');
             });
         }
 
