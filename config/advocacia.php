@@ -2287,21 +2287,6 @@ return [
         // rodando e processo já monitorado não fica órfão (ver `TribunalRouter::vendavel()`, que
         // barra a VENDA e não a varredura). TJMG, TJMA, TJPE e TRF1 só têm o PJe e saem inteiros;
         // o TRF6 passa ao eproc, que já estava à venda e NÃO entrou nesta decisão.
-        /*
-         * 🔴 TRT23 (Mato Grosso), 2026-09-14 — a origem pôs um muro anti-robô NOVO na frente da API.
-         *
-         * `pje.trt23.jus.br/pje-consulta-api/api/processos/dadosbasicos/{numero}` passou a devolver
-         * `200` de 7,5 KB em HTML — *"Making sure you're not a bot!"*, desafio de prova de trabalho
-         * do Anubis — no lugar do JSON. Medido em 4 processos reais do DJEN, direto E pelo proxy
-         * residencial: 8 de 8 falharam. No mesmo minuto, os outros 21 TRTs responderam JSON.
-         *
-         * Vendia monitoramento do Mato Grosso que nunca consultaria nada — o breaker não pegava
-         * porque a família não tinha tráfego. Os dois graus saem juntos: é o mesmo host. Seguem
-         * `pronta()` de propósito (processo já monitorado não fica órfão, e o kit de conferência
-         * continua rodando). Voltam quando alguém resolver o Anubis na porta, ou a origem tirá-lo.
-         */
-        'trt23_pje_consulta_api_primeiro_grau',
-        'trt23_pje_consulta_api_segundo_grau',
         // ⛔ As cinco do PJe saíram do PROJETO em 2026-09-14 — classe apagada não precisa de
         // manutenção comercial, e chave morta aqui é lista que envelhece sozinha.
         /*
