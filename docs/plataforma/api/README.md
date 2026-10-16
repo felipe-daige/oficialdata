@@ -9,6 +9,8 @@ tags: [api, integracao, catalogo, produto, indice]
 
 ## Liberação do Nelson — 16/10/2026
 
+- [x] Revisão de uso: dispensa do histórico de primeiro depósito somente nas duas fontes da conta 88, com auditoria 109 e configuração ativada na tela/filas. Nelson avisado na mensagem 716 (`delivery_ack`): aceitar os termos atualizados, gerar token com ambas as APIs e carregar saldo pré-pago para pedidos. Nenhum token/depósito foi criado pela operação. [Prova e escopo](../../provedores/onr/smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
+
 - [x] Conta 88, usuário 630, liberada pelo serviço administrativo canônico em 16/10/2026 14:47:46 BRT, auditoria 108. `AcessoApi::bloqueio()` retorna `null`. Escopos `consultas:pesquisa-previa-bens` e `consultas:visualizacao-matricula` disponíveis para emissão em `/app/apis/tokens`; nenhum token criado nesta operação.
 - [x] PDF sintético da Pesquisa Prévia redesenhado para próximas gerações, tanto tela quanto API; originais arquivados preservados. [Contrato e prova](../../provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026).
 

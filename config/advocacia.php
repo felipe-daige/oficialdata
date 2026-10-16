@@ -2235,6 +2235,12 @@ return [
     // conta e o dado é sensível.
     'fontes_exigem_deposito' => ['protestos', 'protestos_resumo', 'credito_score_pf', 'credito_score_pj', 'cadastro_quod', 'renda_presumida', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
 
+    // Dispensa operacional explícita por conta e fonte; não concede saldo nem muda preços.
+    // Nelson (conta 88): autorizado em 16/10/2026 para iniciar a integração sem mensalidade.
+    'fontes_dispensa_deposito_por_conta' => [
+        88 => ['pesquisa_previa_bens', 'registradores_matricula'],
+    ],
+
     /*
      * Fontes FORA DE VENDA por decisão NOSSA — manutenção comercial.
      *

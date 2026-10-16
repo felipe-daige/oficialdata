@@ -7,6 +7,8 @@ tags: [whatsapp, evolution, chat, comercial, suporte]
 
 ## Atualização vigente — 09/10/2026
 
+- [x] 16/10/2026 — Envio manual autorizado ao Nelson (user630/conta88/conversa44) por `WhatsappController::enviar`, ator1: liberação da Pesquisa Prévia CPF/CNPJ e Visualização, passos de termos/token/saldo e melhoria do PDF. Mensagem716 com `delivery_ack`, sem reenvio ou anexo com dados de terceiros. Trava de primeiro depósito dispensada só nessas duas fontes, auditoria109. [Escopo e recibo](../provedores/onr/smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
+
 - [x] 10/10/2026 — Envio manual explicitamente autorizado do PDF comercial/API a Marvin (conta79, user620, conversa33) via `AvisoWhatsappService` e `EvolutionWhatsappService`, com mensagem separada sobre token/primeiro uso/60req-min. Dois IDs confirmados333/334 e `delivery_ack`, sem reenvio. Recibo privado `assets-privados/comercial/propostas/Marvin-WhatsApp-envio-2026-10-10.json`; cópias temporárias no container removidas após envio.
 
 - [x] Pedidos de trial disparam `AvisarPedidoTrialAdminJob` após commit para 5567999844366. Mensagem administrativa de novo pedido com link à fila; somente após ID confirmado grava`_aviso_admin_em`. Job único, três tentativas com backoff; usuário/deleção ou confirmação existente não reenviam. Sem mensagem automática ao solicitante e sem teste real nesta entrega.

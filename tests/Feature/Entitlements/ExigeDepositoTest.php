@@ -32,6 +32,7 @@ beforeEach(function () {
         'advocacia.fontes_publicas_liberadas' => ['protestos'],
         'advocacia.fontes_em_manutencao' => [],
         'advocacia.fontes_exigem_deposito' => ['protestos', 'pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'],
+        'advocacia.fontes_dispensa_deposito_por_conta' => [],
     ]);
     $this->user = User::factory()->create([
         'trial_used' => true,
@@ -122,6 +123,47 @@ it('o depósito do dono libera o membro da conta', function () {
 
 it('não toca fonte fora da lista', function () {
     expect(ExigeDeposito::bloqueada('cadastro', $this->user->id))->toBeFalse();
+});
+
+it('dispensa somente as fontes da conta autorizada, sem depósito ou mudança comercial', function () {
+    $outra = User::factory()->create();
+    app(\App\Services\Accounts\AccountService::class)->ensureForOwner($outra);
+    $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($this->user)->account;
+    config(['advocacia.fontes_dispensa_deposito_por_conta' => [
+        $conta->id => ['pesquisa_previa_bens', 'registradores_matricula'],
+    ]]);
+
+    foreach (['pesquisa_previa_bens', 'registradores_matricula'] as $chave) {
+        expect(ExigeDeposito::bloqueada($chave, $this->user->id))->toBeFalse()
+            ->and(ExigeDeposito::bloqueada($chave, $outra->id))->toBeTrue();
+    }
+    expect(ExigeDeposito::bloqueada('registradores_certidao', $this->user->id))->toBeTrue()
+        ->and(ExigeDeposito::bloqueada('protestos', $this->user->id))->toBeTrue()
+        ->and($this->user->fresh()->credits)->toBe(20.0)
+        ->and($this->user->subscription)->toBeNull()
+        ->and(SaldoTransacao::where('user_id', $this->user->id)->exists())->toBeFalse();
+
+    config(['advocacia.fontes_dispensa_deposito_por_conta' => []]);
+    expect(ExigeDeposito::bloqueada('pesquisa_previa_bens', $this->user->id))->toBeTrue();
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+});
+
+it('membros herdam a dispensa da conta do dono', function () {
+    $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($this->user)->account;
+    $membro = User::factory()->create();
+    \App\Models\AccountMember::create([
+        'account_id' => $conta->id, 'user_id' => $membro->id, 'papel' => 'operador',
+    ]);
+    config(['advocacia.fontes_dispensa_deposito_por_conta' => [$conta->id => ['pesquisa_previa_bens']]]);
+    expect(ExigeDeposito::bloqueada('pesquisa_previa_bens', $membro->id))->toBeFalse()
+        ->and(ExigeDeposito::bloqueada('registradores_matricula', $membro->id))->toBeTrue();
+});
+
+it('a dispensa operacional de Nelson é restrita à conta e às duas fontes autorizadas', function () {
+    $config = require config_path('advocacia.php');
+    expect($config['fontes_dispensa_deposito_por_conta'] ?? null)
+        ->toBe([88 => ['pesquisa_previa_bens', 'registradores_matricula']]);
 });
 
 it('a lista de produção mora no nível raiz de config/advocacia.php', function () {

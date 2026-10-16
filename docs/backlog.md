@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — [Nelson: liberação e aviso](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): dispensa de primeiro depósito só para Pesquisa Prévia/Visualização da conta 88, auditoria 109; mensagem 716 entregue com instruções de termos/token/saldo, sem conceder saldo ou fazer consulta paga.
+
 - [x] 2026-10-16 — [Pesquisa Prévia: rodapé do PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md#pesquisa-prévia-de-imóveis--16102026): régua navy/dourada, marca/site, código do documento e paginação em colunas; nova prévia de duas páginas, sem consulta paga ou envio ao cliente.
 
 - [x] 2026-10-16 — [Pesquisa Prévia: cabeçalho do PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md#pesquisa-prévia-de-imóveis--16102026): marca/título/protocolo alinhados em cabeçalho próprio, prévia de duas páginas e quatro testes aprovados; sem mudança no corpo ou envio ao cliente.

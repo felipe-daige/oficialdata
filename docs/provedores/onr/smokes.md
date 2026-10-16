@@ -642,3 +642,34 @@ Downloads continuam no disco privado `local`, via endpoint autenticado; S3 não 
 fluxo. Amostra de revisão em `assets-privados/nelson-api-pesquisa-previa-20261016/`, apresentada
 ao usuário antes de mensagem ao cliente. PDF claro independente do tema; nenhuma tela web
 alterada. Custo externo desta tarefa: **R$ 0,00**. Nenhuma mensagem enviada ao Nelson.
+
+## 2026-10-16 — Nelson: dispensa do primeiro depósito e aviso
+
+Autorização explícita do usuário: avisar Nelson que está liberado e retirar travas de acesso.
+Conta 88, dono 630, conversa 44 conferidos antes de qualquer envio. API já liberada (auditoria
+108), mas `ExigeDeposito` ainda bloqueava Pesquisa Prévia e Visualização: Gratuito, sem compra
+confirmada. Criada dispensa operacional por conta/fonte em
+`advocacia.fontes_dispensa_deposito_por_conta[88]`, só `pesquisa_previa_bens` e
+`registradores_matricula`. Membros herdam a dispensa; outras contas/fontes e negativa expressa
+de Cenprot no acordo permanecem. Auditoria administrativa 109 pelo serviço canônico de registro.
+
+Ativação restrita à entrada 88 no cache de configuração de app, scheduler, três workers e
+worker-api, sem reconstruir as demais configurações em edição. `queue:restart` solicita saída
+após o trabalho atual; quatro workers conferidos `running`, sem reiniciar robô ou interromper
+pedido pago. Releitura nova confirma API sem bloqueio e duas fontes selecionáveis. Inteiro teor
+continua sujeito ao primeiro depósito; plano/saldo/preço não mudaram. Saldo R$ 0, zero tokens;
+aceite dos termos atualizado ainda cabe ao próprio Nelson. E-mail não verificado não é gate
+dessas rotas; usuário não está suspenso nem com troca de senha inicial pendente.
+
+Validação: 21 testes do gate e 3 de acesso API aprovados, incluindo conta/fonte, revogação,
+herança e ausência de alteração comercial; Pint aprovado. Suíte ampliada: 36 aprovados e duas
+falhas de preços em `AcordoComercialTest` (FGTS R$ 0,40 × R$ 1 esperado; cotação de matrícula
+R$ 23,86 × R$ 23,56). Ambas reproduzidas em cópia temporária do teste usando a classe anterior
+de `ExigeDeposito` obtida de HEAD, sem reverter a working tree; temporário removido. Portanto,
+não nasceram da dispensa e não foram alteradas nesta tarefa. Nenhuma consulta paga de prova.
+
+`WhatsappController::enviar` enviou uma mensagem de texto, ator1, ID716, às 18:17:13 UTC;
+`delivery_ack`/`entregue_em=18:17:16 UTC`. Explica duas APIs/tela, link para emitir token,
+aceite dos termos, saldo pré-pago sem mensalidade e novo PDF. Sem token emitido, crédito
+concedido, aceite feito pelo cliente, anexo com dados de terceiros ou reenvio. Recibo privado:
+`assets-privados/nelson-api-pesquisa-previa-20261016/whatsapp-liberacao-716.json`.
