@@ -8,7 +8,6 @@ use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Arquivos\ArquivoUsuarioService;
-use App\Services\Consultas\Cartorio\MatriculaCopiaLeitura;
 use App\Services\Consultas\ComprovanteArquivador;
 use App\Support\Api\EscoposApi;
 use App\Support\Api\RespostaApi;
@@ -79,12 +78,6 @@ class ConsultaDocumentoController extends Controller
             ], $request);
         }
 
-        $request->validate([MatriculaCopiaLeitura::PARAMETRO => ['sometimes', 'in:0,1,true,false']]);
-        $copiaLeitura = $request->boolean(MatriculaCopiaLeitura::PARAMETRO);
-        if ($copiaLeitura && ! MatriculaCopiaLeitura::aceitaFonte($chaveFonte)) {
-            return RespostaApi::erroTransporte(422, 'Opção disponível somente para visualização de matrícula.', [], $request);
-        }
-
         $resultado = ConsultaResultado::where('consulta_lote_id', $lote->id)->first();
         // Vendida primeiro (entrega final da etapa 2), depois a do caminho próprio, que guarda o
         // aviso de emissão da etapa 1 — ver {@see \App\Support\Api\ChavesDaFonte}.
@@ -123,7 +116,6 @@ class ConsultaDocumentoController extends Controller
                     'numero_pedido' => (string) data_get($bloco, 'identificadores.numero_pedido', ''),
                     'previsao_entrega_em' => (string) ($bloco['previsao_entrega_em'] ?? ''),
                     'consultar_em' => '/'.config('api.versao', 'v1').'/consultas/'.$lote->id,
-                    'intervalo_consulta_segundos' => $this->catalogo->porSlug($slug)?->limites()['intervalo_consulta_segundos'] ?? 30,
                 ], fn ($valor) => $valor !== ''),
                 ],
                 // O saldo caiu na aceitação da consulta. Baixar o documento nunca cobra, mas o
@@ -149,18 +141,6 @@ class ConsultaDocumentoController extends Controller
             $extensao = pathinfo($path, PATHINFO_EXTENSION) ?: 'pdf';
             $nome = ComprovanteArquivador::rotuloDePath($path) ?? "documento-{$slug}-{$lote->id}";
 
-            if ($copiaLeitura) {
-                $copia = app(MatriculaCopiaLeitura::class)->gerar(Storage::disk('local')->path($path));
-                if ($copia === null) {
-                    return RespostaApi::erroTransporte(422, MatriculaCopiaLeitura::ERRO, [], $request);
-                }
-
-                return response()->download($copia, "{$nome}-copia-leitura.pdf", [
-                    'Content-Type' => 'application/pdf', 'Cache-Control' => 'private, no-store',
-                    'X-Documento-Versao' => 'copia-leitura', 'X-Content-Type-Options' => 'nosniff',
-                ])->deleteFileAfterSend(true);
-            }
-
             // `preview=1` devolve inline (o visualizador de PDF do iOS exige o `Range` que o
             // `previewResponse` monta); o padrão é anexo, que é o que um integrador espera.
             if ($request->boolean('preview')) {
@@ -178,10 +158,6 @@ class ConsultaDocumentoController extends Controller
         // que estourou o teto de bytes do arquivador, e é melhor que 404 nos 7 dias em que a URL
         // ainda responde.
         $origem = $bloco['comprovante'] ?? null;
-
-        if ($copiaLeitura) {
-            return RespostaApi::erroTransporte(422, 'A cópia de leitura exige o PDF original arquivado na plataforma.', [], $request);
-        }
 
         if (is_string($origem) && filter_var($origem, FILTER_VALIDATE_URL)) {
             return RespostaApi::json(200, RespostaApi::envelope(

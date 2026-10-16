@@ -28,7 +28,7 @@ abaixo tem um desses lotes por trás.
 | Dinheiro do cliente | `credit_transactions` (`consulta_lote` = débito, `consulta_refund` = estorno; `source_id` = protocolo) |
 | Dinheiro nosso | `provedor_custos` (`ridigital` = emolumento ONR; `infosimples`; captcha fora daqui) |
 | Robô do ONR | container `oficialdata-rpa-onr-1`, imagem delta `docker/rpa-onr` — **não** é bind-mount |
-| Acesso | `App\Support\AcessoApi` (plano com `api_tokens` · R$ 500 depositados · piloto em `api.piloto_contas`) **e** liberação manual (`accounts.api_liberada_em`, botão em `/app/admin/usuarios/{id}`) |
+| Acesso | `App\Support\AcessoApi`: **só a liberação manual** (`accounts.api_liberada_em`, botão em `/app/admin/usuarios/{id}`), com ou sem plano, desde 2026-10-16. Plano/depósito/piloto não abrem mais nada; o piloto só segura a taxa ONR |
 | Token | `/app/apis/tokens`, só o dono da conta; escopo por fonte `consultas:{slug}` |
 
 ## 2. Acompanhar o uso
@@ -100,7 +100,7 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 | "O cartório recusou: …" | Recusa do ONR provada sem ato (formulário de volta + saldo intacto) | Motivo é real (matrícula inexistente, município etc.) |
 | Polling eterno em `202` | Fila `api` parada ou cartório lento | `docker top oficialdata-worker-api-1`; `api:sonda-fila`; matrícula leva ~3 min |
 | `402` | Saldo do cliente | Recarga; nada foi cobrado |
-| `429` | 60 req/min por token, 120 por conta, 5 em andamento por conta, 15 no total | Respeitar `Retry-After`; seguir `intervalo_consulta_segundos` do último 202 (ONR: 10 s) |
+| `429` | 60 req/min por token, 120 por conta, 5 em andamento por conta, 15 no total | Respeitar `Retry-After`; polling de 30 s basta |
 
 ## 4. Dinheiro — as invariantes da conciliação
 
@@ -108,9 +108,10 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
   `consulta_refund` no fechamento. Preço publicado no acompanhamento é o LÍQUIDO do ledger.
 - **Cliente pagou = emolumento + taxa da conta** (José ao custo: R$ 25,52 debitados = R$ 25,52 no
   `provedor_custos`). Divergência entre os dois é bug — investigar antes de qualquer outra coisa.
-- **Toda chamada paga a operação UMA vez** (2026-10-16): ou gasta 1 da cota (cartório na cota = só
-  emolumento), ou paga o piso `api.preco_consulta` = **R$ 0,30** — preço das fontes de tabela (CNDT,
-  TJGO) e parte mínima nossa no cartório fora da cota/ao custo. Ver `PrecoOnr::condicao` e
+- **Toda chamada paga a operação UMA vez** (2026-10-16): ou gasta 1 da cota — de QUALQUER fonte
+  ordinária, pela API também (R$ 0; cartório na cota = só emolumento) —, ou paga o piso
+  `api.preco_consulta` = **R$ 0,30**, inclusive o Gratuito (o piso de R$ 1,00 de quem não assina não vale
+  na API; fonte sensível mantém o dele). Cartório fora da cota: emolumento + taxa 10/15/20. Ver `PrecoOnr::condicao` e
   `CatalogoFontesAvulsas::comPisoDaApi`.
 - **Pedido de cartório não se repete sozinho** (`FonteNaoIdempotente`): ambíguo nunca vira segundo ato.
 - **Órfão = emolumento sem pedido nosso.** Varredura: listagem COMPLETA do ONR (leitura grátis)
@@ -156,12 +157,11 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
 
 ## 7. Novo integrador
 
-1. Conta com plano que dá `api_tokens` (Profissional ou acima), R$ 500 depositados, ou piloto em
-   `api.piloto_contas`; e liberação manual em `/app/admin/usuarios/{id}`.
+1. Liberação manual em `/app/admin/usuarios/{id}` — basta ela (sem plano nem depósito mínimo; o saldo
+   é pré-pago). Assinante usa a cota do plano pela API; sem cota, R$ 0,30 por consulta.
 2. O DONO emite o token em `/app/apis/tokens` com o escopo da fonte (`consultas:visualizacao-matricula`).
    API nova depois: **Editar APIs** no mesmo token, sem trocar o segredo.
-3. Orientar: orçar antes (grátis); `Idempotency-Key` UUID por pedido; polling conforme
-   `intervalo_consulta_segundos` do último 202 (ONR: 10 s, inclusive em emissão) em
+3. Orientar: orçar antes (grátis); `Idempotency-Key` UUID por pedido; polling de 30 s em
    `GET /v1/consultas/{protocolo}`; HTTP 200 = terminou, `code` diz o desfecho; baixar por
    `documento_url` (não expira) e conferir `Content-Type` antes de salvar.
 4. Primeira consulta dele: acompanhar ao vivo com §3.

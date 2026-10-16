@@ -110,9 +110,9 @@ importa: trocar o pacote um dia não pode ser tratado como quebra de contrato.
 - **Escopo por fonte**, não por conta inteira: `consultas:pesquisa-previa-bens`. Cliente que integra
   uma coisa não ganha acesso às outras 87 por tabela.
 - Token pertence à CONTA, não ao usuário. Pessoa sai da empresa e a integração não pode cair.
-- **Emissão, gestão e uso exigem trial Corporativo vigente ou assinatura ativa Essencial ou superior.** A liberação manual continua obrigatória. Após
-  cancelamento/downgrade o token fica dormente e responde `403`; não é apagado, então regularizar a
-  assinatura não obriga o cliente a trocar segredo no ERP.
+- **Emissão, gestão e uso exigem só a liberação manual da conta** (desde 2026-10-16; antes era plano
+  Profissional+, R$ 500 depositados ou piloto). Cancelar a assinatura não derruba o token — o plano
+  pesa no preço (cota), não no acesso. Retirar a liberação deixa o token dormente (`403`), sem apagá-lo.
 - Revogação imediata, e a lista mostra **prefixo + últimos 4**. Desde 2026-10-15 o dono pode **ver
   e copiar o token de novo**, confirmando a senha (15 min), com a visualização na trilha da conta e
   o texto sumindo em 30 s: o banco guarda o hash (que autentica) e uma cópia **cifrada** com a
@@ -369,13 +369,11 @@ A escolha **não é de estilo**: é o marcador que a fonte declara.
 
 ```
 202 Accepted → { "protocolo": "…", "estado": "processando", "consultar_em": "/v1/consultas/{id}",
-                 "intervalo_consulta_segundos": 10, "escada_polling_s": [10, 10, 30, 60] }
+                 "intervalo_consulta_segundos": 72, "escada_polling_s": [72, 30, 60, 120] }
 ```
 
 ✅ **IMPLEMENTADO em 2026-08-28.** `POST` responde `202` com protocolo (= id do lote) e a escada de
-polling. A recomendação explícita em `limites().intervalo_consulta_segundos` tem precedência;
-sem ela, o primeiro degrau usa a latência medida da fonte. As três APIs ONR recomendam 10 s
-no aceite e no acompanhamento. `GET /v1/consultas/{protocolo}`
+polling, cujo primeiro degrau é a latência **medida** da fonte. `GET /v1/consultas/{protocolo}`
 (`ConsultaProtocoloController`) devolve `202` enquanto roda e o resultado quando fecha — **sem
 cobrar e sem falar com origem nenhuma**: polling que reexecuta é polling que cobra duas vezes.
 
@@ -398,11 +396,9 @@ de fazer polling no primeiro `200` — que é o que esta própria doc manda faze
 documento. E a certidão é a ÚNICA fonte sem rota de reconciliação (`matric/lista` não cobre
 `certid/*`): perder o pedido é perder o documento **e** ~R$ 77 de emolumento.
 
-Em 16/10/2026, por decisão do usuário, as três APIs ONR usam `intervalo_consulta_segundos = 10`
-também em `EM_EMISSAO`, tanto no acompanhamento quanto no download ainda pendente. É checagem
-do banco local, sem nova consulta à origem ou cobrança. `previsao_entrega_em` continua sendo o
-prazo do cartório e não define esse intervalo. Para fontes sem recomendação explícita, permanece
-o fallback pela previsão, com piso de 5 min e teto de 1 h.
+O `intervalo_consulta_segundos` do `EM_EMISSAO` sai da `previsao_entrega_em` que a fonte já calculou em horas
+úteis, com piso de 5 min e teto de 1 h. Os 30 s do caminho normal virariam 480 chamadas para um
+documento só.
 
 - `GET /v1/consultas/{id}` para polling, e ele é **barato**: status vem no envelope, não paginando o
   resultado inteiro ([playbook §5.1](../rpa/playbook-rpa-novo.md) — 2.564 ms viraram 800 ms).

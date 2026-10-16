@@ -74,8 +74,10 @@ beforeEach(function () {
     config()->set('consultas.providers.infosimples.token', 'token-de-teste');
 });
 
-it('a CNDT pela API debita R$ 0,30 no aceite, fora da cota', function () {
+it('a CNDT pela API debita R$ 0,30 no aceite quando a cota acabou', function () {
     [, $owner, $texto] = contaApiCndt();
+    $plano = $owner->subscription->plan;
+    $plano->update(['capabilities' => array_merge((array) $plano->capabilities, ['consultas_inclusas_mes' => 0])]);
     $antes = (float) app(SaldoService::class)->getBalance($owner);
 
     $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
@@ -138,4 +140,42 @@ it('a doc publica R$ 0,30 na CNDT', function () {
     config()->set('consultas.cndt_provider', 'rpa_cndt');
 
     expect(app(CatalogoApisProprias::class)->porSlug('cndt')->precos())->toBe(['BR' => 0.3]);
+});
+
+/*
+ * Cota pela API (Felipe, 2026-10-16): o assinante não paga a consulta enquanto tem cota — ela já
+ * pagou a operação. Acabou a cota, R$ 0,30. Sem plano, R$ 0,30 desde a primeira.
+ */
+it('assinante com cota sobrando não paga a CNDT pela API e gasta 1 da cota', function () {
+    // Robô próprio (produção): custo R$ 0, por isso a CNDT é consulta ORDINÁRIA e entra na cota.
+    // Pela InfoSimples (R$ 0,24) ela ficaria fora — `EscadaPlanos::ordinaria`.
+    config()->set('consultas.cndt_provider', 'rpa_cndt');
+    [, $owner, $texto] = contaApiCndt();
+    $antes = (float) app(SaldoService::class)->getBalance($owner);
+
+    $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
+        ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197'])
+        ->assertStatus(202)
+        ->assertJsonPath('header.price', 0.0);
+
+    expect((float) app(SaldoService::class)->getBalance($owner->fresh()))->toBe($antes)
+        ->and(App\Models\FranquiaConsumoRegistro::where('consulta_lote_id', (int) $r->json('data.0.protocolo'))->sum('unidades'))->toBe(1);
+});
+
+it('conta sem plano, liberada à mão, usa a API e paga R$ 0,30', function () {
+    $owner = User::factory()->create(['empresa' => 'Integrador sem plano']);
+    $conta = app(AccountService::class)->ensureForOwner($owner)->account;
+    liberarApiTeste($owner);
+    $conta->refresh();
+    App\Models\Cliente::create([
+        'user_id' => $owner->id, 'tipo_pessoa' => 'PJ', 'documento' => '11222333000181',
+        'nome' => 'Integrador', 'razao_social' => 'Integrador', 'is_empresa_propria' => true, 'ativo' => true,
+    ]);
+    app(SaldoService::class)->add($owner, 10, type: 'purchase', description: 'Teste');
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'ERP', ['consultas:cndt'])['texto'];
+
+    $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])
+        ->postJson('/v1/consultas/cndt', ['cpf_cnpj' => '19131243000197'])
+        ->assertStatus(202)
+        ->assertJsonPath('header.price', 0.3);
 });

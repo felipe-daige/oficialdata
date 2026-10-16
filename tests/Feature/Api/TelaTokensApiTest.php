@@ -139,16 +139,9 @@ it('recusa colaborador que não é dono, na leitura e na emissão', function () 
     expect(ApiToken::count())->toBe(0);
 });
 
-it('recusa Gratuito e trial vencido em toda gestão da API', function () {
-    $owner = User::factory()->create([
-        'trial_used' => true,
-        'trial_started_at' => now(),
-        'trial_expires_at' => now()->subDay(),
-        'trial_credits_remaining' => 20,
-    ]);
+it('recusa toda gestão da API à conta ainda não liberada à mão', function () {
+    $owner = User::factory()->create();
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
-    liberarApiTeste($owner);
-    $conta->refresh();
 
     $this->actingAs($owner)->get('/app/apis/tokens')->assertForbidden();
     $this->actingAs($owner)->post('/app/apis/tokens', [
@@ -163,26 +156,27 @@ it('recusa Gratuito e trial vencido em toda gestão da API', function () {
         ->and($conta->fresh()->webhook_url)->toBeNull();
 });
 
-it('troca o atalho de tokens por upgrade no marketplace para o Gratuito', function () {
-    $owner = User::factory()->create();
-    app(AccountService::class)->ensureForOwner($owner);
-    liberarApiTeste($owner);
+it('Gratuito liberado à mão vê o atalho de tokens; sem liberação, o pedido de acesso', function () {
+    $semLiberacao = User::factory()->create();
+    app(AccountService::class)->ensureForOwner($semLiberacao);
 
-    $this->actingAs($owner)->get('/app/apis')
+    $this->actingAs($semLiberacao)->get('/app/apis')
         ->assertOk()
-        ->assertSee('Acesse por assinatura ou saldo pré-pago', false)
+        ->assertSee('Pedir acesso à API', false)
         ->assertDontSee('data-api-token-cta', false);
 
-    [$pago] = donoDaConta();
+    $liberado = User::factory()->create();
+    app(AccountService::class)->ensureForOwner($liberado);
+    liberarApiTeste($liberado);
 
-    $this->actingAs($pago)->get('/app/apis')
+    $this->actingAs($liberado)->get('/app/apis')
         ->assertOk()
         ->assertSee('data-api-token-cta', false)
-        ->assertDontSee('Acesse por assinatura ou saldo pré-pago', false);
+        ->assertDontSee('Pedir acesso à API', false);
 });
 
-it('bloqueia a gestão após cancelamento sem apagar token existente', function () {
-    [$owner] = donoDaConta();
+it('cancelar não bloqueia; retirar a liberação bloqueia a gestão sem apagar token', function () {
+    [$owner, $conta] = donoDaConta();
 
     $this->actingAs($owner)->post('/app/apis/tokens', [
         'nome' => 'ERP',
@@ -192,7 +186,9 @@ it('bloqueia a gestão após cancelamento sem apagar token existente', function 
 
     $owner->subscription()->update(['status' => App\Models\AccountSubscription::STATUS_CANCELADA]);
     $owner->unsetRelation('subscription');
+    $this->actingAs($owner)->get('/app/apis/tokens')->assertOk();
 
+    $conta->forceFill(['api_liberada_em' => null])->save();
     $this->actingAs($owner)->get('/app/apis/tokens')->assertForbidden();
     $this->actingAs($owner)->delete('/app/apis/tokens/'.$token->id)->assertForbidden();
 

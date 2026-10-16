@@ -116,17 +116,6 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
     {
         return [
             [
-                'titulo' => 'Quando consultar novamente',
-                'nivel' => 'info',
-                'paragrafos' => [
-                    'Enquanto a resposta for 202, aguarde `data[0].intervalo_consulta_segundos` '
-                        .'(10 segundos) e faça GET /v1/consultas/{protocolo}. A recomendação também '
-                        .'vale quando o documento estiver em emissão e no download ainda não disponível.',
-                    'O GET lê o pedido existente, sem cobrar novamente. Não repita o POST para '
-                        .'acompanhar. O intervalo de checagem não é o prazo de emissão do cartório.',
-                ],
-            ],
-            [
                 'titulo' => 'Cada chamada gasta emolumento de cartório, e não tem desfazer',
                 'nivel' => 'critico',
                 'paragrafos' => [
@@ -198,7 +187,7 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
      * (`consultas.infosimples.timeout_por_slug`). Latência típica NÃO foi medida por nós — o
      * painel da InfoSimples publica média de 155,3 s para o `matric/pedido`, que é número deles.
      *
-     * @return array{latencia_p50_s: int|null, latencia_p95_s: int|null, teto_hora: int|null, timeout_maximo_s: int|null, intervalo_consulta_segundos: int}
+     * @return array{latencia_p50_s: int|null, latencia_p95_s: int|null, teto_hora: int|null, timeout_maximo_s: int|null}
      */
     public function limites(): array
     {
@@ -208,10 +197,6 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
         // retry protocolaria um SEGUNDO ato registral, pago.
         // ⚠️ `array_merge`, nunca o operador `+`: o `+` NÃO sobrescreve chave que já existe, e a do
         // pai vem com `timeout_maximo_s => null` — o 540 era silenciosamente descartado.
-        return array_merge(parent::limites(), [
-            'timeout_maximo_s' => 540,
-            // Reconsulta local do mesmo protocolo; não repete o pedido no cartório.
-            'intervalo_consulta_segundos' => 10,
-        ]);
+        return array_merge(parent::limites(), ['timeout_maximo_s' => 540]);
     }
 }

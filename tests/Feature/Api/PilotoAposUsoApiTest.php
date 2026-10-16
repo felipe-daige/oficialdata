@@ -63,13 +63,13 @@ it('a partir da primeira chamada paga, conta 14 dias inclusive', function () {
         ->and(AcessoApi::emPiloto($conta))->toBeTrue();
 });
 
-it('passados os 14 dias do primeiro uso, volta a exigir plano', function () {
+it('passados os 14 dias do primeiro uso, o piloto acaba e a conta liberada segue com acesso', function () {
     [$conta, $owner] = contaPilotoAposUso();
     config(['api.piloto_contas' => [$conta->id => ['dias_apos_uso' => 14, 'ate_maximo' => now('America/Sao_Paulo')->addDays(60)->toDateString()]]]);
     loteApiEm($owner, now('America/Sao_Paulo')->subDays(15)->setTime(10, 0)->utc());
 
     expect(AcessoApi::emPiloto($conta))->toBeFalse()
-        ->and(AcessoApi::bloqueio($conta))->toBe(AcessoApi::BLOQUEIO_PLANO);
+        ->and(AcessoApi::bloqueio($conta))->toBe($conta->api_liberada_em ? null : AcessoApi::BLOQUEIO_LIBERACAO);
 });
 
 it('a data máxima encerra o piloto mesmo sem uso, e corta os 14 dias que passariam dela', function () {

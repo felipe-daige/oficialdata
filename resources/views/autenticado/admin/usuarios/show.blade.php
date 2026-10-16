@@ -499,7 +499,7 @@
                                     @elseif($apiLiberada)
                                         Liberado em {{ \App\Support\HoraBr::de($contaApi->api_liberada_em) }}. Retirar deixa os tokens dormentes, sem apagá-los.
                                     @else
-                                        Fechado. Plano pago não basta enquanto a liberação for manual — o cliente recebe 403 sem cobrança.
+                                        Fechado. Desde 16/10/2026 a liberação é a única porta da API — com ela, a conta usa a API com ou sem plano; sem ela, o cliente recebe 403 sem cobrança.
                                     @endif
                                 </p>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled(! ($contaApi ?? null))>

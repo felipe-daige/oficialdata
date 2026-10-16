@@ -98,14 +98,14 @@ class OrcamentoController extends Controller
             'consulta' => [
                 'slug' => $spec->slug(),
                 'nome' => $spec->nome(),
-        // Cartório ONR na cota (2026-10-15): o débito da API aplica a cota do plano a essas fontes
-        // (`ExecutarLoteAvulsoService::aplicarFranquia`), então o orçamento lê a MESMA cota — sem
-        // isto o orçamento anunciaria a taxa do canal que a fatura não cobra. Só lê, não reserva.
+        // Cota do plano pela API (cartório desde 2026-10-15, toda fonte desde 2026-10-16): o débito
+        // aplica a cota (`ExecutarLoteAvulsoService::aplicarFranquia`), então o orçamento lê a MESMA
+        // cota — sem isto anunciaria um preço que a fatura não cobra. Só lê, não reserva.
         $dono = $preco !== null ? \App\Models\User::find($userId) : null;
         if ($dono !== null) {
             $chaveAlvo = \App\Services\Consultas\Aplicabilidade\Matriz::chaveDe($alvo);
             $preco = app(\App\Services\Consultas\ExecutarLoteAvulsoService::class)
-                ->aplicarFranquia($dono, [$chaveAlvo => $preco], [$chaveAlvo], [$chaveAlvo => $alvo])['precos_por_alvo'][$chaveAlvo];
+                ->aplicarFranquia($dono, [$chaveAlvo => $preco], [], [$chaveAlvo => $alvo])['precos_por_alvo'][$chaveAlvo];
         }
 
                 'estado' => $spec->estado(),

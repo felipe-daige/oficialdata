@@ -3,22 +3,18 @@
 namespace App\Support;
 
 use App\Models\Account;
-use App\Models\SaldoTransacao;
 use App\Models\User;
-use App\Services\Entitlements\EntitlementService;
 
 /**
  * Quem pode falar com a API pública — a decisão inteira, num lugar só.
  *
- * São DOIS gates em série, e a ordem importa na mensagem que o cliente lê:
+ * 🔴 **Desde 2026-10-16 é UM gate só: a liberação manual** (`accounts.api_liberada_em`), que nasce
+ * FECHADA. Até então havia antes dele o gate de plano (Profissional+), depósito de R$ 500 ou piloto;
+ * caiu por decisão do Felipe — o saldo é pré-pago e o débito é no aceite, então nenhum deles
+ * protegia dinheiro, só afastava quem quer testar. O plano agora pesa no PREÇO (a cota vale pela
+ * API), não no acesso.
  *
- * 1. **Plano** (`api_tokens`, capability do Pro para cima — Essencial não tem) **ou depósito**
- *    (`api.deposito_minimo` em compras pagas, decisão de 2026-10-14: integrador compra API
- *    pré-paga, sem mensalidade) **ou piloto** por conta. Comercial, automático, o cliente
- *    resolve sozinho assinando ou depositando.
- * 2. **Liberação manual** (`accounts.api_liberada_em`). Operacional, e é a que nasce FECHADA.
- *
- * 🔴 O segundo gate existe porque o produto ainda não sustenta autoatendimento, e isso é medido,
+ * 🔴 A liberação manual existe porque o produto ainda não sustenta autoatendimento, e isso é medido,
  * não receio: 3 das 16 fontes têm endpoint; o RPA serializa por conta (`WithoutOverlapping`,
  * ~72s por pedido, ≈50/hora por origem); nenhum lote com `origem = 'api'` existe em produção —
  * ou seja, nenhuma chamada paga atravessou o caminho inteiro ainda; e a latência publicada em
@@ -35,29 +31,26 @@ use App\Services\Entitlements\EntitlementService;
  */
 final class AcessoApi
 {
-    /** Falta plano: o cliente resolve sozinho, assinando. */
+    /** Conta sem dono resolvível — não há quem pague nem quem libere. */
     public const BLOQUEIO_PLANO = 'plano';
 
-    /** Plano em dia, liberação manual pendente: só operador resolve. */
+    /** Liberação manual pendente: só operador resolve. */
     public const BLOQUEIO_LIBERACAO = 'liberacao';
 
     /**
      * `null` = pode usar a API. String = o motivo, para quem precisa escolher a mensagem.
      *
-     * `can()` consulta o plano efetivo, incluindo Corporativo durante o trial.
-     * A liberação manual continua sendo exigida como nas assinaturas.
+     * 🔴 **Desde 2026-10-16 a porta é SÓ a liberação manual** (decisão do Felipe). Plano Profissional,
+     * R$ 500 depositados e piloto deixaram de ser exigidos: o saldo é pré-pago e o débito acontece no
+     * aceite (`402` sem saldo), então nenhum deles protegia dinheiro — só afastava o integrador que
+     * quer testar. O plano agora pesa no PREÇO (cota vale pela API), não no acesso.
+     * `piloto()` segue existindo para a taxa de piloto do ONR (`PrecoOnr::taxasDoPiloto`).
      */
     public static function bloqueio(?Account $conta): ?string
     {
         $dono = $conta?->owner;
 
         if (! $dono instanceof User) {
-            return self::BLOQUEIO_PLANO;
-        }
-
-        if (! app(EntitlementService::class)->can($dono, 'api_tokens')
-            && ! self::emPiloto($conta)
-            && ! self::depositoAbre($dono)) {
             return self::BLOQUEIO_PLANO;
         }
 
@@ -128,28 +121,6 @@ final class AcessoApi
         return ['ate' => $maximo !== null && $maximo < $ate ? $maximo : $ate, 'iniciado' => true, 'dias_apos_uso' => $dias];
     }
 
-    /** O depósito acumulado do dono alcança `api.deposito_minimo`. Mínimo `0` desliga o caminho. */
-    public static function depositoAbre(User $dono): bool
-    {
-        $minimo = (float) config('api.deposito_minimo', 500);
-
-        return $minimo > 0 && self::depositado($dono) >= $minimo;
-    }
-
-    /**
-     * Quanto o DONO depositou de verdade: compras confirmadas (`purchase`) menos o que o Mercado
-     * Pago estornou (`purchase_refund`, gravado negativo). A régua é a de
-     * `PricingCatalogService::userHasFirstPurchase` — trial, bônus e crédito manual não entram,
-     * senão uma cortesia abriria a porta que cobra.
-     */
-    public static function depositado(User $dono): float
-    {
-        return round((float) SaldoTransacao::query()
-            ->where('user_id', $dono->id)
-            ->whereIn('type', ['purchase', 'purchase_refund'])
-            ->sum('amount'), 2);
-    }
-
     public static function liberado(?Account $conta): bool
     {
         return self::bloqueio($conta) === null;
@@ -163,11 +134,8 @@ final class AcessoApi
     public static function mensagem(?string $bloqueio): string
     {
         return match ($bloqueio) {
-            self::BLOQUEIO_PLANO => (float) config('api.deposito_minimo', 500) > 0
-                ? 'A API exige assinatura ativa do plano Profissional ou superior, trial vigente ou R$ '
-                    .number_format((float) config('api.deposito_minimo', 500), 2, ',', '.').' em depósitos de saldo na conta.'
-                : 'A API exige assinatura ativa do plano Profissional ou superior ou trial vigente.',
-            self::BLOQUEIO_LIBERACAO => 'O acesso à API está em liberação assistida: cada conta é habilitada individualmente pela nossa operação. Fale com o suporte para entrar na fila — a assinatura já está em dia.',
+            self::BLOQUEIO_PLANO => 'Esta conta não tem um titular para responder pela API. Fale com o suporte.',
+            self::BLOQUEIO_LIBERACAO => 'O acesso à API está em liberação assistida: cada conta é habilitada individualmente pela nossa operação. Fale com o suporte para liberar a sua.',
             default => '',
         };
     }

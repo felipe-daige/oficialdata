@@ -124,9 +124,9 @@
         <div class="note note--money">
           <span class="note-label">Acesso e saldo para integrar</span>
           <p>
-            O acesso à API depende de liberação da conta e de uma destas duas condições: assinatura do
-            plano Profissional ou superior, ou <strong>R$ {{ number_format($depositoMinimo, 2, ',', '.') }}
-            em depósitos de saldo</strong> — pré-pago, sem mensalidade, consumido nas próprias consultas.
+            O acesso à API depende só da liberação da conta pela nossa equipe — <strong>sem plano obrigatório e
+            sem depósito mínimo</strong>. O saldo é pré-pago, consumido nas próprias consultas, a partir de
+            R$ 0,30 cada; quem assina usa primeiro as consultas do plano, sem pagar.
             O trial não concede saldo para consultas: adicione saldo antes de executar pedidos pagos.
             Pesquisa prévia, visualização e inteiro teor têm taxas fixas, mais emolumentos e execução aplicável.
           </p>

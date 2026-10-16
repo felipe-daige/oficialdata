@@ -131,7 +131,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                 'protocolo' => '4711',
                 'estado' => 'processando',
                 'consultar_em' => '/v1/consultas/4711',
-                'intervalo_consulta_segundos' => 10,
+                'intervalo_consulta_segundos' => 30,
             ]],
             'site_receipts' => [],
             'errors' => [],
@@ -158,20 +158,6 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
     public function notas(): array
     {
         return array_merge([
-            [
-                'titulo' => 'Cópia opcional sem a tarja diagonal',
-                'nivel' => 'info',
-                'paragrafos' => [
-                    'O download padrão entrega o PDF original. Para uma cópia de leitura sem a tarja '
-                        .'diagonal de consulta, use GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1. '
-                        .'É uma opção de download: não envie no POST e não faça outro pedido pago.',
-                    'A marca ONR, o conteúdo e o rodapé com solicitante e data são preservados. '
-                        .'A cópia continua sendo visualização, sem valor de certidão. O original permanece arquivado.',
-                    'O tratamento aceita apenas as camadas conhecidas. Se o formato não puder ser tratado '
-                        .'com segurança, responde HTTP 422 em JSON; o original continua disponível sem o parâmetro. '
-                        .'A resposta PDF tratada tem X-Documento-Versao: copia-leitura.',
-                ],
-            ],
             [
                 'titulo' => 'Não tem fé pública — e a diferença é jurídica, não de formato',
                 'nivel' => 'critico',
@@ -216,8 +202,7 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                     'Tempos medidos em produção (16/10/2026, 2 pedidos em MG — amostra pequena, não é SLA): '
                         .'o protocolo no cartório sai em cerca de 80 s (formulário ~8 s, desafio anti-robô '
                         .'13–39 s, envio ~30 s) e o documento chega em cerca de 3 min. A liberação depende do '
-                        .'cartório e pode levar mais. Reconsulte o mesmo protocolo após '
-                        .'`intervalo_consulta_segundos` (10 s), inclusive em emissão; isso não faz outro pedido.',
+                        .'cartório e pode levar mais. Consultar a cada 30 s é suficiente.',
                 ],
             ],
             [

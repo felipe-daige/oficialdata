@@ -20,7 +20,7 @@
     $metaCapa = array_filter([
         'Preparado para' => $para,
         'Emitido em' => $hoje,
-        'Acesso' => 'Plano Profissional+ ou '.$reais($depositoMinimo).' em depósitos',
+        'Acesso' => 'Liberação da conta · saldo pré-pago, sem plano obrigatório',
         'Teste' => $testeAte ? 'até '.$testeAte : null,
         'Documentação' => preg_replace('#^https?://#', '', $base).'/guia',
         'Contato' => $email,
@@ -97,7 +97,7 @@
         </div>
     </div>
 
-    {{-- 2. Acesso: as duas portas. --}}
+    {{-- 2. Acesso: só a liberação da conta (2026-10-16); o plano pesa no preço, pela cota. --}}
     <div class="secao">
         <div class="secao-header">Como liberar o acesso</div>
         <div class="secao-body">
@@ -105,26 +105,26 @@
                 <tr>
                     <td>
                         <div class="card-slate">
-                            <div class="ident-k">Pré-pago, sem mensalidade</div>
-                            <div class="ident-v">{{ $reais($depositoMinimo) }} em depósitos de saldo</div>
-                            <div class="small muted" style="margin-top:3px;">O saldo é seu e vai sendo usado nas próprias consultas. Bônus e créditos manuais não contam.</div>
+                            <div class="ident-k">Sem plano, pré-pago</div>
+                            <div class="ident-v">A partir de R$ 0,30 por consulta</div>
+                            <div class="small muted" style="margin-top:3px;">O saldo é seu e vai sendo usado nas próprias consultas, sem mensalidade nem depósito mínimo. Documentos de cartório somam o emolumento e a taxa.</div>
                         </div>
                     </td>
                     <td>
                         <div class="card-slate">
-                            <div class="ident-k">Assinatura</div>
-                            <div class="ident-v">Plano Profissional ou superior</div>
-                            <div class="small muted" style="margin-top:3px;">Os planos trazem consultas e descontos na plataforma web; a API é cobrada à parte, pela tabela da API.</div>
+                            <div class="ident-k">Com assinatura</div>
+                            <div class="ident-v">As consultas do plano valem na API</div>
+                            <div class="small muted" style="margin-top:3px;">Enquanto houver consultas no plano, a chamada não é cobrada (cartório: só o emolumento). Acabou a cota, a partir de R$ 0,30.</div>
                         </div>
                     </td>
                 </tr>
             </table>
-            <p class="small muted" style="margin-top:8px;">Nos dois caminhos a conta é liberada pela nossa equipe antes do primeiro token.</p>
+            <p class="small muted" style="margin-top:8px;">Em qualquer caso a conta é liberada pela nossa equipe antes do primeiro token.</p>
             @if ($testeAte)
                 <div class="card-slate" style="margin-top:8px;">
                     <div class="ident-k">Período de teste</div>
                     <div class="ident-v">Até {{ $testeAte }}</div>
-                    <div class="small muted" style="margin-top:3px;">Durante o teste a assinatura não é exigida. As consultas usam o saldo pré-pago, com a taxa do teste; o orçamento mostra o valor final.</div>
+                    <div class="small muted" style="margin-top:3px;">As consultas usam o saldo pré-pago, com a taxa do teste; o orçamento mostra o valor final.</div>
                 </div>
             @endif
         </div>
@@ -208,16 +208,15 @@
     <div class="secao" style="page-break-before:always;">
         <div class="secao-header">Planos da plataforma <span class="meta">{{ preg_replace('#^https?://#', '', $site) }}/precos</span></div>
         <div class="secao-body">
-            <p class="prop-lead">Assinatura é uma das portas da API e traz franquia de consultas na plataforma web. Os pedidos pela API são cobrados à parte, pela tabela da API. Sem plano, a API também é liberada com {{ $reais($depositoMinimo) }} em depósitos de saldo; o Empresarial é oferta negociada.</p>
+            <p class="prop-lead">A assinatura não é exigida para a API, mas as consultas do plano valem nela: enquanto houver cota, a chamada sai sem custo. O Empresarial é oferta negociada.</p>
             <table class="table prop-planos">
-                <thead><tr><th style="width:26%;">Plano</th><th style="width:16%;" class="right">Mensal</th><th style="width:42%;">Na plataforma</th><th style="width:16%;" class="center">Libera API</th></tr></thead>
+                <thead><tr><th style="width:26%;">Plano</th><th style="width:16%;" class="right">Mensal</th><th style="width:58%;">Na plataforma e na API</th></tr></thead>
                 <tbody>
                     @foreach ($planos as $plano)
                         <tr>
                             <td><span class="semi">{{ $plano['nome'] }}</span>@if($plano['publico'])<br><span class="small muted">{{ $plano['publico'] }}</span>@endif</td>
                             <td class="right">{{ $plano['preco_mes'] > 0 ? $reais($plano['preco_mes']) : 'Grátis' }}</td>
                             <td class="small">@forelse ($plano['resumo'] as $item){{ $item }}@unless($loop->last)<br>@endunless @empty Uso avulso. @endforelse</td>
-                            <td class="center">{{ $plano['api'] ? 'Sim' : '—' }}</td>
                         </tr>
                     @endforeach
                 </tbody>

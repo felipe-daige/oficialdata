@@ -168,7 +168,6 @@ class DocsController extends Controller
             'rateLimitConta' => (int) config('api.rate_limit.por_conta_minuto', 120),
             'emVooConta' => (int) config('api.em_voo.por_conta', 5),
             'emVooGlobal' => (int) config('api.em_voo.global', 15),
-            'depositoMinimo' => (float) config('api.deposito_minimo', 500),
             'maxTokens' => (int) config('api.tokens.maximo_por_conta', 20),
             'validadeDias' => (int) config('api.tokens.validade_maxima_dias', 365),
             'janelaIdem' => (int) config('api.idempotencia.janela_horas', 24),

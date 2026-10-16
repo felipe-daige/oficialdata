@@ -116,15 +116,11 @@
                         {{ ($temTokensAtivos ?? false) ? 'Gerenciar tokens' : 'Criar token' }}
                     </a>
                 @elseif(($responsavelConta ?? false) && ($liberacaoPendente ?? false))
-                    {{-- Plano em dia, liberação da operação pendente. Mandar para /app/planos aqui
-                         faria o cliente tentar comprar o que ele já comprou. --}}
+                    {{-- Desde 2026-10-16 a única porta é a liberação manual: não há plano nem
+                         depósito a pedir, só a operação a acionar. --}}
                     <a href="{{ route('app.suporte.index') }}" data-link
                        class="api-action api-action-primary">
                         Pedir acesso à API
-                    </a>
-                @elseif(($responsavelConta ?? false) && ! ($temPlanoApi ?? false))
-                    <a href="{{ route('app.saldo') }}" data-link class="api-action api-action-primary">
-                        Adicionar saldo
                     </a>
                 @endif
                 <a href="{{ $urlDocs }}" target="_blank" rel="noopener" class="api-action">Documentação</a>
@@ -138,28 +134,19 @@
             @elseif (! ($responsavelConta ?? true))
                 <h2 class="text-base font-semibold text-gray-900">Peça o token ao responsável pela conta</h2>
                 <p class="text-base text-gray-700 mt-2">Você pode consultar preços e documentação. A criação e a gestão das credenciais ficam com o responsável pela conta.</p>
-            @elseif ($liberacaoPendente ?? false)
-                <h2 class="text-base font-semibold text-gray-900">Falta liberar sua conta</h2>
-                <p class="text-base text-gray-700 mt-2">Sua conta atende à condição de acesso. Peça a liberação à equipe para criar tokens e iniciar a integração.</p>
             @else
-                <h2 class="text-base font-semibold text-gray-900">Acesse por assinatura ou saldo pré-pago</h2>
+                <h2 class="text-base font-semibold text-gray-900">Peça a liberação da sua conta</h2>
                 <p class="text-base text-gray-700 mt-2">
-                    Assine o Profissional ou superior
-                    @if (($depositoMinimo ?? 0) > 0)
-                        ou acumule R$ {{ number_format($depositoMinimo, 2, ',', '.') }} em depósitos pagos.
-                    @else
-                        para integrar.
-                    @endif
-                    A equipe também precisa liberar a conta. Bônus e ajustes manuais não contam como depósitos.
+                    A API não exige plano nem depósito mínimo: o saldo é pré-pago e cada conta é liberada
+                    pela nossa equipe. Depois disso, é só criar o token e integrar.
                 </p>
-                <p class="text-sm mt-2"><a href="{{ route('app.planos') }}" data-link class="underline font-semibold" style="color: var(--ui-action);">Ver planos</a></p>
             @endif
             @if ($pilotoAte ?? null)
                 <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo até {{ \App\Support\DataBr::formatar($pilotoAte) }}.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
             @elseif ($pilotoDiasAposUso ?? null)
                 <p class="text-sm mt-3" style="color: var(--ui-tint-green-text);"><strong>Piloto ativo: {{ $pilotoDiasAposUso }} dias a partir da primeira consulta paga pela API.</strong> Os preços abaixo já consideram a condição vigente da sua conta.</p>
             @endif
-            <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. A execução é cobrada à parte, fora da franquia da assinatura.</p>
+            <p class="text-sm text-gray-600 mt-3">Criar token, consultar o orçamento e acompanhar o protocolo não consomem saldo. Cada consulta custa a partir de R$ 0,30; quem assina usa primeiro as consultas do plano, sem pagar. Documentos de cartório somam o emolumento.</p>
             @if (! empty($limitesApi))
                 <div class="api-limits" aria-label="Limites da API">
                     <span><strong>{{ $limitesApi['por_token'] }}</strong> requisições/min por token</span>

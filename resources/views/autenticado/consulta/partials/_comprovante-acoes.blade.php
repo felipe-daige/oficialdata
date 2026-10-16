@@ -47,12 +47,6 @@
                     </svg>
                     {{ $rotuloComprovante }}
                 </a>
-                @if($comprovanteLocal)
-                    @include('autenticado.consulta.partials._matricula-copia-leitura', [
-                        'fonteMatricula' => basename($comprovantePath),
-                        'urlMatricula' => $comprovante['comprovante_url'],
-                    ])
-                @endif
             @endforeach
         </div>
     </div>

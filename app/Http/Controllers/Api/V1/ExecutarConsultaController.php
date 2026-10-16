@@ -251,7 +251,6 @@ class ExecutarConsultaController extends Controller
 
         $lote = $execucao['lote'];
         $limites = $spec->limites();
-        $intervalo = $limites['intervalo_consulta_segundos'] ?? $limites['latencia_p50_s'] ?? 30;
 
         return RespostaApi::json(202, RespostaApi::envelope(
             code: 202,
@@ -260,11 +259,10 @@ class ExecutarConsultaController extends Controller
                 'protocolo' => (string) $lote->id,
                 'estado' => 'processando',
                 'consultar_em' => '/'.config('api.versao', 'v1').'/consultas/'.$lote->id,
-                // A fonte pode orientar uma checagem curta sem alterar a latência medida.
-                'intervalo_consulta_segundos' => $intervalo,
-                'escada_polling_s' => isset($limites['intervalo_consulta_segundos'])
-                    ? [$intervalo, $intervalo, 30, 60]
-                    : [$intervalo, 30, 60, 120],
+                // Escada de polling publicada: intervalo fixo faz o cliente martelar ou esperar à
+                // toa. O primeiro degrau sai da latência MEDIDA da fonte.
+                'intervalo_consulta_segundos' => $limites['latencia_p50_s'] ?? 30,
+                'escada_polling_s' => [$limites['latencia_p50_s'] ?? 30, 30, 60, 120],
                 'alvo' => ['documento' => '***'.substr($documento, -4), 'tipo_pessoa' => $tipoPessoa],
             ]],
             // 🔴 `true` já aqui: o saldo do cliente cai na ACEITAÇÃO, como na tela. Declarar

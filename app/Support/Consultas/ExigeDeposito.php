@@ -17,8 +17,6 @@ use App\Services\PricingCatalogService;
  * Liberam, nesta ordem: acordo personalizado vigente (no Cenprot, o flag `cenprot_liberado` do
  * acordo decide nos dois sentidos) · assinatura paga vigente · compra confirmada do DONO da conta
  * — membro herda o depósito de quem paga.
- * Dispensa operacional explícita por conta/fonte também libera o histórico de depósito;
- * não altera saldo, preços, finalidade ou a negativa expressa do Cenprot no acordo.
  *
  * A lista é config (`advocacia.fontes_exigem_deposito`); a regra é esta classe, lida pela vitrine,
  * pelo `precificar()`, pela reconsulta e pelo `aplicavelPara()` de cada fonte — quem valida antes
@@ -46,16 +44,6 @@ final class ExigeDeposito
             return $chave === 'protestos' && array_key_exists('cenprot_liberado', $acordo)
                 ? ! $acordo['cenprot_liberado']
                 : false;
-        }
-
-        // Liberação assistida por conta/fonte. Só dispensa o histórico de depósito:
-        // saldo disponível, preço, finalidade e gates operacionais continuam obrigatórios.
-        $dispensas = (array) config('advocacia.fontes_dispensa_deposito_por_conta', []);
-        if ($dispensas !== []) {
-            $contaId = $dono->ownedAccount()->value('id');
-            if ($contaId !== null && in_array($chave, (array) ($dispensas[$contaId] ?? []), true)) {
-                return false;
-            }
         }
 
         if (app(EntitlementService::class)->planoContratado($dono)->codigo !== 'free') {

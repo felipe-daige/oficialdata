@@ -104,17 +104,13 @@ class ExecutarLoteAvulsoService
             );
         }
 
-        // Cota do plano (escada 2026-10). Canal API fica FORA (decisão F7): a API vende pelo
-        // preço único do canal, e a cota é benefício da tela — exceto o cartório ONR, que gasta a
-        // cota também pela API e sai pelo emolumento (2026-10-15).
+        // Cota do plano (escada 2026-10), na tela E na API (Felipe, 2026-10-16 — a decisão F7, que
+        // deixava a API fora da cota, caiu): toda chamada paga a operação UMA vez, ou gastando 1 da
+        // cota (R$ 0; cartório pelo emolumento), ou pelo piso do canal (`api.preco_consulta`).
         $semCota = [];
         $alvosPorChave = [];
         foreach ($alvos as $alvo) {
             $alvosPorChave[Matriz::chaveDe($alvo)] = $alvo;
-            if (($opcoes['modo'] ?? null) === 'api'
-                || ($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API) {
-                $semCota[] = Matriz::chaveDe($alvo);
-            }
         }
         ['precos_por_alvo' => $precosPorAlvo, 'cobertas' => $celulasCobertas, 'cota_onr' => $cotaOnr] =
             $this->aplicarFranquia($user, $precosPorAlvo, $semCota, $alvosPorChave);

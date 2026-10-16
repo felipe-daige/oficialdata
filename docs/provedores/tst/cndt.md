@@ -89,8 +89,9 @@ origem, é retry-bounded (teto de `rpa.cndt.tentativas_captcha`), sem `idempoten
 Aberta para a conta 86 (imobiliária, dossiê de compra e venda: CNDT do vendedor). Spec:
 `App\Services\Api\EspecificacaoCndt`; testes `tests/Feature/Api/{CndtApi,EspecificacaoCndt}Test.php`.
 
-- **Preço:** R$ 0,30 por emissão, o padrão do canal (`api.preco_consulta`), fora da cota do plano
-  (regra F7 do canal). Custo real: ~R$ 0,015 de OCR (2Captcha) + proxy BR.
+- **Preço:** assinante usa a cota do plano (R$ 0 dentro dela — a CNDT é ordinária, custo de
+  provedor R$ 0); sem cota ou sem plano, R$ 0,30 (`api.preco_consulta`). Custo real: ~R$ 0,015 de OCR
+  (2Captcha) + proxy BR.
 - **Entrada:** `cpf_cnpj` (o endpoint não lê `documento`), `finalidade` na 1ª consulta de um CPF
   novo, `Idempotency-Key` obrigatória (o middleware exige em todo endpoint que cobra — a nota antiga
   "sem `Idempotency-Key`" vale só para a origem).

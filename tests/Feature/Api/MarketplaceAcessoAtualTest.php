@@ -12,7 +12,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Http::preventStrayRequests();
-    config(['api.piloto_contas' => [], 'api.deposito_minimo' => 500, 'api.liberacao_manual' => true]);
+    config(['api.piloto_contas' => [], 'api.liberacao_manual' => true]);
 });
 
 function contaMarketplaceAtual(): array
@@ -23,22 +23,26 @@ function contaMarketplaceAtual(): array
     return [$owner, $conta];
 }
 
-it('oferece assinatura ou depósito e preserva o bloqueio da emissão', function () {
+it('conta sem liberação pede acesso, sem exigir plano nem depósito', function () {
     [$owner] = contaMarketplaceAtual();
 
     $html = $this->actingAs($owner)->get('/app/apis')->assertOk()->getContent();
-    expect($html)->toContain('R$ 500,00', 'Adicionar saldo', 'Ver planos')
-        ->not->toContain('data-api-token-cta', '@endif', '@if');
+    expect($html)->toContain('Pedir acesso à API')
+        ->and($html)->toContain('R$ 0,30')
+        ->and($html)->not->toContain('R$ 500,00')
+        ->and($html)->not->toContain('Profissional ou superior')
+        ->and($html)->not->toContain('data-api-token-cta');
     $this->get('/app/apis/tokens')->assertForbidden();
 });
 
-it('pede liberação após depósito suficiente e ainda não oferece criar token', function () {
+it('depósito não abre a API: segue pedindo a liberação da conta', function () {
     [$owner] = contaMarketplaceAtual();
     app(SaldoService::class)->add($owner, 500, type: 'purchase', description: 'Depósito confirmado');
 
     $html = $this->actingAs($owner)->get('/app/apis')->assertOk()->getContent();
-    expect($html)->toContain('Pedir acesso à API', 'Falta liberar sua conta')
-        ->not->toContain('data-api-token-cta', '@endif', '@if');
+    expect($html)->toContain('Pedir acesso à API')
+        ->and($html)->toContain('Peça a liberação da sua conta')
+        ->and($html)->not->toContain('data-api-token-cta');
     $this->get('/app/apis/tokens')->assertForbidden();
 });
 

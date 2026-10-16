@@ -67,7 +67,6 @@ class ApiMarketplaceController extends Controller
             // Piloto que conta do primeiro uso e ainda não começou: não há data a mostrar, há regra.
             'pilotoDiasAposUso' => AcessoApi::emPiloto($conta) && ! AcessoApi::piloto($conta)['iniciado']
                 ? AcessoApi::piloto($conta)['dias_apos_uso'] : null,
-            'depositoMinimo' => (float) config('api.deposito_minimo', 500),
             'limitesApi' => [
                 'por_token' => (int) config('api.rate_limit.por_minuto', 60),
                 'por_conta' => (int) config('api.rate_limit.por_conta_minuto', 120),

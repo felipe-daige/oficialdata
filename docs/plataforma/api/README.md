@@ -7,49 +7,7 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
-## Liberação do Nelson — 16/10/2026
-
-- [x] Revisão de uso: dispensa do histórico de primeiro depósito somente nas duas fontes da conta 88, com auditoria 109 e configuração ativada na tela/filas. Nelson avisado na mensagem 716 (`delivery_ack`): aceitar os termos atualizados, gerar token com ambas as APIs e carregar saldo pré-pago para pedidos. Nenhum token/depósito foi criado pela operação. [Prova e escopo](../../provedores/onr/smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
-
-- [x] Conta 88, usuário 630, liberada pelo serviço administrativo canônico em 16/10/2026 14:47:46 BRT, auditoria 108. `AcessoApi::bloqueio()` retorna `null`. Escopos `consultas:pesquisa-previa-bens` e `consultas:visualizacao-matricula` disponíveis para emissão em `/app/apis/tokens`; nenhum token criado nesta operação.
-- [x] PDF sintético da Pesquisa Prévia redesenhado para próximas gerações, tanto tela quanto API; originais arquivados preservados. [Contrato e prova](../../provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026).
-
-Log 16/10/2026 — Liberação autorizada pelo usuário, sem mudança comercial, nova consulta ou mensagem ao cliente. Plano/depósito não são requisitos de acesso desde 16/10; referências antigas abaixo corrigidas contra `AcessoApi`.
-
-## Reconsulta nas três APIs ONR — 16/10/2026
-
-- [x] Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor recomendam 10 s no campo
-  `data[0].intervalo_consulta_segundos`: POST aceito, GET em processamento, GET em emissão
-  e download que responde 202 por documento em emissão. Prazo de emissão fica separado.
-- [x] Specs, exemplos públicos e notas das APIs usam a mesma recomendação; acompanhar é GET
-  do protocolo existente, sem novo pedido ou débito. As demais APIs mantêm seu intervalo.
-
-Log 16/10/2026 — Orientação de reconsulta estendida às três APIs ONR por decisão do usuário;
-contrato atualizado também no [padrão de implementação](padrao-de-implementacao.md#42-quando-não-cabe-202-e-protocolo).
-Validação: 27 testes/113 asserções, Pint e Chromium em desktop/celular nos dois temas; sem consulta paga.
-
-## Pesquisa Prévia — espera e processamento, 16/10/2026
-
-- [x] POST e GET em processamento orientam `intervalo_consulta_segundos = 10` para Pesquisa Prévia,
-  separado da latência medida. Outras APIs preservam a orientação anterior. GET só lê o banco;
-  frequência recomendada não acelera a origem nem gera outro pedido/cobrança.
-- [x] Leituras finais de estatísticas e recibo do ONR executam em paralelo, aguardando ambas
-  inclusive na falha, antes de liberar a página. Imagem delta `rpa-20261016-onr-zb-amd64`.
-- [x] Validação: 212 testes Node, 46 testes API e Pint aprovados; uma falha isolada de preço
-  da CND Federal (esperado R$ 1,00, catálogo retornou R$ 4,90) fora dos trechos alterados.
-  Sem alteração de tela. Ganho de tempo real ainda depende de nova execução solicitada pelo usuário.
-
-Log 16/10/2026 — Otimizações baseadas no lote 985 (113 s até resultado/comprovante sintético;
-cliente leu o 200 após mais 74 s), sem repetir emissão. [Evidência e limites](../../provedores/onr/smokes.md#2026-10-16--pesquisa-prévia-lote-985-e-otimização-de-espera).
-
-## Cópia de leitura da matrícula — 16/10/2026
-
-- [x] `GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1` (ou `true`) entrega cópia opcional sem as duas camadas conhecidas da tarja diagonal; omitido/`false`/`0` entrega o original. É parâmetro do **download**, não do POST de consulta. Não cobra nem repete pedido.
-- Mesmo Bearer, escopo e isolamento por conta; ONR e rodapé preservados, sem valor de certidão. Cópia temporária identificada por `X-Documento-Versao: copia-leitura`; original não é substituído. Fonte diferente, falta de arquivo local ou formato não reconhecido respondem 422. O OpenAPI e a página de Visualização de Matrícula publicam a opção. [Contrato e limites](../../provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026).
-
-Log 16/10/2026 — Download opcional validado junto às rotas de comprovantes/acompanhamento: 27 testes/139 asserções; sem consulta paga.
-
-**Atualização 16/10/2026 — acesso e isolamento:** o acesso exige somente liberação manual da conta; plano e depósito mínimo deixaram de ser requisitos. A API roda na fila `api` com worker próprio (`worker-api`), com teto de 5 consultas em andamento por conta e 15 no total (`429` sem cobrar), balde de 120 req/min por conta e sonda `api:sonda-fila` — o integrador não atrasa quem usa a tela. Detalhe e o que falta: [Fase 9](padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14). A 1ª visualização de matrícula pela API (lote 944) achou e corrigiu dois defeitos de produção (fonte própria quebrada desde 09/10 e falta de estorno em erro interno).
+**Atualização 14/10/2026 — acesso e isolamento:** a porta abre por assinatura Profissional+ **ou** por R$ 500 em depósitos pagos (`api.deposito_minimo`; trial/bônus/crédito manual não contam), e a liberação manual continua. A API roda na fila `api` com worker próprio (`worker-api`), com teto de 5 consultas em andamento por conta e 15 no total (`429` sem cobrar), balde de 120 req/min por conta e sonda `api:sonda-fila` — o integrador não atrasa quem usa a tela. Detalhe e o que falta: [Fase 9](padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14). A 1ª visualização de matrícula pela API (lote 944) achou e corrigiu dois defeitos de produção (fonte própria quebrada desde 09/10 e falta de estorno em erro interno).
 
 > **Estado em 2026-09-01: a API VENDE.** No código: Fase 1 (Bearer com escopo por fonte,
 > `tokenable` = `Account`, `GET /v1/token`, tela `/app/apis/tokens`), **`POST /v1/orcamento/{slug}`**
@@ -58,7 +16,10 @@ Log 16/10/2026 — Download opcional validado junto às rotas de comprovantes/ac
 > serviço que a tela usa) e **`GET /v1/consultas/{protocolo}`** (acompanhamento, que não cobra e não
 > chama origem), com suíte dedicada em `tests/Feature/Api/`.
 >
-> 🔒 **Desde 16/10/2026, tokens exigem somente liberação manual da conta.** Assinatura, trial e depósito mínimo não são requisitos de acesso. Revogar a liberação torna as credenciais dormentes e `/v1/*` responde `403` sem cobrar; liberar novamente reativa as credenciais existentes. Plano e saldo continuam sujeitos à cobrança de cada consulta. Webhook permanece desabilitado.
+> 🔒 **Tokens exigem assinatura ativa Profissional ou superior, trial vigente ou R$ 500 em depósitos pagos (2026-10-14).** Gratuito
+> sem trial não emite nem gerencia credenciais/webhook; tokens existentes ficam dormentes após cancelamento ou downgrade
+> e toda chamada `/v1/*` responde `403` sem cobrar. Regularizar a assinatura reativa a credencial —
+> o sistema não apaga segredo do cliente por mudança de plano.
 >
 > 🚦 **E o plano NÃO basta: desde 2026-09-01 a porta abre por LIBERAÇÃO MANUAL, conta a conta.**
 > `accounts.api_liberada_em` nasce `NULL` em todas as 14 contas de produção; sem ela, tela de
@@ -177,6 +138,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-16 — [x] **Acesso só pela liberação manual** (sem plano nem R$ 500; `AcessoApi`), **cota do plano vale pela API** em toda fonte ordinária (R$ 0 dentro dela; `ExecutarLoteAvulsoService` e orçamento), **Gratuito a R$ 0,30** (sem o piso de R$ 1,00 no canal; sensível mantém). Tela, guia público, proposta em PDF e admin reescritos; `api.deposito_minimo` e `AcessoApi::depositado()` removidos. Conta 53 (sem plano, já liberada) passou a ter acesso.
 
 - 2026-10-16 — [x] **Editar APIs** de um token existente em `/app/apis/tokens` (sem trocar o segredo, trilha `api_token_escopos_alterados`) — [spec §8](tela-tokens.md#8-editar-as-apis-de-um-token--2026-10-16). CNDT publicada em produção e provada no lote 982: `202` → `200` em ~18 s, v1 completo, PDF `application/pdf`, R$ 0,30 debitados, replay idempotente sem novo lote.
 

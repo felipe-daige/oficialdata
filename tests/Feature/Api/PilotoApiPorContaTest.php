@@ -34,21 +34,24 @@ it('conta Gratuita em piloto vigente usa a API sem trocar de plano', function ()
     expect($emitido['texto'])->toBeString()->not->toBe('');
 });
 
-it('o último dia do piloto ainda vale; o dia seguinte volta a pedir plano', function () {
+// Desde 2026-10-16 o piloto não decide ACESSO (a porta é só a liberação manual); ele segue
+// existindo para a taxa de piloto do ONR (`PrecoOnr::taxasDoPiloto`).
+it('o último dia do piloto ainda vale; depois dele a conta liberada segue com acesso', function () {
     [$conta] = contaGratuitaLiberada();
 
     config(['api.piloto_contas' => [$conta->id => now('America/Sao_Paulo')->toDateString()]]);
-    expect(AcessoApi::bloqueio($conta))->toBeNull();
+    expect(AcessoApi::emPiloto($conta))->toBeTrue();
 
     config(['api.piloto_contas' => [$conta->id => now('America/Sao_Paulo')->subDay()->toDateString()]]);
-    expect(AcessoApi::bloqueio($conta))->toBe(AcessoApi::BLOQUEIO_PLANO);
+    expect(AcessoApi::emPiloto($conta))->toBeFalse()
+        ->and(AcessoApi::bloqueio($conta))->toBeNull();
 });
 
-it('conta fora do piloto segue barrada pelo plano', function () {
+it('conta liberada fora do piloto usa a API sem plano', function () {
     [$conta] = contaGratuitaLiberada();
     config(['api.piloto_contas' => [$conta->id + 1000 => now('America/Sao_Paulo')->addDays(30)->toDateString()]]);
 
-    expect(AcessoApi::bloqueio($conta))->toBe(AcessoApi::BLOQUEIO_PLANO);
+    expect(AcessoApi::bloqueio($conta))->toBeNull();
 });
 
 it('o piloto não dispensa a liberação manual', function () {

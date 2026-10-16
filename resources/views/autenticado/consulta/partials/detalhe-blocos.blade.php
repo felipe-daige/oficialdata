@@ -680,10 +680,6 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                     </a>
                                                 @endif
                                             </span>
-                                            @include('autenticado.consulta.partials._matricula-copia-leitura', [
-                                                'fonteMatricula' => $bloco['chave'],
-                                                'urlMatricula' => $bloco['comprovante_url'],
-                                            ])
                                         @else
                                             <a href="{{ $bloco['comprovante_url'] }}" target="_blank" rel="noopener noreferrer"
                                                class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded px-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 sm:w-auto"

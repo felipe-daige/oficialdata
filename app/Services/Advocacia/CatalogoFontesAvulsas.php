@@ -905,7 +905,15 @@ class CatalogoFontesAvulsas
             }
         }
 
-        return \App\Support\Consultas\AcordoComercial::piso($chave, $this->precoBaseDe($chave, $alvo, $userId), $userId);
+        $base = $this->precoBaseDe($chave, $alvo, $userId);
+
+        // Pela API, sem o piso de R$ 1,00 de quem não assina (2026-10-16) — ver `precificar()`.
+        if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
+            && ! \App\Support\Consultas\AcordoComercial::ehSensivel($chave)) {
+            return round(max($base, \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0), 2);
+        }
+
+        return \App\Support\Consultas\AcordoComercial::piso($chave, $base, $userId);
     }
 
     /**
@@ -1891,10 +1899,15 @@ class CatalogoFontesAvulsas
         }
 
         // O acordo e o piso são finais: kit ou desconto não reduzem o valor negociado.
+        // 🔴 Pela API o piso de R$ 1,00 de quem não assina NÃO vale (Felipe, 2026-10-16: "o gratuito
+        // pode pagar 30 centavos"): sobra o piso no custo e, logo abaixo, o do canal. Fonte sensível
+        // mantém o dela em qualquer canal.
         foreach ($precos as $chave => $preco) {
-            $precos[$chave] = $this->regraComercial($chave, $userId)['modo'] !== 'normal'
-                ? $unitarios[$chave]
-                : \App\Support\Consultas\AcordoComercial::piso($chave, $preco, $userId);
+            $precos[$chave] = match (true) {
+                $this->regraComercial($chave, $userId)['modo'] !== 'normal' => $unitarios[$chave],
+                $canalApi && ! \App\Support\Consultas\AcordoComercial::ehSensivel($chave) => round(max((float) $preco, \App\Support\Consultas\CustoFonte::de($chave) ?? 0.0), 2),
+                default => \App\Support\Consultas\AcordoComercial::piso($chave, $preco, $userId),
+            };
         }
         $precos = $this->comPisoDaApi($precos, $canalApi);
         $total = round(array_sum($precos), 2);

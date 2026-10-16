@@ -118,26 +118,26 @@ return [
     /*
     | Liberação MANUAL do acesso à API (2026-09-01).
     |
-    | `true` = plano pago NÃO basta: a conta também precisa de `accounts.api_liberada_em`, posta
-    | por um operador em /app/admin/usuarios/{id}. É o estado de hoje, e o motivo é medido:
+    | `true` = a conta precisa de `accounts.api_liberada_em`, posta por um operador em
+    | /app/admin/usuarios/{id}. Desde 2026-10-16 é a ÚNICA porta: plano, depósito e piloto deixaram
+    | de abrir a API (o plano pesa no preço, pela cota). O motivo da liberação é medido:
     | 3 de 16 fontes com endpoint, RPA serializado por conta (~72s/pedido, ≈50/hora por origem),
     | zero lotes com `origem = 'api'` em produção e `latencia_p95_s` publicado como "não medido".
     |
-    | 🔴 Este é o interruptor do DIA DA ABERTURA. Virar para `false` libera todo mundo que tem
-    | plano, sem migration e sem tocar em conta nenhuma — e as contas já liberadas continuam
+    | 🔴 Este é o interruptor do DIA DA ABERTURA. Virar para `false` libera TODA conta com dono,
+    | com ou sem plano, sem migration e sem tocar em conta nenhuma — e as contas já liberadas continuam
     | liberadas se ele voltar para `true`, porque a coluna não é apagada.
     */
     'liberacao_manual' => filter_var(env('API_LIBERACAO_MANUAL', true), FILTER_VALIDATE_BOOL),
 
     /*
     | Piloto comercial de API por CONTA (2026-10-08): `account_id => último dia` (inclusive, data de
-    | Brasília). Dispensa só o gate de PLANO (`api_tokens`); a liberação manual acima continua
-    | exigida, e a conta segue no plano e nos preços dela.
+    | Brasília). Desde 2026-10-16 não abre acesso (a porta é só a liberação manual): serve à taxa
+    | de piloto do ONR (`onr_taxas_piloto_contas`) e ao aviso de prazo no marketplace.
     |
     | Existe porque o acordo personalizado não serve para isso: ele troca a tabela de preço inteira.
     | Na conta 79 (Gratuito), o acordo em modo "normal" mudou 313 preços (CND de R$ 4,90 para
-    | R$ 0,40) e foi revertido. Vencido o prazo, a conta volta a precisar de plano — sem tocar em
-    | nada. Ver `App\Support\AcessoApi::emPiloto()`.
+    | R$ 0,40) e foi revertido. Ver `App\Support\AcessoApi::emPiloto()`.
     */
     'piloto_contas' => [
         // NSIGHTS — o acesso já vem do depósito (R$ 1.000); a entrada só segura a taxa de 5/10/15
@@ -147,17 +147,6 @@ return [
         // em 2026-10-14); `ate_maximo` encerra mesmo sem uso. Ver `AcessoApi::piloto()`.
         86 => ['dias_apos_uso' => 14, 'ate_maximo' => '2026-11-30'],
     ],
-
-    /*
-    | Depósito que abre o gate de PLANO sem assinatura (decisão de 2026-10-14, Felipe).
-    |
-    | Integrador não quer mensalidade: o mercado (InfoSimples, Direct Data) vende API pré-paga, e o
-    | compromisso é o saldo, não o plano. Conta que somou este valor em depósitos PAGOS — compras
-    | confirmadas menos estornos do Mercado Pago; trial, bônus e crédito manual não contam — entra
-    | pela mesma porta do assinante. A liberação manual continua exigida. `0` desliga o caminho.
-    | Ver `App\Support\AcessoApi::depositado()`.
-    */
-    'deposito_minimo' => (float) env('API_DEPOSITO_MINIMO', 500),
 
     /*
     | Fila própria da API (§9.3 do padrão, 2026-10-14), consumida SÓ pelo serviço `worker-api` do

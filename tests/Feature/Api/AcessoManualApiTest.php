@@ -111,12 +111,12 @@ it('o interruptor global abre para todos sem tocar em conta nenhuma', function (
     expect(AcessoApi::liberado($conta))->toBeFalse();
 });
 
-it('sem plano, a mensagem manda assinar — não pedir liberação', function () {
+it('sem plano e sem liberação, o que falta é a liberação — plano não é porta (2026-10-16)', function () {
     $owner = User::factory()->create();
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
 
-    expect(AcessoApi::bloqueio($conta))->toBe(AcessoApi::BLOQUEIO_PLANO)
-        ->and(AcessoApi::mensagem(AcessoApi::BLOQUEIO_PLANO))->toContain('Pro');
+    expect(AcessoApi::bloqueio($conta))->toBe(AcessoApi::BLOQUEIO_LIBERACAO)
+        ->and(AcessoApi::mensagem(AcessoApi::BLOQUEIO_LIBERACAO))->not->toContain('Pro');
 });
 
 it('membro sem conta própria não pode ser liberado — a liberação é da conta', function () {

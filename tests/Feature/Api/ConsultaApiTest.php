@@ -88,8 +88,7 @@ it('aceita com 202, cobra UMA vez e pelo mesmo valor que o orçamento disse', fu
         // cliente somar a mesma consulta duas vezes.
         ->assertJsonPath('header.billable', true)
         ->assertJsonPath('header.price', $cotado)
-        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10)
-        ->assertJsonPath('data.0.escada_polling_s', [10, 10, 30, 60]);
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 76);
 
     // 🔴 Orçar e cobrar têm de dar o MESMO número: é a razão de os dois passarem pelo
     // `precificar()`. Divergir aqui é o cliente integrar por um preço e receber outro na fatura.
@@ -202,7 +201,7 @@ it('o acompanhamento devolve 202 enquanto roda e 200 com o dado quando fecha', f
         ->getJson("/v1/consultas/{$protocolo}")
         ->assertStatus(202)
         ->assertJsonPath('data.0.estado', 'processando')
-        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10);
+        ->assertJsonPath('data.0.intervalo_consulta_segundos', 30);
 
     $lote = ConsultaLote::find((int) $protocolo);
     $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
@@ -234,32 +233,6 @@ it('o acompanhamento devolve 202 enquanto roda e 200 com o dado quando fecha', f
     expect($r->json('data.0'))->not->toHaveKey('cnd_federal');
     expect($r->json('site_receipts'))->toBe(['https://x/recibo.pdf']);
 });
-
-it('as APIs ONR orientam dez segundos enquanto processam sem cobrar nem chamar a origem', function (string $fonte) {
-    [, $owner, $texto] = $fonte === 'pesquisa_previa_bens' ? contaApi() : contaRiDigital();
-    $lote = ConsultaLote::forceCreate([
-        'user_id' => $owner->id,
-        'cliente_id' => $owner->empresaPropria()->id,
-        'status' => ConsultaLote::STATUS_PROCESSANDO,
-        'origem' => ConsultaLote::ORIGEM_API,
-        'fontes_selecionadas' => [$fonte],
-        'total_participantes' => 1,
-        'creditos_cobrados' => 7.62,
-        'tab_id' => (string) Str::uuid(),
-    ]);
-    $saldo = app(SaldoService::class)->getBalance($owner);
-    \Illuminate\Support\Facades\Http::fake();
-    Auth::forgetGuards();
-
-    $this->withHeader('Authorization', "Bearer {$texto}")
-        ->getJson("/v1/consultas/{$lote->id}")
-        ->assertStatus(202)
-        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10);
-
-    expect(app(SaldoService::class)->getBalance($owner))->toBe($saldo)
-        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(1);
-    \Illuminate\Support\Facades\Http::assertNothingSent();
-})->with(['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao']);
 
 it('o acompanhamento não entrega protocolo de outra conta', function () {
     [, , $textoA] = contaApi();
@@ -626,9 +599,9 @@ it('certidão em emissão responde 202, e NUNCA 200 — o documento ainda não e
 
     expect($r->json('data.0.previsao_entrega_em'))->not->toBeNull();
 
-    // Decisão de 16/10/2026: as três APIs ONR orientam 10 s, inclusive em emissão.
-    // A previsão do cartório continua separada da frequência de checagem local.
-    expect($r->json('data.0.intervalo_consulta_segundos'))->toBe(10);
+    // Polling em escada de HORAS, não os 30 s do caminho normal: 4 h úteis a cada 30 s seriam 480
+    // chamadas para um documento só.
+    expect($r->json('data.0.intervalo_consulta_segundos'))->toBeGreaterThanOrEqual(300);
 
     // Não anuncia documento que não existe.
     expect($r->json('data.0'))->not->toHaveKey('documento_url');
@@ -704,7 +677,6 @@ it('baixar o documento em emissão responde 202, não "concluiu sem documento"',
         ->assertStatus(202)
         ->assertJsonPath('code', 202)
         ->assertJsonPath('data.0.estado', 'em_emissao')
-        ->assertJsonPath('data.0.intervalo_consulta_segundos', 10)
         ->assertJsonPath('data.0.consultar_em', "/v1/consultas/{$lote->id}");
 });
 

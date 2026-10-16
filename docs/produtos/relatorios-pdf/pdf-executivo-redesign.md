@@ -7,23 +7,6 @@ tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 
 # Redesign do PDF executivo (padrão compartilhado) — 2026-06-23
 
-## Pesquisa Prévia de imóveis — 16/10/2026
-
-- [x] Rodapé próprio em três colunas: marca/site, código do documento e paginação, com régua navy/dourada igual ao cabeçalho. Seção opcional `rodape_conteudo` preserva o rodapé padrão e seu callback de numeração nas demais views. Conteúdo, código de conferência e paginação mantidos; seis amostras locais renderizadas e duas páginas reais revisadas, sem sobreposição. PDF permanece claro independentemente do tema.
-
-Log 16/10/2026 — Rodapé refinado, 10 testes/145 asserções aprovados e prévia privada `pesquisa-previa-rodape.pdf` gerada a partir do lote 985 já pago; sem nova consulta ou mensagem ao Nelson.
-
-- [x] Cabeçalho próprio refinado por pedido do usuário: marca maior, título em destaque e protocolo/data à direita, repetidos nas páginas. Alteração restrita ao cabeçalho deste PDF, com estilos isolados; conteúdo e margem/paginação preservados. Quatro testes existentes/66 asserções aprovados; seis amostras renderizadas, revisão visual das duas páginas do lote 985. PDF claro independente do tema, sem alteração de interface web.
-
-Log 16/10/2026 — Ajuste somente no cabeçalho e nova prévia privada `pesquisa-previa-cabecalho.pdf`, com duas páginas; sem consulta paga ou mensagem ao Nelson.
-
-- [x] `reports/pesquisa-previa-onr` usa abertura navy/dourada, CPF/CNPJ formatado, resultado e ressalva de titularidade imediatos, indicadores de alcance e tabela de matrículas antes da identificação detalhada. Cabeçalho da tabela repete em páginas seguintes; linhas não são cortadas. Estilos restritos em `partials/_pesquisa-previa-estilos`.
-- [x] Cobertura, finalidade, protocolo, solicitante, situação, recibo e mensagem integral continuam presentes. Negativo não comprova ausência de bens; provisório/leitura parcial têm aviso na abertura. Apoio mínimo 9 pt e tabelas 10 pt. PDF permanece claro, independente do tema da interface; nenhuma tela web foi alterada.
-- [x] Quatro testes dedicados renderizam o PDF e conferem texto/páginas, CPF/CNPJ, todas as 45 matrículas, recibo e ressalvas. Suíte combinada: 36 testes/856 asserções; Pint aprovado. Inspeção visual de seis cenários: positivo, negativo, provisório, extenso, nome longo e dados já persistidos do lote 985. Amostra real passou de três para duas páginas, matrícula na primeira. Documentos extensos têm paginação variável.
-- [x] Novo modelo vale para próximas gerações sintéticas, pela tela e API. Não reescreve PDFs já arquivados nem documentos oficiais da origem. Arquivo original do lote 985 conserva SHA-256 `562461f5097dbf1d13c32e0368ec765e692ce0f561eea9bb55fec10dbba8e765`. Amostras privadas em `assets-privados/nelson-api-pesquisa-previa-20261016/`; sem nova consulta paga.
-
-Log 16/10/2026 — PDF redesenhado e apresentado ao usuário para revisão antes de mensagem ao Nelson; [liberação e evidências](../../provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026).
-
 **Branch:** `feat/pdf-padrao-danfe`
 **Escopo:** layout base `resources/views/reports/` + partials. Afeta **Consulta Lote** e **Dossiê Participante**.
 **Fora de escopo:** standalone Clearance (`clearance/pdf/relatorio.blade.php`) e BI Catálogo (`bi/catalogo-itens-pdf.blade.php`) — não migram nesta fase. **→ Migrados em 2026-06-24, ver "Atualização 2026-06-24 (3)".**

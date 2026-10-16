@@ -1,54 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-14
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
-
-## Nelson: acesso à API e PDF da Pesquisa Prévia — 16/10/2026
-
-- [x] Revisão final encontrou `ExigeDeposito` ainda bloqueando Pesquisa Prévia e Visualização para a conta 88 (Gratuito, sem compra confirmada). Por autorização explícita, `advocacia.fontes_dispensa_deposito_por_conta[88]` dispensa somente `pesquisa_previa_bens`/`registradores_matricula`, pela tela/API e membros. Auditoria 109; saldo, preço, plano, inteiro teor e outras fontes preservados. Duas fontes selecionáveis em produção. Mensagem 716 na conversa 44 confirmou liberação, token/termos/saldo e melhoria do PDF, com `delivery_ack`. [Detalhes e limites](smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
-
-Log 16/10/2026 — Trava remanescente removida só no escopo autorizado e Nelson avisado; sem emitir token, aceitar termos pelo cliente ou conceder saldo.
-
-- [x] Conta 88 (usuário 630/Nelson) liberada por `AdminAcaoService::definirAcessoApi`, auditoria 108. Pesquisa Prévia de Bens (`pesquisa-previa-bens`) e Visualização de Matrícula (`visualizacao-matricula`) têm endpoint e escopos disponíveis; o cliente seleciona ambos em `/app/apis/tokens`. Nenhum token emitido nesta operação; plano, saldo e preços preservados.
-- [x] Relatório gerado pelo OficialData apresenta pesquisado, documento, resultado, cobertura resumida e matrículas na abertura, com identidade navy/dourado, tabelas de 10 pt e apoio de 9 pt. Mantém protocolo, solicitante, cobertura, finalidade, recibo, advertências e autenticação. Modelo compartilhado pela tela/API, para as próximas gerações; PDFs oficiais e arquivos anteriores não são substituídos.
-- [x] Amostras positiva, negativa, provisória, 45 matrículas e nome extenso renderizadas localmente, mais lote 985 já pago (3 → 2 páginas, com matrícula na primeira). Sem nova emissão, cobrança ou mensagem ao Nelson. [Prova e limites](smokes.md#2026-10-16--nelson-acesso-à-api-e-redesign-do-pdf).
-
-Log 16/10/2026 — Acesso conferido em produção, sem credencial criada; PDF apresentado ao usuário antes de qualquer mensagem ao cliente.
-
-## Reconsulta das APIs — 16/10/2026
-
-- [x] As três APIs (Pesquisa Prévia, Visualização de Matrícula e Inteiro Teor) recomendam
-  `intervalo_consulta_segundos = 10`, inclusive quando o documento está em emissão.
-  O download pendente também devolve a orientação no 202. O cliente acompanha por GET;
-  a previsão de emissão não muda a frequência e não há novo pedido/cobrança.
-
-Log 16/10/2026 — Recomendação uniforme no aceite/acompanhamento/download pendente e nos exemplos;
-validação sem emissão registrada no [ledger](smokes.md#2026-10-16--reconsulta-nas-três-apis-onr).
-
-## Pesquisa Prévia — otimização de espera, 16/10/2026
-
-- [x] Estatísticas e recibo do pedido já pago são lidos em paralelo. Ambas terminam antes de
-  liberar a página, mesmo se uma falhar. Ordem de criação/pagamento e trava por conta preservadas.
-- [x] API orienta checagem local a cada 10 s no aceite e durante processamento da Pesquisa Prévia;
-  mediana publicada permanece separada. Imagem delta `rpa-20261016-onr-zb-amd64` sobre `onr-za`,
-  com 212 testes Node aprovados e ativação com filas interna/Laravel ociosas.
-- [ ] Medir ganho em novas execuções autorizadas; uma amostra não permite prometer prazo.
-
-Log 16/10/2026 — Lote 985 acompanhado até entrega: R$ 7,62 uma vez, 113 s, uma ocorrência em 330
-cartórios. Otimização sem nova emissão; [ledger](smokes.md#2026-10-16--pesquisa-prévia-lote-985-e-otimização-de-espera).
-
-## Cópia opcional de leitura da matrícula — 16/10/2026
-
-- [x] Download padrão conserva o PDF original. A tela oferece **Opção de leitura do PDF → Baixar cópia sem a tarja**; a API aceita `GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1` (ou `true`). Escolha por download, disponível a todas as contas com acesso ao documento, sem nova consulta/cobrança.
-- `MatriculaCopiaLeitura` normaliza o PDF com `pdftocairo` já instalado e neutraliza somente os dois XObjects conhecidos de “PARA SIMPLES CONSULTA / NÃO VALE COMO CERTIDÃO”, identificados pelo SHA-256 dos pixels alfa. Não seleciona imagens por dimensão/posição apenas. Conteúdo do registro, ONR, CNM, solicitante e data permanecem; a cópia continua sem valor de certidão.
-- Original arquivado permanece intacto. A cópia é temporária privada (0600), removida após envio, com `X-Documento-Versao: copia-leitura` e `Cache-Control: private, no-store`. Inteiro teor e PDFs assinados não são tratados. Entrada até 64 MB, normalização até 32 MB/45 s; formato/camadas desconhecidos retornam 422, com o original disponível sem a opção. Não busca novamente na origem.
-- [x] 27 testes/139 asserções, Pint e Chromium 1440/390/320 px nos dois temas; prova local no PDF já pago VM031239928. [Ledger e limites](smokes.md#2026-10-16--cópia-opcional-de-leitura-sem-a-tarja-diagonal).
-
-Log 16/10/2026 — Opção por download na interface/API, após preferência explícita do usuário; original preservado e sem nova emissão, solver ou mensagem ao cliente.
 
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
 

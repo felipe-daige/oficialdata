@@ -132,19 +132,23 @@ it('recusa com 403 quando a conta do dono está suspensa', function () {
         ->assertStatus(403);
 });
 
-it('recusa com 403 token existente quando a assinatura deixa de estar ativa', function () {
-    [, $owner, $texto] = contaComToken();
+it('cancelar a assinatura não derruba o token; retirar a liberação derruba, com 403', function () {
+    [$conta, $owner, $texto] = contaComToken();
 
+    // Desde 2026-10-16 a porta é só a liberação manual: o plano pesa no preço (cota), não no acesso.
     $owner->subscription()->update(['status' => App\Models\AccountSubscription::STATUS_CANCELADA]);
     $owner->unsetRelation('subscription');
     $this->app['auth']->forgetGuards();
+    $this->withHeader('Authorization', 'Bearer '.$texto)->getJson('/v1/token')->assertOk();
 
+    $conta->forceFill(['api_liberada_em' => null])->save();
+    $this->app['auth']->forgetGuards();
     $this->withHeader('Authorization', 'Bearer '.$texto)
         ->getJson('/v1/token')
         ->assertStatus(403)
         ->assertJsonPath('code', 403)
         ->assertJsonPath('header.billable', false)
-        ->assertJsonFragment([App\Support\AcessoApi::mensagem(App\Support\AcessoApi::BLOQUEIO_PLANO)]);
+        ->assertJsonFragment([App\Support\AcessoApi::mensagem(App\Support\AcessoApi::BLOQUEIO_LIBERACAO)]);
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -181,16 +185,9 @@ it('recusa com 403 — e não 401 — quando o token não tem o escopo daquela f
 // Emissão
 // ---------------------------------------------------------------------------------------------
 
-it('recusa emissão para Gratuito com trial vencido', function () {
-    $owner = User::factory()->create([
-        'trial_used' => true,
-        'trial_started_at' => now(),
-        'trial_expires_at' => now()->subDay(),
-        'trial_credits_remaining' => 20,
-    ]);
+it('recusa emissão para conta ainda não liberada à mão, com ou sem plano', function () {
+    $owner = User::factory()->create();
     $conta = app(AccountService::class)->ensureForOwner($owner)->account;
-    liberarApiTeste($owner);
-    $conta->refresh();
 
     expect(fn () => app(TokenApiService::class)->emitir(
         $conta,
