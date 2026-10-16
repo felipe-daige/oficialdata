@@ -596,3 +596,6 @@ PDPJ, juntas em uso e MTE continuaram com sinais próprios; CCC continua ACESSO_
 (validando o teste adicional de fila):149 cenários PHP únicos;32 Node (16+16), Pint e sintaxe
 shell aprovados. Nenhuma interface alterada nesta auditoria. Manifesto e saídas sanitizadas
 na pasta privada referenciada acima. Demais fluxos continuam com as limitações de prova das tabelas.
+
+
+**Aceitação real do canal16/10/2026:** registros existentes após a reciclagem dos workers mostram4 aceites `telegram: sendMessage aceito`, HTTP200 e `ok=true`, classe `JuntaSessaoCaiuAdmin` (últimos14:43:54/14:44:53/14:45:40 UTC). São notificações da operação normal do vigia, não envios de teste ou replay provocado. Comprova aceitação pela Bot API, sem prova de leitura no telefone ou recibo de e-mail. Extrato sanitizado em `assets-privados/saude-alertas-telegram-20261016/saude-telegram-aceitacao-real-20261016.json`.
