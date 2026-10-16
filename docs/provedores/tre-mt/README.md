@@ -35,8 +35,19 @@ abaixo (hCaptcha por busca).
 - **DataJud não serve para alerta:** índice `api_publica_tre-mt` com 106.372 processos, última carga
   em 13/09/2026 (33 dias de atraso em 16/10) — regra do projeto: DataJud nunca alerta.
 - Custo estimado por busca: hCaptcha (~R$ 0,02 no 2Captcha) + captcha de imagem da borda por sessão
-  (~R$ 0,005). Falta provar: busca com token de hCaptcha resolvido fora do navegador (o siteverify
-  pode recusar o egresso, como na Receita) e a duração real da passagem pela borda.
+  (~R$ 0,005).
+- **Prova de busca (16/10, autorizada pelo Felipe, ~8 tentativas, ~R$ 0,10): NÃO passou.**
+
+  | Sessão | Borda F5 | `POST /processo/10/0` |
+  |---|---|---|
+  | Chrome headless (UA `HeadlessChrome`), IP do servidor ou ISP | cobra captcha de imagem (2Captcha acerta) | chega ao backend → **403** (JSON do Spring), com token nativo do hCaptcha E com token do 2Captcha (com e sem o proxy ISP) |
+  | Chrome honesto (binário real, Xvfb) ou headless com UA normal, IP do servidor ou ISP | entra sem captcha | **conexão descartada** na borda (`ERR_CONNECTION_RESET` / `ERR_EMPTY_RESPONSE`) |
+
+  O app só faz a busca pelo evento `verified` do `<h-captcha>` (`onCaptchaVerified` → `realizarBusca`);
+  injetar o token nesse evento dispara o POST pelo fluxo do Angular — o XHR manual também é descartado.
+  Conclusão: a defesa é em duas pontas (bot defense da borda + validação no backend). Próximo passo,
+  se for retomado: investigação dedicada (o que o backend valida além do token — cabeçalho injetado
+  pela borda? `remoteip`? hCaptcha Enterprise com `rqdata`?) antes de qualquer spec.
 
 ## Documentos neste diretório
 
