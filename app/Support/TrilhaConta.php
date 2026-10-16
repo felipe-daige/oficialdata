@@ -92,6 +92,9 @@ class TrilhaConta
         // de quem entrou e quem saiu.
         'api_token_emitido' => ['label' => 'Emitiu token de API', 'grupo' => self::GRUPO_EQUIPE],
         'api_token_revogado' => ['label' => 'Revogou token de API', 'grupo' => self::GRUPO_EQUIPE],
+        // Ver de novo (docs/plataforma/api/tela-tokens.md): quem viu e quando, nunca o que viu.
+        'api_token_visualizado' => ['label' => 'Viu token de API', 'grupo' => self::GRUPO_EQUIPE],
+        'api_webhook_segredo_visualizado' => ['label' => 'Viu segredo do webhook', 'grupo' => self::GRUPO_EQUIPE],
     ];
 
     /**

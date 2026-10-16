@@ -149,10 +149,7 @@ class TokenApiService
      */
     public function revogar(Account $conta, User $ator, ApiToken $token): void
     {
-        // Escopo de conta. Sem esta linha, um id de outra conta na URL revogaria token alheio.
-        if ((int) $token->tokenable_id !== (int) $conta->id || $token->tokenable_type !== $conta->getMorphClass()) {
-            throw ValidationException::withMessages(['token' => 'Este token não pertence à sua conta.']);
-        }
+        $this->garantirDaConta($conta, $token);
 
         DB::transaction(function () use ($conta, $ator, $token) {
             $this->registrarNaTrilha($conta, $ator, 'api_token_revogado', $token, [
@@ -162,6 +159,39 @@ class TokenApiService
 
             $token->delete();
         });
+    }
+
+    /**
+     * O texto do token para o dono ver ou copiar de novo, com o ato na trilha
+     * (docs/plataforma/api/tela-tokens.md). Quem chama já conferiu dono, acesso à API e senha.
+     * Null quando não há cópia cifrada.
+     */
+    public function revelar(Account $conta, User $ator, ApiToken $token, string $modo): ?string
+    {
+        $this->garantirDaConta($conta, $token);
+
+        $texto = $token->textoEmClaro();
+
+        if ($texto === null) {
+            return null;
+        }
+
+        // `modo` separa "viu na tela" de "copiou sem desenhar". O texto NUNCA vai para a trilha.
+        $this->registrarNaTrilha($conta, $ator, 'api_token_visualizado', $token, [
+            'nome' => (string) $token->name,
+            'mascarado' => $token->mascarado(),
+            'modo' => $modo,
+        ]);
+
+        return $texto;
+    }
+
+    /** Escopo de conta. Sem esta checagem, um id de outra conta na URL alcançaria token alheio. */
+    private function garantirDaConta(Account $conta, ApiToken $token): void
+    {
+        if ((int) $token->tokenable_id !== (int) $conta->id || $token->tokenable_type !== $conta->getMorphClass()) {
+            throw ValidationException::withMessages(['token' => 'Este token não pertence à sua conta.']);
+        }
     }
 
     /** @param  array<string, mixed>  $detalhes */

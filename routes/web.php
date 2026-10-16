@@ -1177,6 +1177,12 @@ Route::middleware([
         ->name('app.apis.tokens.store');
     Route::delete('app/apis/tokens/{token}', [\App\Http\Controllers\Dashboard\ApiTokenController::class, 'destroy'])
         ->whereNumber('token')->name('app.apis.tokens.destroy');
+    // Ver o token de novo, com senha confirmada (docs/plataforma/api/tela-tokens.md). O prefixo do
+    // throttle é obrigatório: sem ele o contador seria o mesmo de outras rotas do usuário.
+    Route::post('app/apis/tokens/{token}/revelar', [\App\Http\Controllers\Dashboard\ApiTokenController::class, 'revelar'])
+        ->whereNumber('token')->middleware('throttle:6,1,revelar-segredo')->name('app.apis.tokens.revelar');
+    Route::post('app/apis/webhook/segredo/revelar', [\App\Http\Controllers\Dashboard\ApiTokenController::class, 'revelarSegredoWebhook'])
+        ->middleware('throttle:6,1,revelar-segredo')->name('app.apis.webhook.segredo.revelar');
     // Webhook de conclusão da API. Mora na tela de tokens porque é a mesma decisão: credencial da
     // CONTA, só o dono mexe. §4.4 de docs/plataforma/api/padrao-de-implementacao.md
     Route::post('app/apis/webhook', [\App\Http\Controllers\Dashboard\ApiTokenController::class, 'webhook'])

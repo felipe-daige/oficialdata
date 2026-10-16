@@ -13,7 +13,9 @@ use App\Services\Entitlements\EntitlementService;
 use App\Support\AccountContext;
 use App\Support\AcessoApi;
 use App\Support\Api\EscoposApi;
+use App\Support\ConfirmacaoSenha;
 use App\Support\DataBr;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -213,6 +215,99 @@ class ApiTokenController extends Controller
         $this->tokens->revogar($contexto->account(), $contexto->actor(), $alvo);
 
         return redirect()->route('app.apis.tokens')->with('status', 'Token revogado. Quem usava esta credencial perde o acesso agora.');
+    }
+
+    /**
+     * O texto de um token da conta, para ver ou copiar de novo (docs/plataforma/api/tela-tokens.md).
+     *
+     * A ordem das recusas é contrato: dono e acesso → token da conta (404, sem confirmar que o id
+     * existe) → existe cópia (409) → senha (428/422). Só então a trilha e o texto.
+     */
+    public function revelar(Request $request, int $token)
+    {
+        if ($naoAutenticado = $this->exigeLogin($request)) {
+            return $naoAutenticado;
+        }
+
+        $contexto = app(AccountContext::class);
+        abort_unless($contexto->isOwner(), 403, 'Só o dono da conta vê o token de API.');
+        $this->exigeAssinaturaApi($contexto);
+
+        $dados = $request->validate([
+            'modo' => ['required', 'in:mostrar,copiar'],
+            'senha' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        /** @var ApiToken|null $alvo */
+        $alvo = $contexto->account()->tokens()->whereKey($token)->first();
+
+        if ($alvo === null) {
+            return response()->json(['mensagem' => 'Token não encontrado nesta conta.'], 404);
+        }
+
+        if ($alvo->textoEmClaro() === null) {
+            return response()->json([
+                'revelavel' => false,
+                'mensagem' => 'Deste token guardamos só o hash: ele não pode ser mostrado de novo. Emita um substituto e revogue este.',
+            ], 409);
+        }
+
+        if ($recusa = $this->exigeSenha($request, (string) ($dados['senha'] ?? ''))) {
+            return $recusa;
+        }
+
+        return response()->json([
+            'texto' => $this->tokens->revelar($contexto->account(), $contexto->actor(), $alvo, $dados['modo']),
+            'ocultar_em_segundos' => (int) config('api.tokens.visualizacao_segundos', 30),
+        ]);
+    }
+
+    /** O segredo do webhook, com a mesma confirmação e a mesma trilha do token. */
+    public function revelarSegredoWebhook(Request $request, WebhookApiService $webhooks)
+    {
+        if ($naoAutenticado = $this->exigeLogin($request)) {
+            return $naoAutenticado;
+        }
+
+        $contexto = app(AccountContext::class);
+        abort_unless($contexto->isOwner(), 403, 'Só o dono da conta vê o segredo do webhook.');
+        $this->exigeAssinaturaApi($contexto);
+
+        $dados = $request->validate([
+            'modo' => ['required', 'in:mostrar,copiar'],
+            'senha' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        if (($contexto->account()->webhook_segredo ?? '') === '') {
+            return response()->json(['mensagem' => 'Esta conta não tem webhook configurado.'], 404);
+        }
+
+        if ($recusa = $this->exigeSenha($request, (string) ($dados['senha'] ?? ''))) {
+            return $recusa;
+        }
+
+        return response()->json([
+            'texto' => $webhooks->revelarSegredo($contexto->account(), $contexto->actor(), $dados['modo']),
+            'ocultar_em_segundos' => (int) config('api.tokens.visualizacao_segundos', 30),
+        ]);
+    }
+
+    /** `428` pede a senha; `422` recusa a errada; null deixa passar. */
+    private function exigeSenha(Request $request, string $senha): ?JsonResponse
+    {
+        if (ConfirmacaoSenha::valida($request)) {
+            return null;
+        }
+
+        if ($senha === '') {
+            return response()->json(['precisa_senha' => true, 'mensagem' => 'Confirme a sua senha para continuar.'], 428);
+        }
+
+        if (! ConfirmacaoSenha::confirmar($request, $senha)) {
+            return response()->json(['message' => 'Senha incorreta.', 'errors' => ['senha' => ['Senha incorreta.']]], 422);
+        }
+
+        return null;
     }
 
     private function exigeAssinaturaApi(AccountContext $contexto): void

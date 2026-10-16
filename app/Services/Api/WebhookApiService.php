@@ -4,7 +4,9 @@ namespace App\Services\Api;
 
 use App\Jobs\EnviarWebhookApiJob;
 use App\Models\Account;
+use App\Models\AccountActivityLog;
 use App\Models\ConsultaLote;
+use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
@@ -34,6 +36,33 @@ class WebhookApiService
     public static function gerarSegredo(): string
     {
         return 'whsec_'.Str::random(48);
+    }
+
+    /**
+     * Segredo do webhook para o dono ver ou copiar de novo, com o ato na trilha da conta
+     * (docs/plataforma/api/tela-tokens.md). Quem chama já conferiu dono, acesso e senha. Null
+     * quando não há webhook configurado.
+     */
+    public function revelarSegredo(Account $conta, User $ator, string $modo): ?string
+    {
+        $segredo = (string) ($conta->webhook_segredo ?? '');
+
+        if ($segredo === '') {
+            return null;
+        }
+
+        AccountActivityLog::create([
+            'account_id' => $conta->id,
+            'actor_user_id' => $ator->id,
+            'acao' => 'api_webhook_segredo_visualizado',
+            'subject_type' => Account::class,
+            'subject_id' => $conta->id,
+            'detalhes' => ['modo' => $modo],
+            'ip' => request()?->ip(),
+            'created_at' => now(),
+        ]);
+
+        return $segredo;
     }
 
     /**
