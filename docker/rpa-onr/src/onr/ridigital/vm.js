@@ -73,6 +73,22 @@ export async function lerPaginasVm(d) {
   return pedidos;
 }
 
+/**
+ * A tela devolve o ÚLTIMO filtro da sessão (lote 975, 2026-10-16): sem reaplicar, a "lista completa"
+ * saía filtrada pelo protocolo da busca anterior, o pedido protocolado minutos antes não aparecia e a
+ * reconciliação declarou "nada protocolado" sobre um ato pago. Sempre aplica o filtro pedido (vazio =
+ * todos) e confere na tela; filtro não aplicado nunca vira lista que prova ausência.
+ */
+export async function aplicarFiltroVm(d, protocolo = null) {
+  const alvo = protocolo ?? '';
+  const conferir = c => c && c.numero === alvo && c.matricula === '';
+  if (!await d.campos()) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'filtro da listagem VM ausente na tela');
+  await d.filtrar(alvo);
+  if (!conferir(await d.campos())) {
+    throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'filtro da listagem VM não foi aplicado: a lista não prova ausência');
+  }
+}
+
 /** Leitura nunca abre login nem descarta a sessão forte compartilhada com Pesquisa Prévia. */
 export const restaurarSessaoVm = restaurarSessao;
 
@@ -82,12 +98,23 @@ async function lerListagemVm(page, { protocolo = null, desde = null, ate = null 
   const inicio = Date.now();
   await page.goto(urlDaPagina('vm'), { waitUntil: 'networkidle2', timeout: 60000 });
   if (caiuNoLogin(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sessão VM expirada');
-  if (protocolo) {
-    if (!/^VM\d{6,}$/.test(protocolo)) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'protocolo VM inválido');
-    await page.$eval('#txtNumero', (el, p) => { el.value = p; }, protocolo);
-    await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 60000 }), page.click('#btnFiltrar2')]);
-    if (caiuNoLogin(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sessão VM expirada');
-  }
+  if (protocolo && !/^VM\d{6,}$/.test(protocolo)) throw new FalhaRpa(CODIGO.FORMA_INESPERADA, 'protocolo VM inválido');
+  await aplicarFiltroVm({
+    campos: () => page.evaluate(() => {
+      const numero = document.querySelector('#txtNumero');
+      const matricula = document.querySelector('#txtMatriculaCNM');
+      return numero ? { numero: numero.value.trim(), matricula: (matricula?.value ?? '').trim() } : null;
+    }),
+    filtrar: async valor => {
+      await page.evaluate(v => {
+        document.querySelector('#txtNumero').value = v;
+        const matricula = document.querySelector('#txtMatriculaCNM');
+        if (matricula) matricula.value = '';
+      }, valor);
+      await Promise.all([page.waitForNavigation({ waitUntil: 'networkidle2', timeout: 60000 }), page.click('#btnFiltrar2')]);
+      if (caiuNoLogin(page.url())) throw new FalhaRpa(CODIGO.SESSAO_EXPIRADA, 'sessão VM expirada');
+    },
+  }, protocolo);
   const numero = id => page.$eval(id, el => Number(el.textContent.trim())).catch(() => NaN);
   const todos = await lerPaginasVm({
     total: () => numero('#lblTotalPages'), atual: () => numero('#lblCurrentPage'),

@@ -94,10 +94,9 @@ function fakeVmRecusa(array $respostasPedido, array &$chaves): void
 }
 
 it('captcha recusado sem ato tenta de novo uma vez, com outro token e outra chave', function () {
-    // Troca de resolvedor entre tentativas: em 2026-10-15 o ONR recusou 4 tokens seguidos do capsolver.
-    $m = $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class);
-    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['twocaptcha'])->andReturn('tok-1');
-    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['capsolver'])->andReturn('tok-2');
+    // Cada tentativa é uma corrida nova dos dois solvers: outro token, nunca o recusado.
+    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->twice()
+        ->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['twocaptcha', 'capsolver'])->andReturn('tok-1', 'tok-2');
     $chaves = [];
     fakeVmRecusa([['estado' => 'CAPTCHA_RECUSADO', 'mensagem' => 'Confirme que você não é um robô.'],
         ['estado' => 'PROTOCOLADO', 'protocolo' => 'VM031239929', 'emolumento_debitado' => 23.08]], $chaves);
@@ -121,13 +120,14 @@ it('captcha recusado duas vezes desiste sem ato e diz que nada foi cobrado', fun
 });
 
 /**
- * Solver que desiste ANTES do envio (lote 974, 2026-10-16: 2Captcha "estado desconhecido") não é
- * recusa do ONR — nenhum ato saiu, então o outro solver ganha a vez na mesma tentativa.
+ * Os dois solvers correm JUNTOS e o primeiro token vence (2026-10-16): em sequência, o 2Captcha
+ * preso consumia 90 s antes de o capsolver começar (lote 975: 1m43s só de captcha). Solver que
+ * desiste não para a corrida — o outro segue.
  */
-it('solver que desiste antes do envio passa a vez ao outro, sem ato duplicado', function () {
-    $m = $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class);
-    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['twocaptcha'])->andReturnNull();
-    $m->shouldReceive('resolver')->once()->withArgs(fn ($k, $u, $solvers = null) => $solvers === ['capsolver'])->andReturn('tok-2');
+it('os dois solvers correm juntos na mesma tentativa e o token que chegar primeiro é o enviado', function () {
+    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->once()
+        ->withArgs(fn ($k, $u, $solvers = null, $teto = null) => $solvers === ['twocaptcha', 'capsolver'] && $teto === 90)
+        ->andReturn('tok-2');
     $chaves = [];
     fakeVmRecusa([['estado' => 'PROTOCOLADO', 'protocolo' => 'VM031239929', 'emolumento_debitado' => 23.08]], $chaves);
 
@@ -136,7 +136,7 @@ it('solver que desiste antes do envio passa a vez ao outro, sem ato duplicado', 
 });
 
 it('os dois solvers desistindo recusa sem ato e sem chamar o pedido', function () {
-    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->twice()->andReturnNull();
+    $this->mock(App\Services\Captcha\RecaptchaV2Cascata::class)->shouldReceive('resolver')->once()->andReturnNull();
     $chaves = [];
     fakeVmRecusa([], $chaves);
 

@@ -38,3 +38,34 @@ test('janela explícita filtra datas completas e rejeita data que não pode prov
  assert.throws(()=>filtrarJanelaVm([{...p[0],data:'desconhecida'}],{desde:'2026-10-08'}));
  assert.throws(()=>filtrarJanelaVm(p,{desde:'ontem'}));
 });
+
+/**
+ * Lote 975 (2026-10-16): a tela devolve o ÚLTIMO filtro da sessão. A "lista completa" vinha filtrada
+ * pelo protocolo da busca anterior (VM031342434), o pedido protocolado minutos antes (VM031346102) não
+ * aparecia, e a reconciliação concluiu "nada protocolado" sobre um ato pago.
+ */
+test('listagem sem protocolo limpa o filtro que a sessão trazia e confere que a tela ficou sem ele', async () => {
+  const { aplicarFiltroVm } = await import('../src/onr/ridigital/vm.js');
+  const tela = { numero: 'VM031342434', matricula: '40457' };
+  const enviados = [];
+  const d = { campos: async () => ({ ...tela }), filtrar: async v => { enviados.push(v); tela.numero = v; tela.matricula = ''; } };
+  await aplicarFiltroVm(d, null);
+  assert.deepEqual(enviados, ['']);
+  assert.deepEqual(tela, { numero: '', matricula: '' });
+});
+
+test('filtro por protocolo é sempre reaplicado e conferido', async () => {
+  const { aplicarFiltroVm } = await import('../src/onr/ridigital/vm.js');
+  const tela = { numero: 'VM031346102', matricula: '' };
+  const enviados = [];
+  await aplicarFiltroVm({ campos: async () => ({ ...tela }), filtrar: async v => { enviados.push(v); tela.numero = v; } }, 'VM031346102');
+  assert.deepEqual(enviados, ['VM031346102']);
+});
+
+test('filtro que a tela não aplicou nunca vira lista que prova ausência', async () => {
+  const { aplicarFiltroVm } = await import('../src/onr/ridigital/vm.js');
+  // O postback "passa", mas a tela continua com o protocolo antigo.
+  const presa = { campos: async () => ({ numero: 'VM031342434', matricula: '' }), filtrar: async () => {} };
+  await assert.rejects(() => aplicarFiltroVm(presa, null), /filtro da listagem VM/);
+  await assert.rejects(() => aplicarFiltroVm({ campos: async () => null, filtrar: async () => {} }, null), /filtro da listagem VM/);
+});
