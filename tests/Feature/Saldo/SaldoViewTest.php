@@ -48,7 +48,7 @@ it('com o Asaas, a forma de pagamento é escolhida na própria tela de saldo', f
     $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
 
     expect($html)->toContain('data-gateway="asaas"')
-        ->toContain('data-etapa-painel="2"')
+        ->toContain('<div data-etapa-painel="2"')
         ->toContain('Como você quer pagar?')
         ->toContain('name="saldo_forma" value="pix"')
         ->toContain('name="saldo_forma" value="cartao"')
@@ -76,7 +76,7 @@ it('com o Mercado Pago, avançar segue para o checkout e não há etapa de pagam
 
     expect($html)->toContain('data-gateway="mercadopago"')
         ->toContain('<a id="saldo-avancar" href="/app/checkout/custom?amount=')
-        ->not->toContain('data-etapa-painel="2"')
+        ->not->toContain('<div data-etapa-painel="2"')
         ->not->toContain('Como você quer pagar?');
 });
 
