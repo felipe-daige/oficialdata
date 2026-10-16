@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-08-26
+atualizado: 2026-10-16
 owner: OficialData
 tags: [plataforma, cetesb, ambiental, utam, datageo]
 ---
@@ -297,3 +297,12 @@ provider pela FONTE (`ProviderResolver`) e avisa "Origem GRATUITA" quando o prov
 A mesma porta serve `datageo:VWM_ACIDENTES_AMBIENTAIS_CETESB_2026_PTO` — **acidentes ambientais da
 CETESB, camada por ano, atualizada**. Não faz parte do pedido da UTAM; anotar no backlog se
 interessar ao vertical.
+
+
+## Vigilância periódica sem sessão — 16/10/2026
+
+DataGEO/SEMIL: `DescribeFeatureType` da camada `datageo:VWM_AREAS_CONTAMINADAS_GEODADOS_CETESB_PTO`, conferindo nome da camada e campos Razao_Social/Municipio/Classificacao_Atual/MGEOM. Não usa GetFeature, filtro por empresa, geometria ou documento. A aprovação deste schema não prova o licenciamento CETESB.
+
+Canário público integrado ao mesmo `JuntasSessaoVigia`: GET sem alvo, solver ou emissão; aprovado a cada6h, falha retestada a cada10min, silêncio após6h20min. Forma/autenticação/configuração recusadas têm motivo próprio; rede/bloqueio sem aprovação por20min gera aviso. Mesmo e-mail/Telegram, lembrete6h e recuperação. Não altera oferta, preço, gate ou status comercial; sessão/manutenção de login não se aplicam. A prova não é consulta integral de alvo.
+
+Prova direta em16/10/2026 04:02:49–04:02:51 UTC: 24 alvos HTTP200/VIVO (21 schemas GeoSampa, schema DataGEO, formulários SIAM e SPU), cobrindo12 fontes. Espelho sanitizado em `rpa/canarios-publicos/status.json` no disco local conserva expectativa de relato após limpeza do cache. Testes de falha/recuperação, camadas independentes, silêncio, opções CPF/CNPJ, rede/contrato/401/WAF, CLI e regressão:69 cenários/268 asserções aprovados; Pint em7 arquivos. Notificações/HTTP simulados nos testes; prova real executada com `--sem-aviso`. Evidência privada: `assets-privados/saude-canarios-publicos-20261016/`.

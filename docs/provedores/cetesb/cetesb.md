@@ -1,11 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-08-26
+atualizado: 2026-10-16
 owner: OficialData
 tags: [plataforma, rpa, cetesb, ambiental, utam]
 ---
 
 # CETESB — licenciamento ambiental de São Paulo
+
+> **Revisão16/10/2026:** o GET de sondagem à entrada histórica `processo_consulta.asp` devolveu404. Não foi executado o POST `processo_resultado.asp` usado pelo provider, então isto não comprova queda da consulta nem nova homologação. A medição200 de agosto abaixo é histórica. Não entrou no canário periódico uma página que a implementação atual não abre; revalidar a porta realmente usada continua pendente. DataGEO é outra origem, com schema aprovado e vigilância própria no [contrato irmão](cetesb-areas-contaminadas.md#vigilância-periódica-sem-sessão--16102026).
 
 > ✅ **NO AR (código) em 2026-08-23 — e NÃO é RPA.** O levantamento abaixo abriu como "alvo 2 de
 > RPA"; a medição derrubou a premissa. `processo_consulta.asp` responde `200` a `curl` puro do

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -910,3 +910,16 @@ Estado persistente em `rpa/govbr-manter/status.json` no disco local permite reco
 após cache limpo; incidentes conhecidos não caducam em sete dias. Não publica cookie/token/HTML.
 
 Log15/10/2026: auditoria de todas as fontes próprias, correções e testes de falha/recuperação no monitor compartilhado; ledgers institucionais atualizados sem gastos ou mensagens de teste.
+
+
+## Canários HTTP públicos no vigia compartilhado — 16/10/2026
+
+- [x] `rpa:canario-publico`:24 entradas/schemas,12 fontes (SIAM, SPU, DataGEO e9 GeoSampa). GET sem alvo/solver/emissão, prazo normal6h e reteste10min; comando */10, trava8min, silencioso6h20min.
+- [x] Mesmo `JuntasSessaoVigia`/canais/lembrança/recuperação, com motivos públicos próprios (sem pedir VNC/login). Sinais por camada, sem sucesso de outra apagar incidente. Sem fonte própria selecionada ou com canário desativado, não mantém expectativa artificial e não declara recuperação. Espelho público separado do arquivo do keep-alive preserva sinais após cache limpo.
+- [x] Prova de24/24 HTTP200/VIVO em16/10 04:02 UTC;69 testes/268 asserções e Pint aprovados. Flags `--listar`, `--alvo`, `--forcar`, `--sem-aviso` e `--json`; diagnóstico não envia notificação externa de teste.
+
+Contratos específicos: [SIAM](../../provedores/semad-mg/siam-mg.md), [SPU](../../provedores/spu/spu-dados-imoveis.md), [DataGEO](../../provedores/cetesb/cetesb-areas-contaminadas.md) e [GeoSampa](../../provedores/prefeitura-sp/geosampa.md). Não alimenta breaker comercial; `VIVO` aqui é entrada/schema reconhecido, não consulta integral ou sessão. Memória do agendamento no host não substitui a sonda em outra máquina.
+
+Log16/10/2026: canários gratuitos agregados ao monitor compartilhado, com prova real e falhas/recuperação simuladas; demais famílias continuam na matriz.
+
+Comprovação do agendamento16/10/2026: ciclo real iniciado10:10:16 UTC e concluído10:10:22 UTC;24 medições HTTP200/VIVO, sem forçar execução manual. Ciclos seguintes registraram zero medições enquanto o sinal estava dentro das6h. Logs sanitizados no diretório privado de evidências desta etapa.

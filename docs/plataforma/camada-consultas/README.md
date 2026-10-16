@@ -233,6 +233,8 @@ A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_c
 
 ## Log de progresso
 
+- [x] 2026-10-16 — Canários HTTP de entrada:24 alvos/12 fontes no vigia compartilhado (SIAM/SPU/DataGEO/9 GeoSampa), sinais por camada, silêncio/lembrete/recuperação e espelho persistente; prova manual04:02 UTC e agendada10:10 UTC,69 testes/268 asserções. Não prova consulta integral nem muda gates; [matriz e limites](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
 - [x] 2026-10-16 — Saúde: avisos preservados em falha de fila/destinatário, incidente sem expiração arbitrária e lembretes na janela existente; recuperação só limpa marcador após enfileirar. Sweep */15 reaproveitado, 79 testes/173 asserções, sem alteração de gate/preço; [contrato e limites](saude-fontes.md#avisos-persistentes-e-falha-de-fila--16102026).
 
 - [x] 2026-10-16 — Batimento do scheduler a cada minuto, consumido pela telemetria do host existente: detecta silêncio em 5min mesmo com container rodando, relembra em 6h e avisa recuperação. Watchdog ampliado para worker-api e executores RPA ativos; falha/recuperação simuladas e tick real comprovados, sem reinício ou mensagem externa de teste. Limites na [saúde das fontes](saude-fontes.md#vigilância-do-scheduler-fora-do-laravel--16102026).

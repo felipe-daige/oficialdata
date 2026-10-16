@@ -278,6 +278,8 @@ Schedule::command('eproc:distribuicao-coletar --hoje')->cron('0 11,15,19 * * 1-5
 // Keep-alive das juntas (govbr-manter.mjs no rpa-1) relata a cada 5 min; restart do rpa-1 mata o
 // processo sem deixar ninguém relatar, então o SILÊNCIO é o sinal. Aviso 1× por episódio.
 Schedule::command('rpa:juntas-vigiar')->everyTenMinutes()->withoutOverlapping(5);
+// Entradas públicas: 6h quando aprovadas; reteste de falha em10min. GET/schema, sem emissão/solver.
+Schedule::command('rpa:canario-publico')->everyTenMinutes()->withoutOverlapping(8);
 
 // Reconciliação da Pesquisa Prévia: confere na origem o que as nossas linhas dizem. Só LÊ — nunca
 // paga. Duas vezes ao dia porque o pendente do portal vence em 5 dias e o caso ruim (dinheiro fora

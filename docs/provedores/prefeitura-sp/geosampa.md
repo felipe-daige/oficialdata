@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-09
+atualizado: 2026-10-16
 owner: OficialData
 tags: [plataforma, geosampa, imovel, sao-paulo, wfs, due-diligence]
 ---
@@ -504,3 +504,12 @@ existe no catálogo do GeoNetwork, mas é de **integração interna** e não é 
   virar 6 fontes:** o WKT do lote ia inteiro na URL e glebas derrubavam a conexão. Medida a
   distribuição real (mediana 270 B, pior caso 50 KB), provado que o WAF recusa POST, e implementadas
   as duas defesas (arredondamento + envoltória com marca de aproximação). 11 testes.
+
+
+## Vigilância periódica sem sessão — 16/10/2026
+
+GeoSampa: 21 camadas, incluindo lote compartilhado, cada uma com identidade e sinal separados. Os contratos vêm do mesmo mapa usado pelo provider; conferem nome da camada, geometria e colunas SQL quando exigidas. `DescribeFeatureType` não consulta imóvel. Schema aprovado não comprova a semântica dos filtros espaciais nem incidência em um alvo.
+
+Canário público integrado ao mesmo `JuntasSessaoVigia`: GET sem alvo, solver ou emissão; aprovado a cada6h, falha retestada a cada10min, silêncio após6h20min. Forma/autenticação/configuração recusadas têm motivo próprio; rede/bloqueio sem aprovação por20min gera aviso. Mesmo e-mail/Telegram, lembrete6h e recuperação. Não altera oferta, preço, gate ou status comercial; sessão/manutenção de login não se aplicam. A prova não é consulta integral de alvo.
+
+Prova direta em16/10/2026 04:02:49–04:02:51 UTC: 24 alvos HTTP200/VIVO (21 schemas GeoSampa, schema DataGEO, formulários SIAM e SPU), cobrindo12 fontes. Espelho sanitizado em `rpa/canarios-publicos/status.json` no disco local conserva expectativa de relato após limpeza do cache. Testes de falha/recuperação, camadas independentes, silêncio, opções CPF/CNPJ, rede/contrato/401/WAF, CLI e regressão:69 cenários/268 asserções aprovados; Pint em7 arquivos. Notificações/HTTP simulados nos testes; prova real executada com `--sem-aviso`. Evidência privada: `assets-privados/saude-canarios-publicos-20261016/`.

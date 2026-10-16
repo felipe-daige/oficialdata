@@ -289,6 +289,12 @@ class GeoSampaProvider implements ConsultaProvider
         ],
     ];
 
+    /** Metadados dos mesmos contratos usados pela consulta; DescribeFeatureType não lê imóveis. */
+    public static function camadasParaCanario(): array
+    {
+        return ['lote' => self::CAMADA_LOTE, 'fontes' => self::CAMADAS];
+    }
+
     public function nome(): string
     {
         return 'geosampa';

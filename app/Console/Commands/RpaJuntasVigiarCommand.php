@@ -16,14 +16,14 @@ class RpaJuntasVigiarCommand extends Command
 {
     protected $signature = 'rpa:juntas-vigiar {--sem-aviso : Somente lê os problemas, sem notificar ou alterar marcadores}';
 
-    protected $description = 'Avisa os admins se o keep-alive das sessões das juntas parou de relatar';
+    protected $description = 'Vigia sessões, processos, certificado e canários públicos pelo monitor compartilhado';
 
     public function handle(JuntasSessaoVigia $vigia): int
     {
         $problemas = $vigia->verificar(! $this->option('sem-aviso'));
         if ($problemas !== []) {
             foreach ($problemas as $alvo => $motivo) {
-                $this->warn(JuntasSessaoVigia::JUNTAS[$alvo].': '.$motivo);
+                $this->warn(JuntasSessaoVigia::catalogo()[$alvo].': '.$motivo);
             }
 
             return self::FAILURE;

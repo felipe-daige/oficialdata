@@ -30,7 +30,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
 
     private function nomes(): string
     {
-        $nomes = array_map(fn (string $j) => JuntasSessaoVigia::JUNTAS[$j] ?? strtoupper($j), $this->juntas);
+        $nomes = array_map(fn (string $j) => JuntasSessaoVigia::catalogo()[$j] ?? strtoupper($j), $this->juntas);
 
         return $nomes === [] ? 'juntas' : implode(', ', $nomes);
     }
@@ -38,6 +38,11 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
     private function abertura(): string
     {
         return match ($this->motivo) {
+            'contrato_publico' => 'Uma entrada ou camada pública respondeu fora do contrato esperado. Confira campos, schema e endpoint; isto não comprova ausência de dados nem falha da consulta completa.',
+            'autenticacao_publica' => 'A entrada que era pública respondeu HTTP 401. Confira mudança de autenticação ou configuração; nenhum login foi tentado.',
+            'configuracao_publica' => 'O canário público está sem URL válida configurada. Confira a mesma configuração usada pelo provider; não é uma resposta da origem.',
+            'silencio_canario' => 'O canário público inscrito ultrapassou seu intervalo de 6h mais 20min sem relato. Confira scheduler, trava e logs; silêncio não prova queda da origem.',
+            'falha_publica' => 'As verificações públicas estão sem aprovação há pelo menos 20min: rede, bloqueio ou resposta não reconhecida. Confira a saída e os logs; não é lista vazia nem sessão expirada.',
             'silencio' => 'Estes alvos ultrapassaram o prazo de relato: navegador 20 minutos, sessões eproc 35 minutos e ONR 80 minutos. Confira o processo de manutenção, o container e a conexão CDP; silêncio não prova sessão expirada.',
             'sem_chrome' => 'A manutenção não conseguiu conectar ao Chrome. Confira a porta CDP e o processo existente antes de pedir login ou reiniciar qualquer recurso.',
             'processo_parado' => 'O batimento deste processo está ausente, vencido ou inválido. Confira o processo e seu container; o navegador e a sessão podem continuar vivos.',
@@ -46,7 +51,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
             'certificado_a_vencer' => 'O certificado A1 de sistema vence em até 14 dias. Programe a renovação e a atualização das cópias usadas pelas integrações.',
             'certificado_invalido' => 'O certificado A1 de sistema está ausente ou não pôde ser lido. Confira arquivo, senha e permissões; isto não comprova recusa da origem.',
             'falha_tecnica' => 'Há falha técnica ou resposta não reconhecida há pelo menos '.JuntasSessaoVigia::FALHA_MINUTOS.' minutos. Confira rede, WAF, formulário e contrato; isto não é resultado negativo nem prova de sessão expirada.',
-            'recuperou' => 'O componente voltou a apresentar sinal positivo após um incidente. Para sessões, isto significa marcador autenticado; para processos, batimento recente. Isto não comprova renovação futura nem consulta comercial completa.',
+            'recuperou' => 'O componente voltou a apresentar sinal positivo após um incidente: marcador autenticado em sessão, batimento recente em processo ou entrada/schema aprovado em canário público. Isto não comprova renovação futura nem consulta comercial completa.',
             default => 'O alvo voltou à autenticação e não reentrou pelo SSO. Confira a sessão existente; login, CAPTCHA, 2FA ou autorização podem exigir intervenção humana.',
         };
     }
@@ -56,7 +61,11 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
         $alvos = implode(',', $this->juntas) ?: 'jucees,jucemg';
 
         if ($this->motivo === 'recuperou') {
-            return 'Incidente encerrado por sinal positivo do próprio alvo. Acompanhe a próxima leitura; não é necessário reiniciar recursos.';
+            return 'Incidente encerrado por sinal positivo do próprio alvo. Em canário público, apenas acesso/contrato conferidos, sem consulta por documento ou emissão. Acompanhe a próxima leitura; não é necessário reiniciar recursos.';
+        }
+
+        if (array_filter($this->juntas, fn ($alvo) => str_starts_with($alvo, 'http_')) !== []) {
+            return 'Confira os registros de rpa:canario-publico e o contrato do órgão. A sonda faz somente GET sem alvo, solver ou emissão; não exige manutenção de sessão. Preserve os recursos existentes. O monitor não altera preço, oferta ou gates.';
         }
 
         if ($this->motivo === 'processo_parado') {

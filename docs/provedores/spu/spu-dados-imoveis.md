@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-30
+atualizado: 2026-10-16
 owner: OficialData
 tags: [spu, imoveis-uniao, recon, http-direto, caminho-proprio]
 ---
@@ -8,8 +8,10 @@ tags: [spu, imoveis-uniao, recon, http-direto, caminho-proprio]
 # SPU — Dados Cadastrais de Imóvel da União (caminho próprio de `spu_dados_imoveis`)
 
 > **Não é RPA.** A origem responde a HTTP puro, sem login e sem captcha — mesmo caso da
-> [CETESB](../cetesb/cetesb.md) e do [SIAM-MG](../semad-mg/siam-mg.md). Hoje a fonte sai 100% pela revenda
-> (`sefaz/spu/dados-imoveis`, R$ 0,19 medido). Fase 0 feita em 2026-09-30, **R$ 0,00**.
+> [CETESB](../cetesb/cetesb.md) e do [SIAM-MG](../semad-mg/siam-mg.md). Na abertura da Fase 0
+> (30/09/2026), a fonte usava a revenda `sefaz/spu/dados-imoveis` (R$ 0,19 medido). Em16/10/2026,
+> o registry em produção declara `spu_cadastro`; formulário público aprovado no canário, sem nova
+> consulta por documento. Fase 0 custou **R$ 0,00**.
 
 ## Onde está a origem
 
@@ -97,3 +99,12 @@ Dois defeitos achados no lote e corrigidos no mesmo dia:
 ## Falta
 
 - Termos de uso do SPUnet não lidos.
+
+
+## Vigilância periódica sem sessão — 16/10/2026
+
+SPU: `GET /Cadastro/Cad_ConsPedido.asp`, campos `SelRIP`/`TextRip` e opções CPF/CNPJ presentes. A navegação entre tipos é JavaScript; não consultou responsável nem imóvel. O provider atual declarado é `spu_cadastro`; referências à revenda na abertura do contrato são históricas.
+
+Canário público integrado ao mesmo `JuntasSessaoVigia`: GET sem alvo, solver ou emissão; aprovado a cada6h, falha retestada a cada10min, silêncio após6h20min. Forma/autenticação/configuração recusadas têm motivo próprio; rede/bloqueio sem aprovação por20min gera aviso. Mesmo e-mail/Telegram, lembrete6h e recuperação. Não altera oferta, preço, gate ou status comercial; sessão/manutenção de login não se aplicam. A prova não é consulta integral de alvo.
+
+Prova direta em16/10/2026 04:02:49–04:02:51 UTC: 24 alvos HTTP200/VIVO (21 schemas GeoSampa, schema DataGEO, formulários SIAM e SPU), cobrindo12 fontes. Espelho sanitizado em `rpa/canarios-publicos/status.json` no disco local conserva expectativa de relato após limpeza do cache. Testes de falha/recuperação, camadas independentes, silêncio, opções CPF/CNPJ, rede/contrato/401/WAF, CLI e regressão:69 cenários/268 asserções aprovados; Pint em7 arquivos. Notificações/HTTP simulados nos testes; prova real executada com `--sem-aviso`. Evidência privada: `assets-privados/saude-canarios-publicos-20261016/`.

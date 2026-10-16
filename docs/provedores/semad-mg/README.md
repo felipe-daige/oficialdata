@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, origem, semad-mg]
 ---
@@ -43,3 +43,14 @@ SIAM mantém resultados positivos parciais com ressalva. Se um caminho reconheci
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: falha parcial não comprova ausência no siam revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+
+## Canário público de acesso e contrato — 16/10/2026
+
+- [x] SIAM: `GET /index.jsp`, campos `cpf_cnpj` e `cpf_cnpj_emp` presentes. Não submeteu nenhum documento; as duas buscas POST continuam fora desta prova.
+
+Canário público integrado ao mesmo `JuntasSessaoVigia`: GET sem alvo, solver ou emissão; aprovado a cada6h, falha retestada a cada10min, silêncio após6h20min. Forma/autenticação/configuração recusadas têm motivo próprio; rede/bloqueio sem aprovação por20min gera aviso. Mesmo e-mail/Telegram, lembrete6h e recuperação. Não altera oferta, preço, gate ou status comercial; sessão/manutenção de login não se aplicam. A prova não é consulta integral de alvo.
+
+Log16/10/2026: canário implementado, agendado e aprovado na prova gratuita; regras e limites no contrato do serviço e ledger deste órgão.
+
+Comprovação do agendamento16/10/2026: ciclo real iniciado10:10:16 UTC e concluído10:10:22 UTC;24 medições HTTP200/VIVO, sem forçar execução manual. Ciclos seguintes registraram zero medições enquanto o sinal estava dentro das6h. Logs sanitizados no diretório privado de evidências desta etapa.

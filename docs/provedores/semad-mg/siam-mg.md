@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-15
+atualizado: 2026-10-16
 owner: OficialData
 tags: [origem-gratuita, mg, ambiental, semad, ief, feam, siam]
 ---
@@ -242,3 +242,12 @@ física no SIAM não é exceção, é metade da base.
 Ausência só é válida com os dois caminhos reconhecidos. Zero de um caminho e falha/contrato desconhecido do outro agora devolve retry. Positivo parcial continua com ressalva. Testes de falha/recuperação simulados, sem consulta nova; monitor passivo existente não é canário de contrato.
 
 Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+
+## Vigilância periódica sem sessão — 16/10/2026
+
+SIAM: `GET /index.jsp`, campos `cpf_cnpj` e `cpf_cnpj_emp` presentes. Não submeteu nenhum documento; as duas buscas POST continuam fora desta prova.
+
+Canário público integrado ao mesmo `JuntasSessaoVigia`: GET sem alvo, solver ou emissão; aprovado a cada6h, falha retestada a cada10min, silêncio após6h20min. Forma/autenticação/configuração recusadas têm motivo próprio; rede/bloqueio sem aprovação por20min gera aviso. Mesmo e-mail/Telegram, lembrete6h e recuperação. Não altera oferta, preço, gate ou status comercial; sessão/manutenção de login não se aplicam. A prova não é consulta integral de alvo.
+
+Prova direta em16/10/2026 04:02:49–04:02:51 UTC: 24 alvos HTTP200/VIVO (21 schemas GeoSampa, schema DataGEO, formulários SIAM e SPU), cobrindo12 fontes. Espelho sanitizado em `rpa/canarios-publicos/status.json` no disco local conserva expectativa de relato após limpeza do cache. Testes de falha/recuperação, camadas independentes, silêncio, opções CPF/CNPJ, rede/contrato/401/WAF, CLI e regressão:69 cenários/268 asserções aprovados; Pint em7 arquivos. Notificações/HTTP simulados nos testes; prova real executada com `--sem-aviso`. Evidência privada: `assets-privados/saude-canarios-publicos-20261016/`.

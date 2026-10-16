@@ -56,7 +56,13 @@ class JuntasSessaoVigia
     ];
 
     /** Estados que o `govbr-manter.mjs` emite. */
-    public const ESTADOS = ['VIVO', 'INICIANDO', 'CAIU', 'SEM_CHROME', 'BLOQUEADO', 'ERRO_REDE', 'TRAVADA', 'INDEFINIDO', 'PROCESSO_PARADO', 'ACESSO_RECUSADO', 'CERTIFICADO_VENCIDO', 'CERTIFICADO_A_VENCER', 'CERTIFICADO_INVALIDO'];
+    public const ESTADOS = ['VIVO', 'INICIANDO', 'CAIU', 'SEM_CHROME', 'BLOQUEADO', 'ERRO_REDE', 'TRAVADA', 'INDEFINIDO', 'PROCESSO_PARADO', 'ACESSO_RECUSADO', 'CERTIFICADO_VENCIDO', 'CERTIFICADO_A_VENCER', 'CERTIFICADO_INVALIDO', 'CONTRATO_ALTERADO', 'AUTENTICACAO_RECUSADA', 'CONFIGURACAO_INVALIDA'];
+
+    /** Preserva o catálogo/API legado; canários públicos entram localmente no MESMO vigia. */
+    public static function catalogo(): array
+    {
+        return self::JUNTAS + array_map(fn ($alvo) => $alvo['rotulo'], CanariosHttpPublicos::catalogo());
+    }
 
     /** Desconexão do Chrome não comprova perda da sessão; a mensagem explica essa diferença. */
     public const QUEDA = ['CAIU', 'SEM_CHROME'];
@@ -93,17 +99,22 @@ class JuntasSessaoVigia
      * @param  array<string, array{estado: string, reentrou?: bool}>  $alvos
      * @return list<string> juntas que acabaram de cair (e foram avisadas)
      */
-    public function registrar(array $alvos): array
+    public function registrar(array $alvos, bool $avisar = true): array
     {
         $caidas = [];
+        $espelho = $this->lerEspelho('rpa/canarios-publicos/status.json');
+        $publicos = [];
 
         foreach ($alvos as $junta => $relato) {
-            if (! isset(self::JUNTAS[$junta]) || ! in_array($relato['estado'] ?? null, self::ESTADOS, true)) {
+            if (! isset(self::catalogo()[$junta]) || ! in_array($relato['estado'] ?? null, self::ESTADOS, true)) {
                 continue;
             }
 
             $estado = $relato['estado'];
             $anterior = (array) Cache::get("rpa:juntas:estado:{$junta}", []);
+            if ($anterior === [] && isset($espelho[$junta])) {
+                $anterior['falha_desde'] = $espelho[$junta]['falhaDesde'] ?? null;
+            }
             // A expectativa de relato não expira junto com a falha. Só VIVO encerra o episódio.
             Cache::forever("rpa:juntas:estado:{$junta}", [
                 'estado' => $estado,
@@ -111,9 +122,29 @@ class JuntasSessaoVigia
                 'em' => now()->toIso8601String(),
                 'falha_desde' => $estado === 'VIVO' ? null : ($anterior['falha_desde'] ?? now()->toIso8601String()),
             ]);
+            if (str_starts_with($junta, 'http_')) {
+                $salvo = Cache::get("rpa:juntas:estado:{$junta}");
+                $publicos[$junta] = ['estado' => $estado, 'ultimaLeitura' => $salvo['em'], 'falhaDesde' => $salvo['falha_desde']];
+            }
 
             if ($estado === 'VIVO') {
                 Cache::forget("rpa:juntas:avisada:{$junta}"); // marcador legado
+            }
+        }
+
+        if ($publicos !== []) {
+            try {
+                Cache::lock('rpa:canarios-publicos:espelho-lock', 10)->block(3, function () use ($publicos) {
+                    $arquivo = 'rpa/canarios-publicos/status.json';
+                    $disco = Storage::disk('local');
+                    $dados = array_replace($this->lerEspelho($arquivo), $publicos);
+                    $temporario = $arquivo.'.'.bin2hex(random_bytes(6)).'.tmp';
+                    if (! $disco->put($temporario, json_encode($dados, JSON_THROW_ON_ERROR)) || ! $disco->move($temporario, $arquivo)) {
+                        throw new \RuntimeException('Espelho não gravado.');
+                    }
+                });
+            } catch (\Throwable) {
+                Log::warning('Canários públicos: falha ao persistir espelho; sinais continuam no cache.');
             }
         }
 
@@ -122,7 +153,7 @@ class JuntasSessaoVigia
             Cache::forever('rpa:juntas:ultimo_relato', now()->timestamp);
         }
 
-        foreach ($this->verificar() as $junta => $motivo) {
+        foreach ($this->verificar($avisar) as $junta => $motivo) {
             if (isset($alvos[$junta]) && in_array($alvos[$junta]['estado'], self::QUEDA, true)) {
                 $caidas[] = $junta;
             }
@@ -146,15 +177,7 @@ class JuntasSessaoVigia
         $avisos = [];
         // Espelho do status já produzido pelo keep-alive, no volume compartilhado. Permite
         // reconstruir a expectativa de sinal mesmo depois de cache:clear ou de semanas parado.
-        $persistidos = [];
-        try {
-            $disco = Storage::disk('local');
-            if ($disco->exists('rpa/govbr-manter/status.json')) {
-                $persistidos = (array) json_decode($disco->get('rpa/govbr-manter/status.json'), true);
-            }
-        } catch (\Throwable) {
-            Log::warning('Vigia de sessões: espelho de status ilegível; usando cache.');
-        }
+        $persistidos = array_replace($this->lerEspelho('rpa/govbr-manter/status.json'), $this->lerEspelho('rpa/canarios-publicos/status.json'));
         // O mesmo lock serializa a reserva de avisos entre o endpoint e o scheduler.
         $lock = $avisar ? Cache::lock('rpa:juntas:vigia-lock', 30) : null;
         if ($lock !== null && ! $lock->get()) {
@@ -162,7 +185,11 @@ class JuntasSessaoVigia
         }
 
         try {
-            foreach (self::JUNTAS as $junta => $_) {
+            $fontesPublicas = CanariosHttpPublicos::fontesPorAlvo(app(\App\Services\Consultas\FonteRegistry::class));
+            foreach (self::catalogo() as $junta => $_) {
+                if (str_starts_with($junta, 'http_') && (! config('rpa.canario.ativo', true) || ($fontesPublicas[$junta] ?? []) === [])) {
+                    continue; // provider próprio deixou de ser selecionado; isto não é recuperação.
+                }
                 $relato = Cache::get("rpa:juntas:estado:{$junta}");
                 if (isset(self::PROCESSOS[$junta])) {
                     $relato = $this->lerBatimento(self::PROCESSOS[$junta], $relato);
@@ -188,12 +215,18 @@ class JuntasSessaoVigia
                 $em = strtotime($relato['em'] ?? '') ?: 0;
                 $desde = strtotime($relato['falha_desde'] ?? $relato['em'] ?? '') ?: 0;
                 $estado = $relato['estado'] ?? 'INDEFINIDO';
-                $silencioMinutos = match ($junta) {
+                $publico = str_starts_with($junta, 'http_');
+                $silencioMinutos = $publico ? CanariosHttpPublicos::INTERVALO_MINUTOS + self::SILENCIO_MINUTOS : match ($junta) {
                     'onr' => 80, // manutenção horária
                     'eproc_tjsp', 'eproc_tjsc', 'eproc_tjms' => 35, // manutenção a cada 20 min
                     default => self::SILENCIO_MINUTOS,
                 };
                 $motivo = match (true) {
+                    $publico && $estado === 'CONTRATO_ALTERADO' => 'contrato_publico',
+                    $publico && $estado === 'AUTENTICACAO_RECUSADA' => 'autenticacao_publica',
+                    $publico && $estado === 'CONFIGURACAO_INVALIDA' => 'configuracao_publica',
+                    $publico && now()->timestamp - $em >= $silencioMinutos * 60 => 'silencio_canario',
+                    $publico && $estado !== 'VIVO' && now()->timestamp - $desde >= self::FALHA_MINUTOS * 60 => 'falha_publica',
                     $estado === 'PROCESSO_PARADO' => 'processo_parado',
                     $estado === 'ACESSO_RECUSADO' => 'acesso_recusado',
                     str_starts_with($estado, 'CERTIFICADO_') => strtolower($estado),
@@ -233,6 +266,22 @@ class JuntasSessaoVigia
         }
 
         return $problemas;
+    }
+
+    private function lerEspelho(string $arquivo): array
+    {
+        try {
+            $disco = Storage::disk('local');
+            if ($disco->exists($arquivo)) {
+                $dados = json_decode($disco->get($arquivo), true, flags: JSON_THROW_ON_ERROR);
+
+                return is_array($dados) ? $dados : [];
+            }
+        } catch (\Throwable) {
+            Log::warning('Vigia: espelho de status ilegível; usando cache.', ['arquivo' => $arquivo]);
+        }
+
+        return [];
     }
 
     /** Só lê metadados de processo; VIVO aqui não afirma sessão ou consulta funcional. */
