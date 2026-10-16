@@ -9,10 +9,13 @@ tags: [imoveis, matricula, mapa, onr, desenho]
 
 ## Estado e pedido
 
-**Situação vigente — 16/10/2026:** Felipe informou que há autorização ONR e pediu não gastar
-saldo ainda. Pendência agora é confirmar modalidade/credencial/limites do acesso e realizar
-provas sem custo, além de implementar o fluxo já desenhado. Nenhuma chamada potencialmente
-faturável é autorizada; usar fixtures e desenvolvimento local até confirmar a gratuidade.
+**Situação vigente — 16/10/2026:** Felipe confirmou acesso **público/autenticado**, autorização
+ONR e que esta será uma integração nova, além das já existentes. Mapeamento técnico concluído
+para iniciar a implementação: oito schemas prioritários conferidos como visitante; 17 consultas
+gratuitas provaram recorte, ponto/raio, páginas e controle vazio em quatro camadas, mais
+circunscrição. Fichas protegidas, sessão SIG-RI, endereço e catálogo contextual ainda exigem
+homologação própria. **Não gastar saldo:** nenhuma emissão, solver, revenda, geocoding, tiles ou
+Street View faturáveis. A aplicação ainda não tem conector/tela operacional desta integração.
 
 **Histórico D1, antes dessa informação — 16/10/2026:** acesso direto ao mapa classificado como **restrito para
 integração comercial** pelos termos específicos. A homologação não está concluída;
@@ -32,7 +35,9 @@ nenhuma rota desta feature foi publicada, nenhum gate alterado, nenhuma emissão
 - [x] Revisão crítica pelo Astra e incorporação das observações; rechecagem sem bloqueios de desenho para D1.
 - [x] D1: termos específicos, mecanismo declarado de visitante, capacidades dos snapshots e configuração/custos de mapas conferidos; solicitação institucional preparada, não enviada.
 - [x] D1: autorização ONR informada pelo Felipe; instrução expressa de não gastar saldo registrada.
-- [ ] D1: modalidade de acesso, autenticação/limites e provas gratuitas de endereço/ponto/área, rural/urbano e paginação — pendentes; não liberar tráfego pago.
+- [x] D1: modalidade pública/autenticada confirmada pelo Felipe; integrações existentes e oito schemas mapeados, sem reutilizar sessão paga.
+- [x] D1: 17 leituras gratuitas, com ponto/raio/recorte/páginas/controle vazio em quatro camadas e circunscrição; limites da prova registrados.
+- [ ] D1: sessão SIG-RI/fichas protegidas, renovação, casos independentes de endereço, fronteiras e catálogo contextual; não liberar tráfego pago.
 - [ ] Implementação: desenho revisado; não há conector/tela operacional, e sua publicação depende das provas do acesso efetivamente autorizado.
 
 **Autoridades:** [contrato/inventário da origem](../provedores/onr/mapa-localizacao.md),
@@ -229,7 +234,7 @@ Provedor de satélite/Street View e direito de exportar imagens permanecem decis
 
 | Fase | Entrega | Saída necessária |
 |---|---|---|
-| D0 (agora) | Mapeamento, protótipo, contratos conhecidos e revisão Astra | Observações incorporadas; nenhuma entrega operacional |
+| D0 (concluída) | Mapeamento, protótipo, contratos conhecidos e revisão Astra | Observações incorporadas; nenhuma entrega operacional |
 | D1 | Homologar acesso público, geocoding, competência/cartórios e camadas de matrícula | Positivo urbano/rural e negativos completos/erro, sem compra de documento |
 | D2 | Experiência principal completa de ponto/área, filtros, mapa/lista, identificadores medidos | Navegação, acessibilidade, limites, precisão e testes aprovados |
 | D3 | Ferramentas/contexto ONR por famílias inventariadas | Contrato e homologação de cada camada/ferramenta antes de habilitar |
@@ -420,8 +425,8 @@ antes de habilitar. Atribuição e limites de imprimir/exportar mapas são verif
 o fornecedor escolhido, separados da exportação das referências registrárias autorizadas.
 
 **Decisão executável:** manter geocoder/base como adaptadores substituíveis; preferir conjunto
-Google/Google para homologação de endereço se o acesso ONR for autorizado e custos aprovados.
-Não fazer prova paga enquanto a frente registral estiver restrita. Precisão real e comparação
+Google/Google para homologação de endereço quando seus custos forem autorizados. A autorização
+ONR já foi informada, mas Felipe vedou gasto: não fazer prova paga. Precisão real e comparação
 de fornecedores continuam não homologadas; os testes sintéticos do protótipo não as substituem.
 
 Fontes diretas INCRA são alternativa a investigar para o recorte rural, sem equivalência
@@ -429,6 +434,150 @@ com a matrícula urbana ONR. A [página oficial do Acervo](https://acervofundiar
 anuncia WMS/WFS e atualmente exige gov.br para entrada; a API SIGEFGEO no
 [Conecta](https://www.gov.br/conecta/catalogo/apis/sigef-geo) tem habilitação institucional.
 Não assumir endpoint livre, usar conta de outra frente ou prometer cobertura substituta.
+
+## Mapa de implementação — integração nova, pública/autenticada
+
+Complemento ao desenho D0, após o esclarecimento do Felipe. As peças abaixo foram localizadas
+no código; nomes marcados **novo/proposto** ainda não existem. O esclarecimento substitui a
+pendência de modalidade, sem converter a aprovação anterior do Astra em aprovação de publicação.
+Evidências sanitizadas: `assets-privados/onr-mapeamento-implementacao-20261016/`.
+
+### Acessos e reaproveitamento real
+
+| Peça existente | Reaproveitar | Implementação necessária / limite |
+|---|---|---|
+| `RpaClient`, `RpaOnrProvider`, `RpaRiDigitalVmProvider`, `RpaRiDigitalCertidaoProvider` | Contratos de sessão, emissão, acompanhamento e isolamento por conta | Não são conectores do mapa. Nenhum endpoint geográfico localizado no robô; o visitante HTTP não precisa ocupar o navegador cartorial |
+| `docker/rpa-onr/src/onr/login.js` e `ridigital/sessao.js` | Padrões de jar privado, expiração e intervenção | Sessão RI Digital não demonstra acesso SIG-RI. Não chamar abertura/manutenção de sessão como parte de buscar no mapa; pode envolver captcha |
+| `ProviderResolver` / `ProviderObservado` | Tempo, custo e saúde pelo ponto central | Novo provider `onr_mapa` e normalização específica. Saúde depende de slug reconhecido no `FonteRegistry`; somente passar pelo resolver não cria essa associação |
+| `Support/Egresso/Catalogo` | Declaração e controle do caminho de rede | Declarar mapa como ponto próprio; provas responderam por HTTP direto. Não herdar proxy/solver pago de outro serviço |
+| `CotacaoRiDigital`, `CoberturaOnr` e serviços de pedido | Municípios/cartórios por serviço, cotação, confirmação e pedido existente | Ordinal do dropdown não é CNS. Correspondência deve ser comprovada; na falta dela, usuário escolhe no fluxo já existente |
+| `Geocodificador`, `Coordenada`, `ConsumoMapasService` | Semântica de precisão e estrutura de medição | Resolver atual retorna um resultado; sugestões/seleção e orçamento concorrente são trabalho novo. Não acionar `PreviaLocalizacao` para “aproveitar” fachada: pode consumir Google |
+| `AccountContext`, `AccountService`, middleware das rotas `/app` e SPA | Conta responsável/ator, autorização, layout e navegação | Pesquisa espacial não exige um CPF/CNPJ alvo; não atribuir os imóveis encontrados ao cliente ou à empresa própria |
+| Schema/cache existentes | Cache e métricas; nenhuma tabela nova na primeira etapa | `investigacoes` não é depósito de feições, e `bens_encontrados` pressupõe vínculo que o mapa não comprova. Acervo é uma entrega separada com ACL |
+| `OnrMapaRegistroImoveisFonte` | Somente referência histórica do serviço CAR via InfoSimples | A nova integração tem identidade técnica própria; a chave comercial legada não será usada para despachar consultas espaciais |
+
+Há três contextos distintos: usuário autenticado no OficialData, visitante do mapa ONR e
+usuário autenticado no SIG-RI. Conta técnica RI Digital é um quarto contexto para pedir documento.
+Token ArcGIS de visitante não é sessão SIG-RI; autenticação na aplicação não aumenta o nível
+de publicidade da feição. Acesso SIG-RI foi mapeado pela entrada publicada, sem login executado.
+
+### Contrato de consulta a implementar
+
+Roteamento proposto em `routes/web.php`, no grupo autenticado com contexto de conta existente:
+
+| Operação proposta | Entrada aceita | Resposta / controle |
+|---|---|---|
+| `GET /app/imoveis/mapa` | Sem alvo obrigatório | Tela completa ou parcial AJAX no padrão SPA |
+| `GET /app/imoveis/mapa/camadas` | Filtros de família | Apenas catálogo saneado, capacidades e estados; nenhuma chave/URL de origem autenticada |
+| `POST /app/imoveis/mapa/buscar` | `modo=ponto/area`, coordenadas WGS84 ou área limitada, IDs de camadas aprovadas, raio permitido, filtros UF/IBGE/CNS | Envelope de ocorrências já definido; `consulta_id`, estados por camada, parcialidade e cursores |
+| `POST /app/imoveis/mapa/identificar` | Tipo/valor e contexto obrigatório do identificador | Mesma semântica/normalização da busca espacial; não confundir matrícula, CAR, CCIR e certificado |
+| `POST /app/imoveis/mapa/continuar` | Cursor opaco emitido pelo servidor | Preserva consulta, filtros, conta, ordem e versão do catálogo; expira e recusa adulteração |
+| `POST /app/imoveis/mapa/geocodificar` | Endereço digitado, contexto municipal e seleção quando necessária | Candidatos e precisão; gate separado, inicialmente sem chamada faturável |
+| `POST /app/imoveis/mapa/detalhar` | Chave pública de ocorrência emitida pelo servidor | Só consulta complementar homologada; sem aceitar URL, token, HTML ou identificador protegido arbitrários |
+
+Salvar, compartilhar, exportar PDF/feição e emitir documento entram nas fases próprias. Dados
+da busca ficam no corpo POST; excluir coordenadas/endereço/referências dos logs de payload e
+analytics. CSRF, rate limit e autorização aplicam-se a cada operação. Cursor vinculado a
+`owner/actor`, hash da entrada, camada/ordem, offset/último ID, limites e vencimento; limite do
+ArcGIS nunca equivale a uma autorização para percorrer toda a base.
+
+Plano de módulos **novos/propostos**, a ajustar sem duplicar os serviços existentes:
+
+| Caminho proposto | Responsabilidade |
+|---|---|
+| `app/Services/Consultas/Providers/OnrMapaProvider.php` | HTTP ArcGIS/ações aprovadas, token, classificação do envelope e custo zero explícito nas leituras homologadas; resolvido pelo `ProviderResolver` |
+| `app/Services/Consultas/Onr/Mapa/` | Catálogo, acesso visitante/SIG-RI separados, consultas tipadas, normalizadores por camada, geometria e paginação. Diretório com múltiplas classes, sem motor de pedido duplicado |
+| `app/Http/Controllers/Dashboard/MapaImoveisController.php` e Requests próprios | Validar contrato externo, contexto de conta e montagem da resposta; não passar parâmetros ArcGIS crus |
+| `config/consultas.php` | Namespace proposto `providers.onr_mapa`: gate geral fechado, capacidades/camadas, hosts fixos, prazos, limites, modo visitante e acesso protegido independente |
+| `app/Providers/AppServiceProvider.php`, `FonteRegistry`, `ProviderObservado`, `FonteSaudeService`, `IntegracaoStatusSeeder` e catálogo de egresso | Registrar provider, associação técnica separada e linhas de saúde, sem objetos `Fonte` comerciais novos. Preservar comportamento legado; testar status e catálogo vendido |
+| `resources/views/autenticado/imoveis/` e `resources/js/mapa-imoveis.js` | Mapa/lista, seleção, filtros, destruição no SPA, cancelamento e estados do protótipo; renderer de mapa substituível |
+| `tests/Unit/Consultas/Onr/`, `tests/Feature/Onr/` e teste frontend | Fixtures públicas mínimas/sanitizadas e fakes de rede; nenhum teste compra documento, chama solver ou carrega tiles reais |
+
+**Observabilidade — caminho técnico definido após a revisão Astra:**
+
+1. Adicionar mapa técnico opcional `(provider, slug) → chave de saúde` ao `FonteRegistry`,
+   separado de sua coleção de objetos `Fonte`. `chavePorSlug()` consulta esse mapa antes
+   do mecanismo legado, com isolamento por provider. `todas()`, `fornece()`, planos e seleção
+   PF/PJ não recebem o mapa. `ConsultaProvider::consultar(string,array)` já comporta entrada
+   espacial: não criar `Fonte` por participante, CPF/CNPJ ou `ProcessarConsultaJob` fictícios.
+2. Cadastrar chaves técnicas explicitamente pelo `database/seeders/IntegracaoStatusSeeder.php`:
+   `FonteSaudeService::publicar()` ignora chave sem linha em `integracao_statuses`. Não basta
+   associar slug. Rever a exposição em `/app/status`: gate fechado não pode aparecer como
+   integração comercial disponível. Usar tabela/seeder existentes, sem migration nova.
+3. Passar contexto técnico opaco de observação separado dos parâmetros enviados à origem.
+   Hoje `ProviderObservado::documentoDe()` retorna vazio para geografia; `hashAlvo()` remove
+   não dígitos quando existem dígitos, mutilando um hash hexadecimal. Introduzir tratamento
+   próprio que preserve a identidade opaca, mantendo o comportamento legado. Deduplicar pela
+   entrada espacial/filtros normalizados: páginas, retries e repetição da mesma consulta não
+   fabricam votos independentes. Não guardar coordenadas em claro na telemetria.
+4. Orquestrador verifica gate, capacidade, saúde e cooldown **antes** da rede. O decorator
+   observa depois e não faz esse bloqueio. Separar credencial expirada, acesso recusado,
+   rate limit, entrada inválida e origem indisponível. `origemRespondeu=true` é sinal neutro
+   no serviço de saúde atual e ignora inclusive sucesso; não preencher indiscriminadamente
+   porque houve HTTP 200. Sucesso/vazio válido e falha técnica precisam de testes distintos.
+5. Marcar contexto `mapa_imoveis`, conta e chave técnica por chamada, limpar com
+   `RegistroCustoProvedor::esquecerContexto()` em `finally`, sem lote inventado.
+   `RegistroTempoChamada` lê esse mesmo contexto. Paralelismo precisa de contextos isolados,
+   sem singleton mutável compartilhado entre camadas. Resposta gratuita com preço zero não
+   gera linha no ledger de custo; contagem/latência ficam na trilha de chamadas.
+
+Testes de I1: catálogo comercial idêntico; associação técnica isolada por provider; saúde
+realmente persistida; identidade espacial íntegra e páginas sem votos artificiais; bloqueio
+antes da rede; limpeza/isolamento de métricas e nenhum lançamento de saldo por leitura gratuita.
+
+### Como cada origem vira ocorrência
+
+| Camada | Identidade e normalização | Consulta inicial / cuidados |
+|---|---|---|
+| RIB | `objectid` identifica feição; `id` é usado na ficha complementar; preservar matrícula/CNM/CNS publicados | `nivel_acesso=1` em entrada/saída; ponto/área provados. `url_mat/url_cert` não são ordens de compra |
+| Transferências históricas | `objectid`, `cnm`, `idlinha`; ocorrência de proximidade | Raio de 50 m respondido; ausência de matrícula/CNS separados não autoriza inventá-los. Ler CNM e validar formato/livro, sem afirmar autenticidade |
+| Transferências jul/2025 | `objectid`, `matricula`, `cnm`, `cns`, `municipio_cod_ibge` | Schema medido, máximo 1.000; consulta espacial e sobreposição entre séries ainda por testar. `hash` não é automaticamente identificador de endereço |
+| SIGEF / mosaicos rurais | `fid`, `registro_m`, `codigo_cns`, `parcela_co`, `codigo_imo` e situação/data | Duas chaves para um endpoint, uma consulta e evidências preservadas. Ponto/área/páginas provados |
+| SNCI | `fid`, valor literal `matriculas`, `codigocns`, `num_certif`, situação/ativo | Campo de matrículas pode conter composição; dividir só com parser e fixtures. Ponto/área/páginas provados |
+| Competência | `fid`, `codigo_cns`, `cartorio`, `uf`, `comarca` | Ponto de Campinas respondeu uma circunscrição; limites/sobreposição e cartório histórico continuam sem prova |
+| Cartórios | `fid` e `idcartorio` | Schema não tem CNS/nome. Ficha depende de AJAX protegido; nunca preencher com CNS de uma feição vizinha |
+| IBGE | `fid`, `cd_mun`, `nm_mun`, `sigla_uf` | Recorte/filtro municipal; código IBGE não se confunde com ID interno do filtro da ONR |
+| Restante do inventário | Catálogo inteiro preservado na matriz privada de implementação | Contrato/capacidade por camada antes de habilitar, inclusive CAR, ambiental e parcelamento. Uma feição ambiental não vira matrícula |
+
+Oito metadados indicam paginação, ordenação e distância; isso é declaração de capacidade.
+As provas de ponto/página envolveram somente as quatro camadas explicitadas no ledger.
+RIB/cartórios têm extents de metadados incoerentes com o Brasil: validar cada geometria,
+não usar a extensão do serviço como cobertura homologada. Página deve pedir ordenação
+estável pelo ID específico (`objectid`/`fid`), `outSR=4326`, campos permitidos e tamanho
+inferior ao limite da camada. A lista pode mudar entre páginas; informar essa limitação e
+deduplicar por feição, sem afirmar snapshot transacional da origem.
+
+### Fichas complementares e acesso autenticado
+
+O portal separa geometria pública de ficha AJAX. `consultaInfoCartorio`, `consultaCidadesPorUf`,
+`consultaCartorioPorCodigoIbge`, `consultaCNMBusca` e `consultaDadosImovelRibGeo` apresentam
+`recaptchaToken` no frontend. Os contratos exatos conhecidos estão na ficha do provedor;
+nenhuma dessas ações protegidas foi executada. Matrícula em atributo público já permite
+mostrar uma referência, sem depender de resolver captcha para cada ponto.
+
+Para paridade completa, implementar um adaptador de detalhe separado somente após provar
+caminho autorizado sem gasto: sessão SIG-RI existente quando compatível, fluxo humano no
+portal ou credencial específica disponibilizada pela ONR. Não afirmar que qualquer dessas
+alternativas dispensa captcha antes de medir. Se faltar acesso, mostrar referência pública e
+estado `detalhe_requer_acesso`, com retomada; não converter em vazio, não comprar solver e
+não repetir pelo InfoSimples. Metadados acessíveis pelo token não autorizam níveis restritos.
+
+### Ordem de execução e saídas verificáveis
+
+| Pacote | Entrega concreta | Condição para considerar concluído |
+|---|---|---|
+| I1 — conector e contrato | Provider/catalogação das oito camadas, acesso visitante no servidor, normalização e classificação de falhas; gate fechado | Testes de 498/499/403/429/5xx/timeout, troca de schema, filtro público, tamanho, host/redirect, campos e renovação limitada; saúde/slugs ligados sem alterar seleção comercial |
+| I2 — núcleo espacial | Ponto/raio/área, fronteira/buraco, cursores, aliases e identidade | Fixtures de casos difíceis, partes falhando/limitadas e origem mutável. Provas independentes urbano/rural conhecidas, além da amostra derivada da própria feição |
+| I3 — tela real | Fluxo coordenada/ponto/área e identificadores medidos; lista/mapa sincronizados | SPA voltar/avançar, teclado, concorrência/cancelamento, todos os estados, desktop/celular e dois temas. Endereço mantém gate próprio até fechar I4 |
+| I4 — endereço e cartografia | Provedor próprio escolhido, candidatos, precisão, mapa/satélite/Street View e teto concorrente por SKU | Contratos/atribuição e medição próprios. Enquanto vedado gasto, só fixtures; eventual franquia não autoriza chamada potencialmente faturável |
+| I5 — paridade de contexto/detalhes | Famílias do catálogo, filtros/fichas protegidas, UTM e ferramentas | Cada capacidade tem prova própria. Não ativar 672 configurações em bloco nem usar arquivo externo com token ONR |
+| I6 — evidência e documento | Export/compartilhamento privado/ACL e passagem à cotação existente | Matrícula/CNS e ordinal por serviço conferidos; sem ato pago ao abrir link/mapa. Pedido só após confirmação de preço no fluxo existente |
+| I7 — piloto/publicação | Contas piloto, gates por capacidade, métricas e procedimento de desligamento | Nova revisão do resultado implementado, escopo comercial definido e piloto explícito. API pública depende de produto/escopos próprios |
+
+Trabalho pode começar por I1/I2 com fixtures e leituras gratuitas já medidas, sem habilitar
+tráfego pago. O mapeamento não muda cobrança, não publica a feature e não autoriza compra
+de serviço. Permanecem decisões antes do piloto: limites contratuais de volume/renovação,
+acesso protegido efetivo, geocoder/base próprios, comercial e retenção do acervo.
 
 ## Parecer Astra — 16/10/2026
 
@@ -448,12 +597,23 @@ alternância de tema, bloqueios e confirmação do modal conferidos. Registros e
 Ferramentas avançadas que apresentam aviso de planejamento não estão implementadas no mock;
 ele demonstra decisões de UX, não comprova paridade operacional com a ONR.
 
+### Nova revisão Astra do mapeamento de implementação
+
+Após o esclarecimento público/autenticado e as provas gratuitas, Astra revisou os contratos,
+o código local de reuso e os pacotes I1–I7. **Aprovado para iniciar I1/I2 com ajustes de
+observabilidade, gate fechado e sem gasto; não aprova piloto ou publicação.** Ajustes
+incorporados acima: associação técnica por provider/slug sem `Fonte` comercial, seeder de
+status, identidade opaca preservada, deduplicação de páginas, bloqueio pré-rede, classificação
+de saúde e contexto de métricas limpo/isolado. Revisão documental/código local, sem rede nova
+ou validação independente de endereço/captcha/sessão.
+
 ## Decisões em aberto para o Astra e Felipe
 
 1. Paridade completa: ordem das famílias e critérios para dizer “igual/melhor”, sem prometer
    672 camadas prontas. A proposta preserva o inventário inteiro e explicita habilitação gradual.
-2. Contrato de acesso/redistribuição e estabilidade do acesso visitante ONR antes de depender
-   dele comercialmente; geocoding e base satélite sob credenciais/provedor próprios.
+2. Autorização e modalidade pública/autenticada foram confirmadas por Felipe. Falta fechar
+   estabilidade/volume/renovação e o acesso às fichas protegidas; geocoding e base satélite
+   sob credenciais/provedor próprios.
 3. Busca por área, zoom/raio/página e controle de volume: valores acima são hipóteses a medir.
 4. Modelo de preço, contas piloto, acesso de membros, ponto de entrada/sidebar e API futura.
 5. Onde guardar evidências no schema existente, retenção e compartilhamento entre membros.
@@ -474,3 +634,8 @@ ele demonstra decisões de UX, não comprova paridade operacional com a ONR.
 - 2026-10-16 — Autorização ONR informada pelo Felipe; proibição de gasto de saldo mantida.
   Revisão local confirmou chaves de mapas presentes e ausência de implementação do fluxo;
   confirmar acesso público autorizado versus API com credencial antes de qualquer probe.
+- 2026-10-16 — Felipe confirmou público/autenticado e integração nova. Oito schemas e contratos
+  de frontend mapeados, 17 consultas espaciais gratuitas documentadas; dependências/arquivos,
+  reuso cartorial, acesso protegido e pacotes I1–I7 definidos. Sem solver, emissão ou saldo gasto.
+- 2026-10-16 — Astra aprovou iniciar I1/I2 com gate fechado e sem gasto; refinamentos concretos
+  de associação técnica/saúde, seeder, identidade, bloqueio e métricas incorporados ao plano.

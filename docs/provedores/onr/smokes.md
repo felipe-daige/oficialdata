@@ -762,3 +762,59 @@ serviços não comprova acesso geográfico. Nenhuma chamada externa ou alteraç�
 Custo R$0, zero consumo de saldo do cliente/provedor, solver, emissão, geocoding, tiles
 ou Street View. Mesmo chamadas dentro de possível franquia ficam fora desta autorização
 até comprovar custo zero. Testes locais/fixtures continuam possíveis.
+
+## 2026-10-16 — nova integração do mapa público/autenticado: contratos e provas gratuitas
+
+Felipe confirmou modalidade pública/autenticada, autorização já existente e que a busca por
+localização será uma nova integração ONR. Manteve a instrução de **não gastar saldo**.
+Mapeamento sem alterar código operacional, catálogo vendido, gates, sessão ou emissão.
+
+Leituras de HTML/scripts/metadados do mapa público, sem conta RI Digital: oito schemas
+prioritários responderam com o acesso visitante publicado na página; sete retornaram 499
+sem token, transferências históricas não exigiu token nesse teste. Campos/tipos/IDs e
+capacidades declaradas registrados por camada. Transferências jul/2025 tem `matricula,cnm,cns`
+e máximo 1.000; pontos de cartórios **não têm CNS/nome**, apenas identificadores, dependendo
+de ficha AJAX. Competência tem CNS/cartório, sem comprovar registro histórico ou ordinal RI.
+
+Prova ativa limitada a **17 consultas gratuitas** ao `FeatureServer/0/query`, POST visitante:
+
+- RIB público (`nivel_acesso=1`), transferências históricas, SIGEF e SNCI: primeira página
+  de duas feições no limite de Campinas; busca do ponto interior calculado da própria
+  feição (ou mesmo ponto de transferência com raio de 50 m); segunda página com offset 2
+  e ordenação pelo ID correto; controle vazio no oceano `(-30,-20)`. Quatro chamadas por camada.
+- As quatro feições-semente foram reencontradas. IDs da segunda página distintos da primeira;
+  primeiras páginas truncadas como esperado. Transferências no raio truncou ao limite cinco:
+  amostra, sem alegação de ordenar globalmente por proximidade. Geometrias do recorte vieram
+  em EPSG:4326. Quatro controles vazios sem erro de origem.
+- Uma consulta de competência no ponto `(-47.0608,-22.9056)`, Campinas, respondeu uma
+  circunscrição. Não é correspondência de CNS com ordinal para pedido.
+
+**Limite da prova:** casos derivados das próprias feições públicas, sem imóvel/endereço
+independentemente conhecido. Não mede acerto por lote, atualização registral, precisão de
+geocoder, porcentagem de cobertura, fronteiras/buracos ou snapshot estável entre páginas.
+Não houve consulta espacial das outras quatro camadas, renovação de token ou login SIG-RI.
+GET da entrada “Entrar” retornou 200/título do mapa sem formulário identificável; não prova
+autenticação nem compartilhamento de sessão com RI Digital. Tokens ficaram só em memória.
+
+Frontend mapeado sem execução dos AJAX protegidos: filtros UF/IBGE/CNS, busca complementar
+CNM, dados de RIB/cartório/transferências, validação de IDs e renovação. Ações de filtros,
+CNM e RIB/cartório usam `recaptchaToken` no código; captcha não foi acionado. Trecho de
+`consultaDadosSigef` está comentado, não conta como contrato ativo. URLs de documento não
+foram seguidas. Nenhum pressuposto de sessão autenticada ou bypass pela credencial visitante.
+
+Reuso de providers/RPA/cotação/pedido/geocoder/egresso/conta e gaps de observabilidade,
+controle de custo, SPA, normalização e persistência registrados nos [pacotes I1–I7](../../produtos/busca-matricula-localizacao.md#mapa-de-implementação--integração-nova-públicaautenticada).
+Matriz de implementação mantém 672 configurações/670 endpoints; nove configurações correspondem
+aos oito schemas medidos por haver alias SIGEF. Capacidades não provadas continuam desabilitadas.
+
+Evidências privadas: `assets-privados/onr-mapeamento-implementacao-20261016/`, com metadados,
+`contratos-front-extratos.json`, `entrada-autenticada.json`, `provas-publicas-resumo.json`,
+amostras restritas, `matriz-implementacao-camadas.json` e hashes em `manifesto.json`.
+Custo externo **R$0**; sem débito no saldo cliente/provedor, InfoSimples, solver, pesquisa
+prévia, pedido/documento, Google, tiles ou Street View. Integração não implementada/publicada.
+
+Revisão Astra deste mapeamento: aprovado iniciar I1/I2 com gate fechado e sem gasto,
+sem aprovação de piloto/publicação. Parecer local incorporado ao produto: associação técnica
+provider/slug separada de objetos `Fonte`, seeder explícito de status, identidade opaca de
+observação sem CPF/CNPJ, deduplicação de páginas, bloqueio antes da rede e contexto de
+métricas limpo/isolado. Nenhuma chamada externa adicional nessa revisão.

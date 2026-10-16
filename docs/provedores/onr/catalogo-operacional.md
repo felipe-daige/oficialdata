@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-10
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, catalogo, onr]
 ---
@@ -22,6 +22,15 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [registradores_certidao](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoFonte.php) | `infosimples` na emissão; `rpa_ridigital_certidao` na conferência | Emissão terceira / conferência própria ativa | sim | sim / sim | `registradores_certidao_direta`: conferência própria desde 10/10/2026, #85 provado gratuitamente; protocolo próprio fechado ([contrato](README.md)) |
 
 ## Evidência e regras compartilhadas
+
+**Nova integração em desenho — 16/10/2026:** mapa por localização público/autenticado,
+com autorização informada pelo Felipe. Provider técnico proposto `onr_mapa`, separado de
+`onr_mapa_registro` (InfoSimples/CAR). Oito schemas conferidos; 17 consultas gratuitas
+amostrais de quatro camadas e competência. Não há classe/provider/rota operacional nem
+card comercial novo; não atribuir `pronta()` a esta proposta. Catálogo de 672 configurações
+não é cobertura homologada. [Contrato](mapa-localizacao.md) ·
+[Plano I1–I7](../../produtos/busca-matricula-localizacao.md#mapa-de-implementação--integração-nova-públicaautenticada) ·
+[Provas e limites](smokes.md#2026-10-16--nova-integração-do-mapa-públicoautenticado-contratos-e-provas-gratuitas).
 
 - [Resolver do caminho direto](../../../app/Services/Consultas/CaminhoDiretoResolver.php): a seleção pode depender de UF, município, alvo e sessão; ter par não significa fallback automático.
 - [Resolver de providers](../../../app/Services/Consultas/ProviderResolver.php): execução concreta e envelope observado.

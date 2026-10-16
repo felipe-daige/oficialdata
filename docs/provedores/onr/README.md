@@ -7,21 +7,32 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
-## Mapa por localização — autorização informada, sem gasto
+## Mapa por localização — integração nova mapeada, sem gasto
 
 - [x] Felipe informou autorização ONR em 16/10/2026 e pediu não gastar saldo ainda.
-- [ ] Confirmar modalidade técnica/credencial/limites e provas gratuitas. Não há implementação
-  por localização; chaves de mapas existentes não autorizam cobrança. [Estado vigente](mapa-localizacao.md#situação-vigente--autorização-informada-e-gasto-vedado).
+- [x] Modalidade **pública/autenticada** confirmada pelo Felipe. Oito schemas prioritários,
+  integrações reaproveitáveis e contratos de fichas/filtros mapeados. 17 consultas gratuitas
+  provaram ponto/raio/recorte/páginas/controle vazio em quatro camadas e circunscrição.
+- [ ] Implementar os [pacotes I1–I7](../../produtos/busca-matricula-localizacao.md#ordem-de-execução-e-saídas-verificáveis);
+  homologar sessão SIG-RI/fichas protegidas, renovação, endereço e demais camadas antes de
+  habilitar suas capacidades. Fonte CAR legada e fluxos de emissão têm identidade própria.
+  [Estado/contratos vigentes](mapa-localizacao.md#contratos-complementares-do-frontend--mapeamento-de-16102026).
+- [x] Astra revisou o mapeamento atualizado: início de I1/I2 aprovado com gate fechado,
+  sem gasto e ajustes de observabilidade incorporados; piloto/publicação não aprovados.
 
 Log 16/10/2026 — Informação do responsável registrada, sem exigir novamente autorização;
 verificação somente local, sem consulta à origem, emissão, solver ou gasto.
 
-## Mapa por localização — D1 restrita em 16/10/2026
+Log 16/10/2026 — Modalidade esclarecida; mapeamento de implementação e provas públicas
+gratuitas concluídos no recorte registrado no ledger. R$0, sem usar conta RI Digital,
+solver, revenda, geocoding/tiles/Street View ou emitir documento. Sem código operacional novo.
+
+## Mapa por localização — histórico D1 antes da autorização informada
 
 - [x] Termos específicos e runtime conferidos; decisão de acesso comercial **restrito**,
   sem novas consultas automatizadas de imóveis. [Cláusulas, evidências e solicitação pronta](mapa-localizacao.md#d1--decisão-de-acesso-em-16102026).
-- [ ] Obter autorização ONR e homologar endereço/ponto/área, páginas e identidade registral;
-  sem essa saída D1 não libera a implementação operacional.
+- [x] Autorização e modalidade esclarecidas depois por Felipe, registradas acima; obtenção
+  da autorização não permanece como pendência. Homologação integral continua por capacidade.
 
 Log 16/10/2026 — PDF específico do mapa exige autorização para integração comercial e
 automação; quatro schemas D0 reanalisados localmente. R$0, sem envio de solicitação,
