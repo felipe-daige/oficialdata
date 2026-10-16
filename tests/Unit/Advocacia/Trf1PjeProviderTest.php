@@ -263,6 +263,15 @@ it('número que a origem não confirma é retry', function () {
     expect($r->status)->toBe('retry')->and($r->mensagem)->toContain('não confirmou o número')->and(trf1Posts())->toHaveCount(1);
 });
 
+it('ficha que falha uma vez na busca por número é aberta de novo', function () {
+    Http::fakeSequence()->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-numero-2g.html'))
+        ->push('erro', 502)->push(trf1Fixture('ficha-2g.html'))->push(trf1PaginaEventos(16, 21, 21));
+
+    $r = app(Trf1PjeProvider::class)->consultar('trf1-pje/processos', ['processo' => '10048951120264010000']);
+
+    expect($r->status)->toBe('sucesso')->and($r->raw['data'][0]['processos'][0]['ultimas_movimentacoes'])->toHaveCount(21);
+});
+
 it('ficha que não abre na busca por número é retry', function () {
     Http::fakeSequence()->push(trf1Fixture('formulario.html'))->push(trf1Fixture('relacao-numero-2g.html'))->push('erro', 502);
 

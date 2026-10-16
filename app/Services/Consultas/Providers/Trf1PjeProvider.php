@@ -103,13 +103,14 @@ class Trf1PjeProvider implements ConsultaProvider
             if ($r['total'] !== 1 || preg_replace('/\D/', '', $processo['processo']) !== $numero) {
                 return $this->resposta('retry', 'O PJe do TRF1 não confirmou o número consultado. Tente novamente.');
             }
-            try {
-                $processo = $this->comFicha($processo, $grau);
-            } catch (\Throwable) {
+            // A mesma ficha levou 9 s e 47 s em duas leituras seguidas (2026-10-16): três tentativas,
+            // como na busca, antes de devolver o processo à fila.
+            $ficha = $this->tentar(fn () => $this->comFicha($processo, $grau));
+            if ($ficha === null) {
                 return $this->resposta('retry', 'O PJe do TRF1 não abriu a ficha do processo. Tente novamente.');
             }
 
-            return $this->sucesso([$processo], [], 0);
+            return $this->sucesso([$ficha], [], 0);
         }
 
         return $this->vazio('Processo não localizado no PJe do TRF1 (1º e 2º grau).');
