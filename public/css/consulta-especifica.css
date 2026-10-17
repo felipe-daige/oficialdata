@@ -28,4 +28,8 @@
 .ce-modal #ce-acervo { border:1px solid var(--ui-border); border-radius:8px; padding:12px; margin:12px 0; }
 .ce-modal #ce-acervo summary { min-height:44px; display:list-item; align-content:center; cursor:pointer; font-size:16px; font-weight:600; }
 .ce-modal #ce-lista h3 { font-size:16px; font-weight:600; margin:16px 0 0; }
+.ca-nome-modal .ce-campo-erro { display:block; margin-top:8px; font-size:14px; font-weight:500; line-height:1.5; color:var(--ui-tint-red-text); overflow-wrap:anywhere; }
+.ca-nome-modal .ce-campo-erro[hidden] { display:none; }
+.ca-nome-modal :is(input,select,textarea)[aria-invalid=true] { border-color:var(--ui-tint-red-text); background:var(--ui-tint-red-bg); }
+.ca-nome-modal :is(input,select,textarea)[aria-invalid=true]:focus-visible { outline:2px solid var(--ui-tint-red-text); outline-offset:2px; }
 @media(max-width:640px) { .ce-modal .ce-corpo { padding:16px; } .ce-rodape { padding:12px 16px; } .ce-grade { grid-template-columns:1fr; } .ce-rodape .ca-btn-pri { white-space:normal; } }

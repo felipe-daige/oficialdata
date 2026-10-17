@@ -1,6 +1,60 @@
 /* Consultas específicas na etapa Alvos. Adaptador do executor compartilhado, sem carregar Fontes. */
 (function () {
     'use strict';
+    // Os dois modais compartilham avisos persistentes, ligados ao campo para leitores de tela.
+    window.prepararValidacaoConsultaModal = function (form, problema, mascarar) {
+        form.noValidate = true;
+        var avisos = new Map();
+        function visivel(el) { return !el.disabled && el.getClientRects().length > 0; }
+        function mostrar(el, texto) {
+            var aviso = avisos.get(el);
+            var id = form.id + '-erro-' + (el.id || el.name);
+            if (!aviso) aviso = form.querySelector('#' + id);
+            if (!aviso && !texto) return;
+            if (!aviso) {
+                aviso = document.createElement('span');
+                aviso.id = id;
+                aviso.className = 'ce-campo-erro';
+                aviso.setAttribute('aria-live', 'polite');
+                el.insertAdjacentElement('afterend', aviso);
+            }
+            avisos.set(el, aviso);
+            aviso.textContent = texto;
+            aviso.hidden = !texto;
+            var ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (id) { return id && id !== aviso.id; });
+            if (texto) { ids.push(aviso.id); el.setAttribute('aria-invalid', 'true'); }
+            else el.removeAttribute('aria-invalid');
+            if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+            else el.removeAttribute('aria-describedby');
+        }
+        function atualizar() {
+            avisos.forEach(function (aviso, el) { if (!aviso.hidden) mostrar(el, visivel(el) ? problema(el) : ''); });
+        }
+        function entrada(e) {
+            if (e.isComposing) return;
+            if (mascarar) mascarar(e.target);
+            atualizar();
+        }
+        form.addEventListener('input', entrada);
+        form.addEventListener('compositionend', entrada);
+        form.addEventListener('change', atualizar);
+        // Um snapshot SPA pode conter os avisos da visita anterior.
+        form.querySelectorAll('input:not([type=radio]),select,textarea').forEach(function (el) { mostrar(el, ''); });
+        return {
+            atualizar: atualizar,
+            limpar: function () { avisos.forEach(function (_, el) { mostrar(el, ''); }); },
+            validar: function () {
+                var primeiro;
+                form.querySelectorAll('input:not([type=radio]),select,textarea').forEach(function (el) {
+                    var texto = visivel(el) ? problema(el) : '';
+                    mostrar(el, texto);
+                    if (texto && !primeiro) primeiro = el;
+                });
+                if (primeiro) { primeiro.focus({ preventScroll: true }); primeiro.scrollIntoView({ block: 'center', behavior: 'instant' }); }
+                return !primeiro;
+            },
+        };
+    };
     window.criarConsultaEspecifica = function (raiz, contexto) {
         if (raiz._especifica) return raiz._especifica;
         var $ = function (id) { return raiz.querySelector('#' + id); };
@@ -13,6 +67,24 @@
         var nomes = { titular_telefone: 'Titularidade do telefone', confirmacao_veicular: 'Confirmação veicular', registradores_matricula: 'Visualização da matrícula', registradores_certidao: 'Certidão de inteiro teor' };
         var brl = function (v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
         var esc = contexto.esc;
+        function chaveCampo() { return tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone'; }
+        var validacao = window.prepararValidacaoConsultaModal(form, function (el) {
+            var valor = el.value.trim();
+            if (el.id === 'ce-valor') {
+                if (tipo === 'telefone') return /^(?:55)?[1-9]\d{9,10}$/.test(valor.replace(/\D/g, '')) ? '' : 'Informe o telefone com DDD: (11) 98765-4321 ou (11) 3456-7890.';
+                if (tipo === 'placa') return /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(valor) ? '' : 'Informe a placa completa: ABC1D23 ou ABC1234.';
+                return /^[A-Za-z0-9.\/-]{1,40}$/.test(valor) ? '' : 'Informe o número da matrícula ou o CNM, conforme o documento do imóvel.';
+            }
+            if (el.id === 'ce-uf' && !valor) return 'Escolha a UF onde fica o cartório.';
+            if (el.id === 'ce-municipio' && !valor) return 'Escolha o município do cartório após selecionar a UF.';
+            if (el.id === 'ce-cartorio-numero' && !valor) return 'Escolha o cartório após selecionar o município.';
+            if (el.id === 'ce-associacao' && !valor) return 'Escolha a pessoa ou empresa à qual esta consulta será associada.';
+            var minimo = Number(raiz.dataset.finalidadeMin || 10);
+            if (el.id === 'ce-finalidade' && valor.length < minimo) return 'Descreva o motivo da consulta com pelo menos ' + minimo + ' caracteres.';
+            return '';
+        }, function (el) {
+            if (el.id === 'ce-valor') window.CamposConsulta.aplicarMascaraEntrada(el, chaveCampo());
+        });
         function status(texto, erro) { $('ce-status').textContent = texto; $('ce-status').classList.toggle('ca-erro', !!erro); }
         function mensagem(r, padrao) { return contexto.erroDe(r, padrao); }
         function invalidar() {
@@ -44,6 +116,7 @@
             var normalizar = function (v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase(); };
             var correspondente = Array.from(el.options).find(function (op) { return normalizar(op.value) === normalizar(valor); });
             el.value = correspondente ? correspondente.value : '';
+            validacao.atualizar();
         }
         async function localidades(d) {
             var seq = ++localSeq;
@@ -108,6 +181,7 @@
             guardarVisita();
             tipo = entrada; fonte = tipo === 'telefone' ? 'titular_telefone' : tipo === 'placa' ? 'confirmacao_veicular' : null;
             incerto = false; token = null; sequencia++; localSeq++; listaSeq++;
+            validacao.limpar();
             foco = document.activeElement;
             var salvo = inicial || rascunhos[tipo] || {}, d = salvo.dados || {};
             associacaoExplicita = !!salvo.ref;
@@ -120,6 +194,7 @@
             $('ce-valor').value = d.imovel_matricula || d.telefone || d.placa || '';
             window.CamposConsulta.aplicarMascaraEntrada($('ce-valor'), tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone');
             $('ce-valor').inputMode = tipo === 'telefone' ? 'tel' : 'text';
+            $('ce-valor').placeholder = tipo === 'telefone' ? '(11) 98765-4321' : tipo === 'placa' ? 'ABC1D23 ou ABC1234' : 'Número da matrícula ou CNM';
             $('ce-uf').value = d.imovel_uf || '';
             $('ce-finalidade').value = salvo.finalidade || '';
             $('ce-finalidade-campo').hidden = tipo === 'imovel';
@@ -159,18 +234,20 @@
             if (e.target.id === 'ce-municipio') { modal._dadosIniciais = {}; cartorios(); }
         });
         form.addEventListener('input', function (e) {
-            if (ocupado || incerto) return;
+            if (ocupado || incerto || e.isComposing) return;
             invalidar();
             if (e.target.id === 'ce-valor') {
-                window.CamposConsulta.aplicarMascaraEntrada(e.target, tipo === 'imovel' ? 'imovel_matricula' : tipo === 'placa' ? 'placa' : 'telefone');
                 if (tipo === 'imovel') { listaSeq++; clearTimeout(timer); timer = setTimeout(function () { listar(false); }, 300); }
             }
         });
+        form.addEventListener('compositionend', function (e) { e.target.dispatchEvent(new Event('input', { bubbles: true })); });
         $('ce-lista').addEventListener('click', function (e) {
             var b = e.target.closest('[data-ce-item]');
             if (!b || ocupado || incerto) return;
             var item = itens[Number(b.dataset.ceItem)], d = item.dados;
             invalidar(); $('ce-valor').value = d.imovel_matricula || ''; $('ce-uf').value = d.imovel_uf || '';
+            window.CamposConsulta.aplicarMascaraEntrada($('ce-valor'), chaveCampo());
+            validacao.atualizar();
             modal._dadosIniciais = d;
             // A fonte escolhida no modal nunca é substituída pela fonte do histórico.
             if (item.alvo_ref) { associacaoExplicita = true; associacoes(item.alvo_ref); }
@@ -188,10 +265,7 @@
             if (ocupado || (!fonte && !incerto)) return;
             if (!token) {
                 var d = dados();
-                if (tipo !== 'telefone' && !$('ce-associacao').value) { status('Escolha uma pessoa ou empresa para associar esta consulta.', true); $('ce-associacao').focus(); return; }
-                var valido = tipo === 'telefone' ? /^(?:55)?[1-9]\d{9,10}$/.test(d.telefone) : tipo === 'placa' ? /^[A-Z]{3}\d[A-Z0-9]\d{2}$/.test(d.placa) : /^[A-Za-z0-9.\/-]{1,40}$/.test(d.imovel_matricula) && d.imovel_uf && d.imovel_municipio && d.imovel_cartorio;
-                if (!valido) { status('Confira o identificador e complete todos os campos do serviço.', true); return; }
-                if (tipo !== 'imovel' && $('ce-finalidade').value.trim().length < Number(raiz.dataset.finalidadeMin || 10)) { status('Descreva o motivo da consulta antes de conferir o preço.', true); return; }
+                if (!validacao.validar()) { status('Confira os campos destacados para continuar.', true); return; }
                 var seq = ++sequencia;
                 travar(true); status('Conferindo disponibilidade, valor e saldo…');
                 var r = await contexto.req(raiz.dataset.urlCotar, { method: 'POST', body: { fonte: fonte, alvo_ref: tipo === 'telefone' ? null : $('ce-associacao').value, dados: d, finalidade_sensivel: $('ce-finalidade').value.trim() } });

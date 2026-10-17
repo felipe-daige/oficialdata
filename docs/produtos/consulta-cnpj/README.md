@@ -7,6 +7,12 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Avisos e máscaras nos modais (17/10/2026)
+
+- [x] Telefone, placa, matrícula e busca por nome mostram a orientação abaixo de cada campo, destacam o erro e focam o primeiro problema. O aviso desaparece ao corrigir o dado; campos ocultos não bloqueiam a consulta. Máscaras compartilhadas preservam telefone com DDD/DDI, CPF/CNPJ, placa, matrícula/CNM e nomes, inclusive na colagem e reabertura; motivo permanece texto livre.
+
+Log: 17/10/2026 — Validação acessível substitui o balão genérico do navegador nos modais; testes de máscaras e Chromium em 1440/1024/390/320 px, claro/escuro, verificam erros, correção, foco, cotação e recuperação sem chamadas pagas.
+
 ## Consultas específicas em modal — implementado (17/10/2026)
 
 - [x] CPF pelo nome preserva seu modal e a escolha de homônimos; telefone, veículo e matrícula confirmam dados/preço em modal e seguem ao executor atual. Telefone não pede associação: cadastra o titular como Cliente pelo CPF/CNPJ retornado e vincula o resultado a ele, reaproveitando o cadastro existente. Matrícula oferece visualização/inteiro teor antes da lista local paginada e distingue abrir documento existente de novo pedido. Pessoa ou empresa mantém Alvos → Fontes. [Contrato e validação](fluxo-por-alvo.md#implementação-dos-modais--17102026).

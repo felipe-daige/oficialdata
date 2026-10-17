@@ -666,6 +666,14 @@
         // A descoberta acontece na etapa Alvos. A fonte nominal nunca entra nas fontes seguintes.
         var modalNome = $('#ca-nome-modal');
         var formNome = $('#ca-nome-form');
+        var validacaoNome = window.prepararValidacaoConsultaModal(formNome, function (el) {
+            var valor = el.value.trim().replace(/\s+/g, ' ');
+            if (el.name === 'nome' && (valor.length < 5 || valor.split(' ').length < 2 || !/^[\p{L} .'\-]+$/u.test(valor))) return 'Informe o nome completo, com pelo menos duas palavras.';
+            if (el.name === 'finalidade' && el.value.trim().length < FINALIDADE_MIN) return 'Descreva o motivo da consulta com pelo menos ' + FINALIDADE_MIN + ' caracteres.';
+            return '';
+        }, function (el) {
+            if (el.name === 'nome') window.CamposConsulta.aplicarMascaraEntrada(el, 'nome_busca');
+        });
         var ofertaNome = json('buscaNome', {});
         var buscasNome = {};
         var buscaNomeAtual = null;
@@ -709,6 +717,8 @@
             focoAntesNome = document.activeElement;
             var valor = String(nome || '').trim().replace(/\s+/g, ' ');
             formNome.elements.nome.value = valor;
+            window.CamposConsulta.aplicarMascaraEntrada(formNome.elements.nome, 'nome_busca');
+            validacaoNome.limpar();
             formNome.hidden = false;
             $('#ca-nome-resposta').hidden = true;
             $('#ca-nome-preco').textContent = 'Cadastrar o cliente depois da busca não custa nada.';
@@ -733,12 +743,7 @@
             if (nomeOcupado || ofertaNome.disponivel !== true) return;
             var nome = formNome.elements.nome.value.trim().replace(/\s+/g, ' ');
             var finalidade = formNome.elements.finalidade.value.trim();
-            if (nome.length < 5 || nome.split(' ').length < 2 || !/^[\p{L} .'\-]+$/u.test(nome)) {
-                statusNome('Informe o nome completo, com pelo menos duas palavras.', true); formNome.elements.nome.focus(); return;
-            }
-            if (finalidade.length < FINALIDADE_MIN) {
-                statusNome('Descreva o motivo da consulta com pelo menos ' + FINALIDADE_MIN + ' caracteres.', true); formNome.elements.finalidade.focus(); return;
-            }
+            if (!validacaoNome.validar()) { statusNome('Confira os campos destacados para continuar.', true); return; }
             var chave = nome.toLocaleUpperCase('pt-BR');
             var busca = buscasNome[chave];
             if (!busca || (!busca.resposta && busca.finalidade !== finalidade)) {
