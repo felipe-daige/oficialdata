@@ -7,6 +7,8 @@ tags: [backlog]
 
 - [x] 2026-10-17 — [Acompanhamento de certidões](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#correções-e-apresentação-objetiva--17102026): corrigidos os quatro bugs, agenda CRF após vencer e recuperação da fila; e-mail e WhatsApp compactos, claros e com próxima ação. E2E de recebimento real permanece documentado.
 
+- [x] 2026-10-17 — Consultas: mais espaço entre os componentes da seção superior de Alvos; cartões da carteira preservados. Registro no README da feature.
+
 - [x] 2026-10-17 — Consultas: divisória e espaçamento entre busca e carteira em Alvos; validação desktop/celular claro/escuro registrada no README da feature.
 
 - [x] 2026-10-17 — Consultas: removidos texto de apoio e bloco de plano/cota duplicado; Buscar ou adicionar/Colar lista como abas discretas. Registro no README da feature.

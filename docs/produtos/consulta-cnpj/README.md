@@ -29,6 +29,10 @@ Log: 17/10/2026 — Remoções e abas discretas solicitadas pelo usuário; conta
 
 Log: 17/10/2026 — Separação visual solicitada pelo usuário; campo grande e lista preservados. Conferência Chromium desktop/celular claro/escuro com Blade real e dados sintéticos.
 
+- [x] Mais respiro apenas na seção superior de Alvos: trilha, título, tipos de consulta, abas, rótulo, campo e contador. Cartões e filtros da carteira preservados.
+
+Log: 17/10/2026 — Espaçamento da seção de cima aprovado pelo usuário (“perfeito aprovado”); revisão em 1440/390/320 px claro/escuro com Blade real e dados sintéticos, campo na primeira tela mobile e carteira preservada.
+
 ## Inclusão e classificação no catálogo — 17/10/2026
 
 - [x] Cada card identifica **Ordinária** ou **Extraordinária** segundo `EscadaPlanos::ordinaria()`. O rótulo não depende do preço zero, da disponibilidade operacional ou do plano da conta.
