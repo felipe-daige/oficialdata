@@ -69,3 +69,11 @@ recente para simular ato novo) detectou 1 e avisou 1. Fonte `trt23_pje_consulta_
 27/05/2026 ("Remetidos os autos para Órgão jurisdicional competente para processar recurso") e o 2º
 grau tem movimento até 14/10 — o monitoramento não acompanha a subida (lacuna da plataforma para
 tribunal com fonte por grau; decisão pendente com o dono).
+
+## 2026-10-16 — monitoramento acompanha o 2º grau (R$ 0, banco de teste)
+
+Depois de `3b7c0082`/`b8aa096f`: o `0000985-02.2024.5.23.0021` monitorado no 1º grau → 1ª varredura lê
+o 1º grau (sinal "Remetidos os autos … para processar recurso") e o 2º grau; capa vai ao 2º grau
+(`trt23_pje_consulta_api_segundo_grau`), 272 movimentações, a mais recente de 16/10/2026; recém-
+monitorado = linha de base nos dois graus, sem aviso. 2ª varredura: 1 chamada, sem duplicar, sem voltar
+a capa; `graus_lidos` = [1, 2] preservado.

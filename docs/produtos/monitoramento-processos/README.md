@@ -1253,8 +1253,14 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 - **Deploy:** rota nova referenciada na sidebar derruba a área logada inteira em 500 se faltar
   `route:cache` (memory `feedback-deploy-route-cache`).
 
+## Acompanha o processo entre os graus — 16/10/2026
+
+- [x] Varredura por número lê o outro grau do mesmo tribunal e sistema (`TribunalRouter::outroGrau`) e troca a capa quando ele tem ato mais recente — recurso e volta (`VarreduraProcessos::acompanharOutroGrau`). Origem gratuita: toda varredura; com custo ou grupo por documento: só com sinal de remessa/recurso nos 5 últimos atos. Primeira leitura do outro grau num processo já monitorado: atos com mais de 15 dias viram histórico e vai um aviso "agora tramita no Nº grau"; recém-monitorado faz linha de base nos dois graus. Prova ao vivo: TRT23 `0000985-02.2024.5.23.0021` (`docs/provedores/trt23/smokes.md`).
+- [x] 1ª varredura de processo com várias instâncias na mesma resposta (TJMT) não alerta atos antigos (`36d84c7d`).
+
 ## Log de progresso
 
+- 2026-10-16 — Monitoramento acompanha o processo entre os graus (recurso e volta) e não alerta atos antigos de instâncias múltiplas na 1ª varredura; testes de varredura/persistência e prova ao vivo no TRT23.
 - 2026-10-08 — Consulta administrativa TJGO autenticada entregue; controller real sem débito/persistência judicial, 34 testes/474 asserções e revisão visual desktop/celular nos dois temas.
 
 - 2026-10-06 — Vídeo próprio desktop/mobile com cena de audiência corrigida substitui textos da página pública; condições recolhidas, linha do tempo preservada e reprodução/temas validados.
