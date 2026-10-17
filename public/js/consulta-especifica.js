@@ -223,7 +223,7 @@
             $('ce-telefone-cliente').hidden = tipo !== 'telefone';
             $('ce-dados').hidden = tipo === 'imovel';
             $('ce-matricula-ajuda').hidden = tipo !== 'imovel';
-            $('ce-cartorio').hidden = tipo !== 'imovel'; $('ce-acervo').hidden = tipo !== 'imovel'; $('ce-acervo').open = true;
+            $('ce-cartorio').hidden = tipo !== 'imovel'; $('ce-acervo').hidden = tipo !== 'imovel'; $('ce-acervo').open = false;
             form.querySelectorAll('[data-ce-filtro]').forEach(function (el) { el.setAttribute('aria-pressed', String(el.dataset.ceFiltro === 'todas')); });
             associacoes(salvo.ref);
             invalidar(); travar(false);
@@ -246,6 +246,7 @@
                 if (!preencher.imovel_municipio && (modal._dadosIniciais || {}).imovel_municipio) preencher = modal._dadosIniciais;
                 fonte = e.target.value; $('ce-dados').hidden = false;
                 $('ce-titulo').textContent = nomes[fonte];
+                $('ce-alcance').textContent = 'Preencha os dados da matrícula para conferir o valor.';
                 invalidar(); localidades(preencher); listar(false); $('ce-valor').focus(); return;
             }
             if (e.target.hasAttribute('data-ce-item')) {

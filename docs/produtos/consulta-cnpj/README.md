@@ -9,11 +9,13 @@ tags: [produtos, consulta-cnpj]
 
 ## Matrículas em cartões e entrada nova em destaque (17/10/2026)
 
-- [x] Cartões expansíveis com matrícula, cartório/localidade e situação; detalhes, associação, data e abertura gratuita ficam na expansão. Após escolher o serviço, um único campo destacado recebe a matrícula/CNM e filtra o acervo abaixo. Digitar ou selecionar um cartão preenche o mesmo formulário, sem escolha entre nova/existente nem etapa Continuar. Lista recolhível, filtros de origem e paginação preservados. [Decisão e validação](fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
+- [x] Cartões expansíveis com matrícula, cartório/localidade e situação; detalhes, associação, data e abertura gratuita ficam na expansão. Após escolher o serviço, um campo compacto recebe a matrícula/CNM e filtra o acervo sem expandi-lo ao digitar. O formulário aparece diretamente; “Preencher com matrícula da conta” começa recolhido, com seta SVG de traço. Digitar ou selecionar um cartão preenche o mesmo formulário, sem escolha entre nova/existente nem etapa Continuar. Filtros e paginação preservados. [Decisão e validação](fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
 
 Log: 17/10/2026 — Lista redesenhada conforme opção 2, com prioridade para digitar matrícula nova solicitada pelo usuário; Chromium em desktop/celular claro/escuro, dados sintéticos e transporte interceptado. Abertura local gratuita, complemento de referências e confirmação de valor preservados; sem chamada paga.
 
 Log: 17/10/2026 — Simplificação solicitada pelo usuário: removidos os botões nova/existente e a busca duplicada; campo único sempre acessível após escolher o serviço, com máscaras, cartões e confirmação de valor. Revisão Chromium em 1440/1024/390/320 px claro/escuro, sem chamadas pagas.
+
+Log: 17/10/2026 — Formulário compacto visível inicialmente, orientação explícita para UF/município/cartório e acervo recolhido; triângulo nativo substituído por seta de traço. Chromium desktop/celular claro/escuro verifica tamanho estável ao digitar e expansão por teclado, sem chamadas pagas.
 
 ## Avisos e máscaras nos modais (17/10/2026)
 

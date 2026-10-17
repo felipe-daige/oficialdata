@@ -11,6 +11,7 @@ tags: [produtos, consulta-cnpj, ux, piloto]
 
 - [x] Usuário aprovou a **opção 2: Cartões expansíveis**, com ajuste posterior para dar mais destaque à digitação de matrícula nova. Referência privada: `assets-privados/matriculas-propostas-20261017/02-cartoes-expansiveis.png`.
 - [x] **Simplificação posterior solicitada pelo usuário:** removidos os botões Informar nova matrícula/Usar matrícula da conta e a busca duplicada. Após escolher visualização/inteiro teor, o campo único **Número da matrícula ou CNM** aparece destacado, com foco imediato; digitar filtra pelo início do número/CNM o acervo abaixo. O preenchimento permanece acessível quando a lista está vazia ou falha. A lista é recolhível sem esconder o campo.
+- [x] **Formulário compacto:** acervo começa fechado sob “Preencher com matrícula da conta”, com chevron SVG sem preenchimento em lugar do triângulo nativo. Campo de 50 px e orientação explícita para preencher UF/município/cartório; resultados da busca não expandem o acervo nem aumentam o modal ao digitar. Abrir por clique/Enter continua disponível. Capturas em `assets-privados/matricula-formulario-20261017/`; regressão Chromium 1440/1024/390/320 px claro/escuro confere UF visível, altura estável, ícone e teclado.
 - [x] Cartões mostram identidade, cartório/localidade e situação. Expansão independente da seleção apresenta associação/data/origem e ações de abertura existentes. Referência encontrada não oferece documento ausente, e emissão/exclusão mantêm seu estado. Sem seleção automática ou inferência de propriedade. Todos os valores vêm do endpoint local existente.
 - [x] Filtros Todas/Já consultadas/Encontradas e paginação conservam a identidade por referência; carregar mais não duplica o mesmo registro. Busca e filtro que removem a opção selecionada limpam a seleção. Radios suportam setas/espaço sem reconstruir os elementos focados. Escolher serviço mantém a identificação e invalida a cotação anterior.
 - [x] Selecionar/expandir/buscar/paginar/abrir não executa nem cota. Cartão preenche o mesmo campo e os dados conhecidos, sem etapa Continuar; completar UF/município/cartório e associação precede Conferir valor. Editar o número depois de selecionar limpa as sugestões do cartório anterior. A paginação usa o termo original da lista, mesmo após o preenchimento por cartão. Abertura do documento com `preview=1` permanece local e gratuita; o pedido novo segue o mesmo token, confirmação e executor.
@@ -23,6 +24,8 @@ Simplificação: `tests/Frontend/consulta-especifica.test.mjs` verifica campo ú
 Log: 17/10/2026 — Opção 2 implementada, incorporando o pedido de destaque para matrícula nova; lista e formulário separados sem mudar o motor de consultas.
 
 Log: 17/10/2026 — Removida a escolha prévia nova/existente a pedido do usuário: campo único acima dos cartões, preenchimento direto e confirmação de valor preservada.
+
+Log: 17/10/2026 — Formulário compacto em primeiro plano, sugestões recolhidas ao iniciar e seta de traço; tamanho estável ao digitar e revisão visual nos dois temas, sem gasto.
 
 ## Implementação dos modais — 17/10/2026
 

@@ -9,9 +9,9 @@
                 <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao"><span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública, emitido pelo cartório. A emissão pode levar horas úteis.</span></span></label>
             </fieldset>
             <div id="ce-dados" hidden>
-                <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span><input id="ce-valor" name="valor" autocomplete="off" maxlength="40"><small id="ce-matricula-ajuda" class="ca-sub" hidden>Digite uma matrícula ou selecione uma da conta abaixo.</small></label>
-                <details id="ce-acervo" aria-label="Matrículas da conta" open hidden>
-                    <summary>Matrículas da conta</summary>
+                <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span><input id="ce-valor" name="valor" autocomplete="off" maxlength="40"><small id="ce-matricula-ajuda" class="ca-sub" hidden>Informe também a UF, o município e o cartório abaixo.</small></label>
+                <details id="ce-acervo" aria-label="Matrículas da conta" hidden>
+                    <summary><span>Preencher com matrícula da conta</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                     <div class="ce-filtros" role="group" aria-label="Origem das matrículas">
                         <button type="button" data-ce-filtro="todas" aria-pressed="true">Todas</button>
                         <button type="button" data-ce-filtro="Já consultadas" aria-pressed="false">Já consultadas</button>

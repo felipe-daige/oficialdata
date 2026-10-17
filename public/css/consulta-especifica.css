@@ -27,10 +27,18 @@
 .ce-modal .ce-servicos:has(input:checked) legend,.ce-modal .ce-servicos:has(input:checked) .ce-servico span span { display:none; }
 .ce-modal .ce-servicos:has(input:checked) .ce-servico { margin:0; align-items:center; padding:12px; }
 .ca .ce-modal.ce-imovel .ce-identificador { margin:8px 0 20px; }
-.ca .ce-modal.ce-imovel #ce-valor { min-height:58px; border:2px solid var(--ui-action); font-size:18px; }
+.ca .ce-modal.ce-imovel #ce-valor { min-height:50px; border-color:var(--ui-action); font-size:16px; }
 .ce-modal .ce-identificador small { font-weight:400; }
-.ce-modal #ce-acervo { margin:0 0 20px; padding:0 0 16px; border-bottom:1px solid var(--ui-border); }
-.ce-modal #ce-acervo summary { min-height:44px; align-content:center; cursor:pointer; font-size:16px; font-weight:600; color:var(--ui-text); }
+.ce-modal #ce-acervo { margin:0 0 12px; padding:0; border:1px solid var(--ui-border); border-radius:8px; }
+.ce-modal #ce-acervo summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:10px 12px; cursor:pointer; list-style:none; font-size:14px; font-weight:500; color:var(--ui-action); }
+.ce-modal #ce-acervo summary::-webkit-details-marker { display:none; }
+.ce-modal #ce-acervo summary::marker { content:''; }
+.ce-modal #ce-acervo summary svg { flex:0 0 20px; }
+.ce-modal #ce-acervo[open] summary svg { transform:rotate(180deg); }
+.ce-modal #ce-acervo[open] { padding-bottom:12px; }
+.ce-modal #ce-acervo > :not(summary) { margin-left:12px; margin-right:12px; }
+.ce-modal #ce-acervo summary:hover { background:var(--ui-tint-action-bg); }
+.ce-modal #ce-acervo summary:focus-visible { outline:3px solid var(--ui-action); outline-offset:3px; border-radius:8px; }
 .ce-modal .ce-expandir:hover { background:var(--ui-tint-action-bg); }
 .ce-modal .ce-filtros { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px; }
 .ce-modal .ce-filtros button { font:inherit; font-size:14px; padding:8px 14px; border:1px solid var(--ui-border); border-radius:24px; color:var(--ui-text-soft); background:var(--ui-surface); cursor:pointer; }
