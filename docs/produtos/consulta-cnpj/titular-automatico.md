@@ -1,11 +1,22 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-17
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, investigacao, cadastro]
 ---
 
 # Titular automático — o dono do telefone ou da placa vira cadastro sozinho
+
+## Telefone avulso: titular vira Cliente — 17/10/2026
+
+- [x] Pedido vigente do Felipe: **telefone não pede associação antes da busca**. O CPF/CNPJ retornado identifica o titular a cadastrar como Cliente, com nome, telefone e endereço disponíveis. A consulta usa uma referência provisória interna enquanto processa; ela não afirma titularidade da empresa própria.
+- Consultas web avulsas de uma única fonte `titular_telefone` e um alvo (inclusive deep links antigos) recebem `resultado_resumo.telefone_direto`. O job não cria o participante relacionado do contrato anterior neste caso. API, monitoramento e consultas combinadas conservam seus contratos.
+- Depois de consumir os estornos da referência provisória e fechar o lote, `FecharLoteService` chama `ConcluirTelefoneDireto`. O serviço valida documento completo e nome devolvidos pela fonte, finalidade do lote, conta e limite de clientes; serializa pela conta e reaproveita Cliente pelo documento. Fonte/bot não é consultado novamente.
+- Novo Cliente usa `EntitlementService::firstOrCreateClienteComCap`, trilha LGPD e `FichaAlvoDescoberto::aplicarFicha`/`DocumentosNomeados::ficha`. Aproveita os dados efetivamente retornados: logradouro, número, complemento, bairro, município/UF, CEP e telefone. Cliente existente mantém os valores manuais e recebe apenas lacunas. A consolidação de participante existente segue os triggers já usados ao promover CPF a Cliente; não se cria outro Cliente para o mesmo documento na conta.
+- Resultado passa a `cliente_id`/`alvo_documento` do titular, com contexto correspondente; contexto provisório é guardado apenas como trilha da solicitação. Sem documento/nome suficientes ou no limite do plano, mantém o resultado pago e informa a pendência, sem vincular a linha ao solicitante nem inventar cliente. Reprocessar a conclusão não repete compra, lote nem cadastro.
+- `cadastro_titular` aparece na ficha do resultado. Não equivale a confirmação oficial de titularidade: permanece a ressalva do dado privado.
+
+Log: 17/10/2026 — Telefone sem associação no modal e titular salvo automaticamente como Cliente, com resultado vinculado ao documento retornado. Testes isolados de cadastro, endereço, duplicidade, conta alheia, documento inválido, limite e fechamento/estorno aprovados; revisão desktop/celular claro/escuro sem chamada paga. Os itens abaixo registram o contrato anterior, ainda aplicável às consultas combinadas/placa.
 
 Pacote D da rodada de 2026-10-02 (A: nome da PF + UF + spinner · B: atalho direto ·
 C: [histórico por identificador](historico-por-identificador.md) · D: este).

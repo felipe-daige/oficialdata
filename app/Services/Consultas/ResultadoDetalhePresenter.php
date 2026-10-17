@@ -3940,6 +3940,7 @@ class ResultadoDetalhePresenter
         $itens = [
             $this->item('Situação da busca', $d['status'] ?? null),
             $this->item('Telefone consultado', $d['telefone'] ?? null),
+            $this->item('Cadastro do titular', $d['cadastro_titular'] ?? null),
             $this->item('Titular', $d['titular_nome'] ?? null),
             $this->item('CPF/CNPJ do titular', $this->documento($d['titular_documento'] ?? null)),
             // 🔴 Aqui a origem nomeia UMA pessoa, com endereço — é o indício que

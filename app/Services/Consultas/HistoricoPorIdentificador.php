@@ -155,7 +155,7 @@ class HistoricoPorIdentificador
     }
 
     /** Mesmo recorte do histórico: a busca nunca mostra o que o histórico esconde. */
-    private function lotesVisiveis(User $user)
+    public function lotesVisiveis(User $user)
     {
         $retencao = $this->entitlements->retencaoMeses($user);
 

@@ -1,11 +1,17 @@
 ---
-status: concluido
+status: em-andamento
 atualizado: 2026-10-17
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Consultas específicas em modal — implementado (17/10/2026)
+
+- [x] CPF pelo nome preserva seu modal e a escolha de homônimos; telefone, veículo e matrícula confirmam dados/preço em modal e seguem ao executor atual. Telefone não pede associação: cadastra o titular como Cliente pelo CPF/CNPJ retornado e vincula o resultado a ele, reaproveitando o cadastro existente. Matrícula oferece visualização/inteiro teor antes da lista local paginada e distingue abrir documento existente de novo pedido. Pessoa ou empresa mantém Alvos → Fontes. [Contrato e validação](fluxo-por-alvo.md#implementação-dos-modais--17102026).
+
+Log: 17/10/2026 — Modais implementados com cotação presa à conta/ator, recusa de preço alterado antes do débito e recuperação de envio incerto; telefone cadastra/vincula o titular como Cliente sem seleção anterior. 131 testes/573 asserções e Chromium 1440/1024/390/320 px claro/escuro aprovados com dados sintéticos e rede interceptada; sem chamada paga. Limites da suíte ampliada registrados no contrato.
 
 ## Redesign Alvos/Fontes — opção 5 (17/10/2026)
 

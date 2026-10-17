@@ -3792,10 +3792,14 @@ class ConsultaController extends Controller
                     'tab_id' => $validated['tab_id'],
                     'cliente_id' => $validated['cliente_id'] ?? null,
                     'finalidade_sensivel' => $finalidadeSensivel,
+                    'total_confirmado' => $request->attributes->get('consulta_total_confirmado'),
+                    'telefone_direto' => $fontesSelecionadas === ['titular_telefone'] && $alvos->count() === 1 && $frequenciaDias === null,
                     'frequencia_dias' => $frequenciaDias,
                     'origem' => \App\Support\TelaOrigemConsulta::daRequisicao($request),
                 ],
             );
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
         } catch (\App\Services\Consultas\Exceptions\CapGratuitoAtingido $e) {
             return response()->json([
                 'success' => false,

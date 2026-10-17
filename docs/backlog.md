@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-17 — Consultas específicas em modal; telefone sem associação prévia, titular salvo como Cliente e resultado vinculado ao CPF/CNPJ retornado; matrícula com lista local e abertura gratuita. 131 testes + Chromium claro/escuro, sem gasto. [Entrega e limites](produtos/consulta-cnpj/fluxo-por-alvo.md#implementação-dos-modais--17102026).
+
 - [x] 2026-10-17 — [Anexos de certidões](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#comprovantes-anexos--17102026): comprovante da fonte no e-mail/WhatsApp para apontamento e regularização, pacote PDF identificado quando múltiplos, snapshot/limites/fallback e validação sem envio real.
 
 - [x] 2026-10-17 — [Acompanhamento de certidões](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#correções-e-apresentação-objetiva--17102026): corrigidos os quatro bugs, agenda CRF após vencer e recuperação da fila; e-mail e WhatsApp compactos, claros e com próxima ação. E2E de recebimento real permanece documentado.

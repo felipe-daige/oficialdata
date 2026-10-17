@@ -33,6 +33,11 @@ class TitularAutomatico
             if (! $linha || $linha->lote?->origem === ConsultaLote::ORIGEM_API) {
                 return;
             }
+            if ($resultado->chave === 'titular_telefone' && ($linha->lote->resultado_resumo['telefone_direto'] ?? false)) {
+                // A busca direta cadastra o titular como Cliente ao fechar o lote, depois de
+                // consumir os estornos associados à referência provisória do job.
+                return;
+            }
 
             $alvo = $linha->participante ?: $linha->cliente;
             $clienteId = $linha->participante ? (int) $linha->participante->cliente_id : (int) ($linha->cliente?->id ?? 0);

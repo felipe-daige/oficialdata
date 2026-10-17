@@ -48,7 +48,7 @@ class ExecutarLoteAvulsoService
 
     /**
      * @param  Matriz  $matriz  quem já decidiu, por PAR (fonte, alvo), o que roda e o que não
-     * @param  array{tab_id: string, cliente_id?: int|null, finalidade_sensivel?: string|null, frequencia_dias?: int|null, modo?: string, rotulo?: string|null}  $opcoes
+     * @param  array{tab_id: string, cliente_id?: int|null, finalidade_sensivel?: string|null, frequencia_dias?: int|null, modo?: string, rotulo?: string|null, total_confirmado?: float|null}  $opcoes
      * @return array{lote: ConsultaLote, custo_total: float, fontes: list<string>, etapas: array<int, mixed>, preco: array<string, mixed>, alvos: list<array<string, mixed>>, recorrencia: array<string, mixed>|null, precos_por_alvo: array<string, array<string, mixed>>}
      *
      * @throws CapGratuitoAtingido|SaldoInsuficiente|\Throwable
@@ -117,6 +117,12 @@ class ExecutarLoteAvulsoService
 
         $custoTotal = round(array_sum(array_column($precosPorAlvo, 'total')), 2);
 
+        if (isset($opcoes['total_confirmado']) && (int) round($custoTotal * 100) !== (int) round($opcoes['total_confirmado'] * 100)) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'cotacao' => 'O valor mudou. Confira uma nova cotação antes de confirmar.',
+            ]);
+        }
+
         // Seleção sem custo (só fontes grátis, como cadastro e participação societária) NÃO passa pelo gate de saldo:
         // `hasEnough($user, 0)` é sempre true. Sem o cap aqui, a consulta cadastral vira ilimitada
         // para quem nunca comprou.
@@ -166,6 +172,7 @@ class ExecutarLoteAvulsoService
                 'total_participantes' => $totalAlvos,
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $tabId,
+                'resultado_resumo' => ! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null,
                 // QUEM criou este lote. Até 2026-08-31 o `$modo` só ia para o log, e o fechamento
                 // não tinha como saber se devia chamar o webhook do cliente — a mesma fonte é
                 // vendida na tela, então inferir pela fonte faria o ERP dele reagir a um clique

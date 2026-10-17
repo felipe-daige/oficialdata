@@ -1,0 +1,31 @@
+.ce-modal { width:min(760px,calc(100vw - 24px)); max-height:92dvh; padding:0; color:var(--ui-text); background:var(--ui-surface); }
+.ce-modal[open] { display:flex; flex-direction:column; }
+.ce-modal #ce-form { display:flex; flex-direction:column; overflow:hidden; min-height:0; }
+.ce-modal .ce-corpo { overflow-y:auto; overscroll-behavior:contain; min-height:0; padding:20px; }
+.ce-modal [hidden] { display:none !important; }
+.ce-modal .ca-f { margin:16px 0; }
+.ce-modal input:not([type=radio]), .ce-modal select, .ce-modal textarea { width:100%; min-height:48px; font:inherit; font-size:16px; color:var(--ui-text); background:var(--ui-surface); border:1px solid var(--ui-border); border-radius:8px; padding:10px 12px; }
+.ce-modal textarea { min-height:90px; resize:vertical; }
+.ce-modal :is(input,select,textarea,button,a):focus-visible { outline:3px solid var(--ui-action); outline-offset:3px; }
+.ce-servicos { border:0; margin:0; padding:0; }
+.ce-servicos legend { font-size:16px; font-weight:600; margin-bottom:12px; }
+.ce-servico { display:flex; gap:12px; border:1px solid var(--ui-border); border-radius:10px; padding:16px; margin:10px 0; cursor:pointer; }
+.ce-servico:has(input:checked) { border-color:var(--ui-action); background:var(--ui-tint-action-bg); }
+.ce-servico input { width:20px; height:20px; flex-shrink:0; accent-color:var(--ui-action); }
+.ce-servico span span { display:block; margin-top:6px; }
+.ce-grade { display:grid; grid-template-columns:1fr 2fr; gap:0 12px; }
+.ce-largura { grid-column:1/-1; }
+.ce-rodape { display:flex; justify-content:space-between; gap:12px; border-top:1px solid var(--ui-border); padding:16px 20px; background:var(--ui-surface); }
+.ce-modal :is(button,a) { min-height:44px; }
+.ce-modal .ca-sub { color:var(--ui-text-soft); line-height:1.6; font-size:14px; }
+.ce-modal .ca-erro { color:var(--ui-tint-red-text,var(--ui-text)); }
+.ce-item { padding:16px 0; border-bottom:1px solid var(--ui-border); }
+.ce-item strong,.ce-item .ca-sub { display:block; overflow-wrap:anywhere; }
+.ce-item-acoes { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.ce-revisao { padding:16px; border:1px solid var(--ui-action); border-radius:10px; line-height:1.7; margin-top:16px; }
+.ce-revisao strong { display:block; font-size:18px; }
+.ce-modal #ce-status { margin-bottom:0; }
+.ce-modal #ce-acervo { border:1px solid var(--ui-border); border-radius:8px; padding:12px; margin:12px 0; }
+.ce-modal #ce-acervo summary { min-height:44px; display:list-item; align-content:center; cursor:pointer; font-size:16px; font-weight:600; }
+.ce-modal #ce-lista h3 { font-size:16px; font-weight:600; margin:16px 0 0; }
+@media(max-width:640px) { .ce-modal .ce-corpo { padding:16px; } .ce-rodape { padding:12px 16px; } .ce-grade { grid-template-columns:1fr; } .ce-rodape .ca-btn-pri { white-space:normal; } }

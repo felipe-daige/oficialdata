@@ -6,10 +6,14 @@
      CSS/JS próprios (consulta-alvos.*) porque classe Tailwind inédita exigiria rebuild.
      docs/produtos/consulta-cnpj/fluxo-por-alvo.md --}}
 <link rel="stylesheet" href="{{ asset('css/consulta-alvos.css') }}?v={{ filemtime(public_path('css/consulta-alvos.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/consulta-especifica.css') }}?v={{ filemtime(public_path('css/consulta-especifica.css')) }}">
 <div id="consulta-alvos" class="ca ca-categorias" data-limite-relacao="{{ $limiteRelacao }}"
      data-rascunho-chave="consulta-alvos:{{ auth()->id() }}:{{ app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor()->id : auth()->id() }}"
      data-url-atalhos="{{ route('app.consulta.alvos.atalhos') }}"
      data-url-ja-consultados="{{ route('app.consulta.alvos.ja-consultados') }}"
+     data-url-matriculas="{{ route('app.consulta.alvos.matriculas') }}"
+     data-url-cotar="{{ route('app.consulta.alvos.cotar') }}"
+     data-url-executar="{{ route('app.consulta.alvos.executar') }}"
      data-url-previa="{{ route('app.consulta.alvos.previa') }}"
      data-url-resolver="{{ route('app.consulta.nova.alvo.resolver') }}"
      data-url-resolver-lote="{{ route('app.consulta.nova.alvo.resolver-lote') }}"
@@ -184,6 +188,7 @@
         </button>
         <button type="button" class="ca-mob-btn" id="ca-mob-continuar" disabled>Escolher fontes</button>
     </div>
+    @include('autenticado.consulta.partials._modal-especifica')
     <dialog id="ca-imovel-modal" class="ca-nome-modal" aria-labelledby="ca-imovel-titulo" aria-describedby="ca-imovel-ajuda">
         <div class="ca-nome-head"><h2 id="ca-imovel-titulo">Qual documento você quer cotar?</h2><button type="button" class="ca-btn" data-imovel-fechar aria-label="Fechar escolha de documento" autofocus>Fechar</button></div>
         <div class="ca-nome-corpo">
@@ -211,4 +216,5 @@
     </dialog>
 </div>
 <script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
+<script src="{{ asset('js/consulta-especifica.js') }}?v={{ filemtime(public_path('js/consulta-especifica.js')) }}"></script>
 <script src="{{ asset('js/consulta-alvos.js') }}?v={{ filemtime(public_path('js/consulta-alvos.js')) }}" data-spa-init="initConsultaAlvos"></script>

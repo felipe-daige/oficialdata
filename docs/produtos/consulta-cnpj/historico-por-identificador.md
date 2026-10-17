@@ -1,11 +1,22 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-17
 owner: Felipe + Claude
 tags: [produtos, consulta-cnpj, fluxo-por-alvo, historico]
 ---
 
 # Histórico por identificador — "Você já consultou"
+
+## Lista de matrículas nos modais — 17/10/2026
+
+- [x] `GET /app/consultas/alvos/matriculas?termo=&pagina=1` (`ConsultaEspecificaController::matriculas`, `MatriculasDaConta`) é uma operação tipada de leitura local, distinta da busca exata dos outros identificadores. Aceita termo vazio e prefixo normalizado de número/CNM (até 40 caracteres), prioriza igualdade e devolve até 10 itens por bloco e sinalizadores `mais_consultadas`/`mais_encontradas`. Não consulta provedor nem dispara orçamento, descoberta ou emissão.
+- `consultadas`: parâmetros efetivamente guardados no contexto de resultados com fontes de matrícula, no mesmo recorte de lote/retenção do histórico. `encontradas`: imóveis com `detalhes.matricula` em `bens_encontrados`, escopo do dono, retenção do bem e, quando ligado a lote, retenção/visibilidade desse lote. O middleware resolve ator/dono e permissões do módulo; leitura não habilita execução para membros de leitura.
+- Identidade: número normalizado + ordinal do cartório + município/UF. Registros incompletos conservam o ID e não são fundidos por número. Coincidência completa prefere Já consultadas, marca `tambem_encontrada` e recupera associação válida do bem quando o cadastro da consulta foi excluído. Ordinal desconhecido permanece pendente; não se adivinha cartório.
+- Cada item devolve referência autorizada, dados conhecidos, origem, data, associação ainda pertencente à conta e ações disponíveis. Referência local não é credencial: o pedido aceita os dados editáveis de um imóvel e revalida o alvo por `user_id`; execução relê os gates. Não se recebe ID de documento para contornar a rota privada.
+- `estado` distingue disponível, ausente, excluído e em emissão. `documento_url` só existe para arquivo local acessível da conta, sem exclusão/emissão; usa `app.consulta.comprovante`. `ver_url` abre resultado existente sem executar. Bem descoberto não recebe documento por inferência e não prova titularidade.
+- Na etapa Alvos, os cartões abrem os novos modais. Matrícula exige escolha de serviço antes de revelar a lista; seleção de histórico preserva o serviço escolhido. Os deep links antigos da etapa Fontes continuam compatíveis. Os contratos exatos de `buscar()` e `encontrados()` abaixo permanecem vigentes para a busca geral.
+
+Log: 17/10/2026 — Lista paginada e modais integrados; isolamento de conta/membro/ator, retenção, identidade incompleta, prefixo/CNM, documentos e recuperação de envio verificados em banco exclusivo e Chromium com transporte interceptado. [Entrega e limites](fluxo-por-alvo.md#implementação-dos-modais--17102026). Sem chamada paga.
 
 Pacote C da rodada de 2026-10-02 (A: nome da PF + UF + spinner · B: atalho direto · C: este ·
 D: titular automático). Contexto do fluxo: [`fluxo-por-alvo.md`](fluxo-por-alvo.md).

@@ -122,6 +122,9 @@ class FecharLoteService
             ], true);
 
             $lote->status = ConsultaLote::STATUS_CONCLUIDO;
+            if ($lote->resultado_resumo['telefone_direto'] ?? false) {
+                $resumo['telefone_direto'] = true;
+            }
             $lote->resultado_resumo = $resumo;
             $lote->processado_em = now();
             $lote->save();
@@ -175,6 +178,7 @@ class FecharLoteService
         // Score Fiscal: recalcula/persiste o score de cada participante consultado a partir
         // do resultado_dados. Fora da transação monetária — falha aqui nunca desfaz o estorno.
         $this->persistirScores($loteId);
+        app(ConcluirTelefoneDireto::class)->execute($loteId);
 
         // Aviso ao cliente que integrou por API. DEPOIS de tudo, e best-effort por dentro: o
         // servidor DELE estar fora não pode virar falha nossa num lote já pago e já fechado.

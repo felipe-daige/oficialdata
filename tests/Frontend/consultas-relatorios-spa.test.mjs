@@ -43,7 +43,8 @@ try {
         const chooseImovel = async () => {
             const button = page.locator('[data-entrada="imovel"]');
             await button.click();
-            assert.equal(await button.getAttribute('aria-pressed'), 'true', 'Alvos perdeu os listeners');
+            assert.equal(await page.locator('#ca-especifica').evaluate(el => el.open), true, 'Alvos perdeu os listeners');
+            await page.locator('[data-ce-fechar]').first().click();
         };
         const chooseReport = async () => {
             await page.locator('#rel-novo').click();

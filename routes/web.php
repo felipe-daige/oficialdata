@@ -1564,6 +1564,12 @@ Route::middleware([
     Route::get('app/consultas/alvos/atalhos', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'atalhos'])->name('app.consulta.alvos.atalhos');
     Route::get('app/consultas/alvos/ja-consultados', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'jaConsultados'])
         ->middleware('throttle:60,1,consulta-alvos-ja-consultados')->name('app.consulta.alvos.ja-consultados');
+    Route::get('app/consultas/alvos/matriculas', [\App\Http\Controllers\Dashboard\ConsultaEspecificaController::class, 'matriculas'])
+        ->middleware('throttle:60,1,consulta-especifica-lista')->name('app.consulta.alvos.matriculas');
+    Route::post('app/consultas/alvos/cotar', [\App\Http\Controllers\Dashboard\ConsultaEspecificaController::class, 'cotar'])
+        ->middleware('throttle:30,1,consulta-especifica-cotar')->name('app.consulta.alvos.cotar');
+    Route::post('app/consultas/alvos/executar', [\App\Http\Controllers\Dashboard\ConsultaEspecificaController::class, 'executar'])
+        ->middleware('throttle:30,1,consulta-especifica-executar')->name('app.consulta.alvos.executar');
     Route::post('app/consultas/alvos/previa', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'previa'])
         ->middleware('throttle:30,1,consulta-alvos-previa')->name('app.consulta.alvos.previa');
     Route::post('app/consultas/alvos/descobrir-nome', [\App\Http\Controllers\Dashboard\ConsultaAlvosController::class, 'descobrirNome'])

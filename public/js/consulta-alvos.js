@@ -269,6 +269,10 @@
             placa: { label: 'Placa do veículo', placeholder: 'Ex.: ABC1D23', campo: 'placa', fonte: 'confirmacao_veicular', max: 8, ajuda: 'Comece pela placa para consultar informações do veículo.' }
         };
         var valoresEntrada = {};
+        var especifica = window.criarConsultaEspecifica(raiz, {
+            req: req, esc: esc, erroDe: erroDe, refs: refsExpandidas, salvar: salvarRascunho,
+            nome: function (ref) { return (conhecidos[ref] && conhecidos[ref].nome) || (ref === raiz.dataset.empresaPropria ? 'Sua empresa própria' : ref); }
+        });
         $$('[data-entrada]').forEach(function (botao) {
             botao.addEventListener('click', function () {
                 // Chip trancado (conta sem a fonte habilitada): explica o caminho e não abre o
@@ -283,6 +287,7 @@
                 }
                 bloqueio.hidden = true;
                 if (botao.dataset.entrada === 'nome') { abrirBuscaNome(campo.value); return; }
+                if (entradas[botao.dataset.entrada]) { especifica.abrir(botao.dataset.entrada); return; }
                 if (entrada === botao.dataset.entrada) return;
                 valoresEntrada[entrada] = $('#ca-entrada-valor').value;
                 entrada = botao.dataset.entrada;
@@ -439,6 +444,10 @@
             var ref = g.alvo_ref || raiz.dataset.empresaPropria;
             var campoEntrada = CAMPO_DA_FONTE[g.fonte];
             if (!ref || !campoEntrada) return;
+            if (campoEntrada !== 'email') {
+                especifica.abrir(campoEntrada === 'imovel_matricula' ? 'imovel' : campoEntrada, { dados: g.dados || {}, ref: ref });
+                return;
+            }
             try {
                 sessionStorage.setItem(chaveRascunho + ':entrada', JSON.stringify({ em: Date.now(), ref: ref, campo: campoEntrada, fonte: g.fonte, valor: g.dados[campoEntrada] || g.identificador }));
                 // Só IMÓVEL vai para `:dados` (lista fechada `CAMPOS_RASCUNHO` da etapa 2): telefone,
