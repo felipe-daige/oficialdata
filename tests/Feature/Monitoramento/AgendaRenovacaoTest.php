@@ -95,3 +95,17 @@ it('ciclo em dias = validade da certidão, 30 sem emissão', function () {
     expect(app(AgendaRenovacao::class)->cicloDias(raCertidao('certidao_stj', '2026-05-27', '2026-11-23')))->toBe(180)
         ->and(app(AgendaRenovacao::class)->cicloDias(new Certidao(['tipo' => 'x', 'valida_ate' => '2026-11-23'])))->toBe(30);
 });
+
+it('CRF regular só renova no primeiro dia útil depois do vencimento', function () {
+    $c = raCertidao('crf_fgts', '2026-10-05', '2026-11-03');
+    $c->status = 'Regular';
+    expect(app(AgendaRenovacao::class)->proximaExecucao($c, raAgora())->toIso8601String())
+        ->toBe('2026-11-04T13:00:00+00:00');
+});
+
+it('CRF que vence na véspera de feriado e fim de semana espera o próximo útil', function () {
+    $c = raCertidao('crf_fgts', '2026-10-20', '2026-11-19');
+    $c->status = 'Regular';
+    expect(app(AgendaRenovacao::class)->proximaExecucao($c, raAgora())->toIso8601String())
+        ->toBe('2026-11-23T13:00:00+00:00');
+});

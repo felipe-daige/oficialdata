@@ -152,7 +152,7 @@ it('selo de cada evento', function (string $evento, string $status, string $selo
 })->with([
     'emitida' => ['emitida', 'Negativa', 'Emitida · Negativa'],
     'regularizada' => ['regularizada', 'Negativa', 'Regularizada · Negativa'],
-    'passou a ter' => ['apontamento_novo', 'Positiva', 'Renovada · com apontamento'],
+    'passou a ter' => ['apontamento_novo', 'Positiva', 'Novo apontamento'],
 ]);
 
 it('dia só com emissão encerrada: o assunto diz o que parou', function () {
@@ -202,7 +202,7 @@ it('rótulo de cada desfecho sem certidão nova, com a frase do que aconteceu', 
 })->with([
     'ainda não emitida' => ['nao_emitida_ainda', 'Ainda não emitida'],
     'mesma certidão' => ['mesma_certidao', 'Mesma certidão'],
-    'falhou' => ['falhou', 'Não consultada, tentamos de novo'],
+    'falhou' => ['falhou', 'Não consultada'],
 ]);
 
 it('desfecho sem certidão nova não conta como renovada: assunto e WhatsApp dizem cada um', function () {

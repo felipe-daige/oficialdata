@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\MonitoramentoDigestNotification;
 use App\Services\Monitoramento\AgendaPrazos;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -41,6 +42,11 @@ class EnviarDigestMonitoramentoCommand extends Command
 
     public function handle(): int
     {
+        if (! $this->option('dry-run')) {
+            app(\App\Support\Monitoramento\AvisosRenovacao::class)->resolverPrevistasObsoletas(
+                $this->option('user') ? (int) $this->option('user') : null,
+            );
+        }
         $pendentes = $this->pendentes();
 
         // Prazos que começam a correr AMANHÃ. Entram no MESMO e-mail e são motivo suficiente para
@@ -87,19 +93,20 @@ class EnviarDigestMonitoramentoCommand extends Command
                 continue;
             }
 
-            // Marca ANTES de enviar, igual ao caminho imediato: se o mailer falhar, o pior caso é
-            // um digest a menos — nunca o mesmo resumo dois dias seguidos.
-            $this->marcar($alertas, $vespera);
-            $avisadas += $vespera->count();
-
             try {
-                $user->notify(new MonitoramentoDigestNotification(
-                    $alertas->all(),
-                    $this->nomes(Cliente::class, $alertas->pluck('cliente_id')->merge($vespera->pluck('cliente_id'))),
-                    $this->nomes(Participante::class, $alertas->pluck('participante_id')->merge($vespera->pluck('participante_id'))),
-                    $vespera->values()->all(),
-                    $user->cadenciaMonitoramento(),
-                ));
+                // Marca e jobs da fila database na mesma transação: falhou ao enfileirar,
+                // a fila de avisos continua pendente e pode ser retomada.
+                DB::transaction(function () use ($user, $alertas, $vespera) {
+                    $this->marcar($alertas, $vespera);
+                    $user->notify(new MonitoramentoDigestNotification(
+                        $alertas->all(),
+                        $this->nomes(Cliente::class, $alertas->pluck('cliente_id')->merge($vespera->pluck('cliente_id'))),
+                        $this->nomes(Participante::class, $alertas->pluck('participante_id')->merge($vespera->pluck('participante_id'))),
+                        $vespera->values()->all(),
+                        $user->cadenciaMonitoramento(),
+                    ));
+                });
+                $avisadas += $vespera->count();
                 $enviados++;
             } catch (\Throwable $e) {
                 Log::warning('Falha ao enfileirar digest de monitoramento', [

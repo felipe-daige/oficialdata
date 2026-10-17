@@ -629,9 +629,8 @@ test('falha no envio do digest NAO desfaz o que ja foi capturado e pago', functi
 
     expect(ProcessoMovimentacao::count())->toBe($movimentacoes)
         ->and(Alerta::count())->toBe($alertas)
-        // O alerta fica MARCADO mesmo com o envio falhando: a marca é anterior ao envio de
-        // propósito. Pior caso é um digest a menos, nunca o mesmo resumo dois dias seguidos.
-        ->and(Alerta::whereNull('notificado_em')->count())->toBe(0);
+        // Captura preservada e aviso pendente: marca e enfileiramento são atômicos.
+        ->and(Alerta::whereNull('notificado_em')->count())->toBe($alertas);
 });
 
 test('falha no envio do resumo semanal nao derruba o comando nem a fila', function () {

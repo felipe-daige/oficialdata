@@ -128,18 +128,21 @@
             var linhaValidade = p.valida_ate
                 ? '<div><dt>A atual vale até</dt><dd>' + esc(p.valida_ate) + '</dd></div>'
                 : '';
+            var diasAntecedencia = Math.abs(p.antecedencia);
+            var prazoRenovacao = diasAntecedencia + (diasAntecedencia === 1 ? ' dia útil ' : ' dias úteis ') +
+                (p.antecedencia < 0 ? 'após o vencimento' : 'antes de vencer');
             var linhaProxima = emissao
                 ? '<div><dt>Situação hoje</dt><dd>' + esc(p.status) + '</dd></div>' +
                   '<div><dt>Próxima tentativa</dt><dd>' + esc(p.data_prevista) + ', e a cada ' + esc(p.intervalo_dias) + ' dias até emitir (até ' + esc(p.max_tentativas) + ' tentativas)</dd></div>'
                 : acompanha
                 ? '<div><dt>Situação hoje</dt><dd>' + esc(p.status) + '</dd></div>' +
                   '<div><dt>Próxima consulta</dt><dd>' + esc(p.data_prevista) + ', e a cada ' + esc(p.intervalo_dias) + ' dias enquanto houver apontamento</dd></div>'
-                : '<div><dt>Próxima emissão</dt><dd>' + esc(p.data_prevista) + ', ' + esc(p.antecedencia) + ' dias úteis antes de vencer</dd></div>';
+                : '<div><dt>Próxima emissão</dt><dd>' + esc(p.data_prevista) + ', ' + esc(prazoRenovacao) + '</dd></div>';
             var nota = emissao
-                ? 'Quem destrava a emissão é o próprio contribuinte, no portal do órgão. Quando a certidão sair, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos quando ela sair, ou se pararmos de tentar, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
+                ? 'Tentamos emitir a cada ' + esc(p.intervalo_dias) + ' dias. Se sair, passamos à renovação automática. Cada tentativa entra no resumo por e-mail e WhatsApp. Ligar não cobra agora.'
                 : acompanha
-                ? 'Quando sair sem apontamento, passamos a renovar antes do vencimento, sem você fazer nada. Avisamos só no dia da consulta, num resumo único por e-mail e WhatsApp. Ligar não cobra nada agora.'
-                : 'Avisamos só no dia da renovação, num resumo único por e-mail e WhatsApp, já com a certidão nova. Ligar não cobra nada agora.';
+                ? 'Consultamos até regularizar; depois, renovamos pelo prazo do órgão. Cada consulta entra no resumo por e-mail e WhatsApp. Ligar não cobra agora.'
+                : 'Você recebe a previsão e o resultado no resumo por e-mail e WhatsApp. Se a origem não emitir, explicamos a próxima ação. Ligar não cobra agora.';
             var caixa = document.createElement('div');
             caixa.id = ID;
             caixa.setAttribute('role', 'dialog');

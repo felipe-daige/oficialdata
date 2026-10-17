@@ -52,6 +52,7 @@ class EnviarAvisoWhatsappJob implements ShouldQueue
 
     public function failed(\Throwable $e): void
     {
+        \Illuminate\Support\Facades\Cache::forget(\App\Notifications\Channels\WhatsappChannel::chaveDedup($this->aviso));
         Log::warning('EnviarAvisoWhatsappJob: desistiu depois das tentativas', [
             'user' => $this->userId, 'chave' => $this->aviso->chave, 'erro' => $e->getMessage(),
         ]);

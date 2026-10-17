@@ -203,7 +203,7 @@ class MonitoramentoController extends Controller
                     // Nunca exponha o código técnico (`diario`, `semanal`...) na interface.
                     // O rótulo concorda com "Frequência" e mantém capitalização consistente.
                     'frequencia_label' => $a->ehRenovacao()
-                        ? 'Renova antes de vencer'
+                        ? 'Renova pela validade'
                         : FrequenciaMonitoramento::rotuloCadencia($a->frequencia),
                     // Piso de cadência DESTA assinatura: o cadastral gratuito é mensal e ponto;
                     // o pago responde ao teto do plano. Vai por linha (e não uma vez para a tela)
@@ -1297,7 +1297,8 @@ class MonitoramentoController extends Controller
             'fonte' => \App\Support\NomeFonte::de((string) ($a->fontesSelecionadas()[0] ?? '')),
             'acao' => $acao,
             'acao_label' => [
-                'renovar' => 'Renova antes de vencer',
+                'renovar' => app(\App\Support\Monitoramento\AgendaRenovacao::class)->antecedenciaDiasUteis((string) $c?->tipo) < 0
+                    ? 'Renova após o vencimento' : 'Renova antes de vencer',
                 'regularizar' => 'Acompanha até regularizar',
                 'emitir' => 'Tenta emitir de novo',
             ][$acao],

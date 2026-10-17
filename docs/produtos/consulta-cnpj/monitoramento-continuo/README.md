@@ -1,11 +1,16 @@
 ---
-status: concluido
-atualizado: 2026-10-16
+status: em-andamento
+atualizado: 2026-10-17
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo]
 ---
 
 # Monitoramento Contínuo de Participantes
+
+- [x] 2026-10-17 — Acompanhamento de certidões: quatro bugs corrigidos, agenda FGTS e recuperação
+  de avisos ajustadas, e-mail/WhatsApp objetivos e revisão visual nos dois temas; [contrato e evidências](renovacao-avisos.md#correções-e-apresentação-objetiva--17102026).
+
+Log: 17/10/2026 — Correções de mensagens e estado da renovação; detalhes e limites na memória acima.
 
 ## Entrada atual (2026-09-27)
 

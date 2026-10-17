@@ -564,7 +564,8 @@ test('CertidaoTrf3Fonte: single-call (resolve na etapa 1), veredito por nada_con
         ->and($neg['comprovante'])->toBe('https://x/trf3.pdf'); // site_receipt injetado pela base
 
     $pos = $fonte->normalizar(['data' => [['nada_consta' => false, 'numero_certidao' => 'TRF3-2']]], 'sucesso')['certidao_trf3'];
-    expect($pos['status'])->toBe('Positiva');
+    // Flag false sem texto não comprova apontamento (VereditoNadaConsta).
+    expect($pos['status'])->toBe('INDETERMINADO');
 });
 
 test('TJSP distribuição: o endereço do pedido é GRAVADO na etapa 1 e nunca recalculado', function () {

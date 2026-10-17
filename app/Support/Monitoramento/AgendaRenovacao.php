@@ -38,7 +38,8 @@ class AgendaRenovacao
     {
         $override = config("certidoes.renovacao.antecedencia_por_fonte.{$chave}");
         if (is_numeric($override)) {
-            return max(1, (int) $override);
+            // Negativo = dias úteis DEPOIS de vencer (CRF só oferece novo certificado então).
+            return (int) $override;
         }
 
         $fonte = $this->fontes->get($chave);
@@ -103,6 +104,17 @@ class AgendaRenovacao
 
         $alvo = $vence;
         $faltam = $this->antecedenciaDiasUteis((string) $c->tipo);
+        if ($faltam <= 0) {
+            $restantes = abs($faltam);
+            for ($i = 0; ($restantes > 0 || ! $exp->aberto($alvo)) && $i < self::MAX_DIAS; $i++) {
+                $alvo = $alvo->addDay();
+                if ($exp->aberto($alvo)) {
+                    $restantes = max(0, $restantes - 1);
+                }
+            }
+
+            return $alvo->utc();
+        }
         for ($i = 0; $faltam > 0 && $i < self::MAX_DIAS; $i++) {
             $alvo = $alvo->subDay();
             if ($exp->aberto($alvo)) {

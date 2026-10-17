@@ -6,7 +6,7 @@
 <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6" id="vencimentos-certidoes">
     <header class="mb-5">
         <h1 class="text-2xl font-bold text-gray-900">Vencimentos</h1>
-        <p class="mt-1 text-base text-gray-600">As certidões que você já consultou, pela data em que vencem. Ligue a renovação automática e nós emitimos de novo antes do vencimento, em dia útil. Com apontamento, consultamos a cada {{ (int) config('certidoes.renovacao.acompanhamento_dias', 30) }} dias até regularizar.</p>
+        <p class="mt-1 text-base text-gray-600">Suas certidões, por vencimento. A renovação segue o prazo de cada órgão, em dia útil. Com apontamento, consultamos a cada {{ (int) config('certidoes.renovacao.acompanhamento_dias', 30) }} dias até regularizar.</p>
     </header>
 
     <form method="GET" action="{{ route('app.consulta.vencimentos') }}" class="mb-4 flex flex-wrap items-center gap-2">

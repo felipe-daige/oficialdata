@@ -1,6 +1,6 @@
 ---
-status: concluido
-atualizado: 2026-10-16
+status: em-andamento
+atualizado: 2026-10-17
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
 ---
@@ -9,15 +9,17 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento]
 
 Spec de 2026-10-14, desenhada com o Felipe.
 
-## Estado (2026-10-14)
+## Estado (revisado em 2026-10-17)
+
+Auditoria encontrou quatro bugs de mensagem/estado, corrigidos em 17/10 junto da agenda CRF e
+recuperação de avisos. [Implementação e validação](renovacao-avisos.md#correções-e-apresentação-objetiva--17102026).
+Permanece pendente o e2e com execução real no worker até recebimento nos dois canais.
 
 - [x] Coluna `modo` (prod via ALTER), agenda, liga/desliga, executor horário em expediente, alertas
       `certidao_renovada`/`certidao_renovacao_pausada`, supressões, resumo das 18h + WhatsApp, aba
       Vencimentos, botão no resultado, painel do monitoramento — tudo com teste.
-- [ ] **Flag `CERTIDOES_RENOVACAO_HABILITADA` desligada para clientes.** Piloto: admin já vê e usa
-      (`RenovacaoCertidao::liberada()` = flag OU ator admin, mesmo desenho do `ConsultaPorAlvo`).
-      Ligar = trocar o default em `config/certidoes.php` + `config:cache` (app, worker, scheduler) +
-      restart dos workers — sem recriar contêiner, então a sessão gov.br do eproc não cai.
+- [x] **Flag `CERTIDOES_RENOVACAO_HABILITADA` ligada para clientes desde 15/10.** Config resolvida
+      no app em 17/10: `true`; WhatsApp também habilitado. O estado antigo de piloto foi superado.
 - [x] e2e pago em prod (conta do Felipe, 14/10): guarda "já renovada", emissão nova (CRF, lote 946),
       duas etapas (TJMS, lote 948 → pedido 94 baixado em 6 min), inelegível, resumo por e-mail.
 - [ ] e2e do agendador ao vivo: 15/10 10:05 SP (assinatura 107, TJMS criminal).
@@ -102,6 +104,8 @@ catálogo.
 `AgendaRenovacao::proximaExecucao(Certidao $certidao): CarbonImmutable` (retorno em UTC).
 
 1. **Antecedência em dias úteis:**
+   - **CRF FGTS regular:** primeiro dia útil **após** vencer (`antecedencia_por_fonte.crf_fgts=-1`),
+     pois a origem devolve a certidão atual enquanto vigente. A exceção é explícita no modal e painel;
    - fonte instantânea: **3**;
    - fonte assíncrona (`FonteDuasEtapas` ou `FonteEntregaEmail`): **8** (prazo de até 5 dias úteis
      + 3);
@@ -234,7 +238,9 @@ o tribunal não concluiu, já estornado: motivo `pedido`).
 > execução** (inclusive sem emissão, mesma certidão e falha), em
 > [`renovacao-avisos.md`](renovacao-avisos.md).
 
-Regra: **no máximo 1 e-mail e 1 WhatsApp por dia por usuário**, e só em dia que teve renovação.
+Regra: resumo diário às 18h, **1 e-mail e 1 WhatsApp por usuário na rodada**, quando houver
+resultados, pausa ou previsão. O WhatsApp deduplica por usuário e data. Recuperação de envio falho
+recoloca o aviso na fila; `notificado_em` não comprova recebimento.
 
 - O resultado de cada renovação vira um `Alerta` do tipo novo `certidao_renovada`, categoria
   `monitoramento`. Ele entra no `CatalogoAlertas` servindo **todas** as visões: é serviço
@@ -249,7 +255,7 @@ Regra: **no máximo 1 e-mail e 1 WhatsApp por dia por usuário**, e só em dia q
   link da aba Vencimentos. É o **mesmo** e-mail das outras novidades do monitoramento, não um
   segundo.
 - **WhatsApp:** o `MonitoramentoDigestNotification` ganha `WhatsappChannel` **só quando** o resumo
-  tem `certidao_renovada`. É uma mensagem curta, sem emoji:
+  tem eventos ou previsões de certidão. É uma mensagem curta, sem emoji, com tópicos por certidão:
   "{N} certidões renovadas hoje, 1 com apontamento. Detalhes no e-mail e em {url}."
   Dedup por usuário + data.
 - Preferências respeitadas: `alertas_monitoramento` (e-mail) e `whatsapp_avisos` (WhatsApp).
@@ -359,6 +365,12 @@ Nenhuma regra de preço nova.
 
 ## Log de progresso
 
+- 2026-10-17 — Correções autorizadas: mudança de situação independente da validade, pausa efetiva
+  e motivo visível, limpeza de previsões, agenda CRF após vencer, recuperação da fila e mensagens
+  compactas; testes e revisão visual em `renovacao-avisos.md`.
+- 2026-10-17 — Auditoria conferiu flags/agenda e fluxo de mensagens: 240 testes existentes
+  aprovados, 1 expectativa antiga e 4 bugs reproduzidos; entrega reaberta para os ajustes em
+  `renovacao-avisos.md`, sem alterar o comportamento de produção.
 - 2026-10-14 — Spec desenhada com o Felipe: renovar (não só avisar), opção B de antecedência, dia
   útil e horário comercial, um e-mail por dia, sem flood.
 - 2026-10-14 — Implementado em 10 commits (`40b51187`..`43872ae`), atrás da flag desligada. Testes:

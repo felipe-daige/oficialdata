@@ -1,0 +1,63 @@
+<?php
+
+require '/var/www/html/vendor/autoload.php';
+$app = require '/var/www/html/bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+if (config('database.connections.pgsql.database') !== 'oficialdata_test_renovacao') {
+    throw new RuntimeException('Exige banco isolado da renovação.');
+}
+Illuminate\Support\Facades\Notification::fake();
+Illuminate\Support\Facades\Http::preventStrayRequests();
+Illuminate\Support\Facades\DB::beginTransaction();
+try {
+    $user = App\Models\User::factory()->create(['name' => 'Marina Souza', 'is_admin' => true]);
+    $app['auth']->setUser($user);
+    Illuminate\Support\Facades\View::share('errors', new Illuminate\Support\ViewErrorBag);
+    $alertas = [];
+    foreach ([
+        ['renovada', 'CNDT', 'Horizonte Comércio Ltda.', 'Negativa', 'Resultado: Negativa. Válida até 12/04/2027. Próxima renovação: 07/04/2027.', 'baixa'],
+        ['apontamento_novo', 'Certidão cível', 'Horizonte Comércio Ltda.', 'Positiva', 'Resultado: Positiva. Próxima consulta: 16/11/2026.', 'alta'],
+        ['falhou', 'CND Federal', 'Empresa com nome extenso para conferir a leitura no celular Ltda.', '', 'Não conseguimos consultar hoje. O valor voltou ao saldo. Tentamos de novo em 19/10.', 'baixa'],
+        ['nao_renovada', 'CRF FGTS', 'Aurora Serviços Ltda.', '', 'Faltou saldo. Adicione saldo e religue o acompanhamento.', 'alta'],
+    ] as $i => [$evento, $fonte, $alvo, $status, $mensagem, $severidade]) {
+        $alertas[] = (new App\Models\Alerta)->forceFill([
+            'id' => $i + 1, 'tipo' => $evento === 'nao_renovada' ? 'certidao_renovacao_pausada' : 'certidao_renovada',
+            'titulo' => $fonte.' de '.$alvo, 'descricao' => $mensagem, 'severidade' => $severidade,
+            'detalhes' => ['evento' => $evento, 'certidao_nome' => $fonte, 'alvo_nome' => $alvo,
+                'certidao_status' => $status, 'mensagem' => $mensagem, 'arquivo_url' => 'https://exemplo.test/documento'],
+        ]);
+    }
+    $alertas[] = (new App\Models\Alerta)->forceFill([
+        'id' => 5, 'tipo' => 'certidao_renovacao_prevista', 'severidade' => 'baixa',
+        'titulo' => 'CRF FGTS de Horizonte', 'descricao' => 'Renovar em 04/11. R$ 0,98 por consulta.',
+        'detalhes' => ['evento' => 'prevista', 'certidao_nome' => 'CRF FGTS', 'alvo_nome' => 'Horizonte Comércio Ltda.',
+            'prevista_em' => '2026-11-04', 'mensagem' => 'Renovar em 04/11. R$ 0,98 por consulta.'],
+    ]);
+    $n = new App\Notifications\MonitoramentoDigestNotification($alertas);
+    $mail = (string) $n->toMail($user)->render();
+    $mail = preg_replace_callback('/src="([^"]+)"/', function ($m) {
+        $path = public_path(parse_url(html_entity_decode($m[1]), PHP_URL_PATH) ?: '');
+
+        return is_file($path) ? 'src="data:image/png;base64,'.base64_encode(file_get_contents($path)).'"' : $m[0];
+    }, $mail);
+    $c = (new App\Models\Certidao)->forceFill([
+        'id' => 1, 'user_id' => $user->id, 'tipo' => 'crf_fgts', 'status' => 'Regular',
+        'alvo_documento' => '11222333000181', 'emitida_em' => '2026-10-05', 'valida_ate' => '2026-11-03',
+    ]);
+    $estado = ['certidao_id' => 1, 'ativa' => false, 'pausada' => false, 'elegivel' => true, 'prevista' => '04/11/2026'];
+    $dados = [
+        'certidoes' => new Illuminate\Pagination\LengthAwarePaginator([$c], 1, 50),
+        'linhas' => collect([['certidao' => $c, 'dias' => 17, 'alvo' => 'Horizonte Comércio Ltda.', 'pdf' => null, 'estado' => $estado]]),
+        'filtro' => 'todas', 'busca' => '',
+    ];
+    $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);
+    $css = implode("\n", array_map(fn ($p) => file_get_contents(public_path('build/'.$p)), $manifest['resources/css/app.css']['css'] ?? [$manifest['resources/css/app.css']['file']]));
+    echo json_encode([
+        'mail' => $mail, 'whatsapp' => $n->toWhatsapp($user)->texto,
+        'vencimentos' => '<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>'.$css.'</style></head><body style="background:var(--ui-canvas)">'.view('autenticado.consulta.vencimentos', $dados)->render().'</body></html>',
+        'previa' => ['fonte' => 'CRF FGTS', 'alvo' => 'Horizonte Comércio Ltda.', 'status' => 'Regular', 'valida_ate' => '03/11/2026',
+            'data_prevista' => '04/11/2026', 'antecedencia' => -1, 'custo_label' => 'R$ 0,98 por consulta'],
+    ]);
+} finally {
+    Illuminate\Support\Facades\DB::rollBack();
+}

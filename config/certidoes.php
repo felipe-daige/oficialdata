@@ -90,8 +90,9 @@ return [
         // Dias ÚTEIS antes do vencimento. Assíncrona = FonteDuasEtapas | FonteEntregaEmail
         // (até 5 dias úteis de emissão + 3 de folga).
         'antecedencia_dias_uteis' => ['instantanea' => 3, 'assincrona' => 8],
-        // Override por chave de fonte, em dias úteis. Ex.: 'certidao_tjmg_civel' => 5.
-        'antecedencia_por_fonte' => [],
+        // Positivo = antes; negativo = depois do vencimento, em dias úteis. A CAIXA devolve
+        // a mesma CRF enquanto vigente: tentar antes cobra segunda via sem renovar.
+        'antecedencia_por_fonte' => ['crf_fgts' => -1],
         // A antecedência nunca passa desta fração da validade (dias corridos): sem o teto, uma
         // certidão de 30 dias com 8 dias úteis de antecedência renovaria a cada ~19 dias.
         'teto_fracao_validade' => 0.25,

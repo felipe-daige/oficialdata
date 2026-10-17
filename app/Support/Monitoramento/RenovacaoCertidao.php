@@ -589,24 +589,24 @@ class RenovacaoCertidao
      */
     public function aoRegistrar(Certidao $c, int $loteId): void
     {
-        // 🔴 Só conta como renovada a certidão que EMPURROU a data-alvo para o futuro. Há origem
-        // que devolve a MESMA certidão enquanto ela vale (2ª via da CND Federal, do TJDFT, do
-        // CRF): reagendar aí daria "agora + 1 h" e o executor cobraria de hora em hora, e o
-        // contador de tentativas zeraria a cada 2ª via. Nesse caso a rede de segurança (próximo
-        // dia útil) fica, a tentativa conta, e na 3ª a assinatura pausa com aviso.
-        $alvo = $this->agenda->dataAlvo($c);
-        if ($alvo === null || ! $alvo->isFuture()) {
-            return;
-        }
+        // Segunda via não zera tentativas nem muda a agenda. Mudança de regularidade
+        // é avisada independentemente da validade e do avanço da próxima data.
         // A data-alvo no futuro não basta: numa execução ADIANTADA ela já estava lá, e a mesma CRF
         // virava "renovada" (alerta 1388, 2026-10-16). Quem avisa a mesma certidão é o desfecho
         // do lote (`AvisosRenovacao`).
-        if (! self::certidaoNova($c)) {
+        $nova = self::certidaoNova($c);
+        $antes = $c->getPrevious();
+        $mudouSituacao = array_key_exists('status', $antes)
+            && self::temApontamento($antes['status']) !== self::temApontamento($c->status);
+        if (! $nova && ! $mudouSituacao) {
             return;
         }
 
+        $alvo = $this->agenda->dataAlvo($c);
         $ativa = $this->assinaturaDe($c, ['ativo']);
-        if ($ativa !== null) {
+        // Avanço da agenda e mudança de situação são independentes: um apontamento novo
+        // precisa ser avisado mesmo com a mesma validade ou com data-alvo já passada.
+        if ($ativa !== null && $alvo !== null && $alvo->isFuture()) {
             $ativa->update([
                 'proxima_execucao_em' => $this->agenda->proximaExecucao($c),
                 'frequencia_dias' => $this->agenda->cicloDias($c),
@@ -633,7 +633,9 @@ class RenovacaoCertidao
         $antes = $c->getPrevious();
 
         return array_key_exists('valida_ate', $antes)
-            || ($c->valida_ate === null && array_key_exists('emitida_em', $antes));
+            || ($c->valida_ate === null && array_key_exists('emitida_em', $antes))
+            || ($c->certidao_codigo !== null && array_key_exists('certidao_codigo', $antes)
+                && $antes['certidao_codigo'] !== null);
     }
 
     /**
@@ -667,6 +669,9 @@ class RenovacaoCertidao
         // Regular que voltou positiva: "segue com apontamento" diria que ela já tinha.
         $passouATer = $anterior !== null && ! self::temApontamento($anterior) && $positiva;
         $proxima = $this->agenda->proximaExecucao($c)?->setTimezone('America/Sao_Paulo')->format('d/m/Y');
+        $continuidade = $this->agenda->antecedenciaDiasUteis((string) $c->tipo) < 0
+            ? ' A próxima renovação será após o vencimento, quando a origem libera nova certidão.'
+            : ' Daqui em diante renovamos antes de vencer.';
         // O que aconteceu, para o resumo das 18h não chamar de "renovada" o que foi acompanhamento.
         $evento = match (true) {
             $c->wasRecentlyCreated => 'emitida',
@@ -684,7 +689,7 @@ class RenovacaoCertidao
                     .($validade !== null ? " Vale até {$validade}." : '')
                     .($positiva
                         ? ($proxima !== null ? " Consultamos de novo em {$proxima}, até sair sem apontamento." : '')
-                        : ' Daqui em diante renovamos antes de vencer.'),
+                        : $continuidade),
             ],
             $passouATer => [
                 "{$nome} de {$alvo} passou a ter apontamento",
@@ -703,7 +708,7 @@ class RenovacaoCertidao
                 "{$nome} de {$alvo} regularizada",
                 "Consultamos de novo a {$nome} de {$alvo} e o apontamento saiu. Resultado: {$c->status}."
                     .($validade !== null ? " Vale até {$validade}." : '')
-                    .' Daqui em diante renovamos antes de vencer.',
+                    .$continuidade,
             ],
             default => [
                 "{$nome} de {$alvo} renovada",
@@ -730,6 +735,11 @@ class RenovacaoCertidao
                 'arquivo_url' => $this->urlDoPdf($c),
                 // O desfecho do lote (`AvisosRenovacao`) procura por aqui: lote já avisado não repete.
                 'consulta_lote_id' => $c->consulta_lote_id,
+                'certidao_nome' => $nome,
+                'alvo_nome' => $alvo,
+                'mensagem' => "Resultado: {$c->status}."
+                    .($validade !== null ? " Válida até {$validade}." : '')
+                    .($proxima !== null ? ($positiva ? ' Próxima consulta: ' : ' Próxima renovação: ').$proxima.'.' : ''),
             ],
         ]);
     }
@@ -760,6 +770,11 @@ class RenovacaoCertidao
                 'certidao_tipo' => $tipo,
                 'evento' => $c !== null ? 'nao_renovada' : 'nao_emitida',
                 'valida_ate' => $validade,
+                'certidao_nome' => $nome,
+                'alvo_nome' => $alvo,
+                'motivo_pausa' => $a->pausada_motivo,
+                'mensagem' => $motivo.' '
+                    .($a->pausada_motivo === 'saldo' ? 'Adicione saldo e religue o acompanhamento.' : 'Religue o acompanhamento quando puder tentar novamente.'),
             ],
         ]);
     }

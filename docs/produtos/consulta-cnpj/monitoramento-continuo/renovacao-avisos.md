@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: Felipe
 tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, avisos]
 ---
@@ -8,6 +8,96 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, a
 # Renovação de certidões: aviso antes e depois de cada execução
 
 Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos".
+
+## Correções e apresentação objetiva — 17/10/2026
+
+- [x] Mudança entre regular e com apontamento avisa mesmo sem mudar a validade ou avançar a
+  agenda. Código novo comprovado também identifica nova emissão; segunda via idêntica não zera tentativas.
+- [x] Motivo da pausa e próxima ação aparecem no e-mail e WhatsApp. Na terceira tentativa sem
+  certidão nova, a assinatura pausa no fechamento, no mesmo aviso do desfecho, sem duplicata.
+- [x] Antes do resumo, previstas canceladas, pausadas, reagendadas ou executadas são resolvidas.
+  Aviso antigo de saldo/teto também sai se o bloqueio deixou de existir ou virou o dia.
+- [x] CRF FGTS regular: primeira tentativa no primeiro dia útil **após** o vencimento;
+  `antecedencia_por_fonte.crf_fgts=-1`. A guarda do executor recalcula assinaturas já existentes
+  antes de cobrar. Modal, painel e mensagens explicam a exceção, sem prometer vigência contínua.
+- [x] Marca de notificação e enfileiramento na mesma transação da fila database. Falha definitiva
+  de envio devolve alertas ativos à fila do resumo; dedup do WhatsApp é liberada se o dispatch ou
+  o job falhar. Isso permite retomar; não constitui confirmação de leitura/recebimento.
+- [x] O executor preserva a próxima agenda quando o worker conclui antes do retorno do disparo.
+- [x] Cartões de e-mail: situação em 14 px, certidão/alvo em 16 px e uma descrição curta com
+  resultado, motivo e próxima ação. Cor verde para entrega, âmbar para apontamento/pausa,
+  cinza para consulta sem documento novo e azul para previsão. Todas as saídas escapam HTML.
+- [x] WhatsApp: seções **Hoje** e **Próximos dias**, identidade em negrito e uma linha curta de
+  resultado/ação, até dez itens por seção. Assunto e contagens separam renovada, regularizada,
+  novo apontamento, mesma certidão e falha. Assunto longo cai na contagem de atualizações.
+- [x] Prévia visual sem envio: `tests/Frontend/certidoes-resumo.test.mjs`, fixture em transação
+  revertida no banco `oficialdata_test_renovacao`. Chromium em 1440/390 px, claro/escuro: e-mail,
+  Vencimentos, modal, troca de tema, hover/foco e Escape; sem overflow, cartões com piso 14 px.
+  Evidências em `storage/app/evidencias-frontend/certidoes-resumo-20261017/`.
+- [x] Regressão PHP: 304 testes / 959 asserções aprovados; verificação final de contagens e
+  correções: 10 testes / 22 asserções (inclui um cenário novo após a regressão), Pint aprovado.
+  Casos cobrem renovação, alertas, digest processual, duas etapas, ingestão e WhatsApp.
+  Contraste dos cartões e CTA ≥ 4,5:1 nas prévias; e-mail mantém tema claro por contrato.
+- [x] Aplicado em produção: config recarregada no app, scheduler e quatro workers; restart
+  gracioso da fila concluído, containers ativos e override CRF `-1` conferido. Nenhum resumo,
+  WhatsApp ou consulta disparado manualmente; o fluxo segue a agenda e as preferências existentes.
+
+Exemplo de WhatsApp:
+
+```text
+• CNDT · ACME LTDA
+  Renovada. Resultado: Negativa. Válida até 12/04/2027. Próxima renovação: 07/04/2027.
+
+• CND Federal · ACME LTDA
+  Acompanhamento pausado. Faltou saldo. Adicione saldo e religue o acompanhamento.
+```
+
+## Auditoria de código e mensagens — 17/10/2026
+
+Achados iniciais, preservados como contexto da correção acima.
+
+- [x] Rotas, comandos, flags do app e agenda do scheduler conferidos em execução, somente leitura:
+  renovação e WhatsApp habilitados; executor horário no minuto 05, seg–sex, janela 09h–17h SP;
+  previstas às 17h50 e resumo às 18h. Nenhuma consulta externa ou mensagem disparada pela auditoria.
+- [x] Suíte principal: **165 testes / 472 asserções aprovados**. Complemento de vencimentos,
+  duas etapas, ingestão e WhatsApp: **70 aprovados e 1 falha** (277 asserções no total).
+  A falha é uma expectativa antiga em `CertidaoPedido2EtapasTest.php:567`: espera `Positiva`
+  só por `nada_consta=false`, sem texto; `VereditoNadaConsta` exige evidência e devolve
+  `INDETERMINADO`. Seus **5 testes / 13 asserções** passaram. Não é prova de falha do tribunal.
+- [x] **Corrigido — mudança de situação podia desaparecer:** `RenovacaoCertidao::certidaoNova` só considerava
+  validade alterada (ou emissão alterada quando não há validade). Reprodução com negativa →
+  positiva, código e emissão novos, mesma validade: o registro fica positivo, mas o aviso sai
+  `mesma_certidao`, severidade baixa, em vez de `apontamento_novo`. `aoRegistrar` também só
+  notifica se a data-alvo for futura. Separar mudança de situação de avanço da agenda.
+- [x] **Corrigido — pausa sem motivo nos canais:** `avisarPausa` gravava a razão em `descricao`, mas
+  `MonitoramentoDigestNotification::acrescentarRenovacao` só inclui a descrição nos três
+  desfechos sem certidão nova. E-mail e WhatsApp mostram “Não renovamos…” sem “Faltou saldo”
+  nem o motivo das falhas ou a orientação para retomar. Reproduzido nos dois canais renderizados.
+- [x] **Corrigido — previsão cancelada ainda era enviada:** a limpeza de previstas só olhava a data passada,
+  não cancelamento, pausa, reagendamento ou execução já concluída. Reprodução: gerar prevista,
+  desligar, recalcular previstas e rodar digest → envia a previsão da assinatura cancelada.
+- [x] **Corrigido — aviso anunciava pausa antes do estado:** `AvisosRenovacao::depois` dizia “a renovação fica
+  pausada” na terceira tentativa, mas não pausa. O executor só faz isso na próxima data;
+  até lá segue ativa, pode receber previsão e mantém a supressão do vencimento. Sem certidão
+  em mãos, a próxima data pode estar a 30 dias. Reprodução confirma mensagem de pausa + estado ativo.
+- [x] **Corrigido — CRF estava sem regra específica:** `antecedencia_por_fonte=[]` no runtime. Mantida a
+  decisão pendente abaixo; não houve nova consulta à CAIXA nem alteração de fonte/cobrança.
+- [x] **Recuperação corrigida — entrega não é confirmada:** o digest marcava `notificado_em` antes de enfileirar. Uma falha
+  de enfileiramento deixa o alerta consumido; falha definitiva dos jobs também não o reabre.
+  O canal WhatsApp usa dedup de 7 dias antes do dispatch. São limites de confiabilidade visíveis
+  no código, não uma falha de transporte provocada nesta auditoria.
+
+As **quatro reproduções novas falharam nas expectativas corretas**, confirmando os quatro bugs
+acima, sem mudar a função de produção. Script e saída preservados em
+`assets-privados/auditoria-certidoes-20261017/` (`AuditoriaCertidoes20261017Test.php` e
+`reproducoes.txt`), fora da suíte e do versionamento. Para repetir, copiar o script temporariamente
+para `tests/Feature/Monitoramento/` e rodar com `-c tests/phpunit-renovacao.xml`, sem outra sessão
+usando o mesmo banco. Usa dados sintéticos, `Notification::fake()` e `Http::preventStrayRequests()`.
+
+O resumo é dirigido ao **dono da conta** (`User::find(user_id)`), não automaticamente ao cliente
+consultado ou a todos os membros. `alertas_monitoramento=false` suprime ambos os canais e consome
+a fila; `whatsapp_avisos`, celular válido e o gate Evolution são requisitos adicionais do WhatsApp.
+Na renovação, o PDF é linkado; a entrega assíncrona de consulta avulsa usa outra notificação com anexo.
 
 ## Estado (2026-10-16)
 
@@ -28,7 +118,7 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
 - [ ] **Pendente: e2e de uma renovação real.** Ver um lote de renovação rodar pelo executor e fechar
       no worker, gerar o aviso (renovada, mesma certidão ou ainda não emitida) e chegar no resumo
       das 18h por e-mail e WhatsApp em tópicos. A primeira que roda sozinha é a CRF da AGIL
-      (assinatura 114) em 28/10, que depende da decisão da CRF abaixo.
+      (assinatura 114) estava em 28/10; a regra de 17/10 passa a recalcular antes de cobrar.
 
 ## Decisão (Felipe, 2026-10-16)
 
@@ -80,7 +170,9 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
     de prometer outra tentativa (a próxima execução pausa). Assinatura pausada ou cancelada não
     ganha a frase da próxima tentativa.
 - **Regra de "certidão nova"** (`RenovacaoCertidao::certidaoNova`): primeira do produto, ou
-  `valida_ate` mudou; sem validade, `emitida_em` mudou. Mais estrita que "emissão ou validade":
+  `valida_ate` mudou, ou código conhecido mudou para outro; sem validade, `emitida_em` mudou.
+  Mudança entre regular e com apontamento notifica independentemente dessa regra e da agenda.
+  Mais estrita que "emissão ou validade":
   origem sem `emissao_data` grava a data da consulta, e a mesma certidão mudaria de emissão todo dia.
 - **Antes (`avisarPrevistas`):**
   - tipo novo `certidao_renovacao_prevista` (`TIPOS_ALERTA`, nunca e-mail imediato,
@@ -148,7 +240,10 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
 - Mensagem avulsa por certidão.
 - WhatsApp para telefone fixo: o `WhatsappChannel` só manda para celular.
 
-## Pendente relacionado (sem decisão)
+## CRF — pendência resolvida em 17/10/2026
+
+A correção autorizada pelo usuário adotou o primeiro dia útil após o vencimento. A escolha abaixo
+registra a pendência anterior; não é mais decisão aberta. Sem nova consulta à origem nesta sessão.
 
 - **CRF só sai nova depois de vencer.** Provado em 16/10: renovar antes devolveu a mesma CRF, de
   05/10 até 03/11.
@@ -157,8 +252,7 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
   - Proposta: renovar a CRF no 1º dia útil DEPOIS do vencimento. Hoje `antecedencia_por_fonte`
     tem piso 1 e só anda para trás (`AgendaRenovacao::antecedenciaDiasUteis`), então precisa
     aceitar "depois".
-  - O Felipe ainda não escolheu entre corrigir e desligar a renovação da CRF. **Decidir antes
-    de 28/10.**
+  - Em 17/10 foi aplicada a correção de agenda, com teste de feriado e fim de semana.
 
 ## Testes (Pest, TDD: escrever antes, ver vermelho)
 
@@ -175,6 +269,11 @@ Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos"
 
 ## Log de progresso
 
+- 2026-10-17 — Corrigidos os quatro bugs, agenda CRF e recuperação de avisos; cartões compactos
+  no e-mail e tópicos objetivos no WhatsApp, com regressões e revisão visual sem envio.
+- 2026-10-17 — Auditoria do fluxo e das mensagens: 240 testes existentes aprovados, 1 expectativa
+  antiga incompatível com o normalizador e 4 bugs reproduzidos; flags/agenda conferidas sem consultas
+  externas ou envio. Pendências registradas acima; comportamento de produção preservado.
 - 2026-10-16 — Spec aprovada pelo Felipe.
 - 2026-10-16 — Implementado com TDD (aviso depois, bug do 1388, previstas às 17:50, resumo). Workers
   reiniciados.

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-17
 owner: OficialData
 tags: [provedor, origem, caixa]
 ---
@@ -32,4 +32,6 @@ Providers declarados no registry: `rpa_crf_fgts`.
 
 ## Log
 
+- 2026-10-17 — Renovação automática da CRF regular agenda o primeiro dia útil após vencer,
+  evitando consultar segunda via vigente; contrato em `crf-fgts.md`, registro sem novo smoke em `smokes.md`.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.

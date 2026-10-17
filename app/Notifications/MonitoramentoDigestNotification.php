@@ -38,6 +38,26 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
     /** Tópicos por seção no WhatsApp: quem tem 50 certidões recebe a lista inteira só no e-mail. */
     private const TOPICOS_WHATSAPP = 10;
 
+    /** IDs retomados no resumo seguinte se o job esgotar as tentativas de envio. */
+    private array $alertaIds = [];
+
+    public int $tries = 3;
+
+    public function backoff(): array
+    {
+        return [60, 300, 900];
+    }
+
+    public function failed(\Throwable $e): void
+    {
+        Alerta::whereIn('id', $this->alertaIds)->where('status', 'ativo')->update(['notificado_em' => null]);
+        \App\Models\ProcessoMovimentacao::whereIn('id', array_column($this->vesperas, 'id'))
+            ->update(['vespera_avisada_em' => null]);
+        \Illuminate\Support\Facades\Log::warning('Resumo de monitoramento voltou à fila após falha de envio', [
+            'alertas' => $this->alertaIds, 'erro' => $e->getMessage(),
+        ]);
+    }
+
     /** @var array<string, list<array{titulo:string,severidade:string,url:?string}>> nome da parte => itens */
     private array $grupos;
 
@@ -85,6 +105,10 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
 
     private int $seguemComApontamento = 0;
 
+    private int $novosApontamentos = 0;
+
+    private int $regularizadas = 0;
+
     private int $emissoesEncerradas = 0;
 
     /** Execuções sem certidão nova (renovacao-avisos.md): cobraram, e o resumo diz o que houve. */
@@ -118,6 +142,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         // `total` conta só as novidades de fora da renovação de certidão, que tem seção própria.
         $this->total = 0;
         $this->grupos = [];
+        $this->alertaIds = array_map(fn (Alerta $a) => (int) $a->id, $alertas);
 
         foreach ($alertas as $alerta) {
             if ($alerta->tipo === \App\Support\Monitoramento\RenovacaoCertidao::ALERTA_PREVISTA) {
@@ -189,6 +214,8 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         match ($evento) {
             'emitida' => $this->certidoesEmitidas++,
             'apontamento' => $this->seguemComApontamento++,
+            'apontamento_novo' => $this->novosApontamentos++,
+            'regularizada' => $this->regularizadas++,
             'nao_emitida' => $this->emissoesEncerradas++,
             'nao_renovada' => $this->renovacoesNaoFeitas++,
             'nao_emitida_ainda' => $this->aindaNaoEmitidas++,
@@ -198,27 +225,37 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         };
         // Sem certidão nova, o que importa é a frase inteira: o que a origem fez e quando tentamos de novo.
         $semCertidaoNova = in_array($evento, ['nao_emitida_ainda', 'mesma_certidao', 'falhou'], true);
-        if ($positiva && in_array($evento, ['renovada', 'apontamento_novo'], true)) {
+        if ($positiva && $evento === 'renovada') {
             $this->renovacoesComApontamento++;
         }
 
         $this->renovacoes[] = [
-            'titulo' => $semCertidaoNova
+            'titulo' => isset($alerta->detalhes['certidao_nome'], $alerta->detalhes['alvo_nome'])
+                ? $alerta->detalhes['certidao_nome'].' · '.$alerta->detalhes['alvo_nome']
+                : ($semCertidaoNova
                 ? (string) $alerta->descricao
-                : $alerta->titulo.(! $pausa && ! empty($alerta->detalhes['valida_ate']) ? ' · vale até '.$alerta->detalhes['valida_ate'] : ''),
+                : $alerta->titulo.(! $pausa && ! empty($alerta->detalhes['valida_ate']) ? ' · vale até '.$alerta->detalhes['valida_ate'] : '')),
+            'descricao' => $alerta->detalhes['mensagem'] ?? ($pausa ? (string) $alerta->descricao : ''),
             'severidade' => $alerta->severidade === 'alta' ? 'alta' : 'baixa',
             'url' => $alerta->detalhes['arquivo_url'] ?? url('/app/consultas/vencimentos'),
             'rotulo' => match (true) {
+                ($alerta->detalhes['pausada'] ?? false) => 'Acompanhamento pausado',
                 $evento === 'nao_emitida' => 'Não emitida',
-                $pausa => 'Não renovada',
+                $pausa => 'Acompanhamento pausado',
                 $evento === 'nao_emitida_ainda' => 'Ainda não emitida',
                 $evento === 'mesma_certidao' => 'Mesma certidão',
-                $evento === 'falhou' => 'Não consultada, tentamos de novo',
+                $evento === 'falhou' => 'Não consultada',
                 $evento === 'apontamento' => 'Segue com apontamento',
-                $evento === 'emitida' => 'Emitida'.($positiva ? ' · com apontamento' : ($status !== '' ? ' · '.$status : '')),
-                $evento === 'regularizada' => 'Regularizada'.($status !== '' ? ' · '.$status : ''),
+                $evento === 'emitida' => 'Emitida'.($positiva ? ' · com apontamento' : (! isset($alerta->detalhes['mensagem']) && $status !== '' ? ' · '.$status : '')),
+                $evento === 'regularizada' => 'Regularizada'.(! isset($alerta->detalhes['mensagem']) && $status !== '' ? ' · '.$status : ''),
+                $evento === 'apontamento_novo' => 'Novo apontamento',
                 $positiva => 'Renovada · com apontamento',
-                default => 'Renovada'.($status !== '' ? ' · '.$status : ''),
+                default => 'Renovada'.(! isset($alerta->detalhes['mensagem']) && $status !== '' ? ' · '.$status : ''),
+            },
+            'tom' => match (true) {
+                $pausa, $positiva, ($alerta->detalhes['pausada'] ?? false) => 'atencao',
+                $semCertidaoNova => 'neutro',
+                default => 'sucesso',
             },
         ];
     }
@@ -234,7 +271,10 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         $this->previstas[] = [
-            'titulo' => $evento === 'prevista' ? $alerta->titulo : (string) $alerta->descricao,
+            'titulo' => isset($alerta->detalhes['certidao_nome'], $alerta->detalhes['alvo_nome'])
+                ? $alerta->detalhes['certidao_nome'].' · '.$alerta->detalhes['alvo_nome']
+                : ($evento === 'prevista' ? $alerta->titulo : (string) $alerta->descricao),
+            'descricao' => $alerta->detalhes['mensagem'] ?? '',
             'severidade' => $alerta->severidade === 'alta' ? 'alta' : 'baixa',
             'url' => $evento === 'falta_saldo' ? url('/app/saldo') : ($evento === 'teto' ? url('/app/monitoramento') : url('/app/consultas/vencimentos')),
             'rotulo' => match ($evento) {
@@ -243,6 +283,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
                 default => 'Prevista',
             },
             'ordem' => (string) ($alerta->detalhes['prevista_em'] ?? ''),
+            'tom' => $evento === 'prevista' ? 'prevista' : 'atencao',
         ];
     }
 
@@ -262,7 +303,8 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
     private function soRenovacao(): bool
     {
         return $this->certidoesEmitidas + $this->seguemComApontamento + $this->emissoesEncerradas
-            + $this->aindaNaoEmitidas + $this->mesmasCertidoes + $this->naoConsultadas === 0;
+            + $this->aindaNaoEmitidas + $this->mesmasCertidoes + $this->naoConsultadas
+            + $this->novosApontamentos + $this->regularizadas === 0;
     }
 
     /**
@@ -276,6 +318,8 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         foreach ([
             [$this->renovacoesFeitas, ['certidão renovada', 'certidões renovadas'], ['renovada', 'renovadas']],
             [$this->certidoesEmitidas, ['certidão emitida', 'certidões emitidas'], ['emitida', 'emitidas']],
+            [$this->novosApontamentos, ['certidão com novo apontamento', 'certidões com novo apontamento'], ['com novo apontamento', 'com novo apontamento']],
+            [$this->regularizadas, ['certidão regularizada', 'certidões regularizadas'], ['regularizada', 'regularizadas']],
             [$this->seguemComApontamento, ['certidão segue com apontamento', 'certidões seguem com apontamento'], ['segue com apontamento', 'seguem com apontamento']],
             [$this->aindaNaoEmitidas, ['certidão ainda não emitida', 'certidões ainda não emitidas'], ['ainda não emitida', 'ainda não emitidas']],
             [$this->mesmasCertidoes, ['certidão igual à atual', 'certidões iguais às atuais'], ['igual à atual', 'iguais às atuais']],
@@ -307,7 +351,8 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
                 ? '1 renovação de certidão não foi feita'
                 : $total.' renovações de certidão não foram feitas',
             $this->emissoesEncerradas === $total => 'Paramos de tentar emitir '.($total === 1 ? '1 certidão' : $total.' certidões'),
-            default => $this->resumoRenovacoes(),
+            default => mb_strlen($this->resumoRenovacoes()) > 110
+                ? $total.' atualizações de certidões hoje' : $this->resumoRenovacoes(),
         };
     }
 
@@ -351,7 +396,12 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             $linhas[] = '';
             $linhas[] = "*{$secao}*";
             foreach (array_slice($itens, 0, self::TOPICOS_WHATSAPP) as $item) {
-                $linhas[] = '• '.$item['titulo'];
+                $descricao = trim((string) ($item['descricao'] ?? ''));
+                $titulo = (string) preg_replace('/[\r\n*]+/u', ' ', $item['titulo']);
+                $linhas[] = '• '.($descricao !== '' ? '*'.$titulo.'*' : $titulo);
+                if ($descricao !== '') {
+                    $linhas[] = '  '.$item['rotulo'].'. '.$descricao;
+                }
             }
             if (count($itens) > self::TOPICOS_WHATSAPP) {
                 $linhas[] = '• E mais '.(count($itens) - self::TOPICOS_WHATSAPP).' no e-mail.';
@@ -427,6 +477,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         });
 
         $mail->greeting(match (true) {
+            $soCertidoes && $renovadas > 0 => 'Resumo das certidões',
             $this->total > 0 || $renovadas > 0 => 'O que mudou hoje na sua carteira',
             $this->previstas !== [] && $vesperas === 0 => 'Próximas renovações de certidão',
             default => 'Sua agenda de amanhã',
@@ -462,10 +513,9 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
 
         if ($renovadas > 0) {
             $mail->line($this->renovacoesFeitas === count($this->renovacoes) ? '**Certidões renovadas**' : '**Renovação de certidões**');
-            $mail->line(Blocos::listaAlertas(array_map(
-                fn (array $item) => $item + ['valor_risco' => 0.0],
-                $this->renovacoes,
-            )));
+            $mail->line(new \Illuminate\Support\HtmlString(view('emails.partials.certidoes-resumo', [
+                'itens' => $this->renovacoes,
+            ])->render()));
         }
 
         // Separado dos resultados: o que vai rodar nos próximos dias ainda não aconteceu.
@@ -474,10 +524,9 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             if ($renovadas > 0 || $this->total > 0 || $vesperas > 0) {
                 $mail->line('**Próximas renovações**');
             }
-            $mail->line(Blocos::listaAlertas(array_map(
-                fn (array $item) => array_diff_key($item, ['ordem' => true]) + ['valor_risco' => 0.0],
-                $this->previstas,
-            )));
+            $mail->line(new \Illuminate\Support\HtmlString(view('emails.partials.certidoes-resumo', [
+                'itens' => $this->previstas,
+            ])->render()));
         }
 
         if ($this->total > 0) {
@@ -549,9 +598,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         if ($renovadas > 0 || $this->previstas !== []) {
-            $mail->line($this->soRenovacao()
-                ? 'A renovação cobra cada certidão emitida pela sua tabela do dia. Para desligar, use a aba Vencimentos em Consultas.'
-                : 'A renovação e o acompanhamento cobram cada consulta pela sua tabela do dia. Para desligar, use a aba Vencimentos em Consultas ou o Monitoramento.');
+            $mail->line('Cada consulta segue sua tabela do dia. Gerencie o acompanhamento em Consultas ou no Monitoramento.');
         }
 
         return $mail->line('Para ajustar estes avisos, vá em Configurações › Notificações.');

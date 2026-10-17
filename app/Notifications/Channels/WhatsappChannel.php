@@ -49,7 +49,12 @@ class WhatsappChannel
                 return;
             }
 
-            EnviarAvisoWhatsappJob::dispatch((int) $notifiable->id, $telefone, $aviso);
+            try {
+                EnviarAvisoWhatsappJob::dispatch((int) $notifiable->id, $telefone, $aviso);
+            } catch (\Throwable $e) {
+                Cache::forget(self::chaveDedup($aviso));
+                throw $e;
+            }
         } catch (\Throwable $e) {
             Log::warning('WhatsappChannel: aviso não enfileirado', [
                 'notificacao' => $notification::class, 'erro' => $e->getMessage(),

@@ -100,6 +100,8 @@ class AvisosRenovacao
             ?? ResultadoDetalhePresenter::ORGAO[RenovacaoCertidao::chaveVendida($chave)]
             ?? 'A origem';
         $depois = $this->depois($a, $c);
+        $pausada = $a->fresh()?->status === 'pausado';
+        $devolvido = $evento === 'falhou' && $this->devolvido($loteId);
 
         [$titulo, $descricao] = match ($evento) {
             'nao_emitida_ainda' => [
@@ -114,15 +116,14 @@ class AvisosRenovacao
             default => [
                 "{$nome} de {$alvo} não consultada",
                 "Não conseguimos consultar a {$nome} de {$alvo} hoje"
-                    .($this->devolvido($loteId) ? ' e o valor voltou ao saldo' : '').".{$depois}",
+                    .($devolvido ? ' e o valor voltou ao saldo' : '').".{$depois}",
             ],
         };
 
         app(AlertaCentralService::class)->registrarAlertaMonitoramento([
             'user_id' => $a->user_id,
             'tipo' => RenovacaoCertidao::ALERTA_RENOVADA,
-            // A pausa continua sendo o aviso `alta`: aqui a renovação segue de pé.
-            'severidade' => 'baixa',
+            'severidade' => $pausada ? 'alta' : 'baixa',
             'titulo' => $titulo,
             'descricao' => $descricao,
             'participante_id' => $a->participante_id,
@@ -136,6 +137,15 @@ class AvisosRenovacao
                 'arquivo_url' => $evento === 'mesma_certidao' && $c !== null ? $this->renovacao->urlDoPdf($c) : null,
                 'consulta_lote_id' => $loteId,
                 'assinatura_id' => $a->id,
+                'certidao_nome' => $nome,
+                'alvo_nome' => $alvo,
+                'pausada' => $pausada,
+                'mensagem' => match ($evento) {
+                    'nao_emitida_ainda' => 'A origem ainda não emitiu.',
+                    'mesma_certidao' => 'A origem devolveu a certidão atual.'
+                        .($c?->valida_ate ? ' Válida até '.$c->valida_ate->format('d/m/Y').'.' : ''),
+                    default => 'Não conseguimos consultar hoje.'.($devolvido ? ' O valor voltou ao saldo.' : ''),
+                }.$depois,
             ],
         ]);
     }
@@ -151,7 +161,7 @@ class AvisosRenovacao
     {
         $agora = CarbonImmutable::now();
         $alertas = app(AlertaCentralService::class);
-        $this->resolverVencidas($userId);
+        $this->resolverPrevistasObsoletas($userId);
 
         $assinaturas = MonitoramentoAssinatura::query()
             ->where('modo', MonitoramentoAssinatura::MODO_VENCIMENTO)
@@ -191,6 +201,10 @@ class AvisosRenovacao
                     'certidao_tipo' => $chave,
                     'prevista_em' => $quando->format('Y-m-d'),
                     'custo' => $custo,
+                    'certidao_nome' => NomeFonte::de($chave),
+                    'alvo_nome' => $a->nomeDoAlvo(),
+                    'mensagem' => ucfirst(self::VERBO[$acao]).' em '.$quando->format('d/m').'. '
+                        .($custo > 0 ? Dinheiro::brl($custo).' por consulta.' : 'Sem custo pela sua tabela de hoje.'),
                 ],
             ]);
 
@@ -244,19 +258,52 @@ class AvisosRenovacao
         return ['previstas' => $assinaturas->count(), 'bloqueios' => $bloqueios];
     }
 
-    /** A prevista cuja data passou sai da Central: o resultado da execução já tem aviso próprio. */
-    private function resolverVencidas(?int $userId): void
+    /** Revalida na geração E imediatamente antes do resumo: cancelamento não pode virar promessa. */
+    public function resolverPrevistasObsoletas(?int $userId = null): void
     {
-        Alerta::where('tipo', RenovacaoCertidao::ALERTA_PREVISTA)
+        $previstas = Alerta::where('tipo', RenovacaoCertidao::ALERTA_PREVISTA)
             ->where('status', 'ativo')
-            ->whereRaw("(detalhes->>'prevista_em') < ?", [now('America/Sao_Paulo')->format('Y-m-d')])
             ->when($userId, fn ($q, $id) => $q->where('user_id', $id))
-            ->update(['status' => 'resolvido', 'resolvido_em' => now()]);
+            ->get();
+        $assinaturas = MonitoramentoAssinatura::whereIn('id', $previstas->pluck('detalhes.assinatura_id')->filter()->unique())
+            ->get()->keyBy('id');
+        $bloqueios = $previstas->filter(fn ($a) => in_array($a->detalhes['evento'] ?? '', ['falta_saldo', 'teto'], true));
+        $proximas = MonitoramentoAssinatura::whereIn('user_id', $bloqueios->pluck('user_id')->unique())
+            ->where('modo', MonitoramentoAssinatura::MODO_VENCIMENTO)->where('status', 'ativo')
+            ->whereBetween('proxima_execucao_em', [now(), now()->addDays(3)])
+            ->with('user')->get()->groupBy('user_id');
+        $resolver = [];
+        foreach ($previstas as $alerta) {
+            $d = (array) $alerta->detalhes;
+            $obsoleta = ($d['prevista_em'] ?? '') < now('America/Sao_Paulo')->format('Y-m-d');
+            if (($d['evento'] ?? null) === 'prevista' && isset($d['assinatura_id'])) {
+                $a = $assinaturas->get($d['assinatura_id']);
+                $obsoleta = $obsoleta || $a === null || $a->user_id !== $alerta->user_id
+                    || $a->status !== 'ativo' || ! $a->ehRenovacao()
+                    || $a->proxima_execucao_em === null || $a->proxima_execucao_em->isPast()
+                    || $a->proxima_execucao_em->copy()->setTimezone('America/Sao_Paulo')->format('Y-m-d') !== ($d['prevista_em'] ?? null);
+            } elseif (in_array($d['evento'] ?? '', ['falta_saldo', 'teto'], true)) {
+                $futuras = $proximas->get($alerta->user_id, collect());
+                $user = $futuras->first()?->user;
+                $soma = round($futuras->sum(fn ($a) => $a->custoCiclo()), 2);
+                $aindaBloqueia = $user !== null && (($d['evento'] === 'falta_saldo'
+                    && $this->saldo->getBalance($user) < $soma)
+                    || $this->entitlements->monitoramentoCapEstourado($user, $soma));
+                $obsoleta = $obsoleta || ! $aindaBloqueia
+                    || ! $alerta->created_at->copy()->setTimezone('America/Sao_Paulo')->isToday();
+            }
+            if ($obsoleta) {
+                $resolver[] = $alerta->id;
+            }
+        }
+        if ($resolver !== []) {
+            Alerta::whereIn('id', $resolver)->update(['status' => 'resolvido', 'resolvido_em' => now()]);
+        }
     }
 
     /**
      * " Tentamos de novo em dd/mm." — ou o fim, quando esta foi a última tentativa: a próxima
-     * execução pausa em vez de tentar, e prometer outra tentativa seria falso.
+     * execução não deve esperar para pausar, nem prometer outra tentativa.
      */
     private function depois(MonitoramentoAssinatura $a, ?Certidao $c): string
     {
@@ -268,7 +315,9 @@ class AvisosRenovacao
         $max = (int) config('certidoes.renovacao.max_tentativas', 3);
         $feitas = $a->consultas()->where('created_at', '>=', $a->tentativas_desde ?? $a->created_at)->count();
         if ($feitas >= $max) {
-            return " Foi a {$max}ª tentativa sem certidão nova, então paramos aqui e a renovação fica pausada.";
+            $a->pausar('falhas');
+
+            return " {$max}ª tentativa sem certidão nova. A renovação fica pausada; religue para tentar novamente.";
         }
 
         // O executor grava a rede de segurança logo DEPOIS do disparo; o lote que fecha antes

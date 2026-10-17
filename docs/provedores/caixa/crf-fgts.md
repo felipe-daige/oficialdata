@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-17
 owner: OficialData
 tags: [rpa, crf-fgts, caixa, certidao, caminho-direto, custo-zero, proxy]
 ---
@@ -13,6 +13,12 @@ troca, por `consultas.crf_fgts_provider` (`infosimples` | `rpa_crf_fgts`), como 
 
 ## Estado
 
+- [x] 2026-10-17 — Acompanhamento: CRF regular renova no primeiro dia útil **após** o vencimento
+  (`certidoes.renovacao.antecedencia_por_fonte.crf_fgts=-1`). Enquanto vigente, a origem pode devolver
+  a mesma CRF (observação de 16/10 nos lotes de renovação; ver
+  [avisos](../../produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md)). Alteração de
+  agenda do produto, sem mexer no robô, contrato do provider, preço ou gates da fonte. Testes de
+  feriado/fim de semana; nenhum smoke pago novo.
 - [x] Acesso à origem destravado (2026-09-27) — proxy ISP do IPRoyal + Chrome real
 - [x] Robô `crf-fgts/consulta.js` + testes (13) · provider `RpaCrfFgtsProvider` + testes (10)
 - [x] Nó `rpa-crf` no ar (imagem delta, sem recriar o `rpa-1`)

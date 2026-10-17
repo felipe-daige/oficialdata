@@ -93,9 +93,15 @@ class ExecutarRenovacao
         }
 
         $this->disparar->execute($a);
+        $a->refresh();
+        $atual = $this->renovacao->certidaoDa($a);
+        $dataNova = $atual !== null ? $this->agenda->dataAlvo($atual) : null;
         $a->update([
             'ultima_execucao_em' => now(),
-            'proxima_execucao_em' => $this->agenda->proximoDiaUtil(),
+            // O worker pode terminar antes de o disparo retornar. Preserve a agenda nova.
+            'proxima_execucao_em' => $dataNova?->isFuture()
+                ? $this->agenda->proximaExecucao($atual)
+                : $this->agenda->proximoDiaUtil(),
         ]);
 
         return self::DISPARADA;
@@ -137,9 +143,12 @@ class ExecutarRenovacao
         }
 
         $this->disparar->execute($a);
+        $a->refresh();
+        $emitida = $this->renovacao->certidaoDa($a);
         $a->update([
             'ultima_execucao_em' => now(),
-            'proxima_execucao_em' => $this->agenda->proximaTentativaEmissao(),
+            'proxima_execucao_em' => ($emitida !== null ? $this->agenda->proximaExecucao($emitida) : null)
+                ?? $this->agenda->proximaTentativaEmissao(),
         ]);
 
         return self::DISPARADA;

@@ -22,6 +22,21 @@ use function Pest\Laravel\actingAs;
 
 uses(RefreshDatabase::class);
 
+it('falha ao enfileirar libera a deduplicação para nova tentativa', function () {
+    $user = User::factory()->create(['telefone' => '67999710175', 'whatsapp_avisos' => true]);
+    $n = avisoCertidao();
+    \Illuminate\Support\Facades\Bus::shouldReceive('dispatch')->once()->andThrow(new RuntimeException('Fila fora do ar'));
+    (new WhatsappChannel)->send($user, $n);
+    expect(Cache::has(WhatsappChannel::chaveDedup($n->toWhatsapp($user))))->toBeFalse();
+});
+
+it('falha definitiva libera deduplicação do WhatsApp', function () {
+    $aviso = new AvisoWhatsapp('teste-falha', 'Certidão pronta');
+    Cache::put(WhatsappChannel::chaveDedup($aviso), true, 600);
+    (new EnviarAvisoWhatsappJob(1, '67999710175', $aviso))->failed(new RuntimeException('Evolution fora do ar'));
+    expect(Cache::has(WhatsappChannel::chaveDedup($aviso)))->toBeFalse();
+});
+
 beforeEach(function () {
     config([
         'services.evolution.base_url' => 'http://evolution-api:8080',
