@@ -13,9 +13,13 @@ const evidence = root + '/storage/app/evidencias-frontend/certidoes-resumo-20261
 mkdirSync(evidence, { recursive: true });
 writeFileSync(evidence + '/email.html', fx.mail);
 writeFileSync(evidence + '/whatsapp.txt', fx.whatsapp);
+assert.ok(fx.pacote_base64);
+writeFileSync(evidence + '/comprovantes.pdf', Buffer.from(fx.pacote_base64, 'base64'));
 assert.ok(fx.whatsapp.includes('Faltou saldo. Adicione saldo'));
 assert.ok(fx.whatsapp.includes('*Hoje*'));
 assert.ok(fx.whatsapp.includes('*Próximos dias*'));
+assert.equal(fx.anexos, 1);
+assert.ok(fx.whatsapp.includes('Comprovante da fonte em anexo.'));
 
 const browser = await chromium.launch({
     executablePath: '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-22
+atualizado: 2026-10-17
 owner: Felipe / Claude
 tags: [plataforma, emails, verticais]
 ---
@@ -88,6 +88,9 @@ em prod). Plano de fases e checkboxes em [`hardening.md`](hardening.md).
 
 ## Log de progresso
 
+- 2026-10-17 — Resumo de certidões anexa comprovantes da fonte quando há apontamento ou
+  regularização; PDF único ou pacote identificado até 15 MB, também no WhatsApp, sem alterar
+  originais. [Contrato e testes](../../produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#comprovantes-anexos--17102026).
 - 2026-07-12 — Fases 3/4/5 entregues + rebrand do tema (commit `8008776`). Design
   100% fechado. Auditoria de hardening aberta (`hardening.md`).
 - 2026-08-31 — Sanitização: enumeração refeita (a matriz declarava 12 e-mails ao usuário e eram

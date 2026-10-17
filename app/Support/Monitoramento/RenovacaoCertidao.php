@@ -733,6 +733,8 @@ class RenovacaoCertidao
                 'evento' => $evento,
                 'valida_ate' => $validade,
                 'arquivo_url' => $this->urlDoPdf($c),
+                // Snapshot imutável do evento: não reler a certidão atual na hora do resumo.
+                'arquivo_path' => $c->arquivo_path,
                 // O desfecho do lote (`AvisosRenovacao`) procura por aqui: lote já avisado não repete.
                 'consulta_lote_id' => $c->consulta_lote_id,
                 'certidao_nome' => $nome,

@@ -9,6 +9,44 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, a
 
 Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos".
 
+## Comprovantes anexos — 17/10/2026
+
+- [x] Autorizado pelo usuário: enviar o **PDF/comprovante da fonte** no e-mail e no WhatsApp
+  quando há apontamento ou mudança para regularizada. Primeira emissão positiva, novo
+  apontamento e acompanhamento que continua positivo também levam o documento disponível.
+- [x] Um comprovante: envia os bytes originais, com nome da certidão e do alvo. Dois ou mais:
+  **um único PDF**, índice por empresa/pessoa, certidão e resultado, seguido das cópias completas.
+  O pacote informa que os originais permanecem em Meus Arquivos para conferir assinatura e
+  autenticidade. Não é o relatório analítico do produto e não modifica os arquivos originais.
+- [x] `RenovacaoCertidao::avisarRenovada` congela `detalhes.arquivo_path` no evento. A notificação
+  serializa a referência, sem reler a certidão atual ao enviar: uma reconsulta posterior não
+  pode trocar o documento do apontamento. Alertas antigos sem essa referência seguem pelos links;
+  não há reenvio retroativo nem consulta para obter outro documento.
+- [x] `AnexosCertidoes::preparar` valida conta e prefixo `comprovantes/{user_id}/`, bloqueia
+  travessia/symlink externo, valida PDF pelo poppler, deduplica arquivos e limita a 40 documentos
+  e 15 MB. Arquivo ausente/inválido é omitido; limite ou falha da junção degrada para links,
+  preservando o resumo. Não envia só a capa quando a junção falha.
+- [x] Pacote em `comprovantes/{user_id}/resumos/{hash}.pdf`, privado e reutilizado pelos dois
+  canais, com hash de conteúdo/identificação e lock. E-mail anexa como PDF; WhatsApp usa
+  documento com o resumo como legenda. Uma mensagem na rodada, sem disparo por certidão.
+- [x] Textos objetivos: “Comprovante da fonte em anexo.” ou “N comprovantes da fonte em um PDF
+  anexo.”, somente quando há anexo preparado. Previsão, falha, pausa e negativa renovada sem
+  mudança de situação não disparam envio de documento antigo.
+- [x] Testes com PDFs sintéticos: bytes originais, regularização, pacote/páginas, dedup,
+  isolamento entre contas, paths inválidos, tamanho, snapshot após reconsulta, serialização
+  e payload de documento no WhatsApp. Sem mensagens reais ou consultas externas.
+- [x] Regressão: 208 testes / 594 asserções aprovados; depois, suíte final de anexos ampliada
+  para 17 testes / 53 asserções, também aprovada. Pint aprovado nos cinco arquivos PHP alterados.
+- [x] Regressão: 208 testes / 594 asserções aprovados; depois, suíte final de anexos ampliada
+  para 17 testes / 53 asserções, também aprovada. Pint aprovado nos cinco arquivos PHP alterados.
+- [x] Prévia Chromium: e-mail com anexo anunciado em 1440/390 px, claro/escuro, contraste e
+  overflow; índice do pacote rasterizado e revisado. Evidências no diretório visual existente
+  `storage/app/evidencias-frontend/certidoes-resumo-20261017/` (`comprovantes.pdf`,
+  `indice-comprovantes.png`, e-mails e `whatsapp.txt`). E-mail mantém tema claro por contrato.
+- [x] Aplicação reconhece a classe e o poppler; workers recarregados graciosamente e ativos.
+  Mudança vale para os próximos eventos com referência do arquivo. Nenhum envio real foi
+  forçado durante a validação; recebimento depende dos canais e preferências já existentes.
+
 ## Correções e apresentação objetiva — 17/10/2026
 
 - [x] Mudança entre regular e com apontamento avisa mesmo sem mudar a validade ou avançar a
@@ -97,7 +135,8 @@ usando o mesmo banco. Usa dados sintéticos, `Notification::fake()` e `Http::pre
 O resumo é dirigido ao **dono da conta** (`User::find(user_id)`), não automaticamente ao cliente
 consultado ou a todos os membros. `alertas_monitoramento=false` suprime ambos os canais e consome
 a fila; `whatsapp_avisos`, celular válido e o gate Evolution são requisitos adicionais do WhatsApp.
-Na renovação, o PDF é linkado; a entrega assíncrona de consulta avulsa usa outra notificação com anexo.
+Na auditoria inicial o PDF era apenas linkado; a regra de anexos acima substitui esse comportamento
+nos eventos de apontamento e regularização. A entrega assíncrona avulsa usa sua própria notificação.
 
 ## Estado (2026-10-16)
 
@@ -269,6 +308,8 @@ registra a pendência anterior; não é mais decisão aberta. Sem nova consulta 
 
 ## Log de progresso
 
+- 2026-10-17 — Comprovantes da fonte anexados nos dois canais para apontamento/regularização;
+  snapshot por evento, pacote identificado, limites e isolamento, sem envio retroativo.
 - 2026-10-17 — Corrigidos os quatro bugs, agenda CRF e recuperação de avisos; cartões compactos
   no e-mail e tópicos objetivos no WhatsApp, com regressões e revisão visual sem envio.
 - 2026-10-17 — Auditoria do fluxo e das mensagens: 240 testes existentes aprovados, 1 expectativa

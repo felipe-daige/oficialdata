@@ -7,6 +7,11 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo]
 
 # Monitoramento Contínuo de Participantes
 
+- [x] 2026-10-17 — PDF da fonte acompanha apontamentos e regularizações no e-mail/WhatsApp;
+  vários documentos em pacote único identificado, mantendo os originais; [regras e validação](renovacao-avisos.md#comprovantes-anexos--17102026).
+
+Log: 17/10/2026 — Anexos do acompanhamento autorizados e implementados, sem consulta ou envio retroativo.
+
 - [x] 2026-10-17 — Acompanhamento de certidões: quatro bugs corrigidos, agenda FGTS e recuperação
   de avisos ajustadas, e-mail/WhatsApp objetivos e revisão visual nos dois temas; [contrato e evidências](renovacao-avisos.md#correções-e-apresentação-objetiva--17102026).
 

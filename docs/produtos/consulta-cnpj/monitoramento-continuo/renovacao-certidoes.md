@@ -259,7 +259,9 @@ recoloca o aviso na fila; `notificado_em` não comprova recebimento.
   "{N} certidões renovadas hoje, 1 com apontamento. Detalhes no e-mail e em {url}."
   Dedup por usuário + data.
 - Preferências respeitadas: `alertas_monitoramento` (e-mail) e `whatsapp_avisos` (WhatsApp).
-- PDF vai **por link**, nunca anexado: com N renovações no dia, anexar estouraria o e-mail.
+- PDF da fonte vai **anexo nos dois canais quando há apontamento ou regularização**, desde
+  17/10/2026. Um documento original ou pacote único identificado; teto de 15 MB/40 documentos,
+  com fallback pelos links. [Contrato](renovacao-avisos.md#comprovantes-anexos--17102026).
 
 ### Supressões (sem aviso duplicado)
 
@@ -350,7 +352,7 @@ Nenhuma regra de preço nova.
 
 - Ligar renovação em massa na aba.
 - Antecedência escolhida por certidão.
-- PDF anexado ao e-mail.
+- Relatório analítico anexo; o comprovante da fonte entrou no escopo em 17/10, conforme regra acima.
 - Fonte que pede dado extra do alvo (inteiro teor, matrícula) e fonte sensível.
 
 ## Riscos
@@ -365,6 +367,8 @@ Nenhuma regra de preço nova.
 
 ## Log de progresso
 
+- 2026-10-17 — Comprovantes da fonte anexados ao resumo de apontamento/regularização por
+  e-mail e WhatsApp; pacote único com índice, snapshot do evento e fallback por links.
 - 2026-10-17 — Correções autorizadas: mudança de situação independente da validade, pausa efetiva
   e motivo visível, limpeza de previsões, agenda CRF após vencer, recuperação da fila e mensagens
   compactas; testes e revisão visual em `renovacao-avisos.md`.

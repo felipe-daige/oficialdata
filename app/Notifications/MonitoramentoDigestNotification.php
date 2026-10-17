@@ -41,6 +41,9 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
     /** IDs retomados no resumo seguinte se o job esgotar as tentativas de envio. */
     private array $alertaIds = [];
 
+    /** Somente comprovantes de apontamento ou mudança de situação, congelados no evento. */
+    private array $documentosCertidoes = [];
+
     public int $tries = 3;
 
     public function backoff(): array
@@ -211,6 +214,17 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         // O que aconteceu vem do aviso (`RenovacaoCertidao::avisarRenovada/avisarPausa`); aviso
         // antigo, sem `evento`, segue a regra de antes: renovada ou não renovada.
         $evento = (string) ($alerta->detalhes['evento'] ?? ($pausa ? 'nao_renovada' : 'renovada'));
+        if (! $pausa && ($positiva || in_array($evento, ['apontamento_novo', 'regularizada'], true))
+            && in_array($evento, ['emitida', 'renovada', 'apontamento', 'apontamento_novo', 'regularizada'], true)
+            && ! empty($alerta->detalhes['arquivo_path'])) {
+            $this->documentosCertidoes[] = [
+                'user_id' => (int) $alerta->user_id,
+                'path' => $alerta->detalhes['arquivo_path'],
+                'fonte' => $alerta->detalhes['certidao_nome'] ?? 'Certidão',
+                'alvo' => $alerta->detalhes['alvo_nome'] ?? $alerta->titulo,
+                'status' => $status,
+            ];
+        }
         match ($evento) {
             'emitida' => $this->certidoesEmitidas++,
             'apontamento' => $this->seguemComApontamento++,
@@ -408,6 +422,12 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             }
         }
 
+        $anexo = app(\App\Support\Monitoramento\AnexosCertidoes::class)->preparar($this->documentosCertidoes, (int) ($notifiable->id ?? 0));
+        if ($anexo !== null) {
+            $linhas[] = '';
+            $linhas[] = self::fraseAnexo($anexo['quantidade']);
+        }
+
         return new \App\Support\Whatsapp\AvisoWhatsapp(
             chave: 'renovacoes:'.$notifiable->id.':'.now('America/Sao_Paulo')->format('Y-m-d'),
             texto: implode("\n", [
@@ -415,6 +435,8 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
                 '',
                 'O resumo completo está no seu e-mail e em '.url('/app/consultas/vencimentos'),
             ]),
+            arquivoPath: $anexo['path'] ?? null,
+            nomeArquivo: $anexo['nome'] ?? null,
         );
     }
 
@@ -598,6 +620,15 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         if ($renovadas > 0 || $this->previstas !== []) {
+            $anexo = app(\App\Support\Monitoramento\AnexosCertidoes::class)->preparar($this->documentosCertidoes, (int) ($notifiable->id ?? 0));
+            if ($anexo !== null) {
+                try {
+                    $mail->attachData(\Illuminate\Support\Facades\Storage::disk('local')->get($anexo['path']), $anexo['nome'], ['mime' => 'application/pdf']);
+                    $mail->line(self::fraseAnexo($anexo['quantidade']));
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
             $mail->line('Cada consulta segue sua tabela do dia. Gerencie o acompanhamento em Consultas ou no Monitoramento.');
         }
 
@@ -617,5 +648,10 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             $natureza['processo'] === 0 => $quantos === 1 ? 'consulta' : 'consultas',
             default => $quantos === 1 ? 'novidade' : 'novidades',
         };
+    }
+
+    private static function fraseAnexo(int $quantidade): string
+    {
+        return $quantidade === 1 ? 'Comprovante da fonte em anexo.' : $quantidade.' comprovantes da fonte em um PDF anexo.';
     }
 }

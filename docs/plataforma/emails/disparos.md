@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-13
+atualizado: 2026-10-17
 owner: OficialData
 tags: [plataforma, emails, disparos, verticais]
 ---
@@ -100,7 +100,7 @@ imobiliária caíam sempre no lado "tem coisa". Hoje `vazio` compara o placar da
 | 5 | **AccountInvitation** | Convite de membro para a conta (on-demand, ao e-mail convidado) | `AccountTeamController::store` (`:183`) | `Accounts/AccountTeamTest` |
 | 6 | **AlertaImediato** | 1 alerta alta/média novo **da vertical** no `recalcular`, ou evento de monitoramento 1-a-1 | `AlertaCentralService::notificarSeRelevante` → `enviarSemFalhar` (`:461`) | `Emails/AlertasEmailTest` + `Emails/AlertaDigestTest` + `Emails/VerticalDoEmailTest` |
 | 7 | **AlertaDigest** | 2+ alertas alta/média **da vertical** na MESMA execução de `recalcular` | `AlertaCentralService::flushColeta` | `Emails/AlertaDigestTest` |
-| 8 | **MonitoramentoDigest** | Diário 18:00 — novidades de monitoramento que ficaram mudas + vésperas de prazo | `EnviarDigestMonitoramentoCommand::handle` (`:96`) | `Monitoramento/DigestEAlteracoesTest` |
+| 8 | **MonitoramentoDigest** | Diário 18:00 — novidades + vésperas + certidões; apontamento/regularização com comprovante PDF (ou pacote identificado), também no WhatsApp | `EnviarDigestMonitoramentoCommand::handle` | `Monitoramento/DigestEAlteracoesTest` + `RenovacaoAnexosTest` |
 | 9 | **ResumoSemanalMonitoramento** | Seg 07:00 — fila da semana de quem escolheu cadência `semanal` | `EnviarResumoSemanalMonitoramentoCommand::handle` (`:101`) | `Monitoramento/DigestEAlteracoesTest` |
 | 10 | **ResumoSemanal** (conta) | Seg 08:00, por usuário com `resumo_periodico` + atividade **da vertical** | `EnviarResumoSemanalCommand::handle` (`:85`) | `Emails/AlertasEmailTest` + `Emails/VerticalDoEmailTest` + `Emails/ResumoSemanalVisualTest` |
 | 11 | **RelatorioVigilancia** | Mensal (dia 1, 09:00) — "vigiamos X e nada novo apareceu" | `EnviarRelatorioVigilanciaCommand::handle` (`:135`) | `Monitoramento/PartesEVigilanciaTest` |
