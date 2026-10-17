@@ -16,8 +16,9 @@ Ramo: **Federal**. Recorte territorial para organizar o trabalho: **AC, AP, AM, 
 **S4 da frente Mato Grosso (2026-10-16).** `trf1_pje_processos` — consulta pública do PJe 1.x, 1º e
 2º grau, card único: busca por CPF/CNPJ com partição por data de autuação contra o teto de 30, ficha
 e monitoramento por número (os dois graus). Prova técnica, validação pela plataforma e prova pelo
-produto (lote admin #986) feitas — ver [smokes](smokes.md). **Em janela de admin desde 16/10/2026.**
-**Próximo passo:** abrir ao cliente com OK do Felipe.
+produto (lote #986) feitas — ver [smokes](smokes.md). **À venda desde 16/10/2026** (janela de admin
+e abertura no mesmo dia, com OK do Felipe). Monitoramento por número acompanha o processo entre os
+graus. **Próximo passo:** carteira por OAB; re-prova do 1º grau grande de madrugada (registro).
 
 Limites declarados: só o PJe (autos físicos ficam no processual legado, só por número); parte com
 mais de 30 processos num mesmo dia sai parcial; de dia, parte muito grande no 1º grau pode estourar
@@ -42,12 +43,13 @@ OAB: o filtro responde (ver contrato), ainda não implementada.
 - [ ] Homologar as buscas: número ✅ (1º e 2º grau), CPF ✅ (controle positivo), CNPJ grande — ver smokes; OAB medida, não implementada.
 - [x] Certidões: cobertas pelo CJF.
 - [x] Janela de admin e prova pelo produto (lote #986).
-- [ ] Abertura ao cliente com OK.
+- [x] Abertura ao cliente com OK (16/10/2026).
 
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
 - 2026-10-16 — S4: provider/fonte do PJe 1.x registrados (núcleo RichFaces compartilhado com o TJBA), contrato e prova técnica R$ 0.
+- 2026-10-16 — Janela de admin, prova pelo produto (lote #986) e abertura ao cliente com OK do Felipe.
 
 
 ## Canário de entrada e sessão pública — 16/10/2026

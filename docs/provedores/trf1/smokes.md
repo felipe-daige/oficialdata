@@ -95,3 +95,10 @@ em app e worker: `pronta`, em janela, `TribunalRouter::cobre(4.01)` = true.
 | Visual #986 (claro/escuro, 1280 e 390 px) | ok — partes por polo, instância, última movimentação |
 
 Próximo: abertura ao cliente com OK do Felipe; re-prova do 1º grau grande de madrugada agendada.
+
+## 2026-10-16 — abertura ao cliente (R$ 0)
+
+OK explícito do Felipe. `trf1_pje_processos` retirada de `fontes_janela_admin`; `config:cache` em
+app, workers, worker-api e scheduler; workers reciclados (PIDs novos conferidos). Runtime em app e
+worker: fora da janela; para usuário comum (não admin) `JanelaFonte::liberadaPara` = true e
+`pronta()` = true. A re-prova de madrugada do 1º grau grande segue como registro, não como gate.

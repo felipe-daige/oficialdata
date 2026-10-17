@@ -1588,6 +1588,10 @@ return [
             //
             // 🟢 TJMT/SEC entrou e SAIU em 2026-10-15: as seis certidões online provadas pelo provider
             // (6/6 com PDF conferido) e pelo produto (lote 973), abertas com OK do dono do produto.
+            //
+            // 🟢 TRF1 processos entrou e SAIU em 2026-10-16: prova técnica R$ 0, validação pela
+            // plataforma (motor + varredura + tela) e prova pelo produto no lote 986 (Energisa,
+            // "278+ processos" com aviso de relação parcial). Aberto com OK do dono do produto.
         ],
         [
             // 🟡 2026-09-22: os 4 modelos do TJMS que faltavam (criminal, falência, crime militar,
@@ -1597,9 +1601,6 @@ return [
             'certidao_tjms_falencia',
             'certidao_tjms_crime_militar',
             'certidao_tjms_inventarios',
-            // TRF1 processos (2026-10-16): prova técnica e validação pela plataforma feitas; abre
-            // após a prova pelo produto e o OK do dono.
-            'trf1_pje_processos',
         ],
         array_filter(array_map('trim', explode(',', (string) env(
             'ADVOCACIA_FONTES_JANELA_ADMIN',
