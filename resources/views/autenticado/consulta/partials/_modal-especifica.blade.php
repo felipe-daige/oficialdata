@@ -9,12 +9,9 @@
                 <label class="ce-servico"><input type="radio" name="servico" value="registradores_certidao"><span><strong>Certidão de inteiro teor</strong><span class="ca-sub">Documento com fé pública, emitido pelo cartório. A emissão pode levar horas úteis.</span></span></label>
             </fieldset>
             <div id="ce-dados" hidden>
-                <div id="ce-modos" class="ce-modos" role="group" aria-label="Como informar a matrícula" hidden>
-                    <button type="button" class="ce-modo ce-modo-nova" id="ce-manual" aria-pressed="false" aria-controls="ce-preenchimento"><span aria-hidden="true">＋</span><span><strong>Informar nova matrícula</strong><small>Digite o número ou CNM</small></span></button>
-                    <button type="button" class="ce-modo" id="ce-conta" aria-pressed="true" aria-controls="ce-acervo"><span aria-hidden="true">▤</span><span><strong>Usar matrícula da conta</strong><small>Consultadas ou encontradas</small></span></button>
-                </div>
-                <section id="ce-acervo" aria-label="Matrículas da conta" hidden>
-                    <label class="ca-f ce-busca"><span>Buscar nas matrículas da conta</span><input type="search" id="ce-busca" autocomplete="off" maxlength="40" placeholder="Buscar pelo número ou CNM"><small class="ca-sub">Busca pelo início do número ou CNM.</small></label>
+                <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span><input id="ce-valor" name="valor" autocomplete="off" maxlength="40"><small id="ce-matricula-ajuda" class="ca-sub" hidden>Digite uma matrícula ou selecione uma da conta abaixo.</small></label>
+                <details id="ce-acervo" aria-label="Matrículas da conta" open hidden>
+                    <summary>Matrículas da conta</summary>
                     <div class="ce-filtros" role="group" aria-label="Origem das matrículas">
                         <button type="button" data-ce-filtro="todas" aria-pressed="true">Todas</button>
                         <button type="button" data-ce-filtro="Já consultadas" aria-pressed="false">Já consultadas</button>
@@ -23,10 +20,8 @@
                     <div id="ce-lista" aria-live="polite"></div>
                     <button type="button" class="ca-btn" id="ce-mais" hidden>Carregar mais</button>
                     <p class="ca-sub ce-origem-ajuda">Matrícula encontrada em consulta é uma referência; não comprova propriedade nem garante documento disponível.</p>
-                </section>
+                </details>
                 <div id="ce-preenchimento">
-                    <div id="ce-imovel-resumo" class="ce-imovel-resumo" hidden><strong id="ce-imovel-selecionado"></strong><button type="button" class="ca-link" id="ce-trocar">Voltar à lista</button></div>
-                    <label class="ca-f"><span id="ce-valor-label">Identificador</span><input id="ce-valor" name="valor" autocomplete="off" maxlength="40"></label>
                     <div id="ce-cartorio" class="ce-grade" hidden>
                         <label class="ca-f">UF do cartório<select id="ce-uf"><option value="">Escolha a UF</option>@foreach(\App\Support\Uf::TODAS as $uf)<option value="{{ $uf }}">{{ $uf }}</option>@endforeach</select></label>
                         <label class="ca-f">Município do cartório<select id="ce-municipio"><option value="">Escolha a UF primeiro</option></select></label>
@@ -41,6 +36,6 @@
             </div>
             <p id="ce-status" class="ca-sub" role="status" aria-live="polite"></p>
         </div>
-        <div class="ce-rodape"><button type="button" class="ca-btn" data-ce-fechar>Voltar</button><div class="ce-proximo"><span id="ce-proximo-ajuda" class="ca-sub" hidden>Valor confirmado na próxima etapa</span><button type="submit" class="ca-btn-pri" id="ce-acao" disabled>Conferir valor</button></div></div>
+        <div class="ce-rodape"><button type="button" class="ca-btn" data-ce-fechar>Voltar</button><button type="submit" class="ca-btn-pri" id="ce-acao" disabled>Conferir valor</button></div>
     </form>
 </dialog>
