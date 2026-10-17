@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -9,6 +9,7 @@ tags: [api, integracao, catalogo, produto, indice]
 
 ## Espaço próprio da API — publicado em 16/10/2026
 
+- [x] 17/10/2026 — Login comum abre a plataforma; entrada direta na API preservada. Troca entre espaços com [transição minimalista suave](area-isolada.md#login-e-transição-minimalista--17102026), claro/escuro e continuação em caso de demora ou sem JavaScript.
 - [x] [Especificação e plano](area-isolada.md) escritos: entrada Plataforma/API, preferência
   por ator, menu próprio, quatro telas e reutilização de saldo/cota/serviços atuais.
 - [x] Aprovado pelo Felipe e publicado em `https://api.oficialdata.com.br/`, com caminhos na raiz,
@@ -189,6 +190,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
    pagando é o pior momento.
 
 ## Log
+
+- 2026-10-17 — [x] Login e transição dos espaços corrigidos: plataforma como entrada comum, animação discreta e fallback manual; 69 testes/411 asserções e revisão desktop/celular claro/escuro aprovados, sem consulta paga.
 
 - 2026-10-17 — [x] [Webhook e KPIs do portal](area-isolada.md#webhook-restrito-e-kpis-compactos--17102026): selo lateral canônico, tela só para ator admin (403 para cliente/membro) e cards de resumo ~22% menores no desktop. 25 testes/227 asserções, Pint e quatro larguras nos dois temas; sem consulta paga nem entrega externa.
 

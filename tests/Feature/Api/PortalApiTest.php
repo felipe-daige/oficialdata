@@ -76,22 +76,82 @@ it('destinos de outro host e rotas da plataforma não entram na passagem', funct
     expect(PortalApi::destino('/chamadas?protocolo=123'))->toBe('/chamadas?protocolo=123');
 });
 
-it('lembrar API não perde a profissão e escolher a plataforma restaura a visão anterior', function () {
+it('escolher API não muda o destino do login e voltar restaura a profissão', function () {
     $dono = donoPortalApi();
     $dono->forceFill(['dashboard_prefs' => ['visao' => 'advogado', 'outra' => 'preservada']])->save();
     PortalApi::escolher($dono, 'api');
     expect($dono->dashboard_prefs['visao'])->toBe('api')
         ->and($dono->visaoNavegacao())->toBe('advogado')
-        ->and(AccountContext::rotaInicialParaUsuario($dono))->toBe('https://api.oficialdata.com.br/entrar');
+        ->and(AccountContext::rotaInicialParaUsuario($dono))->toBe('/app/dashboard');
     PortalApi::escolher($dono, 'plataforma');
     expect($dono->dashboard_prefs['visao'])->toBe('advogado')->and($dono->dashboard_prefs['outra'])->toBe('preservada')
         ->and(AccountContext::rotaInicialParaUsuario($dono))->toBe('/app/dashboard');
 });
 
-it('quem foi liberado escolhe o espaço no primeiro login', function () {
+it('liberação da API mantém a plataforma como entrada e a escolha de espaço disponível', function () {
     $dono = donoPortalApi();
-    expect(AccountContext::rotaInicialParaUsuario($dono))->toBe('https://oficialdata.com.br/app/espacos');
+    expect(AccountContext::rotaInicialParaUsuario($dono))->toBe('/app/dashboard');
     $this->actingAs($dono)->get('https://oficialdata.com.br/app/espacos')->assertOk()->assertSee('Uma conta, dois espaços');
+});
+
+it('login comum abre a plataforma mesmo depois de escolher API', function (bool $ajax) {
+    $dono = donoPortalApi();
+    $dono->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('senhaCorreta123')])->save();
+    PortalApi::escolher($dono, 'api');
+    $response = $this->post('https://oficialdata.com.br/login', [
+        'email' => $dono->email, 'password' => 'senhaCorreta123',
+    ], $ajax ? ['X-Requested-With' => 'XMLHttpRequest'] : []);
+    if ($ajax) {
+        $response->assertOk();
+        expect($response->json('redirect'))->toEndWith('/app/dashboard');
+    } else {
+        $response->assertRedirect('/app/dashboard');
+    }
+    $this->assertAuthenticatedAs($dono);
+})->with([false, true]);
+
+it('login conserva o destino explícito da plataforma ou da entrada API', function (string $destino) {
+    $dono = donoPortalApi();
+    $dono->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('senhaCorreta123')])->save();
+    PortalApi::escolher($dono, 'api');
+    $this->withSession(['url.intended' => 'https://oficialdata.com.br'.$destino])
+        ->post('https://oficialdata.com.br/login', ['email' => $dono->email, 'password' => 'senhaCorreta123'])
+        ->assertRedirect('https://oficialdata.com.br'.$destino);
+})->with(['/app/perfil', '/app/api/conectar?estado='.str_repeat('a', 64).'&destino=%2Ftokens']);
+
+it('trocar de espaço mostra carregamento e oferece continuação para o destino correto', function (string $espaco, string $origem, string $destino) {
+    $dono = donoPortalApi();
+    PortalApi::escolher($dono, 'api');
+    $this->actingAs($dono)->post($origem, compact('espaco'))->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertSee('data-transicao-destino', false)->assertSee('href="'.$destino.'"', false)
+        ->assertSee($espaco === 'api' ? 'Abrindo o espaço API' : 'Abrindo a plataforma')
+        ->assertSee('espaco-transicao.js')->assertSee('espaco-transicao.css');
+    expect(app(AccountContext::class)->rotaInicialDoProduto())->toBe('/app/dashboard');
+    Http::assertNothingSent();
+})->with([
+    ['api', 'https://oficialdata.com.br/app/espacos', 'https://api.oficialdata.com.br/entrar'],
+    ['plataforma', 'https://api.oficialdata.com.br/espacos', 'https://oficialdata.com.br/app/dashboard'],
+]);
+
+it('a passagem estilizada mantém o segredo no POST e conecta ao destino solicitado', function () {
+    $dono = donoPortalApi();
+    $estado = str_repeat('a', 64);
+    $response = $this->actingAs($dono)->get('https://oficialdata.com.br/app/api/conectar?'.http_build_query([
+        'estado' => $estado, 'destino' => '/tokens',
+    ]))->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')
+        ->assertSee('Abrindo o espaço API')->assertSee('espaco-transicao.css');
+    $dom = new DOMDocument;
+    @$dom->loadHTML($response->getContent());
+    $xpath = new DOMXPath($dom);
+    $form = $xpath->query('//form[@id="conectar-api"]')->item(0);
+    expect($form->getAttribute('method'))->toBe('POST')
+        ->and($form->getAttribute('action'))->toBe('https://api.oficialdata.com.br/conectar');
+    $token = $xpath->query('.//input[@name="token"]', $form)->item(0)->getAttribute('value');
+    expect($token)->toHaveLength(64);
+    $this->withSession(['portal_api.estado' => $estado])
+        ->post('https://api.oficialdata.com.br/conectar', compact('token', 'estado'))
+        ->assertRedirect('https://api.oficialdata.com.br/tokens');
 });
 
 it('as páginas do portal usam menu próprio e não autenticam a API com sessão de browser', function () {
@@ -222,7 +282,8 @@ it('a escolha de um membro não altera o dono e não concede gestão financeira 
     $membro = User::factory()->create(['terms_version' => config('legal.terms_version'), 'privacy_version' => config('legal.privacy_version')]);
     AccountMember::create(['account_id' => $dono->ownedAccount->id, 'user_id' => $membro->id,
         'papel' => AccountMember::PAPEL_LEITURA, 'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_LEITURA)]);
-    $this->actingAs($membro)->post('https://oficialdata.com.br/app/espacos', ['espaco' => 'api'])->assertRedirect();
+    $this->actingAs($membro)->post('https://oficialdata.com.br/app/espacos', ['espaco' => 'api'])->assertOk()
+        ->assertSee('https://api.oficialdata.com.br/entrar');
     expect($membro->fresh()->dashboard_prefs['visao'])->toBe('api')
         ->and($dono->fresh()->dashboard_prefs['visao'] ?? null)->not->toBe('api');
     $this->actingAs($membro)->get('https://api.oficialdata.com.br/saldo')->assertForbidden();

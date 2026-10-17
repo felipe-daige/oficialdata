@@ -1,11 +1,19 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: Felipe / Codex
 tags: [api, area-logada, navegacao, especificacao]
 ---
 
 # Espaço da API — especificação aprovada e implementação
+
+## Login e transição minimalista — 17/10/2026
+
+- [x] Login comum abre a primeira tela permitida da plataforma, mesmo com `visao=api` salva; marketing conserva seu destino. Links explícitos da plataforma e a entrada pelo host da API preservam o destino pretendido. A liberação da API não impõe mais a escolha de espaço no primeiro login.
+- [x] Troca explícita e passagem de sessão usam `api_portal/transicao.blade.php`, com CSS/JS próprios, sem Vite: dois ícones, uma linha em movimento suave por `transform`/opacidade e entrada discreta de 280 ms. Sem cartão, skeleton ou spinner; o link Continuar aparece após oito segundos, ou imediatamente sem JavaScript. A navegação começa após a primeira pintura, sem espera artificial.
+- [x] Tema global claro/escuro, Inter, foco e movimento reduzido preservados. Segredo continua somente no POST; passagem de uso único, `no-store`, `no-referrer` e reentrada ao restaurar pelo histórico preservados.
+
+Validação: 69 testes/411 asserções (portal, login, segurança e navegação de marketing), Pint e sintaxe JS aprovados. Chromium com HTML real do container de teste e rede interceptada: 18 cenários (três variantes × 1440/390/320 px × dois temas), foco/hover, contraste, alternância de tema e movimento reduzido; navegação automática e manual sem JS nas três variantes. Evidências locais em `/tmp/espaco-transicao-20261017/`; sem autenticar conta de produção ou executar consulta paga.
 
 ## Webhook restrito e KPIs compactos — 17/10/2026
 
@@ -14,7 +22,6 @@ tags: [api, area-logada, navegacao, especificacao]
 - [x] KPIs da visão geral com padding de 14×16 px, valor de 26 px (25 no celular), margem superior de 6 px e texto de apoio compacto. Em fixture sem cota: altura desktop de 192 para 149 px (~22% menor); em 390 px, de 200 para 168 px. Valores e informações preservados.
 
 Validação: 25 testes/227 asserções do portal, incluindo gate por ator e estrutura do selo; Pint aprovado. Chromium claro/escuro em 1440/768/390/320 px: pílula na mesma linha, KPIs menores e sem overflow, drawer e Ctrl+K. Evidências em `assets-privados/api-webhook-kpis-20261017/`; nenhuma consulta ou entrega externa.
-
 
 ## Encontro entre header e sidebar — 16/10/2026
 
@@ -45,7 +52,7 @@ O link não pôde ser aberto nesta sessão; a descrição das telas e as decisõ
 
 - Um login, uma conta, o mesmo saldo em reais e a mesma cota da plataforma.
 - Espaço próprio de API, com menu exclusivo; troca Plataforma/API no topo.
-- Entrada com escolha de espaço; usuário que só usa API entra diretamente nele.
+- Login comum abre a plataforma; entrada direta pelo endereço da API e troca no topo abrem a API (ajuste solicitado em 17/10/2026).
 - Menu: Visão geral, APIs e preços, Tokens, Chamadas, Webhook, Saldo e extrato,
   Documentação e Suporte.
 - Quatro telas principais: entrada, visão geral, tokens e catálogo de APIs e preços.
@@ -83,16 +90,14 @@ Não exige migration nem alteração de saldo, assinatura ou dados comerciais.
 O espaço é preferência **do ator**. Conta, saldo, cotas e tokens pertencem à conta resolvida
 por `AccountContext`. A escolha de um membro não muda a navegação do dono ou de outro membro.
 
-Proposta de primeira entrada: login sem destino explícito, com conta liberada e sem escolha
-salva, abre `/app/espacos`, com dois cartões Plataforma e API. Escolher salva a visão e segue
-ao destino; visitas seguintes abrem o último espaço. Contas existentes sem liberação seguem
-o destino atual. Não deduzir uso exclusivo por ausência de consultas ou pela existência de token.
-Para quem só usa API, a escolha API já basta para os próximos logins caírem nela diretamente;
-quem usa os dois alterna no topo. Não migrar preferências em massa.
+Entrada vigente em 17/10/2026: login sem destino explícito abre a primeira tela da plataforma
+permitida para o ator. `/app/espacos` continua disponível como escolha manual; trocar salva a
+visão profissional para restaurá-la ao voltar, sem alterar o destino do próximo login comum.
+Quem usa API entra por seu endereço ou pelo topo. Não migrar preferências em massa.
 
 Preservar destinos explícitos válidos e autorizados: abrir link de uma tela ou documento deve
 continuar funcionando. Endereço de API usa a casca API; endereço de ferramenta usa a casca da
-plataforma. Só uma troca explícita no topo/entrada altera a preferência de login. Evitar ciclos
+plataforma. A troca explícita no topo/entrada preserva a visão profissional do ator. Evitar ciclos
 de redirecionamento e manter filtros de histórico ao voltar no navegador.
 
 Liberação pendente apresenta orientação e Suporte, sem formulário funcional de token. Revogação
@@ -239,6 +244,8 @@ commitado. A implementação não habilita webhook nem autoriza smoke pago.
   Nenhuma consulta paga, emissão de produção, webhook ou mensagem ao José nesta entrega.
 
 ## Log de progresso
+
+- 2026-10-17 — Login comum corrigido para a plataforma; passagem sem tela branca e animação minimalista suave nos dois sentidos, com continuação em demora/sem JS. 69 testes/411 asserções e revisão Chromium claro/escuro, desktop/celular aprovados.
 
 - 2026-10-16 — Portal aprovado e publicado no subdomínio; 54 testes direcionados/307 asserções,
   16 testes do portal e revisão visual de 60 cenários aprovados. Login de uso único entre hosts,

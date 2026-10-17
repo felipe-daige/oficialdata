@@ -3,8 +3,6 @@
 namespace App\Support\Api;
 
 use App\Models\User;
-use App\Support\AccountContext;
-use App\Support\AcessoApi;
 use App\Support\Marca;
 
 /** Navegação do portal; a visão não concede acesso nem altera preços. */
@@ -66,26 +64,5 @@ final class PortalApi
         }
         $prefs['espaco_escolhido'] = true;
         $ator->forceFill(['dashboard_prefs' => $prefs])->save();
-    }
-
-    /** null deixa o cálculo de módulos/marketing existente decidir. */
-    public static function inicio(User $ator): ?string
-    {
-        if (! Marca::temHostApi()) {
-            return null;
-        }
-        $prefs = $ator->dashboard_prefs ?? [];
-        if (($prefs['visao'] ?? null) === 'api') {
-            return self::url('/entrar');
-        }
-        if (! ($prefs['espaco_escolhido'] ?? false)) {
-            $conta = app()->bound(AccountContext::class) && app(AccountContext::class)->actor()->is($ator)
-                ? app(AccountContext::class)->account() : ($ator->accountMembership?->account ?? $ator->ownedAccount);
-            if ($conta !== null && AcessoApi::liberado($conta)) {
-                return Marca::url('/app/espacos');
-            }
-        }
-
-        return null;
     }
 }

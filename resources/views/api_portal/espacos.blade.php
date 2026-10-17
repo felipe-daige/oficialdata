@@ -16,5 +16,5 @@
             <button class="portal-btn portal-btn--primary" type="submit">Entrar no espaço API <span aria-hidden="true">→</span></button>
         </form>
     </div>
-    <p class="portal-note">No próximo login, você volta ao espaço escolhido. Pode trocar a qualquer momento pelo topo.</p>
+    <p class="portal-note">O login abre a plataforma. Para acessar a API, use o botão Espaço API ou entre pelo endereço da API.</p>
 </section>

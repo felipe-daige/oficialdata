@@ -90,7 +90,10 @@ class PortalApiController extends Controller
         PortalApi::escolher($contexto->actor(), $dados['espaco']);
         $destino = $contexto->rotaInicialDoProduto();
 
-        return redirect($dados['espaco'] === 'api' ? PortalApi::url('/entrar') : (str_starts_with($destino, 'http') ? $destino : Marca::url($destino)));
+        return response()->view('api_portal.transicao', [
+            'espaco' => $dados['espaco'],
+            'destino' => $dados['espaco'] === 'api' ? PortalApi::url('/entrar') : Marca::url($destino),
+        ])->header('Cache-Control', 'no-store')->header('Referrer-Policy', 'no-referrer');
     }
 
     public function index(ChamadasPortalApi $chamadas)
