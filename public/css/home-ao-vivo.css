@@ -351,6 +351,8 @@
 .home-live .cat2__campo input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 500 17px Inter, sans-serif; color: var(--ink); }
 .home-live .cat2__campo input::placeholder { color: var(--muted); font-weight: 400; }
 .home-live .cat2__dicas { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--muted); }
+/* O campo faz parte da barra; prevalece sobre o fundo global dos inputs no tema escuro. */
+.home-live .cat2__campo #cat2-busca { background: transparent; color: var(--ink); caret-color: var(--ink); }
 .home-live .cat2__dicas .chip { min-height: 34px; font: 500 14px Inter, sans-serif; cursor: pointer; }
 .home-live .cat2__res { margin-top: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; }
 .home-live .cat2__res-topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--muted); }

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-17 — Busca do catálogo na landing: removido fundo interno destoante no tema escuro; claro/escuro, foco e busca validados em `comercial/landing/README.md`.
+
 - [x] 2026-10-17 — Landing: cards Jurídica/Investigativa, Gratuito comum e benefícios dinâmicos; consultoria Astra, testes e QA nos dois temas em `comercial/landing/README.md`.
 
 - [x] 2026-10-17 — Menu mobile da landing em tela inteira (opção 2), grade de ferramentas e cadastro fixo; Entrar sempre no cabeçalho. Contrato e validação em `comercial/landing/README.md`.
