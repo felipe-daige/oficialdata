@@ -181,6 +181,9 @@ class VarreduraProcessos
 
         $vistos = [];
         $respostas = 0;
+        // Quem já tinha trilha ANTES desta varredura. Processo recém-monitorado faz linha de base nos
+        // dois graus — o outro grau não é "mudança", é a primeira foto (ver `acompanharOutroGrau`).
+        $comTrilha = ProcessoMovimentacao::whereIn('processo_id', $grupo->pluck('id'))->distinct()->pluck('processo_id')->flip()->all();
 
         foreach ($alvos as $alvo) {
             [$lida, $raw, $chamadas] = $this->consultarNosDoisSistemas($fonte, $alvo);
@@ -251,7 +254,7 @@ class VarreduraProcessos
         }
 
         foreach ($grupo as $p) {
-            $outro = $this->acompanharOutroGrau($fonte, $p->fresh(), $porDocumento !== null);
+            $outro = $this->acompanharOutroGrau($fonte, $p->fresh(), $porDocumento !== null, isset($comTrilha[$p->id]));
             foreach (array_keys($resultado) as $k) {
                 $resultado[$k] += $outro[$k];
             }
@@ -292,7 +295,7 @@ class VarreduraProcessos
      *
      * @return array{chamadas: int, processos: int, movimentacoes_novas: int, notificadas: int}
      */
-    private function acompanharOutroGrau(FonteProcessual $fonte, ?Processo $p, bool $porDocumento): array
+    private function acompanharOutroGrau(FonteProcessual $fonte, ?Processo $p, bool $porDocumento, bool $tinhaTrilha = true): array
     {
         $zero = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
         $grauAtual = $p?->grau ?? ($fonte->grausAtendidos()[0] ?? null);
@@ -351,9 +354,15 @@ class VarreduraProcessos
 
         $lidos = array_values(array_unique(array_map('intval', (array) (((array) $p->extras)['graus_lidos'] ?? [$grauAtual]))));
         $primeiraLeitura = ! in_array($outroGrau, $lidos, true);
+        // Recém-monitorado: tudo histórico (linha de base). Já monitorado: só o que tem mais de 15 dias.
+        $corte = match (true) {
+            ! $tinhaTrilha => '9999-12-31',
+            $primeiraLeitura => now('America/Sao_Paulo')->subDays(15)->toDateString(),
+            default => null,
+        };
         $r = $this->persistencia->gravar(
             $irma, $raw, $p->user_id, $p->participante_id, $p->cliente_id, $p->numero_cnj,
-            historicoAntesDe: $primeiraLeitura ? now('America/Sao_Paulo')->subDays(15)->toDateString() : null,
+            historicoAntesDe: $corte,
         );
 
         $depois = $p->fresh();
@@ -362,7 +371,7 @@ class VarreduraProcessos
         $depois->extras = array_replace((array) $depois->extras, ['graus_lidos' => $lidos]);
         $depois->save();
 
-        if ((int) $depois->grau !== (int) $grauAtual && $depois->monitorado) {
+        if ($tinhaTrilha && (int) $depois->grau !== (int) $grauAtual && $depois->monitorado) {
             try {
                 $this->alertas->registrarAlertaMonitoramento([
                     'user_id' => $depois->user_id,

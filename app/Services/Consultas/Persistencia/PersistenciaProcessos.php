@@ -319,6 +319,12 @@ class PersistenciaProcessos
             $dados['extras'] = (array) ($dados['extras'] ?? []);
             $dados['extras']['tjba_militancia'] = $processo->extras['tjba_militancia'];
         }
+        // Graus já lidos pela varredura (ver `VarreduraProcessos::acompanharOutroGrau`): é estado do
+        // monitoramento, não campo da ficha — sem isto a leitura seguinte o apagava.
+        if (isset($processo->extras['graus_lidos'])) {
+            $dados['extras'] = (array) ($dados['extras'] ?? []);
+            $dados['extras']['graus_lidos'] = $processo->extras['graus_lidos'];
+        }
         // Abrir pelo CNJ confirma o processo, não a identidade do alvo de uma busca nominal.
         if ($porNumero && ! $novo && (((array) $processo->extras)['busca_nominal'] ?? false)
             && (((array) $processo->extras)['identidade_confirmada'] ?? null) === false) {

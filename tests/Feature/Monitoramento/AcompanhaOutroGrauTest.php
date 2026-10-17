@@ -23,7 +23,8 @@ uses(RefreshDatabase::class);
  */
 function rawTjal(array $movs): array
 {
-    return ['data' => [['processos' => [['processo' => '0700001-00.2025.8.02.0001', 'classe' => 'Apelação',
+    // `situacao` vai para `extras` na persistência — como os campos extras da ficha do TRT23.
+    return ['data' => [['processos' => [['processo' => '0700001-00.2025.8.02.0001', 'classe' => 'Apelação', 'situacao' => 'Em andamento',
         'ultimas_movimentacoes' => array_map(fn ($m) => ['data' => $m[0], 'movimento' => $m[1]], $movs)]]]]];
 }
 
@@ -79,7 +80,19 @@ it('na varredura seguinte, o 1º grau mais antigo não volta a capa', function (
     $p = $this->p->fresh();
 
     expect($p->grau)->toBe(2)->and($p->fonte_chave)->toBe('tjal_esaj_segundo_grau')
+        ->and(((array) $p->extras)['graus_lidos'] ?? null)->toBe([1, 2])
         ->and(Alerta::where('user_id', $this->user->id)->where('titulo', 'like', '%2º grau%')->count())->toBe(1);
+});
+
+it('processo recém-monitorado faz linha de base nos dois graus: sem aviso de ato nem de troca', function () {
+    ProcessoMovimentacao::where('processo_id', $this->p->id)->delete();
+    providerPorGrau(rawTjal([['27/05/2026', 'Remetidos os autos ao Tribunal de Justiça']]),
+        rawTjal([['10/06/2026', 'Recebidos os autos no Tribunal'], [$this->recente, 'Pauta de julgamento publicada']]));
+
+    $r = app(VarreduraProcessos::class)->executar(collect([$this->p]));
+
+    expect($this->p->fresh()->grau)->toBe(2)->and($r['movimentacoes_novas'])->toBe(0)
+        ->and(Alerta::where('user_id', $this->user->id)->count())->toBe(0);
 });
 
 it('sem o processo no outro grau, nada muda', function () {
