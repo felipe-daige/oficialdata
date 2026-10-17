@@ -105,7 +105,6 @@
                     <span class="cfa-editar-longo">Voltar e escolher alvos</span><span class="cfa-editar-curto">Editar alvos</span>
                 </button>
             </section>
-            <div class="cfa-plano">@include('autenticado.consulta.partials._plano-consulta-alvo')</div>
             <div class="cfa-layout cfa-sem-fontes" data-etapa-painel="1">
                 <div class="cfa-catalogo">
                     @include('autenticado.consulta.partials._catalogo-fontes')

@@ -21,6 +21,10 @@ Log: 17/10/2026 — Oito ajustes da revisão aplicados; 72 testes principais/317
 
 Log: 17/10/2026 — Borda e foco das abas conferidos nos dois temas; busca em 390 px subiu de 1073,8 para 673,8 px. Chromium com Blade real em 1440/390/320 px: expansão por teclado, edição, seleção e links sem quebra; conta sintética/rede interceptada, sem mudança comercial.
 
+- [x] Removidos o texto de apoio abaixo da busca de Alvos e o bloco duplicado “Seu plano / cota / Como funciona” nas etapas Alvos e Fontes; informações da conta permanecem no cabeçalho. Buscar ou adicionar/Colar lista usam abas de texto, com sublinhado na opção ativa e toque mínimo de 44 px.
+
+Log: 17/10/2026 — Remoções e abas discretas solicitadas pelo usuário; contador de selecionados e cabeçalho preservados. Renderização real revisada em desktop/celular claro/escuro, com conta sintética e rede interceptada; troca de modo e foco conferidos.
+
 ## Inclusão e classificação no catálogo — 17/10/2026
 
 - [x] Cada card identifica **Ordinária** ou **Extraordinária** segundo `EscadaPlanos::ordinaria()`. O rótulo não depende do preço zero, da disponibilidade operacional ou do plano da conta.

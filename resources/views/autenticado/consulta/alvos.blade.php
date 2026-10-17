@@ -117,14 +117,11 @@
         </div>
 
         <div class="ca-busca-apoio">
-            <p class="ca-sub">Cadastro sem custo. A busca por nome confirma o preço antes de consultar.</p>
             <p class="ca-limite" id="ca-limite" title="Máximo de {{ $limiteRelacao }} alvos por consulta">0 de {{ $limiteRelacao }} selecionados</p>
         </div>
 
 
     </section>
-
-    <div class="ca-ajuda">@include('autenticado.consulta.partials._plano-consulta-alvo')</div>
 
     <div class="ca-layout">
         <div class="ca-col">
