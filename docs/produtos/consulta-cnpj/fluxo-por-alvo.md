@@ -67,6 +67,19 @@ Log: 17/10/2026 — Opção 5 escolhida como direção para Alvos/Fontes; pedido
 
 Log: 17/10/2026 — Opção 5 implementada nas duas etapas; campo ampliado, carteira em cartões, categorias responsivas, plano/cotas reais, planos salvos e rascunhos verificados. Evidências e falhas da ampliação registradas acima.
 
+### Revisão de densidade e barras — 17/10/2026
+
+- [x] Topo de Alvos com margens menores e tipos de entrada de no mínimo 44 px, horizontais dentro dos cartões; campo conserva input de 60 px desktop/56 px celular. Placeholder curto “Digite CPF, CNPJ ou nome”; explicações continuam abaixo. Em 390 px, o topo do input passou de **759,5 para 604,5 px** (155 px acima); desktop 1440 px, de 581,5 para 487,5 px.
+- [x] Busca de Fontes ocupa a linha inteira no celular; filtros e contagem ficam abaixo. Em 390 px, largura de **223,9 para 362 px**. Nome completo, descrição e preço/seleção vêm antes da faixa de categoria, classificação, disponibilidade, documentos e restrições; preservados os nós reais de checkbox, tooltips e botões de cobertura. Arranjo progressivo restrito ao fluxo por alvo.
+- [x] Título acompanha a categoria e número de fontes correspondentes aos filtros, antes da paginação. Apoio distingue total do catálogo na categoria de fontes compatíveis com os alvos; contagens das categorias respeitam também busca/esfera. Nenhum total foi fixado no frontend.
+- [x] Aviso discreto descreve os tipos de **alvos**, com número real de fontes exclusivas que não se aplicam. “Adicionar pessoa/empresa” retorna à etapa Alvos, conservando a seleção de fontes. Compatibilidade, disponibilidade, preços, cota e filtros operacionais continuam com as regras anteriores.
+- [x] Removida a síntese duplicada “Seu conjunto” na lateral; salvar plano permanece disponível. Barra concentra total e quantidades. Revisão completa por alvo e informações de cobrança começam recolhidas em expansão própria; “Ver detalhes do valor” abre essa expansão. Confirmação e dados obrigatórios conservados.
+- [x] `consulta-barra.js` mede a altura efetiva do rodapé com `ResizeObserver`, reserva espaço de rolagem e reposiciona foco encoberto. Funciona nas duas etapas e limpa observadores ao sair por SPA. “Ver selecionados” dimensionado pelo espaço real acima da barra, com rolagem interna, Tab/Shift+Tab, Escape e retorno do foco.
+- Validação: **72 testes principais/317 asserções**, quatro testes de máscaras/datas e sintaxe JS aprovados. Regressão Chromium existente verifica carteira, teclado, limpar/desfazer, matrícula, bloqueios, planos, cotação/falha/retry, confirmação, F5, SPA e Monitoramento. `tests/Frontend/consulta-categorias-revisao.test.mjs` confere os oito ajustes em 1440/1024/390/320 px nos dois temas, incluindo capturas de viewport no início, meio e fim da rolagem, cartão inteiro acima da barra, expansão, painel de selecionados e seleção mista. Captura completa isoladamente não foi usada como prova de sobreposição.
+- Evidências comparáveis de antes/depois em 1440 e 390 px, claro/escuro: `/var/www/html/assets-privados/consulta-ajustes-20261017/{antes,depois}/`. Capturas adicionais em 1024/320 px. Renderização real de Blade/shell/catálogo/JS com conta e alvos sintéticos, transporte interceptado e chamadas externas bloqueadas; **não é sessão autenticada ao vivo nem smoke de provedores**. Sem consulta paga, build Vite ou mudança de regra comercial.
+
+Log: 17/10/2026 — Oito ajustes de densidade, categorias, contagens, resumos e barras implementados; comparação antes/depois e navegação por teclado documentadas acima.
+
 Entrada da consulta avulsa: **alvo primeiro, consultas depois**, aberta a todos desde
 2026-09-30. `/app/consultas` sem parâmetros encaminha para `/consultas`;
 o catálogo é a segunda etapa. O escopo de piloto abaixo registra a implementação inicial.

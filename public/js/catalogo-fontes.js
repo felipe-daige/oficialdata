@@ -434,6 +434,29 @@
             contagem.textContent = ativos
                 ? '· ' + visiveis + ' de ' + total
                 : '· ' + total + (container.dataset && container.dataset.fluxoAlvos === '1' && media.matches ? '' : ' no catálogo');
+            if (container.dataset.fluxoAlvos === '1') {
+                var selecionado = container.querySelector('#catalogo-categorias .cat-chip[aria-pressed="true"]');
+                var titulo = categoria && selecionado ? selecionado.childNodes : null;
+                var nomeCategoria = titulo ? Array.prototype.filter.call(titulo, function (no) { return no.nodeType === 3; })
+                    .map(function (no) { return no.textContent; }).join('').trim() : 'Todas as fontes';
+                container.querySelectorAll('.catalogo-titulo-longo,.catalogo-titulo-curto').forEach(function (el) {
+                    el.textContent = nomeCategoria;
+                });
+                contagem.textContent = ' · ' + visiveis + (visiveis === 1 ? ' fonte' : ' fontes');
+                var totalRecorte = labels().filter(function (label) {
+                    return !categoria || label.dataset.grupo === categoria;
+                }).length;
+                var compativeisRecorte = labels().filter(function (label) {
+                    return (!categoria || label.dataset.grupo === categoria) && !label.classList.contains('hidden');
+                }).length;
+                var ajuda = document.getElementById('catalogo-contagem-ajuda');
+                if (ajuda) ajuda.textContent = totalRecorte + ' no catálogo' + (categoria ? ' nesta categoria' : '')
+                    + ' · ' + compativeisRecorte + ' compatíveis com os alvos'
+                    + (ativos ? ' · ' + visiveis + ' correspondem aos filtros.' : '.');
+                container.querySelectorAll('#catalogo-categorias .cat-chip').forEach(function (chip) {
+                    chip.title = 'Fontes compatíveis com os alvos e com a busca/esfera atuais.';
+                });
+            }
             if (limpar) limpar.classList.toggle('hidden', !ativos);
             pintarBotaoFiltros();
 

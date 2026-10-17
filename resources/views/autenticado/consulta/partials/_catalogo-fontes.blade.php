@@ -216,7 +216,7 @@
             @if($fluxoPorAlvo ?? false)
                 <aside class="cfa-assuntos" aria-label="Categorias de fontes">
                     @include('autenticado.consulta.partials._catalogo-categorias', ['tituloCategorias' => 'Explore por assunto'])
-                    <div class="cfa-conjunto"><strong>Seu conjunto</strong><p id="cfa-conjunto-resumo" aria-live="polite">Nenhuma fonte selecionada</p><div id="cfa-salvar-slot"></div></div>
+                    <div id="cfa-salvar-slot"></div>
                 </aside>
                 <div class="cfa-prateleira">
             @endif
@@ -449,7 +449,7 @@
                          20px. Fixar `h-[38px]` resolveria hoje e quebraria no dia em que o input
                          mudar de corpo ou de padding; esticar mantém os três amarrados sozinhos.
                          O campo não muda de tamanho: a altura natural da label já é a do input. --}}
-                    <div class="flex items-stretch gap-2">
+                    <div class="catalogo-busca-acoes flex items-stretch gap-2">
                         <label class="relative block min-w-0 flex-1">
                             <span class="sr-only">Buscar consulta</span>
                             <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 18a7 7 0 110-14 7 7 0 010 14z"/></svg>
@@ -574,6 +574,9 @@
                             <button type="button" id="toggle-todas" class="flex-shrink-0 text-sm font-semibold text-gray-600 hover:text-gray-900">Selecionar todas</button>
                         </div>
                     </div>
+                    @if($fluxoPorAlvo ?? false)
+                        <p id="catalogo-contagem-ajuda" class="catalogo-contagem-ajuda" aria-live="polite"></p>
+                    @endif
                     @if(($totalRoadmap ?? 0) > 0)
                         {{-- Sem data-link: o SPA injetaria o partial e perderia o query string do modo. --}}
                         <p class="mb-2 text-sm text-gray-500">

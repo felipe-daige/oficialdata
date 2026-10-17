@@ -13,6 +13,10 @@ tags: [produtos, consulta-cnpj]
 
 Log: 17/10/2026 — Alvos/Fontes implementados conforme opção 5: carteira em cartões, campo ampliado, categorias responsivas e planos salvos em aba própria. 72 testes principais aprovados e Chromium em 1440/1024/390/320 px, claro/escuro, com Blade/shell reais e dados sintéticos; limitações e quatro falhas nas suítes ampliadas registradas no [plano](fluxo-por-alvo.md#implementação-e-verificação--17102026). Sem execução paga.
 
+- [x] Revisão de densidade e leitura: topo compacto com campo grande, busca mobile em linha inteira, nome/descrição/preço antes dos selos, categoria no título e contagens explicadas. Síntese na barra; revisão por alvo e cobrança em expansão. [Comparação e verificação](fluxo-por-alvo.md#revisão-de-densidade-e-barras--17102026).
+
+Log: 17/10/2026 — Oito ajustes da revisão aplicados; 72 testes principais/317 asserções aprovados. Comparação Chromium desktop/celular claro/escuro com renderização Blade real, dados sintéticos e rede interceptada, incluindo rolagem e foco; sem alteração comercial ou execução paga.
+
 ## Inclusão e classificação no catálogo — 17/10/2026
 
 - [x] Cada card identifica **Ordinária** ou **Extraordinária** segundo `EscadaPlanos::ordinaria()`. O rótulo não depende do preço zero, da disponibilidade operacional ou do plano da conta.

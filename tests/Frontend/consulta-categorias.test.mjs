@@ -134,7 +134,7 @@ try {
         await fonte.click();
         await page.waitForTimeout(400);
         assert.equal(await page.locator('input[name="fontes[]"][value="cndt"]').isChecked(), true);
-        assert.match(await page.locator('#cfa-conjunto-resumo').textContent(), /1 fonte selecionada/);
+        assert.equal(await page.locator('#cfa-contagem').textContent(), '1');
         await page.locator('#cfa-ver-selecao').click();
         assert.equal(await page.locator('#cfa-lista').isVisible(), true);
         await page.keyboard.press('Escape');

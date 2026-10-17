@@ -225,6 +225,39 @@
         // o mapa `alvos`), então trocar de rota por etapa a jogaria fora.
         var etapaAtual = 1;
         var fluxoPorAlvo = container.dataset.fluxoAlvos === '1';
+        if (fluxoPorAlvo) container.querySelectorAll('label.fonte-opt').forEach(function (label) {
+            if (label.querySelector('.fonte-opt-principal')) return;
+            var nome = label.querySelector('.fonte-opt-nome');
+            var descricao = label.querySelector('.fonte-opt-descricao');
+            var logo = label.querySelector('.fonte-opt-logo');
+            var estado = label.querySelector('.fonte-opt-estado');
+            var selecionada = label.querySelector('.fonte-opt-selecionada');
+            var documentos = label.querySelector('[data-tip-titulo="Documentos aceitos"]').parentElement;
+            var categoria = label.querySelector('.fonte-opt-categoria').parentElement;
+            var cobertura = label.querySelector('.fonte-opt-cobertura');
+            var rodape = label.querySelector('.fonte-opt-rodape');
+            var preco = rodape.firstElementChild;
+            var observacoes = rodape.lastElementChild;
+            var input = label.querySelector('input[name="fontes[]"]');
+            var principal = document.createElement('span');
+            principal.className = 'fonte-opt-principal';
+            principal.append(logo, nome);
+            var decisao = document.createElement('span');
+            decisao.className = 'fonte-opt-decisao';
+            decisao.appendChild(preco);
+            if (selecionada) {
+                var escolher = document.createElement('span');
+                escolher.className = 'fonte-opt-escolher';
+                escolher.textContent = 'Selecionar';
+                decisao.append(escolher, selecionada);
+            }
+            var apoio = document.createElement('span');
+            apoio.className = 'fonte-opt-apoio';
+            apoio.append(categoria, estado, documentos, observacoes);
+            label.replaceChildren(principal);
+            if (descricao) label.appendChild(descricao);
+            label.append(decisao, apoio, cobertura, input);
+        });
         // Contratar monitoramento pelo alvo (fase B1): mesma etapa do fluxo novo, com frequência.
         var monitoramentoPorAlvo = fluxoPorAlvo && container.dataset.modoMonitoramento === '1';
         var rotuloExecutarPiloto = monitoramentoPorAlvo ? 'Contratar monitoramento' : 'Consultar agora';
@@ -451,9 +484,6 @@
             var refs = Object.keys(alvos);
             renderAlvosDoPiloto(refs);
             var marcadas = fontesMarcadas();
-            var conjunto = document.getElementById('cfa-conjunto-resumo');
-            if (conjunto) conjunto.textContent = marcadas.length + (marcadas.length === 1 ? ' fonte selecionada' : ' fontes selecionadas')
-                + ' · ' + refs.length + (refs.length === 1 ? ' alvo na seleção' : ' alvos na seleção');
             document.getElementById('cfa-contagem').textContent = String(marcadas.length);
             document.getElementById('cfa-contagem-label').textContent = marcadas.length === 1 ? 'fonte selecionada' : 'fontes selecionadas';
             var detalhes = document.getElementById('cfa-detalhes');
@@ -466,7 +496,7 @@
             var verSelecao = document.getElementById('cfa-ver-selecao');
             if (verSelecao) {
                 verSelecao.hidden = marcadas.length === 0;
-                verSelecao.textContent = 'Ver lista (' + marcadas.length + ')';
+                verSelecao.textContent = 'Ver selecionados (' + marcadas.length + ')';
                 if (!marcadas.length) fecharRelacaoPiloto(false);
             }
             lista.replaceChildren();
@@ -509,12 +539,15 @@
             var r = barra.getBoundingClientRect();
             painel.style.bottom = Math.max(8, window.innerHeight - r.top + 8) + 'px';
             painel.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+            painel.style.maxHeight = Math.max(100, r.top - alturaBarrasDoTopo() - 24) + 'px';
         }
         function fecharRelacaoPiloto(devolverFoco) {
             var painel = document.getElementById('cfa-relacao');
             var botao = document.getElementById('cfa-ver-selecao');
             if (!painel || !painel.classList.contains('cfa-relacao--aberta')) return;
             painel.classList.remove('cfa-relacao--aberta');
+            painel.removeAttribute('role');
+            painel.removeAttribute('aria-modal');
             if (botao) {
                 botao.setAttribute('aria-expanded', 'false');
                 if (devolverFoco && !botao.hidden) botao.focus();
@@ -526,6 +559,8 @@
             if (!painel || !botao) return;
             document.getElementById('cfa-detalhes').open = true;
             painel.classList.add('cfa-relacao--aberta');
+            painel.setAttribute('role', 'dialog');
+            painel.setAttribute('aria-modal', 'true');
             botao.setAttribute('aria-expanded', 'true');
             posicionarRelacaoPiloto();
             var alvoFoco = painel.querySelector('.cfa-remover') || painel.querySelector('summary');
@@ -543,7 +578,14 @@
                 fecharRelacaoPiloto(true);
             });
             var aoTeclarRelacao = function (e) {
-                if (e.key === 'Escape' && relacaoPiloto.classList.contains('cfa-relacao--aberta')) fecharRelacaoPiloto(true);
+                if (!relacaoPiloto.classList.contains('cfa-relacao--aberta')) return;
+                if (e.key === 'Escape') fecharRelacaoPiloto(true);
+                if (e.key === 'Tab') {
+                    var itens = Array.prototype.slice.call(relacaoPiloto.querySelectorAll('summary,button:not(:disabled)'));
+                    var primeiro = itens[0], ultimo = itens[itens.length - 1];
+                    if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+                    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+                }
             };
             var aoClicarFora = function (e) {
                 if (!relacaoPiloto.classList.contains('cfa-relacao--aberta')) return;
@@ -557,11 +599,13 @@
             document.addEventListener('keydown', aoTeclarRelacao);
             document.addEventListener('click', aoClicarFora);
             window.addEventListener('resize', aoRedimensionar);
+            window.addEventListener('scroll', aoRedimensionar, { passive: true });
             window._cleanupFunctions = window._cleanupFunctions || {};
             window._cleanupFunctions.consultaFontesRelacaoPiloto = function () {
                 document.removeEventListener('keydown', aoTeclarRelacao);
                 document.removeEventListener('click', aoClicarFora);
                 window.removeEventListener('resize', aoRedimensionar);
+                window.removeEventListener('scroll', aoRedimensionar);
             };
         }
         var paineis = container.querySelectorAll('[data-etapa-painel]');
@@ -1338,6 +1382,20 @@
             var fato = document.getElementById('catalogo-trava-tipo-fato');
             var nota = document.getElementById('catalogo-trava-tipo-nota');
             var botao = document.getElementById('catalogo-trava-tipo-liberar');
+            if (fluxoPorAlvo) {
+                var tipos = tiposAlvos();
+                var unico = tipos.length === 1 ? tipos[0] : null;
+                var exclusivas = unico ? Array.prototype.filter.call(container.querySelectorAll('label.fonte-opt'), function (label) {
+                    var aceitos = jsonData(label, 'tiposPlanejados', jsonData(label, 'tiposPessoa', []));
+                    return aceitos.length === 1 && aceitos[0] !== unico;
+                }).length : 0;
+                faixa.classList.toggle('hidden', !exclusivas);
+                if (fato) fato.textContent = unico ? 'Sua seleção contém apenas ' + (unico === 'PJ' ? 'empresas.' : 'pessoas.') : '';
+                if (nota) nota.textContent = exclusivas + (exclusivas === 1 ? ' fonte exclusiva de ' : ' fontes exclusivas de ')
+                    + docDe(outroTipo(unico)) + (exclusivas === 1 ? ' não se aplica.' : ' não se aplicam.');
+                if (botao) botao.textContent = unico === 'PJ' ? 'Adicionar pessoa' : 'Adicionar empresa';
+                return;
+            }
             var bruto = tipoUnicoBrutoDaSelecao();
 
             faixa.classList.toggle('hidden', bruto === null);
@@ -1354,17 +1412,16 @@
             }
 
             if (fato) fato.textContent = 'Consultas de ' + doOutro + ' travadas pela sua seleção.';
-            if (nota) {
-                nota.textContent = travados === 1
-                    ? '1 consulta só roda em ' + doOutro + ' e não teria em quem rodar.'
-                    : travados + ' consultas só rodam em ' + doOutro + ' e não teriam em quem rodar.';
-            }
+            if (nota) nota.textContent = travados === 1
+                ? '1 consulta só roda em ' + doOutro + ' e não teria em quem rodar.'
+                : travados + ' consultas só rodam em ' + doOutro + ' e não teriam em quem rodar.';
             if (botao) botao.textContent = 'também vou consultar ' + doOutro;
         }
 
         var botaoTravaTipo = document.getElementById('catalogo-trava-tipo-liberar');
         if (botaoTravaTipo) {
             botaoTravaTipo.addEventListener('click', function () {
+                if (fluxoPorAlvo) { voltarAosAlvos(); return; }
                 travaTipoLiberada = !travaTipoLiberada;
                 sincronizar();
             });
@@ -6756,7 +6813,10 @@
             if (finalidadeSlot && finalidadeBloco) finalidadeSlot.appendChild(finalidadeBloco);
         }
         var conferirPiloto = document.getElementById('cfa-conferir-resumo');
-        if (conferirPiloto) conferirPiloto.addEventListener('click', function () { rolarPara(document.getElementById('etapa-revisao')); });
+        if (conferirPiloto) conferirPiloto.addEventListener('click', function () {
+            document.getElementById('cfa-revisao').open = true;
+            rolarPara(document.getElementById('etapa-revisao'));
+        });
         var recotarPiloto = document.getElementById('cfa-recotar');
         if (recotarPiloto) recotarPiloto.addEventListener('click', atualizarResumo);
 

@@ -361,6 +361,10 @@
 
         {{-- ======================= ETAPA 3 — REVISÃO ======================= --}}
         <section id="etapa-revisao" data-etapa-painel="3" style="display:none">
+            @if($fluxoPorAlvo)
+            <details id="cfa-revisao" class="cfa-revisao">
+                <summary>Revisar por alvo e conferir cobrança</summary>
+            @endif
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
                 <div class="lg:col-span-2 space-y-4 sm:space-y-6">
                     <div class="bg-white rounded border border-gray-300 overflow-hidden">
@@ -580,6 +584,7 @@
                     </div>
                 </div>
             </div>
+            @if($fluxoPorAlvo)</details>@endif
         </section>
 
 
@@ -632,7 +637,7 @@
             {{-- "Ver lista" abre a relação de fontes (`#cfa-relacao`) como painel sobre a barra. A
                  relação era coluna fixa à direita do catálogo e tirava a grade do eixo da tela. --}}
             <div class="cfa-acoes-pendentes">
-                <button type="button" id="cfa-ver-selecao" hidden aria-controls="cfa-relacao" aria-expanded="false">Ver lista</button>
+                <button type="button" id="cfa-ver-selecao" hidden aria-controls="cfa-relacao" aria-expanded="false">Ver selecionados</button>
                 <button type="button" id="cfa-recotar" hidden>Tentar calcular novamente</button>
                 <button type="button" id="cfa-conferir-resumo">Ver detalhes do valor</button>
             </div>
@@ -1379,4 +1384,5 @@
      deduplicado): `_spaScriptInitializers` em resources/js/spa.js religa via initConsultaFontes.
      Não voltar com a chamada inline aqui — ela roda ANTES do <script src> async terminar de
      carregar, então só funcionava por acidente na 2ª visita. --}}
+<script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
 <script src="/js/consulta-fontes.js?v={{ $consultaFontesJsVersion }}"></script>

@@ -80,7 +80,7 @@
                 <label for="ca-campo">CNPJ, CPF ou nome completo</label>
                 <div class="ca-campo-linha">
                     <svg class="ca-busca-icone" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
-                    <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="Busque na carteira ou adicione um documento" inputmode="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
+                    <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="Digite CPF, CNPJ ou nome" inputmode="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
                     <span class="ca-kbd" aria-hidden="true">Enter</span>
                 </div>
             </div>
@@ -213,4 +213,5 @@
         <p class="ca-nome-status ca-sub" id="ca-nome-status" role="status" aria-live="polite"></p>
     </dialog>
 </div>
+<script src="{{ asset('js/consulta-barra.js') }}?v={{ filemtime(public_path('js/consulta-barra.js')) }}" data-spa-init="initConsultaBarra"></script>
 <script src="{{ asset('js/consulta-alvos.js') }}?v={{ filemtime(public_path('js/consulta-alvos.js')) }}" data-spa-init="initConsultaAlvos"></script>
