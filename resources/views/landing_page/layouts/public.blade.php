@@ -83,6 +83,8 @@
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
     @if(($initialView ?? '') === 'paginas.inicio')
         <link rel="stylesheet" href="{{ asset('css/home-ao-vivo.css') }}?v={{ filemtime(public_path('css/home-ao-vivo.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/home-planos.css') }}?v={{ filemtime(public_path('css/home-planos.css')) }}">
+        <script src="{{ asset('js/home-planos.js') }}?v={{ filemtime(public_path('js/home-planos.js')) }}" defer></script>
         <link rel="stylesheet" href="{{ asset('css/home-orbita.css') }}?v={{ filemtime(public_path('css/home-orbita.css')) }}">
         <script src="{{ asset('js/home-orbita.js') }}?v={{ filemtime(public_path('js/home-orbita.js')) }}" defer></script>
     @endif

@@ -43,7 +43,7 @@ it('publica nome, preço, cota e destino do plano do banco', function () {
         'capabilities' => ['consultas_inclusas_mes' => 31],
     ]);
     $this->get('/')->assertOk()->assertSee('Plano de teste')->assertSee(Dinheiro::brl(123.45), false)
-        ->assertSee('<strong>31</strong> consultas por mês', false)
+        ->assertSee('data-cota-mensal="31"', false)
         ->assertSee(route('signup', ['plano' => 'profissional']), false);
 });
 

@@ -47,20 +47,7 @@
     <div class="who__item"><h3>Contabilidade</h3><p>Regularidade fiscal da carteira, SPED e XML, clearance de notas e Score Fiscal.</p><a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'contadores']) }}">Soluções para contadores</a></div>
   </div>
 </div></section>
-<div id="precos"></div><section class="sec sec--prices"><div class="wrap">
-  <div class="sec__head"><h2>Comece grátis. Assine quando a rotina pedir.</h2><p>Consultas e certidões dividem a mesma cota. Acima dela, cada plano tem desconto próprio; cartórios são cobrados à parte.</p></div>
-  <div class="prices">
-@foreach($homeAoVivo['planos'] as $coluna)
-<div class="price {{ $coluna['is_recomendado'] ? 'price--rec' : '' }}" data-home-plano="{{ $coluna['codigo'] }}">
-<div><h3>{{ $coluna['nome'] }}@if($coluna['is_recomendado'])<span class="price__tag">Mais escolhido</span>@endif</h3><p class="price__who">{{ $coluna['publico'] }}</p></div>
-<p class="price__quota">@if($coluna['is_free'])Consultas avulsas com saldo @else<strong>{{ $coluna['plano']->capabilities['consultas_inclusas_mes'] ?? 0 }}</strong> consultas por mês @endif</p>
-<p class="price__val">{{ \App\Support\Dinheiro::brl($coluna['preco_mes']) }}@unless($coluna['is_free'])<small>/mês</small>@endunless</p>
-<a class="btn {{ $coluna['is_recomendado'] ? 'btn--primary' : 'btn--ghost' }} btn--sm" href="{{ $coluna['is_free'] ? route('signup') : route('signup', ['plano' => $coluna['codigo']]) }}">{{ $coluna['is_free'] ? 'Criar conta' : 'Assinar' }}<span class="sr-only"> · {{ $coluna['nome'] }}</span></a>
-</div>
-@endforeach
-</div>
-<div class="prices-foot"><span>@if($homeAoVivo['investigacao_desde'] !== null)Planos de investigação a partir de {{ \App\Support\Dinheiro::brl($homeAoVivo['investigacao_desde']) }}/mês. @endif Conta grátis, sem cartão.</span><a class="link" href="{{ route('precos') }}">Comparar planos e condições</a></div>
-</div></section>
+@include('landing_page.partials.home.planos')
 <section class="sec sec--faq" id="duvidas"><div class="wrap">
   <div class="sec__head sec__head--center"><h2>Perguntas frequentes</h2></div>
   <div class="faq">
