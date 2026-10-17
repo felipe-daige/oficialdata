@@ -240,7 +240,8 @@ it('dia só com previstas: assunto, bloco "Próximas renovações" e WhatsApp, s
 
     expect($mail->subject)->toBe('2 renovações de certidão previstas')
         ->and($html)->toContain('Próximas renovações')
-        ->and($html)->toContain('Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.')
+        ->and($html)->toContain('Vamos renovar a CRF FGTS de AGIL LTDA em 28/10.')
+        ->and($html)->not->toContain('R$')
         ->and($html)->not->toContain('Certidões renovadas')
         ->and($html)->not->toContain('renovada')
         ->and($n->via($user))->toContain(WhatsappChannel::class)
@@ -259,9 +260,11 @@ it('falta de saldo vem no topo das próximas, dá o assunto e o botão leva ao s
     $html = (string) $mail->render();
 
     expect($mail->subject)->toBe('Falta saldo para as próximas renovações de certidão')
-        ->and(strpos($html, 'Faltam R$ 1,86'))->toBeLessThan(strpos($html, 'Vamos renovar a CRF'))
+        ->and(strpos($html, 'Falta saldo para as 2 renovações'))->toBeLessThan(strpos($html, 'Vamos renovar a CRF'))
+        ->and($html)->not->toContain('R$')
         ->and($mail->actionUrl)->toBe(url('/app/saldo'))
-        ->and($n->toWhatsapp($user)->texto)->toContain('Faltam R$ 1,86 no saldo');
+        ->and($n->toWhatsapp($user)->texto)->toContain('Falta saldo para as 2 renovações')
+        ->and($n->toWhatsapp($user)->texto)->not->toContain('R$');
 });
 
 it('resultado e prevista no mesmo dia: blocos separados, resultados primeiro', function () {
@@ -297,8 +300,9 @@ it('o WhatsApp lista cada certidão em tópicos: hoje e próximos dias', functio
     ]))->toWhatsapp($user)->texto;
 
     expect($texto)->toContain("*Hoje*\n• A Receita ainda não emitiu a CND Federal de AGIL LTDA. Tentamos de novo em 16/11.")
-        ->and($texto)->toContain("*Próximos dias*\n• Faltam R$ 1,86 no saldo")
-        ->and($texto)->toContain('• Vamos renovar a CRF FGTS de AGIL LTDA em 28/10, por R$ 0,98.')
+        ->and($texto)->toContain("*Próximos dias*\n• Falta saldo para as 2 renovações")
+        ->and($texto)->toContain('• Vamos renovar a CRF FGTS de AGIL LTDA em 28/10.')
+        ->and($texto)->not->toContain('R$')
         ->and(strpos($texto, '*Hoje*'))->toBeLessThan(strpos($texto, '*Próximos dias*'))
         ->and(preg_match('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', $texto))->toBe(0);
 });
@@ -318,3 +322,21 @@ it('muitos tópicos: mostra 10 por seção e manda o resto para o e-mail', funct
     expect(substr_count($texto, "\n• Certidão "))->toBe(10)
         ->and($texto)->toContain('• E mais 2 no e-mail.');
 });
+
+it('mantém datas e dados da previsão sem preço ou menção à tabela nos dois canais', function (string $mensagem) {
+    $user = User::factory()->create();
+    $alerta = rdPrevista($user, 1, 'Previsão de CNDT');
+    $alerta->detalhes = array_merge($alerta->detalhes, [
+        'certidao_nome' => 'CNDT', 'alvo_nome' => 'AGIL LTDA', 'mensagem' => $mensagem,
+    ]);
+    $n = new MonitoramentoDigestNotification([$alerta]);
+
+    foreach ([(string) $n->toMail($user)->render(), $n->toWhatsapp($user)->texto] as $texto) {
+        expect($texto)->toContain('CNDT', 'AGIL LTDA', 'Renovar em 28/10.')
+            ->not->toContain('R$', 'Sem custo', 'tabela do dia', 'tabela de hoje');
+    }
+})->with([
+    'consulta paga' => ['Renovar em 28/10. R$ 0,98 por consulta.'],
+    'renovação paga' => ['Renovar em 28/10. R$ 1.234,56 por renovação.'],
+    'consulta gratuita' => ['Renovar em 28/10. Sem custo pela sua tabela de hoje.'],
+]);

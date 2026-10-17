@@ -88,6 +88,10 @@ em prod). Plano de fases e checkboxes em [`hardening.md`](hardening.md).
 
 ## Log de progresso
 
+- 2026-10-17 — Resumo de certidões preserva dados, resultados e datas, sem preço, tabela,
+  gratuidade ou valores de saldo; trata também os textos antigos. Digest/anexos: 44 testes
+  aprovados; prévias desktop/celular claro/escuro revisadas, sem envio real.
+
 - 2026-10-17 — Resumo de certidões anexa comprovantes da fonte quando há apontamento ou
   regularização; PDF único ou pacote identificado até 15 MB, também no WhatsApp, sem alterar
   originais. [Contrato e testes](../../produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#comprovantes-anexos--17102026).

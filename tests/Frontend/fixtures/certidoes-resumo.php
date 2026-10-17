@@ -58,9 +58,13 @@ try {
         'alvo_documento' => '11222333000181', 'emitida_em' => '2026-10-05', 'valida_ate' => '2026-11-03',
     ]);
     $estado = ['certidao_id' => 1, 'ativa' => false, 'pausada' => false, 'elegivel' => true, 'prevista' => '04/11/2026'];
+    $vencida = (clone $c)->forceFill(['id' => 2, 'valida_ate' => '2026-10-03']);
     $dados = [
         'certidoes' => new Illuminate\Pagination\LengthAwarePaginator([$c], 1, 50),
-        'linhas' => collect([['certidao' => $c, 'dias' => 17, 'alvo' => 'Horizonte Comércio Ltda.', 'pdf' => null, 'estado' => $estado]]),
+        'linhas' => collect([
+            ['certidao' => $c, 'dias' => 17, 'alvo' => 'Horizonte Comércio Ltda.', 'pdf' => null, 'estado' => $estado],
+            ['certidao' => $vencida, 'dias' => -14, 'alvo' => 'Aurora Serviços Ltda.', 'pdf' => null, 'estado' => array_merge($estado, ['certidao_id' => 2])],
+        ]),
         'filtro' => 'todas', 'busca' => '',
     ];
     $manifest = json_decode(file_get_contents(public_path('build/manifest.json')), true);

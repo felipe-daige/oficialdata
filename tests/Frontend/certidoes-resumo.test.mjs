@@ -20,6 +20,12 @@ assert.ok(fx.whatsapp.includes('*Hoje*'));
 assert.ok(fx.whatsapp.includes('*Próximos dias*'));
 assert.equal(fx.anexos, 1);
 assert.ok(fx.whatsapp.includes('Comprovante da fonte em anexo.'));
+for (const text of [fx.whatsapp, fx.mail]) {
+    assert.ok(!text.includes('R$'));
+    assert.ok(!text.includes('tabela do dia'));
+    assert.ok(!text.includes('O valor voltou ao saldo'));
+    assert.ok(text.includes('Renovar em 04/11.'));
+}
 
 const browser = await chromium.launch({
     executablePath: '/root/.cache/ms-playwright/chromium-1243/chrome-linux64/chrome',
@@ -36,7 +42,7 @@ const contrast = (a, b) => {
     return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
 };
 try {
-    for (const width of [1440, 390]) for (const theme of ['light', 'dark']) {
+    for (const width of [1440, 390, 320]) for (const theme of ['light', 'dark']) {
         const context = await browser.newContext({ viewport: { width, height: 1000 }, colorScheme: theme });
         const errors = [];
         await context.route('**/*', route => {
@@ -63,6 +69,18 @@ try {
         await page.evaluate(t => { document.documentElement.dataset.theme = t; document.documentElement.classList.toggle('dark', t === 'dark'); }, theme);
         await page.addScriptTag({ content: readFileSync(root + '/public/js/renovacao-certidao.js', 'utf8') });
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
+        const prazos = page.locator('[data-vencimento-prazo]:visible');
+        assert.equal(await prazos.count(), 2);
+        for (const prazo of await prazos.all()) {
+            const bounds = await prazo.locator(':scope > span').evaluateAll(nodes => nodes.map(n => {
+                const box = n.getBoundingClientRect();
+                return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+            }));
+            assert.ok(bounds[1].left >= bounds[0].right);
+            assert.ok(Math.max(bounds[0].top, bounds[1].top) < Math.min(bounds[0].bottom, bounds[1].bottom));
+        }
+        assert.ok((await prazos.last().textContent()).includes('03/10/2026'));
+        assert.ok((await prazos.last().textContent()).includes('venceu há 14 dias'));
         await page.screenshot({ path: `${evidence}/vencimentos-${width}-${theme}.png`, fullPage: true });
         await page.evaluate(() => { window.fetch = async () => ({ json: async () => ({ success: true, previa: window.__previa }) }); });
         await page.evaluate(p => { window.__previa = p; }, fx.previa);

@@ -52,9 +52,11 @@
                     <span class="mt-2 block text-base text-gray-800">{{ \App\Support\NomeFonte::de($c->tipo) }}</span>
                     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span class="inline-flex rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $linha['badge']['hex'] }}">{{ $linha['badge']['label'] }}</span>
-                        <span class="text-sm text-gray-900">{{ $c->valida_ate ? 'válida até '.$c->valida_ate->format('d/m/Y') : 'sem validade' }}</span>
                         @php $vencida = $linha['dias'] !== null && $linha['dias'] < 0; @endphp
-                        <span class="text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $linha['prazo'] }}</span>
+                        <span class="inline-flex items-baseline gap-2 whitespace-nowrap" data-vencimento-prazo>
+                            <span class="text-sm text-gray-900" aria-label="{{ $c->valida_ate ? 'Válida até '.$c->valida_ate->format('d/m/Y') : 'Sem validade' }}">{{ $c->valida_ate ? $c->valida_ate->format('d/m/Y') : 'sem validade' }}</span>
+                            <span class="text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $linha['prazo'] }}</span>
+                        </span>
                     </div>
                     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                         @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado'], 'compacto' => true])
@@ -96,9 +98,11 @@
                                 <span class="inline-flex rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color: {{ $badge['hex'] }}">{{ $badge['label'] }}</span>
                             </td>
                             <td class="px-3 py-3">
-                                <span class="block whitespace-nowrap text-base text-gray-900">{{ $c->valida_ate ? $c->valida_ate->format('d/m/Y') : 'sem validade' }}</span>
                                 @php $vencida = $dias !== null && $dias < 0; @endphp
-                                <span class="block text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $prazo }}</span>
+                                <span class="inline-flex items-baseline gap-2 whitespace-nowrap" data-vencimento-prazo>
+                                    <span class="text-base text-gray-900">{{ $c->valida_ate ? $c->valida_ate->format('d/m/Y') : 'sem validade' }}</span>
+                                    <span class="text-sm {{ $vencida ? 'font-semibold' : 'text-gray-500' }}" @if($vencida) style="color: var(--ui-tint-red-text)" @endif>{{ $prazo }}</span>
+                                </span>
                             </td>
                             <td class="px-3 py-3" data-renovacao-celula>
                                 @include('autenticado.consulta.partials._renovacao-controle', ['estado' => $linha['estado'], 'compacto' => true])

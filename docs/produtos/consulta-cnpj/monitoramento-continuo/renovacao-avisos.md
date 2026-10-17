@@ -9,6 +9,19 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo, certidoes, vencimento, a
 
 Complementa [`renovacao-certidoes.md`](renovacao-certidoes.md), seção "Avisos".
 
+## Dados e datas sem preços — 17/10/2026
+
+- [x] Por solicitação do usuário, os resumos de certidões no e-mail e WhatsApp omitem preço por
+  consulta/renovação, menção a gratuidade/tabela, valor faltante e frase de estorno. A projeção
+  remove os trechos financeiros também dos avisos antigos registrados na Central; mantém nomes,
+  resultados, datas e orientação para retomar quando há bloqueio, sem alterar cobrança ou saldo.
+- [x] Vencimentos agrupa a data e o prazo relativo na mesma linha, tanto na tabela como no cartão
+  de celular: `03/10/2026 venceu há 14 dias`. Sem reduzir o tamanho do texto.
+- [x] 44 testes / 152 asserções de digest e anexos e Pint aprovados. Prévia Chromium em
+  1440/390/320 px, claro/escuro: data/prazo lado a lado, sem overflow, modal e troca de tema
+  funcionais; e-mail/WhatsApp sem valores. Capturas revisadas no diretório de evidências abaixo.
+  Nenhuma consulta externa ou mensagem real disparada pela validação.
+
 ## Comprovantes anexos — 17/10/2026
 
 - [x] Autorizado pelo usuário: enviar o **PDF/comprovante da fonte** no e-mail e no WhatsApp

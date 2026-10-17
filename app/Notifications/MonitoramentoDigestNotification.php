@@ -244,12 +244,12 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         $this->renovacoes[] = [
-            'titulo' => isset($alerta->detalhes['certidao_nome'], $alerta->detalhes['alvo_nome'])
+            'titulo' => self::semCustosCertidao(isset($alerta->detalhes['certidao_nome'], $alerta->detalhes['alvo_nome'])
                 ? $alerta->detalhes['certidao_nome'].' · '.$alerta->detalhes['alvo_nome']
                 : ($semCertidaoNova
                 ? (string) $alerta->descricao
-                : $alerta->titulo.(! $pausa && ! empty($alerta->detalhes['valida_ate']) ? ' · vale até '.$alerta->detalhes['valida_ate'] : '')),
-            'descricao' => $alerta->detalhes['mensagem'] ?? ($pausa ? (string) $alerta->descricao : ''),
+                : $alerta->titulo.(! $pausa && ! empty($alerta->detalhes['valida_ate']) ? ' · vale até '.$alerta->detalhes['valida_ate'] : ''))),
+            'descricao' => self::semCustosCertidao($alerta->detalhes['mensagem'] ?? ($pausa ? (string) $alerta->descricao : '')),
             'severidade' => $alerta->severidade === 'alta' ? 'alta' : 'baixa',
             'url' => $alerta->detalhes['arquivo_url'] ?? url('/app/consultas/vencimentos'),
             'rotulo' => match (true) {
@@ -285,10 +285,10 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
         }
 
         $this->previstas[] = [
-            'titulo' => isset($alerta->detalhes['certidao_nome'], $alerta->detalhes['alvo_nome'])
+            'titulo' => self::semCustosCertidao(isset($alerta->detalhes['certidao_nome'], $alerta->detalhes['alvo_nome'])
                 ? $alerta->detalhes['certidao_nome'].' · '.$alerta->detalhes['alvo_nome']
-                : ($evento === 'prevista' ? $alerta->titulo : (string) $alerta->descricao),
-            'descricao' => $alerta->detalhes['mensagem'] ?? '',
+                : ($evento === 'prevista' ? $alerta->titulo : (string) $alerta->descricao)),
+            'descricao' => self::semCustosCertidao($alerta->detalhes['mensagem'] ?? ''),
             'severidade' => $alerta->severidade === 'alta' ? 'alta' : 'baixa',
             'url' => $evento === 'falta_saldo' ? url('/app/saldo') : ($evento === 'teto' ? url('/app/monitoramento') : url('/app/consultas/vencimentos')),
             'rotulo' => match ($evento) {
@@ -299,6 +299,17 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
             'ordem' => (string) ($alerta->detalhes['prevista_em'] ?? ''),
             'tom' => $evento === 'prevista' ? 'prevista' : 'atencao',
         ];
+    }
+
+    /** Remove só os trechos financeiros do aviso, inclusive em eventos antigos da Central. */
+    private static function semCustosCertidao(string $texto): string
+    {
+        return trim(preg_replace([
+            '/,\s*(?:por R\$\s*[\d.,]+|sem custo pela sua tabela de hoje)\./iu',
+            '/(?:R\$\s*[\d.,]+ por (?:consulta|renovação|tentativa)|Sem custo pela sua tabela de hoje)\.\s*/iu',
+            '/Faltam R\$\s*[\d.,]+ no saldo/iu',
+            '/\s*O valor voltou ao saldo\./u',
+        ], ['.', '', 'Falta saldo', ''], $texto));
     }
 
     private function qtdPrevistasTexto(): string
@@ -629,7 +640,7 @@ class MonitoramentoDigestNotification extends Notification implements ShouldQueu
                     report($e);
                 }
             }
-            $mail->line('Cada consulta segue sua tabela do dia. Gerencie o acompanhamento em Consultas ou no Monitoramento.');
+            $mail->line('Gerencie o acompanhamento em Consultas ou no Monitoramento.');
         }
 
         return $mail->line('Para ajustar estes avisos, vá em Configurações › Notificações.');

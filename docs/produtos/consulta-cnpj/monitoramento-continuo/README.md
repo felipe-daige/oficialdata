@@ -7,6 +7,11 @@ tags: [produtos, consulta-cnpj, monitoramento-continuo]
 
 # Monitoramento Contínuo de Participantes
 
+- [x] 2026-10-17 — Vencimentos mantém data e prazo na mesma linha; resumos por e-mail e WhatsApp
+  mostram dados, resultados e datas sem preços ou custos, inclusive em avisos já registrados.
+
+Log: 17/10/2026 — Ajuste objetivo aprovado: 44 testes / 152 asserções e Chromium em 1440/390/320 px, claro/escuro, sem envio real.
+
 - [x] 2026-10-17 — PDF da fonte acompanha apontamentos e regularizações no e-mail/WhatsApp;
   vários documentos em pacote único identificado, mantendo os originais; [regras e validação](renovacao-avisos.md#comprovantes-anexos--17102026).
 
