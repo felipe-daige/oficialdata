@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-17 — Catálogo de consultas identifica ordinárias/extraordinárias e mostra “Incluso” quando há cota; preço avulso com cota esgotada. Validação e contrato em `produtos/consulta-cnpj/README.md`.
+
 - [x] 2026-10-17 — Login comum abre a plataforma; troca Plataforma/API com transição minimalista suave, claro/escuro e continuação manual. Registro em `plataforma/api/area-isolada.md`.
 
 - [x] 2026-10-17 — Busca do catálogo na landing: removido fundo interno destoante no tema escuro; claro/escuro, foco e busca validados em `comercial/landing/README.md`.

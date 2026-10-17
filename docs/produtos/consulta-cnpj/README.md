@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Inclusão e classificação no catálogo — 17/10/2026
+
+- [x] Cada card identifica **Ordinária** ou **Extraordinária** segundo `EscadaPlanos::ordinaria()`. O rótulo não depende do preço zero, da disponibilidade operacional ou do plano da conta.
+- [x] Consulta coberta pela cota disponível mostra **Incluso**, com explicação de consumo por alvo no tooltip. Sem cota, permanece o preço avulso; planos investigativos respeitam seus eixos próprios. Emolumentos e serviços sob orçamento não são anunciados como gratuitos. A indicação não reserva cota nem altera `preco`: a revisão distribui as unidades entre os alvos e confirma o total.
+
+Log: 17/10/2026 — Catálogo com classificação explícita e inclusão conforme cota. Sete testes/541 asserções e Pint aprovados em banco exclusivo; revisão Chromium 1440/390/320 px claro/escuro com Blade real, contas sintéticas e rede interceptada. Capturas em `/tmp/catalogo-cota-20261017/`; sem consultas externas ou alteração da cobrança.
 
 ## Relatório investigativo completo — 16/10/2026
 

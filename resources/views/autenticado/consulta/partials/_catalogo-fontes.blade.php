@@ -890,7 +890,10 @@
                                             {{-- Categoria acima do nome (não só na cor do monograma): com
                                                  a grade plana e o filtro por busca, os grupos se misturam
                                                  na leitura e o card precisa dizer de onde veio. --}}
-                                            <span class="fonte-opt-categoria mt-2.5 block font-semibold" style="color:{{ $corCategoria($chaveGrupo) }};font-size:14px;letter-spacing:0;line-height:1.4;flex-shrink:0;overflow-wrap:anywhere">{{ $grupo['label'] }}</span>
+                                            <span class="mt-2.5" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex-shrink:0">
+                                                <span class="fonte-opt-categoria font-semibold" style="color:{{ $corCategoria($chaveGrupo) }};font-size:14px;letter-spacing:0;line-height:1.4;overflow-wrap:anywhere">{{ $grupo['label'] }}</span>
+                                                <span class="fonte-opt-classificacao" style="display:inline-flex;padding:2px 7px;border-radius:999px;border:1px solid var(--ui-border);background-color:var(--ui-surface-strong);color:var(--ui-text-soft);font-size:14px;line-height:1.4;font-weight:600">{{ ($fonte['ordinaria'] ?? false) ? 'Ordinária' : 'Extraordinária' }}</span>
+                                            </span>
                                             {{-- Caixa de 2 linhas SEMPRE (mesmo com nome de 1 linha):
                                                  alinha descrição, preço e chips entre cards vizinhos.
                                                  Clamp INLINE: `line-clamp-*` (display:-webkit-box) perde
@@ -931,6 +934,10 @@
                                                         @else
                                                             <strong>Sob consulta</strong>
                                                         @endif
+                                                    @elseif(($fonte['incluso_na_cota'] ?? false) && ! ($fonte['incluso_no_plano'] ?? false) && $fonte['preco'] > 0)
+                                                        <span data-tip-titulo="Incluso na cota do seu plano" data-tip="Usa {{ $fonte['peso'] ?? 1 }} {{ ($fonte['peso'] ?? 1) === 1 ? 'consulta' : 'consultas' }} da cota por alvo, enquanto houver cota disponível. O total da seleção é confirmado na revisão antes de consultar.">
+                                                            <strong class="text-[15px] font-bold" style="color:var(--ui-tint-green-text)">Incluso</strong>
+                                                        </span>
                                                     @else
                                                         {!! $precoLabel($fonte['preco'], (bool) ($fonte['preco_a_partir_de'] ?? false), $fonte['preco_cheio'] ?? null, (float) ($fonte['desconto_plano_percentual'] ?? 0), (bool) ($fonte['incluso_no_plano'] ?? false)) !!}
                                                     @endif

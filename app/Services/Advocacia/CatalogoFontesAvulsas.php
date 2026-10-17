@@ -62,7 +62,8 @@ class CatalogoFontesAvulsas
 
                 // Escada 2026-10: plano com `margem_avulsa` vende acima da cota a CUSTO + margem.
                 // A cota em si é decidida por célula no lote (`FranquiaCota`), não aqui: esta
-                // regra é o preço de FORA da cota, o único que a vitrine e o orçamento mostram.
+                // regra é o preço de FORA da cota. A vitrine indica separadamente a inclusão
+                // disponível, e o orçamento distribui a cota entre os alvos antes de cobrar.
                 // `User::find` pode vir nulo (id sem linha): sem comprador, sem margem — nunca erro.
                 // 🔴 `margemAvulsa()` lê o plano CONTRATADO: trial não compra a custo + margem.
                 $comprador = $this->acordosMemo[$id] === null ? \App\Models\User::find($userId) : null;
@@ -461,6 +462,10 @@ class CatalogoFontesAvulsas
         $descontoPlano = $userId !== null ? $this->descontoPlanoPara($userId) : 0.0;
         $fatorPlano = (100.0 - $descontoPlano) / 100;
         $usuario = $userId !== null ? \App\Models\User::find($userId) : null;
+        $caps = $this->capsPara($userId);
+        $ordinarias = ($caps['escada_ordinarias'] ?? false) === true;
+        $investigativo = ($caps['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO;
+        $cotasRestantes = [];
         $pricing = app(\App\Services\PricingCatalogService::class);
         $capGratuito = $usuario !== null && $pricing->gratuitoCapSeAplica($usuario)
             ? $pricing->gratuitoCapStatus($usuario)
@@ -569,8 +574,18 @@ class CatalogoFontesAvulsas
                 // grátis para TODO MUNDO (`cadastro`, minhareceita.org) e continua com o "Incluso"
                 // nu — ela não é benefício de plano nenhum, e riscar R$ 0,00 seria mentira.
                 $inclusoNoCard = $inclusaNoPlano || ($precoAnunciado <= 0.0 && $precoCheio > 0.0);
+                $eixo = \App\Support\Consultas\EixoFranquia::de($chave, $ordinarias, $investigativo);
+                $pesoCota = \App\Support\Consultas\EixoFranquia::unidades($chave, $ordinarias, $investigativo);
+                // A vitrine informa a inclusão disponível; o preço avulso continua intacto para
+                // o orçamento alocar a cota entre todos os alvos. Repasse nunca sai de graça.
+                $inclusoNaCota = $usuario !== null && $eixo !== null
+                    && ! ($fonte instanceof FontePrecoDinamico)
+                    && ! ($meta['solicita_orcamento'] ?? false)
+                    && ($cotasRestantes[$eixo] ??= app(\App\Services\Consultas\FranquiaCota::class)->restante($usuario, $eixo)) >= $pesoCota;
                 $fontes[] = [
                     'chave' => $chave,
+                    'ordinaria' => \App\Support\Planos\EscadaPlanos::ordinaria($chave),
+                    'incluso_na_cota' => $inclusoNaCota,
                     'incluso_no_plano' => $inclusoNoCard,
                     'cap_gratuito' => $precoAnunciado <= 0.0 && ! ($meta['solicita_orcamento'] ?? false) ? $capGratuito : null,
                     'nome' => \App\Support\NomeFonte::de($chave),
@@ -587,10 +602,10 @@ class CatalogoFontesAvulsas
                     // `peso_label` fica NULO no peso 1 de propósito — é a esmagadora maioria do
                     // catálogo, e um rótulo "consome 1" em cada card seria ruído que ensina o
                     // usuário a ignorar justamente o aviso que importa.
-                    'peso' => $peso = \App\Support\Consultas\EixoFranquia::unidades($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true), (($this->capsPara($userId)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO)),
+                    'peso' => $pesoCota,
                     // Fonte fora das duas cotas (repasse, sensível) não consome franquia nenhuma.
-                    'peso_label' => $peso > 1 && \App\Support\Consultas\EixoFranquia::de($chave, (($this->capsPara($userId)['escada_ordinarias'] ?? false) === true), (($this->capsPara($userId)['categoria'] ?? null) === \App\Models\SubscriptionPlan::CATEGORIA_INVESTIGATIVO)) !== null
-                        ? "Consome {$peso} consultas da franquia" : null,
+                    'peso_label' => $pesoCota > 1 && $eixo !== null
+                        ? "Consome {$pesoCota} consultas da franquia" : null,
                     // Percentual DERIVADO da razão preco/preco_cheio (não do `desconto_pct` bruto):
                     // fonte elegível ao preço fixo pode ter economia diferente do `desconto_pct` do
                     // tier (ex. R$0,40/R$1,00 = 60% no Corporativo, contra 25% de `desconto_pct`) —
