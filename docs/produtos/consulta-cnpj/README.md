@@ -17,6 +17,10 @@ Log: 17/10/2026 — Alvos/Fontes implementados conforme opção 5: carteira em c
 
 Log: 17/10/2026 — Oito ajustes da revisão aplicados; 72 testes principais/317 asserções aprovados. Comparação Chromium desktop/celular claro/escuro com renderização Blade real, dados sintéticos e rede interceptada, incluindo rolagem e foco; sem alteração comercial ou execução paga.
 
+- [x] Corrigido o recorte esquerdo de “Buscar ou adicionar”; Fontes mobile com alvos recolhíveis e contagem, busca antes do aviso CPF, categoria/classificação separadas por “·” e links curtos na barra de 320 px.
+
+Log: 17/10/2026 — Borda e foco das abas conferidos nos dois temas; busca em 390 px subiu de 1073,8 para 673,8 px. Chromium com Blade real em 1440/390/320 px: expansão por teclado, edição, seleção e links sem quebra; conta sintética/rede interceptada, sem mudança comercial.
+
 ## Inclusão e classificação no catálogo — 17/10/2026
 
 - [x] Cada card identifica **Ordinária** ou **Extraordinária** segundo `EscadaPlanos::ordinaria()`. O rótulo não depende do preço zero, da disponibilidade operacional ou do plano da conta.

@@ -96,10 +96,13 @@
         @if($fluxoPorAlvo)
             <header class="cfa-titulo"><p>Seleção de fontes</p><h1>O que você precisa descobrir?</h1><span>Escolha as fontes. Confira os dados e o valor antes de consultar.</span></header>
             <section class="cfa-contexto" data-etapa-painel="1" aria-label="Alvos desta consulta">
-                <div><strong>Alvos desta consulta</strong><p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul></div>
+                <details id="cfa-alvos-detalhes" class="cfa-alvos-detalhes" open>
+                    <summary><strong>Alvos <span id="cfa-alvos-contagem"></span></strong><span class="cfa-alvos-abrir">Ver alvos</span><span class="cfa-alvos-fechar">Ocultar</span></summary>
+                    <p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul>
+                </details>
                 <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7-7-7 7 7 7"/></svg>
-                    <span>Voltar e escolher alvos</span>
+                    <span class="cfa-editar-longo">Voltar e escolher alvos</span><span class="cfa-editar-curto">Editar alvos</span>
                 </button>
             </section>
             <div class="cfa-plano">@include('autenticado.consulta.partials._plano-consulta-alvo')</div>
@@ -637,9 +640,9 @@
             {{-- "Ver lista" abre a relação de fontes (`#cfa-relacao`) como painel sobre a barra. A
                  relação era coluna fixa à direita do catálogo e tirava a grade do eixo da tela. --}}
             <div class="cfa-acoes-pendentes">
-                <button type="button" id="cfa-ver-selecao" hidden aria-controls="cfa-relacao" aria-expanded="false">Ver selecionados</button>
+                <button type="button" id="cfa-ver-selecao" hidden aria-controls="cfa-relacao" aria-expanded="false">Selecionados</button>
                 <button type="button" id="cfa-recotar" hidden>Tentar calcular novamente</button>
-                <button type="button" id="cfa-conferir-resumo">Ver detalhes do valor</button>
+                <button type="button" id="cfa-conferir-resumo">Detalhes do valor</button>
             </div>
         @endif
         {{-- Por que o Continuar está travado (sem seleção, sem alvo, campo faltando). --}}

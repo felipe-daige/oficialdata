@@ -80,6 +80,15 @@ Log: 17/10/2026 — Opção 5 implementada nas duas etapas; campo ampliado, cart
 
 Log: 17/10/2026 — Oito ajustes de densidade, categorias, contagens, resumos e barras implementados; comparação antes/depois e navegação por teclado documentadas acima.
 
+### Correção das abas e topo mobile de Fontes — 17/10/2026
+
+- [x] Contêiner `.ca-modos` sem arredondamento nem recorte de overflow: o canto do botão “Buscar ou adicionar” e seu foco ficam inteiros. Os botões mantêm borda própria e toque mínimo de 44 px.
+- [x] Relação de alvos em `<details>` nativo, recolhida inicialmente até 640 px e aberta no desktop. Contagem permanece no cabeçalho; Ver alvos/Ocultar e Editar alvos sempre acessíveis. Expandir permite ler nomes/documentos e remover alvos. Título, plano, categorias e abas mobile usam menos espaço; busca precede o aviso de compatibilidade. Em 390 px, topo do campo de **1073,8 para 673,8 px**, com as mesmas duas empresas e viewport de 844 px.
+- [x] Separador “·” entre categoria e Ordinária/Extraordinária. Barra usa **Selecionados (N)** e **Detalhes do valor**, sem quebra nos links em 320 px; comportamentos anteriores preservados.
+- Chromium em 1440/390/320 px, claro/escuro, com renderização Blade/shell/catálogo/JS reais e transporte interceptado: abas, foco, troca de modo, expansão por Enter, contagem, edição, ausência de overflow, seleção, separador e links em uma linha. Evidências em `/var/www/html/assets-privados/consulta-topo-20261017/depois/`; comparação anterior em `../consulta-ajustes-20261017/depois/`. Dados sintéticos, sem sessão autenticada de produção ou execução paga. CSS/JS servidos diretamente; sem build Vite.
+
+Log: 17/10/2026 — Recorte esquerdo das abas corrigido e três polimentos adicionais aplicados ao topo, selos e barra de Fontes.
+
 Entrada da consulta avulsa: **alvo primeiro, consultas depois**, aberta a todos desde
 2026-09-30. `/app/consultas` sem parâmetros encaminha para `/consultas`;
 o catálogo é a segunda etapa. O escopo de piloto abaixo registra a implementação inicial.

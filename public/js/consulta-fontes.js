@@ -225,6 +225,13 @@
         // o mapa `alvos`), então trocar de rota por etapa a jogaria fora.
         var etapaAtual = 1;
         var fluxoPorAlvo = container.dataset.fluxoAlvos === '1';
+        var alvosDetalhes = document.getElementById('cfa-alvos-detalhes');
+        if (alvosDetalhes) alvosDetalhes.open = !window.matchMedia('(max-width: 640px)').matches;
+        if (fluxoPorAlvo) {
+            var faixaTipo = document.getElementById('catalogo-trava-tipo');
+            var filtrosCatalogo = container.querySelector('.catalogo-filtros');
+            if (faixaTipo && filtrosCatalogo) filtrosCatalogo.after(faixaTipo);
+        }
         if (fluxoPorAlvo) container.querySelectorAll('label.fonte-opt').forEach(function (label) {
             if (label.querySelector('.fonte-opt-principal')) return;
             var nome = label.querySelector('.fonte-opt-nome');
@@ -416,6 +423,8 @@
         function renderAlvosDoPiloto(refs) {
             var resumo = document.getElementById('cfa-alvos-resumo');
             var lista = document.getElementById('cfa-alvos-chips');
+            var contagem = document.getElementById('cfa-alvos-contagem');
+            if (contagem) contagem.textContent = '· ' + refs.length;
             if (resumo) {
                 resumo.textContent = refs.length ? '' : 'Nenhum alvo selecionado. Volte para escolher quem consultar.';
                 resumo.hidden = refs.length > 0;
@@ -496,7 +505,7 @@
             var verSelecao = document.getElementById('cfa-ver-selecao');
             if (verSelecao) {
                 verSelecao.hidden = marcadas.length === 0;
-                verSelecao.textContent = 'Ver selecionados (' + marcadas.length + ')';
+                verSelecao.textContent = 'Selecionados (' + marcadas.length + ')';
                 if (!marcadas.length) fecharRelacaoPiloto(false);
             }
             lista.replaceChildren();
