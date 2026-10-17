@@ -112,3 +112,30 @@ genérico. O bloco "Canário de entrada" acima (14:47) descreve o estado anterio
 Consertado em `cdcd2acc` (o que chegou só aprova se provar o contrato inteiro; corte antes é
 `ERRO_REDE`). Medição real depois do conserto: 1º e 2º grau `VIVO`, 10,2 s cada. Só o GET do
 formulário, sem POST nem alvo.
+
+## 2026-10-17 — re-prova de madrugada, CNPJ Energisa pelo provider (03:07–03:15, R$ 0)
+
+`Trf1PjeProvider`, `somente_relacao`, CNPJ `03.467.321/0001-99`, janela 1960-01-01 → 2026-10-17.
+Saída em `.superpowers/sdd/2026-10-16-trf1-pje-processos/prova-energisa-madrugada.json` (local).
+
+| Campo | Valor |
+|---|---|
+| status | `sucesso` (relação parcial, com aviso) |
+| tempo | 482 s (prazo 480 s esgotado) |
+| buscas | 33 de 40 |
+| total | 308 instâncias, 294 CNJ distintos (14 nos dois graus) |
+| por grau | 1º grau 30 · 2º grau 278 |
+| pendentes | 1º grau 1993-05-26 → 2026-10-17 · 2º grau 1960-01-01 → 2014-04-09 |
+
+**O 1º grau grande não fechou de madrugada.** Os 30 do 1º grau são os mais antigos (amostra de 1992
+e 1999, execução fiscal e cumprimento de sentença). A pendência começa exatamente no meio da janela
+(1960-01-01 + 12.198 dias = 1993-05-25), o que bate com esta sequência: janela inteira no teto (30),
+metade recente sem resposta nas 3 tentativas, metade antiga respondida. O script não guarda a
+mensagem da falha: dizer que foi "Falha na transação" é inferência pelo padrão de 16/10, não medida.
+O tempo gasto no 1º grau tirou do 2º a parte antiga (mesmos 278 de 16/10, agora com 1960–2014
+pendente). A sonda crua da madrugada de 16/10 (janela inicial 1980, sem o provider) tinha fechado o
+1º grau: 321 processos em 33 buscas, 410 s.
+
+Veredito do motor correto (parcial declarado, nunca ausência). Limite declarado na ficha segue
+valendo também de madrugada. Fonte já aberta desde 16/10. Este registro não muda gate, oferta nem
+preço.
