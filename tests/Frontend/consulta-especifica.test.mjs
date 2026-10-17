@@ -172,7 +172,7 @@ try {
         const ufBox = await page.locator('#ce-uf').boundingBox();
         const footerBox = await page.locator('.ce-rodape').boundingBox();
         assert.ok(ufBox.y + ufBox.height < footerBox.y, 'UF do formulário aparece sem abrir a lista');
-        assert.equal(await page.locator('#ce-acervo summary svg').getAttribute('fill'), 'none', 'Seta usa apenas traço');
+        assert.equal(await page.locator('#ce-acervo .ce-acervo-seta').getAttribute('fill'), 'none', 'Seta usa apenas traço');
         assert.equal(await page.locator('#ce-acervo summary').evaluate(el => getComputedStyle(el).listStyleType), 'none');
         await shot('matricula-formulario');
         const heightBeforeTyping = await page.locator('#ca-especifica').evaluate(el => el.getBoundingClientRect().height);

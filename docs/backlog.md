@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-17 — Matrícula: acesso à lista com faixa destacada, ícone, título/apoio e ação Ver lista/Ocultar; respiro e temas validados no Chromium desktop/celular. [Registro](produtos/consulta-cnpj/README.md#matrículas-em-cartões-e-entrada-nova-em-destaque-17102026).
+
 - [x] 2026-10-17 — Matrícula: formulário compacto visível ao iniciar, sugestões recolhidas e seta de traço; Chromium desktop/celular claro/escuro verifica altura estável ao digitar e expansão por teclado. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
 
 - [x] 2026-10-17 — Matrícula: removida escolha nova/existente; campo único destacado para digitar ou preencher pelos cartões, com filtros, paginação e abertura gratuita; Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).

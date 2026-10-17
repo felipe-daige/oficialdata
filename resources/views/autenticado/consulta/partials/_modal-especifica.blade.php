@@ -11,7 +11,11 @@
             <div id="ce-dados" hidden>
                 <label class="ca-f ce-identificador"><span id="ce-valor-label">Identificador</span><input id="ce-valor" name="valor" autocomplete="off" maxlength="40"><small id="ce-matricula-ajuda" class="ca-sub" hidden>Informe também a UF, o município e o cartório abaixo.</small></label>
                 <details id="ce-acervo" aria-label="Matrículas da conta" hidden>
-                    <summary><span>Preencher com matrícula da conta</span><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+                    <summary>
+                        <svg class="ce-acervo-icone" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                        <span class="ce-acervo-titulo"><strong>Matrículas da conta</strong><span>Já consultadas ou encontradas</span></span>
+                        <span class="ce-acervo-acao"><span class="ce-acervo-ver">Ver lista</span><span class="ce-acervo-ocultar">Ocultar</span><svg class="ce-acervo-seta" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+                    </summary>
                     <div class="ce-filtros" role="group" aria-label="Origem das matrículas">
                         <button type="button" data-ce-filtro="todas" aria-pressed="true">Todas</button>
                         <button type="button" data-ce-filtro="Já consultadas" aria-pressed="false">Já consultadas</button>
