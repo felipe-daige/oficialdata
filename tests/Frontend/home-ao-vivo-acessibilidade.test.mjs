@@ -9,9 +9,9 @@ if(width===390)await page.locator('#mobile-menu-btn').click();
 await page.locator('[data-theme-toggle]:visible').click();assert.notEqual(await page.locator('html').getAttribute('data-theme'),initial);
 await page.locator('[data-theme-toggle]:visible').click();assert.equal(await page.locator('html').getAttribute('data-theme'),initial);
 if(width===390)await page.locator('#mobile-menu-btn').click();
-await page.locator('.hero__acts .btn').focus();await page.keyboard.press('Tab');assert.equal(await page.locator('.hero__acts .link').evaluate(e=>e.matches(':focus-visible')),true);
+await page.locator('.od-orbita #cta').focus();await page.keyboard.press('Tab');assert.equal(await page.locator('.od-orbita .cartao').first().evaluate(e=>e.matches(':focus-visible')),true);
 await page.locator('.faq summary').first().focus();await page.keyboard.press('Space');assert.equal(await page.locator('.faq details').first().getAttribute('open'),'');
-await page.evaluate(()=>{window.initInicio();document.dispatchEvent(new Event('contentLoaded'));window.initInicio();});assert.equal(await page.locator('.cons-story').count(),1);assert.equal(await page.locator('.live__pause').count(),1);
+await page.evaluate(()=>{window.initInicio();document.dispatchEvent(new Event('contentLoaded'));window.initInicio();});assert.equal(await page.locator('[data-home-orbita]').count(),1);assert.equal(await page.locator('.od-orbita #pausar').count(),0);
 // Inspect only the navigation destination; serve the original home HTML to avoid executing a consultation.
 const navigations=[];await page.route('**/*',route=>{const request=route.request();if(request.isNavigationRequest()&&request.frame()===page.mainFrame()){navigations.push(request.url());return route.fulfill({status:200,contentType:'text/html',body:originalHTML});}return route.continue();});
 for(const [value,type] of [['529.982.247-25','cpf'],['1012345-98.2025.8.26.0100','processo'],['SP 123456','oab'],['Marina Lima','nome']]){

@@ -25,14 +25,12 @@ it('apresenta consulta e monitoramento com demonstração acessível na página 
         ->assertSee('Movimentação nova')
         ->assertDontSee('grupos de informação')
         ->assertDontSee('operações em uma plataforma')
-        ->assertSee('data-live', false)
+        ->assertSee('data-home-orbita', false)
         ->assertSee('Do resultado ao dossiê.')
-        ->assertSee('Demonstração')
-        ->assertSee('Relatório pronto')
+        ->assertSee('Sua análise')
         ->assertDontSee('data-deck-toggle', false)
         ->assertSee('Certidão perto de vencer')
         ->assertSee('Nova ação contra a parte')
-        ->assertSee('data-live-achados>3', false)
         ->assertDontSee('od-target-dossier', false)
         ->assertDontSee('Motivos do alerta', false);
 

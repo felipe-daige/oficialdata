@@ -83,6 +83,8 @@
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
     @if(($initialView ?? '') === 'paginas.inicio')
         <link rel="stylesheet" href="{{ asset('css/home-ao-vivo.css') }}?v={{ filemtime(public_path('css/home-ao-vivo.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/home-orbita.css') }}?v={{ filemtime(public_path('css/home-orbita.css')) }}">
+        <script src="{{ asset('js/home-orbita.js') }}?v={{ filemtime(public_path('js/home-orbita.js')) }}" defer></script>
     @endif
     <!-- Configuração e scripts carregados somente quando a página usa o recurso. -->
     <script>

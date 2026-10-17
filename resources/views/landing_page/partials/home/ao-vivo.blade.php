@@ -1,40 +1,5 @@
 <div class="home-live" data-home-live>
 
-<section class="hero">
-  <svg class="rosette" viewBox="0 0 860 860" data-rosette aria-hidden="true"></svg>
-  <div class="wrap hero__in">
-    <div class="hero__copy">
-      <h1 class="entra">Cada órgão responde. Você decide.</h1>
-      <p class="hero__sub entra entra--2">Consulte CPF e CNPJ em certidões, processos, protestos e bens, direto nas fontes oficiais. Você vê o preço de cada fonte antes, o resultado de cada uma depois, e recebe o dossiê em PDF.</p>
-      <div class="hero__acts entra entra--3"><a class="btn btn--primary" href="{{ route('signup') }}">Criar conta grátis</a><a class="link" href="#consultar">Consultar CNPJ grátis, sem cadastro</a></div>
-      <p class="hero__nota entra entra--3">Conta grátis, sem cartão. 170+ fontes no catálogo.</p>
-      @if($homeAoVivo['status'])<p class="entra entra--3"><span class="status-pill"><i class="st__pulso" aria-hidden="true"></i>{{ $homeAoVivo['status']['operacionais'] }} de {{ $homeAoVivo['status']['total'] }} integrações operando agora</span></p>@endif
-    </div>
-    <div class="entra entra--4"><div class="live live--v2" data-live role="group" aria-label="Demonstração de uma consulta de CNPJ com dados fictícios">
-  <div class="live__head">
-    <div class="live__alvo"><span class="live__tipo">CNPJ</span><strong>11.222.333/0001-81</strong><span>Atlas Tecnologia Demo</span></div>
-    <span class="live__demo">Demonstração</span>
-  </div>
-  <ol class="live__fontes" aria-label="Resultados da demonstração">
-@foreach($homeAoVivo['fontes'] as $fonte)
-<li data-estado="pronto" data-tom="{{ $fonte['tom'] }}" data-resultado="{{ $fonte['resultado'] }}" data-prova="{{ $fonte['prova'] }}" data-preco="{{ $fonte['preco'] }}" data-tempo="{{ $fonte['tempo'] }}" data-logo="{{ $fonte['logo'] }}" data-nome="{{ $fonte['nome'] }}" data-orgao="{{ $fonte['orgao'] }}" data-chave="{{ $fonte['chave'] }}">
-<img src="{{ $fonte['logo'] }}" alt="" width="30" height="30"><div class="live__fonte"><strong>{{ $fonte['nome'] }}</strong><small>{{ $fonte['orgao'] }}</small></div><span class="live__res"><span class="live__status"><span class="live__txt">{{ $fonte['resultado'] }}</span></span><span class="live__prova">{{ $fonte['prova'] }}</span></span><span class="live__preco">{{ $fonte['preco_label'] }}</span>
-</li>
-@endforeach
-</ol>
-  <div class="live__foot">
-    <div class="live__barra" aria-hidden="true"><i></i></div>
-    <p class="live__resumo"><span><strong data-live-contagem>{{ count($homeAoVivo['fontes']) }} de {{ count($homeAoVivo['fontes']) }} fontes</strong> responderam</span><span><strong data-live-achados>{{ collect($homeAoVivo['fontes'])->where('tom', 'pos')->count() }}</strong> com apontamento</span><span>Cobrado <strong data-live-total>{{ $homeAoVivo['total_label'] }}</strong></span></p>
-    <button class="live__repetir" type="button" data-live-repetir>Repetir</button>
-  </div>
-  <div class="live__dossie">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5"/><rect x="14" y="15" width="4" height="4" rx=".5"/></svg>
-    <div><strong>Relatório pronto</strong><small>PDF com {{ count($homeAoVivo['fontes']) }} resultados, os comprovantes e QR de conferência.</small></div>
-    <span class="carimbo" aria-hidden="true">CONSULTA<br>CONCLUÍDA<span>{{ now()->format('d/m/Y') }}</span></span>
-  </div>
-</div></div>
-  </div>
-</section>
 <section class="rail"><div class="wrap">
   <p>Consultas direto em órgãos como</p>
   <ul>

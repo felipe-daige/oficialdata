@@ -13,7 +13,7 @@ for(const width of [1440,1024,768,390,320])for(const theme of ['light','dark']){
  await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(900);
  const reject=page.locator('#cookie-consent-reject');if(await reject.isVisible())await reject.click();
  await page.screenshot({path:`${out}/${width}-${theme}-hero.png`});
- assert.equal(await page.locator('[data-home-live]').count(),1);assert.equal(await page.locator('[data-live] .live__fontes li').count(),8);
+ assert.equal(await page.locator('[data-home-live]').count(),1);assert.equal(await page.locator('[data-home-orbita] .cartao').count(),6);
  const overflow=await page.evaluate(()=>({page:document.documentElement.scrollWidth,window:innerWidth,offenders:[...document.querySelectorAll('[data-home-live] *')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&s.position!=='absolute'&&r.right>innerWidth+2&&s.display!=='none';}).slice(0,10).map(e=>e.className)}));
  assert.ok(overflow.page<=overflow.window+1,JSON.stringify({width,theme,overflow}));
  await page.locator('[data-passo="1"]').scrollIntoViewIfNeeded();await page.waitForTimeout(450);await page.screenshot({path:`${out}/${width}-${theme}-mesa.png`});

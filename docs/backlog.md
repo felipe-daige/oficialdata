@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-16 — Hero da landing migrado à órbita aprovada; movimento reduzido dinâmico corrigido, prévias e `output/cta*` removidos; evidências e limites em `comercial/landing/README.md`.
+
 - [x] 2026-10-16 — [Relatório investigativo completo](produtos/consulta-cnpj/README.md#relatório-investigativo-completo--16102026): comprovante privado incorporado, listas completas e imagens de todos os endereços distintos; arquivos antigos complementados na exportação, sem reconsulta ao bot.
 
 - [x] 2026-10-16 — [Titularidade pelo telefone](produtos/investigacao/README.md#titularidade-a-partir-do-telefone--16102026): atalho no quadro/pastas e resultado investigativo; comprovante com números formatados e lista integral validada no PDF.
