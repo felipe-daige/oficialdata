@@ -22,6 +22,9 @@ núcleo `App\Services\Consultas\PjeLegado\RichFacesPje` (o mesmo do PJe 1.x do T
 - Tempo: busca por número < 1 s; CPF sem processo 15 s; 2º grau ~2 s; parte grande no 1º grau ~12 s
   de madrugada e **~60 s com falha** de dia (ver Resposta). Ficha com paginação: 6–47 s para a mesma
   ficha em leituras seguidas.
+- A origem **não fecha a conexão** depois do `</html>` (medido em 2026-10-16: formulário de 48 KB
+  inteiro em 0,2 s, conexão presa até o `read_timeout`). Leitor em stream não pode esperar o `eof()`:
+  o canário aprova pelo que chegou (ver README, Canário de entrada).
 
 ## Busca
 
@@ -106,13 +109,7 @@ apelações de 2015 e 2019).
 Processual legado (`processual.trf1.jus.br`, autos físicos, só por número e por seção); certidão
 (pela Unificada do CJF, `certidao_trf`); carteira por OAB (medida acima, não implementada).
 
+## Canário
 
-## Canário de entrada e sessão pública — 16/10/2026
-
-- [x] TRF1: dois alvos de formulário independentes por grau, GET IPv4 em `ConsultaPublica/listView.seam`, form fPP/campos de documento e ViewState, marcador executarReCaptcha com if(false). Se o CAPTCHA for reativado ou o formulário mudar, reprova contrato, sem tentar solver. A expectativa de leitura depende de `consultas.providers.trf1_pje.habilitado`; quando ausente/desligada o vigia ignora esses alvos sem declarar recuperação ou apagar incidente. Código já registrado por outra frente; em16/10 14:47 UTC o app de produção não resolve essa configuração e pronta() é falso. A tentativa inicial do canário retornou CONFIGURACAO_INVALIDA, sem chamar a origem; recon anterior com URL não resolvida não prova indisponibilidade remota. Canários agora aguardam habilitação pela frente responsável, sem mudança de config/gate nesta auditoria. Contrato testado com fixture existente, sem novo HTTP externo TRF1 ou prova pelo produto.
-
-Mesmo `rpa:canario-publico`/`JuntasSessaoVigia`, sem sistema paralelo: comando */10, saudável6h, falha elegível10min sujeita ao orçamento de ciclo5min; prioridade das leituras antigas, silêncio6h20min, lembrete6h/recuperação por alvo e espelho persistente. Inscrição inicial adiada não é falha comprovada. Sem POST de busca, CPF/CNPJ de alvo, solver, emissão ou mensagem externa de teste. O monitor não altera gates/oferta/preços; formulário aprovado não prova resultado integral/paginação.
-
-101 testes/529 asserções aprovados (canários/vigia e providers INPI/SIARE), incluindo alteração de formulário/opções/captcha, jar temporário reutilizado, IPv4, recusa da entrada e gate TRF1 sem expectativa artificial; HTTP/notificações simulados. Pint em2 arquivos aprovado. Provas sanitizadas: `assets-privados/saude-canarios-formularios-20261016/`. Custo novo de origem/solver/custas R$0; recursos de outras tarefas preservados.
-
-Log16/10/2026: entrada incluída na vigilância compartilhada; evidência e limites acima, sem nova homologação de consulta integral.
+GET do formulário nos dois graus pelo vigia compartilhado, sem POST: contrato, gate e histórico em
+[README › Canário de entrada](README.md#canário-de-entrada).

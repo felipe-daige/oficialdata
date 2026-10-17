@@ -102,3 +102,13 @@ OK explícito do Felipe. `trf1_pje_processos` retirada de `fontes_janela_admin`;
 app, workers, worker-api e scheduler; workers reciclados (PIDs novos conferidos). Runtime em app e
 worker: fora da janela; para usuário comum (não admin) `JanelaFonte::liberadaPara` = true e
 `pronta()` = true. A re-prova de madrugada do 1º grau grande segue como registro, não como gate.
+
+## 2026-10-16 — canário dos dois graus (21:4x, R$ 0)
+
+O vigia marcava `http_trf1_1g`/`http_trf1_2g` como `INDEFINIDO` desde 14:47 UTC, mesmo depois de o
+gate ser ligado. Com o GET do formulário reproduzido: `200`, 48.338 b com `</html>` em 0,2 s, e a
+conexão presa aberta, então a leitura seguinte estoura o `read_timeout` e o canário caía no catch
+genérico. O bloco "Canário de entrada" acima (14:47) descreve o estado anterior à habilitação.
+Consertado em `cdcd2acc` (o que chegou só aprova se provar o contrato inteiro; corte antes é
+`ERRO_REDE`). Medição real depois do conserto: 1º e 2º grau `VIVO`, 10,2 s cada. Só o GET do
+formulário, sem POST nem alvo.
