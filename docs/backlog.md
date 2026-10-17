@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-17 — Menu mobile da landing em tela inteira (opção 2), grade de ferramentas e cadastro fixo; Entrar sempre no cabeçalho. Contrato e validação em `comercial/landing/README.md`.
+
 - [x] 2026-10-16 — Hero da landing migrado à órbita aprovada; movimento reduzido dinâmico corrigido, prévias e `output/cta*` removidos; evidências e limites em `comercial/landing/README.md`.
 
 - [x] 2026-10-16 — [Relatório investigativo completo](produtos/consulta-cnpj/README.md#relatório-investigativo-completo--16102026): comprovante privado incorporado, listas completas e imagens de todos os endereços distintos; arquivos antigos complementados na exportação, sem reconsulta ao bot.

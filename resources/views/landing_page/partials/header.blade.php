@@ -45,18 +45,11 @@
     .lp-header-group-title { margin: 0 0 0.6rem; color: #94c5ff; font-size: 0.875rem; font-weight: 600; }
     .lp-header-solution-icon { width: 22px; height: 22px; flex-shrink: 0; color: #94c5ff; }
     .lp-header-dropdown strong { font-weight: 500; }
-    .lp-header-mobile-sub .lp-header-mobile-link { gap: 0.7rem; }
     .lp-header-tools { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
     .lp-header-dropdown a { display: flex; align-items: center; gap: 0.7rem; min-height: 48px; padding: 0.65rem; border-radius: 0.5rem; color: #fff; font-size: 1rem; line-height: 1.4; }
     .lp-header-dropdown a:hover, .lp-header-dropdown a:focus-visible { background-color: #14294a; }
     .lp-header-resources { display: flex; gap: 0.5rem; margin-top: 0.75rem; border-top: 1px solid #25354c; padding-top: 0.5rem; }
     .lp-header summary:focus-visible, .lp-header a:focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
-    .lp-header-mobile-sub { padding-left: 0.9rem; border-left: 1px solid rgba(148, 197, 255, 0.18); display: flex; flex-direction: column; }
-    .lp-header-mobile-solutions summary { cursor: pointer; list-style: none; justify-content: space-between; }
-    .lp-header-mobile-solutions summary::-webkit-details-marker { display: none; }
-    .lp-header-mobile-solutions summary::after { content: '+'; font-size: 1.25rem; }
-    .lp-header-mobile-solutions[open] summary::after { content: '−'; }
-    .lp-header-mobile-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.12); }
     @media (prefers-reduced-motion: reduce) { .lp-header-dropdown { transition: none; } }
 
     .lp-header-link {
@@ -130,25 +123,19 @@
         transition: color 0.15s ease;
     }
     .lp-header-burger:hover { color: #ffffff; }
-    .lp-header-mobile-link {
-        display: flex;
-        align-items: center;
-        min-height: 44px;
-        padding: 0.5rem 0;
-        font-weight: 500;
-        color: rgba(255, 255, 255, 0.8);
-        transition: color 0.15s ease;
-    }
-    .lp-header-mobile-link:hover { color: #ffffff; }
-    .lp-header-mobile-link--active { color: #fde68a; }
+    .lp-header-mobile-controls { display: none; }
+    .lp-header-burger .lp-header-close { display: none; }
+    .lp-header-burger[aria-expanded="true"] .lp-header-hamburger { display: none; }
+    .lp-header-burger[aria-expanded="true"] .lp-header-close { display: block; }
+    .lp-header-burger:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
         .lp-header-link, .lp-header-btn, .lp-header-burger, .lp-header-mobile-link { transition: none; }
     }
     .lp-header-mobile-spacer { display: none; }
     @media (max-width: 1023px) {
         .lp-header-burger { display: inline-flex; }
-    }
-    @media (max-width: 767px) {
+        .lp-header-mobile-controls { display: flex; align-items: center; gap: 8px; }
+        .lp-header-mobile-controls .lp-header-btn { min-height: 44px; padding: 8px 12px; font-size: 1rem; }
         :root { --lp-header-mobile-height: 72px; }
         html { scroll-padding-top: calc(var(--lp-header-mobile-height) + env(safe-area-inset-top)); }
         .lp-header {
@@ -165,12 +152,76 @@
             height: calc(var(--lp-header-mobile-height) + env(safe-area-inset-top));
         }
         #mobile-menu {
+            --menu-bg: #ffffff;
+            --menu-tile: #f8fafd;
+            --menu-text: #14243a;
+            --menu-border: #d8e2ef;
+            --menu-accent: #1e4679;
+            --menu-hover: #eaf1fa;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            height: calc(100dvh - var(--lp-header-mobile-height) - env(safe-area-inset-top));
             max-height: calc(100dvh - var(--lp-header-mobile-height) - env(safe-area-inset-top));
+            background: var(--menu-bg);
+            color: var(--menu-text);
+            border-top: 1px solid var(--menu-border);
+        }
+        [data-theme="dark"] #mobile-menu {
+            --menu-bg: #0b1424;
+            --menu-tile: #101e31;
+            --menu-text: #edf4ff;
+            --menu-border: #2d415b;
+            --menu-accent: #94c5ff;
+            --menu-hover: #172d49;
+        }
+        .lp-header-mobile-scroll {
+            flex: 1;
+            min-height: 0;
             overflow-y: auto;
             overscroll-behavior: contain;
-            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+            padding: 16px max(16px, calc((100% - 640px) / 2));
+            scroll-padding: 16px;
             -webkit-overflow-scrolling: touch;
         }
+        .lp-header-mobile-title { margin: 0 0 12px; font-size: 1.125rem; font-weight: 600; }
+        .lp-header-mobile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+        .lp-header-mobile-tile {
+            display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 12px;
+            border: 1px solid var(--menu-border); border-radius: 10px; background: var(--menu-tile);
+            color: var(--menu-text); font-size: 1rem; font-weight: 500; line-height: 1.35;
+        }
+        #mobile-menu .lp-header-solution-icon { color: var(--menu-accent); }
+        .lp-header-mobile-profiles { border-top: 1px solid var(--menu-border); }
+        .lp-header-mobile-profiles summary { cursor: pointer; list-style: none; justify-content: space-between; gap: 12px; }
+        .lp-header-mobile-profiles summary::-webkit-details-marker { display: none; }
+        .lp-header-mobile-profiles summary::after { content: '+'; font-size: 1.5rem; color: var(--menu-accent); }
+        .lp-header-mobile-profiles[open] summary::after { content: '−'; }
+        .lp-header-mobile-profile-links { padding: 0 12px 8px; }
+        .lp-header-mobile-link {
+            display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 0;
+            font-size: 1rem; font-weight: 500; line-height: 1.4; color: var(--menu-text);
+        }
+        .lp-header-mobile-shortcut { border-top: 1px solid var(--menu-border); border-bottom: 1px solid var(--menu-border); justify-content: space-between; }
+        .lp-header-mobile-shortcut svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--menu-accent); }
+        .lp-header-mobile-links { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--menu-border); }
+        #mobile-menu a:hover, #mobile-menu summary:hover { background: var(--menu-hover); }
+        #mobile-menu a[aria-current="page"] { background: var(--menu-hover); box-shadow: inset 0 0 0 1px var(--menu-accent); }
+        #mobile-menu :is(a, summary, button):focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
+        .lp-header-mobile-theme { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-size: 1rem; }
+        #mobile-menu .theme-toggle { min-width: 44px; min-height: 44px; background: var(--menu-tile); color: var(--menu-accent); border-color: var(--menu-border); }
+        .lp-header-mobile-actions { flex-shrink: 0; border-top: 1px solid var(--menu-border); padding: 12px max(16px, calc((100% - 640px) / 2)) max(16px, env(safe-area-inset-bottom)); background: var(--menu-bg); }
+        .lp-header-mobile-actions .btn-cta { width: 100%; min-height: 48px; }
+        #mobile-menu .btn-cta:hover { background: var(--od-cta-hover, #285990); }
+    }
+    @media (max-width: 359px) {
+        .lp-header .brand-lockup { gap: 8px; }
+        .lp-header .brand-lockup__name { font-size: 1rem; }
+        .lp-header .brand-lockup__mark { width: 36px; height: 36px; }
+        .lp-header-mobile-controls { gap: 4px; }
+        .lp-header-mobile-controls .lp-header-btn { padding-inline: 8px; }
+        .lp-header-mobile-tile { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
     }
 </style>
 <header class="lp-header">
@@ -214,36 +265,47 @@
 
             </ul>
 
-            <button id="mobile-menu-btn" class="lg:hidden p-2 lp-header-burger" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false">
-                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
-                </svg>
-            </button>
+            <div class="lp-header-mobile-controls">
+                <a href="/login" class="lp-header-btn">Entrar</a>
+                <button type="button" id="mobile-menu-btn" class="lp-header-burger" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false">
+                    <svg class="lp-header-hamburger" width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                    <svg class="lp-header-close" width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-width="2" d="m6 6 12 12M6 18 18 6"></path>
+                    </svg>
+                </button>
+            </div>
         </nav>
 
-        <div id="mobile-menu" class="hidden lg:hidden flex-col py-2" style="border-top: 1px solid rgba(255, 255, 255, 0.12);">
-            <details class="lp-header-mobile-solutions">
-                <summary class="lp-header-mobile-link {{ request()->is('solucoes*') ? 'lp-header-mobile-link--active' : '' }}">Soluções</summary>
-                <div class="lp-header-mobile-sub">
+        <div id="mobile-menu" class="hidden lg:hidden flex-col" role="navigation" aria-label="Navegação principal mobile">
+            <div class="lp-header-mobile-scroll">
+                <p class="lp-header-mobile-title">Soluções</p>
+                <div class="lp-header-mobile-grid">
                     @foreach(\App\Support\Landing\FerramentasPublicas::all() as $slugHeader => $ferramentaHeader)
-                        <a href="{{ route('solucoes.ferramenta', ['ferramenta' => $slugHeader]) }}" class="lp-header-mobile-link {{ request()->is('solucoes/'.$slugHeader) ? 'lp-header-mobile-link--active' : '' }}"><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ferramentaHeader['icone'] !!}</svg><span>{{ $ferramentaHeader['nome'] }}</span></a>
+                        <a href="{{ route('solucoes.ferramenta', ['ferramenta' => $slugHeader]) }}" class="lp-header-mobile-tile" @if(request()->is('solucoes/'.$slugHeader)) aria-current="page" @endif><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ferramentaHeader['icone'] !!}</svg><span>{{ $ferramentaHeader['nome'] }}</span></a>
                     @endforeach
-                    @foreach(\App\Support\Landing\VerticaisSolucoes::all() as $verticalHeader)
-                        <a href="/solucoes/{{ $verticalHeader['slug'] }}" class="lp-header-mobile-link {{ request()->is('solucoes/'.$verticalHeader['slug']) ? 'lp-header-mobile-link--active' : '' }}">{{ $verticalHeader['nav'] }}</a>
-                    @endforeach
-                    <a href="/consulta" class="lp-header-mobile-link">Consulta CNPJ grátis</a>
-                    <a href="/apis" class="lp-header-mobile-link">APIs</a>
                 </div>
-            </details>
-            <a href="/precos" class="lp-header-mobile-link {{ request()->is('precos') ? 'lp-header-mobile-link--active' : '' }}">Preços</a>
-            <a href="/conteudos" class="lp-header-mobile-link {{ request()->is('conteudos*') ? 'lp-header-mobile-link--active' : '' }}">Conteúdos</a>
-            <x-theme-toggle class="theme-toggle--inverse theme-toggle--text self-start" :label="true" />
+                <details class="lp-header-mobile-profiles" @if(request()->is('solucoes/contadores', 'solucoes/advogados', 'solucoes/imobiliarias')) open @endif>
+                    <summary class="lp-header-mobile-link">Para seu escritório</summary>
+                    <div class="lp-header-mobile-profile-links">
+                        @foreach(\App\Support\Landing\VerticaisSolucoes::all() as $verticalHeader)
+                            <a href="/solucoes/{{ $verticalHeader['slug'] }}" class="lp-header-mobile-link" @if(request()->is('solucoes/'.$verticalHeader['slug'])) aria-current="page" @endif>{{ $verticalHeader['nav'] }}</a>
+                        @endforeach
+                    </div>
+                </details>
+                <a href="/consulta" class="lp-header-mobile-link lp-header-mobile-shortcut">Consulta CNPJ grátis<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg></a>
+                <div class="lp-header-mobile-links">
+                    <a href="/precos" class="lp-header-mobile-link" @if(request()->is('precos')) aria-current="page" @endif>Preços</a>
+                    <a href="/conteudos" class="lp-header-mobile-link" @if(request()->is('conteudos*')) aria-current="page" @endif>Conteúdos</a>
+                    <a href="/apis" class="lp-header-mobile-link" @if(request()->is('apis')) aria-current="page" @endif>APIs</a>
+                </div>
+                <div class="lp-header-mobile-theme"><span>Tema</span><x-theme-toggle /></div>
+            </div>
             <div class="lp-header-mobile-actions">
-                <a href="/login" class="lp-header-btn w-full">Entrar</a>
                 <a href="/cadastro" class="btn-cta btn-cta--block">
                     Criar conta grátis
                 </a>
-
             </div>
         </div>
     </div>
