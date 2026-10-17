@@ -451,6 +451,9 @@
             var refs = Object.keys(alvos);
             renderAlvosDoPiloto(refs);
             var marcadas = fontesMarcadas();
+            var conjunto = document.getElementById('cfa-conjunto-resumo');
+            if (conjunto) conjunto.textContent = marcadas.length + (marcadas.length === 1 ? ' fonte selecionada' : ' fontes selecionadas')
+                + ' · ' + refs.length + (refs.length === 1 ? ' alvo na seleção' : ' alvos na seleção');
             document.getElementById('cfa-contagem').textContent = String(marcadas.length);
             document.getElementById('cfa-contagem-label').textContent = marcadas.length === 1 ? 'fonte selecionada' : 'fontes selecionadas';
             var detalhes = document.getElementById('cfa-detalhes');
@@ -6482,6 +6485,7 @@
                 btnExcluirConfirmar.disabled = false;
                 if (data.success) {
                     if (pend.card) pend.card.remove();
+                    atualizarContagemPlanosSalvos();
                     // Sem presets → volta o texto de vazio (a faixa de atalhos continua na tela).
                     if (listaPresets && !listaPresets.children.length) {
                         var vazio = document.getElementById('meus-planos-vazio');
@@ -6522,7 +6526,12 @@
             });
         }
 
-        // Injeta o card de um preset novo na aba "Kits prontos" (após salvar), sem reload.
+        function atualizarContagemPlanosSalvos() {
+            var contagem = container.querySelector('.modo-aba[data-modo="planos"] .modo-aba-contagem');
+            if (contagem && listaPresets) contagem.textContent = String(listaPresets.children.length);
+        }
+
+        // Injeta o card do preset na aba própria (ou nos kits do fluxo tradicional), sem reload.
         function adicionarPresetCard(preset) {
             if (!listaPresets) return;
             var vazio = document.getElementById('meus-planos-vazio');
@@ -6563,11 +6572,12 @@
             card.appendChild(aplicar);
             card.appendChild(excluir);
             listaPresets.appendChild(card);
+            atualizarContagemPlanosSalvos();
             marcarPlanoAtivo();
             // Salvar acontece no rodapé, com o usuário no catálogo: sem trocar de aba o plano
             // recém-criado nasce numa tela que ele não está vendo, e a ação parece não ter feito
             // nada. A aba mostra o card com o nome que ele acabou de digitar.
-            if (catalogo.mostrarModo) catalogo.mostrarModo('kits');
+            if (catalogo.mostrarModo) catalogo.mostrarModo(fluxoPorAlvo ? 'planos' : 'kits');
         }
 
         // Prefill de re-emissão (?fonte=&documento= → data-prefill server-resolved): marca as

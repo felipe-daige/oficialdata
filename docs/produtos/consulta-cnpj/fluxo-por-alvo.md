@@ -1,11 +1,71 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-17
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
 
 # Consulta pelo alvo — duas etapas: Alvos e Fontes
+
+## Plano de implementação — opção 5, Catálogo por categorias (17/10/2026)
+
+**Decisão do usuário:** “até que gostei dessa 5, só precisa deixar o campo para inserir o texto na etapa 1 um pouco maior e destacado”. Implementar as duas etapas seguindo a opção 5, com esse ajuste no campo principal. Implementado em 17/10/2026, com validação descrita abaixo. O resultado Mesa Editorial permanece fora deste escopo.
+
+### Referências visuais e ponto de partida
+
+- Pasta absoluta: `/var/www/html/assets-privados/propostas-redesign-consultas-20261017/`.
+- Comparação: `imagens/05-catalogo-por-categorias__00-comparacao__desktop__claro.png`.
+- Capturas individuais: `imagens/05-catalogo-por-categorias__{10-etapa-1-alvos,20-etapa-2-fontes}__{desktop,celular}__{claro,escuro}.png` (expandir as alternativas).
+- Protótipos: `prototipos/05-catalogo-etapa-1.html`, `prototipos/05-catalogo-etapa-2.html` e `prototipos/styles.css`; fonte local e conceitos em `arquivos/`.
+- Os PNGs retratam o protótipo ANTES do aumento solicitado. Abrir as imagens e os HTMLs antes de editar. Dados, preços, cotas e fontes ilustrativos não são conteúdo de produção. Os diálogos demonstrativos dos HTMLs não implementam os fluxos reais.
+- Conferido no disco em 17/10: existem `alvos.blade.php`, `fontes.blade.php`, `_catalogo-fontes.blade.php`, `_topo-consulta-alvo.blade.php`, `consulta-alvos.css`, `consulta-alvos.js`, `consulta-fontes.js` e `ConsultaPorAlvoTest.php`. `routes/web.php` declara `/consultas` e `/app/consultas`; confirmar também com `artisan route:list` no container ao iniciar a implementação. Esta preparação não executou validação de runtime.
+
+### Etapa 1 — Alvos
+
+1. Reproduzir a composição da opção 5: título central no desktop, opções de entrada em cartões horizontais, busca principal abaixo, informação de plano, carteira em cartões por pessoa/empresa e barra inferior de seleção/avanço. No celular, adotar a organização responsiva da referência, com leitura e controles confortáveis.
+2. **Ajuste pedido:** tornar o campo principal de CPF/CNPJ/nome (`#ca-campo`, dentro de `#ca-busca-principal`) o elemento de entrada mais evidente. Como ponto inicial de implementação, usar altura de 60–64 px no desktop e pelo menos 56 px no celular; texto de 18 px desktop e 16 px mobile, padding lateral de 18–20 px e largura de aproximadamente 1000 px no desktop, limitada a 100% do espaço disponível. Estes números são proposta técnica, não medidas exigidas pelo usuário; ajustar após comparação visual.
+3. Destacar o campo com superfície própria, borda azul perceptível e foco com anel visível, usando os tokens dos dois temas. O destaque deve existir mesmo sem foco, sem parecer erro. Manter label persistente, ícone, sugestões e área de resultado legíveis; não confundir o campo principal com o filtro secundário da carteira. Evitar transformar o ajuste em um banner alto que empurre toda a carteira para baixo.
+4. Manter Buscar ou adicionar / Colar lista próximos e acima da entrada. O modo de lista conserva textarea e validações; matrícula, telefone e placa mantêm os campos e comportamentos próprios. Aplicar hierarquia consistente ao trocar o modo sem mudar a semântica de input para textarea.
+5. Carteira continua mostrando cada alvo com nome, documento, localização e motivo individual quando disponíveis. “Pedem atenção” permanece um segmento com pessoas/empresas reais, mesmo que apresentado em cartões; não substituir por cards agregados de contagem. Seleção, remoção, Ver selecionados, Desfazer e Escolher fontes seguem funcionais.
+
+### Etapa 2 — Fontes
+
+1. Reproduzir os alvos no topo, informação de plano, navegação por assunto à esquerda no desktop, busca e alternância Todas as fontes / Kits prontos / Meus planos, grade de fontes e barra inferior com total e ação. No celular, categorias em faixa acessível e cards em coluna, como na proposta.
+2. Usar categorias, fontes, disponibilidade, compatibilidade e opções reais já fornecidas pelo catálogo. Não fixar o recorte de seis fontes do desenho, inventar categorias comerciais ou unir/remover fontes. Busca, seleção, detalhes, coberturas, kits e planos salvos devem preservar o contrato existente.
+3. Preservar a classificação Ordinária/Extraordinária e o rótulo “Incluso” implementados em 17/10, mesmo onde o mockup usa “Dentro da cota”. Cotas, preços, emolumentos, dados pendentes e confirmações vêm do servidor. Resumo e valor não podem ficar ocultos ou sobrepostos pela barra.
+
+### Integração e invariantes
+
+- Começar por `AGENTS.md`, `docs/README.md` e `docs/plataforma/design-system/README.md`; inspecionar diffs atuais. A árvore é compartilhada e de produção: editar por trecho e preservar trabalho de outras sessões.
+- Pontos principais: `resources/views/autenticado/consulta/alvos.blade.php`, `public/css/consulta-alvos.css`, `public/js/consulta-alvos.js`, `resources/views/autenticado/consulta/fontes.blade.php`, suas partials de catálogo/topo e `public/js/consulta-fontes.js`. Localizar os estilos reais de Fontes antes de editar; CSS do protótipo é referência, não stylesheet global a copiar integralmente.
+- Preservar IDs, eventos, `data-*`, inicialização/restauração SPA e contratos de modais. A partial de catálogo também atende outros fluxos: limitar o novo layout ao fluxo por alvo e verificar que Contratar monitoramento continua íntegro.
+- Preservar máscaras, autocomplete/teclado, limite de alvos, colagem/deduplicação, descoberta nominal com finalidade/preço, criação na carteira, gates de telefone/placa, matrícula e seu tipo de serviço, rascunhos e passagem dos parâmetros entre etapas. Nenhuma consulta paga deve acontecer por abrir tela, trocar categoria ou selecionar card.
+- Preservar shell real, sidebar/topbar, destinos existentes e “Suas consultas”; a navegação ilustrada no mockup não autoriza refazer o shell. Manter a tela de resultado e PDFs fora desta refatoração.
+- Inter, corpo 16 px e apoio mínimo 14 px; badges com background hex inline. Não criar migrations nem alterar cobrança, provedores ou catálogo para adaptar o desenho.
+
+### Sequência e aceite
+
+- [x] Conferir referências, rotas em runtime, seletores e dependências atuais; registrar qualquer divergência relevante antes de adaptar a estrutura.
+- [x] Implementar composição da etapa 1 e campo maior/destacado; conservar todos os modos e estados.
+- [x] Implementar composição da etapa 2 e navegação por categorias, integrada ao catálogo real.
+- [x] Verificar seleção → avanço → retorno → atualização da página, com rascunhos, remoção/desfazer, dados complementares, cotação e confirmação preservados.
+- [x] Rodar testes pertinentes, começando por `tests/Feature/Consulta/ConsultaPorAlvoTest.php` no container de testes; incluir regressões existentes de coberturas/campos e dos comportamentos alterados. Não executar fixtures contra banco de produção nem consultas pagas para validar layout.
+- [x] Revisar no navegador em 1440, 1024, 390 e 320 px, claro e escuro: campo principal perceptivelmente maior que na referência, contraste, estados vazio/preenchido/carregando/erro/desabilitado, foco/hover, teclado, sugestões, modais, alternância de tema, nomes longos, listas grandes, barra inferior e ausência de overflow. Confirmar que a alternância de tema e navegação SPA preservam o estado.
+- [x] Gerar capturas comparáveis das duas etapas em `assets-privados/`, com nomes iniciados por `05-`; comparar com a referência e relatar limitações de validação. HTML sintético sozinho não comprova integração com Blade/JS reais.
+- [x] Atualizar este plano, README da feature e linha do backlog no mesmo commit dos próprios hunks. Implementação e evidências registradas nesta entrega.
+
+Log: 17/10/2026 — Opção 5 escolhida como direção para Alvos/Fontes; pedido de campo principal maior e destacado registrado com referências preservadas e roteiro para o próximo agente.
+
+### Implementação e verificação — 17/10/2026
+
+- Alvos segue a composição aprovada: título central, cinco tipos de entrada em cartões, campo destacado de 64 px no desktop/60 px no celular (input de 60/56 px), carteira em cartões e selecionados pela barra inferior. No celular, Pessoa ou empresa ocupa a primeira linha e os demais tipos ficam em duas colunas. Nome e motivo permanecem individuais; remoção do último alvo conserva Desfazer.
+- Fontes usa as categorias reais à esquerda acima de 1000 px, faixa rolável abaixo disso e grade de três/duas/uma colunas. Todas as fontes, Kits prontos e Meus planos compartilham a seleção; salvar abre Meus planos e atualiza a contagem. Seu conjunto, condição do plano/cotas do componente compartilhado e valor autoritativo continuam visíveis. Ordinária/Extraordinária e Incluso permanecem no card original.
+- Estilos próprios em `public/css/consulta-catalogo-categorias.css`, limitados ao fluxo por alvo; menu de categorias em `_catalogo-categorias.blade.php` e faixa de plano em `_plano-consulta-alvo.blade.php`. Monitoramento conserva os filtros recolhidos e as duas abas anteriores. CSS/JS públicos e Blade dispensam build Vite.
+- `artisan route:list --path=consultas` confirmou as rotas. Em banco exclusivo `oficialdata_test_categorias_20261017`, **72 testes principais de Alvos/tour/handoff aprovados**. Ampliação para catálogo, monitoramento e cobertura: **135 de 139 testes aprovados**. Quatro falhas fora dos trechos alterados: cobrança com saldo de teste insuficiente (`ContratarNaConsultaTest`), expectativa R$ 1,00 versus R$ 4,90 (`AvisoCoberturaAntesDaCompraTest`), expectativa de accordion fiscal na sidebar e resposta BCB Positiva versus Negativa (`ConsultaAvulsaFontesTest`). Não se alteraram preços, sidebar ou conectores para acomodar essas expectativas. A flag `CONSULTA_ALVO_PUBLICO=false` foi fixada apenas na configuração temporária dos testes legados.
+- `tests/Frontend/consulta-categorias.test.mjs` usa **Blade, shell, catálogo e scripts reais**, conta sintética e transporte interceptado: 1440/1024/390/320 px, claro/escuro, sem overflow ou erro JS. Seleção por teclado, Pedem atenção por alvo, limpar/desfazer, F5, ida/retorno, restauração SPA, categorias, três abas, salvar plano, cotação com falha/retry, confirmação de R$ 60 e Monitoramento verificados sem enviar execução. Revisão adicional mobile de sugestões, matrícula, bloqueio de telefone e modal nominal. Quatro testes de máscaras/datas e Pint da fixture aprovados.
+- Capturas comparáveis: `/var/www/html/assets-privados/consulta-categorias-20261017/05-{alvos,fontes}-{1440,1024,390,320}-{light,dark}.png`. Comparação visual com a proposta confirmou a hierarquia, o campo ampliado e os temas. Limite: revisão com dados sintéticos e rede interceptada; não é homologação de provedores nem execução paga em conta real.
+
+Log: 17/10/2026 — Opção 5 implementada nas duas etapas; campo ampliado, carteira em cartões, categorias responsivas, plano/cotas reais, planos salvos e rascunhos verificados. Evidências e falhas da ampliação registradas acima.
 
 Entrada da consulta avulsa: **alvo primeiro, consultas depois**, aberta a todos desde
 2026-09-30. `/app/consultas` sem parâmetros encaminha para `/consultas`;
@@ -74,9 +134,11 @@ na etapa 2 e planilha `.xlsx` (sem aba enquanto não estiver disponível).
 
 Protótipo aprovado em 2026-09-25 (artifact "Consulta · etapa Alvos"). Relação de alvos no
 idioma do DANFE (canhoto com picote, numeração 01, 02…), prévia da
-ficha ao digitar um CNPJ completo. Celular: a relação abre ao tocar na contagem da barra grudada no rodapé (`position:
-sticky`, não `fixed`: entre 768 e 1000px o rail da sidebar ocupa o canto esquerdo e uma barra
-`fixed` passaria por cima dele).
+ficha ao digitar um CNPJ completo. Desde o redesign de 2026-10-17, a relação fica recolhida em
+desktop e celular e abre por **Ver selecionados**. A barra navy oferece Escolher fontes quando
+há alvos selecionados ou uma entrada direta (matrícula/telefone/placa) associada à empresa
+própria; sem ambos, fica oculta. Desfazer continua acessível após remover o último alvo.
+A barra usa `position: sticky`, dentro do conteúdo, para respeitar o rail da sidebar.
 
 ## Onde está no código
 

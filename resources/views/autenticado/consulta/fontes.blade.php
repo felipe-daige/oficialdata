@@ -27,14 +27,12 @@
          novamente" do lote mudava a largura da página no meio do caminho (2026-10-14). Abaixo de
          1440 px nada muda: o espaço que a sidebar retrátil devolve continua virando catálogo. --}}
     <div class="mx-auto w-full flex flex-1 flex-col px-3 pt-3 pb-4 sm:px-6 sm:pt-8 lg:px-8" style="max-width: 1440px" data-fontes-shell>
-        @unless($modoMonitoramento)
+        @if(!$modoMonitoramento && !$fluxoPorAlvo)
             <x-planos.regras-consultas :compacto="true" class="mb-3" />
-        @endunless
+        @endif
         {{-- Header. No piloto por alvo, o topo (trilha + Suas consultas) é o
              partial comum às duas etapas, incluído logo abaixo no lugar da trilha. --}}
-        @if($fluxoPorAlvo)
-            <h1 class="sr-only">Escolher fontes</h1>
-        @else
+        @if(!$fluxoPorAlvo)
         <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-3">
                 <div class="min-w-0">
                     <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $modoMonitoramento ? 'Novo monitoramento' : 'Nova Consulta' }}</h1>
@@ -96,6 +94,7 @@
              lista. Enquanto ela era markup local desta tela, cada fonte nova só entrava aqui e o
              monitoramento ficava para trás. --}}
         @if($fluxoPorAlvo)
+            <header class="cfa-titulo"><p>Seleção de fontes</p><h1>O que você precisa descobrir?</h1><span>Escolha as fontes. Confira os dados e o valor antes de consultar.</span></header>
             <section class="cfa-contexto" data-etapa-painel="1" aria-label="Alvos desta consulta">
                 <div><strong>Alvos desta consulta</strong><p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul></div>
                 <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos">
@@ -103,12 +102,9 @@
                     <span>Voltar e escolher alvos</span>
                 </button>
             </section>
+            <div class="cfa-plano">@include('autenticado.consulta.partials._plano-consulta-alvo')</div>
             <div class="cfa-layout cfa-sem-fontes" data-etapa-painel="1">
                 <div class="cfa-catalogo">
-                    <header class="cfa-intro">
-                        <h2>Escolha as fontes</h2>
-                        <p>Busque pelo que precisa descobrir ou explore as categorias. As fontes escolhidas ficam na barra de baixo, em Ver lista.</p>
-                    </header>
                     @include('autenticado.consulta.partials._catalogo-fontes')
                 </div>
                 <aside class="cfa-relacao" id="cfa-relacao" aria-label="Fontes selecionadas">
@@ -123,7 +119,6 @@
                             <span class="cfa-ver-lista">Ver lista</span><span class="cfa-ocultar-lista">Ocultar</span>
                         </summary>
                         <div id="cfa-lista"></div>
-                        <div id="cfa-salvar-slot"></div>
                         <p class="cfa-rodape">{{ $modoMonitoramento ? 'O valor por ciclo aparece antes de contratar. A cobrança só ocorre ao clicar em Contratar monitoramento.' : 'O valor total aparece antes de consultar. A cobrança só ocorre ao clicar em Consultar agora.' }}</p>
                     </details>
                 </aside>

@@ -185,6 +185,7 @@
             var refs = refsExpandidas();
             var total = refs.length;
             var excede = total > LIMITE;
+            raiz.classList.toggle('ca-tem-desfazer', !!removidos);
             $('#ca-limpar').hidden = relacao.length === 0;
             $('#ca-rel-total').textContent = '· ' + total;
             $('#ca-rel-sub').textContent = total ? 'Até ' + LIMITE + ' por consulta' : 'Nenhum selecionado ainda';
@@ -243,7 +244,17 @@
         function estadoContinuar() {
             var total = refsExpandidas().length;
             var excede = total > LIMITE;
-            var bloqueado = excede || (!total && !entradaDireta());
+            var direto = entradaDireta();
+            var bloqueado = excede || (!total && !direto);
+            $('#ca-barra-mob').hidden = !total && !direto;
+            raiz.classList.toggle('ca-entrada-direta', direto);
+            $('#ca-mob-ver').disabled = direto;
+            var verLista = $('.ca-mob-ver-lista');
+            if (verLista) verLista.hidden = direto;
+            if (direto) {
+                $('#ca-mob-qtd').textContent = entradas[entrada].label;
+                $('#ca-mob-det').textContent = 'Associada à sua empresa';
+            }
             $('#ca-continuar').disabled = bloqueado;
             var passoFontes = raiz.querySelector('[data-cfa-ir-fontes]');
             if (passoFontes) passoFontes.setAttribute('aria-disabled', String(bloqueado));
@@ -1341,7 +1352,7 @@
                     ? '<span title="' + esc(l.alertaDetalhe || '') + '">' + badge('mute', l.alerta, '<span class="ca-dot" style="background-color:' + hexSeguro(l.alertaHex, '#9ca3af') + '"></span>') + '</span>'
                     : '';
                 return '<tr data-ref="' + esc(l.ref) + '" tabindex="0" aria-selected="' + on + '" class="' + (on ? 'is-on' : '') + '">'
-                    + '<td><span class="ca-cx" aria-hidden="true">' + ICO.check + '</span></td>'
+                    + '<td><span class="ca-cart-avatar" aria-hidden="true">' + esc(iniciais(l.nome)) + '</span><span class="ca-cx" aria-hidden="true">' + ICO.check + '</span></td>'
                     + '<td>' + nome + '</td>'
                     + '<td class="ca-col-doc ca-mono">' + (l.grupoId ? '<span class="ca-sub">' + esc(l.doc) + '</span>' : esc(l.doc)) + '</td>'
                     + '<td>' + situ + '</td></tr>';

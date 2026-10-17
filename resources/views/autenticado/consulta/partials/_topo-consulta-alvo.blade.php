@@ -8,6 +8,7 @@
      (`data-cfa-ir-fontes`, ligado pelo consulta-alvos.js), que já aplica o gate. --}}
 @php $etapaAtual = (int) ($etapaAtual ?? 1); @endphp
 <link rel="stylesheet" href="/css/consulta-fontes-alvos.css?v={{ filemtime(public_path('css/consulta-fontes-alvos.css')) }}">
+<link rel="stylesheet" href="/css/consulta-catalogo-categorias.css?v={{ filemtime(public_path('css/consulta-catalogo-categorias.css')) }}">
 <div class="cfa-topo">
     <ol class="cfa-trilha" aria-label="Etapas da consulta">
         @foreach([1 => 'Alvos', 2 => 'Fontes'] as $numero => $rotulo)

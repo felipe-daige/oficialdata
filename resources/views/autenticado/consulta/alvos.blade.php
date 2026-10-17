@@ -6,7 +6,7 @@
      CSS/JS próprios (consulta-alvos.*) porque classe Tailwind inédita exigiria rebuild.
      docs/produtos/consulta-cnpj/fluxo-por-alvo.md --}}
 <link rel="stylesheet" href="{{ asset('css/consulta-alvos.css') }}?v={{ filemtime(public_path('css/consulta-alvos.css')) }}">
-<div id="consulta-alvos" class="ca" data-limite-relacao="{{ $limiteRelacao }}"
+<div id="consulta-alvos" class="ca ca-categorias" data-limite-relacao="{{ $limiteRelacao }}"
      data-rascunho-chave="consulta-alvos:{{ auth()->id() }}:{{ app()->bound(\App\Support\AccountContext::class) ? app(\App\Support\AccountContext::class)->actor()->id : auth()->id() }}"
      data-url-atalhos="{{ route('app.consulta.alvos.atalhos') }}"
      data-url-ja-consultados="{{ route('app.consulta.alvos.ja-consultados') }}"
@@ -35,7 +35,33 @@
     </header>
 
     <section class="ca-console" aria-label="Adicionar alvo">
-        <div class="ca-busca-intro"><h1>Quem você vai consultar?</h1></div>
+        <div class="ca-busca-intro"><p class="ca-sobretitulo">Seleção de alvos</p><h1>Quem você vai consultar?</h1><p>Adicione pessoas e empresas ou escolha na sua carteira.</p></div>
+        <div class="ca-entradas">
+            <div class="ca-entradas-cabecalho">
+                <p class="ca-rotulo">Outras formas de consultar</p>
+                <span class="ca-entradas-deslize">Deslize para ver mais <span aria-hidden="true">→</span></span>
+            </div>
+            <div class="ca-entradas-opcoes" role="group" aria-label="Tipo de busca">
+                <button type="button" class="ca-btn" data-entrada="pessoa" aria-pressed="true">Pessoa ou empresa</button>
+                <button type="button" class="ca-btn" data-entrada="imovel" aria-pressed="false">Imóvel · matrícula</button>
+                {{-- Telefone e placa aparecem para TODOS, mas só a conta habilitada usa
+                     (`entradasBloqueadas`, do FonteSensivel): o chip trancado explica o
+                     caminho em vez de sumir. --}}
+                @foreach(['nome' => 'CPF pelo nome', 'telefone' => 'Telefone ou celular', 'placa' => 'Veículo · placa'] as $entradaChave => $entradaRotulo)
+                    @php($entradaTrancada = in_array($entradaChave, $entradasBloqueadas ?? [], true))
+                    <button type="button" class="ca-btn" data-entrada="{{ $entradaChave }}" aria-pressed="false"
+                            @if($entradaTrancada) data-bloqueada="1" aria-disabled="true" aria-describedby="ca-entrada-bloqueio" @endif>
+                        @if($entradaTrancada)
+                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>
+                        @endif
+                        {{ $entradaRotulo }}
+                    </button>
+                @endforeach
+            </div>
+            <p class="ca-aviso ca-entrada-bloqueio" id="ca-entrada-bloqueio" role="status" hidden></p>
+
+        </div>
+
 
         {{-- Abas logo abaixo do título: trocam o painel de baixo, então ficam ACIMA dele. --}}
         <div class="ca-modos" role="tablist" aria-label="Como adicionar">
@@ -54,7 +80,7 @@
                 <label for="ca-campo">CNPJ, CPF ou nome completo</label>
                 <div class="ca-campo-linha">
                     <svg class="ca-busca-icone" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path stroke-linecap="round" d="m16 16 4 4"/></svg>
-                    <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="CPF, CNPJ ou nome" inputmode="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
+                    <input id="ca-campo" autocomplete="off" spellcheck="false" placeholder="Busque na carteira ou adicione um documento" inputmode="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ca-sug">
                     <span class="ca-kbd" aria-hidden="true">Enter</span>
                 </div>
             </div>
@@ -90,42 +116,20 @@
             <div class="ca-contagem" id="ca-contagem" aria-live="polite"></div>
         </div>
 
-        {{-- Limite da relação, discreto sob o campo; o JS atualiza a cada seleção. --}}
-        <p class="ca-limite" id="ca-limite" title="Máximo de {{ $limiteRelacao }} alvos por consulta">0 de {{ $limiteRelacao }} selecionados</p>
-
-        <div class="ca-entradas">
-            <div class="ca-entradas-cabecalho">
-                <p class="ca-rotulo">Outras formas de consultar</p>
-                <span class="ca-entradas-deslize">Deslize para ver mais <span aria-hidden="true">→</span></span>
-            </div>
-            <div class="ca-entradas-opcoes" role="group" aria-label="Tipo de busca">
-                <button type="button" class="ca-btn" data-entrada="pessoa" aria-pressed="true">Pessoa ou empresa</button>
-                <button type="button" class="ca-btn" data-entrada="imovel" aria-pressed="false">Imóvel · matrícula</button>
-                {{-- Telefone e placa aparecem para TODOS, mas só a conta habilitada usa
-                     (`entradasBloqueadas`, do FonteSensivel): o chip trancado explica o
-                     caminho em vez de sumir. --}}
-                @foreach(['nome' => 'CPF pelo nome', 'telefone' => 'Telefone ou celular', 'placa' => 'Veículo · placa'] as $entradaChave => $entradaRotulo)
-                    @php($entradaTrancada = in_array($entradaChave, $entradasBloqueadas ?? [], true))
-                    <button type="button" class="ca-btn" data-entrada="{{ $entradaChave }}" aria-pressed="false"
-                            @if($entradaTrancada) data-bloqueada="1" aria-disabled="true" aria-describedby="ca-entrada-bloqueio" @endif>
-                        @if($entradaTrancada)
-                            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" d="M8 11V8a4 4 0 118 0v3"/></svg>
-                        @endif
-                        {{ $entradaRotulo }}
-                    </button>
-                @endforeach
-            </div>
-            <p class="ca-aviso ca-entrada-bloqueio" id="ca-entrada-bloqueio" role="status" hidden></p>
-
+        <div class="ca-busca-apoio">
+            <p class="ca-sub">Cadastro sem custo. A busca por nome confirma o preço antes de consultar.</p>
+            <p class="ca-limite" id="ca-limite" title="Máximo de {{ $limiteRelacao }} alvos por consulta">0 de {{ $limiteRelacao }} selecionados</p>
         </div>
+
 
     </section>
 
-    <div class="ca-ajuda"><x-planos.regras-consultas :compacto="true" /></div>
+    <div class="ca-ajuda">@include('autenticado.consulta.partials._plano-consulta-alvo')</div>
 
     <div class="ca-layout">
         <div class="ca-col">
             <section class="ca-carteira" aria-label="Carteira">
+                <h2 class="ca-carteira-titulo">Sua carteira</h2>
                 <div class="ca-cart-bar">
                     <div class="ca-seg" id="ca-seg" role="group" aria-label="Parte da carteira">
                         <button type="button" aria-pressed="false" data-seg="atencao" title="Certidão vencendo em 15 dias, certidão positiva ou cliente nunca consultado">Pedem atenção<span class="ca-seg-c" data-seg-c="atencao"></span></button>
@@ -175,10 +179,11 @@
         </aside>
     </div>
 
-    <div class="ca-barra-mob" id="ca-barra-mob">
+    <div class="ca-barra-mob" id="ca-barra-mob" hidden>
         <button type="button" class="ca-mob-info" id="ca-mob-ver" aria-controls="ca-relacao" aria-expanded="false">
             <b id="ca-mob-qtd">Nenhum alvo</b>
             <span id="ca-mob-det">Adicione pelo campo ou pela carteira</span>
+            <span class="ca-mob-ver-lista">Ver selecionados</span>
         </button>
         <button type="button" class="ca-mob-btn" id="ca-mob-continuar" disabled>Escolher fontes</button>
     </div>

@@ -7,6 +7,12 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Redesign Alvos/Fontes — opção 5 (17/10/2026)
+
+- [x] Implementado **Catálogo por categorias**, com campo principal da etapa 1 maior e destacado. Decisão, imagens, arquivos, invariantes e critérios de aceite no [plano de implementação](fluxo-por-alvo.md#plano-de-implementação--opção-5-catálogo-por-categorias-17102026).
+
+Log: 17/10/2026 — Alvos/Fontes implementados conforme opção 5: carteira em cartões, campo ampliado, categorias responsivas e planos salvos em aba própria. 72 testes principais aprovados e Chromium em 1440/1024/390/320 px, claro/escuro, com Blade/shell reais e dados sintéticos; limitações e quatro falhas nas suítes ampliadas registradas no [plano](fluxo-por-alvo.md#implementação-e-verificação--17102026). Sem execução paga.
+
 ## Inclusão e classificação no catálogo — 17/10/2026
 
 - [x] Cada card identifica **Ordinária** ou **Extraordinária** segundo `EscadaPlanos::ordinaria()`. O rótulo não depende do preço zero, da disponibilidade operacional ou do plano da conta.

@@ -106,7 +106,9 @@
                 aba.setAttribute('aria-pressed', ativa ? 'true' : 'false');
             });
             container.querySelectorAll('[data-modo-painel]').forEach(function (painel) {
-                painel.style.display = painel.dataset.modoPainel === modoSelecao ? '' : 'none';
+                var visivel = painel.dataset.modoPainel === modoSelecao
+                    || (painel.dataset.modoPainel === 'conjuntos' && modoSelecao !== 'catalogo');
+                painel.style.display = visivel ? '' : 'none';
             });
         }
 
@@ -150,6 +152,7 @@
             var escolhido = grupo ? grupo.value : '';
             container.querySelectorAll('#catalogo-categorias .cat-chip').forEach(function (chip) {
                 var ativo = (chip.dataset.grupo || '') === escolhido;
+                chip.setAttribute('aria-pressed', String(ativo));
                 chip.style.backgroundColor = ativo ? COR_CHIP_ATIVO_FUNDO : 'var(--ui-surface)';
                 chip.style.color = ativo ? COR_CHIP_ATIVO_TEXTO : 'var(--ui-text-soft)';
                 chip.style.borderColor = ativo ? COR_CHIP_ATIVO_BORDA : 'var(--ui-border)';
@@ -655,6 +658,7 @@
                     if (!grupo) return;
                     var valor = chip.dataset.grupo || '';
                     grupo.value = grupo.value === valor ? '' : valor;
+                    if (container.dataset.fluxoAlvos === '1') { modoSelecao = 'catalogo'; pintarModo(); }
                     filtrarDoZero();
                 });
             });
