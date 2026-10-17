@@ -397,3 +397,29 @@ it('TRF1 ainda sem configuração habilitada não exige sinal nem cria falsa rec
     Http::assertNothingSent();
     Notification::assertNothingSent();
 });
+
+/** Corpo entregue por inteiro com a conexão presa aberta: a leitura seguinte estoura o read_timeout. */
+function canarioCorpoSemFimDeConexao(string $corpo): \GuzzleHttp\Promise\PromiseInterface
+{
+    $fonte = \GuzzleHttp\Psr7\Utils::streamFor($corpo);
+    $stream = \GuzzleHttp\Psr7\FnStream::decorate($fonte, [
+        'eof' => fn () => false,
+        'isSeekable' => fn () => false,
+        'read' => fn ($n) => $fonte->eof() ? throw new \RuntimeException('Unable to read from stream') : $fonte->read($n),
+    ]);
+
+    return \GuzzleHttp\Promise\Create::promiseFor(new \GuzzleHttp\Psr7\Response(200, [], $stream));
+}
+
+it('TRF1 que entrega a página e prende a conexão aberta segue VIVO, nunca INDEFINIDO', function () {
+    // Medido em 2026-10-16: 48 KB com </html> em 0,2 s e a conexão aberta até o read_timeout.
+    $html = file_get_contents(base_path('tests/Fixtures/Trf1Pje/formulario.html'));
+    Http::fake(fn () => canarioCorpoSemFimDeConexao($html));
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_trf1_1g'])['estado'])->toBe('VIVO');
+});
+
+it('conexão cortada antes do contrato completo é rede, não contrato alterado nem VIVO', function () {
+    $html = file_get_contents(base_path('tests/Fixtures/Trf1Pje/formulario.html'));
+    Http::fake(fn () => canarioCorpoSemFimDeConexao(substr($html, 0, 200)));
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_trf1_1g'])['estado'])->toBe('ERRO_REDE');
+});

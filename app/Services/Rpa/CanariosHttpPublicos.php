@@ -166,7 +166,15 @@ class CanariosHttpPublicos
                 if (microtime(true) > $fim) {
                     return ['estado' => 'ERRO_REDE', 'http' => $resposta->status()];
                 }
-                $trecho = $stream->read(min(16384, 262145 - strlen($corpo)));
+                try {
+                    $trecho = $stream->read(min(16384, 262145 - strlen($corpo)));
+                } catch (\RuntimeException) {
+                    // Origem que entrega a página e prende a conexão aberta (TRF1, 2026-10-16): o que
+                    // chegou só aprova se provar o contrato inteiro; corte antes disso é rede.
+                    $lido = self::interpretar($spec, $resposta->status(), $corpo);
+
+                    return $lido['estado'] === 'VIVO' ? $lido : ['estado' => 'ERRO_REDE', 'http' => $resposta->status()];
+                }
                 if ($trecho === '') {
                     break;
                 }
