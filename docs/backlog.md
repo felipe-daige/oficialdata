@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-17 — Inteiro teor próprio revisado com Astra, recuperação por UUID e testes API/sistema; publicar piloto sem fallback e acompanhar a emissão única do Felipe pela API, sem smoke pago paralelo. [Estado](provedores/onr/README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+
 - [x] 2026-10-17 — Matrículas: opção 2 em cartões expansíveis, filtros/paginação e “Informar nova matrícula” destacado no topo; seleção, abertura gratuita, dados incompletos e cotação validados no Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
 
 - [x] 2026-10-17 — Certidões: vencimento e prazo na mesma linha; WhatsApp/e-mail sem preços ou custos, com dados/resultados/datas preservados; 44 testes e Chromium desktop/celular claro/escuro aprovados. [Registro](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#dados-e-datas-sem-preços--17102026).

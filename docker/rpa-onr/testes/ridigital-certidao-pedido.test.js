@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 
-import { executarAtoCertidao } from '../src/onr/ridigital/certidao-ato.js';
+import { executarAtoCertidao, matriculaCertidao } from '../src/onr/ridigital/certidao-ato.js';
 import { diaDeHoje, protocolosDoDia } from '../src/onr/ridigital/certidao-dia.js';
-import { UFS_CERTIDAO, creditosDaTela, lerConfirmacaoCertidao, validarConfirmacaoCertidao } from '../src/onr/ridigital/certidao-formulario.js';
+import { UFS_CERTIDAO, URL_ASSISTENTE, creditosDaTela, lerConfirmacaoCertidao, validarConfirmacaoCertidao, protocolarFormularioCertidao, enviarPassoPagoCertidao } from '../src/onr/ridigital/certidao-formulario.js';
 
 const alvo = { uf: 'MS', municipio: 'Dourados', cartorio: '1', matricula: '19097', finalidade: '2',
   chave_idempotencia: '00000000-0000-4000-8000-000000000085', emolumento: 57.57 };
@@ -54,6 +55,60 @@ test('confirmação que não bate com o alvo para antes do ato', () => {
     assert.throws(() => validarConfirmacaoCertidao(lerConfirmacaoCertidao(html), alvo), /LAYOUT_DESCONHECIDO/);
   }
   assert.throws(() => lerConfirmacaoCertidao('<p>outra tela</p>'), /LAYOUT_DESCONHECIDO/);
+});
+
+test('o segundo POST exige confirmação ainda com mesmo imóvel e valor', async () => {
+  for (const html of [confirmacao({ total: 'R$ 60,00' }), confirmacao({ itens: [['01º - OUTRA CIDADE - MS', 'Matrícula - Inteiro Teor', 'Nº de Matrícula/CNM: 19097', 'R$ 57,57']] }),
+    confirmacao({ itens: [['01º - DOURADOS - MS', 'Matrícula - Inteiro Teor', 'Nº de Matrícula/CNM: 19097', 'R$ 60,00']], total: 'R$ 60,00' })]) {
+    const enviados = []; const evidencias = [];
+    const page = { evaluate: async (fn, args) => { enviados.push(args.etapa); return { html, campos: {}, url: URL_ASSISTENTE }; } };
+    await assert.rejects(() => protocolarFormularioCertidao(page, alvo,
+      { url: URL_ASSISTENTE, campos: {}, cartorio: '01º - DOURADOS', emolumento: 57.57 },
+      { chave: alvo.chave_idempotencia, salvarEvidencia: async e => evidencias.push(e) }), /LAYOUT_DESCONHECIDO/);
+    assert.deepEqual(enviados, ['credito']); assert.deepEqual(evidencias, ['credito']);
+  }
+});
+
+test('protocolo no primeiro POST encerra; persistência antecede evidência e nenhum segundo POST', async () => {
+  const ordem = [];
+  const page = { evaluate: async (fn, args) => { ordem.push(args.etapa); return { html: 'P26101312345D', protocolo: 'P26101312345D' }; } };
+  await assert.rejects(() => protocolarFormularioCertidao(page, alvo, { url: URL_ASSISTENTE, campos: {} },
+    { chave: alvo.chave_idempotencia, registrarProtocolo: async () => ordem.push('persistir'), salvarEvidencia: async () => { ordem.push('evidencia'); throw new Error('disco cheio'); } }), /disco cheio/);
+  assert.deepEqual(ordem, ['credito', 'persistir', 'evidencia']);
+});
+
+test('postback pago só aceita botão medido e não repete a escolha do saldo no submit', async () => {
+  for (const tipo of ['submit', 'button']) {
+    const posts = [];
+    const botao = { hasAttribute: () => false, getAttribute: a => ({ name: 'Confirmacao:btnConcluirPedido', type: tipo,
+      onclick: "__doPostBack('Confirmacao$btnConcluirPedido','')", value: 'Concluir Pedido' }[a] ?? null) };
+    const form = { getAttribute: () => './Formulario.aspx', querySelectorAll: () => [] };
+    const doc = { querySelector: () => form, querySelectorAll: () => [botao] };
+    const fn = runInNewContext(`(${enviarPassoPagoCertidao.toString()})`, { URL, URLSearchParams, AbortSignal,
+      DOMParser: class { parseFromString() { return doc; } }, fetch: async (url, opts) => {
+        posts.push(new URLSearchParams(opts.body));
+        return { ok: true, url, text: async () => 'P26101312345D' };
+      } });
+    const r = await fn({ etapa: 'concluir', finalidade: '2', tela: { url: URL_ASSISTENTE, html: '',
+      campos: { __EVENTTARGET: 'Confirmacao$btnSaldoCreditos', __EVENTARGUMENT: 'antigo' } } });
+    assert.equal(r.protocolo, 'P26101312345D'); assert.equal(posts.length, 1);
+    assert.equal(posts[0].get('__EVENTTARGET'), tipo === 'submit' ? '' : 'Confirmacao$btnConcluirPedido');
+    assert.equal(posts[0].get('__EVENTARGUMENT'), '');
+    assert.equal(posts[0].get('Confirmacao:ddlTipoFinalidade'), '2');
+  }
+});
+
+test('botão desconhecido/desabilitado nunca envia segundo ato; resposta HTTP ruim não confirma', async () => {
+  for (const caso of ['desabilitado', 'desconhecido', 'http']) {
+    let posts = 0;
+    const botao = { hasAttribute: () => caso === 'desabilitado', getAttribute: a => ({ name: 'Confirmacao:btnConcluirPedido', type: 'button',
+      onclick: caso === 'desconhecido' ? "__doPostBack('OutraAcao','')" : "__doPostBack('Confirmacao$btnConcluirPedido','')" }[a] ?? null) };
+    const doc = { querySelector: () => ({ getAttribute: () => './Formulario.aspx', querySelectorAll: () => [] }), querySelectorAll: () => [botao] };
+    const fn = runInNewContext(`(${enviarPassoPagoCertidao.toString()})`, { URL, URLSearchParams, AbortSignal,
+      DOMParser: class { parseFromString() { return doc; } }, fetch: async url => { posts += 1; return { ok: false, url, text: async () => 'P26101312345D' }; } });
+    await assert.rejects(() => fn({ etapa: 'concluir', finalidade: '2', tela: { url: URL_ASSISTENTE, html: '', campos: {} } }));
+    assert.equal(posts, caso === 'http' ? 1 : 0);
+  }
 });
 
 const listagem = JSON.parse(readFileSync(new URL('./fixtures/ridigital-certidao-listagem.json', import.meta.url), 'utf8'));
@@ -119,7 +174,7 @@ test('protocolo: reserva antes do clique, gravado antes do saldo, repetição n�
 });
 
 test('falha antes da reserva é NAO_ENVIADO, sem intenção gravada', async () => {
-  for (const quebra of ['preparar', 'protocolosDoDia']) {
+  for (const quebra of ['preparar']) {
     const d = fake();
     d[quebra] = async () => { throw new Error('SESSAO_EXPIRADA'); };
     const r = await executarAtoCertidao(alvo, d);
@@ -129,9 +184,8 @@ test('falha antes da reserva é NAO_ENVIADO, sem intenção gravada', async () =
   }
 });
 
-test('pedido do dia na serventia, cotação, teto, saldo e crédito recusam antes da intenção', async () => {
+test('cotação, teto, saldo e crédito recusam antes da intenção', async () => {
   const casos = [
-    [(d) => { d.protocolosDoDia = async () => ['P26101300001D']; }, 'JA_EXISTE_NA_ORIGEM'],
     [(d) => { d.preparar = async () => ({ ...await fake().preparar(), emolumento: 60 }); }, 'COTACAO_DIVERGENTE'],
     [(d) => { d.teto = 50; }, 'TETO_EXCEDIDO'],
     [(d) => { d.preparar = async () => ({ ...await fake().preparar(), saldo: 38.01 }); }, 'SEM_SALDO'],
@@ -147,13 +201,43 @@ test('pedido do dia na serventia, cotação, teto, saldo e crédito recusam ante
   }
 });
 
-test('erro depois do clique: intenção fica, a listagem acha UM protocolo novo e ele é adotado', async () => {
+test('erro depois do clique: candidato único CNS/dia não prova o imóvel e nunca é adotado', async () => {
   const d = fake();
   d.protocolar = async () => { throw new Error('timeout depois do débito'); };
   d.reconciliar = async () => ['P26101399999D'];
   const r = await executarAtoCertidao(alvo, d);
-  assert.equal(r.estado, 'PROTOCOLADO');
-  assert.equal(r.protocolo, 'P26101399999D');
+  assert.equal(r.estado, 'AMBIGUO');
+  assert.equal(r.protocolo, undefined);
+});
+
+test('CNM16 preserva CNS com zero e recusa serventia diferente antes do ato', async () => {
+  assert.equal(matriculaCertidao('062661.2.0000019-09'), '0626612000001909');
+  const cnm = '0626612000001909';
+  assert.equal(cnm.length, 16);
+  assert.equal((await executarAtoCertidao({ ...alvo, matricula: cnm }, fake())).estado, 'PROTOCOLADO');
+  assert.equal((await executarAtoCertidao({ ...alvo, matricula: '9999992000001909' }, fake())).estado, 'PEDIDO_INVALIDO');
+});
+
+test('mudança do dia durante o preparo recusa antes do ato', async () => {
+  const d = fake();
+  d.diaAtual = () => '20261014';
+  assert.equal((await executarAtoCertidao(alvo, d)).estado, 'NAO_ENVIADO');
+  assert.equal(d.cliques, 0);
+});
+
+test('protocolo persistido antes de falhar a evidência é recuperado da própria intenção', async () => {
+  const d = fake();
+  d.protocolar = async (a, p, k, registrar) => { await registrar('P26101312345D'); throw new Error('disco de evidências cheio'); };
+  assert.equal((await executarAtoCertidao(alvo, d)).protocolo, 'P26101312345D');
+  d.permitir = false;
+  assert.equal((await executarAtoCertidao(alvo, d)).estado, 'JA_EXISTE');
+});
+
+test('linha parcialmente lida e número registral inválido nunca provam ausência', () => {
+  const tabelas = structuredClone(listagem);
+  const grade = tabelas.find(t => t.id === 'Grid');
+  grade.linhas.push({ celulas: [{ texto: 'P26101312345D' }, { texto: '?' }] });
+  assert.throws(() => protocolosDoDia({ tabelas, pagina: 1, paginas: 1 }, { cns: '062661', dia: '20261013' }), /parcialmente/);
 });
 
 test('sem prova única depois do clique: AMBIGUO, e repetir nunca clica de novo', async () => {

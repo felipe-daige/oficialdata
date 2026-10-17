@@ -10,10 +10,8 @@ namespace App\Services\Api;
  * É a lenta e a cara das duas: ~4 h ÚTEIS contra minutos, e emolumento ~3,3× maior (R$ 76,98
  * medidos em Taquaritinga 1º RI, contra R$ 23,08 da visualização).
  *
- * 🔴 **Não existe rota de reconciliação para a certidão.** `matric/lista` não cobre `certid/*`
- * (medido duas vezes, 2026-08-12 e 2026-08-21), e o `certid/download` exige o `numero_pedido`.
- * Perder o protocolo é perder o documento E o emolumento. É por isso que a idempotência aqui é
- * mais que higiene de API.
+ * O caminho próprio preserva a intenção antes do ato e reconcilia pelo mesmo identificador;
+ * ausência de resposta ou de protocolo nunca autoriza outro pedido pago.
  *
  * Contrato: `docs/provedores/infosimples/registradores-certid.md`.
  * Fonte: {@see \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte}.
@@ -75,12 +73,21 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
     {
         return array_merge($this->parametrosDoImovel(), [
             [
+                'nome' => 'imovel_finalidade',
+                'tipo' => 'integer',
+                'obrigatorio' => false,
+                'descricao' => 'Declaração ao cartório: 1 = avaliação de crédito ou solvência; '
+                    .'2 = investigação jurídica sobre o imóvel (padrão); '
+                    .'3 = o solicitante é titular de direito real sobre o imóvel.',
+                'exemplo' => 2,
+            ],
+            [
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
                 'obrigatorio' => true,
                 'descricao' => '🔴 Cabeçalho HTTP, obrigatório e mais crítico aqui do que em qualquer outra '
-                    .'API nossa: o emolumento é o maior da plataforma e a certidão NÃO tem rota de '
-                    .'reconciliação. Janela de '.(int) config('api.idempotencia.janela_horas', 24).' h.',
+                    .'API nossa: cada novo pedido pode gastar emolumento. Reutilize a mesma chave '
+                    .'ao reenviar a mesma compra. Janela de '.(int) config('api.idempotencia.janela_horas', 24).' h.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ]);
@@ -91,7 +98,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
         return [
             ['caminho' => 'status_consulta', 'tipo' => 'string', 'descricao' => '`EM_EMISSAO` enquanto o cartório processa, `SUCESSO` quando o PDF chega, `INDISPONIVEL` quando o pedido foi aceito sem protocolo (caso em que o valor volta integralmente).'],
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Emitida` no documento entregue. É o estado do DOCUMENTO, não um veredito sobre o imóvel — inteiro teor não é certidão negativa.', 'nulo' => true],
-            ['caminho' => 'identificadores.numero_pedido', 'tipo' => 'string', 'descricao' => '🔴 Protocolo no cartório. GUARDE ESTE NÚMERO: sem ele não há como baixar a certidão, e não existe lista que o recupere. Perder o protocolo é perder o documento e o emolumento.', 'nulo' => true],
+            ['caminho' => 'identificadores.numero_pedido', 'tipo' => 'string', 'descricao' => 'Protocolo no cartório. Acompanhe o protocolo da nossa API por GET; não repita o pedido para obter o documento.', 'nulo' => true],
             ['caminho' => 'previsao_entrega_em', 'tipo' => 'string (ISO 8601)', 'descricao' => 'Quando o documento deve estar pronto, já calculado em horas ÚTEIS do expediente do cartório.', 'nulo' => true],
             ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA. Aponta para o nosso arquivo, autentica com o mesmo Bearer e NÃO expira. A URL da origem morre em 7 dias.', 'nulo' => true],
             ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código do validador de assinatura do serviço de registro de imóveis, impresso na camada de texto do PDF. É por ele que um terceiro confere a autenticidade.', 'nulo' => true],
@@ -161,18 +168,15 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 ],
             ],
             [
-                'titulo' => 'Sem rota de reconciliação: o protocolo é insubstituível',
+                'titulo' => 'Pedido incerto é acompanhado sem repetir a emissão',
                 'nivel' => 'critico',
                 'paragrafos' => [
-                    'A visualização de matrícula tem uma lista de pedidos na origem que nos permite '
-                        .'descobrir, depois de um timeout, se o ato foi protocolado. A certidão NÃO tem. '
-                        .'Medimos duas vezes: a lista de pedidos do portal não enxerga o módulo de certidões, '
-                        .'e o download exige o número do pedido.',
-                    'Consequência prática: se o protocolo se perder, o documento e o emolumento se perdem '
-                        .'com ele — só um login humano no portal recupera. Por isso guardamos o protocolo '
-                        .'antes de qualquer coisa, e por isso a chave de idempotência é obrigatória.',
-                    'Guarde `identificadores.numero_pedido` do seu lado também, assim que ele aparecer. É '
-                        .'barato, e é a única cópia que não depende de nós.',
+                    'A intenção da compra é gravada antes do envio ao cartório. Se a resposta se perder, '
+                        .'o sistema confere o mesmo ato e recupera o protocolo quando houver prova.',
+                    'Enquanto o ato estiver incerto, ele não será repetido. Ausência de protocolo '
+                        .'não significa ausência de cobrança; a operação poderá exigir conferência humana.',
+                    'Guarde o protocolo da nossa API e acompanhe por GET. Ao reenviar a mesma compra, '
+                        .'preserve a chave de idempotência e os dados originais.',
                 ],
             ],
         ], $this->notasDoRiDigital(), [

@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 
 import { CODIGO, FalhaRpa } from '../../erros.js';
 import { redigir } from './redigir.js';
+import { matriculaCertidao } from './certidao-ato.js';
 
 /**
  * Pedido da certidão de inteiro teor no assistente do RI Digital (F4). Medido em 2026-10-13 até a
@@ -24,7 +25,7 @@ export const UFS_CERTIDAO = Object.freeze({
 });
 
 const normal = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
-const digitos = (s) => String(s ?? '').replace(/\D/g, '').replace(/^0+/, '');
+const digitos = matriculaCertidao;
 const reais = (s) => {
   const m = String(s ?? '').match(/^\s*R\$\s*(\d{1,3}(?:\.\d{3})*|\d+),(\d{2})\s*$/);
   return m ? Number(`${m[1].replace(/\./g, '')}.${m[2]}`) : NaN;
@@ -72,11 +73,12 @@ export function validarConfirmacaoCertidao(tela, alvo, { cartorioEscolhido = nul
   const [item] = tela.itens;
   const cartorio = item.cartorio.match(/^\s*(\d+)\s*[º°]?\s*-\s*(.+?)\s*-\s*([A-Z]{2})\s*$/);
   if (!cartorio || Number(cartorio[1]) !== Number(alvo.cartorio) || cartorio[3] !== normal(alvo.uf)
-    || (cartorioEscolhido !== null && !normal(item.cartorio).startsWith(normal(cartorioEscolhido)))) {
+    || normal(cartorio[2]) !== normal(alvo.municipio)
+    || (cartorioEscolhido !== null && normal(item.cartorio) !== `${normal(cartorioEscolhido)} - ${normal(alvo.uf)}`)) {
     throw layout('cartório divergente na confirmação');
   }
   if (normal(item.tipo) !== 'MATRICULA - INTEIRO TEOR') throw layout('tipo de certidão divergente');
-  const matricula = item.pedido.match(/Matr[ií]cula\s*\/\s*CNM\s*:\s*([\d.]+)/i)?.[1];
+  const matricula = item.pedido.match(/Matr[ií]cula\s*\/\s*CNM\s*:\s*([\d.\-/]+)/i)?.[1];
   if (!matricula || digitos(matricula) !== digitos(alvo.matricula)) throw layout('matrícula divergente');
   const valor = reais(item.valor);
   const total = reais(tela.total);
@@ -186,18 +188,22 @@ export async function prepararFormularioCertidao(page, alvo) {
   }
   if (!/^\d{6}$/.test(r.cns)) throw layout('CNS da serventia ilegível');
   const valores = validarConfirmacaoCertidao(lerConfirmacaoCertidao(r.html), alvo, { cartorioEscolhido: r.cartorio });
-  return { ...valores, cns: r.cns, url: r.url, tela: { url: r.url, campos: r.campos, cartorio: r.cartorio } };
+  if (digitos(alvo.matricula).length === 16 && !digitos(alvo.matricula).startsWith(r.cns)) throw layout('CNS divergente do CNM');
+  return { ...valores, cns: r.cns, url: r.url, tela: { url: r.url, campos: r.campos, cartorio: r.cartorio, emolumento: valores.emolumento } };
 }
 
 /**
  * Roda na página: o PAR pago — escolher "Saldo de Créditos" e concluir. Não medido de propósito
  * (exigiria gastar): quem chama já gravou a intenção. Devolve as duas respostas cruas para o disco.
  */
-async function concluir({ tela, finalidade }) {
+export async function enviarPassoPagoCertidao({ tela, finalidade, etapa }) {
   const post = async (u, p) => {
     const r = await fetch(u, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: p, signal: AbortSignal.timeout(60000) });
     const html = await r.text();
+    if (!r.ok || new URL(r.url).origin !== 'https://ridigital.org.br' || /\/(Acesso|LoginGeral)\.aspx/i.test(r.url)) {
+      throw new Error('Resposta do ato sem confirmação autenticada');
+    }
     return { url: r.url, html, doc: new DOMParser().parseFromString(html, 'text/html') };
   };
   const campos = (form) => {
@@ -220,31 +226,32 @@ async function concluir({ tela, finalidade }) {
     const unicos = [...new Set(html.match(/\bP\d{11}D\b/g) ?? [])];
     return unicos.length === 1 ? unicos[0] : null;
   };
-  const p1 = new URLSearchParams(tela.campos);
-  p1.set('Confirmacao:ddlTipoFinalidade', finalidade);
-  p1.set('__EVENTTARGET', 'Confirmacao$btnSaldoCreditos');
-  p1.set('__EVENTARGUMENT', '');
-  const r1 = await post(tela.url, p1);
-  const respostas = [{ etapa: 'credito', url: r1.url, html: r1.html }];
-  const botao = [...r1.doc.querySelectorAll('[name]')].find((e) => e.getAttribute('name') === 'Confirmacao:btnConcluirPedido');
-  const form = r1.doc.querySelector('form');
-  if (!botao || botao.hasAttribute('disabled') || !form) return { respostas, protocolo: protocolo(r1.html) };
-  const p2 = campos(form);
-  p2.set('Confirmacao:ddlTipoFinalidade', finalidade);
-  const alvoPostback = (botao.getAttribute('onclick') ?? '').match(/__doPostBack\('([^']+)'\s*,\s*'([^']*)'\)/);
-  if ((botao.getAttribute('type') ?? '').toLowerCase() === 'submit') {
-    p2.set('Confirmacao:btnConcluirPedido', botao.getAttribute('value') ?? '');
-  } else if (alvoPostback) {
-    p2.set('__EVENTTARGET', alvoPostback[1]);
-    p2.set('__EVENTARGUMENT', alvoPostback[2]);
+  const p = new URLSearchParams(tela.campos);
+  p.set('Confirmacao:ddlTipoFinalidade', finalidade);
+  let acao = tela.url;
+  if (etapa === 'credito') {
+    p.set('__EVENTTARGET', 'Confirmacao$btnSaldoCreditos');
+    p.set('__EVENTARGUMENT', '');
   } else {
-    return { respostas, protocolo: protocolo(r1.html) };
+    const doc = new DOMParser().parseFromString(tela.html, 'text/html');
+    const botao = [...doc.querySelectorAll('[name]')].find(e => e.getAttribute('name') === 'Confirmacao:btnConcluirPedido');
+    const form = doc.querySelector('form');
+    if (!botao || botao.hasAttribute('disabled') || !form) throw new Error('Concluir ausente ou desabilitado');
+    const alvoPostback = (botao.getAttribute('onclick') ?? '').match(/__doPostBack\('([^']+)'\s*,\s*'([^']*)'\)/);
+    if ((botao.getAttribute('type') ?? '').toLowerCase() === 'submit') {
+      p.set('Confirmacao:btnConcluirPedido', botao.getAttribute('value') ?? '');
+      p.set('__EVENTTARGET', '');
+      p.set('__EVENTARGUMENT', '');
+    } else if (alvoPostback && alvoPostback[1] === 'Confirmacao$btnConcluirPedido' && alvoPostback[2] === '') {
+      p.set('__EVENTTARGET', alvoPostback[1]);
+      p.set('__EVENTARGUMENT', '');
+    } else throw new Error('Ação de concluir desconhecida');
+    acao = new URL(form.getAttribute('action') || tela.url, tela.url).href;
   }
-  const acao = new URL(form.getAttribute('action') || r1.url, r1.url).href;
-  if (!acao.startsWith('https://ridigital.org.br/CertidaoDigital/')) return { respostas, protocolo: protocolo(r1.html) };
-  const r2 = await post(acao, p2);
-  respostas.push({ etapa: 'concluir', url: r2.url, html: r2.html });
-  return { respostas, protocolo: protocolo(r2.html) ?? protocolo(r1.html) };
+  if (!acao.startsWith('https://ridigital.org.br/CertidaoDigital/')) throw new Error('Ação fora do assistente');
+  const r = await post(acao, p);
+  const form = r.doc.querySelector('form');
+  return { url: r.url, html: r.html, protocolo: protocolo(r.html), campos: form ? Object.fromEntries(campos(form)) : {} };
 }
 
 /** Créditos do cabeçalho de uma tela do assistente (o saldo depois do ato), ou `null`. */
@@ -254,13 +261,26 @@ export const creditosDaTela = (html) => {
 };
 
 /** ATO PAGO: só depois da intenção durável. Nunca repetir; resposta crua vai redigida para o disco. */
-export async function protocolarFormularioCertidao(page, alvo, tela, { chave }) {
+export async function protocolarFormularioCertidao(page, alvo, tela, { chave, registrarProtocolo = async () => {},
+  salvarEvidencia = async (etapa, html) => {
+    await mkdir(`/dados/${PASTA}`, { recursive: true });
+    await writeFile(`/dados/${PASTA}/${chave}-${etapa}.html`, redigir(html), { mode: 0o600 });
+  } }) {
   if (tela?.url !== URL_ASSISTENTE) throw layout('URL da confirmação divergente');
-  const r = await page.evaluate(concluir, { tela: { url: tela.url, campos: tela.campos }, finalidade: String(alvo.finalidade) });
-  await mkdir(`/dados/${PASTA}`, { recursive: true });
-  for (const resposta of r.respostas) {
-    await writeFile(`/dados/${PASTA}/${chave}-${resposta.etapa}.html`, redigir(resposta.html));
+  const etapas = [];
+  let atual = tela;
+  for (const etapa of ['credito', 'concluir']) {
+    const r = await page.evaluate(enviarPassoPagoCertidao, { tela: atual, finalidade: String(alvo.finalidade), etapa });
+    etapas.push(etapa);
+    // O protocolo vale mais que o diagnóstico: não o perder se o arquivo de evidência falhar.
+    if (r.protocolo) await registrarProtocolo(r.protocolo);
+    await salvarEvidencia(etapa, r.html);
+    if (r.protocolo) return { protocolo: r.protocolo, saldo_depois: creditosDaTela(r.html), etapas };
+    if (etapa === 'credito') {
+      const confirmacao = validarConfirmacaoCertidao(lerConfirmacaoCertidao(r.html), alvo, { cartorioEscolhido: tela.cartorio });
+      if (Math.round(confirmacao.emolumento * 100) !== Math.round(tela.emolumento * 100)) throw layout('total mudou depois da escolha de créditos');
+      atual = r;
+    }
   }
-  const ultima = r.respostas.at(-1)?.html ?? '';
-  return { protocolo: r.protocolo, saldo_depois: creditosDaTela(ultima), etapas: r.respostas.map((x) => x.etapa) };
+  return { protocolo: null, etapas };
 }

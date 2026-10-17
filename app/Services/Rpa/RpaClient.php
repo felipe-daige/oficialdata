@@ -40,6 +40,7 @@ class RpaClient
         '/onr/certidao/preparar',
         '/onr/certidao/pedido',
         '/onr/certidao/do-dia',
+        '/onr/certidao/estado',
         '/onr/vm/listagem',
         '/onr/vm/documento',
         '/onr/vm/preparar',
@@ -101,6 +102,7 @@ class RpaClient
         '/onr/certidao/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO', 'NAO_ENVIADO',
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CREDITO_INDISPONIVEL',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'],
+        '/onr/certidao/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'JA_EXISTE'],
     ];
 
     public function configurado(): bool
@@ -256,6 +258,12 @@ class RpaClient
         }
 
         return $this->chamar('post', '/onr/certidao/pedido', $pedido, 300);
+    }
+
+    /** Intenção durável do MESMO ato, por chave; não abre navegador nem faz pedido. */
+    public function riCertidaoEstado(string $chave): array
+    {
+        return $this->chamar('post', '/onr/certidao/estado', ['chave_idempotencia' => $chave], 30);
     }
 
     /**

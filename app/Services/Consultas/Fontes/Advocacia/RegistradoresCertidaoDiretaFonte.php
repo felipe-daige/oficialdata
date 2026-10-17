@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\Storage;
  * O `CaminhoDiretoResolver` usa `pronta()` para escolher quem CONFERE e `protocoloPronto()` +
  * `aplicavelPara()` para quem PROTOCOLA. Liberada, esta fonte confere todo pedido de certidão —
  * inclusive os protocolados pela revenda (mesma conta PJ) — e escolhe o anexo pela prova. O pedido
- * próprio exige ainda `consultas.registradores.direta.protocolo.certidao` e respeita o limite vigiado
- * (`...certidao.limite_pedidos`): cheio, a emissão fica na revenda antes de qualquer ato.
+ * próprio exige ainda `consultas.registradores.direta.protocolo.certidao`; o serviço aplica o limite
+ * vigiado atomicamente. Limite cheio ou falha própria nunca compram fallback na revenda.
  * docs/provedores/onr/robos-matricula-certidao.md · docs/provedores/onr/pedido-proprio-certidao-plano.md
  *
  * Estende a vendida para herdar mapeamento, prazo do cartório, expediente, validador e a trava
@@ -53,22 +53,10 @@ class RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implem
         return $this->pronta() && (bool) config('consultas.registradores.direta.protocolo.certidao', false);
     }
 
-    /**
-     * Limite vigiado, PEGAJOSO por escopo: a compra que já tem intenção própria continua aqui mesmo com
-     * o limite cheio — trocar de caminho no meio arriscaria dois atos pelo mesmo imóvel. Compra nova com
-     * o limite cheio vai para a revenda ANTES de qualquer ato.
-     */
+    /** O limite pertence ao serviço de pedido, sob trava; nunca seleciona a revenda. */
     public function aplicavelPara(array $alvo): bool
     {
-        if (! parent::aplicavelPara($alvo)) {
-            return false;
-        }
-        if (CertidaoOnrPedidoService::intencaoDe($this->escopo($alvo)) !== null) {
-            return true;
-        }
-
-        return CertidaoOnrPedidoService::pedidosProprios()
-            < max(0, (int) config('consultas.registradores.direta.certidao.limite_pedidos', 1));
+        return parent::aplicavelPara($alvo);
     }
 
     public function slug(): string
@@ -110,13 +98,14 @@ class RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implem
         }
         $protocolo = $pedido->correlacao['numero_pedido'] ?? null;
         if ($protocolo === null) {
-            $candidatos = app(ReconciliacaoCertidaoOnr::class)->candidatos($pedido);
-            // Zero candidatos logo depois do ato não prova ausência: o portal pode demorar a listar.
-            if (! is_array($candidatos) || count($candidatos) !== 1) {
+            $estado = app(ReconciliacaoCertidaoOnr::class)->estadoConfirmado($pedido);
+            if ($estado === null) {
                 return ['respondeu' => false, 'correlacao' => []];
             }
-            $protocolo = $candidatos[0];
-            app(CertidaoOnrPedidoService::class)->confirmar($pedido, $protocolo, null);
+            $protocolo = $estado['protocolo'];
+            $service = app(CertidaoOnrPedidoService::class);
+            $service->registrarEvidencia($pedido, $estado);
+            $service->confirmar($pedido, $protocolo, $estado['emolumento_debitado'] ?? null);
         }
 
         return ['respondeu' => true, 'correlacao' => ['numero_pedido' => $protocolo, '_pedido_certidao_id' => $pedido->id]];
@@ -203,7 +192,8 @@ class RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implem
         $bytes = (string) Storage::disk('local')->get($arquivo);
         $sha256 = $data['sha256'] ?? null;
         if (! str_starts_with($bytes, '%PDF-')
-            || ($sha256 !== null && (! is_string($sha256) || ! hash_equals(hash('sha256', $bytes), $sha256)))) {
+            || ! is_string($sha256) || ! preg_match('/^[a-f0-9]{64}$/D', $sha256)
+            || ! hash_equals(hash('sha256', $bytes), $sha256)) {
             Log::warning('Certidão própria: integridade do PDF inválida', ['protocolo' => $protocolo]);
 
             return ['pronta' => false, 'bloco' => []];

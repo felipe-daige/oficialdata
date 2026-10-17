@@ -795,6 +795,7 @@ it('certidão própria rejeita documento fora do pedido ou com integridade invá
     'travessia' => ['rpa/ridigital/certidao/P26100250427D/../KeyCertid2.pdf', '%PDF-1.4', null],
     'html' => ['rpa/ridigital/certidao/P26100250427D/KeyCertid2.pdf', '<html>login</html>', null],
     'hash divergente' => ['rpa/ridigital/certidao/P26100250427D/KeyCertid2.pdf', '%PDF-1.4', str_repeat('0', 64)],
+    'hash ausente' => ['rpa/ridigital/certidao/P26100250427D/KeyCertid2.pdf', '%PDF-1.4', null],
 ]);
 
 it('certidão própria aceita PDF íntegro e deixa a prova final para o motor', function () {

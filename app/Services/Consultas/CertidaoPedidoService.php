@@ -369,9 +369,10 @@ class CertidaoPedidoService
         // `fontes_publicas_liberadas` devolve a conferência à revenda, sem deploy.
         $vendida = $fonte;
         $fonte = app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($fonte);
-        if (isset($pedido->correlacao['vm_escopo'])) {
+        if (isset($pedido->correlacao['vm_escopo']) || isset($pedido->correlacao['certidao_escopo'])) {
             // Intenção própria não muda de provider por gate transitório: nunca comprar fallback.
-            $propria = $this->registry->get('registradores_matricula_direta');
+            $propria = $this->registry->get(isset($pedido->correlacao['certidao_escopo'])
+                ? 'registradores_certidao_direta' : 'registradores_matricula_direta');
             if (! $propria instanceof FonteDuasEtapas) {
                 $pedido->update(['proxima_verificacao_em' => now()->addMinutes(5)]);
 

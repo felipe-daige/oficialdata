@@ -43,9 +43,14 @@ afterEach(fn () => app(RegistroCustoProvedor::class)->esquecerContexto());
  * O nó inteiro num fake só: o 1º stub registrado ganha sempre (`Http::fake` empilha), então preparo,
  * ato e listagem do dia são decididos aqui, de uma vez.
  */
-function fakeCertidaoNo(string $estado = 'PROTOCOLADO', array $preparo = [], array $doDia = []): void
+function fakeCertidaoNo(string $estado = 'PROTOCOLADO', array $preparo = [], array $doDia = [], array $persistido = []): void
 {
-    Http::fake(function ($r) use ($estado, $preparo, $doDia) {
+    Http::fake(function ($r) use ($estado, $preparo, $doDia, $persistido) {
+        if (str_ends_with($r->url(), '/onr/certidao/estado')) {
+            return Http::response($persistido + ['estado' => 'AMBIGUO', 'chave_idempotencia' => $r['chave_idempotencia'],
+                'alvo' => ['uf' => 'MS', 'municipio' => 'DOURADOS', 'cartorio' => 1, 'matricula' => '19097'],
+                'cns' => '062661', 'finalidade' => '2', 'emolumento_cotado' => 57.57, 'emolumento_debitado' => 57.57]);
+        }
         if (str_ends_with($r->url(), '/onr/certidao/do-dia')) {
             return Http::response(['estado' => 'SUCESSO', 'protocolos' => $doDia]);
         }
@@ -124,13 +129,14 @@ it('ato ambíguo nunca é repetido e agenda o acompanhamento gratuito', function
     Notification::assertSentTimes(PedidoProprioCertidaoAdmin::class, 2);
 });
 
-it('acompanhamento adota o protocolo único e sem dono da listagem do dia, e ativa a conferência', function () {
-    fakeCertidaoNo('AMBIGUO', [], ['P26101300001D', 'P26101399999D']);
+it('acompanhamento recupera só o protocolo da mesma intenção durável e ativa a conferência', function () {
+    fakeCertidaoNo('AMBIGUO', [], [], ['estado' => 'PROTOCOLADO', 'protocolo' => 'P26101399999D']);
     app(CertidaoOnrPedidoService::class)->pedir($this->alvo);
     $pedido = CertidaoPedido::sole();
     CertidaoPedido::create(['user_id' => $this->user, 'alvo_tipo' => 'participante', 'participante_id' => $this->participante,
         'alvo_documento' => '19131243000197', 'tipo' => 'registradores_certidao', 'slug_obter' => 'ri/certidao/conferir',
         'estado' => CertidaoPedido::SOLICITADA, 'correlacao' => ['numero_pedido' => 'P26101300001D'], 'solicitado_em' => now()]);
+    $this->travel(2)->minutes();
     (new AcompanharCertidaoOnrJob($pedido->id))->handle(app(CertidaoOnrPedidoService::class), app(App\Services\Consultas\Cartorio\ReconciliacaoCertidaoOnr::class));
     $pedido->refresh();
     expect($pedido->correlacao['numero_pedido'])->toBe('P26101399999D')
@@ -138,14 +144,20 @@ it('acompanhamento adota o protocolo único e sem dono da listagem do dia, e ati
         ->and((float) ProvedorCusto::where('provedor', 'ridigital')->sole()->custo_reais)->toBe(57.57);
 });
 
-it('acompanhamento com dois candidatos sem dono não adota ninguém e reagenda', function () {
+it('listagem do mesmo dia não identifica imóvel e a reconciliação fica persistida para o sweep', function () {
     fakeCertidaoNo('AMBIGUO', [], ['P26101399998D', 'P26101399999D']);
     app(CertidaoOnrPedidoService::class)->pedir($this->alvo);
     $pedido = CertidaoPedido::sole();
     Queue::fake();
+    $this->travel(2)->minutes();
     (new AcompanharCertidaoOnrJob($pedido->id))->handle(app(CertidaoOnrPedidoService::class), app(App\Services\Consultas\Cartorio\ReconciliacaoCertidaoOnr::class));
     expect($pedido->refresh()->correlacao['numero_pedido'] ?? null)->toBeNull();
-    Queue::assertPushed(AcompanharCertidaoOnrJob::class, fn ($job) => $job->tentativa === 1);
+    expect($pedido->correlacao['certidao_reconciliacoes'])->toBe(1)
+        ->and($pedido->correlacao['certidao_reconciliar_em'])->not->toBeNull();
+    Http::assertNotSent(fn ($r) => str_ends_with($r->url(), '/onr/certidao/do-dia'));
+    $this->travel(2)->minutes();
+    $this->artisan('certidoes:verificar-pedidos')->assertSuccessful();
+    Queue::assertPushed(AcompanharCertidaoOnrJob::class);
 });
 
 it('motor adota a intenção existente sem criar pedido nem custo de novo', function () {
@@ -186,4 +198,65 @@ it('limite vigiado conta pedidos próprios e não tira do caminho próprio quem 
     expect(CertidaoOnrPedidoService::pedidosProprios())->toBe(1)
         ->and(CertidaoOnrPedidoService::intencaoDe($escopo))->not->toBeNull()
         ->and(CertidaoOnrPedidoService::intencaoDe(CertidaoOnrPedidoService::escopoDe(['matricula' => '1'] + $alvoDoMotor, $this->lote)))->toBeNull();
+});
+
+it('replay de pedido existente continua legível depois de fechar o gate, sem outro ato', function () {
+    fakeCertidaoNo();
+    $service = app(CertidaoOnrPedidoService::class);
+    $service->pedir($this->alvo);
+    config(['consultas.registradores.direta.protocolo.certidao' => false]);
+    expect($service->pedir($this->alvo)->status)->toBe('sucesso');
+    Http::assertSentCount(2);
+    expect(ProvedorCusto::count())->toBe(1);
+});
+
+it('limite cheio recusa antes do preparo sem criar intenção nem comprar fallback', function () {
+    config(['consultas.registradores.direta.certidao.limite_pedidos' => 0]);
+    expect(app(CertidaoOnrPedidoService::class)->pedir($this->alvo)->status)->toBe('fatal');
+    expect(CertidaoPedido::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('cutover de inteiro teor mantém emissão e conferência próprias mesmo sem liberação transitória', function () {
+    config(['advocacia.fontes_publicas_liberadas' => [], 'rpa.token' => '', 'rpa.onr.base_url' => '']);
+    $fonte = app(FonteRegistry::class)->get('registradores_certidao');
+    $resolver = app(App\Services\Consultas\CaminhoDiretoResolver::class);
+    expect($resolver->efetiva($fonte, [])->provider())->toBe('rpa_ridigital_certidao')
+        ->and($resolver->conferenteDaEtapa2($fonte)->provider())->toBe('rpa_ridigital_certidao');
+    Http::assertNothingSent();
+});
+
+it('reconciliação não adota protocolo com chave, imóvel, finalidade, cotação ou CNS diferentes', function (array $persistido) {
+    fakeCertidaoNo('AMBIGUO', [], [], $persistido + ['estado' => 'PROTOCOLADO', 'protocolo' => 'P26101399999D']);
+    app(CertidaoOnrPedidoService::class)->pedir($this->alvo);
+    $pedido = CertidaoPedido::sole();
+    $this->travel(2)->minutes();
+    (new AcompanharCertidaoOnrJob($pedido->id))->handle(app(CertidaoOnrPedidoService::class), app(App\Services\Consultas\Cartorio\ReconciliacaoCertidaoOnr::class));
+    expect($pedido->refresh()->correlacao['numero_pedido'] ?? null)->toBeNull()
+        ->and(ProvedorCusto::count())->toBe(0);
+})->with([
+    'chave' => [['chave_idempotencia' => '00000000-0000-4000-8000-000000000000']],
+    'imóvel' => [['alvo' => ['uf' => 'MS', 'municipio' => 'DOURADOS', 'cartorio' => 1, 'matricula' => '19098']]],
+    'finalidade' => [['finalidade' => '4']],
+    'cotação' => [['emolumento_cotado' => 1.00]],
+    'CNS' => [['cns' => '123456']],
+]);
+
+it('protocolo de certidão já pertencente a outro pedido nunca é apropriado', function () {
+    fakeCertidaoNo();
+    $service = app(CertidaoOnrPedidoService::class);
+    $service->pedir($this->alvo);
+    $outro = CertidaoPedido::sole()->replicate();
+    $outro->correlacao = ['certidao_escopo' => 'outro', 'chave_idempotencia' => (string) Illuminate\Support\Str::uuid()];
+    $outro->save();
+    expect(fn () => $service->confirmar($outro, 'P26101312345D', 57.57))->toThrow(LogicException::class);
+    expect($outro->refresh()->correlacao['numero_pedido'] ?? null)->toBeNull()
+        ->and(ProvedorCusto::count())->toBe(1);
+});
+
+it('CNM com dezesseis dígitos e zero inicial chega intacto ao robô', function () {
+    $this->alvo['matricula'] = '0626610000019097';
+    fakeCertidaoNo();
+    expect(app(CertidaoOnrPedidoService::class)->pedir($this->alvo)->status)->toBe('sucesso');
+    Http::assertSent(fn ($r) => str_ends_with($r->url(), '/onr/certidao/pedido') && $r['matricula'] === '0626610000019097');
 });

@@ -52,6 +52,7 @@ import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { medirPedidoCertidao, validarPassos as validarPassosMedicao } from './onr/ridigital/certidao-medir.js';
 import { prepararFormularioCertidao } from './onr/ridigital/certidao-formulario.js';
 import { pedirCertidao, pedidoCertidaoPermitido } from './onr/ridigital/certidao-pedido.js';
+import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
 import { restaurarSessao } from './onr/ridigital/sessao.js';
@@ -327,6 +328,7 @@ const rotas = {
   // Pedido próprio da CERTIDÃO (F4, docs/provedores/onr/pedido-proprio-certidao-plano.md). Preparo:
   // anda o assistente até a confirmação — R$ 0, nada que gaste é enviado — e devolve valor, saldo,
   // CNS e se os créditos cobrem. Leitura: pode ser abandonada.
+  'POST /onr/certidao/estado': async (corpo) => estadoCertidao(String(corpo.chave_idempotencia ?? '')),
   'POST /onr/certidao/preparar': async (corpo, req) => emFila(contaOnr(), 'ri-certidao-preparar', () =>
     seNaoAbandonada(req, 'ri-certidao-preparar', () => comPagina(async (page) => {
       await restaurarSessao(page);

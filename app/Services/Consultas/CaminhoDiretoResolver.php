@@ -181,6 +181,10 @@ class CaminhoDiretoResolver
             // Cutover explícito: configuração/saúde/alvo não devolvem a emissão à revenda paga.
             return $this->direta($fonte) ?? throw new \LogicException('Caminho próprio de matrícula ausente no registry.');
         }
+        if ($fonte->chave() === 'registradores_certidao'
+            && config('consultas.registradores.direta.protocolo.certidao', false)) {
+            return $this->direta($fonte) ?? throw new \LogicException('Caminho próprio de inteiro teor ausente no registry.');
+        }
 
         if ($fonte instanceof CndMunicipalFonte && $this->municipal->aplicavelPara($alvo)) {
             return $this->municipal;
@@ -345,6 +349,10 @@ class CaminhoDiretoResolver
         if ($fonte->chave() === 'registradores_matricula'
             && config('consultas.registradores.direta.protocolo.matricula', false)) {
             return $direta ?? throw new \LogicException('Conferente próprio de matrícula ausente no registry.');
+        }
+        if ($fonte->chave() === 'registradores_certidao'
+            && config('consultas.registradores.direta.protocolo.certidao', false)) {
+            return $direta ?? throw new \LogicException('Conferente próprio de inteiro teor ausente no registry.');
         }
 
         return $direta !== null && $direta->pronta() ? $direta : $fonte;

@@ -1,11 +1,48 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-10-17
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, certidao, plano, f4]
 ---
 
 # Pedido próprio da certidão de inteiro teor (F4) — plano
+
+## Contrato vigente da retomada — 17/10/2026
+
+As etapas abaixo preservam o plano de 13/10. A revisão com Astra em 17/10 substitui estas decisões:
+
+- **Sem fallback:** ligado o cutover, emissão e conferência ficam próprias. Limite cheio recusa
+  antes do ato; não usa a revenda. Limite transacional global, padrão 1; `-1` remove o teto do
+  piloto. Intenção confirmada/ambígua conta; `recusado_sem_ato` não conta.
+- **Recuperação forte:** `POST /onr/certidao/estado {chave_idempotencia}` lê o disco sem browser,
+  login ou ato pago. `AUSENTE`/`AMBIGUO` nunca provam ausência de débito. `PROTOCOLADO` só é adotado
+  com mesma chave, imóvel (incluindo CNM16), finalidade, CNS e cotação, e sem outro dono local.
+  `/do-dia` é apenas diagnóstico; CNS/dia não identificam matrícula, mesmo com candidato único.
+- **Ato:** intenção antes do envio; protocolo de cada resposta gravado antes de HTML ou segundo
+  POST. Entre escolha do crédito e conclusão, reconferir imóvel, tipo e valor. A reserva exata
+  do imóvel não caduca; liberação para recompra exige revisão humana. Não há limite CNS/dia.
+- **Persistência:** `certidao_reconciliar_em` e contador em `correlacao` alimentam o sweep
+  `certidoes:verificar-pedidos`, inclusive sem protocolo. Claim no banco impede conferências
+  duplicadas; contabilidade/registro interrompidos são retomados sem outro pedido pago.
+- **Financeiro:** débito não medido é previsão `provedor_custos.status=estimado` e
+  `certidao_financeiro_revisar=true`, com evidência da cotação. Não declarar débito comprovado.
+  Ledger append-only; conciliação posterior é humana, sem impedir entrega do PDF já pago.
+- **Prova:** PDF do mesmo protocolo, SHA-256 obrigatório e código do validador conferido pelo
+  motor. Recibo não entrega. Intenção própria mantém conferente mesmo após desligar gates.
+- **Dois canais:** formulário autenticado e API atravessam o mesmo `ProcessarConsultaJob`,
+  `CertidaoOnrPedidoService` e nó. API conserva restrição de administrador neste piloto.
+
+Felipe determinou que ele fará **uma única emissão pela API**, depois da preparação. Não emitir
+pedido de validação paralelo nem comprar captcha/consulta para descobrir matrícula. A referência
+pública 96442 (1º RI Jaraguá do Sul/SC) e as cotações gratuitas ficam no README/ledger.
+O ciclo automatizado simulado não homologa o segundo clique real, disponibilidade universal,
+prazo de cada cartório ou emissão 24/7.
+
+Runbook vigente: testar os dois canais no banco exclusivo `oficialdata_test_inteiro_teor`;
+publicar somente imagem ONR de código commitado, com nó/fila ociosos; ligar portões do robô e
+Laravel com limite 1; recachear app/workers/scheduler e reciclar workers; provar preparo e estado
+por leitura gratuita. Felipe envia POST uma vez e acompanha GET do mesmo protocolo. Para parar,
+fechar os dois portões; intenções e protocolos existentes continuam legíveis e acompanhados.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

@@ -183,6 +183,11 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
 
     public function pronta(): bool
     {
+        if ($this->chave() === 'registradores_certidao'
+            && config('consultas.registradores.direta.protocolo.certidao', false)) {
+            return \App\Services\Consultas\CaminhoDiretoResolver::certidaoDiretaDe($this->chave())?->pronta() ?? false;
+        }
+
         return parent::pronta() && $this->temCredencialRegistradores() && $this->validadaParaPublico();
     }
 
@@ -762,7 +767,7 @@ class RegistradoresCertidaoFonte extends FonteDadosInfoSimples implements FonteB
 
     private function pedidoVigente(array $alvo): ?\App\Models\CartorioDocumentoPedido
     {
-        return app(RegistroPedidosCartorio::class)->vigente($this->chave(), [
+        return app(RegistroPedidosCartorio::class)->vigente('registradores_certidao', [
             'matricula' => $this->matriculaDe($alvo),
             'cartorio' => $this->cartorioDe($alvo),
             'municipio' => trim((string) ($alvo['imovel_municipio'] ?? '')),

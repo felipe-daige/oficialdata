@@ -2,8 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Jobs\AcompanharCertidaoOnrJob;
 use App\Jobs\VerificarCertidaoPedidoJob;
 use App\Models\CertidaoPedido;
+use App\Services\Consultas\Cartorio\CertidaoOnrPedidoService;
 use Illuminate\Console\Command;
 
 /**
@@ -24,6 +26,17 @@ class VerificarCertidaoPedidos extends Command
 
         foreach ($pedidos as $pedido) {
             VerificarCertidaoPedidoJob::dispatch($pedido->id);
+        }
+
+        // A intenção sem protocolo ainda não entra em ABERTOS. A agenda persistida recupera
+        // jobs perdidos e contabilidade interrompida, sem repetir o ato pago.
+        $intencoes = CertidaoPedido::where('tipo', CertidaoOnrPedidoService::TIPO)
+            ->whereNotNull('correlacao->certidao_escopo')
+            ->whereNotNull('correlacao->certidao_reconciliar_em')
+            ->where('correlacao->certidao_reconciliar_em', '<=', now()->toIso8601String())
+            ->limit(200)->get();
+        foreach ($intencoes as $intencao) {
+            AcompanharCertidaoOnrJob::dispatch($intencao->id);
         }
 
         $this->info("Pedidos de certidão reenfileirados: {$pedidos->count()}");

@@ -1,11 +1,43 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Inteiro teor próprio — retomada com Astra em 17/10/2026
+
+- [x] Pedido, acompanhamento e entrega usam o mesmo motor no sistema e na API; testes pelos
+  dois endpoints HTTP validam débito único, replay idempotente, protocolo, emissão e PDF arquivado.
+- [x] Cutover fixa o caminho próprio: limite do piloto cheio, falta de configuração ou falha
+  não chamam a InfoSimples. Catálogo deixa de exigir o token da revenda no caminho próprio.
+- [x] Intenção durável por UUID antes do ato; protocolo salvo antes de qualquer evidência ou
+  segundo POST. Reconciliação usa `/onr/certidao/estado`, conferindo UUID, imóvel, finalidade,
+  CNS e cotação. CNS + dia na listagem **não** provam a identidade do imóvel.
+- [x] Agenda persistida e sweep recuperam intenção/job perdido e escrituração interrompida;
+  protocolo não pode pertencer a outro pedido. Recusa provada antes do ato não consome o piloto.
+- [x] CNM de 16 dígitos preserva zeros; segundo POST reconfere item/tipo/valor. Conferência exige
+  PDF, SHA-256 e prova do validador; recibo continua retido. `/do-dia` limpa filtros e pagina
+  integralmente, mas serve apenas a diagnóstico, sem adotar protocolo pelo CNS/dia.
+- [ ] Publicar e ativar o piloto de um pedido; conferir gates, sessão e preparo gratuito.
+- [ ] Felipe fará **a única emissão real pela API**. Acompanhar esse mesmo pedido até o PDF;
+  não executar smoke pago paralelo. API permanece somente para administrador durante o piloto.
+
+Limites explícitos: reserva do imóvel no nó não caduca automaticamente; recompra exige
+reconciliação e liberação humana. Custo sem débito medido entra como `estimado`, com evidência
+de cotação e `certidao_financeiro_revisar`; isso não comprova débito e não segura a entrega.
+Ledger é append-only; divergência/estimativa exige conciliação financeira humana.
+
+Cotação é gratuita na tabela pública: comparação do snapshot de 3.369 municípios e recotação
+em andamento, sem emissão. Referência de menor valor confirmado: 1º RI Jaraguá do Sul/SC,
+R$ 34,65; matrícula 96442 publicada no [portal oficial da Caixa](https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnOrigem=index&hdnimovel=8787709370206).
+Número publicado não prova vigência do registro nem entrega pelo robô.
+
+Log 17/10/2026 — Revisão Astra e correções do ciclo próprio; validação real será pelo pedido
+único do Felipe. [Contrato e operação](pedido-proprio-certidao-plano.md) · [Provas](smokes.md).
+
 
 ## Mapa por localização — integração nova mapeada, sem gasto
 
@@ -208,7 +240,7 @@ distingue certidão de recibo. A emissão própria fica fora deste corte.
 - [x] Prova gratuita no #85: recibo recusado, certidão com validador e sha256 original.
 - [x] Conferência própria ativa: gate/cache/resolver confirmados em app, scheduler e três workers.
 
-O `CaminhoDiretoResolver` mantém a emissão do inteiro teor na InfoSimples e usa
+Até a retomada de 17/10/2026, o `CaminhoDiretoResolver` mantinha a emissão do inteiro teor na InfoSimples e usava
 `registradores_certidao_direta` somente como conferente. A liberação explícita decide o caminho;
 falta de sessão/token/base vira retry próprio, sem retorno automático à conferência paga.
 `protocoloPronto()` permanece false. Falhas técnicas respeitam os limites do motor existente.
@@ -242,7 +274,7 @@ têm a mesma proteção.
 - [x] Inteiro teor F1: conferência própria (lista → detalhe → anexo por chave opaca, certidão escolhida pela prova) homologada no #85 sem gasto e ativa desde 10/10/2026 (`32d07550`); trava anti-recibo commitada em `186c3de0`.
 - [ ] Inteiro teor: acompanhar o 1º pedido real pela conferência própria (nenhum até 13/10/2026).
 - [x] Inteiro teor F4 construída e publicada DESLIGADA (13/10/2026): assistente de pedido medido a R$ 0, robô `onr-w` (`/onr/certidao/preparar`, `/pedido`, `/do-dia`), Laravel (`CertidaoOnrPedidoService`, limite vigiado, aviso à equipe, reconciliação por CNS + dia). Ver [plano da F4](pedido-proprio-certidao-plano.md).
-- [ ] Inteiro teor F4: ligar em modo vigiado e acompanhar o 1º pedido real (pré-requisito: créditos ONR acima do emolumento — R$ 38,01 em 13/10/2026). Runbook no plano da F4.
+- [ ] Inteiro teor F4: ativar piloto revisado em 17/10 e acompanhar o pedido único emitido pelo Felipe pela API; estado atual no início deste README. Saldo histórico de 13/10 não prova caixa atual.
 - [ ] Depois da F4 provada: F2b (varredura de órfãos) e F5 (desligar a InfoSimples).
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.

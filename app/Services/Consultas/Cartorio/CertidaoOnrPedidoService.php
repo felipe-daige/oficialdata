@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
 /**
  * Pedido próprio da certidão de inteiro teor (F4), no molde da matrícula (`MatriculaOnrPedidoService`):
  * intenção em `certidao_pedidos` antes do HTTP, cotação conferida no preparo gratuito, protocolo gravado
- * antes de qualquer efeito, ato ambíguo nunca repetido — só a listagem decide. Cada tentativa avisa a
+ * antes de qualquer efeito, ato ambíguo nunca repetido — confere a mesma intenção durável. Cada tentativa avisa a
  * equipe (modo vigiado). Plano: docs/provedores/onr/pedido-proprio-certidao-plano.md
  */
 class CertidaoOnrPedidoService
@@ -51,10 +51,12 @@ class CertidaoOnrPedidoService
             (string) ($params['finalidade'] ?? '')]));
     }
 
-    /** Pedidos de certidão que já entraram pelo caminho próprio, em qualquer desfecho — o que o limite vigiado conta. */
+    /** Intenções próprias com ato confirmado ou ainda possível; recusa comprovada não gasta piloto. */
     public static function pedidosProprios(): int
     {
-        return CertidaoPedido::where('tipo', self::TIPO)->whereNotNull('correlacao->certidao_escopo')->count();
+        return CertidaoPedido::where('tipo', self::TIPO)->whereNotNull('correlacao->certidao_escopo')
+            ->where(fn ($q) => $q->whereNull('correlacao->certidao_fase')
+                ->orWhere('correlacao->certidao_fase', '!=', 'recusado_sem_ato'))->count();
     }
 
     public static function intencaoDe(?string $escopo): ?CertidaoPedido
@@ -64,29 +66,39 @@ class CertidaoOnrPedidoService
 
     public function pedir(array $params): RespostaProvider
     {
-        if (! config('consultas.registradores.direta.protocolo.certidao', false)) {
-            return $this->resposta('fatal', 'Pedido próprio de certidão ainda não liberado.');
-        }
         $lote = app(RegistroCustoProvedor::class)->loteAtual();
         if (! User::find($params['user_id'] ?? null) || $lote === null
             || ! in_array($params['referencia_tipo'] ?? '', ['participante', 'cliente'], true)
             || (int) ($params['referencia_id'] ?? 0) <= 0
             || ! in_array((string) ($params['finalidade'] ?? ''), ['1', '2', '3', '4', '5'], true)
-            || ltrim((string) preg_replace('/\D/', '', (string) ($params['matricula'] ?? '')), '0') === ''
+            || ! preg_match('/^(?:\d{1,7}|\d{16})$/D', (string) preg_replace('/\D/', '', (string) ($params['matricula'] ?? '')))
+            || (int) preg_replace('/\D/', '', (string) ($params['matricula'] ?? '')) === 0
             || (int) ($params['cartorio'] ?? 0) <= 0 || trim((string) ($params['municipio'] ?? '')) === ''
             || ! preg_match('/^[A-Za-z]{2}$/D', (string) ($params['uf'] ?? ''))) {
             return $this->resposta('fatal', 'O pedido não chegou com usuário, lote, alvo, imóvel e finalidade válidos. Nenhum ato foi enviado.');
+        }
+        $escopo = self::escopoDe($params, $lote);
+        if ($existente = self::intencaoDe($escopo)) {
+            // A compra existente continua legível mesmo com gate fechado ou caixa já consumido.
+            return $this->doPedido($existente);
+        }
+        if (! config('consultas.registradores.direta.protocolo.certidao', false)) {
+            return $this->resposta('fatal', 'Pedido próprio de certidão ainda não liberado.');
         }
         $emolumento = (float) ($params['preco']['emolumento'] ?? 0);
         if ($emolumento <= 0 || ($motivo = $this->caixa->motivoSemCaixa($emolumento)) !== null) {
             return $this->resposta('fatal', $motivo ?? 'Cotação do emolumento ausente. Nenhum ato foi enviado.');
         }
-        $escopo = self::escopoDe($params, $lote);
         [$pedido, $novo] = DB::transaction(function () use ($params, $escopo, $lote) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['certidao:onr:limite']);
             DB::select('select pg_advisory_xact_lock(hashtext(?))', ['certidao:'.$escopo]);
             $p = self::intencaoDe($escopo);
             if ($p) {
                 return [$p, false];
+            }
+            $limite = (int) config('consultas.registradores.direta.certidao.limite_pedidos', 1);
+            if ($limite >= 0 && self::pedidosProprios() >= $limite) {
+                return [null, false];
             }
             $contexto = array_intersect_key($params, array_flip(['uf', 'municipio', 'cartorio', 'matricula', 'tipo_certidao',
                 'finalidade', 'preco', 'prazo_minutos']));
@@ -95,17 +107,28 @@ class CertidaoOnrPedidoService
                 $params['referencia_tipo'].'_id' => $params['referencia_id'],
                 'alvo_documento' => Documento::normalizar($params['documento'] ?? '') ?? '',
                 'tipo' => self::TIPO, 'slug_obter' => RpaRiDigitalCertidaoProvider::SLUG_CONFERIR, 'estado' => self::PREPARANDO,
-                'correlacao' => ['certidao_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(), 'certidao_fase' => 'preparacao'],
+                'correlacao' => ['certidao_escopo' => $escopo, 'chave_idempotencia' => (string) Str::uuid(), 'certidao_fase' => 'preparacao',
+                    'certidao_reconciliar_em' => now()->addMinutes(10)->toIso8601String()],
                 'alvo_contexto' => $contexto, 'consulta_lote_id' => $lote, 'solicitado_em' => now(),
+                'proxima_verificacao_em' => now()->addMinutes(10),
             ]);
 
             return [$p, true];
         });
+        if ($pedido === null) {
+            return $this->resposta('fatal', 'A emissão de inteiro teor está temporariamente indisponível. Nenhum pedido foi enviado.');
+        }
         if (! $novo) {
             return $this->doPedido($pedido);
         }
         $imovel = array_intersect_key($params, array_flip(['uf', 'municipio', 'cartorio', 'matricula']));
-        $preparo = $this->rpa->riCertidaoPreparar($imovel);
+        try {
+            $preparo = $this->rpa->riCertidaoPreparar($imovel);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return $this->recusarAntesDoAto($pedido, 'Não foi possível preparar a emissão. Nenhum pedido foi enviado.');
+        }
         if (($preparo['estado'] ?? '') !== 'SUCESSO'
             || ($preparo['pedido_permitido'] ?? false) !== true
             || round((float) ($preparo['emolumento'] ?? 0), 2) !== round($emolumento, 2)
@@ -119,13 +142,20 @@ class CertidaoOnrPedidoService
         $c['certidao_fase'] = 'envio';
         $c['certidao_cns'] = (string) $preparo['cns'];
         $c['certidao_dia'] = now('America/Sao_Paulo')->format('Ymd');
-        $pedido->update(['correlacao' => $c]); // durável ANTES do único HTTP que pode debitar
+        $c['certidao_reconciliar_em'] = now()->addMinutes(2)->toIso8601String();
+        $pedido->update(['correlacao' => $c, 'proxima_verificacao_em' => now()->addMinutes(2)]); // durável ANTES do ato
         $this->avisar($pedido, 'tentativa');
         AcompanharCertidaoOnrJob::dispatch($pedido->id)->delay(now()->addMinutes(2));
-        $r = $this->rpa->riCertidaoPedido($imovel + ['finalidade' => (string) $params['finalidade'],
-            'chave_idempotencia' => $c['chave_idempotencia'], 'emolumento' => $emolumento]);
+        try {
+            $r = $this->rpa->riCertidaoPedido($imovel + ['finalidade' => (string) $params['finalidade'],
+                'chave_idempotencia' => $c['chave_idempotencia'], 'emolumento' => $emolumento]);
+        } catch (\Throwable $e) {
+            report($e);
+            $r = ['estado' => 'AMBIGUO'];
+        }
         if (in_array($r['estado'] ?? '', ['PROTOCOLADO', 'JA_EXISTE'], true)
             && preg_match(self::PROTOCOLO, (string) ($r['protocolo'] ?? ''))) {
+            $this->registrarEvidencia($pedido, $r);
             $this->confirmar($pedido, $r['protocolo'], is_numeric($r['emolumento_debitado'] ?? null) ? (float) $r['emolumento_debitado'] : null);
             $this->avisar($pedido->refresh(), 'protocolado');
 
@@ -136,7 +166,7 @@ class CertidaoOnrPedidoService
         }
         $this->avisar($pedido, 'ambiguo', (string) ($r['estado'] ?? 'sem resposta'));
 
-        // HTTP perdido, estado desconhecido ou ato sem prova: só a listagem decide, nunca outro pedido.
+        // HTTP perdido, estado desconhecido ou ato sem prova: confere a intenção, nunca outro pedido.
         return $this->doPedido($pedido->refresh());
     }
 
@@ -159,7 +189,12 @@ class CertidaoOnrPedidoService
             throw new \LogicException('Protocolo de certidão inválido.');
         }
         DB::transaction(function () use ($pedido, $protocolo) {
+            DB::select('select pg_advisory_xact_lock(hashtext(?))', ['certidao:protocolo:'.$protocolo]);
             $p = CertidaoPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            if (CertidaoPedido::whereKeyNot($p->id)->where('tipo', self::TIPO)
+                ->where('correlacao->numero_pedido', $protocolo)->exists()) {
+                throw new \LogicException('Protocolo de certidão já pertence a outro pedido.');
+            }
             $atual = $p->correlacao['numero_pedido'] ?? null;
             if ($atual && $atual !== $protocolo) {
                 throw new \LogicException('Protocolo gravado não pode ser substituído.');
@@ -168,10 +203,11 @@ class CertidaoOnrPedidoService
         });
         $pedido->refresh(); // protocolo salvo ANTES do ledger ou do registro comercial
         try {
-            // A cotação foi conferida centavo a centavo antes do ato; sem leitura do débito, ela vale.
+            // Protocolo prova o ato, não o valor debitado. Sem medição, registrar previsão explícita
+            // preserva a estimativa do caixa sem transformar a cotação em débito comprovado.
             $emolumento = $emolumentoDebitado ?? (float) ($pedido->alvo_contexto['preco']['emolumento'] ?? 0);
             if ($emolumento > 0) {
-                DB::transaction(function () use ($pedido, $emolumento) {
+                DB::transaction(function () use ($pedido, $emolumento, $emolumentoDebitado) {
                     $p = CertidaoPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
                     if ($p->correlacao['certidao_custo_registrado'] ?? false) {
                         return;
@@ -179,17 +215,48 @@ class CertidaoOnrPedidoService
                     ProvedorCusto::create(['provedor' => 'ridigital',
                         'slug' => 'emolumento/'.self::TIPO.'/'.$p->correlacao['chave_idempotencia'],
                         'fonte_chave' => self::TIPO, 'custo_reais' => $emolumento,
+                        'account_id' => $p->user?->accountOwner()->ownedAccount?->id,
                         'preco_cliente_reais' => $p->alvo_contexto['preco']['total'] ?? null,
-                        'billable' => true, 'code' => 200, 'status' => 'sucesso',
+                        'billable' => true, 'code' => 200, 'status' => $emolumentoDebitado === null ? 'estimado' : 'sucesso',
                         'consulta_lote_id' => $p->consulta_lote_id, 'origem' => 'consulta', 'created_at' => now()]);
-                    $p->update(['correlacao' => array_replace($p->correlacao, ['certidao_custo_registrado' => true])]);
+                    $p->update(['correlacao' => array_replace($p->correlacao, ['certidao_custo_registrado' => true,
+                        'certidao_custo_evidencia' => $emolumentoDebitado === null ? 'cotacao' : 'debito_medido',
+                        'certidao_financeiro_revisar' => $emolumentoDebitado === null])]);
                 });
             }
-            app(RegistroPedidosCartorio::class)->registrar(self::TIPO, (array) $pedido->alvo_contexto,
-                $pedido->user_id, CartorioDocumentoPedido::ORIGEM_PROTOCOLO, $protocolo, $pedido->consulta_lote_id);
+            DB::transaction(function () use ($pedido, $protocolo) {
+                $p = CertidaoPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+                if ($p->correlacao['certidao_registro_confirmado'] ?? false) {
+                    return;
+                }
+                $registro = CartorioDocumentoPedido::where('documento', self::TIPO)
+                    ->where('numero_pedido', $protocolo)->where('consulta_lote_id', $p->consulta_lote_id)->first()
+                    ?? app(RegistroPedidosCartorio::class)->registrar(self::TIPO, (array) $p->alvo_contexto,
+                        $p->user_id, CartorioDocumentoPedido::ORIGEM_PROTOCOLO, $protocolo, $p->consulta_lote_id);
+                if ($registro === null) {
+                    throw new \RuntimeException('Bloqueio do pedido de cartório ainda não foi registrado.');
+                }
+                $p->update(['correlacao' => array_replace($p->correlacao, ['certidao_registro_confirmado' => true])]);
+            });
         } catch (\Throwable $e) {
             Log::error('Certidão ONR: protocolo salvo, contabilidade/registro pendente', ['pedido_id' => $pedido->id, 'erro' => $e->getMessage()]);
         }
+    }
+
+    /** Evidência da mesma intenção; preserva dia real do nó e sinal de débito divergente. */
+    public function registrarEvidencia(CertidaoPedido $pedido, array $estado): void
+    {
+        DB::transaction(function () use ($pedido, $estado) {
+            $p = CertidaoPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            $evidencia = array_intersect_key($estado, array_flip(['dia', 'cns', 'saldo_antes', 'saldo_depois',
+                'emolumento_cotado', 'emolumento_debitado', 'debito_divergente']));
+            $c = array_replace($p->correlacao, ['certidao_evidencia_no' => $evidencia]);
+            if (preg_match('/^\d{8}$/D', (string) ($estado['dia'] ?? ''))) {
+                $c['certidao_dia'] = $estado['dia'];
+            }
+            $p->update(['correlacao' => $c]);
+        });
+        $pedido->refresh();
     }
 
     /** Aviso à equipe a cada passo do modo vigiado. Falha de aviso nunca derruba o pedido. */
@@ -225,13 +292,15 @@ class CertidaoOnrPedidoService
             return $this->resposta('fatal', $p->erro ?? 'O pedido não foi enviado.');
         }
 
-        return $this->resposta('retry', 'A resposta do pedido não foi confirmada. Reconciliação pela listagem; o ato não será repetido.');
+        return $this->resposta('retry', 'A resposta do pedido não foi confirmada. A intenção gravada será conferida; o ato não será repetido.');
     }
 
     private function recusarAntesDoAto(CertidaoPedido $p, string $motivo, ?string $detalhe = null): RespostaProvider
     {
         $p->update(['estado' => CertidaoPedido::FALHOU, 'erro' => $motivo, 'concluido_em' => now(),
-            'correlacao' => array_replace((array) $p->correlacao, ['certidao_fase' => 'recusado_sem_ato'])]);
+            'proxima_verificacao_em' => null,
+            'correlacao' => array_replace((array) $p->correlacao, ['certidao_fase' => 'recusado_sem_ato',
+                'certidao_reconciliar_em' => null])]);
         $this->avisar($p, 'recusado', $detalhe);
 
         return $this->resposta('fatal', $motivo);

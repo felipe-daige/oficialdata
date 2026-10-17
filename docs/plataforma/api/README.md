@@ -7,6 +7,19 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Inteiro teor próprio — piloto preparado em 17/10/2026
+
+- [x] API e formulário autenticado validados até o PDF no mesmo motor com provedores simulados,
+  inclusive replay/débito único, emissão, acompanhamento e download. Sem InfoSimples no cutover.
+- [x] Recuperação pela intenção UUID e agenda durável; protocolo não é adotado por CNS/dia.
+  `imovel_finalidade` documentada e preservada. API permanece somente para administrador.
+- [ ] Publicação/ativação do piloto e emissão **única pelo Felipe**, por decisão dele; não emitir
+  smoke pago paralelo. [Estado, custos e limites](../../provedores/onr/README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+
+Log 17/10/2026 — Revisão Astra e correções do fluxo compartilhado, com banco exclusivo e
+documentação revisada em Chromium desktop/celular claro/escuro. A prova real depende do pedido do Felipe.
+
+
 ## Espaço próprio da API — publicado em 16/10/2026
 
 - [x] 17/10/2026 — Login comum abre a plataforma; entrada direta na API preservada. Troca entre espaços com [transição minimalista suave](area-isolada.md#login-e-transição-minimalista--17102026), claro/escuro e continuação em caso de demora ou sem JavaScript.

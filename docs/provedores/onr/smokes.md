@@ -818,3 +818,40 @@ sem aprovação de piloto/publicação. Parecer local incorporado ao produto: as
 provider/slug separada de objetos `Fonte`, seeder explícito de status, identidade opaca de
 observação sem CPF/CNPJ, deduplicação de páginas, bloqueio antes da rede e contexto de
 métricas limpo/isolado. Nenhuma chamada externa adicional nessa revisão.
+
+## 2026-10-17 — retomada do inteiro teor com Astra, sem emissão paga
+
+Por determinação do Felipe, ele fará a única emissão pela API depois de o caminho estar pronto.
+Nenhum pedido pago, solver, teste de WhatsApp/e-mail ou chamada InfoSimples foi executado nesta revisão.
+
+Revisão Astra/implementação: intenção UUID antes do ato; protocolo de cada resposta persistido
+antes de evidência/segundo POST; segundo POST reconfere imóvel/tipo/valor; CNM16 preservado;
+reconciliação pela mesma intenção, não por CNS/dia; agenda/contador persistidos e sweep recuperando
+intenção/contabilidade; limite transacional sem fallback; custo sem medição explicitamente estimado;
+registro comercial idempotente e PDF/SHA-256/validador obrigatórios. Dois canais usam o mesmo motor.
+
+Validação local: **140 testes PHP / 626 asserções aprovados** (pedido/conferência inteiro teor,
+API e sistema até PDF, regressões da visualização) em `oficialdata_test_inteiro_teor`, com rede simulada.
+Pint nos 13 arquivos da tarefa aprovado. Suíte ampliada: 428 aprovados, um skip e cinco falhas;
+quatro expectativas de preço antigas (CND Federal/CNDT/piloto da Prévia), e uma herança do gate
+operacional de matrícula. Isolando os gates no XML temporário, as 140 regressões relacionadas
+ficaram verdes. Preços comerciais não foram alterados para satisfazer essas expectativas.
+Node: revisão Astra e suítes RI Digital com 190 casos (incluindo os dois testes adicionais do
+postback), sem ato real. A imagem publicada executará novamente os testes no Node da produção.
+
+Prévia da documentação com dados sintéticos em Chromium, 1440/390 px × claro/escuro: parâmetro de
+finalidade, aviso de pedido incerto e aba de resposta conferidos, sem overflow/erro JS. Capturas e
+medidas em `/tmp/onr-inteiro-teor-visual/`. Não autenticou conta de cliente.
+
+Cotação gratuita: snapshot de 3.369 municípios comparado (2.944 valores positivos em 25/09),
+menor por UF recotado na tabela pública; Jaraguá do Sul/SC 1º RI atualizou R$33,82 → **R$34,65**,
+4 horas úteis. Nova varredura gratuita dos municípios em andamento; arquivos temporários
+`/tmp/onr-inteiro-teor-cotacoes-parte-{0,1,2}.jsonl` no app, sem regravar snapshot de produção.
+Matrícula **96442**, **ofício01**, publicada pela Caixa no imóvel8787709370206:
+https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnOrigem=index&hdnimovel=8787709370206
+Isso identifica um alvo público, não prova vigência, emissão ou funcionamento no ONR.
+
+Pendências: publicação/gates/preparo gratuito; depois acompanhar o pedido único do Felipe até o
+PDF. Reserva do imóvel não caduca automaticamente e exige conciliação/liberação humana para recompra.
+Custo estimado no ledger exige conciliação humana posterior. Segundo clique pago e entrega real
+não foram homologados por estes testes. **Custo externo desta revisão: R$0.**

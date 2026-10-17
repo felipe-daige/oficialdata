@@ -9,6 +9,11 @@ tags: [provedor, catalogo, onr]
 
 [Visão geral](README.md) · [Todas as origens](../origens.md)
 
+**Retomada 17/10/2026:** inteiro teor próprio revisado com Astra, testes dos dois canais e
+recuperação por UUID. Cutover do piloto ainda em preparação; API somente administrador. Limite
+cheio/falha própria não usam InfoSimples. A tabela de 07/10 abaixo é histórica, não o gate atual.
+[Estado e limites](README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+
 Fotografia do registry e `CatalogoFontesAvulsas::grupos(PF/PJ)` em **07/10/2026**, sem usuário,
 sem consulta à origem e sem cobrança. “Selecionável” não garante sucesso nem dispensa requisitos
 do alvo, saldo, acordo, depósito ou cotação. `pronta()` sozinha não determina venda.
