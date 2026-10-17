@@ -7,6 +7,15 @@ tags: [api, area-logada, navegacao, especificacao]
 
 # Espaço da API — especificação aprovada e implementação
 
+## Webhook restrito e KPIs compactos — 17/10/2026
+
+- [x] Webhook usa a pílula lateral `pill="Em breve"`/`pill-tom="breve"` de `x-sidebar.item`, na mesma linha do rótulo. Ctrl+K conserva o selo de indisponibilidade.
+- [x] `PortalApiController::webhook()` permite abrir a tela somente quando `AccountContext::actor()->is_admin`; cliente recebe 403, inclusive membro cujo titular seja admin. Isso não habilita despacho, configuração ou entrega de webhook.
+- [x] KPIs da visão geral com padding de 14×16 px, valor de 26 px (25 no celular), margem superior de 6 px e texto de apoio compacto. Em fixture sem cota: altura desktop de 192 para 149 px (~22% menor); em 390 px, de 200 para 168 px. Valores e informações preservados.
+
+Validação: 25 testes/227 asserções do portal, incluindo gate por ator e estrutura do selo; Pint aprovado. Chromium claro/escuro em 1440/768/390/320 px: pílula na mesma linha, KPIs menores e sem overflow, drawer e Ctrl+K. Evidências em `assets-privados/api-webhook-kpis-20261017/`; nenhuma consulta ou entrega externa.
+
+
 ## Encontro entre header e sidebar — 16/10/2026
 
 - [x] Plataforma e API passam a renderizar os mesmos partials `topbar`, `topbar-mobile`, `topbar-acoes`, `topbar-plano-conteudo` e `topbar-troca-espaco`. O header próprio da API e seus estilos de estrutura foram removidos; o portal adapta somente as tintas e seus dois atalhos (documentação/suporte).

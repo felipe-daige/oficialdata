@@ -96,7 +96,7 @@ it('quem foi liberado escolhe o espaço no primeiro login', function () {
 
 it('as páginas do portal usam menu próprio e não autenticam a API com sessão de browser', function () {
     $dono = donoPortalApi();
-    foreach (['/', '/tokens', '/catalogo', '/chamadas', '/webhook', '/saldo', '/suporte', '/catalogo/visualizacao-matricula'] as $path) {
+    foreach (['/', '/tokens', '/catalogo', '/chamadas', '/saldo', '/suporte', '/catalogo/visualizacao-matricula'] as $path) {
         $r = $this->actingAs($dono)->get('https://api.oficialdata.com.br'.$path)->assertOk();
         $r->assertSee('portal-sidebar', false)->assertSee('Trocar para Plataforma')
             ->assertSee('css/api-paleta.css', false)->assertSee('css/layout-canonico.css', false)
@@ -122,6 +122,29 @@ it('as páginas do portal usam menu próprio e não autenticam a API com sessão
         file_put_contents($dir.'/documentacao.html', $docs->getContent());
     }
     $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
+});
+
+it('webhook só abre para ator admin e mantém o selo lateral canônico', function () {
+    $dono = donoPortalApi();
+    $inicio = $this->actingAs($dono)->get('https://api.oficialdata.com.br/')->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$inicio);
+    $xpath = new DOMXPath($dom);
+    $item = $xpath->query('//nav[contains(@class,"sidebar__nav")]//a[contains(@href,"/webhook")]')->item(0);
+    expect($item)->not->toBeNull();
+    expect(trim($xpath->query('./span[contains(@class,"sidebar__item-label")]', $item)->item(0)->textContent))->toBe('Webhook');
+    expect($xpath->query('./span[not(@class)]', $item)->item(0)->textContent)->toBe('Em breve');
+    $this->get('https://api.oficialdata.com.br/webhook')->assertForbidden();
+    $dono->forceFill(['is_admin' => true])->save();
+    $admin = $this->actingAs($dono->fresh())->get('https://api.oficialdata.com.br/webhook')->assertOk()->assertSee('Acompanhe pelo protocolo');
+    if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
+        file_put_contents($dir.'/webhook-admin.html', $admin->getContent());
+    }
+    $membro = User::factory()->create(['terms_version' => config('legal.terms_version'), 'privacy_version' => config('legal.privacy_version')]);
+    AccountMember::create(['account_id' => $dono->ownedAccount->id, 'user_id' => $membro->id,
+        'papel' => AccountMember::PAPEL_LEITURA, 'permissoes' => AccountMember::permissoesPadrao(AccountMember::PAPEL_LEITURA)]);
+    $this->actingAs($membro)->get('https://api.oficialdata.com.br/webhook')->assertForbidden();
+    Http::assertNothingSent();
 });
 
 it('header do portal mostra saldo e cota do dono e avatar do membro', function () {

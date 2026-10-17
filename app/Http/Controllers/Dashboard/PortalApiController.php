@@ -131,6 +131,8 @@ class PortalApiController extends Controller
 
     public function webhook()
     {
+        abort_unless(app(AccountContext::class)->actor()->is_admin, 403);
+
         return $this->pagina('webhook');
     }
 

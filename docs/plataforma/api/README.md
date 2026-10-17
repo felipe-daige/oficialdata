@@ -190,6 +190,8 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
+- 2026-10-17 — [x] [Webhook e KPIs do portal](area-isolada.md#webhook-restrito-e-kpis-compactos--17102026): selo lateral canônico, tela só para ator admin (403 para cliente/membro) e cards de resumo ~22% menores no desktop. 25 testes/227 asserções, Pint e quatro larguras nos dois temas; sem consulta paga nem entrega externa.
+
 - 2026-10-16 — [x] [Header canônico e encaixe com a sidebar](area-isolada.md#encontro-entre-header-e-sidebar--16102026): mesmos partials nos dois espaços, faixa de 64 px com borda alinhada à marca; aviso abaixo, saldo/cota do dono e avatar do ator. 43 testes/288 asserções; desktop/mobile claro/escuro e teclado conferidos, sem chamada paga.
 
 - 2026-10-16 — [x] [Casca compartilhada do portal](area-isolada.md#casca-compartilhada-com-o-portal-api--16102026): header/sidebar canônicos nos dois espaços, menu por rotas da API, ícone SVG de terminal e paleta verde da documentação em CSS único; drawer/rail pelo mesmo `layout.js`, com foco/Escape/breakpoint. 42 testes/251 asserções; Chromium em quatro larguras e dois temas, sem chamada paga.

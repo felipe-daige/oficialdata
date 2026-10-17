@@ -264,6 +264,8 @@ tags: [backlog]
 
 # OficialData — Backlog
 
+- [x] 2026-10-17 — [Portal API: Webhook e KPIs](plataforma/api/area-isolada.md#webhook-restrito-e-kpis-compactos--17102026): selo lateral Em breve, abertura só por ator admin e KPIs compactos; 25 testes/227 asserções e revisão claro/escuro desktop/mobile.
+
 - [x] 2026-10-16 — [Header/sidebar canônicos](plataforma/api/area-isolada.md#encontro-entre-header-e-sidebar--16102026): partials únicos nos dois espaços, borda em 64 px e aviso em faixa abaixo; 43 testes/288 asserções e claro/escuro desktop/mobile conferidos.
 
 - [x] 2026-10-16 — [Portal API: casca e paleta](plataforma/api/area-isolada.md#casca-compartilhada-com-o-portal-api--16102026): header/sidebar compartilhados, medidas canônicas, ícone de terminal e verde da documentação; desktop/mobile claro/escuro e teclado validados.

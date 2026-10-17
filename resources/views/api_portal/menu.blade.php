@@ -24,9 +24,9 @@
             $urlPortal = $externoPortal ? \App\Support\Marca::urlApi('/docs') : \App\Support\Api\PortalApi::url($caminhoPortal);
         @endphp
         @if($lateral ?? false)
-            <x-sidebar.item :href="$urlPortal" :class="$ativoPortal ? 'sidebar__item--active' : ''" :aria-current="$ativoPortal ? 'page' : null" :target="$externoPortal ? '_blank' : null" :rel="$externoPortal ? 'noopener' : null">
+            <x-sidebar.item :pill="$nomePortal === 'Webhook' ? 'Em breve' : null" pill-tom="breve" :href="$urlPortal" :class="$ativoPortal ? 'sidebar__item--active' : ''" :aria-current="$ativoPortal ? 'page' : null" :target="$externoPortal ? '_blank' : null" :rel="$externoPortal ? 'noopener' : null">
                 <x-slot:icon><svg class="sidebar__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconePortal }}"/></svg></x-slot:icon>
-                {{ $nomePortal }}@if($nomePortal === 'Webhook')<small class="portal-em-breve">Em breve</small>@endif
+                {{ $nomePortal }}
             </x-sidebar.item>
         @else
             <a href="{{ $urlPortal }}" @if($ativoPortal) aria-current="page" @endif @if($externoPortal) target="_blank" rel="noopener" @endif><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconePortal }}"/></svg>{{ $nomePortal }}@if($nomePortal === 'Webhook')<small>Em breve</small>@endif</a>
