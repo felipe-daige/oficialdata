@@ -11,7 +11,7 @@ tags: [backlog]
 
 - [x] 2026-10-17 — Matrícula: removida escolha nova/existente; campo único destacado para digitar ou preencher pelos cartões, com filtros, paginação e abertura gratuita; Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
 
-- [ ] 2026-10-17 — Inteiro teor próprio revisado com Astra, recuperação por UUID e testes API/sistema; publicar piloto sem fallback e acompanhar a emissão única do Felipe pela API, sem smoke pago paralelo. [Estado](provedores/onr/README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+- [ ] 2026-10-17 — Inteiro teor próprio revisado com Astra e piloto administrativo de um pedido publicado, sem fallback; preparo gratuito confirmado, falta acompanhar a emissão única do Felipe pela API até o PDF, sem smoke pago paralelo. [Estado](provedores/onr/README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
 
 - [x] 2026-10-17 — Matrículas: opção 2 em cartões expansíveis, filtros/paginação e “Informar nova matrícula” destacado no topo; seleção, abertura gratuita, dados incompletos e cotação validados no Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
 

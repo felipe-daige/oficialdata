@@ -13,12 +13,13 @@ tags: [api, integracao, catalogo, produto, indice]
   inclusive replay/débito único, emissão, acompanhamento e download. Sem InfoSimples no cutover.
 - [x] Recuperação pela intenção UUID e agenda durável; protocolo não é adotado por CNS/dia.
   `imovel_finalidade` documentada e preservada. API permanece somente para administrador.
-- [ ] Publicação/ativação do piloto e emissão **única pelo Felipe**, por decisão dele; não emitir
-  smoke pago paralelo. [Estado, custos e limites](../../provedores/onr/README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+- [x] Piloto publicado: imagem ONR `rpa-20261017-onr-zc-amd64`, gates/limite1/admin em todos
+  os processos e preparo gratuito confirmado (R$34,37, matrícula28651, Lages/SC 1º RI).
+- [ ] Emissão **única pelo Felipe**, por decisão dele; não emitir smoke pago paralelo.
+  [Payload, acompanhamento, custos e limites](../../provedores/onr/pedido-proprio-certidao-plano.md#contrato-vigente-da-retomada--17102026).
 
 Log 17/10/2026 — Revisão Astra e correções do fluxo compartilhado, com banco exclusivo e
 documentação revisada em Chromium desktop/celular claro/escuro. A prova real depende do pedido do Felipe.
-
 
 ## Espaço próprio da API — publicado em 16/10/2026
 

@@ -860,3 +860,35 @@ Complemento antes da publicação: restrição administrativa também no sistema
 para reservar o piloto à emissão do Felipe. 28 testes / 184 asserções de pedido + API/sistema verdes
 após essa trava. Build da imagem `rpa-20261017-onr-zc-amd64`, fonte `ac12744e`, executou **224 testes
 Node**, todos aprovados (inclui os testes adicionais da imagem base).
+
+## 2026-10-17 — piloto publicado e comparação completa, sem emissão
+
+- Imagem `felipedaige/oficialdata:rpa-20261017-onr-zc-amd64` construída de `ac12744e`; build
+  executou 224 testes Node, zero falhas. Somente o nó ONR foi recriado, ocioso e saudável.
+- Gates Laravel/Node ligados; limite global1 e `CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=true`
+  conferidos em app, workers1–3, worker-api e scheduler. Workers reciclados graciosamente. Qualquer
+  administrador pode usar o slot, não apenas Felipe; API permanece fechada ao José até prova real.
+- Regresso final: **145 testes PHP / 639 asserções**, banco exclusivo, todos verdes. Revisão final
+  Astra sem bloqueador para entregar o payload; preparo e simulações não provam emissão real.
+- Preparo gratuito real às 19:03 BRT: matrícula96442, Jaraguá do Sul/SC 1º RI, R$34,65,
+  CNS107920, saldo175,64, crédito disponível. UUID novo `AUSENTE`, nenhuma intenção criada.
+- A comparação completa encontrou menor preço em SC: **R$34,37**. Alvo vigente para Felipe:
+  **matrícula28651, 1º RI de Lages/SC**, publicada pela
+  [Caixa](https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnOrigem=index&hdnimovel=8444435635787).
+  Preparo gratuito às 19:08 BRT: SUCESSO, CNS104885, emolumento34,37, saldo175,64, crédito disponível,
+  pedido permitido e **zero intenções próprias**. Não acionou `/pedido`.
+- Controller real de orçamento com contexto administrativo injetado neste processo, sem criar/revelar
+  token: HTTP200, disponível, total R$34,37 para a conta administrativa consultada, `billable=false`.
+  Contagens de lotes, pedidos, custos e saldo iguais antes/depois. Essa checagem não exercita
+  autenticação HTTP; o teste HTTP completo com Bearer é simulado no banco exclusivo.
+- Recotação pela [tabela pública](https://ridigital.org.br/ConsultaTaxas/frmConsultaTaxas.aspx),
+  em cache isolado em memória: **3.669 ofícios do catálogo local em 3.369 municípios**, 3.215 preços
+  positivos, 454 sem valor confirmado, zero duplicatas. Inclui os 300 outros ofícios das cidades com
+  mais de um. Menor valor34,37; nulos não são gratuitos. Não mede todas as serventias brasileiras,
+  vigência da matrícula nem entrega. Snapshot comercial não foi regravado.
+- Provas/planilha: `assets-privados/onr/inteiro-teor-20261017/{cotacoes.json,cotacoes.csv}`,
+  `onr-preparo-inteiro-teor-publico-lages.json`, `onr-orcamento-inteiro-teor-admin-lages.json` e
+  `testes-php.log`. [Payload e acompanhamento](pedido-proprio-certidao-plano.md#contrato-vigente-da-retomada--17102026).
+
+Pendente somente a emissão que o Felipe fará e a prova de protocolo → emissão → PDF do MESMO pedido.
+Sem chamada InfoSimples, solver ou pedido pago nesta retomada. **Custo externo: R$0.**

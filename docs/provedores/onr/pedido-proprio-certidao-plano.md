@@ -36,7 +36,7 @@ As etapas abaixo preservam o plano de 13/10. A revisão com Astra em 17/10 subst
 
 Felipe determinou que ele fará **uma única emissão pela API**, depois da preparação. Não emitir
 pedido de validação paralelo nem comprar captcha/consulta para descobrir matrícula. A referência
-pública 96442 (1º RI Jaraguá do Sul/SC) e as cotações gratuitas ficam no README/ledger.
+pública vigente **28651 (1º RI Lages/SC, R$34,37)** e as cotações gratuitas ficam no README/ledger.
 O ciclo automatizado simulado não homologa o segundo clique real, disponibilidade universal,
 prazo de cada cartório ou emissão 24/7.
 
@@ -45,6 +45,36 @@ publicar somente imagem ONR de código commitado, com nó/fila ociosos; ligar po
 Laravel com limite 1; recachear app/workers/scheduler e reciclar workers; provar preparo e estado
 por leitura gratuita. Felipe envia POST uma vez e acompanha GET do mesmo protocolo. Para parar,
 fechar os dois portões; intenções e protocolos existentes continuam legíveis e acompanhados.
+
+Piloto publicado em `rpa-20261017-onr-zc-amd64` (build de `ac12744e`, 224 testes Node). Em 17/10
+às 19:03 BRT, preparo gratuito da matrícula 96442 confirmou R$34,65, CNS107920, crédito disponível
+e saldo R$175,64; zero intenções próprias. Gates verdadeiros, limite1 e somente administrador em
+app/workers/scheduler. API segue restrita a administrador; abrir ao José depende da prova real.
+Às 19:08 BRT o preparo gratuito de **28651, 1º RI Lages/SC** confirmou a nova mínima R$34,37,
+CNS104885, mesmo saldo e zero intenções. Esse substitui Jaraguá do Sul como alvo vigente.
+
+Para a emissão **pelo Felipe**, usar seu token administrativo em `https://api.oficialdata.com.br`:
+
+1. `POST /v1/orcamento/certidao-inteiro-teor`, sem cobrança, com os campos abaixo. Conferir o
+   preço da própria conta, que pode incluir cota/acordo/taxa; R$34,37 é o emolumento confirmado.
+2. `POST /v1/consultas/certidao-inteiro-teor` **uma vez**, com o mesmo JSON e os cabeçalhos
+   `Authorization: Bearer <seu token>`, `Content-Type: application/json` e `Idempotency-Key: <UUID novo>`.
+   Timeout/reenvio exige a **mesma chave**, sem novo pedido manual no ONR ou pela revenda.
+3. Do `202`, usar `data[0].protocolo` em `GET /v1/consultas/{protocolo}`; aguardar o intervalo
+   informado. O prazo cotado é 4 horas **úteis**, não uma garantia de entrega 24/7.
+4. `GET /v1/consultas/{protocolo}/documento` com o mesmo Bearer entrega o PDF arquivado quando
+   disponível; antes disso responde202. Validar assinatura/código e o mesmo protocolo nessa emissão.
+
+```json
+{
+  "cpf_cnpj": "<CPF/CNPJ do próprio consulente>",
+  "imovel_matricula": "28651",
+  "imovel_cartorio": 1,
+  "imovel_municipio": "LAGES",
+  "imovel_uf": "SC",
+  "imovel_finalidade": 2
+}
+```
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 

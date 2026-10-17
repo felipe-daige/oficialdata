@@ -21,7 +21,13 @@ tags: [provedor, origem, onr]
 - [x] CNM de 16 dígitos preserva zeros; segundo POST reconfere item/tipo/valor. Conferência exige
   PDF, SHA-256 e prova do validador; recibo continua retido. `/do-dia` limpa filtros e pagina
   integralmente, mas serve apenas a diagnóstico, sem adotar protocolo pelo CNS/dia.
-- [ ] Publicar e ativar o piloto de um pedido; conferir gates, sessão e preparo gratuito.
+- [x] Piloto publicado em `rpa-20261017-onr-zc-amd64`, de `ac12744e`, com 224 testes Node no
+  build; gates e limite 1 conferidos em app, três workers, worker API e scheduler. Workers reciclados.
+- [x] Preparo gratuito em 17/10 às 19:03 BRT: matrícula 96442, CNS107920, emolumento R$34,65,
+  saldo lido R$175,64, crédito disponível e sessão válida. UUID novo retorna `AUSENTE`; zero intenções.
+- [x] Opção mais barata encontrada depois: Lages/SC 1º RI, R$34,37, matrícula **28651**,
+  publicada pela [Caixa](https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnOrigem=index&hdnimovel=8444435635787).
+  Preparo gratuito às 19:08 BRT confirmou CNS104885, mesmo saldo, crédito disponível e zero intenções.
 - [x] Piloto pode ser restrito também no sistema a administrador por
   `CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=true`, antes de criar intenção ou chamar o nó.
 - [ ] Felipe fará **a única emissão real pela API**. Acompanhar esse mesmo pedido até o PDF;
@@ -32,14 +38,14 @@ reconciliação e liberação humana. Custo sem débito medido entra como `estim
 de cotação e `certidao_financeiro_revisar`; isso não comprova débito e não segura a entrega.
 Ledger é append-only; divergência/estimativa exige conciliação financeira humana.
 
-Cotação é gratuita na tabela pública: comparação do snapshot de 3.369 municípios e recotação
-em andamento, sem emissão. Referência de menor valor confirmado: 1º RI Jaraguá do Sul/SC,
-R$ 34,65; matrícula 96442 publicada no [portal oficial da Caixa](https://venda-imoveis.caixa.gov.br/sistema/detalhe-imovel.asp?hdnOrigem=index&hdnimovel=8787709370206).
-Número publicado não prova vigência do registro nem entrega pelo robô.
+Cotação gratuita concluída na tabela pública: **3.669 ofícios** em **3.369 municípios** do catálogo,
+3.215 com valor positivo e 454 sem valor confirmado, sem duplicatas. Menor valor **R$34,37**,
+incluindo Lages/SC; alvo de teste vigente acima. Não representa todas as serventias do Brasil;
+valor ausente não significa gratuito. Planilha e provas em
+`assets-privados/onr/inteiro-teor-20261017/`. Número público não prova vigência nem entrega pelo robô.
 
 Log 17/10/2026 — Revisão Astra e correções do ciclo próprio; validação real será pelo pedido
 único do Felipe. [Contrato e operação](pedido-proprio-certidao-plano.md) · [Provas](smokes.md).
-
 
 ## Mapa por localização — integração nova mapeada, sem gasto
 
