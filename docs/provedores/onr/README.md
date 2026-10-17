@@ -22,6 +22,8 @@ tags: [provedor, origem, onr]
   PDF, SHA-256 e prova do validador; recibo continua retido. `/do-dia` limpa filtros e pagina
   integralmente, mas serve apenas a diagnóstico, sem adotar protocolo pelo CNS/dia.
 - [ ] Publicar e ativar o piloto de um pedido; conferir gates, sessão e preparo gratuito.
+- [x] Piloto pode ser restrito também no sistema a administrador por
+  `CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=true`, antes de criar intenção ou chamar o nó.
 - [ ] Felipe fará **a única emissão real pela API**. Acompanhar esse mesmo pedido até o PDF;
   não executar smoke pago paralelo. API permanece somente para administrador durante o piloto.
 

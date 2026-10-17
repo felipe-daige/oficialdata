@@ -2073,7 +2073,10 @@ return [
             'matricula' => ['cadencia_minutos' => [1, 2, 5, 10, 30], 'max_verificacoes' => 48],
             // Modo vigiado da F4: quantos pedidos de certidão podem entrar pelo caminho próprio, no
             // total. Cheio, recusa antes do ato sem chamar a revenda. -1 remove o limite do piloto.
-            'certidao' => ['limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDAO_LIMITE_PEDIDOS', 1)],
+            'certidao' => [
+                'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDAO_LIMITE_PEDIDOS', 1),
+                'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN', false),
+            ],
         ],
         'login' => env('CONSULTAS_REGISTRADORES_LOGIN'),
         'senha' => env('CONSULTAS_REGISTRADORES_SENHA'),

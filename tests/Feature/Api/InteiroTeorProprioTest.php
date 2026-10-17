@@ -31,6 +31,7 @@ beforeEach(function () {
     config(['rpa.ativo' => true, 'rpa.token' => 'teste', 'rpa.onr.base_url' => 'http://rpa-onr:3000',
         'consultas.infosimples_ativo' => false, 'consultas.providers.infosimples.token' => '',
         'consultas.registradores.direta.protocolo.certidao' => true,
+        'consultas.registradores.direta.certidao.somente_admin' => true,
         'consultas.registradores.direta.certidao.limite_pedidos' => 1,
         'advocacia.fontes_publicas_liberadas' => ['registradores_certidao_direta'],
         'advocacia.fontes_exigem_deposito' => [], 'advocacia.fontes_em_manutencao' => []]);

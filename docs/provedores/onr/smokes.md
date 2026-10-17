@@ -855,3 +855,8 @@ Pendências: publicação/gates/preparo gratuito; depois acompanhar o pedido ún
 PDF. Reserva do imóvel não caduca automaticamente e exige conciliação/liberação humana para recompra.
 Custo estimado no ledger exige conciliação humana posterior. Segundo clique pago e entrega real
 não foram homologados por estes testes. **Custo externo desta revisão: R$0.**
+
+Complemento antes da publicação: restrição administrativa também no sistema, antes da intenção/HTTP,
+para reservar o piloto à emissão do Felipe. 28 testes / 184 asserções de pedido + API/sistema verdes
+após essa trava. Build da imagem `rpa-20261017-onr-zc-amd64`, fonte `ac12744e`, executou **224 testes
+Node**, todos aprovados (inclui os testes adicionais da imagem base).

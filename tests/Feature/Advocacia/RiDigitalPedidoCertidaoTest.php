@@ -27,6 +27,7 @@ beforeEach(function () {
     Notification::fake();
     config(['rpa.token' => 'test', 'rpa.onr.base_url' => 'http://rpa-onr:3000',
         'consultas.registradores.direta.protocolo.certidao' => true,
+        'consultas.registradores.direta.certidao.somente_admin' => true,
         'consultas.registradores.direta.certidao.limite_pedidos' => 1]);
     [$this->lote, $this->participante, $this->user] = montarLoteParticipante();
     User::whereKey($this->user)->update(['is_admin' => true]);
@@ -75,6 +76,13 @@ function fakeCertidaoNo(string $estado = 'PROTOCOLADO', array $preparo = [], arr
 
 it('portão fechado não cria intenção nem chama o nó', function () {
     config(['consultas.registradores.direta.protocolo.certidao' => false]);
+    expect(app(CertidaoOnrPedidoService::class)->pedir($this->alvo)->status)->toBe('fatal');
+    expect(CertidaoPedido::count())->toBe(0);
+    Http::assertNothingSent();
+});
+
+it('piloto administrativo impede emissão por cliente antes de criar intenção ou chamar o nó', function () {
+    User::whereKey($this->user)->update(['is_admin' => false]);
     expect(app(CertidaoOnrPedidoService::class)->pedir($this->alvo)->status)->toBe('fatal');
     expect(CertidaoPedido::count())->toBe(0);
     Http::assertNothingSent();

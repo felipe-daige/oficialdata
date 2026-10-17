@@ -31,6 +31,8 @@ As etapas abaixo preservam o plano de 13/10. A revisão com Astra em 17/10 subst
   motor. Recibo não entrega. Intenção própria mantém conferente mesmo após desligar gates.
 - **Dois canais:** formulário autenticado e API atravessam o mesmo `ProcessarConsultaJob`,
   `CertidaoOnrPedidoService` e nó. API conserva restrição de administrador neste piloto.
+  `CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=true` restringe também novas emissões no sistema;
+  replay e acompanhamento de intenções existentes continuam disponíveis.
 
 Felipe determinou que ele fará **uma única emissão pela API**, depois da preparação. Não emitir
 pedido de validação paralelo nem comprar captcha/consulta para descobrir matrícula. A referência

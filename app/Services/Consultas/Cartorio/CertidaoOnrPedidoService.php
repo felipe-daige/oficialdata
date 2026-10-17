@@ -85,6 +85,10 @@ class CertidaoOnrPedidoService
         if (! config('consultas.registradores.direta.protocolo.certidao', false)) {
             return $this->resposta('fatal', 'Pedido próprio de certidão ainda não liberado.');
         }
+        if (config('consultas.registradores.direta.certidao.somente_admin', false)
+            && ! User::find($params['user_id'])?->is_admin) {
+            return $this->resposta('fatal', 'A emissão de inteiro teor está em validação interna. Nenhum pedido foi enviado.');
+        }
         $emolumento = (float) ($params['preco']['emolumento'] ?? 0);
         if ($emolumento <= 0 || ($motivo = $this->caixa->motivoSemCaixa($emolumento)) !== null) {
             return $this->resposta('fatal', $motivo ?? 'Cotação do emolumento ausente. Nenhum ato foi enviado.');

@@ -26,13 +26,18 @@
 .ce-modal .ce-servicos:has(input:checked) { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .ce-modal .ce-servicos:has(input:checked) legend,.ce-modal .ce-servicos:has(input:checked) .ce-servico span span { display:none; }
 .ce-modal .ce-servicos:has(input:checked) .ce-servico { margin:0; align-items:center; padding:12px; }
-.ca .ce-modal.ce-imovel .ce-identificador { margin:8px 0 20px; }
-.ca .ce-modal.ce-imovel #ce-valor { min-height:58px; border:2px solid var(--ui-action); font-size:18px; }
-.ce-modal .ce-identificador small { font-weight:400; }
-.ce-modal #ce-acervo { margin:0 0 20px; padding:0 0 16px; border-bottom:1px solid var(--ui-border); }
-.ce-modal #ce-acervo summary { min-height:44px; align-content:center; cursor:pointer; font-size:16px; font-weight:600; color:var(--ui-text); }
-.ce-modal .ce-expandir:hover { background:var(--ui-tint-action-bg); }
-.ce-modal .ce-filtros { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 16px; }
+.ce-modal .ce-modos { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:4px 0 20px; }
+.ce-modal .ce-modo { display:flex; gap:12px; align-items:center; text-align:left; padding:16px; border:1px solid var(--ui-border); border-radius:10px; background:var(--ui-surface); color:var(--ui-text); cursor:pointer; }
+.ce-modal .ce-modo > span:first-child { font-size:26px; color:var(--ui-action); line-height:1; }
+.ce-modal .ce-modo strong { display:block; font-size:16px; font-weight:600; }
+.ce-modal .ce-modo small { display:block; font-size:14px; color:var(--ui-text-soft); margin-top:4px; }
+.ce-modal .ce-modo-nova { border:2px solid var(--ui-action); }
+.ce-modal .ce-modo[aria-pressed=true] { background:var(--ui-tint-action-bg); border-color:var(--ui-action); }
+.ce-modal .ce-modo:hover,.ce-modal .ce-expandir:hover { background:var(--ui-tint-action-bg); }
+.ce-modal #ce-acervo { margin:0; padding:0; }
+.ce-modal .ce-busca { margin:0 0 16px; }
+.ce-modal .ce-busca small { font-weight:400; }
+.ce-modal .ce-filtros { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
 .ce-modal .ce-filtros button { font:inherit; font-size:14px; padding:8px 14px; border:1px solid var(--ui-border); border-radius:24px; color:var(--ui-text-soft); background:var(--ui-surface); cursor:pointer; }
 .ce-modal .ce-filtros button[aria-pressed=true] { background:var(--ui-action-solido); color:#fff; border-color:var(--ui-action-solido); }
 .ce-modal #ce-lista { display:grid; gap:12px; }
@@ -60,6 +65,8 @@
 .ce-modal #ce-mais { display:block; margin:16px auto 0; }
 .ce-modal .ce-origem-ajuda { margin:16px 0 0; }
 .ce-modal .ce-lista-vazia { padding:20px; background:var(--ui-canvas); border-radius:10px; font-size:16px; line-height:1.6; }
+.ce-modal .ce-imovel-resumo { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border:1px solid var(--ui-border); border-radius:8px; margin-bottom:16px; }
+.ce-modal .ce-proximo { display:flex; align-items:center; justify-content:flex-end; gap:16px; }
 .ce-modal #ce-status:empty { display:none; }
 .ce-revisao { padding:16px; border:1px solid var(--ui-action); border-radius:10px; line-height:1.7; margin-top:16px; }
 .ce-revisao strong { display:block; font-size:18px; }
@@ -70,6 +77,8 @@
 .ca-nome-modal :is(input,select,textarea)[aria-invalid=true]:focus-visible { outline:2px solid var(--ui-tint-red-text); outline-offset:2px; }
 @media(max-width:640px) { .ce-modal .ce-corpo { padding:16px; } .ce-rodape { padding:12px 16px; } .ce-grade { grid-template-columns:1fr; } .ce-rodape .ca-btn-pri { white-space:normal; } }
 @media(max-width:640px) {
+    .ce-modal .ce-modos { grid-template-columns:1fr; gap:8px; margin-bottom:20px; }
+    .ce-modal .ce-modo { padding:12px 14px; }
     .ce-modal .ce-servicos:has(input:checked) { grid-template-columns:1fr; gap:6px; }
     .ce-modal .ce-servicos:has(input:checked) .ce-servico { padding:8px 12px; }
     .ce-modal .ce-item-cabecalho { grid-template-columns:minmax(0,1fr) 44px; padding:10px 8px 12px 14px; }
@@ -80,4 +89,6 @@
     .ce-modal .ce-item-detalhes dl { grid-template-columns:1fr; gap:12px; }
     .ce-modal .ce-item-acoes { align-items:stretch; gap:8px; }
     .ce-modal .ce-item-acoes a { width:100%; justify-content:center; text-align:center; }
+    .ce-modal .ce-proximo { flex-direction:column-reverse; align-items:flex-end; gap:4px; }
+    .ce-modal #ce-proximo-ajuda { font-size:14px; max-width:180px; text-align:right; }
 }
