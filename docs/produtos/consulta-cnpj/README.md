@@ -25,6 +25,10 @@ Log: 17/10/2026 — Borda e foco das abas conferidos nos dois temas; busca em 39
 
 Log: 17/10/2026 — Remoções e abas discretas solicitadas pelo usuário; contador de selecionados e cabeçalho preservados. Renderização real revisada em desktop/celular claro/escuro, com conta sintética e rede interceptada; troca de modo e foco conferidos.
 
+- [x] Busca e carteira de Alvos separadas por divisória e respiro: 24 px de cada lado no desktop e 20 px no celular.
+
+Log: 17/10/2026 — Separação visual solicitada pelo usuário; campo grande e lista preservados. Conferência Chromium desktop/celular claro/escuro com Blade real e dados sintéticos.
+
 ## Inclusão e classificação no catálogo — 17/10/2026
 
 - [x] Cada card identifica **Ordinária** ou **Extraordinária** segundo `EscadaPlanos::ordinaria()`. O rótulo não depende do preço zero, da disponibilidade operacional ou do plano da conta.

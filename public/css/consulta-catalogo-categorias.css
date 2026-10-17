@@ -33,7 +33,7 @@
 .ca.ca-categorias .ca-campo:focus-within { box-shadow:none; }
 .ca.ca-categorias .ca-limite { margin-top:10px; }
 .ca.ca-categorias .ca-ajuda { margin:16px 0; }
-.ca.ca-categorias .ca-layout { display:block; }
+.ca.ca-categorias .ca-layout { display:block; margin-top:24px; padding-top:24px; border-top:1px solid var(--ca-line); }
 .ca.ca-categorias .ca-carteira { border:0; background:transparent; box-shadow:none; overflow:visible; }
 .ca.ca-categorias .ca-carteira-titulo { margin-bottom:14px; font-size:18px; font-weight:700; }
 .ca.ca-categorias .ca-cart-bar { display:flex; flex-direction:column; align-items:start; gap:16px; padding:0 0 20px; border:0; background:transparent; }
@@ -135,6 +135,7 @@ html:has(.ca-categorias), html:has(#consulta-fontes-container[data-fluxo-alvos="
     .ca.ca-categorias .ca-campo-linha { min-height:60px; padding-inline:14px; gap:8px; }
     .ca.ca-categorias .ca-campo input, .ca.ca-categorias .ca-campo input::placeholder { font-size:16px; min-height:56px; }
     .ca.ca-categorias .ca-kbd { display:none; }
+    .ca.ca-categorias .ca-layout { margin-top:20px; padding-top:20px; }
     .ca.ca-categorias #ca-tbody { grid-template-columns:minmax(0,1fr); }
     .ca.ca-categorias .ca-tabela tr[data-ref] { min-height:0; padding:18px; }
     .ca.ca-categorias .ca-mob-info { display:flex; flex-direction:column; align-items:start; padding:4px; }
