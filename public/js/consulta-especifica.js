@@ -63,6 +63,7 @@
         var tipo, fonte, token, ocupado = false, envioAtivo = false, incerto = false, sequencia = 0, listaSeq = 0, localSeq = 0;
         var foco, pagina = 1, itens = [], timer, rascunhos = {};
         var associacaoExplicita = false;
+        var modoMatricula = 'conta', escolhendoMatricula = false, selecionada = null, filtroMatriculas = 'todas', expandida = null;
         var chave = raiz.dataset.rascunhoChave + ':pedido-especifico';
         var nomes = { titular_telefone: 'Titularidade do telefone', confirmacao_veicular: 'Confirmação veicular', registradores_matricula: 'Visualização da matrícula', registradores_certidao: 'Certidão de inteiro teor' };
         var brl = function (v) { return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); };
@@ -84,6 +85,7 @@
             return '';
         }, function (el) {
             if (el.id === 'ce-valor') window.CamposConsulta.aplicarMascaraEntrada(el, chaveCampo());
+            if (el.id === 'ce-busca') window.CamposConsulta.aplicarMascaraEntrada(el, 'imovel_matricula');
         });
         function status(texto, erro) { $('ce-status').textContent = texto; $('ce-status').classList.toggle('ca-erro', !!erro); }
         function mensagem(r, padrao) { return contexto.erroDe(r, padrao); }
@@ -91,13 +93,14 @@
             if (ocupado || incerto) return;
             sequencia++; token = null;
             $('ce-revisao').hidden = true;
-            acao.textContent = 'Conferir valor'; acao.disabled = !fonte;
+            acao.textContent = escolhendoMatricula ? 'Continuar' : 'Conferir valor'; acao.disabled = !fonte;
             status('');
         }
         function travar(valor) {
             ocupado = valor;
             modal.setAttribute('aria-busy', String(valor));
             form.querySelectorAll('input,select,textarea').forEach(function (el) { el.disabled = valor || incerto; });
+            form.querySelectorAll('.ce-modos button,.ce-filtros button,[data-ce-expandir],#ce-mais,#ce-trocar').forEach(function (el) { el.disabled = valor || incerto; });
             acao.disabled = valor;
             modal.querySelectorAll('[data-ce-fechar]').forEach(function (el) { el.disabled = envioAtivo; });
         }
@@ -142,28 +145,55 @@
             status((r.cartorios || []).length ? '' : 'Nenhum cartório disponível. Confira o município ou tente novamente.');
         }
         function linha(item, indice) {
-            var d = item.dados || {};
-            return '<article class="ce-item"><strong>Matrícula ' + esc(d.imovel_matricula || 'Não informada') + '</strong>'
-                + '<span class="ca-sub">' + esc([item.cartorio_nome || (d.imovel_cartorio ? d.imovel_cartorio + 'º RI' : 'Cartório pendente'), [d.imovel_municipio, d.imovel_uf].filter(Boolean).join('/'), item.alvo_nome, item.data].filter(Boolean).join(' · ')) + '</span>'
-                + '<span class="ca-sub">' + esc(item.origem + (item.tambem_encontrada ? ' · também encontrada em consultas' : '') + ' · ' + item.estado) + '</span><div class="ce-item-acoes">'
-                + '<button type="button" class="ca-btn" data-ce-item="' + indice + '">Selecionar para novo pedido</button>'
-                + (item.documento_url ? '<a class="ca-btn" href="' + esc(item.documento_url) + '" target="_blank" rel="noopener">Abrir documento · sem cobrança</a>' : '')
-                + (item.ver_url ? '<a class="ca-btn" href="' + esc(item.ver_url) + '" target="_blank" rel="noopener">Abrir resultado existente · sem cobrança</a>' : '') + '</div></article>';
+            var d = item.dados || {}, aberto = item.referencia === expandida, marcada = selecionada && selecionada.referencia === item.referencia;
+            var titulo = 'Matrícula ' + (d.imovel_matricula || 'Não informada');
+            var encontrado = item.origem === 'Encontradas em consultas';
+            var estado = item.documento_url ? 'Documento disponível' : encontrado ? 'Referência encontrada' : item.estado;
+            var data = /^\d{4}-\d{2}-\d{2}$/.test(item.data || '') ? item.data.split('-').reverse().join('/') : item.data || 'Não informada';
+            return '<article class="ce-item' + (marcada ? ' ce-item-selecionada' : '') + '"><div class="ce-item-cabecalho">'
+                + '<label class="ce-item-escolha"><input type="radio" name="ce-matricula" data-ce-item="' + indice + '"' + (marcada ? ' checked' : '') + ' aria-label="Selecionar ' + esc(titulo) + ' para novo pedido"><span><strong>' + esc(titulo) + '</strong>'
+                + '<span class="ce-item-cartorio">' + esc(item.cartorio_nome || (d.imovel_cartorio ? d.imovel_cartorio + 'º Registro de Imóveis' : 'Cartório a completar')) + '</span>'
+                + '<span class="ca-sub">' + esc([d.imovel_municipio, d.imovel_uf].filter(Boolean).join('/') || 'Localidade a completar') + '</span></span></label>'
+                + '<span class="ce-item-estado' + (item.documento_url ? ' ce-estado-documento' : encontrado ? ' ce-estado-referencia' : '') + '">' + esc(estado || 'Sem documento na conta') + '</span>'
+                + '<button type="button" class="ce-expandir" data-ce-expandir="' + indice + '" aria-expanded="' + aberto + '" aria-controls="ce-item-detalhes-' + indice + '" aria-label="Detalhes de ' + esc(titulo) + '"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>'
+                + '<div class="ce-item-detalhes" id="ce-item-detalhes-' + indice + '"' + (aberto ? '' : ' hidden') + '><dl><div><dt>Pessoa ou empresa associada</dt><dd>' + esc(item.alvo_nome || 'Sem associação informada') + '</dd></div><div><dt>Data da consulta</dt><dd>' + esc(data) + '</dd></div></dl>'
+                + '<p class="ca-sub">' + esc(item.origem + (item.tambem_encontrada ? ' · também encontrada em consultas' : '')) + '</p>'
+                + (!item.documento_url ? '<p class="ca-sub">' + esc(encontrado ? 'Sem documento na conta. Os dados do cartório podem precisar de complemento.' : item.estado || 'Sem documento na conta.') + '</p>' : '')
+                + '<div class="ce-item-acoes">'
+                + (item.documento_url ? '<a class="ca-btn" href="' + esc(item.documento_url) + '" target="_blank" rel="noopener">Abrir documento · grátis</a>' : '')
+                + (item.ver_url ? '<a class="ca-link" href="' + esc(item.ver_url) + '" target="_blank" rel="noopener">Ver resultado anterior · grátis</a>' : '') + '</div></div></article>';
+        }
+        function renderizarLista() {
+            var visiveis = itens.filter(function (item) { return filtroMatriculas === 'todas' || item.origem === filtroMatriculas; });
+            $('ce-lista').innerHTML = visiveis.length ? itens.map(function (item, i) { return visiveis.includes(item) ? linha(item, i) : ''; }).join('')
+                : '<p class="ce-lista-vazia">Nenhuma matrícula ' + ($('ce-busca').value ? 'encontrada para este número' : 'neste filtro') + '. Você pode informar uma nova matrícula pelo botão acima.</p>';
+        }
+        function exibirModoMatricula(modo, preencher) {
+            modoMatricula = modo;
+            escolhendoMatricula = modo === 'conta' && !preencher;
+            $('ce-manual').setAttribute('aria-pressed', String(modo === 'nova'));
+            $('ce-conta').setAttribute('aria-pressed', String(modo === 'conta'));
+            $('ce-acervo').hidden = !escolhendoMatricula;
+            $('ce-preenchimento').hidden = escolhendoMatricula;
+            $('ce-imovel-resumo').hidden = modo !== 'conta' || !preencher;
+            $('ce-imovel-selecionado').textContent = selecionada ? 'Matrícula ' + (selecionada.dados.imovel_matricula || 'a completar') : '';
+            $('ce-valor-label').textContent = modo === 'nova' ? 'Número da nova matrícula ou CNM' : 'Número da matrícula ou CNM';
+            $('ce-proximo-ajuda').hidden = !escolhendoMatricula;
+            validacao.limpar(); invalidar();
         }
         async function listar(mais) {
             var seq = ++listaSeq;
             if (!mais) { pagina = 1; itens = []; $('ce-lista').textContent = 'Carregando matrículas…'; }
             $('ce-mais').disabled = true;
-            var r = await contexto.req(raiz.dataset.urlMatriculas + '?termo=' + encodeURIComponent($('ce-valor').value.trim()) + '&pagina=' + pagina);
+            var r = await contexto.req(raiz.dataset.urlMatriculas + '?termo=' + encodeURIComponent($('ce-busca').value.trim()) + '&pagina=' + pagina);
             if (seq !== listaSeq || !modal.open) return;
             $('ce-mais').disabled = false;
             if (!r.success) { if (mais) pagina--; $('ce-lista').textContent = mensagem(r, 'Não foi possível listar. Você pode informar outra matrícula.'); return; }
-            itens = itens.concat(r.consultadas || [], r.encontradas || []);
-            $('ce-lista').innerHTML = ['Já consultadas', 'Encontradas em consultas'].map(function (grupo) {
-                return '<h3>' + grupo + '</h3>' + (itens.some(function (i) { return i.origem === grupo; })
-                    ? itens.map(function (item, i) { return item.origem === grupo ? linha(item, i) : ''; }).join('')
-                    : '<p class="ca-sub">Nenhuma matrícula neste bloco.</p>');
-            }).join('');
+            (r.consultadas || []).concat(r.encontradas || []).forEach(function (item) {
+                if (!itens.some(function (anterior) { return anterior.referencia === item.referencia; })) itens.push(item);
+            });
+            if (!mais) expandida = selecionada ? selecionada.referencia : itens[0] && itens[0].referencia;
+            renderizarLista();
             $('ce-mais').hidden = !r.mais_consultadas && !r.mais_encontradas;
         }
         function associacoes(sugerida) {
@@ -180,7 +210,9 @@
             if (ocupado) return;
             guardarVisita();
             tipo = entrada; fonte = tipo === 'telefone' ? 'titular_telefone' : tipo === 'placa' ? 'confirmacao_veicular' : null;
+            modal.classList.toggle('ce-imovel', tipo === 'imovel');
             incerto = false; token = null; sequencia++; localSeq++; listaSeq++;
+            clearTimeout(timer); selecionada = null; filtroMatriculas = 'todas'; expandida = null; escolhendoMatricula = false;
             validacao.limpar();
             foco = document.activeElement;
             var salvo = inicial || rascunhos[tipo] || {}, d = salvo.dados || {};
@@ -203,8 +235,11 @@
             $('ce-associacao-campo').hidden = tipo === 'telefone';
             $('ce-associacao-ajuda').hidden = tipo === 'telefone';
             $('ce-telefone-cliente').hidden = tipo !== 'telefone';
-            $('ce-dados').hidden = tipo === 'imovel'; $('ce-acervo').open = true;
-            $('ce-cartorio').hidden = tipo !== 'imovel'; $('ce-acervo').hidden = tipo !== 'imovel';
+            $('ce-dados').hidden = tipo === 'imovel'; $('ce-preenchimento').hidden = false;
+            $('ce-modos').hidden = tipo !== 'imovel'; $('ce-imovel-resumo').hidden = true; $('ce-proximo-ajuda').hidden = true;
+            $('ce-cartorio').hidden = tipo !== 'imovel'; $('ce-acervo').hidden = true;
+            $('ce-busca').value = '';
+            form.querySelectorAll('[data-ce-filtro]').forEach(function (el) { el.setAttribute('aria-pressed', String(el.dataset.ceFiltro === 'todas')); });
             associacoes(salvo.ref);
             invalidar(); travar(false);
             if (!modal.open) modal.showModal();
@@ -226,7 +261,12 @@
                 if (!preencher.imovel_municipio && (modal._dadosIniciais || {}).imovel_municipio) preencher = modal._dadosIniciais;
                 fonte = e.target.value; $('ce-dados').hidden = false;
                 $('ce-titulo').textContent = nomes[fonte];
-                invalidar(); localidades(preencher); listar(false); $('ce-valor').focus(); return;
+                exibirModoMatricula(selecionada ? 'conta' : preencher.imovel_matricula ? 'nova' : 'conta', selecionada && !escolhendoMatricula);
+                localidades(preencher); listar(false);
+                (escolhendoMatricula ? $('ce-manual') : $('ce-valor')).focus(); return;
+            }
+            if (e.target.hasAttribute('data-ce-item')) {
+                selecionarMatricula(Number(e.target.dataset.ceItem)); return;
             }
             invalidar();
             if (e.target.id === 'ce-associacao') associacaoExplicita = true;
@@ -235,34 +275,82 @@
         });
         form.addEventListener('input', function (e) {
             if (ocupado || incerto || e.isComposing) return;
-            invalidar();
-            if (e.target.id === 'ce-valor') {
-                if (tipo === 'imovel') { listaSeq++; clearTimeout(timer); timer = setTimeout(function () { listar(false); }, 300); }
+            if (e.target.id === 'ce-busca') {
+                selecionada = null; atualizarCartoes();
+                listaSeq++; clearTimeout(timer); timer = setTimeout(function () { listar(false); }, 300);
+                return;
             }
+            invalidar();
         });
         form.addEventListener('compositionend', function (e) { e.target.dispatchEvent(new Event('input', { bubbles: true })); });
-        $('ce-lista').addEventListener('click', function (e) {
-            var b = e.target.closest('[data-ce-item]');
-            if (!b || ocupado || incerto) return;
-            var item = itens[Number(b.dataset.ceItem)], d = item.dados;
+        function selecionarMatricula(indice) {
+            var item = itens[indice];
+            if (!item || ocupado || incerto) return;
+            selecionada = item; expandida = item.referencia;
+            var d = item.dados || {};
             invalidar(); $('ce-valor').value = d.imovel_matricula || ''; $('ce-uf').value = d.imovel_uf || '';
             window.CamposConsulta.aplicarMascaraEntrada($('ce-valor'), chaveCampo());
             validacao.atualizar();
             modal._dadosIniciais = d;
             // A fonte escolhida no modal nunca é substituída pela fonte do histórico.
             if (item.alvo_ref) { associacaoExplicita = true; associacoes(item.alvo_ref); }
-            $('ce-acervo').open = false; localidades(d);
+            // Atualiza o cartão sem reconstruir os radios: setas do teclado mantêm o foco.
+            atualizarCartoes(); localidades(d);
+        }
+        function atualizarCartoes() {
+            $('ce-lista').querySelectorAll('[data-ce-item]').forEach(function (el) {
+                var item = itens[Number(el.dataset.ceItem)], card = el.closest('.ce-item');
+                el.checked = !!selecionada && item.referencia === selecionada.referencia;
+                card.classList.toggle('ce-item-selecionada', el.checked);
+                var aberto = item.referencia === expandida;
+                card.querySelector('[data-ce-expandir]').setAttribute('aria-expanded', String(aberto));
+                card.querySelector('.ce-item-detalhes').hidden = !aberto;
+            });
+        }
+        $('ce-lista').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-ce-expandir]');
+            if (!b || ocupado || incerto) return;
+            var item = itens[Number(b.dataset.ceExpandir)];
+            expandida = expandida === item.referencia ? null : item.referencia;
+            atualizarCartoes();
         });
         $('ce-manual').addEventListener('click', function () {
             if (ocupado || incerto) return;
+            if (modoMatricula === 'nova') { $('ce-valor').focus(); return; }
             invalidar(); modal._dadosIniciais = {}; $('ce-valor').value = ''; $('ce-uf').value = '';
             opcoes($('ce-municipio'), [], 'Escolha a UF primeiro'); opcoes($('ce-cartorio-numero'), [], 'Escolha o município primeiro');
-            localSeq++; listar(false); $('ce-valor').focus();
+            selecionada = null; localSeq++; exibirModoMatricula('nova'); $('ce-valor').focus();
         });
-        $('ce-mais').addEventListener('click', function () { pagina++; listar(true); });
+        $('ce-conta').addEventListener('click', function () {
+            if (ocupado || incerto) return;
+            exibirModoMatricula('conta'); renderizarLista(); $('ce-busca').focus();
+        });
+        $('ce-trocar').addEventListener('click', function () {
+            if (ocupado || incerto) return;
+            exibirModoMatricula('conta'); $('ce-busca').focus();
+        });
+        form.querySelectorAll('[data-ce-filtro]').forEach(function (el) { el.addEventListener('click', function () {
+            if (ocupado || incerto) return;
+            filtroMatriculas = el.dataset.ceFiltro;
+            if (selecionada && filtroMatriculas !== 'todas' && selecionada.origem !== filtroMatriculas) selecionada = null;
+            form.querySelectorAll('[data-ce-filtro]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === el)); });
+            renderizarLista();
+        }); });
+        $('ce-mais').addEventListener('click', function () {
+            if (ocupado || incerto) return;
+            pagina++; listar(true);
+        });
         form.addEventListener('submit', async function (e) {
             e.preventDefault();
             if (ocupado || (!fonte && !incerto)) return;
+            if (escolhendoMatricula && !incerto) {
+                if (!selecionada) {
+                    status('Selecione uma matrícula da conta ou use Informar nova matrícula.', true);
+                    var primeira = $('ce-lista').querySelector('[data-ce-item]');
+                    (primeira || $('ce-manual')).focus(); return;
+                }
+                exibirModoMatricula('conta', true); $('ce-valor').focus(); return;
+            }
             if (!token) {
                 var d = dados();
                 if (!validacao.validar()) { status('Confira os campos destacados para continuar.', true); return; }

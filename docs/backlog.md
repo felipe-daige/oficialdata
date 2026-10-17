@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-17 — Matrículas: opção 2 em cartões expansíveis, filtros/paginação e “Informar nova matrícula” destacado no topo; seleção, abertura gratuita, dados incompletos e cotação validados no Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
+
 - [x] 2026-10-17 — Certidões: vencimento e prazo na mesma linha; WhatsApp/e-mail sem preços ou custos, com dados/resultados/datas preservados; 44 testes e Chromium desktop/celular claro/escuro aprovados. [Registro](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#dados-e-datas-sem-preços--17102026).
 
 - [x] 2026-10-17 — Consultas: avisos específicos abaixo dos campos e máscaras nos modais, com foco no primeiro erro e correção imediata; Chromium desktop/celular claro/escuro, sem chamadas pagas. [Registro](produtos/consulta-cnpj/README.md#avisos-e-máscaras-nos-modais-17102026).

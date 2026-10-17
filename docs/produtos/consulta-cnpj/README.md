@@ -7,6 +7,12 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Matrículas em cartões e entrada nova em destaque (17/10/2026)
+
+- [x] Opção 2 aprovada: cartões expansíveis com matrícula, cartório/localidade e situação; detalhes, associação, data e abertura gratuita ficam na expansão. “Informar nova matrícula” aparece primeiro, com borda destacada no topo e foco direto no campo; “Usar matrícula da conta” reúne busca por número/CNM, filtros de origem e paginação. Selecionar e continuar leva aos dados antes da cotação. [Decisão e validação](fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
+
+Log: 17/10/2026 — Lista redesenhada conforme opção 2, com prioridade para digitar matrícula nova solicitada pelo usuário; Chromium em desktop/celular claro/escuro, dados sintéticos e transporte interceptado. Abertura local gratuita, complemento de referências e confirmação de valor preservados; sem chamada paga.
+
 ## Avisos e máscaras nos modais (17/10/2026)
 
 - [x] Telefone, placa, matrícula e busca por nome mostram a orientação abaixo de cada campo, destacam o erro e focam o primeiro problema. O aviso desaparece ao corrigir o dado; campos ocultos não bloqueiam a consulta. Máscaras compartilhadas preservam telefone com DDD/DDI, CPF/CNPJ, placa, matrícula/CNM e nomes, inclusive na colagem e reabertura; motivo permanece texto livre.
