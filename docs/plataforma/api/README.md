@@ -20,20 +20,6 @@ automática de repetição permanece. Demais APIs mantêm o contrato anterior.
 Documentação das duas APIs conferida no Chromium em1440/390 px, claro/escuro, sem overflow/erroJS;
 capturas e medidas em `/tmp/api-chave-opcional-visual/`.
 
-## CNDT e inteiro teor sem chave obrigatória — 18/10/2026
-
-- [x] `Idempotency-Key` opcional nas duas APIs: mesmo corpo na mesma conta/endpoint reaproveita
-  a resposta por 24 h. HMAC privado no servidor, sem chave manual nem CPF/CNPJ no identificador.
-- [x] UUID explícito preservado para nova emissão; dados diferentes são outro pedido. Renovação
-  vencida tem claim atômico. Travas internas do inteiro teor, limite e acesso admin preservados.
-- [x] 33 testes/222 asserções: chamadas reais dos controllers HTTP simuladas, débito/lote únicos,
-  replay, conta isolada, em voo409, janela e OpenAPI. Nenhuma emissão real ou chamada paga.
-
-Log 18/10/2026 — Pedido do Felipe atendido: só token e dados para CNDT/inteiro teor; proteção
-automática de repetição permanece. Demais APIs mantêm o contrato anterior.
-
-# API pública — vender as consultas por integração
-
 ## Inteiro teor próprio — piloto preparado em 17/10/2026
 
 - [x] API e formulário autenticado validados até o PDF no mesmo motor com provedores simulados,
