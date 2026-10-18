@@ -16,6 +16,11 @@
     (`h2`, `p`, `table`), e sem o escopo essas regras pintariam também a view compartilhada de
     cada fonte, que resolve heading e tabela por conta própria.
 --}}
+@php
+    $exemplosGuia = app(\App\Services\Api\ExemplosConsultaApi::class)->para(
+        app(\App\Services\Api\CatalogoApisProprias::class)->porSlug('pesquisa-previa-bens'), $base,
+    );
+@endphp
 <div class="guia">
 <div class="page">
 
@@ -369,32 +374,46 @@ curl {{ $base }}/v1/token \
     </section>
 
     <section id="idempotencia">
-      <h2>Idempotência</h2>
+      <h2>Proteção automática contra pedidos duplicados</h2>
+      <p><strong>Todas as consultas:</strong> basta enviar o token e os dados.
+        Chamadas com o mesmo corpo na mesma conta e no mesmo endpoint reaproveitam o pedido por
+        {{ (int) config('api.idempotencia.janela_horas', 24) }} horas, sem outra consulta ou cobrança.
+        Isso é um reaproveitamento dentro dessa janela; não representa uma nova leitura da origem.</p>
+      <p>Idempotência é o nome técnico para reconhecer a repetição do mesmo pedido e evitar outra
+        consulta e cobrança. Esse controle fica no nosso servidor. Não há uma chave para a pessoa
+        criar ou copiar para usar a API.</p>
       <div class="note note--danger">
         <span class="note-label">Repetir custa dinheiro de verdade</span>
         <p>
-          Cada chamada <strong>protocola um ato</strong> no cartório e debita o emolumento. Não existe
-          estorno depois do ato: repetir é pagar de novo.
+          Um pedido novo de cartório <strong>protocola um ato</strong> e debita o emolumento.
+          Não existe estorno do ato já praticado. Por isso o servidor protege as repetições.
         </p>
       </div>
 
-      <p>Por isso o cabeçalho é obrigatório em todo endpoint que cobra:</p>
-<pre><code>Idempotency-Key: a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33</code></pre>
+      <p><strong>Exemplo:</strong> o ERP pede uma certidão, a conexão cai e ele reenvia os mesmos dados
+        dentro da janela. A API devolve o protocolo original. Depois disso, acompanhe apenas por GET.</p>
+      <p>Guarde o protocolo no seu sistema. O token fica somente no backend; estes exemplos não são
+        para rodar no navegador. Não há geração de UUID nem arquivo de chave no fluxo básico.</p>
+      @foreach ($exemplosGuia as $exemplo)
+      <details>
+        <summary>{{ $exemplo['rotulo'] }} — token, dados e acompanhamento</summary>
+        <pre style="max-height: 28rem; overflow: auto;"><code>{{ $exemplo['codigo'] }}</code></pre>
+      </details>
+      @endforeach
 
       <ul>
-        <li><strong>Mesma chave, mesmo corpo</strong> → devolve a mesma resposta, sem novo protocolo e sem nova cobrança. Janela de <strong>24 horas</strong>.</li>
-        <li><strong>Mesma chave, corpo diferente</strong> → <code>422</code>. Não é pedido novo.</li>
-        <li><strong>Chave nova</strong> → pedido novo, cobrança nova.</li>
-        <li>Use <strong>UUID</strong>. Nunca CPF ou CNPJ: documento pessoal em cabeçalho fica em log de acesso, fora do seu controle e do nosso.</li>
+        <li><strong>Mesmo corpo, conta e endpoint</strong> → resposta original, sem novo protocolo nem cobrança, por <strong>{{ (int) config('api.idempotencia.janela_horas', 24) }} horas</strong>.</li>
+        <li><strong>Dados diferentes ou janela vencida</strong> → outro pedido, sujeito a nova cobrança. Confira o histórico antes de reenviar.</li>
+        <li>Repetição enquanto o primeiro aceite ainda está em andamento pode responder <code>409</code>; aguarde <code>Retry-After</code> e reenvie os mesmos dados.</li>
+        <li>Integrações que já enviam <code>Idempotency-Key</code> continuam compatíveis. Esse cabeçalho é opcional para distinguir uma nova solicitação no intervalo; se o usar, preserve seu valor nos reenvios.</li>
       </ul>
 
       <div class="note note--money">
         <span class="note-label">Cuidado com o retry automático da sua biblioteca HTTP</span>
         <p>
           Um timeout de rede <em>do seu lado</em> não significa que o pedido não foi protocolado do
-          nosso — significa apenas que você não viu a resposta. Reenvie com a
-          <strong>mesma chave</strong>, jamais com uma nova. E desligue o retry automático nos
-          endpoints <code>POST /v1/consultas/*</code>.
+          nosso — significa apenas que você não viu a resposta. Reenvie os mesmos dados dentro da
+          janela e respeite <code>Retry-After</code>. Se usou um identificador opcional, preserve-o.
         </p>
       </div>
     </section>
@@ -561,8 +580,8 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
         <p>
           Por isso a API aceita até <strong>{{ $emVooConta }} consultas em andamento</strong> por conta.
           A partir daí responde <code>429</code> com <code>Retry-After</code>, sem cobrar e sem criar
-          protocolo: espere uma concluir e repita com a <strong>mesma</strong> <code>Idempotency-Key</code>
-          — a recusa não fica gravada nela. Para lotes grandes, envie em ondas de {{ $emVooConta }}.
+          protocolo: espere uma concluir e repita os <strong>mesmos dados</strong>
+          — essa recusa não fica gravada como resposta do pedido. Para lotes grandes, envie em ondas de {{ $emVooConta }}.
           Se o seu volume for maior de forma sustentada, fale conosco
           antes de contratar: ampliar a capacidade é operacional do nosso lado e
           <strong>não muda uma linha da sua integração</strong>.
@@ -627,7 +646,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
       <ul class="check">
         <li><code>GET /v1/token</code> responde <code>200</code> com os escopos que você espera.</li>
         <li>Retry automático <strong>desligado</strong> nos <code>POST /v1/consultas/*</code>.</li>
-        <li><code>Idempotency-Key</code> gerada por UUID, persistida junto do seu pedido, reenviada igual em caso de timeout.</li>
+        <li>Em caso de timeout, mesmos dados reenviados dentro da janela; depois do protocolo, acompanhamento por GET.</li>
         <li>Você orça antes de pedir, e mostra o preço a quem decide.</li>
         <li>O acompanhamento continua enquanto <code>code</code> for <code>202</code> — incluindo <code>em_emissao</code>.</li>
         <li><code>numero_pedido</code> gravado do seu lado assim que aparece.</li>

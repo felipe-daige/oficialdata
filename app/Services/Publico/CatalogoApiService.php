@@ -84,7 +84,7 @@ class CatalogoApiService
         FonteNaoIdempotente::class => [
             'rotulo' => 'Repetir cobra de novo',
             'nivel' => 'critico',
-            'texto' => 'Cada chamada protocola um ato na origem e debita o emolumento. Não existe estorno depois do ato: repetir por retry automático paga duas vezes. Esta fonte exige chave de idempotência.',
+            'texto' => 'Um pedido novo pode protocolar um ato e debitar emolumento. O ato já praticado não estorna. Nossa API reconhece repetições do mesmo corpo na mesma conta durante a janela publicada, sem exigir chave adicional.',
         ],
         FontePrecoDinamico::class => [
             'rotulo' => 'Preço varia por alvo',

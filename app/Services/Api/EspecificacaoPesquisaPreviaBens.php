@@ -137,9 +137,10 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
             [
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
-                'obrigatorio' => true,
-                'descricao' => 'Cabeçalho obrigatório. Use um UUID por pedido e mantenha a mesma chave ao repetir o mesmo POST por falha de conexão. A proteção vale por '
-                    .(int) config('api.idempotencia.janela_horas', 24).' horas. Não use CPF/CNPJ como chave.',
+                'obrigatorio' => false,
+                'descricao' => 'Opcional para distinguir uma nova solicitação. Sem este cabeçalho, o mesmo corpo '
+                    .'na mesma conta reaproveita o pedido por '.(int) config('api.idempotencia.janela_horas', 24)
+                    .' horas, sem outra consulta ou cobrança.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ];
@@ -233,7 +234,9 @@ class EspecificacaoPesquisaPreviaBens implements EspecificacaoApi
                 'nivel' => 'critico',
                 'paragrafos' => [
                     'O POST inicia a pesquisa e desconta o valor do saldo. O GET apenas acompanha o pedido, sem nova cobrança.',
-                    'Mande uma `Idempotency-Key` em cada pedido. Se a conexão falhar, repita o POST com a mesma chave e os mesmos dados, dentro de '.(int) config('api.idempotencia.janela_horas', 24).' horas. Chave nova cria outro pedido e cobra de novo.',
+                    'Basta enviar token e dados. Se a conexão falhar, repita o mesmo corpo dentro de '
+                        .(int) config('api.idempotencia.janela_horas', 24).' horas: o servidor reaproveita o pedido. '
+                        .'Um identificador próprio no cabeçalho opcional distingue uma nova solicitação no intervalo.',
                     'Recebeu o protocolo? Acompanhe pelo GET. Não reenvie o CPF/CNPJ.',
                 ],
             ],

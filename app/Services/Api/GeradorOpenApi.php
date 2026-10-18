@@ -457,18 +457,17 @@ class GeradorOpenApi
             ];
         }
 
-        // Spec que não declarou o cabeçalho ainda continua sujeita ao `api.idempotencia`, que roda
-        // na rota e não na spec. O OpenAPI descreve a ROTA — omitir aqui publicaria um endpoint que
-        // responde 422 ao cliente que seguiu a doc à risca.
+        // Header avançado opcional em todas as consultas. Sem ele, o servidor reconhece
+        // o mesmo corpo por conta/endpoint na janela, sem exigir chave no integrador.
         if ($headers === []) {
             $headers[] = [
                 'name' => (string) config('api.idempotencia.header', 'Idempotency-Key'),
                 'in' => 'header',
-                'required' => true,
-                'description' => 'Chave do cliente, janela de '
+                'required' => false,
+                'description' => 'Opcional. Sem este cabeçalho, o mesmo corpo na mesma conta reaproveita o pedido por '
                     .(int) config('api.idempotencia.janela_horas', 24)
-                    .'h. Obrigatória porque aqui o SEU retry vale dinheiro. A resposta é guardada '
-                    .'inclusive em falha.',
+                    .'h. Envie uma chave própria somente para distinguir uma nova consulta no intervalo; '
+                    .'reutilize essa chave nos reenvios desse pedido.',
                 'schema' => ['type' => 'string', 'maxLength' => 255],
             ];
         }

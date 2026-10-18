@@ -104,9 +104,10 @@ abstract class EspecificacaoCertidaoTjmg extends EspecificacaoApiBase
                 'paragrafos' => [
                     'Cada chamada abre uma solicitação real num tribunal, assinada em nome de uma pessoa '
                         .'nossa, e põe um servidor público a trabalhar. Não existe cancelar.',
-                    'Por isso `Idempotency-Key` é obrigatória. Mande a mesma chave e volta a mesma resposta, '
-                        .'sem reprotocolar. Timeout de rede do SEU lado não significa que o pedido não '
-                        .'saiu do nosso — reenvie com a MESMA chave, nunca com uma nova.',
+                    'A proteção contra repetição fica no servidor. Token e os mesmos dados reaproveitam '
+                        .'o pedido por '.(int) config('api.idempotencia.janela_horas', 24).' horas. '
+                        .'Timeout de rede não prova que o pedido falhou; acompanhe o protocolo por GET. '
+                        .'`Idempotency-Key` é opcional para distinguir uma nova solicitação no intervalo.',
                     'Há teto diário nosso, além do freio do tribunal: serviço público gratuito com trabalho '
                         .'humano atrás não se consome em rajada.',
                 ],

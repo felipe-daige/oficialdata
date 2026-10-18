@@ -17,9 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
  * Proteção contra repetição em todo endpoint que COBRA — §3.2 de
  * docs/plataforma/api/padrao-de-implementacao.md.
  *
- * CNDT e inteiro teor aceitam ausência do header: HMAC do corpo identifica a repetição na
- * janela, por conta e endpoint. Header explícito continua permitindo um pedido novo.
- * Nas demais APIs a chave é do CLIENTE. A chave natural que o motor já usa
+ * Toda consulta aceita ausência do header: HMAC do corpo identifica a repetição na janela,
+ * por conta e endpoint. Header explícito continua permitindo um pedido novo.
+ * A chave natural que o motor já usa
  * ({@see \App\Models\PesquisaPreviaPedido::chaveIdempotencia}) é derivada no servidor e não tem
  * componente de tempo: como guarda de dinheiro dentro de um lote ela está certa e já evitou
  * cobrança dupla, mas como contrato de API ela quebra — o mesmo cliente nunca conseguiria
@@ -42,9 +42,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ExigeIdempotencia
 {
-    /** Sem header, estas APIs reaproveitam o mesmo corpo por conta durante a janela. */
-    private const CHAVE_AUTOMATICA = ['cndt', 'certidao-inteiro-teor'];
-
     public function handle(Request $request, Closure $next): Response
     {
         /** @var Account|null $conta */
@@ -61,18 +58,10 @@ class ExigeIdempotencia
         $maximo = (int) config('api.idempotencia.maximo_caracteres', 255);
         $hash = $this->hashDoPayload($request);
 
-        if ($chave === '' && in_array($request->route('slug'), self::CHAVE_AUTOMATICA, true)) {
+        if ($chave === '') {
             // HMAC privado: não guarda CPF/CNPJ na chave nem depende de um UUID no cliente.
             // A mesma conta/endpoint/corpo encontra a mesma linha, inclusive após timeout.
             $chave = 'auto:'.hash_hmac('sha256', $hash, (string) config('app.key'));
-        }
-
-        if ($chave === '') {
-            return RespostaApi::erroTransporte(422, "Cabeçalho `{$header}` obrigatório.", [
-                "Este endpoint cobra, e por isso exige `{$header}`.",
-                'Use um UUID gerado por você — e o MESMO valor ao repetir a chamada por causa de timeout ou erro.',
-                'Nunca use CPF/CNPJ como chave: documento pessoal em header vai parar em log de acesso.',
-            ], $request);
         }
 
         if (mb_strlen($chave) > $maximo) {

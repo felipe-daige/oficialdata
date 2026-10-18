@@ -201,10 +201,9 @@ return [
     ],
 
     /*
-    | Idempotência (§3.2). Chave FORNECIDA pelo cliente no header — só ele sabe se
-    | aquilo é retry ou pedido novo. A chave natural do servidor continua existindo
-    | como última rede contra duplo débito, mas ela sozinha impede repesquisa
-    | legítima: o mesmo alvo, na mesma UF, seis meses depois, é outro pedido.
+    | Idempotência (§3.2). Sem header, o servidor reconhece corpo/conta/endpoint
+    | durante a janela. Chave explícita opcional preserva integrações existentes
+    | e distingue uma nova solicitação no intervalo. Proteção interna permanece.
     */
     'idempotencia' => [
 

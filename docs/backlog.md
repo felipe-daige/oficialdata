@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Todas as consultas API com proteção interna, token+dados e exemplos simples Node/PHP/Postman;47 testes/470 asserções focados e24 cenas Chromium claro/escuro desktop/celular, sem emissão. [Contrato](plataforma/api/README.md#proteção-interna-em-todas-as-consultas--18102026).
+
 - [x] 2026-10-18 — Consultas: alvo integrado junto ao título, com nome/quantidade, seta de detalhes e Editar no mesmo controle; revisão desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#topo-compacto-e-linhas-completas-no-catálogo--18102026).
 
 - [x] 2026-10-18 — Consultas: topo de Fontes compacto, alvos recolhidos e páginas com 18 cards para fechar linhas de duas/três colunas; revisão Chromium desktop/tablet/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#topo-compacto-e-linhas-completas-no-catálogo--18102026).

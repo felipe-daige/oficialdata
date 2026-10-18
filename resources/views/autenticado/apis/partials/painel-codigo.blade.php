@@ -16,22 +16,33 @@
 <div class="rounded overflow-hidden border" style="background-color: var(--api-codigo-bg, #0f172a); border-color: var(--api-codigo-borda, #1e293b)"
      data-painel-codigo>
 
-    <div class="flex items-center gap-1 px-2 py-1.5 border-b" style="border-color: var(--api-codigo-borda, #1e293b); background-color: var(--api-codigo-cabecalho, #131f36)">
-        <button type="button" data-aba-codigo="curl"
-                class="text-sm font-semibold rounded px-2 py-1 transition-colors">Requisição</button>
+    @if ($integravel ?? false)
+    <div class="px-3 py-3 text-sm leading-relaxed" style="color: var(--api-codigo-texto, #e2e8f0);">
+        <strong>Proteção automática contra pedido duplicado</strong>
+        <p class="mt-1">Envie apenas o token e os dados. Nosso servidor reconhece chamadas com o mesmo corpo na mesma conta por {{ (int) config('api.idempotencia.janela_horas', 24) }} horas, sem outra consulta ou cobrança.</p>
+        <p class="mt-1">Use os exemplos no backend. Guarde o protocolo recebido e acompanhe por GET. Se a resposta se perder, reenvie os mesmos dados dentro dessa janela; depois dela, confira o histórico antes de pedir novamente.</p>
+    </div>
+    @endif
+    <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b" style="border-color: var(--api-codigo-borda, #1e293b); background-color: var(--api-codigo-cabecalho, #131f36)">
+        @foreach ($exemplosIntegracao as $linguagem => $exemplo)
+        <button type="button" data-aba-codigo="{{ $linguagem }}"
+                class="text-sm font-semibold rounded px-2 py-1 transition-colors">{{ $exemplo['rotulo'] }}</button>
+        @endforeach
         <button type="button" data-aba-codigo="resposta"
                 class="text-sm font-semibold rounded px-2 py-1 transition-colors">Resposta</button>
-        <button type="button" data-copiar-ativo data-copiar="{{ $curl }}"
+        <button type="button" data-copiar-ativo data-copiar="{{ reset($exemplosIntegracao)['codigo'] }}"
                 class="ml-auto text-sm font-semibold text-slate-400 hover:text-white border rounded px-2 py-1 transition-colors"
                 style="border-color: var(--api-codigo-borda-forte, #334155)">Copiar</button>
     </div>
 
     {{-- `max-h` + rolagem interna: grudado, o painel não pode passar da viewport, senão o fim do
          JSON fica inalcançável enquanto a página rola por baixo dele. --}}
-    <div data-pane-codigo="curl"
-         class="overflow-auto {{ $grudado ? 'max-h-[calc(100vh-13rem)]' : 'max-h-[26rem]' }}">
-        <pre class="text-sm leading-relaxed font-mono text-slate-100 p-3 whitespace-pre-wrap break-words"><code>{!! $curlHtml !!}</code></pre>
+    @foreach ($exemplosIntegracao as $linguagem => $exemplo)
+    <div data-pane-codigo="{{ $linguagem }}" @if (! $loop->first) style="display: none" @endif
+         class="overflow-auto max-h-[26rem]">
+        <pre class="text-sm leading-relaxed font-mono text-slate-100 p-3 whitespace-pre-wrap break-words"><code>{{ $exemplo['codigo'] }}</code></pre>
     </div>
+    @endforeach
 
     <div data-pane-codigo="resposta" style="display: none"
          class="overflow-auto {{ $grudado ? 'max-h-[calc(100vh-13rem)]' : 'max-h-[26rem]' }}">
@@ -39,8 +50,13 @@
     </div>
 
     <p class="text-sm leading-relaxed text-slate-400 px-3 py-2 border-t" style="border-color: var(--api-codigo-borda, #1e293b)">
+        @if($assincrona ?? false)
+        A consulta aceita responde HTTP <code class="font-mono text-slate-200">202</code> com protocolo.
+        Acompanhe até a conclusão e confira o campo <code class="font-mono text-slate-200">code</code> do resultado.
+        @else
         O HTTP é sempre <code class="font-mono text-slate-200">200</code> quando a requisição chegou.
         O resultado real está em <code class="font-mono text-slate-200">code</code>, no corpo — trate
         <code class="font-mono text-slate-200">code</code>, nunca o status.
+        @endif
     </p>
 </div>

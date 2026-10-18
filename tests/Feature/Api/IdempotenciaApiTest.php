@@ -107,15 +107,26 @@ it('sem header recusa repetição ainda em voo e distingue dados diferentes', fu
     expect(execucoes())->toBe(2);
 });
 
-it('recusa sem o cabeçalho, antes de executar', function () {
+it('qualquer endpoint usa proteção interna sem exigir cabeçalho', function () {
     [, , $texto] = contaIdem();
 
-    $this->withHeader('Authorization', "Bearer {$texto}")
-        ->postJson('/v1/_teste/cobra', ['uf' => 'MS'])
-        ->assertStatus(422)
-        ->assertJsonPath('code', 422);
+    $primeira = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/_teste/cobra', ['uf' => 'MS'])->assertOk();
+    Auth::forgetGuards();
+    $segunda = $this->postJson('/v1/_teste/cobra', ['uf' => 'MS'])
+        ->assertOk()->assertHeader('Idempotent-Replayed', 'true');
 
-    expect(execucoes())->toBe(0);
+    expect(execucoes())->toBe(1)->and($segunda->json())->toBe($primeira->json());
+});
+
+it('proteção interna separa endpoints e conserva resposta de falha sem reexecutar', function () {
+    [, , $texto] = contaIdem();
+    $this->withHeader('Authorization', 'Bearer '.$texto)->postJson('/v1/_teste/cobra', ['uf' => 'MS'])->assertOk();
+    Auth::forgetGuards();
+    $primeira = $this->postJson('/v1/_teste/falha', ['uf' => 'MS'])->assertStatus(500);
+    Auth::forgetGuards();
+    $segunda = $this->postJson('/v1/_teste/falha', ['uf' => 'MS'])->assertStatus(500)->assertHeader('Idempotent-Replayed', 'true');
+    expect(execucoes())->toBe(2)->and($segunda->json())->toBe($primeira->json());
 });
 
 it('recusa chave acima de 255 caracteres', function () {

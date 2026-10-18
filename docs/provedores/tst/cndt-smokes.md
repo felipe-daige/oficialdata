@@ -170,3 +170,10 @@ Pedido do Felipe: token e dados bastam; `Idempotency-Key` opcional, com reconhec
 do mesmo corpo/conta/endpoint durante24 h. Header explícito preservado para pedido novo.
 33 testes/222 asserções com rede simulada: CNDT HTTP sem header aceita202 e replay preserva
 protocolo, saldo e lote único; contratos/OpenAPI e inteiro teor incluídos. Sem TST/OCR: R$0.
+
+## 2026-10-18 — política global de repetição interna
+
+Política da CNDT estendida a todas as consultas: token e dados bastam;24 h de reaproveitamento
+interno, com compatibilidade do header explícito.47 testes/470 asserções focados verdes, execução
+Node/Postman simulada e24 cenas Chromium claro/escuro desktop/celular. Nenhuma ida ao TST/OCR;
+custo externo R$0. [Contrato global](../../plataforma/api/README.md#proteção-interna-em-todas-as-consultas--18102026).

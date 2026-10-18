@@ -233,15 +233,17 @@
         .'  -H "Content-Type: application/json" \\'."\n"
         ."  -d '".$json($spec->exemploRequisicao())."'";
 
-    if ($spec->integravel()) {
-        $curl = str_replace('  -H "Content-Type:', '  -H "Idempotency-Key: SUA_CHAVE_UNICA"'." \\\n".'  -H "Content-Type:', $curl);
-    }
+    $exemplosIntegracao = $spec->integravel()
+        ? app(\App\Services\Api\ExemplosConsultaApi::class)->para($spec, $baseApi)
+        : ['curl' => ['rotulo' => 'Requisição', 'codigo' => $curl]];
 
     $codigo = [
         'curl' => $curl,
         'curlHtml' => $realce($curl, false),
         'respostaJson' => $respostaJson,
         'respostaHtml' => $realce($respostaJson),
+        'exemplosIntegracao' => $exemplosIntegracao,
+        'integravel' => $spec->integravel(),
     ];
 
     // Cabeçalho de tabela: uma classe só. Sobrou uma tabela (códigos de erro), mas o token continua
@@ -467,7 +469,7 @@
                              em que ele deixaria de ser visível se esperasse o fim da página. A partir
                              de `xl` some, e quem manda é a cópia grudada da coluna da direita. --}}
                         <div class="xl:hidden">
-                            @include('autenticado.apis.partials.painel-codigo', $codigo + ['grudado' => false])
+                            @include('autenticado.apis.partials.painel-codigo', $codigo + ['grudado' => false, 'assincrona' => $spec->integravel()])
                         </div>
 
                         {{-- ============ RESPOSTA: os campos ============
@@ -565,7 +567,7 @@
                     {{-- Coluna do código, grudada. `self-start` é o que faz o `sticky` valer: sem
                          ele o item de grade estica até a altura da linha e não sobra o que rolar. --}}
                     <aside class="hidden xl:block xl:sticky xl:top-[72px] xl:self-start">
-                        @include('autenticado.apis.partials.painel-codigo', $codigo + ['grudado' => true])
+                        @include('autenticado.apis.partials.painel-codigo', $codigo + ['grudado' => true, 'assincrona' => $spec->integravel()])
                     </aside>
                 </div>
 

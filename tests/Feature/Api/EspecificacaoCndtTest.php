@@ -53,7 +53,7 @@ it('documenta os parâmetros que o endpoint lê e os campos v1 da resposta', fun
     // 🔴 O endpoint valida `cpf_cnpj`; a doc publicava `documento` e quem a seguisse levava 422.
     expect($parametros->get('cpf_cnpj')['obrigatorio'] ?? null)->toBeTrue()
         ->and($parametros->has('documento'))->toBeFalse()
-        ->and($parametros->get('Idempotency-Key')['obrigatorio'] ?? null)->toBeTrue()
+        ->and($parametros->get('Idempotency-Key')['obrigatorio'] ?? null)->toBeFalse()
         ->and($parametros->has('finalidade'))->toBeTrue();
 
     $campos = collect($spec->camposResposta())->pluck('caminho');
@@ -81,7 +81,7 @@ it('as notas avisam que "positiva com efeitos de negativa" é REGULAR', function
         ->and(mb_strtolower($texto))->toContain('regular');
 });
 
-it('as notas descrevem a API como ela é: 202, polling e Idempotency-Key obrigatória', function () {
+it('as notas descrevem a API como ela é: 202, polling e proteção interna', function () {
     $texto = collect(app(EspecificacaoCndt::class)->notas())
         ->flatMap(fn ($n) => [$n['titulo'], ...$n['paragrafos']])
         ->implode(' ');

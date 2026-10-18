@@ -119,14 +119,20 @@ it('a mesma Idempotency-Key não cria um segundo lote nem debita de novo', funct
     expect($segunda->headers->get('Idempotent-Replayed'))->toBe('true');
 });
 
-it('recusa sem Idempotency-Key, e nada é cobrado', function () {
+it('Pesquisa Prévia sem chave externa cria um lote e debita uma vez nos reenvios', function () {
     [, $owner, $texto] = contaApi();
+    $saldoAntes = app(SaldoService::class)->getBalance($owner);
+    $payload = ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'];
 
-    $this->withHeader('Authorization', "Bearer {$texto}")
-        ->postJson('/v1/consultas/pesquisa-previa-bens', ['cpf_cnpj' => '19131243000197', 'uf' => 'MS'])
-        ->assertStatus(422);
+    $primeira = $this->withHeader('Authorization', "Bearer {$texto}")
+        ->postJson('/v1/consultas/pesquisa-previa-bens', $payload)->assertStatus(202);
+    Auth::forgetGuards();
+    $segunda = $this->postJson('/v1/consultas/pesquisa-previa-bens', $payload)
+        ->assertStatus(202)->assertHeader('Idempotent-Replayed', 'true');
 
-    expect(ConsultaLote::where('user_id', $owner->id)->count())->toBe(0);
+    expect(ConsultaLote::where('user_id', $owner->id)->count())->toBe(1)
+        ->and($segunda->json())->toBe($primeira->json())
+        ->and(round($saldoAntes - app(SaldoService::class)->getBalance($owner), 2))->toBe((float) $primeira->json('header.price'));
 });
 
 it('sem saldo responde 402 e NÃO debita nem cria lote', function () {

@@ -160,7 +160,7 @@ tr { page-break-inside: avoid; }
         </tbody>
     </table>
     <p class="apoio" style="margin-top: 8pt;">BR = abrangência nacional. Clique no nome da consulta para abrir seu contrato na documentação.</p>
-    <p class="apoio">Integração: Bearer token com escopo por fonte e liberação da conta. Consulte o orçamento antes de executar; envie Idempotency-Key e acompanhe o protocolo sem nova cobrança.</p>
+    <p class="apoio">Integração: Bearer token com escopo por fonte e liberação da conta. Consulte o orçamento, envie os dados e acompanhe o protocolo por GET. A proteção contra pedidos repetidos é interna, sem chave adicional obrigatória.</p>
 </div>
 @endif
 <script type="text/php">

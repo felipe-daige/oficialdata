@@ -930,3 +930,16 @@ explícita ainda permite pedido novo. Renovação de chave vencida é condiciona
 admin, intenção do robô e conferência preservados. 33 testes/222 asserções verdes, com rede
 simulada e banco exclusivo, incluindo débito/lote únicos e entrega do PDF simulado sem header.
 Nenhuma emissão, chamada à InfoSimples, captcha ou cobrança real: R$0.
+
+## 2026-10-18 — proteção interna global e exemplos simples
+
+Aplicada a todas as consultas, incluindo Prévia/Visualização, a dispensa de chave externa:
+token+dados, HMAC privado por corpo/conta/endpoint, janela24 h e replay sem novo débito/leitura.
+Header explícito continua compatível. Travas do robô e piloto/admin intactos.
+47 testes/470 asserções focados aprovados; Node e Postman sem rede. Suíte API ampliada:301
+aprovados,1 skip e3 falhas antigas de preços (CND Federal/CNDT/piso), sem mudar valores comerciais.
+Chromium:6 páginas ×1440/390 px ×claro/escuro,24 cenas, abas Node/PHP e alternância real de tema;
+sem overflow/erroJS. OpenAPI real via GET confirmou as3 consultas públicas com header opcional.
+Pesquisa de padrões oficiais e contrato em `docs/plataforma/api/padrao-de-implementacao.md` §3.2.
+Nenhuma emissão, captcha, mensagem ou chamada paga. Custo externo R$0; prova real do inteiro teor
+continua dependente da emissão única pelo Felipe.

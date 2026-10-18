@@ -6,7 +6,32 @@ tags: [api, integracao, catalogo, produto, indice]
 ---
 
 
+# API pública — vender as consultas por integração
+
+## Proteção interna em todas as consultas — 18/10/2026
+
+- [x] Todas as rotas `POST /v1/consultas/{slug}` aceitam token e dados, sem chave externa
+  obrigatória. HMAC privado do corpo ordenado, conta e endpoint identificam a repetição por24 h;
+  reaproveita a resposta e não faz nova leitura/cobrança. Dados diferentes são outro pedido.
+- [x] Identificador explícito opcional preservado para integrações existentes e novas consultas
+  no intervalo. Não alternar entre omissão/envio desse header ao repetir o mesmo pedido.
+- [x] Exemplos básicos Node/PHP, Postman, guia, índice, specs e OpenAPI usam o mesmo contrato.
+  `ExemplosConsultaApi` gera código só com token/dados e acompanhamento pelo protocolo, sem UUID,
+  ID de ERP ou persistência de chave no integrador. Guardar o protocolo continua necessário.
+- [x] Validação focada:44 testes/447 asserções, mais3 testes/23 asserções da Pesquisa Prévia;
+  execução Node/Postman simulada sem rede. Suíte API completa:301 aprovados,1 skip e3 falhas
+  preexistentes de preço (CND Federal/CNDT/piso do canal); não alteramos preços para corrigi-las.
+
+Log18/10/2026 — Política global solicitada pelo Felipe após comparação de documentação oficial.
+[Pesquisa, decisões e limites](padrao-de-implementacao.md#32-idempotência--implementada-em-2026-08-22).
+Gates comerciais/admin preservados; nenhuma consulta, emissão, captcha ou mensagem paga executada.
+Chromium:24 cenas em1440/390 px ×claro/escuro, abas Node/PHP e alternância real; sem overflow/erroJS.
+OpenAPI de produção conferido por GET:3 consultas públicas, nenhuma chave obrigatória.
+Capturas/medidas em `/tmp/api-protecao-interna-visual/`; modelos com dados sintéticos e rede bloqueada.
+
 ## CNDT e inteiro teor sem chave obrigatória — 18/10/2026
+
+Registro anterior do mesmo dia, ampliado para todas as consultas na seção acima.
 
 - [x] `Idempotency-Key` opcional nas duas APIs: mesmo corpo na mesma conta/endpoint reaproveita
   a resposta por 24 h. HMAC privado no servidor, sem chave manual nem CPF/CNPJ no identificador.

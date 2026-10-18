@@ -2,6 +2,27 @@
 
 use App\Services\Api\GeradorOpenApi;
 
+it('todas as APIs dispensam chave externa nas specs e no OpenAPI publicado', function () {
+    foreach (app(App\Services\Api\CatalogoApisProprias::class)->todas() as $slug => $spec) {
+        foreach ($spec->parametros() as $parametro) {
+            if ($parametro['nome'] === 'Idempotency-Key') {
+                expect($parametro['obrigatorio'])->toBeFalse($slug);
+            }
+        }
+    }
+    $doc = app(GeradorOpenApi::class)->documento();
+    $consultas = 0;
+    foreach ($doc['paths'] as $path => $operacoes) {
+        if (! str_starts_with($path, '/v1/consultas/') || ! isset($operacoes['post'])) {
+            continue;
+        }
+        $consultas++;
+        $header = collect($operacoes['post']['parameters'])->firstWhere('name', 'Idempotency-Key');
+        expect($header['required'])->toBeFalse($path);
+    }
+    expect($consultas)->toBeGreaterThan(0);
+});
+
 it('CNDT e inteiro teor publicam a chave como opcional no OpenAPI', function () {
     $specs = [
         Mockery::mock(App\Services\Api\EspecificacaoCndt::class)->makePartial(),

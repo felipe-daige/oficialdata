@@ -82,10 +82,10 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
             [
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
-                'obrigatorio' => true,
-                'descricao' => '🔴 Cabeçalho HTTP, obrigatório: cada chamada debita emolumento de cartório. '
-                    .'Janela de '.(int) config('api.idempotencia.janela_horas', 24).' h. Nunca use CPF/CNPJ '
-                    .'como chave — documento pessoal em header fica em log de acesso.',
+                'obrigatorio' => false,
+                'descricao' => 'Opcional para distinguir uma nova solicitação. Sem este cabeçalho, o mesmo '
+                    .'corpo na mesma conta reaproveita o pedido por '
+                    .(int) config('api.idempotencia.janela_horas', 24).' h, sem outra consulta ou cobrança.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ]);

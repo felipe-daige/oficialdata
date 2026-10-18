@@ -10,7 +10,6 @@
 @php
     $versao = config('api.versao', 'v1');
     $base = \App\Support\Marca::urlApi();
-    $headerIdem = config('api.idempotencia.header', 'Idempotency-Key');
     $moeda = fn (?float $v) => $v === null ? null : 'R$ '.number_format($v, 2, ',', '.');
 
     /*
@@ -91,8 +90,10 @@
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}/documento</code> — o arquivo, quando a fonte emite um.</li>
             </ol>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
-                <code class="font-mono bg-gray-100 rounded px-1">{{ $headerIdem }}</code> é obrigatória no passo 2:
-                ali o seu retry vale dinheiro.
+                Basta enviar o token e os dados no passo 2. A proteção contra repetição é interna:
+                o mesmo corpo na mesma conta reaproveita o pedido por
+                {{ (int) config('api.idempotencia.janela_horas', 24) }} horas, sem cobrar novamente.
+                Recebeu o protocolo? Acompanhe por GET.
             </p>
         </section>
 

@@ -13,6 +13,9 @@ tags: [provedor, origem, onr]
 - [x] Intenção UUID do robô, piloto1/admin, acompanhamento e assinatura/SHA-256 permanecem.
 
 Log 18/10/2026 — 33 testes/222 asserções com CNDT e inteiro teor, sem emitir pedido real.
+Complemento18/10 — política estendida a todas as consultas, incluindo Prévia e Visualização;
+exemplos básicos só com token/dados.47 testes/470 asserções focados e Node/Postman sem rede;
+[contrato global](../../plataforma/api/README.md#proteção-interna-em-todas-as-consultas--18102026).
 
 # ONR — fontes e integrações
 

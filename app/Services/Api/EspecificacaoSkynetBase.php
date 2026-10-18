@@ -56,8 +56,9 @@ abstract class EspecificacaoSkynetBase extends EspecificacaoApiBase
                 'paragrafos' => [
                     'A origem recebe a pergunta como MENSAGEM, e mensagem é at-most-once. Silêncio não '
                         .'significa que a pergunta não chegou — significa só que a resposta não voltou.',
-                    'Mande `Idempotency-Key` e, em caso de timeout do seu lado, reenvie com a MESMA chave. '
-                        .'Retry automático de biblioteca HTTP, com chave nova, duplica a pergunta na origem.',
+                    'Em caso de timeout, reenvie os mesmos dados dentro de '
+                        .(int) config('api.idempotencia.janela_horas', 24).' horas: o servidor reconhece '
+                        .'a repetição. `Idempotency-Key` é opcional para distinguir outra solicitação.',
                 ],
             ],
         ];
