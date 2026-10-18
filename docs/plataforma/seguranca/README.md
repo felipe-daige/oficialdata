@@ -28,20 +28,6 @@ Log: 18/10/2026 — Senha obrigatória concluída pela entrada API retorna ao po
 
 ---
 
-**Data:** 2026-06-03
-**Escopo:** tela de login, signup, logout, sessão, middleware de auth, rotas API (token), logging, CSRF.
-**Status:** correções aplicadas e testadas (suíte `tests/Feature/AuthSecurityTest.php`, 9 testes / 32 asserções, verdes).
-
-> **Duas ressalvas do cabeçalho envelheceram (2026-08-15):** o "**nada commitado**" não vale mais —
-> `tests/Feature/AuthSecurityTest.php` está rastreado no git. E `docs/` deixou de ser 100%
-> gitignored na reorganização de 2026-08-15: `plataforma/`, `provedores/`, `produtos/`,
-> `verticais/`, `README.md` e `backlog.md` são **versionados** por negação explícita no
-> `.gitignore`. Este arquivo está entre eles.
-
-> ⚠️ **Deploy:** `bootstrap/` e `tests/` **não são volume-mounted** (ver memory `feedback_bootstrap_nao_montado`). Mudanças em `bootstrap/app.php` e no middleware só vão a prod no **rebuild da imagem**. No dev usamos `docker cp` para refletir. `app/`, `routes/`, `resources/`, `public/js` refletem via mount.
-
----
-
 ## Achados e correções
 
 Severidade: 🔴 crítico · 🟠 médio · 🟡 baixo/hardening
