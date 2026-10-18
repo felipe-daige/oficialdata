@@ -25,9 +25,13 @@ isolado:60s (timeout30+folga30), bloqueio sem leitura antes do vencimento e recu
 Não é medição da fila de produção nem autorização de solver/proxy.
 
 Filtro de cpopg medido no formulário nativo em18/10: `cdForo=100`, Foro Central Cível,
-retornou14 processos para USP. Não confundir com `localPesquisa.cdLocal` do2º grau.
-Ainda não integrado ao enumerador: lista completa de partições, sobreposições e fim precisam
-de prova própria. A primeira página filtrada não remove a ressalva do corte1000 no acervo geral.
+retornou14 processos para USP; foro506/Ribeirão teve430 CNJs distintos em duas passagens
+idênticas de18 páginas (36 leituras, até10 por invocação). União observada444, sem sobreposição
+entre esses dois foros; não é domínio completo de partições. Foro53 declarou1000 já filtrado:
+ressalva de corte persiste. Recusa temporária não é vazio. Não confundir `cdForo` com
+`localPesquisa.cdLocal` do2º grau.
+Ainda não integrado ao enumerador: domínio completo, demais sobreposições e refinamentos
+do foro53 precisam de prova própria. A primeira página filtrada não remove a ressalva do corte1000 no acervo geral.
 
 Na página1 sem acervo explícito, a mescla legada traz `acervos` com status, validade, página e
 total independentes; `parcial` informa falha ou páginas remanescentes. Páginas2+ legadas continuam
@@ -71,13 +75,27 @@ No motor, falha/`retry` ou inelegibilidade temporária do índice preserva o cur
 as páginas já persistidas. Só resposta válida avança ou encerra o snapshot; exceção não abre
 outro snapshot silenciosamente. Conferido nos testes de retomada de18/10.
 
-Prova operacional isolada com o job real: interrupção após checkpoint/antes do reconhecimento
-permitiu ao segundo worker recuperar a tentativa2 sem duplicar registros. `retry_after=2`
-somente no teste. Ensaio posterior durante leitura reteve a trava900s reais e o checkpoint;
-retry antes do vencimento foi reconhecido sem reagendar. Novo job após expiração retomou
-sem duplicação. Recuperação automática/supervisor de produção continuam pendentes; não é
-prova de recuperação do captcha nem de latência externa. Em18/10 o usuário
-confirmou não haver conta processual habilitada para a integração documental eproc.
+Trava do motor TTL900s: contenção retorna `adiadas=1/pendentes=1`, preserva dono/checkpoint e
+persiste `proxima_varredura_em=agora+905s`. Job inicial agenda continuação `database`, fila
+`monitoramento`, exclusiva por vigilância/documento/início. Não cobra nem inicia outro ciclo
+já finalizado; revalida assinatura/documento/início antes e depois do motor. Cancelamento marca
+progresso interrompido; espera nunca publica conclusão. Contenção repetida chama `release(905)`
+somente no próprio job. Campos opcionais de progresso têm defaults na propriedade, inclusive
+na desserialização de payload anterior (regressão do primeiro ensaio). `retryUntil`24h prevalece
+sobre tries2 nas liberações por contenção; `maxExceptions=2`, timeout600, unicidade24h.
+Precedência conferida em `Worker::markJobAsFailedIfAlreadyExceedsMaxAttempts` da imagem instalada.
+Scheduler `monitoramento:varrer-vigilancias` horário recupera a data persistida, inclusive se
+falhar o enqueue. Não depende da existência do job original nem altera a fila global.
+
+Runtime18/10: `retry_after=1000`, worker `--timeout=600 --tries=3`; job inicial sobrescreve
+tries para2. Sem `pcntl_signal` na imagem observada, timeout por sinal não foi homologado.
+Ensaio anterior reteve900s mas precisou de enqueue manual; permanece no ledger histórico.
+Prova automática concluída às05h26 SP: SIGKILL durante leitura, tentativa2 bloqueada agenda
+continuação e terceiro worker retoma após900s reais, sem enqueue manual; fila vazia, uma
+execução/capa/vínculo/descoberta e zero alertas. Continuação sem cobrança, progresso final com
+ressalva parcial. `retry_after=2` apenas no banco de teste para forçar retry antecipado;
+fontes/cobrança/transportes interceptados. `validacao/auto-recuperacao-20261018b.json` no ledger.
+Não prova supervisor, captcha ou latência externa. Usuário confirmou não haver conta processual habilitada para integração documental eproc.
 
 `tjsp:calendario-distribuicao` lê somente o ledger dia×grau: falta de linha é `sem_evidencia`,
 hoje coletado é `aberta`, divergência/falha não preserva selo `completa`. O coletor conserva

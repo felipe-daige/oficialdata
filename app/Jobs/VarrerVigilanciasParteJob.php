@@ -20,6 +20,8 @@ class VarrerVigilanciasParteJob implements ShouldQueue
 
     public int $tries = 2;
 
+    public array $pendentesTjsp = [];
+
     /**
      * @param  list<int>  $vigilanciaIds
      * @param  int|null  $userId  Dono da espera. Junto com o `tabId` forma a chave do cache de
@@ -40,7 +42,16 @@ class VarrerVigilanciasParteJob implements ShouldQueue
             ->whereIn('id', $this->vigilanciaIds)
             ->where('status', VigilanciaParte::STATUS_ATIVA)
             // Retry do job não repete a chamada das assinaturas que já formaram a linha de base.
-            ->whereNull('ultima_varredura_em')
+            ->where(function ($q) {
+                $q->whereNull('ultima_varredura_em');
+                if (config('monitoramento_processos.vigilancia_parte.tjsp.habilitado', false)
+                    && \Illuminate\Support\Facades\Schema::hasTable('vigilancia_execucoes')) {
+                    $q->orWhere(fn ($sp) => $sp->where('tribunal', '8.26')->whereExists(fn ($e) => $e
+                        ->selectRaw('1')->from('vigilancia_execucoes')
+                        ->whereColumn('vigilancia_id', 'vigilancias_parte.id')->whereNull('finalizada_em')
+                        ->whereRaw("not jsonb_exists(acervos, 'somente_indice')")));
+                }
+            })
             ->with(['participante', 'cliente'])
             ->get();
 
@@ -56,6 +67,8 @@ class VarrerVigilanciasParteJob implements ShouldQueue
         $total = $aptas->count();
         $iniciadoEm = now()->timestamp;
         $novos = 0;
+        $pendentes = 0;
+        $interrompidas = 0;
 
         // Primeiro tique ANTES de qualquer chamada externa, como no contrato de etapas do resto do
         // produto: a tela abre já sabendo o tamanho do que contratou, em vez de esperar a primeira
@@ -65,12 +78,22 @@ class VarrerVigilanciasParteJob implements ShouldQueue
             : 'Nada a varrer agora.', 0);
 
         if ($aptas->isNotEmpty()) {
-            $vigilancias->executar($aptas, function (int $feitos, VigilanciaParte $vigilancia, array $desta) use ($total, $iniciadoEm, &$novos): void {
+            $vigilancias->executar($aptas, function (int $feitos, VigilanciaParte $vigilancia, array $desta) use ($total, $iniciadoEm, &$novos, &$pendentes, &$interrompidas): void {
                 $novos += (int) ($desta['novos'] ?? 0);
+                $pendentes += (int) ($desta['pendentes'] ?? 0);
+                $interrompidas += (int) ($desta['canceladas'] ?? 0);
+                if (($desta['pendentes'] ?? 0) > 0) {
+                    $this->pendentesTjsp[$vigilancia->id] = $vigilancia->id;
+                }
+                if (($desta['adiadas'] ?? 0) > 0) {
+                    RetomarVigilanciaTjspJob::dispatch($vigilancia->id, $vigilancia->documento(),
+                        ($vigilancia->inicio_vigilancia_em ?? $vigilancia->created_at)->toIso8601String(), $this->userId, $this->tabId)
+                        ->delay(now()->addSeconds(\App\Services\Monitoramento\VigilanciaTjsp::ADIAMENTO_SEGUNDOS))->afterCommit();
+                }
 
                 $this->progresso(
                     'processando',
-                    $feitos,
+                    max(0, $feitos - $pendentes),
                     $total,
                     $iniciadoEm,
                     TribunalCnj::sigla($vigilancia->tribunal)." {$vigilancia->grau}º grau ({$feitos} de {$total})",
@@ -79,11 +102,14 @@ class VarrerVigilanciasParteJob implements ShouldQueue
             });
         }
 
-        $this->progresso('concluido', $total, $total, $iniciadoEm, 'Varredura concluída.', $novos);
+        $interrompida = $interrompidas > 0 || ($this->vigilanciaIds !== [] && $aptas->isEmpty());
+        $this->progresso($interrompida ? 'erro' : ($pendentes > 0 ? 'processando' : 'concluido'), max(0, $total - $pendentes), $total, $iniciadoEm,
+            $interrompida ? 'Verificação interrompida: vigilância deixou de estar elegível; cobertura não concluída.'
+                : ($pendentes > 0 ? 'Verificação pendente; retomada programada, sem conclusão de cobertura.' : 'Varredura concluída.'), $novos);
     }
 
     /**
-     * Publica a espera no cache do produto (`progresso:{user}:{tab}`, TTL 600 s) — a mesma chave
+     * Publica a espera no cache do produto (`progresso:{user}:{tab}`, pendente 7200 s; final 600 s) — a mesma chave
      * que `ProcessarConsultaJob` e o clearance usam. Chave nova para o mesmo objeto divergiria.
      *
      * Silencioso sem `tabId`: ver o construtor.
@@ -107,6 +133,7 @@ class VarrerVigilanciasParteJob implements ShouldQueue
             // Relógio do SERVIDOR: é dele que sai o "restam". O do navegador erra por fuso e por
             // máquina atrasada.
             'iniciado_em' => $iniciadoEm,
-        ], 600);
+            'pendentes_tjsp' => array_values($this->pendentesTjsp),
+        ], $status === 'processando' ? 7200 : 600);
     }
 }

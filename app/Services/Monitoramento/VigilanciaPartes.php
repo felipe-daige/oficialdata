@@ -607,7 +607,7 @@ class VigilanciaPartes
                 foreach ($doUsuario as $vigilancia) {
                     $desta = $this->varrerUma($vigilancia);
                     foreach ($desta as $k => $v) {
-                        $parcial[$k] += $v;
+                        $parcial[$k] = ($parcial[$k] ?? 0) + $v;
                     }
 
                     $feitos++;
@@ -619,8 +619,8 @@ class VigilanciaPartes
                 return $parcial;
             });
 
-            foreach (array_keys($total) as $k) {
-                $total[$k] += $r[$k];
+            foreach ($r as $k => $v) {
+                $total[$k] = ($total[$k] ?? 0) + $v;
             }
         }
 

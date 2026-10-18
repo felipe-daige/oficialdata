@@ -17,6 +17,10 @@ use Illuminate\Support\Facades\Schema;
 /** Execução isolada do TJSP; não altera roteamento, preço ou alcance de outro tribunal. */
 class VigilanciaTjsp
 {
+    public const TRAVA_SEGUNDOS = 900;
+
+    public const ADIAMENTO_SEGUNDOS = self::TRAVA_SEGUNDOS + 5;
+
     public function __construct(
         private EnumerarRelacaoTjsp $enumerador,
         private IndiceDistribuicaoProvider $indice,
@@ -37,15 +41,17 @@ class VigilanciaTjsp
         if (! $this->estruturaPronta()) {
             return $resultado;
         }
-        $trava = Cache::lock('vigilancia-tjsp:'.$v->id, 900);
+        $trava = Cache::lock('vigilancia-tjsp:'.$v->id, self::TRAVA_SEGUNDOS);
         if (! $trava->get()) {
-            return $resultado;
+            $this->adiar($v);
+
+            return $resultado + ['adiadas' => 1, 'pendentes' => 1];
         }
 
         try {
             $v = $v->fresh(['participante', 'cliente']);
             if (! $this->descobertas->ativa($v) || ! \App\Support\Documento::valido($v->documento() ?? '')) {
-                return $resultado;
+                return $resultado + ['canceladas' => 1, 'pendentes' => 1];
             }
             $documento = $v->documento();
             $execucao = VigilanciaExecucao::where('vigilancia_id', $v->id)->whereNull('finalizada_em')
@@ -162,12 +168,28 @@ class VigilanciaTjsp
             }
             if ($this->descobertas->ativa($v->fresh())) {
                 $v->update($mudancas);
+            } else {
+                return $resultado + ['canceladas' => 1, 'pendentes' => 1];
             }
 
-            return $resultado;
+            return $resultado + ['pendentes' => $terminouRelacoes ? 0 : 1];
         } finally {
             $trava->release();
         }
+    }
+
+    private function adiar(VigilanciaParte $v): void
+    {
+        DB::transaction(function () use ($v) {
+            $vigente = VigilanciaParte::whereKey($v->id)->lockForUpdate()->first();
+            if (! $this->descobertas->ativa($vigente)) {
+                return;
+            }
+            // O scheduler horário é a segunda via durável se o worker cair entre commit e enqueue.
+            // Não toca no checkpoint nem na propriedade/expiração da trava de outro executor.
+            $quando = now()->addSeconds(self::ADIAMENTO_SEGUNDOS);
+            $vigente->update(['proxima_varredura_em' => $quando]);
+        });
     }
 
     private function consultarIndice(VigilanciaParte $v, VigilanciaExecucao $execucao, array &$acervos, array &$resultado): void

@@ -39,7 +39,7 @@ ainda usa o caminho anterior enquanto estes gates estiverem desligados.
   controle PF e zero inicial; nenhuma configuração de teto novo foi inferida.
 - [x] UI/indicadores por acervo e documento revisados em desktop/celular claro/escuro;
   cache das Câmaras não veta Colégio e ficha tardia não sobrescreve decisão humana.
-- [ ] Instalar delta em produção e ativar motor após auditoria; supervisão/retry de workers,
+- [ ] Instalar delta em produção e ativar motor após auditoria; supervisão/timeout efetivo de workers,
   complemento nominal completo e homologação externa da conferência ainda pendentes.
 - [ ] Lote 2: eproc CNJ/documento por instância, continuação do índice e calendário dia×grau.
 - [ ] Lote 3: comparação manual completa e piloto isolado com baseline + dois ciclos reais,
@@ -174,7 +174,7 @@ Checklist derivado dos prompts; aprovação isolada não equivale a homologaçã
 | L2.5 — conferência/alertas | Elegibilidade antes/depois da rede, decisão humana e destinatários interceptados testados | Conferência externa habilitada e aviso ao vivo interceptado |
 | L3 — comparação e falhas | Capturas preservadas e regressões isoladas | Comparação manual integral, sessão expirada real e cadeia externa por controle |
 | L3 — recorrência/latência | Baseline USP81; agenda19/20 às09h35 e reserva verificadas | Dois ciclos futuros, distribuição nova comprovada e publicação→coleta→conferência→aviso |
-| L3 — concorrência/recuperação | SIGKILL durante leitura, retenção/expiração reais60s/900s e retomada por novo job isolado, sem duplicação | Retry antecipado é reconhecido sem reagendamento; recuperação automática/supervisão de produção ainda pendentes |
+| L3 — concorrência/recuperação | SIGKILL durante leitura, retry antecipado adiado e retomada automática após900s reais sem enqueue manual; fila vazia e dedup;121 testes/562 asserções | Supervisor/timeout efetivo de produção ainda não homologados; fontes/transportes externos interceptados |
 | L3 — UI/liberação/comercial | Revisão visual anterior preservada; nenhuma UI alterada nesta retomada | Auditoria externa antes de DDL/gates e posterior aprovação da proposta comercial |
 
 Confronto **offline**, com extrator independente dos links/capa das capturas:180 leituras
@@ -235,8 +235,8 @@ supervisão/queda em leitura, comparação manual e observações19/20 continuam
 - [x] Motor: queda na segunda leitura, checkpoint da primeira e trava retidos por900s reais.
   Retry antecipado não leu/não liberou a trava, mas foi reconhecido sem reagendar. Novo job
   direcionado após expiração retomou página2; uma execução/capa/vínculo/descoberta, nenhuma
-  integralidade. `validacao/queda-leitura-20261018.json`. Falta recuperação automática, não
-  comprovada por este orquestrador; considerar reagendamento explícito antes de liberar produção.
+  integralidade. `validacao/queda-leitura-20261018.json`. Falha histórica corrigida pela
+  continuação durável descrita abaixo; esse ensaio anterior continua sem provar retry automático.
 
 **Dependências eproc separadas:** [manual oficial](https://www.tjsp.jus.br/Download/EPROC/ManuaisPublicoExterno/1.5-EPROC-ADV-EXTERNO-TJSP-Como-consultar-processos_26.01.2026.pdf),
 p.3–4 (CNJ sem login, com instância) e p.9 (CPF/CNPJ em contexto logado). Não confundir formulário
@@ -245,7 +245,7 @@ com resposta positiva ou acesso documental com simples consulta de número conhe
 | Medição pendente | O que falta exatamente | O que permitirá verificar |
 |---|---|---|
 | CNJ público1º | Autorização específica de solver Turnstile e proxy residencial do executor existente; controle conhecido4001147-48.2025.8.26.0347 | Capa, partes, movimentos, documentos públicos, erros e custo real sem login |
-| CNJ público2º/turmas | Mesmo orçamento + CNJs positivos próprios de cada instância; não localizados no acervo da conta1 nesta inspeção | Validar valores TJSP/TUR antes de ampliar config; recurso/migração não provados por formulário |
+| CNJ público2º/turmas | Mesmo orçamento; dois candidatos2º localizados no índice da conta1, ainda sem validação na porta pública; controle positivo de turmas ainda falta | Validar valores TJSP/TUR antes de ampliar config; recurso/migração não provados por formulário |
 | Migrado/sigilo/chave | Controles legítimos desses casos; chave somente se autorizada pelo titular | Roteamento do CNJ conservado, recusa de sigilo e alcance real do inteiro teor |
 | Descoberta CPF/CNPJ por grau | Conta processual habilitada para integração, indisponível segundo o usuário, ou contrato/API oficial equivalente | Formulário/permissões, paginação, identidade integral, polo, expiração e renovação; só então integrar descoberta |
 
@@ -264,6 +264,47 @@ continuam pendentes. Gates continuam desligados; sem DDL, preço/promessa nova o
 Log18/10/2026 — Corrigidas ordem e dependências globais dos testes; UI PF/PJ e filtro de foro
 medidos gratuitamente, expiração real60s/900s e retomada isolada comprovadas com limite do retry
 antecipado explícito. CNJ público separado de acesso documental; produção continua fechada.
+
+### Recuperação automática e medições gratuitas — 18/10/2026
+
+- [x] Trava ocupada retorna `adiadas/pendentes`, preserva checkpoint/dono e grava próxima
+  tentativa em905s. Job inicial agenda `RetomarVigilanciaTjspJob` exclusivo por assinatura,
+  documento e início; continuação não cobra, revalida elegibilidade e não abre ciclo já encerrado.
+  Nova contenção libera somente o próprio job com atraso905s; `retryUntil`24h e duas exceções
+  limitam a espera. Scheduler horário recupera a data persistida se o enqueue/worker falhar.
+- [x] Progresso permanece pendente durante contenção; conclusão da relação mantém ressalva
+  de alcance. Cancelamento antes/depois do motor interrompe a espera.121 testes/562 asserções
+  e Pint aprovados, incluindo scheduler sem nova cobrança, dedup/replay, cancelamento tardio
+  e desserialização de payload anterior sem os campos opcionais de progresso.
+- [x] Workers reais, concluído05h26 SP: PID5409 caiu durante leitura;5414 retomou tentativa2
+  sob trava e agendou job15;5419 consumiu automaticamente após900s reais. Sem enqueue manual:
+  fila vazia, uma execução/capa/vínculo/descoberta, zero alertas, continuação sem cobrança.
+  Progresso0→100 só ao encerrar relação, com ressalva parcial/integralidade falsa. Primeiro ensaio
+  falhou no ACK por payload anterior; defaults corrigidos e falha preservada no ledger.
+  Prova: `validacao/auto-recuperacao-20261018b.json`; supervisor de produção não foi ensaiado.
+- [x] Runtime efetivo: `database.retry_after=1000`, worker `--timeout=600 --tries=3`, job
+  inicial `tries=2`; continuação `timeout=600/tries=2`, prazo24h prevalece sobre tries durante
+  contenção (conferido no Worker instalado), exceções limitadas a2. Motor TTL900s. Sem `pcntl_signal`
+  na imagem observada: timeout por sinal/supervisor de produção continuam sem prova. Não houve
+  ajuste global da fila, restart ou DDL. Gates motor/alertas/conferência seguem `false`.
+- [x] INSS/Colégio:3 CNJs idênticos em duas passagens/4 leituras; relação conferida, integralidade
+  falsa. USP/cpopg: foro506/Ribeirão com430 CNJs distintos nas duas passagens/18 páginas,
+  sequência/totais idênticos,36 leituras em quatro invocações limitadas a10. União com foro100:
+  444 CNJs, nenhuma sobreposição observada. Foro53 declarou1000 já filtrado; ressalva do teto persiste.
+  PF autorizado cliente655/zero inicial: UI/Câmaras2 = motor2,4 leituras; cpopg vazio declarado,
+  Colégio `documento_nao_indexado`. INSS/Câmaras novo:10 leituras, total variou e repetiu registros;
+  continua parcial. Provas em `foro506-continuo-20261018/`, `foro-fazenda-20261018/`,
+  `pf-u1-655-20261018/`, `manual-pf-sg-20261018/` e `inss-camaras-20261018b/`.
+
+Próximos passos: medir refinamentos do foro53/teto1000 e domínio
+dos demais foros, sobreposições e controles grandes instáveis; partição506 já conferida no recorte.
+Às05h04 SP, baseline preservada e19/20 sem reserva; agenda09h35 SP intacta. Conferir artefatos
+após cada data, sem repetir reservas. eproc CNJ mantém orçamento/controles pendentes da matriz
+acima; descoberta documental continua sem conta habilitada/API equivalente. Sem promessa de
+cobertura/preço, gasto tarifado ou mensagem. Homologação completa permanece aberta.
+
+Log18/10/2026 — Recuperação durável implementada, testes e partições gratuitas avançaram;
+prova automática de900s aprovada sem enqueue manual; futuras observações/provas externas pendentes.
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 

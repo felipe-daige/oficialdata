@@ -271,3 +271,78 @@ sem autorização nem preço total homologado. [Matriz e próximo passo](README.
 Leitura do scheduler às02h13 SP: somente18/10 reservado e observado,81 CNJs/dez leituras,
 SHA256 da baseline `bae71c880296eb291dc7d1ee04eb638045f8f89ab9526b56fc0143eece9a0cb0`.
 Ciclos19/20 às09h35 ainda futuros; não executados nem remarcados nesta auditoria.
+
+## 2026-10-18 — Continuação durável e partições gratuitas
+
+**Custo novo R$0; sem DDL, consultas pagas, ativação de gates ou envio.** Falha anterior de
+retry reconhecido sob trava foi corrigida: motor distingue `adiadas/pendentes`, conserva
+checkpoint/propriedade e persiste data+905s. Job inicial agenda continuação exclusiva
+`RetomarVigilanciaTjspJob`, sem cobrança. Nova contenção reage com `release(905)` do próprio
+job, prazo24h e máximo duas exceções; scheduler horário usa a data persistida como segunda via.
+Progresso permanece pendente; cancelamento é relido antes/depois do motor e interrompe a
+espera. Replay de continuação finalizada não abre execução nem conta progresso novamente.
+
+**121 testes/562 asserções e Pint aprovados** em `oficialdata_test`, sem limpar registros de
+outras sessões, rede bloqueada e transportes falsos. Incluem atraso único, checkpoint,
+propriedade da trava, cancelamento durante espera e tardio, retomada pelo comando do scheduler
+sem cobrança, progresso e replay. `validacao/recuperacao-auto-final-20261018-junit.xml`.
+
+**Prova automática com workers aprovada às05h26 SP:** PID5409/job14 tentativa1 recebeu
+SIGKILL durante página2, após checkpoint página1. PID5414 recebeu tentativa2 antes da expiração,
+sem leitura nem liberação alheia; aplicação inseriu job15 atrasado905s. PID5419 aguardou a data
+e retomou página2 automaticamente, depois da expiração real900s. Nenhum enqueue manual após
+queda/expiração. Sequência interceptada1,2→2,1,2; uma execução/capa/vínculo/descoberta, zero
+alertas, fila vazia. Duas chamadas de cobrança interceptadas/VIGENTE foram só do job original;
+continuação não cobrou. Progresso0 enquanto aguardava, depois100/uma vigilância feita, mensagem
+explícita de alcance parcial e integralidade falsa. Resultado/retencões/tentativas/progresso em
+`validacao/auto-recuperacao-20261018b.json`, logs em `validacao/auto-recuperacao-aprovada-logs/`.
+Limpeza restrita à fila/cache/registros sintéticos próprios, sem reset do banco.
+Script atual: `validacao/probe-auto-recuperacao-20261018b.php`; só o primeiro job é enfileirado pelo
+harness. Fontes/cobrança interceptadas e transportes falsos. Primeira rodada automática retomou após900s e manteve uma execução/capa/vínculo/descoberta,
+mas o ACK falhou: payload anterior não continha o novo campo `userId`, cuja propriedade
+promovida não tinha default na desserialização. Defaults declarados nas propriedades e
+regressão de payload anterior adicionados. Logs originais e resumo da falha preservados em
+`validacao/auto-recuperacao-primeira-falha/` e `validacao/auto-recuperacao-primeira-falha.json`;
+essa rodada não foi aprovada. Repetição completa com classe estabilizada foi aprovada, conforme prova acima.
+O ensaio histórico anterior, com enqueue manual, permanece acima e não é apresentado como recuperação automática.
+
+Runtime em18/10 às05h02 SP: fila `database`, `retry_after=1000`; worker1 declara
+`--timeout=600 --tries=3`, `unless-stopped`, running. Job inicial tem tries2; continuação tem
+timeout600/tries2 e `retryUntil`24h, que prevalece sobre tries durante contenção; duas exceções
+continuam sendo o limite de falhas. Precedência conferida no Worker instalado. Motor TTL900. `pcntl_signal` ausente na imagem observada:
+encerramento por timeout e supervisor real seguem não homologados. No ensaio, `retry_after=2`
+é só para antecipar a contenção no banco de teste; produção inalterada. Gates efetivos
+motor/alertas/conferência `false`, delta ausente. `validacao/runtime-auto-20261018.json` e
+`validacao/worker-config-auto-20261018.txt`; nenhum worker de produção reiniciado.
+
+| Medição gratuita | Resultado | Limite |
+|---|---|---|
+| INSS/Colégio, nova execução4 leituras |3 CNJs idênticos nas duas passagens; clamp além do fim aceito | Relação conferida, cobertura integral falsa; não mede teto2º |
+| USP/cpopg, foro100 |14 processos, confirmado novamente | Uma partição pequena |
+| USP/cpopg, foro506/Ribeirão Preto |430 CNJs distintos,18 páginas por passagem, sequência/totais idênticos;36 leituras em4 invocações≤10; última página5 registros e sem link seguinte | Só esta partição conferida; união com foro100=444, sem sobreposição observada |
+| USP/cpopg, foro53/Fazenda | Primeira página25 registros, total declarado1000 já com filtro | Não prova total real além do teto; refinamentos ainda não medidos |
+| PF cliente655/zero inicial, conta1 autorizada | UI/Câmaras2 CNJs idênticos ao motor em duas passagens/4 leituras; cpopg vazio declarado e motor conferido | Colégio UI vazia, motor `documento_nao_indexado`; sem negativa judicial ou integralidade |
+| PF cliente635 da conta1 | UI/Câmaras e Colégio declararam vazio | Só interface; índice com dois CNJs2º continua candidato nominal, sem identidade documental confirmada |
+| INSS/Câmaras, nova execução |10 leituras,248 distintos nas primeiras10 páginas; total variou, último496, com repetição entre páginas | Checkpoint página11/primeira passagem; continua parcial e não foi forçado a concluir |
+| Recusas do portal | Primeira sessão recusou página2/foro506 e consulta foro451; nova sessão aceitou página2 | Não interpretar como vazio; não prova causa nem estabilidade |
+
+Provas privadas: `inss-colegio-20261018/cposgcr/estado.json` e
+`particoes-foro-20261018/`, `particoes-foro-20261018b/`, `particoes-foro-20261018c/`, `particoes-foro-20261018d/` (4 leituras/4 capturas).
+Harness inicial de partições teve timeout ao esperar seletor de relação em resposta recusada.
+Na sessão intermediária c, houve três navegações de relação: duas capturas preservadas; navegação da
+página3 ocorreu ao final do laço, sem captura, e não compõe o confronto. Rodada d corrigiu o
+laço e registrou4/4; próximas rodadas ainda precisam testar fim/sobreposição dos foros.
+Medição posterior contínua: `foro506-continuo-20261018/estado.json`,36 capturas/textos,
+com `comparacao`, `sobreposicao-foro100.json` e `auditoria-textos.json` (36 textos/DOM coincidem). Cada próxima URL saiu do link nativo, sessão
+pública privada reaproveitada e página publicada conferida; não houve navegação extra ao atingir
+orçamento. Página18 revisada visualmente; isso não equivale a revisão visual de todos os430 itens.
+PF: `manual-pf-sg-20261018/`, `manual-pf655-cpopg-20261018/` e `pf-u1-655-20261018/comparacao-ui.json`;
+CPF integral não publicado. Recorte de Fazenda em `foro-fazenda-20261018/`; nova instabilidade
+INSS em `inss-camaras-20261018b/`. Não houve integração ou promessa de superação do corte1000.
+
+Piloto conferido no scheduler às05h04 SP: somente18/10 reservado/concluído; SHA256 da baseline
+`bae71c880296eb291dc7d1ee04eb638045f8f89ab9526b56fc0143eece9a0cb0`.19/20 sem reserva,
+agenda09h35 SP preservada; nenhuma observação repetida. `validacao/piloto-auto-20261018.json`.
+eproc público CNJ continua dependente de orçamento específico e controles por instância;
+descoberta documental depende de conta habilitada/API oficial equivalente indisponível.
+Matriz de acesso/orçamento e próximos passos na ficha. Objetivo integral permanece aberto.

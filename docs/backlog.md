@@ -25,7 +25,7 @@ tags: [backlog]
 
 - [x] 2026-10-17 — Consultas: barra de seleção mais visível; sidebar fixa até o fim da rolagem na plataforma e API. Chromium desktop/tablet/celular claro/escuro, sem chamadas pagas. [Barra](produtos/consulta-cnpj/README.md#barra-de-seleção-em-destaque--17102026) · [Sidebar](plataforma/sidebar.md#posição-durante-a-rolagem--17102026).
 
-- [ ] 2026-10-18 — [TJSP: descoberta e vigilância](provedores/tjsp/README.md#revisão-independente-comparação-pfpj-e-quedas--18102026): ordem/isolamento corrigidos,113 testes/498 asserções; UI USP81/200/PF2, foro100→14 e expiração60s/900s medidos; retomada por novo job sem duplicar, retry antecipado sem reagendar; alcance/manual integral, eproc CNJ com orçamento/documental sem acesso, ciclos19/20 e recuperação automática/aviso pendentes; gates desligados/sem DDL, custoR$0.
+- [ ] 2026-10-18 — [TJSP: descoberta e vigilância](provedores/tjsp/README.md#recuperação-automática-e-medições-gratuitas--18102026): continuação durável sem nova cobrança, progresso/cancelamento/scheduler/replay cobertos;121 testes/562 asserções e Pint. Prova automática900s aprovada sem enqueue manual; foro506→430 em duas passagens, PF zero/Câmaras2 e INSS/Colégio3 conferidos; foro53→1000/INSS grande parciais, R$0. Alcance/manual integral, eproc CNJ com orçamento/documental sem acesso, supervisor/timeout, ciclos19/20 e aviso pendentes; gates desligados/sem DDL.
 
 - [x] 2026-10-17 — Matrícula: acesso à lista com faixa destacada, ícone, título/apoio e ação Ver lista/Ocultar; respiro e temas validados no Chromium desktop/celular. [Registro](produtos/consulta-cnpj/README.md#matrículas-em-cartões-e-entrada-nova-em-destaque-17102026).
 

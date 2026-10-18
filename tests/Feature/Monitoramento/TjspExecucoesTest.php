@@ -318,6 +318,174 @@ it('trava evita duas varreduras simultâneas da mesma vigilância', function () 
     }
 });
 
+it('job adiado persiste data e agenda continuação sem declarar conclusão nem tocar trava alheia', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $e->update(['acervos' => ['cpopg' => ['pagina' => 2], 'indice_distribuicao' => ['fim' => false]]]);
+    $trava = Cache::lock('vigilancia-tjsp:'.$v->id, 900);
+    expect($trava->get())->toBeTrue();
+    $dono = $trava->owner();
+    $cobranca = Mockery::mock(\App\Services\Monitoramento\CobrancaMonitoramento::class);
+    $cobranca->shouldReceive('cobrarVigilancia')->twice()->andReturn(\App\Services\Monitoramento\CobrancaMonitoramento::VIGENTE);
+    try {
+        foreach ([1, 2] as $n) {
+            (new \App\Jobs\VarrerVigilanciasParteJob([$v->id], $v->user_id, 'adiamento'))
+                ->handle($cobranca, app(\App\Services\Monitoramento\VigilanciaPartes::class));
+        }
+        $p = Cache::get('progresso:'.$v->user_id.':adiamento');
+        expect($p['status'])->toBe('processando')->and($p['progresso'])->toBe(0)
+            ->and($p['pendentes_tjsp'])->toBe([$v->id])
+            ->and($e->fresh()->acervos['cpopg']['pagina'])->toBe(2)
+            ->and($v->fresh()->proxima_varredura_em->diffInSeconds(now(), true))->toBeGreaterThanOrEqual(903)
+            ->and(Cache::lock('vigilancia-tjsp:'.$v->id, 900)->get())->toBeFalse()
+            ->and($trava->owner())->toBe($dono);
+        Bus::assertDispatchedTimes(\App\Jobs\RetomarVigilanciaTjspJob::class, 1);
+        Bus::assertDispatched(\App\Jobs\RetomarVigilanciaTjspJob::class, fn ($job) => $job->vigilanciaId === $v->id
+            && $job->connection === 'database' && $job->delay->isFuture());
+        Http::assertNothingSent();
+    } finally {
+        $trava->release();
+    }
+});
+
+it('continuação cancelada não consulta nem cobra e não conclui progresso', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user);
+    $job = new \App\Jobs\RetomarVigilanciaTjspJob($v->id, $v->documento(),
+        $v->inicio_vigilancia_em->toIso8601String(), $v->user_id, 'cancelada');
+    Cache::put('progresso:'.$v->user_id.':cancelada', ['pendentes_tjsp' => [$v->id], 'status' => 'processando', 'progresso' => 0]);
+    $v->update(['status' => 'cancelada']);
+    $motor = Mockery::mock(VigilanciaTjsp::class);
+    $motor->shouldNotReceive('executar');
+    $job->handle($motor, app(DescobertasTjsp::class));
+    expect(Cache::get('progresso:'.$v->user_id.':cancelada')['status'])->toBe('erro')
+        ->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->count())->toBe(0);
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+});
+
+it('cancelamento entre cobrança e motor não consulta nem publica conclusão', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user);
+    $cobranca = Mockery::mock(\App\Services\Monitoramento\CobrancaMonitoramento::class);
+    $cobranca->shouldReceive('cobrarVigilancia')->once()->andReturnUsing(function () use ($v) {
+        $v->update(['status' => 'cancelada']);
+
+        return \App\Services\Monitoramento\CobrancaMonitoramento::VIGENTE;
+    });
+    (new \App\Jobs\VarrerVigilanciasParteJob([$v->id], $v->user_id, 'cancelada-na-espera'))
+        ->handle($cobranca, app(\App\Services\Monitoramento\VigilanciaPartes::class));
+    $p = Cache::get('progresso:'.$v->user_id.':cancelada-na-espera');
+    expect($p['status'])->toBe('erro')->and($p['vigilancias_feitas'])->toBe(0)
+        ->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->count())->toBe(0);
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+});
+
+it('continuação relê cancelamento antes de confirmar progresso', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user);
+    $job = new \App\Jobs\RetomarVigilanciaTjspJob($v->id, $v->documento(), $v->inicio_vigilancia_em->toIso8601String(),
+        $v->user_id, 'cancelamento-tardio');
+    Cache::put('progresso:'.$v->user_id.':cancelamento-tardio', ['pendentes_tjsp' => [$v->id], 'status' => 'processando', 'progresso' => 0]);
+    $motor = Mockery::mock(VigilanciaTjsp::class);
+    $motor->shouldReceive('executar')->once()->andReturnUsing(function () use ($v) {
+        $v->update(['status' => 'cancelada']);
+
+        return ['pendentes' => 0];
+    });
+    $job->handle($motor, app(DescobertasTjsp::class));
+    $p = Cache::get('progresso:'.$v->user_id.':cancelamento-tardio');
+    expect($p['status'])->toBe('erro')->and($p['progresso'])->toBe(0);
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+});
+
+it('continuação bloqueada libera o próprio job com atraso limitado sem liberar trava alheia', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $e->update(['acervos' => ['cpopg' => ['pagina' => 2]]]);
+    $trava = Cache::lock('vigilancia-tjsp:'.$v->id, 900);
+    expect($trava->get())->toBeTrue();
+    $job = new \App\Jobs\RetomarVigilanciaTjspJob($v->id, $v->documento(), $v->inicio_vigilancia_em->toIso8601String());
+    $fila = Mockery::mock(\Illuminate\Contracts\Queue\Job::class);
+    $fila->shouldReceive('release')->once()->with(905);
+    $job->setJob($fila);
+    try {
+        $job->handle(app(VigilanciaTjsp::class), app(DescobertasTjsp::class));
+        expect($e->fresh()->acervos['cpopg']['pagina'])->toBe(2)
+            ->and($job->retryUntil())->toBeGreaterThan(now()->addHours(23)->timestamp)
+            ->and($job->timeout)->toBe(600)->and($job->tries)->toBe(2)
+            ->and(Cache::lock('vigilancia-tjsp:'.$v->id, 900)->get())->toBeFalse();
+        Http::assertNothingSent();
+    } finally {
+        $trava->release();
+    }
+});
+
+it('continuação confirma progresso somente ao terminar e replay não inicia outro ciclo', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $job = new \App\Jobs\RetomarVigilanciaTjspJob($v->id, $v->documento(), $v->inicio_vigilancia_em->toIso8601String(),
+        $v->user_id, 'retomada-final');
+    $chave = 'progresso:'.$v->user_id.':retomada-final';
+    Cache::put($chave, ['pendentes_tjsp' => [$v->id], 'total_vigilancias' => 1, 'vigilancias_feitas' => 0, 'status' => 'processando']);
+    $motor = Mockery::mock(VigilanciaTjsp::class);
+    $motor->shouldReceive('executar')->once()->andReturnUsing(function () use ($e) {
+        $e->update(['finalizada_em' => now(), 'status' => 'parcial']);
+
+        return ['pendentes' => 0];
+    });
+    $job->handle($motor, app(DescobertasTjsp::class));
+    $job->handle($motor, app(DescobertasTjsp::class));
+    expect(Cache::get($chave)['status'])->toBe('concluido')
+        ->and(Cache::get($chave)['vigilancias_feitas'])->toBe(1)
+        ->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->count())->toBe(1);
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+});
+
+it('payload sem campos opcionais de progresso continua compatível', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $e->update(['finalizada_em' => now()]);
+    $job = new \App\Jobs\RetomarVigilanciaTjspJob($v->id, $v->documento(), $v->inicio_vigilancia_em->toIso8601String());
+    unset($job->userId, $job->tabId);
+    $restaurado = unserialize(serialize($job));
+    $motor = Mockery::mock(VigilanciaTjsp::class);
+    $motor->shouldNotReceive('executar');
+    $restaurado->handle($motor, app(DescobertasTjsp::class));
+    expect($restaurado->userId)->toBeNull()->and($restaurado->tabId)->toBeNull();
+    Http::assertNothingSent();
+    Bus::assertNothingDispatched();
+});
+
+it('scheduler recupera checkpoint vencido sem cobrar novamente e respeita cancelamento', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.habilitado', true);
+    $v = vigilanciaTjspTeste($this->user, paginas: 1);
+    $v->update(['proxima_varredura_em' => now()->subMinute()]);
+    $e = cicloTjspTeste($v);
+    $e->update(['acervos' => ['cpopg' => [], 'indice_distribuicao' => ['status' => 'pendente']]]);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [registroTjspTeste()]));
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
+    app()->instance(VigilanciaTjsp::class, motorTjspTeste($provider, $indice));
+    $cobranca = Mockery::mock(\App\Services\Monitoramento\CobrancaMonitoramento::class);
+    $cobranca->shouldNotReceive('cobrarVigilancia');
+    app()->instance(\App\Services\Monitoramento\CobrancaMonitoramento::class, $cobranca);
+    $this->artisan('monitoramento:varrer-vigilancias')->assertSuccessful();
+    expect($e->fresh()->acervos['cpopg']['pagina'])->toBe(2)
+        ->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->count())->toBe(1);
+    $v->update(['status' => 'cancelada', 'proxima_varredura_em' => now()->subMinute()]);
+    $this->artisan('monitoramento:varrer-vigilancias')->assertSuccessful();
+    Http::assertNothingSent();
+});
+
 it('vigilância pausada ou expirada não consulta nem cria execução', function (string $estado) {
     $v = vigilanciaTjspTeste($this->user);
     $v->update($estado === 'expirada' ? ['cobrado_ate' => now()->subDay()] : ['status' => 'pausada']);
