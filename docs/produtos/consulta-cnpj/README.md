@@ -9,10 +9,12 @@ tags: [produtos, consulta-cnpj]
 
 ## Topo compacto e linhas completas no catálogo — 18/10/2026
 
-- [x] Fontes abre com “Escolha as fontes”, contagem e Editar alvos. Nome/documento ficam recolhidos em Ver alvos em todas as larguras; abertura por teclado e remoção/edição preservadas. A faixa ocupa uma linha no desktop e se adapta ao tablet/celular.
+- [x] Fontes abre com “Escolha as fontes” e um controle integrado logo ao lado: ícone, nome de quem será consultado (ou quantidade de alvos), seta de detalhes e Editar no mesmo contorno. Documento e remoção ficam na expansão por clique/teclado; no celular o controle ocupa uma linha própria abaixo do título. Identidade não fica mais solta no meio do cabeçalho.
 - [x] Páginas cheias do catálogo por alvo usam 18 cards no desktop/tablet, fechando linhas em duas ou três colunas; celular mantém 10. Filtros, seleção, navegação e âncora ao redimensionar preservados; monitoramento mantém sua paginação. A última página mostra somente o restante real do catálogo.
 
 Log: 18/10/2026 — Chromium com Blade real, dados sintéticos e rede interceptada em 1440/1024/768/390/320 px claro/escuro; duas empresas e pessoa única, expansão/edição, paginação sem repetição e linhas completas conferidas. No cenário com duas empresas, primeiro card subiu de 766,5 para 534 px no desktop e de 989,8 para 888,4 px em 320 px. Regressão em `consulta-barra-sidebar.test.mjs`; capturas em `/tmp/consulta-topo-20261018/`. Sem chamada paga.
+
+Log: 18/10/2026 — Revisão solicitada do alvo no cabeçalho: nome/quantidade, detalhes e Editar agrupados junto ao título; Chromium 1440/1024/390/320 px claro/escuro com conta sintética, foco/expansão/edição e paginação preservados. Capturas em `/tmp/consulta-identidade-20261018/`; catálogo permanece compacto, sem chamada paga.
 
 ## Fechamento dos modais — 18/10/2026
 

@@ -98,12 +98,12 @@
             <header class="cfa-titulo"><h1>Escolha as fontes</h1></header>
             <section class="cfa-contexto" data-etapa-painel="1" aria-label="Alvos desta consulta">
                 <details id="cfa-alvos-detalhes" class="cfa-alvos-detalhes">
-                    <summary><strong>Alvos <span id="cfa-alvos-contagem"></span></strong><span class="cfa-alvos-abrir">Ver alvos</span><span class="cfa-alvos-fechar">Ocultar</span></summary>
+                    <summary title="Ver detalhes dos alvos desta consulta"><span class="cfa-alvo-marca" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span><strong id="cfa-alvos-contagem">Quem será consultado</strong><svg class="cfa-alvos-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
                     <p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul>
                 </details>
-                <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7-7-7 7 7 7"/></svg>
-                    <span>Editar alvos</span>
+                <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos" aria-label="Editar alvos">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m16 4 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15v5Z"/></svg>
+                    <span>Editar</span>
                 </button>
             </section>
             </div>

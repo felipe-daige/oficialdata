@@ -424,7 +424,12 @@
             var resumo = document.getElementById('cfa-alvos-resumo');
             var lista = document.getElementById('cfa-alvos-chips');
             var contagem = document.getElementById('cfa-alvos-contagem');
-            if (contagem) contagem.textContent = '· ' + refs.length;
+            if (contagem) {
+                var unico = refs.length === 1 ? alvos[refs[0]] : null;
+                contagem.textContent = unico ? (unico.nome || (unico.documento ? formatarDoc(unico.documento) : refs[0]))
+                    : (refs.length ? refs.length + ' alvos selecionados' : 'Escolher quem consultar');
+                contagem.closest('summary').setAttribute('aria-label', 'Ver detalhes: ' + contagem.textContent);
+            }
             if (resumo) {
                 resumo.textContent = refs.length ? '' : 'Nenhum alvo selecionado. Volte para escolher quem consultar.';
                 resumo.hidden = refs.length > 0;
