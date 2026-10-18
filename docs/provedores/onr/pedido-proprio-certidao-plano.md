@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, certidao, plano, f4]
 ---
@@ -58,8 +58,10 @@ Para a emissão **pelo Felipe**, usar seu token administrativo em `https://api.o
 1. `POST /v1/orcamento/certidao-inteiro-teor`, sem cobrança, com os campos abaixo. Conferir o
    preço da própria conta, que pode incluir cota/acordo/taxa; R$34,37 é o emolumento confirmado.
 2. `POST /v1/consultas/certidao-inteiro-teor` **uma vez**, com o mesmo JSON e os cabeçalhos
-   `Authorization: Bearer <seu token>`, `Content-Type: application/json` e `Idempotency-Key: <UUID novo>`.
-   Timeout/reenvio exige a **mesma chave**, sem novo pedido manual no ONR ou pela revenda.
+   `Authorization: Bearer <seu token>` e `Content-Type: application/json`. Desde18/10,
+   `Idempotency-Key` é opcional: sem ele, o mesmo corpo reaproveita a resposta por24 h na mesma
+   conta. Timeout/reenvio mantém os mesmos dados e a mesma escolha de header. Se enviou uma chave,
+   manter a **mesma chave**, sem novo pedido manual no ONR ou pela revenda.
 3. Do `202`, usar `data[0].protocolo` em `GET /v1/consultas/{protocolo}`; aguardar o intervalo
    informado. O prazo cotado é 4 horas **úteis**, não uma garantia de entrega 24/7.
 4. `GET /v1/consultas/{protocolo}/documento` com o mesmo Bearer entrega o PDF arquivado quando

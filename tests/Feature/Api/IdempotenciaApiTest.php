@@ -53,9 +53,58 @@ beforeEach(function () {
 
             return RespostaApi::erroTransporte(500, 'Falha na origem.');
         })->name('api.v1._teste.falha');
+
+        foreach (['cndt', 'certidao-inteiro-teor'] as $slug) {
+            Route::post('/v1/_teste/automatico/'.$slug, function () {
+                Cache::increment('teste:execucoes');
+
+                return RespostaApi::sucessoSemCobranca([['protocolo' => 'PB'.execucoes()]]);
+            })->defaults('slug', $slug)->name('api.v1._teste.automatico.'.$slug);
+        }
     });
 
     Cache::increment('teste:execucoes', 0);
+});
+
+it('sem header reaproveita corpo ordenado na janela, isola conta e permite emissão explícita', function (string $slug) {
+    [$conta, , $texto] = contaIdem();
+    $url = '/v1/_teste/automatico/'.$slug;
+    $headers = ['Authorization' => 'Bearer '.$texto];
+    $this->withHeaders($headers)->postJson($url, ['cpf_cnpj' => '19131243000197', 'uf' => 'SC'])->assertOk();
+    Auth::forgetGuards();
+    $this->withHeaders($headers)->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])
+        ->assertOk()->assertHeader('Idempotent-Replayed', 'true');
+    expect(execucoes())->toBe(1);
+    $registro = ApiIdempotencia::where('account_id', $conta->id)->sole();
+    expect($registro->chave)->toStartWith('auto:')->not->toContain('19131243000197');
+
+    [, , $outroToken] = contaIdem();
+    Auth::forgetGuards();
+    $this->withHeader('Authorization', 'Bearer '.$outroToken)->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])->assertOk();
+    expect(execucoes())->toBe(2);
+
+    Auth::forgetGuards();
+    $this->withHeaders($headers + ['Idempotency-Key' => (string) Str::uuid()])
+        ->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])->assertOk();
+    expect(execucoes())->toBe(3);
+    $this->flushHeaders();
+    $this->travel(config('api.idempotencia.janela_horas') + 1)->hours();
+    Auth::forgetGuards();
+    $this->withHeaders($headers)->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])->assertOk();
+    expect(execucoes())->toBe(4);
+})->with(['cndt', 'certidao-inteiro-teor']);
+
+it('sem header recusa repetição ainda em voo e distingue dados diferentes', function () {
+    [, , $texto] = contaIdem();
+    $url = '/v1/_teste/automatico/cndt';
+    $this->withHeader('Authorization', 'Bearer '.$texto)->postJson($url, ['cpf_cnpj' => '19131243000197'])->assertOk();
+    ApiIdempotencia::sole()->update(['corpo' => null, 'status_http' => null]);
+    Auth::forgetGuards();
+    $this->postJson($url, ['cpf_cnpj' => '19131243000197'])->assertStatus(409);
+    expect(execucoes())->toBe(1);
+    Auth::forgetGuards();
+    $this->postJson($url, ['cpf_cnpj' => '11222333000181'])->assertOk();
+    expect(execucoes())->toBe(2);
 });
 
 it('recusa sem o cabeçalho, antes de executar', function () {

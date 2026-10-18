@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-18
 owner: OficialData
 tags: [judicial, tribunal, tst]
 ---
@@ -8,6 +8,9 @@ tags: [judicial, tribunal, tst]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TST — memória de cobertura
+
+- [x] 18/10/2026 — API CNDT dispensa `Idempotency-Key`; repetição automática por conta/corpo
+  durante24 h. [Contrato](cndt.md) e [ledger](cndt-smokes.md). Log:33 testes/222 asserções, sem emissão.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 

@@ -84,10 +84,11 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
             [
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
-                'obrigatorio' => true,
-                'descricao' => '🔴 Cabeçalho HTTP, obrigatório e mais crítico aqui do que em qualquer outra '
-                    .'API nossa: cada novo pedido pode gastar emolumento. Reutilize a mesma chave '
-                    .'ao reenviar a mesma compra. Janela de '.(int) config('api.idempotencia.janela_horas', 24).' h.',
+                'obrigatorio' => false,
+                'descricao' => 'Opcional. Sem este cabeçalho, a API reaproveita pedidos com o mesmo corpo '
+                    .'na mesma conta por '.(int) config('api.idempotencia.janela_horas', 24).' h, sem outra emissão '
+                    .'ou cobrança. Para solicitar uma nova emissão nesse intervalo, envie um UUID novo; '
+                    .'em reenvios desse pedido, reutilize esse mesmo UUID.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ]);

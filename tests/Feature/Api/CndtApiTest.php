@@ -89,6 +89,18 @@ it('a CNDT pela API debita R$ 0,30 no aceite quando a cota acabou', function () 
         ->and(ConsultaLote::where('user_id', $owner->id)->firstOrFail()->fontes_selecionadas)->toContain('cndt');
 });
 
+it('CNDT sem chave aceita e repete o protocolo sem outro lote ou débito', function () {
+    [, $owner, $texto] = contaApiCndt();
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    $payload = ['cpf_cnpj' => '19131243000197'];
+    $primeira = $this->withHeader('Authorization', 'Bearer '.$texto)->postJson('/v1/consultas/cndt', $payload)->assertStatus(202);
+    Auth::forgetGuards();
+    $segunda = $this->postJson('/v1/consultas/cndt', $payload)->assertStatus(202)->assertHeader('Idempotent-Replayed', 'true');
+    expect($segunda->json())->toBe($primeira->json())
+        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(1)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($owner), 2))->toBe((float) $primeira->json('header.price'));
+});
+
 it('o acompanhamento entrega o contrato v1 publicado, sem caminho de disco', function (string $status, string $classe, bool $regular) {
     [, $owner, $texto] = contaApiCndt();
     $r = $this->withHeaders(['Authorization' => "Bearer {$texto}", 'Idempotency-Key' => (string) Str::uuid()])

@@ -50,7 +50,7 @@ beforeEach(function () {
     app(SaldoService::class)->add($this->owner, 200, type: 'purchase', description: 'Teste isolado');
     $this->token = app(TokenApiService::class)->emitir($this->conta->refresh(), $this->owner, 'Inteiro teor',
         ['consultas:certidao-inteiro-teor'])['texto'];
-    $this->headers = ['Authorization' => 'Bearer '.$this->token, 'Idempotency-Key' => (string) Str::uuid()];
+    $this->headers = ['Authorization' => 'Bearer '.$this->token];
     $this->payload = ['cpf_cnpj' => '19131243000197', 'imovel_matricula' => '19097', 'imovel_cartorio' => 1,
         'imovel_municipio' => 'JARAGUÁ DO SUL', 'imovel_uf' => 'SC', 'imovel_finalidade' => 2];
 });

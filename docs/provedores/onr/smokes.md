@@ -921,3 +921,12 @@ filas/notificações simuladas nos testes de integração, banco exclusivo `ofic
 **Custo externo R$0.** Sem Google/geocoding, tiles, Street View, solver, revenda, conta RI Digital,
 pedido, documento, mensagem ou mudança de gate/cache operacional. Fixtures não homologam endereço,
 renovação real de sessão ou imóvel urbano/rural independente. I2 de campo e I3–I7 continuam pendentes.
+
+## 2026-10-18 — API inteiro teor sem header obrigatório, sem emissão
+
+Por solicitação do Felipe, `Idempotency-Key` tornou-se opcional no inteiro teor e na CNDT.
+Mesmo corpo/conta/endpoint por24 h usa identificador HMAC privado e resposta existente; chave
+explícita ainda permite pedido novo. Renovação de chave vencida é condicional atômica. Piloto1,
+admin, intenção do robô e conferência preservados. 33 testes/222 asserções verdes, com rede
+simulada e banco exclusivo, incluindo débito/lote únicos e entrega do PDF simulado sem header.
+Nenhuma emissão, chamada à InfoSimples, captcha ou cobrança real: R$0.

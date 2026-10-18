@@ -163,3 +163,10 @@ seguida), alvo `19131243000197` (OPEN KNOWLEDGE BRASIL).
 - ⚠️ Ao publicar, `/openapi.json` respondeu `500` por alguns minutos: o exemplo concluído da spec
   lia `tests/Fixtures/…`, que não existe no contêiner de produção. Exemplo agora é literal na spec;
   3 respostas `500` no log, todas do nosso IP.
+
+## 2026-10-18 — CNDT sem header obrigatório na API
+
+Pedido do Felipe: token e dados bastam; `Idempotency-Key` opcional, com reconhecimento interno
+do mesmo corpo/conta/endpoint durante24 h. Header explícito preservado para pedido novo.
+33 testes/222 asserções com rede simulada: CNDT HTTP sem header aceita202 e replay preserva
+protocolo, saldo e lote único; contratos/OpenAPI e inteiro teor incluídos. Sem TST/OCR: R$0.

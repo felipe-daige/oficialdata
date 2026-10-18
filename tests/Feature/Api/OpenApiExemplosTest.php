@@ -2,6 +2,24 @@
 
 use App\Services\Api\GeradorOpenApi;
 
+it('CNDT e inteiro teor publicam a chave como opcional no OpenAPI', function () {
+    $specs = [
+        Mockery::mock(App\Services\Api\EspecificacaoCndt::class)->makePartial(),
+        Mockery::mock(App\Services\Api\EspecificacaoRegistradoresCertidao::class)->makePartial(),
+    ];
+    foreach ($specs as $spec) {
+        $spec->shouldReceive('integravel')->andReturnTrue();
+    }
+    $catalogo = Mockery::mock(App\Services\Api\CatalogoApisProprias::class);
+    $catalogo->shouldReceive('publicas')->andReturn(collect($specs)->keyBy(fn ($spec) => $spec->slug())->all());
+    $doc = (new GeradorOpenApi($catalogo))->documento();
+    foreach (['cndt', 'certidao-inteiro-teor'] as $slug) {
+        $header = collect($doc['paths']['/v1/consultas/'.$slug]['post']['parameters'])->firstWhere('name', 'Idempotency-Key');
+        expect($header['required'])->toBeFalse()
+            ->and($header['description'])->toContain('Opcional');
+    }
+});
+
 /**
  * Relatório de integração de 2026-10-16: o exemplo de `200` do acompanhamento da matrícula trazia o
  * envelope `202` do POST ANINHADO em `data[0]` (com `price: 1`) — o integrador não tinha de onde tirar

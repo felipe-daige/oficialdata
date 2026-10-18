@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-18
 owner: OficialData
 tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 ---
@@ -82,8 +82,9 @@ Valem para todo endpoint, sem exceção e sem "só desta vez".
    último.
 4. **Toda resposta declara se foi faturada.** `header.billable` e `header.price`, sempre, inclusive
    em falha.
-5. **Idempotência é obrigatória em endpoint que cobra.** Sem chave, o retry do cliente é bug de
-   dinheiro — e o retry do cliente você não controla.
+5. **Proteção contra repetição é obrigatória em endpoint que cobra.** CNDT e inteiro teor
+   aceitam header ausente desde 18/10: o servidor identifica o mesmo corpo por conta/endpoint
+   por 24 h. Nas demais APIs, a chave continua fornecida pelo cliente.
 6. **Versão viaja na resposta.** `header.api_version` em toda chamada, sem exceção.
 7. **O que não foi medido não é publicado.** Latência, teto, disponibilidade: número não medido é
    `null`, e a doc escreve "não medido". ✅ **Desde 2026-08-31 a latência se mede sozinha**
@@ -296,6 +297,15 @@ mandou, que é escopo escolhido pelo cliente. O custo é que API nova exige `rou
 motivo do endpoint existir; quem segura rajada é o `throttle:api`.
 
 ### 3.2 Idempotência — ✅ IMPLEMENTADA em 2026-08-22
+
+**Vigente desde 18/10/2026:** CNDT e inteiro teor dispensam `Idempotency-Key`. Sem o header,
+`ExigeIdempotencia` deriva HMAC privado do corpo ordenado; unicidade por conta/endpoint e janela
+de 24 h reaproveitam a resposta inclusive falhas. Mesmo corpo significa os mesmos campos/valores,
+independentemente da ordem das chaves. Dados diferentes são outro pedido. Um UUID explícito
+continua disponível para nova emissão no intervalo; não alternar entre omitir e enviar header
+em reenvios do mesmo pedido. Chave vencida é assumida por atualização condicional atômica.
+Demais APIs mantêm header obrigatório. A proteção interna do robô não depende do header externo.
+
 
 **O modelo de hoje não serve para API.** Medido em 2026-08-21:
 

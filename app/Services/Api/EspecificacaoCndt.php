@@ -128,12 +128,11 @@ class EspecificacaoCndt extends EspecificacaoApiBase
             [
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
-                'obrigatorio' => true,
-                'descricao' => 'Identificador técnico gerado e guardado automaticamente pelo código da integração. '
-                    .'Os exemplos Node.js e PHP/Laravel desta página já enviam este cabeçalho; quem usa o '
-                    .'sistema não precisa criar ou copiar a chave. O mesmo pedido reutiliza o valor por até '
-                    .(int) config('api.idempotencia.janela_horas', 24).' h para evitar outra consulta e cobrança. '
-                    .'Uma nova emissão recebe outro identificador. Nunca use CPF/CNPJ como chave.',
+                'obrigatorio' => false,
+                'descricao' => 'Opcional. Basta enviar o token e os dados. Sem este cabeçalho, a API '
+                    .'reaproveita o mesmo corpo na mesma conta por '
+                    .(int) config('api.idempotencia.janela_horas', 24).' h, sem outra consulta ou cobrança. '
+                    .'Um UUID novo permite pedir outra emissão nesse intervalo; reutilize esse UUID em reenvios.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ];
@@ -252,20 +251,15 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 'titulo' => 'Proteção automática contra pedido duplicado',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'Quem usa o sistema só pede a certidão. O código da integração cria e guarda um '
-                        .'identificador técnico chamado `Idempotency-Key`. Ele é separado do token de acesso '
-                        .'e não precisa ser digitado nem copiado por uma pessoa.',
-                    'Use os exemplos de backend Node.js ou PHP/Laravel desta página. A função recebe o ID '
-                        .'interno do pedido já existente no ERP e o token do servidor, e cuida da chave '
-                        .'automaticamente. O ID interno também não deve conter CPF/CNPJ.',
-                    'Se a conexão cair, execute a função de novo com o mesmo ID e os mesmos dados. Dentro '
-                        .'de '.(int) config('api.idempotencia.janela_horas', 24).' horas, a API reconhece a '
-                        .'repetição e devolve o mesmo protocolo, sem outra consulta ou cobrança. Os exemplos '
-                        .'guardam o protocolo e passam a acompanhar por GET, que não cobra.',
-                    'Outra emissão usa outro ID interno. Não apague o registro de um pedido para tentar '
-                        .'novamente: perder a chave remove a proteção. Se o prazo acabar sem protocolo '
-                        .'guardado, os exemplos param para conferir o histórico antes de repetir. Uma nova '
-                        .'emissão usa a cota do plano ou o saldo, conforme as condições da conta.',
+                    'Basta enviar o token de acesso e os dados. O cabeçalho `Idempotency-Key` é opcional: '
+                        .'sem ele, a API reconhece chamadas com o mesmo corpo na mesma conta por '
+                        .(int) config('api.idempotencia.janela_horas', 24).' horas e devolve o mesmo protocolo, '
+                        .'sem outra consulta ou cobrança. Alterar os dados caracteriza outro pedido.',
+                    'Para uma nova emissão nesse intervalo, envie um UUID novo no cabeçalho opcional. '
+                        .'Os exemplos Node.js e PHP/Laravel fazem esse controle por pedido do ERP; '
+                        .'em reenvios, mantenha a mesma chave e os mesmos dados.',
+                    'Depois de receber o protocolo, acompanhe por GET, sem cobrar. Após a janela, '
+                        .'confira o histórico antes de reenviar: uma nova emissão usa a cota ou o saldo.',
                     'Quando o TST falha ou o desafio anti-robô não é resolvido no teto de tentativas, a resposta '
                         .'é um `6xx` de falha transitória, o valor volta ao saldo e nada é dito sobre o alvo.',
                 ],

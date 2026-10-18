@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — CNDT/inteiro teor: chave externa opcional, repetição automática por24 h, débito único e33 testes/222 asserções; docs Chromium claro/escuro desktop/celular, sem emissão real. [Contrato](plataforma/api/README.md#cndt-e-inteiro-teor-sem-chave-obrigatória--18102026).
+
 - [x] 2026-10-17 — Consultas: barra de seleção mais visível; sidebar fixa até o fim da rolagem na plataforma e API. Chromium desktop/tablet/celular claro/escuro, sem chamadas pagas. [Barra](produtos/consulta-cnpj/README.md#barra-de-seleção-em-destaque--17102026) · [Sidebar](plataforma/sidebar.md#posição-durante-a-rolagem--17102026).
 
 - [ ] 2026-10-18 — [TJSP: descoberta e vigilância](provedores/tjsp/README.md#implementação-da-descoberta--17102026): lotes1/2 parciais, cursores/vínculos/calendário e conferência por documento testados; medições gratuitas e-SAJ/eproc anônimo registradas, gates desligados; CNJ/documento autenticado, UI e piloto do lote3 pendentes, sem gasto ou envio.

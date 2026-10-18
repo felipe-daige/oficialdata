@@ -1,9 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
+
+
+## API de inteiro teor sem chave manual — 18/10/2026
+
+- [x] Header `Idempotency-Key` opcional. Mesmo corpo na mesma conta reaproveita o pedido por
+  24 h, sem outra emissão/cobrança. UUID explícito ainda permite nova solicitação no intervalo.
+- [x] Intenção UUID do robô, piloto1/admin, acompanhamento e assinatura/SHA-256 permanecem.
+
+Log 18/10/2026 — 33 testes/222 asserções com CNDT e inteiro teor, sem emitir pedido real.
 
 # ONR — fontes e integrações
 

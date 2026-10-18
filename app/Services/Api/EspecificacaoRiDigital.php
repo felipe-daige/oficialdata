@@ -133,12 +133,16 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                     'O preço não é tarifa nossa: é o emolumento que o registro de imóveis cobra, fixado por '
                         .'tabela estadual, mais a nossa margem. Ele sai da nossa conta pré-paga no portal no '
                         .'momento do pedido, e ato registral não estorna.',
-                    '🔴 Por isso `Idempotency-Key` é obrigatória. Mesma chave devolve a mesma resposta, sem '
-                        .'protocolar de novo e sem cobrar de novo. Chave nova é pedido novo, ainda que o '
-                        .'imóvel seja o mesmo.',
+                    $this->slug() === 'certidao-inteiro-teor'
+                        ? 'O cabeçalho `Idempotency-Key` é opcional no inteiro teor. Sem ele, o mesmo corpo '
+                            .'na mesma conta reaproveita o pedido por '.(int) config('api.idempotencia.janela_horas', 24)
+                            .' horas, sem outra emissão ou cobrança. Um UUID novo pede outra emissão.'
+                        : '🔴 Por isso `Idempotency-Key` é obrigatória. Mesma chave devolve a mesma resposta, sem '
+                            .'protocolar de novo e sem cobrar de novo. Chave nova é pedido novo, ainda que o '
+                            .'imóvel seja o mesmo.',
                     'Cuidado com retry automático de biblioteca HTTP: um timeout do SEU lado não significa '
-                        .'que o pedido não saiu do nosso — significa que você não viu a resposta. Reenvie com '
-                        .'a MESMA chave.',
+                        .'que o pedido não saiu do nosso — significa que você não viu a resposta. Reenvie os '
+                        .'mesmos dados e, se enviou uma chave, mantenha a MESMA chave.',
                 ],
             ],
             [
