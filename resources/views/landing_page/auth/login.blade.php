@@ -171,14 +171,10 @@
         </div>
     </div>
 
-    {{-- ───────────────── Painel da marca (mesmo parcial do cadastro) ───────────────── --}}
+    {{-- Painéis próprios para cada espaço; formulário e autenticação compartilhados. --}}
     @if($loginApi)
         @include('landing_page.partials.auth-aside-api')
     @else
-        @include('landing_page.partials.auth-aside', [
-        'titulo' => 'Enquanto você esteve fora,<br><span style="color: #0b1f3a">as fontes continuaram sendo lidas.</span>',
-        'texto' => 'Certidão que venceu, processo que andou, prazo que encurtou: o que você acompanha seguiu sendo verificado. Entre para ver o que mudou desde o último acesso.',
-        'selo' => 'Cada consulta fica registrada com data, fonte e comprovante',
-        ])
+        @include('landing_page.partials.auth-aside-plataforma')
     @endif
 </section>

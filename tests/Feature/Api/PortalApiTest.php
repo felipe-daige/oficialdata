@@ -76,10 +76,11 @@ it('a entrada API apresenta login próprio e conserva o destino da passagem', fu
     Http::assertNothingSent();
 })->with([false, true]);
 
-it('o login da plataforma conserva sua apresentação fora da passagem API', function () {
+it('o login da plataforma usa seu painel próprio fora da passagem API', function () {
     $this->get('https://oficialdata.com.br/login')->assertOk()
         ->assertViewHas('initialView', 'auth.login')
-        ->assertSee('Bem-vindo de volta')->assertSee('Enquanto você esteve fora,')
+        ->assertSee('Bem-vindo de volta')->assertSee('Mais contexto.')
+        ->assertSee('plataforma-login.css')->assertDontSee('Enquanto você esteve fora,')
         ->assertDontSee('api-login.css')->assertDontSee('Entrar no espaço API');
 });
 

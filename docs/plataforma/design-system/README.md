@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-18
 owner: OficialData
 tags: [plataforma, design-system]
 ---
 
 # Design System — DANFE Modernizado
+
+## Painel de entrada da plataforma — 18/10/2026
+
+- [x] Login usa `landing_page/partials/auth-aside-plataforma.blade.php` e `public/css/plataforma-login.css`, com variáveis locais `--pl-*`, SVG adaptado ao tema e texto “Mais contexto. Mais clareza para decidir.”. Estilos restritos à lateral, fonte herdada e texto de apoio a partir de 14 px. Abaixo de 1024 px a lateral é ocultada; marca e formulário continuam visíveis. Cadastro/recuperação/convite conservam `auth-aside`; API conserva seu próprio painel.
+- [x] Dez cenários Chromium em 320–1440 px × claro/escuro, sem overflow/erros JS; contraste da lateral ≥4,5:1, foco/hover, alternância, formulário simulado e revisão das capturas aprovados. 12 regressões existentes/76 asserções e Pint passaram. Evidências em `assets-privados/plataforma-login-20261018/`; limite: navegador headless, sem aparelho físico.
+
+Log: 18/10/2026 — Lateral do login com documento/lupa/acompanhamento e texto próprio da plataforma, adaptados aos dois temas.
 
 Todas as views da área autenticada (`resources/views/autenticado/`) seguem o padrão visual "DANFE Modernizado" — inspirado no layout formal de documentos fiscais brasileiros (DANFE/NF-e). Público-alvo: contadores e analistas fiscais que esperam uma interface sóbria e profissional.
 
