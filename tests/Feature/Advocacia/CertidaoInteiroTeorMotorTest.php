@@ -23,6 +23,10 @@ use Illuminate\Support\Facades\Http;
 uses(Illuminate\Foundation\Testing\DatabaseTransactions::class);
 
 beforeEach(function () {
+    Http::preventStrayRequests();
+    config()->set('consultas.registradores.direta.protocolo.certidao', false);
+    config()->set('consultas.registradores.certidao_prazo_inicial_minutos', 30);
+    $this->travelTo(\Carbon\CarbonImmutable::parse('2026-10-19 10:00', 'America/Sao_Paulo'));
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.token', 'test-token');
     config()->set('consultas.registradores.login', 'conta@oficialdata.com.br');
@@ -95,9 +99,9 @@ it('reagenda a próxima conferência em vez de pollar de minuto em minuto', func
 
     $pedido->refresh();
 
-    // Cada conferência custa R$ 0,20. Intervalo curto torra mais em polling que a margem da venda.
+    // A cadência é a configurada para a revenda e respeita o expediente, sem herdar a direta 30s.
     expect($pedido->proxima_verificacao_em)->not->toBeNull()
-        ->and($pedido->proxima_verificacao_em->greaterThan(now()->addMinutes(30)))->toBeTrue();
+        ->and($pedido->proxima_verificacao_em->equalTo(now()->addMinutes(30)))->toBeTrue();
 });
 
 it('arquiva o PDF quando a certidão fica pronta', function () {

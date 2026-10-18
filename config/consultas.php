@@ -2159,8 +2159,10 @@ return [
             80.00,
         ),
 
-        // Expediente do cartório. Todo agendamento da etapa 2 e a previsão de entrega correm dentro
-        // desta janela — ver `ExpedienteCartorio`, que documenta as fontes (tabela do portal,
+        // Expediente do cartório. Previsão e conferências da revenda correm dentro desta janela.
+        // A conferência própria contínua é exceção: lê o portal em segundos corridos, inclusive
+        // fora do expediente, sem alterar o prazo útil da emissão. Ver `ExpedienteCartorio`
+        // e as fontes (tabela do portal,
         // Provimento 149/CNJ/2023 art. 327, NSCGJ-SP).
         // 🔴 9h–16h é o padrão do RI paulista, não uma constante: a NSCGJ delega o horário ao juízo
         // competente "atendidas as peculiaridades locais", e Taquaritinga não publica o dela. Errar

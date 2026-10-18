@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -13,6 +13,15 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 > **Fontes próprias e revenda:** contratos específicos agora ficam nos [diretórios das origens](../../provedores/origens.md); cada órgão reúne seus serviços, catálogo e smokes. Este documento mantém regras compartilhadas do projeto.
 
 # Camada de consultas — o motor
+
+## Entrega diferida e janela de expediente — 18/10/2026
+
+- [x] `EsperaDocumentoPresenter` apresenta pedidos e blocos em emissão independentemente do encerramento da etapa inicial do lote. Deduplica chave comercial/direta por alvo e retira a espera após entrega ou falha terminal. [Tela, regras e evidências](../../produtos/consulta-cnpj/README.md#caso-989-e-regra-vigente-de-prazo).
+- [x] `CertidaoPedidoService::verificar()` revalida o expediente antes da chamada paga em horas úteis: job atrasado fora da janela é reagendado sem gastar tentativa. `FonteConferenciaEmSegundos` conserva leitura contínua fora do expediente; persistência de PDF já obtido também continua livre. Delay, sweep e claim duráveis preservados.
+- [x] Prazo útil do pedido não é timeout de e-mail nem próxima conferência. A tela não transforma esses mecanismos em promessa de emissão. As 4h são úteis no inteiro teor aplicável, não limite universal.
+- [ ] Homologar calendários por serventia. Janela global vigente de 9h às 16h, seg–sex, e feriados cadastrados são referência configurada; não comprovam expediente e feriados locais.
+
+Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execução fora do expediente, com testes isolados; contrato específico e pesquisa de prazo no [ONR](../../provedores/onr/README.md#prazo-útil-espera-canônica-e-fila--18102026).
 
 - [x] 17/10/2026 — Provider e-SAJ permite acervo explícito/relação sem fichas; a mescla TJSP
   preserva desfecho/paginação independentes. Enumeração gratuita tem checkpoints e comparação

@@ -5,6 +5,16 @@ owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
+## Prazo útil, espera canônica e fila — 18/10/2026
+
+- [x] Pesquisa primária confirmou contagem em horas úteis: [Termos RI Digital v1.4, seção IV](https://ridigital.org.br/Auth/frmTermosAcessoUnico.aspx?AspxAutoDetectCookieSupport=1) e [Manual Certidão Digital v3.0, pp. 11–12](https://ridigital.org.br/Downloads/SAEC_CertidaoDigital.pdf). Prazo por tipo, via e cartório, congelado no pedido; 4h não é limite universal de outras fontes.
+- [x] Lote 989/pedido 107 conferido sem rede: `prazo_minutos=240`, documento ainda em emissão e previsão persistida em 19/10/2026 às 13h BRT. Abertura de referência às 9h de segunda; protocolo dominical é aceite digital, não quatro horas corridas de expediente. Nova tela mantém a espera mesmo com lote concluído.
+- [x] Conferência paga revalida janela ao executar, protegendo contra jobs antigos ou atrasados após fechamento; reabre sem consumir tentativa. Direta em 30s corridos continua autorizada, sem mudar prazo útil ou repetir protocolo.
+- [ ] Calendários por serventia não homologados: janela global e feriados configuráveis. Página do RIB-SC consultada não comprova horário de Lages; diretórios secundários divergem. A tela explicita expediente de referência. Não afirmar cobertura de todos os horários e feriados locais.
+
+Log: 18/10/2026 — [Ledger](smokes.md#2026-10-18--pesquisa-do-prazo-e-validação-da-espera-sem-emissão) e [tela/validação](../../produtos/consulta-cnpj/README.md#fila-fora-do-expediente-e-limites-da-validação) alinhados, sem compra ou chamada paga.
+
+
 
 ## Inteiro teor: conferência a cada 30 segundos — 18/10/2026
 

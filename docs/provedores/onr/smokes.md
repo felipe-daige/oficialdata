@@ -1010,3 +1010,35 @@ débito ou agenda. Tempo curto identificado como envio. Nenhuma emissão ou cham
 59 testes/263 asserções da trilha aprovados em execução sequencial, Pint e4 cenas Chromium
 desktop/celular claro/escuro. Primeira rodada teve interferência entre execuções no banco de
 testes; repetição isolada passou integralmente. Render do pedido989 anonimizado e rede bloqueada.
+
+## 2026-10-18 — pesquisa do prazo e validação da espera sem emissão
+
+**Escopo:** pesquisa pública e leitura local, sem emitir pedido, pagar emolumento, usar solver
+ou chamar os provedores. Custo incremental R$ 0. Pedido vigente 107/lote 989 apenas lido.
+
+Fontes primárias verificadas:
+
+- [Manual RI Digital v3.0](https://ridigital.org.br/Downloads/SAEC_CertidaoDigital.pdf),
+  revisão de 09/06/2026, formulário das pp. 11–12: exemplo de inteiro teor com prazo de 4h úteis.
+  Link antigo `Downloads/manuais2021/SAEC_CertidaoDigital.pdf` redirecionou ao portal;
+  a pesquisa localizou o PDF atual em `Downloads/SAEC_CertidaoDigital.pdf`.
+- [Termos v1.4](https://ridigital.org.br/Auth/frmTermosAcessoUnico.aspx?AspxAutoDetectCookieSupport=1),
+  seção IV: horas úteis são as regulamentares do expediente da serventia; seção VI remete aos
+  prazos legais/estaduais aplicáveis. Não comprova um teto de 4h para todas as modalidades.
+- [RIB-SC, 1º RI de Lages](https://ribsc.org.br/serventias/1o-registro-de-imoveis-de-lages/):
+  página não informa expediente próprio da serventia; o horário do rodapé é da associação em
+  Florianópolis. Diretórios secundários encontrados divergiram (com/sem intervalo); não usados
+  para alterar a agenda. Calendário local continua não homologado.
+
+Leitura de produção: `alvo_contexto.prazo_minutos=240`; previsão persistida
+`2026-10-19T16:00:00+00:00` = 19/10 às 13h BRT. O novo presenter confirma emissão pendente,
+abertura de referência às 9h e prazo útil. Janela efetiva: seg–sex, 9h–16h, Brasília,
+com feriados nacionais/móveis e lista extra vazia. Não equivale a calendário por serventia.
+
+Correção: execução atrasada da conferência paga agora revalida a janela antes da chamada,
+retornando à próxima abertura sem consumir tentativa. Leitura própria de 30s continua fora do
+expediente por exceção explícita; pedido aceito no portal e persistência de PDF não são bloqueados.
+Testes simulam domingo, antes da abertura, após fechamento e feriado seguido de fim de semana;
+nenhuma chamada externa nesses cenários. A tela usa o mesmo prazo sem exigir permanência na aba.
+Evidências de UI e relatório em `assets-privados/espera-assincrona-20261018/validacao/`;
+descrição da cobertura e dos limites no [produto](../../produtos/consulta-cnpj/README.md#fila-fora-do-expediente-e-limites-da-validação).

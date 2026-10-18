@@ -727,7 +727,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                     @endif
                                     {{-- Documento pago e ainda em fila: a linha do tempo vem ANTES dos
                                          campos. É a única pergunta que o cliente tem neste estado. --}}
-                                    @if(!empty($bloco['acompanhamento']))
+                                    @if(!empty($bloco['acompanhamento']) && !($temEsperaDocumental ?? false))
                                         @include('autenticado.consulta.partials._acompanhamento-pedido', ['a' => $bloco['acompanhamento']])
                                     @endif
 

@@ -11,6 +11,8 @@
     // dupla-escapada virou dependência dura — achado ao RENDERIZAR e olhar o PNG, não pelo texto.
     $etapasJson = json_encode($etapas ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     $resultados = $resultados ?? new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20, 1);
+    $esperaDocumentos = $esperaDocumentos ?? ['itens' => [], 'total' => 0, 'assinatura' => ''];
+    $temEsperaDocumental = $esperaDocumentos['total'] > 0;
     $temResultadosNoLote = $temResultadosNoLote ?? false;
     $tipoAlvosConsultados = $temResultadosNoLote ? $lote->tipoAlvosConsultados() : 'participante';
     $rotulosAlvo = match ($tipoAlvosConsultados) {
@@ -25,6 +27,7 @@
 @endphp
 
 @include('autenticado.consulta.partials._resultado-estilos')
+<link rel="stylesheet" href="/css/espera-documentos.css?v={{ filemtime(public_path('css/espera-documentos.css')) }}">
 
 <div
     class="consulta-resultado min-h-screen bg-gray-100"
@@ -44,6 +47,7 @@
     data-iniciado-em="{{ optional($statusLote === 'processando' ? $lote->updated_at : $lote->created_at)->timestamp }}"
 >
     <div class="consulta-resultado__pagina w-full px-4 sm:px-6 lg:px-8 py-4">
+        @unless($temEsperaDocumental)
         <div class="consulta-resultado__cabecalho">
             <div class="consulta-resultado__titulo-contexto">
                 <h1 class="text-xl font-bold text-gray-900">Resultado da consulta</h1>
@@ -78,10 +82,23 @@
             </div>
             @endif
         </div>
+        @endunless
 
         @if($statusLote === 'finalizado')
             {{-- Overlay de download (spinner) — compartilhado pelas opções do export --}}
             <x-download-overlay id="download-overlay-lote" texto="Gerando relatório…" />
+        @endif
+
+        @if($temEsperaDocumental)
+            <div id="espera-documentos" class="espera-documentos"
+                 data-url="{{ route('app.consulta.lote.status', ['id' => $lote->id]) }}"
+                 data-detail-url="{{ request()->fullUrl() }}"
+                 data-assinatura="{{ $esperaDocumentos['assinatura'] }}">
+                <p class="espera-documentos__conexao" data-espera-conexao role="status" aria-live="polite"></p>
+                <div data-espera-conteudo>
+                    @include('autenticado.consulta.partials._espera-documentos')
+                </div>
+            </div>
         @endif
 
         {{-- Consultas que NÃO se aplicaram a parte dos alvos (matriz de aplicabilidade).
@@ -191,6 +208,11 @@
                  único wrapper: durante a reconsulta o JS esconde isto por completo e mostra só o
                  card de progresso acima — a tela de carregamento fica só o carregamento mesmo. --}}
             <div id="consulta-lote-resultado-anterior">
+            @if($temEsperaDocumental)
+                <details class="espera-foco__resultados">
+                    <summary>Ver resultados e detalhes da consulta</summary>
+                    <div>
+            @endif
 
             @php
                 $retryElegiveis = $retryPendentes['elegiveis'] ?? [];
@@ -588,13 +610,20 @@
                     <p class="mt-2 text-sm text-gray-700">O lote foi finalizado, mas ainda não há linhas individuais disponíveis para exibição.</p>
                 </div>
             @endif
-            @include('autenticado.consulta.partials._resultado-acoes')
+            @unless($temEsperaDocumental)
+                @include('autenticado.consulta.partials._resultado-acoes')
+            @endunless
+            @if($temEsperaDocumental)
+                    </div>
+                </details>
+            @endif
             </div>
         @endif
     </div>
 </div>
 
 <script src="/js/consulta-lote-detalhe.js?v={{ $jsVersion }}"></script>
+<script src="/js/espera-documentos.js?v={{ filemtime(public_path('js/espera-documentos.js')) }}"></script>
 <script>
 (function() {
     const scrollKey = 'consulta-lote-detalhe-scroll-y';
@@ -651,7 +680,7 @@
      */
     function scrollAteResultados(tinhaScrollSalvo) {
         var alvo = document.getElementById('consulta-lote-resultados');
-        if (! alvo || tinhaScrollSalvo || window.location.hash || (window.scrollY || 0) > 4) {
+        if (document.getElementById('espera-documentos') || ! alvo || tinhaScrollSalvo || window.location.hash || (window.scrollY || 0) > 4) {
             return;
         }
 

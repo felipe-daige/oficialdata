@@ -7,6 +7,59 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Espera canônica para documentos assíncronos — propostas em 18/10/2026
+
+- [x] Mapeamento por introspecção do `FonteRegistry` no container, sem consultar origens: **61 chaves técnicas**, incluindo caminhos próprios e revenda, implementam entrega diferida. São 34 de `FonteDuasEtapas`, 26 de `FonteEntregaEmail` e uma de `FonteEsperaCurta`; duas das 34 também usam `FonteEntregaEmHorasUteis`. Isso não representa 61 produtos distintos nem comprova venda, saúde ou homologação. O `CaminhoDiretoResolver` continua decidindo o caminho efetivo por alvo e configuração.
+- [x] Três mockups gerados via `image_gen.imagegen`: [01 — Espera com foco](../../../assets-privados/espera-assincrona-20261018/01-espera-com-foco.png), [02 — Linha do tempo](../../../assets-privados/espera-assincrona-20261018/02-linha-do-tempo.png) e [03 — Central de pedidos](../../../assets-privados/espera-assincrona-20261018/03-central-de-pedidos.png). Cada prancha inclui desktop claro e celular escuro; são propostas raster, sem implementação ou validação de interação no navegador. [Prompts integrais](../../../assets-privados/espera-assincrona-20261018/prompts.json).
+- [x] Composição escolhida pelo Felipe em 18/10: **opção 1 — Espera com foco**, referência canônica da espera documental. As opções 2 e 3 permanecem alternativas visuais, sem aprovação para implementação.
+- [x] Implementado `EsperaDocumentoPresenter` + partial `_espera-documentos` + CSS/JS próprios: opção 1 para **todas** as entregas diferidas por estado do pedido/bloco, incluindo caminhos próprios e revenda, entrega por e-mail e Pesquisa Prévia. Desktop/celular claro/escuro, teclado, alternância e atualização automática conferidos. Identidade/fonte/alvo separados; lote encerrado no protocolo não encerra a espera.
+
+### Mapa verificado dos contratos de espera
+
+O [inventário completo](../../../assets-privados/espera-assincrona-20261018/fontes-assincronas.json) contém cada chave, classe, contratos e parâmetros efetivos de agenda. Os números abaixo contam chaves registradas, incluindo variantes próprias/revenda. Parâmetros de primeira conferência, tentativas e timeout de e-mail **não são promessa de entrega**.
+
+| Família | Chaves | Espera implementada |
+|---|---:|---|
+| ONR — visualização/inteiro teor | 4 | `registradores_matricula`/`registradores_certidao` e suas diretas; duas etapas. Inteiro teor usa horas úteis e prazo configurado de 240 min; a direta confere em 30 s corridos, sem transformar emissão em horas corridas. |
+| ONR — Pesquisa Prévia | 1 | `pesquisa_previa_bens`: espera curta até 180 s após aceite; prazo típico configurado de 5 min, com acompanhamento posterior. |
+| TJMS | 6 | `certidao_tjms`, `certidao_tjms_direta`, `certidao_tjms_criminal`, `certidao_tjms_falencia`, `certidao_tjms_crime_militar`, `certidao_tjms_inventarios`. Todas em duas etapas; primeira conferência direta em 5 min, revenda em 60 min. |
+| TJSP | 17 | SAJ/eproc, classes e graus próprios/revenda; 16 em duas etapas e criminal de 2º grau por e-mail. |
+| TJSC | 1 | `certidao_tjsc`, duas etapas. |
+| TJAL | 3 | Cível, criminal e falência, duas etapas. |
+| TJRJ | 4 | Cível, falência, criminal e fazendária, duas etapas. |
+| CJF/TRF unificada | 5 | Cível/criminal próprios/revenda e eleitoral; e-mail quando a origem não entrega imediatamente. |
+| TJGO assistidas | 13 | Classes e modelos assistidos, entrega por e-mail; orçamento/aprovação não equivalem a pedido emitido. |
+| Demais assistidas | 7 | `obito_registro`, `certidao_obito`, `certidao_florestal_mg`, `cetesb_cnd`, `cartorio_pj_certidao`, `svma_certidao_ambiental`, `pref_sp_multas_unai`; e-mail, com timeouts configurados de 5 a 45 dias conforme a fonte. |
+
+O backlog de agosto em `docs/verticais/advocacia/backlog-fontes-assincronas.md` não é inventário atual: sua lista de sete não inclui a expansão posterior. Em particular, `CertidaoTrf3Fonte` hoje é single-call, não implementa `FonteEntregaEmail`; não entra na espera documental por analogia. Direct Data `201`/`202` são hoje classificados como `retry` pelo provider: constituem lacuna de correlação/resgate por `consultaUid`, não pedido documental persistido já implementado. Pendura por indisponibilidade da origem é outra situação transversal, com retomada própria; a tela deve distinguir indisponibilidade de documento aceito em emissão. Polling interno de segundos, como CND Federal/CNDT, não equivale a entrega documental diferida.
+
+### Caso 989 e regra vigente de prazo
+
+Leitura somente local em 18/10: lote **989**, origem API, `status=concluido`; resultado 1933 com `status=sucesso`; pedido **107**, tipo `registradores_certidao`, ainda `estado=processando`. O protocolo foi confirmado às **02h48min09 BRT de 18/10**; na leitura, a última conferência sem PDF era **07h46min29 BRT**. O aceite do pedido não comprova emissão nem entrega do documento. A apresentação canônica deve usar o estado documental aberto para mostrar **Em emissão**, mesmo quando o lote já encerrou sua etapa inicial.
+
+**Definido em 18/10, após pesquisa autorizada:** o prazo de 4h do inteiro teor é em **horas úteis**, conforme o prazo congelado do cartório/tipo/via de busca. Não existe teto universal de 4h para toda fonte assíncrona. Os horários dos mockups eram ilustrativos; o componente usa a previsão real persistida ou o relógio de expediente no servidor. No lote989/pedido107, `prazo_minutos=240`, a previsão persistida é **19/10/2026 às13h00 BRT**, após a abertura de referência às09h de segunda. Não alterar o prazo ao reabrir a página.
+
+Evidências primárias consultadas em18/10: [manual RI Digital v3.0, de09/06/2026, pp.11–12](https://ridigital.org.br/Downloads/SAEC_CertidaoDigital.pdf), cujo formulário ilustra o prazo de4h úteis; [Termos v1.4, seçãoIV](https://ridigital.org.br/Auth/frmTermosAcessoUnico.aspx?AspxAutoDetectCookieSupport=1), que define horas úteis como o expediente da serventia e remete aos prazos por serviço/UF; [TJSP, certidões de2º grau](https://portal.tjsp.jus.br/Certidoes/Certidoes/CertidoesSegundaInstancia), com prazo de cinco dias para os casos descritos; [TJSC, certidões de2º grau](https://www.tjsc.jus.br/web/carta-de-servicos-ao-cidadao/certidoes-da-distribuicao-de-segundo-grau), com análise em até cinco dias úteis. Essas páginas comprovam a diversidade de prazos; não autorizam copiar um prazo para modelos/canais diferentes.
+
+Na tela, `prazoInicialMinutos`, próxima conferência e `prazoEmailDias` **não viram SLA de emissão**. Sem prazo confirmado, exibir “Prazo de emissão não informado pela origem”; Pesquisa Prévia usa estimativa de minutos, sem máximo inventado. Ao vencer a previsão, mostrar atraso e continuar o acompanhamento previsto no motor, sem reiniciar o relógio nem anunciar documento disponível. `DISPONIVEL` ainda aguardando persistência final aparece como “Finalizando entrega”; só o encerramento da entrega/falha retira o painel.
+
+Elementos comuns implementados: documento/fonte/alvo, protocolo, estado atual, previsão absoluta em Brasília calculada no servidor, última conferência quando há timestamp próprio, etapas sem percentual inventado e continuidade ao sair. `updated_at` não prova uma consulta à origem, pois também muda em claims/reagendamentos. Resultados e detalhes anteriores ficam acessíveis em expansão; compras repetidas e relatório não são promovidos durante a espera. Download só após PDF válido; os avisos continuam nos canais existentes, sem criar disparo novo.
+
+### Fila fora do expediente e limites da validação
+
+- Aceitar/protocolar no portal digital fora do expediente é diferente da emissão pelo cartório. O pedido989 foi efetivamente aceito no domingo; não foi necessário reagendar ou repetir o ato. A previsão começa a consumir minutos úteis na próxima abertura.
+- Agenda paga (`FonteEntregaEmHorasUteis`, sem `FonteConferenciaEmSegundos`) usa `somarMinutosUteis`: pula noites, fins de semana e feriados. Corrigida uma lacuna: um job vencido, recuperado após o fechamento/reinício, agora revalida a janela **antes da chamada externa**, reagenda na próxima abertura e não consome tentativa.
+- Conferência própria contínua mantém a exceção autorizada: leitura em30s corridos, inclusive fora do balcão; prazo de emissão e limite de acompanhamento continuam úteis. Persistir um PDF que já chegou também não depende de o cartório estar aberto.
+- **Limite real:** em produção o calendário é global, `America/Sao_Paulo`, seg–sex09h–16h, com feriados nacionais/móveis e extras configuráveis. Isso é expediente de referência, **não homologação por serventia**, nem prova de todos os feriados municipais/estaduais. A tela diz “expediente considerado na previsão”. Pesquisa pública de Lages encontrou horários divergentes em diretórios secundários; a página do RIB-SC não comprovou o expediente da serventia. Não substituir a janela por esses dados. Aferir calendários locais segue pendência explícita.
+
+Validação: **91 testes PHP / 503 asserções**, incluindo `EsperaDocumentoTest`, agenda, motor de inteiro teor, pedido próprio, acompanhamento, relógio e view do lote. O teste novo percorre todos os contratos assíncronos do registry sem rede; confere isolamento de conta, deduplicação comercial/direta, prazo congelado, atraso, ausência de SLA e jobs fora do expediente. `tests/Frontend/espera-documentos.test.mjs` aprovou **13 cenários Chromium**, com Blade real em banco isolado e rede interceptada, cobrindo 1440/390/320px claro/escuro, contraste dos textos ≥4,5:1, foco/hover, expansão/teclado, alternância, polling, erro/reconexão, 403, encerramento único e limpeza SPA. Contraste do CTA escuro corrigido após a medição. Evidências em `assets-privados/espera-assincrona-20261018/validacao/`. Navegador headless; sem aparelho físico ou emissão paga.
+
+Log: 18/10/2026 — Inventário de 61 chaves por contratos reais, lote 989/pedido107 conferidos e três propostas raster salvas em `assets-privados/espera-assincrona-20261018/`; sem chamadas pagas, emissão, alteração da UI ou mudança de prazo em produção.
+
+Log: 18/10/2026 — Felipe escolheu “Espera com foco” como referência visual canônica; implementação e regra de prazo concluídas na atualização abaixo.
+
+Log: 18/10/2026 — Espera com foco implementada para todos os contratos assíncronos; regra de horas úteis comprovada por fontes primárias, lote989 conferido sem rede e fila paga protegida contra execução fora da janela. Protocolo digital e conferência própria contínua preservados; calendários por serventia continuam não homologados.
+
 ## Topo compacto e linhas completas no catálogo — 18/10/2026
 
 - [x] Fontes abre com “Escolha as fontes” e um controle integrado logo ao lado: ícone, nome de quem será consultado (ou quantidade de alvos), seta de detalhes e Editar no mesmo contorno. Documento e remoção ficam na expansão por clique/teclado; no celular o controle ocupa uma linha própria abaixo do título. Identidade não fica mais solta no meio do cabeçalho.

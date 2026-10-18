@@ -1,11 +1,23 @@
 ---
 status: pendente
-atualizado: 2026-08-13
+atualizado: 2026-10-18
 owner: OficialData
 tags: [verticais, advocacia, backlog-fontes-assincronas]
 ---
 
 # Backlog — o relógio de expediente nas outras fontes assíncronas
+
+> **Atualização de 18/10/2026:** o inventário e a tela canônica atuais estão no
+> [produto de consultas](../../produtos/consulta-cnpj/README.md#espera-canônica-para-documentos-assíncronos--propostas-em-18102026).
+> A opção “Espera com foco” foi implementada para todas as entregas diferidas, por estado real
+> do pedido/bloco. A lista de sete abaixo e o painel com percentual/contador descrevem a rodada
+> histórica de agosto, não o catálogo nem a interface atuais. O TRF3 hoje é single-call;
+> timeouts de e-mail não comprovam prazo publicado. As 4h do inteiro teor são úteis e por pedido.
+> A aferição de calendários específicos por origem continua pendente; não converter esse backlog
+> em autorização para impor expediente de cartório aos tribunais ou teto universal de 4h.
+
+Log: 18/10/2026 — Referência atualizada para inventário, componente canônico e limites do calendário;
+histórico de agosto preservado, sem duplicar o mapa atual nesta memória local.
 
 > **Aberto em:** 2026-08-12, depois do lote 303 · **Feito até aqui:** só `registradores_certidao`.
 > **Decisão do dono do produto:** aplicar primeiro na certidão de inteiro teor, que é a que está

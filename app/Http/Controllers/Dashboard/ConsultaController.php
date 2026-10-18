@@ -5264,6 +5264,7 @@ class ConsultaController extends Controller
         $fonteDestaque = preg_replace('/[^a-z0-9_]/', '', strtolower((string) $request->query('fonte', ''))) ?: null;
 
         $data = [
+            'esperaDocumentos' => app(\App\Services\Consultas\EsperaDocumentoPresenter::class)->snapshot($lote),
             'redeOficial' => app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshot($lote),
             'fonteDestaque' => $fonteDestaque,
             'fontesNaoAplicadas' => $naoAplicadas,
@@ -5598,6 +5599,16 @@ class ConsultaController extends Controller
 
         if (! $lote) {
             return response()->json(['success' => false], 404);
+        }
+
+        if ($request->boolean('espera_documentos')) {
+            $esperaDocumentos = app(\App\Services\Consultas\EsperaDocumentoPresenter::class)->snapshot($lote);
+
+            return response()->json([
+                'success' => true,
+                'espera_documentos' => $esperaDocumentos,
+                'html' => view('autenticado.consulta.partials._espera-documentos', compact('esperaDocumentos'))->render(),
+            ])->header('Cache-Control', 'private, no-store');
         }
 
         $totalResultados = $lote->resultados()->count();

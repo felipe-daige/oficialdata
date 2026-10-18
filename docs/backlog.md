@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Espera com foco implementada para todas as fontes assíncronas; 4h úteis confirmadas no inteiro teor e fila paga protegida fora do expediente. Calendários locais por serventia seguem pendentes. [Regras e validação](produtos/consulta-cnpj/README.md#fila-fora-do-expediente-e-limites-da-validação).
+
 - [x] 2026-10-18 — Trilha admin: documentos pendentes mostram Aguardando emissão no lote/fonte/filtro; protocolo concluído não é PDF entregue, verificado no pedido989. [Registro](produtos/admin/README.md#trilha-de-consultas-por-usuário).
 
 - [x] 2026-10-18 — API: referência, guia e contratos de documentação dentro do painel autenticado, com atalhos internos, 43 testes e revisão desktop/celular claro/escuro. [Registro](plataforma/api/area-isolada.md#documentação-dentro-do-painel--18102026).

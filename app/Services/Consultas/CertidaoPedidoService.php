@@ -400,6 +400,18 @@ class CertidaoPedidoService
             return;
         }
 
+        // Delay/sweep pode executar um job atrasado depois do fechamento (reinício de worker,
+        // fila represada ou agenda antiga). Revalidar ANTES da chamada paga, sem gastar tentativa.
+        // A leitura própria contínua é exceção explícita: o portal pode liberar PDF fora do balcão.
+        if ($fonte instanceof FonteEntregaEmHorasUteis && ! $fonte instanceof FonteConferenciaEmSegundos) {
+            $expediente = ExpedienteCartorio::de($fonte->expediente());
+            if (! $expediente->aberto(now())) {
+                $pedido->update(['proxima_verificacao_em' => $expediente->proximaAbertura(now())]);
+
+                return;
+            }
+        }
+
         try {
             // 🔴 O alvo da etapa 2 vem do PEDIDO, e o tipo de pessoa sai do próprio documento —
             // 11 dígitos é CPF. Enquanto isto era `['cnpj' => ...]` cravado, toda fonte de 2 etapas

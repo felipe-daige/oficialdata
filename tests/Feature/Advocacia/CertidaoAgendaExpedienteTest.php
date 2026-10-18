@@ -20,6 +20,10 @@ use Illuminate\Support\Facades\Http;
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function () {
+    Http::preventStrayRequests();
+    // Esta regressão mede a trilha paga. O piloto próprio de produção não pode trocar seu provider.
+    config()->set('consultas.registradores.direta.protocolo.certidao', false);
+    config()->set('consultas.registradores.certidao_prazo_inicial_minutos', 30);
     config()->set('consultas.infosimples_ativo', true);
     config()->set('consultas.providers.infosimples.base_url', 'https://api.infosimples.com/api/v2/consultas');
     config()->set('consultas.providers.infosimples.token', 'tok');

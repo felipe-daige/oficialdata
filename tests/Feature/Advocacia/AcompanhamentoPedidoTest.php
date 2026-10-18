@@ -22,6 +22,7 @@ use function Pest\Laravel\actingAs;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    config()->set('consultas.registradores.direta.protocolo.certidao', false);
     config()->set('consultas.registradores.expediente', [
         'timezone' => 'America/Sao_Paulo',
         'inicio' => '09:00',
@@ -284,33 +285,33 @@ it('o progresso é medido em hora útil — de madrugada o prazo não anda', fun
     expect($a['progresso'])->toBe(0);
 });
 
-it('a tela renderiza o painel com contador e a linha do tempo', function () {
+it('a tela renderiza espera com foco e mantém o cálculo de expediente no servidor', function () {
     $user = User::factory()->create();
     [$lote] = pedidoEmFila($user);
 
     $html = actingAs($user)->get("/app/consulta/lote/{$lote->id}")->assertOk()->getContent();
 
-    expect($html)->toContain('data-pedido-acompanhamento')
-        ->toContain('data-acomp-contador')
-        ->toContain('Cartório fechado')
-        ->toContain('Devolvemos o valor')
-        // O JS conta até instantes JÁ CALCULADOS no servidor: a regra de feriado/fim de semana não
-        // pode ter uma segunda implementação em JS.
-        ->toContain('Cartório abre em');
+    expect($html)->toContain('id="espera-documentos"')
+        ->toContain('Seu documento está sendo emitido')
+        ->toContain('4 horas úteis')
+        ->toContain('13/08/2026 às 13h00')
+        ->toContain('Próxima abertura:')
+        ->not->toContain('data-pedido-acompanhamento');
 });
 
 it('no histórico, lote com documento em emissão não aparece como finalizado', function () {
     // 🔴 Lote 888 (2026-10-08): o lote fecha na etapa 1, e a linha dizia "Finalizado · Concluída
     // às 11h35" com o cartório ainda emitindo o inteiro teor.
     $user = User::factory()->create();
-    pedidoEmFila($user);
+    [$lote] = pedidoEmFila($user);
 
     $html = actingAs($user)->get('/app/consulta/historico')->assertOk()->getContent();
 
     expect($html)->toContain('Em emissão')
         ->toContain('Aguardando a origem')
-        ->toContain('Previsão: 13/08 às 13h00')
         ->not->toContain('Concluída às');
+    $preview = app(\App\Services\Consultas\HistoricoConsultaPresenter::class)->paraLote($lote->load('resultados'));
+    expect($preview['resultado']['detalhe'])->toBe('Previsão: 13/08 às 13h00');
 });
 
 it('o card do documento em emissão abre com o painel à vista', function () {
@@ -318,9 +319,8 @@ it('o card do documento em emissão abre com o painel à vista', function () {
 
     $html = actingAs($user)->get('/app/consulta/lote/'.$lote->id)->assertOk()->getContent();
 
-    expect($html)->toContain('data-pedido-acompanhamento');
-    // O corpo do `x-card-retratil` que carrega o painel nasce sem `hidden`.
-    $antes = substr($html, 0, strpos($html, 'data-pedido-acompanhamento'));
-    preg_match_all('/<div id="[^"]+" class="([^"]*)px-4 py-4 space-y-3 border-t/', $antes, $corpos);
-    expect(end($corpos[1]))->not->toContain('hidden');
+    expect($html)->toContain('class="espera-foco"')
+        ->toContain('aria-current="step"')
+        ->toContain('Emissão pela origem')
+        ->not->toContain('class="espera-foco" hidden');
 });

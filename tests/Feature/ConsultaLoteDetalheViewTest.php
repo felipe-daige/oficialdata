@@ -97,7 +97,7 @@ it('renderiza andamento no detalhe para lote em processamento', function () {
     actingAs($user)
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
-        ->assertSee('Resultado da consulta')
+        ->assertSee('data-rede-status', false)
         // Rede Oficial usa o contrato real do lote, sem percentual simulado.
         ->assertSee('Seu dossiê toma forma.')
         ->assertSee('Resposta recebida não significa regularidade fiscal.');
