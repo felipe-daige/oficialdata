@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Primeiro teste do inteiro teor: roteiro, links e memória ONR/API conferidos; corrigida orientação antiga de replay, com orçamento gratuito e POST único pelo Felipe. [Roteiro](provedores/onr/pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026).
+
 - [x] 2026-10-18 — APIs só com token+dados: cada POST sem identificador opcional inicia nova consulta, mesmo com dados iguais; GET acompanha protocolo. Replay automático por corpo retirado após esclarecimento do Felipe; testes simulados, sem emissão. [Contrato](plataforma/api/README.md#cada-post-inicia-uma-nova-consulta--18102026).
 
 - [x] 2026-10-18 — Consultas: alvo integrado junto ao título, com nome/quantidade, seta de detalhes e Editar no mesmo controle; revisão desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#topo-compacto-e-linhas-completas-no-catálogo--18102026).

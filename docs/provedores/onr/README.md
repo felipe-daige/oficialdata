@@ -21,6 +21,11 @@ histórico da rodada anterior. Travas de lote/intenção, piloto1/admin e bloque
 
 # ONR — fontes e integrações
 
+- [x] Roteiro do [primeiro teste](pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026)
+  revisado em18/10: links publicados, escopo, introspecção/orçamento gratuitos, POST único, GET e PDF.
+  Configuração atual lida sem executar: protocolo ligado, admin, limite1, zero intenções contabilizadas.
+Log18/10/2026 — Memória e roteiro alinhados à nova consulta por POST; prova real continua pendente do Felipe.
+
 ## Inteiro teor próprio — retomada com Astra em 17/10/2026
 
 - [x] Pedido, acompanhamento e entrega usam o mesmo motor no sistema e na API; testes pelos

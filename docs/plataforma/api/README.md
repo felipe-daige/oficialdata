@@ -25,6 +25,10 @@ As duas seções abaixo são histórico da implementação substituída nesta me
 Validação:44 testes/539 asserções mais3 testes/22 asserções da Pesquisa Prévia; Node/Postman
 simulados, Pint e24 cenas Chromium em1440/390 px ×claro/escuro, sem overflow/erroJS.
 
+- [x] [Primeiro teste do inteiro teor](../../provedores/onr/pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026)
+  revisado em18/10 contra código/configuração. Introspecção e orçamento sem cobrança, conta admin,
+  POST único e acompanhamento por GET. Memória ONR atualizada; emissão real não realizada.
+
 ## Proteção interna em todas as consultas — 18/10/2026
 
 **Histórico, substituído pela política de nova consulta acima.**

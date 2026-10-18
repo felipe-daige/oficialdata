@@ -953,3 +953,12 @@ Validação sem rede real:44 testes/539 asserções mais3/22 da Pesquisa Prévia
 24 cenas Chromium em6 páginas,1440/390 px ×claro/escuro, com alternância real, sem overflow/erroJS.
 Inteiro teor API/sistema simulado até PDF, com acompanhamento sem novo débito/ato. Custo R$0;
 nenhuma emissão, captcha ou chamada paga. Emissão real continua exclusivamente com o Felipe.
+
+## 2026-10-18 — revisão da documentação para o primeiro teste do Felipe
+
+Corrigida no roteiro `pedido-proprio-certidao-plano.md` a instrução antiga de replay automático
+por corpo/24 h. Roteiro vigente inclui links das docs/tokens, escopo, GET de introspecção, orçamento,
+POST único, acompanhamento e PDF; API README e memória ONR apontam para a seção revisada.
+Leitura do app confirmou rotas de orçamento/consulta, protocolo próprio ligado, admin, limite1
+e zero intenções próprias contabilizadas. GETs públicos de docs/guia responderam200; área da conta
+redireciona ao login. Nenhum token consultado/criado, nenhum POST, captcha ou emissão paga: R$0.

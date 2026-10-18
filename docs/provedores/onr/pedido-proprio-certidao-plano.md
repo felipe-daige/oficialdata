@@ -53,17 +53,37 @@ app/workers/scheduler. API segue restrita a administrador; abrir ao José depend
 Às 19:08 BRT o preparo gratuito de **28651, 1º RI Lages/SC** confirmou a nova mínima R$34,37,
 CNS104885, mesmo saldo e zero intenções. Esse substitui Jaraguá do Sul como alvo vigente.
 
+## Primeiro teste pela API — revisado em 18/10/2026
+
+Documentação dos campos e respostas: [Inteiro Teor](https://api.oficialdata.com.br/docs/certidao-inteiro-teor).
+Autenticação e ciclo da API: [guia](https://api.oficialdata.com.br/guia).
+Na área autenticada, [documentação da conta](https://api.oficialdata.com.br/catalogo/certidao-inteiro-teor)
+e [tokens](https://api.oficialdata.com.br/tokens). Neste piloto a execução exige conta administrativa;
+o escopo do token é `consultas:certidao-inteiro-teor`. Não compartilhar o token no chat.
+
+Conferência somente leitura em18/10: rotas presentes, protocolo próprio ligado, somente admin,
+limite1 e zero intenções próprias contabilizadas. Isso não substitui a validação da sessão/ato real;
+saldo e preparo gratuito citados acima foram medidos em17/10. A homologação real até o PDF permanece pendente.
+
 Para a emissão **pelo Felipe**, usar seu token administrativo em `https://api.oficialdata.com.br`:
 
+0. `GET /v1/token` com `Authorization: Bearer <seu token>` confirma acesso/escopos sem cobrança.
+   Verificar `data[0].escopos` com `consultas:certidao-inteiro-teor`.
 1. `POST /v1/orcamento/certidao-inteiro-teor`, sem cobrança, com os campos abaixo. Conferir o
-   preço da própria conta, que pode incluir cota/acordo/taxa; R$34,37 é o emolumento confirmado.
+   `data[0].disponivel = true` e `data[0].preco.total` da própria conta, que pode incluir
+   cota/acordo/taxa; R$34,37 é o emolumento confirmado em17/10, não o preço final garantido.
+   Se indisponível ou com erro, conferir `motivo`/`errors` antes de passar à emissão.
 2. `POST /v1/consultas/certidao-inteiro-teor` **uma vez**, com o mesmo JSON e os cabeçalhos
    `Authorization: Bearer <seu token>` e `Content-Type: application/json`. Desde18/10,
-   `Idempotency-Key` é opcional: sem ele, o mesmo corpo reaproveita a resposta por24 h na mesma
-   conta. Timeout/reenvio mantém os mesmos dados e a mesma escolha de header. Se enviou uma chave,
-   manter a **mesma chave**, sem novo pedido manual no ONR ou pela revenda.
+   não precisa enviar `Idempotency-Key`: **cada POST sem header inicia uma nova consulta,
+   mesmo com dados iguais**. Não há reaproveitamento automático por24 h. Se a resposta se perder,
+   conferir [chamadas da conta](https://api.oficialdata.com.br/chamadas) antes de reenviar;
+   não executar retry automático nem outro pedido no ONR/revenda. Se a integração optou por enviar
+   o identificador opcional, preservar a mesma chave e os mesmos dados para recuperar o aceite.
 3. Do `202`, usar `data[0].protocolo` em `GET /v1/consultas/{protocolo}`; aguardar o intervalo
-   informado. O prazo cotado é 4 horas **úteis**, não uma garantia de entrega 24/7.
+   informado em `data[0].intervalo_consulta_segundos` (recomendação atual10 s). Estados
+   `processando`/`em_emissao` continuam em202; não repetir POST para acompanhar.
+   O prazo cotado é 4 horas **úteis**, não uma garantia de entrega 24/7.
 4. `GET /v1/consultas/{protocolo}/documento` com o mesmo Bearer entrega o PDF arquivado quando
    disponível; antes disso responde202. Validar assinatura/código e o mesmo protocolo nessa emissão.
 
@@ -77,6 +97,14 @@ Para a emissão **pelo Felipe**, usar seu token administrativo em `https://api.o
   "imovel_finalidade": 2
 }
 ```
+
+O `cpf_cnpj` é o documento válido do **consulente**, não precisa ser o titular do imóvel. Substituir
+o marcador antes do envio. Se usar CPF ainda não cadastrado, acrescentar `finalidade` com ao menos
+10 caracteres (motivo da consulta). `imovel_finalidade = 2` é a declaração sobre o imóvel,
+separada dessa justificativa. Guardar o protocolo e conferir a conclusão/PDF antes de encerrar o teste.
+
+Log18/10/2026 — Roteiro e memória conferidos com o contrato vigente: POST novo consulta novamente,
+GET acompanha; removida instrução antiga de replay automático por corpo. Sem emissão paga nesta revisão.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
