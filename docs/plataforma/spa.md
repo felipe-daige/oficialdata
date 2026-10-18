@@ -25,6 +25,18 @@ Log: 18/10/2026 — Corrigido o ciclo de vida da espera documental no SPA. Teste
 
 ## Estado atual / Arquitetura
 
+### Áreas de uso frequente — 18/10/2026
+
+- [x] Processos, Prazos, Vigilância, Relatórios e Mensagens usam entrada de 160 ms por opacidade, sem desfoque/deslocamento de toda a página. Back/Forward com snapshot dispensa a entrada; preferência por movimento reduzido preservada. A duração é do efeito visual, não uma promessa sobre o tempo do servidor.
+- [x] `data-spa-init` também é aceito na raiz da view: `executarScripts()` religa o módulo depois das dependências, inclusive em snapshots atualizados sem scripts executáveis. Guardas por nó evitam duplicação.
+- [x] Calendário/filtros da agenda, relatórios e formulário de Compra de imóvel extraídos para módulos públicos com `filemtime`; dados dinâmicos ficam em atributos/ilhas JSON. Chat reconstrói ações por mensagem ao reentrar, preservando mensagens, cursor, rascunho e posição da conversa em memória.
+
+Validação: `tests/Frontend/areas-spa.test.mjs` — 16 combinações de tela × viewport 1440/390 × claro/escuro, histórico atualizado, controles funcionais, navegação local do chat, uma única navegação de documento, nenhum POST e movimento reduzido. Evidências em `assets-privados/areas-spa-20261018/`. Fixtures reais renderizados em bancos de testes isolados, rede inteiramente interceptada; sem sessão de produção, consulta paga, mensagem real ou contratação. Build e compilação Blade aprovados. Regressões existentes de núcleo, agenda, estado dos relatórios, colaboração, vigilância e processos aprovadas; três suítes antigas que importam `video-demo` foram executadas por cópias temporárias corrigindo apenas caminhos para o Playwright disponível em `video/node_modules` e explicitando o banco de teste.
+
+Contraprova: servindo apenas o `mensagens-equipe.js` anterior pela rede simulada, Responder não abre a citação após restaurar o snapshot; o mesmo cenário passa com o módulo corrigido. Para reproduzir a suíte transversal, gerar em `/tmp/spa-fluidez-{prazos,vigilancia,relatorios,colaboracao}.json` os fixtures de mesmo nome (`prazos-redesign.php`, `vigilancia.php`, `consultas-relatorios.php`, `colaboracao.php`); Prazos exige `oficialdata_test_prazos`, os demais `oficialdata_test`, sempre `APP_ENV=testing`, cache/session array e sem chamadas externas. Executar `node tests/Frontend/areas-spa.test.mjs`.
+
+Log: 18/10/2026 — Histórico reinicializável nas áreas solicitadas, ações do chat restauradas e entrada suave de 160 ms, com preferência por movimento reduzido.
+
 - 18/10/2026 — Processos e busca automática passaram a ouvir `spa:navegou`, religando snapshots atualizados sem scripts; listener eproc fica na página ativa. [Contrato e validação](../produtos/monitoramento-processos/README.md#retorno-pelo-spa--18102026), regressão `tests/Frontend/processos-spa.test.mjs`. Núcleo do SPA preservado nesta correção.
 
 - `resources/js/spa.js` intercepta links com `data-link`, usa `history.pushState()` e trata `popstate`.

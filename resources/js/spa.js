@@ -965,9 +965,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 limparRecursos();
                 app.innerHTML = htmlNovo;
 
-                // Entrada do conteúdo novo: opacity + translateY + blur. Contrapartida da saída
-                // do esqueleto, que sobe e desfoca — os dois se cruzam em vez de haver corte seco.
-                Motion.animarEntradaPagina(app);
+                // Nas áreas de uso frequente, fade curto; o histórico aparece imediatamente.
+                // As demais telas conservam o movimento de entrada já existente.
+                const suave = /^\/app\/(processos|prazos|vigilancia|relatorios|mensagens)(\/|$)/.test(urlPath);
+                app.dataset.spaMotion = suave ? 'suave' : '';
+                if (suave && typeof historyHtml === 'string') app.classList.remove('motion-pagina-entrando');
+                else Motion.animarEntradaPagina(app);
 
                 // DOM novo: religa mídia adiada, reveal, blocos adiados e colapsos. Idempotente —
                 // o que já foi processado carrega marca em `data-*`.
@@ -1275,7 +1278,10 @@ document.addEventListener('DOMContentLoaded', () => {
     async function executarScripts(navigationToken = _navToken) {
         document.head.querySelectorAll('script[data-spa-inline]').forEach((s) => s.remove());
         const scripts = Array.from(app.querySelectorAll('script'));
-        const initializersToReplay = new Set();
+        // O snapshot atualizado mantém a raiz da view e as ilhas JSON, mas já não tem
+        // scripts executáveis. A raiz declara o init para religar esses retornos.
+        const initializersToReplay = new Set(Array.from(app.querySelectorAll('[data-spa-init]:not(script)'))
+            .map(element => element.dataset.spaInit).filter(Boolean));
 
         // Mantém a ordem declarada: um inline pode consumir a biblioteca do src anterior.
         // Cada await é seguido da guarda para não executar scripts de uma view abandonada.

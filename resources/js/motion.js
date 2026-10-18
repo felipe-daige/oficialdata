@@ -596,7 +596,7 @@ function animarEntradaPagina(el) {
     // `animationend`. Espera pela do deslocamento — tirar a classe no primeiro evento cortaria a
     // outra no meio, que é justamente o corte que esta separação existe para evitar.
     const fim = (evento) => {
-        if (evento.animationName !== 'motion-pagina-desloca') return;
+        if (evento.animationName !== 'motion-pagina-desloca' && evento.animationName !== 'motion-pagina-suave') return;
         el.removeEventListener('animationend', fim);
         el.classList.remove('motion-pagina-entrando');
     };

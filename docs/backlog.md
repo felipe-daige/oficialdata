@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — SPA: Prazos, Vigilância, Relatórios e Mensagens revisados; histórico reinicializável, ações do chat e formulário de imóvel restaurados; entrada de 160 ms também em Processos. [Validação](plataforma/spa.md#áreas-de-uso-frequente--18102026).
+
 - [x] 2026-10-18 — Processos: busca/progresso restaurados pelo histórico SPA e listener eproc sem acumulação; Chromium desktop/celular claro/escuro. [Registro](produtos/monitoramento-processos/README.md#retorno-pelo-spa--18102026).
 
 - [x] 2026-10-18 — Espera documental: contraste no dark mode e retorno pelo SPA corrigidos; entrega invalida cache antigo. Validados 18 cenários Chromium, desktop/celular e dois temas. [Registro](produtos/consulta-cnpj/README.md#correção-do-tema-escuro-e-retorno-pelo-spa--18102026).

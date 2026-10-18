@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-09
+atualizado: 2026-10-18
 owner: OficialData
 tags: [produtos, tarefas, equipe, colaboracao]
 ---
@@ -15,6 +15,10 @@ exige tarefa. Colaboração é entre membros da mesma conta; compartilhamento co
 externos não faz parte desta entrega.
 
 ## Estado atual / Arquitetura
+
+- [x] 18/10/2026 — Reentrada SPA do chat reconstrói as bolhas a partir da conversa em memória para religar Responder/citação, preservando mensagens, cursor, rascunho e scroll. Conversas seguem navegando localmente sem reconstruir a raiz. Transição de entrada passou a 160 ms por opacidade; histórico e movimento reduzido sem entrada animada.
+
+Log 18/10/2026 — Regresso ao chat corrigido e validado em 1440/390/320 claro/escuro: troca sem HTML, respostas atrasadas, Voltar, rascunhos/anexos, busca e comentários, com transporte simulado, sem mensagens reais. [Evidências e contrato compartilhado](../plataforma/spa.md#áreas-de-uso-frequente--18102026).
 
 - Tarefa com fluxo visual Preparar → Executar → Revisar → Concluir, plano de etapas, progresso e cronômetro persistente. No desktop, o plano ocupa a coluna principal e o tempo fica na lateral; no celular, a próxima ação e o cronômetro ficam próximos das orientações.
 

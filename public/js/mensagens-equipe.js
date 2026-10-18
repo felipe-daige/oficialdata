@@ -321,7 +321,19 @@
         guardarConversa(); topoHistorico = null; controle?.abort(); versao++; raiz = nova; carregando = false; registros = new Map(); cursor = null; intervalo = 3000; contatosEm = 0; contatos = []; assinaturaContatos = null; clearTimeout(timer);
         if (!raiz) return;
         pessoa = raiz.dataset.pessoa || '';
-        restaurarRascunho(); atualizar();
+        const anterior = conversas.get(pessoa);
+        registros = anterior?.registros || new Map();
+        cursor = anterior?.cursor ?? null;
+        // Snapshots conservam bolhas, mas não os listeners de responder/citação.
+        // Recriar a partir da memória também evita o lampejo vazio na reentrada.
+        raiz.querySelector('[data-msg-lista]').replaceChildren();
+        restaurarRascunho();
+        if (anterior) {
+            desenhar();
+            raiz.querySelector('[data-msg-historico]').scrollTop = anterior.topo;
+            raiz.querySelector('[data-msg-antigas]').hidden = !anterior.mais;
+        }
+        atualizar();
     }
     document.addEventListener('click', event => {
         if (event.target.closest('[data-msg-cancelar-citacao]')) { citacoes.delete(pessoa); mostrarCitacao(); }

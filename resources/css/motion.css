@@ -139,6 +139,16 @@
     to { transform: none; }
 }
 
+/* Telas de uso frequente: entrada curta sem desfoque nem deslocamento da página. */
+.motion-js #app[data-spa-motion="suave"].motion-pagina-entrando {
+    animation: motion-pagina-suave 160ms ease-out both;
+}
+
+@keyframes motion-pagina-suave {
+    from { opacity: .65; }
+    to { opacity: 1; }
+}
+
 /* Ponto focal da entrada.
  *
  * A entrada de página move a tela INTEIRA em bloco: tudo chega junto, com o mesmo peso, e o olho

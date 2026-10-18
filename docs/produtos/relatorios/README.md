@@ -1,9 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-18
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, comercial]
 ---
+
+## Histórico SPA e transição — 18/10/2026
+
+- [x] Entrada/acompanhamento em `public/js/relatorios.js`, com dados iniciais em ilha JSON e inicializador na raiz. Compra de imóvel usa `public/js/relatorio-imovel.js`, inicializado antes de restaurar o estado: retorno conserva matrícula, vendedores e orçamento sem recotar.
+- [x] Entrada visual curta por opacidade (160 ms), histórico instantâneo e movimento reduzido preservado. Regressão de F5/Back e três origens em 1440/390 claro/escuro: cinco formatos, campos/UFs, eventos únicos, pedido sem recompra e resposta atrasada isolada. Nenhuma pesquisa ou compra real.
+
+Log 18/10/2026 — Corrigida dependência de scripts inline no histórico, inclusive o formulário de imóvel; [validação transversal, evidências e limites](../../plataforma/spa.md#áreas-de-uso-frequente--18102026).
 
 ## Entrada simplificada — 15/10/2026
 

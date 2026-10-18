@@ -7,6 +7,10 @@ tags: [produtos, monitoramento-processos]
 
 ## Retorno pelo SPA — 18/10/2026
 
+- [x] Complemento: Prazos usa `public/js/prazos.js` para religar calendário/filtros no histórico; Vigilância conserva seu `initVigilancia` idempotente no retorno pelo histórico. Entrada de Processos/Prazos/Vigilância passou a fade de 160 ms, com restauração imediata do histórico e movimento reduzido preservado. Regressão da agenda aprovada em 1440/390 claro/escuro (inclui calendário, detalhes, confirmação/409 e ICS); vigilância em 1440/1024/390/320 claro/escuro. Validação transversal e limites no [contrato SPA](../../plataforma/spa.md#áreas-de-uso-frequente--18102026).
+
+Log 18/10/2026 — Agenda e vigilância integradas ao contrato explícito de reinicialização SPA; transições das áreas processuais simplificadas sem alterar consultas ou cobrança.
+
 - [x] Busca automática e módulo de processos reinicializam em `spa:navegou`, inclusive quando o histórico restaura conteúdo atualizado sem scripts. Guardas nos nós preservam um único conjunto de eventos e polling por visita.
 - [x] Listener da chave eproc restrito à página ativa: visitas anteriores não abrem o modal novamente nem modificam campos de fichas desmontadas.
 - [x] Chromium em 1440/390 px e claro/escuro: entrada, reentrada, Back/Forward, snapshot atualizado, busca, fechamento de modal, parada/retomada do progresso e reentrada na ficha. HTML Blade e bundle reais, dados sintéticos em transação revertida no banco de testes e rede interceptada; nenhuma consulta paga ou sessão autenticada de produção usada.
