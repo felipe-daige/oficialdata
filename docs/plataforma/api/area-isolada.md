@@ -7,6 +7,17 @@ tags: [api, area-logada, navegacao, especificacao]
 
 # Espaço da API — especificação aprovada e implementação
 
+## Login com identidade da API — 18/10/2026
+
+- [x] Entrada por `/entrar` conserva a passagem existente para a plataforma. `AuthController::showLogin()` reconhece `/app/api/conectar` no destino pretendido e renderiza `auth/login-api`, inclusive no fragmento AJAX; formulário, POST `/login`, CSRF, credenciais e redirecionamento continuam compartilhados. Sem outro login no host API ou mudança na liberação comercial. Resposta de login com `no-store`.
+- [x] Tela com paleta verde canônica, marca “API · Desenvolvedores”, chamada “Entre para conectar.” e botão “Entrar no espaço API”. Painel próprio com terminal, tokens/chamadas/consumo e texto “Suas integrações. Um só ponto de conexão.” substitui a mensagem de monitoramento somente nesta entrada. No celular, marca/contexto ficam no formulário e o painel ilustrado é ocultado. Login comum conserva sua apresentação.
+- [x] 56 testes/381 asserções do portal, destinos de login e segurança aprovados; após ajuste final dos links, três regressões de apresentação/52 asserções e Pint aprovados. Testes usam cache Blade temporário, evitando arquivos de cache antigos com proprietário diferente. Aviso não fatal de permissão no cache de resultados do Pest; nenhum arquivo de `vendor/` alterado manualmente.
+- [x] Chromium pela entrada pública em 1440/1024/768/390/320 px × claro/escuro: dez cenários sem overflow ou erros JS; campos/botão/links com contraste ≥4,5:1, links verdes nos dois temas, hover/foco, mostrar senha, lembrar dispositivo, erro de credenciais simulado e alternância global aprovados. Login comum verificado em contexto separado; capturas desktop/celular revisadas em `assets-privados/api-login-20261018/`. Sem autenticar conta real ou executar consulta; limite: Chromium headless, sem aparelho físico/Safari/Firefox.
+
+Implementação: `landing_page/auth/login-api.blade.php`, formulário canônico `auth/login.blade.php`, `partials/auth-aside-api.blade.php` e `public/css/api-login.css`; paleta compartilhada em `api-paleta.css`. CSS público com `filemtime`, sem novo bundle.
+
+Log 18/10/2026 — Login da API ganhou apresentação própria para integrações, mantendo a mesma conta e a passagem segura entre os espaços.
+
 ## Entrada pública do subdomínio — 18/10/2026
 
 - [x] Raiz sem sessão redireciona para `/docs` com `private, no-store`; raiz autenticada

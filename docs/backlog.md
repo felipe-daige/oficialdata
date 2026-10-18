@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-10-18 — Login da API com paleta verde, ilustração de integração e textos próprios; mesma conta, formulário e destino da passagem preservados. [Memória](plataforma/api/area-isolada.md#login-com-identidade-da-api--18102026).
 
 - [x] 2026-10-18 — API: cabeçalho e menu público mantêm os elementos canônicos da landing com as cores próprias da API nos dois temas. [Registro](plataforma/api/area-isolada.md#entrada-pública-do-subdomínio--18102026).
 

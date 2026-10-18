@@ -47,6 +47,42 @@ it('a raiz pública apresenta a documentação e reserva o login ao painel', fun
     $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
 });
 
+it('a entrada API apresenta login próprio e conserva o destino da passagem', function (bool $ajax) {
+    $entrada = $this->get('https://api.oficialdata.com.br/entrar?destino=/tokens');
+    $ponte = $entrada->headers->get('Location');
+    $this->get($ponte)->assertRedirect('/login')->assertSessionHas('url.intended');
+    $intended = session('url.intended');
+    expect(parse_url($intended, PHP_URL_PATH))->toBe('/app/api/conectar');
+    parse_str(parse_url($ponte, PHP_URL_QUERY), $parametrosPonte);
+    parse_str(parse_url($intended, PHP_URL_QUERY), $parametrosIntended);
+    expect($parametrosIntended)->toEqual($parametrosPonte);
+
+    $response = $this->get('https://oficialdata.com.br/login', $ajax ? ['X-Requested-With' => 'XMLHttpRequest'] : []);
+    $response->assertOk()->assertHeader('Cache-Control')
+        ->assertSee('api-login.css')->assertSee('Entre para conectar.')
+        ->assertSee('Suas integrações.')->assertSee('Entrar no espaço API')
+        ->assertSee('action="/login"', false)->assertSee('id="login-form"', false)
+        ->assertDontSee('Enquanto você esteve fora,')
+        ->assertSessionHas('url.intended', $intended);
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+    if (! $ajax) {
+        $response->assertViewHas('initialView', 'auth.login-api')->assertSee('js/login.js');
+    }
+
+    $this->post('https://oficialdata.com.br/login', ['email' => 'inexistente@example.test', 'password' => 'SenhaIncorreta123'], ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertUnauthorized()->assertJsonPath('message', 'Email ou senha inválidos')
+        ->assertSessionHas('url.intended', $intended);
+    $this->get('https://oficialdata.com.br/login')->assertOk()->assertSee('Entrar no espaço API');
+    Http::assertNothingSent();
+})->with([false, true]);
+
+it('o login da plataforma conserva sua apresentação fora da passagem API', function () {
+    $this->get('https://oficialdata.com.br/login')->assertOk()
+        ->assertViewHas('initialView', 'auth.login')
+        ->assertSee('Bem-vindo de volta')->assertSee('Enquanto você esteve fora,')
+        ->assertDontSee('api-login.css')->assertDontSee('Entrar no espaço API');
+});
+
 it('a passagem de sessão expira, é de uso único e exige o estado correto', function () {
     $dono = donoPortalApi();
     $sessoes = app(SessaoPortalApi::class);

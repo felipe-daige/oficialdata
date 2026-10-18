@@ -8,6 +8,12 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Login com identidade da API — 18/10/2026
+
+- [x] Entrada API com paleta verde, ilustração de terminal e textos de tokens, chamadas e consumo; formulário e credenciais compartilhados com a plataforma, destino pretendido preservado. [Implementação e validação](area-isolada.md#login-com-identidade-da-api--18102026).
+
+Log 18/10/2026 — Apresentação própria no login alcançado pela entrada API, em desktop/celular e nos dois temas.
+
 ## Entrada pública do subdomínio — 18/10/2026
 
 - [x] Visitante em `https://api.oficialdata.com.br/` segue para a documentação pública `/docs`;

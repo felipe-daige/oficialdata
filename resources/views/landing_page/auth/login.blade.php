@@ -14,8 +14,11 @@
 {{-- Também chega como fragmento AJAX (sessão expirada), sem passar pelo <head> do layout: o
      @once de dentro do parcial resolve a duplicata no carregamento normal. --}}
 @include('landing_page.partials.auth-estilos')
+@php
+    $loginApi = $loginApi ?? false;
+@endphp
 
-<section id="login" class="min-h-dvh grid grid-cols-1 lg:grid-cols-2 bg-white">
+<section id="login" class="min-h-dvh grid grid-cols-1 lg:grid-cols-2 bg-white {{ $loginApi ? 'api-login' : '' }}">
 
     {{-- ─────────────────────────── Coluna do formulário ─────────────────────────── --}}
     <div class="flex flex-col justify-center px-5 sm:px-8 lg:px-12 xl:px-20 py-8 sm:py-12">
@@ -23,14 +26,17 @@
 
             {{-- No mobile esta é a única marca da tela. --}}
             <div class="lg:hidden mb-8 flex justify-center">
-                <x-brand-lockup href="/inicio" size="md" />
+                <x-brand-lockup :href="$loginApi ? \App\Support\Marca::urlApi('/docs') : '/inicio'" size="md" :tagline="$loginApi ? 'API · Desenvolvedores' : null" />
             </div>
 
+            @if($loginApi)
+                <div class="api-login__label"><x-icone-api /> Espaço API</div>
+            @endif
             <h1 class="text-[26px] sm:text-[30px] font-bold leading-tight text-slate-900">
-                Bem-vindo de volta
+                {{ $loginApi ? 'Entre para conectar.' : 'Bem-vindo de volta' }}
             </h1>
             <p class="mt-2 text-[15px] text-gray-500">
-                Entre com o e-mail e a senha da sua conta para abrir o painel.
+                {{ $loginApi ? 'Use sua conta OficialData para acessar o painel das suas integrações.' : 'Entre com o e-mail e a senha da sua conta para abrir o painel.' }}
             </p>
 
             {{-- Aviso de sucesso vindo de fluxo público (ex.: verificação/troca de e-mail
@@ -93,7 +99,7 @@
                     <div>
                         <div class="flex items-center justify-between gap-3">
                             <label for="password" class="rotulo">Senha</label>
-                            <a href="/esqueci-senha" class="mb-1.5 text-sm font-medium" style="color: #0b1f3a">
+                            <a href="/esqueci-senha" class="login-text-link mb-1.5 text-sm font-medium" style="color: {{ $loginApi ? 'var(--accent)' : '#0b1f3a' }}">
                                 Esqueceu a senha?
                             </a>
                         </div>
@@ -127,7 +133,7 @@
                 </div>
 
                 <button type="submit" id="login-submit-btn" class="btn-principal mt-7">
-                    Entrar no painel
+                    {{ $loginApi ? 'Entrar no espaço API' : 'Entrar no painel' }}
                 </button>
             </form>
 
@@ -156,19 +162,23 @@
             <div class="mt-8 space-y-1.5 text-center text-[14px]">
                 <p class="text-gray-500">
                     Precisa de ajuda?
-                    <a href="{{ route('agendar') }}" class="font-semibold" style="color: #0b1f3a">Fale com nosso time</a>
+                    <a href="{{ route('agendar') }}" class="login-text-link font-semibold" style="color: {{ $loginApi ? 'var(--accent)' : '#0b1f3a' }}">Fale com nosso time</a>
                 </p>
                 <p class="text-gray-500">
-                    <a href="/inicio" class="font-semibold" style="color: #0b1f3a">Voltar ao site</a>
+                    <a href="{{ $loginApi ? \App\Support\Marca::urlApi('/docs') : '/inicio' }}" class="login-text-link font-semibold" style="color: {{ $loginApi ? 'var(--accent)' : '#0b1f3a' }}">{{ $loginApi ? 'Ver documentação da API' : 'Voltar ao site' }}</a>
                 </p>
             </div>
         </div>
     </div>
 
     {{-- ───────────────── Painel da marca (mesmo parcial do cadastro) ───────────────── --}}
-    @include('landing_page.partials.auth-aside', [
+    @if($loginApi)
+        @include('landing_page.partials.auth-aside-api')
+    @else
+        @include('landing_page.partials.auth-aside', [
         'titulo' => 'Enquanto você esteve fora,<br><span style="color: #0b1f3a">as fontes continuaram sendo lidas.</span>',
         'texto' => 'Certidão que venceu, processo que andou, prazo que encurtou: o que você acompanha seguiu sendo verificado. Entre para ver o que mudou desde o último acesso.',
         'selo' => 'Cada consulta fica registrada com data, fonte e comprovante',
-    ])
+        ])
+    @endif
 </section>

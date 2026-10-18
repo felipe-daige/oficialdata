@@ -61,22 +61,29 @@ class AuthController extends Controller
             $request->session()->put('url.intended', $intended);
         }
 
+        // A passagem da API continua autenticando na plataforma. O destino já guardado
+        // distingue sua apresentação sem criar outro formulário ou fluxo de credenciais.
+        $loginApi = parse_url((string) $request->session()->get('url.intended', ''), PHP_URL_PATH) === '/app/api/conectar';
+        $loginView = $loginApi ? 'auth.login-api' : 'auth.login';
+
         if ($request->ajax()) {
-            return view('landing_page.auth.login');
+            return response()->view('landing_page.'.$loginView)->header('Cache-Control', 'no-store');
         }
 
         // Tela PRÓPRIA (mesmo layout do /cadastro) desde 2026-08-19: o login vivia no
         // `layouts/public`, com header, menu de soluções e rodapé em volta de um cartão cinza
         // — outro produto visual em relação ao cadastro, que é a outra metade da mesma porta.
-        return view('landing_page.layouts.auth', [
-            'initialView' => 'auth.login',
+        return response()->view('landing_page.layouts.auth', [
+            'initialView' => $loginView,
             'seo' => [
-                'title' => 'Login — OficialData',
-                'description' => 'Acesse sua conta OficialData para consultar fontes oficiais, acompanhar monitoramentos e organizar sua operação.',
-                'canonical' => Marca::url().'/login',
+                'title' => $loginApi ? 'Login API — OficialData' : 'Login — OficialData',
+                'description' => $loginApi
+                    ? 'Acesse o espaço API da OficialData para gerenciar tokens, acompanhar chamadas e conferir saldo e consumo.'
+                    : 'Acesse sua conta OficialData para consultar fontes oficiais, acompanhar monitoramentos e organizar sua operação.',
+                'canonical' => $loginApi ? Marca::urlApi('/entrar') : Marca::url().'/login',
                 'robots' => 'noindex,follow',
             ],
-        ]);
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function showAgendar(Request $request)

@@ -26,6 +26,7 @@
         $pageScript = match (($initialView ?? '')) {
             'auth.criar-conta' => 'criar-conta',
             'auth.login' => 'login',
+            'auth.login-api' => 'login',
             'auth.esqueci-senha' => 'esqueci-senha',
             'auth.redefinir-senha' => 'redefinir-senha',
             'auth.aceitar-convite' => 'convite',
