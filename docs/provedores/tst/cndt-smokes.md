@@ -177,3 +177,11 @@ Política da CNDT estendida a todas as consultas: token e dados bastam;24 h de r
 interno, com compatibilidade do header explícito.47 testes/470 asserções focados verdes, execução
 Node/Postman simulada e24 cenas Chromium claro/escuro desktop/celular. Nenhuma ida ao TST/OCR;
 custo externo R$0. [Contrato global](../../plataforma/api/README.md#proteção-interna-em-todas-as-consultas--18102026).
+
+## 2026-10-18 — nova consulta por POST, sem replay automático por CPF/CNPJ
+
+Esclarecimento do Felipe substitui a política por corpo das duas entradas anteriores. Sem header,
+cada POST abre consulta nova com protocolo e débito próprios; GET acompanha o pedido aceito.
+Compatibilidade com identificador explícito opcional mantida.44 testes/539 asserções e3/22 da
+Pesquisa Prévia, Node/Postman e24 cenas claro/escuro desktop/celular, sem rede real. Sem TST/OCR,
+custo R$0. [Contrato vigente](../../plataforma/api/README.md#cada-post-inicia-uma-nova-consulta--18102026).

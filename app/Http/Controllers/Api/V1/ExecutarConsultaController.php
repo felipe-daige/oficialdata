@@ -303,7 +303,7 @@ class ExecutarConsultaController extends Controller
         if ($porConta > 0 && ($daConta = $abertos()->where('user_id', $dono->id)->count()) >= $porConta) {
             return RespostaApi::erroTransporte(429, 'Limite de consultas simultâneas da conta.', [
                 "Esta conta tem {$daConta} consultas em andamento pela API, e o limite simultâneo é {$porConta}.",
-                'Aguarde uma concluir (acompanhe pelo protocolo) e repita com a mesma `Idempotency-Key` — nada foi cobrado.',
+                'Aguarde uma concluir (acompanhe pelo protocolo) e tente novamente — nada foi cobrado. Se enviou um identificador opcional, preserve-o.',
             ], $request, $retry);
         }
 

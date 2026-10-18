@@ -17,8 +17,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Proteção contra repetição em todo endpoint que COBRA — §3.2 de
  * docs/plataforma/api/padrao-de-implementacao.md.
  *
- * Toda consulta aceita ausência do header: HMAC do corpo identifica a repetição na janela,
- * por conta e endpoint. Header explícito continua permitindo um pedido novo.
+ * Toda consulta aceita ausência do header: cada POST é um pedido novo, mesmo com dados iguais.
+ * Somente um header explícito identifica reenvios do mesmo pedido na janela configurada.
  * A chave natural que o motor já usa
  * ({@see \App\Models\PesquisaPreviaPedido::chaveIdempotencia}) é derivada no servidor e não tem
  * componente de tempo: como guarda de dinheiro dentro de um lote ela está certa e já evitou
@@ -56,13 +56,13 @@ class ExigeIdempotencia
         $header = (string) config('api.idempotencia.header', 'Idempotency-Key');
         $chave = trim((string) $request->header($header, ''));
         $maximo = (int) config('api.idempotencia.maximo_caracteres', 255);
-        $hash = $this->hashDoPayload($request);
-
         if ($chave === '') {
-            // HMAC privado: não guarda CPF/CNPJ na chave nem depende de um UUID no cliente.
-            // A mesma conta/endpoint/corpo encontra a mesma linha, inclusive após timeout.
-            $chave = 'auto:'.hash_hmac('sha256', $hash, (string) config('app.key'));
+            // CPF/CNPJ e matrícula identificam o alvo, não a intenção de consultar novamente.
+            // Protocolo e identificadores internos protegem o processamento do pedido aceito.
+            return $next($request);
         }
+
+        $hash = $this->hashDoPayload($request);
 
         if (mb_strlen($chave) > $maximo) {
             return RespostaApi::erroTransporte(422, "Cabeçalho `{$header}` acima do limite.", [

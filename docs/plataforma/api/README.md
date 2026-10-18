@@ -8,7 +8,26 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Cada POST inicia uma nova consulta — 18/10/2026
+
+- [x] Ajuste solicitado pelo Felipe: token e dados bastam. Sem identificador opcional, cada POST
+  cria nova consulta, mesmo para o mesmo CPF/CNPJ ou imóvel; nenhum replay automático por corpo.
+- [x] Protocolo identifica o pedido aceito; GET acompanha sem outra consulta/débito. UUIDs e
+  travas internas do lote/robô continuam independentes do header. Mesmo alvo não é mesmo pedido.
+- [x] Compatibilidade com `Idempotency-Key` opcional preservada: só seu envio permite recuperar
+  o aceite original por chave/conta/endpoint durante a janela. Falha de rede sem protocolo exige
+  conferir histórico; não há como deduzir intenção de retry somente pelos dados iguais.
+- [x] Guia, exemplos executáveis e contratos corrigidos para não prometer retry seguro sem ID.
+
+Log 18/10/2026 — Removido o HMAC automático por corpo após esclarecimento do usuário: consulta
+nova não deve receber resultado anterior. Registros automáticos antigos não bloqueiam novos POSTs.
+As duas seções abaixo são histórico da implementação substituída nesta mesma data.
+Validação:44 testes/539 asserções mais3 testes/22 asserções da Pesquisa Prévia; Node/Postman
+simulados, Pint e24 cenas Chromium em1440/390 px ×claro/escuro, sem overflow/erroJS.
+
 ## Proteção interna em todas as consultas — 18/10/2026
+
+**Histórico, substituído pela política de nova consulta acima.**
 
 - [x] Todas as rotas `POST /v1/consultas/{slug}` aceitam token e dados, sem chave externa
   obrigatória. HMAC privado do corpo ordenado, conta e endpoint identificam a repetição por24 h;

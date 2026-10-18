@@ -9,8 +9,9 @@ tags: [judicial, tribunal, tst]
 
 # TST — memória de cobertura
 
-- [x] 18/10/2026 — API CNDT dispensa `Idempotency-Key`; repetição automática por conta/corpo
-  durante24 h. [Contrato](cndt.md) e [ledger](cndt-smokes.md). Log:33 testes/222 asserções, sem emissão.
+- [x] 18/10/2026 — API CNDT dispensa `Idempotency-Key`; cada POST sem header inicia nova consulta,
+  mesmo com CPF/CNPJ igual. GET acompanha o protocolo. [Contrato](cndt.md) e [ledger](cndt-smokes.md).
+  Log: replay automático por corpo substituído após esclarecimento do Felipe; sem emissão real.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 

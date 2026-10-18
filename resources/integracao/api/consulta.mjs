@@ -1,8 +1,8 @@
 // Execute somente no backend (Node.js 22+). Configure o token no servidor.
 // const pedido = await consultarOficialData(process.env.OFICIALDATA_TOKEN, dados);
 // Guarde pedido.protocolo. Depois use acompanharOficialData(token, pedido.protocolo).
-// Resposta perdida: mesmos dados reaproveitam o pedido por __JANELA_HORAS__ h.
-// Após essa janela, confira o histórico antes de reenviar para evitar uma compra nova.
+// Cada POST inicia uma nova consulta, mesmo com dados iguais.
+// Resposta perdida: confira o histórico antes de reenviar; outro POST é outro pedido.
 
 export async function consultarOficialData(token, dados = __DADOS_JSON__) {
   const corpo = await enviar(token, __ENDPOINT_JSON__, dados);
@@ -32,7 +32,7 @@ async function enviar(token, url, dados) {
     signal: AbortSignal.timeout(30000),
   });
   const corpo = await resposta.json();
-  // 409/429: aguarde Retry-After. Reenvio mantém os mesmos dados na janela acima.
+  // Não repita POST automaticamente após timeout: o pedido pode ter sido aceito.
   if (!resposta.ok) throw new Error('HTTP ' + resposta.status + ': ' + JSON.stringify(corpo));
   return corpo;
 }

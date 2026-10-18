@@ -89,16 +89,17 @@ it('a CNDT pela API debita R$ 0,30 no aceite quando a cota acabou', function () 
         ->and(ConsultaLote::where('user_id', $owner->id)->firstOrFail()->fontes_selecionadas)->toContain('cndt');
 });
 
-it('CNDT sem chave aceita e repete o protocolo sem outro lote ou débito', function () {
+it('CNDT sem chave cria nova consulta com protocolo e débito próprios para os mesmos dados', function () {
     [, $owner, $texto] = contaApiCndt();
     $saldo = app(SaldoService::class)->getBalance($owner);
     $payload = ['cpf_cnpj' => '19131243000197'];
     $primeira = $this->withHeader('Authorization', 'Bearer '.$texto)->postJson('/v1/consultas/cndt', $payload)->assertStatus(202);
     Auth::forgetGuards();
-    $segunda = $this->postJson('/v1/consultas/cndt', $payload)->assertStatus(202)->assertHeader('Idempotent-Replayed', 'true');
-    expect($segunda->json())->toBe($primeira->json())
-        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(1)
-        ->and(round($saldo - app(SaldoService::class)->getBalance($owner), 2))->toBe((float) $primeira->json('header.price'));
+    $segunda = $this->postJson('/v1/consultas/cndt', $payload)->assertStatus(202)->assertHeaderMissing('Idempotent-Replayed');
+    expect($segunda->json('data.0.protocolo'))->not->toBe($primeira->json('data.0.protocolo'))
+        ->and(ConsultaLote::where('user_id', $owner->id)->count())->toBe(2)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($owner), 2))
+        ->toBe(round((float) $primeira->json('header.price') + (float) $segunda->json('header.price'), 2));
 });
 
 it('o acompanhamento entrega o contrato v1 publicado, sem caminho de disco', function (string $status, string $classe, bool $regular) {

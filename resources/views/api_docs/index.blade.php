@@ -90,9 +90,8 @@
                 <li><code class="font-mono bg-gray-100 rounded px-1">GET /{{ $versao }}/consultas/{protocolo}/documento</code> — o arquivo, quando a fonte emite um.</li>
             </ol>
             <p class="text-sm text-gray-600 leading-relaxed mt-2">
-                Basta enviar o token e os dados no passo 2. A proteção contra repetição é interna:
-                o mesmo corpo na mesma conta reaproveita o pedido por
-                {{ (int) config('api.idempotencia.janela_horas', 24) }} horas, sem cobrar novamente.
+                Basta enviar o token e os dados no passo 2. Cada POST inicia uma nova consulta,
+                mesmo com dados iguais, com protocolo e cobrança próprios.
                 Recebeu o protocolo? Acompanhe por GET.
             </p>
         </section>

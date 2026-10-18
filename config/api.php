@@ -201,9 +201,9 @@ return [
     ],
 
     /*
-    | Idempotência (§3.2). Sem header, o servidor reconhece corpo/conta/endpoint
-    | durante a janela. Chave explícita opcional preserva integrações existentes
-    | e distingue uma nova solicitação no intervalo. Proteção interna permanece.
+    | Idempotência (§3.2). Header opcional identifica reenvios do mesmo pedido.
+    | Sem header, cada POST inicia uma consulta nova, mesmo com dados iguais.
+    | Travas internas por lote/pedido permanecem independentes deste contrato.
     */
     'idempotencia' => [
 

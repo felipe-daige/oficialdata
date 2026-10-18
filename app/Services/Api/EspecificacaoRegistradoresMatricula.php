@@ -83,9 +83,8 @@ class EspecificacaoRegistradoresMatricula extends EspecificacaoRiDigital
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
                 'obrigatorio' => false,
-                'descricao' => 'Opcional para distinguir uma nova solicitação. Sem este cabeçalho, o mesmo '
-                    .'corpo na mesma conta reaproveita o pedido por '
-                    .(int) config('api.idempotencia.janela_horas', 24).' h, sem outra consulta ou cobrança.',
+                'descricao' => 'Opcional para identificar reenvios do mesmo pedido. Sem este cabeçalho, '
+                    .'cada POST inicia uma nova consulta, mesmo com dados iguais. Acompanhe o protocolo por GET.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ]);

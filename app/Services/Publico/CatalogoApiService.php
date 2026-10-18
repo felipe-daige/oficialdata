@@ -84,7 +84,7 @@ class CatalogoApiService
         FonteNaoIdempotente::class => [
             'rotulo' => 'Repetir cobra de novo',
             'nivel' => 'critico',
-            'texto' => 'Um pedido novo pode protocolar um ato e debitar emolumento. O ato já praticado não estorna. Nossa API reconhece repetições do mesmo corpo na mesma conta durante a janela publicada, sem exigir chave adicional.',
+            'texto' => 'Um pedido novo pode protocolar um ato e debitar emolumento. O ato já praticado não estorna. Cada POST sem identificador opcional inicia uma consulta nova. Acompanhe o protocolo por GET; se a resposta se perder, confira o histórico antes de reenviar.',
         ],
         FontePrecoDinamico::class => [
             'rotulo' => 'Preço varia por alvo',

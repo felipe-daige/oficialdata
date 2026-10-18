@@ -18,9 +18,9 @@
 
     @if ($integravel ?? false)
     <div class="px-3 py-3 text-sm leading-relaxed" style="color: var(--api-codigo-texto, #e2e8f0);">
-        <strong>Proteção automática contra pedido duplicado</strong>
-        <p class="mt-1">Envie apenas o token e os dados. Nosso servidor reconhece chamadas com o mesmo corpo na mesma conta por {{ (int) config('api.idempotencia.janela_horas', 24) }} horas, sem outra consulta ou cobrança.</p>
-        <p class="mt-1">Use os exemplos no backend. Guarde o protocolo recebido e acompanhe por GET. Se a resposta se perder, reenvie os mesmos dados dentro dessa janela; depois dela, confira o histórico antes de pedir novamente.</p>
+        <strong>Nova consulta e acompanhamento</strong>
+        <p class="mt-1">Envie apenas o token e os dados. Cada POST inicia uma nova consulta, mesmo com dados iguais, com protocolo e cobrança próprios.</p>
+        <p class="mt-1">Use os exemplos no backend. Guarde o protocolo recebido e acompanhe por GET. Se a resposta do POST se perder, confira o histórico antes de reenviar: outro POST é outro pedido.</p>
     </div>
     @endif
     <div class="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b" style="border-color: var(--api-codigo-borda, #1e293b); background-color: var(--api-codigo-cabecalho, #131f36)">

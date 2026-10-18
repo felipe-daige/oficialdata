@@ -374,24 +374,22 @@ curl {{ $base }}/v1/token \
     </section>
 
     <section id="idempotencia">
-      <h2>Proteção automática contra pedidos duplicados</h2>
+      <h2>Nova consulta e acompanhamento</h2>
       <p><strong>Todas as consultas:</strong> basta enviar o token e os dados.
-        Chamadas com o mesmo corpo na mesma conta e no mesmo endpoint reaproveitam o pedido por
-        {{ (int) config('api.idempotencia.janela_horas', 24) }} horas, sem outra consulta ou cobrança.
-        Isso é um reaproveitamento dentro dessa janela; não representa uma nova leitura da origem.</p>
-      <p>Idempotência é o nome técnico para reconhecer a repetição do mesmo pedido e evitar outra
-        consulta e cobrança. Esse controle fica no nosso servidor. Não há uma chave para a pessoa
-        criar ou copiar para usar a API.</p>
+        Cada POST sem identificador opcional inicia uma nova consulta, mesmo com dados iguais,
+        com protocolo e cobrança próprios. Não há reaproveitamento automático por CPF/CNPJ ou imóvel.</p>
+      <p>O protocolo identifica o pedido aceito. As travas internas protegem seu processamento.
+        Use GET para acompanhar esse pedido sem iniciar outra consulta. Não há chave adicional obrigatória.</p>
       <div class="note note--danger">
         <span class="note-label">Repetir custa dinheiro de verdade</span>
         <p>
           Um pedido novo de cartório <strong>protocola um ato</strong> e debita o emolumento.
-          Não existe estorno do ato já praticado. Por isso o servidor protege as repetições.
+          Não existe estorno do ato já praticado. Outro POST sem identificador opcional é outro pedido.
         </p>
       </div>
 
-      <p><strong>Exemplo:</strong> o ERP pede uma certidão, a conexão cai e ele reenvia os mesmos dados
-        dentro da janela. A API devolve o protocolo original. Depois disso, acompanhe apenas por GET.</p>
+      <p><strong>Exemplo:</strong> o ERP envia um POST, recebe o protocolo e acompanha por GET.
+        Se precisar consultar novamente o mesmo alvo, envia outro POST e recebe outro protocolo.</p>
       <p>Guarde o protocolo no seu sistema. O token fica somente no backend; estes exemplos não são
         para rodar no navegador. Não há geração de UUID nem arquivo de chave no fluxo básico.</p>
       @foreach ($exemplosGuia as $exemplo)
@@ -402,18 +400,18 @@ curl {{ $base }}/v1/token \
       @endforeach
 
       <ul>
-        <li><strong>Mesmo corpo, conta e endpoint</strong> → resposta original, sem novo protocolo nem cobrança, por <strong>{{ (int) config('api.idempotencia.janela_horas', 24) }} horas</strong>.</li>
-        <li><strong>Dados diferentes ou janela vencida</strong> → outro pedido, sujeito a nova cobrança. Confira o histórico antes de reenviar.</li>
-        <li>Repetição enquanto o primeiro aceite ainda está em andamento pode responder <code>409</code>; aguarde <code>Retry-After</code> e reenvie os mesmos dados.</li>
-        <li>Integrações que já enviam <code>Idempotency-Key</code> continuam compatíveis. Esse cabeçalho é opcional para distinguir uma nova solicitação no intervalo; se o usar, preserve seu valor nos reenvios.</li>
+        <li><strong>POST sem identificador opcional</strong> → nova consulta, mesmo com dados iguais, sujeita a nova cobrança.</li>
+        <li><strong>GET com protocolo</strong> → acompanha o pedido existente, sem nova consulta ou cobrança.</li>
+        <li>Se a resposta do POST se perder, confira o histórico antes de reenviar.</li>
+        <li>Integrações que já enviam <code>Idempotency-Key</code> continuam compatíveis. Mesma chave e mesmos dados recuperam o aceite original por {{ (int) config('api.idempotencia.janela_horas', 24) }} horas; o cabeçalho é opcional. Aceite simultâneo com a mesma chave pode responder <code>409</code> e <code>Retry-After</code>.</li>
       </ul>
 
       <div class="note note--money">
         <span class="note-label">Cuidado com o retry automático da sua biblioteca HTTP</span>
         <p>
           Um timeout de rede <em>do seu lado</em> não significa que o pedido não foi protocolado do
-          nosso — significa apenas que você não viu a resposta. Reenvie os mesmos dados dentro da
-          janela e respeite <code>Retry-After</code>. Se usou um identificador opcional, preserve-o.
+          nosso — significa apenas que você não viu a resposta. Confira o histórico antes de reenviar.
+          Se usou um identificador opcional, preserve-o junto com os mesmos dados.
         </p>
       </div>
     </section>
@@ -565,7 +563,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
             <tr><td>Pesquisa Prévia, por conta</td><td class="num">~{{ $tetoHora }} / hora</td><td>Atendidas em ordem, uma por vez</td></tr>
             <tr><td>Tokens vivos por conta</td><td class="num">{{ $maxTokens }}</td><td>Revogue os que não usa</td></tr>
             <tr><td>Validade do token</td><td class="num">{{ $validadeDias }} dias</td><td>Máximo por emissão</td></tr>
-            <tr><td>Janela de idempotência</td><td class="num">{{ $janelaIdem }} h</td><td>Depois disso, chave repetida é pedido novo</td></tr>
+            <tr><td>Janela do identificador opcional</td><td class="num">{{ $janelaIdem }} h</td><td>Somente com Idempotency-Key; sem header, cada POST é novo</td></tr>
           </tbody>
         </table>
       </div>
@@ -646,7 +644,7 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
       <ul class="check">
         <li><code>GET /v1/token</code> responde <code>200</code> com os escopos que você espera.</li>
         <li>Retry automático <strong>desligado</strong> nos <code>POST /v1/consultas/*</code>.</li>
-        <li>Em caso de timeout, mesmos dados reenviados dentro da janela; depois do protocolo, acompanhamento por GET.</li>
+        <li>Em caso de timeout do POST, conferir histórico antes de reenviar; depois do protocolo, acompanhamento por GET.</li>
         <li>Você orça antes de pedir, e mostra o preço a quem decide.</li>
         <li>O acompanhamento continua enquanto <code>code</code> for <code>202</code> — incluindo <code>em_emissao</code>.</li>
         <li><code>numero_pedido</code> gravado do seu lado assim que aparece.</li>

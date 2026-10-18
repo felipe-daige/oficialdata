@@ -4,8 +4,8 @@
 // $consultar = require base_path('oficialdata.php');
 // $pedido = $consultar(config('services.oficialdata.token'), $dados);
 // Guarde $pedido['protocolo']; acompanhe com $consultar($token, null, $protocolo).
-// Resposta perdida: mesmos dados reaproveitam o pedido por __JANELA_HORAS__ h.
-// Após essa janela, confira o histórico antes de reenviar para evitar uma compra nova.
+// Cada POST inicia uma nova consulta, mesmo com dados iguais.
+// Resposta perdida: confira o histórico antes de reenviar; outro POST é outro pedido.
 use Illuminate\Support\Facades\Http;
 
 return function (string $token, ?array $dados = null, ?string $protocolo = null): array {
@@ -22,7 +22,7 @@ return function (string $token, ?array $dados = null, ?string $protocolo = null)
         $dados ??= json_decode('__DADOS_PHP__', true, flags: JSON_THROW_ON_ERROR);
         $resposta = $http->post(__ENDPOINT_JSON__, $dados);
     }
-    // 409/429: aguarde Retry-After. Reenvio mantém os mesmos dados na janela acima.
+    // Não repita POST automaticamente após timeout: o pedido pode ter sido aceito.
     $resposta->throw();
     $corpo = $resposta->json();
     if ($protocolo === null) {

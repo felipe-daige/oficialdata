@@ -85,10 +85,8 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
                 'obrigatorio' => false,
-                'descricao' => 'Opcional. Sem este cabeçalho, a API reaproveita pedidos com o mesmo corpo '
-                    .'na mesma conta por '.(int) config('api.idempotencia.janela_horas', 24).' h, sem outra emissão '
-                    .'ou cobrança. Para solicitar uma nova emissão nesse intervalo, envie um UUID novo; '
-                    .'em reenvios desse pedido, reutilize esse mesmo UUID.',
+                'descricao' => 'Opcional para identificar reenvios do mesmo pedido. Sem este cabeçalho, '
+                    .'cada POST inicia uma nova consulta, mesmo com dados iguais. Acompanhe o protocolo por GET.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ]);
@@ -177,7 +175,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                     'Enquanto o ato estiver incerto, ele não será repetido. Ausência de protocolo '
                         .'não significa ausência de cobrança; a operação poderá exigir conferência humana.',
                     'Guarde o protocolo da nossa API e acompanhe por GET. Ao reenviar a mesma compra, '
-                        .'preserve a chave de idempotência e os dados originais.',
+                        .'confira o histórico antes de reenviar. Se usou o identificador opcional, preserve-o.',
                 ],
             ],
         ], $this->notasDoRiDigital(), [

@@ -8,14 +8,16 @@ tags: [provedor, origem, onr]
 
 ## API de inteiro teor sem chave manual — 18/10/2026
 
-- [x] Header `Idempotency-Key` opcional. Mesmo corpo na mesma conta reaproveita o pedido por
-  24 h, sem outra emissão/cobrança. UUID explícito ainda permite nova solicitação no intervalo.
+- [x] Header `Idempotency-Key` opcional. Sem header, cada POST inicia nova consulta, mesmo com
+  dados iguais. GET acompanha o protocolo. Só um identificador explícito permite replay do aceite.
 - [x] Intenção UUID do robô, piloto1/admin, acompanhamento e assinatura/SHA-256 permanecem.
 
 Log 18/10/2026 — 33 testes/222 asserções com CNDT e inteiro teor, sem emitir pedido real.
 Complemento18/10 — política estendida a todas as consultas, incluindo Prévia e Visualização;
 exemplos básicos só com token/dados.47 testes/470 asserções focados e Node/Postman sem rede;
-[contrato global](../../plataforma/api/README.md#proteção-interna-em-todas-as-consultas--18102026).
+[contrato global vigente](../../plataforma/api/README.md#cada-post-inicia-uma-nova-consulta--18102026).
+Correção18/10 — replay automático por corpo retirado a pedido do Felipe; os números acima são
+histórico da rodada anterior. Travas de lote/intenção, piloto1/admin e bloqueios da origem preservados.
 
 # ONR — fontes e integrações
 

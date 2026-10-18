@@ -943,3 +943,13 @@ sem overflow/erroJS. OpenAPI real via GET confirmou as3 consultas públicas com 
 Pesquisa de padrões oficiais e contrato em `docs/plataforma/api/padrao-de-implementacao.md` §3.2.
 Nenhuma emissão, captcha, mensagem ou chamada paga. Custo externo R$0; prova real do inteiro teor
 continua dependente da emissão única pelo Felipe.
+
+## 2026-10-18 — nova consulta por POST, sem replay automático por alvo
+
+Após esclarecimento do Felipe, retirada a identificação automática por corpo da API. POST sem
+header opcional cria novo lote; GET acompanha o existente. Registros `auto:` antigos ignorados.
+Só header explícito mantém replay do aceite; travas internas do robô e piloto1/admin preservados.
+Validação sem rede real:44 testes/539 asserções mais3/22 da Pesquisa Prévia, Node/Postman e Pint;
+24 cenas Chromium em6 páginas,1440/390 px ×claro/escuro, com alternância real, sem overflow/erroJS.
+Inteiro teor API/sistema simulado até PDF, com acompanhamento sem novo débito/ato. Custo R$0;
+nenhuma emissão, captcha ou chamada paga. Emissão real continua exclusivamente com o Felipe.

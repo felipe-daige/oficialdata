@@ -133,13 +133,12 @@ abstract class EspecificacaoRiDigital extends EspecificacaoApiBase
                     'O preço não é tarifa nossa: é o emolumento que o registro de imóveis cobra, fixado por '
                         .'tabela estadual, mais a nossa margem. Ele sai da nossa conta pré-paga no portal no '
                         .'momento do pedido, e ato registral não estorna.',
-                    'A proteção contra repetição é interna. Basta enviar token e dados: o mesmo corpo na mesma '
-                        .'conta reaproveita o pedido por '.(int) config('api.idempotencia.janela_horas', 24)
-                        .' horas, sem outra emissão ou cobrança. O cabeçalho `Idempotency-Key` é opcional '
-                        .'para distinguir uma nova solicitação no intervalo.',
+                    'Basta enviar token e dados. Cada POST sem identificador opcional inicia uma nova consulta, '
+                        .'mesmo para o mesmo imóvel. As travas internas protegem o processamento do pedido aceito. '
+                        .'Para acompanhar, use GET no protocolo recebido.',
                     'Cuidado com retry automático de biblioteca HTTP: um timeout do SEU lado não significa '
-                        .'que o pedido não saiu do nosso — significa que você não viu a resposta. Reenvie os '
-                        .'mesmos dados e, se enviou uma chave, mantenha a MESMA chave.',
+                        .'que o pedido não saiu do nosso — significa que você não viu a resposta. Confira o '
+                        .'histórico antes de reenviar; se enviou uma chave opcional, mantenha a MESMA chave.',
                 ],
             ],
             [

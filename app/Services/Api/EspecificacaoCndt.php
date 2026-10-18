@@ -129,10 +129,8 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 'nome' => 'Idempotency-Key',
                 'tipo' => 'header (UUID)',
                 'obrigatorio' => false,
-                'descricao' => 'Opcional. Basta enviar o token e os dados. Sem este cabeçalho, a API '
-                    .'reaproveita o mesmo corpo na mesma conta por '
-                    .(int) config('api.idempotencia.janela_horas', 24).' h, sem outra consulta ou cobrança. '
-                    .'Um UUID novo permite pedir outra emissão nesse intervalo; reutilize esse UUID em reenvios.',
+                'descricao' => 'Opcional para identificar reenvios do mesmo pedido. Sem este cabeçalho, '
+                    .'cada POST inicia uma nova consulta, mesmo com dados iguais. Acompanhe o protocolo por GET.',
                 'exemplo' => 'a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33',
             ],
         ];
@@ -248,18 +246,15 @@ class EspecificacaoCndt extends EspecificacaoApiBase
                 ],
             ],
             [
-                'titulo' => 'Proteção automática contra pedido duplicado',
+                'titulo' => 'Nova consulta e acompanhamento do pedido',
                 'nivel' => 'atencao',
                 'paragrafos' => [
-                    'Basta enviar o token de acesso e os dados. O cabeçalho `Idempotency-Key` é opcional: '
-                        .'sem ele, a API reconhece chamadas com o mesmo corpo na mesma conta por '
-                        .(int) config('api.idempotencia.janela_horas', 24).' horas e devolve o mesmo protocolo, '
-                        .'sem outra consulta ou cobrança. Alterar os dados caracteriza outro pedido.',
-                    'Para uma nova emissão nesse intervalo, envie um UUID novo no cabeçalho opcional. '
-                        .'Os exemplos Node.js e PHP/Laravel fazem esse controle por pedido do ERP; '
-                        .'em reenvios, mantenha a mesma chave e os mesmos dados.',
-                    'Depois de receber o protocolo, acompanhe por GET, sem cobrar. Após a janela, '
-                        .'confira o histórico antes de reenviar: uma nova emissão usa a cota ou o saldo.',
+                    'Basta enviar o token e os dados. Cada POST sem cabeçalho opcional inicia uma nova '
+                        .'consulta, mesmo com CPF/CNPJ igual, com protocolo e cobrança próprios.',
+                    'Depois de receber o protocolo, acompanhe por GET, sem outra cobrança. Se a resposta '
+                        .'do POST se perder, confira o histórico antes de reenviar: outro POST é outro pedido.',
+                    'Integrações que enviam `Idempotency-Key` continuam compatíveis: mesma chave e mesmos '
+                        .'dados recuperam o aceite original dentro da janela configurada. O header é opcional.',
                     'Quando o TST falha ou o desafio anti-robô não é resolvido no teto de tentativas, a resposta '
                         .'é um `6xx` de falha transitória, o valor volta ao saldo e nada é dito sobre o alvo.',
                 ],

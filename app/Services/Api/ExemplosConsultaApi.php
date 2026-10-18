@@ -4,7 +4,7 @@ namespace App\Services\Api;
 
 use App\Services\Api\Contracts\EspecificacaoApi;
 
-/** Exemplos de consulta com token e dados; repetição protegida pelo servidor. */
+/** Exemplos de nova consulta com token e dados e acompanhamento do protocolo por GET. */
 class ExemplosConsultaApi
 {
     /** @return array<string, array{rotulo: string, codigo: string}> */
@@ -17,7 +17,6 @@ class ExemplosConsultaApi
             '__BASE_JSON__' => $json(rtrim($base, '/')),
             '__DADOS_JSON__' => $dados,
             '__DADOS_PHP__' => str_replace(['\\', "'"], ['\\\\', "\\'"], $dados),
-            '__JANELA_HORAS__' => (string) max(1, (int) config('api.idempotencia.janela_horas', 24)),
         ];
 
         return [

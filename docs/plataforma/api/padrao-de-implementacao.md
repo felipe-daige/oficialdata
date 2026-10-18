@@ -82,9 +82,9 @@ Valem para todo endpoint, sem exceção e sem "só desta vez".
    último.
 4. **Toda resposta declara se foi faturada.** `header.billable` e `header.price`, sempre, inclusive
    em falha.
-5. **Proteção contra repetição é obrigatória em endpoint que cobra.** Todas as consultas
-   aceitam header ausente desde18/10: o servidor identifica o mesmo corpo por conta/endpoint
-   por24 h. Identificador externo é opcional para distinguir uma nova solicitação no intervalo.
+5. **Um pedido aceito não deve executar duas vezes por retry interno.** Lote, protocolo e
+   intenção do robô protegem esse processamento. Desde18/10, header externo é opcional: sem ele,
+   cada POST inicia nova consulta, mesmo com dados iguais; GET acompanha o pedido existente.
 6. **Versão viaja na resposta.** `header.api_version` em toda chamada, sem exceção.
 7. **O que não foi medido não é publicado.** Latência, teto, disponibilidade: número não medido é
    `null`, e a doc escreve "não medido". ✅ **Desde 2026-08-31 a latência se mede sozinha**
@@ -299,14 +299,20 @@ motivo do endpoint existir; quem segura rajada é o `throttle:api`.
 ### 3.2 Idempotência — ✅ IMPLEMENTADA em 2026-08-22
 
 **Vigente desde 18/10/2026, em todas as consultas:** `Idempotency-Key` não é obrigatória. Sem o header,
-`ExigeIdempotencia` deriva HMAC privado do corpo ordenado; unicidade por conta/endpoint e janela
-de 24 h reaproveitam a resposta inclusive falhas. Mesmo corpo significa os mesmos campos/valores,
-independentemente da ordem das chaves. Dados diferentes são outro pedido. Um UUID explícito
-continua disponível para nova emissão no intervalo; não alternar entre omitir e enviar header
-em reenvios do mesmo pedido. Chave vencida é assumida por atualização condicional atômica.
-A proteção interna do robô não depende do header externo. Exemplo básico só envia token e dados;
-guarda o protocolo recebido e acompanha por GET. O replay conserva a resposta original, inclusive
-falha, e não é uma nova leitura da origem. Após a janela, conferir histórico antes de reenviar.
+`ExigeIdempotencia` segue para o controller: cada POST inicia uma consulta nova, com protocolo e
+cobrança próprios, mesmo com dados iguais. O HMAC automático por corpo foi retirado após o usuário
+esclarecer que nova consulta não deve receber dados anteriores. Linhas `auto:` antigas não são lidas.
+CPF/CNPJ e matrícula identificam o alvo; não identificam a intenção de consultar novamente.
+
+O protocolo identifica o lote aceito; GET acompanha sem outra consulta/débito. `request_id` nasce
+no servidor para rastrear a requisição HTTP, não é um identificador estável fornecido pelo cliente.
+Travas e UUIDs internos protegem o processamento do pedido aceito, independentemente do header.
+Sem identificador estável entre POSTs não é possível distinguir retry após resposta perdida de uma
+consulta nova intencional; conferir histórico antes de reenviar. Exemplos não fazem retry automático.
+
+Somente com header explícito há replay por `(conta, endpoint, chave)` na janela configurada de24 h,
+inclusive falhas guardáveis; hash do corpo ordenado impede reutilizar a mesma chave com dados
+diferentes. Vencimento tem claim atômico. O replay recupera o aceite original, não atualiza a origem.
 
 **Comparação verificada em18/10, somente documentação pública:**
 
@@ -321,8 +327,8 @@ falha, e não é uma nova leitura da origem. Após a janela, conferir histórico
   exige chave em criação/cancelamento/reembolso. São operações financeiras; os headers exigidos
   por fornecedores de pagamentos permanecem nos adapters internos, sem mudar esta API de consultas.
 
-Decisão do produto, não inferência sobre concorrentes: integração básica só com token e dados,
-proteção de repetição no servidor por24 h, header explícito opcional para compatibilidade/renovação.
+Decisão do produto, não inferência sobre concorrentes: integração básica só com token e dados;
+cada POST novo consulta novamente. Header explícito opcional preserva compatibilidade com reenvios.
 
 
 **O modelo de hoje não serve para API.** Medido em 2026-08-21:
@@ -338,13 +344,12 @@ depois. Uma prévia de agosto e uma de dezembro são pedidos legítimos e difere
 **O padrão — DECIDIDO em 2026-08-21, seguindo o de mercado:**
 
 Referência histórica: [Stripe](https://docs.stripe.com/api/idempotent_requests). Desde18/10,
-a decisão desta plataforma é proteção interna por padrão, conforme o contrato vigente acima.
+a decisão desta plataforma é nova consulta por POST sem header, conforme o contrato vigente acima.
 
-- Sem header, o servidor identifica repetições pelo corpo, conta e endpoint na janela. Chave
-  **fornecida pelo cliente** é opcional para distinguir outra solicitação nesse intervalo.
-- **Proteção obrigatória** em todo endpoint que cobra; desde18/10, header externo opcional
-  em todas as consultas. Ausente, o servidor reconhece corpo/conta/endpoint durante a janela.
-- **Janela de 24 h.** Dentro dela, mesma chave devolve a MESMA resposta, sem novo protocolo e sem
+- Sem header, cada POST é uma nova consulta. Chave **fornecida pelo cliente** é opcional
+  para identificar reenvios do mesmo pedido, não para liberar outra consulta ao mesmo alvo.
+- **Travas internas** por lote/pedido permanecem; header externo é opcional em todas as consultas.
+- **Janela de 24 h somente com header explícito.** Mesma chave devolve a MESMA resposta, sem novo protocolo e sem
   nova cobrança. Fora dela, é pedido novo.
   ⚠️ A Stripe v1 usa 24 h; a **v2 subiu para 30 dias**. Ficamos em 24 h por ser o mais difundido —
   mas o número é config, não constante no código, para subir sem deploy.
@@ -805,7 +810,7 @@ RAM é dobrar o problema.
 
 **Dinheiro**
 - [ ] `POST /v1/orcamento` responde sem executar
-- [ ] `Idempotency-Key` obrigatória, janela de 24 h em config, escopo `(conta, endpoint, chave)`
+- [x] `Idempotency-Key` opcional; sem header, nova consulta por POST. Com header, janela de 24 h em config e escopo `(conta, endpoint, chave)`
 - [ ] Resposta da primeira chamada guardada **inclusive em falha**, e reproduzida
 - [ ] Mesma chave + payload diferente = 422; chave acima de 255 chars = 422
 - [ ] A doc diz, com todas as letras, que a chave é UUID e **nunca** CPF/CNPJ

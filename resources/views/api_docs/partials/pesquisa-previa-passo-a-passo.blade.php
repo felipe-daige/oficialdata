@@ -22,7 +22,7 @@
             <h3 class="font-semibold text-gray-900">3. Inicie a pesquisa — este passo cobra</h3>
             <p>Não precisa de script ou identificador extra no Postman. Mantenha o Bearer Token e envie os dados em <strong>Body → raw → JSON</strong>.</p>
             <p>Envie <code class="font-mono" style="overflow-wrap: anywhere">POST {{ $baseApi }}{{ $spec->caminho() }}</code> com o mesmo JSON do orçamento.</p>
-            <p>Se a conexão falhar, o mesmo corpo na mesma conta reaproveita o pedido por {{ config('api.idempotencia.janela_horas', 24) }} horas, sem cobrar novamente. Depois dessa janela, confira o histórico antes de reenviar. Recebeu o protocolo? Use o GET abaixo para acompanhar.</p>
+            <p>Cada POST inicia uma nova consulta, mesmo com os mesmos dados. Se a resposta se perder, confira o histórico antes de reenviar. Recebeu o protocolo? Use o GET abaixo para acompanhar sem nova cobrança.</p>
             <p>A resposta <code>202</code> significa que o pedido foi aceito. Dentro de <code>data[0]</code>, você recebe:</p>
             <pre class="font-mono text-xs overflow-x-auto border border-gray-200 rounded p-3">{{ $json($spec->exemploResposta()['data'][0]) }}</pre>
             <ul class="list-disc pl-5 space-y-1">

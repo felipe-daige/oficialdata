@@ -420,10 +420,8 @@ class GeradorOpenApi
     /**
      * Cabeçalhos declarados pela spec, como `parameters` de OpenAPI.
      *
-     * ⚠️ Só a operação que COBRA os recebe, e a razão é de roteamento: o único cabeçalho exigido
-     * pela API é a `Idempotency-Key`, e `api.idempotencia` está apenas em `POST /v1/consultas/{slug}`
-     * — o orçamento não passa por ele. Anunciar o cabeçalho como obrigatório no orçamento faria o
-     * cliente mandar chave onde ninguém a lê e concluir que a idempotência não funciona.
+     * Só a operação que cobra recebe `Idempotency-Key` opcional: o middleware que lê o header
+     * está apenas em `POST /v1/consultas/{slug}`. O orçamento não passa por ele.
      *
      * @return list<array<string, mixed>>
      */
@@ -457,17 +455,14 @@ class GeradorOpenApi
             ];
         }
 
-        // Header avançado opcional em todas as consultas. Sem ele, o servidor reconhece
-        // o mesmo corpo por conta/endpoint na janela, sem exigir chave no integrador.
+        // Header avançado opcional em todas as consultas. Sem ele, cada POST inicia nova consulta.
         if ($headers === []) {
             $headers[] = [
                 'name' => (string) config('api.idempotencia.header', 'Idempotency-Key'),
                 'in' => 'header',
                 'required' => false,
-                'description' => 'Opcional. Sem este cabeçalho, o mesmo corpo na mesma conta reaproveita o pedido por '
-                    .(int) config('api.idempotencia.janela_horas', 24)
-                    .'h. Envie uma chave própria somente para distinguir uma nova consulta no intervalo; '
-                    .'reutilize essa chave nos reenvios desse pedido.',
+                'description' => 'Opcional para identificar reenvios do mesmo pedido. Sem este cabeçalho, '
+                    .'cada POST inicia uma nova consulta, mesmo com dados iguais. Acompanhe o protocolo por GET.',
                 'schema' => ['type' => 'string', 'maxLength' => 255],
             ];
         }

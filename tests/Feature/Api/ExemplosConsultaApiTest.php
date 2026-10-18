@@ -19,7 +19,7 @@ function exemploConsultaSimples(): Closure
     }
 }
 
-it('exemplo PHP envia só token e dados, permite reenvio e acompanha o protocolo por GET', function () {
+it('exemplo PHP envia só token e dados, não retenta automaticamente e acompanha por GET', function () {
     $chamadas = [];
     Http::fake(function ($r) use (&$chamadas) {
         $chamadas[] = [$r->method(), $r->url(), $r->body(), $r->header('Idempotency-Key')];
@@ -32,6 +32,7 @@ it('exemplo PHP envia só token e dados, permite reenvio e acompanha o protocolo
     });
     $consultar = exemploConsultaSimples();
     expect(fn () => $consultar('token-ficticio'))->toThrow(ConnectionException::class);
+    expect($chamadas)->toHaveCount(1);
     expect($consultar('token-ficticio')['protocolo'])->toBe('123');
     expect($consultar('token-ficticio', null, '123')['resposta']['code'])->toBe(200);
     expect($chamadas[0])->toBe($chamadas[1])
@@ -46,7 +47,8 @@ it('todos os exemplos básicos não geram chave nem exigem identificador do ERP'
     foreach (app(App\Services\Api\CatalogoApisProprias::class)->todas() as $spec) {
         foreach (app(ExemplosConsultaApi::class)->para($spec, 'https://api.exemplo.test') as $exemplo) {
             expect($exemplo['codigo'])->not->toContain('Idempotency-Key', 'pedidoId', 'randomUUID', 'Str::uuid', '__ENDPOINT_JSON__', '__DADOS_JSON__')
-                ->toContain('/v1/consultas/')
+                ->toContain('/v1/consultas/', 'Cada POST inicia uma nova consulta')
+                ->not->toContain('reaproveitam', '__JANELA_HORAS__')
                 ->toMatch('/Authorization|withToken/');
         }
     }

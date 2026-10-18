@@ -66,67 +66,71 @@ beforeEach(function () {
     Cache::increment('teste:execucoes', 0);
 });
 
-it('sem header reaproveita corpo ordenado na janela, isola conta e permite emissão explícita', function (string $slug) {
+it('sem header cada POST inicia outra consulta mesmo com os mesmos dados', function (string $slug) {
     [$conta, , $texto] = contaIdem();
     $url = '/v1/_teste/automatico/'.$slug;
     $headers = ['Authorization' => 'Bearer '.$texto];
     $this->withHeaders($headers)->postJson($url, ['cpf_cnpj' => '19131243000197', 'uf' => 'SC'])->assertOk();
     Auth::forgetGuards();
     $this->withHeaders($headers)->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])
-        ->assertOk()->assertHeader('Idempotent-Replayed', 'true');
-    expect(execucoes())->toBe(1);
-    $registro = ApiIdempotencia::where('account_id', $conta->id)->sole();
-    expect($registro->chave)->toStartWith('auto:')->not->toContain('19131243000197');
+        ->assertOk()->assertHeaderMissing('Idempotent-Replayed');
+    expect(execucoes())->toBe(2)
+        ->and(ApiIdempotencia::count())->toBe(0);
 
     [, , $outroToken] = contaIdem();
     Auth::forgetGuards();
     $this->withHeader('Authorization', 'Bearer '.$outroToken)->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])->assertOk();
-    expect(execucoes())->toBe(2);
+    expect(execucoes())->toBe(3);
 
     Auth::forgetGuards();
     $this->withHeaders($headers + ['Idempotency-Key' => (string) Str::uuid()])
         ->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])->assertOk();
-    expect(execucoes())->toBe(3);
+    expect(execucoes())->toBe(4);
     $this->flushHeaders();
     $this->travel(config('api.idempotencia.janela_horas') + 1)->hours();
     Auth::forgetGuards();
     $this->withHeaders($headers)->postJson($url, ['uf' => 'SC', 'cpf_cnpj' => '19131243000197'])->assertOk();
-    expect(execucoes())->toBe(4);
+    expect(execucoes())->toBe(5);
 })->with(['cndt', 'certidao-inteiro-teor']);
 
-it('sem header recusa repetição ainda em voo e distingue dados diferentes', function () {
+it('registros automáticos antigos não bloqueiam novas consultas sem header', function () {
     [, , $texto] = contaIdem();
     $url = '/v1/_teste/automatico/cndt';
     $this->withHeader('Authorization', 'Bearer '.$texto)->postJson($url, ['cpf_cnpj' => '19131243000197'])->assertOk();
-    ApiIdempotencia::sole()->update(['corpo' => null, 'status_http' => null]);
+    $request = Illuminate\Http\Request::create($url, 'POST', ['cpf_cnpj' => '19131243000197']);
+    $hash = hash('sha256', 'POST|'.$url.'|'.json_encode($request->all()));
+    ApiIdempotencia::create(['account_id' => App\Models\Account::firstOrFail()->id,
+        'endpoint' => 'api.v1._teste.automatico.cndt',
+        'chave' => 'auto:'.hash_hmac('sha256', $hash, (string) config('app.key')),
+        'payload_hash' => $hash, 'expira_em' => now()->addDay()]);
     Auth::forgetGuards();
-    $this->postJson($url, ['cpf_cnpj' => '19131243000197'])->assertStatus(409);
-    expect(execucoes())->toBe(1);
+    $this->postJson($url, ['cpf_cnpj' => '19131243000197'])->assertOk()->assertHeaderMissing('Idempotent-Replayed');
+    expect(execucoes())->toBe(2);
     Auth::forgetGuards();
     $this->postJson($url, ['cpf_cnpj' => '11222333000181'])->assertOk();
-    expect(execucoes())->toBe(2);
+    expect(execucoes())->toBe(3);
 });
 
-it('qualquer endpoint usa proteção interna sem exigir cabeçalho', function () {
+it('qualquer endpoint aceita nova consulta sem exigir cabeçalho', function () {
     [, , $texto] = contaIdem();
 
     $primeira = $this->withHeader('Authorization', "Bearer {$texto}")
         ->postJson('/v1/_teste/cobra', ['uf' => 'MS'])->assertOk();
     Auth::forgetGuards();
     $segunda = $this->postJson('/v1/_teste/cobra', ['uf' => 'MS'])
-        ->assertOk()->assertHeader('Idempotent-Replayed', 'true');
+        ->assertOk()->assertHeaderMissing('Idempotent-Replayed');
 
-    expect(execucoes())->toBe(1)->and($segunda->json())->toBe($primeira->json());
+    expect(execucoes())->toBe(2)->and($segunda->json('data.0.protocolo'))->not->toBe($primeira->json('data.0.protocolo'));
 });
 
-it('proteção interna separa endpoints e conserva resposta de falha sem reexecutar', function () {
+it('sem header uma falha anterior não substitui uma nova execução', function () {
     [, , $texto] = contaIdem();
     $this->withHeader('Authorization', 'Bearer '.$texto)->postJson('/v1/_teste/cobra', ['uf' => 'MS'])->assertOk();
     Auth::forgetGuards();
     $primeira = $this->postJson('/v1/_teste/falha', ['uf' => 'MS'])->assertStatus(500);
     Auth::forgetGuards();
-    $segunda = $this->postJson('/v1/_teste/falha', ['uf' => 'MS'])->assertStatus(500)->assertHeader('Idempotent-Replayed', 'true');
-    expect(execucoes())->toBe(2)->and($segunda->json())->toBe($primeira->json());
+    $segunda = $this->postJson('/v1/_teste/falha', ['uf' => 'MS'])->assertStatus(500)->assertHeaderMissing('Idempotent-Replayed');
+    expect(execucoes())->toBe(3)->and($segunda->json('header.request_id'))->not->toBe($primeira->json('header.request_id'));
 });
 
 it('recusa chave acima de 255 caracteres', function () {

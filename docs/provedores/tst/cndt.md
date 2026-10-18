@@ -8,11 +8,12 @@ tags: [provedor, cndt, tst, rpa, contrato, api]
 
 ## API própria — chave opcional desde 18/10/2026
 
-`POST /v1/consultas/cndt` exige Bearer e dados; `Idempotency-Key` é opcional. Sem ele, mesmo
-corpo na mesma conta reaproveita a resposta por24 h, sem consulta/cobrança adicional. Alterar
-dados caracteriza outro pedido. UUID explícito permite nova emissão no intervalo; em reenvios,
-preservar os mesmos dados e a mesma escolha de header. O acompanhamento continua por GET.
-Teste HTTP simulado prova lote/débito únicos; não houve chamada ao TST ou OCR nesta alteração.
+`POST /v1/consultas/cndt` exige Bearer e dados; `Idempotency-Key` é opcional. Sem ele, cada POST
+inicia nova consulta, mesmo com CPF/CNPJ igual, com protocolo e cobrança próprios. GET acompanha
+o protocolo existente, sem outra consulta/débito. Só o envio de identificador explícito permite
+recuperar o aceite original por24 h. Sem protocolo após falha de rede, conferir histórico antes de
+reenviar. Replay automático por corpo retirado após esclarecimento do Felipe nesta mesma data.
+Teste HTTP simulado prova protocolos e débitos distintos; não houve chamada ao TST ou OCR.
 
 # CNDT/TST — contrato (RPA próprio)
 
@@ -102,7 +103,7 @@ Aberta para a conta 86 (imobiliária, dossiê de compra e venda: CNDT do vendedo
   provedor R$ 0); sem cota ou sem plano, R$ 0,30 (`api.preco_consulta`). Custo real: ~R$ 0,015 de OCR
   (2Captcha) + proxy BR.
 - **Entrada:** `cpf_cnpj` (o endpoint não lê `documento`), `finalidade` na 1ª consulta de um CPF
-  novo; `Idempotency-Key` opcional desde18/10, com repetição automática na janela de24 h.
+  novo; `Idempotency-Key` opcional desde18/10. Sem header, cada POST é novo; só header explícito permite replay.
 - **Fluxo:** `202` + protocolo; polling em `GET /v1/consultas/{protocolo}`; PDF em
   `GET /v1/consultas/{protocolo}/documento` (não cobra, não expira).
 - 🔴 **A resposta é o v1 acima, sem `arquivo_comprovante`, mais `validador_url` e `documento_url`.**

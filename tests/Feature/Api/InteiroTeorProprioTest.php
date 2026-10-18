@@ -92,7 +92,8 @@ it('API e sistema usam o mesmo motor para emitir e entregar PDF sem InfoSimples'
         $aceite->assertStatus(202);
         $preco = (float) $aceite->json('header.price');
         Auth::forgetGuards();
-        $this->withHeaders($this->headers)->postJson('/v1/consultas/certidao-inteiro-teor', $this->payload)->assertStatus(202);
+        $this->withHeaders($this->headers)->getJson($aceite->json('data.0.consultar_em'))
+            ->assertStatus(202)->assertJsonPath('data.0.protocolo', $aceite->json('data.0.protocolo'));
     } else {
         $participante = App\Models\Participante::create(['user_id' => $this->owner->id,
             'cliente_id' => $this->owner->empresaPropria()->id, 'documento' => '19131243000197',
