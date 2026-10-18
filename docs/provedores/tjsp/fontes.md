@@ -63,6 +63,12 @@ No motor, falha/`retry` ou inelegibilidade temporária do índice preserva o cur
 as páginas já persistidas. Só resposta válida avança ou encerra o snapshot; exceção não abre
 outro snapshot silenciosamente. Conferido nos testes de retomada de18/10.
 
+Prova operacional isolada com o job real: interrupção após checkpoint/antes do reconhecimento
+permitiu ao segundo worker recuperar a tentativa2 sem duplicar registros. `retry_after=2`
+somente no teste; queda durante leitura, retenção da trava e supervisor de produção continuam
+pendentes. Não é prova de recuperação do captcha nem de latência externa. Em18/10 o usuário
+confirmou não haver conta processual habilitada para a integração documental eproc.
+
 `tjsp:calendario-distribuicao` lê somente o ledger dia×grau: falta de linha é `sem_evidencia`,
 hoje coletado é `aberta`, divergência/falha não preserva selo `completa`. O coletor conserva
 contagens e hash da última coleta, e a última conclusão completa em campo próprio. Blocos de500

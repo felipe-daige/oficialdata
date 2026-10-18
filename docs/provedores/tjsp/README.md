@@ -156,6 +156,9 @@ piloto ponta a ponta e liberação pendentes; nenhuma mensagem ao contato.
 - [x] Runtime conferido às01h47 SP: delta de produção ausente e gates efetivos desligados
   (configuração em cache ainda sem as novas chaves; fallback `false`). Baseline íntegra e
   legível no scheduler; filtro de18/10 recusa nova execução. Não houve consulta externa.
+- [x] Job real em fila `database` exclusiva do teste: worker1 interrompido por `SIGKILL`
+  depois do checkpoint e antes do reconhecimento; worker2 recebeu a tentativa2 e retomou a
+  página pendente, sem duplicação. Fontes/cobrança interceptadas; prova abaixo.
 
 Checklist derivado dos prompts; aprovação isolada não equivale a homologação externa:
 
@@ -170,7 +173,7 @@ Checklist derivado dos prompts; aprovação isolada não equivale a homologaçã
 | L2.5 — conferência/alertas | Elegibilidade antes/depois da rede, decisão humana e destinatários interceptados testados | Conferência externa habilitada e aviso ao vivo interceptado |
 | L3 — comparação e falhas | Capturas preservadas e regressões isoladas | Comparação manual integral, sessão expirada real e cadeia externa por controle |
 | L3 — recorrência/latência | Baseline USP81; agenda19/20 às09h35 e reserva verificadas | Dois ciclos futuros, distribuição nova comprovada e publicação→coleta→conferência→aviso |
-| L3 — concorrência/recuperação | Dois processos PHP concorrentes já registrados; retomada do cursor corrigida | Supervisão, interrupção e retry de workers reais em ambiente isolado |
+| L3 — concorrência/recuperação | Concorrência anterior e retry com dois workers reais após SIGKILL entre checkpoint e reconhecimento | Queda durante leitura/trava retida e supervisão real de produção; expiração de lock não medida |
 | L3 — UI/liberação/comercial | Revisão visual anterior preservada; nenhuma UI alterada nesta retomada | Auditoria externa antes de DDL/gates e posterior aprovação da proposta comercial |
 
 Confronto **offline**, com extrator independente dos links/capa das capturas:180 leituras
@@ -186,6 +189,25 @@ cpopg expõe `cdForo`; presença do campo não homologa partição nem contorna 
 Log18/10/2026 — Retomada fechou trava obrigatória e perda de cursor, auditou capturas sem
 reconsultar a origem e conferiu runtime/piloto. Custos novos R$0; homologação integral dos três
 lotes permanece pendente das provas externas, acesso e observações futuras acima.
+
+**Workers — prova isolada às01h54 SP:** fila exclusiva de `oficialdata_test`,
+`VarrerVigilanciasParteJob` real, primeiro PID4057 encerrado por sinal9/exit137; segundo
+PID4062 retomou o mesmo job na tentativa2. Sequência interceptada1,2,1→2, conservando uma
+execução/capa/vínculo/descoberta; fila vazia ao final e integralidade falsa. O orquestrador
+reiniciou o worker, com `retry_after=2` somente no ensaio. Não valida queda dentro da leitura,
+expiração da trava de900s, prazo de produção ou supervisor Docker. Cobrança/fontes interceptadas,
+transportes falsos e limpeza restrita aos registros sintéticos próprios. Script/JSON:
+`validacao/probe-workers-retomada-20261018.php` e `validacao/workers-retomada-20261018.json`.
+Inspeção de produção mostrou três workers `running`, política `unless-stopped`, oito reinícios
+em cada; isso é configuração observada, não ensaio de recuperação. Nenhum worker foi reiniciado.
+
+**Dependência confirmada pelo usuário em18/10:** não há conta processual legitimamente
+habilitada para esta integração. Homologação documental eproc bloqueada por acesso, além de
+eventual orçamento específico; sessão de certidões/OAB pessoal não são alternativas autorizadas.
+
+Log18/10/2026 — Retry após SIGKILL comprovado com dois workers e fonte simulada no banco de
+teste, sem duplicação/gasto/envio. Acesso processual indisponível confirmado pelo usuário;
+supervisão/queda em leitura, comparação manual e observações19/20 continuam pendentes.
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 

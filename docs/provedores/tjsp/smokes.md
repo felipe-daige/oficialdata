@@ -187,3 +187,30 @@ Checklist por critério e dependências dos três lotes na [ficha](README.md#ret
 Permanecem pendentes referência manual PF/PJ, acesso processual legítimo eproc/controles por
 instância, eventual orçamento específico, workers supervisionados/retry, observações futuras,
 distribuição nova e latência até aviso interceptado. Homologação integral não declarada.
+
+## 2026-10-18 — Worker real: interrupção após checkpoint e retry isolado
+
+Ensaio às01h54 SP, somente `oficialdata_test`; sem consulta real, custo R$0. Fila `database`
+exclusiva e `VarrerVigilanciasParteJob` real, fontes e cobrança interceptadas, mail/notification
+falsos e HTTP externo bloqueado. Falha injetada depois de o motor salvar/liberar o checkpoint,
+antes de reconhecer o job: PID4057 recebeu `SIGKILL` (sinal9/exit137). Orquestrador iniciou
+PID4062, que recebeu **o mesmo job** na tentativa2 após `retry_after=2` de teste. Leitura
+interceptada1,2,1→2: terminou a segunda passagem sem reiniciar a primeira. Uma execução, uma
+capa, um vínculo, uma descoberta e zero jobs pendentes; integralidade permaneceu falsa.
+Registros sintéticos próprios e job removidos ao final, sem tocar dados de outras sessões.
+
+Provas privadas em `validacao/probe-workers-retomada-20261018.php` e
+`validacao/workers-retomada-20261018.json`. Preparação do ensaio encontrou erros no próprio
+harness (seleção de fila, interceptação de cache e constante de sinal ausente); foram corrigidos
+antes desta prova, sem alteração do código da aplicação nem consulta externa. JSON final
+identifica PIDs, tentativas e checkpoints efetivamente observados.
+
+Limite: reinício foi feito pelo orquestrador do ensaio. Não prova queda durante leitura,
+recuperação da trava de900s, prazo do `retry_after` real, supervisor Docker, captcha ou aviso
+externo. Inspeção de produção apenas confirmou três workers `running`, `unless-stopped` e
+oito reinícios em cada; nenhum restart executado. `pcntl_signal` ausente na imagem de teste
+e no worker1 observado, `posix_kill` disponível; timeout por sinal não foi homologado aqui.
+
+Usuário confirmou em18/10 não dispor de conta processual legitimamente habilitada para a
+integração. Homologação documental eproc segue bloqueada por esse acesso; não foi usado jar
+de certidões/OAB pessoal. Ciclos19/20 permanecem futuros e nenhuma reserva foi repetida.
