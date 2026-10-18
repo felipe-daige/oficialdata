@@ -153,6 +153,13 @@ return [
 
     'vigilancia_parte' => [
 
+        // Delta de schema e homologação necessários antes da ativação. Envio externo tem gate
+        // próprio; testes interceptam transportes. Contrato: docs/provedores/tjsp/README.md.
+        'tjsp' => [
+            'habilitado' => (bool) env('VIGILANCIA_TJSP_MOTOR', false),
+            'enviar_alertas' => (bool) env('VIGILANCIA_TJSP_ALERTAS', false),
+        ],
+
         'habilitada' => (bool) env('VIGILANCIA_PARTE_HABILITADA', true),
 
         /*

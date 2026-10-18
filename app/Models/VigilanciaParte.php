@@ -47,10 +47,15 @@ class VigilanciaParte extends Model
         'frequencia_dias', 'paginas_por_varredura', 'proxima_pagina', 'paginas_conhecidas',
         'preco_mensal', 'proxima_varredura_em', 'ultima_varredura_em', 'cobrado_ate',
         'pausada_motivo', 'varreduras_total', 'inclusa_plano',
+        'inicio_vigilancia_em', 'tjsp_ultima_tentativa_em', 'tjsp_ultima_valida_em', 'tjsp_ultima_completa_em',
     ];
 
     protected $casts = [
         'inclusa_plano' => 'boolean',
+        'inicio_vigilancia_em' => 'datetime',
+        'tjsp_ultima_tentativa_em' => 'datetime',
+        'tjsp_ultima_valida_em' => 'datetime',
+        'tjsp_ultima_completa_em' => 'datetime',
         'grau' => 'integer',
         'frequencia_dias' => 'integer',
         'paginas_por_varredura' => 'integer',

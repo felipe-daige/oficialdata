@@ -1,9 +1,24 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-17
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Descoberta TJSP com execução delimitada — 17/10/2026
+
+- [x] Novo motor preparado sob gates desligados: checkpoints por acervo, vínculo por documento
+  e descobertas por execução; linha de base e eventos distintos, sem seleção global de IDs para
+  alertas. O delta de schema foi instalado somente no banco de teste; produção segue no motor
+  vigente. Contrato, testes reais/simulados e dependências vivem na
+  [ficha TJSP](../../provedores/tjsp/README.md#implementação-da-descoberta--17102026).
+- [ ] Ativação, apresentação dos desfechos por acervo e revisão visual desktop/celular
+  claro/escuro; identidade documental eproc, auditoria e piloto dos lotes2/3 pendentes.
+
+Log 17/10/2026 — Implementação inicial da execução TJSP testada isoladamente e medições gratuitas
+iniciadas; nenhuma ampliação comercial de cobertura ou ativação de envio externo.
+
+
 
 ## Redesign da agenda de prazos — 15/10/2026
 

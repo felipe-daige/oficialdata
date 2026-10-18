@@ -167,11 +167,32 @@ class EsajProvider implements ConsultaProvider
         $partes = explode('/', trim($slug, '/'));
         $this->ponto = $partes[1].'_esaj_'.str_replace('-', '_', $partes[2]);
 
+        // A sonda de enumeração gratuita não pode acionar solver, proxy, ficha ou controle
+        // implícito. Cada passo corresponde a no máximo uma leitura direta da relação.
+        $semCusto = (bool) ($params['sem_custo'] ?? false);
+        if ($semCusto && (! $this->somenteRelacao || ! isset($params['acervo'])
+            || ! empty($params['processo']) || ! empty($params['oab'])
+            || Egresso::para($this->ponto)->tipo !== 'direto'
+            || Egresso::para($this->ponto)->recusa())) {
+            return new RespostaProvider('fatal', 0, [], 'Sonda gratuita exige relação documental, acervo explícito e egresso direto.', billable: false, price: 0.0);
+        }
+
         $this->timeoutPortal = self::timeoutDoPortal($portal);
 
         $numero = preg_replace('/\D/', '', (string) ($params['processo'] ?? ''));
         $documento = Documento::normalizar((string) ($params['documento'] ?? $params['cnpj'] ?? $params['cpf'] ?? ''));
         $oabInformada = trim((string) ($params['oab'] ?? ''));
+
+        // Enumeração usa um cursor por acervo. Aceitar somente cadernos já declarados para
+        // este destino impede que o parâmetro abra uma porta/grau não homologado.
+        if (isset($params['acervo'])) {
+            $acervo = (string) $params['acervo'];
+            if (! in_array($acervo, array_filter([$portal['caderno'], $portal['colegio_recursal'] ?? null]), true)) {
+                return new RespostaProvider('erro_participante', 0, [], 'Acervo não configurado para este destino.', billable: false, price: 0.0);
+            }
+            $portal['caderno'] = $acervo;
+            $portal['colegio_recursal'] = null;
+        }
 
         if ($numero !== '') {
             return $this->comPortalExclusivo($portal, function () use ($portal, $numero, $params) {
@@ -198,7 +219,9 @@ class EsajProvider implements ConsultaProvider
         if ($documento !== '') {
             return $this->comPortalExclusivo(
                 $portal,
-                fn () => $this->porDocumento($portal, $documento, max(1, (int) ($params['pagina'] ?? 1))),
+                fn () => $semCusto
+                    ? $this->porDocumentoEm($portal, $documento, max(1, (int) ($params['pagina'] ?? 1)), semCusto: true)
+                    : $this->porDocumento($portal, $documento, max(1, (int) ($params['pagina'] ?? 1))),
             );
         }
 
@@ -801,11 +824,9 @@ class EsajProvider implements ConsultaProvider
      *
      * ## O que fica de fora, de propósito (gap documentado)
      *
-     * Só a PÁGINA 1 mescla o Colégio Recursal. Da página 2 em diante o retorno é só do `cposg`:
-     * as duas origens paginam de forma independente (25 em 25 cada), e reconciliar as duas
-     * sequências exigiria rastrear cursor por acervo — não medido, não construído. O acervo do
-     * Colégio Recursal inteiro (até o teto de `max_fichas`) já sai na página 1; o que se perde é
-     * só o excedente ACIMA do teto, igual a qualquer relação truncada.
+     * A mescla legada da página 1 declara separadamente os desfechos e a paginação. Não enumera
+     * o Colégio inteiro. Quem percorre a relação deve informar `acervo` e manter cursor próprio
+     * para cada caderno; a página 2 legada continua sendo somente a das Câmaras.
      *
      * @param  array<string, mixed>  $portal
      */
@@ -815,11 +836,7 @@ class EsajProvider implements ConsultaProvider
 
         $dadosPrincipal = $principal->raw['data'][0] ?? null;
 
-        $elegivel = $caderno !== null
-            && $pagina === 1
-            && $dadosPrincipal !== null
-            && ! ($dadosPrincipal['documento_nao_indexado'] ?? false)
-            && in_array($principal->status, ['sucesso', 'nao_encontrado'], true);
+        $elegivel = $caderno !== null && $pagina === 1;
 
         if (! $elegivel) {
             return $principal;
@@ -832,19 +849,51 @@ class EsajProvider implements ConsultaProvider
             ? ($secundario->raw['data'][0]['processos'] ?? [])
             : [];
 
-        if ($itensSecundarios === []) {
-            return $principal;
-        }
-
+        $dadosPrincipal ??= [];
         $mesclado = $dadosPrincipal;
-        $mesclado['processos'] = array_merge($dadosPrincipal['processos'] ?? [], $itensSecundarios);
+        $mesclado['processos'] = array_values(array_reduce(
+            array_merge($dadosPrincipal['processos'] ?? [], $itensSecundarios),
+            function (array $itens, array $item): array {
+                // Recursos distintos podem ter o mesmo CNJ: conservar o endereço de cada ficha.
+                $chave = implode('|', [$item['processo'] ?? '', $item['codigo'] ?? '', $item['foro'] ?? '']);
+                $itens[$chave] = $item;
+
+                return $itens;
+            },
+            [],
+        ));
         $mesclado['total_encontrado'] = ($dadosPrincipal['total_encontrado'] ?? 0)
             + ($secundario->raw['data'][0]['total_encontrado'] ?? count($itensSecundarios));
         $mesclado['fichas_truncadas'] = ($dadosPrincipal['fichas_truncadas'] ?? 0)
             + ($secundario->raw['data'][0]['fichas_truncadas'] ?? 0);
+        $mesclado['acervos'] = [];
+        foreach ([$portal['caderno'] => $principal, $caderno => $secundario] as $acervo => $resposta) {
+            $dados = $resposta->raw['data'][0] ?? [];
+            $valida = in_array($resposta->status, ['sucesso', 'nao_encontrado'], true)
+                && ! ($dados['documento_nao_indexado'] ?? false);
+            $mesclado['acervos'][$acervo] = [
+                'status' => $resposta->status,
+                'valida' => $valida,
+                'documento_nao_indexado' => (bool) ($dados['documento_nao_indexado'] ?? false),
+                'pagina_atual' => $dados['pagina_atual'] ?? 1,
+                'paginas' => $dados['paginas'] ?? null,
+                'total_encontrado' => $dados['total_encontrado'] ?? null,
+            ];
+        }
+        $mesclado['parcial'] = collect($mesclado['acervos'])->contains(
+            fn (array $acervo) => ! $acervo['valida'] || ($acervo['paginas'] ?? 1) > 1,
+        );
+        if ($mesclado['processos'] !== []) {
+            // O impedimento pertence ao acervo que não respondeu, não apaga os achados do outro.
+            unset($mesclado['documento_nao_indexado']);
+        }
+        // A paginação legada continua sendo a das Câmaras. O mapa acima é a autoridade para
+        // qualquer afirmação de alcance; o cursor independente usa `acervo`, nunca esta soma.
+        $status = $mesclado['processos'] !== [] ? 'sucesso'
+            : ($mesclado['parcial'] ? 'indeterminado' : 'nao_encontrado');
 
         return new RespostaProvider(
-            'sucesso',
+            $status,
             200,
             ['data' => [$mesclado]],
             billable: false,
@@ -860,7 +909,7 @@ class EsajProvider implements ConsultaProvider
      * `NUMOAB` (`$documento` = OAB já na grafia do e-SAJ). A relação, o captcha e as fichas são os
      * mesmos; só o vazio muda de leitura.
      */
-    private function porDocumentoEm(array $portal, string $documento, int $pagina, string $criterio = 'DOCPARTE'): RespostaProvider
+    private function porDocumentoEm(array $portal, string $documento, int $pagina, string $criterio = 'DOCPARTE', bool $semCusto = false): RespostaProvider
     {
         // O jar acompanha o resultado ÚNICO até a trilha sob demanda, que exige a sessão da ficha.
         $jar = new CookieJar;
@@ -870,6 +919,9 @@ class EsajProvider implements ConsultaProvider
         // formulário vira `retry` eterno. Quem pede captcha se declara no próprio HTML; refazer com
         // o token é o que transforma isso em relação. Medido em 2026-09-11: 500 processos do Itaú.
         if ($this->pedeCaptcha($relacao)) {
+            if ($semCusto) {
+                return new RespostaProvider('retry', 0, [], 'Captcha exige orçamento autorizado; nenhum solver acionado.', billable: false, price: 0.0, paginas: $this->paginasColetadas());
+            }
             $relacao = $this->comCaptcha($portal, $documento, $pagina, $criterio) ?? $relacao;
         }
 
@@ -878,6 +930,9 @@ class EsajProvider implements ConsultaProvider
         }
 
         if ($this->parser->semResultado($this->corpo($relacao))) {
+            if ($semCusto && str_starts_with($documento, '0') && $portal['grau_slug'] === 'segundo-grau') {
+                return $this->naoIndexado($pagina);
+            }
             // A cegueira ao zero à esquerda é do índice por DOCUMENTO; OAB não passa por ela.
             if ($criterio === 'DOCPARTE' && $this->cegoParaZeroAEsquerda($portal, $documento)) {
                 return $this->naoIndexado($pagina);
@@ -952,6 +1007,7 @@ class EsajProvider implements ConsultaProvider
 
         return $this->sucesso([
             'pagina_atual' => $pagina,
+            'pagina_publicada' => $this->parser->paginaDaRelacao($html),
             // A relação pagina de 25 em 25 e o total é declarado pela origem — nunca inferido do
             // que coube na página, que subdeclararia acervo grande.
             'paginas' => (int) ceil($total / 25),
@@ -982,7 +1038,9 @@ class EsajProvider implements ConsultaProvider
             return $this->naoReconhecida($ficha);
         }
 
-        $lida = $this->comMovimentacoesSobDemanda($portal, $html, $lida, $jar ?? new CookieJar, naRelacao: true);
+        if (! $this->somenteRelacao) {
+            $lida = $this->comMovimentacoesSobDemanda($portal, $html, $lida, $jar ?? new CookieJar, naRelacao: true);
+        }
 
         return $this->sucesso([
             'pagina_atual' => $pagina,

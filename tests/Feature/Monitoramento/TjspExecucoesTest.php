@@ -1,0 +1,219 @@
+<?php
+
+use App\Models\Alerta;
+use App\Models\Cliente;
+use App\Models\Processo;
+use App\Models\ProcessoDocumento;
+use App\Models\User;
+use App\Models\VigilanciaDescoberta;
+use App\Models\VigilanciaExecucao;
+use App\Models\VigilanciaParte;
+use App\Services\AlertaCentralService;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Consultas\Esaj\EnumerarRelacaoTjsp;
+use App\Services\Consultas\Fontes\Advocacia\TjspEsajPrimeiroGrauFonte;
+use App\Services\Consultas\Providers\EsajProvider;
+use App\Services\Consultas\Providers\IndiceDistribuicaoProvider;
+use App\Services\Monitoramento\DescobertasTjsp;
+use App\Services\Monitoramento\VigilanciaTjsp;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
+
+uses(DatabaseTransactions::class);
+
+beforeEach(function () {
+    expect(DB::selectOne('select current_database() as db')->db)->toBe('oficialdata_test');
+    Http::preventStrayRequests();
+    Bus::fake();
+    Mail::fake();
+    Notification::fake();
+    config()->set('egresso.sobrepor', 'tjsp_esaj_primeiro_grau=direto;tjsp_esaj_segundo_grau=direto');
+    config()->set('consultas.providers.esaj.portais.tjsp', ['url' => 'https://esaj.test', 'colegio_recursal' => 'cposgcr']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjsp_esaj_segundo_grau', 'tjsp_eproc_distribuicao']);
+    config()->set('consultas.providers.eproc_distribuicao.habilitado', true);
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.enviar_alertas', false);
+    $this->user = User::factory()->create();
+});
+
+function vigilanciaTjspTeste(User $user, string $documento = '29979036000140', int $grau = 1, int $paginas = 1): VigilanciaParte
+{
+    $cliente = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => $documento, 'razao_social' => 'Parte de controle '.$documento]);
+
+    return VigilanciaParte::create([
+        'user_id' => $user->id, 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => $grau,
+        'status' => 'ativa', 'cobrado_ate' => now()->addMonth(), 'frequencia_dias' => 1,
+        'paginas_por_varredura' => $paginas, 'inicio_vigilancia_em' => now()->subDays(5),
+    ]);
+}
+
+function cicloTjspTeste(VigilanciaParte $v): VigilanciaExecucao
+{
+    return VigilanciaExecucao::create([
+        'user_id' => $v->user_id, 'vigilancia_id' => $v->id, 'documento' => $v->documento(),
+        'iniciada_em' => now(), 'status' => 'pendente', 'acervos' => [],
+    ]);
+}
+
+function respostaTjspTeste(int $pagina, array $registros = [], int $total = 1): RespostaProvider
+{
+    return new RespostaProvider($registros === [] ? 'nao_encontrado' : 'sucesso', 200, ['data' => [[
+        'processos' => $registros, 'pagina_atual' => $pagina, 'paginas' => max(1, (int) ceil($total / 25)), 'total_encontrado' => $total,
+    ]]], billable: false, price: 0.0);
+}
+
+function registroTjspTeste(string $numero = '00419136220068260224'): array
+{
+    return ['processo' => $numero, 'classe' => 'Procedimento comum', 'distribuicao' => now('America/Sao_Paulo')->format('d/m/Y H:i:s')];
+}
+
+function motorTjspTeste(EsajProvider $provider, IndiceDistribuicaoProvider $indice): VigilanciaTjsp
+{
+    return new VigilanciaTjsp(new EnumerarRelacaoTjsp($provider), $indice, app(DescobertasTjsp::class));
+}
+
+it('falha das Câmaras não impede Colégio ou índice e não renova cobertura', function () {
+    $v = vigilanciaTjspTeste($this->user, grau: 2, paginas: 2);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['acervo'] === 'cposg')
+        ->andReturn(new RespostaProvider('retry', 503, []));
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['acervo'] === 'cposgcr')
+        ->andReturn(respostaTjspTeste(1, [registroTjspTeste()]));
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $registro = registroTjspTeste('10015131220268260604') + ['grau' => 2, 'correspondencia' => 'nome'];
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [$registro]));
+    $r = motorTjspTeste($provider, $indice)->executar($v);
+    $e = VigilanciaExecucao::where('vigilancia_id', $v->id)->firstOrFail();
+    expect($r['processos'])->toBe(2)->and($r['alertas'])->toBe(0)
+        ->and($e->acervos['cposg']['status'])->toBe('indisponivel')
+        ->and($e->acervos['cposgcr']['pagina'])->toBe(2)
+        ->and($e->acervos['indice_distribuicao']['status'])->toBe('identidade_pendente')
+        ->and($v->fresh()->tjsp_ultima_valida_em)->toBeNull()
+        ->and($v->fresh()->tjsp_ultima_completa_em)->toBeNull()
+        ->and($v->fresh()->ultima_varredura_em)->toBeNull()
+        ->and(ProcessoDocumento::where('user_id', $v->user_id)->pluck('identidade')->all())->toContain('pendente', 'confirmada');
+    Bus::assertNothingDispatched();
+    Notification::assertNothingSent();
+    Mail::assertNothingSent();
+});
+
+it('retoma o ciclo durável sem completar enquanto restam páginas ou falta eproc documental', function () {
+    $v = vigilanciaTjspTeste($this->user, paginas: 3);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->times(4)->andReturnUsing(fn ($s, $p) => respostaTjspTeste($p['pagina'],
+        $p['pagina'] === 1 ? [registroTjspTeste()] : []));
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->twice()->andReturn(respostaTjspTeste(1, [], 0));
+    $motor = motorTjspTeste($provider, $indice);
+    $motor->executar($v);
+    $e = VigilanciaExecucao::where('vigilancia_id', $v->id)->firstOrFail();
+    expect($e->finalizada_em)->toBeNull()->and($e->acervos['cpopg']['passagem'])->toBe(2)
+        ->and($v->fresh()->ultima_varredura_em)->toBeNull();
+    $motor->executar($v);
+    $e->refresh();
+    expect($e->status)->toBe('parcial')->and($e->finalizada_em)->not->toBeNull()
+        ->and($e->acervos['cpopg']['status'])->toBe('concluida')
+        ->and($v->fresh()->tjsp_ultima_valida_em)->not->toBeNull()
+        ->and($v->fresh()->tjsp_ultima_completa_em)->toBeNull()
+        ->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->count())->toBe(1)
+        ->and(VigilanciaDescoberta::where('execucao_id', $e->id)->count())->toBe(1);
+});
+
+it('um processo de dois documentos conserva dois vínculos e destinatários sem duplicar a capa', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.enviar_alertas', true);
+    $a = vigilanciaTjspTeste($this->user);
+    $b = vigilanciaTjspTeste($this->user, '63025530000104');
+    $payloads = [];
+    $alertas = Mockery::mock(AlertaCentralService::class);
+    $alertas->shouldReceive('registrarAlertaMonitoramento')->twice()->andReturnUsing(function ($p) use (&$payloads) {
+        $payloads[] = $p;
+
+        return new Alerta;
+    });
+    $registrador = new DescobertasTjsp(app(\App\Services\Consultas\Persistencia\PersistenciaProcessos::class), $alertas);
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+    foreach ([$a, $b] as $v) {
+        $raw = respostaTjspTeste(1, [registroTjspTeste() + ['partes_documentos' => [[
+            'documento' => $v->documento(), 'polo' => 'réu',
+        ]]]])->raw;
+        $e = cicloTjspTeste($v);
+        $registrador->registrar($v, $e, $fonte, $raw, 'cpopg', false);
+        // Repetição da mesma execução e de outra execução não gera novo aviso por evento/parte.
+        $registrador->registrar($v, $e, $fonte, $raw, 'cpopg', false);
+        $registrador->registrar($v, cicloTjspTeste($v), $fonte, $raw, 'cpopg', false);
+    }
+    expect(Processo::where('user_id', $this->user->id)->count())->toBe(1)
+        ->and(ProcessoDocumento::where('user_id', $this->user->id)->count())->toBe(2)
+        ->and(array_column($payloads, 'cliente_id'))->toBe([$a->cliente_id, $b->cliente_id])
+        ->and($payloads[0]['titulo'])->toStartWith('Distribuição nova contra')
+        ->and($payloads[0]['dedup_extra'])->not->toBe($payloads[1]['dedup_extra']);
+});
+
+it('não chama autor, recorrente ou documento mascarado de ação contra', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+    foreach (['autor', 'recorrente', 'recorrido'] as $i => $polo) {
+        $registro = registroTjspTeste('1001513122026826060'.$i) + ['partes_documentos' => [['documento' => $v->documento(), 'polo' => $polo]]];
+        app(DescobertasTjsp::class)->registrar($v, cicloTjspTeste($v), $fonte, respostaTjspTeste(1, [$registro])->raw, 'cpopg', false);
+    }
+    foreach (VigilanciaDescoberta::all() as $d) {
+        expect($d->evidencia['alerta_planejado']['titulo'])->toStartWith('Distribuição nova envolvendo');
+    }
+});
+
+it('linha de base e processo antigo encontrado depois não geram aviso de ação nova', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $fonte = new TjspEsajPrimeiroGrauFonte;
+    $e = cicloTjspTeste($v);
+    app(DescobertasTjsp::class)->registrar($v, $e, $fonte, respostaTjspTeste(1, [registroTjspTeste()])->raw, 'cpopg', true);
+    $antigo = registroTjspTeste('10015131220268260604');
+    $antigo['distribuicao'] = '01/01/2020';
+    app(DescobertasTjsp::class)->registrar($v, $e, $fonte, respostaTjspTeste(1, [$antigo])->raw, 'cpopg', false);
+    expect(VigilanciaDescoberta::where('execucao_id', $e->id)->pluck('evento')->all())->toBe(['linha_de_base', 'historico_descoberto'])
+        ->and(VigilanciaDescoberta::where('execucao_id', $e->id)->whereNotNull('alertada_em')->count())->toBe(0);
+});
+
+it('cancelamento durante chamada impede persistência e alertas', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->once()->andReturnUsing(function () use ($v) {
+        $v->update(['status' => 'cancelada']);
+
+        return respostaTjspTeste(1, [registroTjspTeste()]);
+    });
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
+    motorTjspTeste($provider, $indice)->executar($v);
+    expect(ProcessoDocumento::where('user_id', $v->user_id)->count())->toBe(0)
+        ->and($v->fresh()->ultima_varredura_em)->toBeNull();
+});
+
+it('trava evita duas varreduras simultâneas da mesma vigilância', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldNotReceive('consultar');
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldNotReceive('consultar');
+    $trava = Cache::lock('vigilancia-tjsp:'.$v->id, 900);
+    expect($trava->get())->toBeTrue();
+    try {
+        $r = motorTjspTeste($provider, $indice)->executar($v);
+        expect($r['chamadas'])->toBe(0)->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->count())->toBe(0);
+    } finally {
+        $trava->release();
+    }
+});
+
+it('vigilância pausada ou expirada não consulta nem cria execução', function (string $estado) {
+    $v = vigilanciaTjspTeste($this->user);
+    $v->update($estado === 'expirada' ? ['cobrado_ate' => now()->subDay()] : ['status' => 'pausada']);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldNotReceive('consultar');
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldNotReceive('consultar');
+    expect(motorTjspTeste($provider, $indice)->executar($v)['chamadas'])->toBe(0);
+})->with(['pausada', 'expirada']);

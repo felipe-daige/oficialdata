@@ -404,10 +404,75 @@ return new class extends Migration
             $table->index('nome_normalizado');
             $table->index('eproc_distribuicao_id');
         });
+
+        $this->prepararDescobertaTjsp();
+    }
+
+    /** Delta aditivo para instalações existentes; aplicado somente após inspeção pelo operador. */
+    public function prepararDescobertaTjsp(): void
+    {
+        foreach (['inicio_vigilancia_em', 'tjsp_ultima_tentativa_em', 'tjsp_ultima_valida_em', 'tjsp_ultima_completa_em'] as $coluna) {
+            if (! Schema::hasColumn('vigilancias_parte', $coluna)) {
+                Schema::table('vigilancias_parte', fn (Blueprint $table) => $table->timestamp($coluna)->nullable());
+            }
+        }
+
+        if (! Schema::hasTable('vigilancia_execucoes')) {
+            Schema::create('vigilancia_execucoes', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('vigilancia_id')->constrained('vigilancias_parte')->onDelete('cascade');
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->string('documento', 20);
+                $table->string('status', 32)->default('pendente');
+                $table->timestamp('iniciada_em');
+                $table->timestamp('finalizada_em')->nullable();
+                $table->jsonb('acervos');
+                $table->timestamps();
+                $table->index(['vigilancia_id', 'finalizada_em']);
+            });
+        }
+
+        // `processo_vinculos` liga dois processos (apensos), não processo × documento.
+        if (! Schema::hasTable('processo_documentos')) {
+            Schema::create('processo_documentos', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->foreignId('processo_id')->constrained('processos')->onDelete('cascade');
+                $table->string('documento', 20);
+                $table->string('identidade', 24)->default('pendente');
+                $table->string('papel', 80)->nullable();
+                $table->jsonb('evidencias');
+                $table->timestamp('primeira_deteccao_em');
+                $table->timestamp('ultima_deteccao_em');
+                $table->timestamps();
+                $table->unique(['processo_id', 'documento']);
+                $table->index(['user_id', 'documento']);
+            });
+        }
+
+        if (! Schema::hasTable('vigilancia_descobertas')) {
+            Schema::create('vigilancia_descobertas', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('execucao_id')->constrained('vigilancia_execucoes')->onDelete('cascade');
+                $table->foreignId('processo_documento_id')->constrained('processo_documentos')->onDelete('cascade');
+                $table->string('acervo', 40);
+                $table->unsignedTinyInteger('grau');
+                $table->boolean('linha_de_base');
+                $table->string('evento', 32);
+                $table->jsonb('evidencia');
+                $table->timestamp('detectada_em');
+                $table->timestamp('alertada_em')->nullable();
+                $table->timestamps();
+                $table->unique(['execucao_id', 'processo_documento_id', 'acervo'], 'descoberta_execucao_documento_acervo');
+            });
+        }
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('vigilancia_descobertas');
+        Schema::dropIfExists('processo_documentos');
+        Schema::dropIfExists('vigilancia_execucoes');
         Schema::dropIfExists('eproc_distribuicao_partes');
         Schema::dropIfExists('eproc_distribuicoes');
         Schema::dropIfExists('djen_comunicacoes');

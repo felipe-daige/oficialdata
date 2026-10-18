@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [ ] 2026-10-17 — [TJSP: descoberta e vigilância](provedores/tjsp/README.md#implementação-da-descoberta--17102026): lote1 em andamento, cursores/execuções/vínculos testados e medição gratuita Colégio/USP81 estável; gates desligados, delta só em teste; teto2º, índice/eproc, UI e piloto dos lotes2/3 pendentes, sem gasto ou envio.
+
 - [x] 2026-10-17 — Matrícula: acesso à lista com faixa destacada, ícone, título/apoio e ação Ver lista/Ocultar; respiro e temas validados no Chromium desktop/celular. [Registro](produtos/consulta-cnpj/README.md#matrículas-em-cartões-e-entrada-nova-em-destaque-17102026).
 
 - [x] 2026-10-17 — Matrícula: formulário compacto visível ao iniciar, sugestões recolhidas e seta de traço; Chromium desktop/celular claro/escuro verifica altura estável ao digitar e expansão por teclado. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).

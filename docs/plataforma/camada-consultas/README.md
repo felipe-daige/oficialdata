@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -13,6 +13,13 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 > **Fontes próprias e revenda:** contratos específicos agora ficam nos [diretórios das origens](../../provedores/origens.md); cada órgão reúne seus serviços, catálogo e smokes. Este documento mantém regras compartilhadas do projeto.
 
 # Camada de consultas — o motor
+
+- [x] 17/10/2026 — Provider e-SAJ permite acervo explícito/relação sem fichas; a mescla TJSP
+  preserva desfecho/paginação independentes. Enumeração gratuita tem checkpoints e comparação
+  de duas passagens, sem solver/proxy tarifado. Estado, provas e limites ficam na
+  [ficha TJSP](../../provedores/tjsp/README.md#implementação-da-descoberta--17102026);
+  implementação não homologa cobertura nem ativa o motor de vigilância.
+
 
 > **Hub do motor.** Tudo que uma consulta atravessa entre o clique e o resultado persistido vive
 > aqui: seleção de fontes, provider, classificação de código, cobrança, estorno, retry, breaker e

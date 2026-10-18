@@ -85,7 +85,8 @@ class Processo extends Model
         // Processo achado SÓ PELO NOME na lista de distribuição do eproc do TJSP: confere na ficha
         // (documento mascarado) antes de alguém confiar nele — homônimo sai do acervo.
         static::created(function (Processo $processo) {
-            if ((((array) $processo->extras)['correspondencia'] ?? null) === 'nome') {
+            if ((((array) $processo->extras)['correspondencia'] ?? null) === 'nome'
+                && ! isset(((array) $processo->extras)['descoberta_execucao_id'])) {
                 \App\Jobs\ConferirProcessoDistribuicaoJob::dispatch($processo->id)->afterCommit();
             }
         });

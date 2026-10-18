@@ -59,7 +59,7 @@ militar sem TJM próprio deve ser investigada no TJ competente; não inferir aus
 | RO — Rondônia | [TJRO](../tjro/README.md) | [TRF1](../trf1/README.md) | [TRT14](../trt14/README.md) | [TRE-RO](../tre-ro/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | RR — Roraima | [TJRR](../tjrr/README.md) | [TRF1](../trf1/README.md) | [TRT11](../trt11/README.md) | [TRE-RR](../tre-rr/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | SC — Santa Catarina | [TJSC](../tjsc/README.md) | [TRF4](../trf4/README.md) | [TRT12](../trt12/README.md) | [TRE-SC](../tre-sc/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
-| SP — São Paulo | [TJSP](../tjsp/README.md) | [TRF3](../trf3/README.md) | [TRT2](../trt2/README.md), [TRT15](../trt15/README.md) | [TRE-SP](../tre-sp/README.md) | [TJMSP](../tjmsp/README.md) | Escolher após fechar ou registrar limites da frente atual |
+| SP — São Paulo | [TJSP](../tjsp/README.md) | [TRF3](../trf3/README.md) | [TRT2](../trt2/README.md), [TRT15](../trt15/README.md) | [TRE-SP](../tre-sp/README.md) | [TJMSP](../tjmsp/README.md) | Descoberta/vigilância TJSP em execução sequencial: lote1 sob gates desligados, Colégio/USP81 medido; teto2º, índice/eproc e piloto dos lotes2/3 pendentes. MT/GO mantêm suas pendências |
 | SE — Sergipe | [TJSE](../tjse/README.md) | [TRF5](../trf5/README.md) | [TRT20](../trt20/README.md) | [TRE-SE](../tre-se/README.md) | Ver TJ | Escolher após fechar ou registrar limites da frente atual |
 | TO — Tocantins | [TJTO](../tjto/README.md) | [TRF1](../trf1/README.md) | [TRT10](../trt10/README.md) | [TRE-TO](../tre-to/README.md) | Ver TJ | Certidões TJTO; SEEU/SICAP pendentes |
 

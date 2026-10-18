@@ -135,6 +135,8 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             // Crua: quem conhece a grafia de cada portal é o provider (`App\Support\Oab`).
             'oab' => $this->aceitaBuscaPorOab() ? trim((string) ($alvo['oab'] ?? '')) : '',
             'pagina' => (int) ($alvo['pagina'] ?? 1),
+            'acervo' => (string) ($alvo['acervo'] ?? ''),
+            'somente_relacao' => ! empty($alvo['somente_relacao']) ? true : '',
             // Chave de acesso do eproc, quando o cliente forneceu. Ver `EsajProvider::porChaveNoEproc`.
             'eproc_chave' => (string) ($alvo['eproc_chave'] ?? ''),
             // Sistema para onde o processo migrou (`eproc`), quando o e-SAJ declarou a migração.
@@ -446,12 +448,20 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             ]);
         }
 
-        if ($status !== 'sucesso') {
+        if ($status !== 'sucesso' && ! ($raw['data'][0]['parcial'] ?? false)) {
             // retry/fatal/erro_participante ficam na trilha `_fontes_erro` do job.
             return [];
         }
 
         $data = $raw['data'][0] ?? [];
+
+        if (($data['parcial'] ?? false) && ($data['processos'] ?? []) === []) {
+            return $this->bloco([
+                'status' => 'INDETERMINADO', 'nada_consta' => false, 'registros' => [],
+                'acervos' => $data['acervos'] ?? [], 'relacao_parcial' => true,
+                'mensagem' => 'Consulta parcial: pelo menos um acervo não pôde ser verificado. Não afirma ausência de processos.',
+            ]);
+        }
 
         // 🔴 O portal está cego para este documento (ver `EsajProvider::cegoParaZeroAEsquerda`):
         // sem veredito, nunca "nada consta". Dizer Negativa aqui seria afirmar ausência de processo
@@ -501,7 +511,10 @@ abstract class EsajProcessosFonteBase implements Fonte, FonteAutoDescrita, Fonte
             // NÃO é `tem_mais_paginas`: acima do teto não existe continuação para comprar, e é
             // justamente o que `FonteTetoDeRelacao` desliga no `ExpansaoPaginasService`.
             'relacao_limitada' => $limitada,
-            'mensagem' => $this->mensagem($total, count($registros), $truncadas, $limitada),
+            'relacao_parcial' => (bool) ($data['parcial'] ?? false),
+            'acervos' => $data['acervos'] ?? [],
+            'mensagem' => $this->mensagem($total, count($registros), $truncadas, $limitada)
+                .(($data['parcial'] ?? false) ? ' Consulta parcial: os acervos têm paginação e desfechos próprios; esta página não conclui todos eles.' : ''),
             'consultado_em' => now()->toIso8601String(),
         ]);
     }

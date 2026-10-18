@@ -172,6 +172,15 @@ class ProcessoParser
             || str_contains($html, 'id="contadorDeProcessos"');
     }
 
+    public function paginaDaRelacao(string $html): ?int
+    {
+        if (preg_match('/class="[^"]*\bpaginaAtual\b[^"]*"[^>]*>\s*(\d+)/u', $html, $m)) {
+            return (int) $m[1];
+        }
+
+        return null;
+    }
+
     public function itensDaRelacao(string $html): array
     {
         // Uma âncora por processo. O href carrega o endereço da ficha, e é o único lugar da

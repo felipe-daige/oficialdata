@@ -495,6 +495,10 @@ class VigilanciaPartes
                     // base do que já existe — sem ela, tudo pareceria processo novo.
                     'proxima_varredura_em' => now(),
                     'pausada_motivo' => null,
+                    ...(config('monitoramento_processos.vigilancia_parte.tjsp.habilitado', false) && $tribunal === '8.26'
+                        && \Illuminate\Support\Facades\Schema::hasColumn('vigilancias_parte', 'inicio_vigilancia_em')
+                        ? ['inicio_vigilancia_em' => now(), 'tjsp_ultima_tentativa_em' => null,
+                            'tjsp_ultima_valida_em' => null, 'tjsp_ultima_completa_em' => null] : []),
                 ],
             );
 
@@ -628,6 +632,10 @@ class VigilanciaPartes
      */
     private function varrerUma(VigilanciaParte $vigilancia): array
     {
+        if ($vigilancia->tribunal === '8.26' && config('monitoramento_processos.vigilancia_parte.tjsp.habilitado', false)) {
+            return app(VigilanciaTjsp::class)->executar($vigilancia);
+        }
+
         $resultado = ['chamadas' => 0, 'processos' => 0, 'novos' => 0, 'alertas' => 0];
 
         $fonte = $this->fonteDe($vigilancia->tribunal, $vigilancia->grau, $vigilancia->documento());

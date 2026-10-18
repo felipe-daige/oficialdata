@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-17
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -12,6 +12,56 @@ tags: [judicial, tribunal, tjsp]
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **SP**.
+
+## Implementação da descoberta — 17/10/2026
+
+**Lote 1 em andamento; lotes 2 e 3 ainda não homologados.** O motor novo está protegido por
+`VIGILANCIA_TJSP_MOTOR=false`; envio externo tem gate independente
+`VIGILANCIA_TJSP_ALERTAS=false`. Nenhum gate foi ativado nesta etapa. A vigilância vigente
+ainda usa o caminho anterior enquanto estes gates estiverem desligados.
+
+- [x] Consulta explícita de `cpopg`, `cposg` e `cposgcr`, relação separada das fichas;
+  mapa de desfecho/paginação por acervo na mescla legada, inclusive falha de uma das portas.
+- [x] `EnumerarRelacaoTjsp` e `tjsp:enumerar-relacao`: orçamento de 1–10 páginas por invocação,
+  checkpoints atômicos, trava do portal/executante, duas passagens, comparação de ordem/totais,
+  registros repetidos, teto1000 exclusivo de cpopg e tratamento de documento não indexado.
+  Recusa solver/proxy tarifado. Relação conferida não significa cobertura integral.
+- [x] Motor `VigilanciaTjsp` com retomada durável por acervo e orçamento da vigilância;
+  índice local consultado mesmo com falha/vazio das portas e-SAJ. Datas de tentativa,
+  conclusão válida e conclusão de todos os acervos distintas; acesso documental eproc não
+  homologado continua explícito e impede conclusão integral.
+- [x] `processo_documentos` distingue a identidade de cada documento da pasta da capa;
+  `vigilancia_execucoes`/`vigilancia_descobertas` delimitam a execução, parte, fonte e grau.
+  `processo_vinculos` foi conferida: liga processo a processo (apenso), não comporta este vínculo.
+  Linha de base, histórico, recurso e migração têm eventos distintos. “Contra” exige documento
+  integral associado a papel passivo; recorrente/recorrido não provam réu na ação original.
+- [ ] Encerrar medições de alto volume das Câmaras/Colégio, revalidar cpopg/teto/filtros,
+  controle PF e zero inicial; nenhuma configuração de teto novo foi inferida.
+- [ ] Instalar delta em produção e ativar motor após auditoria; UI/indicadores, concorrência
+  real entre workers, complemento nominal completo e conferência assíncrona ainda pendentes.
+- [ ] Lote 2: eproc CNJ/documento por instância, continuação do índice e calendário dia×grau.
+- [ ] Lote 3: comparação manual completa e piloto isolado com baseline + dois ciclos reais,
+  incluindo distribuição nova observada e latência até aviso interceptado.
+
+Medição real já obtida: Colégio/USP, 81 registros em quatro páginas, duas passagens idênticas;
+pedir página5 publica novamente página4. O enumerador aceita esse clamp apenas quando a página
+publicada, todos os registros e os totais coincidem com a última página conhecida. Câmaras/INSS
+declaram495 e já apresentam repetição entre páginas: a travessia continua com ressalva explícita.
+Teto de 2º grau continua **não medido**. Segunda medição concluída: Câmaras/USP200 estável em
+duas passagens; Câmaras/INSS495 parcial (494/495 registros distintos nas passagens). Banco do
+Brasil iniciado em zero respondeu com401/17 páginas na primeira leitura, contrariando tratar a
+cegueira histórica como permanente; PF de controle também positivo. `cpopg` recusou temporariamente
+a leitura INSS, sem negativa. Provas e custos no [ledger](smokes.md).
+
+**Contrato e comandos:** [fontes](fontes.md#descoberta-com-cursores-por-acervo--17102026).
+`tjsp:estrutura-vigilancia` mostra o delta aditivo da migration existente; sem `--aplicar` não
+executa DDL. Prévia no banco `oficialdata` conferida: três tabelas novas e quatro timestamps
+nullable, sem reescrita de colunas ou remoção de dados. Delta instalado apenas em
+`oficialdata_test`; produção permanece sem esse delta. [Schema](../../plataforma/schema.md).
+
+Log 17/10/2026 — Lote1 iniciou implementação de enumeração/execução/vínculos, testes isolados e
+medições gratuitas de controles institucionais; homologação integral e ativação permanecem abertas,
+sem mensagem ao contato, emissão, contratação dos seis alvos ou gasto de solver/proxy.
 
 ## Onde retomar
 

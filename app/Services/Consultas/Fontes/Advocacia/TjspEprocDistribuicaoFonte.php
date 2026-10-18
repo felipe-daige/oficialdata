@@ -114,7 +114,7 @@ class TjspEprocDistribuicaoFonte extends EsajProcessosFonteBase implements Fonte
 
     protected function chavesExtras(): array
     {
-        return array_merge(parent::chavesExtras(), ['correspondencia']);
+        return array_merge(parent::chavesExtras(), ['correspondencia', 'descoberta_execucao_id']);
     }
 
     /** O aviso que vai junto: achado pelo nome, só processos novos. */
