@@ -998,3 +998,15 @@ protocolo e cartório; item `S26100551966D`, `status_origem=Em Aberto`, sem anex
 Nenhum pedido novo, e-mail, captcha ou ato pago nesta verificação: custo incremental R$0.
 Homologação e medição final até PDF continuam pendentes; número do protocolo não foi inferido
 pela data aparente contida nele.
+
+## 2026-10-18 — trilha administrativa do pedido989 sem conclusão prematura
+
+Usuário apontou concluído na trilha durante processamento. Conferida por leitura a causa:
+`consulta_lotes.status=concluido` significa encerramento da etapa de protocolo, não PDF entregue.
+Trilha passa a combinar estado por pedido/alvo/fonte (chaves comercial/direta) com o bloco legado:
+exibe Aguardando emissão, inclui filtro/desfecho e só volta ao resultado final após entrega.
+Pedido989 confirmou cabeçalho Aguardando emissão e1 fonte `em_emissao`, sem modificar o lote,
+débito ou agenda. Tempo curto identificado como envio. Nenhuma emissão ou chamada paga: R$0.
+59 testes/263 asserções da trilha aprovados em execução sequencial, Pint e4 cenas Chromium
+desktop/celular claro/escuro. Primeira rodada teve interferência entre execuções no banco de
+testes; repetição isolada passou integralmente. Render do pedido989 anonimizado e rede bloqueada.

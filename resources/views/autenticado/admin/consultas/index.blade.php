@@ -10,6 +10,7 @@
             'nao_encontrado', 'indeterminado', 'sem_emissao' => ['#1d4ed8', '#eff6ff'],
             // A chamada deu certo, mas nem todas as partes (TRFs) emitiram — ver `partes` na linha.
             'parcial' => ['#b45309', '#fffbeb'],
+            'em_emissao' => ['var(--ui-tint-amber-text)', 'var(--ui-tint-amber-bg)'],
             'erro_participante' => ['#b45309', '#fffbeb'],
             'retry' => ['#b45309', '#fffbeb'],
             'fatal' => ['#dc2626', '#fef2f2'],
@@ -17,6 +18,7 @@
         };
     };
     $_rotulo = [
+        'em_emissao' => 'Aguardando emissão',
         'sucesso' => 'sucesso',
         'nao_encontrado' => 'nada consta',
         'indeterminado' => 'indeterminado',
@@ -233,7 +235,7 @@
                                         class="flex items-center gap-1 font-mono text-sm text-gray-900 hover:underline">
                                     <span style="width:.7rem;display:inline-block;color:#9ca3af">{{ $_expandir ? '▾' : '▸' }}</span>#{{ $lote->id }}
                                 </button>
-                                <div class="text-sm text-gray-500 trilha-status">{{ $lote->status }}</div>
+                                <div class="text-sm text-gray-500 trilha-status">{{ $lote->status_label }}</div>
                                 <div class="text-sm text-gray-500" title="Tela de onde o pedido saiu">via {{ $lote->tela }}</div>
                             </td>
                             {{-- Celular: QUEM consultou vem numa frase só, logo abaixo do número e
@@ -337,7 +339,7 @@
                             <td class="px-3 py-2 align-top text-sm text-gray-500 whitespace-nowrap trilha-cel--data" data-label="Última fonte">
                                 {{ optional($lote->ultima)->format('d/m/Y H:i') ?: '—' }}
                                 @if($lote->duracao_ms !== null)
-                                    <div title="Do pedido ao fechamento do lote. Em fonte de duas etapas o lote fecha no protocolo; a entrega do documento está em Tempo por fonte.">levou {{ \App\Support\Duracao::humana($lote->duracao_ms) }}</div>
+                                    <div title="Do pedido ao fechamento do lote. Em fonte de duas etapas o lote fecha no protocolo; a entrega do documento está em Tempo por fonte.">{{ $lote->status_label === 'Aguardando emissão' ? 'envio levou' : 'levou' }} {{ \App\Support\Duracao::humana($lote->duracao_ms) }}</div>
                                 @endif
                             </td>
                         </tr>

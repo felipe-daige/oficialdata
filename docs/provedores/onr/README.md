@@ -8,6 +8,10 @@ tags: [provedor, origem, onr]
 
 ## Inteiro teor: conferência a cada 30 segundos — 18/10/2026
 
+- [x] Trilha do admin corrigida em18/10: pedido989 aparece **Aguardando emissão** no cabeçalho
+  e na fonte enquanto o pedido está aberto; lote concluído no protocolo não significa PDF pronto.
+  [Contrato da trilha](../../produtos/admin/README.md#trilha-de-consultas-por-usuário).
+
 - [x] Primeiro pedido real feito pelo Felipe: lote API989, pedido107, matrícula28651/Lages1º RI.
   Aceito em18/10 às02:48:00 BRT; protocolo confirmado às02:48:09, emolumento medido R$34,37.
   Às04:51:26 BRT, leitura gratuita do ONR: `P26100527194D`, item `S26100551966D`, Em Aberto,

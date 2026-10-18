@@ -39,7 +39,7 @@ class TrilhaConsultasService
     public const ESCOPO_PESSOA = 'pessoa';
 
     /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
-    private const ORDEM_DESFECHO = ['sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'sem_emissao', 'erro_participante', 'retry', 'fatal'];
+    private const ORDEM_DESFECHO = ['em_emissao', 'sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'sem_emissao', 'erro_participante', 'retry', 'fatal'];
 
     /** Resultado de parte (região/tribunal) que NÃO entregou — ver `parcial` em `montarBase()`. */
     private const PARTES_SEM_ENTREGA = ['nao_emitida', 'ilegivel'];
@@ -74,6 +74,8 @@ class TrilhaConsultasService
                 l.id,
                 l.user_id,
                 l.status,
+                EXISTS (SELECT 1 FROM certidao_pedidos cp WHERE cp.consulta_lote_id = l.id
+                    AND cp.estado IN ('solicitada', 'processando', 'disponivel', 'cert_protocolando')) AS aguardando_emissao,
                 l.origem,
                 l.resultado_resumo->>'modo' AS resumo_modo,
                 l.resultado_resumo->>'tier' AS resumo_tier,
@@ -331,6 +333,8 @@ class TrilhaConsultasService
             'user_nome' => $r->user_nome,
             'user_email' => $r->user_email,
             'status' => $r->status,
+            'status_label' => ((bool) $r->aguardando_emissao || ($desfechos['em_emissao'] ?? 0) > 0)
+                ? 'Aguardando emissão' : $r->status,
             'origem' => $r->origem,
             'tela' => $this->telaDe($r),
             'alvos' => $alvos,
@@ -849,6 +853,15 @@ class TrilhaConsultasService
         $filtro = implode(' AND ', $where);
         $catalogo = $this->catalogoSql();
 
+        // O pedido persiste a chave comercial; a linha pode usar a chave do caminho direto.
+        $fonteComercial = 'CASE f.chave';
+        foreach (\App\Services\Consultas\CaminhoDiretoResolver::CAMINHOS_DIRETOS as $vendida => $direta) {
+            if (preg_match('/^[a-z0-9_]+$/D', $vendida) && preg_match('/^[a-z0-9_]+$/D', $direta)) {
+                $fonteComercial .= " WHEN '{$direta}' THEN '{$vendida}'";
+            }
+        }
+        $fonteComercial .= ' ELSE f.chave END';
+
         // A fonte aparece em até três lugares e nenhum deles é completo sozinho:
         // `consultas_realizadas` só lista quem chegou ao fim, `_fontes_erro` só quem falhou, e
         // `_fontes_meta` só existe a partir de 2026-08-30. A UNION dos três é a lista honesta.
@@ -885,6 +898,14 @@ class TrilhaConsultasService
                 ) t(chave)
                 WHERE chave IS NOT NULL AND chave <> ''
             ) f
+            LEFT JOIN LATERAL (
+                SELECT cp.id, cp.estado FROM certidao_pedidos cp
+                WHERE cp.consulta_lote_id = l.id
+                  AND cp.tipo IN (f.chave, {$fonteComercial})
+                  AND ((r.participante_id IS NOT NULL AND cp.participante_id = r.participante_id)
+                    OR (r.cliente_id IS NOT NULL AND cp.cliente_id = r.cliente_id))
+                ORDER BY cp.id DESC LIMIT 1
+            ) pedido ON true
             CROSS JOIN LATERAL (
                 SELECT
                     r.resultado_dados->'_fontes_meta'->f.chave AS meta,
@@ -903,6 +924,10 @@ class TrilhaConsultasService
                     -- CHAMADA, e a trilha lia como se falasse da certidão. Fonte com partes
                     -- (`regioes` no bloco) em que alguma não entregou vira desfecho `parcial`.
                     CASE
+                        -- O lote fecha no protocolo; sucesso só depois da entrega do documento.
+                        WHEN pedido.estado IN ('solicitada', 'processando', 'disponivel', 'cert_protocolando')
+                          OR (pedido.id IS NULL AND upper(r.resultado_dados->f.chave->>'status_consulta') = 'EM_EMISSAO')
+                        THEN 'em_emissao'
                         -- 🔴 A origem respondeu e não havia o que emitir (CPF sem empregador na
                         -- CAIXA, certidão do TJRJ pedida há menos de 30 dias, matrícula já pedida
                         -- no ONR). O `fatal` gravado existe só para estornar; mostrá-lo como

@@ -142,6 +142,57 @@ it('nega a tela a quem não é operador', function () {
     $this->actingAs(User::factory()->create())->get('/app/admin/consultas')->assertForbidden();
 });
 
+it('lote fechado no protocolo aguarda emissão na trilha, no desfecho e no filtro', function (string $chave, string $estado) {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'concluido']);
+    (new PersistenciaCnpj)->gravar($this->loteId, 'participante', $this->participanteId, new ResultadoFonte(
+        chave: $chave, dados: [$chave => ['status_consulta' => 'EM_EMISSAO']],
+        status: 'sucesso', custoCreditos: 34.37, billable: true, codigo: 200,
+    ));
+    $pedido = \App\Models\CertidaoPedido::create([
+        'user_id' => $this->clienteUserId, 'participante_id' => $this->participanteId,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '19131243000197',
+        'consulta_lote_id' => $this->loteId, 'tipo' => 'registradores_certidao',
+        'slug_obter' => 'ri/certidao/conferir', 'estado' => $estado, 'solicitado_em' => now(),
+    ]);
+    $service = app(TrilhaConsultasService::class);
+    $filtro = ['lote' => $this->loteId, 'fonte' => $chave];
+    $cabecalho = $service->lotes($filtro)->items()[0];
+    expect($cabecalho->status)->toBe('concluido')
+        ->and($cabecalho->status_label)->toBe('Aguardando emissão')
+        ->and($cabecalho->desfechos)->toBe(['em_emissao' => 1])
+        ->and($service->linhasDosLotes($filtro)->sole()->status)->toBe('em_emissao')
+        ->and($service->lotes($filtro + ['status' => 'em_emissao'])->total())->toBe(1)
+        ->and($service->lotes($filtro + ['status' => 'sucesso'])->total())->toBe(0);
+    // Uma fonte síncrona no mesmo lote não apaga o pedido de documento ainda pendente.
+    expect($service->lotes(['lote' => $this->loteId, 'fonte' => 'cnd_federal'])->items()[0]->status_label)
+        ->toBe('Aguardando emissão');
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte='.$chave)->assertOk();
+    $html->assertSee('trilha-status">Aguardando emissão</div>', false);
+
+    $pedido->update(['estado' => \App\Models\CertidaoPedido::BAIXADA, 'arquivo_path' => 'teste.pdf']);
+    expect($service->lotes($filtro)->items()[0]->status_label)->toBe('concluido')
+        ->and($service->linhasDosLotes($filtro)->sole()->status)->toBe('sucesso')
+        ->and($service->lotes($filtro + ['status' => 'em_emissao'])->total())->toBe(0);
+})->with([
+    'própria protocolada' => ['registradores_certidao_direta', 'solicitada'],
+    'própria em emissão' => ['registradores_certidao_direta', 'processando'],
+    'PDF em persistência' => ['registradores_certidao_direta', 'disponivel'],
+    'intenção em envio' => ['registradores_certidao_direta', 'cert_protocolando'],
+    'chave comercial' => ['registradores_certidao', 'processando'],
+]);
+
+it('bloco legado em emissão não vira sucesso quando não há pedido persistido', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'concluido']);
+    (new PersistenciaCnpj)->gravar($this->loteId, 'participante', $this->participanteId, new ResultadoFonte(
+        chave: 'registradores_certidao', dados: ['registradores_certidao' => ['status_consulta' => 'EM_EMISSAO']],
+        status: 'sucesso', custoCreditos: 34.37, billable: true, codigo: 200,
+    ));
+    $service = app(TrilhaConsultasService::class);
+    $filtro = ['lote' => $this->loteId, 'fonte' => 'registradores_certidao'];
+    expect($service->lotes($filtro)->items()[0]->status_label)->toBe('Aguardando emissão')
+        ->and($service->linhasDosLotes($filtro)->sole()->status)->toBe('em_emissao');
+});
+
 it('expande a fonte que só existe em _fontes_erro', function () {
     $linhas = app(TrilhaConsultasService::class)->linhasDosLotes([]);
 

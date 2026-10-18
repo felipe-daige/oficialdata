@@ -169,6 +169,18 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 
 ### Trilha de consultas por usuário
 
+- [x] 18/10/2026 — Pedido de documento ainda aberto aparece como **Aguardando emissão** no
+  cabeçalho, fonte, contagem e filtro da trilha. Lote fecha no protocolo; isso não prova entrega.
+  Estado do pedido é lido por lote/alvo/fonte, incluindo chave comercial/direta, sem alterar
+  o status persistido do lote, débito ou acompanhamento. Após PDF arquivado, desfecho volta ao
+  resultado final; bloco legado `EM_EMISSAO` sem pedido também fica pendente. Duração curta
+  do lote é rotulada como tempo de envio. Conferido no pedido real989 por leitura.
+
+Log18/10/2026 — Corrigida a conclusão prematura na trilha administrativa; testes de filtro,
+transição e regressão, com revisão desktop/celular claro/escuro, sem emissão ou chamada paga.
+Validação:59 testes/263 asserções em banco exclusivo, Pint e4 cenas Chromium em1440/390 px,
+claro/escuro com alternância real e expansão das fontes; sem overflow ou erroJS.
+
 - [x] 2026-10-15 — Origem explícita `suporte` aparece como “Suporte”, compartilhada com o histórico do cliente. Pedido #971 reconciliado de origem vazia para suporte pela evidência da execução assistida; pedidos de API preservam `api`, sem alterar preço ou documento.
 
 Log: 15/10/2026 — Identificação do pedido assistido corrigida. Motor sincroniza a entrega com o bloco direto do mesmo protocolo, eliminando o “Em emissão” residual do lote #971. Testes de origem/entrega e Pint aprovados; oito cenários Chromium em 1440/390 px, claro/escuro, sem overflow, com HTML real e rede externa bloqueada. Capturas locais em `/tmp/suporte-visual/`.
