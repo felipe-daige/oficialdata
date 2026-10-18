@@ -438,7 +438,7 @@
         var iniciarMonitoramento = ligarConfirmacaoMonitoramento(page);
         var pararMonitoramento = ligarPararMonitoramento();
         var vincularParte = ligarVincularParte();
-        ligarChaveEproc();
+        ligarChaveEproc(page);
 
         page.addEventListener('click', function (e) {
             var copiar = e.target.closest('[data-copiar-cnj]');
@@ -782,7 +782,7 @@
         };
     }
 
-    function ligarChaveEproc() {
+    function ligarChaveEproc(page) {
         var modal = document.getElementById('modal-chave-eproc');
         if (!modal) return;
 
@@ -805,7 +805,7 @@
                 : 'background-color:#fffbeb;border:1px solid #fde68a;color:#92400e';
         }
 
-        document.addEventListener('click', function (e) {
+        page.addEventListener('click', function (e) {
             var botao = e.target.closest('[data-chave-eproc]');
             if (botao) {
                 alvo = botao.dataset.chaveEproc;
@@ -3101,6 +3101,10 @@
                 });
         });
     }
+
+    // Snapshots atualizados não conservam os scripts removidos pelo SPA. O evento também
+    // religa o módulo nesses retornos; a guarda no nó impede duplicar listeners/polling.
+    document.addEventListener('spa:navegou', window.initProcessosPage);
 
     // Primeira carga (hit direto na URL E primeira navegação SPA da sessão): o mapa
     // `_spaScriptInitializers` do spa.js só reexecuta o init quando o arquivo JÁ está em

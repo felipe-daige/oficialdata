@@ -5,6 +5,18 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Retorno pelo SPA — 18/10/2026
+
+- [x] Busca automática e módulo de processos reinicializam em `spa:navegou`, inclusive quando o histórico restaura conteúdo atualizado sem scripts. Guardas nos nós preservam um único conjunto de eventos e polling por visita.
+- [x] Listener da chave eproc restrito à página ativa: visitas anteriores não abrem o modal novamente nem modificam campos de fichas desmontadas.
+- [x] Chromium em 1440/390 px e claro/escuro: entrada, reentrada, Back/Forward, snapshot atualizado, busca, fechamento de modal, parada/retomada do progresso e reentrada na ficha. HTML Blade e bundle reais, dados sintéticos em transação revertida no banco de testes e rede interceptada; nenhuma consulta paga ou sessão autenticada de produção usada.
+
+Regressão: `node tests/Frontend/processos-spa.test.mjs`, com `PROCESSOS_FIXTURE` apontando para o JSON gerado por `tests/Frontend/fixtures/processos-redesign.php` no banco isolado `oficialdata_test`. Evidências em `assets-privados/processos-spa-20261018/`. Contraprova sem os novos listeners, apenas no transporte simulado, reproduz a busca inoperante após Back. As quatro suítes Node de busca, documento, confirmação e progresso também passam.
+
+Log 18/10/2026 — Corrigidas reinicialização no histórico SPA e acumulação de listeners eproc, com validação funcional e visual nos dois temas e tamanhos de tela.
+
+Regressão ampliada aprovada: `processos-redesign.test.mjs` em 1440/390 px claro/escuro (16 grupos de verificações), incluindo orçamento com cota e resposta antiga, confirmação bloqueada em erro, seleção/foco, término do polling, sessão expirada, resultados vazios e linha de base CNJ. Relatório em `assets-privados/processos-spa-20261018/regressao/validacao.json`.
+
 ## Descoberta TJSP com execução delimitada — 17/10/2026
 
 - [x] Novo motor preparado sob gates desligados: checkpoints por acervo, vínculo por documento

@@ -190,5 +190,6 @@
 
     window.BuscaProcessos = { reconhecer: reconhecer, formatar: formatar };
     window.iniciarBuscaProcessos = iniciarBuscaProcessos;
+    document.addEventListener('spa:navegou', iniciarBuscaProcessos);
     iniciarBuscaProcessos();
 })();

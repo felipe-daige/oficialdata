@@ -25,6 +25,8 @@ Log: 18/10/2026 — Corrigido o ciclo de vida da espera documental no SPA. Teste
 
 ## Estado atual / Arquitetura
 
+- 18/10/2026 — Processos e busca automática passaram a ouvir `spa:navegou`, religando snapshots atualizados sem scripts; listener eproc fica na página ativa. [Contrato e validação](../produtos/monitoramento-processos/README.md#retorno-pelo-spa--18102026), regressão `tests/Frontend/processos-spa.test.mjs`. Núcleo do SPA preservado nesta correção.
+
 - `resources/js/spa.js` intercepta links com `data-link`, usa `history.pushState()` e trata `popstate`.
 - Navegações normais substituem todo o `#app`; paginações dentro de `[data-spa-list]` substituem apenas a lista.
 - Cada entrada desta aba mantém um snapshot do HTML e do scroll em cache de memória limitado a 24 páginas. `popstate` restaura esse snapshot imediatamente; se ele não existir, o SPA busca a rota novamente.

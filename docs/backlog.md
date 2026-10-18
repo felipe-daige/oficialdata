@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Processos: busca/progresso restaurados pelo histórico SPA e listener eproc sem acumulação; Chromium desktop/celular claro/escuro. [Registro](produtos/monitoramento-processos/README.md#retorno-pelo-spa--18102026).
+
 - [x] 2026-10-18 — Espera documental: contraste no dark mode e retorno pelo SPA corrigidos; entrega invalida cache antigo. Validados 18 cenários Chromium, desktop/celular e dois temas. [Registro](produtos/consulta-cnpj/README.md#correção-do-tema-escuro-e-retorno-pelo-spa--18102026).
 
 - [x] 2026-10-18 — Espera com foco implementada para todas as fontes assíncronas; 4h úteis confirmadas no inteiro teor e fila paga protegida fora do expediente. Calendários locais por serventia seguem pendentes. [Regras e validação](produtos/consulta-cnpj/README.md#fila-fora-do-expediente-e-limites-da-validação).

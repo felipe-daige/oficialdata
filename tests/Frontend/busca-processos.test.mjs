@@ -27,7 +27,7 @@ function tela(oabLiberado = '1') {
     elementos.get('modal-buscar-processos').dataset.oabLiberado = oabLiberado;
     const contexto = {
         window: { modalPainel() {}, navigateTo(u) { navegacoes.push(u); } },
-        document: { getElementById: (id) => elementos.get(id) || null, querySelector: () => null },
+        document: { getElementById: (id) => elementos.get(id) || null, querySelector: () => null, addEventListener() {} },
         Event: class { constructor(type) { this.type = type; } },
         fetch: async () => ({ ok: true, json: async () => ({ ok: true, id: 5 }) }),
         setTimeout: (fn) => fn(),
