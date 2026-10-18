@@ -44,7 +44,10 @@ class TrilhaConsultasService
     /** Resultado de parte (região/tribunal) que NÃO entregou — ver `parcial` em `montarBase()`. */
     private const PARTES_SEM_ENTREGA = ['nao_emitida', 'ilegivel'];
 
-    public function __construct(private FonteRegistry $registry) {}
+    public function __construct(
+        private FonteRegistry $registry,
+        private AuditoriaReceitaService $auditoria = new AuditoriaReceitaService,
+    ) {}
 
     /**
      * Uma linha por LOTE — o que a tela pagina. As fontes ficam dentro, em `linhasDosLotes()`.
@@ -101,6 +104,7 @@ class TrilhaConsultasService
         $custos = $this->custoDoProvedor($loteIds);
         $estornos = $this->estornosPorLote($loteIds);
         $bonus = $this->bonusPorLote($loteIds);
+        $internos = array_flip($this->lotesInternos($loteIds));
 
         $itens = collect($registros)->map(fn ($r) => $this->montarCabecalho(
             $r,
@@ -108,6 +112,7 @@ class TrilhaConsultasService
             $custos[(int) $r->id] ?? null,
             (float) ($estornos[(int) $r->id] ?? 0),
             $bonus[(int) $r->id] ?? null,
+            isset($internos[(int) $r->id]),
         ));
 
         return new LengthAwarePaginator($this->comExecutores($itens), $total, $porPagina, $pagina, [
@@ -299,8 +304,9 @@ class TrilhaConsultasService
      * @param  float  $estornado  o que voltou para o cliente (`credit_transactions`)
      * @param  float|null  $bonus  quanto do cobrado líquido saiu de saldo promocional; `null` =
      *                             débito sem rateio no ledger (receita não medida)
+     * @param  bool  $interna  lote de conta nossa (`lotesInternos()`): sem margem, fica fora do dinheiro
      */
-    private function montarCabecalho(object $r, array $desfechos, ?array $custos, float $estornado, ?float $bonus): object
+    private function montarCabecalho(object $r, array $desfechos, ?array $custos, float $estornado, ?float $bonus, bool $interna = false): object
     {
         $alvos = (int) $r->alvos;
 
@@ -350,7 +356,8 @@ class TrilhaConsultasService
             'estornado' => $estornado,
             'bonus' => $bonus,
             'receita' => $receita,
-            'margem' => $medido && $receita !== null ? round($receita - $custo, 2) : null,
+            'interna' => $interna,
+            'margem' => ! $interna && $medido && $receita !== null ? round($receita - $custo, 2) : null,
             'ultima' => $r->ultima ? \Illuminate\Support\Carbon::parse($r->ultima) : null,
             // Do pedido ao fechamento do lote — existe para trás, porque as duas datas sempre foram
             // gravadas. Lote em andamento fica `null`: medir até "agora" seria um número que muda
@@ -389,26 +396,28 @@ class TrilhaConsultasService
                 count(DISTINCT r.id) AS alvos
             {$base}", $bind);
 
-        $ids = array_map(
+        $todos = array_map(
             fn ($r) => (int) $r->id,
             DB::select("SELECT DISTINCT l.id {$base}", $bind),
         );
 
-        $cobrado = DB::selectOne("
-            SELECT coalesce(sum(creditos_cobrados), 0) AS cobrado
-            FROM consulta_lotes
-            WHERE id IN (SELECT DISTINCT l.id {$base})", $bind);
+        // 🔴 Dinheiro é só de CLIENTE — regra do `/app/admin`. Teste nosso não traz receita e
+        // queimava custo de provedor: em 18/10/2026, 463 dos 603 lotes eram internos e a margem da
+        // faixa caía para R$ 43. O uso interno segue nas contagens e sai à parte, em `custo_interno`.
+        $internos = $this->lotesInternos($todos);
+        $ids = array_values(array_diff($todos, $internos));
 
         $custos = $this->custoDoProvedor($ids);
         $custoTotal = round(array_sum(array_column($custos, 'total')), 2);
+        $custoInterno = round(array_sum(array_column($this->custoDoProvedor($internos), 'total')), 2);
         $estornos = $this->estornosPorLote($ids);
-        $cobradoTotal = round((float) ($cobrado->cobrado ?? 0) - array_sum($estornos), 2);
 
         // Receita = cobrado − bônus. Lote que cobrou e não tem débito rateado no ledger fica de
         // fora da receita e é CONTADO, para a tela dizer que a receita está subestimada.
         $bonusPorLote = $this->bonusPorLote($ids);
         $cobradoPorLote = $ids === [] ? [] : DB::table('consulta_lotes')->whereIn('id', $ids)
             ->pluck('creditos_cobrados', 'id')->map(fn ($v) => (float) $v)->all();
+        $cobradoTotal = round(array_sum($cobradoPorLote) - array_sum($estornos), 2);
         $bonusTotal = 0.0;
         $receitaTotal = 0.0;
         $semReceita = 0;
@@ -455,9 +464,30 @@ class TrilhaConsultasService
             'receita_medida' => $semReceita === 0,
             'lotes_sem_receita' => $semReceita,
             'margem' => round($receitaTotal - $custoTotal, 2),
+            'lotes_internos' => count($internos),
+            'custo_interno' => $custoInterno,
             'lotes' => (int) ($agregado->lotes ?? 0),
             'alvos' => (int) ($agregado->alvos ?? 0),
         ];
+    }
+
+    /**
+     * Lotes de conta interna (`AuditoriaReceitaService::usuariosInternos()`) ou de smoke. O lote é
+     * cobrado do DONO da conta, então é ele — não o assento que clicou — quem decide.
+     *
+     * @param  list<int>  $loteIds
+     * @return list<int>
+     */
+    private function lotesInternos(array $loteIds): array
+    {
+        if ($loteIds === []) {
+            return [];
+        }
+
+        return DB::table('consulta_lotes')->whereIn('id', $loteIds)
+            ->where(fn ($q) => $q->where('origem', 'smoke')
+                ->orWhereIn('user_id', $this->auditoria->usuariosInternos()))
+            ->pluck('id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**

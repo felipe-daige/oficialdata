@@ -237,6 +237,13 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 
 ### Trilha de consultas por usuário
 
+- [x] 18/10/2026 — **Dinheiro da trilha é só de cliente**, mesma regra do `/app/admin`:
+  `AuditoriaReceitaService::usuariosInternos()` (`is_admin` ou e-mail no domínio próprio) mais
+  `origem = smoke`, pelo DONO do lote. Custo, cobrado, bônus, receita e margem da faixa excluem
+  esses lotes; o custo deles aparece à parte como **uso interno**, e a linha interna mostra
+  "conta interna" no lugar da margem. Contagens seguem com tudo. Medido em prod: margem R$ 43,04
+  → R$ 237,51; 438 lotes internos com R$ 194,47 de provedor saíram da conta.
+
 - [x] 18/10/2026 — Pedido de documento ainda aberto aparece como **Aguardando emissão** no
   cabeçalho, fonte, contagem e filtro da trilha. Lote fecha no protocolo; isso não prova entrega.
   Estado do pedido é lido por lote/alvo/fonte, incluindo chave comercial/direta, sem alterar
@@ -472,6 +479,8 @@ acordo, cortesia a R$ 0, add-on fora da soma, recorte de período da receita e o
 Nenhuma.
 
 ## Log de progresso
+
+- 2026-10-18 — Trilha de consultas: faixa de dinheiro sem contas internas (regra canônica do `AuditoriaReceitaService`); uso interno separado. Teste em `AdminTrilhaConsultasTest`.
 
 - 2026-10-16 — [Resumo da operação no WhatsApp](#resumo-da-operação-no-whatsapp--16102026): diário 8h e semanal segunda 8h05; envio de teste do dia 15/10 feito; 4 testes.
 - 2026-10-15 — Trilha de consultas: desfecho `sem emissão · estornado` para estorno por resposta da origem (marca `origem_respondeu` em `_fontes_erro`); 7 linhas antigas do CRF FGTS marcadas e 4 com código 200 → 620.

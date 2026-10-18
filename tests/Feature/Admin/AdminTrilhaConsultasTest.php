@@ -624,6 +624,49 @@ it('não inventa receita para lote cobrado sem débito no ledger', function () {
         ->and($resumo->lotes_sem_receita)->toBe(1);
 });
 
+/**
+ * Conta interna não entra no dinheiro — regra do `/app/admin` (`AuditoriaReceitaService`): operador
+ * (`is_admin`) e e-mail no domínio próprio. Em prod (18/10/2026) 463 dos 603 lotes eram nossos e
+ * custavam R$ 203,92 de provedor sem receita: a margem da faixa caía para R$ 43.
+ */
+it('tira lote de conta interna do custo, do cobrado e da margem, separando o uso interno', function (string $tipo) {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['creditos_cobrados' => 11]);
+    debitarLoteNaTrilha($this->loteId, $this->clienteUserId, 11.0);
+    lancarCustoProvedor($this->loteId, 'cnd_federal', 0.26);
+
+    [$interno, $participante, $internoUserId] = montarLoteParticipante();
+    match ($tipo) {
+        'admin' => DB::table('users')->where('id', $internoUserId)->update(['is_admin' => true]),
+        'dominio' => DB::table('users')->where('id', $internoUserId)
+            ->update(['email' => 'demo.trilha@'.\App\Support\Marca::dominio()]),
+        'smoke' => DB::table('consulta_lotes')->where('id', $interno)->update(['origem' => 'smoke']),
+    };
+    (new PersistenciaCnpj)->gravar($interno, 'participante', $participante, new ResultadoFonte(
+        chave: 'cnd_federal', dados: ['cnd_federal' => ['status' => 'REGULAR']],
+        status: 'sucesso', custoCreditos: 0.40, billable: true, codigo: 200,
+    ));
+    DB::table('consulta_lotes')->where('id', $interno)->update(['creditos_cobrados' => 5]);
+    debitarLoteNaTrilha($interno, $internoUserId, 5.0, promocional: 5.0);
+    lancarCustoProvedor($interno, 'cnd_federal', 1.50);
+
+    $resumo = app(TrilhaConsultasService::class)->resumo([]);
+    $linhaInterna = collect(app(TrilhaConsultasService::class)->lotes([])->items())->firstWhere('id', $interno);
+
+    expect($resumo->custo)->toBe(0.26)
+        ->and($resumo->cobrado)->toBe(11.0)
+        ->and($resumo->bonus)->toBe(0.0)
+        ->and($resumo->receita)->toBe(11.0)
+        ->and($resumo->margem)->toBe(10.74)
+        ->and($resumo->lotes)->toBe(2)
+        ->and($resumo->lotes_internos)->toBe(1)
+        ->and($resumo->custo_interno)->toBe(1.5)
+        ->and($linhaInterna->interna)->toBeTrue()
+        ->and($linhaInterna->margem)->toBeNull();
+
+    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+        ->assertSee('uso interno');
+})->with(['admin', 'dominio', 'smoke']);
+
 it('filtra por lote', function () {
     $outro = DB::table('consulta_lotes')->insertGetId([
         'user_id' => $this->clienteUserId, 'status' => 'concluido',

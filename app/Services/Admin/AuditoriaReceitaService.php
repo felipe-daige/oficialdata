@@ -121,6 +121,18 @@ class AuditoriaReceitaService
             ->whereExists(fn ($q) => $q->from('users as pagante')->whereColumn('pagante.id', 'p.user_id')->where('pagante.is_admin', false));
     }
 
+    /**
+     * Ids das contas internas, pela MESMA regra de `classificar()`: operador (`is_admin`) ou e-mail
+     * no domínio próprio. Tela de dinheiro que precisa tirar o nosso uso lê daqui, não refaz a regra.
+     */
+    public function usuariosInternos(): \Illuminate\Database\Query\Builder
+    {
+        $dominio = mb_strtolower(Marca::dominio());
+
+        return DB::table('users')->select('id')->where(fn ($q) => $q->where('is_admin', true)
+            ->when($dominio !== '', fn ($q) => $q->orWhereRaw('lower(email) LIKE ?', ['%@'.$dominio])));
+    }
+
     /** Cada caixa pertence ao dono; EXISTS evita multiplicação pelos assentos. */
     public function titularesClientes(): \Illuminate\Database\Query\Builder
     {

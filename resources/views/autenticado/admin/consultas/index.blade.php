@@ -174,7 +174,7 @@
                 {{-- Os dois lados do dinheiro na mesma faixa: o custo vem do ledger `provedor_custos`
                      (o que o fornecedor faturou), o cobrado é do LOTE inteiro e já LÍQUIDO de estorno. --}}
                 <span class="text-sm text-gray-500 trilha-resumo__dinheiro"
-                      title="Custo: ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido. Cobrado: o débito do lote inteiro (não das linhas filtradas), menos o que foi estornado. Bônus: a parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano). Receita: o resto — só o que entrou pelo Mercado Pago. Margem = receita − custo.">
+                      title="Custo: ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido. Cobrado: o débito do lote inteiro (não das linhas filtradas), menos o que foi estornado. Bônus: a parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano). Receita: o resto — só o que entrou pelo Mercado Pago. Margem = receita − custo. Só clientes: contas internas (admin, e-mail do domínio próprio, smoke) ficam fora do dinheiro, como no painel admin.">
                     {{-- Cada par rótulo/valor num `trilha-kpi`: no celular os três viram blocos
                          lado a lado em vez de uma frase que quebrava no meio do valor. --}}
                     <span class="trilha-kpi">custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo) }}</strong></span>
@@ -184,6 +184,11 @@
                     <span class="trilha-sep">·</span> <span class="trilha-kpi">bônus <strong class="text-gray-900">{{ Dinheiro::brl($resumo->bonus) }}</strong></span>
                     <span class="trilha-sep">·</span> <span class="trilha-kpi">receita <strong class="text-gray-900">{{ Dinheiro::brl($resumo->receita) }}</strong></span>
                     <span class="trilha-sep">·</span> <span class="trilha-kpi">margem <strong style="color:{{ $resumo->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($resumo->margem) }}</strong></span>
+                    {{-- Uso nosso fica fora da margem (regra do /app/admin), mas não some: o custo
+                         dele é dinheiro que saiu, e escondê-lo inflaria a operação. --}}
+                    @if($resumo->lotes_internos > 0)
+                        <span class="trilha-sep">·</span> <span class="trilha-kpi" title="Lotes de contas internas (admin, e-mail do domínio próprio, smoke): fora do custo, do cobrado e da margem acima.">uso interno <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo_interno) }}</strong> em {{ number_format($resumo->lotes_internos, 0, ',', '.') }} lote(s)</span>
+                    @endif
                     {{-- Margem cheia por falta de medição é a mentira mais convincente que uma tela
                          de dinheiro conta. Enquanto houver lote faturado sem linha no ledger, a
                          faixa DIZ que o custo está subestimado. --}}
@@ -329,7 +334,9 @@
                                             <span class="px-1.5 rounded font-semibold" style="color:#1d4ed8;background-color:#dbeafe" title="Parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano).">{{ Dinheiro::brl($lote->bonus) }} bônus</span>
                                         </div>
                                     @endif
-                                    @if($lote->custo_medido && $lote->margem !== null)
+                                    @if($lote->interna)
+                                        <div class="text-gray-500" title="Conta interna (admin, e-mail do domínio próprio ou smoke): fora da margem.">— <span>conta interna</span></div>
+                                    @elseif($lote->custo_medido && $lote->margem !== null)
                                         <div style="color:{{ $lote->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($lote->margem) }} <span class="text-gray-500">margem</span></div>
                                     @else
                                         <div class="text-gray-500">— <span>margem</span></div>
