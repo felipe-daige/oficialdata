@@ -194,6 +194,16 @@ class EsajProvider implements ConsultaProvider
             $portal['colegio_recursal'] = null;
         }
 
+        // Partição medida em duas passagens; somente a sonda gratuita pode selecioná-la.
+        // Não confundir com `foro` da ficha ou `localPesquisa.cdLocal` do segundo grau.
+        if (array_key_exists('foro_relacao', $params)) {
+            if (! $semCusto || $slug !== 'esaj/tjsp/primeiro-grau' || $portal['caderno'] !== 'cpopg'
+                || filter_var($params['foro_relacao'], FILTER_VALIDATE_INT) !== 506) {
+                return new RespostaProvider('erro_participante', 0, [], 'Partição por foro não comprovada para esta sonda.', billable: false, price: 0.0);
+            }
+            $portal['foro_relacao'] = 506;
+        }
+
         if ($numero !== '') {
             return $this->comPortalExclusivo($portal, function () use ($portal, $numero, $params) {
                 // A chave abre o processo INTEIRO e é autorização do próprio cliente: quando existe,
@@ -930,6 +940,21 @@ class EsajProvider implements ConsultaProvider
             return $this->naoReconhecida($relacao);
         }
 
+        if (isset($portal['foro_relacao'])) {
+            $dom = new \DOMDocument;
+            $anterior = libxml_use_internal_errors(true);
+            try {
+                $dom->loadHTML($this->corpo($relacao), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+                $publicado = (new \DOMXPath($dom))->evaluate('string(//*[@id="comboForo"]/@value)');
+            } finally {
+                libxml_clear_errors();
+                libxml_use_internal_errors($anterior);
+            }
+            if ($publicado !== (string) $portal['foro_relacao']) {
+                return new RespostaProvider('retry', 0, [], 'Origem não confirmou o foro solicitado; checkpoint preservado.', billable: false, price: 0.0, paginas: $this->paginasColetadas());
+            }
+        }
+
         if ($this->parser->semResultado($this->corpo($relacao))) {
             if ($semCusto && str_starts_with($documento, '0') && $portal['grau_slug'] === 'segundo-grau') {
                 return $this->naoIndexado($pagina);
@@ -1090,6 +1115,10 @@ class EsajProvider implements ConsultaProvider
                 'dadosConsulta.valorConsulta' => $documento,
                 'dadosConsulta.tipoNuProcesso' => 'UNIFICADO',
             ]);
+
+        if (isset($portal['foro_relacao'])) {
+            $params['cdForo'] = $portal['foro_relacao'];
+        }
 
         // `array_merge`, não `+`: o operador mantém a chave da ESQUERDA e descartaria o token do
         // captcha em silêncio se um dia o conjunto base ganhar o mesmo nome.

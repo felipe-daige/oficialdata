@@ -70,7 +70,11 @@ RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
     intl \
     opcache \
     bcmath \
+    pcntl \
     gd
+
+# queue:work depende de sinais/alarme para aplicar o timeout no PHP CLI.
+RUN php -r 'exit(function_exists("pcntl_signal") && function_exists("pcntl_alarm") && function_exists("pcntl_async_signals") ? 0 : 1);'
 
 # Instalar extensão Redis via PECL
 RUN pecl install redis && docker-php-ext-enable redis

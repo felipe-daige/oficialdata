@@ -30,8 +30,11 @@ idênticas de18 páginas (36 leituras, até10 por invocação). União observada
 entre esses dois foros; não é domínio completo de partições. Foro53 declarou1000 já filtrado:
 ressalva de corte persiste. Recusa temporária não é vazio. Não confundir `cdForo` com
 `localPesquisa.cdLocal` do2º grau.
-Ainda não integrado ao enumerador: domínio completo, demais sobreposições e refinamentos
-do foro53 precisam de prova própria. A primeira página filtrada não remove a ressalva do corte1000 no acervo geral.
+Partição506 integrada apenas na sonda explícita `--foro=506`: checkpoint isolado e confirmação
+do `comboForo` publicado em cada resposta; divergência não avança. Demais códigos, inclusive53,
+não integrados. DOM medido tem705 IDs únicos, com entradas históricas/externas, não705 partições
+exaustivas. Foro53:75 distintos em3 páginas, total1000; formulário sem refinamento combinável
+de data/classe/vara. Domínio judicial completo, sobreposições e refinamentos precisam de prova própria. A primeira página filtrada não remove a ressalva do corte1000 no acervo geral.
 
 Na página1 sem acervo explícito, a mescla legada traz `acervos` com status, validade, página e
 total independentes; `parcial` informa falha ou páginas remanescentes. Páginas2+ legadas continuam
@@ -152,3 +155,29 @@ não veredito de venda, saúde externa ou homologação. Preço/seleção: `Cata
 | [tjsp_eproc_distribuicao](../../../app/Services/Consultas/Fontes/Advocacia/TjspEprocDistribuicaoFonte.php) | `eproc_distribuicao` | Processos / descoberta | sim | 1, 2 | não / sim / não |
 | [tjsp_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspPrimeiroGrauFonte.php) | `infosimples` | Processos / descoberta | sim | 1 | sim / sim / — |
 | [tjsp_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjspSegundoGrauFonte.php) | `infosimples` | Processos / descoberta | sim | 2 | sim / sim / — |
+
+## Timeout e autorização documental — 18/10/2026
+
+Candidata pcntl em `deployment/Dockerfile.worker-pcntl`, mesma base efetiva do worker;
+Dockerfile principal inclui extensão e falha de build se funções de sinal faltarem. Não aplicada
+à produção. Sem pcntl o Laravel não arma alarme e timeout600 não encerra execução; retry_after1000
+não é timeout do processo. Prova2s original→8s versus candidata→JobTimedOut2s e reinício Docker
+isolado/sentinela. Repetição em banco exclusivo comprovou600,001s, falha persistida, reinício Docker
+e sentinela automática. Artefatos em `runtime-pcntl-exclusivo-20261018/`; primeiro ensaio
+compartilhado é limitado e preservado. Detalhes/evidências na ficha/ledger.
+Não confundir essa prova com recuperação TJSP após SIGKILL900s ou supervisão de produção.
+
+Pesquisa documental documentada no perfil de advogado logado; sociedade/assistentes dependem
+credenciamento específico e prova de permissões. Resolução963/2025 art.20,V exige atenção à
+autorização de robôs; MNI art.22 não promete acesso para empresa SaaS. Conta indisponível;
+jar certidões/OAB pessoal não são substitutos. Solicitação CNJ preparada na ficha:6 consultas,
+6 solvers,10MB residenciais, subtotal conservadorUS$0,0915/tetoUS$0,10 e R$1,00, sem recarga. TUR tem dois controles oficiais da pauta201498 (resposta pública pendente);
+autorização institucional, aceite do gasto e limitador efetivo de bytes continuam pendentes.
+
+INSS/Câmaras:42 leituras totais, duas passagens20 páginas com493/495 distintos (união496),
+variação/repetições e resposta além do fim não vazia. Estado terminal parcial; não reabrir mesma
+execução para tentar conferir por repetição. Há32 leituras novas desta etapa, sem custo externo.
+Controles oficiais de2º/TUR para propostaCNJ registrados na ficha e no manifesto privado;
+consulta unificada ainda não ensaiada. Acesso documental precisa medir SP/EF/TJSP conforme
+Infoeproc146, perfil real/2FA e autorização de automação; sociedade exige documentação da
+sociedade de advogados/SGS, não cadastro genérico do CNPJ da empresa de tecnologia.

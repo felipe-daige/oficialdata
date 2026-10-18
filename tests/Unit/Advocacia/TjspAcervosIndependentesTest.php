@@ -133,3 +133,27 @@ it('sonda sem custo recusa proxy antes de tocar a rede', function () {
     expect($r->status)->toBe('fatal');
     Http::assertNothingSent();
 });
+
+it('envia filtro comprovado em cada página e recusa confirmação divergente da origem', function () {
+    $html = file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cpopg_relacao.html'));
+    Http::fake(['*/cpopg/search.do*' => Http::sequence()
+        ->push('<input id="comboForo" value="506">'.$html)
+        ->push('<input id="comboForo" value="53">'.$html)]);
+    $provider = app(EsajProvider::class);
+    $params = ['documento' => '63025530000104', 'acervo' => 'cpopg', 'somente_relacao' => true, 'sem_custo' => true, 'foro_relacao' => 506];
+    $a = $provider->consultar('esaj/tjsp/primeiro-grau', $params + ['pagina' => 1]);
+    $b = $provider->consultar('esaj/tjsp/primeiro-grau', $params + ['pagina' => 2]);
+    expect($a->status)->toBe('sucesso')->and($b->status)->toBe('retry');
+    Http::assertSentCount(2);
+    Http::assertSent(fn ($r) => $r['cdForo'] === 506 && $r['paginaConsulta'] === 2);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'capsolver') || str_contains($r->url(), 'show.do'));
+});
+
+it('não permite filtro por foro em caminho comercial ou sem prova', function (array $alteracao) {
+    Http::fake();
+    $r = app(EsajProvider::class)->consultar('esaj/tjsp/primeiro-grau', $alteracao + [
+        'documento' => '63025530000104', 'acervo' => 'cpopg', 'somente_relacao' => true, 'sem_custo' => true, 'foro_relacao' => 506,
+    ]);
+    expect($r->status)->toBe('erro_participante');
+    Http::assertNothingSent();
+})->with([[['foro_relacao' => 53]], [['sem_custo' => false]]]);

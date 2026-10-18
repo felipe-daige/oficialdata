@@ -127,3 +127,24 @@ it('página além do fim com registros diferentes continua parcial', function ()
     $estado = (new EnumerarRelacaoTjsp($provider))->executar('63025530000104', 'cposgcr', 4);
     expect($estado['status'])->toBe('parcial')->and($estado['problemas'])->toContain('pagina_alem_do_fim_nao_vazia');
 });
+
+it('isola checkpoint do foro comprovado, retoma páginas e mantém ressalva de alcance', function () {
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->times(6)->withArgs(fn ($slug, $p) => $p['foro_relacao'] === 506)
+        ->andReturnUsing(fn ($slug, $p) => respostaRelacaoTjsp($p['pagina']));
+    $servico = new EnumerarRelacaoTjsp($provider);
+    $estado = $servico->executar('29979036000140', 'cpopg', 1, foro: 506);
+    expect($estado['pagina'])->toBe(2)->and($estado['foro'])->toBe(506);
+    expect(fn () => $servico->executar('29979036000140', 'cpopg', 1, $estado))->toThrow(InvalidArgumentException::class);
+    $estado = $servico->executar('29979036000140', 'cpopg', 5, $estado, foro: 506);
+    expect($estado['status'])->toBe('concluida')->and($estado['numeros'])->toHaveCount(26)
+        ->and($estado['cobertura_integral'])->toBeFalse()->and($estado['alcance'])->toBe('particao_por_foro')
+        ->and($estado['ressalva'])->toContain('demais foros');
+});
+
+it('recusa partição ainda não comprovada antes de consultar', function (string $acervo, int $foro) {
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldNotReceive('consultar');
+    expect(fn () => (new EnumerarRelacaoTjsp($provider))->executar('29979036000140', $acervo, 1, foro: $foro))
+        ->toThrow(InvalidArgumentException::class);
+})->with([['cpopg', 53], ['cposg', 506], ['cpopg', 999]]);

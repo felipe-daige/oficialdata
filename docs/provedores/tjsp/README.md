@@ -245,7 +245,7 @@ com resposta positiva ou acesso documental com simples consulta de número conhe
 | Medição pendente | O que falta exatamente | O que permitirá verificar |
 |---|---|---|
 | CNJ público1º | Autorização específica de solver Turnstile e proxy residencial do executor existente; controle conhecido4001147-48.2025.8.26.0347 | Capa, partes, movimentos, documentos públicos, erros e custo real sem login |
-| CNJ público2º/turmas | Mesmo orçamento; dois candidatos2º localizados no índice da conta1, ainda sem validação na porta pública; controle positivo de turmas ainda falta | Validar valores TJSP/TUR antes de ampliar config; recurso/migração não provados por formulário |
+| CNJ público2º/turmas | Mesmo orçamento; dois candidatos2º localizados no índice da conta1, ainda sem validação na porta pública; controles oficiaisTUR/2º localizados na atualização abaixo; resposta unificada pendente | Validar valores TJSP/TUR antes de ampliar config; recurso/migração não provados por formulário |
 | Migrado/sigilo/chave | Controles legítimos desses casos; chave somente se autorizada pelo titular | Roteamento do CNJ conservado, recusa de sigilo e alcance real do inteiro teor |
 | Descoberta CPF/CNPJ por grau | Conta processual habilitada para integração, indisponível segundo o usuário, ou contrato/API oficial equivalente | Formulário/permissões, paginação, identidade integral, polo, expiração e renovação; só então integrar descoberta |
 
@@ -305,6 +305,134 @@ cobertura/preço, gasto tarifado ou mensagem. Homologação completa permanece a
 
 Log18/10/2026 — Recuperação durável implementada, testes e partições gratuitas avançaram;
 prova automática de900s aprovada sem enqueue manual; futuras observações/provas externas pendentes.
+
+### Refinamento por foro, timeout e acesso legítimo — 18/10/2026
+
+- [x] Foro53/USP: três páginas nativas com `cdForo=53`,75 CNJs distintos, nenhuma repetição
+  entre essas páginas e total declarado1000 constante. DOM oficial contém705 opções com IDs
+  únicos, incluindo “todos”, colégios, DEECRIM e entradas históricas/externas: não são705 comarcas
+  independentes nem prova de domínio judicial completo. Formulário/documento oferece critério
+  único e foro; não foram encontrados filtros combináveis de data, classe ou vara. Não inventados
+  parâmetros. Relação53 continua truncada/sem fim conferido. Comparação da primeira página53 com
+  os430 de506 não teve sobreposição, mas é apenas amostra. Provas: `foro53-dominio-20261018/`
+  e `foro53-refinamentos-20261018/` no diretório privado do lote.
+- [x] Integração restrita da partição506 já medida: `tjsp:enumerar-relacao ... --acervo=cpopg
+  --foro=506`. Checkpoint por documento/acervo/foro, diretório separado, `cdForo` em todas as
+  páginas e confirmação do seletor publicado; divergência retorna retry sem avançar. Só sonda
+  direta gratuita, sem oferta ou fan-out.53 e códigos não comprovados são recusados; “concluída”
+  continua somente relação da partição, com incompletude explícita. Prova real de duas invocações
+  de uma página retomou1→2, cursor3; medição integrada ainda pendente, sem repetir430 como SP. Uso automático das partições pelo motor sob orçamento por varredura
+  ainda não integrado; a entrega atual é a sonda explícita e seu checkpoint.
+  `foro506-integrado-20261018/`.128 testes/586 asserções e Pint aprovados.
+- [x] Causa do timeout: PHP8.3.33 CLI da imagem efetiva não tem extensão pcntl;
+  `disable_functions` vazio. Worker Laravel só arma SIGALRM quando `supportsAsyncSignals()`
+  reconhece pcntl. `--timeout=600` sem extensão não interrompe job; após1000s o lease da fila
+  pode expirar enquanto a execução antiga continua. TTL900 sozinho também não encerra processo.
+  Dockerfile principal corrigido e candidata `deployment/Dockerfile.worker-pcntl` preparada sobre
+  imagem exata atual; nenhuma imagem/container de produção reconstruído ou reiniciado.
+- [x] Comparação curta real, mesma base/configuração PHP, banco `oficialdata_test`, fila database
+  com retry_after1000, HTTP/mail/notificações interceptados: original ignorou timeout2s e terminou
+  em8s; candidata emitiu JobTimedOut em2s, Docker `unless-stopped` reiniciou o container isolado e
+  processou sentinela. Isto separa timeout automático de SIGKILL externo da prova anterior.
+- [x] Prova600s repetida em banco exclusivo `oficialdata_tjsp_timeout_20261018`, sem outras
+  suítes: JobTimedOut em600,001s, falha persistida, Docker reiniciou automaticamente e consumiu
+  sentinela já enfileirada. Sem pcntl o controle2s levou8s; candidata2s interrompeu em2,003s.
+  `runtime-pcntl-exclusivo-20261018/resultado.json`, eventos/estados e limpeza. Primeiro ensaio
+  no teste compartilhado não comprovou sentinela longa; preservado como evidência limitada.
+  Promoção/deploy de produção permanece fora desta etapa. Ensaio sintético não repete recuperação
+  TJSP900s nem homologa supervisão de produção, toda chamada nativa ou carga concorrente.
+- [x] Ciclos19/20 às09h35 SP preservados e novamente conferidos por leitura do filesystem do
+  scheduler; ainda futuros em18/10. Não reservado nem executado outro ciclo. Conferir resultados
+  após cada data sem repetir tentativa, inclusive se falhar. Não homologam descoberta documental.
+
+**INSS/Câmaras: duas passagens encerradas com ressalvas**,42 leituras totais (32 novas nesta
+etapa). Primeira passou por20 páginas, total inicial496 e493 distintos; segunda declarou495
+no início e retornou495 distintos/20 páginas. Interseção492, união496; há1 exclusivo da primeira
+e3 da segunda. Repetições, mudança de total, página além do fim não vazia e divergência de
+contagem impediram relação conferida. Resultado `parcial`, integralidade falsa; não reabrir
+esta execução só para tentar obter verde. Provas em `inss-camaras-20261018b/auditoria-final.json`
+e capturas correspondentes. Nova medição futura precisa de novo identificador e razão concreta.
+
+**Solicitação concreta CNJ público (preparada, não autorizada/executada):** até6 consultas na
+unificada, duas por instância, uma resolução Turnstile por consulta, sem retries nem download de
+inteiro teor. Controle SP:0035894-28.2023.8.26.0100, migrado em30/06/2026;
+[ficha oficial SAJ](https://esaj.tjsp.jus.br/cpopg/show.do?localPesquisa.cdLocal=100&processo.codigo=2S001Q7XE0000&processo.foro=100)
+com movimentações expandidas confirma migração/CNJ conservado. Capturas em
+`eproc-controles-oficiais-20261018/1g-migrado-expandido.*`. Repetir esse controle nos slots1/2;
+controle nativo anterior4001147 continua apenas como complemento ainda sem resposta unificada.
+TJSP:4011380-78.2025.8.26.0000 e4014334-97.2025.8.26.0000, atos judiciais publicados
+na jurisprudência oficial eproc (metadados/assinatura de2º grau conferidos, capturas e hashes em
+`eproc-controles-oficiais-20261018/2g-auditoria.json`). Substituem candidatos apenas do índice;
+resposta positiva na unificada ainda precisa de ensaio.
+TUR:4000935-07.2025.8.26.0483 e4019044-26.2026.8.26.0001, itens1/2 da
+[pauta oficial eproc da7ª Turma](https://www.tjsp.jus.br/ColegioRecursal/Comunicados/Comunicado?codigoComunicado=78691&pagina=9),
+PDF[201498](https://api.tjsp.jus.br/Handlers/Handler/FileFetch.ashx?codigo=201498), p.1,
+sessão15–22/10/2026. PDF/texto/captura visual em `eproc-controles-oficiais-20261018/`;
+resposta da portaTUR ainda não consultada. Não trocar Colégio SAJ por eproc nem inferir instância
+só pelo formato. Duas consultas por instância permitem esses dois controlesTUR e repetição nos
+SP; no2º/TUR são dois controles distintos com origem documental oficial.
+Procedência dos controles registrada em `validacao/homologacao-cnj-proposta-20261018.json`.
+Só executar o lote após obter autorização institucional
+aplicável ao executor, além de aceite do orçamento. Falta de acesso não vira consulta negativa.
+
+Orçamento proposto: CapSolver publica US$1,20/1000 tokens Turnstile em sua
+[tabela específica](https://docs.capsolver.com/en/pricing/):6 resoluções estimadas em US$0,0072; a página inicial da documentação diverge, exibindo
+US$3/1000. Reservar conservadoramente US$0,018 para6 tarefas e conferir tarifa da conta;
+o R$0,01 local é estimativa contábil, não tarifa de contrato. [IPRoyal avulso](https://iproyal.com/pricing/residential-proxies/)
+publica US$7,35/GB na faixa1GB. Propor limite de10.000.000 bytes totais residenciais para todo
+lote, incluindo formulários, redirects, pedidos e respostas: US$0,0735 de banda nessa tarifa.
+Subtotal conservador US$0,0915; **teto total solicitado US$0,10 e R$1,00, prevalece o primeiro atingido**,
+incluindo câmbio/taxas, sem compra/recarga/pacote. Confirmar tarifa efetiva da conta e implementar
+interrupção por bytes/tentativas antes do ensaio; contador atual sozinho não garante teto de
+transferência em voo. Se saldo, tarifa, câmbio ou controle não permitirem esse teto, não executar.
+Nenhum gasto nem mensagem realizado. Medirá capa/partes/eventos públicos, erros/roteamento,
+latência e custo, incluindo roteamento do migradoSP; nativo1º, EF, documentos e sigilo exigem
+controles e autorização próprios adicionais.
+
+**Descoberta documental: perfil específico e autorização de integração.** O
+[manual do advogado](https://www.tjsp.jus.br/Download/EPROC/ManuaisPublicoExterno/1.5-EPROC-ADV-EXTERNO-TJSP-Como-consultar-processos_26.01.2026.pdf)
+(p.4–9) documenta CPF/CNPJ no contexto de advogado logado. O
+[Provimento Conjunto326/2025](https://esaj.tjsp.jus.br/gcn-frontend-vue/legislacao/find/235580)
+arts.3/9–13 exige perfil apropriado: advogado se cadastra com certificado digital; sociedade de
+advogados solicita cadastro à SGS pelo titular, que cadastra sócios/assistentes; assistente é
+credenciado pelo advogado/titular. [Infoeproc82](https://www.tjsp.jus.br/Download/EPROC/InfoEproc/Infoeproc82.pdf?d=639041788401404224)
+especifica o pedido da sociedade à SGS: atos constitutivos atualizados, comprovação OAB do sócio
+majoritário e registro OAB da sociedade, comprovanteCNPJ e contatos institucionais. O titular usa
+perfil distinto e vincula os profissionais previamente cadastrados. Isso exige sociedade de
+advogados real; CNPJ de empresa de tecnologia não é esse perfil. Manual de primeiros passos exige2FA. Esses perfis não são
+conta técnica genérica nem autorização para compartilhamento de senha/robô. A pesquisa ampla
+por documento no perfil de assistente/sociedade ainda precisa de medição; não presumir as mesmas
+permissões. A [orientação institucional sobre bases/Infoeproc146](https://www.tjsp.jus.br/Download/EPROC/InfoEproc/Infoeproc146.pdf)
+distingue SP/1G (inclui turmas cíveis), EF (Fazenda/execução fiscal e suas turmas) e TJSP/2G:
+ambiente logado exige cadastro em cada base, e a consulta pública unificada não exige a troca.
+Logo medir pesquisa documental também em EF, sem tratar cadastroSP como permissão em todos
+os acervos. Jus Postulandi/cadastro cidadão não prova busca documental de terceiros; certidões,
+chave de um processo e OAB pessoal continuam excluídas.
+
+A [Resolução963/2025](https://esaj.tjsp.jus.br/gcn-frontend-vue/legislacao/find/229313)
+art.20,V trata de robôs não autorizados; art.22 prevê análise de integração MNI para órgãos e
+instituições públicas. Portanto orçamento e cadastro isoladamente não resolvem integração SaaS.
+Caminho concreto sem contratar/enviar: responsável legítimo solicitar ao suporte externo/SGS
+esclarecimento e autorização escritos para CPF/CNPJ dos titulares autorizados nos três graus,
+perfil admitido, automação, limites, renovação2FA e eventual API. Não pedir perfil indevido a vara.
+Normas renderizadas gratuitamente: `eproc-acesso-oficial-20261018/{229313,235580}.txt`.
+
+Usuário informou não ter conta habilitada: ainda falta responsável/perfil legítimo e autorização
+institucional para automatizar; não há API oficial aberta documental comprovada para este SaaS.
+MNI é alternativa sujeita a elegibilidade/convênio, não API comercial autoatendida. A
+[API pública DataJud](https://www.cnj.jus.br/sistemas/datajud/api-publica/) oferece metadados e
+protege dados das partes; não substitui descoberta CPF/CNPJ. Alternativa comercial depende de
+provedor licenciado provar contrato/acesso legítimo, amostras PF/PJ por grau, paginação, limites,
+identidade e preço antes de contratação. Nenhuma contratação, alteração comercial ou promessa.
+
+Próximos passos: promover candidata somente em etapa autorizada futura; conferir refinamento53 além do filtro de foro somente se
+houver mecanismo oficial documentado, e medir outras partições sob orçamento gratuito; validar
+controlesTUR da pauta e autorização institucional/orçamento CNJ; resolver acesso documental/API; observar
+19/20. Gates motor/alertas/conferência continuam desligados, sem DDL de produção ou contato.
+
+Log18/10/2026 — Foro53/domínio medidos, partição506 integrada com alcance parcial, pcntl
+preparado/ensaiado isoladamente, solicitação CNJ e requisitos oficiais de acesso discriminados;
+objetivo TJSP permanece em andamento.
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 

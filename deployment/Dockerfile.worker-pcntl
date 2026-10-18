@@ -1,0 +1,5 @@
+# Candidato isolado: mesma base do worker atual; não publica nem substitui containers.
+ARG WORKER_BASE=felipedaige/oficialdata:app-20261007-poppler-amd64
+FROM ${WORKER_BASE}
+RUN docker-php-ext-install -j2 pcntl \
+    && php -r 'exit(function_exists("pcntl_signal") && function_exists("pcntl_alarm") && function_exists("pcntl_async_signals") ? 0 : 1);'

@@ -346,3 +346,100 @@ agenda09h35 SP preservada; nenhuma observação repetida. `validacao/piloto-auto
 eproc público CNJ continua dependente de orçamento específico e controles por instância;
 descoberta documental depende de conta habilitada/API oficial equivalente indisponível.
 Matriz de acesso/orçamento e próximos passos na ficha. Objetivo integral permanece aberto.
+
+## 2026-10-18 — Foro53/domínio, integração506 e timeout isolado
+
+**Custo externo novo R$0; nenhuma chamada solver/proxy tarifado.** Sem DDL/gates/deploy/restart
+produção, preço novo ou mensagem. Recuperação automática do commit39ff4d95 preservada.
+
+- Foro53/USP via formulário oficial: uma leitura de inspeção e nova travessia de3 páginas
+  nativas,25 CNJs por página/75 distintos, total1000 e foro53 preservados. Zero sobreposição
+  entre essas3 páginas. DOM enumera705 IDs únicos no seletor, incluindo “todos”, histórico,
+  Colégio/DEECRIM e entradas externas; não é partição judicial exaustiva/disjunta. Formulário
+  sem filtro combinável de data/classe/vara; não enviados parâmetros inventados. Comparação
+  amostral dos25 da inspeção com430 Ribeirão sem interseção; demais sobreposições não medidas.
+  `foro53-dominio-20261018/` e `foro53-refinamentos-20261018/`. Recorte continua incompleto.
+- Apenas506 integrado à sonda gratuita com `--foro=506`: checkpoints/diretórios distintos,
+  filtro em cada página, confirmação do seletor retornado.53/código arbitrário/caminho comercial
+  recusados. Duas invocações reais de1 página retomaram página2, cursor3,50 distintos iguais
+  às primeiras2 páginas manuais anteriores. `foro506-integrado-20261018/comparacao.json`.
+  Não repetido430 como SP, não encerrada integralidade.128 testes/586 asserções e Pint5 arquivos.
+  `validacao/frentes-20261018-junit.xml`; HTTP/mail/notificações interceptados na regressão.
+- PHP CLI efetivo8.3.33, pcntl ausente, disable_functions vazio. Mesma base Docker atual
+  `sha256:b84b16a3ad065d6a943993c945280fbf35b36c91ed1b654fd7de60a503edeeed`, candidata
+  local `sha256:43886072a472b52f06da58b7f9247ecfb7015945335f599ab8ba416934a042a4`,
+  acrescenta extensão sem baixar pacotes no build. Dockerfile principal e receita incremental
+  preparados, sem promoção. Primeira referência de build por ID falhou na resolução de FROM;
+  repetido com tag local verificada, imagem produzida com sucesso. Log privado preservado.
+- Worker real, banco `oficialdata_test`, filas exclusivas, retry_after1000, worker timeout600/tries3;
+  job sintético tries1/failOnTimeout e timeout2. Base sem pcntl terminou após8s; candidata emitiu
+  JobTimedOut em2s, reinício automático Docker `unless-stopped` e sentinela processada por novo
+  boot. Containers curtos parados após prova. Listener JobFailed removido somente no harness
+  para interceptar transporte; não é ensaio de persistência/log de failed_jobs de produção.
+  Eventos em `runtime-pcntl-20261018/{baseline,candidato2}/eventos.jsonl`, harness em
+  `validacao/probe-timeout-worker-20261018.php`.
+- Ensaio600s iniciado na candidata; resultado/limpeza ainda pendentes. Esse ensaio separa
+  SIGALRM/timeout e reinício automático Docker isolado do SIGKILL externo usado na recuperação
+  TJSP900s anterior. Não homologa supervisor de produção nem interrupção de toda chamada nativa.
+- Normas oficiais lidas/renderizadas gratuitamente: Resolução963/2025 e Provimento326/2025,
+  em `eproc-acesso-oficial-20261018/`. Perfil advogado documenta CPF/CNPJ logado; sociedade,
+  assistentes e Jus Postulandi têm regras próprias, não perfil técnico genérico. Robô não
+  autorizado e elegibilidade MNI precisam de resposta institucional; conta inexistente não se
+  resolve com solver. Referências e solicitação concreta na ficha, sem contato efetuado.
+- Proposta CNJ:6 consultas/6 resoluções,10MB residenciais, reserva solverUS$0,018 e bandaUS$0,0735,
+  subtotalUS$0,0915, tetoUS$0,10 e R$1,00 (primeiro limite), sem recarga. Tabela CapSolver específica
+  US$1,20/1000 diverge da homeUS$3; usar reserva maior e confirmar conta. IPRoyal avulsoUS$7,35/GB
+  público não prova tarifa contratada. Falta controle positivoTUR, validaçãoTJSP, autorização
+  institucional, orçamento aceito e limitador de bytes efetivo; nada executado.
+  `validacao/homologacao-cnj-proposta-20261018.json`.
+- Agenda19/20 intacta, conferência05h47 SP no filesystem do scheduler:18/10 com observação e
+  reserva,19/20 sem diretório/artefatos. Sem novas reservas. `validacao/piloto-frentes-20261018.json`.
+  Resultados futuros não substituem homologação documental.
+
+Pendências: fim/refinamentos oficiais53, outras sobreposições/controles grandes, conclusão600s,
+deploy futuro autorizado, CNJ público por instância e acesso documental legítimo/API. Objetivo aberto.
+
+Atualização da pesquisa solicitada pelo usuário: controlesTUR encontrados sem gasto na pauta
+eproc7ª Turma Recursal Cível, comunicado78691/anexo201498, itens1/2:4000935-07.2025.8.26.0483
+e4019044-26.2026.8.26.0001. PDF8 páginas baixado gratuitamente, p.1 renderizada e conferida;
+SHA256 `2aad6e6a46c5e2c385dd4bc5e7929b819723539d896127b1e790f0277541cbab`. Texto/PDF/PNG
+privados em `eproc-controles-oficiais-20261018/`. Não foi feita consultaTUR/solver, logo a
+resposta positiva do executor ainda falta. Fonte[oficial](https://www.tjsp.jus.br/ColegioRecursal/Comunicados/Comunicado?codigoComunicado=78691&pagina=9).
+Orientação institucional distingue SP/EF/TJSP para login por base, incluindo turmas emSP/EF;
+cadastro numa só base não prova descoberta documental nas demais. Primeiro ensaio600s emitiu
+JobTimedOut em600,001s e Docker reiniciou; sentinela não registrada e estado do banco de teste
+divergiu entre leituras. Sem atribuir causa não provada, repetição em banco exclusivo
+`oficialdata_tjsp_timeout_20261018`, só jobs/failed_jobs, iniciada para isolar outras suítes.
+Sem DDL no banco `oficialdata`; primeiro ensaio preservado como prova limitada de timeout.
+
+Controles2º substituídos por atos publicados na jurisprudência oficial eproc:4011380-78.2025.8.26.0000
+e4014334-97.2025.8.26.0000. Downloads diretos gratuitos, sem login/solver/proxy, com assinatura
+e link de autenticidade2G; números e origem conferidos contra os atos. Capturas/hashes/URLs em
+`eproc-controles-oficiais-20261018/2g-auditoria.json`. Não aberta a consulta unificada nem usada
+chave de processo; esses controles compõem os slots3/4 da proposta, sem afirmar homologaçãoCNJ.
+
+INSS/Câmaras retomado com orçamentos10+10+10+2,32 novas leituras gratuitas,42 totais incluindo
+as10 anteriores. Duas passagens encerradas:20 páginas cada,493/495 distintos, totais iniciais
+496/495, interseção492 e união496. Total mudou, houve repetição e resposta além do fim não vazia:
+`parcial`/cobertura_integral=false, sem relação estável ou negativa judicial. Checkpoint terminal
+preservado, nenhuma repetição para forçar aprovação. `inss-camaras-20261018b/auditoria-final.json`.
+
+Controle1º migrado0035894-28.2023.8.26.0100 confirmado em ficha SAJ oficial: primeiro GET deixou
+movimentos recolhidos e não provou migração; captura posterior pelo botão nativo “Exibir
+movimentações” mostrou transferência30/06/2026 ao eproc e mesmo CNJ. Ambas preservadas em
+`eproc-controles-oficiais-20261018/1g-migrado*`. Nenhum login, solver/proxy ou gasto. Substitui
+o controle apenas numéricoSP na proposta6 chamadas, com repetição nos slots1/2; os demais
+slots usam dois atos oficiais2º e dois itens da pautaTUR. Porta unificada ainda não consultada.
+
+**Conclusão da repetição exclusiva —06h05 SP:** banco `oficialdata_tjsp_timeout_20261018` sem
+outras suítes, só jobs/failed_jobs. Base sem pcntl ignorou2s e concluiu após8,000s; candidata
+interrompeu em2,003s e600,001s, JobFailed/JobTimedOut, reinício automático Docker e sentinela
+previamente enfileirada consumida após novo boot em ambos. Não houve enqueue posterior nem
+reinício manual. `runtime-pcntl-exclusivo-20261018/resultado.json`, eventos e status das filas;
+limpeza registrada separadamente. Harness `validacao/probe-timeout-exclusivo-20261018.php`.
+Prova sintética de sleep/timeouts e política Docker na mesma base/configuração relevante, não
+homologação do supervisor de produção ou de todas as chamadas nativas. Primeiro ensaio no
+teste compartilhado continua limitado; repetição é a evidência aprovada.128 testes/586 asserções
+e Pint mantidos, código estável desde a regressão. Produção conserva a imagem sem pcntl e gates
+falsos/retry_after1000, conforme `validacao/gates-frentes-20261018.json`; promoção exige etapa
+futura autorizada. Objetivo ainda aberto por alcance e-SAJ, acesso/orçamento eproc e ciclos19/20.

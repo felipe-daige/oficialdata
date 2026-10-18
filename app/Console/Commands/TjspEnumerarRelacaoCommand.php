@@ -12,6 +12,7 @@ class TjspEnumerarRelacaoCommand extends Command
         {--acervo= : cpopg, cposg ou cposgcr}
         {--execucao= : identificador da medição, somente letras, números, hífen e sublinhado}
         {--paginas=3 : orçamento desta chamada, de 1 a 10}
+        {--foro= : partição cpopg comprovada: 506 (Ribeirão Preto), alcance parcial}
         {--executar : permite leituras diretas gratuitas; sem esta opção apenas mostra o plano}';
 
     protected $description = 'Mede a relação TJSP com retomada por acervo, duas passagens e evidência privada, sem solver, proxy ou contratação';
@@ -21,22 +22,27 @@ class TjspEnumerarRelacaoCommand extends Command
         $acervo = (string) $this->option('acervo');
         $execucao = (string) $this->option('execucao');
         $orcamento = filter_var($this->option('paginas'), FILTER_VALIDATE_INT);
+        $foro = $this->option('foro') === null ? null : filter_var($this->option('foro'), FILTER_VALIDATE_INT);
         if (! in_array($acervo, ['cpopg', 'cposg', 'cposgcr'], true)
             || ! preg_match('/\A[a-zA-Z0-9_-]{1,80}\z/', $execucao)
-            || $orcamento === false || $orcamento < 1 || $orcamento > 10) {
+            || $orcamento === false || $orcamento < 1 || $orcamento > 10
+            || ($foro !== null && ($acervo !== 'cpopg' || $foro !== 506))) {
             $this->error('Informe acervo, identificador de execução e orçamento entre 1 e 10.');
 
             return self::FAILURE;
         }
 
         $this->line("Acervo {$acervo}; até {$orcamento} leituras diretas; teto financeiro R$ 0,00.");
+        if ($foro !== null) {
+            $this->warn("Somente foro {$foro}; demais foros e eproc não conferidos. Cobertura integral: não.");
+        }
         if (! $this->option('executar')) {
             $this->line('Prévia: nenhuma leitura externa ou escrita realizada. Adicione --executar para medir.');
 
             return self::SUCCESS;
         }
 
-        $diretorio = base_path('assets-privados/tjsp-vigilancia-20261017/'.$execucao.'/'.$acervo);
+        $diretorio = base_path('assets-privados/tjsp-vigilancia-20261017/'.$execucao.'/'.$acervo.($foro === null ? '' : '/foro-'.$foro));
         if (! is_dir($diretorio) && ! mkdir($diretorio, 0700, true) && ! is_dir($diretorio)) {
             throw new \RuntimeException('Não foi possível criar diretório privado de evidências.');
         }
@@ -95,10 +101,10 @@ class TjspEnumerarRelacaoCommand extends Command
                     }
                     $this->gravarJson($diretorio.'/leitura-'.str_pad((string) $estado['chamadas'], 5, '0', STR_PAD_LEFT).'.json', $evidencia);
                     $this->gravarJson($arquivo, $estado);
-                },
+                }, foro: $foro,
             );
             $this->line(json_encode(array_intersect_key($estado, array_flip([
-                'status', 'passagem', 'pagina', 'chamadas', 'problemas', 'motivo', 'cobertura_integral',
+                'status', 'passagem', 'pagina', 'chamadas', 'problemas', 'motivo', 'cobertura_integral', 'foro', 'alcance', 'ressalva',
             ])), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
             $this->line('Checkpoint e evidências: '.$diretorio);
 

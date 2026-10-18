@@ -19,15 +19,17 @@ class EnumerarRelacaoTjsp
      * `concluida` significa somente que a relação publicada permaneceu igual nas duas leituras.
      * `cobertura_integral` permanece falso: teto não observado não significa ausência de teto.
      */
-    public function executar(string $documento, string $acervo, int $orcamento, array $estado = [], ?callable $checkpoint = null): array
+    public function executar(string $documento, string $acervo, int $orcamento, array $estado = [], ?callable $checkpoint = null, ?int $foro = null): array
     {
         $documento = Documento::normalizar($documento);
         if (! Documento::valido($documento) || ! in_array($acervo, ['cpopg', 'cposg', 'cposgcr'], true)
-            || $orcamento < 1 || $orcamento > 10) {
+            || $orcamento < 1 || $orcamento > 10
+            || ($foro !== null && ($acervo !== 'cpopg' || $foro !== 506))) {
             throw new \InvalidArgumentException('Informe documento válido, acervo TJSP e orçamento entre 1 e 10 páginas.');
         }
 
-        $alvo = hash('sha256', $documento.'|'.$acervo);
+        // Mantém checkpoints anteriores sem filtro; uma partição tem identidade própria.
+        $alvo = hash('sha256', $documento.'|'.$acervo.($foro === null ? '' : '|foro='.$foro));
         if ($estado === []) {
             $estado = [
                 'versao' => 1, 'alvo' => $alvo, 'acervo' => $acervo, 'passagem' => 1, 'pagina' => 1,
@@ -35,6 +37,11 @@ class EnumerarRelacaoTjsp
                 'leituras' => [1 => ['paginas' => [], 'registros' => []], 2 => ['paginas' => [], 'registros' => []]],
                 'problemas' => [],
             ];
+            if ($foro !== null) {
+                $estado['foro'] = $foro;
+                $estado['alcance'] = 'particao_por_foro';
+                $estado['ressalva'] = 'Somente o foro selecionado; demais foros e eproc não conferidos.';
+            }
         } elseif (($estado['versao'] ?? null) !== 1 || ($estado['alvo'] ?? null) !== $alvo) {
             throw new \InvalidArgumentException('Checkpoint pertence a outro alvo, acervo ou versão.');
         }
@@ -47,10 +54,14 @@ class EnumerarRelacaoTjsp
         for ($chamada = 0; $chamada < $orcamento; $chamada++) {
             $pagina = $estado['pagina'];
             $passagem = $estado['passagem'];
-            $resposta = $this->provider->consultar($slug, [
+            $params = [
                 'documento' => $documento, 'acervo' => $acervo, 'pagina' => $pagina,
                 'somente_relacao' => true, 'sem_custo' => true,
-            ]);
+            ];
+            if ($foro !== null) {
+                $params['foro_relacao'] = $foro;
+            }
+            $resposta = $this->provider->consultar($slug, $params);
             $estado['chamadas']++;
             $dados = $resposta->raw['data'][0] ?? [];
             $estado['ultima_tentativa_em'] = now()->toIso8601String();
