@@ -48,6 +48,57 @@
   .docs ::selection { background: var(--accent-soft); color: var(--ink); }
   .docs :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 
+  /* Estrutura e interações da landing; tintas da paleta canônica da API. */
+  .docs [data-public-header="api"] {
+    background: var(--surface);
+    color: var(--ink);
+    border-color: var(--rule);
+    box-shadow: 0 10px 28px -22px var(--rule-strong);
+  }
+  .docs [data-public-header="api"] .brand-lockup__mark {
+    background: var(--code-bg);
+    box-shadow: 0 0 0 1px var(--rule-strong);
+  }
+  .docs [data-public-header="api"] .brand-lockup__name { color: var(--ink); }
+  .docs [data-public-header="api"] .brand-lockup__tagline { color: var(--accent); }
+  .docs [data-public-header="api"] .lp-header-link { color: var(--ink-soft); }
+  .docs [data-public-header="api"] .lp-header-link:hover,
+  .docs [data-public-header="api"] .lp-header-link--active { color: var(--accent); }
+  .docs [data-public-header="api"] .lp-header-link--active::after { background: var(--accent); }
+  .docs [data-public-header="api"] .lp-header-btn,
+  .docs [data-public-header="api"] .theme-toggle {
+    color: var(--ink);
+    background: var(--surface);
+    border-color: var(--rule-strong);
+  }
+  .docs [data-public-header="api"] .lp-header-btn:hover,
+  .docs [data-public-header="api"] .theme-toggle:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .docs [data-public-header="api"] .lp-header-burger { color: var(--ink-soft); }
+  .docs [data-public-header="api"] .lp-header-burger:hover { color: var(--accent); }
+  .docs [data-public-header="api"] .btn-cta,
+  .docs [data-public-header="api"] .btn-cta:active {
+    color: var(--api-sobre-acao);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  .docs [data-public-header="api"] .btn-cta:hover,
+  .docs [data-public-header="api"] #mobile-menu .btn-cta:hover {
+    background: color-mix(in srgb, var(--accent) 90%, var(--ink));
+    border-color: color-mix(in srgb, var(--accent) 90%, var(--ink));
+  }
+  .docs [data-public-header="api"] :is(a, button, summary):focus-visible { outline-color: var(--accent); }
+  .docs [data-public-header="api"] #mobile-menu {
+    --menu-bg: var(--surface);
+    --menu-tile: var(--surface-alt);
+    --menu-text: var(--ink);
+    --menu-border: var(--rule);
+    --menu-accent: var(--accent);
+    --menu-hover: var(--accent-soft);
+    --menu-muted: var(--ink-soft);
+    --menu-icon: var(--accent-soft);
+  }
+  .docs [data-public-header="api"] li[aria-hidden="true"] > span { color: var(--rule-strong) !important; }
+
   /* Rodapé do host, comum às páginas de documentação. O header vem da landing. */
 
   .docs-foot {

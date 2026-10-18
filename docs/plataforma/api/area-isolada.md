@@ -12,9 +12,12 @@ tags: [api, area-logada, navegacao, especificacao]
 - [x] Raiz sem sessão redireciona para `/docs` com `private, no-store`; raiz autenticada
   conserva o painel. Links diretos privados continuam pela passagem de login e preservam destino.
 - [x] `/docs`, `/guia` e `/docs/{slug}` usam `landing_page/partials/header.blade.php` com
-  `headerApi=true`: mesma marca, faixa navy, CTA, tema e menu móvel da landing. Links específicos
+  `headerApi=true`: mesma estrutura, marca, CTA, tema e menu móvel da landing. Links específicos
   de Documentação, Guia, Preços em PDF e OpenAPI; `Entrar` usa `/entrar` e cadastro usa a plataforma.
   O `layout.js` compartilhado conserva Escape, foco e bloqueio de rolagem/fundo no menu móvel.
+- [x] Paleta da API aplicada ao cabeçalho e menu móvel via `[data-public-header="api"]`,
+  com superfícies, textos, teal, bordas e foco de `api-paleta.css`; CTA/hover e marca também
+  usam os tokens da API. A estrutura continua no partial canônico da landing.
 
 Log 18/10/2026 — Primeira visita apresenta documentação pública; login reservado ao painel.
 25 testes/239 asserções do portal e Pint aprovados.
@@ -25,6 +28,10 @@ em oito larguras × dois temas aprovada. Capturas/medidas em `/tmp/api-header-la
 e `assets-privados/criativos/landing-home-2026-10/menu-mobile-qa/`.
 Limites: Chromium headless; overflow anterior de 28 px no corpo da documentação em 320 px
 preservado (já registrado na revisão da casca de 16/10); cabeçalho cabe na viewport.
+
+Log 18/10/2026 — Cores do cabeçalho público ajustadas à paleta da API após refinamento do usuário.
+Chromium em 1440/1024/768/390/320 px × claro/escuro: superfícies/CTA conferidos contra os tokens,
+contraste ≥4,5:1, menu, foco, hover e persistência do tema; capturas em `/tmp/api-header-paleta-visual/`.
 
 ## Login e transição minimalista — 17/10/2026
 

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — API: cabeçalho e menu público mantêm os elementos canônicos da landing com as cores próprias da API nos dois temas. [Registro](plataforma/api/area-isolada.md#entrada-pública-do-subdomínio--18102026).
+
 - [x] 2026-10-18 — API: primeira visita abre documentação pública; cabeçalho compartilhado da landing com Entrar, Criar conta grátis e menu móvel, cadastro canônico e painel autenticado preservados. [Registro](plataforma/api/area-isolada.md#entrada-pública-do-subdomínio--18102026).
 
 - [x] 2026-10-18 — Inteiro teor próprio: conferência em30 s corridos sem e-mail, limite por data, recuperação durável e medição até PDF no GET; teste real único pelo Felipe. [Memória](provedores/onr/README.md#inteiro-teor-conferência-a-cada-30-segundos--18102026).

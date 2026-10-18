@@ -14,7 +14,7 @@ tags: [api, integracao, catalogo, produto, indice]
   sessão autenticada conserva a visão geral. `Entrar` aponta explicitamente para `/entrar`,
   com a passagem de login existente, e `Criar conta grátis` usa o cadastro canônico da plataforma.
 - [x] Referência, guia e contratos usam o próprio cabeçalho da landing (`headerApi=true`),
-  com marca, faixa navy, botões, tema e menu móvel canônicos, adaptando os links à API.
+  com marca, botões, tema e menu móvel canônicos, adaptando os links e as cores à API.
   Rotas privadas continuam exigindo autenticação; `/v1` exige Bearer.
 
 Log 18/10/2026 — Entrada pública corrigida, sem encaminhar visitantes automaticamente ao login.
