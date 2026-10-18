@@ -19,7 +19,7 @@
     $urlDocs = \App\Support\Marca::urlApi('/docs');
     $urlGuia = \App\Support\Marca::urlApi('/guia');
     $marca = \App\Support\Marca::nome();
-    $ogImage = \App\Support\Marca::url('/images/og/oficialdata-api-20261018-hq.png');
+    $ogImage = \App\Support\Marca::url('/images/og/oficialdata-api-20261018-contato-hq.png');
     $ogImageAlt = 'OficialData API — Dados oficiais. Na sua aplicação.';
 @endphp
 <!DOCTYPE html>

@@ -22,7 +22,7 @@
     @include('partials.captura-origem')
     @php
         $brandName = \App\Support\Marca::nome();
-        $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-hq.png');
+        $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-contato-hq.png');
         $pageScript = match (($initialView ?? '')) {
             'auth.criar-conta' => 'criar-conta',
             'auth.login' => 'login',

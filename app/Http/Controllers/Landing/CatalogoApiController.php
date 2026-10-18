@@ -56,7 +56,7 @@ class CatalogoApiController extends Controller
             'description' => 'Todas as consultas do OficialData no formato de integração: órgão de origem, '
                 .'parâmetros de entrada, comportamento, preço e códigos de retorno de cada fonte.',
             'canonical' => Marca::url('/apis'),
-            'og_image' => Marca::url('/images/og/oficialdata-api-20261018-hq.png'),
+            'og_image' => Marca::url('/images/og/oficialdata-api-20261018-contato-hq.png'),
             'og_image_alt' => 'OficialData API — Dados oficiais. Na sua aplicação.',
         ], [
             'grupos' => $this->servico->grupos($tipoPessoa),
@@ -87,7 +87,7 @@ class CatalogoApiController extends Controller
             'description' => (string) ($fonte['descricao']
                 ?? 'Parâmetros, comportamento, preço e códigos de retorno da consulta '.$fonte['nome'].'.'),
             'canonical' => Marca::url('/apis/'.$chave),
-            'og_image' => Marca::url('/images/og/oficialdata-api-20261018-hq.png'),
+            'og_image' => Marca::url('/images/og/oficialdata-api-20261018-contato-hq.png'),
             'og_image_alt' => 'OficialData API — Dados oficiais. Na sua aplicação.',
         ], [
             'fonte' => $fonte,

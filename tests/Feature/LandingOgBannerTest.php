@@ -3,7 +3,7 @@
 use function Pest\Laravel\get;
 
 it('publica o banner horizontal nos metadados sociais da landing', function () {
-    $relativePath = 'images/og/oficialdata-plataforma-20261018-hq.png';
+    $relativePath = 'images/og/oficialdata-plataforma-20261018-contato-hq.png';
     $absolutePath = public_path($relativePath);
     $publicUrl = asset($relativePath);
 

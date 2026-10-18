@@ -119,6 +119,12 @@ final class Marca
         return '63.112.970/0001-07';
     }
 
+    /** Perfil oficial no Instagram (rodapé do site e `sameAs` do JSON-LD). */
+    public static function instagramUrl(): string
+    {
+        return 'https://www.instagram.com/oficialdata.br';
+    }
+
     /** Canal público de contato (LGPD, comercial, rodapé). */
     public static function emailContato(): string
     {

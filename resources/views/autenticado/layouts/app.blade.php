@@ -19,7 +19,7 @@
     <meta property="og:type" content="website">
     <meta property="og:title" content="{{ \App\Support\Marca::nome() }} | Plataforma operacional">
     <meta property="og:description" content="Consultas, investigação, processos, cálculos, relatórios e organização do escritório.">
-    <meta property="og:image" content="{{ asset('images/og/oficialdata-plataforma-20261018-hq.png') }}">
+    <meta property="og:image" content="{{ asset('images/og/oficialdata-plataforma-20261018-contato-hq.png') }}">
     <meta property="og:image:width" content="2400">
     <meta property="og:image:height" content="1260">
 
@@ -27,7 +27,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ \App\Support\Marca::nome() }} | Plataforma operacional">
     <meta name="twitter:description" content="Consultas, investigação, processos, cálculos, relatórios e organização do escritório.">
-    <meta name="twitter:image" content="{{ asset('images/og/oficialdata-plataforma-20261018-hq.png') }}">
+    <meta name="twitter:image" content="{{ asset('images/og/oficialdata-plataforma-20261018-contato-hq.png') }}">
 
     {{-- Estado da sidebar ANTES da primeira pintura: sem isso a página nasce com 256px de menu
          e encolhe para 64px quando o CSS assume — um pulo do conteúdo inteiro a cada navegação

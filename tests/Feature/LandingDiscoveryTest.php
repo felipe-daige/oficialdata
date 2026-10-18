@@ -66,7 +66,9 @@ it('declara a grafia separada da marca como nome alternativo do site', function 
     $schemas = collect($matches[1])->map(fn ($json) => json_decode($json, true, 512, JSON_THROW_ON_ERROR));
 
     expect($schemas->firstWhere('@type', 'WebSite')['alternateName'])->toContain('Oficial Data')
-        ->and($schemas->firstWhere('@type', 'Organization')['alternateName'])->toContain('Oficial Data');
+        ->and($schemas->firstWhere('@type', 'Organization')['alternateName'])->toContain('Oficial Data')
+        ->and($schemas->firstWhere('@type', 'Organization')['sameAs'])->toContain('https://www.instagram.com/oficialdata.br');
+    get('/')->assertSee('href="https://www.instagram.com/oficialdata.br"', false);
     get('/sobre')->assertSee('também aparece escrito como Oficial Data');
 });
 

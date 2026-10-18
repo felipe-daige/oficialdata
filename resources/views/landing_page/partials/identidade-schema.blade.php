@@ -10,6 +10,7 @@
     'alternateName' => ['Oficial Data', 'FiscalDock'],
     'url' => \App\Support\Marca::url(),
     'mainEntityOfPage' => \App\Support\Marca::url('/sobre'),
+    'sameAs' => [\App\Support\Marca::instagramUrl()],
     'logo' => asset('binary_files/logo/oficialdata-icon-512.png'),
     'description' => 'Plataforma brasileira de consultas de CPF/CNPJ, investigação, monitoramento processual, cálculos judiciais, relatórios e organização de escritórios.',
     'areaServed' => ['@type' => 'Country', 'name' => 'Brasil'],

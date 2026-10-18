@@ -10,7 +10,7 @@
     @include('partials.captura-origem')
     @php
         $brandName = \App\Support\Marca::nome();
-        $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-hq.png');
+        $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-contato-hq.png');
         $ogImageAlt = $seo['og_image_alt'] ?? 'OficialData — Sua análise no centro de tudo. Consultas, certidões e processos em um só lugar.';
         $pageScript = match (true) {
             ($initialView ?? '') === 'paginas.inicio' => 'home-ao-vivo',
