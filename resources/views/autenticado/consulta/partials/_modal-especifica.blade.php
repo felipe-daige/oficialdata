@@ -1,5 +1,5 @@
 <dialog id="ca-especifica" class="ca-nome-modal ce-modal" aria-labelledby="ce-titulo">
-    <div class="ca-nome-head"><h2 id="ce-titulo">Consulta específica</h2><button type="button" class="ca-btn" data-ce-fechar>Fechar</button></div>
+    <div class="ca-nome-head"><h2 id="ce-titulo">Consulta específica</h2><button type="button" class="ca-btn ca-modal-fechar" data-ce-fechar aria-label="Fechar consulta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <form id="ce-form">
         <div class="ca-nome-corpo ce-corpo">
             <p id="ce-alcance" class="ca-sub"></p>

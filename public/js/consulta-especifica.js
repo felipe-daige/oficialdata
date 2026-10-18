@@ -1,6 +1,21 @@
 /* Consultas específicas na etapa Alvos. Adaptador do executor compartilhado, sem carregar Fontes. */
 (function () {
     'use strict';
+    // Só fecha quando o gesto começa e termina no fundo, sem confundir arrastar texto com sair.
+    window.prepararFechamentoConsultaModal = function (modal, bloqueado) {
+        var iniciouFora = false;
+        function fora(e) {
+            var r = modal.getBoundingClientRect();
+            return e.target === modal && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+        }
+        modal.addEventListener('pointerdown', function (e) { iniciouFora = e.button === 0 && fora(e); });
+        modal.addEventListener('pointercancel', function () { iniciouFora = false; });
+        modal.addEventListener('click', function (e) {
+            var fechar = iniciouFora && fora(e);
+            iniciouFora = false;
+            if (fechar && !bloqueado()) modal.close();
+        });
+    };
     // Os dois modais compartilham avisos persistentes, ligados ao campo para leitores de tela.
     window.prepararValidacaoConsultaModal = function (form, problema, mascarar) {
         form.noValidate = true;
@@ -362,6 +377,7 @@
             } else { travar(false); acao.textContent = 'Recuperar solicitação'; }
             status(mensagem(resultado, 'Resposta incerta. Recupere a mesma solicitação; não crie outro pedido.'), true);
         });
+        window.prepararFechamentoConsultaModal(modal, function () { return envioAtivo; });
         modal.addEventListener('cancel', function (e) { if (envioAtivo) e.preventDefault(); });
         modal.addEventListener('keydown', function (e) {
             if (e.key !== 'Tab') return;

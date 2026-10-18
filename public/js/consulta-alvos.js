@@ -330,6 +330,7 @@
         });
         var modalImovel = $('#ca-imovel-modal');
         var focoAntesImovel = null;
+        window.prepararFechamentoConsultaModal(modalImovel, function () { return false; });
         modalImovel.addEventListener('close', function () {
             if (focoAntesImovel && focoAntesImovel.isConnected) focoAntesImovel.focus();
         });
@@ -735,6 +736,7 @@
             modalNome.showModal();
             if (!formNome.hidden) (valor.split(/\s+/).length >= 2 ? formNome.elements.finalidade : formNome.elements.nome).focus();
         }
+        window.prepararFechamentoConsultaModal(modalNome, function () { return nomeOcupado; });
         modalNome.addEventListener('cancel', function (e) { if (nomeOcupado) e.preventDefault(); });
         modalNome.addEventListener('close', function () { if (focoAntesNome && focoAntesNome.isConnected) focoAntesNome.focus(); });
         $$('[data-nome-fechar]').forEach(function (b) { b.addEventListener('click', function () { if (!nomeOcupado) modalNome.close(); }); });

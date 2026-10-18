@@ -603,6 +603,8 @@ tr.is-on .ca-cx svg { display: block; }
 .ca .ca-nome-modal::backdrop { background: rgba(3, 10, 23, .65); }
 .ca .ca-nome-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-bottom: 1px solid var(--ca-line); }
 .ca .ca-nome-head h2 { font-size: 20px; font-weight: 700; }
+.ca .ca-nome-head .ca-modal-fechar { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; height: 44px; padding: 0; border-radius: 8px; }
+.ca .ca-modal-fechar svg { width: 20px; height: 20px; pointer-events: none; }
 .ca .ca-nome-corpo { display: grid; gap: 16px; padding: 20px; }
 .ca .ca-nome-modal .ca-f { display: grid; gap: 8px; margin: 0; font-size: 16px; font-weight: 600; color: var(--ca-ink-2); }
 .ca .ca-nome-modal input:not([type="radio"]), .ca .ca-nome-modal textarea { min-height: 48px; padding: 10px 12px; border: 1px solid var(--ca-line-strong); border-radius: 8px; background: var(--ca-surface-2); color: var(--ca-ink); font-size: 16px; font-weight: 400; width: 100%; }

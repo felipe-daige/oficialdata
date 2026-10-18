@@ -76,6 +76,33 @@ try {
         };
         await page.goto('http://localhost/consultas');
         await page.locator('tr[data-ref="cliente:1"]').waitFor();
+        for (const entrada of ['telefone', 'placa', 'imovel', 'nome']) {
+            const disparador = page.locator(`[data-entrada=${entrada}]`);
+            const modal = page.locator(entrada === 'nome' ? '#ca-nome-modal' : '#ca-especifica');
+            await disparador.click();
+            const fechar = modal.locator('.ca-modal-fechar');
+            assert.equal(await fechar.locator('svg').count(), 1);
+            assert.ok(await fechar.getAttribute('aria-label'));
+            const caixa = await fechar.boundingBox();
+            assert.ok(caixa.width >= 44 && caixa.height >= 44);
+            await modal.locator('h2').click();
+            assert.equal(await modal.evaluate(el => el.open), true, 'Clique interno fechou modal');
+            const titulo = await modal.locator('h2').boundingBox();
+            await page.mouse.move(titulo.x + 4, titulo.y + 4);
+            await page.mouse.down();
+            await page.mouse.move(2, 2);
+            await page.mouse.up();
+            assert.equal(await modal.evaluate(el => el.open), true, 'Arrastar para fora fechou modal');
+            await page.mouse.click(2, 2);
+            assert.equal(await modal.evaluate(el => el.open), false, 'Clique fora não fechou modal');
+            await page.waitForFunction(selector => document.querySelector(selector) === document.activeElement, `[data-entrada=${entrada}]`);
+            await disparador.click();
+            await page.screenshot({ path: `${evidence}/${width}-${theme}-fechar-${entrada}.png` });
+            await fechar.click();
+            assert.equal(await modal.evaluate(el => el.open), false, 'X não fechou modal');
+        }
+        assert.equal(executions.length, 0);
+        assert.equal(discoveries.length, 0);
         await page.locator('#ca-campo').fill('52998224725');
         assert.equal(await page.locator('#ca-campo').inputValue(), '529.982.247-25');
         await page.locator('#ca-campo').fill('11222333000181');

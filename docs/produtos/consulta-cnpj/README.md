@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
 
 # Compliance / Consulta CNPJ
+
+## Fechamento dos modais — 18/10/2026
+
+- [x] Modais de telefone, placa, matrícula e CPF pelo nome fecham ao clicar no fundo e oferecem X acessível no cabeçalho, com área de 44 px. Clique dentro ou arraste iniciado no modal não fecha. Escape, retorno de foco, rascunho da visita e bloqueio durante envio/descoberta permanecem com as mesmas regras.
+
+Log: 18/10/2026 — `consulta-especifica.test.mjs` confere clique fora, arraste, X e retorno de foco, além dos fluxos de cotação/validação/recuperação; Chromium em 1440/1024/390/320 px, claro/escuro, com Blade real, dados sintéticos e rede interceptada. Capturas em `/tmp/consulta-modais-fechar-20261018/evidencias/`; sem chamadas pagas.
 
 ## Barra de seleção em destaque — 17/10/2026
 

@@ -190,7 +190,7 @@
     </div>
     @include('autenticado.consulta.partials._modal-especifica')
     <dialog id="ca-imovel-modal" class="ca-nome-modal" aria-labelledby="ca-imovel-titulo" aria-describedby="ca-imovel-ajuda">
-        <div class="ca-nome-head"><h2 id="ca-imovel-titulo">Qual documento você quer cotar?</h2><button type="button" class="ca-btn" data-imovel-fechar aria-label="Fechar escolha de documento" autofocus>Fechar</button></div>
+        <div class="ca-nome-head"><h2 id="ca-imovel-titulo">Qual documento você quer cotar?</h2><button type="button" class="ca-btn ca-modal-fechar" data-imovel-fechar aria-label="Fechar escolha de documento" autofocus><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
         <div class="ca-nome-corpo">
             <p class="ca-sub" id="ca-imovel-numero"></p>
             <p class="ca-sub" id="ca-imovel-ajuda">Escolha o serviço. O preço será apresentado após informar o estado, município e cartório, antes de confirmar a consulta.</p>
@@ -199,7 +199,7 @@
         </div>
     </dialog>
     <dialog id="ca-nome-modal" class="ca-nome-modal" aria-labelledby="ca-nome-titulo">
-        <div class="ca-nome-head"><h2 id="ca-nome-titulo">Encontrar CPF e dados</h2><button type="button" class="ca-btn" data-nome-fechar aria-label="Fechar busca">Fechar</button></div>
+        <div class="ca-nome-head"><h2 id="ca-nome-titulo">Encontrar CPF e dados</h2><button type="button" class="ca-btn ca-modal-fechar" data-nome-fechar aria-label="Fechar busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
         <form id="ca-nome-form" class="ca-nome-corpo">
             <p class="ca-sub">Busque pelo nome e confira a pessoa encontrada antes de salvar como cliente. Você continua nesta tela.</p>
             <label class="ca-f">Nome completo<input name="nome" autocomplete="off" required maxlength="120"></label>
