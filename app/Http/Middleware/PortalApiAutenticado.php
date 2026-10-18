@@ -34,11 +34,10 @@ class PortalApiAutenticado
             return redirect(PortalApi::url('/entrar').'?destino='.rawurlencode(PortalApi::destino($request->getRequestUri())));
         }
         abort_if($ator->bloqueado_em !== null || $ator->anonimizado_em !== null || $ator->accountOwner()->bloqueado_em !== null, 403, 'Esta conta está indisponível. Fale com o suporte.');
-        if ($ator->password_change_required) {
-            return redirect(Marca::url('/trocar-senha-inicial'));
-        }
-        if (DocumentoLegal::desatualizados($ator) !== []) {
-            return redirect(Marca::url('/app/reaceite'));
+        if ($ator->password_change_required || DocumentoLegal::desatualizados($ator) !== []) {
+            // Reentra pela passagem para que as pendências na plataforma conservem
+            // o destino da API; seus cookies continuam restritos a cada host.
+            return redirect(PortalApi::url('/entrar').'?destino='.rawurlencode(PortalApi::destino($request->getRequestUri())));
         }
 
         $resposta = $next($request);

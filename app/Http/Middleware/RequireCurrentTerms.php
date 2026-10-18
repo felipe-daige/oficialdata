@@ -29,6 +29,10 @@ class RequireCurrentTerms
             && ! $request->ajax()
             && ! $request->expectsJson()
             && ! $request->routeIs('app.reaceite.*')) {
+            if ($request->routeIs('app.api.conectar')) {
+                $request->session()->put('url.intended', $request->fullUrl());
+            }
+
             return redirect()->route('app.reaceite.show');
         }
 

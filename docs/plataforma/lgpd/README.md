@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-18
 owner: OficialData
 tags: [plataforma, lgpd]
 ---
 
 # LGPD — Conformidade
+
+## Reaceite na entrada API — 18/10/2026
+
+- [x] Pendência de termos conserva a entrada canônica da API antes do interstitial; conclusão ou versões já em dia retornam por `/entrar` com destino filtrado e novo estado. Plataforma conserva o dashboard após aceite comum. Leitura/aceite por documento, trilha e exigência integral preservados. O gate antecipado de `ResolveAccountContext` delega somente `app.api.conectar` a `RequireCurrentTerms`, já aplicado na passagem.
+- [x] 93 testes/614 asserções de portal/login/segurança/senha/reaceite e Pint aprovados, incluindo senha e termos na mesma entrada. [Contrato e limites](../api/area-isolada.md#retorno-à-api-depois-de-senha-e-termos--18102026).
+
+Log: 18/10/2026 — Aceite concluído a partir da API retorna ao portal sem perder o destino solicitado.
 
 Centraliza o que existe e o que falta para conformidade LGPD da OficialData.
 

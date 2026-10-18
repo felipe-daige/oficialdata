@@ -84,6 +84,98 @@ it('o login da plataforma usa seu painel próprio fora da passagem API', functio
         ->assertDontSee('api-login.css')->assertDontSee('Entrar no espaço API');
 });
 
+it('o login iniciado pela API chega ao portal com ou sem sessão na plataforma', function (bool $autenticado, bool $ajax) {
+    $dono = donoPortalApi();
+    $dono->forceFill(['password' => 'SenhaCorreta123'])->save();
+    if ($autenticado) {
+        $this->actingAs($dono);
+    }
+
+    $ponte = $this->get('https://api.oficialdata.com.br/entrar?destino=/tokens')->headers->get('Location');
+    if (! $autenticado) {
+        $this->get($ponte)->assertRedirect('/login');
+        $this->get('https://oficialdata.com.br/login')->assertOk()->assertSee('Entrar no espaço API');
+        $login = $this->post('https://oficialdata.com.br/login', ['email' => $dono->email, 'password' => 'SenhaCorreta123'],
+            $ajax ? ['X-Requested-With' => 'XMLHttpRequest'] : []);
+        if ($ajax) {
+            $login->assertOk();
+        } else {
+            $login->assertRedirect();
+        }
+        $ponte = $ajax ? $login->json('redirect') : $login->headers->get('Location');
+        expect(parse_url($ponte, PHP_URL_PATH))->toBe('/app/api/conectar');
+    }
+
+    $conexao = $this->get($ponte)->assertOk();
+    $this->post('https://api.oficialdata.com.br/conectar', [
+        'estado' => $conexao->viewData('estado'), 'token' => $conexao->viewData('token'),
+    ])->assertRedirect('https://api.oficialdata.com.br/tokens');
+    $this->get('https://api.oficialdata.com.br/tokens')->assertOk();
+    Http::assertNothingSent();
+})->with([false, true])->with([false, true]);
+
+it('a retomada após pendências aceita somente a passagem canônica e filtra o destino', function () {
+    foreach ([null, [], 'https://malicioso.test/app/api/conectar', '//oficialdata.com.br/app/api/conectar', '/app/perfil', '/app/api/conectar/extra', '/\\malicioso.test/app/api/conectar'] as $intended) {
+        expect(PortalApi::entradaAposPendencia($intended))->toBeNull();
+    }
+    expect(PortalApi::entradaAposPendencia('/app/api/conectar?destino=%2Ftokens&estado=antigo'))
+        ->toBe('https://api.oficialdata.com.br/entrar?destino=%2Ftokens')
+        ->and(PortalApi::entradaAposPendencia('/app/api/conectar?destino=https%3A%2F%2Fmalicioso.test'))
+        ->toBe('https://api.oficialdata.com.br/entrar?destino=%2F')
+        ->and(PortalApi::entradaAposPendencia('/app/api/conectar?destino[]=tokens'))
+        ->toBe('https://api.oficialdata.com.br/entrar?destino=%2F');
+});
+
+it('a entrada API retoma o portal depois das pendências obrigatórias', function (string $origem, string $pendencia) {
+    Http::fake(['api.pwnedpasswords.com/*' => Http::response('')]);
+    $dono = donoPortalApi();
+    $dono->forceFill([
+        'password' => 'InicialTeste123',
+        'password_change_required' => $pendencia !== 'termos',
+        'terms_version' => $pendencia !== 'senha' ? null : config('legal.terms_version'),
+        'privacy_version' => $pendencia !== 'senha' ? null : config('legal.privacy_version'),
+    ])->save();
+    $retorno = 'https://api.oficialdata.com.br/entrar?destino=%2Ftokens';
+
+    if ($origem === 'api') {
+        $this->actingAs($dono)->get('https://api.oficialdata.com.br/tokens')->assertRedirect($retorno);
+    }
+    $ponte = $this->get($retorno)->headers->get('Location');
+    if ($origem === 'visitante') {
+        $this->get($ponte)->assertRedirect('/login');
+        $login = $this->post('https://oficialdata.com.br/login', ['email' => $dono->email, 'password' => 'InicialTeste123']);
+        if ($pendencia !== 'termos') {
+            $login->assertRedirect(route('password.initial.show'));
+        } else {
+            $this->get($login->headers->get('Location'))->assertRedirect(route('app.reaceite.show'));
+        }
+    } else {
+        $this->actingAs($dono)->get($ponte)->assertRedirect(route($pendencia === 'termos' ? 'app.reaceite.show' : 'password.initial.show'));
+    }
+
+    if ($pendencia !== 'termos') {
+        $this->post('https://oficialdata.com.br/trocar-senha-inicial', [
+            'current_password' => 'InicialTeste123', 'password' => 'NovaEscolha456', 'password_confirmation' => 'NovaEscolha456',
+        ])->assertRedirect($retorno);
+        $this->actingAs($dono->fresh());
+        if ($pendencia === 'ambas') {
+            $novaPonte = $this->get($retorno)->headers->get('Location');
+            $this->get($novaPonte)->assertRedirect(route('app.reaceite.show'));
+        }
+    }
+    if ($pendencia !== 'senha') {
+        $this->post('https://oficialdata.com.br/app/reaceite', ['documentos' => ['termos', 'privacidade']])->assertRedirect($retorno);
+        $this->actingAs($dono->fresh());
+    }
+
+    $novaPonte = $this->get($retorno)->headers->get('Location');
+    $conexao = $this->get($novaPonte)->assertOk()->assertSee('Abrindo o espaço API');
+    $this->post('https://api.oficialdata.com.br/conectar', [
+        'estado' => $conexao->viewData('estado'), 'token' => $conexao->viewData('token'),
+    ])->assertRedirect('https://api.oficialdata.com.br/tokens');
+    $this->get('https://api.oficialdata.com.br/tokens')->assertOk();
+})->with(['visitante', 'plataforma', 'api'])->with(['senha', 'termos', 'ambas']);
+
 it('a passagem de sessão expira, é de uso único e exige o estado correto', function () {
     $dono = donoPortalApi();
     $sessoes = app(SessaoPortalApi::class);

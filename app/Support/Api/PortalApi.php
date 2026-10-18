@@ -49,6 +49,26 @@ final class PortalApi
         return $destino;
     }
 
+    /** Recomeça a passagem após senha/termos, sem reutilizar estado ou destino externo. */
+    public static function entradaAposPendencia(mixed $intended): ?string
+    {
+        if (! Marca::temHostApi() || ! is_string($intended)
+            || str_contains($intended, '\\') || str_starts_with($intended, '//')) {
+            return null;
+        }
+
+        $partes = parse_url($intended);
+        if (! is_array($partes) || ($partes['path'] ?? '') !== '/app/api/conectar'
+            || (isset($partes['host']) && strcasecmp($partes['host'], Marca::dominio()) !== 0)) {
+            return null;
+        }
+
+        parse_str($partes['query'] ?? '', $parametros);
+        $destino = is_string($parametros['destino'] ?? null) ? $parametros['destino'] : '/';
+
+        return self::url('/entrar').'?destino='.rawurlencode(self::destino($destino));
+    }
+
     public static function escolher(User $ator, string $espaco): void
     {
         $prefs = $ator->dashboard_prefs ?? [];

@@ -1,11 +1,32 @@
 ---
 status: concluido
-atualizado: 2026-10-12
+atualizado: 2026-10-18
 owner: OficialData
 tags: [plataforma, seguranca]
 ---
 
 # Auditoria de Segurança — Autenticação e Superfície Web
+
+## Senha inicial na entrada API — 18/10/2026
+
+- [x] Conclusão da senha inicial aceita retorno somente para a passagem canônica da API, reconstruída por `PortalApi::entradaAposPendencia()`; domínio/caminho conferidos e destino filtrado. O estado é renovado em `/entrar`; demais destinos continuam descartados em favor da primeira tela permitida. Rotação de sessão/CSRF/senha e revogação de outras sessões preservadas. Gates com sessão prévia guardam o retorno antes da pendência.
+- [x] 93 testes/614 asserções de portal, destinos, segurança, senha inicial e termos aprovados; Pint aprovado. Inclui visitante e sessões nos dois espaços, senha/termos/ambos e recusa de destinos externos. [Contrato completo](../api/area-isolada.md#retorno-à-api-depois-de-senha-e-termos--18102026).
+
+Log: 18/10/2026 — Senha obrigatória concluída pela entrada API retorna ao portal, preservando gates e renovando a passagem.
+
+**Data:** 2026-06-03
+**Escopo:** tela de login, signup, logout, sessão, middleware de auth, rotas API (token), logging, CSRF.
+**Status:** correções aplicadas e testadas (suíte `tests/Feature/AuthSecurityTest.php`, 9 testes / 32 asserções, verdes).
+
+> **Duas ressalvas do cabeçalho envelheceram (2026-08-15):** o "**nada commitado**" não vale mais —
+> `tests/Feature/AuthSecurityTest.php` está rastreado no git. E `docs/` deixou de ser 100%
+> gitignored na reorganização de 2026-08-15: `plataforma/`, `provedores/`, `produtos/`,
+> `verticais/`, `README.md` e `backlog.md` são **versionados** por negação explícita no
+> `.gitignore`. Este arquivo está entre eles.
+
+> ⚠️ **Deploy:** `bootstrap/` e `tests/` **não são volume-mounted** (ver memory `feedback_bootstrap_nao_montado`). Mudanças em `bootstrap/app.php` e no middleware só vão a prod no **rebuild da imagem**. No dev usamos `docker cp` para refletir. `app/`, `routes/`, `resources/`, `public/js` refletem via mount.
+
+---
 
 **Data:** 2026-06-03
 **Escopo:** tela de login, signup, logout, sessão, middleware de auth, rotas API (token), logging, CSRF.

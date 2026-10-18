@@ -7,6 +7,7 @@ use App\Models\AccountMember;
 use App\Models\User;
 use App\Services\Accounts\AccountService;
 use App\Support\AccountContext;
+use App\Support\Api\PortalApi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -19,7 +20,8 @@ class InitialPasswordController extends Controller
     public function show(Request $request)
     {
         if (! $request->user()->password_change_required) {
-            return redirect(AccountContext::rotaInicialParaUsuario($request->user()));
+            return redirect(PortalApi::entradaAposPendencia($request->session()->pull('url.intended'))
+                ?? AccountContext::rotaInicialParaUsuario($request->user()));
         }
 
         return response()->view('landing_page.layouts.auth', [
@@ -69,9 +71,10 @@ class InitialPasswordController extends Controller
 
         $request->session()->regenerate();
         $request->session()->regenerateToken();
-        // Não reutiliza destinos de POST/intended: segue a entrada autorizada para este ator.
-        $request->session()->forget('url.intended');
-        $url = AccountContext::rotaInicialParaUsuario($request->user()->fresh());
+        // Só a entrada canônica da API pode continuar após a pendência. Outros destinos,
+        // inclusive de POST, continuam descartados em favor da entrada autorizada do ator.
+        $url = PortalApi::entradaAposPendencia($request->session()->pull('url.intended'))
+            ?? AccountContext::rotaInicialParaUsuario($request->user()->fresh());
 
         return $request->expectsJson()
             ? response()->json(['success' => true, 'redirect' => $url])

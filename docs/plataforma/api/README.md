@@ -8,6 +8,12 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Fluxos de login conferidos — 18/10/2026
+
+- [x] Plataforma abre a plataforma; entrada API completa a passagem para o portal. Corrigido retorno à API após senha inicial/termos, inclusive com sessão anterior. 93 testes/614 asserções e Pint aprovados. [Contrato e limites](area-isolada.md#retorno-à-api-depois-de-senha-e-termos--18102026).
+
+Log 18/10/2026 — Destinos dos dois logins verificados; pendências obrigatórias preservam o espaço de origem.
+
 ## Login com identidade da API — 18/10/2026
 
 - [x] Entrada API com paleta verde, ilustração de terminal e textos de tokens, chamadas e consumo; formulário e credenciais compartilhados com a plataforma, destino pretendido preservado. [Implementação e validação](area-isolada.md#login-com-identidade-da-api--18102026).

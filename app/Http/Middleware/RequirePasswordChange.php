@@ -15,6 +15,9 @@ class RequirePasswordChange
         }
 
         $url = route('password.initial.show');
+        if ($request->isMethod('GET') && $request->routeIs('app.api.conectar')) {
+            $request->session()->put('url.intended', $request->fullUrl());
+        }
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success' => false,

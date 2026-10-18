@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Services\Lgpd\AceiteDocumentoService;
+use App\Support\Api\PortalApi;
 use App\Support\DocumentoLegal;
 use Illuminate\Http\Request;
 
@@ -28,7 +29,7 @@ class TermosReaceiteController extends Controller
 
         // Já está em dia? Não há o que re-aceitar — volta pro app.
         if ($pendentes === []) {
-            return redirect('/app/dashboard');
+            return redirect(PortalApi::entradaAposPendencia($request->session()->pull('url.intended')) ?? '/app/dashboard');
         }
 
         return view('autenticado.privacidade.reaceite', [
@@ -61,6 +62,7 @@ class TermosReaceiteController extends Controller
 
         $aceite->aceitarVarios($user, $pendentes, $request->ip(), $request->userAgent());
 
-        return redirect('/app/dashboard')->with('success', 'Obrigado! Seu aceite foi registrado.');
+        return redirect(PortalApi::entradaAposPendencia($request->session()->pull('url.intended')) ?? '/app/dashboard')
+            ->with('success', 'Obrigado! Seu aceite foi registrado.');
     }
 }

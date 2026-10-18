@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Login: destinos da plataforma/API conferidos e retorno ao portal corrigido após senha inicial/termos; 93 testes/614 asserções aprovados. [Registro](plataforma/api/area-isolada.md#retorno-à-api-depois-de-senha-e-termos--18102026).
+
 - [x] 2026-10-18 — Login da plataforma: nova ilustração e mensagem “Mais contexto. Mais clareza para decidir.”; desktop/celular e temas validados. [Registro](plataforma/design-system/README.md#painel-de-entrada-da-plataforma--18102026).
 
 - [x] 2026-10-18 — Login da API com paleta verde, ilustração de integração e textos próprios; mesma conta, formulário e destino da passagem preservados. [Memória](plataforma/api/area-isolada.md#login-com-identidade-da-api--18102026).

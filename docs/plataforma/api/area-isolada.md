@@ -7,6 +7,14 @@ tags: [api, area-logada, navegacao, especificacao]
 
 # Espaço da API — especificação aprovada e implementação
 
+## Retorno à API depois de senha e termos — 18/10/2026
+
+- [x] Auditoria confirmou login comum para a plataforma e entrada explícita da API para o portal, com e sem sessão prévia. Corrigido o caso em que a troca obrigatória da senha inicial ou o aceite dos termos terminava no dashboard da plataforma.
+- [x] Gates da passagem guardam o destino antes de interromper; `ResolveAccountContext` deixa o gate canônico de termos cuidar desta rota. Após concluir a pendência, `PortalApi::entradaAposPendencia()` reinicia `/entrar` com destino filtrado e novo estado, sem reutilizar segredo/estado antigo. Sessão já aberta na API também atravessa esta entrada para concluir pendências na plataforma; cookies seguem restritos por host.
+- [x] Plataforma conserva o destino padrão, as permissões por ator e os gates de senha/termos; acesso à API continua sujeito à liberação existente. Sem nova rota, credencial, cobrança ou chamada paga. Validação: 93 testes/614 asserções de portal, login, segurança, senha inicial e reaceite aprovados; Pint nos oito arquivos PHP aprovado. Nove combinações de visitante/sessão plataforma/sessão API × senha/termos/ambos chegam a `/tokens`; quatro fluxos normais completam autenticação/callback; destinos externos e malformados recusados. Testes com contas sintéticas; nenhum login real de produção. Aviso não fatal de permissão no cache de resultados do Pest.
+
+Log 18/10/2026 — Retorno ao espaço API preservado também após concluir senha inicial e termos obrigatórios; revisão dos dois fluxos concluída.
+
 ## Login com identidade da API — 18/10/2026
 
 - [x] Entrada por `/entrar` conserva a passagem existente para a plataforma. `AuthController::showLogin()` reconhece `/app/api/conectar` no destino pretendido e renderiza `auth/login-api`, inclusive no fragmento AJAX; formulário, POST `/login`, CSRF, credenciais e redirecionamento continuam compartilhados. Sem outro login no host API ou mudança na liberação comercial. Resposta de login com `no-store`.

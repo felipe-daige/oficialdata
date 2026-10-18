@@ -70,6 +70,8 @@ class ResolveAccountContext
             && ! $request->ajax()
             && ! $request->expectsJson()
             && ! $request->is('app/reaceite*')
+            // A passagem usa RequireCurrentTerms logo depois, que também guarda o retorno.
+            && ! $request->routeIs('app.api.conectar')
             && ($actor->terms_version !== config('legal.terms_version')
                 || $actor->privacy_version !== config('legal.privacy_version'))) {
             return redirect()->route('app.reaceite.show');
