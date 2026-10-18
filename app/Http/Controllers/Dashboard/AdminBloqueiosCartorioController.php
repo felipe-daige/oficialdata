@@ -33,6 +33,8 @@ use Illuminate\Support\Facades\Log;
  */
 class AdminBloqueiosCartorioController extends Controller
 {
+    use \App\Http\Controllers\Concerns\RespondeAdmin;
+
     public function __construct(private RegistroPedidosCartorio $registro) {}
 
     public function index()
@@ -47,7 +49,7 @@ class AdminBloqueiosCartorioController extends Controller
             ->get()
             ->map(fn (CartorioDocumentoPedido $b) => $this->linha($b, $janela));
 
-        return view('autenticado.admin.bloqueios-cartorio.index', [
+        return $this->adminView('autenticado.admin.bloqueios-cartorio.index', [
             'janela' => $janela,
             'vigentes' => $vigentes,
             // Histórico recente: o bloqueio que já venceu não impede venda, mas explica um "por que

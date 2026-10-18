@@ -120,6 +120,13 @@ it('base desconhecida é 404, não pedido fantasma', function () {
     $this->actingAs($this->admin)->post('/app/admin/bases-locais/qualquer/atualizar')->assertNotFound();
 });
 
+it('cada base oferecida pelo painel possui rota de agendamento', function () {
+    foreach (array_keys(\App\Services\BasesLocais\PainelBasesLocais::BASES) as $base) {
+        $request = \Illuminate\Http\Request::create('/app/admin/bases-locais/'.$base.'/atualizar', 'POST');
+        expect(app('router')->getRoutes()->match($request)->getName())->toBe('app.admin.bases-locais.atualizar');
+    }
+});
+
 it('o scheduler atende o pedido UMA vez, com o comando e a opção certos, e guarda a saída', function () {
     $pedidos = app(PedidosCarga::class);
     $pedidos->pedir('rfb_socios', true, $this->admin->id);

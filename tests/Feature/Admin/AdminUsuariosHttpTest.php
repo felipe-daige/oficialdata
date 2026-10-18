@@ -9,7 +9,8 @@ uses(RefreshDatabase::class);
 
 it('lista usuários para o admin e filtra por busca', function () {
     $admin = User::factory()->create(['is_admin' => true]);
-    User::factory()->create(['name' => 'Zezinho', 'email' => 'ze@x.com', 'empresa' => 'ZeLtda']);
+    $alvo = User::factory()->create(['name' => 'Zezinho', 'email' => 'ze@x.com', 'empresa' => 'ZeLtda']);
+    app(\App\Services\Accounts\AccountService::class)->ensureForOwner($alvo);
 
     $html = actingAs($admin)->get('/app/admin/usuarios')->assertOk()->getContent();
     expect($html)->toContain('Zezinho');

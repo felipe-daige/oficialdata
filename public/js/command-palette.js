@@ -10,6 +10,10 @@
     let lista = null;
     let selecionado = 0;
     let resultados = [];
+    let buscaAbort = null;
+    let buscaTimer = null;
+    let buscaVersao = 0;
+    let focoAnterior = null;
 
     function normalizar(s) {
         return (s || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -50,7 +54,7 @@
         overlay.innerHTML =
             '<div class="palette__panel" role="dialog" aria-modal="true" aria-label="Busca rápida">' +
             '<input type="text" class="palette__input" placeholder="Ir para… (digite pra filtrar)" aria-label="Buscar destino">' +
-            '<div class="palette__list" role="listbox"></div>' +
+            '<div class="palette__list" role="listbox" aria-live="polite"></div>' +
             '</div>';
         document.body.appendChild(overlay);
         input = overlay.querySelector('.palette__input');
@@ -65,6 +69,7 @@
             else if (e.key === 'ArrowUp') { e.preventDefault(); mover(-1); }
             else if (e.key === 'Enter') { e.preventDefault(); irPara(selecionado); }
             else if (e.key === 'Escape') { e.preventDefault(); fechar(); }
+            else if (e.key === 'Tab') { e.preventDefault(); input.focus(); }
         });
         lista.addEventListener('click', function (e) {
             const el = e.target.closest('[data-idx]');
@@ -73,6 +78,9 @@
     }
 
     function filtrar(consulta) {
+        clearTimeout(buscaTimer);
+        buscaAbort?.abort();
+        const versao = ++buscaVersao;
         const registro = Array.isArray(window.paletteRegistry) ? window.paletteRegistry : [];
         if (!consulta.trim()) {
             resultados = registro.slice(0, 12);
@@ -86,6 +94,23 @@
         }
         selecionado = 0;
         render();
+        if (window.adminBuscaUrl && /^\/app\/(admin|marketing|whatsapp)(\/|$)/.test(location.pathname)) {
+            lista.setAttribute('aria-busy', 'true');
+            buscaTimer = setTimeout(async () => {
+                buscaAbort = new AbortController();
+                try {
+                    const response = await fetch(window.adminBuscaUrl + '?q=' + encodeURIComponent(consulta), {signal:buscaAbort.signal,headers:{Accept:'application/json'}});
+                    if (!response.ok) throw Error(response.status);
+                    const data = await response.json();
+                    if (versao !== buscaVersao) return;
+                    resultados = data.resultados;
+                    selecionado = 0;
+                    render();
+                } catch (error) {
+                    if (error.name !== 'AbortError' && versao === buscaVersao) lista.innerHTML = '<p class="palette__vazio" role="alert">Busca indisponível. Digite novamente para tentar.</p>';
+                } finally { if (versao === buscaVersao) lista.removeAttribute('aria-busy'); }
+            }, 180);
+        }
     }
 
     function render() {
@@ -122,6 +147,7 @@
     }
 
     function abrir() {
+        focoAnterior = document.activeElement;
         if (!overlay) montar();
         overlay.classList.add('palette__overlay--open');
         input.value = '';
@@ -130,7 +156,11 @@
     }
 
     function fechar() {
+        clearTimeout(buscaTimer);
+        buscaAbort?.abort();
+        buscaVersao++;
         if (overlay) overlay.classList.remove('palette__overlay--open');
+        focoAnterior?.focus?.();
     }
 
     document.addEventListener('keydown', function (e) {

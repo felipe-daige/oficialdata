@@ -63,16 +63,11 @@
         $filtrosPainel['page'] = (int) request('page');
     }
 @endphp
-<div class="min-h-screen bg-gray-100">
+<link rel="stylesheet" href="{{ asset('css/marketing-console.css') }}?v={{ filemtime(public_path('css/marketing-console.css')) }}">
+<div class="min-h-screen bg-gray-100" id="mkt-page">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Marketing — Clientes novos</h1>
-                <p class="text-sm text-gray-500 mt-0.5">
-                    Quem se cadastrou, como falar com essa pessoa e o que já foi conversado.
-                    <span class="text-gray-500">· {{ $fmtN($clientes->total()) }} no filtro atual</span>
-                </p>
-            </div>
+        <div class="mkt-heading mb-2 flex items-center justify-between gap-3">
+            <div><p class="mkt-eyebrow">Relacionamento</p><h1 class="text-xl sm:text-2xl font-bold text-gray-900">Marketing</h1></div>
             {{-- Sem `data-link`: a resposta é um arquivo, e o SPA jogaria o CSV dentro do #app. --}}
             <a href="/app/marketing/exportar.csv?{{ http_build_query(array_merge($manter, ['situacao' => $filtros['situacao']])) }}"
                class="admin-action inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50">
@@ -80,11 +75,15 @@
             </a>
         </div>
 
+        <p class="text-sm text-gray-500 mb-4">Seu dia de contatos: priorize os retornos e continue cada conversa com contexto.</p>
+
         @include('autenticado.marketing.partials.nav', ['tab' => 'clientes'])
 
         @include('autenticado.marketing.partials.avisos')
 
-        @include('autenticado.marketing.partials.fila-kpis')
+        <section class="mkt-priorities" aria-label="Prioridades de contato">
+            @include('autenticado.marketing.partials.fila-kpis')
+        </section>
 
         {{-- O split. `lg:` porque abaixo disso a fila é a tela inteira e o clique vai para a
              ficha — duas colunas em 900px deixariam as duas ilegíveis. --}}
@@ -103,7 +102,8 @@
                  cai direto na ficha, quem abre no desktop vê o split. A ficha
                  `/app/marketing/ficha/{id}` segue existindo como permalink, alcançada pelo nome do
                  lead no painel. --}}
-            <div class="mt-4 lg:mt-0 lg:flex-1 lg:min-w-0 {{ ($leadExplicito ?? false) ? '' : 'max-lg:hidden' }}" id="mkt-painel">
+            <div class="mt-4 lg:mt-0 lg:flex-1 lg:min-w-0 {{ ($leadExplicito ?? false) ? '' : 'max-lg:hidden' }}" id="mkt-painel" aria-label="Pessoa selecionada">
+                <p class="mkt-panel-label">Contexto do contato</p>
                 {{-- Volta para a fila: no mobile o painel ocupa a tela e a esconde. Fora do
                      `<x-marketing.painel-lead>` de propósito — o componente serve três molduras e
                      não deve saber que existe uma fila ao lado. --}}

@@ -22,12 +22,17 @@ use Illuminate\Support\Str;
  */
 class ImportarHistoricoWhatsappCommand extends Command
 {
-    protected $signature = 'whatsapp:importar-historico {--max-paginas=5 : Páginas de mensagens por chat (findMessages pagina)}';
+    protected $signature = 'whatsapp:importar-historico {--max-paginas=5 : Páginas de mensagens por chat (findMessages pagina)}
+        {--somente-nomes : Revisa nomes existentes pela agenda e mensagens recebidas, sem importar mensagens}
+        {--aplicar : Grava a revisão de nomes; sem esta opção, apenas conta as correções}';
 
     protected $description = 'Importa chats e mensagens que já existiam na Evolution antes do webhook';
 
     public function handle(EvolutionWhatsappService $evolution): int
     {
+        if ($this->option('somente-nomes')) {
+            return $this->revisarNomes($evolution);
+        }
         $instance = (string) config('services.evolution.instance');
         $maxPaginas = (int) $this->option('max-paginas');
 
@@ -56,9 +61,11 @@ class ImportarHistoricoWhatsappCommand extends Command
 
             // Contato salvo > pushName do chat: findChats só traz nome quando a ÚLTIMA mensagem
             // tem um, e "Você" quando essa última foi nossa — a agenda tem nome sempre que existe.
+            $ultima = $chat['lastMessage'] ?? [];
+            // O pushName do chat pode pertencer ao nosso agente. Só a mensagem recebida
+            // identifica o contato; a agenda continua tendo preferência.
             $nomePerfil = $contatos[$remoteJid]
-                ?? $chat['pushName']
-                ?? ($chat['lastMessage']['pushName'] ?? null);
+                ?? (empty($ultima['key']['fromMe']) ? ($ultima['pushName'] ?? null) : null);
             if ($nomePerfil === 'Você') {
                 $nomePerfil = null;
             }
@@ -149,6 +156,33 @@ class ImportarHistoricoWhatsappCommand extends Command
         }
 
         $this->info("Conversas novas: {$conversasNovas}. Mensagens importadas/reconciliadas: {$mensagensImportadas}.");
+
+        return self::SUCCESS;
+    }
+
+    private function revisarNomes(EvolutionWhatsappService $evolution): int
+    {
+        $agenda = $evolution->buscarContatos();
+        $alteradas = 0;
+        foreach (WhatsappConversa::where('instance', config('services.evolution.instance'))->cursor() as $conversa) {
+            $nome = trim((string) ($agenda[$conversa->remote_jid] ?? ''));
+            if ($nome === '') {
+                $mensagem = $conversa->mensagens()->where('from_me', false)
+                    ->where('payload->key->fromMe', false)->whereNotNull('payload->pushName')
+                    ->orderByDesc('created_at')->orderByDesc('id')->first();
+                $nome = trim((string) ($mensagem?->payload['pushName'] ?? ''));
+            }
+            if ($nome === '' || $nome === 'Você' || $nome === $conversa->nome_perfil) {
+                continue;
+            }
+            if ($this->option('aplicar')) {
+                // Nunca altera o apelido escolhido pelo operador nem importa/envia mensagens.
+                $conversa->update(['nome_perfil' => $nome]);
+                \App\Http\Controllers\Dashboard\WhatsappController::bumpVersao($conversa->id);
+            }
+            $alteradas++;
+        }
+        $this->info(($this->option('aplicar') ? 'Nomes corrigidos: ' : 'Nomes a corrigir: ').$alteradas.'.');
 
         return self::SUCCESS;
     }

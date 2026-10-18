@@ -29,6 +29,12 @@
     $temEdicao = $f['no_catalogo_comercial'] || $s !== null;
     $podeAutomatizar = $s !== null && ! $f['pausada'] && ($s->origem !== \App\Models\IntegracaoStatus::ORIGEM_AUTO || $s->fixado());
 @endphp
+<dl class="ac-note" style="margin:12px 0">
+    <dt>Chave comercial</dt><dd>{{ $f['chave'] }}</dd>
+    <dt>Execução configurada</dt><dd>{{ $f['provider'] ?? 'Sem execução registrada' }}</dd>
+    <dt>Controle da disponibilidade</dt><dd>{{ $s?->origem_label ?? 'Sem decisão registrada' }}</dd>
+</dl>
+<p class="ac-note">Caminhos diretos podem depender do alvo e da configuração. Confira a execução efetiva na trilha. Disponibilidade não comprova homologação integral.</p>
 
 @if($aviso || $evidencia)
     <div class="af-alerta">
@@ -50,6 +56,18 @@
      (name=acao) em vez de um form próprio. --}}
 <form method="POST" action="{{ route('app.admin.fontes.salvar', $f['chave']) }}" class="af-form" data-form-fonte>
     @csrf
+    @if(request()->boolean('_console'))
+        <input type="hidden" name="_console" value="1">
+        <input type="hidden" name="_retorno_q" value="{{ request('q') }}">
+        <input type="hidden" name="_retorno_estado" value="{{ request('estado') }}">
+        <input type="hidden" name="_retorno_page" value="{{ request('page',1) }}">
+    @endif
+    @if(request()->boolean('_console'))
+        <input type="hidden" name="_console" value="1">
+        <input type="hidden" name="_retorno_q" value="{{ request('q') }}">
+        <input type="hidden" name="_retorno_estado" value="{{ request('estado') }}">
+        <input type="hidden" name="_retorno_page" value="{{ request('page',1) }}">
+    @endif
 
     <div class="af-colunas {{ $s !== null ? 'af-colunas--duas' : '' }}">
         @if($f['no_catalogo_comercial'] || $s !== null)

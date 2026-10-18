@@ -1268,6 +1268,10 @@ Route::middleware([
     Route::prefix('app/admin')->name('app.admin.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
             Route::get('/', [\App\Http\Controllers\Dashboard\AdminAnalyticsController::class, 'index'])->name('index');
+            Route::get('/operacao', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'operacao'])->name('operacao');
+            Route::get('/sistema', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'sistema'])->name('sistema');
+            Route::get('/busca', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'busca'])->name('busca');
+            Route::get('/contexto/{tipo}/{id}', [\App\Http\Controllers\Dashboard\AdminConsoleController::class, 'contexto'])->whereNumber('id')->name('contexto');
             Route::get('/usuarios', [\App\Http\Controllers\Dashboard\AdminUsuariosController::class, 'index'])->name('usuarios.index');
             // Prévia do comparativo de economia por plano (2026-10-08): só admin, antes de ir ao cliente.
             Route::get('/comparativo-planos', \App\Http\Controllers\Dashboard\AdminComparativoPlanosController::class)->name('comparativo-planos');
@@ -1471,7 +1475,7 @@ Route::middleware([
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {
             Route::get('/', [\App\Http\Controllers\Dashboard\AdminBasesLocaisController::class, 'index'])->name('index');
             Route::post('/{base}/atualizar', [\App\Http\Controllers\Dashboard\AdminBasesLocaisController::class, 'atualizar'])
-                ->where('base', 'pgfn|rfb_socios|rfb_contatos')->name('atualizar');
+                ->where('base', implode('|', array_keys(\App\Services\BasesLocais\PainelBasesLocais::BASES)))->name('atualizar');
         });
 
     // Painel admin — pedidos represados por falta de crédito NOSSO em provedor pré-pago (RI Digital

@@ -106,7 +106,7 @@
          bolha, ack nem histórico. Ver docs/plataforma/whatsapp.md --}}
     @if($origem !== 'whatsapp')
         <div class="bg-white rounded border border-gray-300 p-4 space-y-2">
-            @if($temTelefone)
+            @if($temTelefone && app(\App\Support\AccountContext::class)->actor()->podeAcessarWhatsapp())
                 {{-- Enviar SEM sair da fila. O botão "Abrir WhatsApp" continua logo abaixo para
                      quem quer conversar de verdade; o que se elimina aqui é o pedágio de trocar
                      de aba, mandar a mesma boas-vindas e voltar, lead a lead.
@@ -128,7 +128,7 @@
                    class="admin-action w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-sm font-semibold hover:opacity-90 {{ ($primeiroModelo && ! $cliente->ultimo_contato_em) ? 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50' : 'text-white' }}"
                    @if(! ($primeiroModelo && ! $cliente->ultimo_contato_em)) style="background-color:#15803d" @endif>Abrir WhatsApp</a>
             @else
-                <span class="w-full inline-flex items-center justify-center px-3 py-2.5 rounded-md text-sm font-semibold text-gray-500 border border-gray-200">Sem telefone cadastrado</span>
+                <span class="w-full inline-flex items-center justify-center px-3 py-2.5 rounded-md text-sm font-semibold text-gray-500 border border-gray-200">{{ $temTelefone ? 'Acesso ao WhatsApp indisponível' : 'Sem telefone cadastrado' }}</span>
             @endif
             <a href="{{ $primeiroModelo['mailto'] ?? 'mailto:'.$cliente->email }}"
                class="admin-action w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50">Escrever e-mail</a>

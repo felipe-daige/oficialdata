@@ -187,7 +187,11 @@ class AdminUsuarioAcaoController extends Controller
         ]);
         $alvo = User::findOrFail($id);
 
-        $this->acoes->atualizarTrial($request->user(), $alvo, $dados, $dados['motivo']);
+        try {
+            $this->acoes->atualizarTrial($request->user(), $alvo, $dados, $dados['motivo']);
+        } catch (\InvalidArgumentException $e) {
+            return back()->withErrors(['trial' => $e->getMessage()])->withInput();
+        }
 
         return redirect("/app/admin/usuarios/{$id}")->with('status', 'Trial atualizado.');
     }
@@ -207,7 +211,7 @@ class AdminUsuarioAcaoController extends Controller
         Auth::login($alvo);
         $request->session()->regenerate();
 
-        return redirect('/app');
+        return redirect(\App\Support\AccountContext::rotaInicialParaUsuario($alvo));
     }
 
     public function auditoria(Request $request)
@@ -229,7 +233,7 @@ class AdminUsuarioAcaoController extends Controller
     {
         $adminId = $request->session()->pull('impersonator_id');
         if (! $adminId) {
-            return redirect('/app');
+            return redirect(\App\Support\AccountContext::rotaInicialParaUsuario($request->user()));
         }
 
         $alvoId = Auth::id();
@@ -243,6 +247,6 @@ class AdminUsuarioAcaoController extends Controller
             return redirect("/app/admin/usuarios/{$alvoId}");
         }
 
-        return redirect('/app');
+        return redirect(\App\Support\AccountContext::rotaInicialParaUsuario($request->user()));
     }
 }

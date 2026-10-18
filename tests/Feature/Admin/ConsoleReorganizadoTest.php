@@ -32,17 +32,17 @@ function fonteMonitorada(string $chave, string $status = IntegracaoStatus::STATU
 
 // ── Navegação ────────────────────────────────────────────────────────────────────────────────
 
-it('a navegação tem 6 grupos e mostra a subaba só do grupo ativo', function () {
+it('a navegação tem sete grupos e mostra a subaba só do grupo ativo', function () {
     $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
 
-    foreach (['Visão Geral', 'Usuários', 'Fontes', 'Comercial', 'Operação', 'Sistema'] as $grupo) {
+    foreach (['Central', 'Contas e pessoas', 'Fontes e provedores', 'Comercial', 'Operação', 'Comunicação', 'Sistema'] as $grupo) {
         expect($html)->toContain($grupo);
     }
 
     // Só o grupo ATIVO abre a segunda faixa. É isso que tira as 13 abas da cara do operador sem
     // esconder rota nenhuma. A asserção mira o `aria-label` da faixa: os rótulos das telas também
     // aparecem no PaletteRegistry (Ctrl+K), que está em toda página autenticada.
-    expect($html)->toContain('aria-label="Telas de Fontes"')
+    expect($html)->toContain('aria-label="Telas de Fontes e provedores"')
         ->and($html)->not->toContain('aria-label="Telas de Operação"');
 });
 
@@ -65,10 +65,10 @@ it('/app/admin/integracoes redireciona para o console unificado', function () {
 it('a linha da fonte traz os dois eixos: preço/publicação e saúde/procedência', function () {
     fonteMonitorada('cnd_federal', IntegracaoStatus::STATUS_FORA);
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
 
     expect($html)->toContain('CND Federal')      // comercial
-        ->toContain('No catálogo')
+        ->toContain('Aparece no catálogo do usuário')
         ->toContain('Controle automático')       // operacional
         ->toContain('Limiares desta fonte');
 });
@@ -145,7 +145,7 @@ it('chave que não é fonte nem integração devolve 404', function () {
 it('a fila zerada continua listada e nenhuma fica bloqueante', function () {
     $filas = app(FilaOperacionalService::class)->filas();
 
-    expect($filas)->toHaveCount(5)
+    expect($filas)->toHaveCount(6)
         ->and(collect($filas)->sum('quantidade'))->toBe(0)
         ->and(app(FilaOperacionalService::class)->bloqueantesAbertas())->toBe(0);
 });
@@ -234,10 +234,10 @@ it('fonte saudável não traz o form no índice: ele vem de /edicao ao abrir a l
         ->and($painel)->not->toContain('<!DOCTYPE html>');
 });
 
-it('fonte com problema já chega com o form inline no índice', function () {
+it('fonte com problema abre o mesmo formulário no contexto selecionado', function () {
     fonteMonitorada('cnd_federal', IntegracaoStatus::STATUS_FORA);
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
 
     expect($html)->toContain('action="'.route('app.admin.fontes.salvar', 'cnd_federal').'"');
 });
@@ -255,7 +255,7 @@ it('fonte pausada por env não expõe controle de saúde e explica de onde vem a
     fonteMonitorada('cnd_federal');
     config()->set('consultas.fontes_pausadas', ['cnd_federal']);
 
-    $html = actingAs(adminConsole())->get('/app/admin/fontes')->assertOk()->getContent();
+    $html = actingAs(adminConsole())->get('/app/admin/fontes/cnd_federal/edicao')->assertOk()->getContent();
 
     expect($html)->toContain('CONSULTAS_FONTES_PAUSADAS')
         ->toContain('Disponibilidade — definida pelo ambiente')

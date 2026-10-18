@@ -28,13 +28,20 @@ class AdminUsuariosController extends Controller
 
     public function index(Request $request)
     {
-        $view = 'autenticado.admin.usuarios.index';
+        $request->validate(['q' => 'nullable|string|max:120', 'ordenar' => 'nullable|string', 'status' => 'nullable|string', 'plano' => 'nullable|integer', 'page' => 'nullable|integer|min:1', 'conta' => 'nullable|integer|min:1', 'pessoa' => 'nullable|integer|min:1']);
+        $view = 'autenticado.admin.console.contas';
+        $contas = app(\App\Services\Admin\ConsoleContas::class);
         $usuariosPg = $this->usuarios->lista(
-            ['q' => $request->input('q'), 'ordenar' => $request->input('ordenar')],
+            ['q' => $request->input('q'), 'ordenar' => $request->input('ordenar'), 'status' => $request->input('status'), 'plano' => $request->input('plano')],
             20,
             (int) $request->input('page', 1),
         );
         $data = [
+            'aba' => $request->input('aba') === 'pessoas' ? 'pessoas' : 'contas',
+            'contas' => $contas->lista($request->query()),
+            'resumo' => $contas->resumo(),
+            'contexto' => $request->integer('pessoa') > 0 ? $contas->pessoa($request->integer('pessoa'))
+                : ($request->integer('conta') > 0 ? $contas->conta($request->integer('conta')) : null),
             'usuarios' => $usuariosPg,
             'planos' => SubscriptionPlan::orderBy('ordem')->get(),
             'q' => (string) $request->input('q', ''),

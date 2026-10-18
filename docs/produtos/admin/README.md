@@ -5,14 +5,82 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
-## Atualização vigente — 09/10/2026
+## Registro histórico — 09/10/2026
 
 - [x] Pedidos de trial em `/app/admin/qualificacoes`: formulário só solicita, aprovação manual libera7 dias de Empresarial e registra`trial_aprovar`; nenhum bônus. Aviso administrativo ao WhatsApp67 99984-4366. Editor de trial recusa aumento de saldo e concessão sem pedido aprovado. Planos/acordos expõem cotas de partes e relatórios e desconto próprio; ofertasR$ 699/R$ 1.299 têm mesmos benefícios. Memória: `docs/produtos/bonus-qualificacao.md` e `docs/comercial/precos-planos/README.md`.
 
 
 # Admin Console
 
-> **Status:** em andamento
+## Redesign entregue — 18/10/2026
+
+**Implementação validada.** Sete áreas, busca interna, lista/contexto de contas,
+fila SQL paginada e painéis de Comercial, Fontes e Sistema preservam as ações existentes.
+Indicadores são atalhos no topo da Central; acesso rápido e Marketing foram refinados.
+O aceite e os limites da validação estão registrados abaixo. Contrato de execução:
+[Spec de implementação e revisão](redesign-implementacao-revisao.md).
+
+### Aceite e reprodução
+
+- [x] 102 rotas anteriores preservadas; quatro GETs novos, 106 endpoints administrativos no container principal após `route:cache`. Inventário inclui controller, view, gate, teste e jornada.
+- [x] 84 combinações principais (320/390/768/1024/1440/1920 px × dois temas) e 164 páginas internas em desktop/celular; capturas inspecionadas. Retestes corrigem filtros recolhidos no runner e um timeout sob concorrência; tentativas anteriores permanecem nos logs.
+- [x] E01–E20 nos quatro modos: 80 resultados aceitos com login real, sessão, CSRF, controllers, serviços e PostgreSQL exclusivo. 44 invariantes persistidas comprovam trial de sete dias sem bônus, aprovação única, estorno único e casamento/entrega dos documentos sintéticos.
+- [x] 611 regressões/2.414 asserções passaram, mais 54 retestes/238 asserções após a revisão final; 13 verificações frontend, Pint (42 arquivos e três verificações finais), build e smoke HTTPS aprovados. Contagens de reteste se sobrepõem à regressão, não são somadas como testes distintos.
+- [x] Marketing: 12 combinações, registro de contato com reload e CSV; KPIs/atalhos da Central em quatro modos. Contraste em 14 amostras de página/tema sem reprovação, reflow em 720 px, teclado, toque, tema e sidebar fixa conferidos. Escala de 20/80 contas mantém oito queries na lista.
+
+Evidências privadas: `assets-privados/admin-redesign-validacao/20261018/relatorio.json`,
+`journeys-accepted.json`, `matrix-accepted.json`, `internal.json`, `state-assertions.json`,
+`inventory.json`, logs e capturas. Credenciais, cookies, backups e traces não devem ser compartilhados.
+
+Ambiente: rede Docker **interna** `admin-redesign-e2e`, containers `admin-redesign-http` e
+`admin-redesign-db`; banco HTTP `oficialdata_test_admin_e2e`, banco Pest
+`oficialdata_admin_redesign_test`. Sem `.env`/credenciais de produção, worker ou scheduler;
+rede externa bloqueada. Apenas a borda de envio Evolution é simulada; persistência e autorização
+continuam reais. Nenhuma consulta paga ou mensagem externa foi emitida para validar a interface.
+
+```bash
+# Requer a imagem local oficialdata:dev-amd64 e Chromium/Playwright instalados.
+# RESET atua somente no banco HTTP isolado, protegido pelo bootstrap do runner.
+ADMIN_E2E_RESET=1 bash tests/Browser/Admin/environment.sh start
+export ADMIN_E2E_URL="http://$(docker inspect -f '{{(index .NetworkSettings.Networks "admin-redesign-e2e").IPAddress}}' admin-redesign-http):8918"
+# Se necessário: export ADMIN_PLAYWRIGHT_MODULE=/caminho/node_modules/playwright/index.mjs
+node tests/Browser/Admin/journeys.mjs
+node tests/Browser/Admin/matrix.mjs
+ADMIN_E2E_INTERNAL=1 ADMIN_E2E_QUICK=1 node tests/Browser/Admin/matrix.mjs
+node tests/Browser/Admin/marketing.mjs
+node tests/Browser/Admin/central.mjs
+node tests/Browser/Admin/accessibility.mjs
+docker exec admin-redesign-http php tests/Support/Admin/assert-state.php
+docker exec admin-redesign-http bash tests/Support/Admin/regressions.sh
+```
+
+Executar os runners de navegador **em sequência**: streams SSE simultâneos podem ocupar os quatro
+workers do servidor de teste. Pest usa o segundo banco e serializa os arquivos. Uma nova execução
+completa de escrita requer reset explícito da fixture. `ADMIN_E2E_SCENARIOS` e `ADMIN_E2E_CASE`
+permitem retestar jornadas sem repetir aprovações já processadas.
+
+**Limites:** headless não é ensaio em aparelho físico. A suíte ampliada de Entitlements mantém
+29 falhas comerciais anteriores, reproduzidas também sem a otimização de catálogo deste redesign
+(`entitlements-baseline.log` × `final-service-regressions.log`); não foi declarada verde. Isso não
+altera os contratos comerciais existentes nem representa homologação de provedores ou conciliação
+ao vivo com gateways. As regressões administrativas e os cenários deste aceite passaram.
+
+**Conferência financeira de 18/10, somente leitura:** MRR R$ 297,00; recargas aprovadas acumuladas
+R$ 1.950,00; receita aprovada acumulada R$ 2.247,00 (R$ 1.947,00 no recorte de 30 dias usado na
+auditoria). A cobrança apenas gerada de R$ 699,00 não entra. Trials/cortesias sem pagamento,
+incluindo os acordos citados pelo usuário, ficam fora do MRR. O antigo “2.950 vendidos” misturava
+R$ 1.950,00 reais, R$ 250,00 promocionais e R$ 750,00 concedidos por assinatura. Saldo agregado
+exclui admins e considera cada responsável uma vez; Pessoas não repete o caixa e contas antigas
+de assentos saem da lista de caixas atuais. Os valores são uma fotografia datada, não números fixos.
+
+Log 18/10/2026 — Redesign, indicadores financeiros, Marketing e identidade/rascunhos do WhatsApp
+entregues com E2E isolado, revisão final, build publicado e evidências; alterações alheias preservadas.
+
+
+O trial manual vigente segue `config/trial.php` e `TrialOferta` (Comercial na revisão de 18/10);
+o registro de 09/10 acima descreve a oferta anterior. O redesign não altera benefícios ou contratos.
+
+> **Status:** redesign concluído e validado em 18/10/2026
 > **Owner:** Codex
 > **Backlog:** `docs/backlog.md` -> "Admin console"
 
@@ -290,24 +358,39 @@ Regra atual, na ordem (a **primeira** que casar ganha, para nada ser contado dua
 |---|---|---|
 | `interna` | não | `is_admin`, ou e-mail no domínio próprio (`Marca::dominio()`) |
 | `vencida` | não | `renova_em` no passado; no plano `personalizado`, `acordo_personalizado.termina_em` no passado |
-| `cliente` | **sim** | o resto |
+| `sem_pagamento` | não | trial ativo, cortesia ou concessão sem pagamento aprovado de assinatura vinculado à mesma conta/plano e posterior ao início vigente |
+| `cliente` | **sim** | assinatura vigente e pagamento confirmado; valor do último pagamento, nunca preço de tabela presumido |
 
-- **Ciclo anual entra dividido por 12**; plano `personalizado` usa `acordo_personalizado.mensalidade_centavos`,
-  porque a linha do catálogo custa R$ 0 e um cliente negociado desapareceria do MRR.
+- **Ciclo anual entra dividido por 12**, usando o valor efetivamente pago. O preço do acordo ou
+  catálogo aparece apenas como referência nas linhas excluídas. Recarga não comprova assinatura paga.
 - 🔴 **Add-on NUNCA soma.** Assento extra e pacote de espaço são debitados do saldo pré-pago em R$,
   não do preapproval (ver docblock do `AddonService`): o dinheiro deles já entrou no painel como
   recarga aprovada, e somar aqui contaria o mesmo real duas vezes na mesma tela.
 - **Nada rebaixa plano pago sozinho** — `assinatura:expirar-personalizados` só alcança o
   `personalizado`. Por isso o grupo `vencida` existe: ele é a fila de "cancelar ou renovar", e sem
   esse corte a assinatura vencida somaria no MRR para sempre.
-- `contagem` conta clientes; `contagem_pagante` conta só quem tem mensalidade > 0 — cliente em
-  cortesia administrativa é cliente, mas chamá-lo de pagante repetiria o vício do número antigo.
-- Sinais por linha não afetam soma alguma: `Sem cobrança recorrente no Mercado Pago`,
+- `contagem` e `contagem_pagante` contam somente assinaturas com pagamento confirmado. Admins
+  têm valor zero inclusive no grupo de auditoria; seus valores não compõem nenhum total financeiro.
+- Sinais por linha não afetam soma alguma: `Sem cobrança recorrente vinculada a gateway`,
   `Mensalidade não informada no acordo`, `Acordo sem mensalidade (cortesia administrativa)` e os add-ons.
 
 O MRR é **fotografia de agora** e ignora o filtro de período da página, de propósito. A receita
 aprovada respeita o filtro e mostra o acumulado ao lado, com o `mp_payment_id` de cada pagamento —
-é ele, não o id local, que fecha a conferência com o extrato do Mercado Pago.
+é ele, não o id local, que fecha a conferência com o gateway (Mercado Pago ou Asaas).
+
+**Correção de 18/10/2026:** recargas vendidas vêm dos pagamentos aprovados de tipo
+`avulso|recarga|auto_topup`, pelo valor em reais, excluindo admins. `purchase` no ledger não é
+prova de venda: havia R$250 promocionais sem pagamento e R$750 de concessão de assinatura na soma
+de R$2.950. Somente R$1.950 eram recargas aprovadas; receita bruta acumulada R$2.247 inclui também
+assinatura aprovada de R$297. R$699 contratados do Brasil Salomão não tinham pagamento e saíram do
+MRR. Lange Conti e Grupo Utam também sem pagamento vinculado, fora do indicador; nenhuma condição
+de acesso foi alterada. Conferência em transação somente leitura, sem consulta a gateway.
+
+Saldo agregado: soma `users.credits` de responsáveis não-admin por `EXISTS accounts`, excluindo
+pessoas cujo vínculo é assento de outro responsável, inclusive quando há conta própria legada.
+Não faz JOIN multiplicador por membros. Consumo e conversão financeira também excluem admins;
+conversão exige pagamento aprovado, não concessão `purchase`. Testes semânticos em
+`AdminIndicadoresFinanceirosTest`, `AdminAnalyticsServiceTest` e `AuditoriaReceitaTest`.
 
 ### Bases locais (2026-09-25)
 

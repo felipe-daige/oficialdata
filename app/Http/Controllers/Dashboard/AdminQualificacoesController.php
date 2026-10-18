@@ -42,18 +42,22 @@ class AdminQualificacoesController extends Controller
             'todos' => null,
             default => $query->where('status', $status),
         };
+        if (filled($request->query('q'))) {
+            $busca = '%'.addcslashes((string) $request->query('q'), '%_\\').'%';
+            $query->whereHas('user', fn ($q) => $q->where('name', 'ilike', $busca)->orWhere('empresa', 'ilike', $busca)->orWhere('email', 'ilike', $busca));
+        }
 
         // Quem decide e quer decidir este mês primeiro; depois o mais antigo.
         $linhas = $query->orderByRaw("CASE WHEN respostas->>'decisor' = 'eu' AND respostas->>'prazo_decisao' = 'este_mes' THEN 0 ELSE 1 END")
             ->orderBy('created_at')
-            ->limit(200)
-            ->get();
+            ->orderBy('id')->paginate(20)->withQueryString();
 
         $data = [
             'linhas' => $linhas,
+            'selecionada' => $request->integer('pedido') > 0 ? TrialQualificacao::with('user')->findOrFail($request->integer('pedido')) : null,
             'status' => $status,
             'filtros' => self::FILTROS,
-            'pendentes' => TrialQualificacao::where('status', TrialQualificacao::RESPONDIDO)->count(),
+            'pendentes' => TrialQualificacao::whereIn('status', [TrialQualificacao::RESPONDIDO, ...TrialQualificacao::EM_ATENDIMENTO])->count(),
             'perguntas' => (array) config('bonus_qualificacao.perguntas'),
             'legado' => (array) config('bonus_qualificacao.legado_disponibilidade'),
             'teto' => (float) config('bonus_qualificacao.teto_atendimento'),

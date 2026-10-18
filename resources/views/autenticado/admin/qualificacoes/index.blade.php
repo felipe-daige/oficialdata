@@ -2,7 +2,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Pedidos de trial ({{ $pendentes }} aguardando triagem)</h1>
+            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Comercial</h1>
             <p class="text-sm text-gray-500 mt-0.5">
                 O formulário registra um pedido, sem liberar saldo ou trial. Analise as respostas e aprove {{ config('trial.validade_dias') }} dias do Empresarial, ou negue o pedido.
             </p>
@@ -24,7 +24,15 @@
             @endforeach
         </div>
 
-        @forelse($linhas as $q)
+        <div class="ac ac-grid" data-selected="{{ request('pedido') ? 'true' : 'false' }}">
+            <section class="ac-card ac-list"><h2>Pedidos de trial · {{ $pendentes }} aguardando triagem</h2>
+                <form method="get" class="ac-filter"><input type="hidden" name="status" value="{{ $status }}"><label>Buscar solicitante<input name="q" value="{{ request('q') }}"></label><button class="ac-btn">Buscar</button></form>
+                @forelse($linhas as $linha)
+                    <a class="ac-row" data-link href="{{ request()->fullUrlWithQuery(['pedido' => $linha->id]) }}" aria-current="{{ request('pedido') == $linha->id ? 'true' : 'false' }}"><strong>{{ $linha->user?->name }} {{ $linha->user?->sobrenome }}</strong><p>{{ $linha->user?->empresa ?? 'Empresa não informada' }}</p><small>#{{ $linha->id }} · {{ $linha->status }} · {{ \App\Support\HoraBr::de($linha->created_at) }}</small></a>
+                @empty<p class="ac-empty">Nada nesta fila.</p>@endforelse
+                {{ $linhas->links() }}
+            </section>
+        @forelse(collect([$selecionada])->filter() as $q)
             @php
                 $u = $q->user;
                 $r = (array) $q->respostas;
@@ -48,7 +56,10 @@
                     : $sugerida?->format('Y-m-d\\TH:i');
                 $aberto = $q->status === 'respondido' || in_array($q->status, ['reuniao', 'whatsapp'], true);
             @endphp
-            <div id="pedido-{{ $q->id }}" class="bg-white border border-gray-300 border-l-4 rounded mb-3 p-3" style="border-left-color: {{ $q->status === 'respondido' ? '#1d4ed8' : '#6b7280' }}">
+            <aside id="pedido-{{ $q->id }}" class="ac-context ac-card" style="border-left:3px solid var(--ui-action)">
+                <a class="ac-btn" href="{{ request()->fullUrlWithQuery(['pedido'=>null]) }}" data-link>← Voltar à lista</a>
+                @if($q->account_id)<p class="ac-note">Conta #{{ $q->account_id }} · solicitante #{{ $q->user_id }}</p>@endif
+                @if($u)<div class="ac-actions"><a class="ac-btn" href="/app/admin/usuarios/{{ $u->id }}" data-link>Abrir ficha da conta</a><a class="ac-btn" href="/app/admin/consultas?user={{ $u->id }}&escopo=conta" data-link>Ver histórico da conta</a></div>@endif
                 <div class="flex flex-wrap items-baseline justify-between gap-2">
                     <p class="text-sm font-semibold text-gray-900">#{{ $q->id }} · {{ $u?->name }} {{ $u?->sobrenome }} · {{ $u?->empresa }}</p>
                     <span class="px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">{{ $q->status }}</span>
@@ -106,7 +117,7 @@
                     </form>
                 @endif
                 @if(in_array($q->status, ['respondido', 'reuniao', 'whatsapp'], true))
-                    <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" class="flex flex-wrap gap-2 items-center mt-2">
+                    <form method="POST" action="/app/admin/qualificacoes/{{ $q->id }}/concluir" data-ac-confirm="Aprovar o trial desta solicitação por sete dias, sem conceder saldo?" class="flex flex-wrap gap-2 items-center mt-2">
                         @csrf
                         <button class="btn-cta">Aprovar trial · {{ config('trial.validade_dias') }} dias</button>
                     </form>
@@ -117,9 +128,10 @@
                 @if($q->valor_atendimento !== null)
                     <p class="text-sm text-gray-500 mt-1">Trial aprovado em {{ \App\Support\HoraBr::de($q->concluido_em, 'd/m/Y') }}</p>
                 @endif
-            </div>
+            </aside>
         @empty
-            <p class="text-sm text-gray-500">Nada nesta fila.</p>
+            <aside class="ac-card"><p>Selecione uma solicitação para revisar as respostas e o contexto.</p></aside>
         @endforelse
+        </div>
     </div>
 </div>

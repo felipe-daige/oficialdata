@@ -3,6 +3,20 @@
 
     let root = null;
     let urls = {};
+    // Só memória da aba, isolada por ator e conversa; nunca localStorage ou servidor.
+    const rascunhos = new Map();
+    let versaoConversa = 0;
+    function chaveRascunho(id = state.conversaAtual) {
+        return String(root?.dataset.atorId || '') + ':' + String(id || '');
+    }
+    function guardarRascunho() {
+        const texto = $('wa-texto');
+        if (texto && state.conversaAtual) rascunhos.set(chaveRascunho(), {texto: texto.value, em: Date.now()});
+    }
+    function restaurarRascunho() {
+        const texto = $('wa-texto'), salvo = rascunhos.get(chaveRascunho());
+        if (texto) texto.value = salvo && Date.now() - salvo.em < 30 * 60 * 1000 ? salvo.texto : '';
+    }
     let state = {
         filtro: 'todas',
         q: '',
@@ -710,6 +724,8 @@
     }
 
     function abrirConversa(id) {
+        guardarRascunho();
+        const versao = ++versaoConversa;
         const container = $('wa-mensagens');
         if (container) container.dataset.conversaId = id;
 
@@ -719,7 +735,9 @@
                 return r.json();
             })
             .then((data) => {
+                if (versao !== versaoConversa || !root?.isConnected) return;
                 state.conversaAtual = id;
+                restaurarRascunho();
 
                 if (container) {
                     container.innerHTML = '';
@@ -747,6 +765,8 @@
         }
         if (!texto.trim() && !arquivo) return;
 
+        const conversaEnvio = state.conversaAtual;
+        const rascunhoEnvio = chaveRascunho(conversaEnvio);
         const corpo = new FormData();
         if (texto.trim()) corpo.append('corpo', texto);
         if (arquivo) corpo.append('arquivo', arquivo);
@@ -774,6 +794,10 @@
                 return r.json();
             })
             .then((data) => {
+                if (rascunhos.get(rascunhoEnvio)?.texto === texto) rascunhos.delete(rascunhoEnvio);
+                if (String(state.conversaAtual) !== String(conversaEnvio)) return;
+                const campo = $('wa-texto');
+                if (campo?.value === texto) campo.value = '';
                 const container = $('wa-mensagens');
                 if (container && data.mensagem) {
                     container.appendChild(renderBolha(data.mensagem));
@@ -882,7 +906,7 @@
         if (!texto) return;
         const input = $('wa-arquivo');
         enviarMensagem(texto.value, (input && input.files && input.files[0]) || null);
-        texto.value = '';
+        guardarRascunho();
     }
 
     function conectarSse() {
@@ -923,6 +947,7 @@
             iniciar: root.dataset.iniciarUrl,
         };
         state.conversaAtual = root.dataset.conversaAtual || null;
+        restaurarRascunho();
         state.filtro = 'todas';
         state.q = '';
 
@@ -1036,6 +1061,8 @@
 
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.whatsappInbox = function () {
+            guardarRascunho();
+            versaoConversa++;
             fecharSse();
             clearTimeout(state.buscaTimer);
             clearTimeout(state.contatosTimer);

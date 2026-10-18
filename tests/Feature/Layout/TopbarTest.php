@@ -249,9 +249,9 @@ it('no console a trilha nomeia a TELA, não a Visão Geral', function () {
     expect(collect(\App\Support\Breadcrumb::trilha('/app/admin/usuarios/571'))->pluck('rotulo')->all())
         ->toBe(['Home', 'Admin', 'Contas']);
 
-    // A raiz do console continua sendo a Visão Geral.
+    // A raiz do console é a Central.
     expect(collect(\App\Support\Breadcrumb::trilha('/app/admin'))->pluck('rotulo')->all())
-        ->toBe(['Home', 'Admin', 'Visão Geral']);
+        ->toBe(['Home', 'Admin', 'Central']);
 });
 
 it('o JS da trilha recebe as telas do console, do mais longo ao mais curto', function () {
@@ -259,14 +259,15 @@ it('o JS da trilha recebe as telas do console, do mais longo ao mais curto', fun
     $tamanhos = array_map('strlen', array_keys($telas));
 
     expect($telas['/app/admin/usuarios'])->toBe('Contas')
-        ->and($telas['/app/admin'])->toBe('Visão Geral')
+        ->and($telas['/app/admin'])->toBe('Central')
         ->and($tamanhos)->toBe(collect($tamanhos)->sortDesc()->values()->all());
 });
 
 it('também remove a trilha do header do console de marketing', function () {
     $marketing = User::factory()->create(['is_admin' => false, 'perfil' => User::PERFIL_MARKETING]);
     $html = topbarHtml(actingAs($marketing)->get('/app/marketing')->assertOk()->getContent());
-    expect($html)->not->toContain('data-topbar-trilha')->toContain('data-topbar-plano-resumo');
+    expect($html)->not->toContain('data-topbar-trilha')->not->toContain('data-topbar-plano-resumo')
+        ->toContain('Relacionamento com clientes');
 });
 
 it('a trilha dos cálculos respeita o fluxo e volta para cálculos', function (string $url, string $rotulo) {

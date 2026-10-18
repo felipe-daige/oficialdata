@@ -34,6 +34,7 @@ class AdminAnalyticsController extends Controller
         $view = 'autenticado.admin.dashboard';
         $m = $this->analytics->resumo(['periodo' => $request->input('periodo', '30')]);
         $data = [
+            'atividades' => \App\Models\AdminActionLog::with(['admin', 'alvo'])->latest('created_at')->limit(8)->get(),
             'm' => $m,
             // Os dois cards de dinheiro abrem o detalhamento que os explica linha por linha. Vão
             // renderizados NA PÁGINA (sem rota nem fetch): são poucas linhas, e assim a auditoria

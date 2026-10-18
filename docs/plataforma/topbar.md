@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-10-14
+atualizado: 2026-10-18
 owner: Felipe / Claude
 tags: [plataforma, topbar, navegacao, novidades]
 ---
 
 # Topbar da área logada
+
+## Console administrativo — 18/10/2026
+
+- [x] Em Admin, Marketing e WhatsApp, o admin usa busca interna por conta, pessoa, pedido ou tela; o marketing vê “Relacionamento com clientes”. Saldo, recarga, plano pessoal, tour e aviso cadastral pessoal saem dessa casca. As demais áreas conservam a topbar do produto.
+- [x] Controles de 44 px; em 320 px as ações ocupam segunda linha, sem esconder notificações, equipe, tema ou perfil. Paleta mantém foco, Escape e descarte de respostas atrasadas; servidor autoriza pelo ator.
+
+Log 18/10/2026 — Cabeçalho do console validado em seis larguras e dois temas, navegação integrada e regressões compartilhadas. [Execução e evidências](../produtos/admin/README.md).
 
 ## Estrutura única e borda alinhada — 16/10/2026
 

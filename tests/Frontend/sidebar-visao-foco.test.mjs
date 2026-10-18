@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chromium } from '../../video-demo/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 
 // Regressão: focusout sem relatedTarget entre mousedown e click não pode ocultar a opção.
 const script = readFileSync(new URL('../../public/js/layout.js', import.meta.url), 'utf8');

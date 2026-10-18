@@ -12,6 +12,7 @@ use function Pest\Laravel\actingAs;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    Http::preventStrayRequests();
     config([
         'services.evolution.base_url' => 'http://evolution-api:8080',
         'services.evolution.api_key' => 'test-key',
@@ -59,6 +60,7 @@ it('devolve nome, foto e status do contato via Evolution e persiste a foto', fun
 
 it('contato sem foto/nome na Evolution cai no que já está salvo', function () {
     Http::fake([
+        '*/chat/findContacts/*' => Http::response([], 200),
         '*/chat/fetchProfile/*' => Http::response([
             'wuid' => '33286130807031@lid',
             'numberExists' => true,
@@ -89,6 +91,7 @@ it('contato sem foto/nome na Evolution cai no que já está salvo', function () 
 
 it('conta comercial traz endereço, site, e-mail, categoria e horário', function () {
     Http::fake([
+        '*/chat/findContacts/*' => Http::response([], 200),
         '*/chat/fetchProfile/*' => Http::response([
             'name' => 'Thiago Ravenno',
             'numberExists' => true,

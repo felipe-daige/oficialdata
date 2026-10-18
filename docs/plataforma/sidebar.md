@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
 
 # Sidebar — refatoração por frequência de uso
+
+## Sete áreas administrativas — 18/10/2026
+
+- [x] `AdminNav` é a fonte única de Central, Contas e pessoas, Operação, Comercial, Fontes e provedores, Comunicação e Sistema; subnav e busca derivam dessa árvore. Cada folha mantém seu gate pelo ator; revogar WhatsApp conserva Marketing/Funil sem abrir o inbox.
+- [x] A casca do console usa os mesmos drawer/rail e painel fixo da plataforma, com largura limitada e áreas de toque de 44 px. Trocar entre produto e console recompõe a navegação; marketing não recebe folhas administrativas.
+
+Log 18/10/2026 — Sete grupos, autorizações e navegação direta/SPA exercitados com usuários sintéticos no servidor isolado. [Execução e evidências](../produtos/admin/README.md).
 
 ## Posição durante a rolagem — 17/10/2026
 

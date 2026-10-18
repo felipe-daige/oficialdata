@@ -12,12 +12,12 @@ beforeEach(function () {
     $this->admin = User::factory()->create(['is_admin' => true]);
 });
 
-it('impersonar usuário comum seta sessão e redireciona pro /app', function () {
+it('impersonar usuário comum seta sessão e redireciona para uma tela existente', function () {
     $alvo = User::factory()->create(['is_admin' => false]);
 
     actingAs($this->admin)
         ->post("/app/admin/usuarios/{$alvo->id}/impersonar", ['motivo' => 'repro bug'])
-        ->assertRedirect('/app');
+        ->assertRedirect('/app/dashboard');
 
     expect(auth()->id())->toBe($alvo->id);
     expect(session('impersonator_id'))->toBe($this->admin->id);

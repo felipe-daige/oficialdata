@@ -19,6 +19,8 @@ use Illuminate\Http\Request;
  */
 class AdminFilaCreditoController extends Controller
 {
+    use \App\Http\Controllers\Concerns\RespondeAdmin;
+
     public function __construct(private FilaCreditoService $fila) {}
 
     public function index()
@@ -47,7 +49,7 @@ class AdminFilaCreditoController extends Controller
             ];
         }
 
-        return view('autenticado.admin.fila-credito.index', [
+        return $this->adminView('autenticado.admin.fila-credito.index', [
             'provedores' => $provedores,
             'pendentes' => ProvedorPedidoRepresado::with('user')
                 ->aguardando()->orderBy('id')->limit(200)->get(),

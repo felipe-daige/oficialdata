@@ -92,7 +92,9 @@ class WhatsappWebhookController extends Controller
             );
 
             $dadosConversa = [
-                'nome_perfil' => $item['pushName'] ?? $conversa->nome_perfil,
+                // pushName de fromMe identifica NOSSO operador, não o interlocutor.
+                'nome_perfil' => ! $fromMe && filled($item['pushName'] ?? null)
+                    ? trim($item['pushName']) : $conversa->nome_perfil,
                 'ultima_mensagem_preview' => Str::limit($corpo ?? "[{$tipo}]", 120),
                 'ultima_mensagem_em' => now(),
                 'nao_lidas' => $fromMe ? $conversa->nao_lidas : $conversa->nao_lidas + 1,
@@ -191,7 +193,7 @@ class WhatsappWebhookController extends Controller
             return $conversa;
         }
 
-        $nomePerfil = $item['pushName'] ?? null;
+        $nomePerfil = empty($item['key']['fromMe']) ? ($item['pushName'] ?? null) : null;
         $fotoPerfilUrl = null;
 
         // Best-effort: pushName só vem quando a Evolution já viu esse contato antes. fetchProfile

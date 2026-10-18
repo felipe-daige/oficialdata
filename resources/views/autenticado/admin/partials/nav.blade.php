@@ -15,7 +15,8 @@
     // Badge e tela leem a MESMA fila (FilaOperacionalService) — contagens vindas de lugares
     // diferentes é como um "18" vermelho sobrevive a uma fila vazia. Quarentena conta só o
     // ACIONÁVEL (e-mail com PDF anexo): sem anexo não há o que casar nem arquivar.
-    $_filas = collect(app(\App\Services\Admin\FilaOperacionalService::class)->filas())->keyBy('chave');
+    $_ator = $actorUser ?? auth()->user();
+    $_filas = collect($_ator?->is_admin ? app(\App\Services\Admin\FilaOperacionalService::class)->filas() : [])->keyBy('chave');
     $_contagens = $_filas->map(fn ($f) => $f['quantidade'])->all();
 
     // Tom do badge: vermelho = alguém está esperando (dinheiro retido, documento pago sem dono,
@@ -44,7 +45,8 @@
 
      O 2º nível fica: ele é das TELAS do grupo ativo, e a sidebar não desce até lá. --}}
 
-@if($_grupos[$_grupoAtivo]['filhos'] !== [])
+<button type="button" class="ac-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">Buscar conta, pessoa, pedido ou tela… <kbd>Ctrl K</kbd></button>
+@if(($_grupos[$_grupoAtivo]['filhos'] ?? []) !== [])
     {{-- 2º nível: só as telas do grupo ativo. Fora do grupo elas nem existem na tela, e é isso que
          tira as 13 abas da cara do operador sem esconder rota nenhuma. --}}
     <div class="mb-5 -mx-4 px-4 sm:mx-0 sm:px-0 pt-2 flex gap-1.5 text-sm overflow-x-auto overscroll-x-contain" aria-label="Telas de {{ $_grupos[$_grupoAtivo]['rotulo'] }}">

@@ -153,7 +153,7 @@ it('assinatura cancelada ou removida pelo admin volta o usuário para Free', fun
     $this->assertDatabaseHas('admin_action_logs', ['target_user_id' => $alvo->id, 'acao' => 'assinatura_remover']);
 });
 
-it('admin ajusta trial do usuário', function () {
+it('admin não concede saldo nem trial fora do pedido aprovado', function () {
     $alvo = User::factory()->create();
 
     actingAs($this->admin)
@@ -167,13 +167,13 @@ it('admin ajusta trial do usuário', function () {
             'trial_source' => 'admin',
             'motivo' => 'reconcessão operacional',
         ])
-        ->assertRedirect();
+        ->assertRedirect()->assertSessionHasErrors('trial');
 
     $alvo->refresh();
-    expect($alvo->trial_used)->toBeTrue();
-    expect($alvo->trial_credits_remaining)->toBe(45.0);
-    expect($alvo->hasActiveTrial())->toBeTrue();
-    $this->assertDatabaseHas('admin_action_logs', ['target_user_id' => $alvo->id, 'acao' => 'trial_editar']);
+    expect($alvo->trial_used)->toBeFalse();
+    expect((float) $alvo->trial_credits_remaining)->toBe(0.0);
+    expect($alvo->hasActiveTrial())->toBeFalse();
+    $this->assertDatabaseMissing('admin_action_logs', ['target_user_id' => $alvo->id, 'acao' => 'trial_editar']);
 });
 
 it('admin anonimiza usuário comum preservando linha e cancelando assinatura local', function () {

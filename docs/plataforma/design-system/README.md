@@ -7,6 +7,13 @@ tags: [plataforma, design-system]
 
 # Design System — DANFE Modernizado
 
+## Console administrativo — 18/10/2026
+
+- [x] Lista/contexto em Contas, Operação, Comercial e Fontes; retorno móvel à lista, estados vazios/erro/carregamento, confirmação de trial e busca com teclado. CSS restrito a `.admin-console-shell`/`.admin-page`, tokens dos dois temas, Inter, piso de 14 px, campos de 16 px e controles de 44 px.
+- [x] Indicadores clicáveis no topo da Central, por orientação posterior do usuário; acesso rápido com destino e descrição. Marketing usa prioridades de retorno e contexto do contato. Contraste do texto medido sobre a composição real dos fundos em 14 amostras de página/tema, com reflow em 720 px (equivalente a 200% de 1440 px); matriz de seis larguras nos dois temas.
+
+Log 18/10/2026 — Revisão visual e funcional do console; evidências e limites no [README do admin](../../produtos/admin/README.md). Headless não substitui ensaio em aparelho físico.
+
 ## Painel de entrada da plataforma — 18/10/2026
 
 - [x] Login usa `landing_page/partials/auth-aside-plataforma.blade.php` e `public/css/plataforma-login.css`, com variáveis locais `--pl-*`, SVG adaptado ao tema e texto “Mais contexto. Mais clareza para decidir.”. Estilos restritos à lateral, fonte herdada e texto de apoio a partir de 14 px. Abaixo de 1024 px a lateral é ocultada; marca e formulário continuam visíveis. Cadastro/recuperação/convite conservam `auth-aside`; API conserva seu próprio painel.

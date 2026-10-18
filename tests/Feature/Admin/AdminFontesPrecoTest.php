@@ -35,9 +35,9 @@ it('admin salva preco e desativa fonte; nao-admin bloqueado', function () {
     $this->actingAs($comum)->get('/app/admin/fontes')->assertStatus(403);
 
     $admin = User::factory()->create(['is_admin' => true]);
-    $this->actingAs($admin)->get('/app/admin/fontes')
+    $this->actingAs($admin)->get('/app/admin/fontes?q=PGFN')
         ->assertOk()
-        ->assertSee('Admin — Fontes')
+        ->assertSee('Fontes e provedores')
         ->assertSee('Dívida Ativa — Lista de Devedores PGFN')
         ->assertSee('Não vendável (em manutenção)');
 

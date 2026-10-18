@@ -6,6 +6,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
+function pagarAuditoria(User $user, float $valor): void
+{
+    $sub = $user->subscription;
+    \App\Models\MercadoPagoPayment::create(['user_id' => $user->id, 'account_subscription_id' => $sub->id,
+        'tipo' => 'subscription', 'status' => 'approved', 'valor' => $valor, 'creditos' => 0,
+        'pacote' => $sub->plan->codigo, 'idempotency_key' => (string) \Illuminate\Support\Str::uuid()]);
+}
+
 beforeEach(function () {
     // `Marca::dominio()` deriva de `app.url`, e o container de teste monta o `.env` de prod só
     // para boot. Fixar aqui deixa a regra de "conta interna" independente do ambiente.
@@ -15,6 +23,7 @@ beforeEach(function () {
 it('tira conta admin e conta do domínio próprio do MRR, mas as mostra classificadas', function () {
     $cliente = User::factory()->create(['email' => 'cliente@empresa.com.br']);
     assinarPlanoTeste($cliente, 'enterprise');
+    pagarAuditoria($cliente, 3000);
 
     $admin = User::factory()->create(['email' => 'operador@gmail.com', 'is_admin' => true]);
     assinarPlanoTeste($admin, 'enterprise');
@@ -26,7 +35,7 @@ it('tira conta admin e conta do domínio próprio do MRR, mas as mostra classifi
 
     expect($mrr['total'])->toBe(3000.00)
         ->and($mrr['contagem'])->toBe(1)
-        ->and($mrr['total_geral'])->toBe(6799.00)
+        ->and($mrr['total_geral'])->toBe(3000.00)
         ->and($mrr['contagem_geral'])->toBe(3);
 
     expect($mrr['grupos']['cliente']['linhas'])->toHaveCount(1)
@@ -35,19 +44,20 @@ it('tira conta admin e conta do domínio próprio do MRR, mas as mostra classifi
     $internas = collect($mrr['grupos']['interna']['linhas'])->pluck('email')->all();
 
     expect($internas)->toEqualCanonicalizing(['operador@gmail.com', 'demo.video@oficialdata.com.br'])
-        ->and($mrr['grupos']['interna']['total'])->toBe(3799.00);
+        ->and($mrr['grupos']['interna']['total'])->toBe(0.00);
 });
 
 it('mensaliza o ciclo anual dividindo por 12', function () {
     $cliente = User::factory()->create(['email' => 'anual@empresa.com.br']);
     assinarPlanoTeste($cliente, 'essencial');
     $cliente->subscription()->update(['ciclo' => 'anual']);
+    pagarAuditoria($cliente, 990);
 
     $mrr = app(AuditoriaReceitaService::class)->mrr();
 
     // R$ 990,00/ano ÷ 12 — e não os R$ 99,00 da coluna mensal.
     expect($mrr['total'])->toBe(82.50)
-        ->and($mrr['grupos']['cliente']['linhas'][0]['origem'])->toBe('tabela');
+        ->and($mrr['grupos']['cliente']['linhas'][0]['origem'])->toBe('pagamento');
 });
 
 it('no plano personalizado usa a mensalidade do acordo, não a coluna do plano', function () {
@@ -63,13 +73,14 @@ it('no plano personalizado usa a mensalidade do acordo, não a coluna do plano',
         ],
     ]);
 
+    pagarAuditoria($cliente, 800);
     $mrr = app(AuditoriaReceitaService::class)->mrr();
     $linha = $mrr['grupos']['cliente']['linhas'][0];
 
     // A linha `personalizado` do catálogo tem preco_mensal_centavos = 0: sem ler o acordo, um
     // cliente negociado desaparece do MRR.
     expect($mrr['total'])->toBe(800.00)
-        ->and($linha['origem'])->toBe('acordo')
+        ->and($linha['origem'])->toBe('pagamento')
         ->and($linha['plano'])->toBe('Brasil Salomão');
 });
 
@@ -81,7 +92,7 @@ it('sinaliza acordo sem mensalidade informada em vez de somar zero calado', func
         'acordo_personalizado' => ['rotulo' => 'Sem valor', 'mensalidade_centavos' => null, 'termina_em' => null],
     ]);
 
-    $linha = app(AuditoriaReceitaService::class)->mrr()['grupos']['cliente']['linhas'][0];
+    $linha = app(AuditoriaReceitaService::class)->mrr()['grupos']['sem_pagamento']['linhas'][0];
 
     expect($linha['valor'])->toBe(0.0)
         ->and($linha['sinais'])->toContain('Mensalidade não informada no acordo');
@@ -97,7 +108,7 @@ it('tira do MRR a assinatura paga com renova_em no passado, e diz desde quando',
     // Nada expira plano pago sozinho: sem este corte a assinatura vencida soma no MRR para sempre.
     expect($mrr['total'])->toBe(0.0)
         ->and($mrr['contagem'])->toBe(0)
-        ->and($mrr['grupos']['vencida']['total'])->toBe(799.00)
+        ->and($mrr['grupos']['vencida']['total'])->toBe(297.00)
         ->and($mrr['grupos']['vencida']['linhas'][0]['motivo'])->toContain('Venceu em');
 });
 
@@ -130,28 +141,30 @@ it('conta interna vencida é contada como interna, nunca nas duas', function () 
 
     expect($mrr['grupos']['interna']['linhas'])->toHaveCount(1)
         ->and($mrr['grupos']['vencida']['linhas'])->toHaveCount(0)
-        ->and($mrr['total_geral'])->toBe(799.00);
+        ->and($mrr['total_geral'])->toBe(0.00);
 });
 
 it('mantém no MRR a assinatura cujo renova_em ainda está no futuro', function () {
     $cliente = User::factory()->create(['email' => 'emdia@empresa.com.br']);
     assinarPlanoTeste($cliente, 'escritorio');
     $cliente->subscription()->update(['renova_em' => now()->addDays(10)]);
+    pagarAuditoria($cliente, 297);
 
-    expect(app(AuditoriaReceitaService::class)->mrr()['total'])->toBe(799.00);
+    expect(app(AuditoriaReceitaService::class)->mrr()['total'])->toBe(297.00);
 });
 
 it('não soma add-on no MRR — ele é debitado do saldo, e já foi contado como recarga', function () {
     $cliente = User::factory()->create(['email' => 'comaddon@empresa.com.br']);
     assinarPlanoTeste($cliente, 'escritorio');
     $cliente->subscription()->update(['assentos_extras' => 2, 'espaco_extra_pacotes' => 3]);
+    pagarAuditoria($cliente, 297);
 
     $mrr = app(AuditoriaReceitaService::class)->mrr();
     $linha = $mrr['grupos']['cliente']['linhas'][0];
 
     // Assento a R$ 39 e pacote a R$ 19,90 sairiam do saldo pré-pago (AddonService), cujo pix já
     // aparece em "Receita aprovada": somar aqui contaria o mesmo real duas vezes no mesmo painel.
-    expect($mrr['total'])->toBe(799.00)
+    expect($mrr['total'])->toBe(297.00)
         ->and($linha['sinais'])->toContain('2 assento(s) extra — cobrado do saldo, fora do MRR')
         ->and($linha['sinais'])->toContain('3 pacote(s) de espaço — cobrado do saldo, fora do MRR');
 });
@@ -215,6 +228,7 @@ it('o dashboard abre os dois modais de auditoria com as linhas que somam cada ca
 
     $cliente = User::factory()->create(['name' => 'Lange Conti', 'email' => 'fabiana@lange.com.br']);
     assinarPlanoTeste($cliente, 'enterprise');
+    pagarAuditoria($cliente, 3000);
 
     $vencida = User::factory()->create(['name' => 'Demo Antiga', 'email' => 'demo@empresa.com.br']);
     assinarPlanoTeste($vencida, 'escritorio');
@@ -239,7 +253,7 @@ it('o dashboard abre os dois modais de auditoria com as linhas que somam cada ca
         ->toContain('Vencidas')
         ->toContain('Lange Conti')
         ->toContain('Conta de operador (is_admin)')
-        ->toContain('Sem cobrança recorrente no Mercado Pago')
+        ->toContain('Sem cobrança recorrente vinculada a gateway')
         ->toContain('176006909819');
 });
 
@@ -252,6 +266,7 @@ it('não-admin não alcança a auditoria', function () {
 it('separa cliente COM mensalidade de cliente em cortesia administrativa', function () {
     $pagante = User::factory()->create(['email' => 'paga@empresa.com.br']);
     assinarPlanoTeste($pagante, 'enterprise');
+    pagarAuditoria($pagante, 3000);
 
     $cortesia = User::factory()->create(['email' => 'cortesia@empresa.com.br']);
     (new \Database\Seeders\PlanoPersonalizadoSeeder)->run();
@@ -269,11 +284,11 @@ it('separa cliente COM mensalidade de cliente em cortesia administrativa', funct
 
     // Os dois são clientes, mas só um entra em "quantos pagam": chamar 2 de pagantes enquanto um
     // custa R$ 0 era exatamente o tipo de número redondo que motivou esta auditoria.
-    expect($mrr['contagem'])->toBe(2)
+    expect($mrr['contagem'])->toBe(1)
         ->and($mrr['contagem_pagante'])->toBe(1)
         ->and($mrr['total'])->toBe(3000.00);
 
-    $linhaCortesia = collect($mrr['grupos']['cliente']['linhas'])->firstWhere('email', 'cortesia@empresa.com.br');
+    $linhaCortesia = collect($mrr['grupos']['sem_pagamento']['linhas'])->firstWhere('email', 'cortesia@empresa.com.br');
 
     expect($linhaCortesia['sinais'])->toContain('Acordo sem mensalidade (cortesia administrativa)');
 });

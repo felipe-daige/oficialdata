@@ -43,7 +43,7 @@ it('a rota que gravava o chapéu não existe mais', function () {
 it('no console a sidebar vira o console e some com o menu de cliente', function () {
     $html = actingAs($this->admin)->get('/app/admin')->assertOk()->getContent();
 
-    foreach (['Visão Geral', 'Fontes', 'Comercial', 'Operação', 'Sistema'] as $grupo) {
+    foreach (['Central', 'Fontes e provedores', 'Comercial', 'Operação', 'Sistema'] as $grupo) {
         expect($html)->toContain($grupo);
     }
 
@@ -81,12 +81,12 @@ it('o console não repete os 6 grupos dentro da página', function () {
 
     // A faixa de 1º nível saiu: quem lista os grupos é a sidebar. O 2º nível (telas do grupo) fica.
     expect($html)->not->toContain('aria-label="Seções do console administrativo"')
-        ->and($html)->toContain('aria-label="Telas de Fontes"');
+        ->and($html)->toContain('aria-label="Telas de Fontes e provedores"');
 });
 
 it('os grupos do console vêm da mesma fonte das abas da página', function () {
     expect(array_keys(\App\Support\AdminNav::grupos()))
-        ->toBe(['visao', 'usuarios', 'fontes', 'comercial', 'operacao', 'marketing', 'funil', 'mensageria', 'sistema'])
+        ->toBe(['visao', 'usuarios', 'operacao', 'comercial', 'fontes', 'mensageria', 'sistema'])
         ->and(\App\Support\AdminNav::grupoAtivo('kits'))->toBe('comercial')
         ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
@@ -132,7 +132,7 @@ it('admin mantém os mesmos destinos na sidebar de admin e marketing', function 
 
 it('marketing não recebe destinos administrativos e não acessa URLs administrativas', function () {
     expect(array_keys(\App\Support\AdminNav::gruposPara($this->marketing)))
-        ->toBe(['marketing', 'funil', 'mensageria']);
+        ->toBe(['mensageria']);
     $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
     preg_match('/<aside\b.*?<\/aside>/s', $html, $matches);
     expect($matches[0])->not->toContain('href="/app/admin');
@@ -142,7 +142,7 @@ it('marketing não recebe destinos administrativos e não acessa URLs administra
 
 it('revogar WhatsApp oculta o destino e bloqueia leitura e envio', function () {
     \App\Models\WhatsappAgente::create(['user_id' => $this->marketing->id, 'ativo' => false]);
-    expect(\App\Support\AdminNav::gruposPara($this->marketing))->not->toHaveKey('mensageria');
+    expect(array_keys(\App\Support\AdminNav::gruposPara($this->marketing)['mensageria']['filhos']))->toBe(['marketing', 'funil']);
     $html = actingAs($this->marketing)->get('/app/marketing')->assertOk()->getContent();
     expect($html)->not->toContain('href="/app/whatsapp"');
     actingAs($this->marketing)->get('/app/whatsapp')->assertForbidden();

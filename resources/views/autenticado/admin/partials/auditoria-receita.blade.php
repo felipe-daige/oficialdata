@@ -5,10 +5,10 @@
         <div class="border-b border-gray-200 px-4 sm:px-5 py-3" style="background-color: #f8fafc">
             <p class="text-sm font-semibold text-gray-600">Como este número é apurado</p>
             <ul class="mt-1.5 space-y-1 text-sm text-gray-600 leading-relaxed">
-                <li>• Soma o valor dos pagamentos do Mercado Pago com status <code>approved</code> — dinheiro que <strong>entrou</strong>.</li>
+                <li>• Soma pagamentos de clientes no Mercado Pago e Asaas com status <code>approved</code> — dinheiro <strong>confirmado</strong>. Admins ficam fora.</li>
                 <li>• Respeita o <strong>filtro de período</strong> da página; o acumulado ignora o recorte.</li>
                 <li>• Pagamento recusado, cancelado ou pendente não entra em momento nenhum.</li>
-                <li>• É o <strong>par do MRR</strong>: lá está o que a tabela de planos diz que deveria entrar por mês, aqui o que foi liquidado.</li>
+                <li>• Inclui recargas e assinaturas pagas. Cobrança apenas gerada, bônus e concessões manuais não entram.</li>
             </ul>
         </div>
 

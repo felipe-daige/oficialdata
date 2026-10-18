@@ -107,11 +107,12 @@ it('admin edita limites e capabilities e persiste no catálogo', function () {
     expect($ess->capability('retencao_meses'))->toBeNull();
     expect($ess->capability('frequencia_minima_dias'))->toBe(15);
     expect($ess->capability('armazenamento_mb'))->toBe(4096);
-    // Campo ausente no formulário preserva a cota do seeder (Essencial: 10 desde 2026-10-08).
-    expect($ess->capability('consultas_inclusas_mes'))->toBe(10);
+    // Campo ausente no formulário preserva a cota vigente do seeder.
+    $def = collect(\Database\Seeders\SubscriptionPlanSeeder::definitions())->firstWhere('codigo', 'essencial');
+    expect($ess->capability('consultas_inclusas_mes'))->toBe($def['capabilities']['consultas_inclusas_mes']);
     expect($ess->capability('certidoes_inclusas_mes'))->toBe(30);
-    expect($ess->capability('processos_monitorados_inclusos'))->toBe(10);
-    expect($ess->capability('oabs_monitoradas'))->toBe(1);
+    expect($ess->capability('processos_monitorados_inclusos'))->toBe($def['capabilities']['processos_monitorados_inclusos']);
+    expect($ess->capability('oabs_monitoradas'))->toBe($def['capabilities']['oabs_monitoradas']);
 
     $this->assertDatabaseHas('admin_action_logs', ['acao' => 'plano_editar']);
 });

@@ -51,7 +51,7 @@ it('admin vê o dashboard de analytics', function () {
     $resposta = actingAs($admin)->get('/app/admin')->assertOk();
     $html = $resposta->getContent();
 
-    expect($html)->toContain('Visão Geral')
+    expect($html)->toContain('Central do dia')
         ->toContain('Resumo do negócio')
         ->toContain('Precisa de você agora')
         ->toContain('2 ponto(s) de atenção')

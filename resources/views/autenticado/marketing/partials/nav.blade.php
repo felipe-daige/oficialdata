@@ -7,10 +7,8 @@
 @php
     $_tab = $tab ?? 'clientes';
     $_abas = [];
-    foreach (\App\Support\AdminNav::gruposPara($actorUser ?? auth()->user()) as $_chave => $_grupo) {
-        if (in_array($_chave, ['marketing', 'funil', 'mensageria'], true)) {
-            $_abas[match ($_chave) { 'marketing' => 'clientes', 'mensageria' => 'whatsapp', default => $_chave }] = [$_grupo['rotulo'], $_grupo['href']];
-        }
+    foreach ((\App\Support\AdminNav::gruposPara($actorUser ?? auth()->user())['mensageria']['filhos'] ?? []) as $_chave => $_folha) {
+        $_abas[match ($_chave) { 'marketing' => 'clientes', 'mensageria' => 'whatsapp', default => $_chave }] = $_folha;
     }
 @endphp
 <nav class="mb-4 flex flex-wrap gap-1 border-b border-gray-300" aria-label="Seções do marketing">
@@ -23,3 +21,4 @@
         </a>
     @endforeach
 </nav>
+<button type="button" class="ac-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">{{ ($actorUser ?? auth()->user())?->is_admin ? 'Buscar conta, pessoa, pedido ou tela…' : 'Buscar tela…' }}</button>

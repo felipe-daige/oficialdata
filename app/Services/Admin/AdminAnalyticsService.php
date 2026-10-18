@@ -26,12 +26,12 @@ class AdminAnalyticsService
         // Somar aqui "toda assinatura ativa × preço de tabela" fazia o card contar as contas de
         // operador, a conta de demonstração e a assinatura vencida como receita de cliente.
         $mrr = $this->auditoria->mrr();
+        $pagamentos = $this->auditoria->pagamentosAprovados();
+        $titulares = $this->auditoria->titularesClientes();
 
-        $trialsUsados = DB::table('users')->where('trial_used', true)->count();
-        $trialsConvertidos = DB::table('users')->where('trial_used', true)
-            ->whereExists(fn ($q) => $q->from('credit_transactions')
-                ->whereColumn('credit_transactions.user_id', 'users.id')
-                ->where('type', 'purchase')->where('amount', '>', 0))
+        $trialsUsados = DB::table('users')->where('is_admin', false)->where('trial_used', true)->count();
+        $trialsConvertidos = DB::table('users')->where('is_admin', false)->where('trial_used', true)
+            ->whereIn('id', (clone $pagamentos)->select('p.user_id'))
             ->count();
 
         return [
@@ -47,26 +47,26 @@ class AdminAnalyticsService
             ],
             'trial' => [
                 'total' => $trialsUsados,
-                'em_curso' => DB::table('users')->where('trial_used', true)->where('trial_expires_at', '>=', now())->count(),
-                'expirados' => DB::table('users')->where('trial_used', true)->where('trial_expires_at', '<', now())->count(),
+                'em_curso' => DB::table('users')->where('is_admin', false)->where('trial_used', true)->where('trial_expires_at', '>=', now())->count(),
+                'expirados' => DB::table('users')->where('is_admin', false)->where('trial_used', true)->where('trial_expires_at', '<', now())->count(),
                 'convertidos' => $trialsConvertidos,
                 'taxa_conversao' => $trialsUsados > 0 ? round(($trialsConvertidos / $trialsUsados) * 100, 1) : 0.0,
             ],
             'receita' => [
-                'aprovada_total' => (float) DB::table('mercado_pago_payments')->where('status', 'approved')->sum('valor'),
-                'aprovada_periodo' => (float) DB::table('mercado_pago_payments')->where('status', 'approved')
-                    ->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->sum('valor'),
-                'assinaturas_ativas' => DB::table('account_subscriptions')->where('status', 'ativa')->count(),
+                'aprovada_total' => (float) (clone $pagamentos)->sum('p.valor'),
+                'aprovada_periodo' => (float) (clone $pagamentos)
+                    ->when($desde, fn ($q) => $q->where('p.created_at', '>=', $desde))->sum('p.valor'),
+                'assinaturas_ativas' => $mrr['contagem'],
                 'mrr' => $mrr['total'],
                 'mrr_contagem' => $mrr['contagem'],
                 'recargas_ativas' => DB::table('recarga_automaticas')->where('status', 'ativa')->count(),
-                'ultima_compra_em' => DB::table('mercado_pago_payments')->where('status', 'approved')->max('created_at'),
+                'ultima_compra_em' => (clone $pagamentos)->max('p.created_at'),
             ],
             'creditos' => [
-                'vendidos' => (float) DB::table('credit_transactions')->where('type', 'purchase')->where('amount', '>', 0)->sum('amount'),
-                'consumidos' => abs((float) DB::table('credit_transactions')->where('amount', '<', 0)->sum('amount')),
+                'vendidos' => (float) (clone $pagamentos)->whereIn('p.tipo', ['avulso', 'recarga', 'auto_topup'])->sum('p.valor'),
+                'consumidos' => abs((float) DB::table('credit_transactions')->whereIn('user_id', (clone $titulares)->select('titular.id'))->where('amount', '<', 0)->sum('amount')),
                 // trial_credits_remaining é subconjunto de credits (grantTrial soma no credits) — não somar
-                'saldo_base' => (float) DB::table('users')->sum('credits'),
+                'saldo_base' => (float) (clone $titulares)->sum('titular.credits'),
             ],
             'uso' => [
                 'consultas' => DB::table('consulta_lotes')->when($desde, fn ($q) => $q->where('created_at', '>=', $desde))->count(),

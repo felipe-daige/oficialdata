@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-09
+atualizado: 2026-10-18
 owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
@@ -15,6 +15,27 @@ tags: [whatsapp, evolution, chat, comercial, suporte]
 
 
 # WhatsApp (Evolution)
+
+## Identidade do contato e envio — 18/10/2026
+
+- [x] `pushName` de mensagem `fromMe=true` identifica o operador; nunca substitui
+  `nome_perfil` do interlocutor. Criação por saída ignora esse nome e consulta o perfil do destinatário.
+  Apelido salvo continua soberano em `rotulo()`. Importação de histórico aplica a mesma regra.
+- [x] `whatsapp:importar-historico --somente-nomes` audita agenda e mensagens recebidas já
+  persistidas; `--aplicar` corrige só `nome_perfil`, preservando apelidos e histórico. Executado
+  em18/10: oito correções, segunda conferência zero; nenhum envio/importação de mensagens.
+- [x] Texto permanece no composer quando o envio falha; só limpa após sucesso e se não foi
+  editado durante a requisição. Rascunhos por ator/conversa ficam somente na memória da aba por
+  30min, sem storage persistente. Seleção descarta respostas atrasadas e preserva rascunho.
+- [x] Revisão de contraste, navegação e escrita do inbox concluída no aceite
+  administrativo. Testes novos: `IdentidadeContatoTest`; E2E `E14` usa HTTP simulado na borda e
+  gravação real em PostgreSQL isolado, incluindo erro/recuperação e anexo.
+
+Log 18/10/2026 — Corrigida identidade indevidamente trocada pelo último remetente; recuperação
+idempotente dos nomes e revisão do envio/rascunho no âmbito do redesign administrativo.
+
+Canal de WhatsApp integrado ao painel — chat ao vivo (suporte/comercial) hoje; funis/disparos e
+chatbot são fase 2, ainda não iniciada.
 
 Canal de WhatsApp integrado ao painel — chat ao vivo (suporte/comercial) hoje; funis/disparos e
 chatbot são fase 2, ainda não iniciada.

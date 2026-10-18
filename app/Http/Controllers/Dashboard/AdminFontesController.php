@@ -47,7 +47,8 @@ class AdminFontesController extends Controller
 
     public function index(Request $request)
     {
-        $view = 'autenticado.admin.fontes';
+        $request->validate(['q' => 'nullable|string|max:120', 'estado' => 'nullable|string', 'fonte' => 'nullable|string|max:120', 'page' => 'nullable|integer|min:1']);
+        $view = 'autenticado.admin.console.fontes';
 
         // Mesmo overlay da tela pública: pausa por env precisa aparecer como indisponível, senão o
         // operador procura defeito numa fonte que ele mesmo desligou no `.env`.
@@ -64,9 +65,22 @@ class AdminFontesController extends Controller
             ->groupBy('chave');
 
         $grupos = $this->grupos($statuses, $eventos);
+        $fontes = collect($grupos)->flatMap(fn ($g) => $g['fontes'])->sortBy('nome')->values();
+        $busca = mb_strtolower(trim((string) $request->query('q', '')));
+        $filtradas = $fontes->filter(function ($f) use ($request, $busca) {
+            return ($busca === '' || str_contains(mb_strtolower($f['nome'].' '.$f['chave'].' '.($f['provider'] ?? '')), $busca))
+                && match ($request->query('estado')) {
+                    'problema' => $f['tem_problema'], 'publicada' => $f['publicada'],
+                    'sem-medicao' => $f['sem_saude'], 'pausada' => $f['pausada'], default => true,
+                };
+        })->values();
+        $pagina = max(1, $request->integer('page', 1));
+        $fontesPagina = new \Illuminate\Pagination\LengthAwarePaginator($filtradas->forPage($pagina, 25)->values(), $filtradas->count(), 25, $pagina, ['path' => $request->url(), 'query' => $request->query()]);
 
         $data = array_merge($this->dadosDoForm(), [
             'grupos' => $grupos,
+            'fontesPagina' => $fontesPagina,
+            'fonteSelecionada' => $fontes->firstWhere('chave', $request->query('fonte')),
             'saudeAtiva' => (bool) config('consultas.saude.ativo', true),
             'resumo' => $this->resumo($grupos, $statuses),
         ]);
@@ -179,7 +193,7 @@ class AdminFontesController extends Controller
 
             $this->editor->automatizar($integracao, (int) Auth::id());
 
-            return redirect()->route('app.admin.fontes.index')
+            return redirect()->route('app.admin.fontes.index', $this->retornoConsole($request, $chave))
                 ->with('status', "{$integracao->nome} voltou ao controle automático.");
         }
 
@@ -201,7 +215,7 @@ class AdminFontesController extends Controller
             $this->editor->limiares($integracao, (array) ($dados['limiares'] ?? []));
         }
 
-        return redirect()->route('app.admin.fontes.index')
+        return redirect()->route('app.admin.fontes.index', $this->retornoConsole($request, $chave))
             ->with('status', \App\Support\NomeFonte::de($chave).' atualizada.');
     }
 
@@ -214,6 +228,17 @@ class AdminFontesController extends Controller
      *
      * @param  array<string, mixed>  $dados
      */
+    private function retornoConsole(Request $request, string $chave): array
+    {
+        if (! $request->boolean('_console')) {
+            return [];
+        }
+
+        return ['fonte' => $chave, 'q' => mb_substr((string) $request->input('_retorno_q', ''), 0, 120),
+            'estado' => in_array($request->input('_retorno_estado'), ['problema', 'publicada', 'sem-medicao', 'pausada'], true) ? $request->input('_retorno_estado') : '',
+            'page' => max(1, min(100000, $request->integer('_retorno_page', 1)))];
+    }
+
     private function salvarPrevisao(?IntegracaoStatus $integracao, string $chave, array $dados): ?IntegracaoStatus
     {
         if (! array_key_exists('previsao_disponibilidade_em', $dados)) {
@@ -431,6 +456,7 @@ class AdminFontesController extends Controller
 
         return [
             'chave' => $chave,
+            'provider' => $fonte?->provider(),
             // Fonte só conhecida pelo `integracao_statuses` (ainda sem entrada no catálogo) cai
             // no nome gravado lá; sem ele, o helper humaniza — a chave crua não vai à tela.
             'nome' => filled($status->nome ?? null)

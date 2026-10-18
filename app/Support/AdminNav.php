@@ -11,9 +11,8 @@ use App\Models\User;
  * vivia dentro de `admin/partials/nav.blade.php` e uma segunda cópia na sidebar divergiria na
  * primeira tela acrescentada — que é exatamente como as 13 abas antigas viraram duas listas.
  *
- * 1º nível é a ENTIDADE (9 grupos), 2º nível são as telas daquele grupo. Grupo sem filhos é uma
- * tela só (Visão Geral). O mesmo array serve o console admin E o chapéu marketing
- * (`gruposPara()` filtra por permissão — o ator de marketing só vê `marketing`/`funil`/`mensageria`).
+ * Sete grupos; autorização aplicada por folha antes de renderizar qualquer destino.
+ * O mesmo array serve o console admin e a Comunicação do ator de marketing.
  */
 final class AdminNav
 {
@@ -22,19 +21,20 @@ final class AdminNav
      */
     public static function grupos(): array
     {
-        return [
-            'visao' => ['rotulo' => 'Visão Geral', 'href' => '/app/admin', 'filhos' => []],
-            'usuarios' => ['rotulo' => 'Usuários', 'href' => '/app/admin/usuarios', 'filhos' => [
+        $grupos = [
+            'visao' => ['rotulo' => 'Central', 'href' => '/app/admin', 'filhos' => []],
+            'usuarios' => ['rotulo' => 'Contas e pessoas', 'href' => '/app/admin/usuarios', 'filhos' => [
                 'usuarios' => ['Contas', '/app/admin/usuarios'],
+                'pessoas' => ['Pessoas', '/app/admin/usuarios?aba=pessoas'],
                 'trilha-consultas' => ['Trilha de consultas', '/app/admin/consultas'],
             ]],
-            'fontes' => ['rotulo' => 'Fontes', 'href' => '/app/admin/fontes', 'filhos' => [
+            'fontes' => ['rotulo' => 'Fontes e provedores', 'href' => '/app/admin/fontes', 'filhos' => [
                 'fontes' => ['Catálogo e saúde', '/app/admin/fontes'],
-                'pendencias-fontes' => ['Consultas penduradas', '/app/admin/pendencias-fontes'],
+                'provedores' => ['Caixa e mensalidades', '/app/admin/provedores'],
                 'tempos-fontes' => ['Tempo por fonte', '/app/admin/fontes/tempos'],
                 'tjgo-teste' => ['Teste TJGO', '/app/admin/tjgo'],
             ]],
-            'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/planos', 'filhos' => [
+            'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
                 'comparativo-planos' => ['Comparativo de planos', '/app/admin/comparativo-planos'],
@@ -43,28 +43,33 @@ final class AdminNav
                 'parametros' => ['Parâmetros', '/app/admin/comercial'],
                 'cadastro' => ['Cadastro', '/app/admin/cadastro'],
             ]],
-            'operacao' => ['rotulo' => 'Operação', 'href' => '/app/admin/pendencias', 'filhos' => [
+            'operacao' => ['rotulo' => 'Operação', 'href' => '/app/admin/operacao', 'filhos' => [
+                'fila-trabalho' => ['Fila de trabalho', '/app/admin/operacao'],
+                'pendencias-fontes' => ['Consultas penduradas', '/app/admin/pendencias-fontes'],
                 'pendencias' => ['Pendências', '/app/admin/pendencias'],
                 'certidoes-quarentena' => ['Certidões por e-mail', '/app/admin/certidoes-quarentena'],
                 'remocoes-lgpd' => ['Remoções LGPD', '/app/admin/remocoes-lgpd'],
                 'atendimento-assistido' => ['Atendimento assistido', '/app/admin/atendimento-assistido'],
-                'provedores' => ['Caixa nos provedores', '/app/admin/provedores'],
                 'fila-credito' => ['Fila de crédito', '/app/admin/fila-credito'],
                 'bloqueios-cartorio' => ['Bloqueios de cartório', '/app/admin/bloqueios-cartorio'],
                 'movimentacao-rotulos' => ['Rótulos processuais', '/app/admin/movimentacao-rotulos'],
             ]],
-            'marketing' => ['rotulo' => 'Clientes novos', 'href' => '/app/marketing', 'filhos' => []],
-            'funil' => ['rotulo' => 'Funil', 'href' => '/app/marketing/funil', 'filhos' => []],
-            // WhatsApp tem permissão própria, inclusive revogação individual.
-            'mensageria' => ['rotulo' => 'WhatsApp', 'href' => '/app/whatsapp', 'filhos' => []],
-            'sistema' => ['rotulo' => 'Sistema', 'href' => '/app/admin/armazenamento', 'filhos' => [
+            'mensageria' => ['rotulo' => 'Comunicação', 'href' => '/app/whatsapp', 'filhos' => [
+                'mensageria' => ['WhatsApp', '/app/whatsapp'],
+                'marketing' => ['Clientes novos', '/app/marketing'],
+                'funil' => ['Funil', '/app/marketing/funil'],
+                'novidades' => ['Novidades', '/app/admin/novidades'],
+            ]],
+            'sistema' => ['rotulo' => 'Sistema', 'href' => '/app/admin/sistema', 'filhos' => [
+                'sistema-overview' => ['Visão geral', '/app/admin/sistema'],
                 'armazenamento' => ['Armazenamento', '/app/admin/armazenamento'],
                 'mapas' => ['Mapas e geolocalização', '/app/admin/mapas'],
                 'bases-locais' => ['Bases locais', '/app/admin/bases-locais'],
                 'auditoria' => ['Auditoria', '/app/admin/auditoria'],
-                'novidades' => ['Novidades', '/app/admin/novidades'],
             ]],
         ];
+
+        return array_replace(array_fill_keys(['visao', 'usuarios', 'operacao', 'comercial', 'fontes', 'mensageria', 'sistema'], []), $grupos);
     }
 
     /** Mesmas permissões dos middlewares; sempre recebe o ator, nunca o dono da conta. */
@@ -74,11 +79,26 @@ final class AdminNav
             return [];
         }
 
-        return array_filter(self::grupos(), fn (string $chave): bool => match ($chave) {
-            'marketing', 'funil' => $actor->podeAcessarMarketing(),
-            'mensageria' => $actor->podeAcessarWhatsapp(),
-            default => (bool) $actor->is_admin,
-        }, ARRAY_FILTER_USE_KEY);
+        $grupos = [];
+        foreach (self::grupos() as $chave => $grupo) {
+            if ($chave !== 'mensageria' && ! $actor->is_admin) {
+                continue;
+            }
+            if ($chave === 'mensageria') {
+                $grupo['filhos'] = array_filter($grupo['filhos'], fn ($folha) => match ($folha) {
+                    'mensageria' => $actor->podeAcessarWhatsapp(),
+                    'marketing', 'funil' => $actor->podeAcessarMarketing(),
+                    default => (bool) $actor->is_admin,
+                }, ARRAY_FILTER_USE_KEY);
+                if ($grupo['filhos'] === []) {
+                    continue;
+                }
+                $grupo['href'] = reset($grupo['filhos'])[1];
+            }
+            $grupos[$chave] = $grupo;
+        }
+
+        return $grupos;
     }
 
     /** Chaves antigas → folha atual. Mantém view legada funcionando durante a transição. */
@@ -112,7 +132,7 @@ final class AdminNav
 
         foreach (self::grupos() as $chave => $grupo) {
             foreach (self::destinosDoGrupo($chave, $grupo) as $href) {
-                $href = rtrim($href, '/');
+                $href = rtrim(parse_url($href, PHP_URL_PATH), '/');
                 if (($caminho === $href || str_starts_with($caminho, $href.'/')) && strlen($href) > $melhorTamanho) {
                     $melhor = $chave;
                     $melhorTamanho = strlen($href);
@@ -145,7 +165,7 @@ final class AdminNav
             }
 
             foreach ($grupo['filhos'] as [$rotulo, $href]) {
-                $telas[rtrim($href, '/')] = $rotulo;
+                $telas[rtrim(parse_url($href, PHP_URL_PATH), '/')] ??= $rotulo;
             }
         }
 

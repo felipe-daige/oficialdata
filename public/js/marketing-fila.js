@@ -10,6 +10,10 @@
 function initMarketingFila() {
     'use strict';
 
+    if (window._marketingFilaCleanup) window._marketingFilaCleanup();
+    let requisicaoPainel = null;
+    let versaoPainel = 0;
+
     /** Abaixo de `lg` fila e painel se revezam; em `lg+` convivem lado a lado. */
     function noMobile() {
         return window.matchMedia('(max-width: 1023px)').matches;
@@ -54,7 +58,13 @@ function initMarketingFila() {
     }
 
     function onVoltar(event) {
-        if (event.target.closest('[data-mkt-voltar]')) mostrarPainel('fila', false);
+        if (event.target.closest('[data-mkt-voltar]')) {
+            mostrarPainel('fila', false);
+            const url = new URL(window.location.href);
+            url.searchParams.delete('lead');
+            window.history.replaceState({ mktPainel: 'fila' }, '', url);
+            document.querySelector('[data-mkt-lead][aria-current=true]')?.focus({preventScroll:true});
+        }
     }
 
     /** Filtros avançados: abertos só no desktop. No mobile empurram a lista para fora da tela. */
@@ -74,17 +84,23 @@ function initMarketingFila() {
         const painel = document.getElementById('mkt-painel');
         if (!painel) return;
 
+        requisicaoPainel?.abort();
+        requisicaoPainel = new AbortController();
+        const versao = ++versaoPainel;
+
         painel.setAttribute('aria-busy', 'true');
 
-        fetch(link.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        fetch(link.href, { signal: requisicaoPainel.signal, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then((r) => {
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 return r.text();
             })
             .then((html) => {
+                if (versao !== versaoPainel || !painel.isConnected) return;
                 const doc = new DOMParser().parseFromString(html, 'text/html');
                 const novo = doc.getElementById('mkt-painel');
-                if (novo) painel.innerHTML = novo.innerHTML;
+                if (!novo) throw new Error('Painel ausente');
+                painel.innerHTML = novo.innerHTML;
 
                 document.querySelectorAll('[data-mkt-lead]').forEach((a) => {
                     a.removeAttribute('style');
@@ -98,18 +114,24 @@ function initMarketingFila() {
                 if (historico) window.history.pushState({ mktPainel: 'painel' }, '', link.href);
                 // No mobile a ficha toma a tela: o painel nascia mais de uma tela abaixo da fila.
                 mostrarPainel('painel', false);
+                if (noMobile()) {
+                    painel.scrollIntoView({block:'start'});
+                    const voltar = painel.querySelector('[data-mkt-voltar]');
+                    voltar?.focus({preventScroll:true});
+                }
             })
             .catch((erro) => {
+                if (erro.name === 'AbortError' || versao !== versaoPainel || !painel.isConnected) return;
                 // Silêncio aqui viraria "cliquei e não aconteceu nada", indistinguível de bug.
                 console.error('marketing-fila: falha ao trocar de lead', erro);
                 window.location.href = link.href;
             })
-            .finally(() => painel.removeAttribute('aria-busy'));
+            .finally(() => { if (versao === versaoPainel) painel.removeAttribute('aria-busy'); });
     }
 
     function trocarLead(event) {
         const link = event.target.closest('[data-mkt-lead]');
-        if (!link) return;
+        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 
         event.preventDefault();
         // 🔴 A âncora também leva `data-link` (fallback: se este script não tivesse carregado, o
@@ -399,7 +421,9 @@ function initMarketingFila() {
     // (`Object.values(window._cleanupFunctions)` na limpeza, depois reset para `{}`) — `.push()`
     // quebraria com TypeError no primeiro cleanup que outro script registrasse depois deste.
     window._cleanupFunctions = window._cleanupFunctions || {};
-    window._cleanupFunctions.marketingFila = function () {
+    window._marketingFilaCleanup = window._cleanupFunctions.marketingFila = function () {
+        requisicaoPainel?.abort();
+        versaoPainel++;
         fila.removeEventListener('click', trocarLead);
         fila.removeEventListener('change', onSelecaoClick);
         fila.removeEventListener('click', onSelecaoClick);

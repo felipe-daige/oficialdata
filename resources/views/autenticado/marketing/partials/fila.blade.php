@@ -9,6 +9,7 @@
      `$corResultado`, `$servico`, `$painel`, `$filtros`, `$clientes`, `$situacoes`, `$contagens`,
      `$personas`, `$linkFiltro`, `$temFiltro`, `$fmtN`. Não redeclarar aqui. --}}
 <div class="p-3 border-b border-gray-100">
+    <div class="mkt-queue-heading"><h2 class="text-base font-semibold text-gray-900 mb-3">Fila de contatos <span class="text-sm font-normal text-gray-500">({{ $fmtN($clientes->total()) }})</span></h2><p>Selecione uma pessoa para continuar.</p></div>
     {{-- Filas, com o tamanho de cada uma. O chip diz quantos existem do outro lado: uma faixa de
          filtros sem número obriga a clicar em todos para descobrir onde está o trabalho. --}}
     {{-- No mobile os 9 chips quebravam em três linhas e empurravam a lista para fora da tela;
@@ -134,7 +135,7 @@
     {{-- 🔴 A caixa de seleção é IRMÃ do link, nunca filha: `<input>` dentro de `<a>` é marcação
          inválida e o clique na caixa navegaria junto. Mesmo acordo do atalho de Histórico na
          sidebar. --}}
-    <div class="flex items-start border-b border-gray-100 {{ $ativo ? 'bg-gray-50' : '' }}">
+    <div class="mkt-lead-row flex items-start border-b border-gray-100 {{ $ativo ? 'bg-gray-50' : '' }}">
         <label class="shrink-0 pl-3 pt-3 cursor-pointer" title="Selecionar para o mutirão">
             <input type="checkbox" data-mkt-disparo-lead="{{ $c->id }}"
                    class="w-4 h-4 cursor-pointer" aria-label="Selecionar {{ $nome }}">
@@ -148,16 +149,20 @@
                 <span class="text-sm text-gray-500 shrink-0">{{ $emDias($c->created_at) }}</span>
             </div>
             <div class="flex items-center gap-1.5 mt-0.5">
-                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
+                <span class="mkt-result whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
                       style="background-color:{{ $ultimo ? ($corResultado[$ultimo] ?? '#6b7280') : '#b45309' }}">
                     {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'Nunca contatado' }}
                 </span>
                 <span class="text-sm text-gray-500 truncate">{{ $servico->rotuloPersona($c->persona) }}</span>
             </div>
+            @if($c->empresa)<p class="mkt-company text-sm text-gray-500">{{ $c->empresa }}</p>@endif
+            @if($c->proximo_retorno_em)
+                <p class="mkt-return text-sm">Retorno {{ \App\Support\HoraBr::de($c->proximo_retorno_em, 'd/m H:i') }}</p>
+            @endif
         </a>
     </div>
 @empty
     <div class="px-3 py-10 text-center text-gray-500 text-sm">
-        Nenhum cliente neste filtro.
+        <strong>Nenhuma pessoa neste filtro</strong><p>Tente outra situação ou limpe os filtros para ver a fila completa.</p>
     </div>
 @endforelse

@@ -66,10 +66,20 @@ class AdminUsuariosService
             // vezes e o Postgres recusa a referência ambígua.
             $q->where(function ($w) use ($like) {
                 $w->where('users.name', 'ilike', $like)
+                    ->orWhere('users.sobrenome', 'ilike', $like)
                     ->orWhere('users.email', 'ilike', $like)
                     ->orWhere('users.empresa', 'ilike', $like)
                     ->orWhere('users.cnpj', 'ilike', $like);
             });
+        }
+
+        if (in_array($filtros['status'] ?? '', ['ativa', 'bloqueada'], true)) {
+            ($filtros['status'] === 'bloqueada') ? $q->whereNotNull('users.bloqueado_em') : $q->whereNull('users.bloqueado_em');
+        }
+        if (filled($filtros['plano'] ?? null)) {
+            $q->whereExists(fn ($s) => $s->selectRaw('1')->from('account_subscriptions as filtro_plano')
+                ->whereRaw('filtro_plano.user_id = coalesce(ac.owner_user_id, users.id)')
+                ->where('filtro_plano.status', 'ativa')->where('filtro_plano.subscription_plan_id', $filtros['plano']));
         }
 
         // `created_at` e `credits` são colunas reais (ambíguas após o join); os outros dois são

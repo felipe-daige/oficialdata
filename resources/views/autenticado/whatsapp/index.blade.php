@@ -59,6 +59,7 @@
              data-contatos-url="{{ route('app.whatsapp.contatos') }}"
              data-iniciar-url="{{ route('app.whatsapp.iniciar') }}"
              data-conversa-atual="{{ $conversaSelecionada?->id }}"
+             data-ator-id="{{ app(\App\Support\AccountContext::class)->actor()->id }}"
              {{-- `dvh`, não `vh`: no celular a barra de endereço aparece e some, e `100vh` conta
                   sempre a altura MAIOR — a barra de digitação ficava fora da tela justamente
                   enquanto se digitava. `dvh` acompanha o viewport de verdade. --}}

@@ -40,6 +40,14 @@ class FilaOperacionalService
         // esperando documento pago > compromisso interno > melhoria de classificação.
         return [
             [
+                'chave' => 'qualificacoes',
+                'rotulo' => 'Pedidos de trial',
+                'quantidade' => \App\Models\TrialQualificacao::whereIn('status', [\App\Models\TrialQualificacao::RESPONDIDO, ...\App\Models\TrialQualificacao::EM_ATENDIMENTO])->count(),
+                'detalhe' => 'Aprovação manual, sem concessão de saldo',
+                'rota' => route('app.admin.qualificacoes.index'),
+                'bloqueante' => false,
+            ],
+            [
                 'chave' => 'pendencias-fontes',
                 'rotulo' => 'Consultas penduradas',
                 'quantidade' => $penduradas,

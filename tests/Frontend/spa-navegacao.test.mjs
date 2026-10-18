@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { chromium } from '../../video-demo/node_modules/playwright/index.mjs';
+import { chromium } from '../Browser/Admin/playwright.mjs';
 
 // Núcleo/bundle e CSS reais, transporte controlado para reproduzir corridas sem escrever dados.
 const publicRoot = new URL('../../public/', import.meta.url);

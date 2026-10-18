@@ -2,9 +2,10 @@
     // Cor por grupo: verde = entra na conta, cinza = nosso, âmbar = precisa de decisão. O hex é
     // inline por regra dura do DS (Tailwind v4 compila cor para oklch() e não pinta em todo browser).
     $estilos = [
-        'cliente' => ['cor' => '#047857', 'nota' => 'Somam o número do card — inclusive os de cortesia, a R$ 0.'],
+        'cliente' => ['cor' => '#047857', 'nota' => 'Somente assinaturas vigentes com pagamento confirmado.'],
         'interna' => ['cor' => '#6b7280', 'nota' => 'Nossa própria operação usando o produto — não é receita.'],
         'vencida' => ['cor' => '#b45309', 'nota' => 'Prazo terminou e o status continua ativa: nada rebaixa plano pago sozinho.'],
+        'sem_pagamento' => ['cor' => '#b45309', 'nota' => 'Fora do MRR. Valor contratado não comprova recebimento.'],
     ];
 @endphp
 
@@ -15,9 +16,9 @@
         <div class="border-b border-gray-200 px-4 sm:px-5 py-3" style="background-color: #f8fafc">
             <p class="text-sm font-semibold text-gray-600">Como este número é apurado</p>
             <ul class="mt-1.5 space-y-1 text-sm text-gray-600 leading-relaxed">
-                <li>• Soma a <strong>mensalidade de cada assinatura com status <code>ativa</code></strong>. Ciclo anual entra dividido por 12.</li>
-                <li>• Plano <strong>personalizado</strong> usa a mensalidade escrita no acordo — a linha do catálogo custa R$ 0.</li>
-                <li>• <strong>Fora da soma:</strong> conta de operador, e-mail no nosso domínio e assinatura com prazo vencido.</li>
+                <li>• Soma o <strong>valor do último pagamento aprovado de assinatura vigente</strong>, vinculado à mesma conta e plano. Pagamento anual entra dividido por 12.</li>
+                <li>• Mensalidade de tabela ou de acordo sem pagamento não entra. Recarga avulsa não comprova assinatura paga.</li>
+                <li>• <strong>Fora da soma:</strong> admins, contas internas, trials, cortesias, cobranças pendentes, estornadas e assinaturas vencidas.</li>
                 <li>• <strong>Add-on não entra:</strong> assento e espaço extra são debitados do saldo pré-pago, e esse dinheiro já aparece em “Receita aprovada”.</li>
                 <li>• É uma <strong>fotografia de agora</strong>: o filtro de período da página não afeta este card.</li>
             </ul>
@@ -49,7 +50,7 @@
                         </p>
                         <p class="text-sm text-gray-500 mt-0.5">
                             {{ $linha['plano'] }} · {{ $linha['ciclo'] }} ·
-                            {{ $linha['origem'] === 'acordo' ? 'mensalidade do acordo' : 'preço de tabela' }}
+                            {{ match($linha['origem']) { 'pagamento' => 'valor do pagamento aprovado', 'acordo' => 'valor contratado, sujeito a pagamento', default => 'preço de tabela, sujeito a pagamento' } }}
                         </p>
                         @if($linha['motivo'])
                             <p class="text-sm mt-0.5 font-semibold" style="color: {{ $estilo['cor'] }}">{{ $linha['motivo'] }}</p>
@@ -72,7 +73,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-sm text-gray-600">
                 Somado no card: <strong class="text-gray-900">{{ $fmtR($mrr['total']) }}</strong>
-                · Todas as ativas: {{ $fmtR($mrr['total_geral']) }}
+                · {{ $mrr['contagem_geral'] - $mrr['contagem'] }} assinatura(s) fora da soma
             </p>
             <button type="button" onclick="window.modalPainel('modal-auditoria-mrr', false)"
                     class="px-3 py-1.5 rounded text-sm font-semibold text-white" style="background-color: var(--ui-action)">Fechar</button>

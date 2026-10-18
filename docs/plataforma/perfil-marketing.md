@@ -1,11 +1,28 @@
 ---
 status: em-andamento
-atualizado: 2026-09-28
+atualizado: 2026-10-18
 owner: Felipe / Claude
 tags: [plataforma, marketing, whatsapp]
 ---
 
 # Perfil de marketing
+
+## Revisão da fila — 18/10/2026
+
+- [x] Prioridades de retorno visíveis como filtros, lista com empresa/retorno e destaque da pessoa
+  selecionada; ficha preserva envio individual, opt-in, registro de contato e histórico.
+- [x] Troca rápida aborta a busca anterior e rejeita resposta atrasada; retorno móvel atualiza a
+  URL e restaura foco. Busca/filtros/página permanecem nos formulários de contato. Controle de
+  WhatsApp respeita a revogação do ator também dentro da ficha.
+- [x] Estilos em `public/css/marketing-console.css`, tokens claro/escuro, texto mínimo14px,
+  campos16px e controles44px. Cabeçalho do console oculta saldo/recarga e aviso de cadastro pessoal.
+- [x] Aceite do redesign administrativo concluído: runner integrado
+  `tests/Browser/Admin/marketing.mjs`, PostgreSQL exclusivo, seis larguras × dois temas,
+  registro real de contato com reload e CSV pela projeção fechada. Resultados em
+  `assets-privados/admin-redesign-validacao/20261018/marketing.json`.
+
+Log 18/10/2026 — Revisão visual e de navegação da fila, preservando projeção e endpoints existentes;
+12 combinações aprovadas e capturas inspecionadas; [aceite do admin](../produtos/admin/README.md).
 
 Terceiro perfil de acesso, criado em 2026-09-03. Até então o sistema era binário: `users.is_admin`
 ou cliente. Quem cuida de marketing não cabia em nenhum dos dois — precisa ver quem se cadastrou

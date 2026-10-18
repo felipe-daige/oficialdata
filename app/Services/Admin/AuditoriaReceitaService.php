@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Models\AccountSubscription;
+use App\Models\MercadoPagoPayment;
 use App\Models\SubscriptionPlan;
 use App\Support\Consultas\AcordoComercial;
 use App\Support\Marca;
@@ -25,6 +26,8 @@ class AuditoriaReceitaService
 
     public const CLASSE_VENCIDA = 'vencida';
 
+    public const CLASSE_SEM_PAGAMENTO = 'sem_pagamento';
+
     private const CICLO_ANUAL = 'anual';
 
     /**
@@ -38,10 +41,11 @@ class AuditoriaReceitaService
             self::CLASSE_CLIENTE => ['rotulo' => 'Clientes pagantes', 'total' => 0.0, 'linhas' => []],
             self::CLASSE_INTERNA => ['rotulo' => 'Contas internas', 'total' => 0.0, 'linhas' => []],
             self::CLASSE_VENCIDA => ['rotulo' => 'Vencidas', 'total' => 0.0, 'linhas' => []],
+            self::CLASSE_SEM_PAGAMENTO => ['rotulo' => 'Sem pagamento confirmado', 'total' => 0.0, 'linhas' => []],
         ];
 
         $assinaturas = AccountSubscription::query()
-            ->with(['plan', 'user'])
+            ->with(['plan', 'user', 'pagamentos' => fn ($q) => $q->where('status', 'approved')->where('tipo', 'subscription')->where('valor', '>', 0)->orderByDesc('created_at')->orderByDesc('id')])
             ->where('status', AccountSubscription::STATUS_ATIVA)
             ->get();
 
@@ -58,8 +62,7 @@ class AuditoriaReceitaService
         return [
             'total' => $grupos[self::CLASSE_CLIENTE]['total'],
             'contagem' => count($grupos[self::CLASSE_CLIENTE]['linhas']),
-            // Cliente com acordo de cortesia É cliente, mas não paga mensalidade: contar os dois
-            // juntos devolveria o número redondo que esta auditoria existe para desfazer.
+            // Conserva a chave pública; somente pagamentos positivos entram neste grupo.
             'contagem_pagante' => count(array_filter(
                 $grupos[self::CLASSE_CLIENTE]['linhas'],
                 fn (array $linha) => $linha['valor'] > 0,
@@ -73,16 +76,15 @@ class AuditoriaReceitaService
     /**
      * Receita aprovada, linha por linha, para auditar o card ao lado do MRR.
      *
-     * O par com o MRR é o ponto: aqui está o dinheiro que ENTROU (pix e cartão liquidados pelo
-     * Mercado Pago), lá o que a tabela de planos diz que deveria entrar todo mês. Com as duas
-     * listas abertas dá para ver se o MRR tem cobrança por trás ou é só concessão de admin.
+     * Aqui entram pagamentos positivos aprovados registrados dos dois gateways; o MRR usa
+     * somente a parcela de assinatura vinculada à vigência atual. Concessões não são receita.
      *
      * @param  string|null  $desde  Recorte do card (`periodo`); null = histórico inteiro.
      * @return array{total:float,total_geral:float,contagem:int,linhas:array<int,array<string,mixed>>}
      */
     public function receitaAprovada(?string $desde): array
     {
-        $base = DB::table('mercado_pago_payments as p')->where('p.status', 'approved');
+        $base = $this->pagamentosAprovados();
 
         $linhas = (clone $base)
             ->leftJoin('users as u', 'u.id', '=', 'p.user_id')
@@ -111,6 +113,23 @@ class AuditoriaReceitaService
         ];
     }
 
+    /** Dinheiro confirmado de clientes, em ambos os gateways; nunca lançamentos do saldo. */
+    public function pagamentosAprovados(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('mercado_pago_payments as p')->where('p.status', MercadoPagoPayment::STATUS_APPROVED)
+            ->where('p.valor', '>', 0)
+            ->whereExists(fn ($q) => $q->from('users as pagante')->whereColumn('pagante.id', 'p.user_id')->where('pagante.is_admin', false));
+    }
+
+    /** Cada caixa pertence ao dono; EXISTS evita multiplicação pelos assentos. */
+    public function titularesClientes(): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('users as titular')->where('titular.is_admin', false)
+            ->whereExists(fn ($q) => $q->from('accounts as conta')->whereColumn('conta.owner_user_id', 'titular.id'))
+            ->whereNotExists(fn ($q) => $q->from('account_members as assento')->join('accounts as responsavel', 'responsavel.id', '=', 'assento.account_id')
+                ->whereColumn('assento.user_id', 'titular.id')->whereColumn('responsavel.owner_user_id', '<>', 'titular.id'));
+    }
+
     /** @return array<string,mixed> */
     private function linha(AccountSubscription $assinatura): array
     {
@@ -119,6 +138,9 @@ class AuditoriaReceitaService
         $personalizado = $plano?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO;
         $acordo = $assinatura->acordo_personalizado ?? [];
         $sinais = [];
+        $pagamento = $assinatura->pagamentos->first(fn ($p) => (int) $p->user_id === (int) $assinatura->user_id
+            && $p->pacote === $plano?->codigo
+            && (! $assinatura->iniciada_em || $p->created_at->gte($assinatura->iniciada_em)));
 
         if ($personalizado) {
             $mensalidade = $acordo['mensalidade_centavos'] ?? null;
@@ -143,8 +165,8 @@ class AuditoriaReceitaService
             $origem = 'tabela';
         }
 
-        if (! $assinatura->mp_preapproval_id) {
-            $sinais[] = 'Sem cobrança recorrente no Mercado Pago';
+        if (! $assinatura->mp_preapproval_id && ! $assinatura->asaas_subscription_id) {
+            $sinais[] = 'Sem cobrança recorrente vinculada a gateway';
         }
 
         foreach ($this->addons($assinatura) as $addon) {
@@ -152,6 +174,19 @@ class AuditoriaReceitaService
         }
 
         [$classe, $motivo] = $this->classificar($assinatura);
+        if ($classe === self::CLASSE_CLIENTE && (! $pagamento || $user?->trial_expires_at?->isFuture())) {
+            $classe = self::CLASSE_SEM_PAGAMENTO;
+            $motivo = 'Trial, cortesia ou concessão sem pagamento de assinatura confirmado';
+        }
+        if ($classe === self::CLASSE_CLIENTE) {
+            // O contrato/tabela pode ter mudado depois da cobrança. MRR vem do valor pago.
+            $centavos = (float) $pagamento->valor * 100 / ($assinatura->ciclo === self::CICLO_ANUAL ? 12 : 1);
+            $origem = 'pagamento';
+            $sinais[] = 'Pagamento aprovado #'.$pagamento->id.' · '.$pagamento->gatewayNome();
+        }
+        if ($classe === self::CLASSE_INTERNA) {
+            $centavos = 0; // Dinheiro administrativo não compõe nenhum total financeiro.
+        }
 
         return [
             'user_id' => $assinatura->user_id,

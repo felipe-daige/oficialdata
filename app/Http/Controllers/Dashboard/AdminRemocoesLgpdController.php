@@ -17,11 +17,13 @@ use Illuminate\Http\Request;
  */
 class AdminRemocoesLgpdController extends Controller
 {
+    use \App\Http\Controllers\Concerns\RespondeAdmin;
+
     public function __construct(private readonly RemocaoSocioPublico $remocoes) {}
 
     public function index()
     {
-        return view('autenticado.admin.remocoes-lgpd.index', [
+        return $this->adminView('autenticado.admin.remocoes-lgpd.index', [
             'pendentes' => ConsultaPublicaRemocao::where('status', ConsultaPublicaRemocao::PENDENTE)
                 ->orderBy('created_at')->limit(200)->get(),
             'decididos' => ConsultaPublicaRemocao::with('decisor')

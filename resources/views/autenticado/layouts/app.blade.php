@@ -95,7 +95,7 @@
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 </head>
-<body class="{{ $themeClass ?? 'bg-surface text-slate-900 font-sans antialiased' }}">
+<body class="{{ $themeClass ?? 'bg-surface text-slate-900 font-sans antialiased' }} {{ request()->is('app/admin*', 'app/marketing*', 'app/whatsapp*') ? 'admin-console-shell' : '' }}">
     {{-- Progresso de navegação. Cobre o clique que resolve antes do esqueleto aparecer. --}}
     <div id="motion-progresso" class="motion-progresso" aria-hidden="true"></div>
     @include('autenticado.layouts.partials.impersonacao-banner')
@@ -206,6 +206,9 @@
     <script>window.toursVistos = @json(\App\Support\ToursGuiados::vistosPor(\App\Support\ToursGuiados::ator()));</script>
     <script src="{{ asset('js/tour-guiado.js') }}?v={{ filemtime(public_path('js/tour-guiado.js')) }}"></script>
     <script src="{{ asset('js/command-palette.js') }}?v={{ filemtime(public_path('js/command-palette.js')) }}"></script>
+    <link rel="stylesheet" href="{{ asset('css/admin-console.css') }}?v={{ filemtime(public_path('css/admin-console.css')) }}">
+    <script>window.adminBuscaUrl = @json(($actorUser ?? auth()->user())?->is_admin ? '/app/admin/busca' : null);</script>
+    <script src="{{ asset('js/admin-console.js') }}?v={{ filemtime(public_path('js/admin-console.js')) }}"></script>
     <script src="{{ asset('js/error-inline.js') }}?v={{ filemtime(public_path('js/error-inline.js')) }}"></script>
     <script src="{{ asset('js/nota-catalogo.js') }}?v={{ filemtime(public_path('js/nota-catalogo.js')) }}"></script>
     <script src="{{ asset('js/mobile-filters.js') }}?v={{ is_file(public_path('js/mobile-filters.js')) ? filemtime(public_path('js/mobile-filters.js')) : 1 }}"></script>

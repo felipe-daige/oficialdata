@@ -16,13 +16,12 @@
     $corAlerta = $totalAlertas === 0 ? '#047857' : ($temBloqueio ? '#b91c1c' : '#b45309');
     // Subtítulo do card de MRR: diz quantos pagam E quanto ficou de fora, para o número menor não
     // parecer queda de receita. O que saiu continua visível — no modal, com nome e motivo.
-    $mrrFora = $auditoria['mrr']['total_geral'] - $auditoria['mrr']['total'];
     $auditoriaResumoMrr = $auditoria['mrr']['contagem_pagante'] === $auditoria['mrr']['contagem']
         ? $fmtN($auditoria['mrr']['contagem']).' cliente(s) com mensalidade'
         // Cliente em cortesia administrativa conta como cliente e não como mensalidade: dizer
         // "3 pagantes" com dois a R$ 0 é o mesmo vício do número antigo, de escala menor.
         : $fmtN($auditoria['mrr']['contagem_pagante']).' de '.$fmtN($auditoria['mrr']['contagem']).' cliente(s) com mensalidade';
-    $auditoriaResumoMrr .= $mrrFora > 0 ? ' · '.$fmtR($mrrFora).' interno/vencido fora' : '';
+    $auditoriaResumoMrr .= ' · apenas pagamentos confirmados';
     $ultimaCompra = $m['receita']['ultima_compra_em']
         ? \Carbon\Carbon::parse($m['receita']['ultima_compra_em'])->format('d/m/Y H:i')
         : 'nenhuma compra aprovada';
@@ -34,30 +33,15 @@
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Visão Geral</h1>
-                <p class="text-sm text-gray-500 mt-0.5">Indicadores essenciais do negócio e pontos que precisam de atenção.</p>
+                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Central do dia</h1>
+                <p class="text-sm text-gray-500 mt-0.5">O que precisa da sua atenção, em um só lugar.</p>
             </div>
             <span class="text-sm text-gray-500 whitespace-nowrap">Atualizado em {{ \App\Support\HoraBr::agora() }}</span>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'visao'])
-
-        <form method="GET" class="bg-white rounded border border-gray-300 overflow-hidden mb-4" data-mobile-filters>
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                <p class="text-lg font-semibold text-gray-900">Período de análise</p>
-            </div>
-            <div class="p-3 flex flex-col min-[420px]:flex-row min-[420px]:items-center gap-3">
-                <label for="admin-periodo" class="text-sm text-gray-600 min-[420px]:mr-auto">Novos usuários, receita aprovada e uso do produto</label>
-                <select id="admin-periodo" name="periodo" onchange="this.form.submit()" class="auth-control w-full min-[420px]:w-52 text-sm px-3 border border-gray-300 rounded bg-white focus:border-gray-400 focus:ring-1 focus:ring-gray-400">
-                    @foreach($periodos as $codigo => $label)
-                        <option value="{{ $codigo }}" @selected($m['periodo'] === $codigo)>{{ $label }}</option>
-                    @endforeach
-                </select>
-            </div>
-        </form>
-
-        <section class="bg-white rounded border border-gray-300 overflow-hidden mb-4" aria-labelledby="resumo-negocio-titulo">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">
+        <section class="ac-business" aria-labelledby="resumo-negocio-titulo">
+            <div class="ac-business-heading">
                 <h2 id="resumo-negocio-titulo" class="text-lg font-semibold text-gray-900">Resumo do negócio</h2>
                 <span class="text-sm text-gray-500">{{ $periodoLabel }}</span>
             </div>
@@ -66,21 +50,22 @@
                  receita real porque somava concessão de admin e conta de demonstração como cliente
                  pagante. Abre por `onclick` inline — regra dura do DS, nada de listener em JS-file,
                  que o nginx serve com 1h de cache. --}}
-            <div class="grid grid-cols-2 lg:grid-cols-4">
+            <div class="ac-business-grid">
                 @foreach([
-                    ['Usuários', $fmtN($m['crescimento']['total_usuarios']), $fmtN($m['crescimento']['novos']).' novos no período · '.$fmtN($m['crescimento']['ativos']).' ativos em 30d', null],
-                    ['Receita aprovada', $fmtR($m['receita']['aprovada_periodo']), $fmtR($m['receita']['aprovada_total']).' acumulados', 'modal-auditoria-receita'],
-                    ['MRR de clientes', $fmtR($m['receita']['mrr']), $auditoriaResumoMrr, 'modal-auditoria-mrr'],
-                    ['Saldo dos usuários', $fmtR($saldoUsuarios), $fmtR($saldoVendido).' vendidos · '.$fmtR($saldoConsumido).' consumidos', null],
-                ] as [$rotulo, $valor, $detalhe, $modalId])
-                    <{{ $modalId ? 'button' : 'div' }}
+                    ['Usuários', $fmtN($m['crescimento']['total_usuarios']), $fmtN($m['crescimento']['novos']).' novos no período · '.$fmtN($m['crescimento']['ativos']).' ativos em 30d', null, '/app/admin/usuarios?aba=pessoas'],
+                    ['Receita aprovada', $fmtR($m['receita']['aprovada_periodo']), $fmtR($m['receita']['aprovada_total']).' acumulados', 'modal-auditoria-receita', null],
+                    ['MRR de clientes', $fmtR($m['receita']['mrr']), $auditoriaResumoMrr, 'modal-auditoria-mrr', null],
+                    ['Saldo dos usuários', $fmtR($saldoUsuarios), $fmtR($saldoVendido).' em recargas aprovadas · uma vez por conta, sem admins', null, '/app/admin/usuarios'],
+                ] as [$rotulo, $valor, $detalhe, $modalId, $destino])
+                    <{{ $modalId ? 'button' : 'a' }}
                         @if($modalId)
                             type="button" onclick="window.modalPainel('{{ $modalId }}', true)"
                             aria-haspopup="dialog" title="Ver de onde vem este número"
+                        @else
+                            href="{{ $destino }}" data-link
                         @endif
                         @class([
-                            'p-3 sm:p-4 min-w-0',
-                            'text-left w-full transition-colors hover:bg-gray-50' => $modalId,
+                            'ac-kpi p-3 sm:p-4 min-w-0 text-left w-full transition-colors hover:bg-gray-50',
                             'border-l border-gray-200' => $loop->index % 2 === 1,
                             'border-t border-gray-200' => $loop->index >= 2,
                             'lg:border-l lg:border-gray-200' => ! $loop->first,
@@ -97,12 +82,55 @@
                                 </svg>
                             @endif
                         </p>
-                        <p class="text-lg sm:text-xl font-bold text-gray-900 mt-0.5 truncate">{{ $valor }}</p>
+                        <p class="text-lg sm:text-xl font-bold text-gray-900 mt-0.5">{{ $valor }}</p>
                         <p class="text-sm text-gray-500 mt-0.5 leading-snug">{{ $detalhe }}</p>
-                    </{{ $modalId ? 'button' : 'div' }}>
+                        <span class="ac-kpi-link">{{ $modalId ? 'Ver detalhes' : ($loop->first ? 'Ver pessoas' : 'Ver saldos por conta') }} <span aria-hidden="true">→</span></span>
+                    </{{ $modalId ? 'button' : 'a' }}>
                 @endforeach
             </div>
         </section>
+        <div class="ac ac-priorities">
+            <section class="ac-card"><h2>Prioridades de hoje</h2>
+                @forelse(collect($filas)->where('quantidade', '>', 0) as $f)
+                    <div class="ac-priority {{ $f['bloqueante'] ? 'ac-priority--block' : '' }}"><div><strong>{{ $f['quantidade'] }} · {{ $f['rotulo'] }}</strong><p>{{ $f['detalhe'] }}</p></div><a class="ac-btn" href="{{ $f['rota'] }}" data-link>Revisar</a></div>
+                @empty<p>Nenhuma fila com item aguardando.</p>@endforelse
+                <a class="ac-link" href="/app/admin/operacao" data-link>Ver fila de trabalho</a>
+            </section>
+            <section class="ac-card ac-shortcuts" aria-labelledby="ac-shortcuts-title">
+                <div class="ac-shortcuts-heading"><div><h2 id="ac-shortcuts-title">Acesso rápido</h2><p>Os caminhos mais usados na rotina.</p></div><button type="button" class="ac-btn" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))" aria-label="Buscar no console">Buscar <kbd>Ctrl K</kbd></button></div>
+                <div class="ac-shortcuts-grid">
+                    @foreach([
+                        ['/app/admin/usuarios', 'Localizar conta', 'Responsável, pessoas, plano e saldo', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],
+                        ['/app/admin/consultas', 'Trilha de consultas', 'Pedidos, resultados e histórico', 'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12h8M8 16h5'],
+                        ['/app/marketing', 'Marketing', 'Clientes novos e retornos do dia', 'M3 11l18-7v16L3 14zM7 15l2 6h3l-2-5'],
+                        ['/app/whatsapp', 'Abrir atendimento', 'Conversas e contexto do cliente', 'M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5'],
+                        ['/app/admin/qualificacoes', 'Pedidos de trial', 'Revisar solicitações de teste', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2M9 16l2 2 4-4'],
+                        ['/app/admin/auditoria', 'Consultar auditoria', 'Ações administrativas e motivos', 'M12 3l9 4v6c0 5-9 9-9 9s-9-4-9-9V7zM8 12l3 3 5-5'],
+                    ] as [$destino, $titulo, $descricao, $icone])
+                        @if($destino !== '/app/whatsapp' || app(\App\Support\AccountContext::class)->actor()->podeAcessarWhatsapp())
+                            <a class="ac-shortcut" href="{{ $destino }}" data-link><span class="ac-shortcut-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icone }}"/></svg></span><span><strong>{{ $titulo }}</strong><small>{{ $descricao }}</small></span><span class="ac-shortcut-arrow" aria-hidden="true">↗</span></a>
+                        @endif
+                    @endforeach
+                </div>
+            </section>
+        </div>
+        <section class="ac ac-card ac-activity" style="margin-bottom:24px"><h2>Atividades recentes</h2>@include('autenticado.admin.console.atividades')</section>
+
+        <form method="GET" class="bg-white rounded border border-gray-300 overflow-hidden mb-4" data-mobile-filters>
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                <p class="text-lg font-semibold text-gray-900">Período de análise</p>
+            </div>
+            <div class="p-3 flex flex-col min-[420px]:flex-row min-[420px]:items-center gap-3">
+                <label for="admin-periodo" class="text-sm text-gray-600 min-[420px]:mr-auto">Novos usuários, receita aprovada e uso do produto</label>
+                <select id="admin-periodo" name="periodo" onchange="this.form.submit()" class="auth-control w-full min-[420px]:w-52 text-sm px-3 border border-gray-300 rounded bg-white focus:border-gray-400 focus:ring-1 focus:ring-gray-400">
+                    @foreach($periodos as $codigo => $label)
+                        <option value="{{ $codigo }}" @selected($m['periodo'] === $codigo)>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+        </form>
+
+
 
         <section class="bg-white rounded border border-gray-300 overflow-hidden mb-4" aria-labelledby="fila-titulo">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex items-center justify-between gap-3">

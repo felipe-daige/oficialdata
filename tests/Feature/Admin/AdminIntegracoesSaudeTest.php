@@ -36,7 +36,7 @@ it('renderiza o console com procedência, evidência e trilha', function () {
         $saude->registrar('cnd_federal', falhaOrigem(615), $cnpj);
     }
 
-    $resp = $this->actingAs($this->admin)->get('/app/admin/fontes');
+    $resp = $this->actingAs($this->admin)->get('/app/admin/fontes/cnd_federal/edicao');
 
     $resp->assertOk()
         ->assertSee('Indisponível no momento')
@@ -203,15 +203,12 @@ it('usa rótulo suave também no seletor do admin', function () {
     $resp->assertOk()->assertDontSee('>Degradado<', false)->assertDontSee('>Fora<', false);
 });
 
-it('só acusa "sem medição de saúde" em fonte que roda — card sem classe não está à venda', function () {
-    // `tjmt_processos` está no catálogo em manutenção e não tem classe `Fonte`: nada roda nem
-    // cobra, e o seeder nunca lhe dá linha. Acusar "continua à venda" ali era alarme falso.
-    // `tjgo_projudi_processos` é registrada e está sem linha neste banco: esse é o buraco real.
+it('fontes registradas sem linha de saúde aparecem sem medição', function () {
     $resp = $this->actingAs($this->admin)->get('/app/admin/fontes')->assertOk();
 
     $fontes = collect($resp->viewData('grupos'))->flatMap(fn ($g) => $g['fontes'])->keyBy('chave');
 
-    expect($fontes['tjmt_processos']['sem_saude'])->toBeFalse()
-        ->and($fontes['tjmt_processos']['tem_problema'])->toBeFalse()
+    expect(app(\App\Services\Consultas\FonteRegistry::class)->get('tjmt_processos'))->not->toBeNull();
+    expect($fontes['tjmt_processos']['sem_saude'])->toBeTrue()
         ->and($fontes['tjgo_projudi_processos']['sem_saude'])->toBeTrue();
 });

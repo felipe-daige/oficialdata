@@ -52,6 +52,6 @@ it('a tela /app/planos mostra o saldo incluso em R$ (ledger é em reais)', funct
         ->get('/app/planos')
         ->assertOk()
         // Escada 2026-10: cota mensal substitui saldo incluso nos 4 pagos (`creditos_inclusos` = 0).
-        ->assertSee('Consultas por mês')
+        ->assertSee('consultas gratuitas')
         ->assertDontSee('em saldo/mês');
 });

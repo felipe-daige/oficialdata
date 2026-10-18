@@ -68,8 +68,9 @@ it('a prévia acompanha a mudança de parâmetro, sem deploy', function () {
 it('a prévia nunca vai à rede — o painel não pode depender do cartório estar no ar', function () {
     \Illuminate\Support\Facades\Http::preventStrayRequests();
 
-    // 3 praças × 6 planos de assinatura (fallback em memória, sem precisar de seed).
-    expect(app(ComercialParametroService::class)->previaPrecoCartorio())->toHaveCount(15);
+    // Uma linha por praça e plano vigente; não fixa a escada comercial antiga.
+    $planos = \App\Models\SubscriptionPlan::allActive();
+    expect(app(ComercialParametroService::class)->previaPrecoCartorio())->toHaveCount(3 * $planos->count());
 });
 
 it('renderiza o painel com o bloco de cartório e a prévia', function () {

@@ -125,6 +125,15 @@ class PaletteRegistry
         // — o dono pode liberar pessoa a pessoa via `whatsapp_agentes`.
         $itens[] = ['label' => 'WhatsApp', 'href' => '/app/whatsapp', 'grupo' => 'Marketing', 'keywords' => ['chat', 'conversa', 'mensagem', 'atendimento', 'evolution'], 'gate' => 'whatsapp'];
 
+        // Destinos internos vêm da mesma árvore da sidebar, com gates por folha.
+        $itens = array_values(array_filter($itens, fn ($i) => ! str_starts_with($i['href'], '/app/admin') && ! str_starts_with($i['href'], '/app/marketing') && $i['href'] !== '/app/whatsapp'));
+        foreach (AdminNav::grupos() as $grupo) {
+            foreach ([$grupo['href'] => $grupo['rotulo']] + collect($grupo['filhos'])->mapWithKeys(fn ($f) => [$f[1] => $f[0]])->all() as $href => $label) {
+                $gate = str_starts_with($href, '/app/whatsapp') ? 'whatsapp' : (str_starts_with($href, '/app/marketing') ? 'marketing' : 'admin');
+                $itens[] = ['label' => $label, 'href' => $href, 'grupo' => $grupo['rotulo'], 'keywords' => ['console'], 'gate' => $gate];
+            }
+        }
+
         return $itens;
     }
 

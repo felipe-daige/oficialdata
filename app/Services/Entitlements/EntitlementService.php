@@ -18,6 +18,22 @@ class EntitlementService
         'licitacao' => 2, 'compliance' => 3, 'due_diligence' => 4, 'enterprise' => 4,
     ];
 
+    /** Catálogo compartilhado só durante a leitura do console; nunca memoiza direitos em POST. */
+    private function planoDoCatalogo(string $codigo): ?SubscriptionPlan
+    {
+        $resolver = fn () => $codigo === SubscriptionPlan::CODIGO_FREE
+            ? SubscriptionPlan::free() : SubscriptionPlan::where('codigo', $codigo)->first();
+        if (! request()->isMethod('GET') || ! request()->is('app/admin', 'app/admin/*')) {
+            return $resolver();
+        }
+        $chave = self::class.':catalogo:'.$codigo;
+        if (! request()->attributes->has($chave)) {
+            request()->attributes->set($chave, $resolver());
+        }
+
+        return request()->attributes->get($chave);
+    }
+
     public function planFor(User $user): SubscriptionPlan
     {
         return \App\Support\Monitoramento\LeituraProcessos::lembrar('plano:'.$user->id, fn () => $this->resolverPlano($user));
@@ -42,7 +58,7 @@ class EntitlementService
                 return $this->planoTrialEmpresarial();
             }
 
-            return SubscriptionPlan::where('codigo', config('trial.plano_codigo', 'enterprise'))->first()
+            return $this->planoDoCatalogo(config('trial.plano_codigo', 'enterprise'))
                 ?? new SubscriptionPlan(collect(\Database\Seeders\SubscriptionPlanSeeder::definitions())
                     ->firstWhere('codigo', config('trial.plano_codigo', 'enterprise')));
         }
@@ -84,7 +100,7 @@ class EntitlementService
     private function planoTrialEmpresarial(): SubscriptionPlan
     {
         $oferta = config('ofertas.empresarial');
-        $base = SubscriptionPlan::where('codigo', 'corporativo')->first() ?? SubscriptionPlan::free();
+        $base = $this->planoDoCatalogo('corporativo') ?? SubscriptionPlan::free();
         $plano = clone $base;
         $plano->codigo = 'enterprise';
         $plano->nome = 'Empresarial (trial)';
@@ -114,15 +130,15 @@ class EntitlementService
     private function planoDaAssinatura(?AccountSubscription $subscription): SubscriptionPlan
     {
         if ($subscription === null || ! $subscription->vigente()) {
-            return SubscriptionPlan::free();
+            return $this->planoDoCatalogo(SubscriptionPlan::CODIGO_FREE);
         }
 
-        $plano = $subscription->plan ?? SubscriptionPlan::free();
+        $plano = $subscription->plan ?? $this->planoDoCatalogo(SubscriptionPlan::CODIGO_FREE);
         if ($plano->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO) {
             $plano = clone $plano;
             // O acordo parte do melhor plano vendável. As condições já negociadas continuam
             // soberanas (ex.: armazenamento maior, cortesia, preço por fonte e nome próprio).
-            $comercial = SubscriptionPlan::where('codigo', 'corporativo')->first();
+            $comercial = $this->planoDoCatalogo('corporativo');
             $capabilities = array_replace(
                 $comercial?->capabilities ?? [],
                 $plano->capabilities ?? [],

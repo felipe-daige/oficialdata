@@ -16,6 +16,8 @@ use Illuminate\Http\Request;
  */
 class AdminBasesLocaisController extends Controller
 {
+    use \App\Http\Controllers\Concerns\RespondeAdmin;
+
     public function __construct(
         private readonly PainelBasesLocais $painel,
         private readonly PedidosCarga $pedidos,
@@ -28,7 +30,7 @@ class AdminBasesLocaisController extends Controller
             'ultima_saida' => $this->pedidos->ultimaSaida($b['chave']),
         ], $this->painel->bases());
 
-        return view('autenticado.admin.bases-locais.index', ['bases' => $bases]);
+        return $this->adminView('autenticado.admin.bases-locais.index', ['bases' => $bases]);
     }
 
     public function atualizar(Request $request, string $base)
