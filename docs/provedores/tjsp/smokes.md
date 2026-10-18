@@ -477,3 +477,19 @@ Cache vigente omite chaves TJSP; defaultsfalse e arquivosfalse conferidos, sem r
 Tabela nova ausente em produção; nenhum DDL ou ativação. Piloto às08h45:19/20 futuros sem reserva,
 baseline18 hash preservado, agenda09h35 intacta. Conferir depois sem repetir comando/reserva.
 Objetivo continua aberto; sem deploy, gasto tarifado, mudança comercial ou mensagem.
+
+## 2026-10-18 — Revalidação dos perfis e encadeamento SSO existentes
+
+Somente navegação de autenticação/leitura, sem consulta por CNJ/CPF/CNPJ. Chrome humano estava
+parado; perfis `govbr` e `tjsp-eproc-processos` preservados foram reabertos em displays isolados,
+sem restart/rebuild do RPA. Nos dois perfis, entrada processual TJSP chegou a
+`sso.tjsp.jus.br/realms/eproc/protocol/openid-connect/auth`, com usuário/senha/certificado e sem
+link Gov.br encontrado. PDPJ no perfil Gov.br chegou ao Jus.br; seguido somente o link oficial
+`/broker/acessogovbr/login`, terminou em `sso.acesso.gov.br/login`, pedindo CPF. Nenhuma interação
+com formulário Gov.br, senha, 2FA ou consentimento. Status do mantenedor datados de17/10 eram
+históricos, não prova de sessão viva. Nenhuma exportação de cookie/query OIDC.
+
+Alvos `tjspeproc` e PDPJ já existem; essa inspeção corrige presumir necessidade de nova conta.
+Faltam renovação humana do login habitual, retorno autenticado e medição de busca/permissões.
+Custo tarifado novo R$0, sem solver/proxy pago, gates, DDL, consulta de processo ou mensagem.
+Evidência sanitizada: `assets-privados/tjsp-vigilancia-20261017/sso-20261018/resultado.json`.

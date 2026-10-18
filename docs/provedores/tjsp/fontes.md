@@ -9,6 +9,19 @@ tags: [judicial, tribunal, tjsp]
 
 [Visão geral](README.md)
 
+## Encadeamento de autenticação existente — 18/10/2026
+
+`docker/rpa/ferramentas/govbr-encadear.mjs` contém `tjspeproc` para processos e `tjsp` para
+certidões; o grupo `eproc` inclui somente a família de certidões. O alvo processual não tem
+importação/manutenção implementada. URL de controlador ou link de saída não provam capacidade
+de descobrir CPF/CNPJ. PDPJ tem alvo e manutenção próprios; não transferir cookies de certidões.
+
+Prova com perfis existentes: entrada processual TJSP → SSO próprio, formulário de usuário/senha
+mais certificado, sem link Gov.br encontrado; PDPJ → Jus.br → botão oficial Gov.br → login
+pedindo CPF. Não houve autenticação concluída, consulta processual ou medição de permissões.
+Próximo passo: renovar login humano habitual e medir a capacidade real antes de exigir outra
+conta/provedor. Evidência e estado na ficha/ledger; custo tarifado R$0.
+
 ## Descoberta com cursores por acervo — 17/10/2026
 
 `EsajProvider` aceita `acervo` somente se for o caderno principal ou o Colégio declarado no

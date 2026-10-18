@@ -13,6 +13,30 @@ tags: [judicial, tribunal, tjsp]
 
 Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trabalho: **SP**.
 
+## Revalidação do encadeamento existente — 18/10/2026
+
+Por orientação do usuário, **priorizar o RPA/Chrome e o encadeamento já existentes**, antes
+de presumir necessidade de outra conta ou fornecedor. `govbr-encadear.mjs` já registra
+`tjspeproc` (processos, distinto de `tjsp` certidões) e `pdpjprocessos`. Ter o alvo cadastrado
+não prova login concluído, permissão documental ou busca por CPF/CNPJ.
+
+Reabertos os dois perfis preservados, sem reconstruir/reiniciar o RPA. A entrada processual
+TJSP, em ambos, chegou ao SSO próprio com usuário/senha e certificado digital; nenhum link
+Gov.br foi encontrado nessa tela. Pelo perfil Gov.br, PDPJ chegou ao Jus.br e o botão oficial
+Gov.br levou a `sso.acesso.gov.br/login`, pedindo CPF. A sessão SSO salva não estava válida
+nessa tentativa. Nenhuma credencial digitada, consulta processual enviada ou jar exportado.
+
+- [x] Localizados e testados os caminhos existentes com os perfis preservados, custo R$0.
+- [ ] Renovar o login humano habitual e medir o retorno autenticado, perfil/permissões e
+  campos disponíveis no PDPJ e no eproc; descobrir CPF/CNPJ continua sem prova positiva.
+
+“Perfil indisponível” nos registros anteriores **não comprova necessidade de nova conta**;
+o bloqueio atual observado é autenticação pendente e alcance ainda não medido. Não inferir
+busca documental a partir da sessão de certidões ou da presença do cadastro do alvo.
+Evidência sanitizada: `assets-privados/tjsp-vigilancia-20261017/sso-20261018/resultado.json`.
+Log18/10/2026 — Revalidado encadeamento existente a pedido do usuário; login humano/escopo
+pendentes, gates preservados, sem gasto tarifado, DDL ou mensagem.
+
 ## Implementação da descoberta — 17/10/2026
 
 **Lotes1/2 implementados parcialmente; homologação externa e lote3 em andamento.** O motor novo está protegido por
