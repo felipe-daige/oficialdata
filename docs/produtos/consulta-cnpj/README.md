@@ -7,6 +7,12 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Barra de seleção em destaque — 17/10/2026
+
+- [x] Alvos e Fontes usam painel flutuante com superfície do tema, borda azul, sombra e mais respiro. Seleção/total maiores, revisão em botões e ação principal azul de pelo menos 48 px; no celular a ação ocupa a largura inteira. Reserva de rolagem e foco continuam medidas pela altura real da barra.
+
+Log: 17/10/2026 — Chromium com Blade real e dados sintéticos em 1440/1024/768/390/320 px, claro/escuro: seleção, cotação, painel de fontes, foco, alternância de tema e ausência de overflow aprovados em `tests/Frontend/consulta-barra-sidebar.test.mjs`. Capturas em `/tmp/consulta-barra-verificacao/`; sem chamadas pagas. [Sidebar fixa até o fim da página](../../plataforma/sidebar.md#posição-durante-a-rolagem--17102026).
+
 ## Matrículas em cartões e entrada nova em destaque (17/10/2026)
 
 - [x] Cartões expansíveis com matrícula, cartório/localidade e situação; detalhes, associação, data e abertura gratuita ficam na expansão. Após escolher o serviço, um campo compacto recebe a matrícula/CNM e filtra o acervo sem expandi-lo ao digitar. O formulário aparece diretamente; acesso à lista em faixa azul suave com ícone, título “Matrículas da conta”, apoio e ação “Ver lista”, com seta SVG de traço. Digitar ou selecionar um cartão preenche o mesmo formulário, sem escolha entre nova/existente nem etapa Continuar. Filtros e paginação preservados. [Decisão e validação](fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).

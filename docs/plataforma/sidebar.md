@@ -1,11 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: Felipe / Claude
 tags: [plataforma, sidebar]
 ---
 
 # Sidebar — refatoração por frequência de uso
+
+## Posição durante a rolagem — 17/10/2026
+
+- [x] O painel da sidebar permanece preso à viewport no desktop e no tablet, na plataforma e em `api.oficialdata.com.br`. A `aside` conserva a pegada no fluxo; `public/css/layout-canonico.css` fixa somente `.sidebar__panel`. Rail, expansão de 256 px, rolagem interna e drawer móvel preservados.
+
+Log 17/10/2026 — Reproduzido deslocamento de 76 px no fim da página com o CSS anterior; regressão detecta `top: -76` antes e exige `top: 0`/rodapé na viewport depois. `tests/Frontend/consulta-barra-sidebar.test.mjs` aprovado no Chromium em 1440/1024/768/390/320 px claro/escuro, incluindo tablet de toque, cascas reais, expansão, drawer/Escape e tema; dados sintéticos/rede interceptada, sem sessão real. Capturas em `/tmp/consulta-barra-verificacao/`.
 
 ## Junção com o header — 16/10/2026
 

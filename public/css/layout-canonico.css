@@ -29,9 +29,13 @@
 }
 @media (min-width: 768px) {
     .sidebar { width: var(--app-sidebar-expanded); }
+    /* A aside reserva a largura; o painel fica preso à viewport até o fim da página.
+       Sticky sozinho acompanha o limite inferior do pai quando sobra conteúdo fora dele. */
+    .sidebar > .sidebar__panel { position:fixed; top:0; bottom:0; left:0; height:100dvh; width:inherit; }
 }
 @media (min-width: 768px) and (hover: hover) {
     html.sidebar-rail .sidebar { width: var(--app-sidebar-rail); --sb-largura: var(--app-sidebar-rail); }
+    html.sidebar-rail .sidebar > .sidebar__panel { width:var(--sb-largura); }
     html.sidebar-rail .sidebar:hover,
     html.sidebar-rail .sidebar:is(.sidebar--teclado, .sidebar--conta) { --sb-largura: var(--app-sidebar-expanded); }
 }

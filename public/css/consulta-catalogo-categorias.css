@@ -171,22 +171,33 @@ html:has(.ca-categorias), html:has(#consulta-fontes-container[data-fluxo-alvos="
     :is(.ca.ca-categorias,#consulta-fontes-container[data-fluxo-alvos="1"]) .cfa-plano-conta summary { min-height:44px; display:flex; align-items:center; gap:6px; }
 }
 
-#consulta-fontes-container[data-fluxo-alvos="1"] #salvar-plano-form:not(.hidden) { grid-column:1/-1; grid-row:2; padding:12px 0 4px; margin-top:8px; border:0; border-top:1px solid #526983; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #salvar-plano-form:not(.hidden) { grid-column:1/-1; grid-row:3; padding:12px 0 4px; margin-top:8px; border:0; border-top:1px solid var(--ui-border); }
 #consulta-fontes-container[data-fluxo-alvos="1"] #salvar-plano-nome { background:var(--ui-surface); color:var(--ui-text); font-size:16px; min-height:44px; }
-#consulta-fontes-container[data-fluxo-alvos="1"] #salvar-plano-cancelar { color:#fff; min-height:44px; }
-#consulta-fontes-container[data-fluxo-alvos="1"] #salvar-plano-cancelar:hover { color:#0b1f3a; background:#fff; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #salvar-plano-cancelar { color:var(--ui-text-soft); min-height:44px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] #salvar-plano-cancelar:hover { color:var(--ui-text); background:var(--ui-tint-action-bg); }
 
 /* A barra é parte do novo fluxo também no desktop e nas entradas diretas sem alvo marcado. */
-.ca.ca-categorias #ca-barra-mob { --ca-barra-fundo:#0b1f3a; --ca-barra-texto:#fff; display:flex; position:sticky; z-index:20; margin:16px auto 0; bottom:calc(12px + env(safe-area-inset-bottom,0px)); gap:10px; align-items:center; background:var(--ca-barra-fundo); color:var(--ca-barra-texto); border-radius:12px; padding:8px; box-shadow:0 6px 20px rgba(11,31,58,.22); }
-[data-theme="dark"] .ca.ca-categorias #ca-barra-mob { --ca-barra-fundo:#142c4b; }
+.ca.ca-categorias #ca-barra-mob { --ca-barra-fundo:var(--ui-surface); --ca-barra-texto:var(--ui-text); display:flex; position:sticky; z-index:20; margin:24px auto 0; bottom:calc(20px + env(safe-area-inset-bottom,0px)); gap:24px; align-items:center; background:var(--ca-barra-fundo); color:var(--ca-barra-texto); border:1px solid #93b4ee; border-top:3px solid #2563eb; border-radius:16px; padding:16px 20px; box-shadow:0 12px 40px #0b1f3a30,0 2px 8px #0b1f3a18; }
+[data-theme="dark"] .ca.ca-categorias #ca-barra-mob { border-color:#5277ad; border-top-color:#81acff; box-shadow:0 12px 40px #0008,0 0 0 1px #81acff18; }
 .ca.ca-categorias .ca-mob-info { display:grid; flex:1; min-width:0; text-align:left; background:transparent; border:0; padding:4px 6px; border-radius:8px; color:var(--ca-barra-texto); min-height:44px; }
-.ca.ca-categorias .ca-mob-btn { border:0; border-radius:9px; padding:10px 14px; min-height:44px; font-weight:600; background:#fff; color:#0b1f3a; flex-shrink:0; }
-.ca.ca-categorias #ca-barra-mob :focus-visible { outline-color:#fff; }
+.ca.ca-categorias .ca-mob-btn { border:0; border-radius:10px; padding:14px 22px; min-height:52px; font-size:16px; font-weight:600; background:#1d4ed8; color:#fff; flex-shrink:0; box-shadow:0 3px 8px #1d4ed82b; }
+.ca.ca-categorias #ca-barra-mob :focus-visible { outline:2px solid var(--ui-action); outline-offset:3px; }
+.ca.ca-categorias .ca-mob-info b { font-size:20px; line-height:1.4; }
+.ca.ca-categorias #ca-mob-det { color:var(--ui-text-soft); opacity:1; }
+.ca.ca-categorias .ca-mob-ver-lista { color:var(--ui-action); padding:10px 12px; border:1px solid var(--ui-border); border-radius:8px; text-decoration:none; font-weight:600; }
+.ca.ca-categorias #ca-mob-ver:hover:not(:disabled) { background:var(--ui-tint-action-bg); }
+.ca.ca-categorias .ca-mob-btn:hover:not(:disabled) { background:#1e40af; filter:none; }
 .ca.ca-categorias.ca-entrada-direta #ca-barra-mob { display:flex; }
 .ca.ca-categorias #ca-mob-ver:disabled { cursor:default; }
 
 .ca.ca-categorias .ca-mob-btn:disabled { opacity:.55; cursor:not-allowed; }
-@media (max-width:640px) { .ca.ca-categorias .ca-mob-info { display:flex; } }
+@media (max-width:640px) {
+    .ca.ca-categorias #ca-barra-mob { flex-direction:column; align-items:stretch; gap:12px; padding:14px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); }
+    .ca.ca-categorias .ca-mob-info { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:0; gap:4px 10px; align-items:center; }
+    .ca.ca-categorias .ca-mob-info b { font-size:18px; }
+    .ca.ca-categorias .ca-mob-ver-lista { margin:0; padding:10px; }
+    .ca.ca-categorias .ca-mob-btn { max-width:none; width:100%; }
+}
 
 /* Revisão de densidade: altura de toque preservada, entrada na primeira tela. */
 .ca.ca-categorias .ca-head { margin-bottom:24px; }

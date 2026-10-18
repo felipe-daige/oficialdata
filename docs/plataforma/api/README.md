@@ -23,6 +23,10 @@ documentação revisada em Chromium desktop/celular claro/escuro. A prova real d
 
 ## Espaço próprio da API — publicado em 16/10/2026
 
+- [x] 17/10/2026 — Sidebar fixa à viewport até o fim da rolagem, com rail/expansão e drawer preservados; [contrato e regressão compartilhados](../sidebar.md#posição-durante-a-rolagem--17102026).
+
+Log 17/10/2026 — Casca real da API revisada no Chromium em desktop/tablet/celular claro/escuro, com conta sintética e rede interceptada; evidências e limites no registro da sidebar.
+
 - [x] 17/10/2026 — Login comum abre a plataforma; entrada direta na API preservada. Troca entre espaços com [transição minimalista suave](area-isolada.md#login-e-transição-minimalista--17102026), claro/escuro e continuação em caso de demora ou sem JavaScript.
 - [x] [Especificação e plano](area-isolada.md) escritos: entrada Plataforma/API, preferência
   por ator, menu próprio, quatro telas e reutilização de saldo/cota/serviços atuais.
