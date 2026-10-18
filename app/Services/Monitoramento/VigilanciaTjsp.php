@@ -81,37 +81,45 @@ class VigilanciaTjsp
             $orcamento = max(1, min(VigilanciaParte::PAGINAS_MAX, (int) $v->paginas_por_varredura));
             $acervos = $execucao->acervos;
             $concluidaNestaTentativa = false;
-            $nomes = $v->grau === 1 ? ['cpopg'] : ['cposg', 'cposgcr'];
+            $nomes = $this->prepararParticoes($acervos, $v->grau);
             for ($n = 0; $n < $orcamento; $n++) {
+                $vigente = $v->fresh();
+                if (! $this->descobertas->ativa($vigente) || $vigente->documento() !== $documento) {
+                    return $resultado + ['canceladas' => 1, 'pendentes' => 1];
+                }
+                $nomes = $this->prepararParticoes($acervos, $v->grau);
                 // Justiça entre acervos mesmo com orçamento 1: a porta que falha não pode
                 // monopolizar as próximas rodadas. Menor número de tentativas vai primeiro.
                 $pendentes = array_filter($nomes, fn ($nome) => ! in_array($acervos[$nome]['status'] ?? '', ['concluida', 'parcial'], true));
                 usort($pendentes, fn ($a, $b) => ($acervos[$a]['chamadas'] ?? 0) <=> ($acervos[$b]['chamadas'] ?? 0));
-                $acervo = $pendentes[0] ?? null;
-                if ($acervo === null) {
+                $recorte = $pendentes[0] ?? null;
+                if ($recorte === null) {
                     break;
                 }
-                $estado = $acervos[$acervo];
+                $foro = $recorte === 'cpopg_foro506' ? 506 : null;
+                $acervo = $foro === null ? $recorte : 'cpopg';
+                $estado = $acervos[$recorte];
                 // Documento já validado; a elegibilidade comercial legada consulta o cache
                 // das Câmaras e não representa o Colégio. Cada acervo é sondado separadamente,
                 // sem custo; o provider mantém os guards de egresso e de documento não indexado.
                 if (! $fonte->pronta()) {
-                    $acervos[$acervo] = ['status' => 'indisponivel', 'chamadas' => ($estado['chamadas'] ?? 0) + 1,
+                    $acervos[$recorte] = ['status' => 'indisponivel', 'chamadas' => ($estado['chamadas'] ?? 0) + 1,
                         'motivo' => 'fonte_inelegivel'];
 
                     continue;
                 }
                 $baseline = ! VigilanciaExecucao::where('vigilancia_id', $v->id)
                     ->where('id', '<', $execucao->id)->where('iniciada_em', '>=', $v->inicio_vigilancia_em ?? $v->created_at)
-                    ->whereNotNull('finalizada_em')->whereJsonContains('acervos->'.$acervo.'->status', 'concluida')->exists();
+                    ->whereNotNull('finalizada_em')->whereJsonContains('acervos->'.$recorte.'->status', 'concluida')->exists();
                 // Um erro de elegibilidade não é checkpoint de enumeração.
                 if (! isset($estado['versao'])) {
                     $estado = [];
                 }
+                $acervosAntes = $acervos;
                 try {
-                    $acervos[$acervo] = $this->enumerador->executar($documento, $acervo, 1, $estado,
-                        function (array $checkpoint, RespostaProvider $resposta) use ($v, $execucao, $fonte, $acervo, $baseline, &$resultado, &$acervos) {
-                            $r = DB::transaction(function () use ($v, $execucao, $fonte, $acervo, $baseline, $checkpoint, $resposta, &$acervos) {
+                    $this->enumerador->executar($documento, $acervo, 1, $estado,
+                        function (array $checkpoint, RespostaProvider $resposta) use ($v, $execucao, $fonte, $acervo, $recorte, $foro, $baseline, &$resultado, &$acervos) {
+                            $r = DB::transaction(function () use ($v, $execucao, $fonte, $acervo, $recorte, $foro, $baseline, $checkpoint, $resposta, &$acervos) {
                                 $r = ['processos' => 0, 'novos' => 0, 'alertas' => 0];
                                 $vigente = VigilanciaParte::whereKey($v->id)->lockForUpdate()->first();
                                 if (! $this->descobertas->ativa($vigente) || $vigente->documento() !== $execucao->documento) {
@@ -119,9 +127,16 @@ class VigilanciaTjsp
                                 }
                                 if (in_array($resposta->status, ['sucesso', 'nao_encontrado'], true)
                                     && ! ($resposta->raw['data'][0]['documento_nao_indexado'] ?? false)) {
-                                    $r = $this->descobertas->registrar($vigente, $execucao, $fonte, $resposta->raw, $acervo, $baseline);
+                                    $raw = $resposta->raw;
+                                    if ($foro !== null) {
+                                        $raw['data'][0]['foro_relacao'] = $foro;
+                                    }
+                                    // Partição é evidência do mesmo acervo: sobreposição não cria
+                                    // outra descoberta nem altera a identidade do documento.
+                                    $r = $this->descobertas->registrar($vigente, $execucao, $fonte, $raw, $acervo, $baseline);
                                 }
-                                $acervos[$acervo] = $checkpoint;
+                                $acervos[$recorte] = $checkpoint;
+                                $this->prepararParticoes($acervos, $v->grau);
                                 $execucao->update(['acervos' => $acervos]);
 
                                 return $r;
@@ -129,22 +144,24 @@ class VigilanciaTjsp
                             foreach ($r as $chave => $valor) {
                                 $resultado[$chave] += $valor;
                             }
-                        });
+                        }, foro: $foro);
                     $resultado['chamadas']++;
-                    if (($acervos[$acervo]['status'] ?? '') === 'concluida') {
+                    if (($acervos[$recorte]['status'] ?? '') === 'concluida') {
                         $concluidaNestaTentativa = true;
                     }
                 } catch (\Throwable $e) {
                     report($e);
                     // Estado anterior conserva o cursor: falha ao persistir não perde página.
-                    $acervos[$acervo] = $estado + ['status' => 'erro'];
-                    $acervos[$acervo]['status'] = 'erro';
-                    $acervos[$acervo]['motivo'] = 'falha_execucao';
+                    $acervos = $acervosAntes;
+                    $acervos[$recorte] = $estado + ['status' => 'erro'];
+                    $acervos[$recorte]['status'] = 'erro';
+                    $acervos[$recorte]['motivo'] = 'falha_execucao';
                     $resultado['chamadas']++;
                 }
             }
 
             // Complemento local roda inclusive quando TODAS as portas e-SAJ falham ou vêm vazias.
+            $nomes = $this->prepararParticoes($acervos, $v->grau);
             $this->consultarIndice($v, $execucao, $acervos, $resultado);
             $terminouRelacoes = collect($nomes)->every(fn ($a) => in_array($acervos[$a]['status'] ?? '', ['concluida', 'parcial'], true))
                 && ($acervos['indice_distribuicao']['fim'] ?? false);
@@ -176,6 +193,25 @@ class VigilanciaTjsp
         } finally {
             $trava->release();
         }
+    }
+
+    private function prepararParticoes(array &$acervos, int $grau): array
+    {
+        if ($grau !== 1) {
+            return ['cposg', 'cposgcr'];
+        }
+        // Só o corte efetivamente observado abre o foro comprovado. Não repetir até 1000
+        // como se a relação geral fosse completa nem multiplicar o orçamento por partição.
+        if (in_array('teto1000_origem', $acervos['cpopg']['problemas'] ?? [], true)) {
+            $acervos['cpopg']['status'] = 'parcial';
+            $acervos['cpopg']['motivo'] = 'teto1000_origem';
+            $acervos['cpopg']['cobertura_integral'] = false;
+            $acervos['cpopg_foro506'] ??= [];
+
+            return ['cpopg', 'cpopg_foro506'];
+        }
+
+        return ['cpopg'];
     }
 
     private function adiar(VigilanciaParte $v): void

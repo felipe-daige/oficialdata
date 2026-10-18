@@ -76,6 +76,149 @@ function motorTjspTeste(EsajProvider $provider, IndiceDistribuicaoProvider $indi
     return new VigilanciaTjsp(new EnumerarRelacaoTjsp($provider), $indice, app(DescobertasTjsp::class));
 }
 
+it('abre somente foro comprovado ao atingir corte, divide orçamento e deduplica sobreposição', function (int $orcamento) {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.enviar_alertas', true);
+    $v = vigilanciaTjspTeste($this->user, paginas: $orcamento);
+    assinarPlanoTeste($this->user, 'profissional');
+    $conta = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($this->user)->account;
+    $v->update(['inclusa_plano' => true, 'frequencia_dias' => 7]);
+    $custo = Mockery::mock(\App\Services\Monitoramento\VigilanciaPartes::class)->makePartial();
+    $custo->shouldReceive('custoCombinacao')->andReturn(0.08);
+    app()->instance(\App\Services\Monitoramento\VigilanciaPartes::class, $custo);
+    $provider = Mockery::mock(EsajProvider::class);
+    $pedidas = [];
+    $provider->shouldReceive('consultar')->times(5)->andReturnUsing(function ($s, $p) use (&$pedidas) {
+        expect($p['sem_custo'])->toBeTrue()->and($p['somente_relacao'])->toBeTrue()->and($p['acervo'])->toBe('cpopg');
+        $foro = $p['foro_relacao'] ?? null;
+        $pedidas[] = [$foro, $p['pagina']];
+        $registros = [registroTjspTeste()];
+        if ($foro === null) {
+            return respostaTjspTeste(1, $registros, 1000);
+        }
+        $registros[] = registroTjspTeste('10015131220268260604');
+
+        return respostaTjspTeste($p['pagina'], $p['pagina'] === 1 ? $registros : [], 2);
+    });
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
+    $motor = motorTjspTeste($provider, $indice);
+    for ($tentativa = 0; $tentativa < 5; $tentativa++) {
+        $antes = count($pedidas);
+        $r = $motor->executar($v);
+        expect(count($pedidas) - $antes)->toBeLessThanOrEqual($orcamento);
+        $e = VigilanciaExecucao::where('vigilancia_id', $v->id)->sole();
+        expect($e->status)->toBe('parcial')->and($v->fresh()->tjsp_ultima_completa_em)->toBeNull();
+        if ($e->finalizada_em !== null) {
+            break;
+        }
+        expect($r['pendentes'])->toBe(1)->and($v->fresh()->ultima_varredura_em)->toBeNull();
+    }
+    expect($pedidas)->toBe([[null, 1], [506, 1], [506, 2], [506, 1], [506, 2]])
+        ->and($r['pendentes'])->toBe(0)->and($e->finalizada_em)->not->toBeNull()
+        ->and($e->acervos['cpopg']['status'])->toBe('parcial')
+        ->and($e->acervos['cpopg']['pagina'])->toBe(2)
+        ->and($e->acervos['cpopg_foro506']['status'])->toBe('concluida')
+        ->and($e->acervos['cpopg_foro506']['cobertura_integral'])->toBeFalse()
+        ->and($e->acervos['cpopg_foro506']['ressalva'])->toContain('demais foros')
+        ->and($v->fresh()->tjsp_ultima_valida_em)->not->toBeNull()
+        ->and($v->fresh()->varreduras_total)->toBe(1)
+        ->and(Processo::where('user_id', $v->user_id)->count())->toBe(2)
+        ->and(ProcessoDocumento::where('user_id', $v->user_id)->count())->toBe(2);
+    $descobertas = VigilanciaDescoberta::where('execucao_id', $e->id)->get();
+    expect($descobertas)->toHaveCount(2)->and($descobertas->pluck('acervo')->unique()->all())->toBe(['cpopg'])
+        ->and($descobertas->pluck('evento')->unique()->all())->toBe(['linha_de_base'])
+        ->and($descobertas->whereNotNull('alertada_em'))->toHaveCount(0)
+        ->and(DB::table('credit_transactions')->where('user_id', $v->user_id)->count())->toBe(0)
+        ->and(\App\Models\FranquiaConsumoRegistro::where('account_id', $conta->id)
+            ->where('eixo', 'parte_verificacao')->where('alvo_chave', 'vigilancia:'.$v->id)->count())->toBe(1)
+        ->and(Alerta::where('user_id', $v->user_id)->count())->toBe(0);
+    expect(ProcessoDocumento::where('user_id', $v->user_id)->first()->evidencias['cpopg:1']['foro_relacao'])->toBe(506);
+    Notification::assertNothingSent();
+    Mail::assertNothingSent();
+    Bus::assertNothingDispatched();
+})->with([1, 3]);
+
+it('retoma página filtrada indisponível sem reler relação truncada nem reiniciar partição', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => ! isset($p['foro_relacao']))
+        ->andReturn(respostaTjspTeste(1, [registroTjspTeste()], 1000));
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
+    $motor = motorTjspTeste($provider, $indice);
+    $motor->executar($v);
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['foro_relacao'] === 506 && $p['pagina'] === 1)
+        ->andReturn(respostaTjspTeste(1, [registroTjspTeste()]));
+    $motor->executar($v);
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['foro_relacao'] === 506 && $p['pagina'] === 2)
+        ->andReturn(new RespostaProvider('retry', 503, []));
+    $motor->executar($v);
+    $e = VigilanciaExecucao::where('vigilancia_id', $v->id)->sole();
+    expect($e->acervos['cpopg_foro506']['status'])->toBe('indisponivel')
+        ->and($e->acervos['cpopg_foro506']['pagina'])->toBe(2)->and($e->finalizada_em)->toBeNull();
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['foro_relacao'] === 506 && $p['pagina'] === 2)
+        ->andReturn(respostaTjspTeste(2, []));
+    $motor->executar($v);
+    expect($e->fresh()->acervos['cpopg_foro506']['passagem'])->toBe(2)
+        ->and($e->fresh()->acervos['cpopg_foro506']['pagina'])->toBe(1)
+        ->and(VigilanciaDescoberta::where('execucao_id', $e->id)->count())->toBe(1)
+        ->and($v->fresh()->tjsp_ultima_valida_em)->toBeNull();
+});
+
+it('checkpoint truncado anterior ganha partição e cancelamento impede próxima leitura', function () {
+    $v = vigilanciaTjspTeste($this->user, paginas: 3);
+    $e = cicloTjspTeste($v);
+    $e->update(['acervos' => ['cpopg' => ['status' => 'parcial', 'problemas' => ['teto1000_origem'], 'pagina' => 41],
+        'indice_distribuicao' => ['fim' => true]]]);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['foro_relacao'] === 506 && $p['pagina'] === 1)
+        ->andReturnUsing(function () use ($v) {
+            $v->update(['status' => 'cancelada']);
+
+            return respostaTjspTeste(1, [registroTjspTeste()]);
+        });
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldNotReceive('consultar');
+    $r = motorTjspTeste($provider, $indice)->executar($v);
+    expect($r['canceladas'])->toBe(1)->and($r['pendentes'])->toBe(1)
+        ->and($e->fresh()->finalizada_em)->toBeNull()
+        ->and($e->fresh()->acervos['cpopg']['pagina'])->toBe(41)
+        ->and(Processo::where('user_id', $v->user_id)->count())->toBe(0)
+        ->and(Alerta::where('user_id', $v->user_id)->count())->toBe(0);
+    Notification::assertNothingSent();
+});
+
+it('falha de persistência reverte descobertas e não perde a página que abriu a partição', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $falhar = true;
+    VigilanciaExecucao::updating(function (VigilanciaExecucao $e) use ($v, &$falhar) {
+        if ($falhar && $e->vigilancia_id === $v->id && array_key_exists('cpopg_foro506', $e->acervos)) {
+            $falhar = false;
+            throw new RuntimeException('Falha sintética depois do registro, antes do checkpoint.');
+        }
+    });
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->twice()->withArgs(fn ($s, $p) => $p['pagina'] === 1 && ! isset($p['foro_relacao']))
+        ->andReturn(respostaTjspTeste(1, [registroTjspTeste()], 1000));
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
+    $motor = motorTjspTeste($provider, $indice);
+    $motor->executar($v);
+    $e = VigilanciaExecucao::where('vigilancia_id', $v->id)->sole();
+    expect($e->acervos['cpopg']['status'])->toBe('erro')->and($e->finalizada_em)->toBeNull()
+        ->and($e->acervos)->not->toHaveKey('cpopg_foro506')
+        ->and(Processo::where('user_id', $v->user_id)->count())->toBe(0)
+        ->and(VigilanciaDescoberta::where('execucao_id', $e->id)->count())->toBe(0);
+    $motor->executar($v);
+    expect($e->fresh()->acervos['cpopg']['pagina'])->toBe(2)
+        ->and($e->fresh()->acervos['cpopg']['status'])->toBe('parcial')
+        ->and($e->fresh()->acervos['cpopg_foro506'])->toBe([])
+        ->and(Processo::where('user_id', $v->user_id)->count())->toBe(1)
+        ->and(ProcessoDocumento::where('user_id', $v->user_id)->count())->toBe(1)
+        ->and(VigilanciaDescoberta::where('execucao_id', $e->id)->count())->toBe(1)
+        ->and(Alerta::where('user_id', $v->user_id)->count())->toBe(0);
+});
+
 it('retoma o mesmo cursor nominal depois de falha sem reiniciar o snapshot', function (string $falha) {
     $v = vigilanciaTjspTeste($this->user);
     $e = cicloTjspTeste($v);

@@ -30,7 +30,12 @@ idênticas de18 páginas (36 leituras, até10 por invocação). União observada
 entre esses dois foros; não é domínio completo de partições. Foro53 declarou1000 já filtrado:
 ressalva de corte persiste. Recusa temporária não é vazio. Não confundir `cdForo` com
 `localPesquisa.cdLocal` do2º grau.
-Partição506 integrada apenas na sonda explícita `--foro=506`: checkpoint isolado e confirmação
+Partição506 integrada na sonda explícita `--foro=506` e no motor novo após corte1000 observado:
+orçamento1–3 compartilhado, estado `cpopg_foro506`, sem reiniciar a relação geral parcial.
+Descobertas usam `cpopg` para deduplicar sobreposição, com foro na evidência e baseline próprio
+do recorte. Relação506 conferida430×2 em39 chamadas totais (37 novas, uma recusa/retomada),
+igual à referência manual. Gate desligado; persistência automática provada só em teste.
+Checkpoint isolado e confirmação
 do `comboForo` publicado em cada resposta; divergência não avança. Demais códigos, inclusive53,
 não integrados. DOM medido tem705 IDs únicos, com entradas históricas/externas, não705 partições
 exaustivas. Foro53:75 distintos em3 páginas, total1000; formulário sem refinamento combinável

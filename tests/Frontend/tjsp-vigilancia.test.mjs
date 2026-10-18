@@ -63,6 +63,8 @@ try {
         const detalhes = page.locator('.tjsp-escopo');
         assert.equal(await detalhes.count(), 2);
         await detalhes.evaluateAll((els) => els.forEach((e) => { e.open = true; }));
+        assert.match(await detalhes.allTextContents().then((t) => t.join(' ')), /Foro de Ribeirão Preto/);
+        assert.match(await detalhes.allTextContents().then((t) => t.join(' ')), /Somente este foro; demais foros e eproc não conferidos/);
         assert.ok((await page.locator('.tjsp-painel').innerText()).includes('Documento não indexado'));
         assert.ok((await page.locator('.tjsp-painel').innerText()).includes('Ainda não comprovada'));
         assert.ok((await page.locator('.tjsp-painel').innerText()).includes('Verificação indisponível'));

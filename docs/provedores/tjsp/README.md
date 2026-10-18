@@ -320,10 +320,9 @@ prova automática de900s aprovada sem enqueue manual; futuras observações/prov
   --foro=506`. Checkpoint por documento/acervo/foro, diretório separado, `cdForo` em todas as
   páginas e confirmação do seletor publicado; divergência retorna retry sem avançar. Só sonda
   direta gratuita, sem oferta ou fan-out.53 e códigos não comprovados são recusados; “concluída”
-  continua somente relação da partição, com incompletude explícita. Prova real de duas invocações
-  de uma página retomou1→2, cursor3; medição integrada ainda pendente, sem repetir430 como SP. Uso automático das partições pelo motor sob orçamento por varredura
-  ainda não integrado; a entrega atual é a sonda explícita e seu checkpoint.
-  `foro506-integrado-20261018/`.128 testes/586 asserções e Pint aprovados.
+  continua somente relação da partição, com incompletude explícita. A prova inicial retomou1→2;
+  continuação integrada e motor automático foram validados na atualização abaixo, preservando
+  esse checkpoint. `foro506-integrado-20261018/`. Na etapa inicial:128 testes/586 asserções/Pint.
 - [x] Causa do timeout: PHP8.3.33 CLI da imagem efetiva não tem extensão pcntl;
   `disable_functions` vazio. Worker Laravel só arma SIGALRM quando `supportsAsyncSignals()`
   reconhece pcntl. `--timeout=600` sem extensão não interrompe job; após1000s o lease da fila
@@ -433,6 +432,114 @@ controlesTUR da pauta e autorização institucional/orçamento CNJ; resolver ace
 Log18/10/2026 — Foro53/domínio medidos, partição506 integrada com alcance parcial, pcntl
 preparado/ensaiado isoladamente, solicitação CNJ e requisitos oficiais de acesso discriminados;
 objetivo TJSP permanece em andamento.
+
+### Motor por foro e preparação operacional — 18/10/2026
+
+- [x] **Foro506 integrado encerrado:** duas passagens de18 páginas,430 CNJs distintos em
+  cada uma, conjuntos iguais entre si e à referência manual preservada; zero ausentes/extras.
+  Verificação além do fim confirmou repetição idêntica da última página.39 chamadas totais,
+  **37 novas** após o checkpoint inicial:38 válidas e uma recusa HTTP200 por “múltiplas consultas
+  simultâneas”. A falha reteve cursor6; uma retomada limitada confirmou a página, e as seguintes
+  foram espaçadas em2s. Nenhum reinício da enumeração. Custo externo R$0. Evidência:
+  `foro506-integrado-20261018/auditoria-final.json`, estado e39 leituras/capturas. Relação da
+  partição conferida; **não é cobertura de SP**, prova de polo/alerta ou motor real homologado.
+- [x] **Motor automático implementado, gate desligado:** corte1000 observado na relação geral
+  interrompe essa relação como parcial e abre somente `cpopg_foro506`, inclusive para checkpoint
+  antigo ainda aberto. Mesmo teto de1–3 páginas por varredura, sem multiplicação por partição;
+  checkpoint mantém documento/acervo/foro separados. Duas passagens e fim continuam obrigatórios.
+  Execução permanece parcial; `tjsp_ultima_completa_em` não avança. Conclusão válida do foro
+  atualiza somente a data de relação válida, com alcance exibido. Fora do corte não há nova
+  consulta por foro; não há fan-out para705 códigos.
+- [x] Sobreposição geral/foro usa o mesmo acervo `cpopg` na descoberta, com foro na evidência:
+  não duplica capa, vínculo ou descoberta. Primeira leitura desse recorte tem baseline próprio;
+  retomadas não reservam outra franquia. Cancelamento é relido antes de cada página e antes da
+  persistência. Falha entre descoberta e checkpoint reverte ambos e retém a página anterior.
+  Recuperação durável39ff4d95, TTL900 e fila global preservados.
+- [x] **134 testes/751 asserções**, Pint em seis PHP; fontes/cobrança/transportes interceptados,
+  banco `oficialdata_test`. Inclui orçamento1/3, reserva real única de franquia, sobreposição,
+  falha filtrada, checkpoint antigo/cancelamento e rollback transacional. Regressão de12 arquivos
+  em `validacao/motor-foro506-20261018-final-junit.xml`. Chromium:1440/1024/390/320, claro/escuro,
+  alcance parcial, contraste, alternância e interações; revisão visual desktop/celular dos dois
+  temas em `ui-foro506-20261018/`. Motor automático em produção não homologado: gates e delta
+  continuam ausentes/desligados; provas de persistência são isoladas/simuladas.
+  Emissor JUnit truncou um nome de dataset no meio de UTF-8; bruto preservado e cópia
+  `motor-foro506-20261018-final-junit-utf8.xml` normalizada, contadores/resultados idênticos,
+  auditados em `validacao/motor-foro506-validacao-20261018.json`.
+- [x] **Limites preservados sem consultas novas:** foro53 continua1000/75 observados, sem
+  refinamento oficial combinável encontrado; INSS/Câmaras permanece terminal parcial42 leituras,
+  493/495 distintos, união496. Domínio705 mistura órgãos e históricos; não serve de lista
+  exaustiva de partições. Próxima investigação só com mecanismo oficial adicional ou outro
+  recorte ainda não medido e orçamento definido; não reabrir essas execuções para buscar verde.
+
+**eproc público — lote preparado offline, sem autorização de R$1 e sem execução.**
+`validacao/homologacao-cnj-lote-preparado-20261018.json` fixa seis slots (SP repetido duas vezes,
+dois controlesTJSP e doisTUR acima), confere quatro hashes de evidências e limita a6 consultas,
+2/instância,6 tarefas solver,24 requisições à origem (formulário/POST/redirects, até4 por slot),
+até12 polls por tarefa (78 chamadas máximas à API do solver, incluindo criação), sem retries,
+fichas extras, teor de eventos ou downloads. Dez milhões de bytes residenciais no lote incluem
+os dois sentidos, cabeçalhos, TLS/CONNECT, redirects **e o tráfego remoto do solver**. Um contador
+de corpo/Content-Length no PHP não garante esse limite. Falta executor com reservas duráveis
+antes da rede e limitador testado que cubra todo esse egresso, ou quota rígida equivalente na
+origem de cobrança; sem isso o lote deve recusar execução. O manifesto não implementa esse corte.
+Script offline em `validacao/preparar-lote-cnj-20261018.py`, sem cliente HTTP.
+
+Dependências separadas: **aceite expresso US$0,10/R$1,00**, tarifa/saldo/câmbio compatíveis e
+autorização institucional permitirão medir respostas positivas da unificada nas três instâncias,
+gasto/bytes e recusas. **Perfil processual legítimo com permissões SP/EF/TJSP e autorização de
+automação**, ainda indisponível, permitirá medir descoberta CPF/CNPJ, paginação, identidade,
+renovação/2FA e alcance documental. Lote público não resolve essa segunda dependência; sessão
+de certidões e OAB pessoal continuam excluídas. Sem aprovação de gasto, recarga ou contratação.
+
+**pcntl — deploy/reversão preparados, não executados.**
+`deployment/compose.worker-pcntl.yml` exige imagem explícita, só sobrepõe `worker.image` e é
+usado apenas com `-f` explícito; não definir `COMPOSE_FILE` persistente. `compose config`
+comparou promoção/reversão: app, scheduler, worker-api, filas, comandos, mounts, ambiente e
+política de restart permanecem idênticos. Sem imagem a preparação falha fechada.
+`validacao/compose-pcntl-preparado-20261018.json`. Imagens locais conferidas por digest:
+
+| Papel | Imagem imutável |
+|---|---|
+| Candidata ensaiada | `oficialdata@sha256:43886072a472b52f06da58b7f9247ecfb7015945335f599ab8ba416934a042a4` |
+| Reversão | `felipedaige/oficialdata@sha256:b84b16a3ad065d6a943993c945280fbf35b36c91ed1b654fd7de60a503edeeed` |
+
+Antes de eventual promoção autorizada: conferir digests/três réplicas e comparar configuração
+efetiva/cache da candidata com cada worker vigente. Organizar janela sem produtores e sem
+jobs pendentes/reservados nas filas desses workers. A imagem antiga não tem pcntl: SIGTERM ou
+prazo do Docker não comprovam drenagem graciosa. Não parar job em curso, purgar/reservar/recriar
+jobs ou usar `queue:restart` global. Preparação identificou jobs de900s e
+`ProcessarFilaCreditoJob::timeout=10800`, despachado na default, versus retry_after1000: timeout
+do job prevalece sobre600 do worker. Exige decisão própria de isolamento/fatiamento e validação
+antes de promoção geral; não aumentar retry_after global para acomodar esse caso. A imagem
+inteira não está homologada por um ensaio TJSP de600s.
+
+Comando **somente preparado**, após critérios acima e autorização de deploy; usar digest da
+candidata em `TJSP_WORKER_IMAGE` na promoção e o da reversão na volta:
+
+```bash
+TJSP_WORKER_IMAGE='<digest da tabela>' docker compose -f docker-compose.yml -f deployment/compose.worker-pcntl.yml --profile worker up -d --no-deps --no-build --pull never --scale worker=3 worker
+```
+
+Após promoção: conferir imagem/pcntl/restart/queues/retry_after1000 por worker; observar timeout
+e recuperação em canário isolado com fontes/cobrança/transportes interceptados antes de qualquer
+liberação TJSP. Reverter na mesma janela drenada se sinal/reinício/fila divergirem; reversão
+retorna à limitação conhecida sem pcntl. Não tocar app/scheduler/sessão eproc. Os três workers
+atuais continuam na imagem original, `running`, restart `unless-stopped`, contador9.
+
+**Produção/piloto conferidos:** em18/10 às08h48 SP, cache de configuração de17/10 não contém
+as três chaves TJSP; chamadas com defaultfalse mantêm motor/alertas/conferência efetivamente
+desligados. Inspeção sem cache leu três false dos arquivos; nenhum cache limpo/reescrito.
+retry_after1000, pcntl ausente e tabela `vigilancia_execucoes` ausente em produção.
+Às08h45 SP,19/20 ainda futuros/sem reserva; baseline18 manteve hash
+`bae71c880296eb291dc7d1ee04eb638045f8f89ab9526b56fc0143eece9a0cb0`.
+Agenda09h35 SP intacta. Ler `storage/app/private/tjsp-piloto-20261018/<data>/observacao.json`
+e estado/tentativa após19 e20; **não executar o comando para conferir ou repetir reserva**.
+Prova em `validacao/piloto-motor-foro506-20261018.json`; resultados futuros continuam pendentes,
+sem homologação documental ou promessa de cobertura/preço.
+
+Log18/10/2026 — Foro506 integrado430×2 e retomada real conferidos, motor automático parcial
+implementado/testado; limites53/INSS preservados, lote eproc e promoção/reversão pcntl preparados.
+Próximos passos: testar limitador abrangente sem gasto, obter acesso/autorização, resolver
+pré-condições da promoção e conferir19/20. Objetivo aberto, sem gates/DDL/deploy/gasto/mensagem.
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 

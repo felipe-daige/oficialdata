@@ -1,0 +1,5 @@
+# Preparação somente. Usar explicitamente com -f docker-compose.yml -f este arquivo.
+# Nunca referenciar por COMPOSE_FILE persistente; app e scheduler preservam a imagem original.
+services:
+  worker:
+    image: ${TJSP_WORKER_IMAGE:?Informe a imagem imutavel aprovada para deploy ou reversao}

@@ -443,3 +443,37 @@ teste compartilhado continua limitado; repetição é a evidência aprovada.128 
 e Pint mantidos, código estável desde a regressão. Produção conserva a imagem sem pcntl e gates
 falsos/retry_after1000, conforme `validacao/gates-frentes-20261018.json`; promoção exige etapa
 futura autorizada. Objetivo ainda aberto por alcance e-SAJ, acesso/orçamento eproc e ciclos19/20.
+
+### 18/10/2026 — Continuação94becfe6: foro506 integrado e motor parcial
+
+**Gratuito direto, R$0; sem solver, proxy tarifado, assinatura ou transportes.** Mesmo checkpoint
+`foro506-integrado-20261018`:39 leituras totais/37 novas, duas passagens18 páginas430 CNJs
+distintos cada, conjuntos iguais à referência manual430×2.38 respostas válidas; chamada6
+HTTP200 informou múltiplas consultas simultâneas e reteve cursor6. Retomada limitada válida,
+seguida de leituras espaçadas2s; fim confirmou clamp idêntico da última página.
+`foro506-integrado-20261018/auditoria-final.json`,39 evidências e estado hash
+`05b445f034371e7cdaf08187ba30e1cc989740c61e66a407db4b41543b618c1d`.
+Relação da partição conferida, cobertura integral falsa. Não houve nova consulta53/INSS para
+tentar obter verde; estados1000 e parcial42 leituras preservados.
+
+Motor novo abre somente506 após corte1000 real, compartilha orçamento1–3 e checkpoint durável;
+sobreposição usa mesma descoberta/acervo e foro na evidência. Provas isoladas de retomada,
+cancelamento, franquia única e rollback entre descoberta/checkpoint; motor real não homologado.
+134 testes/751 asserções, Pint seis PHP, Chromium8 combinações de largura/tema e revisão visual
+desktop/celular claro/escuro; `validacao/motor-foro506-20261018-final-junit.xml` e
+`ui-foro506-20261018/`. Fontes/cobrança/transportes interceptados no banco de teste.
+
+Lote CNJ preparado offline:6 slots/6 tarefas solver/24 HTTP origem/78 API solver/10MB totais,
+sem execução. Manifesto e hashes em `validacao/homologacao-cnj-lote-preparado-20261018.json`.
+R$1 não autorizado; acesso documental distinto permanece indisponível. Falta limitador abrangente
+inclusive tráfego remoto do solver, autorização institucional e tarifa/câmbio efetivos antes
+de qualquer gasto. Limites especificados não são prova de enforcement implementado.
+
+Compose de promoção/reversão pcntl validado por configuração, não executado; só imagem do
+worker geral diverge, demais serviços idênticos. Digest/candidata/reversão e janela drenada na
+ficha. Job10800s na default excede retry_after1000 e exige resolução própria antes de promoção
+geral; não alterada fila global. Workers produção originais/running/restartcount9, pcntl ausente.
+Cache vigente omite chaves TJSP; defaultsfalse e arquivosfalse conferidos, sem reconstrução.
+Tabela nova ausente em produção; nenhum DDL ou ativação. Piloto às08h45:19/20 futuros sem reserva,
+baseline18 hash preservado, agenda09h35 intacta. Conferir depois sem repetir comando/reserva.
+Objetivo continua aberto; sem deploy, gasto tarifado, mudança comercial ou mensagem.

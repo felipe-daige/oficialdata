@@ -53,6 +53,10 @@ class DescobertasTjsp
                     'pagina' => $raw['data'][0]['pagina_atual'] ?? null,
                     'sha256_resposta' => hash('sha256', json_encode($raw, JSON_THROW_ON_ERROR)),
                 ];
+                if (isset($raw['data'][0]['foro_relacao'])) {
+                    $evidencia['foro_relacao'] = $raw['data'][0]['foro_relacao'];
+                    $evidencia['alcance'] = 'particao_por_foro';
+                }
                 $vinculo = ProcessoDocumento::where('processo_id', $processo->id)->where('documento', $execucao->documento)
                     ->lockForUpdate()->firstOrNew();
                 $vinculo->processo_id = $processo->id;

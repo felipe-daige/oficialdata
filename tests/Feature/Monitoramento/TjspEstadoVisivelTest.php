@@ -29,3 +29,16 @@ it('não inventa execução para outro tribunal ou relação ainda não carregad
     $v->setRelation('ultimaExecucaoTjsp', new VigilanciaExecucao(['status' => 'parcial']));
     expect($presenter->apresentar($v))->toBeNull();
 });
+
+it('relação conferida em Ribeirão Preto mantém os outros foros explicitamente pendentes', function () {
+    $v = new VigilanciaParte(['tribunal' => '8.26', 'grau' => 1]);
+    $v->setRelation('ultimaExecucaoTjsp', new VigilanciaExecucao(['status' => 'parcial', 'acervos' => [
+        'cpopg' => ['status' => 'parcial', 'motivo' => 'teto1000_origem'],
+        'cpopg_foro506' => ['status' => 'concluida', 'leituras' => [1 => ['total' => 430]]],
+    ]]));
+    $r = (new EstadoVigilanciaTjsp)->apresentar($v);
+    expect($r['titulo'])->toBe('Verificação parcial')->and($r['completa'])->toBe('Ainda não comprovada')
+        ->and($r['acervos'][0]['texto'])->toContain('limite de 1000')
+        ->and($r['acervos'][1]['rotulo'])->toContain('Foro de Ribeirão Preto')
+        ->and($r['acervos'][1]['texto'])->toContain('duas leituras', 'Somente este foro', 'demais foros e eproc não conferidos');
+});

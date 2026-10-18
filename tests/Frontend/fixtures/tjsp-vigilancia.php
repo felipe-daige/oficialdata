@@ -35,13 +35,17 @@ try {
             'nome' => $i ? 'Empresa sintética com nome extenso para revisão da leitura' : 'Pessoa de controle sintético',
             'razao_social' => $i ? 'Empresa sintética com nome extenso para revisão da leitura' : null]);
         $clientes[] = $c;
-        $v = App\Models\VigilanciaParte::create(['user_id' => $user->id, 'cliente_id' => $c->id, 'tribunal' => '8.26', 'grau' => 2,
+        $v = App\Models\VigilanciaParte::create(['user_id' => $user->id, 'cliente_id' => $c->id, 'tribunal' => '8.26', 'grau' => $i ? 2 : 1,
             'status' => 'ativa', 'frequencia_dias' => 7, 'inicio_vigilancia_em' => now()->subDays(7),
             'tjsp_ultima_tentativa_em' => now(), 'tjsp_ultima_valida_em' => $i ? null : now()->subDay()]);
         App\Models\VigilanciaExecucao::create(['user_id' => $user->id, 'vigilancia_id' => $v->id, 'documento' => $doc,
-            'status' => $i ? 'indisponivel' : 'parcial', 'iniciada_em' => now(), 'acervos' => [
+            'status' => $i ? 'indisponivel' : 'parcial', 'iniciada_em' => now(), 'acervos' => ($i ? [
                 'cposg' => ['status' => 'parcial', 'motivo' => 'documento_nao_indexado'],
                 'cposgcr' => $i ? ['status' => 'erro'] : ['status' => 'concluida', 'leituras' => [1 => ['total' => 81]]],
+            ] : [
+                'cpopg' => ['status' => 'parcial', 'motivo' => 'teto1000_origem'],
+                'cpopg_foro506' => ['status' => 'concluida', 'leituras' => [1 => ['total' => 430]]],
+            ]) + [
                 'indice_distribuicao' => ['status' => 'identidade_pendente'],
                 'eproc_documental' => ['status' => 'indisponivel', 'motivo' => 'acesso_documental_nao_homologado'],
             ]]);
