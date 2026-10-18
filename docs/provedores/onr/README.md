@@ -8,6 +8,12 @@ tags: [provedor, origem, onr]
 
 ## Inteiro teor: conferência a cada 30 segundos — 18/10/2026
 
+- [x] Primeiro pedido real feito pelo Felipe: lote API989, pedido107, matrícula28651/Lages1º RI.
+  Aceito em18/10 às02:48:00 BRT; protocolo confirmado às02:48:09, emolumento medido R$34,37.
+  Às04:51:26 BRT, leitura gratuita do ONR: `P26100527194D`, item `S26100551966D`, Em Aberto,
+  sem anexo.206 conferências registradas às04:50:40, sem falha técnica; próxima04:51:10.
+  Prova do pedido real confirmada; emissão/PDF ainda pendentes. [Ledger](smokes.md).
+
 - [x] Decisão vigente do Felipe: conferência própria em30 s corridos, inclusive fim de semana,
   sem depender de e-mail, com agenda durável/delay e sweep de recuperação a cada30 s.
 - [x] Prazo de emissão continua em horas úteis. Limite por data preserva pelo menos1262 min

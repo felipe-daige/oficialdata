@@ -981,3 +981,20 @@ paga nesta tarefa: R$0. O primeiro pedido real continua exclusivamente com o Fel
 
 Complemento18/10 — Condição redundante do texto de conferências simplificada por trecho;
 Pint do presenter e os2 cenários de painel próprio/revenda aprovados, sem mudança de comportamento.
+
+## 2026-10-18 — primeiro pedido real do Felipe, lote989, ainda em aberto
+
+Felipe informou pedido às01:48 e solicitou conferir progresso. Registro local correspondente:
+API lote989 criado05:48:00 UTC =02:48:00 BRT; pedido107 criado02:48:03, matrícula28651,
+1º RI Lages/SC, CNS104885. Diferença de uma hora em relação ao horário informado preservada,
+sem atribuir causa. Timestamp de confirmação02:48:09 BRT; protocolo `P26100527194D`.
+Evidência do nó: emolumento cotado/debitado R$34,37, saldo antes R$175,64/depois R$141,27,
+`debito_divergente=false`. Emissão solicitada pelo próprio Felipe, não pela auditoria.
+Às04:50:40 BRT: estado processando,206 conferências,zero tentativas técnicas, próxima04:51:10;
+sem PDF, reconciliação concluída, sem intervenção humana pendente. Lote concluído refere-se
+à aceitação assíncrona e não à emissão do documento.
+Leitura gratuita direta de `/onr/certidao/listagem` concluída04:51:26 BRT confirmou mesmo
+protocolo e cartório; item `S26100551966D`, `status_origem=Em Aberto`, sem anexo/candidatos.
+Nenhum pedido novo, e-mail, captcha ou ato pago nesta verificação: custo incremental R$0.
+Homologação e medição final até PDF continuam pendentes; número do protocolo não foi inferido
+pela data aparente contida nele.
