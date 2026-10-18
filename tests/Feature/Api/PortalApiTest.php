@@ -28,8 +28,19 @@ function donoPortalApi(): User
     return $dono->fresh();
 }
 
-it('a raiz do subdomínio entra pelo login único e continua bloqueando a plataforma', function () {
-    $this->get('https://api.oficialdata.com.br/')->assertRedirect();
+it('a raiz pública apresenta a documentação e reserva o login ao painel', function () {
+    $this->get('https://api.oficialdata.com.br/')
+        ->assertRedirect('https://api.oficialdata.com.br/docs')
+        ->assertHeader('Cache-Control', 'no-store, private');
+    $this->get('https://api.oficialdata.com.br/docs')->assertOk()
+        ->assertSee('Documentação da API')
+        ->assertSee('class="lp-header"', false)->assertSee('data-public-header="api"', false)
+        ->assertDontSee('class="docs-top"', false)
+        ->assertSee('href="https://api.oficialdata.com.br/entrar"', false)
+        ->assertSee('href="https://oficialdata.com.br/cadastro"', false)
+        ->assertSee('Entrar')->assertSee('Criar conta grátis');
+    $this->get('https://api.oficialdata.com.br/tokens')
+        ->assertRedirect('https://api.oficialdata.com.br/entrar?destino=%2Ftokens');
     $this->get('https://api.oficialdata.com.br/entrar?destino=/tokens')->assertRedirectContains('https://oficialdata.com.br/app/api/conectar');
     $this->get('https://api.oficialdata.com.br/app/dashboard')->assertNotFound();
     $this->get('https://api.oficialdata.com.br/cadastro')->assertNotFound();

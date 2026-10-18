@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — API: primeira visita abre documentação pública; cabeçalho compartilhado da landing com Entrar, Criar conta grátis e menu móvel, cadastro canônico e painel autenticado preservados. [Registro](plataforma/api/area-isolada.md#entrada-pública-do-subdomínio--18102026).
+
 - [x] 2026-10-18 — Inteiro teor próprio: conferência em30 s corridos sem e-mail, limite por data, recuperação durável e medição até PDF no GET; teste real único pelo Felipe. [Memória](provedores/onr/README.md#inteiro-teor-conferência-a-cada-30-segundos--18102026).
 
 - [x] 2026-10-18 — Primeiro teste do inteiro teor: roteiro, links e memória ONR/API conferidos; corrigida orientação antiga de replay, com orçamento gratuito e POST único pelo Felipe. [Roteiro](provedores/onr/pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026).

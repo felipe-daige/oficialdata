@@ -8,6 +8,19 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Entrada pública do subdomínio — 18/10/2026
+
+- [x] Visitante em `https://api.oficialdata.com.br/` segue para a documentação pública `/docs`;
+  sessão autenticada conserva a visão geral. `Entrar` aponta explicitamente para `/entrar`,
+  com a passagem de login existente, e `Criar conta grátis` usa o cadastro canônico da plataforma.
+- [x] Referência, guia e contratos usam o próprio cabeçalho da landing (`headerApi=true`),
+  com marca, faixa navy, botões, tema e menu móvel canônicos, adaptando os links à API.
+  Rotas privadas continuam exigindo autenticação; `/v1` exige Bearer.
+
+Log 18/10/2026 — Entrada pública corrigida, sem encaminhar visitantes automaticamente ao login.
+25 testes do portal/239 asserções e Pint aprovados; validação visual registrada na
+[memória do espaço API](area-isolada.md#entrada-pública-do-subdomínio--18102026).
+
 ## Inteiro teor: conferência em30 s e medição de entrega — 18/10/2026
 
 - [x] O robô confere diretamente no portal em intervalos de30 s corridos, sem depender de e-mail.

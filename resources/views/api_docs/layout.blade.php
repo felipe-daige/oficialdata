@@ -19,7 +19,6 @@
     $urlDocs = \App\Support\Marca::urlApi('/docs');
     $urlGuia = \App\Support\Marca::urlApi('/guia');
     $marca = \App\Support\Marca::nome();
-    $atual = rtrim(request()->path(), '/');
 @endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -50,34 +49,13 @@
     @vite(['resources/css/app.css', 'resources/js/motion.js'])
 
     @include('api_docs.partials.estilo')
+    <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
 </head>
 <body class="docs docs-repaint antialiased">
 
-    <header class="docs-top">
-        <div class="docs-top__in">
-            <a href="{{ $urlDocs }}" class="docs-brand">
-                <img src="{{ \App\Support\PdfReport::logoDataUri() }}" alt="" width="28" height="28" decoding="async" fetchpriority="high" data-motion-critico>
-                <b>{{ $marca }}</b>
-                {{-- Some no celular: a 390px marca + versão + quatro links não cabem, e a versão é
-                     a informação mais dispensável do cabeçalho (está no `Base:` da página e no
-                     `header.api_version` de toda resposta). --}}
-                <span class="docs-ver hidden sm:inline">API {{ config('api.versao', 'v1') }}</span>
-            </a>
+    @include('landing_page.partials.header', ['headerApi' => true])
 
-            <nav class="docs-nav" aria-label="Documentação da API">
-                <x-theme-toggle />
-                <div class="docs-nav__links">
-                <a href="{{ \App\Support\Marca::urlApi('/docs/precos.pdf') }}" class="docs-nav__precos">Preços em PDF</a>
-                <a href="{{ $urlGuia }}" class="docs-nav__guia" @if ($atual === 'guia') aria-current="page" @endif>Guia</a>
-                <a href="{{ $urlDocs }}" class="docs-nav__referencia" @if (str_starts_with($atual, 'docs')) aria-current="page" @endif>Referência</a>
-                <a href="{{ \App\Support\Marca::urlApi('/openapi.json') }}" class="docs-nav__openapi">OpenAPI</a>
-                </div>
-                <a href="{{ \App\Support\Api\PortalApi::url() }}" class="docs-cta">Acessar painel</a>
-            </nav>
-        </div>
-    </header>
-
-    <main>
+    <main id="app">
         {{-- Faixa opcional acima do conteúdo. Existe para a página de uma fonte poder qualificar o
              preço que a view compartilhada mostra: fora do login não há `user_id`, então o valor
              renderizado é o de TABELA, e deixá-lo sem rótulo contradiria a fatura de quem assina. --}}

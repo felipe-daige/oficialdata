@@ -1,4 +1,15 @@
 {{-- Header público (identidade editorial escura — par do footer; autocontido, o CSS da inicio não carrega nas outras páginas) --}}
+@php
+    $headerApi = $headerApi ?? false;
+    $headerLogin = $headerApi ? \App\Support\Api\PortalApi::url('/entrar') : '/login';
+    $headerCadastro = $headerApi ? \App\Support\Marca::url('/cadastro') : '/cadastro';
+    $headerLinksApi = $headerApi ? [
+        ['rotulo' => 'Documentação', 'url' => \App\Support\Marca::urlApi('/docs'), 'ativo' => request()->is('docs', 'docs/*')],
+        ['rotulo' => 'Guia', 'url' => \App\Support\Marca::urlApi('/guia'), 'ativo' => request()->is('guia')],
+        ['rotulo' => 'Preços em PDF', 'url' => \App\Support\Marca::urlApi('/docs/precos.pdf'), 'ativo' => false],
+        ['rotulo' => 'OpenAPI', 'url' => \App\Support\Marca::urlApi('/openapi.json'), 'ativo' => false],
+    ] : [];
+@endphp
 <style>
     .lp-header {
         position: sticky;
@@ -224,12 +235,17 @@
         .lp-header-mobile-tile { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
     }
 </style>
-<header class="lp-header">
+<header class="lp-header" @if($headerApi) data-public-header="api" @endif>
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <nav class="flex justify-between items-center py-3.5">
-            <x-brand-lockup href="/inicio" size="md" tone="inverse" />
+            <x-brand-lockup :href="$headerApi ? \App\Support\Marca::urlApi('/docs') : '/inicio'" size="md" tone="inverse" :tagline="$headerApi ? 'API' : null" />
 
             <ul class="hidden lg:flex items-center gap-6">
+                @if($headerApi)
+                    @foreach($headerLinksApi as $linkHeaderApi)
+                        <li class="flex items-center"><a href="{{ $linkHeaderApi['url'] }}" class="lp-header-link {{ $linkHeaderApi['ativo'] ? 'lp-header-link--active' : '' }}" @if($linkHeaderApi['ativo']) aria-current="page" @endif>{{ $linkHeaderApi['rotulo'] }}</a></li>
+                    @endforeach
+                @else
                 <li>
                     <details class="lp-header-menu" id="solutions-menu">
                         <summary class="lp-header-link {{ request()->is('solucoes*') ? 'lp-header-link--active' : '' }}">Soluções<svg class="lp-header-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg></summary>
@@ -254,11 +270,12 @@
                 </li>
                 <li class="flex items-center"><a href="/precos" class="lp-header-link {{ request()->is('precos') ? 'lp-header-link--active' : '' }}">Preços</a></li>
                 <li class="flex items-center"><a href="/conteudos" class="lp-header-link {{ request()->is('conteudos*') ? 'lp-header-link--active' : '' }}">Conteúdos</a></li>
+                @endif
                 <li class="flex items-center"><x-theme-toggle class="theme-toggle--inverse" /></li>
                 <li class="flex items-center" aria-hidden="true"><span class="select-none" style="color: rgba(255, 255, 255, 0.2);">|</span></li>
-                <li class="flex items-center"><a href="/login" class="lp-header-link {{ request()->is('login') ? 'lp-header-link--active' : '' }}">Entrar</a></li>
+                <li class="flex items-center"><a href="{{ $headerLogin }}" class="lp-header-link {{ request()->is('login') ? 'lp-header-link--active' : '' }}">Entrar</a></li>
                 <li class="flex items-center">
-                    <a href="/cadastro" class="btn-cta btn-cta--nav">
+                    <a href="{{ $headerCadastro }}" class="btn-cta btn-cta--nav">
                         Criar conta grátis
                     </a>
                 </li>
@@ -266,7 +283,7 @@
             </ul>
 
             <div class="lp-header-mobile-controls">
-                <a href="/login" class="lp-header-btn">Entrar</a>
+                <a href="{{ $headerLogin }}" class="lp-header-btn">Entrar</a>
                 <button type="button" id="mobile-menu-btn" class="lp-header-burger" aria-label="Abrir menu" aria-controls="mobile-menu" aria-expanded="false">
                     <svg class="lp-header-hamburger" width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
@@ -280,7 +297,15 @@
 
         <div id="mobile-menu" class="hidden lg:hidden flex-col" role="navigation" aria-label="Navegação principal mobile">
             <div class="lp-header-mobile-scroll">
-                <p class="lp-header-mobile-title">Soluções</p>
+                <p class="lp-header-mobile-title">{{ $headerApi ? 'Integre com a OficialData' : 'Soluções' }}</p>
+                @if($headerApi)
+                    <div class="lp-header-mobile-grid">
+                        @foreach($headerLinksApi as $linkHeaderApi)
+                            <a href="{{ $linkHeaderApi['url'] }}" class="lp-header-mobile-tile" @if($linkHeaderApi['ativo']) aria-current="page" @endif><x-icone-api class="lp-header-solution-icon" /><span>{{ $linkHeaderApi['rotulo'] }}</span></a>
+                        @endforeach
+                    </div>
+                    <a href="{{ \App\Support\Marca::url() }}" class="lp-header-mobile-link">Conhecer a plataforma</a>
+                @else
                 <div class="lp-header-mobile-grid">
                     @foreach(\App\Support\Landing\FerramentasPublicas::all() as $slugHeader => $ferramentaHeader)
                         <a href="{{ route('solucoes.ferramenta', ['ferramenta' => $slugHeader]) }}" class="lp-header-mobile-tile" @if(request()->is('solucoes/'.$slugHeader)) aria-current="page" @endif><svg class="lp-header-solution-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $ferramentaHeader['icone'] !!}</svg><span>{{ $ferramentaHeader['nome'] }}</span></a>
@@ -300,10 +325,11 @@
                     <a href="/conteudos" class="lp-header-mobile-link" @if(request()->is('conteudos*')) aria-current="page" @endif>Conteúdos</a>
                     <a href="/apis" class="lp-header-mobile-link" @if(request()->is('apis')) aria-current="page" @endif>APIs</a>
                 </div>
+                @endif
                 <div class="lp-header-mobile-theme"><span>Tema</span><x-theme-toggle /></div>
             </div>
             <div class="lp-header-mobile-actions">
-                <a href="/cadastro" class="btn-cta btn-cta--block">
+                <a href="{{ $headerCadastro }}" class="btn-cta btn-cta--block">
                     Criar conta grátis
                 </a>
             </div>

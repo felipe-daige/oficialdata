@@ -26,6 +26,11 @@ class PortalApiAutenticado
             $ator = null;
         }
         if ($ator === null) {
+            // A entrada pública apresenta o contrato; só o acesso explícito ao painel pede login.
+            if ($request->routeIs('portal.api.inicio')) {
+                return redirect(Marca::urlApi('/docs'))->header('Cache-Control', 'private, no-store');
+            }
+
             return redirect(PortalApi::url('/entrar').'?destino='.rawurlencode(PortalApi::destino($request->getRequestUri())));
         }
         abort_if($ator->bloqueado_em !== null || $ator->anonimizado_em !== null || $ator->accountOwner()->bloqueado_em !== null, 403, 'Esta conta está indisponível. Fale com o suporte.');

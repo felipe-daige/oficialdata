@@ -1,11 +1,30 @@
 ---
 status: concluido
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: Felipe / Codex
 tags: [api, area-logada, navegacao, especificacao]
 ---
 
 # Espaço da API — especificação aprovada e implementação
+
+## Entrada pública do subdomínio — 18/10/2026
+
+- [x] Raiz sem sessão redireciona para `/docs` com `private, no-store`; raiz autenticada
+  conserva o painel. Links diretos privados continuam pela passagem de login e preservam destino.
+- [x] `/docs`, `/guia` e `/docs/{slug}` usam `landing_page/partials/header.blade.php` com
+  `headerApi=true`: mesma marca, faixa navy, CTA, tema e menu móvel da landing. Links específicos
+  de Documentação, Guia, Preços em PDF e OpenAPI; `Entrar` usa `/entrar` e cadastro usa a plataforma.
+  O `layout.js` compartilhado conserva Escape, foco e bloqueio de rolagem/fundo no menu móvel.
+
+Log 18/10/2026 — Primeira visita apresenta documentação pública; login reservado ao painel.
+25 testes/239 asserções do portal e Pint aprovados.
+Chromium público em 1440/1024/768/390/320 px × claro/escuro: cabeçalho e menu, login/cadastro,
+contraste ≥4,5:1, foco/hover e alternância/persistência do tema conferidos; sem erros JS.
+Revisão final da marca compacta em 320/390 px × dois temas; regressão do menu da landing
+em oito larguras × dois temas aprovada. Capturas/medidas em `/tmp/api-header-landing-visual/`
+e `assets-privados/criativos/landing-home-2026-10/menu-mobile-qa/`.
+Limites: Chromium headless; overflow anterior de 28 px no corpo da documentação em 320 px
+preservado (já registrado na revisão da casca de 16/10); cabeçalho cabe na viewport.
 
 ## Login e transição minimalista — 17/10/2026
 
@@ -110,7 +129,7 @@ gestão por escolher API. Visibilidade de resumos segue as permissões de leitur
 | Menu/tela | Destino e comportamento |
 |---|---|
 | Escolha inicial | `GET /app/espacos`; salvar escolha por `POST /app/espacos` (plataforma) ou `POST /espacos` (portal). |
-| Visão geral | `GET https://api.oficialdata.com.br/`. `/app/apis` permanece como catálogo de compatibilidade da plataforma. |
+| Visão geral | `GET https://api.oficialdata.com.br/`: painel com sessão; visitante segue para `/docs`. `/app/apis` permanece como catálogo de compatibilidade da plataforma. |
 | APIs e preços | `GET /catalogo` no subdomínio, reutiliza controller, filtros e specs atuais. |
 | Tokens | `GET/POST /tokens`, `DELETE /tokens/{id}`, `POST /tokens/{id}/revelar`; reutiliza serviço/controller e confirmação de senha. URLs antigas preservadas na plataforma. |
 | Chamadas | `GET /chamadas`, pedidos da API com paginação, filtros e valores líquidos após estorno. |
