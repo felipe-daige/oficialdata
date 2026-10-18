@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas;
 
+use App\Jobs\VerificarCertidaoPedidoJob;
 use App\Models\CartorioDocumentoPedido;
 use App\Models\CertidaoPedido;
 use App\Models\ConsultaResultado;
@@ -11,6 +12,7 @@ use App\Services\Consultas\Cartorio\ExpedienteCartorio;
 use App\Services\Consultas\Cartorio\RegistroPedidosCartorio;
 use App\Services\Consultas\Contracts\FonteAvisaProximaConferencia;
 use App\Services\Consultas\Contracts\FonteCodigoNoPdf;
+use App\Services\Consultas\Contracts\FonteConferenciaEmSegundos;
 use App\Services\Consultas\Contracts\FonteContextoPedido;
 use App\Services\Consultas\Contracts\FonteDuasEtapas;
 use App\Services\Consultas\Contracts\FonteEntregaEmail;
@@ -21,15 +23,16 @@ use App\Services\Consultas\Contracts\FonteExigeCodigoNoPdf;
 use App\Services\Consultas\Saude\EntregaPendencia;
 use App\Support\Documento;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Máquina de estados dos pedidos de certidão de 2 etapas (docs/verticais/advocacia/certidoes.md
  * fase 4). `criar()` nasce da etapa 1 bem-sucedida (chamada pelo ProcessarConsultaJob); `verificar()`
- * é o passo do follow-up disparado UNICAMENTE pelo sweep `certidoes:verificar-pedidos` (everyMinute):
+ * é o passo do follow-up disparado pelo sweep e, na conferência contínua, por delay de 30 s:
  * reivindica o pedido (claim atômico), polla a etapa 2, e ao emitir arquiva o PDF, grava em
- * `certidoes` e atualiza o card do lote. Sem self-redispatch — todo agendamento é via
- * `proxima_verificacao_em`, que o sweep observa (o unique-lock de fila descartava re-dispatch).
+ * `certidoes` e atualiza o card do lote. A agenda persiste em `proxima_verificacao_em`;
+ * o sweep recupera delays perdidos e o claim atômico impede duas execuções do mesmo vencimento.
  */
 class CertidaoPedidoService
 {
@@ -82,7 +85,9 @@ class CertidaoPedidoService
         }
 
         $documento = Documento::normalizar($documento) ?? '';
-        $prox = $this->agendar($fonte, $fonte->prazoInicialMinutos());
+        $conferente = app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($fonte);
+        $agenda = $conferente instanceof FonteConferenciaEmSegundos ? $conferente : $fonte;
+        $prox = $this->agendar($agenda, $agenda->prazoInicialMinutos());
 
         // Contexto do ALVO congelado aqui porque a etapa 2 de algumas fontes não o devolve:
         // `matric/download` responde só `informacoes_conta` + `site_receipt`, e sem isto o card
@@ -146,9 +151,11 @@ class CertidaoPedidoService
             );
         }
 
-        // Não despacha o job aqui: o sweep `certidoes:verificar-pedidos` (everyMinute) é o ÚNICO
-        // dispatcher e pega o pedido quando `proxima_verificacao_em` vence. Um único caminho de
-        // agendamento evita o descarte silencioso que o self-redispatch sob unique-lock causava.
+        if ($agenda instanceof FonteConferenciaEmSegundos) {
+            VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($prox);
+        }
+
+        // O sweep recupera delays perdidos; o claim atômico impede conferências duplicadas.
         return $pedido;
     }
 
@@ -318,9 +325,8 @@ class CertidaoPedidoService
     }
 
     /**
-     * Passo do follow-up: confere a etapa 2 e transiciona o pedido. Único dispatcher é o sweep
-     * `certidoes:verificar-pedidos` (everyMinute) — não há self-redispatch, então o unique-lock de
-     * fila não descarta re-agendamentos. A não-duplicação vem do CLAIM ATÔMICO abaixo, não do lock.
+     * Confere a etapa 2 e transiciona o pedido. Sweep e delay contínuo compartilham o CLAIM
+     * ATÔMICO abaixo. O job não usa unique-lock que descartaria seu próximo agendamento.
      */
     public function verificar(CertidaoPedido $pedido): void
     {
@@ -593,7 +599,40 @@ class CertidaoPedidoService
 
         $bloco = $this->carimbarCodigoDoPdf($fonte, $bloco, $arquivoPath, $codigo);
 
+        if ($codigo !== null) {
+            $this->registrarMedicaoConferencia($pedido, $fonte, true);
+        }
+
         $this->concluir($pedido, $bloco, $arquivoPath);
+    }
+
+    /** Medição observada pelo nosso robô; não afirma a hora em que o cartório emitiu. */
+    private function registrarMedicaoConferencia(CertidaoPedido $pedido, FonteDuasEtapas $fonte, bool $pdfValido): void
+    {
+        if (! $fonte instanceof FonteConferenciaEmSegundos) {
+            return;
+        }
+
+        DB::transaction(function () use ($pedido, $fonte, $pdfValido) {
+            $atual = CertidaoPedido::whereKey($pedido->id)->lockForUpdate()->firstOrFail();
+            $c = (array) $atual->correlacao;
+            $medicao = (array) ($c['medicao_entrega'] ?? []);
+            $agora = now();
+            if ($pdfValido && ! isset($medicao['pdf_validado_em'])) {
+                $medicao['pdf_validado_em'] = $agora->toIso8601String();
+                $medicao['segundos_desde_inicio_pedido'] = round(max(0, ($atual->solicitado_em ?? $atual->created_at)->diffInSeconds($agora)), 3);
+                $confirmado = $c['certidao_protocolo_confirmado_em'] ?? null;
+                $medicao['segundos_desde_protocolo_confirmado'] = $confirmado === null ? null
+                    : round(max(0, \Carbon\CarbonImmutable::parse($confirmado)->diffInSeconds($agora)), 3);
+                $medicao['intervalo_conferencia_segundos'] = $fonte->intervaloVerificacaoSegundos();
+                Log::info('Certidão ONR: tempo observado até PDF válido', ['pedido_id' => $atual->id,
+                    'consulta_lote_id' => $atual->consulta_lote_id, 'medicao' => $medicao]);
+            } elseif (! $pdfValido) {
+                $medicao['ultima_conferencia_sem_pdf_em'] = $agora->toIso8601String();
+            }
+            $atual->update(['correlacao' => array_replace($c, ['medicao_entrega' => $medicao])]);
+        });
+        $pedido->refresh();
     }
 
     /**
@@ -1040,13 +1079,16 @@ class CertidaoPedidoService
     }
 
     /**
-     * Tribunal ainda não emitiu: reagenda a próxima conferência no backoff escalonado (o sweep
-     * dispara quando `proxima_verificacao_em` vence — não há self-redispatch aqui, senão o
-     * unique-lock do job em execução descartaria silenciosamente o novo dispatch).
+     * Origem ainda não emitiu: preserva a agenda da fonte; a contínua usa delay em segundos
+     * e limite por data, as demais mantêm backoff e teto de tentativas.
      */
     private function reagendarOuFalhar(CertidaoPedido $pedido, FonteDuasEtapas $fonte, ?string $erro): void
     {
-        if ($pedido->tentativas >= $fonte->maxVerificacoes()) {
+        $this->registrarMedicaoConferencia($pedido, $fonte, false);
+        $limiteAtingido = $fonte instanceof FonteConferenciaEmSegundos
+            ? now()->greaterThanOrEqualTo($fonte->limiteConferenciaEm($pedido->solicitado_em ?? $pedido->created_at))
+            : $pedido->tentativas >= $fonte->maxVerificacoes();
+        if ($limiteAtingido) {
             $this->falhar($pedido, $erro ?? 'Tribunal não emitiu a certidão dentro da janela de verificação.');
 
             return;
@@ -1054,6 +1096,9 @@ class CertidaoPedidoService
 
         $prox = $this->agendar($fonte, $fonte->intervaloVerificacaoMinutos($pedido->tentativas));
         $pedido->update(['proxima_verificacao_em' => $prox, 'erro' => $erro]);
+        if ($fonte instanceof FonteConferenciaEmSegundos) {
+            VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($prox);
+        }
 
         if ($fonte instanceof FonteAvisaProximaConferencia) {
             $this->avisarProximaConferencia($pedido, $fonte, $prox);
@@ -1123,6 +1168,10 @@ class CertidaoPedidoService
 
     private function agendar(FonteDuasEtapas $fonte, int $minutos): \Carbon\CarbonInterface
     {
+        if ($fonte instanceof FonteConferenciaEmSegundos) {
+            return now()->addSeconds($fonte->intervaloVerificacaoSegundos());
+        }
+
         if (! $fonte instanceof FonteEntregaEmHorasUteis) {
             return now()->addMinutes($minutos);
         }
@@ -1163,7 +1212,7 @@ class CertidaoPedidoService
         // 16h00m05s — fora do horário, com o cartório fechado e a chamada paga do mesmo jeito
         // (R$ 0,20). Nesse caso a retentativa vai para a abertura seguinte; dentro do expediente
         // segue imediata, que é o ponto do retry técnico.
-        if ($fonte instanceof FonteEntregaEmHorasUteis) {
+        if ($fonte instanceof FonteEntregaEmHorasUteis && ! $fonte instanceof FonteConferenciaEmSegundos) {
             $expediente = ExpedienteCartorio::de($fonte->expediente());
 
             if (! $expediente->aberto($prox)) {
@@ -1172,6 +1221,9 @@ class CertidaoPedidoService
         }
 
         $pedido->update(['proxima_verificacao_em' => $prox]);
+        if ($fonte instanceof FonteConferenciaEmSegundos) {
+            VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($prox);
+        }
     }
 
     /**

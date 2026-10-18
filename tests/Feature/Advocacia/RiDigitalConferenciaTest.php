@@ -30,6 +30,7 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
+    \Illuminate\Support\Facades\Queue::fake();
     config([
         'rpa.token' => 'tok',
         'rpa.onr.base_url' => 'http://rpa-onr:3000',
@@ -697,7 +698,7 @@ it('com a conferência própria, a 1ª conferência da certidão sai em minutos'
     expect($vendida->prazoInicialMinutos())->toBe((int) config('consultas.registradores.certidao_prazo_inicial_minutos', 30));
 
     liberarDiretaRi('registradores_certidao_direta');
-    expect($vendida->prazoInicialMinutos())->toBe(2);
+    expect($vendida->prazoInicialMinutos())->toBe(1);
 });
 
 it('pedido da REVENDA é conferido pelo robô e entrega a certidão, não o recibo', function () use ($prova) {
@@ -847,18 +848,44 @@ it('conferência própria retém recibo sem validador e não o entrega como cert
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));
 });
 
-it('cadência própria preserva os intervalos longos após a janela inicial', function () {
+it('conferência própria usa 30 segundos e encerra por prazo em vez de esgotar 29 tentativas', function () {
     config([
         'consultas.registradores.certidao_prazo_inicial_minutos' => 30,
         'consultas.registradores.certidao_intervalo_longo_minutos' => 60,
         'consultas.registradores.certidao_max_verificacoes' => 24,
     ]);
     $fonte = app(RegistradoresCertidaoDiretaFonte::class);
-    expect($fonte->prazoInicialMinutos())->toBe(2)
-        ->and($fonte->intervaloVerificacaoMinutos(1))->toBe(5)
-        ->and($fonte->intervaloVerificacaoMinutos(5))->toBe(30)
-        ->and($fonte->intervaloVerificacaoMinutos(28))->toBe(60)
-        ->and($fonte->maxVerificacoes())->toBe(29);
+    expect($fonte->intervaloVerificacaoSegundos())->toBe(30)
+        ->and($fonte->limiteConferenciaEm(CarbonImmutable::parse('2026-08-12 10:30:00', 'America/Sao_Paulo'))
+            ->setTimezone('America/Sao_Paulo')->format('Y-m-d H:i'))->toBe('2026-08-17 10:32');
+});
+
+it('conferência sem e-mail segue a cada 30 segundos no domingo e não repete o ato pago', function () {
+    Notification::fake();
+    Storage::fake('local');
+    liberarDiretaRi('registradores_certidao_direta');
+    $this->travelTo(CarbonImmutable::parse('2026-10-18 11:00:00', 'America/Sao_Paulo'));
+    riNoFake([], []);
+    $pedido = pedidoRiDaRevenda();
+    $pedido->update(['tentativas' => 29]);
+    $service = app(CertidaoPedidoService::class);
+    $service->verificar($pedido);
+    expect($pedido->refresh()->estado)->toBe(CertidaoPedido::PROCESSANDO)
+        ->and($pedido->tentativas)->toBe(30)
+        ->and($pedido->proxima_verificacao_em->getTimestamp())->toBe(now()->addSeconds(30)->getTimestamp())
+        ->and($pedido->correlacao['medicao_entrega']['ultima_conferencia_sem_pdf_em'])->toBe(now()->toIso8601String());
+    \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\VerificarCertidaoPedidoJob::class,
+        fn ($job) => $job->pedidoId === $pedido->id && $job->delay->getTimestamp() === now()->addSeconds(30)->getTimestamp());
+    $service->verificar($pedido->fresh()); // claim impede dois workers de conferir o mesmo vencimento.
+    Http::assertSentCount(1);
+    $this->travel(29)->seconds();
+    $service->verificar($pedido->fresh());
+    Http::assertSentCount(1);
+    $this->travel(1)->seconds();
+    $service->verificar($pedido->fresh());
+    Http::assertSentCount(2);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples') || str_ends_with($r->url(), '/onr/certidao/pedido'));
+    Notification::assertNothingSent();
 });
 
 /**
@@ -926,17 +953,20 @@ it('com a conferência própria ligada, o painel do cliente mostra a cadência, 
     liberarDiretaRi('registradores_certidao_direta');
 
     // A vendida diria "a cada 2 minutos… até 24" em toda conferência: o motor confere pela direta.
-    foreach ([0 => 2, 1 => 5, 2 => 10, 3 => 15, 4 => 30, 5 => 30, 12 => 30, 13 => 60] as $feitas => $minutos) {
+    foreach ([0, 1, 2, 3, 4, 5, 12, 13, 29] as $feitas) {
         expect(riNotaProximaConferencia(riPainelCertidao($feitas), $feitas))
-            ->toContain("a cada {$minutos} minutos de expediente")
-            ->toContain('São até 29 conferências');
+            ->toContain('a cada 30 segundos', 'sem depender de e-mail')
+            ->not->toContain('São até 29 conferências');
     }
 
     $painel = riPainelCertidao(2);
-    expect(collect($painel['linha'])->pluck('label'))->toContain('Já conferimos 2× de até 29')
+    expect(collect($painel['linha'])->pluck('label'))->toContain('Já conferimos 2×')
         // 2 + 5 + 10 + 15 + 30 + 8×30 + 16×60 = 1262 min úteis (~21 h): da quarta 10h30 à segunda 10h32 —
         // não os 48 min úteis (quarta 11h18) que a janela da vendida dava.
         ->and(riDevolucaoDoPainel($painel))->toBe('2026-08-17 10:32');
+    expect(collect($painel['linha'])->firstWhere('label', 'Já conferimos 2×')['nota'])
+        ->not->toContain('última conferência')
+        ->toContain('Seguimos conferindo');
 });
 
 it('com a conferência própria desligada, o painel segue a cadência, o teto e a devolução da revenda', function () {
@@ -961,7 +991,7 @@ it('a direta ligada antecipa só a 1ª conferência da vendida: o degrau denso d
     $vendida = app(FonteRegistry::class)->get('registradores_certidao');
     $vendida->usarPrazoEntregaMinutos(null);
 
-    expect($vendida->prazoInicialMinutos())->toBe(2)
+    expect($vendida->prazoInicialMinutos())->toBe(1)
         ->and($vendida->intervaloVerificacaoMinutos(1))->toBe(30)
         ->and($vendida->intervaloVerificacaoMinutos(7))->toBe(30)
         ->and($vendida->intervaloVerificacaoMinutos(8))->toBe(60)

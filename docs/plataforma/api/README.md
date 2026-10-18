@@ -8,6 +8,17 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Inteiro teor: conferência em30 s e medição de entrega — 18/10/2026
+
+- [x] O robô confere diretamente no portal em intervalos de30 s corridos, sem depender de e-mail.
+  O GET continua lendo o estado local, sem outro ato/cobrança; prazo do cartório em horas úteis.
+- [x] GET final inclui `data[0].medicao_entrega`, com duração desde início e protocolo confirmado
+  até PDF validado, intervalo e última conferência sem PDF. Fila/leitura acrescentam atraso;
+  timestamp do protocolo legado ausente gera duração `null`, sem inventar medição.
+
+Log18/10/2026 — Contrato e [roteiro do teste](../../provedores/onr/pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026)
+atualizados para medir a primeira emissão real pelo Felipe; nenhuma emissão nesta mudança.
+
 ## Cada POST inicia uma nova consulta — 18/10/2026
 
 - [x] Ajuste solicitado pelo Felipe: token e dados bastam. Sem identificador opcional, cada POST

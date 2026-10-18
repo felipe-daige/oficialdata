@@ -11,7 +11,7 @@ use Illuminate\Console\Command;
 /**
  * Sweep dos pedidos de certidão de 2 etapas cuja verificação venceu (docs/verticais/advocacia/
  * consultas-certidoes.md fase 4). Rede de segurança do follow-up: o VerificarCertidaoPedidoJob
- * é agendado por delay na criação, mas se o worker reiniciar (job atrasado perdido) ou o delay
+ * contínuo é agendado por delay de 30 s, mas se o worker reiniciar (job atrasado perdido) ou o delay
  * passar, o scheduler garante que o pedido volte a ser conferido.
  */
 class VerificarCertidaoPedidos extends Command

@@ -962,3 +962,19 @@ POST único, acompanhamento e PDF; API README e memória ONR apontam para a seç
 Leitura do app confirmou rotas de orçamento/consulta, protocolo próprio ligado, admin, limite1
 e zero intenções próprias contabilizadas. GETs públicos de docs/guia responderam200; área da conta
 redireciona ao login. Nenhum token consultado/criado, nenhum POST, captcha ou emissão paga: R$0.
+
+## 2026-10-18 — inteiro teor próprio:30 s e medição até o PDF
+
+Felipe substituiu o backoff crescente por30 segundos corridos, inclusive fim de semana e sem
+e-mail. Delay na fila e sweep de recuperação com claim atômico; fonte usa limite por data
+(mínimo1262 min úteis ou3× prazo cotado), sem esgotar29 tentativas em14,5 min.
+Registrado protocolo confirmado uma vez, última conferência sem PDF e primeiro PDF validado;
+`medicao_entrega` no GET final expõe durações observadas. Não equivale à hora de emissão no ONR:
+fila, leitura e intervalo somam espera. Ausência de timestamp legado conserva duração `null`.
+136 testes/669 asserções no banco exclusivo, com HTTP/filas/notificações simulados; nenhum ato
+pago repetido. Pint13 arquivos e Chromium8 cenas (painel/docs,1440/390 px, claro/escuro com toggle).
+Na revisão visual, corrigidas mensagem indevida de última conferência e cores da etapa atual.
+Produção: sinal de restart gracioso dos workers, renovação do ciclo do scheduler e ticks reais
+de30 s observados; documento público por GET já informa intervalo/medição. Gates admin/piloto1
+preservados e zero intenções próprias na leitura. Nenhum token criado, emissão, captcha ou chamada
+paga nesta tarefa: R$0. O primeiro pedido real continua exclusivamente com o Felipe.

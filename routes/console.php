@@ -67,11 +67,11 @@ Schedule::command('consultas:expirar-travados')->everyFiveMinutes()->withoutOver
 // Fonte registrada sem linha em `integracao_statuses` é invisível ao breaker; salvar o arquivo já
 // publica a fonte, então quem semeia é o agendador (não há passo de deploy para isso).
 Schedule::command('integracoes:sincronizar')->everyFiveMinutes()->withoutOverlapping(10);
-// Fase 4 advocacia: ÚNICO dispatcher do follow-up das certidões de 2 etapas. everyMinute (não
-// hourly) porque o retry técnico agenda re-conferências em 15s/30s; a chamada externa só acontece
-// pros pedidos realmente vencidos (claim atômico), então o tick de 1 min é barato. withoutOverlapping
+// Sweep de recuperação do follow-up: tick de 30 s para a conferência própria do inteiro teor.
+// A chamada externa só acontece pros pedidos realmente vencidos (claim atômico); as outras
+// fontes preservam suas agendas em minutos/expediente. withoutOverlapping
 // evita dois sweeps concorrentes empilhando dispatches.
-Schedule::command('certidoes:verificar-pedidos')->everyMinute()->withoutOverlapping(10);
+Schedule::command('certidoes:verificar-pedidos')->everyThirtySeconds()->withoutOverlapping(10);
 Schedule::command('relatorios:reconciliar-cartorio')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:compensar-cobertura')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('relatorios:retencao --registrar --excluir-vencidos')->dailyAt('03:30')->timezone('America/Sao_Paulo')->withoutOverlapping(30);

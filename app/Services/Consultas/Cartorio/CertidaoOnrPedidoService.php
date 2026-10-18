@@ -181,7 +181,8 @@ class CertidaoOnrPedidoService
             throw new \LogicException('Intenção de certidão pertence a outro pedido.');
         }
         if ($pedido->estado === self::PREPARANDO) {
-            $pedido->update(['estado' => CertidaoPedido::SOLICITADA, 'proxima_verificacao_em' => now()->addMinute()]);
+            $pedido->update(['estado' => CertidaoPedido::SOLICITADA, 'proxima_verificacao_em' => now()->addSeconds(30)]);
+            \App\Jobs\VerificarCertidaoPedidoJob::dispatch($pedido->id)->delay($pedido->proxima_verificacao_em);
         }
 
         return $pedido;
@@ -203,7 +204,8 @@ class CertidaoOnrPedidoService
             if ($atual && $atual !== $protocolo) {
                 throw new \LogicException('Protocolo gravado não pode ser substituído.');
             }
-            $p->update(['correlacao' => array_replace($p->correlacao, ['numero_pedido' => $protocolo, 'certidao_fase' => 'confirmado'])]);
+            $p->update(['correlacao' => array_replace($p->correlacao, ['numero_pedido' => $protocolo, 'certidao_fase' => 'confirmado',
+                'certidao_protocolo_confirmado_em' => $p->correlacao['certidao_protocolo_confirmado_em'] ?? now()->toIso8601String()])]);
         });
         $pedido->refresh(); // protocolo salvo ANTES do ledger ou do registro comercial
         try {

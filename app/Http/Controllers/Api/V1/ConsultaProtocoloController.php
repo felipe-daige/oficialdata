@@ -223,6 +223,15 @@ class ConsultaProtocoloController extends Controller
             return $this->responderIndisponivel($request, $payload);
         }
 
+        if ($chaveFonte === 'registradores_certidao') {
+            $pedido = \App\Models\CertidaoPedido::where('consulta_lote_id', $resultado->consulta_lote_id)
+                ->where('tipo', 'registradores_certidao')->first(['correlacao']);
+            $medicao = $pedido?->correlacao['medicao_entrega'] ?? null;
+            if (is_array($medicao) && isset($medicao['pdf_validado_em'])) {
+                $payload['medicao_entrega'] = $medicao;
+            }
+        }
+
         return RespostaApi::json(200, RespostaApi::envelope(
             code: 200,
             codeMessage: 'OK',

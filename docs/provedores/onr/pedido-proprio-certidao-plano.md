@@ -84,8 +84,15 @@ Para a emissão **pelo Felipe**, usar seu token administrativo em `https://api.o
    informado em `data[0].intervalo_consulta_segundos` (recomendação atual10 s). Estados
    `processando`/`em_emissao` continuam em202; não repetir POST para acompanhar.
    O prazo cotado é 4 horas **úteis**, não uma garantia de entrega 24/7.
+   A conferência própria no portal ocorre a cada30 segundos corridos, inclusive fim de semana,
+   sem e-mail; o GET apenas lê nosso estado. Fila e tempo do portal podem somar espera.
 4. `GET /v1/consultas/{protocolo}/documento` com o mesmo Bearer entrega o PDF arquivado quando
    disponível; antes disso responde202. Validar assinatura/código e o mesmo protocolo nessa emissão.
+5. No GET final, guardar `data[0].medicao_entrega`: `pdf_validado_em`,
+   `segundos_desde_inicio_pedido`, `segundos_desde_protocolo_confirmado`,
+   `ultima_conferencia_sem_pdf_em` (quando houver) e `intervalo_conferencia_segundos = 30`.
+   A medição é de recepção/validação pelo robô; não é a hora exata de emissão. Protocolo legado
+   sem timestamp confirmado conserva a duração desde protocolo como `null`.
 
 ```json
 {

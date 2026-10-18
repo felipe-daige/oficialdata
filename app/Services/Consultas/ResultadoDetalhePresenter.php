@@ -5727,9 +5727,8 @@ class ResultadoDetalhePresenter
         $fonte->usarPrazoEntregaMinutos($this->prazoCongelado($pedido));
 
         // 🔴 Cadência, teto e devolução são de QUEM CONFERE — a mesma escolha do motor
-        // (`CertidaoPedidoService::verificar()`). Com a conferência própria do inteiro teor ligada, a
-        // vendida dizia "a cada 2 minutos… até 24 conferências" e devolução ~48 min úteis depois do
-        // protocolo; o robô confere em 2·5·10·15·30… min úteis, até 29 vezes (~21 h úteis).
+        // (`CertidaoPedidoService::verificar()`). A própria confere em 30 s corridos e encerra por
+        // data; a revenda preserva os intervalos em minutos úteis e o teto de tentativas.
         $conferente = app(CaminhoDiretoResolver::class)->conferenteDaEtapa2($fonte);
         if ($conferente instanceof \App\Services\Consultas\Contracts\FonteEntregaEmHorasUteis) {
             $conferente->usarPrazoEntregaMinutos($this->prazoCongelado($pedido));
@@ -5741,11 +5740,16 @@ class ResultadoDetalhePresenter
 
         // Fim da janela de conferências: passado ele o motor desiste e DEVOLVE o valor ao cliente.
         // É a informação que transforma "e se não chegar?" em uma data.
-        $totalConferencias = $conferente->prazoInicialMinutos();
-        for ($t = 1; $t < $conferente->maxVerificacoes(); $t++) {
-            $totalConferencias += $conferente->intervaloVerificacaoMinutos($t);
+        $continua = $conferente instanceof \App\Services\Consultas\Contracts\FonteConferenciaEmSegundos;
+        if ($continua) {
+            $limite = $conferente->limiteConferenciaEm($protocolado);
+        } else {
+            $totalConferencias = $conferente->prazoInicialMinutos();
+            for ($t = 1; $t < $conferente->maxVerificacoes(); $t++) {
+                $totalConferencias += $conferente->intervaloVerificacaoMinutos($t);
+            }
+            $limite = $expediente->somarMinutosUteis($protocolado, $totalConferencias);
         }
-        $limite = $expediente->somarMinutosUteis($protocolado, $totalConferencias);
 
         $proximaConferencia = $this->instante($pedido?->proxima_verificacao_em);
         $feitas = (int) ($pedido?->tentativas ?? 0);
@@ -5839,7 +5843,7 @@ class ResultadoDetalhePresenter
                 // Conferências JÁ FEITAS que voltaram sem documento. É a prova de que alguém está
                 // olhando: sem elas a trilha só promete futuro, e uma espera longa sem sinal de
                 // trabalho é o que faz o cliente pedir de novo — outro emolumento não estornável.
-                $this->etapaConferenciasFeitas($pedido, $conferente->maxVerificacoes(), $fuso, $agora),
+                $this->etapaConferenciasFeitas($pedido, $continua ? null : $conferente->maxVerificacoes(), $fuso, $agora),
                 $abertura ? $this->etapaPedido(
                     'Cartório abre', $abertura, $fuso, $agora,
                     'O prazo só corre com ele aberto — '.$expediente->rotulo().'.',
@@ -5853,7 +5857,10 @@ class ResultadoDetalhePresenter
                     // publicado vence, e a tela prometia "de 30 em 30" para um cliente que já estava
                     // esperando de hora em hora — justamente o que está em atraso e olhando o painel
                     // para decidir se repede a certidão.
-                    'Perguntamos ao cartório sozinhos, a cada '
+                    $continua
+                        ? 'Conferimos no portal a cada '.$conferente->intervaloVerificacaoSegundos()
+                            .' segundos, inclusive fora do expediente, sem depender de e-mail. A fila pode acrescentar espera.'
+                        : 'Perguntamos ao cartório sozinhos, a cada '
                         .$conferente->intervaloVerificacaoMinutos($feitas).' minutos de expediente. São até '
                         .$conferente->maxVerificacoes().' conferências no total.',
                 ) : null,
@@ -6171,7 +6178,7 @@ class ResultadoDetalhePresenter
      * conferência exigiria coluna nova — vale a pena quando alguém precisar auditar hora a hora;
      * para o cliente, "3 conferências, a última às 11h30" já responde "vocês estão olhando?".
      */
-    private function etapaConferenciasFeitas(?\App\Models\CertidaoPedido $pedido, int $teto, string $fuso, \Carbon\CarbonImmutable $agora): ?array
+    private function etapaConferenciasFeitas(?\App\Models\CertidaoPedido $pedido, ?int $teto, string $fuso, \Carbon\CarbonImmutable $agora): ?array
     {
         $feitas = (int) ($pedido?->tentativas ?? 0);
 
@@ -6199,13 +6206,21 @@ class ResultadoDetalhePresenter
 
         // "Restam N" é a outra metade da resposta: sem ela o cliente vê o trabalho acontecendo mas
         // não sabe se tem fim — e é o fim (a devolução automática) que tira a ansiedade.
-        $restam = max(0, $teto - $feitas);
-        $motivo .= $restam > 0
-            ? ' Restam até '.$restam.' conferências antes da devolução automática.'
-            : ' Foi a última conferência da janela.';
+        if ($teto === null) {
+            $motivo .= ' Seguimos conferindo até o fim da janela de acompanhamento.';
+        } else {
+        if ($teto === null) {
+            $motivo .= ' Seguimos conferindo até o fim da janela de acompanhamento.';
+        } else {
+            $restam = max(0, $teto - $feitas);
+            $motivo .= $restam > 0
+                ? ' Restam até '.$restam.' conferências antes da devolução automática.'
+                : ' Foi a última conferência da janela.';
+        }
+        }
 
         return array_merge($this->etapaPedido(
-            'Já conferimos '.$feitas.'× de até '.$teto,
+            'Já conferimos '.$feitas.'×'.($teto === null ? '' : ' de até '.$teto),
             $ultima, $fuso, $agora, $motivo,
         ), [
             // `feito` fixo: isto JÁ aconteceu, por definição. Derivar de `isPast()` faria a

@@ -10,7 +10,9 @@ namespace App\Services\Consultas\Contracts;
  * 1. **Agendamento.** `CertidaoPedidoService` passa a somar minutos de EXPEDIENTE — nenhuma
  *    conferência é agendada de madrugada, fim de semana ou feriado. Cada conferência é uma chamada
  *    paga (R$ 0,20 no `certid/download`) e consome uma das `maxVerificacoes()`: gastar as duas
- *    coisas com o cartório fechado é gastar por nada.
+ *    coisas com o cartório fechado é gastar por nada. Exceção explícita:
+ *    {@see FonteConferenciaEmSegundos} agenda a leitura em segundos corridos, mantendo
+ *    a promessa de emissão e o limite de acompanhamento em horas úteis.
  * 2. **Promessa na tela.** `prazoEntregaMinutos()` é o prazo publicado pela origem, em minutos
  *    úteis, e vira a previsão de entrega que o cliente vê. Sem ela o card só sabe dizer "em até 4
  *    horas úteis" — texto que, pedido às 18h de sexta, o cliente lê como "hoje à noite".

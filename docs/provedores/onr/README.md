@@ -6,6 +6,20 @@ tags: [provedor, origem, onr]
 ---
 
 
+## Inteiro teor: conferência a cada 30 segundos — 18/10/2026
+
+- [x] Decisão vigente do Felipe: conferência própria em30 s corridos, inclusive fim de semana,
+  sem depender de e-mail, com agenda durável/delay e sweep de recuperação a cada30 s.
+- [x] Prazo de emissão continua em horas úteis. Limite por data preserva pelo menos1262 min
+  úteis de acompanhamento, ou3× o prazo cotado; não esgota os antigos29 checks em14,5 min.
+- [x] Claim atômico impede leitura duplicada por jobs concorrentes; conferência não repete o ato.
+- [x] GET final da API publica `medicao_entrega`: tempo observado desde início/protocolo até
+  PDF válido, última conferência sem PDF e intervalo30 s. Fila e duração das leituras somam atraso;
+  isto não comprova o instante de emissão do cartório.
+
+Log18/10/2026 — Ritmo crescente substituído por30 s a pedido do Felipe; medição preparada para
+seu teste único. Nenhuma emissão paga realizada. [Roteiro](pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026).
+
 ## API de inteiro teor sem chave manual — 18/10/2026
 
 - [x] Header `Idempotency-Key` opcional. Sem header, cada POST inicia nova consulta, mesmo com

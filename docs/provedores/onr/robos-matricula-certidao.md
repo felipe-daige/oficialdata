@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-18
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 ---
@@ -370,7 +370,17 @@ O tempo que importa ao cliente tem **três partes**, e só a do meio não é nos
 | Nossa percepção | anexo disponível → conferência que o achou | data do anexo × `concluido_em` |
 | Entrega | arquivamento + avisos | `concluido_em` × envio do e-mail/WhatsApp |
 
-### 5.3 Cadência de conferência (custo zero → curta no começo)
+### 5.3 Cadência de conferência — inteiro teor a cada30 s desde18/10/2026
+
+**Vigente, por decisão do Felipe:** a conferência própria do inteiro teor usa30 segundos
+corridos, inclusive fora do expediente e sem depender de e-mail. `FonteConferenciaEmSegundos`
+separa esse ritmo da emissão em horas úteis. Delay durável e sweep de30 s compartilham claim
+atômico; fila/duração da leitura podem acrescentar espera. Outros serviços preservam suas agendas.
+Limite por data, pelo menos1262 min úteis ou3× prazo cotado, substitui o teto de29 tentativas.
+`correlacao.medicao_entrega` e o GET final registram tempo observado até PDF válido e a última
+leitura sem PDF; não afirmar instante exato de emissão. O teste real continua único pelo Felipe.
+
+**Histórico do desenho anterior, substituído para o inteiro teor:**
 
 Cada conferência hoje custa R$ 0,20 e por isso a certidão confere de 30 em 30 min úteis. No robô ela
 custa só tempo de fila, então a cadência proposta para calibrar na F1 é:

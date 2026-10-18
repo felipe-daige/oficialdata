@@ -120,6 +120,7 @@ it('API e sistema usam o mesmo motor para emitir e entregar PDF sem InfoSimples'
         'somente' => $job->somenteFontes, 'resultados' => ConsultaResultado::where('consulta_lote_id', $lote->id)->get()->toArray(),
         'http' => Http::recorded()->map(fn ($par) => $par[0]->url())->all()]));
     $pedido = CertidaoPedido::sole();
+    $confirmadoEm = $pedido->correlacao['certidao_protocolo_confirmado_em'];
     expect($pedido->correlacao['numero_pedido'])->toBe($protocolo)
         ->and($pedido->estado)->toBe(CertidaoPedido::SOLICITADA)
         ->and(ProvedorCusto::where('provedor', 'ridigital')->count())->toBe(1);
@@ -128,14 +129,20 @@ it('API e sistema usam o mesmo motor para emitir e entregar PDF sem InfoSimples'
         Auth::forgetGuards();
         $this->withHeaders($this->headers)->getJson('/v1/consultas/'.$lote->id.'/documento')->assertStatus(202);
     }
+    $this->travel(90)->seconds();
     $pedido->update(['proxima_verificacao_em' => now()->subMinute()]);
     app(CertidaoPedidoService::class)->verificar($pedido->refresh());
     expect($pedido->refresh()->estado)->toBe(CertidaoPedido::BAIXADA)
         ->and(Storage::disk('local')->get($pedido->arquivo_path))->toBe($pdf)
+        ->and($pedido->correlacao['certidao_protocolo_confirmado_em'])->toBe($confirmadoEm)
+        ->and($pedido->correlacao['medicao_entrega']['segundos_desde_protocolo_confirmado'])->toBeGreaterThanOrEqual(90)
+        ->and($pedido->correlacao['medicao_entrega']['intervalo_conferencia_segundos'])->toBe(30)
         ->and(ConsultaResultado::where('consulta_lote_id', $lote->id)->sole()->resultado_dados['registradores_certidao']['status_consulta'])->toBe('SUCESSO');
     if ($viaApi) {
         Auth::forgetGuards();
-        $this->withHeaders($this->headers)->getJson('/v1/consultas/'.$lote->id)->assertOk();
+        $this->withHeaders($this->headers)->getJson('/v1/consultas/'.$lote->id)->assertOk()
+            ->assertJsonPath('data.0.medicao_entrega.intervalo_conferencia_segundos', 30)
+            ->assertJsonPath('data.0.medicao_entrega.pdf_validado_em', $pedido->correlacao['medicao_entrega']['pdf_validado_em']);
         Auth::forgetGuards();
         $download = $this->withHeaders($this->headers)->get('/v1/consultas/'.$lote->id.'/documento');
         $download->assertOk()->assertHeader('content-type', 'application/pdf');

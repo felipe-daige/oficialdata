@@ -5,9 +5,11 @@ namespace App\Services\Consultas\Fontes\Advocacia;
 use App\Services\Consultas\Cartorio\CertidaoOnrPedidoService;
 use App\Services\Consultas\Cartorio\ReconciliacaoCertidaoOnr;
 use App\Services\Consultas\Contracts\FonteCertidaoDireta;
+use App\Services\Consultas\Contracts\FonteConferenciaEmSegundos;
 use App\Services\Consultas\Contracts\FonteReconciliavelPorLista;
 use App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider;
 use App\Services\Provedores\RegistroCustoProvedor;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 
@@ -26,10 +28,21 @@ use Illuminate\Support\Facades\Storage;
  * `FonteExigeCodigoNoPdf` do motor. Nada testa `instanceof RegistradoresCertidaoFonte` (conferido
  * em 2026-10-08).
  */
-class RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implements FonteCertidaoDireta, FonteReconciliavelPorLista
+class RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implements FonteCertidaoDireta, FonteConferenciaEmSegundos, FonteReconciliavelPorLista
 {
-    /** Conferir é grátis no robô: denso no começo — no #85 o cartório emitiu 1,5 min depois do protocolo. */
-    private const CADENCIA = [2, 5, 10, 15, 30];
+    /** Pedido e conferência têm ritmos distintos: só a emissão segue horas úteis. */
+    public function intervaloVerificacaoSegundos(): int
+    {
+        return 30;
+    }
+
+    public function limiteConferenciaEm(CarbonInterface $protocolado): CarbonInterface
+    {
+        // A janela anterior era ~21 h úteis. Preservar essa folga, ou três vezes o prazo cotado,
+        // sem esgotá-la em 29 leituras de 30 s nem contar sábado/domingo como atraso do cartório.
+        return \App\Services\Consultas\Cartorio\ExpedienteCartorio::de($this->expediente())
+            ->somarMinutosUteis($protocolado, max(1262, 3 * $this->prazoEntregaMinutos()));
+    }
 
     public function chave(): string
     {
@@ -154,26 +167,12 @@ class RegistradoresCertidaoDiretaFonte extends RegistradoresCertidaoFonte implem
 
     public function prazoInicialMinutos(): int
     {
-        return self::CADENCIA[0];
+        return 1; // Compatibilidade com consumidores em minutos; a agenda usa segundos.
     }
 
     public function intervaloVerificacaoMinutos(int $tentativa): int
     {
-        if (isset(self::CADENCIA[$tentativa])) {
-            return self::CADENCIA[$tentativa];
-        }
-
-        $denso = max(1, (int) config('consultas.registradores.certidao_prazo_inicial_minutos', 30));
-
-        return $tentativa - count(self::CADENCIA) < $this->prazoEntregaMinutos() / $denso
-            ? $denso
-            : (int) config('consultas.registradores.certidao_intervalo_longo_minutos', 60);
-    }
-
-    /** A janela continua a da revenda; as conferências densas do começo são a mais. */
-    public function maxVerificacoes(): int
-    {
-        return parent::maxVerificacoes() + count(self::CADENCIA);
+        return 1; // A conferência contínua encerra pela data limite, não por este contador.
     }
 
     public function mapearObter(array $data): array

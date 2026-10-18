@@ -9,8 +9,8 @@ use Illuminate\Foundation\Queue\Queueable;
 
 /**
  * Follow-up da etapa 2 de um pedido de certidão (docs/verticais/advocacia/certidoes.md fase 4).
- * Despachado UNICAMENTE pelo sweep `certidoes:verificar-pedidos` (everyMinute) pros pedidos
- * vencidos. NÃO usa ShouldBeUnique: a defesa contra conferência paga em duplicidade é o CLAIM
+ * Fontes comuns são despachadas pelo sweep. A conferência contínua usa delay de 30 s e o sweep
+ * recupera agendamentos perdidos. NÃO usa ShouldBeUnique: a defesa contra duplicidade é o CLAIM
  * ATÔMICO dentro de `verificar()` (UPDATE condicional em proxima_verificacao_em) — o unique-lock
  * de fila descartava silenciosamente os re-agendamentos disparados de dentro de outro job.
  */

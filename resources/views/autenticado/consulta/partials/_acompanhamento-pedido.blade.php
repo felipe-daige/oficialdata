@@ -106,7 +106,7 @@
                     <div class="flex items-baseline justify-between gap-3">
                         <p class="text-sm leading-snug min-w-0 flex items-baseline gap-1.5">
                             <span @class(['truncate', 'text-gray-500' => $feito, 'font-semibold' => $eProximo, 'text-gray-700' => ! $eProximo && ! $feito])
-                                  @style(['color:#92400e' => $eProximo])>{{ $etapa['label'] }}</span>
+                                  @style(['color:var(--ui-tint-amber-text)' => $eProximo])>{{ $etapa['label'] }}</span>
                             @if($eProximo)
                                 {{-- "próximo", não "agora": o selo marca o marco que o contador
                                      está mirando, que é sempre FUTURO. Em "agora" ele afirmava que
@@ -124,7 +124,7 @@
                             @endif
                         </p>
                         <p @class(['text-sm tabular-nums whitespace-nowrap shrink-0', 'text-gray-500' => $feito, 'font-bold' => $eProximo, 'text-gray-800 font-medium' => ! $eProximo && ! $feito])
-                           @style(['color:#92400e' => $eProximo])>{{ $etapa['quando'] }}</p>
+                           @style(['color:var(--ui-tint-amber-text)' => $eProximo])>{{ $etapa['quando'] }}</p>
                     </div>
 
                     @if(!empty($etapa['nota']) && (! $feito || !empty($etapa['nota_em_feito'])))
@@ -132,7 +132,7 @@
                              de conferências já feitas, porque ali a nota É a informação (o que o
                              cartório respondeu). Nas outras já passadas vira ruído. --}}
                         <p class="text-sm leading-snug mt-0.5 {{ $eProximo ? '' : 'text-gray-500' }}"
-                           @style(['color:#a16207' => $eProximo])>{{ $etapa['nota'] }}</p>
+                           @style(['color:var(--ui-tint-amber-text)' => $eProximo])>{{ $etapa['nota'] }}</p>
                     @endif
                 </li>
             @endforeach

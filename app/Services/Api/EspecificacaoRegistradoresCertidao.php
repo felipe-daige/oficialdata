@@ -99,6 +99,7 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
             ['caminho' => 'status', 'tipo' => 'string', 'descricao' => '`Emitida` no documento entregue. É o estado do DOCUMENTO, não um veredito sobre o imóvel — inteiro teor não é certidão negativa.', 'nulo' => true],
             ['caminho' => 'identificadores.numero_pedido', 'tipo' => 'string', 'descricao' => 'Protocolo no cartório. Acompanhe o protocolo da nossa API por GET; não repita o pedido para obter o documento.', 'nulo' => true],
             ['caminho' => 'previsao_entrega_em', 'tipo' => 'string (ISO 8601)', 'descricao' => 'Quando o documento deve estar pronto, já calculado em horas ÚTEIS do expediente do cartório.', 'nulo' => true],
+            ['caminho' => 'medicao_entrega', 'tipo' => 'object', 'descricao' => 'No GET concluído pelo robô próprio: pdf_validado_em (ISO 8601), segundos_desde_inicio_pedido, segundos_desde_protocolo_confirmado (pode ser null), ultima_conferencia_sem_pdf_em (quando houver) e intervalo_conferencia_segundos = 30. Mede quando encontramos o PDF válido; não afirma o instante exato de emissão. Fila, duração da leitura e intervalo acrescentam atraso.', 'nulo' => true],
             ['caminho' => 'documento_url', 'tipo' => 'string (URL)', 'descricao' => '🔴 A ENTREGA. Aponta para o nosso arquivo, autentica com o mesmo Bearer e NÃO expira. A URL da origem morre em 7 dias.', 'nulo' => true],
             ['caminho' => 'certidao_codigo', 'tipo' => 'string', 'descricao' => 'Código do validador de assinatura do serviço de registro de imóveis, impresso na camada de texto do PDF. É por ele que um terceiro confere a autenticidade.', 'nulo' => true],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase pronta para tela: no `EM_EMISSAO` traz protocolo, prazo e previsão; no `SUCESSO`, a confirmação de fé pública.'],
@@ -142,6 +143,9 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
                 'titulo' => 'São HORAS ÚTEIS do cartório, não horas de relógio',
                 'nivel' => 'critico',
                 'paragrafos' => [
+                    'O robô próprio confere o pedido no portal a cada 30 segundos corridos, inclusive fora '
+                        .'do expediente, sem depender de e-mail. A fila pode acrescentar espera. O prazo de emissão '
+                        .'do cartório continua em horas úteis. Após a entrega, `medicao_entrega` informa o tempo observado até o PDF válido.',
                     'O prazo publicado é de cerca de '.$this->prazoHorasRotulo().', e ele corre apenas dentro '
                         .'do expediente da serventia ('.$this->expedienteRotulo().'). Um pedido feito às 15h '
                         .'de sexta não vence às 19h — vence na segunda de manhã.',
