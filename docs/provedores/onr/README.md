@@ -19,6 +19,7 @@ tags: [provedor, origem, onr]
 
 Log18/10/2026 — Ritmo crescente substituído por30 s a pedido do Felipe; medição preparada para
 seu teste único. Nenhuma emissão paga realizada. [Roteiro](pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026).
+Pint final e regressão do painel reconferidos após simplificar a condição de acompanhamento contínuo.
 
 ## API de inteiro teor sem chave manual — 18/10/2026
 

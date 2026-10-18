@@ -978,3 +978,6 @@ Produção: sinal de restart gracioso dos workers, renovação do ciclo do sched
 de30 s observados; documento público por GET já informa intervalo/medição. Gates admin/piloto1
 preservados e zero intenções próprias na leitura. Nenhum token criado, emissão, captcha ou chamada
 paga nesta tarefa: R$0. O primeiro pedido real continua exclusivamente com o Felipe.
+
+Complemento18/10 — Condição redundante do texto de conferências simplificada por trecho;
+Pint do presenter e os2 cenários de painel próprio/revenda aprovados, sem mudança de comportamento.

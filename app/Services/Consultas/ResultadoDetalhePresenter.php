@@ -6209,14 +6209,10 @@ class ResultadoDetalhePresenter
         if ($teto === null) {
             $motivo .= ' Seguimos conferindo até o fim da janela de acompanhamento.';
         } else {
-        if ($teto === null) {
-            $motivo .= ' Seguimos conferindo até o fim da janela de acompanhamento.';
-        } else {
             $restam = max(0, $teto - $feitas);
             $motivo .= $restam > 0
                 ? ' Restam até '.$restam.' conferências antes da devolução automática.'
                 : ' Foi a última conferência da janela.';
-        }
         }
 
         return array_merge($this->etapaPedido(
