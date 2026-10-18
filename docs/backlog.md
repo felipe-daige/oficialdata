@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Consultas: topo de Fontes compacto, alvos recolhidos e páginas com 18 cards para fechar linhas de duas/três colunas; revisão Chromium desktop/tablet/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#topo-compacto-e-linhas-completas-no-catálogo--18102026).
+
 - [x] 2026-10-18 — Consultas: clique fora fecha os modais e X substitui Fechar; foco, Escape e bloqueios de envio preservados. Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#fechamento-dos-modais--18102026).
 
 - [x] 2026-10-18 — CNDT/inteiro teor: chave externa opcional, repetição automática por24 h, débito único e33 testes/222 asserções; docs Chromium claro/escuro desktop/celular, sem emissão real. [Contrato](plataforma/api/README.md#cndt-e-inteiro-teor-sem-chave-obrigatória--18102026).

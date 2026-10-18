@@ -94,17 +94,19 @@
              lista. Enquanto ela era markup local desta tela, cada fonte nova só entrava aqui e o
              monitoramento ficava para trás. --}}
         @if($fluxoPorAlvo)
-            <header class="cfa-titulo"><p>Seleção de fontes</p><h1>O que você precisa descobrir?</h1><span>Escolha as fontes. Confira os dados e o valor antes de consultar.</span></header>
+            <div class="cfa-topo-catalogo">
+            <header class="cfa-titulo"><h1>Escolha as fontes</h1></header>
             <section class="cfa-contexto" data-etapa-painel="1" aria-label="Alvos desta consulta">
-                <details id="cfa-alvos-detalhes" class="cfa-alvos-detalhes" open>
+                <details id="cfa-alvos-detalhes" class="cfa-alvos-detalhes">
                     <summary><strong>Alvos <span id="cfa-alvos-contagem"></span></strong><span class="cfa-alvos-abrir">Ver alvos</span><span class="cfa-alvos-fechar">Ocultar</span></summary>
                     <p id="cfa-alvos-resumo"></p><ul id="cfa-alvos-chips" class="cfa-alvos-chips" hidden></ul>
                 </details>
                 <button type="button" class="cfa-voltar-alvos" id="cfa-editar-alvos">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m7-7-7 7 7 7"/></svg>
-                    <span class="cfa-editar-longo">Voltar e escolher alvos</span><span class="cfa-editar-curto">Editar alvos</span>
+                    <span>Editar alvos</span>
                 </button>
             </section>
+            </div>
             <div class="cfa-layout cfa-sem-fontes" data-etapa-painel="1">
                 <div class="cfa-catalogo">
                     @include('autenticado.consulta.partials._catalogo-fontes')

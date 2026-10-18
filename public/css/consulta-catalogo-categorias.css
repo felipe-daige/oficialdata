@@ -71,11 +71,15 @@
 .ca.ca-categorias .ca-mob-ver-lista { grid-column:2; grid-row:1/3; align-self:center; text-decoration:underline; text-underline-offset:3px; opacity:1; }
 /* Fontes: navegação persistente por assunto e prateleira com controles reais. */
 #consulta-fontes-container[data-fluxo-alvos="1"] > div:first-child { max-width:1440px; padding:24px 32px 32px; }
-#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo { margin:4px 0 24px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo { margin:0; }
 #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo p { font-size:14px; font-weight:600; color:var(--ui-tint-action-text); margin-bottom:8px; }
-#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo h1 { font-size:30px; line-height:1.25; font-weight:700; letter-spacing:-.035em; color:var(--ui-text); margin-bottom:10px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo h1 { font-size:24px; line-height:1.3; font-weight:700; letter-spacing:-.025em; color:var(--ui-text); margin:0; }
 #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo > span { font-size:16px; color:var(--ui-text-soft); }
-#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-contexto { border-left-width:1px; border-radius:10px; margin-bottom:20px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo { margin-bottom:16px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo { display:flex; align-items:center; justify-content:space-between; gap:12px 24px; margin-bottom:20px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo .cfa-contexto { flex:0 1 520px; min-width:0; padding:0; border:0; background:transparent; margin:0; gap:16px; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo:has(.cfa-alvos-detalhes[open]) { align-items:start; }
+#consulta-fontes-container[data-fluxo-alvos="1"] .cfa-contexto .cfa-voltar-alvos { min-height:44px; padding:8px 12px; }
 #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-plano { margin-bottom:24px; }
 .ca.ca-categorias .od-consultas-rule, #consulta-fontes-container[data-fluxo-alvos="1"] .od-consultas-rule { border-radius:8px; padding:14px 18px; }
 .ca.ca-categorias .od-consultas-rule summary, #consulta-fontes-container[data-fluxo-alvos="1"] .od-consultas-rule summary { font-size:14px; min-height:24px; }
@@ -111,6 +115,8 @@ html:has(.ca-categorias), html:has(#consulta-fontes-container[data-fluxo-alvos="
     #consulta-fontes-container[data-fluxo-alvos="1"] #fontes-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:1000px) {
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo { flex-direction:column; align-items:stretch; gap:8px; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo .cfa-contexto { flex:auto; }
     .ca.ca-categorias #ca-tbody { grid-template-columns:repeat(2,minmax(0,1fr)); }
     #consulta-fontes-container[data-fluxo-alvos="1"] #etapa-catalogo { display:block; }
     #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-assuntos { position:static; margin-bottom:20px; }
@@ -259,9 +265,11 @@ html:has(.ca-categorias), html:has(#consulta-fontes-container[data-fluxo-alvos="
 #consulta-fontes-container[data-fluxo-alvos="1"] .fonte-opt-classificacao::before { content:'·'; margin-right:6px; }
 #consulta-fontes-container[data-fluxo-alvos="1"] #etapas-barra :is(#cfa-ver-selecao,#cfa-conferir-resumo) { white-space:nowrap; }
 @media (max-width:640px) {
-    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo { margin:4px 0 12px; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo { flex-direction:column; align-items:stretch; gap:8px; margin-bottom:12px; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-topo-catalogo .cfa-contexto { flex:auto; gap:8px; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo { margin:0; }
     #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo > p { display:none; }
-    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo h1 { font-size:24px; margin-bottom:6px; }
+    #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo h1 { font-size:22px; margin:0; }
     #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-titulo > span { font-size:14px; line-height:1.5; display:block; }
     #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-contexto { padding:6px 10px; gap:8px; margin-bottom:12px; flex-wrap:nowrap; align-items:start; }
     #consulta-fontes-container[data-fluxo-alvos="1"] .cfa-alvos-detalhes > summary { gap:8px; }

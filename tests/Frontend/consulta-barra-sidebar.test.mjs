@@ -99,6 +99,15 @@ try {
         assert.equal(await page.locator('#ca-mob-ver').getAttribute('aria-expanded'),'true');
         await page.locator('#ca-mob-continuar').click();
         await page.waitForFunction(() => document.querySelector('#consulta-fontes-container')?.dataset.initialized === '1');
+        assert.equal(await page.locator('#cfa-alvos-detalhes').getAttribute('open'), null);
+        if (width >= 1024) {
+            const linhas = await page.locator('#fontes-grid label.fonte-opt:visible').evaluateAll(els => Object.values(els.reduce((linhas, el) => {
+                const topo = Math.round(el.getBoundingClientRect().top);
+                linhas[topo] = (linhas[topo] || 0) + 1;
+                return linhas;
+            }, {})));
+            assert.ok(linhas.length > 1 && linhas.every(total => total === linhas[0]), 'Página do catálogo terminou com linha incompleta');
+        }
         await page.locator('.cat-chip[data-grupo="fiscal"]').click();
         await page.locator('label.fonte-opt').filter({has:page.locator('input[value="cndt"]')}).click();
         await page.waitForFunction(() => document.querySelector('#etapas-barra-info strong')?.textContent.includes('Total'));

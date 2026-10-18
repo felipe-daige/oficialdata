@@ -7,6 +7,13 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Topo compacto e linhas completas no catálogo — 18/10/2026
+
+- [x] Fontes abre com “Escolha as fontes”, contagem e Editar alvos. Nome/documento ficam recolhidos em Ver alvos em todas as larguras; abertura por teclado e remoção/edição preservadas. A faixa ocupa uma linha no desktop e se adapta ao tablet/celular.
+- [x] Páginas cheias do catálogo por alvo usam 18 cards no desktop/tablet, fechando linhas em duas ou três colunas; celular mantém 10. Filtros, seleção, navegação e âncora ao redimensionar preservados; monitoramento mantém sua paginação. A última página mostra somente o restante real do catálogo.
+
+Log: 18/10/2026 — Chromium com Blade real, dados sintéticos e rede interceptada em 1440/1024/768/390/320 px claro/escuro; duas empresas e pessoa única, expansão/edição, paginação sem repetição e linhas completas conferidas. No cenário com duas empresas, primeiro card subiu de 766,5 para 534 px no desktop e de 989,8 para 888,4 px em 320 px. Regressão em `consulta-barra-sidebar.test.mjs`; capturas em `/tmp/consulta-topo-20261018/`. Sem chamada paga.
+
 ## Fechamento dos modais — 18/10/2026
 
 - [x] Modais de telefone, placa, matrícula e CPF pelo nome fecham ao clicar no fundo e oferecem X acessível no cabeçalho, com área de 44 px. Clique dentro ou arraste iniciado no modal não fecha. Escape, retorno de foco, rascunho da visita e bloqueio durante envio/descoberta permanecem com as mesmas regras.

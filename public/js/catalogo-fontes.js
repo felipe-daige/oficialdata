@@ -84,7 +84,9 @@
         var vazio = document.getElementById('consultas-filtro-vazio');
 
         var media = window.matchMedia(CONSULTA_MOBILE);
-        var tamanhoPagina = media.matches ? PAGINA_MOBILE : PAGINA_DESKTOP;
+        // O fluxo por alvo tem duas ou três colunas: 18 fecha as linhas nos dois layouts.
+        var tamanhoDesktop = container.dataset && container.dataset.fluxoAlvos === '1' ? 18 : PAGINA_DESKTOP;
+        var tamanhoPagina = media.matches ? PAGINA_MOBILE : tamanhoDesktop;
         var paginaAtual = 1;
 
         // Modo da etapa 1: 'catalogo' (à la carte) ou 'kits'. Estado só de sessão — a etapa abre
@@ -642,7 +644,7 @@
 
         var aoMudarViewport = function (evento) {
             var primeiroIndice = (paginaAtual - 1) * tamanhoPagina;
-            tamanhoPagina = evento.matches ? PAGINA_MOBILE : PAGINA_DESKTOP;
+            tamanhoPagina = evento.matches ? PAGINA_MOBILE : tamanhoDesktop;
             paginaAtual = Math.floor(primeiroIndice / tamanhoPagina) + 1;
             paginar();
         };

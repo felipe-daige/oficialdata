@@ -226,7 +226,7 @@
         var etapaAtual = 1;
         var fluxoPorAlvo = container.dataset.fluxoAlvos === '1';
         var alvosDetalhes = document.getElementById('cfa-alvos-detalhes');
-        if (alvosDetalhes) alvosDetalhes.open = !window.matchMedia('(max-width: 640px)').matches;
+        if (alvosDetalhes) alvosDetalhes.open = false;
         if (fluxoPorAlvo) {
             var faixaTipo = document.getElementById('catalogo-trava-tipo');
             var filtrosCatalogo = container.querySelector('.catalogo-filtros');
