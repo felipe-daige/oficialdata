@@ -1,4 +1,4 @@
-<a href="{{ \App\Support\Marca::urlApi('/docs') }}" target="_blank" rel="noopener" class="topbar__icone" aria-label="Documentação da API" title="Documentação da API">
+<a href="{{ \App\Support\Api\PortalApi::url('/documentacao') }}" class="topbar__icone" aria-label="Documentação da API" title="Documentação da API">
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h12l4 4v14H4zM15 3v5h5M8 12h8M8 16h8"/></svg>
 </a>
 <a href="{{ \App\Support\Api\PortalApi::url('/suporte') }}" class="topbar__icone" aria-label="Suporte da API" title="Suporte da API">

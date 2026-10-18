@@ -42,7 +42,7 @@ final class PortalApi
         if (str_contains($destino, '\\') || str_starts_with($destino, '//')
             || parse_url($destino, PHP_URL_HOST) !== null
             || ! is_string($path)
-            || ! preg_match('~^/(?:catalogo(?:/[a-z0-9-]+)?|tokens|chamadas|webhook|saldo|suporte)?$~D', $path)) {
+            || ! preg_match('~^/(?:catalogo(?:/[a-z0-9-]+)?|documentacao(?:/[a-z0-9-]+)?|tokens|chamadas|webhook|saldo|suporte)?$~D', $path)) {
             return '/';
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Dashboard;
 
+use App\Http\Controllers\Api\DocsController;
 use App\Http\Controllers\Controller;
 use App\Models\SaldoTransacao;
 use App\Models\User;
@@ -148,6 +149,39 @@ class PortalApiController extends Controller
     public function doc(Request $request, string $slug, ApiMarketplaceController $controller)
     {
         return $this->envolver($controller->show($request, $slug));
+    }
+
+    public function documentacao(CatalogoApisProprias $catalogo): View
+    {
+        return $this->pagina('documentacao', [
+            'documentacaoView' => 'api_docs.index',
+            'specs' => $catalogo->todas(),
+            'contextoPrecos' => ['user_id' => (int) app(AccountContext::class)->owner()->id],
+            'urlGuia' => PortalApi::url('/documentacao/guia'),
+            'baseDocumentacao' => PortalApi::url('/documentacao'),
+        ]);
+    }
+
+    public function guia(DocsController $controller): View
+    {
+        return $this->pagina('documentacao', [
+            'documentacaoView' => 'api_docs.guia',
+        ] + $controller->guia()->getData());
+    }
+
+    public function documentacaoFonte(Request $request, string $slug, ApiMarketplaceController $controller)
+    {
+        $resposta = $controller->show($request, $slug);
+
+        if ($resposta instanceof View) {
+            return $this->pagina('documentacao', [
+                'documentacaoView' => 'autenticado.apis.doc',
+                'voltarUrl' => PortalApi::url('/documentacao'),
+                'voltarRotulo' => 'Documentação',
+            ] + $resposta->getData());
+        }
+
+        return $resposta;
     }
 
     public function tokens(Request $request, ApiTokenController $controller)

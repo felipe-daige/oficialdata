@@ -18,8 +18,9 @@
      * mais caro. Publicar isso como "o preço" seria a doc contradizendo a fatura de quem assina;
      * publicar como teto ("a partir de", "assinatura reduz") é verdade em todos os tiers.
      */
-    $tetoDe = function ($spec) {
-        $validos = array_filter($spec->precos(), fn ($p) => $p !== null);
+    $contextoPrecos = $contextoPrecos ?? [];
+    $tetoDe = function ($spec) use ($contextoPrecos) {
+        $validos = array_filter($spec->precos($contextoPrecos), fn ($p) => $p !== null);
 
         return $validos === [] ? null : min($validos);
     };
@@ -54,7 +55,7 @@
     <div class="note note--accent docs-comece">
         <span class="note-label">Comece por aqui</span>
         <p>
-            <a href="{{ \App\Support\Marca::urlApi('/guia') }}"><strong>Guia de integração da cadeia do
+            <a href="{{ $urlGuia ?? \App\Support\Marca::urlApi('/guia') }}"><strong>Guia de integração da cadeia do
             registro de imóveis</strong></a> — a ordem de uso em prosa: do cadastro à primeira chamada
             paga, com <code>curl</code> de cada passo, preço por estado e os erros de leitura que
             custam dinheiro. Esta página é a referência; o guia é o caminho.
@@ -156,7 +157,7 @@
                 <div class="border border-gray-300 rounded bg-white divide-y divide-gray-200 overflow-hidden">
                     @foreach ($grupo as $slug => $spec)
                         @php $teto = $tetoDe($spec); @endphp
-                        <a href="{{ \App\Support\Marca::urlApi('/docs/'.$slug) }}"
+                        <a href="{{ ($baseDocumentacao ?? \App\Support\Marca::urlApi('/docs')).'/'.$slug }}"
                            class="flex items-start gap-3 px-3 sm:px-4 py-2.5 hover:bg-gray-50 transition-colors">
 
                             <div class="min-w-0 flex-1">
@@ -189,7 +190,11 @@
     @endforeach
 
     <p class="text-sm text-gray-500 mt-3 max-w-3xl leading-relaxed">
-        Preço de tabela, sem assinatura. Planos reduzem o valor por consulta, e fonte de repasse
+        @if($contextoPrecos !== [])
+            Preços da sua conta. Fontes de repasse
+        @else
+            Preço de tabela, sem assinatura. Planos reduzem o valor por consulta, e fonte de repasse
+        @endif
         (cartório) cobra o emolumento da UF do alvo — que varia. O número que vale é sempre o do
         <code class="font-mono bg-gray-200 rounded px-1">POST /{{ $versao }}/orcamento/{fonte}</code>,
         calculado sobre o alvo real.

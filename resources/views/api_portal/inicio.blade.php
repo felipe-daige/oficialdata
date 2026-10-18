@@ -13,7 +13,7 @@
     <ol class="portal-steps">
         <li><span>1</span><div><h3>Crie seu token</h3><p>Uma credencial para todas as APIs abertas. Guarde-a no backend do seu sistema.</p><a href="{{ \App\Support\Api\PortalApi::url('/tokens') }}">Gerenciar tokens →</a></div></li>
         <li><span>2</span><div><h3>Escolha a API</h3><p>Confira os parâmetros, a disponibilidade e os preços da sua conta.</p><a href="{{ \App\Support\Api\PortalApi::url('/catalogo') }}">APIs e preços →</a></div></li>
-        <li><span>3</span><div><h3>Conecte seu sistema</h3><p>Valide o token e siga os exemplos automáticos da documentação.</p><a href="{{ \App\Support\Marca::urlApi('/docs') }}" target="_blank" rel="noopener">Abrir documentação ↗</a></div></li>
+        <li><span>3</span><div><h3>Conecte seu sistema</h3><p>Valide o token e siga os exemplos automáticos da documentação.</p><a href="{{ \App\Support\Api\PortalApi::url('/documentacao') }}">Abrir documentação</a></div></li>
     </ol>
 </section>
 <section class="portal-card"><div class="portal-section-head"><div><h2>Teste a conexão</h2><p>Valida o token sem executar uma consulta paga.</p></div><button type="button" class="portal-btn" data-portal-copy="portal-curl">Copiar curl</button></div><pre class="portal-code" id="portal-curl">curl '{{ \App\Support\Api\PortalApi::url('/v1/token') }}' \

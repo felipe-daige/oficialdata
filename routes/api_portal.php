@@ -38,6 +38,9 @@ Route::domain(Marca::dominioApi())->name('portal.api.')->group(function () {
         Route::post('/sair', [PortalApiController::class, 'sair'])->name('sair');
         Route::get('/catalogo', [PortalApiController::class, 'catalogo'])->name('catalogo');
         Route::get('/catalogo/{slug}', [PortalApiController::class, 'doc'])->where('slug', '[a-z0-9-]+')->name('doc');
+        Route::get('/documentacao', [PortalApiController::class, 'documentacao'])->name('documentacao');
+        Route::get('/documentacao/guia', [PortalApiController::class, 'guia'])->name('documentacao.guia');
+        Route::get('/documentacao/{slug}', [PortalApiController::class, 'documentacaoFonte'])->where('slug', '[a-z0-9-]+')->name('documentacao.fonte');
         Route::get('/tokens', [PortalApiController::class, 'tokens'])->name('tokens');
         Route::post('/tokens', [PortalApiController::class, 'salvarToken'])->name('tokens.store');
         Route::delete('/tokens/{token}', [PortalApiController::class, 'revogarToken'])->whereNumber('token')->name('tokens.destroy');

@@ -17,6 +17,9 @@
     @include('partials.layout-canonico')
     <script src="{{ asset('js/topbar.js') }}?v={{ filemtime(public_path('js/topbar.js')) }}" defer></script>
     @include('api_docs.partials.paleta')
+    @if(request()->routeIs('portal.api.documentacao', 'portal.api.documentacao.*'))
+        @include('api_docs.partials.estilo')
+    @endif
     <script>document.documentElement.classList.add('sidebar-rail');</script>
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
     <link rel="stylesheet" href="{{ asset('css/api-portal.css') }}?v={{ filemtime(public_path('css/api-portal.css')) }}">
@@ -39,7 +42,7 @@
             @endif
             @include($initialView)
         </main>
-        <footer class="portal-footer">OficialData · API pública <a href="{{ \App\Support\Marca::urlApi('/docs') }}" target="_blank" rel="noopener">Documentação ↗</a></footer>
+        <footer class="portal-footer">OficialData · API pública <a href="{{ \App\Support\Api\PortalApi::url('/documentacao') }}">Documentação</a></footer>
     </div>
 </div>
 @unless($portalEntrada)

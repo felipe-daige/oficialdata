@@ -7,6 +7,14 @@ tags: [api, area-logada, navegacao, especificacao]
 
 # Espaço da API — especificação aprovada e implementação
 
+## Documentação dentro do painel — 18/10/2026
+
+- [x] `/documentacao`, `/documentacao/guia` e `/documentacao/{slug}` exigem a sessão do portal e preservam menu, cabeçalho e tema. Índice/guia reaproveitam `api_docs`, contratos reaproveitam `autenticado.apis.doc` e o controller de marketplace. Índice e contratos recebem os preços do responsável pela conta. Atalhos do início, header, rodapé, sidebar e Ctrl+K abrem na mesma aba; Documentação fica ativa também no guia/contrato.
+- [x] Destinos permitidos da passagem de login e allowlist do host incluem as rotas novas; visitante conserva o destino ao entrar. `/docs`, `/guia` e `/docs/{slug}` continuam públicos e sem sessão; `/v1` continua exigindo Bearer. PDF/OpenAPI seguem como arquivos externos à leitura interna. Nenhuma consulta paga, token ou mensagem criada.
+- [x] 43 testes/566 asserções do portal aprovados: sessão exigida, casca interna, destinos, links/aba atual, estado ativo, slug 404 e documentação pública independente. Chromium com HTML real de testes e rede interceptada: 18 cenas em 1440/390/320 px × claro/escuro, sem overflow/erros JS; navegação entre referência, guia e contrato, foco/hover, contraste e alternância de tema. Inter nos títulos; quebra de conteúdo ajustada para 320 px. Capturas/medidas em `/tmp/api-docs-internas-visual/`; limite: navegador headless, sem conta real/aparelho físico.
+
+Log 18/10/2026 — Documentação acessível dentro do portal autenticado, com conteúdo compartilhado e navegação própria; cache de rotas atualizado em produção.
+
 ## Retorno à API depois de senha e termos — 18/10/2026
 
 - [x] Auditoria confirmou login comum para a plataforma e entrada explícita da API para o portal, com e sem sessão prévia. Corrigido o caso em que a troca obrigatória da senha inicial ou o aceite dos termos terminava no dashboard da plataforma.

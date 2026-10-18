@@ -8,6 +8,12 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Documentação dentro do painel — 18/10/2026
+
+- [x] Documentação da sessão abre em `/documentacao`, com referência, guia e contratos por fonte dentro do menu/cabeçalho do portal; atalhos do início, header, rodapé e Ctrl+K apontam para o mesmo destino. Conteúdo compartilhado com a documentação pública, preços da conta na referência e nos contratos.
+
+Log 18/10/2026 — Navegação autenticada implementada; 43 testes/566 asserções aprovados. [Rotas e validação visual](area-isolada.md#documentação-dentro-do-painel--18102026).
+
 ## Fluxos de login conferidos — 18/10/2026
 
 - [x] Plataforma abre a plataforma; entrada API completa a passagem para o portal. Corrigido retorno à API após senha inicial/termos, inclusive com sessão anterior. 93 testes/614 asserções e Pint aprovados. [Contrato e limites](area-isolada.md#retorno-à-api-depois-de-senha-e-termos--18102026).

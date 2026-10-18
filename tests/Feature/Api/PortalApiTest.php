@@ -47,6 +47,45 @@ it('a raiz pública apresenta a documentação e reserva o login ao painel', fun
     $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
 });
 
+it('a documentação do portal mantém referência guia e contratos dentro do login', function () {
+    $dono = donoPortalApi();
+    foreach (['/documentacao', '/documentacao/guia', '/documentacao/visualizacao-matricula'] as $path) {
+        expect(PortalApi::destino($path))->toBe($path);
+        $this->get('https://api.oficialdata.com.br'.$path)
+            ->assertRedirect('https://api.oficialdata.com.br/entrar?destino='.rawurlencode($path));
+    }
+    $this->actingAs($dono);
+    foreach (['/', '/documentacao', '/documentacao/guia', '/documentacao/visualizacao-matricula'] as $path) {
+        $r = $this->get('https://api.oficialdata.com.br'.$path)->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('portal-sidebar', false)->assertSee('data-layout-header', false)
+            ->assertSee('href="https://api.oficialdata.com.br/documentacao"', false)
+            ->assertDontSee('<header class="lp-header"', false)
+            ->assertDontSee('href="https://api.oficialdata.com.br/docs"', false);
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$r->getContent());
+        $xpath = new DOMXPath($dom);
+        $links = $xpath->query('//a[@href="https://api.oficialdata.com.br/documentacao"]');
+        expect($links->length)->toBeGreaterThanOrEqual(3);
+        foreach ($links as $link) {
+            expect($link->hasAttribute('target'))->toBeFalse();
+        }
+        if ($path !== '/') {
+            expect($xpath->query('//nav[contains(@class,"sidebar__nav")]//a[@href="https://api.oficialdata.com.br/documentacao"][@aria-current="page"]')->length)->toBe(1);
+        }
+    }
+    $this->get('https://api.oficialdata.com.br/documentacao')->assertOk()
+        ->assertSee('href="https://api.oficialdata.com.br/documentacao/guia"', false)
+        ->assertSee('href="https://api.oficialdata.com.br/documentacao/visualizacao-matricula"', false)
+        ->assertSee('Preços da sua conta');
+    $this->get('https://api.oficialdata.com.br/documentacao/nao-existe')->assertNotFound();
+    // Documentação pública e API Bearer continuam independentes da sessão do painel.
+    $this->get('https://api.oficialdata.com.br/docs')->assertOk()->assertDontSee('portal-sidebar', false);
+    $this->get('https://api.oficialdata.com.br/guia')->assertOk()->assertDontSee('portal-sidebar', false);
+    $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
+    Http::assertNothingSent();
+});
+
 it('a entrada API apresenta login próprio e conserva o destino da passagem', function (bool $ajax) {
     $entrada = $this->get('https://api.oficialdata.com.br/entrar?destino=/tokens');
     $ponte = $entrada->headers->get('Location');
@@ -296,7 +335,7 @@ it('a passagem estilizada mantém o segredo no POST e conecta ao destino solicit
 
 it('as páginas do portal usam menu próprio e não autenticam a API com sessão de browser', function () {
     $dono = donoPortalApi();
-    foreach (['/', '/tokens', '/catalogo', '/chamadas', '/saldo', '/suporte', '/catalogo/visualizacao-matricula'] as $path) {
+    foreach (['/', '/tokens', '/catalogo', '/chamadas', '/saldo', '/suporte', '/catalogo/visualizacao-matricula', '/documentacao', '/documentacao/guia', '/documentacao/visualizacao-matricula'] as $path) {
         $r = $this->actingAs($dono)->get('https://api.oficialdata.com.br'.$path)->assertOk();
         $r->assertSee('portal-sidebar', false)->assertSee('Trocar para Plataforma')
             ->assertSee('css/api-paleta.css', false)->assertSee('css/layout-canonico.css', false)
@@ -319,7 +358,7 @@ it('as páginas do portal usam menu próprio e não autenticam a API com sessão
     }
     $docs = $this->get('https://api.oficialdata.com.br/docs')->assertOk()->assertSee('css/api-paleta.css', false);
     if ($dir = getenv('PORTAL_API_RENDER_DIR')) {
-        file_put_contents($dir.'/documentacao.html', $docs->getContent());
+        file_put_contents($dir.'/documentacao-publica.html', $docs->getContent());
     }
     $this->get('https://api.oficialdata.com.br/v1/token')->assertUnauthorized();
 });

@@ -102,6 +102,7 @@
 }
 .portal .sidebar__item { color:var(--sb-cor-texto-2); }
 .portal .sidebar__item--active { color:var(--accent); }
+.portal .sidebar__item--active .sidebar__item-icon { color:var(--accent); }
 .portal .sidebar__brand-link { color:var(--ink); text-decoration:none; }
 .portal .sidebar__brand-link .brand-lockup__name { color:var(--ink); }
 .portal .sidebar__brand-logo { background-color:var(--code-bg); }
@@ -690,3 +691,16 @@
         padding:22px 12px
     }
 }
+
+/* Documentação dentro da casca autenticada. */
+.portal-docs-nav { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px; }
+.portal-docs-nav a { display:inline-flex; align-items:center; min-height:44px; padding:10px 14px; border:1px solid var(--p-border); border-radius:8px; color:var(--p-link); background:var(--p-surface); font-size:14px; }
+.portal-docs-nav a:hover, .portal-docs-nav a[aria-current="page"] { background:var(--p-tint); border-color:var(--p-link); }
+.portal-docs { min-width:0; font-size:16px; line-height:1.65; }
+.portal-docs.docs-repaint :is(h1, h2, h3, h4) { font-family:var(--font-sans); }
+.portal-docs .guia .page { padding:0; }
+.portal-docs .facts { min-width:0; }
+.portal-docs .grid > * { min-width:0; }
+.portal-docs code { overflow-wrap:anywhere; }
+.portal-docs :is(pre, .mono) { overflow-wrap:anywhere; }
+.portal-docs :focus-visible, .portal-docs-nav a:focus-visible { outline:2px solid var(--p-link); outline-offset:3px; }

@@ -9,7 +9,7 @@
     if ($portalContexto->isOwner()) {
         $itensPortal[] = ['portal.api.saldo', '/saldo', 'Saldo e extrato', 'M3 6h18v14H3zM3 6l14-3v3M16 11h5v5h-5z'];
     }
-    $itensPortal[] = ['docs', '/docs', 'Documentação', 'M4 3h12l4 4v14H4zM15 3v5h5M8 12h8M8 16h8'];
+    $itensPortal[] = ['portal.api.documentacao', '/documentacao', 'Documentação', 'M4 3h12l4 4v14H4zM15 3v5h5M8 12h8M8 16h8'];
     $itensPortal[] = ['portal.api.suporte', '/suporte', 'Suporte', 'M4 13v-1a8 8 0 0 1 16 0v5h-4v-6h4M4 11h4v6H4zM20 17v2h-6'];
 @endphp
 @if($lateral ?? false)
@@ -19,17 +19,16 @@
 @endif
     @foreach($itensPortal as [$rotaPortal, $caminhoPortal, $nomePortal, $iconePortal])
         @php
-            $externoPortal = $rotaPortal === 'docs';
-            $ativoPortal = request()->routeIs($rotaPortal) || ($rotaPortal === 'portal.api.catalogo' && request()->routeIs('portal.api.doc'));
-            $urlPortal = $externoPortal ? \App\Support\Marca::urlApi('/docs') : \App\Support\Api\PortalApi::url($caminhoPortal);
+            $ativoPortal = request()->routeIs($rotaPortal) || ($rotaPortal === 'portal.api.catalogo' && request()->routeIs('portal.api.doc')) || ($rotaPortal === 'portal.api.documentacao' && request()->routeIs('portal.api.documentacao.*'));
+            $urlPortal = \App\Support\Api\PortalApi::url($caminhoPortal);
         @endphp
         @if($lateral ?? false)
-            <x-sidebar.item :pill="$nomePortal === 'Webhook' ? 'Em breve' : null" pill-tom="breve" :href="$urlPortal" :class="$ativoPortal ? 'sidebar__item--active' : ''" :aria-current="$ativoPortal ? 'page' : null" :target="$externoPortal ? '_blank' : null" :rel="$externoPortal ? 'noopener' : null">
+            <x-sidebar.item :pill="$nomePortal === 'Webhook' ? 'Em breve' : null" pill-tom="breve" :href="$urlPortal" :class="$ativoPortal ? 'sidebar__item--active' : ''" :aria-current="$ativoPortal ? 'page' : null">
                 <x-slot:icon><svg class="sidebar__item-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconePortal }}"/></svg></x-slot:icon>
                 {{ $nomePortal }}
             </x-sidebar.item>
         @else
-            <a href="{{ $urlPortal }}" @if($ativoPortal) aria-current="page" @endif @if($externoPortal) target="_blank" rel="noopener" @endif><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconePortal }}"/></svg>{{ $nomePortal }}@if($nomePortal === 'Webhook')<small>Em breve</small>@endif</a>
+            <a href="{{ $urlPortal }}" @if($ativoPortal) aria-current="page" @endif><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $iconePortal }}"/></svg>{{ $nomePortal }}@if($nomePortal === 'Webhook')<small>Em breve</small>@endif</a>
         @endif
     @endforeach
 @if($lateral ?? false)
