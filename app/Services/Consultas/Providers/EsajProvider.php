@@ -222,6 +222,7 @@ class EsajProvider implements ConsultaProvider
                 fn () => $semCusto
                     ? $this->porDocumentoEm($portal, $documento, max(1, (int) ($params['pagina'] ?? 1)), semCusto: true)
                     : $this->porDocumento($portal, $documento, max(1, (int) ($params['pagina'] ?? 1))),
+                exigirTrava: $semCusto,
             );
         }
 
@@ -1496,21 +1497,28 @@ class EsajProvider implements ConsultaProvider
      * O job tem teto de 600 s (`queue:work --timeout=600`) e consulta VÁRIAS fontes: segurar 240 s
      * numa delas mataria o lote inteiro. Ver `docs/plataforma/camada-consultas/pausa-entre-consultas.md`.
      *
+     * Sondas gratuitas exigem exclusividade mesmo com o gate legado desligado: timeout
+     * devolve retry sem leitura e sem liberar a trava de outro processo.
+     *
      * O TTL do lock é o teto do portal + folga: processo morto devolve a vez sozinho, em vez de
      * trancar o tribunal até alguém perceber.
      *
      * @param  array<string,mixed>  $portal
      * @param  callable():RespostaProvider  $busca
      */
-    private function comPortalExclusivo(array $portal, callable $busca): RespostaProvider
+    private function comPortalExclusivo(array $portal, callable $busca, bool $exigirTrava = false): RespostaProvider
     {
-        if (! (bool) config('consultas.providers.esaj.portal_exclusivo', true)) {
+        if (! $exigirTrava && ! (bool) config('consultas.providers.esaj.portal_exclusivo', true)) {
             return $busca();
         }
 
         $host = parse_url((string) ($portal['base'] ?? ''), PHP_URL_HOST);
 
         if (! is_string($host) || $host === '') {
+            if ($exigirTrava) {
+                return new RespostaProvider('fatal', 0, [], 'Sonda gratuita sem host válido para a trava exclusiva; nenhuma leitura.', billable: false, price: 0.0);
+            }
+
             return $busca();
         }
 
@@ -1522,6 +1530,9 @@ class EsajProvider implements ConsultaProvider
         try {
             $obtido = $lock->block($espera);
         } catch (\Illuminate\Contracts\Cache\LockTimeoutException) {
+            if ($exigirTrava) {
+                return new RespostaProvider('retry', 0, [], 'Portal ocupado; sonda gratuita preservou a trava e não fez leitura.', billable: false, price: 0.0);
+            }
             // Não é erro: é a válvula. Alguém está usando o portal há mais tempo do que estamos
             // dispostos a esperar, e uma busca concorrente é melhor que uma busca que não acontece.
             \Illuminate\Support\Facades\Log::info('e-SAJ: portão do portal cedeu por espera', [
@@ -1532,6 +1543,10 @@ class EsajProvider implements ConsultaProvider
         }
 
         try {
+            if ($exigirTrava && ! $obtido) {
+                return new RespostaProvider('retry', 0, [], 'Portal ocupado; sonda gratuita não fez leitura.', billable: false, price: 0.0);
+            }
+
             return $busca();
         } finally {
             // Só devolve o que pegou: liberar lock de outro processo abriria o portal para dois.

@@ -144,6 +144,49 @@ Log18/10/2026 — Lote3 corrigiu cache por acervo e corrida da decisão humana, 
 concorrência isoladas; baseline gratuita e observações19/20 programadas. Homologação externa,
 piloto ponta a ponta e liberação pendentes; nenhuma mensagem ao contato.
 
+### Retomada e conferência dos três lotes — 18/10/2026
+
+- [x] Sonda gratuita exige trava exclusiva mesmo com `portal_exclusivo=false`: timeout ou
+  aquisição recusada retorna `retry`, sem rede nem liberação de trava alheia. Host inválido
+  falha fechado. Consumidores comerciais conservam seu contrato de espera anterior.
+- [x] Continuação nominal conserva cursor, snapshot e páginas confirmadas após `retry`,
+  exceção ou indisponibilidade do gate; a tentativa seguinte retoma o mesmo ponto.
+- [x]113 testes/494 asserções e Pint aprovados; rede bloqueada, transportes interceptados,
+  banco `oficialdata_test`. Evidência privada: `validacao/retomada-20261018-junit.xml`.
+- [x] Runtime conferido às01h47 SP: delta de produção ausente e gates efetivos desligados
+  (configuração em cache ainda sem as novas chaves; fallback `false`). Baseline íntegra e
+  legível no scheduler; filtro de18/10 recusa nova execução. Não houve consulta externa.
+
+Checklist derivado dos prompts; aprovação isolada não equivale a homologação externa:
+
+| Critério dos lotes | Concluído com evidência | Pendente para encerrar |
+|---|---|---|
+| L1.1 — alcance/filtros e-SAJ | Capturas por acervo, PF positivo e zero inicial; confronto offline HTML/JSON abaixo | Referência manual PF/PJ por acervo, dois controles grandes estáveis, teto/partições de cpopg |
+| L1.2 — enumeração independente | Cursores, duas passagens, orçamento, retomada, clamp e instabilidade testados | Comparação integral externa; Câmaras/INSS, Colégio/Itaú e BB continuam parciais |
+| L1.3 — desfechos/cobertura | Falhas independentes e timestamps cobertos nos testes | Delta e liberação operacional condicionados à auditoria |
+| L1.4 — identidade/evento/alerta | Vínculo por documento/execução, baseline, polos, histórico/migração/recurso e dedup testados | Cadeia externa completa, sem envio real autorizado |
+| L2.1–3 — eproc CNJ/documento | Código CNJ existente e GETs anônimos preservados; configuração só1º=>SP | Controles por instância/migração/sigilo, acesso processual legítimo, orçamento específico de solver/proxy; integração documental só após contrato real |
+| L2.4 — índice/calendário | Corte2000, atraso, dia×grau, rollback e retomada após falha testados | Ledger/delta em produção, reconciliação histórica sob orçamento autorizado |
+| L2.5 — conferência/alertas | Elegibilidade antes/depois da rede, decisão humana e destinatários interceptados testados | Conferência externa habilitada e aviso ao vivo interceptado |
+| L3 — comparação e falhas | Capturas preservadas e regressões isoladas | Comparação manual integral, sessão expirada real e cadeia externa por controle |
+| L3 — recorrência/latência | Baseline USP81; agenda19/20 às09h35 e reserva verificadas | Dois ciclos futuros, distribuição nova comprovada e publicação→coleta→conferência→aviso |
+| L3 — concorrência/recuperação | Dois processos PHP concorrentes já registrados; retomada do cursor corrigida | Supervisão, interrupção e retry de workers reais em ambiente isolado |
+| L3 — UI/liberação/comercial | Revisão visual anterior preservada; nenhuma UI alterada nesta retomada | Auditoria externa antes de DDL/gates e posterior aprovação da proposta comercial |
+
+Confronto **offline**, com extrator independente dos links/capa das capturas:180 leituras
+registradas,162 com HTML e hash sanitizado conferidos, nenhuma divergência na sequência de
+CNJs;18 sem HTML disponível para confronto (incluem as dez leituras do piloto). Não substitui
+referência manual nem prova completude. Script/resultado em `validacao/auditar-capturas-20261018.py`
+e `validacao/capturas-auditadas-20261018.json`, sob o diretório privado do lote1.
+Capturas posteriores já existentes corrigem a fotografia anterior: BB/Câmaras terminou37
+leituras, com413/429 registros distintos e totais401/429 nas passagens, portanto parcial;
+INSS/cpopg respondeu1000 na segunda tentativa, apenas primeira página válida. Formulário
+cpopg expõe `cdForo`; presença do campo não homologa partição nem contorna o corte1000.
+
+Log18/10/2026 — Retomada fechou trava obrigatória e perda de cursor, auditou capturas sem
+reconsultar a origem e conferiu runtime/piloto. Custos novos R$0; homologação integral dos três
+lotes permanece pendente das provas externas, acesso e observações futuras acima.
+
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 
 ## Documentos neste diretório

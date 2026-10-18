@@ -71,6 +71,20 @@ it('recusa acervo fora do contrato sem rede', function () {
     Http::assertNothingSent();
 });
 
+it('sonda gratuita não cede o portão por timeout e preserva a trava de outro processo', function () {
+    Http::fake();
+    config()->set('consultas.providers.esaj.portal_exclusivo', false);
+    $trava = Mockery::mock(\Illuminate\Contracts\Cache\Lock::class);
+    $trava->shouldReceive('block')->once()->andThrow(new \Illuminate\Contracts\Cache\LockTimeoutException);
+    $trava->shouldNotReceive('release');
+    \Illuminate\Support\Facades\Cache::shouldReceive('lock')->once()->withArgs(fn ($chave, $ttl) => $chave === 'consultas:esaj:portal:esaj.test' && $ttl > 0)->andReturn($trava);
+    $r = app(EsajProvider::class)->consultar('esaj/tjsp/segundo-grau', [
+        'documento' => '00000000000191', 'acervo' => 'cposg', 'somente_relacao' => true, 'sem_custo' => true,
+    ]);
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.0);
+    Http::assertNothingSent();
+});
+
 it('sonda sem custo não faz controle extra para zero inicial nem afirma negativo', function () {
     Http::fake(['*/cposg/search.do*' => Http::response(file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cposg_sem_resultado.html')))]);
     $r = app(EsajProvider::class)->consultar('esaj/tjsp/segundo-grau', [
@@ -78,6 +92,34 @@ it('sonda sem custo não faz controle extra para zero inicial nem afirma negativ
     ]);
     expect($r->raw['data'][0]['documento_nao_indexado'])->toBeTrue()->and($r->price)->toBe(0.0);
     Http::assertSentCount(1);
+});
+
+it('sonda gratuita só lê com trava obtida mesmo com exclusividade legada desligada', function (bool $obtida) {
+    Http::fake(['*/cposg/search.do*' => Http::response(file_get_contents(base_path('tests/Fixtures/Esaj/tjsp_cposg_relacao_documento.html')))]);
+    config()->set('consultas.providers.esaj.portal_exclusivo', false);
+    $trava = Mockery::mock(\Illuminate\Contracts\Cache\Lock::class);
+    $trava->shouldReceive('block')->once()->andReturn($obtida);
+    if ($obtida) {
+        $trava->shouldReceive('release')->once();
+    } else {
+        $trava->shouldNotReceive('release');
+    }
+    \Illuminate\Support\Facades\Cache::shouldReceive('lock')->once()->andReturn($trava);
+    $r = app(EsajProvider::class)->consultar('esaj/tjsp/segundo-grau', [
+        'documento' => '29979036000140', 'acervo' => 'cposg', 'somente_relacao' => true, 'sem_custo' => true,
+    ]);
+    expect($r->status)->toBe($obtida ? 'sucesso' : 'retry')->and($r->price)->toBe(0.0);
+    Http::assertSentCount($obtida ? 1 : 0);
+})->with([true, false]);
+
+it('sonda gratuita recusa portal sem host antes de qualquer leitura', function () {
+    Http::fake();
+    config()->set('consultas.providers.esaj.portais.tjsp.url', '/portal-sem-host');
+    $r = app(EsajProvider::class)->consultar('esaj/tjsp/segundo-grau', [
+        'documento' => '29979036000140', 'acervo' => 'cposg', 'somente_relacao' => true, 'sem_custo' => true,
+    ]);
+    expect($r->status)->toBe('fatal');
+    Http::assertNothingSent();
 });
 
 it('sonda sem custo recusa proxy antes de tocar a rede', function () {

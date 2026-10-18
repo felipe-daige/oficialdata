@@ -150,3 +150,40 @@ integralidade separadas e não usam o zero do acervo como negativa judicial.
 instância com acesso legítimo/orçamento autorizado, dois ciclos futuros e distribuição nova
 observada até aviso interceptado. Delta de produção e gates continuam desligados; escopo
 comercial é proposta para aprovação posterior na ficha, sem alteração de preço ou contato.
+
+## 2026-10-18 — Retomada: exclusividade, cursor e auditoria offline
+
+**Nenhuma nova leitura externa; custo novo R$0.** Trava da sonda gratuita revisada: obrigatória
+mesmo com gate legado desligado, sem leitura/liberação alheia após timeout ou aquisição
+recusada; host inválido falha fechado. Falhas do índice nominal agora conservam cursor,
+snapshot e páginas confirmadas.113 testes/494 asserções aprovados em `oficialdata_test`, rede
+bloqueada/transportes interceptados; Pint aprovado nos quatro arquivos alterados. Relatório
+privado `validacao/retomada-20261018-junit.xml` (saída CLI confirmou os totais; o XML bruto
+preserva o truncamento UTF-8 em nomes de datasets do runner, sem tratá-lo como XML válido).
+
+Releitura independente das capturas existentes:180 leituras,162 com sequência de CNJs e hash
+sanitizado conferidos, zero divergências;18 sem HTML para confronto. Dez destas são JSONs do
+piloto, que não armazenam HTML. Não é comparação manual completa nem nova consulta ao portal.
+Script e relatório em `validacao/auditar-capturas-20261018.py` e
+`validacao/capturas-auditadas-20261018.json`, sob `assets-privados/tjsp-vigilancia-20261017/`.
+
+Evidências posteriores às fotografias já registradas, sem repetir medição:
+
+| Controle/acervo | Artefato existente conferido | Conclusão |
+|---|---|---|
+| BB `00000000000191` / Câmaras |37 leituras; primeira passagem413 distintos/total inicial401, segunda429/429; captura final18/10 às00h40 SP | Zero inicial positivo, relação instável/parcial, sem teto novo. `zero-bb-20261017/cposg/` |
+| INSS / cpopg | Segunda tentativa18/10 às00h35 SP:1000/40 páginas;25 registros, primeira página publicada | Recusa temporária anterior superada; corte1000 observado, sem travessia/partição homologada. `inss-20261017/cpopg/leitura-00002.json` |
+| Formulário cpopg | GET já salvo às00h32 SP: `DOCPARTE` e campo `cdForo` | Campo disponível não prova filtro eficaz. `filtros-20261018/formulario.json` |
+
+Inspeção local de produção: quatro tabelas do delta ausentes, quatro timestamps ainda por
+adicionar; nenhuma aplicação de DDL. Gates efetivos do motor/alertas/conferência nominal
+`false`, via fallback da configuração ainda em cache; instâncias eproc só1º=>SP.
+`validacao/runtime-retomada-20261018.json`. Baseline no app/scheduler mantém SHA256
+`bae71c880296eb291dc7d1ee04eb638045f8f89ab9526b56fc0143eece9a0cb0`, legível no scheduler;
+agenda09h35 SP existe e filtro de18/10 é falso. Apenas diretório18/10 presente: ciclos19/20
+ainda futuros. Nenhuma data reservada foi repetida, nenhum gate/cadastro/cota/transporte alterado.
+
+Checklist por critério e dependências dos três lotes na [ficha](README.md#retomada-e-conferência-dos-três-lotes--18102026).
+Permanecem pendentes referência manual PF/PJ, acesso processual legítimo eproc/controles por
+instância, eventual orçamento específico, workers supervisionados/retry, observações futuras,
+distribuição nova e latência até aviso interceptado. Homologação integral não declarada.

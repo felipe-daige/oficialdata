@@ -175,9 +175,10 @@ class VigilanciaTjsp
         if (($acervos['indice_distribuicao']['fim'] ?? false) === true) {
             return;
         }
+        $estado = $acervos['indice_distribuicao'] ?? [];
         $fonte = new TjspEprocDistribuicaoFonte;
         if (! $fonte->pronta()) {
-            $acervos['indice_distribuicao'] = ['status' => 'indisponivel', 'motivo' => 'fonte_inelegivel'];
+            $acervos['indice_distribuicao'] = array_replace($estado, ['status' => 'indisponivel', 'motivo' => 'fonte_inelegivel']);
 
             return;
         }
@@ -195,6 +196,14 @@ class VigilanciaTjsp
                 'nao_encontrado' => 'parcial', // Índice nominal não prova negativa documental.
                 default => 'indisponivel',
             };
+            if (! in_array($resposta->status, ['sucesso', 'nao_encontrado'], true)) {
+                $acervos['indice_distribuicao'] = array_replace($estado, [
+                    'status' => $status, 'tentativa_em' => now()->toIso8601String(),
+                    'motivo' => 'falha_indice',
+                ]);
+
+                return;
+            }
             if (in_array($resposta->status, ['sucesso', 'nao_encontrado'], true)) {
                 $baseline = ! VigilanciaExecucao::where('vigilancia_id', $v->id)
                     ->where('id', '<', $execucao->id)->where('iniciada_em', '>=', $v->inicio_vigilancia_em ?? $v->created_at)
@@ -212,7 +221,10 @@ class VigilanciaTjsp
                 'motivo' => 'indice_nominal_nao_prova_identidade_ou_integralidade'];
         } catch (\Throwable $e) {
             report($e);
-            $acervos['indice_distribuicao'] = ['status' => 'erro', 'motivo' => 'falha_indice'];
+            // Falha não abre outro snapshot nem perde páginas já persistidas.
+            $acervos['indice_distribuicao'] = array_replace($estado, [
+                'status' => 'erro', 'tentativa_em' => now()->toIso8601String(), 'motivo' => 'falha_indice',
+            ]);
         }
     }
 

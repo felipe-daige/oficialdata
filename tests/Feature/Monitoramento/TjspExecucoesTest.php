@@ -76,6 +76,62 @@ function motorTjspTeste(EsajProvider $provider, IndiceDistribuicaoProvider $indi
     return new VigilanciaTjsp(new EnumerarRelacaoTjsp($provider), $indice, app(DescobertasTjsp::class));
 }
 
+it('retoma o mesmo cursor nominal depois de falha sem reiniciar o snapshot', function (string $falha) {
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $estado = ['status' => 'identidade_pendente', 'cursor' => 'snapshot-pagina-2',
+        'fim' => false, 'paginas_lidas' => 1, 'total_declarado' => 2001];
+    $e->update(['acervos' => ['somente_indice' => true, 'indice_distribuicao' => $estado]]);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldNotReceive('consultar');
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $chamada = $indice->shouldReceive('consultar')->once()
+        ->withArgs(fn ($s, $p) => $p['cursor'] === 'snapshot-pagina-2');
+    if ($falha === 'excecao') {
+        $chamada->andThrow(new \RuntimeException('Índice temporariamente inacessível'));
+    } else {
+        $chamada->andReturn(new RespostaProvider('retry', 0, []));
+    }
+    motorTjspTeste($provider, $indice)->executarSomenteIndice($v);
+    $salvo = $e->fresh();
+    expect($salvo->acervos['indice_distribuicao']['cursor'])->toBe('snapshot-pagina-2')
+        ->and($salvo->acervos['indice_distribuicao']['paginas_lidas'])->toBe(1)
+        ->and($salvo->acervos['indice_distribuicao']['total_declarado'])->toBe(2001)
+        ->and($salvo->finalizada_em)->toBeNull();
+
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['cursor'] === 'snapshot-pagina-2')
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [[
+            'processos' => [registroTjspTeste() + ['grau' => 1, 'correspondencia' => 'nome']],
+            'total_encontrado' => 2001, 'proximo_cursor' => null,
+        ]]], billable: false, price: 0.0));
+    motorTjspTeste($provider, $indice)->executarSomenteIndice($v);
+    expect($e->fresh()->acervos['indice_distribuicao']['fim'])->toBeTrue()
+        ->and($e->fresh()->acervos['indice_distribuicao']['paginas_lidas'])->toBe(2)
+        ->and($e->fresh()->finalizada_em)->not->toBeNull()
+        ->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->count())->toBe(1)
+        ->and(ProcessoDocumento::where('user_id', $v->user_id)->sole()->identidade)->toBe('pendente');
+    Http::assertNothingSent();
+    Notification::assertNothingSent();
+})->with(['retry', 'excecao']);
+
+it('fonte nominal inelegível preserva a continuação sem marcar conclusão', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $e->update(['acervos' => ['somente_indice' => true, 'indice_distribuicao' => [
+        'status' => 'identidade_pendente', 'cursor' => 'snapshot-pagina-2', 'fim' => false, 'paginas_lidas' => 1,
+    ]]]);
+    config()->set('consultas.providers.eproc_distribuicao.habilitado', false);
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldNotReceive('consultar');
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldNotReceive('consultar');
+    motorTjspTeste($provider, $indice)->executarSomenteIndice($v);
+    expect($e->fresh()->acervos['indice_distribuicao']['cursor'])->toBe('snapshot-pagina-2')
+        ->and($e->fresh()->acervos['indice_distribuicao']['paginas_lidas'])->toBe(1)
+        ->and($e->fresh()->finalizada_em)->toBeNull();
+});
+
 it('falha das Câmaras não impede Colégio ou índice e não renova cobertura', function () {
     $v = vigilanciaTjspTeste($this->user, grau: 2, paginas: 2);
     $provider = Mockery::mock(EsajProvider::class);

@@ -17,6 +17,10 @@ destino. `somente_relacao=true` não abre fichas adicionais nem movimentações 
 que exigiria solver e consulta implícita de controle para zero inicial. O vazio do zero no 2º
 grau fica `documento_nao_indexado`, sem negativa. Não foi demonstrado teto novo de 2º grau.
 
+Sonda `sem_custo` exige a trava do host mesmo se `portal_exclusivo=false` no caminho legado.
+Timeout/aquisição recusada devolve `retry` sem leitura nem liberação da trava alheia; host
+inválido devolve `fatal` sem rede. Essa exigência não altera a espera comercial legada.
+
 Na página1 sem acervo explícito, a mescla legada traz `acervos` com status, validade, página e
 total independentes; `parcial` informa falha ou páginas remanescentes. Páginas2+ legadas continuam
 das Câmaras: nunca percorrem o Colégio. A enumeração nova usa uma sequência própria por caderno.
@@ -54,6 +58,10 @@ documental eproc continua uma dependência, sem contrato inventado por mocks.
 continuação. Cursor inclui contexto do nome/grau, fronteira superior de IDs e próximo ID;
 inserções tardias ficam para o próximo ciclo. Sem cursor, a primeira página abre novo snapshot.
 Não é prova de identidade, de completude histórica ou de ausência de ações antigas.
+
+No motor, falha/`retry` ou inelegibilidade temporária do índice preserva o cursor anterior e
+as páginas já persistidas. Só resposta válida avança ou encerra o snapshot; exceção não abre
+outro snapshot silenciosamente. Conferido nos testes de retomada de18/10.
 
 `tjsp:calendario-distribuicao` lê somente o ledger dia×grau: falta de linha é `sem_evidencia`,
 hoje coletado é `aberta`, divergência/falha não preserva selo `completa`. O coletor conserva
