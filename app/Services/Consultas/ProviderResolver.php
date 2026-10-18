@@ -50,11 +50,12 @@ use App\Services\Consultas\Saude\FonteSaudeService;
  */
 class ProviderResolver
 {
-    public function resolver(string $nome): ConsultaProvider
+    public function resolver(string $nome, ?\App\Services\Provedores\RegistroCustoProvedor $contextoTecnico = null): ConsultaProvider
     {
         $provider = match ($nome) {
             'minhareceita' => app(MinhaReceitaProvider::class),
             'infosimples' => app(InfoSimplesProvider::class),
+            'onr_mapa' => app(\App\Services\Consultas\Providers\OnrMapaProvider::class),
             'directdata' => app(DirectDataProvider::class),
             // Sollos Consultas (2026-10-07): protestos nacionais hoje; crédito e cadastral depois.
             'sollos' => app(\App\Services\Consultas\Providers\SollosProvider::class),
@@ -290,8 +291,10 @@ class ProviderResolver
             $provider,
             app(FonteSaudeService::class),
             app(FonteRegistry::class),
-            app(\App\Services\Provedores\RegistroCustoProvedor::class),
-            app(\App\Services\Provedores\RegistroTempoChamada::class),
+            $contextoTecnico ?? app(\App\Services\Provedores\RegistroCustoProvedor::class),
+            $contextoTecnico !== null
+                ? new \App\Services\Provedores\RegistroTempoChamada($contextoTecnico)
+                : app(\App\Services\Provedores\RegistroTempoChamada::class),
         );
     }
 }

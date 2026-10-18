@@ -24,7 +24,7 @@ class FonteRegistry
     private array $insumoGratuito = [];
 
     /** @param Fonte[] $fontes */
-    public function __construct(array $fontes = [])
+    public function __construct(array $fontes = [], private array $observacoesTecnicas = [])
     {
         foreach ($fontes as $f) {
             $this->fontes[$f->chave()] = $f;
@@ -64,6 +64,10 @@ class FonteRegistry
      */
     public function chavePorSlug(string $slug, ?string $provider = null): ?string
     {
+        if ($provider !== null && isset($this->observacoesTecnicas[$provider][$slug]['chave'])) {
+            return $this->observacoesTecnicas[$provider][$slug]['chave'];
+        }
+
         // minhareceita só serve o cadastro — o slug chega vazio.
         if ($provider === 'minhareceita') {
             return 'cadastro';

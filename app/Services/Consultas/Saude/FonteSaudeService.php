@@ -1024,6 +1024,10 @@ class FonteSaudeService
     /** O alvo é dado pessoal e só serve para deduplicar — o cache guarda o hash, não o documento. */
     private function hashAlvo(string $alvo): string
     {
+        if (preg_match('/^tecnico:[a-f0-9]{64}$/D', $alvo)) {
+            return substr(sha1($alvo), 0, 16);
+        }
+
         return substr(sha1(preg_replace('/[^0-9]/', '', $alvo) ?: $alvo), 0, 16);
     }
 }

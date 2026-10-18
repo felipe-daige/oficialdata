@@ -892,3 +892,32 @@ Node**, todos aprovados (inclui os testes adicionais da imagem base).
 
 Pendente somente a emissão que o Felipe fará e a prova de protocolo → emissão → PDF do MESMO pedido.
 Sem chamada InfoSimples, solver ou pedido pago nesta retomada. **Custo externo: R$0.**
+
+## 2026-10-17 — mapa por localização: conector e núcleo espacial com gate fechado
+
+Retomada de I1/I2 após pedido do Felipe; reaproveitado o início local ainda não versionado.
+Nenhuma chamada real à origem nesta etapa. Fixtures fictícias e `Http::preventStrayRequests()`;
+filas/notificações simuladas nos testes de integração, banco exclusivo `oficialdata_test`.
+
+- `OnrMapaProvider` e `Consultas/Onr/Mapa/`: hosts fixos, POST de leitura, token visitante
+  criptografado sob lock, uma releitura pública em 498/499, falhas classificadas sem corpo/segredo.
+  Filtro RIB público em entrada/saída; recusa de proxy pago, redirect, excesso de bytes/feições,
+  entrada inválida e operação não homologada. Prazo de rede compartilhado de até 25 s por operação.
+- Catálogo de oito camadas; ponto/área/continuação nas quatro medidas e somente ponto na
+  competência. Identificadores, fichas protegidas e demais capacidades permanecem bloqueados.
+  Normalização distingue proximidade, perímetro, fronteira, buraco, multipolígono e geometria inválida;
+  referência literal preservada, CNM interpretado sem afirmar autenticidade ou propriedade.
+- Paginação explícita: cursores opacos/criptografados por conta, ator, contrato e expiração;
+  replay local, deduplicação entre páginas, parcialidade acumulada e máximo compartilhado
+  de 200 feições lidas por consulta, inclusive ramificações. Sem snapshot estável prometido.
+- Associação técnica no registry/seeder, health/cooldown antes da rede, identidade opaca
+  íntegra e contexto próprio de custo/tempo. Nenhuma fonte PF/PJ adicionada, débito ou emissão.
+- Pest: **154 testes / 742 asserções aprovados**, somando `tests/Unit/Consultas/Onr`,
+  `tests/Feature/Onr`, `ProviderObservadoTest`, `FonteSaudeServiceTest` e `EgressoTest`.
+  Pint: **22 arquivos aprovados**. Sem alteração de UI nesta etapa.
+- Runtime de produção lido sem mutação: `onr_mapa.ativo=false`, zero rotas
+  `app/imoveis/mapa`, fonte legada `onr_mapa_registro` continua `infosimples`.
+
+**Custo externo R$0.** Sem Google/geocoding, tiles, Street View, solver, revenda, conta RI Digital,
+pedido, documento, mensagem ou mudança de gate/cache operacional. Fixtures não homologam endereço,
+renovação real de sessão ou imóvel urbano/rural independente. I2 de campo e I3–I7 continuam pendentes.

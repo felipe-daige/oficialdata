@@ -26,6 +26,27 @@ class IntegracaoStatusSeeder extends Seeder
         $cobertas = $this->semearConsultas();
         $this->semearOrfas($cobertas);
         $this->semearPlataforma();
+        $this->semearTecnicas();
+    }
+
+    /** Integrações espaciais observadas sem criar fonte comercial PF/PJ. */
+    public function semearTecnicas(): void
+    {
+        foreach ((array) config('onr_mapa.observacoes.onr_mapa', []) as $slug => $item) {
+            $ativa = (bool) config('onr_mapa.ativo', false) && $item['habilitada'];
+            $linha = IntegracaoStatus::firstOrCreate(['chave' => $item['chave']], [
+                'nome' => $item['nome'], 'grupo' => IntegracaoStatus::GRUPO_PLATAFORMA,
+                'familia' => 'plataforma', 'ordem' => 950,
+                'status' => $ativa ? IntegracaoStatus::STATUS_OPERACIONAL : IntegracaoStatus::STATUS_MANUTENCAO,
+                'origem' => $ativa ? IntegracaoStatus::ORIGEM_AUTO : IntegracaoStatus::ORIGEM_ENV,
+                'mensagem' => $ativa ? null : 'Mapa por localização ainda não liberado para consulta.',
+            ]);
+            if ($linha->origem === IntegracaoStatus::ORIGEM_ENV && $ativa) {
+                $linha->forceFill(['status' => IntegracaoStatus::STATUS_OPERACIONAL,
+                    'origem' => IntegracaoStatus::ORIGEM_AUTO, 'mensagem' => null]);
+                $this->salvarSeMudou($linha);
+            }
+        }
     }
 
     /** @return list<string> chaves cobertas por alguma família do catálogo */

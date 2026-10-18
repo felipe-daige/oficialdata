@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: OficialData
 tags: [provedor, catalogo, onr]
 ---
@@ -28,11 +28,12 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 
 ## Evidência e regras compartilhadas
 
-**Nova integração em desenho — 16/10/2026:** mapa por localização público/autenticado,
-com autorização informada pelo Felipe. Provider técnico proposto `onr_mapa`, separado de
+**Nova integração com gate fechado — 17/10/2026:** mapa por localização público/autenticado,
+com autorização informada pelo Felipe. Provider técnico implementado `onr_mapa`, separado de
 `onr_mapa_registro` (InfoSimples/CAR). Oito schemas conferidos; 17 consultas gratuitas
-amostrais de quatro camadas e competência. Não há classe/provider/rota operacional nem
-card comercial novo; não atribuir `pronta()` a esta proposta. Catálogo de 672 configurações
+amostrais de quatro camadas e competência. I1 e núcleo I2 testados localmente;
+`ONR_MAPA_ATIVO=false`, sem rota/tela ou card comercial novo. Homologação por endereço e casos
+independentes pendente; não atribuir `pronta()` ao provider técnico. Catálogo de 672 configurações
 não é cobertura homologada. [Contrato](mapa-localizacao.md) ·
 [Plano I1–I7](../../produtos/busca-matricula-localizacao.md#mapa-de-implementação--integração-nova-públicaautenticada) ·
 [Provas e limites](smokes.md#2026-10-16--nova-integração-do-mapa-públicoautenticado-contratos-e-provas-gratuitas).

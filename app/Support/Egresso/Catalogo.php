@@ -15,6 +15,8 @@ final class Catalogo
     {
         $pontos = ['tjrj_certidoes', 'tjrj_certidoes_captcha', 'portal_transparencia_waf', 'rpa_navegador', 'crf_fgts', 'jucer_smoke', 'tjgo_ficha_publica_numero', 'tjgo_publicacoes_cnj', 'tjgo_servicos_publicos', 'tjgo_proad_publico', 'tjgo_certidoes'];
 
+        $pontos[] = 'onr_mapa';
+
         // CEAT Digital pelo app de certidões do PJe: um ponto por TRT, porque a borda decide por
         // tribunal (ver `PjeCertidoesProvider::ponto`).
         foreach ((array) config('consultas.providers.pje_certidoes.trts', []) as $trt) {
@@ -52,6 +54,10 @@ final class Catalogo
 
     public static function declaracao(string $ponto): Declaracao
     {
+        if ($ponto === 'onr_mapa') {
+            return new Declaracao('onr_mapa', []);
+        }
+
         if ($ponto === 'cndt') {
             return new Declaracao('certidoes', config('rpa.cndt.via_proxy_residencial') ? ['residencial'] : []);
         }

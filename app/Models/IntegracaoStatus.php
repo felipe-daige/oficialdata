@@ -54,11 +54,27 @@ class IntegracaoStatus extends Model
     public static function aplicarPausaPorEnv(\Illuminate\Support\Collection $linhas): \Illuminate\Support\Collection
     {
         $pausadas = (array) config('consultas.fontes_pausadas', []);
-        if ($pausadas === []) {
+        $tecnicasMapa = (array) config('onr_mapa.observacoes.onr_mapa', []);
+        $mapaPausado = [];
+        foreach ($tecnicasMapa as $item) {
+            if (! config('onr_mapa.ativo', false) || ! $item['habilitada']) {
+                $mapaPausado[] = $item['chave'];
+            }
+        }
+        if ($pausadas === [] && $mapaPausado === []) {
             return $linhas;
         }
 
         foreach ($linhas as $linha) {
+            if (in_array($linha->chave, $mapaPausado, true)) {
+                $linha->status = self::STATUS_MANUTENCAO;
+                $linha->origem = self::ORIGEM_ENV;
+                $linha->mensagem = 'Mapa por localização ainda não liberado para consulta.';
+                $linha->syncOriginal();
+
+                continue;
+            }
+
             if (! in_array($linha->chave, $pausadas, true)) {
                 continue;
             }

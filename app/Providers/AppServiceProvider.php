@@ -795,7 +795,7 @@ class AppServiceProvider extends ServiceProvider
             // Justiça do Trabalho unificada: drill por NÚMERO, sem busca por parte. Serve ao
             // monitoramento, não ao lote à la carte — ver docblock de TrtProcessosFonte.
             new \App\Services\Consultas\Fontes\Advocacia\TrtProcessosFonte,
-        ]));
+        ], (array) config('onr_mapa.observacoes', [])));
 
         $this->app->bind(
             \App\Support\Monitoramento\MonitoramentoNotifier::class,

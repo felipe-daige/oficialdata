@@ -47,18 +47,24 @@ valor ausente não significa gratuito. Planilha e provas em
 Log 17/10/2026 — Revisão Astra e correções do ciclo próprio; validação real será pelo pedido
 único do Felipe. [Contrato e operação](pedido-proprio-certidao-plano.md) · [Provas](smokes.md).
 
-## Mapa por localização — integração nova mapeada, sem gasto
+## Mapa por localização — conector e núcleo espacial, sem gasto
 
 - [x] Felipe informou autorização ONR em 16/10/2026 e pediu não gastar saldo ainda.
 - [x] Modalidade **pública/autenticada** confirmada pelo Felipe. Oito schemas prioritários,
   integrações reaproveitáveis e contratos de fichas/filtros mapeados. 17 consultas gratuitas
   provaram ponto/raio/recorte/páginas/controle vazio em quatro camadas e circunscrição.
-- [ ] Implementar os [pacotes I1–I7](../../produtos/busca-matricula-localizacao.md#ordem-de-execução-e-saídas-verificáveis);
+- [x] I1 e núcleo técnico I2 implementados em 17/10, com testes locais e
+  `ONR_MAPA_ATIVO=false`: capacidades por operação, semântica espacial, cursores privados,
+  deduplicação/limite compartilhado e saúde técnica separada do catálogo comercial.
+- [ ] Homologação independente de I2 e [pacotes I3–I7](../../produtos/busca-matricula-localizacao.md#ordem-de-execução-e-saídas-verificáveis);
   homologar sessão SIG-RI/fichas protegidas, renovação, endereço e demais camadas antes de
   habilitar suas capacidades. Fonte CAR legada e fluxos de emissão têm identidade própria.
   [Estado/contratos vigentes](mapa-localizacao.md#contratos-complementares-do-frontend--mapeamento-de-16102026).
 - [x] Astra revisou o mapeamento atualizado: início de I1/I2 aprovado com gate fechado,
   sem gasto e ajustes de observabilidade incorporados; piloto/publicação não aprovados.
+
+Log 17/10/2026 — Conector e núcleo espacial validados com fixtures, sem rede real, saldo,
+rota/tela, geocoder ou emissão. Endereço e publicação continuam pendentes; detalhes no contrato e ledger.
 
 Log 16/10/2026 — Informação do responsável registrada, sem exigir novamente autorização;
 verificação somente local, sem consulta à origem, emissão, solver ou gasto.

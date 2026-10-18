@@ -1,13 +1,13 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: OficialData
 tags: [onr, mapa, contrato, descoberta, desenho]
 ---
 
 # ONR — mapa, localização e inventário de camadas
 
-**D1: autorização e modalidade pública/autenticada confirmadas pelo Felipe; oito schemas e provas gratuitas de quatro camadas/circunscrição conferidos. Fichas protegidas e sessão SIG-RI não homologadas. Não há conector operacional nem liberação comercial.**
+**17/10: conector visitante e núcleo espacial implementados/testados com fixtures; `ONR_MAPA_ATIVO=false`. Sem rotas/tela ou liberação comercial. D1: autorização e modalidade confirmadas pelo Felipe; fichas protegidas e sessão SIG-RI não homologadas.**
 [Ficha](README.md) · [Ledger](smokes.md) · [Produto/desenho](../../produtos/busca-matricula-localizacao.md).
 
 ## Situação vigente — autorização informada e gasto vedado
@@ -26,7 +26,7 @@ API privada com chave nova não é requisito inventado para o caminho visitante 
 Verificação local sem rede externa: Google web/servidor e assinatura presentes; há base
 do RPA ONR dos serviços existentes. Não foi encontrada configuração específica de API do
 mapa/SIG-RI nas variáveis e contratos de configuração revisados. A fonte legada continua
-InfoSimples/CAR e não há controller/rotas/conector por localização implementados.
+InfoSimples/CAR. Em 17/10 há conector próprio desativado, ainda sem controller/rotas por localização.
 Credenciais do RI Digital/pesquisa prévia não comprovam acesso à API geográfica.
 
 Até nova autorização de gasto: zero consultas InfoSimples, pedidos de documento, captcha,
@@ -343,6 +343,8 @@ aliases, hosts e estados por capacidade; catálogo inventariado não equivale a 
 - [ ] Casos positivos e negativos reais gratuitos na aplicação, sem emitir documento.
 
 ## Log
+
+- 2026-10-17 — I1/I2 técnico retomados: `OnrMapaProvider`, `Consultas/Onr/Mapa/` e `config/onr_mapa.php`; testes sem chamadas reais. Token visitante criptografado/lock, uma releitura pública por recusa 498/499; sem endpoint protegido. Saúde técnica separada da fonte CAR e contexto próprio de métricas. Gate fechado; homologação de renovação e casos independentes permanece pendente.
 
 - 2026-10-16 — Inventário completo das configurações da página, controles/scripts selecionados
   e quatro schemas públicos lidos para o desenho. Sem implementação/habilitação nem chamada paga.

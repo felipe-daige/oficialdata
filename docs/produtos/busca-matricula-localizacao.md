@@ -1,21 +1,26 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-17
 owner: OficialData
 tags: [imoveis, matricula, mapa, onr, desenho]
 ---
 
-# Busca de matrícula por localização — mapeamento e desenho
+# Busca de matrícula por localização — integração e desenho
 
 ## Estado e pedido
 
-**Situação vigente — 16/10/2026:** Felipe confirmou acesso **público/autenticado**, autorização
+**Situação vigente — 17/10/2026:** conector I1 e núcleo I2 implementados atrás de
+`ONR_MAPA_ATIVO=false`, com testes locais de transporte, geometria, cursores e saúde.
+Nenhuma rota/tela publicada; endereço/geocoder, fichas protegidas e piloto continuam pendentes.
+Homologação independente de imóveis/endereço não foi substituída por fixtures.
+
+**Mapeamento de 16/10/2026:** Felipe confirmou acesso **público/autenticado**, autorização
 ONR e que esta será uma integração nova, além das já existentes. Mapeamento técnico concluído
 para iniciar a implementação: oito schemas prioritários conferidos como visitante; 17 consultas
 gratuitas provaram recorte, ponto/raio, páginas e controle vazio em quatro camadas, mais
 circunscrição. Fichas protegidas, sessão SIG-RI, endereço e catálogo contextual ainda exigem
 homologação própria. **Não gastar saldo:** nenhuma emissão, solver, revenda, geocoding, tiles ou
-Street View faturáveis. A aplicação ainda não tem conector/tela operacional desta integração.
+Street View faturáveis. Naquela data não havia conector/tela operacional desta integração.
 
 **Histórico D1, antes dessa informação — 16/10/2026:** acesso direto ao mapa classificado como **restrito para
 integração comercial** pelos termos específicos. A homologação não está concluída;
@@ -23,7 +28,7 @@ provas automatizadas de imóveis e D2 dependem de autorização escrita ONR. A l
 documentos/configuração e os contratos possíveis foram registrados abaixo e no
 [contrato da origem](../provedores/onr/mapa-localizacao.md#d1--decisão-de-acesso-em-16102026).
 
-**Somente descoberta e desenho. Não implementado.** Felipe pediu uma experiência completa,
+**Histórico do desenho:** Felipe pediu uma experiência completa,
 igual ou melhor que o mapa ONR, e determinou mapear/desenhar primeiro para revisão do Astra.
 O rascunho operacional iniciado antes dessa orientação foi retirado por trechos próprios;
 nenhuma rota desta feature foi publicada, nenhum gate alterado, nenhuma emissão ou solver executado.
@@ -38,7 +43,9 @@ nenhuma rota desta feature foi publicada, nenhum gate alterado, nenhuma emissão
 - [x] D1: modalidade pública/autenticada confirmada pelo Felipe; integrações existentes e oito schemas mapeados, sem reutilizar sessão paga.
 - [x] D1: 17 leituras gratuitas, com ponto/raio/recorte/páginas/controle vazio em quatro camadas e circunscrição; limites da prova registrados.
 - [ ] D1: sessão SIG-RI/fichas protegidas, renovação, casos independentes de endereço, fronteiras e catálogo contextual; não liberar tráfego pago.
-- [ ] Implementação: desenho revisado; não há conector/tela operacional, e sua publicação depende das provas do acesso efetivamente autorizado.
+- [x] I1: provider visitante, catálogo técnico, normalização, classificação de falhas e observação de saúde/custo; gate fechado e testes sem rede real.
+- [x] I2 técnico: ponto/raio/área, fronteiras/buracos, aliases, deduplicação e cursores privados; fixtures e falhas parciais validadas.
+- [ ] I2 homologação: casos urbano/rural independentes conhecidos; I3–I7 (tela, endereço/cartografia, detalhes, evidência/documento e piloto).
 
 **Autoridades:** [contrato/inventário da origem](../provedores/onr/mapa-localizacao.md),
 [ficha ONR](../provedores/onr/README.md), [ledger](../provedores/onr/smokes.md),
@@ -52,6 +59,7 @@ Artefatos privados: `assets-privados/onr-localizacao-desenho-20261016/`.
 
 | Peça | Evidência | Consequência |
 |---|---|---|
+| `OnrMapaProvider`, `Consultas/Onr/Mapa/`, `config/onr_mapa.php` | Implementados em 17/10; acesso visitante somente nos hosts fixos e observação técnica sem novas fontes PF/PJ | Código disponível para a próxima etapa; gate fechado, sem controller/rotas, geocoder ou emissão |
 | `OnrMapaRegistroImoveisFonte` | Classe existente; `params()` envia CAR, camada opcional; `aplicavelPara()` exige CAR | Não oferece endereço/coordenada. Manter a chave comercial e seu gate |
 | Runtime em 16/10 | Rotas de leitura de matrícula e consultas existentes; nenhuma de localização. Medição anterior registra `onr_mapa_registro.pronta() = false` | Criar experiência própria depois do desenho; não anunciar fonte liberada |
 | `CaminhoDiretoResolver` | Sem par próprio do mapa ONR | Não transformar a busca em substituição automática da revenda |
@@ -622,6 +630,7 @@ ou validação independente de endereço/captcha/sessão.
 
 ## Log
 
+- 2026-10-17 — I1 e núcleo técnico I2 implementados/testados sem rede real ou gasto. Capacidades por operação, geometria e parcialidade, limite compartilhado de 200 feições, cursores criptografados por conta/ator/contrato e métricas isoladas. Homologação independente, tela e endereço continuam pendentes; `ONR_MAPA_ATIVO=false`.
 - 2026-10-16 — Pedido refinado para paridade/melhoria ONR e desenho antes do código. Inventário
   público de 672 configurações capturado sem segredos; quatro schemas de referência conferidos;
   rascunho operacional retirado apenas pelos próprios trechos. Sem emissão, solver ou gasto pago.

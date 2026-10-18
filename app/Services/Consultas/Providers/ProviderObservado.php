@@ -65,7 +65,7 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
             if ($chave !== null && $e instanceof \Illuminate\Http\Client\ConnectionException) {
                 $this->saude->registrar($chave,
                     new RespostaProvider('retry', 0, [], 'Falha de transporte sem resposta da origem.', billable: false),
-                    $this->documentoDe($params));
+                    $this->identidadeDe($slug, $params));
             }
 
             throw $e;
@@ -76,7 +76,7 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
         );
 
         if ($chave !== null) {
-            $this->saude->registrar($chave, $resposta, $this->documentoDe($params));
+            $this->saude->registrar($chave, $resposta, $this->identidadeDe($slug, $params));
         }
 
         // Ledger de custo pelo mesmo motivo que a saúde mora aqui: é o ponto por onde TODA chamada
@@ -127,5 +127,12 @@ final class ProviderObservado implements \App\Services\Consultas\Contracts\Provi
         }
 
         return '';
+    }
+
+    private function identidadeDe(string $slug, array $params): string
+    {
+        return $this->interno instanceof \App\Services\Consultas\Contracts\ProviderComIdentidadeTecnica
+            ? $this->interno->identidadeObservacao($slug, $params)
+            : $this->documentoDe($params);
     }
 }
