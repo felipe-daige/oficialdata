@@ -107,7 +107,7 @@ it('retoma o ciclo durável sem completar enquanto restam páginas ou falta epro
     $provider->shouldReceive('consultar')->times(4)->andReturnUsing(fn ($s, $p) => respostaTjspTeste($p['pagina'],
         $p['pagina'] === 1 ? [registroTjspTeste()] : []));
     $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
-    $indice->shouldReceive('consultar')->twice()->andReturn(respostaTjspTeste(1, [], 0));
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
     $motor = motorTjspTeste($provider, $indice);
     $motor->executar($v);
     $e = VigilanciaExecucao::where('vigilancia_id', $v->id)->firstOrFail();
@@ -217,3 +217,75 @@ it('vigilância pausada ou expirada não consulta nem cria execução', function
     $indice->shouldNotReceive('consultar');
     expect(motorTjspTeste($provider, $indice)->executar($v)['chamadas'])->toBe(0);
 })->with(['pausada', 'expirada']);
+
+it('conferência documental confirma somente o vínculo exato; máscara permanece candidata', function () {
+    $a = vigilanciaTjspTeste($this->user);
+    $b = vigilanciaTjspTeste($this->user, '63025530000104');
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte;
+    $servico = app(DescobertasTjsp::class);
+    $execucoes = [];
+    foreach ([$a, $b] as $v) {
+        $execucoes[$v->id] = cicloTjspTeste($v);
+        $servico->registrar($v, $execucoes[$v->id], $fonte, respostaTjspTeste(1, [registroTjspTeste() + ['grau' => 1, 'correspondencia' => 'nome']])->raw,
+            'indice_distribuicao', false);
+    }
+    $vinculoA = ProcessoDocumento::where('documento', $a->documento())->firstOrFail();
+    $vinculoB = ProcessoDocumento::where('documento', $b->documento())->firstOrFail();
+    $servico->conferirFicha($vinculoA, $execucoes[$a->id], ['partes_documentos' => [['documento_mascarado' => '299.**********', 'polo' => 'réu']]]);
+    expect($vinculoA->fresh()->identidade)->toBe('pendente');
+    $servico->conferirFicha($vinculoB, $execucoes[$b->id], ['partes_documentos' => [['documento' => $b->documento(), 'polo' => 'autor']]]);
+    expect($vinculoB->fresh()->identidade)->toBe('confirmada')->and($vinculoA->fresh()->identidade)->toBe('pendente')
+        ->and($vinculoB->fresh()->papel)->toBe('autor');
+});
+
+it('conferência humana de um documento não confirma nem apaga o outro documento do mesmo processo', function () {
+    $a = vigilanciaTjspTeste($this->user);
+    $b = vigilanciaTjspTeste($this->user, '63025530000104');
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte;
+    foreach ([$a, $b] as $v) {
+        app(DescobertasTjsp::class)->registrar($v, cicloTjspTeste($v), $fonte,
+            respostaTjspTeste(1, [registroTjspTeste() + ['grau' => 1, 'correspondencia' => 'nome']])->raw, 'indice_distribuicao', false);
+    }
+    $p = Processo::where('user_id', $this->user->id)->firstOrFail();
+    $vinculoA = ProcessoDocumento::where('documento', $a->documento())->firstOrFail();
+    $vinculoB = ProcessoDocumento::where('documento', $b->documento())->firstOrFail();
+    $this->actingAs($this->user)->postJson('/app/processos/'.$p->id.'/conferencia', ['resposta' => 'sim'])->assertStatus(422);
+    $this->postJson('/app/processos/'.$p->id.'/conferencia', ['resposta' => 'sim', 'vinculo_documento_id' => $vinculoB->id])->assertOk();
+    $this->postJson('/app/processos/'.$p->id.'/conferencia', ['resposta' => 'nao', 'vinculo_documento_id' => $vinculoA->id])->assertOk()->assertJson(['removido' => false]);
+    expect($vinculoB->fresh()->identidade)->toBe('confirmada')->and($vinculoA->fresh()->identidade)->toBe('descartada')
+        ->and($vinculoB->fresh()->evidencias['conferencia_humana']['usuario_id'])->toBe($this->user->id)
+        ->and($p->fresh())->not->toBeNull();
+});
+
+it('fila cancelada ou sem orçamento não consulta provider', function (bool $cancelada) {
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte;
+    app(DescobertasTjsp::class)->registrar($v, $e, $fonte,
+        respostaTjspTeste(1, [registroTjspTeste() + ['grau' => 1, 'correspondencia' => 'nome']])->raw, 'indice_distribuicao', false);
+    if ($cancelada) {
+        $v->update(['status' => 'cancelada']);
+    }
+    $providers = Mockery::mock(\App\Services\Consultas\ProviderResolver::class);
+    $providers->shouldNotReceive('resolver');
+    $link = ProcessoDocumento::where('user_id', $v->user_id)->firstOrFail();
+    (new \App\Jobs\ConferirDocumentoTjspJob($link->id, $e->id))->handle(
+        app(\App\Services\Monitoramento\TribunalRouter::class), $providers,
+        app(\App\Services\Consultas\Persistencia\PersistenciaProcessos::class), app(DescobertasTjsp::class));
+    expect($link->fresh()->identidade)->toBe('pendente');
+    Http::assertNothingSent();
+})->with([false, true]);
+
+it('leitura local após coleta não consulta portal nem altera a cadência', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $v->update(['proxima_varredura_em' => now()->addDays(5)]);
+    $proxima = $v->fresh()->proxima_varredura_em;
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldNotReceive('consultar');
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
+    motorTjspTeste($provider, $indice)->executarSomenteIndice($v);
+    expect($v->fresh()->proxima_varredura_em->eq($proxima))->toBeTrue()
+        ->and($v->fresh()->ultima_varredura_em)->toBeNull()
+        ->and(VigilanciaExecucao::where('vigilancia_id', $v->id)->firstOrFail()->acervos['somente_indice'])->toBeTrue();
+});

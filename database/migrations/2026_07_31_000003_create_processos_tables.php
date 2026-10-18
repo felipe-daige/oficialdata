@@ -411,6 +411,26 @@ return new class extends Migration
     /** Delta aditivo para instalações existentes; aplicado somente após inspeção pelo operador. */
     public function prepararDescobertaTjsp(): void
     {
+        if (! Schema::hasTable('eproc_distribuicao_coletas')) {
+            Schema::create('eproc_distribuicao_coletas', function (Blueprint $table) {
+                $table->id();
+                $table->string('tribunal', 5)->default('8.26');
+                $table->unsignedTinyInteger('grau');
+                $table->date('dia');
+                $table->string('status', 24)->default('prevista');
+                $table->unsignedInteger('tentativas')->default(0);
+                $table->unsignedInteger('total_declarado')->nullable();
+                $table->unsignedInteger('total_gravado')->nullable();
+                $table->unsignedInteger('partes_gravadas')->nullable();
+                $table->string('sha256', 64)->nullable();
+                $table->text('motivo')->nullable();
+                $table->timestamp('iniciada_em')->nullable();
+                $table->timestamp('finalizada_em')->nullable();
+                $table->timestamp('ultima_completa_em')->nullable();
+                $table->timestamps();
+                $table->unique(['tribunal', 'grau', 'dia']);
+            });
+        }
         foreach (['inicio_vigilancia_em', 'tjsp_ultima_tentativa_em', 'tjsp_ultima_valida_em', 'tjsp_ultima_completa_em'] as $coluna) {
             if (! Schema::hasColumn('vigilancias_parte', $coluna)) {
                 Schema::table('vigilancias_parte', fn (Blueprint $table) => $table->timestamp($coluna)->nullable());
@@ -470,6 +490,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('eproc_distribuicao_coletas');
         Schema::dropIfExists('vigilancia_descobertas');
         Schema::dropIfExists('processo_documentos');
         Schema::dropIfExists('vigilancia_execucoes');

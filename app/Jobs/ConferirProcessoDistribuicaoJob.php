@@ -20,7 +20,8 @@ use Illuminate\Support\Facades\Log;
  * Abre a ficha do eproc do TJSP de um processo achado PELO NOME na lista de distribuição e confere
  * se é do cliente (`ConferenciaParteDistribuicao`): confirmado, provável ou descartado (homônimo).
  *
- * Empresa (CNPJ) não abre ficha: razão social idêntica confirma (`precisaDaFicha`). Alerta só de
+ * Razão social idêntica permanece candidata. Abertura adicional PJ exige gate explícito; não
+ * acrescenta solver pago à fila vigente. Alerta só de identidade comprovada e processo
  * processo distribuído depois do início da vigilância — o histórico entra calado no acervo.
  *
  * A ficha sai pela porta eproc do e-SAJ (`sistema = eproc`, `consulta_unificada`, um Turnstile pela
@@ -55,7 +56,10 @@ class ConferirProcessoDistribuicaoJob implements ShouldQueue
         }
 
         // A ficha já foi lida (partes com documento)? Senão, lê agora pela porta eproc.
-        if (! isset(((array) $processo->extras)['partes_documentos']) && empty(((array) $processo->extras)['ficha_indisponivel']) && $conferencia->precisaDaFicha($processo)) {
+        $documento = (string) (($processo->participante ?? $processo->cliente)?->documento ?? '');
+        $podeAbrir = strlen(\App\Support\Documento::normalizar($documento)) !== 14
+            || config('monitoramento_processos.vigilancia_parte.tjsp.conferir_nominais_pj', false);
+        if (! isset(((array) $processo->extras)['partes_documentos']) && empty(((array) $processo->extras)['ficha_indisponivel']) && $conferencia->precisaDaFicha($processo) && $podeAbrir) {
             $fonte = $router->resolver($processo->numero_cnj, $processo->grau ?: 1);
 
             if ($fonte === null) {
@@ -127,10 +131,16 @@ class ConferirProcessoDistribuicaoJob implements ShouldQueue
     /** @param  array<string, mixed>  $resultado */
     private function alertarSeVigiado(Processo $processo, array $resultado, AlertaCentralService $alertas): void
     {
+        if (($resultado['nivel'] ?? '') !== 'confirmado' || (! $processo->participante_id && ! $processo->cliente_id)) {
+            return;
+        }
         $vigilancia = VigilanciaParte::query()
             ->where('user_id', $processo->user_id)
             ->where('tribunal', '8.26')
+            ->where('grau', $processo->grau ?: 1)
+            ->where('status', VigilanciaParte::STATUS_ATIVA)
             ->whereNull('pausada_motivo')
+            ->where(fn ($q) => $q->where('inclusa_plano', true)->orWhere('cobrado_ate', '>', now()))
             ->when($processo->participante_id, fn ($q) => $q->where('participante_id', $processo->participante_id))
             ->when(! $processo->participante_id && $processo->cliente_id, fn ($q) => $q->where('cliente_id', $processo->cliente_id))
             ->first();
@@ -142,28 +152,31 @@ class ConferirProcessoDistribuicaoJob implements ShouldQueue
         // Só é NOVIDADE o que foi distribuído depois que a vigilância começou: o índice tem o histórico
         // desde jul/2025, e a primeira leitura não pode virar uma enxurrada de "processo novo".
         $distribuidoEm = $processo->distribuicao_em
-            ?? \App\Models\EprocDistribuicao::where('numero_cnj', $processo->numero_cnj)->min('distribuido_em');
+            ?? \App\Models\EprocDistribuicao::where('tribunal', '8.26')->where('grau', $processo->grau ?: 1)
+                ->where('numero_cnj', $processo->numero_cnj)->min('distribuido_em');
 
-        if ($distribuidoEm === null || \Carbon\Carbon::parse($distribuidoEm)->lt($vigilancia->created_at->copy()->subDay())) {
+        if ($distribuidoEm === null || ! \Carbon\Carbon::parse($distribuidoEm)->gt($vigilancia->inicio_vigilancia_em ?? $vigilancia->created_at)) {
             return;
         }
 
         $nome = $vigilancia->nomeDaParte();
         $numero = $processo->numero_formatado ?: $processo->numero_cnj;
-        $provavel = $resultado['nivel'] === 'provavel';
+        $polo = mb_strtolower(trim((string) ($resultado['informacoes']['polo'] ?? '')));
+        $contra = (int) $processo->grau === 1 && in_array($polo, ['réu', 'reu', 'requerido', 'requerida', 'executado', 'executada', 'passivo'], true);
 
         $alertas->registrarAlertaMonitoramento([
             'user_id' => $processo->user_id,
             'tipo' => 'processo_novo_contra_parte',
-            'severidade' => $provavel ? 'media' : 'alta',
-            'titulo' => $provavel ? "Possível processo novo de {$nome} — confirme" : "Processo novo contra {$nome}",
+            'severidade' => 'alta',
+            'titulo' => (int) $processo->grau === 2 ? "Recurso envolvendo {$nome}"
+                : ($contra ? "Distribuição nova contra {$nome}" : "Distribuição nova envolvendo {$nome}"),
             'descricao' => $numero.' — '.($processo->classe ?: 'classe não informada')
                 ."\n\nAchado pelo nome na lista de distribuição do eproc do TJSP. ".$resultado['motivo']
-                .($provavel ? ' Abra o processo e confirme se é o seu cliente.' : ''),
+                .($contra ? ' Polo passivo comprovado.' : ' Não afirma posição na ação original.'),
             'participante_id' => $processo->participante_id,
             'cliente_id' => $processo->cliente_id,
             'processo_id' => $processo->id,
-            'dedup_extra' => 'distribuicao:'.$processo->id,
+            'dedup_extra' => 'distribuicao:'.$vigilancia->id.':'.$processo->id,
         ]);
     }
 }

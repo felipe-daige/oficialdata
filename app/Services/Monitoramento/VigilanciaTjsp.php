@@ -48,7 +48,8 @@ class VigilanciaTjsp
                 return $resultado;
             }
             $documento = $v->documento();
-            $execucao = VigilanciaExecucao::where('vigilancia_id', $v->id)->whereNull('finalizada_em')->latest('id')->first();
+            $execucao = VigilanciaExecucao::where('vigilancia_id', $v->id)->whereNull('finalizada_em')
+                ->whereRaw("not jsonb_exists(acervos, 'somente_indice')")->latest('id')->first();
             if ($execucao && ($execucao->documento !== $documento || $execucao->iniciada_em->lt($v->inicio_vigilancia_em ?? $v->created_at))) {
                 $execucao->update(['status' => 'substituida', 'finalizada_em' => now()]);
                 $execucao = null;
@@ -137,7 +138,8 @@ class VigilanciaTjsp
 
             // Complemento local roda inclusive quando TODAS as portas e-SAJ falham ou vêm vazias.
             $this->consultarIndice($v, $execucao, $acervos, $resultado);
-            $terminouRelacoes = collect($nomes)->every(fn ($a) => in_array($acervos[$a]['status'] ?? '', ['concluida', 'parcial'], true));
+            $terminouRelacoes = collect($nomes)->every(fn ($a) => in_array($acervos[$a]['status'] ?? '', ['concluida', 'parcial'], true))
+                && ($acervos['indice_distribuicao']['fim'] ?? false);
             $algumaResposta = collect($nomes)->contains(fn ($a) => in_array($acervos[$a]['ultimo_desfecho'] ?? '', ['sucesso', 'nao_encontrado'], true));
             $execucao->update([
                 'acervos' => $acervos,
@@ -168,6 +170,9 @@ class VigilanciaTjsp
 
     private function consultarIndice(VigilanciaParte $v, VigilanciaExecucao $execucao, array &$acervos, array &$resultado): void
     {
+        if (($acervos['indice_distribuicao']['fim'] ?? false) === true) {
+            return;
+        }
         $fonte = new TjspEprocDistribuicaoFonte;
         if (! $fonte->pronta()) {
             $acervos['indice_distribuicao'] = ['status' => 'indisponivel', 'motivo' => 'fonte_inelegivel'];
@@ -177,6 +182,7 @@ class VigilanciaTjsp
         try {
             $resposta = $this->indice->consultar($fonte->slug(), $fonte->params([
                 'documento' => $v->documento(), 'nome' => $v->nomeDaParte(), 'grau' => $v->grau,
+                'cursor' => $acervos['indice_distribuicao']['cursor'] ?? null,
             ]));
             $resultado['chamadas']++;
             $raw = $resposta->raw;
@@ -188,16 +194,61 @@ class VigilanciaTjsp
                 default => 'indisponivel',
             };
             if (in_array($resposta->status, ['sucesso', 'nao_encontrado'], true)) {
-                $r = $this->descobertas->registrar($v, $execucao, $fonte, $raw, 'indice_distribuicao', true);
+                $baseline = ! VigilanciaExecucao::where('vigilancia_id', $v->id)
+                    ->where('id', '<', $execucao->id)->where('iniciada_em', '>=', $v->inicio_vigilancia_em ?? $v->created_at)
+                    ->whereJsonContains('acervos->indice_distribuicao->fim', true)->exists();
+                $r = $this->descobertas->registrar($v, $execucao, $fonte, $raw, 'indice_distribuicao', $baseline);
                 foreach ($r as $chave => $valor) {
                     $resultado[$chave] += $valor;
                 }
             }
+            $cursor = $resposta->raw['data'][0]['proximo_cursor'] ?? null;
             $acervos['indice_distribuicao'] = ['status' => $status, 'tentativa_em' => now()->toIso8601String(),
+                'cursor' => $cursor, 'fim' => $cursor === null && in_array($resposta->status, ['sucesso', 'nao_encontrado'], true),
+                'paginas_lidas' => (int) ($acervos['indice_distribuicao']['paginas_lidas'] ?? 0) + 1,
+                'total_declarado' => $resposta->raw['data'][0]['total_encontrado'] ?? null,
                 'motivo' => 'indice_nominal_nao_prova_identidade_ou_integralidade'];
         } catch (\Throwable $e) {
             report($e);
             $acervos['indice_distribuicao'] = ['status' => 'erro', 'motivo' => 'falha_indice'];
+        }
+    }
+
+    /** Só leitura local após coleta: não consulta portais, reserva franquia ou move a cadência. */
+    public function executarSomenteIndice(VigilanciaParte $v): int
+    {
+        if (! $this->estruturaPronta()) {
+            return 0;
+        }
+        $trava = Cache::lock('vigilancia-tjsp:'.$v->id, 900);
+        if (! $trava->get()) {
+            return 0;
+        }
+        try {
+            $v = $v->fresh(['participante', 'cliente']);
+            if (! $this->descobertas->ativa($v)) {
+                return 0;
+            }
+            $execucao = VigilanciaExecucao::where('vigilancia_id', $v->id)->whereNull('finalizada_em')
+                ->whereRaw("jsonb_exists(acervos, 'somente_indice')")->latest('id')->first();
+            if ($execucao && $execucao->documento !== $v->documento()) {
+                $execucao->update(['status' => 'substituida', 'finalizada_em' => now()]);
+                $execucao = null;
+            }
+            $execucao ??= VigilanciaExecucao::create([
+                'vigilancia_id' => $v->id, 'user_id' => $v->user_id, 'documento' => $v->documento(),
+                'status' => 'pendente', 'iniciada_em' => now(),
+                'acervos' => ['somente_indice' => true, 'indice_distribuicao' => ['status' => 'pendente']],
+            ]);
+            $acervos = $execucao->acervos;
+            $resultado = ['chamadas' => 0, 'processos' => 0, 'novos' => 0, 'alertas' => 0];
+            $this->consultarIndice($v, $execucao, $acervos, $resultado);
+            $execucao->update(['acervos' => $acervos, 'status' => 'parcial',
+                'finalizada_em' => ($acervos['indice_distribuicao']['fim'] ?? false) ? now() : null]);
+
+            return $resultado['novos'];
+        } finally {
+            $trava->release();
         }
     }
 }

@@ -13,6 +13,8 @@ uses(Illuminate\Foundation\Testing\RefreshDatabase::class);
  * Prefixo diferente descarta; coincidência permanece provável até confirmação do usuário.
  */
 beforeEach(function () {
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    Illuminate\Support\Facades\Notification::fake();
     Queue::fake();
     $this->user = User::factory()->create();
 });
@@ -110,12 +112,12 @@ it('processo achado pelo nome agenda a conferência ao nascer', function () {
     Queue::assertPushed(\App\Jobs\ConferirProcessoDistribuicaoJob::class);
 });
 
-it('empresa confere pela razão social, sem abrir a ficha', function () {
+it('empresa por razão social permanece candidata sem prova documental', function () {
     $p = conferenciaProcesso($this->user, ['documento' => '60746948000112', 'razao_social' => 'Banco Bradesco S.A.'], []);
     $c = app(ConferenciaParteDistribuicao::class);
 
-    expect($c->precisaDaFicha($p))->toBeFalse()
-        ->and($c->conferir($p))->toMatchArray(['nivel' => 'confirmado', 'motivo' => 'Razão social idêntica à do cadastro.']);
+    expect($c->precisaDaFicha($p))->toBeTrue()
+        ->and($c->conferir($p)['nivel'])->toBe('provavel');
 });
 
 it('alerta só processo distribuído depois do início da vigilância; o histórico entra calado', function () {
@@ -124,11 +126,15 @@ it('alerta só processo distribuído depois do início da vigilância; o histór
     App\Models\VigilanciaParte::create([
         'user_id' => $this->user->id, 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => 1,
         'status' => App\Models\VigilanciaParte::STATUS_ATIVA, 'frequencia_dias' => 7, 'preco_mensal' => 7, 'proxima_varredura_em' => now()->addDay(),
+        'inicio_vigilancia_em' => now()->subDay(), 'cobrado_ate' => now()->addMonth(),
     ]);
     $processos = [];
     foreach (['40000000120258260100' => now()->subMonths(3), '40000000220268260100' => now()] as $numero => $quando) {
         App\Models\EprocDistribuicao::create(['tribunal' => '8.26', 'grau' => 1, 'numero_cnj' => $numero, 'distribuido_em' => $quando, 'dia_lista' => $quando->toDateString()]);
-        $processos[$numero] = Processo::create(['user_id' => $this->user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => $numero, 'tribunal' => '8.26', 'grau' => 1, 'extras' => ['correspondencia' => 'nome']]);
+        $processos[$numero] = Processo::create(['user_id' => $this->user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => $numero, 'tribunal' => '8.26', 'grau' => 1,
+            'extras' => ['correspondencia' => 'nome', 'partes_documentos' => [[
+                'nome' => 'Banco Bradesco S.A.', 'documento' => '60746948000112', 'polo' => 'réu',
+            ]]]]);
     }
 
     $alertas = Mockery::mock(App\Services\AlertaCentralService::class);

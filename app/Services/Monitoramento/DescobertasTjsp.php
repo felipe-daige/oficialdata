@@ -58,7 +58,7 @@ class DescobertasTjsp
                 $vinculo->ultima_deteccao_em = now();
                 // Nome, inclusive PJ, jamais confirma. Consulta DOCPARTE prova o vínculo ao CNJ;
                 // a posição exige documento integral publicado na parte ou conferência humana.
-                if (! $nominal) {
+                if (! $nominal && ! isset($vinculo->evidencias['conferencia_humana'])) {
                     $vinculo->identidade = 'confirmada';
                 } else {
                     $vinculo->identidade ??= 'pendente';
@@ -77,6 +77,17 @@ class DescobertasTjsp
                     'evento' => $this->evento($registro, $vigente, $acervo, $baseline),
                     'evidencia' => $evidencia, 'detectada_em' => now(),
                 ]);
+                if ($nominal && $descoberta->wasRecentlyCreated
+                    && config('monitoramento_processos.vigilancia_parte.tjsp.conferir_nominais', false)) {
+                    $teto = max(0, min(3, (int) config('monitoramento_processos.vigilancia_parte.tjsp.max_conferencias', 3)));
+                    $agendadas = VigilanciaDescoberta::where('execucao_id', $execucao->id)
+                        ->whereJsonContains('evidencia->conferencia_fila', true)->count();
+                    if ($agendadas < $teto) {
+                        $evidencia['conferencia_fila'] = true;
+                        $descoberta->update(['evidencia' => $evidencia]);
+                        \App\Jobs\ConferirDocumentoTjspJob::dispatch($vinculo->id, $execucao->id)->afterCommit();
+                    }
+                }
 
                 return ['processos' => $r['processos'], 'novos' => $r['novos'],
                     'alertas' => $this->alertar($vigente, $descoberta, $vinculo, $processo)];
@@ -96,7 +107,7 @@ class DescobertasTjsp
             && ($v->inclusa_plano || $v->cobrado_ate?->isFuture());
     }
 
-    private function papelComDocumento(array $registro, string $documento): ?string
+    public function papelComDocumento(array $registro, string $documento): ?string
     {
         foreach ((array) ($registro['partes_documentos'] ?? []) as $parte) {
             $publicado = (string) ($parte['documento'] ?? $parte['documento_mascarado'] ?? '');
@@ -180,5 +191,62 @@ class DescobertasTjsp
         $d->update(['alertada_em' => now()]);
 
         return 1;
+    }
+
+    /** Conferência por documento publicada na ficha; não promove prefixo, nome ou polo sozinho. */
+    public function conferirFicha(ProcessoDocumento $vinculo, VigilanciaExecucao $execucao, array $registro): void
+    {
+        $v = VigilanciaParte::find($execucao->vigilancia_id);
+        if (! $this->ativa($v) || $v->user_id !== $vinculo->user_id || $v->documento() !== $vinculo->documento) {
+            return;
+        }
+        $p = Processo::comArquivados()->where('user_id', $v->user_id)->find($vinculo->processo_id);
+        if (! $p || (isset($registro['grau']) && (int) $registro['grau'] !== (int) $v->grau)) {
+            return;
+        }
+        $confirmada = false;
+        foreach ((array) ($registro['partes_documentos'] ?? []) as $parte) {
+            $doc = (string) ($parte['documento'] ?? $parte['documento_mascarado'] ?? '');
+            if (! preg_match('/[*xX]/', $doc) && Documento::normalizar($doc) === $vinculo->documento) {
+                $confirmada = true;
+            }
+        }
+        $evidencias = (array) $vinculo->evidencias;
+        $evidencias['conferencia_ficha'] = [
+            'execucao_id' => $execucao->id, 'grau' => $v->grau, 'conferida_em' => now()->toIso8601String(),
+            'identidade_integral' => $confirmada, 'sha256_registro' => hash('sha256', json_encode($registro, JSON_THROW_ON_ERROR)),
+        ];
+        if ($confirmada && ! isset($vinculo->evidencias['conferencia_humana'])) {
+            $vinculo->identidade = 'confirmada';
+            $vinculo->papel = $this->papelComDocumento($registro, $vinculo->documento);
+        }
+        $vinculo->evidencias = $evidencias;
+        $vinculo->save();
+        foreach (VigilanciaDescoberta::where('execucao_id', $execucao->id)->where('processo_documento_id', $vinculo->id)->get() as $d) {
+            $this->alertar($v, $d, $vinculo, $p);
+        }
+    }
+
+    public function conferirHumana(ProcessoDocumento $vinculo, Processo $processo, bool $confirmar, int $ator): void
+    {
+        if ($vinculo->processo_id !== $processo->id || $vinculo->user_id !== $processo->user_id) {
+            throw new \InvalidArgumentException('Vínculo não pertence ao processo/conta.');
+        }
+        DB::transaction(function () use ($vinculo, $processo, $confirmar, $ator) {
+            $vinculo = ProcessoDocumento::whereKey($vinculo->id)->lockForUpdate()->firstOrFail();
+            $evidencia = (array) $vinculo->evidencias;
+            $evidencia['conferencia_humana'] = ['usuario_id' => $ator, 'decidido_em' => now()->toIso8601String(), 'confirmada' => $confirmar];
+            $vinculo->update(['identidade' => $confirmar ? 'confirmada' : 'descartada', 'evidencias' => $evidencia]);
+            if (! $confirmar) {
+                return;
+            }
+            foreach (VigilanciaDescoberta::where('processo_documento_id', $vinculo->id)->get() as $d) {
+                $v = VigilanciaParte::find($d->execucao->vigilancia_id);
+                if ($this->ativa($v) && $v->documento() === $vinculo->documento
+                    && $v->grau === $d->grau && ! $d->execucao->iniciada_em->lt($v->inicio_vigilancia_em ?? $v->created_at)) {
+                    $this->alertar($v, $d, $vinculo, $processo);
+                }
+            }
+        });
     }
 }

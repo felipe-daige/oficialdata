@@ -22,7 +22,7 @@ class TjspEstruturaVigilanciaCommand extends Command
         }
         $this->line('Banco efetivo: '.DB::selectOne('select current_database() as nome')->nome);
         $colunas = ['inicio_vigilancia_em', 'tjsp_ultima_tentativa_em', 'tjsp_ultima_valida_em', 'tjsp_ultima_completa_em'];
-        $tabelas = ['vigilancia_execucoes', 'processo_documentos', 'vigilancia_descobertas'];
+        $tabelas = ['vigilancia_execucoes', 'processo_documentos', 'vigilancia_descobertas', 'eproc_distribuicao_coletas'];
         foreach ($colunas as $coluna) {
             $this->line('vigilancias_parte.'.$coluna.': '.(Schema::hasColumn('vigilancias_parte', $coluna) ? 'existente' : 'adicionar timestamp nullable'));
         }

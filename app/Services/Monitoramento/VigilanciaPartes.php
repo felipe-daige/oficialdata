@@ -860,6 +860,12 @@ class VigilanciaPartes
      */
     public function varrerIndiceDistribuicao(): int
     {
+        if (config('monitoramento_processos.vigilancia_parte.tjsp.habilitado', false)) {
+            return VigilanciaParte::query()->with(['participante', 'cliente'])
+                ->where('tribunal', '8.26')->where('status', VigilanciaParte::STATUS_ATIVA)->get()
+                ->sum(fn (VigilanciaParte $v) => app(VigilanciaTjsp::class)->executarSomenteIndice($v));
+        }
+
         $fonte = app(\App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte::class);
 
         if (! $fonte->pronta()) {

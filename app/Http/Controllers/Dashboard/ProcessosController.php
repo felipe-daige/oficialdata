@@ -2068,6 +2068,23 @@ class ProcessosController extends Controller
         $processo = Processo::where('user_id', Auth::id())->findOrFail($id);
         $resposta = $request->validate(['resposta' => ['required', 'in:sim,nao']])['resposta'];
 
+        if (\Illuminate\Support\Facades\Schema::hasTable('processo_documentos')) {
+            $vinculos = \App\Models\ProcessoDocumento::where('user_id', $processo->user_id)->where('processo_id', $processo->id)->get();
+            if ($vinculos->isNotEmpty()) {
+                $dados = $request->validate(['vinculo_documento_id' => ['nullable', 'integer']]);
+                $vinculo = isset($dados['vinculo_documento_id']) ? $vinculos->firstWhere('id', $dados['vinculo_documento_id'])
+                    : ($vinculos->count() === 1 ? $vinculos->first() : null);
+                if (! $vinculo) {
+                    return response()->json(['erro' => 'Escolha o vínculo do documento que está sendo conferido.'], 422);
+                }
+                app(\App\Services\Monitoramento\DescobertasTjsp::class)->conferirHumana($vinculo, $processo, $resposta === 'sim', Auth::id());
+
+                return response()->json(['ok' => true, 'removido' => false, 'vinculo_documento_id' => $vinculo->id,
+                    'nivel' => $resposta === 'sim' ? 'confirmado' : 'descartado']);
+            }
+        }
+
+
         $extras = (array) $processo->extras;
         $conferencia = (array) ($extras['conferencia'] ?? []);
         $conferencia['nivel'] = $resposta === 'sim' ? 'confirmado' : 'descartado';

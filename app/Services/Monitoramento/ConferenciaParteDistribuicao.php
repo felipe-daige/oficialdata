@@ -18,9 +18,8 @@ use App\Support\NomeParte;
  *
  * Nunca decide PF sem a ficha: sem `partes_documentos` devolve `null` (ainda não conferido).
  *
- * **Empresa (CNPJ) não abre ficha** (2026-10-05): razão social completa idêntica já confirma — homônimo
- * exato de razão social é raro, e um grande litigante (Bradesco: 116 mil processos no índice) custaria
- * um Turnstile por processo. Medição do falso positivo PJ: doc da feature.
+ * Empresa também permanece candidata quando só há razão social. Documento integral ou decisão
+ * explícita registrada são necessários; sem isso, não confirmar identidade por raridade do nome.
  */
 class ConferenciaParteDistribuicao
 {
@@ -39,8 +38,8 @@ class ConferenciaParteDistribuicao
         $alvo = NomeParte::normalizar($nomeCliente);
         $documento = Documento::normalizar((string) ($cliente->documento ?? ''));
 
-        if (! $this->precisaDaFicha($processo) && (! is_array($partes) || $partes === [])) {
-            return ['nivel' => 'confirmado', 'motivo' => 'Razão social idêntica à do cadastro.', 'informacoes' => [
+        if (strlen($documento) === 14 && (! is_array($partes) || $partes === [])) {
+            return ['nivel' => 'provavel', 'motivo' => 'Razão social coincidente é candidata; falta vínculo documental ou conferência explícita.', 'informacoes' => [
                 'nome_no_processo' => $nomeCliente,
                 'nome_do_cliente' => $nomeCliente,
                 'documento_do_cliente' => $this->mascarar($documento),
@@ -96,6 +95,12 @@ class ConferenciaParteDistribuicao
             return ['nivel' => 'provavel', 'motivo' => 'O nome do cliente não aparece igual na ficha do processo.'] + ['informacoes' => $informacoes];
         }
 
+        $integral = (string) ($daParte['documento'] ?? $daParte['documento_mascarado'] ?? '');
+        if ($documento !== '' && ! preg_match('/[*xX]/', $integral)
+            && Documento::normalizar($integral) === $documento) {
+            return ['nivel' => 'confirmado', 'motivo' => 'Documento integral publicado na parte confere com o cadastro.', 'informacoes' => $informacoes];
+        }
+
         $prefixo = (string) ($daParte['prefixo'] ?? '');
 
         if ($prefixo === '' || $documento === '') {
@@ -116,12 +121,10 @@ class ConferenciaParteDistribuicao
             'informacoes' => $informacoes];
     }
 
-    /** Só pessoa física precisa da ficha (CPF mascarado); empresa confere pela razão social. */
+    /** Qualquer identidade nominal precisa de evidência; esta função não autoriza solver. */
     public function precisaDaFicha(Processo $processo): bool
     {
-        $cliente = $processo->participante ?? $processo->cliente;
-
-        return strlen(Documento::normalizar((string) ($cliente->documento ?? ''))) !== 14;
+        return true;
     }
 
     /** O processo corre na cidade do cliente — ou, sem cidade no cadastro, no estado dele. */

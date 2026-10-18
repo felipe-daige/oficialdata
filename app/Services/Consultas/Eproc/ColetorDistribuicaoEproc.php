@@ -3,20 +3,22 @@
 namespace App\Services\Consultas\Eproc;
 
 use App\Models\EprocDistribuicao;
+use App\Models\EprocDistribuicaoColeta;
 use App\Services\Captcha\CapSolver;
 use App\Support\Egresso\Egresso;
 use App\Support\NomeParte;
 use Carbon\CarbonInterface;
 use GuzzleHttp\Cookie\CookieJar;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 /**
  * Coleta a Lista de Distribuição pública do eproc de um dia e grava no índice por nome de parte.
  *
- * Por que existe: o eproc do TJSP não tem busca pública por CPF/CNPJ (a consulta pública redireciona
- * para a `consulta_unificada`, só por número), e o login exige conta do próprio eproc. A lista do dia,
+ * Complementa a descoberta documental, cujo acesso/grau ainda precisam de homologação. A lista do dia,
  * pública, traz TODO processo distribuído com as partes por nome — 11.271 no 1º grau em 30/09/2026.
  *
  * Transporte medido em 2026-10-02: o 2º grau responde DIRETO do nosso datacenter, com o Turnstile
@@ -45,22 +47,66 @@ class ColetorDistribuicaoEproc
      */
     public function coletar(CarbonInterface $dia, int $grau): array
     {
-        // Medido em 2026-10-02: a 1ª tentativa do 1º grau voltou sem lista e a 2ª fechou 11.273 de
-        // 11.273 — o token do Turnstile às vezes é recusado. Três tentativas, cada uma com saída nova.
-        // 🔴 Medido 2026-10-02: no 2º grau a lista responde DIRETO do nosso datacenter, com o Turnstile
-        // resolvido SEM proxy (01/10: 2.255 de 2.255 em 0,9 s) — só o captcha custa. No 1º grau o token
-        // tem de sair pela residencial.
-        for ($tentativa = 1; $tentativa <= 3; $tentativa++) {
-            // 1º grau: o Turnstile do `consulta_1g` amarra ao IP ("Falha no processamento da
-            // solicitação" com token sem proxy, medido 2026-10-02) — residencial sempre.
-            $r = $this->tentar($dia, $grau, residencial: $grau === 1 || $tentativa === 3);
-
-            if ($r['status'] === 'sucesso') {
-                return $r + ['tentativas' => $tentativa];
-            }
+        if (! in_array($grau, [1, 2], true)) {
+            throw new \InvalidArgumentException('Grau inválido para coleta TJSP.');
         }
+        $resumo = ['status' => 'falha', 'grau' => $grau, 'dia' => $dia->toDateString(),
+            'linhas' => 0, 'partes' => 0, 'total_declarado' => null, 'mensagem' => null];
+        // O collector existente pode operar antes do delta: nesse caso não afirma calendário
+        // completo. Após instalação, uma falha jamais deixa o dia com status de coleta completa.
+        $ledger = Schema::hasTable('eproc_distribuicao_coletas');
+        $trava = Cache::lock('eproc:lista:8.26:'.$grau.':'.$dia->toDateString(), 1200);
+        if (! $trava->get()) {
+            return ['mensagem' => 'Coleta deste dia/grau já está em execução.'] + $resumo;
+        }
+        try {
+            if ($ledger) {
+                $coleta = EprocDistribuicaoColeta::firstOrCreate(['tribunal' => '8.26', 'grau' => $grau, 'dia' => $dia->toDateString()]);
+                $coleta->update(['status' => 'coletando', 'iniciada_em' => now(), 'finalizada_em' => null, 'motivo' => null]);
+            }
+            // Medido em 2026-10-02: a 1ª tentativa do 1º grau voltou sem lista e a 2ª fechou 11.273 de
+            // 11.273 — o token do Turnstile às vezes é recusado. Três tentativas, cada uma com saída nova.
+            // 🔴 Medido 2026-10-02: no 2º grau a lista responde DIRETO do nosso datacenter, com o Turnstile
+            // resolvido SEM proxy (01/10: 2.255 de 2.255 em 0,9 s) — só o captcha custa. No 1º grau o token
+            // tem de sair pela residencial.
+            for ($tentativa = 1; $tentativa <= 3; $tentativa++) {
+                // 1º grau: o Turnstile do `consulta_1g` amarra ao IP ("Falha no processamento da
+                // solicitação" com token sem proxy, medido 2026-10-02) — residencial sempre.
+                $r = $this->tentar($dia, $grau, residencial: $grau === 1 || $tentativa === 3);
+                if ($ledger) {
+                    $coleta->increment('tentativas');
+                }
 
-        return $r + ['tentativas' => 3];
+                if ($r['status'] === 'sucesso') {
+                    if ($ledger) {
+                        $fechada = $dia->toDateString() < now('America/Sao_Paulo')->toDateString();
+                        $coleta->update([
+                            'status' => $fechada ? 'completa' : 'aberta', 'total_declarado' => $r['total_declarado'],
+                            'total_gravado' => $r['linhas'], 'partes_gravadas' => $r['partes'],
+                            'sha256' => $r['sha256'] ?? null, 'finalizada_em' => now(),
+                            ...($fechada ? ['ultima_completa_em' => now()] : []),
+                        ]);
+                    }
+
+                    return $r + ['tentativas' => $tentativa];
+                }
+            }
+
+            if ($ledger) {
+                $coleta->update(['status' => 'falha', 'finalizada_em' => now(), 'motivo' => $r['mensagem'],
+                    'total_declarado' => $r['total_declarado'], 'total_gravado' => null]);
+            }
+
+            return $r + ['tentativas' => 3];
+        } catch (\Throwable $e) {
+            if (isset($coleta)) {
+                $coleta->update(['status' => 'falha', 'finalizada_em' => now(), 'motivo' => 'Falha durante a gravação/coleta; exige recoleta.', 'total_gravado' => null]);
+            }
+
+            throw $e;
+        } finally {
+            $trava->release();
+        }
     }
 
     /** @return array{status: string, grau: int, dia: string, linhas: int, partes: int, total_declarado: ?int, mensagem: ?string} */
@@ -124,7 +170,13 @@ class ColetorDistribuicaoEproc
         $linhas = $this->parser->linhas($html);
 
         if ($linhas === [] && $this->parser->vazia($html)) {
-            return ['status' => 'sucesso', 'total_declarado' => 0] + $resumo;
+            // Uma negativa posterior não apaga silenciosamente distribuições que já estavam
+            // persistidas para o dia. Divergência precisa de reconciliação explícita.
+            if (EprocDistribuicao::where('tribunal', '8.26')->where('grau', $grau)->whereDate('dia_lista', $dia->toDateString())->exists()) {
+                return ['mensagem' => 'Origem vazia diverge dos registros já coletados; exige reconciliação.'] + $resumo;
+            }
+
+            return ['status' => 'sucesso', 'total_declarado' => 0, 'sha256' => hash('sha256', $html)] + $resumo;
         }
 
         if ($total === null || count($linhas) !== $total) {
@@ -135,9 +187,21 @@ class ColetorDistribuicaoEproc
                 .($recusa !== '' ? " Origem: {$recusa}" : ' ('.strlen($html).' bytes)')] + $resumo;
         }
 
-        $partes = $this->gravar($linhas, $dia, $grau);
+        $numeros = array_column($linhas, 'numero_cnj');
+        if (count(array_unique($numeros)) !== $total) {
+            return ['mensagem' => 'Lista contém CNJs repetidos; não comprova o total do dia.', 'total_declarado' => $total] + $resumo;
+        }
+        $partes = DB::transaction(function () use ($linhas, $dia, $grau, $total) {
+            $partes = $this->gravar($linhas, $dia, $grau);
+            $gravado = EprocDistribuicao::where('tribunal', '8.26')->where('grau', $grau)->whereDate('dia_lista', $dia->toDateString())->count();
+            if ($gravado !== $total) {
+                throw new \RuntimeException('Contagem persistida diverge do total publicado; gravação revertida.');
+            }
 
-        return ['status' => 'sucesso', 'linhas' => count($linhas), 'partes' => $partes, 'total_declarado' => $total, 'mensagem' => null] + $resumo;
+            return $partes;
+        });
+
+        return ['status' => 'sucesso', 'linhas' => count($linhas), 'partes' => $partes, 'total_declarado' => $total, 'mensagem' => null, 'sha256' => hash('sha256', $html)] + $resumo;
     }
 
     /** @param  list<array<string, mixed>>  $linhas */
@@ -152,7 +216,9 @@ class ColetorDistribuicaoEproc
                         ['tribunal' => '8.26', 'grau' => $grau, 'numero_cnj' => $l['numero_cnj']],
                         [
                             'classe' => $l['classe'], 'assunto' => $l['assunto'], 'localidade' => $l['localidade'],
-                            'orgao' => $l['orgao'], 'distribuido_em' => $l['distribuido_em'], 'dia_lista' => $dia->toDateString(),
+                            'orgao' => $l['orgao'], 'distribuido_em' => $l['distribuido_em'] !== null
+                                ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d H:i:s', $l['distribuido_em'], 'America/Sao_Paulo')->utc()
+                                : null, 'dia_lista' => $dia->toDateString(),
                         ],
                     );
 

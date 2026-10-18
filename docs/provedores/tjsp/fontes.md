@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -46,6 +46,31 @@ o complemento nominal não homologa identidade nem continuidade histórica do í
 documental eproc continua uma dependência, sem contrato inventado por mocks.
 
 ## Fontes verificadas no código e runtime
+
+### Contrato do índice/calendário/conferência vigente em18/10/2026
+
+`IndiceDistribuicaoProvider` aceita `grau=1|2`, `limite` até2000 e `cursor` da própria resposta.
+`total_encontrado` conta todo o snapshot; `truncado`/`tem_mais`/`proximo_cursor` declaram
+continuação. Cursor inclui contexto do nome/grau, fronteira superior de IDs e próximo ID;
+inserções tardias ficam para o próximo ciclo. Sem cursor, a primeira página abre novo snapshot.
+Não é prova de identidade, de completude histórica ou de ausência de ações antigas.
+
+`tjsp:calendario-distribuicao` lê somente o ledger dia×grau: falta de linha é `sem_evidencia`,
+hoje coletado é `aberta`, divergência/falha não preserva selo `completa`. O coletor conserva
+contagens e hash da última coleta, e a última conclusão completa em campo próprio. Blocos de500
+agora participam da mesma transação; total gravado divergente reverte a gravação integral.
+`tjsp:estrutura-vigilancia` prepara também `eproc_distribuicao_coletas` na migration existente.
+
+`ConferirDocumentoTjspJob` recebe vínculo+execução, valida conta/documento/prazo/status/grau antes
+e depois da rede. `VIGILANCIA_TJSP_CONFERIR_NOMINAIS=false` impede gasto novo; gate futuro limita
+agendamento a3 por execução e só usa instância configurada. Ficha com máscara não confirma;
+documento integral ou confirmação humana registrada podem confirmar vínculo, e polo é avaliado
+separadamente. Decisão humana não é sobrescrita pela conferência automática.
+
+`POST /app/processos/{id}/conferencia` aceita `vinculo_documento_id` quando há vínculos novos;
+com dois documentos ele é obrigatório. Confirmar/descartar um vínculo não remove a capa nem
+altera a identidade do outro. Sem vínculos novos, o fluxo legado permanece disponível, agora
+sem confirmação automática PJ por nome e sem alerta de identidade provável.
 
 Leitura local em **07/10/2026**, sem chamadas aos tribunais. `pronta()` é requisito operacional,
 não veredito de venda, saúde externa ou homologação. Preço/seleção: `CatalogoFontesAvulsas`.

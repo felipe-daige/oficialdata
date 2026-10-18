@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -17,6 +17,11 @@ tags: [produtos, monitoramento-processos]
 
 Log 17/10/2026 — Implementação inicial da execução TJSP testada isoladamente e medições gratuitas
 iniciadas; nenhuma ampliação comercial de cobertura ou ativação de envio externo.
+
+- [x]18/10/2026 — Lote2 TJSP: continuação nominal por grau, calendário explícito de coleta,
+  conferência por documento/execução e decisão humana independente.37 testes/195 asserções;
+  dependências externas e gates desligados na [ficha canônica](../../provedores/tjsp/README.md#lote2--índice-conferência-e-acesso-eproc-em18102026).
+
 
 
 

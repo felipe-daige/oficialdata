@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [provedor, evidencias, tjsp]
 ---
@@ -67,3 +67,37 @@ Delta da migration existente instalado apenas no teste; prévia em produção mo
 e quatro timestamps ausentes, sem DDL aplicado. Gates `VIGILANCIA_TJSP_MOTOR` e
 `VIGILANCIA_TJSP_ALERTAS` seguem desligados. Implementação em andamento; eproc/documento,
 completude do índice, revisão visual e piloto dos lotes2/3 continuam pendentes.
+
+## 2026-10-18 — Lote2: acesso anônimo real e validação isolada do índice
+
+GETs diretos, sem solver/proxy/sessão pessoal, em quatro hosts processuais:
+
+- `eproc1g.tjsp.jus.br/eproc/externo_controlador.php?acao=processo_consulta_publica`
+  redireciona302 ao host `eproc-consulta.../consulta_1g`; o público redireciona302 à unificada.
+- `eproc2g.tjsp.jus.br/eproc/externo_controlador.php?acao=processo_consulta_publica`
+  redireciona302 ao host `eproc2g-consulta.../eproc`; este também redireciona302 à unificada.
+- Unificada1º/2º: HTTP200, campos `num_processo`, `instancia`, captcha e prefixo oculto;
+  opções Primeiro Grau/Tribunal de Justiça/Turmas Recursais. Opção presente não prova consulta
+  positiva nem autoriza configurar `TJSP`/`TUR` em produção.
+- Raízes `eproc1g.../eproc/` e `eproc2g.../eproc/` redirecionam302 a `SSO/login`.
+
+Provas sanitizadas e metadados/hash em `eproc-anonimo/` no diretório privado do lote1, copiados
+ao host. A [FAQ oficial](https://portal.tjsp.jus.br/eproc/Duvidas/Duvida?id=12&pagina=3) continua
+descrevendo filtros adicionais, e o [manual oficial](https://www.tjsp.jus.br/Download/EPROC/ManuaisPublicoExterno/1.5-EPROC-ADV-EXTERNO-TJSP-Como-consultar-processos_26.01.2026.pdf)
+separa pesquisa pública por número de pesquisa em contexto logado. Esses GETs não provam
+inexistência de busca documental em todos os perfis. Sessão processual habilitada e orçamento
+de solver/proxy para controles CNJ continuam pendentes; nenhum jar de certidões foi utilizado.
+
+**Custo novo observado R$0.** Sem POST de pesquisa, emissão, contratação, débito ou mensagem.
+Revalidação gratuita adicional do lote1: USP/cpopg total1000/40 páginas na primeira leitura;
+INSS/cpopg temporariamente indisponível. Itaú/Colégio nas primeiras3 páginas apresentou total
+variável e repetição, sem teto numérico novo inferido; travessia ainda em andamento.
+
+**Validação sintética:**37 testes/195 asserções aprovados, `validacao/lote2-junit.xml`. Banco
+`oficialdata_test`, rede bloqueada, fila/transportes interceptados.2001 candidatos atravessados
+em duas páginas, atraso fora do snapshot, graus separados; buraco entre dias, coleta de hoje
+aberta e falha no bloco501 com rollback dos500 anteriores. Identidade PJ/CPF mascarada não
+confirmada; dois documentos no mesmo CNJ, decisão humana, cancelamento e orçamento da fila.
+Sem prova de piloto real ou concorrência de workers reais. Calendário de produção12–16/10
+retornou dez dias×graus sem evidência: ledger novo ainda não instalado; dados existentes não
+foram declarados ausentes. Delta adicional só em teste, sem ativar gates.

@@ -158,6 +158,8 @@ return [
         'tjsp' => [
             'habilitado' => (bool) env('VIGILANCIA_TJSP_MOTOR', false),
             'enviar_alertas' => (bool) env('VIGILANCIA_TJSP_ALERTAS', false),
+            'conferir_nominais' => (bool) env('VIGILANCIA_TJSP_CONFERIR_NOMINAIS', false),
+            'max_conferencias' => 3,
         ],
 
         'habilitada' => (bool) env('VIGILANCIA_PARTE_HABILITADA', true),

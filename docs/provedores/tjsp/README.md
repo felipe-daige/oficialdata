@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -15,7 +15,7 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Implementação da descoberta — 17/10/2026
 
-**Lote 1 em andamento; lotes 2 e 3 ainda não homologados.** O motor novo está protegido por
+**Lotes1/2 implementados parcialmente; homologação externa e lote3 em andamento.** O motor novo está protegido por
 `VIGILANCIA_TJSP_MOTOR=false`; envio externo tem gate independente
 `VIGILANCIA_TJSP_ALERTAS=false`. Nenhum gate foi ativado nesta etapa. A vigilância vigente
 ainda usa o caminho anterior enquanto estes gates estiverem desligados.
@@ -64,6 +64,40 @@ medições gratuitas de controles institucionais; homologação integral e ativa
 sem mensagem ao contato, emissão, contratação dos seis alvos ou gasto de solver/proxy.
 
 ## Onde retomar
+
+### Lote2 — índice, conferência e acesso eproc em18/10/2026
+
+- [x] Índice nominal com total real (inclusive acima de2000), cursor determinístico com snapshot
+  de IDs, filtro de grau e indicação de truncamento; atrasados entram no ciclo seguinte.
+- [x] Calendário `eproc_distribuicao_coletas` por dia×grau na migration existente: estados
+  prevista/coletando/aberta/completa/falha, contagens, tentativas e hash. Gravação de todos os
+  blocos numa transação; interrupção depois de500 não confirma nem deixa meio dia persistido.
+  Data publicada em SP é convertida a UTC na nova coleta. Histórico anterior não foi reescrito.
+- [x] Conferência por vínculo documental/execução; prefixo e razão social iguais continuam
+  candidatos. Confirmação explícita identifica ator/data e afeta só o documento escolhido,
+  preservando outros vínculos do mesmo CNJ. Fila respeita cancelamento, prazo, grau e acesso;
+  novo solver nominal depende de gate desligado e teto3 por execução, sem ativação nesta etapa.
+- [x] Consulta local após coleta separada da execução de portais: não gasta franquia nem move
+  cadência; conserva cursor se houver mais candidatos. Não confirma cobertura documental.
+- [x]37 testes/195 asserções do lote2 aprovados em banco de teste/rede bloqueada, incluindo
+  corte2000, atraso, buraco intermediário e rollback entre blocos. [Ledger](smokes.md).
+- [ ] Consulta eproc CNJ em2º/turmas, migrado, documentos e sigilo com controles próprios:
+  solver/proxy exigem autorização específica pendente; configuração continua só1º=>SP.
+- [ ] Pesquisa documental eproc por grau: GETs anônimos medidos redirecionam para unificada
+  por CNJ; entradas principais redirecionam a SSO. Nenhuma sessão processual legitimamente
+  habilitada foi disponibilizada/autorizada. Não usar jar de certidões ou OAB pessoal.
+- [ ] Instalar delta de produção, reconciliar dias históricos com orçamento autorizado,
+  validar UI e executar piloto do lote3. Não houve recoleta paga nesta etapa.
+
+`tjsp:calendario-distribuicao --desde=2026-10-12 --ate=2026-10-16 --json` medido em produção:
+ledger ainda ausente, dez dias×graus sem prova completa. Isso não afirma ausência de registros;
+proíbe inferir continuidade só pela primeira/última data. A nova tabela foi instalada apenas no
+teste. `tjsp:estrutura-vigilancia` inclui esse quarto objeto na prévia do delta.
+
+Log18/10/2026 — Lote2 avançou em índice/calendário/identidade e fila; GETs públicos reais de
+eproc registrados, sem solver, credencial ou mensagem. Homologação autenticada/documental,
+liberação e piloto permanecem abertos. Próximo passo independente: auditoria/UI do lote3.
+
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 

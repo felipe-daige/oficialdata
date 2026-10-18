@@ -7,7 +7,7 @@ use App\Services\Consultas\Contracts\FonteReconheceNumero;
 /**
  * TJSP — processos NOVOS do eproc, achados pelo NOME da parte no índice da Lista de Distribuição.
  *
- * O eproc do TJSP não tem busca pública por CPF/CNPJ; a lista do dia, pública, traz as partes por
+ * Pesquisa documental depende de homologação por acesso/grau. A lista do dia traz partes por
  * nome. Esta fonte lê o NOSSO índice (`eproc_distribuicoes`), coletado todo dia — custo zero por
  * consulta. Cobre o que foi distribuído desde o início da coleta.
  *
@@ -86,7 +86,10 @@ class TjspEprocDistribuicaoFonte extends EsajProcessosFonteBase implements Fonte
     {
         $nome = trim((string) ($alvo['nome'] ?? $alvo['razao_social'] ?? $alvo['alvo_nome'] ?? ''));
 
-        return parent::params($alvo) + ($nome !== '' ? ['alvo_nome' => $nome] : []);
+        return parent::params($alvo) + array_filter([
+            'alvo_nome' => $nome, 'grau' => $alvo['grau'] ?? null,
+            'cursor' => $alvo['cursor'] ?? null, 'limite' => $alvo['limite'] ?? null,
+        ], fn ($v) => $v !== null && $v !== '');
     }
 
     public function pronta(): bool
@@ -132,6 +135,11 @@ class TjspEprocDistribuicaoFonte extends EsajProcessosFonteBase implements Fonte
             .'. A lista não traz CPF/CNPJ: confira homônimos.';
         $atual = trim((string) ($bloco[$this->chave()]['mensagem'] ?? ''));
         $bloco[$this->chave()]['mensagem'] = trim($atual.' '.$aviso);
+        $bloco[$this->chave()]['indice_truncado'] = (bool) ($raw['data'][0]['truncado'] ?? false);
+        $bloco[$this->chave()]['proximo_cursor'] = $raw['data'][0]['proximo_cursor'] ?? null;
+        $bloco[$this->chave()]['continuidade_historica_comprovada'] = false;
+        $bloco[$this->chave()]['mensagem'] .= ' A primeira data disponível não comprova continuidade entre os dias coletados.'
+            .(($raw['data'][0]['truncado'] ?? false) ? ' Há mais candidatos; a busca exige continuação pelo cursor.' : '');
 
         return $bloco;
     }
