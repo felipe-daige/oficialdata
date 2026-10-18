@@ -20,6 +20,14 @@ grau fica `documento_nao_indexado`, sem negativa. Não foi demonstrado teto novo
 Sonda `sem_custo` exige a trava do host mesmo se `portal_exclusivo=false` no caminho legado.
 Timeout/aquisição recusada devolve `retry` sem leitura nem liberação da trava alheia; host
 inválido devolve `fatal` sem rede. Essa exigência não altera a espera comercial legada.
+Queda durante HTTP e expiração real da trava do host foram exercitadas com cache `database`
+isolado:60s (timeout30+folga30), bloqueio sem leitura antes do vencimento e recuperação depois.
+Não é medição da fila de produção nem autorização de solver/proxy.
+
+Filtro de cpopg medido no formulário nativo em18/10: `cdForo=100`, Foro Central Cível,
+retornou14 processos para USP. Não confundir com `localPesquisa.cdLocal` do2º grau.
+Ainda não integrado ao enumerador: lista completa de partições, sobreposições e fim precisam
+de prova própria. A primeira página filtrada não remove a ressalva do corte1000 no acervo geral.
 
 Na página1 sem acervo explícito, a mescla legada traz `acervos` com status, validade, página e
 total independentes; `parcial` informa falha ou páginas remanescentes. Páginas2+ legadas continuam
@@ -65,8 +73,10 @@ outro snapshot silenciosamente. Conferido nos testes de retomada de18/10.
 
 Prova operacional isolada com o job real: interrupção após checkpoint/antes do reconhecimento
 permitiu ao segundo worker recuperar a tentativa2 sem duplicar registros. `retry_after=2`
-somente no teste; queda durante leitura, retenção da trava e supervisor de produção continuam
-pendentes. Não é prova de recuperação do captcha nem de latência externa. Em18/10 o usuário
+somente no teste. Ensaio posterior durante leitura reteve a trava900s reais e o checkpoint;
+retry antes do vencimento foi reconhecido sem reagendar. Novo job após expiração retomou
+sem duplicação. Recuperação automática/supervisor de produção continuam pendentes; não é
+prova de recuperação do captcha nem de latência externa. Em18/10 o usuário
 confirmou não haver conta processual habilitada para a integração documental eproc.
 
 `tjsp:calendario-distribuicao` lê somente o ledger dia×grau: falta de linha é `sem_evidencia`,

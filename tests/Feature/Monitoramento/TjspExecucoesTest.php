@@ -234,7 +234,9 @@ it('não chama autor, recorrente ou documento mascarado de ação contra', funct
         $registro = registroTjspTeste('1001513122026826060'.$i) + ['partes_documentos' => [['documento' => $v->documento(), 'polo' => $polo]]];
         app(DescobertasTjsp::class)->registrar($v, cicloTjspTeste($v), $fonte, respostaTjspTeste(1, [$registro])->raw, 'cpopg', false);
     }
-    foreach (VigilanciaDescoberta::all() as $d) {
+    $descobertas = VigilanciaDescoberta::whereHas('execucao', fn ($q) => $q->where('user_id', $this->user->id))->get();
+    expect($descobertas)->toHaveCount(3);
+    foreach ($descobertas as $d) {
         expect($d->evidencia['alerta_planejado']['titulo'])->toStartWith('Distribuição nova envolvendo');
     }
 });
@@ -264,6 +266,7 @@ it('papel de outro grau não qualifica alerta de primeira instância sem prova p
 });
 
 it('linha de base e processo antigo encontrado depois não geram aviso de ação nova', function () {
+    config()->set('monitoramento_processos.vigilancia_parte.tjsp.enviar_alertas', true);
     $v = vigilanciaTjspTeste($this->user);
     $fonte = new TjspEsajPrimeiroGrauFonte;
     $e = cicloTjspTeste($v);
@@ -271,8 +274,17 @@ it('linha de base e processo antigo encontrado depois não geram aviso de ação
     $antigo = registroTjspTeste('10015131220268260604');
     $antigo['distribuicao'] = '01/01/2020';
     app(DescobertasTjsp::class)->registrar($v, $e, $fonte, respostaTjspTeste(1, [$antigo])->raw, 'cpopg', false);
-    expect(VigilanciaDescoberta::where('execucao_id', $e->id)->pluck('evento')->all())->toBe(['linha_de_base', 'historico_descoberto'])
-        ->and(VigilanciaDescoberta::where('execucao_id', $e->id)->whereNotNull('alertada_em')->count())->toBe(0);
+    $eventos = VigilanciaDescoberta::where('execucao_id', $e->id)
+        ->join('processo_documentos', 'processo_documentos.id', '=', 'vigilancia_descobertas.processo_documento_id')
+        ->join('processos', 'processos.id', '=', 'processo_documentos.processo_id')
+        ->pluck('vigilancia_descobertas.evento', 'processos.numero_cnj')->sortKeys()->all();
+    expect($eventos)->toBe([
+        '00419136220068260224' => 'linha_de_base',
+        '10015131220268260604' => 'historico_descoberto',
+    ])->and(VigilanciaDescoberta::where('execucao_id', $e->id)->whereNotNull('alertada_em')->count())->toBe(0)
+        ->and(Alerta::where('user_id', $v->user_id)->count())->toBe(0);
+    Notification::assertNothingSent();
+    Mail::assertNothingSent();
 });
 
 it('cancelamento durante chamada impede persistência e alertas', function () {
@@ -327,8 +339,8 @@ it('conferência documental confirma somente o vínculo exato; máscara permanec
         $servico->registrar($v, $execucoes[$v->id], $fonte, respostaTjspTeste(1, [registroTjspTeste() + ['grau' => 1, 'correspondencia' => 'nome']])->raw,
             'indice_distribuicao', false);
     }
-    $vinculoA = ProcessoDocumento::where('documento', $a->documento())->firstOrFail();
-    $vinculoB = ProcessoDocumento::where('documento', $b->documento())->firstOrFail();
+    $vinculoA = ProcessoDocumento::where('user_id', $this->user->id)->where('documento', $a->documento())->firstOrFail();
+    $vinculoB = ProcessoDocumento::where('user_id', $this->user->id)->where('documento', $b->documento())->firstOrFail();
     $servico->conferirFicha($vinculoA, $execucoes[$a->id], ['partes_documentos' => [['documento_mascarado' => '299.**********', 'polo' => 'réu']]]);
     expect($vinculoA->fresh()->identidade)->toBe('pendente');
     $servico->conferirFicha($vinculoB, $execucoes[$b->id], ['partes_documentos' => [['documento' => $b->documento(), 'polo' => 'autor']]]);
@@ -345,8 +357,8 @@ it('conferência humana de um documento não confirma nem apaga o outro document
             respostaTjspTeste(1, [registroTjspTeste() + ['grau' => 1, 'correspondencia' => 'nome']])->raw, 'indice_distribuicao', false);
     }
     $p = Processo::where('user_id', $this->user->id)->firstOrFail();
-    $vinculoA = ProcessoDocumento::where('documento', $a->documento())->firstOrFail();
-    $vinculoB = ProcessoDocumento::where('documento', $b->documento())->firstOrFail();
+    $vinculoA = ProcessoDocumento::where('user_id', $this->user->id)->where('documento', $a->documento())->firstOrFail();
+    $vinculoB = ProcessoDocumento::where('user_id', $this->user->id)->where('documento', $b->documento())->firstOrFail();
     $this->actingAs($this->user)->postJson('/app/processos/'.$p->id.'/conferencia', ['resposta' => 'sim'])->assertStatus(422);
     $this->postJson('/app/processos/'.$p->id.'/conferencia', ['resposta' => 'sim', 'vinculo_documento_id' => $vinculoB->id])->assertOk();
     $this->postJson('/app/processos/'.$p->id.'/conferencia', ['resposta' => 'nao', 'vinculo_documento_id' => $vinculoA->id])->assertOk()->assertJson(['removido' => false]);

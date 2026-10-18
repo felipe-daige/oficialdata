@@ -214,3 +214,60 @@ e no worker1 observado, `posix_kill` disponível; timeout por sinal não foi hom
 Usuário confirmou em18/10 não dispor de conta processual legitimamente habilitada para a
 integração. Homologação documental eproc segue bloqueada por esse acesso; não foi usado jar
 de certidões/OAB pessoal. Ciclos19/20 permanecem futuros e nenhuma reserva foi repetida.
+
+## 2026-10-18 — Revisão independente, UI pública PF/PJ e travas durante leitura
+
+**Custo novo R$0; solver/proxy pagos não utilizados.** Sem DDL, gates de produção ou envio.
+Teste de baseline/histórico deixou de depender de ordem SQL: mapa exato CNJ→evento, gate de
+alertas ligado somente no teste, zero registros de alerta e transportes falsos sem envio.
+Ensaio concorrente revelou consultas globais da suíte capturando registros de outra conta:
+delimitadas à fixture, mantendo três polos e verificações de identidade. Resultado final
+**113 testes/498 asserções**, Pint aprovado; `validacao/auditoria-20261018b-final-junit.xml`.
+As falhas anteriores do isolamento estão preservadas no relatório intermediário; não houve
+limpeza do banco para tornar a suíte verde.
+
+| Operação real gratuita | Evidência observada | Limite |
+|---|---|---|
+| USP/Colégio via formulário e links oficiais no Chromium |4 páginas/81 CNJs; conjunto idêntico ao checkpoint anterior, sem total variável | Uma PJ pública, não prova teto nem cobertura universal |
+| USP/Câmaras no mesmo navegador |8 páginas/200 CNJs, conjunto anterior idêntico | Outros controles instáveis continuam parciais |
+| PF cliente513 da conta1, autorizada explicitamente pelo usuário | Formulário cpopg:2 CNJs; iguais às duas passagens do motor | Quarta leitura do motor (além do fim) HTTP200 não reconhecida; estado `indisponivel`, nunca completo |
+| Mesma PF / Câmaras e Colégio | UI declarou ausência de informação para os parâmetros; motor com duas passagens vazias (4 leituras/acervo) | Sem negativa judicial ou controle PF positivo nesses acervos |
+| eproc público1º por CNJ4001147-48.2025.8.26.0347 | Formulário200, opções SP/TJSP/TUR; Turnstile não resolveu naturalmente em15s, nenhum POST | Não exige conta processual; execução solver/proxy ainda sem autorização específica |
+| USP/cpopg filtrado pelo seletor oficial de foro | Foro Central Cível `cdForo=100`:14 processos/14 links na primeira página,18/10 às02h19 SP | Filtro eficaz neste recorte; não prova domínio completo de foros, fim ou superação integral do corte1000 |
+
+Provas em `manual-20261018/`, `manual-pf-20261018/`, `pf-u1-513-20261018/`,
+`filtros-foro-20261018/usp-central-civel.json` e `eproc-cnj-publico-20261018/`.
+CPF integral ficou privado. Seis folhas de recortes revisadas:
+parte dos recortes tem tooltip opaco, portanto comparação textual de281 CNJs não é revisão
+visual integral de todas as linhas. O harness PF inicialmente usou o diretório PJ: sobrepôs
+as duas capturas completas de página1 (Câmaras/Colégio), preservando os recortes originais,
+JSONs e demais páginas PJ. PF copiada ao diretório próprio, sem repetir a consulta por esse
+motivo. Referências UI/JSON e restrições documentadas; não declarar comparação manual completa.
+
+**Trava do portal com relógio real:** provider executado sob cache `database` de teste,
+host sintético exclusivo, `portal_exclusivo=false`. Sinal9 durante HTTP interceptado deixou
+a trava retida; nova consulta voltou `retry` sem requisição e sem mudar dono/expiração.
+Após60s reais (timeout30+folga30), consulta aceita e trava liberada. Script/JSON em
+`validacao/probe-portal-trava-20261018.php` e `validacao/portal-trava-20261018.json`.
+O harness foi corrigido para observar o prefixo efetivo do cache já resolvido no bootstrap;
+as tentativas preparatórias não são apresentadas como prova da aplicação.
+
+**Trava do motor — concluído às02h21 SP:** PID4231 recebeu sinal9 durante a segunda leitura,
+após persistir página1. Checkpoint1→2 e trava900s preservados. PID4236 recebeu tentativa2 do
+mesmo job antes do vencimento: zero leituras, dono/expiração intactos, execução pendente, mas
+job reconhecido sem reagendamento. Após900s reais, orquestrador enfileirou novo job, PID4705
+retomou página2 e encerrou a relação. Uma execução/capa/vínculo/descoberta, fila vazia e
+integralidade falsa. `validacao/probe-queda-leitura-20261018.php` e
+`validacao/queda-leitura-20261018.json`; fontes/cobrança/transportes interceptados. A prova
+mostra recuperação **por novo job após expiração**, não retry automático/supervisor de produção.
+Reagendamento explícito do retry antecipado é pendência operacional antes da liberação.
+
+Separação eproc: CNJ público por grau depende de orçamento solver/proxy e controles positivos
+2º/turmas/migração/sigilo. Descoberta documental depende de conta processual habilitada ou API
+oficial equivalente; orçamento não substitui esse acesso indisponível. Executor efetivo usa
+residencial, solver local configuradoR$0,01; proposta de6 consultas estimaR$0,06 mais banda,
+sem autorização nem preço total homologado. [Matriz e próximo passo](README.md#revisão-independente-comparação-pfpj-e-quedas--18102026).
+
+Leitura do scheduler às02h13 SP: somente18/10 reservado e observado,81 CNJs/dez leituras,
+SHA256 da baseline `bae71c880296eb291dc7d1ee04eb638045f8f89ab9526b56fc0143eece9a0cb0`.
+Ciclos19/20 às09h35 ainda futuros; não executados nem remarcados nesta auditoria.

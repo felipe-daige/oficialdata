@@ -168,12 +168,13 @@ Checklist derivado dos prompts; aprovação isolada não equivale a homologaçã
 | L1.2 — enumeração independente | Cursores, duas passagens, orçamento, retomada, clamp e instabilidade testados | Comparação integral externa; Câmaras/INSS, Colégio/Itaú e BB continuam parciais |
 | L1.3 — desfechos/cobertura | Falhas independentes e timestamps cobertos nos testes | Delta e liberação operacional condicionados à auditoria |
 | L1.4 — identidade/evento/alerta | Vínculo por documento/execução, baseline, polos, histórico/migração/recurso e dedup testados | Cadeia externa completa, sem envio real autorizado |
-| L2.1–3 — eproc CNJ/documento | Código CNJ existente e GETs anônimos preservados; configuração só1º=>SP | Controles por instância/migração/sigilo, acesso processual legítimo, orçamento específico de solver/proxy; integração documental só após contrato real |
+| L2.1 — eproc público por CNJ | Formulário anônimo SP/TJSP/TUR, código existente só1º=>SP; navegador direto parou no Turnstile sem POST | Orçamento específico do executor solver/proxy e controles positivos 2º/turmas, migrado/sigilo; não depende de conta processual |
+| L2.2–3 — descoberta documental eproc | Manual oficial distingue filtros documentais do CNJ público; GETs anônimos preservados | Conta processual legitimamente habilitada indisponível; medir permissões, páginas e vínculo CPF/CNPJ–CNJ antes de integrar |
 | L2.4 — índice/calendário | Corte2000, atraso, dia×grau, rollback e retomada após falha testados | Ledger/delta em produção, reconciliação histórica sob orçamento autorizado |
 | L2.5 — conferência/alertas | Elegibilidade antes/depois da rede, decisão humana e destinatários interceptados testados | Conferência externa habilitada e aviso ao vivo interceptado |
 | L3 — comparação e falhas | Capturas preservadas e regressões isoladas | Comparação manual integral, sessão expirada real e cadeia externa por controle |
 | L3 — recorrência/latência | Baseline USP81; agenda19/20 às09h35 e reserva verificadas | Dois ciclos futuros, distribuição nova comprovada e publicação→coleta→conferência→aviso |
-| L3 — concorrência/recuperação | Concorrência anterior e retry com dois workers reais após SIGKILL entre checkpoint e reconhecimento | Queda durante leitura/trava retida e supervisão real de produção; expiração de lock não medida |
+| L3 — concorrência/recuperação | SIGKILL durante leitura, retenção/expiração reais60s/900s e retomada por novo job isolado, sem duplicação | Retry antecipado é reconhecido sem reagendamento; recuperação automática/supervisão de produção ainda pendentes |
 | L3 — UI/liberação/comercial | Revisão visual anterior preservada; nenhuma UI alterada nesta retomada | Auditoria externa antes de DDL/gates e posterior aprovação da proposta comercial |
 
 Confronto **offline**, com extrator independente dos links/capa das capturas:180 leituras
@@ -208,6 +209,61 @@ eventual orçamento específico; sessão de certidões/OAB pessoal não são alt
 Log18/10/2026 — Retry após SIGKILL comprovado com dois workers e fonte simulada no banco de
 teste, sem duplicação/gasto/envio. Acesso processual indisponível confirmado pelo usuário;
 supervisão/queda em leitura, comparação manual e observações19/20 continuam pendentes.
+
+### Revisão independente, comparação PF/PJ e quedas — 18/10/2026
+
+- [x] Expectativa de eventos corrigida: mapa exato CNJ→evento, sem ordem implícita do banco;
+  ausência de alerta verificada com gate ligado apenas no teste, incluindo tabela e transportes.
+  Outras consultas da suíte foram delimitadas à conta da fixture, pois o ensaio simultâneo
+  revelou três dependências de banco vazio.113 testes/498 asserções e Pint aprovados com o
+  registro do ensaio ainda presente, sem limpar banco ou afrouxar identidade/polos.
+- [x] Comparação por formulário/paginação oficiais no Chromium, egresso direto e trava do host:
+  USP/Colégio81 CNJs em4 páginas e Câmaras200 em8; conjuntos idênticos à enumeração anterior.
+  Referências, recortes e seis folhas de revisão visual em `manual-20261018/`. Alguns recortes
+  têm sobreposição de tooltip; não equivalem a revisão visual integral de cada linha.
+  Em cpopg, seleção nativa de **Foro Central Cível (`cdForo=100`)** retornou14 processos da
+  USP. Efeito do filtro comprovado nesse recorte; domínio completo de foros, paginação/fim,
+  sobreposição e partições ainda precisam de medição antes de integrar superação do corte1000.
+- [x] Usuário autorizou CPFs da conta1. Controle privado cliente513: UI/cpopg mostrou2 CNJs,
+  iguais às duas passagens do motor; checagem final da página além do fim veio não reconhecida,
+  mantendo `indisponivel`, cursor e parcialidade. Câmaras/Colégio: UI sem resultado, duas
+  passagens vazias no motor, sem inferir negativa judicial. Provas em `manual-pf-20261018/`
+  e `pf-u1-513-20261018/`; CPF integral não publicado na ficha.
+- [x] Queda real por sinal9 durante HTTP interceptado do provider: trava do portal retida,
+  nova sonda retorna `retry` sem rede/liberação alheia; após expiração real60s, leitura aceita
+  e trava liberada. `validacao/portal-trava-20261018.json`. Configuração legada desligada no teste.
+- [x] Motor: queda na segunda leitura, checkpoint da primeira e trava retidos por900s reais.
+  Retry antecipado não leu/não liberou a trava, mas foi reconhecido sem reagendar. Novo job
+  direcionado após expiração retomou página2; uma execução/capa/vínculo/descoberta, nenhuma
+  integralidade. `validacao/queda-leitura-20261018.json`. Falta recuperação automática, não
+  comprovada por este orquestrador; considerar reagendamento explícito antes de liberar produção.
+
+**Dependências eproc separadas:** [manual oficial](https://www.tjsp.jus.br/Download/EPROC/ManuaisPublicoExterno/1.5-EPROC-ADV-EXTERNO-TJSP-Como-consultar-processos_26.01.2026.pdf),
+p.3–4 (CNJ sem login, com instância) e p.9 (CPF/CNPJ em contexto logado). Não confundir formulário
+com resposta positiva ou acesso documental com simples consulta de número conhecido.
+
+| Medição pendente | O que falta exatamente | O que permitirá verificar |
+|---|---|---|
+| CNJ público1º | Autorização específica de solver Turnstile e proxy residencial do executor existente; controle conhecido4001147-48.2025.8.26.0347 | Capa, partes, movimentos, documentos públicos, erros e custo real sem login |
+| CNJ público2º/turmas | Mesmo orçamento + CNJs positivos próprios de cada instância; não localizados no acervo da conta1 nesta inspeção | Validar valores TJSP/TUR antes de ampliar config; recurso/migração não provados por formulário |
+| Migrado/sigilo/chave | Controles legítimos desses casos; chave somente se autorizada pelo titular | Roteamento do CNJ conservado, recusa de sigilo e alcance real do inteiro teor |
+| Descoberta CPF/CNPJ por grau | Conta processual habilitada para integração, indisponível segundo o usuário, ou contrato/API oficial equivalente | Formulário/permissões, paginação, identidade integral, polo, expiração e renovação; só então integrar descoberta |
+
+Executor CNJ efetivo sai por `tjsp_esaj_porta_eproc=residencial`; custo configurado de solver
+R$0,01 por resolução é estimativa local, não preço homologado. Um primeiro lote de6 consultas
+(dois controles por instância) estima R$0,06 de solver **mais banda residencial**, cuja tarifa e
+teto total precisam ser conferidos/autorizados antes de executar. Não houve gasto nesta etapa.
+Probe gratuito direto1º: formulário200 e opções SP/TJSP/TUR, captcha não resolveu naturalmente
+em15s, nenhum POST. `eproc-cnj-publico-20261018/consulta-1g.json`; isso não prova falha dos três graus.
+
+Piloto preservado: às02h13 SP somente18/10 estava reservado/concluído, hash da baseline inalterado.
+Observações19/20 às09h35 ainda futuras; conferir seus artefatos depois, sem repetir reservas.
+Comparação manual completa, alcance/partições de cpopg e segundo controle grande por acervo
+continuam pendentes. Gates continuam desligados; sem DDL, preço/promessa nova ou contato comercial.
+
+Log18/10/2026 — Corrigidas ordem e dependências globais dos testes; UI PF/PJ e filtro de foro
+medidos gratuitamente, expiração real60s/900s e retomada isolada comprovadas com limite do retry
+antecipado explícito. CNJ público separado de acesso documental; produção continua fechada.
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 
