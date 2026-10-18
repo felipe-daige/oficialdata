@@ -7,6 +7,13 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Tutorial após o redesign — 18/10/2026
+
+- [x] Tour ajustado às abas de entrada, carteira em cartões, barras de selecionados, identidade recolhível e catálogo por categorias; revisão do total termina sem execução. [Roteiro e validação](../../plataforma/tour-guiado.md#roteiro-atualizado--18102026).
+
+Log: 18/10/2026 — 12 passos conferidos com Blade real em Chromium 1440/390/320 px, claro/escuro, incluindo navegação SPA, reabertura pelo `?` e Esc; dados sintéticos e transporte interceptado, sem chamada paga.
+
+
 ## Espera canônica para documentos assíncronos — propostas em 18/10/2026
 
 ### Correção do tema escuro e retorno pelo SPA — 18/10/2026

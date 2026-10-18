@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Tutorial de consultas adaptado ao redesign de Alvos/Fontes; 12 passos validados em desktop/celular claro/escuro, sem execução paga. [Registro](plataforma/tour-guiado.md#roteiro-atualizado--18102026).
+
 - [x] 2026-10-18 — Redesign admin em sete áreas, indicadores pagos sem saldo interno/duplicado, Marketing e nomes do WhatsApp; E2E isolado e revisão desktop/celular claro/escuro. [Aceite e limites](produtos/admin/README.md#aceite-e-reprodução).
 
 - [x] 2026-10-18 — SPA: Prazos, Vigilância, Relatórios e Mensagens revisados; histórico reinicializável, ações do chat e formulário de imóvel restaurados; entrada de 160 ms também em Processos. [Validação](plataforma/spa.md#áreas-de-uso-frequente--18102026).

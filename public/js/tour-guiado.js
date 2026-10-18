@@ -322,7 +322,11 @@
         var marco = tour.marcos && tour.marcos[pagina];
         var tentativas = 0;
         (function checar() {
-            if (!marco || q(marco)) { setTimeout(cb, 400); return; }
+            if (tour.pagina(window.location) !== pagina) return;
+            if (!marco || q(marco)) {
+                setTimeout(function () { if (tour.pagina(window.location) === pagina) cb(); }, 400);
+                return;
+            }
             if (++tentativas > 40) return;
             setTimeout(checar, 150);
         })();
@@ -374,8 +378,8 @@
 
     // ================================================================== tours
 
-    // Consulta pelo alvo (piloto): Alvos → Fontes. Não passa pelos chips de entrada (imóvel,
-    // telefone, placa) nem pelo Colar lista — ensina o caminho principal: digitar e escolher.
+    // Consulta pelo alvo: Alvos → Fontes. Apresenta entradas alternativas e Colar lista,
+    // mas pratica o caminho principal pela carteira existente: digitar e escolher.
     // Nenhum passo `fazer` cria cadastro ou cobra. docs/produtos/consulta-cnpj/fluxo-por-alvo.md
     function relCount() { return document.querySelectorAll('#ca-rel-lista > li').length; }
     function fontesMarcadas() { return document.querySelectorAll('input[name="fontes[]"]:checked').length; }
@@ -396,15 +400,21 @@
         passos: [
             {
                 pagina: 'alvos', tipo: 'ver', inicio: true,
-                titulo: 'A consulta mudou de ordem',
-                texto: 'Agora você escolhe primeiro QUEM vai consultar e depois O QUE consultar. Assim a tela só mostra as fontes que servem para esses alvos. O tour leva cerca de um minuto.'
+                titulo: 'Monte sua consulta',
+                texto: 'Escolha quem será consultado e depois as fontes. Vamos conhecer a busca, a carteira e a revisão do valor. Você pode fechar pelo X ou pela tecla Esc e rever pelo ? no topo.'
+            },
+            {
+                pagina: 'alvos', tipo: 'ver',
+                alvo: function () { return primeiroVisivel('.ca-modos', '.ca-entradas'); },
+                titulo: 'Pessoa ou empresa é o caminho principal',
+                texto: 'Use Buscar ou adicionar para escolher uma pessoa ou empresa. Colar lista recebe vários documentos. Imóvel, CPF pelo nome, telefone e veículo têm formulários próprios em Outras formas de consultar.'
             },
             {
                 pagina: 'alvos', tipo: 'fazer', foco: '#ca-campo',
                 aoEntrar: function (ctx) { ctx.relInicial = relCount(); },
-                alvo: function () { return primeiroVisivel('#ca-busca-principal', '#ca-campo'); },
+                alvo: function () { return primeiroVisivel(q('#ca-campo') && q('#ca-campo').closest('.ca-campo'), '.ca-modos'); },
                 titulo: 'Busque quem você quer consultar',
-                texto: 'Digite o nome ou parte do CPF/CNPJ de alguém da sua carteira. Se for alguém novo, digite o CNPJ completo: a ficha da Receita aparece de graça.',
+                texto: 'Em Buscar ou adicionar, digite o nome ou parte do CPF/CNPJ de alguém já cadastrado. Se sua carteira estiver vazia, use Próximo passo para conhecer o restante.',
                 feito: function (ctx) {
                     var sug = q('#ca-sug'), previa = q('#ca-previa');
                     return visivel(sug) || (previa && previa.textContent.trim() !== '') || relCount() > ctx.relInicial;
@@ -412,29 +422,29 @@
             },
             {
                 pagina: 'alvos', tipo: 'fazer',
-                alvo: function () { return primeiroVisivel('#ca-busca-principal', '#ca-campo'); },
-                titulo: 'Escolha para colocar na relação',
-                texto: 'Clique no nome da lista (ou use as setas e Enter). Se for um CNPJ novo, use Adicionar na ficha e diga como guardar.',
+                alvo: function () { return primeiroVisivel('#ca-sug .ca-sug-item', '#ca-campo', '.ca-modos'); },
+                titulo: 'Adicione aos selecionados',
+                texto: 'Nos resultados da carteira, clique em um nome ou use as setas e Enter. Ele entra em Selecionados. Para alguém novo, o cadastro pede como guardar; esse cadastro fica fora do tutorial.',
                 feito: function (ctx) { return relCount() > (ctx.relInicial || 0); }
             },
             {
                 pagina: 'alvos', tipo: 'ver',
                 // Celular sem ninguém escolhido: a lista e a barra do rodapé ainda não existem, e o
                 // contador sob o campo é o que está na tela.
-                alvo: function () { return primeiroVisivel('#ca-relacao', '#ca-barra-mob', '#ca-limite'); },
+                alvo: function () { return primeiroVisivel('#ca-mob-ver', '#ca-limite', '#ca-relacao'); },
                 titulo: 'Seus selecionados',
                 texto: function () {
                     var lim = limiteRelacao();
                     return relCount() === 0
-                        ? 'Quem você escolher entra em Selecionados, numerado (no celular, na barra do rodapé). O contador sob o campo mostra quantos já foram: até ' + lim + ' por consulta.'
-                        : 'Quem você escolhe fica em Selecionados, numerado. Repita a busca para somar mais gente; o contador sob o campo mostra quantos já foram, até ' + lim + ' por consulta. Para tirar alguém, use o X na linha.';
+                        ? 'Quem você escolher entra em Selecionados. A barra aparece após a primeira escolha: use Ver selecionados para revisar a lista. O limite é de ' + lim + ' por consulta.'
+                        : 'A barra mostra a quantidade escolhida. Use Ver selecionados para revisar e o X para remover alguém. Repita a busca para adicionar mais, até ' + lim + ' por consulta.';
                 }
             },
             {
                 pagina: 'alvos', tipo: 'ver',
-                alvo: function () { return primeiroVisivel('.ca-cart-bar', '#ca-seg'); },
+                alvo: function () { return primeiroVisivel('#ca-seg', '.ca-cart-bar'); },
                 titulo: 'Ou marque direto da carteira',
-                texto: 'Clientes, participantes e grupos já cadastrados estão aqui. Em Pedem atenção ficam os alvos com certidão vencendo, certidão positiva ou que nunca foram consultados.'
+                texto: 'A carteira fica abaixo da busca, em cartões. Alterne entre Clientes, Participantes e Grupos, filtre e marque quem deseja. Pedem atenção reúne os alertas disponíveis para sua conta.'
             },
             {
                 pagina: 'alvos', tipo: 'fazer', semPular: true,
@@ -449,32 +459,38 @@
             },
             {
                 pagina: 'fontes', tipo: 'ver',
-                alvo: function () { return q('.cfa-contexto'); },
+                alvo: function () { return primeiroVisivel('#cfa-alvos-detalhes summary', '.cfa-contexto'); },
                 titulo: 'Seus alvos vieram junto',
-                texto: 'Aqui está o resumo de quem será consultado. Voltar e escolher alvos não perde nada do que você já montou.'
+                texto: 'Ao lado de Escolha as fontes, clique no nome ou na quantidade para ver os documentos. Use Editar para mudar os alvos e depois retornar às fontes.'
+            },
+            {
+                pagina: 'fontes', tipo: 'ver',
+                alvo: function () { return primeiroVisivel('#modo-selecao', '#catalogo-categorias', '#consulta-filtro-busca'); },
+                titulo: 'Explore o catálogo por categorias',
+                texto: 'Em Todas as fontes, explore as categorias ou busque o serviço pelo nome. Kits prontos agrupam fontes; Meus planos reúne suas seleções salvas. Trocar de aba mantém as escolhas.'
             },
             {
                 pagina: 'fontes', tipo: 'fazer',
                 aoEntrar: function (ctx) { ctx.fontesInicial = fontesMarcadas(); },
                 alvo: function () {
                     var busca = q('#consulta-filtro-busca');
-                    return primeiroVisivel(busca && busca.closest('div'), busca, '#painel-modo-catalogo');
+                    return primeiroVisivel(busca, '#modo-selecao', '.modo-aba');
                 },
                 titulo: 'Marque o que quer consultar',
-                texto: 'Busque pelo que precisa (CND, protesto, processos…) ou explore as categorias, e marque uma fonte. Marcar não cobra nada.',
+                texto: 'Em Todas as fontes, busque CND, protesto ou processos e marque um cartão disponível. Confira descrição, documentos aceitos e preço. Selecionar uma fonte não cobra nada.',
                 feito: function (ctx) { return fontesMarcadas() > (ctx.fontesInicial || 0); }
             },
             {
                 pagina: 'fontes', tipo: 'ver',
-                alvo: function () { return primeiroVisivel('#cfa-relacao', '#etapas-barra'); },
+                alvo: function () { return primeiroVisivel('#etapas-barra-info', '#cfa-ver-selecao', '#cfa-vazio'); },
                 titulo: 'Preço na hora',
-                texto: 'As fontes escolhidas ficam listadas aqui com o preço por alvo. O total é recalculado a cada fonte que você marca ou tira.'
+                texto: 'A barra aparece quando há fontes selecionadas e recalcula o total. Use Selecionados para revisar as fontes e editar seus parâmetros, e Detalhes do valor para conferir a cobrança. Você também pode salvar a seleção em Meus planos.'
             },
             {
                 pagina: 'fontes', tipo: 'ver',
-                alvo: function () { return primeiroVisivel('#fontes-executar', '#etapas-barra'); },
+                alvo: function () { return primeiroVisivel('#fontes-executar', '#cfa-vazio'); },
                 titulo: 'Confirme e consulte',
-                texto: 'Se faltar algum dado de um alvo, o botão vira Preencher dados e abre o que falta. Com tudo pronto, Consultar agora mostra o valor total — a cobrança só acontece nesse clique.'
+                texto: 'Se faltar informação, Preencher dados abre os campos necessários. Confira o total antes de usar Consultar agora: esse clique confirma a execução e pode gerar cobrança. O tutorial termina sem executar a consulta.'
             }
         ]
     });

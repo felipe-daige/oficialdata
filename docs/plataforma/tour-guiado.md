@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-18
 owner: OficialData
 tags: [plataforma, ux, onboarding, topbar]
 ---
@@ -8,7 +8,7 @@ tags: [plataforma, ux, onboarding, topbar]
 # Tour guiado
 
 Holofote sobre a tela real, com passos de **ler** e passos de **fazer**. Primeiro tour: a consulta
-pelo alvo (`/app/consultas/alvos` → `/app/consultas?fluxo=alvos`), feito para a virada do fluxo
+pelo alvo (`/consultas` → `/app/consultas?fluxo=alvos`), feito para a virada do fluxo
 antigo para o novo ([fluxo por alvo](../produtos/consulta-cnpj/fluxo-por-alvo.md)).
 
 ## Regras
@@ -27,8 +27,25 @@ antigo para o novo ([fluxo por alvo](../produtos/consulta-cnpj/fluxo-por-alvo.md
 - **Atravessa telas:** o passo atual fica em `sessionStorage` (`tour-guiado:ativo`) e é retomado no
   `spa:navegou`. Chegou numa tela do tour fora da ordem → segue do primeiro passo daquela tela;
   saiu para tela fora do tour → encerra.
-- O consulta pelo alvo **não passa** pelos chips de entrada (imóvel, telefone, placa) nem pelo
-  Colar lista: ensina o caminho principal, digitar e escolher.
+- O tour apresenta Colar lista e as outras formas de consultar, mas pratica somente o caminho
+  principal de pessoa/empresa pela carteira existente; não abre os modais nem cria cadastros.
+
+## Roteiro atualizado — 18/10/2026
+
+- [x] 12 passos: 7 em Alvos e 5 em Fontes. Abas de entrada, busca, sugestão, barra de
+  selecionados, carteira em cartões, identidade recolhível, categorias/abas do catálogo,
+  seleção de fonte, total e confirmação. Os destaques usam controles visíveis, incluindo a
+  barra flutuante de desktop e celular; a lista de fontes recolhida não é mais a âncora do preço.
+- [x] Texto diferencia seleção, cadastro e execução; o tutorial termina sem clicar em Consultar
+  agora. Letras de pelo menos 14 px e controles de fechar/avançar com área mínima de 44 px.
+- [x] Chegada pendente do SPA revalida a rota antes de abrir o tour para evitar balão de uma tela
+  abandonada. Chaves de visto preservadas; reabertura pelo `?` continua disponível.
+
+Validação: `tests/Frontend/tour-consultas.test.mjs`, HTML Blade e scripts reais, conta sintética,
+banco isolado e transporte interceptado. Fluxo completo, navegação SPA, reabertura e Esc em
+1440/390/320 px, claro/escuro; balões dentro da tela, sem overflow horizontal, erros JS ou
+execução de consulta. Capturas em `/tmp/tutorial-consultas-validacao/`. Navegador headless;
+sem aparelho físico ou chamada paga.
 
 ## O botão `?`
 
@@ -50,6 +67,7 @@ muda e o `topbar.js` segue abrindo `#modal-tour-breve`. Por isso o `topbar.js` n
 
 ## Log
 
+- 2026-10-18 — Roteiro e âncoras adaptados ao catálogo por categorias, carteira em cartões e barras de seleção; 12 passos conferidos em seis combinações de largura/tema com Blade real e rede interceptada.
 - 2026-09-30 — Motor e tour da consulta pelo alvo (10 passos: 6 em Alvos, 4 em Fontes). Smoke em
   Chromium com harness sintético (1440 e 390 px): fluxo completo com navegação SPA, reabertura pelo
   `?` na etapa de fontes, Esc, sem erro de JS. Falta conferência na tela real logada.
