@@ -3,6 +3,7 @@
 namespace App\Services\Comercial;
 
 use App\Models\ConsultaLote;
+use App\Services\Admin\AuditoriaReceitaService;
 use App\Support\NomeFonte;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Responde, em uma tela de celular, o que o dono precisa saber: onde as consultas foram feitas (tela,
  * API, investigação, relatório, automações), o dinheiro REAL dos clientes, quem mais usou, o que
- * falhou e só o que pede ação. Contas internas (admins e testes) contam nas consultas e ficam fora
+ * falhou e só o que pede ação. Contas internas (admins, domínio próprio e testes) contam nas consultas e ficam fora
  * do dinheiro — senão o teste de hoje vira receita.
  *
  * 🔴 Janela em São Paulo, comparada em UTC: as colunas são `timestamp` sem fuso gravadas em UTC pelo
@@ -94,11 +95,13 @@ class ResumoOperacao
     {
         $de = $ini->utc()->toDateTimeString();
         $ate = $fim->utc()->toDateTimeString();
-        $admins = DB::table('users')->where('is_admin', true)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        // Conta interna pela regra do `/app/admin` (operador OU e-mail no domínio próprio): só
+        // `is_admin` deixava a conta de demonstração entrar como cliente, com receita e custo.
+        $internos = app(AuditoriaReceitaService::class)->usuariosInternos()->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         $lotes = DB::table('consulta_lotes')->where('created_at', '>=', $de)->where('created_at', '<', $ate)
             ->get(['id', 'user_id', 'origem']);
-        $interno = fn ($l) => in_array((int) $l->user_id, $admins, true) || $l->origem === 'smoke';
+        $interno = fn ($l) => in_array((int) $l->user_id, $internos, true) || $l->origem === 'smoke';
         $lotesInternos = $lotes->filter($interno)->pluck('id')->all();
 
         $origens = [];
@@ -111,7 +114,7 @@ class ResumoOperacao
         }
 
         $movimentos = DB::table('credit_transactions')->where('created_at', '>=', $de)->where('created_at', '<', $ate)
-            ->when($admins !== [], fn ($q) => $q->whereNotIn('user_id', $admins))
+            ->when($internos !== [], fn ($q) => $q->whereNotIn('user_id', $internos))
             ->get(['user_id', 'type', 'amount', 'valor_promocional', 'source_type', 'source_id']);
         $consumo = $movimentos->filter(fn ($m) => $this->produto($m->type) !== null);
         // Real = o que não veio do saldo promocional (bônus/trial). Débito e estorno têm sinais opostos,

@@ -91,7 +91,8 @@ trial) o **diário** às 8h (ontem; dia sem movimento não envia) e o **semanal*
 passada, comparada com a anterior). Fonte única: `App\Services\Comercial\ResumoOperacao`.
 
 - **Consultas por origem:** tela de consulta, API, investigação, relatórios, renovação automática,
-  monitoramento automático, suporte, testes, outras — clientes × internas (`users.is_admin` e `smoke`).
+  monitoramento automático, suporte, testes, outras — clientes × internas (`AuditoriaReceitaService::usuariosInternos()`,
+  a regra do `/app/admin`: `is_admin` ou e-mail no domínio próprio; mais lote `smoke`).
 - **Dinheiro só de clientes, real:** consumo, estorno, receita líquida (bônus/trial à parte), consumo por
   produto, custo de provedores (uso interno separado), margem e depósitos.
 - **Quem mais usou** (3 no diário, 5 no semanal + clientes ativos), **falhas estornadas por fonte**,
@@ -479,6 +480,8 @@ acordo, cortesia a R$ 0, add-on fora da soma, recorte de período da receita e o
 Nenhuma.
 
 ## Log de progresso
+
+- 2026-10-18 — Resumo da operação no WhatsApp: conta interna pela regra canônica (`usuariosInternos()`); a demonstração no domínio próprio deixou de contar como cliente.
 
 - 2026-10-18 — Trilha de consultas: faixa de dinheiro sem contas internas (regra canônica do `AuditoriaReceitaService`); uso interno separado. Teste em `AdminTrilhaConsultasTest`.
 

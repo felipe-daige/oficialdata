@@ -71,6 +71,30 @@ it('separa as consultas por onde foram feitas e tira as internas do dinheiro', f
         ->not->toContain('Felipe');
 });
 
+/**
+ * Conta interna é a regra do `/app/admin` (`AuditoriaReceitaService::usuariosInternos()`), não só
+ * `is_admin`: a demonstração (`demo.video@<domínio próprio>`) não é admin e entrava como cliente.
+ */
+it('trata conta no domínio próprio como interna, fora do dinheiro e da lista de clientes', function () {
+    $demo = User::factory()->create(['name' => 'Demo Vídeo', 'email' => 'demo.video@'.\App\Support\Marca::dominio()]);
+    $lote = loteResumo($demo->id, 'consultas', '2026-10-15 14:00:00', 7.00);
+    loteResumo($this->jose->id, 'consultas', '2026-10-15 13:00:00');
+    movimentoResumo($demo->id, 'consulta_lote', -7.00, '2026-10-15 14:00:00', $lote);
+    movimentoResumo($this->jose->id, 'monitoramento_processo', -0.40, '2026-10-15 15:00:00');
+    DB::table('provedor_custos')->insert(['provedor' => 'infosimples', 'slug' => 'x', 'fonte_chave' => 'cndt',
+        'custo_reais' => 1.20, 'billable' => true, 'code' => 200, 'status' => 'sucesso', 'consulta_lote_id' => $lote,
+        'origem' => 'consulta', 'created_at' => '2026-10-15 14:00:00']);
+
+    $dados = app(ResumoOperacao::class)->dados($this->dia, $this->dia->addDay());
+
+    expect($dados['consultas_internas'])->toBe(1)
+        ->and($dados['consultas_clientes'])->toBe(1)
+        ->and($dados['receita'])->toBe(0.4)
+        ->and($dados['custo_interno'])->toBe(1.2)
+        ->and($dados['custo_clientes'])->toBe(0.0)
+        ->and(collect($dados['clientes'])->pluck('nome')->all())->not->toContain('Demo Vídeo');
+});
+
 it('dia sem movimento não gera mensagem; a semanal sai sempre', function () {
     $resumo = app(ResumoOperacao::class);
 
