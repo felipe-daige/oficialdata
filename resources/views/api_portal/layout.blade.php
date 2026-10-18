@@ -23,7 +23,7 @@
     <script>document.documentElement.classList.add('sidebar-rail');</script>
     <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}" defer></script>
     <link rel="stylesheet" href="{{ asset('css/api-portal.css') }}?v={{ filemtime(public_path('css/api-portal.css')) }}">
-    <link rel="icon" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    <x-api-favicon />
     <script src="{{ asset('js/toast.js') }}?v={{ filemtime(public_path('js/toast.js')) }}"></script>
     <script src="{{ asset('js/api-portal.js') }}?v={{ filemtime(public_path('js/api-portal.js')) }}" defer></script>
 </head>

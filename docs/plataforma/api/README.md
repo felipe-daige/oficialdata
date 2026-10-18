@@ -5,14 +5,63 @@ owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
-
 # API pública — vender as consultas por integração
+
+## OG em alta resolução — 18/10/2026
+
+- [x] Pedido de alta qualidade aplicado também à API: capa renderizada nativamente em
+  `public/images/og/oficialdata-api-20261018-hq.png` (2400 × 1260), com mestre 4800 × 2520
+  em `assets-privados/criativos/api-og-20261018/oficialdata-api-master-4800x2520.png`.
+  Referência, guia, contratos e catálogo público usam a nova URL com dimensões corretas,
+  conferidos por HTTP em produção. Identidade/textos da API preservados.
+
+Log 18/10/2026 — API exportada em alta densidade junto da nova OG da plataforma; versão anterior preservada.
+
+## Presença pública e imagem OG — 18/10/2026
+
+- [x] Conferidos por HTTP os endereços públicos: `/apis` consta no sitemap principal;
+  `/docs` e `/guia` no subdomínio entregam `index,follow` e canonical próprio. Isso permite
+  indexação; presença efetiva no índice depende de inspeção no Search Console, não realizada.
+- [x] Capa própria em `public/images/og/oficialdata-api-20261018.png`, PNG 1200 × 630,
+  com marca existente, Inter e identidade verde: “Dados oficiais. Na sua aplicação.”
+  Catálogo público e páginas de fonte (`/apis/*`), referência, guia e contratos (`/docs/*`)
+  compartilham a imagem com metadados OG e Twitter. Imagem responde HTTP 200 `image/png`.
+- [ ] Evolução recomendada, ainda sem implementação: reforçar a apresentação comercial em
+  `/apis` e criar sitemap da documentação no subdomínio. Hoje `api.../sitemap.xml` responde 404
+  e seu `robots.txt` aponta para os sitemaps do domínio principal. Manter referência técnica
+  no subdomínio e painel autenticado com `noindex`; não duplicar a mesma documentação no site.
+
+Fonte editável e evidências em `assets-privados/criativos/api-og-20261018/` (fora de `docs/`).
+Arte tipográfica renderizada em Chromium com os assets existentes, sem geração por IA;
+nenhuma regra de indexação ou disponibilidade comercial alterada.
+
+Validação: metadados conferidos em 12 cenários (`/apis`, `/docs`, `/guia` × 1440/390 px ×
+claro/escuro), imagem raster revisada e Pint do controller aprovado. Catálogo revisado visualmente
+nos quatro cenários, sem overflow. Limite: no Chromium desta sessão, assets do domínio principal
+nas páginas do subdomínio falharam com `net::ERR_FAILED`, mesmo com certificado tolerado;
+CSS consultado por HTTP responde 200. Revisão visual completa da documentação não homologada;
+`visual.json` registra as falhas, sem atribuir causa ao servidor. Sem validação em WhatsApp real.
+
+Log 18/10/2026 — Presença pública conferida em produção e capa OG própria aplicada ao catálogo
+e à documentação; inspeção do índice no Search Console e sitemap técnico permanecem pendentes.
+
+## Sidebar canônica — 18/10/2026
+
+- [x] Rodapé da API compartilha avatar, nome do ator e menu expansível da plataforma; troca para Plataforma e Sair conservam POST/CSRF. Estilos exclusivos do rodapé removidos. Item API retirado do expansível da conta na plataforma.
+
+Log 18/10/2026 — Navegação alinhada ao padrão compartilhado. [Registro](../sidebar.md#menu-da-conta-e-sidebar-api--18102026).
 
 ## Documentação dentro do painel — 18/10/2026
 
 - [x] Documentação da sessão abre em `/documentacao`, com referência, guia e contratos por fonte dentro do menu/cabeçalho do portal; atalhos do início, header, rodapé e Ctrl+K apontam para o mesmo destino. Conteúdo compartilhado com a documentação pública, preços da conta na referência e nos contratos.
 
 Log 18/10/2026 — Navegação autenticada implementada; 43 testes/566 asserções aprovados. [Rotas e validação visual](area-isolada.md#documentação-dentro-do-painel--18102026).
+
+## Fluxos de login conferidos — 18/10/2026
+
+- [x] Plataforma abre a plataforma; entrada API completa a passagem para o portal. Corrigido retorno à API após senha inicial/termos, inclusive com sessão anterior. 93 testes/614 asserções e Pint aprovados. [Contrato e limites](area-isolada.md#retorno-à-api-depois-de-senha-e-termos--18102026).
+
+Log 18/10/2026 — Destinos dos dois logins verificados; pendências obrigatórias preservam o espaço de origem.
 
 ## Fluxos de login conferidos — 18/10/2026
 
@@ -130,6 +179,7 @@ documentação revisada em Chromium desktop/celular claro/escuro. A prova real d
 
 Log 17/10/2026 — Casca real da API revisada no Chromium em desktop/tablet/celular claro/escuro, com conta sintética e rede interceptada; evidências e limites no registro da sidebar.
 
+- [x] 17/10/2026 — [Saldo canônico redesenhado](../../produtos/payments.md): verde do portal nos dois temas, resumo destacado e campo de valor livre adaptado ao celular; mesma view da plataforma, validada no Chromium em 1440/390/320 px.
 - [x] 17/10/2026 — Login comum abre a plataforma; entrada direta na API preservada. Troca entre espaços com [transição minimalista suave](area-isolada.md#login-e-transição-minimalista--17102026), claro/escuro e continuação em caso de demora ou sem JavaScript.
 - [x] [Especificação e plano](area-isolada.md) escritos: entrada Plataforma/API, preferência
   por ator, menu próprio, quatro telas e reutilização de saldo/cota/serviços atuais.
@@ -175,6 +225,26 @@ Validação: 27 testes/113 asserções, Pint e Chromium em desktop/celular nos d
 Log 16/10/2026 — Otimizações baseadas no lote 985 (113 s até resultado/comprovante sintético;
 cliente leu o 200 após mais 74 s), sem repetir emissão. [Evidência e limites](../../provedores/onr/smokes.md#2026-10-16--pesquisa-prévia-lote-985-e-otimização-de-espera).
 
+## Integração com chave automática — 16/10/2026
+
+- [x] Todas as cinco APIs integráveis exibem exemplos de backend **Node.js e PHP/Laravel**, gerados
+  por `ExemplosIntegracaoApi` a partir da spec. Substituem `SUA_CHAVE_UNICA`: o código gera e guarda
+  UUID/dados antes do primeiro POST e reutiliza o registro por ID interno do ERP; token não é salvo.
+- [x] Resposta perdida preserva a chave; protocolo recebido passa a GET. Trava por pedido evita
+  execução simultânea, dados alterados são recusados e janela vencida sem protocolo exige conferir
+  histórico. Persistência privada por conta em disco único; vários servidores exigem banco com
+  trava/unicidade. Nova emissão usa novo ID, nunca CPF/CNPJ.
+- [x] CNDT, guia e erro de header ausente explicam o fluxo automático. Postman da Pesquisa Prévia
+  tem script que mantém chave/dados por pedido, sem copiar UUID; nenhuma requisição foi enviada.
+- [x] Plataforma já cria os identificadores dos fluxos que os usam (`consulta-alvos.js`,
+  `consulta-fontes.js`); não há campo manual acrescentado. Header da API e regra de cobrança
+  continuam iguais. Webhook permanece desabilitado, inclusive nos testes.
+- [x] Validação: 44 testes/559 asserções (catálogo, OpenAPI, exemplos, idempotência e webhook),
+  script Node.js com `fetch` simulado e script Postman em sandbox JS. Revisão Chromium em
+  1440/390 px, claro/escuro: abas, copiar código, resposta, foco/hover e alternância de tema,
+  sem overflow ou erro JS. Capturas em `/tmp/api-automatica-visual/`; páginas públicas lidas
+  por GET, sem autenticar clientes, executar consultas ou enviar webhooks.
+
 ## Cópia de leitura da matrícula — 16/10/2026
 
 - [x] `GET /v1/consultas/{protocolo}/documento?remover_tarja_consulta=1` (ou `true`) entrega cópia opcional sem as duas camadas conhecidas da tarja diagonal; omitido/`false`/`0` entrega o original. É parâmetro do **download**, não do POST de consulta. Não cobra nem repete pedido.
@@ -182,7 +252,28 @@ cliente leu o 200 após mais 74 s), sem repetir emissão. [Evidência e limites]
 
 Log 16/10/2026 — Download opcional validado junto às rotas de comprovantes/acompanhamento: 27 testes/139 asserções; sem consulta paga.
 
+## Webhook — Em breve (16/10/2026)
+
+- [x] Desativado por decisão do usuário: `api.webhook.ativo = false`, sem override por ambiente.
+  `WebhookApiService::ativo()` também recusa execução durante testes. O serviço não enfileira e
+  `EnviarWebhookApiJob` não envia, inclusive jobs anteriores. Configurar/revelar segredo retorna
+  `503`; tela de tokens e guia público mostram **Em breve**, sem formulário nem segredo.
+- [x] Acompanhamento segue por `GET /v1/consultas/{protocolo}`. Verificações locais usam HTTP
+  simulado e mantêm o gate desligado; nenhum disparo de webhook autorizado nesta tarefa.
+- [x] Revisão Chromium em 1440/390 px, claro/escuro: aviso e ausência de formulário conferidos.
+  Tokens renderizados com dados sintéticos; guia e CNDT obtidos por leitura pública. Capturas
+  locais em `/tmp/cndt-idempotencia-visual/`, sem autenticar conta nem testar integração externa.
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Tabela de preços em PDF: escala de leitura e nome Registro de imóveis; preços/contratos preservados. [Inventário, evidências e limites](../../produtos/relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
+
 **Atualização 16/10/2026 — acesso e isolamento:** o acesso exige somente liberação manual da conta; plano e depósito mínimo deixaram de ser requisitos. A API roda na fila `api` com worker próprio (`worker-api`), com teto de 5 consultas em andamento por conta e 15 no total (`429` sem cobrar), balde de 120 req/min por conta e sonda `api:sonda-fila` — o integrador não atrasa quem usa a tela. Detalhe e o que falta: [Fase 9](padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14). A 1ª visualização de matrícula pela API (lote 944) achou e corrigiu dois defeitos de produção (fonte própria quebrada desde 09/10 e falta de estorno em erro interno).
+
+**Atualização13/10/2026:** quatro endpoints de fontes integráveis no catálogo, incluindo `processos-tjgo` beta: CPF/CNPJ, página1–40, recorte opcional `arquivado`, preço/execução/idempotência comuns. HTTP202 documentado para TJGO, sem promessa de vazão/cobertura integral. [Contrato](../../provedores/tjgo/projudi.md#integracao-da-carteira-e-api--13102026) · [Validação](../../provedores/tjgo/projudi-smokes.md#2026-10-13--carteira-api-e-pesquisa-das-pendencias). Execução autenticada real comprovada no protocolo928:15 registros, débito únicoR$0,40 e replay idempotente sem novo débito. Log13/10/2026: spec/rota/validações/campos na fila entregues, dois testes dedicados aprovados e documentação visual revisada nos dois temas/tamanhos.
 
 > **Estado em 2026-09-01: a API VENDE.** No código: Fase 1 (Bearer com escopo por fonte,
 > `tokenable` = `Account`, `GET /v1/token`, tela `/app/apis/tokens`), **`POST /v1/orcamento/{slug}`**
@@ -252,12 +343,14 @@ Log 16/10/2026 — Download opcional validado junto às rotas de comprovantes/ac
 
 ## Proposta comercial em PDF
 
+- [x] 15/10/2026 — Material comercial consolidado em `comercial:portfolio-pdf`: [referência e artefatos](../../comercial/precos-planos/README.md#pdf-canônico-comercial--15102026), com e sem Brasil Salomão, incluindo investigativos e inventário completo sem preços por fonte. `api:proposta-pdf` permanece para propostas específicas da integração; o portfólio reutiliza seus dados atuais, sem propagar pilotos pessoais. Oito testes/48 asserções, Pint e PDFs revisados; nenhuma consulta externa ou alteração de acesso.
+
 - [x] 14/10/2026, 19h52 BRT: visualização liberada para José (conta #86, piloto até 28/10), saldo cliente R$ 41,03, sem token ainda. Conta ONR `pj-a1` recarregada em R$ 50, saldo real R$ 78,20 e marco admin #15 atualizado. Entrega do lote 945 revalidada por leitura local; [prova e limites](../../provedores/onr/smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api). O cliente deve emitir token com escopo `consultas:visualizacao-matricula`; nenhuma nova consulta paga ou credencial criada.
 
 - [x] `api:proposta-pdf --para="José Vitor" --teste-ate=2026-10-28` gera a proposta com dados locais, sem consulta externa ou cobrança. `--saida=` permite escolher o arquivo; padrão em `storage/app/propostas-api/` dentro do container.
 - [x] Serviço `app/Services/Api/PropostaApiPdf.php` e view `resources/views/api_docs/proposta-pdf.blade.php`: preços padrão do canal API por UF, taxas de pilotos vigentes, seis planos jurídicos públicos, acesso, limites e certidões selecionáveis na plataforma. O orçamento da conta é a referência final; a data no PDF não concede acesso.
 - [x] Certidões preservam PF/PJ, grau/sistema e recorte por comarca, excluindo fontes não selecionáveis; a lista não promete homologação integral. São serviços da plataforma, sem endpoint de execução por API. Empresarial é oferta negociada: o card sintético não determina o acesso efetivo da conta.
-- [x] Proposta José Vitor em `assets-privados/comercial/propostas/Proposta-API-Jose-Vitor-2026-10-14.pdf`: seis páginas A4 revisadas visualmente, escala 11/10/9 pt, impressão clara. Nenhuma tela web alterada nesta entrega; testes dedicados e Pint aprovados. Recarga ONR, smoke pago do inteiro teor e envio ao cliente permanecem pendentes.
+- [x] Proposta José Vitor em `assets-privados/comercial/propostas-historicas/jose-vitor/JOSE-VITOR__Proposta-API-Jose-Vitor-2026-10-14.pdf`: seis páginas A4 revisadas visualmente, escala 11/10/9 pt, impressão clara. Nenhuma tela web alterada nesta entrega; testes dedicados e Pint aprovados. Recarga ONR, smoke pago do inteiro teor e envio ao cliente permanecem pendentes.
 
 ## ONR — preço vigente em 14/10/2026
 
@@ -312,9 +405,9 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 ## Log
 
-- 2026-10-17 — [x] Login e transição dos espaços corrigidos: plataforma como entrada comum, animação discreta e fallback manual; 69 testes/411 asserções e revisão desktop/celular claro/escuro aprovados, sem consulta paga.
-
 - 2026-10-17 — [x] [Webhook e KPIs do portal](area-isolada.md#webhook-restrito-e-kpis-compactos--17102026): selo lateral canônico, tela só para ator admin (403 para cliente/membro) e cards de resumo ~22% menores no desktop. 25 testes/227 asserções, Pint e quatro larguras nos dois temas; sem consulta paga nem entrega externa.
+
+- 2026-10-17 — [x] Login e transição dos espaços corrigidos: plataforma como entrada comum, animação discreta e fallback manual; 69 testes/411 asserções e revisão desktop/celular claro/escuro aprovados, sem consulta paga.
 
 - 2026-10-16 — [x] [Header canônico e encaixe com a sidebar](area-isolada.md#encontro-entre-header-e-sidebar--16102026): mesmos partials nos dois espaços, faixa de 64 px com borda alinhada à marca; aviso abaixo, saldo/cota do dono e avatar do ator. 43 testes/288 asserções; desktop/mobile claro/escuro e teclado conferidos, sem chamada paga.
 
@@ -325,6 +418,12 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 - 2026-10-16 — [x] [Especificação/plano do espaço API](area-isolada.md) preparados, aguardando aprovação antes da interface. Exemplo automático trocado de CNDT para Visualização de Matrícula: 5 testes/25 asserções e Pint aprovados; arquivo/dependências alheios ainda não versionados, preservados fora deste commit. Suíte API: 266 passaram, 1 ignorado, 2 falhas de preço em `ConsultaApiTest` (CND Federal já conhecida; taxa ONR passou ao repetir isoladamente: 1 teste/1 asserção). Portfólio comercial sem commit preservado; aviso ao José preparado, sem envio.
 
 - 2026-10-16 — [x] **Token sem escolha de API** (`consultas:todas`; `EscoposApi::permite()` na porta, no acompanhamento e no download; token antigo de escopo único segue valendo) — sai o "Editar APIs" do mesmo dia; 4 tokens de prod migrados. **Inteiro teor e CNDT só para admin** (`somenteAdmin()` + `CatalogoApisProprias::roteavel/abertaPara`): rota existe, cliente toma 404 e vê "em breve". **Retomar (Codex):** (1) `tests/Feature/Api/ExemplosIntegracaoApiTest.php` (outra sessão, não commitado) usa a CNDT como API aberta — trocar por `EspecificacaoRegistradoresMatricula`; (2) área de API isolada: rascunho aprovado em https://claude.ai/artifact/AeVtgEqBcHFvhPTZRinmy2 (mesmo login, menu próprio: visão geral, APIs, tokens, chamadas, webhook, saldo, docs) — falta spec e plano; (3) `reports/portfolio-comercial.blade.php` ainda fala em "duas portas de acesso"; (4) `ConsultaApiTest` "cobra a escada do plano" falha antes desta frente (preço da tela da `cnd_federal`).
+
+- 2026-10-16 — [x] Exemplos automáticos Node.js/PHP-Laravel nas APIs abertas e guia; persistência antes do POST, repetição após timeout, GET por protocolo, trava, prazo e dados conferidos em testes locais, sem chamadas externas. CNDT/Postman/erro de header orientam automação em vez de copiar chave.
+
+- 2026-10-16 — [x] Webhook desativado no despacho, job e gestão, inclusive nos testes; tokens/guia mostram Em breve. 28 testes locais/139 asserções aprovados, sem habilitação nem envio. Removido import duplicado de `MatriculaCopiaLeitura` que impedia o bootstrap dos testes.
+
+- 2026-10-16 — [x] Doc da CNDT explica que `Idempotency-Key` é gerada pelo integrador, separada do token: exemplos JavaScript/Laravel, envio em Headers, repetição com mesmo JSON por 24 h e chave nova por pedido. Contrato de execução preservado.
 
 - 2026-10-16 — [x] **Acesso só pela liberação manual** (sem plano nem R$ 500; `AcessoApi`), **cota do plano vale pela API** em toda fonte ordinária (R$ 0 dentro dela; `ExecutarLoteAvulsoService` e orçamento), **Gratuito a R$ 0,30** (sem o piso de R$ 1,00 no canal; sensível mantém). Tela, guia público, proposta em PDF e admin reescritos; `api.deposito_minimo` e `AcessoApi::depositado()` removidos. Conta 53 (sem plano, já liberada) passou a ter acesso.
 
@@ -350,17 +449,17 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 
 - 2026-10-10 — [x] Apresentação comercial neutra dos serviços registrais: textos, erros antigos/novos, logos, monogramas e IDs de cobertura sem marca ONR/RI Digital. Slugs públicos do catálogo neutros, com redirecionamento dos antigos; chaves internas e documentos oficiais/provas preservados. Testes direcionados e revisão pública desktop/celular claro/escuro, sem chamada paga.
 
-- 2026-10-10 — [x] A pedido explícito do usuário, PDF final e orientação de token/uso/rate limit enviados a Marvin pelo `AvisoWhatsappService`/Evolution, conversa33; mensagens333 (documento) e334 (texto), ambas `delivery_ack`. Texto explica apenas Pesquisa Prévia liberada em beta, demais serviços em desenvolvimento nesta oferta, uma UF/pedido, 60req/min/token e polling sem nova cobrança. Recibo privado em `assets-privados/comercial/propostas/Marvin-WhatsApp-envio-2026-10-10.json`; sem criar token ou consulta.
+- 2026-10-10 — [x] A pedido explícito do usuário, PDF final e orientação de token/uso/rate limit enviados a Marvin pelo `AvisoWhatsappService`/Evolution, conversa33; mensagens333 (documento) e334 (texto), ambas `delivery_ack`. Texto explica apenas Pesquisa Prévia liberada em beta, demais serviços em desenvolvimento nesta oferta, uma UF/pedido, 60req/min/token e polling sem nova cobrança. Recibo privado em `assets-privados/comercial/propostas-historicas/marvin/MARVIN__Marvin-WhatsApp-envio-2026-10-10.json`; sem criar token ou consulta.
 
 - 2026-10-10 — [x] PDF Marvin inclui Inteiro Teor no mesmo padrão da Visualização: seis páginas, aviso de desenvolvimento na capa, mapa combinado das três APIs e página própria com totais desde por UF. Taxa R$10 + execução nos preços de referência; AC/CE/MA/RR “Sob orçamento”, sem inventar preço. Capa, mapa e tabela revisados, URLs mantidas; nenhum gate/tarifa/conector alterado.
 
-- 2026-10-10 — [x] PDF Marvin ampliado para cinco páginas em `assets-privados/comercial/propostas/APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf` (HTML ao lado): mapa combinado com hachura para Visualização, página de totais “desde” por UF, aviso na capa e tabela de que a Visualização não está pronta para integração nesta oferta. Pesquisa Prévia continua uma UF/pedido, sem multiestado. Página final com 60 req/min/token, capacidade publicada ~50/h na origem (sem SLA), idempotência 24h, histórico/espera interna e exemplo resumido HTTP200/code200 fictício. Cinco páginas A4 revisadas sem cortes, links preservados; nenhuma tarifa, gate ou conector alterado.
+- 2026-10-10 — [x] PDF Marvin ampliado para cinco páginas em `assets-privados/comercial/propostas-historicas/marvin/MARVIN__APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf` (HTML ao lado): mapa combinado com hachura para Visualização, página de totais “desde” por UF, aviso na capa e tabela de que a Visualização não está pronta para integração nesta oferta. Pesquisa Prévia continua uma UF/pedido, sem multiestado. Página final com 60 req/min/token, capacidade publicada ~50/h na origem (sem SLA), idempotência 24h, histórico/espera interna e exemplo resumido HTTP200/code200 fictício. Cinco páginas A4 revisadas sem cortes, links preservados; nenhuma tarifa, gate ou conector alterado.
 
 - 2026-10-10 — Revisão final do PDF Marvin: capa “Serviço de APIs” com selo discreto “Em beta”; tabela mostra somente UF, estado e preço total (coluna de emolumento removida). Três páginas A4 revisadas, sem alterar tarifas.
 
-- 2026-10-10 — [x] Material Marvin simplificado conforme revisão: `assets-privados/comercial/propostas/Pesquisa-Previa-Marvin-Cobertura-e-Precos-2026-10-10.pdf` (HTML ao lado), três páginas A4 com capa padrão de parecer (“Para Marvin”, agradecimento curto, beta), mapa das 26 UFs vendáveis/MA indisponível, tabela completa emolumento + R$5 e URLs visíveis/clicáveis. Sem código na apresentação, tarifas ou acesso alterados; preços extraídos do catálogo efetivo da conta e revisão visual sem cortes.
+- 2026-10-10 — [x] Material Marvin simplificado conforme revisão: `assets-privados/comercial/propostas-historicas/marvin/MARVIN__Pesquisa-Previa-Marvin-Cobertura-e-Precos-2026-10-10.pdf` (HTML ao lado), três páginas A4 com capa padrão de parecer (“Para Marvin”, agradecimento curto, beta), mapa das 26 UFs vendáveis/MA indisponível, tabela completa emolumento + R$5 e URLs visíveis/clicáveis. Sem código na apresentação, tarifas ou acesso alterados; preços extraídos do catálogo efetivo da conta e revisão visual sem cortes.
 
-- 2026-10-10 — [x] Guia PDF para Marvin/NSIGHTS criado em `assets-privados/comercial/propostas/Guia-API-Pesquisa-Previa-Marvin-NSIGHTS-2026-10-10.pdf` (HTML ao lado), inspirado na proposta Brasil Salomão: quatro páginas A4 verticais, apenas Pesquisa Prévia, taxa R$5, exemplos SP/MS/RJ conferidos no catálogo da conta e fluxo token/orçamento/POST/GET. Revisão visual e links HTTP200; sem novas faixas, mudanças de cobrança ou chamadas pagas. Mensagem WhatsApp preparada em TXT ao lado, sem envio.
+- 2026-10-10 — [x] Guia PDF para Marvin/NSIGHTS criado em `assets-privados/comercial/propostas-historicas/marvin/MARVIN__Guia-API-Pesquisa-Previa-Marvin-NSIGHTS-2026-10-10.pdf` (HTML ao lado), inspirado na proposta Brasil Salomão: quatro páginas A4 verticais, apenas Pesquisa Prévia, taxa R$5, exemplos SP/MS/RJ conferidos no catálogo da conta e fluxo token/orçamento/POST/GET. Revisão visual e links HTTP200; sem novas faixas, mudanças de cobrança ou chamadas pagas. Mensagem WhatsApp preparada em TXT ao lado, sem envio.
 
 - 2026-10-09 — Taxas fixas ONR R$5/10/15 aplicadas, documentação/PDF atualizados e condições comerciais congeladas; tabela web por plano e cobertura Comercial registradas no README ONR.
 
@@ -495,3 +594,5 @@ Detalhe e justificativa em [`padrao-de-implementacao.md`](padrao-de-implementaca
 - 2026-10-10 — Fixadas taxas API 5/10/15 e tela 15/20/25; removido desconto por volume do código e memória operacional. Proposta já enviada permanece registro histórico, não tabela vigente.
 
 - 2026-10-10 — [x] Frontend alinhado às taxas fixas API 5/10/15 e tela 15/20/25: admin sem desconto/isenção automática, regras compartilhadas de planos com valores de config, consumo sem promessa de faixa por volume, guia com trial de 7 dias aprovado sem saldo. 25 testes da tabela/admin e planos vigentes aprovados; suítes de admin geral e consumo aprovadas. Cinco expectativas antigas em PlanosViewTest divergem da oferta vigente (cotas, cards, armazenamento e API).
+
+- 2026-10-13 — Contrato TJGO corrigido para campos diretamente em `data[0]`, incluindo paginação; três testes/29 asserções. Revisão visual da view renderizada em desktop/celular claro/escuro com Inter e sem overflow; navegação SPA completa não exercitada.

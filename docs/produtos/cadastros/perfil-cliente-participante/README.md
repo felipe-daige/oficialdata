@@ -1,13 +1,45 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-18
 owner: OficialData
 tags: [produtos, cadastros, perfil-cliente-participante]
 ---
 
 # Enriquecimento dos perfis Cliente / Participante — sessão 2026-06-25→29
 
-> Revisão visual sistêmica em andamento: [`cockpit-vertical-consistente.md`](cockpit-vertical-consistente.md).
+## Perfil executivo e todas as consultas — 18/10/2026
+
+Estado vigente das fichas de **cliente e participante**, após aprovação das duas imagens:
+
+- [x] Visão geral: identidade, navegação por seções, pontos de atenção e score, tabela compacta **Fontes**, cadastro resumido, últimas consultas e gráfico de movimentação. Inter, ações existentes e relatório no cabeçalho; no celular, ação fixa com espaço para foco e conteúdo.
+- [x] Tela separada **Todas as consultas**, acessada por `?secao=consultas` na própria rota do perfil: índice lateral no desktop, cards compactos em três colunas, busca, situação, período e paginação de 12 execuções por fonte. Execuções repetidas continuam no histórico; nenhuma consulta paga é disparada ao abrir ou filtrar a ficha.
+- [x] `?secao=cadastro`, `?secao=fiscal` e `?secao=historico` conservam cadastro completo/QSA/CNAEs, composição de score, notas, consolidado e histórico CNPJ + Clearance. `Minha empresa` conserva o fluxo anterior; não estender este redesign implicitamente a ela.
+- [x] Leitura por documento e dono do lote em `PerfilExecutivoService`; classificação, marca e comprovante vêm de `ResultadoDetalhePresenter`. Resumo seleciona o último retorno por fonte **e parâmetros**; cada execução conserva sua própria data. Projeção/registro sem data de consulta não herda a data de outro lote. Erro sem resposta e fonte de dados sem avaliação não afirmam ausência de pendências.
+- [x] Gráfico usa os 12 meses encerrados no último mês **do acervo**, com período explícito e tabela acessível; cliente reutiliza a união EFD/XML deduplicada, participante reutiliza o predicado de dedup do BI. Sem números ou retornos ilustrativos em produção.
+- [x] Origem de importação, colaboração, manutenção e assinatura do participante conservadas após o conteúdo principal. Corrigida a contagem de participantes no JSON de cliente, que referenciava variável não definida.
+
+Artefatos: `resources/views/components/perfil/`, `resources/views/autenticado/perfis/_executivo*.blade.php`, `public/css/perfil-executivo.css` e `app/Services/Perfis/PerfilExecutivoService.php`. Controllers de cliente/participante fornecem o mesmo contrato; relatório continua no modal e nas rotas anteriores.
+
+Validação: **36 testes / 241 asserções**, incluindo CPF, espelho, propriedade, histórico, origem, fonte por UF, cadastro reaproveitado e fuso de São Paulo sem alterar UTC persistido. **56 cenários Chromium**: 48 em 1440/390/320 px e oito em 1024/768 px, nos dois temas, com contraste amostrado ≥4,79:1, fonte ≥14 px, relatório/Escape, tabela acessível do gráfico, navegação e retorno por SPA; mais oito capturas do conteúdo real do cliente 520 em leitura. Em 320 px e tablet, controles do cabeçalho fazem reflow com CSS restrito à presença do perfil, preservando as áreas de toque. Build, Pint e compilação Blade aprovados.
+
+Fixtures e testes em `tests/Frontend/fixtures/perfil-executivo.php`, `tests/Browser/perfil-executivo.mjs` e `tests/Feature/Perfis/PerfilExecutivoTest.php`; banco exclusivo `oficialdata_test_perfil_exec_20261018`, com rede bloqueada e transação de fixture revertida. A execução usa XML temporário derivado do `phpunit.xml`, forçando esse banco e `VIEW_COMPILED_PATH=/tmp/perfil-exec-views`; fixtures e RefreshDatabase não devem executar simultaneamente no mesmo banco. Evidências em `assets-privados/perfil-executivo-20261018/`. Limite: navegador headless, sem aparelho físico.
+
+**Divergências históricas verificadas:** o antigo contrato de composição exclusivamente vertical foi substituído para estas duas fichas pela aprovação de 18/10; a origem de importação do cliente, descrita abaixo como entregue mas ausente da view anterior, foi restaurada em um detalhe próprio. As seções antigas abaixo são histórico, não o contrato visual atual.
+
+Log: 2026-10-18 — Visão geral e tela de consultas implementadas conforme imagens aprovadas; leitura por fonte, navegação, filtros e ações preservados, com validação visual nos dois temas e regressões em banco isolado.
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Dossiê segue a visão ativa: advogado/imobiliária sem EFD; contador só mostra movimentações/infográficos/impostos quando há notas. Certidões e detalhamento preservados; botão compartilhado “Gerar relatório”.
+
+Log: 14/10/2026 — Condição validada no bloco compartilhado e nos PDFs de cliente/participante; botão/modal revistos em desktop/celular claro/escuro. [Evidências e limites](../../consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026).
+
+- [x] Dossiês e listas PDF: classificação/volume primeiro, fonte/data próximas do retorno e índices com CPF/CNPJ sem quebra. [Inventário, evidências e limites](../../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
+
+> Histórico do cockpit anterior: [`cockpit-vertical-consistente.md`](cockpit-vertical-consistente.md). Para cliente/participante, prevalece a seção de 18/10/2026 acima.
 
 > **Doc local, fora do git.** Registro completo da sessão para retomar após `/clear`.
 > **TUDO no working tree, NÃO commitado** (decisão "opção A": push/commit é do usuário).

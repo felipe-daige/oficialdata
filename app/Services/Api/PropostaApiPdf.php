@@ -14,7 +14,8 @@ use App\Support\PdfReport;
 use App\Support\Planos\MatrizPlanos;
 
 /**
- * Proposta comercial CANÔNICA da API (2026-10-14): imóveis, certidões, planos e limites num PDF só.
+ * Proposta específica da API (2026-10-14): imóveis, certidões, planos e limites.
+ * O portfólio comercial consolidado é gerado por Comercial\PortfolioComercialPdf (15/10/2026).
  *
  * 🔴 **Nenhum número é digitado na view.** Taxas, preços por UF, planos, limites e regra de acesso
  * saem do sistema na hora de gerar — o material do Marvin (10/10) envelheceu em quatro dias porque

@@ -173,27 +173,25 @@ it('limita as tentativas para segurar força bruta da senha', function () {
     $this->actingAs($owner)->postJson($url, ['modo' => 'mostrar', 'senha' => 'password'])->assertStatus(429);
 });
 
-it('mostra o segredo do webhook com a mesma confirmação', function () {
+it('não revela segredo do webhook enquanto estiver em breve', function () {
     [$owner, $conta] = donoComApi();
-    $this->actingAs($owner)->post(route('app.apis.webhook'), ['webhook_url' => 'https://erp.exemplo.com/webhook']);
-    $segredo = $conta->fresh()->webhook_segredo;
+    $conta->update(['webhook_url' => 'https://erp.exemplo.com/webhook', 'webhook_segredo' => 'whsec_fixture']);
     $url = route('app.apis.webhook.segredo.revelar');
 
-    $this->actingAs($owner)->postJson($url, ['modo' => 'mostrar'])->assertStatus(428);
+    $this->actingAs($owner)->postJson($url, ['modo' => 'mostrar'])->assertStatus(503);
     $this->actingAs($owner)->postJson($url, ['modo' => 'mostrar', 'senha' => 'password'])
-        ->assertOk()
-        ->assertJson(['texto' => $segredo]);
+        ->assertStatus(503)
+        ->assertDontSee('whsec_fixture');
 
-    $log = AccountActivityLog::where('acao', 'api_webhook_segredo_visualizado')->sole();
-    expect(json_encode($log->detalhes))->not->toContain($segredo);
+    expect(AccountActivityLog::where('acao', 'api_webhook_segredo_visualizado')->exists())->toBeFalse();
 });
 
-it('sem webhook configurado não há segredo a mostrar (404)', function () {
+it('sem webhook configurado a revelação também fica bloqueada', function () {
     [$owner] = donoComApi();
     $this->actingAs($owner)->post(route('app.apis.webhook'), ['webhook_url' => 'https://erp.exemplo.com/webhook']);
     $this->actingAs($owner)->post(route('app.apis.webhook'), ['webhook_url' => '']);
 
     $this->actingAs($owner)
         ->postJson(route('app.apis.webhook.segredo.revelar'), ['modo' => 'mostrar', 'senha' => 'password'])
-        ->assertNotFound();
+        ->assertStatus(503);
 });

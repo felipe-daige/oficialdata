@@ -12,6 +12,20 @@
 (function () {
     'use strict';
 
+    // Reserva o topo realmente ocupado, inclusive quando o aviso de cadastro muda no SPA.
+    // Não altera o scroll-padding-bottom usado pelos rodapés de contratação.
+    var topoMovel = document.querySelector('.mobile-auth-topbar');
+    if (topoMovel) {
+        var documento = document.documentElement;
+        var recuoAnterior = documento.style.scrollPaddingTop;
+        var atualizarRecuo = function () {
+            var altura = topoMovel.getBoundingClientRect().height;
+            documento.style.scrollPaddingTop = altura > 0 ? Math.ceil(altura + 12) + 'px' : recuoAnterior;
+        };
+        new ResizeObserver(atualizarRecuo).observe(topoMovel);
+        atualizarRecuo();
+    }
+
     var ROTULOS = {
         bi: 'BI', cnpj: 'CNPJ', cpf: 'CPF', efd: 'EFD', xml: 'XML', nfe: 'NF-e', cte: 'CT-e',
         historico: 'Histórico', relatorio: 'Relatório', relatorios: 'Relatórios',

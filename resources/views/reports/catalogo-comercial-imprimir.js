@@ -65,7 +65,7 @@ const executar = promisify(execFile);
 // pai) foram testadas antes de o bbox mostrar que o texto inteiro estava encolhido. Segoe UI nem
 // existe no contêiner Linux; a pilha genérica basta.
 const ESTILO = 'box-sizing:border-box;font-family:system-ui,sans-serif;'
-    + 'font-size:7.5pt;color:#7A8CA3;width:100%;padding:0 15mm;';
+    + 'font-size:9pt;color:#526175;width:100%;padding:0 15mm;';
 
 const CABECALHO = `<div style="${ESTILO}text-align:right;">`
     + '<span class="title"></span>'

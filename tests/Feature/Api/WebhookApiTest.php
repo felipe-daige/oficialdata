@@ -43,13 +43,14 @@ function loteDe(User $owner, ?string $origem, string $status = ConsultaLote::STA
     ]);
 }
 
-it('avisa o parceiro quando o lote veio da API', function () {
+it('mantém o webhook bloqueado mesmo com endereço e lote de API', function () {
     Bus::fake();
     [, $owner] = contaComWebhook();
 
     app(WebhookApiService::class)->notificarConclusao(loteDe($owner, ConsultaLote::ORIGEM_API));
 
-    Bus::assertDispatched(EnviarWebhookApiJob::class);
+    expect(WebhookApiService::ativo())->toBeFalse();
+    Bus::assertNothingDispatched();
 });
 
 it('NÃO avisa por consulta feita na tela, mesmo com a mesma fonte', function () {
@@ -77,67 +78,46 @@ it('não avisa quem não configurou webhook, e não quebra', function () {
 });
 
 it('o corpo diz onde buscar e NUNCA carrega o resultado', function () {
-    Bus::fake();
     [, $owner] = contaComWebhook();
     $lote = loteDe($owner, ConsultaLote::ORIGEM_API);
 
-    app(WebhookApiService::class)->notificarConclusao($lote);
+    // Inspeção local do contrato; não habilita, enfileira ou envia webhook.
+    $payload = (new ReflectionMethod(WebhookApiService::class, 'payload'))
+        ->invoke(app(WebhookApiService::class), $lote);
 
-    Bus::assertDispatched(EnviarWebhookApiJob::class, function (EnviarWebhookApiJob $job) use ($lote) {
-        $payload = (fn () => $this->payload)->call($job);
+    expect($payload['evento'])->toBe('consulta.concluida');
+    expect($payload['protocolo'])->toBe((string) $lote->id);
+    expect($payload['consulta'])->toBe('certidao-inteiro-teor');
+    expect($payload['consultar_em'])->toEndWith("/v1/consultas/{$lote->id}");
+    expect($payload['documento_em'])->toEndWith("/v1/consultas/{$lote->id}/documento");
 
-        expect($payload['evento'])->toBe('consulta.concluida');
-        expect($payload['protocolo'])->toBe((string) $lote->id);
-        expect($payload['consulta'])->toBe('certidao-inteiro-teor');
-        expect($payload['consultar_em'])->toEndWith("/v1/consultas/{$lote->id}");
-        expect($payload['documento_em'])->toEndWith("/v1/consultas/{$lote->id}/documento");
+    // 🔴 Aviso, não entrega. Resultado no corpo obrigaria o cliente a confiar no que chegou
+    // pela rede sem poder reconferir, e uma entrega falha perderia o dado.
+    expect($payload)->not->toHaveKey('resultado');
+    expect($payload)->not->toHaveKey('data');
+    expect($payload)->not->toHaveKey('documento_url');
 
-        // 🔴 Aviso, não entrega. Resultado no corpo obrigaria o cliente a confiar no que chegou
-        // pela rede sem poder reconferir, e uma entrega falha perderia o dado.
-        expect($payload)->not->toHaveKey('resultado');
-        expect($payload)->not->toHaveKey('data');
-        expect($payload)->not->toHaveKey('documento_url');
-
-        return true;
-    });
 });
 
-it('assina o corpo E o timestamp, com o segredo da conta', function () {
+it('não envia webhook nem ao executar diretamente um job já enfileirado', function () {
     Http::fake(['*' => Http::response('', 200)]);
     $segredo = WebhookApiService::gerarSegredo();
 
     (new EnviarWebhookApiJob('https://parceiro.exemplo/hook', $segredo, ['evento' => 'consulta.concluida', 'protocolo' => '42']))
         ->handle();
 
-    Http::assertSent(function ($request) use ($segredo) {
-        $corpo = $request->body();
-        $timestamp = $request->header(config('api.webhook.header_timestamp'))[0] ?? '';
-        $assinatura = $request->header(config('api.webhook.header_assinatura'))[0] ?? '';
-
-        expect($timestamp)->not->toBe('');
-
-        // 🔴 O timestamp entra na assinatura. Assinar só o corpo deixaria um POST válido capturado
-        // ser reenviado para sempre — o cliente não teria como distinguir o aviso de agora do de
-        // três semanas atrás.
-        expect($assinatura)->toBe(hash_hmac('sha256', $timestamp.'.'.$corpo, $segredo));
-
-        // E a assinatura tem de bater com o JSON EXATO que saiu, não com uma segunda serialização.
-        expect($assinatura)->not->toBe(hash_hmac('sha256', $timestamp.'.'.json_encode(['x' => 1]), $segredo));
-
-        return true;
-    });
+    Http::assertNothingSent();
 });
 
-it('desiste de 4xx que não é 408/429 — é contrato, não indisponibilidade', function () {
+it('não tenta envio mesmo quando o destino simulado responderia 404', function () {
     Http::fake(['*' => Http::response('nao existe', 404)]);
 
     $job = new EnviarWebhookApiJob('https://parceiro.exemplo/errado', 'whsec_x', ['evento' => 'consulta.concluida']);
 
-    // Não relança e não pede retry: insistir contra um 404 não conserta a URL errada do cliente e
-    // atrasa os avisos que vêm atrás na fila.
+    // O gate impede a requisição antes de qualquer resposta ou retentativa.
     $job->handle();
 
-    Http::assertSentCount(1);
+    Http::assertNothingSent();
 });
 
 it('o segredo do webhook não sai numa serialização da conta', function () {
@@ -149,18 +129,28 @@ it('o segredo do webhook não sai numa serialização da conta', function () {
     expect(json_decode(json_encode($conta), true))->not->toHaveKey('webhook_segredo');
 });
 
-it('só o dono configura, e o endereço precisa ser https', function () {
+it('recusa configuração e mostra Em breve sem formulário nem segredo', function () {
     [$conta, $owner] = contaComWebhook();
+    $urlAnterior = $conta->webhook_url;
+    $segredoAnterior = $conta->webhook_segredo;
 
     $this->actingAs($owner)
         ->post(route('app.apis.webhook'), ['webhook_url' => 'http://sem-tls.exemplo/hook'])
-        ->assertSessionHasErrors('webhook_url');
+        ->assertStatus(503);
 
     // Desligar leva o segredo junto: endereço vazio com segredo guardado é credencial viva sem
     // nada que a use.
-    $this->actingAs($owner)->post(route('app.apis.webhook'), ['webhook_url' => '']);
+    $this->actingAs($owner)->post(route('app.apis.webhook'), ['webhook_url' => ''])->assertStatus(503);
 
     $conta->refresh();
-    expect($conta->webhook_url)->toBeNull();
-    expect($conta->webhook_segredo)->toBeNull();
+    expect($conta->webhook_url)->toBe($urlAnterior);
+    expect($conta->webhook_segredo)->toBe($segredoAnterior);
+
+    $this->actingAs($owner)->get(route('app.apis.tokens'))
+        ->assertOk()
+        ->assertSee('Em breve')
+        ->assertDontSee('Salvar webhook')
+        ->assertDontSee('name="webhook_url"', false)
+        ->assertDontSee($urlAnterior)
+        ->assertDontSee($segredoAnterior);
 });

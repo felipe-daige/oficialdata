@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-14
 owner: Felipe
 tags: [produtos, relatorios, dossie, due-diligence, design]
 ---
@@ -9,6 +9,32 @@ tags: [produtos, relatorios, dossie, due-diligence, design]
 
 > Índice e inventário: [`README.md`](README.md). Este arquivo é o **design** do R1, aprovado pelo
 > Felipe em conversa em 2026-10-07. **Essencial construído em 2026-10-07, liberado só ao admin** (§14).
+
+## Prioridade dos achados — 14/10/2026
+
+- [x] Apontamentos positivos aparecem como destaque na abertura, antes dos indicadores: fonte, resultado, valor e inscrição/situação disponíveis. CADIN mantém procedência de base agregada privada; o miolo lista todas as inscrições. Fonte inconclusiva/sem resposta fica separada dos achados positivos.
+
+Log: 14/10/2026 — Correção a partir do pedido HIDRATOP #7; tela também mostra o achado antes do mapa, sem precisar expandir. Ver validação e evidências no [README](README.md). Sem novas consultas ou alteração da régua de classificação.
+
+## Liberação comercial — 13/10/2026
+
+- [x] Acesso liberado para clientes autenticados por configuração de produção; preços, saldo, fontes disponíveis e isolamento por conta preservados.
+
+Log: 13/10/2026 — Lançamento autorizado e ativado; validação e evidências no [README](README.md). Referências a “só admin” nas etapas anteriores descrevem o lançamento restrito, superado por esta atualização.
+
+## Revisão de legibilidade — 13/10/2026
+
+- [x] Metodologia e limites gerais passam à tela do resultado (`_metodologia.blade.php`), com conteúdo por produto. PDF conserva as lacunas da consulta e evidências.
+- [x] Blocos curtos permanecem juntos quando cabem numa página; tabelas extensas continuam paginadas. Badges alinhados e crédito com destaque verde somente para negativa confirmada. Ônus usam rótulos capitalizados e coluna ampliada.
+
+Log: 13/10/2026 — Correções solicitadas pelo usuário aplicadas transversalmente; testes, revisão visual e evidências no README do produto.
+
+## PDF editorial — 13/10/2026
+
+- [x] Abertura compacta navy/dourado com resultado e indicadores próprios, sem capa separada; numeração desde 1. Detalhes, fontes e fluxo de anexos preservados.
+- [x] Moeda e número permanecem juntos. Milhares exatos podem abreviar nos indicadores; valores com reais/centavos e detalhes permanecem completos. Faixas da origem não viram valores exatos.
+
+Log: 13/10/2026 — Design aprovado implementado; revisão raster das amostras completas, regressões finais 139 testes/589 asserções e Pint aprovados. Evidências e gerador no README. PDFs claros, sem alteração web. Esta atualização substitui a descrição anterior de capa separada.
 
 ## 1. Objetivo
 
@@ -317,7 +343,7 @@ débito no lote); a política do relatório é §5.3.
 | Documento inexistente, CPF/CNPJ inválido, identificação fatal | `falhou`, **estorno total** |
 | Fonte prometida não respondeu | Fonte identificada no PDF; se faltar bloco inteiro prometido, entrega parcial com compensação proporcional do serviço em saldo após conciliação, preservando custos externos comprovados. Negativa é resposta útil. Fontes indisponíveis antes da compra não criam promessa. |
 | Receita recusa a data da base privada | `aguardando_dados`; a tela pede a data; sem cobrança extra |
-| Teto de 30 min estourado numa etapa | segue com o que respondeu, marca o resto "não respondeu" |
+| Consulta ou documento ainda em andamento | aguarda entrega ou falha terminal, sem avançar pelo tempo decorrido |
 | Skynet no limite por hora | a etapa de identificação espera na fila (não falha) |
 
 ### 5.4 Skynet no relatório
@@ -343,7 +369,6 @@ return [
     'liberado_para' => env('RELATORIOS_LIBERADO_PARA', 'admin'), // 'admin' | 'todos'
     'precos' => ['essencial' => 39.00, 'uf_extra' => 9.90],
     'paginas_max_por_tribunal' => 20,
-    'etapa_timeout_min' => 30,
     'skynet_por_hora' => 20,
     'tj' => [ // UF → certidões e processos do TJ; UF ausente = "não coberta" no relatório
         'SP' => ['certidoes' => [...], 'processos' => ['tjsp_esaj_primeiro_grau', ...]],
@@ -490,7 +515,7 @@ Medido no smoke real do Banco do Brasil/SP: 24 → 16 páginas, ~1,5 s de render
 - [x] Busca e sugestões de alvos do acervo por nome/razão social/CPF/CNPJ, com seleção e cotação.
 - [x] Descoberta externa por nome/razão social, preço explícito e seleção de candidato.
 - [x] Campo unificado Buscar ou adicionar: cadastro e existentes no mesmo dropdown, como Consultas.
-- [ ] Liberar para todos (`RELATORIOS_LIBERADO_PARA=todos` + `config:cache` + reciclar workers).
+- [x] Liberar para todos (`RELATORIOS_LIBERADO_PARA=todos` + `config:cache` + reciclar workers).
 - [x] Spec do Completo atualizada em 2026-10-08 com fontes Sollos verificadas, escopo e testes (§4.4).
 - [x] Completo (§4.4) implementado em 2026-10-08, só admin: R$ 69 + R$ 9,90/UF extra; card selecionável, crédito apartado do semáforo e PDF PF/PJ.
 
@@ -535,7 +560,7 @@ grau: 1º grau com 40 páginas na origem, **20 buscadas e "Há mais 20 páginas 
 declarado no PDF**; 448 + 248 processos listados (30 mostrados por tribunal). Semáforo amarelo (STJ, CEAT,
 CND Estadual DF, PGFN, processos; CND Federal sem resposta). PDF de 24 páginas, ~35 min no total — a etapa de processos levou ~28 min, perto do teto de 30
 (`etapa_timeout_min`), porque a expansão de páginas roda na fila `expansao`, a última, abrindo a ficha de
-cada processo. Acima do teto o relatório sai com o que já chegou.
+cada processo. Esse teto era a regra em 07/10; desde 14/10/2026 o relatório espera todas as entregas ativas, sem limite para avançar com resposta pendente.
 
 **Validação visual:** claro/escuro em desktop (1440) e celular (390), formulário identificado, grade de UFs,
 preço e histórico.
@@ -551,7 +576,7 @@ Código: `RelatorioNoHistorico`, `AgrupadorRelatorios`; testes `RelatorioAgrupad
 
 - 2026-10-08 — Aprofundamento opcional do Essencial/Completo na fase 3: até 5 empresas ativas diretamente vinculadas, R$ 9,90 por empresa aprovado, desconto/piso conservador e devolução de slots não encontrados. Mesmo pedido, resultados/classificação/anexos separados, fontes indisponíveis declaradas; sem migration ou chamada externa nova. Suíte de 204 testes/826 asserções aprovada em banco e filesystem isolados; após ajuste final, 20 testes/99 asserções de aprofundamento/montagem aprovados. Pint e Chromium 1440/390/320 claro/escuro com APIs simuladas, foco, tema, recálculo e confirmação aprovados; PDF fictício revisado. Configuração aplicada em app/3 workers/scheduler e filas recarregadas. Evidências em `assets-privados/aprofundamento-empresas-20261008/`.
 
-- 2026-10-08 — Completo implementado (§4.4), só admin, R$ 69/1 UF + R$ 9,90 extra; crédito/Quod PF/PJ e renda PF com minimização, semáforo preservado, piso conservador com paginação e proteção de débito concorrente. 173 testes/767 asserções, Pint, PDFs PF/PJ renderizados/extraídos/revisados e Chromium 1440/900/768/390/320 claro/escuro aprovados; fluxo com APIs simuladas, sem chamadas pagas nem migrations. Cache aplicado app/3 workers/scheduler, gates admin e preços/fontes conferidos no runtime; PIDs dos 3 workers renovados. Evidências em `assets-privados/relatorio-completo-20261008/`.
+- 2026-10-08 — Completo implementado (§4.4), só admin, R$ 69/1 UF + R$ 9,90 extra; crédito/Quod PF/PJ e renda PF com minimização, semáforo preservado, piso conservador com paginação e proteção de débito concorrente. 173 testes/767 asserções, Pint, PDFs PF/PJ renderizados/extraídos/revisados e Chromium 1440/900/768/390/320 claro/escuro aprovados; fluxo com APIs simuladas, sem chamadas pagas nem migrations. Cache aplicado app/3 workers/scheduler, gates admin e preços/fontes conferidos no runtime; PIDs dos 3 workers renovados. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorio-completo-20261008/`.
 
 - 2026-10-08 — §4.4 reescrita como spec do Completo para a próxima sessão: score PF/PJ, renda PF e Quod comprovados na Sollos; CCF/SCR/PEP/veículos/sócios fora, preço proposto não aprovado, gates/cobrança/PDF/testes definidos. Catálogo e coluna do pedido verificados por leitura local, sem chamadas pagas. Implementação não realizada a pedido do usuário.
 

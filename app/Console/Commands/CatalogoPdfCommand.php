@@ -35,13 +35,14 @@ use Illuminate\Support\Facades\File;
 class CatalogoPdfCommand extends Command
 {
     protected $signature = 'catalogo:pdf'
-        .' {--saida= : caminho do HTML (padrão: storage/app/catalogo/catalogo-consultas-AAAAMMDD.html)}';
+        .' {--saida= : caminho do HTML (padrão: storage/app/catalogo/catalogo-consultas-AAAAMMDD.html)}'
+        .' {--sem-preco : versão de prospecção, sem nenhum valor no papel}';
 
     protected $description = 'Monta o catálogo comercial de consultas em HTML, pronto para o Chrome imprimir em A4';
 
     public function handle(CatalogoPecaComercial $servico): int
     {
-        $peca = $servico->montar();
+        $peca = $servico->montar(comPreco: ! $this->option('sem-preco'));
 
         if ($peca['total'] === 0) {
             $this->error('Nenhuma fonte vendável no catálogo — não há peça a gerar.');
@@ -85,13 +86,20 @@ class CatalogoPdfCommand extends Command
      */
     private function linhaResumo(array $peca, string $destino): void
     {
-        $this->info(sprintf(
-            '%d fontes em %d categorias · manchete: %d a R$ %s',
-            $peca['total'],
-            count($peca['grupos']),
-            $peca['manchete']['total'],
-            number_format($peca['manchete']['preco'], 2, ',', '.'),
-        ));
+        $this->info($peca['com_preco']
+            ? sprintf(
+                '%d fontes em %d categorias · manchete: %d a R$ %s',
+                $peca['total'],
+                count($peca['grupos']),
+                $peca['manchete']['total'],
+                number_format($peca['manchete']['preco'], 2, ',', '.'),
+            )
+            : sprintf(
+                '%d fontes em %d categorias · %d órgãos · sem preço',
+                $peca['total'],
+                count($peca['grupos']),
+                $peca['orgaos'],
+            ));
 
         $this->line('HTML: '.$destino.sprintf(' (%s)', $this->tamanho($destino)));
 

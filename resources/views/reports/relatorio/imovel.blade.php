@@ -21,44 +21,50 @@
 @section('titulo', 'Compra de imóvel')
 @section('rodape_hash', $hashDoc)
 @section('rodape_doc_tipo', 'rel')
-@section('rodape_nota')
-Ausência de registro é ausência na base consultada, na data da consulta. A leitura da matrícula é automática; só a certidão de inteiro teor tem fé pública.
+
+@push('estilos')
+@include('reports.relatorio._editorial-estilos')
+@endpush
+@section('fecho')
+@include('reports.relatorio._editorial-fecho', ['hashEditorial' => $hashDoc])
 @endsection
-@section('capa')
-@include('reports.partials._capa-parecer', [
-    'eyebrow' => 'COMPRA DE IMÓVEL · MATRÍCULA '.($imovel['matricula'] ?? '—'),
-    'nome' => 'Matrícula '.($imovel['matricula'] ?? '—').' · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''),
-    'documento' => 'Vendedor: '.($nome ?: $pedido->documentoFormatado()).' · '.($pedido->tipo_pessoa === 'PF' ? 'CPF ' : 'CNPJ ').$pedido->documentoFormatado(),
-    'selo' => ['rotulo' => 'ANÁLISE PARA COMPRA', 'valor' => $semaforo['rotulo'], 'resumo' => count($semaforo['gatilhos']).' ponto(s) a conferir', 'fundo' => $amarelo ? \App\Support\Reports\ParecerPdf::AMBAR : $semaforo['hex'], 'texto' => $amarelo ? \App\Support\Reports\ParecerPdf::NAVY : '#ffffff'],
-    'meta' => [
-        'Emitido em' => $emitidoEm,
-        'Cartório' => ($imovel['cartorio'] ?? '—').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''),
-        'Pedido' => '#'.$pedido->id,
-        'Vendedores' => (string) count($vendedores),
-        'Protocolo' => $hashDoc,
-    ],
-    'conferenciaUrl' => \App\Support\Documento\Conferencia::url('rel', $hashDoc),
-])
+@section('rodape_identidade')
+{{ $pedido->tipo_pessoa === 'PF' ? 'CPF' : 'CNPJ' }} <x-documento-pdf :valor="$pedido->documento" /> · Pedido #{{ $pedido->id }}
 @endsection
 @section('conteudo')
 @php $n = 0; @endphp
+@include('reports.relatorio._editorial-abertura', ['edicao' => 'COMPRA DE IMÓVEL', 'nomeAbertura' => 'Matrícula '.($imovel['matricula'] ?? '—'), 'documentoAbertura' => ($imovel['cartorio'] ?? '—').'º RI · '.($imovel['municipio'] ?? '').'/'.($imovel['uf'] ?? ''), 'abrangenciaAbertura' => 'Vendedor: '.($nome ?: $pedido->documentoFormatado())])
 
-@include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Sumário'])
-<div class="box" style="border-left:4px solid {{ $semaforo['hex'] }}">
-    <h3>{{ $semaforo['rotulo'] }}</h3>
-    @forelse($semaforo['gatilhos'] as $g)
-        <p>{{ $g['cor'] === 'vermelho' ? 'Grave' : 'Atenção' }} — {{ $g['texto'] }}</p>
-    @empty
+
+@include('reports.relatorio._editorial-resultado', ['numero' => ++$n, 'titulo' => 'Pontos para conferir', 'resultadoCor' => $semaforo['cor'], 'resultadoRotulo' => $semaforo['rotulo']])
+<div class="sintese-editorial">
+    <p class="nota">Fonte: Matrícula arquivada, leitura armazenada e consultas dos vendedores. Emissão: {{ $emitidoEm }}. Cada resposta/ato mantém sua data nos detalhes.</p>
+    @php
+        $gruposGatilhos = \App\Support\Reports\SinteseFontesPdf::gatilhos($semaforo['gatilhos']);
+    @endphp
+    @if($semaforo['gatilhos'] === [])
         <p>{{ \App\Services\Relatorios\SemaforoImovel::TEXTO_VERDE }}</p>
-    @endforelse
+    @else
+        @foreach(['apontamentos' => 'Apontamentos no recorte', 'pendencias' => 'Pendências de confirmação'] as $grupo => $tituloGrupo)
+            @if($gruposGatilhos[$grupo])
+                <h3>{{ $tituloGrupo }}</h3>
+                @foreach($gruposGatilhos[$grupo] as $g)<p>{{ $g['cor'] === 'vermelho' ? 'Grave' : 'Atenção' }} — {{ $g['texto'] }}</p>@endforeach
+            @endif
+        @endforeach
+    @endif
 </div>
-@foreach(explode("\n\n", $leituraTexto['texto']) as $paragrafo)<p>{{ $paragrafo }}</p>@endforeach
+@include('reports.relatorio._editorial-indicadores', ['indicadores' => [
+    ['valor' => count(array_filter((array) ($conferencia['vendedores'] ?? []), fn ($v) => ($v['resultado'] ?? '') === 'confere')).'/'.count((array) ($conferencia['vendedores'] ?? [])), 'rotulo' => 'Vendedores conferidos', 'nota' => 'Vendedor × matrícula'],
+    ['valor' => $leituraDados !== null ? count($leituraDados['onus_vigentes'] ?? []) : '—', 'rotulo' => 'Ônus vigentes', 'nota' => $leituraDados !== null ? 'Constam na leitura' : 'Leitura indisponível'],
+    ['valor' => count($semResposta), 'rotulo' => 'Fontes sem resposta', 'nota' => 'Cobertura ao final'],
+]])
 
 @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Vendedor × matrícula'])
 <table class="table"><thead><tr><th style="width:44%">Vendedor informado</th><th style="width:26%">Documento</th><th style="width:30%">Conferência</th></tr></thead><tbody>
 @foreach((array) ($conferencia['vendedores'] ?? []) as $v)
     <tr><td>{{ $v['nome'] ?: '—' }}</td><td><x-documento-pdf :valor="$v['documento']" /></td>
-        <td><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>@if($v['por']) <span class="nota">por {{ $v['por'] }}</span>@endif</td></tr>
+        <td><span class="badge" style="background-color: {{ $confHex[$v['resultado']] ?? '#6b7280' }}">{{ $confRotulo[$v['resultado']] ?? $v['resultado'] }}</span>@if($v['por'])<div class="nota">Por {{ $v['por'] }}</div>@endif
+        @if($v['resultado'] === 'nao_confere')<div class="nota">Conferir documento do vendedor e titular na matrícula.</div>@endif</td></tr>
 @endforeach
 </tbody></table>
 @foreach((array) ($conferencia['nao_informados'] ?? []) as $d)
@@ -66,7 +72,7 @@ Ausência de registro é ausência na base consultada, na data da consulta. A le
 @endforeach
 
 @if($leituraDados !== null)
-    @include('reports.matricula._leitura-corpo', ['dados' => $leituraDados, 'alertas' => $leituraAlertas, 'visualizacao' => $visualizacao, 'secaoInicial' => $n + 1])
+    @include('reports.matricula._leitura-corpo', ['dados' => $leituraDados, 'alertas' => $leituraAlertas, 'visualizacao' => $visualizacao, 'secaoInicial' => $n + 1, 'editorialRelatorio' => true])
     @php $n += 4 + (empty($leituraAlertas) ? 0 : 1) + (empty($leituraDados['onus_cancelados']) ? 0 : 1); @endphp
 @else
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Leitura da matrícula'])
@@ -79,10 +85,10 @@ Ausência de registro é ausência na base consultada, na data da consulta. A le
 
 @foreach($vendedores as $v)
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Vendedor: '.($v['nome'] ?: $doc($v['documento']))])
-    <p><x-documento-pdf :valor="$v['documento']" /> · <span class="badge" style="background-color: {{ \App\Services\Relatorios\Semaforo::hex($v['semaforo']['cor']) }}">{{ \App\Services\Relatorios\Semaforo::rotulo($v['semaforo']['cor']) }}</span></p>
-    <table class="table"><thead><tr><th style="width:60%">Fonte</th><th style="width:10%">UF</th><th style="width:30%">Resultado</th></tr></thead><tbody>
+    <p class="linha-status"><span class="linha-status-texto"><x-documento-pdf :valor="$v['documento']" /></span><span class="badge" style="background-color: {{ \App\Services\Relatorios\Semaforo::hex($v['semaforo']['cor']) }}">{{ \App\Services\Relatorios\Semaforo::rotulo($v['semaforo']['cor']) }}</span></p>
+    <table class="table"><thead><tr><th style="width:45%">Fonte</th><th style="width:8%">UF</th><th style="width:25%">Resultado</th><th style="width:22%">Data da consulta</th></tr></thead><tbody>
     @foreach($v['linhas'] as $l)
-        <tr><td>{{ $l['rotulo'] }}</td><td>{{ $l['uf'] ?? '—' }}</td><td>{{ $l['status_texto'] ?: $sit($l['situacao']) }}</td></tr>
+        <tr><td>{{ $l['rotulo'] }}</td><td>{{ $l['uf'] ?? '—' }}</td><td>{{ $l['status_texto'] ?: $sit($l['situacao']) }}</td><td>{{ \App\Support\DataBr::formatar($l['em'] ?? null) ?: 'Não informada' }}</td></tr>
     @endforeach
     </tbody></table>
     @if($v['processos'] !== [])

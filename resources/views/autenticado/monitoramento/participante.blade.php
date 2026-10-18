@@ -56,12 +56,12 @@
         ],
     ];
 @endphp
-<x-cockpit.layout
+<x-perfil.layout
     container-id="monitoramento-participante-container"
-    :titulo="$participante->razao_social ?? 'Participante'"
-    :subtitulo="$participante->cnpj_formatado"
-    eyebrow="Participante"
-    resumo-titulo="Resumo Operacional"
+    :executivo="$executivo"
+    :perfil="$perfilCnpj"
+    :entidade="$participante"
+    export-id="modal-exportar-participante"
     data-assinatura-ativa="{{ $assinaturaAtiva ? 'true' : 'false' }}"
 >
     <x-slot:badges>
@@ -91,7 +91,9 @@
 
     <x-aviso-nome-oficial :ficha="$participante" :pf="$participante->tipo_documento === 'PF'" />
 
-    @include('autenticado.perfis._fluxo-cnpj', ['perfilCnpj' => $perfilCnpj])
+    @include('autenticado.perfis._executivo')
+
+    <div id="perfil-acoes" class="pe-actions">
 
     {{-- Manutenção do cadastro fica no RODAPÉ: quem abre o perfil quer saber se há
          pendência, não editar o cadastro. Antes deste bloco descer, a primeira coisa da
@@ -104,7 +106,7 @@
         @unless($participante->is_cpf)
             <a href="/app/consultas?participantes={{ $participante->id }}" data-link
                class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded text-white transition-opacity hover:opacity-90 xl:w-auto"
-               style="background-color: var(--ui-action)">
+               style="background-color: var(--ui-action-solido)">
                 <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" />
                     <path stroke-linecap="round" d="m20 20-3.5-3.5" />
@@ -116,7 +118,7 @@
         <a href="/app/participante/{{ $participante->id }}/editar" data-link
            class="auth-control inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded border font-medium transition-colors hover:bg-gray-50 xl:w-auto"
            @if($participante->is_cpf)
-               style="background-color: var(--ui-action); border-color: var(--ui-action); color: #ffffff"
+               style="background-color: var(--ui-action-solido); border-color: var(--ui-action-solido); color: #ffffff"
            @else
                style="border-color: var(--ui-tint-action-border); color: var(--ui-action)"
            @endif
@@ -186,7 +188,8 @@
             </div>
         </x-cockpit.secao>
     @endif
-</x-cockpit.layout>
+    </div>
+</x-perfil.layout>
 
 {{-- Modal Criar Assinatura --}}
 <x-modal-painel id="modal-criar-assinatura" titulo="Criar assinatura" largura="28rem"

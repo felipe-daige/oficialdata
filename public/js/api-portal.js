@@ -1,5 +1,20 @@
 (function () {
     'use strict';
+    // Guarda a origem também nos atalhos do menu/Ctrl+K, sem alterar a navegação do portal.
+    function prepararRecarga(event) {
+        const link = event.target.closest('a[href]');
+        if (!link) return;
+        const destino = new URL(link.href, window.location.origin);
+        const origem = new URL(window.location.href);
+        if (destino.origin === origem.origin && destino.pathname === '/saldo'
+            && !destino.searchParams.has('return_to')
+            && /^\/(?:catalogo(?:\/[a-z0-9-]+)?|tokens|chamadas|webhook|suporte)?$/.test(origem.pathname)) {
+            destino.searchParams.set('return_to', origem.pathname + origem.search + origem.hash);
+            link.href = destino.href;
+        }
+    }
+    document.addEventListener('click', prepararRecarga, true);
+    document.addEventListener('auxclick', prepararRecarga, true);
     document.addEventListener('click', async function (event) {
         const button = event.target.closest('[data-portal-copy]');
         if (!button) return;

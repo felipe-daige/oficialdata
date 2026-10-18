@@ -24,7 +24,7 @@
                     <td style="width:120px;">
                         <span class="badge" style="background-color: {{ $nota['situacao_hex'] ?? '#374151' }};">{{ $nota['situacao'] ?? 'INDETERMINADO' }}</span>
                     </td>
-                    <td class="muted" style="font-size:8px;">
+                    <td class="muted" style="font-size:9pt;">
                         {{ $nota['tipo_documento'] ?? 'NFE' }}{{ !empty($nota['modelo']) ? ' · modelo '.$nota['modelo'] : '' }}
                         · nº {{ $nota['numero'] ?? '—' }}/{{ $nota['serie'] ?? '—' }}
                         · emissão {{ $nota['data_emissao'] ?? '—' }}
@@ -34,11 +34,13 @@
             </table>
             @if($semCert)
                 <div style="background-color:#eff6ff;border:1px solid #bfdbfe;padding:6px;margin-top:8px;">
-                    <span style="color:#1e3a8a;font-size:8px;">Consulta pública (sem certificado digital): a SEFAZ oculta parte dos dados — contraparte mascarada, descrições de itens reduzidas e totais/tributos não informados.</span>
+                    <span style="color:#1e3a8a;font-size:9pt;">Consulta pública (sem certificado digital): a SEFAZ oculta parte dos dados — contraparte mascarada, descrições de itens reduzidas e totais/tributos não informados.</span>
                 </div>
             @endif
         </div>
     </div>
+
+    @include('reports.partials._procedencia', ['fonteResultado' => 'SEFAZ', 'dataResultado' => $nota['consultado_em'] ?? null, 'procedenciaResultado' => 'Resposta já armazenada; dados ocultos na consulta pública permanecem indisponíveis'])
 
     {{-- Documento --}}
     <div class="secao">

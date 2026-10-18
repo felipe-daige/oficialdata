@@ -110,7 +110,13 @@ class TrilhaRelatorio
             'etapas' => $etapas,
             'achados' => array_map(fn (array $o) => [
                 'chave' => $o['chave'], 'nome' => $o['nome'], 'uf' => $o['uf'], 'situacao' => $o['situacao'], 'etapa' => $o['etapa'],
+                'detalhe' => $o['detalhe'] ?? [], 'lote' => $o['lote'],
             ], $comApontamento),
+            'pendencias' => array_values(array_map(fn (array $o) => [
+                'nome' => $o['nome'], 'situacao' => $o['situacao'], 'rotulo' => $o['rotulo'],
+                'mensagem' => data_get($o, 'detalhe.mensagem'),
+            ], array_filter($ativas, fn (array $o) => $o['situacao'] === LeitorResultados::INDETERMINADA
+                || $o['estado'] === 'falha' || (! $pedido->aberto() && in_array($o['estado'], self::EM_CURSO, true))))),
             'agora' => array_map(fn (array $o) => [
                 'chave' => $o['chave'], 'nome' => $o['nome'], 'uf' => $o['uf'], 'rotulo' => $o['rotulo'], 'em' => $o['em'],
             ], array_slice($respondidas, 0, self::MAX_AGORA)),
@@ -152,6 +158,7 @@ class TrilhaRelatorio
                     'rotulo' => (string) ($f['label'] ?? ''),
                     'desfecho' => $f['desfecho'] ?? null,
                     'situacao' => $situacao,
+                    'detalhe' => $situacao !== null ? DestaqueRelatorio::de($chave, $this->leitor->bloco($dados, $chave) ?? []) : [],
                     'apontamento' => $situacao !== null && $this->apontamento($chave, $situacao, $tipo),
                     'em' => $f['em'] ?? null,
                     'passou_do_prazo' => $vencida && in_array($estado, self::EM_CURSO, true),

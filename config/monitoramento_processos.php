@@ -153,6 +153,10 @@ return [
 
     'vigilancia_parte' => [
 
+        // Cada consulta de uma nova contratação usa a tabela avulsa do comprador.
+        // O modo fica persistido; contratos mensais anteriores não são reprecificados.
+        'cobranca_por_verificacao' => (bool) env('VIGILANCIA_PARTE_POR_VERIFICACAO', true),
+
         // Delta de schema e homologação necessários antes da ativação. Envio externo tem gate
         // próprio; testes interceptam transportes. Contrato: docs/provedores/tjsp/README.md.
         'tjsp' => [

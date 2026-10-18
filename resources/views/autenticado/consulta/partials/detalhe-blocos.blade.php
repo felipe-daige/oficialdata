@@ -14,8 +14,14 @@
     $renovacao = $renovacao ?? [];
     $cabecalho = $cabecalho ?? [];
     $monoLabels = ['Certidão nº', 'Emissão', 'Validade', 'Início de atividade', 'Capital social', 'UF', 'Telefone'];
+    $mesaEditorial = $mesaEditorial ?? false;
     $cadastro = collect($blocos)->firstWhere('chave', 'cadastro');
     $fontes = collect($blocos)->reject(fn ($b) => ($b['chave'] ?? null) === 'cadastro')->values();
+
+    if ($mesaEditorial) {
+        $fontes = collect($blocos)->values();
+        $cadastro = null;
+    }
 
     // Estados por extenso: este cabeçalho precisa ser compreendido sem decorar siglas.
     $badgeCurto = function (?string $label): string {
@@ -92,6 +98,11 @@
 .consulta-fonte-leitura [data-card-titulo] { display:block; line-height:1.3; color:var(--ui-action, #1e4679); font-weight:600; letter-spacing:.01em; }
 .consulta-fonte-leitura__resultado { display:block; margin-top:5px; font-size:22px; line-height:1.25; color:var(--ui-text, #111827); overflow-wrap:anywhere; }
 .consulta-fonte-leitura__resumo { padding:0 16px 14px; }
+.consulta-mensagem-longa{border-left:2px solid var(--ui-border);padding-left:12px;font-size:14px;line-height:1.6;color:var(--ui-text-soft);overflow-wrap:anywhere}
+.consulta-mensagem-longa>summary{list-style:none;cursor:pointer}.consulta-mensagem-longa>summary::-webkit-details-marker{display:none}
+.consulta-mensagem-longa__previa{display:block;font-style:italic}.consulta-mensagem-longa__acao{display:inline-flex;align-items:center;gap:5px;min-height:44px;font-weight:500;color:var(--ui-action)}.consulta-mensagem-longa__acao svg{width:14px;height:14px;flex-shrink:0}.consulta-mensagem-longa[open] .consulta-mensagem-longa__acao svg{transform:rotate(180deg)}
+.consulta-mensagem-longa>summary:hover .consulta-mensagem-longa__acao{text-decoration:underline;text-underline-offset:3px}.consulta-mensagem-longa>summary:focus-visible{outline:none}.consulta-mensagem-longa>summary:focus-visible .consulta-mensagem-longa__acao{outline:2px solid var(--ui-action);outline-offset:3px;border-radius:2px}
+.consulta-mensagem-longa__recolher,.consulta-mensagem-longa[open] .consulta-mensagem-longa__previa,.consulta-mensagem-longa[open] .consulta-mensagem-longa__ver{display:none}.consulta-mensagem-longa[open] .consulta-mensagem-longa__recolher{display:inline}.consulta-mensagem-longa>p{margin-top:10px;font-style:italic}
 .consulta-fonte-leitura__datas { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; font-size:14px; color:var(--ui-text-muted, #6b7280); }
 .consulta-fonte-leitura__datas strong { font-weight:500; }
 .consulta-fonte-leitura__acoes { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:12px; }
@@ -511,15 +522,16 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                         @php
                             // Teal comunica "fonte entregue" sem prometer regularidade jurídica.
                             // Verde/vermelho de certidão continua vindo exclusivamente do badge.
-                            $acento = $acentoFonte($bloco);
+                            $acento = $mesaEditorial ? \App\Support\EstadoFonteConsulta::hex(\App\Support\EstadoFonteConsulta::classificar($bloco)) : $acentoFonte($bloco);
                             $itensResumo = collect($bloco['itens'] ?? []);
                             $autenticidadeUrl = $itensResumo->firstWhere('label', 'Conferir autenticidade')['valor'] ?? null;
                             if (!filter_var($autenticidadeUrl, FILTER_VALIDATE_URL)
                                 || !in_array(strtolower(parse_url($autenticidadeUrl ?? '', PHP_URL_SCHEME) ?? ''), ['https', 'http'], true)) {
                                 $autenticidadeUrl = null;
                             }
-                            $resultadoEmDestaque = trim((string) ($bloco['badge']['label'] ?? ''));
-                            if ($resultadoEmDestaque === '') {
+                            $resultadoVisual = \App\Support\EstadoFonteConsulta::resultado($bloco);
+                            $resultadoEmDestaque = $mesaEditorial ? $resultadoVisual['label'] : trim((string) ($bloco['badge']['label'] ?? ''));
+                            if (in_array($resultadoEmDestaque, ['', '—', '-'], true)) {
                                 $resultadoEmDestaque = match (strtoupper($bloco['status_consulta'] ?? '')) {
                                     'EM_EMISSAO' => 'Em emissão',
                                     'ERRO', 'FALHA', 'FATAL' => 'Consulta não concluída',
@@ -543,13 +555,21 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                         @endphp
                         {{-- `data-fonte-chave` (e não `id`) porque a partial se repete uma vez por alvo do
                              lote: id duplicado quebraria o âncora. O JS rola até a PRIMEIRA ocorrência. --}}
-                        <div class="consulta-fontes-mosaic-card" data-fonte-chave="{{ $bloco['chave'] ?? '' }}" style="--consulta-mosaic-order: {{ $ordem }}">
+                        <div class="consulta-fontes-mosaic-card" data-fonte-chave="{{ $bloco['chave'] ?? '' }}" data-estado-fonte="{{ \App\Support\EstadoFonteConsulta::classificar($bloco) }}" style="--consulta-mosaic-order: {{ $ordem }}">
                             <x-card-retratil :titulo="$bloco['titulo']" :acento="$acento" class="consulta-fonte-leitura"
                                              :aberto="$cardAberto">
                                 <x-slot:icone>
-                                    <x-icone-fonte :chave="$bloco['chave'] ?? ''" :nome="$bloco['titulo']" :px="32" />
+                                    <x-icone-fonte :chave="$bloco['chave'] ?? ''" :nome="$bloco['titulo']" :px="$mesaEditorial ? 52 : 32"
+                                                   :marca-institucional="$bloco['marca_institucional'] ?? null" />
                                 </x-slot:icone>
                                 <x-slot:subheader>
+                                    @if($mesaEditorial)
+                                        @php
+                                            $origemEditorial = $bloco['marca_institucional']['nome'] ?? \App\Support\Consultas\MetadadosFonte::origem($bloco['chave'] ?? '')
+                                                ?? (\App\Services\Consultas\ResultadoDetalhePresenter::ORGAO[$bloco['chave'] ?? ''] ?? null);
+                                        @endphp
+                                        @if($origemEditorial)<span class="consulta-fonte-leitura__origem">{{ $origemEditorial }}</span>@endif
+                                    @endif
                                     <strong class="consulta-fonte-leitura__resultado" aria-label="{{ $bloco['titulo'] }} · {{ $resultadoEmDestaque }}">{{ $resultadoEmDestaque }}</strong>
                                 </x-slot:subheader>
                                 <x-slot:resumo>
@@ -582,7 +602,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                 @endforeach
                                             </div>
                                         @endif
-                                        <div class="consulta-fonte-leitura__acoes">
+                                        <div class="consulta-fonte-leitura__acoes" @if($mesaEditorial) data-comprovante-posicao="resumo-fonte" @endif>
                                     @if(empty($bloco['expansao_paginas']) && !empty($bloco['comprovante_url']) && ($ocultarComprovantes ?? false) && empty($bloco['comprovante_pendente']) && empty($bloco['comprovante_excluido']) && empty($bloco['comprovante_indisponivel']))
                                         @include('autenticado.consulta.partials._comprovante-acoes', [
                                             'comprovantes' => [[
@@ -635,7 +655,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                             </svg>
                                             <span>{{ $bloco['comprovante_indisponivel'] }}</span>
                                         </p>
-                                    @elseif(!empty($bloco['comprovante_url']) && !($ocultarComprovantes ?? false))
+                                    @elseif(!empty($bloco['comprovante_url']) && !($ocultarComprovantes ?? false) && (!$mesaEditorial || empty($bloco['expansao_paginas'])))
                                         {{-- Comprovante arquivado localmente (rota app.consulta.comprovante):
                                              `<a>` para a visualização, e a peça `x-preview-arquivo`
                                              decide a superfície — modal no desktop, aba nativa no
@@ -654,7 +674,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                  e de lá salvar exige achar o menu do visualizador —
                                                  caro demais para o arquivo que motivou o pedido. --}}
                                             <span class="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-                                                <a href="{{ $bloco['comprovante_url'] }}?preview=1" target="_blank" rel="noopener"
+                                                <a href="{{ $bloco['comprovante_url'] }}?preview=1" target="_blank" rel="noopener noreferrer"
                                                    data-preview-url="{{ $bloco['comprovante_url'] }}?preview=1"
                                                    data-download-url="{{ $bloco['comprovante_url'] }}"
                                                    data-preview-nome="{{ $bloco['titulo'] }}"
@@ -894,8 +914,8 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                          NUNCA de `params()` — aquele array leva credencial do portal
                                          (ONR, GOV.BR) e este card também vira export e PDF. --}}
                                     @if(!empty($bloco['parametros']))
-                                        <div>
-                                            <p class="text-sm font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
+                                        @if($mesaEditorial)<details class="consulta-mesa__parametros"><summary>Dados usados na consulta</summary>
+                                        @else<div><p class="text-sm font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>@endif
                                             <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                                                 @foreach($bloco['parametros'] as $par)
                                                     <div class="min-w-0">
@@ -904,15 +924,15 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                                     </div>
                                                 @endforeach
                                             </dl>
-                                        </div>
+                                        @if($mesaEditorial)</details>@else</div>@endif
                                     @elseif(!empty($bloco['parametros_ausentes']))
                                         {{-- Ausência EXPLICADA. Sem esta linha o bloco simplesmente some e
                                              quem olha não distingue "a tela quebrou" de "o dado não existe"
                                              — dúvida que vai direto para o suporte. --}}
-                                        <div>
-                                            <p class="text-sm font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>
+                                        @if($mesaEditorial)<details class="consulta-mesa__parametros"><summary>Dados usados na consulta</summary>
+                                        @else<div><p class="text-sm font-medium text-gray-500 mb-1.5">Dados usados na consulta</p>@endif
                                             <p class="text-sm text-gray-500 italic leading-relaxed">{{ $bloco['parametros_ausentes'] }}</p>
-                                        </div>
+                                        @if($mesaEditorial)</details>@else</div>@endif
                                     @endif
 
                                     @if(!empty($bloco['regioes_trf']))
@@ -955,7 +975,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                             $totalLinhas = count($linhas);
                                             $limiteLinhas = 5;
                                             $longa = $totalLinhas > $limiteLinhas;
-                                            $listaId = 'lista-'.$bloco['chave'].'-'.$loop->index;
+                                            $listaId = 'lista-'.$bloco['chave'].'-'.$loop->index.($mesaEditorial ? '-'.$detalheId : '');
                                         @endphp
                                         {{-- Mesma superfície cinza das relações em Dados cadastrais (CNAEs/QSA):
                                              dá profundidade ao conjunto sem transformar cada registro em card. --}}
@@ -1177,7 +1197,14 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                     @elseif(!empty($bloco['mensagem']))
                                         {{-- overflow-wrap:anywhere — mensagens oficiais trazem URLs longas sem espaço,
                                              que sem quebra alargam a coluna do grid e cortam o card à direita. --}}
+                                        @if(mb_strlen($bloco['mensagem']) > 320)
+                                            <details class="consulta-mensagem-longa">
+                                                <summary><span class="consulta-mensagem-longa__previa">{{ Illuminate\Support\Str::limit($bloco['mensagem'], 220) }}</span><span class="consulta-mensagem-longa__acao"><span class="consulta-mensagem-longa__ver">Ver tudo</span><span class="consulta-mensagem-longa__recolher">Recolher</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></span></summary>
+                                                <p>{{ $bloco['mensagem'] }}</p>
+                                            </details>
+                                        @else
                                         <p class="text-sm text-gray-600 italic leading-relaxed border-l-2 border-gray-200 pl-3" style="overflow-wrap: anywhere">{{ $bloco['mensagem'] }}</p>
+                                        @endif
                                     @endif
 
                                     {{-- A nota azul some quando o alerta âmbar já cobriu o assunto no topo:
@@ -1201,7 +1228,7 @@ window.consultaCompletarEntrada = window.consultaCompletarEntrada || function (f
                                     @endif
 
                                     @if(!empty($bloco['expansao_paginas']))
-                                        @if(!empty($bloco['comprovante_url']) && ($ocultarComprovantes ?? false))
+                                        @if(!empty($bloco['comprovante_url']) && (($ocultarComprovantes ?? false) || $mesaEditorial))
                                             @include('autenticado.consulta.partials._comprovante-acoes', [
                                                 'comprovantes' => [[
                                                     'comprovante_url' => $bloco['comprovante_url'],

@@ -8,7 +8,7 @@
     $totalParticipantes = collect($grupos)->sum(fn ($g) => count($g['participantes']));
 @endphp
 
-@php $c1 = $grupos[0]['dossie']['cliente']; @endphp
+@php $c1 = $grupos[0]['dossie']['cliente'] ?? null; @endphp
 @section('titulo', count($grupos) === 1
     ? 'Dossiê — '.($c1->razao_social ?: $c1->documento)
     : 'Dossiê em Lote — '.count($grupos).' clientes')
@@ -40,11 +40,9 @@
                 <thead>
                     <tr>
                         <th style="width:24px;">#</th>
-                        <th>Cliente</th>
-                        <th style="width:150px;">Documento</th>
-                        <th class="center" style="width:28px;">UF</th>
-                        <th class="center" style="width:70px;">Score</th>
-                        <th class="right" style="width:90px;">Participantes</th>
+                        <th>Cliente / documento / UF</th>
+                        <th class="center" style="width:120px;">Score</th>
+                        <th class="right" style="width:100px;">Participantes</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -57,9 +55,7 @@
                         @endphp
                         <tr>
                             <td class="mono">{{ $loop->iteration }}</td>
-                            <td>{{ $c->razao_social ?: ($c->nome_fantasia ?: '—') }}</td>
-                            <td class="mono"><x-documento-pdf :valor="$c->documento" /></td>
-                            <td class="center">{{ $c->uf ?: '—' }}</td>
+                            <td>{{ $c->razao_social ?: ($c->nome_fantasia ?: '—') }}<br><x-documento-pdf :valor="$c->documento" /> · {{ $c->uf ?: '—' }}</td>
                             <td class="center"><span class="badge" style="background-color: {{ $hex }};">{{ $clsLabel }}</span></td>
                             <td class="right">
                                 {{ count($g['participantes']) }}@if ($g['participantes_total'] > count($g['participantes']))<span class="muted"> de {{ $g['participantes_total'] }}</span>@endif

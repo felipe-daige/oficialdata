@@ -690,7 +690,7 @@ Tudo registrado em **`admin_pendencias` #27**.
   - 🔴 A URL do PDF é presignada com **900 s** de vida — o download é in-process, na mesma execução.
   - 36 testes (3 arquivos) sobre **PDFs reais** + e2e nos três desfechos pelo motor de produção. O
     e2e achou o que os testes não achariam: o aviso de reaproveitamento saía sobre certidão emitida
-    no mesmo minuto. Medição completa em `assets-privados/recon-certidoes-27-ufs/DF.md` e na memory
+    no mesmo minuto. Medição completa em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/recon-certidoes-27-ufs/DF.md` e na memory
     [[project-tjdft-nucer-api-publica]]. **Próximo: BA** (§7).
 
 - **2026-09-21 (tarde)** — 🟢 **TJRS: 7 → 11, com o ramo PF PROVADO.** Os quatro campos que a

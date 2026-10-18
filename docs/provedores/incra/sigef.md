@@ -56,7 +56,7 @@ após pesquisa validada; login/F5/captcha são falhas sem cobrança.
 
 PDF da página oficial: corpo11pt, tabelas10pt e apoio9pt, mapeado por `arquivo_rpa`
 e `arquivoDoRpa()` para arquivamento privado pelo job. Comprovante da homologação
-inicial em `assets-privados/referencias/sigef/detalhes-20261007/ficha-real.pdf`.
+inicial em `storage/app/arquivo-assets-20261015/historico-referencia/referencias/sigef/detalhes-20261007/ficha-real.pdf`.
 Job completo novo em `job-real.json`/`job-real.pdf` no mesmo diretório privado;
 PDF A4 de quatro páginas, legibilidade revisada. Runner temporário montou apenas
 o subdiretório RPA em leitura, banco de testes/arquivo privado isolados, transação

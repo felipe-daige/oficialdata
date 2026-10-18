@@ -19,6 +19,7 @@
         let atual = null;
         let origem = null;
         let previa = null;
+        let confirmando = false;
         let enviando = false;
         let vivo = true;
         let aplicativo = 'google';
@@ -33,6 +34,48 @@
         const data = iso => new Date(iso + 'T12:00:00');
         const ouvir = (el, tipo, fn) => el?.addEventListener(tipo, fn, {signal: listeners.signal});
         const texto = (id, valor) => { const el = $(id); if (el) el.textContent = valor; };
+
+        const abas = $('pz-abas');
+        function atualizarAbas() {
+            $('pz-abas-avancar').hidden = abas.scrollWidth - abas.clientWidth - abas.scrollLeft < 3;
+            $('pz-abas-voltar').hidden = abas.scrollLeft < 3;
+        }
+        ouvir(abas, 'scroll', atualizarAbas);
+        ouvir($('pz-abas-avancar'), 'click', () => {
+            $('pz-anteriores').focus({preventScroll: true});
+            abas.scrollLeft = abas.scrollWidth;
+        });
+        ouvir($('pz-abas-voltar'), 'click', () => {
+            $('pz-todos').focus({preventScroll: true});
+            abas.scrollLeft = 0;
+        });
+        ouvir(abas, 'focusin', e => e.target.scrollIntoView({block: 'nearest', inline: 'nearest'}));
+        const tamanhoAbas = new ResizeObserver(atualizarAbas);
+        tamanhoAbas.observe(abas);
+        atualizarAbas();
+        const menu = $('pz-acoes-secundarias');
+        ouvir(document, 'click', e => { if (!menu.contains(e.target)) menu.open = false; });
+        ouvir(menu, 'keydown', e => {
+            if (e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); e.stopPropagation(); }
+        });
+        ouvir($('pz-imprimir'), 'click', () => { menu.open = false; menu.querySelector('summary').focus(); });
+
+        function mostrarConfirmacao(ativa) {
+            confirmando = ativa;
+            $('pz-detalhes-conteudo').hidden = ativa;
+            const formulario = corpo.querySelector('.pz-configuracao');
+            if (formulario) formulario.hidden = !ativa;
+            texto('pz-detalhes-titulo', ativa ? 'Confirmar monitoramento' : 'Detalhes do compromisso');
+            $('pz-voltar-detalhes').hidden = !ativa;
+            detalhes.querySelector('.pz-painel-rodape [data-pz-fechar]').hidden = ativa;
+            botaoMonitorar.textContent = ativa ? (previa ? 'Confirmar e ativar' : 'Recalcular monitoramento') : 'Configurar monitoramento';
+            corpo.scrollTop = 0;
+        }
+        ouvir($('pz-voltar-detalhes'), 'click', () => {
+            if (enviando) return;
+            mostrarConfirmacao(false);
+            botaoMonitorar.focus({preventScroll: true});
+        });
 
         function travarModal(painel) {
             liberarModal();
@@ -86,11 +129,15 @@
         function abrirDetalhe(i, botao) {
             if (enviando) return;
             leitura?.abort(); previa = null; atual = i; origem = botao;
+            confirmando = false;
+            texto('pz-detalhes-titulo', 'Detalhes do compromisso');
+            $('pz-voltar-detalhes').hidden = true;
+            detalhes.querySelector('.pz-painel-rodape [data-pz-fechar]').hidden = false;
             botaoMonitorar.disabled = false;
             botaoMonitorar.textContent = i.monitorado ? 'Gerenciar no processo' : 'Configurar monitoramento';
             const tipo = i.tipo === 'prazo' ? 'Início de prazo' : 'Audiência';
             const fundoTipo = i.tipo === 'prazo' ? '#fffbeb' : '#eef2ff';
-            corpo.innerHTML = '<span class="pz-tipo pz-tipo-' + esc(i.tipo) + '" style="background-color:' + fundoTipo + '"><i aria-hidden="true"></i>' + tipo + '</span>'
+            corpo.innerHTML = '<div id="pz-detalhes-conteudo"><span class="pz-tipo pz-tipo-' + esc(i.tipo) + '" style="background-color:' + fundoTipo + '"><i aria-hidden="true"></i>' + tipo + '</span>'
                 + '<p class="pz-data-detalhe">' + esc(data(i.data).toLocaleDateString('pt-BR', {day:'numeric', month:'long', year:'numeric'})) + '</p>'
                 + '<p class="pz-nota">' + esc(data(i.data).toLocaleDateString('pt-BR', {weekday:'long'})) + '</p>'
                 + '<dl class="pz-ficha"><div><dt>Cliente</dt><dd>' + esc(i.parte) + '</dd></div><div><dt>Evento</dt><dd>' + esc(i.acao) + '</dd></div></dl>'
@@ -98,7 +145,8 @@
                 + '<section class="pz-secao"><h3>Processo</h3><dl class="pz-ficha"><div><dt>Número (CNJ)</dt><dd class="pz-campo-copia"><span>' + esc(i.processo) + '</span><button type="button" class="pz-botao" data-copiar="' + esc(i.processo) + '" aria-label="Copiar número do processo" title="Copiar CNJ">Copiar</button></dd></div>'
                 + (i.classe ? '<div><dt>Classe</dt><dd>' + esc(i.classe) + '</dd></div>' : '')
                 + (i.tipo === 'prazo' && i.detalhe && i.detalhe !== 'Intimação' ? '<div><dt>Origem da data</dt><dd>' + esc(i.detalhe) + '</dd></div>' : '')
-                + '</dl><a href="' + esc(i.url) + '" data-link class="pz-link">Abrir processo <span aria-hidden="true"> ↗</span></a></section>' + acompanhamento(i);
+                + '</dl><a href="' + esc(i.url) + '" data-link class="pz-link">Abrir processo <span aria-hidden="true"> ↗</span></a></section>' + acompanhamento(i) + '</div>';
+            corpo.appendChild($('pz-monitoramento-erro'));
             detalhes.hidden = false;
             $('pz-layout').classList.add('pz-com-detalhes');
             pagina.querySelectorAll('[data-pz-selecionar]').forEach(b => b.setAttribute('aria-expanded', b.dataset.pzSelecionar === i.uid ? 'true' : 'false'));
@@ -120,6 +168,11 @@
         ouvir(botaoMonitorar, 'click', async () => {
             if (!atual || enviando) return;
             if (atual.monitorado) { navegar(atual.url); return; }
+            if (previa && !confirmando) {
+                mostrarConfirmacao(true);
+                $('pz-monitoramento-periodo').focus({preventScroll: true});
+                return;
+            }
             if (previa) {
                 enviando = true; botaoMonitorar.disabled = true; botaoMonitorar.textContent = 'Ativando…';
                 const i = atual;
@@ -145,12 +198,18 @@
                 if (d.ja_monitorado) { navegar(atual.url); return; }
                 if (!d.coberto) throw new Error(d.motivo || 'Monitoramento indisponível para este processo.');
                 if (!Number.isFinite(d.preco_verificacao) || !Number.isFinite(d.monitoramento?.preco) || !['mês','verificação'].includes(d.monitoramento?.unidade) || !Number.isFinite(d.monitoramento?.frequencia_minima_dias)) throw new Error('Não foi possível conferir as condições do monitoramento.');
+                const periodoAnterior = $('pz-monitoramento-periodo')?.value || '';
                 corpo.querySelector('.pz-configuracao')?.remove();
                 corpo.appendChild($('pz-monitoramento-formulario').content.cloneNode(true));
+                const resumo = document.createElement('div');
+                resumo.className = 'pz-resumo-monitoramento';
+                resumo.innerHTML = '<strong>' + esc(atual.parte) + '</strong><p class="pz-nota">CNJ ' + esc(atual.processo) + '</p>' + (atual.classe ? '<p class="pz-nota">' + esc(atual.classe) + '</p>' : '');
+                corpo.querySelector('.pz-configuracao').prepend(resumo);
                 const m = d.monitoramento;
                 texto('pz-monitoramento-preco', dinheiro(m.preco) + ' por ' + m.unidade + '.');
                 texto('pz-monitoramento-inicial', d.consulta_inicial ? 'A primeira verificação busca o histórico no tribunal e inicia a cobrança apresentada.' : 'O histórico já está no acervo. A ativação inicia a cobrança do monitoramento sem repetir a consulta do histórico.');
                 const select = $('pz-monitoramento-periodo');
+                select.value = periodoAnterior;
                 // A unidade e o piso de frequência vêm do mesmo serviço usado pela cobrança.
                 if (m.frequencia_minima_dias > 1) {
                     select.value = ''; select.disabled = true;
@@ -159,9 +218,8 @@
                     texto('pz-monitoramento-frequencia', 'No automático, o intervalo pode aumentar quando não há movimentações. Intervalos maiores podem atrasar a detecção.');
                 }
                 previa = d;
-                botaoMonitorar.textContent = 'Confirmar e ativar';
-                select.focus();
-                corpo.scrollTop = corpo.scrollHeight;
+                mostrarConfirmacao(true);
+                $('pz-voltar-detalhes').focus({preventScroll: true});
             } catch (e) {
                 if (e.name !== 'AbortError' && vivo && atual?.uid === uid && leitura === pedido) { texto('pz-monitoramento-erro', e.message); botaoMonitorar.textContent = 'Tentar novamente'; }
             } finally { if (vivo && atual?.uid === uid && leitura === pedido) botaoMonitorar.disabled = false; }
@@ -281,7 +339,7 @@
         });
         ouvir(window, 'afterprint', () => { if (impressao !== null && $('pz-em-curso')) $('pz-em-curso').open = impressao; impressao = null; });
         const api = {filtrar(uids) { if (atual && !uids.includes(atual.uid)) fecharDetalhe(false); }, cleanup() {
-            vivo = false; leitura?.abort(); listeners.abort(); liberarModal();
+            vivo = false; leitura?.abort(); listeners.abort(); tamanhoAbas.disconnect(); liberarModal();
             if (window.prazosPaineis === api) delete window.prazosPaineis;
         }};
         window.prazosPaineis = api;

@@ -36,7 +36,7 @@ tags: [produtos, importacao-xml, modelagem]
 
 | Tipo | Sample real | Decisão |
 |---|---|---|
-| NF-e | sim — 10 NF-e em `assets-privados/amostras-fiscais/documentos-fiscais/SPED/XML/` | **implementar agora** |
+| NF-e | sim — 10 NF-e em `storage/app/arquivo-assets-20261015/historico-referencia/amostras-fiscais/documentos-fiscais/SPED/XML/` | **implementar agora** |
 | CT-e | não há ZIP de teste; só JSON normalizado do clearance (`XmlNotaSefazCteAdapter`, n8n CT-e) | **pausar** — esperar sample antes de modelar |
 | NFS-e | nada — módulo desabilitado no menu, layout municipal heterogêneo, padrão nacional ainda em transição | **pausar** — pendente sample + decisão de produto |
 
@@ -315,7 +315,7 @@ A versão tipada que esbocei na conversa de 2026-05-05 (`xml_nfse_detalhes` + `x
 | 1b | Aditivas no header: `modelo`, `id_alternativo`, `ambiente`, `versao_layout`, `data_competencia`, `municipio_fato_gerador_ibge`, `valor_desconto`, `*_municipio_ibge`/`*_ie`/`*_im` em emit/dest, `iss_valor`/`iss_retido_valor`, `protocolo`/`data`/`status`/`motivo_autorizacao`. Indexes em `modelo` e `status_autorizacao`. | model fillable + casts atualizados | ✅ 2026-05-05 (commit `795ead5`) |
 | 2 | Tabelas: `xml_nfe_detalhes` (1:1) + `xml_nfe_referencias` + `xml_nfe_duplicatas` + `xml_nfe_pagamentos` + `xml_nfe_volumes`. Rename `xml_notas_itens` → `xml_nfe_itens`. Models novos. Backfill estendido (aceita 2 shapes: legado flat e wrapper `NFe.infNFe` do n8n). | suíte core 39/39, schema test 6/6, integração com wrapper n8n 1/1 | ✅ 2026-05-05 |
 | 3a | Atualizar `pipeline-n8n.md` pra refletir tipagem cheia (cada Code node alimenta sua tabela detalhe; SQL de upsert com novas colunas; strip de `Signature` virou regra dura; mapeamento bate 1:1 com `BackfillXmlItensCommand`). | doc reflete schema da Fase 2 | ✅ 2026-05-06 |
-| 3b | Implementar branch NF-e no workflow real do n8n (no editor n8n, fora do repo Laravel). | subir ZIP do sample (`assets-privados/amostras-fiscais/documentos-fiscais/SPED/XML/`) e ver tudo populado em tempo real; **diff zero** contra backfill | ⏳ próxima |
+| 3b | Implementar branch NF-e no workflow real do n8n (no editor n8n, fora do repo Laravel). | subir ZIP do sample (`storage/app/arquivo-assets-20261015/historico-referencia/amostras-fiscais/documentos-fiscais/SPED/XML/`) e ver tudo populado em tempo real; **diff zero** contra backfill | ⏳ próxima |
 | 3c | Strip de `NFe.Signature` aplicado também no `BackfillXmlItensCommand` + considerar migration de cleanup do legado em `payload`. | paridade entre os dois caminhos; tamanho médio do `payload` jsonb cai ~30% nas notas novas | ⏳ |
 | ⏸️ 4 | `xml_cte_detalhes` + filhas | **bloqueado por sample CT-e** | ⏸️ |
 | ⏸️ 5 | `xml_nfse_detalhes` + filhas | **bloqueado por decisão de produto + sample NFS-e** | ⏸️ |
@@ -328,7 +328,7 @@ A versão tipada que esbocei na conversa de 2026-05-05 (`xml_nfse_detalhes` + `x
 
 ## Como obter os samples (lembrete operacional)
 
-- **NF-e:** já tem (`assets-privados/amostras-fiscais/documentos-fiscais/SPED/XML/`). Se virar necessário mais cobertura (Simples Nacional, importação, exportação, devolução grande), pedir ao contador parceiro.
+- **NF-e:** já tem (`storage/app/arquivo-assets-20261015/historico-referencia/amostras-fiscais/documentos-fiscais/SPED/XML/`). Se virar necessário mais cobertura (Simples Nacional, importação, exportação, devolução grande), pedir ao contador parceiro.
 - **CT-e:** pedir ao contador qualquer ZIP de transportadora cliente; ou exportar do clearance os JSONs já consultados (`xml_notas` onde `tipo_documento='CTE'`) e fazer parse reverso pro XML — caminho menos limpo, mas funciona como fallback.
 - **NFS-e:** pedir antes ao contador exemplos do(s) município(s) que aparecem mais nos clientes atuais. Sem priorização explícita do produto, **não vale a pena coletar** (vai virar massa que nunca será usada).
 

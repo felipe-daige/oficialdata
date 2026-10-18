@@ -1842,6 +1842,18 @@ class CatalogoFontesAvulsas
      */
     public function precificar(array $chaves, int $userId, array $alvo = []): array
     {
+        // Separar a CND em lotes territoriais não desfaz o kit da seleção original. Este flag
+        // nasce exclusivamente no agrupador, depois da validação; não integra payload público.
+        if (($alvo['_cnd_complemento_kit'] ?? false) && ! in_array('cnd_estadual', $chaves, true)) {
+            unset($alvo['_cnd_complemento_kit']);
+            $preco = $this->precificar([...$chaves, 'cnd_estadual'], $userId, $alvo);
+            $preco['bruto'] = round(max(0, $preco['bruto'] - $this->precoDe('cnd_estadual', $alvo, $userId)), 2);
+            unset($preco['precos']['cnd_estadual']);
+            $preco['total'] = round(array_sum($preco['precos']), 2);
+            $preco['desconto_reais'] = round(max(0, $preco['bruto'] - $preco['total']), 2);
+
+            return $preco;
+        }
         if (\App\Support\Consultas\ExigeDeposito::algumaBloqueada($chaves, $userId)) {
             throw \Illuminate\Validation\ValidationException::withMessages([
                 'fontes' => \App\Support\Consultas\ExigeDeposito::MOTIVO,
@@ -1989,15 +2001,14 @@ class CatalogoFontesAvulsas
     /**
      * Atributos de consultas_incluidas equivalentes à seleção — é o que o ProcessarConsultaJob
      * consome (deriva as fontes de volta via FonteRegistry::fontesDe). O cadastro (grátis)
-     * entra SEMPRE: fornece UF/município autoritativos às fontes UF-dependentes e mantém a
-     * ficha cadastral fresca.
+     * entra por padrão em PJ, exceto na seleção com CND Estadual: aí só roda se selecionado.
      */
     public function atributosDe(array $chaves, string $tipoPessoa = 'PJ'): array
     {
         // Cadastral grátis auto-injetado SÓ em alvo PJ (minhareceita é CNPJ-only + grátis). Em alvo
         // PF não há cadastral grátis: o `cadastro_pf` (receita-federal/cpf) é pago e só roda se o
         // usuário o selecionar — não forçamos uma chamada paga como fazemos com o cadastro PJ.
-        $atributos = strtoupper($tipoPessoa) === 'PJ'
+        $atributos = strtoupper($tipoPessoa) === 'PJ' && ! in_array('cnd_estadual', $chaves, true)
             ? ($this->registry->get('cadastro')?->fornece() ?? [])
             : [];
         foreach (array_unique($chaves) as $chave) {
@@ -2028,8 +2039,9 @@ class CatalogoFontesAvulsas
 
         // API endereçada pelo IMÓVEL (lote 976, 2026-10-16): o cadastro não alimenta nada ali e só
         // somava ~0,9 s e uma fonte que o integrador não pediu. Na tela ele é o card de situação.
-        $dispensaCadastro = $modoApi && $chaves !== []
-            && array_diff($chaves, (array) config('api.dispensa_cadastro', [])) === [];
+        $dispensaCadastro = in_array('cnd_estadual', $chaves, true)
+            || ($modoApi && $chaves !== []
+                && array_diff($chaves, (array) config('api.dispensa_cadastro', [])) === []);
 
         if (! $dispensaCadastro && strtoupper($tipoPessoa) === 'PJ' && $this->registry->get('cadastro') !== null) {
             array_unshift($chaves, 'cadastro');
@@ -2064,7 +2076,7 @@ class CatalogoFontesAvulsas
 
         // PJ: cadastral sempre roda => etapa 'cadastrais' fixa. PF: só aparece se uma fonte
         // selecionada mapear pra 'cadastrais' (ex.: cadastro_pf), já que nada é auto-injetado.
-        $presentes = strtoupper($tipoPessoa) === 'PJ' ? ['cadastrais' => true] : [];
+        $presentes = strtoupper($tipoPessoa) === 'PJ' && ! in_array('cnd_estadual', $chaves, true) ? ['cadastrais' => true] : [];
         foreach (array_unique($chaves) as $chave) {
             $grupo = MetadadosFonte::grupo($chave);
             $presentes[$grupo] = true;

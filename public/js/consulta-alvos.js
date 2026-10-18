@@ -185,6 +185,7 @@
             var refs = refsExpandidas();
             var total = refs.length;
             var excede = total > LIMITE;
+            $('#ca-barra-mob').hidden = total === 0;
             raiz.classList.toggle('ca-tem-desfazer', !!removidos);
             $('#ca-limpar').hidden = relacao.length === 0;
             $('#ca-rel-total').textContent = '· ' + total;

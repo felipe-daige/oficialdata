@@ -83,8 +83,6 @@ class AprofundamentoEmpresas
         $composicao = app(ComposicaoEssencial::class);
         $alvos = app(AlvoRelatorio::class);
         $registry = app(FonteRegistry::class);
-        $expirou = now()->diffInMinutes(\Carbon\Carbon::parse($comp['aprofundamento']['iniciado_em']), true)
-            >= (int) config('relatorios.etapa_timeout_min', 30);
         $pendente = false;
         foreach ($comp['aprofundamento']['empresas'] as $i => &$empresa) {
             $documento = Documento::normalizar($empresa['cnpj'] ?? $empresa['documento']);
@@ -121,19 +119,19 @@ class AprofundamentoEmpresas
                 $pedido->update(['composicao' => $comp]);
             }
             $ids = array_merge(...array_values($empresa['lotes']));
-            if (! $lotes->fechados($ids) && ! $expirou) {
+            if (! $lotes->fechados($ids)) {
                 $pendente = true;
 
                 continue;
             }
-            if (! isset($empresa['paginacao']) && ! $expirou) {
+            if (! isset($empresa['paginacao'])) {
                 $antes = $pedido->lotesDa('expansao');
                 $empresa['paginacao'] = GerarRelatorioJob::expandirPaginas($pedido, $empresa['lotes']['processos'], $lotes, $registry);
                 $empresa['lotes']['expansao'] = array_values(array_diff($pedido->lotesDa('expansao'), $antes));
                 $comp['aprofundamento']['empresas'][$i] = $empresa;
                 $pedido->update(['composicao' => $comp]);
             }
-            if (! $lotes->fechados($empresa['lotes']['expansao']) && ! $expirou) {
+            if (! $lotes->fechados($empresa['lotes']['expansao'])) {
                 $pendente = true;
             }
         }

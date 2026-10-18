@@ -1,6 +1,6 @@
 ---
-status: em-andamento
-atualizado: 2026-10-16
+status: concluido
+atualizado: 2026-10-18
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -11,6 +11,27 @@ tags: [produtos, admin]
 
 
 # Admin Console
+
+## Atividades recentes — 18/10/2026
+
+- [x] Central e Sistema exibem descrições em português via `AdminActionLog::acao_label`, como “Saldo adicionado”, “Acesso à API liberado” e “Período de teste atualizado”; identificação explícita de pessoa e responsável. Códigos persistidos e trilha de auditoria preservados; ações desconhecidas recebem fallback sem underscores.
+- [x] Renderização Blade com dados sintéticos e fuso brasileiro conferidos; Pint aprovado. Componente revisado no Chromium em 1440/390/320 px, claro/escuro, sem overflow e com foco visível. Evidências em `assets-privados/admin-atividades-20261018/`. Validação restrita ao componente com CSS real, sem sessão administrativa ou ensaio da página completa nesta alteração.
+
+Log 18/10/2026 — Slugs substituídos por descrições legíveis na atividade recente; autoria explicitada.
+
+## Atalho direto para WhatsApp — 18/10/2026
+
+- [x] Cabeçalho do administrador com acesso direto ao inbox, rótulo “WhatsApp” no desktop e ícone com nome acessível no celular; o cartão da Central também passa a usar esse nome. Link usa a rota existente, navegação SPA e permissão do ator, sem aparecer no espaço API.
+- [x] Chromium autenticado em ambiente isolado: 1440/390/320 px nos temas claro/escuro, clique/teclado até o inbox, foco, hover, alternância de tema e controles dentro da tela; seis cenários aprovados e capturas revisadas. Dez regressões existentes/77 asserções passaram. Evidências em `assets-privados/admin-whatsapp-atalho-20261018/`; nenhuma mensagem externa enviada na validação.
+
+Log 18/10/2026 — Acrescentado atalho de WhatsApp ao cabeçalho e explicitado o nome no acesso rápido da Central; faixa móvel ajustada para comportar todos os controles.
+
+O trial manual vigente segue `config/trial.php` e `TrialOferta` (Comercial na revisão de 18/10);
+o registro de 09/10 acima descreve a oferta anterior. O redesign não altera benefícios ou contratos.
+
+> **Status:** redesign concluído e validado em 18/10/2026
+> **Owner:** Codex
+> **Backlog:** `docs/backlog.md` -> "Admin console"
 
 ## Redesign entregue — 18/10/2026
 
@@ -76,13 +97,97 @@ de assentos saem da lista de caixas atuais. Os valores são uma fotografia datad
 Log 18/10/2026 — Redesign, indicadores financeiros, Marketing e identidade/rascunhos do WhatsApp
 entregues com E2E isolado, revisão final, build publicado e evidências; alterações alheias preservadas.
 
+### Documentos deste estudo
 
-O trial manual vigente segue `config/trial.php` e `TrialOferta` (Comercial na revisão de 18/10);
-o registro de 09/10 acima descreve a oferta anterior. O redesign não altera benefícios ou contratos.
+- [Spec de implementação e revisão](redesign-implementacao-revisao.md): sete áreas, rotas/ações,
+  ambiente isolado de E2E, 84 combinações visuais de entrada, páginas internas, jornadas e aceite.
+- As imagens aprovadas estão no diretório privado listado abaixo; evidências da implementação
+  estão no diretório privado do aceite acima.
 
-> **Status:** redesign concluído e validado em 18/10/2026
-> **Owner:** Codex
-> **Backlog:** `docs/backlog.md` -> "Admin console"
+A conferência de
+`artisan route:list --path=app/admin --json` encontrou 102 rotas, das quais 38 GET/HEAD — incluindo
+formulários, redirecionamento e downloads, portanto **não são 38 telas de menu**. `AdminNav::grupos()`
+passou de nove para sete grupos em 18/10. O registro histórico de seis grupos abaixo descreve a entrega de agosto,
+não a árvore vigente. A leitura incluiu dashboard, subnav, ficha de usuário, controller de analytics,
+`EnsureAdmin` e `FilaOperacionalService`; aquela leitura inicial foi seguida pela validação autenticada descrita no aceite.
+
+### Organização implementada
+
+| Entrada principal | Telas e tarefas que reúne |
+|---|---|
+| Central | Prioridades do dia, acesso rápido, atividade recente e indicadores com período próprio |
+| Contas e pessoas | Contas, membros, acessos e trilha de consultas; ficha com contexto da conta e da pessoa |
+| Operação | Consultas penduradas, certidões por e-mail, atendimento assistido, fila de crédito, bloqueios de cartório, remoções LGPD, pendências e rótulos processuais |
+| Comercial | Planos, acordos, comparativo, pedidos de trial, kits, parâmetros e cadastro |
+| Fontes e provedores | Catálogo/saúde, tempo por fonte, caixa/mensalidades dos provedores e ferramentas técnicas como Teste TJGO |
+| Comunicação | Clientes novos, funil, WhatsApp e novidades, respeitando a permissão própria de cada destino |
+| Sistema | Armazenamento, mapas, bases locais e auditoria |
+
+Isto reorganiza **acesso a telas**; não unifica fontes, cards de produto ou contratos. A árvore
+continua com fonte única em `AdminNav`, inclusive pesquisa e breadcrumbs. Marketing não herda
+permissão administrativa por estar no mesmo agrupamento; o ator segue sendo distinto do titular.
+
+### Imagens escolhidas e numeração vigente
+
+Artefatos privados em `/var/www/html/assets-privados/admin-conceitos-20261018/`:
+
+| Imagem | Escolha / proposta |
+|---|---|
+| `01-central.png` | **Aprovada**: composição inicial; pedido posterior do usuário colocou os indicadores no topo |
+| `02-contas.png` | **Aprovada**: tabela de contas com contexto lateral, antiga imagem 10 |
+| `03-operacao.png` | **Aprovada**: fila de trabalho com detalhe ao lado, antiga imagem 08, anexada pelo usuário |
+| `04-comercial.png` | **Referência para implementar**: trial, contexto da conta e acesso a planos/acordos/kits/parâmetros |
+| `05-fontes-provedores.png` | **Referência para implementar**: catálogo/saúde com detalhe; caixa, mensalidades e tempos |
+| `06-comunicacao.png` | **Referência para implementar**: WhatsApp com contexto; Clientes novos/Funil/Novidades |
+| `07-sistema.png` | **Referência para implementar**: recursos e contexto; armazenamento, mapas, bases e auditoria |
+
+Em 18/10 o usuário pediu manter somente as três primeiras escolhas e gerar as quatro áreas
+restantes do menu. As alternativas anteriores foram removidas; as três escolhidas foram
+renomeadas sem alteração de conteúdo. Não gerar novas versões destas três sem novo pedido.
+Prompts antigos permanecem como proveniência textual; os nomes anteriores neles não são mais
+caminhos vigentes. Prompts da rodada nova em `prompts-demais-telas.md`, ferramenta integrada
+`image_gen`, referência visual `02-contas.png`.
+
+**Central:** acrescentar **Trilha de consultas** ao bloco Acesso rápido na implementação,
+sem remover os demais atalhos. Destino existente `/app/admin/consultas`. O pedido permanece
+textual para preservar somente a imagem 1. Reaproveitar contagens de `FilaOperacionalService`;
+período comercial não filtra a fila operacional.
+
+**Contas e pessoas:** selecionar uma linha atualiza o resumo lateral, preservando lista,
+busca, paginação e filtros. A tabela mostra conta/responsável, pessoas, plano e saldo; o painel
+mostra titular/membros com papéis explícitos, plano, saldo, atividade agregada e atalhos
+**Abrir ficha completa** / **Ver trilha da conta**. O total inclui o titular; membros não têm
+saldo separado. Na aba Pessoas, o recorte individual não recebe os totais da conta. No celular,
+abrir detalhe com retorno à mesma lista. Prompt em `prompt-contas-hibrido.md`.
+
+**Operação:** fila de itens à esquerda e pedido à direita, filtros por tipo e antiguidade,
+conta responsável, executor, valor retido e eventos visíveis. **Revisar decisão** abre o fluxo
+existente com motivo/impacto/confirmação e auditoria; **Ver trilha de consultas** abre a evidência.
+Preservar todos os destinos das filas e seus contratos, sem criar um fluxo de escrita paralelo.
+
+**Demais áreas:** trial é aprovação manual de sete dias sem saldo; publicação da fonte,
+disponibilidade, origem, executor e chave comercial são conceitos distintos; custo não medido
+não vira zero; em Comunicação, interlocutor e executor do pedido são identificados separadamente;
+em Sistema, disco físico e quota lógica das contas permanecem medidas separadas.
+
+São imagens conceituais geradas por IA, com nomes, valores e quantidades fictícios. Não comprovam
+responsividade, contraste ou funcionamento. Tipografia Inter, piso 14 px/conteúdo 16 px, estados
+com texto/ícone e alvos móveis de 44 px são critérios da futura implementação. A validação real
+nos dois temas, desktop/celular, hover/foco/desabilitado e alternância permanece pendente.
+
+### Sequência proposta de construção
+
+- [x] Mapear a navegação real e preparar conceitos visuais de central, conta e operação.
+- [x] Definir a Central como imagem 1 com atalho adicional para Trilha de consultas.
+- [x] Aprovar Contas e pessoas híbrida e Operação com fila/detalhe; manter somente as três escolhas e renomear 01/02/03.
+- [x] Conjunto visual aprovado e spec de implementação/revisão escrita para execução autônoma.
+- [ ] Construir shell, busca/navegação e central; conectar telas atuais com contexto preservado.
+- [ ] Refatorar ficha da conta e mesa de operação, depois Comercial, Fontes e Sistema.
+- [ ] Conferir todos os destinos/permissões, fluxos de escrita/auditoria e revisão visual nos dois temas e tamanhos.
+
+Reaproveitar serviços de domínio, regras comerciais, controles e endpoints de escrita já
+existentes. Mudanças de busca global, fila agregada por item e atividade recente ainda exigem
+definição técnica; as imagens não significam que estes recursos já estejam disponíveis.
 
 ## Resumo da operação no WhatsApp — 16/10/2026
 
@@ -477,13 +582,26 @@ acordo, cortesia a R$ 0, add-on fora da soma, recorte de período da receita e o
   com período aplicado somente às métricas temporais e atalhos para cada problema operacional.
 
 ## Decisoes em aberto
-Nenhuma.
+Implementação e homologação pendentes; executar a [spec](redesign-implementacao-revisao.md).
+Conjunto visual definido, com verificação dos contratos reais antes de cada alteração.
 
 ## Log de progresso
 
 - 2026-10-18 — Resumo da operação no WhatsApp: conta interna pela regra canônica (`usuariosInternos()`); a demonstração no domínio próprio deixou de contar como cliente.
 
 - 2026-10-18 — Trilha de consultas: faixa de dinheiro sem contas internas (regra canônica do `AuditoriaReceitaService`); uso interno separado. Teste em `AdminTrilhaConsultasTest`.
+
+- 2026-10-18 — Escrita [spec de implementação e revisão integral](redesign-implementacao-revisao.md): sete áreas, inventário real, E2E com Laravel/banco isolado e revisão headless desktop/mobile claro/escuro; execução ainda pendente.
+
+- 2026-10-18 — Usuário aprovou Central/Contas híbrida/Operação fila-detalhe; imagens escolhidas renomeadas 01-central/02-contas/03-operacao, alternativas removidas e preparados conceitos das quatro áreas restantes.
+
+- 2026-10-18 — Solicitado híbrido de Contas e pessoas: tabela de contas com painel lateral de contexto, titular/membros, saldo e trilha da conta; preparado conceito visual, sem implementação.
+
+- 2026-10-18 — A pedido do usuário, removidas as imagens alternativas da Central; preservada somente a imagem 1, mantendo o requisito do atalho para a trilha e os exemplos de Contas e pessoas/Operação.
+
+- 2026-10-18 — Usuário escolheu Central igual à imagem 1 com atalho para Trilha de consultas; preparados exemplos A/B de Contas e pessoas e Operação, sem alteração da interface de produção.
+
+- 2026-10-18 — Revisão de rotas/navegação e estudo da nova central em quatro imagens: central do dia, ficha da conta, operação desktop/celular e alternativa por tarefas; proposta registrada acima, sem implementação ou homologação visual de interface.
 
 - 2026-10-16 — [Resumo da operação no WhatsApp](#resumo-da-operação-no-whatsapp--16102026): diário 8h e semanal segunda 8h05; envio de teste do dia 15/10 feito; 4 testes.
 - 2026-10-15 — Trilha de consultas: desfecho `sem emissão · estornado` para estorno por resposta da origem (marca `origem_respondeu` em `_fontes_erro`); 7 linhas antigas do CRF FGTS marcadas e 4 com código 200 → 620.
@@ -548,3 +666,7 @@ Nenhuma.
 Log11/10/2026: teste interno TJGO liberado ao admin com paginação manual, resultados/JSON e isolamento do acervo; cobertura/contratos/provas somente na [memória do tribunal](../../provedores/tjgo/README.md).
 
 - [x] 2026-10-12 — Usuário confirmou o formulário TJGO com resultados padrão e duas páginas de arquivados, grau/status preservados; relato registrado no ledger do tribunal. Sem nova consulta pelo agente ou alteração de UI/carteira.
+
+- [x] 2026-10-13 — Teste TJGO: botão “Consultar todas as páginas” começa na1, acumula/deduplica por CNJ, progresso/custo estimado, Parar/Continuar e teto40. Intervalo mínimo11s entre inícios respeita throttle6/min. Falha preserva resultados; mudança de total pede reinício. Resultados somente enquanto tela aberta, sem importação.7 testes/29 asserções e ensaio de navegador com oito verificações funcionais, claro/escuro desktop/celular.
+
+Log13/10/2026: consulta sequencial TJGO disponível ao admin em um clique; parada/retomada na mesma tela e limites conferidos, sem chamadas pagas durante validação.

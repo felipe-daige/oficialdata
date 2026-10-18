@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-08-15
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, bi]
 ---
 
 # BI — Cruzamentos analíticos
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Exports PDF: indicadores primeiro, tabelas largas em fichas e índices de contrapartes legíveis. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 > Camada de inteligência fiscal: cruzamentos entre consultas, EFD, clearance e catálogo. Cada análise vira uma tela dedicada (não tudo dentro do dashboard único).
 

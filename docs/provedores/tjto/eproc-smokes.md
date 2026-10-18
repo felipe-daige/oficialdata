@@ -74,3 +74,11 @@ Leitura às 05:51:31 BRT de `/dados/app/private/rpa/tjto/status.json` no
 ambos os graus autenticados, superando a pendência de login registrada em 09/10.
 Verificação somente de leitura, sem abrir abas, executar consulta de cliente ou chamada paga.
 Não é nova homologação de resultados nem prova de duração da sessão.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/eproc-expansao-20261005` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261005`.
+- `assets-privados/smokes/tjto-integral-20261006` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjto-integral-20261006`.

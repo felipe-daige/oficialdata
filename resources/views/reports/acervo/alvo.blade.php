@@ -20,7 +20,7 @@
 
 @section('conteudo')
 
-    @include('reports.dossie-investigacao._ficha', ['ficha' => $ficha, 'numero' => 1])
+    @include('reports.dossie-investigacao._ficha', ['ficha' => $ficha, 'numero' => 1, 'primeiro' => true])
 
     {{-- 🔴 A folha de proveniência vem junto, e sem teto: uma ficha que lista bens sem dizer que
          consulta os trouxe, quando e a que custo é o mesmo despejo de painel que o mercado faz. --}}

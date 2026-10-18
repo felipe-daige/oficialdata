@@ -117,6 +117,26 @@ it('monta semáforo amarelo com os gatilhos certos', function () {
         ->and($dados['leitura']['origem'])->toBe('regra');
 });
 
+it('destaca dívida ativa com valor e inscrição antes dos indicadores sem inferir parcelamento', function () {
+    $pedido = relMontarPedido();
+    $dados = app(MontarRelatorio::class)->dados($pedido);
+    $dados['dividas'][] = [
+        'chave' => 'cadin_nacional', 'rotulo' => 'CADIN Nacional', 'uf' => null, 'grupo' => 'divida',
+        'situacao' => 'positiva', 'status_texto' => 'Positiva', 'comprovante' => false,
+        'bloco' => ['valor_total' => 'R$ 6.011,53', 'mensagem' => 'Uma inscrição encontrada.',
+            'origem_base' => 'Base agregada privada; não é certidão.',
+            'por_origem' => ['sida' => ['rotulo' => 'União', 'valor' => 'R$ 6.011,53']],
+            'registros' => [['inscricao' => '1322400449884', 'situacao' => 'Em cobrança', 'valor' => 'R$ 6.011,53', 'data_informacao' => '26/08/2024']]],
+    ];
+    $dados['semaforo']['gatilhos'][] = ['chave' => 'cadin_nacional', 'cor' => 'amarelo', 'texto' => 'Dívida ativa: CADIN Nacional'];
+    $html = view('reports.relatorio.essencial', $dados)->render();
+    $abertura = substr($html, strpos($html, '<body>'), strpos($html, '<table class="indicadores-editoriais') - strpos($html, '<body>'));
+
+    expect($abertura)->toContain('Consta inscrição em dívida ativa', 'R$ 6.011,53', '1322400449884', 'Em cobrança', 'Base agregada privada')
+        ->and(substr_count($html, 'Inscrição: 1322400449884'))->toBe(2)
+        ->and($html)->not->toContain('pode estar parcelada');
+});
+
 it('declara o teto de páginas e mostra no máximo 30 processos', function () {
     $dados = app(MontarRelatorio::class)->dados(relMontarPedido());
     $proc = $dados['processos'][0];
@@ -162,26 +182,27 @@ it('gera o PDF, grava em Meus Arquivos e fecha o pedido', function () {
         ->and($pedido->hash_doc)->not->toBeEmpty();
 });
 
-it('o PDF é um parecer: capa com QR de conferência e seções numeradas', function () {
+it('o PDF abre com resultado e mantém QR de conferência e seções numeradas', function () {
     $dados = app(MontarRelatorio::class)->dados(relMontarPedido());
     $html = view('reports.relatorio.essencial', $dados)->render();
     $url = preg_replace('#^https?://#', '', \App\Support\Documento\Conferencia::url('rel', $dados['hash']));
 
-    expect($html)->toContain('RELATÓRIO DE DILIGÊNCIA · PESSOA JURÍDICA')
-        ->and(substr_count($html, $url))->toBe(2) // capa e fecho
+    expect($dados['comCapa'])->toBeFalse();
+    expect($html)->toContain('RELATÓRIO ESSENCIAL · PESSOA JURÍDICA')
+        ->and(substr_count($html, $url))->toBe(2) // link e texto do fecho
         ->and($html)->toContain('>01<')->toContain('>07<')->toContain('>08<')->not->toContain('>09<') // PJ: sem base privada; 08 = anexos
         ->and($html)->toContain('Anexos · documentos oficiais')
-        ->and($html)->toContain('Metodologia e limites')
+        ->and($html)->toContain('Cobertura da consulta')->not->toContain('Metodologia e limites')
         // A lista de gatilhos aparecia duas vezes na página 1 do layout antigo.
         ->and($html)->not->toContain('Acenderam a cor');
 });
 
-it('nome longo desce de corpo na capa', function () {
+it('nome longo permanece completo na abertura', function () {
     $pedido = relMontarPedido();
     $pedido->update(['dados_identificacao' => ['nome' => str_repeat('COMERCIO E REPRESENTACOES ', 3).'LTDA'] + (array) $pedido->dados_identificacao]);
     $html = view('reports.relatorio.essencial', app(MontarRelatorio::class)->dados($pedido->fresh()))->render();
 
-    expect($html)->toContain('font-size: 19pt; line-height: 1.04');
+    expect($html)->toContain(str_repeat('COMERCIO E REPRESENTACOES ', 3).'LTDA');
 });
 
 it('segue a regra global de marca d\'água pelo dono do pedido, não pela sessão', function () {

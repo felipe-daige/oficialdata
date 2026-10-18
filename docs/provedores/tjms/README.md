@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-14
 owner: OficialData
 tags: [judicial, tribunal, tjms]
 ---
@@ -38,7 +38,7 @@ preparação; sem CPF autorizado e seus dados completos não houve emissão real
 
 As fontes cível/criminal passam a integrar a configuração do relatório, filtradas pelo catálogo
 operacional. Isso não libera CPF antecipadamente. O relatório coleta os dados complementares exigidos pelos modelos disponíveis e os valida antes
-da cobrança. Emissão assíncrona não garante documento no PDF consolidado em minutos. Certidão SAJ não cobre eproc: continua necessário documento complementar
+da cobrança. O relatório permanece processando durante a emissão assíncrona; o PDF consolidado aguarda a entrega ou falha terminal, sem garantir prazo em minutos. Certidão SAJ não cobre eproc: continua necessário documento complementar
 próprio. [Registro da preparação](smokes.md#2026-10-11--preparacao-pf-sem-emissao).
 
 ## Contrato de entrada e entrega nos relatórios — 12/10/2026
@@ -86,6 +86,8 @@ e executar regressões; gates permanecem fechados. Provas e custos no ledger.
 - [ ] Registrar lacunas e próximo passo; não chamar inventário documental de cobertura integral.
 
 ## Log
+
+- 2026-10-12 — Certidões eproc: login gov.br do portal TJMS falha na origem (`/login` → "Erro na autenticação", sem redirect ao gov.br), em HTTP e no Chrome confiável. Fonte bloqueada até a origem autenticar.
 
 - 2026-10-12 — Homologação PF real: modelos 91/92 emitidos e baixados (pedidos 89/90), custo total informado R$0,02. Criminal exclui SEEU; catálogo e padrão de natureza ainda precisam incorporar essa evidência antes da liberação.
 
@@ -137,3 +139,27 @@ falha preexistente de contrato `http/status` e não valida o código novo. Não 
 Falta login humano gov.br prata/ouro no portal TJMS, inspeção do formulário autenticado (modelos,
 graus, campos e retorno), fonte específica sem fallback, protocolo autorizado e PDF real por modelo,
 registro/catalogação e integração nos relatórios, testes e liberação somente após provas.
+
+**Bloqueio na origem — medido em 12/10/2026, ~22:50 SP (GET, R$ 0, nenhum ato).** O login gov.br
+do portal TJMS não inicia. O botão "Entrar com gov.br" aponta para `/login`, e `/login` devolve `200`
+com a própria landing e `alert-danger` "Erro na autenticação. Por favor, tente novamente." — sem
+302 para `sso.acesso.gov.br` nem para `sso.tjms.jus.br` (Keycloak do TJMS, que existe). Reproduzido
+por HTTP cru (sessão nova, com e sem visita prévia a `/`) e no Chrome confiável do login humano
+(`rpa-1`, rótulo `tjsp-eproc-processos`), clicando o botão. No mesmo minuto o TJSP seguia
+redirecionando (`/identificarSolicitante` → `sso.acesso.gov.br/authorize`). A rota
+`/identificarSolicitante` medida em 22/09 hoje é `404`; `/loginLegado` é CPF+senha (usuário
+interno), fora do caminho do cidadão. Encadeamento SSO não ajuda: a falha é anterior ao gov.br.
+Próximo passo: repetir em horário de expediente; persistindo, é defeito do TJMS (canal de suporte).
+Sem formulário autenticado não se escreve a fonte — os campos do TJSP custaram seis envios reais.
+
+**Reconferido em 13/10/2026, 00:06 e 11:05 SP (expediente; GET, R$ 0).** Mesmo resultado em HTTP
+com cookie e no Chrome confiável; saída ISP (IPRoyal) não alcança o host (`CONNECT` 502), mas o
+dono confirmou no próprio navegador (fora do datacenter) que o portal está em manutenção — defeito
+da origem, não do nosso egresso. Achados novos: a página oficial de certidões do TJMS (`www5.tjms.jus.br/servicos/certidoes/`)
+lista só o e-SAJ (`sco`/`scosg`) e não aponta `certidoes.tjms.jus.br` — portal possivelmente ainda
+não aberto ao público (expansão do eproc cível começa em 13/10). O PDF SAJ 664114 diz que processos
+eproc "deverão ser objeto de certidão complementar própria", sem indicar onde. O Keycloak
+`sso.tjms.jus.br` tem realms `master` e `eproc`; nenhum `client_id` de certidões encontrado no
+`eproc` (nomes testados devolvem "Cliente não encontrado").
+
+- 2026-10-14 — Consumo nos relatórios espera emissão/arquivamento do pedido, mesmo com lote concluído; regra compartilhada, sem mudança no contrato/gates do tribunal. Validação local, sem emissão, registrada no ledger.

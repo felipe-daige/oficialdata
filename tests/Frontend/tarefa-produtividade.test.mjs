@@ -10,7 +10,7 @@ const fixtures = JSON.parse(execFileSync('docker', ['exec', '-i', 'oficialdata-a
 const publicRoot = new URL('../../public/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('build/manifest.json', publicRoot)));
 const css = manifest['resources/css/app.css'].file;
-const evidence = '/var/www/html/assets-privados/tarefas-produtividade-20261009';
+const evidence = '/var/www/html/storage/app/evidencias-frontend/tarefas-produtividade-20261009';
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 try {

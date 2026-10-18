@@ -6,6 +6,18 @@
     // Só memória da aba, isolada por ator e conversa; nunca localStorage ou servidor.
     const rascunhos = new Map();
     let versaoConversa = 0;
+    let observadorTexto = null;
+    function ajustarAlturaMensagem() {
+        const texto = $('wa-texto');
+        if (!texto || !texto.getClientRects().length) return;
+        const limite = Math.max(96, Math.min(260, (window.visualViewport?.height || window.innerHeight) * 0.3));
+        const estilo = getComputedStyle(texto);
+        const bordas = parseFloat(estilo.borderTopWidth) + parseFloat(estilo.borderBottomWidth);
+        texto.style.height = '0px';
+        const altura = Math.max(64, texto.scrollHeight + bordas);
+        texto.style.height = Math.min(altura, limite) + 'px';
+        texto.style.overflowY = altura > limite ? 'auto' : 'hidden';
+    }
     function chaveRascunho(id = state.conversaAtual) {
         return String(root?.dataset.atorId || '') + ':' + String(id || '');
     }
@@ -16,6 +28,7 @@
     function restaurarRascunho() {
         const texto = $('wa-texto'), salvo = rascunhos.get(chaveRascunho());
         if (texto) texto.value = salvo && Date.now() - salvo.em < 30 * 60 * 1000 ? salvo.texto : '';
+        ajustarAlturaMensagem();
     }
     let state = {
         filtro: 'todas',
@@ -798,6 +811,7 @@
                 if (String(state.conversaAtual) !== String(conversaEnvio)) return;
                 const campo = $('wa-texto');
                 if (campo?.value === texto) campo.value = '';
+                ajustarAlturaMensagem();
                 const container = $('wa-mensagens');
                 if (container && data.mensagem) {
                     container.appendChild(renderBolha(data.mensagem));
@@ -852,6 +866,7 @@
             const texto = $('wa-texto');
             if (item && texto) {
                 texto.value = texto.value ? texto.value + '\n' + item.corpo : item.corpo;
+                ajustarAlturaMensagem();
                 texto.focus();
             }
             select.value = '';
@@ -972,6 +987,24 @@
             form.addEventListener('submit', onFormSubmit);
         }
 
+        const textoMensagem = $('wa-texto');
+        observadorTexto?.disconnect();
+        if (textoMensagem) {
+            textoMensagem.removeEventListener('input', ajustarAlturaMensagem);
+            textoMensagem.addEventListener('input', ajustarAlturaMensagem);
+            let larguraAnterior = 0;
+            observadorTexto = new ResizeObserver(([entrada]) => {
+                if (entrada.contentRect.width === larguraAnterior) return;
+                larguraAnterior = entrada.contentRect.width;
+                ajustarAlturaMensagem();
+            });
+            observadorTexto.observe(textoMensagem);
+        }
+        window.removeEventListener('resize', ajustarAlturaMensagem);
+        window.addEventListener('resize', ajustarAlturaMensagem);
+        window.visualViewport?.removeEventListener('resize', ajustarAlturaMensagem);
+        window.visualViewport?.addEventListener('resize', ajustarAlturaMensagem);
+
         // Play de áudio é delegado no container: as bolhas são recriadas a cada troca de conversa
         // e a cada evento do SSE, então listener por botão vazaria.
         const mensagens = $('wa-mensagens');
@@ -1061,6 +1094,10 @@
 
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.whatsappInbox = function () {
+            observadorTexto?.disconnect();
+            textoMensagem?.removeEventListener('input', ajustarAlturaMensagem);
+            window.removeEventListener('resize', ajustarAlturaMensagem);
+            window.visualViewport?.removeEventListener('resize', ajustarAlturaMensagem);
             guardarRascunho();
             versaoConversa++;
             fecharSse();

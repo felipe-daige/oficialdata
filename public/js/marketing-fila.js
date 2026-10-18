@@ -107,9 +107,7 @@ function initMarketingFila() {
                     a.removeAttribute('aria-current');
                     a.classList.remove('bg-gray-50');
                 });
-                link.style.boxShadow = 'inset 3px 0 0 #0b1f3a';
                 link.setAttribute('aria-current', 'true');
-                link.classList.add('bg-gray-50');
 
                 if (historico) window.history.pushState({ mktPainel: 'painel' }, '', link.href);
                 // No mobile a ficha toma a tela: o painel nascia mais de uma tela abaixo da fila.
@@ -176,6 +174,15 @@ function initMarketingFila() {
 
         if (conta) conta.textContent = String(selecionados.size);
         if (barra) barra.classList.toggle('hidden', selecionados.size === 0);
+
+        // 🔴 Quantos, por extenso no botão: "Enviar boas-vindas" sozinho era também o rótulo do
+        // envio da ficha (uma pessoa só) e foi clicado no lugar deste em 2026-10-13.
+        const rotulo = fila.querySelector('[data-mkt-disparo-rotulo]');
+        if (rotulo) {
+            rotulo.textContent = selecionados.size === 1
+                ? 'Enviar boas-vindas para 1 pessoa'
+                : 'Enviar boas-vindas para as ' + selecionados.size + ' pessoas';
+        }
     }
 
     function onSelecaoClick(event) {
@@ -229,6 +236,7 @@ function initMarketingFila() {
         if (selecionados.size === 0) return;
 
         erroDisparo('');
+        $id('mkt-disparo-confirmar').disabled = true;
         $id('mkt-disparo-resumo').textContent = 'Calculando…';
         $id('mkt-disparo-enviaveis').innerHTML = '';
         $id('mkt-disparo-pulados-bloco').classList.add('hidden');
@@ -361,17 +369,17 @@ function initMarketingFila() {
                 aviso.textContent = dados.ja_existia
                     ? 'Esta pessoa já tinha sido abordada — nada foi reenviado.'
                     : 'Enviado. Já registrei o contato.';
-                aviso.style.color = '#15803d';
+                aviso.style.color = 'var(--mkt-success, #15803d)';
                 aviso.classList.remove('hidden');
                 botao.textContent = 'Enviado';
                 avancarParaProximo(bloco.dataset.lead);
             })
             .catch((erro) => {
                 aviso.textContent = erro && erro.message ? erro.message : 'Não consegui enviar.';
-                aviso.style.color = '#b91c1c';
+                aviso.style.color = 'var(--mkt-error, #b91c1c)';
                 aviso.classList.remove('hidden');
                 botao.disabled = false;
-                botao.textContent = 'Enviar boas-vindas';
+                botao.textContent = botao.dataset.rotulo || 'Enviar só para esta pessoa';
             });
     }
 

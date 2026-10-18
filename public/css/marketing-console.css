@@ -1,36 +1,95 @@
 /* Relacionamento: fila e ficha compartilham os tokens dos dois temas. */
-#mkt-page{color:var(--ui-text);font-size:16px;line-height:1.5}
+#mkt-page{--mkt-success:#166534;--mkt-error:#b91c1c;--mkt-return:#6d28d9;--mkt-result-pendente:#92400e;--mkt-result-respondeu:#1d4ed8;--mkt-result-sem_resposta:var(--ui-text-soft);--mkt-result-agendado:#6d28d9;--mkt-result-convertido:#166534;--mkt-result-descartado:#b91c1c;color:var(--ui-text);font-size:16px;line-height:1.5}
+html[data-theme=dark] #mkt-page{--mkt-success:#86efac;--mkt-error:#fca5a5;--mkt-return:#c4b5fd;--mkt-result-pendente:#fcd34d;--mkt-result-respondeu:#93c5fd;--mkt-result-agendado:#c4b5fd;--mkt-result-convertido:#86efac;--mkt-result-descartado:#fca5a5}
 #mkt-page .mkt-heading{align-items:center;flex-wrap:wrap;margin-bottom:10px}
 #mkt-page .mkt-eyebrow{color:var(--ui-text-soft);font-size:14px;font-weight:600;margin-bottom:2px}
 #mkt-page h1{font-size:28px;letter-spacing:-.025em}
 #mkt-page .mkt-heading>a{min-height:44px;display:inline-flex;align-items:center;background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border-strong)}
+#mkt-page nav[aria-label="Seções do marketing"] a{display:inline-flex;align-items:center;min-height:44px}
 #mkt-page .mkt-priorities>div{gap:12px;margin:20px 0 24px}
-#mkt-page .mkt-priorities a{display:flex;flex-direction:column-reverse;align-items:start;gap:3px;border-radius:10px;padding:16px 20px;border-color:var(--ui-border);background:var(--ui-surface);min-height:100px}
+#mkt-page .mkt-priorities a{position:relative;display:flex;flex-direction:column-reverse;align-items:start;justify-content:center;gap:4px;border-radius:14px;padding:20px 72px 20px 22px;border-color:var(--ui-border);background:var(--ui-surface);min-height:112px;box-shadow:0 2px 5px #00000003;transition:border-color .15s,background .15s}
 #mkt-page .mkt-priorities a:hover{border-color:var(--ui-action);background:var(--ui-surface-muted)}
 #mkt-page .mkt-priorities a[aria-current]{border-color:var(--ui-action);box-shadow:inset 0 0 0 1px var(--ui-action)}
 #mkt-page .mkt-priorities a p:last-child{font-size:28px;color:var(--ui-text)!important;line-height:1.2}
-#mkt-page .mkt-priorities a p:first-child{font-size:14px;color:var(--ui-text-soft)}
-#mkt-page #mkt-fila{border-radius:10px;border-color:var(--ui-border);background:var(--ui-surface)}
+#mkt-page .mkt-priorities a p{margin:0}
+#mkt-page .mkt-priorities a p.text-sm{font-size:14px;color:var(--ui-text-soft)}
+#mkt-page .mkt-priority-icon{position:absolute;right:20px;top:24px;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;color:var(--ui-action);background:var(--ui-tint-action-bg)}
+#mkt-page .mkt-priority-icon svg{width:23px;height:23px}
+#mkt-page #mkt-fila{display:flex;flex-direction:column;border-radius:14px;border-color:var(--ui-border);background:var(--ui-surface);overflow:hidden}
+@media(max-width:1023px){#mkt-page #mkt-fila.max-lg\:hidden{display:none}}
+#mkt-page .mkt-queue-tools{padding:20px;flex-shrink:0}
+#mkt-page .mkt-queue-tools>form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#mkt-page .mkt-queue-tools>form>*{margin-top:0!important;grid-column:1/-1;min-width:0}
+#mkt-page .mkt-queue-tools>form>details:not([open]){grid-column:1}
+#mkt-page .mkt-queue-tools>form>details:not([open])+div{grid-column:2}
+#mkt-page .mkt-queue-tools>form>details:not([open])+div>a{padding:8px;font-size:14px}
+#mkt-page .mkt-queue-heading h2{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px}
+#mkt-page .mkt-count{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:3px 9px;border-radius:8px;background:var(--ui-tint-action-bg);color:var(--ui-action);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 #mkt-page .mkt-queue-heading h2{margin-bottom:3px}
 #mkt-page .mkt-queue-heading p{font-size:14px;color:var(--ui-text-soft);margin-bottom:16px}
-#mkt-page :is(input:not([type=checkbox]),select,textarea){font-size:16px;min-height:44px;background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border-strong);border-radius:6px}
+#mkt-page :is(input:not([type=checkbox]),select,textarea){font-size:16px;min-height:46px;background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border-strong);border-radius:8px}
+#mkt-page .mkt-field-label{display:block;font-size:14px;font-weight:500;margin-bottom:6px;color:var(--ui-text-soft)}
+#mkt-page .mkt-search-field{position:relative}
+#mkt-page .mkt-search-field svg{position:absolute;left:13px;top:14px;width:19px;height:19px;color:var(--ui-text-soft);pointer-events:none}
+#mkt-page .mkt-search-field input{padding-left:40px}
+#mkt-page :is(input,textarea)::placeholder{color:var(--ui-text-soft);opacity:1}
+#mkt-page .mkt-selection-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:14px;color:var(--ui-text-soft)}
+#mkt-page .mkt-selection-tools button{margin-top:0;color:var(--ui-action);text-align:right;line-height:1.35}
+#mkt-page .mkt-queue-tools button[type=submit]{background:var(--ui-action-solido,#1e4679)!important;color:#fff;border-radius:8px}
+#mkt-page .mkt-queue-tools form a{color:var(--ui-text-soft)!important;background:var(--ui-surface)!important}
+#mkt-page .mkt-queue-list{min-height:150px;padding:10px;flex-shrink:0}
+#mkt-page .mkt-queue-pagination{padding:14px 16px;border-top:1px solid var(--ui-border);background:var(--ui-surface-muted);flex-shrink:0}
+#mkt-page .mkt-queue-pagination a,#mkt-page .mkt-queue-pagination span{font-size:14px}
+#mkt-page .mkt-queue-pagination :is(a,span){min-height:44px;align-items:center}
+#mkt-page .mkt-queue-pagination nav{gap:8px}
 #mkt-page :is(button,summary){min-height:44px}
 #mkt-page summary{display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer}
 #mkt-page summary::before{content:'›';font-size:20px;color:var(--ui-text-soft);transition:transform .15s}
 #mkt-page details[open]>summary::before{transform:rotate(90deg)}
-#mkt-page .mkt-lead-row{position:relative;border-color:var(--ui-border)}
-#mkt-page .mkt-lead-row:has([aria-current=true]){background:var(--ui-tint-action-bg)}
-#mkt-page .mkt-lead-row>a{padding-top:16px;padding-bottom:16px}
-#mkt-page .mkt-lead-row>label{display:flex;align-items:start;justify-content:center;width:44px;min-height:56px;padding:20px 0 0 10px}
+#mkt-page .mkt-lead-row{position:relative;border:1px solid transparent;border-radius:12px;margin-bottom:8px;transition:background .15s,border-color .15s;overflow:hidden}
+#mkt-page .mkt-lead-row:last-child{margin-bottom:0}
+#mkt-page .mkt-lead-row:hover{background:var(--ui-surface-muted)}
+#mkt-page .mkt-lead-row:has([aria-current=true]){background:var(--ui-surface-muted);border-color:var(--ui-border-strong)}
+#mkt-page .mkt-lead-row>a{padding:16px 14px 16px 0;background:transparent;outline-offset:-3px}
+#mkt-page .mkt-lead-row>label{display:flex;align-items:start;justify-content:center;width:44px;min-height:56px;padding:25px 0 0}
 #mkt-page .mkt-lead-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--ui-action)}
-#mkt-page .mkt-result{font-weight:600;color:var(--ui-text)}
-#mkt-page .mkt-company{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px}
+#mkt-page .mkt-lead-identity{display:flex;align-items:center;gap:10px}
+#mkt-page .mkt-avatar{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:36px;height:36px;border:1px solid var(--ui-border);border-radius:11px;background:var(--ui-surface-muted);color:var(--ui-text-soft);font-size:14px;font-weight:600}
+#mkt-page .mkt-lead-row:has([aria-current=true]) .mkt-avatar{background:var(--ui-surface);color:var(--ui-text);border-color:var(--ui-border-strong)}
+#mkt-page .mkt-lead-name{overflow-wrap:anywhere;line-height:1.4;flex:1;min-width:0}
+#mkt-page .mkt-lead-arrow{width:16px;height:16px;flex-shrink:0;color:var(--ui-text-soft);opacity:0}
+#mkt-page .mkt-lead-row:is(:hover,:focus-within,:has([aria-current=true])) .mkt-lead-arrow{opacity:1}
+#mkt-page .mkt-lead-meta{margin-top:9px;gap:5px 10px}
+#mkt-page .mkt-result{color:var(--ui-text);font-weight:500;font-size:14px}
+#mkt-page .mkt-result::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ui-text-soft);margin-right:7px;vertical-align:2px}
+#mkt-page .mkt-persona{overflow-wrap:anywhere}
+#mkt-page .mkt-company{white-space:normal;overflow-wrap:anywhere;line-height:1.5;margin-top:5px;color:var(--ui-text-soft)}
+#mkt-page .mkt-created{font-size:14px;color:var(--ui-text-soft);margin-top:7px}
 #mkt-page .mkt-return{color:var(--ui-text);font-weight:600;margin-top:6px}
 #mkt-page .mkt-panel-label{font-size:14px;font-weight:600;color:var(--ui-text-soft);margin-bottom:10px}
-#mkt-page #mkt-painel>div{border-color:var(--ui-border);border-radius:10px;background:var(--ui-surface)}
+#mkt-page #mkt-painel>div{border-color:var(--ui-border);border-radius:14px;background:var(--ui-surface)}
+#mkt-page .mkt-contact-header{background:var(--ui-surface-muted);padding:24px}
+#mkt-page .mkt-contact-identity{display:flex;align-items:center;gap:14px;flex:1 1 260px}
+#mkt-page .mkt-contact-avatar{width:52px;height:52px;border-radius:16px;background:var(--ui-surface);font-size:18px;color:var(--ui-action)}
+#mkt-page .mkt-contact-status{border-radius:7px;padding:5px 10px;white-space:normal;max-width:100%}
+#mkt-page .mkt-contact-facts{gap:8px 12px;margin-top:18px}
+#mkt-page .mkt-contact-facts>span{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+#mkt-page .mkt-contact-facts>span.text-white{white-space:normal;border-radius:6px}
+#mkt-page .mkt-contact-actions{padding:24px}
+#mkt-page .mkt-message-help{font-size:14px;color:var(--ui-text-soft);margin:-2px 0 12px}
+#mkt-page textarea{line-height:1.65;padding:12px 14px;resize:vertical}
+#mkt-page .mkt-contact-card>details{padding:16px 24px}
+#mkt-page .mkt-contact-card>details>summary{border-radius:6px;transition:color .15s;line-height:1.45}
+#mkt-page .mkt-contact-card>details>summary:hover{color:var(--ui-action)}
+#mkt-page .mkt-contact-card>details[open]{background:var(--ui-surface-muted)}
+#mkt-page .mkt-contact-card .admin-action{border-radius:8px;min-height:46px;line-height:1.5;text-align:center}
+#mkt-page [data-mkt-envio-aviso]{padding:10px 0}
+#mkt-page #mkt-disparo-erro{color:var(--mkt-error)!important}
+#mkt-page [data-mkt-disparo-barra]{flex-shrink:0;background:var(--ui-tint-action-bg);border-color:var(--ui-border);padding:14px 20px}
 #mkt-page #mkt-painel h2{font-size:22px;line-height:1.35;margin-bottom:6px;overflow-wrap:anywhere}
 #mkt-page #mkt-painel :is(.border-b,.border){border-color:var(--ui-border)}
 #mkt-page #mkt-painel[aria-busy=true]{opacity:.6;pointer-events:none}
-#mkt-page .mkt-lead-row [aria-current=true]{box-shadow:inset 3px 0 0 var(--ui-action)!important}
-@media(min-width:1024px){#mkt-page #mkt-fila{width:360px;max-height:calc(100dvh - 110px);position:sticky;top:86px}#mkt-page #mkt-split{gap:24px}#mkt-page #mkt-painel{max-width:960px}}
-@media(max-width:639px){#mkt-page h1{font-size:24px}#mkt-page .mkt-priorities>div{grid-template-columns:1fr;gap:8px;margin:16px 0}#mkt-page .mkt-priorities a{flex-direction:row;align-items:center;justify-content:space-between;min-height:64px;padding:12px 16px}#mkt-page .mkt-priorities a p:last-child{font-size:24px;margin:0}#mkt-page #mkt-painel h2{font-size:20px}#mkt-page #mkt-painel .p-5{padding:16px}}
+@media(min-width:1024px){#mkt-page #mkt-fila{display:flex;width:380px}#mkt-page #mkt-split{gap:24px}#mkt-page #mkt-painel{max-width:960px}}
+@media(min-width:1440px){#mkt-page #mkt-fila{width:410px}}
+@media(max-width:639px){#mkt-page h1{font-size:24px}#mkt-page .mkt-priorities>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}#mkt-page .mkt-priorities a{justify-content:flex-end;min-height:112px;padding:14px 10px;gap:8px;border-radius:10px}#mkt-page .mkt-priority-icon{display:none}#mkt-page .mkt-priorities a p:last-child{font-size:24px;margin:0}#mkt-page .mkt-priorities a p.text-sm{line-height:1.45}#mkt-page #mkt-painel h2{font-size:20px}#mkt-page #mkt-painel .p-5{padding:16px}#mkt-page .mkt-queue-tools{padding:16px}#mkt-page .mkt-contact-identity{gap:10px}#mkt-page .mkt-contact-avatar{width:40px;height:40px;border-radius:12px;font-size:16px}#mkt-page .mkt-contact-card>details{padding:14px 16px}}
+@media(prefers-reduced-motion:reduce){#mkt-page *,#mkt-page *::before{transition:none!important}}

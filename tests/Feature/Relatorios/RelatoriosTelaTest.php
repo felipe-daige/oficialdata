@@ -151,6 +151,53 @@ it('download é da conta: outra conta recebe 404', function () {
     $this->actingAs($dono)->get("/app/relatorios/{$pedido->id}/baixar")->assertOk();
 });
 
+it('pré-visualiza o PDF arquivado da conta sem alterar o download ou cobrar novamente', function () {
+    Storage::fake('local');
+    $user = relTelaUser(true);
+    $path = "arquivos/{$user->id}/r.pdf";
+    $pdf = '%PDF-1.4 teste';
+    Storage::disk('local')->put($path, $pdf);
+    $pedido = RelatorioPedido::create([
+        'user_id' => $user->id, 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'ufs' => ['SP'],
+        'finalidade' => 'Análise de risco.', 'status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => $path,
+    ]);
+
+    $this->actingAs($user)->getJson("/app/relatorios/{$pedido->id}")
+        ->assertOk()->assertJsonPath('pedido.preview_url', route('app.relatorios.visualizar', ['id' => $pedido->id]));
+    $preview = $this->get("/app/relatorios/{$pedido->id}/visualizar")
+        ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($preview->headers->get('Content-Disposition'))->toStartWith('inline;');
+    expect($preview->streamedContent())->toBe($pdf);
+    $download = $this->get("/app/relatorios/{$pedido->id}/baixar")->assertOk();
+    expect($download->headers->get('Content-Disposition'))->toStartWith('attachment;');
+    expect(round(app(SaldoService::class)->getBalance($user->fresh()), 2))->toBe(100.0);
+
+    $this->actingAs(relTelaUser(true))->get("/app/relatorios/{$pedido->id}/visualizar")->assertNotFound();
+});
+
+it('pré-visualização respeita o gate e recusa PDFs pendentes ou excluídos', function () {
+    Storage::fake('local');
+    $user = relTelaUser(false);
+    $path = "arquivos/{$user->id}/r.pdf";
+    Storage::disk('local')->put($path, '%PDF-1.4 teste');
+    $pedido = RelatorioPedido::create([
+        'user_id' => $user->id, 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'ufs' => ['SP'],
+        'finalidade' => 'Análise de risco.', 'status' => RelatorioPedido::STATUS_PRONTO, 'arquivo_path' => $path,
+    ]);
+    $this->actingAs($user)->get("/app/relatorios/{$pedido->id}/visualizar")->assertForbidden();
+
+    config(['relatorios.liberado_para' => 'todos']);
+    $pedido->update(['status' => RelatorioPedido::STATUS_PROCESSANDO]);
+    $this->get("/app/relatorios/{$pedido->id}/visualizar")->assertNotFound();
+    $this->getJson("/app/relatorios/{$pedido->id}")->assertOk()->assertJsonPath('pedido.preview_url', null);
+
+    $pedido->update(['status' => RelatorioPedido::STATUS_PRONTO]);
+    Storage::disk('local')->delete($path);
+    $this->get("/app/relatorios/{$pedido->id}/visualizar")->assertNotFound();
+    $pedido->update(['arquivo_path' => null]);
+    $this->getJson("/app/relatorios/{$pedido->id}")->assertOk()->assertJsonPath('pedido.preview_url', null);
+});
+
 it('relatórios encontram nomes sem acento e documentos parciais apenas no acervo da conta', function () {
     $user = relTelaUser(true);
     $outro = relTelaUser(true);
@@ -429,4 +476,17 @@ it('trilha que quebra não derruba o acompanhamento: o pedido volta sem ela', fu
         ->assertJsonPath('pedido.id', $pedido->id)
         ->assertJsonMissingPath('pedido.trilha');
     $this->get("/app/relatorios?pedido={$pedido->id}")->assertOk();
+});
+
+it('cliente vê os cinco produtos selecionáveis quando os gates comerciais estão abertos', function () {
+    foreach (['liberado_para', 'completo.liberado_para', 'bens.liberado_para', 'inquilino.liberado_para', 'imovel.liberado_para'] as $chave) {
+        config()->set('relatorios.'.$chave, 'todos');
+    }
+    $this->actingAs(relTelaUser(false))->get('/app/relatorios')->assertOk()
+        ->assertSee('id="rel-form"', false)
+        ->assertSee('Escolher Essencial')->assertSee('Escolher Completo')
+        ->assertSee('Escolher Busca de bens')->assertSee('Escolher Inquilino')
+        ->assertDontSee('>Em breve</span>', false);
+    expect(App\Services\Relatorios\PedidoRelatorioImovel::liberadoPara(auth()->user()))->toBeTrue();
+    expect(App\Services\Relatorios\RelatorioPedidoService::bensLiberado(null))->toBeFalse();
 });

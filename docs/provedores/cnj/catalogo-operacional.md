@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, catalogo, cnj]
 ---
@@ -28,6 +28,16 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 - [Catálogo comercial](../../../app/Services/Advocacia/CatalogoFontesAvulsas.php): seleção/preço/acordo; não copiar valores para outra autoridade.
 - [Contrato comercial das fontes](../../plataforma/rpa/contrato-fonte-comercial.md): disponibilidade, autenticação, custo, duração e falhas.
 - [InfoSimples — contrato](../infosimples/README.md) e [ledger](../infosimples/smokes.md): conferir slug, parâmetros e provas; não gastar para descobrir contrato.
+
+## Investigação SEEU — 13/10/2026
+
+Consulta pública oficial com controles GO positivos; fonte comercial mantém provider/gates existentes, sem caminho novo registrado. [Contrato](README.md#consulta-publica-seeu--13102026) · [Smoke](smokes.md#2026-10-13--seeu-publico-com-controles-go). Formulário acessível não prova saúde, venda, acesso a atos ou certidão.
+
+
+## Caminho público por CNJ — 14/10/2026
+
+`cnj_seeu_processos`: default `infosimples` por CPF/CNPJ; seleção opcional `CONSULTAS_CNJ_SEEU_PROVIDER=seeu_publico` executa somente CNJ com ficha/atos na mesma sessão. Exige `SEEU_PUBLICO_HABILITADO` e as liberações pública/sensível anteriores. Conector real medido, sem nova chave/card, cobertura geral TJGO ou PDPJ autenticado. [Contrato](README.md#seeu-público-próprio-por-cnj--14102026) · [Provas](smokes.md#2026-10-14--seeu-público-ficha-ajax-e-acervo-reais).
+
 
 ## PDPJ autenticado — 15/10/2026
 

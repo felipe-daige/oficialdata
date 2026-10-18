@@ -32,6 +32,11 @@ class WebhookApiService
 {
     public function __construct(private readonly CatalogoApisProprias $catalogo) {}
 
+    public static function ativo(): bool
+    {
+        return (bool) config('api.webhook.ativo', false) && ! app()->runningUnitTests();
+    }
+
     /** Segredo novo do HMAC. Não é senha de ninguém: é com o que NÓS assinamos o que enviamos. */
     public static function gerarSegredo(): string
     {
@@ -74,6 +79,10 @@ class WebhookApiService
      */
     public function notificarConclusao(?ConsultaLote $lote): void
     {
+        if (! self::ativo()) {
+            return;
+        }
+
         try {
             // Nullable porque quem chama costuma vir de um `find()` — e um lote que sumiu entre o
             // fechamento e esta linha é caso de log, nunca de exceção sobre dinheiro já commitado.

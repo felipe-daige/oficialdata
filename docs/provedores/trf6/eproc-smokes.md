@@ -58,3 +58,10 @@ Nenhuma chamada InfoSimples, nenhuma busca por OAB. Chrome `tjsp-eproc-processos
 ### Conferência posterior de workers (2026-10-06)
 
 Ao integrar o TJTO, nova regressão conjunta passou (65 testes/291 asserções; reforço TJTO 9 testes/30 asserções) e os três workers foram renovados novamente: `1023185/1023141/1023048`. TRF6 2º segue com gate ligado e transporte independente; nenhum restart do rpa-1/Chrome compartilhado.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/eproc-expansao-20261005` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261005`.

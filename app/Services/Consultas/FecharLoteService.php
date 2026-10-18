@@ -122,6 +122,9 @@ class FecharLoteService
             ], true);
 
             $lote->status = ConsultaLote::STATUS_CONCLUIDO;
+            if (isset($lote->resultado_resumo['cnd_multiuf'])) {
+                $resumo['cnd_multiuf'] = $lote->resultado_resumo['cnd_multiuf'];
+            }
             if ($lote->resultado_resumo['telefone_direto'] ?? false) {
                 $resumo['telefone_direto'] = true;
             }

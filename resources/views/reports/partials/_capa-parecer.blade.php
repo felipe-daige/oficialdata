@@ -36,18 +36,18 @@
 .cp-marca { position: absolute; top: 20mm; left: 20mm; color: #ffffff; font-family: 'InterXB', sans-serif; font-size: 14pt; }
 .cp-marca img { width: 8mm; height: 8mm; vertical-align: -2mm; margin-right: 2.5mm; }
 .cp-tit { position: absolute; top: 66mm; left: 20mm; width: 108mm; color: #ffffff; }
-.cp-eyebrow { font-family: 'InterSemi', sans-serif; font-size: 8pt; letter-spacing: 1.6pt; color: {{ \App\Support\Reports\ParecerPdf::AMBAR }}; }
+.cp-eyebrow { font-family: 'InterSemi', sans-serif; font-size:9pt; letter-spacing: 1.6pt; color: {{ \App\Support\Reports\ParecerPdf::AMBAR }}; }
 .cp-nome { font-family: 'InterXB', sans-serif; font-size: {{ $corpoNome }}pt; line-height: 1.04; letter-spacing: -0.6pt; margin-top: 4mm; }
 .cp-doc { font-family: 'DejaVu Sans Mono', monospace; font-size: 11pt; color: #c9d6e6; margin-top: 4mm; }
 .cp-selo { position: absolute; top: 166mm; left: 20mm; width: 92mm; padding: 4.5mm 7mm; background-color: {{ $seloFundo }}; color: {{ $seloTexto }}; }
-.cp-selo-k { font-family: 'InterSemi', sans-serif; font-size: 7pt; letter-spacing: 1.4pt; }
+.cp-selo-k { font-family: 'InterSemi', sans-serif; font-size:9pt; letter-spacing: 1.4pt; }
 .cp-selo-v { font-family: 'InterXB', sans-serif; font-size: 22pt; line-height: 1.1; letter-spacing: -0.4pt; }
-.cp-selo-r { font-family: 'Inter', sans-serif; font-size: 8.5pt; }
+.cp-selo-r { font-family: 'Inter', sans-serif; font-size:9pt; }
 .cp-meta { position: absolute; top: 206mm; left: 20mm; width: 170mm; border-collapse: collapse; }
 .cp-meta td { width: 33.33%; vertical-align: top; padding: 0 4mm 6mm 0; font-family: 'Inter', sans-serif; font-size: 9.5pt; color: #0f1a29; border: none; }
-.cp-meta .k { display: block; font-family: 'InterSemi', sans-serif; font-size: 7pt; letter-spacing: 1.2pt; text-transform: uppercase; color: #7a8597; margin-bottom: 1mm; }
+.cp-meta .k { display: block; font-family: 'InterSemi', sans-serif; font-size:9pt; letter-spacing: 1.2pt; text-transform: uppercase; color: #526175; margin-bottom: 1mm; }
 .cp-pe { position: absolute; top: 254mm; left: 20mm; width: 170mm; border-collapse: collapse; border-top: 0.6pt solid #e2e6ec; }
-.cp-pe td { vertical-align: middle; font-family: 'Inter', sans-serif; font-size: 8pt; color: #7a8597; padding-top: 5mm; border: none; }
+.cp-pe td { vertical-align: middle; font-family: 'Inter', sans-serif; font-size:9pt; color: #526175; padding-top: 5mm; border: none; }
 .cp-pe img { width: 24mm; height: 24mm; }
 </style>
 <div class="cp">

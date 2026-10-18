@@ -61,7 +61,7 @@ it('CADIN positivo acende amarelo e mostra total, origem e o aviso de divergênc
         ->and(collect($dados['semaforo']['gatilhos'])->pluck('chave'))->toContain('cadin_nacional')
         ->and($html)->toContain('R$ 1.108.735,45')
         ->and($html)->toContain('Dívida ativa da União (PGFN)')
-        ->and($html)->toContain('A base de dados abertos da PGFN não traz esta inscrição');
+        ->and($html)->toContain('Esta inscrição consta no CADIN Nacional e não consta na lista de dados abertos da PGFN; as bases têm cobertura e atualização diferentes');
 });
 
 it('sem dívida da União no CADIN, ou com a PGFN também positiva, não há aviso', function (array $pgfn) {
@@ -69,7 +69,7 @@ it('sem dívida da União no CADIN, ou com a PGFN também positiva, não há avi
 
     $html = view('reports.relatorio.essencial', app(MontarRelatorio::class)->dados($pedido))->render();
 
-    expect($html)->not->toContain('A base de dados abertos da PGFN não traz esta inscrição');
+    expect($html)->not->toContain('Esta inscrição consta no CADIN Nacional e não consta na lista de dados abertos da PGFN; as bases têm cobertura e atualização diferentes');
 })->with([
     'PGFN positiva' => [['status' => 'Positiva', 'nada_consta' => false, 'total_divida' => 1000]],
 ]);
@@ -83,5 +83,5 @@ it('CADIN nada consta: linha negativa, sem aviso', function () {
     $html = view('reports.relatorio.essencial', $dados)->render();
 
     expect(collect($dados['dividas'])->firstWhere('chave', 'cadin_nacional')['situacao'])->toBe('negativa')
-        ->and($html)->not->toContain('A base de dados abertos da PGFN não traz esta inscrição');
+        ->and($html)->not->toContain('Esta inscrição consta no CADIN Nacional e não consta na lista de dados abertos da PGFN; as bases têm cobertura e atualização diferentes');
 });

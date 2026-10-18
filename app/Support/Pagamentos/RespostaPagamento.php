@@ -27,7 +27,7 @@ final class RespostaPagamento
             'mp_payment_id' => $payment->mp_payment_id,
             'status' => $payment->status,
             'status_detail' => $payment->status_detail,
-            'status_url' => route($asaas ? 'app.pagamento.asaas.status' : 'app.pagamento.mercadopago.status', ['pagamento' => $payment->id]),
+            'status_url' => \App\Support\Api\PortalApi::rota($asaas ? 'app.pagamento.asaas.status' : 'app.pagamento.mercadopago.status', ['pagamento' => $payment->id]),
             'saldo_liberado' => $liberado,
             'pacote' => $payment->pacote,
             'saldo_adicionado_reais' => round($payment->creditos, 2),

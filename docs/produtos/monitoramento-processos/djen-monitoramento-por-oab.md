@@ -306,7 +306,7 @@ tribunal), que só existe em parte deles.
 Gabarito = relação por OAB do e-SAJ TJSP (`cbPesquisa=NUMOAB`, 1º `cpopg` + 2º `cposg`, R$ 0, sem
 captcha), que lista processo antigo e parado. Contra ele, o DJEN INTEIRO da mesma OAB, paginado.
 Quarta OAB (MG) contra os processos da nossa base em que ela aparece em `processos.polos`.
-Scripts em `assets-privados/djen-oab-medicao/` (`djen_oab.py`, `esaj_oab.py`, `analise.py`,
+Scripts em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/djen-oab-medicao/` (`djen_oab.py`, `esaj_oab.py`, `analise.py`,
 `faltantes.py`, `inicio.py`).
 
 | OAB | DJEN (com. / proc. / tribunais) | gabarito no DJEN | distrib. 2025–26 | 2024 | 2020–22 | ≤2019 |

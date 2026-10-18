@@ -4,7 +4,7 @@
         <div class="mb-4 sm:mb-6">
             <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Comercial</h1>
             <p class="text-sm text-gray-500 mt-0.5">
-                O formulário registra um pedido, sem liberar saldo ou trial. Analise as respostas e aprove {{ config('trial.validade_dias') }} dias do Empresarial, ou negue o pedido.
+                O formulário registra um pedido, sem liberar saldo ou trial. Analise as respostas e aprove {{ config('trial.validade_dias') }} dias do plano {{ \App\Support\TrialOferta::plano() }}, ou negue o pedido.
             </p>
         </div>
 
@@ -40,7 +40,7 @@
                 $rot = fn (string $campo) => collect((array) ($r[$campo] ?? []))
                     ->map(fn ($v) => $perguntas[$campo]['opcoes'][$v] ?? $v)->join(', ');
                 $fone = preg_replace('/\D/', '', (string) $u?->telefone);
-                $wa = $fone !== '' ? 'https://wa.me/55'.$fone.'?text='.rawurlencode('Olá, '.$u->name.'! Aqui é da OficialData, recebemos suas respostas sobre o trial Empresarial.') : null;
+                $wa = $fone !== '' ? 'https://wa.me/55'.$fone.'?text='.rawurlencode('Olá, '.$u->name.'! Aqui é da OficialData, recebemos suas respostas sobre o trial.') : null;
                 $dups = $duplicados($q);
                 // Envios anteriores a 2026-09-30: grade dia × turno, sem horário exato.
                 $dispLegado = collect($r['disponibilidade'] ?? [])->map(function ($s) use ($legado) {

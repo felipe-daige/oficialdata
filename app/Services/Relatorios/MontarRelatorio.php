@@ -145,8 +145,9 @@ class MontarRelatorio
         $hash = PdfReport::hashDocumento('relatorio', $pedido->id, $pedido->documento);
 
         $dados = [
+            'comCapa' => false,
             'pedido' => $pedido,
-            'tituloRelatorio' => $pedido->tipo === 'completo' ? 'Relatório Completo' : 'Relatório de diligência',
+            'tituloRelatorio' => $pedido->tipo === 'completo' ? 'Relatório Completo' : 'Relatório Essencial',
             'credito' => $credito,
             'alvo' => [
                 'nome' => $nome,

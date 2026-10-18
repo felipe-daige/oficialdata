@@ -242,7 +242,16 @@
                                                 <span class="inline-block h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $resultadoPreview['hex'] }}"></span>
                                                 <span class="truncate">{{ $resultadoPreview['titulo'] }}</span>
                                             </p>
-                                            @if($resultadoPreview['detalhe'])
+                                            @if(!empty($resultadoPreview['estados']))
+                                                @if(!in_array($preview['desfecho'], ['finalizado', 'parcial'], true) && $resultadoPreview['detalhe'])
+                                                    <p class="mt-1 text-sm text-gray-500">{{ $resultadoPreview['detalhe'] }}</p>
+                                                @endif
+                                                <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                                                    @foreach($resultadoPreview['estados'] as $estadoFonte)
+                                                        <span class="inline-flex items-center gap-1.5" style="color:var({{ match ($estadoFonte['estado']) { 'regular', 'documento' => '--ui-tint-green-text', 'irregular' => '--ui-tint-red-text', 'nao_encontrado', 'informativo' => '--ui-text-muted', default => '--ui-tint-amber-text' } }}, {{ $estadoFonte['hex'] }})"><span aria-hidden="true" class="h-2 w-2 shrink-0 rounded-full" style="background-color:{{ $estadoFonte['hex'] }}"></span>{{ $estadoFonte['label'] }}</span>
+                                                    @endforeach
+                                                </div>
+                                            @elseif($resultadoPreview['detalhe'])
                                                 <p class="mt-1 truncate text-sm text-gray-500" title="{{ $resultadoPreview['detalhe'] }}">{{ $resultadoPreview['detalhe'] }}</p>
                                             @endif
 

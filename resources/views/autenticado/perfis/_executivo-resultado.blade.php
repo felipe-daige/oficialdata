@@ -1,0 +1,1 @@
+<span class="pe-resultado" data-tom="{{ $fonte['tom'] }}"><x-perfil.icone :nome="$fonte['tom'] === 'green' ? 'check' : (in_array($fonte['tom'], ['red', 'amber']) ? 'alerta' : 'documento')" /><span>{{ $fonte['label'] }}</span></span>

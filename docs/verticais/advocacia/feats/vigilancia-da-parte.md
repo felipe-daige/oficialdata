@@ -1,13 +1,51 @@
 ---
 status: concluido
-atualizado: 2026-10-09
+atualizado: 2026-10-18
 owner: Felipe
 tags: [verticais, advocacia, feats, vigilancia-da-parte]
 ---
 
+## Regra comercial por verificação — 18/10/2026
+
+Decisão expressa: cada verificação de nova vigilância usa o preço avulso vigente do tribunal/grau
+para a conta, com os benefícios do plano/acordo. Frequência apenas agenda; total mensal é
+estimativa. TJSP Gratuito: R$3,90/verificação por documento/grau, não R$1/mês. Contratos mensais
+anteriores e combinações incluídas preservados. Implementação e validação na
+[documentação do produto](../../../produtos/monitoramento-processos/README.md#cobrança-da-vigilância-por-verificação--18102026).
+Os valores mensais históricos abaixo não descrevem a nova contratação.
+
+
+- [x] 18/10/2026 — Inicialização idempotente de Vigilância conferida no histórico sem scripts; entrada curta de 160 ms por opacidade e histórico imediato. Suíte funcional/visual de 1440/1024/390/320 claro/escuro e navegação transversal aprovadas, sem contratação real. [Registro](../../../plataforma/spa.md#áreas-de-uso-frequente--18102026).
+
 - [x] 09/10/2026 — Inclusão explicitamente semanal, a cada 7 dias. Painel, modal e opção semanal exibem vagas disponíveis/limite da conta via `FranquiaPartes`, somando responsável e membros; canceladas e monitoramentos pagos não consomem o contador.
 
-## Atualização vigente — 09/10/2026
+## Atualização vigente — 16/10/2026 — tela redesenhada
+
+- [x] `/app/vigilancia` virou **carteira com detalhe** (lista pesquisável à esquerda, parte selecionada à direita; no celular, seletor com busca) e **contratação em três etapas na própria página** (Cliente → Cobertura e frequência → Revisão). Saíram o modal de seleção e a confirmação sobreposta; o modal fica só para gestão (trocar frequência, encerrar) e para a cobertura. Referências aprovadas em `assets-privados/vigilancia-revisao-final-20261016/referencias/` (03 = carteira; 02/04/05 = etapas; 01, modal, descartada).
+- [x] **Revisão do lote no servidor:** `POST /app/vigilancia/previa` (`app.vigilancia.previa`) reaproveita `PreviaVigilancia` generalizada para N partes × M destinos (teto `LOTE_MAX`), devolvendo novas, incluídas na cota, já vigiadas, recusadas com motivo e total mensal. A ativação continua em `POST /app/vigilancia/lote` e só aceita o `previa_token` + `aceite` daquela revisão; seleção ou condição diferente devolve 409 e a tela volta à etapa 2 com as escolhas. `previa-acervo` segue aceitando uma parte só.
+- [x] **Envio sem resposta não reenvia:** o token fica no `sessionStorage`; "Conferir ativação" só lê `recibo-acervo` (sobrevive ao F5). Duplo clique envia uma vez; o mesmo token devolve o recibo sem criar assinatura nem job.
+- [x] Detalhe mostra por combinação: frequência (troca com valor da própria assinatura, inclusive perda da cota abaixo de 7 dias), custo cravado ou "Na cota do plano", estado real (aguardando 1ª verificação, verificada em, pausa por saldo/cobertura/documento/cota, fora da cobertura) e o recorte do acervo. Até 5 processos recentes por parte nos tribunais vigiados, numa query (`processosRecentes`), com aviso de que a lista é do acervo e de que movimentações são contratação separada.
+- [x] Corrigida a contagem da faixa de cobertura: antes "N de 27 tribunais estaduais" somava os federais; agora estaduais e federais são contados à parte.
+- [ ] Sem distinção visual entre verificação que **falhou** e verificação sem achado: `varrerUma` grava `ultima_varredura_em` nos dois casos e não há coluna de falha. A tela mostra **última tentativa** para esse carimbo, sem afirmar sucesso.
+- [x] Polimento de 16/10: cabeçalho compacto durante a contratação, ação de nova contratação oculta e reabertura protegida para não apagar escolhas/envio; revisão com linguagem de produto e lista de clientes limitada com rolagem no celular. Cobertura e limites permanecem visíveis.
+
+Validação do polimento: `VigilanciaContratacaoTest` passou (8 testes/49 asserções); Chromium em 1440/1024/390/320 px, claro/escuro, com regressão de reabertura preservando seleção e lista móvel rolável. HTML atual renderizado no banco de teste, rede interceptada, sem operações reais. As pastas `vigilancia-polimento-20261016/`, `vigilancia-redesign-20261016/` e `vigilancia-conceitos-20261016/` já não estavam em `assets-privados/` na revisão final; as evidências vigentes são as da revisão final, abaixo. `VIGILANCIA_CAPTURAS` permite escolher a pasta de saída da suíte. JS/CSS públicos versionados por `filemtime`, sem alteração do bundle Vite.
+
+Log 16/10/2026 — Polimento pós-redesign validado: menos conteúdo repetido nas etapas, seleção protegida, lista móvel compacta e carimbo de tentativa sem afirmação de sucesso.
+
+- [x] Revisão final de 16/10 (viewport real, teclado, toque e contraste medidos). Corrigido só o que foi reproduzido:
+  - **Foco atrás do rodapé preso (desktop):** com Tab na etapa 1, o cliente focado ficava até 71 px (inteiro, em 1024 px) sob o rodapé sticky. `scroll-padding-bottom` do documento enquanto a contratação está aberta (≥ 901 px); medido 0 px.
+  - **Lista móvel prendia o arrasto:** com `overscroll-behavior: contain`, chegar ao fim da lista não rolava a página; em 320×568 a lista ocupa 295 dos 316 px úteis e Cancelar/Continuar ficavam inalcançáveis pelo arrasto nela. Até 900 px a rolagem volta a ser devolvida à página (221 px medidos).
+  - **Contraste AA no tema claro:** `--ui-text-muted` sobre o canvas dava 4,39:1 (subtítulo, resumo, aviso legal) e sobre o fundo de seleção 4,44:1 (item atual, opção, grau e frequência marcados). Passaram a `--ui-text-soft`; escuro já passava.
+  - **Desfecho da primeira busca afirmava sucesso:** o job grava `concluido` também quando nenhuma parte foi varrida (cobrança recusada → pausa), e o cartão dizia "Primeira busca concluída… a partir de agora você é avisado". Agora: "Primeira busca encerrada" + carteira com última tentativa e pausas; rodada com `total = 0` vira cartão de atenção "Nenhuma busca foi feita nesta rodada". "Nenhum processo… nos tribunais vigiados" virou "no acervo destes tribunais".
+  - Sem alteração: navegação entre etapas, reabertura, cancelamento com confirmação (Voltar/Esc mantêm revisão e aceite), aceite alcançável no fim da rolagem, nomes longos, carteira vazia e 28 clientes.
+- [x] Limitação do topo corrigida em 16/10 no `topbar.js` compartilhado: recuo superior acompanha a altura real da faixa e do aviso. Revalidado em 320×568, 390 e desktop, claro/escuro, com e sem aviso: nenhum dos 28 clientes com foco encoberto. Evidências em `assets-privados/topbar-foco-20261016/`.
+
+Validação da revisão final: suíte Chromium (`tests/Frontend/vigilancia.test.mjs`) em 1440/1024/390/320 px, claro/escuro, agora com contraste AA medido, foco fora do rodapé (asserção vermelha sem a correção: 46/71 px), rolagem devolvida no celular e rodada sem parte apta; `VigilanciaContratacaoTest` + `ProgressoCardAdocaoTest` (17 testes/81 asserções) e telas de `PartesEVigilanciaTest` (14/73). Rede interceptada, banco de teste, sem contratação, cancelamento ou consulta real. Capturas, `inspecao.json` e o roteiro de inspeção em `assets-privados/vigilancia-revisao-final-20261016/`. Só CSS/JS públicos com `filemtime`; sem build.
+
+Log 16/10/2026 — Revisão final: foco sob o rodapé, arrasto preso na lista móvel, contraste do tema claro e desfecho otimista da primeira busca corrigidos; pendência de falha × silêncio do motor mantida.
+
+## Atualização de 09/10/2026
 
 - [x] Contador de vagas semanais da conta no painel de contratação, no modal e na opção “Semanal · a cada 7 dias”; consulta `FranquiaPartes`, compartilhada com membros. Limites mantidos1/2/3/5/10. Nenhuma alteração em cobertura ou cobrança das outras frequências.
 
@@ -333,9 +371,17 @@ Em `tests/Feature/Monitoramento/PartesEVigilanciaTest.php` — 55 testes com os 
 - [x] Lote com a feature desligada não vende.
 - [x] A tela declara a multiplicação ("cada tribunal e grau é uma assinatura separada") e expõe o
       que já é vigiado, para a conta ao vivo não inflar o total.
-- [x] A carteira agrupa por parte: duas assinaturas da mesma parte viram **um** bloco, com o total
-      mensal somado e um interruptor por tribunal/grau.
-- [x] Assinatura em tribunal fora da cobertura de hoje continua com interruptor para desligar.
+- [x] A carteira agrupa por parte: duas assinaturas da mesma parte viram **um** item e um detalhe,
+      com o total mensal somado, frequência e encerramento por tribunal/grau; tribunal novo entra
+      pela contratação já com a parte escolhida.
+- [x] Assinatura em tribunal fora da cobertura de hoje continua com "Encerrar".
+- [x] `VigilanciaContratacaoTest`: revisão do lote sem escrita, já vigiada sem cobrança, parte
+      alheia recusada sem vazar identidade, token + aceite, reenvio idempotente, 409 por seleção ou
+      assinatura concorrente, teto na revisão, carteira com espera/pausa/verificação e processos do
+      recorte.
+- [x] `tests/Frontend/vigilancia.test.mjs` (Playwright, HTML real do banco de teste, escrita
+      interceptada): 1440/1024/390/320 × claro/escuro, sem rolagem lateral; capturas em
+      `assets-privados/vigilancia-redesign-20261016/`.
 
 ## Decisões já tomadas
 
@@ -499,3 +545,6 @@ Em `tests/Feature/Monitoramento/PartesEVigilanciaTest.php` — 55 testes com os 
 - 2026-10-09 — Na escada de 09/10, combinação semanal inclusa por conta com `FranquiaPartes`:1/2/3/5/10slots, cliente×tribunal×grau, custo agregado≤R$ 0,08/verificação, intervalo≥7 dias e cap6/ciclo por combinação e limite global.
 
 - 2026-10-09 — Contador semanal validado por teste de conta/equipe e revisão Chromium em desktop/celular, claro/escuro, sem overflow ou erros JS; frequência de 7 dias e preço fora da inclusão explícitos.
+
+### Log de 16/10/2026
+- 2026-10-16 — Redesign carteira + detalhe e contratação em três etapas na página; revisão do lote no servidor (`app.vigilancia.previa`), ativação por token com conferência de recibo; contagem estadual/federal corrigida; validado em Chromium 1440/1024/390/320, claro e escuro.

@@ -1,11 +1,138 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-18
 owner: OficialData
 tags: [produtos, consulta-cnpj, ux, piloto]
 ---
 
 # Consulta pelo alvo — duas etapas: Alvos e Fontes
+
+## Propostas para o bloco Selecionados — 18/10/2026
+
+- [x] Usuário pediu imagens para simplificar a relação de alvos. Três propostas isoladas em `assets-privados/selecionados-propostas-20261018/`: `01.html` cartão compacto, `02.html` barra inferior expansível e `03.html` faixa integrada. Imagens por largura/tema e comparação no mesmo diretório.
+- [x] Nome completo de HIDRATOP e CNPJ fornecidos pelo usuário usados na referência; demais nomes são demonstrativos. Removidos ordinal e contagem redundante; preservados remoção/limpar, limite50 e Escolher fontes. Desfazer vira aviso apenas após remover. Texto de preço da busca nominal pertence ao modal, sem competir com a seleção.
+- [ ] Escolher alternativa e implementar o bloco na etapa Alvos. Propostas não alteram produção.
+
+Log: 18/10/2026 —18 combinações de desenho em1440/390/320px claro/escuro, remoção/desfazer/alternância e ausência de overflow conferidos no Chromium; protótipos de HTML/CSS, sem execução externa.
+
+## Acompanhamento multi-UF em cards — 18/10/2026
+
+- [x] Regra final após revisão: painel auxiliar do topo removido; rede central e ficha são a apresentação vigente. Cadastro repetido dos lotes históricos aparece uma vez por alvo. Seleção com CND Estadual não injeta cadastro/etapa cadastral; fonte cadastral explicitamente selecionada continua válida. Demais seleções preservam seu contrato.25 testes focados/166 asserções; duas falhas antigas de disponibilidade do catálogo confirmadas em contraprova sem as alterações destes métodos.
+- [x] Regressão observada no lote991: os cards auxiliares anteriores não consolidavam a rede central nem a ficha de resultado. `RedeOficialPresenter` agora lê todos os lotes do mesmo dono/grupo e distingue cada CND por UF; resposta parcial aponta para o lote/resultado original, autorizado individualmente. Marcas estaduais e institucionais locais preservadas. Estado agregado mantém polling até terminar todo o conjunto; resultado agrupa blocos por alvo sem sobrescrever a chave persistida da CND. Demais fontes permanecem no escopo original.
+
+Log: 18/10/2026 — Página991 conferida por leitura local: AC/AL/ES em uma ficha.24 testes PHP/151 asserções e4 cenários Chromium1440/390px claro/escuro, sem consulta externa. Componentes com navegação lateral isolada na fixture; evidências em `assets-privados/rede-multiuf-20261018/`.
+
+- [x] Cada UF selecionada recebe um card de processamento com marca, nome, estado e acesso ao resultado. Um estado indisponível continua visível sem link/cobrança; lote de outras fontes aparece separado. Origem da informação é o conjunto real de lotes do dono, ligado pelo grupo em `resultado_resumo`.
+- [x] `CndEstadualMultiUfPresenter` alimenta render inicial e a consulta local `status?cnd_multiuf=1`. Polling próprio continua enquanto qualquer UF estiver em fila/processamento, inclusive após finalizar o lote aberto. Intervalo3s, sem fornecedor/cobrança; preserva foco, cancela respostas atrasadas/saída SPA, retoma ao voltar e trata indisponibilidade de conexão.
+- [x] 16 casos PHP/78 asserções aprovados no banco exclusivo; inclui isolamento do endpoint, estados independentes, conclusão parcial e card indisponível. Seis cenários Chromium em 1440/390/320 px, claro/escuro, com Blade real e rede interceptada: estados independentes, falha/recuperação, encerramento e reinicialização aprovados. Capturas em `assets-privados/cnd-multiuf-cards-20261018/`, sem homologação fiscal.
+
+Log: 18/10/2026 — Cards solicitados durante a revisão dos exemplos de Selecionados. Gabriel avisado por WhatsApp (conversa48/mensagem756, entrega confirmada), conforme autorização expressa, sem reenvio.
+
+## Propostas de CND Estadual em várias UFs — 18/10/2026
+
+- [x] Desenhadas três alternativas de preenchimento em modal: grade de UFs, estados por região e lista com busca. Usuário aprovou a grade e pediu marcas de cada UF; implementação concluída com o acervo institucional existente.
+- Protótipos privados: `assets-privados/cnd-ufs-propostas-20261018/01-modal.html`, `02-modal.html`, `03-modal.html`; capturas no mesmo diretório. Dados e valores demonstrativos, sem chamadas externas ou execução real. Preço/cota por UF são proposta de apresentação, ainda dependem da regra comercial e do motor.
+- Validação Chromium dos protótipos isolados em 1440/390/320 px, claro/escuro: seleção, busca, revisão, retorno, fechamento e foco. Revisão visual em desktop/celular; não equivale à integração com Blade nem à homologação das 27 origens.
+
+Log: 18/10/2026 — Propostas solicitadas para escolher UFs dentro do fluxo padrão de consulta; arquivos privados isolados, sem alteração da interface em produção.
+
+### Implementação aprovada
+
+- [x] Na consulta avulsa por alvo, CND Estadual exige escolha explícita de uma/várias UFs no modal padrão. Brasões locais, nomes e siglas vêm de `MarcaCnd` e `Uf`; dados persistem no rascunho da visita. Revisão lista valor/cota e indisponibilidade por UF, com confirmação antes do débito. Monitoramento e entradas legadas conservam o contrato anterior de UF única.
+- [x] `dados_pf[].cnd_estadual_ufs` valida lista não vazia, até27 UFs reais, normalizadas e deduplicadas. Escopo exclusivo da CND: as outras fontes continuam com a UF própria do alvo. `CndEstadualMultiUf` usa matriz/resolver existentes, incluindo caminho próprio de MG, janela e credenciais; UF indisponível não roda/não cobra.
+- [x] Um lote por UF e outro das demais fontes, quando existirem; evita sobrescrever a mesma chave de CND no resultado do alvo. Todos ficam relacionados por `resultado_resumo.cnd_multiuf`, preservado no fechamento. Navegação do resultado filtra os lotes pela conta autenticada e mostra as UFs excluídas.
+- [x] Cotação usa um único pool de franquia; execução trava a conta e confere total/saldo/cap agregados, depois chama o executor compartilhado por grupo na mesma transação de banco/fila database. Reenvio do mesmo `tab_id` recupera o conjunto. Falha posterior desfaz débitos, reservas, lotes e jobs da transação. Kit original é mantido no recorte das demais fontes; gratuidade não ganha um cap novo a cada UF.
+- [x]14 testes novos/60 asserções: valor confirmado, saldo, dois alvos, duplicatas, UF inválida/indisponível, isolamento de conta, idempotência, cota, kit, fechamento e rollback real da fila database.30 regressões de marcas, MG, escopo sobre a Receita e modais aprovadas. Três falhas antigas de preço/rota de cartório foram repetidas com o controller do HEAD sem regravar a working tree.
+
+Log: 18/10/2026 — Grade de UFs com marcas implementada; evidências integradas em `assets-privados/cnd-ufs-integrada-20261018/`. Chromium1440/390/320px claro/escuro, teclado e alternância. Dados sintéticos/rede interceptada; não homologa emissão nas27 origens, sem chamada paga.
+
+## Edição permanente dos parâmetros — 18/10/2026
+
+- [x] “Editar” permanece antes de “Remover” para cada fonte em “Selecionados”, na barra de preço. A revisão por alvo oferece “Editar dados”, sem depender de pendências.
+- [x] O mesmo formulário é movido ao modal; nenhum clone de campos ou segundo payload. Seletor de alvo preserva valores individuais, com tipos compatíveis ao entrar por uma fonte. Fechar reconstrói a revisão e devolve foco à origem; retorno à lista aguarda a propagação do clique para não fechar imediatamente pelo detector de clique fora.
+- [x] Alterações passam pelo construtor/cotação existentes; editar ou fechar nunca executa. Campos de identidade preservam os fluxos próprios de seleção/correção do cadastro.
+
+Log: 18/10/2026 — Edição após preenchimento validada com ano2024/2025 em dois alvos, alterado para2023/2022 sem mexer no outro; acessos pela seleção e revisão, desktop/celular claro/escuro.
+
+Verificação final:12 cenários de edição/CND e10 regressões de barras/sidebar, todos aprovados; sintaxe JS/Pint aprovados. Capturas em `assets-privados/cnd-ufs-integrada-20261018/`; `queue:restart` gracioso e quatro workers ativos conferidos em produção. Sem chamada externa/consulta paga; revisão headless, sem aparelho físico.
+
+## Plano aprovado — consultas específicas em modal (17/10/2026)
+
+**Pedido vigente:** CPF pelo nome, Telefone ou celular, Veículo · placa e Imóvel · matrícula devem ser resolvidos em modal, com dados, cotação e confirmação, seguindo direto ao processamento/resultado. Não exibir a etapa Fontes nesses atalhos. Pessoa ou empresa conserva Alvos → Fontes para montar consultas combinadas. Implementado em 17/10/2026 conforme registro abaixo; sem execução paga autorizada para testes.
+
+### 1. Experiência comum aos quatro atalhos
+
+- Abrir o modal pelo cartão correspondente da etapa Alvos; manter o desenho da opção 5 e os gates de acesso atuais. Conta sem acesso recebe explicação e destino de liberação; não abre uma consulta executável.
+- Modal com título do serviço, explicação curta, campos próprios, associação ao alvo quando necessária, finalidade quando exigida, preço/condições e ação final. Mostrar somente campos aplicáveis ao serviço, com labels persistentes e erros junto ao campo.
+- Fluxo: **dados → cotação → revisão/confirmar → processamento → resultado**. Dados e cotação podem ocupar o mesmo modal; não criar um wizard genérico com passos vazios. Nenhum POST de execução ao abrir, digitar, selecionar sugestão, trocar serviço ou fechar.
+- Cotação autoritativa do servidor: cota, gratuidade, saldo, acordos, taxas/emolumentos, indisponibilidade e requisitos atuais. Nunca usar preço do card ou valor antigo como autorização. Trocar entrada, alvo ou serviço invalida a cotação anterior; descartar respostas assíncronas antigas.
+- Ação final clara: “Consultar por R$ X”, “Solicitar por R$ X” ou equivalente para cota/gratuidade conforme a resposta real. Quando o serviço tem orçamento/depósito/etapas assistidas, representar o compromisso e o próximo estado reais; não prometer preço definitivo ou entrega imediata se o contrato não oferece isso.
+- Loading, campo inválido, nada encontrado, dados incompletos, falha de cotação, saldo insuficiente, indisponibilidade e sucesso são estados explícitos. Permitir corrigir/repetir cotação sem perder os dados. Prevenir duplo envio no cliente e reutilizar/verificar a deduplicação do servidor, inclusive timeout com resposta incerta.
+- Fechar antes de confirmar não executa. Preservar o rascunho durante a visita conforme as regras atuais; dados pessoais/finalidade não ganham persistência durável por conveniência. Após aceite, fechar não cancela um pedido já criado nem autoriza recriá-lo.
+- Reusar fila, lote, SSE e resultado existentes para os serviços que já têm esse contrato. Não carregar a tela Fontes escondida para disparar seus eventos nem criar um segundo motor/caminho de cobrança.
+
+### 2. CPF pelo nome
+
+- Reaproveitar o modal nominal existente em `alvos.blade.php` / `consulta-alvos.js`, os endpoints `descobrir-nome` e `guardar-cpf`, seus tokens, finalidade, preço e proteção contra repetição. Não construir um segundo modal para a mesma descoberta.
+- Nome completo e somente os complementos realmente aceitos/exigidos pelo serviço. Confirmar o preço antes de executar a descoberta.
+- Mostrar processamento da descoberta e seus candidatos no fluxo apropriado do próprio modal. **Não presumir que essa busca já cria um ConsultaLote**: verificar o contrato atual; não inventar lote apenas para imitar os outros atalhos.
+- Resultado com homônimos exige seleção explícita; não selecionar automaticamente o primeiro CPF nem disparar consulta investigativa adicional. Preservar cadastro do candidato e dados validados no perfil. “Consultar esta pessoa” pode encaminhar ao fluxo combinado com CPF preenchido, como ação posterior opcional.
+
+### 3. Telefone ou celular e Veículo · placa
+
+**Ajuste vigente solicitado em 17/10/2026 durante a implementação:** telefone não pede associação. O titular retornado com CPF/CNPJ válido e nome vira Cliente automaticamente e recebe o vínculo do resultado; quem já é Cliente é reaproveitado. As regras de escolha de associação abaixo valem para **placa/matrícula**, não para telefone. [Contrato do cadastro e fechamento](titular-automatico.md#telefone-avulso-titular-vira-cliente--17102026).
+
+- Telefone usa o serviço atual `titular_telefone`; veículo usa `confirmacao_veicular`. Verificar os contratos no catálogo/provedor antes de mudar campos. Mostrar o nome e alcance reais: confirmação veicular não deve virar promessa de dossiê completo ou propriedade comprovada.
+- Máscaras, normalização e validações compartilhadas de `CamposConsulta`; telefone com tratamento atual de DDD/DDI, placas antigas e Mercosul. Preservar permissões de fontes sensíveis, finalidade e exigências reais do servidor.
+- Para placa, definir explicitamente o alvo de associação, reutilizando o contrato existente. Sem alvo escolhido, usar a empresa própria e informar isso no modal, sem sugerir titularidade do veículo.
+- Se houver vários alvos selecionados na carteira, não multiplicar silenciosamente uma consulta específica por todos. Placa/matrícula pedem associação a um alvo no modal e mostram no resumo. Telefone ignora a carteira e cadastra o titular retornado. Seleção histórica de placa/matrícula pode sugerir o alvo anterior, revalidado e editável.
+- Confirmar, enviar pelo executor existente e navegar diretamente para o processamento/resultado retornado. Preservar as seleções da carteira para quando o usuário voltar.
+
+### 4. Imóvel · matrícula
+
+**Ordem solicitada pelo usuário:** escolher o serviço ANTES da matrícula; depois permitir digitar ou selecionar uma matrícula existente na conta.
+
+1. Escolha explícita, sem serviço pré-confirmado: **Visualização da matrícula** (`registradores_matricula`) ou **Certidão de inteiro teor** (`registradores_certidao`). Explicar em uma linha a diferença entre visualização e certidão. Trocar a opção preserva a identificação do imóvel e exige nova cotação.
+2. Após escolher, revelar campo “Número da matrícula ou CNM”, conforme formatos suportados, e lista inicial limitada das matrículas disponíveis na conta. A lista aparece mesmo sem termo; digitar filtra os itens. Manter sempre a alternativa “Informar outra matrícula”.
+3. Dois blocos: **Já consultadas** (parâmetros efetivamente usados nas consultas de matrícula) e **Encontradas em consultas** (bens com matrícula encontrados no acervo autorizado). “Existentes” não significa uma busca em todas as contas nem acesso remoto a cartórios.
+4. Cada linha apresenta matrícula/CNM, cartório, município/UF, origem do item e, quando disponíveis, data e alvo associado. Dados desconhecidos aparecem como pendência, sem preencher cartório por suposição. Número igual em cartórios diferentes são opções distintas.
+5. Selecionar preenche somente dados conhecidos; completar UF, município e cartório pelos seletores/catálogos existentes, com suas dependências e validações. Alterar município/UF invalida cartório incompatível. Escolher serviço não pode ser sobrescrito pela fonte da consulta histórica (ex.: selecionar histórico de visualização depois de escolher inteiro teor continua inteiro teor).
+6. Distinguir **Selecionar esta matrícula para novo pedido** de **Abrir documento/resultado existente**. Abrir não cobra nem reconsulta e só aparece quando há recurso acessível. Documento ausente, excluído ou ainda em emissão tem estado próprio; não prometer download só porque existe histórico. Preservar rotas privadas e autorização do comprovante.
+7. Rever imóvel, serviço, associação, finalidade/requisitos, valor e condições; confirmar uma única vez e seguir ao processamento/pedido assistido/resultado que o motor retornar. Depósito, emissão assíncrona, pendências e prazos de cartório mantêm o comportamento contratual atual.
+
+### 5. Lista de matrículas — contrato de dados e autorização
+
+- Hoje `HistoricoPorIdentificador::buscar()` / `encontrados()` exigem termo classificado, usam igualdade normalizada e limitam os resultados. **Não oferecem a listagem inicial vazia nem a busca incremental solicitada.** Criar uma operação de leitura específica ou uma extensão explicitamente tipada para matrícula, sem alterar silenciosamente a semântica dos outros identificadores.
+- Reutilizar consultas/normalizadores existentes, com escopo efetivo de dono da conta, permissões do ator, vínculos e retenção do histórico/bens. Auditar ambos os caminhos: não presumir que um filtro de `user_id` isolado resolve contas compartilhadas.
+- Retornar páginas limitadas (sugestão: 10 itens por bloco), ordenadas por recência, com “Carregar mais”. Busca com debounce, cancelamento/descarte de respostas antigas e limite de tamanho do termo. Número/CNM normalizado; se aceitar prefixo, deixar isso explícito e priorizar igualdade exata. Nunca carregar todo o acervo no HTML.
+- Identidade combina matrícula/CNM e identificação do cartório/localidade. Não deduplicar registros incompletos ou homônimos por número sozinho. Quando a identidade completa coincidir nos dois blocos, preferir Já consultadas e preservar indicação de procedência; não perder vínculo útil com o alvo.
+- Resposta fornece IDs/referências autorizadas, identificação, origem, data, campos de preenchimento e ações disponíveis. Servidor revalida qualquer referência recebida para preenchimento, abertura e execução; não confiar nos dados editáveis do navegador como prova de ownership.
+- `bens_encontrados` não equivale a documento adquirido nem prova de titularidade. Não incluir silenciosamente nós de grafo, PDFs enviados ou outros acervos sem contrato de identificação existente. Conferir schema/model antes de ampliar fontes locais.
+- Consultar a lista é leitura local, sem fornecedor pago. Paginação e filtros não podem gerar descoberta externa, emissão, solver ou orçamento pago sem o consentimento que o contrato exigir.
+
+### 6. Organização técnica e arquivos para começar
+
+- Seguir orientação/verificação de `AGENTS.md` e `docs/README.md`. Ler este documento, `historico-por-identificador.md`, design system, schema e entradas dos provedores/origens envolvidos; para ONR começar pelo README e contratos de visualização/inteiro teor. Verificar rotas no container e conferir artefatos antes de implementar.
+- UI: `resources/views/autenticado/consulta/alvos.blade.php`, partials nominais existentes, `public/js/consulta-alvos.js`, `public/js/campos-consulta.js`, CSS de Alvos/categorias e suporte de modal do sistema.
+- Reuso de execução: em `public/js/consulta-fontes.js`, mapear construtor de payload, cotação, `seguirAtalho`, `atalhoPendente`, confirmações e envio; no controller, verificar endpoints de custo/execução e destinos retornados. Extrair apenas a lógica compartilhada necessária para um módulo reutilizável, mantendo seletores de UI separados.
+- Backend nominal/histórico: `ConsultaAlvosController`, `HistoricoPorIdentificador`, `ConsultaResultado`, `BemEncontrado`, escopo de conta/retencão e autorização de comprovantes. Lista nova é leitura; não exige tabela nova. Nenhuma migration nova.
+- Reaproveitar serviços atuais do servidor para montar e validar pedido. Se houver necessidade real de endpoint adaptador, ele recebe serviço de uma allowlist e delega ao mesmo domínio; não duplicar cálculo, débito, estorno ou política de fornecedor.
+- Implementar abertura/restauração/cleanup SPA sem listeners duplicados. Modal acessível com título, foco inicial apropriado, contenção e retorno de foco, Escape antes do envio, rolagem interna e CTA visível. Inter e tokens de tema; no celular campos ≥16 px e áreas de toque ≥44 px.
+
+### 7. Sequência de implementação e aceite
+
+- [x] Mapear contratos atuais e proteger cotação/execução com testes; retorno nominal permanece distinto de lote.
+- [x] Listagem/busca local de matrículas com autorização, retenção, paginação, identidade e estados de documento; contas compartilhadas e acesso indevido testados.
+- [x] Modal de telefone/placa com confirmação e destino direto no executor existente.
+- [x] Matrícula: escolha de serviço → lista/busca/manual → preenchimento → cotação/condições → confirmação → destino; abertura gratuita separada.
+- [x] Reusar o modal nominal, sem duplicação: homônimos, tokens, finalidade, preço e proteção contra repetição preservados e verificados.
+- [x] Pessoa ou empresa mantém Alvos → Fontes; deep links antigos e demais modos do catálogo conservados.
+- [x] Cotação invalidada ao editar, escolha de serviço preservada, duplo clique e envio incerto protegidos, associação explícita para vários alvos e gates independentes da UI.
+- [x] Acervo vazio/prefixo/CNM, cartórios distintos, incompletos, repetição entre blocos, conta/membro/ator, retenção e estados de documento cobertos sem chamada paga.
+- [x] Chromium com Blade/JS reais em 1440/1024/390/320 px claro/escuro, foco, Escape/retorno, rolagem, seleção, cotação/erros e recuperação; limites abaixo.
+- [x] README, contrato do histórico, checklist e uma linha do backlog atualizados; capturas privadas e limites registrados. Contratos e ledgers de provedor sem mudança.
+
+Log: 17/10/2026 — Plano solicitado para implementação dos quatro atalhos em modal, com matrícula existente/descoberta após escolha do serviço, confirmação e passagem direta ao processamento; trabalho ainda pendente.
 
 ## Lista de matrículas em cartões — 17/10/2026
 
@@ -244,6 +371,12 @@ Feito à mão, logado com a conta admin em produção. Os passos 7 e 8 executam 
 ## Log
 
 - 2026-10-15 — Abas Buscar ou adicionar / Colar lista sobem para entre o título e o campo (estavam abaixo do painel que trocam), como controle segmentado; no celular, duas metades iguais. Revisado no Chrome headless em 1440/390 px, claro/escuro, nos dois modos. Contador discreto “N de 50 selecionados” à direita sob o campo (`#ca-limite`), em tom de aviso acima do limite; conferido com 0, 3 e 52 alvos.
+
+- 2026-10-14 — Desempenho Alvos → Fontes: prefill e contagem de roadmap reutilizam `gruposFontes`, sem reconstruir o catálogo do comprador; os seis painéis de cobertura saíram do HTML inicial e são servidos por `GET /app/consultas/cobertura/{painel}` (autenticado, allowlist, sem consulta externa). `consulta-coberturas.js` deduplica cliques, permite retry e descarta respostas após sair da página; nova montagem SPA limpa painéis do snapshot. Amostra AJAX no servidor: 462 → 302 queries, HTML 3.407.663 → 3.067.426 bytes, ~1,3 s → ~0,7 s (tempo local, sem rede/browser). Suíte principal: 46 testes/202 asserções; sete casos adicionais de endpoint/login aprovados. Sem chamada paga.
+
+  Chromium com Blade e dados sintéticos em 1440/390 px, claro/escuro: catálogo sem requisição antecipada de cobertura, seis painéis, clique duplo sem duplicar requisição, reabertura, alternância de tema, retorno pelo histórico SPA e retry após 503 aprovados, sem erro JS. Evidências em `assets-privados/consultas-desempenho-20261014/`; teste permanente em `tests/Frontend/consulta-coberturas.test.mjs`.
+
+- 2026-10-14 — Barra inferior de Alvos habilitada também no desktop e visibilidade ligada à contagem de alvos. Blade real/dados sintéticos revisados no Chromium em 1440/900/390/320 px, claro/escuro; seleção/remoção, limpar/desfazer, rascunho, avanço, hover/foco e troca de tema aprovados, sem overflow ou chamada externa.
 
 - 2026-10-11 — Substituído o grupo Saldo/Histórico/Monitoramento por “Suas consultas” no topo compartilhado e retirada a leitura de saldo sem uso em Alvos. Blade/layout real com dados sintéticos revisados em Chromium nos dois temas, 1440/390/320 px, incluindo contraste/hover/foco/alternância; topo sem overflow. Preview do layout compartilhado mantém overflow em 320 px mesmo ocultando o topo. Teste de renderização HTTP e Pint aprovados, sem consultas externas.
 

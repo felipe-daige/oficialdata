@@ -348,11 +348,11 @@ it('R4 monta o PDF com parecer, renda por aluguel, locação e sem contato do pr
         ->and($dados['locacao']['reu'])->toHaveCount(1);
 
     $html = view('reports.relatorio.inquilino', $dados)->render();
-    expect($html)->toContain('Alto risco')->toContain('renda ÷ aluguel')->toContain('Histórico de locação na Justiça')
-        ->toContain('não substitui a consulta formal')->toContain('Cheques sem fundo')->toContain('1041510-27.2020.8.26.0114')
+    expect($html)->toContain('Alto risco')->toContain('Renda / aluguel')->toContain('Histórico de locação na Justiça')
+        ->not->toContain('Fontes e metodologia')->toContain('Crédito')->toContain('Cheques sem fundo')->toContain('1041510-27.2020.8.26.0114')
         ->toContain('R$ 2.500,00')->toContain('estimativa da origem')
-        ->toContain('ANÁLISE PARA LOCAÇÃO · PESSOA FÍSICA')->toContain('>01<')
-        ->toContain('Confira este documento')
+        ->toContain('RELATÓRIO DO INQUILINO')->toContain('>01<')
+        ->toContain('Autenticidade')
         ->not->toContain('99999-1234')->not->toContain('RUA SECRETA')->not->toContain('ANALISTA SECRETO');
 
     app(App\Services\Relatorios\MontarRelatorioInquilino::class)->gerar($pedido);

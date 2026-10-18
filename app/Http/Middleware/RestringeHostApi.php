@@ -59,7 +59,7 @@ class RestringeHostApi
         // Portal aprovado em 16/10/2026: somente as páginas explícitas, com sessão web.
         // /v1 e documentação conservam os grupos stateless; /app e landing seguem fechados.
         if (\Illuminate\Support\Facades\Route::has('portal.api.inicio')
-            && preg_match('~^(?:|entrar|conectar|espacos|sair|catalogo(?:/[a-z0-9-]+)?|documentacao(?:/[a-z0-9-]+)?|tokens(?:/[0-9]+(?:/revelar)?)?|chamadas|saldo|suporte|webhook(?:/segredo/revelar)?)$~D', $caminho)) {
+            && preg_match('~^(?:|entrar|conectar|espacos|sair|catalogo(?:/[a-z0-9-]+)?|documentacao(?:/[a-z0-9-]+)?|tokens(?:/[0-9]+(?:/revelar)?)?|chamadas|saldo|checkout/[a-z0-9_-]+|pagamento/(?:asaas|mercado-pago)(?:/[0-9]+/status)?|recarga-automatica(?:/(?:saldo|cancelar|cartao|valores))?|suporte|webhook(?:/segredo/revelar)?)$~D', $caminho)) {
             return $next($request);
         }
 

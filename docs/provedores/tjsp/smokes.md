@@ -29,6 +29,25 @@ O comando existente */20 agora relata por tribunal ao mesmo vigia (silêncio em 
 
 Infraestrutura e testes simulados na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026). Evidência sanitizada em `assets-privados/auditoria-fontes-proprias-20261015/`. Custo novo de consulta/solver/custas: R$ 0; sem emissão, envio externo de teste ou alteração comercial. Observação de sinais não é homologação integral.
 
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/auditoria-fontes-proprias-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015`.
+
+## 2026-10-17 — Inspeção para plano de vigilância, sem smoke externo
+
+Somente código/config em execução e leitura do banco: `tetoDaRelacao()` 1º grau1000/2º grau
+null (não medido), uma página por rodada; índice nominal habilitado e limitado localmente a2000.
+Nos últimos cinco dias, última lista disponível de ambos os graus16/10, com inserções em17/10
+às09:33UTC. Essa fotografia não prova enumeração, continuidade diária ou saúde externa.
+Documentação oficial do TJSP sobre consulta avançada/CNJ/CPF/CNPJ confrontada com a integração
+existente; limitações e roteiro na [ficha](README.md#plano-de-descoberta-e-vigilância-tjsp--17102026).
+Revisão com Astra solicitada pelo usuário. Custo novo de consulta/solver/custasR$0; sem envio,
+contratação, emissão, alteração de configuração ou liberação de nova cobertura. Não é smoke
+positivo da consulta por CPF/CNPJ nem homologação de segundo grau/turmas do eproc.
+
 ## 2026-10-17 — Lote1: relações e-SAJ reais e execução isolada
 
 Medições via `tjsp:enumerar-relacao`, sem assinatura, débito ou envio. Saída efetiva direta;

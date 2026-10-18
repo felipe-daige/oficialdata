@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-14
 owner: Felipe
 tags: [provedor, sollos, contrato, credito, protesto]
 ---
@@ -152,8 +152,7 @@ não publicam dívida negociada). Spec: [`novas-fontes.md`](novas-fontes.md).
 **Completo do R1 — planejamento (08/10):** a spec em
 [`r1-pessoa-empresa.md §4.4`](../../produtos/relatorios/r1-pessoa-empresa.md) usa score PF/PJ,
 renda PF e Quod já comprovados. CCF, restrições dos sócios, SCR, PEP e veículos não fazem parte
-desta versão. Apenas especificado; o Completo ainda não executa. Verificação do catálogo sem
-chamadas externas registrada no ledger, sem nova homologação paga.
+desta versão. Completo implementado e liberado comercialmente em 13/10/2026; usa as fontes existentes, com crédito separado da diligência oficial. Validação local em `tests/Feature/Relatorios/RelatorioCompletoTest.php`; não representa nova homologação paga.
 
 ## 8. Pagamento — conta pós-paga, fecha todo dia 1 (2026-10-07)
 
@@ -175,3 +174,5 @@ Código: `App\Services\Provedores\PosPagoProvedorService`, `App\Notifications\Fe
 `App\Console\Commands\FecharPosPagoProvedoresCommand`. Testes: `tests/Feature/Provedores/PosPagoSollosTest.php`.
 
 - 2026-10-08 — R1 Completo reutiliza score PF/PJ, Quod e renda PF já publicados; recorte do PDF/IA sem contatos nem cadastro de terceiros. Score zero preservado no normalizer e validado por fixture; nenhuma nova homologação/pesquisa paga. Ver [R1 §4.4](../../produtos/relatorios/r1-pessoa-empresa.md).
+
+- 2026-10-14 — R1/tela destacam CADIN positivo com valor total, inscrição/situação/data e procedência privada; registros completos preservados no miolo. Divergência com a lista PGFN descreve cobertura/atualização, sem inferir parcelamento quando a resposta informa “Em cobrança”. Transporte, normalização, régua e cobrança preservados; leitura de respostas existentes, sem novo smoke pago.

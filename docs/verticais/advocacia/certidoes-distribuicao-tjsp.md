@@ -264,7 +264,7 @@ A máquina de 2 etapas **já existe** e não precisa de nada novo: `FonteDuasEta
 - [x] Começou pelo `modelo 1` (falências), PJ, CNPJ da casa — e só avançou com a anterior
       confirmada, porque cada modelo muda os params e param recusado é `606` **billable**
 - [x] Saída salva em arquivo antes de cada chamada; evidência (8 saídas, 5 JSON crus, 5 PDFs) em
-      `assets-privados/smokes/2026-08-30-tjsp-distribuicao/`
+      `storage/app/arquivo-assets-20261015/historico-referencia/smokes/2026-08-30-tjsp-distribuicao/`
 - [x] 🔴 **PDF aberto e natureza conferida nos 5** — é a única forma, já que a etapa 2 não devolve
       `tipo_certidao`. Falências → "PEDIDOS DE FALÊNCIA, CONCORDATAS…" · inventários →
       "INVENTÁRIOS, ARROLAMENTOS E TESTAMENTOS" · execução penal → "EXECUÇÕES CRIMINAIS" ·
@@ -398,7 +398,7 @@ como o atestado da SSP-SP os pede) e a tela do TJSP tem um campo só: os dois s�
 ### TJMS — o mesmo SAJ, com três diferenças (2026-09-11)
 
 `esaj.tjms.jus.br/sco` responde os MESMOS endpoints e nomes de campo do TJSP. Medido a R$ 0, sem ato;
-evidência em `assets-privados/smokes/2026-09-11-tjms-sco-direto/`.
+evidência em `storage/app/arquivo-assets-20261015/historico-referencia/smokes/2026-09-11-tjms-sco-direto/`.
 
 | | TJSP | TJMS |
 |---|---|---|

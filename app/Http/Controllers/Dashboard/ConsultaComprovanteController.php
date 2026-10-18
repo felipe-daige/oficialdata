@@ -7,8 +7,10 @@ use App\Models\ConsultaResultado;
 use App\Services\Arquivos\ArquivoUsuarioService;
 use App\Services\Consultas\Cartorio\MatriculaCopiaLeitura;
 use App\Services\Consultas\ComprovanteArquivador;
+use App\Services\Consultas\ComprovantePrevia;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -18,7 +20,7 @@ class ConsultaComprovanteController extends Controller
 {
     public function __construct(private readonly ArquivoUsuarioService $arquivos) {}
 
-    public function __invoke(Request $request, ConsultaResultado $resultado, string $fonte): StreamedResponse|BinaryFileResponse|RedirectResponse
+    public function __invoke(Request $request, ConsultaResultado $resultado, string $fonte): StreamedResponse|BinaryFileResponse|RedirectResponse|Response
     {
         $resultado->loadMissing('lote');
         abort_unless((int) $resultado->lote?->user_id === (int) Auth::id(), 404);
@@ -35,6 +37,20 @@ class ConsultaComprovanteController extends Controller
             'O documento final precisa estar disponível para gerar a cópia de leitura.');
 
         $path = $bloco['comprovante_arquivo'] ?? null;
+        if ($request->boolean('miniatura')) {
+            // Comprovante NOSSO (nada consta, sem emissão) também tem prévia: é o mesmo papel que o
+            // botão ao lado abre, e ele próprio diz que não é a certidão do órgão. Restringir à
+            // origem deixava a capa presa em "Prévia indisponível" (lote 947, 2026-10-15).
+            abort_unless(empty($bloco['comprovante_excluido_em'])
+                && $this->pathDoUsuario($path) && Storage::disk('local')->exists($path), 404);
+            $imagem = app(ComprovantePrevia::class)->imagem(Storage::disk('local')->path($path));
+            abort_if($imagem === null, 404, 'Prévia indisponível.');
+
+            return response($imagem, 200, [
+                'Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
         if ($this->pathDoUsuario($path) && Storage::disk('local')->exists($path)) {
             $extensao = pathinfo($path, PATHINFO_EXTENSION) ?: 'bin';
             $nome = ComprovanteArquivador::rotuloDePath($path) ?? "comprovante-{$fonte}";

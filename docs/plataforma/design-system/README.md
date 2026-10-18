@@ -21,6 +21,19 @@ Log 18/10/2026 — Revisão visual e funcional do console; evidências e limites
 
 Log: 18/10/2026 — Lateral do login com documento/lupa/acompanhamento e texto próprio da plataforma, adaptados aos dois temas.
 
+## Texto de apoio e contraste — 16/10/2026
+
+- [x] Medido na vigilância: no tema claro, `--ui-text-muted` (#6b7280) dá **4,39:1 sobre `--ui-canvas`** e **4,44:1 sobre `--ui-tint-action-bg`** (item atual, opção marcada) — abaixo de 4,5:1. Texto de apoio de 14–16 px nesses fundos usa `--ui-text-soft`; muted só sobre `--ui-surface` (4,83:1). Escuro passa nos dois. Rodapé de ações `position: sticky` reserva a própria altura com `scroll-padding-bottom` no documento, senão o foco por Tab para atrás dele. [Registro](../../verticais/advocacia/feats/vigilancia-da-parte.md#atualização-vigente--16102026--tela-redesenhada).
+
+Log: 16/10/2026 — Regra de texto de apoio sobre canvas/seleção e de foco sob rodapé preso, a partir da revisão final da vigilância.
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] PDFs do produto: corpo 11 pt, tabelas 10 pt, apoio a partir de 9 pt; impressão clara, identidade e cores semânticas preservadas. [Inventário, evidências e limites](../../produtos/relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
+
 Todas as views da área autenticada (`resources/views/autenticado/`) seguem o padrão visual "DANFE Modernizado" — inspirado no layout formal de documentos fiscais brasileiros (DANFE/NF-e). Público-alvo: contadores e analistas fiscais que esperam uma interface sóbria e profissional.
 
 ## Telas de erro — 4xx e 5xx (2026-10-11)
@@ -953,12 +966,16 @@ definir seu domínio; não promover fluxos internos a seções ou wrappers inter
 Alertas (central), Clientes, Participantes e Clearance (resultado do lote). Componentes: `resources/views/components/export-menu.blade.php`,
 `export-option.blade.php`, `export-grupo.blade.php`.
 
+- [x] Rótulo vigente: **Gerar relatório**, também nos botões avulsos CSV/Excel/PNG. `export-menu` normaliza rótulos/títulos legados e aceita slot `icone`. Preservar formatos, filtros, seleção e senha; não perguntar vertical na consulta PDF, que segue a visão ativa e os dados aplicáveis existentes.
+
 ## Views pendentes de conversão
 
 Não há uma frente ampla de conversão aberta. A dívida visual autenticada foi fechada em
 2026-04-15; novas entradas aqui exigem regressão específica reproduzida, não uma varredura genérica.
 
 ## Log de progresso
+
+- 2026-10-14 — “Gerar relatório” padronizado; botão/modal compartilhado revistos em lista/ficha de cliente e resultado, desktop/celular claro/escuro com teclado/hover e sem overflow. [Evidências](../../produtos/consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026).
 
 - 2026-10-11 — Telas 4xx/5xx redesenhadas, ações redundantes removidas, recarga com seta circular e marca sem texto repetido; revisão desktop/celular claro/escuro e testes de contato/permissão aprovados.
 

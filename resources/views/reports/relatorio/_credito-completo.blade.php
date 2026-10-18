@@ -6,26 +6,36 @@
 </style>
 <div class="credito-relatorio">
     <table class="sec"><tr><td class="sec-n-td"><span class="sec-n">{{ $num['credito'] }}</span></td><td class="sec-t">Crédito e renda estimada</td></tr></table>
-    <p class="txt">Informações de bureau de crédito (base privada), sem fé pública. Score baixo não significa negativação. Renda estimada não é comprovação de renda. Estes dados não alteram o semáforo da diligência oficial.</p>
-    @php($c = $credito['score'])
-    <div class="bloco" style="page-break-inside: avoid;">
-    <h3 class="sub">Score e negativações</h3>
-    <p class="nota">{{ $c['origem'] }} · Consulta: {{ $c['em'] ?? 'data não informada' }}</p>
-    <table class="ident"><tr><td><div class="k">Score · estimativa da origem</div><div class="v">{{ $c['score'] ?? 'Não informado' }} @if(isset($c['score_faixa'])) · {{ $c['score_faixa'] }} @endif</div></td></tr><tr><td><div class="k">Negativações</div><div class="v">{{ $c['negativacoes'] }}</div></td></tr>
-    <tr><td><div class="k">Quantidade / total informado</div><div class="v">{{ $c['total_registros'] ?? 'Não informada' }} / {{ $c['valor_total'] ?? 'Não informado' }}</div></td></tr></table>
+    <p class="txt">Crédito não altera a diligência oficial. Score não equivale a negativação; renda presumida não comprova renda.</p>
+    @php
+        $c = $credito['score'];
+        $indicadoresCredito = [
+            ['valor' => $c['score'] ?? '—', 'rotulo' => 'Score informado', 'nota' => $c['score_faixa'] ?? 'Estimativa da base', 'largura' => $pf ? 20 : 35],
+            ['valor' => $c['total_registros'] ?? '—', 'rotulo' => 'Negativações', 'nota' => $c['valor_total'] ?? 'Total não informado', 'largura' => $pf ? 40 : 65],
+        ];
+        if ($pf) {
+            $indicadoresCredito[] = ['valor' => \App\Support\Reports\ValorMonetarioPdf::formatar($credito['renda']['renda_presumida'] ?? null, true), 'rotulo' => 'Renda presumida', 'nota' => 'Não comprovada', 'largura' => 40];
+        }
+    @endphp
+    @include('reports.relatorio._editorial-indicadores', ['indicadores' => $indicadoresCredito])
+    <div @if(count($c['registros']) <= 3)class="grupo-curto"@endif>
+    <div class="bloco">
+    <p class="nota">{{ $c['origem'] }}</p>
+    @include('reports.relatorio._editorial-credito-status', ['situacaoCredito' => $c['situacao'], 'temRegistrosCredito' => !empty($c['registros']), 'dataConsultaCredito' => $c['em'] ?? null])
     @if(in_array($c['situacao'], [L::NAO_RESPONDEU, L::NAO_CONSULTADA], true))<p class="nota">A fonte de crédito não entregou resposta. Não é possível afirmar ausência de negativações.</p>@endif
     </div>
     @if($c['registros'])
-    <table class="t"><thead><tr><th>Informante</th><th>Débito / inclusão</th><th>Praça / UF</th><th class="r">Valor</th></tr></thead><tbody>
+    <table class="t" @if(count($c['registros']) <= 3)style="page-break-inside:avoid;"@endif><thead><tr><th>Informante</th><th>Débito / inclusão</th><th>Praça / UF</th><th class="r">Valor</th></tr></thead><tbody>
     @foreach($c['registros'] as $r)<tr><td>{{ $r['informante'] ?? 'Não informado' }}</td><td>{{ $r['data_debito'] ?? '—' }} / {{ $r['data_disponibilizacao'] ?? '—' }}</td><td>{{ $r['praca'] ?? '—' }} / {{ $r['uf'] ?? '—' }}</td><td class="r nw">{{ $r['valor'] ?? 'Não informado' }}</td></tr>@endforeach
     </tbody></table>
     @endif
+    </div>
     @if($pf)
         @php($r = $credito['renda'])
         <div class="bloco" style="page-break-inside: avoid;">
         <h3 class="sub">Renda estimada · CPF</h3>
         <p class="nota">{{ $r['origem'] }} · Consulta: {{ $r['em'] ?? 'data não informada' }}</p>
-        <table class="ident"><tr><td><div class="k">Renda presumida / familiar</div><div class="v">{{ $r['renda_presumida'] ?? 'Não informada' }} / {{ $r['renda_familiar'] ?? 'Não informada' }}</div></td></tr><tr><td><div class="k">Classe econômica</div><div class="v">{{ $r['classe_economica'] ?? 'Não informada' }}</div></td></tr></table>
+        <table class="ident"><tr><td><div class="k">Renda presumida / familiar</div><div class="v"><span class="valor-monetario">{{ \App\Support\Reports\ValorMonetarioPdf::formatar($r['renda_presumida'] ?? null) }}</span> / <span class="valor-monetario">{{ \App\Support\Reports\ValorMonetarioPdf::formatar($r['renda_familiar'] ?? null) }}</span></div></td></tr><tr><td><div class="k">Classe econômica</div><div class="v">{{ $r['classe_economica'] ?? 'Não informada' }}</div></td></tr></table>
         <p class="nota">A base não cobre todos os CPFs. Ausência de estimativa não significa renda zero nem falta de capacidade de pagamento.</p>
         </div>
     @endif

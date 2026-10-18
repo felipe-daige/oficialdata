@@ -9,7 +9,7 @@ assert.ok(snapshot, 'Informe o snapshot local exportado por fixtures/investigaca
 const fixture = JSON.parse(readFileSync(snapshot));
 const rootNode = fixture.grafo.nos.find(no => no.documento === fixture.informacoes.ficha_pessoa.documento.replace(/\D/g, ''));
 assert.ok(rootNode, 'Snapshot deve conter o CPF investigado.');
-const evidence = '/var/www/html/assets-privados/investigacao-ficha-20261011';
+const evidence = '/var/www/html/storage/app/evidencias-frontend/investigacao-ficha-20261011';
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 let scenario = 'real';

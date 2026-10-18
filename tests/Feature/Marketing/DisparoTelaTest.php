@@ -57,6 +57,24 @@ it('a ficha de quem nunca foi abordado traz o envio rápido, com o texto pronto'
     expect($html)->toContain('Joana');
 });
 
+it('o envio da ficha diz para QUEM vai, e o do mutirão não se confunde com ele', function () {
+    // 🔴 Os dois botões diziam "Enviar boas-vindas", no mesmo verde. Em 2026-10-13 a operadora
+    // marcou Juliana e Jaqueline, clicou o da FICHA achando que era o do lote, e só a Juliana
+    // recebeu — o log tem um único POST em `/app/whatsapp/lead/624/iniciar` e nenhum em
+    // `/app/marketing/disparo`.
+    $html = actingAs($this->marketing)
+        ->get('/app/marketing?lead='.$this->lead->id)
+        ->assertOk()
+        ->getContent();
+
+    $ficha = \Illuminate\Support\Str::after($html, 'data-mkt-envio-rapido');
+    expect($ficha)->toContain('Enviar só para Joana');
+
+    $barra = \Illuminate\Support\Str::between($html, 'data-mkt-disparo-barra', '</button>'.PHP_EOL.'</div>');
+    expect($barra)->toContain('Enviar boas-vindas aos selecionados');
+    expect($html)->not->toMatch('/data-mkt-envio-botao[^>]*>\s*Enviar boas-vindas\s*</');
+});
+
 it('quem já foi abordado não vê o envio rápido', function () {
     // Depois da abordagem a operação certa é a thread, não um novo primeiro contato. Oferecer o
     // botão de novo é o convite ao duplicado que já aconteceu em produção em 2026-09-24.

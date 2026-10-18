@@ -40,6 +40,17 @@
 @endsection
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Resultado do catálogo fiscal',
+        'fonteSintese' => 'Cadastro 0200 e itens das notas do acervo importado',
+        'dataSintese' => null,
+        'indicadoresSintese' => [['label' => 'Valor movimentado', 'valor' => $brl($k['valor_movimentado'])], ['label' => 'Alíquota divergente', 'valor' => $int($k['aliq_divergente'])], ['label' => 'NCM faltando', 'valor' => $int($k['ncm_faltando'])]],
+        'textoSintese' => '',
+        'apontamentosSintese' => ($k['aliq_divergente'] ?? 0) > 0 ? [$int($k['aliq_divergente']).' item(ns) com alíquota cadastral divergente das notas.'] : [],
+        'pendenciasSintese' => ($k['ncm_faltando'] ?? 0) > 0 ? [$int($k['ncm_faltando']).' mercadoria(s)/produto(s) sem NCM no cadastro 0200.'] : [],
+        'detalhesSintese' => 'resumo fiscal e seções do catálogo',
+    ])
+
     {{-- Resumo fiscal do catálogo --}}
     <div class="secao">
         <div class="secao-header">Resumo fiscal do catálogo</div>
@@ -54,21 +65,6 @@
             ], 'compacto' => true])
         </div>
     </div>
-
-    @if (($k['ncm_faltando'] ?? 0) > 0 || ($k['aliq_divergente'] ?? 0) > 0)
-        <div style="background-color:#fffbeb;border:1px solid #fde68a;padding:8px;margin-bottom:12px;">
-            @if (($k['ncm_faltando'] ?? 0) > 0)
-                <span style="color:#92400e;font-size:9px;display:block;">
-                    &#9888; {{ $int($k['ncm_faltando']) }} mercadoria(s)/produto(s) (tipo 00–06) sem NCM no cadastro 0200 — gap fiscal.
-                </span>
-            @endif
-            @if (($k['aliq_divergente'] ?? 0) > 0)
-                <span style="color:#92400e;font-size:9px;display:block;">
-                    &#9888; {{ $int($k['aliq_divergente']) }} item(ns) com alíquota de ICMS do cadastro divergente da praticada nas notas.
-                </span>
-            @endif
-        </div>
-    @endif
 
     {{-- Seções --}}
     @foreach ($relatorio['ordem_secoes'] as $chave)
@@ -94,7 +90,7 @@
                 @endif
 
                 @if (empty($linhas))
-                    <span style="font-size:8px;color:#9ca3af;">Sem dados no recorte.</span>
+                    <span style="font-size:9pt;color:#6b7280;">Sem dados no recorte.</span>
                 @else
                     @if (! empty($sec['grafico']))
                         <div style="margin-bottom:10px;">

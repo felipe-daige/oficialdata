@@ -51,7 +51,7 @@
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-5">
 
         <x-abas-pagina familia="financeiro" atual="bonus"
-            descricao="Solicite um trial Empresarial de 7 dias. A liberação depende da aprovação do administrador." />
+            :descricao="'Solicite um trial de '.config('trial.validade_dias').' dias do plano '.\App\Support\TrialOferta::plano().'. A liberação depende da aprovação do administrador.'" />
 
         @if(session('success'))
             <div class="bq bg-white rounded border border-gray-300 border-l-4 p-3 text-sm text-gray-700" style="border-left-color:var(--ui-tint-green-text)">{{ session('success') }}</div>
@@ -71,7 +71,7 @@
                     'reuniao' => ['Conversa marcada', '#6d28d9', null],
                     'whatsapp' => ['Atendimento pelo WhatsApp', '#047857', 'Vamos te chamar pelo WhatsApp.'],
                     'concluido' => $qualificacao->user->trial_source === 'trial_empresarial_admin'
-                        ? ['Trial aprovado', '#047857', 'O administrador aprovou seu trial Empresarial.']
+                        ? ['Trial aprovado', '#047857', 'O administrador aprovou seu trial.']
                         : ['Atendimento concluído', '#047857', 'Seu atendimento foi concluído.'],
                     default => ['Analisado', '#374151', 'Seu pedido foi analisado. Você pode continuar no Gratuito ou contratar um plano.'],
                 };
@@ -98,7 +98,7 @@
                 @endif
 
                 @if($qualificacao->concluido_em && $qualificacao->user->trial_source === 'trial_empresarial_admin')
-                    <p class="text-base" style="color:var(--ui-text)">Trial Empresarial: {{ \App\Support\HoraBr::de($qualificacao->user->trial_started_at, 'd/m/Y H:i') }} até {{ \App\Support\HoraBr::de($qualificacao->user->trial_expires_at, 'd/m/Y H:i') }}. Sem bônus de saldo.</p>
+                    <p class="text-base" style="color:var(--ui-text)">Trial do plano {{ \App\Support\TrialOferta::plano() }}: {{ \App\Support\HoraBr::de($qualificacao->user->trial_started_at, 'd/m/Y H:i') }} até {{ \App\Support\HoraBr::de($qualificacao->user->trial_expires_at, 'd/m/Y H:i') }}. Sem bônus de saldo.</p>
                 @endif
 
                 {!! $avisoEmolumento !!}
@@ -118,7 +118,7 @@
             </div>
         @else
             <div class="bq bq-cartao p-4 sm:p-6">
-                <h2 class="text-lg sm:text-xl font-semibold" style="color:var(--ui-text)">Solicite {{ config('trial.validade_dias') }} dias do Empresarial</h2>
+                <h2 class="text-lg sm:text-xl font-semibold" style="color:var(--ui-text)">Solicite {{ config('trial.validade_dias') }} dias do plano {{ \App\Support\TrialOferta::plano() }}</h2>
                 <p class="text-base mt-2" style="color:var(--ui-text-muted)">Responda o formulário. O administrador analisa seu pedido e decide a liberação. O prazo começa na aprovação; não há bônus de saldo.</p>
                 <div class="mt-4">{!! $avisoEmolumento !!}</div>
             </div>

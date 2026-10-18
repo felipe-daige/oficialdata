@@ -1386,10 +1386,9 @@ class ConsultaController extends Controller
 
             $tipoPrefill = $alvoPrefill['tipoPessoa'] ?? ($alvosPorRef[0]['tipoPessoa'] ?? null);
             $prefill = [
-                'fontes' => array_values(array_intersect(
-                    explode(',', $fontePrefill),
-                    $catalogo->chavesDisponiveis($tipoPrefill, Auth::id()),
-                )),
+                // Validado abaixo com o catálogo já montado para a tela. Reconstruí-lo aqui
+                // duplicava preço, saúde e permissões de todas as fontes no handoff.
+                'fontes' => explode(',', $fontePrefill),
                 'alvo' => $alvoPrefill,
                 // Lista do `?alvo=`, somada ao `alvo` singular do `?documento=`. Os dois convivem:
                 // um vem de documento, o outro de id, e nada impede um link trazer os dois.
@@ -1447,6 +1446,28 @@ class ConsultaController extends Controller
         $registry = app(\App\Services\Consultas\FonteRegistry::class);
         $mostrarRoadmap = $request->boolean('roadmap');
         $gruposFontes = $catalogo->grupos(null, (int) $user->id);
+        $totalRoadmap = 0;
+        foreach ($gruposFontes as $grupo) {
+            foreach ($grupo['fontes'] as $fonte) {
+                if ($registry->get((string) $fonte['chave']) === null) {
+                    $totalRoadmap++;
+                }
+            }
+        }
+        if ($prefill !== null) {
+            $disponiveis = [];
+            foreach ($gruposFontes as $grupo) {
+                foreach ($grupo['fontes'] as $fonte) {
+                    if ($fonte['selecionavel'] && ($tipoPrefill === null || (
+                        in_array($tipoPrefill, $fonte['tipos_pessoa_planejados'], true)
+                        && in_array($tipoPrefill, $fonte['tipos_pessoa'], true)
+                    ))) {
+                        $disponiveis[] = $fonte['chave'];
+                    }
+                }
+            }
+            $prefill['fontes'] = array_values(array_intersect($prefill['fontes'], $disponiveis));
+        }
         if (! $mostrarRoadmap) {
             $gruposFontes = array_filter(array_map(function (array $grupo) use ($registry) {
                 $grupo['fontes'] = array_values(array_filter(
@@ -1465,7 +1486,7 @@ class ConsultaController extends Controller
         $data = [
             'gruposFontes' => $gruposFontes,
             'mostrarRoadmap' => $mostrarRoadmap,
-            'totalRoadmap' => $catalogo->totalSemIntegracao(),
+            'totalRoadmap' => $totalRoadmap,
             'kits' => $catalogo->kits((int) $user->id),
             'meusPlanos' => $catalogo->presets((int) $user->id),
             'prefill' => $prefill,
@@ -1767,6 +1788,8 @@ class ConsultaController extends Controller
             'dados_pf.*.uf' => ['nullable', 'string', \App\Support\Uf::regra('UF da consulta')],
             'dados_pf.*.municipio' => ['nullable', 'string', 'max:80', self::REGEX_MUNICIPIO],
             'dados_pf.*.comarca' => ['nullable', 'string', 'max:80', \App\Support\ComarcaTjmg::regra()],
+            'dados_pf.*.cnd_estadual_ufs' => 'sometimes|array|min:1|max:27',
+            'dados_pf.*.cnd_estadual_ufs.*' => ['required', 'string', \App\Support\Uf::regra()],
             // UUID da parcela SIGEF. Vem do dossiê de bens (nunca digitado) e é o que torna o
             // `sigef_detalhes_parcela` aplicável — sem ele a fonte cai em INDISPONIVEL.
             'dados_pf.*.parcela_codigo' => ['nullable', 'string', 'max:60', self::REGEX_PARCELA_CODIGO],
@@ -1805,6 +1828,9 @@ class ConsultaController extends Controller
             ->map(function ($linha) use ($escopoDoCadastro) {
                 $linha = (array) $linha;
                 $contexto = $this->contextoDePreco($linha);
+                if (array_key_exists('cnd_estadual_ufs', $linha)) {
+                    $contexto['cnd_estadual_ufs'] = $linha['cnd_estadual_ufs'];
+                }
                 $doCadastro = $escopoDoCadastro[($linha['tipo'] ?? '').':'.($linha['id'] ?? '')] ?? [];
 
                 // `contextoDePreco` devolve TODAS as chaves de escopo, vazias inclusive — união de
@@ -1842,7 +1868,7 @@ class ConsultaController extends Controller
         $matriz = app(\App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz::class)
             ->montar($validated['fontes'], $alvosPreview, \App\Services\Consultas\Aplicabilidade\Modo::PREVIEW);
 
-        if ($matriz->vazia()) {
+        if ($matriz->vazia() && ! \App\Services\Consultas\CndEstadualMultiUf::solicitada($validated['fontes'], $contextos->all())) {
             return response()->json([
                 'success' => false,
                 'error' => trim('Nenhuma das consultas selecionadas se aplica aos alvos escolhidos. '
@@ -1852,6 +1878,29 @@ class ConsultaController extends Controller
         }
 
         $celulasCobertasPelaFranquia = [];
+        if (\App\Services\Consultas\CndEstadualMultiUf::solicitada($validated['fontes'], $contextos->all())) {
+            $multi = app(\App\Services\Consultas\CndEstadualMultiUf::class);
+            $grupos = $multi->grupos($validated['fontes'], $contextos->all(), \App\Services\Consultas\Aplicabilidade\Modo::PREVIEW);
+            $orcamento = $multi->cotar($user, $grupos, fn ($fontes, $alvo) => $this->precoComPreconsultaCpf(
+                $catalogo, $user, $fontes, $alvo, (string) ($validated['tab_id'] ?? ''),
+            ));
+
+            return response()->json([
+                'success' => true, 'custo_total_reais' => $orcamento['total'],
+                'preco_por_alvo_reais' => $orcamento['total'], 'preco_bruto_por_alvo_reais' => $orcamento['total'],
+                'desconto_por_alvo_reais' => 0, 'desconto_total_reais' => 0, 'kit' => null,
+                'preco_estimado' => collect($grupos)->contains(fn ($m) => collect($m->alvosComFonte())->contains(
+                    fn ($a) => $catalogo->fontesSemPrecoPara($m->fontesDe($a), $a) !== [],
+                )),
+                'preco_uniforme' => false, 'fontes_resumo' => [], 'alvos_sem_fonte' => 0,
+                'cnd_estadual_resumo' => array_values($orcamento['linhas']),
+                'franquia_celulas_cobertas' => $orcamento['cota'],
+                'saldo_disponivel_reais' => $this->saldoService->getBalance($user),
+                'saldo_suficiente' => $this->saldoService->hasEnough($user, $orcamento['total']),
+                'cap_gratuito' => $orcamento['total'] <= 0 ? $this->pricingCatalogService->gratuitoCapStatus($user, $orcamento['quantidade']) : null,
+                'monitoravel' => ['custo_ciclo_reais' => 0, 'alvos' => 0, 'barradas' => [], 'freq_min_dias' => 1],
+            ]);
+        }
         if ($contextos->isEmpty()) {
             // Sem contexto não há preço real de fonte de repasse — o número é piso de vitrine.
             $fontesPreview = $matriz->fontesAplicaveis();
@@ -3326,6 +3375,9 @@ class ConsultaController extends Controller
             // FATURADA. Vale para todas as fontes com recorte territorial (MPT/PRT, CND estadual).
             'dados_pf.*.uf_nascimento' => ['nullable', 'string', \App\Support\Uf::regra()],
             'dados_pf.*.uf' => ['nullable', 'string', \App\Support\Uf::regra('UF da consulta')],
+            'dados_pf.*.cnd_estadual_ufs' => 'sometimes|array|min:1|max:27',
+            'dados_pf.*.cnd_estadual_ufs.*' => ['required', 'string', \App\Support\Uf::regra()],
+            'total_confirmado' => 'nullable|numeric|min:0',
             // Município ESCOLHIDO para a consulta (não o do cadastro): é ele que resolve o slug da
             // CND Municipal, a comarca do TJ e a regional do TRT (capital paulista é TRT2, interior
             // é TRT15). Mesma regex dos outros municípios — dígito aqui é erro de digitação, e
@@ -3587,6 +3639,7 @@ class ConsultaController extends Controller
                 // Em branco continua valendo o cadastro: quem não escolheu nada tem exatamente o
                 // comportamento de antes. Ver `App\Support\EscopoConsulta`.
                 'uf' => \App\Support\EscopoConsulta::resolver($dadosPf['uf'] ?? null, $registro->uf ?? null, true),
+                ...(array_key_exists('cnd_estadual_ufs', $dadosPf) ? ['cnd_estadual_ufs' => $dadosPf['cnd_estadual_ufs']] : []),
                 'municipio' => \App\Support\EscopoConsulta::resolver($dadosPf['municipio'] ?? null, $registro->municipio ?? null),
                 // A COMARCA não tem contrapartida no cadastro: nenhuma tabela guarda a comarca do
                 // alvo, e deduzi-la do município só acerta quando ele é sede. Por isso o cadastro
@@ -3763,7 +3816,7 @@ class ConsultaController extends Controller
         $matriz = app(\App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz::class)
             ->montar($fontesSelecionadas, $alvos);
 
-        if ($matriz->vazia()) {
+        if ($matriz->vazia() && ! \App\Services\Consultas\CndEstadualMultiUf::solicitada($fontesSelecionadas, $alvos->all())) {
             return response()->json([
                 'success' => false,
                 'error' => trim('Nenhuma das consultas selecionadas se aplica aos alvos escolhidos. '
@@ -3785,7 +3838,23 @@ class ConsultaController extends Controller
         // Enquanto este bloco morava só aqui, executar por outro caminho significava um segundo
         // caminho de dinheiro — e dois caminhos de dinheiro divergem no primeiro estorno novo.
         try {
-            $execucao = app(\App\Services\Consultas\ExecutarLoteAvulsoService::class)->executar(
+            $multiUf = \App\Services\Consultas\CndEstadualMultiUf::solicitada($fontesSelecionadas, $alvos->all());
+            if ($multiUf && $frequenciaDias !== null) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['frequencia' => 'A seleção de várias UFs está disponível para consulta avulsa.']);
+            }
+            $opcoesMulti = [
+                'tab_id' => $validated['tab_id'], 'cliente_id' => $validated['cliente_id'] ?? null,
+                'finalidade_sensivel' => $finalidadeSensivel,
+                'total_confirmado' => $validated['total_confirmado'] ?? $request->attributes->get('consulta_total_confirmado'),
+                'origem' => \App\Support\TelaOrigemConsulta::daRequisicao($request),
+            ];
+            $execucao = $multiUf ? app(\App\Services\Consultas\CndEstadualMultiUf::class)->executar(
+                $user,
+                app(\App\Services\Consultas\CndEstadualMultiUf::class)->grupos($fontesSelecionadas, $alvos->all(), \App\Services\Consultas\Aplicabilidade\Modo::EXECUCAO),
+                $opcoesMulti,
+                fn ($fontes, $alvo) => $this->precoComPreconsultaCpf(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class), $user, $fontes,
+                    $alvo + ['preconsulta_token' => $alvo['_preconsulta_token'] ?? ''], $validated['tab_id']),
+            ) : app(\App\Services\Consultas\ExecutarLoteAvulsoService::class)->executar(
                 $user,
                 $matriz,
                 [
@@ -4491,8 +4560,8 @@ class ConsultaController extends Controller
                 ->with('export_erro', 'Este lote não possui resultados para exportar.');
         }
 
-        // Modelo (preset) escolhido no export ou, por padrão, a visão do próprio usuário.
-        $presetSlug = $request->query('preset') ?: RelatorioPresetRegistry::padraoParaUsuario($user);
+        // O relatório acompanha o perfil ativo, sem perguntar nem aceitar override pela URL.
+        $presetSlug = RelatorioPresetRegistry::padraoParaUsuario($user);
 
         $pdf = SenhaPdf::aplicar($this->reportService->gerarPdf($lote, $presetSlug), $request);
 
@@ -5001,11 +5070,14 @@ class ConsultaController extends Controller
             $lotes->getCollection()->pluck('id')->all(),
         );
 
+        $estadosFontes = $this->historicoConsultaPresenter->estadosPorLotes($lotes->getCollection()->pluck('id')->all());
+
         $previewsLotes = $lotes->getCollection()
             ->mapWithKeys(fn (ConsultaLote $lote) => [
                 $lote->id => $this->historicoConsultaPresenter->paraLote(
                     $lote,
                     $contagemFontes[$lote->id] ?? null,
+                    $estadosFontes[$lote->id] ?? [],
                 ),
             ]);
 
@@ -5572,7 +5644,7 @@ class ConsultaController extends Controller
             'cliente' => fn ($q) => $q->where('user_id', $lote->user_id),
         ])->findOrFail($resultado);
         $fonte = (string) $request->query('fonte', '');
-        $snapshot = app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshot($lote);
+        $snapshot = app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshotDoLote($lote);
         $alvo = collect($snapshot['alvos'])->firstWhere('resultado_id', $row->id);
         $item = collect($alvo['fontes'] ?? [])->firstWhere('chave', $fonte);
         abort_unless($item && $item['disponivel'], 404);
@@ -5599,6 +5671,15 @@ class ConsultaController extends Controller
 
         if (! $lote) {
             return response()->json(['success' => false], 404);
+        }
+
+        if ($request->boolean('cnd_multiuf')) {
+            $cndUfs = app(\App\Services\Consultas\CndEstadualMultiUfPresenter::class)->snapshot($lote);
+
+            return response()->json([
+                'success' => true, 'pendente' => $cndUfs['pendente'],
+                'html' => view('autenticado.consulta.partials._cnd-multiuf-cards', compact('cndUfs'))->render(),
+            ])->header('Cache-Control', 'private, no-store');
         }
 
         if ($request->boolean('espera_documentos')) {
@@ -5861,8 +5942,43 @@ class ConsultaController extends Controller
         ];
     }
 
-    private function buildConsultaLoteResultadosDetalhe(ConsultaLote $lote): Collection
+    private function buildConsultaLoteResultadosDetalhe(ConsultaLote $lote, bool $agruparUfs = true): Collection
     {
+        $grupo = $lote->resultado_resumo['cnd_multiuf']['grupo'] ?? null;
+        if ($agruparUfs && $grupo) {
+            $porAlvo = [];
+            $relacionados = ConsultaLote::where('user_id', $lote->user_id)
+                ->where('resultado_resumo->cnd_multiuf->grupo', $grupo)->orderBy('id')->get();
+            foreach ($relacionados as $relacionado) {
+                $uf = $relacionado->resultado_resumo['cnd_multiuf']['uf'];
+                foreach ($this->buildConsultaLoteResultadosDetalhe($relacionado, false) as $resultado) {
+                    $identidade = $resultado['cnpj'] ?: 'resultado:'.$resultado['colaboracao_resultado_id'];
+                    foreach ($resultado['detalhe_blocos'] as &$bloco) {
+                        if (in_array($bloco['chave'] ?? '', ['cnd_estadual', 'cnd_estadual_direta_mg'], true) && $uf !== 'outras') {
+                            $bloco['titulo'] = 'CND Estadual · '.$uf.' · '.\App\Support\Uf::nome($uf);
+                            $bloco['marca_institucional'] = \App\Support\Consultas\MarcaCnd::para('cnd_estadual', ['uf' => $uf]);
+                        }
+                    }
+                    unset($bloco);
+                    if (! isset($porAlvo[$identidade])) {
+                        $porAlvo[$identidade] = $resultado;
+
+                        continue;
+                    }
+                    $anterior = &$porAlvo[$identidade];
+                    $anterior['detalhe_blocos'] = collect(array_merge($anterior['detalhe_blocos'], $resultado['detalhe_blocos']))
+                        ->unique(fn ($bloco) => in_array($bloco['chave'] ?? '', ['cnd_estadual', 'cnd_estadual_direta_mg'], true)
+                            ? $bloco['titulo'] : ($bloco['chave'] ?? $bloco['titulo']))->values()->all();
+                    $anterior['parecer'] = array_merge($anterior['parecer'], $resultado['parecer']);
+                    $anterior['parecer_count'] = count($anterior['parecer']);
+                    $anterior['sem_resultado'] = $anterior['sem_resultado'] && $resultado['sem_resultado'];
+                    $anterior['status_label'] = 'Confira o resultado de cada UF';
+                    unset($anterior);
+                }
+            }
+
+            return collect(array_values($porAlvo))->map(fn ($resultado) => $this->comCadastroSalvoCnd($resultado, $lote));
+        }
         $parecerService = app(ParecerFiscalService::class);
         $detalhePresenter = app(\App\Services\Consultas\ResultadoDetalhePresenter::class);
 
@@ -5938,7 +6054,7 @@ class ConsultaController extends Controller
             // hora): documento/nome/UF vêm do `_alvo_contexto` gravado no próprio resultado.
             $contexto = ($participante === null && $cliente === null) ? $resultado->alvoContexto() : [];
             $enderecoConsulta = is_array($resultado->getDado('endereco')) ? $resultado->getDado('endereco') : [];
-            $documento = $participante?->documento ?: ($cliente?->documento ?: ($contexto['documento'] ?? null));
+            $documento = $participante?->documento ?: ($cliente?->documento ?: ($resultado->alvo_documento ?: ($contexto['documento'] ?? null)));
             $ehCpf = \App\Support\Documento::ehCpf($documento);
             $razaoSocial = $participante?->razao_social
                 ?: ($cliente?->razao_social
@@ -6004,7 +6120,24 @@ class ConsultaController extends Controller
                     default => '#9ca3af',
                 },
             ];
-        });
+        })->map(fn ($resultado) => $agruparUfs ? $this->comCadastroSalvoCnd($resultado, $lote) : $resultado);
+    }
+
+    private function comCadastroSalvoCnd(array $resultado, ConsultaLote $lote): array
+    {
+        $temCnd = isset($lote->resultado_resumo['cnd_multiuf'])
+            || in_array('cnd_estadual', $lote->fontes_selecionadas ?? [], true);
+        if (! $temCnd || collect($resultado['detalhe_blocos'])->contains('chave', 'cadastro')) {
+            return $resultado;
+        }
+        $salvo = app(\App\Services\Consultas\ResultadoDetalhePresenter::class)->cadastroSalvo(
+            $lote->user_id, (string) ($resultado['cnpj'] ?? ''), $lote->created_at,
+        );
+        if ($salvo) {
+            array_unshift($resultado['detalhe_blocos'], $salvo);
+        }
+
+        return $resultado;
     }
 
     /**

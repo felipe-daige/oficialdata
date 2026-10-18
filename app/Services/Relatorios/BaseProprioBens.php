@@ -26,6 +26,7 @@ class BaseProprioBens
                 'uf' => $bem->uf, 'municipio' => $bem->municipio, 'fonte' => $bem->fonte,
                 'cartorio' => data_get($bem->detalhes, 'cartorio'),
                 'matricula' => data_get($bem->detalhes, 'matricula'),
+                'endereco' => LocalizacaoBensPdf::endereco(['detalhes' => $bem->detalhes]),
                 'consultado_em' => $bem->consultado_em?->toIso8601String(),
                 'origem' => 'Base própria OficialData',
             ];

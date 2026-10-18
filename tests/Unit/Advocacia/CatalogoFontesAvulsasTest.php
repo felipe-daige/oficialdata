@@ -95,7 +95,17 @@ test('fonte infosimples nao pronta fica em manutencao e nao entra na selecao', f
         ))->toBeTrue();
 });
 
-test('atributosDe inclui sempre o cadastro alem das fontes selecionadas', function () {
+test('CND estadual dispensa cadastro automatico mas preserva selecao explicita', function () {
+    $catalogo = app(CatalogoFontesAvulsas::class);
+    expect($catalogo->fontesExecutaveisPara(['cnd_estadual'], 'PJ'))->toBe(['cnd_estadual'])
+        ->and($catalogo->atributosDe(['cnd_estadual'], 'PJ'))->not->toContain('situacao_cadastral')
+        ->and(array_column($catalogo->etapasDe(['cnd_estadual'], 'PJ'), 'chave'))->not->toContain('cadastrais')
+        ->and($catalogo->fontesExecutaveisPara(['cadastro', 'cnd_estadual'], 'PJ'))->toContain('cadastro')
+        ->and($catalogo->atributosDe(['cadastro', 'cnd_estadual'], 'PJ'))->toContain('situacao_cadastral')
+        ->and(array_column($catalogo->etapasDe(['cadastro', 'cnd_estadual'], 'PJ'), 'chave'))->toContain('cadastrais');
+});
+
+test('atributosDe inclui o cadastro por padrao nas demais fontes PJ', function () {
     $catalogo = app(CatalogoFontesAvulsas::class);
 
     $atributos = $catalogo->atributosDe(['cnd_federal']);

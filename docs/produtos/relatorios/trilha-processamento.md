@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-13
+atualizado: 2026-10-14
 owner: Felipe
 tags: [produtos, relatorios, processamento, trilha, mapa, design]
 ---
@@ -14,8 +14,8 @@ tags: [produtos, relatorios, processamento, trilha, mapa, design]
 
 ## 1. Objetivo
 
-Hoje o passo 4 ("Processamento") mostra quatro barras de etapa e um texto fixo. O cliente fica minutos
-sem saber o que está acontecendo, onde, e se alguma coisa já apareceu.
+A trilha do passo 4 ("Processamento") substitui as quatro barras de etapa e o texto fixo por
+origens, respostas e resultados do pedido. Também permanece disponível no resultado pronto.
 
 A trilha mostra, enquanto o relatório roda:
 
@@ -44,7 +44,7 @@ que o sistema não mediu.
 ### 3.1 Desktop
 
 - **Topo:** mapa (contornos IBGE de `_mapa-ufs.blade.php`) com as UFs do pedido coloridas pelo agregado (§4.3); tocar numa UF filtra a trilha. Abaixo, um chip por UF com sigla e `respondidas/total` (`SP · 5/8`) e o chip **Nacional**. O número fica no chip, e não no desenho, porque a posição de cada UF no SVG não é medível com a aba escondida e o chip garante a área de toque.
-- **Resumo ao lado do mapa:** o cartão de espera único (`ProgressoCard.montar`, modo denso) com a etapa atual na tarja, `respondidas de total origens` no contador, barra indeterminada e "Iniciado às HH:MM · há N min" no detalhe, recalculado a cada leitura de 4 s. O `progresso-automacao.js` citado antes foi apagado na F5 do cartão único.
+- **Resumo em faixa acima do mapa:** o cartão de espera único (`ProgressoCard.montar`, modo denso) com a etapa atual na tarja, `respondidas de total origens` no contador, barra indeterminada e "Iniciado às HH:MM · há N min" no detalhe, recalculado a cada leitura de 4 s. No desktop, tarja e conteúdo ficam na mesma faixa, sem coluna com a altura do mapa; no celular, cartão compacto antes do mapa. Mapa centralizado com até 620 px, sem dividir largura com o cartão. Após conclusão/falha, a barra de espera é ocultada por `semMedida()`. O `progresso-automacao.js` citado antes foi apagado na F5 do cartão único.
 - **Trilha:** as quatro etapas com os rótulos de `RelatorioPedido::rotulosEtapas()` do tipo. Cada
   etapa expande a lista das suas origens com o rótulo de estado do presenter. A etapa atual nasce
   aberta; as outras, fechadas.
@@ -55,24 +55,25 @@ que o sistema não mediu.
 - **Total que cresce:** quando a etapa de processos abre lotes, o total sobe e a trilha diz
   "+N origens" seguido da frase do motivo (§6).
 - **Filtro:** tocar numa UF (no mapa ou no chip) filtra a trilha; tocar de novo limpa.
-- **Lateral em abas:** **Achados** (§4.4) e **Agora** (§4.5).
+- **Achados primeiro:** “O que exige atenção” fica sempre visível antes do mapa, com valor e dados da inscrição disponíveis, procedência e ações para localizar a fonte ou abrir o lote. “O que ficou sem confirmação” separa resultados inconclusivos e fontes sem conclusão. Fontes por etapa continuam em uma coluna; somente “Últimas respostas” fica recolhida.
 
 ### 3.2 Celular (≤ 560 px de largura do contêiner)
 
-- Barra presa no topo com etapa, tempo, `respondidas de total` e as abas **Trilha | Achados | Agora**.
-- O mapa fica compacto dentro da aba Trilha; os chips de UF (44 px) são o alvo de toque principal.
-- A trilha nunca fica abaixo do mapa e dos achados ao mesmo tempo: cada um é uma aba.
+- Cartão compacto acima do mapa, que usa a largura disponível; chips de UF (44 px) filtram as fontes.
+- Mesma coluna do desktop, com achados sempre expostos e ações que empilham quando necessário. Abrir respostas recentes não oculta as etapas.
+- Sem abas nem barra adicional presa no topo; o cartão conserva etapa, tempo e contagem de respostas.
 
 ### 3.3 Pronto
 
 A trilha se fecha num resumo ("23 origens, 2 com apontamento, 1 não concluída") com a lista
-expansível; o botão de baixar e o semáforo continuam como hoje. O polling já para no estado pronto.
+expansível das etapas; os achados continuam abertos acima do mapa, e o botão de baixar e o semáforo permanecem. O polling já para no estado pronto.
 
 ### 3.4 Situações de borda
 
 | Situação | Tela |
 |---|---|
-| Etapa estourou `etapa_timeout_min` e o job avançou com origem ainda rodando | Origem marcada "Passou do prazo da etapa; entra no relatório se terminar antes da montagem". Depois de pronto: "Não entrou no relatório" |
+| Pedido sem UFs | Mapa do Brasil visível sem estados destacados, com aviso abaixo; na Busca de bens, “Cartórios não incluídos” explica que nenhum estado foi selecionado. Outros tipos mostram “Pesquisa sem recorte por estado”. Fontes nacionais e dados retornados continuam acessíveis; não inferir ausência de imóveis |
+| Origem demora ou certidão continua em emissão | Pedido permanece processando até a entrega ou falha terminal. Pedidos avançados pela regra antiga aguardam também antes da montagem; a trilha informa "Aguardando retorno da origem para concluir o relatório" |
 | `aguardando_dados` (data de nascimento recusada) | Trilha parada em Identificação, com o formulário `#rel-form-dados` que já existe |
 | Compra de imóvel aguardando matrícula | Identificação ("Matrícula") com o texto de `mensagem_andamento` que já existe |
 | Certidão TJMS em emissão | Estado "Aguardando emissão", com o link de `certidoes_posteriores` que já existe |
@@ -221,10 +222,10 @@ oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docke
 - Chamado por `pintarPedido(p)` quando `p.trilha` existe; senão, as quatro barras atuais.
 - **Mapa:** clona o `svg.rel-mapa` do passo 3, troca as classes de seleção por `rel-trilha__uf-g`/`rel-trilha__contorno` e liga `data-filtro`, `role="button"` e `tabindex` só nas UFs do pedido. Preenchimento pelo token `--ui-tint-*-border` e contorno pelo `-text` (o `-bg` some no tema claro).
 - **Repintura por diferença:** assinatura por origem (`chave|estado|situacao|em`). Só o nó que mudou
-  é trocado; spinner, etapa expandida, filtro de UF e aba ativa sobrevivem entre ticks.
-- **Estado de tela** (filtro, aba, etapas abertas) fica em memória por pedido; trocar de pedido limpa.
+  é trocado; spinner, etapa expandida, filtro de UF e detalhes abertos sobrevivem entre ticks.
+- **Estado de tela** (filtro, detalhes e etapas abertas) fica em memória por pedido; trocar de pedido limpa.
 - **Listeners e timers** registrados em `window._cleanupFunctions` (SPA).
-- **Acessibilidade:** UFs do mapa e chips são botões (Enter/Espaço), abas são botões `aria-pressed`, a trilha tem `aria-live="off"` e só a troca de etapa é anunciada (`aria-live="polite"`).
+- **Acessibilidade:** UFs do mapa e chips são botões (Enter/Espaço), detalhes usam `details/summary` nativos, a trilha tem `aria-live="off"` e só a troca de etapa é anunciada (`aria-live="polite"`).
 - Tipografia Inter, piso de 14 px; cores de badge por `style` inline, nunca classe Tailwind de cor.
 
 ## 8. Testes (Pest, `oficialdata-app-test-1`, sem chamada paga)
@@ -248,7 +249,7 @@ oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docke
 - Claro e escuro, desktop e celular (1440/390/320 px), contraste, foco, hover e alternância de tema.
 - Pedido em andamento real é pago: só com OK do Felipe por chamada. Sem ele, validar com pedido
   pronto do histórico e com dados simulados nos estados do §3.4.
-- O R1 é liberado só para admin (`RELATORIOS_LIBERADO_PARA=admin`), então a trilha nasce restrita.
+- Acesso acompanha o gate do produto; a liberação comercial para clientes autenticados em 13/10/2026 está registrada no README. A trilha não cria um gate adicional.
 
 ## 10. Fora do escopo
 
@@ -259,9 +260,15 @@ oficialdata-worker-N -eo pid,etimes,cmd`); PID igual = não pegou, então `docke
 
 ## Log
 
+- 14/10/2026 — Resumo compacto acima do mapa ampliado, sem barra após conclusão/falha; uma coluna com fontes em largura completa, detalhes recolhíveis com nomes/explicações e aviso abaixo do mapa para pedidos sem UFs; mapa permanece visível por preferência do usuário. Regressão de filtros, teclado, polling e SPA e revisão Chromium claro/escuro desktop/celular registradas no README.
+
 - 13/10/2026 — Revisão final (revisor independente) e correções com teste vermelho→verde: (1) achados e cor de atenção pela régua do PDF (`Semaforo::apontamento`), sem base privada/identificação/crédito; (2) motivo vazio diz "Nenhuma pesquisa de processos foi aberta"; (3) páginas extras como origem própria lida do lote de expansão; (4) barra do celular presa abaixo da topbar móvel; (5) pedido terminado decidido pelo status (PDF expirado); (6) sigla do mapa também filtra e o clone perde o estado do passo 3; (9) falha da trilha não derruba o polling. Pest 297 verdes; testes de tela verdes.
 - 13/10/2026 — Trilha no ar para admin (commits `8ea070c`..`eca619f` + integração). Pest: 293 testes de `tests/Feature/Relatorios` verdes, incluindo `TrilhaRelatorioTest` (23). Tela: `relatorios-trilha.test.mjs` (módulo, 1440/390/320 px claro/escuro: filtro por chip/mapa/teclado, repintura por diferença, abas, barra presa, escape de HTML, pronto) e `relatorios-trilha-tela.test.mjs` (página real, 1440/390 claro/escuro: carga com `?pedido=`, polling com `?trilha=1` só no pedido da tela, troca de pedido, limpeza ao sair pelo SPA). Evidências em `assets-privados/relatorios-trilha-20261013/`. Validação visual nas capturas; sem pedido real em andamento (é pago) e sem chamada paga. Pendências fora do escopo: trilho do `.motion-barra` sem cor no tema escuro (componente compartilhado) e `relatorios-conteudo.test.mjs` já quebrado pelo seletor `.rel-conteudo-fechar`, que casa também com o modal de sócios.
 - 13/10/2026 — Spec escrita a partir do protótipo comparativo; opção com mapa aprovada. Dados
   conferidos no código: estados do `RedeOficialPresenter`, UF em `_alvo_contexto.uf` e
   `composicao.lotes_ufs`, motivo de processos calculado e não gravado, `paraTela()` usado no
   histórico. Nenhuma linha de código alterada.
+
+Log: 14/10/2026 — Achados deixam de ficar recolhidos: dados de leitura compartilhados com o PDF, `achados[].detalhe/lote` e `pendencias[]` no payload. Ações por teclado, clareza dos estados e revisão nos dois temas registradas no README. Nenhuma mudança de fonte/cobrança.
+
+- 14/10/2026 — Espera de consultas/emissão sem avanço pelo tempo decorrido; montagem protegida nos cinco tipos. Prévia mobile e validações no README.

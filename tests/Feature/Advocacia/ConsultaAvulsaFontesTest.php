@@ -1105,7 +1105,7 @@ it('lote à la carte oferece levar a seleção para o monitoramento, com fontes 
         ->toContain('data-proximos-passos-acoes')
         ->toContain('Nova consulta')
         ->toContain('Consultar novamente')
-        ->toContain('Exportar')
+        ->toContain('Gerar relatório')
         ->toContain('alvo=participante%3A'.$pid)
         // Contratação separada desde 2026-09-27, preservando seleção e frequência.
         ->toContain('/app/monitoramento/contratar?')

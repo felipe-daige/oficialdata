@@ -8,7 +8,7 @@
     'busca' => true,
     'monitorar' => true,
     // Controle de abertura da cobertura. Cada tela tem o seu (o painel e o acervo usam o toggler
-    // genérico; a vigilância tem o `vigilanciaCobertura`, que coordena as outras caixas dela).
+    // genérico; uma tela com controlador próprio pode passar o dela).
     'coberturaAcao' => null,
 ])
 @php
@@ -39,8 +39,8 @@
 @if(! $inline)
 <div {{ $attributes->merge(['class' => 'w-full sm:w-auto mt-3 sm:mt-0 grid grid-cols-2 gap-2 sm:flex sm:items-center']) }}>
     {{-- Sem o botão de busca sobra uma célula vazia ao lado: aí a cobertura toma a linha. --}}
-    {{-- `acao` vazia deixa o componente cair no toggler genérico dele (o painel e o acervo); a
-         vigilância passa o `vigilanciaCobertura`, que também coordena as outras caixas da tela. --}}
+    {{-- `acao` vazia deixa o componente cair no toggler genérico dele (o painel e o acervo); uma
+         tela com controlador próprio de caixas passa o dela. --}}
     @if($coberturaAcao)
         <x-botao-cobertura :acao="$coberturaAcao" :compacto="$compacto"
                            :class="$temBuscaUnica ? '' : 'col-span-2 sm:col-span-1'" />

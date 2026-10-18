@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-09-06
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, clearance]
 ---
 
 # Clearance DF-e
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] PDFs de dashboard, busca e lote: exposição na abertura e divergências em fichas, com valores/justificativas integrais. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 Validação de documento fiscal (NF-e, CT-e) contra a SEFAZ via InfoSimples. Roda **100% no Laravel**
 desde 2026-06-08 — não há n8n em nenhum caminho. Estado conferido contra código e banco em

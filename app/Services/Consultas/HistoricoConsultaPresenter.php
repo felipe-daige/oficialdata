@@ -3,9 +3,11 @@
 namespace App\Services\Consultas;
 
 use App\Models\ConsultaLote;
+use App\Models\ConsultaResultado;
 use App\Support\Cnpj;
 use App\Support\Cpf;
 use App\Support\Documento;
+use App\Support\EstadoFonteConsulta;
 
 class HistoricoConsultaPresenter
 {
@@ -18,7 +20,7 @@ class HistoricoConsultaPresenter
      *                                                                       `DesfechoLoteResolver::contagemPorLote()`
      * @return array<string, mixed>
      */
-    public function paraLote(ConsultaLote $lote, ?array $contagemFontes = null): array
+    public function paraLote(ConsultaLote $lote, ?array $contagemFontes = null, array $estadosFontes = []): array
     {
         $desfecho = $this->desfecho->paraLote($lote, $contagemFontes);
 
@@ -28,7 +30,7 @@ class HistoricoConsultaPresenter
         $status = match ($desfecho['codigo']) {
             DesfechoLoteResolver::FINALIZADO => ['label' => 'Finalizado', 'hex' => '#047857'],
             DesfechoLoteResolver::PARCIAL => ['label' => 'Parcial', 'hex' => '#b45309'],
-            DesfechoLoteResolver::ERRO => ['label' => 'Erro', 'hex' => '#dc2626'],
+            DesfechoLoteResolver::ERRO => ['label' => 'Erro', 'hex' => '#b45309'],
             DesfechoLoteResolver::PROCESSANDO => ['label' => 'Processando', 'hex' => '#b45309'],
             default => ['label' => 'Pendente', 'hex' => '#9ca3af'],
         };
@@ -112,7 +114,7 @@ class HistoricoConsultaPresenter
         [$resultadoTitulo, $resultadoHex] = match ($desfecho['codigo']) {
             DesfechoLoteResolver::FINALIZADO => [
                 $fontesOk > 0
-                    ? number_format($fontesOk, 0, ',', '.').' '.($fontesOk === 1 ? 'disponível' : 'disponíveis')
+                    ? number_format($fontesOk, 0, ',', '.').' '.($fontesOk === 1 ? 'resposta recebida' : 'respostas recebidas')
                     : 'Sem resultado',
                 '#047857',
             ],
@@ -122,7 +124,7 @@ class HistoricoConsultaPresenter
             ],
             DesfechoLoteResolver::ERRO => [
                 $desfecho['expirado'] ? 'Expirou sem resposta' : 'Não concluída',
-                '#dc2626',
+                '#b45309',
             ],
             default => ['Aguardando resultados', '#b45309'],
         };
@@ -143,6 +145,27 @@ class HistoricoConsultaPresenter
             $lote->processado_em !== null => 'Concluída às '.$lote->processado_em->format('H:i'),
             default => null,
         };
+
+        $resultadoEstados = [];
+        if ($estadosFontes !== []) {
+            $partes = [];
+            foreach (['regular' => ['regular', 'regulares'], 'irregular' => ['irregular', 'irregulares'], 'indeterminado' => ['indeterminada', 'indeterminadas'], 'indisponivel' => ['indisponível', 'indisponíveis'], 'falha' => ['falha de integração', 'falhas de integração'], 'erro' => ['erro na fonte', 'erros na fonte'], 'pendente' => ['pendente', 'pendentes'], 'nao_encontrado' => ['não encontrado', 'não encontrados'], 'documento' => ['com documento disponível', 'com documento disponível'], 'informativo' => ['resposta informativa', 'respostas informativas']] as $estado => $rotulos) {
+                $total = $estadosFontes[$estado] ?? 0;
+                if ($total > 0) {
+                    $rotulo = $total.' '.$rotulos[$total === 1 ? 0 : 1];
+                    $partes[] = $rotulo;
+                    $resultadoEstados[] = ['label' => $rotulo, 'estado' => $estado, 'hex' => EstadoFonteConsulta::hex($estado)];
+                }
+            }
+            if ($previsaoEmissao === false && in_array($desfecho['codigo'], [DesfechoLoteResolver::FINALIZADO, DesfechoLoteResolver::PARCIAL], true)) {
+                $resultadoTitulo = array_sum($estadosFontes).' '.(array_sum($estadosFontes) === 1 ? 'fonte analisada' : 'fontes analisadas');
+                $resultadoDetalhe = implode(' · ', $partes) ?: $resultadoDetalhe;
+                $resultadoHex = ($estadosFontes['irregular'] ?? 0) > 0 ? '#dc2626'
+                    : (array_sum(array_intersect_key($estadosFontes, array_flip(['indeterminado', 'indisponivel', 'falha', 'erro', 'pendente']))) > 0 ? '#b45309'
+                        : (($estadosFontes['regular'] ?? 0) === array_sum($estadosFontes) ? '#047857' : '#64748b'));
+                $status['hex'] = $resultadoHex;
+            }
+        }
 
         // O rótulo do produto é BADGE de coluna estreita: fica curto e o volume vai para a linha
         // de apoio. Antes o lote à la carte jogava "Consulta avulsa · 17 fontes" numa célula de
@@ -205,6 +228,7 @@ class HistoricoConsultaPresenter
             ],
             'resultado' => [
                 'titulo' => $resultadoTitulo,
+                'estados' => $resultadoEstados,
                 'hex' => $resultadoHex,
                 'detalhe' => $resultadoDetalhe,
                 'sucessos' => $fontesOk,
@@ -216,16 +240,52 @@ class HistoricoConsultaPresenter
         ];
     }
 
-    /**
-     * Primeiro candidato não vazio de uma cadeia de nomes.
-     *
-     * @param  array<int, mixed>  $candidatos
-     */
-    /**
-     * Previsão de entrega do primeiro documento em emissão do lote, já formatada em Brasília;
-     * `null` quando está em emissão sem previsão; `false` quando nada está em emissão. Lê só os
-     * resultados já carregados — o histórico é paginado e não pode virar N+1.
-     */
+    /** Contagens visuais por fonte e alvo, em uma leitura para a página inteira. */
+    public function estadosPorLotes(array $ids): array
+    {
+        $out = [];
+        $pares = [];
+        $registry = app(FonteRegistry::class);
+        $presenter = app(ResultadoDetalhePresenter::class);
+        // Todos os alvos da página, não só os três carregados para os nomes do preview.
+        $resultados = ConsultaResultado::query()->whereIn('consulta_lote_id', $ids)
+            ->with(['participante.cliente', 'cliente', 'lote.plano'])->orderBy('id')->get();
+        foreach ($resultados as $resultado) {
+            $dados = (array) $resultado->resultado_dados;
+            $metas = (array) ($dados['_fontes_meta'] ?? []);
+            $erros = (array) ($dados['_fontes_erro'] ?? []);
+            $chaves = array_unique(array_merge(array_keys($metas), array_keys($erros), (array) ($dados['consultas_realizadas'] ?? []), array_keys($dados)));
+            $esperadas = [];
+            foreach ($registry->todas() as $fonte) {
+                if (in_array($fonte->chave(), $chaves, true) || array_intersect($fonte->fornece(), $chaves)) {
+                    $esperadas[] = $fonte->chave();
+                }
+            }
+            $documento = Documento::normalizar((string) ($resultado->alvo_documento
+                ?: ($dados['_alvo_contexto']['documento'] ?? $resultado->participante?->documento
+                    ?? $resultado->cliente?->documento ?? $dados['cnpj'] ?? $dados['cpf'] ?? '')));
+            $alvo = $documento !== '' ? 'doc:'.$documento
+                : ($resultado->participante_id ? 'participante:'.$resultado->participante_id
+                    : ($resultado->cliente_id ? 'cliente:'.$resultado->cliente_id : 'resultado:'.$resultado->id));
+            foreach ($presenter->blocos($resultado, array_unique($esperadas), somenteClassificacao: true) as $bloco) {
+                $chave = $bloco['chave'];
+                $vendida = array_search($chave, CaminhoDiretoResolver::CAMINHOS_DIRETOS, true);
+                $chave = $vendida !== false ? $vendida : $chave;
+                $pares[$resultado->consulta_lote_id][$alvo][$chave] = EstadoFonteConsulta::desfecho($bloco);
+            }
+        }
+        foreach ($pares as $id => $alvos) {
+            foreach ($alvos as $fontes) {
+                foreach ($fontes as $estado) {
+                    $out[$id][$estado] = ($out[$id][$estado] ?? 0) + 1;
+                }
+            }
+        }
+
+        return $out;
+    }
+
+    /** Previsão da origem: false quando nada está em emissão, null sem prazo informado. */
     private function previsaoEmEmissao(ConsultaLote $lote): string|false|null
     {
         if (! $lote->relationLoaded('resultados')) {

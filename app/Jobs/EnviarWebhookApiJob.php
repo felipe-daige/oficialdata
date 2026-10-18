@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Services\Api\WebhookApiService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -61,6 +62,11 @@ class EnviarWebhookApiJob implements ShouldQueue
 
     public function handle(): void
     {
+        // Também protege jobs antigos que já estavam na fila quando o gate foi fechado.
+        if (! WebhookApiService::ativo()) {
+            return;
+        }
+
         $corpo = json_encode($this->payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION);
 
         if ($corpo === false) {

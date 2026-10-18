@@ -40,6 +40,8 @@ class VigilanciaPartes
      */
     public const LOTE_MAX = 200;
 
+    private ?bool $estruturaCobranca = null;
+
     public function __construct(
         private TribunalRouter $router,
         private ConsultaProvider $provider,
@@ -57,6 +59,25 @@ class VigilanciaPartes
         return (bool) config('monitoramento_processos.vigilancia_parte.habilitada', false);
     }
 
+    public function novaCobrancaPorVerificacao(): bool
+    {
+        return (bool) config('monitoramento_processos.vigilancia_parte.cobranca_por_verificacao', true)
+            && ($this->estruturaCobranca ??= \Illuminate\Support\Facades\Schema::hasColumn('vigilancias_parte', 'cobranca_por_verificacao'));
+    }
+
+    /** Preço avulso do tribunal/grau; complementos internos não duplicam a verificação. */
+    public function precoPorVerificacao(?User $user, string $tribunal, int $grau, ?string $documento = null): float
+    {
+        $fonte = $this->fonteDe($tribunal, $grau, $documento);
+        if (! $fonte instanceof FonteProcessual) {
+            throw new \RuntimeException('Este destino não permite consulta por documento.');
+        }
+        $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+        $alvo = $documento !== null ? ['documento' => $documento, 'tipo_pessoa' => strlen($documento) === 11 ? 'PF' : 'PJ'] : [];
+
+        return $catalogo->precoDe($fonte->chave(), $alvo, $user?->id);
+    }
+
     /**
      * A tabela de preços por cadência: `dias => R$/mês`, do mais frequente ao menos.
      *
@@ -69,8 +90,24 @@ class VigilanciaPartes
      */
     public function precos(?User $user = null, ?string $tribunal = null, ?int $grau = null): array
     {
+        if ($tribunal !== null && $this->novaCobrancaPorVerificacao()) {
+            $unitario = $this->precoPorVerificacao($user, $tribunal, $grau ?? 1);
+            $precos = [];
+            foreach (array_keys($this->precosLegados()) as $dias) {
+                $precos[$dias] = round($unitario * $this->verificacoesNoMes($dias), 2);
+            }
+
+            return $precos;
+        }
+
+        return $this->precosLegados($user, $tribunal, $grau);
+    }
+
+    /** Mensalidades dos contratos anteriores, sem alteração da unidade já aceita. */
+    public function precosLegados(?User $user = null, ?string $tribunal = null, ?int $grau = null): array
+    {
         if (\App\Support\Consultas\ConsumoPlano::gratuito($user)) {
-            return array_fill_keys(array_keys($this->precos()), 0.0);
+            return array_fill_keys(array_keys($this->precosLegados()), 0.0);
         }
 
         // 🔴 O DESTINO decide a tabela (2026-09-02). A de cima foi calculada sobre R$ 0,20 por
@@ -96,7 +133,7 @@ class VigilanciaPartes
         if ($limpos === []) {
             // Sem tabela não há produto. No robô próprio a queda é para a tabela PAGA (a cara),
             // nunca para o par canônico direto — errar aqui a favor do cliente é dar o produto.
-            return $roboProprio ? $this->precos($user, null, null) : [1 => 7.00];
+            return $roboProprio ? $this->precosLegados($user, null, null) : [1 => 7.00];
         }
 
         if ($user instanceof User && \App\Support\Planos\EscadaPlanos::ativa($user)) {
@@ -258,9 +295,13 @@ class VigilanciaPartes
         return $dias;
     }
 
-    /** Preço mensal de UMA assinatura (parte × tribunal × grau) na cadência pedida. */
-    public function precoMensal(?int $frequenciaDias = null, ?User $user = null, ?string $tribunal = null, ?int $grau = null): float
+    /** Projeção mensal no contrato por uso; mensalidade contratada no modo anterior. */
+    public function precoMensal(?int $frequenciaDias = null, ?User $user = null, ?string $tribunal = null, ?int $grau = null, ?string $documento = null): float
     {
+        if ($tribunal !== null && $this->novaCobrancaPorVerificacao()) {
+            return round($this->precoPorVerificacao($user, $tribunal, $grau ?? 1, $documento)
+                * $this->verificacoesNoMes($this->cadenciaValida($frequenciaDias)), 2);
+        }
         $precos = $this->precos($user, $tribunal, $grau);
         $dias = $frequenciaDias !== null && isset($precos[$frequenciaDias])
             ? $frequenciaDias
@@ -365,7 +406,8 @@ class VigilanciaPartes
             );
         }
 
-        $resultado = ['criadas' => 0, 'ja_ativas' => 0, 'falhas' => [], 'mensal_novo' => 0.0];
+        $resultado = ['criadas' => 0, 'ja_ativas' => 0, 'falhas' => [], 'mensal_novo' => 0.0,
+            'por_verificacao' => $this->novaCobrancaPorVerificacao()];
         $criadasIds = [];
 
         foreach ($alvos as $alvo) {
@@ -400,7 +442,7 @@ class VigilanciaPartes
         // Um job para a matriz inteira: contratar 200 combinações não pode criar 200 jobs
         // concorrendo com o scheduler e entre si.
         if ($criadasIds !== []) {
-            VarrerVigilanciasParteJob::dispatch($criadasIds, $user->id, $tabId);
+            VarrerVigilanciasParteJob::dispatch($criadasIds, $user->id, $tabId)->afterCommit();
         }
 
         // O `tab_id` só existe quando há varredura para acompanhar. Lote 100% recusado devolve
@@ -424,29 +466,7 @@ class VigilanciaPartes
 
         $frequenciaDias = $this->cadenciaValida($frequenciaDias);
 
-        $parte = $this->parteDoUsuario($user, $alvo);
-
-        if ($parte === null) {
-            throw new \RuntimeException('Parte não encontrada no seu cadastro.');
-        }
-
-        // Sem documento não há consulta: a camada de consultas endereça CPF/CNPJ, e nome não é
-        // chave. Assinar assim venderia uma vigilância que nunca rodaria.
-        if (Documento::normalizar((string) $parte->documento) === '') {
-            throw new \RuntimeException('Esta parte não tem CPF/CNPJ cadastrado.');
-        }
-
-        // Cobertura conferida ANTES de cobrar — a cobertura não é nacional (7 de 27 estaduais) e
-        // vender silêncio sobre isso é o defeito que esta feature mais poderia causar: o usuário
-        // não perceberia a ausência de aviso, porque não sabe que o processo existe.
-        if (! $this->fonteDe($tribunal, $grau, Documento::normalizar((string) $parte->documento)) instanceof FonteProcessual) {
-            // Tribunal coberto pelo monitoramento mas só endereçável por NÚMERO (a unificada da
-            // Justiça do Trabalho) merece a recusa específica: "não atendemos" seria falso, e o
-            // usuário ficaria sem saber que o caminho existe — pelo processo, não pela parte.
-            throw new \RuntimeException($this->router->cobreDestino($tribunal, $grau)
-                ? 'Neste tribunal só conseguimos acompanhar processo pelo número — não dá para vigiar a parte.'
-                : 'Ainda não atendemos este tribunal.');
-        }
+        $parte = $this->validarParteDestino($user, $alvo, $tribunal, $grau);
 
         $chave = [
             'user_id' => $user->id,
@@ -490,7 +510,8 @@ class VigilanciaPartes
                     // Preço do DESTINO: tribunal de robô próprio tem tabela própria (custo R$ 0,00),
                     // e é aqui que ela entra — a assinatura já sabe tribunal e grau.
                     'inclusa_plano' => $inclusa,
-                    'preco_mensal' => $inclusa ? 0 : $this->precoMensal($frequenciaDias, $user, $tribunal, $grau),
+                    'preco_mensal' => $inclusa ? 0 : $this->precoMensal($frequenciaDias, $user, $tribunal, $grau, Documento::normalizar((string) $parte->documento)),
+                    ...($this->novaCobrancaPorVerificacao() ? ['cobranca_por_verificacao' => true] : []),
                     // Primeira varredura AGORA: a assinatura só faz sentido depois de ter a linha de
                     // base do que já existe — sem ela, tudo pareceria processo novo.
                     'proxima_varredura_em' => now(),
@@ -546,12 +567,9 @@ class VigilanciaPartes
 
         $vigilancia->frequencia_dias = $dias;
         $vigilancia->inclusa_plano = $vigilancia->inclusa_plano && app(FranquiaPartes::class)->destinoElegivel($vigilancia->user, $vigilancia->tribunal, $vigilancia->grau, $dias, $vigilancia->documento());
-        $vigilancia->preco_mensal = $this->precoMensal(
-            $dias,
-            $vigilancia->user,
-            $vigilancia->tribunal,
-            (int) $vigilancia->grau,
-        );
+        $vigilancia->preco_mensal = $vigilancia->cobranca_por_verificacao
+            ? round($this->precoPorVerificacao($vigilancia->user, $vigilancia->tribunal, $vigilancia->grau, $vigilancia->documento()) * $this->verificacoesNoMes($dias), 2)
+            : $this->precosLegados($vigilancia->user, $vigilancia->tribunal, $vigilancia->grau)[$dias];
 
         if ($vigilancia->inclusa_plano) {
             $vigilancia->preco_mensal = 0;
@@ -939,6 +957,25 @@ class VigilanciaPartes
      * `607` cobrado). Assinar TRT aqui cobraria R$ 49/mês por uma varredura incapaz de encontrar
      * qualquer coisa — e o usuário não perceberia, porque o produto se manifesta pelo silêncio.
      */
+    public function validarParteDestino(User $user, array $alvo, string $tribunal, int $grau): Participante|Cliente
+    {
+        $parte = $this->parteDoUsuario($user, $alvo);
+        if ($parte === null) {
+            throw new \RuntimeException('Parte não encontrada no seu cadastro.');
+        }
+        $documento = Documento::normalizar((string) $parte->documento);
+        if ($documento === '') {
+            throw new \RuntimeException('Esta parte não tem CPF/CNPJ cadastrado.');
+        }
+        if (! $this->fonteDe($tribunal, $grau, $documento) instanceof FonteProcessual) {
+            throw new \RuntimeException($this->router->cobreDestino($tribunal, $grau)
+                ? 'Neste tribunal só conseguimos acompanhar processo pelo número — não dá para vigiar a parte.'
+                : 'Ainda não atendemos este tribunal.');
+        }
+
+        return $parte;
+    }
+
     private function fonteDe(string $tribunal, int $grau, ?string $documento = null): ?FonteProcessual
     {
         foreach ($this->router->fontesPorDocumento() as $fonte) {

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-14
 owner: OficialData
 tags: [provedor, evidencias, tjms]
 ---
@@ -134,3 +134,14 @@ falha preexistente de contrato `http/status` e não valida o código novo. Não 
 Falta login humano gov.br prata/ouro no portal TJMS, inspeção do formulário autenticado (modelos,
 graus, campos e retorno), fonte específica sem fallback, protocolo autorizado e PDF real por modelo,
 registro/catalogação e integração nos relatórios, testes e liberação somente após provas.
+
+## 2026-10-14 — espera no relatório, validação local sem emissão
+
+Teste simulado com `CertidaoPedido` PROCESSANDO/DISPONIVEL/BAIXADA ligado a lote já concluído: os cinco tipos continuam processando até entrega/arquivamento. Bloco EM_EMISSAO também impede decisão antecipada de processos. Falhas terminais/reteste encerrado permitem avançar com lacuna explícita. Nenhuma chamada externa, protocolo ou débito novo; custo R$ 0. Não é smoke do tribunal nem nova homologação. Contrato e detalhes em [Relatórios](../../produtos/relatorios/README.md).
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/relatorios-cobertura-20261011` → `storage/app/evidencias-frontend/relatorios-cobertura-20261011`.

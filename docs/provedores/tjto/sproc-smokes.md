@@ -47,3 +47,10 @@ público localizado; não usar SICAP-LCO do TCE como substituto.
 Após retirar dependência de contrato ainda não versionado por outra sessão, SPROC impede
 a persistência diretamente por `registrosDe()` vazio. Novo smoke por protocolo manteve 22 atos;
 workers finais: `2370339 → 2379024`, `2370337 → 2379046`, `2370147 → 2379212`.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/tjto-sproc-20261006` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjto-sproc-20261006`.

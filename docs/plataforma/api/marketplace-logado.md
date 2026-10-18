@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-14
+atualizado: 2026-10-16
 owner: OficialData
 tags: [api, marketplace, documentacao, area-logada, onr, pesquisa-previa, rpa, catalogo]
 ---
@@ -67,6 +67,14 @@ todas as specs compartilham o mesmo `estado()`.
 
 ## Estado atual
 
+### Exemplos automáticos — 16/10/2026
+
+- [x] Painel das APIs abertas oferece **Node.js**, **PHP/Laravel** e **Resposta**. O código usa
+  o ID interno do ERP para gerar/guardar a chave automaticamente, preserva pedidos após timeout
+  e passa a GET pelo protocolo. Render compartilhado no host público e na área logada.
+- [x] Guia/CNDT/Postman explicam a proteção sem exigir cópia de UUID. Contrato do header e cobrança
+  preservados; detalhes e limites de persistência no [README](README.md#integração-com-chave-automática--16102026).
+
 ### Acesso ao token e preços — atualizado em 16/10/2026
 
 - [x] APIs abertas: Pesquisa Prévia, Visualização de Matrícula e Processos TJGO. Inteiro Teor e CNDT são restritos a admin e aparecem Em breve para clientes. Disponibilidade vem de `integravel()` e `CatalogoApisProprias::abertaPara()`; rota existente não comprova liberação pública. Preço publicado deriva da spec e da conta.
@@ -74,7 +82,7 @@ todas as specs compartilham o mesmo `estado()`.
 - [x] Cabeçalho destaca **Criar token** para responsável liberado sem credencial ativa e **Gerenciar tokens** quando já existe. `/app/apis/tokens` usa `data-link`, sem emissão automática; membros são orientados a pedir ao responsável, e liberação pendente leva ao suporte.
 - [x] Acesso exige somente liberação manual (`AcessoApi`), sem plano ou depósito mínimo; piloto conserva apenas sua taxa ONR. Cota ordinária vale também na API; dentro dela cartório cobra só emolumento. Parte nossa, quando cobrada, tem piso de R$ 0,30, preservando sensíveis/acordos. Limites vêm de `api.rate_limit` e `api.em_voo`; orçamento/acompanhamento não cobram. Token novo chama todas as APIs abertas (`consultas:todas`), preservando tokens antigos por fonte.
 - [x] Preços da conta responsável, inclusive para membros. Matrícula/inteiro teor mostram **a partir de** mesmo com uma referência nacional; Pesquisa Prévia mantém preço por UF. Grupos disponíveis/em preparação vêm de `integravel()`.
-- [x] Testes de acesso, depósito, piloto e membros e revisão Chromium desktop/celular claro/escuro, foco/hover, filtros, tema e SPA/Voltar aprovados. Evidências em `assets-privados/apis-marketplace-20261014/`; prévias autenticadas de leitura, sem criar token ou consulta paga.
+- [x] Testes de acesso, depósito, piloto e membros e revisão Chromium desktop/celular claro/escuro, foco/hover, filtros, tema e SPA/Voltar aprovados. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/apis-marketplace-20261014/`; prévias autenticadas de leitura, sem criar token ou consulta paga.
 
 | Camada | Artefato |
 |---|---|
@@ -290,6 +298,8 @@ container e o `www-data` passa a dar **500 Permission denied** — enquanto o ti
 | 2026-08-21 | Marca do órgão em SVG | O PNG era o favicon 32×32 e subia 1,5× no hero |
 
 ## Log
+
+- 2026-10-16 — Exemplos executáveis de backend substituem a chave manual no painel; geração, persistência e repetição verificadas sem rede. Webhook mantido em breve.
 
 - 2026-10-14 — [x] Por orientação do Felipe, retirada da tarifa padrão do TJGO e das APIs em preparação da apresentação, documentação e PDF; somente os três serviços registrais publicam preço. Oito testes e revisão claro/escuro desktop/celular aprovados; cobrança não alterada.
 

@@ -7,6 +7,38 @@ tags: [plataforma, marketing, whatsapp]
 
 # Perfil de marketing
 
+## Refino da tela e da fila de contatos — 18/10/2026
+
+- [x] Fila sem limite de altura nem rolagem interna: os 20 contatos da página acompanham a
+  rolagem do documento, com paginação ao final. Removida a restrição que deixava apenas dois
+  cartões aparentes sob os filtros. Evidências em `assets-privados/marketing-altura-20261018/`.
+- [x] Ajuste solicitado na seleção: linha azul removida tanto do Blade quanto da troca via JS;
+  contatos com cantos arredondados e respiro, pessoa atual destacada por superfície neutra e
+  contorno discreto. Foco de teclado preservado. Capturas em `assets-privados/marketing-selecao-20261018/`.
+- [x] Indicadores com atalhos e ícones no desktop; três cartões compactos no celular. Fila com
+  total dinâmico, faixa da página, busca identificada, situação e filtros adicionais. Nomes e
+  empresas quebram linha; iniciais, situação, cadastro e retorno têm hierarquia própria.
+- [x] Paginação dentro da fila; selecionar uma pessoa mantém a página e os filtros. Ficha com
+  identidade, mensagem, canais e seções de registro/cadastro/histórico. Envio individual continua
+  identificado pelo nome; envio em lote mantém seleção e prévia separadas, com confirmação
+  desabilitada durante o carregamento. Fronteira de dados e permissões preservadas.
+- [x] Cores semânticas de retorno, histórico e avisos adaptadas ao tema; campos de 16px,
+  apoio de 14px, foco visível e controles com área de toque de pelo menos 44px.
+- [x] Build, regressões e E2E integrado com PostgreSQL isolado. Evidências desta revisão em
+  `assets-privados/marketing-refino-20261018/`; fila de 39 **pessoas sintéticas**, sem envio a clientes.
+
+Reprodução: iniciar `tests/Browser/Admin/environment.sh start`; executar no container isolado
+`php tests/Support/Admin/marketing.php` para ampliar a fila para 39; copiar `credentials.json` e
+`fixture-manifest.json` gerados pelo ambiente para o diretório de evidências acima. Rodar
+`tests/Browser/Admin/marketing.mjs` e depois `tests/Browser/Admin/marketing-refino.mjs` com
+`ADMIN_E2E_URL=http://<IP privado do container>:8918` e `ADMIN_E2E_OUTPUT` apontando para esse diretório.
+Executar os navegadores em sequência; credenciais e cookies são privados. As asserções de
+gravação, CSV, paginação e prévia usam os controllers e serviços reais; apenas a integração externa
+é simulada. Depois, parar os containers pelo mesmo script (`stop`).
+
+Log 18/10/2026 — Refino da fila e ficha, paginação preservada ao selecionar, contraste nos dois
+temas e revisão de capturas após os ajustes; métricas e artefatos no relatório privado desta revisão.
+
 ## Revisão da fila — 18/10/2026
 
 - [x] Prioridades de retorno visíveis como filtros, lista com empresa/retorno e destaque da pessoa
@@ -118,8 +150,8 @@ preferência e não tem seletor:
 | Onde a pessoa está | Sidebar | Faixa de visão |
 |---|---|---|
 | qualquer tela do produto | menu do produto, como sempre | aparece |
-| `/app/marketing*` ou `/app/whatsapp*` | 3 grupos (`AdminNav::gruposPara`): Clientes novos, Funil, WhatsApp | some |
-| `/app/admin*` | os 9 grupos do console (`App\Support\AdminNav`), com o badge da fila | some |
+| `/app/marketing*` ou `/app/whatsapp*` | Comunicação (`AdminNav::gruposPara`), folhas Clientes novos, Funil e WhatsApp conforme permissões | some |
+| `/app/admin*` | sete grupos do console (`App\Support\AdminNav`), com o badge da fila | some |
 
 🔴 Não existe controle para trocar de chapéu, e isso é a decisão, não uma etapa que faltou. Um
 seletor seria um segundo estado dizendo a mesma coisa que a URL, e os dois divergem no primeiro
@@ -141,7 +173,7 @@ montar o console para qualquer um que chegasse lá. Quem barra a ROTA segue send
 
 Dois níveis, um em cada lugar:
 
-- **Sidebar = o grupo** (os 6). `admin/partials/nav.blade.php` **não renderiza mais o 1º nível**:
+- **Sidebar = o grupo** (sete no admin). `admin/partials/nav.blade.php` **não renderiza mais o 1º nível**:
   duas faixas com os mesmos seis destinos, na mesma tela, seriam dois controles para o mesmo estado.
 - **Faixa da página = as telas do grupo ativo** (`Pendências · Certidões por e-mail · …`). Fica onde
   estava, porque a sidebar não desce até lá.
@@ -231,9 +263,10 @@ da thread do WhatsApp). Clicar noutro lead da fila (`data-mkt-lead`, `public/js/
 troca só o `#mkt-painel` via `fetch`, sem recarregar a fila nem perder a rolagem — o mesmo problema
 que a gaveta resolvia, sem o formulário viajar escondido dentro da tabela.
 
-Quem trabalha a fila registra dez seguidos porque o formulário ("Atualizar a situação",
-`<x-marketing.registro-contato origem="marketing">`) já está ao lado do lead, sem abrir/fechar
-ficha nenhuma. Ao salvar, a volta é para o split **com o mesmo lead selecionado e os mesmos
+Quem trabalha a fila abre “Atualizar a situação” dentro do painel selecionado; o formulário
+`<x-marketing.registro-contato origem="marketing">` continua ao lado do lead, sem navegar para
+outra ficha. Na tela principal ele nasce recolhido e abre automaticamente quando há erro de
+validação. A ficha individual e o inbox continuam com o formulário visível. Ao salvar, a volta é para o split **com o mesmo lead selecionado e os mesmos
 filtros** (`MarketingContatoController::voltar()`, branch `origem === 'marketing'`).
 
 🔴 O destino da volta é remontado pela rota nomeada a partir dos filtros conhecidos
@@ -351,6 +384,13 @@ enviou nada: `$espera->diffInSeconds(now())` é **assinado** no Carbon 3, o `rel
 
 ⚠️ **Job novo exige `queue:restart` nos 3 workers** — sem isso o worker não conhece a classe.
 
+🔴 **Os dois botões não podem ter o mesmo rótulo (bug de 2026-10-13).** O da ficha e o da barra do
+mutirão diziam "Enviar boas-vindas", no mesmo verde. Juliana (624) e Jaqueline (625) marcadas,
+clique no botão da **ficha** aberta, e só a 624 recebeu: o log tem um único
+`POST /app/whatsapp/lead/624/iniciar` e nenhum `/app/marketing/disparo`. Agora o da ficha diz
+**"Enviar só para {primeiro nome}"** e o da barra **"Enviar boas-vindas para as N pessoas"** (o JS
+atualiza a cada marcação). O avanço automático pós-envio segue a ORDEM da fila, não a seleção.
+
 Testes: `DisparoBoasVindasJobTest` (freios), `DisparoBoasVindasServiceTest` (lista e jitter),
 `DisparoRotasTest` (prévia, disparo, envio da ficha), `DisparoTelaTest` (as portas na tela).
 
@@ -404,3 +444,15 @@ database.
 ⚠️ `@php($x = $a ?? $b)` **não compila** — o Blade devolve `<?php(` sem fechar e o erro aponta para
 a linha errada, dezenas de linhas abaixo. Dentro de `@php(...)` nada de `??` nem de parêntese
 abrindo a expressão; use o bloco `@php … @endphp`.
+
+
+## Simplificação da tela principal (2026-10-13)
+
+- [x] Busca e seletor único de situação substituem os nove chips; opções conservam contagens e filtros GET.
+- [x] Indicadores ficam em “Resumo da fila”; detalhes do cadastro, histórico e registro de contato abrem sob demanda.
+- [x] Painel principal usa uma superfície com divisórias, contatos de apoio lado a lado e menos badges. `simples=true` é passado apenas pela index; ficha individual e WhatsApp mantêm seus blocos expandidos.
+- [x] Preservados envio individual com nome do destinatário, seleção em lote, prévia, filtros, CSV, paginação e retorno à fila no celular.
+
+## Log de progresso
+
+- 2026-10-13 — Simplificado `/app/marketing`: foco em lista e contato, resumo e detalhes recolhidos; build e 22 testes (64 asserções) aprovados em banco isolado. Revisão Chromium com Blade/dados fictícios em 1440/390/320 px e temas claro/escuro: troca de lead, seleção/prévia em lote, estados sem telefone/já abordado/erro, foco e alternância de tema; nenhuma mensagem enviada.

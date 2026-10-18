@@ -42,17 +42,34 @@
     @if($d['status_consulta'] !== 'sucesso')
         <div class="secao"><div class="secao-body"><div class="msg">Consulta não concluída: {{ $d['error_message'] ?: 'sem detalhe disponível' }}.</div></div></div>
     @else
+        @php
+            $sinteseFontes = \App\Support\Reports\SinteseFontesPdf::de($d['blocos']);
+        @endphp
+        @include('reports.partials._sintese', [
+            'tituloSintese' => 'Resultado deste documento',
+            'fonteSintese' => 'Fontes discriminadas nos resultados abaixo',
+            'dataSintese' => $d['consultado_em'] ?? null,
+            'procedenciaSintese' => 'Respostas armazenadas neste lote; cada fonte mantém sua abrangência e ressalvas',
+            'textoSintese' => $d['resumo'] ?? null,
+            'apontamentosSintese' => $sinteseFontes['apontamentos'],
+            'pendenciasSintese' => $sinteseFontes['pendencias'],
+            'detalhesSintese' => 'resultados numerados por fonte a seguir',
+        ])
         {{-- Os blocos preservam o resultado e as ressalvas classificados pelo presenter. --}}
         <div class="secao">
             <div class="secao-header">Resultados</div>
             <div class="secao-body">
                 @forelse($d['blocos'] as $bloco)
-                    @include('reports.consulta-lote._resultado', ['bloco' => $bloco, 'numero' => $loop->iteration])
+                    @include('reports.consulta-lote._resultado', ['bloco' => $bloco, 'numero' => $loop->iteration, 'dataFonte' => $d['consultado_em'] ?? null])
                 @empty
                     <div class="msg">Nenhum resultado por fonte disponível nesta consulta.</div>
                 @endforelse
             </div>
         </div>
+
+        @if(!empty($d['localizacoes_investigativas']))
+            @include('reports.consulta-evidencia._imagens', ['localizacoes' => $d['localizacoes_investigativas'], 'capturas' => []])
+        @endif
 
         {{-- Score de risco: RiskScoreService só pondera categorias fiscais (situação cadastral,
              CND Federal/Estadual, FGTS, CNDT) — em advogado/imobiliária ficaria "0 · INCONCLUSIVO"
@@ -67,25 +84,15 @@
                 <div class="secao-body">
                     @include('reports.partials._score-detalhamento', ['detalhamento' => $d['score_detalhamento']])
                 </div>
-        @if(!empty($d['localizacoes_investigativas']))
-            @include('reports.consulta-evidencia._imagens', ['localizacoes' => $d['localizacoes_investigativas'], 'capturas' => []])
-        @endif
-
             </div>
         @endif
 
         {{-- Parecer: resumoTextual() já lê os blocos com badge de QUALQUER fonte consultada
              (fiscal, judicial, imobiliária) — vale pras três verticais. --}}
-        @if(!empty($d['resumo']))
-            <div class="secao"><div class="secao-header">Parecer</div><div class="secao-body"><div class="list-item">{{ $d['resumo'] }}</div></div></div>
-        @endif
 
         {{-- Panorama fiscal — só no modelo com bloco fiscal (contador): advogado/imobiliária
              nunca têm acervo EFD desse CNPJ, e a seção só serviria pra dizer "sem movimentação". --}}
-        @if($comFiscal)
-        @if(empty($fiscal))
-            <div class="secao"><div class="secao-body"><div class="msg">Sem movimentação no acervo fiscal (EFD) deste {{ $ehCpf ? 'CPF' : 'CNPJ' }}.</div></div></div>
-        @else
+        @if($comFiscal && !empty($fiscal))
             @include('reports.consulta-lote._movimentacao', ['fiscal' => $fiscal])
 
             @if(!empty($fiscal['credito_reforma']))
@@ -149,7 +156,6 @@
                 ])->all(),
                 'vazio' => 'Sem contrapartes.',
             ])
-        @endif
         @endif
     @endif
 </div>

@@ -160,6 +160,7 @@ class ApiTokenController extends Controller
         $contexto = app(AccountContext::class);
         abort_unless($contexto->isOwner(), 403, 'Só o dono da conta configura o webhook da API.');
         $this->exigeAssinaturaApi($contexto);
+        abort_unless(WebhookApiService::ativo(), 503, 'Webhook em breve. Acompanhe as consultas pelo protocolo.');
 
         $dados = $request->validate([
             'webhook_url' => ['nullable', 'string', 'max:500', 'url', 'starts_with:https://'],
@@ -270,6 +271,7 @@ class ApiTokenController extends Controller
         $contexto = app(AccountContext::class);
         abort_unless($contexto->isOwner(), 403, 'Só o dono da conta vê o segredo do webhook.');
         $this->exigeAssinaturaApi($contexto);
+        abort_unless(WebhookApiService::ativo(), 503, 'Webhook em breve. Acompanhe as consultas pelo protocolo.');
 
         $dados = $request->validate([
             'modo' => ['required', 'in:mostrar,copiar'],

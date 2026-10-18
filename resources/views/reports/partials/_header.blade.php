@@ -6,15 +6,15 @@
      A caixa é o `.brand-lockup__mark` da web redesenhado nos limites do dompdf: o símbolo é
      512×512 com margem transparente embutida, então basta largura e altura iguais — sem
      `object-fit`, que o dompdf ignora. --}}
-<div style="position:fixed; top:-90px; left:0; width:100%;">
-    <table style="width:100%; border-collapse:collapse;">
+<div style="position:fixed; top:{{ 6 - ($margemSuperior ?? 96) }}px; left:0; width:100%;">
+    <table style="width:100%; border-collapse:collapse; table-layout:fixed;">
         <tr>
-            <td style="vertical-align:middle; border:none; padding:0 0 7px;">
+            <td style="width:62%; vertical-align:middle; border:none; padding:0 12px 7px 0;">
                 @include('reports.partials._marca-cabecalho', ['titulo' => trim($__env->yieldContent('titulo', 'Relatório'))])
             </td>
-            <td style="vertical-align:middle; text-align:right; border:none; color:#7a8597; font-size:7.5pt; line-height:1.3; padding:0 0 7px;">
+            <td style="width:38%; vertical-align:middle; text-align:right; border:none; color:#526175; font-size:9pt; line-height:1.3; padding:0 0 7px; word-wrap:break-word;">
                 @if(!empty($pdfExecutivo))
-                    <div style="display:inline-block; background-color:#061122; color:#f8d85a; padding:1px 7px; border-radius:3px; font-family:'InterSemi', sans-serif; font-size:7.5pt; margin-bottom:2px;">Relatório Executivo</div>
+                    <div style="display:inline-block; background-color:#061122; color:#f8d85a; padding:1px 7px; border-radius:3px; font-family:'InterSemi', sans-serif; font-size:9pt; margin-bottom:2px;">Relatório Executivo</div>
                 @endif
                 @yield('meta')
                 <div>gerado em {{ \App\Support\HoraBr::agora() }}</div>

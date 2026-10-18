@@ -34,10 +34,10 @@ Espaçamento exato, deriva zero. O lock cruza processo.
 
 ⚠️ **Isso não se prova no contêiner de teste:** ele usa `CACHE_STORE: array`, que é por processo.
 A suíte cobre a janela e a aritmética; o cruzamento de processo é o harness
-`assets-privados/stress/stress-throttle.sh`:
+`storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/stress/stress-throttle.sh`:
 
 ```
-bash assets-privados/stress/stress-throttle.sh <provider_ficticio> <rps> <n_processos>
+bash storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/stress/stress-throttle.sh <provider_ficticio> <rps> <n_processos>
 ```
 
 🔴 **Não rode o harness junto de uma suíte, nem dois blocos de `pest` juntos.** Em 2026-09-14 a
@@ -142,7 +142,7 @@ motivo físico.
 | **portão LIGADO** | +11,57 s | +22,94 s | +34,36 s | serializado, ~11,4 s de busca cada |
 | **portão DESLIGADO** | +11,24 s | +11,32 s | +11,46 s | as três ao mesmo tempo |
 
-Harness: `assets-privados/stress/stress-esaj-portal.sh <slug> <documento> <n>`.
+Harness: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/stress/stress-esaj-portal.sh <slug> <documento> <n>`.
 
 ⚠️ Mesmo custo de memória do harness acima (~56 MiB por processo), **mais** o tráfego real contra um
 portal público e gratuito. Rodar com `n` pequeno: três buscas já provam a serialização, e rajada é

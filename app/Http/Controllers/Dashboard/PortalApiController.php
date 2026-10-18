@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Api\DocsController;
 use App\Http\Controllers\Controller;
-use App\Models\SaldoTransacao;
 use App\Models\User;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\ChamadasPortalApi;
@@ -124,13 +123,19 @@ class PortalApiController extends Controller
             'specs' => $catalogo->todas(), 'filtros' => $filtros]);
     }
 
-    public function saldo()
+    public function saldo(Request $request, DashboardController $controller)
     {
-        $contexto = app(AccountContext::class);
-        abort_unless($contexto->isOwner(), 403, 'Só o responsável pela conta acessa o financeiro.');
+        abort_unless(app(AccountContext::class)->isOwner(), 403, 'Só o responsável pela conta acessa o financeiro.');
 
-        return $this->pagina('saldo', ['saldoApi' => (float) $contexto->owner()->credits,
-            'extrato' => SaldoTransacao::where('user_id', $contexto->owner()->id)->orderByDesc('id')->paginate(20)]);
+        return $this->envolver($controller->saldo($request));
+    }
+
+    public function checkout(Request $request, string $pacote, DashboardController $controller)
+    {
+        $resposta = $controller->checkout($request, $pacote);
+
+        return $resposta instanceof \Illuminate\Http\RedirectResponse
+            ? $resposta->setTargetUrl(PortalApi::url('/saldo')) : $this->envolver($resposta);
     }
 
     public function webhook()
@@ -217,7 +222,8 @@ class PortalApiController extends Controller
 
     private function envolver(mixed $resposta): mixed
     {
-        return $resposta instanceof View ? view('api_portal.layout', $resposta->getData()) : $resposta;
+        return $resposta instanceof View
+            ? view('api_portal.layout', $resposta->getData() + ['initialView' => $resposta->name()]) : $resposta;
     }
 
     private function pagina(string $view, array $dados = []): View

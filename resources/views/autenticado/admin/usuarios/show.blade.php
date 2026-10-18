@@ -394,8 +394,8 @@
                         </div>
 
                         <div class="border border-gray-200 rounded p-3">
-                            <p class="text-lg font-semibold text-gray-600">Trial Empresarial</p>
-                            <p class="text-sm text-gray-500">Aprovação inicial: Pedidos de trial, sete dias do Empresarial após formulário, sem saldo. Aqui você gerencia um trial já aprovado; não é permitido conceder bônus.</p>
+                            <p class="text-lg font-semibold text-gray-600">Trial manual</p>
+                            <p class="text-sm text-gray-500">Aprovação inicial: Pedidos de trial, sete dias do plano {{ \App\Support\TrialOferta::plano() }} após formulário, sem saldo. Aqui você gerencia um trial já aprovado; não é permitido conceder bônus.</p>
                             <form method="POST" action="{{ route('app.admin.usuarios.trial', $usuario->id) }}" class="space-y-2 mt-2" onsubmit="return confirm('Alterar os campos de trial deste usuário?');">
                                 @csrf
                                 <label class="inline-flex items-center gap-2 text-sm text-gray-700">

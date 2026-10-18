@@ -1,4 +1,12 @@
 /* Etapa de fontes do piloto por alvo. Escopo próprio para navegação SPA. */
+.cfa-editar { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:6px 10px; color:var(--ui-action); font-size:14px; font-weight:600; text-decoration:underline; text-underline-offset:3px; flex-shrink:0; border-radius:6px; }
+.cfa-editar:hover { background:var(--ui-tint-action-bg); }
+.cfa-editar:focus-visible { outline:3px solid var(--ui-action); outline-offset:2px; }
+.cfa-revisao-alvo-topo { flex-wrap:wrap; }
+.parametros-editar-alvo { display:block; margin:0 0 16px; color:var(--ui-text-soft); font-size:14px; }
+.parametros-editar-alvo[hidden] { display:none!important; }
+.parametros-editar-alvo select { display:block; width:100%; min-height:48px; margin-top:6px; padding:10px 12px; border:1px solid var(--ui-border); border-radius:8px; color:var(--ui-text); background:var(--ui-surface); font:inherit; font-size:16px; }
+.parametros-editar-alvo select:focus-visible { outline:3px solid var(--ui-action); outline-offset:2px; }
 #consulta-fontes-container .cfa-contexto { display:flex; justify-content:space-between; align-items:center; gap:16px; padding:16px 20px; margin-bottom:16px; background:var(--ui-surface, #fff); border:1px solid var(--ui-border, #d8dfe9); border-left:4px solid var(--ui-action, #0b1f3a); border-radius:4px; }
 .cfa-contexto strong { font-size:16px; }
 .cfa-contexto p { margin-top:4px; overflow-wrap:anywhere; color:var(--ui-text-muted, #64748b); }

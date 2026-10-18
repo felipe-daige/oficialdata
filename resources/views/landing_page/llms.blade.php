@@ -42,7 +42,7 @@
 - **{{ $p->nome }}** — R$ {{ $fmtN($p->preco_mensal_centavos / 100) }}/mês: {{ $fmtN($c['oabs_monitoradas'] ?? 0) }} {{ (int) ($c['oabs_monitoradas'] ?? 0) === 1 ? 'OAB' : 'OABs' }}, {{ $fmtN($c['consultas_inclusas_mes'] ?? 0) }} consultas ordinárias/mês (incluindo certidões), {{ $fmtN($c['partes_inclusas'] ?? 0) }} combinações semanais de partes, {{ $p->assentos_inclusos >= 9999 ? 'usuários ilimitados' : $fmtN($p->assentos_inclusos).' '.((int) $p->assentos_inclusos === 1 ? 'usuário' : 'usuários') }}{{ ($c['reunioes'] ?? false) ? ' e reuniões ilimitadas com o time' : '' }}.
 @endforeach
 - Fora da cota, o consumo é debitado do **saldo pré-pago em reais**, com o preço mostrado antes de executar.
-- Conta nova é **gratuita, sem cartão, sem saldo e sem trial automático**. Após responder o formulário, o administrador pode aprovar **trial Empresarial de {{ $trialDias }} dias**, com os benefícios do plano de R$ 1.299. O prazo começa na aprovação; nenhum saldo é concedido.
+- Conta nova é **gratuita, sem cartão, sem saldo e sem trial automático**. Após responder o formulário, o administrador pode aprovar **trial do plano {{ \App\Support\TrialOferta::plano() }} de {{ $trialDias }} dias**, com os benefícios desse plano. O prazo começa na aprovação; nenhum saldo é concedido.
 - Preço, disponibilidade e condições são apresentados antes da execução. Falhas operacionais elegíveis geram estorno conforme a fonte e os termos de uso; resultado negativo válido não equivale a falha.
 
 ## Três operações na mesma plataforma

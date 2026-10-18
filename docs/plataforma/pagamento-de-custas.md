@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-09-17
+atualizado: 2026-10-13
 owner: OficialData
 tags: [plataforma, pagamento, pix, custas, emolumento, ledger, rpa]
 ---
@@ -171,3 +171,7 @@ devolve o `ComprovantePagamento`. Antes do ALTER, a primeira chamada morreria em
 - **2026-09-16 (tarde)** — 🔴 Corrigida a afirmação de que a guia do PR aceitaria PIX: **não aceita**,
   é boleto CEF/FUNREJUS (§3.1). O trilho automatizável passa a ser pagamento por código de barras, e
   a fila do operador tem de exibir a linha digitável.
+
+## Log de manutenção
+
+- 2026-10-13 — `PagamentoAssistido` agora grava também `dados.linha_digitavel`; boleto sem Pix preservado na pendência, repetição não duplica nem confirma pagamento. Nove testes/21 asserções aprovados. Consumidor TJGO e pagamento bancário automático não entregues por esta correção.

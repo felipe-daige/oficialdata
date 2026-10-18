@@ -293,6 +293,8 @@ return new class extends Migration
             $table->string('tribunal', 8);
             $table->unsignedTinyInteger('grau')->default(1);
             $table->boolean('inclusa_plano')->default(false);
+            // Contratos anteriores conservam a mensalidade; novos pagam cada consulta avulsa.
+            $table->boolean('cobranca_por_verificacao')->default(false);
             $table->string('status', 16)->default('ativa');   // ativa | pausada | cancelada
             $table->unsignedSmallInteger('frequencia_dias')->default(1);
             // Teto de páginas por varredura. Página extra é chamada PAGA (R$ 0,50) e a relação
@@ -485,6 +487,14 @@ return new class extends Migration
                 $table->timestamps();
                 $table->unique(['execucao_id', 'processo_documento_id', 'acervo'], 'descoberta_execucao_documento_acervo');
             });
+        }
+    }
+
+    /** Delta independente: não instala nem ativa o motor TJSP. */
+    public function prepararCobrancaVigilanciaPorVerificacao(): void
+    {
+        if (! Schema::hasColumn('vigilancias_parte', 'cobranca_por_verificacao')) {
+            Schema::table('vigilancias_parte', fn (Blueprint $table) => $table->boolean('cobranca_por_verificacao')->default(false));
         }
     }
 

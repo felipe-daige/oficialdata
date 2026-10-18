@@ -65,7 +65,9 @@ class ProgressoOab
         if ($historicoPronto && ($oab->carteira_tjgo['limitada'] ?? false)) {
             return ['concluido' => false, 'parcial' => true, 'fase' => 'limite', 'cartao' => [
                 'estado' => 'Parcial', 'contador' => null, 'frase' => 'Coleta TJGO interrompida no limite de páginas',
-                'detalhe' => 'As primeiras 40 páginas públicas foram lidas e os vínculos preservados. O tribunal informa '.(int) ($oab->carteira_tjgo['paginas'] ?? 0).' páginas. A carteira não foi concluída.',
+                'detalhe' => ($oab->carteira_tjgo['versao'] ?? 1) === 2
+                    ? 'O limite total de40 páginas entre busca padrão e arquivados foi atingido. Os vínculos foram preservados; a carteira permanece parcial.'
+                    : 'As primeiras 40 páginas públicas foram lidas e os vínculos preservados. O tribunal informa '.(int) ($oab->carteira_tjgo['paginas'] ?? 0).' páginas. A carteira não foi concluída.',
                 'fracao' => null, 'achados' => $achados,
             ]];
         }

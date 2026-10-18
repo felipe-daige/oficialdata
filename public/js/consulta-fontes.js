@@ -197,6 +197,8 @@
         var textoPendentes = document.getElementById('fontes-pendentes-texto');
         var btnPendentes = document.getElementById('fontes-pendentes-abrir');
         var alvoNoModal = null;
+        var retornoEdicaoParametros = null;
+        var fonteEmEdicao = null;
         // Alvos que o usuário mandou seguir sem preencher (Pular, X, Esc, clique fora). Sem esta
         // memória a janela reabriria no `sincronizar` seguinte — e sincronizar roda a cada tecla.
         var janelaPulada = {};
@@ -211,6 +213,7 @@
         // Identifica esta montagem da consulta desde o modal até o job. A resposta paga de CPF é
         // vinculada a esta aba e não pode ser reaproveitada em outra compra.
         var consultaTabId = 'fontes-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8);
+        var resumoCndUfs = [];
 
         // Paleta de ação (2026-08-16): navy #1e4679 é o azul do wordmark e da sidebar — liga a
         // tela à marca. O chip de categoria ativo foge do sólido escuro e vai a pastel: a faixa
@@ -336,6 +339,7 @@
             Object.keys(alvos).forEach(function (ref) {
                 var d = alvos[ref] && alvos[ref].dadosPf;
                 if (!d) return;
+                if (Array.isArray(d.cnd_estadual_ufs)) (porAlvo[ref] = porAlvo[ref] || {}).cnd_estadual_ufs = d.cnd_estadual_ufs.slice();
                 CAMPOS_RASCUNHO.forEach(function (campo) {
                     var v = d[campo];
                     if (typeof v !== 'string' || v === '' || v.length > 120) return;
@@ -529,6 +533,21 @@
                 remover.className = 'cfa-remover';
                 remover.textContent = 'Remover';
                 remover.setAttribute('aria-label', 'Remover ' + (cb.dataset.nome || cb.value));
+                var editar = document.createElement('button');
+                editar.type = 'button'; editar.className = 'cfa-editar'; editar.textContent = 'Editar';
+                editar.dataset.fonte = cb.value;
+                editar.setAttribute('aria-label', 'Editar parâmetros de ' + (cb.dataset.nome || cb.value));
+                editar.addEventListener('click', function () {
+                    if (btnExecutar.dataset.ocupado) return;
+                    var compativeis = Object.keys(alvos).filter(function (ref) {
+                        return jsonData(cb, 'tiposPessoa', []).indexOf(alvos[ref].tipoPessoa) !== -1;
+                    });
+                    if (!compativeis.length) { mostrarAviso('Escolha um alvo compatível para editar os dados desta consulta.'); return; }
+                    retornoEdicaoParametros = { origem: 'selecao', fonte: cb.value };
+                    fonteEmEdicao = cb.value;
+                    fecharRelacaoPiloto(false);
+                    abrirDadosAlvo(compativeis[0]);
+                });
                 remover.addEventListener('click', function () {
                     cb.checked = false;
                     cb.dispatchEvent(new Event('change', { bubbles: true }));
@@ -536,7 +555,7 @@
                     (proximo || document.getElementById('cfa-editar-alvos')).focus();
                 });
                 texto.append(nome, detalhe);
-                item.append(texto, remover);
+                item.append(texto, editar, remover);
                 lista.appendChild(item);
             });
         }
@@ -1288,9 +1307,93 @@
          * não pedir escopo num alvo CPF —, mas o resultado NÃO trava o Executar: escopo em branco
          * é o caso normal (vale o cadastro). Quem bloqueia continua sendo só `requisitosDoAlvo`.
          */
+        function cndMultiAtiva(alvo) {
+            return fluxoPorAlvo && !monitoramentoPorAlvo && fontesMarcadas().some(function (cb) {
+                return cb.value === 'cnd_estadual' && jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) !== -1;
+            });
+        }
+
+        function montarCndUfs(a, chave, noModal) {
+            var caixa = document.createElement('section');
+            caixa.className = 'cnd-ufs';
+            var titulo = document.createElement('h3');
+            titulo.textContent = 'Em quais estados consultar a CND?';
+            caixa.appendChild(titulo);
+            var ajuda = document.createElement('p');
+            ajuda.textContent = 'Selecione uma ou várias UFs, inclusive fora da sede. As demais consultas mantêm seu próprio local.';
+            caixa.appendChild(ajuda);
+            var resumo = document.createElement('div');
+            resumo.className = 'cnd-ufs__resumo';
+            resumo.setAttribute('aria-live', 'polite');
+            function pintarResumo() {
+                var ufs = a.dadosPf.cnd_estadual_ufs || [];
+                resumo.textContent = ufs.length ? ufs.length + (ufs.length === 1 ? ' UF selecionada: ' : ' UFs selecionadas: ') + ufs.join(' · ') : 'Nenhuma UF selecionada.';
+            }
+            pintarResumo();
+            if (!noModal) {
+                caixa.appendChild(resumo);
+                var editar = document.createElement('button');
+                editar.type = 'button'; editar.textContent = 'Escolher estados';
+                editar.addEventListener('click', function () { abrirDadosAlvo(chave); });
+                caixa.appendChild(editar);
+                return caixa;
+            }
+            var marcas = {};
+            try { marcas = JSON.parse(document.getElementById('cnd-estados-marcas').textContent); } catch (e) {}
+            var busca = document.createElement('input');
+            busca.type = 'search'; busca.placeholder = 'Buscar por nome ou sigla';
+            busca.setAttribute('aria-label', 'Buscar estado por nome ou sigla');
+            caixa.appendChild(busca);
+            var ferramentas = document.createElement('div'); ferramentas.className = 'cnd-ufs__acoes';
+            var grade = document.createElement('div'); grade.className = 'cnd-ufs__grade';
+            grade.setAttribute('role', 'group'); grade.setAttribute('aria-label', 'Estados da CND Estadual');
+            function mudar(ufs) {
+                a.dadosPf.cnd_estadual_ufs = UFS.filter(function (uf) { return ufs.indexOf(uf) !== -1; });
+                grade.querySelectorAll('input').forEach(function (input) { input.checked = ufs.indexOf(input.value) !== -1; });
+                pintarResumo();
+                resumoCndUfs = [];
+                atualizarResumo();
+                pintarChromeModalAlvo();
+                pintarBarraPendentes();
+                guardarDadosDoPiloto();
+            }
+            [['Selecionar todas as 27 UFs', UFS], ['Usar UF da sede', UFS.indexOf(a.uf) !== -1 ? [a.uf] : []], ['Limpar', []]].forEach(function (acao) {
+                var b = document.createElement('button'); b.type = 'button'; b.textContent = acao[0];
+                b.addEventListener('click', function () { mudar(acao[1]); }); ferramentas.appendChild(b);
+            });
+            caixa.appendChild(ferramentas);
+            UFS.forEach(function (uf) {
+                var marca = marcas[uf] || {}, label = document.createElement('label'); label.className = 'cnd-ufs__opcao';
+                var input = document.createElement('input'); input.type = 'checkbox'; input.value = uf;
+                input.checked = (a.dadosPf.cnd_estadual_ufs || []).indexOf(uf) !== -1;
+                input.setAttribute('aria-label', uf + ' · ' + (marca.nome || uf));
+                input.addEventListener('change', function () {
+                    mudar(Array.from(grade.querySelectorAll('input:checked')).map(function (el) { return el.value; }));
+                }); label.appendChild(input);
+                if (marca.logo) {
+                    var placa = document.createElement('span'); placa.className = 'cnd-ufs__marca';
+                    var img = document.createElement('img'); img.src = '/' + marca.logo.replace(/^\/+/, ''); img.alt = ''; img.loading = 'lazy';
+                    placa.appendChild(img); label.appendChild(placa);
+                }
+                var texto = document.createElement('span'), sigla = document.createElement('strong'), nome = document.createElement('small');
+                sigla.textContent = uf; nome.textContent = marca.nome || uf; texto.append(sigla, nome); label.appendChild(texto); grade.appendChild(label);
+            });
+            busca.addEventListener('input', function () {
+                var normal = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+                grade.querySelectorAll('label').forEach(function (label) {
+                    label.hidden = normal(label.textContent).indexOf(normal(busca.value.trim())) === -1;
+                });
+            });
+            caixa.appendChild(resumo); caixa.appendChild(grade);
+            var nota = document.createElement('p'); nota.textContent = 'Cada UF terá resultado próprio. Disponibilidade, cota e valor serão conferidos antes da confirmação.';
+            caixa.appendChild(nota);
+            return caixa;
+        }
+
         function escopoDoAlvo(alvo) {
             var campos = [];
             fontesMarcadas().forEach(function (cb) {
+                if (cb.value === 'cnd_estadual' && cndMultiAtiva(alvo)) return;
                 if (jsonData(cb, 'tiposPessoa', []).indexOf(alvo.tipoPessoa) === -1) return;
                 jsonData(cb, 'escopoTerritorial', []).forEach(function (campo) {
                     if (campos.indexOf(campo) === -1) campos.push(campo);
@@ -1304,6 +1407,7 @@
         // espelho de `advocacia.rotulos_campos`, que nomeia o mesmo campo na mensagem de exclusão
         // da matriz — a chave crua (`imovel_matricula`) não aparece em lugar nenhum da tela.
         function rotuloCampo(chave) {
+            if (chave === 'cnd_estadual_ufs') return 'Estados da CND Estadual';
             // Chave SINTÉTICA do grupo alternativo (RG × CIN) inteiro — não é campo de
             // formulário, então não está em CAMPOS_ALVO/CAMPOS_PF. Mesma grafia do rótulo do
             // backend (`advocacia.rotulos_campos.documento_identidade_pf`), para as duas telas
@@ -1962,6 +2066,18 @@
                 topo.appendChild(doc);
                 topo.appendChild(nome);
                 topo.appendChild(conta);
+                var editar = document.createElement('button');
+                editar.type = 'button'; editar.className = 'cfa-editar revisao-editar';
+                editar.textContent = 'Editar dados'; editar.dataset.alvo = chave;
+                editar.setAttribute('aria-label', 'Editar dados de ' + (a.nome || a.label || a.documento));
+                editar.addEventListener('click', function () {
+                    if (btnExecutar.dataset.ocupado) return;
+                    retornoEdicaoParametros = { origem: 'revisao', alvo: chave };
+                    fonteEmEdicao = null;
+                    abrirDadosAlvo(chave);
+                });
+                topo.classList.add('cfa-revisao-alvo-topo');
+                topo.appendChild(editar);
                 linha.appendChild(topo);
 
                 // Alvo que não roda nada sai do lote no servidor (não vira job, não conta, não é
@@ -2632,6 +2748,9 @@
                     cin_expedicao: (a.dadosPf && a.dadosPf.cin_expedicao) || ''
                 };
                 payload.preconsulta_token = (a.dadosPf && a.dadosPf.preconsulta_token) || '';
+                if (cndMultiAtiva(a) && Array.isArray(a.dadosPf.cnd_estadual_ufs)) {
+                    payload.cnd_estadual_ufs = a.dadosPf.cnd_estadual_ufs.slice();
+                }
 
                 // Campos de ALVO saem de CAMPOS_ALVO — o MESMO array que desenha os inputs. Campo
                 // novo aparece aqui sozinho; numa lista escrita à mão, ficaria esquecido.
@@ -3163,6 +3282,7 @@
                 })
             }).then(function (r) { return r.json(); }).then(function (data) {
                 if (meuPedidoCusto !== seqCalcularCusto) return;
+                resumoCndUfs = data.success ? (data.cnd_estadual_resumo || []) : [];
 
                 // 🔴 Falha desta rota NÃO trava mais o Executar. 429 do throttle, 5xx e o 422 de
                 // estado intermediário ("S" antes de "SP") não são recusa de negócio, e travar
@@ -3878,6 +3998,7 @@
                 var corpo = document.createElement('div');
                 if (!aberto) corpo.className = 'hidden';
                 chip.appendChild(corpo);
+                if (cndMultiAtiva(a)) corpo.appendChild(montarCndUfs(a, chave, noModal));
 
                 // Campos que identificam o OBJETO da consulta (ano-base, imóvel urbano ou rural),
                 // não a pessoa: valem para CPF e CNPJ, então são requisito de ALVO e não da ficha PF.
@@ -4674,6 +4795,7 @@
             // Documento de identidade (RG × CIN): entra como UM item sintético — é o grupo
             // inteiro que falta, não um campo isolado (ver `documentoIdentidadeSatisfeito`).
             if (!documentoIdentidadeSatisfeito(a)) faltando = faltando.concat(['documento_identidade_pf']);
+            if (cndMultiAtiva(a) && !(a.dadosPf.cnd_estadual_ufs || []).length) faltando.push('cnd_estadual_ufs');
 
             return faltando;
         }
@@ -4686,7 +4808,9 @@
 
         function proximoAlvoPendente() {
             var fila = alvosPendentes().filter(function (chave) {
-                return chave !== alvoNoModal && !janelaPulada[chave];
+                var fonte = fontesMarcadas().find(function (cb) { return cb.value === fonteEmEdicao; });
+                return chave !== alvoNoModal && !janelaPulada[chave]
+                    && (!fonte || jsonData(fonte, 'tiposPessoa', []).indexOf(alvos[chave].tipoPessoa) !== -1);
             });
 
             return fila.length ? fila[0] : null;
@@ -4737,7 +4861,22 @@
             // Devolve o card à lista. Os valores já estão no alvo (cada tecla escreve em
             // `a.dadosPf`), então não há nada a salvar aqui — fechar nunca perde digitação.
             renderSelecionados();
-            if (fluxoPorAlvo && btnExecutar) btnExecutar.focus({ preventScroll: true });
+            renderRevisao();
+            var retorno = retornoEdicaoParametros;
+            retornoEdicaoParametros = null; fonteEmEdicao = null;
+            if (retorno && retorno.origem === 'selecao') {
+                // Espera o clique que fechou a janela terminar de propagar: a guarda de clique
+                // fora da relação não pode interpretá-lo como um novo pedido para fechá-la.
+                requestAnimationFrame(function () {
+                    if (!container.isConnected || alvoNoModal) return;
+                    abrirRelacaoPiloto();
+                    var edicao = Array.from(document.querySelectorAll('#cfa-lista .cfa-editar')).find(function (b) { return b.dataset.fonte === retorno.fonte; });
+                    if (edicao) edicao.focus({ preventScroll: true });
+                });
+            } else if (retorno && retorno.origem === 'revisao') {
+                var botao = Array.from(document.querySelectorAll('.revisao-editar')).find(function (b) { return b.dataset.alvo === retorno.alvo; });
+                if (botao) botao.focus({ preventScroll: true });
+            } else if (fluxoPorAlvo && btnExecutar) btnExecutar.focus({ preventScroll: true });
         }
 
         /**
@@ -4780,6 +4919,23 @@
             if (!mAlvoDados || !alvoNoModal) return;
             var a = alvos[alvoNoModal];
             if (!a) return;
+            var seletorAlvo = document.getElementById('alvo-dados-selecionar');
+            if (seletorAlvo) {
+                var fonteAtual = fontesMarcadas().find(function (cb) { return cb.value === fonteEmEdicao; });
+                var refsEdicao = Object.keys(alvos).filter(function (ref) {
+                    return !fonteAtual || jsonData(fonteAtual, 'tiposPessoa', []).indexOf(alvos[ref].tipoPessoa) !== -1;
+                });
+                seletorAlvo.parentElement.hidden = refsEdicao.length < 2;
+                var assinaturaEdicao = refsEdicao.join('|');
+                if (seletorAlvo.dataset.refs !== assinaturaEdicao) {
+                    seletorAlvo.replaceChildren.apply(seletorAlvo, refsEdicao.map(function (ref) {
+                        var op = document.createElement('option'); op.value = ref; op.textContent = alvos[ref].label || alvos[ref].nome || alvos[ref].documento;
+                        return op;
+                    }));
+                    seletorAlvo.dataset.refs = assinaturaEdicao;
+                }
+                seletorAlvo.value = alvoNoModal;
+            }
 
             // Nome no título, documento no chip: `a.label` traz os dois e a linha de 24px quebrava
             // em duas alturas com qualquer nome comum.
@@ -4823,6 +4979,8 @@
             mAlvoDadosMotivo.textContent = faltam.length ? 'Falta preencher: ' + faltam.join(', ') + '.'
                 : (fluxoPorAlvo ? (proximoAlvoPendente() ? 'Dados deste alvo completos. Continue para o próximo.' : 'Tudo preenchido. Conclua para voltar às fontes.') : '');
             mAlvoDadosMotivo.classList.toggle('hidden', !mAlvoDadosMotivo.textContent);
+            mAlvoDadosMotivo.style.backgroundColor = faltam.length ? 'var(--ui-tint-amber-bg)' : 'var(--ui-tint-green-bg)';
+            mAlvoDadosMotivo.style.color = faltam.length ? 'var(--ui-tint-amber-text)' : 'var(--ui-tint-green-text)';
 
             if (fluxoPorAlvo) mAlvoDadosProximo.disabled = faltam.length > 0 || !sensivelOk();
             mAlvoDadosProximo.textContent = mAlvoDadosProximo.disabled
@@ -4849,6 +5007,10 @@
                 : pendentes.length + ' alvos ainda não têm os dados que as consultas marcadas exigem.';
         }
 
+        var selecionarAlvoDaEdicao = document.getElementById('alvo-dados-selecionar');
+        if (selecionarAlvoDaEdicao) selecionarAlvoDaEdicao.addEventListener('change', function () {
+            if (alvos[this.value]) abrirDadosAlvo(this.value);
+        });
         if (mAlvoDadosProximo) {
             mAlvoDadosProximo.addEventListener('click', function () {
                 if (fluxoPorAlvo && (pendenciasDoAlvo(alvoNoModal).length || !sensivelOk())) return;
@@ -6759,6 +6921,7 @@
                         : Object.assign({}, a.dadosPf || {});
                     // Só campo da lista fechada volta, mesmo que o storage tenha sido mexido à mão.
                     var salvoDoAlvo = dadosSalvos[chave] || {};
+                    if (Array.isArray(salvoDoAlvo.cnd_estadual_ufs)) a.dadosPf.cnd_estadual_ufs = salvoDoAlvo.cnd_estadual_ufs.filter(function (uf) { return UFS.indexOf(uf) !== -1; });
                     CAMPOS_RASCUNHO.forEach(function (campo) {
                         if (typeof salvoDoAlvo[campo] === 'string' && salvoDoAlvo[campo].length <= 120) a.dadosPf[campo] = salvoDoAlvo[campo];
                     });
@@ -6884,6 +7047,10 @@
         function motivosConfirmacao() {
             if (!confirmarModal) return [];
             var motivos = [];
+            resumoCndUfs.forEach(function (r) { motivos.push({ tipo: 'cnd_ufs', uf: r.uf,
+                texto: (r.uf === 'outras' ? 'Demais fontes' : 'CND ' + r.uf) + ': '
+                    + (!r.executa ? 'indisponível, sem cobrança. ' + r.exclusoes.join(' ') : brl(r.total) + (r.cota ? ' · ' + r.cota + ' na cota' : ''))
+            }); });
             var total = Number(cotacaoPiloto.total) || 0;
             var saldo = cotacaoPiloto.saldo;
             var repasse = fontesRepasseMarcadas();
@@ -6948,6 +7115,16 @@
                 marca.setAttribute('aria-hidden', 'true');
                 marca.className = 'mt-2 h-1.5 w-1.5 flex-shrink-0 rounded-full';
                 marca.style.backgroundColor = m.tipo === 'repasse' ? 'var(--ui-tint-amber-text)' : 'var(--ui-action)';
+                if (m.uf && m.uf !== 'outras') {
+                    var estados = {};
+                    try { estados = JSON.parse(document.getElementById('cnd-estados-marcas').textContent); } catch (e) {}
+                    if (estados[m.uf] && estados[m.uf].logo) {
+                        marca.className = 'cnd-ufs__marca'; marca.style.backgroundColor = '#ffffff';
+                        var logo = document.createElement('img'); logo.alt = '';
+                        logo.src = '/' + estados[m.uf].logo.replace(/^\/+/, ''); marca.appendChild(logo);
+                        li.style.alignItems = 'center';
+                    }
+                }
                 var texto = document.createElement('span');
                 texto.textContent = m.texto;
                 li.append(marca, texto);
@@ -7032,6 +7209,7 @@
                     // no MESMO POST (pipeline única, F2 de 2026-08-17).
                     frequencia: frequenciaEscolhida(),
                     fluxo: monitoramentoPorAlvo ? 'monitoramento' : (fluxoPorAlvo ? 'alvos' : (container.dataset.modoMonitoramento === '1' ? 'monitoramento' : null)),
+                    total_confirmado: resumoCndUfs.length ? cotacaoPiloto.total : null,
                     tab_id: consultaTabId
                 })
             }).then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
@@ -7046,6 +7224,11 @@
                                 delete window._cleanupFunctions.consultaFontesRascunhoDados;
                             }
                             try { sessionStorage.removeItem(chaveRascunhoAlvos); sessionStorage.removeItem(chaveRascunhoAlvos + ':fontes'); sessionStorage.removeItem(chaveRascunhoAlvos + ':dados'); } catch (e) {}
+                        }
+                        if (typeof window.navigateTo === 'function') {
+                            // Mantém o shell e usa a entrada suave do SPA. O lote posiciona
+                            // a rolagem quando o canvas de acompanhamento estiver montado.
+                            return window.navigateTo(res.data.redirect_url);
                         }
                         window.location.href = res.data.redirect_url;
                         return;

@@ -16,6 +16,6 @@
         <p>Ajuste a busca ou a instância para continuar neste cliente.</p>
     </div>
 @else
-    @include('autenticado.processos._lista-processos')
+    @include('autenticado.processos._lista-processos', ['leituraFoco' => true])
 @endif
 @include('autenticado.processos._grupo-paginacao')

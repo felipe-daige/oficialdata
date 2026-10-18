@@ -124,7 +124,6 @@ Log18/10/2026 — Lote2 avançou em índice/calendário/identidade e fila; GETs 
 eproc registrados, sem solver, credencial ou mensagem. Homologação autenticada/documental,
 liberação e piloto permanecem abertos. Auditoria/UI do lote3 registrada abaixo.
 
-
 ### Lote3 — auditoria e observação limitada em18/10/2026
 
 - [x] Corrigidas três falhas: cache das Câmaras não veta sonda gratuita do Colégio;
@@ -567,6 +566,8 @@ pré-condições da promoção e conferir19/20. Objetivo aberto, sem gates/DDL/d
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 
+**Prioridade de 17/10/2026:** executar o [plano de descoberta e vigilância TJSP](#plano-de-descoberta-e-vigilância-tjsp--17102026), solicitado após demanda por três CPFs e três CNPJs. Planejamento revisado com Astra; implementação do lote1 em andamento acima, homologação integral pendente. As frentes MT/GO e suas pendências continuam nas respectivas fichas.
+
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
@@ -599,3 +600,297 @@ O comando existente */20 agora relata por tribunal ao mesmo vigia (silêncio em 
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: sessão de certidões eproc no vigia compartilhado revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+## Plano de descoberta e vigilância TJSP — 17/10/2026
+
+**Estado: execução em andamento; ver implementação acima. Nenhuma cobertura integral nova homologada.** Objetivo: descobrir ações
+novas envolvendo CPF/CNPJ e acompanhar os processos encontrados nos acervos públicos do TJSP,
+com identidade, polo, origem, grau, alcance e falhas comprováveis. Oferta especificamente de
+ações **contra** a parte exige vínculo ao polo passivo; encontrar nome ou criar linha no nosso
+banco não prova identidade nem distribuição posterior à contratação.
+
+### Ponto de partida verificado
+
+- [x] Código, configuração em execução, rotas da vigilância e artefatos de testes localizados.
+  Inspeção somente de leitura, sem nova consulta processual/solver, contratação ou mensagem.
+- [x] `EsajProvider::porNumeroNoEproc()` já implementa consulta por CNJ pela unificada. A
+  configuração `consulta_unificada.instancias` contém somente `primeiro-grau => SP`;
+  códigos documentados `TJSP` e `TUR` não são homologação do caminho de 2º grau/turmas.
+- [x] `tetoDaRelacao()` em produção: e-SAJ 1º grau **1.000**; 2º grau **null** (= não medido,
+  não significa ilimitado). A vigilância lê uma página por rodada; a relação tem 25 itens/página.
+- [x] `comColegioRecursal()` mistura `cposgcr` somente à página 1 de `cposg`; não percorre as
+  páginas seguintes do Colégio. Falha da porta secundária pode desaparecer no sucesso principal.
+- [x] `IndiceDistribuicaoProvider` consulta igualdade de nome normalizado, mistura graus e limita
+  2.000 resultados sem continuação nem declaração do truncamento. `min(dia_lista)` não prova
+  ausência de buracos entre datas. Listas recentes dos dois graus chegaram em 17/10, relativas
+  a 16/10; isso não homologa a continuidade histórica nem a identidade dos achados.
+- [x] `VigilanciaPartes::consultar()` converte todo desfecho diferente de `sucesso` em `null`;
+  a saída antecipada de SP impede o complemento eproc quando o principal falha ou vem vazio.
+  A seleção `user_id + id > fronteira` não delimita os processos desta execução/parte;
+  os alertas usam “contra” sem filtro geral de polo passivo.
+- [x] O índice nominal confirma PJ por razão social igual, sem CNPJ integral, e CPF coincidente
+  por prefixo permanece provável. O job de conferência precisa rever status/grau da vigilância
+  e fronteira temporal; consulta por número não resolve sozinha descoberta nem identidade.
+- [x] A persistência deduplica processo por conta/CNJ e conserva cliente/participante na capa;
+  isso não basta para descobrir separadamente o vínculo de dois documentos no mesmo processo.
+  `documento_nao_indexado` chega como `sucesso` de transporte e também precisa de tratamento
+  semântico explícito na vigilância.
+
+**Correção documental:** não afirmar que “o eproc TJSP não permite pesquisa por CPF/CNPJ”. A
+[FAQ oficial](https://portal.tjsp.jus.br/eproc/Duvidas/Duvida?id=12&pagina=3) descreve filtros
+avançados, e o [manual de 26/01/2026](https://www.tjsp.jus.br/Download/EPROC/ManuaisPublicoExterno/1.5-EPROC-ADV-EXTERNO-TJSP-Como-consultar-processos_26.01.2026.pdf)
+documenta CNJ público (p.3–4) e pesquisa documental em contexto logado (p.9). Isso não prova
+que todos os filtros funcionem anonimamente em cada host/grau hoje. A integração atual de
+vigilância usa o índice nominal; os acessos documentais precisam de medição por perfil.
+
+### Fase 1 — medir os contratos e o alcance
+
+- [ ] Matriz separada: e-SAJ `cpopg`, `cposg`, `cposgcr`; eproc 1º, 2º e turmas. Por acervo,
+  registrar CNJ, CPF/CNPJ, filtros, identidade publicada, polo, paginação, sigilo e acesso exigido.
+  Não mudar cards, chaves comerciais, preços ou demais tribunais para organizar a matriz.
+- [ ] No e-SAJ 2º grau, medir **Câmaras e Colégio separadamente**, com pelo menos dois controles
+  positivos independentes de alto volume, PF positivo e documento iniciado em zero. Capturar
+  primeira/intermediária/última/página além do fim, total declarado, CNJs únicos, repetidos,
+  ordenação e estabilidade numa segunda passagem. Reaproveitar controles conhecidos das provas,
+  sem inferir inexistência a partir de um alvo vazio.
+- [ ] Só configurar teto numérico por acervo quando a medição o demonstrar. Se não atingir um
+  teto na amostra, registrar “não observado nesta medição”, sem inventar limite nem ilimitado.
+  Revalidar também o teto 1º grau e medir filtros oficiais que possam dividir relação truncada.
+- [ ] Medir eproc por CNJ com controles positivos próprios de cada instância e um migrado,
+  verificando capa, grau, partes, eventos recentes, paginação, documentos, sigilo e falha de
+  captcha. Ampliar configuração para 2º/turmas somente depois dessas respostas reais.
+- [ ] Medir a pesquisa avançada CPF/CNPJ em cada grau: anônima primeiro; depois, se exigido,
+  conta legitimamente habilitada para a integração. Não usar OAB pessoal do Felipe nem sessão
+  de certidões como se autorizasse pesquisa processual. Registrar host, formulário, parâmetros,
+  permissão, renovação/expiração e se a resposta efetivamente vincula o documento ao processo.
+  Acesso não disponível é dependência explícita; alternativa é contrato/API oficial comprovado.
+
+**Provas:** registrar alvos/resultado/custo no [ledger TJSP](smokes.md), HTML/JSON sanitizados e
+comparações em `assets-privados/`, sem segredos. `esaj:smoke` existe para consulta por número,
+mas pode consumir solver; sondas documentais e de enumeração precisam de execução que preserve
+as respostas sem contratar vigilância nem debitar cliente. Orçamento/teto de solver e proxy
+devem acompanhar o lote de homologação; nenhuma chamada paga de descoberta foi feita neste plano.
+
+### Fase 2 — fortalecer descoberta e-SAJ
+
+- [ ] Separar total/páginas/cursor/resultado de `cposg` e `cposgcr`; enumerar ambos de forma
+  independente, com retomada e deduplicação. Não anunciar a soma de duas relações como se a
+  paginação de uma percorresse a outra. Falha secundária mantém resultado parcial explícito.
+- [ ] Separar descoberta de números (`somente_relacao`, já existente) da abertura das fichas.
+  Fazer passagem integral inicial e ciclos posteriores com checkpoints, trava por portal,
+  orçamento por execução e retomada. Um ciclo com páginas pendentes não recebe selo de completo.
+- [ ] Detectar repetição/mudança de ordenação e totais durante a passagem; reconciliar conjuntos
+  em segunda leitura. Usar janelas sobrepostas apenas se os filtros da origem forem medidos.
+  Teto da origem não se resolve aumentando timeout ou limite local: precisa de partição
+  comprovada ou outra origem; até lá o acervo permanece parcial.
+- [ ] Rever documento iniciado em zero e `documento_nao_indexado`, `aplicavelPara()` e caminho
+  da vigilância: índice incapaz de responder não pode resultar em “nada consta” ou rodada boa.
+
+### Fase 3 — descoberta eproc documental e leitura por número
+
+- [ ] Integrar pesquisa documental comprovada, percorrer todas as páginas e guardar evidência
+  do vínculo documento–CNJ. Ficha por CNJ enriquece cada descoberta e acompanha migração/recurso;
+  uma capacidade não substitui a outra. Confirmar inteiro teor por chave somente com chave
+  válida autorizada e smoke positivo; o caminho opcional atual permanece beta até a prova.
+- [ ] Preservar o índice de distribuições como captura complementar. Dar continuação aos
+  resultados nominais, declarar truncamento, separar graus e registrar por dia/grau lista
+  prevista, coleta, contagem da origem, contagem gravada, divergência e necessidade de recoleta.
+  Reconciliar lançamentos tardios e interrupção entre blocos de gravação do coletor: dados
+  parcialmente persistidos não tornam o dia completo. Primeira/última data disponíveis não
+  provam dias intermediários.
+- [ ] Nome igual é candidato, inclusive para PJ. Documento mascarado é indício, não confirmação
+  integral. Priorizar o vínculo da consulta documental; sem prova suficiente, manter pendente
+  de conferência e não emitir alerta afirmativo de ação contra aquele documento.
+
+### Fase 4 — execução e alerta confiáveis
+
+- [ ] Consultar acervos independentes mesmo quando outro vier vazio/falhar; persistir desfechos
+  distintos: negativo válido, positivo, parcial, indisponível, identidade pendente e erro.
+  Separar última tentativa, última conclusão válida e última conclusão de todos os acervos.
+  Falha não renova indicador de cobertura nem permite afirmar ausência de novidades.
+- [ ] Vincular descobertas à execução, parte, acervo/grau e fonte; eliminar comparação global
+  de IDs para alertas. Cobrir duas varreduras simultâneas da mesma conta sem troca de clientes.
+- [ ] Representar vínculo processo × documento com evidência e data próprias; reaproveitar a
+  relação de vínculos existente se comportar esse contrato. Dois dos seis alvos no mesmo CNJ
+  precisam de vínculos e avaliação de alerta próprios, sem duplicar o processo nem depender de
+  ele ser novo para toda a conta. Separar a pasta de apresentação da identidade de todas as partes.
+- [ ] Fazer linha de base inicial; distinguir distribuição posterior, processo antigo descoberto
+  depois, migração e recurso. Preservar CNJ/identidade e descrever cada evento corretamente,
+  sem chamar recurso ou histórico de nova ação de conhecimento.
+- [ ] Classificar polo com evidência do processo. Autor, réu, recorrente e recorrido não são
+  equivalentes; em recurso, não inferir posição na ação original. Alerta “contra” só com
+  identidade e posição compatíveis; demais casos devem informar envolvimento/incerteza.
+- [ ] Rever o job nominal para respeitar vigilância ativa, grau coberto, cancelamento, pausas,
+  data real de início e deduplicação por evento/parte. Mensagem externa só em cenário de teste
+  autorizado; validar primeiro o registro local e os destinatários sem disparos.
+
+### Fase 5 — homologação e liberação
+
+- [ ] Regressões com capturas reais e rede bloqueada: paginação separada dos acervos, corte1000,
+  corte2000 nominal, zeros iniciais, vazio/falha de cada porta, homônimos, PJ por nome,
+  suspensão/expiração, cancelamento, polos, migração, baseline, dois alvos no mesmo CNJ e
+  concorrência entre partes.
+- [ ] Homologação real ponta a ponta em ambiente isolado com controles autorizados PF/PJ e
+  todas as instâncias: comparar conjunto de CNJs com pesquisa manual, repetir execução sem
+  duplicar, interromper/retomar e verificar que nenhum acervo parcial aparece como concluído.
+  Passar testes não prova contrato externo; uma amostra positiva não prova cobertura universal.
+- [ ] Piloto recorrente com linha de base e pelo menos dois ciclos completos, incluindo
+  descoberta nova, fila, recuperação de falha, identidade e alerta. Definir meta de atraso
+  somente após medir publicação → coleta → validação → aviso e capacidade de recuperação.
+- [ ] Se houver mudança de tela/estados, revisão desktop/celular claro/escuro; resultado vazio
+  precisa exibir data/escopo verificado, e erro/parcial não pode parecer “sem novas ações”.
+- [ ] Atualizar ficha, contratos e ledger do TJSP no mesmo commit de cada entrega; mudanças
+  no motor referenciam esta ficha sem duplicar cobertura. Editar migrations existentes se houver
+  necessidade comprovada de estado persistido, atualizar schema e planejar delta de produção;
+  não criar migration nova nem aplicar DDL como parte deste planejamento.
+
+**Critério comercial:** “completo” precisa referir-se ao recorte de acervos públicos e acessos
+efetivamente homologados, com situação observável de cada ciclo. Sigilo, índice incompleto ou
+ausência de vínculo documental não admitem garantia de todas as ações. Oferta de “SP” também
+precisa esclarecer se inclui apenas TJSP ou Justiça Federal/Trabalhista: TRF3, TRT2 e TRT15 são
+frentes separadas. Brasil inteiro exige a mesma matriz por tribunal; não herda homologação de SP.
+Nenhuma mensagem comercial nova foi autorizada como consequência automática deste plano.
+
+Log 17/10/2026 — Plano de descoberta/vigilância TJSP revisado com Astra: teto e-SAJ 2º/Colégio,
+eproc CNJ/documento, enumeração, identidade/polo e falhas; somente inspeção local e documentação
+oficial, sem nova consulta paga, alteração de configuração ou envio ao contato.
+
+### Execução em outro agente — instruções para colar
+
+Executar os três lotes **sequencialmente no mesmo agente**, relendo este arquivo entre eles.
+Não executar os lotes em agentes simultâneos: compartilham provider, persistência e vigilância.
+Os prompts abaixo autorizam o trabalho técnico descrito, não gasto de descoberta, contato
+com cliente, uso de OAB pessoal, emissão de certidão ou alteração comercial. A primeira etapa
+deve avançar também quando depender de acesso/custo externo para alguma medição.
+
+**Lote 1 — e-SAJ e execução confiável**
+
+```text
+Trabalhe em /var/www/html. Execute o lote 1 do plano de descoberta/vigilância TJSP,
+em docs/provedores/tjsp/README.md, até implementação e validação do que não depender
+de acesso externo ainda indisponível. Não entregue apenas outro plano.
+
+Contexto: cliente quer descobrir ações novas contra 3 CPFs e 3 CNPJs, principalmente
+SP. A revisão técnica com Astra está no plano. Primeiro leia AGENTS.md, CLAUDE.md,
+docs/README.md, índice judicial por estado e ficha/contratos TJSP. Verifique código,
+rotas, config efetiva e estado real; pendência no doc não prova ausência no código.
+
+Esta working tree é produção e recebe edições simultâneas. Inspecione git diff;
+edite só trechos próprios, nunca restaure/regrave arquivo inteiro ou use stash/reset
+para limpar. Não toque vendor nem crie migration nova. Se precisar persistir estado,
+avalie estruturas existentes e edite migration existente com schema/documentação;
+prepare delta idempotente e conferência antes de aplicar qualquer DDL em produção.
+Não faça deploy/restart/recreate ou flush global de cache como rotina de testes.
+Commits devem conter só hunks próprios, com índice temporário se houver arquivo
+compartilhado; não inclua alterações alheias em commit por caminho.
+
+Escopo deste lote:
+1. Medir cpopg/cposg/cposgcr e alcance do 2º grau com controles positivos conhecidos,
+   incluindo zeros iniciais, duas partes grandes e páginas até/além do fim. Salvar
+   evidência sanitizada e custos. Só configurar teto realmente demonstrado, por
+   acervo; null não é ilimitado. Não herdar1000 do1º para2º.
+2. Paginar Câmaras e Colégio Recursal independentemente, com retomada, deduplicação,
+   orçamento e detecção de relação instável/truncada. Separar descoberta de números
+   e leitura das fichas; não simplesmente aumentar limite de chamadas da rodada.
+3. Corrigir desfechos da vigilância: vazio válido, documento não indexado, parcial,
+   falha e indisponibilidade; aplicar elegibilidade e manter consulta aos outros
+   acervos mesmo quando o principal vier vazio/falhar. Registrar última tentativa
+   separada de conclusão válida/completa. HTTP200 não garante sucesso semântico.
+4. Alertas por execução e vínculo processo×documento, sem comparar IDs globais da
+   conta. Dois alvos no mesmo CNJ precisam de vínculos próprios; verificar relação
+   existente antes de criar outra estrutura. Separar distribuição nova de histórico
+   descoberto depois, migração e recurso. Só dizer contra com identidade e polo
+   comprovados; não inferir réu original de recorrente/recorrido.
+
+Artisan dentro dos containers; testes em oficialdata-app-test-1, confirmando ANTES
+que DB é de teste e que chamadas reais/notificações estão bloqueadas. Nunca limpar
+banco de produção. Cobrir falhas de cada porta, paginação independente, zeros,
+limites, retomada, concorrência e dois alvos no mesmo CNJ, sem reescrever testes só
+para concordarem com implementação defeituosa. Mudou UI: navegador desktop/celular
+claro/escuro, conforme AGENTS.md. Não alterar cards/fontes, preços ou cobertura de
+outros tribunais. Revisar regressões dos consumidores compartilhados.
+
+Não enviar WhatsApp/e-mail/Telegram nem cadastrar os seis documentos do cliente:
+eles ainda não foram fornecidos/autorizados para teste. Não usar OAB pessoal.
+Reaproveite evidências/fixtures e consultas gratuitas de leitura com carga moderada.
+Não execute descoberta paga, solver ou proxy tarifado sem autorização específica
+existente para esta etapa. Se necessário, prepare comando, alvo legítimo, estimativa
+e teto de gasto; peça só essa dependência e continue as partes independentes.
+
+Atualize ficha TJSP, contratos/ledger, README do motor/produto quando alterado e a
+mesma linha de backlog, sem novo arquivo de handoff ou memória paralela. Conclua
+com commits próprios, testes, medições, pendências e instrução concreta do lote2.
+Não marque cobertura ampliada por testes simulados nem encerre tarefas dependentes.
+```
+
+**Lote 2 — eproc e complemento de distribuições**
+
+```text
+Continue o projeto TJSP em /var/www/html; releia AGENTS.md e a ficha canônica
+docs/provedores/tjsp/README.md e confira o resultado real do lote1. As regras de
+produção compartilhada, custos, dados de teste, commits e comunicação do lote1
+continuam. Execute este lote até implementação/validação; não fique apenas no plano.
+
+1. Homologue consulta eproc por CNJ no1º,2º e turmas, inclusive migrado, capa, partes,
+   eventos recentes, paginação e sigilo. EsajProvider já tem porNumeroNoEproc; só
+   primeiro-grau=>SP estava configurado. TJSP/TUR só entram com contrato real medido.
+2. Investigue consulta avançada por CPF/CNPJ com controles positivos PF/PJ por grau.
+   A documentação oficial está linkada na ficha. Meça acesso anônimo e, se exigir,
+   acesso legitimamente autenticado. Não confunda a limitação da unificada por CNJ
+   com inexistência de busca documental; não reutilize sessão de certidões ou OAB
+   pessoal como permissão processual. Se faltar acesso, apresente a dependência
+   concreta e continue trabalho independente; não invente contrato com mocks.
+3. Integre descoberta documental comprovada com paginação, estado, identidade e
+   retomada ao motor. Consulta por número acompanha um conhecido, não descobre
+   sozinha ações desconhecidas. Chave de acesso só deixa beta após prova válida.
+4. Corrija índice nominal: limite2000 não declarado, continuação determinística,
+   graus e calendário de completude dia×grau. Gravação parcial em blocos não pode
+   marcar dia completo. Reconcilie atrasados e falhas sem reconstrução massiva
+   desnecessária. Nome/razão social iguais são candidatos; prefixo de CPF não
+   confirma identidade. Use prova documental ou conferência explícita registrada.
+5. Integre alertas respeitando vigilância ativa, grau, pausas, cancelamento durante
+   a fila, baseline e vínculo/execução. Não enviar aviso afirmativo contra um
+   documento quando identidade/polo estiverem pendentes.
+
+Teste com rede bloqueada e banco isolado; depois faça as medições reais autorizadas,
+registrando separadamente provas reais e simuladas. Preserve chaves comerciais e
+outros tribunais. Atualize ficha/contratos/ledger e linha existente do backlog no
+mesmo commit dos hunks próprios. Entregue capacidade comprovada por instância,
+custos, dependências ainda abertas e passagem concreta ao lote3.
+```
+
+**Lote 3 — auditoria final e homologação recorrente**
+
+```text
+Continue o TJSP em /var/www/html. Releia AGENTS.md e o plano atualizado em
+docs/provedores/tjsp/README.md. Audite os artefatos entregues nos lotes1/2 e feche
+falhas encontradas, preservando alterações de outras sessões. Mesmas restrições de
+produção, orçamento, identidade, notificações, migrações e commits dos lotes anteriores.
+
+Não aceitar checklist de implementação como homologação. Compare conjunto de CNJs
+com referência manual por acervo/grau em controles autorizados PF/PJ, incluindo
+mais de uma página, corte real, zeros iniciais, homônimos, dois alvos no mesmo CNJ,
+autor/réu, migração/recurso e processo antigo encontrado depois. Prove cadeia
+descoberta→identidade→vínculo→ficha→alerta e repetição sem duplicar. Teste interrupção,
+retomada, sessão expirada, falha de cada fonte e coleta parcial/atrasada; parcial
+nunca vira nada consta ou cobertura concluída. Validar destinatários com transportes
+interceptados; envio real depende de autorização explícita ao alvo de teste.
+
+Faça piloto recorrente isolado: linha de base e pelo menos dois ciclos observados,
+com controles novos reais quando disponíveis. Não fabrique nova distribuição nem
+chame replay de prova de detecção ao vivo. Se depender de tempo/acesso/orçamento,
+deixe medição e próxima observação programadas de forma segura, registre a pendência
+e reporte implementação pronta/homologação pendente; não marque entrega completa.
+Meça atraso publicação→coleta→conferência→aviso e custo/capacidade antes de sugerir
+frequência e preço para seis documentos. Não altere a tabela comercial nesta auditoria.
+
+Se houver UI alterada, valide navegador desktop/celular nos temas claro/escuro.
+Conclua na ficha TJSP e ledger com matriz aprovado/parcial/bloqueado por capacidade,
+testes e provas reais, custo observado e limites. Atualize a linha existente do
+backlog e índice judicial sem apagar pendências de MT/GO. Não crie relatório/handoff
+paralelo. Apresente proposta objetiva de escopo vendável para posterior aprovação;
+não envie ao Germano. TJSP não inclui automaticamente TRF3/TRT2/TRT15 nem Brasil todo.
+```
+
+Log 17/10/2026 — Preparados três prompts sequenciais para execução em outro agente;
+nenhuma implementação, medição paga ou autorização comercial adicional nesta preparação.

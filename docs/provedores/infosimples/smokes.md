@@ -633,3 +633,30 @@ cartório (`S26100270024D`): ambos `200`, R$ 0,20 cada, `site_receipt` com o mes
 11h37:19). O `certid/download` só devolve o primeiro. Entregue ao cliente por
 `certidoes:entregar-manual 85` às 17h33 (cartão, e-mail, WhatsApp com `delivery_ack`).
 
+
+
+### Localização dos artefatos — organização de 15/10/2026
+
+Os registros anteriores e seus resultados permanecem intactos. Os artefatos foram movidos sem alteração de conteúdo; localização atual:
+
+- `assets-privados/r3-homologacao` → `assets-privados/tecnico/referencias/r3-homologacao`.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/2026-08-30-tjsp-distribuicao` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/2026-08-30-tjsp-distribuicao`.
+- `assets-privados/tecnico` → `storage/app/arquivo-assets-20261015/historico-referencia/tecnico`.
+
+
+## 2026-10-18 · CND-SP / Hidratop — `615`, API pausada, sem cobrança
+
+Teste único expressamente autorizado pelo usuário, às 17h33 BRT (domingo), CNPJ
+`97551165000193`, slug `sefaz/sp/certidao-debitos`. Chamada direta pelo provider com throttle,
+sem gate local de horário, sem alteração global e sem débito de cliente. Retorno `615`,
+`data_count=0`, `header.billable=false`, `header.price="0.0"`: API temporariamente pausada;
+provedor aponta instabilidade como motivo provável. Nenhuma certidão; não demonstra que a
+causa foi o horário. Custo R$ 0,00, sem retry/solver. Cadastro da Hidratop é MS; alvo dirigido
+a SP exclusivamente para testar esse serviço. [Ledger da origem](../sefaz-sp/smokes.md)
+registra escopo, evidência privada e limites após migração oficial ao SIDEB em 14/10.

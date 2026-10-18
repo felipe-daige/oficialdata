@@ -816,7 +816,7 @@ saída do proxy residencial contra um `eproc.timeout` de 40 s, com a chamada int
 tempo da chamada e o timeout é estreita demais para chamar isso de aferição estável. **O que está
 provado é que ela entrega; a cobertura (quantos processos, total declarado, paginação) segue por
 medir.** Custo: ~R$ 0,09 em captcha, 6 tentativas. Saída em
-`assets-privados/smokes/2026-09-12-trf6-eproc/`.
+`storage/app/arquivo-assets-20261015/historico-referencia/smokes/2026-09-12-trf6-eproc/`.
 
 ### Mais dois achados que a auditoria não procurava
 

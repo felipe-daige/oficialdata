@@ -5,6 +5,7 @@ owner: OficialData
 tags: [provedor, cndt, tst, rpa, contrato, api]
 ---
 
+# CNDT/TST — contrato (RPA próprio)
 
 ## API própria — chave opcional desde 18/10/2026
 
@@ -14,8 +15,6 @@ o protocolo existente, sem outra consulta/débito. Só o envio de identificador 
 recuperar o aceite original por24 h. Sem protocolo após falha de rede, conferir histórico antes de
 reenviar. Replay automático por corpo retirado após esclarecimento do Felipe nesta mesma data.
 Teste HTTP simulado prova protocolos e débitos distintos; não houve chamada ao TST ou OCR.
-
-# CNDT/TST — contrato (RPA próprio)
 
 > **Fonte canônica do desenho, do recon e das fases:**
 > [`../../plataforma/rpa/cndt-tst.md`](cndt-tst.md). Este arquivo é o resumo
@@ -104,6 +103,13 @@ Aberta para a conta 86 (imobiliária, dossiê de compra e venda: CNDT do vendedo
   (2Captcha) + proxy BR.
 - **Entrada:** `cpf_cnpj` (o endpoint não lê `documento`), `finalidade` na 1ª consulta de um CPF
   novo; `Idempotency-Key` opcional desde18/10. Sem header, cada POST é novo; só header explícito permite replay.
+- **Histórico, substituído em18/10 — chave automática (16/10):** os exemplos executáveis Node.js e PHP/Laravel publicados por
+  `ExemplosIntegracaoApi` geram e persistem UUID e dados antes do primeiro POST, usando o ID interno
+  do pedido do ERP. Nenhuma pessoa cria/copia a chave. Repetir o mesmo pedido após timeout preserva
+  chave/JSON; protocolo recebido passa a GET. Sem protocolo após 24 h, o exemplo para para conferir
+  o histórico. Dados diferentes no mesmo pedido são recusados. Arquivos privados/persistentes por
+  conta no exemplo; em múltiplos servidores, adaptar para banco com trava/unicidade. O header segue
+  obrigatório nessa data; em18/10 tornou-se opcional com proteção automática no servidor.
 - **Fluxo:** `202` + protocolo; polling em `GET /v1/consultas/{protocolo}`; PDF em
   `GET /v1/consultas/{protocolo}/documento` (não cobra, não expira).
 - 🔴 **A resposta é o v1 acima, sem `arquivo_comprovante`, mais `validador_url` e `documento_url`.**

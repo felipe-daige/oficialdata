@@ -469,3 +469,10 @@ Job de reparo via `RetryConsultaService::montarJob` só com `sigef_parcelas`, `p
   (CPF do alvo PF), PDF arquivado em `comprovantes/628/2026/10/`. `_fontes_erro` limpo,
   nenhuma transação nova na conta.
 - Custo novo: USD 0.006 de captcha. Sem InfoSimples. Um sucesso não prova estabilidade do captcha.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/referencias/sigef` → `storage/app/arquivo-assets-20261015/historico-referencia/referencias/sigef`.

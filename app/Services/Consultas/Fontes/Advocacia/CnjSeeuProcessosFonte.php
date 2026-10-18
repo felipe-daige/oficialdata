@@ -16,9 +16,8 @@ use App\Services\Consultas\Fontes\FonteListaInfoSimples;
  * ⚠️ **E não entra no ROTEAMENTO** — ver `tribunaisAtendidos()`. As duas coisas são gateadas por
  * portões diferentes, e é de propósito.
  *
- * ⚠️ **A relação não traz movimentações** (só o `primeiro_processo` traz), então o processo entra no
- * acervo com a trilha vazia. É estrutural desta origem, não falha de captura. Declarar a janela
- * como o eproc faz NÃO serve: lá o campo liga a oferta da chave do eproc, que aqui não compra nada.
+ * A revenda traz atos apenas no primeiro_processo; o caminho público por CNJ confirma ficha
+ * e AJAX na mesma sessão e entrega atos no próprio registro. Ambos mantêm os gates próprios.
  */
 class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProcessual
 {
@@ -28,6 +27,7 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
     // reconhece, então não sobra tradução manual para divergir.
     use ProcessosDeRelacaoSimples {
         registrosDe as private registrosDaRelacao;
+        dadosProcessoDe as private dadosDaRelacao;
     }
     use RelacaoProcessualCompleta;
 
@@ -41,11 +41,33 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
         return 'cnj/seeu/processos';
     }
 
+    public function provider(): string
+    {
+        return config('consultas.cnj_seeu_provider', 'infosimples') === 'seeu_publico' ? 'seeu_publico' : 'infosimples';
+    }
+
+    public function params(array $alvo): array
+    {
+        return $this->provider() === 'seeu_publico'
+            ? ['numero_processo' => (string) ($alvo['numero_processo'] ?? $alvo['processo'] ?? '')]
+            : parent::params($alvo);
+    }
+
+    public function aplicavelPara(array $alvo): bool
+    {
+        return $this->provider() !== 'seeu_publico'
+            || \App\Support\Monitoramento\NumeroCnj::extrair($alvo['numero_processo'] ?? $alvo['processo'] ?? '') !== null;
+    }
+
     public function pronta(): bool
     {
         // Execução penal expõe dado pessoal sensível. Exige os dois gates independentes:
         // contrato/smoke público e liberação LGPD específica após DPIA, retenção e acesso.
-        return parent::pronta()
+        $providerPronto = $this->provider() === 'seeu_publico'
+            ? config('consultas.providers.seeu_publico.habilitado', false) && \App\Support\Egresso\Egresso::pronto('seeu_publico')
+            : parent::pronta();
+
+        return $providerPronto
             && $this->validadaParaPublico()
             && (bool) config('advocacia.fontes_sensiveis.cnj_seeu_processos', false);
     }
@@ -89,21 +111,16 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
         return [1];
     }
 
-    /**
-     * O painel lista `numero_processo` entre os modos de busca, mas o fluxo preparado aqui manda
-     * exatamente cpf ou cnpj. `false` até haver smoke que prove o contrário — mesma postura do
-     * `TjrjProcessosFonte`, e pelo mesmo motivo: prometer endereçamento por número e falhar custa
-     * uma chamada paga e um destino que a tela ofereceu.
-     */
+    /** Só o caminho próprio medido por CNJ aceita número; revenda permanece por documento. */
     public function aceitaNumeroProcesso(): bool
     {
-        return false;
+        return $this->provider() === 'seeu_publico';
     }
 
     /** MEDIDO: o smoke de 2026-09-10 buscou por CNPJ e voltou `200` com 7 processos. */
     public function aceitaBuscaPorDocumento(): bool
     {
-        return true;
+        return $this->provider() !== 'seeu_publico';
     }
 
     public function chaveParamProcesso(): string
@@ -120,14 +137,36 @@ class CnjSeeuProcessosFonte extends FonteListaInfoSimples implements FonteProces
         return 'numero_processo';
     }
 
+    public function dadosProcessoDe(array $registro): array
+    {
+        $dados = $this->dadosDaRelacao($registro);
+        if (($registro['origem_publica_conferida'] ?? false) === true) {
+            $dados['extras'] = ($dados['extras'] ?? []) + array_intersect_key($registro,
+                array_flip(['situacao', 'nivel_sigilo', 'informacoes_gerais', 'origem_publica_conferida']));
+        }
+
+        return $dados;
+    }
+
     /**
-     * A relação do SEEU não carrega movimentação — ver o aviso no topo da classe. Devolver lista
-     * vazia aqui é o que a origem dá; o que NÃO se pode é traduzir isso em "o processo não teve
-     * atos", e por isso nada é gravado em vez de gravar zero.
+     * Só atos do registro público conferido alimentam a trilha. Os marcados como inválidos
+     * permanecem no cru/comprovante e não viram movimentação válida no acervo.
      */
     public function movimentacoesDe(array $registro): array
     {
-        return [];
+        if (($registro['origem_publica_conferida'] ?? false) !== true) {
+            return [];
+        }
+        $saida = [];
+        foreach ($registro['movimentacoes'] ?? [] as $mov) {
+            $data = \App\Support\DataBr::parse(substr((string) ($mov['datahora'] ?? ''), 0, 10));
+            if ($data && ! empty($mov['evento']) && ! ($mov['invalido'] ?? false)) {
+                $saida[] = ['data' => $data->toDateString(), 'texto' => $mov['evento'],
+                    'teor' => $mov['descricao'] ?? '', 'evento' => isset($mov['sequencia']) ? (int) $mov['sequencia'] : null];
+            }
+        }
+
+        return $saida;
     }
 
     public function registrosDe(array $raw): array

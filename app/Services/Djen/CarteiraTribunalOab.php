@@ -121,7 +121,9 @@ class CarteiraTribunalOab
     private function daFonte(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int
     {
         if ($fonte->chave() === 'tjgo_projudi_processos') {
-            return $this->daFonteTjgo($oab, $fonte);
+            return config('monitoramento_oab.tjgo_incluir_arquivados', true)
+                ? $this->daFonteTjgoComArquivados($oab, $fonte)
+                : $this->daFonteTjgo($oab, $fonte);
         }
 
         $total = 0;
@@ -161,7 +163,7 @@ class CarteiraTribunalOab
         return $total;
     }
 
-    /** Quatro páginas por job, com checkpoint transacional; teto total explícito de 40. */
+    /** Quatro páginas por job, até a última página anunciada, com checkpoint transacional. */
     private function daFonteTjgo(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int
     {
         $inscricao = $oab->oab()->paraDjen();
@@ -169,13 +171,12 @@ class CarteiraTribunalOab
         if (($estado['inscricao'] ?? '') !== $inscricao || ($estado['concluida'] ?? false)) {
             $estado = ['inscricao' => $inscricao, 'proxima_pagina' => 1, 'concluida' => false, 'restritos' => 0];
         }
-        if ($estado['limitada'] ?? false) {
-            throw new \RuntimeException('A coleta TJGO atingiu 40 páginas; vínculos preservados, carteira não concluída.');
-        }
+        // Retoma também checkpoints interrompidos pelo antigo teto de quarenta páginas.
+        $estado['limitada'] = false;
         $inicio = max(1, (int) ($estado['proxima_pagina'] ?? 1));
         $total = 0;
         $provider = $this->providers->resolver($fonte->provider());
-        for ($pagina = $inicio; $pagina <= min(self::MAX_PAGINAS, $inicio + 3); $pagina++) {
+        for ($pagina = $inicio; $pagina <= $inicio + 3; $pagina++) {
             $r = $provider->consultar($fonte->slug(), $fonte->params(['oab' => $inscricao, 'pagina' => $pagina, 'carteira_oab' => true]));
             if ($r->status !== 'sucesso') {
                 throw new \RuntimeException('O TJGO não confirmou a consulta da carteira OAB.');
@@ -186,6 +187,7 @@ class CarteiraTribunalOab
             if (! is_array($itens) || ! array_is_list($itens)
                 || ($dados['pagina_atual'] ?? null) !== $pagina
                 || ! is_int($dados['paginas'] ?? null) || $dados['paginas'] < $pagina
+                || (isset($estado['paginas']) && $estado['paginas'] !== $dados['paginas'])
                 || ($dados['fichas_truncadas'] ?? null) !== 0
                 || ! is_int($dados['resultados_restritos'] ?? null) || $dados['resultados_restritos'] < 0
                 || count(array_unique($numeros)) !== count($numeros)
@@ -196,7 +198,7 @@ class CarteiraTribunalOab
             $estado = array_merge($estado, ['pagina_atual' => $pagina, 'paginas' => $dados['paginas'],
                 'proxima_pagina' => $pagina + 1, 'restritos' => ($estado['restritos'] ?? 0) + $dados['resultados_restritos'],
                 'concluida' => $pagina >= $dados['paginas'],
-                'limitada' => $pagina === self::MAX_PAGINAS && $pagina < $dados['paginas']]);
+                'limitada' => false]);
             $total += \Illuminate\Support\Facades\DB::transaction(function () use ($itens, $oab, $fonte, $estado) {
                 $novos = 0;
                 foreach ($itens as $item) {
@@ -206,9 +208,73 @@ class CarteiraTribunalOab
 
                 return $novos;
             });
-            if ($estado['limitada']) {
-                throw new \RuntimeException('A coleta TJGO atingiu 40 páginas; vínculos preservados, carteira não concluída.');
+            if ($estado['concluida']) {
+                break;
             }
+        }
+
+        return $total;
+    }
+
+    /** Dois recortes com checkpoints próprios, quatro páginas por job até concluir ambos. */
+    private function daFonteTjgoComArquivados(OabMonitorada $oab, EsajProcessosFonteBase $fonte): int
+    {
+        $inscricao = $oab->oab()->paraDjen();
+        $estado = $oab->carteira_tjgo ?? [];
+        if (($estado['versao'] ?? 1) !== 2 || ($estado['inscricao'] ?? '') !== $inscricao || ($estado['concluida'] ?? false)) {
+            // A primeira coleta da versão2 reinicia os recortes, preservando todos os vínculos existentes.
+            $estado = ['versao' => 2, 'inscricao' => $inscricao, 'recorte' => 'arquivado', 'proxima_pagina' => 1,
+                'paginas_lidas' => 0, 'restritos' => 0, 'concluida' => false, 'recortes' => []];
+        }
+        // Mantém página e recorte dos checkpoints limitados pela versão anterior.
+        $estado['limitada'] = false;
+        $provider = $this->providers->resolver($fonte->provider());
+        $total = 0;
+        for ($etapa = 0; $etapa < 4; $etapa++) {
+            $recorte = $estado['recorte'];
+            $pagina = (int) $estado['proxima_pagina'];
+            $alvo = ['oab' => $inscricao, 'pagina' => $pagina, 'carteira_oab' => true];
+            if ($recorte === 'arquivado') {
+                $alvo['status_processo'] = 'arquivado';
+            }
+            $r = $provider->consultar($fonte->slug(), $fonte->params($alvo));
+            $dados = $r->raw['data'][0] ?? [];
+            $itens = $dados['processos'] ?? null;
+            $numeros = is_array($itens) ? array_map(fn ($item) => is_array($item) ? preg_replace('/\\D/', '', (string) ($item['processo'] ?? '')) : '', $itens) : [];
+            $anterior = $estado['recortes'][$recorte]['paginas'] ?? null;
+            if ($r->status !== 'sucesso' || ! is_array($itens) || ! array_is_list($itens)
+                || ($dados['pagina_atual'] ?? null) !== $pagina
+                || ! is_int($dados['paginas'] ?? null) || $dados['paginas'] < $pagina
+                || ($anterior !== null && $anterior !== $dados['paginas'])
+                || ($dados['fichas_truncadas'] ?? null) !== 0
+                || ! is_int($dados['resultados_restritos'] ?? null) || $dados['resultados_restritos'] < 0
+                || count(array_unique($numeros)) !== count($numeros)
+                || array_filter($numeros, fn ($numero) => strlen($numero) !== 20 || substr($numero, 13, 3) !== '809')
+                || array_filter($itens, fn ($item) => ! empty($item['leitura_rasa']) || ! empty($item['ficha_restrita']))) {
+                throw new \RuntimeException('O TJGO não confirmou a página completa e o total estável do recorte; vínculos preservados.');
+            }
+            $fimRecorte = $pagina >= $dados['paginas'];
+            $estado['recortes'][$recorte] = ['pagina_atual' => $pagina, 'paginas' => $dados['paginas'],
+                'concluida' => $fimRecorte, 'restritos' => ($estado['recortes'][$recorte]['restritos'] ?? 0) + $dados['resultados_restritos']];
+            $estado['pagina_atual'] = $pagina;
+            $estado['paginas'] = $dados['paginas'];
+            $estado['paginas_lidas']++;
+            $estado['restritos'] += $dados['resultados_restritos'];
+            $estado['proxima_pagina'] = $pagina + 1;
+            $estado['concluida'] = $fimRecorte && $recorte === 'padrao';
+            if ($fimRecorte && $recorte === 'arquivado') {
+                $estado['recorte'] = 'padrao';
+                $estado['proxima_pagina'] = 1;
+            }
+            $total += \Illuminate\Support\Facades\DB::transaction(function () use ($itens, $oab, $fonte, $estado) {
+                $novos = 0;
+                foreach ($itens as $item) {
+                    $novos += $this->entrar($oab, $item['processo'], $fonte, $item) ? 1 : 0;
+                }
+                $oab->update(['carteira_tjgo' => $estado]);
+
+                return $novos;
+            });
             if ($estado['concluida']) {
                 break;
             }

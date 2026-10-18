@@ -14,6 +14,12 @@ tags: [plataforma, sidebar]
 
 Log 18/10/2026 — Sete grupos, autorizações e navegação direta/SPA exercitados com usuários sintéticos no servidor isolado. [Execução e evidências](../produtos/admin/README.md).
 
+## Menu da conta e sidebar API — 18/10/2026
+
+- [x] Item API removido do expansível da conta da plataforma por solicitação do Felipe. O portal API usa o rodapé canônico com avatar/nome do ator e opções de troca para Plataforma e Sair, conservando formulários POST/CSRF, paleta e comportamento compartilhado de rail/drawer.
+
+Log 18/10/2026 — Removido atalho redundante e substituído rodapé próprio da API pelas classes e comportamento do menu de conta da plataforma. Validação: 43 testes/564 asserções do portal aprovados; Chromium em 1440/1024/768/390/320 px, claro/escuro, mais seis cenários com abertura, foco e Escape do menu. Capturas revisadas em `/tmp/api-sidebar-canonica/`; views reais com ator sintético e rede interceptada, sem sessão de produção.
+
 ## Posição durante a rolagem — 17/10/2026
 
 - [x] O painel da sidebar permanece preso à viewport no desktop e no tablet, na plataforma e em `api.oficialdata.com.br`. A `aside` conserva a pegada no fluxo; `public/css/layout-canonico.css` fixa somente `.sidebar__panel`. Rail, expansão de 256 px, rolagem interna e drawer móvel preservados.
@@ -34,7 +40,7 @@ Log 16/10/2026 — [Contrato e validação da casca compartilhada](api/area-isol
 
 ## Espaço API — 16/10/2026
 
-- [x] Acesso API do menu da conta abre o novo portal no subdomínio, em navegação completa, inclusive no celular. O portal tem menu próprio; as três visões profissionais permanecem intactas. [Contrato](api/area-isolada.md).
+- [x] Histórico: acesso API pelo menu da conta abriu o novo portal no subdomínio em 16/10. Esse item foi removido em 18/10 por solicitação do Felipe; a troca de espaço continua no cabeçalho. O portal tem menu próprio; as três visões profissionais permanecem intactas. [Contrato](api/area-isolada.md).
 
 Log 16/10/2026 — API ligada ao portal com login único; header móvel preservado sem novo botão, conforme orientação do Felipe. Chromium em 1440/390/320 px, claro/escuro: foco e largura conferidos; header móvel sem o botão e acesso pelo menu. Evidências em `assets-privados/api-portal-20261016/`.
 
@@ -48,7 +54,7 @@ Log 16/10/2026 — API ligada ao portal com login único; header móvel preserva
 
 - [x] 2026-10-11 — Títulos dos grupos abrem a tela principal por SPA, com fallback para um atalho permitido. Relatórios oferece Essencial, Completo, Busca de bens, Inquilino, Compra de imóvel e Seus relatórios conforme os gates do ator e o módulo da conta; `?tipo=` abre o formulário escolhido.
 
-- [x] 2026-10-08 — Mapa inicial com Mensagens da equipe e grupo Relatórios filtrado pelos destinos permitidos e `RelatorioPedidoService::liberadoPara` do ator; novos formatos continuam só admin. Resumo da rotina atualizado. 74 testes/1.162 asserções do conjunto público/navegação, prévia desktop/mobile claro/escuro em `assets-privados/posicionamento-20261008/`.
+- [x] 2026-10-08 — Mapa inicial com Mensagens da equipe e grupo Relatórios filtrado pelos destinos permitidos e `RelatorioPedidoService::liberadoPara` do ator; novos formatos continuam só admin. Resumo da rotina atualizado. 74 testes/1.162 asserções do conjunto público/navegação, prévia desktop/mobile claro/escuro em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/posicionamento-20261008/`.
 
 - [x] Mensagens em Organização e Ctrl+K, com gate do módulo `tarefas`, para `/app/mensagens`.
 
@@ -93,7 +99,7 @@ Os títulos são pequenos orientadores, sem caixa, chevron ou interação de exp
 - [x] Fiscal deixa de ser um item guarda-chuva: os quatro assuntos têm entrada própria.
 - [x] As páginas fiscais têm **uma única faixa de abas**, apenas do assunto aberto:
   Listagem/Dashboard/Catálogo, EFD/XML/Histórico, etc. Removida a faixa superior duplicada.
-- [x] Processos conserva Monitorados/Acervo/Vigilância/Prazos e Consultas conserva
+- [x] Processos conserva Processos/Acervo/Vigilância/Prazos (a 1ª aba, `/app/processos`, chamava-se "Monitorados" até 16/10/2026; hoje é busca + monitorados) e Consultas conserva
   Nova consulta/Histórico/Monitoramento nas URLs existentes.
 - [x] Rótulos **16px**, ícones **20px**, linhas **44px** em todo o nav, inclusive Admin/Marketing; títulos de grupo 13px, seletor 14px. Abas internas do Admin também usam 16px/44px.
 - [x] Minha empresa, Status com badge, API e demais opções da conta ficam no rodapé.
@@ -141,7 +147,7 @@ Com trial ativo, há 538px disponíveis: as três visões também cabem sem rola
 - Chromium: troca AJAX nas três visões, rollback em falha, sem POST duplicado após
   reinicializar o layout, faixa ativa e geometria do rail. Testes de resposta SPA e faixa
   única de abas fiscais incluídos na suíte.
-- Prévia dos três menus: `/var/www/html/assets-privados/sidebar-v3-preview.png`.
+- Prévia dos três menus: `/var/www/html/storage/app/arquivo-assets-20261015/preservados/previas-antigas/sidebar-v3-preview.png`.
 
 ### Log de progresso
 
@@ -1238,6 +1244,6 @@ acima).
 
 A revisão no navegador usa respostas de salvamento simuladas; persistência e isolamento do
 colaborador de leitura são verificados no banco de testes pelo Pest. Capturas e roteiro em
-`assets-privados/perfil-revisao/`. Nenhuma conta real foi alterada para validar a interface.
+`storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/perfil-revisao/`. Nenhuma conta real foi alterada para validar a interface.
 
 - 2026-10-12 — Perfil reorganizado para edição pessoal, com estados de salvamento e revisão visual dos dois temas em desktop/celular; contrato de pendências e isolamento do ator preservados.

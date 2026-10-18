@@ -12,6 +12,8 @@
         let rede = {}, alvoId = '', documento = '', fonte = '', signature = '', closed = false;
         let stream = null, pollTimer = null, clock = null, reloadTimer = null, reconnectTimer = null;
         let polling = false, terminalHandled = false, requestVersion = 0, partialTimer = null;
+        let entranceFrame = null;
+        let fonteEscolhida = false, responseKey = '', responseFailed = false, responseAbort = null;
         const abort = new AbortController();
         const q = selector => card.querySelector(selector);
         const text = (selector, value) => { const el = q(selector); if (el) el.textContent = value || ''; };
@@ -67,7 +69,7 @@
             const f = selecionada();
             text('[data-rede-fonte-nome]', f?.nome || 'Selecione uma fonte');
             text('[data-rede-fonte-estado]', f?.label || '');
-            let explain = f?.estado === 'recebida' ? 'A consulta desta fonte foi concluída. Explore a resposta e os comprovantes disponíveis.'
+            let explain = f?.estado === 'recebida' ? 'A consulta desta fonte foi concluída. A resposta e os comprovantes disponíveis aparecem abaixo.'
                 : f?.estado === 'falha' ? 'Esta fonte não concluiu a consulta. O resultado consolidado informa o tratamento e os valores devolvidos quando aplicável.'
                 : f?.estado === 'aguardando_retorno' ? 'A origem não respondeu. O sistema fará novas tentativas automaticamente; acompanhe o tratamento do valor reservado no resultado.'
                 : f?.estado === 'em_emissao' ? 'O pedido foi recebido, mas o documento ainda está em emissão na origem. Acompanhe os marcos na resposta preservada.'
@@ -80,8 +82,9 @@
             if (f?.ressalva) explain += ' ' + f.ressalva;
             text('[data-rede-explicacao]', explain);
             const btn = q('[data-rede-resposta]');
-            btn.disabled = !f?.disponivel || !alvo()?.resultado_id;
-            btn.textContent = btn.disabled ? 'Resposta ainda não disponível' : 'Explorar resposta e comprovantes';
+            btn.hidden = !responseFailed;
+            btn.disabled = !f?.disponivel || !(f?.resultado_id || alvo()?.resultado_id);
+            btn.textContent = 'Tentar abrir resposta novamente';
         }
         function render() {
             if (closed || !root.isConnected) return;
@@ -91,6 +94,11 @@
             }
             const a = alvo(), fontes = a?.fontes || [];
             documento = a?.documento || documento;
+            if (!fonteEscolhida) {
+                const disponiveis = fontes.filter(f => f.disponivel);
+                const recente = disponiveis.reduce((last, f) => !last || (f.em || '') >= (last.em || '') ? f : last, null);
+                if (recente) fonte = recente.chave;
+            }
             if (!fontes.some(f => f.chave === fonte)) fonte = (fontes.find(f => f.estado === 'processando') || fontes[0])?.chave || '';
             const recebidas = fontes.filter(f => f.estado === 'recebida').length;
             const borda = q('[data-rede-borda]');
@@ -119,7 +127,10 @@
             text('[data-rede-pagina]', `${pagina * 6 + 1}–${Math.min(fontes.length,(pagina + 1) * 6)} de ${fontes.length} fontes`);
             if (signature !== nextSignature) {
                 signature = nextSignature;
-                const item = (f, tray) => `<button type="button" class="${tray ? 'rede-tray-source' : 'rede-node'}" data-fonte="${esc(f.chave)}" aria-controls="rede-fonte-detalhe"><span class="${tray ? 'rede-marker' : 'rede-number'}" data-numero></span>${tray ? '' : `<svg class="rede-source-border" aria-hidden="true"><rect x="1" y="1" rx="12" pathLength="100"/></svg><span class="rede-outcome" aria-hidden="true"></span><span class="rede-mark" aria-hidden="true">${esc(f.sigla)}</span>`}<span><strong>${esc(f.nome)}</strong><small></small></span></button>`;
+                const marca = f => f.marca?.logo
+                    ? `<span class="rede-mark rede-mark-imagem" style="background-color:${esc(f.marca.logo_fundo || '#ffffff')} !important" aria-hidden="true"><img src="/${esc(f.marca.logo.replace(/^\//, ''))}" alt=""></span>`
+                    : `<span class="rede-mark" aria-hidden="true">${esc(f.sigla)}</span>`;
+                const item = (f, tray) => `<button type="button" class="${tray ? 'rede-tray-source' : 'rede-node'}" data-fonte="${esc(f.chave)}" aria-controls="rede-fonte-detalhe"><span class="${tray ? 'rede-marker' : 'rede-number'}" data-numero></span>${tray ? '' : `<svg class="rede-source-border" aria-hidden="true"><rect x="1" y="1" rx="12" pathLength="100"/></svg><span class="rede-outcome" aria-hidden="true"></span>`}${marca(f)}<span><strong>${esc(f.nome)}</strong><small></small></span></button>`;
                 q('.rede-nodes').innerHTML = visiveis.map(f => item(f, false)).join('');
                 q('.rede-tray-items').innerHTML = fontes.map(f => item(f, true)).join('');
             }
@@ -146,6 +157,7 @@
             const events = fontes.filter(f => f.em).sort((a,b) => a.em.localeCompare(b.em));
             q('[data-rede-atividade]').innerHTML = events.length ? events.map(f => `<li><span>${esc(new Date(f.em).toLocaleTimeString('pt-BR'))} · ${esc(f.nome)}</span>${esc(f.label)}</li>`).join('') : '<li>Aguardando a primeira resposta registrada.</li>';
             inspect(); timer(); draw();
+            syncResponse();
             if (terminal()) card.classList.remove('rede-entrando');
             if (terminal() && clock) { clearInterval(clock); clock = null; }
         }
@@ -156,14 +168,15 @@
                 if (snapshot.rede.tab_id && root.dataset.tabId && snapshot.rede.tab_id !== root.dataset.tabId) return;
                 rede = snapshot.rede; render();
             }
-            if (snapshot.status === 'finalizado' && Number(snapshot.total_resultados || 0) === 0) {
+            const status = snapshot.rede?.multiuf ? snapshot.rede.status : snapshot.status;
+            if (status === 'finalizado' && Number(snapshot.total_resultados || 0) === 0) {
                 text('[data-rede-status]', 'Consulta encerrada · aguardando resultados persistidos');
                 text('[data-rede-mensagem]', 'Aguardando os resultados ficarem disponíveis.');
                 if (stream) { stream.close(); stream = null; }
                 clearTimeout(reconnectTimer); if (clock) { clearInterval(clock); clock = null; }
                 return;
             }
-            if (['finalizado','erro','timeout'].includes(snapshot.status) && !terminalHandled) {
+            if (['finalizado','erro','timeout'].includes(status) && !terminalHandled) {
                 terminalHandled = true;
                 if (stream) { stream.close(); stream = null; }
                 clearTimeout(reconnectTimer);
@@ -204,25 +217,47 @@
                 if (!closed && !terminalHandled) reconnectTimer = setTimeout(openStream, 5000);
             };
         }
-        function clearResponse() { if (partialTimer) { clearInterval(partialTimer); partialTimer = null; } requestVersion++; q('[data-rede-resposta-html]').hidden = true; q('[data-rede-resposta-html]').innerHTML = ''; }
+        function clearResponse() {
+            if (partialTimer) { clearInterval(partialTimer); partialTimer = null; }
+            if (responseAbort) { responseAbort.abort(); responseAbort = null; }
+            requestVersion++; responseKey = ''; responseFailed = false;
+            q('[data-rede-resposta]').hidden = true;
+            const panel = q('[data-rede-resposta-html]');
+            panel.hidden = true; panel.innerHTML = ''; panel.removeAttribute('aria-busy');
+        }
+        function syncResponse() {
+            // A conclusão recolhida já tem o resultado completo fora da rede.
+            if (disclosure && !disclosure.open) return;
+            const f = selecionada(), a = alvo();
+            if (!f?.disponivel || !(f.resultado_id || a?.resultado_id)) {
+                if (responseKey) clearResponse();
+                return;
+            }
+            const key = JSON.stringify([rede.tab_id, a.resultado_id, f.chave, f.executada, f.em, f.estado, f.desfecho]);
+            if (key === responseKey) return;
+            clearResponse(); responseKey = key;
+            responseDetails();
+        }
         async function responseDetails() {
-            const f = selecionada(), a = alvo(); if (!f?.disponivel || !a?.resultado_id) return;
-            const version = ++requestVersion, btn = q('[data-rede-resposta]'), panel = q('[data-rede-resposta-html]');
-            btn.disabled = true; btn.textContent = 'Carregando resposta preservada…';
+            const f = selecionada(), a = alvo(); if (!f?.disponivel || !(f.resultado_id || a?.resultado_id)) return;
+            const version = ++requestVersion, panel = q('[data-rede-resposta-html]');
+            responseFailed = false; inspect();
+            responseAbort = new AbortController();
+            const responseSignal = responseAbort.signal;
+            panel.hidden = false; panel.textContent = 'Carregando resposta preservada…'; panel.setAttribute('aria-busy', 'true');
             try {
-                const res = await fetch(`${root.dataset.redeRespostaBase}?resposta_id=${a.resultado_id}&fonte=${encodeURIComponent(f.chave)}`, {signal:abort.signal, credentials:'same-origin', headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+                const res = await fetch(f.resposta_url || `${root.dataset.redeRespostaBase}?resposta_id=${a.resultado_id}&fonte=${encodeURIComponent(f.chave)}`, {signal:responseSignal, credentials:'same-origin', headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
                 const data = await res.json(); if (closed || version !== requestVersion) return;
                 if (!res.ok || !data.success) throw new Error('resposta');
                 panel.innerHTML = data.html; panel.hidden = false;
                 panel.querySelectorAll('script').forEach(old => { const fresh = document.createElement('script'); fresh.textContent = old.textContent; old.replaceWith(fresh); });
                 partialTimer = window.__comprovanteATempo || null;
-                panel.setAttribute('tabindex','-1'); panel.focus({preventScroll:true});
-            } catch (_) { if (!closed && version === requestVersion) { panel.hidden = false; panel.textContent = 'Não foi possível abrir a resposta. Tente novamente.'; } }
-            finally { if (!closed && version === requestVersion) inspect(); }
+            } catch (_) { if (!closed && version === requestVersion) { responseFailed = true; panel.hidden = false; panel.textContent = 'Não foi possível abrir a resposta. Tente novamente.'; } }
+            finally { if (!closed && version === requestVersion) { responseAbort = null; panel.removeAttribute('aria-busy'); inspect(); } }
         }
         function onClick(event) {
             const source = event.target.closest('[data-fonte]');
-            if (source) { fonte = source.dataset.fonte; clearResponse(); render(); }
+            if (source) { fonteEscolhida = true; fonte = source.dataset.fonte; clearResponse(); render(); }
             if (event.target.closest('[data-rede-abrir-alvos]')) {
                 const list = q('#rede-lista-alvos'); list.hidden = !list.hidden;
                 q('[data-rede-abrir-alvos]').setAttribute('aria-expanded',String(!list.hidden));
@@ -231,17 +266,40 @@
             if (event.target.closest('[data-rede-anterior], [data-rede-proxima]')) {
                 const fontes = alvo()?.fontes || [], pagina = Math.floor(Math.max(0,fontes.findIndex(f => f.chave === fonte)) / 6);
                 const dir = event.target.closest('[data-rede-proxima]') ? 1 : -1;
-                fonte = fontes[(pagina + dir) * 6]?.chave || fonte; clearResponse(); render();
+                fonteEscolhida = true; fonte = fontes[(pagina + dir) * 6]?.chave || fonte; clearResponse(); render();
             }
             if (event.target.closest('[data-rede-resposta]')) responseDetails();
         }
         function onEntranceEnd(event) {
             if (event.animationName === 'rede-entrada') card.classList.remove('rede-entrando');
         }
-        function onChange(event) { if (event.target.id === 'rede-alvo-select') { alvoId = event.target.value; documento = ''; fonte = ''; clearResponse(); render(); } }
+        function scrollToProcessing() {
+            if (terminal() || root.dataset.processingScrollDone === '1') return;
+            // O SPA restaura o scroll depois dos inits. Espera a montagem e esse ajuste;
+            // histórico, paginação e âncoras preservam a posição escolhida pelo usuário.
+            entranceFrame = requestAnimationFrame(() => {
+                entranceFrame = requestAnimationFrame(() => {
+                    entranceFrame = null;
+                    if (closed || !root.isConnected || terminal() || location.hash || window.scrollY > 4) return;
+                    const stage = q('.rede-stage');
+                    if (!stage || !stage.getBoundingClientRect().height) return;
+                    const headers = Array.from(document.querySelectorAll('[data-topbar], .mobile-auth-topbar'));
+                    const headerHeight = Math.max(0, ...headers.map(el => el.getBoundingClientRect().height));
+                    stage.style.scrollMarginTop = `${headerHeight + 16}px`;
+                    root.dataset.processingScrollDone = '1';
+                    stage.scrollIntoView({
+                        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+                        block: 'start'
+                    });
+                });
+            });
+        }
+        function onChange(event) { if (event.target.id === 'rede-alvo-select') { alvoId = event.target.value; documento = ''; fonte = ''; fonteEscolhida = false; clearResponse(); render(); } }
         const observer = new ResizeObserver(render);
         function cleanup() {
             closed = true; card.classList.remove('rede-entrando'); card.removeEventListener('animationend',onEntranceEnd); abort.abort(); if (stream) stream.close();
+            if (responseAbort) responseAbort.abort();
+            if (entranceFrame !== null) cancelAnimationFrame(entranceFrame);
             [pollTimer,reloadTimer,reconnectTimer].forEach(clearTimeout); if (clock) clearInterval(clock);
             if (partialTimer) clearInterval(partialTimer);
             if (disclosure) disclosure.removeEventListener('toggle',render);
@@ -262,6 +320,7 @@
             card.classList.add('rede-entrando'); card.addEventListener('animationend',onEntranceEnd);
         }
         render(); observer.observe(q('.rede-map'));
+        scrollToProcessing();
         if (!terminal()) { clock = setInterval(timer,1000); openStream(); poll(); }
         else if (root.dataset.awaitResult === '1') { poll(); }
     }

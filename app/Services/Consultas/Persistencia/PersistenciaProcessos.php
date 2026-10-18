@@ -278,7 +278,9 @@ class PersistenciaProcessos
         // o usuário nem vê.
         $processo = Processo::comArquivados()->firstOrNew(['user_id' => $userId, 'numero_cnj' => $numero]);
         $novo = ! $processo->exists;
-        $eventosProjudiSequenciados = (bool) (((array) $processo->extras)['projudi_eventos_sequenciados'] ?? false);
+        $sequenciador = $fonte->provider() === 'seeu_publico' ? 'seeu' : 'projudi';
+        $campoSequencia = $sequenciador.'_eventos_sequenciados';
+        $eventosProjudiSequenciados = (bool) (((array) $processo->extras)[$campoSequencia] ?? false);
 
         // Reencontrado por uma busca viva = deixou de ser dormente. Arquivar é dormência, não
         // lápide: se a origem devolve o processo para um alvo que o usuário consultou agora, ele
@@ -450,10 +452,10 @@ class PersistenciaProcessos
         $this->vinculos->sincronizar($processo);
 
         $movimentacoes = $fonte->movimentacoesDe($registro);
-        // Projudi publica sequência integral e estável. Dois eventos podem ter data/texto iguais.
+        // Projudi/SEEU publicam sequência estável. Dois eventos podem ter data/texto iguais.
         // O menor evento conserva o hash legado; os demais ganham identidade pela sequência.
         $primeiroEvento = [];
-        if ($fonte->provider() === 'tjba_projudi') {
+        if (in_array($fonte->provider(), ['tjba_projudi', 'seeu_publico'], true)) {
             foreach ($movimentacoes as $mov) {
                 if (! is_int($mov['evento'] ?? null) || $mov['evento'] < 1) {
                     continue;
@@ -471,7 +473,7 @@ class PersistenciaProcessos
             $hashLegado = $hash;
             if (isset($primeiroEvento[$hash]) && is_int($mov['evento'] ?? null)
                 && $mov['evento'] !== $primeiroEvento[$hash]) {
-                $hash = sha1($hash.'|projudi|'.$mov['evento']);
+                $hash = sha1($hash.'|'.$sequenciador.'|'.$mov['evento']);
             }
 
             if (in_array($hash, $conhecidos, true)) {
@@ -537,7 +539,7 @@ class PersistenciaProcessos
         }
 
         if ($primeiroEvento !== []) {
-            $processo->extras = array_replace((array) $processo->extras, ['projudi_eventos_sequenciados' => true]);
+            $processo->extras = array_replace((array) $processo->extras, [$campoSequencia => true]);
             $processo->save();
         }
         $this->marcarMigracao($fonte, $processo, $movimentacoes);

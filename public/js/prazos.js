@@ -550,6 +550,7 @@
 
             e.preventDefault();
             copiarTexto(botao.dataset.copiar).then(function (ok) {
+                document.getElementById('pz-copia-retorno').textContent = ok ? 'Número do processo copiado.' : 'Não foi possível copiar. Selecione o número e copie manualmente.';
                 if (!ok) return;
 
                 botao.classList.add('pz-copiado');

@@ -4,7 +4,7 @@
  *
  * Só pinta o que o servidor mandou em `pedido.trilha` (App\Services\Relatorios\TrilhaRelatorio).
  * Repinta por diferença: a origem que não mudou não é recriada, então o giro do indicador, a etapa
- * aberta, o filtro de UF e a aba escolhida sobrevivem ao polling de 4 s.
+ * aberta, o filtro de UF e os detalhes abertos sobrevivem ao polling de 4 s.
  *
  * O resumo é o cartão de espera único (`ProgressoCard`, modo denso, carregado pelo layout), sem
  * estimativa de tempo: a barra fica indeterminada porque o total cresce quando Processos abre.
@@ -13,6 +13,7 @@
     'use strict';
 
     var SITUACAO = { positiva: 'voltou positiva', indeterminada: 'ficou indeterminada', nao_respondeu: 'não respondeu', nao_consultada: 'não foi consultada' };
+    var DESTAQUE = { positiva: 'Com registros ou apontamentos', indeterminada: 'Resultado inconclusivo' };
     var ESTADO_UF = { consultando: 'consultando', ok: 'sem apontamento', atencao: 'com apontamento', problema: 'origem com falha', aguardando: 'aguardando' };
     var ESTADO_ETAPA = { feita: 'Concluída', atual: 'Em andamento', pendente: 'Aguardando' };
 
@@ -36,7 +37,7 @@
 
     function rotuloOrigem(o, aberto) {
         if (o.passou_do_prazo) {
-            return aberto ? 'Passou do prazo da etapa; entra no relatório se terminar antes da montagem' : 'Não entrou no relatório';
+            return aberto ? 'Aguardando retorno da origem para concluir o relatório' : 'Não entrou no relatório';
         }
         // "Com apontamento" é a régua do PDF, decidida no servidor (`apontamento`): base privada,
         // identificação e crédito respondem "positiva" sem ser apontamento.
@@ -61,40 +62,36 @@
     }
 
     function criar(raiz) {
-        var estado = { filtro: null, aba: null, etapaAtual: null, fechouNoFim: false };
+        var estado = { filtro: null, etapaAtual: null, fechouNoFim: false };
         var nos = {};
         var origensPorEtapa = {};
         var card = null;
         var montado = false;
 
-        function botaoAba(alvo, rotulo) {
-            return '<button type="button" class="rel-trilha__aba" data-aba-alvo="' + alvo + '" aria-pressed="false">' + rotulo + '</button>';
-        }
-
         function montar() {
             raiz.setAttribute('aria-live', 'off');
             raiz.innerHTML =
-                '<div class="rel-trilha__barra">' +
-                    '<p class="rel-trilha__barra-info" data-trilha-info></p>' +
-                    '<div class="rel-trilha__abas" role="group" aria-label="O que ver">' +
-                        botaoAba('trilha', 'Trilha') + botaoAba('achados', 'Achados') + botaoAba('agora', 'Agora') +
-                    '</div>' +
-                '</div>' +
                 '<div class="rel-trilha__corpo">' +
-                    '<div class="rel-trilha__principal">' +
-                        '<div class="rel-trilha__topo"><div class="rel-trilha__mapa-caixa" data-trilha-mapa></div><div data-trilha-card></div></div>' +
-                        '<div class="rel-trilha__chips" role="group" aria-label="Filtrar por estado" data-trilha-chips></div>' +
-                        '<ol class="rel-trilha__etapas" data-trilha-etapas></ol>' +
+                    '<section class="rel-achados" data-painel="achados"><h3>O que exige atenção <span data-trilha-conta-achados></span></h3>' +
+                        '<ul data-trilha-achados></ul></section>' +
+                    '<section class="rel-pendencias" hidden data-trilha-pendencias><h3>O que ficou sem confirmação</h3><ul></ul></section>' +
+                    '<div class="rel-trilha__topo"><div data-trilha-card></div><div class="rel-trilha__mapa-caixa" data-trilha-mapa></div></div>' +
+                    '<div class="rel-trilha__chips" role="group" aria-label="Filtrar fontes por estado" data-trilha-chips></div>' +
+                    '<div class="rel-trilha__detalhes">' +
+                        '<details class="rel-trilha__painel" data-painel="agora"><summary>Últimas respostas <span data-trilha-conta-agora></span></summary>' +
+                            '<p>As respostas mais recentes das fontes, com horário de recebimento.</p><ul data-trilha-agora></ul></details>' +
                     '</div>' +
-                    '<div class="rel-trilha__lado">' +
-                        '<section class="rel-trilha__painel" data-painel="achados" aria-label="Achados"><h3>Achados até agora</h3><ul data-trilha-achados></ul></section>' +
-                        '<section class="rel-trilha__painel" data-painel="agora" aria-label="Últimas respostas"><h3>Últimas respostas</h3><ul data-trilha-agora></ul></section>' +
-                    '</div>' +
+                    '<h3 class="rel-trilha__titulo">Fontes por etapa</h3>' +
+                    '<ol class="rel-trilha__etapas" data-trilha-etapas></ol>' +
                 '</div>' +
                 '<p class="rel-trilha__anuncio" aria-live="polite" data-trilha-anuncio></p>';
-            ['info', 'mapa', 'card', 'chips', 'etapas', 'achados', 'agora', 'anuncio'].forEach(function (k) {
+            ['mapa', 'card', 'chips', 'etapas', 'achados', 'agora', 'conta-achados', 'conta-agora', 'anuncio', 'pendencias'].forEach(function (k) {
                 nos[k] = raiz.querySelector('[data-trilha-' + k + ']');
             });
+            nos.avisoMapa = document.createElement('div');
+            nos.avisoMapa.className = 'rel-trilha__aviso-mapa';
+            nos.avisoMapa.hidden = true;
+            nos.avisoMapa.innerHTML = '<strong></strong><p></p>';
 
             // Contornos IBGE do passo 3, clonados sem a semântica de seleção de lá.
             var base = document.querySelector('svg.rel-mapa');
@@ -120,17 +117,12 @@
                 nos.svg = svg;
             }
 
+            nos.mapa.appendChild(nos.avisoMapa);
+
             card = window.ProgressoCard ? window.ProgressoCard.montar(nos.card, { denso: true, prefixo: 'rel-trilha-card' }) : null;
             raiz.addEventListener('click', aoClicar);
             raiz.addEventListener('keydown', aoTeclar);
             montado = true;
-        }
-
-        function aplicarAba() {
-            raiz.setAttribute('data-aba', estado.aba);
-            Array.prototype.forEach.call(raiz.querySelectorAll('[data-aba-alvo]'), function (b) {
-                b.setAttribute('aria-pressed', String(b.getAttribute('data-aba-alvo') === estado.aba));
-            });
         }
 
         function alternarFiltro(uf) {
@@ -148,10 +140,17 @@
         }
 
         function aoClicar(ev) {
-            var aba = ev.target.closest('[data-aba-alvo]');
-            if (aba) {
-                estado.aba = aba.getAttribute('data-aba-alvo');
-                aplicarAba();
+            var ver = ev.target.closest('[data-trilha-ver]');
+            if (ver && raiz.contains(ver)) {
+                estado.filtro = null;
+                aplicarFiltro();
+                var origem = Array.prototype.find.call(raiz.querySelectorAll('[data-origem]'), function (el) { return el.getAttribute('data-origem') === ver.getAttribute('data-trilha-ver'); });
+                if (origem) {
+                    origem.closest('details').open = true;
+                    origem.setAttribute('tabindex', '-1');
+                    origem.focus({ preventScroll: true });
+                    origem.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                }
                 return;
             }
             var filtro = ev.target.closest('[data-filtro]');
@@ -172,8 +171,16 @@
                 '<span class="rel-trilha__ponto" aria-hidden="true"></span>' + esc(rotulo) + ' · ' + a.respondidas + '/' + a.total + '</button>';
         }
 
-        function pintarMapaEChips(trilha) {
+        function pintarMapaEChips(trilha, pedido) {
             var ufs = trilha.ufs && !Array.isArray(trilha.ufs) ? trilha.ufs : {};
+            var semUfs = Object.keys(ufs).length === 0;
+            nos.avisoMapa.hidden = !semUfs;
+            nos.avisoMapa.querySelector('strong').textContent = pedido.tipo === 'bens'
+                ? 'Cartórios não incluídos' : 'Pesquisa sem recorte por estado';
+            nos.avisoMapa.querySelector('p').textContent = pedido.tipo === 'bens'
+                ? 'Nenhum estado foi selecionado para pesquisa em cartórios. Acompanhe as fontes nacionais abaixo.'
+                : 'Este pedido não tem fontes por estado. Acompanhe as fontes nacionais abaixo.';
+            if (estado.filtro && estado.filtro !== 'BR' && !ufs[estado.filtro]) estado.filtro = null;
             if (nos.svg) {
                 Array.prototype.forEach.call(nos.svg.querySelectorAll('[data-mapa-rotulo]'), function (r) {
                     var uf = r.getAttribute('data-mapa-rotulo');
@@ -301,10 +308,10 @@
             var tempo = trilha.iniciado_em
                 ? 'Iniciado às ' + hora(trilha.iniciado_em) + (min !== null ? (pedido.aberto ? ' · há ' : ' · levou ') + min + ' min' : '')
                 : '';
-            nos.info.textContent = (atual ? atual.rotulo + ' · ' : '') + (t.respondidas || 0) + ' de ' + (t.origens || 0) + ' origens';
             if (!card) return;
             if (pedido.status === 'falhou') {
                 card.falhar({ estado: 'Não concluído', linhas: [tempo] });
+                card.semMedida();
                 return;
             }
             if (pedido.status === 'pronto') {
@@ -312,6 +319,7 @@
                 if (t.atencao) partes.push(t.atencao + ' com apontamento');
                 if (t.problemas) partes.push(t.problemas + (t.problemas > 1 ? ' não concluídas' : ' não concluída'));
                 card.concluir({ estado: 'Concluído', frase: partes.join(' · '), detalhe: tempo });
+                card.semMedida();
                 return;
             }
             card.atualizar({
@@ -323,28 +331,29 @@
             });
         }
 
-        // No celular a barra da trilha prende logo abaixo da topbar móvel do layout (também presa no
-        // topo); no desktop essa topbar não aparece e a altura medida é 0.
-        function ajustarTopo() {
-            var topbar = document.querySelector('.mobile-auth-topbar');
-            var altura = topbar ? topbar.getBoundingClientRect().height : 0;
-            raiz.style.setProperty('--rel-trilha-topo', Math.round(altura) + 'px');
-        }
-
         function pintar(trilha, pedido) {
             if (!montado) montar();
-            ajustarTopo();
-            // Desktop começa com Achados na lateral; celular, na Trilha. Decidido na primeira pintura
-            // com largura real: o passo 4 ainda pode estar escondido quando a trilha nasce.
-            if (estado.aba === null && raiz.clientWidth > 0) {
-                estado.aba = raiz.clientWidth > 560 ? 'achados' : 'trilha';
-                aplicarAba();
-            }
-            pintarMapaEChips(trilha);
+            pintarMapaEChips(trilha, pedido);
             pintarEtapas(trilha, pedido);
-            pintarLista(nos.achados, (trilha.achados || []).map(function (a) {
-                return '<li class="rel-trilha__achado"><strong>' + esc(a.nome) + '</strong>' + (a.uf ? ' · ' + esc(a.uf) : '') + ' — ' + esc(SITUACAO[a.situacao] || a.situacao) + '</li>';
-            }), 'Nenhum apontamento até agora.');
+            var achados = (trilha.achados || []).filter(function (a) { return a.situacao !== 'indeterminada'; });
+            nos['conta-achados'].textContent = String(achados.length);
+            nos['conta-agora'].textContent = String((trilha.agora || []).length);
+            pintarLista(nos.achados, achados.map(function (a) {
+                var d = a.detalhe || {};
+                return '<li class="rel-achado"><p class="rel-achado__fonte">' + esc(a.nome) + (a.uf ? ' · ' + esc(a.uf) : '') + '</p>' +
+                    '<h4>' + esc(d.titulo || DESTAQUE[a.situacao] || SITUACAO[a.situacao] || a.situacao) + '</h4>' +
+                    (d.valor ? '<p class="rel-achado__valor">' + esc(d.valor) + '</p>' : '') +
+                    (d.mensagem ? '<p>' + esc(d.mensagem) + '</p>' : '') +
+                    (d.fatos || []).slice(0, 3).map(function (f) { return '<p>' + esc(f) + '</p>'; }).join('') +
+                    (d.origem ? '<p class="rel-achado__origem">' + esc(d.origem) + '</p>' : '') +
+                    (a.lote ? '<div class="rel-achado__acoes"><button type="button" class="rel-btn rel-btn--secundario" data-trilha-ver="' + esc(a.lote + ':' + a.chave) + '">Localizar fonte</button>' +
+                        '<a class="rel-btn rel-btn--secundario" href="/app/consulta/lote/' + Number(a.lote) + '" data-link>Ver resultado completo</a></div>' : '') + '</li>';
+            }), pedido.status === 'pronto' ? 'Nenhum apontamento encontrado nas fontes que responderam. Confira abaixo o que ficou sem confirmação.' : 'Nenhum apontamento encontrado até agora. A pesquisa ainda está em andamento.');
+            var pendencias = trilha.pendencias || (trilha.achados || []).filter(function (a) { return a.situacao === 'indeterminada'; });
+            nos.pendencias.hidden = !pendencias.length;
+            pintarLista(nos.pendencias.querySelector('ul'), pendencias.map(function (a) {
+                return '<li><strong>' + esc(a.nome) + '</strong> — ' + esc(a.mensagem || (a.situacao === 'indeterminada' ? 'Resultado inconclusivo' : a.rotulo)) + '</li>';
+            }), '');
             pintarLista(nos.agora, (trilha.agora || []).map(function (a) {
                 return '<li><time datetime="' + esc(a.em) + '">' + esc(hora(a.em)) + '</time> ' + esc(a.nome) + (a.uf ? ' · ' + esc(a.uf) : '') + ' — ' + esc(a.rotulo) + '</li>';
             }), 'Nenhuma resposta ainda.');
@@ -357,7 +366,6 @@
             raiz.removeEventListener('keydown', aoTeclar);
             if (card && card.desligar) card.desligar();
             raiz.innerHTML = '';
-            raiz.removeAttribute('data-aba');
             nos = {};
             origensPorEtapa = {};
             card = null;

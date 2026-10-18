@@ -59,7 +59,7 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  *
  * As três do registro de imóveis abriram em 2026-08-31; as demais seguem card.
  */
-it('pesquisa prévia e visualização estão abertas; inteiro teor e CNDT, só admin', function () {
+it('pesquisa prévia, visualização e TJGO estão abertas; inteiro teor e CNDT, só admin', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -68,6 +68,7 @@ it('pesquisa prévia e visualização estão abertas; inteiro teor e CNDT, só a
     expect($integraveis)->toBe([
         'pesquisa-previa-bens',
         'visualizacao-matricula',
+        'processos-tjgo',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).
     expect(app(CatalogoApisProprias::class)->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeTrue()

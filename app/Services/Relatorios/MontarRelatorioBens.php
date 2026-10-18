@@ -26,6 +26,7 @@ class MontarRelatorioBens
         }
         $dados = $this->dados($pedido);
         $dados['coberturaEntrega'] = app(CoberturaRelatorio::class)->avaliar($pedido);
+        $dados = app(LocalizacaoBensPdf::class)->preparar($dados);
         $bytes = $this->renderComAnexos($dados);
         $path = "arquivos/{$pedido->user_id}/relatorio-bens-{$pedido->id}.pdf";
         if (! Storage::disk('local')->put($path, $bytes)) {
@@ -47,6 +48,23 @@ class MontarRelatorioBens
         $idsEmpresas = array_column($empresas, 'lote');
         $idsAlvo = array_values(array_diff($pedido->todosLotes(), $idsEmpresas, $pedido->lotesDa('expansao')));
         $dadosAlvo = GerarRelatorioJob::dadosDosLotes(array_merge($pedido->lotesDa('identificacao'), $pedido->lotesDa('principal')));
+        $enderecosPrivados = [];
+        $situacaoPrivada = LeitorResultados::NAO_CONSULTADA;
+        if ($pedido->tipo_pessoa === 'PF' && ! data_get($comp, 'socio_anexo')) {
+            $privada = $this->leitor->bloco($dadosAlvo, 'investigativa_cpf') ?? [];
+            $situacaoPrivada = $this->leitor->situacao($dadosAlvo, 'investigativa_cpf');
+            if (in_array($situacaoPrivada, [LeitorResultados::POSITIVA, LeitorResultados::NEGATIVA], true)) {
+                foreach ((array) ($privada['enderecos'] ?? []) as $endereco) {
+                    if (! is_string($endereco) || trim($endereco) === '') {
+                        continue;
+                    }
+                    $chave = \App\Support\Mapas\EnderecoTexto::canonico($endereco) ?? mb_strtolower(trim($endereco));
+                    $enderecosPrivados[$chave] = ['tipo' => 'endereco', 'endereco' => trim($endereco),
+                        'origem' => 'Base própria · endereços', 'fonte' => 'investigativa_cpf',
+                        'consultado_em' => $this->leitor->metaDe($dadosAlvo, 'investigativa_cpf')['em'] ?? null];
+                }
+            }
+        }
         $oficiais = $this->bensDosLotes($idsAlvo, $pedido->documento);
         $base = (array) ($comp['base_propria'] ?? []);
         $vistos = [];
@@ -129,8 +147,10 @@ class MontarRelatorioBens
         $fatos = ['tipo' => 'bens', 'alvo' => ['nome' => $nome], 'termometro' => $termometro,
             'fontes' => $fontes, 'ufs' => $pedido->ufs, 'base_propria' => count($base)];
 
-        return ['pedido' => $pedido, 'nome' => $nome, 'documento' => Documento::formatar($pedido->documento),
+        return ['comCapa' => false, 'pedido' => $pedido, 'nome' => $nome, 'documento' => Documento::formatar($pedido->documento),
             'termometro' => $termometro, 'bens' => $oficiais, 'basePropria' => $base, 'empresas' => $empresas,
+            'enderecosPrivados' => array_values($enderecosPrivados),
+            'situacaoBasePrivada' => $situacaoPrivada,
             'fontes' => $fontes, 'identificacao' => (array) $pedido->dados_identificacao,
             'jucesp' => $jucesp,
             'sociosAlvo' => $dadosAlvo['qsa'] ?? null,

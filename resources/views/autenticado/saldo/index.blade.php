@@ -2,8 +2,13 @@
     // Rótulo e cor de cada tipo do ledger vêm de `App\Support\Financeiro\TipoSaldo` — o mapa
     // local conhecia 5 tipos e imprimia "Consulta_lote" nos outros 15 que existem em produção.
     use App\Support\Financeiro\TipoSaldo;
+    use App\Support\Api\PortalApi;
 
-    $corAcao = '#1e4679';
+    $saldoNoPortal = request()->routeIs('portal.api.*');
+    $saldoUrl = PortalApi::rota('app.saldo');
+    $checkoutUrl = $saldoNoPortal ? PortalApi::rota('app.checkout', ['pacote' => 'custom']) : '/app/checkout/custom';
+    $saldoInicio = $saldoNoPortal ? '/' : '/app/dashboard';
+    $corAcao = 'var(--saldo-acao)';
     $minimo = (float) ($pricing['minimum_deposit'] ?? 100);
     // Piso do valor DIGITADO: admin deposita o que quiser (`PricingCatalogService::minimoPara`);
     // os atalhos abaixo continuam derivando do mínimo do catálogo.
@@ -22,7 +27,7 @@
             'hint' => $multiplo === 1 ? 'Depósito mínimo da plataforma' : 'Saldo pré-pago, sem expiração',
             'badge' => $multiplo === 1 ? 'Mínimo' : null,
             'destaque' => false,
-            'href' => '/app/checkout/custom?amount='.(int) $valor,
+            'href' => $checkoutUrl.'?amount='.(int) $valor,
         ];
     }
 
@@ -46,25 +51,28 @@
     $viaAsaas = (bool) ($viaAsaas ?? false);
 @endphp
 
-<div class="min-h-screen bg-gray-100">
+<link rel="stylesheet" href="{{ asset('css/saldo.css') }}?v={{ filemtime(public_path('css/saldo.css')) }}">
+<div class="saldo-page min-h-screen bg-gray-100">
     {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6">
 
         {{-- Sem título nem descrição (2026-10-16, pedido do Felipe): a tela abre direto na escolha do
              valor — trilha, valor e resumo no topo; franquia, avisos de trial e extrato vêm abaixo. --}}
-        <x-abas-pagina familia="financeiro" atual="saldo" :cabecalho="false" />
+        @unless($saldoNoPortal)
+            <x-abas-pagina familia="financeiro" atual="saldo" :cabecalho="false" />
+        @endunless
 
         {{-- Trilha do fluxo. Com o Asaas as três etapas acontecem NESTA tela (2026-10-16): o valor, a
              forma de pagamento (Pix com QR aqui, cartão na página do Asaas) e o comprovante. O script
              no fim da página repinta a trilha a cada avanço. Compacta no celular (sem a descrição)
              para não empurrar a escolha do valor para baixo da dobra. --}}
-        <nav aria-label="Etapas da recarga" class="bg-white rounded border border-gray-300 px-4 sm:px-6 py-3 flex items-center gap-3">
+        <nav aria-label="Etapas da recarga" class="saldo-etapas bg-white rounded border border-gray-300 px-4 sm:px-6 py-3 flex items-center gap-3">
             <ol id="saldo-trilha" class="flex items-center gap-2 sm:gap-4 sm:flex-1 min-w-0">
                 @foreach($trilha as $indice => $passo)
                     <li data-passo="{{ $indice + 1 }}" class="flex items-center gap-2 sm:gap-3 sm:flex-1 min-w-0" @if($indice === 0) aria-current="step" @endif>
                         <span data-circulo class="shrink-0 w-9 h-9 rounded-full border inline-flex items-center justify-center text-sm font-bold"
-                              style="{{ $indice === 0 ? 'background-color:'.$corAcao.';border-color:'.$corAcao.';color:#fff' : 'background-color:var(--ui-canvas);border-color:var(--ui-border);color:var(--ui-text-muted)' }}">
+                              style="{{ $indice === 0 ? 'background-color:'.$corAcao.';border-color:'.$corAcao.';color:var(--saldo-sobre-acao)' : 'background-color:var(--ui-canvas);border-color:var(--ui-border);color:var(--ui-text-soft)' }}">
                             <span data-numero>{{ $indice + 1 }}</span>
                             <svg data-feito class="w-4 h-4" style="display:none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
@@ -94,7 +102,7 @@
              tira o painel oculto da ordem de tabulação e do leitor de tela. --}}
         <div id="saldo-fluxo" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] gap-6"
              data-gateway="{{ $viaAsaas ? 'asaas' : 'mercadopago' }}"
-             data-endpoint="{{ route('app.pagamento.asaas.criar') }}">
+             data-endpoint="{{ PortalApi::rota('app.pagamento.asaas.criar') }}">
 
             <div class="min-w-0 grid">
             {{-- Etapa 1 — escolha do valor --}}
@@ -121,7 +129,7 @@
                             </span>
                             @if($op['badge'])
                                 <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white"
-                                      style="background-color: {{ $op['destaque'] ? '#0f766e' : '#374151' }}">{{ $op['badge'] }}</span>
+                                      style="background-color: var(--saldo-badge-bg); color: var(--saldo-badge-text)">{{ $op['badge'] }}</span>
                             @endif
                         </label>
                     @endforeach
@@ -291,10 +299,10 @@
                         @endforeach
                     </dl>
                     <div class="border-t border-gray-200 px-4 sm:px-6 py-4 flex flex-col sm:flex-row gap-2">
-                        <a id="saldo-concluir" href="/app/dashboard" data-link
+                        <a id="saldo-concluir" href="{{ $saldoInicio }}" @unless($saldoNoPortal) data-link @endunless
                            class="flex-1 inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
-                           style="background-color: #047857">Ir para o dashboard</a>
-                        <a href="/app/saldo" data-link
+                           style="background-color: #047857">{{ $saldoNoPortal ? 'Ir para a visão geral' : 'Ir para o dashboard' }}</a>
+                        <a href="{{ $saldoUrl }}" @unless($saldoNoPortal) data-link @endunless
                            class="flex-1 inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Fazer outra recarga</a>
                     </div>
                 </div>
@@ -305,15 +313,15 @@
                  altura toda da linha (`h-full`): na etapa 1 cresce até o card do valor, com totais e
                  botões presos embaixo (`mt-auto`), alinhados ao fim da lista de valores. --}}
             <div class="min-w-0">
-            <div class="h-full flex flex-col bg-white rounded border border-gray-300 overflow-hidden">
-                <div class="p-4 sm:p-6">
-                    <span class="inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: {{ $corAcao }}">
-                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="saldo-resumo h-full flex flex-col bg-white rounded border border-gray-300 overflow-hidden">
+                <div class="saldo-resumo-cabecalho p-4 sm:p-6">
+                    <span class="saldo-resumo-icone inline-flex w-10 h-10 rounded items-center justify-center" style="background-color: {{ $corAcao }}; color: var(--saldo-sobre-acao)">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/>
                         </svg>
                     </span>
                     <h2 class="mt-4 text-base font-bold text-gray-900">Recarga de saldo</h2>
-                    <p class="text-sm text-gray-500 mt-1">Saldo atual <span data-saldo-atual>@brl(($saldoAtual))</span> · pré-pago</p>
+                    <p class="saldo-resumo-disponivel text-sm text-gray-500 mt-1">Saldo atual <span data-saldo-atual>@brl(($saldoAtual))</span><span class="saldo-resumo-legenda">Disponível para usar · pré-pago</span></p>
                 </div>
                 <div class="mt-auto border-t border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
                     <span class="text-sm font-semibold text-gray-600">Recarga selecionada</span>
@@ -336,11 +344,11 @@
                                 class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity cursor-pointer disabled:cursor-not-allowed"
                                 style="background-color: {{ $corAcao }}">Avançar para o pagamento</button>
                     @else
-                        <a id="saldo-avancar" href="{{ $opcoes[$indicePadrao]['href'] ?? '/app/checkout/custom' }}" data-link
+                        <a id="saldo-avancar" href="{{ $opcoes[$indicePadrao]['href'] ?? $checkoutUrl }}" @unless($saldoNoPortal) data-link @endunless
                            class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
                            style="background-color: {{ $corAcao }}">Avançar para o pagamento</a>
                     @endif
-                    <a href="/app/faixa-comercial" data-link
+                    <a href="#saldo-historico"
                        class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Ver extrato</a>
                     <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo {{ $viaAsaas ? 'Asaas' : 'Mercado Pago' }} · saldo liberado após a confirmação.</p>
                 </div>
@@ -371,8 +379,11 @@
             <div class="bg-white rounded border border-gray-300 p-4 border-l-4" style="border-left-color: #b45309;">
                 <p class="text-sm font-semibold text-gray-600">Confirme seu e-mail para solicitar o trial</p>
                 <p class="mt-2 text-sm text-gray-700">
-                    Com o e-mail confirmado você pode responder o formulário e solicitar um trial Empresarial de {{ config('trial.validade_dias') }} dias. O administrador libera manualmente, sem bônus de saldo.
+                    Com o e-mail confirmado você pode responder o formulário e solicitar um trial do plano {{ \App\Support\TrialOferta::plano() }} de {{ config('trial.validade_dias') }} dias. O administrador libera manualmente, sem bônus de saldo.
                 </p>
+                @if($saldoNoPortal)
+                    <a href="{{ \App\Support\Marca::url('/app/saldo') }}" target="_blank" rel="noopener" class="inline-flex mt-3 text-sm font-semibold underline">Confirmar e-mail na plataforma ↗</a>
+                @else
                 <form method="POST" action="{{ route('verification.send') }}" class="mt-3">
                     @csrf
                     <button type="submit"
@@ -381,6 +392,7 @@
                         Reenviar o e-mail de confirmação
                     </button>
                 </form>
+                @endif
             </div>
         @endif
 
@@ -390,7 +402,7 @@
                 @if($trialResumo['is_active'] ?? false)
                     <p class="mt-2 text-sm text-gray-700">
                         @if(auth()->user()->accountOwner()->trial_source === 'trial_empresarial_admin')
-                            Trial Empresarial aprovado até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Sem bônus de saldo.
+                            Trial do plano {{ \App\Support\TrialOferta::plano() }} aprovado até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}. Sem bônus de saldo.
                         @else
                             Trial ativo: @brl(($trialResumo['remaining'] ?? 0)) em saldo promocional até {{ optional($trialResumo['expires_at'])->format('d/m/Y H:i') }}.
                         @endif
@@ -403,7 +415,7 @@
             </div>
         @endif
 
-        <div class="bg-white rounded border border-gray-300 overflow-hidden">
+        <div class="saldo-indicadores bg-white rounded border border-gray-300 overflow-hidden">
             <div class="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200">
                 <div class="p-4 sm:p-6">
                     <p class="text-sm font-semibold text-gray-600 mb-1">Saldo atual</p>
@@ -539,7 +551,7 @@
         <div id="saldo-historico" data-spa-list class="bg-white rounded border border-gray-300 overflow-hidden">
             <div class="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
                 <span class="text-base font-semibold text-gray-900">Histórico de transações</span>
-                <a href="/app/faixa-comercial" data-link class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver consumo por produto</a>
+                <a href="{{ PortalApi::rota('app.faixa-comercial') }}" @if($saldoNoPortal) target="_blank" rel="noopener" @else data-link @endif class="text-sm text-gray-600 hover:text-gray-900 hover:underline">Ver consumo por produto{{ $saldoNoPortal ? ' ↗' : '' }}</a>
             </div>
             @if($historicoSaldo->count() > 0)
                 <div class="overflow-x-auto">
@@ -590,7 +602,7 @@
         </div>
 
         <p class="text-sm text-gray-500 text-center pt-1">
-            Saldo pago não expira; bônus concedidos anteriormente respeitam a validade registrada. Prefere mensalidade? <a href="/app/planos" data-link class="underline hover:text-gray-700">Ver planos</a>.
+            Saldo pago não expira; bônus concedidos anteriormente respeitam a validade registrada. Prefere mensalidade? <a href="{{ PortalApi::rota('app.planos') }}" @if($saldoNoPortal) target="_blank" rel="noopener" @else data-link @endif class="underline hover:text-gray-700">Ver planos{{ $saldoNoPortal ? ' ↗' : '' }}</a>.
         </p>
 
     </div>
@@ -632,6 +644,9 @@
 // `?pagamento={id}` na URL retoma a cobrança depois de um F5, sem criar outra.
 (function () {
     var COR_ACAO = @json($corAcao);
+    var ESPACO_API = @json($saldoNoPortal);
+    var CHECKOUT_URL = @json($checkoutUrl);
+    var INICIO = @json($saldoInicio);
     var COR_FEITO = '#047857';
     var COR_SELECIONADO_FUNDO = 'var(--ui-tint-action-bg)';
     var COR_BORDA = 'var(--ui-border)';
@@ -649,7 +664,8 @@
             var marcado = item.querySelector('input[type=radio]').checked;
             var marca = item.querySelector('[data-marca]');
             var check = item.querySelector('[data-check]');
-            item.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
+            item.dataset.selecionado = marcado ? 'true' : 'false';
+            item.style.borderColor = marcado ? 'var(--ui-action)' : COR_BORDA;
             item.style.backgroundColor = marcado ? COR_SELECIONADO_FUNDO : 'var(--ui-surface)';
             if (marca) {
                 marca.style.borderColor = marcado ? COR_ACAO : COR_BORDA;
@@ -665,8 +681,10 @@
         try {
             if (!r || !r.startsWith('/') || r.startsWith('//') || /[\\\x00-\x1f]/.test(r)) throw new Error();
             var d = new URL(r, window.location.origin);
-            if (d.origin !== window.location.origin || (d.pathname !== '/consultas' && !d.pathname.startsWith('/app/'))
-                || /^\/app\/(saldo|checkout|pagamento)(\/|$)/.test(d.pathname)) throw new Error();
+            var permitido = ESPACO_API
+                ? /^\/(?:catalogo(?:\/[a-z0-9-]+)?|tokens|chamadas|webhook|suporte)?$/.test(d.pathname)
+                : (d.pathname === '/consultas' || d.pathname.startsWith('/app/')) && !/^\/app\/(saldo|checkout|pagamento)(\/|$)/.test(d.pathname);
+            if (d.origin !== window.location.origin || !permitido) throw new Error();
             return d.pathname + d.search + d.hash;
         } catch (e) { return null; }
     }
@@ -714,7 +732,7 @@
 
             if (item && livre) {
                 valor = parseFloat(String(campoLivre.value || '').replace(',', '.')) || 0;
-                if (valor >= MINIMO) href = '/app/checkout/custom?amount=' + Math.floor(valor);
+                if (valor >= MINIMO) href = CHECKOUT_URL + '?amount=' + Math.floor(valor);
             } else if (item) {
                 valor = parseFloat(item.getAttribute('data-preco')) || 0;
                 href = item.getAttribute('data-href');
@@ -747,10 +765,10 @@
                 var circulo = li.querySelector('[data-circulo]');
                 circulo.style.backgroundColor = feito ? COR_FEITO : (ativo ? COR_ACAO : 'var(--ui-canvas)');
                 circulo.style.borderColor = feito ? COR_FEITO : (ativo ? COR_ACAO : 'var(--ui-border)');
-                circulo.style.color = feito || ativo ? '#fff' : 'var(--ui-text-muted)';
+                circulo.style.color = feito ? '#fff' : (ativo ? 'var(--saldo-sobre-acao)' : 'var(--ui-text-soft)');
                 li.querySelector('[data-numero]').style.display = feito ? 'none' : '';
                 li.querySelector('[data-feito]').style.display = feito ? 'block' : 'none';
-                li.querySelector('[data-rotulo]').style.color = feito || ativo ? 'var(--ui-text)' : 'var(--ui-text-muted)';
+                li.querySelector('[data-rotulo]').style.color = feito || ativo ? 'var(--ui-text)' : 'var(--ui-text-soft)';
                 if (n === estado.etapa) {
                     li.setAttribute('aria-current', 'step');
                     var celular = $('saldo-trilha-celular');
@@ -791,6 +809,7 @@
             var rotulo = 'Avançar para o pagamento';
             var pode = !!estado.href;
             btn.style.backgroundColor = estado.etapa === 3 ? COR_FEITO : COR_ACAO;
+            btn.style.color = estado.etapa === 3 ? '#fff' : 'var(--saldo-sobre-acao)';
             if (estado.etapa === 3) {
                 btn.textContent = 'Pagamento confirmado';
                 btn.disabled = true;
@@ -919,8 +938,8 @@
             document.querySelectorAll('[data-topbar-saldo], [data-sidebar-saldo], [data-saldo-atual]').forEach(function (el) { el.textContent = brl(c.saldo_atual); });
             var destino = destinoRetorno();
             var link = $('saldo-concluir');
-            link.href = destino || '/app/dashboard';
-            link.textContent = !destino ? 'Ir para o dashboard'
+            link.href = destino || INICIO;
+            link.textContent = !destino ? (ESPACO_API ? 'Ir para a visão geral' : 'Ir para o dashboard')
                 : (/^\/(app\/)?consultas?(\/|$)/.test(destino) ? 'Voltar à consulta' : 'Voltar e continuar');
             irPara(3, true);
         }
@@ -1075,11 +1094,11 @@
 <script src="https://sdk.mercadopago.com/js/v2"></script>
 <script>
     window.__MP_PUBLIC_KEY = @json($mpPublicKey);
-    window.__RECARGA_URL = @json(route('app.recarga.criar'));
-    window.__RECARGA_SALDO_URL = @json(route('app.recarga.criar-saldo'), JSON_UNESCAPED_SLASHES);
-    window.__RECARGA_CANCELAR_URL = @json(route('app.recarga.cancelar'));
-    window.__RECARGA_CARTAO_URL = @json(route('app.recarga.cartao.trocar'), JSON_UNESCAPED_SLASHES);
-    window.__RECARGA_VALORES_URL = @json(route('app.recarga.valores'), JSON_UNESCAPED_SLASHES);
+    window.__RECARGA_URL = @json(PortalApi::rota('app.recarga.criar'));
+    window.__RECARGA_SALDO_URL = @json(PortalApi::rota('app.recarga.criar-saldo'), JSON_UNESCAPED_SLASHES);
+    window.__RECARGA_CANCELAR_URL = @json(PortalApi::rota('app.recarga.cancelar'));
+    window.__RECARGA_CARTAO_URL = @json(PortalApi::rota('app.recarga.cartao.trocar'), JSON_UNESCAPED_SLASHES);
+    window.__RECARGA_VALORES_URL = @json(PortalApi::rota('app.recarga.valores'), JSON_UNESCAPED_SLASHES);
     window.__RECARGA_ASAAS = @json(\App\Support\Pagamentos\GatewayRecebimento::recargaAsaas());
     window.__CSRF = @json(csrf_token());
 </script>

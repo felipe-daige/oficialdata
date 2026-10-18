@@ -7,7 +7,7 @@
     // O PDF é o formato de ENTREGA da auditoria: vai anexo num e-mail, num processo, numa
     // resposta a titular. Por isso ele leva a frase, não o dado técnico — método, rota, caminho
     // cru, status HTTP e user-agent continuam saindo em CSV/XLSX, que são os formatos de
-    // trabalho. Sete colunas cabem em A4 retrato sem quebrar linha; treze não caberiam, e um
+    // trabalho. Os campos são agrupados em três colunas no A4 retrato; um
     // relatório ilegível não prova nada.
     $fmtRs = fn ($v) => $v === null ? '—' : 'R$ '.number_format((float) $v, 2, ',', '.');
 @endphp
@@ -24,6 +24,17 @@
 @section('rodape_nota', 'Registro de auditoria da própria conta. As colunas técnicas (método, rota, caminho, status HTTP, IP de origem e dispositivo) saem nos formatos CSV e XLSX desta mesma tela.')
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Atividade registrada no recorte',
+        'fonteSintese' => 'Trilha de auditoria da própria conta',
+        'dataSintese' => $gerado_em,
+        'indicadoresSintese' => [['label' => 'Registros', 'valor' => $total], ['label' => 'Janela', 'valor' => $janela.' dia(s)']],
+        'textoSintese' => '',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'recorte e eventos da conta',
+    ])
+
 
     <div class="secao">
         <div class="secao-header">
@@ -66,32 +77,17 @@
                 <p class="muted">Nenhum registro no período com estes filtros.</p>
             @else
                 <table class="table">
-                    <thead>
-                        <tr>
-                            {{-- Larguras medidas em raster: a área útil do A4 retrato deste layout
-                                 é 531px, e a Descrição é a coluna que carrega a informação — as
-                                 outras seis ficam no mínimo legível para sobrar espaço a ela. --}}
-                            <th style="width:72px;">Data e hora</th>
-                            <th style="width:92px;">Pessoa</th>
-                            <th class="center" style="width:58px;">Tipo</th>
-                            <th style="width:58px;">Ação</th>
-                            <th>Descrição</th>
-                            <th class="right" style="width:52px;">Valor</th>
-                            <th style="width:68px;">IP</th>
-                        </tr>
-                    </thead>
+                    <thead><tr><th style="width:25%;">Quando / pessoa</th><th style="width:50%;">Tipo / ação / descrição</th><th style="width:25%;">Valor / origem</th></tr></thead>
                     <tbody>
                         @foreach($linhas as $l)
                             <tr>
-                                <td class="mono">{{ $l['quando'] }}</td>
-                                <td>{{ $l['pessoa'] }}</td>
-                                <td class="center">
+                                <td>{{ $l['quando'] }}<br>{{ $l['pessoa'] }}</td>
+                                <td>
                                     <span class="badge" style="background-color:{{ $l['hex'] }};">{{ $l['tipo'] }}</span>
+                                    <div style="color:{{ $l['acao_hex'] }};font-weight:600;">{{ $l['acao'] }}</div>
+                                    <div>{{ $l['descricao'] }}</div>
                                 </td>
-                                <td style="color:{{ $l['acao_hex'] }}; font-weight:600;">{{ $l['acao'] }}</td>
-                                <td>{{ $l['descricao'] }}</td>
-                                <td class="right mono">{{ $fmtRs($l['valor']) }}</td>
-                                <td class="mono">{{ $l['ip'] }}</td>
+                                <td><strong>{{ $fmtRs($l['valor']) }}</strong><div class="small" style="word-wrap:break-word;">IP: {{ $l['ip'] }}</div></td>
                             </tr>
                         @endforeach
                     </tbody>

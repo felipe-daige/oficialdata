@@ -24,21 +24,17 @@
 @endphp
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => $total > 0 ? 'Alertas ativos no recorte' : 'Nenhum alerta ativo no recorte',
+        'fonteSintese' => 'Alertas da conta derivados do acervo e das consultas armazenadas',
+        'dataSintese' => null,
+        'indicadoresSintese' => [['label' => 'Valor fiscal em risco', 'valor' => $fmtRs($valorRiscoTotal)], ['label' => 'Alertas ativos', 'valor' => $total]],
+        'textoSintese' => ($valorRiscoTotal > 0 ? 'Exposição a glosa de crédito (fornecedores irregulares + certidões positivas), na janela de decadência. Soma dos '.$total.' alertas deste relatório. ' : '').'A ausência de alerta no recorte não comprova regularidade fora das fontes avaliadas.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'resumo por classe e alertas detalhados',
+    ])
 
-    {{-- Materialidade: valor fiscal em risco (headline pro contador) --}}
-    @if($valorRiscoTotal > 0)
-        <div class="card-slate" style="border-top-color:{{ ReportTheme::IRREGULAR }}; margin-bottom:14px;">
-            <table style="width:100%;"><tr>
-                <td style="vertical-align:middle;">
-                    <div class="ident-k" style="color:{{ ReportTheme::IRREGULAR }};">Valor fiscal em risco</div>
-                    <div style="font-size:18px; font-weight:bold; color:{{ ReportTheme::IRREGULAR }};">{{ $fmtRs($valorRiscoTotal) }}</div>
-                </td>
-                <td style="vertical-align:middle; text-align:right; width:55%;">
-                    <div class="muted small">Exposição a glosa de crédito (fornecedores irregulares + certidões positivas), na janela de decadência. Soma dos {{ $total }} {{ $total === 1 ? 'alerta' : 'alertas' }} deste relatório.</div>
-                </td>
-            </tr></table>
-        </div>
-    @endif
 
     {{-- Resumo por classe --}}
     <div class="secao">
@@ -100,11 +96,9 @@
                 <table class="table">
                     <thead>
                         <tr>
-                            <th style="width:70px;">Severidade</th>
-                            <th>Alerta</th>
-                            <th style="width:135px;">Cliente / Participante</th>
-                            <th class="right" style="width:36px;">Qtd.</th>
-                            <th class="right" style="width:80px;">Em risco</th>
+                            <th style="width:65%;">Alerta / alvo / severidade</th>
+                            <th class="right" style="width:10%;">Qtd.</th>
+                            <th class="right" style="width:25%;">Em risco</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -117,16 +111,15 @@
                             <tr>
                                 <td>
                                     @include('reports.partials._badge', ['label' => $sev['label'], 'hex' => $sev['hex']])
-                                </td>
-                                <td>
                                     <div style="font-weight:600; color:#111827;">{{ $alerta->titulo }}</div>
                                     @if($alerta->descricao)
                                         <div class="muted small" style="margin-top:2px;">{{ $alerta->descricao }}</div>
                                     @endif
+                                    <div class="small muted">Origem: Central de Alertas · {{ $grupo['label'] }}. Registrado em {{ \App\Support\HoraBr::de($alerta->created_at) ?: 'data não informada' }}.</div>
+                                    <div class="small muted">Cliente / Participante: {{ $alvo ?? '—' }}</div>
                                 </td>
-                                <td>{{ $alvo ?? '—' }}</td>
-                                <td class="right">{{ $alerta->total_afetados ?: '—' }}</td>
-                                <td class="right" style="white-space:nowrap;">{{ $riscoAlerta > 0 ? $fmtRs($riscoAlerta) : '—' }}</td>
+                                <td class="right">{{ $alerta->total_afetados === null ? '—' : $alerta->total_afetados }}</td>
+                                <td class="right">{{ $alerta->valor_risco === null ? '—' : $fmtRs($riscoAlerta) }}</td>
                             </tr>
                         @endforeach
                     </tbody>

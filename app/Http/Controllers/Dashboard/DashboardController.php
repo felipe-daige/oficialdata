@@ -16,6 +16,7 @@ use App\Services\Consultas\PerfilConsultaHistoricoService;
 use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Dashboard\DashboardDataService;
 use App\Services\NotaFiscalService;
+use App\Services\Perfis\PerfilExecutivoService;
 use App\Services\PricingCatalogService;
 use App\Support\AccountContext;
 use App\Support\BuscaAlvos;
@@ -42,6 +43,7 @@ class DashboardController extends Controller
         protected \App\Services\Efd\ConsolidadoFiscalService $consolidadoFiscal,
         protected \App\Services\Dashboard\PainelAdvogadoService $painelAdvogado,
         protected \App\Services\Dashboard\PainelImobiliariaService $painelImobiliaria,
+        protected PerfilExecutivoService $perfilExecutivo,
         protected \App\Services\Financeiro\ExtratoConsumoService $extratoConsumo = new \App\Services\Financeiro\ExtratoConsumoService,
         protected \App\Services\Financeiro\FaixaComercialService $faixaComercial = new \App\Services\Financeiro\FaixaComercialService,
     ) {}
@@ -707,6 +709,8 @@ class DashboardController extends Controller
             'documento' => $cliente->documento,
         ];
 
+        $viewData['executivo'] = $this->perfilExecutivo->montar($cliente, $viewData['perfilCnpj'], $request);
+
         if ($this->isAjaxRequest($request)) {
             // Modal requests send Accept: application/json — return JSON for the modal to populate
             if ($request->wantsJson() || $request->expectsJson()) {
@@ -728,7 +732,7 @@ class DashboardController extends Controller
                         'created_at' => $cliente->created_at?->format('d/m/Y H:i'),
                     ],
                     'stats' => [
-                        'total_participantes' => $totalParticipantes,
+                        'total_participantes' => $cliente->participantes()->count(),
                         'total_notas' => $totalNotas,
                     ],
                 ]);

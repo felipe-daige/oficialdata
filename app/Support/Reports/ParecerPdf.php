@@ -5,8 +5,8 @@ namespace App\Support\Reports;
 use App\Support\PdfReport;
 
 /**
- * O PDF em formato de parecer (capa própria + miolo com cabeçalho e rodapé corridos). Hoje só o
- * relatório R1 usa; spec visual em docs/produtos/relatorios/r1-pessoa-empresa.md §9.
+ * PDFs em formato de parecer, com capa opcional e cabeçalho/rodapé corridos.
+ * Relatórios vendáveis usam comCapa=false; outros exports preservam a capa por padrão.
  *
  * Não estende `reports.layout`: a capa sangra até a borda do papel (`@page :first` sem margem) e o
  * cabeçalho/rodapé só começam na página 2, coisas que o layout compartilhado não faz.
@@ -45,16 +45,19 @@ final class ParecerPdf
         $pdf = PdfReport::render($view, $dados);
         $pdf->render();
 
+        $comCapa = $dados['comCapa'] ?? true;
+
         // `$paginasAnexas`: originais juntados depois (AnexosPdf) entram no total do "N / total".
-        $pdf->getDomPDF()->getCanvas()->page_script(function (int $pagina, int $total, $canvas, $metricas) use ($paginasAnexas) {
-            if ($pagina === 1) {
+        $pdf->getDomPDF()->getCanvas()->page_script(function (int $pagina, int $total, $canvas, $metricas) use ($paginasAnexas, $comCapa) {
+            if ($pagina === 1 && $comCapa) {
                 return; // capa
             }
             $fonte = $metricas->getFont('Inter');
             $texto = $pagina.' / '.($total + $paginasAnexas);
-            $largura = $metricas->getTextWidth($texto, $fonte, 8);
+            $tamanho = 9;
+            $largura = $metricas->getTextWidth($texto, $fonte, $tamanho);
             // Alinhado à margem direita do miolo (20mm = 56,7pt) e à linha do rodapé fixo.
-            $canvas->text(595.28 - 56.7 - $largura, 842 - 40, $texto, $fonte, 8, [0.42, 0.46, 0.53]);
+            $canvas->text(595.28 - 56.7 - $largura, 842 - 40, $texto, $fonte, $tamanho, [0.42, 0.46, 0.53]);
         });
 
         return $pdf->output();

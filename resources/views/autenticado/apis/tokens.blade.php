@@ -238,6 +238,7 @@
 
                 {{-- Webhook de conclusão. Mora aqui porque é a mesma decisão que o token: credencial da
                      CONTA, só o dono mexe. §4.4 do padrão de implementação. --}}
+                @if (\App\Services\Api\WebhookApiService::ativo())
                 <section class="tk-cartao" aria-labelledby="tk-titulo-webhook">
                     <div class="tk-cartao__cabeca">
                         <div style="flex: 1 1 200px;">
@@ -306,6 +307,19 @@
                         @endif
                     </div>
                 </section>
+                @else
+                <section class="tk-cartao" aria-labelledby="tk-titulo-webhook">
+                    <div class="tk-cartao__cabeca">
+                        <h3 id="tk-titulo-webhook" class="tk-cartao__titulo">Webhook de conclusão</h3>
+                        <span class="tk-selo" style="background-color: #e2e8f0; color: #334155;">Em breve</span>
+                    </div>
+                    <div class="tk-cartao__corpo">
+                        <p class="tk-nota" style="margin: 0;">O webhook ainda não está disponível.
+                            Acompanhe suas consultas pelo protocolo em
+                            <code class="tk-mono">GET /v1/consultas/{protocolo}</code>.</p>
+                    </div>
+                </section>
+                @endif
             </aside>
         </div>
 
@@ -431,6 +445,8 @@
                             <span class="tk-chip">{{ $meta['nome'] }}</span>
                         @endforeach
                     </div>
+                @endif
+            </div>
         </form>
         <x-slot:rodape>
             <div class="tk-linha" style="margin-top: 0;">

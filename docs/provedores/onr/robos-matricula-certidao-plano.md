@@ -96,7 +96,7 @@ F4 (pedido próprio da certidão), F2b (reconciliação e órfãos) e F5 (deslig
   # repetir o docker top: PID igual = não reciclou → docker restart oficialdata-worker-1 oficialdata-worker-2 oficialdata-worker-3
   ```
   Mudou só código PHP de serviço/provider/fonte (sem config)? Só o `queue:restart` + conferência de PIDs.
-- **Pedido real para homologar:** #85, protocolo `P26100250427D` (1º RI de Dourados/MS), com DOIS anexos: `52444573` (recibo do cartório, sem validador) e `52444574` (a certidão, validador `86X33-P6XAX-ADGT5-VLF95`, sha256 `f4adb203edee6d9968a9c00d2320e4fcada9ddf0882b9c75086802f8c1374fb7`). Os PDFs baixados à mão estão em `assets-privados/onr/pedido-85/` (fora do git).
+- **Pedido real para homologar:** #85, protocolo `P26100250427D` (1º RI de Dourados/MS), com DOIS anexos: `52444573` (recibo do cartório, sem validador) e `52444574` (a certidão, validador `86X33-P6XAX-ADGT5-VLF95`, sha256 `f4adb203edee6d9968a9c00d2320e4fcada9ddf0882b9c75086802f8c1374fb7`). Os PDFs baixados à mão estão em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/onr/pedido-85/` (fora do git).
 
 ## Mapa de arquivos
 

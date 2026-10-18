@@ -14,10 +14,12 @@ it('busca imóveis de outra conta sem transmitir identificadores ou notas privad
         'user_id' => $user->id, 'alvo_tipo' => 'cliente', 'alvo_documento' => '00000000000191',
         'tipo' => 'imovel_matriculado', 'identificador' => '123', 'fonte' => 'pesquisa_previa_bens',
         'vinculo' => 'indeterminado', 'confianca' => 'indicio', 'consultado_em' => now(), 'uf' => 'SP',
-        'detalhes' => ['matricula' => '123', 'cartorio' => '1º RI', 'nota' => 'SEGREDO'],
+        'detalhes' => ['matricula' => '123', 'cartorio' => '1º RI', 'nota' => 'SEGREDO',
+            'endereco' => ['logradouro' => 'Rua de teste', 'numero' => '10', 'nota' => 'SEGREDO']],
     ]);
     $bens = app(BaseProprioBens::class)->buscar('00000000000191');
     expect($bens)->toHaveCount(1)->and($bens[0]['origem'])->toBe('Base própria OficialData');
+    expect($bens[0]['endereco'])->toEqual(['logradouro' => 'Rua de teste', 'numero' => '10']);
     foreach (['user_id', 'cliente_id', 'participante_id', 'consulta_lote_id', 'nota'] as $chave) {
         expect(json_encode($bens))->not->toContain($chave);
     }
@@ -55,7 +57,7 @@ it('R3 sem data confirmada segue para patrimônio sem aguardar dados', function 
     expect($p->fresh()->etapa)->toBe('principal')->and($p->fresh()->ufs)->toBe([]);
 });
 
-it('R3 tem PDF próprio com termômetro e limites registrais', function () {
+it('R3 abre com resultado sem capa e preserva identidade, registros e limites', function () {
     config()->set('services.gemini.key', '');
     $u = User::factory()->create(['is_admin' => true]);
     $p = App\Models\RelatorioPedido::create(['user_id' => $u->id, 'tipo' => 'bens', 'tipo_pessoa' => 'PJ',
@@ -75,15 +77,27 @@ it('R3 tem PDF próprio com termômetro e limites registrais', function () {
         'descricao' => 'Matrícula 21038 · Cartório fictício',
     ]];
     $html = view('reports.relatorio.bens', $dados)->render();
-    expect($html)->toContain(BaseProprioBens::AVISO)->toContain('Base própria OficialData')->toContain('Cartório')
+    expect($html)->not->toContain(BaseProprioBens::AVISO)->toContain('Acervo histórico')->toContain('Cartório')
         ->toContain('BUSCA DE BENS · PESSOA JURÍDICA')->toContain('>01<')
-        ->toContain('00.000.000/0001-91')->toContain('Confira este documento')
+        ->toContain('00.000.000/0001-91')->toContain('Autenticidade')
         ->toContain('EMPRESA FICTÍCIA DE PARTICIPAÇÕES S/A')->toContain('00.123.456/0001-99')
-        ->toContain('Resultado das fontes pesquisadas')->toContain('Não respondeu')
-        ->toContain('Matrícula nº 21038')->toContain('Não informado pela fonte')
+        ->toContain('Cobertura e conferência')->toContain('Sem resposta')
+        ->toContain('>21038</strong>')->toContain('111138/21038')
+        ->not->toContain('TERMÔMETRO PATRIMONIAL', 'Leitura patrimonial', 'UFs não pesquisadas:', 'SISBAJUD', 'RENAJUD')
+        ->not->toContain('Bens das empresas não são bens diretos', 'Contagens de registros;', 'empresa vinculada pesquisada')
         ->not->toContain('Matrícula 21038 · Cartório fictício')->not->toContain('/SP');
     $bytes = App\Support\Reports\ParecerPdf::render('reports.relatorio.bens', $dados);
     expect(strlen($bytes))->toBeGreaterThan(1024);
+    expect($dados['comCapa'])->toBeFalse();
+    $arquivo = tempnam(sys_get_temp_dir(), 'bens-paginacao');
+    try {
+        file_put_contents($arquivo, $bytes);
+        $texto = shell_exec('pdftotext -layout '.escapeshellarg($arquivo).' -');
+        $paginas = explode("\f", $texto);
+        expect($paginas[0])->toContain('Resultado da busca')->toMatch('/1\s*\/\s*\d+/');
+    } finally {
+        unlink($arquivo);
+    }
 });
 
 it('composição nunca consulta BCB para CNPJ mesmo com catálogo permissivo', function () {
@@ -138,7 +152,7 @@ it('não estorna UF debitada ou ambígua mesmo com falha', function (array $camp
     'ambigua' => [['protocolo' => '20260001', 'saldo_antes' => 100]],
 ]);
 
-it('HTTP Bens é exclusivo admin e aceita zero UFs sem débito extra', function () {
+it('HTTP Bens respeita gate fechado e aceita zero UFs para admin', function () {
     config()->set('relatorios.liberado_para', 'todos');
     $u = User::factory()->create(['is_admin' => false]);
     $this->actingAs($u)->postJson('/app/relatorios/orcamento', ['tipo' => 'bens', 'documento' => '52998224725', 'ufs' => []])->assertForbidden();
@@ -359,4 +373,74 @@ it('aplica desconto da escada só ao relatório e preserva piso com impostos e p
     $custoBase = round($alto['custo_estimado'] - $alto['emolumentos'], 2);
     expect($alto['base_total'])->toBeGreaterThan(49.0)->toBeGreaterThanOrEqual(App\Support\Planos\EscadaPlanos::comImpostos($custoBase))
         ->and($alto['total'])->toBe(round($alto['base_total'] + 22.62, 2));
+});
+
+it('agrupa matrículas apenas com a mesma procedência e preserva referências e CNPJ alfanumérico nos links', function () {
+    $bem = ['tipo' => 'imovel_matriculado', 'matricula' => '101', 'identificador' => 'ref-101',
+        'cartorio' => '1º RI demonstrativo', 'municipio' => 'Cidade', 'uf' => 'SP',
+        'origem' => 'Registro de imóveis (pesquisa)', 'fonte' => 'pesquisa_previa_bens',
+        'consultado_em' => '2026-10-13', 'vinculo' => App\Support\Bem::VINCULO_INDETERMINADO,
+        'documento' => '12ABC34501DE35'];
+    $html = view('reports.relatorio._lista-bens', [
+        'listaBens' => [$bem, array_replace($bem, ['matricula' => '102', 'identificador' => 'ref-102']),
+            array_replace($bem, ['matricula' => '103', 'identificador' => 'ref-103', 'consultado_em' => '2026-09-01']),
+            array_replace($bem, ['matricula' => '104', 'identificador' => 'ref-104', 'origem' => 'Base própria OficialData'])],
+        'formatarData' => fn ($data) => $data,
+        'avisoBasePropria' => BaseProprioBens::AVISO,
+    ])->render();
+    expect(substr_count($html, '<table'))->toBe(3)
+        ->and($html)->toContain('ref-101', 'ref-102', 'ref-103', 'ref-104', 'Acervo histórico',
+            'documento=12ABC34501DE35', 'imovel_matricula=101', 'imovel_matricula=102', '2026-09-01');
+});
+
+it('R3 usa endereços privados do próprio pedido sem criar matrículas ou repetir consulta', function () {
+    config()->set('services.gemini.key', '');
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    $user = User::factory()->create();
+    $lote = App\Models\ConsultaLote::create([
+        'user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1, 'creditos_cobrados' => 0,
+    ]);
+    $pedido = App\Models\RelatorioPedido::create([
+        'user_id' => $user->id, 'tipo' => 'bens', 'tipo_pessoa' => 'PF', 'documento' => '52998224725',
+        'finalidade' => 'Execução judicial', 'ufs' => [], 'lotes' => ['identificacao' => [$lote->id]],
+    ]);
+    $endereco = 'R TESTE, 10 -  - CENTRO, SAO PAULO-SP 01001000';
+    App\Models\ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id, 'user_id' => $user->id, 'alvo_documento' => $pedido->documento,
+        'status' => 'concluido', 'resultado_dados' => [
+            'investigativa_cpf' => ['status' => 'Positiva', 'enderecos' => [$endereco, $endereco], 'telefones' => ['CONTATO PRIVADO']],
+            '_fontes_meta' => ['investigativa_cpf' => ['status' => 'sucesso', 'em' => '2026-10-13']],
+        ],
+    ]);
+    $dados = app(App\Services\Relatorios\MontarRelatorioBens::class)->dados($pedido);
+    expect($dados['enderecosPrivados'])->toHaveCount(1)
+        ->and($dados['enderecosPrivados'][0]['endereco'])->toBe($endereco)
+        ->and($dados['enderecosPrivados'][0])->not->toHaveKey('matricula')
+        ->and($dados['bens'])->toBe([]);
+    $html = view('reports.relatorio.bens', $dados)->render();
+    expect($html)->toContain($endereco, 'Pesquisa não selecionada', 'Endereços · base própria')
+        ->not->toContain('CONTATO PRIVADO', 'Cartório não informado', 'Contagens de registros;');
+    $pedido->composicao = ['socio_anexo' => ['pedido_origem_id' => 1]];
+    expect(app(App\Services\Relatorios\MontarRelatorioBens::class)->dados($pedido)['enderecosPrivados'])->toBe([]);
+});
+
+it('cliente pode contratar Bens com gate aberto mantendo cobrança e isolamento', function () {
+    config()->set('relatorios.liberado_para', 'todos');
+    config()->set('relatorios.bens.liberado_para', 'todos');
+    Illuminate\Support\Facades\Queue::fake();
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    $u = User::factory()->create(['is_admin' => false]);
+    app(App\Services\SaldoService::class)->add($u, 500);
+    $this->actingAs($u);
+    $dados = ['tipo' => 'bens', 'documento' => '52998224725', 'ufs' => [], 'finalidade' => 'Apuração patrimonial para execução judicial'];
+    $orcamento = $this->postJson('/app/relatorios/orcamento', $dados)->assertOk();
+    $resposta = $this->postJson('/app/relatorios', $dados)->assertOk();
+    $p = App\Models\RelatorioPedido::findOrFail($resposta->json('pedido.id'));
+    expect($p->user_id)->toBe($u->id)
+        ->and((float) $p->preco_cobrado)->toBe((float) $orcamento->json('preco.total'))
+        ->and((float) $p->preco_cobrado)->toBeGreaterThan(0);
+    $this->getJson('/app/relatorios/'.$p->id)->assertOk();
+    $this->actingAs(User::factory()->create(['is_admin' => false]))
+        ->getJson('/app/relatorios/'.$p->id)->assertNotFound();
+    $this->getJson('/app/relatorios/'.$p->id.'/socios')->assertNotFound();
 });

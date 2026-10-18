@@ -103,7 +103,7 @@
                         ['/app/admin/usuarios', 'Localizar conta', 'Responsável, pessoas, plano e saldo', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],
                         ['/app/admin/consultas', 'Trilha de consultas', 'Pedidos, resultados e histórico', 'M9 5H5v16h14V5h-4M9 3h6v4H9zM8 12h8M8 16h5'],
                         ['/app/marketing', 'Marketing', 'Clientes novos e retornos do dia', 'M3 11l18-7v16L3 14zM7 15l2 6h3l-2-5'],
-                        ['/app/whatsapp', 'Abrir atendimento', 'Conversas e contexto do cliente', 'M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5'],
+                        ['/app/whatsapp', 'WhatsApp', 'Conversas e contexto do cliente', 'M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5'],
                         ['/app/admin/qualificacoes', 'Pedidos de trial', 'Revisar solicitações de teste', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2M9 16l2 2 4-4'],
                         ['/app/admin/auditoria', 'Consultar auditoria', 'Ações administrativas e motivos', 'M12 3l9 4v6c0 5-9 9-9 9s-9-4-9-9V7zM8 12l3 3 5-5'],
                     ] as [$destino, $titulo, $descricao, $icone])

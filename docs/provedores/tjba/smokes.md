@@ -516,3 +516,12 @@ somando as sondagens acima e estes smokes. Evidências no mesmo diretório priva
   Militância lista 53 CNJs na série PJe dessa OAB: 39 encontrados; dos 14 restantes, 6 são de 2º grau
   (origem 0000) e 8 de 1º grau (provável atuação pontual, como os 3 da BA40895). 232 dos 274 não
   constam na Militância.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/tjba-20261003` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-20261003`.
+- `assets-privados/smokes/tjba-completude-20261004` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-completude-20261004`.
+- `assets-privados/smokes/tjba-pje-20261004` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-pje-20261004`.

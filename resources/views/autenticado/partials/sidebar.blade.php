@@ -285,7 +285,7 @@
             <a href="/app/planos" data-link data-no-active data-trial-widget class="sidebar__trial">
                 <div class="flex items-center justify-between gap-2">
                     <span class="sidebar__trial-rotulo">Trial</span>
-                    <span class="sidebar__trial-valor">{{ $__u->trial_source === 'trial_empresarial_admin' ? 'Empresarial' : \App\Support\Dinheiro::brl($__creditos) }}</span>
+                    <span class="sidebar__trial-valor">{{ $__u->trial_source === 'trial_empresarial_admin' ? \App\Support\TrialOferta::plano() : \App\Support\Dinheiro::brl($__creditos) }}</span>
                 </div>
                 <div class="sidebar__trial-barra">
                     <div class="sidebar__trial-barra-preenchida" style="width:{{ $__pct }}%;"></div>
@@ -355,16 +355,6 @@
             </x-slot:icon>
             Status
         </x-sidebar.item>
-                    @if($__permite('consultas'))
-                    <x-sidebar.item :conta="true" data-sidebar-user-link class="sidebar__user-menu-item" :href="\App\Support\Marca::temHostApi() ? \App\Support\Api\PortalApi::url('/entrar') : '/app/apis'">
-            <x-slot:icon>
-                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 8l-5 4 5 4m6-8l5 4-5 4"></path>
-                </svg>
-            </x-slot:icon>
-            API
-        </x-sidebar.item>
-                    @endif
 
                     <a href="/app/perfil" data-link data-sidebar-user-link class="sidebar__user-menu-item">
                         <svg class="sidebar__user-menu-item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">

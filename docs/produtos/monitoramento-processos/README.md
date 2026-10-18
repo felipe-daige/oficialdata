@@ -5,6 +5,43 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Cobrança da vigilância por verificação — 18/10/2026
+
+- [x] Decisão do usuário: **toda verificação de uma nova vigilância custa o mesmo que a consulta
+  avulsa daquele tribunal/grau para a conta**, com descontos/acordos do catálogo, em todas as
+  frequências. Não há mês inteiro de consultas por R$1. A frequência só agenda a consulta.
+- [x] `cobranca_por_verificacao` distingue o contrato novo dos mensais anteriores; defaultfalse
+  preserva os existentes. `preco_mensal` é projeção no modo novo, sem abrir `cobrado_ate`.
+  `precosLegados()` conserva a tabela mensal, inclusive ao alterar frequência de contrato antigo.
+- [x] Prévia confirma unitário, valor da primeira rodada e estimativa mensal; confirmação revalida
+  os preços. Combinações semanais incluídas mantêm a franquia; saldo insuficiente pausa a leitura.
+  Uma reserva sob lock exclui a cobrança concorrente de job/scheduler. Continuação da mesma
+  execução TJSP/documento não abre outra cobrança. Índice complementar não duplica o preço.
+- [x] Delta mínimo na migration existente: `vigilancia:preparar-cobranca` faz prévia;
+  `--aplicar` adiciona somente o boolean, sem instalar o motor TJSP ou alterar contratos antigos.
+- [x] Ativado em produção em18/10: coluna adicionada pelo delta mínimo, novas contratações
+  por uso confirmadas. Hash dos dez contratos anteriores idêntico antes/depois; todos false.
+  Workers recarregados por `queue:restart`, sem interromper jobs ou reiniciar o RPA.
+- [x]21 testes/119 asserções financeiros/contratação e Pint10 arquivos aprovados. Nova validação
+  força o banco exclusivo `oficialdata_test_vigilancia_preco_20261018` via configuração PHPUnit
+  temporária; a config versionada força `oficialdata_test` e sobrescreve `DB_DATABASE` do shell.
+  Regressão ampla:95 aprovados/18 falhas; as mesmas18 reproduzidas com classes anteriores
+  carregadas de cópias temporárias, sem restaurar a working tree. Expectativas antigas de preço,
+  relatórios e cards ficam fora desta mudança.
+- [x] Chromium:1440/1024/390/320, claro/escuro, contratação por Vigilância e Acervo, falhas,
+  aceite, reenvio/recibo e alternância; revisão visual dos dois temas em desktop/celular.
+  Fixtures sintéticos em transação revertida, rede interceptada, sem consulta ou cobrança real.
+  Provas: `assets-privados/vigilancia-cobranca-20261018/`.
+
+TJSP sem assinatura: R$3,90 por documento/grau **por verificação**; seis documentos nos dois
+graus são R$46,80 por rodada. Quatro rodadas custam R$187,20; cinco R$234. São projeções,
+não mensalidade fixa. Acompanhamento de movimentações de um CNJ permanece produto separado.
+
+Log18/10/2026 — Cobrança por uso implementada após confirmação explícita do usuário; contratos
+mensais anteriores preservados;21 testes/119 asserções, Pint e revisão visual aprovados.
+Delta de produção aplicado e preço R$3,90/verificação confirmado por leitura, sem contratação,
+consulta externa ou mensagem ao cliente.
+
 ## Retorno pelo SPA — 18/10/2026
 
 - [x] Complemento: Prazos usa `public/js/prazos.js` para religar calendário/filtros no histórico; Vigilância conserva seu `initVigilancia` idempotente no retorno pelo histórico. Entrada de Processos/Prazos/Vigilância passou a fade de 160 ms, com restauração imediata do histórico e movimento reduzido preservado. Regressão da agenda aprovada em 1440/390 claro/escuro (inclui calendário, detalhes, confirmação/409 e ICS); vigilância em 1440/1024/390/320 claro/escuro. Validação transversal e limites no [contrato SPA](../../plataforma/spa.md#áreas-de-uso-frequente--18102026).
@@ -40,14 +77,36 @@ iniciadas; nenhuma ampliação comercial de cobertura ou ativação de envio ext
   conferência por documento/execução e decisão humana independente.37 testes/195 asserções;
   dependências externas e gates desligados na [ficha canônica](../../provedores/tjsp/README.md#lote2--índice-conferência-e-acesso-eproc-em18102026).
 
-
-
-
 Log18/10/2026 — Lote3 TJSP:53 testes/295 asserções, UI em oito combinações, concorrência isolada
 e baseline USP81; observações gratuitas19/20 às09h35 programadas. Dependências e limites na
 [ficha TJSP](../../provedores/tjsp/README.md#lote3--auditoria-e-observação-limitada-em18102026),
 sem ativar motor, alterar preço, contratar alvos de cliente ou enviar aviso externo.
 
+## Polimento da vigilância — 16/10/2026
+
+- [x] Cabeçalho compacto nas etapas, proteção contra reinício acidental da seleção, lista móvel de clientes com altura limitada e revisão com linguagem direta. Datas de varredura rotuladas como última tentativa, pois o motor também as grava quando nenhuma fonte responde.
+
+Log 16/10/2026 — Revisão da carteira e contratação aprovada; detalhes e validação em `docs/verticais/advocacia/feats/vigilancia-da-parte.md`. Evidências em `assets-privados/vigilancia-polimento-20261016/`.
+- [x] Revisão final: foco por Tab não fica atrás do rodapé preso, lista móvel devolve a rolagem à página, contraste AA no tema claro e desfecho da primeira busca sem afirmar sucesso. Distinção entre tentativa sem resposta e verificação concluída continua pendente no motor.
+
+Log 16/10/2026 — Revisão final da vigilância; detalhes na doc da feature, evidências em `assets-privados/vigilancia-revisao-final-20261016/`.
+
+## Compactação do acervo — 16/10/2026
+
+- [x] Carteira lateral compactada, aviso redundante de não monitorados retirado apenas da navegação, lista com altura limitada e rolagem; resumo com colunas alinhadas e números em pt-BR. No celular, seletor substitui efetivamente a lista, corrigindo precedência do CSS antigo.
+
+Log 16/10/2026 — Chromium com Blade atual e dados sintéticos ampliados: desktop 1440 e celular 390, claro/escuro, sem overflow horizontal. Capturas antes/depois em `assets-privados/acervo-revisao-20261016/`; não é captura da sessão autenticada de produção. Sem chamadas externas.
+
+## Acervo híbrido A — implementado em 16/10/2026
+
+- [x] Direção visual aprovada: carteira lateral de clientes/partes e cadastro em três etapas na área principal.
+- [x] [Acervo híbrido A](acervo-hibrido-a.md#entrega-e-validação--16102026): carteira lateral, seletor móvel, resumo paginado e cadastro de uma parte em três etapas inline; filtros e ações do acervo preservados.
+- [x] Revisão por token no servidor, aceite, revalidação de cota/preço e recibo para reconciliar envio incerto; vigilância da parte e monitoramento de movimentos continuam separados.
+- [x] 35 testes/319 asserções, Pint, build e Chromium em 1440/1024/390/320 px claro/escuro; evidências e 12 expectativas legadas de texto/preço documentadas na spec, com contraprova das classes anteriores.
+
+Log 15/10/2026 — Spec solicitada para outro agente executar; somente documentação preparada, sem implementação. Referência visual e critérios de aceite estão na spec.
+
+Log 16/10/2026 — Híbrido A implementado com prévia autoritativa e reconciliação de envio; validação funcional/visual e limites registrados na spec e em `assets-privados/acervo-hibrido-a-20261015/`.
 
 ## Redesign da agenda de prazos — 15/10/2026
 
@@ -59,6 +118,17 @@ sem ativar motor, alterar preço, contratar alvos de cliente ou enviar aviso ext
 Contrato, arquivos e evidências: [agenda de prazos](../../verticais/advocacia/feats/agenda-de-prazos.md#redesign-vigente--15102026). Capturas e relatório em `assets-privados/prazos-redesign-20261015/`.
 
 Log 15/10/2026 — Redesign aprovado da agenda implementado com detalhes responsivos e conexão ICS guiada; datas e contratos comerciais preservados.
+
+### Polimento pontual da agenda — 15/10/2026
+
+- [x] Detalhes com espaçamento menor entre data, cliente, evento e processo, preservando corpo rolável e rodapé fixo. Cópia junto ao CNJ, fora do botão de seleção, com feedback visual e anúncio acessível.
+- [x] Topo móvel com mês, busca e alternância próximos; impressão no menu de ações secundárias, acessível por teclado/Escape. Setas discretas aparecem quando há filtros fora da área visível; permitem chegar a Eventos anteriores e retornar a Todos.
+- [x] Configuração vira a etapa “Confirmar monitoramento”, com cliente/CNJ/classe compactos, frequência e valor efetivo destacados. “Voltar aos detalhes” conserva seleção e formulário; recalcular após divergência de preço conserva a frequência, mas exige nova confirmação. Contratos, cobrança, permissões, cores, agrupamento diário e shell preservados, sem KPIs.
+- [x] Google Agenda, Outlook e Apple identificados por logos locais em `public/images/calendarios/`; outro aplicativo usa símbolo de calendário. Sem requisição externa para carregar as marcas. Google: [ativo gstatic](https://ssl.gstatic.com/calendar/images/dynamiclogo_2020q4/calendar_31_2x.png); Apple e Outlook: SVGs do [Simple Icons 11.15.0](https://www.npmjs.com/package/simple-icons/v/11.15.0), com cores aplicadas localmente.
+
+Validação: 40 testes PHP/228 asserções de agenda/ICS/confirmação no banco exclusivo `oficialdata_test_prazos`; Chromium desktop e celular, claro/escuro, teclado, foco, cópia independente, rolagem, ida/volta da confirmação, frequência após 409, assinatura, permissões, SPA e impressão. Fixtures sintéticos em transação revertida e toda a rede do navegador interceptada: nenhuma ativação real nem chamada paga. Capturas e `validacao.json` em `assets-privados/prazos-polimento-20261015/`. Executar o teste existente com `PRAZOS_FIXTURE=/tmp/prazos-polimento-fixture.json` e `PRAZOS_CAPTURAS=/var/www/html/assets-privados/prazos-polimento-20261015` após gerar o fixture isolado. Os estilos/scripts públicos têm versão por `filemtime`; este polimento não altera o bundle Vite.
+
+Log 15/10/2026 — Polimento pontual entregue com detalhes compactos, cópia próxima, topo/abas móveis, confirmação reversível e logos dos calendários; evidências de revisão no diretório acima.
 
 ## Desempenho de abertura — 15/10/2026
 
@@ -146,6 +216,172 @@ Log 15/10/2026 — Híbrido 1+4 implementado: entrada, revisão lateral, progres
 resultados parciais; cobrança preservada, validação funcional/visual registrada no diretório acima.
 
 
+## Redesign aprovado — handoff para Sol High — 15/10/2026
+
+**Estado: design aprovado, implementação pendente.** O usuário pediu redesenho integral da
+entrada `/app/processos`, busca CPF/CNPJ, busca CNJ e processamento; aprovou a imagem híbrida
+das opções 1 e 4 e disse “gostei demais vamos implementar”. Em seguida pediu preparar tudo
+para executar com **Sol High**. Não pedir aprovação do design novamente. Esta etapa entregou
+somente o plano e a referência; nenhum código da aplicação foi alterado, nenhum teste funcional
+executado e nenhuma consulta externa disparada. Ao retomar, implementar até validar a entrega.
+
+**Referência visual aprovada:** [híbrido 1 + 4](../../../assets-privados/processos-redesign-20261015/hibrido-aprovado.png).
+Abrir a imagem com o visualizador antes de implementar e comparar capturas com ela ao terminar.
+Original preservado em `/root/.codex/generated_images/01a14124-df16-75a0-94d2-2467b4be8d63/exec-32b86c0e-7feb-478a-bb4b-c1294b20471b.png`.
+O ativo privado não é versionado; o caminho no workspace é a cópia para continuidade local.
+
+### Direção de interface e limites da imagem
+
+- **Entrada:** busca grande e central, imediatamente acessível, título “Qual processo você quer
+  encontrar?”, campo único “CPF, CNPJ ou número CNJ”, botão “Continuar”, identificação automática
+  e link “Ver cobertura”. Não abrir um modal intermediário só para digitar. Não duplicar o campo
+  na topbar. Sem autofocus que abra teclado no celular.
+- **Quatro atalhos visíveis:** “Meu acervo”, “Monitoramentos”, “Prazos”, “Buscas recentes”, com
+  ícone e uma linha explicativa. Desktop em quatro colunas; celular em duas, com alvos de toque
+  de pelo menos 44 px. Cada um precisa de destino real. Acervo usa a rota existente; Prazos usa
+  `/app/prazos`; Monitoramentos pode levar à seção real da própria página, com foco adequado.
+  Não confundir monitoramento individual com vigilância da parte. Buscas recentes deve listar
+  lotes processuais reais da conta, com links de retomada, e ter estado vazio; não inventar
+  histórico nem usar exclusivamente localStorage como fonte de verdade.
+- **Abaixo:** “Precisa de atenção”, prazos/movimentações e monitoramentos reais. Preservar dados,
+  estados e ações úteis do painel; reorganizar hierarquia sem amputar funcionalidades.
+- **Revisão:** drawer lateral direito, aproximadamente 520–600 px no desktop, tela inteira no
+  celular. Cabeçalho com título e fechar; corpo com uma rolagem; rodapé fixo com resumo e CTA.
+  Fundo, bordas e texto seguem tokens dos temas. Campo reconhecido, possibilidade de corrigir,
+  tribunais/graus compatíveis, filtro, seleção, cadastro/vínculo e preço efetivo antes de enviar.
+- **Processamento:** página de destino com título, alvo, passos Busca → Revisão → Resultados,
+  cartão amplo com andamento por tribunal/fonte/grau, estados escritos além das cores, contagem
+  real e lista parcial. Manter contexto do alvo e acesso ao resultado sem esperar o último órgão.
+  Para CNJ, adaptar à linha de base de um processo; não inventar três tribunais.
+- **Resultados:** cartões legíveis com CNJ, classe, partes e última movimentação, acesso à ficha,
+  monitorar com confirmação e relatório pelos caminhos existentes. Preservar seleção múltipla,
+  paginação, comprovante/retry e compra explícita de páginas adicionais.
+- **Estilo:** Inter; textos auxiliares ≥14 px e conteúdo/campos 16 px; navy e superfícies leves,
+  respiro, contraste claro/escuro. Usar tokens existentes e background inline para badges.
+  Escopar CSS ao produto, sem redesenhar sidebar/topbar global nem o componente de progresso de
+  todos os outros produtos. A imagem é referência de composição, não fonte de regras comerciais.
+- **Corrigir as simplificações do mockup:** números, nomes e tribunais são ilustrativos; não
+  cravar cobertura/preço/contagem. Na imagem o cliente aparece opcional, mas **CNJ hoje exige
+  pasta e ativa monitoramento**. Nesse caminho manter obrigação, frequência, custo e CTA
+  explícito “Buscar e monitorar”. Não transformar o POST de monitoramento em busca silenciosa.
+  CPF/CNPJ não deve ativar monitoramento automaticamente. Não prometer prazo de retorno ou
+  cobertura nacional completa. Se contar fontes/graus, não rotular como tribunais distintos.
+
+### Artefatos conferidos e mapa para implementação
+
+`artisan route:list --path=app/processos --except-vendor` conferido em 15/10/2026: 26 rotas.
+Arquivos abaixo existem e foram lidos nos trechos relevantes. Revalidar ao retomar, pois esta
+working tree é produção e tem sessões simultâneas. Os docs de 2026-08/09 contêm histórico;
+o código atual prevalece sobre diagramas antigos de URL, preços e comportamento.
+
+| Arquivo | Responsabilidade / pontos de atenção |
+|---|---|
+| `resources/views/autenticado/processos/index.blade.php` | Entrada atual: faixa navy, ações, atenção, carteira. Nova busca/atalhos entram aqui. |
+| `resources/views/components/processos/acoes-cabecalho.blade.php` | Compartilhado com acervo; modal de busca única e botões ocultos `btn-buscar-documento` / `btn-novo-processo`. Evitar IDs duplicados ao pôr busca inline. |
+| `public/js/busca-processos.js` | `reconhecer`, `seguirPara`, `iniciarBuscaProcessos`; reconhece CPF/CNPJ numérico/alfanumérico/CNJ/OAB. Hoje fecha modal único, clica botão oculto e preenche o segundo modal. Preservar OAB/gate e compatibilidade com acervo, mas retirar essa experiência intermediária da home. |
+| `resources/views/autenticado/processos/_modais.blade.php` | Conteúdo atual dos dois formulários; converter apresentação em drawer mantendo regras/contratos. CNJ tem pasta obrigatória, frequência e custo. |
+| `public/js/processos.js` | `initProcessosPage`, `ligarBuscaPorDocumento` (~1841), identificação/cadastro, filtros, totais, exclusões persistidas, envio, seleção e ações. Preferir refatoração localizada, não reescrita indiscriminada de ~2.800 linhas. |
+| `resources/views/autenticado/processos/busca.blade.php` | Destino CPF/CNPJ. Hoje esconde lista até `$concluido`, apesar de o controller já consultar processos durante o andamento. |
+| `resources/views/autenticado/processos/_banner-progresso.blade.php` | Adaptador de `x-progresso-card`; usado também em index/show/acervo. Novo visual deve preservar ou adaptar consumidores conscientemente. |
+| `resources/views/autenticado/processos/show.blade.php` | Destino CNJ; nova experiência de linha de base deve aparecer aqui sem quebrar ficha e ações. |
+| `resources/views/autenticado/processos/_lista-processos.blade.php` e `_linha-processo.blade.php` | Relação/ações compartilhadas; reutilizar comportamento e seleção, revisar impacto no acervo se alterar visual. |
+| `app/Http/Controllers/Dashboard/ProcessosController.php` | `index` (~88), `busca` (~287), `statusBusca` (~1717), `fontesDoLote` (~1755), `progressoDoLote`, `statusLinhaDeBase`. Possível extensão somente de leitura para histórico/estados/parciais. |
+| `resources/views/components/modal-painel.blade.php` | Conferir contrato de foco, Escape e scroll antes de reaproveitar no drawer; não alterar globalmente sem necessidade. |
+| `resources/views/autenticado/relatorios/index.blade.php` e `autenticado/investigacao/index.blade.php` | Referências de entrada simples já aprovadas pelo usuário; consultas também têm busca central. |
+
+**Contratos que precisam continuar funcionando:**
+
+1. CPF/CNPJ usa `POST /app/consulta/nova/alvo/resolver`, prefill e
+   `POST /app/consulta/nova/fontes/executar`; não criar segundo motor de cobrança. Após sucesso,
+   ir a `/app/processos/busca/{loteId}` com contexto `alvo`/`tab` quando existente.
+2. CNJ verifica `POST /app/processos/verificar-cobertura` e envia
+   `POST /app/processos/monitorar` com `numero`, `cliente_id`, `periodo`; destino é a ficha.
+   Não omitir confirmação do monitoramento/custo. Fechar drawer depois do aceite do servidor.
+3. Poll CPF/CNPJ é `GET /app/processos/busca/{loteId}/status`; CNJ usa
+   `/app/processos/status?ids=...` e/ou status individual. Espera é leitura de banco/cache;
+   não fazer consulta externa para atualizar progresso.
+4. Seleção de fontes guarda EXCLUSÕES em `processos:busca:tribunais-fora`. Filtro textual e
+   “Somente selecionados” não podem mudar total ou payload. Incompatibilidade PF/PJ remove
+   fonte da seleção. Manter grafia, identificação e normalização de CNPJ alfanumérico.
+5. Identificação/cadastro, finalidade quando exigida, vínculo por conta, saldo/franquia,
+   frequência, monitoramento em lote, expansão paga e OAB devem continuar nos fluxos atuais.
+
+### Ponto crítico: progresso verdadeiro e resultados parciais
+
+**Não basta trocar o HTML do spinner.** `statusBusca` hoje retorna `fontes` com chave/nome/sigla,
+progresso da fonte atual no cache, desfecho do lote e `encontrados` que conta TODO o acervo da
+parte. Isso não prova quantos processos esta consulta devolveu nem o sucesso individual de cada
+fonte. `renderEtapasBusca`/`renderStrip` hoje inferem sequência pela fonte/índice. Não usar essa
+inferência para pintar tudo de verde ou declarar ausência em fonte que falhou.
+
+- Montar estados por fonte a partir dos resultados persistidos do lote e do estado atual do
+  job/cache, com fallback honesto “Aguardando”/“Sem atualização”. Verificar envelope e semântica
+  no código real antes de definir sucesso/ausência/falha/indisponibilidade. Separar concluída com
+  retorno de concluída sem processos, parcial e erro; contar término e sucesso distintamente.
+- A lista de fontes vem do lote efetivamente solicitado, não da seleção atual no navegador.
+  Vincular por chave, não índice: cadastro grátis/ordenação do job podem mudar os índices.
+- `busca()` já recorta por alvo/conta e por janelas `ultima_vez_visto_em` do lote/expansões, com
+  teto `processado_em`; preservar esse recorte. Não vender como relação exata se buscas
+  concorrentes contaminarem a janela; preferir vínculo comprovado aos resultados do lote quando
+  disponível. Testar consulta repetida que retorna processos já existentes (delta do acervo ≠
+  resultados da consulta). Não usar `statusBusca.encontrados` como contagem de achados do lote.
+- Expor/renderizar parciais autenticadas reutilizando consulta/partial existente. Pode estender
+  resposta de status ou criar modo de fragmento explícito; SPA também usa AJAX, portanto
+  `$request->ajax()` sozinho não distingue poll de navegação. Não copiar HTML de página inteira
+  a cada tick, não recriar handlers e não perder seleção/foco/rolagem. Atualizar somente com
+  versão alterada; respeitar paginação e evitar regressão causada por resposta antiga.
+- Cancelar timers/requests ao sair via SPA; proteger reentrada, duplo clique e respostas de
+  identificação/cobertura fora de ordem. Fechar/reabrir drawer restaura escolhas corretamente.
+  HTTP 401/403/404, rede indisponível, cache expirado e terminal de erro precisam de saída legível.
+- CNJ termina por desfecho explícito do job, inclusive sucesso com zero movimentações. Preservar
+  proteção de `recarregarUmaVez` e atualização de uma nova consulta na mesma sessão. Não encerrar
+  só porque o cadastro foi parcialmente gravado. Não anunciar estorno sem prova do backend.
+
+### Sequência de execução e critérios de aceite
+
+- [x] Design híbrido aprovado e referência copiada para o workspace.
+- [x] Rotas/artefatos principais verificados; divergências importantes do mockup identificadas.
+- [ ] **1 — Baseline:** reler `docs/README.md`, este plano, design system, `busca-por-documento.md`,
+  `espera-fora-do-modal.md`; inspecionar git diff dos caminhos, contratos e testes. Salvar baseline
+  somente para comparação, nunca restaurar arquivos inteiros sobre trabalho concorrente.
+- [ ] **2 — Entrada e drawer:** implementar busca inline e atalhos, revisão CPF/CNPJ/CNJ,
+  acessibilidade e responsividade; preservar acervo/OAB e apresentar custo/compromisso reais.
+- [ ] **3 — Progresso/parciais:** implementar dados de estado confiáveis, timeline e lista parcial
+  CPF/CNPJ; adaptar linha de base CNJ; resultado final, filtros, paginação e expansão preservados.
+- [ ] **4 — Regressões:** executar testes relevantes e acrescentar testes comportamentais de
+  isolamento, cobrança/payload, estados/parciais e ciclo SPA onde falta cobertura.
+- [ ] **5 — Visual:** Chromium em 1440/1024/390/320 px, claro/escuro, dados sintéticos e rede
+  interceptada; conferir início, ambos os drawers, processamento/parcial/final/vazio/erro,
+  muitos tribunais, nome longo, foco/hover/desabilitado, Escape/Tab, retorno de foco, tema e
+  ausência de overflow. Comparar capturas com referência, ajustar, registrar limites reais.
+- [ ] **6 — Registro e entrega:** atualizar este estado e docs de fluxo que divergirem, uma linha
+  no backlog, registrar testes/capturas e commitar somente hunks próprios. Relatar resultado e
+  limitações. Não concluir apenas com CSS novo e formulário antigo escondido atrás de modais.
+
+Testes existentes para baseline/regressão (executar conforme o trecho alterado):
+
+```bash
+node --test tests/Frontend/busca-processos.test.mjs tests/Frontend/processos-busca-documento.test.mjs tests/Frontend/processos-progresso.test.mjs tests/Frontend/processos-confirmacao.test.mjs
+docker exec oficialdata-app-test-1 ./vendor/bin/pest tests/Feature/Monitoramento/ProcessosTelaTest.php tests/Feature/Monitoramento/BuscaUnicaTest.php tests/Feature/Monitoramento/BuscaPorDocumentoTest.php tests/Feature/Monitoramento/BuscaAlvosDaBaseTest.php tests/Feature/Monitoramento/EsperaForaDoModalTest.php tests/Feature/Monitoramento/BuscaComExpansaoTest.php tests/Feature/Monitoramento/AcervoPorClienteTest.php tests/Feature/Monitoramento/VinculosENumerosTest.php
+```
+
+Conferir ambiente de testes isolado antes de rodar; nunca preparar fixtures na base de produção.
+Pint somente nos PHP alterados; `node --check` nos JS. Rodar build se mudar bundle/classes que
+dependem dele; não presumir Node compatível com Vite 7. Para navegador, aproveitar padrão de
+`tests/Frontend/consulta-mesa.test.mjs`: Blade/layout real renderizado com fixture em banco de
+teste e requests interceptados. O script aponta para `video-demo/node_modules/playwright`;
+**disponibilidade de Playwright não foi verificada nesta etapa**, localizar instalação atual.
+Capturas em `assets-privados/processos-redesign-20261015/`; binários nunca em `docs/`.
+
+**Segurança da working tree:** havia centenas de alterações de outras sessões. Em leitura de
+15/10, os principais index/busca/_modais/JS/controller estavam limpos; `processos/oab.blade.php`
+já estava modificado por terceiros, assim como este README e backlog. Relê-los antes de editar;
+usar patches localizados. Não usar restore/reset/stash global nem `git add .`. Não editar vendor,
+não criar migrations, não disparar chamadas pagas para validar aparência. Esta tarefa não
+autoriza alterar cobertura, fonte, fornecedor, preço, franquia ou contrato de monitoramento.
+
+Log: 15/10/2026 — Híbrido 1+4 aprovado; handoff solicitado para Sol High, com imagem, mapa do
+código, cuidados comerciais/progresso e roteiro de validação. Implementação ainda não iniciada.
 
 ## Atualização vigente — 09/10/2026
 
@@ -157,6 +393,15 @@ resultados parciais; cobrança preservada, validação funcional/visual registra
 > **Organização judicial (07/10/2026):** trabalhar pelo [índice por estado](../../provedores/tribunais/estados.md), que leva à memória de cada tribunal. A frente atual e as pendências ficam no índice e na ficha do tribunal. Contratos e smokes continuam nos provedores de cada sistema.
 
 # Monitoramento de movimentações processuais
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] PDF individual/lote: valor da ação e débito salvo na abertura, eventos e procedência; índice com número CNJ legível. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
+
+- [x] 2026-10-13 — Carteira TJGO agrega arquivados/padrão com retomada/deduplicação; limites na [memória do tribunal](../../provedores/tjgo/projudi.md#integracao-da-carteira-e-api--13102026).19 testes/107 asserções e replay transacional revertido com respostas reais; UI OAB revisada nos dois temas/desktop/celular. Log13/10/2026: checkpoint versão2 e limite conjunto entregues; carteira atual ao vivo da inscrição própria pendente.
 
 - [x] 2026-10-11 — Usuário 1 alterado de `imediato` para `diario`, por solicitação: DJEN e demais alertas de monitoramento aguardam o resumo único das 18h (America/Sao_Paulo), inclusive prazos/decisões. Preferência relida em produção, sem e-mails imediatos pendentes na fila; dry-run encontrou 1 alerta para o resumo. Sete testes/19 asserções de cadência e gravação aprovados, sem envio manual.
 
@@ -384,7 +629,7 @@ Contrato e evidências: [provedor TJBA](../../provedores/tjba/sistemas.md).
 
 Implantação eproc gradativa: não declarar cobertura estadual integral. Treze captchas medidos,
 US$ 0,0715 total (13 tarefas); custo estimado local R$ 0,04/tentativa. Gates publicados, nenhum
-processo persistido ou cliente debitado. Evidências em `assets-privados/smokes/tjba-20261003/`.
+processo persistido ou cliente debitado. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-20261003/`.
 
 Feature pedida por sócio: avisar o cliente quando um processo dele se mexe. O produto atual já
 monitora **regularidade** (certidões, situação cadastral) via `MonitoramentoAssinatura`; falta
@@ -1486,3 +1731,8 @@ Log: 2026-10-08 — Complemento OAB e carteira GO retomável entregues no códig
 Log 10/10/2026: seleção de movimento e download público TJGO entregues sem consulta automática ou cobrança adicional, com acesso revalidado na origem.
 
 Verificação final TJGO em10/10: 122 testes/628 asserções, Pint e estados documentais revisados em desktop/celular nos dois temas; formatos não reconhecidos ficam explicitamente indisponíveis. Cobertura e pendências permanecem somente na memória do tribunal.
+
+
+- [x] 2026-10-13 — Continuação TJGO além de40 páginas implementada/testada; texto OAB revisado em desktop/celular claro/escuro. Log:21 testes/136 asserções; homologação real e escopo na [ficha TJGO](../../provedores/tjgo/README.md#continuação-da-carteira-além-de-40--13102026).
+
+- [x] 2026-10-14 — Persistência SEEU conserva sequência de eventos distintos no mesmo dia/texto e exclui invalidados da trilha; regressão e replay real sem duplicação. Cobertura e dependências exclusivamente na [ficha TJGO](../../provedores/tjgo/README.md#homologação-real-de-carteira-e-seeu--14102026) e no [contrato CNJ](../../provedores/cnj/README.md#seeu-público-próprio-por-cnj--14102026).

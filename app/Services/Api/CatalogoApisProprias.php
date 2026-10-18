@@ -60,6 +60,7 @@ class CatalogoApisProprias
 
         // Processual: leitura direta do e-SAJ público, sem provedor. Uma por tribunal E por grau —
         // acervos distintos, com smoke próprio (ver `EspecificacaoEsajProcessos`).
+        EspecificacaoProcessosTjgo::class,
         EspecificacaoProcessosTjspPrimeiroGrau::class,
         EspecificacaoProcessosTjspSegundoGrau::class,
         EspecificacaoProcessosTjalPrimeiroGrau::class,

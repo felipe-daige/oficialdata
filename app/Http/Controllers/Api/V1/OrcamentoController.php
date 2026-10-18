@@ -69,6 +69,10 @@ class OrcamentoController extends Controller
         $conta = Auth::guard('sanctum')->user();
         $userId = (int) $conta->owner_user_id;
 
+        if ($chaveFonte === 'tjgo_projudi_processos') {
+            $request->validate(['pagina' => ['sometimes', 'integer', 'min:1', 'max:40'],
+                'status_processo' => ['nullable', 'in:arquivado']]);
+        }
         $validado = $request->validate($this->regras());
 
         $documento = Documento::normalizar((string) $validado['cpf_cnpj']) ?? '';

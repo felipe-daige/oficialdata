@@ -69,19 +69,25 @@ class CatalogoPecaComercial
     ) {}
 
     /**
+     * `$comPreco = false` monta a versão de prospecção (2026-10-13): mesma lista, sem nenhum valor
+     * no papel — para a conversa em que o assunto é O QUE consultamos, não quanto custa. Os números
+     * de preço continuam calculados (o contrato do array não muda); quem os esconde é o desenho.
+     *
      * @return array{
+     *     com_preco: bool,
+     *     orgaos: int,
      *     gerado_em: Carbon,
      *     total: int,
      *     total_em_breve: int,
      *     grupos: list<array{chave: string, label: string, fontes: list<array<string, mixed>>, em_breve: list<array<string, mixed>>}>,
      *     esferas: list<array{label: string, total: int, pct: float}>,
      *     manchete: array{preco: float, total: int, pct: int},
-     *     oferta: array{saldo: float, dias: int, plano: string},
+     *     oferta: array{dias: int, plano: string, aprovacao_manual: bool},
      *     faixas: list<array{label: string, total: int, nota: string|null}>,
      *     marcas: list<string>
      * }
      */
-    public function montar(): array
+    public function montar(bool $comPreco = true): array
     {
         $grupos = [];
         $todas = [];
@@ -123,6 +129,10 @@ class CatalogoPecaComercial
         }
 
         return [
+            'com_preco' => $comPreco,
+            // Órgãos emissores distintos entre as fontes PUBLICADAS — o número que a capa sem
+            // preço destaca no lugar da manchete de preço.
+            'orgaos' => count(array_unique(array_filter(array_column($todas, 'orgao_nome')))),
             'gerado_em' => Carbon::now(),
             'total' => count($todas),
             'total_em_breve' => array_sum(array_map(
@@ -143,9 +153,19 @@ class CatalogoPecaComercial
         ];
     }
 
-    /** A fonte vem de um provedor que não vai para material de divulgação. */
+    /**
+     * A fonte não vai para material de divulgação: vem de provedor barrado OU é base privada.
+     *
+     * Base privada (score, Quod, renda presumida — decisão do Felipe, 2026-10-13) sai pela régua de
+     * `EsferaFonte::publicavel()`, a mesma das páginas públicas, e NÃO pelo provedor: protestos e
+     * CADIN nacional passam pelo mesmo bureau, mas a origem deles é cartório e PGFN e ficam na peça.
+     */
     private function naoDivulgavel(string $chave): bool
     {
+        if (! EsferaFonte::publicavel($chave)) {
+            return true;
+        }
+
         $fonte = $this->registry->get($chave);
 
         return $fonte !== null
@@ -275,20 +295,19 @@ class CatalogoPecaComercial
      * impressa, que circula por e-mail muito depois de a peça ser gerada. Mesmo princípio da
      * manchete: número que o sistema sustenta, não número que alguém digitou.
      *
-     * O nome comercial do plano vem do banco com queda para o literal, porque a peça precisa ser
-     * gerável em ambiente sem os planos semeados (é o caso da suíte).
+     * 🔴 Desde 2026-09-30 o trial NÃO concede saldo (`TrialOferta::maximo()` é zero): são dias do
+     * plano Comercial (R$ 899, desde 2026-10-13), liberados por aprovação manual. Por isso a oferta
+     * não tem campo de saldo — o que não existe no array o desenho não tem como prometer. O nome
+     * vem de `TrialOferta::plano()`, a mesma fonte do resto do site.
      *
-     * @return array{saldo: float, dias: int, plano: string}
+     * @return array{dias: int, plano: string, aprovacao_manual: bool}
      */
     private function oferta(): array
     {
-        $codigo = (string) config('trial.plano_codigo', 'enterprise');
-
         return [
-            // Bônus de qualificação (2026-09-30): "até" o teto, só saldo — sem Corporativo.
-            'saldo' => \App\Support\TrialOferta::maximo(),
-            'dias' => (int) config('bonus_qualificacao.validade_dias', 30),
-            'plano' => (string) (\App\Models\SubscriptionPlan::where('codigo', $codigo)->value('nome') ?: 'Corporativo'),
+            'dias' => (int) config('trial.validade_dias', 7),
+            'plano' => \App\Support\TrialOferta::plano(),
+            'aprovacao_manual' => (bool) config('trial.aprovacao_manual', true),
         ];
     }
 

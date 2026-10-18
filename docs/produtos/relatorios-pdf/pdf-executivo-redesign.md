@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-09
+atualizado: 2026-10-16
 owner: OficialData
 tags: [produtos, relatorios-pdf, pdf-executivo-redesign]
 ---
@@ -34,6 +34,78 @@ Log 16/10/2026 — PDF redesenhado e apresentado ao usuário para revisão antes
 **Escopo:** layout base `resources/views/reports/` + partials. Afeta **Consulta Lote** e **Dossiê Participante**.
 **Fora de escopo:** standalone Clearance (`clearance/pdf/relatorio.blade.php`) e BI Catálogo (`bi/catalogo-itens-pdf.blade.php`) — não migram nesta fase. **→ Migrados em 2026-06-24, ver "Atualização 2026-06-24 (3)".**
 
+
+## Revisão integral de leitura — 14/10/2026
+
+- [x] Perfil automático na consulta PDF: visão ativa no servidor, sem pergunta de modelo nem override pela URL. Advogado/imobiliária sem EFD; contador mantém acervo existente e omite seções vazias. Dossiês compartilhados só incluem movimentação/infográficos/impostos quando perfil fiscal e notas existentes; fontes/certidões e originais preservados. Ação “Gerar relatório” padronizada com formatos, filtros, seleção, senha e gates mantidos.
+
+Log: 14/10/2026 — Testes isolados de visão ativa divergente da persona, tentativa de override, acervo presente/ausente e dossiês compartilhados; revisão Chromium desktop/celular claro/escuro com dados sintéticos. [Contrato, capturas e limites](../consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026).
+
+A orientação vigente é **resultado primeiro, corpo 11 pt, tabelas 10 pt e apoio mínimo 9 pt**.
+Vale também para os cálculos, substituindo a exceção de tabelas/apoio de 8 pt de 09/10.
+Manter identidade, classificações, fontes contratadas, cobertura e originais anexos. Não executar
+chamadas pagas nem substituir PDFs já arquivados dos clientes.
+
+- [x] Inventário contra o código: **40 templates de entrada**, além das partials e conversores de originais; Completo usa a entrada Essencial, com conteúdo próprio condicional.
+- [x] Piso tipográfico corrigido nos templates especializados; indicadores em até três colunas, tabelas de Score e Catálogo de Itens reorganizadas em fichas sem truncar descrições.
+- [x] Síntese por produto; apontamentos separados de pendências, procedência junto dos resultados e referências aos detalhes. Badges do presenter preservados, sem transformar dado encontrado em irregularidade.
+- [x] Renderizações por família com vazio/parcial/positivo/extenso; revisão visual das aberturas e detalhes extensos, comparação dos mesmos dados e regressão de PDF. Limites da validação abaixo.
+
+### Inventário dos geradores
+
+Todos os nomes abaixo são relativos a `resources/views/`; `.blade.php` foi omitido.
+O motor é Dompdf por `PdfReport`/`ParecerPdf`, salvo indicação explícita.
+
+| Família | Entradas | Gerador/ponto de chamada |
+|---|---|---|
+| Relatórios vendáveis | `reports/relatorio/{essencial,bens,imovel,inquilino}` (Essencial e Completo) | `MontarRelatorio`, `MontarRelatorioBens`, `MontarRelatorioImovel`, `MontarRelatorioInquilino` |
+| Consulta privada | `reports/consulta-lote` | `ConsultaReportService::gerarPdf` |
+| Consulta pública | `reports/consulta-cnpj-publica` | `Landing/ConsultaCnpjPublicaController` |
+| Evidência de consulta | `reports/consulta-evidencia` | `ComprovanteArquivador::arquivarEvidenciaNadaConsta` |
+| Pesquisa prévia | `reports/pesquisa-previa-onr` | `ComprovanteArquivador` |
+| Participação societária | `reports/participacao-societaria` | `ComprovanteArquivador` |
+| Dossiês fiscais | `reports/dossie/{cliente,participante,lote,participantes-lote}` | `DashboardController`, `ClienteController`, `ParticipanteController`; também anexados pelo BI/Clearance |
+| Listas cadastrais | `reports/{clientes-listagem,participantes-listagem}` | `ClienteController`, `ParticipanteController` |
+| Fiscal/BI | `reports/{bi-executivo,bi-cruzamentos,resumo-fiscal,notas-dashboard,catalogo,risk-score,alertas}` | Controllers respectivos; builders de export mantêm filtros e limites existentes |
+| Catálogo de itens | `autenticado/bi/catalogo-itens-pdf` | `BiCatalogoItensController` |
+| Clearance | `reports/{clearance-dashboard,clearance-busca-avulsa}`, `autenticado/clearance/pdf/relatorio` | `ClearanceController` |
+| Processo judicial | `reports/processo/{individual,lote}` | `ProcessosController`; corpo único `_processo` |
+| Cálculos | `autenticado/{atualizacao-judicial,custo-processo}/pdf/memoria` | `AtualizacaoJudicialController`, `CustoProcessoController`; simples/completo no mesmo template |
+| Investigação | `reports/dossie-investigacao/{relatorio,apresentacao}` | `GerarDossieInvestigacaoJob`, `DossiePacote`; apresentação A4 paisagem permanece exceção |
+| Acervo | `reports/acervo/{periodo,alvo}` | `BuscaBensController`, `RelatorioAcervo` |
+| Leitura da matrícula | `reports/matricula/leitura` | `MatriculaLeituraController` |
+| Auditoria da conta | `reports/trilha-atividade`, `reports/lgpd-trilha-consentimento` | `TrilhaExportBuilder`, `PrivacidadeController` |
+| Requerimento | `requerimentos/tjsp-criminal-2g` | `RequerimentoTjspCriminal2g`; preservar formulário e campos exigidos |
+| Preços da API | `api_docs/precos-pdf` | `Api/DocsController` |
+| Catálogo comercial | `reports/catalogo-comercial` | `CatalogoPdfCommand` + `catalogo-comercial-imprimir.js`, **Chromium** |
+
+Conversores de documentos da origem: `ComprovanteArquivador::htmlParaPdf`, `ComprovantesPdf::paginas`,
+`PjeCertidoesProvider` e `MptCertidoesProvider` (HTML → PDF), além das impressões de portais no RPA
+(ONR, Transparência, SIGEF, CRF/FGTS, CEAT e TRF3). **Preservam a apresentação da origem**, incluindo
+certidões/relatórios recebidos em PDF e anexos unidos por `AnexosPdf`; não recebem síntese nossa nem
+alteração tipográfica. Não houve emissão de origem nesta tarefa.
+
+Evidências privadas e cópias anteriores: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/pdfs-leitura-20261014/`.
+Inventários detalhados: `inventario-geradores.json` e `inventario-tipografia.json`.
+Capturas de testes são sintéticas; não alteram documentos de clientes.
+
+### Evidências e limites da validação
+
+- **40 entradas / 160 renderizações de cenário** na pasta `matriz-final/`; 39 Dompdf e catálogo Chromium. `variantes/` acrescenta 16 PDFs: Completo, judicial simples/completo e clearance com documentos divergentes.
+- **39 comparações com a mesma fixture**, anterior × atual: valores monetários e CPF/CNPJ anteriormente presentes preservados. `preservacao.json` registra a comparação por família. Não é uma prova automática de equivalência de toda frase; `preservacao-texto.json` auxilia a inspeção de mudanças de rótulo, máscara e quebra de linha.
+- Limites da folha conferidos pelo Poppler (`geometria.json`), incluindo apresentação em paisagem; nenhuma palavra dos PDFs atuais fora da página. O overflow da apresentação aparece somente na cópia anterior. Aberturas, detalhes e últimas páginas extensas rasterizados e revisados; margens ampliadas para respiro do cabeçalho e da ressalva.
+- Banco exclusivo **`oficialdata_pdf_leitura_test`**. Fixtures de testes existentes e exemplos fictícios; renderizações com HTTP não simulado bloqueado. Acervo/investigação usam seus builders reais nos quatro cenários, incluindo 30 bens. Demais cenários combinam exemplos dos testes e variações locais de payload para exercer paginação; não são smokes dos provedores nem homologação de cobertura.
+- Requerimento e documentos de declaração preservam seus campos obrigatórios; vazio/parcial/extenso não representam contrato válido de emissão desses formulários. PDF/HTML original de provedor não foi reemitido nem editado. Conversores foram inventariados por código, sem chamada à origem.
+- Catálogo em Chromium em **1440 e 390 px**, preferências clara e escura. A peça mantém o papel claro e capa navy sob ambas, conforme a identidade aprovada; não possui alternador nem controles interativos. Sem overflow horizontal. Demais alterações são de impressão, independentes do tema da tela.
+- Compilação de **101 templates/partials**, Pint e regressão final isolada: **515 testes / 2.419 asserções**, todos aprovados. Logs completos privados (pasta `testes/`, incluindo `regressao-entrega.log`). A rodada ampliada de calculadoras preserva uma falha anterior na tela web: `CustoProcessoControllerTest`, expectativa “Novo cálculo de custo de processo” em `/novo`; os testes de exportação PDF passam. Não foi alterada a tela nessa revisão.
+- Comparações automáticas não substituem leitura de dados reais de todo cliente nem testam toda imagem/anexo possível. Nenhum arquivo arquivado de cliente foi substituído; nenhuma nova chamada paga/IA de leitura foi executada.
+
+Log: 14/10/2026 — Revisão integral concluída: resultado/valores primeiro, apontamentos e pendências separados, procedência próxima do resultado, escala 11/10/9 pt, tabelas largas em fichas, CPF/CNPJ e respiro de paginação. Corrigidos indicadores de resumo fiscal para ler `kpi.valor` e custo de processo para ler `total_cents`; classificações/cobertura preservadas. Evidências privadas e limitação da tela web registradas acima.
+
+
+Log: 14/10/2026 — Usuário autorizou a aplicação e prefere conferir depois ao emitir um PDF. Templates confirmados no container principal e cache de views limpo; próximas emissões usam a revisão, sem substituir arquivos arquivados. Frente PDF encerrada; inventário, validação e limites acima são o ponto de retomada.
+
+
 ## Estado atual — padrão parecer em todos os PDFs (2026-10-07)
 
 Decisão do Felipe depois do R1: a identidade do parecer vale para **todos** os PDFs do
@@ -56,8 +128,7 @@ Decisão do Felipe depois do R1: a identidade do parecer vale para **todos** os 
 - [x] Capa nos dossiês (participante, cliente, lotes, investigação) e no processo individual
   (`reports/dossie/_capa`: selo = score com a cor de risco). Página 1 sem cabeçalho/rodapé graças
   a um bloco vazio em fluxo depois da capa — sem ele o rodapé fixo aparecia na capa.
-- [ ] Varredura visual dos demais PDFs (conferidos até aqui: R1, consulta, dossiê de
-  participante, listagem de clientes).
+- [x] Varredura das demais famílias concluída em 14/10/2026; evidências e limites na revisão integral acima.
 
 
 
@@ -519,7 +590,7 @@ PDF + Support + RelatorioProcessoPdf: **109 verdes**.
 
 - [x] 2026-10-09 — Conferência de completude dos dois Rating Premium PF: 27 páginas originais mapeadas e 374 verificações de conteúdo; restaurados avisos legais integrais e descrições dos indicadores antes resumidos. PDFs substituídos nos mesmos caminhos privados (12/11 páginas), com backup da edição anterior e ledger `auditoria-completude.json`; revisão raster e limites de página aprovados.
 
-- [x] 2026-10-09 — Dois PDFs Rating Premium PF fornecidos pelo usuário recriados como documentos OficialData em A4 (11 e 10 páginas), Inter embutida e texto selecionável; dados e escalas preservados com procedência. Artefatos e gerador privados em `assets-privados/rating-redesign-20261009/`; conferência visual por raster e extração textual, sem alteração de UI ou consultas externas.
+- [x] 2026-10-09 — Dois PDFs Rating Premium PF fornecidos pelo usuário recriados como documentos OficialData em A4 (11 e 10 páginas), Inter embutida e texto selecionável; dados e escalas preservados com procedência. Artefatos e gerador privados em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/rating-redesign-20261009/`; conferência visual por raster e extração textual, sem alteração de UI ou consultas externas.
 
 - 2026-10-09 — Downloads centralizados com modal/spinner, bloqueio de cliques repetidos e sinal exclusivo por resposta; PDF simples de cálculo passa a discriminar os valores nominais.
 

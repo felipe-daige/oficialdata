@@ -583,7 +583,7 @@ autenticação. Não inferir gratuidade do custo de origem: há solver, proxy e 
 - [x] DataJud/PJe/SIAM corrigidos para não transformar contrato desconhecido/falha parcial em ausência; exceções de conexão alimentam o observador existente.
 - [ ] Renovação PDPJ e entrega integral de todos os fluxos continuam sem comprovação nas restrições desta auditoria.
 
-Evidências sanitizadas e saídas de testes: `assets-privados/auditoria-fontes-proprias-20261015/`.
+Evidências sanitizadas e saídas de testes: `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015/`.
 Contratos, fichas e ledgers afetados atualizados no mesmo commit das correções. Nenhuma alteração
 comercial, consulta paga, solver pago, emissão ou mensagem externa de teste.
 

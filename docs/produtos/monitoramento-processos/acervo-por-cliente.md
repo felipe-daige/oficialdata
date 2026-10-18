@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-25
+atualizado: 2026-10-16
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -9,6 +9,15 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 O acervo (`/app/processos/acervo`) reúne processos conhecidos, monitorados ou não.
 O painel (`/app/processos`) continua sendo a visão da carteira monitorada.
+
+## Layout vigente — 16/10/2026
+
+- [x] [Híbrido A](acervo-hibrido-a.md#entrega-e-validação--16102026): carteira lateral de clientes/partes e resumo paginado em “Todas as partes”; seletor acima do conteúdo no celular/tablet. Não abre nem consulta o primeiro grupo automaticamente.
+- [x] `?alvo=tipo:ID` mantém a carteira e seleciona a parte pedida; somente `?modo=lista` força a lista plana. Busca/filtros locais, paginação, seleção, vínculo, relatórios, prévia de movimentos e expansão paga preservados. Selecionar parte não marca atos como lidos.
+- [x] “Monitorar parte” abre três etapas na área principal. A revisão é do domínio de vigilância, com confirmação explícita e token revalidado no servidor. Não ativa o acompanhamento das movimentações dos CNJs encontrados.
+- [x] 35 testes/319 asserções da rodada principal; Chromium desktop/celular claro/escuro. Contratos, evidências e expectativas legadas de texto/preço estão na spec. As seções datadas abaixo descrevem o histórico do layout substituído.
+
+Log 16/10/2026 — Carteira persistente e cadastro inline entregues; leia a seção vigente acima para a navegação atual.
 
 ## Card do processo — 2026-09-25
 
@@ -81,7 +90,7 @@ movimentações travadas; o badge âmbar informa “1.246 processos sem monitora
 | `GET /app/processos` | Painel e carteira monitorada |
 | `GET /app/processos/acervo` | Navegação por cliente (padrão) |
 | `GET /app/processos/acervo?modo=lista` | Lista plana, 25 processos por página |
-| `GET /app/processos/acervo?alvo=cliente:5` | Recorte de uma parte, em lista plana |
+| `GET /app/processos/acervo?alvo=cliente:5` | Carteira com parte selecionada e grupo carregado sob demanda; `modo=lista` conserva o recorte plano |
 | `GET /app/processos/grupo` | Leitura paginada dos processos de uma parte, HTML |
 | `GET /app/processos/{id}/vincular-parte` | Pastas possíveis + sugestão, para o órfão legado |
 | `POST /app/processos/{id}/vincular-parte` | Aplica a pasta escolhida. 409 se já houver uma |

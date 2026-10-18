@@ -866,3 +866,64 @@ it('o cliente não escolhe a própria margem mandando `canal` no payload', funct
     // cliente tenha escolhido — nem a de tier, nem uma inventada.
     expect((float) $r->json('header.price'))->toEqualWithDelta($emolumento + 10.0, 0.01);
 });
+
+it('TJGO orça e executa o mesmo recorte, mantendo idempotência e preço', function () {
+    config(['consultas.providers.projudi_tjgo.habilitado' => true, 'rpa.proxy_residencial.ativo' => true,
+        'advocacia.fontes_publicas_liberadas' => ['tjgo_projudi_processos']]);
+    [$conta, $owner] = contaApi();
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'TJGO', ['consultas:processos-tjgo'])['texto'];
+    $body = ['cpf_cnpj' => '00000000000191', 'pagina' => 2, 'status_processo' => 'arquivado'];
+    $orc = $this->withHeader('Authorization', "Bearer {$texto}")->postJson('/v1/orcamento/processos-tjgo', $body);
+    $orc->assertOk();
+    $cotado = (float) $orc->json('data.0.preco.total');
+    $saldo = app(SaldoService::class)->getBalance($owner);
+    Auth::forgetGuards();
+    $headers = cabecalhos($texto);
+    $r = $this->withHeaders($headers)->postJson('/v1/consultas/processos-tjgo', $body);
+    $r->assertStatus(202)->assertJsonPath('header.price', $cotado);
+    Bus::assertBatched(fn ($batch) => collect($batch->jobs)->contains(fn ($job) => $job instanceof \App\Jobs\ProcessarConsultaJob && ($job->alvo['status_processo'] ?? '') === 'arquivado' && (string) ($job->alvo['pagina'] ?? '') === '2'));
+    $lote = ConsultaLote::where('user_id', $owner->id)->firstOrFail();
+    expect($lote->fontes_selecionadas)->toBe(['tjgo_projudi_processos']);
+    expect(round($saldo - app(SaldoService::class)->getBalance($owner), 2))->toBe(round($cotado, 2));
+    Auth::forgetGuards();
+    $this->withHeaders($headers)->postJson('/v1/consultas/processos-tjgo', $body)->assertStatus(202);
+    expect(ConsultaLote::where('user_id', $owner->id)->count())->toBe(1);
+    $spec = app(\App\Services\Api\CatalogoApisProprias::class)->porSlug('processos-tjgo');
+    $campos = CamposDeAlvo::daRequisicao(\Illuminate\Http\Request::create('/', 'POST', $body), $spec);
+    expect($campos['status_processo'])->toBe('arquivado')->and($campos['pagina'])->toBe('2');
+});
+
+it('TJGO recusa página e recorte inválidos em orçamento e execução antes de cobrar', function () {
+    [$conta, $owner] = contaApi();
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'TJGO', ['consultas:processos-tjgo'])['texto'];
+    foreach (['orcamento', 'consultas'] as $rota) {
+        Auth::forgetGuards();
+        $this->withHeaders(cabecalhos($texto))->postJson('/v1/'.$rota.'/processos-tjgo', ['cpf_cnpj' => '00000000000191', 'pagina' => 41, 'status_processo' => 'inventado'])->assertStatus(422);
+    }
+    expect(ConsultaLote::where('user_id', $owner->id)->count())->toBe(0);
+});
+
+it('TJGO entrega os campos documentados na raiz de data e preserva paginação', function () {
+    config(['consultas.providers.projudi_tjgo.habilitado' => true, 'rpa.proxy_residencial.ativo' => true,
+        'advocacia.fontes_publicas_liberadas' => ['tjgo_projudi_processos']]);
+    [$conta, $owner] = contaApi();
+    $texto = app(TokenApiService::class)->emitir($conta, $owner, 'TJGO contrato', ['consultas:processos-tjgo'])['texto'];
+    $r = $this->withHeaders(cabecalhos($texto))->postJson('/v1/consultas/processos-tjgo', ['cpf_cnpj' => '00000000000191']);
+    $r->assertStatus(202);
+    $lote = ConsultaLote::findOrFail((int) $r->json('data.0.protocolo'));
+    $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    $bloco = ['status' => 'Positiva', 'mensagem' => 'Recorte público paginado.', 'registros' => [],
+        'pagina_atual' => 1, 'total_paginas' => 3, 'tem_mais_paginas' => true];
+    ConsultaResultado::create(['consulta_lote_id' => $lote->id,
+        'participante_id' => Participante::where('user_id', $owner->id)->value('id'),
+        'status' => 'sucesso', 'resultado_dados' => ['tjgo_projudi_processos' => $bloco], 'consultado_em' => now()]);
+    Auth::forgetGuards();
+    $resposta = $this->withHeader('Authorization', "Bearer {$texto}")->getJson('/v1/consultas/'.$lote->id)->assertOk();
+    $spec = app(\App\Services\Api\EspecificacaoProcessosTjgo::class);
+    foreach ($spec->camposResposta() as $campo) {
+        expect(data_get($bloco, $campo['caminho']))->not->toBeNull();
+        $resposta->assertJsonPath('data.0.'.$campo['caminho'], data_get($bloco, $campo['caminho']));
+    }
+    expect($resposta->json('data.0'))->not->toHaveKey('tjgo_projudi_processos')
+        ->and($spec->exemploResposta())->not->toHaveKey('tjgo_projudi_processos');
+});

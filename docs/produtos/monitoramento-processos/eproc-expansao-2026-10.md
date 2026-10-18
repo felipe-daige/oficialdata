@@ -119,7 +119,7 @@ Cada chamada paga entra no `smokes.md` do provedor (ver Fase 2). Orçamento: at�
 de R$ 2,00 (estimativas configuradas, extrato não conciliado), gate ligado só na memória do processo
 de sonda, nada persistido nem cobrado. Ledger por tribunal: [TJAC](../../provedores/tjac/eproc-smokes.md) ·
 [TJMS](../../provedores/tjms/eproc-smokes.md) · [TJSE](../../provedores/tjse/eproc-smokes.md).
-Artefatos (HTML + `result.json` por chamada, scripts): `assets-privados/smokes/eproc-expansao-20261001/`.
+Artefatos (HTML + `result.json` por chamada, scripts): `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261001/`.
 
 | destino | host REAL da consulta | saída | captcha | por número | por CNPJ | por OAB | teto declarado | ficha sem sessão |
 |---|---|---|---|---|---|---|---|---|

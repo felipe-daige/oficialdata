@@ -14,25 +14,26 @@
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'DejaVu Sans', sans-serif; color: #0f172a; font-size: 11pt; }
         .slide {
-            width: 100%; height: 520pt; padding: 34pt 40pt 30pt;
+            /* Dompdf soma o padding à largura: A4 paisagem (841,89 pt) menos 80 pt. */
+            width: 761.89pt; height: 520pt; padding: 34pt 40pt 30pt;
             page-break-after: always; position: relative;
         }
         .slide:last-child { page-break-after: auto; }
         .capa { background-color: #1e4679; color: #ffffff; }
-        .rotulo { font-size: 8.5pt; letter-spacing: .16em; text-transform: uppercase; color: #64748b; }
+        .rotulo { font-size:9pt; letter-spacing: .16em; text-transform: uppercase; color: #64748b; }
         .capa .rotulo { color: #93b0d6; }
         h1 { font-size: 30pt; margin: 6pt 0 0; line-height: 1.12; }
         h2 { font-size: 18pt; margin: 0 0 14pt; border-bottom: 2pt solid #1e4679; padding-bottom: 5pt; }
         .kpi { width: 100%; border-collapse: separate; border-spacing: 7pt 0; margin-top: 10pt; }
         .kpi td { background-color: #f1f5f9; padding: 12pt 10pt; text-align: center; width: 25%; }
         .kpi .n { font-size: 24pt; font-weight: bold; color: #1e4679; display: block; }
-        .kpi .l { font-size: 8pt; letter-spacing: .1em; text-transform: uppercase; color: #64748b; }
-        table.dados { width: 100%; border-collapse: collapse; font-size: 10pt; }
-        table.dados th { text-align: left; font-size: 8pt; letter-spacing: .1em; text-transform: uppercase;
+        .kpi .l { font-size:9pt; letter-spacing: .1em; text-transform: uppercase; color: #64748b; }
+        table.dados { width:100%; border-collapse:collapse; table-layout:fixed; font-size:10pt; word-wrap:break-word; }
+        table.dados th { text-align: left; font-size:10pt; letter-spacing: .1em; text-transform: uppercase;
             color: #64748b; border-bottom: 1pt solid #cbd5e1; padding: 4pt 6pt; }
         table.dados td { padding: 5pt 6pt; border-bottom: .5pt solid #e2e8f0; vertical-align: top; }
         .rodape { position: absolute; bottom: 14pt; left: 40pt; right: 40pt;
-            font-size: 7.5pt; color: #94a3b8; border-top: .5pt solid #e2e8f0; padding-top: 5pt; }
+            font-size:9pt; color: #526175; border-top: .5pt solid #e2e8f0; padding-top: 5pt; }
         .capa .rodape { color: #93b0d6; border-color: #35578a; }
         .aviso { background-color: #fef3c7; border-left: 3pt solid #e3b95f; padding: 10pt 12pt; font-size: 10pt; }
         .muted { color: #64748b; }

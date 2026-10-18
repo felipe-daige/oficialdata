@@ -17,7 +17,14 @@ Log: 16/10/2026 — Atalho preservado em folhas soltas e pastas fechadas; regres
 
 - [x] Cabeçalho “Investigação” e descrição longa removidos. Busca central com campo maior, label “Quem você quer investigar?”, botão “Abrir investigação” e acesso explícito à carteira; opções e preços abaixo. Sugestões e carteira funcionam por teclado e toque, sem fechamento tardio ao devolver o foco ao campo; estado acessível sincronizado. Sem foco automático ou mudança de cobrança.
 
-Log: 15/10/2026 — Chromium com Blade/layout real e dados sintéticos em 1440/900/390/320 px, claro/escuro: primeira tela, sugestões, carteira pelo teclado, limpar, máscara, portas/modal, erro/retry, avanço e tema aprovados; sem overflow/erro JS. Três testes HTTP existentes aprovados (13 asserções). Capturas em `assets-privados/investigacao-busca-central-20261015/`; sem chamadas externas ou sessão real de produção. Estilos locais, sem build Vite.
+Log: 15/10/2026 — Chromium com Blade/layout real e dados sintéticos em 1440/900/390/320 px, claro/escuro: primeira tela, sugestões, carteira pelo teclado, limpar, máscara, portas/modal, erro/retry, avanço e tema aprovados; sem overflow/erro JS. Três testes HTTP existentes aprovados (13 asserções). Capturas em `storage/app/arquivo-assets-20261015/historico-referencia/investigacao-busca-central-20261015/`; sem chamadas externas ou sessão real de produção. Estilos locais, sem build Vite.
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Dossiê, apresentação e acervo: resultados primeiro, índice sem quebrar documento e piso de rótulos do grafo em 9 pt. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 > **F1 a F8 entregues em 2026-08-23.** Rota `/app/investigacao`, gate
 > `App\Support\BuscaBens::liberada()`. ⚠️ **Aberta a todos desde que `BUSCA_BENS_PUBLICA=true`

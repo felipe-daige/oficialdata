@@ -25,6 +25,9 @@
             max-height: calc(100vh - 9rem); max-height: calc(100dvh - 9rem);
         }
         .topbar__contexto { display: grid; gap: 4px; flex: 1; min-width: 0; padding: 8px 0; }
+        .topbar__icone.topbar__whatsapp { width: auto; min-width: 44px; min-height: 44px; gap: 8px; padding: 0 12px; text-decoration: none; font-size: 14px; font-weight: 600; }
+        .topbar__acoes--compacto .topbar__icone.topbar__whatsapp { width: 44px; padding: 0; }
+        .topbar__acoes--compacto .topbar__whatsapp span { display: none; }
         .topbar__plano-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font-size: 14px; color: var(--ui-text-soft); }
         .topbar__plano-nome { color: var(--ui-text); font-weight: 600; }
         .topbar__plano-cotas { display: flex; flex-wrap: wrap; gap: 4px 12px; }
@@ -39,6 +42,8 @@
         .mobile-auth-topbar__inner .mobile-auth-topbar__brand-text { display: none; }
         .mobile-auth-topbar__inner > .topbar__plano-resumo { flex: 1; min-width: 0; flex-direction: column; gap: 2px; }
         @media (max-width: 767px) {
+            .admin-console-shell .mobile-auth-topbar__inner:has([data-admin-whatsapp]) { flex-wrap: wrap; }
+            .admin-console-shell .mobile-auth-topbar__inner > .topbar__acoes:has([data-admin-whatsapp]) { flex-basis: 100%; width: 100%; justify-content: space-between; }
             .topbar__plano-cotas { gap: 2px 8px; }
             .topbar__acoes--compacto .topbar__painel { top: 8rem; max-height: calc(100dvh - var(--topbar-painel-top, 8rem) - 12px); overflow-y: auto; }
         }
@@ -46,6 +51,15 @@
 @endonce
 
 <div class="topbar__acoes {{ $__compacto ? 'topbar__acoes--compacto' : '' }}" data-topbar-acoes>
+    @if(! $__espacoApi && ($actorUser ?? auth()->user())?->is_admin && ($actorUser ?? auth()->user())->podeAcessarWhatsapp())
+        <a href="{{ route('app.whatsapp.index') }}" data-link data-no-active class="topbar__icone topbar__whatsapp" data-admin-whatsapp
+           title="Abrir WhatsApp" aria-label="Abrir WhatsApp">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 11.5a8.4 8.4 0 0 1-.9 3.8A8.5 8.5 0 0 1 12.5 20a8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 0 1 8.7 3.9a8.4 8.4 0 0 1 3.8-.9H13a8.5 8.5 0 0 1 8 8v.5Z"/>
+            </svg>
+            <span>WhatsApp</span>
+        </a>
+    @endif
     {{-- Saldo: leitura para todo mundo (é da conta, compartilhado), recarga só para o dono —
          mesma regra do EnforceAccountAccess, que barra /app/saldo para colaborador. --}}
     <div class="topbar__saldo" title="Plano {{ $topbarPlano ?? 'Gratuito' }} · saldo disponível">

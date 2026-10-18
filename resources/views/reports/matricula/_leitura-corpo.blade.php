@@ -13,9 +13,11 @@
     })->filter()->implode('; ');
 @endphp
 
+@unless($editorialRelatorio ?? false)
 <div class="ressalva-leitura">
     <p><strong>{{ $L::RESSALVA }}</strong>@if($visualizacao) {{ $L::RESSALVA_VISUALIZACAO }}@endif</p>
 </div>
+@endunless
 
 @if($alertas !== [])
     @include('reports.relatorio._secao', ['numero' => ++$n, 'titulo' => 'Alertas'])
@@ -49,10 +51,10 @@
     <p>{{ $L::SEM_ONUS }}</p>
 @else
     <table class="table">
-        <thead><tr><th style="width:15%">Ato</th><th style="width:20%">Tipo</th><th style="width:15%">Data</th><th style="width:50%">Credor / beneficiário · processo · valor</th></tr></thead>
+        <thead><tr><th style="width:10%">Ato</th><th style="width:34%">Tipo</th><th style="width:16%">Data</th><th style="width:40%">Credor / beneficiário · processo · valor</th></tr></thead>
         <tbody>
         @foreach((array) $dados['onus_vigentes'] as $o)
-            <tr><td class="mono">{{ $o['ato'] }}</td><td>{{ $L::TIPOS_ONUS[$o['tipo']] ?? $o['tipo'] }}</td><td class="nw">{{ $o['data'] ?? '—' }}</td>
+            <tr><td class="mono">{{ $o['ato'] }}</td><td>{{ mb_convert_case(str_replace('_', ' ', $L::TIPOS_ONUS[$o['tipo']] ?? $o['tipo']), MB_CASE_TITLE, 'UTF-8') }}</td><td class="nw">{{ $o['data'] ?? '—' }}</td>
                 <td>{{ $o['credor'] ?? (!empty($o['credor_nao_conferido']) ? 'Credor não conferido no documento' : '—') }}@if(filled($o['credor_documento'] ?? null)) · <x-documento-pdf :valor="$o['credor_documento']" />@endif
                     @if(filled($o['processo'] ?? null)) · processo <span class="mono">{{ $o['processo'] }}</span>@endif
                     @if(filled($o['valor'] ?? null)) · {{ $o['valor'] }}@endif
@@ -68,7 +70,7 @@
         <thead><tr><th style="width:15%">Ato</th><th style="width:20%">Tipo</th><th style="width:40%">Credor / beneficiário</th><th style="width:25%">Cancelamento</th></tr></thead>
         <tbody>
         @foreach((array) $dados['onus_cancelados'] as $o)
-            <tr><td class="mono">{{ $o['ato'] }}</td><td>{{ $L::TIPOS_ONUS[$o['tipo']] ?? $o['tipo'] }}</td><td>{{ $o['credor'] ?? '—' }}</td>
+            <tr><td class="mono">{{ $o['ato'] }}</td><td>{{ mb_convert_case(str_replace('_', ' ', $L::TIPOS_ONUS[$o['tipo']] ?? $o['tipo']), MB_CASE_TITLE, 'UTF-8') }}</td><td>{{ $o['credor'] ?? '—' }}</td>
                 <td><span class="mono">{{ $o['ato_cancelamento'] ?? '—' }}</span>@if(filled($o['data_cancelamento'] ?? null)) · {{ $o['data_cancelamento'] }}@endif</td></tr>
         @endforeach
         </tbody>

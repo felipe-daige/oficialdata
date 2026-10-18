@@ -43,7 +43,6 @@
 .home-live .od-home-free .od-home-offer__cta:hover { background: #285990; }
 .home-live .od-home-offers :is(a, button, [role="tabpanel"]):focus-visible { outline: 3px solid #4787d4; outline-offset: 4px; }
 .home-live .od-home-offers__terms { margin-top: 20px; max-width: 100ch; font-size: 14px; line-height: 1.6; color: var(--muted); }
-@media (min-width: 1100px) { .home-live [data-plano-painel="investigativo"] .od-home-offers__grid { max-width: 960px; margin-inline: auto; } }
 @media (max-width: 1099px) { .home-live .od-home-offers__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) {
     .home-live .od-home-free { align-items: stretch; flex-direction: column; padding: 22px; gap: 16px; }

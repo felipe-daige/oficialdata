@@ -87,8 +87,15 @@ class VigilanciaController extends Controller
         $franquiaPartes = app(\App\Services\Monitoramento\FranquiaPartes::class);
         $limitePartes = $franquiaPartes->limite(Auth::user());
         $usadasPartes = $limitePartes > 0 ? $franquiaPartes->inclusas(Auth::user())->count() : 0;
+        $precosPorDestino = $this->precosPorDestino(Auth::user());
 
         $data = [
+            'cobrancaPorVerificacao' => $this->vigilancias->novaCobrancaPorVerificacao(),
+            // Detalhe da carteira: os processos mais recentes de cada parte NOS destinos que ela
+            // assina, e o preço de cada cadência para CADA assinatura (a troca de frequência
+            // mostra o valor antes de confirmar, inclusive a perda da inclusão semanal).
+            'processosRecentes' => $this->processosRecentes($vigilancias),
+            'precosAssinatura' => $this->precosAssinatura($vigilancias, $precosPorDestino),
             'cotaPartes' => ['limite' => $limitePartes, 'usadas' => $usadasPartes, 'disponiveis' => max(0, $limitePartes - $usadasPartes)],
             'achadosPorVigilancia' => $achados,
             'habilitada' => $this->vigilancias->habilitada(),
@@ -118,7 +125,7 @@ class VigilanciaController extends Controller
             // segue a fonte — tribunal de robô próprio custa R$ 0,00 e tem tabela própria
             // (grátis no Corporativo), InfoSimples segue em 7/3/2/1. Um número só para a tela
             // inteira voltaria a cobrar do cliente um custo que não existe naquele tribunal.
-            'precosPorDestino' => $this->precosPorDestino(Auth::user()),
+            'precosPorDestino' => $precosPorDestino,
             // O plano paga AO CUSTO? A tela precisa saber para DIZER isso: sem a frase, a faixa
             // "grátis a R$ 5,04" parece uma tabela de preços qualquer, quando é o repasse da
             // consulta. É o único benefício do tier que aparece justo na hora de pagar.
@@ -193,6 +200,7 @@ class VigilanciaController extends Controller
             'parte' => $vigilancia->nomeDaParte(),
             // O valor CRAVADO na linha, sem desconto: é o que a cobrança debita.
             'preco_mensal' => (float) $vigilancia->preco_mensal,
+            'por_verificacao' => (bool) $vigilancia->cobranca_por_verificacao,
             'frequencia_dias' => (int) $vigilancia->frequencia_dias,
             'cadencia' => $this->vigilancias->rotuloCadencia((int) $vigilancia->frequencia_dias),
         ]);
@@ -210,6 +218,19 @@ class VigilanciaController extends Controller
     {
         if (! Auth::check()) {
             return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        if ($request->has('previa_token')) {
+            $request->validate(['previa_token' => ['required', 'uuid'], 'aceite' => ['required', 'accepted']]);
+            // Teto do lote: o token só existe para a entrada exata que a prévia calculou, então a
+            // entrada de parte única do acervo continua sendo de uma parte só.
+            $entrada = $this->entradaPrevia($request, VigilanciaPartes::LOTE_MAX);
+            try {
+                return response()->json(app(\App\Services\Monitoramento\PreviaVigilancia::class)
+                    ->confirmar(Auth::user(), $request->string('previa_token')->toString(), $entrada));
+            } catch (\RuntimeException $e) {
+                return response()->json(['erro' => $e->getMessage()], $e->getCode() === 409 ? 409 : 422);
+            }
         }
 
         $validado = $request->validate([
@@ -323,6 +344,9 @@ class VigilanciaController extends Controller
             'frequencia_dias' => (int) $vigilancia->frequencia_dias,
             'cadencia' => $this->vigilancias->rotuloCadencia((int) $vigilancia->frequencia_dias),
             'preco_mensal' => (float) $vigilancia->preco_mensal,
+            'por_verificacao' => (bool) $vigilancia->cobranca_por_verificacao,
+            'preco_verificacao' => $vigilancia->cobranca_por_verificacao && ! $vigilancia->inclusa_plano
+                ? $this->vigilancias->precoPorVerificacao($vigilancia->user, $vigilancia->tribunal, $vigilancia->grau, $vigilancia->documento()) : 0.0,
             // O ciclo corrente foi entregue no ritmo antigo e não é refeito: a tela precisa poder
             // dizer isso, senão a troca parece uma cobrança nova que não aconteceu.
             'vigente_ate' => $vigilancia->cobrado_ate?->toIso8601String(),
@@ -359,6 +383,88 @@ class VigilanciaController extends Controller
      *
      * @return array<string, array<int, float>>
      */
+    public function opcoesAcervo(Request $request)
+    {
+        abort_unless(Auth::check(), 401);
+        $request->validate(['alvo' => ['nullable', 'regex:/^(participante|cliente):\d+$/']]);
+        $partes = $this->partesDisponiveis();
+        $alvo = $request->query('alvo');
+        if ($alvo) {
+            abort_unless(collect($partes)->contains('chave', $alvo), 404);
+        }
+        $destinos = [];
+        foreach ($this->router->coberturaPorDocumento() as $item) {
+            foreach ($item['graus'] as $grau) {
+                if ($alvo) {
+                    [$tipo, $id] = explode(':', $alvo);
+                    try {
+                        $this->vigilancias->validarParteDestino(Auth::user(), ['tipo' => $tipo, 'id' => (int) $id], $item['segmento'], (int) $grau);
+                    } catch (\RuntimeException) {
+                        continue;
+                    }
+                }
+                $destinos[] = ['chave' => $item['segmento'].'|'.$grau,
+                    'rotulo' => \App\Support\Monitoramento\TribunalCnj::sigla($item['segmento']).' · '.$grau.'º grau'];
+            }
+        }
+        $franquia = app(\App\Services\Monitoramento\FranquiaPartes::class);
+
+        return response()->json(['habilitada' => $this->vigilancias->habilitada(), 'partes' => $partes,
+            'cadencias' => $this->vigilancias->cadencias(Auth::user()), 'padrao' => $this->vigilancias->cadenciaPadrao(),
+            'destinos' => $destinos, 'cota' => ['limite' => $franquia->limite(Auth::user()), 'disponiveis' => $franquia->restante(Auth::user())],
+            'existentes' => VigilanciaParte::where('user_id', Auth::id())->where('status', '!=', VigilanciaParte::STATUS_CANCELADA)
+                ->get()->map(fn ($v) => $v->chaveParte().'|'.$v->tribunal.'|'.$v->grau)->values()]);
+    }
+
+    public function previaAcervo(Request $request)
+    {
+        abort_unless(Auth::check(), 401);
+        $entrada = $this->entradaPrevia($request);
+        try {
+            return response()->json(app(\App\Services\Monitoramento\PreviaVigilancia::class)->emitir(Auth::user(), $entrada));
+        } catch (\RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+    }
+
+    /**
+     * Revisão do lote da tela de vigilância: partes × destinos, com inclusão na cota, preço efetivo
+     * e recusas calculados no servidor. Não escreve nada; a ativação exige o token desta resposta.
+     */
+    public function previa(Request $request)
+    {
+        abort_unless(Auth::check(), 401);
+        $entrada = $this->entradaPrevia($request, VigilanciaPartes::LOTE_MAX);
+        try {
+            return response()->json(app(\App\Services\Monitoramento\PreviaVigilancia::class)->emitir(Auth::user(), $entrada));
+        } catch (\RuntimeException $e) {
+            return response()->json(['erro' => $e->getMessage()], 422);
+        }
+    }
+
+    public function reciboAcervo(Request $request)
+    {
+        abort_unless(Auth::check(), 401);
+        $request->validate(['token' => ['required', 'uuid']]);
+        $resultado = app(\App\Services\Monitoramento\PreviaVigilancia::class)->recibo(Auth::user(), $request->string('token')->toString());
+
+        return response()->json($resultado ?? ['estado' => 'nao_confirmado'], $resultado ? 200 : 202);
+    }
+
+    private function entradaPrevia(Request $request, int $maxAlvos = 1): array
+    {
+        $r = $request->validate([
+            'alvos' => ['required', 'array', 'min:1', 'max:'.$maxAlvos],
+            'alvos.*' => ['required', 'string', 'regex:/^(participante|cliente):\d+$/'],
+            'destinos' => ['required', 'array', 'min:1', 'max:60'],
+            'destinos.*' => ['required', 'string', 'distinct', 'regex:/^[0-9.]{2,8}\|[12]$/'],
+            'frequencia_dias' => ['required', 'integer', Rule::in(array_keys($this->vigilancias->precos()))],
+        ]);
+        $r['frequencia_dias'] = (int) $r['frequencia_dias'];
+
+        return $r;
+    }
+
     private function precosPorDestino(User $user): array
     {
         $mapa = [];
@@ -376,6 +482,87 @@ class VigilanciaController extends Controller
         return $mapa;
     }
 
+    /**
+     * Até 5 processos mais recentes por parte, só nos (tribunal, grau) que ela assina — o recorte
+     * da própria vigilância. Uma query para a carteira inteira (janela por parte), não uma por item.
+     * É o ACERVO: inclui processo que chegou por outro caminho (OAB, cadastro por número), e a tela
+     * diz isso em vez de atribuir tudo à vigilância.
+     *
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function processosRecentes(\Illuminate\Support\Collection $vigilancias): array
+    {
+        if ($vigilancias->isEmpty()) {
+            return [];
+        }
+
+        $chave = "case when participante_id is not null then 'participante:' || participante_id else 'cliente:' || cliente_id end";
+
+        // Mesma atribuição do contador `achados` do index: participante primeiro, cliente só sem ele.
+        $linhas = \App\Models\Processo::query()
+            ->where('user_id', Auth::id())
+            ->where(function ($q) use ($vigilancias) {
+                foreach ($vigilancias as $v) {
+                    $q->orWhere(fn ($p) => ($v->participante_id
+                        ? $p->where('participante_id', $v->participante_id)
+                        : $p->whereNull('participante_id')->where('cliente_id', $v->cliente_id))
+                        ->where('tribunal', $v->tribunal)->where('grau', $v->grau));
+                }
+            })
+            ->selectRaw("id, numero_cnj, numero_formatado, tribunal, grau, classe, assunto, primeira_vez_em, monitorado, {$chave} as parte_chave, "
+                ."row_number() over (partition by {$chave} order by primeira_vez_em desc nulls last, id desc) as ordem");
+
+        $assinados = $vigilancias->map(fn (VigilanciaParte $v) => $v->chaveParte().'|'.$v->tribunal.'|'.$v->grau)->flip();
+        $mapa = [];
+
+        foreach (\Illuminate\Support\Facades\DB::query()->fromSub($linhas, 'p')->where('ordem', '<=', 5)->orderBy('ordem')->get() as $p) {
+            // A janela corre sobre os pares da carteira inteira; aqui fica só o par desta parte.
+            if (! $assinados->has($p->parte_chave.'|'.$p->tribunal.'|'.$p->grau)) {
+                continue;
+            }
+
+            $mapa[$p->parte_chave][] = [
+                'id' => (int) $p->id,
+                'numero' => $p->numero_formatado ?: $p->numero_cnj,
+                'destino' => \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal).' · '.$p->grau.'º grau',
+                'classe' => $p->classe,
+                'assunto' => $p->assunto,
+                'desde' => $p->primeira_vez_em ? \Illuminate\Support\Carbon::parse($p->primeira_vez_em) : null,
+                'monitorado' => (bool) $p->monitorado,
+            ];
+        }
+
+        return $mapa;
+    }
+
+    /**
+     * `id => [dias => R$/mês]` de cada assinatura viva: o mesmo cálculo de `alterarCadencia`.
+     * Incluída no plano continua grátis só em cadência semanal ou mais espaçada e em destino
+     * elegível; abaixo disso vale a tabela do destino.
+     *
+     * @param  array<string, array<int, float>>  $precosPorDestino
+     * @return array<int, array<int, float>>
+     */
+    private function precosAssinatura(\Illuminate\Support\Collection $vigilancias, array $precosPorDestino): array
+    {
+        $franquia = app(\App\Services\Monitoramento\FranquiaPartes::class);
+        $mapa = [];
+
+        foreach ($vigilancias as $v) {
+            $tabela = $v->cobranca_por_verificacao
+                ? ($precosPorDestino[$v->tribunal.'|'.$v->grau] ?? [])
+                : $this->vigilancias->precosLegados(Auth::user(), (string) $v->tribunal, (int) $v->grau);
+            $elegivel = $v->inclusa_plano
+                && $franquia->destinoElegivel(Auth::user(), (string) $v->tribunal, (int) $v->grau, 7, $v->documento());
+
+            foreach ($tabela as $dias => $valor) {
+                $mapa[$v->id][(int) $dias] = $elegivel && (int) $dias >= 7 ? 0.0 : (float) $valor;
+            }
+        }
+
+        return $mapa;
+    }
+
     private function partesDisponiveis(): array
     {
         $itens = [];
@@ -384,7 +571,7 @@ class VigilanciaController extends Controller
         // query inteira e a tela toda.
         $fontes = [
             ['participante', Participante::class, ['id', 'documento', 'razao_social']],
-            ['cliente', Cliente::class, ['id', 'documento', 'razao_social', 'nome']],
+            ['cliente', Cliente::class, ['id', 'documento', 'razao_social', 'nome', 'nome_fantasia', 'tipo_pessoa']],
         ];
 
         foreach ($fontes as [$tipo, $modelo, $colunas]) {
@@ -397,8 +584,10 @@ class VigilanciaController extends Controller
 
                 $itens[] = [
                     'chave' => $tipo.':'.$parte->id,
-                    'nome' => trim((string) ($parte->razao_social ?: (($parte->nome ?? null) ?: $documento))),
+                    'nome' => $parte instanceof Cliente ? $parte->nomeExibicao() : trim((string) ($parte->razao_social ?: $documento)),
                     'documento' => $documento,
+                    'documento_formatado' => Documento::formatar($documento),
+                    'tipo' => $tipo === 'cliente' ? 'Cliente' : 'Participante',
                 ];
             }
         }

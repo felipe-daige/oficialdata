@@ -31,6 +31,11 @@ Contrato e log desta ampliação no [CNJ](../cnj/README.md#pdpjjusbr-autenticado
 Entrada cliente: `/app/consultas/tjgo-atendimento`; operação: `/app/admin/atendimento-assistido`. [Contrato](certidoes.md#atendimento-e-orcamento--15102026) · [Catálogo](catalogo-operacional.md#modalidades-com-orcamento--15102026) · [Ledger](smokes.md#2026-10-15--catalogo-com-atendimento-e-aprovacao-de-custas).
 
 
+**Liberação para clientes — 14/10/2026:** usuário definiu como prioridade disponibilizar processos e certidões para acompanhamento. **Oferta existente confirmada em produção para conta não admin:** consulta Projudi PF/PJ, acompanhamento dos dois graus e seis negativas automáticas (PF cível/criminal 1º/2º e PJ cível/criminal 2º), sem trava admin. Scheduler horário ativo; duas varreduras reais confirmaram leitura, persistência, releitura sem duplicação e reagendamento. Nenhum gate novo necessário. [Prova de liberação](projudi-smokes.md#2026-10-14--oferta-para-clientes-e-acompanhamento-real).
+
+**Ampliação técnica preservada:** carteira completa do controle público e percurso/retomada acima de40 homologados pela fila em banco exclusivo, sem cadastrar OAB de exemplo em produção. SEEU público por CNJ com ficha e movimentos reais implementado e persistido/replay conferidos. Integração comercial PDPJ, CPF arquivado positivo e emissões restantes continuam pendentes; **não impedem a oferta comprovada acima**, nem passam a integrar essa oferta por esta decisão. [Provas e limites](#homologação-real-de-carteira-e-seeu--14102026).
+
+**Estado histórico em 13/10/2026 (superado pela [homologação de14/10](#homologação-real-de-carteira-e-seeu--14102026)):** carteira OAB agora agrega arquivados e busca padrão, deduplicando por CNJ, com checkpoint, quatro páginas por job, agora sem interrupção fixa na página40. API `processos-tjgo` implementada em beta para CPF/CNPJ, página1–40 e recorte opcional; execução autenticada em produção comprovada no protocolo928:15 registros, débito únicoR$0,40 e replay sem nova cobrança; demais recortes não inferidos. Operador relatou11/11 páginas,135 públicos únicos/17 linhas restritas eR$0,03 estimados no admin. SEEU: dois controles com CNJ GO responderam na consulta pública após desafio AWS WAF; fichas públicas já contêm metadados/partes; movimentos AJAX e PDPJ/SSO ainda não homologados, integração comercial pendente. PJ1 exigiu guia na submissão real, sem PDF. Jurisprudência excluída por decisão do usuário. [Contrato vigente](projudi.md#integracao-da-carteira-e-api--13102026) · [Provas](projudi-smokes.md#2026-10-13--carteira-api-e-pesquisa-das-pendencias). Históricos abaixo não substituem esta atualização.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
@@ -38,19 +43,18 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 ## Onde retomar
 
-**Decisão atual:** processos e seis negativas preservados; atendimento com custas sob orçamento e aceite disponibilizado em15/10, conforme seção acima. Homologação automática das modalidades pagas continua pendente.
+**Decisão de14/10 (ampliada pelo atendimento de15/10 acima):** oferecer aos clientes as sete fontes já comprovadas e o acompanhamento Projudi, conforme prioridade expressa do usuário em14/10. Conta não admin confirmou cinco entradas PF/três PJ disponíveis (a fonte processual aparece nos dois tipos); roteador cobre os dois graus. Não condicionar essa liberação à homologação adicional de CPF arquivado, integração comercial PDPJ ou homologação das emissões assistidas. Esses itens continuam registrados como ampliação, sem prometer cobertura integral.
 
 **Auditoria corrente:** [matriz consolidada](#matriz-consolidada--retomada-gratuita-de-08102026), [carteira e oferta](#auditoria-real-da-carteira-e-oferta--08102026) e
 [publicações por CNJ](#publicacoes-por-cnj--prova-gratuita-em-08102026).
-Recorte limitado pela fila comprovado; carteira integral não comprovada. Descoberta de arquivados OAB/CNPJ comprovada pelo critério explícito em 10/10; CPF ainda sem controle positivo. Pendências de SEEU e acervos adicionais continuam abertas.
+Carteira completa de controle e percurso/retomada além de40 comprovados em14/10; o controle de alto volume permanece parcial. Descoberta de arquivados OAB/CNPJ comprovada pelo critério explícito em10/10; CPF ainda sem controle arquivado positivo. SEEU público por CNJ homologado tecnicamente; login PDPJ e positivo por CNJ comprovados em15/10, integração comercial e acervos adicionais continuam abertos.
 
 **Processos Projudi: modalidades básicas de busca homologadas em 08/10/2026**, com positivos reais por
 número, CPF, CNPJ, nome e OAB completa. Fonte ativa, paginação, fichas, movimentações e instância
 homologadas no recorte público. A tela de relatórios usa GO na categoria de certidões e processos para PF/PJ, conforme fontes disponíveis e recorte em [certidões](certidoes.md).
 Contrato e evidências abaixo; OAB exige UF e complemento cadastrado na origem.
 
-Isso não encerra os acervos físicos nem SEEU. O cadastro OAB já guarda complemento; a nova
-carteira GO tem checkpoint e limites, agora validados pela fila até o teto de 40 páginas; a carteira integral e a descoberta de arquivados permanecem sem homologação. Certidões seguem frente independente, com estado próprio em [certidões](certidoes.md).
+Isso não encerra acervos físicos nem PDPJ. Cadastro OAB guarda complemento; carteira GO tem checkpoints sem teto fixo de40, com um controle completo real e outro de alto volume parcial. Descoberta arquivada OAB/CNPJ comprovada em10/10; CPF arquivado positivo pendente. Certidões seguem frente independente, com estado próprio em [certidões](certidoes.md).
 Não inferir cobertura integral do tribunal nem homologação apenas de `pronta()`.
 
 ## Investigação de 08/10/2026
@@ -261,7 +265,7 @@ hipótese de correspondência. Não houve lotes, débito a clientes ou emissão 
 
 - 2026-10-08 — PF 1º cível/criminal emitidas com CPF autorizado, originais conferidos e venda liberada após testes; TODAS AS COMARCAS/desde 05/1996. PJ 1º segue taxa/distribuidor.
 
-- 2026-10-08 — Mapa de Relatórios GO atualizado para certidões e processos por PF/PJ, sem ampliar o conector processual; pendências explícitas, criminal PJ 2º permanece avulsa. 64 testes/489 asserções e Pint aprovados; Chromium 1440/390 px, PF/PJ, claro/escuro, alternância de tema, seleção e ausência de overflow/erros JS. Revisão visual aprovada; APIs de alvo/orçamento simuladas, sem novo PDF, captcha ou débito. Capturas em `assets-privados/tjgo-relatorios-certidoes-20261008/`.
+- 2026-10-08 — Mapa de Relatórios GO atualizado para certidões e processos por PF/PJ, sem ampliar o conector processual; pendências explícitas, criminal PJ 2º permanece avulsa. 64 testes/489 asserções e Pint aprovados; Chromium 1440/390 px, PF/PJ, claro/escuro, alternância de tema, seleção e ausência de overflow/erros JS. Revisão visual aprovada; APIs de alvo/orçamento simuladas, sem novo PDF, captcha ou débito. Capturas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-relatorios-certidoes-20261008/`.
 
 - [x] 2026-10-08 — Mapeados por GET os 12 modelos de guia do TJGO, comarca/distribuidor e custos de referência de 2026; matriz e critérios no [contrato](certidoes.md#mapa-de-fechamento--guias-e-atendimento-08102026), provas no ledger. Sem emissão/pagamento; PJ 1º e entrega manual permanecem pendentes.
 
@@ -325,7 +329,7 @@ solver/login, pesquisa por nome/documento pessoal, código privado, emissão ou 
 PROAD é um acervo público adicional identificado, não extensão automática do Projudi judicial.
 Nenhuma integração nova, card ou chave comercial foi criada nesta rodada. As pendências acima
 permanecem no inventário de cobertura; não chamar esses acervos de cobertos apenas porque o
-formulário abre. Evidências: `assets-privados/tjgo-cobertura-gratuita-20261008/complementares-get.json`,
+formulário abre. Evidências: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-cobertura-gratuita-20261008/complementares-get.json`,
 HTMLs dos três GETs 200 e `proad-publico-amostra.json`/`proad-publico-fatos.json`.
 
 - 2026-10-08 — Carteira OAB: corrigida expectativa frontend e texto universal DJEN; 21 testes JS, Pint/15 arquivos e revisão visual em quatro combinações aprovados. Inventariados atos/publicações/SDM2/legado; PROAD público arquivado confirmado por número, sem inteiro teor/código privado ou integração nova.
@@ -543,7 +547,7 @@ download direto de publicações e pesquisa de jurisprudência continuam sem hom
 
 [Contrato](projudi.md#documentos-publicos-pela-ficha--08102026) e
 [ledger](projudi-smokes.md#2026-10-08--documentos-publicos-pela-ficha-sem-custo), evidências
-privadas em `assets-privados/tjgo-documentos-ficha-20261008/`. Nenhuma mudança de aplicação,
+privadas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-documentos-ficha-20261008/`. Nenhuma mudança de aplicação,
 UI, fonte/card, gates, preços, cadastros ou fila; oferta do produto preservada. Custo novo R$ 0.
 
 - 2026-10-08 — Duas publicações correlacionadas a documentos públicos pela ficha: HTML assinado/recibo e PDFs com selo comprovados sem custo; integridade CMS e identidade conferidas, sem validação de cadeia/revogação ou entrega comercial nova. Matriz atualizada; descoberta arquivada/carteira integral/jurisprudência/SEEU continuam pendentes.
@@ -552,7 +556,7 @@ UI, fonte/card, gates, preços, cadastros ou fila; oferta do produto preservada.
 
 Usuário autorizou R$ 0,12 estimados, CPF próprio e documentos do usuário 1. Quatro tarefas
 executadas, nenhuma quinta; custo anterior separado. [Ledger](projudi-smokes.md#2026-10-08--buscas-consentidas-e-paginas-41-a-44)
-e evidências privadas em `assets-privados/tjgo-consentimento-20261008/`.
+e evidências privadas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-consentimento-20261008/`.
 CPF: zero públicos nessa consulta. CNPJ: 45 fichas em três páginas; OAB vinculada ao
 controle: 49 fichas em quatro páginas; todos Ativo após corrigir confusão com status de
 envio STJ/STF. Um arquivado do CNPJ foi confirmado por CNJ gratuitamente, mas não
@@ -580,7 +584,7 @@ concluídas. A revisão iniciada em 08/10 23:56 Brasília atravessou a meia-noit
 R$ 0; nenhuma tarefa de solver, proxy de investigação, débito, alteração de fila/teto ou UI.
 [Contrato](projudi.md#descoberta-arquivada--revisao-de-09102026),
 [ledger](projudi-smokes.md#2026-10-09--decisao-da-etapa-sem-despesa) e provas privadas
-`assets-privados/tjgo-fechamento-etapa-20261009/` (runtime, controles, formulários,
+`storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-fechamento-etapa-20261009/` (runtime, controles, formulários,
 vínculo cadastral, rotas, auditoria e hashes). **168 testes/1.006 asserções aprovados**.
 
 Dois controles arquivados distintos foram revalidados gratuitamente pelo provider por CNJ
@@ -591,7 +595,7 @@ sem confirmação documental independente na origem. Controle OAB: operação 77
 número+complemento; não publica UF explicitamente, nem prova identidade civil. Essas
 ressalvas acompanham os controles e não transformam leitura por CNJ em descoberta.
 CPF próprio continua sem controle arquivado positivo vinculado; sua busca vazia não homologa descoberta PF nem ausência histórica.
-Seleção atual por segmento CNJ: 30 autos TJGO na conta 1, 15 vínculos PJ e nenhum PF; cinco resultados históricos TJGO de dois CNPJs consentidos, nenhum CPF. Provas em `assets-privados/tjgo-controles-atual-20261009/`; sem novas consultas externas.
+Seleção atual por segmento CNJ: 30 autos TJGO na conta 1, 15 vínculos PJ e nenhum PF; cinco resultados históricos TJGO de dois CNPJs consentidos, nenhum CPF. Provas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-controles-atual-20261009/`; sem novas consultas externas.
 
 | Classificação | Evidência e custo | O que podemos vender / limite |
 |---|---|---|
@@ -642,7 +646,7 @@ Custos aprovados. Descoberta arquivada agora comprovada com filtro explícito: O
 | Certidões com custas | Custos aprovados; pagamento, protocolo/entrega real e validação ainda pendentes |
 | NATWEB | Não automatizar, conforme proibição institucional |
 
-CPF cadastrado consentido, com filtro explícito, retornou vazio; nenhum controle positivo PF e nenhuma negativa histórica homologados. Total medido até esta rodada: dez tarefas/R$ 0,30 estimados de solver em 10/10; liquidação/tráfego residencial não medidos. Provas privadas `assets-privados/tjgo-fechamento-20261010/`; detalhes no contrato/ledger. Recomendação: **continuar a frente técnica**, com oferta limitada ao que já está entregue; não encerrar as pendências só por documentar limites.
+CPF cadastrado consentido, com filtro explícito, retornou vazio; nenhum controle positivo PF e nenhuma negativa histórica homologados. Total medido até esta rodada: dez tarefas/R$ 0,30 estimados de solver em 10/10; liquidação/tráfego residencial não medidos. Provas privadas `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-fechamento-20261010/`; detalhes no contrato/ledger. Recomendação: **continuar a frente técnica**, com oferta limitada ao que já está entregue; não encerrar as pendências só por documentar limites.
 
 - 2026-10-10 — Descoberta arquivada por OAB/CNPJ comprovada, critério explícito no provider/fonte e parser corrigido; controle OAB recuperado na página2, CNPJ na primeira; 122 testes/628 asserções, cinco tarefas/R$ 0,15 adicionais estimados.
 
@@ -654,7 +658,7 @@ CPF cadastrado consentido, com filtro explícito, retornou vazio; nenhum control
 - [x] Serviço real confirmou os três formatos em controles ativo/arquivado; controller entregou PDF HTTP200/10.537 bytes em processo da conta 1, saldo e registro preservados, custo R$ 0.
 - [x] 31 testes/94 asserções e Pint; rotas registradas/cacheadas. Revisão visual das parciais reais com CSS do produto em desktop/celular, claro/escuro, alternância, foco/hover/loading/erro; dados sintéticos interceptados, sem homologação visual da página autenticada inteira.
 
-`DocumentosPublicosTjgo`, `TjgoDocumentosController` e `TjgoDocumentoController` usam somente links da ficha/lista pública; sem solver, proxy pago, enumeração ou abertura automática. HTML/CMS baixados como anexos, nunca inseridos na tela. Redirecionamento HTML limitado ao armazenamento institucional medido. Acesso indisponível é inconclusivo; documentos privados, todos os arquivos/atos e cadeia/revogação não estão homologados. Provas privadas: `assets-privados/tjgo-documentos-entrega-20261010/`.
+`DocumentosPublicosTjgo`, `TjgoDocumentosController` e `TjgoDocumentoController` usam somente links da ficha/lista pública; sem solver, proxy pago, enumeração ou abertura automática. HTML/CMS baixados como anexos, nunca inseridos na tela. Redirecionamento HTML limitado ao armazenamento institucional medido. Acesso indisponível é inconclusivo; documentos privados, todos os arquivos/atos e cadeia/revogação não estão homologados. Provas privadas: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-documentos-entrega-20261010/`.
 
 Esta entrega resolve a integração dos formatos públicos medidos. Descoberta arquivada PF, agregação automática dos recortes, carteira integral, integração de jurisprudência, SEEU e certidões com custas continuam abertos; custos já autorizados. Recomendação: continuar a frente técnica e manter venda limitada ao escopo comprovado.
 
@@ -669,7 +673,7 @@ Roteiro: informar OAB UF+número+complemento, Arquivados/página1, Consultar pá
 
 SEEU público revalidado: 405/2.087 bytes com Human Verification/AWS WAF, captcha oficial; sem prova de acesso irreversivelmente bloqueado. Há solver AWS WAF compartilhado, mas não homologado para SEEU; revenda existente também depende de contrato/positivo e gates próprios. Não alterar gate sensível apenas para contornar essa pendência.
 
-Certidões: seis negativas gratuitas entregues. PJ1 em `pjd.tjgo.jus.br` voltou200/formulário atual com reCAPTCHA; mesmo caminho no Projudi voltou404. FAQ orienta custas/atendimento; há divergência oficial. Não afirmar todas as gratuitas cobertas ou que PJ1 é necessariamente paga sem medir emissão/validação nesse outro host. Provas privadas `assets-privados/tjgo-admin-20261011/`.
+Certidões: seis negativas gratuitas entregues. PJ1 em `pjd.tjgo.jus.br` voltou200/formulário atual com reCAPTCHA; mesmo caminho no Projudi voltou404. FAQ orienta custas/atendimento; há divergência oficial. Não afirmar todas as gratuitas cobertas ou que PJ1 é necessariamente paga sem medir emissão/validação nesse outro host. Provas privadas `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-admin-20261011/`.
 
 - 2026-10-11 — Teste de arquivados restrito ao admin/JSON disponível, interface revisada e49 testes/225 asserções; SEEU WAF revalidado e formulário PJ1 em host oficial identificado, sem emissão certidão/ativação SEEU; jurisprudência fora da etapa.
 
@@ -677,4 +681,44 @@ Smoke admin final:15 públicos/15 Arquivado via controller HTTP200, custo estima
 
 - [x] 2026-10-12 — Teste relatado pelo usuário na tela admin: Arquivados página1 com12 públicos (um status qualificado e um processo de2º grau); página2 com14 públicos/um restrito/zero truncadas,11 páginas anunciadas; padrão página1 com8 Ativo/um restrito/zero truncadas euma página. Confirma os fluxos nesse recorte, sem conferir origem novamente, vínculo à OAB do próprio usuário, carteira integral ou CPF positivo. Campo OAB relatado usou o exemplo de formato do formulário; não presumir titularidade.
 
-- 2026-10-15 — Catálogo com 13 modalidades sob orçamento, aceite antes do débito, atendimento/recibo/entrega e estorno; 95 testes, 16 cenários visuais e auditoria produtiva sem emissão ou pagamento real.
+- [x] 2026-10-13 — Admin `/app/admin/tjgo`: “Consultar todas as páginas” percorre1..última anunciada até40, acumula CNJs únicos e mostra progresso/custo. Parar aguarda página atual; Continuar retoma próxima na mesma tela; falhas preservam recebidos e total alterado exige reiniciar. Não importa carteira ou libera API comercial.7 testes/29 asserções; oito verificações funcionais no navegador, claro/escuro desktop/celular. Provas `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-admin-todas-20261013/`; custo de homologaçãoR$0, dados sintéticos.
+
+
+## Continuação da carteira além de 40 — 13/10/2026
+
+- [x] Removida a interrupção fixa de40 páginas somente do coletor TJGO, nos modos padrão e agregado; quatro páginas por job, checkpoint transacional e retomada de checkpoints antigos preservados. Outros tribunais e limites da API/admin permanecem nos contratos próprios.
+- [x] 21 testes/136 asserções: percurso1–41, retomada de checkpoint limitado até45 páginas acumuladas, deduplicação, falhas e mudança de total. Validação de total estável acrescentada também ao modo padrão.
+- [x] Texto OAB revisado visualmente em1440×1000/390×844, claro/escuro e alternância; Inter/sem overflow. View real renderizada, sem navegação autenticada completa; scripts externos excluídos do ensaio.
+- [ ] Homologar continuação pela fila/origem real e importação permanente em produção. Testes simulados não provam carteira integral.
+
+Usuário não informou inscrição própria ao ser consultado; não associar inscrição pública de controle à sua identidade. Validar controles separadamente, sem cadastrá-los como sua OAB. Custos novos desta rodadaR$0. Provas: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-continuacao-20261013/`. API autenticada, CPF arquivado positivo, SEEU/PDPJ e certidões restantes continuam pendentes.
+
+Log13/10/2026: continuação além de40 implementada/testada e texto revisado nos quatro cenários; homologação real ainda aberta.
+
+
+Log13/10/2026: API autenticada homologada no recorte real do protocolo928, com replay e cobrança única. SEEU AJAX recusou acesso aos movimentos. Carteira ao vivo acima de40, CPF arquivado positivo e guia/emissão/PDF restantes continuam pendentes. Revisão automática indisponível por limite de uso interrompeu aplicação do teste novo e execuções dependentes de aprovação; não é conclusão da integração.
+
+- 2026-10-13 — Retomada: API três testes/29 asserções e revisão visual quatro cenários aprovados; pagamento assistido preserva boleto sem Pix (nove testes/21 asserções). Emissão de guias/entrega restantes e movimentos SEEU permanecem pendentes.
+
+
+## Homologação real de carteira e SEEU — 14/10/2026
+
+- [x] Carteira pública completa do controle histórico GO72924A pela fila `database`: 14/14 páginas arquivadas e 9/9 padrão, 252 CNJs únicos, 78 linhas restritas excluídas, zero fichas truncadas/falhas. Checkpoint e `carteira_buscada_em` concluídos apenas após os dois recortes. Banco exclusivo `oficialdata_tjgo_homologacao_20261014`; nenhuma OAB atribuída ao usuário em produção.
+- [x] Controle público GO47081A: fila percorreu 1–52 do recorte arquivado (1.516 anunciadas), 723 vínculos/57 linhas restritas; parada de operador somente no ensaio, sem teto no produto. Novo processo retomou 53–56, chegou a 783 vínculos/checkpoint 57, sem repetir páginas ou concluir indevidamente. Este recorte grande permanece **incompleto**, separado da carteira completa acima.
+- [x] SEEU público: provider/parser/fonte finais por CNJ entregam fichas GO e AJAX imediato na mesma sessão. Controles conhecidos de Bela Vista de Goiás/Itumbiara: 107/270 eventos recebidos, 106/266 válidos persistidos e mantidos no replay, sem notificações; cinco invalidados conservados no cru/comprovante. Dados/partes/sigilo/juízo/distribuição preservados; identidade de eventos evita perda de repetições no mesmo dia. Sem nova chave/card TJGO nem cobertura geral 8.09.
+- [ ] PDPJ/Jus.br autenticado: Chrome humano existente chegou ao formulário SSO completo; nenhuma credencial inserida. Falta sessão autorizada/ação humana de login.
+- [ ] CPF arquivado positivo: CPF informado posteriormente pelo usuário recuperou um processo público **Ativo**, com recorte arquivado vazio. Não serve como controle arquivado; ausência histórica não inferida. Corrigida ficha única por documento, conforme [contrato](projudi.md#ficha-única-por-documento--14102026).
+- [ ] PJ1/positivas/demais espécies: custos aprovados; falta alvo/requerente/finalidade e competência corretos, dados próprios de narrativa/execução/prática forense e atendimento quando aplicável. Pagamento existente é assistido: falta ação bancária real, comprovante/compensação e PDF/original por modalidade.
+
+SEEU próprio mantém seleção operacional `CONSULTAS_CNJ_SEEU_PROVIDER=seeu_publico`, gate `SEEU_PUBLICO_HABILITADO` default false e os gates públicos/sensíveis anteriores. Homologação técnica não altera sozinha a liberação comercial. Revenda continua no default por documento; próprio cobre somente CNJ, sem negativa quando ausente/bloqueado. PDPJ é percurso adicional autenticado, independente do AJAX público já medido.
+
+Provas privadas: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-fechamento-20261014/`. Carteira: quatro Turnstile, R$0,12 estimados; SEEU: tarefas AWS WAF usadas, incluindo uma falha sem solução; quantidade/custo individual não registrados em todos os manifests do provider. Não inferir fatura individual. Tráfego não individualizado, sem débito de cliente/guia paga. Testes e hashes registrados no ledger. Interface não alterada nesta rodada.
+
+- 2026-10-14 — Carteira completa e travessia/retomada além de40 homologadas pela fila em banco exclusivo; SEEU próprio ficha/atos/persistência/replay reais entregues, corrigida colisão de eventos; PDPJ, CPF positivo e certidões assistidas dependem dos dados/ações específicos solicitados.
+- 2026-10-14 — CPF informado pelo usuário confirmou ficha única pública Ativo; corrigido provider que antes recusava ficha direta na busca documental. 83 testes/407 asserções e Pint aprovados; controle PF arquivado continua pendente, sem importação ou débito de cliente.
+- 2026-10-14 — Prioridade comercial definida pelo usuário: clientes já acessam Projudi/acompanhamento e seis negativas. Catálogo não admin, roteamento1º/2º, scheduler e varredura/releitura reais confirmados; 79 testes/422 asserções. `queue:restart` emitido; ampliações preservadas sem bloquear a oferta comprovada.
+- 2026-10-14 — Auditoria do objetivo amplo:127 provas originais íntegras; CPF de controle Ativo e12 modelos assistidos sem alvo/requerente preenchidos. Dados e ações restantes solicitados conjuntamente. Nova sondagem PDPJ conectou ao Chrome, mas navegação expirou; resultado inconclusivo, sem credenciais/contato/custos novos ou mudança da oferta disponível.
+- 2026-10-14 — Retomada focada PJ1: seis GETs200 de guia/formulários/JS/boleto, sem emissão; alvo/comarca/área solicitados. Gov.br autorizado pelo usuário, mas SSO no Chrome de homologação expirado; entrada renovada deixou etapa humana Gov.br aberta, sem sessão autenticada confirmada.
+- 2026-10-14 — Teste SANEAGO cívelPJ1 autorizado: origem exigiu guia; DUAJ10719123-7/50/R$77,53 emitida e conferida. Boleto exige pagador; envio do cadastro real da empresa própria recusado pelo auto-review antes da execução, confirmação específica solicitada. Sem pagamento/compensação/atendimento/PDF de certidão; PJ1 ainda não liberada.
+
+- 2026-10-15 — Autorizados catálogo e pedidos assistidos com orçamento/aceite prévio: treze modalidades, cobrança única, fila, recibo privado/ledger e entrega humana; seis negativas/processos preservados, sem emissão ou pagamento real nesta entrega.

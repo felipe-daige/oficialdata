@@ -32,6 +32,17 @@
 @section('rodape_hash', $hashDoc)
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => empty($resumo['tem_dados']) ? 'Sem apuração nesta competência' : 'Fechamento da competência',
+        'fonteSintese' => 'Apuração EFD e notas do acervo do cliente',
+        'dataSintese' => $competenciaLabel,
+        'indicadoresSintese' => empty($resumo['tem_dados']) ? [] : [['label' => 'ICMS a recolher', 'valor' => $fmtRs($resumo['kpis']['icms_a_recolher']['valor'])], ['label' => 'PIS a recolher', 'valor' => $fmtRs($resumo['kpis']['pis_a_recolher']['valor'])], ['label' => 'COFINS a recolher', 'valor' => $fmtRs($resumo['kpis']['cofins_a_recolher']['valor'])]],
+        'textoSintese' => '',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => empty($resumo['tem_dados']) ? ['A falta de apuração não comprova ausência de tributos a recolher.'] : [],
+        'detalhesSintese' => 'Visão do Mês, A Recolher e cruzamentos',
+    ])
+
 
     {{-- Identificação --}}
     <div class="card-slate" style="margin-bottom:14px;">

@@ -136,15 +136,34 @@ it('lote PDF: getDetalhes traz score_detalhamento por CNPJ e _cnpj renderiza cat
     expect($html)->toContain('Score de risco')->and($html)->toContain('Subscore');
 });
 
-it('PDF do dossiê: CNPJ sem acervo omite panorama com nota', function () {
+it('PDF do dossiê: CNPJ sem acervo omite seções fiscais vazias', function () {
     $user = User::factory()->create();
     $lote = pdfDetLoteSemAcervo($user);
 
     $html = view('reports.consulta-lote', app(ConsultaReportService::class)->dadosRelatorio($lote))->render();
 
-    expect($html)->toContain('Sem movimentação no acervo')
+    expect($html)->not->toContain('Sem movimentação no acervo')
+        ->not->toContain('Movimentação fiscal')
+        ->not->toContain('Top CFOPs')
         ->not->toContain('AGUA MINERAL');
 });
+
+it('relatório acompanha automaticamente a visão ativa e mantém os resultados consultados', function (string $visao) {
+    $user = User::factory()->create(['persona' => 'contador', 'dashboard_prefs' => ['visao' => $visao]]);
+    $this->actingAs($user);
+    [$lote] = dossieLoteComAcervo($user);
+    $dados = app(ConsultaReportService::class)->dadosRelatorio($lote);
+    $html = view('reports.consulta-lote', $dados)->render();
+
+    expect($dados['preset']->slug)->toBe($visao);
+    expect($html)->toContain('FORNECEDOR ACERVO')->toContain('ATIVA');
+    if ($visao === 'contador') {
+        expect($html)->toContain('AGUA MINERAL')->toContain('Movimentação fiscal');
+    } else {
+        expect($dados['detalhes']->first()['fiscal_resumo'])->toBeNull();
+        expect($html)->not->toContain('AGUA MINERAL')->not->toContain('Movimentação fiscal')->not->toContain('EFD');
+    }
+})->with(['contador', 'advogado', 'imobiliaria']);
 
 it('PDF do dossiê: certidão PEDIDA pelo plano mas sem retorno consta "Não consultada"; plano que nunca a incluiu não a menciona', function () {
     $user = User::factory()->create();

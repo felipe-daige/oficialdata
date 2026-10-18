@@ -13,7 +13,7 @@ final class Catalogo
     /** Pontos que não são fonte do FonteRegistry mas saem para a rede. */
     public static function auxiliares(): array
     {
-        $pontos = ['tjrj_certidoes', 'tjrj_certidoes_captcha', 'portal_transparencia_waf', 'rpa_navegador', 'crf_fgts', 'jucer_smoke', 'tjgo_ficha_publica_numero', 'tjgo_publicacoes_cnj', 'tjgo_servicos_publicos', 'tjgo_proad_publico', 'tjgo_certidoes'];
+        $pontos = ['tjrj_certidoes', 'tjrj_certidoes_captcha', 'portal_transparencia_waf', 'rpa_navegador', 'crf_fgts', 'jucer_smoke', 'tjgo_ficha_publica_numero', 'tjgo_publicacoes_cnj', 'tjgo_servicos_publicos', 'tjgo_proad_publico', 'tjgo_certidoes', 'seeu_publico'];
 
         $pontos[] = 'onr_mapa';
 
@@ -126,6 +126,10 @@ final class Catalogo
                 11 => new Declaracao('trts', ['isp'], 'recusa', prontaExige: 'isp', onde: 'compose'),
                 default => new Declaracao('trts', [], onde: 'compose'),
             };
+        }
+
+        if ($ponto === 'seeu_publico') {
+            return new Declaracao('projudi', ['residencial'], 'recusa', prontaExige: 'residencial');
         }
 
         if ($ponto === 'tjgo_certidoes') {

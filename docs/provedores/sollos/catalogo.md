@@ -133,7 +133,7 @@ cadastral licenciado e veículos para os relatórios. A proposta da Consultei fi
 
 ## Lista da conta (`GET /consultas`, 2026-10-07) — fonte de verdade
 
-Dump: `assets-privados/smokes/sollos-catalogo-20261007/consultas.json`. `produtos` é o produto de
+Dump: `storage/app/arquivo-assets-20261015/historico-referencia/smokes/sollos-catalogo-20261007/consultas.json`. `produtos` é o produto de
 origem por trás da consulta: **ids diferentes podem chamar o MESMO produto a preços diferentes**
 (ex.: #39 a R$ 0,28 e #35 a R$ 0,79 são ambos `protestos-pf`).
 

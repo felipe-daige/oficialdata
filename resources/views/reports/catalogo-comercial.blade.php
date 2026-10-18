@@ -2,7 +2,7 @@
     Catálogo comercial de consultas — a peça que o comercial manda para o cliente.
 
     🔴 NÃO usa `reports/layout.blade.php`, e isso é escolha, não esquecimento. Aquele layout é de
-    relatório forense: DejaVu 9px, barra slate, rótulo em caixa-alta espaçada, tabela zebrada,
+    relatório: Inter embutida, cabeçalho navy, tabelas e referências de procedência,
     rodapé com QR de conferência. Está certo para o dossiê, que é lido com lupa e precisa provar
     procedência. Esta peça é lida por quem ainda não comprou — tem outro trabalho, então tem outra
     tipografia, outra cor e outro ritmo.
@@ -47,7 +47,7 @@ body{
   background:#EDEFF3;
   color:var(--tinta);
   font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;
-  font-size:8.6pt;
+  font-size:11pt;
   line-height:1.45;
   -webkit-font-smoothing:antialiased;
 }
@@ -83,7 +83,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
 .marca{display:flex;align-items:center;gap:3.2mm}
 .marca img{width:8.5mm;height:8.5mm;display:block}
 .marca b{font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;font-weight:700;font-size:14pt;letter-spacing:-.015em}
-.capa__data{font-size:8pt;color:#9FB7D4;text-align:right;line-height:1.35}
+.capa__data{font-size:9pt;color:#9FB7D4;text-align:right;line-height:1.35}
 
 .capa__meio{padding:0 var(--folha-margem);flex:1;display:flex;flex-direction:column;justify-content:center}
 
@@ -121,7 +121,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
   padding:9mm var(--folha-margem) 10mm;
   color:var(--tinta);
 }
-.capa__marcas-t{font-size:7.6pt;color:var(--suave);margin-bottom:6mm}
+.capa__marcas-t{font-size:9pt;color:var(--suave);margin-bottom:6mm}
 /* Grade FIXA e não `flex-wrap`: com quebra livre a última fila vinha com um brasão sozinho
    (36 marcas em filas de 7), e um órfão numa parede de marcas lê como erro de diagramação. A view
    corta a lista no múltiplo do número de colunas — ver `$marcasGrade`. */
@@ -141,12 +141,12 @@ h1,h2,h3{margin:0;font-weight:inherit}
 }
 .eixos{display:grid;grid-template-columns:1.15fr 1fr;gap:0 12mm;align-content:start}
 .eixo__t{
-  font-size:8pt;color:var(--suave);font-weight:500;
+  font-size:9pt;color:var(--suave);font-weight:500;
   padding-bottom:2mm;margin-bottom:6mm;border-bottom:1px solid var(--fio);
 }
 
 .esferas{display:grid;grid-template-columns:auto 1fr auto;gap:8.2mm 3.5mm;align-items:center}
-.esferas__rot{font-size:8.6pt;white-space:nowrap}
+.esferas__rot{font-size:9pt;white-space:nowrap}
 .esferas__trilho{height:4mm;background:#E3E9F1}
 .esferas__barra{height:100%;background:var(--navy)}
 .esferas__n{
@@ -157,7 +157,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
 /* O índice das categorias: lista de razão, com o número puxado para a margem direita pelo fio
    pontilhado. É como um sumário se lê — e a peça não tem número de página para oferecer. */
 .indice{display:flex;flex-direction:column;gap:4.1mm}
-.indice__l{display:flex;align-items:baseline;gap:2mm;font-size:8.6pt}
+.indice__l{display:flex;align-items:baseline;gap:2mm;font-size:9pt}
 .indice__nome{white-space:nowrap}
 .indice__fio{flex:1;border-bottom:1px dotted #C7D3E2;transform:translateY(-1mm)}
 .indice__n{font-size:9.5pt;font-weight:600;font-variant-numeric:tabular-nums}
@@ -167,7 +167,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
 .faixas{
   margin-top:13mm;padding-top:8mm;border-top:1px solid var(--fio);
 }
-.faixas__t{font-size:8pt;color:var(--suave);font-weight:500;margin-bottom:6mm}
+.faixas__t{font-size:9pt;color:var(--suave);font-weight:500;margin-bottom:6mm}
 .faixas__grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
 .faixa__n{
   font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;
@@ -175,12 +175,12 @@ h1,h2,h3{margin:0;font-weight:inherit}
   color:var(--navy);font-variant-numeric:tabular-nums;
 }
 .faixa__l{font-size:10pt;font-weight:600;color:var(--ocre);margin-top:2.6mm;font-variant-numeric:tabular-nums}
-.faixa__nota{font-size:7.6pt;color:var(--suave);line-height:1.45;margin-top:1.6mm}
+.faixa__nota{font-size:9pt;color:var(--suave);line-height:1.45;margin-top:1.6mm}
 
 .indice-folha__nota{
   margin-top:auto;padding-top:7mm;border-top:1px solid var(--fio);
   display:grid;grid-template-columns:1fr 1fr;gap:9mm;
-  font-size:8.6pt;line-height:1.5;color:var(--suave);
+  font-size:9pt;line-height:1.5;color:var(--suave);
 }
 .indice-folha__nota p{margin:0}
 .indice-folha__nota strong{color:var(--tinta);font-weight:600}
@@ -207,7 +207,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
   font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;
   font-weight:700;font-size:15pt;letter-spacing:-.01em;color:var(--navy);
 }
-.secao__n{font-size:8.5pt;color:var(--suave);white-space:nowrap}
+.secao__n{font-size:9pt;color:var(--suave);white-space:nowrap}
 
 /* ── A linha ─────────────────────────────────────────────────────────────────────────────────
    Linha de razão, não cartão: sem caixa, sem sombra, sem canto arredondado. O que separa é o fio,
@@ -232,17 +232,17 @@ h1,h2,h3{margin:0;font-weight:inherit}
   width:100%;height:100%;
   display:flex;align-items:center;justify-content:center;
   background:var(--navy);color:#fff;
-  font-size:6.4pt;font-weight:600;letter-spacing:.02em;
+  font-size:9pt;font-weight:600;letter-spacing:.02em;
 }
 
-.linha__nome{font-size:9.6pt;font-weight:600;line-height:1.25}
-.linha__meta{font-size:7.4pt;color:var(--suave);margin-top:.6mm}
-.linha__desc{font-size:7.8pt;color:#38495F;margin-top:1.1mm;max-width:105mm}
+.linha__nome{font-size:10pt;font-weight:600;line-height:1.25}
+.linha__meta{font-size:9pt;color:var(--suave);margin-top:.6mm}
+.linha__desc{font-size:10pt;color:#38495F;margin-top:1.1mm;max-width:105mm}
 
 .linha__venda{text-align:right;width:36mm;padding-left:5mm !important}
-.linha__apartir{font-size:6.4pt;color:var(--suave);line-height:1}
+.linha__apartir{font-size:9pt;color:var(--suave);line-height:1}
 .linha__preco{
-  font-size:12pt;font-weight:600;color:var(--ocre);
+  font-size:14pt;font-weight:700;color:var(--ocre);
   font-variant-numeric:tabular-nums;line-height:1.1;white-space:nowrap;
 }
 /* O slug fica sob o preço porque a coluna da direita responde uma pergunta só: como eu compro
@@ -250,7 +250,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
    cliente escreve na chamada de API. Não é ornamento de "dado em monoespaçada". */
 .linha__slug{
   font-family:"IBM Plex Mono",ui-monospace,monospace;
-  font-size:6.1pt;color:var(--suave);margin-top:.9mm;
+  font-size:9pt;color:var(--suave);margin-top:.9mm;
   line-height:1.3;white-space:nowrap;
 }
 
@@ -263,7 +263,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
 }
 .subcab__t{
   display:flex;align-items:baseline;justify-content:space-between;gap:6mm;
-  font-size:8pt;color:var(--suave);
+  font-size:9pt;color:var(--suave);
 }
 .linha--breve .linha__nome{color:#41546E;font-weight:500}
 .linha--breve .linha__marca img{opacity:.42}
@@ -272,11 +272,11 @@ h1,h2,h3{margin:0;font-weight:inherit}
 /* 🔴 Sem preço em ocre. O ocre é a coluna do que se compra, e uma fonte a caminho não se compra —
    pôr o número lá convidaria o leitor a somá-la no orçamento. O que vai no lugar é o estado. */
 .linha--breve .linha__estado{
-  font-size:7.4pt;color:var(--suave);line-height:1.3;
+  font-size:9pt;color:var(--suave);line-height:1.3;
   border:1px solid #D4DDE8;padding:1mm 2mm;display:inline-block;
 }
 .linha--breve .linha__preco-breve{
-  font-size:8.4pt;color:var(--suave);margin-top:1.4mm;
+  font-size:9pt;color:var(--suave);margin-top:1.4mm;
   font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 
@@ -321,12 +321,12 @@ h1,h2,h3{margin:0;font-weight:inherit}
   padding:9mm 10mm;
   display:flex;align-items:center;justify-content:space-between;gap:8mm;
 }
-.cta__acao-rot{font-size:8.6pt;color:var(--suave);margin-bottom:2mm}
+.cta__acao-rot{font-size:9pt;color:var(--suave);margin-bottom:2mm}
 .cta__acao-end{
   font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;
   font-weight:700;font-size:23pt;letter-spacing:-.015em;line-height:1;
 }
-.cta__acao-nota{font-size:8.4pt;color:var(--suave);text-align:right;line-height:1.5;max-width:54mm}
+.cta__acao-nota{font-size:9pt;color:var(--suave);text-align:right;line-height:1.5;max-width:54mm}
 
 /* O pé é a zona das razões: apoio, não assunto — por isso mora abaixo da ação e num corpo menor. */
 .cta__pe{padding:0 var(--folha-margem) 13mm}
@@ -335,12 +335,12 @@ h1,h2,h3{margin:0;font-weight:inherit}
   display:grid;grid-template-columns:1fr 1fr;gap:7mm 10mm;
 }
 .cta__razao h3{font-size:9.6pt;font-weight:600;margin-bottom:1.4mm;color:#fff}
-.cta__razao p{margin:0;font-size:8.4pt;color:#9FB7D4;line-height:1.5}
+.cta__razao p{margin:0;font-size:9pt;color:#9FB7D4;line-height:1.5}
 
 .cta__assinatura{
   margin-top:10mm;padding-top:6mm;border-top:1px solid rgba(255,255,255,.18);
   display:flex;justify-content:space-between;align-items:baseline;gap:8mm;
-  font-size:8pt;color:#9FB7D4;
+  font-size:9pt;color:#9FB7D4;
 }
 .cta__assinatura b{
   font-family:"Bricolage Grotesque","IBM Plex Sans",sans-serif;
@@ -419,7 +419,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
   .linha__meta,.linha__desc{font-size:13px;max-width:none}
   .linha__venda{grid-column:2;width:auto;padding-left:0 !important;
                 text-align:left;margin-top:6px;display:flex;align-items:baseline;gap:8px}
-  .linha__slug{font-size:11px;margin-top:0;white-space:normal;word-break:break-all}
+  .linha__slug{font-size:9pt;margin-top:0;white-space:normal;word-break:break-all}
   .secao__titulo{font-size:19px}
   .subcab > td{padding:18px 0 8px !important}
   .subcab__t{font-size:13px}
@@ -437,14 +437,20 @@ h1,h2,h3{margin:0;font-weight:inherit}
   .cta__razoes{grid-template-columns:1fr;gap:18px}
   .cta__pe{flex-direction:column;gap:8px}
 }
+@media screen {
+  body{font-size:16px}
+  .capa__data,.capa__sobre,.capa__nota,.capa__escopo,.eixo__t,.esferas__rot,.esferas__n,.indice__l,.faixas__t,.faixa__nota,.indice-folha__nota,.secao__n,.linha__meta,.linha__desc,.linha__apartir,.linha__slug,.linha__sigla,.subcab__t,.linha__estado,.linha__preco-breve,.cta__acao-rot,.cta__acao-nota,.cta__razao,.cta__assinatura{font-size:14px}
+  .linha__nome{font-size:16px}
+  .faixa__l{font-size:14px}
+  .capa__marcas-t,.indice__n,.cta__razao h3,.cta__razao p,.linha--breve .linha__estado,.linha--breve .linha__preco-breve{font-size:14px}
+}
+
 </style>
 </head>
 <body>
 
 @php
     $brl = fn (float $v) => 'R$ '.number_format($v, 2, ',', '.');
-    // O saldo do trial é redondo; "R$ 20,00" num CTA lê como fatura, "R$ 20" lê como oferta.
-    $brlCurto = fn (float $v) => 'R$ '.number_format($v, fmod($v, 1) === 0.0 ? 0 : 2, ',', '.');
 
     // Mês por extenso escrito aqui, e não por `translatedFormat`: o locale do app é `en`, e a capa
     // saiu com "September de 2026" na primeira prova. Carregar tradução de data para uma linha de
@@ -485,13 +491,23 @@ h1,h2,h3{margin:0;font-weight:inherit}
             parte de um CPF ou CNPJ e devolve o comprovante da origem.
         </p>
 
-        <div class="capa__preco">
-            <div class="capa__preco-n">{{ $peca['manchete']['total'] }}</div>
-            <div class="capa__preco-t">
-                delas custam <b>{{ $brl($peca['manchete']['preco']) }}</b> por consulta.
-                Sem mensalidade obrigatória e sem pacote fechado.
+        @if($peca['com_preco'])
+            <div class="capa__preco">
+                <div class="capa__preco-n">{{ $peca['manchete']['total'] }}</div>
+                <div class="capa__preco-t">
+                    delas custam <b>{{ $brl($peca['manchete']['preco']) }}</b> por consulta.
+                    Sem mensalidade obrigatória e sem pacote fechado.
+                </div>
             </div>
-        </div>
+        @else
+            {{-- Versão sem preço: o número da capa passa a ser quem assina o dado. --}}
+            <div class="capa__preco">
+                <div class="capa__preco-n">{{ $peca['orgaos'] }}</div>
+                <div class="capa__preco-t">
+                    <b>órgãos públicos</b> consultados direto na origem, numa plataforma só.
+                </div>
+            </div>
+        @endif
     </div>
 
     <div class="capa__marcas">
@@ -536,6 +552,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
         </div>
     </div>
 
+    @if($peca['com_preco'])
     <div class="faixas">
         <div class="faixas__t">Quanto custa a consulta</div>
         <div class="faixas__grade">
@@ -550,6 +567,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
             @endforeach
         </div>
     </div>
+    @endif
 
     <div class="indice-folha__nota">
         <p>
@@ -558,7 +576,7 @@ h1,h2,h3{margin:0;font-weight:inherit}
             furo mais comum de um dossiê.
         </p>
         <p>
-            Cada fonte traz, ao lado do preço, o <strong>identificador que a API usa</strong>. O que
+            Cada fonte traz, {{ $peca['com_preco'] ? 'ao lado do preço' : 'à direita do nome' }}, o <strong>identificador que a API usa</strong>. O que
             você lê nesta lista é o mesmo nome que o seu sistema chama por token.
         </p>
     </div>
@@ -609,10 +627,12 @@ h1,h2,h3{margin:0;font-weight:inherit}
                 </td>
 
                 <td class="linha__venda">
-                    @if($fonte['a_partir_de'])
-                        <div class="linha__apartir">a partir de</div>
+                    @if($peca['com_preco'])
+                        @if($fonte['a_partir_de'])
+                            <div class="linha__apartir">a partir de</div>
+                        @endif
+                        <div class="linha__preco">{{ $brl($fonte['preco']) }}</div>
                     @endif
-                    <div class="linha__preco">{{ $brl($fonte['preco']) }}</div>
                     <div class="linha__slug">{{ $fonte['chave'] }}</div>
                 </td>
             </tr>
@@ -655,9 +675,11 @@ h1,h2,h3{margin:0;font-weight:inherit}
 
                     <td class="linha__venda">
                         <span class="linha__estado">{{ $fonte['estado_label'] }}</span>
-                        <div class="linha__preco-breve">
-                            {{ $fonte['a_partir_de'] ? 'a partir de ' : '' }}{{ $brl($fonte['preco']) }}
-                        </div>
+                        @if($peca['com_preco'])
+                            <div class="linha__preco-breve">
+                                {{ $fonte['a_partir_de'] ? 'a partir de ' : '' }}{{ $brl($fonte['preco']) }}
+                            </div>
+                        @endif
                         <div class="linha__slug">{{ $fonte['chave'] }}</div>
                     </td>
                 </tr>
@@ -686,8 +708,10 @@ h1,h2,h3{margin:0;font-weight:inherit}
         <h2 class="cta__t">Comece por um CNPJ que já está na sua carteira.</h2>
 
         <p class="cta__lead">
-            Crie a conta grátis e solicite <b>{{ config('trial.validade_dias') }} dias do Empresarial</b>.
-            Responda o formulário e aguarde a aprovação manual do administrador. Sem bônus de saldo.
+            Crie a conta grátis e solicite <b>{{ $peca['oferta']['dias'] }} dias do {{ $peca['oferta']['plano'] }}</b>.
+            @if($peca['oferta']['aprovacao_manual'])
+                Responda o formulário e aguarde a aprovação manual do administrador.
+            @endif
         </p>
 
         <div class="cta__acao">
@@ -696,23 +720,36 @@ h1,h2,h3{margin:0;font-weight:inherit}
                 <div class="cta__acao-end">{{ \App\Support\PdfReport::emissor() }}</div>
             </div>
             <div class="cta__acao-nota">
-                Sem cartão para começar. O saldo é debitado por consulta entregue.
+                Sem cartão para começar.@if($peca['com_preco']) O saldo é debitado por consulta entregue.@endif
             </div>
         </div>
     </div>
 
     <div class="cta__pe">
         <div class="cta__razoes">
-            <div class="cta__razao">
-                <h3>Você paga por consulta</h3>
-                <p>Escolhe as fontes, vê o total antes de executar e o saldo sai do que foi
-                   entregue. Sem pacote fechado.</p>
-            </div>
-            <div class="cta__razao">
-                <h3>Fonte que falha não cobra</h3>
-                <p>Origem fora do ar devolve a consulta como indisponível e estorna o valor daquela
-                   fonte — não o lote inteiro, e não depois de reclamar.</p>
-            </div>
+            @if($peca['com_preco'])
+                <div class="cta__razao">
+                    <h3>Você paga por consulta</h3>
+                    <p>Escolhe as fontes, vê o total antes de executar e o saldo sai do que foi
+                       entregue. Sem pacote fechado.</p>
+                </div>
+                <div class="cta__razao">
+                    <h3>Fonte que falha não cobra</h3>
+                    <p>Origem fora do ar devolve a consulta como indisponível e estorna o valor daquela
+                       fonte — não o lote inteiro, e não depois de reclamar.</p>
+                </div>
+            @else
+                <div class="cta__razao">
+                    <h3>Investigação numa tela só</h3>
+                    <p>Parta de um CPF ou CNPJ e abra as empresas, os sócios e os bens ligados a ele,
+                       com cada resultado guardado no mesmo lugar.</p>
+                </div>
+                <div class="cta__razao">
+                    <h3>Rotina do escritório</h3>
+                    <p>Intimações pela OAB com os prazos numa agenda, aviso quando surge processo
+                       novo contra um cliente ou devedor e cálculos de atualização de débito.</p>
+                </div>
+            @endif
             <div class="cta__razao">
                 <h3>O documento fica com você</h3>
                 <p>O comprovante emitido pela origem é arquivado junto do resultado e continua
@@ -721,13 +758,13 @@ h1,h2,h3{margin:0;font-weight:inherit}
             <div class="cta__razao">
                 <h3>As mesmas fontes por API</h3>
                 <p>Respondem por token, com escopo por fonte e webhook de conclusão para as que
-                   levam horas. O identificador de cada uma está ao lado do preço.</p>
+                   levam horas. O identificador de cada uma está {{ $peca['com_preco'] ? 'ao lado do preço' : 'ao lado do nome' }}.</p>
             </div>
         </div>
 
         <div class="cta__assinatura">
-            <span>Preços de tabela, sem desconto de plano ou acordo.<br>
-                  Catálogo de {{ $dia }} de {{ $mes }} de {{ $ano }}.</span>
+            <span>@if($peca['com_preco'])Preços de tabela, sem desconto de plano ou acordo.<br>
+                  @endif Catálogo de {{ $dia }} de {{ $mes }} de {{ $ano }}.</span>
             <b>{{ \App\Support\PdfReport::emissor() }}</b>
         </div>
     </div>

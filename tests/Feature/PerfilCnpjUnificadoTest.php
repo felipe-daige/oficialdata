@@ -12,6 +12,13 @@ uses(RefreshDatabase::class);
 
 function assertFluxoPerfilCnpj(string $html): void
 {
+    // A navegação executiva substitui as gavetas em clientes/participantes.
+    if (str_contains($html, 'data-perfil-executivo')) {
+        expect($html)->toContain('data-perfil-manchete')->toContain('Ver todas as consultas')
+            ->toContain('?secao=cadastro')->toContain('?secao=historico')->toContain('data-perfil-acoes-superiores');
+
+        return;
+    }
     $ordem = [
         'alertas',
         'cadastro',
@@ -192,15 +199,15 @@ test('perfil do cliente aproveita certidões consultadas no participante espelho
     ]);
 
     $this->actingAs($user)
-        ->get('/app/cliente/'.$cliente->id)
+        ->get('/app/cliente/'.$cliente->id.'?secao=cadastro')
         ->assertOk()
-        ->assertSee('Certidões e Cadastros Fiscais')
-        ->assertSee('CND Federal')
-        ->assertSee('FED-ESPELHO')
         ->assertSee('Sociedade Empresária Limitada')
         ->assertSee('Desenvolvimento de programas de computador')
         ->assertSee('Sócia Exemplo')
         ->assertSee('Rua Fiscal');
+
+    $this->get('/app/cliente/'.$cliente->id.'?secao=consultas')->assertOk()->assertSee('CND Federal');
+    $this->get('/app/consulta/lote/'.$lote->id)->assertOk()->assertSee('FED-ESPELHO');
 });
 
 test('participante CPF mantém a sequência com estados não aplicáveis', function () {
@@ -216,15 +223,14 @@ test('participante CPF mantém a sequência com estados não aplicáveis', funct
     ]);
 
     $html = $this->actingAs($user)
-        ->get('/app/participante/'.$participante->id)
+        ->get('/app/participante/'.$participante->id.'?secao=cadastro')
         ->assertOk()
-        ->assertSee('Risco de Crédito')
+        ->assertSee('Risco de crédito')
         ->assertSee('Registro jurídico e econômico não se aplica a pessoa física.')
-        ->assertSee('Nenhuma consulta realizada ainda.')
         ->assertDontSee('/app/consultas?participantes='.$participante->id, false)
         ->getContent();
 
-    assertFluxoPerfilCnpj($html);
+    expect($html)->toContain('data-perfil-executivo');
 });
 
 test('perfil de CPF mostra as fontes PF consultadas em vez de dizer que não se aplica', function () {
@@ -272,8 +278,8 @@ test('perfil de CPF mostra as fontes PF consultadas em vez de dizer que não se 
     $this->actingAs($user)
         ->get('/app/cliente/'.$cliente->id)
         ->assertOk()
-        ->assertSee('Certidões e Consultas')
-        ->assertSee('Cadastro e situação do CPF')
+        ->assertSee('Fontes')
+        ->assertSee('Situação do CPF')
         ->assertDontSee('Certidões de CNPJ e cadastros fiscais não se aplicam a pessoa física.')
         // O histórico do perfil também travava em 14 dígitos e vinha vazio para CPF.
         ->assertDontSee('Nenhuma consulta encontrada para este cadastro.');

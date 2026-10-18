@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-10-07
+atualizado: 2026-10-14
 owner: Felipe
 tags: [provedor, sollos, smoke, ledger]
 ---
@@ -117,3 +117,15 @@ Provas de resposta permanecem nos smokes datados acima. Produto apenas especific
 ## Validação local — R1 Completo (2026-10-08, sem consumo)
 
 - Fixtures existentes reutilizadas, score zero preservado no normalizer e distinto de ausente; R1 Completo consome as chaves já publicadas. 173 testes/767 asserções de relatórios + score, PDFs PF/PJ e visual claro/escuro aprovados. **R$ 0,00 de novas chamadas: nenhum smoke externo feito.** As provas pagas anteriores permanecem as mesmas; isto não é homologação adicional da origem.
+
+## 2026-10-14 — Apresentação de CADIN no relatório (sem chamada paga)
+
+Pedido HIDRATOP #7, fonte `cadin_nacional`: resposta já armazenada com uma inscrição, total R$ 6.011,53, situação “Em cobrança”. Tela e PDF destacam o achado e mantêm origem agregada privada; lista PGFN negativa não prova parcelamento. Regressão sintética e revisão do PDF local registradas no README de Relatórios. Custo incremental de provedor/IA nesta revisão: R$ 0; nenhuma nova consulta ou homologação do endpoint.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/sollos-catalogo-20261007` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/sollos-catalogo-20261007`.
+- `assets-privados/smokes/sollos-credito-20261007` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/sollos-credito-20261007`.

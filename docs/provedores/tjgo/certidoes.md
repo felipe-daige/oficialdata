@@ -29,10 +29,11 @@ Rotas cliente: GET/POST `/app/consultas/tjgo-atendimento`, POST `/{pedido}/aprov
 Limites: o portal publica modelos e encaminha positivas ao distribuidor; atendimento não prova emissão automática nem prazo oficial. Licitação não promete documento falimentar separado sem confirmação do conteúdo. Isenção, competência e requerente reais devem ser conferidos pela equipe; não inferir interesse pessoal. A guia SANEAGO anterior segue **não paga**, sem nova autorização de desembolso por esta oferta. Provas desta entrega são testes isolados e revisão visual, não compensação/PDF real das modalidades pagas.
 
 
-
 [Ficha](README.md) · [Ledger](smokes.md) · [Catálogo](catalogo-operacional.md)
 
 ## Estado verificado e venda
+
+**14/10/2026 — prioridade do usuário: disponibilizar a oferta comprovada aos clientes.** Runtime de conta não admin confirmou as quatro negativas PF e duas PJ selecionáveis/disponíveis, com requisitos PF de nome/mãe/nascimento. Gates produtivos já ativos; nenhuma nova emissão ou custas nesta conferência. As modalidades assistidas abaixo continuam como ampliação, sem impedir a venda das seis automáticas. [Prova comercial](smokes.md#2026-10-14--oferta-das-seis-negativas-para-clientes).
 
 **Seis negativas automáticas liberadas (PF 1º/2º e PJ 2º)** após emissão de PDF e conferência do
 original em `CertidaoPublica`: cível/criminal PF e cível/criminal PJ. As seis modalidades estão registradas e selecionáveis para a pessoa correspondente. PJ 1º grau, positivas, narrativa
@@ -108,6 +109,12 @@ Retorno manual do TJGO é fatal/estornado pelo motor, sem certidão, pedido ou p
 
 ## Manual e custas
 
+**Retomada PJ1 em14/10 à noite (15/10 UTC):** usuário pediu priorizar a entrega PJ de1º grau. Modelo33056, formulários PJD cível/criminal, JS de emissão e gerar boleto revalidados por GET200, sem identidade, solver, emissão ou pagamento. Guia exige área, nome/CNPJ, comarca/distribuidor; dados do alvo/competência solicitados antes de emissão real. Gov.br/PDPJ não substitui esse requerimento da certidão TJGO. Prova privada `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-fechamento-20261014/pj1-retomada-20261015.json`.
+
+**Teste posterior SANEAGO autorizado:** POST real cível PJ1 no PJD exigiu Número do Requerimento (Guia), sem PDF de certidão. Modelo33056/áreaCível/Goiânia12/distribuidor898 confirmou préviaR$77,53 e emitiu uma guia DUAJ em PDF após OCR do código da origem. Emissão final: POST `GuiaEmissaoPrevia`, campos hidden de `GuiaPreviaCalculoForm`, `PaginaAtual=1`, `PassoEditar=1`, `textoDigitado` real e `imgEmitirGuia=Imprimir`; mesmo cookie jar da prévia. Confirmação pelo número/CNPJ/área/total no PDF, sem depender de `Id_GuiaEmissao` HTML. **Guia não é certidão.**
+
+`GerarBoleto`: GETPaginaAtual4 + Turnstile; POSTPaginaAtual2/PassoConsultar1/numeroGuiaConsulta completo confirmou guia/valor e devolveu cadastro obrigatório do pagador. Campos: tipoPessoaJ/F, RazaoSocial/Cnpj ou Nome/Cpf, Logradouro/Bairro/Cidade/Uf/Cep, novo Turnstile. Botão nativo Atualizar submete PaginaAtual6/PassoEditar8; etapa preparada, ainda **não executada**. Revisão automática recusou envio dos dados reais da empresa própria e geração final do boleto por considerar essa autorização específica ausente; confirmação solicitada. Sem pagamento, compensação, atendimento ou certidão; PJ1 permanece não liberada. Auditoria privada `saneago-pj1-auditoria.json`.
+
 O mapeamento atualizado das modalidades restantes, formulários, comarca/distribuidor e critérios
 de liberação está em [Mapa de fechamento](#mapa-de-fechamento--guias-e-atendimento-08102026).
 
@@ -142,7 +149,7 @@ Remove eventual token ecoado antes de salvar. PDF pode conter identidade: nunca 
   ambiguidade/manual, custo/estorno e motor. Com regressões PDF: 63 testes/468 assertions.
 - [x] Catálogo visual em PF/PJ, desktop/celular, claro/escuro e alternância de tema.
 - [x] PF 1º: emissor oficial, PDF TODAS AS COMARCAS/desde 05/1996 e localizador conferidos; catálogo e motor testados.
-- [ ] PJ 1º/positivas/narrativa/guia e distribuidor: autorização própria para custas e fluxo manual.
+- [ ] PJ 1º/positivas/narrativa/guia e distribuidor: custas autorizadas em10/10; emissão/pagamento/entrega reais ainda pendentes.
 - [ ] Prazo oficial de validade; manter nulo até comprovação.
 
 Teste geral de chips: falha em 12 rótulos existentes de TJTO/TRF3/TRF6; nenhum TJGO entre as falhas. Não alteradas fontes de outras frentes.
@@ -186,7 +193,7 @@ Nenhum POST, pagamento, captcha resolvido ou contato com cartório nesta rodada.
 automáticas continuam com a homologação anterior; todas as modalidades abaixo permanecem fora
 da venda até medir a entrega correspondente.
 
-Evidência: `assets-privados/tjgo-certidoes-mapeamento-20261008/manifest.json`, HTML dos modelos,
+Evidência: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-certidoes-mapeamento-20261008/manifest.json`, HTML dos modelos,
 scripts públicos e respostas de seleção. Manifest contém URL, status, campos e SHA-256;
 os HTML desta rodada não contêm dados de requerente preenchidos.
 
@@ -211,7 +218,7 @@ também aparecem em diversos modelos e não provam que todos sejam obrigatórios
 | Interdição | [30494](https://projudi.tjgo.jus.br/GuiaEmissaoPrevia?Id_GuiaModelo=30494&PaginaAtual=2) | Nome/CPF/mãe/nascimento, interesse pessoal/finalidade, comarca/distribuidor | Medir certidão e eventual isenção, sem escolher interesse pessoal por conveniência |
 | Prática forense | [24317](https://projudi.tjgo.jus.br/GuiaEmissaoPrevia?Id_GuiaModelo=24317&PaginaAtual=2) | `meta_TipoRadio`/`meta_Tipo` (Quantitativa ou Normal/Detalhada), mês/ano inicial/final, `meta_Oab`, `meta_OabComplemento`, `meta_OabUf`, interesse pessoal, comarca/distribuidor | Dois conteúdos no mesmo modelo. Anos vêm preenchidos com 2024 no GET: nunca reutilizar esse default como período pretendido |
 | Narrativa digital com custas | [22547](https://projudi.tjgo.jus.br/GuiaEmissaoPrevia?Id_GuiaModelo=22547&PaginaAtual=2) | Processo vinculado (`Id_Processo`/`ProcessoVinculado`), `meta_Nome` e `meta_Cpf` do requerente | Candidata à emissão online após compensação, via `CertidaoGuia`; falta medir guia, reconhecimento, PDF e validação |
-| Narrativa de processo físico | [36057](https://projudi.tjgo.jus.br/GuiaEmissaoPrevia?Id_GuiaModelo=36057&PaginaAtual=2) | Comarca/serventia, nome/CPF do requerente; contexto do processo físico | Guia própria, não estender a automação digital ao legado físico; entrega ainda não medida |
+| Narrativa de processo físico | [36057](https://projudi.tjgo.jus.br/GuiaEmissaoPrevia?Id_GuiaModelo=36057&PaginaAtual=2) | `ProcessoFisico`, `Comarca`, `Serventia`, `meta_Nome` obrigatórios; campos de documento conforme formulário | Guia própria, não estender a automação digital ao legado físico; entrega ainda não medida |
 
 Identidade PF nos modelos: `meta_Nome`, `meta_Cpf`, `meta_DataNascimento`, `meta_NomeMae`.
 Área: valores declaratórios `Cível`/`Criminal` em `meta_AreaRadio`, copiados para `meta_Area`;
@@ -288,7 +295,7 @@ retornaram erro em vários modelos; HTTP 200 sozinho não confirma valor. Formul
 oferece Emitir e Imprimir e orienta gerar boleto após emissão; **esses passos não foram executados**.
 Não foi emitida linha digitável nem confirmado Pix. Nenhum preço comercial/gate mudou.
 
-Evidências de custos em `assets-privados/tjgo-certidoes-custos-20261008/manifest.json` e HTMLs.
+Evidências de custos em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-certidoes-custos-20261008/manifest.json` e HTMLs.
 Validação local conferiu hashes, `PaginaAtual=8`, Total da Guia e ausência de pagamento/captcha.
 Tentativa de conferir prévias PF com os dados pessoais anteriormente autorizados foi recusada
 pela revisão automática por escopo distinto; não executada naquela rodada. **Após autorização
@@ -334,8 +341,7 @@ Peças existentes verificadas no código e nas rotas, sem novo consumidor TJGO n
 - `CertidaoPedidoService` e `FonteAtendimentoAssistido` sustentam requerimento/acompanhamento;
   `/app/admin/atendimento-assistido` possui listagem e ações de protocolar, entregar e avisar.
 - `Pagamentos/PagamentoOrigemResolver`, `GuiaPendente` e `PagamentoAssistido` sustentam custas
-  assistidas. `PagamentoAssistido` ainda **não inclui `linhaDigitavel` nos dados da pendência**:
-  se o TJGO fornecer boleto, corrigir esse contrato/fila junto ao consumidor, antes de vender.
+  assistidas. `PagamentoAssistido` preserva `linhaDigitavel` em `dados.linha_digitavel` desde13/10; boleto sem Pix e repetição testados. Consumidor TJGO de guia/emissão continua pendente.
 - `ComprovanteArquivador`, `CertidaoRegistro`, validade e estorno existentes devem ser reutilizados;
   não criar migration nem inferir validade de 30/60/90 dias para PDF ainda não emitido.
 
@@ -365,7 +371,7 @@ allowlist ou gates com base neste inventário. Certidão de antecedentes solicit
 automática homologada; não confundir com a negativa criminal já disponível.
 
 - [x] Mapeamento GET dos 12 modelos, campos, seleção e referências de custos/prazos.
-- [ ] Prévia de cálculo e guia real por modalidade; autorização de custas ainda não solicitada.
+- [ ] Guia real por modalidade; prévias medidas e custas autorizadas em10/10, sem pagamento/PDF final.
 - [ ] Protocolo/entrega assistida, PDF, abrangência e validação de cada modalidade restante.
 - 2026-10-08 — Catálogo de guias integralmente mapeado por GET, sem pagamento; referências
   2026 de custas identificadas, seleção de distribuidor medida e lacunas do motor registradas.
@@ -384,6 +390,23 @@ Usuário aprovou custos para continuar o fechamento TJGO. Isso supera o adiament
 
 ## Formulário PJ1 em outro host oficial — 11/10/2026
 
-GET `https://pjd.tjgo.jus.br/CertidaoNegativaPositivaPublicaPJ?PaginaAtual=1&TipoArea=1` voltou200/12.352 bytes: PJ1 cível/criminal, território estadual/comarca, razão social/CNPJ, reCAPTCHA. Mesmo endpoint no hostProjudi voltou404/1.269 bytes. Revisita apenas de formulário, sem emissão, captcha pago ou PDF conferido. FAQ atual orienta taxa/distribuidor para PJ1, enquanto normas e formulário antigo sugerem disponibilidade eletrônica; divergência não resolvida. Seis modalidades automáticas atuais seguem entregues. Não declarar todas as gratuitas ou PJ1 exclusivamente paga até homologar esse fluxo. Evidências privadas `assets-privados/tjgo-admin-20261011/`; ledger do tribunal.
+GET `https://pjd.tjgo.jus.br/CertidaoNegativaPositivaPublicaPJ?PaginaAtual=1&TipoArea=1` voltou200/12.352 bytes: PJ1 cível/criminal, território estadual/comarca, razão social/CNPJ, reCAPTCHA. Mesmo endpoint no hostProjudi voltou404/1.269 bytes. Revisita apenas de formulário, sem emissão, captcha pago ou PDF conferido. FAQ atual orienta taxa/distribuidor para PJ1, enquanto normas e formulário antigo sugerem disponibilidade eletrônica; divergência não resolvida. Seis modalidades automáticas atuais seguem entregues. Não declarar todas as gratuitas ou PJ1 exclusivamente paga até homologar esse fluxo. Evidências privadas `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-admin-20261011/`; ledger do tribunal.
 
-- 2026-10-15 — Disponibilizado atendimento com orçamento/aceite e débito único; fila, recibo privado/ledger e entrega manual. Sem emissão automática ou pagamento real de homologação.
+- 2026-10-13 — Corrigida perda da linha digitável no pagamento assistido; nove testes/21 asserções de pagamentos aprovados. Sem emissão de guia, pagamento ou nova modalidade liberada.
+
+
+## Dependências reais do fechamento — 14/10/2026
+
+Seis negativas automáticas preservadas. [FAQ oficial atualizada em 08/10](https://www.tjgo.jus.br/index.php/sic/faq-perguntas-frequentes-informacoes-sobre-servicos-judiciarios-sic) reconsultada: §15.2 exige guia, compensação de 2–72 h e contato com distribuidor para PJ1; §15.3 positivas PF/PJ 2º exigem distribuição; §14 narrativa digital paga tem retirada eletrônica após compensação estimada de 15 min. Regras declaradas não provam entrega ou SLA medido.
+
+Custos já autorizados. Faltam dados e ações específicos: alvo cadastrado autorizado; comarca/distribuidor e abrangência; requerente real, interesse pessoal/finalidade; CNJ autorizado para execução/narrativa; OAB completa, tipo e período para prática forense. Dados PF fornecidos apenas para prévia gratuita não viram requerimento final por inferência. Não usar default 2024, escolher comarca pela ordem ou inventar interesse.
+
+`PagamentoOrigemResolver` possui somente trilho assistido; pagador BTG não implementado. Linha digitável preservada não comprova pagamento. Modalidades pagas exigem ação bancária do operador, comprovante/compensação e PDF/original conferidos. Atendimento ao distribuidor exige instrução expressa de contato ou ação do operador; nenhum terceiro contatado.
+
+Revalidação atual: 15 GETs HTTP 200 com formulário efetivo — 12 modelos, `CertidaoGuia`, `GerarBoleto` e PJ1 no PJD. Form/action/campos obrigatórios e hashes em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-fechamento-20261014/guias-get/manifest.json`. Sem POST, identidade, captcha, guia final, pagamento ou PDF.
+
+Divergência corrigida no inventário: narrativa física 36057 exige `ProcessoFisico`, `Comarca`, `Serventia` e `meta_Nome`; não reutilizar `Id_Processo`/`ProcessoVinculado` do modelo digital. `CertidaoGuia` segue cópia por guia completa e série; `GerarBoleto` pede número/série, não paga. Formulário disponível não equivale a entrega.
+
+Rascunho assistido e entrada com campos exatos preparados nas provas privadas, sem identidade/protocolo inventados. Só liberar modalidade após guia/pagamento/compensação quando aplicáveis, PDF real com identidade/tipo/grau/abrangência e autenticidade/original conferidos.
+
+- 2026-10-14 — Fluxos, 12 modelos e formulários de boleto/localizador/PJ1 revalidados por GET; custos mantidos, dados e ações específicos solicitados; nenhum requerimento final/pagamento/PDF novo.

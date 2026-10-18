@@ -16,7 +16,7 @@
                         @endforeach
                     @endforeach
                 @else
-                <table class="table" style="font-size:7.5px;">
+                <table class="table" style="font-size:9pt;">
                     <thead>
                         <tr>
                             @foreach($colunasUsadas as $rotulo)
@@ -37,7 +37,7 @@
                 @endif
                 @if(($totalRegistros ?? $registros->count()) > $registros->count())
                     
-                    <p class="muted" style="font-size:7.5px; margin-top:4px;">
+                    <p class="muted" style="font-size:9pt; margin-top:4px;">
                         Exibindo {{ $registros->count() }} de {{ $totalRegistros }} registros retornados pela origem.
                     </p>
                 @endif

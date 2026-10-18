@@ -16,8 +16,8 @@
     // um produto de assinatura passa a dele. Fica em prop porque a legenda mora ao lado dos números
     // e não pode dizer a unidade de outro produto.
     'unidadePreco' => 'verificação',
-    // Expressão JS de fechamento. A vigilância passa a dela (`vigilanciaCobertura(false)`) porque
-    // o `vigilanciaCaixa` também devolve o scroll do corpo e desloca sobre a sidebar.
+    // Expressão JS de fechamento, para a tela que coordena outras caixas junto. Sem ela vale o
+    // `coberturaModal(id, false)` daqui (a vigilância usa o padrão desde 2026-10-16).
     'fechar' => null,
     'z' => 50,
     // 'padrao' | 'denso'. O denso é o mesmo conteúdo com MENOS moldura: sem os dois cards do topo

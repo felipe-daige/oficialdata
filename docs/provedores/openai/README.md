@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-09-27
+atualizado: 2026-10-14
 owner: OficialData
 tags: [provedor, openai, llm, embeddings, jurisprudencia]
 ---
@@ -28,3 +28,8 @@ tags: [provedor, openai, llm, embeddings, jurisprudencia]
 ## Chat (GPT)
 
 A levantar na F2: modelo, formato de saída estruturada e Batch para a análise da indexação.
+
+## Transcrição pontual autorizada — 14/10/2026
+
+- Dois áudios da conversa comercial de José foram transcritos, após autorização explícita para envio à OpenAI, com `POST /v1/audio/transcriptions`, multipart (`file`, `model=gpt-4o-mini-transcribe`, `language=pt`, `response_format=json`). Ambas as respostas foram HTTP 200.
+- Mídia obtida pela Evolution e enviada em memória, sem persistir o áudio; transcrição privada em `assets-privados/comercial/propostas-historicas/jose-vitor/JOSE-VITOR__Jose-Audios-transcritos-2026-10-14.txt`. Uso pontual, sem integração automática no inbox ou alteração da configuração da aplicação.

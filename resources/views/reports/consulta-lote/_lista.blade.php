@@ -1,4 +1,5 @@
 {{-- Lista Top-N genérica do dossiê (table-based). Espera $titulo, $cabecalho[], $aligns[], $linhas[][], $vazio. --}}
+@if(!empty($linhas))
 <div class="secao">
     <div class="secao-header">{{ $titulo }}</div>
     <div class="secao-body">
@@ -26,3 +27,4 @@
         @endif
     </div>
 </div>
+@endif

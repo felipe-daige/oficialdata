@@ -21,6 +21,7 @@ use App\Services\Consultas\ResultadoDetalhePresenter;
 use App\Services\Identidades\IdentidadeClienteParticipanteService;
 use App\Services\NotaFiscalService;
 use App\Services\ParecerFiscalService;
+use App\Services\Perfis\PerfilExecutivoService;
 use App\Services\Risk\RiscoCreditoCpfService;
 use App\Services\SaldoService;
 use App\Support\BuscaAlvos;
@@ -60,6 +61,7 @@ class ParticipanteController extends Controller
         protected ResultadoDetalhePresenter $detalhePresenter,
         protected PerfilConsultaHistoricoService $perfilConsultaHistorico,
         protected IdentidadeClienteParticipanteService $identidades,
+        protected PerfilExecutivoService $perfilExecutivo,
     ) {}
 
     /**
@@ -987,6 +989,7 @@ class ParticipanteController extends Controller
             'historico' => $data['historicoConsultasPerfil'],
             'documento' => $participante->documento,
         ];
+        $data['executivo'] = $this->perfilExecutivo->montar($participante, $data['perfilCnpj'], $request);
 
         if ($this->isAjaxRequest($request)) {
             $renderedView = view($participanteView, $data)->render();

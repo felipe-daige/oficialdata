@@ -1,146 +1,100 @@
 @php
     $indice = $indice ?? 0;
-    $detalheAberto = $detalheAberto ?? false;
-    $exibirStatusResultado = $exibirStatusResultado ?? true;
     $detalheId = 'consulta-detalhe-r-'.$indice;
     $ehCpf = (bool) ($resultado['is_cpf'] ?? false);
-    $certidoesResultado = $resultado['certidoes'] ?? [];
+    $blocosResultado = collect($resultado['detalhe_blocos'] ?? [])->map(function ($bloco) use ($resultado) {
+        if (in_array($bloco['chave'] ?? '', ['cadastro', 'cadastro_pf'], true)) {
+            $bloco['itens'] = array_values(array_filter($bloco['itens'] ?? [], function ($item) use ($resultado) {
+                $label = $item['label'] ?? '';
+                $value = trim((string) ($item['valor'] ?? ''));
+
+                return !(in_array($label, ['Nome', 'Nome civil', 'Razão social'], true) && $value === ($resultado['razao_social'] ?? ''))
+                    && !(in_array($label, ['CPF', 'CNPJ'], true) && $value === ($resultado['documento_formatado'] ?? ''));
+            }));
+            if (($bloco['chave'] ?? '') === 'cadastro' && !collect($bloco['itens'])->contains('label', 'Regime tributário')) {
+                $bloco['itens'][] = ['label' => 'Regime tributário', 'valor' => 'Não consultado'];
+            }
+        }
+
+        return $bloco;
+    });
+    $pendentesResultado = $blocosResultado->reject(fn ($b) => !empty($b['reaproveitado']))->filter(function ($b) {
+        if (!empty($b['falha_destacada']) || in_array(strtoupper($b['status_consulta'] ?? ''), ['EM_EMISSAO', 'ERRO', 'FALHA', 'FATAL', 'INDISPONIVEL', 'NAO_CONSULTADA'], true)) {
+            return true;
+        }
+
+        return empty($b['itens']) && empty($b['listas']) && empty($b['comprovante_url'])
+            && in_array(trim($b['badge']['label'] ?? ''), ['', '—', '-'], true)
+            && !in_array(strtoupper($b['status_consulta'] ?? ''), ['SUCESSO', 'NAO_ENCONTRADO', 'NAO_ENCONTRADA'], true);
+    });
+    $fontesDaExecucao = $blocosResultado->reject(fn ($b) => !empty($b['reaproveitado']));
+    $respostasResultado = $fontesDaExecucao->count() - $pendentesResultado->count();
+    $fontesDocumentadas = $blocosResultado->filter(fn ($b) => !empty($b['comprovante_url'])
+        && empty($b['comprovante_pendente']) && empty($b['comprovante_excluido']) && empty($b['comprovante_indisponivel']));
+    $municipioResultado = $resultado['municipio'] ?? collect($blocosResultado->firstWhere('chave', 'cadastro')['itens'] ?? [])->firstWhere('label', 'Município')['valor'] ?? null;
     $parecerResultado = $resultado['parecer'] ?? [];
-    $resumoResultado = trim((string) ($resultado['resumo_texto'] ?? ''));
-    $mensagemResultado = trim((string) ($resultado['mensagem_exibivel'] ?? ''));
-    $fontesNavegaveis = collect($resultado['detalhe_blocos'] ?? [])
-        ->filter(fn ($bloco) => !empty($bloco['chave']) && $bloco['chave'] !== 'cadastro');
 @endphp
 
 <article class="consulta-ficha" data-resultado-card>
-    @if(!empty($resultado['colaboracao_resultado_id']))
-        <x-colaboracao-acoes tipo="resultado" :id="$resultado['colaboracao_resultado_id']" class="px-4 pt-4" />
-    @endif
-    <div class="consulta-ficha__identidade">
-        <div class="consulta-ficha__avatar" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                @if($ehCpf)
-                    <circle cx="12" cy="8" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" />
-                @else
-                    <path d="M4 21V3h12v18M16 9h4v12M2 21h20M8 7h4M8 11h4M8 15h4M9 21v-2h2v2" />
-                @endif
-            </svg>
-        </div>
+    <header class="consulta-ficha__identidade">
         <div class="consulta-ficha__nome">
-            {{-- O status mora na linha do TIPO, não ao lado do nome: como item do mesmo flex ele
-                 espremia a coluna e nome e documento quebravam linha (o CPF no meio). --}}
-            <div class="consulta-ficha__tipo">
-                <p class="text-sm font-medium text-gray-500">{{ $ehCpf ? 'Pessoa física' : 'Pessoa jurídica' }}</p>
-                @if($exibirStatusResultado)
-                    <span class="consulta-ficha__status whitespace-nowrap px-2.5 py-1 rounded text-sm font-semibold text-white"
-                          style="background-color: {{ $resultado['status_hex'] }}"
-                          data-status-resultado-card>
-                        {{ $resultado['status_label'] }}
-                    </span>
+            <h2>@include('autenticado.consulta.partials._alvo-nome')</h2>
+            <div class="consulta-ficha__documento">
+                <span class="whitespace-nowrap">{{ $ehCpf ? 'CPF' : 'CNPJ' }} {{ $resultado['documento_formatado'] ?: 'Documento não informado' }}</span>
+                @if($municipioResultado || !empty($resultado['uf']))<span>{{ $municipioResultado }}@if($municipioResultado && !empty($resultado['uf'])) · @endif{{ $resultado['uf'] ?? '' }}</span>@endif
+                @if(!empty($resultado['consultado_em_label']) && $resultado['consultado_em_label'] !== '—')
+                    <span>Consultado em {{ $resultado['consultado_em_label'] }}</span>
                 @endif
             </div>
-            <h3 class="text-lg font-semibold text-gray-900 leading-snug">
-                @include('autenticado.consulta.partials._alvo-nome')
-            </h3>
-            <p class="consulta-ficha__documento text-base text-gray-600 font-mono">
-                <span class="whitespace-nowrap">{{ $resultado['documento_formatado'] ?: 'Documento não informado' }}</span>@if(!empty($resultado['uf'])) <span class="font-sans text-gray-500">· {{ $resultado['uf'] }}</span>@endif
-            </p>
+            @if(($exibirStatusResultado ?? true) && !empty($resultado['status_label']))
+                <p class="consulta-ficha__execucao" data-status-resultado-card>Execução: {{ $resultado['status_label'] }}</p>
+            @endif
         </div>
-    </div>
+    </header>
 
-    {{-- O parágrafo-resumo ("Situação cadastral ATIVA… Pendências em: …") e a ficha de dados
-         (regime, consultado em) saíram em 2026-09-29: repetiam o que os cards de fonte, todos
-         abertos logo abaixo, já dizem. Ficam só as sinalizações e a mensagem da origem. --}}
-    @if(!empty($parecerResultado) || ($mensagemResultado !== '' && $mensagemResultado !== $resumoResultado))
-    <div class="consulta-ficha__visao">
-        <div class="consulta-ficha__sintese">
+    @if($blocosResultado->isNotEmpty())
+        <div class="consulta-ficha__sintese" aria-label="Síntese das fontes">
+            <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5" /></svg><span><strong>{{ $respostasResultado }} de {{ $fontesDaExecucao->count() }}</strong> fontes com resposta</span></p>
+            @if($fontesDocumentadas->isNotEmpty())
+                <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 2h9l5 5v15H5V2Zm9 0v6h5M8 12h8M8 16h6" /></svg><span><strong>{{ $fontesDocumentadas->count() }}</strong> {{ $fontesDocumentadas->count() === 1 ? 'fonte com documento' : 'fontes com documento' }}</span></p>
+            @endif
+            @if($pendentesResultado->isNotEmpty())
+                <p><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 10 18H2L12 3ZM12 9v4m0 3v1" /></svg><span><strong>{{ $pendentesResultado->count() }}</strong> {{ $pendentesResultado->count() === 1 ? 'fonte sem resposta concluída' : 'fontes sem resposta concluída' }}</span></p>
+            @endif
             @if(!empty($parecerResultado))
-                <section class="consulta-ficha__sinalizacoes" aria-label="Sinalizações">
-                    <h4 class="text-sm font-semibold" style="color:var(--ui-tint-amber-text)">Sinalizações</h4>
-                    <ul class="mt-2 space-y-2">
-                        @foreach($parecerResultado as $parecer)
-                            <li class="flex items-start gap-2 text-sm text-gray-700">
-                                <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $parecer['hex'] ?? '#374151' }}"></span>
-                                <p class="leading-relaxed">
-                                    <strong class="font-semibold text-gray-900">{{ $parecer['badge_label'] ?? ($parecer['titulo'] ?? ($parecer['chave'] ?? 'Sinalização')) }}</strong>@if(!empty($parecer['descricao'])) — {{ $parecer['descricao'] }}@endif
-                                </p>
-                            </li>
-                        @endforeach
-                    </ul>
-                </section>
-            @endif
-
-            @if($mensagemResultado !== '' && $mensagemResultado !== $resumoResultado)
-                <p class="consulta-ficha__mensagem text-sm leading-relaxed text-gray-600" style="overflow-wrap:anywhere">{{ Illuminate\Support\Str::limit($mensagemResultado, 260) }}</p>
+                <p><button type="button" class="consulta-ficha__ver-sinalizacoes" aria-controls="consulta-sinalizacoes-{{ $indice }}" aria-expanded="false"
+                    onclick="var d=document.getElementById(this.getAttribute('aria-controls'));d.open=!d.open;this.setAttribute('aria-expanded',d.open?'true':'false');if(d.open){d.querySelector('summary').focus({preventScroll:true});d.scrollIntoView({block:'nearest',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V3m0 1h14l-3 5 3 5H5" /></svg><span><strong>{{ count($parecerResultado) }}</strong> {{ count($parecerResultado) === 1 ? 'sinalização' : 'sinalizações' }} <span aria-hidden="true">↗</span></span>
+                </button></p>
             @endif
         </div>
-    </div>
     @endif
-
-    {{-- Na ficha única as respostas completas já estão abertas logo abaixo. Em lote, esta
-         prévia permite comparar alvos sem abrir todas as fichas. --}}
-    @if(! $detalheAberto && !empty($certidoesResultado))
-        <section class="consulta-ficha__respostas" aria-label="Respostas das fontes">
-            <h4 class="mb-3 text-sm font-semibold text-gray-500">Respostas das fontes</h4>
-            <div class="consulta-ficha__certidoes">
-                @foreach($certidoesResultado as $cert)
-                    <div class="consulta-ficha__certidao">
-                        <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" style="background-color: {{ $cert['hex'] }}" aria-hidden="true"></span>
-                        <div class="min-w-0">
-                            <p class="text-sm font-medium text-gray-900">{{ $cert['titulo'] }}</p>
-                            @if(!empty($cert['descricao']))
-                                <p class="mt-1 text-sm leading-relaxed text-gray-600">{{ $cert['descricao'] }}</p>
-                            @endif
-                        </div>
-                        <span class="text-sm font-semibold text-gray-700">{{ $cert['label'] }}</span>
-                    </div>
-                @endforeach
-            </div>
-        </section>
+    @if(!empty($parecerResultado))
+        <details id="consulta-sinalizacoes-{{ $indice }}" class="consulta-ficha__sinalizacoes"
+                 ontoggle="this.closest('[data-resultado-card]').querySelector('.consulta-ficha__ver-sinalizacoes').setAttribute('aria-expanded',this.open?'true':'false')">
+            <summary tabindex="-1">Sinalizações para analisar</summary>
+            <ul>@foreach($parecerResultado as $parecer)
+                <li><strong>{{ $parecer['badge_label'] ?? ($parecer['titulo'] ?? ($parecer['chave'] ?? 'Sinalização')) }}</strong>@if(!empty($parecer['descricao'])) — {{ $parecer['descricao'] }}@endif</li>
+            @endforeach</ul>
+            @if(!empty($resultado['mensagem_exibivel']) && $resultado['mensagem_exibivel'] !== ($resultado['resumo_texto'] ?? ''))
+                <p class="consulta-ficha__mensagem">{{ $resultado['mensagem_exibivel'] }}</p>
+            @endif
+        </details>
     @endif
-
-    <div class="consulta-ficha__detalhe-barra">
-        <div>
-            <h4 class="text-base font-semibold text-gray-900">Respostas das fontes</h4>
-            <p class="mt-1 text-sm text-gray-500">Informações completas e comprovantes oficiais.</p>
-        </div>
-        <button type="button" data-detalhe-toggle="{{ $detalheId }}"
-                class="auth-control consulta-ficha__toggle"
-                aria-controls="{{ $detalheId }}" aria-expanded="{{ $detalheAberto ? 'true' : 'false' }}">
-            <span data-detalhe-label>{{ $detalheAberto ? 'Ocultar resultado completo' : 'Ver resultado completo' }}</span>
-            <svg class="consulta-ficha__chevron h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" /></svg>
-        </button>
-    </div>
-
-    <div id="{{ $detalheId }}" class="{{ $detalheAberto ? '' : 'hidden ' }}consulta-ficha__detalhe" data-resultado-detalhe>
-        @if($fontesNavegaveis->count() > 3)
-            <div class="consulta-ficha__navegacao">
-                <label for="consulta-fonte-nav-{{ $indice }}" class="text-sm font-medium text-gray-600">Ir para uma fonte</label>
-                <select id="consulta-fonte-nav-{{ $indice }}" data-resultado-fonte-nav class="auth-control rounded border border-gray-300 bg-white text-sm text-gray-900">
-                    <option value="">Selecione a fonte</option>
-                    @foreach($fontesNavegaveis as $fonteNav)
-                        <option value="{{ $fonteNav['chave'] }}">{{ $fonteNav['titulo'] }}</option>
-                    @endforeach
-                </select>
-            </div>
-        @endif
+    @if(empty($parecerResultado) && !empty($resultado['mensagem_exibivel']) && $resultado['mensagem_exibivel'] !== ($resultado['resumo_texto'] ?? ''))
+        <p class="consulta-ficha__mensagem">{{ $resultado['mensagem_exibivel'] }}</p>
+    @endif
+    <div id="{{ $detalheId }}" class="consulta-ficha__detalhe" data-resultado-detalhe>
         @include('autenticado.consulta.partials.detalhe-blocos', [
-            'blocos' => $resultado['detalhe_blocos'] ?? [],
-            'resumo' => null,
-            'certidoes' => [],
-            'ocultarComprovantes' => true,
+            'blocos' => $blocosResultado->all(), 'resumo' => null, 'certidoes' => [],
+            'ocultarComprovantes' => false, 'mesaEditorial' => true, 'cabecalho' => [],
             'renovacao' => $renovacao ?? [],
-            'cabecalho' => [
-                'razao' => $resultado['razao_social'] ?? null,
-                'documento' => $resultado['documento_formatado'] ?? null,
-                'uf' => $resultado['uf'] ?? null,
-                'situacao' => $resultado['situacao_cadastral'] ?? null,
-            ],
         ])
         @if(!empty($resultado['fiscal_resumo']))
-        @include('autenticado.consulta.partials.relacionamento-fiscal', [
-            'fiscal' => $resultado['fiscal_resumo'] ?? null,
-        ])
+            @include('autenticado.consulta.partials.relacionamento-fiscal', ['fiscal' => $resultado['fiscal_resumo']])
         @endif
     </div>
+    @if(($exibirStatusResultado ?? true) && !empty($resultado['colaboracao_resultado_id']) && isset($accountContext) && $accountContext->permits('tarefas'))
+        <details class="consulta-ficha__apoio"><summary>Organizar este alvo com a equipe</summary><x-colaboracao-acoes tipo="resultado" :id="$resultado['colaboracao_resultado_id']" /></details>
+    @endif
 </article>

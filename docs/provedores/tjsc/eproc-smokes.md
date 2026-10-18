@@ -118,3 +118,10 @@ Verificação **dentro do worker novo**, que é onde o lote #423 falhou:
 | `tjpr_scmpp_primeiro_grau` | 1 | false — segue fora da venda |
 
 Vitrine confirmada à parte do registry (registry não é vitrine): `CatalogoFontesAvulsas::grupos()` devolve os dois cards do TJSC. Nenhuma consulta cobrada nesta etapa.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/tjsc-20260920` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjsc-20260920`.

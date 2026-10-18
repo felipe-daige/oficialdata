@@ -364,6 +364,41 @@ it('o handoff para /app/consultas abre com os alvos da relacao e descarta alvo a
     expect($alvos)->toBe(collect(["cliente:{$cli->id}", "participante:{$par->id}"])->sort()->values()->all());
 });
 
+it('monta o catalogo uma vez no handoff e adia os paineis de cobertura', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $cli = Cliente::forceCreate(['user_id' => $admin->id, 'nome' => 'Horizonte', 'documento' => '11222333000181']);
+    $catalogo = Mockery::mock(\App\Services\Advocacia\CatalogoFontesAvulsas::class, [app(\App\Services\Consultas\FonteRegistry::class)])->makePartial();
+    $catalogo->shouldReceive('grupos')->passthru()->byDefault();
+    $catalogo->shouldReceive('grupos')->with(null, $admin->id)->once()->passthru();
+    app()->instance(\App\Services\Advocacia\CatalogoFontesAvulsas::class, $catalogo);
+
+    $this->actingAs($admin)->get("/app/consultas?fluxo=alvos&alvo=cliente:{$cli->id}&fonte=cadastro,inexistente")
+        ->assertOk()
+        ->assertSee('consulta-coberturas.js', false)
+        ->assertDontSee('id="cobertura-trf-modal"', false)
+        ->assertDontSee('id="cobertura-registro-imoveis-modal"', false)
+        ->assertSee('"fontes":["cadastro"]', false);
+});
+
+it('entrega somente o painel de cobertura solicitado e recusa chave desconhecida', function (string $painel, string $id) {
+    $this->actingAs(User::factory()->create())
+        ->get('/app/consultas/cobertura/'.$painel)
+        ->assertOk()->assertSee('id="'.$id.'"', false)
+        ->assertHeader('Cache-Control', 'no-store, private');
+    $this->get('/app/consultas/cobertura/inexistente')->assertNotFound();
+    if ($painel === 'trf') {
+        $this->get('/app/consultas/cobertura/trf')->assertDontSee('id="cobertura-ceat-modal"', false);
+    }
+})->with([
+    ['municipal', 'cobertura-cnd-municipal-modal'], ['trf', 'cobertura-trf-modal'],
+    ['ceat', 'cobertura-ceat-modal'], ['onr', 'cobertura-registro-imoveis-modal'],
+    ['previa', 'cobertura-previa-modal'], ['obito', 'cobertura-obito-modal'],
+]);
+
+it('exige autenticacao para carregar cobertura de consultas', function () {
+    $this->get('/app/consultas/cobertura/trf')->assertRedirect('/login');
+});
+
 it('nunca consultados deixa de fora cliente inativo, como a lista de clientes da consulta', function () {
     $u = User::factory()->create();
     $ativo = Cliente::forceCreate(['user_id' => $u->id, 'nome' => 'Ativo', 'documento' => '11222333000181']);

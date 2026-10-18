@@ -130,7 +130,7 @@ A fonte existente `CnjSeeuProcessosFonte` não é entrega TJTO: só pesquisa doc
 número, `tribunaisAtendidos()` vazio e gate específico desligado. Não ligar esse índice nacional
 como porta genérica `8.27`: execução penal é uma fração do tribunal.
 
-Provas HTML/PNG privadas: `assets-privados/smokes/tjto-integral-20261006/`. Chrome compartilhado
+Provas HTML/PNG privadas: `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjto-integral-20261006/`. Chrome compartilhado
 `tjsp-eproc-processos` e rpa-1 preservados; somente Chromes próprios descartáveis encerrados.
 Nenhuma implementação ou gate adicional publicado antes de contrato positivo. Próximas provas:
 SEEU positivo por número/documento; vínculo legado SPROC/CNJ e paginação; localização do SICAP

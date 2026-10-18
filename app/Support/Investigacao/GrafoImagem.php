@@ -47,7 +47,7 @@ final class GrafoImagem
      * título de 2,1 pt. Quando o piso não é alcançado, o desenho tem de ser recortado (`ramo()`)
      * ou assumir-se miniatura sem texto (`mapa()`), nunca encolhido em silêncio.
      */
-    public const PISO_PT = 6.0;
+    public const PISO_PT = 9.0;
 
     /**
      * 🔴 Teto de área da tela de desenho, em pixels.
@@ -136,7 +136,8 @@ final class GrafoImagem
      */
     public static function legivel(array $figura, float $larguraPaginaPt = 515.0, float $alturaPaginaPt = 640.0): bool
     {
-        return self::corpoNaPagina($figura, $larguraPaginaPt, $alturaPaginaPt) >= self::PISO_PT;
+        // O chip usa 11 unidades, menor que o título (17); o piso vale para ambos.
+        return self::corpoNaPagina($figura, $larguraPaginaPt, $alturaPaginaPt) * (11 / self::TITULO_MUNDO) >= self::PISO_PT;
     }
 
     /**

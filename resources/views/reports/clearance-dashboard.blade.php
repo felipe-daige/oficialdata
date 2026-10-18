@@ -39,6 +39,17 @@
 @endsection
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Resultado da verificação do acervo',
+        'fonteSintese' => 'Acervo fiscal e respostas de verificação armazenadas',
+        'dataSintese' => null,
+        'indicadoresSintese' => [['label' => 'Exposição bloqueante', 'valor' => $brl($r['valor_bloqueante'])], ['label' => 'Bloqueantes', 'valor' => $int($r['notas_bloqueantes'])], ['label' => 'Cobertura', 'valor' => number_format((float) $r['cobertura_pct'], 1, ',', '.').'%']],
+        'textoSintese' => '',
+        'apontamentosSintese' => ($r['notas_bloqueantes'] ?? 0) > 0 ? [$int($r['notas_bloqueantes']).' nota(s) cancelada/denegada/inutilizada ainda escriturada(s).'] : [],
+        'pendenciasSintese' => ($b['notas'] ?? 0) > 0 ? [$int($b['notas']).' nota(s) sem verificação; custo estimado de '.$brl($b['custo_reais']).' para fechar a cobertura.'] : [],
+        'detalhesSintese' => 'posição na Receita e seções de documentos',
+    ])
+
     {{-- Posição na Receita --}}
     <div class="secao">
         <div class="secao-header">Posição na Receita Federal</div>
@@ -54,22 +65,6 @@
             ], 'compacto' => true])
         </div>
     </div>
-
-    {{-- Ressalvas acionáveis: risco escriturado + custo pra fechar o gap de verificação. --}}
-    @if (($r['notas_bloqueantes'] ?? 0) > 0 || ($b['notas'] ?? 0) > 0)
-        <div style="background-color:#fffbeb;border:1px solid #fde68a;padding:8px;margin-bottom:12px;">
-            @if (($r['notas_bloqueantes'] ?? 0) > 0)
-                <span style="color:#92400e;font-size:9px;display:block;">
-                    &#9888; {{ $int($r['notas_bloqueantes']) }} nota(s) cancelada/denegada/inutilizada ainda escriturada(s) — {{ $brl($r['valor_bloqueante']) }} em risco fiscal.
-                </span>
-            @endif
-            @if (($b['notas'] ?? 0) > 0)
-                <span style="color:#92400e;font-size:9px;display:block;">
-                    &#9888; {{ $int($b['notas']) }} nota(s) sem verificação na Receita — verificar todas custa ~{{ $brl($b['custo_reais']) }}.
-                </span>
-            @endif
-        </div>
-    @endif
 
     {{-- Seções --}}
     @foreach ($relatorio['ordem_secoes'] as $chave)
@@ -95,7 +90,7 @@
                 @endif
 
                 @if (empty($linhas))
-                    <span style="font-size:8px;color:#9ca3af;">Sem dados no acervo.</span>
+                    <span style="font-size:9pt;color:#6b7280;">Sem dados no acervo.</span>
                 @else
                     <table class="table">
                         <thead>

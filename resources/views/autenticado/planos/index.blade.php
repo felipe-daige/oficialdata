@@ -98,7 +98,7 @@
                 </p>
                 {{-- Trial e acordo personalizado: uma linha discreta, não um card. --}}
                 @if($emTrial)
-                    <p class="text-sm text-gray-500">Benefícios do {{ $donoTrial->trial_source === 'trial_empresarial_admin' ? 'Empresarial' : 'trial vigente' }} até a data indicada. Ao vencer, vale a assinatura contratada ou o Gratuito.</p>
+                    <p class="text-sm text-gray-500">Benefícios do {{ $donoTrial->trial_source === 'trial_empresarial_admin' ? 'plano '.\App\Support\TrialOferta::plano() : 'trial vigente' }} até a data indicada. Ao vencer, vale a assinatura contratada ou o Gratuito.</p>
                 @elseif($emAcordo)
                     <p class="text-sm text-gray-500">Consultas fora da cota: {{ isset($acordo['beneficios']['extraordinarias_margem_centavos']) ? \App\Support\Planos\MatrizPlanos::cobrancaConsultas($acordo['beneficios']) : (['normal' => 'tabela normal', 'custo' => 'preço de custo', 'cortesia' => 'cortesia'][$acordo['modo_consultas'] ?? 'normal'] ?? 'condição negociada') }}{{ ! empty($acordo['fontes']) ? ', com condições por fonte' : '' }} · mensalidade {{ isset($acordo['mensalidade_centavos']) ? 'R$ '.number_format($acordo['mensalidade_centavos'] / 100, 2, ',', '.').'/mês' : 'a definir' }} · {{ ! empty($acordo['termina_em']) ? 'válido até '.\Carbon\Carbon::parse($acordo['termina_em'])->format('d/m/Y H:i') : 'sem prazo definido' }}.</p>
                 @endif

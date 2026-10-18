@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Bus;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    config(['monitoramento_oab.tjba_militancia' => false,
+    config(['monitoramento_oab.tjgo_incluir_arquivados' => false,
+        'monitoramento_oab.tjba_militancia' => false,
         'consultas.providers.projudi_tjgo.habilitado' => true,
         'rpa.proxy_residencial.ativo' => true,
         'advocacia.fontes_publicas_liberadas' => ['tjgo_projudi_processos']]);
@@ -101,19 +102,24 @@ it('retry preserva vínculos das páginas anteriores e não conclui a carteira',
         ->and($this->oab->fresh()->carteira_buscada_em)->toBeNull()->and($this->oab->processos()->count())->toBe(1);
 });
 
-it('teto de quarenta páginas preserva achados sem carimbar carteira concluída', function () {
+it('percorre mais de quarenta páginas em etapas sem repetir páginas nem concluir antes da última', function () {
+    $pedidas = [];
     $provider = Mockery::mock(ConsultaProvider::class);
-    $provider->shouldReceive('consultar')->times(40)->andReturnUsing(fn ($slug, $params) => new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo($params['pagina'], 41)]]));
+    $provider->shouldReceive('consultar')->times(41)->andReturnUsing(function ($slug, $params) use (&$pedidas) {
+        $pedidas[] = $params['pagina'];
+
+        return new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo($params['pagina'], 41)]]);
+    });
     $this->mock(ProviderResolver::class)->shouldReceive('resolver')->andReturn($provider);
     $carteira = app(CarteiraTribunalOab::class);
-    for ($etapa = 0; $etapa < 9; $etapa++) {
-        expect($carteira->buscar($this->oab)['continuar'])->toBeTrue();
+    for ($etapa = 0; $etapa < 10; $etapa++) {
+        expect($carteira->buscar($this->oab)['continuar'])->toBeTrue()
+            ->and($this->oab->fresh()->carteira_buscada_em)->toBeNull();
     }
-    expect(fn () => $carteira->buscar($this->oab))->toThrow(RuntimeException::class)
-        ->and($this->oab->fresh()->carteira_buscada_em)->toBeNull()->and($this->oab->processos()->count())->toBe(40)
-        ->and($this->oab->fresh()->carteira_tjgo['limitada'])->toBeTrue();
-    // Uma retry no limite não consulta nem repete as quarenta páginas.
-    expect(fn () => $carteira->buscar($this->oab))->toThrow(RuntimeException::class);
+    expect($carteira->buscar($this->oab)['continuar'] ?? false)->toBeFalse()
+        ->and($pedidas)->toBe(range(1, 41))
+        ->and($this->oab->processos()->count())->toBe(41)
+        ->and($this->oab->fresh()->carteira_tjgo['concluida'])->toBeTrue();
 });
 
 it('retoma da quinta página e só conclui a coleta depois da última página pública', function () {
@@ -148,3 +154,100 @@ it('progresso mostra limite como parcial, sem concluir a carteira ou manter spin
         ->and($p['cartao']['estado'])->toBe('Parcial')->and($p['cartao']['detalhe'])->toContain('41 páginas')
         ->and($this->oab->fresh()->carteira_buscada_em)->toBeNull();
 });
+
+it('une arquivados e padrão com CNJs deduplicados e só conclui os dois recortes', function () {
+    config(['monitoramento_oab.tjgo_incluir_arquivados' => true]);
+    $provider = Mockery::mock(ConsultaProvider::class);
+    $provider->shouldReceive('consultar')->once()->with('projudi_tjgo/tjgo', Mockery::on(fn ($p) => ($p['status_processo'] ?? '') === 'arquivado' && $p['pagina'] === 1))
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo()]]));
+    $padrao = paginaCarteiraTjgo();
+    $padrao['processos'][] = paginaCarteiraTjgo(2)['processos'][0];
+    $provider->shouldReceive('consultar')->once()->with('projudi_tjgo/tjgo', Mockery::on(fn ($p) => ! isset($p['status_processo']) && $p['pagina'] === 1))
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [$padrao]]));
+    $this->mock(ProviderResolver::class)->shouldReceive('resolver')->andReturn($provider);
+    $r = app(CarteiraTribunalOab::class)->buscar($this->oab);
+    expect($r['processos'])->toBe(2)->and($this->oab->processos()->count())->toBe(2)
+        ->and($this->oab->fresh()->carteira_tjgo['recortes']['arquivado']['concluida'])->toBeTrue()
+        ->and($this->oab->fresh()->carteira_tjgo['recortes']['padrao']['concluida'])->toBeTrue()
+        ->and($this->oab->fresh()->carteira_tjgo['paginas_lidas'])->toBe(2);
+});
+
+it('retoma padrão após quatro páginas arquivadas sem reconsultar esse recorte', function () {
+    config(['monitoramento_oab.tjgo_incluir_arquivados' => true]);
+    $provider = Mockery::mock(ConsultaProvider::class);
+    $provider->shouldReceive('consultar')->times(4)->with('projudi_tjgo/tjgo', Mockery::on(fn ($p) => ($p['status_processo'] ?? '') === 'arquivado'))
+        ->andReturnUsing(fn ($slug, $p) => new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo($p['pagina'], 4)]]));
+    $provider->shouldReceive('consultar')->once()->with('projudi_tjgo/tjgo', Mockery::on(fn ($p) => ! isset($p['status_processo']) && $p['pagina'] === 1))
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo()]]));
+    // Página do recorte padrão é1, independentemente do CNJ sintético usado nele.
+    $this->mock(ProviderResolver::class)->shouldReceive('resolver')->andReturn($provider);
+    $carteira = app(CarteiraTribunalOab::class);
+    expect($carteira->buscar($this->oab)['continuar'])->toBeTrue()
+        ->and($this->oab->fresh()->carteira_tjgo['recorte'])->toBe('padrao')
+        ->and($this->oab->fresh()->carteira_tjgo['proxima_pagina'])->toBe(1);
+    expect($carteira->buscar($this->oab)['continuar'] ?? false)->toBeFalse()
+        ->and($this->oab->fresh()->carteira_tjgo['concluida'])->toBeTrue();
+});
+
+it('retoma checkpoint limitado e atravessa quarenta páginas entre os dois recortes', function () {
+    config(['monitoramento_oab.tjgo_incluir_arquivados' => true]);
+    $this->oab->update(['carteira_tjgo' => ['versao' => 2, 'inscricao' => 'GO47081A', 'recorte' => 'padrao', 'proxima_pagina' => 2,
+        'paginas_lidas' => 40, 'restritos' => 0, 'concluida' => false, 'limitada' => true,
+        'recortes' => ['arquivado' => ['paginas' => 39, 'concluida' => true], 'padrao' => ['paginas' => 6]]]]);
+    $pedidas = [];
+    $provider = Mockery::mock(ConsultaProvider::class);
+    $provider->shouldReceive('consultar')->times(5)->andReturnUsing(function ($slug, $params) use (&$pedidas) {
+        expect($params)->not->toHaveKey('status_processo');
+        $pedidas[] = $params['pagina'];
+
+        return new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo($params['pagina'], 6)]]);
+    });
+    $this->mock(ProviderResolver::class)->shouldReceive('resolver')->andReturn($provider);
+    $carteira = app(CarteiraTribunalOab::class);
+    expect($carteira->buscar($this->oab)['continuar'])->toBeTrue()
+        ->and($this->oab->fresh()->carteira_tjgo['limitada'])->toBeFalse()
+        ->and($this->oab->fresh()->carteira_tjgo['paginas_lidas'])->toBe(44)
+        ->and($this->oab->fresh()->carteira_buscada_em)->toBeNull();
+    expect($carteira->buscar($this->oab)['continuar'] ?? false)->toBeFalse()
+        ->and($pedidas)->toBe([2, 3, 4, 5, 6])
+        ->and($this->oab->fresh()->carteira_tjgo['paginas_lidas'])->toBe(45)
+        ->and($this->oab->fresh()->carteira_tjgo['recortes']['arquivado']['concluida'])->toBeTrue()
+        ->and($this->oab->fresh()->carteira_tjgo['concluida'])->toBeTrue();
+});
+
+it('falha no segundo recorte preserva primeiro e retoma sem duplicar', function () {
+    config(['monitoramento_oab.tjgo_incluir_arquivados' => true]);
+    $provider = Mockery::mock(ConsultaProvider::class);
+    $provider->shouldReceive('consultar')->times(3)->andReturn(
+        new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo()]]),
+        new RespostaProvider('retry', 503, []),
+        new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo()]]),
+    );
+    $this->mock(ProviderResolver::class)->shouldReceive('resolver')->andReturn($provider);
+    $carteira = app(CarteiraTribunalOab::class);
+    expect(fn () => $carteira->buscar($this->oab))->toThrow(RuntimeException::class)
+        ->and($this->oab->processos()->count())->toBe(1)
+        ->and($this->oab->fresh()->carteira_tjgo['recorte'])->toBe('padrao');
+    expect($carteira->buscar($this->oab)['processos'])->toBe(0)
+        ->and($this->oab->fresh()->carteira_tjgo['concluida'])->toBeTrue();
+});
+
+it('não avança checkpoint quando total muda após quarenta páginas', function (bool $arquivados) {
+    config(['monitoramento_oab.tjgo_incluir_arquivados' => $arquivados]);
+    $estado = ['inscricao' => 'GO47081A', 'proxima_pagina' => 41, 'paginas' => 42,
+        'concluida' => false, 'limitada' => true, 'restritos' => 0];
+    if ($arquivados) {
+        $estado += ['versao' => 2, 'recorte' => 'arquivado', 'paginas_lidas' => 40,
+            'recortes' => ['arquivado' => ['paginas' => 42, 'concluida' => false]]];
+    }
+    $this->oab->update(['carteira_tjgo' => $estado]);
+    $estado = $this->oab->fresh()->carteira_tjgo;
+    $provider = Mockery::mock(ConsultaProvider::class);
+    $provider->shouldReceive('consultar')->once()->with('projudi_tjgo/tjgo', Mockery::on(fn ($p) => $p['pagina'] === 41))
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [paginaCarteiraTjgo(41, 43)]]));
+    $this->mock(ProviderResolver::class)->shouldReceive('resolver')->andReturn($provider);
+    expect(fn () => app(CarteiraTribunalOab::class)->buscar($this->oab))->toThrow(RuntimeException::class)
+        ->and($this->oab->fresh()->carteira_tjgo)->toBe($estado)
+        ->and($this->oab->fresh()->carteira_buscada_em)->toBeNull()
+        ->and($this->oab->processos()->count())->toBe(0);
+})->with([false, true]);

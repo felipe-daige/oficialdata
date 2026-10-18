@@ -36,7 +36,7 @@ class RelatorioPedidoService
         private AlvoRelatorio $alvos,
     ) {}
 
-    /** O ator pode PEDIR? Hoje só admin (`relatorios.liberado_para`). */
+    /** Gate comercial do relatório, preservando acesso administrativo e por plano. */
     public static function liberadoPara(?User $ator): bool
     {
         if ($ator === null) {
@@ -54,6 +54,11 @@ class RelatorioPedidoService
         }
 
         return config('relatorios.inquilino.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin;
+    }
+
+    public static function bensLiberado(?User $ator): bool
+    {
+        return $ator !== null && (config('relatorios.bens.liberado_para', 'admin') === 'todos' || (bool) $ator->is_admin);
     }
 
     public static function completoLiberado(?User $ator): bool
@@ -209,7 +214,7 @@ class RelatorioPedidoService
     public function abrir(User $owner, User $ator, array $dados): RelatorioPedido
     {
         $tipo = (string) ($dados['tipo'] ?? 'essencial');
-        if (! array_key_exists($tipo, RelatorioPedido::TIPOS) || ($tipo === 'bens' && ! $ator->is_admin)
+        if (! array_key_exists($tipo, RelatorioPedido::TIPOS) || ($tipo === 'bens' && ! self::bensLiberado($ator))
             || ($tipo === 'inquilino' && ! self::inquilinoLiberado($ator))
             || ($tipo === 'completo' && ! self::completoLiberado($ator))
             || ! self::liberadoPara($ator)) {
@@ -477,6 +482,7 @@ class RelatorioPedidoService
             'arquivo_expirado' => data_get($pedido->composicao, 'retencao.excluido_em') !== null,
             'retencao_expira_em' => data_get($pedido->composicao, 'retencao.expira_em'),
             'download_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.baixar', ['id' => $pedido->id]) : null,
+            'preview_url' => $pedido->pronto() && $pedido->arquivo_path ? route('app.relatorios.visualizar', ['id' => $pedido->id]) : null,
             'certidoes_posteriores' => \App\Models\CertidaoPedido::query()
                 ->where('user_id', $pedido->user_id)
                 ->whereIn('consulta_lote_id', $pedido->todosLotes())

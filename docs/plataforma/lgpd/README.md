@@ -14,6 +14,19 @@ tags: [plataforma, lgpd]
 
 Log: 18/10/2026 — Aceite concluído a partir da API retorna ao portal sem perder o destino solicitado.
 
+## Banner mobile — 17/10/2026
+
+- [x] Polimento visual: margens menores e Aceitar/Recusar opcionais lado a lado em 320/390 px, com áreas de toque iguais e pelo menos 44 px. Texto, armazenamento da decisão e bloqueio dos scripts opcionais até o aceite preservados. Tema continua no contrato global existente.
+
+Log: 2026-10-17 — Banner compactado durante os polimentos da landing; presença validada em `CookieConsentTest`, seis cenários de controles em 320/390/1440 px claro/escuro, contraste/foco e persistência de aceite/recusa após reload. Analytics externos bloqueados no teste. Capturas e scripts em `assets-privados/criativos/landing-home-2026-10/polimento-qa/`. Limites: Chromium headless, sem aparelho físico.
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Comprovante de consentimento: número de eventos primeiro e trilha em três colunas, preservando campos e datas no fuso operacional. [Inventário, evidências e limites](../../produtos/relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
+
 Centraliza o que existe e o que falta para conformidade LGPD da OficialData.
 
 ## Fase 1 — Entregue (2026-05-16)

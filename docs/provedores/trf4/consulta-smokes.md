@@ -47,3 +47,10 @@ Ligado em produção: `TRF4_CONSULTA_HABILITADO=true` (append no `.env`, inode p
 worker: as duas fontes `pronta()`, roteador manda `…4.04.70xx` ao 1º grau, card no catálogo.
 Total desta rodada: 9 Turnstile, ~R$ 0,09 estimados.
 
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/eproc-tjsp-20261001` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-tjsp-20261001`.

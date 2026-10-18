@@ -14,7 +14,7 @@
                     @endif
                     @foreach($imagens as $img)
                         <div class="evidencia-imagem">
-                            <div class="muted" style="font-size:7.5px; margin-bottom:2px;">
+                            <div class="muted" style="font-size:9pt; margin-bottom:2px;">
                                 {{ $img['titulo'] ?? 'Imagem' }}
                                 @if(trim((string) ($img['capturada_em'] ?? '')) !== '')
                                     — imagem de {{ $img['capturada_em'] }}
@@ -23,7 +23,7 @@
                             <img src="{{ $img['dados'] }}" class="evidencia-foto">
                         </div>
                     @endforeach
-                    <p class="muted" style="font-size:7px;">
+                    <p class="muted" style="font-size:9pt;">
                         Imagens obtidas por nós a partir do endereço que a origem informou, e não
                         fornecidas por ela. Mostram como é o imóvel naquele endereço na data da
                         captura — não comprovam residência, posse nem vínculo do consultado com o
@@ -51,7 +51,7 @@
                         <img src="{{ $imagem }}" class="evidencia-captura">
                     @endforeach
                     @if(!empty($captura['cortado']))
-                        <p class="muted" style="font-size:7.5px;">
+                        <p class="muted" style="font-size:9pt;">
                             A tela da origem é mais longa que o espaço reproduzido aqui. A relação completa
                             do que ela devolveu está na tabela de registros deste comprovante.
                         </p>

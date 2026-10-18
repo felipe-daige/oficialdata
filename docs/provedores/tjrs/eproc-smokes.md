@@ -148,3 +148,10 @@ sessão por toque. Isso sim é 1 conexão pra vários — só que o TJRS não en
 Chrome 153 iniciado pelo helper `navegador-honesto.js` (spawn + `puppeteer.connect`, zero stealth), em perfis próprios descartáveis. A consulta pública de 1º e 2º grau respondeu **HTTP 403**, corpo `Forbidden`, sem campos, mesmo após 15 s de espera. Sem consulta por OAB, sem conta de advogado, sem solver: **R$ 0,00**.
 
 Prova privada: `assets-privados/smokes/eproc-expansao-20261005/tjrs-honesto-prova.json`, HTML e captura PNG por grau. Carimbo `2026-10-06T01:00:05.528Z` (05/10, 22:00 BRT). Conforme a regra desta expansão, encerradas as tentativas; gates `EPROC_TJRS_1G_HABILITADO` e `EPROC_TJRS_2G_HABILITADO` permanecem false. Nenhuma implementação/ativação nova homologada.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/eproc-expansao-20261005` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261005`.

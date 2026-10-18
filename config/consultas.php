@@ -120,9 +120,15 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email'],
+
+    // Caminho público medido por CNJ; documento continua no contrato da revenda.
+    'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
 
     'providers' => [
+        'seeu_publico' => [
+            'habilitado' => (bool) env('SEEU_PUBLICO_HABILITADO', false),
+        ],
         // PDFs negativos de segundo grau medidos individualmente; sem primeiro grau.
         'tjgo_certidoes' => [
             'civel_1g_pf_habilitado' => (bool) env('TJGO_CERTIDOES_CIVEL_1G_PF_HABILITADO', true),

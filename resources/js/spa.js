@@ -216,6 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
         '/js/regimes-tributarios.js': 'initSimuladorRegimesTributarios',
         '/js/novo-calculo-modal.js': 'initNovoCalculoModal',
         '/js/processos.js': 'initProcessosPage',
+        '/js/acervo-hibrido.js': 'initAcervoHibrido',
         '/js/recarga.js': 'initRecarga',
         '/js/assinatura.js': 'initPlanos',
         '/js/efd-importacao-progresso.js': 'initEfdImportacaoProgresso',

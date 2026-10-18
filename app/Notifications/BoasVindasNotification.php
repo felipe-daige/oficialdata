@@ -34,7 +34,7 @@ class BoasVindasNotification extends Notification implements ShouldQueue
             ->line('Sua conta gratuita está no ar, **sem cartão e sem cobrança automática**.')
             ->line(Blocos::hero(
                 config('trial.validade_dias').' dias',
-                'Trial Empresarial após aprovação',
+                'Trial do '.\App\Support\TrialOferta::plano().' após aprovação',
                 'Responda o formulário e aguarde a aprovação manual',
                 Blocos::VERDE
             ))

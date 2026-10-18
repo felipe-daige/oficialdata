@@ -43,7 +43,7 @@ class AvisarPedidoTrialAdminJob implements ShouldBeUnique, ShouldQueue
         if ($telefone === '') {
             throw new \RuntimeException('Destino do aviso de trial não configurado.');
         }
-        $texto = 'Novo pedido de trial Empresarial: '.$pedido->user->name.'.'
+        $texto = 'Novo pedido de trial do '.\App\Support\TrialOferta::plano().': '.$pedido->user->name.'.'
             ."\nE-mail: ".$pedido->user->email
             ."\nTelefone: ".($pedido->user->telefone ?: 'não informado')
             ."\nAprovar ou negar: ".url('/app/admin/qualificacoes').'#pedido-'.$pedido->id

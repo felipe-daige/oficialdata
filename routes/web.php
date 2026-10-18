@@ -995,6 +995,7 @@ Route::middleware([
         Route::get('/{id}', [$ctrl, 'show'])->whereNumber('id')->name('show');
         Route::post('/{id}/dados', [$ctrl, 'dados'])->whereNumber('id')->name('dados');
         Route::get('/{id}/baixar', [$ctrl, 'baixar'])->whereNumber('id')->name('baixar');
+        Route::get('/{id}/visualizar', [$ctrl, 'visualizar'])->whereNumber('id')->name('visualizar');
         Route::get('/{id}/matricula', [$ctrl, 'matricula'])->whereNumber('id')->name('matricula');
         $socios = \App\Http\Controllers\Dashboard\RelatorioSociosController::class;
         Route::get('/{id}/socios', [$socios, 'index'])->whereNumber('id')->name('socios.index');
@@ -1137,6 +1138,11 @@ Route::middleware([
     // uma carteira de 20 clientes, e ninguém confere 280 vezes o que compra.
     Route::post('app/vigilancia/lote', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'assinarLote'])
         ->name('app.vigilancia.assinar-lote');
+    Route::get('app/vigilancia/opcoes-acervo', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'opcoesAcervo'])->name('app.vigilancia.opcoes-acervo');
+    Route::post('app/vigilancia/previa-acervo', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'previaAcervo'])->name('app.vigilancia.previa-acervo');
+    Route::get('app/vigilancia/recibo-acervo', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'reciboAcervo'])->name('app.vigilancia.recibo-acervo');
+    // Revisão do LOTE da tela de vigilância (etapa 3 da contratação). Confirma em `/lote` com o token.
+    Route::post('app/vigilancia/previa', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'previa'])->name('app.vigilancia.previa');
     // Status da varredura de linha de base — a espera que o cartão único deu a esta tela.
     // docs/plataforma/design-system/progresso-card.md
     Route::get('app/vigilancia/status', [\App\Http\Controllers\Dashboard\VigilanciaController::class, 'status'])
@@ -1557,6 +1563,8 @@ Route::middleware([
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('pedido')->name('app.admin.atendimento-assistido.cotar-tjgo');
     Route::get('app/admin/atendimento-assistido/{pedido}/comprovante-tjgo', [\App\Http\Controllers\Dashboard\TjgoCertidaoAssistidaController::class, 'comprovante'])
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->whereNumber('pedido')->name('app.admin.atendimento-assistido.comprovante-tjgo');
+    Route::get('app/consultas/cobertura/{painel}', \App\Http\Controllers\Dashboard\ConsultaCoberturaController::class)
+        ->name('app.consulta.cobertura');
 
     // Piloto "consulta pelo alvo" (etapa 1). Fechado para admin por ConsultaPorAlvo; o handoff
     // devolve para /app/consultas?alvo=… e a cobrança segue no fluxo atual.

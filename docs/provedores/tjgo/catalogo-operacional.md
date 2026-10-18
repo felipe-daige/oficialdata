@@ -9,6 +9,8 @@ tags: [provedor, catalogo, tjgo]
 
 [Visão geral](README.md) · [Todas as origens](../origens.md)
 
+**Oferta vigente confirmada em14/10/2026, conta não admin:** `tjgo_projudi_processos` selecionável para PF/PJ e roteado para acompanhamento nos dois graus; as seis negativas da tabela abaixo selecionáveis para a pessoa correspondente. Cinco entradas PF/três PJ (sete fontes distintas), todas disponíveis. Nenhum gate precisou ser alterado. Scheduler horário e duas varreduras reais por CNJ comprovaram movimentos, releitura sem duplicação e próximo agendamento; workers receberam recarga graciosa. [Ledger](projudi-smokes.md#2026-10-14--oferta-para-clientes-e-acompanhamento-real). Fotografias e limitações datadas abaixo permanecem históricas; ampliações não comprovadas não bloqueiam essa oferta nem são anunciadas como entregues.
+
 Fotografia do registry e `CatalogoFontesAvulsas::grupos(PF/PJ)` em **07/10/2026**, sem usuário,
 sem consulta à origem e sem cobrança. “Selecionável” não garante sucesso nem dispensa requisitos
 do alvo, saldo, acordo, depósito ou cotação. `pronta()` sozinha não determina venda.
@@ -80,7 +82,7 @@ arquivados por parte/OAB e carteira integral continuam pendentes; prova limitada
 os tipos e seis negativas), todas `selecionavel=true`, `estado=disponivel`. Preço anunciado
 **R$ 3,90** por consulta processual e **R$ 4,90** por certidão. São valores da medição,
 não nova autoridade de preços: plano, franquia, acordo e expansão de páginas seguem o catálogo.
-Prova privada: `assets-privados/tjgo-cobertura-auditoria-20261008/catalogo-runtime.json`.
+Prova privada: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-cobertura-auditoria-20261008/catalogo-runtime.json`.
 
 | Oferta | Evidência real | Limite que acompanha a venda |
 |---|---|---|
@@ -170,6 +172,17 @@ solver, custos autorizados. Integração documental/descoberta/SEEU/custas conti
 **Teste admin em11/10/2026:** Admin → Fontes → Teste TJGO (`/app/admin/tjgo`), consulta explícita padrão/arquivados por documento/OAB com paginação manual e JSON interno; sem importação/débito ou liberação comercial nova.49 testes/225 asserções, formulário nos dois temas/tamanhos. SEEU WAF revalidado; seis negativas entregues, formulário PJ1 em hostpjd200 ainda sem PDF homologado. Jurisprudência excluída da etapa pelo usuário.
 
 **Admin em12/10:** usuário confirmou resultados distintos na tela:26 públicos listados nas duas páginas arquivadas (um grau2/status qualificado) e8 Ativo na primeira página padrão. Relato de tela, sem nova verificação da origem ou prova de titularidade da OAB; não libera carteira integral/API comercial.
+
+**Admin13/10:** teste TJGO com consulta de todas as páginas em um clique, sequencial1..última até40, CNJs deduplicados, parada/retomada na mesma tela. Mesmo endpoint interno/sem importação/liberação comercial; sete testes e navegador nos dois temas/tamanhos, nenhuma chamada paga.
+
+## Atualização operacional — 13/10/2026
+
+Mesma chave Projudi: carteira agrega ambos os recortes com teto40; API beta `processos-tjgo` por CPF/CNPJ/página/recorte registrada. Registro de rota não homologa execução produtiva integral. [Contrato](projudi.md#integracao-da-carteira-e-api--13102026) · [Ledger](projudi-smokes.md#2026-10-13--carteira-api-e-pesquisa-das-pendencias). SEEU mantém chave nacional/gates; PJ1 exigiu guia no POST real, sem PDF.
+
+
+## Homologação — 14/10/2026
+
+Chaves TJGO e seis negativas preservadas. Carteira Projudi completa de controle público e travessia/retomada acima de 40 comprovadas pela fila em banco exclusivo, sem OAB de exemplo na conta produtiva. SEEU permanece chave nacional `cnj_seeu_processos`, com caminho próprio por CNJ e gates anteriores: [contrato CNJ](../cnj/README.md#seeu-público-próprio-por-cnj--14102026). Não inferir cobertura integral, liberação SEEU/PDPJ ou certidões restantes de pronta(). [Estado/provas](README.md#homologação-real-de-carteira-e-seeu--14102026).
 
 <a id="modalidades-com-orcamento--15102026"></a>
 

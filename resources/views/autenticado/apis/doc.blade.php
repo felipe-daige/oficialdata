@@ -15,6 +15,7 @@
      * largura só sabe rolar de lado. O que continua sendo tabela (códigos de erro) e o que é grade
      * (preço por UF) desceram para a faixa de largura cheia, abaixo do painel.
      */
+    $tjgo = $spec->slug() === 'processos-tjgo';
     $orgao = $spec->orgao();
     $limites = $spec->limites();
     // 🔴 Vem do controller COM o `user_id`, nunca de `$spec->precos()` sem contexto: desde
@@ -679,7 +680,7 @@
                             <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
                                 <h2 class="{{ $tituloSecao }}">Preço por UF</h2>
                                 <p class="{{ $legendaSecao }} max-w-3xl">
-                                    Emolumento de cartório, fixado por lei estadual. Orce em
+                                    {{ $tjgo ? 'Preço por página consultada. Confira o orçamento em' : 'Emolumento de cartório, fixado por lei estadual. Orce em' }}
                                     <code class="font-mono bg-white border border-gray-200 px-1 rounded">POST /{{ $spec->versao() }}/orcamento/{{ $spec->slug() }}</code>
                                     antes de disparar em lote.
                                 </p>
@@ -711,8 +712,8 @@
                                      abaixo é o desta conta. Sem dizer isso, quem troca de plano acha que a
                                      doc estava errada. --}}
                                 <p class="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded p-2.5 mb-3 leading-relaxed max-w-3xl">
-                                    Estes são <span class="font-semibold">os preços da sua conta</span>: emolumento do
-                                    cartório, execução aplicável e taxa de serviço do canal API. Acordos vigentes prevalecem.
+                                    Estes são <span class="font-semibold">os preços da sua conta</span>:
+                                    {{ $tjgo ? 'consulta processual por página pelo canal API.' : 'emolumento do cartório, execução aplicável e taxa de serviço do canal API.' }} Acordos vigentes prevalecem.
                                 </p>
 
                                 <div class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-7 xl:grid-cols-9 gap-2">
@@ -788,9 +789,13 @@
                                 o seu timeout por esse número e não conte com redução.
                             </p>
                             <p class="text-sm text-gray-700 leading-relaxed">
+                                @if($tjgo)
+                                <span class="font-semibold">Sobre o volume:</span> cada chamada consulta uma página. A vazão do TJGO ainda não foi medida; respeite a paginação e use idempotência para evitar cobranças repetidas.
+                                @else
                                 <span class="font-semibold">Sobre o teto:</span> a origem exige sessão única por conta,
                                 então os pedidos são serializados. É limite técnico, não cota comercial: acima dele a
                                 fila cresce e paralelizar do seu lado não acelera. Para volume maior, combine antes.
+                                @endif
                             </p>
                         </div>
                     </section>

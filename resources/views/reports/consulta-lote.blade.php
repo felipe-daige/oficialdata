@@ -163,6 +163,19 @@
 @endpush
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Resultado do lote',
+        'fonteSintese' => 'Fontes contratadas, discriminadas por documento e resultado',
+        'dataSintese' => $capa['periodo_consulta'] ?? null,
+        'indicadoresSintese' => [
+            ['label' => 'Documentos', 'valor' => $resumo['total'] ?? 0],
+            ['label' => 'Apontamentos por fonte', 'valor' => collect($analise['por_fonte'] ?? [])->sum('atencao')],
+            ['label' => 'Falhas de execução', 'valor' => $resumo['erro'] ?? 0],
+        ],
+        'apontamentosSintese' => collect($analise['por_fonte'] ?? [])->filter(fn ($fonte) => ($fonte['atencao'] ?? 0) > 0)->map(fn ($fonte) => $fonte['titulo'].': '.$fonte['atencao'].' resposta(s) com apontamento.')->all(),
+        'pendenciasSintese' => collect($analise['por_fonte'] ?? [])->filter(fn ($fonte) => ($fonte['falha'] ?? 0) + ($fonte['indeterminado'] ?? 0) + ($fonte['aguardando'] ?? 0) > 0)->map(fn ($fonte) => $fonte['titulo'].': '.(($fonte['falha'] ?? 0) + ($fonte['indeterminado'] ?? 0) + ($fonte['aguardando'] ?? 0)).' resposta(s) sem confirmação ou em emissão.')->all(),
+        'detalhesSintese' => 'documentos e resultados numerados a seguir; alcance e comprovantes preservados',
+    ])
     @include('reports.consulta-lote._capa', ['compraLabel' => $compra_label, 'lote' => $lote, 'resumo' => $resumo, 'gerado_em' => $gerado_em, 'emitente' => $emitente ?? 'OficialData', 'preset' => $preset])
 
     @if(!empty($detalhes) && $detalhes->count())

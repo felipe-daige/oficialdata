@@ -12,6 +12,25 @@
     $scoreBarraPct = $scoreTotalBarra === 0 ? 100 : $scoreTotalBarra;
 @endphp
 @php
+    $sinteseFontesDossie = \App\Support\Reports\SinteseFontesPdf::de($consulta['blocos'] ?? []);
+@endphp
+@include('reports.partials._sintese', [
+    'tituloSintese' => $isCpf ? 'Risco de crédito não avaliado' : $classificacaoLabel,
+    'fonteSintese' => $comFiscalDossie ? 'Consultas armazenadas e movimentação EFD do acervo' : 'Consultas armazenadas',
+    'dataSintese' => $consulta['consultado_em'] ?? null,
+    'textoSintese' => $consulta['resumo'] ?? null,
+    'indicadoresSintese' => [
+        ['label' => $isCpf ? 'Score de crédito' : 'Score Fiscal', 'valor' => $scoreNaoAvaliado || $isCpf ? '—' : $score['score_total']],
+        ...($comFiscalDossie ? [
+            ['label' => 'Valor movimentado', 'valor' => $fmt($k['valor_movimentado'])],
+            ['label' => 'Notas no acervo', 'valor' => $k['total_notas']],
+        ] : []),
+    ],
+    'apontamentosSintese' => $sinteseFontesDossie['apontamentos'],
+    'pendenciasSintese' => $sinteseFontesDossie['pendencias'],
+    'detalhesSintese' => 'regularidade e detalhamento das certidões/fontes'.($comFiscalDossie ? '; movimentações e impostos' : ''),
+])
+@php
     $docLabel = $isCpf ? 'CPF' : 'CNPJ';
     $cadastro = collect($consulta['blocos'] ?? [])->firstWhere('chave', 'cadastro');
     $cadastroItens = collect($cadastro['itens'] ?? []);
@@ -87,7 +106,7 @@
                     <td><div class="lbl">{{ $isCpf ? 'Score de Crédito' : 'Score Fiscal' }}</div><div class="val" style="color: {{ $scoreHex }}">{{ $scoreNaoAvaliado ? '—' : $score['score_total'] }}</div></td>
                     <td><div class="lbl">Classificação</div><div class="val">{{ $isCpf ? 'Não avaliado' : $classificacaoLabel }}</div></td>
                 </tr></table></div>
-                @if($isCpf)
+                @if($isCpf && $comFiscalDossie)
                     <div style="margin-top:4px;font-size:10pt;color:#6b7280;">A movimentação abaixo é evidência comercial e não foi convertida em nota de crédito.</div>
                 @elseif($scoreInconclusivo)
                     <div style="margin-top:4px;font-size:10pt;color:#6b7280;">Consulta incompleta: o risco só sai com a CND Federal e mais uma certidão (CND Estadual, FGTS ou CNDT).</div>
@@ -105,6 +124,7 @@
     </div>
 </div>
 
+@if($comFiscalDossie)
 <div class="secao">
     <div class="secao-header">Movimentações (resumo)</div>
     @include('reports.partials._kpi-strip', ['compacto' => true, 'itens' => [
@@ -115,3 +135,4 @@
         ['label' => 'Período', 'valor' => ($k['periodo_inicio'] ?? '—').' a '.($k['periodo_fim'] ?? '—')],
     ]])
 </div>
+@endif

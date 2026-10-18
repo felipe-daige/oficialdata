@@ -258,3 +258,25 @@ it('depósito do ator não substitui depósito da conta responsável', function 
     $p = app(RelatorioPedidoService::class)->abrir($owner->fresh(), $ator, completoDados());
     expect($p->user_id)->toBe($owner->id)->and($p->ator_user_id)->toBe($ator->id);
 });
+
+it('destaca crédito negativo e nunca usa alerta verde para fonte ausente ou positiva', function () {
+    foreach (['negativa', 'positiva', 'nao_respondeu', 'nao_consultada', 'indeterminada'] as $situacao) {
+        $html = view('reports.relatorio._editorial-credito-status', ['situacaoCredito' => $situacao])->render();
+        if ($situacao === 'negativa') {
+            expect($html)->toContain('Sem negativações', 'Nenhum registro na base consultada.', '#e6f3ec');
+        } else {
+            expect($html)->not->toContain('Sem negativações', '#e6f3ec');
+        }
+    }
+});
+
+it('crédito distingue ausência de consulta, falha e resultado inconclusivo sem inventar datas ou ações', function () {
+    foreach (['nao_consultada' => 'Crédito não consultado', 'nao_respondeu' => 'Crédito sem resposta', 'indeterminada' => 'Crédito inconclusivo'] as $situacao => $rotulo) {
+        $html = view('reports.relatorio._editorial-credito-status', ['situacaoCredito' => $situacao])->render();
+        expect($html)->toContain($rotulo)->not->toContain('Consulta:', 'Confira credor');
+    }
+    $html = view('reports.relatorio._editorial-credito-status', ['situacaoCredito' => 'positiva', 'temRegistrosCredito' => false])->render();
+    expect($html)->toContain('sem detalhar os registros')->not->toContain('abaixo');
+    $html = view('reports.relatorio._editorial-credito-status', ['situacaoCredito' => 'positiva', 'temRegistrosCredito' => true, 'dataConsultaCredito' => '12/10/2026'])->render();
+    expect($html)->toContain('Confira credor, valor e data', 'Consulta: 12/10/2026');
+});

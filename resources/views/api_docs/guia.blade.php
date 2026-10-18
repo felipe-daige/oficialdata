@@ -123,7 +123,7 @@
         <div class="step-head"><span class="step-num">01</span><h3>Criar a conta</h3></div>
         <p>
           Cadastro público em <code>{{ $siteHost }}/cadastro</code>. Não precisa de convite. A conta
-          é grátis. O formulário no painel permite solicitar <strong>{{ $trialDias }} dias de trial Empresarial</strong>,
+          é grátis. O formulário no painel permite solicitar <strong>{{ $trialDias }} dias de trial do plano {{ \App\Support\TrialOferta::plano() }}</strong>,
           concedidos após aprovação administrativa, sem bônus de saldo.
         </p>
         <div class="note note--money">
@@ -242,15 +242,13 @@ curl {{ $base }}/v1/token \
       <div class="step">
         <div class="step-head"><span class="step-num">02</span><h3>Pedir — aqui o dinheiro sai</h3></div>
         <p>
-          O <code>Idempotency-Key</code> é <strong>obrigatório</strong>. A resposta é <code>202</code>
+          Envie seu token e os dados para iniciar uma nova consulta;
+          você não precisa criar nem enviar outra chave. A resposta é <code>202</code>
           com um protocolo: a consulta roda na fila, e segurar a conexão até a origem responder é o
           que cria pedido órfão pago quando o seu HTTP desiste.
         </p>
-<pre><code>curl -X POST {{ $base }}/v1/consultas/pesquisa-previa-bens \
-  -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span> \
-  -H <span class="c-str">"Idempotency-Key: a3f1c9e2-7b40-4c11-9d8e-2f6b5a0c1d33"</span> \
-  -H <span class="c-str">"Content-Type: application/json"</span> \
-  -d <span class="c-str">'{ "cpf_cnpj": "19131243000197", "uf": "SP", "imovel_finalidade": 2 }'</span></code></pre>
+        <p>Use os <a href="#idempotencia">exemplos de backend abaixo</a>: envie os dados, guarde o
+          protocolo recebido e acompanhe por GET.</p>
 <pre><code>{
   <span class="c-key">"code"</span>: 202,
   <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: true, <span class="c-key">"price"</span>: 8.38 },
@@ -520,6 +518,7 @@ curl {{ $base }}/v1/token \
     </section>
 
     <section id="webhook">
+      @if (\App\Services\Api\WebhookApiService::ativo())
       <h2>Webhook</h2>
       <p>
         Opcional, e <strong>não substitui o acompanhamento</strong> — quem não tem endereço público
@@ -548,6 +547,11 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
         <li>O timestamp vai fora do corpo e dentro da assinatura, para você recusar entrega antiga.</li>
         <li>Até 5 tentativas, com espera de 10s, 60s, 5min e 10min. Responda <code>2xx</code> rápido e processe depois.</li>
       </ul>
+      @else
+      <h2>Webhook — Em breve</h2>
+      <p>O webhook ainda não está disponível. Acompanhe a conclusão pelo protocolo em
+        <code>GET /v1/consultas/{protocolo}</code>, respeitando o intervalo indicado na resposta.</p>
+      @endif
     </section>
 
     <section id="limites">
@@ -652,7 +656,9 @@ X-OficialData-Timestamp: 2026-09-01T14:32:07-03:00
         <li>Conciliação por <code>header.billable</code> e <code>header.price</code>, não por status HTTP.</li>
         <li><code>612</code> tratado como resposta válida, com comprovante.</li>
         <li><code>request_id</code> no seu log, em toda chamada.</li>
+        @if (\App\Services\Api\WebhookApiService::ativo())
         <li>Assinatura do webhook verificada antes de qualquer ação.</li>
+        @endif
         <li>Alerta interno para <code>402</code>: saldo acabando interrompe a operação inteira.</li>
       </ul>
     </section>

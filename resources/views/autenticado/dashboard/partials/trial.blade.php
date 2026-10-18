@@ -45,7 +45,7 @@
                 </div>
 
                 @if($trialManual)
-                    <p class="text-base text-gray-700">Benefícios do Empresarial até a data indicada. Certidões usam a cota de ordinárias; extraordinárias e cartórios são cobrados à parte.</p>
+                    <p class="text-base text-gray-700">Benefícios do plano {{ \App\Support\TrialOferta::plano() }} até a data indicada. Certidões usam a cota de ordinárias; extraordinárias e cartórios são cobrados à parte.</p>
                 @else
                 <div class="min-w-0 flex-1 max-w-sm">
                     <div class="flex items-baseline justify-between gap-3">

@@ -40,3 +40,10 @@ Configuração final do código, gate habilitado apenas em memória durante a so
 | `tjse-primeiro-grau-processo-00000822520268250074-213052` | sucesso | 1 | 33 | R$ 0.010 |
 
 27 testes / 147 asserções passaram. Catálogo, `pronta()` e roteamento conferidos após recarregar configuração; cards e-SAJ/eproc continuam separados.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/smokes/eproc-expansao-20261001` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261001`.

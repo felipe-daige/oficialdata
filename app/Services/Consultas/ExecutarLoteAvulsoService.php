@@ -126,7 +126,7 @@ class ExecutarLoteAvulsoService
         // Seleção sem custo (só fontes grátis, como cadastro e participação societária) NÃO passa pelo gate de saldo:
         // `hasEnough($user, 0)` é sempre true. Sem o cap aqui, a consulta cadastral vira ilimitada
         // para quem nunca comprou.
-        if ($custoTotal <= 0 && $preconsultas === []) {
+        if ($custoTotal <= 0 && $preconsultas === [] && empty($opcoes['cap_gratuito_verificado'])) {
             $cap = $this->pricing->gratuitoCapStatus($user, $totalAlvos);
             if ($cap['bloqueado']) {
                 throw new CapGratuitoAtingido($cap);
@@ -172,7 +172,8 @@ class ExecutarLoteAvulsoService
                 'total_participantes' => $totalAlvos,
                 'creditos_cobrados' => $custoTotal,
                 'tab_id' => $tabId,
-                'resultado_resumo' => ! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null,
+                'resultado_resumo' => isset($opcoes['cnd_multiuf']) ? ['cnd_multiuf' => $opcoes['cnd_multiuf']]
+                    : (! empty($opcoes['telefone_direto']) ? ['telefone_direto' => true] : null),
                 // QUEM criou este lote. Até 2026-08-31 o `$modo` só ia para o log, e o fechamento
                 // não tinha como saber se devia chamar o webhook do cliente — a mesma fonte é
                 // vendida na tela, então inferir pela fonte faria o ERP dele reagir a um clique

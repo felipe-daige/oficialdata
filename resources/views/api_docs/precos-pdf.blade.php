@@ -32,7 +32,7 @@ tbody tr:nth-child(even) { background: #f5f7fa; }
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; }
 .money { text-align: right; white-space: nowrap; }
-.scope { white-space: nowrap; }
+.scope { white-space:normal; word-wrap:break-word; }
 .onr-table td { padding: 3pt 8pt; }
 .documento-table { line-height: 1.1; }
 .documento-table td { padding: 1pt 6pt; }
@@ -64,7 +64,7 @@ tr { page-break-inside: avoid; }
     <p><strong>Preços definidos para registro de imóveis.</strong></p>
     <p class="apoio">TJGO e demais APIs em preparação ainda não têm preço comercial definido.</p>
 </div>
-<h2>serviço de registro de imóveis / serviço de registro de imóveis</h2>
+<h2>Registro de imóveis</h2>
 <p>Emolumento do cartório + custo de execução aplicável + taxa fixa por pedido.</p>
 <table>
     <thead><tr><th>Produto</th><th class="money">Taxa de serviço</th></tr></thead>

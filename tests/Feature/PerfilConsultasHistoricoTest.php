@@ -84,11 +84,10 @@ it('remove a lateral do cliente e mostra as consultas CNPJ e clearance no card f
 
     $response = $this->actingAs($user)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
-        ->get('/app/cliente/'.$cliente->id);
+        ->get('/app/cliente/'.$cliente->id.'?secao=historico');
 
     $response->assertOk()
-        ->assertSee('Identificação, registro e composição do cadastro.')
-        ->assertSee('Últimas Consultas deste CNPJ')
+        ->assertSee('Últimas consultas deste CNPJ')
         ->assertSeeInOrder(['Clearance NF-e', 'Consulta CNPJ'])
         ->assertSee('NF-e nº 9876')
         ->assertSee($chave)
@@ -128,7 +127,7 @@ it('pagina o histórico unificado em grupos de cinco consultas', function () {
 
     $primeiraPagina = $this->actingAs($user)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
-        ->get('/app/cliente/'.$cliente->id);
+        ->get('/app/cliente/'.$cliente->id.'?secao=historico');
 
     $primeiraPagina->assertOk()
         ->assertSee('7 consultas')
@@ -140,7 +139,7 @@ it('pagina o histórico unificado em grupos de cinco consultas', function () {
 
     $segundaPagina = $this->actingAs($user)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
-        ->get('/app/cliente/'.$cliente->id.'?consultas_page=2');
+        ->get('/app/cliente/'.$cliente->id.'?secao=historico&consultas_page=2');
 
     $segundaPagina->assertOk()
         ->assertSee('Exibindo 6–7 de 7')
@@ -216,18 +215,16 @@ it('clearance completo alimenta o histórico e os cards fiscais do participante'
 
     $response = $this->actingAs($user)
         ->withHeader('X-Requested-With', 'XMLHttpRequest')
-        ->get('/app/participante/'.$participante->id);
+        ->get('/app/participante/'.$participante->id.'?secao=historico');
 
     $response->assertOk()
-        ->assertSee('Identificação, registro e composição do cadastro.')
-        ->assertSee('Últimas Consultas deste CNPJ')
+        ->assertSee('Últimas consultas deste CNPJ')
         ->assertSee('Clearance NF-e')
         ->assertSee('NF-e nº 4455')
         ->assertSee($chave)
-        ->assertSee('Consulta CNPJ')
-        ->assertSee('Certidões e Cadastros Fiscais')
-        ->assertSee('CND Federal (Receita/PGFN)')
-        ->assertSee('SINTEGRA');
+        ->assertSee('Consulta CNPJ');
+    $this->get('/app/participante/'.$participante->id.'?secao=consultas')
+        ->assertOk()->assertSee('CND Federal (Receita/PGFN)')->assertSee('SINTEGRA');
 });
 
 it('reconhece participante em todos os papéis do CT-e sem vazar DF-e para CPF', function () {

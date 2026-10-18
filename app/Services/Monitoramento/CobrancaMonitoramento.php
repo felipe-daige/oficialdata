@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  * **Duas unidades diferentes convivem aqui, de propósito:**
  *  - `cobrarProcesso` cobra **por varredura** (R$ 0,60, desde 2026-08-18): a unidade vendida é a
  *    leitura de um processo conhecido, e é assim que o mercado precifica.
- *  - `cobrarVigilancia` continua **mensal**, com o valor escolhido pela CADÊNCIA (R$ 7 diário,
+ *  - Novas vigilâncias cobram o preço avulso do tribunal a CADA verificação, sem mês pré-pago.
+ *  - Contratos anteriores de `cobrarVigilancia` conservam a cobrança **mensal** por CADÊNCIA (R$ 7 diário,
  *    R$ 3 a cada 3 dias, R$ 2 semanal, R$ 1 mensal — reprecificado em 2026-08-18): ali o cliente
  *    compra a promessa de varrer o universo atrás de processo que ainda não existe, então a
  *    unidade cobrada é o mês, mas o ritmo que ele escolheu é o que define o preço.
@@ -52,7 +53,7 @@ class CobrancaMonitoramento
 {
     public const COBRADO = 'cobrado';
 
-    /** Ciclo mensal ainda vigente — só a vigilância de parte devolve isto. */
+    /** Ciclo legado vigente ou combinação incluída no plano. */
     public const VIGENTE = 'vigente';
 
     /**
@@ -229,15 +230,42 @@ class CobrancaMonitoramento
                 return ['estado' => self::SEM_DOCUMENTO];
             }
 
+            // No contrato por uso, job e scheduler disputam a mesma reserva. A cobrança de
+            // uma leitura não abre um mês grátis, nem autoriza repetir a mesma leitura.
+            if ($atual->cobranca_por_verificacao && $atual->proxima_varredura_em?->isFuture()) {
+                return ['estado' => self::AGENDADA];
+            }
+
             if ($atual->inclusa_plano) {
                 if (! app(FranquiaPartes::class)->vigente($atual)) {
                     $atual->update(['pausada_motivo' => 'cota_plano', 'proxima_varredura_em' => null]);
 
                     return ['estado' => self::INATIVO];
                 }
-                $this->liberarVigilancia($atual, $reservarVarredura);
+                $this->liberarVigilancia($atual, $reservarVarredura || $atual->cobranca_por_verificacao);
 
                 return ['estado' => self::VIGENTE];
+            }
+
+            if ($atual->cobranca_por_verificacao) {
+                if (! $atual->user instanceof User) {
+                    return ['estado' => self::INATIVO];
+                }
+                // Uma execução TJSP paginada pode continuar em outro job sem nova cobrança.
+                $continuacao = $atual->tribunal === '8.26'
+                    && config('monitoramento_processos.vigilancia_parte.tjsp.habilitado', false)
+                    && \Illuminate\Support\Facades\Schema::hasTable('vigilancia_execucoes')
+                    && \App\Models\VigilanciaExecucao::where('vigilancia_id', $atual->id)
+                        ->where('documento', $documento)
+                        ->where('iniciada_em', '>=', $atual->inicio_vigilancia_em ?? $atual->created_at)
+                        ->whereNull('finalizada_em')->whereRaw("not jsonb_exists(acervos, 'somente_indice')")->exists();
+                $valor = $continuacao ? 0.0 : app(VigilanciaPartes::class)->precoPorVerificacao(
+                    $atual->user, $atual->tribunal, $atual->grau, $documento,
+                );
+                $this->liberarVigilancia($atual, true);
+
+                return ['estado' => 'reservado', 'vigilancia' => $atual, 'user' => $atual->user,
+                    'por_verificacao' => true, 'valor' => $valor];
             }
 
             if ($atual->cobrado_ate?->isFuture()) {
@@ -272,13 +300,15 @@ class CobrancaMonitoramento
         // ciclo já pago não é refeito.
         if (! $this->saldo->deduct(
             $decisao['user'],
-            \App\Support\Consultas\ConsumoPlano::valor($decisao['user'], (float) $atual->preco_mensal),
+            $decisao['valor'] ?? \App\Support\Consultas\ConsumoPlano::valor($decisao['user'], (float) $atual->preco_mensal),
             'vigilancia_parte',
-            'Vigilância de '.$atual->nomeDaParte(),
+            ($decisao['por_verificacao'] ?? false)
+                ? 'Verificação de '.$atual->nomeDaParte().' · '.$atual->tribunal.' · '.$atual->grau.'º grau'
+                : 'Vigilância de '.$atual->nomeDaParte(),
             $atual,
         )) {
             $atual->update([
-                'cobrado_ate' => $decisao['anterior'],
+                ...(($decisao['por_verificacao'] ?? false) ? [] : ['cobrado_ate' => $decisao['anterior']]),
                 'pausada_motivo' => 'saldo',
                 'proxima_varredura_em' => null,
             ]);

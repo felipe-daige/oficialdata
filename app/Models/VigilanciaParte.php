@@ -46,12 +46,13 @@ class VigilanciaParte extends Model
         'user_id', 'participante_id', 'cliente_id', 'tribunal', 'grau', 'status',
         'frequencia_dias', 'paginas_por_varredura', 'proxima_pagina', 'paginas_conhecidas',
         'preco_mensal', 'proxima_varredura_em', 'ultima_varredura_em', 'cobrado_ate',
-        'pausada_motivo', 'varreduras_total', 'inclusa_plano',
+        'pausada_motivo', 'varreduras_total', 'inclusa_plano', 'cobranca_por_verificacao',
         'inicio_vigilancia_em', 'tjsp_ultima_tentativa_em', 'tjsp_ultima_valida_em', 'tjsp_ultima_completa_em',
     ];
 
     protected $casts = [
         'inclusa_plano' => 'boolean',
+        'cobranca_por_verificacao' => 'boolean',
         'inicio_vigilancia_em' => 'datetime',
         'tjsp_ultima_tentativa_em' => 'datetime',
         'tjsp_ultima_valida_em' => 'datetime',

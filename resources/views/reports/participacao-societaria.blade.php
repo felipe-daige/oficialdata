@@ -14,6 +14,8 @@
         resultado que o cliente comprou. Verde para achado, âmbar para ausência — nunca vermelho:
         não ter empresa não é irregularidade de ninguém. Mesma regra do PDF da Pesquisa Prévia.
     --}}
+    @include('reports.partials._procedencia', ['fonteResultado' => 'Receita Federal — Dados Abertos do CNPJ', 'dataResultado' => $competencia ?: null, 'procedenciaResultado' => 'Base local de participação societária; critério e confiança descritos abaixo'])
+
     <div class="secao">
         <div class="secao-header">Resultado da pesquisa</div>
         <div class="secao-body">
@@ -28,7 +30,7 @@
                             <span class="badge" style="background-color:#b45309;">Nenhuma participação</span>
                         @endif
                     </td>
-                    <td class="muted" style="font-size:8px;">{{ $mensagem }}</td>
+                    <td class="muted" style="font-size:9pt;">{{ $mensagem }}</td>
                 </tr>
             </table>
         </div>
@@ -87,7 +89,7 @@
     </div>
 
     <div class="card-slate" style="margin-top:6px;">
-        <span class="muted" style="font-size:7.5px;">
+        <span class="muted" style="font-size:9pt;">
             Este comprovante é gerado pelo OficialData e atesta que a pesquisa acima foi realizada na
             data indicada, sobre os Dados Abertos do CNPJ publicados pela Receita Federal.
             <strong>Não é certidão e não tem fé pública</strong> — a Receita não emite documento para

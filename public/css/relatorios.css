@@ -454,6 +454,26 @@
 .rel-socios-anexo { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
 .rel-socios-corpo .rel-btn { min-height: 44px; white-space: normal; transition: none; }
 #rel-andamento-acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.rel-pdf-modal { position: fixed; inset: 0; width: min(1200px, calc(100% - 32px)); height: calc(100dvh - 32px); max-width: none; max-height: none; margin: auto; padding: 20px; border: 1px solid var(--ui-border); border-radius: 12px; background: var(--ui-surface); color: var(--ui-text); font-family: var(--font-sans); overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,.3); transform: none !important; rotate: none !important; animation: none !important; }
+.rel-pdf-modal[open] { display: flex; flex-direction: column; gap: 14px; }
+.rel-pdf-modal::backdrop { background: rgba(8,18,34,.65); }
+html.rel-pdf-aberto, html.rel-pdf-aberto body { overflow: hidden; }
+.rel-pdf-modal__topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rel-pdf-modal__acoes { display: flex; flex-wrap: wrap; gap: 10px; }
+.rel-pdf-modal__topo, .rel-pdf-modal__acoes, .rel-pdf-modal > .rel-ajuda { flex: 0 0 auto; }
+.rel-pdf-modal__topo h3 { margin: 0; color: var(--ui-text); font-size: 18px; font-weight: 600; }
+.rel-pdf-modal__fechar { flex: 0 0 44px; width: 44px; height: 44px; min-height: 44px; padding: 0; font-size: 28px; line-height: 1; }
+.rel-pdf-modal__acoes .rel-btn { min-height: 44px; }
+.rel-pdf-modal iframe { display: block; width: 100%; flex: 1 1 0; min-height: 0; border: 1px solid var(--ui-border); border-radius: 6px; background: #ffffff; color-scheme: light; transform: none !important; rotate: none !important; }
+@media (max-width: 640px) {
+    .rel-pdf-modal { width: 100%; height: 100dvh; border: 0; border-radius: 0; padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+    .rel-pdf-modal[open] { gap: 8px; }
+    .rel-pdf-modal__topo { padding-left: 4px; }
+    .rel-pdf-modal__acoes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .rel-pdf-modal__acoes .rel-btn { padding: 8px 6px; text-align: center; }
+    .rel-pdf-modal > .rel-ajuda { margin: 0; font-size: 14px; line-height: 1.4; }
+}
+
 .rel-preco-bens { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 14px; color: var(--ui-text-soft); }
 .rel-preco-bens[hidden] { display: none; }
 .rel-preco-bens > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; }
@@ -536,17 +556,15 @@
 /* Trilha do passo 4 — docs/produtos/relatorios/trilha-processamento.md. Só tokens do DS: claro e
    escuro saem das mesmas regras. Celular por container query (≤ 560 px de largura da trilha). */
 .rel-trilha { container: rel-trilha / inline-size; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.rel-trilha__barra { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
-.rel-trilha__barra-info { display: none; margin: 0; font-size: 14px; color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
-.rel-trilha__abas { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface-muted); }
-.rel-trilha__aba { min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--ui-text-soft); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.rel-trilha__aba[aria-pressed="true"] { background: var(--ui-surface); color: var(--ui-text); box-shadow: var(--ui-shadow); }
-.rel-trilha__aba[data-aba-alvo="trilha"] { display: none; }
-.rel-trilha__aba:focus-visible, .rel-trilha__chip:focus-visible, .rel-trilha__etapa > summary:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
-.rel-trilha__corpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 24px; align-items: start; }
-.rel-trilha__principal, .rel-trilha__lado { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.rel-trilha__topo { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: center; }
-.rel-trilha__mapa { display: block; width: 100%; max-width: 420px; height: auto; }
+.rel-trilha__corpo { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rel-trilha__titulo { margin: 0; font-size: 16px; font-weight: 600; color: var(--ui-text); }
+.rel-trilha__topo { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rel-trilha__topo [data-progresso-card] { display: grid; grid-template-columns: 160px minmax(0, 1fr); margin-bottom: 0; }
+.rel-trilha__topo [data-progresso-card] > :first-child { border-bottom: 0; border-right: 1px solid var(--ui-border); flex-wrap: wrap; align-content: center; }
+.rel-trilha__mapa { display: block; width: 100%; max-width: 620px; height: auto; margin: 0 auto; }
+.rel-trilha__aviso-mapa { box-sizing: border-box; margin-top: 12px; padding: 12px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface-muted); color: var(--ui-text); }
+.rel-trilha__aviso-mapa strong { font-size: 16px; }
+.rel-trilha__aviso-mapa p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--ui-text-soft); }
 .rel-trilha__contorno { fill: var(--ui-surface-muted); stroke: var(--ui-border); stroke-width: 1; }
 .rel-trilha__uf-g[data-estado] { cursor: pointer; outline: none; }
 .rel-trilha__mapa .rel-trilha__rotulo { pointer-events: none; cursor: default; }
@@ -590,29 +608,42 @@
 .rel-trilha__origem-uf { padding: 0 6px; border-radius: 4px; background: var(--ui-surface-muted); color: var(--ui-text-soft); font-size: 14px; }
 .rel-trilha__origem-hora { color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
 .rel-trilha__origem-rotulo { grid-column: 2 / -1; color: var(--ui-text-soft); }
-.rel-trilha__painel { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); }
-.rel-trilha__painel h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ui-text); }
-.rel-trilha__painel ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ui-text); }
+/* Detalhes recolhidos ocupam a largura da trilha, sem reservar coluna lateral. */
+.rel-trilha__detalhes { display: flex; flex-direction: column; gap: 8px; }
+.rel-achados, .rel-pendencias { min-width: 0; }
+.rel-achados h3, .rel-pendencias h3 { margin: 0 0 12px; font-size: 20px; color: var(--ui-text); }
+.rel-achados h3 span { margin-left: 8px; font-size: 16px; color: var(--ui-text-soft); }
+.rel-achados ul, .rel-pendencias ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.rel-achado { padding: 20px; border: 1px solid var(--ui-tint-amber-border); border-left: 5px solid var(--ui-tint-amber-text); border-radius: 8px; background: var(--ui-tint-amber-bg); color: var(--ui-text); overflow-wrap: anywhere; }
+.rel-achado h4 { margin: 8px 0; font-size: 22px; line-height: 1.3; }
+.rel-achado p { margin: 8px 0; font-size: 16px; line-height: 1.6; }
+.rel-achado .rel-achado__fonte, .rel-achado .rel-achado__origem { font-size: 14px; color: var(--ui-text-soft); }
+.rel-achado .rel-achado__valor { font-size: clamp(26px, 4vw, 36px); font-weight: 700; font-variant-numeric: tabular-nums; }
+.rel-achado__acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.rel-achado__acoes .rel-btn { min-height: 44px; font-size: 14px; }
+.rel-pendencias { padding: 16px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface-muted); color: var(--ui-text-soft); }
+.rel-pendencias li { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+.rel-trilha__origem:focus { outline: 3px solid var(--ui-focus); outline-offset: 3px; }
+.rel-trilha__painel { border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface); }
+.rel-trilha__painel > summary { min-height: 44px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; font-size: 16px; font-weight: 600; color: var(--ui-text); }
+.rel-trilha__painel > summary::-webkit-details-marker { display: none; }
+.rel-trilha__painel > summary::before { content: ''; flex: none; width: 8px; height: 8px; border-right: 2px solid var(--ui-text-soft); border-bottom: 2px solid var(--ui-text-soft); transform: rotate(-45deg); transition: transform 0.15s; }
+.rel-trilha__painel[open] > summary::before { transform: rotate(45deg); }
+.rel-trilha__painel > summary > span { margin-left: auto; font-size: 14px; color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
+.rel-trilha__painel > summary:hover { background: var(--ui-surface-muted); }
+.rel-trilha__painel > summary:focus-visible, .rel-trilha__chip:focus-visible, .rel-trilha__etapa > summary:focus-visible { outline: 3px solid var(--ui-focus); outline-offset: 2px; }
+.rel-trilha__painel p { margin: 0; padding: 0 14px 10px; font-size: 14px; line-height: 1.5; color: var(--ui-text-soft); }
+.rel-trilha__painel ul { list-style: none; margin: 0; padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ui-text); }
 .rel-trilha__painel li { overflow-wrap: anywhere; }
 .rel-trilha__painel time { color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
 .rel-trilha__vazio { color: var(--ui-text-muted); }
-.rel-trilha__painel[data-painel="agora"] { display: none; }
-.rel-trilha[data-aba="agora"] .rel-trilha__painel[data-painel="agora"] { display: flex; }
-.rel-trilha[data-aba="agora"] .rel-trilha__painel[data-painel="achados"] { display: none; }
 .rel-trilha__anuncio { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 @keyframes rel-trilha-gira { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .rel-trilha__marca { animation: none !important; } }
 @container rel-trilha (max-width: 560px) {
-    .rel-trilha__barra { position: sticky; top: var(--rel-trilha-topo, 0px); z-index: 5; justify-content: space-between; padding: 8px 0; background: var(--ui-surface); border-bottom: 1px solid var(--ui-border-soft); }
-    .rel-trilha__barra-info { display: block; }
-    .rel-trilha__abas { width: 100%; }
-    .rel-trilha__aba { flex: 1; }
-    .rel-trilha__aba[data-aba-alvo="trilha"] { display: block; }
-    .rel-trilha__corpo, .rel-trilha__topo { grid-template-columns: minmax(0, 1fr); }
-    .rel-trilha__mapa { max-width: 260px; margin: 0 auto; }
+    .rel-trilha__topo [data-progresso-card] { grid-template-columns: minmax(0, 1fr); }
+    .rel-trilha__topo [data-progresso-card] > :first-child { border-right: 0; border-bottom: 1px solid var(--ui-border); }
+    .rel-trilha__mapa { max-width: 420px; }
     .rel-trilha__etapa > summary { flex-wrap: wrap; row-gap: 2px; }
     .rel-trilha__etapa-conta { flex-basis: 100%; margin-left: 20px; text-align: left; }
-    .rel-trilha__lado { display: none; }
-    .rel-trilha[data-aba="achados"] .rel-trilha__principal, .rel-trilha[data-aba="agora"] .rel-trilha__principal { display: none; }
-    .rel-trilha[data-aba="achados"] .rel-trilha__lado, .rel-trilha[data-aba="agora"] .rel-trilha__lado { display: flex; }
 }

@@ -40,6 +40,17 @@
 @endsection
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Resultado fiscal do acervo',
+        'fonteSintese' => 'EFD e XML importados; consultas cadastrais armazenadas',
+        'dataSintese' => (($p['inicio'] ?? null) ?: 'início não informado').' a '.(($p['fim'] ?? null) ?: 'fim não informado'),
+        'indicadoresSintese' => [['label' => 'Exposição cadastral', 'valor' => $brl($relatorio['compliance_kpis']['exposicao'] ?? 0)], ['label' => 'Faturamento', 'valor' => $brl($k['valor_saidas'])], ['label' => 'Notas', 'valor' => $int($k['total_notas'])]],
+        'textoSintese' => 'Os saldos resultam do acervo no período selecionado; não representam certidão de regularidade.',
+        'apontamentosSintese' => ($relatorio['compliance_kpis']['exposicao'] ?? 0) > 0 ? [($relatorio['compliance_kpis']['irregulares'] ?? 0).' contraparte(s) com situação cadastral irregular; '.$brl($relatorio['compliance_kpis']['exposicao']).' movimentados.'] : [],
+        'pendenciasSintese' => array_filter([($relatorio['compliance_kpis']['nao_consultados'] ?? 0) > 0 ? $relatorio['compliance_kpis']['nao_consultados'].' contraparte(s) sem consulta cadastral.' : null, $relatorio['alerta_pis_cofins'] ? 'Mais de 70% dos itens sem PIS/COFINS; saldos subestimados.' : null]),
+        'detalhesSintese' => 'indicadores, alertas e seções do acervo',
+    ])
+
     {{-- Indicadores do acervo --}}
     <div class="secao">
         <div class="secao-header">Indicadores do acervo</div>
@@ -61,27 +72,6 @@
         $cKpis = $relatorio['compliance_kpis'];
         $rAlertas = $relatorio['resumo_alertas'];
     @endphp
-
-    {{-- Ressalvas de leitura: sem isso o contador toma número incompleto por número certo. --}}
-    @if ($relatorio['alerta_pis_cofins'] || ($cKpis['nao_consultados'] ?? 0) > 0 || ($cKpis['exposicao'] ?? 0) > 0)
-        <div style="background-color:#fffbeb;border:1px solid #fde68a;padding:8px;margin-bottom:12px;">
-            @if ($relatorio['alerta_pis_cofins'])
-                <span style="color:#92400e;font-size:9px;display:block;">
-                    &#9888; Mais de 70% dos itens da EFD Contribuições estão sem PIS/COFINS — os saldos desses tributos estão subestimados.
-                </span>
-            @endif
-            @if (($cKpis['exposicao'] ?? 0) > 0)
-                <span style="color:#92400e;font-size:9px;display:block;">
-                    &#9888; {{ $cKpis['irregulares'] }} contraparte(s) com situação cadastral irregular — {{ $brl($cKpis['exposicao']) }} movimentados.
-                </span>
-            @endif
-            @if (($cKpis['nao_consultados'] ?? 0) > 0)
-                <span style="color:#92400e;font-size:9px;display:block;">
-                    &#9888; {{ $cKpis['nao_consultados'] }} de {{ $cKpis['total'] }} contrapartes nunca consultadas — risco cadastral não avaliado.
-                </span>
-            @endif
-        </div>
-    @endif
 
     @if ($rAlertas['total'] > 0)
         <div class="secao">
@@ -123,7 +113,7 @@
                 @endif
 
                 @if (empty($linhas))
-                    <span style="font-size:8px;color:#9ca3af;">Sem dados no recorte.</span>
+                    <span style="font-size:9pt;color:#6b7280;">Sem dados no recorte.</span>
                 @else
                     @if (! empty($sec['grafico']))
                         <div style="margin-bottom:10px;">

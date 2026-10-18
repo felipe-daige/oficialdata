@@ -24,12 +24,15 @@ class ConsultaReportService
      * Exposto para que view e testes consumam exatamente o mesmo conjunto de dados.
      *
      * `$presetSlug` escolhe o modelo de exportação (contador/advogado/imobiliária —
-     * `RelatorioPresetRegistry`); `null` cai no primeiro slug de `User::VISOES`.
+     * `RelatorioPresetRegistry`); `null` usa a visão do usuário autenticado.
      */
     public function dadosRelatorio(ConsultaLote $lote, ?string $presetSlug = null): array
     {
+        $preset = \App\Support\Reports\RelatorioPresetRegistry::resolver(
+            $presetSlug ?? \App\Support\Reports\RelatorioPresetRegistry::padraoParaUsuario(auth()->user())
+        );
         $resultados = $this->getResultadosFormatados($lote);
-        $detalhes = $this->getDetalhes($lote);
+        $detalhes = $this->getDetalhes($lote, $preset->comFiscal);
 
         return [
             'lote' => $lote,
@@ -44,7 +47,7 @@ class ConsultaReportService
             ),
             'gerado_em' => HoraBr::agora(),
             'emitente' => $this->emitenteDoLote($lote),
-            'preset' => \App\Support\Reports\RelatorioPresetRegistry::resolver($presetSlug),
+            'preset' => $preset,
         ];
     }
 
@@ -118,9 +121,6 @@ class ConsultaReportService
     {
         $dados = $this->dadosRelatorio($lote, $presetSlug);
         $dados['comprovantesAnexos'] = app(\App\Services\Consultas\ComprovantesPdf::class)->anexos($lote);
-
-        return \App\Support\PdfReport::render('reports.consulta-lote', $dados, 'portrait');
-    }
         $imagens = app(\App\Services\Mapas\ImagensLocalizacaoComprovante::class);
         $dados['detalhes'] = $dados['detalhes']->map(function (array $detalhe) use ($imagens, $dados): array {
             // O comprovante novo já contém as fotos. Complementar apenas o que o arquivo antigo
@@ -134,12 +134,15 @@ class ConsultaReportService
             )];
         });
 
+        return \App\Support\PdfReport::render('reports.consulta-lote', $dados, 'portrait');
+    }
+
     /**
      * Detalhamento completo por CNPJ — TODOS os dados, descrições e links de comprovante
      * (PDF das certidões emitidas) de cada fonte consultada. Reusa o mesmo presenter da
      * tela web (ResultadoDetalhePresenter) para garantir paridade visual/dados.
      */
-    public function getDetalhes(ConsultaLote $lote): Collection
+    public function getDetalhes(ConsultaLote $lote, bool $comFiscal = true): Collection
     {
         // Mesmo critério da tela web: fonte pedida (pelo plano OU, no lote à la carte, por
         // `fontes_selecionadas`) mas sem retorno vira card "Falhou"/"Não consultada" no
@@ -157,10 +160,10 @@ class ConsultaReportService
         $participanteIds = $resultados->pluck('participante_id')->filter()->unique()->values()->all();
         $clienteIds = $resultados->pluck('cliente_id')->filter()->unique()->values()->all();
 
-        $fiscalResumos = app(ParticipanteFiscalResumoService::class)
-            ->paraParticipantes($lote->user_id, $participanteIds, comCfops: true, comProdutos: true, comNotas: true);
-        $clienteResumos = app(ClienteFiscalResumoService::class)
-            ->paraClientes($lote->user_id, $clienteIds);
+        $fiscalResumos = $comFiscal ? app(ParticipanteFiscalResumoService::class)
+            ->paraParticipantes($lote->user_id, $participanteIds, comCfops: true, comProdutos: true, comNotas: true) : [];
+        $clienteResumos = $comFiscal ? app(ClienteFiscalResumoService::class)
+            ->paraClientes($lote->user_id, $clienteIds) : [];
         $creditoService = app(CreditoReformaCardService::class);
 
         return $resultados->map(function (ConsultaResultado $resultado) use ($esperadasCert, $fiscalResumos, $clienteResumos, $creditoService, $lote) {
@@ -188,10 +191,10 @@ class ConsultaReportService
             $scoreData = $resultado->calcularScore();
 
             return [
+                'resultado_id' => $resultado->id,
                 'participante_id' => $resultado->participante_id,
                 'cliente_id' => $resultado->cliente_id,
                 'is_cpf' => $ehCpf,
-                'resultado_id' => $resultado->id,
                 'documento' => $this->formatarDocumento($documento),
                 // `Cliente` guarda nome de PF em `nome`, não em `razao_social` (esse fica só pra
                 // PJ) — `Participante` não tem `nome`, então o encadeamento é seguro pros dois.
@@ -202,12 +205,12 @@ class ConsultaReportService
                 'regime_tributario' => $ehCpf ? null : ($resultado->getRegimeTributarioLabel() ?: '—'),
                 'status' => $resultado->status,
                 'status_consulta' => $resultado->status,
-                'error_message' => $resultado->publicErrorMessage(),
-                'consultado_em' => $resultado->consultado_em?->format('d/m/Y H:i'),
-                'resumo' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
                 'enderecos_investigativos' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
                     && empty($dados['investigativa_cpf']['comprovante_excluido_em'])
                     ? (array) ($dados['investigativa_cpf']['enderecos'] ?? []) : [],
+                'error_message' => $resultado->publicErrorMessage(),
+                'consultado_em' => $resultado->consultado_em?->format('d/m/Y H:i'),
+                'resumo' => $resultado->status === ConsultaResultado::STATUS_SUCESSO
                     ? $this->detalhePresenter->resumoTextual($resultado)
                     : null,
                 'blocos' => $resultado->status === ConsultaResultado::STATUS_SUCESSO

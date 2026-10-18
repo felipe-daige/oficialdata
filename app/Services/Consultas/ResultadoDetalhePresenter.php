@@ -1336,6 +1336,37 @@ class ResultadoDetalhePresenter
         return $this->esperadasDoPlano($resultado->lote?->plano?->consultas_incluidas);
     }
 
+    /** Cadastro já entregue à mesma conta antes desta consulta; somente leitura local. */
+    public function cadastroSalvo(int $userId, string $documento, \Carbon\CarbonInterface $ate): ?array
+    {
+        $documento = Documento::normalizar($documento);
+        if (! Documento::ehCnpj($documento)) {
+            return null;
+        }
+        $anterior = ConsultaResultado::query()
+            ->whereHas('lote', fn ($q) => $q->where('user_id', $userId))
+            ->where('resultado_dados->_fontes_meta->cadastro->status', 'sucesso')
+            ->where('consultado_em', '<=', $ate)
+            ->where(function ($q) use ($documento, $userId) {
+                $q->where('alvo_documento', $documento)
+                    ->orWhere(function ($legado) use ($documento, $userId) {
+                        $legado->where(fn ($vazio) => $vazio->whereNull('alvo_documento')->orWhere('alvo_documento', ''))
+                            ->where(fn ($ref) => $ref
+                                ->whereHas('participante', fn ($p) => $p->where('user_id', $userId)->where('documento', $documento))
+                                ->orWhereHas('cliente', fn ($c) => $c->where('user_id', $userId)->where('documento', $documento)));
+                    });
+            })
+            ->orderByDesc('consultado_em')->orderByDesc('id')->first();
+        $bloco = $anterior ? $this->blocoCadastro($anterior->resultado_dados ?? []) : null;
+        if (! $bloco) {
+            return null;
+        }
+        $bloco['reaproveitado'] = true;
+        $bloco['nota'] = 'Dados salvos em '.$anterior->consultado_em->copy()->timezone('America/Sao_Paulo')->format('d/m/Y H:i').'.';
+
+        return $bloco;
+    }
+
     /**
      * Detalhe COMPLETO da última consulta bem-sucedida de um participante, no contrato do partial
      * `autenticado.consulta.partials.detalhe-blocos` — o mesmo conteúdo do "Ver detalhes" da
@@ -1710,24 +1741,28 @@ class ResultadoDetalhePresenter
         return $vendida !== false && is_array($dados[$vendida] ?? null) && $dados[$vendida] !== [];
     }
 
-    public function blocos(ConsultaResultado $resultado, array $esperadas = []): array
+    public function blocos(ConsultaResultado $resultado, array $esperadas = [], bool $somenteClassificacao = false): array
     {
         $dados = is_array($resultado->resultado_dados) ? $resultado->resultado_dados : [];
         $blocos = [];
 
         // "Este documento é gente minha?" — perguntado UMA vez, para todos os documentos que as
         // fontes deste resultado nomearam. Ver `carregarCruzamento()`.
-        $this->carregarCruzamento($resultado, $dados);
+        if (! $somenteClassificacao) {
+            $this->carregarCruzamento($resultado, $dados);
+        }
 
         // UF p/ completar certidões cuja resposta vem sem UF (ex.: SEFAZ/CND Estadual costuma
         // retornar uf=null). Ver `ufConsultada()`: é a UF onde a consulta FOI feita, não a sede.
         $ufFallback = $this->ufConsultada($dados);
         $errosFonte = is_array($dados['_fontes_erro'] ?? null) ? $dados['_fontes_erro'] : [];
         // Quando o alvo é filial, a CND Federal é emitida para a matriz (regra RFB) — explica no card.
-        $notaFederal = $this->notaMatrizFederal($resultado);
+        $notaFederal = $somenteClassificacao ? null : $this->notaMatrizFederal($resultado);
 
         if ($cadastro = $this->blocoCadastro($dados)) {
             $blocos[] = $cadastro;
+        } elseif (isset($errosFonte['cadastro'])) {
+            $blocos[] = $this->blocoFalhou('cadastro', $errosFonte['cadastro']);
         }
 
         foreach (self::ORDEM as $chave) {
@@ -2001,6 +2036,11 @@ class ResultadoDetalhePresenter
             };
 
             if ($bloco) {
+                if ($somenteClassificacao) {
+                    $blocos[] = $bloco;
+
+                    continue;
+                }
                 $bloco['comprovante_sintetico'] = ! empty($dados[$chave]['comprovante_sintetico']);
                 // 🔴 Painel de espera para CERTIDÃO em fila — aqui, e não dentro de
                 // `blocoCertidao()`, porque aquele construtor não recebe o `ConsultaResultado` (só
@@ -2076,6 +2116,28 @@ class ResultadoDetalhePresenter
 
                 $blocos[] = $this->comParametros($bloco, $chave, $dados);
             }
+        }
+
+        // Algumas certidões/cadastros não propagavam o status efetivo para o bloco visual.
+        $blocos = array_map(function (array $bloco) use ($dados) {
+            $chave = $bloco['chave'];
+            $valor = $dados[$chave] ?? [];
+            $meta = strtoupper((string) ($dados['_fontes_meta'][$chave]['status'] ?? ''));
+            $status = is_array($valor) ? ($valor['status_consulta'] ?? null) : null;
+            if (in_array($meta, ['RETRY', 'FATAL', 'ERRO', 'FALHA', 'INDETERMINADO', 'NAO_ENCONTRADO'], true)) {
+                $status = $meta;
+            } elseif (isset($dados['_fontes_erro'][$chave]) && $meta !== 'SUCESSO') {
+                $status = 'FALHA';
+            }
+            $bloco['status_consulta'] = $status ?? ($bloco['status_consulta'] ?? ($meta ?: null));
+            if ($marca = \App\Support\Consultas\MarcaCnd::para($chave, $dados)) {
+                $bloco['marca_institucional'] = $marca;
+            }
+
+            return $bloco;
+        }, $blocos);
+        if ($somenteClassificacao) {
+            return array_map(fn (array $bloco) => $this->comDocumentoOficial($this->comLapide($bloco, $dados), $dados), $blocos);
         }
 
         return array_map(fn (array $bloco) => $this->comLeituraMatricula($this->comProcessosMonitoraveis(
@@ -7197,6 +7259,7 @@ class ResultadoDetalhePresenter
      * Tradução didática do caso "Indeterminada — sem emissão": por que a fonte oficial recusou
      * a certidão online, onde o CONTRIBUINTE verifica o detalhe (que não é público) e o aviso de
      * que a recusa, sozinha, não comprova irregularidade. Complementa a mensagem oficial do órgão.
+     * Pública porque o comprovante NOSSO do INDETERMINADO imprime o mesmo texto do card.
      */
     public function notaSemEmissao(string $chave, ?string $uf): string
     {
@@ -7225,7 +7288,6 @@ class ResultadoDetalhePresenter
                 .'(cav.receita.fazenda.gov.br) ou em uma unidade da RFB. Sem certidão emitida, a recusa por si só não comprova irregularidade fiscal.',
             'cnd_obra' => 'O que isso significa: a Receita Federal não emitiu a certidão DESTA OBRA pela internet — '
                 .'costuma haver contribuição previdenciária da obra em aberto, aferição pendente ou dado do CNO em análise. '
-     * Pública porque o comprovante NOSSO do INDETERMINADO imprime o mesmo texto do card.
                 .'Quem resolve é o responsável pela obra, no e-CAC (cav.receita.fazenda.gov.br) ou numa unidade da RFB. '
                 .'Sem certidão emitida, a recusa por si só não comprova débito da obra — e não diz nada sobre quem consultou.',
             'crf_fgts' => 'O que isso significa: a Caixa recusou a emissão do CRF FGTS pela internet, geralmente por constar '

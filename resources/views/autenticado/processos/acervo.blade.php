@@ -1,4 +1,5 @@
 <x-abas-produto familia="processos" atual="acervo" />
+<link rel="stylesheet" href="{{ asset('css/acervo-hibrido.css') }}?v={{ filemtime(public_path('css/acervo-hibrido.css')) }}">
 @php
     /**
      * O acervo de processos, em duas leituras da mesma massa.
@@ -51,37 +52,37 @@
      página não é garantida — a URL podia ainda ser a anterior, e o atalho da oferta chegaria com a
      lista desmarcada justamente na vez em que o usuário clicou nele. O servidor sabe qual recorte
      ele entregou; a URL é só como ele foi pedido. --}}
-<div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" id="processos-page"
+<div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 acervo-hibrido" id="processos-page"
+     data-acervo-usuario="{{ auth()->id() }}" data-acervo-alvo="{{ $alvoSelecionado['chave'] ?? '' }}"
      data-filtro="{{ $filtro ?? '' }}" data-acervo-filtros="{{ json_encode($queryFiltros) }}">
 
-    {{-- ── HEADER ────────────────────────────────────────────────────────────────────────
-         Faixa NAVY (#1e4679) — a mesma âncora de `processos/index` e `processos/show`. O título
-         preto solto sobre o cinza da página não dizia onde a seção começava, e o acervo (que é a
-         tela mais densa do produto) lia como pilha de caixas brancas de mesmo peso.
-         Spec: docs/plataforma/design-system/README.md §Faixa NAVY no cabeçalho da tela --}}
-    <div class="rounded overflow-hidden mb-4">
-        <div class="px-4 py-3 flex items-start justify-between gap-3 flex-wrap"
-             style="background-color: var(--ui-action)">
+    {{-- Cabeçalho compacto do híbrido aprovado, com totais junto à carteira e ações existentes.
+         Spec: docs/produtos/monitoramento-processos/acervo-hibrido-a.md --}}
+    <div class="rounded overflow-hidden mb-4 acervo-hibrido__topo">
+        <div class="px-4 py-3 flex items-start justify-between gap-3 flex-wrap">
             <div class="min-w-0">
-                <h1 class="text-lg sm:text-xl font-bold text-white">
-                    Acervo de Processos
+                <h1 class="text-lg sm:text-xl font-bold text-gray-900">
+                    Meu acervo
                 </h1>
                 {{-- O "voltar" divide a linha do subtítulo em vez de ter a própria: em linha
                      separada a faixa media 96px contra os 70px de `processos/index`, que é a
                      referência de altura do cabeçalho em todas as telas. --}}
-                <p class="text-sm mt-0.5" style="color: #bfd4ec">
+                <p class="text-sm mt-0.5 text-gray-600">
                     Tudo que já conhecemos do seu escritório &mdash; monitorado ou não.
                     <span aria-hidden="true" style="color: #7fa3cf">&middot;</span>
                     <a href="{{ route('app.processos.index') }}" data-link
                        class="hover:underline transition-opacity hover:opacity-80"
-                       style="color: #e8f0f9">&larr; Painel do monitoramento</a>
+                       >&larr; Painel do monitoramento</a>
                     <span aria-hidden="true"> · </span>
                     <a href="{{ route('app.processos.proad-tjgo') }}" data-link class="hover:underline"
-                       style="color:#e8f0f9">Consulta administrativa TJGO</a>
+                       >Consulta administrativa TJGO</a>
                 </p>
             </div>
 
-            <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" />
+            <div class="acervo-hibrido__acoes">
+                <button type="button" class="acervo-botao acervo-botao--principal" data-monitorar-parte>＋ Monitorar parte</button>
+                <x-processos.acoes-cabecalho :fontes-busca="$fontesBusca" />
+            </div>
         </div>
     </div>
 
@@ -135,7 +136,7 @@
 
     {{-- Recorte por parte: sem esta faixa, a listagem filtrada é indistinguível do acervo inteiro
          e o usuário conclui que só tem aqueles processos. --}}
-    @if($alvoSelecionado)
+    @if($alvoSelecionado && $modo === 'lista')
         <div class="border border-gray-300 rounded overflow-hidden mb-4">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                 <span class="text-base font-semibold text-gray-900">
@@ -289,14 +290,12 @@
             <div class="flex items-center gap-3 flex-wrap">
                 <span class="text-base font-semibold text-gray-900">Acervo</span>
 
-                {{-- Alternador de leitura. Some no recorte por parte: ali já existe UM grupo só, e
-                     agrupar de novo devolveria uma árvore de um galho. --}}
-                @unless($alvoSelecionado)
+                {{-- As duas leituras preservam o alvo e o recorte global. --}}
                     <div class="inline-flex rounded border border-gray-300 overflow-hidden" role="group"
                          aria-label="Como listar o acervo">
                         @foreach([
                             ['modo' => '', 'rotulo' => 'Por cliente', 'ativo' => $modo === 'clientes'],
-                            ['modo' => 'lista', 'rotulo' => 'Lista', 'ativo' => $modo !== 'clientes'],
+                            ['modo' => 'lista', 'rotulo' => 'Por processo', 'ativo' => $modo !== 'clientes'],
                         ] as $opcao)
                             <a href="{{ route('app.processos.acervo', array_filter([
                                    'modo' => $opcao['modo'],
@@ -305,6 +304,8 @@
                                    'filtro' => $queryFiltros['filtro'],
                                    'grau' => $queryFiltros['grau'],
                                    'tribunal' => $queryFiltros['tribunal'],
+                                   'alvo' => $queryFiltros['alvo'],
+                                   'ordem' => $queryFiltros['ordem'],
                                ])) }}"
                                data-link aria-current="{{ $opcao['ativo'] ? 'true' : 'false' }}"
                                {{-- Cor do estado ativo inline: badge com classe Tailwind de fundo
@@ -315,7 +316,6 @@
                             </a>
                         @endforeach
                     </div>
-                @endunless
 
                 @if($modo !== 'clientes' && $processos->contains(fn ($p) => ! $p->monitorado))
                     <label class="flex items-center gap-1.5 text-sm text-gray-500 cursor-pointer">
@@ -360,7 +360,7 @@
                 @endif
 
                 <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
-                    {{ $paginacao['total'] }}{{ $modo === 'clientes' ? ' partes' : '' }}
+                    {{ $paginacao['total'] }} {{ $modo === 'clientes' ? 'partes' : 'processos' }}
                 </span>
             </div>
         </div>
@@ -378,7 +378,9 @@
             </div>
         @endif
 
-        @if($paginacao['total'] === 0)
+        @if($modo === 'clientes')
+            @include('autenticado.processos._grupos-clientes', ['grupos' => $grupos])
+        @elseif($paginacao['total'] === 0)
             <div class="bg-white px-4 py-10 text-center">
                 <p class="text-sm font-semibold text-gray-900">
                     {{ $temFiltro ? 'Nenhum processo com esses filtros' : 'Nenhum processo ainda' }}
@@ -392,8 +394,6 @@
                     @endif
                 </p>
             </div>
-        @elseif($modo === 'clientes')
-            @include('autenticado.processos._grupos-clientes', ['grupos' => $grupos])
         @else
             @include('autenticado.processos._lista-processos', [
                 'processos' => $processos,
@@ -510,3 +510,7 @@
      mapa é uma const de módulo, e empurrar para um `window._spaScriptInitializers` criava um array
      paralelo que o SPA nunca lê. --}}
 <script src="{{ asset('js/processos.js') }}?v={{ filemtime(public_path('js/processos.js')) }}"></script>
+@if($modo !== 'clientes')
+    @include('autenticado.processos._acervo-cadastro')
+@endif
+<script src="{{ asset('js/acervo-hibrido.js') }}?v={{ filemtime(public_path('js/acervo-hibrido.js')) }}"></script>

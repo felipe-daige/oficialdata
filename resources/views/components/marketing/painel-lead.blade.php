@@ -16,6 +16,8 @@
     // Filtros da fila, repassados ao formulário como campos ocultos: registrar do split tem de
     // devolver a MESMA lista, senão anotar um contato zera o recorte em que se estava trabalhando.
     'filtros' => [],
+    // A fila principal usa uma superfície única e detalhes recolhidos.
+    'simples' => false,
 ])
 @php
     use App\Support\HoraBr;
@@ -50,11 +52,12 @@
     $atrasado = $retorno && $retorno->isPast();
     $primeiroModelo = $modelos[0] ?? null;
 @endphp
-<div class="space-y-4">
+<div class="{{ $simples ? 'mkt-contact-card bg-white rounded-lg border border-gray-300 overflow-hidden' : 'space-y-4' }}">
     {{-- Identidade --}}
-    <div class="bg-white rounded border border-gray-300 p-4">
-        <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
+    <div class="{{ $simples ? 'mkt-contact-header p-5 border-b border-gray-200' : 'bg-white rounded border border-gray-300 p-4' }}">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="min-w-0 {{ $simples ? 'mkt-contact-identity' : '' }}">
+                @if($simples)<span class="mkt-avatar mkt-contact-avatar" aria-hidden="true">{{ collect(explode(' ', $nome))->filter()->take(2)->map(fn ($parte) => mb_substr($parte, 0, 1))->implode('') }}</span><div class="min-w-0">@endif
                 {{-- Na FICHA o nome não aparece aqui: o `<h1>` da página já o diz, e repetir os
                      dois um embaixo do outro era o que sobrava da deduplicação. Nas outras duas
                      molduras (split e thread) não existe `<h1>` daquele lead, então o card carrega
@@ -64,26 +67,27 @@
                     <h2 class="text-base font-semibold text-gray-900">
                         <a href="{{ route('app.marketing.clientes.show', $cliente->id) }}" data-link
                            class="hover:text-blue-700 hover:underline">{{ $nome }}</a>
-                        <span class="text-sm font-mono text-gray-500">#{{ $cliente->id }}</span>
+                        @if(! $simples)<span class="text-sm font-mono text-gray-500">#{{ $cliente->id }}</span>@endif
                     </h2>
                 @endif
-                <p class="text-sm text-gray-500 truncate">{{ $cliente->email }}</p>
+                <p class="text-sm text-gray-500 break-all">{{ $cliente->email }}</p>
                 @if($telefoneFmt)
                     <p class="text-sm text-gray-500">{{ $telefoneFmt }}</p>
                 @endif
+                @if($simples)</div>@endif
             </div>
-            <span class="shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
+            <span class="mkt-contact-status shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white"
                   style="background-color:{{ $ultimo ? ($corResultado[$ultimo] ?? '#6b7280') : '#b45309' }}">
                 {{ $ultimo ? (\App\Models\ContatoMarketing::RESULTADOS[$ultimo] ?? $ultimo) : 'nunca contatado' }}
             </span>
         </div>
 
-        <div class="mt-2 flex flex-wrap gap-1">
+        <div class="{{ $simples ? 'mkt-contact-facts' : '' }} mt-3 flex flex-wrap gap-2">
             @if($cliente->empresa)
-                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#334155">{{ \Illuminate\Support\Str::limit($cliente->empresa, 30) }}</span>
+                <span class="text-sm text-gray-600 break-words">{{ $cliente->empresa }}</span>
             @endif
             @if($cliente->marketing_opt_in)
-                <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#15803d">Aceitou contato</span>
+                <span class="text-sm text-gray-600">Aceitou contato</span>
             @else
                 <span class="whitespace-nowrap rounded px-2 py-0.5 text-sm font-semibold text-white" style="background-color:#b45309">Não aceitou marketing</span>
             @endif
@@ -96,7 +100,7 @@
         </div>
 
         @if($retorno)
-            <p class="mt-2 text-sm font-semibold" style="color:{{ $atrasado ? '#b91c1c' : '#7c3aed' }}">
+            <p class="mt-2 text-sm font-semibold" style="color:{{ $simples ? ($atrasado ? 'var(--mkt-error, #b91c1c)' : 'var(--mkt-return, #7c3aed)') : ($atrasado ? '#b91c1c' : '#7c3aed') }}">
                 {{ $atrasado ? 'Retorno atrasado' : 'Retorno combinado' }}: {{ HoraBr::de($retorno, 'd/m/Y H:i') }}
             </p>
         @endif
@@ -105,7 +109,7 @@
     {{-- Ações. 🔴 O WhatsApp é o painel interno, nunca `wa.me`: o que sai por fora não volta com
          bolha, ack nem histórico. Ver docs/plataforma/whatsapp.md --}}
     @if($origem !== 'whatsapp')
-        <div class="bg-white rounded border border-gray-300 p-4 space-y-2">
+        <div class="{{ $simples ? 'mkt-contact-actions p-5 border-b border-gray-200 space-y-3' : 'bg-white rounded border border-gray-300 p-4 space-y-2' }}">
             @if($temTelefone && app(\App\Support\AccountContext::class)->actor()->podeAcessarWhatsapp())
                 {{-- Enviar SEM sair da fila. O botão "Abrir WhatsApp" continua logo abaixo para
                      quem quer conversar de verdade; o que se elimina aqui é o pedágio de trocar
@@ -115,56 +119,86 @@
                      é a thread, não um novo primeiro contato — a mesma regra que o servidor aplica
                      em `IniciarConversaService::conversaJaExiste()`. --}}
                 @if($primeiroModelo && ! $cliente->ultimo_contato_em)
+                    {{-- 🔴 O rótulo diz o NOME. "Enviar boas-vindas" era também o rótulo do botão do
+                         mutirão, no mesmo verde: em 2026-10-13 duas leads marcadas, clique neste,
+                         e só a da ficha recebeu. Este envia para UMA pessoa, e precisa dizer qual. --}}
+                    @php
+                        $rotuloEnvio = $nome !== 'Sem nome'
+                            ? 'Enviar só para '.\Illuminate\Support\Str::before($nome, ' ')
+                            : 'Enviar só para esta pessoa';
+                    @endphp
                     <div data-mkt-envio-rapido data-lead="{{ $cliente->id }}">
-                        <textarea data-mkt-envio-texto rows="4" maxlength="4096"
+                        <label for="mkt-mensagem-{{ $cliente->id }}" class="block text-base font-semibold text-gray-900 mb-2">Mensagem de boas-vindas</label>
+                        @if($simples)<p class="mkt-message-help">Revise a mensagem antes de iniciar a conversa.</p>@endif
+                        <textarea id="mkt-mensagem-{{ $cliente->id }}" data-mkt-envio-texto rows="5" maxlength="4096"
                                   class="w-full text-sm py-2 px-3 border border-gray-300 rounded focus:border-gray-800 focus:ring-0 focus:outline-none">{{ $primeiroModelo['texto'] }}</textarea>
-                        <button type="button" data-mkt-envio-botao
+                        <button type="button" data-mkt-envio-botao data-rotulo="{{ $rotuloEnvio }}"
                                 class="admin-action w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-sm font-semibold text-white hover:opacity-90"
-                                style="background-color:#15803d">Enviar boas-vindas</button>
+                                style="background-color:#15803d">{{ $rotuloEnvio }}</button>
                         <p data-mkt-envio-aviso class="hidden text-sm mt-1"></p>
                     </div>
                 @endif
+                @if($simples)<div class="flex flex-wrap gap-2">@endif
                 <a href="/app/whatsapp?lead={{ $cliente->id }}{{ $primeiroModelo ? '&modelo='.$primeiroModelo['slug'] : '' }}" data-link
-                   class="admin-action w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-sm font-semibold hover:opacity-90 {{ ($primeiroModelo && ! $cliente->ultimo_contato_em) ? 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50' : 'text-white' }}"
+                   class="admin-action {{ $simples ? 'flex-1' : 'w-full' }} inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md text-sm font-semibold hover:opacity-90 {{ ($primeiroModelo && ! $cliente->ultimo_contato_em) ? 'border border-gray-300 text-gray-700 bg-white hover:bg-gray-50' : 'text-white' }}"
                    @if(! ($primeiroModelo && ! $cliente->ultimo_contato_em)) style="background-color:#15803d" @endif>Abrir WhatsApp</a>
             @else
+                @if($simples)<div class="flex flex-wrap gap-2">@endif
                 <span class="w-full inline-flex items-center justify-center px-3 py-2.5 rounded-md text-sm font-semibold text-gray-500 border border-gray-200">{{ $temTelefone ? 'Acesso ao WhatsApp indisponível' : 'Sem telefone cadastrado' }}</span>
             @endif
             <a href="{{ $primeiroModelo['mailto'] ?? 'mailto:'.$cliente->email }}"
-               class="admin-action w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50">Escrever e-mail</a>
+               class="admin-action {{ $simples ? 'flex-1' : 'w-full' }} inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-md border border-gray-300 text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50">Escrever e-mail</a>
+            @if($simples)</div>@endif
         </div>
     @endif
 
     {{-- Registro do desfecho --}}
-    <div class="bg-white rounded border border-gray-300 p-4">
-        <h3 class="text-base font-semibold text-gray-900 mb-3">Atualizar a situação</h3>
+    @if($simples)
+        <details class="p-5 border-b border-gray-200" @if($errors->any()) open @endif>
+            <summary class="cursor-pointer text-base font-semibold text-gray-900">Atualizar a situação</summary>
+            <div class="mt-4">
+    @else
+        <div class="bg-white rounded border border-gray-300 p-4">
+            <h3 class="text-base font-semibold text-gray-900 mb-3">Atualizar a situação</h3>
+    @endif
         <x-marketing.registro-contato :cliente="$cliente" :origem="$origem" :conversa-id="$conversaId" :filtros="$filtros" />
-    </div>
+    @if($simples)</div></details>@else</div>@endif
 
     {{-- O que a pessoa respondeu no cadastro --}}
     @if($perfilDeclarado !== [])
-        <div class="bg-white rounded border border-gray-300 p-4">
-            <h3 class="text-base font-semibold text-gray-900 mb-3">O que respondeu no cadastro</h3>
-            <dl class="space-y-1.5">
+        @if($simples)
+            <details class="p-5 border-b border-gray-200">
+                <summary class="cursor-pointer text-base font-semibold text-gray-900">Dados do cadastro</summary>
+        @else
+            <div class="bg-white rounded border border-gray-300 p-4">
+                <h3 class="text-base font-semibold text-gray-900 mb-3">O que respondeu no cadastro</h3>
+        @endif
+            <dl class="space-y-2 {{ $simples ? 'mt-4' : '' }}">
                 @foreach($perfilDeclarado as $rotulo => $valor)
-                    <div class="flex gap-2 text-sm">
+                    <div class="flex flex-wrap gap-x-2 text-sm">
                         <dt class="text-gray-500 shrink-0">{{ $rotulo }}:</dt>
                         <dd class="text-gray-800 font-semibold">{{ $valor }}</dd>
                     </div>
                 @endforeach
             </dl>
-        </div>
+        @if($simples)</details>@else</div>@endif
     @endif
 
     {{-- Histórico --}}
-    <div class="bg-white rounded border border-gray-300 p-4">
-        <h3 class="text-base font-semibold text-gray-900 mb-3">Histórico de contatos</h3>
+    @if($simples)
+        <details class="p-5">
+            <summary class="cursor-pointer text-base font-semibold text-gray-900">Histórico de contatos <span class="text-sm font-normal text-gray-500">({{ ($historico ?? collect())->count() }})</span></summary>
+            <div class="mt-3">
+    @else
+        <div class="bg-white rounded border border-gray-300 p-4">
+            <h3 class="text-base font-semibold text-gray-900 mb-3">Histórico de contatos</h3>
+    @endif
         @forelse($historico ?? collect() as $contato)
             <div class="py-2 border-b border-gray-100 last:border-0">
                 <p class="text-sm">
                     <span class="font-semibold text-gray-800">{{ HoraBr::de($contato->contatado_em, 'd/m/Y H:i') }}</span>
                     <span class="text-gray-500">· {{ $contato->canalLabel() }} ·</span>
-                    <span class="font-semibold" style="color:{{ $corResultado[$contato->resultado] ?? '#6b7280' }}">{{ $contato->resultadoLabel() }}</span>
+                    <span class="font-semibold" style="color:{{ $simples ? 'var(--mkt-result-'.$contato->resultado.', #6b7280)' : ($corResultado[$contato->resultado] ?? '#6b7280') }}">{{ $contato->resultadoLabel() }}</span>
                 </p>
                 @if($contato->anotacao)
                     <p class="text-sm text-gray-600 mt-0.5 whitespace-pre-line">{{ $contato->anotacao }}</p>
@@ -191,7 +225,7 @@
                             @foreach($filtros as $campo => $valor)
                                 <input type="hidden" name="{{ $campo }}" value="{{ $valor }}">
                             @endforeach
-                            <button type="submit" class="text-sm font-semibold" style="color:#b91c1c">Remover</button>
+                            <button type="submit" class="text-sm font-semibold" style="color:{{ $simples ? 'var(--mkt-error, #b91c1c)' : '#b91c1c' }}">Remover</button>
                         </form>
                     @endif
                 </div>
@@ -199,5 +233,5 @@
         @empty
             <p class="text-sm text-gray-500">Ninguém falou com esta pessoa ainda.</p>
         @endforelse
-    </div>
+    @if($simples)</div></details>@else</div>@endif
 </div>

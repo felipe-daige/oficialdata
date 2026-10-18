@@ -64,14 +64,22 @@
     }
 @endphp
 <link rel="stylesheet" href="{{ asset('css/marketing-console.css') }}?v={{ filemtime(public_path('css/marketing-console.css')) }}">
+<style>
+    #mkt-page :is(input, select, textarea, button, a, summary):focus-visible {
+        outline: 2px solid var(--ui-action, #1e4679);
+        outline-offset: 2px;
+    }
+    #mkt-page button:disabled { opacity: 0.6; cursor: not-allowed; }
+</style>
 <div class="min-h-screen bg-gray-100" id="mkt-page">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="mkt-heading mb-2 flex items-center justify-between gap-3">
-            <div><p class="mkt-eyebrow">Relacionamento</p><h1 class="text-xl sm:text-2xl font-bold text-gray-900">Marketing</h1></div>
+            <div><p class="mkt-eyebrow">Central de relacionamento</p><h1 class="text-xl sm:text-2xl font-bold text-gray-900">Marketing</h1></div>
             {{-- Sem `data-link`: a resposta é um arquivo, e o SPA jogaria o CSV dentro do #app. --}}
             <a href="/app/marketing/exportar.csv?{{ http_build_query(array_merge($manter, ['situacao' => $filtros['situacao']])) }}"
                class="admin-action inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50">
-                Exportar CSV
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+                Gerar relatório CSV
             </a>
         </div>
 
@@ -82,7 +90,7 @@
         @include('autenticado.marketing.partials.avisos')
 
         <section class="mkt-priorities" aria-label="Prioridades de contato">
-            @include('autenticado.marketing.partials.fila-kpis')
+            @include('autenticado.marketing.partials.fila-kpis', ['refinado' => true])
         </section>
 
         {{-- O split. `lg:` porque abaixo disso a fila é a tela inteira e o clique vai para a
@@ -92,7 +100,7 @@
              rolar até o formulário era o trabalho inteiro. Em `lg+` nada muda: as duas colunas
              lado a lado, que é o que `max-lg:hidden` deixa de valer acima de `lg`. --}}
         <div class="lg:flex lg:gap-4 lg:items-start" id="mkt-split">
-            <div class="bg-white rounded border border-gray-300 lg:w-96 lg:shrink-0 lg:max-h-[calc(100dvh-14rem)] lg:overflow-y-auto {{ ($leadExplicito ?? false) ? 'max-lg:hidden' : '' }}"
+            <div class="bg-white rounded-lg border border-gray-300 lg:w-96 lg:shrink-0 {{ ($leadExplicito ?? false) ? 'max-lg:hidden' : '' }}"
                  id="mkt-fila" data-spa-list>
                 @include('autenticado.marketing.partials.fila')
             </div>
@@ -117,7 +125,7 @@
                         :perfil-declarado="$painel['perfilDeclarado']"
                         :historico="$painel['historico']"
                         :modelos="$painel['modelos']"
-                        :filtros="$filtrosPainel" />
+                        :filtros="$filtrosPainel" :simples="true" />
                 @else
                     <div class="bg-white rounded border border-gray-300 p-8 text-center text-sm text-gray-500">
                         Nenhum cliente neste filtro.
@@ -127,7 +135,6 @@
             </div>
         </div>
 
-        <div class="mt-4">{{ $clientes->withQueryString()->links() }}</div>
 
         {{-- Confirmação do mutirão. FORA de `#mkt-fila` de propósito: a fila inteira é reinjetada
              por AJAX a cada troca de lead, e um modal lá dentro seria recriado no meio da leitura

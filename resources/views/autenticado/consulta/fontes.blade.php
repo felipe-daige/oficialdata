@@ -1,4 +1,6 @@
 <x-abas-produto familia="consultas" atual="nova" />
+<link rel="stylesheet" href="/css/consulta-cnd-ufs.css?v={{ filemtime(public_path('css/consulta-cnd-ufs.css')) }}">
+<script type="application/json" id="cnd-estados-marcas">@json(collect(\App\Support\Uf::NOMES)->map(fn ($nome, $uf) => ['nome' => $nome] + (\App\Support\Consultas\MarcaCnd::para('cnd_estadual', ['uf' => $uf]) ?? [])))</script>
 {{-- Catálogo compartilhado. Piloto por alvo: Alvos → Fontes, consulta avulsa,
      dados e preço na mesma página. O fluxo tradicional mantém suas três etapas.
      /app/monitoramento/contratar reutiliza a view e o motor com frequência própria.
@@ -8,6 +10,9 @@
     $fluxoPorAlvo = $fluxoPorAlvo ?? false;
     $modoMonitoramento = $modoMonitoramento ?? false;
 @endphp
+@unless($fluxoPorAlvo)
+    <link rel="stylesheet" href="/css/consulta-fontes-alvos.css?v={{ filemtime(public_path('css/consulta-fontes-alvos.css')) }}">
+@endunless
 <div class="bg-gray-100 min-h-screen flex flex-col" id="consulta-fontes-container" data-etapa="1"
      data-fluxo-alvos="{{ $fluxoPorAlvo ? '1' : '0' }}"
      data-modo-monitoramento="{{ $modoMonitoramento ? '1' : '0' }}"
@@ -811,9 +816,9 @@
         {{-- Documento no CHIP, não no título: junto do nome ele empurrava a linha de 24px para duas
              alturas em qualquer nome comum. --}}
         <x-slot:chip>
-            <span class="ml-2 inline-flex items-center gap-1.5 rounded px-2 py-0.5 align-middle" style="background-color:#ffffff">
-                <span id="alvo-dados-doc" class="font-mono text-sm font-semibold" style="color:var(--ui-action-solido)"></span>
-                <span id="alvo-dados-tipo" class="text-sm font-semibold" style="color:#5b7fa8">PF</span>
+            <span class="ml-2 inline-flex items-center gap-1.5 rounded px-2 py-0.5 align-middle" style="background-color:var(--ui-surface)">
+                <span id="alvo-dados-doc" class="font-mono text-sm font-semibold" style="color:var(--ui-text)"></span>
+                <span id="alvo-dados-tipo" class="text-sm font-semibold" style="color:var(--ui-text-soft)">PF</span>
             </span>
         </x-slot:chip>
         @unless($fluxoPorAlvo)
@@ -829,6 +834,10 @@
                      Escrito pelo `pintarChromeModalAlvo`; fica FORA de `#alvo-dados-corpo`, que é
                      limpo e repovoado a cada `renderSelecionados`. --}}
                 <p id="alvo-dados-fontes" class="hidden mb-3 text-sm leading-relaxed text-gray-600"></p>
+                <label class="parametros-editar-alvo" hidden>
+                    <span>Editar dados de</span>
+                    <select id="alvo-dados-selecionar" aria-label="Alvo para editar os parâmetros"></select>
+                </label>
 
                 {{-- 🔴 NÃO é um segundo formulário: `renderSelecionados` MOVE para cá o mesmo card da
                      lista (mesmos inputs, mesmo painel de municípios do ONR, mesma cotação de
@@ -1326,7 +1335,10 @@
 </style>
 {{-- Painéis de cobertura dos chips do catálogo (CND Municipal, TRF, CEAT, ONR). Partial porque a
      tela de monitoramento mostra os mesmos chips e precisa dos mesmos handlers. --}}
-@include('autenticado.consulta.partials._catalogo-coberturas')
+<div id="consulta-coberturas" data-url="{{ url('/app/consultas/cobertura') }}">
+    <p role="status" hidden class="px-4 py-2 text-sm text-gray-700"></p>
+</div>
+<script src="/js/consulta-coberturas.js?v={{ filemtime(public_path('js/consulta-coberturas.js')) }}" data-spa-init="initConsultaCoberturas"></script>
 
 @php
     // Escopo geográfico declarado no config → JS, para o aviso de "alvo de outra UF" que aparece

@@ -15,7 +15,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
 
 /**
- * Console admin — pedidos de trial Empresarial. O operador analisa o formulário e aprova
+ * Console admin — pedidos de trial do Comercial. O operador analisa o formulário e aprova
  * sete dias de benefícios, sem saldo, ou nega o pedido.
  * Gate: `EnsureAdmin` na rota. Spec: docs/produtos/bonus-qualificacao.md.
  */
@@ -106,7 +106,7 @@ class AdminQualificacoesController extends Controller
             return back()->withErrors(['bonus' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Trial Empresarial aprovado por '.config('trial.validade_dias').' dias, sem bônus de saldo.');
+        return back()->with('status', 'Trial do '.\App\Support\TrialOferta::plano().' aprovado por '.config('trial.validade_dias').' dias, sem bônus de saldo.');
     }
 
     /** Outros cadastros com o mesmo telefone, CPF ou documento. Só informa — nunca bloqueia. */

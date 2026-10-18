@@ -1,4 +1,5 @@
 @php
+    $checkoutNoPortal = request()->routeIs('portal.api.*');
     $isCustomCheckout = (bool) ($pacote['is_custom'] ?? false);
     $publicKey = config('services.mercadopago.public_key');
     // Asaas (2026-10-15): o mesmo checkout, com QR Pix na tela e a página do Asaas para boleto e
@@ -12,7 +13,7 @@
      data-gateway="{{ $viaAsaas ? 'asaas' : 'mercadopago' }}"
      data-mp-public-key="{{ $viaAsaas ? '' : $publicKey }}"
      @unless($viaAsaas) data-mp-sdk-url="https://sdk.mercadopago.com/js/v2" @endunless
-     data-mp-endpoint="{{ $viaAsaas ? route('app.pagamento.asaas.criar') : route('app.pagamento.mercadopago.criar') }}"
+     data-mp-endpoint="{{ \App\Support\Api\PortalApi::rota($viaAsaas ? 'app.pagamento.asaas.criar' : 'app.pagamento.mercadopago.criar') }}"
      data-mp-pacote="{{ $pacote['slug'] }}"
      data-mp-amount="{{ number_format($pacote['preco'], 2, '.', '') }}"
      data-mp-saldo="{{ number_format((float) $pacote['preco'], 2, '.', '') }}">
@@ -27,7 +28,7 @@
         </style>
 
         {{-- Voltar --}}
-        <a href="/app/faixa-comercial" data-link class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 hover:underline mb-5 sm:mb-6 py-1 -my-1 transition-colors">
+        <a href="{{ \App\Support\Api\PortalApi::rota('app.saldo') }}" @unless($checkoutNoPortal) data-link @endunless class="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-900 hover:underline mb-5 sm:mb-6 py-1 -my-1 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
@@ -153,7 +154,7 @@
                         </div>
                     @endforeach
                 </dl>
-                <a id="ck-avancar" href="/app/dashboard" data-link
+                <a id="ck-avancar" href="{{ $checkoutNoPortal ? '/' : '/app/dashboard' }}" @unless($checkoutNoPortal) data-link @endunless
                    class="inline-flex items-center justify-center w-full py-2.5 text-white rounded text-sm font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                    style="background-color: #047857"
                    onmouseover="this.style.backgroundColor = '#065f46'"
@@ -182,22 +183,26 @@ window.initCheckout = function() {
     var GATEWAY = root.getAttribute('data-gateway');
     var PUBLIC_KEY = root.getAttribute('data-mp-public-key');
     var ENDPOINT = root.getAttribute('data-mp-endpoint');
+    var ESPACO_API = @json($checkoutNoPortal);
+    var INICIO = ESPACO_API ? '/' : '/app/dashboard';
     var returnTo = new URL(window.location.href).searchParams.get('return_to');
     try {
         // Somente caminho local autenticado. Recarga/checkout não são destinos de conclusão.
         if (!returnTo || !returnTo.startsWith('/') || returnTo.startsWith('//') || /[\\\x00-\x1f]/.test(returnTo)) throw new Error();
         var destination = new URL(returnTo, window.location.origin);
-        if (destination.origin !== window.location.origin || (destination.pathname !== '/consultas' && !destination.pathname.startsWith('/app/'))
-            || /^\/app\/(saldo|checkout|pagamento)(\/|$)/.test(destination.pathname)) throw new Error();
+        var permitido = ESPACO_API
+            ? /^\/(?:catalogo(?:\/[a-z0-9-]+)?|tokens|chamadas|webhook|suporte)?$/.test(destination.pathname)
+            : (destination.pathname === '/consultas' || destination.pathname.startsWith('/app/')) && !/^\/app\/(saldo|checkout|pagamento)(\/|$)/.test(destination.pathname);
+        if (destination.origin !== window.location.origin || !permitido) throw new Error();
         returnTo = destination.pathname + destination.search + destination.hash;
-    } catch (e) { returnTo = '/app/dashboard'; }
+    } catch (e) { returnTo = INICIO; }
     var active = true;
     var pollTimer = null;
     var statusUrl = null;
     var successLink = root.querySelector('#ck-avancar');
     successLink.href = returnTo;
     successLink.textContent = returnTo.indexOf('/consultas') === 0 || returnTo.indexOf('/app/consultas') === 0 || returnTo.indexOf('/app/consulta/') === 0
-        ? 'Voltar à consulta' : (returnTo === '/app/dashboard' ? 'Ir para o dashboard' : 'Voltar e continuar');
+        ? 'Voltar à consulta' : (returnTo === INICIO ? (ESPACO_API ? 'Ir para a visão geral' : 'Ir para o dashboard') : 'Voltar e continuar');
     var PACOTE = root.getAttribute('data-mp-pacote');
     var AMOUNT = parseFloat(root.getAttribute('data-mp-amount'));
     if (GATEWAY !== 'asaas' && !PUBLIC_KEY) return; // gateway não configurado — view já mostra o fallback

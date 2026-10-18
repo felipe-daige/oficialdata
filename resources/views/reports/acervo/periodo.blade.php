@@ -20,6 +20,17 @@
 @endsection
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Resultados e gasto no período',
+        'fonteSintese' => 'Consultas, bens, certidões e processos armazenados pela conta',
+        'dataSintese' => $periodo['de'].' a '.$periodo['ate'],
+        'indicadoresSintese' => [['label' => 'Bens localizados', 'valor' => $totais['bens']], ['label' => 'Processos', 'valor' => $totais['processos']], ['label' => 'Gasto (rateio)', 'valor' => \App\Support\Dinheiro::brl($totais['gasto'])]],
+        'textoSintese' => 'Bem localizado é apontamento da origem; não comprova titularidade.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'resultados e folha integral de execuções',
+    ])
+
 
     <div class="card-slate" style="margin-bottom:14px;">
         @include('reports.partials._kpi-strip', ['compacto' => true, 'itens' => [

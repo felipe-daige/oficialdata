@@ -147,3 +147,7 @@ preço é o MESMO nos dois (R$ 1,00) para que a superfície escolhida não vire 
 - 2026-10-08 — Cadastro da pessoa escolhida no modal nominal de Consultas preserva também sexo no perfil PF durável; `/nome` entrega nome, CPF, nascimento e sexo, sem endereço/contatos. Leituras individual/em lote reutilizam o dado; contrato/transporte inalterados. Validação sintética, sem chamada à origem.
 
 - 2026-10-08 — Consulta por nome inteiramente no modal da etapa Alvos: finalidade e preço antes da busca, escolha explícita do homônimo, criação como Cliente e nascimento persistido para as fontes seguintes. A tela só avança por Escolher fontes após salvar; nenhum lote/fonte é pré-selecionado pela descoberta. Transporte e contrato do provedor preservados; nenhuma chamada externa nesta validação.
+
+## Uso no R3 — 13/10/2026
+
+O PDF de Busca de Bens reaproveita apenas `enderecos` da ficha `investigativa_cpf` do próprio pedido PF, sem repetir `/cpf3`. Endereços permanecem vínculos cadastrais, não matrículas ou propriedade. Anexo patrimonial de sócio continua sem endereços privados. Normalizador, cobrança, gates e transporte inalterados. Teste local no [ledger](smokes.md); composição em [R3](../../produtos/relatorios/r3-busca-de-bens.md).

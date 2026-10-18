@@ -56,6 +56,7 @@ class ProviderResolver
             'minhareceita' => app(MinhaReceitaProvider::class),
             'infosimples' => app(InfoSimplesProvider::class),
             'onr_mapa' => app(\App\Services\Consultas\Providers\OnrMapaProvider::class),
+            'seeu_publico' => app(\App\Services\Consultas\Providers\SeeuPublicoProvider::class),
             'directdata' => app(DirectDataProvider::class),
             // Sollos Consultas (2026-10-07): protestos nacionais hoje; crédito e cadastral depois.
             'sollos' => app(\App\Services\Consultas\Providers\SollosProvider::class),

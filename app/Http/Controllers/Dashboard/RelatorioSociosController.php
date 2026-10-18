@@ -59,7 +59,7 @@ class RelatorioSociosController extends Controller
 
     private function origem(int $id): RelatorioPedido
     {
-        abort_unless($this->ator()->is_admin, 403);
+        abort_unless(RelatorioPedidoService::liberadoPara($this->ator()) && RelatorioPedidoService::bensLiberado($this->ator()), 403);
 
         return RelatorioPedido::where('user_id', $this->owner()->id)->findOrFail($id);
     }

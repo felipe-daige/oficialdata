@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-15
 owner: OficialData
 tags: [provedor, tjgo, projudi, processos]
 ---
@@ -164,7 +164,7 @@ Originário`, `Fase Processual`, `Dt. Distribuição`, `Segredo de Justiça`, `D
 Julgado`, `Status`, `Prioridade`, `Efeito Suspensivo`, `Julgado 2º Grau`, `Custas`) + polos com
 rótulo de papel (`Polo Ativo | Exequente`) + `const advogadosProcesso = [...]` em JS (nome, OAB — e
 `usuarioAdvogado` com o **CPF do advogado**: não persistir) + eventos numerados (nº, movimentação,
-data, usuário). Duas amostras em `assets-privados/tjgo-projudi-fichas/` (fora do git: têm CPF).
+data, usuário). Duas amostras em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-projudi-fichas/` (fora do git: têm CPF).
 
 🔴 **Grau no TJGO é FASE do mesmo processo, não outro processo.** O recurso é autuado DENTRO dos
 autos de origem, mesmo número CNJ, e só aparece como movimentação (`Recurso Autuado` → `Recurso
@@ -691,7 +691,7 @@ históricos TJGO para dois CNPJs consentidos, nenhum CPF. Isso limita os control
 não a cobertura externa do tribunal. Metadados antigos de uma página sem ficha não provam
 integralidade; nenhuma seleção mais recente de controle PF arquivado foi comprovada.
 
-Script privado `assets-privados/tjgo-controles-atual-20261009/oab-9paginas-preparado.php`:
+Script privado `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-controles-atual-20261009/oab-9paginas-preparado.php`:
 sem argumento de execução autorizada, somente valida critério/config e encerra antes da rede.
 Execução proposta isola cache array, limita nove páginas/uma tarefa, não grava cliente/fila
 nem altera teto 40; middleware impede a reabertura da busca pelo proxy após a primeira página,
@@ -755,6 +755,51 @@ GET `/app/admin/tjgo` sem chamada à origem; POST `/app/admin/tjgo/consultar` re
 49 testes/225 asserções e Pint; formulário real/CSS/JS com respostas sintéticas revisado em claro/escuro e desktop/celular. Provas no ledger. Jurisprudência fora desta etapa.
 
 Teste admin relatado em12/10: padrão e arquivados devolveram recortes distintos; situação qualificada de arquivamento e grau2 preservados. Página2 arquivada mostrou estimativa de solverR$0,03: sinal de nova tarefa segundo provider, não prova reuso gratuito nem explica sozinho a expiração/fallback. Sem novo diagnóstico de sessão ou alteração de critérios nesta conferência.
+
+### Consulta sequencial admin — 13/10/2026
+
+Botão todas usa o mesmo POSTpor página e critérios congelados durante execução. Sempre inicia1, atémin(total,40), intervalo mínimo11s entre inícios para throttle6/min. Exige sucesso/página exata/total inteiro/lista/restritos inteiros/zero truncadas; falha encerra sem retries automáticos e preserva resultados. Total alterado encerra/pede reinício, sem certificar snapshot. Acumula CNJs únicos/custo positivo reportado; não renderiza HTML da origem. Parar aguarda resposta atual; Continuar retoma próxima página na mesma tela. Trocar alvo/recorte ou execução anterior de página única inicia outra sequência. Navegação para fora interrompe após pedido em andamento, sem continuar coleta em segundo plano. Memória somente da tela, não checkpoint persistido. Mantidos teto/fila/gates/preços/JSON/admin/CSRF, sem importação automática.
+
+## Integração da carteira e API — 13/10/2026
+
+`CarteiraTribunalOab` usa `monitoramento_oab.tjgo_incluir_arquivados` (padrão true; env `TJGO_CARTEIRA_INCLUIR_ARQUIVADOS`). Checkpoint `carteira_tjgo` versão2 inicia em arquivados, muda para padrão página1 após concluir o primeiro recorte e conclui apenas após ambos. Estado por recorte guarda total/página/restritos. Quatro páginas por execução e teto conjunto40; total alterado, ficha truncada, número inválido/outro tribunal ou falha preservam vínculos recebidos e não carimbam conclusão. Deduplicação por conta/CNJ sem substituir metadados existentes. Checkpoint anterior reinicia recortes sem apagar vínculos. Não homologa carteiras acima do teto nem acesso a linhas restritas.
+
+`EspecificacaoProcessosTjgo` registra `processos-tjgo` no catálogo integrável, beta, mesma chave `tjgo_projudi_processos`. `POST /v1/orcamento/processos-tjgo` estima; `POST /v1/consultas/processos-tjgo` devolve202/protocolo, exige Bearer/escopo, conta liberada e Idempotency-Key; acompanhamento pelo GET genérico. `cpf_cnpj` válido obrigatório, `pagina` opcional1–40/padrão1 e `status_processo` opcional `arquivado`. Uma página por chamada, cobrança comum da fonte/conta; sem varredura automática, OAB ou CNJ neste contrato de API. Controllers validam recorte/página antes dos efeitos; fila recebe os mesmos campos. Documentação em `/app/apis/processos-tjgo`.
+
+SEEU é origem nacional separada: [contrato público observado](../cnj/README.md#consulta-publica-seeu--13102026). PJ1 em PJD exigiu Número do Requerimento (Guia) após POST real/reCAPTCHA; resposta não é certidão nem prova pagamento. Seis negativas automáticas permanecem a entrega comprovada; guia/atendimento/PDF PJ1 ainda precisam de homologação.
+
+- [x] Carteira com ambos os recortes e API por documento implementadas/testadas.
+- [ ] Smoke autenticado da execução API em produção, carteira ao vivo da inscrição própria e controle positivo arquivado PF.
+- [ ] Conector público SEEU, ficha/atos/permissões e certidões dependentes de guia; jurisprudência fora desta etapa.
+
+Log13/10/2026: carteira/API entregues com limites; investigação SEEU e exigência de guia PJ1 registradas no ledger, sem concluir toda a cobertura.
+
+
+### Continuação além de40 — atualização posterior em13/10/2026
+
+O coletor de carteira TJGO não aplica mais `MAX_PAGINAS=40`: cada job processa até quatro páginas e agenda continuação até o total anunciado de cada recorte. Checkpoints `limitada=true` retomam exatamente a próxima página registrada, sem apagar vínculos ou reiniciar recortes já concluídos. Total alterado interrompe antes de gravar a página; modo padrão agora também exige total estável. Falha/truncamento/sigilo continuam sem concluir. A constante40 segue exclusiva dos outros coletores; contratos API/admin não foram ampliados nesta alteração.
+
+21 testes/136 asserções passaram; percurso acima de40 e retomada comprovados com respostas simuladas. A remoção do teto não homologa snapshot integral, origem real ou importação em produção. Provas e pendências na ficha; custo novoR$0.
+
+
+## Carteira pela fila: completo e travessia acima de 40 — 14/10/2026
+
+Contrato do coletor vigente mantido: dois recortes, quatro páginas por job, sem interrupção fixa de 40; total estável obrigatório em cada recorte e checkpoint transacional. `BuscarCarteiraOabJob` foi executado por `queue:work database --once` com continuação real, código final e origem real. Isolamento em banco exclusivo; entitlement aberto somente no ensaio para o administrador copiado, não concede benefício ou altera plano em produção.
+
+GO72924A (controle histórico, não inscrição do usuário): 23 páginas (14 arquivadas+9 padrão), 252 CNJs únicos/78 linhas restritas; checkpoint final concluído/última busca preenchida. Dois Turnstile/R$ 0,06 estimados. Mesmo recorte do replay histórico, agora verificado pela origem/fila.
+
+GO47081A (controle público de alto volume, não inscrição do usuário): 52 páginas arquivadas/1.516 anunciadas, 723 vínculos/57 restritas, uma tarefa/R$ 0,03 estimados. Operador encerrou apenas o job pendente no banco exclusivo após o limite do ensaio; produto sem teto e carteira não concluída. Novo processo/fila retomou exatamente 53–56: 60 CNJs adicionais, 783 vínculos, próxima57, zero falhas; uma tarefa/R$ 0,03 estimados. Sessão cacheada em array não sobrevive ao processo: captcha novo esperado nessa retomada; checkpoint de banco sobreviveu. Não chamar o recorte grande de carteira completa nem reiniciar silenciosamente seu snapshot.
+
+Provas por página/recorte, checkpoint/filas e manifest final em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-fechamento-20261014/{carteira-completa,carteira-acima40,carteira-retomada}/`. Nenhum vínculo OAB em produção, identidade civil presumida ou débito de cliente. CPF positivo permanece sem controle vinculado; fonte/consulta/API e suas faixas próprias preservadas.
+
+## Ficha única por documento — 14/10/2026
+
+O POST por CPF com apenas um resultado pode devolver diretamente a ficha, sem tabela de relação. O provider anteriormente reconhecia esse formato somente para número e devolvia retry na busca documental. Agora aceita ficha direta por CPF/CNPJ na página1, exigindo CNJ completo TJGO, declaração explícita de acesso público, situação, grau1/2 e movimentos. Sigilo, campos insuficientes ou ficha única repetida em página superior continuam retry, sem acervo parcial. Consulta por número mantém a conferência do CNJ solicitado; nomes e OAB não ganharam modalidade nova.
+
+A ficha conserva a situação atual publicada, inclusive Ativo quando a busca usa critério arquivado; não converter o filtro em status dos autos. Página única informa `paginas=1`, zero restritos/truncadas e evidencia o POST documental. Vínculo demonstrado pelo critério de consulta, sem afirmar validação cadastral independente de identidade civil.
+
+CPF informado pelo usuário: recorte arquivado vazio; busca padrão retornou uma ficha pública Ativo, sem positivo arquivado. Execução final do provider corrigido confirmou CNJ, polos, grau e movimentos. Provas mascaradas e ledger nesta pasta do tribunal; 83 testes/407 asserções e Pint aprovados. Sem alteração de UI, oferta, cadastro de cliente ou importação em produção.
+
 
 ## Complemento autenticado PDPJ — 15/10/2026
 

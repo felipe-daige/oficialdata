@@ -69,11 +69,12 @@ it('o investigacao.js nao monta markup de progresso por concatenacao', function 
 
 it('a vigilancia mostra a espera em vez de recarregar em silencio', function () {
     $view = file_get_contents(resource_path('views/autenticado/processos/vigilancia.blade.php'));
+    $js = file_get_contents(public_path('js/vigilancia.js'));
 
     expect($view)->toContain('<x-progresso-card-molde');
-    expect($view)->toContain('ProgressoCard.montar');
+    expect($js)->toContain('ProgressoCard.montar');
     // O reload cego era o que fazia o usuário cair numa lista de acervos vazios sem explicação.
-    expect($view)->not->toContain('window.location.reload();');
+    expect($view.$js)->not->toContain('window.location.reload();');
 });
 
 it('as duas tentativas anteriores de unificar espera nao existem mais', function () {

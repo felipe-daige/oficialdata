@@ -5,6 +5,8 @@ owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
+# ONR — fontes e integrações
+
 ## Prazo útil, espera canônica e fila — 18/10/2026
 
 - [x] Pesquisa primária confirmou contagem em horas úteis: [Termos RI Digital v1.4, seção IV](https://ridigital.org.br/Auth/frmTermosAcessoUnico.aspx?AspxAutoDetectCookieSupport=1) e [Manual Certidão Digital v3.0, pp. 11–12](https://ridigital.org.br/Downloads/SAEC_CertidaoDigital.pdf). Prazo por tipo, via e cartório, congelado no pedido; 4h não é limite universal de outras fontes.
@@ -13,8 +15,6 @@ tags: [provedor, origem, onr]
 - [ ] Calendários por serventia não homologados: janela global e feriados configuráveis. Página do RIB-SC consultada não comprova horário de Lages; diretórios secundários divergem. A tela explicita expediente de referência. Não afirmar cobertura de todos os horários e feriados locais.
 
 Log: 18/10/2026 — [Ledger](smokes.md#2026-10-18--pesquisa-do-prazo-e-validação-da-espera-sem-emissão) e [tela/validação](../../produtos/consulta-cnpj/README.md#fila-fora-do-expediente-e-limites-da-validação) alinhados, sem compra ou chamada paga.
-
-
 
 ## Inteiro teor: conferência a cada 30 segundos — 18/10/2026
 
@@ -53,8 +53,6 @@ exemplos básicos só com token/dados.47 testes/470 asserções focados e Node/P
 [contrato global vigente](../../plataforma/api/README.md#cada-post-inicia-uma-nova-consulta--18102026).
 Correção18/10 — replay automático por corpo retirado a pedido do Felipe; os números acima são
 histórico da rodada anterior. Travas de lote/intenção, piloto1/admin e bloqueios da origem preservados.
-
-# ONR — fontes e integrações
 
 - [x] Roteiro do [primeiro teste](pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026)
   revisado em18/10: links publicados, escopo, introspecção/orçamento gratuitos, POST único, GET e PDF.
@@ -148,6 +146,31 @@ solver, emissão, liberação da fonte ou alteração dos serviços cartoriais e
 Log 16/10/2026 — Desenho antes do código conforme Felipe; protótipo isolado, sem emissão,
 solver, cobrança ou fonte liberada. Evidências e limites no ledger e documento do produto.
 
+## Busca de matrícula por localização na RMC — 16/10/2026
+
+- [x] Comparação ampliada às capitais do Sudeste na mesma camada e pelo mesmo método:
+  Rio de Janeiro 580.897 CNMs distintos, São Paulo 32.585, Vitória 4.332 e Belo Horizonte
+  2.735. Contagens de presença, sem percentual de cobertura ou teste por endereço.
+  [Medição e limites](smokes.md#2026-10-16--comparação-com-as-capitais-do-sudeste).
+- [x] Medidas gratuitamente as camadas públicas nos limites dos 20 municípios da Região
+  Metropolitana de Campinas: polígonos com matrícula, pontos de imóveis transferidos e
+  referências rurais SIGEF/SNCI. [Tabela, método e limites](smokes.md#2026-10-16--matrícula-por-localização-na-região-metropolitana-de-campinas).
+- Campinas: 155 polígonos públicos com matrícula preenchida e 2.643 CNMs distintos nos pontos
+  de transferências. Americana: 35 e 1.801; Sumaré: 436 e 361. As camadas se sobrepõem e não
+  devem ser somadas. Jaguariúna, Morungaba e Paulínia não retornaram nessas duas camadas;
+  há referências rurais SIGEF nos 20 municípios, inclusive nesses três.
+- **Cobertura parcial para descoberta por localização**, sem base para prometer encontrar a
+  matrícula de qualquer imóvel urbano. Ponto geocodificado de transferência não equivale ao
+  perímetro do lote; referência rural preenchida não prova registro atualizado. Não foi
+  medido percentual de imóveis cobertos nem precisão de endereços.
+- [ ] Fluxo por endereço/coordenada no OficialData: ainda não implementado/homologado. Runtime
+  de produção confirma `onr_mapa_registro.pronta() = false`; a classe só aceita CAR, sem
+  caminho direto no resolver. O erro 600 da revenda em 31/08 é prova histórica daquela
+  automação, não indisponibilidade atual do mapa público, que respondeu nesta medição.
+
+Log 16/10/2026 — Auditoria de cobertura da RMC e leitura do runtime, R$ 0, sem emissão,
+solver, consulta à revenda, alteração de código operacional ou liberação da fonte.
+Comparação das quatro capitais acrescentada pelo mesmo recorte espacial, também a R$ 0.
 
 ## Nelson: acesso à API e PDF da Pesquisa Prévia — 16/10/2026
 
@@ -277,15 +300,21 @@ ao esgotar, registra necessidade de intervenção sem repetir o pedido. Varredur
 assistida; estas rotas nunca fazem login automático nem fallback para InfoSimples.
 
 
-## Preços ONR vigentes — 10/10/2026
+## Preços ONR vigentes — 14/10/2026
 
 - [x] Taxas fixas por canal, sem desconto por volume ou plano nas três fontes registrais.
 Autoridade: `PrecoOnr`, `planos.onr.taxas` e `api.onr_taxas`.
 
 | Canal | Pesquisa Prévia | Visualização | Inteiro Teor |
 |---|---:|---:|---:|
-| API padrão | R$ 5 | R$ 10 | R$ 15 |
-| Tela — todos os planos padrão | R$ 15 | R$ 20 | R$ 25 |
+| API padrão | R$ 10 | R$ 15 | R$ 20 |
+| API — conta com taxa de piloto vigente | R$ 5 | R$ 10 | R$ 15 |
+| Tela — todos os planos padrão | R$ 30 | R$ 30 | R$ 40 |
+
+Taxa de piloto apenas para contas explicitadas em `api.onr_taxas_piloto_contas`, dentro da vigência:
+NSIGHTS até 07/11/2026. O piloto do José usa a taxa padrão 10/15/20. Log: 15/10/2026 —
+tabela deste README corrigida contra a configuração e a memória comercial durante a geração do
+portfólio canônico; sem consulta paga ou nova homologação (ver ledger).
 
 Somar emolumento e execução aplicável. Cartórios não consomem cotas ordinárias.
 Removidos descontos automáticos por plano, isenção Comercial e cálculo por volume mensal.

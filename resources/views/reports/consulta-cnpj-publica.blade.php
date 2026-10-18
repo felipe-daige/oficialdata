@@ -31,6 +31,17 @@
 @endphp
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => $dados['situacao_cadastral'] ?? 'Situação cadastral não informada',
+        'fonteSintese' => 'Receita Federal (dados abertos) via minhareceita.org',
+        'dataSintese' => $emitidoEm,
+        'indicadoresSintese' => [['label' => 'Capital social', 'valor' => $dados['capital_social'] !== null ? \App\Support\Dinheiro::brl((float) $dados['capital_social']) : '—']],
+        'textoSintese' => 'Resposta cadastral; não comprova regularidade fiscal. A data de emissão não substitui a competência da base.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'identificação, atividades e quadro societário',
+    ])
+
     <div class="secao">
         <div class="secao-header">
             Identificação

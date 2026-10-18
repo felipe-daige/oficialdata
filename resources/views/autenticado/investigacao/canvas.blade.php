@@ -1700,7 +1700,7 @@ body.inv-arrastando, body.inv-arrastando * { user-select: none !important; -webk
                     <svg data-inv-fullscreen-abrir viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <svg data-inv-fullscreen-fechar viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" hidden><path d="M9 15H4v5M4 20l7-7m4-4h5V4m0 0-7 7" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
-                <button type="button" id="inv-exportar" class="inv-tool" data-label="Exportar PNG" aria-label="Exportar o quadro como PNG">
+                <button type="button" id="inv-exportar" class="inv-tool" data-label="Gerar relatório PNG" aria-label="Gerar relatório do quadro como PNG">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 18v2h14v-2" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 {{-- 🔴 O PNG ao lado exporta o QUADRO; este exporta o CASO. São coisas diferentes e

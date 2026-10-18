@@ -74,6 +74,13 @@ class GerarRelatorioJob implements ShouldQueue
             $pedido->update(['status' => RelatorioPedido::STATUS_PROCESSANDO, 'etapa_iniciada_em' => $pedido->etapa_iniciada_em ?? now()]);
         }
 
+        // Inclusive pedidos que avançaram com o limite antigo: nenhum PDF sai com entrega ativa.
+        if ($pedido->etapa === RelatorioPedido::ETAPA_MONTAGEM && ! $lotes->fechados($pedido->todosLotes())) {
+            $this->esperar();
+
+            return;
+        }
+
         // O R2 não identifica pessoa: a etapa 1 dele é o documento do imóvel (estratégia própria).
         if (isset(self::ESTRATEGIAS[$pedido->tipo]) && ($pedido->etapa !== RelatorioPedido::ETAPA_IDENTIFICACAO || $pedido->tipo === 'imovel')) {
             app(self::ESTRATEGIAS[$pedido->tipo])->executar($pedido);
@@ -143,7 +150,7 @@ class GerarRelatorioJob implements ShouldQueue
             return;
         }
 
-        if (! $lotes->fechados($ids) && ! $this->estourou($pedido)) {
+        if (! $lotes->fechados($ids)) {
             $this->esperar();
 
             return;
@@ -335,7 +342,7 @@ class GerarRelatorioJob implements ShouldQueue
             return;
         }
 
-        if (! $lotes->fechados($ids) && ! $this->estourou($pedido)) {
+        if (! $lotes->fechados($ids)) {
             $this->esperar();
 
             return;
@@ -379,7 +386,7 @@ class GerarRelatorioJob implements ShouldQueue
         }
 
         $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS);
-        if (! $lotes->fechados($ids) && ! $this->estourou($pedido)) {
+        if (! $lotes->fechados($ids)) {
             $this->esperar();
 
             return;
@@ -396,7 +403,7 @@ class GerarRelatorioJob implements ShouldQueue
             }
         }
 
-        if (! $lotes->fechados($pedido->lotesDa('expansao')) && ! $this->estourou($pedido)) {
+        if (! $lotes->fechados($pedido->lotesDa('expansao'))) {
             $this->esperar();
 
             return;
@@ -570,13 +577,6 @@ class GerarRelatorioJob implements ShouldQueue
     private function esperar(?int $segundos = null): void
     {
         self::dispatch($this->pedidoId)->delay(now()->addSeconds($segundos ?? max(1, (int) config('relatorios.espera_segundos', 15))));
-    }
-
-    private function estourou(RelatorioPedido $pedido): bool
-    {
-        $inicio = $pedido->etapa_iniciada_em;
-
-        return $inicio !== null && $inicio->lt(now()->subMinutes(max(1, (int) config('relatorios.etapa_timeout_min', 30))));
     }
 
     private function falhar(RelatorioPedido $pedido, RelatorioPedidoService $pedidos, string $mensagem): void

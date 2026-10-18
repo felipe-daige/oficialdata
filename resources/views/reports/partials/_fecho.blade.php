@@ -11,10 +11,10 @@
             <img src="{{ \App\Support\QrCode::pngDataUri($conferenciaUrl, 4, 4) }}" alt="" width="78" height="78" style="background-color:#ffffff;">
         </td>
         <td style="padding:14px; vertical-align:middle; color:#ffffff;">
-            <div style="font-family:'InterSemi', sans-serif; font-size:7pt; letter-spacing:1.4pt; color:#f8d85a;">AUTENTICIDADE</div>
+            <div style="font-family:'InterSemi', sans-serif; font-size:9pt; letter-spacing:1.4pt; color:#f8d85a;">AUTENTICIDADE</div>
             <div style="font-family:'InterXB', sans-serif; font-size:12pt; margin:2px 0;">Confira este documento</div>
-            <div style="font-size:8.5pt; color:#c9d6e6;">Aponte a câmera para o código ou acesse o endereço abaixo.</div>
-            <div style="font-family:'DejaVu Sans Mono', monospace; font-size:8pt; color:#ffffff; margin-top:4px;">{{ preg_replace('#^https?://#', '', $conferenciaUrl) }}</div>
+            <div style="font-size:9pt; color:#c9d6e6;">Aponte a câmera para o código ou acesse o endereço abaixo.</div>
+            <div style="font-family:'DejaVu Sans Mono', monospace; font-size:9pt; color:#ffffff; margin-top:4px;">{{ preg_replace('#^https?://#', '', $conferenciaUrl) }}</div>
         </td>
     </tr>
 </table>

@@ -34,7 +34,8 @@ dataset('planos de cobrança dos relatórios', [
     'Comercial' => ['corporativo', 80, 1, 0],
     'Empresarial' => ['empresarial', 80, 1, 1],
     'Parceiro' => ['parceiro_brasil_salomao', 80, 1, 1],
-    'Trial Empresarial' => ['trial_empresarial_admin', 80, 1, 1],
+    // Trial manual = Comercial (R$ 899) por 7 dias (Felipe, 2026-10-13): 1 Essencial, sem Completo.
+    'Trial Comercial' => ['trial_empresarial_admin', 80, 1, 0],
 ]);
 
 test('orçamento, pedido e débito dos cinco relatórios seguem o plano da conta', function (string $codigo, int $desconto, int $essenciais, int $completos) {
@@ -250,7 +251,7 @@ test('formulário só registra pedido e enfileira aviso, sem liberar saldo ou tr
     Queue::assertPushed(AvisarPedidoTrialAdminJob::class, fn ($job) => $job->qualificacaoId === $pedido->id);
 });
 
-test('somente admin aprova sete dias do Empresarial e a expiração remove as vantagens', function () {
+test('somente admin aprova sete dias do Comercial e a expiração remove as vantagens', function () {
     Queue::fake();
     $user = User::factory()->create(['email_verified_at' => now(), 'trial_used' => false]);
     $service = app(BonusQualificacaoService::class);
@@ -260,8 +261,11 @@ test('somente admin aprova sete dias do Empresarial e a expiração remove as va
     $user = $user->fresh();
     expect($user->trial_expires_at->diffInDays($user->trial_started_at, true))->toBe(7.0)
         ->and($user->hasActiveTrial())->toBeTrue()
-        ->and(EscadaPlanos::caps($user)['consultas_inclusas_mes'])->toBe(480)
-        ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(15)
+        ->and(EscadaPlanos::caps($user)['consultas_inclusas_mes'])->toBe(320)
+        ->and(app(EntitlementService::class)->oabsMonitoradasInclusas($user))->toBe(10)
+        ->and(app(EntitlementService::class)->planFor($user)->codigo)->toBe('corporativo')
+        ->and(app(EntitlementService::class)->planFor($user)->nome)->toBe('Comercial (trial)')
+        ->and(app(EntitlementService::class)->margemAvulsa($user))->toBe(['tipo' => 'desconto', 'valor' => 80.0])
         ->and((float) $user->trial_credits_granted)->toBe(0.0);
     $this->travelTo($user->trial_expires_at->copy()->addSecond());
     expect($user->fresh()->hasActiveTrial())->toBeFalse()
@@ -282,7 +286,7 @@ test('aviso de pedido usa o WhatsApp do admin e não duplica após confirmação
     $user = User::factory()->create(['email_verified_at' => now(), 'trial_used' => false]);
     $pedido = app(BonusQualificacaoService::class)->enviar($user, []);
     $whatsapp = Mockery::mock(EvolutionWhatsappService::class);
-    $whatsapp->shouldReceive('enviarTexto')->once()->with('5567999844366', Mockery::on(fn ($texto) => str_contains($texto, 'Novo pedido de trial Empresarial') && str_contains($texto, $user->email)))->andReturn(['key' => ['id' => 'teste']]);
+    $whatsapp->shouldReceive('enviarTexto')->once()->with('5567999844366', Mockery::on(fn ($texto) => str_contains($texto, 'Novo pedido de trial do Comercial') && str_contains($texto, $user->email)))->andReturn(['key' => ['id' => 'teste']]);
     $job = new AvisarPedidoTrialAdminJob($pedido->id);
     $job->handle($whatsapp);
     $job->handle($whatsapp);
@@ -302,15 +306,15 @@ test('aprovação não pode ser repetida nem conceder bônus de saldo', function
         ->and($user->fresh()->trial_expires_at->equalTo($expira))->toBeTrue();
 });
 
-test('trial aprovado também concede as cotas do Empresarial a quem tem plano menor', function () {
+test('trial aprovado também concede as cotas do Comercial a quem tem plano menor', function () {
     Queue::fake();
     $user = contaEscadaOrdinarias('essencial');
     $user->forceFill(['email_verified_at' => now(), 'trial_used' => false])->save();
     $service = app(BonusQualificacaoService::class);
     $pedido = $service->enviar($user, []);
     $service->concluir($pedido, User::factory()->create(['is_admin' => true]));
-    expect(EscadaPlanos::caps($user->fresh())['consultas_inclusas_mes'])->toBe(480)
-        ->and(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(480);
+    expect(EscadaPlanos::caps($user->fresh())['consultas_inclusas_mes'])->toBe(320)
+        ->and(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(320);
     $this->travelTo($user->fresh()->trial_expires_at->copy()->addSecond());
     expect(app(EntitlementService::class)->consultasInclusasMes($user->fresh()))->toBe(15);
 });
@@ -374,8 +378,9 @@ test('opção semanal mostra as vagas da conta incluindo membros e excluindo can
         VigilanciaParte::create(['user_id' => $id, 'cliente_id' => $cliente, 'tribunal' => $inclusa ? '8.26' : '8.13', 'grau' => $grau, 'status' => $status, 'frequencia_dias' => 7, 'inclusa_plano' => $inclusa]);
     }
     $html = $this->actingAs($user)->get('/app/vigilancia')->assertOk()->getContent();
+    // Resumo da carteira, cartão semanal e "Sua seleção" da contratação.
     expect(substr_count($html, '1 de 3 vagas disponíveis'))->toBe(3)
-        ->and($html)->toContain('data-cota-partes-painel', 'data-cota-partes-modal', 'data-cota-partes-semanal', 'Semanal · a cada 7 dias');
+        ->and($html)->toContain('data-cota-partes-painel', 'data-cota-partes-semanal', 'Semanal · a cada 7 dias');
     preg_match('/data-cadencia-opcao="7".*?<\/label>/s', $html, $semanal);
     expect($semanal[0])->toContain('data-cota-partes-semanal', '1 de 3 vagas disponíveis');
     preg_match('/data-cadencia-opcao="1".*?<\/label>/s', $html, $diaria);

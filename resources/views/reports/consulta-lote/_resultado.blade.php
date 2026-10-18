@@ -34,13 +34,13 @@
         <div class="resultado-fonte-nome"><span class="resultado-indice">{{ str_pad((string) $numero, 2, '0', STR_PAD_LEFT) }}</span> {{ $bloco['titulo'] }}</div>
         <div class="resultado-rotulo">Resultado da fonte</div>
         <div class="resultado-veredito">{{ $rotuloResultado }}</div>
+        @include('reports.partials._procedencia', [
+            'fonteResultado' => $bloco['titulo'],
+            'dataResultado' => collect($bloco['itens'] ?? [])->first(fn ($item) => in_array($item['label'] ?? '', ['Data/hora da consulta', 'Data da consulta', 'Consultado em'], true))['valor'] ?? $dataFonte ?? null,
+            'procedenciaResultado' => 'Resposta armazenada; confira as ressalvas e o comprovante da origem',
+        ])
     </div>
 
-    @if(!empty($bloco['mensagem']))
-        <div class="resultado-mensagem">{{ $bloco['mensagem'] }}</div>
-    @endif
-
-    @if(!empty($bloco['ressalvas_leitura']))
     @if(($bloco['chave'] ?? '') === 'investigativa_cpf')
         <div class="resultado-nota">
             <strong>Dados retornados pela busca</strong><br>
@@ -50,6 +50,11 @@
         </div>
     @endif
 
+    @if(!empty($bloco['mensagem']))
+        <div class="resultado-mensagem">{{ $bloco['mensagem'] }}</div>
+    @endif
+
+    @if(!empty($bloco['ressalvas_leitura']))
         <div class="resultado-ressalva">
             <div class="resultado-legenda">Como ler esta certidão</div>
             @foreach($bloco['ressalvas_leitura'] as $ressalva)

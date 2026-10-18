@@ -31,11 +31,22 @@
     .grid2 { width:100%; border-collapse:separate; border-spacing:6px 0; table-layout:fixed; }
     .grid2 > tbody > tr > td { width:50%; vertical-align:top; padding:0; border:none; }
     .kv2 { width:100%; border-collapse:collapse; }
-    .kv2 td { padding:1px 0; font-size:8px; vertical-align:top; border:none; }
+    .kv2 td { padding:1px 0; font-size:10pt; vertical-align:top; border:none; }
 </style>
 @endpush
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => $r['resumo']['veredito']['mensagem'] ?? 'Resultado da auditoria',
+        'fonteSintese' => 'Acervo auditado e respostas oficiais armazenadas',
+        'dataSintese' => $r['capa']['periodo']['label'] ?? null,
+        'indicadoresSintese' => [['label' => 'Exposição total estimada', 'valor' => $r['exposicao']['total_label']], ['label' => 'Divergências', 'valor' => $r['resumo']['total_divergencias']], ['label' => 'Críticas', 'valor' => $r['resumo']['total_criticas']]],
+        'textoSintese' => '',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'exposição fiscal, divergências e documentos auditados',
+    ])
+
 
     {{-- ===== ACERVO AUDITADO ===== --}}
     <div class="secao">
@@ -47,14 +58,14 @@
                         <div class="card-slate">
                             <div class="small muted" style="text-transform:uppercase;">Escritório responsável</div>
                             <div style="font-weight:bold; color:#111827;">{{ $r['capa']['escritorio']['razao_social'] }}</div>
-                            <div class="muted mono" style="font-size:7.5px;">CNPJ {{ $r['capa']['escritorio']['cnpj'] }}</div>
+                            <div class="muted mono" style="font-size:9pt;">CNPJ {{ $r['capa']['escritorio']['cnpj'] }}</div>
                         </div>
                     </td>
                     <td>
                         <div class="card-slate">
                             <div class="small muted" style="text-transform:uppercase;">Acervo auditado</div>
                             <div style="font-weight:bold; color:#111827;">{{ $r['capa']['cliente_auditado']['razao_social'] }}</div>
-                            <div class="muted" style="font-size:7.5px;">Período: {{ $r['capa']['periodo']['label'] }} · Lote #{{ $r['capa']['lote_id'] }}</div>
+                            <div class="muted" style="font-size:9pt;">Período: {{ $r['capa']['periodo']['label'] }} · Lote #{{ $r['capa']['lote_id'] }}</div>
                         </div>
                     </td>
                 </tr>
@@ -124,36 +135,30 @@
             @if ($r['documentos']->isEmpty())
                 <div class="muted">Nenhuma divergência crítica ou a revisar neste lote.</div>
             @else
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Severidade</th><th>Documento</th><th>Emitente</th>
-                            <th class="right">Declarado</th><th class="right">SEFAZ</th><th class="right">Δ</th>
-                            <th>Decadência</th><th class="right">Exposição</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($r['documentos'] as $doc)
-                            @php $s = $doc->severidade ?? 'ok'; @endphp
-                            <tr>
-                                <td><span class="badge" style="background-color: {{ $sevHex[$s] ?? '#6b7280' }};">{{ $sevLabel[$s] ?? ucfirst($s) }}</span></td>
-                                <td>
-                                    {{ ($doc->tipo_documento ?? 'NFE') }} {{ $doc->numero ?? '' }}/{{ $doc->serie ?? '' }}<br>
-                                    <span class="muted mono" style="font-size:7px;">{{ $doc->chave_acesso ?? '—' }}</span>
-                                </td>
-                                <td>{{ $doc->emit_nome ?? '—' }}<br><span class="muted mono" style="font-size:7px;">{{ $doc->emit_cnpj ?? '' }}</span></td>
-                                <td class="right">{{ $doc->declarado_valor_label ?? '—' }}</td>
-                                <td class="right">{{ $doc->valor_total_label ?? '—' }}</td>
-                                <td class="right">{{ $doc->delta_valor_label ?? '—' }}</td>
-                                <td>{{ $doc->decadencia_label ?? '—' }}</td>
-                                <td class="right">{{ $fmt($doc->exposicao_base ?? 0) }}</td>
-                            </tr>
-                            @if (! empty($doc->motivos))
-                                <tr><td></td><td colspan="7" class="muted" style="font-size:7.5px;">{{ implode(' · ', (array) $doc->motivos) }}</td></tr>
-                            @endif
-                        @endforeach
-                    </tbody>
-                </table>
+                @foreach ($r['documentos'] as $doc)
+                    @php $s = $doc->severidade ?? 'ok'; @endphp
+                    <div class="card-slate" style="margin-bottom:12px;">
+                        <div style="font-weight:bold;page-break-after:avoid;">
+                            {{ $doc->tipo_documento ?? 'NFE' }} {{ $doc->numero ?? '' }}/{{ $doc->serie ?? '' }}
+                            <span class="badge" style="background-color: {{ $sevHex[$s] ?? '#6b7280' }};">{{ $sevLabel[$s] ?? ucfirst($s) }}</span>
+                        </div>
+                        <div class="small" style="word-wrap:break-word;">Chave: {{ $doc->chave_acesso ?? '—' }}</div>
+                        <div style="margin:4px 0;">{{ $doc->emit_nome ?? '—' }} · <x-documento-pdf :valor="$doc->emit_cnpj ?? null" /></div>
+                        <table class="table" style="table-layout:fixed;">
+                            <thead><tr><th style="width:65%;">Indicador</th><th class="right" style="width:35%;">Resultado</th></tr></thead>
+                            <tbody>
+                                <tr><td>Valor declarado</td><td class="right">{{ $doc->declarado_valor_label ?? '—' }}</td></tr>
+                                <tr><td>Valor SEFAZ</td><td class="right">{{ $doc->valor_total_label ?? '—' }}</td></tr>
+                                <tr><td>Diferença (Δ)</td><td class="right">{{ $doc->delta_valor_label ?? '—' }}</td></tr>
+                                <tr><td>Decadência</td><td class="right">{{ $doc->decadencia_label ?? '—' }}</td></tr>
+                                <tr><td><strong>Exposição estimada</strong></td><td class="right"><strong>{{ $fmt($doc->exposicao_base ?? 0) }}</strong></td></tr>
+                            </tbody>
+                        </table>
+                        @if(!empty($doc->motivos))
+                            <div style="margin-top:6px;">{{ implode(' · ', (array) $doc->motivos) }}</div>
+                        @endif
+                    </div>
+                @endforeach
             @endif
         </div>
     </div>
@@ -184,7 +189,7 @@
     <div class="secao">
         <div class="secao-header">Metodologia e Nota Legal</div>
         <div class="secao-body">
-            <div class="muted" style="font-size:8px;">
+            <div class="muted" style="font-size:9pt;">
                 <strong>Fonte da verdade:</strong> consulta à Receita Federal via InfoSimples (Declarado × SEFAZ por chave de acesso).
                 <strong>Tolerância de ruído:</strong> R$&nbsp;{{ number_format($r['metodologia']['tolerancia_absoluta'], 2, ',', '.') }} ou {{ $r['metodologia']['tolerancia_percentual'] }}%.
                 <strong>Severidade:</strong> crítica (ação imediata) / a revisar (análise recomendada).
@@ -206,10 +211,10 @@
                     {{-- Intro vai na MESMA página do 1º dossiê — com page-break próprio ela ocupava
                          uma folha inteira quase em branco. --}}
                     <div style="margin-bottom:12px;">
-                        <div style="background:#1f2937;color:#ffffff;padding:6px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">
+                        <div style="background:#1f2937;color:#ffffff;padding:6px 10px;font-size:9pt;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">
                             Dossiê das contrapartes ({{ count($r['dossies']) }})
                         </div>
-                        <div style="font-size:8px;color:#6b7280;padding:6px 2px 0;">
+                        <div style="font-size:9pt;color:#6b7280;padding:6px 2px 0;">
                             Um dossiê por CNPJ que figura como contraparte nos documentos deste lote — situação cadastral,
                             certidões, movimentação e score. Mesmo conteúdo do dossiê individual do participante.
                         </div>

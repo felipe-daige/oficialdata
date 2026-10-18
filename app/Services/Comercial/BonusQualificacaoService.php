@@ -10,7 +10,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Solicitação e aprovação manual do trial Empresarial (docs/produtos/bonus-qualificacao.md).
+ * Solicitação e aprovação manual do trial do Comercial (docs/produtos/bonus-qualificacao.md).
  *
  * 🔴 A guarda contra repetição é de ESTADO, não de botão: `UNIQUE(account_id)` + lock do dono no
  * envio, lock da linha na conclusão. Um segundo clique depois do primeiro terminar não é
@@ -108,7 +108,7 @@ class BonusQualificacaoService
         });
     }
 
-    /** Aprovação explícita, sete dias do Empresarial, sem saldo. */
+    /** Aprovação explícita, sete dias do Comercial (R$ 899), sem saldo. */
     public function concluir(TrialQualificacao $q, User $admin, float $valor = 0, ?string $observacao = null): float
     {
         if (! $admin->is_admin) {
@@ -137,8 +137,8 @@ class BonusQualificacaoService
             ])->save();
             \App\Models\AdminActionLog::create([
                 'admin_user_id' => $admin->id, 'target_user_id' => $dono->id,
-                'acao' => 'trial_aprovar', 'motivo' => $observacao ?: 'Aprovação manual do pedido de trial Empresarial.',
-                'detalhe' => ['qualificacao_id' => $linha->id, 'plano' => 'empresarial', 'saldo_concedido' => 0, 'termina_em' => $fim->toIso8601String()],
+                'acao' => 'trial_aprovar', 'motivo' => $observacao ?: 'Aprovação manual do pedido de trial do Comercial.',
+                'detalhe' => ['qualificacao_id' => $linha->id, 'plano' => (string) config('trial.plano_manual_codigo', 'corporativo'), 'saldo_concedido' => 0, 'termina_em' => $fim->toIso8601String()],
                 'created_at' => $inicio,
             ]);
 

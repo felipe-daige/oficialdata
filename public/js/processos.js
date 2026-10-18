@@ -187,6 +187,7 @@
         }) : null;
         window.__processosDispose = function () {
             leituraAbort?.abort();
+            page.querySelectorAll('[data-grupo-corpo]').forEach(function (corpo) { corpo._acervoRequest?.abort(); });
             timersLeitura.forEach(function (id) { clearTimeout(id); });
             timersLeitura.clear();
             observador?.disconnect();
@@ -1069,7 +1070,7 @@
                 outro.classList.toggle('hidden', outro !== corpo);
             });
             painel.querySelectorAll('[data-abrir-grupo]').forEach(function (outro) {
-                outro.setAttribute('aria-expanded', outro === botao ? 'true' : 'false');
+                outro.setAttribute('aria-expanded', outro.dataset.abrirGrupo === botao.dataset.abrirGrupo ? 'true' : 'false');
             });
             var titulo = corpo.querySelector('h2');
             titulo.focus({ preventScroll: true });

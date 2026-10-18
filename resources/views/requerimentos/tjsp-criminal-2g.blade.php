@@ -35,7 +35,7 @@
         .assinatura { margin-top: 46px; text-align: center; }
         .assinatura .linha { border-top: 1px solid #000; display: inline-block; padding-top: 4px; min-width: 62%; }
         .assinatura .papel { font-size: 9.5pt; }
-        .nota { margin-top: 34px; font-size: 8.5pt; color: #333; border-top: 1px solid #999; padding-top: 8px; }
+        .nota { margin-top: 34px; font-size:9pt; color: #333; border-top: 1px solid #999; padding-top: 8px; }
     </style>
 </head>
 <body>

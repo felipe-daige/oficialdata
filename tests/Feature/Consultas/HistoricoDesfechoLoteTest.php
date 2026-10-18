@@ -95,7 +95,7 @@ it('lote com fonte boa e fonte ruim vira PARCIAL e conta as duas', function () {
 
     expect($preview['desfecho'])->toBe(DesfechoLoteResolver::PARCIAL)
         ->and($preview['status']['label'])->toBe('Parcial')
-        ->and($preview['resultado']['titulo'])->toBe('1 de 2 fontes');
+        ->and($preview['resultado']['titulo'])->toBe('2 fontes analisadas');
 });
 
 it('lote sem fonte alguma registrada é ERRO — cobrou e não entregou', function () {
@@ -305,4 +305,55 @@ it('linha do histórico traz a marcação do card mobile compacto', function () 
         ->and($html)->toMatch('/hc-data-inline[^>]*>[^<]*· Lote #'.$lote->id.'<\/p>/')
         // Botão do cabeçalho não quebra "Nova / Consulta" no celular.
         ->and($html)->toMatch('/inline-flex shrink-0 items-center gap-2 whitespace-nowrap[^"]*"\s*data-link\s*>\s*<svg[^>]*>\s*<path[^>]*><\/path>\s*<\/svg>\s*Nova Consulta/');
+});
+
+it('separa estados de todas as fontes e de mais de tres alvos', function () {
+    $user = User::factory()->create();
+    $fontes = ['cadastro', 'cnd_federal', 'cndt', 'sintegra', 'crf_fgts', 'cnd_estadual'];
+    $lote = desfechoLote($user, $fontes);
+    for ($i = 0; $i < 4; $i++) {
+        desfechoResultado($lote, null, 'sucesso', [
+            'consultas_realizadas' => $fontes, '_fontes_meta' => array_fill_keys($fontes, ['status' => 'sucesso']),
+            'situacao_cadastral' => 'ATIVA', 'cnd_federal' => ['status' => 'INDETERMINADO', 'conseguiu_emitir' => false],
+            'cndt' => ['status' => 'Positiva', 'emissao_data' => '2026-10-14'],
+            'sintegra' => ['status_consulta' => 'NAO_ENCONTRADO', 'situacao' => 'Não encontrado'],
+            'crf_fgts' => ['status' => 'Regular'], 'cnd_estadual' => ['status' => 'Negativa'],
+        ]);
+    }
+    $preview = desfechoPreview($user, $lote);
+    expect($preview['resultado']['titulo'])->toBe('24 fontes analisadas')
+        ->and($preview['resultado']['detalhe'])->toBe('12 regulares · 4 irregulares · 4 indeterminadas · 4 não encontrados')
+        ->and($preview['resultado']['hex'])->toBe('#dc2626');
+});
+
+it('usa o desfecho de certidões fora da escada fiscal e distingue falhas', function () {
+    $user = User::factory()->create();
+    $fontes = ['certidao_tcu', 'cnd_estadual', 'cnd_municipal', 'sintegra'];
+    $lote = desfechoLote($user, $fontes);
+    desfechoResultado($lote, null, 'sucesso', [
+        '_fontes_meta' => array_fill_keys($fontes, ['status' => 'sucesso']),
+        'certidao_tcu' => ['status' => 'Positiva'],
+        'cnd_estadual' => ['status' => 'Regular', 'status_consulta' => 'INDISPONIVEL'],
+        'cnd_municipal' => ['status_consulta' => 'ERRO'],
+        'sintegra' => ['situacao' => 'Não encontrado'],
+    ]);
+    $preview = desfechoPreview($user, $lote);
+    expect($preview['resultado']['titulo'])->toBe('4 fontes analisadas')
+        ->and($preview['resultado']['detalhe'])->toBe('1 irregular · 1 indisponível · 1 falha de integração · 1 não encontrado');
+});
+
+it('deduplica o mesmo alvo e o caminho direto da fonte comercial', function () {
+    $user = User::factory()->create();
+    $lote = desfechoLote($user, ['cnd_federal']);
+    for ($i = 0; $i < 2; $i++) {
+        desfechoResultado($lote, null, 'sucesso', [
+            '_alvo_contexto' => ['documento' => $i === 0 ? '12.345.678/0001-90' : '12345678000190'],
+            '_fontes_meta' => ['cnd_federal' => ['status' => 'sucesso'], 'cnd_federal_direta' => ['status' => 'retry']],
+            'cnd_federal' => ['status' => 'Positiva com efeitos de negativa'],
+            'cnd_federal_direta' => ['status_consulta' => 'INDISPONIVEL'],
+        ]);
+    }
+    $preview = desfechoPreview($user, $lote);
+    expect($preview['resultado']['titulo'])->toBe('1 fonte analisada')
+        ->and($preview['resultado']['detalhe'])->toBe('1 regular');
 });

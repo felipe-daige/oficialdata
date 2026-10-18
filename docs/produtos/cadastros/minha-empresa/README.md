@@ -108,4 +108,4 @@ tags: [produtos, cadastros, minha-empresa]
   escritório vai para `nome_fantasia`; PJ inalterado. Os 12 cadastros existentes foram corrigidos
   por `empresa-propria:corrigir-nome-pf --aplicar` (ensaio sem a flag; nome antigo que já era da
   pessoa fica o mais completo, sem fantasia). Estado anterior guardado em
-  `assets-privados/empresa-propria-nome-pf-antes-2026-10-02.json`.
+  `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/backups-historicos/empresa-propria-nome-pf-antes-2026-10-02.json`.

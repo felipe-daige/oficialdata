@@ -143,7 +143,7 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `processo_vinculos` | 37 | `ProcessoVinculo` | Apensos e processos ligados |
 | `processo_alteracoes` | 1 | `ProcessoAlteracao` | |
 | `movimentacao_rotulos` | 17 | `MovimentacaoRotulo` | Rótulo só converge após `movimentacao:renormalizar-rotulos --force` |
-| `vigilancias_parte` | 3 | `VigilanciaParte` | Varredura por parte, não por processo; `inclusa_plano` boolean defaultfalse, inclusão semanal reservada por conta, adicionada à migration existente de processos em09/10/2026 |
+| `vigilancias_parte` | 10 (18/10/2026) | `VigilanciaParte` | Varredura por parte, não por processo; `inclusa_plano` boolean defaultfalse, inclusão semanal reservada por conta, adicionada à migration existente de processos em09/10/2026 |
 | `vigilancia_execucoes` | Não instalada em produção (17/10/2026) | `VigilanciaExecucao` | Delta aditivo na migration existente `2026_07_31_000003`; ciclo por vigilância/documento com checkpoints e desfechos por acervo. Motor TJSP desligado; [contrato](../provedores/tjsp/README.md#implementação-da-descoberta--17102026) |
 | `processo_documentos` | Não instalada em produção (17/10/2026) | `ProcessoDocumento` | Identidade/evidência processo×documento por conta, unique `(processo_id, documento)`; distinta da pasta da capa e dos apensos de `processo_vinculos` |
 | `vigilancia_descobertas` | Não instalada em produção (17/10/2026) | `VigilanciaDescoberta` | Achado por execução/vínculo/acervo, com grau, evento, baseline, evidência e data de alerta. Mesma migration existente, sem migração nova |
@@ -153,6 +153,13 @@ As tabelas tipadas de CT-e e NFS-e (`xml_cte_detalhes`, `xml_nfse_detalhes` e fi
 | `eproc_distribuicao_partes` | ~27 mil/dia | `EprocDistribuicaoParte` | Partes de cada distribuição, só NOME (a lista não traz CPF/CNPJ). `nome_normalizado` (`App\Support\NomeParte`) indexado — é a chave de busca. `polo` `ativo`/`passivo` |
 | `eproc_distribuicao_coletas` | Não instalada em produção (18/10/2026) | `EprocDistribuicaoColeta` | Unique tribunal×grau×dia, status da coleta, contagens declarada/gravada/partes, tentativas, hash, início/fim e última conclusão completa. Delta na migration existente `2026_07_31_000003`; calendário não é inferido da primeira/última distribuição |
 | `djen_comunicacoes` | 0 (2026-09-29) | `DjenComunicacao` | Comunicação do DJEN por OAB. ⚠️ Unique `(oab_monitorada_id, djen_id)`, não global: a mesma publicação para duas OABs da conta são duas linhas. `status` `P`/`C` (cancelada) |
+
+Cobrança por uso em18/10/2026: `vigilancias_parte.cobranca_por_verificacao` boolean
+defaultfalse na mesma migration existente; `vigilancia:preparar-cobranca --aplicar` instala
+somente essa coluna com lock_timeout2s. Instalado em produção em18/10/2026; dez contratos
+anteriores preservados. Contratos anteriores false mantêm mensalidade; novos
+true usam preço avulso em cada verificação, `preco_mensal` apenas estima o mês e não há abertura
+de `cobrado_ate`. Não instala nem ativa o delta TJSP.
 
 Delta TJSP de17/10 também prepara quatro timestamps nullable em `vigilancias_parte`:
 `inicio_vigilancia_em`, `tjsp_ultima_tentativa_em`, `tjsp_ultima_valida_em` e

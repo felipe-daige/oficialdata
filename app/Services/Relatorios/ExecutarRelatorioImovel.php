@@ -201,8 +201,7 @@ class ExecutarRelatorioImovel
 
     private function esperarPessoas(RelatorioPedido $pedido): void
     {
-        $estourou = $pedido->etapa_iniciada_em?->lt(now()->subMinutes(max(1, (int) config('relatorios.etapa_timeout_min', 30)))) ?? false;
-        if (! $this->lotes->fechados($pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS)) && ! $estourou) {
+        if (! $this->lotes->fechados($pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS))) {
             $this->esperar($pedido);
 
             return;

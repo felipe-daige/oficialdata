@@ -26,6 +26,12 @@
           feedback_phpunit_server_vars. O banco de teste é oficialdata_test (pgsql).
         -->
         <server name="APP_ENV" value="testing" force="true"/>
+        <!-- Gates comerciais isolados de produção; cenários de lançamento abrem no próprio teste. -->
+        <server name="RELATORIOS_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_COMPLETO_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_BENS_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_INQUILINO_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_IMOVEL_LIBERADO_PARA" value="admin" force="true"/>
         <server name="DB_CONNECTION" value="pgsql" force="true"/>
         <server name="DB_DATABASE" value="oficialdata_test" force="true"/>
         <server name="CACHE_STORE" value="array" force="true"/>

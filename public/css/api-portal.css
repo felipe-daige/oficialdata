@@ -146,15 +146,7 @@
 .portal-external {
     margin-left:auto
 }
-.portal-sidebar-foot {
-    border-top:1px solid var(--p-border);
-    padding:16px;
-    font-size:14px;
-    white-space:nowrap;
-    overflow:hidden
-}
-.portal-sidebar-foot form { margin:0; }
-.portal-sidebar-foot .sidebar__item { min-height:44px; font-size:14px; }
+
 .portal-body {
     min-width:0;
     flex:1;

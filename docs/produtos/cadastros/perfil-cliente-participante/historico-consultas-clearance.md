@@ -1,11 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-07-14
+atualizado: 2026-10-18
 owner: Codex
 tags: [produtos, cadastros, perfil-cliente-participante, historico-consultas-clearance]
 ---
 
 # Histórico unificado nos perfis de Cliente e Participante
+
+> **Navegação vigente — 18/10/2026:** o card unificado passou para `?secao=historico`, aberto, nos dois perfis. Conserva cinco eventos por página e `consultas_page`, com o parâmetro da seção nos links. A visão geral oferece o atalho; `?secao=consultas` é outra tela, com execuções por fonte e 12 cards por página. [Contrato visual atual](README.md#perfil-executivo-e-todas-as-consultas--18102026).
 
 > **Status:** concluído (2026-07-14)
 > **Owner:** Codex

@@ -1,9 +1,11 @@
 ---
 status: concluido
-atualizado: 2026-10-15
+atualizado: 2026-10-18
 owner: Felipe
 tags: [verticais, advocacia, feats, agenda-de-prazos]
 ---
+
+- [x] 18/10/2026 — Calendário/filtros extraídos para `public/js/prazos.js` reinicializável por raiz `data-spa-init`, preservando detalhes/ICS e cópia pública. Entrada de 160 ms, histórico imediato e movimento reduzido; regressão 1440/390 claro/escuro aprovada. [Registro e evidências](../../../plataforma/spa.md#áreas-de-uso-frequente--18102026).
 
 # Agenda de prazos + feed .ics
 
@@ -18,7 +20,7 @@ O contexto e as fases de agosto abaixo são históricos. O contrato vigente da a
 
 ## Redesign vigente — 15/10/2026
 
-- [x] [Imagem aprovada](../../../../assets-privados/prazos-redesign-20261015/referencia-aprovada.png) aplicada somente ao conteúdo: lista por dia como padrão, cabeçalho sem KPIs, busca por cliente/processo, tipos e navegação mensal. A preferência existente Calendário/Lista continua válida.
+- [x] Composição visual aprovada aplicada somente ao conteúdo: lista por dia como padrão, cabeçalho sem KPIs, busca por cliente/processo, tipos e navegação mensal. A preferência existente Calendário/Lista continua válida.
 - [x] Linha selecionada abre data, cliente, evento, CNJ, classe e origem **quando sustentada pelo dado existente**. Nenhum teor integral foi adicionado à ilha JSON; não inventar trecho da movimentação, horário ou origem de audiência. Painel lateral no desktop, tela inteira no celular, foco contido em modal móvel, Escape, retorno ao disparador e rolagem com ações acessíveis.
 - [x] Eventos anteriores continuam no recorte real de **14 dias anteriores e 90 seguintes**. O mês não permite navegar fora dessa janela. “Em curso” saiu da apresentação: a data de início não prova que o prazo ainda esteja correndo. Sem estados inferidos de vencido/concluído, cálculo jurídico ou alteração dos eventos ICS.
 - [x] Monitorar usa `POST /app/processos/verificar-cobertura` e `POST /app/processos/monitorar`: preço e unidade do `PrecoMonitoramento`, frequência de `Processo::PERIODOS`/piso do serviço, vínculo existente e aceite explícito até quando gratuito. A prévia ganhou `monitoramento.{preco,unidade,frequencia_minima_dias}`; `preco_monitoramento_confirmado` é opcional e recusa divergência com 409, além do guard avulso existente. Nenhum preço, fonte ou regra comercial foi alterado.
@@ -34,6 +36,8 @@ Instruções de conexão conferidas nos guias oficiais: [Google Agenda](https://
 Evidências em `assets-privados/prazos-redesign-20261015/`: `validacao.json`, `pauta.pdf`, `agenda-*`, `detalhes-*`, `monitoramento-*`, `calendario-*`, `anteriores-*`, `permissao-*`, `vazio-*`, `falha-conexao-*`, `sessao-expirada-*`. O fixture exige `APP_ENV=testing` e o banco exclusivo `oficialdata_test_prazos`, com transação revertida; gerar seu JSON com o container de teste em `/tmp/prazos-fixture.json` antes de executar `node tests/Frontend/prazos-redesign.test.mjs`. A rodada inicial encontrou concorrência no banco compartilhado; as provas acima são da rodada isolada.
 
 Log 15/10/2026 — Redesign aprovado entregue: detalhes responsivos, conexão em duas etapas e confirmação de monitoramento pelo contrato vigente; anterioridade tratada como data, sem inferência jurídica.
+
+- [x] Polimento posterior do redesign: detalhes compactos, cópia junto ao CNJ, menu de impressão, abas com indicação bidirecional de rolagem, etapa própria de confirmação com retorno preservando frequência e logos locais dos calendários. [Registro e evidências no README do produto](../../../produtos/monitoramento-processos/README.md#polimento-pontual-da-agenda--15102026); regras comerciais e contratos preservados.
 
 ## Contexto original — agosto de 2026
 

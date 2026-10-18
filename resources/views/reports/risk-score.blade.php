@@ -28,24 +28,21 @@
 
 @push('estilos')
 <style>
-    .risk-table { table-layout:fixed; }
-    .risk-table th, .risk-table td { font-size:6.8px; padding:3px; }
-    .risk-table .alvo { width:21%; }
-    .risk-table .tipo { width:8%; }
-    .risk-table .score { width:5%; }
-    .risk-table .classif { width:10%; }
-    .risk-table .motivo { width:18%; }
-    .risk-table .fontes { width:16%; }
-    .risk-table .credito { width:8%; }
-    .risk-table .consulta { width:9%; }
-    /* Motivo da conclusão: texto miúdo que pode quebrar em várias linhas na coluna. */
-    .risk-table .motivo-txt { font-size:6px; line-height:1.2; white-space:normal; }
-    /* Badge da classificação: pode quebrar em 2 linhas dentro da coluna (nunca vaza pro vizinho). */
-    .risk-table .badge { display:inline-block; white-space:normal; font-size:6px; padding:1px 4px; line-height:1.2; }
 </style>
 @endpush
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Risco fiscal no recorte',
+        'fonteSintese' => 'Consultas fiscais armazenadas; metodologia do Score Fiscal',
+        'dataSintese' => collect($registros)->pluck('ultima_consulta')->filter(fn ($data) => $data && $data !== '—')->unique()->implode(' · '),
+        'indicadoresSintese' => [['label' => 'Alto ou crítico', 'valor' => $k['alto'] + $k['critico']], ['label' => 'Avaliados', 'valor' => $k['avaliados']], ['label' => 'Sem conclusão', 'valor' => $k['inconclusivo'] + $k['nao_consultados']]],
+        'textoSintese' => 'A classificação e o motivo de cada CNPJ estão nas fichas abaixo. O score não classifica crédito pessoal.',
+        'apontamentosSintese' => ($k['alto'] + $k['critico']) > 0 ? [($k['alto'] + $k['critico']).' CNPJ(s) com classificação alta ou crítica.'] : [],
+        'pendenciasSintese' => array_filter([$k['inconclusivo'] > 0 ? $k['inconclusivo'].' avaliação(ões) inconclusiva(s).' : null, $k['nao_consultados'] > 0 ? $k['nao_consultados'].' CNPJ(s) não consultado(s).' : null]),
+        'detalhesSintese' => 'CNPJs por risco e metodologia',
+    ])
+
     <div class="secao">
         <div class="secao-header">Resumo do recorte</div>
         <div class="secao-body">
@@ -76,49 +73,28 @@
             @if (empty($registros))
                 <span class="small muted">Nenhum CNPJ no recorte.</span>
             @else
-                <table class="table risk-table">
-                    <thead>
-                        <tr>
-                            <th class="alvo">CNPJ / razão social</th>
-                            <th class="tipo">Tipo / papel</th>
-                            <th class="right score">Score</th>
-                            <th class="classif">Classificação</th>
-                            <th class="motivo">Motivo da conclusão</th>
-                            <th class="fontes">Subscores (0–100)</th>
-                            <th class="credito">Crédito IBS/CBS</th>
-                            <th class="consulta">Última consulta</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($visiveis as $registro)
-                            <tr>
-                                <td>
-                                    <span class="mono">{{ $registro['cnpj'] }}</span><br>
-                                    {{ $registro['razao_social'] }}{{ $registro['uf'] !== '—' ? ' · '.$registro['uf'] : '' }}
-                                </td>
-                                <td>{{ $registro['tipo'] }}{{ $registro['papel'] !== '—' ? ' · '.$registro['papel'] : '' }}</td>
-                                <td class="right score">{{ $inteiro($registro['score_total']) }}</td>
-                                <td class="classif">
-                                    <span class="badge" style="background-color:{{ Builder::corClassificacao($registro['classificacao_codigo']) }}">
-                                        {{ $labelCurto[$registro['classificacao_codigo']] ?? 'Não avaliado' }}
-                                    </span>
-                                </td>
-                                <td class="motivo">
-                                    <span class="motivo-txt">{{ $registro['motivo'] ?? '—' }}</span>
-                                </td>
-                                <td class="mono">
-                                    Cad {{ $inteiro($registro['score_cadastral']) }} ·
-                                    Fed {{ $inteiro($registro['score_cnd_federal']) }} ·
-                                    Est {{ $inteiro($registro['score_cnd_estadual']) }}<br>
-                                    FGTS {{ $inteiro($registro['score_fgts']) }} ·
-                                    CNDT {{ $inteiro($registro['score_trabalhista']) }}
-                                </td>
-                                <td>{{ $registro['credito_reforma'] }}</td>
-                                <td>{{ $registro['ultima_consulta'] }}</td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
+                @foreach ($visiveis as $registro)
+                    <div class="secao">
+                        <div class="secao-header">{{ $registro['razao_social'] }} <span class="meta">Ficha {{ $loop->iteration }}</span></div>
+                        <div class="secao-body">
+                            <p><x-documento-pdf :valor="$registro['cnpj']" /> · {{ $registro['uf'] }} · {{ $registro['tipo'] }}{{ $registro['papel'] !== '—' ? ' · '.$registro['papel'] : '' }}</p>
+                            <p style="margin:6px 0;font-size:13pt;">
+                                <span class="badge" style="background-color:{{ Builder::corClassificacao($registro['classificacao_codigo']) }}">{{ $labelCurto[$registro['classificacao_codigo']] ?? 'Não avaliado' }}</span>
+                                Score {{ $inteiro($registro['score_total']) }} · {{ $registro['credito_reforma'] }}
+                            </p>
+                            <p><strong>Motivo da conclusão:</strong> {{ $registro['motivo'] ?? '—' }}</p>
+                            @include('reports.partials._procedencia', ['fonteResultado' => 'Últimas consultas fiscais armazenadas', 'dataResultado' => $registro['ultima_consulta'], 'procedenciaResultado' => 'Classificação e subscores do Score Fiscal; fontes não avaliadas aparecem como —'])
+                            <table class="table" style="margin-top:8px;">
+                                <thead><tr><th>Fonte avaliada</th><th class="right">Subscore (0–100)</th></tr></thead>
+                                <tbody>
+                                    @foreach(['Situação cadastral' => 'score_cadastral', 'CND Federal' => 'score_cnd_federal', 'CND Estadual' => 'score_cnd_estadual', 'FGTS' => 'score_fgts', 'CNDT' => 'score_trabalhista'] as $rotulo => $campo)
+                                        <tr><td>{{ $rotulo }}</td><td class="right">{{ $inteiro($registro[$campo]) }}</td></tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endforeach
             @endif
         </div>
     </div>
@@ -131,7 +107,7 @@
         <div class="secao-body">
             <table style="width:100%;"><tr>
                 <td style="width:50%;vertical-align:top;padding-right:8px;">
-                    <div style="font-weight:bold;font-size:8px;margin-bottom:3px;">1. Fontes, pesos e penalidades</div>
+                    <div style="font-weight:bold;font-size:9pt;margin-bottom:3px;">1. Fontes, pesos e penalidades</div>
                     <table class="table">
                         <thead><tr><th>Fonte</th><th class="right" style="width:40px;">Peso</th><th class="right" style="width:80px;">Se irregular</th></tr></thead>
                         <tbody>
@@ -152,7 +128,7 @@
                     </div>
                 </td>
                 <td style="width:50%;vertical-align:top;padding-left:8px;">
-                    <div style="font-weight:bold;font-size:8px;margin-bottom:3px;">2. Faixas do score total</div>
+                    <div style="font-weight:bold;font-size:9pt;margin-bottom:3px;">2. Faixas do score total</div>
                     <table class="table">
                         <tbody>
                             @foreach ($met['faixas'] as $fx)
@@ -163,7 +139,7 @@
                             @endforeach
                         </tbody>
                     </table>
-                    <div style="font-weight:bold;font-size:8px;margin:6px 0 3px;">3. Piso por irregularidade conhecida</div>
+                    <div style="font-weight:bold;font-size:9pt;margin:6px 0 3px;">3. Piso por irregularidade conhecida</div>
                     <div class="small muted" style="margin-bottom:3px;">
                         Débito ou situação irregular conhecida nunca fica "Baixo Risco", mesmo que a média
                         ponderada dê nota baixa — a classificação mínima (piso) vence:

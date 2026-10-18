@@ -252,7 +252,7 @@ navega**: abre um hCaptcha pedindo *"Selecione todos os objetos feitos de madeir
 
 É a mesma parede da [CNC da CGU](../../plataforma/rpa/) — puzzle visual, que decidimos **não**
 construir — e prima do `023` da Receita, que consumiu 23 sessões. Print e detalhes:
-`assets-privados/smokes/2026-09-13-govbr-certificado/`.
+`storage/app/arquivo-assets-20261015/historico-referencia/smokes/2026-09-13-govbr-certificado/`.
 
 ⚠️ **Não provado:** se o gov.br aceita **e-CNPJ** para login (a parede impediu chegar lá; por `curl`
 o POST devolve `403`). E o **termo de uso não foi obtido** — o link da tela é SPA e devolve corpo
@@ -265,7 +265,7 @@ a ser o caminho mais provável desta frente.
 ## 3.2 🔴 O PROTOCOLO: três hipóteses mortas em 2026-09-18, e o token é genuíno
 
 > Medido do IP de produção, 4 corridas, **R$ 0,40** de classificação de grade. Saídas em
-> `assets-privados/smokes/2026-09-18-govbr-login/`.
+> `storage/app/arquivo-assets-20261015/historico-referencia/smokes/2026-09-18-govbr-login/`.
 
 A tela de login do gov.br do TJSP **abre normalmente** no nosso Chrome (campo de CPF, botão,
 hCaptcha carregado, chamadas `/TSPD/` do F5 Shape passando). O solucionador in-tab da JUCER
@@ -331,7 +331,7 @@ da sessão longa.
 ## 3.3 🔴 O classificador CHUTA — e consertar isso NÃO destrava. A porta é o score.
 
 > Medido em 2026-09-18/19, ~R$ 0,73 de classificação. Evidência (as grades reais, com a resposta
-> dada em cada uma): `assets-privados/smokes/2026-09-18-govbr-login/acuracia-classificador/`.
+> dada em cada uma): `storage/app/arquivo-assets-20261015/historico-referencia/smokes/2026-09-18-govbr-login/acuracia-classificador/`.
 
 > ⚠️ **Esta seção foi escrita duas vezes no mesmo dia, e a primeira versão estava errada.** Ela
 > dizia que a causa raiz era a acurácia do classificador e que a §3.2 estava revogada. **Não

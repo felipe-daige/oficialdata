@@ -391,6 +391,58 @@ it('recusa ficha direta de outro CNJ mesmo com HTTP 200', function () {
     expect($r->status)->toBe('retry')->and($r->price)->toBe(0.03);
 });
 
+it('entrega a ficha única devolvida pela busca documental sem forçar situação arquivada', function (string $documento, string $situacao) {
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    $html = preg_replace('/(<div>\s*Status\s*<\/div>\s*<span[^>]*>)Ativo/', '${1}'.$situacao, $html);
+    Http::fakeSequence()
+        ->push('<html>landing</html>', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push('[{"desc1":"Arquivado","desc2":"1"}]', 200)
+        ->push($html, 200);
+
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))
+        ->consultar('projudi_tjgo/tjgo', ['documento' => $documento, 'status_processo' => 'arquivado']);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->price)->toBe(0.03)
+        ->and($r->raw['data'][0]['processos'])->toHaveCount(1)
+        ->and($r->raw['data'][0]['processos'][0]['situacao'])->toBe($situacao)
+        ->and($r->raw['data'][0]['processos'][0]['ultimas_movimentacoes'])->not->toBeEmpty()
+        ->and($r->raw['data'][0]['pagina_atual'])->toBe(1)
+        ->and($r->raw['data'][0]['paginas'])->toBe(1)
+        ->and($r->raw['data'][0]['fichas_truncadas'])->toBe(0)
+        ->and($r->raw['data'][0]['resultados_restritos'])->toBe(0)
+        ->and($r->paginas)->toHaveCount(1);
+    Http::assertSent(fn (Request $req) => $req->method() === 'POST'
+        && $req['CpfCnpjParte'] === $documento && $req['ProcessoNumero'] === '');
+    Http::assertSentCount(4);
+})->with([
+    ['11144477735', 'Ativo'],
+    ['11144477735', 'Arquivado'],
+    ['00000000000191', 'Ativo'],
+    ['00000000000191', 'Arquivado'],
+]);
+
+it('recusa ficha documental restrita incompleta ou repetida em página inexistente', function (string $caso) {
+    $html = tjgoFixtureHtml('tjgo_projudi_ficha_1grau.html');
+    if ($caso === 'sigilo') {
+        $html = preg_replace('/(<div> Segredo de Justi&ccedil;a<\/div>\s*<span class="span2">).*?(<\/span>)/s', '${1}Sim$2', $html);
+    } elseif ($caso === 'sem sigilo') {
+        $html = str_replace('Segredo de Justi&ccedil;a', 'Campo removido', $html);
+    } elseif ($caso === 'sem situacao') {
+        $html = preg_replace('/(<div>\s*)Status(\s*<\/div>)/', '${1}Campo removido$2', $html);
+    }
+    Http::fakeSequence()->push('landing', 200)
+        ->push('<script>sitekey: "0x4AAAAAABeYdOewv6AT0dzB"</script>', 200)
+        ->push($html, 200);
+
+    $r = (new ProjudiTjgoProvider(capsolver: tjgoTurnstileFalso()))
+        ->consultar('projudi_tjgo/tjgo', ['documento' => '11144477735', 'pagina' => $caso === 'pagina 2' ? 2 : 1]);
+
+    expect($r->status)->toBe('retry')->and($r->price)->toBe(0.03)->and($r->raw)->toBe([]);
+    Http::assertSentCount(3);
+})->with(['sigilo', 'sem sigilo', 'sem situacao', 'pagina 2']);
+
 it('OAB usa o ID de UF da origem sem misturar os campos da busca de parte', function () {
     Http::fakeSequence()
         ->push('<html>landing</html>', 200)

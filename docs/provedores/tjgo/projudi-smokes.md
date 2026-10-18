@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-14
 owner: OficialData
 tags: [provedor, tjgo, smokes]
 ---
@@ -1079,6 +1079,133 @@ Evidência declarada pelo operador, sem nova chamada independente à origem. Arq
 
 Página2 arquivada e página1 padrão exibiramR$0,03 estimados cada; custo da página1 arquivada e liquidação/tráfego não informados. Não inferir total pago nem reuso gratuito. Conferência/documentação pelo agente custouR$0, sem rede externa/solver. Confirma fluxo manual e preservação de grau/status no recorte relatado, sem cobertura integral, vínculo documental PF, importação à carteira ou API comercial liberada.
 
+## 2026-10-13 — Consulta sequencial admin em um botão
+
+Sem chamadas à origem/solver: custo novoR$0.7 testes/29 asserções admin aprovados. Ensaio navegador de HTML/JS/CSS reais com resposta sintética e relógio avançado somente no ensaio: todas começa1 mesmo com campo7, deduplica CNJ; Parar/Continuar sem repetir página; falha preserva e retoma página falha; limite40/41 fica parcial; página única anterior não muda início da consulta toda; mudança de total preserva e exige reinício. Oito verificações funcionais aprovadas, sem erroJS. Quatro combinações desktop/celular claro/escuro, alternância/foco/hover/loading/alvos44px, revisão visual. Layout/subnav inteiros excluídos do ensaio. CSS inicial do harness estava desatualizado e foi atualizado aos assets atuais antes de concluir. Provas/scripts/testes/manifesto/capturas/hashes privados `assets-privados/tjgo-admin-todas-20261013/`. Sem homologação nova de cobertura ou importação na carteira.
+
+## 2026-10-13 — Carteira, API e pesquisa das pendências
+
+**Operador:** relatou término do botão admin com11/11 páginas,135 públicos únicos/17 linhas restritas eR$0,03 de solver estimado acumulado. Relato da tela, sem chamada independente adicional, liquidação ou prova de titularidade da inscrição. Sem importação por esse botão.
+
+**Carteira:** replay offline de23 respostas reais históricas (14 arquivados+9 padrão),252 CNJs únicos/252 vínculos temporários,53/25 linhas restritas. Ambos checkpoints concluídos; transação revertida, acervo e inscrições preservados. Custo novoR$0; não declarar importação permanente nem carteira atual ao vivo.19 testes/107 asserções; regressão OAB/provider/fonte183 testes/750 asserções. Catálogo+carteira27 testes/517 asserções após alterações finais. API TJGO:2 testes/13 asserções, preço/orçamento/débito/idempotência/validação/campos na fila. Regressão API ampla detectou expectativa antiga de preço CND Federal (R$1 versusR$4,90 vigente), fora desta mudança; expectativa do catálogo atualizada, suíte do catálogo passou8/410. Não alegar suíte API inteira verde.
+
+Runtime main: acesso API da conta de teste permitido, gate dos dois recortes true e rotas cacheadas. HTTP real POST sem token nem dados pessoais respondeu401; smoke de autenticação/deploy, não execução faturável homologada. Views reais OAB/API com CSS atual revisadas desktop/celular claro/escuro, sem overflow, Inter e protocolo202; ensaio renderizado sem navegação autenticada completa.
+
+**SEEU:** cinco tarefas AWS WAF durante descoberta de host, sessão/formulário, busca de controle anterior e três controles públicos pesquisados. Consulta migrou para `seeu-consulta-pub.pje.jus.br`; formulário/POST chegaram200. Dois dos três CNJs completos com segmento GO retornaram dados, um não encontrado. Links de detalhe remetem à PDPJ. Não emitir negativa histórica nem confundir relação pública com ficha/atos/certidão; gates comerciais preservados, nenhuma chamada InfoSimples. Preço/liquidação destas tarefas e tráfego residencial não medidos; não aplicar estimativa Turnstile deR$0,03. [Memória nacional](../cnj/README.md#consulta-publica-seeu--13102026).
+
+**PJ1:** uma tarefa reCAPTCHA v3 e POST real PJD com CNPJ consentido; HTTP200 HTML exigiu Número do Requerimento (Guia), sem PDF. Nenhuma guia emitida/paga ou atendimento contatado. Solver/tráfego não liquidados, não afirmar gratuidade nem emissão homologada.
+
+Provas privadas: `assets-privados/tjgo-integracao-20261013/` (respostas, scripts, manifestos, replay revertido, testes/capturas). Sessão/cookies/proxy e dados pessoais apenas nesse diretório restrito, nenhum segredo em docs/fixtures. Jurisprudência não executada.
+
+
+## 2026-10-13 — Continuação da carteira além de40, sem chamada externa
+
+21 testes/136 asserções em banco de testes: percurso1–41 sem repetição, retomada de checkpoint limitado no recorte padrão até45 páginas acumuladas, preservação de checkpoint quando total muda e regressões de deduplicação/falhas. Pint aprovado. Nenhum solver, chamada à origem, custo novo, importação permanente ou alteração de inscrição.
+
+View real renderizada/CSS do produto revisados em desktop1440×1000 e celular390×844, claro/escuro com alternância, Inter e sem overflow. Primeira captura usou cópia antiga do HTML; corrigida, Blade limpo e quatro capturas finais conferidas com texto novo. Layout SPA/scripts externos não exercitados; não alegar navegação autenticada completa. Provas privadas `assets-privados/tjgo-continuacao-20261013/` (testes e capturas/manifesto). Inscrição própria não informada pelo usuário. Homologação real além de40, API autenticada, CPF arquivado, SEEU/PDPJ e certidões restantes não concluídas.
+
+
+Complemento da rodada: regressão OAB completa133 testes/532 asserções, Pint aprovado. Auditoria offline corrigiu interpretação SEEU: controles já continham ficha pública/metadados/partes, movimentos via AJAX ainda não coletados; entrada PDPJ pública encaminha ao SSO. Contrato/ledger CNJ atualizados. Revisão automática recusou smoke API com token temporário/CNPJ e abertura PDPJ com CNJ, ambos antes da execução; autorizações específicas solicitadas. Nenhum custo novo dessas operações.
+
+Publicação desta alteração: `view:clear` executado e `queue:restart` emitido com sucesso para recarga graciosa após jobs atuais. Não equivale a smoke real da carteira; nenhuma inscrição disparada nesta rodada.
+
+
+## 2026-10-13 — API autenticada real, protocolo928
+
+Orçamento HTTP200/R$0,40; execução HTTP202/protocolo928; fila de produção concluiu e GET retornou HTTP200/code200,15 registros públicos, página1/5.419 anunciadas, zero fichas truncadas. Recorte arquivado por CNPJ consentido da conta1. Um débito identificado pela FK do lote: transação838, R$0,40. Replay com mesma chave/payload devolveu HTTP202, `Idempotent-Replayed=true`, mesmo protocolo e corpo idêntico; GET/replay preservaram transações. Tokens temporários restritos revogados. Sem webhook configurado na conta.
+
+Tentativa anterior falhou antes do orçamento porque o domínio raiz resolve para127.0.0.1 dentro do container; token12 revogado, zero POST de execução. Host público `api.oficialdata.com.br` funcionou sem mudar DNS/configuração. Provas privadas `assets-privados/tjgo-continuacao-20261013/api-autenticada/`. R$0,40 é débito do produto; custo operacional de solver/tráfego ainda não reconciliado individualmente.
+
+Smoke revelou divergência na especificação: campos do resultado estão diretamente em `data[0]`, sem objeto `tjgo_projudi_processos`. Spec/exemplo corrigidos e paginação documentada. Dois testes TJGO existentes passaram (13 asserções), Pint passou. Novo teste de contrato preparado em `/tmp/tjgo-api-contract-test.txt`, ainda NÃO aplicado/executado: revisão automática indisponível por limite de uso. Revisão visual da documentação alterada ainda pendente.
+
+SEEU: POST AJAX derivado da ficha/sessão respondeu HTTP200, mas corpo informa “Acesso negado! Você não possui permissão para executar esta ação!”. Não é entrega de movimentos nem lista vazia. Zero solver novo nessa tentativa; tráfego não liquidado. Prova privada `assets-privados/tjgo-continuacao-20261013/seeu-movimentos/`. Não repetir por caminho alternativo sem novo contrato autorizado.
+
+## 2026-10-13 — Retomada das verificações
+
+Revisão automática voltou a funcionar. Teste de contrato aplicado/executado: três testes TJGO/29 asserções aprovados, Pint aprovado. View da API renderizada conferida visualmente em1440×1000/390×844, claro/escuro, campos na raiz e paginação; Inter/sem overflow. Ensaio inicial sem CSS por assets antigos foi descartado; repetição com build vigente aprovada. Escopo de renderização parcial, sem SPA autenticada completa. Evidências privadas `assets-privados/tjgo-continuacao-20261013/api-contrato-visual/`.
+
+Conferência read-only do ledger do lote928: um registro `projudi_tjgo`, status sucesso/code200, `custo_reais=0.0300`, `billable=false`, `preco_cliente_reais=null`. Trata-se do custo registrado pelo provider, não de liquidação individual do solver/proxy; débito do cliente segue transação838/R$0,40. Sem nova chamada externa.
+
+
+## 2026-10-14 — carteira completa e fila acima de 40 reais
+
+Custos previamente autorizados; inscrições públicas de controle, sem atribuição ao usuário. Banco exclusivo `oficialdata_tjgo_homologacao_20261014`, schema das migrations existentes; nenhum vínculo produtivo criado. `BuscarCarteiraOabJob` executado por `queue:work database --once`, com continuação real e provider sem mocks.
+
+| Ensaio | Páginas, restritos e vínculos | Resultado | Solver |
+|---|---|---|---|
+| Controle histórico GO72924A | 14/14 arquivadas + 9/9 padrão; 78 restritas; 252 CNJs únicos | Concluída apenas após os dois recortes; zero falhas/truncadas | 2 Turnstile; R$ 0,06 estimados |
+| Travessia GO47081A | Arquivadas 1–52/1.516; 57 restritas; 723 vínculos | Checkpoint 53, limitada=false, concluida=false; parada de operador no ensaio | 1 Turnstile; R$ 0,03 estimados |
+| Retomada em novo processo GO47081A | Arquivadas 53–56; 60 públicos adicionais; 783 vínculos totais | Checkpoint 57; zero repetição/falhas; recorte grande incompleto | 1 Turnstile; R$ 0,03 estimados |
+
+Provas privadas: `assets-privados/tjgo-fechamento-20261014/carteira-{completa,acima40,retomada}/`, com respostas por página/recorte e manifests/checkpoints. Cache array do ensaio não sobrevive ao processo: captcha novo na retomada, checkpoint durável preservado. Despesa estimada total de solver R$ 0,12; liquidação/tráfego não individualizados. Sem saldo/transação de cliente. Não homologar importação produtiva da OAB do usuário: inscrição própria não fornecida, controles apenas no banco exclusivo.
+
+SEEU: ficha/atos/acervo reais no [ledger CNJ](../cnj/smokes.md#2026-10-14--seeu-público-ficha-ajax-e-acervo-reais). CPF arquivado positivo ainda sem cadastro autorizado + CNJ; recontagem atual encontrou zero autos GO vinculados a PF na conta 1. Identidade PF não inventada; ausência histórica não inferida.
+
+Validação final conjunta: 152 testes aprovados, 795 asserções; um teste histórico pulado por fixture privada indisponível. Suítes incluem carteira, SEEU/provider/acervo, seis certidões, pagamento assistido e egresso. Pint aprovado. Evidências `regressao-final.txt` e `pint*.txt` na pasta privada; nenhuma interface alterada nesta rodada.
+
+## 2026-10-14 — CPF informado e ficha documental única
+
+Usuário informou CPF completo de candidata localizada em publicação cível pública; documento preservado mascarado nas provas, ausente de docs/fixtures. Primeira execução: arquivados sucesso/uma página/zero registros públicos ou restritos/zero truncadas; padrão retry por resposta inesperada. Uma repetição diagnóstica do padrão capturou ficha pública única, confirmando falha do provider ao aceitar ficha direta somente em busca por número. Esses dois retries não são negativos da origem.
+
+Provider corrigido e testado: confirmação real final por CPF retornou sucesso, uma ficha pública com polo ativo correspondente à candidata, CNJ completo TJGO, grau1, situação Ativo, movimentos, uma página/zero restritos/truncadas. Não homologa arquivado positivo nem identidade civil em base cadastral independente. Sem cadastro de cliente, importação, fila ou débito de cliente.
+
+Custos previamente autorizados: duas tarefas na execução inicial, uma diagnóstica e uma confirmação final; quatro Turnstile/R$0,12 estimados nesta rodada CPF. Liquidação individual do solver/tráfego não medida. Provas restritas mascaradas em `assets-privados/tjgo-fechamento-20261014/cpf-publico-controle{,-retry,-final}/`; scripts e auditoria `cpf-publico-controle-auditoria.json` com hashes dos13 arquivos. HTML bruto legado mantém encoding original; respostas finais contêm também HTML convertido do provider; hash declarado pela origem antes da máscara não representa o arquivo redigido.
+
+83 testes/407 asserções aprovados (provider, parser de ficha, fonte e admin), incluindo ficha única CPF/CNPJ, situação Ativo/Arquivado, sigilo/campos ausentes e página inexistente. Pint aprovado nos dois arquivos alterados. Nenhuma interface ou gate comercial alterado. CPF arquivado positivo, PDPJ autenticado e certidões assistidas continuam pendentes.
+
+## 2026-10-14 — oferta para clientes e acompanhamento real
+
+Usuário priorizou liberar processos/certidões para clientes acompanharem processos. Auditoria produtiva read-only autenticada em memória como conta não admin: Projudi selecionável/disponível PF/PJ e seis negativas disponíveis para o tipo correspondente; nenhuma liberação especial/admin, alteração de plano/gate ou cobrança. Roteador resolve `tjgo_projudi_processos` e confirma cobertura1º/2º; captcha/residencial habilitados. Preço observado na conta de amostra: processosR$3,90/certidõesR$4,90, sem substituir regras de plano/acordo. Carteira GO continua apresentada como parcial em cobertura geral, sem prometer todo o tribunal.
+
+`VarreduraProcessos` real por CNJ público no banco exclusivo de homologação, transação revertida: primeira leitura registrou155 atos; releitura manteve155, sem atos novos/alertas duplicados. Uma chamada própria por leitura, custo de solverR$0 (modo somente gratuito), última verificação registrada e próxima em21/10; frequência do ensaio7 dias. Sem monitoramento produtivo criado, débito, mensagem a terceiros ou movimento inventado.155 é contagem persistida pelo acervo, não alegação de igualdade com todas as linhas156 da ficha anterior.
+
+Scheduler produtivo confirmou `monitoramento:varrer-processos` horário e carteira OAB semanal. App/quatro workers/scheduler em execução; hashes do provider/fonte iguais nos quatro workers e scheduler. `queue:restart` emitido com sucesso para recarga graciosa da correção documental após jobs atuais; não equivale a recriar containers ou interromper jobs.
+
+Regressão:79 testes/422 asserções aprovados (fonte, motor das seis certidões/estorno, carteira, varredura, expansão e monitorar pelo card). Primeira execução teve78 aprovados/uma falha no teste TCU porque URLs de suporte e comercial são iguais no ambiente. Reexecução com canal de suporte sintético distinto somente no processo de testes passou; nenhuma configuração produtiva ou código TCU alterados. Sem interface alterada.
+
+Evidências privadas: `assets-privados/tjgo-fechamento-20261014/liberacao-{runtime.json,runtime-containers.json,testes.txt,agendamentos.txt,auditoria.json}`, `monitoramento-liberacao-real/manifest.json` e scripts. Oferta comprovada disponível sem esperar CPF arquivado/PDPJ/modalidades assistidas; essas ampliações permanecem pendentes nos contratos, sem anúncio de cobertura integral.
+
+Revalidação posterior do objetivo amplo:127 hashes do manifesto original conferidos, sem ausentes/divergentes. Controle CPF informado continua documentado como Ativo, sem positivo arquivado; entrada das12 espécies assistidas permanece sem cadastros de alvo/requerente. Perguntas consolidadas enviadas para os dados e ações externos. Sonda da sessão Chrome conectou ao CDP, porém `Page.navigate` expirou em12s; processo terminou com erro e aba própria foi fechada no `finally`. Timeout não comprova login ausente, acesso negado ou sucesso PDPJ. Sem credenciais/CNJ enviados, solver, custas ou contato. Auditoria privada `auditoria-objetivo-dependencias-20261014.json`; oferta produtiva preservada, objetivo amplo não concluído.
+
+
 ## 2026-10-15 — Controle TJGO no PDPJ autenticado
 
 Controle público Projudi `5582515-22.2022.8.09.0011` encontrado no portal PDPJ após login humano autorizado: HTTP200, total1, TJGO, sigilo0 e157 movimentos. Prova do acesso e resposta desta origem, sem homologar conector comercial/renovação, documentos, busca por CPF/CNPJ ou cobertura integral. Sem nova despesa. Evidências e limites no [ledger CNJ](../cnj/smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo); gate/roteamento Projudi preservados.
+
+
+### Localização dos artefatos — organização de 15/10/2026
+
+Os registros anteriores e seus resultados permanecem intactos. Os artefatos foram movidos sem alteração de conteúdo; localização atual:
+
+- `assets-privados/tjgo-admin-20261011` → `assets-privados/tecnico/tribunais/tjgo/tjgo-admin-20261011`.
+- `assets-privados/tjgo-admin-todas-20261013` → `assets-privados/tecnico/tribunais/tjgo/tjgo-admin-todas-20261013`.
+- `assets-privados/tjgo-arquivados-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-arquivados-20261008`.
+- `assets-privados/tjgo-carteira-live-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-carteira-live-20261008`.
+- `assets-privados/tjgo-cobertura-auditoria-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-cobertura-auditoria-20261008`.
+- `assets-privados/tjgo-cobertura-gratuita-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-cobertura-gratuita-20261008`.
+- `assets-privados/tjgo-consentimento-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-consentimento-20261008`.
+- `assets-privados/tjgo-continuacao-20261013` → `assets-privados/tecnico/tribunais/tjgo/tjgo-continuacao-20261013`.
+- `assets-privados/tjgo-controles-atual-20261009` → `assets-privados/tecnico/tribunais/tjgo/tjgo-controles-atual-20261009`.
+- `assets-privados/tjgo-djen-go-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-djen-go-20261008`.
+- `assets-privados/tjgo-documentos-entrega-20261010` → `assets-privados/tecnico/tribunais/tjgo/tjgo-documentos-entrega-20261010`.
+- `assets-privados/tjgo-documentos-ficha-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-documentos-ficha-20261008`.
+- `assets-privados/tjgo-fechamento-20261010` → `assets-privados/tecnico/tribunais/tjgo/tjgo-fechamento-20261010`.
+- `assets-privados/tjgo-fechamento-20261014` → `assets-privados/tecnico/tribunais/tjgo/tjgo-fechamento-20261014`.
+- `assets-privados/tjgo-fechamento-etapa-20261009` → `assets-privados/tecnico/tribunais/tjgo/tjgo-fechamento-etapa-20261009`.
+- `assets-privados/tjgo-integracao-20261013` → `assets-privados/tecnico/tribunais/tjgo/tjgo-integracao-20261013`.
+- `assets-privados/tjgo-investigacao-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-investigacao-20261008`.
+- `assets-privados/tjgo-numero-direto-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-numero-direto-20261008`.
+- `assets-privados/tjgo-oab-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-oab-20261008`.
+- `assets-privados/tjgo-proad-auditoria-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-proad-auditoria-20261008`.
+- `assets-privados/tjgo-proad-entrega-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-proad-entrega-20261008`.
+- `assets-privados/tjgo-publicacoes-auditoria-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-publicacoes-auditoria-20261008`.
+- `assets-privados/tjgo-publicacoes-entrega-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-publicacoes-entrega-20261008`.
+- `assets-privados/tjgo-retomada-publica-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-retomada-publica-20261008`.
+- `assets-privados/tjgo-webservices-auditoria-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-webservices-auditoria-20261008`.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/tecnico` → `storage/app/arquivo-assets-20261015/historico-referencia/tecnico`.

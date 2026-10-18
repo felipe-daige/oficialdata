@@ -48,6 +48,17 @@
 @endpush
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Resultado da atualização',
+        'fonteSintese' => 'Parâmetros do usuário e séries dos índices declarados na memória',
+        'dataSintese' => \App\Support\HoraBr::de($geradoEm),
+        'indicadoresSintese' => [['label' => 'Total devido', 'valor' => $brl($memoria['total_devido_cents'] ?? $memoria['total_geral_cents'] ?? 0)], ['label' => 'Lançamentos', 'valor' => count($linhas)]],
+        'textoSintese' => '',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => !empty($memoria['defasado']) ? ['Índice ainda não publicado para todo o período; valor limitado à última competência disponível.'] : [],
+        'detalhesSintese' => 'lançamentos, critérios e totais',
+    ])
+
 
     <div class="calculo-identificacao">
         <div class="calculo-titulo">{{ $completo ? 'Memória de cálculo' : 'Resumo do cálculo' }}</div>

@@ -128,7 +128,7 @@ Não imprimir `--json` de fichas com partes/documentos em conversa; direcionar p
 
 ## Evidências privadas e rastreabilidade
 
-Bucket principal: `/var/www/html/assets-privados/smokes/tjba-completude-20261004/`; localizar outros buckets eproc anteriores pelas referências do ledger. Arquivos são privados, podem conter dados pessoais e não precisam integrar git.
+Bucket principal: `/var/www/html/storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-completude-20261004/`; localizar outros buckets eproc anteriores pelas referências do ledger. Arquivos são privados, podem conter dados pessoais e não precisam integrar git.
 
 - `integracao-{oab,cnpj,nome,numero,ficha,militancia}.json`: consultas integradas Projudi/Militância.
 - `militancia-1900-resumo.json`, `militancia-classificacao.json`, arquivos/pastas de paginação: carteira OAB e amostras de origem/recurso.

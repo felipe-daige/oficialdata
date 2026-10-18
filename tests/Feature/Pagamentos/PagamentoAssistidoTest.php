@@ -83,3 +83,23 @@ it('sobrevive à corrida: quem perde o INSERT concorrente também recebe Pagamen
 
     expect(\DB::table('admin_pendencias')->where('chave', $chave)->count())->toBe(1);
 });
+
+it('preserva boleto sem Pix para o operador e aguarda confirmação sem duplicar a guia', function () {
+    $linhaDigitavel = '00190.00009 01234.567890 12345.678901 1 000000007753';
+    $guia = new GuiaPendente('tjgo', 'teste-boleto', 77.53,
+        linhaDigitavel: $linhaDigitavel, vencimento: '2026-10-20');
+    $pagador = new PagamentoAssistido;
+
+    foreach ([1, 2] as $tentativa) {
+        expect(fn () => $pagador->pagar($guia))->toThrow(PagamentoRecusado::class);
+    }
+
+    $pendencias = \DB::table('admin_pendencias')->where('chave', 'pagamento:tjgo:teste-boleto')->get();
+    expect($pendencias)->toHaveCount(1);
+    $dados = json_decode($pendencias->first()->dados, true);
+    expect($dados['linha_digitavel'])->toBe($linhaDigitavel)
+        ->and($dados['pix_copia_cola'])->toBeNull()
+        ->and($dados['valor'])->toBe(77.53)
+        ->and($dados['vencimento'])->toBe('2026-10-20')
+        ->and($pendencias->first()->resolvido_em)->toBeNull();
+});

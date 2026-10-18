@@ -26,12 +26,17 @@ it('Free puro recebe marca d\'água no PDF', function () {
     expect($html)->toContain('Plano gratuito'); // discriminador da marca d'água
 });
 
-it('plano pago (Essencial) NÃO recebe marca d\'água', function () {
+it('Essencial mantém a marca de entrada e Profissional recebe o PDF limpo', function () {
     $u = User::factory()->create();
-    assinarPlanoPdf($u, 'essencial'); // export=[csv] → export pago
+    assinarPlanoPdf($u, 'essencial');
     actingAs($u->fresh());
     $html = view('reports.layout')->render();
-    expect($html)->not->toContain('Plano gratuito');
+    expect($html)->toContain('Plano gratuito');
+
+    $profissional = User::factory()->create();
+    assinarPlanoPdf($profissional, 'profissional');
+    actingAs($profissional->fresh());
+    expect(view('reports.layout')->render())->not->toContain('Plano gratuito');
 });
 
 it('trial recebe PDF limpo para experimentar a entrega paga', function () {
@@ -61,7 +66,7 @@ it('controller não consegue retirar a marca d\'água do Free', function () {
     expect($html)->toContain('Plano gratuito');
 });
 
-it('todo PDF gerado pela aplicação usa o layout com a política global de marca d\'água', function () {
+it('relatórios usam o layout compartilhado e peças públicas, matrícula e requerimento mantêm seu contrato próprio', function () {
     $views = collect(\Illuminate\Support\Facades\File::allFiles(app_path()))
         ->flatMap(function (\SplFileInfo $file) {
             preg_match_all("/PdfReport::render\\('([^']+)'/", $file->getContents(), $matches);
@@ -75,7 +80,11 @@ it('todo PDF gerado pela aplicação usa o layout com a política global de marc
 
     foreach ($views as $view) {
         $path = resource_path('views/'.str_replace('.', '/', $view).'.blade.php');
-        expect($path)->toBeFile()
-            ->and(file_get_contents($path))->toContain("@extends('reports.layout')");
+        expect($path)->toBeFile();
+        if (in_array($view, ['api_docs.precos-pdf', 'reports.matricula.leitura', 'requerimentos.tjsp-criminal-2g'], true)) {
+            expect(file_get_contents($path))->toContain('<!DOCTYPE html>');
+        } else {
+            expect(file_get_contents($path))->toContain("@extends('reports.layout')");
+        }
     }
 });

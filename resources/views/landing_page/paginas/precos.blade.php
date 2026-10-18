@@ -528,11 +528,11 @@
                 </div>
             </div>
 
-            <aside class="pricing-ledger" aria-label="Trial Empresarial sujeito à aprovação">
-                <div class="pricing-ledger-top"><span class="pricing-ledger-label">Trial Empresarial</span><span class="pricing-live">Aprovação manual</span></div>
+            <aside class="pricing-ledger" aria-label="Trial sujeito à aprovação">
+                <div class="pricing-ledger-top"><span class="pricing-ledger-label">Trial do plano {{ \App\Support\TrialOferta::plano() }}</span><span class="pricing-live">Aprovação manual</span></div>
                 <div class="pricing-balance-card">
                     <div class="pricing-balance-value">{{ $trialDays }} dias</div>
-                    <p class="pricing-balance-note">Os benefícios do plano de R$ 1.299, sem bônus de saldo.</p>
+                    <p class="pricing-balance-note">Os benefícios do plano {{ \App\Support\TrialOferta::plano() }}, sem bônus de saldo.</p>
                 </div>
                 <p class="pricing-balance-note">Crie sua conta, responda o formulário e aguarde a análise do administrador. O trial começa somente após a aprovação.</p>
             </aside>
@@ -915,7 +915,7 @@
             <div>
                 <details class="pricing-faq-item" open>
                     <summary><span class="pricing-faq-num">01</span><span class="pricing-faq-question">Como funciona o trial?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
-                    <div class="pricing-faq-answer">A conta é grátis. Responda o formulário para solicitar {{ $trialDays }} dias com os benefícios do Empresarial de R$ 1.299. O administrador libera manualmente; não há bônus de saldo.</div>
+                    <div class="pricing-faq-answer">A conta é grátis. Responda o formulário para solicitar {{ $trialDays }} dias com os benefícios do plano {{ \App\Support\TrialOferta::plano() }}. O administrador libera manualmente; não há bônus de saldo.</div>
                 </details>
                 <details class="pricing-faq-item">
                     <summary><span class="pricing-faq-num">02</span><span class="pricing-faq-question">Preciso assinar um plano para fazer consultas?</span><span class="pricing-faq-plus" aria-hidden="true"></span></summary>
@@ -940,7 +940,7 @@
     <section class="pricing-final" aria-labelledby="pricing-final-title">
         <div class="pricing-shell pricing-final-inner">
             <span class="pricing-kicker pricing-kicker--light">Seu primeiro dossiê começa aqui</span>
-            <h2 id="pricing-final-title">Solicite {{ $trialDays }} dias do Empresarial.</h2>
+            <h2 id="pricing-final-title">Solicite {{ $trialDays }} dias do plano {{ \App\Support\TrialOferta::plano() }}.</h2>
             <p>Crie a conta e responda o formulário. O administrador aprova o trial manualmente, sem bônus de saldo.</p>
             <div class="pricing-final-actions">
                 <a href="{{ route('signup') }}" class="btn-cta">Criar conta grátis</a>

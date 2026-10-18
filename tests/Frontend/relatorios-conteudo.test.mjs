@@ -11,7 +11,7 @@ const publicRoot = new URL('../../public/', import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL('build/manifest.json', publicRoot)));
 const css = manifest['resources/css/app.css'].file;
 const spa = manifest['resources/js/spa.js'].file;
-const evidence = new URL('../../assets-privados/relatorios-conteudo-20261011/', import.meta.url);
+const evidence = new URL('../../storage/app/evidencias-frontend/relatorios-conteudo-20261011/', import.meta.url);
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 const nomes = { essencial: 'Essencial', completo: 'Completo', bens: 'Busca de bens', inquilino: 'Inquilino', imovel: 'Compra de imóvel' };

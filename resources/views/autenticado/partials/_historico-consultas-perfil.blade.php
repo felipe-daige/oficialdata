@@ -20,6 +20,7 @@
     subtitulo="Consultas cadastrais e verificações de documentos fiscais, da mais recente para a mais antiga."
     :contagem="$totalHistorico.' '.($totalHistorico === 1 ? 'consulta' : 'consultas')"
     :retratil="true"
+    :aberto="$historicoAberto ?? false"
     body-class="p-0"
 >
 <div id="historico-consultas-perfil" data-perfil-card="historico">

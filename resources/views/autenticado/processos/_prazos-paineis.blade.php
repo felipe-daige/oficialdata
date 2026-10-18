@@ -6,6 +6,7 @@
     <div class="pz-painel-corpo" id="pz-detalhes-corpo"></div>
     <footer class="pz-painel-rodape">
         <button type="button" class="pz-botao" data-pz-fechar>Fechar</button>
+        <button type="button" class="pz-botao" id="pz-voltar-detalhes" hidden>Voltar aos detalhes</button>
         <button type="button" class="pz-botao pz-primario" id="pz-monitorar">Configurar monitoramento</button>
     </footer>
 </aside>
@@ -30,10 +31,10 @@
                     <h3>Onde você organiza a sua agenda?</h3>
                     <p class="pz-nota">Escolha o aplicativo para ver como assinar os compromissos.</p>
                     <div class="pz-aplicativos">
-                        <button type="button" class="pz-aplicativo" data-pz-app="google"><strong>Google Agenda</strong><span>Adicionar pela URL do calendário</span><span aria-hidden="true">›</span></button>
-                        <button type="button" class="pz-aplicativo" data-pz-app="outlook"><strong>Outlook</strong><span>Assinar pela Web</span><span aria-hidden="true">›</span></button>
-                        <button type="button" class="pz-aplicativo" data-pz-app="apple"><strong>Calendário Apple</strong><span>Adicionar assinatura de calendário</span><span aria-hidden="true">›</span></button>
-                        <button type="button" class="pz-aplicativo" data-pz-app="outro"><strong>Outro aplicativo</strong><span>Usar um endereço de assinatura ICS</span><span aria-hidden="true">›</span></button>
+                        <button type="button" class="pz-aplicativo" data-pz-app="google"><img class="pz-app-logo" src="{{ asset('images/calendarios/google.png') }}" width="32" height="32" alt=""><strong>Google Agenda</strong><span>Adicionar pela URL do calendário</span><span aria-hidden="true">›</span></button>
+                        <button type="button" class="pz-aplicativo" data-pz-app="outlook"><img class="pz-app-logo" src="{{ asset('images/calendarios/outlook.svg') }}" width="32" height="32" alt=""><strong>Outlook</strong><span>Assinar pela Web</span><span aria-hidden="true">›</span></button>
+                        <button type="button" class="pz-aplicativo" data-pz-app="apple"><img class="pz-app-logo" src="{{ asset('images/calendarios/apple.svg') }}" width="32" height="32" alt=""><strong>Calendário Apple</strong><span>Adicionar assinatura de calendário</span><span aria-hidden="true">›</span></button>
+                        <button type="button" class="pz-aplicativo" data-pz-app="outro"><svg class="pz-app-logo" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 11h18m-13 4h3m2 0h3m-8 3h3"/></svg><strong>Outro aplicativo</strong><span>Usar um endereço de assinatura ICS</span><span aria-hidden="true">›</span></button>
                     </div>
                 </div>
                 <div id="pz-instrucoes" hidden>
@@ -74,7 +75,7 @@
 
 <template id="pz-monitoramento-formulario">
     <section class="pz-configuracao">
-        <h3>Confirmar monitoramento</h3>
+        <h3>Valor do monitoramento</h3>
         <p id="pz-monitoramento-preco"></p>
         <p id="pz-monitoramento-inicial" class="pz-nota"></p>
         <label for="pz-monitoramento-periodo">Frequência de verificação</label>

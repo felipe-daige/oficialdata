@@ -32,7 +32,7 @@ dataset('telas de export', [
     'catálogo de itens' => ['/app/bi/catalogo-itens', 'modal-exportar-catalogo'],
 ]);
 
-it('renderiza o botão único Exportar e o modal de formato', function (string $url, string $modalId) {
+it('renderiza o botão único Gerar relatório e o modal de formato', function (string $url, string $modalId) {
     $resp = $this->actingAs($this->user)->get($url);
 
     $resp->assertOk();
@@ -41,6 +41,7 @@ it('renderiza o botão único Exportar e o modal de formato', function (string $
     // Botão único + modal de formato com as 3 opções.
     expect($html)->toContain('id="app" class="auth-ui flex-1"');
     expect($html)->toContain('data-export-menu="'.$modalId.'"');
+    expect($html)->toContain('Gerar relatório');
     expect($html)->toContain('auth-control');
     expect($html)->toContain('data-export-option="pdf"');
     expect($html)->toContain('data-export-option="xlsx"');

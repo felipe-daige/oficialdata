@@ -6,7 +6,7 @@
 
 @php
     $ids = collect($dossies)->map(fn ($d) => $d['participante']->id)->all();
-    $p1 = $dossies[0]['participante'];
+    $p1 = $dossies[0]['participante'] ?? null;
 @endphp
 
 @section('titulo', count($dossies) === 1
@@ -40,10 +40,8 @@
                 <thead>
                     <tr>
                         <th style="width:24px;">#</th>
-                        <th>Participante</th>
-                        <th style="width:150px;">Documento</th>
-                        <th class="center" style="width:28px;">UF</th>
-                        <th class="center" style="width:70px;">Score</th>
+                        <th>Participante / documento / UF</th>
+                        <th class="center" style="width:120px;">Score</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -56,9 +54,7 @@
                         @endphp
                         <tr>
                             <td class="mono">{{ $loop->iteration }}</td>
-                            <td>{{ $p->razao_social ?: ($p->nome_fantasia ?: '—') }}</td>
-                            <td class="mono"><x-documento-pdf :valor="$p->documento" /></td>
-                            <td class="center">{{ $p->uf ?: '—' }}</td>
+                            <td>{{ $p->razao_social ?: ($p->nome_fantasia ?: '—') }}<br><x-documento-pdf :valor="$p->documento" /> · {{ $p->uf ?: '—' }}</td>
                             <td class="center"><span class="badge" style="background-color: {{ $hex }};">{{ $clsLabel }}</span></td>
                         </tr>
                     @endforeach

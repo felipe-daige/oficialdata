@@ -14,7 +14,7 @@
 @php
     use App\Support\Reports\ReportTheme;
 
-    $fmt = fn ($d) => $d ? \Illuminate\Support\Carbon::parse($d)->format('d/m/Y H:i') : '—';
+    $fmt = fn ($d) => \App\Support\HoraBr::de($d) ?? '—';
 
     $acaoHex = [
         'aceite' => ReportTheme::OK,
@@ -25,6 +25,17 @@
 @endphp
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Eventos de consentimento registrados',
+        'fonteSintese' => 'Trilha append-only de consentimento da conta',
+        'dataSintese' => null,
+        'indicadoresSintese' => [['label' => 'Eventos registrados', 'valor' => $trilha->count()]],
+        'textoSintese' => 'O extrato preserva a sequência de aceites, revogações e solicitações; datas e versões estão em cada evento.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'titular e trilha integral',
+    ])
+
 
     {{-- ── Identificação do titular ─────────────────────────────────────────── --}}
     <div class="secao">
@@ -106,30 +117,19 @@
                     Não há eventos registrados para esta conta. Contas criadas antes da trilha de consentimento não recebem registro retroativo — a ausência de linhas aqui não significa ausência de aceite.
                 </div>
             @else
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th style="width:13%;">Data e hora</th>
-                            <th style="width:19%;">Objeto</th>
-                            <th style="width:13%;">Ato</th>
-                            <th style="width:8%;" class="center">Valor</th>
-                            <th style="width:8%;" class="center">Versão</th>
-                            <th style="width:13%;">IP de origem</th>
-                            <th>Dispositivo</th>
-                        </tr>
-                    </thead>
+                <table class="table" style="table-layout:fixed;">
+                    <thead><tr><th style="width:24%;">Data e hora</th><th style="width:36%;">Objeto / ato</th><th style="width:40%;">Registro de origem</th></tr></thead>
                     <tbody>
                         @foreach($trilha as $log)
                             <tr>
-                                <td class="mono">{{ $fmt($log->created_at) }}</td>
-                                <td style="color:#111827;">{{ $tipoLabels[$log->tipo] ?? ucfirst($log->tipo) }}</td>
-                                <td style="color:{{ $acaoHex[$log->acao] ?? ReportTheme::OUTRO }}; font-weight:bold;">{{ $acaoLabels[$log->acao] ?? ucfirst($log->acao) }}</td>
-                                <td class="center">{{ $log->valor === null ? '—' : ($log->valor ? 'Sim' : 'Não') }}</td>
-                                <td class="center mono">{{ $log->versao ?: '—' }}</td>
-                                <td class="mono">{{ $log->ip ?: '—' }}</td>
-                                {{-- UA cru numa coluna estreita rende 5 linhas por registro e estica a
-                                     tabela; a forma curta preserva o que identifica o dispositivo. --}}
-                                <td class="muted small">{{ $log->user_agent ? \App\Support\UserAgentResumo::curto($log->user_agent) : '—' }}</td>
+                                <td>{{ $fmt($log->created_at) }}</td>
+                                <td>{{ $tipoLabels[$log->tipo] ?? ucfirst($log->tipo) }}<br>
+                                    <strong style="color:{{ $acaoHex[$log->acao] ?? ReportTheme::OUTRO }};">{{ $acaoLabels[$log->acao] ?? ucfirst($log->acao) }}</strong><br>
+                                    Valor: {{ $log->valor === null ? '—' : ($log->valor ? 'Sim' : 'Não') }} · Versão: {{ $log->versao ?: '—' }}
+                                </td>
+                                <td style="word-wrap:break-word;">IP: {{ $log->ip ?: '—' }}<br>
+                                    Dispositivo: {{ $log->user_agent ? \App\Support\UserAgentResumo::curto($log->user_agent) : '—' }}
+                                </td>
                             </tr>
                         @endforeach
                     </tbody>

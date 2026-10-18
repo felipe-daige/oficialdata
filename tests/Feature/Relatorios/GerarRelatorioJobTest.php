@@ -216,12 +216,77 @@ it('expande até 20 páginas por tribunal e registra o que sobrou', function () 
     Bus::assertDispatched(ExpandirPaginasJob::class, fn ($job) => $job->paginas === range(2, 20) && $job->precoPagina === 0.0);
 });
 
-it('etapa que estoura o teto segue com o que respondeu', function () {
+it('etapa além do limite antigo espera a consulta e só avança após a resposta', function () {
     config()->set('relatorios.etapa_timeout_min', 30);
     $pedido = relJobPedido(['etapa' => 'principal', 'etapa_iniciada_em' => now()->subMinutes(31), 'composicao' => ['principal' => ['SP' => ['ceis']]]]);
     $lote = relJobLote($pedido, 'principal', []);
     $lote->update(['status' => ConsultaLote::STATUS_PROCESSANDO]);
 
+    $esperando = relJobRodar($pedido);
+    expect($esperando->etapa)->toBe('principal')
+        ->and($esperando->status)->toBe(RelatorioPedido::STATUS_PROCESSANDO)
+        ->and($esperando->estornado_em)->toBeNull();
+    Bus::assertDispatched(GerarRelatorioJob::class, fn ($job) => $job->delay !== null);
+
+    $lote->update(['status' => ConsultaLote::STATUS_CONCLUIDO]);
+    expect(relJobRodar($pedido)->etapa)->toBe('processos');
+});
+
+it('nenhum tipo monta PDF enquanto a certidão do lote fechado está em emissão', function (string $tipo) {
+    $pedido = relJobPedido(['tipo' => $tipo, 'etapa' => 'montagem', 'etapa_iniciada_em' => now()->subDays(2)]);
+    $lote = relJobLote($pedido, 'principal', ['certidao_tjms' => ['status_consulta' => 'EM_EMISSAO', 'comprovante_pendente' => true]]);
+    $certidao = App\Models\CertidaoPedido::create([
+        'user_id' => $pedido->user_id, 'consulta_lote_id' => $lote->id, 'tipo' => 'certidao_tjms',
+        'alvo_tipo' => $pedido->alvo_tipo, 'alvo_documento' => $pedido->documento,
+        'slug_obter' => 'teste', 'estado' => App\Models\CertidaoPedido::PROCESSANDO, 'correlacao' => [], 'solicitado_em' => now()->subDays(2),
+    ]);
+    $esperando = relJobRodar($pedido);
+    expect($esperando->status)->toBe(RelatorioPedido::STATUS_PROCESSANDO)
+        ->and($esperando->arquivo_path)->toBeNull()->and($esperando->concluido_em)->toBeNull()
+        ->and($esperando->estornado_em)->toBeNull();
+    Bus::assertDispatched(GerarRelatorioJob::class, fn ($job) => $job->delay !== null);
+
+    $certidao->update(['estado' => App\Models\CertidaoPedido::DISPONIVEL]);
+    expect(app(App\Services\Relatorios\LoteRelatorio::class)->fechados([$lote->id]))->toBeFalse();
+    $certidao->update(['estado' => App\Models\CertidaoPedido::BAIXADA]);
+    $lote->resultados()->first()->update(['resultado_dados' => ['certidao_tjms' => ['status' => 'Negativa', 'comprovante_pendente' => false]]]);
+    expect(app(App\Services\Relatorios\LoteRelatorio::class)->fechados([$lote->id]))->toBeTrue();
+    $classe = match ($tipo) {
+        'bens' => App\Services\Relatorios\MontarRelatorioBens::class,
+        'inquilino' => App\Services\Relatorios\MontarRelatorioInquilino::class,
+        'imovel' => App\Services\Relatorios\MontarRelatorioImovel::class,
+        default => App\Services\Relatorios\MontarRelatorio::class,
+    };
+    $montagem = Mockery::mock($classe);
+    $montagem->shouldReceive('gerar')->once()->withArgs(fn ($p) => $p->id === $pedido->id);
+    app()->instance($classe, $montagem);
+    relJobRodar($pedido);
+})->with(['essencial', 'completo', 'bens', 'inquilino', 'imovel']);
+
+it('certidão emitida depois do limite permite decidir processos com o resultado final', function () {
+    $pedido = relJobPedido(['etapa' => 'principal', 'etapa_iniciada_em' => now()->subDays(2), 'ufs' => ['SP'],
+        'composicao' => ['principal' => ['SP' => ['certidao_tjsp_civel', 'certidao_tjsp_falencias']]]]);
+    $lote = relJobLote($pedido, 'principal', ['certidao_tjsp_civel' => ['status_consulta' => 'EM_EMISSAO']]);
+    expect(relJobRodar($pedido)->etapa)->toBe('principal');
+    $lote->resultados()->first()->update(['resultado_dados' => [
+        'certidao_tjsp_civel' => ['status' => 'Negativa'], 'certidao_tjsp_falencias' => ['status' => 'Negativa'],
+    ]]);
+    $pedido = relJobRodar($pedido);
+    expect($pedido->etapa)->toBe('processos');
+    $pedido = relJobRodar($pedido);
+    expect($pedido->etapa)->toBe('montagem')->and($pedido->composicao['processos'])->toBe([]);
+});
+
+it('aguarda o reteste diferido e aceita a falha terminal sem esperar para sempre', function () {
+    $pedido = relJobPedido(['etapa' => 'principal', 'composicao' => ['principal' => []]]);
+    $lote = relJobLote($pedido, 'principal', []);
+    $pendencia = App\Models\ConsultaPendencia::create([
+        'user_id' => $pedido->user_id, 'referencia_id' => $lote->id, 'tipo' => App\Models\ConsultaPendencia::TIPO_CONSULTA_CNPJ,
+        'fonte' => 'certidao_tjms', 'alvo_tipo' => $pedido->alvo_tipo, 'alvo_id' => $pedido->alvo_id,
+        'status' => App\Models\ConsultaPendencia::STATUS_AGUARDANDO, 'valor_retido' => 0,
+    ]);
+    expect(relJobRodar($pedido)->etapa)->toBe('principal');
+    $pendencia->update(['status' => App\Models\ConsultaPendencia::STATUS_ESTORNADA]);
     expect(relJobRodar($pedido)->etapa)->toBe('processos');
 });
 

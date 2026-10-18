@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-17
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -38,7 +38,7 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
 - O botão volta à tela local que iniciou a recarga (`return_to`, propagado de `/app/saldo` ao checkout), com dashboard como fallback. Não aceita site externo nem checkout como destino.
 - Na mesma aba e navegação SPA, a consulta conserva alvos, fontes, dados complementares, finalidade e frequência em memória por 30 minutos, isolados por dono/ator; fontes que ficaram indisponíveis não são remarcadas. Dados pessoais não são adicionados ao storage.
 - Recarregar o checkout retoma o pagamento pelo id na URL e pode mostrar novamente o comprovante, sem criar cobrança nova. F5 ou fechar a aba perde os campos pessoais mantidos em memória; o rascunho persistente existente continua limitado aos campos públicos. O retorno exige nova confirmação do usuário para executar a consulta.
-- Validação: `PagamentoMercadoPagoTest` (10 testes, 71 asserções) e Chromium com respostas simuladas (retorno com campos pessoais, cartão pendente, Pix/comprovante após reload, fallback local, tema, hover e foco), nos temas claro/escuro e desktop/celular. Evidências em `assets-privados/pagamento-retorno-20261008/`. Sem cobrança real.
+- Validação: `PagamentoMercadoPagoTest` (10 testes, 71 asserções) e Chromium com respostas simuladas (retorno com campos pessoais, cartão pendente, Pix/comprovante após reload, fallback local, tema, hover e foco), nos temas claro/escuro e desktop/celular. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/pagamento-retorno-20261008/`. Sem cobrança real.
 
 ## Regras
 
@@ -66,6 +66,7 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
 
 ## Testes
 
+- [x] 17/10/2026 — View canônica `autenticado/saldo/index.blade.php` compartilhada por `/app/saldo` e pelo portal `/saldo`: cores por espaço/tema, seleção e foco visíveis, saldo disponível destacado no resumo, totais maiores e campo de valor livre reorganizado no celular. Estilos locais em `public/css/saldo.css`, com versão por `filemtime`; sem build necessário. Fluxo de três etapas e altura estável preservados.
 - Compra aprovada libera saldo uma vez.
 - Pagamento rejeitado ou repetido não altera saldo.
 - Assinatura concede o valor mensal configurado.
@@ -195,6 +196,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-17 — Redesign da view canônica de saldo: verde do portal e navy da plataforma, claro/escuro, resumo e ações com maior hierarquia, cartões e extrato com contraste ajustado. Chromium com Blade real e dados fictícios em 1440/390/320 px nos dois espaços: seleção, valor livre inválido/válido, formas, confirmação simulada, foco/hover e troca de tema; sem overflow ou erro JS. Evidências em `/tmp/saldo-design-20261017/`. `SaldoViewTest` + `PortalApiTest`: 30 aprovados/1 falha anterior (texto legado `expira em 60 dias`, já registrado em 16/10); nenhuma cobrança real.
 - 2026-10-16 — **Boleto na etapa de pagamento de `/app/saldo`** (pedido do dono): cobrança `BOLETO` com linha digitável (`identificationField`, medido no sandbox) e PDF na tela; consulta de status mais espaçada. No celular a tela sobe até o QR/boleto depois de gerar. Depois, a pedido do dono: formas de volta em lista, e coluna da etapa e resumo com a mesma altura, fixa nas três etapas (medido 487 px a 1280/1440 e 467 px a 1920 em todos os estados); o resumo mantém a linha da forma ("A escolher") e o botão vira "Aguardando o pagamento"/"Pagamento confirmado" em vez de sumir. `DepositoAsaasTest` +2.
 - 2026-10-16 — **Recarga em três etapas na própria `/app/saldo`** (pedido do dono: o depósito ia direto para o QR Pix, sem escolha, e saía da trilha): valor → Pix (cobrança `PIX`, QR na tela) ou cartão (`CREDIT_CARD`, página do Asaas em outra aba) → comprovante pelo polling do status; retoma por `?pagamento=` após F5. Tela abre na escolha do valor, sem título nem descrição. MP segue no checkout. `DepositoAsaasTest` +3, `SaldoViewTest` +4; conferida em claro/escuro × desktop/celular com respostas simuladas, sem cobrança real.
 - 2026-10-16 — **Cancelar a assinatura vale até o fim do período pago** (Termos v1.2): a cobrança sai do gateway na hora, a conta segue `ativa` até `cancela_em` (= `renova_em`) e `assinatura:encerrar-canceladas` (a cada 5 min) encerra. Sem período pela frente (pendente, sem data), encerra na hora. Webhook de cancelado (Asaas/MP) respeita o agendamento; reassinar limpa. `CancelamentoFimDoPeriodoTest` (11).

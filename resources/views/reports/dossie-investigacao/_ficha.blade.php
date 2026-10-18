@@ -13,12 +13,24 @@
     $relacoes = collect($ficha['relacoes'] ?? []);
 @endphp
 
-<div class="secao" style="{{ $completa ? 'page-break-before:always;' : '' }}">
+<div class="secao" style="{{ $completa && !($primeiro ?? false) ? 'page-break-before:always;' : '' }}">
     <div class="secao-header">
         B{{ $numero }} · {{ $ficha['rotulo'] }}
         <span class="meta">{{ $ficha['documento_formatado'] ?? $ficha['documento'] }}</span>
     </div>
     <div class="secao-body">
+        @include('reports.partials._sintese', [
+            'tituloSintese' => 'Achados desta ficha',
+            'fonteSintese' => 'Acervo de consultas da conta, com origens discriminadas nos registros',
+            'dataSintese' => null,
+            'indicadoresSintese' => [
+                ['label' => 'Bens localizados', 'valor' => $bens->count()],
+                ['label' => 'Processos', 'valor' => $processos->count()],
+                ['label' => 'Certidões', 'valor' => $certidoes->count()],
+            ],
+            'textoSintese' => 'Cada registro abaixo conserva fonte, data e confiança; bem localizado não comprova titularidade.',
+            'detalhesSintese' => 'bens, processos, certidões e proveniência desta ficha',
+        ])
 
         {{-- 1 · Identidade --}}
         @if(count($itensIdentidade))
@@ -114,7 +126,7 @@
                     <table style="width:100%;border-collapse:collapse;">
                         <tr>
                             <td style="vertical-align:top;">
-                                <strong style="font-size:9px;">{{ $bem['descricao'] ?? '—' }}</strong>
+                                <strong style="font-size:9pt;">{{ $bem['descricao'] ?? '—' }}</strong>
                                 <div class="small muted mono">{{ $bem['identificador'] ?? '' }} · {{ $bem['onde'] ?? '' }}</div>
                             </td>
                             <td style="width:120px;text-align:right;vertical-align:top;">
@@ -133,7 +145,7 @@
                                     @foreach($trio as $fato)
                                         <td style="width:33%;">
                                             <div class="ident-k">{{ $fato['label'] }}</div>
-                                            <div style="font-size:8px;">{{ $fato['valor'] }}</div>
+                                            <div style="font-size:9pt;">{{ $fato['valor'] }}</div>
                                         </td>
                                     @endforeach
                                 </tr>
@@ -159,7 +171,7 @@
                     <table style="width:100%;border-collapse:collapse;">
                         <tr>
                             <td style="vertical-align:top;">
-                                <strong class="mono" style="font-size:9px;">{{ $processo['numero'] ?? '—' }}</strong>
+                                <strong class="mono" style="font-size:9pt;">{{ $processo['numero'] ?? '—' }}</strong>
                                 <div class="small muted">{{ $processo['classe'] ?? '' }} · {{ $processo['tribunal'] ?? '' }} · {{ $processo['foro'] ?? '' }}</div>
                             </td>
                             <td style="width:130px;text-align:right;vertical-align:top;">
@@ -242,7 +254,7 @@
             <div class="small muted" style="text-transform:uppercase;letter-spacing:.08em;margin:10px 0 3px;">8 · Correlações</div>
             @foreach($correlacoes as $correlacao)
                 <div class="card-slate" style="margin-bottom:5px;page-break-inside:avoid;">
-                    <strong style="font-size:9px;">{{ $correlacao['titulo'] ?? '—' }}</strong>
+                    <strong style="font-size:9pt;">{{ $correlacao['titulo'] ?? '—' }}</strong>
                     <div class="small" style="margin-top:2px;">{{ $correlacao['explica'] ?? '' }}</div>
                     @if(!empty($correlacao['itens']))
                         <ul style="margin:4px 0 0 12px;">

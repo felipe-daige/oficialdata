@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-10
+atualizado: 2026-10-16
 owner: OficialData
 tags: [provedor, evidencias, onr]
 ---
@@ -214,7 +214,7 @@ e CNDT, fora dos três produtos ONR; não foram usadas para declarar a suíte ge
 
 ## 2026-10-10 — material Marvin/NSIGHTS, sem execução na origem
 
-PDF `assets-privados/comercial/propostas/Guia-API-Pesquisa-Previa-Marvin-NSIGHTS-2026-10-10.pdf`
+PDF `assets-privados/comercial/propostas-historicas/marvin/MARVIN__Guia-API-Pesquisa-Previa-Marvin-NSIGHTS-2026-10-10.pdf`
 e HTML revisados: quatro páginas A4 verticais, sem cortes, foco exclusivo na Pesquisa Prévia.
 Config efetiva `api.onr_taxas.pesquisa_previa_bens=5`; catálogo da conta (user620) confirmou
 SP R$12,62, MS R$21,90 e RJ R$127,39, sem pedido pago. Documentação e OpenAPI HTTP200.
@@ -222,7 +222,7 @@ Mensagem WhatsApp apenas redigida em TXT, sem envio. Nenhuma nova faixa por volu
 token, saldo, acordo ou configuração operacional foi alterada. Não amplia homologação.
 
 Revisão solicitada pelo usuário: material final em
-`assets-privados/comercial/propostas/Pesquisa-Previa-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
+`assets-privados/comercial/propostas-historicas/marvin/MARVIN__Pesquisa-Previa-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
 (HTML ao lado), três páginas com capa padrão de parecer, mapa vetorial reaproveitado da proposta
 Brasil Salomão e tabela das 27 UFs. `EspecificacaoPesquisaPreviaBens::precos(user_id=620)`
 confirmou 26 preços positivos e `MA=null`; mapa representa disponibilidade comercial por UF,
@@ -235,9 +235,9 @@ por UF. HTML/PDF regenerados e revisados visualmente em três páginas; nenhum p
 
 ## 2026-10-10 — expansão editorial Marvin: Visualização e limites
 
-Artefato final `assets-privados/comercial/propostas/APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
+Artefato final `assets-privados/comercial/propostas-historicas/marvin/MARVIN__APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
 e HTML, cinco páginas A4 verticais revisadas sem cortes. Snapshot privado em
-`assets-privados/comercial/propostas/Marvin-Visualizacao-referencias-2026-10-10.json`.
+`assets-privados/comercial/propostas-historicas/marvin/MARVIN__Marvin-Visualizacao-referencias-2026-10-10.json`.
 `CoberturaOnr::municipiosPorUf('matricula')` (30/08/2026) tem municípios em 27 UFs;
 `EmolumentosOnr::ufs()` (25/09/2026) tem mínimos positivos nas 27 UFs. Totais indicativos desde
 o mínimo de cada UF, calculados pelo `PrecoOnr`, taxa R$5 e execução vigente R$0,48.
@@ -256,9 +256,9 @@ ao pedido original, sem nova cobrança. Verificação somente local/leitura; nen
 
 ## 2026-10-10 — Inteiro Teor no PDF Marvin, sem emissão
 
-Material `assets-privados/comercial/propostas/APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
+Material `assets-privados/comercial/propostas-historicas/marvin/MARVIN__APIs-Imoveis-Marvin-Cobertura-e-Precos-2026-10-10.pdf`
 atualizado para seis páginas A4 verticais. Snapshot privado:
-`assets-privados/comercial/propostas/Marvin-Inteiro-Teor-referencias-2026-10-10.json`.
+`assets-privados/comercial/propostas-historicas/marvin/MARVIN__Marvin-Inteiro-Teor-referencias-2026-10-10.json`.
 `CoberturaOnr::municipiosPorUf('certidao')` (30/08/2026) tem municípios em 27 UFs;
 `EmolumentosOnr::ufs()` (25/09/2026) tem preço positivo em 23. AC/CE/MA/RR ficam
 “Sob orçamento”, sem preço inventado e sem inferir falta de cobertura. `PrecoOnr` usa
@@ -466,11 +466,31 @@ Conta José **#86**: `AcessoApi::liberado=true`, piloto até **28/10/2026**, sal
 Revalidação **local** dos controllers do lote **945**, com identidade em memória: acompanhamento HTTP/code 200 e `documento_url` presente; download HTTP 200 `application/pdf`, arquivo privado existente, cabeçalho `%PDF-`, **567.833 bytes**. Isso revalida a leitura/entrega do pedido já pago, sem repetir o POST nem fazer nova homologação de emissão. A prova HTTP autenticada ponta a ponta permanece na entrada anterior. Evidência: `assets-privados/operacao/onr/visualizacao-api-conferencia-2026-10-14.json`. Gasto desta conferência **R$ 0,00**; nenhum solver, nova consulta paga, token ou mensagem ao cliente.
 
 
+## 2026-10-15 — conferência comercial local para o portfólio canônico
+
+Sem chamada à origem, solver, protocolo, emissão ou débito (**R$ 0,00**). O gerador `comercial:portfolio-pdf` reutilizou as referências locais de `PropostaApiPdf`, as taxas resolvidas `api.onr_taxas` e `planos.onr.taxas`, e as regras documentadas da conta de piloto. Corrigida a tabela antiga de 10/10 no README deste órgão: API padrão 10/15/20; tela 30/30/40; piloto 5/10/15 somente para conta explicitamente elegível e dentro do prazo. Referências por UF no PDF não comprovam disponibilidade nem nova homologação. Evidências privadas: `assets-privados/comercial/canonico/`.
+
 ## 2026-10-15 — Auditoria de sessão e intervenção
 
 Manutenção horária agora relata sucesso, falha técnica e sessão expirada ao mesmo vigia; silêncio tem janela de 80min. Erro ao ler o RPA não é mais confundido com ausência de jar nem pedido imediato de login. Status read-only atual informou sessão viva; nenhuma pesquisa, protocolo, download ou pagamento novo.
 
 Infraestrutura e testes simulados na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026). Evidência sanitizada em `assets-privados/auditoria-fontes-proprias-20261015/`. Custo novo de consulta/solver/custas: R$ 0; sem emissão, envio externo de teste ou alteração comercial. Observação de sinais não é homologação integral.
+
+
+### Localização dos artefatos — organização de 15/10/2026
+
+Os registros anteriores e seus resultados permanecem intactos. Os artefatos foram movidos sem alteração de conteúdo; localização atual:
+
+- `assets-privados/r3-homologacao` → `assets-privados/tecnico/referencias/r3-homologacao`.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/auditoria-fontes-proprias-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015`.
+- `assets-privados/operacao` → `storage/app/arquivo-assets-20261015/historico-referencia/operacao`.
+- `assets-privados/tecnico` → `storage/app/arquivo-assets-20261015/historico-referencia/tecnico`.
 
 ## 2026-10-15 — reconciliação do histórico do pedido assistido
 
@@ -673,6 +693,100 @@ não nasceram da dispensa e não foram alteradas nesta tarefa. Nenhuma consulta 
 aceite dos termos, saldo pré-pago sem mensalidade e novo PDF. Sem token emitido, crédito
 concedido, aceite feito pelo cliente, anexo com dados de terceiros ou reenvio. Recibo privado:
 `assets-privados/nelson-api-pesquisa-previa-20261016/whatsapp-liberacao-716.json`.
+
+## 2026-10-16 — matrícula por localização na Região Metropolitana de Campinas
+
+Pedido do Felipe: avaliar a descoberta de matrícula por localização em Campinas e sua região
+metropolitana. Leitura gratuita do [mapa público ONR](https://mapa.onr.org.br/) e das camadas
+que ele publica; recorte dos 20 municípios conforme [AGEMCAMP](https://homologacao.agemcamp.sp.gov.br/sobre-a-rmc/).
+Nenhuma chamada InfoSimples, pesquisa prévia, emissão de matrícula/certidão ou solver. Custo R$ 0.
+
+**Método:** limites municipais da própria camada `br_municipios_2022` publicada no mapa,
+geometria em EPSG:4326, relação espacial `esriSpatialRelIntersects`. Contagens no servidor,
+sem baixar o acervo de imóveis. Polígonos de `imoveis_georreferenciamento` restritos ao nível
+público `nivel_acesso=1` e `matricula` não nula/não vazia. Pontos de
+`layer_transacoes_6965161_1754671667`: contagem distinta de `cnm` não vazio, com
+`outFields=cnm`, `returnDistinctValues=true`, `returnCountOnly=true`, `returnGeometry=false`.
+SIGEF (`SIGEF_Atualizado`) e SNCI (`snci_competencias_matriculas`): feições com `registro_m`
+e `matriculas`, respectivamente, preenchidos. A contagem distinta segue o
+[contrato ArcGIS](https://developers.arcgis.com/rest/services-reference/enterprise/query-feature-service-layer/).
+Somente acesso anônimo disponibilizado ao visitante, sem conta de cartório ou acesso restrito.
+
+| Município | Polígonos públicos com matrícula | CNMs distintos nos pontos de transferências | SIGEF com referência preenchida | SNCI com referência preenchida |
+|---|---:|---:|---:|---:|
+| Americana | 35 | 1.801 | 25 | 8 |
+| Artur Nogueira | 125 | 0 | 624 | 1 |
+| Campinas | 155 | 2.643 | 1.088 | 59 |
+| Cosmópolis | 10 | 4 | 303 | 0 |
+| Engenheiro Coelho | 66 | 5 | 359 | 10 |
+| Holambra | 37 | 0 | 195 | 17 |
+| Hortolândia | 7 | 180 | 20 | 1 |
+| Indaiatuba | 56 | 0 | 426 | 33 |
+| Itatiba | 3 | 84 | 335 | 54 |
+| Jaguariúna | 0 | 0 | 152 | 3 |
+| Monte Mor | 62 | 0 | 478 | 61 |
+| Morungaba | 0 | 0 | 259 | 10 |
+| Nova Odessa | 1 | 17 | 82 | 11 |
+| Paulínia | 0 | 0 | 100 | 3 |
+| Pedreira | 3 | 8 | 202 | 12 |
+| Santa Bárbara d'Oeste | 108 | 585 | 380 | 31 |
+| Santo Antônio de Posse | 2 | 0 | 281 | 6 |
+| Sumaré | 436 | 361 | 205 | 7 |
+| Valinhos | 20 | 19 | 215 | 16 |
+| Vinhedo | 44 | 3 | 97 | 0 |
+
+**Limites e interpretação:** feições e camadas não são somáveis nem equivalem a imóveis únicos.
+Polígono que cruza limite pode participar de mais de um município. Pontos de transferências
+são candidatos geocodificados: precisão por endereço/lote e atualidade registral não foram
+homologadas. Campo rural preenchido não é validação do número nem prova de registro atual.
+Não há denominador do total de imóveis, portanto não foi calculado percentual de cobertura.
+Ausência no mapa não prova inexistência de matrícula. A busca urbana tem alcance desigual;
+as referências SIGEF justificam avaliar separadamente a descoberta rural nas 20 cidades.
+
+As contagens por geometria acima são diferentes das contagens por `cidade` do atributo:
+por exemplo, Campinas tem 436 feições rotuladas como Campinas, mas só 154 com matrícula
+preenchida; pela interseção com o limite municipal são 155. Não usar o município de cadastro
+ou a sede do cartório como substituto da localização física. A camada adicional
+`ctm_doi_geocoded` retornou, por código municipal, 1 feição em Campinas e 48 em Pedreira;
+não foi somada aos pontos históricos nem tratada como complemento já integrado.
+
+**Aplicação conferida no container, somente leitura:** `onr_mapa_registro` continua com
+`pronta() = false`, localização sem CAR não é aplicável e `params()` só envia CAR, com
+`camada` opcional vazia no runtime. Não há substituição própria no `CaminhoDiretoResolver`.
+A [documentação pública da revenda](https://infosimples.com/consultas/onr-mapa-registro-imoveis/)
+lista `camada`, `hash_endereco` e `car`, mas isso não prova fluxo de endereço disponível no
+OficialData. Os erros 600 de 31/08 no ledger InfoSimples são históricos da automação da revenda;
+o mapa e suas camadas públicas responderam nesta leitura. Nenhum gate foi alterado.
+
+Evidências sem token/cookie em `assets-privados/onr-campinas-localizacao-20261016/`:
+`resumo.json`, `metodo.json`, limites oficiais, agregados e respostas individuais de contagem.
+Todas as respostas preservadas foram verificadas sem erro de serviço. Esta medição prova
+presença de dados públicos e limites da integração atual; não constitui teste ponta a ponta
+de descoberta de matrícula pelo endereço nem autorização de publicação da fonte.
+
+## 2026-10-16 — comparação com as capitais do Sudeste
+
+Pedido do Felipe: incluir São Paulo, Rio de Janeiro, Belo Horizonte e Vitória na mensagem
+comparativa ao Nelson. Mesmas camadas públicas, filtros e contagem espacial da medição da
+RMC acima; novos limites municipais por códigos IBGE 3550308, 3304557, 3106200 e 3205309.
+Acesso anônimo do próprio mapa, sem baixar acervo, emitir documento, chamar revenda ou solver.
+
+| Município | CNMs distintos nos pontos de transferências | Polígonos públicos com matrícula preenchida |
+|---|---:|---:|
+| Rio de Janeiro/RJ | 580.897 | 6.680 |
+| São Paulo/SP | 32.585 | 21 |
+| Vitória/ES | 4.332 | 0 |
+| Belo Horizonte/MG | 2.735 | 147 |
+
+Para comparação na primeira coluna, Campinas tinha 2.643 na medição do mesmo dia. São
+quantidades presentes na camada, não o total de imóveis do município nem uma taxa de acerto
+por endereço. Camadas não somáveis; localização geocodificada e vínculo com imóvel/unidade
+precisam de validação em casos concretos antes de prometer descoberta automática.
+
+As quatro respostas de cada modalidade foram verificadas sem erro. JSONs, limites e resumo
+preservados em `assets-privados/onr-campinas-localizacao-20261016/capitais-sudeste/`.
+Custo externo R$ 0. Nenhuma mudança de conector/gate e nenhuma mensagem enviada nesta medição.
+
 
 ## 2026-10-16 — inventário e desenho da busca por localização para revisão Astra
 

@@ -170,12 +170,17 @@
         </button>
     </header>
 
-    <nav class="pz-abas pz-nao-imprime" aria-label="Filtrar compromissos">
+    <div class="pz-abas-container pz-nao-imprime">
+    <nav id="pz-abas" class="pz-abas" aria-label="Filtrar compromissos">
         <button type="button" id="pz-todos" aria-pressed="true">Todos</button>
         <button type="button" class="pz-filtro" data-tipo="prazo" aria-pressed="false">Inícios de prazo</button>
         <button type="button" class="pz-filtro" data-tipo="audiencia" aria-pressed="false">Audiências</button>
         <button type="button" id="pz-anteriores" aria-pressed="false">Eventos anteriores</button>
     </nav>
+    <button type="button" id="pz-abas-voltar" class="pz-abas-avancar pz-abas-voltar" aria-label="Mostrar filtros anteriores" aria-controls="pz-abas" hidden>‹</button>
+    <button type="button" id="pz-abas-avancar" class="pz-abas-avancar" aria-label="Mostrar mais filtros, incluindo Eventos anteriores" aria-controls="pz-abas" hidden>›</button>
+    </div>
+    <span id="pz-copia-retorno" class="sr-only" role="status"></span>
 
     <div id="pz-barra" class="pz-barra pz-nao-imprime">
         <div class="pz-periodo">
@@ -192,7 +197,10 @@
             <button type="button" id="pz-visao-lista" aria-pressed="true">Lista</button>
             <button type="button" id="pz-visao-calendario" aria-pressed="false">Calendário</button>
         </div>
-        <button type="button" id="pz-imprimir" class="pz-botao" title="Imprimir a pauta">Imprimir</button>
+        <details id="pz-acoes-secundarias" class="pz-acoes-secundarias">
+            <summary class="pz-botao" aria-label="Mais ações da agenda">•••</summary>
+            <div class="pz-acoes-menu"><button type="button" id="pz-imprimir" class="pz-botao" title="Imprimir a pauta">Imprimir</button></div>
+        </details>
     </div>
     <div class="pz-auxiliar pz-nao-imprime">
         <span>Dados de {{ \Illuminate\Support\Carbon::parse($janela['inicio'])->format('d/m/Y') }} a {{ \Illuminate\Support\Carbon::parse($janela['fim'])->format('d/m/Y') }}.</span>

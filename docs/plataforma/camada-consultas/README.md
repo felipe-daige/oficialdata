@@ -14,6 +14,16 @@ tags: [consultas, motor, fonte, provider, estorno, breaker]
 
 # Camada de consultas — o motor
 
+## CND Estadual em várias UFs — 18/10/2026
+
+- [x] Ficha CND reaproveita cadastro PJ já entregue à mesma conta antes do lote, uma vez por alvo, com data e sem contá-lo como nova resposta. Nenhuma gravação ou chamada externa no reaproveitamento. Seleção explícita de cadastro continua em um único job por alvo no grupo das demais fontes; falha cadastral não impede apresentar as CNDs. [Regra vigente](../../produtos/consulta-cnpj/README.md#cadastro-salvo-sem-repetir-a-receita--18102026).
+- [x] Revisão do lote991: rede e ficha consolidada reúnem os lotes estaduais sem duplicar cadastro. Seleção com `cnd_estadual` dispensa cadastro implícito em atributos/allowlist/etapas; cadastro explícito continua válido. Respostas parciais autorizadas pelo lote/resultado individual. Painel auxiliar removido por solicitação; [validação e limites](../../produtos/consulta-cnpj/README.md#cards-por-uf-e-propostas-de-selecionados--18102026).
+- [x] `CndEstadualMultiUf` agrupa a seleção explícita por UF, mantém outras fontes no escopo original e usa matriz/resolver/preço/franquia/executor existentes. Pool único de cota, total confirmado e saldo/cap agregados; lock de conta e transação da fila database impedem criação/cobrança parcial. Um lote por UF evita sobrescrita do resultado; grupo em `resultado_resumo.cnd_multiuf` sobrevive ao fechamento. Reenvio do mesmo `tab_id` recupera o grupo.
+- [x] Kit original preservado no recorte das demais fontes; cap previamente verificado pelo agrupador não é reaplicado em cada lote. Nenhum flag interno é aceito no payload externo. Banco/fila de produção conferidos: `database`, conexão padrão `pgsql`, `after_commit=false`; teste com falha na segunda UF comprovou rollback dos jobs ainda invisíveis ao worker.
+- [x]14 testes novos/60 asserções e30 regressões relacionadas aprovados, banco exclusivo; nenhuma chamada fiscal externa. Fluxo de monitoramento e API mantêm contratos anteriores. [Produto, UI e limites](../../produtos/consulta-cnpj/fluxo-por-alvo.md#implementação-aprovada).
+
+Log: 18/10/2026 — Execução multi-UF avulsa integrada, resultados relacionados e fechamento preservado; testes reais de transação/fila em ambiente isolado.
+
 ## Entrega diferida e janela de expediente — 18/10/2026
 
 - [x] `EsperaDocumentoPresenter` apresenta pedidos e blocos em emissão independentemente do encerramento da etapa inicial do lote. Deduplica chave comercial/direta por alvo e retira a espera após entrega ou falha terminal. [Tela, regras e evidências](../../produtos/consulta-cnpj/README.md#caso-989-e-regra-vigente-de-prazo).
@@ -28,7 +38,6 @@ Log: 18/10/2026 — Espera compartilhada para emissão e proteção contra execu
   de duas passagens, sem solver/proxy tarifado. Estado, provas e limites ficam na
   [ficha TJSP](../../provedores/tjsp/README.md#implementação-da-descoberta--17102026);
   implementação não homologa cobertura nem ativa o motor de vigilância.
-
 
 > **Hub do motor.** Tudo que uma consulta atravessa entre o clique e o resultado persistido vive
 > aqui: seleção de fontes, provider, classificação de código, cobrança, estorno, retry, breaker e
@@ -286,5 +295,7 @@ A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_c
 
 ### Log de 09/10/2026
 - 2026-10-09 — Escada ordinária09/10: lista fixa em`config/planos.
+
+- [x] 2026-10-14 — Provider público SEEU registrado no resolver; persistência usa namespace próprio de sequência para evitar colisão entre eventos de mesma data/texto, preservando Projudi. Gates e contrato específico no [CNJ](../../provedores/cnj/README.md#seeu-público-próprio-por-cnj--14102026); testes pertinentes aprovados, sem mudança de cobrança.
 
 - [x] 2026-10-15 — Auditoria de transporte/contrato: conexão sem resposta alimenta saúde; DataJud/PJe/SIAM não convertem resposta desconhecida/falha parcial em ausência. Vigia compartilhado, evidências e pendências na [matriz institucional](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).

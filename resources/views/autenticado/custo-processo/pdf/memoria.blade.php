@@ -28,6 +28,17 @@
 @endpush
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Custo total estimado',
+        'fonteSintese' => 'Parâmetros e lançamentos informados pelo usuário',
+        'dataSintese' => \App\Support\HoraBr::de($geradoEm),
+        'indicadoresSintese' => [['label' => 'Total estimado', 'valor' => $brl($memoria['total_cents'] ?? 0)], ['label' => 'Período', 'valor' => $periodo], ['label' => 'Lançamentos', 'valor' => count($linhas)]],
+        'textoSintese' => 'Estimativa de custo; confira premissas, rateios e reembolsos nas linhas da memória.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'linhas de custo e totais',
+    ])
+
 
     <div class="calculo-identificacao">
         <div class="calculo-titulo">Estimativa de custo de processo</div>

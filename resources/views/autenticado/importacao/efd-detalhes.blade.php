@@ -120,7 +120,7 @@
 
 @if(! $emProcessamento)
 {{-- Modal: exportar planilha (tudo em ZIP ou um único CSV) --}}
-<x-modal-painel id="modal-exportar-planilha" titulo="Exportar planilha" largura="28rem"
+<x-modal-painel id="modal-exportar-planilha" titulo="Gerar relatório Excel" largura="28rem"
                 subtitulo="Baixe tudo de uma vez ou apenas um dataset. CSV abre no Excel/Google Sheets."
                 fechar-id="exportar-fechar" :esc-externo="true">
     <a href="/app/importacao/efd/{{ $importacao->id }}/exportar" data-exportar-opcao

@@ -93,7 +93,7 @@ class AbasConta
     {
         $abas = match ($familia) {
             'processos' => [
-                ['monitorados', 'Monitorados', '/app/processos'],
+                ['monitorados', 'Processos', '/app/processos'],
                 ['acervo', 'Acervo', '/app/processos/acervo'],
                 ['vigilancia', 'Vigilância', '/app/vigilancia'],
                 ['prazos', 'Prazos', '/app/prazos'],

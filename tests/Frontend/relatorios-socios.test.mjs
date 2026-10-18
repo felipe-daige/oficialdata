@@ -7,7 +7,7 @@ const fixtures = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', 'RELATOR
     input: readFileSync(new URL('./fixtures/consultas-relatorios.php', import.meta.url)), maxBuffer: 8 * 1024 * 1024,
 }));
 const publicRoot = new URL('../../public/', import.meta.url);
-const evidence = new URL('../../assets-privados/relatorios-socios-20261011/', import.meta.url);
+const evidence = new URL('../../storage/app/evidencias-frontend/relatorios-socios-20261011/', import.meta.url);
 mkdirSync(evidence, { recursive: true });
 const pdf = execFileSync('docker', ['exec', '-i', 'oficialdata-app-test-1', 'php', '/dev/stdin'], {
     input: readFileSync(new URL('./fixtures/relatorios-socios-pdf.php', import.meta.url)), maxBuffer: 4 * 1024 * 1024,

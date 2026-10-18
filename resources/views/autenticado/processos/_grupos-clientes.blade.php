@@ -5,11 +5,12 @@
 <div class="acervo-clientes acervo-clientes--escolha">
     <aside class="acervo-clientes__nav" aria-label="Clientes do acervo">
         <div class="acervo-clientes__voltar">
-            <button type="button" class="acervo-botao" data-voltar-clientes>← Todos os clientes e partes</button>
+            <button type="button" class="acervo-botao" data-voltar-clientes>Todas as partes</button>
         </div>
         <div class="acervo-clientes__intro">
             <h2>Clientes e partes</h2>
-            <p>Selecione um cliente ou parte para explorar seus processos.</p>
+            <label>Buscar nesta página da carteira<input type="search" data-carteira-busca placeholder="Nome ou documento"></label>
+            <label class="acervo-carteira-mobile">Selecionar parte<select data-carteira-seletor><option value="">Todas as partes</option>@foreach($grupos as $g)<option value="{{ $g['chave'] ?: 'sem-vinculo' }}">{{ $g['nome'] }}</option>@endforeach</select></label>
         </div>
         <div class="acervo-clientes__opcoes">
             @foreach($grupos as $g)
@@ -70,6 +71,18 @@
     </aside>
 
     <div class="acervo-clientes__conteudo">
+        @include('autenticado.processos._acervo-cadastro')
+        <section data-acervo-resumo class="acervo-resumo">
+            <h2>Todas as partes</h2>
+            <p>{{ $paginacao['total_processos'] ?? 0 }} processos conhecidos · monitorados ou não.</p>
+            @forelse($grupos as $g)
+                <button type="button" class="acervo-resumo__parte" data-abrir-grupo="{{ $g['chave'] ?: 'sem-vinculo' }}" data-grupo-alvo="grupo-{{ str_replace(':', '-', $g['chave'] ?: 'sem-vinculo') }}">
+                    <strong>{{ $g['nome'] }}</strong><span>{{ number_format($g['total'], 0, ',', '.') }} {{ $g['total'] === 1 ? 'processo' : 'processos' }} · {{ number_format($g['monitorados'], 0, ',', '.') }} {{ $g['monitorados'] === 1 ? 'monitorado' : 'monitorados' }}</span><span>Ver processos →</span>
+                </button>
+            @empty
+                <p>Nenhum processo neste recorte. Ajuste os filtros ou use a busca por CPF/CNPJ ou CNJ.</p>
+            @endforelse
+        </section>
         @foreach($grupos as $g)
             @php
                 $grupoChave = $g['chave'] ?: 'sem-vinculo';
@@ -90,7 +103,7 @@
                         @endif
                     </div>
                     @if($g['chave'] !== '')
-                        <a href="{{ route('app.processos.acervo', $filtrosDoGrupo) }}" data-link class="acervo-botao">Abrir só esta parte ↗</a>
+                        <button type="button" class="acervo-botao acervo-botao--principal" data-monitorar-parte="{{ $g['chave'] }}">Monitorar parte</button>
                     @else
                         {{-- O balde de conserto. Este grupo não abre como parte porque não É uma
                              parte — é a ausência dela. O que ele oferece é a saída: cada processo

@@ -815,7 +815,7 @@ de hora em hora) a mantém viva **sem gastar login** — e login é onde o captc
   payload do resultado (`itens[]` com cartório/matrícula/cns) mapeia direto no DTO. Contrato completo
   medido em [`onr-ridigital.md`](../../provedores/onr/onr-ridigital.md) §2.5. Arquitetura confirmada pelo Felipe: **todo
   RPA é API consumida pelo Laravel, com FILA de pedidos entre os dois para não haver conflito** de
-  sessão. Capturas em `assets-privados/referencias/onr/pnb-2026-08-19/`.
+  sessão. Capturas em `storage/app/arquivo-assets-20261015/historico-referencia/referencias/onr/pnb-2026-08-19/`.
 - **2026-08-19 (o cookie falso que passou)** — Ao testar o encanamento do `rpa:sessao-importar` com
   um cookie deliberadamente inválido, o comando respondeu "sessão importada e CONFERIDA contra o
   portal". O contexto padrão do chromium guardava os cookies da corrida anterior, e a verificação

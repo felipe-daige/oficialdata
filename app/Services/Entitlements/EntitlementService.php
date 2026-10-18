@@ -50,12 +50,12 @@ class EntitlementService
                 ->with('plan')
                 ->first();
 
-        // Trial manual concede o Empresarial sem criar assinatura nem saldo mensal.
+        // Trial manual concede o Comercial (R$ 899) sem criar assinatura nem saldo mensal.
         // Acordos personalizados vigentes conservam seus benefícios próprios.
         if ($user->hasActiveTrial()
             && ! ($subscription?->vigente() && $subscription->plan?->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO)) {
             if ($user->trial_source === 'trial_empresarial_admin') {
-                return $this->planoTrialEmpresarial();
+                return $this->planoTrialManual();
             }
 
             return $this->planoDoCatalogo(config('trial.plano_codigo', 'enterprise'))
@@ -97,22 +97,30 @@ class EntitlementService
             ->first());
     }
 
-    private function planoTrialEmpresarial(): SubscriptionPlan
+    /**
+     * O trial manual é o Comercial (R$ 899) por 7 dias, sem nada a mais nem a menos (Felipe,
+     * 2026-10-13). Até então ele sobrepunha a oferta Empresarial (300 consultas, 15 OABs) e se
+     * apresentava com o código `enterprise`, herdando os preços por plano do antigo R$ 3.000.
+     * Mantém o código do plano-base para que cota, desconto acima da cota e preço por plano sejam
+     * exatamente os do Comercial; só o nome avisa que é trial. `trial_source` segue
+     * `trial_empresarial_admin` — identificador interno legado, gravado no banco.
+     */
+    private function planoTrialManual(): SubscriptionPlan
     {
-        $oferta = config('ofertas.empresarial');
-        $base = $this->planoDoCatalogo('corporativo') ?? SubscriptionPlan::free();
+        $codigo = (string) config('trial.plano_manual_codigo', 'corporativo');
+        // Sem a linha no banco (ambiente sem planos semeados), a definição do seeder — o mesmo
+        // recurso do ramo dos trials legados acima. Cair no Gratuito daria um trial sem cota.
+        $base = $this->planoDoCatalogo($codigo)
+            ?? new SubscriptionPlan(collect(\Database\Seeders\SubscriptionPlanSeeder::definitions())->firstWhere('codigo', $codigo)
+                ?? SubscriptionPlan::free()->getAttributes());
         $plano = clone $base;
-        $plano->codigo = 'enterprise';
-        $plano->nome = 'Empresarial (trial)';
-        $plano->capabilities = array_replace((array) $base->capabilities,
-            \App\Support\Planos\EscadaPlanos::capabilities($oferta),
-            ['oabs_monitoradas' => $oferta['oabs'], 'extraordinarias_margem_centavos' => $oferta['extraordinarias_margem_centavos']]);
+        $plano->nome = $base->nome.' (trial)';
 
         return $plano;
     }
 
     /**
-     * Capability de preço e cota: plano contratado ou trial Empresarial aprovado manualmente.
+     * Capability de preço e cota: plano contratado ou trial manual (Comercial) aprovado pelo admin.
      * Preço de tabela com margem (`desconto_pct`, `preco_avulsa_infosimples`) segue em
      * `capability()` e o trial usa o do Corporativo.
      */
@@ -121,7 +129,7 @@ class EntitlementService
         $owner = $user->accountOwner();
         if ($owner->hasActiveTrial() && $owner->trial_source === 'trial_empresarial_admin'
             && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO)) {
-            return $this->planoTrialEmpresarial()->capability($key, $default);
+            return $this->planoTrialManual()->capability($key, $default);
         }
 
         return $this->planoContratado($user)->capability($key, $default);
@@ -198,7 +206,7 @@ class EntitlementService
     /**
      * Gate efetivo de acesso a um recurso pago.
      *
-     * Trial manual aprovado resolve Empresarial em planFor(); ao vencer, volta à
+     * Trial manual aprovado resolve o Comercial em planFor(); ao vencer, volta à
      * assinatura vigente ou ao Gratuito. Não concede saldo promocional.
      * `export` não é booleana (é lista de formatos) → permitida se houver ≥1 formato.
      */

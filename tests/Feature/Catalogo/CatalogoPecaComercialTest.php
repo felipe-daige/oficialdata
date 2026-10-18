@@ -18,9 +18,10 @@ it('só publica fonte que está vendável agora', function () {
     $vendaveis = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos())
         ->flatMap(fn ($g) => $g['fontes'])
         ->where('estado', 'disponivel')
-        // Vendável e divulgável são coisas diferentes: as do bot do Telegram vendem e não saem
-        // em peça. Ver o teste dedicado abaixo.
-        ->reject(fn ($f) => $registry->get($f['chave'])?->provider() === 'skynet')
+        // Vendável e divulgável são coisas diferentes: as do bot do Telegram e as de base privada
+        // (bureau de crédito) vendem e não saem em peça. Ver os testes dedicados abaixo.
+        ->reject(fn ($f) => $registry->get($f['chave'])?->provider() === 'skynet'
+            || ! \App\Support\EsferaFonte::publicavel($f['chave']))
         ->pluck('chave')
         ->sort()
         ->values();
@@ -179,15 +180,72 @@ it('reparte o total inteiro entre as faixas de preço', function () {
 });
 
 it('lê a oferta do CTA da config do trial, nunca de texto escrito no desenho', function () {
-    config()->set('trial.saldo_reais', 37.0);
     config()->set('trial.validade_dias', 11);
+    config()->set('trial.aprovacao_manual', true);
 
     $peca = app(CatalogoPecaComercial::class)->montar();
 
     // O CTA circula por e-mail muito depois de a peça ser gerada. Número escrito no Blade vira
     // promessa vencida no dia em que o trial mudar — é o mesmo princípio da manchete.
-    expect($peca['oferta']['saldo'])->toBe(37.0)
+    // 🔴 Desde 2026-09-30 o trial NÃO concede saldo: a oferta não tem campo de saldo para o
+    // desenho prometer. O trial é o plano Comercial (R$ 899) desde 2026-10-13, com o nome lido de
+    // `TrialOferta::plano()` (aqui sem planos semeados, cai no literal).
+    expect($peca['oferta'])->not->toHaveKey('saldo')
         ->and($peca['oferta']['dias'])->toBe(11)
-        // Sem planos semeados a peça ainda precisa ser gerável: o nome comercial cai no literal.
-        ->and($peca['oferta']['plano'])->not->toBeEmpty();
+        ->and($peca['oferta']['plano'])->toBe('Comercial')
+        ->and($peca['oferta']['aprovacao_manual'])->toBeTrue();
+
+    $html = view('reports.catalogo-comercial', ['peca' => $peca])->render();
+
+    expect($html)->toContain('11 dias do Comercial')
+        ->and($html)->not->toMatch('/R\$\s*\d+[^<]*de saldo|saldo de R\$|ganhe saldo/iu');
+});
+
+it('não publica base privada — score, Quod e renda ficam fora da peça', function () {
+    // Decisão do Felipe, 2026-10-13: o catálogo que circula fora da plataforma lista só fonte de
+    // origem OFICIAL. Quem diz o que é base privada é `EsferaFonte` (esfera `privada`), a mesma
+    // régua das páginas públicas — e não o provedor: protestos e CADIN nacional saem pela Sollos,
+    // mas a origem deles é cartório e PGFN, e por isso FICAM.
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    $publicadas = collect($peca['grupos'])
+        ->flatMap(fn ($g) => array_merge($g['fontes'], $g['em_breve']))
+        ->pluck('chave');
+
+    $vazadas = $publicadas->reject(fn (string $chave) => \App\Support\EsferaFonte::publicavel($chave));
+
+    expect($vazadas->values()->all())->toBe([], 'base privada na peça: '.$vazadas->implode(', '))
+        ->and($publicadas)->toContain('protestos');
+
+    $noCatalogo = collect(app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->grupos())
+        ->flatMap(fn ($g) => $g['fontes'])
+        ->reject(fn ($f) => \App\Support\EsferaFonte::publicavel($f['chave']));
+
+    expect($noCatalogo)->not->toBeEmpty('nenhuma base privada no catálogo — o teste virou tautologia');
+});
+
+it('sem preço, a peça não imprime valor nenhum', function () {
+    // Versão para prospecção em que a conversa é sobre O QUE consultamos, não sobre quanto custa
+    // (2026-10-13). Qualquer "R$" que sobre no papel desmente a escolha.
+    $peca = app(CatalogoPecaComercial::class)->montar(comPreco: false);
+
+    expect($peca['com_preco'])->toBeFalse()
+        ->and($peca['orgaos'])->toBeGreaterThan(0);
+
+    $html = view('reports.catalogo-comercial', ['peca' => $peca])->render();
+
+    expect($html)->not->toContain('R$')
+        ->and($html)->not->toContain('por consulta')
+        ->and($html)->not->toContain('Quanto custa');
+});
+
+it('com preço continua imprimindo o preço de tabela', function () {
+    $peca = app(CatalogoPecaComercial::class)->montar();
+
+    expect($peca['com_preco'])->toBeTrue();
+
+    $html = view('reports.catalogo-comercial', ['peca' => $peca])->render();
+
+    expect($html)->toContain('R$')
+        ->and($html)->toContain('Quanto custa a consulta');
 });

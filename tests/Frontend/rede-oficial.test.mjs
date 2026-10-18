@@ -4,14 +4,14 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 // Tela e SPA reais; transporte sintético. Escritas só na transação revertida do banco de testes.
 const fixture = JSON.parse(execFileSync('docker',['exec','-i','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/rede-oficial.php',import.meta.url)),maxBuffer:8*1024*1024}));
-const dest='/var/www/html/assets-privados/rede-oficial-cards-mobile-20261007';mkdirSync(dest,{recursive:true});
+const dest='/var/www/html/storage/app/evidencias-frontend/rede-oficial-respostas-20261014';mkdirSync(dest,{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 const results=[];
 const widths=process.env.REDE_VIEWPORTS?process.env.REDE_VIEWPORTS.split(',').map(Number):[1440,520,390,320];
 try {
 for (const width of widths) for (const theme of ['light','dark']) {
  const page=await browser.newPage({viewport:{width,height:1000}});
- const errors=[], posts=[];let statusCalls=0, final=false;
+ const errors=[], posts=[];let statusCalls=0, final=false, snapshot=structuredClone(fixture.rede), responseCalls=0, failResponse=false;
  await page.addInitScript(theme=>{
   localStorage.setItem('oficialdata_theme',theme);localStorage.setItem('oficialdata-theme',theme);
   window.__streams=[];window.EventSource=class {constructor(url){this.url=url;this.closed=false;window.__streams.push(this)} close(){this.closed=true}};
@@ -28,8 +28,12 @@ for (const width of widths) for (const theme of ['light','dark']) {
   if(/^\/(build|css|js|images|binary_files)\//.test(url.pathname)){
    try{return route.fulfill({body:readFileSync('/var/www/html/public'+url.pathname),contentType:url.pathname.endsWith('.js')?'application/javascript':url.pathname.endsWith('.css')?'text/css':url.pathname.endsWith('.woff2')?'font/woff2':url.pathname.endsWith('.svg')?'image/svg+xml':url.pathname.endsWith('.png')?'image/png':'application/octet-stream'});}catch{return route.fulfill({status:404,body:''});}
   }
-  if(url.pathname.endsWith('/status')&&url.searchParams.has('resposta_id'))return route.fulfill({contentType:'application/json',body:JSON.stringify({success:true,html:fixture.resposta})});
-  if(url.pathname.endsWith('/status')){statusCalls++;return route.fulfill({contentType:'application/json',body:JSON.stringify({success:true,status:final?'finalizado':'processando',total_resultados:2,rede:final?fixture.partial:fixture.rede})});}
+  if(url.pathname.endsWith('/status')&&url.searchParams.has('resposta_id')){
+   responseCalls++;
+   if(failResponse)return route.fulfill({status:503,contentType:'application/json',body:'{"success":false}'});
+   return route.fulfill({contentType:'application/json',body:JSON.stringify({success:true,html:'<div data-resposta-fonte="'+url.searchParams.get('fonte')+'" data-resposta-alvo="'+url.searchParams.get('resposta_id')+'">'+fixture.resposta+'</div>'})});
+  }
+  if(url.pathname.endsWith('/status')){statusCalls++;return route.fulfill({contentType:'application/json',body:JSON.stringify({success:true,status:final?'finalizado':'processando',total_resultados:2,rede:final?fixture.partial:snapshot})});}
   if(url.pathname.includes('csrf-token'))return route.fulfill({contentType:'application/json',body:'{"csrf_token":"teste"}'});
   if(url.pathname==='/app/consulta/historico')return route.fulfill({contentType:'text/html',body:'<div id="rede-trabalho"><h1>Histórico</h1><a data-link href="/app/consulta/lote/'+fixture.id+'">Voltar à consulta</a></div>'});
   if(url.pathname==='/app/consulta/lote/'+fixture.id)return route.fulfill({contentType:'text/html',body:req.headers()['x-requested-with']?(final?fixture.finalFragment:fixture.fragment):(final?fixture.finalHtml:fixture.html)});
@@ -46,6 +50,11 @@ for (const width of widths) for (const theme of ['light','dark']) {
  assert.match(await page.locator('[data-rede-contagem]').innerText(),/3 de 6/);
  assert.equal(await page.locator('[data-rede-mensagem]').innerText(),'Confira as respostas já disponíveis.');
  assert.equal(await page.locator('[data-rede-borda]').getAttribute('stroke-dasharray'),'50 100');
+ await page.waitForSelector('[data-resposta-fonte=crf_fgts]');
+ assert.equal(await page.locator('[data-rede-resposta]').isVisible(),false);
+ const initialResponseCalls=responseCalls;
+ // Resize/snapshots idênticos não refazem requests nem substituem a resposta.
+ await page.evaluate(()=>window.__responseNode=document.querySelector('[data-resposta-fonte]'));
  assert.equal(await page.locator('.rede-selo').evaluate(e=>Math.round(e.querySelector('.rede-borda').getBoundingClientRect().width-e.getBoundingClientRect().width)),8);
  // A refresh must preserve the path and animation timeline, even across cycle boundaries.
  await page.evaluate(()=>{window.__activeArm=document.querySelector('.rede-conexoes .processando');window.__activeAnimation=window.__activeArm.getAnimations()[0];window.__activeCard=document.querySelector('.rede-node.processando rect');window.__activeCardAnimation=window.__activeCard.getAnimations()[0]});
@@ -57,6 +66,21 @@ for (const width of widths) for (const theme of ['light','dark']) {
  assert.ok(await page.evaluate(()=>window.__activeAnimation.currentTime>3000));
  assert.equal(await page.evaluate(()=>window.__activeCardAnimation===document.querySelector('.rede-node.processando rect').getAnimations()[0]),true);
  assert.ok(await page.evaluate(()=>window.__activeCardAnimation.currentTime>3000));
+ assert.equal(responseCalls,initialResponseCalls);
+ assert.equal(await page.evaluate(()=>window.__responseNode===document.querySelector('[data-resposta-fonte]')),true);
+ // A chegada de uma fonte mostra sua resposta sem clicar nem roubar foco/scroll.
+ await page.locator('[data-rede-abrir-alvos]').focus();
+ const focusBefore=await page.evaluate(()=>document.activeElement.getAttribute('data-rede-abrir-alvos'));
+ const scrollBefore=await page.evaluate(()=>scrollY);
+ const estadual=snapshot.alvos[0].fontes.find(f=>f.chave==='cnd_estadual');
+ Object.assign(estadual,{disponivel:true,estado:'recebida',desfecho:'sucesso',label:'Resposta recebida',em:new Date().toISOString()});
+ await page.evaluate(()=>window.__streams.find(s=>!s.closed).onmessage({data:'{"status":"processando"}'}));
+ await page.waitForSelector('[data-resposta-fonte=cnd_estadual]');
+ assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('data-rede-abrir-alvos')),focusBefore);
+ assert.ok(Math.abs(await page.evaluate(()=>scrollY)-scrollBefore)<2);
+ snapshot=structuredClone(fixture.rede);
+ await page.evaluate(()=>window.__streams.find(s=>!s.closed).onmessage({data:'{"status":"processando"}'}));
+ await page.waitForSelector('[data-resposta-fonte=crf_fgts]');
  assert.equal(await page.locator('.rede-node[data-fonte=cnd_estadual] rect').evaluate(e=>getComputedStyle(e).animationName),'rede-card-flow');
  assert.equal(await page.locator('.rede-node[data-fonte=cnd_federal]').getAttribute('data-desfecho'),'sucesso');
  assert.equal(await page.locator('.rede-node[data-fonte=cnd_federal] .rede-outcome').innerText(),'✓');
@@ -75,7 +99,7 @@ for (const width of widths) for (const theme of ['light','dark']) {
   if(width<=340){assert.equal(await page.evaluate(()=>{
    const logo=document.querySelector('.mobile-auth-topbar__brand-logo').getBoundingClientRect();
    const actions=document.querySelector('.mobile-auth-topbar .topbar__acoes').getBoundingClientRect();
-   return logo.right<=actions.left;
+   return logo.right<=actions.left || logo.bottom<=actions.top || actions.bottom<=logo.top;
   }),true);
   assert.ok(await page.locator('.rede-head h2').evaluate(e=>e.getBoundingClientRect().height)<80);
   assert.equal(await page.locator('.rede-head').evaluate(e=>getComputedStyle(e).flexDirection),'column');}
@@ -94,10 +118,32 @@ for (const width of widths) for (const theme of ['light','dark']) {
  if(overflow.scroll>overflow.width){console.log(JSON.stringify(overflow));throw new Error('overflow');}
  await page.locator('.rede-node[data-fonte=cnd_federal]').click();
  assert.match(await page.locator('[data-rede-explicacao]').innerText(),/A consulta desta fonte foi concluída/);
- await page.locator('[data-rede-resposta]').click();await page.waitForSelector('[data-rede-resposta-html]:not([hidden])');
+ await page.waitForSelector('[data-resposta-fonte=cnd_federal]');
+ assert.equal(await page.locator('[data-rede-resposta]').isVisible(),false);
+ // A escolha manual permanece mesmo quando outras respostas chegam.
+ Object.assign(snapshot.alvos[0].fontes.find(f=>f.chave==='cnd_municipal'),{disponivel:true,estado:'recebida',em:new Date().toISOString()});
+ await page.evaluate(()=>window.__streams.find(s=>!s.closed).onmessage({data:'{"status":"processando"}'}));
+ await page.waitForTimeout(250);
+ assert.equal(await page.locator('.rede-node[data-fonte=cnd_federal]').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.locator('[data-resposta-fonte=cnd_federal]').count(),1);
+ // Selecionar uma fonte em espera limpa a anterior; a chegada abre os dados.
+ await page.locator('.rede-node[data-fonte=cndt]').click();
+ assert.equal(await page.locator('[data-rede-resposta-html]').isVisible(),false);
+ Object.assign(snapshot.alvos[0].fontes.find(f=>f.chave==='cndt'),{disponivel:true,estado:'em_emissao',em:new Date().toISOString()});
+ await page.evaluate(()=>window.__streams.find(s=>!s.closed).onmessage({data:'{"status":"processando"}'}));
+ await page.waitForSelector('[data-resposta-fonte=cndt]');
+ // Falha de transporte tem nova tentativa explícita, sem consultar a origem.
+ failResponse=true;
+ await page.locator('.rede-node[data-fonte=cnd_federal]').click();
+ await page.waitForSelector('[data-rede-resposta]:not([hidden])');
+ failResponse=false;
+ await page.locator('[data-rede-resposta]').click();
+ await page.waitForSelector('[data-resposta-fonte=cnd_federal]');
+ snapshot=structuredClone(fixture.rede);
  assert.match(await page.locator('[data-rede-resposta-html]').innerText(),/CND|Federal|Positiva|irregular/i);
  await page.locator('[data-rede-abrir-alvos]').click();await page.locator('#rede-alvo-select').selectOption(fixture.rede.alvos[1].id);
  assert.match(await page.locator('[data-rede-alvo-nome]').innerText(),/Segundo alvo/);
+ await page.waitForSelector('[data-resposta-alvo="'+fixture.rede.alvos[1].resultado_id+'"]');
  await page.locator('#rede-alvo-select').selectOption(fixture.rede.alvos[0].id);
  // Repeated initialization stays at one SSE/clock.
  await page.evaluate(()=>{window.initConsultaLoteDetalhe();window.initConsultaLoteDetalhe()});

@@ -347,26 +347,29 @@ tr.is-on .ca-cx svg { display: block; }
 .ca-rel-rodape { padding: 12px 16px 16px; display: grid; gap: 8px; }
 .ca-aviso { background: var(--ca-warn-soft); color: var(--ca-warn); border-radius: 8px; padding: 8px 12px; font-weight: 600; }
 
-/* Barra do celular: só existe abaixo de 1000px. Sticky, não fixed: entre 768 e 1000px o rail
-   da sidebar ocupa o canto esquerdo e uma barra fixed passaria por cima dele. */
-.ca-barra-mob { display: none; }
+/* Barra de avanço em todas as larguras, no mesmo visual da etapa Fontes. Sticky mantém
+   a barra dentro do conteúdo, inclusive quando a sidebar usa o rail. */
+.ca-barra-mob {
+    --ca-barra-fundo: #0b1f3a;
+    --ca-barra-texto: #ffffff;
+    display: flex; position: sticky; z-index: 20; margin: 16px auto 0; max-width: 1360px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 10px; align-items: center; background: var(--ca-barra-fundo); color: var(--ca-barra-texto);
+    border-radius: 14px; padding: 8px; box-shadow: 0 8px 24px rgba(11, 31, 58, .3);
+}
+[data-theme="dark"] .ca-barra-mob { --ca-barra-fundo: #142c4b; }
+.ca .ca-mob-info { flex: 1; min-width: 0; display: grid; text-align: left; background: transparent; border: 0; padding: 4px 6px; border-radius: 8px; color: var(--ca-barra-texto); min-height: 44px; }
+.ca-mob-info b { font-size: 15px; }
+.ca-mob-info span { opacity: .85; font-size: 14px; }
+.ca .ca-mob-btn { border: 0; border-radius: 9px; padding: 10px 14px; min-height: 44px; font-weight: 700; background: var(--ca-barra-texto); color: var(--ca-barra-fundo); white-space: nowrap; flex-shrink: 0; }
+.ca .ca-mob-btn:hover:not(:disabled) { filter: brightness(.94); }
+.ca .ca-mob-btn:disabled { opacity: .55; cursor: not-allowed; }
+.ca .ca-barra-mob :focus-visible { outline-color: var(--ca-barra-texto); }
 
 @media (max-width: 1000px) {
     .ca { padding-bottom: 24px; }
     .ca-layout { grid-template-columns: minmax(0, 1fr); }
     .ca-relacao { position: static; }
-    .ca-barra-mob {
-        display: flex; position: sticky; z-index: 20; margin: 16px auto 0; max-width: 1240px;
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        gap: 10px; align-items: center; background: var(--ca-navy); color: var(--ca-navy-ink);
-        border-radius: 14px; padding: 8px 8px 8px 6px; box-shadow: 0 8px 24px rgba(11, 31, 58, .3);
-    }
-    .ca .ca-mob-info { flex: 1; min-width: 0; display: grid; text-align: left; background: transparent; border: 0; padding: 4px 8px; border-radius: 8px; color: var(--ca-navy-ink); }
-    .ca-mob-info b { font-size: 15px; }
-    .ca-mob-info span { opacity: .85; font-size: 14px; }
-    .ca .ca-mob-btn { border: 0; border-radius: 9px; padding: 10px 14px; min-height: 44px; font-weight: 700; background: var(--ca-navy-ink); color: var(--ca-navy); white-space: nowrap; }
-    .ca .ca-mob-btn:disabled { opacity: .55; cursor: not-allowed; }
-    .ca .ca-barra-mob :focus-visible { outline-color: var(--ca-navy-ink); }
 }
 
 @media (max-width: 640px) {

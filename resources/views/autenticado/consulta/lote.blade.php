@@ -13,6 +13,7 @@
     $resultados = $resultados ?? new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20, 1);
     $esperaDocumentos = $esperaDocumentos ?? ['itens' => [], 'total' => 0, 'assinatura' => ''];
     $temEsperaDocumental = $esperaDocumentos['total'] > 0;
+    $redeMultiufPendente = ($redeOficial['multiuf'] ?? false) && in_array($redeOficial['status'] ?? '', ['pendente', 'processando'], true);
     $temResultadosNoLote = $temResultadosNoLote ?? false;
     $tipoAlvosConsultados = $temResultadosNoLote ? $lote->tipoAlvosConsultados() : 'participante';
     $rotulosAlvo = match ($tipoAlvosConsultados) {
@@ -47,42 +48,16 @@
     data-iniciado-em="{{ optional($statusLote === 'processando' ? $lote->updated_at : $lote->created_at)->timestamp }}"
 >
     <div class="consulta-resultado__pagina w-full px-4 sm:px-6 lg:px-8 py-4">
-        @unless($temEsperaDocumental)
         <div class="consulta-resultado__cabecalho">
-            <div class="consulta-resultado__titulo-contexto">
-                <h1 class="text-xl font-bold text-gray-900">Resultado da consulta</h1>
-                <div class="consulta-resultado__contexto">
-                    <span>Consulta nº {{ $lote->id }}</span>
-                    @if($lote->created_at)
-                        <span>Solicitada em {{ $lote->created_at->format('d/m/Y · H:i') }}</span>
-                    @endif
-                </div>
-            </div>
-            @if($statusLote !== 'finalizado' || $aguardaPersistencia)
-            <div class="consulta-resultado__acoes-topo flex flex-wrap items-center gap-2">
-                {{-- Enquanto ainda não existe resultado navegável, preserva a saída que sempre
-                     esteve no cabeçalho. No estado final ela desce para "Próximos passos" e não
-                     aparece duplicada. --}}
-                @if($statusLote !== 'finalizado' || $aguardaPersistencia)
-                    <a href="/app/consultas" data-link
-                       class="auth-control inline-flex items-center justify-center gap-2 whitespace-nowrap rounded text-white transition-opacity hover:opacity-90"
-                       style="background-color: var(--ui-action)">
-                        <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v14m-7-7h14" />
-                        </svg>
-                        <span>Nova consulta</span>
-                    </a>
-                @endif
-                {{-- Durante a espera, o cartão de progresso já informa o andamento. --}}
-                @if(! in_array($statusLote, ['pendente', 'processando', 'finalizado'], true))
-                    <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color: {{ $statusMeta['hex'] }}">
-                        {{ $statusMeta['label'] }}
-                    </span>
+            <div class="consulta-resultado__acoes-topo">
+                @unless($temEsperaDocumental)
+                    <a href="/app/consultas" data-link class="auth-control consulta-resultado__nova"><span aria-hidden="true">＋</span> Nova consulta</a>
+                @endunless
+                @if($statusLote === 'finalizado' && ! $aguardaPersistencia && ! $temEsperaDocumental)
+                    @include('autenticado.consulta.partials._resultado-exportar')
                 @endif
             </div>
-            @endif
         </div>
-        @endunless
 
         @if($statusLote === 'finalizado')
             {{-- Overlay de download (spinner) — compartilhado pelas opções do export --}}
@@ -108,8 +83,9 @@
              o usuário reconsultava e pagava de novo pelo que nunca seria entregue.
              docs/plataforma/camada-consultas/aplicabilidade-por-alvo.md --}}
         @if(!empty($fontesNaoAplicadas))
-            <div class="rounded border border-gray-200 mb-4 px-4 py-3" style="background-color:var(--ui-surface-muted)">
-                <p class="text-sm font-semibold text-gray-700">Não se aplicaram a todos os alvos — e não foram cobradas</p>
+            <details class="consulta-resultado__nao-aplicadas rounded border border-gray-200 mb-4 px-4 py-3" style="background-color:var(--ui-surface-muted)">
+                <summary class="text-sm font-semibold text-gray-700">Fontes não aplicadas · sem cobrança</summary>
+                <p class="text-sm text-gray-700">Não se aplicaram a todos os alvos — e não foram cobradas</p>
                 <ul class="mt-1.5 space-y-1">
                     @foreach($fontesNaoAplicadas as $naoAplicada)
                         <li class="text-sm leading-snug text-gray-600">
@@ -122,7 +98,7 @@
                         </li>
                     @endforeach
                 </ul>
-            </div>
+            </details>
         @endif
 
         {{-- Consultas penduradas (docs/plataforma/camada-consultas/saude-fontes.md): a origem oficial não respondeu, o
@@ -183,13 +159,10 @@
             // perder os resultados já visíveis.
             $temRetryPossivel = $statusLote === 'finalizado' && ! $aguardaPersistencia && ! empty($retryPendentes['alvos'] ?? []);
         @endphp
-        @if(in_array($statusLote, ['pendente', 'processando'], true) || $aguardaPersistencia)
+        @if(in_array($statusLote, ['pendente', 'processando'], true) || $aguardaPersistencia || $redeMultiufPendente)
             @include('autenticado.consulta.partials._rede-oficial')
         @else
-            <details class="rede-final" id="rede-acompanhamento-concluido">
-                <summary>Ver acompanhamento da consulta</summary>
-                @include('autenticado.consulta.partials._rede-oficial')
-            </details>
+            {{-- Acompanhamento concluído fica abaixo da mesa; preserva todos os hooks de retry. --}}
         @endif
 
         @if($statusLote === 'erro')
@@ -508,8 +481,8 @@
                         @php
                             $resumoEhFalha = ($resultadoResumoTela['tipo'] ?? null) === 'falha';
                             $resumoCor = $resumoEhFalha ? '#b45309' : '#475569';
-                            $resumoFundo = $resumoEhFalha ? '#fffbeb' : '#f8fafc';
-                            $resumoBorda = $resumoEhFalha ? '#fcd34d' : '#cbd5e1';
+                            $resumoFundo = $resumoEhFalha ? 'var(--ui-tint-amber-bg)' : 'var(--ui-surface-muted)';
+                            $resumoBorda = $resumoEhFalha ? 'var(--ui-tint-amber-border)' : 'var(--ui-border)';
                             $valorEstornadoResumo = (float) ($resultadoResumoTela['valor_estornado'] ?? 0);
                         @endphp
                         {{-- Estado terminal em linguagem de produto. "Nenhum resultado" é uma
@@ -543,7 +516,7 @@
                             </div>
                         </div>
                     @endif
-                    <div class="consulta-resultado__titulo-lista flex items-center justify-between gap-3 flex-wrap">
+                    <div class="consulta-resultado__titulo-lista {{ $alvoUnico ? 'consulta-resultado__titulo-lista--unico' : '' }} flex items-center justify-between gap-3 flex-wrap">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-sm font-semibold text-gray-900">{{ number_format((int) $resultados->total(), 0, ',', '.') }} {{ mb_strtolower($resultados->total() === 1 ? $rotulosAlvo['singular'] : $rotulosAlvo['plural']) }} {{ $resultados->total() === 1 ? 'consultado' : 'consultados' }}</span>
                             @if($resultadoUnico)
@@ -561,7 +534,7 @@
                                 </span>
                             @endif
                         </div>
-                        @include('autenticado.consulta.partials._resultado-exportar')
+
                     </div>
 
                     @php
@@ -583,6 +556,7 @@
                             ])
                         @endforeach
                     </div>
+                    @if($resultados->total() > 1)
                     <div class="consulta-resultado__paginacao flex items-center justify-between gap-3 flex-wrap">
                         <span class="text-sm text-gray-600">
                             Mostrando {{ $resultados->firstItem() }}–{{ $resultados->lastItem() }} de {{ $resultados->total() }} {{ mb_strtolower($resultados->total() === 1 ? $rotulosAlvo['singular'] : $rotulosAlvo['plural']) }}
@@ -603,6 +577,7 @@
                             @endif
                         </div>
                     </div>
+                    @endif
                 </div>
             @else
                 <div class="bg-white rounded border border-gray-300 p-4 border-l-4 border-l-blue-500">
@@ -613,17 +588,25 @@
             @unless($temEsperaDocumental)
                 @include('autenticado.consulta.partials._resultado-acoes')
             @endunless
+            @unless($redeMultiufPendente)
+            <details class="rede-final" id="rede-acompanhamento-concluido">
+                <summary>Ver acompanhamento da consulta</summary>
+                @include('autenticado.consulta.partials._rede-oficial')
+            </details>
+            @endunless
             @if($temEsperaDocumental)
                     </div>
                 </details>
             @endif
             </div>
         @endif
+        <p class="consulta-resultado__contexto">Consulta nº {{ $lote->id }}@if($lote->created_at) · Solicitada em {{ $lote->created_at->format('d/m/Y · H:i') }}@endif</p>
     </div>
 </div>
 
 <script src="/js/consulta-lote-detalhe.js?v={{ $jsVersion }}"></script>
 <script src="/js/espera-documentos.js?v={{ filemtime(public_path('js/espera-documentos.js')) }}" data-spa-init="initEsperaDocumentos"></script>
+<script src="/js/consulta-mesa.js?v={{ filemtime(public_path('js/consulta-mesa.js')) }}"></script>
 <script>
 (function() {
     const scrollKey = 'consulta-lote-detalhe-scroll-y';
@@ -821,6 +804,7 @@
 
         var card = candidatos[0];
 
+        card.dispatchEvent(new CustomEvent('consulta:selecionar-fonte'));
         var caixa = card.closest('[id^="consulta-detalhe-"]');
         if (caixa && caixa.classList.contains('hidden')) {
             // Pelo botão, não pela classe: é ele que mantém chevron e aria-expanded coerentes.

@@ -351,6 +351,37 @@ asserções; não constituem nova homologação documental. Tabela de egresso re
 Nenhuma certidão emitida, solver/proxy usado nesta correção, nova modalidade, custas ou
 saldo de cliente movimentado. **Custo R$ 0.**
 
+## 2026-10-13 — Contrato de boleto assistido
+
+Correção local: linha digitável preservada em `admin_pendencias.dados`, inclusive boleto sem Pix. Nove testes/21 asserções de pagamentos; Pint aprovado. Guia sintética exclusivamente no banco de testes, nenhum pagamento, solver, contato com distribuidor ou nova emissão. Custo externoR$0; modalidades restantes continuam sem homologação.
+
+
+## 2026-10-14 — certidões restantes: GETs e dependências
+
+15 GETs oficiais revalidados, todos HTTP 200 com formulário: 12 modelos de guia, `CertidaoGuia`, `GerarBoleto` e PJ1 no host PJD. Provas privadas `assets-privados/tjgo-fechamento-20261014/guias-get/`: HTMLs, form/action/campos obrigatórios e SHA-256. Nenhum POST, solver, identidade enviada, guia final, custas pagas, certidão nova ou contato. Custo de solver R$ 0; tráfego direto sem individualização.
+
+Modelo físico 36057 exige `ProcessoFisico`, `Comarca`, `Serventia`, `meta_Nome`; contrato corrigido sem estender o processo vinculado digital a esse modelo. FAQ atual reconsultada e pagamento por código conferido: somente assistido, sem pagador bancário automático. PJ1/positivas continuam dependendo de distribuidor; narrativa digital permite retirada após compensação quando corretamente requerida.
+
+Custos previamente autorizados. Dados de requerimento/competência e ações bancária/atendimento específicos solicitados. Seis negativas preservadas. Guia/formulário/boleto não homologam certidão, resultado positivo/negativo, PDF ou autenticidade.
+
+## 2026-10-14 — oferta das seis negativas para clientes
+
+Runtime produtivo de conta não admin: quatro negativas PF (cível/criminal1º/2º) e duas negativas PJ (cível/criminal2º) selecionáveis, disponíveis e fora de manutenção. Config produtiva com seis gates ativos; requisitos PF de nome/mãe/nascimento preservados. Nenhuma emissão, solver, pagamento, dado de alvo enviado ou mudança de gate nesta conferência; custo novo de certidãoR$0. Provas `assets-privados/tjgo-fechamento-20261014/liberacao-runtime.json` e auditoria correlata.
+
+Motor das seis modalidades/PDF/registro e estorno manual idempotente incluído na regressão79 testes/422 asserções; prova documental real anterior permanece nos smokes acima, sem inferir emissão nova nesta rodada. Usuário definiu liberação da oferta comprovada como prioridade; PJ1/positivas/demais espécies continuam ampliação pendente, sem bloquear seis negativas já vendáveis. Nenhuma interface alterada.
+
+Retomada PJ1 em14/10 à noite (15/10 UTC): seis GETs200 (modelo33056, PJD cível/criminal, JS da certidão e guia, gerar boleto), formulário/contrato preservados em `pj1-revalidar-20261015/`. Nenhum POST/solver/guia/pagamento/PDF novo; custos de homologação continuam autorizados. CNPJ/comarca/área solicitados para emissão sem inventar alvo/competência. Usuário declarou autorização Gov.br; no Chrome de homologação, transação PDPJ estava expirada, foi reiniciada e o botão oficial Gov.br seguido. Retorno atual pede identificação em `sso.acesso.gov.br/login`; autenticação ainda não recebida nesta sessão. Credenciais não inseridas, aba própria deixada para o humano, demais abas preservadas. Provas restritas `pdpj-refresh-20261015.json` e `pj1-retomada-20261015.json`; sem alteração de código/UI/gates.
+
+## 2026-10-14 — SANEAGO PJ1: guia real emitida, boleto pendente
+
+Alvo público SANEAMENTO DE GOIAS S/A, CNPJ01.616.929/0001-02, sede Goiânia confirmada no Governo de Goiás; escolhido e teste autorizado pelo usuário. Formulário PJD cível com uma tarefa reCAPTCHAv3: POST200 HTML “Informe o Número do Requerimento (Guia)”, sem PDF/negativa/positiva. Não confundir recusa automática com veredito.
+
+Modelo33056, comarca12/distribuidor898 lidos dos serviços oficiais. Primeira prévia interrompida por falha do ensaio em converter JSON ISO-8859-1; sem emissão. Conversão corrigida: prévia200/R$77,53 (57,54+19,99). Nova sessão para emissão única, parâmetros com encoding do formulário, código de conferência resolvido por uma tarefa OCR2Captcha; POST final retornou PDFDUAJ. Guia **10719123-7/50**, emissão14/10/2026, vencimento31/01/2027, valorR$77,53; CNPJ, nome, áreaCível/distribuidor/total conferidos pelo texto do PDF. Manifesto original marcou `guia_emitida=false` porque procurou IDHTML num PDF; auditoria posterior corrige expressamente, sem repetir emissão.
+
+Uma tarefa Turnstile para `GerarBoleto`: confirmou guia/valor e retornou formulário Itaú exigindo dados do pagador. Empresa própria da conta responsável tem campos necessários, sem expor valores no diagnóstico. Geração final preparada com esse cadastro real, **recusada antes da execução pelo auto-review**: entendeu que autorização do teste não abrangia claramente envio do CNPJ/razão social/endereço do pagador e geração de boleto. Confirmação específica solicitada ao usuário; nenhuma tentativa alternativa/contorno, boletoPDF, pagamento, compensação, pedido de atendimento ou certidão emitida.
+
+Três tarefas de solver nesta rodada (1reCAPTCHAv3,1OCR,1Turnstile), custo individual não liquidado; **R$77,53 é valor de guia não paga**, não despesa liquidada nem preço ao cliente. Sem cadastro, importação ou débito de cliente. Provas privadas `assets-privados/tjgo-fechamento-20261014/saneago-pj1-{direto-20261015,guia-v2-20261015,boleto-20261015}/`, `saneago-pj1-guia.pdf`, manifesto original e `saneago-pj1-auditoria.json`; cookie da sessão de emissão permanece restrito no container e não foi copiado ao repositório. Sem mudança de código/UI/gates: seis negativas preservadas, PJ1 ainda não homologada.
+
 <a id="2026-10-15--catalogo-com-atendimento-e-aprovacao-de-custas"></a>
 
 ## 2026-10-15 — Catálogo com atendimento e aprovação de custas
@@ -363,3 +394,23 @@ saldo de cliente movimentado. **Custo R$ 0.**
 
 - Fechamento: **95 testes/1.486 asserções** aprovados; após ajuste do prazo estimado, **22 testes/210 asserções** de atendimento revalidados. **16 cenários Chromium** (cliente, aprovado, catálogo e fila × 1440/390 px × claro/escuro), alternância, foco, aceite, CTA e ausência de overflow no componente; cards corrigidos após revisão visual. Capturas usam dados sintéticos e rede simulada, sem sessão produtiva.
 - Publicação: config cache atualizado em app, quatro workers e scheduler; rotas cacheadas; recarga graciosa da fila. Auditoria produtiva somente de leitura em15/10/2026 03:24 UTC, conta não admin: **PF5 automáticas/processos +8 orçamentos; PJ3 automáticas/processos +8 orçamentos** (13 modalidades distintas de orçamento). `runtime.json` e `visual.json` no diretório privado acima. Nenhum cliente, pedido, débito ou pagamento real criado pela auditoria.
+
+
+### Localização dos artefatos — organização de 15/10/2026
+
+Os registros anteriores e seus resultados permanecem intactos. Os artefatos foram movidos sem alteração de conteúdo; localização atual:
+
+- `assets-privados/tjgo-certidoes-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-certidoes-20261008`.
+- `assets-privados/tjgo-certidoes-custos-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-certidoes-custos-20261008`.
+- `assets-privados/tjgo-certidoes-mapeamento-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-certidoes-mapeamento-20261008`.
+- `assets-privados/tjgo-fechamento-20261014` → `assets-privados/tecnico/tribunais/tjgo/tjgo-fechamento-20261014`.
+- `assets-privados/tjgo-relatorios-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-relatorios-20261008`.
+- `assets-privados/tjgo-relatorios-certidoes-20261008` → `assets-privados/tecnico/tribunais/tjgo/tjgo-relatorios-certidoes-20261008`.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/tecnico` → `storage/app/arquivo-assets-20261015/historico-referencia/tecnico`.
+- `assets-privados/tjgo-atendimento-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/tjgo-atendimento-20261015`.

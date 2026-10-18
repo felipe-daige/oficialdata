@@ -9,8 +9,75 @@ use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
+function resultadoParaPrevia(User $user, string $path, array $extra = []): ConsultaResultado
+{
+    $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => ConsultaLote::STATUS_FINALIZADO,
+        'total_participantes' => 1, 'creditos_cobrados' => 0, 'tab_id' => 'previa-'.uniqid()]);
+
+    return ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => ConsultaResultado::STATUS_SUCESSO,
+        'resultado_dados' => ['cnd_federal' => ['comprovante_arquivo' => $path] + $extra]]);
+}
+
 beforeEach(function () {
     Storage::fake('local');
+});
+
+it('prévia rasteriza só a primeira página e exige o dono em cada acesso', function () {
+    $dono = User::factory()->create();
+    $path = "comprovantes/{$dono->id}/previa.pdf";
+    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<html><body style="margin:0"><div style="height:900px;background:#ef2222">Primeira página</div><div style="page-break-before:always;height:900px;background:#2222ef">Segunda página</div></body></html>')->output();
+    Storage::disk('local')->put($path, $pdf);
+    $resultado = resultadoParaPrevia($dono, $path);
+    $url = route('app.consulta.comprovante', [$resultado, 'cnd_federal']).'?miniatura=1';
+    $response = $this->actingAs($dono)->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    $bytes = $response->getContent();
+    $imagem = imagecreatefromstring($bytes);
+    $pixel = imagecolorsforindex($imagem, imagecolorat($imagem, (int) (imagesx($imagem) / 2), (int) (imagesy($imagem) / 2)));
+    expect(max(imagesx($imagem), imagesy($imagem)))->toBeLessThanOrEqual(640)
+        ->and(strlen($bytes))->toBeLessThan(200000)
+        ->and($pixel['red'])->toBeGreaterThan($pixel['blue'])
+        ->and($response->headers->get('Cache-Control'))->toContain('private')->toContain('no-store');
+    imagedestroy($imagem);
+    $this->actingAs($dono)->get($url)->assertOk();
+    expect(Storage::disk('local')->get($path))->toBe($pdf);
+    $this->actingAs(User::factory()->create())->get($url)->assertNotFound();
+    Storage::disk('local')->delete($path);
+    $this->actingAs($dono)->get($url)->assertNotFound();
+});
+
+it('prévia nunca redireciona para a origem nem mostra arquivo de outra conta ou excluído', function () {
+    \Illuminate\Support\Facades\Http::preventStrayRequests();
+    $user = User::factory()->create();
+    foreach (['comprovantes/999999/outro.pdf', "comprovantes/{$user->id}/../outro.pdf", "comprovantes/{$user->id}/ausente.pdf"] as $path) {
+        $resultado = resultadoParaPrevia($user, $path, ['comprovante' => 'https://origem.example/documento.pdf']);
+        $this->actingAs($user)->get(route('app.consulta.comprovante', [$resultado, 'cnd_federal']).'?miniatura=1')->assertNotFound();
+    }
+    $path = "comprovantes/{$user->id}/excluido.pdf";
+    Storage::disk('local')->put($path, '%PDF');
+    $resultado = resultadoParaPrevia($user, $path, ['comprovante_excluido_em' => now()->toIso8601String()]);
+    $this->actingAs($user)->get(route('app.consulta.comprovante', [$resultado, 'cnd_federal']).'?miniatura=1')->assertNotFound();
+    \Illuminate\Support\Facades\Http::assertNothingSent();
+});
+
+it('comprovante nosso (sintético) também tem prévia — é o papel que o botão abre', function () {
+    $user = User::factory()->create();
+    $path = "comprovantes/{$user->id}/sem-emissao.pdf";
+    Storage::disk('local')->put($path, \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<html><body>Sem emissão</body></html>')->output());
+    $resultado = resultadoParaPrevia($user, $path, ['comprovante_sintetico' => true]);
+
+    $this->actingAs($user)->get(route('app.consulta.comprovante', [$resultado, 'cnd_federal']).'?miniatura=1')
+        ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+});
+
+it('prévia aceita HTML arquivado sem recursos remotos e degrada para arquivo inválido', function () {
+    $user = User::factory()->create();
+    $path = "comprovantes/{$user->id}/origem.html";
+    Storage::disk('local')->put($path, '<html><body>Certidão de exemplo<img src="https://origem.example/imagem.png"><script>alert(1)</script></body></html>');
+    $resultado = resultadoParaPrevia($user, $path);
+    $url = route('app.consulta.comprovante', [$resultado, 'cnd_federal']).'?miniatura=1';
+    $this->actingAs($user)->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
+    Storage::disk('local')->put($path, 'arquivo inválido');
+    $this->actingAs($user)->get($url)->assertNotFound();
 });
 
 it('dono baixa comprovante de certidão e não-dono recebe 404', function () {

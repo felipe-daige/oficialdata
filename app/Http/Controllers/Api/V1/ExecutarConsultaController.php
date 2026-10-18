@@ -111,6 +111,11 @@ class ExecutarConsultaController extends Controller
             return $recusa;
         }
 
+        if ($chaveFonte === 'tjgo_projudi_processos') {
+            $request->validate(['pagina' => ['sometimes', 'integer', 'min:1', 'max:40'],
+                'status_processo' => ['nullable', 'in:arquivado']]);
+        }
+
         $validado = $request->validate([
             'cpf_cnpj' => ['required', 'string', 'max:20'],
             'uf' => ['nullable', 'string', \App\Support\Uf::regra('UF da consulta')],

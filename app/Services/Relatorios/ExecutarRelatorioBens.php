@@ -79,7 +79,7 @@ class ExecutarRelatorioBens
             }
             $pedido->update(['composicao' => $comp]);
         }
-        if (! $this->lotes->fechados($pedido->lotesDa('principal')) && ! $this->estourou($pedido)) {
+        if (! $this->lotes->fechados($pedido->lotesDa('principal'))) {
             $this->esperar($pedido);
 
             return;
@@ -141,7 +141,7 @@ class ExecutarRelatorioBens
         }
         $comp['indisponiveis'] = array_values(array_unique(array_merge($comp['indisponiveis'] ?? [], $this->composicao->indisponiveis())));
         $pedido->update(['composicao' => $comp]);
-        if (! $this->lotes->fechados($pedido->lotesDa('processos')) && ! $this->estourou($pedido)) {
+        if (! $this->lotes->fechados($pedido->lotesDa('processos'))) {
             $this->esperar($pedido);
 
             return;
@@ -174,17 +174,7 @@ class ExecutarRelatorioBens
             $pedido->update(['composicao' => $comp]);
         }
 
-        return ! $this->lotes->fechados($pedido->lotesDa('expansao')) && ! $this->estourou($pedido);
-    }
-
-    private function estourou(RelatorioPedido $pedido): bool
-    {
-        $min = (int) config('relatorios.bens.timeout_base_min', 30);
-        if ($pedido->etapa === 'principal') {
-            $min += count((array) $pedido->ufs) * (int) config('relatorios.bens.timeout_por_uf_min', 3);
-        }
-
-        return $pedido->etapa_iniciada_em?->lt(now()->subMinutes($min)) ?? false;
+        return ! $this->lotes->fechados($pedido->lotesDa('expansao'));
     }
 
     private function esperar(RelatorioPedido $pedido): void

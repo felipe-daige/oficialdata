@@ -27,6 +27,17 @@
 @endsection
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Resultados da investigação',
+        'fonteSintese' => 'Acervo da conta e anotações da investigação',
+        'dataSintese' => $emitidoEm,
+        'indicadoresSintese' => [['label' => 'Bens', 'valor' => $totais['bens']], ['label' => 'Processos', 'valor' => $totais['processos']], ['label' => 'Certidões', 'valor' => $totais['certidoes']]],
+        'textoSintese' => 'Fatos consultados e correlações mantêm suas fontes, datas e limites; as fichas e a folha de proveniência sustentam cada resultado.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'Quem foi investigado, fichas B e proveniência',
+    ])
+
 
     {{-- ══ CADERNO A ══ --}}
 
@@ -41,7 +52,7 @@
                     <td>
                         <div class="ident-k">Alvo-raiz</div>
                         <div class="ident-v">{{ $investigacao->alvo_nome ?: '—' }}</div>
-                        <div class="small muted mono">{{ $investigacao->alvo_documento }}</div>
+                        <div class="small muted mono"><x-documento-pdf :valor="$investigacao->alvo_documento" /></div>
                     </td>
                     <td>
                         <div class="ident-k">Finalidade declarada (LGPD)</div>
@@ -79,34 +90,16 @@
         <div class="secao-header">Quem foi investigado<span class="meta">{{ $totais['documentos'] }} documento(s)</span></div>
         <div class="secao-body">
             <table class="table">
-                <thead>
-                    <tr>
-                        <th style="width:16px;">#</th>
-                        <th style="width:96px;">Documento</th>
-                        <th>Identificação</th>
-                        <th style="width:34px;" class="center">Bens</th>
-                        <th style="width:38px;" class="center">Proc.</th>
-                        <th style="width:38px;" class="center">Cert.</th>
-                        <th style="width:44px;" class="center">Consult.</th>
-                        <th style="width:58px;" class="right">Ficha</th>
-                    </tr>
-                </thead>
+                <thead><tr><th style="width:8%;">#</th><th style="width:52%;">Investigado / documento</th><th style="width:30%;">Acervo</th><th style="width:10%;">Ficha</th></tr></thead>
                 <tbody>
                     @foreach($fichas as $i => $ficha)
                         <tr>
-                            <td class="mono">{{ $i + 1 }}</td>
-                            <td class="mono">{{ $ficha['documento_formatado'] ?? $ficha['documento'] }}</td>
-                            <td>
-                                {{ $ficha['rotulo'] }}
-                                @if($ficha['raiz'])
-                                    <span class="badge" style="background-color:#1e4679;margin-left:4px;">Raiz</span>
-                                @endif
+                            <td>{{ $i + 1 }}</td>
+                            <td>{{ $ficha['rotulo'] ?: 'Não identificado' }}<br><x-documento-pdf :valor="$ficha['documento']" />
+                                @if($ficha['raiz'])<div><span class="badge" style="background-color:#1e4679;">Raiz</span></div>@endif
                             </td>
-                            <td class="center">{{ $ficha['totais']['bens'] ?? 0 }}</td>
-                            <td class="center">{{ $ficha['totais']['processos'] ?? 0 }}</td>
-                            <td class="center">{{ count($ficha['certidoes'] ?? []) }}</td>
-                            <td class="center">{{ $ficha['totais']['consultas'] ?? 0 }}</td>
-                            <td class="right small muted">{{ $ficha['peso'] === 'completa' ? 'B'.($i + 1) : 'resumida' }}</td>
+                            <td>{{ ($ficha['totais']['bens'] ?? 0) }} bens · {{ ($ficha['totais']['processos'] ?? 0) }} processos<br>{{ count($ficha['certidoes'] ?? []) }} certidões · {{ ($ficha['totais']['consultas'] ?? 0) }} consultas</td>
+                            <td>{{ $ficha['peso'] === 'completa' ? 'B'.($i + 1) : 'resumida' }}</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -481,7 +474,7 @@
                                 <td class="right mono small">
                                     {{ $anexo['existe'] ? number_format($anexo['bytes'] / 1024, 0, ',', '.').' KB' : '—' }}
                                 </td>
-                                <td class="mono" style="font-size:6.4pt;word-break:break-all;">
+                                <td class="mono" style="font-size:9pt;word-break:break-all;">
                                     @if($anexo['sha256'])
                                         {{ $anexo['sha256'] }}
                                     @else

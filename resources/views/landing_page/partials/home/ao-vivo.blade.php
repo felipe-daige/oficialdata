@@ -1,50 +1,66 @@
 <div class="home-live" data-home-live>
 
-<section class="rail"><div class="wrap">
-  <p>Consultas direto em órgãos como</p>
-  <ul>
-    <li><img src="{{ asset('images/orgaos/receita-federal.svg') }}" alt="">Receita Federal</li><li><img src="{{ asset('images/orgaos/pgfn.png') }}" alt="" width="240" height="215">PGFN</li><li><img src="{{ asset('images/orgaos/caixa.png') }}" alt="" width="256" height="256">Caixa</li><li><img src="{{ asset('images/orgaos/tst.png') }}" alt="" width="48" height="48">TST</li><li><img src="{{ asset('images/orgaos/cnj.svg') }}" alt="">CNJ</li><li><img src="{{ asset('images/orgaos/tcu.png') }}" alt="" width="256" height="256">TCU</li><li><img src="{{ asset('images/orgaos/onr.svg') }}" alt="">Registro de imóveis</li><li><img src="{{ asset('images/orgaos/cenprot.png') }}" alt="" width="240" height="240">Cartórios de protesto</li>
-  </ul>
+<section class="rail" aria-labelledby="rail-titulo"><div class="wrap">
+  <div class="rail__cab"><p id="rail-titulo">Da informação à decisão</p><span aria-hidden="true"></span></div>
+  <ol role="list" aria-label="Da consulta à decisão">
+    <li>
+      <div class="rail__marco" aria-hidden="true"><span>01</span><i></i></div>
+      <div class="rail__corpo">
+        <div class="rail__texto"><strong>Consulte</strong><p>A informação certa,<br>direto da fonte.</p></div>
+        <svg class="rail__visual" viewBox="0 0 88 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="rail__papel" x="11" y="7" width="43" height="57" rx="6"/><rect class="rail__papel" x="20" y="14" width="43" height="57" rx="6"/><path class="rail__traco" d="M30 27h22M30 35h17M30 43h11"/><circle class="rail__lente" cx="60" cy="52" r="15"/><path d="m71 63 9 9M54 52h12M60 46v12"/></svg>
+      </div>
+    </li>
+    <li>
+      <div class="rail__marco" aria-hidden="true"><span>02</span><i></i></div>
+      <div class="rail__corpo">
+        <div class="rail__texto"><strong>Conecte</strong><p>Dados que se cruzam.<br>Contexto que se revela.</p></div>
+        <svg class="rail__visual" viewBox="0 0 88 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="rail__traco" d="m23 19 23 17M23 61l23-17M56 36l17-17M56 44l17 17M23 19v42"/><circle class="rail__papel" cx="18" cy="15" r="8"/><circle class="rail__papel" cx="18" cy="65" r="8"/><circle class="rail__papel" cx="76" cy="15" r="6"/><circle class="rail__papel" cx="76" cy="65" r="6"/><rect class="rail__lente" x="34" y="24" width="32" height="32" rx="10"/><circle cx="50" cy="40" r="5"/></svg>
+      </div>
+    </li>
+    <li>
+      <div class="rail__marco" aria-hidden="true"><span>03</span><i></i></div>
+      <div class="rail__corpo">
+        <div class="rail__texto"><strong>Decida</strong><p>Mais contexto na análise.<br>Mais clareza na decisão.</p></div>
+        <svg class="rail__visual" viewBox="0 0 88 80" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect class="rail__papel" x="13" y="9" width="48" height="63" rx="6"/><path class="rail__traco" d="M24 24h19M24 33h13M24 55h12M24 63h20"/><circle class="rail__lente" cx="61" cy="44" r="18"/><path d="m53 44 5 5 11-11" stroke-width="2"/></svg>
+      </div>
+    </li>
+  </ol>
 </div></section>
-<section class="story"><div class="wrap story__in">
-  <div class="story__head"><h2>Do resultado ao dossiê.</h2><p>O que a consulta encontra vira um caso que você investiga, acompanha e entrega.</p></div>
-  <ol class="passos"><li class="passo is-ativo" data-passo="1"><h3>Leia o veredito de cada fonte</h3><p>A mesa de análise reúne o veredito, os detalhes e a primeira página do comprovante. Dívida ativa, certidão positiva e protestos aparecem com valores, datas e cartórios.</p><a class="link" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'consultas']) }}">Conhecer Consultas</a>
-      <picture class="passo__img passo__img--mesa so-claro"><source media="(max-width: 760px)" srcset="{{ asset('images/landing/home/mesa-analise-mobile-light-74f95ef260.webp') }}" width="776" height="2032"><img class="" src="{{ asset('images/landing/home/mesa-analise-light-9530aecfd9.webp') }}" alt="Mesa de análise: CND Federal positiva com débitos, informações detalhadas e primeira página do comprovante fictício" loading="lazy" width="1888" height="1328"></picture><picture class="passo__img passo__img--mesa so-escuro"><source media="(max-width: 760px)" srcset="{{ asset('images/landing/home/mesa-analise-mobile-dark-a51c272c14.webp') }}" width="776" height="2032"><img class="" src="{{ asset('images/landing/home/mesa-analise-dark-05663c1e35.webp') }}" alt="Mesa de análise: CND Federal positiva com débitos, informações detalhadas e primeira página do comprovante fictício" loading="lazy" width="1888" height="1328"></picture></li><li class="passo" data-passo="2"><h3>Siga os vínculos</h3><p>Sócios, empresas, possíveis parentes, telefones e bens em um mapa. Quando dois caminhos chegam à mesma empresa, a ligação mostra os dois.</p><a class="link" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'investigacao']) }}">Conhecer Investigação</a>
-      <img class="passo__img so-claro" src="{{ asset('images/landing/home/rede2-light-97ffe46588.webp') }}" alt="Canvas de investigação com 16 pessoas, empresas, veículos e imóveis ligados" loading="lazy" width="1800" height="1121"><img class="passo__img so-escuro" src="{{ asset('images/landing/home/rede2-dark-4a41cdcea7.webp') }}" alt="Canvas de investigação com 16 pessoas, empresas, veículos e imóveis ligados" loading="lazy" width="1800" height="1121"></li><li class="passo" data-passo="3"><h3>Acompanhe os processos</h3><p>Monitore movimentações por número, CPF, CNPJ ou OAB, vigie novas ações de uma parte e leve os prazos para a agenda.</p><a class="link" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'monitoramento']) }}">Conhecer Processos</a>
-      <img class="passo__img so-claro" src="{{ asset('images/landing/home/processo-light-fa2920b3e6.webp') }}" alt="Processo monitorado com prazo para amanhã e uma movimentação nova" loading="lazy" width="1888" height="804"><img class="passo__img so-escuro" src="{{ asset('images/landing/home/processo-dark-fd14a5cd07.webp') }}" alt="Processo monitorado com prazo para amanhã e uma movimentação nova" loading="lazy" width="1888" height="804"></li><li class="passo" data-passo="4"><h3>Entregue o dossiê</h3><p>O PDF traz cada resultado com a origem, os apontamentos em destaque e o QR que permite a qualquer pessoa conferir a autenticidade.</p><a class="link" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'relatorios']) }}">Conhecer Relatórios</a>
-      <img class="passo__img passo__img--papel" src="{{ asset('images/landing/home/dossie-p5-41448f27a8.webp') }}" alt="Página do relatório em PDF com a dívida ativa da União e a CND Federal positivas" loading="lazy" width="1100" height="1555"></li></ol>
-  <div class="palco" aria-hidden="true"><figure data-quadro="1" class="is-ativo quadro--mesa"><img class="so-claro" src="{{ asset('images/landing/home/mesa-analise-light-9530aecfd9.webp') }}" alt="Mesa de análise: CND Federal positiva com débitos, informações detalhadas e primeira página do comprovante fictício" loading="lazy" width="1888" height="1328"><img class="so-escuro" src="{{ asset('images/landing/home/mesa-analise-dark-05663c1e35.webp') }}" alt="" loading="lazy" width="1888" height="1328"></figure><figure data-quadro="2" class=""><img class="so-claro" src="{{ asset('images/landing/home/rede2-light-97ffe46588.webp') }}" alt="Canvas de investigação com 16 pessoas, empresas, veículos e imóveis ligados" loading="lazy" width="1800" height="1121"><img class="so-escuro" src="{{ asset('images/landing/home/rede2-dark-4a41cdcea7.webp') }}" alt="" loading="lazy" width="1800" height="1121"></figure><figure data-quadro="3" class=""><img class="so-claro" src="{{ asset('images/landing/home/processo-light-fa2920b3e6.webp') }}" alt="Processo monitorado com prazo para amanhã e uma movimentação nova" loading="lazy" width="1888" height="804"><img class="so-escuro" src="{{ asset('images/landing/home/processo-dark-fd14a5cd07.webp') }}" alt="" loading="lazy" width="1888" height="804"></figure><figure data-quadro="4" class="quadro--papel"><img class="papel papel--tras" src="{{ asset('images/landing/home/dossie-p1-8e299ade44.webp') }}" alt="" loading="lazy" width="1100" height="1555"><img class="papel papel--frente" src="{{ asset('images/landing/home/dossie-p5-41448f27a8.webp') }}" alt="Página do relatório em PDF com a dívida ativa da União e a CND Federal positivas" loading="lazy" width="1100" height="1555"></figure><figcaption>Telas reais, dados fictícios</figcaption></div>
-</div></section>
-<section class="sec depois"><div class="wrap">
-  <div class="sec__head"><h2>Consulte uma vez. Acompanhe o que muda.</h2><p>Depois da consulta, a plataforma continua olhando e avisa quando algo muda no caso.</p></div>
-  <ol class="depois__trilha"><li class="evento"><time>Hoje</time><h3>Consulta concluída</h3><p>8 fontes concluídas e 3 apontamentos para analisar: dívida ativa, CND Federal positiva e protestos.</p><span class="evento__tag evento__tag--ok">Resultado salvo</span></li><li class="evento"><time>3 dias depois</time><h3>Movimentação nova</h3><p>Intimação para manifestação no processo monitorado do TJSP. O prazo vai para a agenda.</p><span class="evento__tag">Prazo na agenda</span></li><li class="evento"><time>12 dias depois</time><h3>Nova ação contra a parte</h3><p>A vigilância encontrou um processo novo com o mesmo CNPJ em outro tribunal coberto.</p><span class="evento__tag evento__tag--info">Vigilância da parte</span></li><li class="evento"><time>28 dias depois</time><h3>Certidão perto de vencer</h3><p>Uma certidão está perto de vencer. Consulte de novo a partir do mesmo resultado.</p><span class="evento__tag">Validade</span></li></ol>
-</div></section>
-
-<section class="sec sec--index"><div class="wrap">
-  <div class="sec__head"><h2>Uma conta para a rotina inteira.</h2><p>Comece por uma consulta e use o resto quando fizer sentido. O que ainda está em construção aparece marcado.</p></div>
-  <div class="index"><a class="index__row" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'consultas']) }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><h3>Consultas</h3><p>CPF e CNPJ em certidões, cadastros, protestos e processos, com comprovante.</p><span class="state state--ok">Disponível</span></a><a class="index__row" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'investigacao']) }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="4" r="2"/><circle cx="20" cy="4" r="2"/><circle cx="4" cy="20" r="2"/><circle cx="20" cy="20" r="2"/><path d="m6 6 4 4m4 4 4 4M18 6l-4 4m-4 4-4 4"/></svg><h3>Investigação</h3><p>Sócios, empresas, parentes possíveis e bens em um mapa que você continua depois.</p><span class="state state--ok">Disponível</span></a><a class="index__row" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'monitoramento']) }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><h3>Processos</h3><p>Busca por número, CPF, CNPJ ou OAB; movimentações, novas ações e prazos.</p><span class="state state--ok">Disponível</span></a><a class="index__row" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'calculadoras']) }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8M8 11h2m4 0h2M8 15h2m4 0h2M8 19h2m4 0h2"/></svg><h3>Cálculos judiciais</h3><p>Atualização de valores, cumprimento de sentença e custas, com memória em PDF.</p><span class="state state--ok">Disponível</span></a><a class="index__row" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'relatorios']) }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h8"/></svg><h3>Relatórios e dossiês</h3><p>PDF das consultas, dossiê da investigação e relatório processual.</p><span class="state state--ok">Disponível</span></a><a class="index__row" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'escritorio']) }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="2"/><path d="M8 6V3h8v3M3 12h18M10 12v3h4v-3"/></svg><h3>Rotina do escritório</h3><p>Clientes, tarefas, conversas da equipe, agenda e arquivos.</p><span class="state state--ok">Disponível</span></a><a class="index__row" href="{{ route('solucoes.ferramenta', ['ferramenta' => 'fiscal']) }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v18h17M8 16v-4m5 4V8m5 8V5"/></svg><h3>Inteligência fiscal</h3><p>SPED, XML, clearance de notas e Score Fiscal para a carteira.</p><span class="state state--ok">Disponível</span></a><a class="index__row" href="{{ route('signup') }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6 6l2 2m8 8 2 2M6 18l2-2m8-8 2-2"/><circle cx="12" cy="12" r="3"/></svg><h3>IA jurídica</h3><p>Pesquisa de jurisprudência e apoio à escrita, com revisão humana.</p><span class="state state--soon">Em desenvolvimento</span></a><a class="index__row" href="{{ route('signup') }}"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><h3>Site e atendimento</h3><p>Página do escritório e atendimento conectado ao WhatsApp.</p><span class="state state--soon">Em desenvolvimento</span></a></div>
-</div></section>
+@include('landing_page.partials.home.demonstracao')
+@include('landing_page.partials.home.ferramentas')
 <section class="sec sec--catalog"><div class="wrap">
-  <div class="sec__head"><h2>170+ fontes no catálogo, com preço por fonte.</h2><p>Consulte só o que precisa, sem assinatura. Cada fonte mostra o órgão de origem e o valor em reais antes da consulta.</p></div>
+  <div class="sec__head"><h2>Encontre a fonte que precisa.</h2><p>170+ fontes. Preço informado antes de consultar.</p></div>
   <div class="cat2" data-cat2>
     <label class="cat2__campo" for="cat2-busca"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><span class="sr-only">Buscar no catálogo</span><input id="cat2-busca" type="search" autocomplete="off" placeholder="Buscar fonte, órgão ou assunto"></label>
     <div class="cat2__dicas"><span>Tente</span><button type="button" class="chip" data-termo="TJSP">TJSP</button><button type="button" class="chip" data-termo="protesto">Protesto</button><button type="button" class="chip" data-termo="matrícula">Matrícula</button><button type="button" class="chip" data-termo="CND">CND</button><button type="button" class="chip" data-termo="IBAMA">IBAMA</button></div>
     <div class="cat2__res" data-cat2-res hidden aria-live="polite"></div>
   </div>
-  <div class="groups groups--v2" data-cat2-grupos>
+  <div class="od-categorias" data-cat2-grupos><div class="groups groups--v2">
 @foreach($homeAoVivo['grupos'] as $grupo => $fontes)
 <div class="group group--v2"><div><strong>{{ $grupo }}</strong><small>{{ $fontes->take(2)->pluck('nome')->implode(' · ') }}</small></div><span class="group__n"><b>{{ $fontes->count() }}</b> fontes</span></div>
 @endforeach
-</div>
-<div class="catalog-tools"><a class="btn btn--ghost" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver catálogo completo, com preços</a></div>
+</div></div>
+<div class="catalog-tools"><a class="btn btn--ghost" href="{{ route('consulta') }}#catalogo" data-abrir="modal-catalogo">Ver catálogo completo, com preços</a><a class="link" href="{{ route('agendar') }}">Falar com especialista</a></div>
   <script id="catalogo-dados" type="application/json">{!! json_encode($homeAoVivo['catalogo'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) !!}</script>
 </div></section>
 <section class="sec sec--who"><div class="wrap">
-  <div class="sec__head"><h2>Feito para quem decide com documento na mão.</h2></div>
+  <div class="sec__head"><h2>Para o seu escritório.</h2></div>
   <div class="who">
-    <div class="who__item"><h3>Advocacia</h3><p>Diligência das partes, processos por OAB, prazos na agenda e cálculos para o caso.</p><a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}">Soluções para advogados</a></div>
-    <div class="who__item"><h3>Imobiliárias</h3><p>Certidões do vendedor e do imóvel, matrícula e pesquisa de bens antes da compra e venda.</p><a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'imobiliarias']) }}">Soluções para imobiliárias</a></div>
-    <div class="who__item"><h3>Contabilidade</h3><p>Regularidade fiscal da carteira, SPED e XML, clearance de notas e Score Fiscal.</p><a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'contadores']) }}">Soluções para contadores</a></div>
+    <div class="who__item">
+      <div class="who__icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M32 12v37M17 50h30M23 55h18M14 21h36"/><circle cx="32" cy="15" r="4" fill="var(--surface)"/><path d="m15 23-7 16h14l-7-16Zm34 0-7 16h14l-7-16Z" fill="currentColor" fill-opacity=".1"/><path d="M8 39a7 7 0 0 0 14 0m20 0a7 7 0 0 0 14 0"/><path d="m12 12 2 2m38-2-2 2" opacity=".5"/></svg></div>
+      <h3>Advocacia</h3><p>Diligências, processos e prazos.</p>
+      <a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'advogados']) }}">Explorar<span class="sr-only"> soluções para advogados</span> <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="who__item">
+      <div class="who__icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m8 30 20-17 20 17M13 27v27h28V27"/><path d="M24 54V40h9v14M21 29h6v6h-6z" fill="currentColor" fill-opacity=".1"/><path d="M40 11h11v13M45 16h2M45 21h2" opacity=".5"/><circle cx="48" cy="39" r="7" fill="var(--surface)"/><path d="M48 46v10m0-3h5m-5-4h3"/></svg></div>
+      <h3>Imobiliárias</h3><p>Certidões, matrículas e bens.</p>
+      <a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'imobiliarias']) }}">Explorar<span class="sr-only"> soluções para imobiliárias</span> <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="who__item">
+      <div class="who__icon" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M32 53H12V11h25l9 9v7M36 11v11h10M19 22h9M19 29h14M19 36h8M19 43h6"/><rect x="31" y="29" width="23" height="27" rx="4" fill="var(--surface)"/><path d="M36 35h13v5H36z" fill="currentColor" fill-opacity=".1"/><path d="M37 45h2m7 0h2m-11 5h2m7 0h2"/></svg></div>
+      <h3>Contabilidade</h3><p>Regularidade, SPED e XML.</p>
+      <a class="link" href="{{ route('solucoes.vertical', ['vertical' => 'contadores']) }}">Explorar<span class="sr-only"> soluções para contadores</span> <span aria-hidden="true">→</span></a>
+    </div>
   </div>
 </div></section>
 @include('landing_page.partials.home.planos')
@@ -58,27 +74,7 @@
     <details><summary>Posso testar o plano {{ \App\Support\TrialOferta::plano() }}?</summary><p>Sim. Crie a conta e responda o formulário para solicitar {{ (int) config('trial.validade_dias') }} dias do plano {{ \App\Support\TrialOferta::plano() }}. A liberação é manual e não inclui bônus de saldo.</p></details>
   </div>
 </div></section>
-<section class="sec final" id="consultar"><div class="wrap"><div class="certidao">
-  <svg class="certidao__ondas" data-ondas aria-hidden="true" preserveAspectRatio="none"></svg>
-  <div class="certidao__miolo">
-    <h2>Sua primeira consulta começa aqui.</h2>
-    <p>Digite um CNPJ para ver a ficha grátis agora, ou um CPF, processo ou OAB para saber o que dá para consultar.</p>
-    <div class="certidao__busca"><form action="{{ route('consulta') }}" method="GET" data-signup="{{ route('signup') }}" class="search" role="search" aria-label="Consultar um documento" data-busca>
-  <label class="search__field" for="busca-final">
-    <svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-    <span class="sr-only">CNPJ, CPF, número do processo ou OAB</span>
-    <input id="busca-final" name="cnpj" data-mascara="documento-livre" required aria-describedby="busca-final-hint" autocomplete="off" inputmode="text" placeholder="Digite um CNPJ, CPF, processo ou OAB">
-    <span class="search__badge"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg> <span>CNPJ válido</span></span>
-  </label>
-  <div class="search__foot">
-    <p id="busca-final-hint" class="search__hint" aria-live="polite">Consulta CNPJ grátis, sem cadastro. CPF, processo e OAB com a sua conta.</p>
-    <button class="btn btn--primary" type="submit">Consultar grátis</button>
-  </div>
-</form>
-<div class="chips"><span>Experimente:</span><button type="button" class="chip" data-exemplo="11.222.333/0001-81" aria-pressed="false">Empresa</button><button type="button" class="chip" data-exemplo="529.982.247-25" aria-pressed="false">Pessoa</button><button type="button" class="chip" data-exemplo="1012345-98.2025.8.26.0100" aria-pressed="false">Processo</button><button type="button" class="chip" data-exemplo="SP 123456" aria-pressed="false">OAB</button></div></div><p class="certidao__alt">Prefere conversar antes? <a class="link" href="{{ route('agendar') }}">Fale com um especialista</a></p>
-    <div class="certidao__rodape"><span>Emitido por OficialData</span><span>Confira relatórios em oficialdata.com.br/v</span></div>
-  </div>
-</div></div></section>
+@include('landing_page.partials.home.fechamento')
 
 @include('landing_page.partials.modal-catalogo', ['id' => 'modal-catalogo', 'fontes' => $catalogoFontes, 'totalPj' => $catalogoFontesPj, 'totalPf' => $catalogoFontesPf])
 </div>

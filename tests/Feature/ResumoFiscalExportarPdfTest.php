@@ -54,6 +54,11 @@ it('renderiza a view do relatorio com as secoes do fechamento', function () {
 
     $html = view('reports.resumo-fiscal', $dados)->render();
 
+    $inicio = strpos($html, '<div class="pdf-sintese">');
+    $fim = strpos($html, '<p class="small muted pdf-referencia">', $inicio);
+    $abertura = substr($html, $inicio, $fim - $inicio);
+    expect($abertura)->toContain('80,00', '28,00', '88,00');
+
     expect($html)->toContain('EMPRESA TESTE');       // razão social
     expect($html)->toContain('A Recolher');          // seção
     expect($html)->toContain('Espelho ICMS/IPI');    // seção com dados

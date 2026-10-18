@@ -16,10 +16,10 @@
          sozinho — quem recebe não viu a tela onde o aviso estava. Opcional: só os relatórios
          que declaram limite de fonte definem a seção. --}}
     @hasSection('rodape_nota')
-        <div style="color:#5f6b7c; font-size:8pt; line-height:1.3; margin-bottom:2px;">@yield('rodape_nota')</div>
+        <div style="color:#5f6b7c; font-size:9pt; line-height:1.3; margin-bottom:2px;">@yield('rodape_nota')</div>
     @endif
     @php $conferenciaHash = trim($__env->yieldContent('rodape_hash', '')); @endphp
-    <table style="width:100%; border-collapse:collapse; color:#6b7585; font-size:8pt;">
+    <table style="width:100%; border-collapse:collapse; color:#6b7585; font-size:9pt;">
         <tr>
             <td style="border:none; vertical-align:middle;">
                 <span style="font-family:'InterSemi', sans-serif; color:#0f1a29;">{{ \App\Support\Marca::nome() }}</span>
@@ -45,9 +45,9 @@
                 }
                 $fonte = $metricas->getFont('Inter') ?: $metricas->getFont('DejaVu Sans');
                 $texto = $pagina.' / '.$total;
-                $largura = $metricas->getTextWidth($texto, $fonte, 8);
+                $largura = $metricas->getTextWidth($texto, $fonte, 9);
                 // 32px (24pt) de margem lateral; linha de identificação a ~14px da borda de baixo.
-                $canvas->text($canvas->get_width() - 24 - $largura, $canvas->get_height() - 22, $texto, $fonte, 8, [0.42, 0.46, 0.53]);
+                $canvas->text($canvas->get_width() - 24 - $largura, $canvas->get_height() - 22, $texto, $fonte, 9, [0.42, 0.46, 0.53]);
             },
         ]]);
     }

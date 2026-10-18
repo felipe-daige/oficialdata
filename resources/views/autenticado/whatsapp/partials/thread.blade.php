@@ -64,13 +64,12 @@
         {{-- Nome do anexo escolhido; clicar remove. Nasce `hidden` e o JS liga/desliga. --}}
         <button type="button" id="wa-anexo-chip" hidden
                 class="block w-full text-left text-sm mb-1.5 px-2 py-1 rounded border border-gray-300 bg-white text-gray-700 cursor-pointer truncate"></button>
-        {{-- Sem `items-end`: o padrão do flex (stretch) é o que dá ao botão a MESMA altura do
-             textarea. Com o botão fora desta linha ele só encostava a base na caixa, e a altura
-             sobrava. O select fica em linha própria, acima, pra não entrar nesse alinhamento. --}}
-        <div class="flex gap-2">
+        {{-- A mensagem cresce com o texto; o envio permanece acessível na base. --}}
+        <div class="flex items-end gap-2">
             <textarea id="wa-texto" rows="2" placeholder="Escreva uma mensagem…"
+                      aria-label="Mensagem" style="min-height:64px;box-sizing:border-box"
                       class="flex-1 min-w-0 text-sm border border-gray-300 rounded px-2.5 py-2 resize-none bg-white"></textarea>
-            <button type="submit" class="shrink-0 text-sm font-bold px-4 rounded text-white hover:opacity-90" style="background-color:#15803d">
+            <button type="submit" class="shrink-0 text-sm font-bold px-4 rounded text-white hover:opacity-90" style="background-color:#15803d;min-height:44px">
                 Enviar
             </button>
         </div>

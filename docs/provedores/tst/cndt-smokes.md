@@ -164,6 +164,14 @@ seguida), alvo `19131243000197` (OPEN KNOWLEDGE BRASIL).
   lia `tests/Fixtures/…`, que não existe no contêiner de produção. Exemplo agora é literal na spec;
   3 respostas `500` no log, todas do nosso IP.
 
+## 2026-10-16 — exemplos automáticos da integração (validação local)
+
+Sem chamada ao TST, sem lote real, sem OCR e sem cobrança. `ExemplosIntegracaoApi` publica
+templates Node.js/PHP-Laravel que geram e guardam a chave pelo ID interno do ERP, antes do POST.
+Testes com HTTP/fetch simulados cobrem resposta perdida, repetição com a mesma chave/corpo,
+GET após protocolo, pedido novo, janela vencida, alteração de dados e trava de concorrência.
+Webhook mantido fechado. Esta validação comprova os exemplos; não acrescenta homologação da origem.
+
 ## 2026-10-18 — CNDT sem header obrigatório na API
 
 Pedido do Felipe: token e dados bastam; `Idempotency-Key` opcional, com reconhecimento interno

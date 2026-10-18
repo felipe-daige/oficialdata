@@ -31,7 +31,7 @@ use Illuminate\Validation\Rule;
 /**
  * `/app/relatorios` — o R1 (relatório de pessoa ou empresa). Spec: docs/produtos/relatorios/r1-pessoa-empresa.md.
  *
- * 🔴 Gate de PRODUTO: só quem `RelatorioPedidoService::liberadoPara()` pede (hoje, admin). Quem
+ * 🔴 Gate de PRODUTO: só quem `RelatorioPedidoService::liberadoPara()` pede. Quem
  * não pode vê os cards "Em breve" e nenhum formulário; o POST responde 403 — a tela não é a trava.
  */
 class RelatoriosController extends Controller
@@ -84,7 +84,7 @@ class RelatoriosController extends Controller
             'descontoRelatoriosPct' => $descontoRelatoriosPct,
             'completoLiberado' => RelatorioPedidoService::completoLiberado($this->ator()),
             'precoCompleto' => (float) config('relatorios.precos.completo'),
-            'bensLiberado' => (bool) $this->ator()?->is_admin,
+            'bensLiberado' => RelatorioPedidoService::bensLiberado($this->ator()),
             'inquilinoLiberado' => RelatorioPedidoService::inquilinoLiberado($this->ator()),
             'inquilinoPrecos' => (array) config('relatorios.inquilino.precos', []),
             'inquilinoFinalidade' => (string) config('relatorios.inquilino.finalidade_padrao', ''),
@@ -281,7 +281,7 @@ class RelatoriosController extends Controller
 
         $tipoRelatorio = $validated['tipo'] ?? 'essencial';
         abort_if($tipoRelatorio === 'completo' && ! RelatorioPedidoService::completoLiberado($this->ator()), 403);
-        abort_if($tipoRelatorio === 'bens' && ! $this->ator()?->is_admin, 403);
+        abort_if($tipoRelatorio === 'bens' && ! RelatorioPedidoService::bensLiberado($this->ator()), 403);
         abort_if($tipoRelatorio === 'inquilino' && ! RelatorioPedidoService::inquilinoLiberado($this->ator()), 403);
 
         [$documento, $tipo, $erro] = $this->classificar($validated['documento']);
@@ -372,7 +372,7 @@ class RelatoriosController extends Controller
 
         $tipoRelatorio = $validated['tipo'] ?? 'essencial';
         abort_if($tipoRelatorio === 'completo' && ! RelatorioPedidoService::completoLiberado($this->ator()), 403);
-        abort_if($tipoRelatorio === 'bens' && ! $this->ator()?->is_admin, 403);
+        abort_if($tipoRelatorio === 'bens' && ! RelatorioPedidoService::bensLiberado($this->ator()), 403);
         abort_if($tipoRelatorio === 'inquilino' && ! RelatorioPedidoService::inquilinoLiberado($this->ator()), 403);
 
         [$documento, $tipo, $erro] = $this->classificar($validated['documento']);
@@ -484,12 +484,22 @@ class RelatoriosController extends Controller
 
     public function baixar(int $id)
     {
+        return $this->responderPdf($id, 'attachment');
+    }
+
+    public function visualizar(int $id)
+    {
+        return $this->responderPdf($id, 'inline');
+    }
+
+    private function responderPdf(int $id, string $disposicao)
+    {
         $pedido = $this->pedidoDaConta($id);
         abort_unless($pedido->pronto() && $pedido->arquivo_path && Storage::disk('local')->exists($pedido->arquivo_path), 404);
 
         $nome = 'relatorio-'.$pedido->documento.'-'.$pedido->id.'.pdf';
 
-        return Storage::disk('local')->download($pedido->arquivo_path, $nome, ['Content-Type' => 'application/pdf']);
+        return Storage::disk('local')->response($pedido->arquivo_path, $nome, ['Content-Type' => 'application/pdf'], $disposicao);
     }
 
     public function matricula(int $id)

@@ -68,7 +68,7 @@ Fora deste trabalho: SCR Bacen (#75/#26 — exige autorização do titular, deci
 ## 2. Fase A — smokes pagos (≈ R$ 6,60) — PRIMEIRO
 
 Mesmo procedimento do smoke de protestos/CADIN: **uma vez cada, sem retry**, JSON cru gravado em
-`assets-privados/smokes/sollos-credito-20261007/` **antes** de analisar; uma linha por chamada no
+`storage/app/arquivo-assets-20261015/historico-referencia/smokes/sollos-credito-20261007/` **antes** de analisar; uma linha por chamada no
 ledger (fato observado, sem PII); total conferido no `GET /consultas/faturamento` do dia (UTC).
 Token: `SOLLOS_TOKEN` do `.env` (header `x-access-token`), base `SOLLOS_BASE_URL`. Nunca imprimir
 o token.

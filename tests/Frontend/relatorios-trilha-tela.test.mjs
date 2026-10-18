@@ -9,7 +9,7 @@ const fx = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', 'TRILHA_TELA=1
     input: readFileSync(new URL('./fixtures/relatorios-trilha.php', import.meta.url)), maxBuffer: 16 * 1024 * 1024,
 }));
 const publicRoot = new URL('../../public/', import.meta.url);
-const evidencia = new URL('../../assets-privados/relatorios-trilha-20261013/', import.meta.url);
+const evidencia = new URL('../../storage/app/evidencias-frontend/relatorios-mapa-vazio-20261014/', import.meta.url);
 mkdirSync(evidencia, { recursive: true });
 const id = fx.pedido.id, outro = fx.outro.id;
 const totalOrigens = fx.pedidoComTrilha.trilha.etapas.reduce((n, e) => n + e.origens.length, 0);
@@ -56,18 +56,12 @@ try {
         assert.ok(gets.includes(`/app/relatorios/${outro}`), gets.join(', '));
         assert.ok(!gets.includes(`/app/relatorios/${outro}?trilha=1`), gets.join(', '));
 
-        if (width <= 560) {
-            // A barra presa da trilha fica ABAIXO da topbar móvel do layout, nunca escondida sob ela.
-            await page.locator('.rel-trilha__etapas').evaluate(e => e.scrollIntoView({ block: 'start' }));
-            await page.waitForTimeout(200);
-            const coberta = await page.locator('.rel-trilha__barra').evaluate(barra => {
-                const r = barra.getBoundingClientRect();
-                const alvo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-                return alvo && barra.contains(alvo) ? null : (alvo ? alvo.className : 'nada');
-            });
-            assert.equal(coberta, null, `barra coberta por ${coberta}`);
-            await page.locator('#rel-andamento').evaluate(e => e.scrollIntoView({ block: 'start' }));
-        }
+        // A trilha e os detalhes usam toda a largura, sem a antiga coluna lateral.
+        assert.equal(await page.locator('#rel-trilha .rel-trilha__lado, #rel-trilha [data-aba-alvo]').count(), 0);
+        assert.equal(await page.locator('#rel-trilha .rel-trilha__etapas').evaluate(e => e.getBoundingClientRect().width),
+            await page.locator('#rel-trilha .rel-trilha__corpo').evaluate(e => e.getBoundingClientRect().width));
+        assert.equal(await page.locator('[data-trilha-achados]').isVisible(), true);
+        await page.locator('#rel-andamento').evaluate(e => e.scrollIntoView({ block: 'start' }));
         await page.screenshot({ path: new URL(`tela-${width}-${theme}.png`, evidencia).pathname });
 
         // Trocar de pedido: busca a trilha na hora; sem trilha na resposta, volta às barras.

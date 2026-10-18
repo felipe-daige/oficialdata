@@ -22,7 +22,7 @@
     @include('partials.captura-origem')
     @php
         $brandName = \App\Support\Marca::nome();
-        $ogImage = $seo['og_image'] ?? asset('binary_files/og/oficialdata-consulte-monitore-og.png');
+        $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-hq.png');
         $pageScript = match (($initialView ?? '')) {
             'auth.criar-conta' => 'criar-conta',
             'auth.login' => 'login',
@@ -39,8 +39,12 @@
     <link rel="canonical" href="{{ $seo['canonical'] ?? url()->current() }}">
     <meta name="robots" content="{{ $seo['robots'] ?? 'index,follow' }}">
 
-    <link rel="icon" type="image/png" sizes="256x256" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
-    <link rel="apple-touch-icon" sizes="512x512" href="{{ asset('binary_files/logo/oficialdata-icon-512.png') }}">
+    @if(($initialView ?? '') === 'auth.login-api')
+        <x-api-favicon />
+    @else
+        <link rel="icon" type="image/png" sizes="256x256" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+        <link rel="apple-touch-icon" sizes="512x512" href="{{ asset('binary_files/logo/oficialdata-icon-512.png') }}">
+    @endif
 
     <meta property="og:type" content="{{ $seo['og_type'] ?? 'website' }}">
     <meta property="og:site_name" content="{{ $brandName }}">
@@ -49,7 +53,11 @@
     <meta property="og:title" content="{{ $seo['og_title'] ?? $seo['title'] ?? $brandName }}">
     <meta property="og:description" content="{{ $seo['og_description'] ?? $seo['description'] ?? '' }}">
     <meta property="og:image" content="{{ $ogImage }}">
+    <meta property="og:image:width" content="2400">
+    <meta property="og:image:height" content="1260">
+    <meta property="og:image:alt" content="OficialData — Sua análise no centro de tudo.">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="{{ $ogImage }}">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

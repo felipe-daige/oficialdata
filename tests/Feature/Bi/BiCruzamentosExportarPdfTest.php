@@ -103,5 +103,5 @@ it('a tela de cruzamentos mostra o botão de exportar pro plano pago', function 
     actingAs($user)->get('/app/bi/cruzamentos')
         ->assertOk()
         ->assertSee('modal-exportar-cruzamentos', false)
-        ->assertSee('Exportar cruzamentos', false);
+        ->assertSee('Gerar relatório — cruzamentos', false);
 });

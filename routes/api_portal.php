@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\Dashboard\ApiTokenController;
+use App\Http\Controllers\Dashboard\PagamentoAsaasController;
+use App\Http\Controllers\Dashboard\PagamentoMercadoPagoController;
 use App\Http\Controllers\Dashboard\PortalApiController;
+use App\Http\Controllers\Dashboard\RecargaController;
+use App\Http\Middleware\EnforceAccountAccess;
 use App\Http\Middleware\EnsureNaoBloqueado;
 use App\Http\Middleware\ImpersonacaoReadOnly;
 use App\Http\Middleware\PortalApiAutenticado;
@@ -47,7 +51,24 @@ Route::domain(Marca::dominioApi())->name('portal.api.')->group(function () {
         Route::post('/tokens/{token}/revelar', [ApiTokenController::class, 'revelar'])->whereNumber('token')
             ->middleware('throttle:6,1,revelar-token')->name('tokens.revelar');
         Route::get('/chamadas', [PortalApiController::class, 'chamadas'])->name('chamadas');
-        Route::get('/saldo', [PortalApiController::class, 'saldo'])->name('saldo');
+        // Financeiro canônico: mesmos controllers, autorização do titular e sessão deste host.
+        Route::middleware(EnforceAccountAccess::class)->group(function () {
+            Route::get('/saldo', [PortalApiController::class, 'saldo'])->name('saldo');
+            Route::get('/checkout/{pacote}', [PortalApiController::class, 'checkout'])->name('checkout');
+            Route::post('/pagamento/asaas', [PagamentoAsaasController::class, 'criar'])
+                ->middleware('throttle:20,1')->name('pagamento.asaas.criar');
+            Route::get('/pagamento/asaas/{pagamento}/status', [PagamentoAsaasController::class, 'status'])
+                ->whereNumber('pagamento')->middleware('throttle:30,1')->name('pagamento.asaas.status');
+            Route::post('/pagamento/mercado-pago', [PagamentoMercadoPagoController::class, 'criar'])
+                ->name('pagamento.mercadopago.criar');
+            Route::get('/pagamento/mercado-pago/{pagamento}/status', [PagamentoMercadoPagoController::class, 'status'])
+                ->whereNumber('pagamento')->middleware('throttle:30,1')->name('pagamento.mercadopago.status');
+            Route::post('/recarga-automatica', [RecargaController::class, 'criar'])->name('recarga.criar');
+            Route::post('/recarga-automatica/saldo', [RecargaController::class, 'criarPorSaldo'])->name('recarga.criar-saldo');
+            Route::post('/recarga-automatica/cancelar', [RecargaController::class, 'cancelar'])->name('recarga.cancelar');
+            Route::post('/recarga-automatica/cartao', [RecargaController::class, 'trocarCartao'])->name('recarga.cartao.trocar');
+            Route::post('/recarga-automatica/valores', [RecargaController::class, 'editarValores'])->name('recarga.valores');
+        });
         Route::get('/suporte', [PortalApiController::class, 'suporte'])->name('suporte');
         Route::post('/suporte', [PortalApiController::class, 'enviarSuporte'])->middleware('throttle:5,10')->name('suporte.store');
         Route::get('/webhook', [PortalApiController::class, 'webhook'])->name('webhook');

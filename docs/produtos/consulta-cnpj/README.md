@@ -13,6 +13,66 @@ tags: [produtos, consulta-cnpj]
 
 Log: 18/10/2026 — 12 passos conferidos com Blade real em Chromium 1440/390/320 px, claro/escuro, incluindo navegação SPA, reabertura pelo `?` e Esc; dados sintéticos e transporte interceptado, sem chamada paga.
 
+## Cadastro salvo sem repetir a Receita — 18/10/2026
+
+- [x] CND Estadual mostra o último cadastro PJ entregue à mesma conta antes do início do lote, uma vez por alvo, com “Dados salvos em” e data. Usa somente o bloco cadastral do histórico; não importa certidões antigas, não altera resultados persistidos nem conta contexto salvo como resposta nova. Sem cadastro anterior, a CND continua com a identidade disponível.
+- [x] “Dados cadastrais” explicitamente selecionado atualiza uma vez por CNPJ no grupo das demais fontes; não se repete por UF. Cadastro da execução atual prevalece. Falha cadastral mantém os resultados das CNDs acessíveis; CPF, outra conta/documento e consultas posteriores ao lote não entram no reaproveitamento.
+
+Log: 18/10/2026 — Reaproveitamento cadastral local integrado à ficha CND;29 testes/185 asserções de isolamento, precedência, contagem, falha cadastral e atualização única, sem chamadas externas. Quatro cenários Chromium1440/390px claro/escuro no teste integrado de multi-UF, com transporte sintético e banco exclusivo; capturas em `assets-privados/rede-multiuf-20261018/*-cadastro-salvo.png`. Navegação lateral isolada na fixture, sem aparelho físico.
+
+## Cadastro salvo sem repetir a Receita — 18/10/2026
+
+- [x] CND Estadual mostra o último cadastro PJ entregue à mesma conta antes do início do lote, uma vez por alvo, com “Dados salvos em” e data. Usa somente o bloco cadastral do histórico; não importa certidões antigas, não altera resultados persistidos nem conta contexto salvo como resposta nova. Sem cadastro anterior, a CND continua com a identidade disponível.
+- [x] “Dados cadastrais” explicitamente selecionado atualiza uma vez por CNPJ no grupo das demais fontes; não se repete por UF. Cadastro da execução atual prevalece. Falha cadastral mantém os resultados das CNDs acessíveis; CPF, outra conta/documento e consultas posteriores ao lote não entram no reaproveitamento.
+
+Log: 18/10/2026 — Reaproveitamento cadastral local integrado à ficha CND; testes de isolamento, precedência, contagem e atualização única, sem chamadas externas. Validação visual no teste integrado de multi-UF, desktop/celular claro/escuro, com transporte sintético e banco exclusivo.
+
+## Textos longos das fontes — 18/10/2026
+
+- [x] Mensagens oficiais acima de320 caracteres começam com prévia de220 e ação textual “Ver tudo”, com seta pequena, sem fundo/borda; “Recolher” fecha. `details/summary` nativo mantém teclado/foco e o texto completo localmente, sem requisição nem alteração do documento. Mensagens curtas permanecem diretas.
+
+Log: 18/10/2026 — Texto extenso da certidão no lote991 recolhido por padrão; controle minimalista conforme revisão do usuário. Chromium1440/390px claro/escuro com expansão/recolhimento por teclado, foco e mensagem completa; evidências em `assets-privados/rede-multiuf-20261018/`.
+
+## Cards por UF e propostas de selecionados — 18/10/2026
+
+- [x] Ajuste final solicitado: removido o painel auxiliar “CND Estadual · estados selecionados” do topo. As UFs vivem nos cards da rede e na ficha consolidada. Cadastro histórico deduplicado por alvo; novas seleções com CND Estadual dispensam a consulta cadastral automática e sua etapa, preservando cadastro explicitamente selecionado. Workers sinalizados para recarga graciosa.25 testes focados/166 asserções; duas falhas de disponibilidade do catálogo reproduzidas com os três métodos alterados restaurados somente no bootstrap de teste, sem regravar a aplicação.
+- [x] Correção após o lote991: a rede central de processamento também reúne os lotes por UF, com chave visual distinta, brasão estadual e resposta ligada ao resultado correto. Demais fontes conservam as marcas do catálogo. Encerramento do primeiro lote não interrompe os outros; resultado consolidado mantém uma ficha por alvo com todos os blocos estaduais, sem mesclar os dados persistidos. A entrega anterior cobria apenas os cards auxiliares, não a rede nem a ficha consolidada.
+
+Log: 18/10/2026 — Regressão do lote991 corrigida; leitura local da página confirmou AC/AL/ES na mesma ficha, sem reexecutar/cobrar.24 testes PHP/151 asserções e4 cenários Chromium1440/390px claro/escuro, componentes com Blade/JS reais e transporte sintético; banco exclusivo. Evidências em `assets-privados/rede-multiuf-20261018/`; navegação lateral isolada na fixture, sem homologação fiscal externa.
+
+- [x] Processamento multi-UF mostra um card por estado selecionado, com brasão, nome, fila/processamento/conclusão/falha e link ao lote correspondente. UFs indisponíveis permanecem em card sem link/cobrança. Contagem usa resultados terminais reais; conclusão da consulta não afirma certidão negativa.
+- [x] Leitura local em `status?cnd_multiuf=1` atualiza o conjunto a cada3s até todos os lotes terminarem, mesmo que o lote aberto termine primeiro. Respeita usuário do lote, preserva foco, trata queda/reconexão e encerra polling no fim/saída SPA. Presenter/Blade compartilhados em render e atualização.
+- [x] Três propostas privadas para o bloco Selecionados: cartão compacto, barra inferior expansível e faixa integrada à página. Nome completo/CNPJ, contagem única, limite50 e CTA preservados; desfazer só após remoção. `assets-privados/selecionados-propostas-20261018/00-comparacao.png`;18 combinações1440/390/320px claro/escuro com remoção/desfazer. São desenhos isolados; nenhuma opção aplicada à etapa Alvos sem escolha do usuário.
+
+Log: 18/10/2026 — Cards por UF implementados,16 testes PHP/78 asserções; exemplos de Selecionados desenhados. Sem emissão fiscal paga. Resposta autorizada a Gabriel Felipe Mees enviada na conversa48, mensagem756, `delivery_ack`; passos de uso/liberação, sem reenvio.
+
+## Edição dos parâmetros sempre acessível — 18/10/2026
+
+- [x] Cada fonte na lista “Selecionados”, junto à barra do total, mantém **Editar** imediatamente antes de **Remover**, mesmo com todos os dados preenchidos. “Revisar por alvo e conferir cobrança” também mantém **Editar dados** em cada alvo.
+- [x] Ambos reabrem o formulário existente, preservam os valores e recalculam a cotação ao alterar parâmetros. Com vários alvos, o seletor permite alternar os cadastros sem perder dados; a edição pela fonte restringe o seletor aos tipos compatíveis. Fechar devolve acesso/foco à origem da edição. Identidade do cadastro continua seguindo suas portas próprias de correção/seleção.
+- Validação integrada:12 cenários Chromium em1440/390/320px claro/escuro, parâmetro escalar já preenchido em dois alvos, seleção de UFs, teclado e alternância. Edição pela seleção/revisão preserva valores e não executa; Blade/JS reais e rede interceptada. Evidências em `assets-privados/cnd-ufs-integrada-20261018/`.
+
+Log: 18/10/2026 — Acessos permanentes de edição adicionados à seleção e à revisão, inclusive depois de completar o formulário; valores por alvo e cotação preservados.
+
+Verificação final:12 cenários de CND/edição e10 de barras/sidebar em1440/1024/768/390/320px claro/escuro aprovados. Sintaxe JS, Pint e diffs próprios sem erro; aplicação confirma a classe nova, CSS e27 marcas locais. `queue:restart` solicitado, quatro workers novamente ativos; nenhuma consulta paga. Limite: Chromium headless com transporte interceptado, sem aparelho físico ou homologação fiscal externa.
+
+## Confirmação dos dados completos — 18/10/2026
+
+- [x] O aviso “Tudo preenchido. Conclua para voltar às fontes.” usa os tokens verdes de sucesso
+  nos dois temas. Campos ainda pendentes mantêm o aviso âmbar; a cor é recalculada a cada edição.
+
+Log: 18/10/2026 — Ajustada a confirmação visual no modal de dados do alvo; conferência Chromium
+desktop/celular claro/escuro com Blade real, dados sintéticos e transporte interceptado em
+`assets-privados/marketing-refino-20261018/aviso-dados/`, sem consulta paga.
+
+## Propostas de CND Estadual em várias UFs — 18/10/2026
+
+- [x] Três protótipos privados de modal com seleção de uma/várias/todas as UFs e revisão: grade, regiões e lista com busca. [Referências e validação](fluxo-por-alvo.md#propostas-de-cnd-estadual-em-várias-ufs--18102026).
+- [x] Grade aprovada e integrada ao modal padrão, com sigla, nome e marca oficial local das 27 UFs; busca, seleção múltipla/todas/sede/limpar e confirmação do total por UF. [Execução e limites](fluxo-por-alvo.md#propostas-de-cnd-estadual-em-várias-ufs--18102026).
+
+Log: 18/10/2026 — CND Estadual multi-UF implementada para consulta avulsa pelo alvo, sem alterar sede ou escopo das demais fontes. Backend: 14 casos novos/60 asserções e 30 regressões relacionadas; banco exclusivo. Chromium nos dois temas e desktop/celular; sem consulta paga. Três falhas de `PrecoPreviewIgualCobradoTest` (preço antigo de cartório e redirecionamento da rota sem alvo) reproduzidas com o controller do HEAD carregado somente no teste; não causadas por esta entrega.
+
+Log: 18/10/2026 — Desenhos solicitados para CND Estadual multi-UF, conferidos no Chromium em desktop/celular claro/escuro com dados demonstrativos; sem consulta paga ou alteração do produto em produção.
 
 ## Espera canônica para documentos assíncronos — propostas em 18/10/2026
 
@@ -155,6 +215,20 @@ Log: 17/10/2026 — Espaçamento da seção de cima aprovado pelo usuário (“p
 
 Log: 17/10/2026 — Catálogo com classificação explícita e inclusão conforme cota. Sete testes/541 asserções e Pint aprovados em banco exclusivo; revisão Chromium 1440/390/320 px claro/escuro com Blade real, contas sintéticas e rede interceptada. Capturas em `/tmp/catalogo-cota-20261017/`; sem consultas externas ou alteração da cobrança.
 
+## Cabeçalho do resultado — 16/10/2026
+
+- [x] Corrigida regressão após mover o relatório: filtro da mesa usa exclusivamente o campo Buscar fonte, sem confundir o checkbox de senha com a busca. Abas, índice e seletor mobile usam seletores próprios; restauração de snapshot não duplica a barra de ações.
+
+Log: 16/10/2026 — Falha reproduzida no Chromium (Panorama filtrado pelo valor do checkbox e busca sem resposta). Regressão em `tests/Frontend/consulta-mesa-controles.test.mjs` cobre fontes, múltiplos alvos, busca, senha e restauração SPA nos dois temas; dados sintéticos, sem consultas externas.
+
+- [x] Removido o caminho “Consultas / Resultado”; o cabeçalho vazio não reserva espaço após as ações passarem à mesa.
+
+Log: 16/10/2026 — Remoção do breadcrumb solicitada pelo usuário; ações da consulta preservadas.
+
+- [x] Nova consulta e Gerar relatório alinhados às abas Mesa de análise/Panorama no desktop, abaixo delas no celular. Número e data da solicitação reposicionados no rodapé; sem mesa disponível, ações mantêm o cabeçalho como fallback.
+
+Log: 16/10/2026 — Ajuste revisado no Chromium em desktop/celular, claro/escuro, com Blade real e dados sintéticos do banco isolado; nenhuma consulta externa. Evidências em `storage/app/evidencias-frontend/consulta-barra-agrupada-20261014/`.
+
 ## Relatório investigativo completo — 16/10/2026
 
 - [x] PDF de **Contatos, endereços e parentes pelo CPF** incorpora o comprovante arquivado dessa consulta, identificado como comprovante OficialData de base privada, sem apresentá-lo como certidão oficial. O resumo mostra quantidades de endereços, telefones, e-mails e parentes; listas continuam por extenso.
@@ -178,18 +252,87 @@ Log 16/10/2026 — 27 testes/139 asserções e revisão Chromium do card real em
 
 Log: 15/10/2026 — Origem compartilhada entre cliente/admin validada com testes e Pint. Entrega ONR sincroniza o bloco direto do mesmo protocolo; lote #971 deixou de aparecer “Em emissão”. Revisão Chromium 1440/390 px claro/escuro, HTML real, rede externa bloqueada; capturas em `/tmp/suporte-visual/`.
 
+## Marcas oficiais nas CNDs — 15/10/2026
+
+- [x] Resultados de CND estadual/municipal identificam a origem pelo lugar consultado: 27 UFs e 73 municípios distintos do catálogo (78 grafias/aliases, incluindo Piumhi/MG pelo caminho próprio). O componente compartilhado atende lote, resposta durante processamento, perfis, Score Fiscal e clearance; a Mesa Editorial reutiliza a marca no índice lateral e no cabeçalho, com nome do órgão.
+- Acervo local em `public/images/orgaos/territorios/`: 100 originais, 60 SVGs e 40 rasters com lado maior de pelo menos 200 px para uma imagem de até 46 px na ficha. Sem ampliação artificial. Procedência, URL original, dimensões e SHA-256 em `resources/data/marcas-cnd.json`; metadados de procedência não entram no payload visual.
+- `App\Support\Consultas\MarcaCnd` prioriza o lugar informado na resposta, depois `_alvo_contexto`, com reserva no endereço histórico. Nunca combina a cidade da sede com uma UF diferente escolhida para consultar. A CND própria de MG sempre identifica MG; sem município/UF identificáveis ou sem ativo cadastrado, permanece a placa da fonte. Novos municípios exigem cadastrar sua marca no acervo; a mudança não altera cobertura, preço, gates, documentos oficiais ou conectores.
+
+Log: 15/10/2026 — Marcas territoriais incorporadas aos resultados compartilhados. 72 testes PHP/630 asserções, Pint e Chromium em 1440/390 px, claro/escuro, com seleção de fonte, teclado/foco, alternância de tema e ausência de overflow/erros JS; 100 imagens decodificadas e acervo revisado visualmente. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/marcas-cnd-20261015/`, com Blade real e dados sintéticos em banco isolado. Sem consulta fiscal externa ou débito; não constitui smoke dos conectores. Sem build Vite: assets locais e Blade.
+
 ## Busca como foco da página — 15/10/2026
 
 - [x] “Outras formas de consultar” em faixa horizontal no celular: botões de pelo menos 44 px, rótulos completos, indicação para deslizar e espaço para exibir a última opção sem corte. Desktop mantém a disposição existente.
 
-Log: 15/10/2026 — Faixa revisada no Chromium em 1440/900/390/320 px, claro/escuro: uma linha no celular, última opção alcançável, troca de entrada, foco, modais, seleção/avanço e tema aprovados; sem overflow da página. Capturas em `assets-privados/consulta-opcoes-mobile-20261015/`; dados sintéticos, sem consulta externa.
+Log: 15/10/2026 — Faixa revisada no Chromium em 1440/900/390/320 px, claro/escuro: uma linha no celular, última opção alcançável, troca de entrada, foco, modais, seleção/avanço e tema aprovados; sem overflow da página. Capturas em `storage/app/arquivo-assets-20261015/historico-referencia/consulta-opcoes-mobile-20261015/`; dados sintéticos, sem consulta externa.
 
 - [x] Etapa Alvos abre com a busca em destaque, antes dos tipos de entrada e da ajuda de cota. Campo central no desktop, visível na primeira tela mobile, título explícito, ícone e foco com contraste nos dois temas. Abas mobile em faixa horizontal; carteira e selecionados abaixo. Destaque visual sem abrir o teclado automaticamente.
 
-Log: 15/10/2026 — Blade/layout real com dados sintéticos no Chromium em 1440/900/390/320 px, claro/escuro: busca na primeira tela, colar lista, tipos de entrada, modal nominal, ajuda, seleção/avanço e alternância de tema aprovados; sem overflow ou erro JS. Teste HTTP existente de abertura aprovado (3 asserções). Capturas em `assets-privados/consulta-busca-central-20261015/`; sem consulta externa ou sessão real de produção. CSS próprio, sem build Vite.
+Log: 15/10/2026 — Blade/layout real com dados sintéticos no Chromium em 1440/900/390/320 px, claro/escuro: busca na primeira tela, colar lista, tipos de entrada, modal nominal, ajuda, seleção/avanço e alternância de tema aprovados; sem overflow ou erro JS. Teste HTTP existente de abertura aprovado (3 asserções). Capturas em `storage/app/arquivo-assets-20261015/historico-referencia/consulta-busca-central-20261015/`; sem consulta externa ou sessão real de produção. CSS próprio, sem build Vite.
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Consulta/lote e comprovante: resultado antes do alcance e cadastro, achados separados de pendências, fonte/data junto do retorno. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 - [x] 2026-10-14 — **"Consultar novamente" do lote à la carte abre a tela de consulta preenchida** (alvos, fontes e dados do lote, editáveis), no lugar do modal que refazia tudo a preço cheio com a UF congelada — o lote 930 repetiria MS. Lugar escolhido volta junto (UF + município) só quando diverge da sede; aviso "Refazendo a consulta #N". Catálogo de fontes sem N+1 de assinatura: 1.180 → 258 queries e 3,6 s → 0,76 s no servidor (conta 1). Contrato: [reconsulta-manual-por-fonte.md](../../plataforma/camada-consultas/reconsulta-manual-por-fonte.md).
 - [x] 2026-10-14 — Reconsulta traz de volta a fonte descartada por cobertura/dado/pausa (930→947 perdeu a CND Municipal, coberta em Itajaí). SINTEGRA `NAO_ENCONTRADA` vira **"Sem IE"** ("não é contribuinte de ICMS nesse estado"), não "Não encontrada" + "verifique o dado informado".
+
+## Frente aprovada — refatoração total do resultado
+
+- [x] Prévia leve da primeira página do documento arquivado, carregada apenas para a fonte selecionada e visível; abertura/download preservados. Relatório automático pela visão ativa: advogado/imobiliária sem EFD, contador com acervo; seções fiscais vazias omitidas. [Contrato e capturas](resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026).
+
+Log: 14/10/2026 — Miniatura autenticada, cache e fallback sem busca externa; padronização “Gerar relatório” no componente compartilhado e botões avulsos. Validação isolada de dono/exclusão/falha, perfil, dados presentes/ausentes e Chromium desktop/celular claro/escuro; sem alteração dos originais ou cobrança.
+
+- [x] Barra agrupada aprovada para Organizar/Monitorar/Consultar novamente, abaixo do resultado; reconsulta destacada, ações da equipe em expansão própria. “Exportar” virou “Gerar relatório”, com ícone de documento; PDF/senha preservados e perfil automático na revisão seguinte.
+
+Log: 14/10/2026 — Opção 3 aplicada sem alterar dados, cobrança ou destinos das ações. 58 testes PHP/425 asserções e 20 cenários Chromium aprovados (1440/1024/390/320 px, claro/escuro; equipe, permissões, processos, reconsulta legada, modelo/senha, foco/hover/tema). Capturas completas e limites em [resultado-mesa-editorial.md](resultado-mesa-editorial.md#barra-agrupada-e-gerar-relatório--14102026).
+
+- [x] O botão de sinalizações abre e fecha a lista do alvo ao clicar novamente; cabeçalho recolhível e estado acessível sincronizados, sem mudança de layout.
+
+Log: 14/10/2026 — Sinalizações com alternância no mesmo botão; abertura/fechamento por clique e teclado, cabeçalho e troca de tema validados no Chromium em 1440/390 px, claro/escuro (4 cenários). Capturas completas em `storage/app/evidencias-frontend/consulta-sinalizacoes-toggle-20261014/`, com dados sintéticos e sem consulta externa.
+
+- [x] Ajuste de altura e rolagem lateral desfeito a pedido do usuário; composição anterior restaurada.
+
+Log: 14/10/2026 — Revertida a tentativa de reduzir a altura pelo conteúdo: a rolagem interna foi rejeitada.
+
+
+- [x] Estados coerentes no resultado e histórico: irregular/positiva em vermelho, regular/negativa/correta em verde (incluindo positiva com efeitos de negativa), falhas/indeterminação em âmbar. “Não encontrado” tem categoria própria em cinza, com selo de ausência; histórico conta todos os alvos sem duplicar fonte comercial/caminho direto e discrimina os desfechos.
+
+Log: 14/10/2026 — Revisão de `EstadoFonteConsulta` e histórico usando os mesmos blocos da tela: texto/selo/índice/Panorama coerentes, documentos só disponíveis com arquivo acessível, indeterminação/indisponibilidade/falha discriminadas e deduplicação fonte×alvo. 132 testes PHP/544 asserções e 20 cenários Chromium (1440/390 px, claro/escuro) aprovados; dados sintéticos, sem chamadas pagas. Capturas completas em `storage/app/evidencias-frontend/consulta-status-revisao-20261014/`.
+
+
+- [x] Revisão desktop: selo verde consistente com celular, indicadores de estado nas fontes, síntese compacta e coluna de documentos ajustada.
+
+Log: 14/10/2026 — Comparação visual desktop claro/escuro com a referência aprovada; screenshots completos em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/consulta-mesa-desktop-20261014/`.
+
+- 2026-10-14 — Selo verde com check restaurado junto ao status no celular para documento disponível, regularidade, certidão negativa e cadastro ativo; demais estados mantêm o texto original.
+
+- [x] Ajuste mobile após prints do lote 930: busca/seletor compactos, documento antes dos campos, status no cabeçalho, avisos clicáveis e barra da conta sem prender a leitura.
+
+Log: 14/10/2026 — Revisão com fixture que reproduz a densidade dos prints; capturas completas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/consulta-mesa-mobile-20261014/`.
+
+- [x] 2026-10-14 — Usuário aprovou a **opção 1: Mesa Editorial** (“incrivelmente perfeito”). [Imagem, especificação e roteiro de implementação](resultado-mesa-editorial.md).
+- [x] Página inteira implementada conforme a Mesa Editorial: identidade, síntese, índice, leitura e documentos, com sinalizações clicáveis, em desktop/celular e claro/escuro. [Comparação com a referência e validação](resultado-mesa-editorial.md#implementação-e-verificação--14102026).
+
+Log: 14/10/2026 — Refatoração integral entregue e comparada à imagem aprovada; 36 combinações no Chromium, 44 testes principais e comprovante/expansão SIGEF aprovados. Três expectativas antigas de preço/cobertura da suíte ampliada registradas na especificação. Capturas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/consulta-mesa-editorial-20261014/`; sem chamadas externas.
+
+
+- [x] 2026-10-14 — Resultado com **Panorama por Fonte** e **Mesa de Análise**: busca por nome/resultado, cards resumidos, índice desktop e seletor mobile. A leitura reutiliza os nós e ações existentes, sem duplicar comprovantes nem alterar cobrança. Melhoria progressiva restrita às fichas do resultado; outras telas e a Rede Oficial preservam seus comportamentos. Substitui, nesta superfície, a abertura simultânea dos corpos de todas as fontes.
+
+Log: 14/10/2026 — Direção visual aprovada pelo usuário (Mesa + Panorama). Render Blade com dados sintéticos e Chromium em 1440/390/320 px, claro/escuro: busca, seleção, alternância, teclado e ausência de overflow conferidos. 32 testes de resultado aprovados; duas falhas reproduzidas também nas views anteriores (frase da Rede Oficial e expectativa de ausência de “Não concluída”), sem alteração nesta entrega. Capturas em `assets-privados/consulta-mesa-20261014/`. Sem chamadas externas. Revisão visual usa ambiente isolado; não é homologação com sessão real de produção.
+
+- [x] 2026-10-14 — Respostas e comprovantes abrem automaticamente durante o processamento, sem “Explorar resposta e comprovantes”. O painel acompanha a fonte disponível mais recente do alvo; seleção manual mantém a fonte escolhida, inclusive enquanto aguarda a resposta. Snapshots idênticos preservam o HTML e não repetem requisições; atualizações não mudam foco/rolagem. Falha de carregamento oferece nova tentativa.
+
+- [x] 2026-10-14 — Alvos → Fontes reutiliza o catálogo já montado para validar o prefill e contar fontes futuras; painéis de cobertura carregam somente ao abrir, por endpoint autenticado. Medição de renderização AJAX com chamadas externas bloqueadas: 462 → 302 queries e 3.407.663 → 3.067.426 bytes de HTML, em uma conta de amostra; tempo observado ~1,3 s → ~0,7 s, sem incluir rede/navegador. Contrato e validação em [fluxo-por-alvo.md](fluxo-por-alvo.md).
+
+- [x] 2026-10-14 — Etapa Fontes abre o processamento pela navegação SPA com entrada suave; ao montar a Rede Oficial, rola até o canvas abaixo da topbar. Movimento reduzido usa posicionamento instantâneo; âncoras, posição restaurada e atualizações do progresso não repetem a rolagem.
+
+- [x] 2026-10-14 — Etapa Alvos mostra a barra inferior de avanço também no desktop ao selecionar um alvo, com resumo e “Escolher fontes”, mantendo o botão lateral. Remover o último alvo oculta a barra.
+
+Log: 14/10/2026 — Barra com o visual da etapa Fontes revisada no Chromium com Blade real e dados sintéticos em 1440/900/390/320 px, claro/escuro: seleção, remoção, limpar/desfazer, restauração do rascunho, avanço, hover/foco e alternância de tema aprovados; sem overflow ou erros de JavaScript. Sem consulta externa; CSS/JS próprios dispensam build.
 
 - [x] 2026-10-11 — Prévia compacta do histórico: menos espaço entre cabeçalho, filtros e tabela; células desktop com 8 px de espaçamento vertical e cards mobile mais próximos. Fonte de 14 px preservada; campos e ações de filtro mobile com mínimo de 44 px.
 
@@ -906,7 +1049,7 @@ com polling/reconexão como fallback. A limpeza SPA encerra stream, observador, 
 requests e timers; resultados finais ainda em persistência são aguardados antes do retorno.
 
 Fontes selecionáveis no mapa e na faixa horizontal; mais de seis têm navegação no canvas.
-Detalhes abaixo da rede. `status?resposta_id={id}&fonte={chave}` verifica conta/lote/resultado/fonte
+Detalhes abaixo da rede, carregados automaticamente quando disponíveis. Sem escolha manual, o painel acompanha a resposta disponível mais recente do alvo; escolher uma fonte mantém sua resposta aberta e atualizada, inclusive se chegar depois da seleção. A troca de alvo limpa os dados anteriores e retoma a seleção automática. Requisições atrasadas são canceladas/descartadas; foco e posição de leitura são preservados. O botão de nova tentativa aparece somente em falha de carregamento. `status?resposta_id={id}&fonte={chave}` verifica conta/lote/resultado/fonte
 e reaproveita o presenter e a partial existentes para respostas/comprovantes, sem consulta externa.
 Espera, processamento, resposta recebida, falha, emissão pendente, não aplicação e retentativa
 automática derivam dos metadados/blocos/pendências reais. A conclusão descreve a entrega; a situação fiscal continua sendo exibida na resposta.
@@ -939,7 +1082,7 @@ fica oculta no celular, e os eventos são exibidos na vertical, sem rolagem hori
 Validação do refinamento anterior em duas colunas: 30 testes PHP/204 asserções e Pint; Chromium nos dois temas em
 1440/520/390/320 px, sem sobreposição/overflow, estados das bordas, animações contínuas,
 respostas, alvos, teclado, SPA/reconexão/conclusão e movimento reduzido. Screenshots em
-`/var/www/html/assets-privados/rede-oficial-cards-mobile-20261007/` (transporte sintético).
+`/var/www/html/storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/rede-oficial-cards-mobile-20261007/` (transporte sintético).
 
 O refinamento em uma coluna foi conferido no Chromium em 1440/520/390/320 px nos dois temas,
 com troca de tema, seleção por teclado, respostas, alvos, reconexão, retorno SPA e conclusão
@@ -955,7 +1098,7 @@ fechamento, retry e antecipações aprovados; Pint em 12 arquivos e build Vite a
 revertida no banco `oficialdata_test` com transporte interceptado: 1440/390/320 px, claro/escuro,
 alternância de tema, teclado/foco, respostas, alvos, continuidade da animação, reconexão, retorno SPA,
 nenhum stream/timer duplicado, conclusão recolhida/parcial e movimento reduzido. Screenshots e resumo:
-`/var/www/html/assets-privados/rede-oficial-implementacao-20261007/`.
+`/var/www/html/storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/rede-oficial-implementacao-20261007/`.
 
 Limitações: transporte do navegador sintético, sem chamadas pagas nem deploy/restart de workers.
 Rodada ampliada identificou 13 falhas anteriores à integração: 12 expectativas de preços em
@@ -967,6 +1110,10 @@ confirmou essas falhas; mantidas fora do escopo.
 - 2026-10-14 — Consultar novamente pela tela (`ReconsultaPelaTela`, `?reconsulta=`), memo `AssinaturaPagaMemo` (scoped) e tela de fontes limitada a 1440 px como o lote. Reproduzido em Chrome headless com banco isolado: sem erro de JS no caminho lote → reconsulta (SPA) → fontes; testes `ConsultarNovamenteAlaCarteTest` (9) e `CatalogoSemNmaisUmAssinaturaTest` (3).
 
 - 2026-10-14 — Lugar da consulta (lote 930): sugestão igual ao cadastro deixa de contar como escolha, sede da Receita sugerida e conferida antes de executar (aviso + "Consultar na sede"), e cards de SINTEGRA/CND Estadual/Municipal mostram a UF consultada com ressalva quando não é a sede. Aviso validado em página estática com o CSS real (1280/390 px, claro/escuro); sem consulta paga. Ver [Escopo da consulta](#escopo-da-consulta-esfera-e-uf).
+
+- 2026-10-14 — Respostas/comprovantes automáticos durante o processamento, com seleção manual preservada, deduplicação de snapshots, cancelamento de respostas atrasadas e nova tentativa em falha. Seis testes PHP/55 asserções aprovados; Chromium com Blade real e transporte sintético em 1440/520/390/320 px, claro/escuro, seleção, chegada de dados, troca de alvo, foco/rolagem, falha/retry, SPA, reconexão e conclusão. Evidências em `storage/app/evidencias-frontend/rede-oficial-respostas-20261014/`; sem consulta paga. CSS/JS próprios dispensam build.
+
+- 2026-10-14 — Transição Fontes → processamento sem recarga completa, com rolagem até o canvas; Chromium com Blade real e transporte simulado em 1440/390 px, claro/escuro e movimento reduzido, sem chamadas pagas. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/consulta-transicao-20261014/`.
 
 - 2026-10-10 — Explicação recolhida de ordinárias na cota, excedentes e extraordinárias reutilizada nas etapas Alvos e Fontes; componente compartilhado com planos/preços/saldo. Validado claro/escuro em desktop/celular, sem chamada paga.
 

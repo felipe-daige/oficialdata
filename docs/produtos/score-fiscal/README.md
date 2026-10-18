@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-09-25
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, score-fiscal]
 ---
 
 # Score Fiscal (Score de Risco de Regularidade)
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Score e alertas em PDF: fichas por documento, motivos/subscores e materialidade; classificações preservadas. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 > Status: ✅ **em produção.** Conferido em 2026-08-15: o placeholder
 > `DashboardController::scoreFiscalPlaceholder` **não existe mais**, `RiskScoreController` serve as

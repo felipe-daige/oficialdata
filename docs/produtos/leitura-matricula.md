@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-14
 owner: Felipe
 tags: [produtos, cartorio, matricula, ia, relatorios]
 ---
@@ -10,6 +10,13 @@ tags: [produtos, cartorio, matricula, ia, relatorios]
 Log: 11/10/2026 — Tarifa específica corrigida e amostra histórica separada de estimativa corrente; sem alterar custo financeiro já registrado.
 
 # Leitura da matrícula por IA (spec para execução)
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] PDF da leitura: ônus na abertura, procedência da leitura explícita e tabelas em 10 pt; não transforma leitura em certidão. [Inventário, evidências e limites](relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 > Decisão de 2026-10-08 (Felipe): a leitura nasce como **produto próprio**, vendido na tela do
 > documento, e o R2 (compra de imóvel) reaproveita o mesmo serviço. Preço **R$ 14,90**, único.

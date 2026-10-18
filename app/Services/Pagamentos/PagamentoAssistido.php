@@ -40,6 +40,7 @@ class PagamentoAssistido implements PagamentoOrigem
                     'origem' => $guia->origem,
                     'valor' => $guia->valor,
                     'pix_copia_cola' => $guia->pixCopiaCola,
+                    'linha_digitavel' => $guia->linhaDigitavel,
                     'vencimento' => $guia->vencimento,
                 ]),
                 'created_at' => now(),

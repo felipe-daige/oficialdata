@@ -119,7 +119,7 @@ it('mostra o botao exportar planilha no detalhe da importacao', function () {
         ->assertSee('data-proximos-passos-acoes', false)
         ->assertSee('data-proximos-passos-perigo', false)
         ->assertSee('Nova importação')
-        ->assertSee('Exportar planilha')
+        ->assertSee('Gerar relatório Excel')
         ->assertSee('Excluir importação')
         ->assertSee("/app/importacao/efd/{$imp->id}/exportar");
 });

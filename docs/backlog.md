@@ -5,13 +5,36 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-18 — Admin: atividades recentes com descrições em português e autoria explícita; componente validado em desktop/celular claro/escuro. [Registro](produtos/admin/README.md#atividades-recentes--18102026).
+
+- [x] 2026-10-18 — OG da plataforma recriada conforme CTA; plataforma/API publicadas em 2400×1260 com mestres 4800×2520. [Registro](plataforma/api/README.md#og-em-alta-resolução--18102026).
+
+- [x] 2026-10-18 — API: capa OG própria no catálogo e documentação; indexabilidade verificada por HTTP, sitemap técnico e Search Console pendentes. [Registro](plataforma/api/README.md#presença-pública-e-imagem-og--18102026).
+
+- [x] 2026-10-18 — Admin: atalho direto para WhatsApp no cabeçalho e nome explícito na Central; seis cenários claro/escuro desktop/celular e dez regressões aprovados. [Registro](produtos/admin/README.md#atalho-direto-para-whatsapp--18102026).
+
+- [x] 2026-10-18 — Perfil de cliente/participante: visão geral fiel ao resumo aprovado e tela separada de todas as consultas com cards compactos, filtros e paginação; revisão claro/escuro desktop/celular e regressões isoladas. [Registro](produtos/cadastros/perfil-cliente-participante/README.md#perfil-executivo-e-todas-as-consultas--18102026).
+
 - [x] 2026-10-18 — Tutorial de consultas adaptado ao redesign de Alvos/Fontes; 12 passos validados em desktop/celular claro/escuro, sem execução paga. [Registro](plataforma/tour-guiado.md#roteiro-atualizado--18102026).
 
+- [x]2026-10-18 — CND reaproveita cadastro salvo uma vez por alvo, com data e sem nova chamada; atualização explícita única para todas as UFs e independente das CNDs. [Registro](produtos/consulta-cnpj/README.md#cadastro-salvo-sem-repetir-a-receita--18102026).
+- [x]2026-10-18 — Corrigido lote991: processamento por UF com logos, AC/AL/ES na mesma ficha, cadastro único/sem execução implícita, sem painel extra; textos longos com “Ver tudo” minimalista. [Registro](produtos/consulta-cnpj/README.md#cards-por-uf-e-propostas-de-selecionados--18102026).
+- [x]2026-10-18 — CND multi-UF: um card por estado com acompanhamento independente e atualização local; Gabriel avisado por WhatsApp (756/entregue). [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#acompanhamento-multi-uf-em-cards--18102026).
+- [ ]2026-10-18 — Selecionados da etapa Alvos: três alternativas em imagens prontas; escolher cartão compacto/barra expansível/faixa integrada. [Referências](produtos/consulta-cnpj/fluxo-por-alvo.md#propostas-para-o-bloco-selecionados--18102026).
+
+- [x] 2026-10-18 — [Vigilância por verificação](produtos/monitoramento-processos/README.md#cobrança-da-vigilância-por-verificação--18102026): novas contratações pagam o preço avulso em toda consulta; dez contratos/cotas preservados por hash, delta mínimo instalado e workers recarregados.21 testes/119 asserções/Pint e UI claro/escuro desktop/celular;18 falhas antigas reproduzidas na contraprova, sem mensagem.
+
 - [x] 2026-10-18 — Redesign admin em sete áreas, indicadores pagos sem saldo interno/duplicado, Marketing e nomes do WhatsApp; E2E isolado e revisão desktop/celular claro/escuro. [Aceite e limites](produtos/admin/README.md#aceite-e-reprodução).
+- [x] 2026-10-18 — [WhatsApp](plataforma/whatsapp.md#caixa-de-mensagem-expansível--18102026): caixa cresce com o texto e rascunhos, reduz ao apagar/enviar e limita altura para preservar a conversa; Chromium desktop/celular claro/escuro e regressões em banco isolado.
+
+- [x] 2026-10-18 — CND Estadual multi-UF: grade com as27 marcas, cotação/execução conjunta e resultados por estado, validada sem chamada paga. [Referências](produtos/consulta-cnpj/fluxo-por-alvo.md#propostas-de-cnd-estadual-em-várias-ufs--18102026).
+- [x] 2026-10-18 — Edição de parâmetros permanece em “Selecionados” antes de Remover e na revisão por alvo, com formulário e valores preservados. [Contrato](produtos/consulta-cnpj/fluxo-por-alvo.md#edição-permanente-dos-parâmetros--18102026).
 
 - [x] 2026-10-18 — SPA: Prazos, Vigilância, Relatórios e Mensagens revisados; histórico reinicializável, ações do chat e formulário de imóvel restaurados; entrada de 160 ms também em Processos. [Validação](plataforma/spa.md#áreas-de-uso-frequente--18102026).
 
 - [x] 2026-10-18 — Processos: busca/progresso restaurados pelo histórico SPA e listener eproc sem acumulação; Chromium desktop/celular claro/escuro. [Registro](produtos/monitoramento-processos/README.md#retorno-pelo-spa--18102026).
+
+- [x] 2026-10-18 — Item API removido do expansível da plataforma; rodapé do portal API com avatar e menu da conta canônicos. [Registro](plataforma/sidebar.md#menu-da-conta-e-sidebar-api--18102026).
 
 - [x] 2026-10-18 — Espera documental: contraste no dark mode e retorno pelo SPA corrigidos; entrega invalida cache antigo. Validados 18 cenários Chromium, desktop/celular e dois temas. [Registro](produtos/consulta-cnpj/README.md#correção-do-tema-escuro-e-retorno-pelo-spa--18102026).
 
@@ -23,51 +46,107 @@ tags: [backlog]
 
 - [x] 2026-10-18 — Login: destinos da plataforma/API conferidos e retorno ao portal corrigido após senha inicial/termos; 93 testes/614 asserções aprovados. [Registro](plataforma/api/area-isolada.md#retorno-à-api-depois-de-senha-e-termos--18102026).
 
+- [ ] 2026-10-18 — Admin: conjunto visual aprovado e spec integral pronta para implementação, E2E isolado e revisão headless desktop/mobile claro/escuro; execução pendente. [Spec](produtos/admin/redesign-implementacao-revisao.md).
+
 - [x] 2026-10-18 — Login da plataforma: nova ilustração e mensagem “Mais contexto. Mais clareza para decidir.”; desktop/celular e temas validados. [Registro](plataforma/design-system/README.md#painel-de-entrada-da-plataforma--18102026).
 
 - [x] 2026-10-18 — Login da API com paleta verde, ilustração de integração e textos próprios; mesma conta, formulário e destino da passagem preservados. [Memória](plataforma/api/area-isolada.md#login-com-identidade-da-api--18102026).
 
 - [x] 2026-10-18 — API: cabeçalho e menu público mantêm os elementos canônicos da landing com as cores próprias da API nos dois temas. [Registro](plataforma/api/area-isolada.md#entrada-pública-do-subdomínio--18102026).
 
+- [x] 2026-10-18 — Landing: menu mobile em lista com ícones e setas; cards de Advocacia, Imobiliárias e Contabilidade com ilustrações próprias e composição responsiva. Registro no README da landing.
+
 - [x] 2026-10-18 — API: primeira visita abre documentação pública; cabeçalho compartilhado da landing com Entrar, Criar conta grátis e menu móvel, cadastro canônico e painel autenticado preservados. [Registro](plataforma/api/area-isolada.md#entrada-pública-do-subdomínio--18102026).
+
+- [x] 2026-10-18 — Landing: faixa “Consulte, Conecte, Decida” abaixo do CTA com composição editorial, etapas numeradas e ilustrações próprias; desktop/tablet/celular e dois temas validados. Registro no README da landing.
+
+- [x] 2026-10-18 — Landing: etapas 1 → 2 → 3 em ciclo de quatro segundos, sem pausa ao passar o mouse, com progresso, pausa manual, proteção do formulário e movimento reduzido; altura uniforme preservada. Registro no README da landing.
+
+- [x] 2026-10-18 — Landing: três etapas da jornada com a mesma altura em desktop/celular, mantendo certidão ampliada e folha inclinada. Registro no README da landing.
+
+- [x] 2026-10-18 — Landing: certidão da etapa 3 ampliada e folha branca de trás levemente inclinada nos dois temas. Registro no README da landing.
+
+- [x] 2026-10-18 — Landing: removido “Explorar por categoria / 11 categorias”; categorias sempre visíveis, inclusive durante a busca e sem JS. Registro no README da landing.
+
+- [x] 2026-10-18 — Landing: camada atrás da certidão permanece branca no modo escuro, com contorno claro e sombra difusa; revisão desktop/celular nos dois temas. Registro no README da landing.
+
+- [x] 2026-10-18 — Landing: comprovante da jornada passa a usar certidão cível real do TJSP com brasão e selo, dados removidos antes da rasterização e resultado correspondente; sem nova emissão. Registro no README da landing.
+
+- [x] 2026-10-18 — Landing: “Da consulta ao comprovante” reconstruída em três etapas, resultado ilustrativo legível, documento em destaque e consulta pública preservada; desktop/celular claro/escuro e regressão da home aprovados. Registro no README da landing.
 
 - [x] 2026-10-18 — Inteiro teor próprio: conferência em30 s corridos sem e-mail, limite por data, recuperação durável e medição até PDF no GET; teste real único pelo Felipe. [Memória](provedores/onr/README.md#inteiro-teor-conferência-a-cada-30-segundos--18102026).
 
+- [x] 2026-10-18 — Landing: removidos página, assets duplicados e teste exclusivos da prévia datada de tarefas; seção integrada à home preservada, sem rota Laravel específica. Registro no README da landing.
+
 - [x] 2026-10-18 — Primeiro teste do inteiro teor: roteiro, links e memória ONR/API conferidos; corrigida orientação antiga de replay, com orçamento gratuito e POST único pelo Felipe. [Roteiro](provedores/onr/pedido-proprio-certidao-plano.md#primeiro-teste-pela-api--revisado-em-18102026).
+
+- [x] 2026-10-18 — Landing: lista lateral aprovada substitui a grade de tarefas na home; sete ferramentas, quatro calculadoras e ampliação, CSS/JS isolados e fallback sem JS; 16 cenários da seção, quatro revisões de tema/foco e 12 regressões da landing aprovados. Registro no README da landing.
+
+- [x] 2026-10-18 — Prévia landing/API: corrigida a interpretação de corpo; JSON passa de 12 a 22 linhas com data/CNPJ/emissão/URL do PDF ilustrativos, fonte fixa de 14 px e mesmo palco sem rolagem; 18 cenários claro/escuro e ampliação aprovados. Registro no README da landing.
+
+- [x] 2026-10-18 — Prévia landing/API: fonte do JSON ampliada para aproveitar o painel existente, mantendo conteúdo e altura, sem rolagem interna; 18 cenários desktop/celular claro/escuro e ampliação aprovados. Registro no README da landing.
+
+- [x] 2026-10-18 — Prévia landing/Calculadoras: removido aspecto de planilha; quatro opções com botões delimitados e seleção marcada, chamada curta e gráfico/valor em destaque; revisão desktop/celular claro/escuro e foco/contraste. Registro no README da landing.
+
+- [x] 2026-10-18 — Prévia landing/Regimes tributários: menor imposto e valores anuais de 2026–2033 calculados pelo simulador, seletor de comparação e ampliação; 16 cenários desktop/celular claro/escuro e 512 linhas anuais conferidos. Registro no README da landing.
+
+- [x] 2026-10-18 — Prévia landing/Calculadoras: quatro opções completas, incluindo custo e regimes tributários, com exemplos próprios e card de tamanho/posição estáveis; 72 seleções e 24 revisões de contraste/foco em desktop/celular claro/escuro. Registro no README da landing.
 
 - [x] 2026-10-18 — APIs só com token+dados: cada POST sem identificador opcional inicia nova consulta, mesmo com dados iguais; GET acompanha protocolo. Replay automático por corpo retirado após esclarecimento do Felipe; testes simulados, sem emissão. [Contrato](plataforma/api/README.md#cada-post-inicia-uma-nova-consulta--18102026).
 
 - [x] 2026-10-18 — Consultas: alvo integrado junto ao título, com nome/quantidade, seta de detalhes e Editar no mesmo controle; revisão desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#topo-compacto-e-linhas-completas-no-catálogo--18102026).
 
+- [x] 2026-10-18 — Prévia landing/Calculadoras: memória integrada com parcelas, total navy/CTA dourado e barra proporcional sincronizados; altura uniforme, 18 cenários desktop/celular claro/escuro e 12 revisões de contraste/foco aprovados. Registro no README da landing.
+
 - [x] 2026-10-18 — Consultas: topo de Fontes compacto, alvos recolhidos e páginas com 18 cards para fechar linhas de duas/três colunas; revisão Chromium desktop/tablet/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#topo-compacto-e-linhas-completas-no-catálogo--18102026).
 
 - [x] 2026-10-18 — Consultas: clique fora fecha os modais e X substitui Fechar; foco, Escape e bloqueios de envio preservados. Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/README.md#fechamento-dos-modais--18102026).
 
-- [x] 2026-10-18 — CNDT/inteiro teor: chave externa opcional, repetição automática por24 h, débito único e33 testes/222 asserções; docs Chromium claro/escuro desktop/celular, sem emissão real. [Contrato](plataforma/api/README.md#cndt-e-inteiro-teor-sem-chave-obrigatória--18102026).
+- [x] 2026-10-18 — Prévia landing/lista lateral: revista a simplificação rejeitada; seis nós com renda presumida, número de telefone, veículo/placa/ano, duas empresas e imóvel, sem trilha longa; 18 cenários desktop/celular claro/escuro e contraste aprovados. Registro no README da landing.
 
 - [x] 2026-10-17 — Consultas: barra de seleção mais visível; sidebar fixa até o fim da rolagem na plataforma e API. Chromium desktop/tablet/celular claro/escuro, sem chamadas pagas. [Barra](produtos/consulta-cnpj/README.md#barra-de-seleção-em-destaque--17102026) · [Sidebar](plataforma/sidebar.md#posição-durante-a-rolagem--17102026).
 
-- [ ] 2026-10-18 — [TJSP: descoberta e vigilância](provedores/tjsp/README.md#motor-por-foro-e-preparação-operacional--18102026): foro506 integrado430×2 igual à referência manual,39 leituras/37 novas/R$0; motor automático parcial após corte1000, orçamento compartilhado/retomada/dedup/cancelamento/franquia única.134 testes/751 asserções/Pint e UI claro/escuro desktop/celular. Foro53 e INSS/Câmaras seguem parciais, sem repetir consultas. Lote eproc6 slots/24 HTTP/10MB preparado; R$1 não autorizado, limitador abrangente e acesso documental pendentes. Deploy/reversão pcntl preparados sem executar; job10800s/retry1000 exige decisão antes de promoção geral. Ciclos19/20 futuros preservados; gates off/sem DDL/gasto/mensagem, objetivo aberto. Revalidado encadeamento existente: perfis preservados/SSO pede login humano; medir permissões antes de exigir nova conta.
+- [x] 2026-10-18 — Prévia landing/opção 1: aba Calculadoras própria entre processos e escritório; sete telas com altura comum, navegação/zoom e desktop/tablet/celular claro/escuro aprovados em oito cenários, retomando a revisão bloqueada em 17/10. Registro no README da landing.
+
+- [x] 2026-10-17 — Prévia landing/opção 1: selo/relatório em vermelho, logos oficiais, check de tarefa centralizado e API enriquecida sem barras; seis cenários desktop/celular claro/escuro. Registro no README da landing.
 
 - [x] 2026-10-17 — Matrícula: acesso à lista com faixa destacada, ícone, título/apoio e ação Ver lista/Ocultar; respiro e temas validados no Chromium desktop/celular. [Registro](produtos/consulta-cnpj/README.md#matrículas-em-cartões-e-entrada-nova-em-destaque-17102026).
 
+- [x] 2026-10-17 — Prévia landing/opção 1: movimentações/prazo restaurados, cálculos como links dentro da trilha e CND na proporção A4 sem botão Abrir; validação desktop/celular claro/escuro registrada no README da landing.
+
 - [x] 2026-10-17 — Matrícula: formulário compacto visível ao iniciar, sugestões recolhidas e seta de traço; Chromium desktop/celular claro/escuro verifica altura estável ao digitar e expansão por teclado. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
+
+- [x] 2026-10-17 — Prévia landing/opção 1: PGFN/Receita com selo “Débitos identificados” em lugar do check; seis cenários desktop/celular claro/escuro aprovados. Registro no README da landing.
+
+- [x] 2026-10-17 — Prévia landing/opção 1: lista de consulta idêntica à opção 2 restaurada e certidões reais sobrepostas com inclinações opostas; seis cenários desktop/celular claro/escuro validados. Registro no README da landing.
 
 - [x] 2026-10-17 — Matrícula: removida escolha nova/existente; campo único destacado para digitar ou preencher pelos cartões, com filtros, paginação e abertura gratuita; Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
 
-- [ ] 2026-10-17 — Inteiro teor próprio revisado com Astra e piloto administrativo de um pedido publicado, sem fallback; preparo gratuito confirmado, falta acompanhar a emissão única do Felipe pela API até o PDF, sem smoke pago paralelo. [Estado](provedores/onr/README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+- [x] 2026-10-17 — Prévia da landing/opção 1: CNDT positiva real anonimizada, inclinada e desfocada atrás da certidão federal; desktop/celular claro/escuro e ampliação validados. Registro no README da landing.
 
 - [x] 2026-10-17 — Matrículas: opção 2 em cartões expansíveis, filtros/paginação e “Informar nova matrícula” destacado no topo; seleção, abertura gratuita, dados incompletos e cotação validados no Chromium desktop/celular claro/escuro. [Registro](produtos/consulta-cnpj/fluxo-por-alvo.md#lista-de-matrículas-em-cartões--17102026).
+
+- [ ] 2026-10-17 — Inteiro teor próprio revisado com Astra e piloto administrativo de um pedido publicado, sem fallback; preparo gratuito confirmado, falta acompanhar a emissão única do Felipe pela API até o PDF, sem smoke pago paralelo. [Estado](provedores/onr/README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+
+- [x] 2026-10-17 — Landing: refinada somente a opção 1 da prévia com certidão real anonimizada/desfoque suave, investigação simplificada, cálculo ao lado da trilha, relatório e API sem barras; 60 cenas claro/escuro e opções 2/3 preservadas. Registro no README da landing.
 
 - [x] 2026-10-17 — Certidões: vencimento e prazo na mesma linha; WhatsApp/e-mail sem preços ou custos, com dados/resultados/datas preservados; 44 testes e Chromium desktop/celular claro/escuro aprovados. [Registro](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#dados-e-datas-sem-preços--17102026).
 
 - [x] 2026-10-17 — Consultas: avisos específicos abaixo dos campos e máscaras nos modais, com foco no primeiro erro e correção imediata; Chromium desktop/celular claro/escuro, sem chamadas pagas. [Registro](produtos/consulta-cnpj/README.md#avisos-e-máscaras-nos-modais-17102026).
 
-- [x] 2026-10-17 — Consultas específicas em modal; telefone sem associação prévia, titular salvo como Cliente e resultado vinculado ao CPF/CNPJ retornado; matrícula com lista local e abertura gratuita. 131 testes + Chromium claro/escuro, sem gasto. [Entrega e limites](produtos/consulta-cnpj/fluxo-por-alvo.md#implementação-dos-modais--17102026).
+- [x] 2026-10-17 — Landing: prévia isolada com lista lateral, abas e faixas expansíveis, seis cenas conforme escolhas do usuário e relatório navy/dourado; 108 estados em Chromium desktop/celular claro/escuro. Registro no README da landing.
+
+- [x] 2026-10-17 — Landing: seis cards inteiros clicáveis, “Explorar” discreto e destaque em hover/foco; 144 cliques/toques e desktop/celular claro/escuro validados. Registro no README da landing.
+
+- [x] 2026-10-17 — Landing: removidas as descrições dos seis cards de tarefas; Chromium desktop/celular × claro/escuro validado e três mockups gerados para escolha. Registro no README da landing.
+
+- [ ] 2026-10-18 — [TJSP: descoberta e vigilância](provedores/tjsp/README.md#motor-por-foro-e-preparação-operacional--18102026): foro506 integrado430×2 igual à referência manual,39 leituras/37 novas/R$0; motor automático parcial após corte1000, orçamento compartilhado/retomada/dedup/cancelamento/franquia única.134 testes/751 asserções/Pint e UI claro/escuro desktop/celular. Foro53 e INSS/Câmaras seguem parciais, sem repetir consultas. Lote eproc6 slots/24 HTTP/10MB preparado; R$1 não autorizado, limitador abrangente e acesso documental pendentes. Deploy/reversão pcntl preparados sem executar; job10800s/retry1000 exige decisão antes de promoção geral. Ciclos19/20 futuros preservados; gates off/sem DDL/gasto/mensagem, objetivo aberto. Revalidado encadeamento existente: perfis preservados/SSO pede login humano; medir permissões antes de exigir nova conta.
 
 - [x] 2026-10-17 — [Anexos de certidões](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#comprovantes-anexos--17102026): comprovante da fonte no e-mail/WhatsApp para apontamento e regularização, pacote PDF identificado quando múltiplos, snapshot/limites/fallback e validação sem envio real.
 
-- [x] 2026-10-17 — [Acompanhamento de certidões](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#correções-e-apresentação-objetiva--17102026): corrigidos os quatro bugs, agenda CRF após vencer e recuperação da fila; e-mail e WhatsApp compactos, claros e com próxima ação. E2E de recebimento real permanece documentado.
+- [x] 2026-10-17 — Consultas específicas em modal; telefone sem associação prévia, titular salvo como Cliente e resultado vinculado ao CPF/CNPJ retornado; matrícula com lista local e abertura gratuita. 131 testes + Chromium claro/escuro, sem gasto. [Entrega e limites](produtos/consulta-cnpj/fluxo-por-alvo.md#implementação-dos-modais--17102026).
+
+- [x] 2026-10-17 — Cores e design da view canônica de saldo no portal API e plataforma: resumo, seleção e contraste claro/escuro, desktop/celular; validação e limite dos testes em [payments](produtos/payments.md).
 
 - [x] 2026-10-17 — Consultas: mais espaço entre os componentes da seção superior de Alvos; cartões da carteira preservados. Registro no README da feature.
 
@@ -81,17 +160,43 @@ tags: [backlog]
 
 - [x] 2026-10-17 — Consultas: opção 5 implementada em Alvos/Fontes, campo ampliado, carteira em cartões e categorias responsivas; validação e limites no [registro](produtos/consulta-cnpj/fluxo-por-alvo.md#implementação-e-verificação--17102026).
 
+- [x] 2026-10-17 — [Acompanhamento de certidões](produtos/consulta-cnpj/monitoramento-continuo/renovacao-avisos.md#correções-e-apresentação-objetiva--17102026): corrigidos os quatro bugs, agenda CRF após vencer e recuperação da fila; e-mail e WhatsApp compactos, claros e com próxima ação. E2E de recebimento real permanece documentado.
+
 - [x] 2026-10-17 — Catálogo de consultas identifica ordinárias/extraordinárias e mostra “Incluso” quando há cota; preço avulso com cota esgotada. Validação e contrato em `produtos/consulta-cnpj/README.md`.
+
+- [x] 2026-10-17 — Landing: faixa abaixo do hero refeita com Consulte/Conecte/Decida, ícones e linha fina; horizontal desktop/vertical celular, 18 cenários claro/escuro aprovados. Registro em `comercial/landing/README.md`.
+
+- [x] 2026-10-17 — Landing: seis cards por tarefa com capturas reais sem dados privados; tarefas e preços mais largos, links e desktop/celular claro/escuro validados. Detalhes em `comercial/landing/README.md`.
 
 - [x] 2026-10-17 — Login comum abre a plataforma; troca Plataforma/API com transição minimalista suave, claro/escuro e continuação manual. Registro em `plataforma/api/area-isolada.md`.
 
 - [x] 2026-10-17 — Busca do catálogo na landing: removido fundo interno destoante no tema escuro; claro/escuro, foco e busca validados em `comercial/landing/README.md`.
 
+- [x] 2026-10-17 — Polimentos da landing: espaços menores, órgãos em faixa mobile, abas uniformes, cookies compactos e cotas/CTAs destacados; claro/escuro e desktop/celular validados em `comercial/landing/README.md`.
+
 - [x] 2026-10-17 — Landing: cards Jurídica/Investigativa, Gratuito comum e benefícios dinâmicos; consultoria Astra, testes e QA nos dois temas em `comercial/landing/README.md`.
+
+- [x] 2026-10-17 — Home enxugada: demonstração compacta, cards curtos, categorias recolhidas e perfis em lista; corpo 37% menor no desktop e 45% no celular, hero/planos preservados. Registro em `comercial/landing/README.md`.
 
 - [x] 2026-10-17 — Menu mobile da landing em tela inteira (opção 2), grade de ferramentas e cadastro fixo; Entrar sempre no cabeçalho. Contrato e validação em `comercial/landing/README.md`.
 
+- [x] 2026-10-17 — Landing pós-órbita: fechamento, demonstração real e vitrine por tarefas entregues; hero, planos e busca preservados, claro/escuro e desktop/celular validados; evidências e limites em `comercial/landing/README.md`.
+
 - [x] 2026-10-16 — Hero da landing migrado à órbita aprovada; movimento reduzido dinâmico corrigido, prévias e `output/cta*` removidos; evidências e limites em `comercial/landing/README.md`.
+
+- [x] 2026-10-16 — Prévia da órbita simplificada para pausa por ícone e tema global; detalhes e limitação de QA em `comercial/landing/README.md`.
+
+- [x] 2026-10-16 — Removidas as duas prévias HTML do Codex; revisão desktop/mobile da órbita do Claude e recomendações em `comercial/landing/README.md`.
+
+- [x] 2026-10-16 — Landing: imagem mobile da órbita e prévias animadas de órbita/lente; registro em `comercial/landing/README.md`.
+
+- [x] 2026-10-16 — Mesa de análise/Panorama: corrigida colisão da busca com o checkbox de senha após reposicionar o relatório; regressão de múltiplos alvos e snapshot SPA coberta no Chromium.
+
+- [x] 2026-10-16 — Resultado da consulta: removido “Consultas / Resultado” e o espaço do cabeçalho vazio; ações preservadas junto às abas.
+
+- [x] 2026-10-16 — Landing: cinco novas prévias animadas de CTA (esteira, linha do tempo, mosaico, páginas e agenda); detalhes em `comercial/landing/README.md`.
+
+- [x] 2026-10-16 — [Cabeçalho do resultado](produtos/consulta-cnpj/README.md#cabeçalho-do-resultado--16102026): ações junto às abas da mesa, número/data no rodapé; revisão desktop/celular nos dois temas.
 
 - [x] 2026-10-16 — [Relatório investigativo completo](produtos/consulta-cnpj/README.md#relatório-investigativo-completo--16102026): comprovante privado incorporado, listas completas e imagens de todos os endereços distintos; arquivos antigos complementados na exportação, sem reconsulta ao bot.
 
@@ -100,7 +205,6 @@ tags: [backlog]
 - [ ] 2026-10-17 — [Matrícula por localização](produtos/busca-matricula-localizacao.md): I1/conector e núcleo I2 implementados/testados com fixtures, saúde/métricas e cursores privados; gate fechado, R$0; faltam homologação independente e I3–I7 (tela, endereço/cartografia, detalhes, evidência e piloto).
 
 - [x] 2026-10-16 — [Área de API isolada](plataforma/api/area-isolada.md): publicada em api.oficialdata.com.br com login único, menu próprio, mesmo saldo/cota; header desktop com Espaço API e mobile pelo menu lateral, 54 testes direcionados aprovados; sem webhook, consulta paga ou aviso ao José.
-- [x] 2026-10-16 — [API: acesso só por liberação manual](plataforma/api/README.md#log): sem plano nem depósito mínimo; cota do plano vale pela API (R$ 0), Gratuito R$ 0,30. Próximo: brainstorm da plataforma de API isolada.
 - [x] 2026-10-16 — [Nelson: liberação e aviso](provedores/onr/README.md#nelson-acesso-à-api-e-pdf-da-pesquisa-prévia--16102026): dispensa de primeiro depósito só para Pesquisa Prévia/Visualização da conta 88, auditoria 109; mensagem 716 entregue com instruções de termos/token/saldo, sem conceder saldo ou fazer consulta paga.
 
 - [x] 2026-10-16 — [Pesquisa Prévia: rodapé do PDF](produtos/relatorios-pdf/pdf-executivo-redesign.md#pesquisa-prévia-de-imóveis--16102026): régua navy/dourada, marca/site, código do documento e paginação em colunas; nova prévia de duas páginas, sem consulta paga ou envio ao cliente.
@@ -113,17 +217,40 @@ tags: [backlog]
 
 - [x] 2026-10-16 — [Pesquisa Prévia: otimização de espera](provedores/onr/README.md#pesquisa-prévia--otimização-de-espera-16102026): leituras finais paralelas e orientação de polling 10 s; lote 985 entregue em 113 s antes da mudança, sem nova emissão para validar.
 
+- [x] 2026-10-16 — [Integração com chave automática](plataforma/api/README.md#integração-com-chave-automática--16102026): exemplos executáveis Node.js/Laravel guardam chave/pedido, repetem após timeout e acompanham por GET; sem copiar UUID, sem webhook ou consulta paga.
+
 - [x] 2026-10-16 — [Matrícula: cópia opcional de leitura](provedores/onr/README.md#cópia-opcional-de-leitura-da-matrícula--16102026): tela e API permitem baixar sem a tarja diagonal conhecida, com ONR/rodapé e original preservados; 27 testes/139 asserções e revisão visual nos dois temas, sem chamada paga.
 
+- [x] 2026-10-16 — [Webhook da API](plataforma/api/README.md#webhook--em-breve-16102026): desabilitado também nos testes, com gate no despacho/envio/gestão; interface e guia mostram Em breve. 28 testes locais, sem envio.
+
+- [x] 2026-10-16 — [API CNDT](plataforma/api/README.md#log): documentação esclarece geração e envio de `Idempotency-Key`, diferença do Bearer token e repetição por 24 h sem nova consulta/cobrança.
+
+- [x] 2026-10-16 — [Nelson](comercial/catalogo-pdf.md#catálogo-de-fontes-para-nelson--16102026): conversa relida e portfólio completo com planos/valores/API enviado após autorização (mensagem681), complementando fontes atualizadas; recibo preservado, sem emitir token ou alterar conta.
+
+- [x] 2026-10-16 — [Catálogo Nelson](comercial/catalogo-pdf.md#catálogo-de-fontes-para-nelson--16102026): 248 fontes, TJMT/TRT23/CNDT e cinco APIs separadas da plataforma, sem preços/planos; 32 páginas revisadas e envio autorizado concluído na mensagem676, sem consultas pagas.
+
+- [x] 2026-10-16 — [API: acesso só por liberação manual](plataforma/api/README.md#log): sem plano nem depósito mínimo; cota do plano vale pela API (R$ 0), Gratuito R$ 0,30. Próximo: brainstorm da plataforma de API isolada.
 - [x] 2026-10-16 — [Editar APIs do token](plataforma/api/tela-tokens.md#8-editar-as-apis-de-um-token--2026-10-16): API nova entra no token existente sem trocar o segredo; CNDT provada em produção (lote 982).
 - [x] 2026-10-16 — [API CNDT + preço R$ 0,30](plataforma/api/README.md#log): CNDT aberta na API (beta, conta 86) com contrato v1 entregue; preço padrão do canal R$ 0,30 como piso (cota OU piso, nunca os dois). Próximas para o José: CND Federal (hoje só revenda InfoSimples) e protestos.
+- [x] 2026-10-16 — Topbar: recuo de rolagem acompanha altura do topo móvel/aviso de cadastro; foco por Tab visível em 12 cenários claro/escuro, registro em [topbar](plataforma/topbar.md#foco-no-celular--16102026).
+
+- [x] 2026-10-16 — Vigilância, revisão final: foco fora do rodapé preso, rolagem da lista móvel devolvida à página, contraste AA no claro e desfecho da primeira busca sem afirmar sucesso; [registro](verticais/advocacia/feats/vigilancia-da-parte.md#atualização-vigente--16102026--tela-redesenhada).
+- [x] 2026-10-16 — Vigilância: cabeçalho compacto nas etapas, seleção protegida contra reinício, lista móvel limitada e última tentativa sem promessa de sucesso; registro em [monitoramento](produtos/monitoramento-processos/README.md#polimento-da-vigilância--16102026).
+
 - [x] 2026-10-16 — [Resumo da operação no WhatsApp](produtos/admin/README.md#resumo-da-operação-no-whatsapp--16102026): diário 8h e semanal segunda 8h05, consultas por origem, dinheiro real, falhas e alertas.
 - [x] 2026-10-16 — [API visualização de matrícula](plataforma/api/README.md#log): pronta para as contas habilitadas; lote 976 ponta a ponta (protocolo 82 s, documento 3 min); listagem ONR, captcha em corrida, ambíguo, preço líquido, sonda paga e exemplos do OpenAPI corrigidos.
 - [ ] 2026-10-16 — [ONR VM ambíguo](provedores/onr/README.md): clique incerto ainda estorna na hora e, se o pedido aparecer, entrega sem cobrar (perdemos o emolumento); manter o lote em confirmação e estornar só quando a reconciliação desistir.
 
+- [x] 2026-10-16 — Acervo: carteira lateral compactada e resumo alinhado em colunas; corrigida lista indevida no celular, revisão Chromium 1440/390 claro/escuro com dados sintéticos.
+
 - [x] 2026-10-16 — [Tokens da API](plataforma/api/tela-tokens.md): tela redesenhada e token visível de novo com senha, trilha e 30 s; pendente: coluna "Token" em Últimas chamadas (o lote não guarda o token).
 
+- [x] 2026-10-15 — Landing: prévia animada do CTA com resultados positivos vermelhos, sem preços e cards móveis detalhados; HTML/vídeos e validação em claro/escuro registrados na memória da landing, sem alteração da home vigente.
+
+- [x] 2026-10-16 — [Acervo híbrido A](produtos/monitoramento-processos/acervo-hibrido-a.md#entrega-e-validação--16102026): carteira lateral e três etapas inline com revisão de cota/preço, aceite e reconciliação; testes, revisão desktop/mobile claro/escuro e divergências legadas registradas.
+
 - [x] 2026-10-15 — [Agenda de prazos](produtos/monitoramento-processos/README.md#redesign-da-agenda-de-prazos--15102026): redesign aprovado com lista diária, detalhes responsivos e conexão ICS guiada; monitoramento com frequência/custo/aceite, janela real preservada e revisão claro/escuro registrada.
+- [x] 2026-10-15 — [Polimento da agenda](produtos/monitoramento-processos/README.md#polimento-pontual-da-agenda--15102026): detalhes compactos, copiar junto ao CNJ, topo/abas móveis, confirmação com retorno preservando frequência e logos dos calendários; testes e capturas claro/escuro, sem ativação real ou chamada paga.
 
 - [x] 2026-10-15 — [Processos: abertura lenta](produtos/monitoramento-processos/README.md#desempenho-de-abertura--15102026): eliminadas leituras repetidas de conta/plano/cota; render do painel 7,9→0,65 s e acervo 11,4→1,16 s no acervo medido, 83 testes aprovados.
 
@@ -131,38 +258,63 @@ tags: [backlog]
 - [x] 2026-10-15 — [Processos: cobertura e cota ordinária](produtos/monitoramento-processos/README.md#cobertura-da-busca-e-cota-ordinária--15102026): botão aprimorado, busca separada do monitoramento e orçamento aplica a franquia antes da confirmação.
 
 
+- [x] 2026-10-15 — [ONR](provedores/onr/README.md): duplicata de município com mesmo código corrigida na imagem `onr-z`; 207 testes e confirmação real sem emissão, assinante avisado pelo WhatsApp.
+
 - [x] 2026-10-15 — [Processos: refinamento da prévia e campo automático](produtos/monitoramento-processos/README.md#refinamento-visual-e-campo-automático--15102026): painel compacto, cartões por classe/CNJ, progresso recolhível e máscara CPF/CNPJ/CNJ/OAB; regressões e revisão claro/escuro registradas.
 
-
-- [x] 2026-10-15 — [ONR](provedores/onr/README.md): duplicata de município com mesmo código corrigida na imagem `onr-z`; 207 testes e confirmação real sem emissão, assinante avisado pelo WhatsApp.
 
 - [x] 2026-10-15 — [Histórico de consultas](produtos/admin/README.md#trilha-de-consultas-por-usuário): pedido assistido #971 identificado como Suporte no cliente/admin; cobrança e documento preservados.
 
 - [x] 2026-10-15 — [Processos: redesign híbrido 1+4](produtos/monitoramento-processos/README.md#redesign-da-busca--entregue-em-15102026): entrada inline, histórico real, drawers CPF/CNPJ/CNJ, progresso por fonte e resultados parciais; regressões e Chromium claro/escuro registrados, sem chamadas pagas.
 
-
 - [ ] 2026-10-15 — [Migração Mercado Pago → Asaas](produtos/payments.md#migração-para-o-asaas-decidida-em-2026-10-15): assinatura e depósito (Pix/boleto/cartão) NO AR, checkout do MP desligado, webhook e José vinculados; 1º depósito real ok, Brasil Salomão com fatura no Asaas; faltam recarga automática (tokenização do gerente) e nome/contato da conta Asaas.
+
+- [ ] 2026-10-15 — [WhatsApp: ligações no painel](plataforma/whatsapp.md#ligações-dentro-do-painel--15102026): manter mesmo número no aplicativo oficial do telefone; Wavoip por QR Code é candidata, conector embutido na Evolution 2.3.7 sem token, faltam conta/condições comerciais e teste de áudio bidirecional.
+
+- [x] 2026-10-15 — [PDF comercial](comercial/precos-planos/README.md#pdf-canônico-comercial--15102026): economia Brasil Salomão na capa/abertura (R$600/mês, R$7.200 em 12 mensalidades), +50% de ordinárias no Especial e descontos 60/80% destacados nos cards; seis testes/96 asserções, revisão visual e links conferidos.
+
+- [x] 2026-10-15 — [Assets privados](operacao/backup-restore.md#limpeza-reversível-de-assets-privados--15102026): terceira limpeza reduz 931→154 MiB e 27→6 pastas, preserva comerciais e entradas ativas, arquiva mais 757,2 MiB e redireciona capturas de 14 testes para storage; hashes e sintaxe conferidos, navegador indisponível por Playwright ausente.
 
 - [x] 2026-10-15 — [Home "Ao vivo" (D2)](comercial/landing/README.md#nova-home--15102026): publicada com dados do sistema, rodapé atual, mesa positiva/comprovante e animação com gestos/pausas; 83 testes/584 asserções e dez cenários na URL real aprovados, sem aparelho físico; prévia pública retirada.
 
+- [x] 2026-10-15 — [PDF comercial](comercial/precos-planos/README.md#pdf-canônico-comercial--15102026): Empresarial R$1.299 nos cards das quatro versões (cinco testes/76 asserções); [segunda limpeza](operacao/backup-restore.md#limpeza-reversível-de-assets-privados--15102026) agrupa apoios, reduz raiz de 100 para 27 pastas e arquiva mais 390,8 MiB sem exclusão definitiva.
+
+- [x] 2026-10-15 — [Assets privados](operacao/backup-restore.md#limpeza-reversível-de-assets-privados--15102026): 5.449 saídas em quarentena recuperável, materiais comerciais organizados por cliente/público e índice; quatro PDFs com telefone, site e API separados, cinco testes/70 asserções.
+
+- [x] 2026-10-15 — [Marcas nas CNDs](produtos/consulta-cnpj/README.md#marcas-oficiais-nas-cnds--15102026): 27 UFs e 73 municípios do catálogo, acervo local com originais, resolução e procedência; 72 testes e revisão desktop/celular claro/escuro, sem consulta paga.
+
+- [x] 2026-10-15 — [PDF comercial](comercial/precos-planos/README.md#pdf-canônico-comercial--15102026): todos os limites de usuários/arquivos, Empresarial/Parceiro ilimitados no material, sumário por página com links e contracapa minimalista nas quatro prévias; cinco testes/56 asserções.
+
 - [x] 2026-10-15 — [Relatórios](produtos/relatorios/README.md#entrada-simplificada--15102026): entrada direta, cards compactos no celular, etapas discretas e busca ampliada; revisão desktop/celular claro/escuro e regressão SPA aprovadas.
+
+- [x] 2026-10-15 — [PDF comercial](comercial/precos-planos/README.md#pdf-canônico-comercial--15102026): prévias com cards, geral/Brasil Salomão com e sem privadas (253/244 fontes), duas páginas só de cards e validação visual/testes; canônicos preservados.
 
 - [x] 2026-10-15 — [Investigação](produtos/investigacao/README.md#busca-como-foco-da-entrada--15102026): cabeçalho longo removido, busca central ampliada e carteira acessível; revisão desktop/celular claro/escuro aprovada.
 - [x] 2026-10-15 — [Consultas](produtos/consulta-cnpj/README.md#busca-como-foco-da-página--15102026): “Outras formas de consultar” em faixa deslizável mobile com toque de 44 px; revisão nos dois temas aprovada.
 
 - [x] 2026-10-15 — [Consultas](produtos/consulta-cnpj/README.md#busca-como-foco-da-página--15102026): busca central antes das opções e da ajuda, visível na primeira tela mobile; revisão Chromium desktop/celular claro/escuro aprovada.
 
+- [x] 2026-10-15 — [PDF canônico comercial](comercial/precos-planos/README.md#pdf-canônico-comercial--15102026): versões geral/Brasil Salomão, API, planos jurídicos/investigativos, fontes sem preços e contracapa com arte e contatos; gerador único, testes e revisão visual.
+
 - [ ] 2026-10-14 — CND Estadual e Municipal próprias (hoje InfoSimples, um endpoint por UF/cidade; CNDT e FGTS já são robôs nossos): [estaduais](provedores/sefaz-estaduais/README.md#próximos-passos-e-manutenção) · [municipais](provedores/prefeituras/README.md#próximos-passos-e-manutenção).
+
+- [x] 2026-10-14 — [Consultas/relatórios](produtos/consulta-cnpj/resultado-mesa-editorial.md#prévia-do-documento-e-perfil-automático--14102026): prévia leve sob seleção, “Gerar relatório” padronizado e visão ativa automática; EFD só no perfil fiscal com acervo, sem seções vazias; testes isolados e desktop/celular claro/escuro com capturas completas.
 
 - [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): TJGO e integrações em preparação sem preço publicado na lista/doc/PDF; apenas imóveis mantêm valores, cobrança preservada a pedido do Felipe.
 
 - [x] 2026-10-14 — [API](plataforma/api/marketplace-logado.md#acesso-ao-token-e-preços--14102026): Criar/Gerenciar token destacado, acesso/preços/limites atuais e atalhos públicos diretos; testes e revisão desktop/celular claro/escuro com SPA aprovados.
 
-- [x] 2026-10-14 — [Planos investigativos](comercial/precos-planos/README.md#planos-investigativos--14102026): R$49/99/199, cotas e revisão independente concluídas, setas laterais/altura compartilhada; checkout MP ativo: três mensais/três anuais criados após autorização e conferidos por GET, sem cobrança de clientes.
-
 - [x] 2026-10-14 — [ONR](provedores/onr/smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api): recarga R$ 50 conferida, saldo R$ 78,20 registrado no admin; API de visualização/entrega e acesso do José revalidados sem novo gasto, token ainda a emitir.
 
+- [x] 2026-10-14 — [Planos investigativos](comercial/precos-planos/README.md#planos-investigativos--14102026): R$49/99/199, cotas e revisão independente concluídas, setas laterais/altura compartilhada; checkout MP ativo: três mensais/três anuais criados após autorização e conferidos por GET, sem cobrança de clientes.
+
+- [x] 2026-10-14 — [Consultas](produtos/consulta-cnpj/resultado-mesa-editorial.md#barra-agrupada-e-gerar-relatório--14102026): barra agrupada aprovada e “Gerar relatório” com ícone de documento; fluxos/permissões/PDF preservados. 58 testes PHP e 20 cenários Chromium claro/escuro em desktop/celular aprovados.
+
 - [x] 2026-10-14 — [API](plataforma/api/README.md#proposta-comercial-em-pdf): comando `api:proposta-pdf` e proposta José Vitor concluídos, dados atuais do sistema, seis páginas revisadas e cinco testes aprovados; sem consulta paga ou envio.
+
+- [x] 2026-10-14 — [Consultas](produtos/consulta-cnpj/README.md): botão de sinalizações alterna abrir/fechar ao reclicar; 4 cenários Chromium desktop/celular claro/escuro com clique, teclado e troca de tema aprovados.
+
+- [x] 2026-10-14 — [Consultas](produtos/consulta-cnpj/README.md): status efetivo consistente no selo/índice/Panorama/histórico; não encontrado neutro, desfechos discriminados e fonte×alvo deduplicado. 132 testes PHP e 20 cenários Chromium claro/escuro desktop/celular; capturas completas em `assets-privados/consulta-status-revisao-20261014/`.
 
 - [x] 2026-10-15 — [ONR](provedores/onr/README.md): taxa de piloto 5/10/15 só para conta vendida nessa taxa (`api.onr_taxas_piloto_contas`: NSIGHTS até 07/11); piloto do José cobra 10/15/20.
 
@@ -170,11 +322,35 @@ tags: [backlog]
 
 - [x] 2026-10-14 — [API](plataforma/api/padrao-de-implementacao.md#fase-9--escala-e-disponibilidade--🟡-parcial-escrita-em-2026-09-03-isolamento-em-2026-10-14): fila `api` com worker próprio, teto em andamento, balde por conta, sonda e acesso por R$ 500 depositados; 1ª matrícula pela API (lote 945) corrigiu fonte própria quebrada desde 09/10, estorno de erro interno e leitura da chave da direta.
 
+- [x] 2026-10-14 — [Todos os PDFs](produtos/relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026): 40 entradas, escala 11/10/9 pt, sínteses/procedência e tabelas legíveis; matriz de PDFs, comparações e regressão concluídas, limites documentados.
+
+
 - [ ] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md): "Consultar novamente" pela tela preenchida e catálogo sem N+1 (3,6 s → 0,76 s no servidor). Falta: a tela de fontes ainda gera 3 MB de HTML (237 cards, 1,4 MB só de indentação, 534 SVGs) — render/parse no navegador; "o que mudou" entre o lote e a reconsulta exige coluna de vínculo.
+
+- [x] 2026-10-14 — [Relatórios](produtos/relatorios/README.md): apontamentos positivos conduzem a abertura do PDF e a tela antes do mapa; CADIN com valor/inscrição/situação, pendências separadas e acesso direto à fonte; HIDRATOP revisado sem novas consultas/cobrança.
+
+- [x] 2026-10-14 — [Resultado: Mesa Editorial](produtos/consulta-cnpj/resultado-mesa-editorial.md): refatoração integral entregue, sinalizações clicáveis e comparação da página inteira com a imagem aprovada; desktop/celular claro/escuro validados. Ajuste mobile após prints do lote 930: seletor compacto, comprovante prioritário, avisos recolhíveis e selo verde restaurado. Desktop revisado contra a referência, com selo e proporções consistentes. Cores por desfecho e histórico com regularidade/indeterminação/sem resultado corrigidos. Tentativa de altura adaptativa/índice rolável desfeita a pedido do usuário.
+
+- [x] 2026-10-14 — [Relatórios](produtos/relatorios/README.md): mapa ampliado com resumo compacto acima, resultado em uma coluna e “Resultados em destaque/Últimas respostas” recolhíveis e mapa sempre visível com aviso quando a Busca de bens não inclui cartórios.
+
+- [x] 2026-10-14 — [Relatórios](produtos/relatorios/README.md): PDF pronto em modal centralizado na própria tela, sem inclinação, com alternativa de nova aba, autorização da conta e sem nova cobrança; testes e revisão desktop/celular claro/escuro aprovados.
 
 - [ ] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md#escopo-da-consulta-esfera-e-uf): lugar da consulta conferido com a sede da Receita antes de executar (CNPJ, grátis) e cards com a UF consultada — lote 930. Falta PF: sem fonte grátis de endereço de CPF, UF/município seguem por escolha; validar o aviso na tela logada.
 
+- [x] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md): respostas e comprovantes aparecem automaticamente durante o processamento, acompanhando a última fonte disponível ou a seleção manual, sem botão de exploração.
+
+- [x] 2026-10-14 — [Consultas](produtos/consulta-cnpj/fluxo-por-alvo.md): avanço Alvos → Fontes sem reconstrução do catálogo para prefill/roadmap, com coberturas sob demanda; menos 160 queries e 340 KB de HTML na amostra.
+
+- [x] 2026-10-14 — [Consulta](produtos/consulta-cnpj/README.md): transição suave da etapa Fontes para o processamento via SPA e rolagem até o canvas, respeitando movimento reduzido e posição restaurada.
+
+- [x] 2026-10-14 — [Consultas](produtos/consulta-cnpj/README.md): barra inferior de “Escolher fontes” na etapa 1 ao selecionar alvo, também no desktop; Chromium desktop/celular claro/escuro aprovado.
+
+- [ ] 2026-10-13 — Pipeline PR → CI → `main` → deploy por imagem: plano em 4 fases + trilha de robôs escrito e fatos conferidos (suíte inteira não carrega por helper duplicado; conta Free sem proteção de branch; 2.000 min não bastam sem runner próprio). Plano local no servidor (`operacao/pipeline-deploy.md`, não versionado); aguarda decisões D1–D8.
 - [x] 2026-10-13 — [Trilha de processamento dos relatórios](produtos/relatorios/trilha-processamento.md): mapa + trilha por origem no passo 4, motivo de processos e achados; no ar só para admin.
+- [x] 2026-10-13 — [Busca de Bens](produtos/relatorios/r3-busca-de-bens.md): redesign editorial sem capa, resultado primeiro, três blocos e QR compacto; amostra de 8 para 4 páginas, dados e anexos preservados.
+
+- [x] 2026-10-13 — [PDF de Busca de Bens](produtos/relatorios/r3-busca-de-bens.md): resumo alvo/empresas, matrículas agrupadas com procedência e links preservados, grupos vazios condensados; amostras renderizadas e regressão de documentos alfanuméricos.
+
 - [x] 2026-10-12 — [Relatórios](produtos/relatorios/README.md): campos pendentes destacados ao gerar, mensagem junto ao campo e foco no primeiro; correção limpa destaque e contratação sem cartório preservada.
 - [x] 2026-10-12 — [Busca de bens](produtos/relatorios/README.md): mapa ampliado para até 620 px na configuração, mantendo resumo de preço ao lado.
 - [x] 2026-10-12 — [Perfil](plataforma/sidebar.md): dados pessoais no topo, pendências por campo, senha recolhível e estados de salvamento; desktop/celular claro/escuro, SPA e isolamento do leitor validados.
@@ -187,6 +363,7 @@ tags: [backlog]
 
 - [x] 2026-10-11 — [Sidebar](plataforma/sidebar.md): corrigido fechamento antecipado do seletor durante clique/toque sem novo alvo de foco; regressão automatizada e troca real de documento validadas.
 
+- [ ] 2026-10-12 — [TJMS certidões eproc](provedores/tjms/README.md#certidões-eproc--preparação-de-sessão-em-12102026): portal em manutenção na origem (confirmado 13/10 fora do datacenter); quando voltar, medir formulário autenticado e implementar a fonte.
 - [x] 2026-10-12 — [TJMS PF](provedores/tjms/README.md): cível/criminal emitidas e PDFs conferidos, PF liberada com dados por modelo e ressalvas eproc/SEEU; complemento SEEU em task própria.
 - [x] 2026-10-11 — [Início](plataforma/sidebar.md): troca de visão recarrega o documento após salvar, evitando reaproveitamento SPA da rede anterior; imobiliária ↔ advogado validado.
 
@@ -1340,7 +1517,7 @@ tags: [backlog]
 - [x] 2026-10-08 — Escada de planos −20/40/60/80% (Comercial incluso), piso custo + 20% (custo máximo em fonte variável), Sollos/Direct Data na escada; score e protestos com datas a R$ 9,90. Pendente: comparativo de economia para o cliente (upsell).
 - [ ] 2026-10-08 — Aviso de certidão pronta também no WhatsApp (opt-out em `/app/configuracoes`, fila + dedup); 1º envio real chegou (o `error` do webhook não era falha). Ver [`plataforma/whatsapp.md`](plataforma/whatsapp.md).
 
-- [ ] 2026-10-11 — [Cobertura TJGO](provedores/tjgo/README.md): teste admin padrão/arquivados por OAB/documento disponível em `/app/admin/tjgo`, confirmado pelo usuário em12/10 com resultados distintos e grau2, JSON interno sem importação;49 testes/225 asserções e visual formulário nos dois temas/tamanhos; carteira/API comercial e CPF positivo pendentes; SEEU405/captcha, PJ1pjd200/formulário sem PDF; seis negativas entregues; jurisprudência fora desta etapa.
+- [ ] 2026-10-13 — [Cobertura TJGO](provedores/tjgo/README.md): carteira agrega arquivados/padrão com checkpoint/teto40; API beta por CPF/CNPJ entregue/testada, smoke autenticado produtivo pendente; operador concluiu11/11 páginas/135 públicos; SEEU público com dois positivos GO, detalhes/conector pendentes; PJ1 exigiu guia, sem PDF; seis negativas mantidas e jurisprudência excluída.
 - [x] 2026-10-08 — Certidão de inteiro teor não entrega mais documento provisório: sem link do validador o PDF é retido e o pedido segue em emissão (pedido #85, recibo de Dourados). Ver [registradores-certid](provedores/infosimples/registradores-certid.md).
 - [x] 2026-10-08 — `registradores/certid/download` devolve só o 1º anexo do pedido — o recibo do cartório, não a certidão (pedido #85, causa provada). **Contornado em 2026-10-10:** a conferência própria lê todos os anexos e escolhe pela prova, e o `certid/download` saiu do fluxo; `certidoes:entregar-manual` só quando nem o robô prova. Ver [registradores-certid](provedores/infosimples/registradores-certid.md).
 - [ ] 2026-10-08 — Robôs próprios de visualização de matrícula e certidão de inteiro teor (sem InfoSimples, sem fallback): matrícula própria ativa (pedido e conferência); inteiro teor com conferência própria F1 no ar desde 10/10 (pedido ainda pela InfoSimples; nenhum pedido novo até 13/10). F4 (pedido próprio) entregue DESLIGADA em 13/10, pronta para ligar em modo vigiado (1 pedido; pré-requisito: créditos ONR, R$ 38,01 em 13/10). Depois: F2b órfãos e F5 desligar a InfoSimples. Ver [plano da F4](provedores/onr/pedido-proprio-certidao-plano.md).
@@ -1402,10 +1579,48 @@ tags: [backlog]
 
 - [ ] 2026-10-12 — [Certidões eproc TJMS](provedores/tjms/README.md): suporte de sessão preparado; falta login humano, contrato autenticado, emissão/PDF por modelo e liberação integrada.
 
+- 2026-10-13 — R3: endereços da base privada separados de matrículas ONR, imagens Google e indicadores grandes/badges no PDF; [detalhes](produtos/relatorios/r3-busca-de-bens.md#pdf--revisão-de-13102026).
+
+- 2026-10-13 — R3 enxugado: amostra de 5 para 3 páginas, sem totais/empresas/avisos duplicados; registros preservados ([memória](produtos/relatorios/r3-busca-de-bens.md#pdf--revisão-de-13102026)).
+
+- [x] 2026-10-13 — R3: remover sigla do operador dos rótulos do PDF; manter estrutura objetiva aprovada. Ver `produtos/relatorios/r3-busca-de-bens.md`.
+
+- [x] 2026-10-13 — R3: alinhar nome da fonte e badge de resultado nas empresas; prévia PDF revisada.
+
+- [x] 2026-10-13 — Preparar prévia isolada das quatro aberturas de PDFs para avaliação; implementação não iniciada. Ver `produtos/relatorios/README.md`.
+
+- [x] 2026-10-13 — Aplicar padrão editorial aprovado aos quatro PDFs e renda sem quebra; validação e amostras em `produtos/relatorios/README.md`.
+
+- [x] 2026-10-13 — Revisar paginação/badges/crédito nos PDFs e mover metodologia para a tela de resultado; detalhes em `produtos/relatorios/README.md`.
+
+- [x] 2026-10-13 — Refinar clareza dos PDFs com estados distintos, datas reais de consulta e orientações condicionais; validação em `produtos/relatorios/README.md`.
+
+- [x] 2026-10-13 — Gerar os cinco PDFs finais de demonstração e versão reunida; arquivos em `assets-privados/relatorios-finais-20261013/`.
+
+- [x] 2026-10-13 — Liberar os cinco relatórios para clientes em produção, com gates comerciais e isolamento de conta testados; ver `produtos/relatorios/README.md`.
+
+- [ ] 2026-10-13 — [TJGO](provedores/tjgo/README.md#continuação-da-carteira-além-de-40--13102026): continuação além de40 testada (21/136), UI revisada; homologar API/carteira reais, CPF arquivado, SEEU/PDPJ e guia/emissão/PDF restantes; inscrição própria não informada, custo novoR$0.
+
+- [x] 2026-10-13 — Simplificar `/app/marketing` com foco em lista e contato, filtros e detalhes recolhidos; ver [perfil de marketing](plataforma/perfil-marketing.md#simplificação-da-tela-principal-2026-10-13).
+
+- [x] 2026-10-13 — [TJGO](provedores/tjgo/README.md): API real protocolo928/débito único/replay comprovados, contrato e teste corrigidos (3/29), revisão visual nos quatro cenários; boleto assistido preservado (9/21), sem ampliar homologação de certidões/SEEU.
+
+
 - [x] 2026-10-15 — [TJGO: atendimento com custas](provedores/tjgo/certidoes.md#atendimento-e-orcamento--15102026): 13 modalidades sob orçamento/aceite antes do débito, fila, recibo e entrega assistidos; seis negativas/processos preservados. Emissão automática paga, CPF arquivado e PDPJ continuam pendentes; guia SANEAGO segue não paga.
+
+- [x] 2026-10-14 — [Relatórios](produtos/relatorios/README.md): aguardar consultas/emissões e retornos ativos antes do PDF; prévia mobile em tela inteira com fechar/abrir/baixar, validada claro/escuro.
+
+- [x] 2026-10-14 — PDF comercial individual para José com planos, 240 fontes e distinção de ordinárias/extras/repasses/API; áudios transcritos com autorização, sem envio do PDF ao cliente; registro em `docs/comercial/precos-planos/README.md`.
+- [x] 2026-10-14 — PDF de José refeito no padrão compartilhado dos exports, com capa e logos dos órgãos nas listas; 240 fontes preservadas e paginação revisada; artefato/registro em `docs/comercial/precos-planos/README.md`.
 
 - [ ] 2026-10-15 — [PDPJ/TJGO](provedores/cnj/README.md#pdpjjusbr-autenticado--15102026): login e positivo público por CNJ comprovados (157 movimentos), encadeamento com30 testes; faltam renovação/conector comercial, descoberta documental e consulta SEEU por identidade conferida, sem novos gastos.
 
 - [x] 2026-10-15/16 — [Auditoria de fontes próprias](provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026): 345 fontes/224 próprias/63 providers revalidados, incluindo7 TJMT; monitor/PDPJ, silêncio/lembretes/recuperação/processos/A1 e contratos defensivos; CCC consultado; watchdog host/scheduler comprovado; lotes de aviso preservados em falha de fila/admin, lembretes pelo sweep existente e79 testes/173 asserções. Canários públicos24 alvos/12 fontes (SIAM/SPU/DataGEO/9 GeoSampa), sinais por camada,69 testes/268 asserções e prova agendada10:10 UTC. CGU/DataJud não convertem objeto/falha parcial em negativo,90 testes/333 asserções e acesso gratuito CEIS/DataJud aceito. Canários ampliados para87 alvos/18 fontes com5 CGU/58 índices DataJud independentes, orçamento/fila justa,81 testes/449 asserções; CGU aprovada, DataJud com falha real de comunicação por índice. Telegram retenta job por canal sem repetir e-mail, logs saneados,93 testes/464 asserções e workers atualizados após job corrente. Inicialização adiada não vira falha antes da primeira medição; silêncio preservado,73 testes/423 asserções. Registry346/225 próprias/64 providers com TRF1; canários INPI/SIARE aprovados e2 graus TRF1 preparados, catálogo91 (89 configurados),101 testes/529 asserções. Renovação PDPJ, canários restantes, isolamento por portal/UF e sonda em outra máquina continuam pendentes.
 
 - [x] 2026-10-15 — [TJTO](provedores/tjto/README.md): ficha, contrato e ledger atualizados com heartbeat recente dos dois graus autenticados; pendência de login de 09/10 superada, sem chamada paga.
+
+- [x] 2026-10-16 — [Vigilância de partes](verticais/advocacia/feats/vigilancia-da-parte.md#atualização-vigente--16102026--tela-redesenhada): carteira com detalhe + contratação em três etapas na página, revisão do lote no servidor e ativação por token sem reenvio; aba "Monitorados" renomeada para "Processos"; falha de verificação ainda indistinguível de silêncio (sem coluna).
+
+- [x] 2026-10-18 — [Marketing](plataforma/perfil-marketing.md#refino-da-tela-e-da-fila-de-contatos--18102026): fila e ficha refinadas, seleção neutra sem linha azul, página preservada na seleção, confirmação de lote aguarda prévia; build, regressões e navegador claro/escuro com39 contatos sintéticos em PostgreSQL isolado.
+
+- [x] 2026-10-18 — [SEFAZ-SP](provedores/sefaz-sp/README.md): teste autorizado CND-SP/Hidratop às 17h33 BRT retornou `615` (API pausada), R$ 0,00; causa por horário e compatibilidade SIDEB não comprovadas.

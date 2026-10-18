@@ -10,8 +10,8 @@
     @include('partials.captura-origem')
     @php
         $brandName = \App\Support\Marca::nome();
-        $ogImage = $seo['og_image'] ?? asset('binary_files/og/oficialdata-consulte-monitore-og.png');
-        $ogImageAlt = $seo['og_image_alt'] ?? 'OficialData — Consulte uma vez. Acompanhe o que muda.';
+        $ogImage = $seo['og_image'] ?? asset('images/og/oficialdata-plataforma-20261018-hq.png');
+        $ogImageAlt = $seo['og_image_alt'] ?? 'OficialData — Sua análise no centro de tudo. Consultas, certidões e processos em um só lugar.';
         $pageScript = match (true) {
             ($initialView ?? '') === 'paginas.inicio' => 'home-ao-vivo',
             str_starts_with(($initialView ?? ''), 'solucoes.') => 'solucoes',
@@ -48,8 +48,8 @@
     <meta property="og:image" content="{{ $ogImage }}">
     <meta property="og:image:secure_url" content="{{ $ogImage }}">
     <meta property="og:image:type" content="{{ $seo['og_image_type'] ?? 'image/png' }}">
-    <meta property="og:image:width" content="{{ $seo['og_image_width'] ?? 1200 }}">
-    <meta property="og:image:height" content="{{ $seo['og_image_height'] ?? 630 }}">
+    <meta property="og:image:width" content="{{ $seo['og_image_width'] ?? 2400 }}">
+    <meta property="og:image:height" content="{{ $seo['og_image_height'] ?? 1260 }}">
     <meta property="og:image:alt" content="{{ $ogImageAlt }}">
 
     <!-- Twitter Card (X) -->
@@ -83,7 +83,11 @@
     @vite(['resources/css/app.css', 'resources/js/spa.js'])
     @if(($initialView ?? '') === 'paginas.inicio')
         <link rel="stylesheet" href="{{ asset('css/home-ao-vivo.css') }}?v={{ filemtime(public_path('css/home-ao-vivo.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/home-demonstracao.css') }}?v={{ filemtime(public_path('css/home-demonstracao.css')) }}">
         <link rel="stylesheet" href="{{ asset('css/home-planos.css') }}?v={{ filemtime(public_path('css/home-planos.css')) }}">
+        <link rel="stylesheet" href="{{ asset('css/home-ferramentas.css') }}?v={{ filemtime(public_path('css/home-ferramentas.css')) }}">
+        <script src="{{ asset('js/regimes-tributarios.js') }}?v={{ filemtime(public_path('js/regimes-tributarios.js')) }}" defer></script>
+        <script src="{{ asset('js/home-ferramentas.js') }}?v={{ filemtime(public_path('js/home-ferramentas.js')) }}" defer></script>
         <script src="{{ asset('js/home-planos.js') }}?v={{ filemtime(public_path('js/home-planos.js')) }}" defer></script>
         <link rel="stylesheet" href="{{ asset('css/home-orbita.css') }}?v={{ filemtime(public_path('css/home-orbita.css')) }}">
         <script src="{{ asset('js/home-orbita.js') }}?v={{ filemtime(public_path('js/home-orbita.js')) }}" defer></script>

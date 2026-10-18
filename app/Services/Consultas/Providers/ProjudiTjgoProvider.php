@@ -360,9 +360,17 @@ class ProjudiTjgoProvider implements ConsultaProvider
         ]];
         $http = $resp->status();
 
-        if ($numero !== null && ($ficha = $this->parser->ficha($html)) !== []) {
-            if (! $this->numeroConfere($numero, (string) ($ficha['processo'] ?? ''))) {
+        // Documento com um único resultado também abre a ficha diretamente, sem relação.
+        if (($numero !== null || $documento !== null) && ($ficha = $this->parser->ficha($html)) !== []) {
+            if ($numero !== null && ! $this->numeroConfere($numero, (string) ($ficha['processo'] ?? ''))) {
                 return $this->retry('O TJGO devolveu a ficha de outro processo.', $custo);
+            }
+            if ($documento !== null && ($pagina !== 1
+                || ! preg_match('/^\d{7}-\d{2}\.\d{4}\.8\.09\.\d{4}$/', $ficha['processo'])
+                || ($ficha['segredo_justica'] ?? '') !== 'Não'
+                || empty($ficha['situacao']) || ! in_array($ficha['grau'] ?? null, [1, 2], true)
+                || empty($ficha['ultimas_movimentacoes']))) {
+                return $this->retry('O TJGO não confirmou uma ficha pública completa para a página documental solicitada.', $custo);
             }
             if ((bool) ($config['abrir_responsaveis'] ?? false)
                 && preg_match('/Id_Processo=(\d+)/', $html, $id)
@@ -373,6 +381,7 @@ class ProjudiTjgoProvider implements ConsultaProvider
 
             return new RespostaProvider('sucesso', $http, ['data' => [[
                 'processos' => [$ficha], 'pagina_atual' => 1, 'paginas' => 1, 'fichas_truncadas' => 0,
+                'resultados_restritos' => 0,
             ]]], billable: false, price: $custo, paginas: $paginas, origemRespondeu: true);
         }
         if ($relacao['processos'] === [] && ! $relacao['nada_consta']) {

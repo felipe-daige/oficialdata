@@ -53,6 +53,23 @@ it('o split não expõe saldo', function () {
     actingAs($this->marketing)->get('/app/marketing')->assertOk()->assertDontSee('4242');
 });
 
+it('selecionar um contato da segunda página preserva a fila e seus filtros', function () {
+    User::factory()->count(38)->create([
+        'is_admin' => false, 'perfil' => User::PERFIL_CLIENTE,
+        'name' => 'Joana', 'sobrenome' => 'Prado',
+    ]);
+
+    $resposta = actingAs($this->marketing)->get('/app/marketing?q=Joana&dias=0&page=2');
+    $resposta->assertOk();
+    $html = $resposta->getContent();
+    preg_match_all('/href="([^"]+)"\s+data-link data-mkt-lead="(\d+)"/', $html, $links);
+    expect($links[1])->toHaveCount(19);
+    foreach ($links[1] as $href) {
+        parse_str(parse_url(html_entity_decode($href), PHP_URL_QUERY), $query);
+        expect($query)->toMatchArray(['q' => 'Joana', 'dias' => '0', 'page' => '2']);
+    }
+});
+
 it('o botão de WhatsApp da fila aponta para o painel interno', function () {
     $resposta = actingAs($this->marketing)->get('/app/marketing');
 

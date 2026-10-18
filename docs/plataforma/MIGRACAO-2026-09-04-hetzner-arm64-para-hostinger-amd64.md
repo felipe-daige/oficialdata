@@ -311,7 +311,7 @@ tráfego de cliente: sessões de agente escrevem no banco de produção ao conse
 ## 11. Retomada em 2026-09-06 — consolidar antes do corte
 
 - [x] Consolidar a árvore da origem: `19c6615e`; validação registrada abaixo.
-- [x] Release isolada em `assets-privados/releases/20260906-19c6615`, baseada em `8306119` de `oficialdata/main`.
+- [x] Release isolada em `storage/app/arquivo-assets-20261015/preservados/releases/releases/20260906-19c6615`, baseada em `8306119` de `oficialdata/main`.
 - [x] Construir e validar imagens amd64; tags publicadas no Docker Hub privado e digests conferidos.
 - [x] Usuário publica o commit no GitHub: `79f6e56d` em `felipe-daige/oficialdata`, `main`.
 - [x] Corrigir a credencial da Evolution no destino — era a senha do role `postgres`, não a URI.
@@ -492,6 +492,6 @@ respeita `DB_DATABASE`, permitindo validação em base exclusiva.
 
 Compose da release fixa os digests. App validado em container sem rede/volumes: views Blade compiladas, 559 rotas, arquitetura x86_64 e ausência de `.env`, `.git`, testes, `.codex` e arquivos privados. RPA: 50/50 testes; Telegram: 6/6. Pint dos quatro testes ajustados: aprovado. O banco temporário de testes foi removido.
 
-**Push do Git (root na VPS nova):** `git -C /var/www/html/assets-privados/releases/20260906-19c6615 push origin main`. A pasta viva `/var/www/html` ainda não foi substituída por esta release; DNS, banco e serviços de produção não foram alterados nesta etapa.
+**Push do Git (root na VPS nova):** `git -C /var/www/html/storage/app/arquivo-assets-20261015/preservados/releases/releases/20260906-19c6615 push origin main`. A pasta viva `/var/www/html` ainda não foi substituída por esta release; DNS, banco e serviços de produção não foram alterados nesta etapa.
 
 - Commit da release pronto para o push: `79f6e56d9a6b2be7f8f63cd0cc6ffecba2904a48`, filho direto de `8306119`; árvore da release limpa. Snapshot de código da origem: `19c6615e`.

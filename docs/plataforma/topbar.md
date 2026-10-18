@@ -9,6 +9,8 @@ tags: [plataforma, topbar, navegacao, novidades]
 
 ## Console administrativo — 18/10/2026
 
+- [x] Administrador com permissão do WhatsApp tem atalho direto ao inbox no cabeçalho compartilhado da plataforma: rótulo no desktop, ícone acessível e alvo de44px no celular. Faixa móvel usa duas linhas para manter todos os controles visíveis; espaço API preservado. Seis cenários Chromium em1440/390/320px e dois temas; [registro](../produtos/admin/README.md#atalho-direto-para-whatsapp--18102026).
+
 - [x] Em Admin, Marketing e WhatsApp, o admin usa busca interna por conta, pessoa, pedido ou tela; o marketing vê “Relacionamento com clientes”. Saldo, recarga, plano pessoal, tour e aviso cadastral pessoal saem dessa casca. As demais áreas conservam a topbar do produto.
 - [x] Controles de 44 px; em 320 px as ações ocupam segunda linha, sem esconder notificações, equipe, tema ou perfil. Paleta mantém foco, Escape e descarte de respostas atrasadas; servidor autoriza pelo ator.
 
@@ -32,6 +34,11 @@ Log 16/10/2026 — Componentes e medidas compartilhados com a API; [contrato e v
 
 Log 16/10/2026 — Posição revisada por orientação do usuário; login/saldo/cota compartilhados, sem emissão ou chamada paga. Chromium em 1440/390/320 px, claro/escuro: foco e largura conferidos; header móvel sem o botão e acesso pelo menu. Evidências em `assets-privados/api-portal-20261016/`.
 
+## Foco no celular — 16/10/2026
+
+- [x] `topbar.js` observa a altura real da faixa móvel com `ResizeObserver` e atualiza somente `scroll-padding-top` do documento. Inclui o aviso de cadastro, acompanha sua remoção e restaura o recuo anterior no desktop; preserva o recuo inferior dos rodapés.
+
+Log 16/10/2026 — Corrigido foco por Tab escondido pelo topo: 28 clientes acessíveis em 320/390/1440 px, claro/escuro, com e sem aviso (12 cenários sem foco encoberto). Fixture isolada e rede interceptada; evidências em `assets-privados/topbar-foco-20261016/`. JS público com `filemtime`, sem build.
 
 ## Estado atual — 11/10/2026
 

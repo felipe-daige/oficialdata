@@ -4,8 +4,11 @@ namespace App\Services\Relatorios;
 
 use App\Jobs\ExpandirPaginasJob;
 use App\Jobs\ProcessarConsultaJob;
+use App\Models\CertidaoPedido;
 use App\Models\ConsultaLote;
+use App\Models\ConsultaPendencia;
 use App\Models\ConsultaResultado;
+use App\Models\PesquisaPreviaPedido;
 use App\Models\RelatorioPedido;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
@@ -148,7 +151,10 @@ class LoteRelatorio
         return $lote;
     }
 
-    /** Todos os lotes listados já fecharam? Lote apagado conta como fechado (não há o que esperar). */
+    /**
+     * A execução e as entregas diferidas terminaram? Fechar o batch não significa emitir a certidão.
+     * Falhas terminais permitem seguir com a lacuna; pedidos em emissão/reteste continuam esperando.
+     */
     public function fechados(array $ids): bool
     {
         if ($ids === []) {
@@ -159,7 +165,24 @@ class LoteRelatorio
             ->whereNotIn('status', [ConsultaLote::STATUS_CONCLUIDO, ConsultaLote::STATUS_ERRO, ConsultaLote::STATUS_FINALIZADO])
             ->count();
 
-        return $abertos === 0;
+        if ($abertos > 0
+            || CertidaoPedido::whereIn('consulta_lote_id', $ids)->whereIn('estado', CertidaoPedido::ABERTOS)->exists()
+            || ConsultaPendencia::whereIn('referencia_id', $ids)->where('tipo', ConsultaPendencia::TIPO_CONSULTA_CNPJ)->aguardando()->exists()
+            || PesquisaPreviaPedido::where('referencia_tipo', 'consulta_lote')->whereIn('referencia_id', $ids)->emAberto()->exists()) {
+            return false;
+        }
+
+        // Também cobre o intervalo entre gravar a resposta de protocolo e registrar o acompanhamento.
+        foreach (ConsultaResultado::whereIn('consulta_lote_id', $ids)->get(['resultado_dados']) as $resultado) {
+            foreach ((array) $resultado->resultado_dados as $chave => $bloco) {
+                if (! str_starts_with((string) $chave, '_') && is_array($bloco)
+                    && (($bloco['status_consulta'] ?? null) === 'EM_EMISSAO' || ! empty($bloco['comprovante_pendente']))) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private function registrar(RelatorioPedido $pedido, string $etapa, int $loteId): void

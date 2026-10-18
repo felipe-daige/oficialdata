@@ -24,7 +24,9 @@
      um por caminho de execução (provedor e prefeitura direta) — viraram um, porque para quem
      compra existe UMA CND Municipal e a pergunta é uma só: "a minha cidade entra?". Ver
      `autenticado.partials.cobertura-cnd-municipal`. --}}
-@include('autenticado.partials.cobertura-cnd-municipal')
+@unless($somenteTrf ?? false)
+    @include('autenticado.partials.cobertura-cnd-municipal')
+@endunless
 
 {{-- Modal de COBERTURA da certidão unificada da Justiça Federal. Mesmo problema da CND Municipal:
      o nome promete o país ("unificada"), a cobertura real é parcial (a 6ª Região / MG não entra) e
@@ -172,6 +174,7 @@
 {{-- Cobertura da CEAT: já nasceu como PARTIAL porque o /app/status mostra o mesmo painel — o TRT
      fora do ar é exatamente o que se procura naquela tela. Os painéis da CND e do TRF ainda vivem
      inline aqui em cima; migrar os dois é o próximo passo do mesmo caminho. --}}
+@unless($somenteTrf ?? false)
 @include('autenticado.partials.cobertura-ceat')
 
 {{-- Cobertura do ONR: as duas fontes de cartório dividem o MESMO painel, que abre na aba do
@@ -190,3 +193,4 @@
      é o ESTADO e o que muda por estado é o PREÇO — o emolumento do cartório varia ~10x entre AL e
      PA. Sem o painel, esse número só apareceria no checkout. --}}
 @include('autenticado.partials.cobertura-certidao-obito')
+@endunless

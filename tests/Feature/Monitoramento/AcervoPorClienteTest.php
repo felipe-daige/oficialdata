@@ -314,7 +314,7 @@ test('o filtro de situacao vale para o agrupamento — contador e conteudo do gr
         ->assertDontSee('1003643-47.2024.8.26.0344');
 });
 
-test('o recorte por parte desliga o agrupamento — arvore de um galho so nao e arvore', function () {
+test('o recorte por parte preserva a carteira e declara seleção para carregar o grupo', function () {
     $cliente = Cliente::create([
         'user_id' => $this->user->id, 'documento' => '02558157000162',
         'razao_social' => 'Acme Comércio', 'ativo' => true,
@@ -323,8 +323,10 @@ test('o recorte por parte desliga o agrupamento — arvore de um galho so nao e 
 
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=clientes&alvo=cliente:'.$cliente->id)
         ->assertOk()
-        // Caiu na lista plana: o número do processo aparece direto, sem precisar abrir grupo.
-        ->assertSee('0041913-62.2006.8.26.0224');
+        ->assertSee('data-acervo-alvo="cliente:'.$cliente->id.'"', false)
+        ->assertSee('data-grupo="cliente:'.$cliente->id.'"', false)
+        ->assertSee('Clientes e partes')
+        ->assertDontSee('0041913-62.2006.8.26.0224');
 });
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────

@@ -1,11 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-09-06
+atualizado: 2026-10-18
 owner: OficialData
 tags: [produtos, cadastros, perfil-cliente-participante, hierarquia]
 ---
 
 # Perfil: a resposta antes da prova (manchete + gavetas)
+
+> **18/10/2026:** as medições abaixo registram a entrega de setembro. Cliente e participante agora usam o [perfil executivo aprovado](README.md#perfil-executivo-e-todas-as-consultas--18102026), com visão geral e consultas em telas próprias; apenas Minha empresa conserva `_fluxo-cnpj` como composição da ficha. A regra de distinguir nunca consultado de ausência de pendência continua valendo.
 
 Vale para as TRÊS telas que compartilham `resources/views/autenticado/perfis/_fluxo-cnpj.blade.php`:
 `/app/cliente/{id}`, `/app/participante/{id}` e `/app/minha-empresa`.

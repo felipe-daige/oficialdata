@@ -1,0 +1,62 @@
+/* Acervo híbrido A: escopo exclusivo, shell e componentes compartilhados preservados. */
+.acervo-hibrido {font-family:var(--font-sans);color:var(--ui-text)}
+.acervo-hibrido__acoes {display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.acervo-hibrido#processos-page .acervo-hibrido__acoes .faixa-acao {background:var(--ui-surface);color:var(--ui-text);border:1px solid var(--ui-border);white-space:normal;height:auto;min-height:44px}
+.acervo-hibrido#processos-page .acervo-hibrido__acoes .faixa-acao svg {color:currentColor!important}
+.acervo-hibrido#processos-page :is(#btn-novo-processo,#btn-buscar-documento) {display:none!important}
+.acervo-hibrido#processos-page .processo-previa__acervo {margin:14px 0;padding:12px;border:1px solid var(--ui-border);border-radius:6px;font-size:14px}
+.acervo-hibrido#processos-page .processo-previa__acervo summary {min-height:44px;display:flex;align-items:center}
+.acervo-hibrido#processos-page .acervo-clientes__intro {padding:16px}
+.acervo-hibrido#processos-page .acervo-clientes__intro h2 {font-size:16px}
+.acervo-hibrido#processos-page .acervo-clientes__opcoes {padding:0 12px 16px}
+.acervo-hibrido#processos-page .acervo-clientes__nav {border-right:1px solid var(--ui-border)}
+.acervo-hibrido .acervo-clientes,.acervo-hibrido .acervo-clientes--escolha {display:grid;grid-template-columns:260px minmax(0,1fr)}
+.acervo-hibrido .acervo-clientes .acervo-clientes__conteudo {display:block;max-height:none;overflow:visible;min-height:0}
+.acervo-hibrido#processos-page .acervo-clientes__opcoes {display:block;max-height:60vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.acervo-hibrido .acervo-clientes .acervo-clientes__voltar {display:block;padding:16px 12px 0}
+.acervo-hibrido .acervo-clientes__nav {position:static}
+.acervo-hibrido#processos-page .acervo-cliente {display:block;padding:10px;margin:0;border-bottom:1px solid var(--ui-border-soft);width:100%}
+.acervo-hibrido#processos-page .acervo-cliente__documento {margin-top:2px}
+.acervo-hibrido#processos-page .acervo-cliente__novas--atencao {display:none}
+.acervo-hibrido#processos-page .acervo-cliente__avisos:not(:has(.acervo-cliente__novas:not(.acervo-cliente__novas--atencao))) {display:none}
+.acervo-hibrido#processos-page .acervo-cliente__contagem {display:flex;flex-wrap:wrap;gap:2px 12px;padding:4px 0 0;border:0}
+.acervo-hibrido#processos-page .acervo-cliente__metrica {display:flex;flex-direction:row;align-items:baseline;gap:4px;border:0;padding:0;white-space:nowrap}
+.acervo-hibrido#processos-page .acervo-cliente__metrica strong {font-size:14px}
+.acervo-hibrido#processos-page .acervo-cliente__avatar,.acervo-hibrido#processos-page .acervo-cliente__abrir,.acervo-hibrido#processos-page .acervo-cliente__seta {display:none}
+.acervo-hibrido .acervo-clientes__intro label {display:grid;gap:6px;font-size:14px;margin-top:12px}
+.acervo-hibrido :is(input[type=search],select) {width:100%;min-width:0;min-height:44px;padding:10px;border:1px solid var(--ui-border);border-radius:6px;background:var(--ui-surface);color:var(--ui-text);font-size:14px}
+.acervo-hibrido :is(button,a,input,select):focus-visible {outline:2px solid var(--ui-action);outline-offset:3px}
+.acervo-hibrido button {min-height:44px}
+.acervo-hibrido button:disabled {opacity:.55;cursor:not-allowed}
+.acervo-hibrido [hidden],.acervo-hibrido .acervo-carteira-mobile {display:none!important}
+.acervo-resumo,.acervo-cadastro {padding:24px;min-width:0;background:var(--ui-surface);color:var(--ui-text)}
+.acervo-resumo h2,.acervo-cadastro h2 {font-size:22px;font-weight:700;margin:16px 0 8px;line-height:1.4}
+.acervo-resumo p,.acervo-cadastro p {font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+.acervo-resumo__parte {display:grid;grid-template-columns:minmax(0,1fr) 230px 130px;align-items:center;gap:16px;text-align:left;width:100%;padding:16px;border:1px solid var(--ui-border);border-radius:8px;margin-top:10px;background:var(--ui-surface);font-size:16px}
+.acervo-resumo__parte strong {min-width:0;overflow-wrap:anywhere}
+.acervo-resumo__parte span {font-variant-numeric:tabular-nums}
+.acervo-resumo__parte span:last-child {text-align:right;white-space:nowrap}
+.acervo-resumo__parte:hover {background:var(--ui-surface-muted);border-color:var(--ui-action)}
+@media(max-width:1250px){.acervo-resumo__parte{grid-template-columns:minmax(0,1fr) auto}.acervo-resumo__parte strong{grid-column:1 / -1}}
+@media(max-width:600px){.acervo-resumo__parte{grid-template-columns:minmax(0,1fr);gap:6px}.acervo-resumo__parte span:last-child{text-align:left}}
+.acervo-resumo__parte span {font-size:14px;color:var(--ui-text-muted)}
+.acervo-etapas {display:flex;gap:8px;list-style:none;margin:24px 0;padding:0}
+.acervo-etapas li {flex:1;min-width:0}
+.acervo-etapas button {width:100%;border-bottom:3px solid var(--ui-border);padding:8px 4px;font-size:14px;color:var(--ui-text-muted)}
+.acervo-etapas [aria-current=step] {border-color:var(--ui-action);color:var(--ui-text);font-weight:700}
+.acervo-cadastro__lista {display:grid;gap:8px;margin:16px 0;max-height:440px;overflow:auto}
+.acervo-cadastro__opcao {display:flex;gap:12px;align-items:start;border:1px solid var(--ui-border);padding:14px;border-radius:7px;font-size:16px;cursor:pointer;overflow-wrap:anywhere}
+.acervo-cadastro__opcao:has(input:checked) {background:var(--ui-tint-action-bg);border-color:var(--ui-action)}
+.acervo-cadastro__opcao input {margin-top:5px;width:18px;height:18px;flex-shrink:0}
+.acervo-cadastro__opcao small {display:block;font-size:14px;color:var(--ui-text-muted);margin-top:4px}
+.acervo-cadastro__aviso {padding:16px;background:var(--ui-tint-action-bg);border:1px solid var(--ui-border);border-radius:6px;margin:24px 0}
+.acervo-cadastro__aviso strong {display:block}
+.acervo-cadastro__rodape {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--ui-border);padding:20px 0}
+.acervo-cadastro__gestao {display:inline-block;font-size:14px;color:var(--ui-text);padding:12px 0;text-decoration:underline}
+.acervo-cadastro__identidade {padding:16px;background:var(--ui-surface-muted);border:1px solid var(--ui-border);border-radius:7px;margin:16px 0}
+.acervo-cadastro dl {display:grid;grid-template-columns:1fr auto;gap:12px;margin:20px 0;font-size:16px}
+.acervo-cadastro dd {font-weight:600;text-align:right}
+.acervo-cadastro [role=alert] {color:var(--ui-tint-amber-text)}
+.acervo-hibrido .acervo-grupo__resultados {max-height:none;overflow:visible}
+@media(max-width:1100px){.acervo-hibrido#processos-page .acervo-clientes .acervo-clientes__voltar{display:none}.acervo-hibrido#processos-page .acervo-clientes__nav{border-right:0}.acervo-hibrido#processos-page .acervo-clientes__opcoes{display:none}}
+@media(max-width:1100px){.acervo-hibrido .acervo-clientes,.acervo-hibrido .acervo-clientes--escolha{grid-template-columns:1fr}.acervo-hibrido .acervo-clientes__nav{border-right:0;border-bottom:1px solid var(--ui-border)}.acervo-hibrido .acervo-clientes__opcoes,.acervo-hibrido .acervo-clientes__intro>label:not(.acervo-carteira-mobile),.acervo-hibrido .acervo-clientes__voltar{display:none}.acervo-hibrido .acervo-carteira-mobile{display:grid!important}.acervo-cadastro__lista{max-height:none}.acervo-resumo,.acervo-cadastro{padding:16px}.acervo-cadastro dl{grid-template-columns:1fr}.acervo-cadastro dd{text-align:left}.acervo-hibrido .acervo-grupo__cabecalho{flex-wrap:wrap}.acervo-resumo__parte{flex-direction:column}}

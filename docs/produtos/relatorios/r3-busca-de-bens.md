@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-12
+atualizado: 2026-10-14
 owner: Felipe
 tags: [produtos, relatorios, bens, execucao, advocacia, design]
 ---
@@ -10,6 +10,58 @@ tags: [produtos, relatorios, bens, execucao, advocacia, design]
 > Índice: [`README.md`](README.md). Irmão do [R1](r1-pessoa-empresa.md), que já está construído e é a
 > base de código deste. Escrito em 2026-10-07 com as fontes conferidas no catálogo de produção.
 > **Quem executa: leia o §12 antes de abrir qualquer arquivo.**
+
+## Liberação comercial — 13/10/2026
+
+- [x] Acesso liberado para clientes autenticados por configuração de produção; preços, saldo, fontes disponíveis e isolamento por conta preservados.
+
+Log: 13/10/2026 — Lançamento autorizado e ativado; validação e evidências no [README](README.md). Referências a “só admin” nas etapas anteriores descrevem o lançamento restrito, superado por esta atualização.
+
+## Revisão de legibilidade — 13/10/2026
+
+- [x] Metodologia e limites gerais passam à tela do resultado (`_metodologia.blade.php`), com conteúdo por produto. PDF conserva as lacunas da consulta e evidências.
+- [x] Blocos curtos permanecem juntos quando cabem numa página; tabelas extensas continuam paginadas. Badges alinhados e crédito com destaque verde somente para negativa confirmada. Ônus usam rótulos capitalizados e coluna ampliada.
+
+Log: 13/10/2026 — Correções solicitadas pelo usuário aplicadas transversalmente; testes, revisão visual e evidências no README do produto.
+
+## PDF — revisão de 13/10/2026
+
+### Simplificação vigente — após revisão do usuário
+
+- [x] 13/10/2026: nome da fonte e badge da empresa usam alinhamento vertical comum e intervalo explícito; conferência visual no PDF claro de três páginas, sem alteração web ou chamadas externas.
+
+- [x] Usuário aprovou a estrutura objetiva; rótulos visíveis passam a “Cartórios”/“Pesquisa em cartórios”, sem mencionar ONR no corpo editorial. Integração e fontes permanecem iguais.
+
+- [x] Totais apresentados uma vez nos indicadores; removidos tabela duplicada, segunda lista de pendências, seção genérica “Registros encontrados” e avisos repetidos. Estados continuam explícitos na cobertura.
+- [x] Foto ao lado do endereço, sem corte da atribuição Google. Matrícula e referência ocupam a mesma linha; vínculos conhecidos preservados, ausência não repete “Não informado” em todas as linhas.
+- [x] Fonte/resultado das empresas ficam junto da ficha, sem repetir toda a empresa na cobertura. Ressalva comum curta ao fim; histórico, documentos e dados disponíveis preservados.
+
+Validação: 26 testes R3/145 asserções e 11 testes de anexo de sócio aprovados. Prévia com Google passou de 5 para **3 páginas**, revista em raster; matrículas, referência, endereço, imagem e empresa conferidos. Casos vazio, 50 matrículas, QSA de 20 sócios e originais renderizados, com extração textual verificando integridade. Nenhuma nova chamada externa. PDF claro, sem mudança de interface web; não houve revisão de navegador light/dark. Entrega: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/bens-pdf-editorial-20261013/busca-de-bens-enxuta.pdf`.
+
+Log: 13/10/2026 — Corte de redundâncias e composição compacta após o usuário considerar a versão anterior excessiva.
+
+### Ajuste de endereços e indicadores
+
+- [x] Identidade navy/dourado; três números grandes com badges: matrículas ONR, endereços da base própria privada e empresas pesquisadas. Fonte não consultada/sem resposta exibe traço, sem inventar zero conclusivo. Cobertura também usa badges.
+- [x] As frases “empresa vinculada pesquisada / Bens das empresas não são bens diretos do consultado” e “Contagens de registros; propriedade e disponibilidade para penhora não confirmadas” foram retiradas. Ressalvas ficam na cobertura.
+- [x] **Base própria privada = endereços** de `investigativa_cpf`, obtidos na identificação do próprio pedido PF. `MontarRelatorioBens` reaproveita e deduplica esse bloco, sem nova consulta, sem contatos/familiares e sem gerar matrícula. Não cria consulta CPF para CNPJ. Anexo de sócio conserva a minimização vigente e não inclui esses endereços.
+- [x] **ONR = matrículas**, somente nos lotes das UFs escolhidas; contratação e gates preservados. Histórico já persistido em `composicao.base_propria` continua separado sob “Acervo de consultas anteriores”; esse acervo de `bens_encontrados` não é a base privada de endereços.
+- [x] `LocalizacaoBensPdf` usa `ImagensLocalizacaoComprovante`: uma resolução por endereço único na geração, antes das duas passadas de paginação. Satélite/fachada disponíveis, data da fachada e atribuição Google preservadas; teto de consumo e precisão seguem o serviço existente. Falha omite fotos e conserva o endereço. Município, descrição e cartório nunca são usados como endereço por inferência.
+- [x] Projeção histórica permite só os campos públicos estruturados do endereço, sem carregar notas/identificadores privados entre contas.
+
+Smoke visual de 13/10/2026: uma localização pública do MASP, sem relação com pessoa/empresa real da amostra. Google entregou satélite embutido com atribuição; fachada não disponível nessa execução. Nenhuma chamada ONR ou base privada. Custo/contagem seguem `ConsumoMapasService`; não foi verificada cobrança final do Google. Re-render reutiliza a mesma imagem, sem chamada adicional. Gerador: modo `enderecos-google` é explicitamente online; `enderecos <png>` é offline.
+
+Validação desta revisão: **52 testes/273 asserções e Pint aprovados**. Evidências: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/bens-pdf-editorial-20261013/busca-de-bens-enderecos.pdf`, `resumo-com-indicadores.png` e `endereco-com-google.png`. Paginação final: amostra com Google em 5 páginas, vazio em 1, 50 matrículas em 8 e originais anexados em 7; todos os registros e originais preservados. Teste de deduplicação de mapas, fallback sem imagem, whitelist e integração de endereços privados do pedido; prévia PDF clara revisada em raster. Não houve alteração de interface web nesta revisão, portanto não houve revisão de navegador desktop/celular em light/dark. PDFs mantêm tema claro.
+
+
+- [x] Direção visual: design editorial OficialData, navy e dourado discretos, Inter e três blocos: resultado, registros e cobertura/conferência. Sem capa separada, termômetro visível ou leitura narrativa repetida. Corpo 11 pt, tabelas 10 pt, apoio 9 pt.
+- [x] Resultado na primeira página, registros separados entre consultado/empresas/histórico e pendências explícitas. Sem registros, sem resposta, não consultado e sem conclusão continuam distintos. Grupos sem dados não criam seções vazias.
+- [x] Matrículas agrupadas por procedência; cabeçalhos repetidos e links individuais curtos. Dados cadastrais e QSA disponíveis preservados; empresa identificada também nas fichas de seus bens. CNPJ alfanumérico preservado.
+- [x] Limites reunidos ao final, cartórios contratados explicitados, aviso histórico curto junto ao dado e regra completa na cobertura. Autenticidade compacta com QR; paginação desde 1, incluindo totais/índice dos originais anexados.
+
+Validação: 49 testes/257 asserções aprovados na versão final; Pint aprovado. Sete amostras fictícias renderizadas: principal (8 → 4 páginas), 50 matrículas + histórico (8), vazio (1), histórico (2), cadastro/QSA de 20 sócios (7), originais anexados (7) e sócio PF (1). Extração textual verificou todos os registros, sócios, quatro estados e índice dos anexos. Revisão raster; PDFs claros, sem alteração de interface web (não houve revisão de navegador desktop/celular claro/escuro). Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/bens-pdf-editorial-20261013/`; gerador `tests/Frontend/fixtures/bens-pdf.php`. Sem chamadas externas nem substituição de PDFs já arquivados.
+
+Log: 13/10/2026 — Redesign editorial: resultado primeiro, cortes de texto repetido e seções vazias, autenticação compacta; leitura/termômetro persistidos continuam disponíveis ao motor, mas não ocupam seções no PDF.
 
 ## 1. Objetivo
 
@@ -60,8 +112,7 @@ Uma versão só (**Bens**). Mesmo pedido do R1 (`relatorio_pedidos.tipo = 'bens'
 3. **A rede entra no relatório**: as empresas em que o alvo é sócio (`participacao_societaria`) são
    consultadas nas bases de bens sem emolumento (SPU, SIGEF, INPI). É o que acha o bem "blindado" na
    holding. Imóvel por registro de imóveis da empresa fica fora (custo por UF × empresa).
-4. **Sem semáforo de risco.** O R3 não julga o alvo: mede **patrimônio localizado**. A capa traz um
-   "termômetro" por regra (§6), não cor de risco.
+4. **Sem semáforo de risco.** O R3 não julga o alvo: mede **patrimônio localizado**. O motor mantém o termômetro por regra (§6); o PDF mostra registros e pendências diretamente.
 5. **Veículos não entram** (a única busca por CPF/CNPJ, `historico_veicular`, está desligada; `confirmacao_veicular` exige a
    placa). Entra quando a Consultei for plugada, como no Completo do R1. O PDF diz isso na metodologia.
 6. **Valores a receber (BCB) só para CPF**: a fonte exige data de nascimento, que sai da identificação
@@ -86,7 +137,7 @@ segue sem `bcb_valores_receber` (decisão 6).
 
 ### 4.2 Patrimônio do alvo (etapa 2)
 
-**Base própria (antes de tudo, local, R$ 0):** `bens_encontrados` onde `alvo_documento = documento`,
+**Acervo histórico (local, R$ 0; distinto da base privada de endereços):** `bens_encontrados` onde `alvo_documento = documento`,
 de qualquer conta, menos os gravados pelo próprio pedido. Entra com tipo, UF, município, cartório e
 matrícula quando houver, a **fonte original** (pesquisa prévia, SPU, SIGEF, INPI, BCB), e a data em
 que foi vista (`consultado_em`). 🔴 Nunca expõe de qual conta, cliente ou lote veio — só o bem e
@@ -144,7 +195,7 @@ Opções do pedido (UFs de imóvel, empresas extras) vão em `composicao.opcoes`
 | `LeituraRelatorio` | aceita um `instrucao` por tipo (texto do R3 fala de penhorabilidade, não de risco). Fallback por regra próprio |
 | `RelatoriosController` + view | terceiro card; formulário com UFs de imóvel (preço por UF ao lado de cada uma), botão "Todos os estados" com o total, destaque das UFs onde a base própria já viu imóvel, e campo "empresas extras"; `orcamento` devolve o detalhamento |
 | `BaseProprioBens` (novo, `app/Services/Relatorios/`) | lê `bens_encontrados` por `alvo_documento` de todas as contas; devolve bens sem identificar conta/cliente/lote. 🔴 Hoje só há índice `(user_id, alvo_documento)`: adicionar índice em `alvo_documento` **editando** a migration de `bens_encontrados` + `CREATE INDEX` manual em prod (sem migration nova) e registrar em `docs/plataforma/schema.md` |
-| Timeout da etapa | a pesquisa prévia é **serial por conta ONR** (`pesquisa_previa_pedidos`, ~1 min cada, medir). Busca nacional = ~26 min só nela: o teto da etapa de patrimônio é por UF (`relatorios.bens.timeout_por_uf_min`), não os 30 min fixos do R1 |
+| Espera da etapa | a pesquisa prévia é **serial por conta ONR**; aguarda todos os pedidos e páginas extras até retorno ou falha terminal. Desde 14/10/2026 não avança por timeout proporcional às UFs |
 
 ## 6. Termômetro patrimonial (regra, sem IA)
 
@@ -155,41 +206,17 @@ Opções do pedido (UFs de imóvel, empresas extras) vão em `composicao.opcoes`
 | **Nada localizado** | nenhum dos dois, e todas as fontes responderam |
 | **Inconclusivo** | nenhum dos dois, e alguma fonte de bem não respondeu |
 
-A capa lista o que acendeu a faixa, com contagem por tipo. Base privada nunca entra.
+O PDF lista registros por tipo e titular da pesquisa; o termômetro permanece no motor. Base privada nunca entra na faixa.
 
 ## 7. PDF
 
-Padrão `PdfReport` (DejaVu, 11 pt, hash, rodapé, conferência `rel`). Ordem:
+Estado vigente: revisão editorial acima. `ParecerPdf` com `comCapa=false`, margens A4 desde a primeira página, Inter 11/10/9 pt, três blocos e conferência `rel`.
 
-1. Capa: termômetro, contagem por tipo de bem, alvo, UFs pesquisadas (ou "busca nacional — 26 UFs").
-   Legenda das camadas de origem, com selo em todo bem listado:
+1. **Resultado da busca:** identidade, emissão, registros do consultado/empresas, histórico adicional e lacunas. Sem negativa presumida a partir de lista vazia.
+2. **Registros encontrados:** matrículas agrupadas, demais bens, empresas vinculadas, participações sem pesquisa e histórico separado; cadastro e QSA disponíveis preservados. O bloco é omitido quando não há detalhes.
+3. **Cobertura e conferência:** estados das fontes do consultado e empresas, UFs contratadas, finalidade, estornos/paginação, limites essenciais e autenticação por QR. Anexos originais mantêm índice e páginas.
 
-   | Selo | O que é | Fé pública |
-   |---|---|---|
-   | **Cartório** | certidão de matrícula ou inteiro teor emitida pelo registro de imóveis | **sim — só esta** |
-   | **Registro de imóveis (pesquisa)** | pesquisa prévia no ONR: indica que há matrícula em nome do alvo | não; aponta onde pedir a certidão |
-   | **Fonte oficial** | SPU, SIGEF/INCRA, INPI, BCB, Receita | não para propriedade; é registro do órgão |
-   | **Base própria OficialData** | o que já tínhamos visto antes, com data | **não** |
-
-   Nenhum bem do R3 sai com o selo "Cartório" (o R3 não compra certidão); o selo existe na legenda
-   para dizer ao leitor onde está a prova.
-2. Leitura escrita (IA com trava de números; fallback por regra).
-3. Identificação e vínculos (reaproveitar as seções do R1).
-4. Imóveis por UF: cartório, matrícula quando a origem informa, município; "nada localizado" por UF.
-   Logo depois, **Imóveis já vistos na base própria**, seção separada com selo e a frase fixa:
-   "Dado da base própria da OficialData, sem fé pública. Só a certidão do cartório comprova a
-   propriedade e a situação atual do imóvel." Bem que aparece nas duas camadas é listado uma vez,
-   na oficial, com "também visto em dd/mm/aaaa".
-5. Imóveis da União e rurais (SIGEF com detalhes das parcelas).
-6. Marcas, valores a receber.
-7. Empresas do alvo: uma subseção por empresa com o que foi achado nela.
-8. Concorrência de credores (PGFN).
-9. **Próximos passos** — texto fixo por tipo de bem achado: pedir certidão de matrícula/inteiro teor
-   (com link de Consultas, compra à parte), SISBAJUD/RENAJUD/INFOJUD pelo juízo, averbação de
-   penhora. Nunca prometer penhorabilidade (bem de família, impenhorabilidade legal).
-10. Fontes que não responderam / não consultadas / UFs não pesquisadas.
-11. Metodologia e limites: "registro em base pública não prova propriedade atual" (a pesquisa prévia
-    indica indício de imóvel; propriedade só pela matrícula); veículos fora do escopo.
+Origem e data acompanham cada grupo/ficha; pesquisa prévia e base própria não comprovam titularidade. Links de visualização/certidão são compras à parte. Sem textos genéricos de providências judiciais nem uma seção inteira para fonte vazia.
 
 ## 8. Falhas e estorno
 
@@ -323,7 +350,7 @@ Arquivos: `ExecutarRelatorioBens.php`, `GerarRelatorioJob.php`, `LoteRelatorio.p
 Interfaces: `executar(RelatorioPedido):void`, lotes a R$ 0, referência do ONR ao lote,
 `estornarUf(RelatorioPedido,string):void` com lock de pedido e prova do ledger.
 - [x] Testar CPF sem data, um lote por UF, empresas ativas ordenadas/limitadas, detalhes condicionais, estorno idempotente.
-- [x] Implementar patrimônio, paginação SIGEF até teto da fonte, detalhes e empresas; timeout proporcional às UFs.
+- [x] Implementar patrimônio, paginação SIGEF até teto da fonte, detalhes e empresas; espera de todos os retornos ativos, sem avanço por timeout.
 - [x] Rodar regressão de Relatórios e Pint.
 
 ### Task 3: relatório e interface
@@ -361,7 +388,7 @@ O saldo ONR disponível usa `SaldoOnr` (portal menos reservas), sem revelar caix
 - [x] PDF próprio, termômetro por regra, leitura Gemini/fallback, origem em cada bem, avisos de fé pública, limitações e próximos passos.
 - [x] Estorno idempotente por UF terminal comprovadamente não paga; reconciliação continua depois do PDF. Estorno total desconta devoluções parciais anteriores.
 - [x] Índice por documento na migration existente e banco de produção; nenhum schema novo.
-- [x] Chromium claro/escuro, desktop 1440 e celular 390: sem overflow, 26 selecionadas, MA fora, zero UFs e total consistente; screenshots em `assets-privados/r3-homologacao/`.
+- [x] Chromium claro/escuro, desktop 1440 e celular 390: sem overflow, 26 selecionadas, MA fora, zero UFs e total consistente; screenshots em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/r3-homologacao/`.
 - [ ] Validação paga manual CPF/SP pelo usuário; agente dispensado do smoke pago. Sem resultado real R3 nem medição de duração própria para declarar homologação integral.
 
 **Smoke tentado:** conta admin Felipe (#1), CNPJ público Banco do Brasil
@@ -370,7 +397,7 @@ R$ 8,00; emolumento R$ 7,62). Leitura do portal: R$ 20,46; reserva anterior MG
 R$ 44,90 (`pesquisa_previa_pedidos` #15, enfileirado em 2026-10-03); disponível
 R$ -24,44. O pedido foi recusado **antes de criar `relatorio_pedidos` ou debitar**.
 Nenhuma chamada paga do R3 foi feita. Reserva anterior preservada. Evidências
-em `assets-privados/r3-homologacao/smoke-real.log` e `onr-status.log`.
+em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/r3-homologacao/smoke-real.log` e `onr-status.log`.
 
 **Decisões adicionais verificadas no código:** BCB aceita CNPJ no catálogo atual, mas o
 R3 o exclui explicitamente para cumprir o escopo PF desta spec. O SVR prova existência de
@@ -395,7 +422,7 @@ Rotas e worker conferidos em produção. A leitura gratuita atual do caixa ONR c
 
 - 2026-10-07 — Teste pago delegado ao usuário, CPF/SP; fluxo pronto, rotas e worker conferidos, bloqueio de caixa ONR vigente registrado.
 
-**Correção operacional após orientação do usuário (2026-10-07):** o pedido MG #15 havia falhado com `SEM_SALDO`, mas mantinha estado local `enfileirado`. Sem protocolo, slug, cobrança, pagamento ou queda de saldo, foi encerrado sob lock em `falha`/`ABANDONADO_USUARIO`, preservando erro e registro, conforme autorização expressa. Reserva ONR agora R$ 0,00; pessoal R$ 20,46 disponíveis e `comporta(7.62)=true`. PJ OficialData R$ 76,92 conferidos separadamente; a pesquisa prévia continua na pessoal. O bloqueio de caixa descrito na entrega anterior está resolvido; CPF/SP pronto para teste manual, sem consulta paga R3 executada. Provas em `assets-privados/r3-homologacao/saldos-contas.json` e ledger ONR.
+**Correção operacional após orientação do usuário (2026-10-07):** o pedido MG #15 havia falhado com `SEM_SALDO`, mas mantinha estado local `enfileirado`. Sem protocolo, slug, cobrança, pagamento ou queda de saldo, foi encerrado sob lock em `falha`/`ABANDONADO_USUARIO`, preservando erro e registro, conforme autorização expressa. Reserva ONR agora R$ 0,00; pessoal R$ 20,46 disponíveis e `comporta(7.62)=true`. PJ OficialData R$ 76,92 conferidos separadamente; a pesquisa prévia continua na pessoal. O bloqueio de caixa descrito na entrega anterior está resolvido; CPF/SP pronto para teste manual, sem consulta paga R3 executada. Provas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/referencias/r3-homologacao/saldos-contas.json` e ledger ONR.
 
 - [x] 2026-10-08 — Legenda do mapa: verde = pesquisa de imóveis disponível com preço por UF; cinza = pesquisa indisponível. Contorno e sigla sublinhada indicam seleção. Disponibilidade não afirma que existem imóveis do alvo. Claro/escuro em 1440/390/320 px validados, incluindo troca Essencial/Busca de bens e seleção por teclado; nenhuma consulta paga.
 

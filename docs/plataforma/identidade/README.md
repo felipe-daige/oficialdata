@@ -458,7 +458,7 @@ consulta, não o do cliente com escrituração.
 **Rodado em produção (2026-08-18, user 1):** 9 clientes que na verdade eram alvos de consulta
 (`origem_ref.fonte = consulta_alvo_avulso`, finalidades "Curiosidade" / "Investigação") voltaram a
 ser participantes da empresa própria — 90 vínculos reapontados, zero órfãos. Backup dos registros
-originais em `assets-privados/backups/2026-08-18-rebaixa-clientes-alvo.json`.
+originais em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/backups-historicos/backups/2026-08-18-rebaixa-clientes-alvo.json`.
 
 > **A causa está a montante, e continua aberta:** o modal de alvo avulso
 > (`resources/views/autenticado/consulta/fontes.blade.php`) oferece "Cadastrar como Cliente" no

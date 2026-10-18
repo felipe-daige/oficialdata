@@ -138,6 +138,7 @@ class MontarRelatorioImovel
         $checklist = array_values(array_filter(self::CHECKLIST, fn ($item) => ! ($comPrefeitura && str_contains($item[0], 'IPTU'))));
 
         $dados = [
+            'comCapa' => false,
             'pedido' => $pedido,
             'nome' => (string) ($pedido->nome_informado ?? ''),
             'imovel' => $imovel,

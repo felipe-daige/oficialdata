@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-18
 owner: OficialData
 tags: [provedor, origem, minhareceita]
 ---
@@ -26,10 +26,12 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 
 ## Próximos passos e manutenção
 
+- [x] Na ficha de CND, cadastro já entregue é reaproveitado localmente com data; atualização explícita roda uma vez por CNPJ, independente da quantidade de UFs. Sem mudança de contrato/conector. [Regra de apresentação](../../produtos/consulta-cnpj/README.md#cadastro-salvo-sem-repetir-a-receita--18102026).
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [ ] Revalidar contrato e smoke da operação antes de ampliar ou alterar o conector.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
 
+- 2026-10-18 — Cadastro anterior reutilizado apenas como contexto da ficha CND, isolado por conta/documento/data; não há chamada automática nem comprovação de atualização nesta validação. Testes sintéticos no ledger.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.

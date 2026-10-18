@@ -40,6 +40,17 @@
 @endpush
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Participantes do recorte',
+        'fonteSintese' => 'Cadastro da conta, acervo fiscal e consultas armazenadas',
+        'dataSintese' => $gerado_em,
+        'indicadoresSintese' => [['label' => 'Valor movimentado', 'valor' => $fmtRs($total_movimentado)], ['label' => 'Registros', 'valor' => $total]],
+        'textoSintese' => 'Regularidade e última consulta permanecem discriminadas por documento.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'cadastro, movimentação e regularidade na listagem',
+    ])
+
 
     <div class="secao">
         <div class="secao-header">

@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-11
+atualizado: 2026-10-13
 owner: Felipe
 tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 ---
@@ -13,6 +13,26 @@ tags: [produtos, relatorios, inquilino, locacao, credito, imobiliaria, design]
 > [`../../provedores/sollos/credito-avulsas.md`](../../provedores/sollos/credito-avulsas.md). Se
 > alguma não entrou (smoke reprovado), o R4 sai sem ela e o PDF diz isso.
 > **Quem executa: leia o §11 antes de abrir qualquer arquivo.**
+
+## Liberação comercial — 13/10/2026
+
+- [x] Acesso liberado para clientes autenticados por configuração de produção; preços, saldo, fontes disponíveis e isolamento por conta preservados.
+
+Log: 13/10/2026 — Lançamento autorizado e ativado; validação e evidências no [README](README.md). Referências a “só admin” nas etapas anteriores descrevem o lançamento restrito, superado por esta atualização.
+
+## Revisão de legibilidade — 13/10/2026
+
+- [x] Metodologia e limites gerais passam à tela do resultado (`_metodologia.blade.php`), com conteúdo por produto. PDF conserva as lacunas da consulta e evidências.
+- [x] Blocos curtos permanecem juntos quando cabem numa página; tabelas extensas continuam paginadas. Badges alinhados e crédito com destaque verde somente para negativa confirmada. Ônus usam rótulos capitalizados e coluna ampliada.
+
+Log: 13/10/2026 — Correções solicitadas pelo usuário aplicadas transversalmente; testes, revisão visual e evidências no README do produto.
+
+## PDF editorial — 13/10/2026
+
+- [x] Abertura compacta navy/dourado com resultado e indicadores próprios, sem capa separada; numeração desde 1. Detalhes, fontes e fluxo de anexos preservados.
+- [x] Moeda e número permanecem juntos. Milhares exatos podem abreviar nos indicadores; valores com reais/centavos e detalhes permanecem completos. Faixas da origem não viram valores exatos.
+
+Log: 13/10/2026 — Design aprovado implementado; revisão raster das amostras completas, regressões finais 139 testes/589 asserções e Pint aprovados. Evidências e gerador no README. PDFs claros, sem alteração web. Esta atualização substitui a descrição anterior de capa separada.
 
 ## 1. Objetivo
 

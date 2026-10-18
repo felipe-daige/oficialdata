@@ -45,6 +45,40 @@ não comprovado. Nenhuma consulta de pessoa/ato SEEU, custo R$0; nenhum gate SEE
 
 Validação: 24 testes/177 asserções TJMS+SEEU aprovados no container e banco isolados; Pint aprovado. Ressalva usa componente compartilhado existente; revisão visual específica deste novo texto não executada. Configuração de produção em cache não foi recarregada nesta etapa.
 
+## 2026-10-13 — SEEU público com controles GO
+
+Cinco tarefas AWS WAF novas: desafio405 → token → redirecionamento/HTTP200 em `seeu-consulta-pub.pje.jus.br`; formulário/POST real, sessão persistente. Controle antigo do usuário não encontrado; três CNJs pesquisados publicamente, dois positivos e um não encontrado. Detalhes apontam PDPJ. Sem login interno, certidão, chamada InfoSimples ou ativação dos gates. Tarefas/tráfego não liquidados, sem custo total presumido. [Contrato observado](README.md#consulta-publica-seeu--13102026). Provas privadas `assets-privados/tjgo-integracao-20261013/seeu-controles/` e irmãos; dados pessoais/cookies/proxy não publicados. Supera o bloqueio histórico do formulário, sem homologar integração comercial.
+
+
+## 2026-10-13 — Auditoria offline da ficha e entrada PDPJ
+
+Releitura dos controles0/2 em `tjgo-integracao-20261013/seeu-controles` confirmou ficha pública completa de metadados e partes; retifica interpretação anterior de mera relação. Movimentos requerem POST AJAX derivado da sessão, ainda não coletado. GET público sem identificadores da PDPJ/Jus.br chegou ao formulário SSO HTTP200, sem login. Web fetch retornou403, enquanto GET do host chegou200: registrar por caminho, sem indisponibilidade universal. Revisão automática recusou GET com CNJ; não executado, autorização específica solicitada. CustoR$0, sem solver, token ou gates novos. Provas/hashes em `assets-privados/tjgo-continuacao-20261013/`; contrato corrigido no README.
+
+## 2026-10-13 — Movimentos SEEU, tentativa AJAX
+
+POST derivado da ficha e sessão pública existentes retornou HTTP200 com mensagem de acesso negado, não movimentos nem lista vazia. Nenhum solver novo; tráfego não liquidado. Evidências privadas `assets-privados/tjgo-continuacao-20261013/seeu-movimentos/`. Integração de movimentos/SSO continua pendente.
+
+
+## 2026-10-14 — SEEU público: ficha, AJAX e acervo reais
+
+Continuação e custos autorizados. CNJs de controle GO já encontrados em publicações públicas em 13/10; nenhum CPF/nome/credencial enviados e nenhum contato. Ensaio inicial executou ficha + AJAX imediatamente na mesma sessão e confirmou 107 eventos. A prova anterior de AJAX, com sessão usada depois para outras consultas, retornou Acesso negado/HTTP 200 e não foi aceita como sucesso.
+
+Provider final `seeu_publico` na chave nacional existente entregou:
+
+| Controle público | Comarca e competência | Eventos recebidos | Inválidos conservados no cru | Válidos gravados / replay |
+|---|---|---|---|---|
+| 0041994-04.2018.8.09.0017 | Bela Vista de Goiás / execução penal | 107 | 1 | 106 / 106 |
+| 7000164-10.2024.8.09.0087 | Itumbiara / execução penal | 270 | 4 | 266 / 266 |
+
+CNJs, classe 386, assunto 7791 e sigilo Público conferidos; partes/metadados preservados. Sequência integral 1..última e conteúdo validados, além do HTTP. Normalizado Positiva significa processos encontrados, sem concluir condenação atual ou certidão positiva. `PersistenciaProcessos` em banco exclusivo e rollback preservou grau 1, fonte nacional, capa/partes e todos os 106/266 atos válidos; replay sem duplicação/notificação. Hash só por data/texto teria reduzido os atos a 95/246; sequência própria evita perda de 11/20 eventos.
+
+Provas: `assets-privados/tjgo-fechamento-20261014/seeu-{imediato,provider,final}/` e `seeu-acervo.json`. Primeiro smoke do provider respondeu retry por WAF sem solução; segundo controle passou. Reexecução após correção de Referer confirmou ambos. Uma tarefa AWS WAF explicitamente registrada no ensaio imediato, mais chamadas ao solver nos smokes do provider; os manifests destes últimos não individualizam tarefas/custos. Sem custo individual, saldo, liquidação ou tráfego medidos; não inferir custo zero nem faturamento de cada tentativa. Nenhuma chamada InfoSimples, débito de cliente ou gate comercial alterado.
+
+PDPJ no Chrome humano existente: aba própria em Jus.br chegou ao formulário SSO completo em `sso.cloud.pje.jus.br`, com identificação/senha; nenhum login realizado, outras abas preservadas. Prova `pdpj-sso-completo/`. Falta sessão autorizada/ação humana. Isso não homologa descoberta por CPF, PDPJ ou liberação comercial.
+
+Validação conjunta: 152 testes aprovados / 795 asserções, uma fixture histórica privada ausente (teste pulado); Pint aprovado. Novos testes usam identidade inteiramente sintética. Interface e seis certidões automáticas preservadas. [Ficha TJGO](../tjgo/README.md#homologação-real-de-carteira-e-seeu--14102026).
+
+
 ## 2026-10-15 — PDPJ autenticado e consulta TJGO
 
 Usuário concluiu login gov.br/certificado por VNC no navegador existente. Jus.br autenticado e duas abas próprias, preservando os outros serviços. Portal geral abriu pela raiz em `/home`; primeira entrada `/consulta` presa em Carregando foi superada. Consulta do controle público `5582515-22.2022.8.09.0011` respondeu HTTP200 `/api/v2/processos`, total1, TJGO, sigilo0,157 movimentos/9 partes, CNJ conferido. Formulário SEEU autenticado em `/tela-consulta`; nenhuma consulta criminal por CPF realizada, pois conferência da identidade de teste não coincidiu integralmente com o perfil logado. Entradas temporárias documentais descartadas.
@@ -64,6 +98,24 @@ testes simulam bloqueio/HTML, erro JSON, hits nulos, contagem incompatível e pe
 
 [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026); evidências sanitizadas em `assets-privados/auditoria-fontes-proprias-20261015/`.
 Custo novo R$0, nenhuma emissão, solver pago ou mensagem externa de teste.
+
+
+### Localização dos artefatos — organização de 15/10/2026
+
+Os registros anteriores e seus resultados permanecem intactos. Os artefatos foram movidos sem alteração de conteúdo; localização atual:
+
+- `assets-privados/tjgo-continuacao-20261013` → `assets-privados/tecnico/tribunais/tjgo/tjgo-continuacao-20261013`.
+- `assets-privados/tjgo-fechamento-20261014` → `assets-privados/tecnico/tribunais/tjgo/tjgo-fechamento-20261014`.
+- `assets-privados/tjgo-integracao-20261013` → `assets-privados/tecnico/tribunais/tjgo/tjgo-integracao-20261013`.
+
+
+### Arquivo histórico dos artefatos — 15/10/2026
+
+Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
+
+- `assets-privados/auditoria-fontes-proprias-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015`.
+- `assets-privados/pdpj-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/pdpj-20261015`.
+- `assets-privados/tecnico` → `storage/app/arquivo-assets-20261015/historico-referencia/tecnico`.
 
 
 ## 2026-10-16 — DataJud, contrato defensivo e sonda sem processo

@@ -12,7 +12,7 @@ class EnforceAccountAccess
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (! $request->is('app/*', 'consultas') || ! app()->bound(AccountContext::class)) {
+        if ((! $request->is('app/*', 'consultas') && ! $request->routeIs('portal.api.*')) || ! app()->bound(AccountContext::class)) {
             return $next($request);
         }
 
@@ -73,6 +73,7 @@ class EnforceAccountAccess
         foreach ([
             'app.planos', 'app.faixa-comercial', 'app.checkout', 'app.saldo',
             'app.pagamento.', 'app.assinatura.', 'app.recarga.',
+            'portal.api.saldo', 'portal.api.checkout', 'portal.api.pagamento.', 'portal.api.recarga.',
         ] as $prefix) {
             if ($name === $prefix || str_starts_with($name, $prefix)) {
                 return true;

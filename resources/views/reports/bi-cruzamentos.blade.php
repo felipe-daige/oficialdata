@@ -28,18 +28,29 @@
 
 @push('estilos')
 <style>
-    .cx-table th, .cx-table td { font-size:7px; padding:3px 4px; }
+    .cx-table th, .cx-table td { font-size:10pt; padding:3px 4px; }
     .cx-motivo { color:#b91c1c; }
     .parecer { border:1px solid #e5e7eb; border-left-width:4px; padding:8px 10px; margin-bottom:12px; }
-    .parecer-label { font-size:8px; font-weight:bold; text-transform:uppercase; letter-spacing:.08em; margin-bottom:3px; }
-    .parecer-texto { font-size:8.5px; color:#374151; line-height:1.5; }
+    .parecer-label { font-size:9pt; font-weight:bold; text-transform:uppercase; letter-spacing:.08em; margin-bottom:3px; }
+    .parecer-texto { font-size:9pt; color:#374151; line-height:1.5; }
     .prov-lista { list-style:none; }
-    .prov-lista li { font-size:8.5px; color:#374151; padding:4px 0 4px 16px; border-bottom:1px solid #f3f4f6; position:relative; line-height:1.4; }
+    .prov-lista li { font-size:9pt; color:#374151; padding:4px 0 4px 16px; border-bottom:1px solid #f3f4f6; position:relative; line-height:1.4; }
     .prov-check { position:absolute; left:0; top:3px; width:9px; height:9px; border:1px solid #9ca3af; border-radius:2px; }
 </style>
 @endpush
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => $parecer['label'],
+        'fonteSintese' => 'EFD e XML importados cruzados com consultas armazenadas',
+        'dataSintese' => null,
+        'indicadoresSintese' => [['label' => 'Compras de irregulares', 'valor' => $moeda($k['irregulares_valor'])], ['label' => 'Fornecedores irregulares', 'valor' => $k['irregulares_qtd']], ['label' => 'Canceladas na SEFAZ', 'valor' => $k['canceladas_qtd']]],
+        'textoSintese' => 'Datas das consultas e motivos constam junto de cada fornecedor ou documento abaixo.',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => [],
+        'detalhesSintese' => 'Fornecedor irregular × compras; notas canceladas; diagnóstico de cobertura',
+    ])
+
     {{-- Parecer executivo — derivado por regra dos mesmos números da tela --}}
     <div class="parecer" style="border-left-color:{{ $parecer['hex'] }};">
         <div class="parecer-label" style="color:{{ $parecer['hex'] }};">Parecer: {{ $parecer['label'] }}</div>

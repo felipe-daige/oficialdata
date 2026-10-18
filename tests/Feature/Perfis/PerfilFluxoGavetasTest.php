@@ -9,13 +9,11 @@ use function Pest\Laravel\actingAs;
 
 uses(RefreshDatabase::class);
 
-// `_fluxo-cnpj` é UM arquivo servindo TRÊS telas. Um erro aqui derruba as três, então as três
-// são afirmadas — foi por não medir as vizinhas que a vitrine e o monitoramento divergiram até
-// virarem partial único.
+// Clientes/participantes usam a navegação executiva; empresa própria conserva as gavetas.
 
 beforeEach(fn () => $this->seed(\Database\Seeders\MonitoramentoPlanoSeeder::class));
 
-test('perfil do cliente serve a manchete e as gavetas', function () {
+test('perfil do cliente serve a manchete e a navegacao executiva', function () {
     $user = User::factory()->create();
     $cliente = Cliente::create([
         'user_id' => $user->id,
@@ -31,12 +29,11 @@ test('perfil do cliente serve a manchete e as gavetas', function () {
         ->toContain('data-perfil-manchete')
         // Sem consulta nenhuma, a manchete diz o estado certo.
         ->toContain('data-perfil-manchete-estado="nunca_consultado"')
-        // As gavetas existem e seguem o contrato do DS.
-        ->toContain('detalhe-chevron')
-        ->toContain('Ver detalhes');
+        ->toContain('data-perfil-executivo')
+        ->toContain('Ver todas as consultas');
 });
 
-test('perfil do participante serve a manchete e as gavetas', function () {
+test('perfil do participante serve a manchete e a navegacao executiva', function () {
     $user = User::factory()->create();
     $participante = Participante::create([
         'cliente_id' => donoTeste($user->id),
@@ -49,7 +46,7 @@ test('perfil do participante serve a manchete e as gavetas', function () {
 
     expect($html)
         ->toContain('data-perfil-manchete')
-        ->toContain('detalhe-chevron');
+        ->toContain('data-perfil-executivo');
 });
 
 test('minha empresa serve a manchete e as gavetas', function () {
@@ -71,7 +68,7 @@ test('minha empresa serve a manchete e as gavetas', function () {
         ->toContain('detalhe-chevron');
 });
 
-test('certidoes nasce aberta e cadastro nasce fechado', function () {
+test('fontes aparecem no resumo e cadastro completo tem pagina propria', function () {
     $user = User::factory()->create();
     $cliente = Cliente::create([
         'user_id' => $user->id,
@@ -83,10 +80,11 @@ test('certidoes nasce aberta e cadastro nasce fechado', function () {
 
     $html = actingAs($user)->get('/app/cliente/'.$cliente->id)->assertOk()->getContent();
 
-    // A prova do número da manchete fica à vista; a referência abre sob demanda.
     expect($html)
-        ->toContain('Ocultar detalhes')   // certidões, aberta
-        ->toContain('Ver detalhes');      // cadastro e as demais, fechadas
+        ->toContain('perfil-fontes-titulo')
+        ->toContain('?secao=cadastro');
+    actingAs($user)->get('/app/cliente/'.$cliente->id.'?secao=cadastro')
+        ->assertOk()->assertSee('Registro Jurídico e Econômico')->assertSee('Ocultar detalhes');
 });
 
 test('notas e historico tambem abrem sob demanda, sem perder o id que o JS procura', function () {
@@ -99,13 +97,13 @@ test('notas e historico tambem abrem sob demanda, sem perder o id que o JS procu
         'ativo' => true,
     ]);
 
-    $html = actingAs($user)->get('/app/cliente/'.$cliente->id)->assertOk()->getContent();
-
-    // Os ids continuam: `notas-fiscais.js` e o histórico paginam por AJAX procurando por eles.
-    expect($html)
+    $fiscal = actingAs($user)->get('/app/cliente/'.$cliente->id.'?secao=fiscal')->assertOk()->getContent();
+    $historico = actingAs($user)->get('/app/cliente/'.$cliente->id.'?secao=historico')->assertOk()->getContent();
+    expect($fiscal)
         ->toContain('id="notas-fiscais-card"')
+        ->toContain('data-perfil-card="notas"');
+    expect($historico)
         ->toContain('id="historico-consultas-perfil"')
-        ->toContain('data-perfil-card="notas"')
         ->toContain('data-perfil-card="historico"');
 });
 
@@ -125,7 +123,7 @@ test('a manchete vem antes das acoes de manutencao do cadastro', function () {
         ->assertSeeInOrder(['data-perfil-manchete', 'Editar cadastro'], false);
 });
 
-test('nada foi removido: os titulos dos sete blocos continuam na pagina', function () {
+test('cadastro e score continuam disponiveis nas secoes do perfil', function () {
     $user = User::factory()->create();
     $cliente = Cliente::create([
         'user_id' => $user->id,
@@ -135,11 +133,10 @@ test('nada foi removido: os titulos dos sete blocos continuam na pagina', functi
         'ativo' => true,
     ]);
 
-    $html = actingAs($user)->get('/app/cliente/'.$cliente->id)->assertOk()->getContent();
+    $html = actingAs($user)->get('/app/cliente/'.$cliente->id.'?secao=cadastro')->assertOk()->getContent();
 
-    // Fechado é diferente de ausente: o conteúdo continua no HTML, só não está aberto.
     expect($html)
         ->toContain('Dados Cadastrais')
-        ->toContain('Score de Risco')
-        ->toContain('Certidões e Cadastros Fiscais');
+        ->toContain('Score de risco')
+        ->toContain('?secao=consultas');
 });

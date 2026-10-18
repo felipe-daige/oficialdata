@@ -13,6 +13,7 @@
     body-class="p-0"
     data-perfil-card="cadastro"
     :retratil="true"
+    :aberto="$cadastroAberto ?? false"
 >
     <x-slot:acao>
         @if($consultadoEm)

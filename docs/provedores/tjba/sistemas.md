@@ -122,7 +122,7 @@ PartesEVigilancia teve 10 falhas nas expectativas de cobertura/preços; essa sui
 declarada aprovada. Gates publicados no app, três workers e scheduler; runtime confirmou
 fonte pronta/PJ/sem número e presente em fontesPorDocumento.
 Capturas privadas `certidao-inss-primeiro-raw.json`, `certidao-inss-juizado-raw.json`,
-`certidao-inss-segundo-raw.json` e resumo em assets-privados/smokes/tjba-completude-20261004.
+`certidao-inss-segundo-raw.json` e resumo em storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-completude-20261004.
 
 ### Descoberta por recuperação/falência — modelo 4 integrado
 
@@ -200,7 +200,7 @@ receber a solicitação e a documentação da empresa? (5) como obter massa ou c
 para homologação e comparação de contagem/eventos? (6) há consulta pública eproc de segundo
 grau já disponível? Solicitamos orientação escrita sobre cobertura, limites e autenticação.
 
-Enviada por autorização explícita do usuário em 2026-10-04 às 20:19 BRT, de `contato@oficialdata.com.br` para `setim@tjba.jus.br`; SMTP confirmou aceite, Message-ID `4hydkg0R5Xz3yrd`. Isso não comprova leitura ou resposta do destinatário. Texto e recibo em `assets-privados/smokes/tjba-completude-20261004/solicitacao-setim-{email.txt,envio.json}`. Aguardar resposta na caixa contato@; não reenviar automaticamente. Contato institucional alternativo publicado para encaminhamento de dúvidas de integração de
+Enviada por autorização explícita do usuário em 2026-10-04 às 20:19 BRT, de `contato@oficialdata.com.br` para `setim@tjba.jus.br`; SMTP confirmou aceite, Message-ID `4hydkg0R5Xz3yrd`. Isso não comprova leitura ou resposta do destinatário. Texto e recibo em `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-completude-20261004/solicitacao-setim-{email.txt,envio.json}`. Aguardar resposta na caixa contato@; não reenviar automaticamente. Contato institucional alternativo publicado para encaminhamento de dúvidas de integração de
 comunicações: `gtdomicilioeletronico@tjba.jus.br`, conforme
 [webinário oficial](https://www.tjba.jus.br/portal/webinario-auxilia-servidores-com-as-novas-regras-e-os-prazos-do-domicilio-eletronico-e-do-diario-da-justica-nacional-confira-videos-com-a-aplicacao-pratica/).
 Esse grupo pode orientar o encaminhamento; não está confirmado como concedente de API/carteira.
@@ -518,7 +518,7 @@ Distribuição. Não transferir essas exigências de SP sem medir na Bahia.
 
 ## Evidências e log
 
-Scripts e respostas privados: `/var/www/html/assets-privados/smokes/tjba-20261003/`.
+Scripts e respostas privados: `/var/www/html/storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-20261003/`.
 Smokes com configuração isolada, sem débito/persistência de cliente. Ativação publicada depois
 dos testes: runtime confirmou três fontes prontas e selecionáveis, cobertura BA somente 1º grau.
 Treze tarefas 2Captcha: **US$ 0,0715** total, US$ 0,0055 cada; custo configurado R$ 0,04 é

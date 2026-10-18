@@ -7,7 +7,7 @@ const fixtures = JSON.parse(execFileSync('docker', ['exec', '-i', '-e', 'RELATOR
     input: readFileSync(new URL('./fixtures/consultas-relatorios.php', import.meta.url)), maxBuffer: 8 * 1024 * 1024,
 }));
 const publicRoot = new URL('../../public/', import.meta.url);
-const evidence = new URL('../../assets-privados/relatorios-cobertura-20261011/', import.meta.url);
+const evidence = new URL('../../storage/app/evidencias-frontend/relatorios-cobertura-20261011/', import.meta.url);
 mkdirSync(evidence, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
 try {

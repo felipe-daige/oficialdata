@@ -13,34 +13,122 @@
         const controller = new AbortController(), cleanups = [];
         const on = (el, event, fn, opts = {}) => el.addEventListener(event, fn, {...opts, signal: controller.signal});
         dispose = () => {controller.abort(); cleanups.forEach(f => f()); delete home.dataset.liveReady;};
-        // Static security-print curves: generated once, never animated on the rendering thread.
-        home.querySelectorAll('[data-ondas]').forEach(svg => {
-            if (svg.childElementCount) return;
-            svg.setAttribute('viewBox', '0 0 1200 620');
-            for (let k = 0; k < 44; k++) {
-                let d = '';
-                for (let i = 0; i <= 200; i++) {
-                    const x = i*6;
-                    const y = k/43*620+9*Math.sin(x/38+k*.55)+5*Math.sin(x/13-k);
-                    d += `${i ? 'L':'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+        // Local journey: automatic cycle pauses while the visitor interacts.
+        // Without JavaScript, the three anchor destinations remain readable in order.
+        const demo = home.querySelector('[data-demonstracao]');
+        if (demo) {
+            const tabs = [...demo.querySelectorAll('[data-demo-aba]')];
+            const panels = [...demo.querySelectorAll('[data-demo-etapa]')];
+            const playback = demo.querySelector('[data-demo-pausar]');
+            const motion = matchMedia('(prefers-reduced-motion: reduce)');
+            const duration = 4000;
+            let selected = '1', elapsed = 0, lastTick = 0, frame = 0;
+            let visible = false, paused = false, motionOverride = false;
+            let transition;
+            demo.dataset.demoReady = '1';
+            demo.querySelector('.od-demo__abas').setAttribute('role', 'tablist');
+            const canRun = () => !paused && (!motion.matches || motionOverride)
+                && visible && !document.hidden
+                && (!demo.contains(document.activeElement) || document.activeElement === playback)
+                && !demo.querySelector('[data-busca] input').value.trim();
+            const tick = time => {
+                if (!canRun()) { syncPlayback(); return; }
+                if (lastTick) elapsed += time - lastTick;
+                lastTick = time;
+                if (elapsed >= duration) {
+                    select(tabs[(tabs.findIndex(tab => tab.dataset.demoAba === selected) + 1) % tabs.length].dataset.demoAba);
+                    return;
                 }
-                const path = document.createElementNS('http://www.w3.org/2000/svg','path');
-                path.setAttribute('d', d); svg.append(path);
-            }
-        });
-        const steps=[...home.querySelectorAll('[data-passo]')], frames=[...home.querySelectorAll('[data-quadro]')];
-        const storyObserver=new IntersectionObserver(entries=>entries.forEach(e=>{
-            if(!e.isIntersecting)return;
-            steps.forEach(p=>p.classList.toggle('is-ativo',p===e.target));
-            frames.forEach(p=>p.classList.toggle('is-ativo',p.dataset.quadro===e.target.dataset.passo));
-        }),{rootMargin:'-35% 0px -40% 0px'});steps.forEach(s=>storyObserver.observe(s));cleanups.push(()=>storyObserver.disconnect());
+                tabs.find(tab => tab.dataset.demoAba === selected).style.setProperty('--demo-progress', elapsed / duration);
+                frame = requestAnimationFrame(tick);
+            };
+            const syncPlayback = () => {
+                cancelAnimationFrame(frame);
+                frame = 0;
+                lastTick = 0;
+                const stopped = paused || (motion.matches && !motionOverride);
+                playback.hidden = false;
+                playback.setAttribute('aria-pressed', String(stopped));
+                playback.querySelector('span').textContent = stopped ? 'Reproduzir sequência' : 'Pausar sequência';
+                playback.querySelector('[data-demo-simbolo]').setAttribute('d', stopped ? 'M6 3l10 7-10 7z' : 'M5 4h3v12H5zm7 0h3v12h-3z');
+                demo.dataset.demoPlayback = canRun() ? 'playing' : 'paused';
+                if (canRun()) frame = requestAnimationFrame(tick);
+            };
+            const select = (key, focus = false, animate = true) => {
+                selected = key;
+                elapsed = 0;
+                lastTick = 0;
+                transition?.cancel();
+                tabs.forEach(tab => {
+                    const active = tab.dataset.demoAba === key;
+                    tab.style.setProperty('--demo-progress', '0');
+                    tab.setAttribute('aria-selected', String(active));
+                    tab.tabIndex = active ? 0 : -1;
+                    if (active && focus) tab.focus({preventScroll: true});
+                });
+                panels.forEach(panel => {
+                    const inactive = panel.dataset.demoEtapa !== key;
+                    panel.hidden = inactive;
+                    panel.inert = inactive;
+                    panel.setAttribute('aria-hidden', String(inactive));
+                });
+                if (animate && !motion.matches) {
+                    transition = panels.find(panel => panel.dataset.demoEtapa === key).animate(
+                        [{opacity: .5, transform: 'translateY(6px)'}, {opacity: 1, transform: 'translateY(0)'}],
+                        {duration: 280, easing: 'ease-out'}
+                    );
+                }
+                syncPlayback();
+            };
+            tabs.forEach((tab, index) => {
+                tab.setAttribute('role', 'tab');
+                tab.setAttribute('aria-controls', panels[index].id);
+                panels[index].setAttribute('role', 'tabpanel');
+                panels[index].setAttribute('aria-labelledby', tab.id);
+                panels[index].tabIndex = 0;
+                on(tab, 'click', event => { event.preventDefault(); select(tab.dataset.demoAba); });
+                on(tab, 'keydown', event => {
+                    let next;
+                    if (event.key === 'ArrowRight') next = (index + 1) % tabs.length;
+                    if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length;
+                    if (event.key === 'Home') next = 0;
+                    if (event.key === 'End') next = tabs.length - 1;
+                    if (next === undefined) return;
+                    event.preventDefault(); select(tabs[next].dataset.demoAba, true);
+                });
+            });
+            demo.querySelectorAll('[data-demo-proxima]').forEach(link => on(link, 'click', event => {
+                event.preventDefault(); select(link.dataset.demoProxima, true);
+            }));
+            const fromHash = () => {
+                const panel = panels.find(panel => '#' + panel.id === location.hash);
+                if (panel || location.hash === '#consultar') select(panel?.dataset.demoEtapa || '1');
+            };
+            on(playback, 'click', () => {
+                if (motion.matches && !motionOverride) { motionOverride = true; paused = false; }
+                else paused = !paused;
+                syncPlayback();
+            });
+            on(demo, 'focusin', syncPlayback);
+            on(demo, 'focusout', () => queueMicrotask(syncPlayback));
+            on(demo, 'input', syncPlayback);
+            on(document, 'visibilitychange', syncPlayback);
+            on(motion, 'change', () => { motionOverride = false; transition?.cancel(); syncPlayback(); });
+            const observer = new IntersectionObserver(([entry]) => {
+                visible = entry.isIntersecting && entry.intersectionRatio >= .15;
+                syncPlayback();
+            }, {threshold: [0, .15]});
+            observer.observe(demo.querySelector('.od-demo__jornada'));
+            cleanups.push(() => { observer.disconnect(); cancelAnimationFrame(frame); transition?.cancel(); });
+            select('1', false, false); fromHash(); on(window, 'hashchange', fromHash);
+        }
         const cat=home.querySelector('[data-cat2]'), json=home.querySelector('#catalogo-dados');
         if(cat&&json){
             const sources=JSON.parse(json.textContent), norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
             sources.forEach(f=>f.key=norm(`${f.n} ${f.o} ${f.g}`));
-            const input=cat.querySelector('input'), results=cat.querySelector('[data-cat2-res]'), groups=home.querySelector('[data-cat2-grupos]');
+            const input=cat.querySelector('input'), results=cat.querySelector('[data-cat2-res]');
             const search=()=>{
-                const q=norm(input.value.trim());results.hidden=q.length<2;groups.hidden=q.length>=2;if(q.length<2)return;
+                const q=norm(input.value.trim());results.hidden=q.length<2;if(q.length<2)return;
                 const found=sources.filter(f=>q.split(/\s+/).every(t=>f.key.includes(t)));
                 results.innerHTML=found.length?`<div class="cat2__res-topo"><span><strong>${found.length}</strong> fontes encontradas</span><button type="button" class="link" data-abrir="modal-catalogo">Ver no catálogo completo</button></div>${found.slice(0,6).map(f=>`<div class="cat2__item"><strong>${escape(f.n)}</strong><small>${escape(f.o||f.g)} · ${escape(f.d)}</small><span>${f.p===0?'Grátis':(f.a?'a partir de ':'')+escape(money(f.p))}</span></div>`).join('')}`:'<p class="cat2__vazio">Nenhuma fonte com esse termo. Tente o nome do órgão ou o assunto.</p>';
             };
@@ -69,7 +157,7 @@
                 badge.hidden=!labels[r.type];badge.querySelector('span:last-child').textContent=invalid?(r.type==='processo'?'Confira os dígitos do processo':`Confira os dígitos do ${r.type.toUpperCase()}`):labels[r.type];
                 badge.classList.toggle('is-alerta',invalid);badge.classList.toggle('is-neutro',['nome','parcial'].includes(r.type));
                 input.setAttribute('aria-invalid',String(invalid));hint.textContent=invalid?'Os dígitos verificadores não conferem. Revise o documento.':hints[r.type];
-                button.disabled=invalid||['parcial','vazio'].includes(r.type);button.textContent=r.type==='cnpj'?'Consultar grátis':r.type==='processo'?'Criar conta e acompanhar':r.type==='oab'?'Criar conta e monitorar':'Criar conta e consultar';
+                button.disabled=invalid||['parcial','vazio'].includes(r.type);button.textContent=['cnpj','vazio'].includes(r.type)?'Consultar grátis':r.type==='processo'?'Criar conta e acompanhar':r.type==='oab'?'Criar conta e monitorar':'Criar conta e consultar';
                 form.dataset.tipo=r.type;return r;
             };
             on(input,'input',()=>{form.parentElement.querySelectorAll('[data-exemplo]').forEach(c=>c.setAttribute('aria-pressed','false'));update();});

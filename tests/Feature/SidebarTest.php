@@ -172,7 +172,7 @@ it('Processos é um item e mantém os quatro destinos nas abas e no Ctrl+K', fun
             ->assertSee('href="'.$rota.'" data-link data-no-active', false);
     }
     expect(array_column(\App\Support\AbasConta::para('processos'), 'label'))
-        ->toBe(['Monitorados', 'Acervo', 'Vigilância', 'Prazos']);
+        ->toBe(['Processos', 'Acervo', 'Vigilância', 'Prazos']);
 });
 
 it('Cálculos e OAB são exclusivos do menu de advogado', function () {

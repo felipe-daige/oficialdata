@@ -77,6 +77,7 @@ window.initRelatorios = function () {
     }
     function irParaPasso(passo, focar) {
         if (passo === 3 && (!documentoOrcado || documentoOrcado !== digitos(doc.value))) return;
+        if (passo < 4) fecharPrevia();
         modoRelatorio = passo >= 4 ? 'pedido' : 'novo';
         mostrar(porId('rel-imovel-pedido'), false);
         passoAtual = passo;
@@ -85,6 +86,7 @@ window.initRelatorios = function () {
         mostrar(raiz.querySelector('.rel-como'), passo === 1);
         mostrar(porId('rel-pedido'), passo === 2 || passo === 3);
         mostrar(porId('rel-andamento'), passo >= 4);
+        mostrar(porId('rel-metodologia'), passo === 5 && !!pedidoAtual?.pronto);
         mostrar(porId('rel-alvo-etapa'), passo === 2);
         mostrar(porId('rel-alvo-acoes'), passo === 2);
         mostrar(etapa2, passo === 3);
@@ -767,8 +769,62 @@ window.initRelatorios = function () {
     var painel = porId('rel-andamento');
     var formDados = porId('rel-form-dados');
     var trilhaUi = null;
+    var previewPedido = null;
+
+    function fecharPrevia(focar) {
+        if (porId('rel-preview').open) porId('rel-preview').close();
+        limparPrevia();
+        if (focar) porId('rel-preview-toggle')?.focus({ preventScroll: true });
+    }
+
+    function limparPrevia() {
+        porId('rel-preview-pdf').removeAttribute('src');
+        porId('rel-preview-abrir').removeAttribute('href');
+        porId('rel-preview-baixar').removeAttribute('href');
+        document.documentElement.classList.remove('rel-pdf-aberto');
+        previewPedido = null;
+        atualizarBotaoPrevia();
+    }
+
+    function atualizarBotaoPrevia() {
+        var botao = porId('rel-preview-toggle');
+        if (!botao) return;
+        var aberto = porId('rel-preview').open;
+        botao.setAttribute('aria-expanded', String(aberto));
+        botao.textContent = aberto ? 'Ocultar pré-visualização' : 'Pré-visualizar PDF';
+    }
+
+    porId('rel-andamento-acoes').addEventListener('click', function (ev) {
+        if (!ev.target.closest('#rel-preview-toggle') || !pedidoAtual?.preview_url) return;
+        if (porId('rel-preview').open) { fecharPrevia(true); return; }
+        previewPedido = pedidoAtual.id;
+        porId('rel-preview-pdf').title = 'PDF · ' + (pedidoAtual.nome || pedidoAtual.documento);
+        porId('rel-preview-pdf').src = pedidoAtual.preview_url;
+        porId('rel-preview-abrir').href = pedidoAtual.preview_url;
+        porId('rel-preview-baixar').href = pedidoAtual.download_url;
+        porId('rel-preview').showModal();
+        document.documentElement.classList.add('rel-pdf-aberto');
+        atualizarBotaoPrevia();
+        porId('rel-preview-fechar').focus({ preventScroll: true });
+    });
+    porId('rel-preview-fechar').addEventListener('click', function () { fecharPrevia(true); });
+    porId('rel-preview').addEventListener('cancel', function (ev) { ev.preventDefault(); fecharPrevia(true); });
+    porId('rel-preview').addEventListener('close', function () { if (!porId('rel-preview').open) limparPrevia(); });
+    porId('rel-preview').addEventListener('click', function (ev) {
+        if (ev.target !== porId('rel-preview')) return;
+        var caixa = ev.target.getBoundingClientRect();
+        if (ev.clientX < caixa.left || ev.clientX > caixa.right || ev.clientY < caixa.top || ev.clientY > caixa.bottom) fecharPrevia(true);
+    });
 
     function pintarPedido(p) {
+        if (previewPedido !== p.id || !p.preview_url || porId('rel-preview-pdf').getAttribute('src') !== p.preview_url) fecharPrevia();
+        var metodologia = porId('rel-metodologia');
+        if (metodologia) {
+            metodologia.hidden = !p.pronto;
+            metodologia.querySelectorAll('[data-metodologia-tipo]').forEach(function (bloco) {
+                bloco.hidden = !bloco.dataset.metodologiaTipo.split(' ').includes(p.tipo);
+            });
+        }
         pedidoAtual = p;
         passoAtual = p.pronto ? 5 : 4;
         atualizarNavegacao();
@@ -782,7 +838,7 @@ window.initRelatorios = function () {
         pintarTrilha(p);
         var msg = porId('rel-andamento-msg');
         msg.textContent = p.mensagem_andamento || (p.status === 'falhou' ? (p.erro || 'O relatório não pôde ser concluído.') :
-            (p.pronto ? 'Pronto. ' + (p.paginas ? p.paginas + ' páginas.' : '') : 'Leva alguns minutos. Você pode sair desta tela e acompanhar pelo Histórico ou por Meus Arquivos.'));
+            (p.pronto ? 'Pronto. ' + (p.paginas ? p.paginas + ' páginas.' : '') : 'O relatório aguarda as consultas e os documentos solicitados. O prazo depende de cada origem; você pode sair e acompanhar pelo histórico.'));
         mostrar(formDados, !!p.aguardando_dados);
         if (p.pronto && p.cobertura_parcial) msg.textContent = 'Entrega parcial: confira os blocos ausentes no PDF. ' + (p.compensacao_cobertura > 0 ? 'Compensação em saldo: ' + dinheiro(p.compensacao_cobertura) + '.' : 'Compensação sujeita à conciliação dos custos pagos.');
         if (p.arquivo_expirado) {
@@ -795,6 +851,8 @@ window.initRelatorios = function () {
         if (p.aguardando_dados) porId('rel-dados-msg').textContent = p.erro || 'Informe a data de nascimento para continuar.';
         porId('rel-andamento-acoes').innerHTML = p.download_url
             ? '<a class="rel-btn rel-btn--primario" href="' + esc(p.download_url) + '" target="_blank" rel="noopener">Baixar PDF</a>' : '';
+        if (p.preview_url) porId('rel-andamento-acoes').innerHTML += '<button id="rel-preview-toggle" type="button" class="rel-btn rel-btn--secundario" aria-controls="rel-preview" aria-expanded="false">Pré-visualizar PDF</button>';
+        atualizarBotaoPrevia();
         (p.certidoes_posteriores || []).forEach(function (c) {
             porId('rel-andamento-acoes').innerHTML += '<a class="rel-btn rel-btn--secundario" href="' + esc(c.url) + '" data-link>Certidão TJMS ' + esc(c.modelo) + ' · ' + esc(c.estado) + '</a>';
         });
@@ -1071,6 +1129,7 @@ window.initRelatorios = function () {
     }
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.relatorios = function () {
+        fecharPrevia();
         encerrado = true; transporte.abort();
         if (trilhaUi) { trilhaUi.destruir(); trilhaUi = null; }
         clearTimeout(timerStatus); clearTimeout(timerOrcamento); clearTimeout(buscaTimer); clearInterval(timerCobertura);

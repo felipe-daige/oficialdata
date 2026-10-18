@@ -13,6 +13,51 @@ class RedeOficialPresenter
 {
     public function snapshot(ConsultaLote $lote): array
     {
+        $grupo = $lote->resultado_resumo['cnd_multiuf']['grupo'] ?? null;
+        if (! $grupo) {
+            return $this->snapshotDoLote($lote);
+        }
+        $lotes = ConsultaLote::where('user_id', $lote->user_id)
+            ->where('resultado_resumo->cnd_multiuf->grupo', $grupo)->orderBy('id')->get();
+        $rede = $this->snapshotDoLote($lote);
+        $alvos = [];
+        $snapshots = [];
+        foreach ($lotes as $relacionado) {
+            $snapshot = $this->snapshotDoLote($relacionado);
+            $snapshots[] = $snapshot;
+            $uf = $relacionado->resultado_resumo['cnd_multiuf']['uf'];
+            foreach ($snapshot['alvos'] as $alvo) {
+                $identidade = $alvo['documento'] ?: $alvo['id'];
+                $alvos[$identidade] ??= array_replace($alvo, ['fontes' => []]);
+                foreach ($alvo['fontes'] as $fonte) {
+                    $fonte['resultado_id'] = $alvo['resultado_id'];
+                    $fonte['resposta_url'] = route('app.consulta.lote.status', $relacionado->id)
+                        .'?'.http_build_query(['resposta_id' => $alvo['resultado_id'], 'fonte' => $fonte['chave']]);
+                    if (in_array($fonte['chave'], ['cnd_estadual', 'cnd_estadual_direta_mg'], true) && $uf !== 'outras') {
+                        $fonte['chave'] .= ':'.$uf;
+                        $fonte['nome'] = 'CND Estadual · '.$uf.' · '.\App\Support\Uf::nome($uf);
+                        $fonte['marca'] = \App\Support\Consultas\MarcaCnd::para('cnd_estadual', ['uf' => $uf]);
+                    }
+                    if (! in_array($fonte['chave'], array_column($alvos[$identidade]['fontes'], 'chave'), true)) {
+                        $alvos[$identidade]['fontes'][] = $fonte;
+                    }
+                }
+            }
+        }
+        $pendente = collect($snapshots)->contains(fn ($s) => in_array($s['status'], ['pendente', 'processando'], true));
+        $rede['status'] = $pendente ? 'processando' : (collect($snapshots)->contains(fn ($s) => in_array($s['status'], ['erro', 'timeout'], true)) ? 'erro' : 'finalizado');
+        $rede['iniciado_em'] = collect($snapshots)->pluck('iniciado_em')->filter()->min();
+        $rede['encerrado_em'] = $pendente ? null : collect($snapshots)->pluck('encerrado_em')->filter()->max();
+        $rede['alvos'] = array_values($alvos);
+        $rede['total_alvos'] = count($alvos);
+        $rede['multiuf'] = true;
+
+        return $rede;
+    }
+
+    /** Leitura individual também usada para autorizar a resposta do lote correspondente. */
+    public function snapshotDoLote(ConsultaLote $lote): array
+    {
         $aberto = in_array(ConsultaLote::normalizeStatus($lote->status), ['pendente', 'processando'], true);
         $inicio = $aberto ? $lote->updated_at : $lote->created_at;
         $alvos = [];
@@ -135,6 +180,8 @@ class RedeOficialPresenter
             };
             $out[] = [
                 'chave' => $chave, 'executada' => $real, 'nome' => $fonte['nome'],
+                'marca' => \App\Support\Consultas\MarcaCnd::para($real, $dados)
+                    ?? app(\App\Services\Advocacia\CatalogoFontesAvulsas::class)->marcaOrgao($chave),
                 'sigla' => SiglaFonte::de($chave, $fonte['nome']),
                 // Só o plano registrado pelo executor define ordem, nunca o índice do catálogo.
                 'ordem' => $i < $ordenadas ? $i + 1 : null,

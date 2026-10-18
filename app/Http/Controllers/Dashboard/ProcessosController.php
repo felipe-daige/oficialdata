@@ -187,9 +187,7 @@ class ProcessosController extends Controller
 
         $perPage = 25;
         $page = max(1, (int) $request->get('page', 1));
-        // Recorte por parte já É um grupo só: agrupar de novo devolveria uma árvore de um galho —
-        // por isso `$alvo` força a lista plana, independente do modo pedido.
-        $modo = $alvo === null && $request->get('modo') !== 'lista' ? 'clientes' : 'lista';
+        $modo = $request->get('modo') !== 'lista' ? 'clientes' : 'lista';
 
         $data = $this->dadosComuns($userId) + [
             'modo' => $modo,
@@ -216,14 +214,21 @@ class ProcessosController extends Controller
         ];
 
         if ($modo === 'clientes') {
-            $grupos = $this->agrupado->paginar($query, $userId, $page, $perPage);
+            // A carteira permanece disponível no link direto de uma parte; o painel lê apenas
+            // o grupo escolhido. A seleção nunca marca movimentações como lidas.
+            $carteiraQuery = $this->listagemFiltrada($request, $userId, null);
+            $grupos = $this->agrupado->paginar($carteiraQuery, $userId, $page, $perPage);
+            if ($alvo && ! collect($grupos['grupos'])->contains('chave', $alvo['chave'])) {
+                $selecionado = $this->agrupado->paginar($query, $userId, 1, 1)['grupos'];
+                $grupos['grupos'] = array_merge($grupos['grupos'], $selecionado);
+            }
 
             $data += [
                 'grupos' => $grupos['grupos'],
                 'processos' => collect(),
                 'ultimas' => collect(),
                 'paginacao' => \Illuminate\Support\Arr::except($grupos, ['grupos'])
-                    + ['total_processos' => (clone $query)->count()],
+                    + ['total_processos' => (clone $carteiraQuery)->count()],
             ];
         } else {
             $total = (clone $query)->count();
@@ -2086,7 +2091,6 @@ class ProcessosController extends Controller
                     'nivel' => $resposta === 'sim' ? 'confirmado' : 'descartado']);
             }
         }
-
 
         $extras = (array) $processo->extras;
         $conferencia = (array) ($extras['conferencia'] ?? []);

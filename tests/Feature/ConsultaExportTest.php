@@ -64,6 +64,19 @@ it('baixa PDF de lote com resultados', function () {
     expect($resp->headers->get('content-disposition'))->toContain('attachment');
 });
 
+it('download usa a visão ativa mesmo quando a URL pede outro modelo', function (string $visao) {
+    $user = User::factory()->create(['persona' => 'contador', 'dashboard_prefs' => ['visao' => $visao]]);
+    $lote = exportLote($user);
+    exportResultadoParticipante($lote, $user);
+    $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadHTML('<p>Relatório</p>');
+    $this->mock(\App\Services\ConsultaReportService::class, function ($mock) use ($lote, $visao, $pdf) {
+        $mock->shouldReceive('gerarPdf')->once()
+            ->withArgs(fn ($recebido, $preset) => $recebido->id === $lote->id && $preset === $visao)
+            ->andReturn($pdf);
+    });
+    actingAs($user)->get("/app/consulta/lote/{$lote->id}/baixar?formato=pdf&preset=invalido")->assertOk();
+})->with(['contador', 'advogado', 'imobiliaria']);
+
 it('nao retorna pagina de erro ao baixar lote finalizado sem resultados', function () {
     $user = User::factory()->create();
     $lote = exportLote($user); // finalizado, zero resultados
@@ -132,6 +145,8 @@ it('modal de exportacao da tela do lote oferece so PDF', function () {
     $this->actingAs($lote->user)
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
+        ->assertSee('Gerar relatório')
+        ->assertDontSee('export-preset-lote', false)
         ->assertSee('formato=pdf', false)
         ->assertDontSee('formato=xlsx', false)
         ->assertDontSee('formato=csv', false);

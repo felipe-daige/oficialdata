@@ -59,6 +59,52 @@ comprovado para esta plataforma. Próximo passo: confirmar elegibilidade/credenc
 contrato e documento; não anunciar cobertura integral nem usar acesso interno indevido.
 Nenhuma solicitação de acesso enviada e nenhuma chamada paga SEEU realizada nesta pesquisa.
 
+## Consulta pública SEEU — 13/10/2026
+
+Pesquisa autorizada pelo usuário após informar não possuir CNJ de controle. Entrada pública oficial redirecionou para `https://seeu-consulta-pub.pje.jus.br/seeu/processo/consultaPublica.do?actionType=iniciar`. AWS WAF resolvido pelo recurso compartilhado em sessão residencial persistente; manter o mesmo cookie jar/saída no formulário e POST. Validar host efetivo antes de reutilizar sessão; não enviar cookies SEEU à PDPJ. HTML ISO-8859-1; ação do POST derivada do JS/formulário da sessão.
+
+Três CNJs completos encontrados em páginas públicas indexadas foram conferidos na origem: dois resultados positivos e um não encontrado, todos segmento GO. Indexação apenas selecionou controles; resposta oficial é a prova. Negativo não comprova ausência histórica. As respostas positivas contêm ficha pública (classe, assunto, nível de sigilo, juízo e partes) e link complementar `https://marketplace.pdpj.jus.br/?numeroProcesso=<CNJ>`; movimentos carregam por AJAX próprio ainda não coletado; autenticação PDPJ e abrangência permanecem sem homologação. Sem acesso interno, certidão ou conector público comercial nesta rodada.
+
+Fonte `cnj_seeu_processos` continua via InfoSimples/gates próprios; medição não homologa revenda nem libera dados sensíveis. Não criar `tjgo_seeu` ou declarar cobertura geral8.09. Certidão complementar SOAP continua na frente separada acima.
+
+- [x] Formulário público e controles positivos GO obtidos sem amostra do usuário.
+- [ ] Implementar/validar conector, paginação, ficha/atos e política de acesso antes de liberar oferta.
+
+Log13/10/2026: WAF inicial solucionável e dois positivos públicos encontrados; detalhes/PDPJ/entrega comercial pendentes. [Ledger](smokes.md#2026-10-13--seeu-publico-com-controles-go).
+
+
+### Auditoria offline das fichas e PDPJ — continuação de13/10/2026
+
+Correção da leitura anterior: os controles0/2 já salvos são fichas `processoBuscaForm`, com título/CNJ, classe386, assunto7791, sigilo explícito Público, comarca, competência, juízo, datas, juiz, Extinto e partes. O link PDPJ é complementar; não prova que a ficha só exista ali. Movimento permanece não coletado: HTML contém `AjaxJspTag.HtmlContent` direcionado ao bloco `idAjaxMovimentacoesmov1Grau1`, POST `dummy=true` para `/seeu/ajaxUtils.do?_tj=<valor fornecido pela sessão>`. Derivar da resposta, sem enumerar ou copiar token entre sessões; não tratar o carregamento pendente como lista vazia.
+
+GET sem identificadores em `marketplace.pdpj.jus.br/` chegou ao portal Jus.br/serviços; HTML manda navegar a `https://www.jus.br/?sso_auth`. Seguimento público chegou HTTP200 ao formulário SSO no host `sso.cloud.pje.jus.br`, client_id jusbr. Nenhum login ou credencial usado; isso não homologa acesso autenticado. A revisão automática recusou abertura com CNJ de controle; autorização específica solicitada, nenhuma tentativa indireta.
+
+Provas privadas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-continuacao-20261013/seeu-auditoria-offline.json` e HTMLs públicos. Custo novoR$0. Conector público/atos/PDPJ continuam pendentes; gates comerciais preservados.
+
+
+## SEEU público próprio por CNJ — 14/10/2026
+
+`SeeuPublicoProvider`/`SeeuPublicoParser` integrados ao `ProviderResolver` e à chave nacional existente `cnj_seeu_processos`. Seleção `CONSULTAS_CNJ_SEEU_PROVIDER=seeu_publico`, gate `SEEU_PUBLICO_HABILITADO=false` default; allowlist pública e liberação sensível anteriores continuam obrigatórias. Default InfoSimples preserva params CPF/CNPJ. Caminho próprio aceita **somente CNJ válido** e não descobre por documento, não faz fallback faturável, não cria card TJGO, não declara cobertura geral de tribunal (`tribunaisAtendidos=[]`).
+
+Host fixo `https://seeu-consulta-pub.pje.jus.br`. GET `/seeu/processo/consultaPublica.do?actionType=iniciar`; 405 Human Verification só permite uma tarefa AWS WAF em egresso residencial `Egresso::para('seeu_publico', sessão)`. Mesmo jar/saída para formulário, token e POST. Contrato do form `buscaProcessoForm`, ação derivada do JS oficial da sessão; `numeroProcesso=<CNJ>`, `processoPageNumber=1` e campos do formulário. Destino https/host/caminho conferidos, redirects desabilitados; nenhum login.
+
+Ficha exige `processoBuscaForm`, título com o mesmo CNJ, `Nível de Sigilo=Público`, classe/assunto/comarca/juízo. ISO-8859-1 convertido com metas antigas removidas do DOM; filiação/identidade não completadas. Partes por polo e Informações Gerais preservadas. AJAX de `varAjaxMovimentacoesmov1Grau1` derivado da **mesma ficha**, POST `dummy=true`, Referer da ação que abriu a ficha e `X-Requested-With=XMLHttpRequest`; executado imediatamente antes de consultar qualquer outro CNJ. Contexto processual é da sessão: usar URL de ficha anterior com sessão já consultando outro feito produziu acesso negado na prova histórica, não incapacidade permanente da origem.
+
+Tabela exigida `idTableMovimentacoesmov1Grau1`, linhas `mov1Grau...`, cinco células (Seq./Data/Evento/Movimentado por). Parser confere eventos únicos e sequência 1..máximo, sem lacunas, ordena decrescente; tabela parcial/vazia/negada HTTP 200 é retry sem negativa/ficha parcial. Atos `INVALIDO` ficam no cru/comprovante, fora da trilha válida. Persistência mantém eventos distintos com mesma data/texto por sequência própria `seeu_eventos_sequenciados`, preservando compatibilidade Projudi. Dados/atos conferidos nos dois controles GO: 107/270 recebidos, 106/266 válidos gravados, replay sem duplicatas/notificações.
+
+`RespostaProvider.paginas` entrega ficha e atos como comprovantes derivados, removendo scripts/inputs/URLs de sessão, hash dos HTMLs saneados. É prova de consulta, não certidão ou inteiro teor/documento oficial. HTML cru investigativo permanece privado; cookies/credenciais não entram no produto.
+
+PDPJ/Jus.br: navegador humano existente abriu uma aba própria em `https://www.jus.br/?sso_auth` e chegou ao formulário completo em `sso.cloud.pje.jus.br` (nome/senha), sem credenciais inseridas. Sessão gov.br de outros serviços não comprovou login aqui; falta sessão autorizada/ação humana. Não copiar cookies de SEEU/PDPJ entre hosts nem chamar login de sucesso HTTP 200. SOAP/certidão complementar mantém contrato e pendências próprios.
+
+- [x] Conector por CNJ, ficha/atos reais GO e persistência/replay integral em banco exclusivo.
+- [x] PDPJ autenticado e consulta geral por CNJ com resposta TJGO real em15/10 (abaixo).
+- [ ] Descoberta documental/paginação multirregistro, renovação de sessão e integração comercial PDPJ conforme gates anteriores.
+
+- 2026-10-14 — SEEU público próprio por CNJ implementado e medido com fichas/107–270 eventos; AJAX na mesma sessão e acervo sem perda/replay comprovados, PDPJ pede login humano. [Ledger](smokes.md#2026-10-14--seeu-público-ficha-ajax-e-acervo-reais).
+
+Provider próprio incluído em `consultas.providers_gratuitos` para não anunciar fatura de revenda nos smokes; isso não significa captcha/tráfego gratuito. Seleção por número continua sujeita aos gates descritos acima.
+
+
 ## PDPJ/Jus.br autenticado — 15/10/2026
 
 Login concluído pelo usuário no navegador humano existente, via gov.br/certificado. A entrada `https://www.jus.br/?sso_auth` usa Keycloak `sso.cloud.pje.jus.br/auth/realms/pje/` e broker `acessogovbr`. O agente não digitou credenciais nem resolveu desafio com serviço pago. A sessão autorizada abriu os dois serviços oficiais; não copiar cookies ou tokens entre hosts.
@@ -73,7 +119,7 @@ Login concluído pelo usuário no navegador humano existente, via gov.br/certifi
 - [ ] Conector comercial com sessão renovável, descoberta documental/paginação e persistência/replay por essa origem; gates existentes preservados.
 - [ ] Resultado real da consulta criminal por documento próprio com identidade conferida; certidão complementar SOAP mantém requisitos separados.
 
-Log15/10/2026: login PDPJ resolvido, consulta pública TJGO real com157 atos e alvos incluídos no encadeamento;30 testes de lógica aprovados. Provas sanitizadas em `assets-privados/pdpj-20261015/`; [ledger](smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo). Sem nova despesa.
+Log15/10/2026: login PDPJ resolvido, consulta pública TJGO real com157 atos e alvos incluídos no encadeamento;30 testes de lógica aprovados. Provas sanitizadas em `storage/app/arquivo-assets-20261015/historico-referencia/pdpj-20261015/`; [ledger](smokes.md#2026-10-15--pdpj-autenticado-e-consulta-tjgo). Sem nova despesa.
 
 ## Vigilância PDPJ e contrato DataJud — 15/10/2026
 

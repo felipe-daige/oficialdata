@@ -1,11 +1,13 @@
 ---
 status: concluido
-atualizado: 2026-07-15
+atualizado: 2026-10-18
 owner: Codex
 tags: [produtos, cadastros, perfil-cliente-participante, cockpit-vertical-consistente]
 ---
 
 # Cockpit vertical consistente — Empresa, Clientes e Participantes
+
+> **18/10/2026 — contrato visual parcialmente substituído:** cliente e participante passaram ao [perfil executivo aprovado](README.md#perfil-executivo-e-todas-as-consultas--18102026), com resumo em duas colunas e consultas em página própria. As proibições de grid macro abaixo descrevem a entrega de julho, não estas duas fichas atuais. Empresa própria, listas e formulários conservam este contrato.
 
 > **Status:** concluído (2026-07-15)
 > **Owner:** Codex

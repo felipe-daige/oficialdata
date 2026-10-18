@@ -35,10 +35,10 @@
         <div class="evidencia-legenda">Fonte consultada</div>
         <div class="evidencia-titulo">{{ $fonteLabel }}</div>
         <div class="evidencia-alvo">{{ $alvoNome !== '' ? $alvoNome : 'Alvo consultado' }}</div>
-        <div class="mono evidencia-documento">{{ $documento !== '' ? $documento : 'Documento não informado' }}</div>
+        <div class="mono evidencia-documento">@if($documento !== '')<x-documento-pdf :valor="$documento" />@else Documento não informado @endif</div>
         <table class="evidencia-datas">
             <tr>
-                <td><div class="evidencia-legenda">Data/hora da consulta</div>{{ ($consultadoEm ?? null) ?: $emitidoEm }}</td>
+                <td><div class="evidencia-legenda">Data/hora da consulta</div>{{ ($consultadoEm ?? null) ?: 'Não informada no registro' }}</td>
                 <td><div class="evidencia-legenda">Emissão do comprovante</div>{{ $emitidoEm }}</td>
             </tr>
         </table>
@@ -84,7 +84,7 @@
     @include('reports.consulta-evidencia._imagens')
 
     <div class="card-slate" style="margin-top:6px;">
-        <span class="muted" style="font-size:7.5px;">
+        <span class="muted" style="font-size:9pt;">
             Este comprovante é gerado pelo OficialData e atesta que a consulta acima foi realizada na
             data indicada, com o resultado reproduzido neste documento.
             <strong>Não é a certidão oficial do órgão</strong> — a fonte respondeu sem emitir documento

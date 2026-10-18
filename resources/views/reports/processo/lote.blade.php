@@ -21,6 +21,17 @@
 @section('rodape_nota', 'Serviço auxiliar de acompanhamento processual. Não substitui a consulta ao Diário de Justiça nem ao sistema do tribunal, e não constitui aviso oficial de prazo.')
 
 @section('conteudo')
+    @include('reports.partials._sintese', [
+        'tituloSintese' => 'Processos reunidos no acervo',
+        'fonteSintese' => 'Dados processuais armazenados e cálculos salvos pelo escritório',
+        'dataSintese' => \App\Support\HoraBr::de($geradoEm),
+        'indicadoresSintese' => [['label' => 'Processos neste PDF', 'valor' => $processos->count()], ['label' => 'Processos da parte', 'valor' => $total]],
+        'textoSintese' => '',
+        'apontamentosSintese' => [],
+        'pendenciasSintese' => $total > $processos->count() ? ['Recorte limitado aos processos apresentados; veja o índice e gere recorte menor para o conteúdo completo.'] : [],
+        'detalhesSintese' => 'índice e relatório completo de cada processo',
+    ])
+
     <div class="secao">
         <div class="secao-header">
             Processos de {{ $nomeParte }}
@@ -37,9 +48,8 @@
                     <thead>
                         <tr>
                             <th style="width:22px;">#</th>
-                            <th style="width:130px;">Número</th>
-                            <th>Classe</th>
-                            <th class="center" style="width:60px;">Área</th>
+                            <th style="width:45%;">Número</th>
+                            <th>Classe / área</th>
                             <th class="center" style="width:66px;">Monitorado</th>
                         </tr>
                     </thead>
@@ -48,9 +58,8 @@
                             @php $p = $item['processo']; @endphp
                             <tr>
                                 <td class="mono">{{ $loop->iteration }}</td>
-                                <td class="mono">{{ $p->numero_formatado ?: $p->numero_cnj }}</td>
-                                <td>{{ $p->classe ?: '—' }}</td>
-                                <td class="center">{{ $p->area ?: '—' }}</td>
+                                <td class="mono" style="white-space:nowrap;">{{ $p->numero_formatado ?: $p->numero_cnj }}</td>
+                                <td>{{ $p->classe ?: '—' }}<div class="small muted">{{ $p->area ?: '—' }}</div></td>
                                 <td class="center">
                                     @if($p->monitorado)
                                         <span class="badge" style="background-color: #047857;">Sim</span>

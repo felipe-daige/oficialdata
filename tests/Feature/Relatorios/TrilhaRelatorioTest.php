@@ -83,6 +83,25 @@ function trilhaCalcular(RelatorioPedido $pedido): array
     return app(TrilhaRelatorio::class)->calcular($pedido->fresh());
 }
 
+it('entrega detalhes da dívida e separa a certidão inconclusiva dos achados positivos', function () {
+    $pedido = trilhaPedido(['status' => 'pronto']);
+    $lote = trilhaLote($pedido, 'principal', 'MS', [
+        'cadin_nacional' => ['status' => 'Positiva', 'valor_total' => 'R$ 6.011,53',
+            'registros' => [['inscricao' => '1322400449884', 'situacao' => 'Em cobrança']]],
+        'certidao_trf' => ['status' => 'INDETERMINADO', 'mensagem' => 'TRF4 não emitiu a certidão.'],
+    ]);
+    trilhaPresenter([$lote->id => [trilhaFonte('cadin_nacional', 'recebida'), trilhaFonte('certidao_trf', 'recebida')]]);
+    Illuminate\Support\Facades\Http::preventStrayRequests();
+    $t = trilhaCalcular($pedido);
+
+    expect($t['achados'])->toHaveCount(1)
+        ->and($t['achados'][0]['lote'])->toBe($lote->id)
+        ->and($t['achados'][0]['detalhe']['valor'])->toBe('R$ 6.011,53')
+        ->and($t['achados'][0]['detalhe']['fatos'][0])->toContain('1322400449884', 'Em cobrança')
+        ->and($t['pendencias'])->toHaveCount(1)
+        ->and($t['pendencias'][0]['mensagem'])->toBe('TRF4 não emitiu a certidão.');
+});
+
 it('agrupa as origens por etapa e só dá UF às estaduais', function () {
     $pedido = trilhaPedido();
     $ident = trilhaLote($pedido, 'identificacao', 'SP');

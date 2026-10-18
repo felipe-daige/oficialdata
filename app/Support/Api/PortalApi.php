@@ -21,6 +21,17 @@ final class PortalApi
         }
 
         $mapa = [
+            'app.saldo' => 'portal.api.saldo',
+            'app.checkout' => 'portal.api.checkout',
+            'app.pagamento.asaas.criar' => 'portal.api.pagamento.asaas.criar',
+            'app.pagamento.asaas.status' => 'portal.api.pagamento.asaas.status',
+            'app.pagamento.mercadopago.criar' => 'portal.api.pagamento.mercadopago.criar',
+            'app.pagamento.mercadopago.status' => 'portal.api.pagamento.mercadopago.status',
+            'app.recarga.criar' => 'portal.api.recarga.criar',
+            'app.recarga.criar-saldo' => 'portal.api.recarga.criar-saldo',
+            'app.recarga.cancelar' => 'portal.api.recarga.cancelar',
+            'app.recarga.cartao.trocar' => 'portal.api.recarga.cartao.trocar',
+            'app.recarga.valores' => 'portal.api.recarga.valores',
             'app.suporte.index' => 'portal.api.suporte',
             'app.suporte.store' => 'portal.api.suporte.store',
             'app.apis.index' => 'portal.api.catalogo',
@@ -42,7 +53,7 @@ final class PortalApi
         if (str_contains($destino, '\\') || str_starts_with($destino, '//')
             || parse_url($destino, PHP_URL_HOST) !== null
             || ! is_string($path)
-            || ! preg_match('~^/(?:catalogo(?:/[a-z0-9-]+)?|documentacao(?:/[a-z0-9-]+)?|tokens|chamadas|webhook|saldo|suporte)?$~D', $path)) {
+            || ! preg_match('~^/(?:catalogo(?:/[a-z0-9-]+)?|documentacao(?:/[a-z0-9-]+)?|tokens|chamadas|webhook|saldo|checkout/[a-z0-9_-]+|suporte)?$~D', $path)) {
             return '/';
         }
 

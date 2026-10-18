@@ -347,7 +347,7 @@ Até a virada: o RPA **lê** (saldo, listagem, reconciliação) e o pedido depen
 
 **Smoke pago: R$ 7,62, 1 pedido.** Alvo JOAO PEDRO SCOZZAFAVE SALOMAO (`442.273.048-73`), SP,
 finalidade "do imóvel". Login gov.br (o único que habilita pedir). Capturas em
-`assets-privados/referencias/onr/pnb-2026-08-19/`.
+`storage/app/arquivo-assets-20261015/historico-referencia/referencias/onr/pnb-2026-08-19/`.
 
 ### 🔴 `perfil_id` viaja no CABEÇALHO HTTP, não no corpo
 
@@ -743,7 +743,7 @@ sempre a mesma coisa. Foi assim que quatro palpites de rol de cartórios morrera
 única prova de que a sessão está viva é um endpoint conhecido responder na mesma corrida.
 
 Artefatos binários (a especificação do Web Service e o manual da PNB) ficam em
-`/var/www/html/assets-privados/referencias/onr/` — `docs/` é 100 % markdown por convenção.
+`/var/www/html/storage/app/arquivo-assets-20261015/historico-referencia/referencias/onr/` — `docs/` é 100 % markdown por convenção.
 
 ## 8. Log
 

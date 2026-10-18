@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-04
+atualizado: 2026-10-17
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjsp, distribuicao, indice]
 ---
@@ -8,7 +8,16 @@ tags: [produtos, monitoramento-processos, eproc, tjsp, distribuicao, indice]
 # eproc do TJSP pelo nome da parte — índice da Lista de Distribuição
 
 > Decisão do Felipe (2026-10-02): "não adianta de nada não ter o eproc". O TJSP publica mais da
-> metade do processo novo no eproc, e o eproc do TJSP não tem busca pública por parte.
+> metade do processo novo no eproc. O índice nominal foi a solução adotada para os caminhos
+> medidos naquela etapa; isso não prova inexistência de pesquisa documental no tribunal.
+
+**Correção de 17/10/2026:** a documentação oficial descreve consulta avançada e pesquisa por
+CPF/CNPJ; a integração atual desta feature continua nominal. Perfis de acesso, graus e contrato
+documental ainda precisam de homologação, conforme o [plano na ficha TJSP](../../provedores/tjsp/README.md#plano-de-descoberta-e-vigilância-tjsp--17102026).
+Os relatos abaixo são medições históricas, não um veto a outras formas de pesquisa.
+
+Log 17/10/2026 — Corrigida a generalização sobre pesquisa documental; planejamento e cobertura
+permanecem na ficha do tribunal, sem implementação ou chamada paga nesta revisão.
 
 ## O problema, medido em 2026-10-01/02
 

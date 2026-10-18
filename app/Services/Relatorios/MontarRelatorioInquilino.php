@@ -92,6 +92,7 @@ class MontarRelatorioInquilino
         $blocoScore = (array) ($score['bloco'] ?? []);
         $credito = [
             'situacao' => $score['situacao'] ?? LeitorResultados::NAO_CONSULTADA,
+            'em' => $this->leitor->metaDe($resultados, $chaveScore)['em'] ?? null,
             'score' => isset($blocoScore['score']) ? (int) $blocoScore['score'] : null,
             'faixa' => $blocoScore['score_faixa'] ?? null,
             'negativacoes' => (int) ($blocoScore['total_registros'] ?? 0),
@@ -166,6 +167,7 @@ class MontarRelatorioInquilino
         $porGrupo = fn (array $grupos) => array_values(array_filter($linhas, fn ($l) => in_array($l['grupo'], $grupos, true)));
 
         $dados = [
+            'comCapa' => false,
             'pedido' => $pedido,
             'nome' => $nome,
             'documento' => Documento::formatar($pedido->documento) ?? $pedido->documento,

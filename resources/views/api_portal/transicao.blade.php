@@ -8,7 +8,11 @@
     <meta name="referrer" content="no-referrer">
     <title>{{ $indoParaApi ? 'Abrindo o espaço API' : 'Abrindo a plataforma' }} — OficialData</title>
     @include('partials.theme-head')
-    <link rel="icon" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    @if($indoParaApi)
+        <x-api-favicon />
+    @else
+        <link rel="icon" href="{{ asset('binary_files/logo/oficialdata-icon-256.png') }}">
+    @endif
     <link rel="stylesheet" href="{{ asset('css/tipografia.css') }}">
     <link rel="stylesheet" href="{{ asset('css/espaco-transicao.css') }}?v={{ filemtime(public_path('css/espaco-transicao.css')) }}">
     <script src="{{ asset('js/espaco-transicao.js') }}?v={{ filemtime(public_path('js/espaco-transicao.js')) }}" defer></script>

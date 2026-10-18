@@ -330,6 +330,17 @@ diferentes. Vencimento tem claim atômico. O replay recupera o aceite original, 
 Decisão do produto, não inferência sobre concorrentes: integração básica só com token e dados;
 cada POST novo consulta novamente. Header explícito opcional preserva compatibilidade com reenvios.
 
+**Histórico de 16/10/2026 (header opcional nas duas APIs desde 18/10):** o identificador é automático, sem geração/cópia manual.
+`ExemplosIntegracaoApi` publica código executável Node.js e PHP/Laravel em todas as APIs abertas
+e no guia. Os templates em `resources/integracao/api/` guardam UUID/dados antes do POST, usam
+o ID interno do pedido do ERP, preservam a chave após timeout e acompanham por GET ao receber
+protocolo. Bloqueiam concorrência, dados alterados e repetição após a janela sem protocolo;
+persistência privada por conta (banco com unicidade/trava em múltiplos servidores). Não mudam
+o header obrigatório, a cobrança ou a janela do middleware. Webhook continua desligado.
+
+Postman: o pre-request guarda chave/dados em variável de coleção e usa
+[`pm.execution.skipRequest()`](https://learning.postman.com/docs/tests-and-scripts/write-scripts/postman-sandbox-reference/pm-execution/)
+para impedir envio se os dados mudaram ou o prazo venceu. Testado com `pm` simulado, sem requisição real.
 
 **O modelo de hoje não serve para API.** Medido em 2026-08-21:
 
@@ -468,7 +479,14 @@ GET /v1/consultas/{protocolo}/documento     → o arquivo, autenticado pelo mesm
 | Escopo CONFERIDO contra a fonte do lote | Mesma regra do acompanhamento: o protocolo é um número na URL |
 | Sem arquivo local, responde o link da origem **com o aviso de expiração** | Acontece quando o documento estoura o teto de bytes do arquivador. Melhor que `404` nos 7 dias em que a URL ainda abre |
 
-### 4.4 Webhook de conclusão — ✅ IMPLEMENTADO em 2026-08-31
+### 4.4 Webhook de conclusão — Em breve; desativado em 16/10/2026
+
+**Decisão vigente do usuário:** manter desabilitado, inclusive durante testes. Configuração
+versionada `api.webhook.ativo = false`; `WebhookApiService::ativo()` bloqueia também o ambiente de
+testes. Gate antes do despacho e dentro de `EnviarWebhookApiJob::handle()` (protege jobs antigos),
+na configuração e revelação do segredo (`503`). Tela e guia exibem **Em breve**, sem formulário.
+Nenhum teste desta entrega habilita o recurso; HTTP simulado comprova ausência de envio.
+O acompanhamento continua pelo protocolo. O contrato abaixo descreve a implementação dormente.
 
 A certidão de inteiro teor leva **~4 h úteis**. Sem webhook, o cliente pergunta
 `GET /v1/consultas/{protocolo}` a tarde inteira para descobrir algo que nós soubemos no instante em

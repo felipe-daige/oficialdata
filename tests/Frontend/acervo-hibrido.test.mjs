@@ -1,0 +1,62 @@
+import {chromium} from '../../video/node_modules/playwright/index.mjs';
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testing','-e','DB_DATABASE=oficialdata_test','-e','CACHE_STORE=array','-e','QUEUE_CONNECTION=sync','-e','SESSION_DRIVER=array','oficialdata-app-test-1','php'],{input:readFileSync(new URL('./fixtures/acervo-hibrido.php',import.meta.url)),maxBuffer:12*1024*1024}));
+const out='/var/www/html/assets-privados/acervo-hibrido-a-20261015';mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({args:['--no-sandbox']});const report=[];
+try{
+for(const width of [1440,1024,390,320])for(const theme of ['light','dark']){
+ const page=await browser.newPage({viewport:{width,height:980},reducedMotion:'reduce'}),errors=[],calls=[];
+ let quoteFailure=false,postFailure=false,sessionExpired=false,invalidPost=false,receiptPending=false;
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
+ await page.addInitScript(t=>localStorage.setItem('oficialdata-theme',t),theme);
+ await page.route('**/*',async route=>{const req=route.request(),u=new URL(req.url()),p=u.pathname;calls.push([req.method(),p]);
+  if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:readFileSync('/var/www/html/public'+p),contentType:p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml'});}catch{return route.fulfill({status:404,body:''});}}
+  if(p==='/app/processos/acervo')return route.fulfill({body:u.searchParams.has('busca')?fixture.vazio:req.headers()['x-requested-with']?fixture.fragment:fixture.acervo,contentType:'text/html'});
+  if(p==='/app/processos/grupo')return route.fulfill({body:fixture.grupo,contentType:'text/html'});
+  if(p.endsWith('/opcoes-acervo'))return route.fulfill({json:fixture.opcoes});
+  if(p.endsWith('/previa-acervo'))return route.fulfill(sessionExpired?{status:419,json:{}}:quoteFailure?{status:503,json:{erro:'Orçamento indisponível'}}:{json:fixture.previa});
+  if(p.endsWith('/recibo-acervo'))return route.fulfill(receiptPending?{status:202,json:{estado:'nao_confirmado'}}:{json:{criadas:1,ja_ativas:0,mensal_novo:fixture.previa.mensal_novo,falhas:[],tab_id:'vig-fixture'}});
+  if(p==='/app/vigilancia/lote')return invalidPost?route.fulfill({status:422,json:{erro:'Confira o cadastro antes de ativar.'}}):postFailure?route.abort('failed'):route.fulfill({json:{criadas:1,ja_ativas:0,mensal_novo:fixture.previa.mensal_novo,falhas:[{tribunal:'8.00',grau:1,motivo:'Destino indisponível'}],tab_id:'vig-fixture'}});
+  if(p==='/app/vigilancia/status')return route.fulfill({json:{estado:'concluido',mensagem:'Busca inicial concluída',feitos:1,total:1,achados:1}});
+  return route.fulfill({json:{}});
+ });
+ await page.goto('https://processos.test/app/processos/acervo');await page.locator('.acervo-hibrido').waitFor();await page.evaluate(()=>document.fonts.ready);await page.mouse.move(width-20,100);await page.waitForTimeout(350);
+ assert.equal(calls.filter(([,p])=>p==='/app/processos/grupo').length,0);
+ assert.equal(await page.locator('[data-acervo-resumo]').isVisible(),true);
+ await page.screenshot({path:`${out}/acervo-${width}-${theme}.png`,fullPage:true});
+ if(width>1100)await page.locator('.acervo-clientes__nav [data-abrir-grupo]').first().click();else await page.locator('[data-carteira-seletor]').selectOption('cliente:'+fixture.cliente);
+ await page.locator('[data-grupo-slot] .processo-previa').waitFor();assert.equal(await page.locator('[data-acervo-resumo]').isVisible(),false);
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/parte-${width}-${theme}.png`,fullPage:true});
+ await page.locator('[data-monitorar-parte]').first().click();const box=page.locator('[data-acervo-cadastro]');
+ await box.locator('input[name=acervo-parte]').first().waitFor();await box.locator('input[name=acervo-parte]').first().check();
+ await box.locator('[data-buscar-parte]').fill('nenhum resultado aqui');await box.locator('[data-sem-partes]').waitFor({state:'visible'});await box.locator('[data-buscar-parte]').fill('');
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/cadastro-${width}-${theme}.png`,fullPage:true});
+ const next=box.locator('[data-cadastro-avancar]');await next.click();await box.locator('[data-destino]').first().waitFor();await box.locator('[data-destino]').first().check();
+ await box.locator('[data-cadencia]').selectOption('7');await next.focus();await page.keyboard.press('Shift+Tab');assert.equal(await box.locator('[data-cadastro-voltar]').evaluate(e=>e===document.activeElement),true);await next.hover();
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/cobertura-${width}-${theme}.png`,fullPage:true});
+ quoteFailure=true;await next.click();await box.locator('[data-cadastro-mensagem]').filter({hasText:'Orçamento indisponível'}).waitFor();assert.equal(await box.locator('[data-aceite]').count(),0);
+ quoteFailure=false;await next.click();await box.locator('[data-aceite]').waitFor();
+ await page.evaluate(()=>history.back());await page.locator('[data-cadencia]').waitFor();await page.evaluate(()=>history.forward());try{await page.locator('[data-aceite]').waitFor({timeout:8000});}catch(e){throw Error(JSON.stringify({url:page.url(),text:await page.locator('[data-acervo-cadastro]').innerText(),storage:await page.evaluate(()=>({...sessionStorage})),calls:calls.slice(-15),errors}));}assert.equal(await page.locator('[data-aceite]').isChecked(),false);
+ await next.click();assert.equal(calls.filter(([m,p])=>m==='POST'&&p==='/app/vigilancia/lote').length,0);
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/revisao-${width}-${theme}.png`,fullPage:true});
+ await box.locator('[data-aceite]').check();invalidPost=true;await next.click();await box.locator('[data-cadastro-mensagem]').filter({hasText:'Confira o cadastro'}).waitFor();assert.equal(await box.locator('[data-aceite]').isChecked(),false);invalidPost=false;
+ await box.locator('[data-aceite]').check();await next.click();await box.locator('[data-linha-base]').filter({hasText:'Busca inicial concluída'}).waitFor();assert.equal(calls.filter(([m,p])=>m==='POST'&&p==='/app/vigilancia/lote').length,2);
+ assert.ok((await box.innerText()).includes('Destino indisponível'));
+ await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:`${out}/resultado-${width}-${theme}.png`,fullPage:true});
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ const toggle=page.locator('[data-theme-toggle]:visible').first();await toggle.click();assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),theme==='light'?'dark':'light');await toggle.click();
+ await box.locator('[data-cadastro-sair]').click();await page.locator('[data-monitorar-parte]').first().click();await box.locator('input[name=acervo-parte]').first().check();await next.click();await box.locator('[data-destino]').first().check();
+ await page.reload();await page.locator('[data-cadencia]').waitFor();assert.equal(await page.locator('[data-destino]:checked').count(),1);assert.equal(await page.locator('[data-aceite]').count(),0);
+ sessionExpired=true;await page.locator('[data-cadastro-avancar]').click();await page.locator('[data-cadastro-mensagem]').filter({hasText:'Sua sessão expirou'}).waitFor();assert.equal(await page.locator('[data-aceite]').count(),0);sessionExpired=false;
+ await page.locator('[data-cadastro-avancar]').click();await page.locator('[data-aceite]').check();postFailure=true;await page.locator('[data-cadastro-avancar]').click();
+ await page.getByRole('button',{name:'Conferir ativação',exact:true}).waitFor();const sent=calls.filter(([m,p])=>m==='POST'&&p==='/app/vigilancia/lote').length;receiptPending=true;await page.reload();await page.getByRole('button',{name:'Conferir ativação',exact:true}).waitFor();receiptPending=false;await page.getByRole('button',{name:'Conferir ativação',exact:true}).click();await page.locator('[data-linha-base]').waitFor();assert.equal(calls.filter(([m,p])=>m==='POST'&&p==='/app/vigilancia/lote').length,sent);
+ await page.evaluate(()=>window.navigateTo('/app/processos/acervo'));await page.locator('[data-acervo-resumo]').waitFor({state:'visible'});await page.locator('[data-monitorar-parte]').first().click();await page.locator('input[name=acervo-parte]').first().waitFor();
+ await page.goto('https://processos.test/app/processos/acervo?busca=sem-resultado-fixture');await page.locator('[data-acervo-resumo]').filter({hasText:'Nenhum processo neste recorte'}).waitFor();assert.equal(await page.locator('[data-acervo-cadastro]').count(),1);
+ await page.evaluate(()=>{sessionStorage.setItem('acervo:rascunho:teste','rascunho');const form=document.createElement('form');form.action='/logout';form.addEventListener('submit',e=>e.preventDefault());document.body.append(form);form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));form.remove();});assert.equal(await page.evaluate(()=>Object.keys(sessionStorage).filter(k=>k.startsWith('acervo:rascunho:')).length),0);
+ assert.deepEqual(errors,[]);report.push({width,theme,checks:'carteira sem fetch automático, seleção, etapas, vazio, foco/teclado/hover, falha de prévia, 419, 422, aceite, sucesso parcial, progresso, tema, sem overflow, F5 sem aceite, recibo pendente após F5 e reconciliação sem novo POST, reentrada SPA, Voltar/Avançar'});
+ await page.close();
+}
+writeFileSync(`${out}/validacao.json`,JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2));
+}finally{await browser.close();}

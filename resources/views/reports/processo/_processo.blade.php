@@ -10,6 +10,20 @@
     $calculoSalvo = $calculoSalvo ?? null;
 @endphp
 
+@include('reports.partials._sintese', [
+    'tituloSintese' => 'Resultado do acompanhamento',
+    'fonteSintese' => \App\Support\NomeFonte::de((string) $processo->fonte_chave) ?: ($processo->tribunal ?: 'Acervo processual da conta'),
+    'dataSintese' => \App\Support\HoraBr::de($processo->ultima_verificacao_em ?? $processo->ultima_vez_visto_em),
+    'procedenciaSintese' => 'Dados do processo e eventos armazenados; cálculos usam parâmetros definidos pelo escritório',
+    'indicadoresSintese' => array_filter([
+        ['label' => 'Valor da ação', 'valor' => $processo->valor_acao !== null ? 'R$ '.number_format((float) $processo->valor_acao, 2, ',', '.') : '—'],
+        !empty($calculoSalvo) ? ['label' => 'Total do débito salvo', 'valor' => $brl($calculoSalvo['memoria']['total_geral_cents'])] : null,
+        ['label' => 'Eventos no recorte', 'valor' => $eventos->count()],
+    ]),
+    'pendenciasSintese' => $processo->possivel_lacuna ? ['Há possível lacuna no histórico; confira o recorte e a origem antes de concluir.'] : [],
+    'detalhesSintese' => 'identificação, cálculo salvo e eventos do recorte',
+])
+
 <div class="secao">
     <div class="secao-header">
         Identificação

@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-09
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, calculos]
 ---
 
 # Cálculos
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Memórias simples/completa e custo: resultado antecipado, corpo 11 pt, tabelas 10 pt e apoio 9 pt; total de custo lê os centavos canônicos. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 Área das **calculadoras jurídicas e simulações tributárias** do OficialData. Cada calculadora responde a uma pergunta
 diferente, tem motor próprio (e tabelas quando persiste cálculos), e **nenhum total cruza de uma para a outra**. O que elas
@@ -392,7 +399,7 @@ O banco isolado `oficialdata_test_calculos` recebeu as colunas de autosave e a t
 - [x] Revisão a pedido do usuário: identificação fora da grade, processo/partes em 11 pt, título em 14 pt, rótulos em 9 pt e espaço de 15 pt antes dos lançamentos. Total antecipado removido (permanece na apuração); autenticação com menos padding apenas nestes PDFs, preservando o tamanho do QR. Exemplos curtos judicial e custo seguem em uma página. Revisão visual dos PDFs rasterizados; sem navegador desktop/mobile claro/escuro.
 
 - [x] PDFs simples/completo e custo de processo em tabelas compactas para juntada; identificação enxuta, apuração e honorários agrupados, cabeçalhos repetidos e parcelas sem duplicação.
-- **Preferência do usuário (09/10/2026, referência Jusfy `6fbbcde4-c780-4da9-878f-322133fdae26.pdf`):** manter a leitura em lista/tabela do OficialData, usando a escala da referência (tabelas/apoio 8 pt, identificação inicialmente 10 pt, títulos de seção 12 pt). Esta orientação específica substitui o piso anterior de 10 pt nas tabelas destes PDFs. Inter preservada; explicações reduzidas a critérios e ressalvas necessários. Multa, custas e honorários contratados zerados não ocupam linhas na apuração.
+- **Registro histórico, substituído em 14/10/2026 pela escala 11/10/9 pt e resultado primeiro. Preferência de 09/10/2026 (referência Jusfy `6fbbcde4-c780-4da9-878f-322133fdae26.pdf`):** manter a leitura em lista/tabela do OficialData, usando a escala da referência (tabelas/apoio 8 pt, identificação inicialmente 10 pt, títulos de seção 12 pt). Esta orientação específica substitui o piso anterior de 10 pt nas tabelas destes PDFs. Inter preservada; explicações reduzidas a critérios e ressalvas necessários. Multa, custas e honorários contratados zerados não ocupam linhas na apuração.
 - Validação com dompdf real e exemplos fictícios idênticos antes/depois: judicial completo com 3 lançamentos **3→1 página**, com 24 **10→3**; simples com 3 **2→1**, com 24 **4→2**; custo com 8 linhas/12 meses **3→1**. Contagens dependem do conteúdo. Conferidos documentos rasterizados, continuação de tabelas e apuração unida; 62 testes/219 asserções dos controllers, custo e downloads aprovados. Sem revisão no navegador desktop/celular claro/escuro nesta rodada: alteração restrita ao PDF, sempre claro.
 
 - [x] Export de PDF/Excel nas três interfaces de cálculo mostra modal/spinner e impede requisições repetidas enquanto o arquivo é gerado; `finally` libera em erro ou sucesso.

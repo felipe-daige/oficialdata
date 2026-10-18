@@ -1,11 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-08-15
+atualizado: 2026-10-14
 owner: OficialData
 tags: [produtos, catalogo-itens]
 ---
 
 # Catálogo EFD × Itens de Nota
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] PDF do catálogo de itens: descrição integral e indicadores em ficha, sem truncar o nome para caber. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 > Catálogo de itens (registro 0200 do SPED) cruzado com a movimentação real das notas. Base para análise por NCM/CFOP/CST, alertas de divergência e drift de cadastro.
 

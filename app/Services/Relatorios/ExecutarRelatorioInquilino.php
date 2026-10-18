@@ -46,7 +46,7 @@ class ExecutarRelatorioInquilino
             return;
         }
 
-        if (! $this->lotes->fechados($pedido->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL)) && ! $this->estourou($pedido)) {
+        if (! $this->lotes->fechados($pedido->lotesDa(RelatorioPedido::ETAPA_PRINCIPAL))) {
             $this->esperar($pedido);
 
             return;
@@ -80,7 +80,7 @@ class ExecutarRelatorioInquilino
         }
 
         $ids = $pedido->lotesDa(RelatorioPedido::ETAPA_PROCESSOS);
-        if (! $this->lotes->fechados($ids) && ! $this->estourou($pedido)) {
+        if (! $this->lotes->fechados($ids)) {
             $this->esperar($pedido);
 
             return;
@@ -95,17 +95,12 @@ class ExecutarRelatorioInquilino
                 return;
             }
         }
-        if (! $this->lotes->fechados($pedido->lotesDa('expansao')) && ! $this->estourou($pedido)) {
+        if (! $this->lotes->fechados($pedido->lotesDa('expansao'))) {
             $this->esperar($pedido);
 
             return;
         }
         $this->avancar($pedido, RelatorioPedido::ETAPA_MONTAGEM);
-    }
-
-    private function estourou(RelatorioPedido $pedido): bool
-    {
-        return $pedido->etapa_iniciada_em?->lt(now()->subMinutes(max(1, (int) config('relatorios.etapa_timeout_min', 30)))) ?? false;
     }
 
     private function esperar(RelatorioPedido $pedido): void

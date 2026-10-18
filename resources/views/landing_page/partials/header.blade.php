@@ -169,6 +169,8 @@
             --menu-border: #d8e2ef;
             --menu-accent: #1e4679;
             --menu-hover: #eaf1fa;
+            --menu-muted: #586a80;
+            --menu-icon: #eef3fa;
             position: absolute;
             top: 100%;
             left: 0;
@@ -186,45 +188,55 @@
             --menu-border: #2d415b;
             --menu-accent: #94c5ff;
             --menu-hover: #172d49;
+            --menu-muted: #a7b7cc;
+            --menu-icon: #172a43;
         }
         .lp-header-mobile-scroll {
             flex: 1;
             min-height: 0;
             overflow-y: auto;
             overscroll-behavior: contain;
-            padding: 16px max(16px, calc((100% - 640px) / 2));
+            padding: 24px max(20px, calc((100% - 560px) / 2)) 16px;
             scroll-padding: 16px;
             -webkit-overflow-scrolling: touch;
         }
-        .lp-header-mobile-title { margin: 0 0 12px; font-size: 1.125rem; font-weight: 600; }
-        .lp-header-mobile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+        .lp-header-mobile-title { margin: 0 0 18px; font-size: 1.375rem; font-weight: 650; letter-spacing: -0.035em; line-height: 1.3; }
+        .lp-header-mobile-grid { display: grid; gap: 2px; margin: 0 -8px 16px; }
         .lp-header-mobile-tile {
-            display: flex; align-items: center; gap: 10px; min-height: 72px; padding: 12px;
-            border: 1px solid var(--menu-border); border-radius: 10px; background: var(--menu-tile);
-            color: var(--menu-text); font-size: 1rem; font-weight: 500; line-height: 1.35;
+            display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 8px;
+            border-radius: 10px; background: var(--menu-bg);
+            color: var(--menu-text); font-size: 1rem; font-weight: 500; line-height: 1.4;
+            transition: background-color .15s ease;
         }
-        #mobile-menu .lp-header-solution-icon { color: var(--menu-accent); }
-        .lp-header-mobile-profiles { border-top: 1px solid var(--menu-border); }
+        .lp-header-mobile-tile span { flex: 1; min-width: 0; }
+        #mobile-menu .lp-header-solution-icon { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--menu-icon); color: var(--menu-accent); }
+        .lp-header-mobile-tile::after, .lp-header-mobile-profiles summary::after {
+            content: ''; width: 7px; height: 7px; flex-shrink: 0; margin-right: 5px;
+            border-top: 1.5px solid var(--menu-muted); border-right: 1.5px solid var(--menu-muted); transform: rotate(45deg);
+        }
+        .lp-header-mobile-profiles { border-top: 1px solid var(--menu-border); margin-bottom: 12px; }
         .lp-header-mobile-profiles summary { cursor: pointer; list-style: none; justify-content: space-between; gap: 12px; }
         .lp-header-mobile-profiles summary::-webkit-details-marker { display: none; }
-        .lp-header-mobile-profiles summary::after { content: '+'; font-size: 1.5rem; color: var(--menu-accent); }
-        .lp-header-mobile-profiles[open] summary::after { content: '−'; }
-        .lp-header-mobile-profile-links { padding: 0 12px 8px; }
+        .lp-header-mobile-profiles summary::after { transform: rotate(135deg); margin-top: -4px; }
+        .lp-header-mobile-profiles[open] summary::after { transform: rotate(-45deg); margin-top: 4px; }
+        .lp-header-mobile-profile-links { padding: 0 12px 8px; border-left: 2px solid var(--menu-border); margin-left: 2px; }
         .lp-header-mobile-link {
             display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 0;
             font-size: 1rem; font-weight: 500; line-height: 1.4; color: var(--menu-text);
         }
-        .lp-header-mobile-shortcut { border-top: 1px solid var(--menu-border); border-bottom: 1px solid var(--menu-border); justify-content: space-between; }
+        .lp-header-mobile-shortcut { justify-content: space-between; padding: 12px 14px; border-radius: 10px; background: var(--menu-icon); color: var(--menu-accent); }
         .lp-header-mobile-shortcut svg { width: 20px; height: 20px; flex-shrink: 0; color: var(--menu-accent); }
-        .lp-header-mobile-links { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--menu-border); }
+        .lp-header-mobile-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--menu-border); }
+        .lp-header-mobile-links .lp-header-mobile-link { justify-content: center; border-radius: 8px; font-size: .875rem; }
         #mobile-menu a:hover, #mobile-menu summary:hover { background: var(--menu-hover); }
         #mobile-menu a[aria-current="page"] { background: var(--menu-hover); box-shadow: inset 0 0 0 1px var(--menu-accent); }
         #mobile-menu :is(a, summary, button):focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
-        .lp-header-mobile-theme { display: flex; align-items: center; justify-content: space-between; min-height: 52px; font-size: 1rem; }
+        .lp-header-mobile-theme { display: flex; align-items: center; justify-content: space-between; min-height: 60px; font-size: .875rem; color: var(--menu-muted); }
         #mobile-menu .theme-toggle { min-width: 44px; min-height: 44px; background: var(--menu-tile); color: var(--menu-accent); border-color: var(--menu-border); }
-        .lp-header-mobile-actions { flex-shrink: 0; border-top: 1px solid var(--menu-border); padding: 12px max(16px, calc((100% - 640px) / 2)) max(16px, env(safe-area-inset-bottom)); background: var(--menu-bg); }
-        .lp-header-mobile-actions .btn-cta { width: 100%; min-height: 48px; }
+        .lp-header-mobile-actions { flex-shrink: 0; border-top: 1px solid var(--menu-border); padding: 16px max(20px, calc((100% - 560px) / 2)) max(20px, env(safe-area-inset-bottom)); background: var(--menu-bg); }
+        .lp-header-mobile-actions .btn-cta { width: 100%; min-height: 48px; border-radius: 10px; }
         #mobile-menu .btn-cta:hover { background: var(--od-cta-hover, #285990); }
+        @media (prefers-reduced-motion: reduce) { .lp-header-mobile-tile { transition: none; } }
     }
     @media (max-width: 359px) {
         .lp-header .brand-lockup { gap: 8px; }
@@ -232,7 +244,6 @@
         .lp-header .brand-lockup__mark { width: 36px; height: 36px; }
         .lp-header-mobile-controls { gap: 4px; }
         .lp-header-mobile-controls .lp-header-btn { padding-inline: 8px; }
-        .lp-header-mobile-tile { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; }
     }
 </style>
 <header class="lp-header" @if($headerApi) data-public-header="api" @endif>
@@ -297,7 +308,7 @@
 
         <div id="mobile-menu" class="hidden lg:hidden flex-col" role="navigation" aria-label="Navegação principal mobile">
             <div class="lp-header-mobile-scroll">
-                <p class="lp-header-mobile-title">{{ $headerApi ? 'Integre com a OficialData' : 'Soluções' }}</p>
+                <p class="lp-header-mobile-title">{{ $headerApi ? 'Integre com a OficialData' : 'Explore a OficialData' }}</p>
                 @if($headerApi)
                     <div class="lp-header-mobile-grid">
                         @foreach($headerLinksApi as $linkHeaderApi)

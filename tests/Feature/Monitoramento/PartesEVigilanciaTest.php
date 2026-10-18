@@ -633,23 +633,23 @@ test('a tela de lote declara a multiplicacao e o que ja e vigiado', function () 
     $html = $this->actingAs($this->user)->get('/app/vigilancia')->assertOk()->getContent();
 
     // Multiplicação parte × tribunal é o que passa despercebido numa tela de lote.
-    expect($html)->toContain('Vigiar partes em lote')
-        ->and($html)->toContain('Cada tribunal e grau é uma assinatura separada')
-        ->and($html)->toContain('Marcar todas')
+    expect($html)->toContain('Combinação = cliente × tribunal × grau')
+        ->and($html)->toContain('Selecionar os visíveis')
         // O que já se paga não pode entrar na conta como novo.
         ->and($html)->toContain('participante:'.$parte->id.'|8.26|1')
-        // As listas ficam no modal: soltas na página, empurravam a conta do lote para fora da tela.
-        ->and($html)->toContain('Escolher partes e tribunais')
-        ->and($html)->toContain('id="vigilancia-modal"');
+        // Contratação em três etapas NA PÁGINA (2026-10-16): sem o modal de seleção nem a
+        // confirmação sobreposta; a revisão é a etapa 3 e nasce escondida.
+        ->and($html)->toContain('data-vig-etapa="cliente"')
+        ->and($html)->toContain('data-vig-etapa="cobertura"')
+        ->and($html)->toContain('data-vig-etapa="revisao"')
+        ->and($html)->not->toContain('id="vigilancia-modal"')
+        ->and($html)->toMatch('/data-vig-tela="contratar"[^>]*hidden/')
+        // O aceite da revisão nunca nasce marcado.
+        ->and($html)->toMatch('/<input type="checkbox" data-vig-aceite>/');
 
-    // E o painel continua mostrando o preço DEPOIS da cobertura, com o modal fechado por padrão.
-    // O marcador é a tabela por cadência: o preço único desapareceu em 2026-08-18.
+    // A cobertura continua visível ANTES do preço por cadência.
     expect(strpos($html, 'Onde vigiamos hoje'))
-        ->toBeLessThan(strpos($html, 'Preço por parte, em cada tribunal e grau'));
-    // Regex, e não a string com o `class` colado no `id`: o modal passou a sair do componente
-    // canônico (`x-modal-painel`), que emite os `data-*` do esqueleto entre os dois atributos. O
-    // que o teste guarda é o ESTADO — a caixa nasce fechada —, não a ordem dos atributos.
-    expect($html)->toMatch('/id="vigilancia-modal"[^>]*class="[^"]*hidden/');
+        ->toBeLessThan(strpos($html, 'Com que frequência verificamos?'));
 });
 
 test('cancelar encerra a vigilancia e tira da fila', function () {
@@ -705,12 +705,12 @@ test('a tela declara a cobertura ANTES do preco', function () {
 
     // A cobertura aparece antes do bloco de preço na ordem do documento.
     expect(strpos($html, 'Onde vigiamos hoje'))
-        ->toBeLessThan(strpos($html, 'Preço por parte, em cada tribunal e grau'));
+        ->toBeLessThan(strpos($html, 'Com que frequência verificamos?'));
 
     // E as quatro cadências aparecem com o preço de cada uma: a tabela É o produto.
     expect($html)->toContain('Com que frequência verificamos')
-        ->and($html)->toContain('todo dia')
-        ->and($html)->toContain('toda semana')
+        ->and($html)->toContain('Todo dia útil')
+        ->and($html)->toContain('Semanal · a cada 7 dias')
         ->and($html)->toContain('1x por mês');
 });
 
@@ -738,7 +738,7 @@ test('a tela exige autenticacao', function () {
     $this->get('/app/vigilancia')->assertRedirect('/login');
 });
 
-test('a carteira agrupa por PARTE e traz um interruptor por tribunal', function () {
+test('a carteira agrupa por PARTE e traz a gestão de cada tribunal', function () {
     config(['monitoramento_processos.vigilancia_parte.habilitada' => true]);
     ligarFontesProcessuais();
 
@@ -756,18 +756,19 @@ test('a carteira agrupa por PARTE e traz um interruptor por tribunal', function 
 
     $html = $this->actingAs($this->user)->get('/app/vigilancia')->assertOk()->getContent();
 
-    // Um bloco por PARTE, não uma linha por assinatura: duas assinaturas da mesma parte não
-    // podem virar dois nomes repetidos na lista.
-    expect(substr_count($html, '<li data-parte-bloco'))->toBe(1)
-        ->and($html)->toContain('data-chave="participante:'.$participante->id.'"')
-        // Duas assinaturas, um bloco: o cabeçalho soma o que a parte custa por mês.
+    // Um item na carteira e um detalhe por PARTE, não uma linha por assinatura: duas
+    // assinaturas da mesma parte não podem virar dois nomes repetidos na lista.
+    expect(substr_count($html, 'data-vig-parte="participante:'.$participante->id.'"'))->toBe(1)
+        ->and(substr_count($html, 'data-vig-detalhe="participante:'.$participante->id.'"'))->toBe(1)
+        // Duas assinaturas, um bloco: o detalhe soma o que a parte custa por mês.
         ->and($html)->toContain('2 tribunais/graus')
         ->and($html)->toContain('R$ 58,00/mês');
 
-    // E cada tribunal/grau coberto é um interruptor — inclusive os que ela ainda NÃO assina,
-    // que é como se liga um acervo novo sem passar pela contratação em lote.
-    expect(substr_count($html, 'data-vig-item'))->toBeGreaterThanOrEqual(2)
-        ->and($html)->toContain('vigilanciaAlternarTribunal');
+    // Cada tribunal/grau assinado tem frequência e encerramento próprios; ligar um tribunal novo
+    // passa pela contratação (com revisão), já com a parte escolhida.
+    expect(substr_count($html, 'data-vig-encerrar'))->toBe(2)
+        ->and(substr_count($html, 'data-vig-cadencia'))->toBe(2)
+        ->and($html)->toContain('data-vig-nova data-alvo="participante:'.$participante->id.'"');
 });
 
 test('assinatura em tribunal fora da cobertura continua com interruptor para desligar', function () {
@@ -788,8 +789,8 @@ test('assinatura em tribunal fora da cobertura continua com interruptor para des
     $html = $this->actingAs($this->user)->get('/app/vigilancia')->assertOk()->getContent();
 
     // Sem a linha, seria cobrança mensal sem botão de desligar.
-    expect($html)->toContain('data-id="'.$vigilancia->id.'"')
-        ->and($html)->toContain('tribunal indisponível');
+    expect($html)->toMatch('/data-vig-encerrar data-id="'.$vigilancia->id.'"/')
+        ->and($html)->toContain('Tribunal indisponível no momento');
 });
 
 // ── Vigilância: motor ───────────────────────────────────────────────────────────

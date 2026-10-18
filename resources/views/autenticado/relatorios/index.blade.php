@@ -342,7 +342,7 @@
             </div>
             <div class="rel-etapas" id="rel-etapas"></div>
             <div class="rel-trilha" id="rel-trilha" hidden></div>
-            <div id="rel-andamento-msg" class="rel-ajuda">Leva alguns minutos. Você pode sair desta tela; o relatório fica no histórico abaixo e em Meus Arquivos.</div>
+            <div id="rel-andamento-msg" class="rel-ajuda">O relatório aguarda as consultas e os documentos solicitados. Você pode sair desta tela e acompanhar pelo histórico.</div>
             <form id="rel-form-dados" class="rel-col" hidden>
                 <div class="rel-aviso" id="rel-dados-msg"></div>
                 <div class="rel-campo" style="max-width:280px;">
@@ -352,8 +352,21 @@
                 <div><button type="submit" class="rel-btn rel-btn--primario">Continuar o relatório</button></div>
             </form>
             <div class="rel-navegacao-acoes"><div id="rel-andamento-acoes"></div><button type="button" id="rel-gerar-outro" class="rel-btn rel-btn--secundario">Gerar outro relatório</button></div>
+            <dialog id="rel-preview" class="rel-pdf-modal" aria-labelledby="rel-preview-titulo">
+                <div class="rel-pdf-modal__topo">
+                    <h3 id="rel-preview-titulo" tabindex="-1">Prévia do PDF</h3>
+                    <button id="rel-preview-fechar" type="button" class="rel-btn rel-btn--secundario rel-pdf-modal__fechar" aria-label="Fechar prévia" autofocus><span aria-hidden="true">×</span></button>
+                </div>
+                <div class="rel-pdf-modal__acoes">
+                    <a id="rel-preview-abrir" class="rel-btn rel-btn--secundario" target="_blank" rel="noopener" aria-label="Abrir PDF em nova aba">Abrir em nova aba ↗</a>
+                    <a id="rel-preview-baixar" class="rel-btn rel-btn--secundario" download>Baixar PDF ↓</a>
+                </div>
+                <iframe id="rel-preview-pdf" title="PDF do relatório"></iframe>
+                <p class="rel-ajuda">PDF não apareceu? Abra em nova aba ou baixe o arquivo.</p>
+            </dialog>
         </section>
 
+        @include('autenticado.relatorios._metodologia')
         @include('autenticado.relatorios._socios')
 
         <section class="rel-card" aria-labelledby="rel-historico-titulo" data-rel-inicial>

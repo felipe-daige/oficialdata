@@ -36,6 +36,18 @@ if (getenv('TRILHA_TELA') === '1') {
                 '_fontes_meta' => ['cndt' => ['status' => 'sucesso', 'em' => now()->toIso8601String()]]],
         ]);
         $modelo->update(['lotes' => ['principal' => [$lote->id]]]);
+        if (getenv('TRILHA_ACHADOS') === '1') {
+            $lote->update(['status' => 'concluido', 'fontes_selecionadas' => ['cadin_nacional', 'certidao_trf']]);
+            $resultado = App\Models\ConsultaResultado::where('consulta_lote_id', $lote->id)->firstOrFail();
+            $resultado->update(['status' => 'sucesso', 'resultado_dados' => [
+                '_alvo_contexto' => ['uf' => 'MS'],
+                'cadin_nacional' => ['status' => 'Positiva', 'valor_total' => 'R$ 6.011,53', 'mensagem' => 'Uma inscrição em dívida ativa.',
+                    'origem_base' => 'Base agregada privada; não é certidão.', 'registros' => [['inscricao' => '1322400449884', 'situacao' => 'Em cobrança']]],
+                'certidao_trf' => ['status' => 'INDETERMINADO', 'mensagem' => 'TRF4 não emitiu a certidão.'],
+                '_fontes_meta' => ['cadin_nacional' => ['status' => 'sucesso', 'em' => now()->toIso8601String()], 'certidao_trf' => ['status' => 'sucesso', 'em' => now()->toIso8601String()]],
+            ]]);
+            $modelo->update(['status' => 'pronto', 'semaforo' => 'amarelo', 'arquivo_path' => 'arquivos/teste.pdf', 'concluido_em' => now()]);
+        }
         $servico = app(App\Services\Relatorios\RelatorioPedidoService::class);
         $pedido = $servico->paraTela($modelo->fresh());
         $pedidoComTrilha = $pedido + ['trilha' => app(App\Services\Relatorios\TrilhaRelatorio::class)->calcular($modelo->fresh())];

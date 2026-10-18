@@ -16,9 +16,91 @@ Log 18/10/2026 — Corrigida dependência de scripts inline no histórico, inclu
 
 - [x] Uma chamada “Qual relatório você precisa?”, histórico secundário e cinco opções com finalidade/preço/ação. No celular, cards com altura pelo conteúdo e “Ver o que inclui” ao lado da escolha; escopo completo permanece no modal. Etapas em faixa discreta, exibindo só o passo atual no celular. Após escolher, busca ampliada com lupa e identificação do relatório; foco de teclado no desktop, sem abrir teclado automaticamente no celular. Entrada por matrícula e busca se posicionam abaixo da topbar, inclusive com aviso de cadastro.
 
-Log: 15/10/2026 — Blade/layout real e transporte simulado revisados no Chromium em 1440/900/390/320 px, claro/escuro: cinco formatos, conteúdo, busca/seleção/cobertura/voltar, foco, tema e ausência de overflow. Regressão de F5/histórico SPA e isolamento de respostas aprovada em 1440/390 px nos dois temas; cinco modais com teclado, fechamento e contraste em 1440/390/320 px. Dois testes HTTP de renderização/gates aprovados (10 asserções). Evidências em `assets-privados/relatorios-entrada-20261015/`; sem consulta externa, compra ou alteração de PDF. CSS próprio, sem build Vite. Celular emulado, sem validação em aparelho físico.
+Log: 15/10/2026 — Blade/layout real e transporte simulado revisados no Chromium em 1440/900/390/320 px, claro/escuro: cinco formatos, conteúdo, busca/seleção/cobertura/voltar, foco, tema e ausência de overflow. Regressão de F5/histórico SPA e isolamento de respostas aprovada em 1440/390 px nos dois temas; cinco modais com teclado, fechamento e contraste em 1440/390/320 px. Dois testes HTTP de renderização/gates aprovados (10 asserções). Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/relatorios-entrada-20261015/`; sem consulta externa, compra ou alteração de PDF. CSS próprio, sem build Vite. Celular emulado, sem validação em aparelho físico.
 
-## Atualização vigente — 09/10/2026
+## Espera das origens e prévia mobile — 14/10/2026
+
+- [x] Os cinco tipos aguardam todos os lotes, páginas extras, certidões em emissão/arquivamento, retestes diferidos e pesquisas de cartório ainda abertas. Tempo decorrido não autoriza avanço com consulta ativa; proteção antes da montagem também cobre pedidos que avançaram pela regra antiga. Falha terminal continua registrada como lacuna, sem promessa de emissão ou nova cobrança.
+- [x] Prévia mobile em tela inteira, com áreas seguras, fechamento de 44 px, abrir em nova aba e download dentro do modal; PDF ocupa a área restante e página de fundo fica sem rolagem. Esc, devolução de foco, troca de pedido e cleanup SPA preservados.
+
+Log: 14/10/2026 — `LoteRelatorio::fechados` verifica execução e entrega diferida; removidos limites de avanço de R1/R3/R4, vendedores R2 e empresas aprofundadas. Matrícula R2 conserva reconciliação de pagamento. Texto de acompanhamento explica espera pela origem. Chromium 1440×1000, 390×844, 320×568 e 640×360 nos dois temas: geometria, teclado/foco, download, tema, Esc, troca de pedido e SPA aprovados; revisão visual desktop/celular. Evidências em `storage/app/evidencias-frontend/relatorios-preview-mobile-20261014/`; conteúdo do iframe simulado, sem emissão externa/nova cobrança. Pest: 195 testes/964 asserções dos sete arquivos pertinentes aprovados em banco exclusivo (`oficialdata_test_relatorios_espera`); Pint aprovado. Suíte ampliada identificou asserção antiga independente em `CadinNoRelatorioTest:64`, que espera frase removida pela revisão CADIN anterior; falha reproduzida isoladamente sem passar pela máquina de espera, não alterada nesta tarefa. Views limpas e reinício gracioso dos três workers confirmado por novos PIDs.
+
+## Achados conduzem a leitura — 14/10/2026
+
+- [x] Tela mostra “O que exige atenção” sempre aberto, antes do mapa, com valor, inscrição e situação quando disponíveis; “Localizar fonte” abre a etapa e leva foco à fonte, e “Ver resultado completo” abre o lote autorizado. Resultados inconclusivos/sem conclusão ficam em “O que ficou sem confirmação”.
+- [x] PDF Essencial/Completo destaca cada apontamento positivo logo após a identificação do alvo; CADIN traz valor total, inscrições/situação/data e procedência privada. Detalhes completos permanecem na seção de dívidas; ausência na PGFN não é interpretada como parcelamento. Aviso de entrega parcial fica na cobertura, com pendências também na abertura.
+
+Log: 14/10/2026 — Revisão solicitada a partir da HIDRATOP, pedido #7: dívida de R$ 6.011,53 escondida no resumo/miolo. Apresentação compartilhada por `DestaqueRelatorio`, sem reclassificar risco ou mudar cobrança/fontes. 73 testes/399 asserções de montagem, trilha e Completo aprovados; Pint aprovado. A primeira rodada do Completo sofreu desaparecimento de tabelas no banco de teste; repetição isolada 20/128 aprovada. Chromium: trilha em 1440/390/320 e página completa em 1440/390, claro/escuro, teclado/foco, tema, SPA e ausência de overflow. Revisão raster da abertura real; evidências e original preservado em `storage/app/evidencias-frontend/relatorios-achados-20261014/`. Fixture da página completa conserva sobreposição preexistente da sidebar/topbar; módulo isolado também revisado nos dois temas. PDF da HIDRATOP atualizado apenas com respostas já salvas, sem chamadas externas/IA/nova cobrança; originais anexos preservados. Referências numéricas de seção no PDF: links internos do dompdf não sobrevivem corretamente à união dos anexos com Poppler, portanto não são prometidos.
+
+## Clareza da tela do resultado — 14/10/2026
+
+- [x] Trilha em uma coluna, com fontes por etapa em largura completa. “Achados/Agora” substituídos por “Resultados em destaque/Últimas respostas”, seções recolhíveis com contagem e explicação; detalhes abertos sobrevivem às atualizações.
+- [x] Resumo de andamento/conclusão em faixa compacta acima do mapa, sem coluna vazia da altura dele; mapa ampliado até 620 px no desktop e largura disponível no celular. Barra de espera retirada após conclusão/falha.
+- [x] Mapa do Brasil sempre visível; pedido sem UFs traz aviso abaixo do mapa e explica “Cartórios não incluídos” na Busca de bens. Fontes nacionais continuam acessíveis; filtros de UFs removidas são limpos. Com UFs, mapa e filtros preservados.
+
+Log: 14/10/2026 — Mapa ampliado e resumo transferido para faixa superior compacta após revisão visual solicitada pelo usuário; mapa preservado também sem UFs; aviso abaixo sem inventar seleção. Ajuste solicitado após mapa vazio e coluna lateral confusa no resultado. Dois testes Chromium aprovados: trilha em 1440/390/320 px e layout completo em 1440/390 px, ambos claro/escuro, com teclado, atualizações e SPA. Revisão visual dos estados com/sem cartórios e detalhes abertos; fixture do layout mantém sobreposição preexistente da sidebar no desktop, com trilha isolada também conferida. Evidências em `assets-privados/relatorios-mapa-vazio-20261014/`. Sem chamadas externas, alteração de cobertura/contratação ou regravação de pedidos/PDFs. Contrato em [trilha-processamento.md](trilha-processamento.md).
+
+
+## Atualização vigente — 14/10/2026
+
+- [x] Tela de resultado oferece “Pré-visualizar PDF” junto ao download, carregando o arquivo arquivado em modal amplo na mesma tela por `GET /app/relatorios/{id}/visualizar`, com disposição `inline` e as mesmas verificações de conta, gate, pedido pronto e existência do arquivo. Fechamento pelo botão, Esc ou clique fora; alternativa “Abrir em nova aba”. Não gera outro relatório nem cobra novamente; disponível nos cinco tipos e anexos de sócio.
+
+Log: 14/10/2026 — Prévia passou a modal centralizado com classe própria; corrigida colisão com `.rel-preview`, ilustração decorativa inclinada. PDF carrega somente ao abrir; fechamento, troca de pedido e cleanup SPA liberam o iframe e devolvem foco ao botão. Revisão visual claro/escuro desktop/celular; regressão em `tests/Frontend/relatorios-preview.test.mjs` mede centralização e ausência de rotação, testa teclado, clique externo, troca de tema e cleanup. Regressão de estado SPA aprovada nos quatro cenários. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-preview-modal-20261014/`; conteúdo do iframe simulado no headless, com contrato de bytes/cabeçalhos já validado no backend. Sem consultas externas ou regravação de PDFs.
+
+Log: 14/10/2026 — 33 testes/225 asserções e Pint aprovados; Chromium 1440/390 claro/escuro conferiu botão, hover/foco, ausência de overflow e abertura em nova aba sem POST. Rota própria evita o interceptor global de downloads. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-preview-20261014/`; fixture mantém sobreposição preexistente da sidebar no desktop. A aba de leitura foi simulada porque Chromium headless trata PDF como download; bytes e cabeçalhos do PDF arquivado validados no backend. Sem consultas externas ou alteração de PDFs de clientes.
+
+- [x] Liberação comercial dos cinco relatórios para clientes autenticados: Essencial, Completo, Busca de bens, Inquilino e Compra de imóvel. Cinco gates `RELATORIOS_*LIBERADO_PARA=todos`; Busca de bens e seus anexos de sócios usam gate configurável, preservando escopo da conta, cobrança e disponibilidade das fontes.
+
+Log: 13/10/2026 — Liberação autorizada pelo usuário; 63 testes/403 asserções e Pint aprovados, incluindo contratação por não administrador e isolamento entre contas. Vitrine verificada em Chromium 1440/390 claro/escuro com fixture de cliente, sem chamadas externas. Fixture de desktop mantém limitação preexistente de sobreposição da sidebar. Caches atualizados no app, três workers e scheduler; sinal de reinício gracioso das filas. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-liberacao-20261013/`. Liberação de acesso não equivale a nova homologação paga de todas as fontes.
+
+- [x] Cinco amostras finais completas geradas com dados fictícios: Essencial (3 páginas), Completo (4), Inquilino (2), Compra de imóvel (3) e Busca de bens (3).
+
+Log: 13/10/2026 — Templates atuais renderizados; PDFs individuais e conjunto de 15 páginas em `assets-privados/relatorios-finais-20261013/`. Imagem de bens reutilizada localmente, sem consultas externas ou alteração de pedidos.
+
+- [x] Clareza conservadora: crédito distingue não consultado, sem resposta e inconclusivo; datas aparecem somente quando constam na consulta. Orientações restritas aos registros de negativação detalhados e à divergência documental entre vendedor e titular.
+
+Log: 13/10/2026 — Ajustes pontuais de apresentação, sem alterar classificação, fontes ou cobrança. 157 testes/743 asserções e Pint aprovados; PDFs sintéticos renderizados e revisão raster dos estados de crédito e da divergência documental. Amostras em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-clareza-20261013/`. Nenhuma alteração web nesta etapa; PDF permanece claro. Sem consultas externas ou regravação de documentos de clientes.
+
+- [x] Revisão transversal dos PDFs: blocos curtos de crédito/dívidas permanecem juntos, resultados de crédito ganham destaque semântico, badges e colunas de conferência alinhados e tipos de ônus capitalizados com mais espaço.
+- [x] Metodologia e limites gerais transferidos para seção recolhida na tela do resultado, por tipo de relatório. PDF conserva cobertura efetiva, fontes ausentes e dados/anexos.
+
+Log: 13/10/2026 — Alerta verde somente com situação negativa confirmada; positivo ou ausência de resposta não recebem verde. 131 testes/609 asserções aprovados nos relatórios Completo/Inquilino/Imóvel/Bens; Essencial: 25 testes/124 asserções aprovados. Revisão raster das páginas e conferência de título+tabela de crédito na mesma página. Chromium 1440/390 claro/escuro validou abertura e conteúdo específico da metodologia, sem overflow. Evidências em `assets-privados/relatorios-revisao-20261013/`. Sem consultas externas ou regravação de PDFs de clientes.
+
+- [x] Padrão editorial aprovado aplicado aos PDFs Essencial, Completo, Inquilino e Compra de imóvel: resultado primeiro, indicadores e badges alinhados; detalhes, cobertura e fluxo de anexos preservados, sem capa separada.
+
+Log: 13/10/2026 — Paginação desde 1; crédito separado da diligência; valores sem quebra, milhares exatos abreviados somente nos indicadores e detalhes completos. 157 testes/695 asserções na integração e 139/589 na regressão final; Pint aprovado. Amostras fictícias em `assets-privados/relatorios-editoriais-20261013/`, gerador `tests/Frontend/fixtures/relatorios-editoriais.php`. Revisão raster de todas as páginas principais e rendas com centavos, alta e em faixa; cenários PF/PJ, vazio e extenso renderizados. Sem chamadas externas ou substituição de PDFs arquivados. PDFs claros; nenhuma mudança web ou revisão de navegador light/dark.
+
+- [x] Preparada proposta visual das aberturas de Essencial, Completo, Inquilino e Compra de imóvel para avaliação do usuário; não aplicada aos templates.
+
+Log: 13/10/2026 — Prévia isolada de quatro páginas com dados fictícios em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/previa-relatorios-20261013/proposta-quatro-relatorios.pdf`. Mesma identidade do R3, prioridades por produto; crédito separado da diligência, renda estimada identificada e pendências explícitas. Revisão raster das quatro aberturas; sem consultas, mudanças web ou PDFs de clientes. Miolo e paginação completa ainda não prototipados; proposta aprovada e implementada na atualização acima.
+
+- [x] Badge de resultado alinhado verticalmente ao nome da fonte nas empresas.
+
+Log: 13/10/2026 — “SIGEF · Com registros” com alinhamento e intervalo uniformes; PDF renderizado e revisado visualmente, mantendo três páginas.
+
+- [x] PDF R3: nomenclatura visível usa “Cartórios” e “Pesquisa em cartórios”, sem a sigla do operador, preservando a estrutura objetiva aprovada pelo usuário.
+
+Log: 13/10/2026 — Ajuste editorial dos rótulos, sem alterar contratação, integração ou cobertura.
+
+- [x] PDF R3 enxugado: retirada a tabela duplicada de totais, cabeçalhos e ressalvas repetidos; foto ao lado do endereço, matrículas em linhas compactas e cobertura da empresa junto dela.
+
+Log: 13/10/2026 — Amostra com Google de 5 para 3 páginas, mantendo os nove registros, endereço, imagem e empresa. 26 testes R3/145 asserções e 11 testes de anexo de sócio aprovados; renderizados vazio, extenso, QSA e originais. [Prévia e detalhes](r3-busca-de-bens.md#pdf--revisão-de-13102026).
+
+- [x] R3: indicadores grandes e badges para matrículas ONR, endereços privados e empresas; endereço ganha ficha visual com imagens Google disponíveis. Duas frases redundantes retiradas. Endereços são reaproveitados da identificação CPF, sem nova consulta privada; acervo histórico separado.
+
+Validação: 52 testes/273 asserções e Pint aprovados; prévia com imagem Google e modos vazio, 50 matrículas e originais anexados renderizados.
+
+Log: 13/10/2026 — Terceira revisão orientada pelo usuário: base própria significa a base privada de endereços; ONR permanece opcional. Integração de localização usa o teto Google existente, embeds sem credenciais e data da fachada quando disponível. [Contrato e validação](r3-busca-de-bens.md#pdf--revisão-de-13102026).
+
+- [x] Busca de Bens com design editorial minimalista: resultado na primeira página, três blocos, sem capa e narrativa repetida; dados, lacunas e anexos preservados. Amostra principal de 8 para 4 páginas, vazio e sócio PF em 1 página; [detalhes no R3](r3-busca-de-bens.md#pdf--revisão-de-13102026).
+
+Log: 13/10/2026 — Segunda revisão: navy/dourado, tabelas leves, autenticação compacta e numeração desde 1; sete amostras sintéticas e regressões de relatório/anexos verificadas.
+
+
+- [x] PDF de Busca de Bens: resumo separado entre alvo/empresas/histórico, matrículas agrupadas por procedência com cabeçalhos repetidos e links individuais, grupos vazios condensados. Detalhes e evidências em [R3](r3-busca-de-bens.md#pdf--revisão-de-13102026).
+
+Log: 13/10/2026 — Revisão do PDF validada com amostras fictícias (PJ, anexo PF, vazio e 50 matrículas); documentos já arquivados preservados e nenhum consumo de fontes externas.
+
 
 - [x] 2026-10-12 — Ao gerar com informações pendentes, os campos recebem borda e mensagem de erro, `aria-invalid` e foco/rolagem ao primeiro: finalidade, UFs obrigatórias, aluguel e autorização. Correção limpa o destaque; ausência de UF com cartório desmarcado permanece permitida. Erros estruturados do servidor também destacam campos da confirmação e dados TJMS.
 
@@ -56,11 +138,11 @@ Log: 11/10/2026 — Preparação da composição MS e caminho cível PF com gate
 
 - [x] 2026-10-11 — Auditoria adicional dos 27 estados: categorias CPF/CNPJ do Essencial/Completo e Inquilino conferidas contra seleção atual do catálogo, natureza da certidão e capacidade processual por documento; nenhuma divergência de categoria nem chave inexistente na composição. Disponibilidade por UF não dispensa requisitos do alvo. Memórias/limites seguem nas fichas dos tribunais.
 
-Log: 11/10/2026 — Leitura local, sem chamadas externas, cobrança, ativação de fonte ou alteração de interface. Evidência privada com fontes disponíveis, requisitos e fontes avulsas fora da composição: `assets-privados/relatorios-cobertura-20261011/auditoria-27-ufs.json`. Não constitui nova homologação de origem.
+Log: 11/10/2026 — Leitura local, sem chamadas externas, cobrança, ativação de fonte ou alteração de interface. Evidência privada com fontes disponíveis, requisitos e fontes avulsas fora da composição: `storage/app/evidencias-frontend/relatorios-cobertura-20261011/auditoria-27-ufs.json`. Não constitui nova homologação de origem.
 
 - [x] 2026-10-11 — Cobertura dos 27 estados acompanha o catálogo selecionável: mapa, legenda, cards e chips renovados sem cache ao abrir/revisitar a tela, entrar na cobertura, retomar a aba e a cada 30 segundos enquanto visível; orçamento também devolve a leitura atual. Mudança revalida o orçamento antes de pagar. Inquilino usa sua própria composição cível/falência; fontes processuais apenas por número ficam fora da descoberta por documento. Cartórios sem disponibilidade saem dos preços por UF. Fontes novas precisam integrar a composição de `config/relatorios.php`; a vitrine avulsa inteira não é promessa do relatório. Certidões por solicitação preservadas, com ressalva do prazo da origem; duas etapas não determinam duração.
 
-Log: 11/10/2026 — Sincronização por `GET /app/relatorios/cobertura`, sem consultas externas, respeita pausa, manutenção, saúde automática, despublicação e retorno conforme `CatalogoFontesAvulsas`; o estado detectado mantém o cache compartilhado de saúde existente. Testes de queda/retorno, orçamento e limpeza SPA e revisão visual Chromium CPF/CNPJ em 1440/390 px claro/escuro aprovados com transporte simulado; evidências em `assets-privados/relatorios-cobertura-20261011/`. Contratos e cobertura dos tribunais continuam nas fichas dos provedores.
+Log: 11/10/2026 — Sincronização por `GET /app/relatorios/cobertura`, sem consultas externas, respeita pausa, manutenção, saúde automática, despublicação e retorno conforme `CatalogoFontesAvulsas`; o estado detectado mantém o cache compartilhado de saúde existente. Testes de queda/retorno, orçamento e limpeza SPA e revisão visual Chromium CPF/CNPJ em 1440/390 px claro/escuro aprovados com transporte simulado; evidências em `storage/app/evidencias-frontend/relatorios-cobertura-20261011/`. Contratos e cobertura dos tribunais continuam nas fichas dos provedores.
 
 - [x] 2026-10-11 — Sede no orçamento usa a grafia do catálogo local IBGE por UF (“RIBEIRAO PRETO” → “Ribeirão Preto”); município desconhecido preserva o texto recebido. Busca de bens oferece “Desmarcar todos os estados” junto de “Todos os estados”: limpa UFs, desmarca cartório e recalcula sem emolumentos/taxas.
 
@@ -122,9 +204,16 @@ Auditoria somente leitura: 5 relatórios prontos (3 Essencial, 1 Bens, 1 Inquili
 
 Reembolso de origem: `relatorios:registrar-reembolso-cartorio {pedido} {admin} {valor} {comprovante}` exige administrador, valor real confirmado e PDF privado pertencente à conta do pedido. Confirmar o crédito do cartório antes de executar; validação de arquivo/hash não autentica o conteúdo do recibo. Registro e devolução são transacionais; comprovante repetido não duplica crédito, valores acima do restante são rejeitados, reembolso parcial mantém pendência. O arquivo deve estar em `comprovantes/{user_id}/...`, preservado como evidência.
 
-Log: 11/10/2026 — usuário aprovou compensação por bloco ausente e retenção; compensação/reconciliação local e medição implementadas, 227 testes/962 asserções e Pint aprovados; tela parcial/botões/avisos em 1440/390 claro/escuro com dados simulados. Rotas/views atualizadas e reinício gracioso solicitado. Reserva operacional e retenção automatizada pendentes; sem chamadas pagas novas. Evidências em `assets-privados/relatorios-salvaguardas-20261011/`.
+Log: 11/10/2026 — usuário aprovou compensação por bloco ausente e retenção; compensação/reconciliação local e medição implementadas, 227 testes/962 asserções e Pint aprovados; tela parcial/botões/avisos em 1440/390 claro/escuro com dados simulados. Rotas/views atualizadas e reinício gracioso solicitado. Reserva operacional e retenção automatizada pendentes; sem chamadas pagas novas. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/`.
 
 # Relatórios vendáveis (dossiês de due diligence)
+
+## Leitura dos PDFs — 14/10/2026
+
+- [x] Relatórios Essencial/Completo, Compra de imóvel, Busca de bens e Inquilino: escala 11/10/9 pt e leitura dos resultados preservadas. [Inventário, evidências e limites](../relatorios-pdf/pdf-executivo-redesign.md#revisão-integral-de-leitura--14102026).
+
+Log: 14/10/2026 — Revisão PDF validada com exemplos renderizados locais; sem chamadas pagas ou substituição de documentos arquivados.
+
 
 - [x] 2026-10-11 — Ações da tabela do histórico alinhadas à direita: Acompanhar/Ver pedido e Baixar PDF com largura natural; quebram linha quando necessário no celular.
 
@@ -142,7 +231,7 @@ Log: 11/10/2026 — Histórico próprio de Relatórios e ocultação nas etapas 
 
 - [x] 2026-10-08 — Essencial e Completo oferecem aprofundamento opcional na fase 3: até 5 empresas ativas vinculadas, R$ 9,90/empresa com desconto e piso no custo; certidões/processos/dívidas/sanções separados do alvo, slots não encontrados estornados sem cobrança duplicada. Contrato e limites em [R1](r1-pessoa-empresa.md#aprofundamento-opcional-nas-empresas-vinculadas-2026-10-08). Suíte de 204 testes aprovada, Pint e revisão desktop/mobile claro/escuro com APIs simuladas; configuração aplicada e workers recarregados, sem consultas pagas novas.
 
-- [x] 2026-10-08 — Página pública própria `/solucoes/relatorios`, CTA na home e aba de funcionalidades com vídeo de 42s desktop/mobile desde 10/10/2026. Explica exports de consultas/processos/cálculos e dossiê investigativo; Essencial, Completo, Busca de Bens e Inquilino permanecem restritos ao admin. Header, rodapé, sitemap, schema e `llms.txt` conectados ao catálogo público; dashboard só mostra o atalho autorizado. 74 testes/1.162 asserções, Pint/build e revisão claro/escuro desktop/mobile; evidências em `assets-privados/posicionamento-20261008/`.
+- [x] 2026-10-08 — Página pública própria `/solucoes/relatorios`, CTA na home e aba de funcionalidades com vídeo de 42s desktop/mobile desde 10/10/2026. Explica exports de consultas/processos/cálculos e dossiê investigativo; Essencial, Completo, Busca de Bens e Inquilino permanecem restritos ao admin. Header, rodapé, sitemap, schema e `llms.txt` conectados ao catálogo público; dashboard só mostra o atalho autorizado. 74 testes/1.162 asserções, Pint/build e revisão claro/escuro desktop/mobile; evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/posicionamento-20261008/`.
 
 - [x] 2026-10-08 — Todos os relatórios e dossiês apresentam apenas documentos da origem: `comprovante_sintetico` exclui anexos e links de PDFs OficialData, inclusive nada consta e fontes próprias sem documento oficial. Certidões oficiais obtidas por integração própria permanecem. Requisições/HTTP/bytes/SHA-256 removidos do template de evidência; coleta interna preservada.
 
@@ -157,11 +246,11 @@ Log: 11/10/2026 — Histórico próprio de Relatórios e ocultação nas etapas 
 
 | Status | Doc | Assunto |
 |---|---|---|
-| em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial e Completo construídos (só admin); Completo R$ 69/1 UF + R$ 9,90 extra, §4.4 |
-| em-andamento | [`r2-compra-imovel.md`](r2-compra-imovel.md) | R2 compra de imóvel: construído e no ar só para admin (2026-10-08); falta smoke real com pedido pago |
-| em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 construído, só admin; teste pago CPF/SP manual pelo usuário; caixa ONR liberado |
-| em-andamento | [`r4-inquilino.md`](r4-inquilino.md) | R4 construído, só admin: parecer de locação, crédito Sollos (sem CCF/sócios) e despejo |
-| concluido | [`trilha-processamento.md`](trilha-processamento.md) | Passo 4: mapa do Brasil + trilha por origem, motivo de processos e achados; no ar só para admin |
+| em-andamento | [`r1-pessoa-empresa.md`](r1-pessoa-empresa.md) | R1: Essencial e Completo liberados para clientes; Completo R$ 69/1 UF + R$ 9,90 extra, §4.4 |
+| em-andamento | [`r2-compra-imovel.md`](r2-compra-imovel.md) | R2 compra de imóvel: liberado para clientes (2026-10-13); falta smoke real com pedido pago |
+| em-andamento | [`r3-busca-de-bens.md`](r3-busca-de-bens.md) | R3 liberado para clientes; teste pago CPF/SP manual pelo usuário; caixa ONR liberado |
+| em-andamento | [`r4-inquilino.md`](r4-inquilino.md) | R4 liberado para clientes: parecer de locação, crédito Sollos (sem CCF/sócios) e despejo |
+| concluido | [`trilha-processamento.md`](trilha-processamento.md) | Passo 4: mapa do Brasil + trilha por origem, motivo de processos e achados; liberado para clientes |
 
 ## 1. Contexto
 
@@ -219,7 +308,7 @@ Os kits fiscais do contador (gratuito, licitação, compliance) seguem fora dest
 ### 2.4 O que falta (lacunas medidas)
 
 - O **R1 Essencial** tem nome, preço, tela própria e semáforo de risco consolidado por alvo;
-  permanece restrito ao admin. A liberação comercial para todas as contas está pendente.
+  está liberado comercialmente para clientes desde 13/10/2026.
 - O kit não gera relatório: o cliente recebe o lote, não um documento único com conclusão.
 - O dossiê investigativo foi avaliado como "ruim, mas já é um começo" em 2026-08-28. O acabamento
   está pendente em [`investigacao/relatorio-investigativo-plano.md`](../investigacao/relatorio-investigativo-plano.md).
@@ -405,7 +494,7 @@ Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](
 
 - [x] 2026-10-08 — Busca de Bens incorpora os comprovantes oficiais de todos os lotes (alvo, empresas e aprofundamentos), sem duplicar arquivos nem incluir comprovantes sintéticos/excluídos; índice e paginação incluem anexos. URL de aprofundamento visível para impressão; logo centralizada com tamanho CSS explícito no cabeçalho. PDF #5 atualizado com backup (8 comprovantes, 36 páginas), sem consultas externas ou cobrança. 32 testes/135 asserções e Pint aprovados; revisão raster do cabeçalho, imóveis e índice. PDF permanece claro; interface web não alterada e revisão no navegador desktop/celular claro/escuro não realizada.
 
-- 2026-10-08 — Completo entregue só admin: Essencial + score/negativações PF/PJ, cadastro corroborativo e renda PF; R$ 69/1 UF + R$ 9,90 extra, crédito separado do semáforo. 173 testes/767 asserções, Pint, PDFs PF/PJ e visual Chromium desktop/tablet/mobile claro/escuro aprovados, sem chamadas pagas nem migrations. Config/cache e recarga graciosa dos três workers conferidos; evidências em `assets-privados/relatorio-completo-20261008/`.
+- 2026-10-08 — Completo entregue só admin: Essencial + score/negativações PF/PJ, cadastro corroborativo e renda PF; R$ 69/1 UF + R$ 9,90 extra, crédito separado do semáforo. 173 testes/767 asserções, Pint, PDFs PF/PJ e visual Chromium desktop/tablet/mobile claro/escuro aprovados, sem chamadas pagas nem migrations. Config/cache e recarga graciosa dos três workers conferidos; evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorio-completo-20261008/`.
 
 - 2026-10-08 — Spec do Completo atualizada em r1-pessoa-empresa.md §4.4 para implementação após clear: Essencial + score/negativações PF/PJ, renda PF e Quod; preço ainda proposto, fontes não comprovadas fora. Apenas documentação; Completo permanece Em breve.
 
@@ -447,7 +536,7 @@ Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](
 - 2026-10-08 — Fases 4 (processamento) e 5 (PDF pronto) por pedido, “Gerar outro relatório”, histórico com acompanhamento/download e atualização dos pedidos abertos a cada 4 s, inclusive aguardando dados; respostas não interrompem outro formulário. Validação Chromium em 1440/390/320 px nos dois temas com APIs simuladas; testes de tela, cobrança e pedidos distintos sem chamadas pagas.
 
 - [x] 2026-10-08 — GO com certidões e processos para CPF/CNPJ no mapa e cards móveis; negativas homologadas por pessoa e grau, com pendências de PJ 1º/falência/positivas e legado/SEEU explícitas. Cobertura e pendências têm autoridade na [ficha TJGO](../../provedores/tjgo/README.md).
-  Validação: 29 testes/147 asserções e Pint aprovados; Blade real em Chromium, com APIs simuladas, em 1440/390 px nos dois temas para PF/PJ, incluindo alternância de tema e ausência de transbordamento horizontal. Evidências em `assets-privados/tjgo-relatorios-20261008/`, sem chamadas pagas.
+  Validação: 29 testes/147 asserções e Pint aprovados; Blade real em Chromium, com APIs simuladas, em 1440/390 px nos dois temas para PF/PJ, incluindo alternância de tema e ausência de transbordamento horizontal. Evidências em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-relatorios-20261008/`, sem chamadas pagas.
 
 - 2026-10-08 — Busca de Bens e Inquilino padronizados pelo parecer do Essencial, com estilos compartilhados, capa própria, seções numeradas e CPF/CNPJ canônicos. 70 testes/309 asserções e Pint aprovados em ambiente isolado; revisão raster de PDFs fictícios multipágina. PDFs arquivados anteriormente conservam o arquivo original; o padrão entra nas novas gerações. PDFs permanecem claros; interface web não alterada.
 
@@ -459,7 +548,7 @@ Contrato vigente do R1 e decisões de implementação: [`r1-pessoa-empresa.md`](
 
 - [x] 2026-10-08 — Erro 500 em `/app/relatorios` corrigido: Blade compilado pertencente a root impedia escrita pelo www-data. Proprietário dos arquivos root no cache de views corrigido; GET autenticado do usuário 1 confirmado HTTP 200. Comandos Artisan operacionais devem executar como www-data para evitar recorrência.
 
-- 2026-10-08 — Mapa de Relatórios GO atualizado para certidões e processos por PF/PJ, sem ampliar o conector processual; pendências explícitas, criminal PJ 2º permanece avulsa. 64 testes/489 asserções e Pint aprovados; Chromium 1440/390 px, PF/PJ, claro/escuro, alternância de tema, seleção e ausência de overflow/erros JS. Revisão visual aprovada; APIs de alvo/orçamento simuladas, sem novo PDF, captcha ou débito. Capturas em `assets-privados/tjgo-relatorios-certidoes-20261008/`.
+- 2026-10-08 — Mapa de Relatórios GO atualizado para certidões e processos por PF/PJ, sem ampliar o conector processual; pendências explícitas, criminal PJ 2º permanece avulsa. 64 testes/489 asserções e Pint aprovados; Chromium 1440/390 px, PF/PJ, claro/escuro, alternância de tema, seleção e ausência de overflow/erros JS. Revisão visual aprovada; APIs de alvo/orçamento simuladas, sem novo PDF, captcha ou débito. Capturas em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/tribunais/tjgo/tjgo-relatorios-certidoes-20261008/`.
 
 - 2026-10-08 — Preço base do Completo aprovado pelo usuário: R$ 69; spec §4.4 atualizada, implementação aguardando o próximo prompt.
 
@@ -474,7 +563,7 @@ Log: 11/10/2026 — reserva operacional discriminada e ligada aos pisos da escad
 
 `php artisan relatorios:auditar-custos` (sempre no container) agrega por tipo quantidade de PDFs, bytes atuais, medições de CPU e IA, amostras sem medição e reservas incompletas. Não lista nomes/documentos nem altera pedidos. A opção `--medir-renderizacao` desativa IA e bloqueia HTTP no processo; mede uma renderização em memória por tipo disponível, sem arquivar PDF, alterar pedido, emitir consulta ou anexar originais. É benchmark atual limitado, não custo histórico completo.
 
-Execução local em 11/10/2026: Essencial 3 PDFs/8.903.472 bytes, Bens 1/1.602.843, Inquilino 1/117.046; Imóvel/Completo sem amostra. Os 5 pedidos antigos não têm telemetria, portanto não são tratados como execução gratuita. Benchmark de uma renderização: CPU Essencial 1,839655 s, Bens 1,484863 s, Inquilino 0,828713 s; duração 2,911/2,017/0,832 s. Não há tarifa de infraestrutura para converter CPU/disco em R$. Resultados agregados em `assets-privados/relatorios-salvaguardas-20261011/relatorios-auditoria-renderizacao.json`.
+Execução local em 11/10/2026: Essencial 3 PDFs/8.903.472 bytes, Bens 1/1.602.843, Inquilino 1/117.046; Imóvel/Completo sem amostra. Os 5 pedidos antigos não têm telemetria, portanto não são tratados como execução gratuita. Benchmark de uma renderização: CPU Essencial 1,839655 s, Bens 1,484863 s, Inquilino 0,828713 s; duração 2,911/2,017/0,832 s. Não há tarifa de infraestrutura para converter CPU/disco em R$. Resultados agregados em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/relatorios-auditoria-renderizacao.json`.
 
 Retenção: `RetencaoRelatorio::avaliar` calcula a política, sem excluir nem persistir arquivos. Primeira adoção concede 6 meses, inclusive ao acervo antigo; assinatura paga observada suspende expiração. Ao observar Gratuito após pago, a data é o máximo entre término dos 6 meses e 90 dias desde essa primeira observação, sem renovar a janela a cada varredura. Nova assinatura suspende a expiração novamente. Integração com arquivamento, varredura e avisos ainda pendente.
 
@@ -506,9 +595,9 @@ Armazenamento global: **174 caminhos únicos / 36.112.734 bytes**; deduplicaçã
 
 Análise atualmente configurada e única matrícula comprada usam `gemini-3.6-flash`. Tarifa Standard vigente: US$0,75 entrada/3,75 saída por milhão incluindo thinking ([Google](https://ai.google.dev/gemini-api/docs/pricing), até 31/12/2026); tarifa específica corrigida em `config/cartorio.php`. Matrícula: 4.461/2.088 tokens, 17,1 s; R$0,0459 histórico preservado, equivalência atual R$0,060349 com câmbio configurado 5,40 (estimativa, não fatura). Matrícula atualmente configurada `gpt-6-luna`, duas leituras. Tarifa Standard US$0,10/0,50 ([OpenAI Docs](https://developers.openai.com/api/docs/models/gpt-6-luna)). Não extrapolar tokens Gemini para GPT.
 
-**Testes GPT recuperados do ledger:** 15 registros pagos `openai` / `responses/gpt-6-luna` / `leitura_matricula` / origem `smoke`, em 09/10 02:25–02:40 UTC: total R$0,7212, mínimo R$0,0284, máximo R$0,0589, média R$0,04808. São execuções de teste existentes; nenhum `relatorio_imovel` entregue. O código registra uma linha por execução, somando as leituras paralelas, mas o ledger histórico não guarda tokens, número de leituras ou snapshot da configuração: não atribuir a cada linha a configuração atual nem tratar o máximo observado como teto. O log da feature de matrícula registra teste duplo por R$0,03–0,06; evidência agregada somente leitura em `assets-privados/relatorios-salvaguardas-20261011/relatorios-custos-ledger.json`. Reserva de R$0,07 preservada como referência conservadora entre as amostras disponíveis; suficiência integral continua pendente.
+**Testes GPT recuperados do ledger:** 15 registros pagos `openai` / `responses/gpt-6-luna` / `leitura_matricula` / origem `smoke`, em 09/10 02:25–02:40 UTC: total R$0,7212, mínimo R$0,0284, máximo R$0,0589, média R$0,04808. São execuções de teste existentes; nenhum `relatorio_imovel` entregue. O código registra uma linha por execução, somando as leituras paralelas, mas o ledger histórico não guarda tokens, número de leituras ou snapshot da configuração: não atribuir a cada linha a configuração atual nem tratar o máximo observado como teto. O log da feature de matrícula registra teste duplo por R$0,03–0,06; evidência agregada somente leitura em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/relatorios-custos-ledger.json`. Reserva de R$0,07 preservada como referência conservadora entre as amostras disponíveis; suficiência integral continua pendente.
 
-O comando mede montagem com anexos disponíveis, CPU PHP **e filhos terminados** (Poppler), sem IA/HTTP/persistência. Inclui dados e montagem, exclui filas/origens; duração pode incluir contenção local. `--todas-amostras` ampliou a medição aos cinco pedidos existentes, com tamanho deduplicado por pedido e faixa observada; não é teto futuro. Completo e Imóvel preparados no comando sem inventar amostra. Novas montagens incluem CPU de filhos na telemetria. Evidência atual: `assets-privados/relatorios-salvaguardas-20261011/relatorios-custos-todas-amostras.json`; substitui para a apuração atual o benchmark de uma amostra/sem anexos anterior.
+O comando mede montagem com anexos disponíveis, CPU PHP **e filhos terminados** (Poppler), sem IA/HTTP/persistência. Inclui dados e montagem, exclui filas/origens; duração pode incluir contenção local. `--todas-amostras` ampliou a medição aos cinco pedidos existentes, com tamanho deduplicado por pedido e faixa observada; não é teto futuro. Completo e Imóvel preparados no comando sem inventar amostra. Novas montagens incluem CPU de filhos na telemetria. Evidência atual: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/relatorios-custos-todas-amostras.json`; substitui para a apuração atual o benchmark de uma amostra/sem anexos anterior.
 
 Infraestrutura: usuário confirmou **R$196,99 por mês**, Hostinger KVM4, em 11/10/2026. Host confirma 4 vCPU e filesystem de 211.157.901.312 bytes, livres 81.065.107.456 nesta leitura; capacidade comercial 200 GB. Oferta pública KVM4 de R$59,99 promocional/R$149,99 renovação ([Hostinger](https://www.hostinger.com/br/servidor-vps)) depende de prazo e não substitui o valor pago informado. Rateio fixo por relatório exige volume mensal e uso dos demais produtos. Assinaturas sem prazo fixo exigem horizonte explícito de guarda, não promessa vitalícia.
 
@@ -522,7 +611,7 @@ Conversão inicial com custo informado, mês de 30 dias e 200 GB decimais:
 | Compra de Imóvel | Sem amostra | Sem amostra |
 | Inquilino | 0,00001544 | 0,00750311 |
 
-CPU: 196,99/(4 × 30 × 86.400) = R$0,000018999807 por CPU-s de capacidade. Disco: 196,99/200.000.000.000 = R$0,00000000098495 por byte-mês. **São duas referências independentes, cada uma atribui 100% da fatura a um recurso; não somar como custos reais.** Guarda usa tamanhos deduplicados por pedido, e 6 meses é cenário de comparação, não a retenção contratual de todos os usuários; originais preservados podem sobreviver ao PDF. Custos reais de IA da análise/backup e rateio do gasto fixo/ociosidade permanecem pendentes. Evidência calculada atual: `assets-privados/relatorios-salvaguardas-20261011/relatorios-infraestrutura-todas-amostras.json`. Não ativada reserva comercial baseada em rateio arbitrário.
+CPU: 196,99/(4 × 30 × 86.400) = R$0,000018999807 por CPU-s de capacidade. Disco: 196,99/200.000.000.000 = R$0,00000000098495 por byte-mês. **São duas referências independentes, cada uma atribui 100% da fatura a um recurso; não somar como custos reais.** Guarda usa tamanhos deduplicados por pedido, e 6 meses é cenário de comparação, não a retenção contratual de todos os usuários; originais preservados podem sobreviver ao PDF. Custos reais de IA da análise/backup e rateio do gasto fixo/ociosidade permanecem pendentes. Evidência calculada atual: `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/relatorios-infraestrutura-todas-amostras.json`. Não ativada reserva comercial baseada em rateio arbitrário.
 
 Comparação pedida pelo usuário: OVH VPS-4 anunciado com 8 vCPU/24 GB/200 GB NVMe e backup diário incluído, a partir de US$23,37/mês ([OVH](https://us.ovhcloud.com/vps/)). O link oficial do configurador usa `pricing=upfront12`: preço de referência com pagamento antecipado de 12 meses, não comprovado para contratação mensal. Ao câmbio **ilustrativo** 5,40, R$126,20/mês antes de encargos; economia ilustrativa de R$70,79/mês contra KVM4, sujeita à região, condições e checkout. Migração exige validar x86_64, IP/latência e desempenho dos robôs. Hetzner CX43 consultado tem 160 GB e disponibilidade não confirmada; não equivale diretamente aos 200 GB da KVM4. Não contratado nem migrado servidor.
 
@@ -535,11 +624,11 @@ Reserva atual: `backups` separado, `null` enquanto desconhecido. Referência de 
 
 Log: 11/10/2026 — Auditoria com anexos/CPU de filhos e storage deduplicado; tarifa Gemini específica e reserva corrigidas, backups separados. KVM4 com mensalidade informada pelo usuário; offsite com falha de autenticação. Sem chamada paga, mensagem externa ou alteração de UI.
 
-Validação: 272 testes/1.120 asserções de Relatórios + Cartório aprovados em banco isolado; Pint aprovado. Evidência em `assets-privados/relatorios-salvaguardas-20261011/relatorios-custos-tests.log`. Nenhuma UI alterada. Configuração efetiva do app atualizada; os custos monetários pendentes não foram preenchidos com estimativas comerciais.
+Validação: 272 testes/1.120 asserções de Relatórios + Cartório aprovados em banco isolado; Pint aprovado. Evidência em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/relatorios-custos-tests.log`. Nenhuma UI alterada. Configuração efetiva do app atualizada; os custos monetários pendentes não foram preenchidos com estimativas comerciais.
 
 Telemetria v2: novas montagens separam `execucao_segundos` (inclui IA) de `ia_texto_segundos` e `montagem_segundos` (fase local após subtrair IA). Ausência de duração de uma chamada solicitada deixa montagem desconhecida, em vez de converter espera em processamento. CPU continua tempo efetivamente consumido pelo PHP e filhos. Registros v1 não foram reinterpretados nem regravados. Revalidação somente leitura confirmou as mesmas cinco amostras e 174 arquivos; nenhum relatório novo disponível. KVM4 mensal informada pelo usuário; monetização integral ainda depende de rateio e custo/cópia remota.
 
-Log: 11/10/2026 — Separação da duração de IA na telemetria local validada: 25 testes/116 asserções e Pint aprovados, sem chamadas pagas. Evidência em `assets-privados/relatorios-salvaguardas-20261011/relatorios-tempo-ia-tests.log`; nenhuma mudança de UI.
+Log: 11/10/2026 — Separação da duração de IA na telemetria local validada: 25 testes/116 asserções e Pint aprovados, sem chamadas pagas. Evidência em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/relatorios-tempo-ia-tests.log`; nenhuma mudança de UI.
 
 Log: 11/10/2026 — Usuário confirmou KVM4 R$196,99 mensal; referências de capacidade calculadas por tipo com limites de rateio explícitos. Alternativa OVH pesquisada com condição anual antecipada; acesso administrativo ao backup Hetzner também recusou a chave, sem medição remota possível. Sem chamadas pagas/contratação/migração; suficiência integral ainda pendente.
 
@@ -552,7 +641,7 @@ Log: 11/10/2026 — Apuração ampliada a todas as cinco amostras; custo de 15 t
 - Operação: telemetria de CPU/bytes/tokens, auditoria somente leitura de todos os pedidos existentes e ledger de testes GPT, reserva discriminada nos pisos com referência medida e acordos preservados; reserva de PDF não multiplicada por empresas. KVM4 R$196,99/mês confirmada; custo integral depende da IA da análise, rateio fixo e backup remoto. Reserva provisória R$1 não ativada.
 - Retenção: registros na entrega e diariamente, prazos/expiração na UI, originais/financeiro preservados e agendamento às 03:30 America/Sao_Paulo; validado com dados simulados/disco de testes. Registro real dos 5 PDFs atuais sem vencimento/exclusão.
 
-Suíte conjunta das salvaguardas: 234 testes/995 asserções aprovados; revalidações da apuração registradas acima. Sem chamadas pagas novas. Os contratos R1/R2/R3/R4 foram corrigidos contra a implementação atual. Apuração integral ainda depende dos dados especificados na seção de medição; R$1 permanece sem ativação. Evidência da suíte em `assets-privados/relatorios-salvaguardas-20261011/relatorios-auditoria-final-tests.log`.
+Suíte conjunta das salvaguardas: 234 testes/995 asserções aprovados; revalidações da apuração registradas acima. Sem chamadas pagas novas. Os contratos R1/R2/R3/R4 foram corrigidos contra a implementação atual. Apuração integral ainda depende dos dados especificados na seção de medição; R$1 permanece sem ativação. Evidência da suíte em `storage/app/arquivo-assets-20261015/historico-referencia/tecnico/validacoes/relatorios-salvaguardas-20261011/relatorios-auditoria-final-tests.log`.
 
 Log: 12/10/2026 — Ressalva criminal TJMS exige certidão complementar SEEU; fonte processual existente não substitui documento oficial. Viabilidade e pendência de acesso no [CNJ](../../provedores/cnj/README.md).
 

@@ -44,6 +44,17 @@ class VarrerVigilanciasParteCommand extends Command
 
         $vencidas = $this->vencidas(exigirCicloPago: true);
 
+        if (\Illuminate\Support\Facades\Schema::hasColumn('vigilancias_parte', 'cobranca_por_verificacao')) {
+            $porUso = $this->vencidas(exigirCicloPago: false)
+                ->filter(fn (VigilanciaParte $v) => $v->cobranca_por_verificacao)
+                ->take(max(0, (int) $this->option('limite') - $vencidas->count()))
+                ->filter(fn (VigilanciaParte $v) => in_array(
+                    $cobranca->cobrarVigilancia($v, reservarVarredura: true),
+                    [CobrancaMonitoramento::COBRADO, CobrancaMonitoramento::VIGENTE], true,
+                ))->map(fn (VigilanciaParte $v) => $v->fresh(['participante', 'cliente']));
+            $vencidas = $vencidas->concat($porUso);
+        }
+
         if ($vencidas->isEmpty()) {
             $this->info('Nenhuma vigilância vencida.');
 
@@ -65,6 +76,8 @@ class VarrerVigilanciasParteCommand extends Command
     {
         $aCobrar = VigilanciaParte::query()
             ->where('status', VigilanciaParte::STATUS_ATIVA)
+            ->when(\Illuminate\Support\Facades\Schema::hasColumn('vigilancias_parte', 'cobranca_por_verificacao'),
+                fn ($q) => $q->where('cobranca_por_verificacao', false))
             ->where(fn ($q) => $q->whereNull('cobrado_ate')->orWhere('cobrado_ate', '<=', now()))
             ->with(['user', 'participante', 'cliente'])
             ->limit(300)
@@ -95,7 +108,12 @@ class VarrerVigilanciasParteCommand extends Command
             ->whereNotNull('proxima_varredura_em')
             ->where('proxima_varredura_em', '<=', now())
             ->where(fn ($q) => $q->whereNull('pausada_motivo')->orWhere('pausada_motivo', 'cobertura'))
-            ->when($exigirCicloPago, fn ($q) => $q->where('cobrado_ate', '>', now()))
+            ->when($exigirCicloPago, function ($q) {
+                $q->where('cobrado_ate', '>', now());
+                if (\Illuminate\Support\Facades\Schema::hasColumn('vigilancias_parte', 'cobranca_por_verificacao')) {
+                    $q->where('cobranca_por_verificacao', false);
+                }
+            })
             ->with(['participante', 'cliente'])
             ->limit((int) $this->option('limite'))
             ->get();

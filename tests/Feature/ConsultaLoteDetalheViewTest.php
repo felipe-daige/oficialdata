@@ -100,7 +100,7 @@ it('renderiza andamento no detalhe para lote em processamento', function () {
         ->assertSee('data-rede-status', false)
         // Rede Oficial usa o contrato real do lote, sem percentual simulado.
         ->assertSee('Seu dossiê toma forma.')
-        ->assertSee('Resposta recebida não significa regularidade fiscal.');
+        ->assertSee('A consulta continua em segundo plano.');
 });
 
 it('renderiza resultado consolidado no detalhe para lote finalizado', function () {
@@ -149,12 +149,12 @@ it('renderiza resultado consolidado no detalhe para lote finalizado', function (
         ->assertSee('Sucesso')
         ->assertSee('data-status-resultado-secao', false)
         ->assertDontSee('data-status-resultado-card', false)
-        ->assertSee('Respostas das fontes')
+        ->assertSee('Síntese das fontes')
         ->assertSee('CND Federal (Receita/PGFN) · Regular', false)
         ->assertDontSee('>MEI<', false)
-        // Os badges do cadastro mantêm geometria e texto em uma linha ao abrir/fechar o card.
-        ->assertSee('flex-col items-start gap-2 mt-1 sm:flex-row sm:flex-nowrap', false)
-        ->assertSee('min-h-7 flex-none items-center gap-1 whitespace-nowrap', false)
+        // Cadastro participa do mesmo índice e preserva os dados de domínio.
+        ->assertSee('data-fonte-chave="cadastro"', false)
+        ->assertSee('Regime tributário')
         ->assertDontSee('applyConsultaLoteSort(', false);
 });
 
@@ -195,6 +195,9 @@ it('renderiza sinalizacao acionavel por extenso', function () {
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('Sinalizações')
+        ->assertSee('aria-controls="consulta-sinalizacoes-0"', false)
+        ->assertSee('consulta-ficha__ver-sinalizacoes', false)
+        ->assertSee('Sinalizações para analisar')
         ->assertSee('Inativa na RF')
         ->assertDontSee('>Regime: Lucro Presumido<', false);
 });
@@ -430,7 +433,8 @@ it('historico destaca a empresa consultada e o resumo do resultado', function ()
         ->assertSee('Consulta realizada')
         ->assertSee('DISTRIBUIDORA ALVORADA LTDA')
         ->assertSee('11.222.333/0001-81')
-        ->assertSee('1 disponível')
+        ->assertSee('1 fonte analisada')
+        ->assertSee('1 regular')
         ->assertSee('Consulta manual', false)  // título do rótulo curto "Manual" na coluna Produto
         ->assertSee("Lote #{$lote->id}");
 });
@@ -538,13 +542,12 @@ it('exibe resultado único aberto com todas as fontes consultadas', function () 
         // comprovantes baixados
         ->assertSee('https://exemplo.test/sintegra.pdf', false)
         ->assertSee('Ver comprovante')
-        // Resultado único abre direto e permite recolher a ficha completa.
+        // Resultado único abre diretamente a Mesa Editorial, sem toggle da ficha inteira.
         ->assertSee('id="consulta-detalhe-r-0"', false)
-        ->assertSee('data-detalhe-toggle="consulta-detalhe-r-0"', false)
-        ->assertSee('aria-controls="consulta-detalhe-r-0" aria-expanded="true"', false)
-        ->assertSee('Informações completas')
+        ->assertDontSee('data-detalhe-toggle="consulta-detalhe-r-0"', false)
+        ->assertSee('js/consulta-mesa.js', false)
         // resumo escrito por alvo
-        ->assertSee('Respostas das fontes')
+        ->assertSee('Síntese das fontes')
         ->assertSee('Situação cadastral')->assertSee('ATIVA')
         ->assertDontSee('Análise da Consulta');
 });
@@ -589,11 +592,11 @@ it('comprovante arquivado abre em nova aba no celular e em modal no desktop', fu
     expect($html)->toContain('href="'.$url.'?preview=1"');
     expect($html)->toContain('target="_blank" rel="noopener noreferrer"');
     expect($html)->toContain('window.abrirPreviewArquivo(event, this)');
-    expect(substr_count($html, 'Ver comprovante oficial'))->toBe(1);
+    expect(substr_count($html, 'data-preview-url="'.$url.'?preview=1"'))->toBe(1);
     expect($html)->toContain('style="background-color:var(--ui-action)"');
     expect($html)->toContain('w-full items-center justify-center');
     expect($html)->toContain('data-comprovante-posicao="resumo-fonte"');
-    expect(strpos($html, 'Ver comprovante oficial'))->toBeGreaterThan(strpos($html, 'Informações completas'));
+    expect(strpos($html, 'data-preview-url="'.$url.'?preview=1"'))->toBeGreaterThan(strpos($html, 'Síntese das fontes'));
     // A peça do modal é única e compartilhada com /app/arquivos.
     expect($html)->toContain('id="preview-arquivo-modal"');
 });
@@ -652,7 +655,7 @@ it('exibe razão social e CNPJ do CLIENTE quando o resultado é do escopo client
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('1 cliente consultado')
-        ->assertSee('Mostrando 1–1 de 1 cliente')
+        ->assertDontSee('Mostrando 1–1 de 1 cliente')
         ->assertDontSee('Documentos consultados')
         ->assertDontSee('Participantes consultados')
         ->assertSee('HIDRATOP COMERCIO DE PECAS E SERVICOS HIDRAULICOS LTDA')
@@ -821,8 +824,7 @@ it('todo alvo abre com o resultado completo, e a 1ª fonte de cada um já expand
     $html = actingAs($user)->get("/app/consulta/lote/{$lote->id}")->assertOk()->getContent();
 
     foreach (['consulta-detalhe-r-0', 'consulta-detalhe-r-1'] as $id) {
-        expect($html)->toContain('aria-controls="'.$id.'" aria-expanded="true"')
-            ->and($html)->toContain('id="'.$id.'" class="consulta-ficha__detalhe"')
+        expect($html)->toContain('id="'.$id.'" class="consulta-ficha__detalhe"')
             ->and($html)->not->toContain('id="'.$id.'" class="hidden consulta-ficha__detalhe"');
     }
 

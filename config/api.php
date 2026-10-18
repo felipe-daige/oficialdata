@@ -237,6 +237,9 @@ return [
     */
     'webhook' => [
 
+        // Em breve. Só liberar após autorização explícita; manter desligado também nos testes.
+        'ativo' => false,
+
         /*
         | Tentativas de entrega, com espera crescente entre elas. O destino é servidor
         | de terceiro: ele cai, reinicia e faz deploy como o nosso. Uma tentativa só

@@ -74,7 +74,7 @@
         [
             'cat' => 'comecar',
             'q' => 'Como começo? Preciso de treinamento técnico?',
-            'a' => 'Crie a conta grátis e responda o formulário para solicitar o trial Empresarial de '.config('trial.validade_dias').' dias. A liberação é manual pelo administrador, sem bônus de saldo.',
+            'a' => 'Crie a conta grátis e responda o formulário para solicitar o trial do plano '.\App\Support\TrialOferta::plano().' de '.config('trial.validade_dias').' dias. A liberação é manual pelo administrador, sem bônus de saldo.',
             'link' => ['label' => 'Criar conta e solicitar trial', 'url' => route('signup')],
         ],
         [
@@ -197,7 +197,7 @@
         [
             'cat' => 'precos',
             'q' => 'Posso testar antes de colocar dinheiro?',
-            'a' => 'Sim. Você pode solicitar o trial Empresarial de '.config('trial.validade_dias').' dias. Ele começa somente após a aprovação do administrador, sem bônus de saldo. Extraordinárias, excedentes e cartórios são cobrados à parte.',
+            'a' => 'Sim. Você pode solicitar o trial do plano '.\App\Support\TrialOferta::plano().' de '.config('trial.validade_dias').' dias. Ele começa somente após a aprovação do administrador, sem bônus de saldo. Extraordinárias, excedentes e cartórios são cobrados à parte.',
         ],
         [
             'cat' => 'seguranca',
@@ -480,7 +480,7 @@
             <span class="faq-kicker faq-kicker--light" style="justify-content:center">Ainda com dúvida?</span>
             <h2 id="faq-final-title">Traga um SPED real e veja o que a plataforma encontra.</h2>
             <p>
-                A conta é grátis. Responda o formulário e solicite {{ $trialDays }} dias do Empresarial, com aprovação manual e sem bônus de saldo.
+                A conta é grátis. Responda o formulário e solicite {{ $trialDays }} dias do plano {{ \App\Support\TrialOferta::plano() }}, com aprovação manual e sem bônus de saldo.
             </p>
             <div class="faq-final-actions">
                 <a href="{{ route('signup') }}" class="btn-cta">Criar conta e solicitar trial</a>

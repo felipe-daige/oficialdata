@@ -105,7 +105,7 @@ it('trata nenhum resultado como desfecho válido, sem badge de erro', function (
         'source_id' => $lote->id,
     ]);
 
-    actingAs($user)
+    $response = actingAs($user)
         ->get("/app/consulta/lote/{$lote->id}")
         ->assertOk()
         ->assertSee('Nenhuma correspondência encontrada')
@@ -113,8 +113,14 @@ it('trata nenhum resultado como desfecho válido, sem badge de erro', function (
         ->assertSee('Nenhum resultado')
         ->assertSee('Situação da busca')
         ->assertSee(\App\Support\Dinheiro::brl(1.00).' foi devolvido ao seu saldo.')
-        ->assertDontSee('NAO_ENCONTRADO')
-        ->assertDontSee('Não concluída');
+        ->assertDontSee('NAO_ENCONTRADO');
+
+    // A rede recolhida tem o vocabulário de todos os estados; o resultado visível é o escopo.
+    $document = new \DOMDocument;
+    @$document->loadHTML($response->getContent());
+    $resultados = $document->getElementById('consulta-lote-resultados');
+    expect($resultados)->not->toBeNull()
+        ->and($resultados->textContent)->not->toContain('Não concluída');
 });
 
 it('explica falha real e mostra o estorno confirmado no ledger', function () {

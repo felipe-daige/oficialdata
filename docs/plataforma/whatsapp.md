@@ -7,14 +7,37 @@ tags: [whatsapp, evolution, chat, comercial, suporte]
 
 ## Atualização vigente — 09/10/2026
 
+- [x] 18/10/2026 — Resposta expressamente autorizada a Gabriel Felipe Mees (conversa48), por `WhatsappController::enviar`, ator1: seleção de UFs disponível a todos, inclusive no cadastro novo; solicitado e-mail da conta anterior antes da exclusão. Mensagem763 com `delivery_ack`, entregue às22:35:37UTC, sem leitura confirmada. Sem reenvio, anexo ou exclusão de conta.
+
+- [x] 18/10/2026 — Envio expressamente autorizado a Germano (conversa46), por `WhatsappController::enviar`, ator1: três textos aprovados e dois PDFs comerciais SP/cobertura ampliada, com lista dos 18 tribunais/34 combinações de vigilância e preços personalizados de R$49/109/179 para 3/6/10 documentos semanais. Mensagem inicial destaca muitas certidões judiciais e foco de expansão para todos os tribunais/graus/esferas, sem afirmar cobertura integral atual. IDs757–761 com `delivery_ack` às21:58:56–58UTC, sem leitura confirmada, reenvio ou ativação de acordo. Recibo privado `assets-privados/comercial/propostas-historicas/germano/GERMANO__WhatsApp-envio-2026-10-18.json`.
+
+- [x]18/10/2026 — Resposta expressamente autorizada a Gabriel Felipe Mees (user632/conversa48) por `WhatsappController::enviar`, ator1: opção de CND Estadual fora da sede liberada, com passos alvo→fonte→UFs→conferir/confirmar. Mensagem756 com `delivery_ack`, entregue em18/10/2026 20:31:45UTC; sem confirmação de leitura, sem reenvio ou anexo. Verificação prévia do histórico não encontrou resposta duplicada. [Implementação](../produtos/consulta-cnpj/fluxo-por-alvo.md#acompanhamento-multi-uf-em-cards--18102026).
+
 - [x] 16/10/2026 — Envio manual autorizado ao Nelson (user630/conta88/conversa44) por `WhatsappController::enviar`, ator1: liberação da Pesquisa Prévia CPF/CNPJ e Visualização, passos de termos/token/saldo e melhoria do PDF. Mensagem716 com `delivery_ack`, sem reenvio ou anexo com dados de terceiros. Trava de primeiro depósito dispensada só nessas duas fontes, auditoria109. [Escopo e recibo](../provedores/onr/smokes.md#2026-10-16--nelson-dispensa-do-primeiro-depósito-e-aviso).
 
-- [x] 10/10/2026 — Envio manual explicitamente autorizado do PDF comercial/API a Marvin (conta79, user620, conversa33) via `AvisoWhatsappService` e `EvolutionWhatsappService`, com mensagem separada sobre token/primeiro uso/60req-min. Dois IDs confirmados333/334 e `delivery_ack`, sem reenvio. Recibo privado `assets-privados/comercial/propostas/Marvin-WhatsApp-envio-2026-10-10.json`; cópias temporárias no container removidas após envio.
+- [x] 13/10/2026 — Envio manual autorizado ao lead Jonatas (user623, conversa37), em resposta a "sistema igual Assertiva": comparativo em texto + catálogo sem preço (`catalogo:pdf --sem-preco`) como documento, pelo mesmo fluxo de `WhatsappController::enviar` com `enviada_por=1`. IDs337/338 com `delivery_ack`, sem reenvio; lead respondeu "bom" (339) e a terceira mensagem (fora do catálogo sob pedido + reunião para dúvidas) saiu revisada como 340. Depois do pedido de preços/pacotes, proposta enxuta de 2 páginas (planos + preço acima da cota por plano, medido pela fórmula de cobrança) saiu como 366/367; ressalva sobre Empresarial/plano personalizado como 368; após "vou falar com meus sócios", oferta de uma semana de teste do Comercial R$ 899 como 371; planos de investigação personalizados (R$ 99/R$ 149, só no PDF, sem plano criado no sistema) + condição de parceiro como 372/373. Recibo `assets-privados/comercial/propostas-historicas/jonatas/JONATAS__Jonatas-WhatsApp-envio-2026-10-13.json`.
+
+- [x] 10/10/2026 — Envio manual explicitamente autorizado do PDF comercial/API a Marvin (conta79, user620, conversa33) via `AvisoWhatsappService` e `EvolutionWhatsappService`, com mensagem separada sobre token/primeiro uso/60req-min. Dois IDs confirmados333/334 e `delivery_ack`, sem reenvio. Recibo privado `assets-privados/comercial/propostas-historicas/marvin/MARVIN__Marvin-WhatsApp-envio-2026-10-10.json`; cópias temporárias no container removidas após envio.
 
 - [x] Pedidos de trial disparam `AvisarPedidoTrialAdminJob` após commit para 5567999844366. Mensagem administrativa de novo pedido com link à fila; somente após ID confirmado grava`_aviso_admin_em`. Job único, três tentativas com backoff; usuário/deleção ou confirmação existente não reenviam. Sem mensagem automática ao solicitante e sem teste real nesta entrega.
 
 
 # WhatsApp (Evolution)
+
+## Caixa de mensagem expansível — 18/10/2026
+
+- [x] O campo de resposta cresce com a digitação, colagem e quebras de linha, desde 64px até
+  30% da altura visível (teto de260px). Acima do limite, o próprio campo rola; ao apagar o texto
+  ou confirmar o envio, a altura diminui. Botão Enviar permanece na base, com área de44px.
+- [x] Rascunho restaurado e resposta rápida recalculam a altura. Alterações de largura e da
+  janela visível também recalculam; observer e listeners são removidos ao sair pelo SPA.
+- [x] Chromium desktop/celular claro/escuro com aplicação real e PostgreSQL isolado: digitação,
+  texto longo, redução, troca de conversa/rascunho e envio com falha/recuperação. Transporte
+  Evolution simulado; nenhum envio a contatos reais. Runner `tests/Browser/Admin/whatsapp-composer.mjs`;
+  evidências em `assets-privados/whatsapp-composer-20261018/`.
+
+Log 18/10/2026 — Caixa de resposta passa a acompanhar o tamanho da mensagem, com limite adaptado
+à janela; revisão visual e regressões de envio/layout móvel no ambiente isolado.
 
 ## Identidade do contato e envio — 18/10/2026
 
@@ -37,8 +60,52 @@ idempotente dos nomes e revisão do envio/rascunho no âmbito do redesign admini
 Canal de WhatsApp integrado ao painel — chat ao vivo (suporte/comercial) hoje; funis/disparos e
 chatbot são fase 2, ainda não iniciada.
 
-Canal de WhatsApp integrado ao painel — chat ao vivo (suporte/comercial) hoje; funis/disparos e
-chatbot são fase 2, ainda não iniciada.
+## Ligações dentro do painel — 15/10/2026
+
+**Estado: não implementado.** O usuário confirmou que deseja ligar e atender no painel com
+microfone/fone do computador, usando o número da empresa. Hoje utiliza somente WhatsApp Business
+no celular conectado por QR Code; não possui integração Cloud API informada nesta sessão.
+**Restrição confirmada:** o mesmo número deve continuar funcionando simultaneamente no aplicativo
+oficial do telefone. Uma migração que retire esse uso não atende ao pedido.
+
+- [x] Verificação somente de leitura na produção: `evolution-api` usa a imagem
+  `evoapicloud/evolution-api:v2.3.7`, pacote 2.3.7 e Baileys `7.0.0-rc.9`.
+  Na implementação Baileys de `offerCall()`, o método apenas retorna
+  `{id: '123', jid, isVideo, callDuration}`. Não inicia ligação nem transporta áudio.
+  O mesmo comportamento consta no [código da versão 2.3.7](https://github.com/EvolutionAPI/evolution-api/blob/2.3.7/src/api/integrations/channel/whatsapp/whatsapp.baileys.service.ts).
+- [x] `artisan route:list --path=whatsapp --except-vendor` confirma 12 rotas, sem controle de
+  ligações. O cliente Laravel não possui método de voz e o webhook só trata mensagens/acks.
+  A configuração de ambiente consultada contém somente a integração Evolution; nenhum valor
+  de credencial foi registrado nesta investigação. Nenhuma ligação ou mensagem foi efetuada.
+- [ ] Definir e habilitar um provedor de voz que preserve o aplicativo do telefone. A Calling API oficial exige
+  configuração do número e webhook próprios ([contrato publicado pelo Serpro](https://whatsapp.serpro.gov.br/api-docs/guia-rapido/como_configurar_chamadas_voz/)).
+  A documentação vigente do [Gupshup sobre coexistência](https://partner-docs.gupshup.io/docs/co-existence-closed-beta-phase)
+  informa que Calling API não é suportada nesse modo. Portanto, não presumir que adicionar
+  Cloud API mantendo o aplicativo no mesmo número resolva as chamadas; verificar elegibilidade,
+  impacto no atendimento e custos antes de alterar a conexão atual. Com a exigência de manter o
+  aplicativo, esse caminho não está validado para o pedido.
+- [x] Alternativa localizada: a [Wavoip](https://wavoip.com/) anuncia voz no navegador com vínculo
+  por QR Code usando o número existente. A Evolution 2.3.7 possui um conector separado de
+  `offerCall()`: `useVoiceCallsBaileys`, embutido no bundle, conecta a
+  `https://devices.wavoip.com/baileys` quando `wavoipToken` está preenchido. Assim, a ausência de voz
+  em `offerCall()` não significa ausência de toda possibilidade de integração na Evolution.
+  `GET /settings/find/{instance}` em produção respondeu 200: `wavoipToken` vazio e `rejectCall=false`
+  (somente presença/booleanos consultados; nenhum token exibido ou configuração alterada).
+- [ ] Validar Wavoip com conta/token de teste, condições comerciais e áudio bidirecional mantendo
+  o telefone conectado. O [conector público atual](https://github.com/wavoip/voice-calls-baileys)
+  exige Baileys `7.0.0-rc13` e patch próprio, enquanto a imagem instalada usa `7.0.0-rc.9` com
+  conector embutido de outra versão: não instalar o pacote atual nem presumir compatibilidade.
+  O caminho QR Code é uma integração não oficial, mesmo mantendo o aplicativo oficial no celular;
+  o provedor passa a participar do transporte de voz. Ainda não contratado, habilitado ou homologado.
+- [ ] Após validar o contrato e o acesso ao provedor: implementar iniciar/atender/recusar/encerrar,
+  áudio WebRTC no navegador, permissão de microfone, estado por chamada e exclusão entre agentes,
+  eventos autenticados e autorização pelo acesso ao inbox. Segredos permanecem no servidor.
+- [ ] Homologar chamadas reais de entrada/saída com alvo de teste definido, falhas de rede e
+  reconexão; revisar desktop/celular nos temas claro/escuro. Teste simulado não prova áudio real.
+
+**Dependência atual:** acesso e habilitação de uma integração com voz real no número da empresa.
+Manter o aplicativo oficial no celular faz parte do escopo; a investigação da Wavoip permanece
+pendente de acesso e teste real. Nenhuma funcionalidade de ligação foi publicada.
 
 ## Infra (fora do `docs/` versionado — fica no host)
 
@@ -212,7 +279,7 @@ só falta telefone mesmo pra contato `@lid` (ver abaixo).
 
 ## Acesso
 
-`/app/whatsapp` (rota ainda não criada — só a gate existe) é protegida por
+`/app/whatsapp` (rota confirmada em produção em 15/10/2026) é protegida por
 `EnsureWhatsappAcesso` → `User::podeAcessarWhatsapp()`:
 
 - **Padrão:** `is_admin` ou `perfil = marketing` já entra, sem nenhuma linha.
@@ -603,7 +670,7 @@ queira o WhatsApp: pôr o canal no `via()` e implementar `toWhatsapp()` devolven
   `atribuido_a` — mencionado no desenho original, **não construído ainda**
 - [ ] `connection.update` — hoje o evento chega e é ignorado; sem alerta se a instância cair
 - [ ] Tela de gestão de `whatsapp_agentes` e `whatsapp_respostas_rapidas` (hoje só via tinker)
-- [ ] Envio de mídia (imagem/documento) pelo painel — hoje só texto
+- [x] Envio de mídia (imagem/documento) pelo painel — implementado; ver seção Anexos
 - [x] ~~`enviarTexto()` não testado com número real~~ — o caminho estava **quebrado**, não só não
   testado: faltava o `55` (ver seção do achado de 2026-09-24). Corrigido e coberto por teste; falta
   o primeiro envio real em produção para fechar o ciclo
@@ -631,3 +698,4 @@ reintroduzir n8n. Reaproveita a mesma instância/webhook desta fundação.
 
 ### Log de 09/10/2026
 - 2026-10-09 — Pedidos de trial disparam `AvisarPedidoTrialAdminJob` após commit para 5567999844366.
+- 2026-10-15 — Ligações no painel solicitadas com uso simultâneo do aplicativo oficial no telefone; `offerCall()` fictício, conector Wavoip embutido e token ausente verificados em produção; alternativa QR Code depende de conta/teste de áudio, sem chamadas ou alteração da conexão.

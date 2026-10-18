@@ -35,9 +35,9 @@ return [
     'aprofundamento' => ['preco_empresa' => 9.90, 'max_empresas' => 5],
 
     'bens' => [
+        'liberado_para' => env('RELATORIOS_BENS_LIBERADO_PARA', 'admin'),
         'precos' => ['base' => 49.00, 'empresa_extra' => 9.90],
         'empresas_inclusas' => 5, 'empresas_max' => 20, 'sigef_detalhes_max' => 10,
-        'timeout_por_uf_min' => 3, 'timeout_base_min' => 30,
         'fontes' => ['spu_dados_imoveis', 'spu_certidao_imoveis', 'sigef_parcelas', 'inpi_marcas_titular', 'bcb_valores_receber', 'participacao_societaria', 'jucesp_nire_socio', 'pgfn_devedores'],
         'fontes_empresas' => ['spu_dados_imoveis', 'sigef_parcelas', 'inpi_marcas_titular'],
     ],
@@ -123,9 +123,7 @@ return [
         'por_ultimo' => ['processos'],
     ],
 
-    // Etapa que passa disto segue com o que respondeu; o resto vira "não respondeu".
-    'etapa_timeout_min' => (int) env('RELATORIOS_ETAPA_TIMEOUT_MIN', 30),
-
+    // Etapas aguardam execução, emissão e retornos diferidos; tempo decorrido não fecha o PDF.
     // Intervalo do job que espera os lotes de cada etapa.
     'espera_segundos' => (int) env('RELATORIOS_ESPERA_SEGUNDOS', 15),
 
