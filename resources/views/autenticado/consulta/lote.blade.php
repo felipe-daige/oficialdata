@@ -623,7 +623,7 @@
 </div>
 
 <script src="/js/consulta-lote-detalhe.js?v={{ $jsVersion }}"></script>
-<script src="/js/espera-documentos.js?v={{ filemtime(public_path('js/espera-documentos.js')) }}"></script>
+<script src="/js/espera-documentos.js?v={{ filemtime(public_path('js/espera-documentos.js')) }}" data-spa-init="initEsperaDocumentos"></script>
 <script>
 (function() {
     const scrollKey = 'consulta-lote-detalhe-scroll-y';

@@ -9,6 +9,16 @@ tags: [produtos, consulta-cnpj]
 
 ## Espera canônica para documentos assíncronos — propostas em 18/10/2026
 
+### Correção do tema escuro e retorno pelo SPA — 18/10/2026
+
+- [x] `espera-documentos.js` religa o acompanhamento em `spa:navegou` e no `pageshow` persistido, distinguindo o elemento ativo de uma cópia do histórico com `data-initialized`. O script declara `data-spa-init`; inicialização repetida não duplica timer/listener. A primeira conferência da tela é imediata, inclusive ao voltar pelo histórico.
+- [x] Entrega invalida snapshots/prefetch da consulta antes de atualizar a entrada atual. Resultado atrasado após desmontagem é descartado; sair da tela encerra o fetch e o timer. Comprovados Back/Forward, reentrada com script deduplicado, snapshot sem scripts, BFCache e entrega com HTML antigo em prefetch, sem reload de documento.
+- [x] Tema escuro: hover do CTA passou de contraste 4,47:1 para ≥4,5:1; contorno do marcador futuro usa `--ui-border-strong`, com contraste ≥3:1. Demais textos continuam ≥4,5:1. Geometria e espaçamento mobile preservados, conforme correção do pedido do Felipe.
+
+Validação: **13 cenários de apresentação/atualização + 5 cenários SPA**, Chromium com Blade/bundle reais e transporte interceptado. Claro/escuro em 1440/390 px, apresentação também em 320 px, teclado, alternância, foco/hover, marcadores, reconexão, encerramento e resposta abandonada. Evidências em `assets-privados/espera-assincrona-20261018/dark-spa/`; sem chamada paga. Teste SPA: `tests/Frontend/espera-documentos-spa.test.mjs`.
+
+Log: 18/10/2026 — Corrigidos dark mode e reinicialização/entrega no SPA da espera canônica; layout mobile mantido e 18 cenários Chromium aprovados, sem alterar o núcleo compartilhado do SPA.
+
 - [x] Mapeamento por introspecção do `FonteRegistry` no container, sem consultar origens: **61 chaves técnicas**, incluindo caminhos próprios e revenda, implementam entrega diferida. São 34 de `FonteDuasEtapas`, 26 de `FonteEntregaEmail` e uma de `FonteEsperaCurta`; duas das 34 também usam `FonteEntregaEmHorasUteis`. Isso não representa 61 produtos distintos nem comprova venda, saúde ou homologação. O `CaminhoDiretoResolver` continua decidindo o caminho efetivo por alvo e configuração.
 - [x] Três mockups gerados via `image_gen.imagegen`: [01 — Espera com foco](../../../assets-privados/espera-assincrona-20261018/01-espera-com-foco.png), [02 — Linha do tempo](../../../assets-privados/espera-assincrona-20261018/02-linha-do-tempo.png) e [03 — Central de pedidos](../../../assets-privados/espera-assincrona-20261018/03-central-de-pedidos.png). Cada prancha inclui desktop claro e celular escuro; são propostas raster, sem implementação ou validação de interação no navegador. [Prompts integrais](../../../assets-privados/espera-assincrona-20261018/prompts.json).
 - [x] Composição escolhida pelo Felipe em 18/10: **opção 1 — Espera com foco**, referência canônica da espera documental. As opções 2 e 3 permanecem alternativas visuais, sem aprovação para implementação.

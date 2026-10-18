@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-11
+atualizado: 2026-10-18
 owner: Codex
 tags: [plataforma, spa]
 ---
@@ -14,6 +14,14 @@ tags: [plataforma, spa]
 ## Contexto
 
 A área autenticada navega entre rotas `/app/*` substituindo o conteúdo de `#app`, mantendo sidebar e shell. O retorno pelo histórico do navegador apresenta regressões visuais e funcionais em várias views.
+
+## Espera documental no histórico — 18/10/2026
+
+- [x] Reproduzida a espera sem acompanhamento ao restaurar um snapshot marcado como inicializado. O módulo agora identifica o elemento ativo, declara `data-spa-init` e religa o polling em `spa:navegou` e `pageshow` persistido, sem duplicar recursos.
+- [x] A entrega invalida snapshots/prefetch de `/app/consulta` antes da navegação; respostas após desmontagem são descartadas. O núcleo compartilhado permanece com seu contrato existente.
+- [x] Cinco cenários com Blade e bundle reais em Chromium, desktop/celular e claro/escuro: Back/Forward, reentrada, snapshot sem scripts, BFCache, entrega com prefetch antigo e resposta abandonada. Sem chamada paga.
+
+Log: 18/10/2026 — Corrigido o ciclo de vida da espera documental no SPA. Teste: `tests/Frontend/espera-documentos-spa.test.mjs`; [registro da feature](../produtos/consulta-cnpj/README.md#correção-do-tema-escuro-e-retorno-pelo-spa--18102026).
 
 ## Estado atual / Arquitetura
 

@@ -7,6 +7,10 @@ const fixture=JSON.parse(execFileSync('docker',['exec','-i','-e','APP_ENV=testin
 const out='/tmp/espera-documentos-evidencias';mkdirSync(out,{recursive:true});
 const browser=await chromium.launch({args:['--no-sandbox']});
 const reports=[];
+function ratio(a,b) {
+ const lum=s=>s.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+ a=lum(a);b=lum(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
 async function useClock(page) {
  await page.clock.install();
  await page.evaluate(()=>{window._cleanupFunctions.esperaDocumentos();window.initEsperaDocumentos();});
@@ -16,7 +20,7 @@ async function nextPoll(page, milliseconds) {
  await page.clock.fastForward(milliseconds);await response;await page.waitForTimeout(150);
 }
 async function open(width,theme,key='unico',options={}) {
- const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});const errors=[];const calls=[];let polls=0;
+ const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});const errors=[];const calls=[];let polls=0,delivered=false;
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(theme=>localStorage.setItem('oficialdata-theme',theme),theme);
  await page.route('**/*',async route=>{
@@ -25,7 +29,7 @@ async function open(width,theme,key='unico',options={}) {
    polls++;
    if(options.failure&&polls===1)return route.fulfill({status:503,body:'{}',contentType:'application/json'});
    if(options.unauthorized)return route.fulfill({status:403,body:'{}',contentType:'application/json'});
-   const data=options.deliver&&polls>1?fixture.entregue:fixture.status;
+   const data=delivered?fixture.entregue:(fixture[key+'Status']??fixture.status);
    return route.fulfill({body:JSON.stringify(data),contentType:'application/json'});
   }
   if(/^\/(build|js|css|images|binary_files)\//.test(path)){
@@ -35,7 +39,7 @@ async function open(width,theme,key='unico',options={}) {
   return route.fulfill({body:'{}',contentType:'application/json'});
  });
  await page.goto(fixture.url);await page.locator('.espera-foco').waitFor();await page.evaluate(()=>document.fonts.ready);
- await page.waitForTimeout(100);return {page,errors,calls,polls:()=>polls};
+ await page.waitForTimeout(100);return {page,errors,calls,polls:()=>polls,deliver:()=>{delivered=true;}};
 }
 try {
  for(const width of [1440,390,320])for(const theme of ['light','dark']){
@@ -63,6 +67,10 @@ try {
   });
   assert.ok(contrast.every(c=>c.ratio>=4.5),JSON.stringify(contrast.filter(c=>c.ratio<4.5)));
   await wait.locator('a').hover();await wait.locator('a').focus();assert.notEqual(await wait.locator('a').evaluate(e=>getComputedStyle(e).outlineStyle),'none');
+  const hover=await wait.locator('a').evaluate(e=>({fg:getComputedStyle(e).color,bg:getComputedStyle(e).backgroundColor}));assert.ok(ratio(hover.fg,hover.bg)>=4.5);
+  if(theme==='dark'){
+   const marker=await wait.locator('ol li:last-child > span').evaluate(e=>({border:getComputedStyle(e).borderColor,bg:getComputedStyle(e).backgroundColor}));assert.ok(ratio(marker.border,marker.bg)>=3);
+  }
   const summary=wait.locator('summary');await summary.focus();await page.keyboard.press('Enter');assert.equal(await wait.locator('details').getAttribute('open'),'');
   assert.ok((await wait.locator('dl').innerText()).includes('não é o prazo de entrega'));
   const sizes=await wait.locator('p,a,summary,dd,dt,li').evaluateAll(els=>els.filter(e=>e.getClientRects().length).map(e=>parseFloat(getComputedStyle(e).fontSize)));assert.ok(sizes.every(s=>s>=14));
@@ -80,22 +88,24 @@ try {
   await page.screenshot({path:`${out}/${key}.png`,fullPage:true});assert.deepEqual(errors,[]);await page.close();
  }
  {
-  const {page,errors,polls}=await open(1440,'light','unico',{deliver:true});
+  const {page,errors,polls,deliver}=await open(1440,'light');
   await useClock(page);await page.locator('.espera-foco summary').click();
   await nextPoll(page,31000);assert.ok(polls()>=1);
   assert.equal(await page.locator('.espera-foco details').getAttribute('open'),'');
   await page.evaluate(()=>{window.navigateTo=(url)=>{window.__entregaNavegacao=(window.__entregaNavegacao||0)+1;window.__entregaUrl=url;};});
+  deliver();
   await nextPoll(page,31000);assert.equal(await page.evaluate(()=>window.__entregaNavegacao),1);
   await page.clock.fastForward(180000);assert.equal(await page.evaluate(()=>window.__entregaNavegacao),1);assert.deepEqual(errors,[]);await page.close();
  }
  {
-  const {page,polls}=await open(390,'dark','unico',{failure:true});await useClock(page);await nextPoll(page,31000);
+  const {page,polls}=await open(390,'dark','unico',{failure:true});
   assert.ok((await page.locator('[data-espera-conexao]').innerText()).includes('Não foi possível atualizar'));
-  await nextPoll(page,61000);assert.ok(polls()>=2);assert.equal(await page.locator('[data-espera-conexao]').innerText(),'');
+  const retry=page.waitForResponse(r=>r.url().includes('espera_documentos=1'));
+  await useClock(page);await retry;await page.waitForTimeout(150);assert.ok(polls()>=2);assert.equal(await page.locator('[data-espera-conexao]').innerText(),'');
   await page.evaluate(()=>window._cleanupFunctions.esperaDocumentos());const before=polls();await page.clock.fastForward(180000);assert.equal(polls(),before);await page.close();
  }
  {
-  const {page,polls}=await open(390,'light','unico',{unauthorized:true});await useClock(page);await nextPoll(page,31000);
+  const {page,polls}=await open(390,'light','unico',{unauthorized:true});await page.clock.install();
   assert.ok((await page.locator('[data-espera-conexao]').innerText()).includes('sessão ou o acesso'));const before=polls();await page.clock.fastForward(180000);assert.equal(polls(),before);await page.close();
  }
  writeFileSync(`${out}/relatorio.json`,JSON.stringify(reports,null,2));console.log(JSON.stringify({cenarios:reports.length+7,evidencias:out,status:'ok'}));

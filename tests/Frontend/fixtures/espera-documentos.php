@@ -33,14 +33,18 @@ try {
     $pedido->update(['tipo' => 'certidao_tjms_direta', 'alvo_contexto' => null]);
     $row->update(['resultado_dados' => ['certidao_tjms_direta' => ['status_consulta' => 'EM_EMISSAO']]]);
     $result['tjms'] = $render();
+    $result['tjmsStatus'] = $poll();
     $pedido->update(['tipo' => 'certidao_florestal_mg', 'entrega' => 'email', 'proxima_verificacao_em' => now()->addDays(30)]);
     $row->update(['resultado_dados' => ['certidao_florestal_mg' => ['status_consulta' => 'EM_EMISSAO']]]);
     $result['email'] = $render();
+    $result['emailStatus'] = $poll();
     $pedido->update(['tipo' => 'registradores_certidao', 'entrega' => 'protocolo', 'alvo_contexto' => ['matricula' => '28651', 'municipio' => 'Lages', 'uf' => 'SC', 'prazo_minutos' => 240]]);
     $row->update(['resultado_dados' => ['registradores_certidao_direta' => ['status_consulta' => 'EM_EMISSAO', 'previsao_entrega_em' => '2026-10-16T16:00:00Z']]]);
     $result['atrasado'] = $render();
+    $result['atrasadoStatus'] = $poll();
     $pedido->update(['estado' => 'disponivel']);
     $result['finalizando'] = $render();
+    $result['finalizandoStatus'] = $poll();
     $pedido->update(['estado' => 'baixada']);
     $result['entregue'] = $poll();
     echo json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

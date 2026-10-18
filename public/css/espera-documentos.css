@@ -48,7 +48,8 @@
 .espera-foco__resultados > summary:focus-visible { outline:2px solid var(--ui-action); outline-offset:3px; }
 .espera-foco :is(a,summary):focus-visible { outline:2px solid var(--ui-action); outline-offset:4px; }
 :root[data-theme="dark"] .espera-foco__voltar { background:#215de9; border-color:#215de9; }
-:root[data-theme="dark"] .espera-foco__voltar:hover { background:#326ef6; }
+:root[data-theme="dark"] .espera-foco__voltar:hover { background:#2863e5; }
+:root[data-theme="dark"] .espera-foco__etapas li:not(.espera-foco__etapa-feita):not(.espera-foco__etapa-atual) > span { border-color:var(--ui-border-strong); }
 @media(max-width:640px) {
  .espera-foco { padding:24px 16px 16px; }
  .espera-foco__icone { width:64px; height:64px; }

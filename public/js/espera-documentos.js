@@ -1,9 +1,12 @@
 (function () {
     'use strict';
+    if (window.initEsperaDocumentos) { window.initEsperaDocumentos(); return; }
+    let currentRoot = null;
     function init() {
         const root = document.getElementById('espera-documentos');
-        if (!root || root.dataset.initialized === '1') return;
+        if (!root || (root === currentRoot && root.dataset.initialized === '1')) return;
         window._cleanupFunctions?.esperaDocumentos?.();
+        currentRoot = root;
         root.dataset.initialized = '1';
         const abort = new AbortController();
         let timer = null, closed = false, polling = false, failures = 0, finished = false;
@@ -14,6 +17,7 @@
             document.removeEventListener('visibilitychange', onVisible);
             window.removeEventListener('pagehide', cleanup);
             delete root.dataset.initialized;
+            if (currentRoot === root) currentRoot = null;
         }
         function schedule() { if (!closed && !finished) timer = setTimeout(poll, Math.min(120000, 30000 * (failures + 1))); }
         function onVisible() { if (!document.hidden && !closed) { clearTimeout(timer); poll(); } }
@@ -26,6 +30,7 @@
                 const url = new URL(root.dataset.url, location.href);
                 url.searchParams.set('espera_documentos', '1');
                 const response = await fetch(url, {signal:abort.signal, credentials:'same-origin', cache:'no-store', headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'}});
+                if (closed || !root.isConnected) return;
                 if ([401,403,404].includes(response.status)) {
                     status.textContent = 'A sessão ou o acesso mudou. Reabra esta consulta pelo histórico.';
                     cleanup(); return;
@@ -41,6 +46,8 @@
                     status.textContent = 'A espera terminou. Atualizando os resultados…';
                     // Uma única navegação, inclusive para falha terminal: o resultado informa o desfecho.
                     const url = root.dataset.detailUrl;
+                    // A entrega mudou no servidor. Não restaurar HTML de espera guardado antes dela.
+                    document.dispatchEvent(new CustomEvent('spa:conteudo-atualizado', {detail:{prefixo:'/app/consulta'}}));
                     cleanup();
                     if (window.navigateTo) window.navigateTo(url, {updateHistory:false});
                     else location.assign(url);
@@ -68,9 +75,12 @@
         window._cleanupFunctions.esperaDocumentos = cleanup;
         document.addEventListener('visibilitychange', onVisible);
         window.addEventListener('pagehide', cleanup, {once:true});
-        schedule();
+        poll();
     }
     window.initEsperaDocumentos = init;
+    // Snapshots do histórico podem vir sem scripts, mas com data-initialized do DOM anterior.
+    document.addEventListener('spa:navegou', init);
+    window.addEventListener('pageshow', event => { if (event.persisted) init(); });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
     else init();
 })();
