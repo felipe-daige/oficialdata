@@ -530,4 +530,9 @@ class Processo extends Model
             ->filter(fn (ProcessoVinculo $v) => ! ($v->ligado?->monitorado ?? false))
             ->values();
     }
+
+    public function documentosDescobertos(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProcessoDocumento::class, 'processo_id');
+    }
 }

@@ -101,3 +101,52 @@ confirmada; dois documentos no mesmo CNJ, decisão humana, cancelamento e orçam
 Sem prova de piloto real ou concorrência de workers reais. Calendário de produção12–16/10
 retornou dez dias×graus sem evidência: ledger novo ainda não instalado; dados existentes não
 foram declarados ausentes. Delta adicional só em teste, sem ativar gates.
+
+## 2026-10-18 — Lote3: auditoria, interface e baseline recorrente gratuita
+
+**Custo novo observado R$0**, sem solver/proxy, ficha paga, credencial, assinatura, débito de
+cliente ou mensagem. Novas observações reais sob o mesmo diretório privado do lote1:
+
+| Controle | Prova real | Resultado |
+|---|---|---|
+| Itaú `60701190000104`, Colégio |42 leituras até/além do fim; primeira passagem473 únicos/total481, segunda476/total476 | Parcial: mudança de total, registros repetidos, além do fim não vazio e divergência entre passagens. `itau-20261017/cposgcr/`; não mede teto numérico |
+| PF já documentada, Câmaras | Quatro leituras, positivo único nas duas passagens; além do fim trouxe registro sem clamp publicado comprovado | Parcial, não negativa nem cobertura integral. `pf-controle-20261017/cposg/` |
+| USP `63025530000104`, Colégio | Baseline18/10 às00h22 SP;81 CNJs em duas passagens, dez leituras,17,734s | Relação publicada estável; cobertura integral falsa. `tjsp-piloto-20261018/2026-10-18/` |
+
+Baseline original persiste em `storage/app/private/tjsp-piloto-20261018/2026-10-18/` no volume
+`app_storage`, legível ao usuário www-data do scheduler; cópia no host junto às provas acima.
+SHA256 de `observacao.json`: `bae71c880296eb291dc7d1ee04eb638045f8f89ab9526b56fc0143eece9a0cb0`.
+`schedule:list` confirmou uma entrada do comando; teste dos filtros confirma execução somente
+**19 e20/10/2026 às09h35 America/Sao_Paulo**, dez leituras diretas gratuitas por data, sem repetir
+após interrupção. Reserva exclusiva antes da rede; expiração automática. Agendamento não prova
+que ciclos futuros ocorreram. `novos_na_relacao` não significa distribuição nova; identidade,
+polo, ficha, aviso e latência publicação→aviso continuam fora desta observação.
+
+**Validação isolada:**53 testes/295 asserções aprovados, relatório
+`validacao/lote3-final-junit.xml`; rede bloqueada, DB `oficialdata_test`, transportes falsos.
+Regressões adicionais provam que cache das Câmaras não veta Colégio, model anterior à decisão
+humana não desfaz descarte, polo de outro grau não qualifica aviso de primeira instância e
+reserva do piloto impede nova rodada/execução após expiração.
+Pint sem alterações nos arquivos compartilhados. As9 falhas legadas já reproduzidas no baseline
+do lote1 não foram ocultadas ou declaradas corrigidas.
+
+**Concorrência real em teste:** dois processos PHP independentes disputaram conta/CNJ; primeiro
+reteve transação2,564s, segundo levou1,944s aguardando. Resultado: uma capa, dois documentos,
+duas descobertas, sem duplicação. Registros sintéticos próprios removidos após a prova;
+`validacao/concorrencia-20261018.json` e script de reprodução privado. Não exercita supervisão
+e retry de dois workers Laravel, tampouco detecção externa ao vivo.
+
+**Interface:** `tests/Frontend/tjsp-vigilancia.test.mjs`, HTML real das duas telas renderizado
+em transação de teste, toda escrita interceptada. Chromium1440/1024/390/320 claro/escuro,
+confirmação por documento e preservação do outro vínculo, duplo clique, resposta divergente,
+falha de rede e419 com login pelo interceptor global; contraste AA, fonte, foco/hover/disabled,
+alternância do tema e ausência de overflow nos componentes. Capturas completas/relatório em
+`ui-20261018/`, e a view preparada para o commit foi validada separadamente em
+`ui-commit-20261018/`, sem incluir o redesenho de outra sessão. Revisão visual nos dois temas
+e formatos. Parciais exibem tentativa/validade e
+integralidade separadas e não usam o zero do acervo como negativa judicial.
+
+**Pendente:** comparação manual integral PF/PJ, partições de cpopg, homologação eproc por
+instância com acesso legítimo/orçamento autorizado, dois ciclos futuros e distribuição nova
+observada até aviso interceptado. Delta de produção e gates continuam desligados; escopo
+comercial é proposta para aprovação posterior na ficha, sem alteração de preço ou contato.

@@ -12,8 +12,10 @@ tags: [produtos, monitoramento-processos]
   alertas. O delta de schema foi instalado somente no banco de teste; produção segue no motor
   vigente. Contrato, testes reais/simulados e dependências vivem na
   [ficha TJSP](../../provedores/tjsp/README.md#implementação-da-descoberta--17102026).
-- [ ] Ativação, apresentação dos desfechos por acervo e revisão visual desktop/celular
-  claro/escuro; identidade documental eproc, auditoria e piloto dos lotes2/3 pendentes.
+- [x] Desfechos TJSP por acervo e confirmação por documento revisados em desktop/celular
+  claro/escuro; cache independente e decisão humana protegida contra ficha tardia.
+- [ ] Ativação, identidade documental eproc e piloto ponta a ponta; baseline gratuita real
+  coletada em18/10 e duas observações19/20 programadas, sem homologação antecipada.
 
 Log 17/10/2026 — Implementação inicial da execução TJSP testada isoladamente e medições gratuitas
 iniciadas; nenhuma ampliação comercial de cobertura ou ativação de envio externo.
@@ -23,6 +25,12 @@ iniciadas; nenhuma ampliação comercial de cobertura ou ativação de envio ext
   dependências externas e gates desligados na [ficha canônica](../../provedores/tjsp/README.md#lote2--índice-conferência-e-acesso-eproc-em18102026).
 
 
+
+
+Log18/10/2026 — Lote3 TJSP:53 testes/295 asserções, UI em oito combinações, concorrência isolada
+e baseline USP81; observações gratuitas19/20 às09h35 programadas. Dependências e limites na
+[ficha TJSP](../../provedores/tjsp/README.md#lote3--auditoria-e-observação-limitada-em18102026),
+sem ativar motor, alterar preço, contratar alvos de cliente ou enviar aviso externo.
 
 
 ## Redesign da agenda de prazos — 15/10/2026

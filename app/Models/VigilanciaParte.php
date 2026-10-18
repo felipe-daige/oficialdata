@@ -73,6 +73,11 @@ class VigilanciaParte extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function ultimaExecucaoTjsp(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(VigilanciaExecucao::class, 'vigilancia_id')->latestOfMany();
+    }
+
     public function participante(): BelongsTo
     {
         return $this->belongsTo(Participante::class);

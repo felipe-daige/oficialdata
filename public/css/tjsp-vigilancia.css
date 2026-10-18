@@ -1,0 +1,23 @@
+.tjsp-documentos, .tjsp-painel { margin: 20px 0 24px; padding: 20px; border: 1px solid var(--ui-border, #d1d5db); border-radius: 10px; background: var(--ui-surface, #fff); color: var(--ui-text, #111827); font-family: var(--font-sans); font-size: 16px; line-height: 1.55; }
+.tjsp-documentos h2, .tjsp-painel h2 { margin: 0 0 8px; font-size: 18px; font-weight: 600; }
+.tjsp-painel h3 { font-size: 16px; font-weight: 600; margin: 20px 0 8px; }
+.tjsp-documentos p, .tjsp-painel > p { margin: 4px 0; color: var(--ui-text-soft, #4b5563); }
+.tjsp-documentos__item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; padding: 16px 0; border-top: 1px solid var(--ui-border, #d1d5db); margin-top: 16px; }
+.tjsp-documentos__numero { white-space: nowrap; font-size: 16px; }
+.tjsp-documentos__acoes { display: flex; flex-wrap: wrap; gap: 8px; align-self: start; }
+.tjsp-documentos button { min-height: 44px; padding: 10px 14px; border: 1px solid var(--ui-border, #d1d5db); border-radius: 6px; background: var(--ui-surface, #fff); color: var(--ui-text, #111827); font: inherit; font-size: 14px; cursor: pointer; }
+.tjsp-documentos button:hover { background: var(--ui-surface-muted, #f3f4f6); border-color: var(--ui-action, #1d4ed8); }
+.tjsp-documentos button:focus-visible, .tjsp-escopo summary:focus-visible { outline: 2px solid var(--ui-action, #1d4ed8); outline-offset: 3px; }
+.tjsp-documentos button:disabled { opacity: .65; cursor: wait; }
+.tjsp-documentos__feedback { grid-column: 1 / -1; min-height: 22px; font-size: 14px; }
+.tjsp-escopo { min-width: 0; padding: 12px; border: 1px solid var(--ui-border, #d1d5db); border-radius: 8px; background: var(--ui-surface, #fff); color: var(--ui-text, #111827); font-size: 14px; line-height: 1.55; }
+.tjsp-escopo summary { min-height: 32px; cursor: pointer; font-weight: 600; color: var(--ui-text, #111827); }
+.tjsp-escopo__conteudo { padding-top: 12px; }
+.tjsp-escopo__conteudo p { margin: 0 0 12px; color: var(--ui-text-soft, #4b5563); }
+.tjsp-escopo dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin: 0 0 16px; }
+.tjsp-escopo dt { color: var(--ui-text-soft, #4b5563); font-weight: 400; }
+.tjsp-escopo dd { margin: 4px 0 0; overflow-wrap: anywhere; }
+.tjsp-escopo ul { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; }
+.tjsp-escopo li { display: grid; gap: 2px; overflow-wrap: anywhere; }
+.vig-selo--parcial, .vig-destino__estado--parcial { color: var(--ui-text-soft); }
+@media (max-width: 700px) { .tjsp-documentos, .tjsp-painel { padding: 16px; } .tjsp-documentos__item { grid-template-columns: minmax(0, 1fr); } .tjsp-documentos__acoes { align-self: auto; } }

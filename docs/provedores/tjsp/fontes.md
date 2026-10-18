@@ -65,7 +65,18 @@ agora participam da mesma transação; total gravado divergente reverte a grava�
 e depois da rede. `VIGILANCIA_TJSP_CONFERIR_NOMINAIS=false` impede gasto novo; gate futuro limita
 agendamento a3 por execução e só usa instância configurada. Ficha com máscara não confirma;
 documento integral ou confirmação humana registrada podem confirmar vínculo, e polo é avaliado
-separadamente. Decisão humana não é sobrescrita pela conferência automática.
+separadamente. Conferência automática relê o vínculo sob `FOR UPDATE` após a rede, preservando
+decisão humana mesmo quando recebeu model anterior à decisão. Registro por documento também
+trava a linha, além da trava por conta/CNJ. No motor novo a sonda gratuita independente não usa
+o cache comercial das Câmaras para vetar o Colégio; guards do provider continuam por acervo.
+Papel documental é guardado também na evidência da descoberta/grau; alerta não usa o campo
+compartilhado do vínculo para inferir réu na ação original. UI identifica o grau da prova de polo.
+
+`tjsp:observar-piloto` é prévia por padrão. `--executar` aceita somente18/19/20 de outubro2026,
+controle USP/cposgcr, até dez leituras diretas gratuitas e reserva exclusiva por data; não repete
+após interrupção. Agenda executa apenas19/20 às09h35 de São Paulo e expira. Provas em storage
+privado comum app/scheduler; comparação é `novos_na_relacao`, nunca distribuição/alerta provados.
+Não abre ficha, usa solver/proxy, cria assinatura, debita cota ou envia transporte externo.
 
 `POST /app/processos/{id}/conferencia` aceita `vinculo_documento_id` quando há vínculos novos;
 com dois documentos ele é obrigatório. Confirmar/descartar um vínculo não remove a capa nem

@@ -101,6 +101,24 @@ it('falha das Câmaras não impede Colégio ou índice e não renova cobertura',
     Mail::assertNothingSent();
 });
 
+it('cache histórico das Câmaras não impede a sonda gratuita independente do Colégio', function () {
+    $v = vigilanciaTjspTeste($this->user, documento: '00000000000191', grau: 2, paginas: 2);
+    Cache::put('esaj:cego-zero:https://esaj.test/cposg', true, 300);
+    expect((new \App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte)->aplicavelPara(['documento' => $v->documento()]))->toBeFalse();
+    $provider = Mockery::mock(EsajProvider::class);
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['acervo'] === 'cposg' && $p['sem_custo'] === true)
+        ->andReturn(new RespostaProvider('sucesso', 200, ['data' => [['documento_nao_indexado' => true]]]));
+    $provider->shouldReceive('consultar')->once()->withArgs(fn ($s, $p) => $p['acervo'] === 'cposgcr' && $p['sem_custo'] === true)
+        ->andReturn(respostaTjspTeste(1, [registroTjspTeste()]));
+    $indice = Mockery::mock(IndiceDistribuicaoProvider::class);
+    $indice->shouldReceive('consultar')->once()->andReturn(respostaTjspTeste(1, [], 0));
+    motorTjspTeste($provider, $indice)->executar($v);
+    $e = VigilanciaExecucao::where('vigilancia_id', $v->id)->firstOrFail();
+    expect($e->acervos['cposg']['motivo'])->toBe('documento_nao_indexado')
+        ->and($e->acervos['cposgcr']['pagina'])->toBe(2)
+        ->and($v->fresh()->tjsp_ultima_completa_em)->toBeNull();
+});
+
 it('retoma o ciclo durável sem completar enquanto restam páginas ou falta eproc documental', function () {
     $v = vigilanciaTjspTeste($this->user, paginas: 3);
     $provider = Mockery::mock(EsajProvider::class);
@@ -163,6 +181,30 @@ it('não chama autor, recorrente ou documento mascarado de ação contra', funct
     foreach (VigilanciaDescoberta::all() as $d) {
         expect($d->evidencia['alerta_planejado']['titulo'])->toStartWith('Distribuição nova envolvendo');
     }
+});
+
+it('papel de outro grau não qualifica alerta de primeira instância sem prova própria', function () {
+    $a = vigilanciaTjspTeste($this->user);
+    $recurso = VigilanciaParte::create(array_merge($a->only(['user_id', 'cliente_id', 'tribunal', 'status',
+        'cobrado_ate', 'frequencia_dias', 'inicio_vigilancia_em']), ['grau' => 2]));
+    $servico = app(DescobertasTjsp::class);
+    $e1 = cicloTjspTeste($a);
+    $e2 = cicloTjspTeste($recurso);
+    $r = registroTjspTeste() + ['grau' => 2, 'partes_documentos' => [['documento' => $a->documento(), 'polo' => 'passivo']]];
+    $servico->registrar($recurso, $e2, new \App\Services\Consultas\Fontes\Advocacia\TjspEsajSegundoGrauFonte,
+        respostaTjspTeste(1, [$r])->raw, 'cposg', false);
+    $servico->registrar($a, $e1, new TjspEsajPrimeiroGrauFonte, respostaTjspTeste(1, [registroTjspTeste()])->raw, 'cpopg', false);
+    $d = VigilanciaDescoberta::where('execucao_id', $e1->id)->firstOrFail();
+    expect($d->evidencia['papel_documental'])->toBeNull()
+        ->and($d->evidencia['alerta_planejado']['titulo'])->toStartWith('Distribuição nova envolvendo');
+    $link = ProcessoDocumento::where('user_id', $a->user_id)->firstOrFail();
+    $servico->conferirFicha($link, $e2, $r);
+    $servico->conferirHumana($link->fresh(), Processo::findOrFail($link->processo_id), true, $this->user->id);
+    expect($d->fresh()->evidencia['alerta_planejado']['titulo'])->toStartWith('Distribuição nova envolvendo');
+    $servico->conferirFicha($link, $e1, registroTjspTeste() + ['grau' => 1,
+        'partes_documentos' => [['documento' => $a->documento(), 'polo' => 'réu']]]);
+    expect($d->fresh()->evidencia['papel_documental'])->toBe('réu')
+        ->and($d->fresh()->evidencia['alerta_planejado']['titulo'])->toStartWith('Distribuição nova contra');
 });
 
 it('linha de base e processo antigo encontrado depois não geram aviso de ação nova', function () {
@@ -255,6 +297,25 @@ it('conferência humana de um documento não confirma nem apaga o outro document
     expect($vinculoB->fresh()->identidade)->toBe('confirmada')->and($vinculoA->fresh()->identidade)->toBe('descartada')
         ->and($vinculoB->fresh()->evidencias['conferencia_humana']['usuario_id'])->toBe($this->user->id)
         ->and($p->fresh())->not->toBeNull();
+});
+
+it('ficha carregada antes da decisão humana preserva descarte e prova sem promover identidade', function () {
+    $v = vigilanciaTjspTeste($this->user);
+    $e = cicloTjspTeste($v);
+    $fonte = new \App\Services\Consultas\Fontes\Advocacia\TjspEprocDistribuicaoFonte;
+    $servico = app(DescobertasTjsp::class);
+    $raw = respostaTjspTeste(1, [registroTjspTeste() + ['grau' => 1, 'correspondencia' => 'nome']])->raw;
+    $servico->registrar($v, $e, $fonte, $raw, 'indice_distribuicao', false);
+    $antesDaRede = ProcessoDocumento::where('user_id', $v->user_id)->firstOrFail();
+    $p = Processo::where('user_id', $v->user_id)->firstOrFail();
+    $servico->conferirHumana($antesDaRede->fresh(), $p, false, $v->user_id);
+    $servico->conferirFicha($antesDaRede, $e, ['grau' => 1, 'partes_documentos' => [['documento' => $v->documento(), 'polo' => 'réu']]]);
+    $atual = $antesDaRede->fresh();
+    expect($atual->identidade)->toBe('descartada')->and($atual->papel)->toBeNull()
+        ->and($atual->evidencias['conferencia_humana']['confirmada'])->toBeFalse()
+        ->and($atual->evidencias['conferencia_ficha']['identidade_integral'])->toBeTrue();
+    $servico->registrar($v, $e, new TjspEsajPrimeiroGrauFonte, $raw, 'cpopg', false);
+    expect($atual->fresh()->identidade)->toBe('descartada');
 });
 
 it('fila cancelada ou sem orçamento não consulta provider', function (bool $cancelada) {

@@ -37,8 +37,10 @@ ainda usa o caminho anterior enquanto estes gates estiverem desligados.
   integral associado a papel passivo; recorrente/recorrido não provam réu na ação original.
 - [ ] Encerrar medições de alto volume das Câmaras/Colégio, revalidar cpopg/teto/filtros,
   controle PF e zero inicial; nenhuma configuração de teto novo foi inferida.
-- [ ] Instalar delta em produção e ativar motor após auditoria; UI/indicadores, concorrência
-  real entre workers, complemento nominal completo e conferência assíncrona ainda pendentes.
+- [x] UI/indicadores por acervo e documento revisados em desktop/celular claro/escuro;
+  cache das Câmaras não veta Colégio e ficha tardia não sobrescreve decisão humana.
+- [ ] Instalar delta em produção e ativar motor após auditoria; supervisão/retry de workers,
+  complemento nominal completo e homologação externa da conferência ainda pendentes.
 - [ ] Lote 2: eproc CNJ/documento por instância, continuação do índice e calendário dia×grau.
 - [ ] Lote 3: comparação manual completa e piloto isolado com baseline + dois ciclos reais,
   incluindo distribuição nova observada e latência até aviso interceptado.
@@ -96,8 +98,51 @@ teste. `tjsp:estrutura-vigilancia` inclui esse quarto objeto na prévia do delta
 
 Log18/10/2026 — Lote2 avançou em índice/calendário/identidade e fila; GETs públicos reais de
 eproc registrados, sem solver, credencial ou mensagem. Homologação autenticada/documental,
-liberação e piloto permanecem abertos. Próximo passo independente: auditoria/UI do lote3.
+liberação e piloto permanecem abertos. Auditoria/UI do lote3 registrada abaixo.
 
+
+### Lote3 — auditoria e observação limitada em18/10/2026
+
+- [x] Corrigidas três falhas: cache das Câmaras não veta sonda gratuita do Colégio;
+  ficha tardia preserva decisão humana sob trava; papel documental fica na prova da descoberta
+  e do grau, impedindo que posição no recurso qualifique aviso de primeira instância como contra.
+- [x] Telas reais de vigilância/processo: escopo/data por acervo e confirmação por documento.
+  Chromium1440/1024/390/320, claro/escuro, contraste AA, foco/hover/desabilitado, rede/419,
+  resposta divergente e duplo clique. Fixtures em banco de teste, rollback e rede interceptada.
+- [x]53 testes/295 asserções; dois processos PHP concorrentes em `oficialdata_test` produziram
+  uma capa, dois vínculos e duas descobertas no mesmo CNJ. Não prova supervisão/retry da fila.
+- [x] Baseline **real** USP/Colégio em18/10:81 CNJs, dez leituras,17,734s, R$0.
+  `tjsp:observar-piloto --executar` reserva uma tentativa por data; observações programadas no
+  scheduler para **19 e20/10/2026 às09h35 America/Sao_Paulo**, até dez leituras gratuitas cada.
+  Agenda/comando expiram; sem solver/proxy, ficha, vigilância de cliente, cota ou aviso.
+  Provas em `storage/app/private/tjsp-piloto-20261018/`, volume comum app/scheduler; baseline
+  copiada aos assets privados do host. Falha/interrupção não autoriza repetir a mesma data.
+- [ ] Observar os dois ciclos programados. Diferença de relações é candidato encontrado,
+  não distribuição nova provada; latência publicação→conferência→aviso ainda não medida.
+- [ ] Comparação manual integral PF/PJ por instância, filtros do corte1000 e eproc
+  CNJ/documento/migração/sigilo reais. Faltam acesso processual legítimo e autorização de
+  solver/proxy; não usar sessão de certidões/OAB pessoal.
+
+| Capacidade | Resultado da auditoria | Evidência e limite |
+|---|---|---|
+| Enumeração Câmaras/Colégio | Parcial | USP200/81 estáveis; INSS495 e Itaú/Colégio instáveis. Itaú42 leituras:473/476 únicos, totais481/476. Teto2º não medido |
+| CPF, zero inicial e cpopg | Parcial | PF positivo, além do fim não vazio; BB positivo401; USP/cpopg1000 só primeira página, INSS indisponível |
+| Identidade/vínculo/polo/destinatário/dedup | Aprovado em testes isolados | Dois documentos e decisão humana tardia; cadeia externa completa pendente |
+| Índice2000, atraso, calendário e rollback | Aprovado em testes isolados | Continuidade histórica real sem ledger/delta em produção; sem recoleta paga |
+| UI e persistência concorrente | Aprovado no recorte testado | Oito combinações de tela/tema e dois processos PHP; fila supervisionada real pendente |
+| eproc CNJ/documento por instância | Bloqueado para homologação externa | GET anônimo medido; depende de acesso legítimo e/ou orçamento autorizado |
+| Recorrência e aviso ao vivo | Parcial | Baseline real e duas datas programadas; ciclos futuros e distribuição nova ainda não observados |
+| Liberação de produção/comercial | Bloqueado para liberação | Delta não aplicado e gates do motor/alertas desligados; auditoria gratuita pode continuar |
+
+**Proposta para aprovação posterior:** serviço auxiliar em acervos públicos TJSP explicitamente
+conferidos, com estado parcial por ciclo, candidato nominal sujeito a conferência e aviso após
+vínculo/temporalidade comprovados. Não prometer todas as ações, sigilo ou aviso oficial;
+TRF3/TRT2/TRT15 e Brasil inteiro ficam fora. Frequência/preço dos seis documentos dependem do
+piloto e dos alvos autorizados; tabela comercial intacta. [Provas e custos](smokes.md).
+
+Log18/10/2026 — Lote3 corrigiu cache por acervo e corrida da decisão humana, validou UI e
+concorrência isoladas; baseline gratuita e observações19/20 programadas. Homologação externa,
+piloto ponta a ponta e liberação pendentes; nenhuma mensagem ao contato.
 
 Separar e-SAJ, eproc por sessão, índice nominal de distribuições e certidões. Índice diário não é todo o acervo antigo; migração pode conservar o CNJ e congelar o histórico no sistema antigo. Não usar a OAB pessoal do Felipe. Decisão de unificar cards é de produto, não autorização para alterar a UI nesta organização.
 

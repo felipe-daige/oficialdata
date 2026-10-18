@@ -56,6 +56,10 @@ class VigilanciaController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        if (\Illuminate\Support\Facades\Schema::hasTable('vigilancia_execucoes')) {
+            $vigilancias->load('ultimaExecucaoTjsp');
+        }
+
         /*
          * Quantos processos do acervo cada assinatura vigia — contado por (parte, tribunal, grau),
          * que é exatamente o que ela É. Até 2026-09-06 esta tela não tinha link para processo

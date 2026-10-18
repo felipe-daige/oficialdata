@@ -1083,6 +1083,9 @@ class ProcessosController extends Controller
         // primeiro apagaria o destaque na mesma request em que ele deveria aparecer — o usuário
         // abriria o processo vindo do e-mail e não veria nada realçado, que é o bug de origem.
         $vistoEm = $processo->visto_em;
+        if (\Illuminate\Support\Facades\Schema::hasTable('processo_documentos')) {
+            $processo->load('documentosDescobertos');
+        }
 
         // A trilha única (movimentações + alterações + petições + audiências + marcos) vem do
         // service; a tela só desenha. `$movimentacoes` continua sendo passada porque é ela que

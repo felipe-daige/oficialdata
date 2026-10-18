@@ -2,7 +2,9 @@
      A lista não traz CPF/CNPJ; a ficha traz o documento mascarado. "Provável" = o sistema não decide
      sozinho: mostra tudo lado a lado e quem decide é o usuário. Ver ConferenciaParteDistribuicao. --}}
 @php($conf = ((array) $processo->extras)['conferencia'] ?? null)
-@if (is_array($conf) && in_array($conf['nivel'] ?? '', ['provavel', 'confirmado'], true))
+@if($processo->relationLoaded('documentosDescobertos') && $processo->documentosDescobertos->isNotEmpty())
+    @include('autenticado.processos._conferencia-documentos')
+@elseif (is_array($conf) && in_array($conf['nivel'] ?? '', ['provavel', 'confirmado'], true))
     @php($info = (array) ($conf['informacoes'] ?? []))
     @php($provavel = ($conf['nivel'] ?? '') === 'provavel')
     <div id="conferencia-parte" class="rounded border p-4 mb-4" style="border-color: {{ $provavel ? '#f59e0b' : '#10b981' }}; background-color: {{ $provavel ? '#fffbeb' : '#ecfdf5' }};">

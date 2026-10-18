@@ -13,6 +13,13 @@ use Illuminate\Support\Facades\Schedule;
 // Executado pelo tick real; a telemetria do host lê sem depender de Laravel, fila ou Docker exec.
 Schedule::command('saude:batimento-scheduler')->everyMinute()->withoutOverlapping(2);
 
+// Auditoria TJSP isolada: duas observações gratuitas do controle institucional USP. O comando
+// também limita datas e dez leituras; reserva a data antes da rede e não repete após falha.
+// Expira em20/10/2026; não cria vigilância, não liga os gates do motor e não envia notificações.
+Schedule::command('tjsp:observar-piloto --executar')->dailyAt('09:35')->timezone('America/Sao_Paulo')
+    ->when(fn () => in_array(now('America/Sao_Paulo')->toDateString(), ['2026-10-19', '2026-10-20'], true))
+    ->withoutOverlapping(15)->runInBackground();
+
 Schedule::command('alertas:recalcular')->dailyAt('06:00');
 // Cruzamento entre o que as consultas JÁ PAGAS nomearam e o cadastro do usuário. Não consulta
 // origem e não cobra: relê `consulta_resultados`. Roda logo depois do recálculo diário porque o

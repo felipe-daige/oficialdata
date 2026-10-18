@@ -86,8 +86,10 @@ class VigilanciaTjsp
                     break;
                 }
                 $estado = $acervos[$acervo];
-                $entrada = ['documento' => $documento];
-                if (! $fonte->pronta() || ! $fonte->aplicavelPara($entrada)) {
+                // Documento já validado; a elegibilidade comercial legada consulta o cache
+                // das Câmaras e não representa o Colégio. Cada acervo é sondado separadamente,
+                // sem custo; o provider mantém os guards de egresso e de documento não indexado.
+                if (! $fonte->pronta()) {
                     $acervos[$acervo] = ['status' => 'indisponivel', 'chamadas' => ($estado['chamadas'] ?? 0) + 1,
                         'motivo' => 'fonte_inelegivel'];
 

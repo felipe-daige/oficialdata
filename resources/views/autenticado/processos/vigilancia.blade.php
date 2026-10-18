@@ -139,8 +139,9 @@
 
         // A varredura mais recente da parte. Vigilância se manifesta pelo SILÊNCIO: sem esta
         // data, "nunca me avisaram" e "nunca rodou" ficam indistinguíveis na tela.
-        $datas = array_filter(array_map(fn ($v) => $v->ultima_varredura_em, $grupo['itens']));
+        $datas = array_filter(array_map(fn ($v) => $v->tjsp_ultima_tentativa_em?->copy()->timezone('America/Sao_Paulo') ?? $v->ultima_varredura_em, $grupo['itens']));
         $porParte[$chave]['ultima'] = $datas ? max($datas) : null;
+        $porParte[$chave]['tem_tjsp'] = count(array_filter($grupo['itens'], fn ($v) => app(\App\Services\Monitoramento\EstadoVigilanciaTjsp::class)->apresentar($v) !== null)) > 0;
 
         $primeiro = reset($grupo['itens']);
         $porParte[$chave]['documento'] = $primeiro?->documento();
@@ -178,6 +179,7 @@
 
 <div class="min-h-screen bg-gray-100">
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
+    @include('autenticado.processos._vigilancia-tjsp-painel', ['vigilanciasTjsp' => $vigilancias ?? collect()])
 
     {{-- Molde do cartão de espera e o lugar onde ele nasce. Fica ANTES do header: a varredura de
          linha de base começa no instante da contratação, e a espera é a primeira coisa que a
@@ -376,11 +378,11 @@
                                             @if($grupo['achados'] > 0)
                                                 {{ $grupo['achados'] }} {{ $grupo['achados'] === 1 ? 'processo encontrado' : 'processos encontrados' }}
                                             @else
-                                                Nenhum processo encontrado ainda
+                                                {{ $grupo['tem_tjsp'] ? 'Verificação parcial; não comprova ausência de ações.' : 'Nenhum processo encontrado ainda' }}
                                             @endif
                                             <span class="text-gray-300 px-1">|</span>
                                             @if($grupo['ultima'])
-                                                Última verificação em {{ $grupo['ultima']->format('d/m/Y') }} às {{ $grupo['ultima']->format('H:i') }}
+                                                {{ $grupo['tem_tjsp'] ? 'Última tentativa de verificação em' : 'Última verificação em' }} {{ $grupo['ultima']->format('d/m/Y') }} às {{ $grupo['ultima']->format('H:i') }}
                                             @else
                                                 Aguardando a primeira verificação
                                             @endif
@@ -430,6 +432,8 @@
                                                                 · pausada por saldo
                                                             @elseif($assinatura->pausada_motivo === 'cobertura')
                                                                 · tribunal indisponível
+                                                            @elseif(app(\App\Services\Monitoramento\EstadoVigilanciaTjsp::class)->apresentar($assinatura))
+                                                                · verificação parcial; consulte acervos e datas acima
                                                             @elseif($assinatura->ultima_varredura_em)
                                                                 · última verificação {{ $assinatura->ultima_varredura_em->format('d/m/Y H:i') }}
                                                             @endif
