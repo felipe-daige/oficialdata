@@ -99,7 +99,11 @@ class PaginaCrua {
 }
 
 /** "Navegador" com a forma mínima do Puppeteer, sobre o HTTP + websocket do DevTools. */
-export const conectar = async ({ porta, tetoMs = 20000 }) => {
+export const conectar = async ({ porta, tetoMs = 20000, browserWsPerfil = null }) => {
+  if (browserWsPerfil) {
+    const { conectarPorPerfil } = await import('./cdp-browser-ws.mjs');
+    return conectarPorPerfil({ perfil: browserWsPerfil, tetoMs });
+  }
   const base = `http://127.0.0.1:${porta}`;
   const json = async (caminho, metodo = 'GET') => (await fetch(`${base}${caminho}`, { method: metodo, signal: AbortSignal.timeout(tetoMs) })).json();
   await json('/json/version'); // prova de vida: erra rápido se o Chrome não está lá

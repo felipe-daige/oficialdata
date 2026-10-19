@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { validarPedido, interpretar } = await import('../ferramentas/mte-atendente.mjs');
+const { validarPedido, interpretar, deveSondar } = await import('../ferramentas/mte-atendente.mjs');
 
 test('pedido: CNPJ vira tipo 0, CPF vira tipo 1; o resto e recusado antes da origem', () => {
   assert.deepEqual(validarPedido({ id: 'abcd-1234', documento: '02.558.157/0001-62' }), { id: 'abcd-1234', documento: '02558157000162', tipo: '0' });
@@ -36,4 +36,14 @@ test('4xx com recado da origem = documento recusado; 5xx = erro', () => {
 test('sem XHR: recado de validacao da tela = recusado; silencio = erro', () => {
   assert.equal(interpretar({ caminho: '/Certidao/Emitir', erroTela: 'O número do CPF/CNPJ informado não é válido ou não foi encontrado.' }).status, 'documento_recusado');
   assert.equal(interpretar({ caminho: '/Certidao/Emitir' }).status, 'erro');
+});
+
+test('sessao viva tambem e sondada periodicamente: sem isto ela expira ociosa (19/10, 14:42)', () => {
+  const agora = 10_000_000;
+  // Fora de VIVA: a cada 60 s, como antes.
+  assert.equal(deveSondar({ sessao: 'EXPIRADA', agora, ultimaSonda: agora - 61_000, renovarMs: 600_000 }), true);
+  assert.equal(deveSondar({ sessao: 'DESCONHECIDA', agora, ultimaSonda: agora - 30_000, renovarMs: 600_000 }), false);
+  // VIVA: renova no intervalo de keep-alive, e não antes.
+  assert.equal(deveSondar({ sessao: 'VIVA', agora, ultimaSonda: agora - 599_000, renovarMs: 600_000 }), false);
+  assert.equal(deveSondar({ sessao: 'VIVA', agora, ultimaSonda: agora - 600_001, renovarMs: 600_000 }), true);
 });

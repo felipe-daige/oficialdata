@@ -65,6 +65,7 @@ INTERVALO="10"
 RELOGAR=""
 SO_VNC=""
 QUAL="ccc"
+BROWSER_WS_PERFIL=""
 
 uso() {
   echo "uso: $0 {abrir|encadear|sonda|sonda-status|sonda-parar|manter|manter-status|manter-parar|atendente|atendente-status|atendente-parar|fechar} --rotulo NOME [--url URL] [--alvos LISTA] [--espera SEG] [--container NOME] [--porta PORTA_VNC]" >&2
@@ -86,6 +87,7 @@ while [ $# -gt 0 ]; do
     --relogar) RELOGAR="$2"; shift 2 ;;
     --so-vnc) SO_VNC=1; shift ;;
     --qual) QUAL="$2"; shift 2 ;;
+    --browser-ws-perfil) BROWSER_WS_PERFIL="$2"; shift 2 ;;
     *) echo "opção desconhecida: $1" >&2; uso ;;
   esac
 done
@@ -302,8 +304,14 @@ esac
 DIR_ATENDENTE="/estado/${QUAL}-atendente"
 PADRAO_ATENDENTE="${QUAL}-atendente/[a]tendente.mjs"
 
+# `--browser-ws-perfil DIR` (2026-10-19): Chrome aberto SEM porta de automação, com a depuração
+# remota ligada à mão em `chrome://inspect` (só o websocket do browser; `/json/*` dá 404). O
+# atendente fala com ele por `cdp-browser-ws.mjs` e cada conexão nova pede o "Permitir" humano no
+# próprio Chrome. Usado com o perfil logado em 19/10 (`/tmp/govbr-diagnostico-20261019/perfil`).
 atendente() {
-  PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${DIR_ESTADO}/perfil/DevToolsActivePort 2>/dev/null" || true)
+  PERFIL_CDP="${BROWSER_WS_PERFIL:-${DIR_ESTADO}/perfil}"
+  [[ "$PERFIL_CDP" =~ ^/[A-Za-z0-9._/-]+$ ]] || { echo "perfil inválido" >&2; exit 1; }
+  PORTA_CDP=$(docker exec "$CONTAINER" sh -c "head -1 ${PERFIL_CDP}/DevToolsActivePort 2>/dev/null" || true)
   [ -n "$PORTA_CDP" ] || { echo "Chrome de '$ROTULO' não encontrado — rode 'abrir', logue e 'encadear --alvos ${QUAL}' antes" >&2; exit 1; }
   AQUI="$(cd "$(dirname "$0")" && pwd)"
   docker exec -u www-data "$CONTAINER" sh -c "pkill -f '${PADRAO_ATENDENTE}' 2>/dev/null || true"
@@ -313,8 +321,12 @@ atendente() {
   # O do MTE fala CDP cru (o `puppeteer.connect` trava no Chrome 153): vai junto o cliente.
   docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_ATENDENTE}/cdp-cru.mjs" < "$AQUI/cdp-cru.mjs" \
     || { echo "falha ao copiar cdp-cru.mjs" >&2; exit 1; }
+  docker exec -i -u www-data "$CONTAINER" sh -c "cat > ${DIR_ATENDENTE}/cdp-browser-ws.mjs" < "$AQUI/cdp-browser-ws.mjs" \
+    || { echo "falha ao copiar cdp-browser-ws.mjs" >&2; exit 1; }
+  EXTRA_WS=""
+  [ -n "$BROWSER_WS_PERFIL" ] && EXTRA_WS="--browser-ws-perfil ${BROWSER_WS_PERFIL}"
   docker exec -d -u www-data -w /app "$CONTAINER" sh -c \
-    "node ${DIR_ATENDENTE}/atendente.mjs --atender --porta ${PORTA_CDP} >> ${DIR_ATENDENTE}/atendente.log 2>&1"
+    "node ${DIR_ATENDENTE}/atendente.mjs --atender --porta ${PORTA_CDP} ${EXTRA_WS} >> ${DIR_ATENDENTE}/atendente.log 2>&1"
   sleep 3
   docker exec "$CONTAINER" sh -c "pgrep -f '${PADRAO_ATENDENTE}' >/dev/null" \
     && echo "atendente ${QUAL} rodando; acompanhe com: $0 atendente-status --rotulo $ROTULO --qual ${QUAL}" >&2 \

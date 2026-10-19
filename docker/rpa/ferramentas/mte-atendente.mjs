@@ -74,6 +74,15 @@ export const interpretar = ({ caminho, resposta = null, erroTela = '' }) => {
   return { status: 'erro', mensagem: recado !== '' ? recado : 'A tela do MTE não enviou o pedido (Turnstile ou tela alterada).' };
 };
 
+/**
+ * Quando abrir `/Certidao/Emitir` sem emitir. Fora de VIVA, a cada 60 s (descobre o relogin). VIVA,
+ * a cada `renovarMs`: a sessão do eProcesso é deslizante (o prazo avança numa visita depois da
+ * metade da janela de ~1 h) e, sem pedido nenhum, ninguém a visitava — foi assim que a sessão
+ * logada em 19/10 expirou às 14:42, ociosa, com o atendente parado em VIVA.
+ */
+export const deveSondar = ({ sessao, agora, ultimaSonda, renovarMs }) =>
+  agora - ultimaSonda > (sessao === 'VIVA' ? renovarMs : 60000);
+
 const argumento = (argv, nome, padrao = null) => {
   const i = argv.indexOf(`--${nome}`);
   return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
@@ -160,6 +169,8 @@ const gravarPdf = async (dados, documento, pdfBase64) => {
 
 export const executar = async (argv) => {
   const porta = Number(argumento(argv, 'porta'));
+  const browserWsPerfil = argumento(argv, 'browser-ws-perfil');
+  const renovarMs = Math.max(60, Number(argumento(argv, 'renovar-s', '600')) || 600) * 1000;
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
   const dados = argumento(argv, 'dados', '/dados');
   const fila = argumento(argv, 'fila', join(dados, 'app', 'private', 'rpa', 'mte'));
@@ -189,11 +200,12 @@ export const executar = async (argv) => {
     if (nomes.length === 0) {
       // Sessão expirada: o Laravel para de mandar pedido (`atendenteVivo()` = falso), então ninguém
       // mais emitiria e o estado nunca voltaria a VIVA depois do relogin. Sonda a tela a cada 60 s,
-      // SEM emitir — só confere se `/Certidao/Emitir` abre logado.
-      if (sessao !== 'VIVA' && Date.now() - ultimaSonda > 60000) {
+      // SEM emitir — só confere se `/Certidao/Emitir` abre logado. Sessão VIVA também é visitada,
+      // no ritmo do keep-alive (`deveSondar`), para o prazo deslizante não vencer ocioso.
+      if (deveSondar({ sessao, agora: Date.now(), ultimaSonda, renovarMs })) {
         ultimaSonda = Date.now();
         try {
-          if (!browser) browser = await conectar({ porta, tetoMs: 20000 });
+          if (!browser) browser = await conectar({ porta, tetoMs: 20000, browserWsPerfil });
           if (!page) page = await browser.newPage();
           await page.goto(ENTRADA, { timeout: 45000 });
           sessao = CAMINHO_EMITIR.test(new URL(page.url()).pathname) ? 'VIVA' : 'EXPIRADA';
@@ -226,7 +238,7 @@ export const executar = async (argv) => {
         resultado = { status: 'erro', mensagem: 'pedido expirado antes do atendimento' };
       } else {
         try {
-          if (!browser) browser = await conectar({ porta, tetoMs: 20000 });
+          if (!browser) browser = await conectar({ porta, tetoMs: 20000, browserWsPerfil });
           if (!page) page = await browser.newPage();
           resultado = await comTeto(emitir(page, pedido), 120000, { status: 'erro', mensagem: 'emissão travou' });
           if (resultado.status === 'sucesso') {
