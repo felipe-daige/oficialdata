@@ -2,12 +2,14 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
-        <div class="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div class="mb-4 sm:mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between" data-admin-intro>
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Kits de Consulta</h1>
-                <p class="text-sm text-gray-500 mt-0.5">Presets de seleção para a Consulta por Fontes. Preço por desconto (%) ou fixo em R$; visível/cobrado para todos os usuários ou só os selecionados. O preço só se aplica quando a seleção do usuário bate exatamente com o kit.</p>
+                <h1 class="sr-only" data-admin-title>Admin — Kits de Consulta</h1>
+<x-admin.ajuda>
+Presets de seleção para a Consulta por Fontes. Preço por desconto (%) ou fixo em R$; visível/cobrado para todos os usuários ou só os selecionados. O preço só se aplica quando a seleção do usuário bate exatamente com o kit.
+</x-admin.ajuda>
             </div>
-            <a href="/app/admin/kits/novo" data-link class="inline-flex items-center justify-center gap-1.5 rounded bg-gray-900 px-4 py-2 text-sm sm:text-sm font-semibold text-white transition hover:bg-gray-700 flex-shrink-0">Novo kit</a>
+            <a data-admin-button="primary" href="/app/admin/kits/novo" data-link class="inline-flex items-center justify-center gap-1.5 text-sm sm:text-sm transition flex-shrink-0">Novo kit</a>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'kits'])

@@ -1,5 +1,5 @@
-<div class="ac-split-title"><span class="ac-note">{{ $contexto['tipo'] === 'conta' ? 'Conta selecionada' : 'Pessoa selecionada' }}</span><button class="ac-btn ac-close" data-ac-close aria-label="Fechar contexto">×</button></div>
-<button class="ac-btn ac-mobile-back" data-ac-close>← Voltar à lista</button>
+<div class="ac-split-title"><span class="ac-note">{{ $contexto['tipo'] === 'conta' ? 'Conta selecionada' : 'Pessoa selecionada' }}</span><button data-admin-button="icon" class="ac-btn ac-close" data-ac-close aria-label="Fechar contexto">×</button></div>
+<button data-admin-button="secondary" class="ac-btn ac-mobile-back" data-ac-close>← Voltar à lista</button>
 <h2 tabindex="-1" data-ac-focus>{{ $contexto['titulo'] }}</h2>
 @if($contexto['tipo'] === 'conta')
 <p class="ac-note">Responsável: {{ $contexto['titular']->name }} {{ $contexto['titular']->sobrenome }}</p>
@@ -14,4 +14,4 @@
 <p class="ac-note">Autoria registrada no movimento. Histórico sem autor não é atribuído por suposição. O saldo pertence à conta.</p>
 @endif
 <dl><dt>Última atividade registrada</dt><dd>{{ $contexto['ultima'] ? \App\Support\HoraBr::de($contexto['ultima']) : 'Sem atividade registrada' }}</dd></dl>
-<div class="ac-actions"><a class="ac-btn ac-primary" href="{{ $contexto['ficha'] }}" data-link>Abrir ficha completa</a><a class="ac-btn" href="{{ $contexto['trilha'] }}" data-link>{{ $contexto['tipo'] === 'conta' ? 'Ver trilha da conta' : 'Ver trilha da pessoa' }}</a></div>
+<div class="ac-actions"><a data-admin-button="primary" class="ac-btn ac-primary" href="{{ $contexto['ficha'] }}" data-link>Abrir ficha completa</a><a data-admin-button="secondary" class="ac-btn" href="{{ $contexto['trilha'] }}" data-link>{{ $contexto['tipo'] === 'conta' ? 'Ver trilha da conta' : 'Ver trilha da pessoa' }}</a></div>

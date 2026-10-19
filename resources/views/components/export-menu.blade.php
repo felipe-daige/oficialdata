@@ -14,7 +14,7 @@
      export-option (download GET, download POST com ids[], ou encadeia num 2º modal).
      Cache-robusto: abre por onclick inline, sem JS-file (padrão do design system). --}}
 
-<button type="button" data-export-menu="{{ $id }}"
+<button type="button" @if(request()->is('app/admin*')) data-admin-button="secondary" @endif data-export-menu="{{ $id }}"
     onclick="document.getElementById('{{ $id }}').classList.remove('hidden')"
     {{ $attributes->merge(['class' => 'auth-control inline-flex items-center justify-center gap-1.5 rounded border border-gray-300 bg-white text-gray-700 transition-colors hover:bg-gray-50']) }}>
     @isset($icone)

@@ -22,12 +22,9 @@
 
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3" data-admin-intro>
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Mapas e geolocalização</h1>
-                <p class="text-sm text-gray-500 mt-0.5">
-                    Gasto da OficialData na API do Google Maps. Custo NOSSO — não passa pelo saldo do cliente.
-                </p>
+                <h1 class="sr-only" data-admin-title>Admin — Mapas e geolocalização</h1>
             </div>
             <form method="GET" action="/app/admin/mapas" class="shrink-0">
                 <label for="mes" class="sr-only">Mês</label>
@@ -137,9 +134,9 @@
                             Atingido o teto, a prévia para de emitir imagem e o nó de localização volta a ser
                             texto. <strong>0 desliga o freio.</strong>
                         </p>
-                        <button type="submit"
-                                class="mt-2 w-full text-sm font-semibold text-white rounded px-3 py-2 cursor-pointer"
-                                style="background-color:var(--ui-action)">Salvar teto</button>
+                        <button data-admin-button="primary" type="submit"
+                                class="mt-2 w-full text-sm cursor-pointer"
+                                >Salvar teto</button>
                     </form>
                 </div>
             </div>

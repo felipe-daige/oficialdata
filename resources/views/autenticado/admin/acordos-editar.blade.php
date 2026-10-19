@@ -87,11 +87,11 @@
                     <input type="text" name="motivo" required minlength="3" maxlength="500" value="{{ old('motivo') }}" placeholder="Ex.: piloto comercial de 30 dias" class="mt-1 w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                 </label>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <button type="submit" class="admin-action inline-flex items-center justify-center px-4 py-2.5 rounded text-sm font-semibold text-white hover:opacity-90 cursor-pointer" style="background-color: #0b1f3a">
+                    <button data-admin-button="primary" type="submit" class="admin-action inline-flex items-center justify-center text-sm hover:opacity-90 cursor-pointer" >
                         {{ $ehPersonalizado ? 'Salvar acordo' : 'Conceder acordo' }}
                     </button>
-                    <a href="{{ route('app.admin.acordos.index') }}" data-link class="inline-flex items-center justify-center px-4 py-2.5 rounded text-sm font-semibold text-gray-700 border border-gray-300 bg-white hover:bg-gray-50">Voltar</a>
-                    <a href="{{ route('app.admin.usuarios.show', $alvo->id) }}" data-link class="inline-flex items-center justify-center px-4 py-2.5 rounded text-sm font-semibold text-gray-700 border border-gray-300 bg-white hover:bg-gray-50">Abrir a ficha da conta</a>
+                    <a data-admin-button="secondary" href="{{ route('app.admin.acordos.index') }}" data-link class="inline-flex items-center justify-center text-sm">Voltar</a>
+                    <a data-admin-button="secondary" href="{{ route('app.admin.usuarios.show', $alvo->id) }}" data-link class="inline-flex items-center justify-center text-sm">Abrir a ficha da conta</a>
                 </div>
             </div>
         </form>

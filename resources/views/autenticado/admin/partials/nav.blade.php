@@ -45,18 +45,12 @@
 
      O 2º nível fica: ele é das TELAS do grupo ativo, e a sidebar não desce até lá. --}}
 
-<button type="button" class="ac-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">Buscar conta, pessoa, pedido ou tela… <kbd>Ctrl K</kbd></button>
+<button data-admin-control="selection" type="button" class="ac-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">Buscar conta, pessoa, pedido ou tela… <kbd>Ctrl K</kbd></button>
 @if(($_grupos[$_grupoAtivo]['filhos'] ?? []) !== [])
     {{-- 2º nível: só as telas do grupo ativo. Fora do grupo elas nem existem na tela, e é isso que
          tira as 13 abas da cara do operador sem esconder rota nenhuma. --}}
-    <div class="mb-5 -mx-4 px-4 sm:mx-0 sm:px-0 pt-2 flex gap-1.5 text-sm overflow-x-auto overscroll-x-contain" aria-label="Telas de {{ $_grupos[$_grupoAtivo]['rotulo'] }}">
-        @foreach($_grupos[$_grupoAtivo]['filhos'] as $_fk => [$_flabel, $_fhref])
-            @php($_fn = $_contagens[$_fk] ?? 0)
-            <a href="{{ $_fhref }}" data-link
-               @if($_folha === $_fk) aria-current="page" @endif
-               class="admin-subnav-link shrink-0 whitespace-nowrap min-h-9 px-3 py-1.5 rounded inline-flex items-center gap-1.5 {{ $_folha === $_fk ? 'bg-gray-900 text-white font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">{{ $_flabel }}@if($_fn > 0)<span class="inline-flex items-center justify-center text-white text-sm font-bold rounded-full px-1.5" style="background-color:{{ $_tom[$_fk] ?? '#dc2626' }}">{{ $_fn }}</span>@endif</a>
-        @endforeach
-    </div>
+    <x-admin.abas :abas="$_grupos[$_grupoAtivo]['filhos']" :ativa="$_folha"
+        :rotulo="'Telas de '.$_grupos[$_grupoAtivo]['rotulo']" :contagens="$_contagens" :tons="$_tom" />
 @else
     <div class="mb-5"></div>
 @endif

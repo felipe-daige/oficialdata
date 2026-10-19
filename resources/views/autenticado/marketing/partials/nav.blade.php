@@ -11,14 +11,5 @@
         $_abas[match ($_chave) { 'marketing' => 'clientes', 'mensageria' => 'whatsapp', default => $_chave }] = $_folha;
     }
 @endphp
-<nav class="mb-4 flex flex-wrap gap-1 border-b border-gray-300" aria-label="Seções do marketing">
-    @foreach($_abas as $chave => [$rotulo, $href])
-        @php($ativa = $_tab === $chave)
-        <a href="{{ $href }}" data-link
-           class="px-3 py-2 text-sm font-semibold rounded-t border border-b-0 {{ $ativa ? 'text-white' : 'text-gray-500 bg-white border-gray-300 hover:text-gray-800' }}"
-           @if($ativa) style="background-color:#0b1f3a; border-color:#0b1f3a" aria-current="page" @endif>
-            {{ $rotulo }}
-        </a>
-    @endforeach
-</nav>
-<button type="button" class="ac-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">{{ ($actorUser ?? auth()->user())?->is_admin ? 'Buscar conta, pessoa, pedido ou tela…' : 'Buscar tela…' }}</button>
+<x-admin.abas :abas="$_abas" :ativa="$_tab" rotulo="Seções do marketing" :comunicacao="true" class="comunicacao-nav" />
+<button type="button" data-admin-control="search" class="ac-search" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))">{{ ($actorUser ?? auth()->user())?->is_admin ? 'Buscar conta, pessoa, pedido ou tela…' : 'Buscar tela…' }}</button>

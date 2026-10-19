@@ -78,12 +78,12 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
         <div class="pf mx-auto space-y-4">
-            <header>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Consultas penduradas</h1>
-                <p class="text-sm text-gray-500 mt-1" style="max-width: 60ch">
-                    A origem não entregou e o valor fica retido enquanto o sistema tenta de novo.
+            <header data-admin-intro>
+                <h1 class="sr-only" data-admin-title>Consultas penduradas</h1>
+<x-admin.ajuda>
+A origem não entregou e o valor fica retido enquanto o sistema tenta de novo.
                     Se entregar, a cobrança fica. Se desistir, o valor volta ao cliente.
-                </p>
+</x-admin.ajuda>
             </header>
 
             @include('autenticado.admin.partials.nav', ['tab' => 'pendencias-fontes'])
@@ -123,7 +123,7 @@
                         <option value="{{ $f }}" @selected($filtroFonte === $f)>{{ $nomeFonte($f) }}</option>
                     @endforeach
                 </select>
-                <noscript><button class="pf-btn">Filtrar</button></noscript>
+                <noscript><button data-admin-button="secondary" class="pf-btn">Filtrar</button></noscript>
                 @if($filtrado)
                     <a href="{{ route('app.admin.pendencias-fontes.index') }}" data-link class="pf-btn pf-btn--texto">Limpar filtros</a>
                 @endif
@@ -139,9 +139,9 @@
                         @csrf
                         <input type="hidden" name="fonte" value="{{ $filtroFonte }}">
                         <input type="hidden" name="acao" value="retestar">
-                        <button class="pf-btn">Retestar agora</button>
+                        <button data-admin-button="secondary" class="pf-btn">Retestar agora</button>
                     </form>
-                    <button type="button" class="pf-btn pf-btn--perigo"
+                    <button data-admin-button="danger" type="button" class="pf-btn pf-btn--perigo"
                             onclick="modalPainel('pf-modal-massa', true)">Estornar todas</button>
                 </div>
             @endif
@@ -210,13 +210,13 @@
                                 <div class="pf-acoes">
                                     <form method="POST" action="{{ route('app.admin.pendencias-fontes.retestar', $p) }}" style="display: contents">
                                         @csrf
-                                        <button class="pf-btn">Retestar</button>
+                                        <button data-admin-button="secondary" class="pf-btn">Retestar</button>
                                     </form>
-                                    <button type="button" class="pf-btn pf-btn--texto"
+                                    <button data-admin-button="quiet" type="button" class="pf-btn pf-btn--texto"
                                             data-acao="{{ route('app.admin.pendencias-fontes.liberar', $p) }}"
                                             data-descricao="{{ $descricao }}"
                                             onclick="pfConfirmar(this, 'pf-modal-liberar')">Encerrar</button>
-                                    <button type="button" class="pf-btn pf-btn--texto pf-btn--perigo"
+                                    <button data-admin-button="danger" type="button" class="pf-btn pf-btn--texto pf-btn--perigo"
                                             data-acao="{{ route('app.admin.pendencias-fontes.estornar', $p) }}"
                                             data-descricao="{{ $descricao }}"
                                             data-efeito="{{ (float) $p->valor_retido > 0

@@ -199,12 +199,12 @@
     @if($temEdicao || $podeAutomatizar)
         <div class="af-acoes">
             @if($temEdicao)
-                <button type="submit" name="acao" value="salvar" class="af-btn af-btn--primario">Salvar alterações</button>
+                <button data-admin-button="primary" type="submit" name="acao" value="salvar" class="af-btn af-btn--primario">Salvar alterações</button>
             @endif
             {{-- Escondido na pausa por env: o botão não desfaz a pausa, e
                  oferecê-lo prometia uma ação que o servidor recusa. --}}
             @if($podeAutomatizar)
-                <button type="submit" name="acao" value="automatizar" class="af-btn af-btn--sec">Devolver ao controle automático</button>
+                <button data-admin-button="secondary" type="submit" name="acao" value="automatizar" class="af-btn af-btn--sec">Devolver ao controle automático</button>
                 <span class="af-ajuda">reabre, solta o congelamento e zera os votos acumulados</span>
             @endif
         </div>

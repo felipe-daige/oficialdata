@@ -1,11 +1,20 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [plataforma, design-system]
 ---
 
 # Design System — DANFE Modernizado
+
+## Admin canônico — 19/10/2026
+
+- Navegação: `x-admin.abas` + `x-admin.icone`, alimentados por `AdminNav`; Comunicação usa o mesmo renderer e mantém os atributos de navegação SPA. Abas com ícones20px, alvo46px, agrupamento com borda/raio12px e estado ativo suave; celular em duas colunas, sem cortar rótulos.
+- Ações: `data-admin-button="primary|secondary|danger|quiet|icon"` no elemento nativo `button` ou `a`. Uma regra em `public/css/admin-console.css` controla geometria, cores e estados, inclusive fragmentos e strings JS. Primário usa `--ui-action-solido` com branco; destrutivo usa tokens vermelhos. Sem cor/padding local novo. Preservar `type`, `name`, `value`, bindings, confirmação e autorização.
+- Texto: listagens dispensam blocos introdutórios repetidos; título acessível `data-admin-title`/`sr-only` e ajuda nativa recolhida `x-admin.ajuda`. Manter identidade de pessoa/item em fichas/editores e texto que informa erro, impacto ou confirmação. Nunca ocultar todos os parágrafos por CSS.
+- Validação e evidências: [README do admin](../../produtos/admin/README.md#navegação-e-ações-canônicas--19102026). Estados de seleção, cards de métricas e botões que abrem seletores mantêm os componentes próprios; não converter um card em botão regular.
+
+Log19/10/2026 — Contrato único de abas e ações administrativas, com ajuda contextual e redução dos títulos introdutórios.
 
 ## Console administrativo — 18/10/2026
 

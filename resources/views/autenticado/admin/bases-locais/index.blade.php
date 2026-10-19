@@ -1,12 +1,12 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Bases locais</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Bases públicas carregadas no nosso banco e consultadas sem custo de provedor. Cada uma é
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Bases locais</h1>
+<x-admin.ajuda>
+Bases públicas carregadas no nosso banco e consultadas sem custo de provedor. Cada uma é
                 recarregada sozinha na data agendada; o botão pede uma carga agora, que o scheduler executa em
                 até 1 minuto (a da PGFN leva ~17 min).
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'bases-locais'])
@@ -86,16 +86,16 @@
                         @php($bloqueado = $b['em_andamento'] || $b['pedido'])
                         <form method="POST" action="{{ route('app.admin.bases-locais.atualizar', $b['chave']) }}">
                             @csrf
-                            <button type="submit" @disabled($bloqueado)
-                                    class="min-h-9 px-3 py-1.5 rounded text-sm font-semibold text-white disabled:opacity-50"
-                                    style="background-color:#1d4ed8">Atualizar agora</button>
+                            <button data-admin-button="primary" type="submit" @disabled($bloqueado)
+                                    class="min-h-9 text-sm disabled:opacity-50"
+                                    >Atualizar agora</button>
                         </form>
                         <form method="POST" action="{{ route('app.admin.bases-locais.atualizar', $b['chave']) }}"
                               onsubmit="return confirm('Refazer a carga mesmo que a versão já esteja publicada?')">
                             @csrf
                             <input type="hidden" name="forcar" value="1">
-                            <button type="submit" @disabled($bloqueado)
-                                    class="min-h-9 px-3 py-1.5 rounded text-sm font-semibold text-gray-700 border border-gray-300 bg-white disabled:opacity-50">Refazer (forçar)</button>
+                            <button data-admin-button="secondary" type="submit" @disabled($bloqueado)
+                                    class="min-h-9 text-sm disabled:opacity-50">Refazer (forçar)</button>
                         </form>
                     </div>
 

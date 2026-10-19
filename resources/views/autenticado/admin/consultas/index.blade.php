@@ -44,12 +44,8 @@
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page trilha-pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Trilha de consultas</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Um pedido por linha, de todos os usuários; abrir mostra as fontes daquele lote com
-                o código que o provedor devolveu. Leitura apenas — nada aqui reexecuta ou cobra consulta.
-            </p>
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Trilha de consultas</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'trilha-consultas'])
@@ -103,8 +99,8 @@
                 <input type="text" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="CNPJ, razão social ou e-mail"
                        style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
-            <button type="submit" class="auth-control px-4 rounded text-white text-sm font-semibold hover:opacity-90" style="background-color:#1e4679">Filtrar</button>
-            <a href="{{ route('app.admin.consultas') }}" class="auth-control inline-flex items-center px-3 text-sm text-gray-500 hover:text-gray-900">Limpar</a>
+            <button data-admin-button="primary" type="submit" class="auth-control text-sm hover:opacity-90" >Filtrar</button>
+            <a data-admin-button="secondary" href="{{ route('app.admin.consultas') }}" class="auth-control inline-flex items-center text-sm">Limpar</a>
         </form>
 
         @if($emAndamento->isNotEmpty())
@@ -236,7 +232,7 @@
                             <td class="px-3 py-2 align-top trilha-cel--pedido" data-label="Pedido">
                                 {{-- O botão fica pelo teclado e pelo leitor de tela: Enter nele
                                      dispara o mesmo click, que sobe para a linha. --}}
-                                <button type="button" aria-expanded="{{ $_expandir ? 'true' : 'false' }}"
+                                <button data-admin-control="selection" type="button" aria-expanded="{{ $_expandir ? 'true' : 'false' }}"
                                         class="flex items-center gap-1 font-mono text-sm text-gray-900 hover:underline">
                                     <span style="width:.7rem;display:inline-block;color:#9ca3af">{{ $_expandir ? '▾' : '▸' }}</span>#{{ $lote->id }}
                                 </button>

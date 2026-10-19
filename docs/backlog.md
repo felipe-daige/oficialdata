@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-19 — Admin: abas/ícones compartilhados com Comunicação, ações canônicas e retirada dos blocos introdutórios;144 cenários visuais e625 regressões aprovados. [Registro](produtos/admin/README.md#navegação-e-ações-canônicas--19102026).
+
 - [x] 2026-10-19 — Despesas de provedores: lançamento manual auditado, totais por fornecedor e extrato por período; mensalidades em reais incluídas, recargas/acertos sem duplicação. [Registro](produtos/admin/README.md#despesas-dos-provedores--19102026).
 
 - [x] 2026-10-19 — Inteiro teor próprio: E2E989 comprovado, emissão liberada às contas habilitadas e docs/memória/catálogos consolidados;84 testes/887 asserções, sem nova emissão paga. [Prova e liberação](provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).

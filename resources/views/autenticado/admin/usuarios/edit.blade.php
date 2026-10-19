@@ -34,7 +34,7 @@
                 <p class="text-sm text-gray-500 mt-0.5">{{ $usuario->email }} · ID <code class="text-gray-600">#{{ $usuario->id }}</code></p>
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto">
-                <a href="{{ route('app.admin.usuarios.show', $usuario->id) }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center px-3 py-2 rounded border border-gray-300 text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50 whitespace-nowrap">Detalhe completo</a>
+                <a data-admin-button="secondary" href="{{ route('app.admin.usuarios.show', $usuario->id) }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm whitespace-nowrap">Detalhe completo</a>
             </div>
         </div>
 

@@ -35,7 +35,7 @@
             {{ $slot }}
         </div>
         @if($fechar || $fecharId)
-            <button type="button" @if($fecharId) id="{{ $fecharId }}" @else onclick="{{ $fechar }}" @endif
+            <button type="button" @if(request()->is('app/admin*')) data-admin-button="icon" @endif @if($fecharId) id="{{ $fecharId }}" @else onclick="{{ $fechar }}" @endif
                     aria-label="Fechar" class="mc-x">
                 <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/>

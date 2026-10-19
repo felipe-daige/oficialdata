@@ -1,8 +1,7 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Auditoria</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Trilha global das ações executadas por operadores OficialData.</p>
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Auditoria</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'auditoria'])

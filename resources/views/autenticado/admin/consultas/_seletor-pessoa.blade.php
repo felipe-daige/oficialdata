@@ -39,7 +39,7 @@
     <input type="hidden" name="user" value="{{ $userAtual }}" data-pessoa-user data-filtro>
     <input type="hidden" name="escopo" value="{{ $escopoAtual }}" data-pessoa-escopo>
 
-    <button type="button" data-pop-toggle aria-haspopup="listbox" aria-expanded="false"
+    <button data-admin-control="selection" type="button" data-pop-toggle aria-haspopup="listbox" aria-expanded="false"
             style="border:1px solid var(--ui-border)"
             class="mt-1 w-full min-h-11 flex items-center justify-between gap-2 rounded bg-white px-3 py-2.5 text-sm hover:border-gray-400">
         <span class="truncate {{ $selecionado ? 'font-semibold text-gray-900' : 'text-gray-500' }}">{{ $rotulo }}</span>
@@ -56,7 +56,7 @@
         </div>
 
         <div class="max-h-[26rem] overflow-y-auto" data-pessoa-lista>
-            <button type="button" data-pessoa-opcao data-user="" data-escopo="conta" data-busca="toda a base"
+            <button data-admin-control="selection" type="button" data-pessoa-opcao data-user="" data-escopo="conta" data-busca="toda a base"
                     class="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-gray-50 {{ $userAtual === '' ? 'trilha-pessoa--ativa' : '' }}">
                 <span class="text-sm font-semibold text-gray-900">Toda a base</span>
                 <span class="text-sm text-gray-500 tabular-nums">{{ $totalBase }}</span>
@@ -72,7 +72,7 @@
                          conta de uma pessoa ele é redundante, e nas com equipe ele é o que impede
                          a leitura errada de que o titular consultou tudo aquilo — a Mariana tem 8
                          no nome e 0 de uso próprio. --}}
-                    <button type="button" data-pessoa-opcao data-user="{{ $dono->id }}" data-escopo="conta"
+                    <button data-admin-control="selection" type="button" data-pessoa-opcao data-user="{{ $dono->id }}" data-escopo="conta"
                             data-busca="{{ mb_strtolower($dono->name.' '.$donoEmail) }}"
                             class="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-gray-50 {{ $userAtual === (string) $dono->id && $escopoAtual === 'conta' ? 'trilha-pessoa--ativa' : '' }}">
                         <span class="min-w-0">
@@ -88,7 +88,7 @@
                     </button>
 
                     @foreach($assentos as $p)
-                        <button type="button" data-pessoa-opcao data-user="{{ $p->id }}" data-escopo="pessoa"
+                        <button data-admin-control="selection" type="button" data-pessoa-opcao data-user="{{ $p->id }}" data-escopo="pessoa"
                                 data-busca="{{ mb_strtolower($p->name.' '.$p->email.' '.$donoEmail) }}"
                                 class="flex w-full items-center justify-between gap-3 py-1.5 pl-8 pr-3 text-left hover:bg-gray-50 {{ $userAtual === (string) $p->id && $escopoAtual === 'pessoa' ? 'trilha-pessoa--ativa' : '' }}">
                             <span class="min-w-0">
@@ -114,8 +114,8 @@
                 <span class="truncate text-sm text-gray-500">
                     {{ $escopoAtual === 'conta' ? 'Mostrando a conta inteira' : 'Mostrando só '.$selecionado->name }}
                 </span>
-                <button type="button" data-pessoa-opcao data-user="" data-escopo="conta"
-                        class="shrink-0 text-sm font-semibold" style="color:var(--ui-tint-action-text)">Limpar</button>
+                <button data-admin-button="secondary" type="button" data-pessoa-opcao data-user="" data-escopo="conta"
+                        class="shrink-0 text-sm" >Limpar</button>
             </div>
         @endif
     </div>

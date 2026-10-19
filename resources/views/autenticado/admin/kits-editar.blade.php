@@ -5,7 +5,9 @@
 
         <div class="mb-4 sm:mb-6">
             <h1 class="text-xl sm:text-2xl font-bold text-gray-900">{{ $_novo ? 'Novo kit' : 'Editar kit — '.$kit->nome }}</h1>
-            <p class="text-sm text-gray-500 mt-0.5">O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale quando a seleção final bate exatamente com as fontes marcadas aqui.</p>
+<x-admin.ajuda>
+O kit preenche a seleção na tela de Consulta por Fontes; o desconto só vale quando a seleção final bate exatamente com as fontes marcadas aqui.
+</x-admin.ajuda>
         </div>
 
         @if($errors->any())
@@ -106,7 +108,7 @@
 
             <div class="flex items-center justify-between border-t border-gray-200 pt-4">
                 <a href="/app/admin/kits" data-link class="text-sm text-gray-500 underline hover:text-gray-800">Cancelar</a>
-                <button type="submit" class="inline-flex items-center justify-center rounded bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-700">Salvar kit</button>
+                <button data-admin-button="primary" type="submit" class="inline-flex items-center justify-center text-sm transition">Salvar kit</button>
             </div>
         </form>
 
@@ -114,7 +116,7 @@
             <form method="POST" action="/app/admin/kits/{{ $kit->id }}/excluir" class="mt-4 text-right"
                   onsubmit="return confirm('Excluir o kit “{{ $kit->nome }}”? A tela de consulta deixa de exibi-lo na hora.');">
                 @csrf
-                <button type="submit" class="text-sm font-medium underline" style="color:var(--ui-tint-red-text)">Excluir kit</button>
+                <button data-admin-button="danger" type="submit" class="text-sm underline" >Excluir kit</button>
             </form>
         @endunless
     </div>

@@ -1,12 +1,12 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Remoções LGPD</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Pedidos de quem aparece como sócio pessoa física na página pública de um CNPJ. <strong>Aceitar</strong>
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Remoções LGPD</h1>
+<x-admin.ajuda>
+Pedidos de quem aparece como sócio pessoa física na página pública de um CNPJ. <strong>Aceitar</strong>
                 tira o nome da página e dos exports daquele CNPJ; o pedido pendente não esconde nada. A LGPD dá
                 <strong>15 dias</strong> para responder ao e-mail do pedido.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'remocoes-lgpd'])
@@ -65,10 +65,10 @@
                                             <input type="text" name="resposta" maxlength="2000" placeholder="Nota da decisão (opcional)"
                                                    class="w-56 border border-gray-300 rounded px-2 py-1 text-sm">
                                             <div class="flex gap-2">
-                                                <button formaction="/app/admin/remocoes-lgpd/{{ $p->id }}/aceitar"
-                                                        class="px-3 py-1.5 rounded text-sm font-semibold text-white" style="background-color:#047857">Aceitar</button>
-                                                <button formaction="/app/admin/remocoes-lgpd/{{ $p->id }}/recusar"
-                                                        class="px-3 py-1.5 rounded text-sm font-semibold text-white" style="background-color:#b91c1c">Recusar</button>
+                                                <button data-admin-button="primary" formaction="/app/admin/remocoes-lgpd/{{ $p->id }}/aceitar"
+                                                        class="text-sm" >Aceitar</button>
+                                                <button data-admin-button="danger" formaction="/app/admin/remocoes-lgpd/{{ $p->id }}/recusar"
+                                                        class="text-sm" >Recusar</button>
                                             </div>
                                         </form>
                                     </td>

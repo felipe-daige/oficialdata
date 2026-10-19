@@ -1,13 +1,13 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Bloqueios de cartório</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa um segundo pedido da mesma
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Bloqueios de cartório</h1>
+<x-admin.ajuda>
+Imóveis que <strong>não podem ser vendidos agora</strong>: o cartório recusa um segundo pedido da mesma
                 matrícula enquanto o anterior está vigente, e a recusa é <strong>cobrada pela origem sem entregar
                 documento</strong>. Como intermediamos com uma conta única, o bloqueio vale para a plataforma inteira —
                 o pedido anterior pode ser de outro cliente.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'bloqueios-cartorio'])
@@ -93,9 +93,9 @@
                                             <div class="flex items-center justify-end gap-1.5">
                                                 <input type="text" name="motivo" maxlength="200" placeholder="motivo"
                                                        class="auth-control w-40 border border-gray-300 rounded px-2 text-sm" />
-                                                <button type="submit"
+                                                <button data-admin-button="primary" type="submit"
                                                         onclick="return confirm('Liberar a matrícula {{ $b['matricula'] }} para nova venda?\n\nSe o cartório ainda considerar o pedido anterior vigente, a próxima tentativa volta recusada — o cliente é estornado, mas a chamada é paga por nós.')"
-                                                        class="px-2.5 py-1 text-sm font-semibold rounded bg-gray-900 text-white hover:bg-gray-700">
+                                                        class="text-sm">
                                                     Liberar
                                                 </button>
                                             </div>

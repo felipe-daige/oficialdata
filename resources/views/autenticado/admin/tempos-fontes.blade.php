@@ -9,13 +9,13 @@
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Tempo por fonte</h1>
-            <p class="text-sm text-gray-500 mt-1">
-                Quanto cada consulta demora na origem. A mediana é o "normalmente leva"; o p95 é o caso
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Tempo por fonte</h1>
+<x-admin.ajuda>
+Quanto cada consulta demora na origem. A mediana é o "normalmente leva"; o p95 é o caso
                 lento que ainda acontece. Falhas (timeout, erro de transporte) ficam fora da mediana e
                 aparecem na última coluna com o tempo que custaram.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'tempos-fontes'])
@@ -23,7 +23,7 @@
         <div class="flex flex-wrap items-center gap-2 mb-4 text-sm" role="group" aria-label="Período">
             <span class="text-gray-500">Período:</span>
             @foreach($periodos as $p)
-                <a href="/app/admin/fontes/tempos?dias={{ $p }}" data-link data-no-active
+                <a data-admin-button="primary" href="/app/admin/fontes/tempos?dias={{ $p }}" data-link data-no-active
                    @if($p === $dias) aria-current="page" @endif
                    class="min-h-9 px-3 py-1.5 rounded inline-flex items-center {{ $p === $dias ? 'bg-gray-900 text-white font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">{{ $p }} dias</a>
             @endforeach

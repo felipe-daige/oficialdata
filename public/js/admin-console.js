@@ -42,7 +42,7 @@
             panel.querySelector('[data-ac-focus]')?.focus({preventScroll:true});
         } catch (error) {
             if (error.name !== 'AbortError' && token === generation && panel.isConnected) {
-                panel.innerHTML = '<p class="ac-error" role="alert">Contexto indisponível. Selecione novamente para tentar.</p><button class="ac-btn" data-ac-close>Voltar à lista</button>';
+                panel.innerHTML = '<p class="ac-error" role="alert">Contexto indisponível. Selecione novamente para tentar.</p><button data-admin-button="secondary" class="ac-btn" data-ac-close>Voltar à lista</button>';
             }
         } finally { if (token === generation) panel.removeAttribute('aria-busy'); }
     }, true);
@@ -58,10 +58,10 @@
         previous=line.querySelector('summary');abort?.abort();abort=new AbortController();const token=++version;
         let panel=document.querySelector('[data-af-context]');
         if(!panel){panel=document.createElement('aside');panel.className='af af-context';panel.dataset.afContext='';panel.setAttribute('aria-label','Gestão da fonte selecionada');line.closest('.admin-page').append(panel);}
-        panel.hidden=false;panel.innerHTML='<button class="ac-btn" data-af-close>← Voltar às fontes</button><p role="status">Carregando fonte…</p>';
+        panel.hidden=false;panel.innerHTML='<button data-admin-button="secondary" class="ac-btn" data-af-close>← Voltar às fontes</button><p role="status">Carregando fonte…</p>';
         if(push){const target=new URL(location.href);target.searchParams.set('fonte',line.dataset.fonte);history.pushState({},'',target);}
-        try{const endpoint=new URL(url,location.origin);new URL(location.href).searchParams.forEach((v,k)=>endpoint.searchParams.set(k,v));endpoint.searchParams.set('_console','1');const response=await fetch(endpoint,{signal:abort.signal,headers:{'X-Requested-With':'XMLHttpRequest',Accept:'text/html'}});if(!response.ok)throw Error(response.status);const html=await response.text();if(token!==version||!panel.isConnected)return;panel.innerHTML='<button class="ac-btn" data-af-close>← Voltar às fontes</button><h2 tabindex="-1">Gestão da fonte</h2>'+html;panel.querySelector('h2').focus();}
-        catch(error){if(error.name!=='AbortError'&&token===version)panel.innerHTML='<button class="ac-btn" data-af-close>Voltar às fontes</button><p role="alert">Fonte indisponível. Selecione novamente para tentar.</p>';}
+        try{const endpoint=new URL(url,location.origin);new URL(location.href).searchParams.forEach((v,k)=>endpoint.searchParams.set(k,v));endpoint.searchParams.set('_console','1');const response=await fetch(endpoint,{signal:abort.signal,headers:{'X-Requested-With':'XMLHttpRequest',Accept:'text/html'}});if(!response.ok)throw Error(response.status);const html=await response.text();if(token!==version||!panel.isConnected)return;panel.innerHTML='<button data-admin-button="secondary" class="ac-btn" data-af-close>← Voltar às fontes</button><h2 tabindex="-1">Gestão da fonte</h2>'+html;panel.querySelector('h2').focus();}
+        catch(error){if(error.name!=='AbortError'&&token===version)panel.innerHTML='<button data-admin-button="secondary" class="ac-btn" data-af-close>Voltar às fontes</button><p role="alert">Fonte indisponível. Selecione novamente para tentar.</p>';}
     }
     document.addEventListener('click',event=>{
         if(event.target.closest('[data-af-close]')){abort?.abort();version++;document.querySelector('[data-af-context]').hidden=true;const url=new URL(location.href);url.searchParams.delete('fonte');history.pushState({},'',url);previous?.focus();return;}
@@ -78,7 +78,7 @@
         const form=event.target.closest('form[data-ac-confirm]');if(!form)return;
         if(accepted.has(form)){accepted.delete(form);return;}
         event.preventDefault();const submitter=event.submitter;
-        if(!dialog){dialog=document.createElement('dialog');dialog.className='ac ac-card ac-confirm';dialog.innerHTML='<h2>Confirmar decisão</h2><p data-confirm-text></p><div class="ac-actions"><button class="ac-btn" data-confirm-cancel>Cancelar</button><button class="ac-btn ac-primary" data-confirm-ok>Confirmar</button></div>';document.body.append(dialog);}
+        if(!dialog){dialog=document.createElement('dialog');dialog.className='ac ac-card ac-confirm';dialog.innerHTML='<h2>Confirmar decisão</h2><p data-confirm-text></p><div class="ac-actions"><button data-admin-button="secondary" class="ac-btn" data-confirm-cancel>Cancelar</button><button data-admin-button="primary" class="ac-btn ac-primary" data-confirm-ok>Confirmar</button></div>';document.body.append(dialog);}
         dialog.querySelector('[data-confirm-text]').textContent=form.dataset.acConfirm;
         dialog.querySelector('[data-confirm-cancel]').onclick=()=>dialog.close();
         dialog.querySelector('[data-confirm-ok]').onclick=()=>{dialog.close();accepted.add(form);form.requestSubmit(submitter);};

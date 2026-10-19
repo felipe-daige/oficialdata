@@ -158,7 +158,7 @@
     </div>
 
     <div class="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 pt-1">
-        <a href="{{ $isEdit ? route('app.admin.usuarios.show', $u->id) : route('app.admin.usuarios.index') }}" data-link class="admin-action inline-flex items-center justify-center px-4 py-2.5 rounded text-sm font-semibold text-white" style="background-color:#6b7280">Cancelar</a>
-        <button class="w-full sm:w-auto px-5 py-2.5 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">{{ $isEdit ? 'Salvar usuário' : 'Criar usuário' }}</button>
+        <a data-admin-button="primary" href="{{ $isEdit ? route('app.admin.usuarios.show', $u->id) : route('app.admin.usuarios.index') }}" data-link class="admin-action inline-flex items-center justify-center text-sm" >Cancelar</a>
+        <button data-admin-button="primary" class="w-full sm:w-auto text-sm hover:opacity-90" >{{ $isEdit ? 'Salvar usuário' : 'Criar usuário' }}</button>
     </div>
 </form>

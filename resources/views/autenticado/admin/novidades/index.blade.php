@@ -68,7 +68,7 @@
                                 <div class="shrink-0 flex md:flex-col gap-2">
                                     <form method="POST" action="{{ route('app.admin.novidades.publicar', $n) }}">
                                         @csrf
-                                        <button class="w-full px-3 py-2 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color:{{ $n->publicada ? '#64748b' : '#047857' }}">
+                                        <button data-admin-button="primary" class="w-full text-sm hover:opacity-90" >
                                             {{ $n->publicada ? 'Despublicar' : 'Publicar' }}
                                         </button>
                                     </form>
@@ -76,7 +76,7 @@
                                           onsubmit="return confirm('Excluir esta novidade? A ação não tem volta.');">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="w-full px-3 py-2 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color:#b91c1c">
+                                        <button data-admin-button="danger" class="w-full text-sm hover:opacity-90" >
                                             Excluir
                                         </button>
                                     </form>
@@ -118,7 +118,7 @@
                                         <input type="text" name="url" value="{{ $n->url }}" maxlength="255" placeholder="/app/consultas"
                                                class="auth-control w-full border border-gray-300 rounded px-3 py-2 text-sm">
                                     </label>
-                                    <button class="px-3 py-2 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4fa0">
+                                    <button data-admin-button="primary" class="text-sm hover:opacity-90" >
                                         Salvar alterações
                                     </button>
                                 </form>
@@ -176,7 +176,7 @@
                             <input type="checkbox" name="publicar_agora" value="1" class="rounded border-gray-300">
                             Publicar agora (sem marcar, fica em rascunho)
                         </label>
-                        <button class="w-full px-3 py-2 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4fa0">
+                        <button data-admin-button="primary" class="w-full text-sm hover:opacity-90" >
                             Salvar
                         </button>
                     </form>

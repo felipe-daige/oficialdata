@@ -53,6 +53,7 @@
         var button = document.createElement('button');
         button.type = 'button';
         button.className = 'mobile-filter-toggle';
+        if (container.closest('.admin-page')) button.dataset.adminControl = 'filter';
         button.setAttribute('aria-expanded', 'false');
 
         var active = countActiveControls(panel);

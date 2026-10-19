@@ -11,12 +11,8 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Cadastro</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Onde as pessoas param no formulário de <code>/cadastro</code> e quais opções ele oferece.
-                As contagens são agregadas por dia, etapa e perfil — sem identificar visitante.
-            </p>
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Cadastro</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'cadastro'])
@@ -43,8 +39,8 @@
                 </span>
                 <div class="flex items-center gap-1.5">
                     @foreach([7, 14, 30, 90] as $opcaoDias)
-                        <a href="/app/admin/cadastro?dias={{ $opcaoDias }}" data-link
-                           class="rounded px-2 py-1 text-sm font-semibold {{ $dias === $opcaoDias ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}" @if($dias === $opcaoDias) style="background-color:#1e4679" @endif>{{ $opcaoDias }}d</a>
+                        <a data-admin-button="primary" href="/app/admin/cadastro?dias={{ $opcaoDias }}" data-link
+                           class="rounded px-2 py-1 text-sm font-semibold {{ $dias === $opcaoDias ? 'text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200' }}" @if($dias === $opcaoDias)  @endif>{{ $opcaoDias }}d</a>
                     @endforeach
                 </div>
             </div>
@@ -149,7 +145,7 @@
                     </ul>
                     <form method="POST" action="{{ route('app.admin.cadastro.importar') }}">
                         @csrf
-                        <button class="rounded px-4 py-2 text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">Importar padrão para edição</button>
+                        <button data-admin-button="primary" class="text-sm hover:opacity-90" >Importar padrão para edição</button>
                     </form>
                 </div>
             @else
@@ -207,14 +203,14 @@
                                                         <label class="flex items-center gap-2 text-sm text-gray-600">
                                                             <input type="checkbox" name="ativo" value="1" @checked($opcao->ativo)> Ativa na tela pública
                                                         </label>
-                                                        <button class="w-full rounded px-3 py-1.5 text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">Salvar</button>
+                                                        <button data-admin-button="primary" class="w-full text-sm hover:opacity-90" >Salvar</button>
                                                     </form>
                                                 </details>
                                                 @if($opcao->ativo)
                                                     <form method="POST" action="{{ route('app.admin.cadastro.destroy', $opcao) }}" class="inline"
                                                           onsubmit="return confirm('Desativar esta opção? Ela some da tela pública; quem já respondeu continua com o rótulo.');">
                                                         @csrf @method('DELETE')
-                                                        <button class="ml-2 text-sm text-red-600 hover:underline">Desativar</button>
+                                                        <button data-admin-button="danger" class="ml-2 text-sm hover:underline">Desativar</button>
                                                     </form>
                                                 @endif
                                             </td>
@@ -272,7 +268,7 @@
                                 <input name="ordem" type="number" min="0" max="999" value="0" class="w-full rounded border border-gray-300 px-2 py-1.5 text-sm">
                             </div>
                             <div class="sm:col-span-2 lg:col-span-3">
-                                <button class="rounded px-4 py-2 text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679">Criar opção</button>
+                                <button data-admin-button="primary" class="text-sm hover:opacity-90" >Criar opção</button>
                             </div>
                         </form>
                     </details>

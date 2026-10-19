@@ -5,6 +5,15 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
+## Navegação e ações canônicas — 19/10/2026
+
+- [x] Referência vigente de Comunicação aplicada ao admin: abas com ícones, superfície única e seleção suave. `x-admin.abas` e `x-admin.icone` renderizam os grupos do admin e a Comunicação; destinos/permissões continuam em `AdminNav`, incluindo contagens e sinalização de filas. Nenhuma lista paralela de destinos.
+- [x] Ações de formulário, tabela, modal e fragmento usam `data-admin-button="primary|secondary|danger|quiet|icon"`; autoridade visual em `public/css/admin-console.css`. Mesmos44px de toque, raio8px, Inter14px, estados de foco/hover/desabilitado e tokens dos dois temas. HTML montado por JS usa o mesmo atributo. Controles de seleção, busca e indicadores preservam sua semântica.
+- [x]30 títulos introdutórios de listagem ficam disponíveis à tecnologia assistiva sem bloco visual repetido. Subtítulos redundantes retirados;15 instruções operacionais recolhidas em `x-admin.ajuda`. Nomes e dados de pessoas, pedidos e itens em edição continuam visíveis, assim como erros, impactos e confirmações.
+- [x]625 testes/2.638 asserções em72 arquivos, contando uma vez o último resultado válido de cada arquivo; build e sintaxe JS aprovados.144 combinações de36 páginas/editores ×1440/390px claro/escuro sem overflow, com abas/ícones, raio8px e ações44px. Contextos AJAX, confirmações de débito/exclusão sem efetivar, teclado/foco, hover, desabilitado, tema e SPA/Voltar conferidos nos quatro modos; largura adicional320px revisada nos dois temas. Evidências em `assets-privados/admin-acoes-canonicas-20261019/`; navegador headless, sem aparelho físico. Regresso inicial sofreu concorrência de migrations no banco E2E compartilhado; grupo repetido com banco/trava exclusivos `oficialdata_admin_acoes_20261019_test`, resultado final aprovado. Nenhuma conta real alterada ou envio externo realizado.
+
+Log19/10/2026 — Padrão de Comunicação consolidado no admin, com abas e ações compartilhadas, títulos introdutórios fora da composição visual e ajuda contextual; validação funcional/visual e regressões aprovadas.
+
 ## Despesas dos provedores — 19/10/2026
 
 - [x] `/app/admin/provedores`: lançamento avulso com fornecedor, valor em R$, data local e descrição; origem `manual`, sem atribuição a cliente e com autoria em `admin_action_logs`, na mesma transação. Lista fechada em `provedores.custos_manuais`; descrição até112 caracteres para caber no slug de120 com prefixo. Sem alteração de tabela.

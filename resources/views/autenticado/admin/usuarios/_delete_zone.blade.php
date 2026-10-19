@@ -56,13 +56,13 @@
         </div>
 
         <div class="flex lg:items-end">
-            <button
+            <button data-admin-button="danger"
                 type="button"
                 data-admin-delete-open
                 data-delete-modal="{{ $deleteModalId }}"
                 @disabled(! $deletePodeExcluir)
-                class="w-full text-white text-sm font-semibold px-3 py-2.5 rounded disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
-                style="background-color:#b91c1c"
+                class="w-full text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
+
             >
                 Excluir usuário
             </button>
@@ -90,7 +90,7 @@
                                 Esta ação bloqueia o acesso de <strong style="color:#fff">{{ $deleteNome }}</strong>, remove dados pessoais da conta e cancela a assinatura local.
                             </p>
                         </div>
-                        <button type="button" class="mc-x" aria-label="Fechar" data-admin-delete-close>
+                        <button data-admin-button="icon" type="button" class="mc-x" aria-label="Fechar" data-admin-delete-close>
                             <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>
                         </button>
                     </div>
@@ -148,17 +148,17 @@
                 </div>
 
                 <div class="px-4 sm:px-5 py-3 sm:py-4 border-t border-gray-200 bg-gray-50 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-                    <button
+                    <button data-admin-button="secondary"
                         type="button"
-                        class="px-4 py-2.5 rounded border border-gray-300 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                        class="text-sm"
                         data-admin-delete-close
                     >
                         Cancelar
                     </button>
-                    <button
+                    <button data-admin-button="danger"
                         type="submit"
-                        class="px-4 py-2.5 rounded text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
-                        style="background-color:#b91c1c"
+                        class="text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:opacity-90"
+
                         data-admin-delete-submit
                         disabled
                     >

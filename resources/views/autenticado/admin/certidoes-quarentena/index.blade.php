@@ -5,13 +5,13 @@
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Certidões por e-mail</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Certidão de TRF/CJF chega <strong>só por e-mail</strong>, horas depois do pedido pago. Quando o robô não
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Certidões por e-mail</h1>
+<x-admin.ajuda>
+Certidão de TRF/CJF chega <strong>só por e-mail</strong>, horas depois do pedido pago. Quando o robô não
                 consegue dizer de qual pedido é aquele PDF, ele para aqui em vez de chutar — é o que impede um documento
                 já cobrado de morrer na caixa de entrada.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'certidoes-quarentena'])
@@ -60,8 +60,8 @@
                     @endif
 
                     <div class="mt-3 flex flex-wrap items-center gap-2">
-                        <a href="/app/admin/certidoes-quarentena/{{ $item->id }}/anexo" target="_blank" rel="noopener"
-                           class="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">Ver PDF anexo</a>
+                        <a data-admin-button="secondary" href="/app/admin/certidoes-quarentena/{{ $item->id }}/anexo" target="_blank" rel="noopener"
+                           class="inline-flex items-center gap-1 text-sm">Ver PDF anexo</a>
 
                         @php($pedidosDoItem = $pedidosPorItem[$item->id] ?? collect())
                         @if($pedidosDoItem->isNotEmpty())
@@ -77,7 +77,7 @@
                                     <option value="Negativa">Negativa (nada consta)</option>
                                     <option value="Positiva">Positiva (constam feitos)</option>
                                 </select>
-                                <button type="submit" class="px-3 py-1.5 rounded bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 cursor-pointer">Casar</button>
+                                <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer">Casar</button>
                             </form>
                         @else
                             <span class="text-sm text-gray-500">Nenhum pedido aberto deste órgão — só dá para descartar.</span>
@@ -86,7 +86,7 @@
                         <form method="POST" action="/app/admin/certidoes-quarentena/{{ $item->id }}/descartar" class="inline"
                               onsubmit="return confirm('Descartar este e-mail da quarentena?')">
                             @csrf
-                            <button type="submit" class="px-3 py-1.5 rounded border border-gray-300 text-sm text-gray-600 hover:bg-gray-50 cursor-pointer">Descartar</button>
+                            <button data-admin-button="secondary" type="submit" class="text-sm cursor-pointer">Descartar</button>
                         </form>
                     </div>
                 </div>
@@ -116,7 +116,7 @@
                         <form method="POST" action="/app/admin/certidoes-quarentena/descartar-sem-anexo"
                               onsubmit="return confirm('Arquivar os {{ $semAnexo->count() }} e-mails sem anexo?')">
                             @csrf
-                            <button type="submit" class="px-3 py-1.5 rounded bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 cursor-pointer">Arquivar todos</button>
+                            <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer">Arquivar todos</button>
                         </form>
                     </div>
                     <table class="w-full text-sm">

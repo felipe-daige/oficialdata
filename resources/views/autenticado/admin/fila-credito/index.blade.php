@@ -1,12 +1,12 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Fila de crédito</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Pedidos de clientes que <strong>não foram protocolados porque a nossa conta no provedor ficou sem
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Fila de crédito</h1>
+<x-admin.ajuda>
+Pedidos de clientes que <strong>não foram protocolados porque a nossa conta no provedor ficou sem
                 crédito</strong>. Nada aqui falhou: os pedidos estão de pé e o cliente já foi avisado de que a emissão
                 está pendente. O processamento é manual porque a etapa que falta — depositar no portal — não é código.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'fila-credito'])
@@ -61,15 +61,15 @@
                              ato explícito e não recarrega junto com a tela. --}}
                         <form method="POST" action="{{ route('app.admin.fila-credito.saldo', $p['chave']) }}">
                             @csrf
-                            <button type="submit"
-                                    class="px-3 py-1.5 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">
+                            <button data-admin-button="secondary" type="submit"
+                                    class="text-sm">
                                 Consultar saldo agora
                             </button>
                         </form>
 
                     <form method="POST" action="{{ route('app.admin.fila-credito.processar', $p['chave']) }}">
                         @csrf
-                        <button type="submit"
+                        <button data-admin-button="primary" type="submit"
                                 @disabled($p['na_fila'] === 0)
                                 onclick="return confirm('Isto protocola os pedidos e paga emolumento de verdade. Confirmou que o depósito caiu no portal?')"
                                 class="px-3 py-1.5 text-sm font-semibold rounded {{ $p['na_fila'] === 0 ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-gray-900 text-white hover:bg-gray-700' }}">

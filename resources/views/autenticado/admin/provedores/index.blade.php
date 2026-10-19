@@ -48,12 +48,9 @@
 <div class="min-h-screen bg-gray-100">
     <div class="w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
 
-        <div class="mb-4 sm:mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div class="mb-4 sm:mb-6 flex flex-wrap items-end justify-between gap-3" data-admin-intro>
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Provedores · caixa e consumo</h1>
-                <p class="text-sm text-gray-500 mt-0.5">
-                    Quanto ainda temos em cada fornecedor, para onde o dinheiro está indo e quais fontes dão lucro.
-                </p>
+                <h1 class="sr-only" data-admin-title>Provedores · caixa e consumo</h1>
             </div>
             <form method="GET" class="flex items-center gap-2">
                 <label for="dias" class="text-sm text-gray-600">Período</label>
@@ -148,15 +145,15 @@
                                         <option value="ajuste">Ajuste</option>
                                     </select>
                                 </div>
-                                <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded cursor-pointer"
-                                        style="background-color: var(--ui-action);">Registrar</button>
+                                <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer"
+                                        >Registrar</button>
                             </form>
 
                             @if ($p['provedor'] === 'ridigital')
                                 <form method="POST" action="{{ route('app.admin.provedores.ler-saldo') }}">
                                     @csrf
                                     <input type="hidden" name="provedor" value="{{ $p['provedor'] }}">
-                                    <button type="submit" class="px-3 py-1.5 text-sm font-semibold rounded cursor-pointer border border-gray-300 text-gray-700 bg-white"
+                                    <button data-admin-button="secondary" type="submit" class="text-sm cursor-pointer"
                                             title="Abre o portal por robô para ler o saldo real. Leva alguns segundos.">
                                         Ler no portal
                                     </button>
@@ -260,8 +257,8 @@
                                                value="{{ now()->toDateString() }}"
                                                class="text-sm border border-gray-300 rounded px-2 py-1.5">
                                     </div>
-                                    <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded cursor-pointer"
-                                            style="background-color: var(--ui-action);">Registrar pagamento</button>
+                                    <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer"
+                                            >Registrar pagamento</button>
                                 </form>
                             </div>
                         </div>
@@ -351,8 +348,8 @@
                             <input id="pp-obs-{{ $pp['provedor'] }}" type="text" name="observacao" maxlength="500" placeholder="Pix, acerto combinado, desconto…"
                                    class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
                         </div>
-                        <button type="submit" class="px-3 py-1.5 text-sm font-semibold text-white rounded cursor-pointer"
-                                style="background-color: var(--ui-action-solido, #1e4679);">Registrar pagamento</button>
+                        <button data-admin-button="primary" type="submit" class="text-sm cursor-pointer"
+                                >Registrar pagamento</button>
                     </form>
                 </div>
             </div>
@@ -402,8 +399,8 @@
                                class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5 bg-white text-gray-900">
                     </div>
                     <div>
-                        <button type="submit" class="w-full px-3 py-1.5 text-sm font-semibold text-white rounded cursor-pointer"
-                                style="background-color: var(--ui-action-solido, #1e4679);">
+                        <button data-admin-button="primary" type="submit" class="w-full text-sm cursor-pointer"
+                                >
                             Lançar custo
                         </button>
                     </div>

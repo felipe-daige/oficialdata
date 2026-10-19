@@ -345,8 +345,8 @@
         <div class="admin-page max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-2">
             <a href="{{ route('app.admin.planos.index') }}" data-link class="hidden sm:inline-flex text-sm text-gray-500 hover:text-gray-800">← Voltar sem salvar</a>
             <div class="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
-                <a href="{{ route('app.admin.planos.index') }}" data-link class="admin-action inline-flex items-center justify-center px-3 sm:px-4 py-2.5 rounded text-sm font-semibold text-white" style="background-color: #6b7280">Cancelar</a>
-                <button type="submit" form="form-plano" class="w-full px-3 sm:px-5 py-2.5 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color: #0b1f3a">Salvar plano</button>
+                <a data-admin-button="primary" href="{{ route('app.admin.planos.index') }}" data-link class="admin-action inline-flex items-center justify-center sm:px-4 text-sm" >Cancelar</a>
+                <button data-admin-button="primary" type="submit" form="form-plano" class="w-full sm:px-5 text-sm hover:opacity-90" >Salvar plano</button>
             </div>
         </div>
     </div>

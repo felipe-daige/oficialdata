@@ -245,7 +245,7 @@
         warning.textContent = data.warning || '';
         warning.classList.toggle('hidden', !data.warning);
         submit.textContent = data.button;
-        submit.style.backgroundColor = data.color;
+        submit.dataset.adminButton = /#(?:b91c1c|dc2626)/i.test(data.color) ? 'danger' : 'primary';
         submit.disabled = false;
 
         var icon = modal.querySelector('[data-admin-action-confirm-icon]');

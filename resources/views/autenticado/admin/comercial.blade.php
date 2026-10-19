@@ -31,9 +31,11 @@
 
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full max-w-none px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Parâmetros comerciais</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Valores em reais. Sem customização, vale o padrão do sistema. Alterações passam a valer imediatamente nas cobranças e telas de preço.</p>
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Parâmetros comerciais</h1>
+<x-admin.ajuda>
+Valores em reais. Sem customização, vale o padrão do sistema. Alterações passam a valer imediatamente nas cobranças e telas de preço.
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'parametros'])
@@ -100,14 +102,14 @@
                                                value="{{ $inputVal($p['tipo'], $p['efetivo']) }}"
                                                class="auth-control w-full text-sm px-3 border border-gray-300 rounded text-right font-mono focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                     </div>
-                                    <button type="submit" class="auth-control w-full sm:w-auto px-5 rounded text-sm font-bold text-white hover:opacity-90" style="background-color: #1e4679">Salvar</button>
+                                    <button data-admin-button="primary" type="submit" class="auth-control w-full sm:w-auto text-sm hover:opacity-90" >Salvar</button>
                                 </form>
 
                                 @if($customizado)
                                     <form method="POST" action="{{ route('app.admin.comercial.reset', $chave) }}" class="sm:shrink-0"
                                           onsubmit="return confirm('Voltar este parâmetro ao padrão do sistema?');">
                                         @csrf
-                                        <button type="submit" class="auth-control w-full sm:w-auto px-4 rounded text-sm font-bold text-gray-600 border border-gray-300 bg-white hover:bg-gray-50" title="Voltar ao padrão do sistema">Resetar</button>
+                                        <button data-admin-button="secondary" type="submit" class="auth-control w-full sm:w-auto text-sm" title="Voltar ao padrão do sistema">Resetar</button>
                                     </form>
                                 @endif
                             </div>
@@ -173,14 +175,14 @@
                                                        class="auth-control w-full text-sm px-3 border border-gray-300 rounded text-right font-mono focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                                             @endif
                                         </div>
-                                        <button type="submit" class="auth-control w-full sm:w-auto px-5 rounded text-sm font-bold text-white hover:opacity-90" style="background-color: #1e4679">Salvar</button>
+                                        <button data-admin-button="primary" type="submit" class="auth-control w-full sm:w-auto text-sm hover:opacity-90" >Salvar</button>
                                     </form>
 
                                     @if($customizado)
                                         <form method="POST" action="{{ route('app.admin.comercial.reset', $chave) }}" class="sm:shrink-0"
                                               onsubmit="return confirm('Voltar este parâmetro ao padrão do sistema?');">
                                             @csrf
-                                            <button type="submit" class="auth-control w-full sm:w-auto px-4 rounded text-sm font-bold text-gray-600 border border-gray-300 bg-white hover:bg-gray-50" title="Padrão: {{ $fmtVal($p['tipo'], $p['default']) }}">Resetar</button>
+                                            <button data-admin-button="secondary" type="submit" class="auth-control w-full sm:w-auto text-sm" title="Padrão: {{ $fmtVal($p['tipo'], $p['default']) }}">Resetar</button>
                                         </form>
                                     @endif
                                 </div>
@@ -249,7 +251,7 @@
                             <form method="POST" action="{{ route('app.admin.comercial.orfaos.limpar', $chave) }}"
                                   onsubmit="return confirm('Remover o override órfão &quot;{{ $chave }}&quot;?');">
                                 @csrf
-                                <button type="submit" class="px-4 py-2 rounded text-sm font-bold text-gray-600 border border-gray-300 bg-white hover:bg-gray-50 cursor-pointer">Remover</button>
+                                <button data-admin-button="secondary" type="submit" class="text-sm cursor-pointer">Remover</button>
                             </form>
                         </div>
                     @endforeach

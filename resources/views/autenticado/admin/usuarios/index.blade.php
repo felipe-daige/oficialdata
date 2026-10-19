@@ -5,15 +5,14 @@
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div class="mb-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3" data-admin-intro>
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Usuários</h1>
+                <h1 class="sr-only" data-admin-title>Admin — Usuários</h1>
                 <p class="text-sm text-gray-500 mt-0.5">
-                    Gerenciamento operacional de contas, planos, saldo e acesso.
-                    <span class="text-gray-500">· {{ $fmtN($usuarios->total()) }} no total</span>
+                    <span class="text-gray-500">{{ $fmtN($usuarios->total()) }} usuários</span>
                 </p>
             </div>
-            <a href="{{ route('app.admin.usuarios.create') }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded text-sm font-semibold text-white hover:opacity-90 whitespace-nowrap" style="background-color:#1e4679">
+            <a data-admin-button="primary" href="{{ route('app.admin.usuarios.create') }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center gap-1.5 text-sm hover:opacity-90 whitespace-nowrap" >
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                 Novo usuário
             </a>
@@ -54,9 +53,9 @@
                     @endforeach
                 </select>
             </div>
-            <button type="submit" class="filtro-acao w-full sm:w-auto text-sm font-semibold py-2.5 px-5 rounded text-white hover:opacity-90" style="background-color:#1e4679">Filtrar</button>
+            <button data-admin-button="primary" type="submit" class="filtro-acao w-full sm:w-auto text-sm hover:opacity-90" >Filtrar</button>
             @if($q !== '')
-                <a href="{{ route('app.admin.usuarios.index') }}" data-link class="filtro-acao admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm font-semibold text-gray-500 hover:text-gray-800 py-2.5 px-2">Limpar</a>
+                <a data-admin-button="secondary" href="{{ route('app.admin.usuarios.index') }}" data-link class="filtro-acao admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm">Limpar</a>
             @endif
         </form>
 
@@ -96,7 +95,7 @@
                                 <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold uppercase text-white" style="background-color:var(--ui-action)" aria-hidden="true">{{ $iniciais ?: '#' }}</span>
                                 <div class="min-w-0">
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                                        <button type="button" onclick="document.getElementById('admin-user-modal-{{ $u->id }}').showModal()" class="admin-user-card__name text-left font-semibold text-gray-900 hover:text-blue-700 hover:underline cursor-pointer">{{ $u->name }} {{ $u->sobrenome }}</button>
+                                        <button data-admin-control="selection" type="button" onclick="document.getElementById('admin-user-modal-{{ $u->id }}').showModal()" class="admin-user-card__name text-left font-semibold text-gray-900 hover:text-blue-700 hover:underline cursor-pointer">{{ $u->name }} {{ $u->sobrenome }}</button>
                                         <span class="text-sm font-mono text-gray-500">#{{ $u->id }}</span>
                                     </div>
                                     <div class="text-sm text-gray-500 truncate">{{ $u->email }}</div>
@@ -184,11 +183,11 @@
                         {{-- Ações --}}
                         <td class="admin-user-card__actions px-3 py-2.5 text-right" data-label="Ações">
                             <div class="flex flex-col sm:flex-row justify-end gap-1.5">
-                                <button type="button" onclick="document.getElementById('admin-user-modal-{{ $u->id }}').showModal()" class="admin-action inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm font-semibold text-white hover:opacity-90 transition-opacity whitespace-nowrap" style="background-color:#1e4679">
+                                <button data-admin-button="primary" type="button" onclick="document.getElementById('admin-user-modal-{{ $u->id }}').showModal()" class="admin-action inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 text-sm hover:opacity-90 transition-opacity whitespace-nowrap" >
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 7a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path></svg>
                                     Plano/saldo
                                 </button>
-                                <a href="{{ route('app.admin.usuarios.edit', $u->id) }}" data-link class="admin-action inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-400 transition-colors whitespace-nowrap">
+                                <a data-admin-button="secondary" href="{{ route('app.admin.usuarios.edit', $u->id) }}" data-link class="admin-action inline-flex flex-1 sm:flex-none items-center justify-center gap-1.5 text-sm transition-colors whitespace-nowrap">
                                     <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                                     Cadastro
                                 </a>
@@ -243,7 +242,7 @@
                             </div>
                         </div>
                         <form method="dialog">
-                            <button class="w-8 h-8 rounded text-white hover:bg-white/10 text-lg leading-none" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
+                            <button data-admin-button="icon" class="w-8 h-8 text-lg leading-none" aria-label="Fechar" title="Fechar (Esc)">&times;</button>
                         </form>
                     </div>
 
@@ -313,7 +312,7 @@
                                 <label class="block text-sm font-medium text-gray-500 mb-1">Motivo</label>
                                 <input type="text" name="motivo" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" placeholder="Motivo obrigatório (trilha admin)" required>
                             </div>
-                            <button type="submit" class="w-full text-white text-sm font-semibold px-3 py-2.5 rounded hover:opacity-90" style="background-color:#1e4679">Salvar plano</button>
+                            <button data-admin-button="primary" type="submit" class="w-full text-sm hover:opacity-90" >Salvar plano</button>
                             <p class="text-sm flex items-start gap-1.5" style="color:var(--ui-tint-amber-text)">
                                 <span class="font-bold">⚠</span>
                                 <span>Status precisa ser <strong>ativa</strong> para liberar recursos pagos.</span>
@@ -341,7 +340,7 @@
                                         <p class="text-sm text-gray-500 mt-0.5">Pode consumir o caixa da conta inteiro. O teto é definido pelo titular em Minha conta › Equipe.</p>
                                     @endif
                                 </div>
-                                <a href="{{ route('app.admin.usuarios.show', $assento->donoId()) }}" data-link class="admin-action w-full inline-flex items-center justify-center text-white text-sm font-semibold px-3 py-2.5 rounded hover:opacity-90" style="background-color:#1e4679">Ajustar saldo do titular</a>
+                                <a data-admin-button="primary" href="{{ route('app.admin.usuarios.show', $assento->donoId()) }}" data-link class="admin-action w-full inline-flex items-center justify-center text-sm hover:opacity-90" >Ajustar saldo do titular</a>
                             </div>
                         @else
                             <form
@@ -376,7 +375,7 @@
                                     <label class="block text-sm font-medium text-gray-500 mb-1">Motivo</label>
                                     <input type="text" name="motivo" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" placeholder="Motivo obrigatório (trilha admin)" required>
                                 </div>
-                                <button type="submit" class="w-full text-white text-sm font-semibold px-3 py-2.5 rounded hover:opacity-90" style="background-color:#1e4679">Aplicar ajuste</button>
+                                <button data-admin-button="primary" type="submit" class="w-full text-sm hover:opacity-90" >Aplicar ajuste</button>
                             </form>
                         @endif
 
@@ -390,8 +389,8 @@
                     <div class="px-3 sm:px-5 py-2 sm:py-3 border-t border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white" style="flex:0 0 auto">
                         <p class="hidden sm:block text-sm text-gray-500">Para bloqueio, trial ou impersonação, abra o detalhe completo.</p>
                         <div class="grid grid-cols-2 sm:flex sm:flex-wrap sm:justify-end gap-2 w-full sm:w-auto">
-                            <a href="{{ route('app.admin.usuarios.show', $u->id) }}" data-link class="admin-action inline-flex items-center justify-center px-3 py-2 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color:#1e4679"><span class="sm:hidden">Detalhe</span><span class="hidden sm:inline">Detalhe completo</span></a>
-                            <a href="{{ route('app.admin.usuarios.edit', $u->id) }}" data-link class="admin-action inline-flex items-center justify-center px-3 py-2 rounded border border-gray-300 text-sm font-semibold text-gray-700 bg-white hover:bg-gray-50"><span class="sm:hidden">Editar</span><span class="hidden sm:inline">Editar cadastro</span></a>
+                            <a data-admin-button="primary" href="{{ route('app.admin.usuarios.show', $u->id) }}" data-link class="admin-action inline-flex items-center justify-center text-sm hover:opacity-90" ><span class="sm:hidden">Detalhe</span><span class="hidden sm:inline">Detalhe completo</span></a>
+                            <a data-admin-button="secondary" href="{{ route('app.admin.usuarios.edit', $u->id) }}" data-link class="admin-action inline-flex items-center justify-center text-sm"><span class="sm:hidden">Editar</span><span class="hidden sm:inline">Editar cadastro</span></a>
                         </div>
                     </div>
 

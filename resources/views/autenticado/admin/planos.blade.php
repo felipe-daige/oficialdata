@@ -13,9 +13,8 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Planos</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Os cinco planos da oferta atual estão abaixo. Registros internos e históricos aparecem separados, sem edição nesta tela.</p>
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Planos</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'planos'])
@@ -71,8 +70,8 @@
                                     @endif
                                 </td>
                                 <td class="px-3 py-2.5 text-right" data-label="Ações">
-                                    <a href="{{ route('app.admin.planos.edit', $p->id) }}" data-link
-                                        class="admin-action w-full sm:w-auto inline-flex items-center justify-center px-3 py-1.5 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color: #0b1f3a">Editar</a>
+                                    <a data-admin-button="primary" href="{{ route('app.admin.planos.edit', $p->id) }}" data-link
+                                        class="admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm hover:opacity-90" >Editar</a>
                                 </td>
                             </tr>
                         @endforeach

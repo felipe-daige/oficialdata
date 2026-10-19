@@ -5,9 +5,8 @@
 @endphp
 <div class="min-h-screen bg-gray-100" id="pendencias-kanban">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-6">
-            <h1 class="text-2xl font-bold text-gray-900">Desenvolvimento — Kanban</h1>
-            <p class="text-sm text-gray-600 mt-2">Organize melhorias, acompanhe a execução e revise as entregas. Quadro compartilhado entre admins.</p>
+        <div class="mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Desenvolvimento — Kanban</h1>
         </div>
         @include('autenticado.admin.partials.nav', ['tab' => 'pendencias'])
         @if(session('ok'))
@@ -29,7 +28,7 @@
                 <label class="block text-sm font-semibold">Lembrar em
                     <input type="date" name="lembrar_em" value="{{ old('lembrar_em') }}" class="mt-1 block border border-gray-300 rounded px-3 py-2 text-base">
                 </label>
-                <button class="px-4 py-3 rounded text-white font-semibold" style="background-color:#1e4679">Adicionar ao backlog</button>
+                <button data-admin-button="primary" class="" >Adicionar ao backlog</button>
             </form>
         </details>
         <div class="flex flex-wrap items-end gap-4 mb-4">
@@ -72,12 +71,12 @@
                                         <label class="block text-sm">Título<input name="titulo" value="{{ $p->titulo }}" required maxlength="255" class="w-full border border-gray-300 rounded p-2 text-base"></label>
                                         <label class="block text-sm">Contexto e critérios de aceite<textarea name="nota" rows="5" maxlength="20000" class="w-full border border-gray-300 rounded p-2 text-base">{{ $p->nota }}</textarea></label>
                                         <label class="block text-sm">Lembrar em<input type="date" name="lembrar_em" value="{{ $p->lembrar_em?->format('Y-m-d') }}" class="w-full border border-gray-300 rounded p-2 text-base"></label>
-                                        <button class="px-3 py-2 rounded text-white text-sm" style="background-color:#1e4679">Salvar alterações</button>
+                                        <button data-admin-button="primary" class="text-sm" >Salvar alterações</button>
                                     </form>
                                     <form method="POST" action="{{ route('app.admin.pendencias.destroy', $p) }}" onsubmit="return confirm('Excluir esta tarefa definitivamente?')" class="mt-3">
                                         @csrf
                                         @method('DELETE')
-                                        <button class="text-red-700 text-sm py-2">Excluir tarefa</button>
+                                        <button data-admin-button="danger" class="text-sm">Excluir tarefa</button>
                                     </form>
                                 </details>
                             </article>

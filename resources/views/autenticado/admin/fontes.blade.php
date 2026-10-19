@@ -177,12 +177,8 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page af w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" data-admin-fontes>
 
-        <div class="af-cabecalho mb-4 sm:mb-5">
-            <h1>Admin — Fontes</h1>
-            <p>
-                Preço, publicação e saúde de cada consulta no mesmo lugar. O breaker fecha a fonte sozinho quando a
-                origem cai; aqui você vê a evidência, força o estado, calibra os limiares e ajusta o preço.
-            </p>
+        <div class="af-cabecalho mb-4 sm:mb-5" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Fontes</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'fontes'])
@@ -203,7 +199,7 @@
 
         <div class="af-tiles" role="group" aria-label="Panorama — clique para filtrar">
             @foreach($tiles as $t)
-                <button type="button" class="af-tile {{ $t['tom'] ? 'af-tile--'.$t['tom'] : '' }}"
+                <button data-admin-control="selection" type="button" class="af-tile {{ $t['tom'] ? 'af-tile--'.$t['tom'] : '' }}"
                         data-filtro="{{ $t['filtro'] }}" aria-pressed="{{ $t['filtro'] === 'todas' ? 'true' : 'false' }}">
                     <div class="af-tile__rotulo">{{ $t['rotulo'] }}</div>
                     <div class="af-tile__valor">{{ $t['valor'] }}</div>
@@ -226,8 +222,8 @@
             <div class="af-barra__info">
                 <span data-contador aria-live="polite">{{ $resumo['total'] }} fontes</span>
                 <span style="display:inline-flex;gap:.875rem">
-                    <button type="button" class="af-link" data-limpar hidden>Limpar filtros</button>
-                    <button type="button" class="af-link" data-alternar-tudo>Expandir famílias</button>
+                    <button data-admin-button="quiet" type="button" class="af-link" data-limpar hidden>Limpar filtros</button>
+                    <button data-admin-button="quiet" type="button" class="af-link" data-alternar-tudo>Expandir famílias</button>
                 </span>
             </div>
         </div>
@@ -437,7 +433,7 @@
                 .then(function (html) { caixa.innerHTML = html; })
                 .catch(function () {
                     pendente.className = 'af-carregando af-carregando--erro';
-                    pendente.innerHTML = 'Não foi possível carregar esta fonte. <button type="button" class="af-link" data-tentar>Tentar de novo</button>';
+                    pendente.innerHTML = 'Não foi possível carregar esta fonte. <button data-admin-button="quiet" type="button" class="af-link" data-tentar>Tentar de novo</button>';
                 })
                 .finally(function () { delete caixa.dataset.carregando; });
         }

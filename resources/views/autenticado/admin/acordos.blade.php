@@ -20,9 +20,8 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
 
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Acordos personalizados</h1>
-            <p class="text-sm text-gray-500 mt-0.5">Toda conta com condição negociada: nome do acordo, cobrança, benefícios e prazo. Os membros da conta herdam o que estiver aqui.</p>
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Acordos personalizados</h1>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'acordos'])
@@ -102,8 +101,8 @@
                                     <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-bold uppercase text-white" style="background-color: {{ $corEstado }}">{{ $estado }}</span>
                                 </td>
                                 <td class="px-3 py-2.5 text-right" data-label="Ações">
-                                    <a href="{{ route('app.admin.acordos.edit', $s->user_id) }}" data-link
-                                        class="admin-action w-full sm:w-auto inline-flex items-center justify-center px-3 py-1.5 rounded text-sm font-semibold text-white hover:opacity-90" style="background-color: #0b1f3a">Editar</a>
+                                    <a data-admin-button="primary" href="{{ route('app.admin.acordos.edit', $s->user_id) }}" data-link
+                                        class="admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm hover:opacity-90" >Editar</a>
                                 </td>
                             </tr>
                         @empty
@@ -128,8 +127,8 @@
                         <option value="">Todas as contas já têm acordo</option>
                     @endforelse
                 </select>
-                <button type="submit" @disabled($contas->isEmpty())
-                    class="admin-action inline-flex items-center justify-center px-4 py-2.5 rounded text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer" style="background-color: #0b1f3a">Abrir formulário</button>
+                <button data-admin-button="primary" type="submit" @disabled($contas->isEmpty())
+                    class="admin-action inline-flex items-center justify-center text-sm hover:opacity-90 disabled:opacity-50 cursor-pointer" >Abrir formulário</button>
             </form>
         </div>
 

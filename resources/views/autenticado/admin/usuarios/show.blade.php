@@ -86,7 +86,7 @@
                         @endif
                         <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:#374151">{{ $conta['trial_status'] ?? 'Sem trial' }}</span>
                     </div>
-                    <a href="{{ route('app.admin.usuarios.edit', $usuario->id) }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center px-3 py-2 rounded text-sm font-semibold text-white" style="background-color:#1e4679">Editar cadastro</a>
+                    <a data-admin-button="primary" href="{{ route('app.admin.usuarios.edit', $usuario->id) }}" data-link class="admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm" >Editar cadastro</a>
                 </div>
             </div>
         </div>
@@ -388,7 +388,7 @@
                                 @include('autenticado.admin.usuarios._acordo-personalizado', ['acordoPersonalizado' => $assinaturaAtual->acordo_personalizado ?? null])
                                 <input type="text" name="mp_preapproval_id" value="{{ old('mp_preapproval_id', $assinaturaAtual->mp_preapproval_id ?? '') }}" placeholder="mp_preapproval_id (opcional)" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required>
-                                <button type="submit" class="w-full text-white text-sm font-semibold px-3 py-2 rounded" style="background-color:#1e4679">Salvar assinatura/plano</button>
+                                <button data-admin-button="primary" type="submit" class="w-full text-sm" >Salvar assinatura/plano</button>
                                 <p class="text-sm text-gray-500">Status diferente de <strong>ativa</strong> não libera entitlements pagos. Esta ação não sincroniza cobrança no Mercado Pago.</p>
                             </form>
                         </div>
@@ -420,7 +420,7 @@
                                 </div>
                                 <input type="text" name="trial_source" value="{{ old('trial_source', $usuario->trial_source) }}" placeholder="Origem do trial" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required>
-                                <button class="w-full text-white text-sm font-semibold px-3 py-2 rounded" style="background-color:#334155">Salvar trial</button>
+                                <button data-admin-button="primary" class="w-full text-sm" >Salvar trial</button>
                             </form>
                         </div>
 
@@ -429,7 +429,7 @@
                                 <p class="text-sm font-semibold text-gray-600">Ajuste de saldo</p>
                                 <p class="text-sm text-gray-700">Este usuário é assento e não tem carteira própria — creditar aqui não daria saldo a ninguém.</p>
                                 <p class="text-sm text-gray-500">O caixa é do titular {{ $assento->rotuloDono() }} ({{ $assento->donoEmail() }}), hoje em {{ $fmtR($assento->caixaDono()) }}.</p>
-                                <a href="{{ route('app.admin.usuarios.show', $assento->donoId()) }}" data-link class="admin-action w-full inline-flex items-center justify-center text-white text-sm font-semibold px-3 py-2 rounded hover:opacity-90" style="background-color:#1e4679">Ajustar saldo do titular</a>
+                                <a data-admin-button="primary" href="{{ route('app.admin.usuarios.show', $assento->donoId()) }}" data-link class="admin-action w-full inline-flex items-center justify-center text-sm hover:opacity-90" >Ajustar saldo do titular</a>
                             </div>
                         @else
                             <form
@@ -451,7 +451,7 @@
                                     <p class="text-sm text-gray-500 mt-1">Valor negativo debita. A operação fica registrada na trilha administrativa.</p>
                                 </div>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required>
-                                <button type="submit" class="w-full text-white text-sm font-semibold px-3 py-2 rounded" style="background-color:#1e4679">Aplicar ajuste</button>
+                                <button data-admin-button="primary" type="submit" class="w-full text-sm" >Aplicar ajuste</button>
                             </form>
                         @endif
 
@@ -460,7 +460,7 @@
                                 @csrf
                                 <label class="block text-sm font-semibold text-gray-600">Acesso</label>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled($ehEu)>
-                                <button @disabled($ehEu) class="w-full text-white text-sm font-semibold px-3 py-2 rounded disabled:opacity-40" style="background-color:{{ $usuario->bloqueado_em ? '#047857' : '#b91c1c' }}">{{ $usuario->bloqueado_em ? 'Desbloquear usuário' : 'Bloquear usuário' }}</button>
+                                <button data-admin-button="danger" @disabled($ehEu) class="w-full text-sm disabled:opacity-40" >{{ $usuario->bloqueado_em ? 'Desbloquear usuário' : 'Bloquear usuário' }}</button>
                                 @if($ehEu)<p class="text-sm text-gray-500">Operador não pode bloquear a própria conta.</p>@endif
                             </form>
 
@@ -468,7 +468,7 @@
                                 @csrf
                                 <label class="block text-sm font-semibold text-gray-600">Permissão admin</label>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled($ehEu)>
-                                <button @disabled($ehEu) class="w-full text-white text-sm font-semibold px-3 py-2 rounded disabled:opacity-40" style="background-color:#334155">{{ $usuario->is_admin ? 'Remover admin' : 'Tornar admin' }}</button>
+                                <button data-admin-button="primary" @disabled($ehEu) class="w-full text-sm disabled:opacity-40" >{{ $usuario->is_admin ? 'Remover admin' : 'Tornar admin' }}</button>
                                 @if($ehEu)<p class="text-sm text-gray-500">Operador não pode rebaixar a própria conta.</p>@endif
                             </form>
 
@@ -480,7 +480,7 @@
                                 @csrf
                                 <label class="block text-sm font-semibold text-gray-600">Perfil marketing</label>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled($marketingBloqueado)>
-                                <button @disabled($marketingBloqueado) class="w-full text-white text-sm font-semibold px-3 py-2 rounded disabled:opacity-40" style="background-color:#0f766e">{{ $ehMarketing ? 'Remover perfil marketing' : 'Definir como marketing' }}</button>
+                                <button data-admin-button="primary" @disabled($marketingBloqueado) class="w-full text-sm disabled:opacity-40" >{{ $ehMarketing ? 'Remover perfil marketing' : 'Definir como marketing' }}</button>
                                 @if($marketingBloqueado)<p class="text-sm text-gray-500">Remova a permissão de admin antes: o admin já enxerga o painel de marketing.</p>@endif
                             </form>
 
@@ -503,7 +503,7 @@
                                     @endif
                                 </p>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled(! ($contaApi ?? null))>
-                                <button @disabled(! ($contaApi ?? null)) class="w-full text-white text-sm font-semibold px-3 py-2 rounded disabled:opacity-40" style="background-color:{{ $apiLiberada ? '#b45309' : '#047857' }}">{{ $apiLiberada ? 'Retirar acesso à API' : 'Liberar acesso à API' }}</button>
+                                <button data-admin-button="primary" @disabled(! ($contaApi ?? null)) class="w-full text-sm disabled:opacity-40" >{{ $apiLiberada ? 'Retirar acesso à API' : 'Liberar acesso à API' }}</button>
                             </form>
 
                             @php
@@ -541,7 +541,7 @@
                                     @endforelse
                                 </div>
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório (termo assinado, contrato, caso)" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required @disabled(! ($contaApi ?? null))>
-                                <button @disabled(! ($contaApi ?? null)) class="w-full text-white text-sm font-semibold px-3 py-2 rounded disabled:opacity-40" style="background-color:#7c3aed">Salvar fontes sensíveis</button>
+                                <button data-admin-button="primary" @disabled(! ($contaApi ?? null)) class="w-full text-sm disabled:opacity-40" >Salvar fontes sensíveis</button>
                             </form>
 
                             @if($podeImpersonar)
@@ -549,7 +549,7 @@
                                     @csrf
                                     <label class="block text-sm font-semibold text-gray-600">Impersonação</label>
                                     <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required>
-                                    <button class="w-full text-white text-sm font-semibold px-3 py-2 rounded" style="background-color:#7c3aed">Impersonar em leitura</button>
+                                    <button data-admin-button="primary" class="w-full text-sm" >Impersonar em leitura</button>
                                 </form>
                             @else
                                 <div class="border border-gray-200 rounded p-3">

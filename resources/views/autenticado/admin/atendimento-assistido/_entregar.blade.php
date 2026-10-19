@@ -54,6 +54,6 @@
     @if($tjgoAssistida)
         <label class="mt-3 block text-sm text-gray-700"><input type="checkbox" name="conferencia_tjgo" value="1" required> Conferi identidade, modalidade, grau, conteúdo e autenticidade do PDF oficial. O arquivo é a certidão, não uma guia ou boleto.</label>
     @endif
-    <button type="submit" class="mt-3 text-sm font-semibold text-white px-3 py-1.5 rounded cursor-pointer" style="background-color:#047857">Entregar documento</button>
+    <button data-admin-button="primary" type="submit" class="mt-3 text-sm cursor-pointer" >Entregar documento</button>
     <p class="mt-1.5 text-sm text-gray-500 leading-snug">Entrega o documento, avisa o cliente e encerra o pedido.</p>
 </form>

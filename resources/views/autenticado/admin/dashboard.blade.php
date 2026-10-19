@@ -31,10 +31,9 @@
     {{-- Largura TOTAL do shell: com a sidebar retrátil, o espaço que ela devolve ao recolher
          tem que virar conteúdo, não margem morta. O respiro fica no padding. --}}
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+        <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2" data-admin-intro>
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Central do dia</h1>
-                <p class="text-sm text-gray-500 mt-0.5">O que precisa da sua atenção, em um só lugar.</p>
+                <h1 class="sr-only" data-admin-title>Central do dia</h1>
             </div>
             <span class="text-sm text-gray-500 whitespace-nowrap">Atualizado em {{ \App\Support\HoraBr::agora() }}</span>
         </div>
@@ -57,7 +56,7 @@
                     ['MRR de clientes', $fmtR($m['receita']['mrr']), $auditoriaResumoMrr, 'modal-auditoria-mrr', null],
                     ['Saldo dos usuários', $fmtR($saldoUsuarios), $fmtR($saldoVendido).' em recargas aprovadas · uma vez por conta, sem admins', null, '/app/admin/usuarios'],
                 ] as [$rotulo, $valor, $detalhe, $modalId, $destino])
-                    <{{ $modalId ? 'button' : 'a' }}
+                    <{{ $modalId ? 'button' : 'a' }} data-admin-control="metric"
                         @if($modalId)
                             type="button" onclick="window.modalPainel('{{ $modalId }}', true)"
                             aria-haspopup="dialog" title="Ver de onde vem este número"
@@ -92,12 +91,12 @@
         <div class="ac ac-priorities">
             <section class="ac-card"><h2>Prioridades de hoje</h2>
                 @forelse(collect($filas)->where('quantidade', '>', 0) as $f)
-                    <div class="ac-priority {{ $f['bloqueante'] ? 'ac-priority--block' : '' }}"><div><strong>{{ $f['quantidade'] }} · {{ $f['rotulo'] }}</strong><p>{{ $f['detalhe'] }}</p></div><a class="ac-btn" href="{{ $f['rota'] }}" data-link>Revisar</a></div>
+                    <div class="ac-priority {{ $f['bloqueante'] ? 'ac-priority--block' : '' }}"><div><strong>{{ $f['quantidade'] }} · {{ $f['rotulo'] }}</strong><p>{{ $f['detalhe'] }}</p></div><a data-admin-button="secondary" class="ac-btn" href="{{ $f['rota'] }}" data-link>Revisar</a></div>
                 @empty<p>Nenhuma fila com item aguardando.</p>@endforelse
                 <a class="ac-link" href="/app/admin/operacao" data-link>Ver fila de trabalho</a>
             </section>
             <section class="ac-card ac-shortcuts" aria-labelledby="ac-shortcuts-title">
-                <div class="ac-shortcuts-heading"><div><h2 id="ac-shortcuts-title">Acesso rápido</h2><p>Os caminhos mais usados na rotina.</p></div><button type="button" class="ac-btn" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))" aria-label="Buscar no console">Buscar <kbd>Ctrl K</kbd></button></div>
+                <div class="ac-shortcuts-heading"><div><h2 id="ac-shortcuts-title">Acesso rápido</h2><p>Os caminhos mais usados na rotina.</p></div><button data-admin-button="secondary" type="button" class="ac-btn" onclick="window.dispatchEvent(new CustomEvent('admin:buscar'))" aria-label="Buscar no console">Buscar <kbd>Ctrl K</kbd></button></div>
                 <div class="ac-shortcuts-grid">
                     @foreach([
                         ['/app/admin/usuarios', 'Localizar conta', 'Responsável, pessoas, plano e saldo', 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],

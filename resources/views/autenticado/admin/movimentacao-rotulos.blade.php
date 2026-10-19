@@ -21,14 +21,14 @@
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8" id="rotulos-page">
 
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>
                 Admin — Rótulos de Movimentação
             </h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Define o que vira alerta no monitoramento de processos. Rótulo desconhecido notifica
+<x-admin.ajuda>
+Define o que vira alerta no monitoramento de processos. Rótulo desconhecido notifica
                 por padrão e espera classificação aqui — nunca fica em silêncio.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'movimentacao-rotulos'])
@@ -175,8 +175,8 @@
                                         </select>
 
                                         @if($r->origem === 'triagem')
-                                            <button type="button" data-resetar="{{ $r->rotulo }}"
-                                                    class="text-sm text-gray-500 hover:text-gray-800 underline">
+                                            <button data-admin-button="secondary" type="button" data-resetar="{{ $r->rotulo }}"
+                                                    class="text-sm underline">
                                                 Voltar ao padrão
                                             </button>
                                         @endif

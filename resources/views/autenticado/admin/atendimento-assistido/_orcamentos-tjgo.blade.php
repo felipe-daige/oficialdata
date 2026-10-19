@@ -21,7 +21,7 @@
                     <label>Validade do orçamento (dias)<input name="validade_dias" type="number" min="1" max="30" required value="7"></label>
                 </div>
                 <label style="margin-top:14px">Escopo e condições para aprovação do cliente<textarea name="escopo" rows="3" required maxlength="2000">{{ $o['escopo'] ?? '' }}</textarea></label>
-                <button type="submit">Enviar orçamento para aprovação</button>
+                <button data-admin-button="secondary" type="submit">Enviar orçamento para aprovação</button>
             </form>
         </article>
     @endforeach

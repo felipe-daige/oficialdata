@@ -1,7 +1,9 @@
-<div id="tjgo-teste" class="px-4 py-4" style="color:var(--ui-text)">
+<div id="tjgo-teste" class="px-4 py-4" style="color:var(--ui-text)" data-admin-intro>
     @include('autenticado.admin.partials.nav', ['tab' => 'tjgo-teste'])
-    <h1>Teste de processos TJGO</h1>
-    <p>Compare a busca padrão com o recorte de arquivados, por OAB ou CPF/CNPJ. Consulte uma página ou percorra o recorte inteiro com um clique, até 40 páginas.</p>
+    <h1 class="sr-only" data-admin-title>Teste de processos TJGO</h1>
+<x-admin.ajuda>
+Compare a busca padrão com o recorte de arquivados, por OAB ou CPF/CNPJ. Consulte uma página ou percorra o recorte inteiro com um clique, até 40 páginas.
+</x-admin.ajuda>
     <section class="tjgo-box">
         <p>Teste interno do admin. Não importa processos nem altera a carteira ou o saldo do cliente. Pode consumir captcha e tráfego do provedor: solver estimado em R$ {{ number_format($custoSolver, 2, ',', '.') }} quando uma nova sessão é necessária. Páginas seguintes podem reutilizar a sessão; falhas também podem ter custo.</p>
         <form action="{{ route('app.admin.tjgo.consultar') }}" method="post" onsubmit="return testarTjgoAdmin(event,this)">
@@ -14,9 +16,9 @@
             </div>
             <p id="tjgo-ajuda">OAB: UF + número + complemento cadastrado (N, A, B ou S). Ao mudar o alvo ou recorte, volte à página 1. O status mostrado é o da ficha atual; a origem pode incluir ativos no recorte de arquivados.</p>
             <div class="tjgo-actions">
-                <button type="submit" class="tjgo-submit">Consultar página</button>
-                <button type="button" class="tjgo-submit" data-todas onclick="testarTjgoAdmin(event,this.form,true)">Consultar todas as páginas</button>
-                <button type="button" class="tjgo-stop" data-parar hidden onclick="this.form._tjgoParar=true;this.disabled=true;this.textContent='Parando após a página atual…'">Parar</button>
+                <button data-admin-button="primary" type="submit" class="tjgo-submit">Consultar página</button>
+                <button data-admin-button="primary" type="button" class="tjgo-submit" data-todas onclick="testarTjgoAdmin(event,this.form,true)">Consultar todas as páginas</button>
+                <button data-admin-button="secondary" type="button" class="tjgo-stop" data-parar hidden onclick="this.form._tjgoParar=true;this.disabled=true;this.textContent='Parando após a página atual…'">Parar</button>
             </div>
             <p>A consulta completa começa na página 1. Mantenha esta tela aberta; os resultados se acumulam aqui. Parar preserva as páginas já recebidas e permite continuar. Pode haver novas despesas de captcha durante o percurso.</p>
         </form>

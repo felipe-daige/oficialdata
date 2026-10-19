@@ -16,10 +16,9 @@
 
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div class="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3" data-admin-intro>
             <div>
-                <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Armazenamento</h1>
-                <p class="text-sm text-gray-500 mt-0.5">Saúde física da VPS e quota lógica das contas OficialData.</p>
+                <h1 class="sr-only" data-admin-title>Admin — Armazenamento</h1>
             </div>
             <span class="text-sm text-gray-500 whitespace-nowrap">Leitura em {{ \App\Support\HoraBr::agora() }}</span>
         </div>
@@ -147,9 +146,9 @@
                         <option value="nome_asc" @selected($ordemArmazenamento === 'nome_asc')>Nome A–Z</option>
                     </select>
                 </div>
-                <button type="submit" class="auth-control w-full sm:w-auto text-sm font-bold px-5 rounded text-white hover:opacity-90" style="background-color:#1f2937">Filtrar</button>
+                <button data-admin-button="primary" type="submit" class="auth-control w-full sm:w-auto text-sm hover:opacity-90" >Filtrar</button>
                 @if($buscaArmazenamento !== '' || $ordemArmazenamento !== 'uso_desc')
-                    <a href="{{ route('app.admin.armazenamento.index') }}" data-link class="auth-control admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm font-semibold text-gray-600 border border-gray-300 rounded bg-white hover:bg-gray-50 px-3">Limpar</a>
+                    <a data-admin-button="secondary" href="{{ route('app.admin.armazenamento.index') }}" data-link class="auth-control admin-action w-full sm:w-auto inline-flex items-center justify-center text-sm">Limpar</a>
                 @endif
             </div>
         </form>
@@ -217,7 +216,7 @@
                                 <span class="inline-flex whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold text-white" style="background-color:{{ $conta['status_cor'] }}">{{ $conta['status_label'] }}</span>
                             </td>
                             <td class="px-3 py-3 text-right" data-label="Ação">
-                                <a href="{{ route('app.admin.usuarios.show', $usuario->id) }}" data-link class="admin-action inline-flex items-center justify-center px-3 py-2 rounded border border-gray-300 text-sm font-bold text-gray-700 bg-white hover:bg-gray-50 whitespace-nowrap">Ver conta</a>
+                                <a data-admin-button="secondary" href="{{ route('app.admin.usuarios.show', $usuario->id) }}" data-link class="admin-action inline-flex items-center justify-center text-sm whitespace-nowrap">Ver conta</a>
                             </td>
                         </tr>
                     @empty

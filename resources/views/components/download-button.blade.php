@@ -69,4 +69,4 @@
     <p id="{{ $senhaId }}-dica" class="hidden" data-doc-padrao="{{ $senhaDocumento }}"></p>
 @endif
 
-<button type="button" onclick="{{ $js }}" {{ $attributes }}>{{ $slot }}</button>
+<button type="button" @if(request()->is('app/admin*')) data-admin-button="secondary" @endif onclick="{{ $js }}" {{ $attributes }}>{{ $slot }}</button>

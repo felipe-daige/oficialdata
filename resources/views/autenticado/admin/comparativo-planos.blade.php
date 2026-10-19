@@ -9,12 +9,12 @@
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Comparativo de planos (prévia)</h1>
-            <p class="text-sm text-gray-500 mt-1">
-                Quanto cada cliente pagaria em cada plano pelas consultas que ele realmente fez, com os preços de hoje.
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Comparativo de planos (prévia)</h1>
+<x-admin.ajuda>
+Quanto cada cliente pagaria em cada plano pelas consultas que ele realmente fez, com os preços de hoje.
                 O card abaixo é o que o cliente veria. Só admin enxerga esta tela.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'comparativo-planos'])
@@ -22,7 +22,7 @@
         <div class="flex flex-wrap items-center gap-2 mb-4 text-sm" role="group" aria-label="Período">
             <span class="text-gray-500">Período:</span>
             @foreach($periodos as $p)
-                <a href="/app/admin/comparativo-planos?dias={{ $p }}" data-link data-no-active
+                <a data-admin-button="primary" href="/app/admin/comparativo-planos?dias={{ $p }}" data-link data-no-active
                    @if($p === $dias) aria-current="page" @endif
                    class="min-h-9 px-3 py-1.5 rounded inline-flex items-center {{ $p === $dias ? 'bg-gray-900 text-white font-semibold' : 'text-gray-600 hover:bg-gray-200' }}">{{ $p }} dias</a>
             @endforeach
@@ -83,7 +83,7 @@
                             </table>
                         </div>
 
-                        <a href="/app/planos" data-link class="inline-flex items-center mt-4 px-4 py-2 rounded text-white font-semibold" style="background-color:#047857">Conhecer o plano {{ $m['nome'] }}</a>
+                        <a data-admin-button="primary" href="/app/planos" data-link class="inline-flex items-center mt-4" >Conhecer o plano {{ $m['nome'] }}</a>
                     @else
                         <p class="text-sm text-gray-700">Para o uso deste cliente, continuar no plano atual é o mais barato. Nenhum card seria mostrado.</p>
                     @endif

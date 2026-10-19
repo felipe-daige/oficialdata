@@ -110,7 +110,7 @@
     $icon = '<svg class="w-5 h-5 shrink-0" fill="none" stroke="'.$tinta.'" viewBox="0 0 24 24" aria-hidden="true">'.$iconePath.'</svg>';
 @endphp
 
-<button type="button" data-export-option="{{ $format }}" onclick="{{ $js }}"
+<button type="button" @if(request()->is('app/admin*')) data-admin-control="selection" @endif data-export-option="{{ $format }}" onclick="{{ $js }}"
     {{ $attributes->merge(['class' => 'flex w-full items-start gap-3 rounded border border-gray-300 px-4 py-3 text-left transition-colors hover:bg-gray-50']) }}>
     <span class="mt-0.5 shrink-0">{!! $icon !!}</span>
     <span class="min-w-0">

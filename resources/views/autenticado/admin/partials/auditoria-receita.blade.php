@@ -44,8 +44,8 @@
                 No período: <strong class="text-gray-900">{{ $fmtR($receita['total']) }}</strong>
                 · Acumulado: {{ $fmtR($receita['total_geral']) }}
             </p>
-            <button type="button" onclick="window.modalPainel('modal-auditoria-receita', false)"
-                    class="px-3 py-1.5 rounded text-sm font-semibold text-white" style="background-color: var(--ui-action)">Fechar</button>
+            <button data-admin-button="primary" type="button" onclick="window.modalPainel('modal-auditoria-receita', false)"
+                    class="text-sm" >Fechar</button>
         </div>
     </x-slot:rodape>
 </x-modal-painel>

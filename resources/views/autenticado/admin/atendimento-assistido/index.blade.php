@@ -2,14 +2,14 @@
      a mesma coisa que vê em qualquer outra fonte. Ver AdminAtendimentoAssistidoController. --}}
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
-        <div class="mb-4 sm:mb-6">
-            <h1 class="text-xl sm:text-2xl font-bold text-gray-900">Admin — Atendimento assistido</h1>
-            <p class="text-sm text-gray-500 mt-0.5">
-                Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automática — o requerimento é
+        <div class="mb-4 sm:mb-6" data-admin-intro>
+            <h1 class="sr-only" data-admin-title>Admin — Atendimento assistido</h1>
+<x-admin.ajuda>
+Pedidos já <strong>pagos</strong> de fontes cuja origem não tem porta automática — o requerimento é
                 protocolado por nós. Cada linha é um cliente esperando: protocole, registre o número e, quando o
                 documento chegar, entregue por aqui. Se a origem mandar o PDF para o e-mail do pedido, o robô entrega
                 sozinho e a linha some.
-            </p>
+</x-admin.ajuda>
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'atendimento-assistido'])
@@ -206,7 +206,7 @@
                                placeholder="unidade do IEF, pendência…"
                                class="w-full text-sm border border-gray-300 rounded px-2 py-1.5">
 
-                        <button type="submit" class="mt-3 text-sm font-semibold text-white px-3 py-1.5 rounded cursor-pointer" style="background-color:var(--ui-action)">Salvar protocolo</button>
+                        <button data-admin-button="primary" type="submit" class="mt-3 text-sm cursor-pointer" >Salvar protocolo</button>
                         <p class="mt-1.5 text-sm text-gray-500 leading-snug">Registrar não encerra o pedido — o prazo começa aqui.</p>
                     </form>
 
@@ -241,7 +241,7 @@
                                 @endforeach
                             </div>
 
-                            <button type="submit" class="mt-3 text-sm font-semibold px-3 py-1.5 rounded border border-gray-300 bg-white text-gray-700 cursor-pointer hover:bg-gray-50">
+                            <button data-admin-button="secondary" type="submit" class="mt-3 text-sm cursor-pointer">
                                 Enviar aviso
                             </button>
                         </form>

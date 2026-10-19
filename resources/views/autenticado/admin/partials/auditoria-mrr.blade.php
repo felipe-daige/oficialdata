@@ -75,8 +75,8 @@
                 Somado no card: <strong class="text-gray-900">{{ $fmtR($mrr['total']) }}</strong>
                 · {{ $mrr['contagem_geral'] - $mrr['contagem'] }} assinatura(s) fora da soma
             </p>
-            <button type="button" onclick="window.modalPainel('modal-auditoria-mrr', false)"
-                    class="px-3 py-1.5 rounded text-sm font-semibold text-white" style="background-color: var(--ui-action)">Fechar</button>
+            <button data-admin-button="primary" type="button" onclick="window.modalPainel('modal-auditoria-mrr', false)"
+                    class="text-sm" >Fechar</button>
         </div>
     </x-slot:rodape>
 </x-modal-painel>
