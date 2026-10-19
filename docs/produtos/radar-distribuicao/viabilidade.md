@@ -73,6 +73,15 @@ Caminhos possíveis, em ordem de viabilidade:
 
 Nada disso foi medido nem construído em 19/10/2026.
 
+**Medição de 19/10/2026 (noite), R$ 0:** a sessão do Chrome confiável (`tjsp-eproc-processos`,
+`rpa-1`) **não estava logada** no eproc 1º grau — uma aba própria aberta em
+`eproc1g.tjsp.jus.br/eproc/index.php` foi para a tela de login do SSO (usuário/senha/certificado).
+O login por e-CNPJ feito pelo VNC não deixou sessão válida (a ficha do TJSP já registrava o erro
+`Unable to extract user identity` no certificado). Aba própria fechada pelo `/json/close`, demais
+abas e Chrome intactos. Mesmo com login, o e-CNPJ de empresa de tecnologia não é perfil de
+advogado/sociedade/assistente previsto no Provimento Conjunto 326/2025 — ver a
+[ficha do TJSP](../../provedores/tjsp/README.md). Caminho (a) segue sendo o viável.
+
 ## 3. Ética (OAB)
 
 Se o escritório usar o radar para abordar devedores ou credores, vale o limite do Provimento
