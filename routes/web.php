@@ -867,8 +867,12 @@ Route::middleware([
     Route::prefix('app/processos/radar')->name('app.processos.radar.')
         ->controller(\App\Http\Controllers\Dashboard\RadarDistribuicaoController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/novo', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+            Route::get('/{id}/editar', 'edit')->whereNumber('id')->name('edit');
+            Route::put('/{id}', 'update')->whereNumber('id')->name('update');
+            Route::patch('/{id}/cobertura', 'cobertura')->whereNumber('id')->name('cobertura');
             Route::get('/{id}/csv', 'csv')->whereNumber('id')->name('csv');
             Route::post('/{id}/alternar', 'alternar')->whereNumber('id')->name('alternar');
             Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');

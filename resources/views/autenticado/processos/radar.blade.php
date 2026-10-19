@@ -2,100 +2,54 @@
 <link rel="stylesheet" href="{{ asset('css/radar-distribuicao.css') }}?v={{ filemtime(public_path('css/radar-distribuicao.css')) }}">
 {{-- Radar de distribuição: processo NOVO por tema e região, sem parte conhecida. Lê o índice da
      Lista de Distribuição do eproc do TJSP (RadarDistribuicaoService). Só admin no teste.
-     Doc: docs/produtos/radar-distribuicao/README.md --}}
+
+     Uma tela para índice, ficha, cadastro e edição: lista "Meus radares" à esquerda e o painel do
+     radar à direita. `data-etapa` diz o que o CELULAR mostra (lista OU painel); no desktop as duas
+     colunas aparecem sempre. Trocar de radar, de aba ou de página troca só o painel
+     (public/js/radar-distribuicao.js, navegação local do SPA). Doc: docs/produtos/radar-distribuicao/README.md --}}
 @php
     $radares = $radares ?? collect();
-    $opcoes = $opcoes ?? ['classes' => [], 'assuntos' => [], 'localidades' => []];
-    $grausVelhos = array_map('intval', (array) old('graus', [1]));
+    $painel = $painel ?? ['modo' => 'vazio'];
+    $etapa = $etapa ?? 'lista';
+    $selecionado = $selecionado ?? null;
 @endphp
 
-<div class="rd-pagina">
-    <header class="rd-cabecalho">
-        <h1>Radar de distribuição</h1>
-        <p>Receba os processos novos de um tema numa região, no mesmo dia em que são distribuídos.</p>
-    </header>
-
-    <div class="rd-aviso">
-        <strong>Fase de teste, visível só para admin.</strong>
-        Cobertura: eproc do TJSP, 1º e 2º grau. Processos distribuídos pelo e-SAJ ficam de fora.
-        A lista é lida às 06:30 e, em dia útil, às 11h, 15h e 19h. As partes vêm só pelo nome, sem
-        CPF/CNPJ, e o radar não traz a petição inicial nem os anexos.
-    </div>
-
-    @if(session('ok'))
-        <div class="rd-flash" role="status">{{ session('ok') }}</div>
-    @endif
-    @if($errors->any())
-        <div class="rd-flash rd-erro" role="alert">
-            @foreach($errors->all() as $erro)<div>{{ $erro }}</div>@endforeach
+<div class="rd" data-rd-raiz data-spa-init="initRadarDistribuicao" data-etapa="{{ $etapa }}" data-selecionado="{{ $selecionado }}">
+    <div class="rd-barra">
+        <div class="rd-busca rd-busca-radar">
+            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="rd-busca-radar" class="rd-campo-texto" placeholder="Buscar radar"
+                   aria-label="Buscar radar pelo nome ou pelos filtros" aria-controls="rd-itens" autocomplete="off" @disabled($radares->isEmpty())>
         </div>
-    @endif
+        <a href="{{ route('app.processos.radar.create') }}" class="rd-botao rd-botao-primario" data-link data-no-active data-rd-chave="novo">
+            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Novo radar
+        </a>
+    </div>
 
     <div class="rd-grade">
-        <section class="rd-cartao" aria-labelledby="rd-novo">
-            <h2 id="rd-novo">Novo radar</h2>
-            <p class="rd-ajuda">Avisa só o que for distribuído depois de criado. Ao salvar, você vê o que ele teria achado nos últimos 30 dias.</p>
+        <aside class="rd-col-lista rd-cartao" aria-labelledby="rd-titulo-lista">
+            <div class="rd-lista-topo">
+                <h2 id="rd-titulo-lista" class="rd-titulo-secao" tabindex="-1" data-rd-foco-lista>Meus radares</h2>
+                <label class="rd-sr" for="rd-ordem">Ordenar radares</label>
+                <select id="rd-ordem" class="rd-select" @disabled($radares->count() < 2)>
+                    <option value="recentes">Mais recentes</option>
+                    <option value="nome">Nome (A–Z)</option>
+                    <option value="achados">Mais achados</option>
+                </select>
+            </div>
+            <div data-rd-lista>
+                @include('autenticado.processos._radar-lista', ['radares' => $radares, 'selecionado' => $selecionado])
+            </div>
+            <p class="rd-lista-sem-resultado" data-rd-sem-resultado role="status" hidden></p>
+        </aside>
 
-            <form method="POST" action="{{ route('app.processos.radar.store') }}">
-                @csrf
-                <label class="rd-campo">
-                    <span class="rd-rotulo">Nome do radar</span>
-                    <input type="text" name="nome" class="rd-input" maxlength="120" required value="{{ old('nome') }}" placeholder="Ex.: Recuperações judiciais em SP">
-                </label>
-
-                <div class="rd-campo">
-                    <span class="rd-rotulo">Tema: classe processual <small>(obrigatório, pode marcar várias)</small></span>
-                    @include('autenticado.processos._radar-checklist', ['nome' => 'classes', 'opcoes' => $opcoes['classes'], 'selecionados' => old('classes', []), 'placeholder' => 'Buscar classe'])
-                </div>
-
-                <div class="rd-campo">
-                    <span class="rd-rotulo">Assunto <small>(opcional, estreita o tema)</small></span>
-                    @include('autenticado.processos._radar-checklist', ['nome' => 'assuntos', 'opcoes' => $opcoes['assuntos'], 'selecionados' => old('assuntos', []), 'placeholder' => 'Buscar assunto'])
-                </div>
-
-                <div class="rd-campo">
-                    <span class="rd-rotulo">Região: comarca ou foro <small>(vazio = estado todo)</small></span>
-                    @include('autenticado.processos._radar-checklist', ['nome' => 'localidades', 'opcoes' => $opcoes['localidades'], 'selecionados' => old('localidades', []), 'placeholder' => 'Buscar comarca ou foro'])
-                </div>
-
-                <label class="rd-campo">
-                    <span class="rd-rotulo">Vara ou órgão contém <small>(opcional)</small></span>
-                    <input type="text" name="orgao_contem" class="rd-input" maxlength="120" value="{{ old('orgao_contem') }}" placeholder="Ex.: Falências">
-                </label>
-
-                <div class="rd-campo">
-                    <span class="rd-rotulo">Grau</span>
-                    <div class="rd-graus">
-                        <label><input type="checkbox" name="graus[]" value="1" @checked(in_array(1, $grausVelhos, true))> 1º grau</label>
-                        <label><input type="checkbox" name="graus[]" value="2" @checked(in_array(2, $grausVelhos, true))> 2º grau</label>
-                    </div>
-                </div>
-
-                <button type="submit" class="rd-botao rd-botao-primario">Criar radar</button>
-            </form>
-        </section>
-
-        <section class="rd-cartao" aria-labelledby="rd-lista">
-            <h2 id="rd-lista">Seus radares</h2>
-            @forelse($radares as $r)
-                <div class="rd-radar">
-                    <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
-                        <a class="rd-nome" href="{{ route('app.processos.radar.show', $r->id) }}" data-link>{{ $r->nome }}</a>
-                        <span class="rd-estado {{ $r->ativo ? 'rd-ativo' : 'rd-pausado' }}">{{ $r->ativo ? 'Ativo' : 'Pausado' }}</span>
-                    </div>
-                    <div class="rd-chips">
-                        @foreach($r->classes as $c)<span class="rd-chip">{{ $c }}</span>@endforeach
-                        <span class="rd-chip">{{ $r->localidades ? count($r->localidades).' região(ões)' : 'Estado todo' }}</span>
-                    </div>
-                    <div class="rd-meta">
-                        {{ $r->achados_count }} {{ $r->achados_count === 1 ? 'processo achado' : 'processos achados' }}
-                        @if($r->achados_max_achado_em) · último em {{ \Illuminate\Support\Carbon::parse($r->achados_max_achado_em)->timezone('America/Sao_Paulo')->format('d/m/Y H:i') }} @endif
-                        · criado em {{ $r->desde->copy()->timezone('America/Sao_Paulo')->format('d/m/Y H:i') }}
-                    </div>
-                </div>
-            @empty
-                <p class="rd-vazio">Nenhum radar ainda. Crie o primeiro ao lado.</p>
-            @endforelse
+        <section class="rd-col-painel rd-cartao" data-rd-painel data-modo="{{ $painel['modo'] }}" aria-label="Radar selecionado">
+            @include('autenticado.processos._radar-painel', ['painel' => $painel])
         </section>
     </div>
+
+    @include('autenticado.processos._radar-cobertura')
 </div>
+
+<script src="{{ asset('js/radar-distribuicao.js') }}?v={{ filemtime(public_path('js/radar-distribuicao.js')) }}" data-spa-init="initRadarDistribuicao"></script>

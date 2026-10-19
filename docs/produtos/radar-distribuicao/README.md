@@ -7,7 +7,8 @@ tags: [produtos, processos, eproc, tjsp, distribuicao, radar, captacao, admin]
 
 # Radar de distribuição — processo novo por tema e região
 
-> **Retomar daqui (19/10/2026):** no ar em produção **só para admin**, commit `09c36a31`. Falta o
+> **Retomar daqui (19/10/2026):** no ar em produção **só para admin**, commit `09c36a31`; tela
+> refeita em duas colunas no mesmo dia ([seção abaixo](#tela-em-duas-colunas--19102026)). Falta o
 > teste real (criar um radar, esperar uma coleta, conferir o e-mail) e decidir preço/liberação. O
 > pedido do cliente e a análise do que dá e do que não dá para entregar estão em
 > [viabilidade.md](viabilidade.md).
@@ -40,42 +41,56 @@ processos no 1º grau e **315.018** no 2º desde 2025; 112 classes, 775 assuntos
 |---|---|
 | tabelas | `radares_distribuicao`, `radar_distribuicao_achados` — método `prepararRadarDistribuicao()` da migration `2026_07_31_000003_create_processos_tables.php`; aplicado em prod à mão em 19/10/2026 (tinker chamando o método, guardado por `hasTable`) |
 | models | `App\Models\RadarDistribuicao` (`filtros()`), `App\Models\RadarDistribuicaoAchado`; `EprocDistribuicao::numeroFormatado()` |
-| serviço | `App\Services\Monitoramento\RadarDistribuicaoService` — `liberadoPara()`, `consulta()`, `previa()`, `varrer()`, `opcoes()`, `linha()` |
+| serviço | `App\Services\Monitoramento\RadarDistribuicaoService` — `liberadoPara()`, `consulta()`, `consultaPrevia()`, `previa()`, `aplicarBusca()`, `varrer()`, `opcoes()`, `linha()`; constantes `COBERTURAS` (só `SP` → `8.26`), `ROTULO_COBERTURA`, `EXPLICACAO_COBERTURA`, `SEM_LOCALIDADE` |
 | gatilho | fim de `eproc:distribuicao-coletar` (`EprocDistribuicaoColetarCommand`), depois de `VigilanciaPartes::varrerIndiceDistribuicao()`, em `try/catch` — falha do radar não derruba a coleta |
 | e-mail | `App\Notifications\RadarDistribuicaoNotification` (fila, só `mail`) |
 | alerta | tipo `radar_distribuicao` no `CatalogoAlertas` (classe `processos`, vertical `advogado`) |
-| tela | `RadarDistribuicaoController`; views `autenticado/processos/radar.blade.php`, `radar-show.blade.php`, `_radar-checklist.blade.php`, `_radar-tabela.blade.php`; CSS `public/css/radar-distribuicao.css` (prefixo `rd-`, só tokens `--ui-*`, sem Tailwind novo) |
+| tela | `RadarDistribuicaoController`; uma view para índice/ficha/cadastro/edição, `autenticado/processos/radar.blade.php`, com `_radar-lista`, `_radar-painel`, `_radar-form`, `_radar-tabela`, `_radar-checklist` e `_radar-cobertura` (modal); JS `public/js/radar-distribuicao.js` (`initRadarDistribuicao`); CSS `public/css/radar-distribuicao.css` (prefixo `rd-`, só tokens `--ui-*`, sem Tailwind novo) |
 | aba | `AbasConta::produto('processos')` acrescenta **Radar** só quando `liberadoPara(auth()->user())` |
-| testes | `tests/Feature/Monitoramento/RadarDistribuicaoTest.php` (13 testes) |
+| testes | `tests/Feature/Monitoramento/RadarDistribuicaoTest.php` (22 testes) |
 
 ### Rotas (`routes/web.php`, prefixo `app/processos/radar`, nome `app.processos.radar.*`)
 
 | método | caminho | ação |
 |---|---|---|
-| GET | `/app/processos/radar` | `index` — cadastro + lista de radares |
+| GET | `/app/processos/radar` | `index` — lista; no desktop o painel já abre o radar mais recente (no celular, etapa da lista) |
+| GET | `/app/processos/radar/novo` | `create` — formulário no painel |
 | POST | `/app/processos/radar` | `store` |
-| GET | `/app/processos/radar/{id}` | `show` — achados (paginado 50) + prévia de 30 dias |
-| GET | `/app/processos/radar/{id}/csv` | `csv` — achados, `;`, UTF-8 com BOM |
+| GET | `/app/processos/radar/{id}` | `show` — `?aba=novos` (padrão) ou `previa`, `?q=` busca, `?page=`; 50 por página |
+| GET | `/app/processos/radar/{id}/editar` | `edit` — formulário no painel |
+| PUT | `/app/processos/radar/{id}` | `update` — mesma validação do `store` |
+| PATCH | `/app/processos/radar/{id}/cobertura` | `cobertura` — modal do painel; só UF de `COBERTURAS` |
+| GET | `/app/processos/radar/{id}/csv` | `csv` — o que a aba mostra (`?aba=previa` = 30 dias inteiros), com a busca `?q=`; `;`, UTF-8 com BOM |
 | POST | `/app/processos/radar/{id}/alternar` | pausar/reativar |
 | DELETE | `/app/processos/radar/{id}` | excluir (apaga os achados em cascata) |
 
-Rota nova exigiu `php artisan route:cache` em `app-1` (feito em 19/10/2026).
+Rota nova exigiu `php artisan route:cache` em `app-1` (feito em 19/10/2026, duas vezes: criação e tela nova).
 
 ### Tabelas
 
 - `radares_distribuicao`: `user_id`, `nome`, `tribunal` (`8.26`), `classes` jsonb (obrigatório),
-  `assuntos` jsonb, `localidades` jsonb (nulo = estado todo), `orgao_contem`, `graus` jsonb, `ativo`,
-  `desde` (criação; só avisa o distribuído depois), `ultima_varredura_em`.
+  `assuntos` jsonb, `localidades` jsonb (nulo = todas as localidades do índice eproc/TJSP),
+  `orgao_contem`, `graus` jsonb, `ativo`, `desde` (início da vigência dos filtros atuais: nasce na
+  criação e é movido por edição de filtro/cobertura; só avisa o distribuído depois),
+  `ultima_varredura_em`. A criação fica em `created_at`.
 - `radar_distribuicao_achados`: `radar_id`, `eproc_distribuicao_id`, `achado_em`, `notificado_em`;
   unique `(radar_id, eproc_distribuicao_id)`.
 
 ## Fluxos
 
-1. **Cadastro** (`store`): nome + classes obrigatórios; assuntos, localidades, "órgão contém" e grau
-   opcionais (grau padrão 1º). Valor fora das opções do índice é recusado — nunca casaria e o radar
-   ficaria mudo. `desde = now()`. Redireciona para a ficha, que já mostra a prévia.
-2. **Prévia** (`previa()`): mesmo filtro sobre `dia_lista >= hoje − 30` (SP), até 100 linhas + total.
-   Inclui processos anteriores à criação; serve para calibrar e **não gera aviso**. ~190 ms medido.
+1. **Cadastro** (`store`): nome, cobertura (`uf`) e classes obrigatórios; assuntos, localidades,
+   "órgão contém" e grau opcionais (grau padrão 1º). UF fora de `COBERTURAS` é recusada mesmo em
+   requisição montada à mão. Valor fora das opções do índice é recusado — nunca casaria e o radar
+   ficaria mudo. `desde = now()`. Redireciona para a ficha.
+1a. **Edição** (`update`): mesma validação. Se cobertura ou filtro mudou, `desde = now()`: entram só
+   os processos distribuídos a partir da alteração. Os achados antigos ficam e o aviso já enviado
+   não se repete (`notificado_em` preenchido). Trocar só o nome não move `desde`.
+2. **Prévia** (`consultaPrevia()`): mesmo filtro sobre `dia_lista >= hoje − 30` (SP), paginada de 50
+   em 50 na aba "Prévia de 30 dias". Inclui processos anteriores ao radar; serve para calibrar e
+   **não gera aviso**. Cada linha diz "No radar" (também é achado) ou "Só na prévia". ~190 ms medido.
+2a. **Busca** (`aplicarBusca()`): número (≥ 4 dígitos), classe, assunto, localidade, órgão e nome de
+   parte, sem acento (`unaccent`), no banco — sobre todos os achados do radar ou os 30 dias inteiros
+   da prévia, nunca só a página carregada. A tela diz o alcance.
 3. **Varredura** (`varrer()`): radares ativos de quem passa em `liberadoPara()`. Relê
    `dia_lista >= max(desde, ultima_varredura − 3 dias)` (a coleta refaz ontem e anteontem) e grava
    achado com `distribuido_em >= desde` (sem data: `dia_lista > dia de desde`). `insertOrIgnore` em
@@ -90,9 +105,45 @@ Rota nova exigiu `php artisan route:cache` em `app-1` (feito em 19/10/2026).
 Horário das coletas (herdado do índice): **06:30** todo dia + **11h, 15h e 19h** em dia útil.
 Atraso máximo de um processo distribuído em dia útil: ~4 h.
 
+## Tela em duas colunas — 19/10/2026
+
+Refeita a partir de duas referências aprovadas (tela e modal de cobertura). Sem KPIs nem título: o
+conteúdo começa abaixo das abas de Processos.
+
+- **Barra:** busca de radar (no cliente; a lista vem inteira) + **Novo radar**.
+- **Esquerda (~28%) "Meus radares":** nome, resumo dos filtros, UF e Ativo/Pausado; ordenar por
+  mais recentes, nome ou mais achados. **Direita (~72%):** nome, estado, Pausar/Reativar, menu ⋮
+  (editar, CSV de todos os novos, excluir com confirmação), **Selecionar cobertura**, chip da UF,
+  **Editar filtros**, resumo recolhível, abas **Novos processos** / **Prévia de 30 dias**, busca e CSV.
+- **Navegação local:** trocar de radar, aba, página ou buscar troca só o painel pelo
+  `spa:navegacao-local`; URL direta, Voltar/Avançar e retorno pelo SPA (`data-spa-init`) preservados.
+  Resposta atrasada é descartada (versão + `AbortController` + `isCurrent`). Falha mostra aviso com
+  "Tentar de novo" sem trocar a URL; sessão vencida cai para carregamento inteiro.
+- **Tabela:** Processo, Classe, Comarca, Distribuição; grau, assunto, órgão, partes e o aviso por
+  e-mail ficam no detalhe expansível. Painel estreito (container query) vira blocos com rótulo.
+- **Modal de cobertura** (`<dialog>`): mapa (contornos de `relatorios/_mapa-ufs`, renderizados e
+  reclassificados no próprio partial, sem tocar nos relatórios) e lista pesquisável sincronizados;
+  só SP marcável, demais "Indisponível" sem promessa de data. Seleção temporária: Cancelar/Escape
+  descartam, Aplicar grava no campo do formulário ou envia o `PATCH`. Foco contido, retorno ao
+  botão que abriu; no celular vira folha de uma coluna com rolagem interna.
+- **Texto de alcance:** "SP · TJSP · eproc — cobertura parcial"; sem comarca = "Todas as
+  localidades do índice eproc/TJSP"; explicação: inclui só a lista pública de distribuição do
+  eproc/TJSP nos graus escolhidos, sem e-SAJ, Justiça Federal ou do Trabalho (bate com a
+  [ficha do TJSP](../../provedores/tjsp/README.md): o índice diário não é todo o acervo).
+- **Celular:** lista e painel em etapas (`data-etapa`), com "Meus radares" para voltar.
+
+**Validação (19/10/2026):** 238 checagens automáticas em Chrome headless da imagem RPA, desktop
+1440 e celular 390, claro e escuro: sem rolagem horizontal, nenhum texto < 14 px, Inter, sem
+título/KPI, modal (só SP, mapa ↔ lista, Aplicar sem UF bloqueado, busca de UF, foco contido,
+Escape devolve foco, Cancelar descarta), menu por teclado, confirmação de exclusão, troca de radar
+sem recarregar, Voltar/Avançar, etapas do celular, falha de rede e estados vazios (sem radares, sem
+achados, busca sem resultado). Render interno como admin dentro de transação desfeita, sobre linhas
+reais do índice; nada gravado, nenhuma chamada paga, nenhum e-mail. Capturas fora do repositório.
+
 ## Gaps / Plano de fases
 
 - [x] Fase 1 — radar por tema e região, só admin, com prévia, e-mail, alerta, CSV, pausar/excluir (19/10/2026).
+- [x] Fase 1b — tela em duas colunas, modal de cobertura, edição de filtros e busca no histórico (19/10/2026).
 - [ ] Fase 2 — teste real com admin: criar radar, acompanhar uma coleta, conferir e-mail e alerta, medir ruído.
 - [ ] Fase 3 — filtro para separar **ação originária de incidente** (ex.: "sem polo passivo"): em
   "Recuperação Judicial" ~1/3 são habilitações e classificações de crédito.
@@ -104,7 +155,13 @@ Atraso máximo de um processo distribuído em dia útil: ~4 h.
 ## Testes
 
 `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Monitoramento/RadarDistribuicaoTest.php'`
-— 13 testes: tema/região/antes da criação; sem duplicar nem reavisar; um aviso com N processos + alerta
+— 22 testes. Desde a tela nova (19/10/2026), além dos abaixo: cobertura obrigatória e UF indisponível
+recusada (inclusive manual); edição vale para a próxima varredura, sem achado retroativo e sem
+reavisar; trocar só o nome não move `desde`; editar/cobertura só do dono e só de admin; busca acha
+item da página 2 por parte e por número; prévia marca "No radar"/"Só na prévia" sem avisar; CSV da
+prévia com busca; fragmento AJAX com etapa e seleção. Rodaram verdes junto (84 no total)
+`IndiceDistribuicaoTjspTest`, `ConferenciaParteDistribuicaoTest`, `AlertasVerticaisTest`,
+`ProcessosTelaTest` e `VerticalDoEmailTest`. Os 13 originais: tema/região/antes da criação; sem duplicar nem reavisar; um aviso com N processos + alerta
 `baixa`; assunto/órgão/grau; não-admin não varre; pausado não varre; prévia de 30 dias; tela 404
 para não-admin; cadastro com classe obrigatória; ficha só do dono; CSV; pausar/excluir; e-mail
 renderiza com partes e link. Junto rodaram verdes `IndiceDistribuicaoTjspTest`,
@@ -133,6 +190,11 @@ com rótulo (`data-rotulo`).
 - **2026-10-19 — Um aviso por radar por coleta**, não um por processo: radar amplo acha centenas por dia.
 - **2026-10-19 — Diretório próprio em `produtos/`** (pedido do Felipe): é produto vendável, não
   sub-tema do monitoramento.
+- **2026-10-19 — Editar vale para a frente.** Filtro ou cobertura alterados movem `desde` para o
+  momento da gravação; sem varredura retroativa (seria "processo novo" que já era velho) e sem
+  reenvio de aviso. Nome não conta como filtro.
+- **2026-10-19 — Cobertura é uma constante, não um modelo.** Com uma UF só, `COBERTURAS` no serviço
+  basta; o radar continua guardando `tribunal`. UF nova entra lá quando houver índice coletado.
 
 ## Decisões em aberto
 
@@ -143,5 +205,6 @@ com rótulo (`data-rotulo`).
 
 ## Log de progresso
 
+- 2026-10-19 — Tela refeita em duas colunas (lista + painel), modal de cobertura só SP, edição de filtros (`PUT`) e cobertura (`PATCH`) por dono, busca no histórico inteiro, CSV da aba; 22 testes; validação claro/escuro desktop/celular.
 - 2026-10-19 — Doc promovido a diretório próprio `produtos/radar-distribuicao/` com `viabilidade.md`.
 - 2026-10-19 — Radar no ar só para admin (commit `09c36a31`): tabelas em prod, aba Radar, varredura após cada coleta, e-mail + alerta, prévia de 30 dias e CSV; 13 testes; tela conferida em claro/escuro, desktop/celular.

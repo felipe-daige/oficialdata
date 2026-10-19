@@ -8,6 +8,7 @@ use App\Models\RadarDistribuicaoAchado;
 use App\Models\User;
 use App\Notifications\RadarDistribuicaoNotification;
 use App\Services\AlertaCentralService;
+use App\Support\NomeParte;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -31,6 +32,22 @@ class RadarDistribuicaoService
 
     /** A coleta refaz ontem e anteontem: a janela de releitura cobre o lançamento tardio. */
     private const DIAS_RELEITURA = 3;
+
+    /**
+     * Cobertura que o radar consegue ler, por UF. Hoje só existe o índice da Lista de Distribuição
+     * do eproc do TJSP — e ele é PARCIAL: fora ficam e-SAJ, Justiça Federal e do Trabalho. UF nova
+     * só entra aqui quando houver índice coletado para ela; a tela e a validação leem esta lista.
+     */
+    public const COBERTURAS = [
+        'SP' => ['tribunal' => '8.26', 'sistema' => 'TJSP · eproc', 'graus' => '1º e 2º grau'],
+    ];
+
+    /** Texto canônico do alcance; nunca prometer "todos os processos de SP". */
+    public const ROTULO_COBERTURA = 'SP · TJSP · eproc — cobertura parcial';
+
+    public const EXPLICACAO_COBERTURA = 'Inclui os processos presentes na lista pública de distribuição do eproc/TJSP, nos graus selecionados. Não inclui processos do e-SAJ, da Justiça Federal ou da Justiça do Trabalho.';
+
+    public const SEM_LOCALIDADE = 'Todas as localidades do índice eproc/TJSP';
 
     public function __construct(private AlertaCentralService $alertas) {}
 
@@ -65,6 +82,30 @@ class RadarDistribuicaoService
         return $q;
     }
 
+    /** UF da cobertura gravada no radar (o radar guarda o tribunal, não a UF). */
+    public static function ufDoTribunal(?string $tribunal): ?string
+    {
+        foreach (self::COBERTURAS as $uf => $c) {
+            if ($c['tribunal'] === $tribunal) {
+                return $uf;
+            }
+        }
+
+        return null;
+    }
+
+    /** Primeiro dia da janela da prévia, em SP. */
+    public static function inicioPrevia(int $dias = 30): string
+    {
+        return now('America/Sao_Paulo')->subDays($dias)->toDateString();
+    }
+
+    /** A janela da prévia como consulta: a tela pagina e o CSV percorre a janela inteira. */
+    public function consultaPrevia(array $f, int $dias = 30, string $tribunal = '8.26'): Builder
+    {
+        return $this->consulta($f, $tribunal)->where('dia_lista', '>=', self::inicioPrevia($dias));
+    }
+
     /**
      * O que o filtro teria achado nos últimos dias — serve para calibrar o radar.
      *
@@ -72,15 +113,47 @@ class RadarDistribuicaoService
      */
     public function previa(array $f, int $dias = 30, int $limite = 100, string $tribunal = '8.26'): array
     {
-        $desde = now('America/Sao_Paulo')->subDays($dias)->toDateString();
-        $q = $this->consulta($f, $tribunal)->where('dia_lista', '>=', $desde);
+        $q = $this->consultaPrevia($f, $dias, $tribunal);
 
         return [
             'total' => (clone $q)->count(),
             'itens' => $q->with('partes')->orderByDesc('distribuido_em')->limit($limite)->get()
                 ->map(fn (EprocDistribuicao $d) => self::linha($d))->all(),
-            'desde' => $desde,
+            'desde' => self::inicioPrevia($dias),
         ];
+    }
+
+    /**
+     * Busca textual sobre linhas do índice: número (só dígitos), classe, assunto, localidade,
+     * órgão e nome de parte. Roda no BANCO, sobre todo o conjunto filtrado — nunca só a página
+     * carregada. Sem acento e sem caixa dos dois lados (`unaccent` já existe no banco).
+     */
+    public static function aplicarBusca(Builder $q, ?string $termo): Builder
+    {
+        $termo = trim((string) $termo);
+
+        if ($termo === '') {
+            return $q;
+        }
+
+        $digitos = preg_replace('/\D/', '', $termo);
+        $padrao = '%'.addcslashes(mb_strtolower($termo), '%_\\').'%';
+        $nome = NomeParte::normalizar($termo);
+        $tabela = $q->getModel()->getTable();
+
+        return $q->where(function (Builder $w) use ($digitos, $padrao, $nome, $tabela) {
+            if (strlen($digitos) >= 4) {
+                $w->orWhere("{$tabela}.numero_cnj", 'like', '%'.$digitos.'%');
+            }
+
+            foreach (['classe', 'assunto', 'localidade', 'orgao'] as $coluna) {
+                $w->orWhereRaw("unaccent(lower({$tabela}.{$coluna})) like unaccent(?)", [$padrao]);
+            }
+
+            if ($nome !== '') {
+                $w->orWhereHas('partes', fn (Builder $p) => $p->where('nome_normalizado', 'like', '%'.addcslashes($nome, '%_\\').'%'));
+            }
+        });
     }
 
     /** @return int achados novos gravados, somando todos os radares */
@@ -197,6 +270,7 @@ class RadarDistribuicaoService
         $nomes = fn (string $polo) => $d->partes->where('polo', $polo)->pluck('nome')->implode('; ');
 
         return [
+            'id' => (int) $d->id,
             'numero' => $d->numeroFormatado(),
             'grau' => (int) $d->grau,
             'classe' => (string) $d->classe,

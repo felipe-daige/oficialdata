@@ -132,13 +132,17 @@ it('a tela é só de admin', function () {
 it('admin cria o radar com tema obrigatório e região opcional', function () {
     radarDist();
 
-    $this->actingAs($this->admin)->get('/app/processos/radar')->assertOk()->assertSee('Radar de distribuição');
+    // Sem KPIs nem cabeçalho introdutório: a tela abre direto na lista e no formulário.
+    $this->actingAs($this->admin)->get('/app/processos/radar')->assertOk()
+        ->assertSee('Meus radares')->assertSee('Novo radar')->assertDontSee('<h1>Radar de distribuição', false);
+    $this->actingAs($this->admin)->get('/app/processos/radar/novo')->assertOk()
+        ->assertSee('SP · TJSP · eproc — cobertura parcial')->assertSee('Selecionar cobertura');
 
-    $this->actingAs($this->admin)->post('/app/processos/radar', ['nome' => 'Sem tema'])
+    $this->actingAs($this->admin)->post('/app/processos/radar', ['nome' => 'Sem tema', 'uf' => 'SP'])
         ->assertSessionHasErrors('classes');
 
     $this->actingAs($this->admin)->post('/app/processos/radar', [
-        'nome' => 'RJ na capital', 'classes' => ['Recuperação Judicial'],
+        'nome' => 'RJ na capital', 'uf' => 'SP', 'classes' => ['Recuperação Judicial'],
         'localidades' => ['São Paulo - Central Cível'], 'graus' => [1],
     ])->assertRedirect();
 
@@ -146,7 +150,149 @@ it('admin cria o radar com tema obrigatório e região opcional', function () {
     expect($radar->user_id)->toBe($this->admin->id)
         ->and($radar->classes)->toBe(['Recuperação Judicial'])
         ->and($radar->localidades)->toBe(['São Paulo - Central Cível'])
+        ->and($radar->tribunal)->toBe('8.26')
         ->and($radar->desde)->not->toBeNull();
+});
+
+it('recusa radar sem cobertura ou com UF indisponível, mesmo em requisição manual', function () {
+    radarDist();
+    $base = ['nome' => 'RJ', 'classes' => ['Recuperação Judicial']];
+
+    $this->actingAs($this->admin)->post('/app/processos/radar', $base)->assertSessionHasErrors('uf');
+    $this->actingAs($this->admin)->post('/app/processos/radar', $base + ['uf' => 'RJ'])->assertSessionHasErrors('uf');
+    $this->actingAs($this->admin)->post('/app/processos/radar', $base + ['uf' => 'sp'])->assertSessionHasNoErrors();
+
+    expect(RadarDistribuicao::count())->toBe(1);
+});
+
+it('edita os filtros para as próximas varreduras sem apagar achados nem reavisar', function () {
+    $radar = radarCriar($this->admin, ['desde' => now()->subDay(), 'created_at' => now()->subDay()]);
+    $antigo = radarDist();
+    $servico = app(RadarDistribuicaoService::class);
+    $servico->varrer();
+    Notification::assertSentToTimes($this->admin, RadarDistribuicaoNotification::class, 1);
+
+    // Distribuído antes da edição, com a classe nova: não pode virar achado retroativo.
+    radarDist(['classe' => 'Falência de Empresários, Sociedades Empresáriais, Microempresas e Empresas de Pequeno Porte', 'distribuido_em' => now()->subMinutes(30)]);
+
+    $this->actingAs($this->admin)->put("/app/processos/radar/{$radar->id}", [
+        'nome' => 'Insolvência', 'uf' => 'SP',
+        'classes' => ['Recuperação Judicial', 'Falência de Empresários, Sociedades Empresáriais, Microempresas e Empresas de Pequeno Porte'],
+        'graus' => [1, 2],
+    ])->assertRedirect("/app/processos/radar/{$radar->id}");
+
+    $radar->refresh();
+    expect($radar->nome)->toBe('Insolvência')->and($radar->graus)->toBe([1, 2])
+        ->and($radar->desde->greaterThan(now()->subMinute()))->toBeTrue()
+        ->and($radar->achados()->pluck('eproc_distribuicao_id')->all())->toBe([$antigo->id]);
+
+    $depois = radarDist(['classe' => 'Falência de Empresários, Sociedades Empresáriais, Microempresas e Empresas de Pequeno Porte', 'grau' => 2]);
+    expect($servico->varrer())->toBe(1)
+        ->and($radar->achados()->pluck('eproc_distribuicao_id')->sort()->values()->all())->toBe(collect([$antigo->id, $depois->id])->sort()->values()->all());
+
+    // O segundo aviso leva só o processo novo: o achado antigo já tinha sido avisado.
+    Notification::assertSentToTimes($this->admin, RadarDistribuicaoNotification::class, 2);
+    Notification::assertSentTo($this->admin, RadarDistribuicaoNotification::class,
+        fn (RadarDistribuicaoNotification $n) => count($n->itens) === 1 && $n->itens[0]['id'] === $depois->id);
+});
+
+it('trocar só o nome não muda a vigência dos filtros', function () {
+    radarDist();
+    $desde = now()->subDays(2)->startOfSecond();
+    $radar = radarCriar($this->admin, ['desde' => $desde]);
+
+    $this->actingAs($this->admin)->put("/app/processos/radar/{$radar->id}", [
+        'nome' => 'Outro nome', 'uf' => 'SP', 'classes' => ['Recuperação Judicial'], 'graus' => [1],
+    ])->assertRedirect();
+
+    expect($radar->fresh()->nome)->toBe('Outro nome')
+        ->and($radar->fresh()->desde->equalTo($desde))->toBeTrue();
+});
+
+it('editar e aplicar cobertura são só do dono e só de quem tem acesso', function () {
+    radarDist();
+    $radar = radarCriar($this->admin);
+    $outroAdmin = User::factory()->create(['is_admin' => true]);
+    $cliente = User::factory()->create(['is_admin' => false]);
+    $dados = ['nome' => 'X', 'uf' => 'SP', 'classes' => ['Recuperação Judicial']];
+
+    $this->actingAs($outroAdmin)->get("/app/processos/radar/{$radar->id}/editar")->assertNotFound();
+    $this->actingAs($outroAdmin)->put("/app/processos/radar/{$radar->id}", $dados)->assertNotFound();
+    $this->actingAs($outroAdmin)->patch("/app/processos/radar/{$radar->id}/cobertura", ['uf' => 'SP'])->assertNotFound();
+    $this->actingAs($cliente)->get('/app/processos/radar/novo')->assertNotFound();
+    $this->actingAs($cliente)->put("/app/processos/radar/{$radar->id}", $dados)->assertNotFound();
+
+    expect($radar->fresh()->nome)->toBe('RJ em SP');
+
+    $this->actingAs($this->admin)->get("/app/processos/radar/{$radar->id}/editar")->assertOk()->assertSee('Salvar alterações');
+});
+
+it('aplica cobertura SP e recusa UF indisponível', function () {
+    $radar = radarCriar($this->admin);
+
+    $this->actingAs($this->admin)->patch("/app/processos/radar/{$radar->id}/cobertura", ['uf' => 'MG'])->assertSessionHasErrors('uf');
+    $this->actingAs($this->admin)->patch("/app/processos/radar/{$radar->id}/cobertura", ['uf' => 'SP'])
+        ->assertRedirect("/app/processos/radar/{$radar->id}")->assertSessionHas('ok');
+
+    expect($radar->fresh()->tribunal)->toBe('8.26');
+});
+
+it('a busca da ficha percorre todos os achados, não só a página carregada', function () {
+    $radar = radarCriar($this->admin);
+    $alvo = radarDist(['distribuido_em' => now()->addMinutes(5)]);
+    $alvo->partes()->create(['polo' => 'passivo', 'papel' => 'RÉU', 'nome' => 'ZEBRA AGRÍCOLA LTDA', 'nome_normalizado' => NomeParte::normalizar('ZEBRA AGRÍCOLA LTDA')]);
+    // 55 mais recentes empurram o alvo para a página 2.
+    foreach (range(1, 55) as $i) {
+        radarDist(['distribuido_em' => now()->addMinutes(10 + $i)]);
+    }
+    app(RadarDistribuicaoService::class)->varrer();
+
+    $this->actingAs($this->admin)->get("/app/processos/radar/{$radar->id}")
+        ->assertOk()->assertDontSee($alvo->numeroFormatado())->assertSee('1–50 de 56');
+
+    $this->actingAs($this->admin)->get("/app/processos/radar/{$radar->id}?q=zebra agricola")
+        ->assertOk()->assertSee($alvo->numeroFormatado())->assertSee('1 resultado para “zebra agricola” em todos os novos processos', false);
+
+    $this->actingAs($this->admin)->get("/app/processos/radar/{$radar->id}?q=".substr($alvo->numero_cnj, 0, 8))
+        ->assertOk()->assertSee($alvo->numeroFormatado());
+});
+
+it('a prévia separa o que virou achado do que é anterior ao radar e não avisa', function () {
+    $radar = radarCriar($this->admin);
+    $antes = radarDist(['distribuido_em' => now()->subDays(3), 'dia_lista' => now()->subDays(3)->toDateString()]);
+    $novo = radarDist();
+    app(RadarDistribuicaoService::class)->varrer();
+
+    $html = $this->actingAs($this->admin)->get("/app/processos/radar/{$radar->id}?aba=previa")->assertOk()
+        ->assertSee($antes->numeroFormatado())->assertSee($novo->numeroFormatado())
+        ->assertSee('A prévia não dispara avisos.')->getContent();
+
+    expect(substr_count($html, 'rd-selo-radar'))->toBe(1)->and(substr_count($html, 'rd-selo-previa'))->toBe(1);
+    Notification::assertSentToTimes($this->admin, RadarDistribuicaoNotification::class, 1);
+});
+
+it('exporta a prévia de 30 dias em CSV respeitando a busca', function () {
+    $radar = radarCriar($this->admin);
+    $a = radarDist(['localidade' => 'Campinas', 'distribuido_em' => now()->subDay(), 'dia_lista' => now()->subDay()->toDateString()]);
+    $b = radarDist(['localidade' => 'Santos', 'distribuido_em' => now()->subDay(), 'dia_lista' => now()->subDay()->toDateString()]);
+
+    $csv = $this->actingAs($this->admin)->get("/app/processos/radar/{$radar->id}/csv?aba=previa&q=campinas")->assertOk()->streamedContent();
+
+    expect($csv)->toContain($a->numeroFormatado())->not->toContain($b->numeroFormatado());
+});
+
+it('navegação local devolve só o fragmento com a lista e o painel', function () {
+    $r1 = radarCriar($this->admin, ['nome' => 'Primeiro']);
+    $r2 = radarCriar($this->admin, ['nome' => 'Segundo', 'ativo' => false]);
+
+    $this->actingAs($this->admin)->get("/app/processos/radar/{$r1->id}", ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertDontSee('<html', false)
+        ->assertSee('data-etapa="detalhe"', false)->assertSee('data-selecionado="'.$r1->id.'"', false)
+        ->assertSee('Segundo')->assertSee('Pausado');
+
+    // Índice: no celular é a etapa da lista; no desktop o painel mostra o radar mais recente.
+    $this->actingAs($this->admin)->get('/app/processos/radar', ['X-Requested-With' => 'XMLHttpRequest'])
+        ->assertOk()->assertSee('data-etapa="lista"', false)->assertSee('data-selecionado="'.$r2->id.'"', false);
 });
 
 it('a ficha do radar mostra achados e prévia, e só para o dono', function () {
