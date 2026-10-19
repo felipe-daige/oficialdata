@@ -31,8 +31,8 @@ beforeEach(function () {
     config(['rpa.ativo' => true, 'rpa.token' => 'teste', 'rpa.onr.base_url' => 'http://rpa-onr:3000',
         'consultas.infosimples_ativo' => false, 'consultas.providers.infosimples.token' => '',
         'consultas.registradores.direta.protocolo.certidao' => true,
-        'consultas.registradores.direta.certidao.somente_admin' => true,
-        'consultas.registradores.direta.certidao.limite_pedidos' => 1,
+        'consultas.registradores.direta.certidao.somente_admin' => false,
+        'consultas.registradores.direta.certidao.limite_pedidos' => -1,
         'advocacia.fontes_publicas_liberadas' => ['registradores_certidao_direta'],
         'advocacia.fontes_exigem_deposito' => [], 'advocacia.fontes_em_manutencao' => []]);
     $this->mock(CaixaOnr::class)->shouldReceive('motivoSemCaixa')->andReturnNull();
@@ -55,7 +55,8 @@ beforeEach(function () {
         'imovel_municipio' => 'JARAGUÁ DO SUL', 'imovel_uf' => 'SC', 'imovel_finalidade' => 2];
 });
 
-it('API e sistema usam o mesmo motor para emitir e entregar PDF sem InfoSimples', function (bool $viaApi) {
+it('API e sistema entregam PDF pelo motor próprio para admin e usuário comum', function (bool $viaApi, bool $admin) {
+    $this->owner->update(['is_admin' => $admin]);
     $protocolo = 'P26101712345D';
     $codigo = 'GP4MD-3MDPV-HEDY6-L6XHN';
     $pdf = pdfComValidador($codigo);
@@ -151,4 +152,53 @@ it('API e sistema usam o mesmo motor para emitir e entregar PDF sem InfoSimples'
         ->and(round($saldo - app(SaldoService::class)->getBalance($this->owner), 2))->toBe($preco);
     Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples') || ($viaApi && str_contains($r->url(), 'minhareceita')));
     expect(Http::recorded(fn ($r) => str_ends_with($r->url(), '/onr/certidao/pedido'))->count())->toBe(1);
-})->with(['API' => true, 'sistema' => false]);
+})->with([
+    'API, usuário comum' => [true, false],
+    'sistema, usuário comum' => [false, false],
+    'API, admin' => [true, true],
+    'sistema, admin' => [false, true],
+]);
+
+it('usuário comum emite dois pedidos distintos pela API após o fim do piloto', function () {
+    $this->owner->update(['is_admin' => false]);
+    Http::fake(function ($r) {
+        if (str_ends_with($r->url(), '/onr/certidao/preparar')) {
+            return Http::response(['estado' => 'SUCESSO', 'pedido_permitido' => true, 'emolumento' => 34.65,
+                'saldo' => 200, 'cns' => '107920', 'credito_disponivel' => true]);
+        }
+        if (str_ends_with($r->url(), '/onr/certidao/pedido')) {
+            return Http::response(['estado' => 'PROTOCOLADO',
+                'protocolo' => $r['matricula'] === '19097' ? 'P26101712345D' : 'P26101712346D',
+                'emolumento_debitado' => 34.65]);
+        }
+
+        return Http::response([], 404);
+    });
+    $saldo = app(SaldoService::class)->getBalance($this->owner);
+    $cobrado = 0;
+    foreach (['19097', '19098'] as $matricula) {
+        Auth::forgetGuards();
+        $aceite = $this->withHeaders($this->headers)->postJson('/v1/consultas/certidao-inteiro-teor',
+            array_replace($this->payload, ['imovel_matricula' => $matricula]));
+        $aceite->assertStatus(202);
+        $cobrado += (float) $aceite->json('header.price');
+        $loteId = (int) $aceite->json('data.0.protocolo');
+        $job = null;
+        Bus::assertBatched(function ($batch) use ($loteId, &$job) {
+            $encontrado = collect($batch->jobs)->first(fn ($j) => $j instanceof ProcessarConsultaJob && $j->loteId === $loteId);
+            if ($encontrado !== null) {
+                $job = $encontrado;
+            }
+
+            return $encontrado !== null;
+        });
+        app(Illuminate\Pipeline\Pipeline::class)->send($job)->through($job->middleware())
+            ->then(fn ($j) => app()->call([$j, 'handle']));
+        expect(CertidaoPedido::where('consulta_lote_id', $loteId)->sole()->estado)->toBe(CertidaoPedido::SOLICITADA);
+    }
+    expect(CertidaoPedido::count())->toBe(2)
+        ->and(ProvedorCusto::where('provedor', 'ridigital')->count())->toBe(2)
+        ->and(round($saldo - app(SaldoService::class)->getBalance($this->owner), 2))->toBe(round($cobrado, 2));
+    expect(Http::recorded(fn ($r) => str_ends_with($r->url(), '/onr/certidao/pedido'))->count())->toBe(2);
+    Http::assertNotSent(fn ($r) => str_contains($r->url(), 'infosimples'));
+});

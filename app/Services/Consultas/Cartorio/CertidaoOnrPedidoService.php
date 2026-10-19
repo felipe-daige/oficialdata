@@ -100,7 +100,7 @@ class CertidaoOnrPedidoService
             if ($p) {
                 return [$p, false];
             }
-            $limite = (int) config('consultas.registradores.direta.certidao.limite_pedidos', 1);
+            $limite = (int) config('consultas.registradores.direta.certidao.limite_pedidos', -1);
             if ($limite >= 0 && self::pedidosProprios() >= $limite) {
                 return [null, false];
             }

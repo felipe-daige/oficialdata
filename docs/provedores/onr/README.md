@@ -15,13 +15,17 @@ tags: [provedor, origem, onr]
 - [x] Ledger do lote com emolumento único R$34,37/ridigital, sem InfoSimples.2991 conferências,
   zero tentativas técnicas. Tempo observado desde protocolo109969,513 s (30h32m49s corridos),
   incluindo domingo; não equivale a tempo útil nem hora exata de emissão. [Prova](smokes.md).
-- [ ] Liberação comercial para José/conta86: ainda restrita a admin, limite1 consumido.
-  Acesso geral e token `consultas:todas` existentes não atravessam esse gate. Nenhum aviso enviado.
-  Às12:28 BRT, catálogo API aberto para a conta, mas emissão mantém ambos os bloqueios.
+- [x] Emissão liberada em19/10 para José/conta86 e demais contas habilitadas à API:
+  `somente_admin=false`, `limite_pedidos=-1`, protocolo próprio ligado. Token atual do José
+  válido e permitido pela regra `EscoposApi::permite`; liberação manual geral preservada.
+  App, quatro workers e scheduler alinhados; workers reciclados após seus jobs atuais.
 
 Log19/10/2026 — E2E real pedido→conferência→PDF→API comprovado para Lages1º RI/SC. Prova
 limitada a essa emissão, sem homologação universal ou promessa24/7. Pendências de emissão
-nas seções de17/18 abaixo são históricas, substituídas por esta prova; gate comercial permanece.
+nas seções de17/18 abaixo são históricas, substituídas por esta prova e pela liberação de19/10.
+Complemento19/10 — 84 testes/887 asserções e Pint em7 arquivos: PDF por API/sistema para usuário
+comum/admin, dois pedidos distintos, preço, liberação manual e travas financeiras. Verificação
+local da conta86 às12:41 BRT, sem emitir nem acessar o texto do token. [Ledger](smokes.md).
 
 ## Prazo útil, espera canônica e fila — 18/10/2026
 

@@ -13,7 +13,7 @@ namespace App\Services\Api;
  * O caminho próprio preserva a intenção antes do ato e reconcilia pelo mesmo identificador;
  * ausência de resposta ou de protocolo nunca autoriza outro pedido pago.
  *
- * Contrato: `docs/provedores/infosimples/registradores-certid.md`.
+ * Contrato próprio: `docs/provedores/onr/pedido-proprio-certidao-plano.md`.
  * Fonte: {@see \App\Services\Consultas\Fontes\Advocacia\RegistradoresCertidaoFonte}.
  */
 class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
@@ -38,12 +38,12 @@ class EspecificacaoRegistradoresCertidao extends EspecificacaoRiDigital
         return 'A certidão de inteiro teor da matrícula, com fé pública e assinatura digital do cartório.';
     }
 
-    /**
-     * Só admin, para teste interno (Felipe, 2026-10-16): para o cliente é "em breve" — o card fica
-     * na lista das que vão abrir e o endpoint responde 404. Abrir = trocar por `integravel()` true
-     * e `estado()` BETA, mais `route:cache`.
-     */
-    public function somenteAdmin(): bool
+    public function estado(): string
+    {
+        return self::BETA;
+    }
+
+    public function integravel(): bool
     {
         return true;
     }

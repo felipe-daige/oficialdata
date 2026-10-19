@@ -27,7 +27,7 @@ function contaTokenTodas(bool $admin = false): array
 }
 
 beforeEach(function () {
-    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'processos-tjgo'] as $slug) {
+    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'processos-tjgo'] as $slug) {
         Route::middleware(['api', 'api.token', "api.escopo:{$slug}"])
             ->get("/v1/_teste/todas/{$slug}", fn () => response()->json(['ok' => true]));
     }
@@ -40,7 +40,7 @@ it('o token emitido vale para todas as APIs abertas, sem escolher', function () 
     expect($emitido['token']->abilities)->toBe(['consultas:todas']);
     // Nunca o curinga do Sanctum: `*` faria `can()` passar até para escopo que não é de consulta.
     expect($emitido['token']->abilities)->not->toContain('*');
-    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'processos-tjgo'] as $slug) {
+    foreach (['pesquisa-previa-bens', 'visualizacao-matricula', 'certidao-inteiro-teor', 'processos-tjgo'] as $slug) {
         $this->app['auth']->forgetGuards();
         $this->withHeader('Authorization', 'Bearer '.$emitido['texto'])->getJson("/v1/_teste/todas/{$slug}")->assertOk();
     }
@@ -72,17 +72,20 @@ it('a tela emite sem pedir APIs e diz que o token chama todas', function () {
 });
 
 /*
- * CNDT e inteiro teor só para admin testar (2026-10-16): para o cliente, "em breve" em toda vitrine e
- * o endpoint recusa; a rota continua existindo para a conta de admin.
+ * CNDT segue restrita ao admin. Inteiro teor abriu após a entrega real em 19/10/2026.
  */
-it('CNDT e inteiro teor saem da vitrine aberta, mas a rota segue para admin', function () {
+it('CNDT continua restrita ao admin e inteiro teor abre para a conta comum', function () {
     $catalogo = app(CatalogoApisProprias::class);
 
-    foreach (['cndt', 'certidao-inteiro-teor'] as $slug) {
+    foreach (['cndt'] as $slug) {
         $spec = $catalogo->porSlug($slug);
         expect($spec->integravel())->toBeFalse($slug)
             ->and($spec->somenteAdmin())->toBeTrue($slug);
     }
+    [$conta] = contaTokenTodas();
+    expect($catalogo->porSlug('certidao-inteiro-teor')->integravel())->toBeTrue()
+        ->and($catalogo->porSlug('certidao-inteiro-teor')->somenteAdmin())->toBeFalse()
+        ->and($catalogo->abertaPara($catalogo->porSlug('certidao-inteiro-teor'), $conta))->toBeTrue();
     expect(app('router')->getRoutes()->getByName('api.v1.consultas.cndt'))->not->toBeNull()
         ->and(app('router')->getRoutes()->getByName('api.v1.consultas.certidao-inteiro-teor'))->not->toBeNull();
 });

@@ -1195,3 +1195,29 @@ anterior do gate do catálogo. O motor da emissão ainda mantém `somente_admin=
 `limite_pedidos=1`, consumido pelo piloto; abrir o catálogo não comprova liberação do ato.
 Nenhum gate alterado por esta verificação, nem mensagem enviada. Custo incremental R$0.
 
+## 2026-10-19 — emissão aberta para José e demais contas habilitadas
+
+Felipe autorizou retirar os bloqueios do piloto para todos os usuários da API. Especificação
+beta integrável; configuração e fallback sem limite total por padrão. Em produção,
+`CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=false` e
+`CONSULTAS_REGISTRADORES_CERTIDAO_LIMITE_PEDIDOS=-1`. Protocolo próprio e portão do robô ligados;
+liberação manual geral da API continua ativa. Sem plano pago/depósito mínimo para acesso;
+titular emite tokens após habilitação administrativa. Cobrança/saldo e limites de uso mantidos.
+
+`config:cache` aplicado em app, workers1/2/3, worker-api e scheduler; `queue:restart` gracioso,
+com quatro novos PIDs confirmados. Leitura de configuração nesses seis containers confirmou
+`somente_admin=false`, `limite_pedidos=-1`, protocolo=true e liberação manual=true;
+ambiente do robô ONR com pedido permitido=true. Nenhum restart do navegador/robô.
+
+Às12:41:11 BRT, leitura local da conta86: sem bloqueio geral ou suspensão, catálogo aberto,
+token `consultas:todas` existente/válido, `EscoposApi::permite(inteiro_teor)=true`, rota presente,
+fonte efetiva `registradores_certidao_direta` liberada. Continua apenas1 pedido próprio, o107.
+Não houve nova autenticação HTTP com a credencial do José, nem leitura de seu texto em claro.
+
+Validação no banco exclusivo `oficialdata_test_inteiro_teor`:23 testes/619 asserções para
+catálogo/preços/token e E2E simulado, incluindo PDF por API e sistema para admin/usuário comum
+e dois pedidos distintos após o primeiro. Regressão de pedido próprio, caixa, acesso manual
+e idempotência:61 testes/268 asserções. Total84 testes/887 asserções; Pint aprovado em7 arquivos.
+Transporte externo simulado nos testes de emissão; nenhuma emissão adicional ou mensagem.
+Custo incremental R$0. Prova real continua sendo pedido107/lote989, sem SLA universal de emissão.
+

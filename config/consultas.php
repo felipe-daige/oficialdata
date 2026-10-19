@@ -2072,15 +2072,15 @@ return [
         'direta' => [
             'protocolo' => [
                 'matricula' => (bool) env('CONSULTAS_REGISTRADORES_MATRICULA_DIRETA_PROTOCOLO', false),
-                // F4: pedido próprio da certidão de inteiro teor. Desligado até ligar em modo vigiado
-                // (docs/provedores/onr/pedido-proprio-certidao-plano.md); o robô tem portão próprio.
+                // Pedido próprio da certidão de inteiro teor; o robô também tem portão próprio.
+                // Contrato e liberação: docs/provedores/onr/pedido-proprio-certidao-plano.md.
                 'certidao' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDAO_DIRETA_PROTOCOLO', false),
             ],
             'matricula' => ['cadencia_minutos' => [1, 2, 5, 10, 30], 'max_verificacoes' => 48],
-            // Modo vigiado da F4: quantos pedidos de certidão podem entrar pelo caminho próprio, no
-            // total. Cheio, recusa antes do ato sem chamar a revenda. -1 remove o limite do piloto.
+            // Piloto encerrado em 19/10/2026: emissão aberta às contas habilitadas, sem teto total.
+            // Um limite >= 0 ainda permite operação vigiada; cheio, recusa sem chamar a revenda.
             'certidao' => [
-                'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDAO_LIMITE_PEDIDOS', 1),
+                'limite_pedidos' => (int) env('CONSULTAS_REGISTRADORES_CERTIDAO_LIMITE_PEDIDOS', -1),
                 'somente_admin' => (bool) env('CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN', false),
             ],
         ],

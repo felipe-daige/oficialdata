@@ -14,8 +14,13 @@ tags: [provedor, onr, ridigital, rpa, certidao, plano, f4]
   blocos comercial/direto SUCESSO. Emolumento único R$34,37, sem revenda no ledger do lote.
 - [x] Controllers reais de resultado/download revalidados por leitura, sem rede/credencial em
   claro: HTTP/code200, URL de documento e application/pdf. PDF2.747.510 bytes e validador no ledger.
-- [ ] José/conta86 ainda bloqueado: gate somente admin e limite1 consumido. Concluir liberação
-  comercial antes de comunicar disponibilidade. Nenhuma mensagem enviada.
+- [x] Emissão liberada em19/10 para José e demais contas habilitadas à API, sem restrição de
+  administrador nem limite total do piloto (`somente_admin=false`, `limite_pedidos=-1`).
+  Token atual do José permitido; liberação manual geral da API, saldo e limites de uso preservados.
+
+Log19/10 — App/quatro workers/scheduler recacheados e workers reciclados;84 testes/887 asserções,
+incluindo PDF para usuário comum nos dois canais e dois pedidos distintos. Nenhuma emissão paga
+adicional. O modo administrativo/limite1 descrito abaixo é o histórico da preparação do piloto.
 
 O roteiro abaixo preserva a preparação do teste, concluído nessa emissão específica. Tempo
 observado30h32m49s corridos após protocolo, incluindo domingo; não é hora exata de emissão
@@ -44,9 +49,9 @@ As etapas abaixo preservam o plano de 13/10. A revisão com Astra em 17/10 subst
 - **Prova:** PDF do mesmo protocolo, SHA-256 obrigatório e código do validador conferido pelo
   motor. Recibo não entrega. Intenção própria mantém conferente mesmo após desligar gates.
 - **Dois canais:** formulário autenticado e API atravessam o mesmo `ProcessarConsultaJob`,
-  `CertidaoOnrPedidoService` e nó. API conserva restrição de administrador neste piloto.
-  `CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=true` restringe também novas emissões no sistema;
-  replay e acompanhamento de intenções existentes continuam disponíveis.
+  `CertidaoOnrPedidoService` e nó. Desde19/10, contas habilitadas podem emitir sem serem admin.
+  O interruptor `CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=true` continua disponível para
+  operação vigiada, mas está desligado; replay e acompanhamento existentes permanecem disponíveis.
 
 Felipe determinou que ele fará **uma única emissão pela API**, depois da preparação. Não emitir
 pedido de validação paralelo nem comprar captcha/consulta para descobrir matrícula. A referência
@@ -72,8 +77,8 @@ CNS104885, mesmo saldo e zero intenções. Esse substitui Jaraguá do Sul como a
 Documentação dos campos e respostas: [Inteiro Teor](https://api.oficialdata.com.br/docs/certidao-inteiro-teor).
 Autenticação e ciclo da API: [guia](https://api.oficialdata.com.br/guia).
 Na área autenticada, [documentação da conta](https://api.oficialdata.com.br/catalogo/certidao-inteiro-teor)
-e [tokens](https://api.oficialdata.com.br/tokens). Neste piloto a execução exige conta administrativa;
-o escopo do token é `consultas:certidao-inteiro-teor`. Não compartilhar o token no chat.
+e [tokens](https://api.oficialdata.com.br/tokens). Desde19/10 a execução aceita conta comum habilitada;
+token atual `consultas:todas` ou legado `consultas:certidao-inteiro-teor`. Não compartilhar o token no chat.
 
 Conferência somente leitura em18/10: rotas presentes, protocolo próprio ligado, somente admin,
 limite1 e zero intenções próprias contabilizadas. Isso não substitui a validação da sessão/ato real;

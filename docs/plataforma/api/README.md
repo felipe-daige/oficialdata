@@ -7,18 +7,22 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
-## Inteiro teor: E2E real entregue, liberação comercial pendente — 19/10/2026
+## Inteiro teor: E2E real entregue e emissão liberada — 19/10/2026
 
 - [x] Pedido107/lote API989 em Lages1º RI: PDF entregue em19/10 às09:20:58 BRT. Controllers
   reais de resultado/download revalidados por leitura, sem rede/credencial em claro: HTTP200,
   URL do documento e application/pdf. Ambos os blocos SUCESSO, emolumento próprio único R$34,37.
-- [ ] José/conta86 ainda não pode executar inteiro teor: restrição admin e limite1 consumido.
-  Acesso geral/token existentes não atravessam esse gate. Nenhum aviso enviado.
-  Reconferido às12:28 BRT: catálogo já aberto (`integravel=true`, `abertaPara=true`), mas
-  emissão continua `somente_admin=true`, `limite_pedidos=1`. Abrir catálogo não libera o ato.
+- [x] Liberação autorizada para José/conta86 e demais contas habilitadas: API beta integrável,
+  emissão `somente_admin=false`, `limite_pedidos=-1`, protocolo próprio ligado. App/quatro
+  workers/scheduler alinhados; quatro workers reciclados após os jobs atuais.
+- [x] Liberação manual geral da API mantida: sem plano pago nem depósito mínimo como requisito
+  de acesso; admin habilita a conta uma vez, e o titular cria/gerencia tokens. Consultas pagas
+  continuam exigindo saldo. Token atual do José válido e com permissão para inteiro teor.
 
 Log19/10/2026 — [E2E real e limites](../../provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026)
-confirmados; não confundir validação técnica com liberação comercial.
+confirmados.84 testes/887 asserções e Pint em7 arquivos: usuário comum/admin por API/sistema,
+PDF, dois pedidos distintos, catálogo/preços, liberação manual e travas financeiras. Conta86
+reconferida por leitura às12:41 BRT; nenhum pedido real, token novo ou mensagem ao cliente.
 
 ## OG em alta resolução — 18/10/2026
 
