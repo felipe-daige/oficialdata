@@ -1,9 +1,18 @@
 ---
 status: concluido
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: Codex
 tags: [produtos, admin]
 ---
+
+## Despesas dos provedores — 19/10/2026
+
+- [x] `/app/admin/provedores`: lançamento avulso com fornecedor, valor em R$, data local e descrição; origem `manual`, sem atribuição a cliente e com autoria em `admin_action_logs`, na mesma transação. Lista fechada em `provedores.custos_manuais`; descrição até112 caracteres para caber no slug de120 com prefixo. Sem alteração de tabela.
+- [x] Resumo por fornecedor, gasto diário e extrato dos últimos20 registros respeitam o período. Somam consumo automático, manual e mensalidades em reais de `provedor_saldos`; recargas e acertos pós-pagos não duplicam despesas. Mensalidades configuradas em US$ ficam fora da soma: lançar o valor efetivamente pago em reais como despesa avulsa, mantendo o registro em dólares para a validade.
+- [x] Despesa ONR/InfoSimples posterior ao marco reduz saldo estimado; gasto anterior ao marco apenas entra no histórico. Recarga deve usar o registro de saldo, não o lançamento de despesa. Gasto automático existente não deve ser lançado novamente. Lançamento manual de assinatura não renova nem destrava serviço: usar também o formulário de mensalidade apropriado.
+- [x]42 testes/182 asserções do painel, mensalidades, pós-pago e saldo ONR aprovados; Pint. Chromium em1440/390px claro/escuro: lançamento sintético, mensagem, extrato, campos44px/16px e ausência de overflow; capturas revisadas. Alternância conferida pelo evento do botão, sem ensaio do acesso ao botão global oculto nessa tela. Evidências em `assets-privados/provedores-custos-20261019/`; sem aparelho físico. Caches de configuração/rotas atualizados, nenhum lançamento real pelo agente.
+
+Log19/10/2026 — Retomado o rascunho de despesas manuais, corrigidos limites monetários/descrição, autoria, datas e total de mensalidades sem misturar moedas.
 
 ## Registro histórico — 09/10/2026
 

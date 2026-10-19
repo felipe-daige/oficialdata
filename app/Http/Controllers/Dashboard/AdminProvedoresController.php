@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Models\ProvedorCusto;
 use App\Services\Provedores\MargemFonteService;
 use App\Services\Provedores\SaldoProvedorService;
 use Illuminate\Http\Request;
@@ -57,9 +58,12 @@ class AdminProvedoresController extends Controller
             'margens' => $this->margens->porFonte($de, $ate),
             'gastoPorDia' => $this->gastoPorDia($de, $ate),
             'maioresGastos' => $this->maioresGastos($de, $ate),
+            'gastosPorProvedor' => $this->gastosPorProvedor($de, $ate),
+            'ultimosCustos' => $this->ultimosCustos($de, $ate),
+            'provedoresOpcoes' => $this->provedoresDisponiveis(),
             'de' => $de,
             'ate' => $ate,
-            'dias' => (int) $request->integer('dias', 30),
+            'dias' => max(1, min(365, $request->integer('dias', 30))),
         ];
 
         // Fragmento para o SPA; página inteira para quem abre o endereço direto (favorito, link
@@ -179,7 +183,10 @@ class AdminProvedoresController extends Controller
     {
         $dias = max(1, min(365, (int) $request->integer('dias', 30)));
 
-        return [now()->subDays($dias)->startOfDay(), now()->endOfDay()];
+        return [
+            now('America/Sao_Paulo')->subDays($dias)->startOfDay()->utc(),
+            now('America/Sao_Paulo')->endOfDay()->utc(),
+        ];
     }
 
     private function gastoNoPeriodo(string $provedor, \DateTimeInterface $de, \DateTimeInterface $ate): float
@@ -208,7 +215,7 @@ class AdminProvedoresController extends Controller
     /** @return list<array{dia: string, total: float}> */
     private function gastoPorDia(\DateTimeInterface $de, \DateTimeInterface $ate): array
     {
-        return DB::table('provedor_custos')
+        return $this->despesas()
             ->selectRaw('DATE(created_at) AS dia, SUM(custo_reais) AS total')
             ->whereBetween('created_at', [$de, $ate])
             ->groupBy('dia')
@@ -228,7 +235,7 @@ class AdminProvedoresController extends Controller
      */
     private function maioresGastos(\DateTimeInterface $de, \DateTimeInterface $ate): array
     {
-        return DB::table('provedor_custos')
+        return $this->despesas()
             ->selectRaw('slug, provedor, COUNT(*) AS chamadas, SUM(custo_reais) AS total, AVG(custo_reais) AS media')
             ->whereBetween('created_at', [$de, $ate])
             ->groupBy('slug', 'provedor')
@@ -243,5 +250,125 @@ class AdminProvedoresController extends Controller
                 'media' => (float) $r->media,
             ])
             ->all();
+    }
+
+    /** Registra um custo manual/avulso no ledger de provedores. */
+    public function registrarCusto(Request $request)
+    {
+        $dados = $request->validate([
+            'provedor' => ['required', \Illuminate\Validation\Rule::in(array_keys($this->provedoresDisponiveis()))],
+            'custo_reais' => ['required', 'numeric', 'decimal:0,2', 'min:0.01', 'max:999999.99'],
+            'descricao' => ['required', 'string', 'max:112'],
+            'data' => ['required', 'date_format:Y-m-d', 'before_or_equal:'.now('America/Sao_Paulo')->toDateString()],
+        ]);
+
+        $data = \Illuminate\Support\Carbon::parse($dados['data'], 'America/Sao_Paulo')
+            ->setTimeFrom(now('America/Sao_Paulo'))->utc();
+
+        DB::transaction(function () use ($request, $dados, $data) {
+            $custo = ProvedorCusto::create([
+                'provedor' => $dados['provedor'],
+                'slug' => 'manual: '.$dados['descricao'],
+                'custo_reais' => $dados['custo_reais'],
+                'billable' => true,
+                'origem' => ProvedorCusto::ORIGEM_MANUAL,
+                'created_at' => $data,
+            ]);
+
+            // Despesa da operação: account_id identifica cliente atendido, não o operador.
+            app(\App\Services\Admin\AdminAcaoService::class)->registrar(
+                $request->user(), null, 'provedor_custo_manual', $dados['descricao'],
+                ['provedor_custo_id' => $custo->id, 'provedor' => $dados['provedor'],
+                    'custo_reais' => $dados['custo_reais'], 'data' => $dados['data']],
+            );
+        });
+
+        if ($dados['provedor'] === SaldoProvedorService::RIDIGITAL) {
+            app(\App\Services\Rpa\SaldoOnr::class)->esquecer();
+        }
+
+        $rotulo = config("provedores.rotulos.{$dados['provedor']}", $dados['provedor']);
+
+        return redirect()->route('app.admin.provedores')->with('status', sprintf(
+            'Custo manual de R$ %s registrado para %s.',
+            number_format((float) $dados['custo_reais'], 2, ',', '.'),
+            $rotulo,
+        ));
+    }
+
+    /** @return list<array{provedor: string, rotulo: string, chamadas: int, total: float, pct: float, ultimo_gasto_em: ?\Illuminate\Support\Carbon}> */
+    private function gastosPorProvedor(\DateTimeInterface $de, \DateTimeInterface $ate): array
+    {
+        $rotulos = (array) config('provedores.rotulos', []);
+
+        $gastos = $this->despesas()
+            ->selectRaw('provedor, COUNT(*) AS chamadas, SUM(custo_reais) AS total, MAX(created_at) AS ultimo_gasto_em')
+            ->whereBetween('created_at', [$de, $ate])
+            ->groupBy('provedor')
+            ->orderByDesc('total')
+            ->get();
+
+        $totalGeral = (float) $gastos->sum('total');
+
+        return $gastos->map(function ($r) use ($rotulos, $totalGeral) {
+            $total = (float) $r->total;
+            $pct = $totalGeral > 0 ? round(($total / $totalGeral) * 100, 1) : 0.0;
+
+            return [
+                'provedor' => (string) $r->provedor,
+                'rotulo' => (string) ($rotulos[$r->provedor] ?? $r->provedor),
+                'chamadas' => (int) $r->chamadas,
+                'total' => $total,
+                'pct' => $pct,
+                'ultimo_gasto_em' => $r->ultimo_gasto_em ? \Illuminate\Support\Carbon::parse($r->ultimo_gasto_em) : null,
+            ];
+        })->all();
+    }
+
+    /** @return list<array{id: int, provedor: string, rotulo: string, slug: string, custo_reais: float, origem: string, created_at: \Illuminate\Support\Carbon}> */
+    private function ultimosCustos(\DateTimeInterface $de, \DateTimeInterface $ate): array
+    {
+        $rotulos = (array) config('provedores.rotulos', []);
+
+        return $this->despesas()
+            ->select('id', 'provedor', 'slug', 'custo_reais', 'origem', 'created_at')
+            ->whereBetween('created_at', [$de, $ate])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(20)
+            ->get()
+            ->map(fn ($r) => [
+                'id' => (int) $r->id,
+                'provedor' => (string) $r->provedor,
+                'rotulo' => (string) ($rotulos[$r->provedor] ?? $r->provedor),
+                'slug' => (string) $r->slug,
+                'custo_reais' => (float) $r->custo_reais,
+                'origem' => (string) ($r->origem ?? 'consulta'),
+                'created_at' => \Illuminate\Support\Carbon::parse($r->created_at),
+            ])
+            ->all();
+    }
+
+    /** Despesas em reais: consumo + mensalidades, sem somar recargas/acertos novamente. */
+    private function despesas(): \Illuminate\Database\Query\Builder
+    {
+        $custos = DB::table('provedor_custos')
+            ->select('id', 'provedor', 'slug', 'custo_reais', 'origem', 'created_at');
+        $emReais = array_keys(array_filter(
+            (array) config('provedores.mensalidades', []),
+            fn (array $config) => empty($config['moeda']) || $config['moeda'] === 'R$',
+        ));
+        $mensalidades = DB::table('provedor_saldos')
+            ->selectRaw("id, provedor, 'Pagamento de mensalidade' AS slug, saldo_reais AS custo_reais, 'mensalidade' AS origem, referencia_em AS created_at")
+            ->where('tipo', \App\Models\ProvedorSaldo::TIPO_MENSALIDADE)
+            ->whereIn('provedor', $emReais);
+
+        return DB::query()->fromSub($custos->unionAll($mensalidades), 'despesas');
+    }
+
+    /** @return array<string, string> */
+    private function provedoresDisponiveis(): array
+    {
+        return (array) config('provedores.custos_manuais', []);
     }
 }

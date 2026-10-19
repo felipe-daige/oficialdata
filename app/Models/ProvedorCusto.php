@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Uma chamada paga a um provedor externo. É o NOSSO dinheiro saindo — não o do cliente.
+ * Consumo pago ou despesa manual de provedor. É o NOSSO dinheiro saindo — não o do cliente.
  *
  * Append-only, como toda trilha de dinheiro: sem `updated_at`, e linha que muda depois não é
  * trilha. Ver a migration para o motivo de o ledger começar vazio.
@@ -25,6 +25,8 @@ class ProvedorCusto extends Model
     public const ORIGEM_CERTIDAO = 'certidao';
 
     public const ORIGEM_SMOKE = 'smoke';
+
+    public const ORIGEM_MANUAL = 'manual';
 
     protected $fillable = [
         'provedor', 'slug', 'fonte_chave', 'custo_reais', 'preco_cliente_reais', 'billable',

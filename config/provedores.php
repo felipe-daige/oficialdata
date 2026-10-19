@@ -48,6 +48,11 @@ return [
         'rpa_ridigital_certidao' => 'RI Digital — certidão própria',
         'skynet' => 'Bot do Telegram (Skynet)',
         'sollos' => 'Sollos Consultas',
+        'iproyal_residencial' => 'IPRoyal residencial (Proxy BR)',
+        'iproyal_isp' => 'IPRoyal ISP (Proxy fixo .gov)',
+        'capsolver' => 'CapSolver / Captcha',
+        '2captcha' => '2Captcha',
+        'outro' => 'Outro / Infraestrutura',
     ],
 
     /*
@@ -66,6 +71,20 @@ return [
     | ⚠️ O vencimento por DATA avisa; quem TRAVA é o aviso do próprio bot. O plano de lá pode durar
     | algumas horas a mais, e travar por calendário tiraria da venda uma origem que ainda responde.
     */
+    // Lista fechada de fornecedores para despesas avulsas em reais.
+    'custos_manuais' => [
+        'ridigital' => 'RI Digital (ONR)',
+        'infosimples' => 'InfoSimples',
+        'iproyal_residencial' => 'IPRoyal residencial (Proxy BR)',
+        'iproyal_isp' => 'IPRoyal ISP (Proxy fixo .gov)',
+        'openai' => 'OpenAI',
+        'sollos' => 'Sollos Consultas',
+        'capsolver' => 'CapSolver / Captcha',
+        '2captcha' => '2Captcha',
+        'skynet' => 'Bot do Telegram (Skynet)',
+        'outro' => 'Outro / Infraestrutura',
+    ],
+
     'pos_pago' => [
         // Sollos Consultas (2026-10-07): conta pós-paga, sem fatura nem data combinada. Decisão do
         // Felipe: fecha no DIA 1 — todo dia 1 o painel mostra o mês anterior como "a pagar" e os

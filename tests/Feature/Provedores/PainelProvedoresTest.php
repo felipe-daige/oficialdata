@@ -198,3 +198,116 @@ it('mostra por onde a CEAT de cada TRT sai (caminho próprio × revenda)', funct
         ->assertSee('TRT22')
         ->assertSee('Não emite');
 });
+
+it('permite registrar um custo manual no ledger e abate do saldo estimado', function () {
+    $a = admin();
+
+    app(SaldoProvedorService::class)->registrarMarco('infosimples', 100.00, ProvedorSaldo::TIPO_CONFERENCIA);
+
+    $r = $this->actingAs($a)->post('/app/admin/provedores/custo', [
+        'provedor' => 'infosimples',
+        'custo_reais' => 25.50,
+        'descricao' => 'Consumo avulso no portal',
+        'data' => now()->toDateString(),
+    ]);
+
+    $r->assertRedirect();
+    expect(session('status'))->toContain('Custo manual de R$ 25,50 registrado para InfoSimples.');
+
+    $custo = ProvedorCusto::latest('id')->first();
+    expect($custo)->not->toBeNull()
+        ->and($custo->provedor)->toBe('infosimples')
+        ->and((float) $custo->custo_reais)->toBe(25.50)
+        ->and($custo->origem)->toBe('manual')
+        ->and($custo->account_id)->toBeNull()
+        ->and($custo->slug)->toBe('manual: Consumo avulso no portal');
+
+    $this->assertDatabaseHas('admin_action_logs', [
+        'admin_user_id' => $a->id, 'acao' => 'provedor_custo_manual',
+    ]);
+
+    // Abate da estimativa do provedor (100.00 - 25.50 = 74.50)
+    $situacao = app(SaldoProvedorService::class)->situacao('infosimples');
+    expect((float) $situacao['saldo'])->toBe(74.50);
+});
+
+it('valida campos obrigatórios no registro de custo manual', function () {
+    $a = admin();
+
+    $this->actingAs($a)->post('/app/admin/provedores/custo', [
+        'provedor' => '',
+        'custo_reais' => -5,
+        'descricao' => '',
+        'data' => now()->addDay()->toDateString(), // data no futuro
+    ])->assertSessionHasErrors(['provedor', 'custo_reais', 'descricao', 'data']);
+});
+
+it('exibe tabela de quanto já foi gasto por provedor e extrato recente', function () {
+    $a = admin();
+
+    ProvedorCusto::create([
+        'provedor' => 'ridigital',
+        'slug' => 'emolumento/certidao',
+        'custo_reais' => 34.37,
+        'billable' => true,
+        'created_at' => now(),
+    ]);
+
+    ProvedorCusto::create([
+        'provedor' => 'iproyal_residencial',
+        'slug' => 'manual: Compra 5 GB',
+        'custo_reais' => 45.00,
+        'billable' => true,
+        'origem' => 'manual',
+        'created_at' => now(),
+    ]);
+
+    $this->actingAs($a)->get('/app/admin/provedores')
+        ->assertOk()
+        ->assertSee('Quanto já foi gasto por provedor')
+        ->assertSee('RI Digital (ONR)')
+        ->assertSee('34,37')
+        ->assertSee('IPRoyal residencial (Proxy BR)')
+        ->assertSee('45,00')
+        ->assertSee('Últimos custos registrados (extrato)')
+        ->assertSee('Compra 5 GB');
+});
+
+it('restringe lançamentos ao admin e valida provedor, precisão e descrição', function () {
+    $dados = ['provedor' => 'infosimples', 'custo_reais' => 10, 'descricao' => 'Taxa', 'data' => now()->toDateString()];
+    $comum = User::factory()->create(['is_admin' => false]);
+    app(AccountService::class)->ensureForOwner($comum);
+    $this->actingAs($comum)->post('/app/admin/provedores/custo', $dados)->assertForbidden();
+    $this->actingAs(admin())->post('/app/admin/provedores/custo', array_replace($dados, [
+        'provedor' => 'inexistente', 'custo_reais' => 1.001, 'descricao' => str_repeat('x', 113),
+    ]))->assertSessionHasErrors(['provedor', 'custo_reais', 'descricao']);
+    expect(ProvedorCusto::count())->toBe(0);
+});
+
+it('filtra despesas e extrato sem duplicar recarga ou acerto nem somar dólares', function () {
+    $a = admin();
+    foreach ([['infosimples', 15, now()], ['outro', 90, now()->subDays(60)]] as [$provedor, $valor, $data]) {
+        ProvedorCusto::create(['provedor' => $provedor, 'slug' => 'Consumo', 'custo_reais' => $valor, 'created_at' => $data]);
+    }
+    foreach ([['skynet', 'mensalidade', 40], ['iproyal_isp', 'mensalidade', 2.80], ['infosimples', 'recarga', 100], ['sollos', 'acerto_pos_pago', 50]] as [$provedor, $tipo, $valor]) {
+        ProvedorSaldo::create(['provedor' => $provedor, 'tipo' => $tipo, 'saldo_reais' => $valor, 'referencia_em' => now()]);
+    }
+    $resposta = $this->actingAs($a)->get('/app/admin/provedores?dias=7')->assertOk();
+    $grupos = $resposta->viewData('gastosPorProvedor');
+    expect(array_sum(array_column($grupos, 'total')))->toBe(55.0)
+        ->and(array_column($grupos, 'provedor'))->toBe(['skynet', 'infosimples'])
+        ->and($resposta->viewData('ultimosCustos'))->toHaveCount(2);
+});
+
+it('aceita descrição no limite e preserva data local de gasto anterior ao marco', function () {
+    $a = admin();
+    app(SaldoProvedorService::class)->registrarMarco('infosimples', 100, ProvedorSaldo::TIPO_CONFERENCIA);
+    $dia = now('America/Sao_Paulo')->subDays(2)->toDateString();
+    $this->actingAs($a)->post('/app/admin/provedores/custo', [
+        'provedor' => 'infosimples', 'custo_reais' => 10, 'descricao' => str_repeat('á', 112), 'data' => $dia,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    $custo = ProvedorCusto::latest('id')->firstOrFail();
+    expect(mb_strlen($custo->slug))->toBe(120)
+        ->and($custo->created_at->timezone('America/Sao_Paulo')->toDateString())->toBe($dia)
+        ->and(app(SaldoProvedorService::class)->situacao('infosimples')['saldo'])->toBe(100.0);
+});

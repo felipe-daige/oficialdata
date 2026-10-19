@@ -1472,6 +1472,9 @@ Route::middleware([
             // Provedor PÓS-PAGO (Sollos): registra o pagamento de uma competência mensal.
             Route::post('/pos-pago', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'registrarAcertoPosPago'])
                 ->name('.pos-pago');
+            // Custo manual / avulso (ONR, InfoSimples, proxies, infra): entra no ledger provedor_custos.
+            Route::post('/custo', [\App\Http\Controllers\Dashboard\AdminProvedoresController::class, 'registrarCusto'])
+                ->name('.custo');
         });
 
     // Painel admin — bases locais do banco `rfb` (dívida ativa PGFN, sócios e contatos da Receita):

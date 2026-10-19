@@ -11,6 +11,9 @@
     $margens = $margens ?? [];
     $gastoPorDia = $gastoPorDia ?? [];
     $maioresGastos = $maioresGastos ?? [];
+    $gastosPorProvedor = $gastosPorProvedor ?? [];
+    $ultimosCustos = $ultimosCustos ?? [];
+    $provedoresOpcoes = $provedoresOpcoes ?? [];
     $dias = $dias ?? 30;
 
     $brl = fn ($v) => 'R$ '.number_format((float) $v, 2, ',', '.');
@@ -23,6 +26,25 @@
     $semCusto = count($margens) - count($medidas);
 @endphp
 
+<style>
+    .provedor-despesas { background: var(--ui-surface) !important; color: var(--ui-text); min-width: 0; }
+    .provedor-despesas h2 { font-size: 1rem; }
+    .provedor-despesas p, .provedor-despesas label { color: var(--ui-text-soft) !important; }
+    .provedor-despesas input, .provedor-despesas select { min-width: 0; min-height: 44px; font-size: 1rem; background: var(--ui-surface); color: var(--ui-text); border-color: var(--ui-border); }
+    .provedor-despesas button { min-height: 44px; }
+    .provedor-despesas button:hover { filter: brightness(1.12); }
+    .provedor-despesas :is(input, select, button):focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+    .provedor-despesas button:disabled { opacity: .55; cursor: not-allowed; }
+    .provedor-despesas td { overflow-wrap: anywhere; }
+    .provedor-despesas .text-xs { font-size: .875rem; }
+    .provedor-despesas table:not(.provedor-gastos-tabela) { min-width: 640px; }
+    .provedor-gastos-tabela td:nth-child(3) { white-space: nowrap; }
+    @media (max-width: 639px) {
+        .provedor-gastos-tabela :is(th, td):nth-child(2),
+        .provedor-gastos-tabela :is(th, td):nth-child(4),
+        .provedor-gastos-tabela :is(th, td):nth-child(5) { display: none; }
+    }
+</style>
 <div class="min-h-screen bg-gray-100">
     <div class="w-full px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
 
@@ -115,7 +137,7 @@
                                 <input type="hidden" name="provedor" value="{{ $p['provedor'] }}">
                                 <div>
                                     <label class="block text-base font-semibold text-gray-600 mb-0.5">Saldo conferido</label>
-                                    <input type="number" step="0.01" min="0" name="saldo_reais" required placeholder="0,00"
+                                    <input type="number" step="0.01" min="0" name="saldo_reais" required value="{{ old('custo_reais') }}" placeholder="0,00"
                                            class="w-28 text-sm border border-gray-300 rounded px-2 py-1.5">
                                 </div>
                                 <div>
@@ -336,6 +358,59 @@
             </div>
         @endforeach
 
+        {{-- Lançamento manual de custos --}}
+        <div class="provedor-despesas bg-white border rounded mb-4 sm:mb-6" style="border-color: var(--ui-border, #d1d5db);">
+            <div class="px-3 sm:px-4 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-gray-900">Lançar custo avulso</h2>
+                    <p class="text-sm text-gray-500 mt-0.5">
+                        Registre apenas gastos ainda não registrados: consumo fora da plataforma, proxies e taxas. ONR e InfoSimples descontam do saldo estimado. Recargas entram em “Registrar saldo”, acima; consultas automáticas já entram no total.
+                    </p>
+                </div>
+                <span class="text-sm font-semibold px-2 py-0.5 rounded" style="background-color: #e0e7ff; color: #3730a3;">Despesa manual</span>
+            </div>
+            <div class="p-3 sm:p-4">
+                <p class="text-sm mb-3" style="color: var(--ui-text-soft);">Assinaturas em reais registradas acima já entram no total. Para proxy pago em dólar, lance aqui o valor efetivamente pago em R$; o registro em US$ serve ao controle da validade.</p>
+                @if ($errors->any())
+                    <div role="alert" class="mb-3 p-3 border rounded" style="color: var(--ui-tint-red-text); background-color: var(--ui-tint-red-bg); border-color: var(--ui-tint-red-border);">
+                        <ul>@foreach ($errors->all() as $erro)<li>{{ $erro }}</li>@endforeach</ul>
+                    </div>
+                @endif
+                <form method="POST" action="{{ route('app.admin.provedores.custo') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    @csrf
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1" for="custo-provedor">Provedor</label>
+                        <select id="custo-provedor" name="provedor" required class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5 bg-white text-gray-900">
+                            @foreach ($provedoresOpcoes as $chave => $rotulo)
+                                <option value="{{ $chave }}" @selected(old('provedor') === $chave)>{{ $rotulo }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1" for="custo-valor">Valor (R$)</label>
+                        <input id="custo-valor" type="number" step="0.01" min="0.01" max="999999.99" name="custo_reais" required value="{{ old('custo_reais') }}" placeholder="0,00"
+                               class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5 bg-white text-gray-900">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1" for="custo-data">Data do gasto</label>
+                        <input id="custo-data" type="date" name="data" required max="{{ now('America/Sao_Paulo')->toDateString() }}" value="{{ old('data', now('America/Sao_Paulo')->toDateString()) }}"
+                               class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5 bg-white text-gray-900">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1" for="custo-desc">Descrição / Motivo</label>
+                        <input id="custo-desc" type="text" name="descricao" required value="{{ old('descricao') }}" maxlength="112" placeholder="Ex: Compra de proxy, taxa avulsa…"
+                               class="w-full text-sm border border-gray-300 rounded px-2.5 py-1.5 bg-white text-gray-900">
+                    </div>
+                    <div>
+                        <button type="submit" class="w-full px-3 py-1.5 text-sm font-semibold text-white rounded cursor-pointer"
+                                style="background-color: var(--ui-action-solido, #1e4679);">
+                            Lançar custo
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         {{-- Resumo do período --}}
         <div class="grid grid-cols-3 divide-x divide-gray-200 border border-gray-300 rounded bg-white mb-4 sm:mb-6">
             <div class="p-3 sm:p-4">
@@ -357,6 +432,60 @@
                     </p>
                 @endif
             </div>
+        </div>
+
+        {{-- Quanto já foi gasto por provedor no período --}}
+        <div class="provedor-despesas bg-white border border-gray-300 rounded mb-4 sm:mb-6">
+            <div class="px-3 sm:px-4 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-gray-900">Quanto já foi gasto por provedor</h2>
+                    <p class="text-sm text-gray-500 mt-0.5">
+                        Consolidado do período ({{ $dias }} dias): consumo automático, despesas manuais e mensalidades em reais. Recargas e acertos de fatura não são somados novamente.
+                    </p>
+                </div>
+                <span class="text-sm font-bold text-gray-900">Total: {{ $brl($totalGasto) }}</span>
+            </div>
+
+            @if ($gastosPorProvedor === [])
+                <p class="p-3 sm:p-4 text-sm text-gray-500">Nenhum custo registrado no período selecionado.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="provedor-gastos-tabela w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-base text-gray-900 border-b border-gray-200">
+                                <th class="px-3 sm:px-4 py-2 font-semibold">Provedor</th>
+                                <th class="px-3 py-2 font-semibold text-right">Registros</th>
+                                <th class="px-3 py-2 font-semibold text-right">Total gasto</th>
+                                <th class="px-3 py-2 font-semibold text-right">% do total</th>
+                                <th class="px-3 py-2 font-semibold text-right">Último gasto</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($gastosPorProvedor as $gp)
+                                <tr>
+                                    <td class="px-3 sm:px-4 py-2">
+                                        <span class="font-semibold text-gray-900">{{ $gp['rotulo'] }}</span>
+                                        <span class="block text-sm text-gray-500 font-mono">{{ $gp['provedor'] }}</span>
+                                    </td>
+                                    <td class="px-3 py-2 text-right text-gray-600">{{ $gp['chamadas'] }}</td>
+                                    <td class="px-3 py-2 text-right font-bold text-gray-900">{{ $brl($gp['total']) }}</td>
+                                    <td class="px-3 py-2 text-right text-gray-600">
+                                        <div class="flex items-center justify-end gap-2">
+                                            <span>{{ number_format($gp['pct'], 1, ',', '.') }}%</span>
+                                            <div class="w-16 bg-gray-200 rounded-full h-1.5 overflow-hidden hidden sm:block">
+                                                <div class="h-1.5 rounded-full" style="width: {{ min(100, $gp['pct']) }}%; background-color: var(--ui-action, #1e4679);"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-3 py-2 text-right text-sm text-gray-500">
+                                        {{ $gp['ultimo_gasto_em'] ? $gp['ultimo_gasto_em']->timezone('America/Sao_Paulo')->format('d/m/Y H:i') : '—' }}
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
 
         {{-- CEAT por TRT: caminho próprio × revenda. Fonte: `CaminhosCeat::tabela()`, que lê as
@@ -508,6 +637,63 @@
                                     <td class="px-3 py-2 text-right text-gray-600">{{ $g['chamadas'] }}</td>
                                     <td class="px-3 py-2 text-right text-gray-500 text-sm">{{ $brl($g['media']) }}</td>
                                     <td class="px-3 py-2 text-right font-semibold text-gray-900">{{ $brl($g['total']) }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+
+        {{-- Últimos custos registrados no ledger (extrato) --}}
+        <div class="provedor-despesas bg-white border border-gray-300 rounded mt-4 sm:mt-6">
+            <div class="px-3 sm:px-4 py-3 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-sm font-bold text-gray-900">Últimos custos registrados (extrato)</h2>
+                    <p class="text-sm text-gray-500 mt-0.5">Últimos 20 registros do período selecionado: consumo, mensalidades em reais e despesas manuais.</p>
+                </div>
+            </div>
+
+            @if ($ultimosCustos === [])
+                <p class="p-3 sm:p-4 text-sm text-gray-500">Nenhum custo registrado no ledger.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="text-left text-base text-gray-900 border-b border-gray-200">
+                                <th class="px-3 sm:px-4 py-2 font-semibold">Data/Hora</th>
+                                <th class="px-3 py-2 font-semibold">Provedor</th>
+                                <th class="px-3 py-2 font-semibold">Descrição</th>
+                                <th class="px-3 py-2 font-semibold">Tipo</th>
+                                <th class="px-3 py-2 font-semibold text-right">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100">
+                            @foreach ($ultimosCustos as $uc)
+                                <tr>
+                                    <td class="px-3 sm:px-4 py-2 text-sm text-gray-500 whitespace-nowrap">
+                                        {{ $uc['created_at']->timezone('America/Sao_Paulo')->format('d/m/Y H:i') }}
+                                    </td>
+                                    <td class="px-3 py-2 font-semibold text-gray-900 whitespace-nowrap">
+                                        {{ $uc['rotulo'] }}
+                                    </td>
+                                    <td class="px-3 py-2 font-mono text-sm text-gray-700">
+                                        {{ $uc['origem'] === 'manual' ? \Illuminate\Support\Str::after($uc['slug'], 'manual: ') : $uc['slug'] }}
+                                    </td>
+                                    <td class="px-3 py-2 whitespace-nowrap">
+                                        @if ($uc['origem'] === 'manual')
+                                            <span class="text-xs font-semibold px-1.5 py-0.5 rounded" style="background-color: #e0e7ff; color: #3730a3;">manual</span>
+                                        @elseif ($uc['origem'] === 'mensalidade')
+                                            <span class="text-sm font-semibold">Mensalidade</span>
+                                        @elseif (str_contains($uc['slug'], 'emolumento'))
+                                            <span class="text-xs font-semibold px-1.5 py-0.5 rounded" style="background-color: #fef3c7; color: #92400e;">emolumento</span>
+                                        @else
+                                            <span class="text-xs font-semibold px-1.5 py-0.5 rounded" style="background-color: #f3f4f6; color: #374151;">{{ $uc['origem'] }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="px-3 py-2 text-right font-bold text-gray-900 whitespace-nowrap">
+                                        {{ $brl($uc['custo_reais']) }}
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>

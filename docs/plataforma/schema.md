@@ -221,6 +221,8 @@ apenas no banco de teste; produção ainda sem delta/gates novos.
 | `priv_cpf_cadastro` | 8 | `PrivCpfCadastro` | Perfil PF durável; `sexo` nullable (VARCHAR 30) preserva o quarto dado da descoberta nominal, junto de CPF, nome e nascimento. Migration existente editada; banco vigente atualizado por `ADD COLUMN IF NOT EXISTS` em 2026-10-08 |
 | `priv_cpf_operacoes` · `priv_cpf_relacionamentos` · `priv_docs` | 0 | | Estruturas LGPD ainda sem uso |
 
+**Despesas operacionais (19/10/2026):** `provedor_custos.origem = manual` registra despesas avulsas em R$, com descrição em `slug` (`manual: ` + até112 caracteres). `account_id`, `consulta_lote_id`, `fonte_chave` e `preco_cliente_reais` ficam nulos; autoria em `admin_action_logs` (`provedor_custo_manual`, detalhe com ID da despesa), atomicamente. Sem coluna nova. Resumo do admin combina esse ledger com mensalidades em reais de `provedor_saldos`, excluindo recargas/acertos e mensalidades em moeda estrangeira. [Contrato da tela](../produtos/admin/README.md#despesas-dos-provedores--19102026).
+
 ## WhatsApp (Evolution)
 
 📘 [`whatsapp.md`](whatsapp.md)
