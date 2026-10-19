@@ -84,3 +84,54 @@ it('AUSENTE substitui quando o bloco novo traz o veredito só em status_consulta
         ->and($dados['tjal_esaj_segundo_grau']['empresas'])->toHaveCount(1)
         ->and($dados['_fontes_erro']['tjal_esaj_segundo_grau'] ?? null)->toBeNull();
 });
+
+/** Linha em erro só com a fonte que o backfill vai entregar, mais o que mais estiver em `_fontes_erro`. */
+function linhaEmErroParaBackfill(array $outrosErros = []): array
+{
+    Storage::fake(config('consultas.comprovantes.disco', 'local'));
+    app()->bind(EsajProvider::class, fn () => new EsajProviderEntregaSemStatus);
+    app()->singleton(FonteRegistry::class, fn () => new FonteRegistry([new TjalSegundoGrauSoStatusConsulta]));
+
+    $user = User::factory()->create();
+    $lote = ConsultaLote::create([
+        'user_id' => $user->id,
+        'status' => 'concluido',
+        'total_participantes' => 1,
+        'creditos_cobrados' => 1,
+        'fontes_selecionadas' => ['tjal_esaj_segundo_grau'],
+    ]);
+
+    $resultado = ConsultaResultado::create([
+        'consulta_lote_id' => $lote->id,
+        'status' => 'erro',
+        'error_message' => 'A origem recusou a emissão.',
+        'resultado_dados' => [
+            '_alvo_contexto' => ['documento' => '23927194468', 'tipo_pessoa' => 'PF'],
+            '_fontes_erro' => ['tjal_esaj_segundo_grau' => ['codigo' => 0, 'status' => 'fatal', 'origem' => 'integracao']] + $outrosErros,
+        ],
+    ]);
+
+    Artisan::call('consultas:backfill-fonte', [
+        'chave' => 'tjal_esaj_segundo_grau',
+        '--status' => 'AUSENTE',
+        '--lote' => [$lote->id],
+        '--no-interaction' => true,
+    ]);
+
+    return [$resultado->fresh()];
+}
+
+it('linha em erro vira sucesso quando o backfill entrega a única fonte que faltava', function () {
+    // Sem isto a tela seguia "Não concluída" sobre um bloco já entregue (lotes 1010/1027).
+    [$linha] = linhaEmErroParaBackfill();
+
+    expect($linha->status)->toBe('sucesso')
+        ->and($linha->error_message)->toBeNull();
+});
+
+it('linha continua em erro enquanto outra fonte da mesma linha segue falhando', function () {
+    [$linha] = linhaEmErroParaBackfill(['cnd_federal' => ['codigo' => 615, 'status' => 'retry', 'origem' => 'integracao']]);
+
+    expect($linha->status)->toBe('erro')
+        ->and($linha->resultado_dados['_fontes_erro'])->toHaveKey('cnd_federal');
+});

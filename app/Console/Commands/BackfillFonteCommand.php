@@ -650,6 +650,17 @@ class BackfillFonteCommand extends Command
         $dados['_fontes_meta'] = $meta;
 
         $resultado->resultado_dados = $dados;
+
+        // Linha que estava em erro SÓ por esta fonte passa a ter resposta: mesma regra do
+        // `PersistenciaCnpj` no job. Sem isto a tela seguia "Não concluída" sobre o bloco já
+        // entregue (lotes 1010/1027, 2026-10-19). Outra fonte ainda em erro mantém a linha.
+        if ($resultado->status === ConsultaResultado::STATUS_ERRO
+            && in_array($resposta->status, ['sucesso', 'nao_encontrado'], true)
+            && empty($dados['_fontes_erro'])) {
+            $resultado->status = ConsultaResultado::STATUS_SUCESSO;
+            $resultado->error_message = null;
+        }
+
         $resultado->save();
 
         Log::info('Backfill de fonte', [
