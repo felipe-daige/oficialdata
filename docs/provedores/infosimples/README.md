@@ -2269,3 +2269,14 @@ certificado-regularidade}`, `incra/sigef/parcelas` · ⬜ `car/imovel`(impl.), `
 - [ ] Homologar PE com autorização de custo do operador; não usar cliente como sonda nem anunciar recuperação antes de emitir.
 
 Log: 19/10/2026 — Configuração PE propagada aos seis containers, quatro workers com PIDs novos após saída graciosa. Inode do `.env` preservado e lido no container; sem recreate de app/RPA. 102 testes/237 asserções (vigia, breaker, credencial e roteamento) aprovados, Pint aprovado. Nenhuma consulta externa paga, cobrança ou estorno.
+
+## PI em duas etapas — 19/10/2026
+
+Contrato colado do painel pelo operador, sem chamada paga:
+
+| Slug | Params | Resposta | Preço |
+|---|---|---|---|
+| `sefaz/pi/certidao-debitos` | `cnpj` \| `cpf` | `data[0].mensagem` ("Operação realizada com sucesso"). Só SOLICITA: "a emissão não é em tempo real" | ~0,24 |
+| `sefaz/pi/visualizar-cert` | `cnpj` \| `cpf` + **`tipo_certidao`✅** ∈ `cnda` · `cnd` | `autenticidade`, `certidao_codigo`, `conseguiu_emitir_certidao_negativa`, `emissao_data`, `mensagem`, `validade_data`, `site_receipt`. Origem: `siatweb.sefaz.pi.gov.br/certidao/consultas/consultar-solicitacao-certidao` | 0,24 + **0,04 adicional** |
+
+Lote 1015 (18/10) chamou só a primeira: cobrado, sem documento. Consumo em `CndEstadualPiFonte` (duas etapas, `tipo_certidao=cnd`).

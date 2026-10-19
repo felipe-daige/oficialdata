@@ -781,6 +781,10 @@ $fontesPublicasValidadas = [
     // fonte: é o gate de `CndEstadualDiretaRsFonte`, que roda sob a própria `cnd_estadual`. Tirar
     // daqui devolve o RS à revenda sem deploy. docs/provedores/sefaz-rs/certidao-situacao-fiscal.md
     'cnd_estadual_direta_rs',
+    // CND estadual do PI em DUAS etapas pela InfoSimples (2026-10-19): `certidao-debitos` solicita e
+    // `visualizar-cert` entrega. Gate de `CndEstadualPiFonte`, sob a própria `cnd_estadual`; tirar
+    // daqui volta à chamada única, que só solicitava. docs/provedores/sefaz-estaduais/README.md
+    'cnd_estadual_pi_duas_etapas',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é

@@ -23,6 +23,7 @@ use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRsFonte;
+use App\Services\Consultas\Fontes\Advocacia\CndEstadualPiFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioFonte;
@@ -153,6 +154,7 @@ class CaminhoDiretoResolver
         private TjspEsajSegundoGrauFonte $tjspEsaj2 = new TjspEsajSegundoGrauFonte,
         private ?JucespNireSocioDiretaFonte $jucespSocio = null,
         private CndEstadualDiretaRsFonte $estadualRs = new CndEstadualDiretaRsFonte,
+        private CndEstadualPiFonte $estadualPi = new CndEstadualPiFonte,
     ) {
         $this->jucespSocio ??= app(JucespNireSocioDiretaFonte::class);
     }
@@ -204,6 +206,14 @@ class CaminhoDiretoResolver
             && $this->estadualRs->pronta()
             && $this->estadualRs->aplicavelPara($alvo)) {
             return $this->estadualRs;
+        }
+
+        //  - ESTADUAL PI: mesma chave, pela InfoSimples, em DUAS etapas (a genérica só solicitava e
+        //    nunca entregava — lote 1015). Gate próprio; ver `CndEstadualPiFonte`.
+        if ($fonte instanceof CndEstadualFonte
+            && $this->estadualPi->pronta()
+            && $this->estadualPi->aplicavelPara($alvo)) {
+            return $this->estadualPi;
         }
 
         if ($fonte instanceof CndFederalFonte
