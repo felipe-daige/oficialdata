@@ -60,6 +60,7 @@ processos no 1º grau e **315.018** no 2º desde 2025; 112 classes, 775 assuntos
 | GET | `/app/processos/radar/{id}/editar` | `edit` — formulário no painel |
 | PUT | `/app/processos/radar/{id}` | `update` — mesma validação do `store` |
 | PATCH | `/app/processos/radar/{id}/cobertura` | `cobertura` — modal do painel; só UF de `COBERTURAS` |
+| POST | `/app/processos/radar/contagens` | `contagens` — JSON com total da UF, total com os filtros e uma contagem por opção (classe, assunto, localidade, grau); `throttle:120,1` |
 | GET | `/app/processos/radar/{id}/csv` | `csv` — o que a aba mostra (`?aba=previa` = 30 dias inteiros), com a busca `?q=`; `;`, UTF-8 com BOM |
 | POST | `/app/processos/radar/{id}/alternar` | pausar/reativar |
 | DELETE | `/app/processos/radar/{id}` | excluir (apaga os achados em cascata) |
@@ -140,6 +141,31 @@ sem recarregar, Voltar/Avançar, etapas do celular, falha de rede e estados vazi
 achados, busca sem resultado). Render interno como admin dentro de transação desfeita, sobre linhas
 reais do índice; nada gravado, nenhuma chamada paga, nenhum e-mail. Capturas fora do repositório.
 
+## Quantidades no formulário — 19/10/2026
+
+Pedido do Felipe: ver quantos processos há na UF e quantos sobram conforme os filtros são marcados,
+com o número entre parênteses ao lado de cada opção.
+
+- **Recorte:** os mesmos 30 dias da prévia (`dia_lista`), para o total do formulário bater com o
+  que a prévia mostra depois de salvar. A tela diz isso e mostra a média por dia.
+- **Faceta:** cada filtro conta com os OUTROS filtros aplicados e ignora o próprio (dá para comparar
+  classes entre si depois de marcar uma). Lista vazia = sem restrição; sem classe, o total aparece
+  como "no recorte" e a tela lembra que a classe é obrigatória para salvar.
+- **Onde aparece:** total da UF ao lado de "Selecionar cobertura" e na linha de SP do modal; caixa de
+  resumo com o total e a média por dia; "(n)" em cada classe, assunto, localidade e grau; total no
+  rodapé fixo do formulário. Opções com zero ficam esmaecidas; cada lista se reordena por quantidade
+  (marcadas primeiro), menos a lista em que a pessoa acabou de clicar.
+- **Carregamento:** esqueleto pulsante nos números e indicador no resumo até a primeira resposta;
+  depois, números antigos esmaecidos até chegar o novo. Espera de 300 ms (500 ms no "órgão contém")
+  e resposta atrasada descartada. Falha mostra aviso com "Tentar de novo".
+- **Custo:** `RadarDistribuicaoService::contagens()` — 6 consultas no nosso banco, ~0,6 s sem cache
+  (medido sobre ~249 mil linhas em 30 dias), cache de 10 min por combinação de filtros. R$ 0.
+
+**Validação:** 18 checagens em Chrome headless (desktop 1440 e celular 390, claro e escuro) com
+render real como admin e respostas reais do endpoint: carregamento, preenchido (SP 248.662 em 30
+dias), marcar "Recuperação Judicial" atualiza total/graus/assuntos/localidades (28), total no modal,
+falha. Testes: semântica de faceta e janela, acesso/UF inválida, placeholders na tela.
+
 ## Gaps / Plano de fases
 
 - [x] Fase 1 — radar por tema e região, só admin, com prévia, e-mail, alerta, CSV, pausar/excluir (19/10/2026).
@@ -155,7 +181,7 @@ reais do índice; nada gravado, nenhuma chamada paga, nenhum e-mail. Capturas fo
 ## Testes
 
 `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Monitoramento/RadarDistribuicaoTest.php'`
-— 22 testes. Desde a tela nova (19/10/2026), além dos abaixo: cobertura obrigatória e UF indisponível
+— 25 testes. Desde a tela nova (19/10/2026), além dos abaixo: cobertura obrigatória e UF indisponível
 recusada (inclusive manual); edição vale para a próxima varredura, sem achado retroativo e sem
 reavisar; trocar só o nome não move `desde`; editar/cobertura só do dono e só de admin; busca acha
 item da página 2 por parte e por número; prévia marca "No radar"/"Só na prévia" sem avisar; CSV da
@@ -205,6 +231,7 @@ com rótulo (`data-rotulo`).
 
 ## Log de progresso
 
+- 2026-10-19 — Quantidades no formulário: total da UF, total com os filtros e "(n)" por opção no recorte de 30 dias, com carregamento e reordenação por quantidade; 25 testes.
 - 2026-10-19 — Item Radar na sidebar (Jurídico, depois de Vigilância) e no Ctrl+K, com o mesmo gate da tela.
 - 2026-10-19 — Tela refeita em duas colunas (lista + painel), modal de cobertura só SP, edição de filtros (`PUT`) e cobertura (`PATCH`) por dono, busca no histórico inteiro, CSV da aba; 22 testes; validação claro/escuro desktop/celular.
 - 2026-10-19 — Doc promovido a diretório próprio `produtos/radar-distribuicao/` com `viabilidade.md`.

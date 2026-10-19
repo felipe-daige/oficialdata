@@ -14,7 +14,8 @@
     $selecionado = $selecionado ?? null;
 @endphp
 
-<div class="rd" data-rd-raiz data-spa-init="initRadarDistribuicao" data-etapa="{{ $etapa }}" data-selecionado="{{ $selecionado }}">
+<div class="rd" data-rd-raiz data-spa-init="initRadarDistribuicao" data-etapa="{{ $etapa }}" data-selecionado="{{ $selecionado }}"
+     data-rd-contagens="{{ route('app.processos.radar.contagens') }}">
     <div class="rd-barra">
         <div class="rd-busca rd-busca-radar">
             <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>

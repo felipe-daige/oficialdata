@@ -124,6 +124,69 @@ class RadarDistribuicaoService
     }
 
     /**
+     * Quantidades para montar o radar: total da UF, total com os filtros e uma contagem por opção
+     * de cada filtro, no MESMO recorte da prévia (últimos `$dias` dias). Cada faceta conta com os
+     * OUTROS filtros aplicados e ignora o próprio — é o que deixa comparar alternativas dentro do
+     * mesmo filtro. Lista vazia = sem restrição (aqui é exploração; o radar exige classe ao salvar).
+     * Medido em 19/10/2026: ~249 mil linhas em 30 dias, 0,1–0,2 s por agrupamento; cache curto
+     * porque o índice só muda nas coletas.
+     *
+     * @param  array{classes?: list<string>, assuntos?: list<string>, localidades?: list<string>, orgao_contem?: ?string, graus?: list<int>}  $f
+     * @return array{dias: int, desde: string, uf_total: int, total: int, facetas: array{classes: array<string, int>, assuntos: array<string, int>, localidades: array<string, int>, graus: array<int, int>}}
+     */
+    public function contagens(array $f, string $tribunal = '8.26', int $dias = 30): array
+    {
+        $f = [
+            'classes' => array_values(array_unique(array_map('strval', $f['classes'] ?? []))),
+            'assuntos' => array_values(array_unique(array_map('strval', $f['assuntos'] ?? []))),
+            'localidades' => array_values(array_unique(array_map('strval', $f['localidades'] ?? []))),
+            'orgao_contem' => trim((string) ($f['orgao_contem'] ?? '')),
+            'graus' => array_values(array_unique(array_map('intval', $f['graus'] ?? []))),
+        ];
+        sort($f['classes']);
+        sort($f['assuntos']);
+        sort($f['localidades']);
+        sort($f['graus']);
+        $desde = self::inicioPrevia($dias);
+        $chave = 'radar_distribuicao:contagens:'.md5(json_encode([$f, $tribunal, $desde]));
+
+        return Cache::remember($chave, now()->addMinutes(10), function () use ($f, $tribunal, $desde, $dias) {
+            $recorte = function (?string $exceto) use ($f, $tribunal, $desde): Builder {
+                $q = EprocDistribuicao::query()->where('tribunal', $tribunal)->where('dia_lista', '>=', $desde);
+                $colunas = ['classes' => 'classe', 'assuntos' => 'assunto', 'localidades' => 'localidade', 'graus' => 'grau'];
+
+                foreach ($colunas as $faceta => $coluna) {
+                    if ($faceta !== $exceto && $f[$faceta] !== []) {
+                        $q->whereIn($coluna, $f[$faceta]);
+                    }
+                }
+
+                if ($f['orgao_contem'] !== '') {
+                    $q->where('orgao', 'ilike', '%'.addcslashes($f['orgao_contem'], '%_\\').'%');
+                }
+
+                return $q;
+            };
+            $porValor = fn (string $faceta, string $coluna) => $recorte($faceta)->whereNotNull($coluna)
+                ->selectRaw("{$coluna} as valor, count(*) as n")->groupBy($coluna)
+                ->pluck('n', 'valor')->map(fn ($n) => (int) $n)->all();
+
+            return [
+                'dias' => $dias,
+                'desde' => $desde,
+                'uf_total' => EprocDistribuicao::query()->where('tribunal', $tribunal)->where('dia_lista', '>=', $desde)->count(),
+                'total' => $recorte(null)->count(),
+                'facetas' => [
+                    'classes' => $porValor('classes', 'classe'),
+                    'assuntos' => $porValor('assuntos', 'assunto'),
+                    'localidades' => $porValor('localidades', 'localidade'),
+                    'graus' => $porValor('graus', 'grau'),
+                ],
+            ];
+        });
+    }
+
+    /**
      * Busca textual sobre linhas do índice: número (só dígitos), classe, assunto, localidade,
      * órgão e nome de parte. Roda no BANCO, sobre todo o conjunto filtrado — nunca só a página
      * carregada. Sem acento e sem caixa dos dois lados (`unaccent` já existe no banco).

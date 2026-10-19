@@ -124,6 +124,32 @@ class RadarDistribuicaoController extends Controller
             ->with('ok', 'Cobertura aplicada: '.RadarDistribuicaoService::ROTULO_COBERTURA.'. Vale para as próximas leituras.');
     }
 
+    /**
+     * Quantidades do formulário (total da UF, total com os filtros e uma por opção), no recorte da
+     * prévia. Leitura no nosso banco, sem cobrança; POST porque a lista marcada não cabe em URL.
+     */
+    public function contagens(Request $request)
+    {
+        $this->exigirAcesso($request);
+        $request->merge(['uf' => strtoupper(trim((string) $request->input('uf')))]);
+
+        $dados = $request->validate([
+            ...self::regrasCobertura(),
+            'classes' => ['nullable', 'array', 'max:300'],
+            'classes.*' => ['string', 'max:255'],
+            'assuntos' => ['nullable', 'array', 'max:1000'],
+            'assuntos.*' => ['string', 'max:255'],
+            'localidades' => ['nullable', 'array', 'max:500'],
+            'localidades.*' => ['string', 'max:255'],
+            'orgao_contem' => ['nullable', 'string', 'max:120'],
+            'graus' => ['nullable', 'array'],
+            'graus.*' => ['integer', Rule::in([1, 2])],
+        ], self::MENSAGENS_COBERTURA);
+
+        return response()->json($this->radar->contagens($dados, RadarDistribuicaoService::COBERTURAS[$dados['uf']]['tribunal']))
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     /** CSV do que a aba mostra — com a busca aplicada, em todas as páginas. */
     public function csv(Request $request, int $id)
     {

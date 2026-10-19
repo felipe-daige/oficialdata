@@ -30,7 +30,8 @@
     </div>
 @endif
 
-<form method="POST" action="{{ $editando ? route('app.processos.radar.update', $radar->id) : route('app.processos.radar.store') }}" class="rd-form" id="rd-form">
+<form method="POST" action="{{ $editando ? route('app.processos.radar.update', $radar->id) : route('app.processos.radar.store') }}" class="rd-form" id="rd-form"
+      data-rd-contagens="{{ route('app.processos.radar.contagens') }}">
     @csrf
     @if($editando) @method('PUT') @endif
 
@@ -55,10 +56,26 @@
                 <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
                 Selecionar cobertura
             </button>
+            <span class="rd-uf-total" data-rd-uf-total></span>
         </div>
         <p class="rd-ajuda"><strong>{{ Radar::ROTULO_COBERTURA }}.</strong> {{ Radar::EXPLICACAO_COBERTURA }}</p>
         @error('uf')<p class="rd-erro-campo" id="rd-uf-erro">{{ $message }}</p>@enderror
     </fieldset>
+
+    {{-- Quantidades no recorte da prévia: preenchidas por JS (RadarDistribuicaoController::contagens)
+         a cada filtro marcado; até lá, esqueleto de carregamento. --}}
+    <div class="rd-quantidades" data-rd-resumo aria-live="polite" aria-atomic="true">
+        <p class="rd-quantidades-total">
+            <span class="rd-girando" aria-hidden="true"></span>
+            <strong data-rd-total></strong>
+            <span data-rd-total-rotulo>Calculando quantos processos batem com estes filtros…</span>
+        </p>
+        <p class="rd-apoio" data-rd-janela>Contagem sobre os últimos 30 dias da lista de distribuição, o mesmo recorte da prévia.</p>
+        <p class="rd-erro-campo" data-rd-contagem-erro hidden>
+            Não foi possível calcular as quantidades agora.
+            <button type="button" class="rd-link rd-link-botao" data-rd-contagem-repetir>Tentar de novo</button>
+        </p>
+    </div>
 
     <fieldset class="rd-campo">
         <legend class="rd-rotulo">Tema: classe processual <span class="rd-rotulo-apoio">(obrigatório, pode marcar várias)</span></legend>
@@ -85,12 +102,13 @@
     <fieldset class="rd-campo">
         <legend class="rd-rotulo">Grau <span class="rd-rotulo-apoio">(sem marcar = 1º grau)</span></legend>
         <div class="rd-graus">
-            <label><input type="checkbox" name="graus[]" value="1" @checked(in_array(1, $graus, true))> 1º grau</label>
-            <label><input type="checkbox" name="graus[]" value="2" @checked(in_array(2, $graus, true))> 2º grau</label>
+            <label><input type="checkbox" name="graus[]" value="1" @checked(in_array(1, $graus, true))> <span><span data-rd-nome>1º grau</span> <span class="rd-opcao-n" data-rd-n aria-hidden="true"></span></span></label>
+            <label><input type="checkbox" name="graus[]" value="2" @checked(in_array(2, $graus, true))> <span><span data-rd-nome>2º grau</span> <span class="rd-opcao-n" data-rd-n aria-hidden="true"></span></span></label>
         </div>
     </fieldset>
 
     <div class="rd-form-acoes">
+        <p class="rd-form-total" aria-hidden="true"><strong data-rd-total-rodape>…</strong> em 30 dias</p>
         <a href="{{ $cancelar }}" class="rd-botao" data-link data-no-active>Cancelar</a>
         <button type="submit" class="rd-botao rd-botao-primario">{{ $editando ? 'Salvar alterações' : 'Criar radar' }}</button>
     </div>

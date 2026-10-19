@@ -361,3 +361,32 @@ it('a sidebar e o Ctrl+K levam ao radar só para quem tem acesso, logo depois de
     expect($destinos($cliente))->not->toContain('/app/processos/radar')
         ->and(collect(\App\Support\PaletteRegistry::build($cliente))->pluck('href'))->not->toContain('/app/processos/radar');
 });
+
+it('conta por filtro com os OUTROS filtros aplicados, no recorte da prévia', function () {
+    radarDist(['localidade' => 'Campinas']);
+    radarDist(['localidade' => 'Campinas', 'grau' => 2]);
+    radarDist(['localidade' => 'Santos']);
+    radarDist(['classe' => 'Despejo', 'localidade' => 'Campinas']);
+    radarDist(['classe' => 'Despejo', 'localidade' => 'Campinas', 'distribuido_em' => now()->subDays(40), 'dia_lista' => now()->subDays(40)->toDateString()]);
+
+    $r = $this->actingAs($this->admin)->postJson('/app/processos/radar/contagens', [
+        'uf' => 'SP', 'classes' => ['Recuperação Judicial'], 'localidades' => ['Campinas'],
+    ])->assertOk()->json();
+
+    expect($r['uf_total'])->toBe(4)                                   // fora da janela não conta
+        ->and($r['total'])->toBe(2)                                   // RJ em Campinas, 1º e 2º grau
+        ->and($r['facetas']['classes'])->toBe(['Despejo' => 1, 'Recuperação Judicial' => 2]) // ignora a própria faceta
+        ->and($r['facetas']['localidades'])->toBe(['Campinas' => 2, 'Santos' => 1])
+        ->and($r['facetas']['graus'])->toEqual([1 => 1, 2 => 1])
+        ->and($r['dias'])->toBe(30);
+});
+
+it('contagem é só de quem tem acesso e só para UF com cobertura', function () {
+    $cliente = User::factory()->create(['is_admin' => false]);
+
+    $this->actingAs($cliente)->postJson('/app/processos/radar/contagens', ['uf' => 'SP'])->assertNotFound();
+    $this->actingAs($this->admin)->postJson('/app/processos/radar/contagens', ['uf' => 'RJ'])->assertStatus(422)->assertJsonValidationErrors('uf');
+    $this->actingAs($this->admin)->get('/app/processos/radar/novo')->assertOk()
+        ->assertSee('data-rd-contagens="'.route('app.processos.radar.contagens').'"', false)
+        ->assertSee('data-rd-n', false)->assertSee('Calculando quantos processos batem com estes filtros');
+});

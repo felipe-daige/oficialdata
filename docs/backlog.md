@@ -1644,3 +1644,5 @@ tags: [backlog]
 - [x] 2026-10-19 — [Radar de distribuição](produtos/radar-distribuicao/README.md): processo novo por tema e região (eproc TJSP) só para admin; falta teste real e decidir liberação/preço.
 
 - [x] 2026-10-19 — [Radar de distribuição — tela nova](produtos/radar-distribuicao/README.md#tela-em-duas-colunas--19102026): lista + painel com navegação local, modal de cobertura (só SP, cobertura parcial), edição real de filtros, busca no histórico inteiro; 22 testes e claro/escuro desktop/celular.
+
+- [x] 2026-10-19 — [Radar de distribuição — quantidades](produtos/radar-distribuicao/README.md#quantidades-no-formulário--19102026): total da UF e "(n)" por filtro no recorte de 30 dias, com carregamento.

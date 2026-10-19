@@ -71,7 +71,7 @@
                                 <span class="rd-uf-sigla">{{ $sigla }}</span>
                                 <span class="rd-uf-nome">{{ $nome }}</span>
                                 @if($cob)
-                                    <span class="rd-uf-sub" id="rd-uf-{{ $sigla }}">{{ $cob['sistema'] }} · {{ $cob['graus'] }} · cobertura parcial</span>
+                                    <span class="rd-uf-sub" id="rd-uf-{{ $sigla }}">{{ $cob['sistema'] }} · {{ $cob['graus'] }} · cobertura parcial<span class="rd-uf-sub-total" data-rd-uf-total="{{ $sigla }}"></span></span>
                                 @else
                                     <span class="rd-uf-tag" id="rd-uf-{{ $sigla }}">Indisponível</span>
                                 @endif

@@ -417,3 +417,47 @@ dialog.rd-modal-confirmar { width: min(480px, calc(100vw - 32px)); }
     .rd-modal-botoes .rd-botao, .rd-modal-rodape-simples .rd-botao, .rd-modal-rodape-simples form { flex: 1; }
     .rd-modal-rodape-simples form .rd-botao { width: 100%; }
 }
+
+/* ── Quantidades do formulário ──────────────────────────────────────────────────────────────── */
+.rd-opcao-n { color: var(--ui-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rd-opcao-zero [data-rd-nome] { color: var(--ui-text-muted); }
+/* Esqueleto enquanto a primeira contagem não chega; depois, número antigo esmaecido até o novo. */
+.rd-form:not([data-contado]) .rd-opcao-n:empty::before {
+    content: ''; display: inline-block; width: 2.4em; height: .75em; vertical-align: middle; border-radius: 4px;
+    background: var(--ui-surface-strong); animation: rd-pulso 1.2s ease-in-out infinite;
+}
+.rd-form[data-contando][data-contado] .rd-opcao-n,
+.rd-form[data-contando][data-contado] [data-rd-total],
+.rd-form[data-contando][data-contado] [data-rd-total-rodape] { opacity: .45; transition: opacity .15s; }
+@keyframes rd-pulso { 50% { opacity: .45; } }
+
+.rd-quantidades {
+    margin: 0 0 20px; padding: 14px 16px; border-radius: 4px;
+    background: var(--ui-tint-action-bg); border: 1px solid var(--ui-tint-action-border);
+}
+.rd-quantidades p { margin: 0; }
+.rd-quantidades .rd-apoio { margin-top: 4px; color: var(--ui-text-soft); }
+.rd-quantidades-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 16px; color: var(--ui-text); }
+.rd-quantidades-total strong { font-size: 26px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--ui-tint-action-text); }
+.rd-quantidades-total strong:empty { display: none; }
+.rd-girando {
+    display: none; width: 18px; height: 18px; align-self: center; border-radius: 999px;
+    border: 2px solid var(--ui-tint-action-border); border-top-color: var(--ui-action); animation: rd-gira .8s linear infinite;
+}
+.rd-form[data-contando] .rd-girando { display: inline-block; }
+.rd-quantidades .rd-erro-campo { margin-top: 8px; }
+.rd-link-botao { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+
+.rd-uf-total { font-size: 14px; color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
+.rd-uf-sub-total { font-variant-numeric: tabular-nums; }
+.rd-form-total { margin: 0 auto 0 0; align-self: center; font-size: 15px; color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
+.rd-form-total strong { color: var(--ui-text); }
+
+@media (prefers-reduced-motion: reduce) {
+    .rd-form:not([data-contado]) .rd-opcao-n:empty::before, .rd-girando { animation: none; }
+}
+@container rd-painel (max-width: 479px) {
+    .rd-form-acoes { gap: 8px; }
+    .rd-form-total { flex-basis: 100%; }
+    .rd-form-acoes .rd-botao { flex: 1; }
+}

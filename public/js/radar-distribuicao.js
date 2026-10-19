@@ -113,6 +113,7 @@
         }
         marcarSelecionado(raiz);
         aplicarListaRadares(raiz);
+        iniciarContagens(raiz);
 
         var mudouEtapa = etapaAntes !== raiz.dataset.etapa;
         if (mudouEtapa) {
@@ -302,6 +303,7 @@
         filtrarUfs(dialogo);
         dialogo.querySelector('[data-rd-cob-erro]').hidden = true;
         sincronizarCobertura(dialogo);
+        garantirTotalUf(raiz);
         abrirDialogo(dialogo, abridor);
         var marcado = dialogo.querySelector('[data-rd-uf]:checked') || dialogo.querySelector('[data-rd-uf]:not(:disabled)');
         if (marcado) marcado.focus();
@@ -372,6 +374,7 @@
                 var texto = form && form.querySelector('[data-rd-cobertura-texto]');
                 var item = dialogo.querySelector('[data-rd-uf][value="' + uf + '"]');
                 if (texto && item) texto.textContent = uf + ' · ' + item.parentElement.querySelector('.rd-uf-nome').textContent;
+                pedirContagens(form, 0);
             }
             fecharDialogo(dialogo);
             return;
@@ -381,6 +384,154 @@
         envio.querySelector('[name="uf"]').value = uf;
         dialogo.querySelector('[data-rd-cob-aplicar]').disabled = true;
         envio.submit();
+    }
+
+    // ── Quantidades do formulário ─────────────────────────────────────────────────────────────
+    // Total da UF, total com os filtros e "(n)" ao lado de cada opção, no recorte da prévia. Cada
+    // filtro marcado pede de novo (com espera curta); resposta velha nunca pinta por cima da nova.
+    var NUM = new Intl.NumberFormat('pt-BR');
+
+    function csrf() {
+        var meta = document.querySelector('meta[name="csrf-token"]');
+        return meta ? meta.getAttribute('content') : '';
+    }
+
+    function postarContagens(url, corpo, sinal) {
+        return fetch(url, {
+            method: 'POST', credentials: 'same-origin', signal: sinal,
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-TOKEN': csrf() },
+            body: JSON.stringify(corpo),
+        }).then(function (r) {
+            if (!r.ok) throw new Error('contagem ' + r.status);
+            return r.json();
+        });
+    }
+
+    function iniciarContagens(raiz) {
+        var form = raiz.querySelector('#rd-form[data-rd-contagens]');
+        if (!form || form.__rdContagens) return;
+        form.__rdContagens = { versao: 0, controle: null, timer: null };
+        pedirContagens(form, 0);
+    }
+
+    function pedirContagens(form, espera) {
+        var e = form && form.__rdContagens;
+        if (!e) return;
+        clearTimeout(e.timer);
+        e.timer = setTimeout(function () { buscarContagens(form); }, espera);
+    }
+
+    function buscarContagens(form) {
+        var e = form.__rdContagens;
+        var token = ++e.versao;
+        if (e.controle) e.controle.abort();
+        var controle = new AbortController();
+        e.controle = controle;
+        var dados = new FormData(form);
+        var resumo = form.querySelector('[data-rd-resumo]');
+        var erro = form.querySelector('[data-rd-contagem-erro]');
+
+        form.setAttribute('data-contando', '');
+        if (resumo) resumo.setAttribute('aria-busy', 'true');
+        if (erro) erro.hidden = true;
+
+        postarContagens(form.dataset.rdContagens, {
+            uf: dados.get('uf') || '',
+            orgao_contem: (dados.get('orgao_contem') || '').trim(),
+            classes: dados.getAll('classes[]'),
+            assuntos: dados.getAll('assuntos[]'),
+            localidades: dados.getAll('localidades[]'),
+            graus: dados.getAll('graus[]').map(Number),
+        }, controle.signal).then(function (d) {
+            if (token !== e.versao || !form.isConnected) return;
+            aplicarContagens(form, d);
+        }).catch(function (falha) {
+            if (falha.name === 'AbortError' || token !== e.versao || !form.isConnected) return;
+            if (erro) erro.hidden = false;
+            var total = form.querySelector('[data-rd-total-rotulo]');
+            if (total && !form.hasAttribute('data-contado')) total.textContent = 'Quantidades indisponíveis no momento.';
+        }).finally(function () {
+            if (token !== e.versao) return;
+            form.removeAttribute('data-contando');
+            if (resumo) resumo.removeAttribute('aria-busy');
+        });
+    }
+
+    function dataBr(iso) {
+        var p = String(iso || '').split('-');
+        return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : iso;
+    }
+
+    function aplicarContagens(form, d) {
+        form.setAttribute('data-contado', '');
+        ['classes', 'assuntos', 'localidades', 'graus'].forEach(function (faceta) {
+            var mapa = (d.facetas && d.facetas[faceta]) || {};
+            form.querySelectorAll('input[name="' + faceta + '[]"]').forEach(function (caixa) {
+                var n = mapa[caixa.value] || 0;
+                var rotulo = caixa.closest('label');
+                var alvo = rotulo && rotulo.querySelector('[data-rd-n]');
+                if (!alvo) return;
+                alvo.textContent = '(' + NUM.format(n) + ')';
+                alvo.removeAttribute('aria-hidden');
+                rotulo.classList.toggle('rd-opcao-zero', n === 0);
+                rotulo.dataset.n = n;
+            });
+        });
+        ordenarPorQuantidade(form);
+
+        var semClasse = !form.querySelector('input[name="classes[]"]:checked');
+        var total = form.querySelector('[data-rd-total]');
+        var rotulo = form.querySelector('[data-rd-total-rotulo]');
+        var janela = form.querySelector('[data-rd-janela]');
+        var rodape = form.querySelector('[data-rd-total-rodape]');
+        if (total) total.textContent = NUM.format(d.total);
+        if (rodape) rodape.textContent = NUM.format(d.total);
+        if (rotulo) {
+            rotulo.textContent = semClasse
+                ? (d.total === 1 ? 'processo no recorte — marque ao menos uma classe para criar o radar' : 'processos no recorte — marque ao menos uma classe para criar o radar')
+                : (d.total === 1 ? 'processo bate com estes filtros' : 'processos batem com estes filtros');
+        }
+        if (janela) {
+            var porDia = d.total / d.dias;
+            janela.textContent = 'Nos últimos ' + d.dias + ' dias (desde ' + dataBr(d.desde) + '), '
+                + (d.total === 0 ? 'nenhum' : (porDia < 1 ? 'menos de 1 por dia' : '≈ ' + NUM.format(Math.round(porDia)) + ' por dia'))
+                + '. É o mesmo recorte da prévia; o número ao lado de cada opção já considera os outros filtros marcados, e as opções aparecem da maior para a menor quantidade.';
+        }
+        pintarTotalUf(form.closest(RAIZ) || document, (new FormData(form)).get('uf'), d);
+    }
+
+    // Marcadas primeiro, depois da maior para a menor quantidade: com 700 assuntos em ordem
+    // alfabética, os poucos que existem para a classe escolhida sumiam entre os "(0)". A lista em
+    // que a pessoa acabou de clicar fica parada — mexer nela levaria o item de debaixo do cursor.
+    function ordenarPorQuantidade(form) {
+        var parada = form.__rdListaAtiva;
+        form.querySelectorAll('.rd-checklist').forEach(function (lista) {
+            if (lista === parada || lista.contains(document.activeElement)) return;
+            var rotulos = Array.prototype.slice.call(lista.querySelectorAll(':scope > label'));
+            rotulos.forEach(function (r, i) { if (r.dataset.ordem === undefined) r.dataset.ordem = i; });
+            rotulos.sort(function (a, b) {
+                var ma = a.querySelector('input').checked ? 1 : 0, mb = b.querySelector('input').checked ? 1 : 0;
+                return (mb - ma) || (+b.dataset.n - +a.dataset.n) || (+a.dataset.ordem - +b.dataset.ordem);
+            }).forEach(function (r) { lista.appendChild(r); });
+        });
+        form.__rdListaAtiva = null;
+    }
+
+    function pintarTotalUf(escopo, uf, d) {
+        escopo.querySelectorAll('[data-rd-uf-total]').forEach(function (el) {
+            var alvo = el.getAttribute('data-rd-uf-total');
+            if (alvo && alvo !== uf) return;
+            el.textContent = (alvo ? ' · ' : '') + NUM.format(d.uf_total) + ' processos em ' + d.dias + ' dias no índice';
+        });
+    }
+
+    // Modal aberto pelo painel do radar (fora do formulário): busca só o total da UF, com cache.
+    function garantirTotalUf(raiz) {
+        var vazio = raiz.querySelector('#rd-cobertura [data-rd-uf-total="SP"]');
+        if (!vazio || vazio.textContent || !raiz.dataset.rdContagens) return;
+        postarContagens(raiz.dataset.rdContagens, { uf: 'SP' }).then(function (d) {
+            if (raiz.isConnected) pintarTotalUf(raiz.querySelector('#rd-cobertura'), 'SP', d);
+        }).catch(function () { /* total é complemento: sem ele o modal segue funcionando */ });
     }
 
     // ── Inicialização (religada pelo SPA em cada visita, guarda por nó) ────────────────────────
@@ -395,14 +546,20 @@
         marcarSelecionado(raiz);
         aplicarListaRadares(raiz);
         focarErros(raiz.querySelector('[data-rd-painel]'));
+        iniciarContagens(raiz);
 
         raiz.addEventListener('input', function (e) {
             if (e.target.id === 'rd-busca-radar') aplicarListaRadares(raiz);
+            if (e.target.name === 'orgao_contem' && e.target.form) pedirContagens(e.target.form, 500);
             if (e.target.id === 'rd-cob-busca') filtrarUfs(e.target.closest('dialog'));
         });
         raiz.addEventListener('change', function (e) {
             if (e.target.id === 'rd-ordem') aplicarListaRadares(raiz);
             if (e.target.matches('[data-rd-uf]')) alternarUf(e.target.closest('dialog'), e.target.value, e.target.checked);
+            if (e.target.type === 'checkbox' && e.target.form && e.target.form.id === 'rd-form') {
+                e.target.form.__rdListaAtiva = e.target.closest('.rd-checklist');
+                pedirContagens(e.target.form, 300);
+            }
         });
 
         raiz.addEventListener('click', function (e) {
@@ -415,6 +572,9 @@
                 return;
             }
             if (t.closest('[role="menu"] [role="menuitem"]')) setTimeout(function () { fecharMenu(raiz, false); }, 0);
+
+            var repetir = t.closest('[data-rd-contagem-repetir]');
+            if (repetir) { pedirContagens(repetir.form, 0); return; }
 
             var detalhe = t.closest('[data-rd-detalhe]');
             if (detalhe) {
