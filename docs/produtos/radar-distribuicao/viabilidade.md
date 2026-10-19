@@ -73,14 +73,14 @@ Caminhos possíveis, em ordem de viabilidade:
 
 Nada disso foi medido nem construído em 19/10/2026.
 
-**Medição de 19/10/2026 (noite), R$ 0:** a sessão do Chrome confiável (`tjsp-eproc-processos`,
-`rpa-1`) **não estava logada** no eproc 1º grau — uma aba própria aberta em
-`eproc1g.tjsp.jus.br/eproc/index.php` foi para a tela de login do SSO (usuário/senha/certificado).
-O login por e-CNPJ feito pelo VNC não deixou sessão válida (a ficha do TJSP já registrava o erro
-`Unable to extract user identity` no certificado). Aba própria fechada pelo `/json/close`, demais
-abas e Chrome intactos. Mesmo com login, o e-CNPJ de empresa de tecnologia não é perfil de
-advogado/sociedade/assistente previsto no Provimento Conjunto 326/2025 — ver a
-[ficha do TJSP](../../provedores/tjsp/README.md). Caminho (a) segue sendo o viável.
+**Tentativa de 19/10/2026 (noite) — INCONCLUSIVA, R$ 0:** uma aba própria no Chrome confiável
+(`tjsp-eproc-processos`, `rpa-1`) foi aberta em `eproc1g.tjsp.jus.br/eproc/index.php` **sem** o
+`?sso=N` e caiu no login do SSO. Isso não prova ausência de sessão: o login por e-CNPJ entra pelo
+**acesso alternativo com certificado** (Certisign → `index.php?sso=N`), outro caminho de entrada, e
+outro agente trabalhava nessa sessão na mesma hora. Refazer só com o agente liberado, pela mesma
+entrada da aba já logada. Aba própria fechada pelo `/json/close`; demais abas e Chrome intactos.
+Mesmo com acesso, o e-CNPJ de empresa de tecnologia não é perfil de advogado/sociedade/assistente
+do Provimento Conjunto 326/2025 — ver a [ficha do TJSP](../../provedores/tjsp/README.md).
 
 ## 3. Ética (OAB)
 
