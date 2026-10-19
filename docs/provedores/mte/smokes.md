@@ -46,6 +46,10 @@ Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueia
 
 Prova de deploy19/10 às12:20UTC: scheduler normal bloqueou outras seis chaves dependentes com prefixo Sessão; MTE conservou `fora/manual`. Heartbeat MTE recente, `sessao: EXPIRADA`, sem pedidos atendidos. Chrome/display/VNC existentes preservados. [Comandos humanos](README.md#retomada-humana-do-incidente--19102026), não executados; nenhuma consulta nova.
 
+## 2026-10-19 — login humano confirmado por leitura da tela
+
+Após relato de sucesso do usuário no perfil separado, captura direta X11 do display93 confirmou a página `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão ativo (~55min). Chrome PID79561 e Xvfb PID79553 preservados; VNC temporário5902 já encerrado. Nenhuma confirmação humana pendente. Evidência sanitizada em `assets-privados/govbr-diagnostico-20261019/evidencias.json`; captura temporária privada, sem leitura de cookies ou senhas. Custo novo R$0; nenhuma emissão, solver, cobrança ou alteração de gate. O perfil está sem CDP: atendente/keep-alive e recuperação automática ainda não comprovados.
+
 ## 2026-10-19 — encerramento seletivo do Chrome antigo
 
 Fila MTE vazia, Chrome90 limitado a páginas de login e atendente conectado a sessão EXPIRADA. Após alinhamento com a outra sessão, TERM apenas em75702/37387/39295/37372;13 processos Chrome antigos encerrados. RSS somado antes1817MiB inclui compartilhamento, não mede memória exclusiva. Novo Chrome79561/Xvfb79553 e perfil TJSP92 preservados, arquivos dos perfis mantidos. Retiradas somente duas regras VNC5901 da presente sessão. MTE fora/manual confirmado; nenhuma emissão/consulta/solver/cobrança/estorno, custo novo R$0. Integração automática do novo perfil sem CDP permanece pendente.

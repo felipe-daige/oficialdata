@@ -80,6 +80,10 @@ class JuntasSessaoVigia
     private const PROCESSOS = [
         'ccc_atendente' => ['arquivo' => 'rpa/ccc/status.json', 'segundos' => 90],
         'mte_atendente' => ['arquivo' => 'rpa/mte/status.json', 'segundos' => 90],
+        // Desde 19/10/2026 o keep-alive do MTE mora no próprio atendente (visita `/Certidao/Emitir`
+        // a cada 10 min, `--renovar-s`), e o `manter` antigo não fala com o Chrome logado (aberto
+        // sem porta de automação). A `sessao` que o atendente CONFERIU é o sinal da sessão.
+        'mte' => ['arquivo' => 'rpa/mte/status.json', 'segundos' => 90, 'sessao' => true],
         'sigef_atendente' => ['arquivo' => 'rpa/sigef/fila/status.json', 'segundos' => 45, 'raiz_app' => true],
         'eproc_transporte' => ['arquivo' => 'rpa/eproc-transporte/status.json', 'segundos' => 180],
         'tjto_atendente' => ['arquivo' => 'rpa/tjto/status.json', 'segundos' => 360],
@@ -373,6 +377,14 @@ class JuntasSessaoVigia
         $vivo = $ts > 0 && $ts <= now()->timestamp + 5 && now()->timestamp - $ts <= $spec['segundos'];
         $estado = ! $vivo ? 'PROCESSO_PARADO'
             : (isset($spec['sinal']) && data_get($dados, $spec['sinal']) !== true ? 'INDEFINIDO' : 'VIVO');
+        // Sinal de SESSÃO (não de processo): vale o que o atendente conferiu na origem.
+        if ($vivo && ($spec['sessao'] ?? false)) {
+            $estado = match ($dados['sessao'] ?? null) {
+                'VIVA' => 'VIVO',
+                'EXPIRADA' => 'CAIU',
+                default => 'INDEFINIDO',
+            };
+        }
 
         return [
             'estado' => $estado,

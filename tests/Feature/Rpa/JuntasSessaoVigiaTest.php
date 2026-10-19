@@ -376,11 +376,24 @@ it('vigia retira MTE da venda por processo parado e so reabre com todas as depen
     $this->travel(121)->minutes();
     app(\App\Services\Consultas\Saude\FonteSaudeService::class)->expirarEvidencia();
     expect($linha->fresh()->status)->toBe('fora');
+    // Desde 19/10 o keep-alive mora no atendente: a sessão que ELE confere é o sinal `mte`.
     Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'VIVA']));
-    $vigia->verificar(); // sessão mte ainda silenciosa
-    expect($linha->fresh()->status)->toBe('fora');
-    $vigia->registrar(['mte' => ['estado' => 'VIVO']]);
+    $vigia->verificar();
     expect($linha->fresh()->status)->toBe('operacional');
+});
+
+it('sessao MTE expirada no batimento do atendente derruba a venda e acusa queda', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $linha = fonteMteVigiada();
+    $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'VIVA']));
+    $vigia->verificar();
+    expect($linha->fresh()->status)->toBe('operacional');
+
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'EXPIRADA']));
+    $vigia->verificar();
+    expect($linha->fresh()->status)->toBe('fora');
+    Notification::assertSentTo($admin, JuntaSessaoCaiuAdmin::class, fn ($n) => in_array('mte', $n->juntas, true));
 });
 
 it('vigia nao interfere na revenda nem na inspecao sem aviso', function () {

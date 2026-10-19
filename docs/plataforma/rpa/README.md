@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-19
 owner: OficialData
 tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 ---
@@ -13,6 +13,19 @@ tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 no sistema e na API a todos os usuários elegíveis. Contrato, configuração, prova e limites
 permanecem na [memória do ONR](../../provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
 O piloto restrito a admin foi encerrado; a habilitação manual geral da API continua ativa.
+
+## Login humano gov.br em diagnóstico — 19/10/2026
+
+- [x] Usuário relata acesso normal no desktop; duas sessões da VPS recusam login humano com `ERL0000900`/`ERL0033800`. Revisão independente com Astra: Chrome estável153.0.8010.36, NTP sincronizado, scripts/frames hCaptcha carregados, cookies habilitados e nenhuma política explícita de bloqueio de cookies/JS/proxy identificada. Não há causa confirmada, nem base para concluir bloqueio deIP/Linux. Dispositivo autorizado refere-se a2FA; não comprova dispensa do captcha.
+- [x] Usuário confirmou login bem-sucedido no teste comparativo: Chrome GUI com perfil temporário separado, mesmo binário/rede/parâmetros gráficos, sem CDP ou atendente conectado. Isso não isola perfil/configuração/integração como causa individual. Perfis anteriores preservados. Fotografia operacional: `oficialdata-rpa-1`, display93, perfil `/tmp/govbr-diagnostico-20261019/perfil`; VNC temporário5902 encerrado a pedido do usuário e suas duas regras de rede removidas, preservando Chrome/Xvfb. Confirmar processos antes de retomar; não relançar perfis vivos.
+- [ ] Aproveitar a sessão nova no atendente/keep-alive e comprovar recuperação dos provedores: o Chrome de diagnóstico não tem CDP habilitado, e sucesso manual não muda gates nem comprova recuperação do MTE. Não exportar cookies ou fechar/reiniciar esse perfil como atalho de diagnóstico.
+- Evidências sanitizadas e rascunho de atendimento em `assets-privados/govbr-diagnostico-20261019/`. Nenhuma resolução automatizada de captcha, troca de proxy, exportação de cookies, emissão, gasto tarifado ou mensagem ao suporte. Se persistir, encaminhamento ao [atendimento oficial](https://www.gov.br/pt-br/servicos/solicitar-atendimento-conta-gov.br) depende de autorização do titular; não apresentar relato de usuário ou código ERL como diagnóstico oficial.
+
+Log19/10/2026 — Diagnóstico do login humano revisado com Astra e teste de perfil separado preparado; autenticação e causa ainda pendentes.
+
+Log19/10/2026 — Usuário confirmou login no perfil separado; VNC temporário e suas regras encerrados, Chrome preservado. Integração dessa sessão com atendentes ainda pendente.
+
+Log19/10/2026 — Confirmação visual independente por captura X11 do display93: MTE em `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão visíveis. Nenhuma confirmação humana pendente. Sem CDP, reabertura de VNC, emissão ou integração de atendente; outra sessão responsável pela reorganização avisada para preservar esse Chrome.
 
 > ✅ **F1 ENTREGUE E PROVADA em 2026-08-18.** Container `oficialdata-rpa` no ar, contrato do Web
 > Service espelhado em DTO, sessão/mutex/canário construídos — e o **login funciona**: primeira

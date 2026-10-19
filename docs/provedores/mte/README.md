@@ -93,6 +93,13 @@ docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --exec
 
 Os comandos de retomada não emitem certidão de teste nem autorizam retry de lote. Gastos de solver, revenda, nova cobrança e estorno continuam sujeitos ao OK expresso do operador. PE tem login configurado, mas aceitação/consentimento só se comprovam com operação autorizada. SIGEF/TJTO/transporte têm retomadas próprias; não relançar Chrome de outro perfil.
 
+## Login humano confirmado visualmente — 19/10/2026
+
+- [x] Perfil separado `/tmp/govbr-diagnostico-20261019/perfil`, display93: captura X11 confirma `/Certidao/Emitir`, nome do titular, opção Sair, formulário de emissão e contador de sessão ativo. Nenhuma confirmação de login pendente; não foi emitida certidão.
+- [ ] Sessão nova ainda não ligada ao atendente/keep-alive, pois o Chrome foi aberto sem CDP para diagnóstico. Preservar esse navegador e os perfis anteriores até concluir o mapeamento das dependências; outra sessão de execução informada. O sucesso manual não altera gates nem comprova recuperação automática.
+
+Log19/10/2026 — Login comprovado pela tela do MTE, sem VNC público ou automação de login; integração aos robôs continua pendente. Evidências em `assets-privados/govbr-diagnostico-20261019/evidencias.json`.
+
 ## Limpeza seletiva do perfil expirado — 19/10/2026
 
 - [x] Alinhado com a outra sessão responsável pelo diagnóstico e revisão Astra: perfil novo `/tmp/govbr-diagnostico-20261019/perfil`, Chrome79561/Xvfb79553/display93 autenticado, sem CDP; preservado sem restart, sem cópia de cookies. A outra sessão confirmou não estar usando90/92.
@@ -137,3 +144,12 @@ Log19/10/2026 — Novo login confirmado pelo servidor; observação regular inic
 - [ ] Confirmar acesso além do prazo inicial16:38UTC e novo avanço posterior. Manter registro de que script é diagnóstico transitório, não atendente/keep-alive de produção; fonte continua fora/manual.
 
 Log19/10/2026 — Renovação real do prazo observada sem SSO, emissão, solver ou gasto; evidência no log sanitizado de observação contínua.
+
+## Retomada pelo Claude Code — atendente no Chrome logado — 19/10/2026 (noite)
+
+- [x] Assumido o trabalho deixado sem commit: `cdp-browser-ws.mjs` (conexão pelo `DevToolsActivePort` do perfil, Chrome aberto sem porta de automação, depuração ligada em `chrome://inspect`) + `--browser-ws-perfil` no atendente. Commit `dca8f5c3`.
+- [x] Keep-alive dentro do atendente: com a sessão VIVA ele visita `/Certidao/Emitir` a cada `--renovar-s` (padrão 600 s). A sessão logada às 13:41 venceu às 14:42 justamente por ficar ociosa depois que a observação transitória parou. Lançador: `login-humano-vnc.sh atendente --rotulo govbr --qual mte --browser-ws-perfil /tmp/govbr-diagnostico-20261019/perfil` (copia o conector; cada conexão nova pede "Permitir" humano no Chrome).
+- [x] Vigia: o sinal `mte` passa a ser a `sessao` que o atendente conferiu (`rpa/mte/status.json`: VIVA → VIVO, EXPIRADA → CAIU). O `manter` antigo não fala com este Chrome, e sem isso a venda nunca reabria (`mte: silencio`).
+- [x] Relogin humano pelo VNC (display :93, porta 5902 só para o IP do operador) às ~19:40; atendente detectou `VIVA` às 19:41.
+
+Log: 19/10/2026 — atendente religado no Chrome logado, keep-alive e sinal de sessão do vigia; testes Node 10/10 e vigia 42/42. Sem emissão de teste antes da reabertura.
