@@ -59,6 +59,8 @@ Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/20
 
 ## Retomada humana do incidente — 19/10/2026
 
+> **Superado pela limpeza seletiva de19/10:** Chrome antigo/display90, atendente antigo e VNC5901 foram encerrados. Não executar os comandos desta seção sobre o perfil novo; ele está autenticado no display93 e sem CDP. Ver registro de limpeza abaixo.
+
 Estado medido: Chrome PID37387/perfil govbr, display90/CDP37953; VNC5901 já vivo; MTE atendente vivo, sessão EXPIRADA; manter parado. Conferir novamente os processos antes de executar. Não usar `abrir` sobre esse perfil: o script cria outro display. Não usar `--relogar` sem autorização: injeta chave2Captcha e pode gastar solver.
 
 No computador do operador, reutilizando a senha VNC já recebida privadamente:
@@ -90,3 +92,13 @@ docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --exec
 ```
 
 Os comandos de retomada não emitem certidão de teste nem autorizam retry de lote. Gastos de solver, revenda, nova cobrança e estorno continuam sujeitos ao OK expresso do operador. PE tem login configurado, mas aceitação/consentimento só se comprovam com operação autorizada. SIGEF/TJTO/transporte têm retomadas próprias; não relançar Chrome de outro perfil.
+
+## Limpeza seletiva do perfil expirado — 19/10/2026
+
+- [x] Alinhado com a outra sessão responsável pelo diagnóstico e revisão Astra: perfil novo `/tmp/govbr-diagnostico-20261019/perfil`, Chrome79561/Xvfb79553/display93 autenticado, sem CDP; preservado sem restart, sem cópia de cookies. A outra sessão confirmou não estar usando90/92.
+- [x] Antes de encerrar: perfil antigo90 só mostrava gov.br/login e MTE/Entrar; filas MTE/CCC/TJTO/transporte sem pedidos. MTE permanecia fora/manual. Atendente75702 ainda dependia do CDP37953 expirado.
+- [x] Encerrados graciosamente somente atendente75702, Chrome37387, VNC39295 e Xvfb37372/display90. Treze processos do Chrome antigo desapareceram; RSS somado antes1817MiB, inclui memória compartilhada e não representa RAM física exclusiva. Sem forçar processos residuais.
+- [x] Perfil antigo preservado em disco; remover cookies/arquivos não é necessário para liberar RAM. Removidas somente as duas regras5901 criadas por esta sessão. Novo Chrome/display93 e TJSP37910/Xvfb37907/display92 preservados; TJSP tem dependências próprias ainda não migradas.
+- [ ] Integrar sessão nova ao atendente/keep-alive por mecanismo validado. Chrome novo sem CDP não pode receber o atendente atual; login manual não libera venda. Não reiniciar a sessão autenticada nem copiar cookies como atalho.
+
+Log19/10/2026 — Limpeza operacional solicitada pelo usuário, coordenada entre sessões, sem restart de container, emissão, solver, cobrança ou estorno; confirmação final MTE fora/manual. Comandos antigos de retomada90 superados.

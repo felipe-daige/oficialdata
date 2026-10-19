@@ -45,3 +45,7 @@ Leitura local confirmou a chave comercial `mte_certidao_debitos` como `degradado
 Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.
 
 Prova de deploy19/10 às12:20UTC: scheduler normal bloqueou outras seis chaves dependentes com prefixo Sessão; MTE conservou `fora/manual`. Heartbeat MTE recente, `sessao: EXPIRADA`, sem pedidos atendidos. Chrome/display/VNC existentes preservados. [Comandos humanos](README.md#retomada-humana-do-incidente--19102026), não executados; nenhuma consulta nova.
+
+## 2026-10-19 — encerramento seletivo do Chrome antigo
+
+Fila MTE vazia, Chrome90 limitado a páginas de login e atendente conectado a sessão EXPIRADA. Após alinhamento com a outra sessão, TERM apenas em75702/37387/39295/37372;13 processos Chrome antigos encerrados. RSS somado antes1817MiB inclui compartilhamento, não mede memória exclusiva. Novo Chrome79561/Xvfb79553 e perfil TJSP92 preservados, arquivos dos perfis mantidos. Retiradas somente duas regras VNC5901 da presente sessão. MTE fora/manual confirmado; nenhuma emissão/consulta/solver/cobrança/estorno, custo novo R$0. Integração automática do novo perfil sem CDP permanece pendente.
