@@ -233,6 +233,24 @@ class BackfillFonteCommand extends Command
                 continue;
             }
 
+            // 🔴 PDF que o robô GRAVOU no volume (MTE, CNDT, TJMG...): adotado como no
+            // `ProcessarConsultaJob`, senão o veredito entra e o documento fica órfão em
+            // `storage/app/rpa/` — foi o backfill do MTE dos lotes 997/1030 (19/10/2026).
+            if ($resposta->status === 'sucesso' && method_exists($efetiva, 'arquivoDoRpa')) {
+                $doRpa = $efetiva->arquivoDoRpa($blocoNovo);
+                $adotado = filled($doRpa)
+                    ? $arquivador->adotarArquivoDoRpa($item['user_id'], $chaveGravada, (string) $doRpa)
+                    : null;
+                if (filled($adotado['path'] ?? null)) {
+                    $blocoNovo['arquivo_path'] = $adotado['path'];
+                    if (empty($blocoNovo['comprovante_arquivo']) || ! empty($blocoNovo['comprovante_sintetico'])) {
+                        $blocoNovo['comprovante_arquivo'] = $adotado['path'];
+                        $blocoNovo['comprovante_arquivado_em'] = $adotado['arquivado_em'] ?? now()->toIso8601String();
+                        unset($blocoNovo['comprovante_sintetico']);
+                    }
+                }
+            }
+
             if (! empty($blocoNovo['comprovante'])) {
                 $arquivo = $arquivador->arquivar(
                     (string) $blocoNovo['comprovante'],

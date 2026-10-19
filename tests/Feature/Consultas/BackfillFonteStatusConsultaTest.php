@@ -135,3 +135,43 @@ it('linha continua em erro enquanto outra fonte da mesma linha segue falhando', 
     expect($linha->status)->toBe('erro')
         ->and($linha->resultado_dados['_fontes_erro'])->toHaveKey('cnd_federal');
 });
+
+class TjalSegundoGrauComPdfDoRpa extends TjalEsajSegundoGrauFonte
+{
+    public function normalizar(array $raw, string $status = 'sucesso'): array
+    {
+        return [$this->chave() => ['status' => 'Negativa', 'arquivo_rpa' => 'rpa/mte/certidao.pdf']];
+    }
+
+    public function arquivoDoRpa(array $bloco): ?string
+    {
+        return $bloco['arquivo_rpa'] ?? null;
+    }
+}
+
+it('PDF gravado pelo robô é adotado como comprovante, igual ao job', function () {
+    // Lotes 997/1030 (19/10): o backfill do MTE entregou o veredito e deixou o PDF órfão no volume.
+    app()->bind(EsajProvider::class, fn () => new EsajProviderEntregaSemStatus);
+    app()->singleton(FonteRegistry::class, fn () => new FonteRegistry([new TjalSegundoGrauComPdfDoRpa]));
+    $arquivador = Mockery::mock(App\Services\Consultas\ComprovanteArquivador::class)->makePartial();
+    $arquivador->shouldReceive('adotarArquivoDoRpa')->once()
+        ->withArgs(fn ($user, $rotulo, $caminho) => $caminho === 'rpa/mte/certidao.pdf')
+        ->andReturn(['path' => 'comprovantes/1/2026/10/certidao.pdf', 'arquivado_em' => now()->toIso8601String()]);
+    app()->instance(App\Services\Consultas\ComprovanteArquivador::class, $arquivador);
+
+    $user = User::factory()->create();
+    $lote = ConsultaLote::create(['user_id' => $user->id, 'status' => 'concluido', 'total_participantes' => 1,
+        'creditos_cobrados' => 1, 'fontes_selecionadas' => ['tjal_esaj_segundo_grau']]);
+    $resultado = ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'status' => 'sucesso', 'resultado_dados' => [
+        '_alvo_contexto' => ['documento' => '23927194468', 'tipo_pessoa' => 'PF'],
+        'tjal_esaj_segundo_grau' => ['status' => 'INDISPONIVEL'],
+    ]]);
+
+    Artisan::call('consultas:backfill-fonte', ['chave' => 'tjal_esaj_segundo_grau', '--status' => 'INDISPONIVEL',
+        '--lote' => [$lote->id], '--no-interaction' => true]);
+
+    $bloco = $resultado->fresh()->resultado_dados['tjal_esaj_segundo_grau'];
+    expect($bloco['status'])->toBe('Negativa')
+        ->and($bloco['comprovante_arquivo'] ?? null)->toBe('comprovantes/1/2026/10/certidao.pdf')
+        ->and($bloco['arquivo_path'] ?? null)->toBe('comprovantes/1/2026/10/certidao.pdf');
+});
