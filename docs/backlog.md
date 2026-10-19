@@ -1634,3 +1634,5 @@ tags: [backlog]
 - [x] 2026-10-18 — [Marketing](plataforma/perfil-marketing.md#refino-da-tela-e-da-fila-de-contatos--18102026): fila e ficha refinadas, seleção neutra sem linha azul, página preservada na seleção, confirmação de lote aguarda prévia; build, regressões e navegador claro/escuro com39 contatos sintéticos em PostgreSQL isolado.
 
 - [x] 2026-10-18 — [SEFAZ-SP](provedores/sefaz-sp/README.md): teste autorizado CND-SP/Hidratop às 17h33 BRT retornou `615` (API pausada), R$ 0,00; causa por horário e compatibilidade SIDEB não comprovadas.
+
+- [x] 2026-10-19 — [Radar de distribuição](produtos/monitoramento-processos/radar-distribuicao.md): processo novo por tema e região (eproc TJSP) só para admin; falta teste real e decidir liberação/preço.

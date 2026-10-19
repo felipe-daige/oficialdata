@@ -1,9 +1,14 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Radar de distribuição — 19/10/2026
+
+- [x] Processo novo do eproc do TJSP por tema (classe/assunto) e região (localidade/órgão), só admin
+  em teste. Contrato, limites e pendências em [radar-distribuicao.md](radar-distribuicao.md).
 
 ## Cobrança da vigilância por verificação — 18/10/2026
 
@@ -1549,6 +1554,7 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 
 ## Log de progresso
 
+- 2026-10-19 — Radar de distribuição (processo novo por tema e região, eproc TJSP) no ar só para admin ([doc](radar-distribuicao.md)).
 - 2026-10-16 — Monitoramento acompanha o processo entre os graus (recurso e volta) e não alerta atos antigos de instâncias múltiplas na 1ª varredura; testes de varredura/persistência e prova ao vivo no TRT23.
 - 2026-10-08 — Consulta administrativa TJGO autenticada entregue; controller real sem débito/persistência judicial, 34 testes/474 asserções e revisão visual desktop/celular nos dois temas.
 

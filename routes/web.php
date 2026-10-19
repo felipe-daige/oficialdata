@@ -862,6 +862,17 @@ Route::middleware([
     // são perguntas diferentes, e empilhá-las empurrava resumo e ações para fora da primeira tela.
     Route::get('app/processos/acervo', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'acervo'])
         ->name('app.processos.acervo');
+    // Radar de distribuição: processo novo por tema e região (só admin na fase de teste) —
+    // docs/produtos/monitoramento-processos/radar-distribuicao.md
+    Route::prefix('app/processos/radar')->name('app.processos.radar.')
+        ->controller(\App\Http\Controllers\Dashboard\RadarDistribuicaoController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{id}', 'show')->whereNumber('id')->name('show');
+            Route::get('/{id}/csv', 'csv')->whereNumber('id')->name('csv');
+            Route::post('/{id}/alternar', 'alternar')->whereNumber('id')->name('alternar');
+            Route::delete('/{id}', 'destroy')->whereNumber('id')->name('destroy');
+        });
     Route::get('app/processos/proad-tjgo', \App\Http\Controllers\Dashboard\ProadTjgoConsultaController::class)
         ->middleware('throttle:20,1')->name('app.processos.proad-tjgo');
     // Processos de UMA parte, em HTML, para o grupo do acervo expandir sem recarregar. Leitura

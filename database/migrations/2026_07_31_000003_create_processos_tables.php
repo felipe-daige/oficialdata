@@ -408,6 +408,46 @@ return new class extends Migration
         });
 
         $this->prepararDescobertaTjsp();
+        $this->prepararRadarDistribuicao();
+    }
+
+    /**
+     * Radar de distribuição (2026-10-19): processo NOVO do índice acima por tema (classe/assunto) e
+     * região (localidade/órgão), sem parte conhecida. Delta aditivo, aplicado em prod à mão.
+     * Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md
+     */
+    public function prepararRadarDistribuicao(): void
+    {
+        if (! Schema::hasTable('radares_distribuicao')) {
+            Schema::create('radares_distribuicao', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->string('nome', 120);
+                $table->string('tribunal', 5)->default('8.26');
+                $table->jsonb('classes');                 // obrigatório: o tema
+                $table->jsonb('assuntos')->nullable();
+                $table->jsonb('localidades')->nullable(); // vazio = o estado todo
+                $table->string('orgao_contem', 120)->nullable();
+                $table->jsonb('graus');
+                $table->boolean('ativo')->default(true);
+                $table->timestamp('desde');               // só avisa o distribuído depois disto
+                $table->timestamp('ultima_varredura_em')->nullable();
+                $table->timestamps();
+                $table->index(['ativo', 'tribunal']);
+                $table->index('user_id');
+            });
+        }
+
+        if (! Schema::hasTable('radar_distribuicao_achados')) {
+            Schema::create('radar_distribuicao_achados', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('radar_id')->constrained('radares_distribuicao')->onDelete('cascade');
+                $table->foreignId('eproc_distribuicao_id')->constrained('eproc_distribuicoes')->onDelete('cascade');
+                $table->timestamp('achado_em');
+                $table->timestamp('notificado_em')->nullable();
+                $table->unique(['radar_id', 'eproc_distribuicao_id']);
+            });
+        }
     }
 
     /** Delta aditivo para instalações existentes; aplicado somente após inspeção pelo operador. */
@@ -500,6 +540,8 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('radar_distribuicao_achados');
+        Schema::dropIfExists('radares_distribuicao');
         Schema::dropIfExists('eproc_distribuicao_coletas');
         Schema::dropIfExists('vigilancia_descobertas');
         Schema::dropIfExists('processo_documentos');

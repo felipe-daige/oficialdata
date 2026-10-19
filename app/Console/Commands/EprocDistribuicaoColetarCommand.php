@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Consultas\Eproc\ColetorDistribuicaoEproc;
+use App\Services\Monitoramento\RadarDistribuicaoService;
 use App\Services\Monitoramento\VigilanciaPartes;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -54,6 +55,15 @@ class EprocDistribuicaoColetarCommand extends Command
         // O índice acabou de crescer: as vigilâncias do TJSP leem já, sem esperar a cadência delas.
         $novos = $vigilancias->varrerIndiceDistribuicao();
         $this->line("Vigilâncias do TJSP: {$novos} processo(s) novo(s) pelo nome, em conferência.");
+
+        // Radar de distribuição: tema + região, sem parte. Falha aqui não derruba a coleta.
+        try {
+            $radar = app(RadarDistribuicaoService::class);
+            $this->line('Radares de distribuição: '.$radar->varrer().' processo(s) novo(s).');
+            $radar->opcoes(renovar: true);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return $falhas === 0 ? self::SUCCESS : self::FAILURE;
     }

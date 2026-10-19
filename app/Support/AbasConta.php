@@ -92,12 +92,15 @@ class AbasConta
     private static function produto(string $familia): array
     {
         $abas = match ($familia) {
-            'processos' => [
+            'processos' => array_values(array_filter([
                 ['monitorados', 'Processos', '/app/processos'],
                 ['acervo', 'Acervo', '/app/processos/acervo'],
                 ['vigilancia', 'Vigilância', '/app/vigilancia'],
                 ['prazos', 'Prazos', '/app/prazos'],
-            ],
+                // Radar de distribuição (2026-10-19): só admin enquanto em teste.
+                \App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara(auth()->user())
+                    ? ['radar', 'Radar', '/app/processos/radar'] : null,
+            ])),
             'consultas' => array_values(array_filter([
                 ['nova', 'Nova consulta', ConsultaPorAlvo::entrada()],
                 ['historico', 'Histórico', '/app/consulta/historico'],

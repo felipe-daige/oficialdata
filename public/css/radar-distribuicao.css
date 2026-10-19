@@ -1,0 +1,115 @@
+/* Radar de distribuição (/app/processos/radar). CSS próprio, prefixo `rd-`, só tokens --ui-*:
+   classe Tailwind inédita não sai no CSS servido sem `npm run build`, e os tokens já trocam no
+   modo escuro. Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md */
+
+/* Respiro igual ao da Vigilância (`.vig`): o #app não tem padding, cada página dá o seu. */
+.rd-pagina {
+    display: flex; flex-direction: column; gap: 16px; color: var(--ui-text); font-size: 16px;
+    min-height: 100vh; padding: 16px 16px 40px; background: var(--ui-canvas); box-sizing: border-box;
+}
+@media (min-width: 640px) { .rd-pagina { padding: 24px 24px 48px; } }
+@media (min-width: 1024px) { .rd-pagina { padding: 28px 32px 56px; } }
+.rd-pagina *, .rd-pagina *::before, .rd-pagina *::after { box-sizing: border-box; }
+.rd-cabecalho h1 { font-size: 22px; font-weight: 700; color: var(--ui-text); margin: 0; }
+.rd-cabecalho p { font-size: 16px; color: var(--ui-text-soft); margin: 4px 0 0; }
+
+.rd-cartao {
+    background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 6px;
+    padding: 16px; min-width: 0;
+}
+.rd-cartao h2 { font-size: 17px; font-weight: 700; margin: 0 0 4px; color: var(--ui-text); }
+.rd-cartao .rd-ajuda { font-size: 14px; color: var(--ui-text-muted); margin: 0 0 12px; }
+
+.rd-aviso {
+    border: 1px solid var(--ui-tint-action-border); border-left-width: 4px;
+    background: var(--ui-tint-action-bg); color: var(--ui-text); border-radius: 6px;
+    padding: 12px 14px; font-size: 14px; line-height: 1.5;
+}
+.rd-aviso strong { color: var(--ui-tint-action-text); }
+.rd-flash { border-left: 4px solid var(--ui-tint-green-text); background: var(--ui-surface); border-radius: 6px; padding: 10px 14px; font-size: 14px; border-top: 1px solid var(--ui-border-soft); border-right: 1px solid var(--ui-border-soft); border-bottom: 1px solid var(--ui-border-soft); }
+.rd-flash.rd-erro { border-left-color: var(--ui-tint-red-text); }
+
+.rd-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 1024px) { .rd-grade { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); align-items: start; } }
+
+.rd-campo { display: block; margin-bottom: 14px; }
+.rd-rotulo { display: block; font-size: 14px; font-weight: 600; color: var(--ui-text-soft); margin-bottom: 4px; }
+.rd-rotulo small { font-size: 14px; font-weight: 400; color: var(--ui-text-muted); }
+.rd-input {
+    width: 100%; font-size: 16px; padding: 8px 10px; border-radius: 6px; color: var(--ui-text);
+    background: var(--ui-surface); border: 1px solid var(--ui-border); box-sizing: border-box;
+}
+.rd-input:focus { outline: 2px solid var(--ui-focus, var(--ui-action)); outline-offset: 1px; border-color: var(--ui-action); }
+.rd-lista {
+    max-height: 200px; overflow-y: auto; margin-top: 6px; padding: 4px 8px;
+    border: 1px solid var(--ui-border-soft); border-radius: 6px; background: var(--ui-surface-muted);
+}
+.rd-lista label { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; padding: 4px 0; color: var(--ui-text); cursor: pointer; }
+.rd-lista input { margin-top: 3px; flex-shrink: 0; accent-color: var(--ui-action); }
+.rd-graus { display: flex; gap: 16px; font-size: 16px; }
+.rd-graus label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.rd-graus input { accent-color: var(--ui-action); }
+
+.rd-botao {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px;
+    padding: 8px 14px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--ui-border); background: var(--ui-surface); color: var(--ui-text); text-decoration: none;
+}
+.rd-botao:hover { background: var(--ui-surface-strong); }
+.rd-botao:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+.rd-botao-primario { background: var(--ui-action-solido, var(--ui-action)); border-color: transparent; color: #fff; }
+.rd-botao-primario:hover { background: var(--ui-action-hover); }
+.rd-botao-perigo { color: var(--ui-tint-red-text); border-color: var(--ui-tint-red-border); }
+.rd-botao-perigo:hover { background: var(--ui-tint-red-bg); }
+.rd-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.rd-acoes form { margin: 0; }
+
+.rd-radar { border-top: 1px solid var(--ui-border-soft); padding: 12px 0; display: flex; flex-direction: column; gap: 6px; }
+.rd-radar:first-of-type { border-top: 0; padding-top: 0; }
+.rd-radar a.rd-nome { font-size: 16px; font-weight: 700; color: var(--ui-text); text-decoration: underline; }
+.rd-meta { font-size: 14px; color: var(--ui-text-muted); }
+
+.rd-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rd-chip {
+    font-size: 14px; line-height: 1.4; padding: 2px 8px; border-radius: 999px;
+    background: var(--ui-surface-strong); color: var(--ui-text-soft); border: 1px solid var(--ui-border-soft);
+}
+.rd-estado { font-size: 14px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.rd-ativo { background: var(--ui-tint-green-bg); color: var(--ui-tint-green-text); border: 1px solid var(--ui-tint-green-border); }
+.rd-pausado { background: var(--ui-surface-strong); color: var(--ui-text-muted); border: 1px solid var(--ui-border); }
+
+.rd-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.rd-kpi { background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: 6px; padding: 12px 14px; }
+.rd-kpi dt { font-size: 14px; color: var(--ui-text-muted); }
+.rd-kpi dd { font-size: 22px; font-weight: 700; margin: 2px 0 0; color: var(--ui-text); }
+
+.rd-tabela-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.rd-tabela { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px; }
+.rd-tabela th {
+    text-align: left; font-weight: 600; color: var(--ui-text-muted); background: var(--ui-surface-muted);
+    padding: 8px 10px; border-bottom: 1px solid var(--ui-border-soft); white-space: nowrap;
+}
+.rd-tabela td { padding: 10px; border-bottom: 1px solid var(--ui-border-soft); vertical-align: top; color: var(--ui-text); }
+.rd-tabela tr:hover td { background: var(--ui-surface-muted); }
+.rd-tabela .rd-col-classe { min-width: 190px; }
+.rd-tabela .rd-col-local { min-width: 220px; }
+.rd-tabela .rd-col-partes { min-width: 260px; }
+.rd-numero { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; font-weight: 600; }
+
+/* Celular: cada processo vira um bloco com rótulo, em vez de tabela larga rolando de lado. */
+@media (max-width: 640px) {
+    .rd-tabela { min-width: 0; }
+    .rd-tabela thead { display: none; }
+    .rd-tabela, .rd-tabela tbody, .rd-tabela tr, .rd-tabela td { display: block; width: 100%; min-width: 0 !important; }
+    .rd-tabela tr { border-bottom: 1px solid var(--ui-border-soft); padding: 10px 0; }
+    .rd-tabela tr:hover td { background: transparent; }
+    .rd-tabela td { border: 0; padding: 3px 0; }
+    .rd-tabela td[data-rotulo]::before {
+        content: attr(data-rotulo); display: block; font-size: 14px; font-weight: 600; color: var(--ui-text-muted);
+    }
+}
+.rd-sub { display: block; color: var(--ui-text-muted); margin-top: 2px; }
+.rd-polo { display: block; }
+.rd-polo b { font-weight: 600; color: var(--ui-text-soft); }
+.rd-vazio { font-size: 16px; color: var(--ui-text-muted); padding: 12px 0; }
+.rd-voltar { font-size: 14px; color: var(--ui-text-soft); text-decoration: underline; }

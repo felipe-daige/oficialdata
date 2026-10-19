@@ -98,6 +98,7 @@ class CatalogoAlertas
         'processo_dados_alterados' => ['label' => 'Dados do processo alterados', 'classe' => 'processos', 'verticais' => ['advogado']],
         'processo_competencia_alterada' => ['label' => 'Competência do processo alterada', 'classe' => 'processos', 'verticais' => ['advogado']],
         'processo_novo_contra_parte' => ['label' => 'Processo novo contra a parte', 'classe' => 'processos', 'verticais' => ['advogado']],
+        'radar_distribuicao' => ['label' => 'Radar de distribuição', 'classe' => 'processos', 'verticais' => ['advogado']],
 
         // ── Monitoramento recorrente de CNPJ ─────────────────────────────────────────
         'monitoramento_certidao_vencendo' => ['label' => 'Certidão vencendo (monitoramento)', 'classe' => 'monitoramento', 'verticais' => ['contador', 'imobiliaria']],
