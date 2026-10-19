@@ -1,11 +1,25 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, certidao, plano, f4]
 ---
 
 # Pedido próprio da certidão de inteiro teor (F4) — plano
+
+## Resultado do primeiro teste real — 19/10/2026
+
+- [x] Felipe emitiu o pedido107/lote API989 em18/10 às02:48 BRT. Protocolo `P26100527194D`,
+  matrícula28651/Lages1º RI. PDF validado/arquivado em19/10 às09:20:58 BRT, estado baixada,
+  blocos comercial/direto SUCESSO. Emolumento único R$34,37, sem revenda no ledger do lote.
+- [x] Controllers reais de resultado/download revalidados por leitura, sem rede/credencial em
+  claro: HTTP/code200, URL de documento e application/pdf. PDF2.747.510 bytes e validador no ledger.
+- [ ] José/conta86 ainda bloqueado: gate somente admin e limite1 consumido. Concluir liberação
+  comercial antes de comunicar disponibilidade. Nenhuma mensagem enviada.
+
+O roteiro abaixo preserva a preparação do teste, concluído nessa emissão específica. Tempo
+observado30h32m49s corridos após protocolo, incluindo domingo; não é hora exata de emissão
+nem SLA para outros cartórios. [Memória e prova](README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
 
 ## Contrato vigente da retomada — 17/10/2026
 

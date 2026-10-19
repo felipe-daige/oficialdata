@@ -1,11 +1,26 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
 
 # ONR — fontes e integrações
+
+## Inteiro teor próprio: E2E real entregue — 19/10/2026
+
+- [x] Pedido107/lote API989 do Felipe: PDF arquivado em19/10 às09:20:58 BRT, estado baixada,
+  blocos comercial/direto SUCESSO, validador `LV2CD-PQM4P-27WCK-4QJD4`,2.747.510 bytes.
+  Controllers reais de resultado e download revalidados por leitura: HTTP/code200 e application/pdf.
+- [x] Ledger do lote com emolumento único R$34,37/ridigital, sem InfoSimples.2991 conferências,
+  zero tentativas técnicas. Tempo observado desde protocolo109969,513 s (30h32m49s corridos),
+  incluindo domingo; não equivale a tempo útil nem hora exata de emissão. [Prova](smokes.md).
+- [ ] Liberação comercial para José/conta86: ainda restrita a admin, limite1 consumido.
+  Acesso geral e token `consultas:todas` existentes não atravessam esse gate. Nenhum aviso enviado.
+
+Log19/10/2026 — E2E real pedido→conferência→PDF→API comprovado para Lages1º RI/SC. Prova
+limitada a essa emissão, sem homologação universal ou promessa24/7. Pendências de emissão
+nas seções de17/18 abaixo são históricas, substituídas por esta prova; gate comercial permanece.
 
 ## Prazo útil, espera canônica e fila — 18/10/2026
 
@@ -360,6 +375,7 @@ têm a mesma proteção.
 
 ## Próximos passos e manutenção
 
+- [x] 19/10/2026, 11h42 BRT: recarga de R$ 75 informada pelo Felipe conferida na conta `pj-a1`; saldo real R$ 216,27, reserva R$ 0,00. Marco administrativo #18 (`recarga`) grava o saldo total conferido, com observação do depósito; `/app/admin/provedores` e `CaixaOnr` atualizados. Provas e limites no [ledger](smokes.md#2026-10-19--recarga-de-r-75-e-saldo-de-r-21627-conferido-no-portal).
 - [x] 14/10/2026, 19h52 BRT: recarga de R$ 50 informada pelo Felipe conferida na conta `pj-a1`; saldo real R$ 78,20, reserva R$ 0,00. Marco administrativo #15 (`recarga`) grava o saldo total conferido, com observação do depósito; `/app/admin/provedores` lê o mesmo marco após expirar o cache. Provas e limites no [ledger](smokes.md#2026-10-14--recarga-de-r-50-e-revalidação-local-da-api).
 - [x] Visualização por API: lote 945 já entregue; acompanhamento e download revalidados por leitura local sem nova emissão. Conta José #86 liberada em piloto de 14 dias a partir da 1ª chamada (teto 30/11), na taxa vigente 10/15/20; fonte disponível e worker ativo; token ainda não emitido pelo cliente.
 
@@ -377,6 +393,8 @@ têm a mesma proteção.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-19 — [x] Recarga de R$ 75 informada por Felipe e saldo de R$ 216,27 conferido no portal ONR (conta pj-a1); marco administrativo #18 registrado sem chamada paga.
 
 - 2026-10-14 — [x] Recarga adicional de R$ 50 conferida no portal (saldo R$ 78,20) e registrada no admin #15; acesso do José e entrega do lote 945 revalidados por leitura, sem novo pedido pago.
 

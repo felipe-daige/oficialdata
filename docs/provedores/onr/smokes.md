@@ -1156,3 +1156,34 @@ Testes simulam domingo, antes da abertura, após fechamento e feriado seguido de
 nenhuma chamada externa nesses cenários. A tela usa o mesmo prazo sem exigir permanência na aba.
 Evidências de UI e relatório em `assets-privados/espera-assincrona-20261018/validacao/`;
 descrição da cobertura e dos limites no [produto](../../produtos/consulta-cnpj/README.md#fila-fora-do-expediente-e-limites-da-validação).
+
+## 2026-10-19 — inteiro teor próprio E2E entregue, lote989/pedido107
+
+Felipe informou chegada pela API e perguntou sobre avisar José. Verificação somente leitura:
+pedido107, protocolo `P26100527194D`, matrícula28651/Lages1º RI/SC, baixada em19/10 às09:20:58
+BRT; blocos comercial/direto SUCESSO, erro nulo,2991 conferências,zero tentativas técnicas.
+PDF2.747.510 bytes, cabeçalho%PDF, validador `LV2CD-PQM4P-27WCK-4QJD4`, SHA-256
+`250711d987b7d21c99dfb1d90d091c70ae045031743be1c1a462614fd33e3c91`.
+Ledger do lote: só emolumento ridigital R$34,37, sucesso; nenhuma InfoSimples.
+Último sem PDF09:20:17 BRT, PDF validado09:20:58, intervalo30 s;109969,513 s desde protocolo
+confirmado e109975,513 s desde início. Inclui domingo; não é tempo útil nem instante exato de
+emissão. Fila, leitura/validação e intervalo entram no observado.
+
+Logs da conta1 em19/10: acompanhamento HTTP200 às10:05:28 BRT e download HTTP200 às10:05:42.
+Logger não inclui protocolo; atribuição dessas duas chamadas ao989 não comprovada só pelo log.
+Para o989, controllers reais chamados em processo com conta e objeto de token existente, sem
+decifrar credencial e com rede bloqueada: HTTP/code200, URL de documento e download200
+application/pdf. Revalida estado/caminho de leitura, sem nova passagem HTTP por autenticação.
+Trilha admin concluída. Não foi feita nova validação criptográfica independente da assinatura.
+
+Gate: API somenteAdmin=true, emissão somente_admin=true, limite1/pedidos1. Conta86 pertence
+aoJosé, acesso geral sem bloqueio, token16 com consultas:todas, mas abertaPara(inteiro_teor)=false.
+Falta liberação antes de anunciar uso ao cliente. Nenhum portão alterado, token criado/revelado
+ou mensagem enviada. Custo incremental R$0; R$34,37 foi a emissão única do Felipe. Prova real
+limitada ao cartório/alvo, sem homologação universal ou promessa de entrega24/7.
+
+## 2026-10-19 — recarga de R$ 75 e saldo de R$ 216,27 conferido no portal
+
+Felipe informou depósito adicional de R$ 75 e saldo atual de R$ 216,27 na ONR (RI Digital), autorizando atualização no sistema. Leitura gratuita do portal via `SaldoOnr::noPortal(true, 45)` confirmou conta `pj-a1`, saldo total **R$ 216,27** e reserva **R$ 0,00** (leitura às 11h42min BRT, HTTP 200).
+`SaldoProvedorService::registrarMarco` criou `provedor_saldos` **#18**, tipo `recarga`, saldo total R$ 216,27, divergência R$ 150,00 (referente aos R$ 75 informados somados a ajuste de créditos do portal pós-marco #16), operador administrativo #1 (Felipe) e observação da recarga. O painel `/app/admin/provedores` e `CaixaOnr` passam a operar com saldo R$ 216,27, `baixo=false`. Zero custo com solver ou chamadas pagas nesta conferência.
+
