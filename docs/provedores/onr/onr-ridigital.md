@@ -1,11 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-10-19
 owner: OficialData
 tags: [plataforma, rpa, onr, ridigital, busca-de-bens]
 ---
 
 # Alvo 1 — ONR / RI Digital
+
+**Estado vigente — 19/10/2026:** visualização e inteiro teor usam o robô próprio no pedido,
+conferência e entrega. Inteiro teor entregue E2E (pedido107/lote989) e disponível no sistema
+e na API para todos os usuários elegíveis, sem restrição admin ou limite total do piloto.
+Habilitação manual geral da API preservada. [Memória operacional e prova](README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
 
 > **Tudo abaixo foi medido em 2026-08-18 a partir de página pública, PDF público e bundle JS
 > público. Custo: R$ 0.** Nenhuma chamada paga, nenhum pedido protocolado.
@@ -496,7 +501,8 @@ vazio. Um cartório `indisponivel:true` que devolve zero NÃO é "nada consta": 
 >
 > **Atualização 13/10/2026:** o robô próprio já existe e usa a sessão da PJ no `rpa-onr`: pedido e
 > conferência da matrícula desde 09/10, conferência do inteiro teor desde 10/10. O pedido do inteiro
-> teor segue pela InfoSimples, com as credenciais da PJ, até a F4.
+> teor seguia pela InfoSimples até a F4. **Atualização19/10/2026:** pedido, conferência e PDF
+> do inteiro teor agora próprios e ativos; piloto concluído e emissão liberada.
 
 **São DUAS contas no RI Digital, e só uma está ligada.**
 

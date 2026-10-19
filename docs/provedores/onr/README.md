@@ -7,6 +7,12 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+**Memória vigente — 19/10/2026:** RPA próprio de inteiro teor funcionando e disponível no
+sistema e na API para todos os usuários elegíveis. Emissão, acompanhamento automático a cada
+30 segundos e entrega do PDF usam o mesmo motor, sem InfoSimples. Na API, continua necessária
+a habilitação manual da conta; depois o titular emite tokens. Saldo e demais regras comerciais
+continuam aplicáveis. A emissão pelo cartório segue seu prazo em horas úteis.
+
 ## Inteiro teor próprio: E2E real entregue — 19/10/2026
 
 - [x] Pedido107/lote API989 do Felipe: PDF arquivado em19/10 às09:20:58 BRT, estado baixada,
@@ -102,8 +108,8 @@ Log18/10/2026 — Memória e roteiro alinhados à nova consulta por POST; prova 
   Preparo gratuito às 19:08 BRT confirmou CNS104885, mesmo saldo, crédito disponível e zero intenções.
 - [x] Piloto pode ser restrito também no sistema a administrador por
   `CONSULTAS_REGISTRADORES_CERTIDAO_SOMENTE_ADMIN=true`, antes de criar intenção ou chamar o nó.
-- [ ] Felipe fará **a única emissão real pela API**. Acompanhar esse mesmo pedido até o PDF;
-  não executar smoke pago paralelo. API permanece somente para administrador durante o piloto.
+- [x] Felipe realizou a emissão real pela API: pedido107/lote989 entregue até o PDF em19/10.
+  Piloto concluído, sem smoke pago paralelo; API aberta às contas habilitadas, conforme estado vigente.
 
 Limites explícitos: reserva do imóvel no nó não caduca automaticamente; recompra exige
 reconciliação e liberação humana. Custo sem débito medido entra como `estimado`, com evidência

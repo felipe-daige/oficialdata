@@ -1,11 +1,19 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, onr, ridigital, rpa, matricula, certidao, spec]
 ---
 
 # Robôs próprios do RI Digital — visualização de matrícula e certidão de inteiro teor
+
+- [x] **Estado vigente — 19/10/2026:** inteiro teor próprio funcionando E2E e disponível no
+  sistema e na API para os usuários elegíveis. Pedido107/lote989 entregue até o PDF/API;
+  emissão e conferência próprias, sem InfoSimples. Restrição admin e limite total do piloto
+  retirados; habilitação manual geral da API e cobrança preservadas. [Estado e prova](README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
+
+Log19/10/2026 — F4 entregue e liberada após prova real. O estado de10/10 e as fases abaixo
+preservam a evolução do contrato e não substituem a situação vigente acima.
 
 - [x] 2026-10-15 — `vm-clique.js` seleciona município pelo conjunto de códigos únicos das opções com o nome normalizado. No DOM real, Barra do Garças aparece duas vezes com valor `2930`; o critério anterior de exatamente uma opção recusava o lote #972 antes do ato. Imagem `onr-z` ativa; homônimos com códigos diferentes, ausência e sentinelas continuam recusados. 207 testes e confirmação real sem envio registrados no ledger.
 
@@ -21,7 +29,7 @@ robô, Laravel e modo vigiado no [plano da F4](pedido-proprio-certidao-plano.md)
 "ligar / acompanhar / desligar". Esta spec descreve também as fases
 futuras dos dois produtos.
 
-Spec do caminho próprio para os dois produtos de registro de imóveis que hoje saem pela
+Spec do caminho próprio para os dois produtos de registro de imóveis que à época saíam pela
 InfoSimples: **visualização de matrícula** (`registradores_matricula`) e **certidão de inteiro
 teor** (`registradores_certidao`) — pedido, conferência e download. Escrita em 2026-10-08, no dia em
 que o pedido #85 (Dourados/MS) mostrou que o robô da InfoSimples entrega o anexo errado.

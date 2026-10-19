@@ -31,8 +31,8 @@ nem SLA para outros cartórios. [Memória e prova](README.md#inteiro-teor-própr
 As etapas abaixo preservam o plano de 13/10. A revisão com Astra em 17/10 substitui estas decisões:
 
 - **Sem fallback:** ligado o cutover, emissão e conferência ficam próprias. Limite cheio recusa
-  antes do ato; não usa a revenda. Limite transacional global, padrão 1; `-1` remove o teto do
-  piloto. Intenção confirmada/ambígua conta; `recusado_sem_ato` não conta.
+  antes do ato; não usa a revenda. Limite transacional global, padrão vigente `-1` (sem teto
+  total); o piloto usou1. Intenção confirmada/ambígua conta; `recusado_sem_ato` não conta.
 - **Recuperação forte:** `POST /onr/certidao/estado {chave_idempotencia}` lê o disco sem browser,
   login ou ato pago. `AUSENTE`/`AMBIGUO` nunca provam ausência de débito. `PROTOCOLADO` só é adotado
   com mesma chave, imóvel (incluindo CNM16), finalidade, CNS e cotação, e sem outro dono local.
@@ -59,7 +59,8 @@ pública vigente **28651 (1º RI Lages/SC, R$34,37)** e as cotações gratuitas 
 O ciclo automatizado simulado não homologa o segundo clique real, disponibilidade universal,
 prazo de cada cartório ou emissão 24/7.
 
-Runbook vigente: testar os dois canais no banco exclusivo `oficialdata_test_inteiro_teor`;
+Runbook histórico do primeiro piloto (concluído; não reaplicar o limite1 na operação aberta):
+testar os dois canais no banco exclusivo `oficialdata_test_inteiro_teor`;
 publicar somente imagem ONR de código commitado, com nó/fila ociosos; ligar portões do robô e
 Laravel com limite 1; recachear app/workers/scheduler e reciclar workers; provar preparo e estado
 por leitura gratuita. Felipe envia POST uma vez e acompanha GET do mesmo protocolo. Para parar,

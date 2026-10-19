@@ -9,6 +9,11 @@ tags: [plataforma, rpa, automacao, onr, busca-de-bens]
 
 # Camada RPA — portal autenticado como fonte
 
+**ONR — estado vigente em19/10/2026:** inteiro teor próprio funcionando E2E e disponível
+no sistema e na API a todos os usuários elegíveis. Contrato, configuração, prova e limites
+permanecem na [memória do ONR](../../provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
+O piloto restrito a admin foi encerrado; a habilitação manual geral da API continua ativa.
+
 > ✅ **F1 ENTREGUE E PROVADA em 2026-08-18.** Container `oficialdata-rpa` no ar, contrato do Web
 > Service espelhado em DTO, sessão/mutex/canário construídos — e o **login funciona**: primeira
 > sessão real aberta, sem reCAPTCHA, reusada do cookie jar na chamada seguinte.

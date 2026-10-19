@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, catalogo, onr]
 ---
@@ -9,10 +9,11 @@ tags: [provedor, catalogo, onr]
 
 [Visão geral](README.md) · [Todas as origens](../origens.md)
 
-**Retomada 17/10/2026:** inteiro teor próprio revisado com Astra, testes dos dois canais e
-recuperação por UUID. Cutover do piloto ainda em preparação; API somente administrador. Limite
-cheio/falha própria não usam InfoSimples. A tabela de 07/10 abaixo é histórica, não o gate atual.
-[Estado e limites](README.md#inteiro-teor-próprio--retomada-com-astra-em-17102026).
+**Estado vigente — 19/10/2026:** inteiro teor próprio funcionando de ponta a ponta no sistema
+e na API, disponível para todos os usuários elegíveis de cada canal, incluindo José. Na API,
+mantém-se a habilitação manual da conta; não há restrição de admin nem teto total do piloto.
+Pedido, conferência e PDF usam `rpa_ridigital_certidao`, sem fallback automático à InfoSimples.
+Prova real pedido107/lote989 e configuração em [Estado e limites](README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
 
 Fotografia do registry e `CatalogoFontesAvulsas::grupos(PF/PJ)` em **07/10/2026**, sem usuário,
 sem consulta à origem e sem cobrança. “Selecionável” não garante sucesso nem dispensa requisitos
@@ -24,7 +25,10 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [pesquisa_previa_bens](../../../app/Services/Consultas/Fontes/Advocacia/PesquisaPreviaBensFonte.php) | `rpa_onr` | Próprio | sim | sim / sim | — |
 | [onr_mapa_registro](../../../app/Services/Consultas/Fontes/Advocacia/OnrMapaRegistroImoveisFonte.php) | `infosimples` | Terceiro | não | não / não | — |
 | [registradores_matricula](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresMatriculaFonte.php) | `rpa_ridigital_vm` efetivo na emissão e conferência; declaração legada `infosimples` substituída pelo resolver | Próprio ativo | sim | sim / sim | `registradores_matricula_direta`: leitura e pedido homologados (#88/lote 915); protocolo ativo, sem fallback automático ([contrato](README.md)) |
-| [registradores_certidao](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoFonte.php) | `infosimples` na emissão; `rpa_ridigital_certidao` na conferência | Emissão terceira / conferência própria ativa | sim | sim / sim | `registradores_certidao_direta`: conferência própria desde 10/10/2026, #85 provado gratuitamente; protocolo próprio fechado ([contrato](README.md)) |
+| [registradores_certidao](../../../app/Services/Consultas/Fontes/Advocacia/RegistradoresCertidaoFonte.php) | `rpa_ridigital_certidao` efetivo na emissão e conferência; declaração legada `infosimples` substituída pelo resolver | Próprio ativo E2E | sim | sim / sim | `registradores_certidao_direta`: pedido, conferência e PDF ativos, pedido107/lote989 entregue; API aberta às contas habilitadas ([contrato](README.md)) |
+
+Log19/10/2026 — Catálogo alinhado à entrega real e à liberação geral; conferência local sem
+emissão paga. Histórico de testes e prova no [ledger](smokes.md).
 
 ## Evidência e regras compartilhadas
 

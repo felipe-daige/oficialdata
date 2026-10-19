@@ -1221,3 +1221,16 @@ e idempotência:61 testes/268 asserções. Total84 testes/887 asserções; Pint 
 Transporte externo simulado nos testes de emissão; nenhuma emissão adicional ou mensagem.
 Custo incremental R$0. Prova real continua sendo pedido107/lote989, sem SLA universal de emissão.
 
+## 2026-10-19 — documentação e memória consolidadas após abertura
+
+A pedido do Felipe, estado vigente explicitado no README ONR, catálogo local/índice de fontes,
+contratos dos robôs/portal e ponteiro da camada RPA. Memória local de agentes em AGENTS.md e
+CLAUDE.md aponta à autoridade ONR: inteiro teor próprio funciona E2E e está disponível no sistema
+e na API aos usuários elegíveis, sem piloto restrito a admin. Mantida a habilitação manual geral
+da API. Textos históricos de emissão pela InfoSimples/piloto1 identificados ou substituídos.
+
+Reconferência local às12:51:53 BRT: protocolo próprio=true, somente_admin=false, limite=-1,
+liberação_manual_api=true, conta86/token existente permitidos e direta selecionada. Nenhuma
+emissão nova, leitura da credencial ou chamada externa; custo incremental R$0. Prova real
+permanece pedido107/lote989, e os84 testes/887 asserções pertencem à rodada de liberação anterior.
+

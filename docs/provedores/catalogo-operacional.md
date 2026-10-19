@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-13
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, catalogo, inventario]
 ---
@@ -12,6 +12,11 @@ tags: [provedor, catalogo, inventario]
 Fotografia local de 07/10/2026, com a conferência própria do inteiro teor acrescentada em
 13/10/2026; ver condições no catálogo de cada órgão. Inclui fontes fora da
 vitrine para localizar caminhos próprios e reservas sem confundi-los com produtos vendidos.
+
+**Atualização19/10 — inteiro teor:** emissão, conferência e PDF próprios ativos e entrega E2E
+comprovada; disponíveis no sistema e na API às contas elegíveis. A declaração legada
+`infosimples` da chave comercial é substituída em execução por `rpa_ridigital_certidao`.
+[Memória vigente](onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
 
 | Chave | Origem / memória | Provider declarado | Presença na vitrine PF/PJ |
 |---|---|---|---|
