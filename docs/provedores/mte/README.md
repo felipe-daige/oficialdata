@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, origem, mte]
 ---
@@ -43,3 +43,10 @@ Visita real ao formulário inicialmente retornou `/Entrar`, embora o status anti
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: sessão e atendente separados revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+## 2026-10-19 — contenção do incidente de sessão
+
+- [x] MTE retirado da venda por decisão manual, após leitura em produção confirmar `degradado/auto` com evidência expirada. Agora `fora/manual`; `FonteRegistry::indisponivel("mte_certidao_debitos") = true`.
+- [ ] Relogar gov.br com humano, validar sessão e atendente e só então devolver ao automático. O relógio do breaker não reabre o bloqueio manual.
+
+Log: 19/10/2026 — Contenção sem emissão, chamada paga, cobrança ou estorno; integração do vigia ao breaker em andamento.

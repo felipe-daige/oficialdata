@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, evidencias, mte]
 ---
@@ -35,3 +35,7 @@ Infraestrutura e testes simulados na [matriz de sessões e intervenção](../ori
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/auditoria-fontes-proprias-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015`.
+
+## 2026-10-19 — contenção do incidente de sessão
+
+Leitura local confirmou a chave comercial `mte_certidao_debitos` como `degradado/auto`, liberada por expiração da evidência. `IntegracaoStatusEditor::definir()` aplicado com `fora/manual`, sem pin temporal, admin 1, por solicitação expressa do operador. Registry confirmou indisponibilidade. Não houve emissão, consulta externa, solver, cobrança ou estorno. Custo novo: R$ 0. Esta é prova do gate local, não homologação da sessão.
