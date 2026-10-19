@@ -129,3 +129,11 @@ Log19/10/2026 — Expiração do acesso protegido constatada por resposta real, 
 - [ ] Medição em curso: duas GETs a cada5min, sem seguir SSO e sem documento, mantendo uma conexão autorizada. Comparar prazo bruto após≈16:08UTC e verificar acesso além do prazo inicial16:38UTC. Processo transitório tem teto de90min desde15:36UTC e não reabre fonte, não substitui keep-alive/atendente de produção. Log sanitizado `assets-privados/govbr-diagnostico-20261019/observacao-continua-mte.jsonl`.
 
 Log19/10/2026 — Novo login confirmado pelo servidor; observação regular iniciada sem reiniciar Chrome, solver, emissão, cobrança ou estorno. Renovação automática e integração do atendente permanecem pendentes.
+
+## Renovação do prazo comprovada — 19/10/2026 16:12UTC
+
+- [x] Observação contínua com conexão única: duas GETs16:12:02/03UTC responderam200/formulário, sem redirecionamento. A primeira ainda trouxe prazo63928024685000; a segunda63928026722000, avanço2037000ms (33min57s). Isto comprova renovação do prazo apresentado pela aplicação sem reautenticação gov.br, compatível com sliding após metade da janela e ticket antigo no primeiro render. Não comprova ausência de teto absoluto.
+- [x] GETs16:17UTC continuaram autenticadas com prazo novo. Pela hipótese de época, deadline avançou de16:38:05 para17:12:02UTC. Aba humana não foi recarregada: seu contador pode continuar no prazo antigo.
+- [ ] Confirmar acesso além do prazo inicial16:38UTC e novo avanço posterior. Manter registro de que script é diagnóstico transitório, não atendente/keep-alive de produção; fonte continua fora/manual.
+
+Log19/10/2026 — Renovação real do prazo observada sem SSO, emissão, solver ou gasto; evidência no log sanitizado de observação contínua.

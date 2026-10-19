@@ -61,3 +61,7 @@ GET same-origin autenticada no navegador existente para `/Certidao/Emitir`, `red
 ## 2026-10-19 15:41UTC — duas leituras autenticadas após relogin
 
 ConexãoWS única consentida15:36:47, relogin humano subsequente. GETs15:41:48/49 de `/Certidao/Emitir`, redirecionamento manual, responderam200/formulário, ambas com prazo bruto63928024685000. Diferença entre prazos0ms na janela inicial; isto não testa sliding após metade da janela. Hipótese epoch.NET resulta16:38:05UTC. Observação continua5/5min por até90min, sem seguir login, emitir ou alterar gate. Log sanitizado `observacao-continua-mte.jsonl` no diretório privado de diagnóstico; custoR$0.
+
+## 2026-10-19 16:12UTC — renovação sem SSO observada
+
+GETs16:12:02.154/03.235UTC para `/Certidao/Emitir`:200/formulário ambas, redirectfalse. Prazos brutos63928024685000 e63928026722000; avanço2037000ms. GETs16:17 confirmaram novo prazo e acesso. Nenhuma navegação/login/consulta/emissão/solver; cookies permanecem no navegador, valores não exportados. Acesso além do deadline inicial16:38UTC ainda em observação; não afirmar duração ilimitada. Log privado `assets-privados/govbr-diagnostico-20261019/observacao-continua-mte.jsonl`; custoR$0 e fonte fora/manual.
