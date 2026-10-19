@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-10-19 — Inteiro teor próprio: pedido989 entregue com PDF/API200 e emolumento único; José ainda bloqueado pelo piloto admin/limite1, sem aviso enviado. [Prova](provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026).
 
 - [x] 2026-10-19 — Corrigido loop painel/reaceite em conta compartilhada: gate de termos usa o ator, com 55 testes/614 asserções e conferência do gate em produção. [Registro](plataforma/lgpd/README.md#reaceite-pessoal-em-conta-compartilhada--19102026).
 

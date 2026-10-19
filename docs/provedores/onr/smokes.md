@@ -1187,3 +1187,11 @@ limitada ao cartório/alvo, sem homologação universal ou promessa de entrega24
 Felipe informou depósito adicional de R$ 75 e saldo atual de R$ 216,27 na ONR (RI Digital), autorizando atualização no sistema. Leitura gratuita do portal via `SaldoOnr::noPortal(true, 45)` confirmou conta `pj-a1`, saldo total **R$ 216,27** e reserva **R$ 0,00** (leitura às 11h42min BRT, HTTP 200).
 `SaldoProvedorService::registrarMarco` criou `provedor_saldos` **#18**, tipo `recarga`, saldo total R$ 216,27, divergência R$ 150,00 (referente aos R$ 75 informados somados a ajuste de créditos do portal pós-marco #16), operador administrativo #1 (Felipe) e observação da recarga. O painel `/app/admin/provedores` e `CaixaOnr` passam a operar com saldo R$ 216,27, `baixo=false`. Zero custo com solver ou chamadas pagas nesta conferência.
 
+## 2026-10-19 — reconferência do acesso do José às12:28 BRT
+
+Leitura local de configuração e catálogo, sem pedido nem chamada externa: especificação
+`integravel=true`, `somenteAdmin=false`, `abertaPara(conta86)=true`. Substitui o diagnóstico
+anterior do gate do catálogo. O motor da emissão ainda mantém `somente_admin=true` e
+`limite_pedidos=1`, consumido pelo piloto; abrir o catálogo não comprova liberação do ato.
+Nenhum gate alterado por esta verificação, nem mensagem enviada. Custo incremental R$0.
+

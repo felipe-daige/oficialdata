@@ -17,6 +17,7 @@ tags: [provedor, origem, onr]
   incluindo domingo; não equivale a tempo útil nem hora exata de emissão. [Prova](smokes.md).
 - [ ] Liberação comercial para José/conta86: ainda restrita a admin, limite1 consumido.
   Acesso geral e token `consultas:todas` existentes não atravessam esse gate. Nenhum aviso enviado.
+  Às12:28 BRT, catálogo API aberto para a conta, mas emissão mantém ambos os bloqueios.
 
 Log19/10/2026 — E2E real pedido→conferência→PDF→API comprovado para Lages1º RI/SC. Prova
 limitada a essa emissão, sem homologação universal ou promessa24/7. Pendências de emissão

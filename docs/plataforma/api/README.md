@@ -1,11 +1,24 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+## Inteiro teor: E2E real entregue, liberação comercial pendente — 19/10/2026
+
+- [x] Pedido107/lote API989 em Lages1º RI: PDF entregue em19/10 às09:20:58 BRT. Controllers
+  reais de resultado/download revalidados por leitura, sem rede/credencial em claro: HTTP200,
+  URL do documento e application/pdf. Ambos os blocos SUCESSO, emolumento próprio único R$34,37.
+- [ ] José/conta86 ainda não pode executar inteiro teor: restrição admin e limite1 consumido.
+  Acesso geral/token existentes não atravessam esse gate. Nenhum aviso enviado.
+  Reconferido às12:28 BRT: catálogo já aberto (`integravel=true`, `abertaPara=true`), mas
+  emissão continua `somente_admin=true`, `limite_pedidos=1`. Abrir catálogo não libera o ato.
+
+Log19/10/2026 — [E2E real e limites](../../provedores/onr/README.md#inteiro-teor-próprio-e2e-real-entregue--19102026)
+confirmados; não confundir validação técnica com liberação comercial.
 
 ## OG em alta resolução — 18/10/2026
 
