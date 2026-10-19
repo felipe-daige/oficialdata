@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [incra, sigef, rpa, parcelas]
 ---
@@ -342,3 +342,7 @@ precisa rejeitar página incompleta ANTES de chegar à normalização.
 - 2026-10-07 — Mapeamento da próxima fonte preparado sem integrar: link de detalhe
   exige novo captcha na sessão testada; contrato normalizado e pontos de extensão
   registrados acima. Sucesso manual de parcelas confirmado pelo usuário.
+
+## Bloqueio por dependência local — 19/10/2026
+
+Vigia alimenta o breaker por chave comercial quando a dependência própria está selecionada. Recuperação exige todos os sinais mapeados e só reabre queda do vigia; decisão manual, falha por voto e revenda preservadas. [Mapa/testes](README.md#sessões-e-processos-bloqueiam-a-venda--19102026), sem nova homologação de consulta/emissão.

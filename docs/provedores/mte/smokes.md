@@ -39,3 +39,7 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 ## 2026-10-19 — contenção do incidente de sessão
 
 Leitura local confirmou a chave comercial `mte_certidao_debitos` como `degradado/auto`, liberada por expiração da evidência. `IntegracaoStatusEditor::definir()` aplicado com `fora/manual`, sem pin temporal, admin 1, por solicitação expressa do operador. Registry confirmou indisponibilidade. Não houve emissão, consulta externa, solver, cobrança ou estorno. Custo novo: R$ 0. Esta é prova do gate local, não homologação da sessão.
+
+## 2026-10-19 — gate local de sessões/processos
+
+Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.

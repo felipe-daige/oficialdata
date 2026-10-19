@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-19
 owner: OficialData
 tags: [judicial, tribunal, trf6]
 ---
@@ -37,3 +37,9 @@ Dois graus do eproc registrados e prontos nesta leitura; 2º grau homologado em 
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+
+## Sessões e processos bloqueiam a venda — 19/10/2026
+
+- [x] Portal eproc com `navegador_honesto` habilitado e fonte liberada bloqueia por transporte parado; recuperação só reabre bloqueio da vigilância.
+
+Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.

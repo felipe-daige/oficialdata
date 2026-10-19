@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -65,3 +65,9 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 - 2026-10-09 — Incidente de CPU: aba TJTO presa em "carregando" no Chrome confiável (GPU process a 2 núcleos por 9 h, VPS limitada pela Hostinger) e atendente morto às 09:46. Atendente refeito (abas próprias, fechamento garantido, órfãs) e religado; 1º grau autenticado, 2º pendente de login humano. Detalhe em [eproc](eproc.md).
 
 - 2026-10-15 — Verificação somente de leitura confirmou heartbeat recente com ambos os graus autenticados; encerrada a pendência de login registrada em 09/10. Sem consulta externa ou chamada paga.
+
+## Sessões e processos bloqueiam a venda — 19/10/2026
+
+- [x] Cada chave eproc liberada bloqueia por processo parado ou falha do grau correspondente; recuperação de um grau não libera o outro. Certidões/SPROC preservados.
+
+Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.

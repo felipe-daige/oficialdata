@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-19
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -1120,3 +1120,12 @@ Avisos de sessão/processo/A1/canário público, fontes agrupadas/queda/retorno,
 Produção16/10/2026 14:39 UTC:3 admins com e-mail,1 rota Telegram, token configurado, fila database/mailer smtp. Fila pendente0, failed_jobs17, nenhum dos17 é envio de notificação (classes/datas conferidas sem publicar payloads). Isso não é recibo de entrega. `queue:restart` sinalizou encerramento após job corrente; três workers e worker-api voltaram às14:39:14–14:39:16 UTC, comprovando carregamento do código. Não foi reiniciado navegador nem container RPA. Evidências sanitizadas em `assets-privados/saude-alertas-telegram-20261016/`.
 
 Retentativa após timeout pode duplicar uma mensagem Telegram já aceita sem resposta: entrega exatamente uma vez não está provada. Falha definitiva após3 tentativas fica em `failed_jobs`; lembretes de incidentes persistentes seguem as janelas existentes, mas uma recuperação cujo job de envio falhe definitivamente não tem recibo externo garantido. Aceitação pela API não prova leitura no telefone. Não houve envio externo de teste, replay da fila, alteração de preço/gate ou sessão/browser. Falha geral de canal/host ainda exige vigilância independente. [Contrato Telegram](../telegram.md#retentativa-e-evidência-de-canal--16102026).
+
+## Sessões e processos bloqueiam a venda — 19/10/2026
+
+- [x] `MOTIVO_SESSAO`, `marcarSessaoCaida()` e `reabrirSeDerrubadaPelaSessao()` conectam o vigia ao breaker. Não expira com os 120min dos votos. Não substitui fonte já fora/em manutenção por outra razão, nem decisão manual sem pin. Recuperação independe de envio de alerta.
+- [x] Dependências agregadas: MTE = sessão+atendente; CCC = sessão+atendente; SIGEF próprio = atendente; TJTO eproc = processo+grau; transporte honesto = processo. Sinal ausente impede reabertura; `sessao: EXPIRADA` de MTE/CCC bloqueia mesmo com heartbeat recente. `verificar(false)` só lê.
+- [x] MTE só participa com direta liberada; SIGEF com provider próprio habilitado; TJTO/transporte conforme liberação/configuração. Sem fallback pago. Juntas gov.br não possuem chave comercial de execução correspondente no registry/resolver atual; continuam alertadas sem inventar dependência com JUCESP. PDPJ/ONR/A1/canários HTTP mantêm regras anteriores.
+- [x] Cadência preservada: */10 e verificação em cada relato; não há garantia de detecção instantânea entre leituras. Recuperação exige todos os sinais positivos, sem consumir incidente de alerta.
+
+Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.

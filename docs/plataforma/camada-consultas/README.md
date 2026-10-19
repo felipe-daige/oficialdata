@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
@@ -299,3 +299,9 @@ A cota é compartilhada com o cadastro, sem renovação diária: `trial.limite_c
 - [x] 2026-10-14 — Provider público SEEU registrado no resolver; persistência usa namespace próprio de sequência para evitar colisão entre eventos de mesma data/texto, preservando Projudi. Gates e contrato específico no [CNJ](../../provedores/cnj/README.md#seeu-público-próprio-por-cnj--14102026); testes pertinentes aprovados, sem mudança de cobrança.
 
 - [x] 2026-10-15 — Auditoria de transporte/contrato: conexão sem resposta alimenta saúde; DataJud/PJe/SIAM não convertem resposta desconhecida/falha parcial em ausência. Vigia compartilhado, evidências e pendências na [matriz institucional](../../provedores/origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+## Sessões e processos bloqueiam a venda — 19/10/2026
+
+- [x] Vigia de sessões ligado ao breaker por chave comercial. Queda local bloqueia na primeira leitura; recuperação exige todas as dependências positivas e não reabre decisão manual/outra causa. Evidência de sessão não expira. [Mapa e limites](saude-fontes.md#sessões-e-processos-bloqueiam-a-venda--19102026).
+
+Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.

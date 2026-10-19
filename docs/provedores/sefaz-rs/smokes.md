@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, evidencias, sefaz-rs]
 ---
@@ -53,3 +53,7 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 - Repetição do mesmo alvo pelo fluxo real completo às 03:16:51 UTC: `sucesso`, 3,52s, exatamente um registro: SP, IE `105506330112`, IE Normal, Habilitado, NFe; mensagem nula.
 - Testes: 11 Node CCC e 11 PHP `CccInscricaoEstadualFonteTest` (49 asserções) aprovados; sintaxe Node e diff sem erros.
 - Duas consultas gratuitas, R$ 0 de origem/solver/custas; sem emissão, cobrança, envio externo de teste ou alteração de oferta/gates. Smoke comprova este alvo SP/CNPJ; CPF, outras UFs e renovação após expiração real não medidos.
+
+## 2026-10-19 — gate local de sessões/processos
+
+Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.

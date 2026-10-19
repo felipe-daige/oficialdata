@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, tjto, eproc, processos, govbr]
 ---
@@ -145,3 +145,7 @@ Fonte `tjto_sproc_historico` ativa por env: CNPJ exato + razão social, históri
 INSS matriz: 372 processos nas 19 páginas; primeira ficha 43 atos, protocolo direto 22 atos.
 Histórico sem acompanhamento e sem CNJ inventado. SEEU/SICAP continuam sem homologação.
 Contrato e ledger: [SPROC](sproc.md).
+
+## Bloqueio por dependência local — 19/10/2026
+
+Vigia alimenta o breaker por chave comercial quando a dependência própria está selecionada. Recuperação exige todos os sinais mapeados e só reabre queda do vigia; decisão manual, falha por voto e revenda preservadas. [Mapa/testes](README.md#sessões-e-processos-bloqueiam-a-venda--19102026), sem nova homologação de consulta/emissão.

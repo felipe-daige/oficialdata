@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-05
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, trf6, eproc, processos]
 ---
@@ -59,3 +59,7 @@ recusa de destinos/ações não autorizados e rádio que limpa o CNPJ.
 ## Log de progresso
 
 - 2026-10-05 — 2º grau medido e integrado com transporte honesto exigido pelo F5; gate ligado, fixtures reais, testes e workers conferidos; smokes no ledger. Sem consultas de OAB nem débito de cliente.
+
+## Bloqueio por dependência local — 19/10/2026
+
+Vigia alimenta o breaker por chave comercial quando a dependência própria está selecionada. Recuperação exige todos os sinais mapeados e só reabre queda do vigia; decisão manual, falha por voto e revenda preservadas. [Mapa/testes](README.md#sessões-e-processos-bloqueiam-a-venda--19102026), sem nova homologação de consulta/emissão.

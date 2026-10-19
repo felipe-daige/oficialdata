@@ -355,3 +355,89 @@ it('leitor de validade abre PFX gerado sem extrair chave para disco', function (
     $fim = app(\App\Services\Clearance\CertificadoDigitalService::class)->validadeDoPfx($pfx, 'teste');
     expect($fim)->not->toBeNull()->and($fim->greaterThan(now()->addDays(29)))->toBeTrue();
 });
+
+function fonteMteVigiada(): \App\Models\IntegracaoStatus
+{
+    config(['advocacia.fontes_publicas_liberadas' => ['mte_certidao_debitos_direta']]);
+
+    return \App\Models\IntegracaoStatus::create([
+        'chave' => 'mte_certidao_debitos', 'nome' => 'MTE', 'grupo' => 'consultas',
+        'status' => 'operacional', 'origem' => 'auto',
+    ]);
+}
+
+it('vigia retira MTE da venda por processo parado e so reabre com todas as dependencias vivas', function () {
+    $linha = fonteMteVigiada();
+    $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->subMinutes(3)->toIso8601String()]));
+    $vigia->registrar(['mte' => ['estado' => 'VIVO']]);
+    expect($linha->fresh()->status)->toBe('fora')
+        ->and($linha->fresh()->motivo_auto)->toStartWith('Sessão: ');
+    $this->travel(121)->minutes();
+    app(\App\Services\Consultas\Saude\FonteSaudeService::class)->expirarEvidencia();
+    expect($linha->fresh()->status)->toBe('fora');
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'VIVA']));
+    $vigia->verificar(); // sessão mte ainda silenciosa
+    expect($linha->fresh()->status)->toBe('fora');
+    $vigia->registrar(['mte' => ['estado' => 'VIVO']]);
+    expect($linha->fresh()->status)->toBe('operacional');
+});
+
+it('vigia nao interfere na revenda nem na inspecao sem aviso', function () {
+    $linha = fonteMteVigiada();
+    Cache::forever('rpa:juntas:estado:mte', ['estado' => 'CAIU', 'em' => now()->toIso8601String()]);
+    $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
+    $vigia->verificar(false);
+    expect($linha->fresh()->status)->toBe('operacional');
+    config(['advocacia.fontes_publicas_liberadas' => []]);
+    $vigia->verificar();
+    expect($linha->fresh()->status)->toBe('operacional');
+});
+
+it('recuperacao da sessao nao reabre queda por voto pago ou decisao manual', function () {
+    $linha = fonteMteVigiada();
+    $vigia = app(\App\Services\Rpa\JuntasSessaoVigia::class);
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'VIVA']));
+    foreach (['auto', 'manual'] as $origem) {
+        $linha->update(['status' => 'fora', 'origem' => $origem, 'motivo_auto' => '3 alvos distintos']);
+        $vigia->registrar(['mte' => ['estado' => 'CAIU']]);
+        $vigia->registrar(['mte' => ['estado' => 'VIVO']]);
+        expect($linha->fresh()->status)->toBe('fora')
+            ->and($linha->fresh()->motivo_auto)->toBe('3 alvos distintos');
+    }
+});
+
+it('batimento vivo com sessao MTE expirada nao permite venda', function () {
+    $linha = fonteMteVigiada();
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'EXPIRADA']));
+    app(\App\Services\Rpa\JuntasSessaoVigia::class)->registrar(['mte' => ['estado' => 'VIVO']]);
+    expect($linha->fresh()->status)->toBe('fora');
+});
+
+it('vigia bloqueia a chave comercial de cada caminho proprio selecionado', function ($fonte, $cfg, $alvo) {
+    config($cfg);
+    config(['advocacia.fontes_publicas_liberadas' => [$fonte]]);
+    $linha = \App\Models\IntegracaoStatus::create([
+        'chave' => $fonte, 'nome' => $fonte, 'grupo' => 'consultas', 'status' => 'operacional', 'origem' => 'auto',
+    ]);
+    Cache::forever('rpa:juntas:estado:'.$alvo, ['estado' => 'PROCESSO_PARADO', 'em' => now()->toIso8601String()]);
+    app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar();
+    expect($linha->fresh()->status)->toBe('fora');
+})->with([
+    'ccc' => ['ccc_ie', [], 'ccc_atendente'],
+    'sigef parcelas' => ['sigef_parcelas', ['sigef.provider' => 'rpa_sigef_parcelas', 'sigef.habilitado' => true], 'sigef_atendente'],
+    'sigef detalhes' => ['sigef_detalhes_parcela', ['sigef.detalhes.provider' => 'rpa_sigef_detalhes', 'sigef.detalhes.habilitado' => true], 'sigef_atendente'],
+    'tjto primeiro' => ['tjto_eproc_primeiro_grau', [], 'tjto_1g'],
+    'tjto segundo' => ['tjto_eproc_segundo_grau', [], 'tjto_2g'],
+    'eproc honesto' => ['trf6_eproc_segundo_grau', ['consultas.providers.eproc.portais.trf6.segundo-grau.habilitado' => true], 'eproc_transporte'],
+]);
+
+it('vigia nao bloqueia SIGEF quando o provider selecionado e a revenda', function () {
+    config(['sigef.provider' => 'infosimples', 'sigef.detalhes.provider' => 'infosimples']);
+    $linha = \App\Models\IntegracaoStatus::create([
+        'chave' => 'sigef_parcelas', 'nome' => 'SIGEF', 'grupo' => 'consultas', 'status' => 'operacional', 'origem' => 'auto',
+    ]);
+    Cache::forever('rpa:juntas:estado:sigef_atendente', ['estado' => 'PROCESSO_PARADO', 'em' => now()->toIso8601String()]);
+    app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar();
+    expect($linha->fresh()->status)->toBe('operacional');
+});

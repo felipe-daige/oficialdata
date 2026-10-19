@@ -32,6 +32,8 @@ class FonteSaudeService
      */
     public const MOTIVO_CANARIO = 'Canário: ';
 
+    public const MOTIVO_SESSAO = 'Sessão: ';
+
     /**
      * Prefixo do motivo escrito quando a MENSALIDADE do provedor venceu. Mesma função do prefixo
      * do canário, e pelo mesmo motivo: pagar a fatura reabre só o que a fatura derrubou — uma
@@ -708,10 +710,33 @@ class FonteSaudeService
      * ligado à mão em cada fonte nova, e foi exatamente esse fio faltando que deixou a Pesquisa
      * Prévia vendendo com o portal do ONR quebrado até 2026-09-08.
      *
-     * Difere do voto normal em dois pontos, e os dois são de propósito: abre na primeira (a forma
-     * não melhora sozinha, e uma checagem reprovada já é prova — não precisa de diversidade de
-     * alvos) e não custou nada (o canário é R$ 0).
+     * Sinal local de sessão/processo derruba na primeira ocorrência, sem consultar a origem.
+     * Não toma posse de bloqueios existentes: só a própria causa pode reabrir depois.
      */
+    public function marcarSessaoCaida(string $fonte, string $motivo): void
+    {
+        $linha = IntegracaoStatus::where('chave', $fonte)->first();
+        if ($linha === null || in_array($linha->status, [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true)) {
+            return; // Preservar também decisão manual sem pin e quedas por outras causas.
+        }
+
+        $this->publicar($fonte, IntegracaoStatus::STATUS_FORA, self::MOTIVO_SESSAO.$motivo);
+    }
+
+    /** Sessão recuperada só reabre o que a própria vigilância derrubou. */
+    public function reabrirSeDerrubadaPelaSessao(string $fonte): void
+    {
+        $linha = IntegracaoStatus::where('chave', $fonte)->first();
+        if ($linha === null || $linha->status !== IntegracaoStatus::STATUS_FORA
+            || $linha->origem !== IntegracaoStatus::ORIGEM_AUTO
+            || ! str_starts_with((string) $linha->motivo_auto, self::MOTIVO_SESSAO)) {
+            return;
+        }
+
+        $this->publicar($fonte, IntegracaoStatus::STATUS_OPERACIONAL, 'Sessão e processos dependentes recuperados.');
+    }
+
+    /** Canário de forma reprovado tira da venda na primeira ocorrência, sem voto por alvo. */
     public function marcarFormaQuebrada(string $fonte, string $motivo): void
     {
         $this->publicar($fonte, IntegracaoStatus::STATUS_FORA, self::MOTIVO_CANARIO.$motivo);
@@ -885,6 +910,7 @@ class FonteSaudeService
             if (str_contains($motivo, 'permanente')
                 || str_starts_with($motivo, self::MOTIVO_CANARIO)
                 || str_starts_with($motivo, self::MOTIVO_MENSALIDADE)
+                || str_starts_with($motivo, self::MOTIVO_SESSAO)
                 // 🔴 Tráfego pré-pago não se recarrega sozinho — devolver à venda em 120 min só
                 // faria o cliente descobrir o zero de novo, e a fonte piscaria a cada janela.
                 || str_starts_with($motivo, self::MOTIVO_EGRESSO)) {

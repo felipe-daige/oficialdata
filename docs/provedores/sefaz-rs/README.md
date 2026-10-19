@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, origem, sefaz-rs]
 ---
@@ -59,3 +59,9 @@ Log 15/10/2026 23:10 BRT: CCC recuperado após login humano; corrigido bloqueio 
 - [x] Corrigida leitura de tabelas aninhadas: detalhes/histórico não entram como contribuintes; cabeçalho desconhecido e linha inválida retornam erro.
 
 Log 16/10/2026 00:16 BRT: smoke real autorizado confirmou consulta CCC após login humano; parser corrigido e validado com 11 testes Node e 11 PHP (49 asserções). Custo R$ 0, sem emissão ou mudanças comerciais. Expiração real/renovação automática continuam sem nova prova.
+
+## Sessões e processos bloqueiam a venda — 19/10/2026
+
+- [x] `ccc_ie` bloqueia por sessão CCC/atendente parado ou expirado; recuperação exige ambas as dependências positivas e preserva decisão manual/outra causa.
+
+Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.

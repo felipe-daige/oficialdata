@@ -5,6 +5,7 @@ namespace App\Services\Rpa;
 use App\Models\User;
 use App\Notifications\JuntaSessaoCaiuAdmin;
 use App\Services\Clearance\CertificadoDigitalService;
+use App\Services\Consultas\Saude\FonteSaudeService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
@@ -183,6 +184,7 @@ class JuntasSessaoVigia
     {
         $problemas = [];
         $avisos = [];
+        $sinaisVenda = [];
         // Espelho do status já produzido pelo keep-alive, no volume compartilhado. Permite
         // reconstruir a expectativa de sinal mesmo depois de cache:clear ou de semanas parado.
         $persistidos = array_replace($this->lerEspelho('rpa/govbr-manter/status.json'), $this->lerEspelho('rpa/canarios-publicos/status.json'));
@@ -245,6 +247,11 @@ class JuntasSessaoVigia
                     $estado !== 'VIVO' && now()->timestamp - $desde >= self::FALHA_MINUTOS * 60 => 'falha_tecnica',
                     default => null,
                 };
+                $sinaisVenda[$junta] = $motivo ?? ($estado !== 'VIVO' ? 'aguardando_sinal_positivo' : null);
+                if (in_array($junta, ['mte_atendente', 'ccc_atendente'], true)
+                    && ($relato['sessao'] ?? null) === 'EXPIRADA') {
+                    $sinaisVenda[$junta] = 'sessao_expirada';
+                }
                 if ($motivo === null) {
                     if ($avisar && $estado === 'VIVO' && Cache::has("rpa:juntas:incidente:{$junta}")) {
                         $avisos['recuperou'][] = $junta;
@@ -258,6 +265,9 @@ class JuntasSessaoVigia
                     || now()->timestamp - ($incidente['em'] ?? 0) >= ($junta === 'certificado_a1' ? 1440 : self::LEMBRETE_MINUTOS) * 60)) {
                     $avisos[$motivo][] = $junta;
                 }
+            }
+            if ($avisar) {
+                $this->sincronizarVenda($sinaisVenda);
             }
             foreach ($avisos as $motivo => $juntas) {
                 if ($this->avisar($juntas, $motivo)) {
@@ -275,6 +285,57 @@ class JuntasSessaoVigia
         }
 
         return $problemas;
+    }
+
+    /** Chaves comerciais e dependências reais, sem usar pronta() como prova de saúde. */
+    private function sincronizarVenda(array $sinais): void
+    {
+        $liberadas = (array) config('advocacia.fontes_publicas_liberadas', []);
+        $mapa = [];
+        if (in_array('mte_certidao_debitos_direta', $liberadas, true)) {
+            $mapa['mte_certidao_debitos'] = ['mte', 'mte_atendente'];
+        }
+        // CCC não tem revenda nem caminho condicionado pela lista de fontes públicas.
+        $mapa['ccc_ie'] = ['ccc', 'ccc_atendente'];
+        foreach (['sigef_parcelas' => 'sigef', 'sigef_detalhes_parcela' => 'sigef.detalhes'] as $fonte => $cfg) {
+            if (config($cfg.'.provider') === ($fonte === 'sigef_parcelas' ? 'rpa_sigef_parcelas' : 'rpa_sigef_detalhes')
+                && config($cfg.'.habilitado', false)) {
+                $mapa[$fonte] = ['sigef_atendente'];
+            }
+        }
+        foreach ([1 => 'primeiro', 2 => 'segundo'] as $grau => $nome) {
+            $fonte = 'tjto_eproc_'.$nome.'_grau';
+            if (in_array($fonte, $liberadas, true)) {
+                $mapa[$fonte] = ['tjto_atendente', 'tjto_'.$grau.'g'];
+            }
+        }
+        foreach ((array) config('consultas.providers.eproc.portais', []) as $tribunal => $portais) {
+            foreach ($portais as $caderno => $portal) {
+                $fonte = $tribunal.'_eproc_'.str_replace('-', '_', $caderno);
+                if (($portal['navegador_honesto'] ?? false) && ($portal['habilitado'] ?? true)
+                    && in_array($fonte, $liberadas, true)) {
+                    $mapa[$fonte] = ['eproc_transporte'];
+                }
+            }
+        }
+
+        $saude = app(FonteSaudeService::class);
+        foreach ($mapa as $fonte => $dependencias) {
+            $falhas = [];
+            $completo = true;
+            foreach ($dependencias as $alvo) {
+                if (! array_key_exists($alvo, $sinais) || $sinais[$alvo] === 'aguardando_sinal_positivo') {
+                    $completo = false;
+                } elseif ($sinais[$alvo] !== null) {
+                    $falhas[] = $alvo.' ('.$sinais[$alvo].')';
+                }
+            }
+            if ($falhas !== []) {
+                $saude->marcarSessaoCaida($fonte, implode(', ', $falhas));
+            } elseif ($completo) {
+                $saude->reabrirSeDerrubadaPelaSessao($fonte);
+            }
+        }
     }
 
     private function lerEspelho(string $arquivo): array
@@ -316,6 +377,7 @@ class JuntasSessaoVigia
         return [
             'estado' => $estado,
             'em' => $ts > 0 ? date(DATE_ATOM, $ts) : ($anterior['em'] ?? now()->toIso8601String()),
+            'sessao' => $dados['sessao'] ?? null,
             'falha_desde' => $estado === 'VIVO' ? null : ($anterior['falha_desde'] ?? now()->toIso8601String()),
         ];
     }

@@ -50,3 +50,9 @@ Log 15/10/2026: sessão e atendente separados revisado com implementação e pro
 - [ ] Relogar gov.br com humano, validar sessão e atendente e só então devolver ao automático. O relógio do breaker não reabre o bloqueio manual.
 
 Log: 19/10/2026 — Contenção sem emissão, chamada paga, cobrança ou estorno; integração do vigia ao breaker em andamento.
+
+## Sessões e processos bloqueiam a venda — 19/10/2026
+
+- [x] Gate na chave vendida `mte_certidao_debitos`, somente com direta liberada. Sessão e atendente precisam recuperar juntos; `EXPIRADA` no heartbeat bloqueia. Bloqueio manual deste incidente permanece até validação e liberação humana.
+
+Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.

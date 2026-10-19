@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, tjto, eproc, processos, govbr]
 ---
@@ -82,3 +82,7 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 
 - `assets-privados/smokes/eproc-expansao-20261005` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/eproc-expansao-20261005`.
 - `assets-privados/smokes/tjto-integral-20261006` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjto-integral-20261006`.
+
+## 2026-10-19 — gate local de sessões/processos
+
+Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.

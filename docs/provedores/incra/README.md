@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, origem, incra]
 ---
@@ -46,3 +46,9 @@ O vigia compartilhado passou a ler o batimento existente (45s), sem executar con
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: sinal do atendente sigef revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+## Sessões e processos bloqueiam a venda — 19/10/2026
+
+- [x] Atendente bloqueia `sigef_parcelas`/`sigef_detalhes_parcela` somente com o respectivo provider próprio selecionado e habilitado. Revenda preservada. Recuperação só solta bloqueio do vigia.
+
+Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.
