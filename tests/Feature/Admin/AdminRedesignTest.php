@@ -88,6 +88,28 @@ it('omite caixas antigos de assentos e identifica saldo interno sem valor fictí
         ->assertOk()->assertSee('Compartilhado com a conta')->assertSee('Conta interna');
 });
 
+it('mostra na lista de pessoas o caixa do responsável em vez do saldo legado do membro', function () {
+    $admin = User::factory()->create(['is_admin' => true, 'credits' => 9999]);
+    $owner = User::factory()->create(['credits' => 123.45]);
+    $account = app(AccountService::class)->ensureForOwner($owner)->account;
+    $member = User::factory()->create(['credits' => 888]);
+    $account->members()->create(['user_id' => $member->id, 'papel' => 'operador']);
+    $internal = User::factory()->create(['credits' => 777]);
+    $adminAccount = app(AccountService::class)->ensureForOwner($admin)->account;
+    $adminAccount->members()->create(['user_id' => $internal->id, 'papel' => 'operador']);
+
+    $html = $this->actingAs($admin)->get('/app/admin/usuarios?aba=pessoas')->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $xpath = new DOMXPath($dom);
+    foreach ([$owner, $member, $internal] as $person) {
+        $cell = $xpath->query('//tr[td/a[@data-ac-select="pessoa" and @data-id="'.$person->id.'"]]/td[@data-label="Saldo"]')->item(0);
+        expect($cell)->not->toBeNull();
+        expect(trim($cell->textContent))->toContain($person->id === $internal->id ? 'Conta interna' : '123,45')
+            ->not->toContain('888,00')->not->toContain('777,00')->not->toContain('9.999,00');
+    }
+});
+
 it('busca JSON tem resultados limitados, links precisos e não chama a origem', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $owner = User::factory()->create(['name' => 'Aurora']);

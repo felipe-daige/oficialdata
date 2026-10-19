@@ -90,6 +90,14 @@
 .admin-page.af :is(p,label,small,.af-cab-colunas,.af-fonte__chave,.af-col,.af-col__rot,.af-flag,.af-tile__rotulo,.af-tile__nota,.af-link,.af-familia__conta){font-size:14px}.admin-page.af :is(input,select,button){min-height:44px}.admin-page.af :is(input,select){font-size:16px}
 @media(min-width:768px){.admin-console-shell .sidebar>.sidebar__panel{max-width:var(--app-sidebar-expanded,256px);width:var(--sb-largura,var(--app-sidebar-expanded,256px))}}
 .ac-grid:has(.ac-context[hidden]){grid-template-columns:minmax(0,1fr)}.ac-table td[data-label="Saldo"],.ac-table td[data-label="Plano"]{white-space:nowrap}.admin-console-shell .sidebar__section-title{font-size:14px;letter-spacing:normal;text-transform:none}.admin-console-shell .sidebar__item{min-height:44px}
+@media(max-width:639px){
+    .ac-accounts-table tbody tr:not(:has(.ac-empty)){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+    .ac-accounts-table td:first-child{grid-column:1;grid-row:1;min-width:0}
+    .ac-accounts-table td[data-label="Saldo"]{grid-column:2;grid-row:1;max-width:110px;text-align:right;font-weight:600;white-space:normal;font-variant-numeric:tabular-nums}
+    .ac-accounts-table td[data-label="Saldo"]::before{display:block;font-weight:400}
+    .ac-accounts-table td[data-label="Saldo"] small{font-weight:400}
+    .ac-accounts-table td:is([data-label="Pessoas"],[data-label="Plano"]){grid-column:1/-1;white-space:normal}
+}
 .admin-console-shell .topbar .ac-search{margin:0;align-items:center}.admin-console-shell .topbar__contexto:has(.ac-search){flex:1;min-width:0;padding:10px 0}.admin-console-shell .topbar .ac-search{font-size:16px}@media(min-width:768px){.admin-console-shell .admin-page>.ac-search{display:none}}
 @media(min-width:1200px){.admin-page:has([data-af-context]:not([hidden]))>.ac-grid>.ac-list{margin-right:550px}}.admin-page.af .af-fonte>summary{min-height:72px}.admin-page.af .af-context h2{font-size:20px;font-weight:600;margin:16px 0}.admin-page.af .af-context .af-bloco{margin-top:12px}
 .admin-console-shell .admin-page :is([class*="text-[10px]"],[class*="text-[11px]"],[class*="text-[12px]"],[class*="text-[13px]"],.text-xs){font-size:14px}.admin-console-shell .admin-page :is(.text-gray-500,.text-slate-500){color:var(--ui-text-soft)}.admin-console-shell .admin-page :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}

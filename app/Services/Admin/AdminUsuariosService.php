@@ -54,6 +54,7 @@ class AdminUsuariosService
              dono.sobrenome as conta_owner_sobrenome,
              dono.email as conta_owner_email,
              dono.credits as conta_owner_credits,
+             dono.is_admin as conta_owner_is_admin,
              (select coalesce(sum(ct.amount), 0) from credit_transactions ct
                 where ct.actor_user_id = users.id
                   and (am.cota_definida_em is null or ct.created_at >= am.cota_definida_em)) as conta_cota_movimento'

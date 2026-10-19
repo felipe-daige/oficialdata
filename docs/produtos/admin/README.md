@@ -5,6 +5,13 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
+## Saldo na lista mobile — 19/10/2026
+
+- [x] Contas e Pessoas exibem Saldo junto à identificação no celular, usando a mesma célula e valor do desktop. Em Pessoas, o valor vem do caixa do responsável (ou do próprio usuário sem vínculo), com indicação de compartilhamento para membros; contas internas mantêm identificação sem saldo fictício. `AdminUsuariosService` reutiliza o join do responsável, sem consultas por linha.
+- [x] Regressão financeira:7 testes/74 asserções e Pint aprovados, incluindo membro com saldo legado e membro de conta interna. Revisão Chromium autenticada em1440/390/320px nos temas claro/escuro; evidências em `assets-privados/admin-usuarios-saldo-20261019/`.
+
+Log19/10/2026 — Saldo destacado na lista mobile e valor da conta responsável exibido também na aba Pessoas.
+
 ## Navegação e ações canônicas — 19/10/2026
 
 - [x] Referência vigente de Comunicação aplicada ao admin: abas com ícones, superfície única e seleção suave. `x-admin.abas` e `x-admin.icone` renderizam os grupos do admin e a Comunicação; destinos/permissões continuam em `AdminNav`, incluindo contagens e sinalização de filas. Nenhuma lista paralela de destinos.
