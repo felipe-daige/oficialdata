@@ -134,3 +134,7 @@ playbook).
 `/Entrar` é LOGIN. `VIVO` exige `/Certidao/Emitir` com `Consulta.NrInscricao` e `inscricaoEmpregadorDropdownList`, não apenas caminho ou status antigo do atendente. Reentrada por SSO atual comprovada sem emitir; vigia independente para sessão e processo, silêncio/falha persistente/lembretes/recuperação no canal existente.
 
 Detalhes e pendências na [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
+
+## Limite da sessão: contador não é autoridade — 19/10/2026
+
+O estado histórico “keep-alive ligado” não descreve o incidente atual: perfil novo autenticado manualmente, depuração ativada em tempo de execução pelo humano e atendente ainda não integrado. Fonte segue fora/manual. Bundle da origem usa timestamp com provável época.NET e contador de minutos módulo1h; tela expirada não comprova invalidação servidor. GET de formulário confirma acesso naquele instante, sem provar emissão ou renovação. Resultados, protocolo de medição e limites na [fichaMTE](README.md#contador-de-sessão-e-depuração-sem-restart--19102026). Não reativar por `pronta()` nem pelo contador.
