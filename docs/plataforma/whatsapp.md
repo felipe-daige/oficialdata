@@ -7,6 +7,8 @@ tags: [whatsapp, evolution, chat, comercial, suporte]
 
 ## Atualização vigente — 09/10/2026
 
+- [x] 19/10/2026 — Retorno do incidente de falhas autorizado pelo responsável a Gabriel (conversa48), por `WhatsappController::enviar`, ator1: dois textos aprovados (MTE de 5 CNPJs e CND PI corrigidos; MG/RS restritas ao contribuinte; PE pendente pela pausa da InfoSimples; CND Federal 611 em dois CNPJs) e seis PDFs (5 MTE + CND PI). Mensagens787–794 às 23:32–23:33UTC; PDFs com `delivery_ack`, textos em `server_ack` na conferência. Sem reenvio. [Incidente](../provedores/sefaz-estaduais/README.md#incidente-gabriel--pe-mg-e-rs--19102026).
+
 - [x] 18/10/2026 — Resposta expressamente autorizada a Gabriel Felipe Mees (conversa48), por `WhatsappController::enviar`, ator1: seleção de UFs disponível a todos, inclusive no cadastro novo; solicitado e-mail da conta anterior antes da exclusão. Mensagem763 com `delivery_ack`, entregue às22:35:37UTC, sem leitura confirmada. Sem reenvio, anexo ou exclusão de conta.
 
 - [x] 18/10/2026 — Envio expressamente autorizado a Germano (conversa46), por `WhatsappController::enviar`, ator1: três textos aprovados e dois PDFs comerciais SP/cobertura ampliada, com lista dos 18 tribunais/34 combinações de vigilância e preços personalizados de R$49/109/179 para 3/6/10 documentos semanais. Mensagem inicial destaca muitas certidões judiciais e foco de expansão para todos os tribunais/graus/esferas, sem afirmar cobertura integral atual. IDs757–761 com `delivery_ack` às21:58:56–58UTC, sem leitura confirmada, reenvio ou ativação de acordo. Recibo privado `assets-privados/comercial/propostas-historicas/germano/GERMANO__WhatsApp-envio-2026-10-18.json`.
