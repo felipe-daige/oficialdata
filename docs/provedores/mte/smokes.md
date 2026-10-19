@@ -69,3 +69,7 @@ ConexãoWS única consentida15:36:47, relogin humano subsequente. GETs15:41:48/4
 ## 2026-10-19 16:12UTC — renovação sem SSO observada
 
 GETs16:12:02.154/03.235UTC para `/Certidao/Emitir`:200/formulário ambas, redirectfalse. Prazos brutos63928024685000 e63928026722000; avanço2037000ms. GETs16:17 confirmaram novo prazo e acesso. Nenhuma navegação/login/consulta/emissão/solver; cookies permanecem no navegador, valores não exportados. Acesso além do deadline inicial16:38UTC ainda em observação; não afirmar duração ilimitada. Log privado `assets-privados/govbr-diagnostico-20261019/observacao-continua-mte.jsonl`; custoR$0 e fonte fora/manual.
+
+## 2026-10-19 (noite) — retomada e reprocessamento do incidente Gabriel
+
+Atendente no Chrome logado (`--browser-ws-perfil`), sessão VIVA às 19:41. `consultas:backfill-fonte mte_certidao_debitos_direta --status=INDISPONIVEL --lote=997 --lote=1030`: 5 emissões reais na origem, R$ 0, sem cobrança ao cliente. Res 1941 (`04648053000174`) Negativa · 1977 (`38182546000183`) Negativa · 1976 (`60968178000152`) Negativa · 1974 (`47487193000110`) Positiva · 1975 (`45571956000181`) Positiva na 2ª tentativa (a 1ª voltou `erro` do atendente após ~60 s, transitório). Fonte reaberta (`automatizar`) depois do vigia sem pendência.
