@@ -114,3 +114,11 @@ Log19/10/2026 — Limpeza operacional solicitada pelo usuário, coordenada entre
 Artefatos sanitizados: `assets-privados/govbr-diagnostico-20261019/contador-sessao-evidencias.json` e bundle público `contador-sessao-publico.js`. SHA256 `ee7f1846352a38bbebce6181b31e182350a872c9e99055e43903448c4e2e8ddd`. Fontes primárias: [contador MTE](https://eprocesso.sit.trabalho.gov.br/dist/pages/partials/_contadorTempoSessaoPartial.js?v=7n8YRjUqOLvrzmGBsx4YI1CocsnpkFXkOQNEjE4ujd0), [Chrome conexão em sessão existente](https://developer.chrome.com/blog/chrome-devtools-mcp-debug-your-browser-session), [ASP.NET sliding expiration](https://learn.microsoft.com/en-us/dotnet/api/microsoft.aspnetcore.authentication.cookies.cookieauthenticationoptions.slidingexpiration).
 
 Log19/10/2026 — Contador auditado com Astra e duas GETs sem emissão; renovação efetiva ainda pendente. Chrome/login preservados; MTE fora/manual, sem solver, cobrança ou estorno.
+
+## Leitura protegida após prazo do contador — 19/10/2026 15:34UTC
+
+- [x] Após consentimento humano, GET controlada de `/Certidao/Emitir` retornou `opaqueredirect`, sem formulário e sem seguir redirect/SSO. Aba humana ainda exibia formulário antigo; acesso protegido já não entregava página autenticada. Isto confirma indisponibilidade da sessão no momento, mas não revela sozinho destino/motivo do redirect nem TTL absoluto.
+- [x] Duas leituras13:54UTC não mantiveram acesso até15:34UTC; o intervalo atravessou o prazo provável14:36:52UTC. Não havia keep-alive contínuo validado. Não concluir que visitas regulares falham ou que sliding está desligado.
+- [ ] Observação controlada preparada: conexãoWS única, duas GETs de formulário a cada5min por até90min, `redirect:manual`, sem documento/emissão/solver. Aguarda novo consentimento Chrome e relogin humano. Resultado sanitizado em `assets-privados/govbr-diagnostico-20261019/observacao-continua-mte.jsonl`; script transitório host `/tmp/mte-sessao-observar-continuo.cjs`, não serviço de produção. Fonte continua fora/manual.
+
+Log19/10/2026 — Expiração do acesso protegido constatada por resposta real, sem navegar a aba humana. Renovação regular continua em investigação; nenhum gasto ou liberação comercial.
