@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Log;
  * (`eproc:distribuicao-coletar`, 06:30 + 11/15/19h em dia útil). Avisa só o distribuído depois da
  * criação do radar; o passado aparece na prévia, nunca como "processo novo".
  *
- * Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md
+ * Doc: docs/produtos/radar-distribuicao/README.md
  */
 class RadarDistribuicaoService
 {

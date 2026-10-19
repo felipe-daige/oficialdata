@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="{{ asset('css/radar-distribuicao.css') }}?v={{ filemtime(public_path('css/radar-distribuicao.css')) }}">
 {{-- Radar de distribuição: processo NOVO por tema e região, sem parte conhecida. Lê o índice da
      Lista de Distribuição do eproc do TJSP (RadarDistribuicaoService). Só admin no teste.
-     Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md --}}
+     Doc: docs/produtos/radar-distribuicao/README.md --}}
 @php
     $radares = $radares ?? collect();
     $opcoes = $opcoes ?? ['classes' => [], 'assuntos' => [], 'localidades' => []];

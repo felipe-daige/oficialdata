@@ -1635,4 +1635,4 @@ tags: [backlog]
 
 - [x] 2026-10-18 — [SEFAZ-SP](provedores/sefaz-sp/README.md): teste autorizado CND-SP/Hidratop às 17h33 BRT retornou `615` (API pausada), R$ 0,00; causa por horário e compatibilidade SIDEB não comprovadas.
 
-- [x] 2026-10-19 — [Radar de distribuição](produtos/monitoramento-processos/radar-distribuicao.md): processo novo por tema e região (eproc TJSP) só para admin; falta teste real e decidir liberação/preço.
+- [x] 2026-10-19 — [Radar de distribuição](produtos/radar-distribuicao/README.md): processo novo por tema e região (eproc TJSP) só para admin; falta teste real e decidir liberação/preço.

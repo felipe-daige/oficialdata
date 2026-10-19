@@ -211,6 +211,7 @@ envelope, códigos, params com grafia exata) · `smokes.md` (o que já foi prova
 | [`produtos/busca-de-bens/estado-atual.md`](produtos/busca-de-bens/estado-atual.md) | Patrimônio rastreável de CPF/CNPJ. **`estado-atual.md` é o doc vivo** |
 | [`produtos/investigacao/`](produtos/investigacao/README.md) | `/app/investigacao` — canvas relacional de CPF/CNPJ, com fatos derivados e anotações salvas |
 | [`produtos/monitoramento-processos/`](produtos/monitoramento-processos/README.md) | Movimentações processuais, prazos, vigilância da parte |
+| [`produtos/radar-distribuicao/`](produtos/radar-distribuicao/README.md) | Processo novo por tema e região (eproc TJSP), aviso por e-mail — só admin em teste |
 | [`produtos/importacao-efd/`](produtos/importacao-efd/README.md) | Motor SPED Laravel + validação de confiabilidade |
 | [`produtos/importacao-xml/`](produtos/importacao-xml/README.md) | NF-e, NFS-e, CT-e |
 | [`produtos/notas-fiscais/`](produtos/notas-fiscais/README.md) | Listagem, detalhe, dashboard e resumo fiscal |

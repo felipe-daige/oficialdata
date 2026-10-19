@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * Radar de distribuição: tema (classe/assunto) + região (localidade/órgão) lidos do índice da
  * Lista de Distribuição do eproc. Avisa só o processo distribuído depois de `desde`.
- * Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md
+ * Doc: docs/produtos/radar-distribuicao/README.md
  */
 class RadarDistribuicao extends Model
 {

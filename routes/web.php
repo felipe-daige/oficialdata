@@ -863,7 +863,7 @@ Route::middleware([
     Route::get('app/processos/acervo', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'acervo'])
         ->name('app.processos.acervo');
     // Radar de distribuição: processo novo por tema e região (só admin na fase de teste) —
-    // docs/produtos/monitoramento-processos/radar-distribuicao.md
+    // docs/produtos/radar-distribuicao/README.md
     Route::prefix('app/processos/radar')->name('app.processos.radar.')
         ->controller(\App\Http\Controllers\Dashboard\RadarDistribuicaoController::class)->group(function () {
             Route::get('/', 'index')->name('index');

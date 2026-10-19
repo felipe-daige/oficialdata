@@ -15,7 +15,7 @@ uses(RefreshDatabase::class);
 /**
  * Radar de distribuição (2026-10-19): processo NOVO do eproc do TJSP por tema (classe/assunto) e
  * região (localidade/órgão), lido do índice da Lista de Distribuição. Só admin na fase de teste.
- * Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md
+ * Doc: docs/produtos/radar-distribuicao/README.md
  */
 function radarDist(array $campos = []): EprocDistribuicao
 {

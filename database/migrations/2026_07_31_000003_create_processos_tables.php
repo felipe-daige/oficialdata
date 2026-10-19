@@ -414,7 +414,7 @@ return new class extends Migration
     /**
      * Radar de distribuição (2026-10-19): processo NOVO do índice acima por tema (classe/assunto) e
      * região (localidade/órgão), sem parte conhecida. Delta aditivo, aplicado em prod à mão.
-     * Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md
+     * Doc: docs/produtos/radar-distribuicao/README.md
      */
     public function prepararRadarDistribuicao(): void
     {

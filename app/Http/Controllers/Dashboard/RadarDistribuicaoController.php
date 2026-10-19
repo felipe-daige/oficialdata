@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
 /**
  * Radar de distribuição: processo novo do eproc do TJSP por tema e região. Só admin na fase de
  * teste — para quem não é, a tela não existe (404), igual ao card "em breve" da API.
- * Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md
+ * Doc: docs/produtos/radar-distribuicao/README.md
  */
 class RadarDistribuicaoController extends Controller
 {

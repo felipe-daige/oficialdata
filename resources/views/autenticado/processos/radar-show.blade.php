@@ -1,7 +1,7 @@
 <x-abas-produto familia="processos" atual="radar" />
 <link rel="stylesheet" href="{{ asset('css/radar-distribuicao.css') }}?v={{ filemtime(public_path('css/radar-distribuicao.css')) }}">
 {{-- Ficha de UM radar: o que chegou desde a criação (gera aviso) e a prévia de 30 dias (calibra,
-     não gera aviso). Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md --}}
+     não gera aviso). Doc: docs/produtos/radar-distribuicao/README.md --}}
 @php
     $tz = 'America/Sao_Paulo';
     $linhasAchados = $achados->getCollection()

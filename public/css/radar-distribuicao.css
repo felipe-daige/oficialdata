@@ -1,6 +1,6 @@
 /* Radar de distribuição (/app/processos/radar). CSS próprio, prefixo `rd-`, só tokens --ui-*:
    classe Tailwind inédita não sai no CSS servido sem `npm run build`, e os tokens já trocam no
-   modo escuro. Doc: docs/produtos/monitoramento-processos/radar-distribuicao.md */
+   modo escuro. Doc: docs/produtos/radar-distribuicao/README.md */
 
 /* Respiro igual ao da Vigilância (`.vig`): o #app não tem padding, cada página dá o seu. */
 .rd-pagina {

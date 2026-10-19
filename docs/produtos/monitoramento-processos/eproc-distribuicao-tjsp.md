@@ -135,7 +135,7 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Log
 
-- 2026-10-19 — O índice passou a alimentar também o [radar de distribuição](radar-distribuicao.md) (tema + região, sem parte), lido no fim de cada coleta.
+- 2026-10-19 — O índice passou a alimentar também o [radar de distribuição](../radar-distribuicao/README.md) (tema + região, sem parte), lido no fim de cada coleta.
 - 2026-10-07 — QA no lote 856: conferência validada (11/13 homônimos descartados no nome comum); corrigidos grau do 2º grau, marca de origem perdida e ficha fechada sem decisão.
 - 2026-10-05 — Empresa confere pela razão social (sem ficha); alerta só de processo distribuído após o início da vigilância.
 - 2026-10-04 — Prefixo mascarado e região deixaram de confirmar identidade automaticamente: coincidência permanece provável até decisão do usuário. Não equivale a carteira completa por CPF/CNPJ; registros confirmados antes desta revisão não foram alterados em lote.
