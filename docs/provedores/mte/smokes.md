@@ -57,3 +57,7 @@ Bundle público SHA256 `ee7f1846352a38bbebce6181b31e182350a872c9e99055e43903448c
 ## 2026-10-19 15:34UTC — rota protegida não entrega formulário
 
 GET same-origin autenticada no navegador existente para `/Certidao/Emitir`, `redirect:manual`, retornou responseType`opaqueredirect`, statusFetch0 e formulário não recebido. Não seguiu login/SSO nem emitiu certidão. Aba antiga ainda continha formulário e timestamp63928017412000, provando que HTML antigo não atesta acesso atual. Epoch da leitura1792424080543. Duas GETs13:54UTC foram insuficientes para sustentar acesso até esta leitura; não havia medição contínua. Experimento de visitas regulares aguarda relogin humano e consentimento da conexão única. CustoR$0; gate fora/manual preservado.
+
+## 2026-10-19 15:41UTC — duas leituras autenticadas após relogin
+
+ConexãoWS única consentida15:36:47, relogin humano subsequente. GETs15:41:48/49 de `/Certidao/Emitir`, redirecionamento manual, responderam200/formulário, ambas com prazo bruto63928024685000. Diferença entre prazos0ms na janela inicial; isto não testa sliding após metade da janela. Hipótese epoch.NET resulta16:38:05UTC. Observação continua5/5min por até90min, sem seguir login, emitir ou alterar gate. Log sanitizado `observacao-continua-mte.jsonl` no diretório privado de diagnóstico; custoR$0.

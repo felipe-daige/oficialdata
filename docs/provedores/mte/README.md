@@ -122,3 +122,10 @@ Log19/10/2026 — Contador auditado com Astra e duas GETs sem emissão; renovaç
 - [ ] Observação controlada preparada: conexãoWS única, duas GETs de formulário a cada5min por até90min, `redirect:manual`, sem documento/emissão/solver. Aguarda novo consentimento Chrome e relogin humano. Resultado sanitizado em `assets-privados/govbr-diagnostico-20261019/observacao-continua-mte.jsonl`; script transitório host `/tmp/mte-sessao-observar-continuo.cjs`, não serviço de produção. Fonte continua fora/manual.
 
 Log19/10/2026 — Expiração do acesso protegido constatada por resposta real, sem navegar a aba humana. Renovação regular continua em investigação; nenhum gasto ou liberação comercial.
+
+## Relogin e início da medição contínua — 19/10/2026 15:41UTC
+
+- [x] Humano autorizou uma conexãoWS persistente15:36:47UTC e refez login. Captura posterior confirmou formulário e contador59m28. Leituras15:41:48/49UTC responderam200 com formulário, sem redirect e sem emissão. Ambas expuseram `dtExpiraMs=63928024685000`; hipótese de conversão de época resulta16:38:05UTC (13:38SP), ainda sem comprovação do fuso/contrato interno do servidor.
+- [ ] Medição em curso: duas GETs a cada5min, sem seguir SSO e sem documento, mantendo uma conexão autorizada. Comparar prazo bruto após≈16:08UTC e verificar acesso além do prazo inicial16:38UTC. Processo transitório tem teto de90min desde15:36UTC e não reabre fonte, não substitui keep-alive/atendente de produção. Log sanitizado `assets-privados/govbr-diagnostico-20261019/observacao-continua-mte.jsonl`.
+
+Log19/10/2026 — Novo login confirmado pelo servidor; observação regular iniciada sem reiniciar Chrome, solver, emissão, cobrança ou estorno. Renovação automática e integração do atendente permanecem pendentes.

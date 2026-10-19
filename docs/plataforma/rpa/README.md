@@ -970,3 +970,10 @@ Catálogo91 alvos/21 fontes possíveis; runtime89 alvos/20 fontes configurados,2
 
 
 **Aceitação real do canal16/10/2026:** registros existentes após a reciclagem dos workers mostram4 aceites `telegram: sendMessage aceito`, HTTP200 e `ok=true`, classe `JuntaSessaoCaiuAdmin` (últimos14:43:54/14:44:53/14:45:40 UTC). São notificações da operação normal do vigia, não envios de teste ou replay provocado. Comprova aceitação pela Bot API, sem prova de leitura no telefone ou recibo de e-mail. Extrato sanitizado em `assets-privados/saude-alertas-telegram-20261016/saude-telegram-aceitacao-real-20261016.json`.
+
+## Depuração ativada no perfil já autenticado — 19/10/2026
+
+- [x] Estado posterior ao diagnóstico inicial: humano ativou `chrome://inspect/#remote-debugging` no mesmo Chrome/display93 e permitiu conexão. WebSocket do browser disponível via `DevToolsActivePort`, porta local9222; endpointsHTTP/json retornam404. Chrome não reiniciado e cookies não exportados. VNC atual5901;5902/5903 fechadas, acesso restrito aoIP previamente autorizado.
+- [ ] ClienteCDP/keep-alive atuais precisam adaptação para browserWS com conexão persistente consentida; desconectar/reconectar a cada ciclo pede novo diálogo. Observação transitória única do MTE iniciada, duasGETs15:41UTC autenticadas; [contador, medições e limites](../../provedores/mte/README.md#relogin-e-início-da-medição-contínua--19102026-1541utc). Não é recuperação do atendente nem liberação de venda.
+
+Log19/10/2026 — Conexão runtime sem restart comprovada e observação de renovação iniciada; sem emissão, solver ou cobrança. Fotografia antiga “semCDP” não descreve mais o Chrome atual.
