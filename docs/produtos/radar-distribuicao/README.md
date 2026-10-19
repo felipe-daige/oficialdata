@@ -132,6 +132,9 @@ conteúdo começa abaixo das abas de Processos.
   eproc/TJSP nos graus escolhidos, sem e-SAJ, Justiça Federal ou do Trabalho (bate com a
   [ficha do TJSP](../../provedores/tjsp/README.md): o índice diário não é todo o acervo).
 - **Celular:** lista e painel em etapas (`data-etapa`), com "Meus radares" para voltar.
+- **Criar/editar no desktop:** o formulário ocupa a largura toda (a coluna de radares recolhe via
+  `:has(.rd-col-painel[data-modo=formulario])`) e os três filtros ficam lado a lado — numa coluna de
+  72% as listas mostravam ~6 opções cada.
 
 **Validação (19/10/2026):** 238 checagens automáticas em Chrome headless da imagem RPA, desktop
 1440 e celular 390, claro e escuro: sem rolagem horizontal, nenhum texto < 14 px, Inter, sem
@@ -231,6 +234,7 @@ com rótulo (`data-rotulo`).
 
 ## Log de progresso
 
+- 2026-10-19 — Formulário em largura total no desktop (lista de radares recolhe, "Meus radares" volta) e Classe · Assunto · Localidade lado a lado, alinhadas por subgrid, listas de até 380 px; 2 colunas em 1024, empilhado no celular.
 - 2026-10-19 — Quantidades no formulário: total da UF, total com os filtros e "(n)" por opção no recorte de 30 dias, com carregamento e reordenação por quantidade; 25 testes.
 - 2026-10-19 — Item Radar na sidebar (Jurídico, depois de Vigilância) e no Ctrl+K, com o mesmo gate da tela.
 - 2026-10-19 — Tela refeita em duas colunas (lista + painel), modal de cobertura só SP, edição de filtros (`PUT`) e cobertura (`PATCH`) por dono, busca no histórico inteiro, CSV da aba; 22 testes; validação claro/escuro desktop/celular.

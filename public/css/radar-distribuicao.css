@@ -80,15 +80,23 @@ html.rd-modal-aberto { overflow: hidden; }
 }
 
 /* Celular: lista e painel em etapas, nunca duas colunas espremidas. */
-.rd-voltar-lista { display: none; }
+.rd-voltar-lista {
+    display: none; align-items: center; gap: 6px; min-height: 44px; margin: -8px 0 8px -4px;
+    padding: 0 8px 0 4px; font-size: 15px; font-weight: 600; color: var(--ui-action); text-decoration: none;
+}
 @media (max-width: 1023px) {
     .rd[data-etapa="lista"] .rd-col-painel { display: none; }
     .rd[data-etapa="detalhe"] .rd-col-lista,
     .rd[data-etapa="detalhe"] .rd-barra { display: none; }
-    .rd-voltar-lista {
-        display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -8px 0 8px -4px;
-        padding: 0 8px 0 4px; font-size: 15px; font-weight: 600; color: var(--ui-action); text-decoration: none;
-    }
+    .rd-voltar-lista { display: inline-flex; }
+}
+/* Criar e editar ocupam a largura toda também no desktop: os três filtros precisam de espaço para
+   ficar lado a lado, e a lista de radares não ajuda enquanto se monta um. */
+@media (min-width: 1024px) {
+    .rd-grade:has(> .rd-col-painel[data-modo="formulario"]) { grid-template-columns: minmax(0, 1fr); }
+    .rd-grade:has(> .rd-col-painel[data-modo="formulario"]) > .rd-col-lista,
+    .rd:has(.rd-col-painel[data-modo="formulario"]) .rd-barra { display: none; }
+    .rd-col-painel[data-modo="formulario"] .rd-voltar-lista { display: inline-flex; }
 }
 
 /* ── Meus radares ───────────────────────────────────────────────────────────────────────────── */
@@ -303,6 +311,22 @@ a.rd-pagina-botao:hover { background: var(--ui-surface-muted); }
 
 /* ── Formulário ─────────────────────────────────────────────────────────────────────────────── */
 .rd-form-topo { margin-bottom: 18px; }
+.rd-form-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; }
+.rd-form-principal { min-width: 0; }
+@container rd-painel (min-width: 760px) {
+    .rd-form-grade { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+    .rd-form-grade--linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .rd-form-grade > .rd-quantidades { margin-top: 30px; }
+}
+/* Classe · Assunto · Localidade lado a lado. O cabeçalho de cada coluna se alinha por subgrid,
+   então as listas começam na mesma altura mesmo com textos de apoio de tamanhos diferentes. */
+.rd-facetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 20px; margin: 4px 0 24px; }
+.rd-faceta { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 8px; min-width: 0; }
+.rd-faceta-topo .rd-rotulo { margin-bottom: 2px; }
+.rd-faceta-topo .rd-ajuda { margin: 0; }
+.rd-faceta-corpo { min-width: 0; }
+.rd-facetas .rd-checklist { max-height: 380px; }
+@container rd-painel (max-width: 559px) { .rd-facetas .rd-checklist { max-height: 260px; } }
 .rd-form-topo .rd-apoio { margin-top: 6px; max-width: 70ch; }
 .rd-campo { display: block; margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
 .rd-rotulo { display: block; padding: 0; font-size: 15px; font-weight: 600; color: var(--ui-text); margin-bottom: 6px; }
