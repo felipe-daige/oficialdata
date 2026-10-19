@@ -49,3 +49,5 @@ Reaproveitamento aprovado em seguida: a ficha também mostra cadastro anterior d
 ## 2026-10-19 — releitura local do incidente e gate PE
 
 Lotes1010/1027 preservam MG403/fatal;1014 PE606/fatal/billable;1018/1028 RS620/erro_participante/billable e texto genérico com mojibake. Nenhuma chamada repetida. PE configurada com MG em ufs_govbr, credencial enviada apenas como parâmetros da próxima operação autorizada; teste sintético verifica indisponibilidade sem credencial e SP preservada. Conjunto relacionado:102 testes/237 asserções. Custo novo R$0; sem emissão, cobrança ou estorno. Propostas de MG/RS na ficha; causa de RS não comprovada.
+
+Releitura do ledger via métodos reais do model: RS1018 e1028 sem estorno (`totalEstornado=0`), líquido R$4,90 cada. Somente leitura; eventual devolução R$9,80 depende de autorização expressa e não foi realizada.

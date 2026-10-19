@@ -54,3 +54,5 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - [ ] RS620 nos lotes1018/1028: texto genérico menciona decisão judicial/pagamentos rejeitados; não prova que RJ causou a falha, irregularidade ou impossibilidade definitiva de emissão online. Proposta: diagnóstico específico por UF+conteúdo e correção localizada de encoding, preservando texto bruto. A resposta não contém veredito; não repetir automaticamente. Eventual exceção de cobrança/estorno exige decisão expressa, sem alterar globalmente todos os620 (contrato atual mantém erro_participante cobrado).
 
 Log: 19/10/2026 — PE configurada e diagnósticos MG/RS revalidados em persistência/código; propostas ainda pendentes, sem movimentação financeira ou nova emissão.
+
+Revisão financeira local19/10: `ConsultaLote::totalEstornado()` = R$0 e `custoLiquido()` = R$4,90 em cada lote RS1018/1028. Proposta ao operador: exceção de devolução dos R$9,80 pela ausência de veredito, somente após OK expresso; nada lançado. Não confundir custo faturado pelo fornecedor com veredito entregue, nem aplicar exceção global a todos os620.
