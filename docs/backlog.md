@@ -11,6 +11,8 @@ tags: [backlog]
 
 - [x] 2026-10-19 — Corrigido loop painel/reaceite em conta compartilhada: gate de termos usa o ator, com 55 testes/614 asserções e conferência do gate em produção. [Registro](plataforma/lgpd/README.md#reaceite-pessoal-em-conta-compartilhada--19102026).
 
+- [x] 2026-10-19 — Incidente Gabriel, parte 2: RS por robô próprio no ar (ALTCHA, no lugar da InfoSimples) e 403 MG virando `Restrita ao contribuinte`; lotes reprocessados. Faltam PE (InfoSimples pausada), PI (2 etapas) e MTE. [Ficha](provedores/sefaz-estaduais/README.md#incidente-gabriel--pe-mg-e-rs--19102026).
+
 - [x] 2026-10-19 — Incidente Gabriel: MTE fora/manual, vigia ligado ao breaker e PE configurada;102 testes aprovados. Pendentes relogin/WhatsApp humanos, homologação PE autorizada e decisão MG403/RS620/reconsultas/estornos. [Estado e propostas](provedores/sefaz-estaduais/README.md#incidente-gabriel--pe-mg-e-rs--19102026) · [retomada humana](provedores/mte/README.md#retomada-humana-do-incidente--19102026).
 
 - [x] 2026-10-18 — Admin: atividades recentes com descrições em português e autoria explícita; componente validado em desktop/celular claro/escuro. [Registro](produtos/admin/README.md#atividades-recentes--18102026).
