@@ -56,3 +56,37 @@ Log: 19/10/2026 — Contenção sem emissão, chamada paga, cobrança ou estorno
 - [x] Gate na chave vendida `mte_certidao_debitos`, somente com direta liberada. Sessão e atendente precisam recuperar juntos; `EXPIRADA` no heartbeat bloqueia. Bloqueio manual deste incidente permanece até validação e liberação humana.
 
 Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.
+
+## Retomada humana do incidente — 19/10/2026
+
+Estado medido: Chrome PID37387/perfil govbr, display90/CDP37953; VNC5901 já vivo; MTE atendente vivo, sessão EXPIRADA; manter parado. Conferir novamente os processos antes de executar. Não usar `abrir` sobre esse perfil: o script cria outro display. Não usar `--relogar` sem autorização: injeta chave2Captcha e pode gastar solver.
+
+No computador do operador, reutilizando a senha VNC já recebida privadamente:
+
+```bash
+ssh -N -L 5901:172.18.0.6:5901 root@oficialdata.com.br
+```
+
+Abrir o viewer VNC em `127.0.0.1:5901`; no Chrome existente, entrar no gov.br com e-CNPJ e resolver captcha manualmente. IP/display/porta são fotografia de19/10, não constantes de configuração. Se não tiver a senha existente, criar acesso VNC paralelo ao MESMO display (não relança Chrome), no servidor:
+
+```bash
+docker exec -it -u root oficialdata-rpa-1 x11vnc -storepasswd /tmp/login-humano-govbr/senha-operador
+docker exec -d -u root oficialdata-rpa-1 x11vnc -display :90 -noshm -rfbauth /tmp/login-humano-govbr/senha-operador -rfbport 5906 -listen 0.0.0.0 -forever -shared
+```
+
+Nesse caso o túnel é `ssh -N -L 5906:172.18.0.6:5906 root@oficialdata.com.br`, viewer `127.0.0.1:5906`. Não abrir porta pública/iptables. Depois de logar, no servidor:
+
+```bash
+docker/rpa/ferramentas/login-humano-vnc.sh encadear --rotulo govbr --alvos mte,ccc,jucees,jucemg,jucese
+docker/rpa/ferramentas/login-humano-vnc.sh manter --rotulo govbr --alvos jucees,jucese,jucemg,ccc,mte,pdpjprocessos,pdpjseeu --intervalo 5
+docker/rpa/ferramentas/login-humano-vnc.sh atendente-status --rotulo govbr --qual mte
+docker/rpa/ferramentas/login-humano-vnc.sh atendente --rotulo govbr --qual ccc
+```
+
+Esperar MTE `sessao: VIVA` e sinais recentes de mte+atendente. Só então liberar a decisão manual pelo console de Fontes/Integrações ou tinker (não executado nesta sessão):
+
+```bash
+docker exec -u www-data -e HOME=/tmp oficialdata-app-1 php artisan tinker --execute='$v=app(App\Services\Rpa\JuntasSessaoVigia::class)->verificar(false); if(isset($v["mte"]) || isset($v["mte_atendente"])) { throw new RuntimeException("MTE ainda sem recuperação"); } $s=json_decode(Illuminate\Support\Facades\Storage::disk("local")->get("rpa/mte/status.json"),true); if(($s["sessao"]??null)!=="VIVA") { throw new RuntimeException("Sessão MTE não está VIVA"); } app(App\Services\Admin\IntegracaoStatusEditor::class)->automatizar(App\Models\IntegracaoStatus::where("chave","mte_certidao_debitos")->firstOrFail(),1);'
+```
+
+Os comandos de retomada não emitem certidão de teste nem autorizam retry de lote. Gastos de solver, revenda, nova cobrança e estorno continuam sujeitos ao OK expresso do operador. PE tem login configurado, mas aceitação/consentimento só se comprovam com operação autorizada. SIGEF/TJTO/transporte têm retomadas próprias; não relançar Chrome de outro perfil.

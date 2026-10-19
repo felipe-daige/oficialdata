@@ -43,3 +43,5 @@ Leitura local confirmou a chave comercial `mte_certidao_debitos` como `degradado
 ## 2026-10-19 — gate local de sessões/processos
 
 Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.
+
+Prova de deploy19/10 às12:20UTC: scheduler normal bloqueou outras seis chaves dependentes com prefixo Sessão; MTE conservou `fora/manual`. Heartbeat MTE recente, `sessao: EXPIRADA`, sem pedidos atendidos. Chrome/display/VNC existentes preservados. [Comandos humanos](README.md#retomada-humana-do-incidente--19102026), não executados; nenhuma consulta nova.

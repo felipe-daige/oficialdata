@@ -3320,6 +3320,8 @@ return [
         //
         // Quem lê é `CndEstadualFonte`: nas UFs desta lista ela injeta a credencial de sistema
         // (`consultas.govbr`) e, sem credencial, fica INDISPONÍVEL em vez de queimar o 606.
+        // PE também medida: lote 1014 (18/10/2026), 606 billable sem credencial.
+        // Produção: CONSULTA_CND_ESTADUAL_UFS_GOVBR=MG,PE; presença não homologa login.
         'ufs_govbr' => array_values(array_filter(array_map(
             'trim',
             explode(',', (string) env('CONSULTA_CND_ESTADUAL_UFS_GOVBR', 'MG'))

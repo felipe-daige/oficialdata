@@ -124,3 +124,18 @@ it('620 que nao fala de autorizacao nao vira estado acionavel', function () {
     expect($saida)->toBe([])
         ->and($saida['cnd_estadual']['status'] ?? null)->not->toBe('AUTORIZACAO_PENDENTE');
 });
+
+it('PE medida envia credencial e sem ela fica indisponivel sem alterar SP', function () {
+    config(['consultas.cnd_estadual.ufs_cobertas' => ['MG', 'PE', 'SP'],
+        'consultas.cnd_estadual.ufs_govbr' => ['MG', 'PE'],
+        'consultas.certificado_a1.ativo' => false]);
+    $fonte = new CndEstadualFonte;
+    $alvo = ['cnpj' => '04648053000174', 'documento' => '04648053000174', 'uf' => 'PE'];
+    expect($fonte->params($alvo))->toHaveKeys(['login_cpf', 'login_senha'])
+        ->and($fonte->params($alvo)['cnpj'])->toBe('04648053000174')
+        ->and($fonte->aplicavelPara($alvo))->toBeTrue();
+    expect($fonte->params(array_replace($alvo, ['uf' => 'SP'])))->not->toHaveKey('login_cpf');
+    config(['consultas.govbr.login_cpf' => '', 'consultas.govbr.login_senha' => '']);
+    expect($fonte->aplicavelPara($alvo))->toBeFalse()
+        ->and($fonte->motivoIndisponivel($alvo))->toContain('SEFAZ-PE')->toContain('não está configurada');
+});

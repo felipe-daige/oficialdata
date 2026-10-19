@@ -33,3 +33,7 @@ Mesmo `rpa:canario-publico`/`JuntasSessaoVigia`, sem sistema paralelo: comando *
 101 testes/529 asserções aprovados (canários/vigia e providers INPI/SIARE), incluindo alteração de formulário/opções/captcha, jar temporário reutilizado, IPv4, recusa da entrada e gate TRF1 sem expectativa artificial; HTTP/notificações simulados. Pint em2 arquivos aprovado. Provas sanitizadas: `assets-privados/saude-canarios-formularios-20261016/`. Custo novo de origem/solver/custas R$0; recursos de outras tarefas preservados.
 
 Log16/10/2026: entrada incluída na vigilância compartilhada; evidência e limites acima, sem nova homologação de consulta integral.
+
+## 2026-10-19 — revisão local dos403
+
+Lotes1010/1027: `cnd_estadual_direta_mg`,403/fatal, mensagem Erro de permissão, sem novo veredito. Classificador continua recusando inferência de regularidade. Não foi repetida consulta; nenhuma emissão/solver/fallback/cobrança/estorno, custo novo R$0. Próxima investigação na ficha, sem causa presumida.

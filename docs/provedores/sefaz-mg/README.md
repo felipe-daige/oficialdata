@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, origem, sefaz-mg]
 ---
@@ -44,3 +44,9 @@ Mesmo `rpa:canario-publico`/`JuntasSessaoVigia`, sem sistema paralelo: comando *
 101 testes/529 asserções aprovados (canários/vigia e providers INPI/SIARE), incluindo alteração de formulário/opções/captcha, jar temporário reutilizado, IPv4, recusa da entrada e gate TRF1 sem expectativa artificial; HTTP/notificações simulados. Pint em2 arquivos aprovado. Provas sanitizadas: `assets-privados/saude-canarios-formularios-20261016/`. Custo novo de origem/solver/custas R$0; recursos de outras tarefas preservados.
 
 Log16/10/2026: entrada incluída na vigilância compartilhada; evidência e limites acima, sem nova homologação de consulta integral.
+
+## MG403 no incidente Gabriel — 19/10/2026
+
+- [ ] Lotes1010/1027 mantêm403/fatal, sem veredito. Causa não conhecida. O próprio provider registra sucesso da CEMIG sem IE, então ausência de inscrição não explica sozinha o403. Comparar artefatos/token/solicitante/alvo e portal manual antes de mudar contrato; sem fallback pago automático.
+
+Log: 19/10/2026 — Diagnóstico conferido na persistência e no classificador; investigação proposta, nenhuma nova consulta, cobrança ou estorno.

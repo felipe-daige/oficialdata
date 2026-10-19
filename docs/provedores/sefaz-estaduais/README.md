@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, origem, sefaz-estaduais]
 ---
@@ -46,3 +46,11 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 - 2026-10-15 — Marcas estaduais nos resultados e índice lateral, preservadas nos dois temas; procedência/resolução/hash registrados. Revisão sintética e testes locais, sem nova emissão ou débito; registro no ledger.
 - 2026-10-14 — Pendência registrada: CND Estadual própria por UF, priorizada pelo volume de 30 dias.
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
+
+## Incidente Gabriel — PE, MG e RS — 19/10/2026
+
+- [x] PE: lista gov.br de produção MG/PE; credencial existente agora segue nos parâmetros. Sem credencial, gate impede chamada. Aceitação/consentimento ainda não homologados; nenhuma chamada paga nova.
+- [ ] MG403 nos lotes1010/1027: causa desconhecida e fonte continua `fatal`, sem veredito. Não inferir ausência de IE: o provider já registra CEMIG sem IE com emissão. Proposta: comparar artefatos existentes de sucesso/falha (token, solicitante, alvo, horário, API versus portal) e reproduzir com humano no portal oficial, sem solver/fallback pago automático. Revenda só em teste pontual autorizado.
+- [ ] RS620 nos lotes1018/1028: texto genérico menciona decisão judicial/pagamentos rejeitados; não prova que RJ causou a falha, irregularidade ou impossibilidade definitiva de emissão online. Proposta: diagnóstico específico por UF+conteúdo e correção localizada de encoding, preservando texto bruto. A resposta não contém veredito; não repetir automaticamente. Eventual exceção de cobrança/estorno exige decisão expressa, sem alterar globalmente todos os620 (contrato atual mantém erro_participante cobrado).
+
+Log: 19/10/2026 — PE configurada e diagnósticos MG/RS revalidados em persistência/código; propostas ainda pendentes, sem movimentação financeira ou nova emissão.

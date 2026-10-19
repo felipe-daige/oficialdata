@@ -660,3 +660,7 @@ provedor aponta instabilidade como motivo provável. Nenhuma certidão; não dem
 causa foi o horário. Custo R$ 0,00, sem retry/solver. Cadastro da Hidratop é MS; alvo dirigido
 a SP exclusivamente para testar esse serviço. [Ledger da origem](../sefaz-sp/smokes.md)
 registra escopo, evidência privada e limites após migração oficial ao SIDEB em 14/10.
+
+## 2026-10-19 — PE: diagnóstico histórico e configuração, sem novo smoke pago
+
+Releitura do resultado do lote 1014: `cnd_estadual`, `606/fatal`, `billable=true`, mensagem exigindo login/senha ou A1. Trata-se da chamada já feita em18/10SP, não nova despesa. Produção antes: lista MG e parâmetros PE somente cnpj/uf; depois: MG/PE e chaves login_cpf/login_senha presentes. Valores secretos não registrados. A1 inativo; login configurado. Aplicabilidade local verdadeira não comprova emissão. 102 testes/237 asserções aprovados no banco isolado; custo novo R$0, nenhuma reconsulta/cobrança/estorno.

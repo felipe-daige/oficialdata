@@ -93,7 +93,7 @@ class CndEstadualFonte extends FonteCertidaoInfoSimples implements FonteComDiagn
 
     /**
      * UF cujo portal exige login GOV.BR do solicitante — lista MEDIDA em
-     * `consultas.cnd_estadual.ufs_govbr`, hoje só MG.
+     * `consultas.cnd_estadual.ufs_govbr`: MG e PE medidas (lotes 432 e 1014).
      *
      * 🔴 Não deduzir da UF nem mandar a credencial para todas: param que a origem não espera é
      * mudança de comportamento em 26 UFs que hoje funcionam, para consertar uma.

@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-19 — Incidente Gabriel: MTE fora/manual, vigia ligado ao breaker e PE configurada;102 testes aprovados. Pendentes relogin/WhatsApp humanos, homologação PE autorizada e decisão MG403/RS620/reconsultas/estornos. [Estado e propostas](provedores/sefaz-estaduais/README.md#incidente-gabriel--pe-mg-e-rs--19102026) · [retomada humana](provedores/mte/README.md#retomada-humana-do-incidente--19102026).
+
 - [x] 2026-10-18 — Admin: atividades recentes com descrições em português e autoria explícita; componente validado em desktop/celular claro/escuro. [Registro](produtos/admin/README.md#atividades-recentes--18102026).
 
 - [x] 2026-10-18 — OG da plataforma recriada conforme CTA; plataforma/API publicadas em 2400×1260 com mestres 4800×2520. [Registro](plataforma/api/README.md#og-em-alta-resolução--18102026).

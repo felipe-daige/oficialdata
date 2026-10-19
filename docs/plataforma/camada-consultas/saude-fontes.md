@@ -1129,3 +1129,5 @@ Retentativa após timeout pode duplicar uma mensagem Telegram já aceita sem res
 - [x] Cadência preservada: */10 e verificação em cada relato; não há garantia de detecção instantânea entre leituras. Recuperação exige todos os sinais positivos, sem consumir incidente de alerta.
 
 Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.
+
+Prova operacional19/10 às12:20UTC: ciclo normal do scheduler publicou `fora/auto` com prefixo Sessão em CCC, SIGEF parcelas/detalhes, TJTO eproc1º/2º e TRF6 eproc2º. MTE permaneceu `fora/manual`. Nenhum comando de consulta/retry financeiro foi disparado. Quatro workers confirmados com PIDs novos após `queue:restart`; sem restart do RPA. Conjunto ampliado com PE:102 testes/237 asserções aprovados.
