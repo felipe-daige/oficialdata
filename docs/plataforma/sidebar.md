@@ -7,6 +7,13 @@ tags: [plataforma, sidebar]
 
 # Sidebar — refatoração por frequência de uso
 
+## Radar no grupo Jurídico — 19/10/2026
+
+- [x] Item **Radar** (`/app/processos/radar`) logo depois de Vigilância, nas visões advogado e imobiliária, com o mesmo gate da tela e da aba (`RadarDistribuicaoService::liberadoPara` do ator; hoje só admin). Ctrl+K e trilha ganham "Processos — Radar" com gate `radar` no `PaletteRegistry`. Na rota do radar acende só o Radar (maior correspondência vence Processos).
+
+Log 19/10/2026 — Pedido do Felipe. Teste em `tests/Feature/Monitoramento/RadarDistribuicaoTest.php` (admin vê depois de Vigilância e no Ctrl+K; cliente não). Conferido claro/escuro, desktop e celular. As 6 falhas de `SidebarTest` (`/consultas`, Bens, Mensagens) são anteriores e não tocam o item. [Feature](../produtos/radar-distribuicao/README.md).
+
+
 ## Caminhos ativos do console — 19/10/2026
 
 - [x] `AdminNav::caminhosDoGrupo()` exporta os mesmos destinos reconhecidos por `grupoDoCaminho()` ao atributo `data-active-paths`. A sidebar persistente do SPA reconhece Trilha de consultas como Contas e pessoas e identifica as demais folhas de cada grupo.

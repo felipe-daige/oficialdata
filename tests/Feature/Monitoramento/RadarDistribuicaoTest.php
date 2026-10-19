@@ -340,3 +340,24 @@ it('o e-mail renderiza com a lista, as partes e o link do radar', function () {
         ->toContain(route('app.processos.radar.show', $radar->id))
         ->toContain('mostra os 1 primeiros');
 });
+
+it('a sidebar e o Ctrl+K levam ao radar só para quem tem acesso, logo depois de Vigilância', function () {
+    $destinos = function (User $user) {
+        $html = $this->actingAs($user)->get('/app/dashboard')->assertOk()->getContent();
+        $dom = new DOMDocument;
+        @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+
+        return array_map(fn ($a) => $a->getAttribute('href'),
+            iterator_to_array((new DOMXPath($dom))->query('//nav//a[@data-sidebar-link and not(ancestor::*[@hidden])]')));
+    };
+
+    $admin = User::factory()->trialAtivo()->create(['is_admin' => true, 'dashboard_prefs' => ['visao' => 'advogado']]);
+    $hrefs = $destinos($admin);
+    $i = array_search('/app/vigilancia', $hrefs, true);
+    expect($i)->not->toBeFalse()->and($hrefs[$i + 1] ?? null)->toBe('/app/processos/radar')
+        ->and(collect(\App\Support\PaletteRegistry::build($admin))->pluck('href'))->toContain('/app/processos/radar');
+
+    $cliente = User::factory()->trialAtivo()->create(['is_admin' => false, 'dashboard_prefs' => ['visao' => 'advogado']]);
+    expect($destinos($cliente))->not->toContain('/app/processos/radar')
+        ->and(collect(\App\Support\PaletteRegistry::build($cliente))->pluck('href'))->not->toContain('/app/processos/radar');
+});

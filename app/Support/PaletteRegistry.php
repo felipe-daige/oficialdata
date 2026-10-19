@@ -71,6 +71,7 @@ class PaletteRegistry
             ['label' => 'Processos — Acervo', 'href' => '/app/processos/acervo', 'grupo' => 'Processos', 'keywords' => ['acervo', 'listagem de processos', 'por cliente', 'carteira', 'processos do cliente', 'todos os processos']],
             ['label' => 'Processos — Prazos', 'href' => '/app/prazos', 'grupo' => 'Processos', 'keywords' => ['prazo', 'agenda', 'audiencia', 'calendario', 'ics', 'google agenda', 'outlook', 'vencimento', 'pauta', 'compromisso']],
             ['label' => 'Processos — Vigilância', 'href' => '/app/vigilancia', 'grupo' => 'Processos', 'keywords' => ['vigilancia', 'processo novo', 'acao nova', 'citacao', 'revelia', 'vigiar cliente', 'parte contraria', 'novo processo']],
+            ['label' => 'Processos — Radar', 'href' => '/app/processos/radar', 'grupo' => 'Processos', 'keywords' => ['radar', 'distribuicao', 'processo distribuido', 'captacao', 'tema', 'regiao', 'classe', 'assunto', 'comarca', 'recuperacao judicial'], 'gate' => 'radar'],
             ['label' => 'Monitoramento por OAB', 'href' => '/app/oab', 'grupo' => 'Consultas', 'keywords' => ['oab', 'intimacao', 'intimacoes', 'djen', 'diario', 'carteira', 'advogado', 'publicacao']],
             // Listagem única + atalho direto para cada calculadora. O palette ignora
             // o modal de propósito: quem digita Ctrl+K já sabe onde quer chegar.
@@ -151,6 +152,8 @@ class PaletteRegistry
                 && \App\Support\AcessoApi::liberado(app(\App\Support\AccountContext::class)->account()),
             'clearance_busca' => (bool) config('clearance.busca_avulsa.habilitada'),
             'admin' => (bool) $user?->is_admin,
+            // Mesmo gate da tela, da aba e da sidebar: abrir para cliente é mudar só lá.
+            'radar' => \App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara($user),
             'marketing' => (bool) $user?->podeAcessarMarketing(),
             'whatsapp' => (bool) $user?->podeAcessarWhatsapp(),
             default => true,

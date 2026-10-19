@@ -165,6 +165,15 @@
             </x-slot:icon>
             Vigilância
         </x-sidebar.item>
+        {{-- Radar de distribuição: mesmo gate da tela e da aba (`liberadoPara` do ATOR) — hoje só admin. --}}
+        @if(\App\Services\Monitoramento\RadarDistribuicaoService::liberadoPara($__visaoUser))
+<x-sidebar.item href="/app/processos/radar">
+            <x-slot:icon>
+                <svg class="sidebar__item-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 12l6-6M20.5 12A8.5 8.5 0 1112 3.5M16.5 12A4.5 4.5 0 1112 7.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/></svg>
+            </x-slot:icon>
+            Radar
+        </x-sidebar.item>
+        @endif
             <div data-visao-secao="direito" @if(! $__secoesVisiveis['direito']) hidden @endif>
                 <x-sidebar.item href="/app/oab" :pill="\App\Support\MonitoramentoOab::janelaPublica() ? null : 'Breve'" pill-tom="breve">
             <x-slot:icon>

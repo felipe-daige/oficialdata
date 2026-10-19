@@ -46,7 +46,7 @@ processos no 1º grau e **315.018** no 2º desde 2025; 112 classes, 775 assuntos
 | e-mail | `App\Notifications\RadarDistribuicaoNotification` (fila, só `mail`) |
 | alerta | tipo `radar_distribuicao` no `CatalogoAlertas` (classe `processos`, vertical `advogado`) |
 | tela | `RadarDistribuicaoController`; uma view para índice/ficha/cadastro/edição, `autenticado/processos/radar.blade.php`, com `_radar-lista`, `_radar-painel`, `_radar-form`, `_radar-tabela`, `_radar-checklist` e `_radar-cobertura` (modal); JS `public/js/radar-distribuicao.js` (`initRadarDistribuicao`); CSS `public/css/radar-distribuicao.css` (prefixo `rd-`, só tokens `--ui-*`, sem Tailwind novo) |
-| aba | `AbasConta::produto('processos')` acrescenta **Radar** só quando `liberadoPara(auth()->user())` |
+| aba e sidebar | `AbasConta::produto('processos')` acrescenta a aba **Radar** e a sidebar o item **Radar** (grupo Jurídico, depois de Vigilância) só quando `liberadoPara()` do ator; Ctrl+K com gate `radar` no `PaletteRegistry` |
 | testes | `tests/Feature/Monitoramento/RadarDistribuicaoTest.php` (22 testes) |
 
 ### Rotas (`routes/web.php`, prefixo `app/processos/radar`, nome `app.processos.radar.*`)
@@ -205,6 +205,7 @@ com rótulo (`data-rotulo`).
 
 ## Log de progresso
 
+- 2026-10-19 — Item Radar na sidebar (Jurídico, depois de Vigilância) e no Ctrl+K, com o mesmo gate da tela.
 - 2026-10-19 — Tela refeita em duas colunas (lista + painel), modal de cobertura só SP, edição de filtros (`PUT`) e cobertura (`PATCH`) por dono, busca no histórico inteiro, CSV da aba; 22 testes; validação claro/escuro desktop/celular.
 - 2026-10-19 — Doc promovido a diretório próprio `produtos/radar-distribuicao/` com `viabilidade.md`.
 - 2026-10-19 — Radar no ar só para admin (commit `09c36a31`): tabelas em prod, aba Radar, varredura após cada coleta, e-mail + alerta, prévia de 30 dias e CSV; 13 testes; tela conferida em claro/escuro, desktop/celular.
