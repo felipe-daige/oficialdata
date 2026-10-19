@@ -1,0 +1,490 @@
+
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+
+
+
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head id="ctl00_Head1"><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1" /><title>
+	Sefaz RS - Secretaria da Fazenda do Estado do Rio Grande do Sul
+</title><meta name="google-site-verification" content="5fL-58aKi46Mhj4l6SbUPoLeCLKGGwGNZZLaDuAld68" /><link href="../Estilos/SiteSefaz.WebSite.css" rel="stylesheet" type="text/css" media="all" /><link rel="stylesheet" href="../Estilos/SiteSefaz.WebSite.Ecac.css" type="text/css" media="all" />
+    <script src="../Include2/jQuery/jquery.min.js" type="text/javascript"></script>
+    <script src="../Include2/jQuery/jquery.maskedinput-1.1.4.js" type="text/javascript"></script>
+    <script language="javascript" type="text/javascript" src="../Include2/SiteSefaz.Utils.js"></script>
+	
+    <script language="javascript" type="text/javascript" src="../Include2/js_ajax_busca.js"></script>
+    
+
+    <script type="text/javascript" >        //<![CDATA[
+    
+        function updateIFrame(height) {
+                    
+            //alert( 'Atualizando IFrame height para '+ height );
+            try {
+                var iframe = document.getElementById("iframeConteudo");
+                iframe.style.height = height + 'px';
+                
+                //Arruma a transparencia do iframe!
+                frameElem.allowTransparency = true; /* IE only */
+                frameElem.style.backgroundColor = 'transparent';
+            }
+            catch (oErro) { }
+            finally { }
+            
+        }
+
+        function SubmeteBusca() {
+
+            var pChave = document.getElementById("txtBusca").value;
+            if (pChave.length < 2) {
+                alert("Informe no mínimo 2 caracteres para a busca.");
+                return false;
+            }
+            //alert("!" + document.getElementById("txtBusca").value + "!")
+            document.frmPesquisa.txtPalavraBusca.value = document.getElementById("txtBusca").value;
+            document.frmPesquisa.submit();
+            //location.href = "../Site/Busca.aspx?txtPalavraBusca=" + document.getElementById("txtPalavraBusca").value;
+        }
+
+        function SubmeteCombo(combo) {
+            if (combo.value != "") {
+                location.href = combo.value;
+            }
+        }
+
+        function tecla_enterCadastro(e) {
+            var e = (e) ? e : event;
+            if (e.keyCode == 13) {
+                SubmeteCadastro();
+            }
+        }
+
+        function tecla_enterBusca(e) {
+            var e = (e) ? e : event;
+            if (e.keyCode == 13) {
+                SubmeteBusca();
+            }
+        }
+
+
+        function SubmeteCadastro() {
+
+            var Cnpj = document.getElementById("txtCnpj").value;
+            var Cgcte = document.getElementById("txtCgcte").value;			    
+				
+            if (Cnpj == "" && Cgcte == "") {
+                alert("Informe o CNPJ ou a Inscrição Estadual para consultar o contribuinte.");
+                return false;
+            }
+            if (Cnpj != "" && Cgcte != "") {
+                alert("Informe apenas o CNPJ ou a Inscrição Estadual.");
+                return false;
+            }
+            if (Cnpj != "") {
+                if (isNaN(Cnpj)) {
+                    alert("CNPJ deve ser numérico");
+                    return false;
+                }
+                if ((Cnpj.indexOf(".") >= 0) || (Cnpj.indexOf("+") >= 0) || (Cnpj.indexOf("-") >= 0) || (Cnpj.indexOf(" ") >= 0)) {
+                    alert("CNPJ apresenta caracteres inválidos");
+                    return false;
+                }
+            } else {
+                if (isNaN(Cgcte)) {
+                    alert("Inscrição Estadual deve ser numérica");
+                    return false;
+                }
+                if ((Cgcte.indexOf(".") >= 0) || (Cgcte.indexOf("+") >= 0) || (Cgcte.indexOf("-") >= 0) || (Cgcte.indexOf(" ") >= 0)) {
+                    alert("Inscrição Estadual apresenta caracteres inválidos");
+                    return false;
+                }
+            }
+            document.frmCadastro.txtCgcte.value = Cgcte;
+            document.frmCadastro.txtCnpj.value = Cnpj;
+            document.frmCadastro.action = "../Site/ConsultaContribuinte.aspx"
+            document.frmCadastro.submit();
+
+
+            //document.form1.submit;
+            return true;
+        }
+
+        var switchRecExpML = false;
+
+        function RecExpML() { 
+            
+            if (switchRecExpML){
+                jQuery("#painelControle").css('display','block');
+                jQuery("#tdMenuLateralEsq").css('width','206px');
+                jQuery("#imgRecExpML").attr('src','../Imagens/RecolheLateral1.png');
+                jQuery("#divBtnRecolher").css('left','201px');
+                jQuery("#imgRecExpML").attr('title','Recolher');
+                gravaCookie("LayoutTrans", "False");
+            } else {
+                jQuery("#painelControle").css('display','none');
+                jQuery("#tdMenuLateralEsq").css('width','0px');
+                jQuery("#imgRecExpML").attr('src','../Imagens/RecolheLateral2.png');
+                jQuery("#divBtnRecolher").css('left','0px');
+                jQuery("#imgRecExpML").attr('title','Expandir');
+                gravaCookie("LayoutTrans", "True");
+            }
+            switchRecExpML = !switchRecExpML;
+        }
+    
+    
+        function atualizaAreaInfoLoginSuccess(dados) {
+            jQuery("#areaInfoLogin").html(dados);
+        }
+
+        function atualizaAreaInfoLogin() {
+
+            jQuery.ajax({
+                type: "POST",
+                url: "../Login/InfoLogin.aspx?exibirLayoutAntigo=",
+                dataType: "text",
+                success: atualizaAreaInfoLoginSuccess
+            });
+        }
+
+    
+        var _gaq = _gaq || [];
+        _gaq.push(['_setAccount', 'UA-2698405-1']);
+        _gaq.push(['_setDomainName', 'sefaz.rs.gov.br']);
+        _gaq.push(['_trackPageview']);
+
+        (function() {
+            var ga = document.createElement('script'); ga.type = 'text/javascript'; ga.async = true;
+            ga.src = ('https:' == document.location.protocol ? 'https://ssl' : 'http://www') + '.google-analytics.com/ga.js';
+            var s = document.getElementsByTagName('script')[0]; s.parentNode.insertBefore(ga, s);
+        })();
+
+        //]]></script>
+        
+		<!-- Google tag (gtag.js) -->
+		<script async src="https://www.googletagmanager.com/gtag/js?id=G-HEYVZWPEDJ"></script>
+		<script>
+		  window.dataLayer = window.dataLayer || [];
+		  function gtag(){dataLayer.push(arguments);}
+		  gtag('js', new Date());
+
+		  gtag('config', 'G-HEYVZWPEDJ');
+		</script>	
+		
+        
+
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="cache-control" content="no-cache" />
+    <meta http-equiv="Expires" content="-1" />
+
+    <script type="text/javascript" src="../Include2/jquery.colorbox.js"></script>
+    <link href="../Estilos/colorbox.css" rel="stylesheet" type="text/css" />
+    <link href="../Estilos/nfe-vis.css" rel="stylesheet" type="text/css" media="all" />
+    <script type="text/javascript" src="../Include2/ValidaPreenchimento.js" language="javascript"></script>
+
+</head>
+<body>
+    <!--
+    SRVPRO978
+    -->
+    <div id="areaInfoLogin"><script charset="ISO-8859-1"  src="../Include2/ValidaCGCTE.js" type="text/javascript"></script>
+<script charset="ISO-8859-1"  src="../ASP/Include/AjudaMunicipio.js" type="text/javascript"></script>
+<script charset="ISO-8859-1" type="text/javascript">
+/* Lista com todos os vínculos do usuário Logado */
+function Vinculo(ie, cnpj14, razaoSocial, nomeFantasia, situacao, vinculo, cnpj8, sitAe, sitPe, AePainel) { this.ie = ie; this.cnpj14 = cnpj14; this.razaoSocial = razaoSocial; this.nomeFantasia = nomeFantasia; this.situacao = situacao; this.vinculo = vinculo; this.cnpj8 = cnpj8; this.sitAe = sitAe;this.sitPe = sitPe; this.AePainel = AePainel; }
+var aVinculos = new Array();
+</script>
+<script charset="UTF-8" src="../Include2/infologin.js" type="text/javascript"></script>
+<link href="../Estilos/nfe-vis.css" type="text/css" rel="stylesheet" />
+<script charset="UTF-8" src="../Include2/Sitesefaz.Regex.Formatacoes.js" type="text/javascript"></script>
+</div>
+    <div 
+    
+    id="centroEcac"
+    
+    >
+    <form name="aspnetForm" method="post" action="/sat/CertidaoSitFiscalSolic_result.aspx" id="aspnetForm">
+<input type="hidden" name="__VIEWSTATE" id="__VIEWSTATE" value="/wEPDwUKMTc1MTM2MTAyNg9kFgJmD2QWBmYPZBYCAgUPFQIFZmFsc2UAZAIBDxUCCVNSVlBSTzk3OMcHPHNjcmlwdCBjaGFyc2V0PSJJU08tODg1OS0xIiAgc3JjPSIuLi9JbmNsdWRlMi9WYWxpZGFDR0NURS5qcyIgdHlwZT0idGV4dC9qYXZhc2NyaXB0Ij48L3NjcmlwdD4NCjxzY3JpcHQgY2hhcnNldD0iSVNPLTg4NTktMSIgIHNyYz0iLi4vQVNQL0luY2x1ZGUvQWp1ZGFNdW5pY2lwaW8uanMiIHR5cGU9InRleHQvamF2YXNjcmlwdCI+PC9zY3JpcHQ+DQo8c2NyaXB0IGNoYXJzZXQ9IklTTy04ODU5LTEiIHR5cGU9InRleHQvamF2YXNjcmlwdCI+DQovKiBMaXN0YSBjb20gdG9kb3Mgb3MgdsOtbmN1bG9zIGRvIHVzdcOhcmlvIExvZ2FkbyAqLw0KZnVuY3Rpb24gVmluY3VsbyhpZSwgY25wajE0LCByYXphb1NvY2lhbCwgbm9tZUZhbnRhc2lhLCBzaXR1YWNhbywgdmluY3VsbywgY25wajgsIHNpdEFlLCBzaXRQZSwgQWVQYWluZWwpIHsgdGhpcy5pZSA9IGllOyB0aGlzLmNucGoxNCA9IGNucGoxNDsgdGhpcy5yYXphb1NvY2lhbCA9IHJhemFvU29jaWFsOyB0aGlzLm5vbWVGYW50YXNpYSA9IG5vbWVGYW50YXNpYTsgdGhpcy5zaXR1YWNhbyA9IHNpdHVhY2FvOyB0aGlzLnZpbmN1bG8gPSB2aW5jdWxvOyB0aGlzLmNucGo4ID0gY25wajg7IHRoaXMuc2l0QWUgPSBzaXRBZTt0aGlzLnNpdFBlID0gc2l0UGU7IHRoaXMuQWVQYWluZWwgPSBBZVBhaW5lbDsgfQ0KdmFyIGFWaW5jdWxvcyA9IG5ldyBBcnJheSgpOw0KPC9zY3JpcHQ+DQo8c2NyaXB0IGNoYXJzZXQ9IlVURi04IiBzcmM9Ii4uL0luY2x1ZGUyL2luZm9sb2dpbi5qcyIgdHlwZT0idGV4dC9qYXZhc2NyaXB0Ij48L3NjcmlwdD4NCjxsaW5rIGhyZWY9Ii4uL0VzdGlsb3MvbmZlLXZpcy5jc3MiIHR5cGU9InRleHQvY3NzIiByZWw9InN0eWxlc2hlZXQiIC8+DQo8c2NyaXB0IGNoYXJzZXQ9IlVURi04IiBzcmM9Ii4uL0luY2x1ZGUyL1NpdGVzZWZhei5SZWdleC5Gb3JtYXRhY29lcy5qcyIgdHlwZT0idGV4dC9qYXZhc2NyaXB0Ij48L3NjcmlwdD4NCmQCAg9kFgYCAQ8UKwICZAUDOTc4ZAICDxUCrig8c2VsZWN0IGNsYXNzPSJmb3JtZSIgb25jaGFuZ2U9IlN1Ym1ldGVDb21ibyh0aGlzKTsiIHN0eWxlPSJ3aWR0aDogMTcwcHgiPg0KPG9wdGlvbiB2YWx1ZT0iIj5CdXNjYXIgcG9yIEFzc3VudG88L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9IiI+X19fX19fX19fX19fX19fX19fX19fX19fPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9haWRmIj5BSURGPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9hcHVyYWNhb19jZW5zb3MiPkFwdXJhw6fDo28gZGUgQ2Vuc29zIC0gSVBNIGUgUElUPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9hbGYiPkF1dGVudGljYcOnw6NvIGRlIExpdnJvcyBGaXNjYWlzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jYWQiPkNhZGFzdHJvIGRlIENvbnRyaWJ1aW50ZXM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2NhZGluIj5DQURJTi9SUyAtIENhZGFzdHJvIEluZm9ybWF0aXZvPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jZHMiPkNhcnRhIGRlIFNlcnZpw6dvczwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fY2VydGlkb2VzIj5DZXJ0aWTDtWVzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jZmlsIj5DRklML1JTIC0gQ2FkYXN0cm8gZGUgRm9ybmVjZWRvcmVzIEltcGVkaWRvcyBkZSBMaWNpdGFyPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jc2MiPkNvbXBlbnNhw6fDo28gZGUgU2FsZG8gQ3JlZG9yPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jb25jdXJzbyI+Q29uY3Vyc29zPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jdGUiPkNvbmhlY2ltZW50byBkZSBUcmFuc3BvcnRlIEVsZXRyw7RuaWNvPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jb252Ij5Db252w6puaW9zPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9jb25Gb3JtYWwiPkNvbnN1bHRhIEZvcm1hbDwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fZGFkb3NBYmVydG9zUkUiPkRhZG9zIEFiZXJ0b3MgUmVjZWl0YSBFc3RhZHVhbDwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fZGViX3BhcmMiPkTDqWJpdG9zIGUgUGFyY2VsYW1lbnRvPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9kZW51bmNpYSI+RGVuw7puY2lhIGRlIFNvbmVnYcOnw6NvPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9kZXNvIj5EZXNvbmVyYcOnw7VlcyBGaXNjYWlzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9kZXZfdHJpYiI+RGV2b2x1w6fDo28gZGUgVHJpYnV0b3M8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2Rpc3BfcGd0byI+RGlzcGVuc2EgUGFnYW1lbnRvIEZhdG8gR2VyYWRvcjwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fZGlzcG1vdmVpc193YXAiPkRpc3Bvc2l0aXZvcyBNw7N2ZWlzIGUgV0FQPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9kb21fdHJpYl9lbGV0cm8iPkRvbWljw61saW8gVHJpYnV0w6FyaW8gRWxldHLDtG5pY288L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2VjZiI+RUNGIC0gRW1pc3NvciBkZSBDdXBvbSBGaXNjYWw8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2VmZCI+RUZEIC0gRXNjcml0dXJhw6fDo28gRmlzY2FsIERpZ2l0YWw8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2VtZW5kX2NvbnN0Xzg3Ij5FbWVuZGEgQ29uc3RpdHVjaW9uYWwgODcvMjAxNSAoYXR1YWxpemFkbyBlbSAwOS8wMy8yMDIyKTwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvRkNJaW5kZXguYXNweCI+RkNJIC0gRmljaGEgZGUgQ29udGXDumRvIGRlIEltcG9ydGHDp8Ojbzwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fZmluYW5fZXN0YWQiPkZpbmFuw6dhcyBFc3RhZHVhaXM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2dpYSI+R0lBIC0gR3VpYSBkZSBJbmZvcm1hw6fDo28gZSBBcHVyYcOnw6NvIGRvIElDTVM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2dpX21vZGFiIj5HdWlhIEluZm9ybWF0aXZhIEFudWFsIE1vZGVsb3MgQSBlIEI8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2ljbXMiPklDTVM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2ltcG9ydGFjYW8iPkltcG9ydGHDp8Ojbzwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1faXB2YSI+SVBWQTwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1faXRjZCI+SVRDRDwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fbGVnaXMiPkxlZ2lzbGHDp8Ojbzwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fbGljaSI+TGljaXRhw6fDtWVzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvTkZFL05GRWluZGV4LmFzcHgiPk5vdGEgRmlzY2FsIEVsZXRyw7RuaWNhPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9uZmciPk5vdGEgRmlzY2FsIEdhw7pjaGE8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX3BhZ3RvIj5QYWdhbWVudG8gZGUgVHJpYnV0b3MgKEd1aWEgZGUgQXJyZWNhZGHDp8Ojbyk8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX3BndG9fZXN0YWRvIj5QYWdhbWVudG9zIGRvIEVzdGFkbzwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fcHJvY19wYXV0YSI+UGF1dGFzIFRBUkYgLSBUcmlidW5hbCBBZG1pbmlzdHJhdGl2byBkZSBSZWN1cnNvcyBGaXNjYWlzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9ycHZwcmUiPlByZWNhdMOzcmlvcyBlIFJQViAtIFJlcXVpc2nDp8OjbyBkZSBQZXF1ZW5vIFZhbG9yPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9wcm9nX3Byb2oiPlByb2dyYW1hcyBlIFByb2pldG9zPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9wdWJsaWNfZXN0YXQiPlB1YmxpY2HDp8O1ZXMgZSBFc3RhdMOtc3RpY2FzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9zZXJ2X3RlcmMiPlNlcnZpw6dvcyBUZXJjZWlyaXphZG9zPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9zaW1wbGVzX25hY2lvbmFsIj5TaW1wbGVzIE5hY2lvbmFsPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9zaW50ZWdyYSI+U0lOVEVHUkE8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX3N1YnN0X3RyaWIiPlN1YnN0aXR1acOnw6NvIFRyaWJ1dMOhcmlhPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV90YXhhcyI+VGF4YXM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2Rvd25sb2FkX3RlZCI+VEVEIC0gVHJhbnNtaXNzw6NvIEVsZXRyw7RuaWNhIGRlIERvY3VtZW50b3M8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX3RzYyI+VHJhbnNmZXLDqm5jaWEgU2FsZG8gQ3JlZG9yIElDTVM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhQXJxdWl2by5hc3B4P2FsPWxfaWNtc190cmFuc19iZW5zIj5UcmFuc3BvcnRlIGRlIGJlbnMgcG9yIG7Do28gY29udHJpYnVpbnRlcyAtIEluZm9ybWHDp8OjbyBkZSBjYXLDoXRlciBnZXJhbDwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fdmVyX2F1dCI+VmVyaWZpY2HDp8OjbyBkZSBBdXRlbnRpY2lkYWRlPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV93ZWJzZXJ2aWNlcyI+V2ViIFNlcnZpY2VzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9kdXZpZGFzX2ZyZXF1ZW50ZXMiPkTDunZpZGFzIEZyZXF1ZW50ZXM8L29wdGlvbj4NCg0KPC9zZWxlY3Q+DQqbDTxzZWxlY3QgY2xhc3M9ImZvcm1lIiBvbmNoYW5nZT0iU3VibWV0ZUNvbWJvKHRoaXMpOyIgc3R5bGU9IndpZHRoOiAxNzBweCI+DQo8b3B0aW9uIHZhbHVlPSIiPkJ1c2NhciBwb3IgUMO6YmxpY28gQWx2bzwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iIj5fX19fX19fX19fX19fX19fX19fX19fX188L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2FkbV9jYXJ0YW9fY3JlZGl0byI+QWRtaW5pc3RyYWRvcmFzIGRlIENhcnTDo28gZGUgQ3LDqWRpdG88L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2Fkdm9nYWRvcyI+QWR2b2dhZG9zIC8gRGVmZW5zb3JlcyBQw7pibGljb3M8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2NvbnRhYl9jb250YWRvciI+Q29udGFiaWxpc3RhIC8gQ29udGFkb3I8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2NpZGFkYW8iPkNvbnRyaWJ1aW50ZSBQZXNzb2EgRsOtc2ljYTwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fZW1wcmVzYSI+Q29udHJpYnVpbnRlIFBlc3NvYSBKdXLDrWRpY2E8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2NyZWRfZWNmIj5DcmVkZW5jaWFkYXMgRUNGPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9kZXNwYWR1YW5hX2ltcCI+RGVzcGFjaGFudGUgQWR1YW5laXJvIC8gSW1wb3J0YWRvcjwvb3B0aW9uPg0KPG9wdGlvbiB2YWx1ZT0iL1NpdGUvTW9udGFNZW51LmFzcHg/TWVudUFsaWFzPW1fZm9ybmVjZWRvcmVzIj5Gb3JuZWNlZG9yZXM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2Z1bmMiPkZ1bmNpb27DoXJpb3MgU0VGQVo8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX2dyYWZpY2FzIj5HcsOhZmljYXM8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX29yZ19wdWJfZXN0Ij7Dk3Jnw6NvcyBQw7pibGljb3MgRXN0YWR1YWlzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9tdW5pY2lwaW8iPlByZWZlaXR1cmFzPC9vcHRpb24+DQo8b3B0aW9uIHZhbHVlPSIvU2l0ZS9Nb250YU1lbnUuYXNweD9NZW51QWxpYXM9bV9wcm9kdXRvcl9ydXJhbCI+UHJvZHV0b3IgUnVyYWw8L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX3JlY2ludG9fYWxmYW5kZWdhZG8iPlJlY2ludG8gQWxmYW5kZWdhZG88L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX3NlcnZpZG9ycHVibGljbyI+U2Vydmlkb3IgUMO6YmxpY288L29wdGlvbj4NCjxvcHRpb24gdmFsdWU9Ii9TaXRlL01vbnRhTWVudS5hc3B4P01lbnVBbGlhcz1tX3RhYmVsaW9uYXRvcyI+VGFiZWxpb25hdG9zPC9vcHRpb24+DQoNCjwvc2VsZWN0Pg0KZAIDD2QWCGYPFQINU29saWNpdGHDp8Ojb90EPGRpdiBpZD0idm9sdGFyIiBjbGFzcz0idm9sdGFyIj48YSBocmVmPSJqYXZhc2NyaXB0Omhpc3RvcnkuYmFjaygtMSkiPlZvbHRhcjwvYT48L2Rpdj4NCjxkaXYgaWQ9ImltcHJpbWlyIiBjbGFzcz0iaW1wcmltaXIiPjxhIGhyZWY9ImphdmFzY3JpcHQ6QWJyZUphbmVsYSgnLi4vU2l0ZS9JbXByaW1pci5hc3B4JywnJyw3NjAsNDUwLC0xLC0xLC0xLC0xLDEsLTEpO3ZvaWQoMCk7Ij5JbXByaW1pcjwvYT48L2Rpdj4NCjxkaXYgaWQ9ImFNZW5vcyIgY2xhc3M9ImFNZW5vcyI+PGEgaHJlZj0iamF2YXNjcmlwdDp0YW1UZXh0bygnRCcsJ3BhaW5lbENvbnRldWRvJyk7dm9pZCgwKTsiPkEtPC9hPjwvZGl2Pg0KPGRpdiBpZD0iYU1haXMiIGNsYXNzPSJhTWFpcyI+PGEgaHJlZj0iamF2YXNjcmlwdDp0YW1UZXh0bygnQScsJ3BhaW5lbENvbnRldWRvJyk7dm9pZCgwKTsiPkErPC9hPjwvZGl2Pg0KPGRpdiBpZD0iZW52aWFyIiBjbGFzcz0iZW52aWFyIj48YSBocmVmPSJqYXZhc2NyaXB0OkFicmVKYW5lbGEoJy4uL1NpdGUvRW52aWFyUGFyYS5hc3B4JywnJyw1NjAsMzE4LC0xLC0xLC0xLC0xLC0xLC0xKTt2b2lkKDApOyI+RW52aWFyIHBhcmEuLi48L2E+PC9kaXY+DQpkAgEPZBYCZg8VAYQEPGNlbnRlcj48cCBhbGlnbj0iY2VudGVyIiBzdHlsZT0iZm9udC1zaXplOiAxNHB4O2NvbG9yOiBSZWQ7Ij48Yj5DRVJUSUTDg08gRU0gUFJPQ0VTU0FNRU5UTy48L2I+PC9wPjxwIGFsaWduPSJjZW50ZXIiIHN0eWxlPSJmb250LXNpemU6IDEzcHg7Ij48Yj48L2I+PHNwYW4gc3R5bGU9ImNvbG9yOiAjZmY2NjAwOyI+PGI+PC9iPjwvc3Bhbj48L3A+PHAgYWxpZ249ImNlbnRlciIgc3R5bGU9ImNvbG9yOiBSZWQ7Zm9udC1zaXplOiAxNHB4OyI+PGI+Q29uc3VsdGUgbm92YW1lbnRlIGVtIGFsZ3VucyBtaW51dG9zLjxiPjwvcD48cCBhbGlnbj0iY2VudGVyIiBzdHlsZT0iZm9udC1zaXplOiAxM3B4OyBjb2xvcjogI2ZmNjYwMDsiPjxiPjwvYj48L3A+PC9jZW50ZXI+PHA+PC9wPjxwIGFsaWduPSJjZW50ZXIiIHN0eWxlPSJmb250LXNpemU6IDE0cHg7Y29sb3I6IFJlZDsiPjxiPk5vIHBlcsOtb2RvIG5vdHVybm8gbyBwcm9jZXNzYW1lbnRvIHBvZGVyw6EgZGVtb3JhciBhbGd1bWFzIGhvcmFzLjwvYj48L3A+ZAIDD2QWAmYPFQEAZAIEDxUBPkNlcnRpZGFvU2l0RmlzY2FsU29saWMuYXNweD9jYW1wb0NwZj0mY2FtcG9DbnBqPTA0NjQ4MDUzMDAwMTc0ZGRjP2qECfsp+uu65yGW/DrOyrDOcg==" />
+
+<input type="hidden" name="__VIEWSTATEGENERATOR" id="__VIEWSTATEGENERATOR" value="FBD2878B" />
+    
+        <!-- A div centro estrutura o conteudo no centro da tela, independente da resolução //-->
+        <!-- A div superior estrutura os links, forms e ilustrações na parte superior do Portal //-->
+        <table width="100%" border="0" cellpadding="0" cellspacing="0">
+        
+            <tr>
+                <td>
+                   <div style="width:8px;left:0px;top:215px;position: absolute; z-index: 10000;" id="divBtnRecolher">
+                   
+                   </div>
+                    <table width="100%" border="0" cellpadding="0" cellspacing="0">
+                        <tr>
+                            <td id="tdMenuLateralEsq" style="width: 0px; vertical-align: top;">
+                                <!-- a div painelControle é um sistema de atalhos para todos os serviços e informações do portal//-->
+                                <div  style="display:none;" id="painelControle"   >
+                                    <div class="escopo1" >
+                                        <ul >
+                                            <li style="width:170px;"><a href="../Site/MontaMenu.aspx?MenuAlias=m_cidadao">Cidadão</a></li>
+                                            <li style="width:170px;"><a href="../Site/MontaMenu.aspx?MenuAlias=m_empresa">Empresa</a></li>
+                                            <li style="width:170px;"><a href="../Site/MontaMenu.aspx?MenuAlias=m_municipio">Município</a></li>
+                                            <li style="width:170px;"><a href="../Site/Transparencia.aspx">Transparência Fiscal</a></li>
+                                        </ul>
+                                    </div>
+                                    <div id="atalhos">
+                                        <div class="comboAtalho">
+                                            <select class="forme" onchange="SubmeteCombo(this);" style="width: 170px">
+<option value="">Buscar por Assunto</option>
+<option value="">________________________</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_aidf">AIDF</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_apuracao_censos">Apuração de Censos - IPM e PIT</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_alf">Autenticação de Livros Fiscais</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_cad">Cadastro de Contribuintes</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_cadin">CADIN/RS - Cadastro Informativo</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_cds">Carta de Serviços</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_certidoes">Certidões</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_cfil">CFIL/RS - Cadastro de Fornecedores Impedidos de Licitar</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_csc">Compensação de Saldo Credor</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_concurso">Concursos</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_cte">Conhecimento de Transporte Eletrônico</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_conv">Convênios</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_conFormal">Consulta Formal</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_dadosAbertosRE">Dados Abertos Receita Estadual</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_deb_parc">Débitos e Parcelamento</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_denuncia">Denúncia de Sonegação</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_deso">Desonerações Fiscais</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_dev_trib">Devolução de Tributos</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_disp_pgto">Dispensa Pagamento Fato Gerador</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_dispmoveis_wap">Dispositivos Móveis e WAP</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_dom_trib_eletro">Domicílio Tributário Eletrônico</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_ecf">ECF - Emissor de Cupom Fiscal</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_efd">EFD - Escrituração Fiscal Digital</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_emend_const_87">Emenda Constitucional 87/2015 (atualizado em 09/03/2022)</option>
+<option value="/Site/FCIindex.aspx">FCI - Ficha de Conteúdo de Importação</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_finan_estad">Finanças Estaduais</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_gia">GIA - Guia de Informação e Apuração do ICMS</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_gi_modab">Guia Informativa Anual Modelos A e B</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_icms">ICMS</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_importacao">Importação</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_ipva">IPVA</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_itcd">ITCD</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_legis">Legislação</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_lici">Licitações</option>
+<option value="/NFE/NFEindex.aspx">Nota Fiscal Eletrônica</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_nfg">Nota Fiscal Gaúcha</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_pagto">Pagamento de Tributos (Guia de Arrecadação)</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_pgto_estado">Pagamentos do Estado</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_proc_pauta">Pautas TARF - Tribunal Administrativo de Recursos Fiscais</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_rpvpre">Precatórios e RPV - Requisição de Pequeno Valor</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_prog_proj">Programas e Projetos</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_public_estat">Publicações e Estatísticas</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_serv_terc">Serviços Terceirizados</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_simples_nacional">Simples Nacional</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_sintegra">SINTEGRA</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_subst_trib">Substituição Tributária</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_taxas">Taxas</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_download_ted">TED - Transmissão Eletrônica de Documentos</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_tsc">Transferência Saldo Credor ICMS</option>
+<option value="/Site/MontaArquivo.aspx?al=l_icms_trans_bens">Transporte de bens por não contribuintes - Informação de caráter geral</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_ver_aut">Verificação de Autenticidade</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_webservices">Web Services</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_duvidas_frequentes">Dúvidas Frequentes</option>
+
+</select>
+
+                                        </div>
+                                        <div class="comboAtalho">
+                                            <select class="forme" onchange="SubmeteCombo(this);" style="width: 170px">
+<option value="">Buscar por Público Alvo</option>
+<option value="">________________________</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_adm_cartao_credito">Administradoras de Cartão de Crédito</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_advogados">Advogados / Defensores Públicos</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_contab_contador">Contabilista / Contador</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_cidadao">Contribuinte Pessoa Física</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_empresa">Contribuinte Pessoa Jurídica</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_cred_ecf">Credenciadas ECF</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_despaduana_imp">Despachante Aduaneiro / Importador</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_fornecedores">Fornecedores</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_func">Funcionários SEFAZ</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_graficas">Gráficas</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_org_pub_est">Órgãos Públicos Estaduais</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_municipio">Prefeituras</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_produtor_rural">Produtor Rural</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_recinto_alfandegado">Recinto Alfandegado</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_servidorpublico">Servidor Público</option>
+<option value="/Site/MontaMenu.aspx?MenuAlias=m_tabelionatos">Tabelionatos</option>
+
+</select>
+
+                                        </div>
+                                    </div>
+                                    <div class="escopo1">
+                                        <ul>
+                                            <li style="width:170px;"><a href="../Site/ServicosMaisUsados.aspx">Os Serviços mais utilizados</a></li>
+                                            <li style="width:170px;"><a href="../Site/MontaMenu.aspx?MenuAlias=m_servinf_loc">Locais de Atendimento</a></li>
+                                            <li style="width:170px;"><a href="../Site/MontaServicos.aspx">Serviços de A a Z</a></li>
+                                            <li style="width:170px;"><a href="../Site/MontaMenu.aspx?MenuAlias=m_download">Downloads</a></li>
+                                            <li style="width:170px;"><a href="http://www.legislacao.sefaz.rs.gov.br/" target="_blank">Portal de 
+                                                Legislação</a></li>
+												 <li style="width:175px;height:40px"><a href="http://www.legislacao.sefaz.rs.gov.br/Site/Area.aspx?inpKey=4" target="_blank">TARF- Tribunal Administrativo de Recursos Fiscais</a></li>
+                                        </ul>
+                                    </div>
+                                    <!-- A div consultaContribuinte estrutura a seção de maior acesso do portal //-->
+                                    <div class="consultaContribuinte">
+                                        <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                                            <tr>
+                                                <td colspan="3" align="center">
+                                                    Consultas ao Contribuinte
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td class="label">
+                                                    CNPJ
+                                                </td>
+                                                <td>
+                                                    <input type="text" onkeypress="tecla_enterCadastro(event);" name="cnpj" id="txtCnpj"
+                                                        class="forme2" style="width: 100px" maxlength="14" title="Digite somente números" />
+                                                </td>
+                                                <td>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td class="label">
+                                                    I.E.
+                                                </td>
+                                                <td>
+                                                    <input type="text" onkeypress="tecla_enterCadastro(event);" name="cgcte" id="txtCgcte"
+                                                        class="forme2" style="width: 100px" maxlength="10" title="Digite somente números" />
+                                                </td>
+                                                <td>
+                                                    <input name="btnConsultaContrib" type="button" onclick="SubmeteCadastro();" class="botaoPeq"
+                                                        value="OK" />
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td>
+                                                </td>
+                                                <td>
+                                                    <a href="/Site/MontaLink.aspx?al=l_ics_sel_fan">por Nome Fantasia</a>
+                                                    <br />
+                                                    <a href="/Site/MontaLink.aspx?al=l_emp_sel_nom">por Razão Social</a>
+                                                </td>
+                                                <td>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </td>
+                            <td align="left" style="vertical-align: top;">
+                                <!-- Área onde serão expostos todos os conteudos da parte institucional e dos departamentos //-->
+                                <div id="areaInformacional">
+                                    
+    <div id="painelControle2">
+        <div id="orientador">
+            Solicitação
+        </div>
+        <div id="base">
+            <div id="voltar" class="voltar"><a href="javascript:history.back(-1)">Voltar</a></div>
+<div id="imprimir" class="imprimir"><a href="javascript:AbreJanela('../Site/Imprimir.aspx','',760,450,-1,-1,-1,-1,1,-1);void(0);">Imprimir</a></div>
+<div id="aMenos" class="aMenos"><a href="javascript:tamTexto('D','painelConteudo');void(0);">A-</a></div>
+<div id="aMais" class="aMais"><a href="javascript:tamTexto('A','painelConteudo');void(0);">A+</a></div>
+<div id="enviar" class="enviar"><a href="javascript:AbreJanela('../Site/EnviarPara.aspx','',560,318,-1,-1,-1,-1,-1,-1);void(0);">Enviar para...</a></div>
+
+        </div>
+    </div>
+    <div id="ctl00_cphConteudo_areaConteudo" class="conteudo">
+        <div id="painelConteudo">
+            <div class="aba_container" style="clear: both;">
+                <div id="aba_nft_0" class="nft" style="display: block;">
+                    <fieldset class="quadro" style="background-color: #E4E4E4; margin: 15px; padding: 5px; margin: 10px; -moz-border-radius: 7px; -khtml-border-radius: 7px; -webkit-border-radius: 7px; -opera-border-radius: 7px;">
+                        <div>
+                            <fieldset class="quadro" style="background-color: White; margin-right: 15px;">
+                                <legend class="titulo-aba-interna">Solicitação de Certidão de Situação Fiscal - Resultado</legend>
+                                <div>
+                                    <center><p align="center" style="font-size: 14px;color: Red;"><b>CERTIDÃO EM PROCESSAMENTO.</b></p><p align="center" style="font-size: 13px;"><b></b><span style="color: #ff6600;"><b></b></span></p><p align="center" style="color: Red;font-size: 14px;"><b>Consulte novamente em alguns minutos.<b></p><p align="center" style="font-size: 13px; color: #ff6600;"><b></b></p></center><p></p><p align="center" style="font-size: 14px;color: Red;"><b>No período noturno o processamento poderá demorar algumas horas.</b></p>
+                                </div>
+                            </fieldset>
+                            <fieldset class="quadro" style="">
+                                <input type="button" class="botaoMed" value="Nova Solicitação" onclick="NovaSolCer();" />
+                            </fieldset>
+                        </div>
+                    </fieldset>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+    <div id="avisoPadraoPopUp" style="width:700px;display: none;visibility: hidden;" >
+        <fieldset class="quadro cinza" style="width:700px;">
+            <legend class="titulo-aba-interna">Portal e-CAC </legend>
+            <fieldset class="quadro" style="background-color: white; margin: 15px;">
+                <legend class="titulo-aba-interna">
+                    Atenção 
+                </legend>
+                <table>
+				    <tr>
+                        <td style="text-align:justify;padding:5px;">
+                            <label class="labelSimples transparente" style="font-size:16px;font-weight:bolder;">
+                                Decisão Judicial
+						    </label><br />
+                            <label class="labelSimples transparente" style="font-size:15px;font-weight:bolder;">
+                                Caso haja decisão judicial e a sua Certidão de Situação Fiscal não esteja adequada à decisão, consulte o serviço de <a href='https://atendimento.receita.rs.gov.br/pessoa-juridica/servicos?servico=1696' target="_blank"><label class="labelSimples transparente" style="font-size:15px;font-weight:bolder;color:blue;">Solicitação de Certidão de Situação Fiscal por Decisão Judicial
+                            </label></a>.
+						    </label><br /><br />
+							<label class="labelSimples transparente" style="font-size:16px;font-weight:bolder;">
+                                Pagamentos Rejeitados
+						    </label><br />
+                            <label class="labelSimples transparente" style="font-size:15px;font-weight:bolder;">                 
+                                Caso sua certidão tenha saído positiva, mas indique que há algum pagamento rejeitado, aguarde alguns dias e emita nova certidão, ou contate o Fale Conosco.
+                            </label>			 
+                        </td>
+                    </tr>
+                </table>
+            </fieldset>
+	    </fieldset>
+    </div>
+
+    <script type="text/javascript" language="javascript">
+        function NovaSolCer() {
+
+            location.href = "CertidaoSitFiscalSolic.aspx?campoCpf=&campoCnpj=11222333000181";
+            return true;
+        }
+    </script>
+
+
+                                </div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+            <tr>
+                <td style="width: 100%;">
+                    <div id="barraInferior">
+                        Desenvolvido pela <a href="http://www.procergs.com.br/" target="_blank">PROCERGS</a>.
+                        <a href="../w3c/PoliticaPrivacidade.aspx">Leia nossa Política de Privacidade.</a> <a href="../Site/FaleConosco.aspx?fc=WEBMASTER">Fale com o Webmaster</a>
+                    </div>
+                </td>
+            </tr>
+        </table>
+        </form> 
+    </div>
+
+    <form name="frmPesquisa" method="post" action="../Site/Busca.aspx">
+    <input type="hidden" name="txtPalavraBusca" value="" />
+    </form>
+    <form name="frmEnquete" method="post" action="">
+        <input type="hidden" name="votoEnq" id="votoEnq" value="" />
+        <input type="hidden" name="cod_enquete" id="cod_enquete" value="" />
+        <input type="hidden" name="cod_pergunta" id="cod_pergunta" value="" />
+        <input type="hidden" name="cod_perguntas" id="cod_perguntas" value="" />
+    </form>
+    <form name="frmCadastro" method="post" action="">
+    <input type="hidden" name="txtCgcte" value="" />
+    <input type="hidden" name="txtCnpj" value="" />
+    </form>
+    <script defer src="../Include2/browserUpdate.js" type="text/javascript"></script>
+</body>
+</html>

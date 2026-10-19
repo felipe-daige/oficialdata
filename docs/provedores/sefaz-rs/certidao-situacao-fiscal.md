@@ -45,9 +45,16 @@ InfoSimples não volta para buscar o resultado e devolve `620` cobrado.
 ## Próximos passos
 
 - [x] Desfecho Negativa medido com o CNPJ da própria OficialData (`63112970000107`): PDF na resposta, certidão nº 42461051, válida até 17/12/2026.
-- [ ] Fonte própria `cnd_estadual_direta_rs` pelo `CaminhoDiretoResolver`, com "em processamento"
-  tratado como espera (repetir o pedido), sem cair na InfoSimples.
-- [ ] Substituir a InfoSimples no RS (os três desfechos já estão medidos).
+- [x] Caminho próprio no código (19/10/2026): `SefazRsCsfProvider` (ALTCHA + POST + 3 desfechos;
+  "em processamento" repete o pedido até `consultas.providers.sefaz_rs.tentativas_processamento`
+  vezes e depois devolve `retry`) e `CndEstadualDiretaRsFonte`, que roda **sob a própria chave
+  `cnd_estadual`** e só troca o provider. Por isso não está no `FonteRegistry` nem em
+  `CaminhoDiretoResolver::CAMINHOS_DIRETOS` (par 1:1 já ocupado pela de MG); quem a escolhe é o
+  `CaminhoDiretoResolver::efetiva()` para alvo RS. "Restrita ao sujeito" vira o status canônico
+  `Restrita ao contribuinte` (âmbar, sem PDF, fora de `certidoes`). Testes:
+  `tests/Feature/Consultas/CndEstadualDiretaRsTest.php`, com fixtures reais em `tests/Fixtures/SefazRs/`.
+- [x] Gate: `cnd_estadual_direta_rs` em `advocacia.fontes_publicas_liberadas` (lista validada do
+  config). Tirar de lá devolve o RS à InfoSimples sem deploy.
 
 ## Log
 

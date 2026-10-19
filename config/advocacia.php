@@ -776,6 +776,11 @@ $fontesPublicasValidadas = [
     // cobrar. Tirar daqui devolve a `mte_certidao_debitos` à revenda sem deploy.
     // docs/provedores/mte/mte-certidao.md
     'mte_certidao_debitos_direta',
+    // CND estadual do RS pelo portal público da SEFAZ-RS (2026-10-19): ALTCHA resolvido aqui, R$ 0,
+    // PF e PJ. A InfoSimples devolvia `620` cobrado na página "em processamento". Não é chave de
+    // fonte: é o gate de `CndEstadualDiretaRsFonte`, que roda sob a própria `cnd_estadual`. Tirar
+    // daqui devolve o RS à revenda sem deploy. docs/provedores/sefaz-rs/certidao-situacao-fiscal.md
+    'cnd_estadual_direta_rs',
 ];
 
 // PESQUISA processual: relação de processos por parte + espelho da tela do tribunal. NÃO é

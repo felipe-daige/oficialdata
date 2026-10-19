@@ -22,6 +22,7 @@ use App\Services\Consultas\Fontes\Advocacia\CertidaoTrf6FonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfDiretaFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CertidaoTrfFonteBase;
 use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaMgFonte;
+use App\Services\Consultas\Fontes\Advocacia\CndEstadualDiretaRsFonte;
 use App\Services\Consultas\Fontes\Advocacia\CndMunicipalDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioDiretaFonte;
 use App\Services\Consultas\Fontes\Advocacia\JucespNireSocioFonte;
@@ -151,6 +152,7 @@ class CaminhoDiretoResolver
         private TjspEsajPrimeiroGrauFonte $tjspEsaj1 = new TjspEsajPrimeiroGrauFonte,
         private TjspEsajSegundoGrauFonte $tjspEsaj2 = new TjspEsajSegundoGrauFonte,
         private ?JucespNireSocioDiretaFonte $jucespSocio = null,
+        private CndEstadualDiretaRsFonte $estadualRs = new CndEstadualDiretaRsFonte,
     ) {
         $this->jucespSocio ??= app(JucespNireSocioDiretaFonte::class);
     }
@@ -194,6 +196,14 @@ class CaminhoDiretoResolver
             && $this->estadualMg->pronta()
             && $this->estadualMg->aplicavelPara($alvo)) {
             return $this->estadualMg;
+        }
+
+        //  - ESTADUAL RS: exige `pronta()` (liberação). Mesma chave `cnd_estadual`, só o provider
+        //    muda — por isso NÃO está em `CAMINHOS_DIRETOS`, ver `CndEstadualDiretaRsFonte`.
+        if ($fonte instanceof CndEstadualFonte
+            && $this->estadualRs->pronta()
+            && $this->estadualRs->aplicavelPara($alvo)) {
+            return $this->estadualRs;
         }
 
         if ($fonte instanceof CndFederalFonte

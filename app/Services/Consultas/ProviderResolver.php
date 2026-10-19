@@ -28,6 +28,7 @@ use App\Services\Consultas\Providers\RpaOnrProvider;
 use App\Services\Consultas\Providers\RpaTjmgProvider;
 use App\Services\Consultas\Providers\SajCertidoesProvider;
 use App\Services\Consultas\Providers\SefazMgCdtProvider;
+use App\Services\Consultas\Providers\SefazRsCsfProvider;
 use App\Services\Consultas\Providers\SiamProvider;
 use App\Services\Consultas\Providers\SkynetProvider;
 use App\Services\Consultas\Providers\TcuCertidoesProvider;
@@ -266,6 +267,9 @@ class ProviderResolver
             // ela EXIGE LOGIN, e o login é o certificado A1 no handshake TLS. Não passa pelo
             // contêiner de RPA: o portal responde a HTTP direto depois de autenticado.
             'sefaz_mg_cdt' => app(SefazMgCdtProvider::class),
+            // CSF da SEFAZ-RS: portal público, sem login; o ALTCHA é prova de trabalho resolvida
+            // no próprio provider, sem solver pago. Servido para `cnd_estadual` com alvo RS.
+            'sefaz_rs_csf' => app(SefazRsCsfProvider::class),
             // TCU — webservices públicos SEM AUTENTICAÇÃO de certidão consolidada e CNI
             // (inidôneo/inabilitado), no lugar da revenda InfoSimples. Troca STAGED por fonte:
             // `{CertidaoTcu,TcuCniInidoneo,TcuCniInabilitado}Fonte::provider()` lê

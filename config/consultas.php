@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -1880,6 +1880,18 @@ return [
             'client_id' => env('SEFAZ_MG_CDT_CLIENT_ID', 'cdt-frontend'),
             'timeout' => (int) env('SEFAZ_MG_TIMEOUT', 45),
             'user_agent' => env('SEFAZ_MG_USER_AGENT', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'),
+        ],
+
+        // CSF da SEFAZ-RS (CND estadual RS), portal público sem login. Contrato medido em 19/10/2026:
+        // `docs/provedores/sefaz-rs/certidao-situacao-fiscal.md`. "Em processamento" repete o mesmo
+        // pedido até `tentativas_processamento` vezes; à noite o portal pode levar horas, e aí `retry`.
+        'sefaz_rs' => [
+            'captcha_url' => env('SEFAZ_RS_CAPTCHA_URL', 'https://api2.sefaz.rs.gov.br/captcha/api/altcha/challenge'),
+            'formulario_url' => env('SEFAZ_RS_CSF_FORMULARIO_URL', 'https://www.sefaz.rs.gov.br/sat/CertidaoSitFiscalSolic.aspx'),
+            'pedido_url' => env('SEFAZ_RS_CSF_PEDIDO_URL', 'https://www.sefaz.rs.gov.br/sat/CertidaoSitFiscalSolic_result.aspx'),
+            'timeout' => (int) env('SEFAZ_RS_TIMEOUT', 45),
+            'tentativas_processamento' => (int) env('SEFAZ_RS_TENTATIVAS_PROCESSAMENTO', 4),
+            'espera_processamento_s' => (int) env('SEFAZ_RS_ESPERA_PROCESSAMENTO_S', 15),
         ],
 
         // DataGEO — infraestrutura de dados espaciais da SEMIL/SIMA (IDE-SP), servida por
