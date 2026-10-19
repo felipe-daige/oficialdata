@@ -136,14 +136,7 @@ html.rd-modal-aberto { overflow: hidden; }
 /* ── Painel ─────────────────────────────────────────────────────────────────────────────────── */
 .rd-col-painel { padding: 20px 16px; position: relative; container-type: inline-size; container-name: rd-painel; }
 @media (min-width: 640px) { .rd-col-painel { padding: 24px; } }
-.rd-col-painel.rd-carregando > * { opacity: .45; transition: opacity .12s; pointer-events: none; }
-.rd-col-painel.rd-carregando::after {
-    content: ''; position: absolute; top: 96px; left: 50%; width: 28px; height: 28px; margin-left: -14px;
-    border-radius: 999px; border: 3px solid var(--ui-border-soft); border-top-color: var(--ui-action);
-    animation: rd-gira .8s linear infinite;
-}
 @keyframes rd-gira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .rd-col-painel.rd-carregando::after { animation: none; } }
 
 .rd-aviso {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 12px 14px;
@@ -314,9 +307,8 @@ a.rd-pagina-botao:hover { background: var(--ui-surface-muted); }
 .rd-form-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; }
 .rd-form-principal { min-width: 0; }
 @container rd-painel (min-width: 760px) {
-    .rd-form-grade { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
+    .rd-form-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
     .rd-form-grade--linha { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-    .rd-form-grade > .rd-quantidades { margin-top: 30px; }
 }
 /* Classe · Assunto · Localidade lado a lado. O cabeçalho de cada coluna se alinha por subgrid,
    então as listas começam na mesma altura mesmo com textos de apoio de tamanhos diferentes. */
@@ -359,7 +351,7 @@ dialog.rd-modal {
 }
 dialog.rd-modal[open] { display: flex; flex-direction: column; }
 /* O reset do Tailwind zera a margem de todo elemento, e é a margem automática que centraliza o <dialog>. */
-dialog.rd-modal::backdrop { background: var(--ui-overlay, rgba(15, 23, 42, 0.55)); }
+
 dialog.rd-modal-confirmar { width: min(480px, calc(100vw - 32px)); }
 .rd-modal-caixa { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
 .rd-modal-topo { display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px 16px; border-bottom: 1px solid var(--ui-border-soft); }
@@ -450,8 +442,6 @@ dialog.rd-modal-confirmar { width: min(480px, calc(100vw - 32px)); }
     content: ''; display: inline-block; width: 2.4em; height: .75em; vertical-align: middle; border-radius: 4px;
     background: var(--ui-surface-strong); animation: rd-pulso 1.2s ease-in-out infinite;
 }
-.rd-form[data-contando][data-contado] .rd-opcao-n,
-.rd-form[data-contando][data-contado] [data-rd-total],
 .rd-form[data-contando][data-contado] [data-rd-total-rodape] { opacity: .45; transition: opacity .15s; }
 @keyframes rd-pulso { 50% { opacity: .45; } }
 
@@ -474,7 +464,9 @@ dialog.rd-modal-confirmar { width: min(480px, calc(100vw - 32px)); }
 
 .rd-uf-total { font-size: 14px; color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
 .rd-uf-sub-total { font-variant-numeric: tabular-nums; }
-.rd-form-total { margin: 0 auto 0 0; align-self: center; font-size: 15px; color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
+.rd-form-total { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 auto 0 0; align-self: center; font-size: 15px; color: var(--ui-text-soft); font-variant-numeric: tabular-nums; }
+.rd-form-total strong { font-size: 18px; }
+.rd-form-total .rd-erro-campo { margin: 0; }
 .rd-form-total strong { color: var(--ui-text); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -484,4 +476,158 @@ dialog.rd-modal-confirmar { width: min(480px, calc(100vw - 32px)); }
     .rd-form-acoes { gap: 8px; }
     .rd-form-total { flex-basis: 100%; }
     .rd-form-acoes .rd-botao { flex: 1; }
+}
+
+/* ── Carregamento: esqueleto no lugar do conteúdo ───────────────────────────────────────────── */
+.rd-resultados { position: relative; }
+.rd-esqueleto {
+    position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 14px;
+    padding: inherit; background: var(--ui-surface); border-radius: inherit; overflow: hidden;
+    animation: rd-aparece .18s ease-out both;
+}
+.rd-esqueleto--resultados { padding: 20px 0 0; }
+.rd-esq-grupo { display: flex; gap: 10px; flex-wrap: wrap; }
+.rd-esq {
+    border-radius: 4px; flex-shrink: 0;
+    background: linear-gradient(90deg, var(--ui-surface-muted) 0%, var(--ui-surface-strong) 45%, var(--ui-surface-muted) 90%);
+    background-size: 220% 100%; animation: rd-brilho 1.3s ease-in-out infinite;
+}
+.rd-esq-titulo { width: min(320px, 70%); height: 28px; }
+.rd-esq-botao { width: 168px; height: 40px; border-radius: 8px; }
+.rd-esq-faixa { width: 100%; height: 48px; }
+.rd-esq-aba { width: 140px; height: 32px; }
+.rd-esq-linha { width: 100%; height: 52px; }
+.rd-esq-mapa { width: 100%; max-width: 460px; aspect-ratio: 600 / 510; margin: 0 auto; border-radius: 8px; }
+.rd-mapa-vaga { min-height: 120px; }
+@keyframes rd-brilho { from { background-position: 100% 0; } to { background-position: -120% 0; } }
+@keyframes rd-aparece { from { opacity: 0; } }
+
+/* Celular, lista → radar: o item tocado mostra que está abrindo. */
+.rd-item[aria-busy="true"] { position: relative; }
+.rd-item[aria-busy="true"]::after {
+    content: ''; position: absolute; right: 16px; bottom: 16px; width: 18px; height: 18px; border-radius: 999px;
+    border: 2px solid var(--ui-border-soft); border-top-color: var(--ui-action); animation: rd-gira .8s linear infinite;
+}
+
+/* ── Transições de tela (View Transitions; só durante a troca, por `html[data-rd-vt]`) ──────── */
+html[data-rd-vt] .rd-col-painel { view-transition-name: rd-painel; }
+html[data-rd-vt] .rd-col-lista { view-transition-name: rd-lista; }
+html[data-rd-vt] .rd-resultados { view-transition-name: rd-resultados; }
+html[data-rd-vt]::view-transition-group(*) { animation-duration: .32s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+html[data-rd-vt]::view-transition-old(root), html[data-rd-vt]::view-transition-new(root) { animation-duration: .2s; }
+
+@keyframes rd-vt-sai { to { opacity: 0; } }
+@keyframes rd-vt-entra-sobe { from { opacity: 0; transform: translateY(10px); } }
+@keyframes rd-vt-sai-esquerda { to { opacity: 0; transform: translateX(-28px); } }
+@keyframes rd-vt-sai-direita { to { opacity: 0; transform: translateX(28px); } }
+@keyframes rd-vt-entra-direita { from { opacity: 0; transform: translateX(28px); } }
+@keyframes rd-vt-entra-esquerda { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes rd-vt-tela-sai-esquerda { to { opacity: .4; transform: translateX(-30%); } }
+@keyframes rd-vt-tela-sai-direita { to { transform: translateX(100%); } }
+@keyframes rd-vt-tela-entra-direita { from { transform: translateX(100%); } }
+@keyframes rd-vt-tela-entra-esquerda { from { opacity: .4; transform: translateX(-30%); } }
+
+/* Trocar de radar: o painel antigo apaga rápido e o novo sobe de leve. */
+html[data-rd-vt="troca"]::view-transition-old(rd-painel),
+html[data-rd-vt="troca"]::view-transition-old(rd-resultados) { animation: rd-vt-sai .1s ease-out both; }
+html[data-rd-vt="troca"]::view-transition-new(rd-painel),
+html[data-rd-vt="troca"]::view-transition-new(rd-resultados) { animation: rd-vt-entra-sobe .3s cubic-bezier(.2, .8, .2, 1) .09s both; }
+
+/* Mesmo radar: só o resultado se move, no sentido da aba ou da página. */
+html[data-rd-vt="resultados"]::view-transition-old(rd-resultados) { animation: rd-vt-sai .12s ease-out both; }
+html[data-rd-vt="resultados"]::view-transition-new(rd-resultados) { animation: rd-vt-entra-sobe .28s cubic-bezier(.2, .8, .2, 1) .04s both; }
+html[data-rd-vt="resultados-avanca"]::view-transition-old(rd-resultados) { animation: rd-vt-sai-esquerda .18s ease-in both; }
+html[data-rd-vt="resultados-avanca"]::view-transition-new(rd-resultados) { animation: rd-vt-entra-direita .3s cubic-bezier(.2, .8, .2, 1) .05s both; }
+html[data-rd-vt="resultados-volta"]::view-transition-old(rd-resultados) { animation: rd-vt-sai-direita .18s ease-in both; }
+html[data-rd-vt="resultados-volta"]::view-transition-new(rd-resultados) { animation: rd-vt-entra-esquerda .3s cubic-bezier(.2, .8, .2, 1) .05s both; }
+
+/* Abrir/fechar o formulário no desktop: a lista sai pela esquerda e o painel se estica até a
+   largura toda. As imagens não escalam (object-fit: none), então o texto não estica no caminho. */
+html[data-rd-vt="formulario"]::view-transition-old(rd-painel),
+html[data-rd-vt="formulario"]::view-transition-new(rd-painel) { block-size: 100%; object-fit: none; object-position: left top; }
+html[data-rd-vt="formulario"]::view-transition-old(rd-painel) { animation: rd-vt-sai .1s ease-out both; }
+html[data-rd-vt="formulario"]::view-transition-new(rd-painel) { animation: rd-vt-entra-sobe .32s cubic-bezier(.2, .8, .2, 1) .12s both; }
+html[data-rd-vt="formulario"]::view-transition-old(rd-lista) { animation: rd-vt-sai-esquerda .22s ease-in both; }
+html[data-rd-vt="formulario"]::view-transition-new(rd-lista) { animation: rd-vt-entra-esquerda .32s cubic-bezier(.2, .8, .2, 1) .06s both; }
+html[data-rd-vt="formulario"]::view-transition-old(rd-resultados) { animation: rd-vt-sai .12s ease-out both; }
+html[data-rd-vt="formulario"]::view-transition-new(rd-resultados) { animation: rd-vt-entra-sobe .32s cubic-bezier(.2, .8, .2, 1) .1s both; }
+
+/* Celular: lista → radar entra pela direita; "Meus radares" volta pela esquerda. */
+html[data-rd-vt="avanca"]::view-transition-old(rd-lista) { animation: rd-vt-tela-sai-esquerda .32s cubic-bezier(.2, .8, .2, 1) both; }
+html[data-rd-vt="avanca"]::view-transition-new(rd-painel) { animation: rd-vt-tela-entra-direita .32s cubic-bezier(.2, .8, .2, 1) both; }
+html[data-rd-vt="volta"]::view-transition-old(rd-painel) { animation: rd-vt-tela-sai-direita .3s cubic-bezier(.4, 0, .2, 1) both; }
+html[data-rd-vt="volta"]::view-transition-new(rd-lista) { animation: rd-vt-tela-entra-esquerda .32s cubic-bezier(.2, .8, .2, 1) both; }
+html[data-rd-vt="avanca"]::view-transition-old(rd-resultados), html[data-rd-vt="volta"]::view-transition-old(rd-resultados) { animation: rd-vt-sai .12s both; }
+html[data-rd-vt="avanca"]::view-transition-new(rd-resultados) { animation: rd-vt-tela-entra-direita .32s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* ── Modal: entra e sai (também ao fechar; `allow-discrete` segura o display) ─────────────────── */
+dialog.rd-modal {
+    opacity: 0; transform: translateY(12px) scale(.98);
+    transition: opacity .2s ease, transform .26s cubic-bezier(.2, .8, .2, 1), overlay .26s allow-discrete, display .26s allow-discrete;
+}
+dialog.rd-modal[open] { opacity: 1; transform: none; }
+@starting-style { dialog.rd-modal[open] { opacity: 0; transform: translateY(12px) scale(.98); } }
+dialog.rd-modal::backdrop {
+    background-color: rgba(15, 23, 42, 0);
+    transition: background-color .26s ease, overlay .26s allow-discrete, display .26s allow-discrete;
+}
+dialog.rd-modal[open]::backdrop { background-color: var(--ui-overlay, rgba(15, 23, 42, 0.55)); }
+@starting-style { dialog.rd-modal[open]::backdrop { background-color: rgba(15, 23, 42, 0); } }
+@media (max-width: 639px) {
+    dialog.rd-modal { opacity: 1; transform: translateY(100%); transition-duration: .3s; }
+    dialog.rd-modal[open] { transform: none; }
+    @starting-style { dialog.rd-modal[open] { opacity: 1; transform: translateY(100%); } }
+}
+.rd-mapa-vaga > .rd-mapa { animation: rd-aparece .3s ease-out both; }
+
+/* ── Microinterações ─────────────────────────────────────────────────────────────────────────── */
+@keyframes rd-surge { from { opacity: 0; transform: translateY(-4px); } }
+.rd-menu-lista:not([hidden]) { animation: rd-surge .16s cubic-bezier(.2, .8, .2, 1) both; transform-origin: top right; }
+.rd-toggletip-texto:not([hidden]) { animation: rd-surge .16s cubic-bezier(.2, .8, .2, 1) both; }
+.rd-linha-detalhe:not([hidden]) .rd-detalhes { animation: rd-surge .22s cubic-bezier(.2, .8, .2, 1) both; }
+.rd-item, .rd-aba, .rd-botao, .rd-botao-icone, .rd-pagina-botao, .rd-uf, .rd-chip-cobertura {
+    transition: background-color .18s ease, color .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.rd-botao:active, .rd-botao-icone:active { transform: translateY(1px); }
+/* Resumo dos filtros abre com altura animada onde o navegador sabe interpolar `auto`. */
+.rd-resumo { interpolate-size: allow-keywords; }
+.rd-resumo::details-content { block-size: 0; overflow: hidden; transition: block-size .26s cubic-bezier(.2, .8, .2, 1), content-visibility .26s allow-discrete; }
+.rd-resumo[open]::details-content { block-size: auto; }
+.rd-col-painel[data-modo] > :first-child { animation: none; }
+
+/* Listas longas (até ~700 opções): o navegador só desenha o que está à vista. */
+.rd-checklist label { content-visibility: auto; contain-intrinsic-size: auto 34px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .rd *, .rd *::before, .rd *::after, dialog.rd-modal, dialog.rd-modal::backdrop { animation: none !important; transition: none !important; }
+    html[data-rd-vt]::view-transition-group(*), html[data-rd-vt]::view-transition-old(*), html[data-rd-vt]::view-transition-new(*) { animation: none !important; }
+}
+
+/* ── Listas de opções: 40 por vez, mais ao rolar ────────────────────────────────────────────── */
+.rd-checklist label[hidden] { display: none; }
+.rd-checklist-mais { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; font-size: 14px; color: var(--ui-text-muted); }
+.rd-checklist-mais[hidden] { display: none; }
+.rd-girando-mini {
+    display: none; width: 14px; height: 14px; flex-shrink: 0; border-radius: 999px;
+    border: 2px solid var(--ui-border-soft); border-top-color: var(--ui-action);
+}
+.rd-carregando-mais .rd-girando-mini { display: inline-block; animation: rd-gira .8s linear infinite; }
+.rd-checklist .rd-entra { animation: rd-surge .26s cubic-bezier(.2, .8, .2, 1) both; }
+
+/* Listas cujos números vão mudar: spinner no cabeçalho e números pulsando no lugar. */
+.rd-faceta-topo { position: relative; padding-right: 28px; }
+.rd-faceta[data-atualizando] .rd-faceta-topo::after,
+.rd-faceta-graus[data-atualizando] > legend::after {
+    content: ''; width: 16px; height: 16px; border-radius: 999px;
+    border: 2px solid var(--ui-border-soft); border-top-color: var(--ui-action); animation: rd-gira .8s linear infinite;
+}
+.rd-faceta[data-atualizando] .rd-faceta-topo::after { position: absolute; right: 2px; top: 3px; }
+.rd-faceta-graus[data-atualizando] > legend::after { display: inline-block; vertical-align: -3px; margin-left: 8px; }
+[data-atualizando] .rd-opcao-n:not(:empty) {
+    color: transparent; border-radius: 4px;
+    background: linear-gradient(90deg, var(--ui-surface-strong) 0%, var(--ui-border-soft) 45%, var(--ui-surface-strong) 90%);
+    background-size: 220% 100%; animation: rd-brilho 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+    [data-atualizando] .rd-opcao-n:not(:empty) { color: var(--ui-text-faint); background: none; }
 }

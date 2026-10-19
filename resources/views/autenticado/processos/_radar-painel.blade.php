@@ -118,95 +118,98 @@
         </dl>
     </details>
 
-    <div class="rd-resultados-topo">
-        <nav class="rd-abas" aria-label="Resultados do radar">
-            <a href="{{ $url() }}" class="rd-aba" data-link data-no-active data-rd-chave="aba-novos" @if($aba === 'novos') aria-current="page" @endif>
-                Novos processos <span class="rd-contagem">{{ number_format($painel['totalNovos'], 0, ',', '.') }}</span>
+    {{-- Abas, busca, tabela e páginas: região que anima sozinha quando muda só o resultado. --}}
+    <div class="rd-resultados" data-rd-resultados>
+        <div class="rd-resultados-topo">
+            <nav class="rd-abas" aria-label="Resultados do radar">
+                <a href="{{ $url() }}" class="rd-aba" data-link data-no-active data-rd-chave="aba-novos" @if($aba === 'novos') aria-current="page" @endif>
+                    Novos processos <span class="rd-contagem">{{ number_format($painel['totalNovos'], 0, ',', '.') }}</span>
+                </a>
+                <a href="{{ $url(['aba' => 'previa']) }}" class="rd-aba" data-link data-no-active data-rd-chave="aba-previa" @if($aba === 'previa') aria-current="page" @endif>
+                    Prévia de 30 dias
+                </a>
+            </nav>
+            <form class="rd-busca rd-busca-resultados" method="GET" action="{{ $url() }}" role="search" data-rd-busca-form>
+                @if($aba === 'previa')<input type="hidden" name="aba" value="previa">@endif
+                <label for="rd-q" class="rd-sr">{{ $aba === 'previa' ? 'Buscar em toda a prévia de 30 dias' : 'Buscar em todos os novos processos deste radar' }}</label>
+                <input type="search" id="rd-q" name="q" value="{{ $busca }}" maxlength="120" class="rd-campo-texto" data-rd-chave="busca"
+                       placeholder="Nº, parte, classe…" aria-describedby="rd-alcance">
+                <button type="submit" class="rd-busca-enviar">
+                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span class="rd-sr">Buscar</span>
+                </button>
+            </form>
+            <a href="{{ route('app.processos.radar.csv', array_filter(['id' => $radar->id, 'aba' => $aba === 'previa' ? 'previa' : null, 'q' => $busca])) }}"
+               class="rd-botao" download>
+                <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+                Exportar CSV<span class="rd-sr">: {{ $aba === 'previa' ? 'prévia de 30 dias' : 'novos processos' }}{{ $busca !== '' ? ', só o que bate com a busca' : '' }}</span>
             </a>
-            <a href="{{ $url(['aba' => 'previa']) }}" class="rd-aba" data-link data-no-active data-rd-chave="aba-previa" @if($aba === 'previa') aria-current="page" @endif>
-                Prévia de 30 dias
-            </a>
-        </nav>
-        <form class="rd-busca rd-busca-resultados" method="GET" action="{{ $url() }}" role="search" data-rd-busca-form>
-            @if($aba === 'previa')<input type="hidden" name="aba" value="previa">@endif
-            <label for="rd-q" class="rd-sr">{{ $aba === 'previa' ? 'Buscar em toda a prévia de 30 dias' : 'Buscar em todos os novos processos deste radar' }}</label>
-            <input type="search" id="rd-q" name="q" value="{{ $busca }}" maxlength="120" class="rd-campo-texto" data-rd-chave="busca"
-                   placeholder="Nº, parte, classe…" aria-describedby="rd-alcance">
-            <button type="submit" class="rd-busca-enviar">
-                <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                <span class="rd-sr">Buscar</span>
-            </button>
-        </form>
-        <a href="{{ route('app.processos.radar.csv', array_filter(['id' => $radar->id, 'aba' => $aba === 'previa' ? 'previa' : null, 'q' => $busca])) }}"
-           class="rd-botao" download>
-            <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
-            Exportar CSV<span class="rd-sr">: {{ $aba === 'previa' ? 'prévia de 30 dias' : 'novos processos' }}{{ $busca !== '' ? ', só o que bate com a busca' : '' }}</span>
-        </a>
-    </div>
+        </div>
 
-    <p class="rd-alcance" id="rd-alcance">
-        @if($aba === 'novos')
-            Distribuídos a partir de {{ $vigencia->format('d/m/Y H:i') }}, quando os filtros atuais passaram a valer. Cada leitura com novidade manda um e-mail.
-            A busca percorre todos os novos processos deste radar, não só esta página.
-        @else
-            O que estes filtros teriam achado desde {{ $inicioPrevia }}, inclusive antes do radar. <strong>A prévia não dispara avisos.</strong>
-            “No radar” marca o que também está em Novos processos. A busca percorre os 30 dias inteiros, não só esta página.
-        @endif
-    </p>
-
-    @if($busca !== '')
-        <p class="rd-busca-status" role="status">
-            {{ number_format($pagina->total(), 0, ',', '.') }} {{ $pagina->total() === 1 ? 'resultado' : 'resultados' }} para “{{ $busca }}” {{ $aba === 'previa' ? 'em toda a prévia de 30 dias' : 'em todos os novos processos' }}.
-            <a href="{{ $aba === 'previa' ? $url(['aba' => 'previa']) : $url() }}" class="rd-link" data-link data-no-active data-rd-chave="limpar">Limpar busca</a>
-        </p>
-    @endif
-
-    @if($linhas === [])
-        <div class="rd-vazio">
-            @if($busca !== '')
-                <p>Nada encontrado para “{{ $busca }}” {{ $aba === 'previa' ? 'na prévia de 30 dias' : 'nos novos processos deste radar' }}.</p>
-                <p class="rd-apoio">Confira a grafia ou busque por outro trecho do número, da parte ou do local.</p>
-            @elseif($aba === 'novos')
-                <p>Nada novo desde {{ $vigencia->format('d/m/Y H:i') }}.</p>
-                <p class="rd-apoio">
-                    {{ $radar->ativo ? 'A próxima leitura da lista é às 06:30, 11h, 15h ou 19h (dia útil).' : 'Radar pausado: reative para voltar a receber processos novos.' }}
-                    Para calibrar os filtros, veja a <a href="{{ $url(['aba' => 'previa']) }}" class="rd-link" data-link data-no-active>prévia de 30 dias</a>.
-                </p>
+        <p class="rd-alcance" id="rd-alcance">
+            @if($aba === 'novos')
+                Distribuídos a partir de {{ $vigencia->format('d/m/Y H:i') }}, quando os filtros atuais passaram a valer. Cada leitura com novidade manda um e-mail.
+                A busca percorre todos os novos processos deste radar, não só esta página.
             @else
-                <p>Nenhum processo com estes filtros nos últimos 30 dias.</p>
-                <p class="rd-apoio">Vale revisar a classe, o assunto ou a localidade em <a href="{{ route('app.processos.radar.edit', $radar->id) }}" class="rd-link" data-link data-no-active>Editar filtros</a>.</p>
+                O que estes filtros teriam achado desde {{ $inicioPrevia }}, inclusive antes do radar. <strong>A prévia não dispara avisos.</strong>
+                “No radar” marca o que também está em Novos processos. A busca percorre os 30 dias inteiros, não só esta página.
+            @endif
+        </p>
+
+        @if($busca !== '')
+            <p class="rd-busca-status" role="status">
+                {{ number_format($pagina->total(), 0, ',', '.') }} {{ $pagina->total() === 1 ? 'resultado' : 'resultados' }} para “{{ $busca }}” {{ $aba === 'previa' ? 'em toda a prévia de 30 dias' : 'em todos os novos processos' }}.
+                <a href="{{ $aba === 'previa' ? $url(['aba' => 'previa']) : $url() }}" class="rd-link" data-link data-no-active data-rd-chave="limpar">Limpar busca</a>
+            </p>
+        @endif
+
+        @if($linhas === [])
+            <div class="rd-vazio">
+                @if($busca !== '')
+                    <p>Nada encontrado para “{{ $busca }}” {{ $aba === 'previa' ? 'na prévia de 30 dias' : 'nos novos processos deste radar' }}.</p>
+                    <p class="rd-apoio">Confira a grafia ou busque por outro trecho do número, da parte ou do local.</p>
+                @elseif($aba === 'novos')
+                    <p>Nada novo desde {{ $vigencia->format('d/m/Y H:i') }}.</p>
+                    <p class="rd-apoio">
+                        {{ $radar->ativo ? 'A próxima leitura da lista é às 06:30, 11h, 15h ou 19h (dia útil).' : 'Radar pausado: reative para voltar a receber processos novos.' }}
+                        Para calibrar os filtros, veja a <a href="{{ $url(['aba' => 'previa']) }}" class="rd-link" data-link data-no-active>prévia de 30 dias</a>.
+                    </p>
+                @else
+                    <p>Nenhum processo com estes filtros nos últimos 30 dias.</p>
+                    <p class="rd-apoio">Vale revisar a classe, o assunto ou a localidade em <a href="{{ route('app.processos.radar.edit', $radar->id) }}" class="rd-link" data-link data-no-active>Editar filtros</a>.</p>
+                @endif
+            </div>
+        @else
+            @include('autenticado.processos._radar-tabela', ['linhas' => $linhas, 'aba' => $aba])
+        @endif
+
+        <div class="rd-rodape-tabela">
+            <div class="rd-toggletip">
+                <button type="button" class="rd-toggletip-botao" data-rd-toggletip aria-expanded="false" aria-controls="rd-info-cobertura">
+                    TJSP · eproc
+                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                    <span class="rd-sr">: sobre a cobertura</span>
+                </button>
+                <div class="rd-toggletip-texto" id="rd-info-cobertura" hidden>
+                    <strong>{{ Radar::ROTULO_COBERTURA }}.</strong> {{ Radar::EXPLICACAO_COBERTURA }}
+                </div>
+            </div>
+            @if($pagina->total() > 0)
+                <nav class="rd-paginacao" aria-label="Páginas dos resultados">
+                    <span class="rd-paginacao-faixa">{{ number_format($pagina->firstItem(), 0, ',', '.') }}–{{ number_format($pagina->lastItem(), 0, ',', '.') }} de {{ number_format($pagina->total(), 0, ',', '.') }}</span>
+                    @if($pagina->onFirstPage())
+                        <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Página anterior</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
+                    @else
+                        <a href="{{ $pagina->previousPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-anterior"><span class="rd-sr">Página anterior</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+                    @endif
+                    @if($pagina->hasMorePages())
+                        <a href="{{ $pagina->nextPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-proxima"><span class="rd-sr">Próxima página</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
+                    @else
+                        <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Próxima página</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
+                    @endif
+                </nav>
             @endif
         </div>
-    @else
-        @include('autenticado.processos._radar-tabela', ['linhas' => $linhas, 'aba' => $aba])
-    @endif
-
-    <div class="rd-rodape-tabela">
-        <div class="rd-toggletip">
-            <button type="button" class="rd-toggletip-botao" data-rd-toggletip aria-expanded="false" aria-controls="rd-info-cobertura">
-                TJSP · eproc
-                <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
-                <span class="rd-sr">: sobre a cobertura</span>
-            </button>
-            <div class="rd-toggletip-texto" id="rd-info-cobertura" hidden>
-                <strong>{{ Radar::ROTULO_COBERTURA }}.</strong> {{ Radar::EXPLICACAO_COBERTURA }}
-            </div>
-        </div>
-        @if($pagina->total() > 0)
-            <nav class="rd-paginacao" aria-label="Páginas dos resultados">
-                <span class="rd-paginacao-faixa">{{ number_format($pagina->firstItem(), 0, ',', '.') }}–{{ number_format($pagina->lastItem(), 0, ',', '.') }} de {{ number_format($pagina->total(), 0, ',', '.') }}</span>
-                @if($pagina->onFirstPage())
-                    <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Página anterior</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span>
-                @else
-                    <a href="{{ $pagina->previousPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-anterior"><span class="rd-sr">Página anterior</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
-                @endif
-                @if($pagina->hasMorePages())
-                    <a href="{{ $pagina->nextPageUrl() }}" class="rd-pagina-botao" data-link data-no-active data-rd-chave="pag-proxima"><span class="rd-sr">Próxima página</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></a>
-                @else
-                    <span class="rd-pagina-botao" aria-disabled="true"><span class="rd-sr">Próxima página</span><svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></span>
-                @endif
-            </nav>
-        @endif
     </div>
 
     <dialog class="rd-modal rd-modal-confirmar" id="rd-excluir" aria-labelledby="rd-excluir-titulo" aria-describedby="rd-excluir-texto" data-rd-sem-fundo>

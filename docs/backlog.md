@@ -1646,3 +1646,5 @@ tags: [backlog]
 - [x] 2026-10-19 — [Radar de distribuição — tela nova](produtos/radar-distribuicao/README.md#tela-em-duas-colunas--19102026): lista + painel com navegação local, modal de cobertura (só SP, cobertura parcial), edição real de filtros, busca no histórico inteiro; 22 testes e claro/escuro desktop/celular.
 
 - [x] 2026-10-19 — [Radar de distribuição — quantidades](produtos/radar-distribuicao/README.md#quantidades-no-formulário--19102026): total da UF e "(n)" por filtro no recorte de 30 dias, com carregamento.
+
+- [x] 2026-10-19 — [Radar de distribuição — transições e carregamento sob demanda](produtos/radar-distribuicao/README.md#transições-e-carregamento-sob-demanda--19102026): View Transitions, pré-carga no hover, esqueletos, mapa e opções aos poucos.

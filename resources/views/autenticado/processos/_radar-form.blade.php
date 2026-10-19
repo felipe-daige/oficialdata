@@ -36,49 +36,32 @@
     @if($editando) @method('PUT') @endif
 
     <div class="rd-form-grade">
-        <div class="rd-form-principal">
-            <div class="rd-campo">
-                <label class="rd-rotulo" for="rd-nome">Nome do radar</label>
-                <input type="text" id="rd-nome" name="nome" class="rd-campo-texto" maxlength="120" required
-                       value="{{ old('nome', $editando ? $radar->nome : '') }}" placeholder="Ex.: Recuperações judiciais em SP"
-                       @error('nome') aria-invalid="true" aria-describedby="rd-nome-erro" @enderror>
-                @error('nome')<p class="rd-erro-campo" id="rd-nome-erro">{{ $message }}</p>@enderror
+        <div class="rd-campo">
+            <label class="rd-rotulo" for="rd-nome">Nome do radar</label>
+            <input type="text" id="rd-nome" name="nome" class="rd-campo-texto" maxlength="120" required
+                   value="{{ old('nome', $editando ? $radar->nome : '') }}" placeholder="Ex.: Recuperações judiciais em SP"
+                   @error('nome') aria-invalid="true" aria-describedby="rd-nome-erro" @enderror>
+            @error('nome')<p class="rd-erro-campo" id="rd-nome-erro">{{ $message }}</p>@enderror
+        </div>
+
+        <fieldset class="rd-campo">
+            <legend class="rd-rotulo">Cobertura</legend>
+            <input type="hidden" name="uf" id="rd-form-uf" value="{{ $ufValida ? $ufAtual : '' }}">
+            <div class="rd-cobertura-linha">
+                <span class="rd-chip-cobertura" data-rd-cobertura-chip aria-live="polite">
+                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
+                    <span data-rd-cobertura-texto>{{ $ufValida ? $ufAtual.' · '.\App\Support\Uf::nome($ufAtual) : 'Nenhuma cobertura selecionada' }}</span>
+                </span>
+                <button type="button" class="rd-botao rd-botao-acao-contorno" data-rd-cobertura-abrir data-alvo="rd-form-uf"
+                        @error('uf') aria-describedby="rd-uf-erro" @enderror>
+                    <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+                    Selecionar cobertura
+                </button>
+                <span class="rd-uf-total" data-rd-uf-total></span>
             </div>
-
-            <fieldset class="rd-campo">
-                <legend class="rd-rotulo">Cobertura</legend>
-                <input type="hidden" name="uf" id="rd-form-uf" value="{{ $ufValida ? $ufAtual : '' }}">
-                <div class="rd-cobertura-linha">
-                    <span class="rd-chip-cobertura" data-rd-cobertura-chip aria-live="polite">
-                        <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6-5.3-6-11a6 6 0 1 1 12 0c0 5.7-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>
-                        <span data-rd-cobertura-texto>{{ $ufValida ? $ufAtual.' · '.\App\Support\Uf::nome($ufAtual) : 'Nenhuma cobertura selecionada' }}</span>
-                    </span>
-                    <button type="button" class="rd-botao rd-botao-acao-contorno" data-rd-cobertura-abrir data-alvo="rd-form-uf"
-                            @error('uf') aria-describedby="rd-uf-erro" @enderror>
-                        <svg class="rd-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
-                        Selecionar cobertura
-                    </button>
-                    <span class="rd-uf-total" data-rd-uf-total></span>
-                </div>
-                <p class="rd-ajuda"><strong>{{ Radar::ROTULO_COBERTURA }}.</strong> {{ Radar::EXPLICACAO_COBERTURA }}</p>
-                @error('uf')<p class="rd-erro-campo" id="rd-uf-erro">{{ $message }}</p>@enderror
-            </fieldset>
-        </div>
-
-        {{-- Quantidades no recorte da prévia: preenchidas por JS (RadarDistribuicaoController::contagens)
-             a cada filtro marcado; até lá, esqueleto de carregamento. --}}
-        <div class="rd-quantidades" data-rd-resumo aria-live="polite" aria-atomic="true">
-            <p class="rd-quantidades-total">
-                <span class="rd-girando" aria-hidden="true"></span>
-                <strong data-rd-total></strong>
-                <span data-rd-total-rotulo>Calculando quantos processos batem com estes filtros…</span>
-            </p>
-            <p class="rd-apoio" data-rd-janela>Contagem sobre os últimos 30 dias da lista de distribuição, o mesmo recorte da prévia.</p>
-            <p class="rd-erro-campo" data-rd-contagem-erro hidden>
-                Não foi possível calcular as quantidades agora.
-                <button type="button" class="rd-link rd-link-botao" data-rd-contagem-repetir>Tentar de novo</button>
-            </p>
-        </div>
+            <p class="rd-ajuda"><strong>{{ Radar::ROTULO_COBERTURA }}.</strong> {{ Radar::EXPLICACAO_COBERTURA }}</p>
+            @error('uf')<p class="rd-erro-campo" id="rd-uf-erro">{{ $message }}</p>@enderror
+        </fieldset>
     </div>
 
     {{-- Os três filtros lado a lado: lista alta e larga o bastante para comparar as quantidades.
@@ -122,7 +105,7 @@
                    value="{{ old('orgao_contem', $editando ? $radar->orgao_contem : '') }}" placeholder="Ex.: Falências">
         </div>
 
-        <fieldset class="rd-campo">
+        <fieldset class="rd-campo rd-faceta-graus">
             <legend class="rd-rotulo">Grau <span class="rd-rotulo-apoio">(sem marcar = 1º grau)</span></legend>
             <div class="rd-graus">
                 <label><input type="checkbox" name="graus[]" value="1" @checked(in_array(1, $graus, true))> <span><span data-rd-nome>1º grau</span> <span class="rd-opcao-n" data-rd-n aria-hidden="true"></span></span></label>
@@ -132,7 +115,12 @@
     </div>
 
     <div class="rd-form-acoes">
-        <p class="rd-form-total" aria-hidden="true"><strong data-rd-total-rodape>…</strong> em 30 dias</p>
+        {{-- Quantidade com os filtros atuais, no recorte da prévia (RadarDistribuicaoController::contagens). --}}
+        <p class="rd-form-total" data-rd-resumo aria-live="polite" aria-atomic="true">
+            <span class="rd-girando" aria-hidden="true"></span>
+            <strong data-rd-total-rodape>…</strong> <span data-rd-total-rotulo>processos em 30 dias</span>
+            <span class="rd-erro-campo" data-rd-contagem-erro hidden>Sem quantidades agora. <button type="button" class="rd-link rd-link-botao" data-rd-contagem-repetir>Tentar de novo</button></span>
+        </p>
         <a href="{{ $cancelar }}" class="rd-botao" data-link data-no-active>Cancelar</a>
         <button type="submit" class="rd-botao rd-botao-primario">{{ $editando ? 'Salvar alterações' : 'Criar radar' }}</button>
     </div>

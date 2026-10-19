@@ -869,6 +869,7 @@ Route::middleware([
             Route::get('/', 'index')->name('index');
             Route::get('/novo', 'create')->name('create');
             Route::post('/contagens', 'contagens')->middleware('throttle:120,1')->name('contagens');
+            Route::get('/mapa-cobertura', 'mapa')->name('mapa');
             Route::post('/', 'store')->name('store');
             Route::get('/{id}', 'show')->whereNumber('id')->name('show');
             Route::get('/{id}/editar', 'edit')->whereNumber('id')->name('edit');

@@ -5,6 +5,8 @@
  *   atrasada nunca pinta por cima da seleção atual (versão + AbortController + isCurrent).
  * - Modal de cobertura (<dialog>): seleção temporária, mapa e lista sincronizados, foco contido,
  *   Escape e retorno ao botão que abriu.
+ * - Transições (View Transitions) por tipo de troca, esqueleto enquanto carrega e pré-carga do
+ *   painel no hover/foco; mapa do modal e opções das listas chegam sob demanda.
  * - Tudo delegado na raiz da view: a troca do painel não deixa listener órfão.
  *
  * Doc: docs/produtos/radar-distribuicao/README.md
@@ -42,6 +44,93 @@
         });
     }
 
+    // ── Pré-carregamento ──────────────────────────────────────────────────────────────────────
+    // Passar o mouse ou focar um link do radar já busca o painel; o clique usa o que chegou e a
+    // troca fica instantânea. O núcleo do SPA também pré-carrega no hover, mas o cache dele não
+    // chega à navegação local — por isso o evento para na raiz do radar (sem busca dobrada).
+    var PRE_CARGA_TTL = 20000;
+    var preCarga = new Map();
+
+    function buscarPainel(url, sinal, preCarregamento) {
+        var headers = { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' };
+        // Sem este cabeçalho o servidor registraria na trilha da conta uma visita que não houve.
+        if (preCarregamento) headers['X-SPA-Prefetch'] = '1';
+        return fetch(url, { headers: headers, credentials: 'same-origin', cache: 'no-store', signal: sinal }).then(function (r) {
+            if (r.redirected && !ROTA.test(new URL(r.url).pathname)) throw new Error('sessao');
+            if (!r.ok) throw new Error(r.status === 404 ? 'nao-encontrado' : 'falha');
+            return r.text();
+        });
+    }
+
+    function preCarregar(url) {
+        var item = preCarga.get(url);
+        if (item && Date.now() - item.ts < PRE_CARGA_TTL) return;
+        var promessa = buscarPainel(url, undefined, true);
+        preCarga.set(url, { ts: Date.now(), promessa: promessa });
+        promessa.catch(function () { if (preCarga.get(url) && preCarga.get(url).promessa === promessa) preCarga.delete(url); });
+        while (preCarga.size > 12) preCarga.delete(preCarga.keys().next().value);
+    }
+
+    // Usa uma vez só: guardado por mais tempo, o painel envelheceria em relação ao banco.
+    function tomarPreCarga(url) {
+        var item = preCarga.get(url);
+        preCarga.delete(url);
+        return item && Date.now() - item.ts < PRE_CARGA_TTL ? item.promessa : null;
+    }
+
+    // ── Esqueleto e transição ─────────────────────────────────────────────────────────────────
+    function esqueleto(soResultados) {
+        var el = document.createElement('div');
+        el.className = 'rd-esqueleto' + (soResultados ? ' rd-esqueleto--resultados' : '');
+        el.setAttribute('aria-hidden', 'true');
+        var linhas = '';
+        for (var i = 0; i < 6; i++) linhas += '<div class="rd-esq rd-esq-linha"></div>';
+        el.innerHTML = (soResultados ? '' : '<div class="rd-esq rd-esq-titulo"></div>'
+            + '<div class="rd-esq-grupo"><div class="rd-esq rd-esq-botao"></div><div class="rd-esq rd-esq-botao"></div><div class="rd-esq rd-esq-botao"></div></div>'
+            + '<div class="rd-esq rd-esq-faixa"></div>')
+            + '<div class="rd-esq-grupo"><div class="rd-esq rd-esq-aba"></div><div class="rd-esq rd-esq-aba"></div></div>' + linhas;
+        return el;
+    }
+
+    // Que movimento a troca pede. Compara com a URL que o painel MOSTRA (no Voltar o navegador já
+    // trocou location antes do evento chegar).
+    function tipoTransicao(raiz, painel, novaRaiz, novoPainel, alvo, celular) {
+        var etapaNova = novaRaiz.dataset.etapa || 'lista';
+        if (celular && etapaNova !== raiz.dataset.etapa) return etapaNova === 'detalhe' ? 'avanca' : 'volta';
+        var modoVelho = painel.dataset.modo, modoNovo = novoPainel.dataset.modo;
+        if (modoVelho !== modoNovo) return !celular && (modoNovo === 'formulario' || modoVelho === 'formulario') ? 'formulario' : 'troca';
+        if ((novaRaiz.dataset.selecionado || '') !== (raiz.dataset.selecionado || '')) return 'troca';
+        var antes = new URL(raiz.dataset.rdUrl || location.href, location.origin);
+        var abaAntes = antes.searchParams.get('aba') === 'previa' ? 1 : 0;
+        var abaDepois = alvo.searchParams.get('aba') === 'previa' ? 1 : 0;
+        if (abaAntes !== abaDepois) return abaDepois > abaAntes ? 'resultados-avanca' : 'resultados-volta';
+        var pagAntes = +(antes.searchParams.get('page') || 1), pagDepois = +(alvo.searchParams.get('page') || 1);
+        if (pagAntes !== pagDepois) return pagDepois > pagAntes ? 'resultados-avanca' : 'resultados-volta';
+        return 'resultados';
+    }
+
+    // View Transitions do navegador quando existem (e o usuário não pediu menos movimento); sem
+    // elas, a troca é direta. Resolve quando o DOM novo está no lugar — o SPA guarda o snapshot
+    // do histórico logo depois, então não pode esperar a animação acabar.
+    var transicaoSeq = 0;
+    function transicao(tipo, atualizar) {
+        var html = document.documentElement;
+        var pode = typeof document.startViewTransition === 'function' && !document.hidden
+            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!pode) { atualizar(); return Promise.resolve(); }
+        var minha = ++transicaoSeq;
+        html.setAttribute('data-rd-vt', tipo);
+        try {
+            var vt = document.startViewTransition(atualizar);
+            vt.finished.catch(function () {}).then(function () { if (minha === transicaoSeq) html.removeAttribute('data-rd-vt'); });
+            return vt.updateCallbackDone;
+        } catch (e) {
+            html.removeAttribute('data-rd-vt');
+            atualizar();
+            return Promise.resolve();
+        }
+    }
+
     function renderizar(raiz, alvo, isCurrent) {
         var painel = raiz.querySelector('[data-rd-painel]');
         if (!painel) return Promise.resolve(false);
@@ -54,40 +143,47 @@
 
         var chaveFoco = (document.activeElement && painel.contains(document.activeElement)) ? document.activeElement.getAttribute('data-rd-chave') : null;
         var focoNoPainel = painel.contains(document.activeElement);
-        var carregando = setTimeout(function () { painel.classList.add('rd-carregando'); }, 150);
+        var celular = window.matchMedia('(max-width: 1023px)').matches;
+        var atual = new URL(raiz.dataset.rdUrl || location.href, location.origin);
+        // Mesmo radar (aba, página, busca): só a área de resultados mostra que está carregando.
+        var resultados = atual.pathname === alvo.pathname && painel.dataset.modo === 'radar' ? painel.querySelector('[data-rd-resultados]') : null;
+        var idAlvo = (alvo.pathname.match(/\/radar\/(\d+)$/) || [])[1];
+        var item = celular && raiz.dataset.etapa === 'lista' && idAlvo ? raiz.querySelector('[data-rd-itens] a[data-rd-id="' + idAlvo + '"]') : null;
+        var sinal = null;
+        var carregando = setTimeout(function () {
+            if (item) { item.setAttribute('aria-busy', 'true'); sinal = item; return; }
+            sinal = esqueleto(!!resultados);
+            (resultados || painel).appendChild(sinal);
+        }, 120);
         painel.setAttribute('aria-busy', 'true');
+        var limparSinal = function () {
+            if (!sinal) return;
+            if (sinal.classList.contains('rd-esqueleto')) sinal.remove(); else sinal.removeAttribute('aria-busy');
+            sinal = null;
+        };
 
-        return fetch(alvo.href, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
-            credentials: 'same-origin', cache: 'no-store', signal: controle.signal,
-        }).then(function (resposta) {
+        return (tomarPreCarga(alvo.href) || buscarPainel(alvo.href, controle.signal, false)).then(function (html) {
             if (controle.signal.aborted || token !== versao) return false;
-            // Sessão vencida (redirect para o login): só um carregamento inteiro resolve.
-            if (resposta.redirected && !ROTA.test(new URL(resposta.url).pathname)) {
-                location.assign(alvo.href);
-                return false;
-            }
-            if (!resposta.ok) throw new Error(resposta.status === 404 ? 'nao-encontrado' : 'falha');
-            return resposta.text().then(function (html) {
-                if (controle.signal.aborted || token !== versao) return false;
-                var doc = new DOMParser().parseFromString(html, 'text/html');
-                var novaRaiz = doc.querySelector(RAIZ);
-                var novoPainel = doc.querySelector('[data-rd-painel]');
-                if (!novaRaiz || !novoPainel) throw new Error('falha');
-                if (!raiz.isConnected || token !== versao || !isCurrent()) return false;
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var novaRaiz = doc.querySelector(RAIZ);
+            var novoPainel = doc.querySelector('[data-rd-painel]');
+            if (!novaRaiz || !novoPainel) throw new Error('falha');
+            if (!raiz.isConnected || token !== versao || !isCurrent()) return false;
+            clearTimeout(carregando);
+            return transicao(tipoTransicao(raiz, painel, novaRaiz, novoPainel, alvo, celular), function () {
+                limparSinal();
                 aplicar(raiz, painel, novaRaiz, novoPainel, doc, chaveFoco, focoNoPainel);
-                return true;
-            });
+                raiz.dataset.rdUrl = alvo.href;
+            }).then(function () { return true; });
         }).catch(function (falha) {
+            if (falha.message === 'sessao') { location.assign(alvo.href); return false; }
             if (falha.name === 'AbortError' || token !== versao || !isCurrent()) return false;
             mostrarFalha(painel, alvo, falha.message === 'nao-encontrado');
             return false;
         }).finally(function () {
             clearTimeout(carregando);
-            if (token === versao) {
-                painel.classList.remove('rd-carregando');
-                painel.removeAttribute('aria-busy');
-            }
+            limparSinal();
+            if (token === versao) painel.removeAttribute('aria-busy');
         });
     }
 
@@ -113,6 +209,7 @@
         }
         marcarSelecionado(raiz);
         aplicarListaRadares(raiz);
+        iniciarListas(raiz);
         iniciarContagens(raiz);
 
         var mudouEtapa = etapaAntes !== raiz.dataset.etapa;
@@ -304,9 +401,39 @@
         dialogo.querySelector('[data-rd-cob-erro]').hidden = true;
         sincronizarCobertura(dialogo);
         garantirTotalUf(raiz);
+        carregarMapa(dialogo);
         abrirDialogo(dialogo, abridor);
         var marcado = dialogo.querySelector('[data-rd-uf]:checked') || dialogo.querySelector('[data-rd-uf]:not(:disabled)');
         if (marcado) marcado.focus();
+    }
+
+    // Mapa sob demanda: ~70 KB que só quem abre o modal precisa. Uma busca por documento (o módulo
+    // sobrevive às navegações do SPA) e cache do navegador na rota. Falhou? A lista é completa.
+    var mapaPromessa = null;
+    function obterMapa(url) {
+        if (!mapaPromessa) {
+            mapaPromessa = fetch(url, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+                .then(function (r) { if (!r.ok) throw new Error('mapa'); return r.text(); });
+            mapaPromessa.catch(function () { mapaPromessa = null; });
+        }
+        return mapaPromessa;
+    }
+
+    function carregarMapa(dialogo) {
+        var vaga = dialogo && dialogo.querySelector('[data-rd-mapa-vaga]');
+        if (!vaga || vaga.querySelector('svg')) return;
+        obterMapa(vaga.dataset.url).then(function (html) {
+            if (!vaga.isConnected || vaga.querySelector('svg')) return;
+            vaga.innerHTML = html; // fragmento do próprio servidor, sem dado de usuário
+            vaga.removeAttribute('aria-busy');
+            sincronizarCobertura(dialogo);
+        }).catch(function () {
+            if (!vaga.isConnected) return;
+            vaga.removeAttribute('aria-busy');
+            var esq = vaga.querySelector('.rd-esq-mapa');
+            if (esq) esq.remove();
+            vaga.querySelector('[data-rd-mapa-falha]').hidden = false;
+        });
     }
 
     function alternarUf(dialogo, uf, ligar) {
@@ -433,6 +560,12 @@
 
         form.setAttribute('data-contando', '');
         if (resumo) resumo.setAttribute('aria-busy', 'true');
+        // As listas que vão mudar mostram que estão atualizando; a que acabou de ser clicada, não
+        // (a contagem dela não depende da própria seleção).
+        var origem = form.__rdListaAtiva && form.__rdListaAtiva.closest('.rd-faceta');
+        form.querySelectorAll('.rd-faceta, .rd-faceta-graus').forEach(function (f) {
+            if (f === origem) f.removeAttribute('data-atualizando'); else f.setAttribute('data-atualizando', '');
+        });
         if (erro) erro.hidden = true;
 
         postarContagens(form.dataset.rdContagens, {
@@ -448,12 +581,13 @@
         }).catch(function (falha) {
             if (falha.name === 'AbortError' || token !== e.versao || !form.isConnected) return;
             if (erro) erro.hidden = false;
-            var total = form.querySelector('[data-rd-total-rotulo]');
-            if (total && !form.hasAttribute('data-contado')) total.textContent = 'Quantidades indisponíveis no momento.';
+            var rodapeErro = form.querySelector('[data-rd-total-rodape]');
+            if (rodapeErro && !form.hasAttribute('data-contado')) rodapeErro.textContent = '—';
         }).finally(function () {
             if (token !== e.versao) return;
             form.removeAttribute('data-contando');
             if (resumo) resumo.removeAttribute('aria-busy');
+            form.querySelectorAll('[data-atualizando]').forEach(function (f) { f.removeAttribute('data-atualizando'); });
         });
     }
 
@@ -479,24 +613,10 @@
         });
         ordenarPorQuantidade(form);
 
-        var semClasse = !form.querySelector('input[name="classes[]"]:checked');
-        var total = form.querySelector('[data-rd-total]');
         var rotulo = form.querySelector('[data-rd-total-rotulo]');
-        var janela = form.querySelector('[data-rd-janela]');
         var rodape = form.querySelector('[data-rd-total-rodape]');
-        if (total) total.textContent = NUM.format(d.total);
         if (rodape) rodape.textContent = NUM.format(d.total);
-        if (rotulo) {
-            rotulo.textContent = semClasse
-                ? (d.total === 1 ? 'processo no recorte — marque ao menos uma classe para criar o radar' : 'processos no recorte — marque ao menos uma classe para criar o radar')
-                : (d.total === 1 ? 'processo bate com estes filtros' : 'processos batem com estes filtros');
-        }
-        if (janela) {
-            var porDia = d.total / d.dias;
-            janela.textContent = 'Nos últimos ' + d.dias + ' dias (desde ' + dataBr(d.desde) + '), '
-                + (d.total === 0 ? 'nenhum' : (porDia < 1 ? 'menos de 1 por dia' : '≈ ' + NUM.format(Math.round(porDia)) + ' por dia'))
-                + '. É o mesmo recorte da prévia; o número ao lado de cada opção já considera os outros filtros marcados, e as opções aparecem da maior para a menor quantidade.';
-        }
+        if (rotulo) rotulo.textContent = (d.total === 1 ? 'processo' : 'processos') + ' em ' + d.dias + ' dias';
         pintarTotalUf(form.closest(RAIZ) || document, (new FormData(form)).get('uf'), d);
     }
 
@@ -512,9 +632,62 @@
             rotulos.sort(function (a, b) {
                 var ma = a.querySelector('input').checked ? 1 : 0, mb = b.querySelector('input').checked ? 1 : 0;
                 return (mb - ma) || (+b.dataset.n - +a.dataset.n) || (+a.dataset.ordem - +b.dataset.ordem);
-            }).forEach(function (r) { lista.appendChild(r); });
+            }).forEach(function (r) { lista.insertBefore(r, lista.querySelector('[data-rd-mais]')); });
+            janelaLista(lista, false);
         });
         form.__rdListaAtiva = null;
+    }
+
+    // ── Listas de opções aos poucos ───────────────────────────────────────────────────────────
+    // As opções vêm todas no HTML (a busca precisa de todas), mas a lista mostra 40 por vez: ao
+    // chegar perto do fim, aparece "Carregando mais…" e entram as próximas. Marcadas sempre à vista.
+    var LOTE = 40;
+
+    function janelaLista(lista, reiniciar) {
+        var campo = lista.parentElement.querySelector('[data-rd-checklist-busca]');
+        var termo = normaliza(campo ? campo.value.trim() : '');
+        if (reiniciar || !lista.__rdLimite) lista.__rdLimite = LOTE;
+        var limite = lista.__rdLimite, mostradas = 0, total = 0;
+        lista.querySelectorAll(':scope > label').forEach(function (rotulo) {
+            var nome = rotulo.querySelector('[data-rd-nome]');
+            if (termo && normaliza(nome ? nome.textContent : rotulo.textContent).indexOf(termo) === -1) { rotulo.hidden = true; return; }
+            total++;
+            var ver = rotulo.querySelector('input').checked || mostradas < limite;
+            if (ver) mostradas++;
+            if (rotulo.hidden && ver && !reiniciar) rotulo.classList.add('rd-entra');
+            rotulo.hidden = !ver;
+        });
+        var mais = lista.querySelector('[data-rd-mais]');
+        if (mais) {
+            mais.hidden = mostradas >= total;
+            mais.classList.remove('rd-carregando-mais');
+            var texto = mais.querySelector('[data-rd-mais-texto]');
+            if (texto) texto.textContent = 'Mostrando ' + NUM.format(mostradas) + ' de ' + NUM.format(total) + ' · role para ver mais';
+        }
+        var vazio = lista.nextElementSibling;
+        if (vazio && vazio.classList.contains('rd-checklist-vazio')) vazio.hidden = total > 0;
+    }
+
+    function iniciarListas(raiz) {
+        raiz.querySelectorAll('[data-rd-checklist]').forEach(function (lista) {
+            if (lista.__rdJanela) return;
+            lista.__rdJanela = true;
+            janelaLista(lista, true);
+            var mais = lista.querySelector('[data-rd-mais]');
+            if (!mais || typeof IntersectionObserver !== 'function') return;
+            new IntersectionObserver(function (entradas) {
+                if (!entradas.some(function (e) { return e.isIntersecting; }) || mais.hidden || mais.classList.contains('rd-carregando-mais')) return;
+                mais.classList.add('rd-carregando-mais');
+                var texto = mais.querySelector('[data-rd-mais-texto]');
+                if (texto) texto.textContent = 'Carregando mais…';
+                // Um instante para o "carregando" ser visto; as opções já estão no documento.
+                setTimeout(function () {
+                    if (!lista.isConnected) return;
+                    lista.__rdLimite += LOTE;
+                    janelaLista(lista, false);
+                }, 220);
+            }, { root: lista, rootMargin: '0px 0px 60px 0px' }).observe(mais);
+        });
     }
 
     function pintarTotalUf(escopo, uf, d) {
@@ -546,11 +719,37 @@
         marcarSelecionado(raiz);
         aplicarListaRadares(raiz);
         focarErros(raiz.querySelector('[data-rd-painel]'));
+        iniciarListas(raiz);
         iniciarContagens(raiz);
+        raiz.dataset.rdUrl = location.href;
+
+        function talvezPreCarregar(e) {
+            var t = e.target;
+            if (!t || !t.closest) return;
+            var cobertura = t.closest('[data-rd-cobertura-abrir]');
+            var vaga = raiz.querySelector('[data-rd-mapa-vaga]');
+            if (cobertura && vaga && !vaga.querySelector('svg')) obterMapa(vaga.dataset.url).catch(function () {});
+            var link = t.closest('a[data-link][href]');
+            if (!link || !raiz.contains(link)) return;
+            var url = new URL(link.href, location.origin);
+            if (url.origin !== location.origin || !ROTA.test(url.pathname)) return;
+            e.stopPropagation();
+            var atual = new URL(raiz.dataset.rdUrl || location.href, location.origin);
+            if (url.pathname + url.search !== atual.pathname + atual.search) preCarregar(url.href);
+        }
+        raiz.addEventListener('animationend', function (e) {
+            if (e.target.classList && e.target.classList.contains('rd-entra')) e.target.classList.remove('rd-entra');
+        });
+        raiz.addEventListener('mouseover', talvezPreCarregar);
+        raiz.addEventListener('focusin', talvezPreCarregar);
 
         raiz.addEventListener('input', function (e) {
             if (e.target.id === 'rd-busca-radar') aplicarListaRadares(raiz);
             if (e.target.name === 'orgao_contem' && e.target.form) pedirContagens(e.target.form, 500);
+            if (e.target.matches('[data-rd-checklist-busca]')) {
+                var listaBusca = e.target.closest('.rd-busca').nextElementSibling;
+                if (listaBusca && listaBusca.matches('[data-rd-checklist]')) { listaBusca.scrollTop = 0; janelaLista(listaBusca, true); }
+            }
             if (e.target.id === 'rd-cob-busca') filtrarUfs(e.target.closest('dialog'));
         });
         raiz.addEventListener('change', function (e) {

@@ -150,6 +150,19 @@ class RadarDistribuicaoController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * SVG do mapa do modal de cobertura, carregado sob demanda (~70 KB fora de cada página). A
+     * URL só devolve este fragmento, então pode ficar no cache do navegador.
+     */
+    public function mapa(Request $request)
+    {
+        $this->exigirAcesso($request);
+
+        return response()->view('autenticado.processos._radar-mapa')
+            ->header('Cache-Control', 'private, max-age=86400')
+            ->header('Vary', 'Cookie');
+    }
+
     /** CSV do que a aba mostra — com a busca aplicada, em todas as páginas. */
     public function csv(Request $request, int $id)
     {

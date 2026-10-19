@@ -388,5 +388,21 @@ it('contagem é só de quem tem acesso e só para UF com cobertura', function ()
     $this->actingAs($this->admin)->postJson('/app/processos/radar/contagens', ['uf' => 'RJ'])->assertStatus(422)->assertJsonValidationErrors('uf');
     $this->actingAs($this->admin)->get('/app/processos/radar/novo')->assertOk()
         ->assertSee('data-rd-contagens="'.route('app.processos.radar.contagens').'"', false)
-        ->assertSee('data-rd-n', false)->assertSee('Calculando quantos processos batem com estes filtros');
+        ->assertSee('data-rd-n', false)->assertSee('data-rd-mais', false)->assertSee('data-rd-total-rodape', false)->assertDontSee('rd-quantidades', false);
+});
+
+it('o mapa do modal chega sob demanda, só para quem tem acesso', function () {
+    $cliente = User::factory()->create(['is_admin' => false]);
+    $this->actingAs($cliente)->get('/app/processos/radar/mapa-cobertura')->assertNotFound();
+
+    // A página traz só a vaga do mapa (~70 KB a menos); o SVG vem da rota própria.
+    $this->actingAs($this->admin)->get('/app/processos/radar/novo')->assertOk()
+        ->assertSee('data-url="'.route('app.processos.radar.mapa').'"', false)
+        ->assertDontSee('data-rd-mapa-uf="SP"', false);
+
+    $resposta = $this->actingAs($this->admin)->get('/app/processos/radar/mapa-cobertura')->assertOk();
+    expect($resposta->getContent())->toContain('data-rd-mapa-uf="SP" role="checkbox"')
+        ->toContain('data-rd-mapa-uf="RJ" aria-hidden="true"')
+        ->not->toContain('<html')
+        ->and($resposta->headers->get('Cache-Control'))->toContain('max-age=86400');
 });

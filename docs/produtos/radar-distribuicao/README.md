@@ -60,6 +60,7 @@ processos no 1º grau e **315.018** no 2º desde 2025; 112 classes, 775 assuntos
 | GET | `/app/processos/radar/{id}/editar` | `edit` — formulário no painel |
 | PUT | `/app/processos/radar/{id}` | `update` — mesma validação do `store` |
 | PATCH | `/app/processos/radar/{id}/cobertura` | `cobertura` — modal do painel; só UF de `COBERTURAS` |
+| GET | `/app/processos/radar/mapa-cobertura` | `mapa` — SVG do modal de cobertura sob demanda (fragmento; `Cache-Control: private, max-age=86400`) |
 | POST | `/app/processos/radar/contagens` | `contagens` — JSON com total da UF, total com os filtros e uma contagem por opção (classe, assunto, localidade, grau); `throttle:120,1` |
 | GET | `/app/processos/radar/{id}/csv` | `csv` — o que a aba mostra (`?aba=previa` = 30 dias inteiros), com a busca `?q=`; `;`, UTF-8 com BOM |
 | POST | `/app/processos/radar/{id}/alternar` | pausar/reativar |
@@ -169,6 +170,35 @@ render real como admin e respostas reais do endpoint: carregamento, preenchido (
 dias), marcar "Recuperação Judicial" atualiza total/graus/assuntos/localidades (28), total no modal,
 falha. Testes: semântica de faceta e janela, acesso/UF inválida, placeholders na tela.
 
+## Transições e carregamento sob demanda — 19/10/2026
+
+Pedido do Felipe ("transição suave e bonita", "com lazy loading").
+
+- **Transições** (View Transitions do navegador, só durante a troca via `html[data-rd-vt]`): trocar
+  de radar = painel apaga e o novo sobe de leve; aba/página = só os resultados deslizam no sentido
+  (Novos → Prévia e próxima página pela direita, volta pela esquerda); abrir/fechar o formulário no
+  desktop = lista sai pela esquerda e o painel se estica sem distorcer o texto; celular = lista →
+  radar entra pela direita, "Meus radares" volta pela esquerda. Modal entra/sai com fade e escala
+  (folha que sobe no celular), menu/detalhe/resumo com microanimação. Sem suporte ou com "reduzir
+  movimento": troca direta.
+- **Pré-carga:** hover/foco num link do radar já busca o painel (`X-SPA-Prefetch`, 20 s, uso único);
+  o clique não busca de novo. O evento para na raiz para o núcleo do SPA não buscar em dobro.
+- **Esqueleto:** depois de 120 ms sem resposta, esqueleto no painel (outro radar/formulário) ou só nos
+  resultados (aba, página, busca); no celular, spinner no item tocado.
+- **Mapa sob demanda:** o SVG (~70 KB) saiu da página; vem na 1ª abertura do modal (rota `mapa`,
+  cache do navegador, uma busca por documento), com esqueleto. Falhou: a lista do modal é completa.
+- **Listas de opções:** 40 por vez, "Carregando mais…" ao rolar até o fim, marcadas sempre à vista;
+  a busca da lista procura em todas. `content-visibility: auto` nas opções.
+- **Contagem em andamento:** as listas cujos números vão mudar (não a clicada) mostram spinner no
+  cabeçalho e números pulsando. A caixa grande do total saiu (pedido do Felipe); o total ficou no
+  rodapé fixo, com spinner e "Tentar de novo".
+
+**Validação:** 35 checagens em Chrome headless, claro e escuro, desktop e celular: pré-carga 1×
+sem busca repetida no clique, tipo de transição certo em cada troca e atributo removido no fim,
+esqueleto só nos resultados com rede lenta, mapa com esqueleto e buscado 1× em duas aberturas,
+listas 40 → 80 ao rolar, busca em todas as opções, spinners só nas listas certas, celular avança e
+volta, "reduzir movimento" sem transição. 26 testes Pest.
+
 ## Gaps / Plano de fases
 
 - [x] Fase 1 — radar por tema e região, só admin, com prévia, e-mail, alerta, CSV, pausar/excluir (19/10/2026).
@@ -184,7 +214,7 @@ falha. Testes: semântica de faceta e janela, acesso/UF inválida, placeholders 
 ## Testes
 
 `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Monitoramento/RadarDistribuicaoTest.php'`
-— 25 testes. Desde a tela nova (19/10/2026), além dos abaixo: cobertura obrigatória e UF indisponível
+— 26 testes. Desde a tela nova (19/10/2026), além dos abaixo: cobertura obrigatória e UF indisponível
 recusada (inclusive manual); edição vale para a próxima varredura, sem achado retroativo e sem
 reavisar; trocar só o nome não move `desde`; editar/cobertura só do dono e só de admin; busca acha
 item da página 2 por parte e por número; prévia marca "No radar"/"Só na prévia" sem avisar; CSV da
@@ -234,6 +264,7 @@ com rótulo (`data-rotulo`).
 
 ## Log de progresso
 
+- 2026-10-19 — Transições de tela, pré-carga no hover, esqueletos, mapa e opções das listas sob demanda, spinner nas listas em atualização; caixa do total removida (total no rodapé); 26 testes.
 - 2026-10-19 — Formulário em largura total no desktop (lista de radares recolhe, "Meus radares" volta) e Classe · Assunto · Localidade lado a lado, alinhadas por subgrid, listas de até 380 px; 2 colunas em 1024, empilhado no celular.
 - 2026-10-19 — Quantidades no formulário: total da UF, total com os filtros e "(n)" por opção no recorte de 30 dias, com carregamento e reordenação por quantidade; 25 testes.
 - 2026-10-19 — Item Radar na sidebar (Jurídico, depois de Vigilância) e no Ctrl+K, com o mesmo gate da tela.

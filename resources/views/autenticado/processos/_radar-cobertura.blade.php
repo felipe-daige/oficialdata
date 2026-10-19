@@ -3,28 +3,11 @@
      aparecem indisponíveis, sem promessa de data. A seleção é TEMPORÁRIA: Cancelar descarta,
      Aplicar grava no campo do formulário ou envia o PATCH do radar aberto.
 
-     O mapa reaproveita os contornos de relatorios/_mapa-ufs SEM mexer naquele arquivo: o SVG é
-     renderizado e só as classes e a semântica são trocadas aqui. Fora a UF disponível, os estados
-     saem do leitor de tela — a lista ao lado é a alternativa completa, com teclado. --}}
+     O mapa (~70 KB) chega sob demanda na primeira abertura (_radar-mapa, rota `mapa`); até lá, e
+     se falhar, a lista ao lado é a alternativa completa, com teclado. --}}
 @php
     use App\Services\Monitoramento\RadarDistribuicaoService as Radar;
     use App\Support\Uf;
-
-    $mapa = view('autenticado.relatorios._mapa-ufs')->render();
-    $mapa = str_replace(
-        ['class="rel-mapa"', 'role="group" aria-label="Selecione os estados do Brasil"'],
-        ['class="rd-mapa" focusable="false"', 'role="group" aria-label="Mapa do Brasil: só São Paulo tem cobertura"'],
-        $mapa,
-    );
-    $mapa = preg_replace_callback(
-        '/<g class="rel-mapa__estado" data-mapa-uf="([A-Z]{2})"[^>]*>/',
-        fn ($m) => isset(Radar::COBERTURAS[$m[1]])
-            ? '<g class="rd-mapa-uf rd-mapa-uf--disponivel" data-rd-mapa-uf="'.$m[1].'" role="checkbox" tabindex="0" aria-checked="false" aria-label="'.e($m[1].' — '.Uf::nome($m[1])).'">'
-            : '<g class="rd-mapa-uf" data-rd-mapa-uf="'.$m[1].'" aria-hidden="true">',
-        $mapa,
-    );
-    $mapa = preg_replace('/<g class="rel-mapa__rotulo" data-mapa-rotulo="([A-Z]{2})"/', '<g class="rd-mapa-rotulo" data-rd-mapa-rotulo="$1"', $mapa);
-    $mapa = str_replace(['rel-mapa__contorno', 'rel-mapa__linha'], ['rd-mapa-contorno', 'rd-mapa-linha'], $mapa);
 
     // Disponível primeiro, depois as demais por nome — é a ordem da referência aprovada.
     $ufs = collect(Uf::NOMES)->sortBy(fn ($nome, $sigla) => (isset(Radar::COBERTURAS[$sigla]) ? '0' : '1').\Illuminate\Support\Str::ascii($nome));
@@ -47,7 +30,10 @@
 
         <div class="rd-modal-corpo">
             <div class="rd-mapa-painel">
-                {!! $mapa !!}
+                <div class="rd-mapa-vaga" data-rd-mapa-vaga data-url="{{ route('app.processos.radar.mapa') }}" aria-busy="true">
+                    <div class="rd-esq rd-esq-mapa" aria-hidden="true"></div>
+                    <p class="rd-apoio" data-rd-mapa-falha hidden>Mapa indisponível agora. A lista ao lado tem todos os estados.</p>
+                </div>
                 <ul class="rd-mapa-legenda">
                     <li><span class="rd-legenda-ponto rd-legenda-disponivel" aria-hidden="true"></span>UF com cobertura disponível (eproc/TJSP)</li>
                     <li><span class="rd-legenda-ponto" aria-hidden="true"></span>UF indisponível</li>
