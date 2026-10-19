@@ -241,3 +241,21 @@ it('card de UF indisponível permanece sem link e sem consulta nem cobrança', f
         ->and($snapshot['itens'][1]['url'])->toBeNull()->and($snapshot['itens'][1]['detalhe'])->toContain('Sem cobrança');
     $this->actingAs(User::factory()->create())->getJson(route('app.consulta.lote.status', $lote->id).'?cnd_multiuf=1')->assertNotFound();
 });
+
+it('rede mostra todas as UFs do cliente numeradas antes de qualquer job criar resultado', function () {
+    // Lote 994: o cliente não entra no pivot de participantes, então a UF cujo job ainda não
+    // começou sumia da rede e surgia depois; e cada lote numerava a sua CND como 01.
+    $pedido = pedidoCndUfs($this->alvo);
+    $quote = $this->postJson('/app/consulta/nova/fontes/calcular-custo', $pedido)->assertOk()->json();
+    $this->postJson('/app/consulta/nova/fontes/executar', $pedido + ['total_confirmado' => $quote['custo_total_reais']])->assertOk();
+    $primeiro = ConsultaLote::orderBy('id')->first();
+    expect(\App\Models\ConsultaResultado::count())->toBe(0);
+    $rede = app(\App\Services\Consultas\RedeOficialPresenter::class)->snapshot($primeiro);
+    expect($rede['alvos'])->toHaveCount(1)
+        ->and($rede['alvos'][0]['nome'])->toBe('Empresa teste')
+        ->and($rede['alvos'][0]['documento'])->toBe('11.222.333/0001-81');
+    $fontes = $rede['alvos'][0]['fontes'];
+    expect(array_column($fontes, 'chave'))->toBe(['cnd_estadual:PR', 'cnd_estadual:SC', 'cnd_estadual:SP'])
+        ->and(array_column($fontes, 'ordem'))->toBe([1, 2, 3])
+        ->and(array_unique(array_column($fontes, 'estado')))->toBe(['espera']);
+});

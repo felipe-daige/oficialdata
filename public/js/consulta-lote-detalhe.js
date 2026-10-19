@@ -21,6 +21,13 @@
         const alvo = () => (rede.alvos || []).find(a => a.id === alvoId);
         const selecionada = () => (alvo()?.fontes || []).find(f => f.chave === fonte);
         const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const reduzMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const SVG_NS = 'http://www.w3.org/2000/svg';
+        // Posições por quantidade de cartões: poucos ficam equilibrados em volta do dossiê.
+        // A linha de cima fica abaixo das legendas do mapa mesmo com o nome em várias linhas.
+        const LAYOUTS = [[], [[50,15]], [[17,50],[83,50]], [[50,15],[84,54],[16,54]], [[22,20],[78,20],[78,84],[22,84]],
+            [[50,15],[86,47],[73,85],[27,85],[14,47]], [[22,20],[76,21],[87,50],[73,84],[24,87],[11,49]]];
+        let followUntil = 0, followFrame = null, reorganizarTimer = null;
         function timer() {
             const inicio = Date.parse(rede.iniciado_em), fim = rede.encerrado_em ? Date.parse(rede.encerrado_em) : Date.now();
             if (!Number.isFinite(inicio) || !Number.isFinite(fim)) { text('[data-rede-tempo]', '—'); return; }
@@ -41,22 +48,38 @@
             const cx = hub.left - r.left + hub.width / 2, cy = hub.top - r.top + hub.height / 2;
             svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
             const nodes = Array.from(q('.rede-nodes').children);
-            // Keep SVG paths mounted: polling, selection and resize must not restart motion.
-            if (svg.children.length !== nodes.length || svg.dataset.signature !== signature) {
-                svg.dataset.signature = signature;
-                svg.innerHTML = nodes.map(() => '<g><ellipse/><path class="lift"/><path data-rede-braco/><circle r="3"/></g>').join('');
-            }
-            nodes.forEach((node, i) => {
+            // Um traço por fonte, mantido montado: polling, seleção e resize não reiniciam o
+            // movimento; só o traço de um cartão novo surge junto com ele.
+            const grupos = new Map(Array.from(svg.children).map(g => [g.dataset.traco, g]));
+            nodes.forEach(node => {
+                let group = grupos.get(node.dataset.fonte);
+                if (group) { grupos.delete(node.dataset.fonte); }
+                else {
+                    group = document.createElementNS(SVG_NS, 'g');
+                    group.dataset.traco = node.dataset.fonte;
+                    ['ellipse', 'path', 'path', 'circle'].forEach((tag, j) => {
+                        const el = document.createElementNS(SVG_NS, tag);
+                        if (j === 1) el.setAttribute('class', 'lift');
+                        if (j === 2) el.setAttribute('data-rede-braco', '');
+                        if (tag === 'circle') el.setAttribute('r', '3');
+                        group.appendChild(el);
+                    });
+                    if (node.classList.contains('rede-surgindo')) { group.classList.add('rede-traco-surgindo'); group.style.animationDelay = node.style.animationDelay; }
+                    svg.appendChild(group);
+                }
                 const n = node.getBoundingClientRect(), x = n.left - r.left + n.width / 2;
                 const bottom = n.bottom - r.top;
-                const edge = compact ? n.left - r.left - 9 : (i % 2 === 0 ? n.left - r.left - 5 : n.right - r.left + 5);
+                const edge = n.left - r.left - 9;
                 const anchorX = compact ? edge : x;
-                const y = compact ? n.top - r.top + n.height / 2 : Math.min(r.height - 17, bottom + (i < 2 ? 65 : 25));
-                const border = node.querySelector('.rede-source-border');
-                attrs(border, {viewBox:`0 0 ${n.width} ${n.height}`});
-                attrs(border.firstElementChild, {width:Math.max(0,n.width - 2),height:Math.max(0,n.height - 2)});
+                // Cartão acima do dossiê desce mais antes de curvar; os demais saem logo abaixo.
+                const acima = n.top - r.top + n.height / 2 < cy - 30;
+                const y = compact ? n.top - r.top + n.height / 2 : Math.min(r.height - 17, bottom + (acima ? 65 : 25));
+                // Tamanho de layout, não o visual: o cartão pode estar no meio da animação de entrada.
+                const border = node.querySelector('.rede-source-border'), bw = node.offsetWidth, bh = node.offsetHeight;
+                attrs(border, {viewBox:`0 0 ${bw} ${bh}`});
+                attrs(border.firstElementChild, {width:Math.max(0,bw - 2),height:Math.max(0,bh - 2)});
                 const state = terminal() ? (node.classList.contains('recebida') ? 'recebida' : 'falha') : node.dataset.estado;
-                const group = svg.children[i], [shadow, lift, arm, dot] = group.children;
+                const [shadow, lift, arm, dot] = group.children;
                 attrs(shadow, {cx:x, cy:bottom + 8, rx:compact ? 0 : n.width * .38, ry:7});
                 attrs(lift, {d:compact ? `M${n.left - r.left} ${y} H${edge}` : `M${x} ${bottom + 4} V${y}`});
                 const result = node.dataset.desfecho;
@@ -64,6 +87,46 @@
                 attrs(arm, {class:color, d:compact ? `M${anchorX} ${y} C${anchorX} ${cy} ${anchorX} ${cy} ${cx} ${cy}` : `M${x} ${y} C${(x + cx) / 2} ${y} ${(x + cx) / 2} ${cy} ${cx} ${cy}`});
                 attrs(dot, {cx:anchorX, cy:y});
             });
+            grupos.forEach(g => g.remove());
+        }
+        // Enquanto um cartão surge ou desliza, o traço acompanha a posição quadro a quadro.
+        function acompanhar(ms) {
+            followUntil = Math.max(followUntil, performance.now() + ms);
+            if (followFrame === null) followFrame = requestAnimationFrame(passo);
+        }
+        function passo() {
+            followFrame = null;
+            if (closed || !root.isConnected) return;
+            draw();
+            if (performance.now() < followUntil) followFrame = requestAnimationFrame(passo);
+        }
+        const marca = f => f.marca?.logo
+            ? `<span class="rede-mark rede-mark-imagem" style="background-color:${esc(f.marca.logo_fundo || '#ffffff')} !important" aria-hidden="true"><img src="/${esc(f.marca.logo.replace(/^\//, ''))}" alt=""></span>`
+            : `<span class="rede-mark" aria-hidden="true">${esc(f.sigla)}</span>`;
+        const chaveMarca = f => f.marca?.logo ? `logo:${f.marca.logo}:${f.marca.logo_fundo || ''}` : `sigla:${f.sigla}`;
+        function criarFonte(f, tray) {
+            const tpl = document.createElement('template');
+            tpl.innerHTML = `<button type="button" class="${tray ? 'rede-tray-source' : 'rede-node'}" data-fonte="${esc(f.chave)}" data-marca="${esc(chaveMarca(f))}" data-motion-sem-pressao aria-controls="rede-fonte-detalhe"><span class="${tray ? 'rede-marker' : 'rede-number'}" data-numero></span>${tray ? '' : `<svg class="rede-source-border" aria-hidden="true"><rect x="1" y="1" rx="12" pathLength="100"/></svg><span class="rede-outcome" aria-hidden="true"></span>`}${marca(f)}<span><strong>${esc(f.nome)}</strong><small></small></span></button>`;
+            return tpl.content.firstElementChild;
+        }
+        // `data-motion-sem-pressao`: a escala global do `:active` trocaria o `transform` que posiciona o cartão.
+        // Reconcilia por chave: cartão que já existe é o MESMO elemento (sem piscar nem reiniciar
+        // animação); só o que chegou agora entra, em cascata.
+        function sincronizar(container, lista, tray, animar, base) {
+            const atuais = new Map(Array.from(container.children).map(el => [el.dataset.fonte, el]));
+            let novos = 0;
+            lista.forEach((f, i) => {
+                let el = atuais.get(f.chave);
+                if (el) { atuais.delete(f.chave); }
+                else {
+                    el = criarFonte(f, tray);
+                    if (animar) { el.classList.add('rede-surgindo'); el.style.animationDelay = `${(base + novos * 0.09).toFixed(2)}s`; }
+                    novos++;
+                }
+                if (container.children[i] !== el) container.insertBefore(el, container.children[i] || null);
+            });
+            atuais.forEach(el => el.remove());
+            return animar ? novos : 0;
         }
         function inspect() {
             const f = selecionada();
@@ -75,6 +138,7 @@
                 : f?.estado === 'em_emissao' ? 'O pedido foi recebido, mas o documento ainda está em emissão na origem. Acompanhe os marcos na resposta preservada.'
                 : f?.estado === 'nao_aplicada' ? 'Esta fonte não se aplica a este alvo e não foi cobrada.'
                 : f?.estado === 'processando' ? 'Aguardamos a resposta da origem. O tempo depende da fonte; você pode continuar trabalhando.'
+                : rede.multiuf ? 'Aguardando execução. Cada estado é consultado em paralelo; a numeração apenas identifica o cartão.'
                 : 'Aguardando execução. A numeração é a ordem registrada pelo motor para este alvo; outros alvos podem rodar em paralelo.';
             if (f?.estado === 'recebida' && f.desfecho === 'indeterminado') explain = 'A origem respondeu, mas o resultado ficou indeterminado. Consulte a resposta para conferir os motivos.';
             if (f?.estado === 'recebida' && f.desfecho === 'erro') explain = 'A origem respondeu com erro nos dados do alvo. Consulte a resposta preservada para identificar o motivo.';
@@ -104,6 +168,8 @@
             const borda = q('[data-rede-borda]');
             const entregues = fontes.length ? recebidas / fontes.length * 100 : 0;
             borda.setAttribute('stroke-dasharray', `${entregues} 100`);
+            // A ponta arredondada desenha um ponto mesmo com 0%; o anel só aparece com resposta.
+            borda.style.opacity = entregues ? '' : '0';
             const parcial = fontes.some(f => ['falha', 'em_emissao', 'aguardando_retorno'].includes(f.estado));
             text('[data-rede-status]', terminal() ? (rede.status === 'erro' || rede.status === 'timeout' ? 'Consulta não concluída' : parcial ? 'Consulta encerrada · conclusão parcial' : 'Consulta concluída') : rede.status === 'pendente' ? 'Aguardando execução' : 'Consultando fontes');
             text('[data-rede-identidade]', a?.nome || 'Alvos da consulta');
@@ -125,38 +191,75 @@
             q('[data-rede-anterior]').disabled = pagina === 0;
             q('[data-rede-proxima]').disabled = (pagina + 1) * 6 >= fontes.length;
             text('[data-rede-pagina]', `${pagina * 6 + 1}–${Math.min(fontes.length,(pagina + 1) * 6)} de ${fontes.length} fontes`);
-            if (signature !== nextSignature) {
-                signature = nextSignature;
-                const marca = f => f.marca?.logo
-                    ? `<span class="rede-mark rede-mark-imagem" style="background-color:${esc(f.marca.logo_fundo || '#ffffff')} !important" aria-hidden="true"><img src="/${esc(f.marca.logo.replace(/^\//, ''))}" alt=""></span>`
-                    : `<span class="rede-mark" aria-hidden="true">${esc(f.sigla)}</span>`;
-                const item = (f, tray) => `<button type="button" class="${tray ? 'rede-tray-source' : 'rede-node'}" data-fonte="${esc(f.chave)}" aria-controls="rede-fonte-detalhe"><span class="${tray ? 'rede-marker' : 'rede-number'}" data-numero></span>${tray ? '' : `<svg class="rede-source-border" aria-hidden="true"><rect x="1" y="1" rx="12" pathLength="100"/></svg><span class="rede-outcome" aria-hidden="true"></span>`}${marca(f)}<span><strong>${esc(f.nome)}</strong><small></small></span></button>`;
-                q('.rede-nodes').innerHTML = visiveis.map(f => item(f, false)).join('');
-                q('.rede-tray-items').innerHTML = fontes.map(f => item(f, true)).join('');
-            }
             const map = q('.rede-map'); map.dataset.muitas = 'false';
-            const mobile = window.matchMedia('(max-width: 520px)').matches;
-            const positions = mobile ? [[20,15],[80,17],[80,40],[80,87],[20,87],[20,40]] : [[22,16],[76,20],[87,49],[73,84],[24,87],[11,48]];
-            card.querySelectorAll('[data-fonte]').forEach(btn => {
+            let seguir = 0;
+            if (signature !== nextSignature) {
+                const reorganiza = signature !== '';
+                signature = nextSignature;
+                const animar = !terminal() && !reduzMovimento();
+                const base = card.classList.contains('rede-entrando') ? 0.32 : 0.04;
+                const novos = sincronizar(q('.rede-nodes'), visiveis, false, animar, base);
+                // Bandeja oculta (celular) não roda animação nem dispara `animationend`.
+                const bandeja = q('.rede-tray-items');
+                sincronizar(bandeja, fontes, true, animar && bandeja.offsetParent !== null, base);
+                if (novos) seguir = (base + novos * 0.09 + 0.75) * 1000;
+                // Só a troca do conjunto desliza os cartões; resize reposiciona na hora.
+                if (reorganiza && animar) {
+                    map.classList.add('rede-reorganizando');
+                    clearTimeout(reorganizarTimer);
+                    reorganizarTimer = setTimeout(() => map.classList.remove('rede-reorganizando'), 900);
+                }
+            }
+            const compact = window.matchMedia('(max-width: 520px)').matches;
+            const layout = LAYOUTS[Math.min(visiveis.length, 6)];
+            const larguraMapa = map.clientWidth;
+            card.querySelectorAll('.rede-nodes [data-fonte], .rede-tray-items [data-fonte]').forEach(btn => {
                 const f = fontes.find(f => f.chave === btn.dataset.fonte);
-                btn.className = (btn.classList.contains('rede-node') ? 'rede-node ' : 'rede-tray-source ') + f.estado;
+                if (!f) return;
+                if (btn.dataset.estado !== f.estado) {
+                    if (btn.dataset.estado) btn.classList.remove(btn.dataset.estado);
+                    btn.classList.add(f.estado);
+                }
                 btn.dataset.estado = f.estado;
                 btn.dataset.desfecho = f.desfecho || (f.estado === 'recebida' ? 'sucesso' : f.estado === 'falha' ? 'erro' : '');
+                if (btn.dataset.marca !== chaveMarca(f)) {
+                    const tpl = document.createElement('template'); tpl.innerHTML = marca(f);
+                    btn.querySelector('.rede-mark')?.replaceWith(tpl.content.firstElementChild);
+                    btn.dataset.marca = chaveMarca(f);
+                }
+                const nome = btn.querySelector('strong');
+                if (nome.textContent !== f.nome) nome.textContent = f.nome;
                 const icon = btn.querySelector('.rede-outcome');
-                if (icon) icon.textContent = f.estado === 'processando' ? '↻' : ['em_emissao','aguardando_retorno'].includes(f.estado) ? '…' : btn.dataset.desfecho === 'sucesso' ? '✓' : btn.dataset.desfecho === 'erro' ? '×' : btn.dataset.desfecho === 'indeterminado' ? '?' : '';
+                const simbolo = f.estado === 'processando' ? '↻' : ['em_emissao','aguardando_retorno'].includes(f.estado) ? '…' : btn.dataset.desfecho === 'sucesso' ? '✓' : btn.dataset.desfecho === 'erro' ? '×' : btn.dataset.desfecho === 'indeterminado' ? '?' : '';
+                if (icon && icon.textContent !== simbolo) {
+                    icon.textContent = simbolo;
+                    // O desfecho que chega durante o acompanhamento ganha um destaque curto.
+                    if (simbolo && btn.dataset.pronto === '1' && !reduzMovimento()) {
+                        icon.classList.remove('rede-outcome-pop'); void icon.offsetWidth; icon.classList.add('rede-outcome-pop');
+                    }
+                }
+                btn.dataset.pronto = '1';
                 btn.setAttribute('aria-pressed', String(f.chave === fonte));
                 btn.setAttribute('aria-label', `${f.ordem ? f.ordem + ' · ' : ''}${f.nome}: ${f.label}`);
                 btn.querySelector('[data-numero]').textContent = f.ordem ? String(f.ordem).padStart(2, '0') : '·';
                 btn.querySelector('small').textContent = f.label;
-                if (btn.classList.contains('rede-node')) {
-                    const pos = positions[visiveis.indexOf(f) % 6];
-                    btn.style.left = pos[0] + '%'; btn.style.top = pos[1] + '%';
+                if (btn.classList.contains('rede-node') && !compact) {
+                    const pos = layout[visiveis.indexOf(f)] || layout[0];
+                    // Mantém o cartão inteiro dentro do mapa em larguras intermediárias.
+                    const meia = btn.offsetWidth / 2 + 14;
+                    const left = larguraMapa ? `${Math.round(Math.min(Math.max(pos[0] / 100 * larguraMapa, meia), larguraMapa - meia))}px` : `${pos[0]}%`;
+                    const top = `${pos[1]}%`;
+                    if (btn.style.left !== left || btn.style.top !== top) {
+                        if (btn.style.left && map.classList.contains('rede-reorganizando')) seguir = Math.max(seguir, 900);
+                        btn.style.left = left; btn.style.top = top;
+                    }
                 }
             });
             q('.rede-inspect').id = 'rede-fonte-detalhe';
             const events = fontes.filter(f => f.em).sort((a,b) => a.em.localeCompare(b.em));
             q('[data-rede-atividade]').innerHTML = events.length ? events.map(f => `<li><span>${esc(new Date(f.em).toLocaleTimeString('pt-BR'))} · ${esc(f.nome)}</span>${esc(f.label)}</li>`).join('') : '<li>Aguardando a primeira resposta registrada.</li>';
             inspect(); timer(); draw();
+            if (seguir) acompanhar(seguir);
             syncResponse();
             if (terminal()) card.classList.remove('rede-entrando');
             if (terminal() && clock) { clearInterval(clock); clock = null; }
@@ -272,6 +375,10 @@
         }
         function onEntranceEnd(event) {
             if (event.animationName === 'rede-entrada') card.classList.remove('rede-entrando');
+            if (['rede-surge', 'rede-traco-surge'].includes(event.animationName)) {
+                event.target.classList.remove('rede-surgindo', 'rede-traco-surgindo'); event.target.style.animationDelay = '';
+            }
+            if (event.animationName === 'rede-outcome-pop') event.target.classList.remove('rede-outcome-pop');
         }
         function scrollToProcessing() {
             if (terminal() || root.dataset.processingScrollDone === '1') return;
@@ -300,7 +407,8 @@
             closed = true; card.classList.remove('rede-entrando'); card.removeEventListener('animationend',onEntranceEnd); abort.abort(); if (stream) stream.close();
             if (responseAbort) responseAbort.abort();
             if (entranceFrame !== null) cancelAnimationFrame(entranceFrame);
-            [pollTimer,reloadTimer,reconnectTimer].forEach(clearTimeout); if (clock) clearInterval(clock);
+            if (followFrame !== null) cancelAnimationFrame(followFrame);
+            [pollTimer,reloadTimer,reconnectTimer,reorganizarTimer].forEach(clearTimeout); if (clock) clearInterval(clock);
             if (partialTimer) clearInterval(partialTimer);
             if (disclosure) disclosure.removeEventListener('toggle',render);
             if (currentRoot === root) currentRoot = null;
@@ -316,9 +424,8 @@
             rede.status = root.dataset.status; rede.encerrado_em = null;
             if (rede.tab_id !== root.dataset.tabId) { rede.iniciado_em = null; rede.alvos = []; }
         }
-        if (!terminal() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            card.classList.add('rede-entrando'); card.addEventListener('animationend',onEntranceEnd);
-        }
+        card.addEventListener('animationend',onEntranceEnd);
+        if (!terminal() && !reduzMovimento()) card.classList.add('rede-entrando');
         render(); observer.observe(q('.rede-map'));
         scrollToProcessing();
         if (!terminal()) { clock = setInterval(timer,1000); openStream(); poll(); }

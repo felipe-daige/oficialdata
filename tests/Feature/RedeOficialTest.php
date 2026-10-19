@@ -61,7 +61,9 @@ it('acompanha cada UF e sua resposta mesmo depois de encerrar o primeiro lote', 
     $rede = app(RedeOficialPresenter::class)->snapshot($lotes[0]);
     expect($rede['status'])->toBe('processando')->and($rede['encerrado_em'])->toBeNull()
         ->and($rede['total_alvos'])->toBe(1);
-    expect(array_column($rede['alvos'][0]['fontes'], 'chave'))->toBe(['cadastro', 'cnd_estadual:SP', 'cnd_estadual:MG']);
+    expect(array_column($rede['alvos'][0]['fontes'], 'chave'))->toBe(['cadastro', 'cnd_estadual:SP', 'cnd_estadual:MG'])
+        // Cada lote registra a própria ordem (1, 2); na rede unida a numeração não se repete.
+        ->and(array_column($rede['alvos'][0]['fontes'], 'ordem'))->toBe([1, 2, 3]);
     $fontes = array_values(array_filter($rede['alvos'][0]['fontes'], fn ($f) => $f['chave'] !== 'cadastro'));
     expect(array_column($fontes, 'chave'))->toBe(['cnd_estadual:SP', 'cnd_estadual:MG'])
         ->and($fontes[0]['estado'])->toBe('recebida')->and($fontes[1]['estado'])->toBe('processando')

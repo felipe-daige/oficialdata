@@ -144,7 +144,10 @@ class CndEstadualMultiUf
                     $opcoesUf['tab_id'] = $uf === 'outras' ? $opcoes['tab_id'] : substr(hash('sha256', $grupoId.':'.$uf), 0, 36);
                     $opcoesUf['total_confirmado'] = $cotacao['linhas'][$uf]['total'];
                     $opcoesUf['cap_gratuito_verificado'] = true;
-                    $opcoesUf['cnd_multiuf'] = ['grupo' => $grupoId, 'uf' => $uf, 'linhas' => array_values($cotacao['linhas'])];
+                    // `alvos`: cliente não entra no pivot do lote, e a rede precisa desenhar a UF
+                    // antes de o job criar a linha de resultado (lote 994).
+                    $opcoesUf['cnd_multiuf'] = ['grupo' => $grupoId, 'uf' => $uf, 'linhas' => array_values($cotacao['linhas']),
+                        'alvos' => array_map([\App\Services\Consultas\Aplicabilidade\Matriz::class, 'chaveDe'], $matriz->alvosComFonte())];
                     $execucao = app(ExecutarLoteAvulsoService::class)->executar($user, $matriz, $opcoesUf);
                     $primeira ??= $execucao;
                 }

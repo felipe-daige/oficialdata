@@ -28,7 +28,8 @@ class RedeOficialPresenter
             $uf = $relacionado->resultado_resumo['cnd_multiuf']['uf'];
             foreach ($snapshot['alvos'] as $alvo) {
                 $identidade = $alvo['documento'] ?: $alvo['id'];
-                $alvos[$identidade] ??= array_replace($alvo, ['fontes' => []]);
+                // Id pela identidade: a UF que ainda não começou não troca o alvo selecionado na tela.
+                $alvos[$identidade] ??= array_replace($alvo, ['id' => 'alvo:'.$identidade, 'fontes' => []]);
                 foreach ($alvo['fontes'] as $fonte) {
                     $fonte['resultado_id'] = $alvo['resultado_id'];
                     $fonte['resposta_url'] = route('app.consulta.lote.status', $relacionado->id)
@@ -44,6 +45,15 @@ class RedeOficialPresenter
                 }
             }
         }
+        foreach ($alvos as &$alvo) {
+            // Cada lote numera as próprias fontes a partir de 1; unida, a rede segue a ordem exibida.
+            $numero = 0;
+            foreach ($alvo['fontes'] as &$fonte) {
+                $fonte['ordem'] = $fonte['estado'] === 'nao_aplicada' ? null : ++$numero;
+            }
+            unset($fonte);
+        }
+        unset($alvo);
         $pendente = collect($snapshots)->contains(fn ($s) => in_array($s['status'], ['pendente', 'processando'], true));
         $rede['status'] = $pendente ? 'processando' : (collect($snapshots)->contains(fn ($s) => in_array($s['status'], ['erro', 'timeout'], true)) ? 'erro' : 'finalizado');
         $rede['iniciado_em'] = collect($snapshots)->pluck('iniciado_em')->filter()->min();
@@ -91,6 +101,17 @@ class RedeOficialPresenter
                 continue;
             }
             $alvos[] = ['id' => 'participante:'.$p->id, 'resultado_id' => null, 'nome' => $p->razao_social ?: 'Alvo da consulta', 'documento' => Documento::formatar($p->documento), 'fontes' => $this->fontes($lote, null, [], $aberto, $penduradas)];
+        }
+        // Cliente não entra no pivot; o lote multi-UF guarda seus alvos ao nascer.
+        foreach ($lote->resultado_resumo['cnd_multiuf']['alvos'] ?? [] as $chaveAlvo) {
+            [$tipo, $id] = array_pad(explode(':', (string) $chaveAlvo, 2), 2, '');
+            if ($tipo !== 'cliente' || ! ctype_digit($id) || $rows->contains('cliente_id', (int) $id)) {
+                continue;
+            }
+            $c = \App\Models\Cliente::where('user_id', $lote->user_id)->find((int) $id);
+            if ($c) {
+                $alvos[] = ['id' => 'cliente:'.$c->id, 'resultado_id' => null, 'nome' => $c->razao_social ?: ($c->nome ?: 'Alvo da consulta'), 'documento' => Documento::formatar($c->documento), 'fontes' => $this->fontes($lote, null, [], $aberto, $penduradas)];
+            }
         }
 
         return [

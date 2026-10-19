@@ -7,6 +7,13 @@ tags: [produtos, consulta-cnpj]
 
 # Compliance / Consulta CNPJ
 
+## Rede de processamento: UFs juntas e numeração única — 18/10/2026
+
+- [x] Lote994 (CND Estadual BA/MT/PB, alvo cliente): a BA aparecia sozinha e MT/PB surgiam segundos depois, todas numeradas `01`. Causas: cliente não entra no pivot `consulta_lote_participantes`, então o lote cuja linha de resultado o job ainda não criou não tinha alvo na rede; e cada lote numera as próprias fontes a partir de1. `CndEstadualMultiUf` grava `cnd_multiuf.alvos` ao criar cada lote; `RedeOficialPresenter` desenha o cliente antes do job e renumera a rede unida na ordem exibida (exceto “Não se aplica”), com id de alvo estável.
+- [x] `consulta-lote-detalhe.js` reconcilia cartões e traços por chave: o cartão existente é o mesmo elemento (estado, nome e marca atualizados no lugar), só o novo surge em cascata (`rede-surge`, `translate`/`scale` individuais sobre o `transform` de posição); troca de conjunto desliza os demais; traço acompanha quadro a quadro; desfecho que chega ganha destaque curto. Arranjo equilibrado por quantidade (1–6) e cartão contido no mapa. Bandeja oculta no celular não anima; `prefers-reduced-motion` desliga tudo. Cartões levam `data-motion-sem-pressao` (a escala global de `:active` trocaria o `transform` de posicionamento).
+
+Log: 18/10/2026 — PHP: 30 testes/195 asserções (`RedeOficialTest`, `CndEstadualMultiUfTest`, banco próprio). Chromium com Blade/JS reais e transporte sintético: `tests/Frontend/rede-surgimento.test.mjs` (1440/1024/390 claro/escuro + movimento reduzido; identidade dos cartões, cascata, 01–04, sem sobreposição nem colisão com legendas, traço preso ao cartão), mais `rede-oficial` e `rede-multiuf` existentes. Capturas em `assets-privados/rede-surgimento-20261018/`. Sem consulta paga; lotes994–996 não reprocessados.
+
 ## Tutorial após o redesign — 18/10/2026
 
 - [x] Tour ajustado às abas de entrada, carteira em cartões, barras de selecionados, identidade recolhível e catálogo por categorias; revisão do total termina sem execução. [Roteiro e validação](../../plataforma/tour-guiado.md#roteiro-atualizado--18102026).
