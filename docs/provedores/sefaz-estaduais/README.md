@@ -59,3 +59,12 @@ estão no catálogo operacional. Nenhuma homologação foi inventada por esta or
 Log: 19/10/2026 — PE configurada e diagnósticos MG/RS revalidados em persistência/código; propostas ainda pendentes, sem movimentação financeira ou nova emissão.
 
 Revisão financeira local19/10: `ConsultaLote::totalEstornado()` = R$0 e `custoLiquido()` = R$4,90 em cada lote RS1018/1028. Proposta ao operador: exceção de devolução dos R$9,80 pela ausência de veredito, somente após OK expresso; nada lançado. Não confundir custo faturado pelo fornecedor com veredito entregue, nem aplicar exceção global a todos os620.
+
+## Caminho próprio de CND estadual — levantamento PE e PI — 19/10/2026
+
+Só leitura das páginas públicas (GET), sem login e sem emissão. RS já está no ar ([CSF RS](../sefaz-rs/certidao-situacao-fiscal.md)).
+
+- [ ] **PI** — certidão no app `https://siatweb.sefaz.pi.gov.br/certidao` (lista pública em `painel-admin-ws/aplicacoes/portal/listar`, código 103), que responde `401` sem login. O SSO (Keycloak `siatweb-sso`, realm `nsw-sefaz`, client `controle-acesso-sefaz`) aceita gov.br, CPF + senha (com reCAPTCHA) e **certificado digital por mTLS** num host próprio, `siatweb-certificado.sefaz.pi.gov.br`, que pede certificado ICP-Brasil no handshake. É o mesmo desenho do CDT de MG (`SefazMgSessao`), então o A1 da F D D deve servir. Falta medir: login com o A1, se emite para terceiro e se a emissão é em duas etapas (a InfoSimples separa `certidao-debitos`, que solicita, de `visualizar-cert`).
+- [ ] **PE** — `efisco.sefaz.pe.gov.br/sfi_trb_gcc/PREmitirCertidaoRegularidadeFiscal` redireciona para o SSO `sso.sefaz.pe.gov.br` (realm `sefazpe`), que manda direto ao broker gov.br: não há certificado nem senha própria. Robô próprio exigiria sessão gov.br em navegador (mesma infraestrutura do MTE/juntas). Por ora segue na InfoSimples com a credencial gov.br já configurada.
+
+Log: 19/10/2026 — levantamento por GET das páginas públicas de PE e PI; custo R$ 0, sem login, emissão ou cobrança.
