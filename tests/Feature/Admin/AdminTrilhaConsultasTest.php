@@ -843,15 +843,19 @@ it('mostra o pedido fechado com as fontes dentro', function () {
         ->assertSee('data-aberto="0"', false);
 });
 
-/**
- * Filtrar por código e receber lotes FECHADOS esconderia justamente a linha procurada: o operador
- * digita 620 e vê um cabeçalho que não diz onde o 620 está.
- */
-it('abre o lote já expandido quando o filtro é de linha', function () {
-    $this->actingAs($this->admin)->get('/app/admin/consultas?codigo=620')
+it('mantém um grupo fechado por consulta ao filtrar por código', function () {
+    $html = $this->actingAs($this->admin)->get('/app/admin/consultas?codigo=620')
+        ->assertOk()
+        ->assertSee('data-aberto="0"', false)->getContent();
+
+    expect($html)->not->toMatch('/<tbody[^>]*data-aberto="1"/');
+});
+
+it('abre os detalhes somente no acesso direto ao lote', function () {
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
         ->assertOk()
         ->assertSee('data-aberto="1"', false)
-        ->assertDontSee('data-aberto="0"', false);
+        ->assertSee('aria-controls="trilha-fontes-'.$this->loteId.'"', false);
 });
 
 it('não escreve "1 fontes" no pedido de fonte única', function () {

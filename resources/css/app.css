@@ -2519,6 +2519,11 @@ table, .tabular-nums {
         background: transparent !important;
     }
 
+    /* O arranjo móvel não pode reabrir fontes fechadas pelo controle do pedido. */
+    .trilha-lotes .trilha-fontes[hidden] {
+        display: none !important;
+    }
+
     /* Qualificado pelo ancestral de propósito: `.tabela-cards tr { display: block }` mora mais
        abaixo neste arquivo e empata em especificidade (0,1,1) com `.trilha-fontes-tabela tr` —
        no empate ganha quem vem depois, e o grid do card de fonte nunca chegava a aplicar. */

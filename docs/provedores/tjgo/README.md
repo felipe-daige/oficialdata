@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [judicial, tribunal, tjgo]
 ---
@@ -8,6 +8,13 @@ tags: [judicial, tribunal, tjgo]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJGO — memória de cobertura
+
+## Ferramenta temporária aposentada — 19/10/2026
+
+- [x] A pedido do usuário, removidos `/app/admin/tjgo`, POST de consulta, menu, controller, view e testes exclusivos da ferramenta de homologação. A execução comercial Projudi, as certidões e o atendimento assistido mantêm seus contratos próprios. Registros anteriores da ferramenta são históricos; sem chamada externa ou custo novo. [Ledger](smokes.md#2026-10-19--retirada-da-ferramenta-temporária).
+
+Log 19/10/2026 — Ferramenta temporária aposentada.
+
 
 ## PDPJ autenticado — 15/10/2026
 
@@ -666,7 +673,7 @@ Esta entrega resolve a integração dos formatos públicos medidos. Descoberta a
 
 ## Teste restrito ao admin — 11/10/2026
 
-- [x] `/app/admin/tjgo` disponível em Admin → Fontes → Teste TJGO. OAB com complemento ou CPF/CNPJ válido, recorte padrão/arquivado e página1–40. POST autenticado `/app/admin/tjgo/consultar` retorna JSON sob EnsureAdmin/CSRF/throttle6 por minuto; sem importação automática ou débito de cliente. Captcha/tráfego do provedor podem custar, estimativa mostrada antes e após consulta.
+- [x] Histórico (retirado em 19/10/2026): `/app/admin/tjgo` foi disponibilizado em Admin → Fontes → Teste TJGO. OAB com complemento ou CPF/CNPJ válido, recorte padrão/arquivado e página1–40. POST autenticado `/app/admin/tjgo/consultar` retorna JSON sob EnsureAdmin/CSRF/throttle6 por minuto; sem importação automática ou débito de cliente. Captcha/tráfego do provedor podem custar, estimativa mostrada antes e após consulta.
 - [x] 49 testes/225 asserções (admin/provider), Pint, rotas cacheadas; formulário real/CSS revisados nos dois temas em desktop/celular, sucesso/vazio/erro/foco/hover/loading, sem overflow/erro JS. Layout/subnav completos fora do ensaio visual; respostas sintéticas.
 
 Roteiro: informar OAB UF+número+complemento, Arquivados/página1, Consultar página; repetir página2 e conferir situação/CNJ de controle. Trocar para busca padrão e voltar à página1 para comparar. CPF/CNPJ funciona no mesmo formulário. Resultado vazio não prova ausência histórica; consulta não altera carteira nem libera API comercial. Jurisprudência fora desta etapa por decisão do usuário.

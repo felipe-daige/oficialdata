@@ -1439,12 +1439,6 @@ Route::middleware([
         });
 
     // Painel admin — console ÚNICO da fonte: preço/publicação (fonte_precos) + saúde/breaker
-    Route::get('app/admin/tjgo', [\App\Http\Controllers\Dashboard\AdminTjgoTesteController::class, 'index'])
-        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.tjgo');
-    Route::post('app/admin/tjgo/consultar', [\App\Http\Controllers\Dashboard\AdminTjgoTesteController::class, 'consultar'])
-        ->middleware([\App\Http\Middleware\EnsureAdmin::class, 'throttle:6,1'])->name('app.admin.tjgo.consultar');
-
-    // Painel admin — console ÚNICO da fonte: preço/publicação (fonte_precos) + saúde/breaker
     // (integracao_statuses) na mesma linha. Absorveu /app/admin/integracoes em 2026-08-10.
     Route::prefix('app/admin/fontes')->name('app.admin.fontes.')
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->group(function () {

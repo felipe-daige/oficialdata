@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 19/10/2026 — Admin: SPA Comunicação/Sistema, sidebar da Trilha e agrupamento móvel canônico corrigidos; ferramenta temporária TJGO retirada. [Contrato](produtos/admin/README.md#navegação-e-trilha-canônicas--19102026).
+
 - [x] 2026-10-19 — Admin: abas/ícones compartilhados com Comunicação, ações canônicas e retirada dos blocos introdutórios;144 cenários visuais e625 regressões aprovados. [Registro](produtos/admin/README.md#navegação-e-ações-canônicas--19102026).
 
 - [x] 2026-10-19 — Despesas de provedores: lançamento manual auditado, totais por fornecedor e extrato por período; mensalidades em reais incluídas, recargas/acertos sem duplicação. [Registro](produtos/admin/README.md#despesas-dos-provedores--19102026).

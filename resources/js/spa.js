@@ -752,20 +752,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Mesma razão, uma fronteira acima: o CHAPÉU (produto ↔ console ↔ marketing) decide
-            // o que a SIDEBAR monta, e a sidebar mora FORA do `#app` — ela sobrevive ao swap
-            // exatamente como a topbar. Sem este full load, clicar em "Voltar ao painel" trocava
-            // só o conteúdo: dashboard na tela com o menu do console ainda em cima.
-            //
-            // WhatsApp usa a sidebar do console: sair dele para o produto exige full load.
-            // A regra acompanha `User::chapeuParaCaminho()`. Aqui ela não
-            // olha permissão de propósito — quem não é operador nunca chega a estes caminhos, e
-            // um full load a mais é barato perto de um menu mentindo sobre onde a pessoa está.
-            const chapeuDoCaminho = (path) => path.startsWith('/app/admin')
-                ? 'admin'
-                : (/^\/app\/(marketing|whatsapp)(?:\/|$)/.test(path) ? 'marketing' : 'cliente');
+            // A sidebar fica fora de #app. Console e Comunicação compartilham a árvore
+            // AdminNav do ator; cruzar para o produto exige carregar o layout completo.
+            // As permissões continuam sendo verificadas nas rotas.
+            const cascaDoCaminho = (path) => /^\/app\/(admin|marketing|whatsapp)(?:\/|$)/.test(path)
+                ? 'console' : 'cliente';
+            const mesmaCasca = (origem, destino) => cascaDoCaminho(origem) === cascaDoCaminho(destino);
 
-            if (chapeuDoCaminho(currentPath) !== chapeuDoCaminho(urlPath)) {
+            if (!mesmaCasca(currentPath, urlPath)) {
                 window.location.href = targetUrl.toString();
                 return;
             }
@@ -923,7 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     // Redirect que sai da área /app/* muda o layout — só o reload troca o header.
                     if (urlFinal.origin !== window.location.origin
                         || isDashboardArea(urlFinal.pathname) !== targetIsDashboard
-                        || chapeuDoCaminho(urlFinal.pathname) !== chapeuDoCaminho(currentPath)) {
+                        || !mesmaCasca(urlFinal.pathname, currentPath)) {
                         window.location.href = urlFinal.toString();
                         return;
                     }

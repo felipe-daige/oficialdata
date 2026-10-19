@@ -32,7 +32,6 @@ final class AdminNav
                 'fontes' => ['Catálogo e saúde', '/app/admin/fontes'],
                 'provedores' => ['Caixa e mensalidades', '/app/admin/provedores'],
                 'tempos-fontes' => ['Tempo por fonte', '/app/admin/fontes/tempos'],
-                'tjgo-teste' => ['Teste TJGO', '/app/admin/tjgo'],
             ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],
@@ -141,6 +140,20 @@ final class AdminNav
         }
 
         return $melhor;
+    }
+
+    /** Caminhos do grupo para o mesmo reconhecimento de rota no servidor e no SPA. */
+    public static function caminhosDoGrupo(string $chave): array
+    {
+        $grupo = self::grupos()[$chave] ?? null;
+        if ($grupo === null) {
+            return [];
+        }
+
+        return array_values(array_unique(array_map(
+            fn (string $href) => rtrim(parse_url($href, PHP_URL_PATH), '/'),
+            self::destinosDoGrupo($chave, $grupo),
+        )));
     }
 
     /**

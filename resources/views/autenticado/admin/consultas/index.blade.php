@@ -33,14 +33,9 @@
         'fatal' => 'falha permanente',
     ];
 
-    // Filtrar por 620 e receber lotes FECHADOS esconde justamente a linha procurada: o cabeçalho
-    // não diz qual das dez fontes bateu no filtro. Filtro só de usuário ou de data mantém tudo
-    // fechado — ali o operador está varrendo pedidos, não caçando uma fonte.
-    $_expandir = filled($filtros['fonte'] ?? null)
-        || filled($filtros['status'] ?? null)
-        || filled($filtros['codigo'] ?? null)
-        || filled($filtros['q'] ?? null)
-        || filled($filtros['lote'] ?? null);
+    // A listagem mantém um grupo fechado por consulta em qualquer tamanho de tela.
+    // Só o acesso direto a um lote abre seus detalhes automaticamente.
+    $_expandir = filled($filtros['lote'] ?? null);
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page trilha-pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -221,7 +216,7 @@
                 </thead>
                 @forelse($lotes as $lote)
                     @php($_linhas = $linhasPorLote[$lote->id] ?? collect())
-                    <tbody class="border-t border-gray-200" data-aberto="{{ $_expandir ? '1' : '0' }}">
+                    <tbody class="border-t border-gray-200" data-consulta-lote="{{ $lote->id }}" data-aberto="{{ $_expandir ? '1' : '0' }}">
                         {{-- O card inteiro abre: mirar num chevron de 44px com o polegar é o que
                              faz uma tela "ter mobile" no papel e não no uso. O handler mora aqui e
                              NÃO no botão — nos dois, o clique no chevron borbulharia e o lote
@@ -232,7 +227,7 @@
                             <td class="px-3 py-2 align-top trilha-cel--pedido" data-label="Pedido">
                                 {{-- O botão fica pelo teclado e pelo leitor de tela: Enter nele
                                      dispara o mesmo click, que sobe para a linha. --}}
-                                <button data-admin-control="selection" type="button" aria-expanded="{{ $_expandir ? 'true' : 'false' }}"
+                                <button data-admin-control="selection" type="button" aria-controls="trilha-fontes-{{ $lote->id }}" aria-expanded="{{ $_expandir ? 'true' : 'false' }}"
                                         class="flex items-center gap-1 font-mono text-sm text-gray-900 hover:underline">
                                     <span style="width:.7rem;display:inline-block;color:#9ca3af">{{ $_expandir ? '▾' : '▸' }}</span>#{{ $lote->id }}
                                 </button>
@@ -346,7 +341,7 @@
                                 @endif
                             </td>
                         </tr>
-                        <tr class="trilha-fontes" @if(! $_expandir) hidden @endif>
+                        <tr id="trilha-fontes-{{ $lote->id }}" class="trilha-fontes" @if(! $_expandir) hidden @endif>
                             <td colspan="6" class="px-3 pb-3 pt-0" style="background-color:#f9fafb">
                                 <table class="w-full text-sm tabela-cards trilha-fontes-tabela">
                                     <thead class="text-sm text-gray-500">

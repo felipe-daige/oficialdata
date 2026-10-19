@@ -121,7 +121,7 @@ busca. Consolidar nove grupos em sete, mantendo a autorização de cada folha pe
 | Contas e pessoas | `/app/admin/usuarios` | Contas, Pessoas, Trilha `/app/admin/consultas`; criar/editar/ficha e ações existentes |
 | Operação | **novo GET** `/app/admin/operacao` | Fila agregada, atendimento assistido, documentos/quarentena, pendências, crédito, bloqueios de cartório, LGPD, rótulos |
 | Comercial | `/app/admin/qualificacoes` | Planos, acordos, comparativo, trial, kits, parâmetros `/app/admin/comercial`, cadastro |
-| Fontes e provedores | `/app/admin/fontes` | Catálogo/saúde, provedores/caixa/mensalidades, tempos, ferramentas/Teste TJGO |
+| Fontes e provedores | `/app/admin/fontes` | Catálogo/saúde, provedores/caixa/mensalidades e tempos (Teste TJGO retirado em 19/10/2026) |
 | Comunicação | `/app/whatsapp` | WhatsApp, Clientes novos `/app/marketing`, Funil, Novidades |
 | Sistema | **novo GET** `/app/admin/sistema` | Visão geral, armazenamento, mapas, bases locais e auditoria |
 

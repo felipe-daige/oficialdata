@@ -30,6 +30,19 @@ Log19/10/2026 — Retomado o rascunho de despesas manuais, corrigidos limites mo
 
 # Admin Console
 
+## Navegação e trilha canônicas — 19/10/2026
+
+- [x] Comunicação e Sistema compartilham a navegação SPA do console, inclusive histórico. A sidebar recebe todos os caminhos dos grupos de `AdminNav`; Trilha de consultas acende Contas e pessoas também após navegação SPA.
+- [x] Trilha usa o mesmo agrupamento por lote no desktop e celular, fechado por padrão mesmo com filtros. Só o acesso direto a um lote expande automaticamente. O layout móvel respeita `hidden`; abrir/fechar mantém `aria-expanded` e `aria-controls`.
+- [x] Ferramenta temporária Teste TJGO retirada: menu, rotas, controller, view, testes exclusivos e inventário. Cobertura operacional permanece registrada na memória do tribunal.
+
+- [x] Validação:119 testes/621 asserções nas suítes de trilha, console, navegação e autorização; Pint e build aprovados. Núcleo SPA passou nos quatro cenários; Chromium autenticado isolado em1440/390px, claro/escuro, confirmou cliques Comunicação/Sistema, Voltar/Avançar, sidebar ativa, mesmos dados por fonte, expansão por clique/teclado, alternância de tema e ausência de overflow/erros JS. Capturas revisadas em `assets-privados/admin-spa-trilha-20261019/`; sem aparelho físico ou chamadas externas.
+- [ ] A ampliação para `SidebarTest` encontrou quatro divergências fora dos trechos alterados: links de Monitoramento e API, identificação da visão e lista com Mensagens. Registro da execução ampla preservado com as evidências; essas diferenças do menu do produto não foram alteradas nesta tarefa.
+
+Log 19/10/2026 — Corrigidos limite de layout no SPA, identificação da trilha na sidebar e fontes indevidamente abertas no celular; aposentada a ferramenta temporária TJGO.
+
+
+
 ## Atividades recentes — 18/10/2026
 
 - [x] Central e Sistema exibem descrições em português via `AdminActionLog::acao_label`, como “Saldo adicionado”, “Acesso à API liberado” e “Período de teste atualizado”; identificação explícita de pessoa e responsável. Códigos persistidos e trilha de auditoria preservados; ações desconhecidas recebem fallback sem underscores.
@@ -137,7 +150,7 @@ não a árvore vigente. A leitura incluiu dashboard, subnav, ficha de usuário, 
 | Contas e pessoas | Contas, membros, acessos e trilha de consultas; ficha com contexto da conta e da pessoa |
 | Operação | Consultas penduradas, certidões por e-mail, atendimento assistido, fila de crédito, bloqueios de cartório, remoções LGPD, pendências e rótulos processuais |
 | Comercial | Planos, acordos, comparativo, pedidos de trial, kits, parâmetros e cadastro |
-| Fontes e provedores | Catálogo/saúde, tempo por fonte, caixa/mensalidades dos provedores e ferramentas técnicas como Teste TJGO |
+| Fontes e provedores | Catálogo/saúde, tempo por fonte, caixa/mensalidades dos provedores |
 | Comunicação | Clientes novos, funil, WhatsApp e novidades, respeitando a permissão própria de cada destino |
 | Sistema | Armazenamento, mapas, bases locais e auditoria |
 
@@ -676,7 +689,9 @@ Conjunto visual definido, com verificação dos contratos reais antes de cada al
 
 - 2026-10-10 — [x] Frontend alinhado às taxas fixas API 5/10/15 e tela 15/20/25: admin sem desconto/isenção automática, regras compartilhadas de planos com valores de config, consumo sem promessa de faixa por volume, guia com trial de 7 dias aprovado sem saldo. 25 testes da tabela/admin e planos vigentes aprovados; suítes de admin geral e consumo aprovadas. Cinco expectativas antigas em PlanosViewTest divergem da oferta vigente (cotas, cards, armazenamento e API).
 
-## Teste TJGO — 11/10/2026
+## Histórico: Teste TJGO — 11/10/2026
+
+> Ferramenta retirada em 19/10/2026; os itens abaixo registram a implementação anterior.
 
 - [x] Admin → Fontes → Teste TJGO, `/app/admin/tjgo`: consulta de página por OAB/documento com recorte padrão/arquivados. Restrição EnsureAdmin, POST/CSRF/throttle, sem importação automática/cobrança de cliente. Estimativa de despesas operacionais exibida; respostas sem hash/evidência.
 - [x]49 testes/225 asserções admin/provider e Pint; formulário real revisado nos dois temas em desktop/celular com respostas sintéticas, layout completo não revisado nesse ensaio.

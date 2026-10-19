@@ -7,6 +7,14 @@ tags: [plataforma, sidebar]
 
 # Sidebar — refatoração por frequência de uso
 
+## Caminhos ativos do console — 19/10/2026
+
+- [x] `AdminNav::caminhosDoGrupo()` exporta os mesmos destinos reconhecidos por `grupoDoCaminho()` ao atributo `data-active-paths`. A sidebar persistente do SPA reconhece Trilha de consultas como Contas e pessoas e identifica as demais folhas de cada grupo.
+
+Log 19/10/2026 — Caminhos ativos do console.
+
+
+
 ## Sete áreas administrativas — 18/10/2026
 
 - [x] `AdminNav` é a fonte única de Central, Contas e pessoas, Operação, Comercial, Fontes e provedores, Comunicação e Sistema; subnav e busca derivam dessa árvore. Cada folha mantém seu gate pelo ator; revogar WhatsApp conserva Marketing/Funil sem abrir o inbox.

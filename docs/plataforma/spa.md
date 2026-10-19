@@ -7,6 +7,17 @@ tags: [plataforma, spa]
 
 # Navegação SPA e histórico do navegador
 
+## Console e Comunicação — 19/10/2026
+
+- [x] Admin, Marketing e WhatsApp usam a mesma árvore do console filtrada para o ator. A fronteira SPA separa esse console do produto; Comunicação ↔ Sistema não troca o documento. Redirects respeitam a mesma regra e os middlewares continuam autorizando cada rota.
+
+Log 19/10/2026 — Console e Comunicação.
+
+
+- [x] 19/10/2026 — Clientes/participantes: listas e fichas declaram `data-spa-init`, com guardas por nó; retorno pelo histórico religa seleção e modais. ID vem da ficha restaurada, e respostas/recargas abandonadas não alteram a tela seguinte. [Contrato e regressão](../produtos/cadastros/perfil-cliente-participante/README.md#retorno-às-fichas-pelo-spa--19102026).
+
+
+
 > **Status:** núcleo auditado e correções verificadas em 2026-10-08
 > **Owner:** Codex
 > **Backlog:** auditoria transversal registrada em `docs/backlog.md`.

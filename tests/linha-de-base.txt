@@ -23,7 +23,6 @@ Tests\Feature\Admin\AuditoriaReceitaTest::it não soma add-on no MRR — ele é 
 Tests\Feature\Admin\AuditoriaReceitaTest::it tira conta admin e conta do domínio próprio do MRR, mas as mostra classificadas
 Tests\Feature\Admin\AuditoriaReceitaTest::it tira do MRR a assinatura paga com renova_em no passado, e diz desde quando
 Tests\Feature\Admin\PricingOverrideReflectsOnFrontendTest::it a tela /app/planos mostra o saldo incluso em R$ (ledger é em reais)
-Tests\Feature\Advocacia\AdminTjgoTesteTest::it entrega página JSON sem internos restritos importação ou débito
 Tests\Feature\Advocacia\BecoSemSaidaRetryTest::it oferece o suporte mesmo sem nenhuma reconsulta anterior
 Tests\Feature\Advocacia\BuscaCatalogoTest::it 🔴 todo sinônimo aponta para uma fonte que existe no catálogo
 Tests\Feature\Advocacia\BuscaDeBensTest::it o checkout abre o painel de estados da prévia e avisa que município não é escolha

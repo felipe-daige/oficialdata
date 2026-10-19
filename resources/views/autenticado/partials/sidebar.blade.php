@@ -67,6 +67,7 @@
                 $__gBadge = collect($__gChaves)->sum(fn ($c) => $__adminContagens[$c] ?? 0);
             @endphp
             <x-sidebar.item :href="$__g['href']"
+                            :data-active-paths="implode(',', \App\Support\AdminNav::caminhosDoGrupo($__gChave))"
                             :badge="$__gBadge ?: null"
                             :badge-label="'Itens na fila de '.$__g['rotulo']"
                             @class(['sidebar__item--active' => $__adminGrupoAtivo === $__gChave])>

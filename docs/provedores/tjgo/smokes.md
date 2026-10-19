@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-15
+atualizado: 2026-10-19
 owner: OficialData
 tags: [provedor, evidencias, tjgo]
 ---
@@ -414,3 +414,8 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 
 - `assets-privados/tecnico` → `storage/app/arquivo-assets-20261015/historico-referencia/tecnico`.
 - `assets-privados/tjgo-atendimento-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/tjgo-atendimento-20261015`.
+
+
+### 2026-10-19 — Retirada da ferramenta temporária
+
+A pedido do usuário, retirada a interface administrativa Teste TJGO e suas rotas/testes exclusivos. Nenhuma chamada ao tribunal ou provedor: custo R$ 0,00. Este registro não amplia homologação; evidências históricas e contratos de execução permanecem preservados.
