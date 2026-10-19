@@ -85,3 +85,9 @@ it('processual sem processos (nao_encontrado) é negativa', function () {
 
     expect((new LeitorResultados)->situacao($dados, 'tjsp_esaj_segundo_grau'))->toBe('negativa');
 });
+
+it('certidão restrita ao contribuinte é indeterminada no relatório, nunca negativa', function () {
+    $dados = ['cnd_estadual_direta_mg' => ['status' => \App\Support\CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE]];
+
+    expect((new LeitorResultados)->situacao($dados, 'cnd_estadual_direta_mg'))->toBe('indeterminada');
+});

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Http;
  * Contrato medido em 2026-08-28 — cada caso aqui é uma armadilha da origem, não hipótese:
  *
  *   1. uma chamada entrega veredito, dados e o PDF em base64, tudo junto;
- *   2. `403 Erro de permissão` existe e a causa é DESCONHECIDA — não pode virar veredito;
+ *   2. `403 Erro de permissão` é a certidão restrita ao contribuinte (regra de sigilo da SEFAZ-MG);
  *   3. `inscricaoEstadual` vem `"-"` até para a CEMIG: publicar o travessão seria pior que nada;
  *   4. o veredito sai de `situacao`, NUNCA de `debitos` estar vazio;
  *   5. o token dura 5 min e pode vencer no meio de um lote: `401` relogа uma vez, não estorna;
@@ -130,17 +130,23 @@ it('não confunde relação de débitos ausente com relação vazia', function (
         ->not->toHaveKey('debitos');
 });
 
-it('403 de permissão não vira veredito e devolve o dinheiro', function () {
+it('403 de permissão é certidão restrita ao contribuinte, não falha', function () {
     Http::fake(['cdt.test/api/consultar/cnpj/*' => Http::response(['message' => 'Erro de permissão'], 403)]);
 
     $resposta = (new SefazMgCdtProvider(sessaoSefazMgFake('TOK')))
-        ->consultar('sefaz-mg/cdt', ['documento' => '00000000000191', 'tipo' => 'cnpj']);
+        ->consultar('sefaz-mg/cdt', ['documento' => '04648053000417', 'tipo' => 'cnpj']);
 
-    // `fatal` é falha estornável. Medido no CNPJ do Banco do Brasil, causa desconhecida — chamar
-    // isso de irregularidade seria acusar o alvo com base numa resposta que ninguém sabe ler.
-    expect($resposta->status)->toBe('fatal')
-        ->and($resposta->mensagem)->toContain('Erro de permissão')
-        ->and((new CndEstadualDiretaMgFonte)->normalizar($resposta->raw, 'fatal'))->toBe([]);
+    // Regra publicada pela SEFAZ-MG: terceiro emite sem login a Negativa e a Positiva com efeito
+    // de negativa; a Positiva só sai para o próprio contribuinte (sigilo fiscal). O 403 é essa
+    // recusa — resposta do órgão sobre o alvo, não falha nossa. Mas não vira "Positiva": quem
+    // afirma o débito é o documento, que só o contribuinte obtém.
+    $bloco = (new CndEstadualDiretaMgFonte)->normalizar($resposta->raw)['cnd_estadual_direta_mg'];
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($bloco['status'])->toBe(\App\Support\CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE)
+        ->and($bloco['mensagem'])->toContain('próprio contribuinte')
+        ->and($bloco)->not->toHaveKey('comprovante_bytes_base64')
+        ->and($bloco)->not->toHaveKey('data_validade');
 });
 
 it('400 de validação também estorna, em vez de acusar o alvo', function () {

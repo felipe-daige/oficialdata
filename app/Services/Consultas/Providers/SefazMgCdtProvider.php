@@ -107,14 +107,19 @@ class SefazMgCdtProvider implements ConsultaProvider
 
         $mensagem = trim((string) ($corpo['message'] ?? ''));
 
-        // 🔴 `403 Erro de permissão` — MEDIDO no CNPJ do Banco do Brasil, causa desconhecida. Não é
-        // "não inscrito em MG": a CEMIG também vem sem inscrição estadual e emite. Enquanto não se
-        // souber o que ele significa, não pode virar veredito sobre o alvo — `fatal` estorna e o
-        // cliente não paga por uma resposta que ninguém sabe ler.
+        // 🔴 `403 Erro de permissão` = CDT restrita ao contribuinte. Regra publicada pela SEFAZ-MG:
+        // terceiro emite sem login a Negativa e a Positiva com efeito de negativa; a Positiva só
+        // sai para o próprio contribuinte (sigilo fiscal, certificado digital no SIARE). Bate com
+        // tudo o que foi medido: CEMIG/Piumhi/CAFE UTAM emitem; BB, MARBOI e a Transportes Bem
+        // Vindo (que no RS também não tem negativa para terceiro) dão 403, inclusive à mão no
+        // portal. É resposta do órgão sobre o alvo — `sucesso`, sem PDF e sem afirmar o débito.
         if ($http === 403) {
-            return $this->falha('fatal', $http, $mensagem !== ''
-                ? "A SEFAZ-MG recusou a emissão para este documento: {$mensagem}"
-                : 'A SEFAZ-MG recusou a emissão para este documento.');
+            return new RespostaProvider('sucesso', $http, [
+                'tipo_consulta' => $tipo,
+                'documento' => $documento,
+                'restrita_contribuinte' => true,
+                'mensagem_origem' => $mensagem,
+            ], billable: false, price: 0.0);
         }
 
         if ($http === 400) {

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-23
+atualizado: 2026-10-19
 owner: OficialData
 tags: [sefaz-mg, cnd, cdt, certidao, mtls, certificado-a1, mg, keycloak, oidc]
 ---
@@ -164,8 +164,10 @@ baixar nada (diferente do RPA, que grava em arquivo e devolve caminho relativo).
 | HTTP | Corpo | Quando |
 |---|---|---|
 | `200` | payload acima | emitiu |
-| `403` | `{"message":"Erro de permissão"}` | CNPJ `00000000000191` (Banco do Brasil) e `09162318000143` (MARBOI, Betim/MG — lote 732 e nova tentativa em 2026-09-23, mesmo `403`). **Causa desconhecida** — não é "não inscrito em MG", porque a CEMIG também tem IE `"-"` e emitiu. Mapear como INDETERMINADO e **estornar**, nunca como irregular |
+| `403` | `{"message":"Erro de permissão"}` | **CDT restrita ao contribuinte** (desde 2026-10-19). Regra publicada pela SEFAZ-MG: terceiro emite sem login a Negativa e a Positiva com efeito de negativa; a **Positiva** só sai para o próprio contribuinte (sigilo fiscal, certificado digital no SIARE). Vira `sucesso` com status `Restrita ao contribuinte` (âmbar, sem PDF, sem afirmar débito, não grava em `certidoes`). Casos: Banco do Brasil, MARBOI (lote 732) e Transportes Bem Vindo (lotes 1010/1027) |
 | `400` | `{"message":"Erro de validação"}` | IE malformada |
+
+✅ **Causa do `403` fechada em 2026-10-19** pela regra oficial acima ([mg.gov.br — Emitir CDT](https://www.mg.gov.br/servico/emitir-certidao-de-debitos-tributarios-cdt)). A mesma empresa do incidente de 19/10 também não tem negativa para terceiro no RS ([CSF RS](../../provedores/sefaz-rs/certidao-situacao-fiscal.md)). A investigação abaixo fica como histórico.
 
 🔴 **`403` da MARBOI investigado em 2026-09-23 — é recusa da ORIGEM para aquele CNPJ, não do nosso acesso:**
 - O titular do gov.br de sistema tentou À MÃO no portal: mesma tela *"Erro de permissão"*.

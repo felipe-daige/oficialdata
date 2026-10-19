@@ -157,3 +157,12 @@ it('CNPJ que já é participante vira cliente: a certidão consolida numa linha 
         ->and($certidoes->first()->alvo_tipo)->toBe('cliente')
         ->and(App\Models\Participante::whereKey($pid)->exists())->toBeFalse();
 });
+
+it('certidão restrita ao contribuinte não vira registro: não há documento em mãos', function () {
+    [$user, $pid] = alvoParticipante();
+
+    expect(app(CertidaoRegistro::class)->registrar('cnd_estadual_direta_mg', [
+        'status' => \App\Support\CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE, 'uf' => 'MG',
+    ], $user->id, 'participante', $pid, '04648053000417', 0))->toBeNull()
+        ->and(Certidao::where('user_id', $user->id)->count())->toBe(0);
+});

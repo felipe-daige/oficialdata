@@ -78,3 +78,13 @@ it('sem aplicarIndeterminado, Positiva continua Irregular', function () {
     expect(CertidaoBadge::classificar(['status' => 'Positiva', 'conseguiu_emitir' => false]))
         ->toMatchArray(['label' => 'Irregular', 'hex' => '#dc2626']);
 });
+
+it('Restrita ao contribuinte é atenção âmbar, nunca Regular nem Irregular', function () {
+    // SEFAZ-MG (403) e SEFAZ-RS (página "disponível apenas para o sujeito") só entregam a certidão
+    // que NÃO é negativa ao próprio contribuinte. O literal não pode conter "negativa": o
+    // classificador textual pintaria de verde quem justamente não conseguiu certidão negativa.
+    $badge = CertidaoBadge::classificar(['status' => CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE]);
+
+    expect(CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE)->not->toContain('negativ')
+        ->and($badge)->toMatchArray(['label' => 'Restrita ao contribuinte', 'hex' => CertidaoBadge::HEX_INDETERMINADO]);
+});

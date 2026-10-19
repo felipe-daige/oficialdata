@@ -139,6 +139,19 @@ class CndEstadualDiretaMgFonte implements Fonte, FonteDocumentoVigente
 
     public function normalizar(array $raw, string $status = 'sucesso'): array
     {
+        // 403 do CDT: a origem respondeu sobre o alvo, mas só entrega o documento a ele mesmo.
+        // Sem PDF, sem validade e sem veredito de débito — ver `SefazMgCdtProvider::classificar`.
+        if ($status === 'sucesso' && ($raw['restrita_contribuinte'] ?? false) === true) {
+            return $this->bloco([
+                'status' => \App\Support\CertidaoBadge::STATUS_RESTRITA_CONTRIBUINTE,
+                'uf' => self::UF,
+                'mensagem' => 'A SEFAZ-MG não emite esta certidão para terceiros. Pela regra do órgão, '
+                    .'isso acontece quando a CDT é Positiva: por sigilo fiscal, ela só sai para o próprio '
+                    .'contribuinte, com certificado digital no SIARE.',
+                'consultado_em' => now()->toIso8601String(),
+            ]);
+        }
+
         if ($status === 'sucesso') {
             return $this->bloco([
                 // `status` (e não `status_consulta`) é o que o `CertidaoRegistro` lê para gravar a

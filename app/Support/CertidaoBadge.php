@@ -44,6 +44,12 @@ class CertidaoBadge
     // no match do badge. Grafia exata: comparar por IGUALDADE, nunca por substring.
     public const STATUS_EM_ANDAMENTO = 'Em andamento';
 
+    // Status canônico de certidão que a origem só entrega ao PRÓPRIO contribuinte: SEFAZ-MG (403,
+    // sigilo da CDT Positiva) e SEFAZ-RS ("disponível apenas para o sujeito", Positiva ou Positiva
+    // com efeito de negativa). Diz que não saiu Negativa para terceiro, sem afirmar o débito.
+    // 🔴 O literal não pode conter "negativa": a regra textual abaixo pintaria de Regular.
+    public const STATUS_RESTRITA_CONTRIBUINTE = 'Restrita ao contribuinte';
+
     public static function classificar(mixed $valor, bool $aplicarIndeterminado = false): array
     {
         // CND Federal: o caso INDETERMINADO (611 / conseguiu_emitir=false) tem regra própria
@@ -101,6 +107,10 @@ class CertidaoBadge
         // externo do provedor como "processo de baixa em andamento" NÃO pode virar pendente.
         if ($texto === self::STATUS_EM_ANDAMENTO) {
             return ['label' => self::STATUS_EM_ANDAMENTO, 'hex' => self::HEX_INDETERMINADO];
+        }
+
+        if ($texto === self::STATUS_RESTRITA_CONTRIBUINTE) {
+            return ['label' => self::STATUS_RESTRITA_CONTRIBUINTE, 'hex' => self::HEX_INDETERMINADO];
         }
 
         // "negativa" (certidão negativa / com efeitos de negativa) = SEM débitos = regular.

@@ -47,6 +47,6 @@ Log16/10/2026: entrada incluída na vigilância compartilhada; evidência e limi
 
 ## MG403 no incidente Gabriel — 19/10/2026
 
-- [ ] Lotes1010/1027 mantêm403/fatal, sem veredito. Causa não conhecida. O próprio provider registra sucesso da CEMIG sem IE, então ausência de inscrição não explica sozinha o403. Comparar artefatos/token/solicitante/alvo e portal manual antes de mudar contrato; sem fallback pago automático.
+- [x] 19/10: causa fechada, CDT Positiva restrita ao contribuinte (regra oficial); 403 vira `Restrita ao contribuinte`. Antes: lotes1010/1027 mantinham403/fatal, sem veredito. O próprio provider registra sucesso da CEMIG sem IE, então ausência de inscrição não explica sozinha o403. Comparar artefatos/token/solicitante/alvo e portal manual antes de mudar contrato; sem fallback pago automático.
 
 Log: 19/10/2026 — Diagnóstico conferido na persistência e no classificador; investigação proposta, nenhuma nova consulta, cobrança ou estorno.
