@@ -14,6 +14,7 @@ tags: [provedor, origem, sefaz-rs]
 - [Catálogo operacional](catalogo-operacional.md): chaves comerciais, execução, disponibilidade local e caminhos diretos.
 - [Smokes](smokes.md): referência às provas existentes e regra para novas medições.
 - [sintegra](sintegra.md): contrato/contexto técnico existente; observar sua data.
+- [CND estadual (CSF)](certidao-situacao-fiscal.md): portal público com ALTCHA medido em 19/10/2026, base para caminho próprio no lugar da InfoSimples.
 
 ## Contrato e autoridade
 
