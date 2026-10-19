@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\User;
+use App\Support\AccountContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,7 +22,10 @@ class RequireCurrentTerms
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        // O contexto apresenta o dono aos fluxos de dados, mas o aceite é pessoal.
+        $user = app()->bound(AccountContext::class)
+            ? app(AccountContext::class)->actor()
+            : $request->user();
 
         if ($user instanceof User
             && $this->defasado($user)

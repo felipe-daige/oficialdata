@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [plataforma, lgpd]
 ---
 
 # LGPD — Conformidade
+
+## Reaceite pessoal em conta compartilhada — 19/10/2026
+
+- [x] `RequireCurrentTerms` consulta o ator de `AccountContext`, preservando o aceite individual mesmo quando os fluxos de dados recebem o dono da conta. Um membro em dia com dono defasado entrava em loop entre `/app/dashboard` e `/app/reaceite`; o dono continua obrigado a aceitar em seu próprio acesso.
+
+Log: 19/10/2026 — Incidente de redirecionamento em assento corrigido; regressão reproduzida antes da mudança e aprovada depois, 55 testes/614 asserções de reaceite e portal API e Pint aprovados. Gate conferido no container de produção com os registros afetados, sem alterar consentimentos; retomada no navegador da usuária ainda depende de novo acesso.
 
 ## Reaceite na entrada API — 18/10/2026
 

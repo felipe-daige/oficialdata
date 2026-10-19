@@ -7,6 +7,24 @@ use function Pest\Laravel\actingAs;
 
 uses(RefreshDatabase::class);
 
+it('libera colaborador em dia mesmo quando o dono ainda precisa aceitar os termos', function () {
+    config(['legal.terms_version' => '2.0', 'legal.privacy_version' => '2.0']);
+    $owner = User::factory()->create(['terms_version' => '1.0', 'privacy_version' => '1.0']);
+    $member = User::factory()->create(['terms_version' => '2.0', 'privacy_version' => '2.0']);
+    $account = app(\App\Services\Accounts\AccountService::class)->ensureForOwner($owner)->account;
+    \App\Models\AccountMember::create([
+        'account_id' => $account->id,
+        'user_id' => $member->id,
+        'papel' => 'operador',
+        'permissoes' => array_fill_keys(\App\Models\AccountMember::MODULOS, true),
+    ]);
+
+    actingAs($member)->get('/app/dashboard')->assertOk();
+    actingAs($member)->get(route('app.reaceite.show'))->assertRedirect('/app/dashboard');
+    actingAs($owner)->get('/app/dashboard')->assertRedirect(route('app.reaceite.show'));
+    expect($owner->fresh()->terms_version)->toBe('1.0');
+});
+
 it('redireciona usuário com versão defasada para o re-aceite (full page)', function () {
     config(['legal.terms_version' => '2.0', 'legal.privacy_version' => '2.0']);
     $user = User::factory()->create(['terms_version' => '1.0', 'privacy_version' => '1.0']);
