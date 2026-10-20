@@ -145,4 +145,8 @@ PCI). Em vez disso:
 - [x] Dono: liberação da tokenização em produção (Asaas, 2026-10-20).
 - [x] `gateway_recarga = asaas` gravado (2026-10-20).
 - [ ] Prova paga real (cartão do dono, valor mínimo) antes de liberar para o José.
-- [ ] Decidir o que fazer com a recarga MP do José até lá (pausar sem apagar, ou deixar).
+- [x] Recarga MP do José desligada (cartão apagado do vault) em 2026-10-20 — dono decidiu "só Asaas".
+  Fatura da 1ª recarga Asaas (R$ 200, limite R$ 199, depósito #28, `pay_30bizvlcczw36uql`, vence 21/10)
+  enviada a ele no WhatsApp (conversa 42). Pago → a recarga liga sozinha; vencida → gerar outra.
+- [ ] Remover o Mercado Pago do código (57 arquivos), mantendo só o webhook/estorno dos 7 pagamentos
+  aprovados até ~abril/2027 (180 dias).
