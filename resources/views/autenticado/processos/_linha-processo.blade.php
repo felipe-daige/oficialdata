@@ -64,6 +64,7 @@
                 <input type="checkbox" class="cursor-pointer block"
                        style="width:18px; height:18px"
                        data-selecionar-processo="{{ $p->numero_cnj }}"
+                       data-processo-id="{{ $p->id }}"
                        data-parte-tipo="{{ $p->participante_id ? 'participante' : ($p->cliente_id ? 'cliente' : '') }}"
                        data-parte-id="{{ $p->participante_id ?: ($p->cliente_id ?: '') }}"
 

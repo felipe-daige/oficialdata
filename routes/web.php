@@ -941,6 +941,11 @@ Route::middleware([
         ->whereNumber('id')->name('app.processos.opcoes-vinculo');
     Route::post('app/processos/{id}/vincular-parte', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'vincularParte'])
         ->whereNumber('id')->name('app.processos.vincular-parte');
+    // Mesmo conserto em LOTE: selecionados ou o recorte de um grupo sem cliente (carteira da OAB).
+    Route::get('app/processos/vincular-parte', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'opcoesVinculoLote'])
+        ->name('app.processos.opcoes-vinculo-lote');
+    Route::post('app/processos/vincular-parte', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'vincularParteLote'])
+        ->name('app.processos.vincular-parte-lote');
 
     // Chave de acesso do eproc: o cliente autoriza a leitura do feito INTEIRO. Ver
     // docs/produtos/monitoramento-processos/esaj-direto.md §chave.

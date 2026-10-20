@@ -470,13 +470,24 @@
                 return;
             }
 
+            // O recorte inteiro de um grupo sem cliente: a busca/filtros que o servidor renderizou
+            // no botão, todas as páginas. Quem conta e aplica é o servidor.
+            var recorte = e.target.closest('[data-vincular-recorte]');
+            if (recorte) {
+                e.preventDefault();
+                var filtros = {};
+                try { filtros = JSON.parse(recorte.dataset.vincularRecorte || '{}'); } catch (_) { return; }
+                vincularParte(null, { recorte: filtros, total: parseInt(recorte.dataset.vincularTotal || '0', 10) || 0 });
+                return;
+            }
+
             var monitorarUm = e.target.closest('[data-monitorar]');
             if (monitorarUm) {
                 iniciarMonitoramento(monitorarUm);
             }
         });
 
-        ligarSelecaoEmLote(page);
+        ligarSelecaoEmLote(page, vincularParte);
         ligarBuscaPorDocumento(page);
         ligarGruposClientes(page);
         // Desfecho guardado tem precedência sobre a espera: quem acabou de ativar quer ler o que
@@ -645,7 +656,10 @@
      * Órfão é legado: a porta que os criava fechou em 2026-09-16 (`ParteDoProcesso` no servidor).
      * O que resta é o conserto, e ele é do humano — a sugestão vem pronta, mas o clique é dele.
      *
-     * @returns {(id: string) => void} abre o modal para um processo
+     * Também abre em LOTE (`lote = {ids}` da seleção ou `{recorte, total}` de um grupo sem
+     * cliente): sem sugestão nem polos, que são de UM processo; cliente existente ou cadastro novo.
+     *
+     * @returns {(id: ?string, lote?: {ids?: string[], recorte?: Object, total?: number}) => void}
      */
     function ligarVincularParte() {
         var modal = document.getElementById('modal-vincular-parte');
@@ -664,6 +678,7 @@
         var confirmar = document.getElementById('btn-confirmar-vincular');
         var cancelar = document.getElementById('btn-cancelar-vincular');
         var alvo = null;
+        var lote = null;
         var sugestao = null;
         var enviando = false;
 
@@ -672,16 +687,36 @@
         }
 
         function enviar(corpo) {
-            if (!alvo || enviando) return;
+            if ((!alvo && !lote) || enviando) return;
             enviando = true;
             confirmar.disabled = true;
             erro.textContent = '';
 
-            post('/app/processos/' + alvo + '/vincular-parte', corpo)
+            if (lote) {
+                if (lote.ids) corpo.ids = lote.ids;
+                else corpo.recorte = lote.recorte;
+            }
+
+            post(lote ? '/app/processos/vincular-parte' : '/app/processos/' + alvo + '/vincular-parte', corpo)
                 .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
                 .then(function (res) {
                     if (!res.ok) {
                         erro.textContent = res.d.erro || 'Não foi possível vincular.';
+                        return;
+                    }
+
+                    if (lote) {
+                        var n = res.d.vinculados || 0;
+                        guardarAviso({
+                            titulo: n + (n === 1 ? ' processo vinculado' : ' processos vinculados')
+                                + (res.d.parte && res.d.parte.nome ? ' a ' + res.d.parte.nome : '') + '.',
+                            detalhe: res.d.ignorados > 0
+                                ? res.d.ignorados + (res.d.ignorados === 1 ? ' já estava' : ' já estavam')
+                                  + ' em uma pasta e não foi alterado.'
+                                : 'Agora eles aparecem na pasta desse cliente no acervo.',
+                        });
+                        fechar();
+                        irPara(window.location.pathname + window.location.search);
                         return;
                     }
 
@@ -731,17 +766,49 @@
 
         cancelar?.addEventListener('click', fechar);
 
-        return function (id) {
+        return function (id, emLote) {
             alvo = id;
+            lote = emLote || null;
             sugestao = null;
             erro.textContent = '';
             numero.textContent = '…';
             sugestaoCaixa.hidden = true;
+            confirmar.disabled = false;
             seletor.innerHTML = '<option value="" disabled selected>Selecione o cliente</option>';
             polo.innerHTML = '<option value="">Usar um nome do processo…</option>';
+            // Os polos são de UM processo: no lote o cadastro novo é só nome + documento.
+            polo.style.display = lote ? 'none' : '';
+            modal.querySelectorAll('[data-vincular-texto]').forEach(function (el) {
+                if (el.dataset.individual === undefined) el.dataset.individual = el.textContent.trim();
+                el.textContent = lote ? el.dataset.lote : el.dataset.individual;
+            });
+            var subtitulo = modal.querySelector('.mc-subtitulo');
+            if (subtitulo) subtitulo.textContent = lote ? 'De quem são estes processos.' : 'De quem é este processo.';
             criarNome.value = '';
             criarDoc.value = '';
             painel('modal-vincular-parte', true);
+
+            if (lote) {
+                var total = lote.ids ? lote.ids.length : (lote.total || 0);
+                numero.textContent = total + (total === 1 ? ' processo sem cliente' : ' processos sem cliente');
+
+                fetch('/app/processos/vincular-parte', {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        (d.clientes || []).forEach(function (c) {
+                            var op = document.createElement('option');
+                            op.value = c.id;
+                            op.textContent = c.propria ? c.nome + ' (minha empresa)' : c.nome;
+                            seletor.appendChild(op);
+                        });
+                    })
+                    .catch(function () {
+                        erro.textContent = 'Não foi possível carregar as pastas. Recarregue a página.';
+                    });
+                return;
+            }
 
             fetch('/app/processos/' + id + '/vincular-parte', {
                 headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
@@ -1825,13 +1892,26 @@
     // Seleção em lote — o desfecho da busca por documento.
     // ─────────────────────────────────────────────────────────────────────────────────────────
 
-    function ligarSelecaoEmLote(page) {
+    function ligarSelecaoEmLote(page, vincularParte) {
         var barra = document.getElementById('barra-lote');
         if (!barra) return;
 
         var resumo = document.getElementById('barra-lote-resumo');
         var detalhe = document.getElementById('barra-lote-detalhe');
         var confirmar = document.getElementById('barra-lote-confirmar');
+        var vincular = document.getElementById('barra-lote-vincular');
+
+        /** Ids dos marcados quando TODOS estão sem cliente; senão null (lote nunca move pasta). */
+        function semClienteMarcados() {
+            var marcados = Array.prototype.slice.call(page.querySelectorAll('[data-selecionar-processo]:checked'));
+            if (!marcados.length || marcados.some(function (cb) { return cb.dataset.parteTipo || !cb.dataset.processoId; })) return null;
+            return marcados.map(function (cb) { return cb.dataset.processoId; });
+        }
+
+        vincular?.addEventListener('click', function () {
+            var ids = semClienteMarcados();
+            if (ids && vincularParte) vincularParte(null, { ids: ids });
+        });
 
         // Preço ÚNICO por verificação (2026-08-18). Antes havia uma escada de volume aqui, com o
         // JS repetindo o `unitario()` do servidor para achar a faixa resultante; hoje o unitário
@@ -1849,6 +1929,8 @@
 
         function atualizar() {
             var sel = selecionados();
+
+            if (vincular) vincular.style.display = semClienteMarcados() ? '' : 'none';
 
             if (!sel.length) {
                 barra.classList.add('hidden');

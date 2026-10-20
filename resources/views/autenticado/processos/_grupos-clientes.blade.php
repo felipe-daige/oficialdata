@@ -27,7 +27,9 @@
                         <span class="acervo-cliente__identidade">
                             <strong>{{ $g['nome'] }}</strong>
                             <span class="acervo-cliente__documento">
-                                @if($docGrupo)
+                                @if(($g['tipo'] ?? null) === 'oab')
+                                    Carteira da OAB · sem cliente
+                                @elseif($docGrupo)
                                     <span>{{ strlen(preg_replace('/\D/', '', (string) $g['documento'])) === 11 ? 'CPF' : 'CNPJ' }}</span>
                                     {{ $docGrupo }}
                                 @else
@@ -87,29 +89,33 @@
             @php
                 $grupoChave = $g['chave'] ?: 'sem-vinculo';
                 $grupoId = 'grupo-'.str_replace(':', '-', $grupoChave);
+                // Grupo sem cliente abre pela sentinela `grupo=` (`sem-vinculo` ou `oab:{id}`), nunca
+                // por `alvo=`: não é uma parte, e `alvo` de tipo desconhecido seria ignorado.
+                $semCliente = $g['sem_cliente'] ?? $g['chave'] === '';
                 $filtrosDoGrupo = array_filter(array_merge($queryFiltros ?? [], [
-                    'alvo' => $g['chave'], 'grupo' => $g['chave'] === '' ? 'sem-vinculo' : '', 'modo' => '',
+                    'alvo' => $semCliente ? '' : $g['chave'], 'grupo' => $semCliente ? $grupoChave : '', 'modo' => '',
                 ]), fn ($v) => $v !== '' && $v !== null);
             @endphp
             <section id="{{ $grupoId }}" class="hidden acervo-grupo" data-grupo-corpo data-grupo="{{ $grupoChave }}"
                      aria-labelledby="{{ $grupoId }}-titulo">
                 <div class="acervo-grupo__cabecalho">
                     <div>
-                        <p class="acervo-grupo__sobretitulo">Processos do cliente</p>
+                        <p class="acervo-grupo__sobretitulo">{{ ($g['tipo'] ?? null) === 'oab' ? 'Processos da OAB sem cliente' : 'Processos do cliente' }}</p>
                         <h2 id="{{ $grupoId }}-titulo" tabindex="-1">{{ $g['nome'] }}</h2>
                         <p>{{ $g['total'] }} processos no recorte · {{ $g['monitorados'] }} monitorados</p>
                         @if($g['total'] > $g['monitorados'])
                             <p>{{ ($g['total'] - $g['monitorados']).' '.($g['total'] - $g['monitorados'] === 1 ? 'processo ainda não monitorado' : 'processos ainda não monitorados') }}</p>
                         @endif
                     </div>
-                    @if($g['chave'] !== '')
+                    @if(! $semCliente)
                         <button type="button" class="acervo-botao acervo-botao--principal" data-monitorar-parte="{{ $g['chave'] }}">Monitorar parte</button>
                     @else
-                        {{-- O balde de conserto. Este grupo não abre como parte porque não É uma
-                             parte — é a ausência dela. O que ele oferece é a saída: cada processo
-                             daqui é consultado sozinho, numa cobrança própria, até ganhar pasta. --}}
+                        {{-- O balde de conserto (e, desde 2026-10-20, um por OAB). Este grupo não
+                             abre como parte porque não É uma parte — é a ausência dela. O que ele
+                             oferece é a saída: cada processo daqui é consultado sozinho, numa
+                             cobrança própria, até ganhar pasta. --}}
                         <p class="text-sm" style="color: var(--ui-tint-amber-text)">
-                            Sem pasta, cada um é consultado sozinho — use <strong>Vincular</strong> na linha.
+                            Sem pasta, cada um é consultado sozinho. Busque pelo nome da parte e vincule o recorte a um cliente, ou use <strong>Vincular</strong> na linha.
                         </p>
                     @endif
                 </div>
@@ -120,7 +126,7 @@
                             <input type="hidden" name="{{ $chave }}" value="{{ $valor }}">
                         @endunless
                     @endforeach
-                    <label class="acervo-grupo__busca">Buscar neste cliente
+                    <label class="acervo-grupo__busca">{{ $semCliente ? 'Buscar nestes processos' : 'Buscar neste cliente' }}
                         <input type="search" name="busca" value="{{ $busca ?? '' }}" placeholder="Número, parte, classe ou assunto">
                     </label>
                     <label>Tribunal

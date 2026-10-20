@@ -211,6 +211,9 @@ class ProcessosController extends Controller
                 ->pluck('area')
                 ->all(),
             'alvoSelecionado' => $alvo,
+            // Grupo sem cliente da OAB vindo da URL (`?alvo=oab:3`, que o JS grava ao abrir): não
+            // é parte, então não vira `alvoSelecionado`, mas a carteira reabre nele.
+            'grupoInicial' => preg_match('/^oab:\d+$/', (string) $request->get('alvo')) === 1 ? (string) $request->get('alvo') : '',
         ];
 
         if ($modo === 'clientes') {
@@ -475,19 +478,19 @@ class ProcessosController extends Controller
 
         $userId = (int) Auth::id();
         $alvo = $this->alvoDaRequest($request);
-        // Processo sem vínculo é a AUSÊNCIA de parte, não uma parte de id vazio: ele não tem
-        // `?alvo=` e precisa do próprio sentinela, senão o filtro chega em branco e o endpoint
-        // devolve o acervo inteiro achando que o recorte não se aplicava.
-        $semVinculo = $request->get('grupo') === 'sem-vinculo';
+        // Processo sem cliente é a AUSÊNCIA de parte, não uma parte de id vazio: ele não tem
+        // `?alvo=` e precisa do próprio sentinela (`sem-vinculo` ou `oab:{id}`), senão o filtro
+        // chega em branco e o endpoint devolve o acervo inteiro achando que o recorte não se aplicava.
+        $semCliente = $this->grupoSemClienteDaRequest((string) $request->get('grupo'), $userId);
 
         // Sem alvo válido (ou de outra conta) não há grupo: 404 em vez de devolver o acervo
         // inteiro, que é o que um filtro silenciosamente ignorado faria.
-        abort_if($alvo === null && ! $semVinculo, 404);
+        abort_if($alvo === null && $semCliente === null, 404);
 
         $query = $this->listagemFiltrada($request, $userId, $alvo);
 
-        if ($semVinculo) {
-            $query->whereNull('participante_id')->whereNull('cliente_id');
+        if ($semCliente !== null) {
+            $this->restringirAoGrupoSemCliente($query, $semCliente);
         }
 
         // Carteiras grandes precisam de páginas navegáveis, sem o antigo corte silencioso em 200.
@@ -518,7 +521,47 @@ class ProcessosController extends Controller
                 'total_pages' => $totalPages,
             ],
             'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'ordem', 'densidade']),
+            // Grupo sem cliente oferece vincular o recorte inteiro: é como 700 processos de uma
+            // OAB viram trabalho de minutos (busca "Azul" no grupo → vincular os 12 à Azul).
+            'grupoSemCliente' => $semCliente !== null ? (string) $request->get('grupo') : null,
         ])->render())->header('Content-Type', 'text/html');
+    }
+
+    /**
+     * Sentinela de grupo SEM CLIENTE: `sem-vinculo` (fora de qualquer OAB) ou `oab:{id}` (carteira
+     * daquela OAB). OAB de outra conta devolve null — o chamador transforma em 404.
+     *
+     * @return array{tipo: 'sem-vinculo'}|array{tipo: 'oab', chave: string}|null
+     */
+    private function grupoSemClienteDaRequest(string $grupo, int $userId): ?array
+    {
+        if ($grupo === 'sem-vinculo') {
+            return ['tipo' => 'sem-vinculo'];
+        }
+
+        if (preg_match('/^oab:(\d+)$/', $grupo, $m) === 1
+            && \App\Models\OabMonitorada::where('user_id', $userId)->whereKey((int) $m[1])->exists()) {
+            return ['tipo' => 'oab', 'chave' => 'oab:'.(int) $m[1]];
+        }
+
+        return null;
+    }
+
+    /**
+     * Restringe a listagem ao grupo sem cliente com a MESMA expressão que o agrupamento contou
+     * (`AcervoAgrupado::chaveOabSql`): processo em duas OABs aparece só no grupo que o contou.
+     *
+     * @param  array{tipo: string, chave?: string}  $grupo
+     */
+    private function restringirAoGrupoSemCliente(\Illuminate\Database\Eloquent\Builder $query, array $grupo): void
+    {
+        $query->whereNull('participante_id')->whereNull('cliente_id');
+
+        if ($grupo['tipo'] === 'oab') {
+            $query->whereRaw(AcervoAgrupado::chaveOabSql().' = ?', [$grupo['chave']]);
+        } else {
+            $query->whereRaw(AcervoAgrupado::chaveOabSql().' is null');
+        }
     }
 
     /**
@@ -563,6 +606,12 @@ class ProcessosController extends Controller
                     ->orWhere('foro', 'ilike', "%{$busca}%")
                     ->orWhere('vara', 'ilike', "%{$busca}%")
                     ->orWhereRaw('polos::text ilike ?', ["%{$busca}%"])
+                    // Processo nascido do DJEN (carteira da OAB) não tem polos: o nome das partes
+                    // só existe no teor publicado. Sem isto, buscar "Sicredi" no grupo da OAB não
+                    // achava nada (2 de 760 órfãos tinham polos, medido em 2026-10-20).
+                    ->orWhereExists(fn ($djen) => $djen->selectRaw('1')->from('djen_comunicacoes')
+                        ->whereColumn('djen_comunicacoes.processo_id', 'processos.id')
+                        ->where('djen_comunicacoes.texto', 'ilike', "%{$busca}%"))
                     ->orWhereHas('participante', fn ($parte) => $parte
                         ->where('razao_social', 'ilike', "%{$busca}%")
                         ->orWhere('documento', 'like', $digitos !== '' ? "%{$digitos}%" : '__sem_documento__'))
@@ -2323,15 +2372,7 @@ class ProcessosController extends Controller
             'numero_formatado' => $processo->numero_formatado ?: $processo->numero_cnj,
             'ja_tem_pasta' => $processo->participante_id !== null || $processo->cliente_id !== null,
             'sugestao' => $this->sugestaoDePasta($processo),
-            'clientes' => Cliente::where('user_id', Auth::id())
-                ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento', 'is_empresa_propria'])
-                ->map(fn (Cliente $c) => [
-                    'id' => $c->id,
-                    'nome' => $c->nomeExibicao() ?: ($c->documento_formatado ?: 'Cliente #'.$c->id),
-                    'propria' => (bool) $c->is_empresa_propria,
-                ])
-                ->sortBy(fn ($c) => [$c['propria'] ? 0 : 1, mb_strtolower($c['nome'])])
-                ->values(),
+            'clientes' => $this->clientesParaVinculo(),
             // Os nomes que a origem devolveu: é deles que sai o cadastro novo, sem redigitação.
             'polos' => collect($this->polos->legiveis($processo))
                 ->pluck('nome')
@@ -2371,6 +2412,167 @@ class ProcessosController extends Controller
             ], 409);
         }
 
+        $parte = $this->pastaEscolhida($validado);
+
+        if ($parte instanceof \Illuminate\Http\JsonResponse) {
+            return $parte;
+        }
+
+        $processo->participante_id = $parte['participante_id'];
+        $processo->cliente_id = $parte['cliente_id'];
+        $this->alinharVarreduraAoGrupo($processo);
+        $processo->save();
+
+        return response()->json([
+            'ok' => true,
+            'parte' => [
+                'tipo' => $parte['participante_id'] !== null ? 'participante' : 'cliente',
+                'id' => $parte['participante_id'] ?? $parte['cliente_id'],
+                'nome' => $processo->fresh()->nomeDaParte(),
+            ],
+            // Quantos processos passam a ser cobertos pela MESMA chamada. É o que o vínculo compra.
+            'agrupado_com' => Processo::comArquivados()
+                ->where('user_id', $processo->user_id)
+                ->where('id', '!=', $processo->id)
+                ->where('monitorado', true)
+                ->get(['id', 'user_id', 'participante_id', 'cliente_id', 'tribunal', 'grau'])
+                ->filter(fn (Processo $p) => $p->chaveDeVarredura() === $processo->chaveDeVarredura())
+                ->count(),
+        ]);
+    }
+
+    /** Teto do vínculo em lote: acima disso o recorte é largo demais para ser uma decisão só. */
+    private const VINCULO_LOTE_MAXIMO = 1000;
+
+    /** Clientes do modal de vínculo — também é o GET do modo lote, que não tem processo de referência. */
+    public function opcoesVinculoLote(Request $request)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        return response()->json(['clientes' => $this->clientesParaVinculo()]);
+    }
+
+    /**
+     * Põe VÁRIOS processos sem cliente na mesma pasta: os selecionados (`ids`) ou o recorte inteiro
+     * de um grupo sem cliente (`recorte`, com a mesma busca e os mesmos filtros da tela do grupo).
+     *
+     * Existe por causa da carteira da OAB: 702 processos de uma OAB numa conta, sem CPF/CNPJ das
+     * partes para casar sozinho. Um a um era inviável; com a busca do grupo ("Azul") e este lote, o
+     * usuário classifica por cliente em minutos.
+     *
+     * 🔴 Mesmas travas do vínculo de um processo: só ÓRFÃO entra (quem já tem pasta é ignorado e
+     * contado, nunca movido), a escolha é humana e o recorte só existe para grupo sem cliente —
+     * "todos de um cliente" seria mudar processo de dono em massa.
+     */
+    public function vincularParteLote(Request $request)
+    {
+        if (! Auth::check()) {
+            return response()->json(['erro' => 'Não autenticado'], 401);
+        }
+
+        $validado = $request->validate([
+            'ids' => ['nullable', 'array', 'max:'.self::VINCULO_LOTE_MAXIMO],
+            'ids.*' => ['integer'],
+            'recorte' => ['nullable', 'array'],
+            'recorte.grupo' => ['nullable', 'string', 'max:40'],
+            'recorte.busca' => ['nullable', 'string', 'max:200'],
+            'recorte.filtro' => ['nullable', 'string', 'max:20'],
+            'recorte.area' => ['nullable', 'string', 'max:60'],
+            'recorte.grau' => ['nullable', 'string', 'max:2'],
+            'recorte.tribunal' => ['nullable', 'string', 'max:8'],
+            'cliente_id' => ['nullable', 'integer'],
+            'participante_id' => ['nullable', 'integer'],
+            'criar_nome' => ['nullable', 'string', 'max:200'],
+            'criar_documento' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $userId = (int) Auth::id();
+        $ids = array_values(array_unique(array_map('intval', $validado['ids'] ?? [])));
+
+        if ($ids !== []) {
+            $query = Processo::comArquivados()->where('user_id', $userId)->whereIn('id', $ids)
+                ->whereNull('participante_id')->whereNull('cliente_id');
+        } elseif (is_array($validado['recorte'] ?? null)) {
+            $grupo = $this->grupoSemClienteDaRequest((string) ($validado['recorte']['grupo'] ?? ''), $userId);
+
+            if ($grupo === null) {
+                return response()->json([
+                    'ok' => false,
+                    'erro' => 'Só dá para vincular em bloco um grupo de processos sem cliente.',
+                    'codigo' => 'recorte_invalido',
+                ], 422);
+            }
+
+            $query = $this->listagemFiltrada(new Request($validado['recorte']), $userId, null);
+            $this->restringirAoGrupoSemCliente($query, $grupo);
+        } else {
+            return response()->json([
+                'ok' => false,
+                'erro' => 'Selecione os processos que vão para a pasta.',
+                'codigo' => 'sem_processos',
+            ], 422);
+        }
+
+        $processos = $query->reorder()->orderBy('id')->limit(self::VINCULO_LOTE_MAXIMO + 1)->get();
+
+        if ($processos->count() > self::VINCULO_LOTE_MAXIMO) {
+            return response()->json([
+                'ok' => false,
+                'erro' => 'São mais de '.number_format(self::VINCULO_LOTE_MAXIMO, 0, ',', '.').' processos. Refine a busca do grupo antes de vincular.',
+                'codigo' => 'recorte_grande',
+            ], 422);
+        }
+
+        // A pasta só é decidida (e o cliente novo só nasce) quando há o que vincular.
+        $parte = $this->pastaEscolhida($validado);
+
+        if ($parte instanceof \Illuminate\Http\JsonResponse) {
+            return $parte;
+        }
+
+        DB::transaction(function () use ($processos, $parte) {
+            foreach ($processos as $processo) {
+                $processo->participante_id = $parte['participante_id'];
+                $processo->cliente_id = $parte['cliente_id'];
+                $this->alinharVarreduraAoGrupo($processo);
+                $processo->save();
+            }
+        });
+
+        return response()->json([
+            'ok' => true,
+            'vinculados' => $processos->count(),
+            // Selecionado que já tinha pasta, ou de outra conta: fica onde estava.
+            'ignorados' => $ids !== [] ? count($ids) - $processos->count() : 0,
+            'parte' => ['nome' => $processos->first()?->fresh()?->nomeDaParte()],
+        ]);
+    }
+
+    /** @return \Illuminate\Support\Collection<int, array{id: int, nome: string, propria: bool}> */
+    private function clientesParaVinculo(): \Illuminate\Support\Collection
+    {
+        return Cliente::where('user_id', Auth::id())
+            ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento', 'is_empresa_propria'])
+            ->map(fn (Cliente $c) => [
+                'id' => $c->id,
+                'nome' => $c->nomeExibicao() ?: ($c->documento_formatado ?: 'Cliente #'.$c->id),
+                'propria' => (bool) $c->is_empresa_propria,
+            ])
+            ->sortBy(fn ($c) => [$c['propria'] ? 0 : 1, mb_strtolower($c['nome'])])
+            ->values();
+    }
+
+    /**
+     * A pasta que o USUÁRIO escolheu (cliente, participante ou cadastro novo), já julgada pelo
+     * resolver. Devolve a resposta de erro pronta quando a escolha não vale.
+     *
+     * @param  array<string, mixed>  $validado
+     * @return array{participante_id: ?int, cliente_id: ?int}|\Illuminate\Http\JsonResponse
+     */
+    private function pastaEscolhida(array $validado): array|\Illuminate\Http\JsonResponse
+    {
         $clienteId = $validado['cliente_id'] ?? null;
         $participanteId = $validado['participante_id'] ?? null;
 
@@ -2429,27 +2631,7 @@ class ProcessosController extends Controller
             ], 422);
         }
 
-        $processo->participante_id = $parte['participante_id'];
-        $processo->cliente_id = $parte['cliente_id'];
-        $this->alinharVarreduraAoGrupo($processo);
-        $processo->save();
-
-        return response()->json([
-            'ok' => true,
-            'parte' => [
-                'tipo' => $parte['participante_id'] !== null ? 'participante' : 'cliente',
-                'id' => $parte['participante_id'] ?? $parte['cliente_id'],
-                'nome' => $processo->fresh()->nomeDaParte(),
-            ],
-            // Quantos processos passam a ser cobertos pela MESMA chamada. É o que o vínculo compra.
-            'agrupado_com' => Processo::comArquivados()
-                ->where('user_id', $processo->user_id)
-                ->where('id', '!=', $processo->id)
-                ->where('monitorado', true)
-                ->get(['id', 'user_id', 'participante_id', 'cliente_id', 'tribunal', 'grau'])
-                ->filter(fn (Processo $p) => $p->chaveDeVarredura() === $processo->chaveDeVarredura())
-                ->count(),
-        ]);
+        return ['participante_id' => $parte['participante_id'], 'cliente_id' => $parte['cliente_id']];
     }
 
     /**

@@ -53,7 +53,7 @@
      lista desmarcada justamente na vez em que o usuário clicou nele. O servidor sabe qual recorte
      ele entregou; a URL é só como ele foi pedido. --}}
 <div class="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8 acervo-hibrido" id="processos-page"
-     data-acervo-usuario="{{ auth()->id() }}" data-acervo-alvo="{{ $alvoSelecionado['chave'] ?? '' }}"
+     data-acervo-usuario="{{ auth()->id() }}" data-acervo-alvo="{{ $alvoSelecionado['chave'] ?? ($grupoInicial ?? '') }}"
      data-filtro="{{ $filtro ?? '' }}" data-acervo-filtros="{{ json_encode($queryFiltros) }}">
 
     {{-- Cabeçalho compacto do híbrido aprovado, com totais junto à carteira e ações existentes.
@@ -476,6 +476,13 @@
                     <option value="{{ $dias }}">{{ $opt['label'] }}{{ $opt['recomendado'] ? ' (recomendado)' : '' }}</option>
                 @endforeach
             </select>
+            {{-- Só aparece quando TODOS os marcados estão sem cliente (`data-parte-tipo` vazio):
+                 vínculo em lote nunca move processo que já tem pasta. --}}
+            {{-- `display` inline, não `hidden`: `.auth-ui .filtro-acao` é inline-flex e venceria. --}}
+            <button type="button" id="barra-lote-vincular" style="display: none"
+                    class="filtro-acao bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 rounded text-sm font-medium px-4 py-2">
+                Vincular a cliente
+            </button>
             <button type="button" id="barra-lote-limpar"
                     class="filtro-acao bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm font-medium px-4 py-2">
                 Limpar

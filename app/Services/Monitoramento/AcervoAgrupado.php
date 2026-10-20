@@ -4,9 +4,11 @@ namespace App\Services\Monitoramento;
 
 use App\Models\Cliente;
 use App\Models\ConsultaResultado;
+use App\Models\OabMonitorada;
 use App\Models\Participante;
 use App\Models\ProcessoMovimentacao;
 use App\Services\Consultas\ExpansaoPaginasService;
+use App\Support\TitularesOab;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -46,9 +48,10 @@ class AcervoAgrupado
      */
     public function paginar(Builder $base, int $userId, int $page = 1, int $perPage = 25): array
     {
-        // Sem vínculo cai num grupo único ("Sem vínculo"), diferente da contagem de partes do
-        // painel — lá cada avulso é uma parte própria.
-        $chaveSql = self::chaveParteSql();
+        // Sem cliente cai no grupo da OAB que o trouxe (`oab:3`) ou, fora da carteira de OAB, num
+        // grupo único ("Sem cliente vinculado") — diferente da contagem de partes do painel, onde
+        // cada avulso é uma parte própria.
+        $chaveSql = self::chaveParteSql('coalesce('.self::chaveOabSql().", '')");
 
         // `getQuery()` derruba os eager loads do Eloquent e mantém os WHERE: isto é agregação, não
         // hidratação de modelo, e um `with()` aqui carregaria relação de linha que não existe.
@@ -164,6 +167,23 @@ class AcervoAgrupado
     }
 
     /**
+     * Grupo de conserto da carteira da OAB: `oab:{id}` do processo, ou null fora dela.
+     *
+     * Processo achado em duas OABs da mesma conta vai para a de MENOR id — um grupo só, senão a
+     * contagem somaria o mesmo processo duas vezes. A listagem do grupo usa esta MESMA expressão
+     * (`ProcessosController::grupo`), para o grupo abrir exatamente o que contou.
+     *
+     * Só vale para processo SEM cliente/participante: quem já tem pasta continua na pasta, e o
+     * grupo da OAB é apenas o que falta classificar.
+     */
+    public static function chaveOabSql(): string
+    {
+        return "(select 'oab:' || min(op.oab_monitorada_id)::text from oab_processos op"
+            .' join oabs_monitoradas om on om.id = op.oab_monitorada_id and om.user_id = processos.user_id'
+            .' where op.processo_id = processos.id)';
+    }
+
+    /**
      * Resolve nome e documento de cada grupo em 2 queries — uma por tipo de parte.
      *
      * @param  \Illuminate\Support\Collection<int, \stdClass>  $linhas
@@ -171,7 +191,7 @@ class AcervoAgrupado
      */
     private function comNomes(\Illuminate\Support\Collection $linhas, int $userId): array
     {
-        $ids = ['participante' => [], 'cliente' => []];
+        $ids = ['participante' => [], 'cliente' => [], 'oab' => []];
 
         foreach ($linhas as $linha) {
             [$tipo, $id] = $this->partirChave((string) $linha->grupo_chave);
@@ -191,19 +211,33 @@ class AcervoAgrupado
             ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento'])
             ->keyBy('id');
 
+        $oabs = $ids['oab'] === [] ? collect() : OabMonitorada::query()
+            ->where('user_id', $userId)->whereIn('id', $ids['oab'])
+            ->get(['id', 'uf', 'numero', 'complemento'])->keyBy('id');
+
         $grupos = [];
 
         foreach ($linhas as $linha) {
             [$tipo, $id] = $this->partirChave((string) $linha->grupo_chave);
-            $parte = $tipo === 'participante' ? $participantes->get($id) : ($tipo === 'cliente' ? $clientes->get($id) : null);
-            $nome = $parte instanceof Cliente
-                ? $parte->nomeExibicao()
-                : trim((string) ($parte?->razao_social ?? ''));
+            $parte = match ($tipo) {
+                'participante' => $participantes->get($id),
+                'cliente' => $clientes->get($id),
+                default => null,
+            };
+            $nome = match (true) {
+                $parte instanceof Cliente => $parte->nomeExibicao(),
+                // Mesmo rótulo da tela de OAB, para o usuário reconhecer a carteira de onde veio.
+                $tipo === 'oab' => ($oab = $oabs->get($id)) ? 'OAB '.TitularesOab::rotuloOab($oab) : '',
+                default => trim((string) ($parte?->razao_social ?? '')),
+            };
 
             $grupos[] = [
                 'tipo' => $tipo,
                 'id' => $id,
                 'chave' => $tipo === null ? '' : "{$tipo}:{$id}",
+                // Grupo de conserto: não é parte, não se monitora como parte, abre pela sentinela
+                // `grupo=` e oferece vincular em lote.
+                'sem_cliente' => $tipo === null || $tipo === 'oab',
                 // Vínculo apontando para cadastro que não existe mais cai em "Sem cliente vinculado"
                 // em vez de sumir: o processo continua no acervo e precisa aparecer em algum lugar.
                 // Mesma frase do card do processo; a sentinela da URL segue `sem-vinculo`.
@@ -238,7 +272,7 @@ class AcervoAgrupado
         $porTipo = ['participante' => [], 'cliente' => []];
 
         foreach ($grupos as $g) {
-            if ($g['tipo'] !== null) {
+            if (isset($porTipo[$g['tipo']])) {
                 $porTipo[$g['tipo']][] = $g['id'];
             }
         }
@@ -264,7 +298,8 @@ class AcervoAgrupado
         }
 
         foreach ($grupos as $i => $g) {
-            if ($g['chave'] === '') {
+            // Grupo sem cliente não é alvo de consulta: não há página de origem a oferecer.
+            if (! isset($porTipo[$g['tipo']])) {
                 continue;
             }
 
@@ -299,7 +334,7 @@ class AcervoAgrupado
     /** @return array{0: ?string, 1: ?int} */
     private function partirChave(string $chave): array
     {
-        return preg_match('/^(participante|cliente):(\d+)$/', $chave, $m) === 1
+        return preg_match('/^(participante|cliente|oab):(\d+)$/', $chave, $m) === 1
             ? [$m[1], (int) $m[2]]
             : [null, null];
     }

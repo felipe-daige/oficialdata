@@ -17,6 +17,8 @@ O painel (`/app/processos`) continua sendo a visão da carteira monitorada.
 - [x] “Monitorar parte” abre três etapas na área principal. A revisão é do domínio de vigilância, com confirmação explícita e token revalidado no servidor. Não ativa o acompanhamento das movimentações dos CNJs encontrados.
 - [x] 35 testes/319 asserções da rodada principal; Chromium desktop/celular claro/escuro. Contratos, evidências e expectativas legadas de texto/preço estão na spec. As seções datadas abaixo descrevem o histórico do layout substituído.
 
+Log 20/10/2026 — Grupo próprio por OAB para processos sem cliente, busca no teor do DJEN e vínculo em lote (seleção ou recorte inteiro). Ver [balde de conserto](#sem-vínculo-virou-balde-de-conserto-2026-09-16).
+
 Log 20/10/2026 — Processo novo da carteira da OAB herda a pasta do principal (nunca a empresa própria); grupo renomeado para "Sem cliente vinculado". Ver [balde de conserto](#sem-vínculo-virou-balde-de-conserto-2026-09-16).
 
 Log 16/10/2026 — Carteira persistente e cadastro inline entregues; leia a seção vigente acima para a navegação atual.
@@ -96,6 +98,9 @@ movimentações travadas; o badge âmbar informa “1.246 processos sem monitora
 | `GET /app/processos/grupo` | Leitura paginada dos processos de uma parte, HTML |
 | `GET /app/processos/{id}/vincular-parte` | Pastas possíveis + sugestão, para o órfão legado |
 | `POST /app/processos/{id}/vincular-parte` | Aplica a pasta escolhida. 409 se já houver uma |
+| `GET /app/processos/grupo?grupo=oab:3` | Processos sem cliente da carteira de uma OAB; OAB de outra conta é 404 |
+| `GET /app/processos/vincular-parte` | Clientes da conta para o vínculo em lote |
+| `POST /app/processos/vincular-parte` | Vínculo em lote: `ids` (seleção) ou `recorte` (grupo sem cliente + busca/filtros), até 1.000. Só órfão muda; quem tem pasta é contado em `ignorados` |
 
 A paginação externa conta **partes** no modo agrupado e **processos** no modo lista.
 Os filtros de área, instância, tribunal e ordenação sobrevivem aos links de navegação.
@@ -126,6 +131,18 @@ principal, **nunca a empresa própria** (processo da OAB é de cliente do advoga
 dia: a herança resolve 0 dos 760, e nem DJEN nem relação do tribunal trazem CPF/CNPJ das partes,
 então casar por documento não é possível com esses dados. O grupo passou a se chamar
 **"Sem cliente vinculado"** (frase do card do processo); a sentinela `grupo=sem-vinculo` não mudou.
+
+**Grupo por OAB e vínculo em lote (2026-10-20).** Processo sem cliente que veio de uma OAB
+monitorada agora aparece num grupo da própria OAB ("OAB MS 9.117", chave `oab:{id}`, sentinela
+`grupo=oab:{id}`); "Sem cliente vinculado" fica só com o que não veio de OAB. Processo em duas OABs
+da conta vai para a de menor id — `AcervoAgrupado::chaveOabSql()` é a expressão única que o
+agrupamento conta e a listagem do grupo filtra. O grupo não oferece "Monitorar parte".
+Para classificar, a busca do grupo agora também lê o **teor das publicações do DJEN**
+(`djen_comunicacoes.texto`): é onde estão os nomes das partes, porque processo do DJEN não tem
+polos. Medido na conta 1: "Sicredi" acha 7 dos 702. O botão "Vincular os N processos deste recorte"
+leva a busca/filtros para o `POST` em lote; a barra de seleção ganhou "Vincular a cliente", visível
+só quando todos os marcados estão sem cliente. Testes: `AcervoOrfaosOabTest` (10). Validação
+visual: Chrome headless com dados reais da conta 1, desktop e celular, claro e escuro.
 
 🔴 **Não existe backfill automático, e é de propósito.** Um script que adotasse órfão pela empresa
 própria arquivaria processo de terceiro na pasta do escritório. Por isso `vincularParte()` recusa

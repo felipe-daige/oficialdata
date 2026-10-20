@@ -26,7 +26,9 @@
         </div>
 
         {{-- Por que isso importa, em dinheiro: é o argumento honesto para o clique. --}}
-        <p class="text-sm text-gray-600 leading-relaxed">
+        {{-- `data-lote` é o mesmo texto no plural, trocado pelo JS quando o modal abre em lote. --}}
+        <p class="text-sm text-gray-600 leading-relaxed" data-vincular-texto
+           data-lote="Sem pasta, cada um destes processos é consultado sozinho. Na pasta do cliente, eles entram na mesma consulta dos outros processos dele. Quem já estiver em uma pasta não é alterado.">
             Sem pasta, este processo é consultado sozinho — uma cobrança só dele. Na pasta da parte,
             ele entra na mesma consulta dos outros processos dela.
         </p>
@@ -63,7 +65,7 @@
         <details id="vincular-criar">
             <summary class="text-sm text-gray-600 hover:text-gray-900 cursor-pointer list-none flex items-center gap-1">
                 <span class="text-gray-500">&#9656;</span>
-                <span>Cadastrar um cliente novo para este processo</span>
+                <span data-vincular-texto data-lote="Cadastrar um cliente novo para estes processos">Cadastrar um cliente novo para este processo</span>
             </summary>
             <div class="mt-2 space-y-2">
                 <select id="vincular-criar-polo"
