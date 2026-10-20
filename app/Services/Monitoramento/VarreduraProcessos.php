@@ -181,15 +181,20 @@ class VarreduraProcessos
 
         $vistos = [];
         $respostas = 0;
+        // Todo alvo sem resposta útil terminou em `nao_encontrado`? Então a origem FALOU — só não tem
+        // o número — e a tela não pode dizer que o tribunal não respondeu.
+        $naoLocalizado = true;
         // Quem já tinha trilha ANTES desta varredura. Processo recém-monitorado faz linha de base nos
         // dois graus — o outro grau não é "mudança", é a primeira foto (ver `acompanharOutroGrau`).
         $comTrilha = ProcessoMovimentacao::whereIn('processo_id', $grupo->pluck('id'))->distinct()->pluck('processo_id')->flip()->all();
 
         foreach ($alvos as $alvo) {
-            [$lida, $raw, $chamadas] = $this->consultarNosDoisSistemas($fonte, $alvo);
+            [$lida, $raw, $chamadas, $status] = $this->consultarNosDoisSistemas($fonte, $alvo);
             $resultado['chamadas'] += $chamadas;
 
             if ($raw === null) {
+                $naoLocalizado = $naoLocalizado && $status === 'nao_encontrado';
+
                 continue;
             }
 
@@ -231,7 +236,7 @@ class VarreduraProcessos
                     continue;
                 }
 
-                [$lida, $raw, $chamadas] = $this->consultarNosDoisSistemas($fonte, [
+                [$lida, $raw, $chamadas, $status] = $this->consultarNosDoisSistemas($fonte, [
                     'documento' => null,
                     'processo' => $p->numero_cnj,
                     'grau' => $p->grau,
@@ -240,6 +245,8 @@ class VarreduraProcessos
                 $resultado['chamadas'] += $chamadas;
 
                 if ($raw === null) {
+                    $naoLocalizado = $naoLocalizado && $status === 'nao_encontrado';
+
                     continue;
                 }
 
@@ -266,7 +273,10 @@ class VarreduraProcessos
         // Desfecho EXPLÍCITO, sempre — inclusive quando a passada não trouxe movimentação nova.
         // A tela deduzia o fim da contagem de movimentações, e por isso a varredura silenciosa
         // deixava o spinner girando até o usuário dar F5.
-        if ($respostas === 0) {
+        if ($respostas === 0 && $naoLocalizado) {
+            $this->estornar($grupo, 'o tribunal não localizou o processo');
+            $this->progresso->naoLocalizado($grupo);
+        } elseif ($respostas === 0) {
             $this->estornar($grupo, 'o tribunal não respondeu');
             $this->progresso->falhar($grupo);
         } else {
@@ -529,14 +539,17 @@ class VarreduraProcessos
      * sistema do mesmo tribunal antes de desistir (TJAC/TJMS: e-SAJ e eproc). Devolve quem
      * respondeu, o `raw` (ou `null`) e quantas chamadas foram feitas.
      *
-     * @return array{0: FonteProcessual, 1: ?array, 2: int}
+     * O quarto item é o status do ÚLTIMO desfecho — `nao_encontrado` separa "o tribunal não tem" de
+     * "o tribunal não respondeu" na espera do detalhe.
+     *
+     * @return array{0: FonteProcessual, 1: ?array, 2: int, 3: ?string}
      */
     private function consultarNosDoisSistemas(FonteProcessual $fonte, array $alvo): array
     {
         $raw = $this->consultar($fonte, $alvo, $status);
 
         if ($raw !== null || $status !== 'nao_encontrado' || empty($alvo['processo'])) {
-            return [$fonte, $raw, 1];
+            return [$fonte, $raw, 1, $status];
         }
 
         // A chave de acesso e o sistema são do processo naquele sistema — não viajam para o outro.
@@ -545,14 +558,14 @@ class VarreduraProcessos
             $raw = $this->consultar($outra, ['eproc_chave' => null, 'sistema' => null] + $alvo, $status);
             $chamadas++;
             if ($raw !== null) {
-                return [$outra, $raw, $chamadas];
+                return [$outra, $raw, $chamadas, $status];
             }
             if ($status !== 'nao_encontrado') {
                 break;
             }
         }
 
-        return [$fonte, null, $chamadas];
+        return [$fonte, null, $chamadas, $status];
     }
 
     private function consultar(FonteProcessual $fonte, array $alvo, ?string &$status = null): ?array

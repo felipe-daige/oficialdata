@@ -111,6 +111,21 @@ class ProgressoVarredura
     }
 
     /**
+     * A origem RESPONDEU, mas nenhum sistema consultado tem este número. Não é "sem resposta": dizer
+     * que o tribunal calou mandava o cliente esperar por algo que o número, do jeito que foi
+     * digitado, não vai trazer (TJRJ/TJMT, conta u583, 19/10/2026). Terminal para a espera.
+     */
+    public function naoLocalizado(Collection|array $processos): void
+    {
+        $this->emitir($processos, self::ETAPA_CONSULTA, 'Processo não localizado', 45,
+            'O tribunal respondeu, mas não localizou este processo no sistema consultado. Confira o '
+                .'número — o monitoramento segue ativo e tentamos de novo automaticamente. Nada foi '
+                .'cobrado por esta tentativa.',
+            estado: 'nao_localizado',
+        );
+    }
+
+    /**
      * A origem não respondeu (erro, timeout, resposta inutilizável) ou o job caiu. Terminal para a
      * espera; a assinatura continua e a varredura volta no próximo ciclo.
      */

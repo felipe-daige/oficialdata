@@ -45,6 +45,8 @@ class TribunalRouter
      * reconhece e sai da disputa pelos que não reconhece; o resto do critério (vendável primeiro,
      * grau) segue igual. Fonte que reconheceria mas está desligada cede ao e-SAJ — o comportamento
      * de antes da expansão. Spec: docs/produtos/monitoramento-processos/eproc-expansao-2026-10.md.
+     *
+     * Sem grau informado, a origem `0000` decide pelo 2º (`Processo::grauDoNumero`).
      */
     public function resolver(?string $numeroCnj, ?int $grau = null, ?string $sistema = null): ?FonteProcessual
     {
@@ -53,6 +55,8 @@ class TribunalRouter
         if ($tribunal === null) {
             return null;
         }
+
+        $grau ??= Processo::grauDoNumero($numeroCnj);
 
         return $this->escolher($this->porNumero($this->fontesDe($tribunal), (string) $numeroCnj, $sistema), $grau ?? 1);
     }
@@ -69,7 +73,13 @@ class TribunalRouter
         return $this->outrosSistemas($usada, $numeroCnj, $grau)[0] ?? null;
     }
 
-    /** Todos os acervos atuais alternativos, sem repetir fontes nem incluir histórico. */
+    /**
+     * Todos os acervos atuais alternativos, sem repetir fontes nem incluir histórico.
+     *
+     * Quem declara NÃO reconhecer o número vai por último: ele continua na lista (migração não
+     * detectada), mas a cadeia para no primeiro desfecho que não seja `nao_encontrado`, e o eproc
+     * por número num acervo alheio só sabe responder `retry` — na frente, calaria o Projudi.
+     */
     public function outrosSistemas(FonteProcessual $usada, ?string $numeroCnj, ?int $grau = null): array
     {
         $tribunal = Processo::tribunalDoNumero($numeroCnj);
@@ -77,6 +87,7 @@ class TribunalRouter
         if ($tribunal === null) {
             return [];
         }
+        $grau ??= Processo::grauDoNumero($numeroCnj);
         $alternativas = [];
         $grauIndefinidoBa = $tribunal === '8.05' && $grau === null;
         foreach ($this->fontesDe($tribunal) as $fonte) {
@@ -90,7 +101,10 @@ class TribunalRouter
             }
         }
 
-        return $alternativas;
+        $alheias = array_filter($alternativas, fn (FonteProcessual $f) => $f instanceof FonteReconheceNumero
+            && ! $f->reconheceNumero((string) $numeroCnj));
+
+        return [...array_values(array_diff_key($alternativas, $alheias)), ...array_values($alheias)];
     }
 
     /**

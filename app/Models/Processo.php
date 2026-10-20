@@ -224,6 +224,18 @@ class Processo extends Model
         return $d[13].'.'.substr($d, 14, 2);
     }
 
+    /**
+     * Grau que o NÚMERO afirma, ou null quando ele não diz. Origem `OOOO = 0000` é competência
+     * originária do tribunal (Res. CNJ 65/2008), portanto 2º grau. Os demais números não carregam
+     * grau: recurso mantém a numeração da vara.
+     */
+    public static function grauDoNumero(?string $numero): ?int
+    {
+        $d = self::normalizarNumero($numero);
+
+        return strlen($d) === 20 && substr($d, 16, 4) === '0000' ? 2 : null;
+    }
+
     /** Aplica a máscara CNJ a um número só-dígitos. */
     public static function formatarNumero(?string $numero): ?string
     {

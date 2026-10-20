@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-20
 owner: OficialData
 tags: [provedor, tjba, eproc, esaj, pje, contrato]
 ---
@@ -480,8 +480,11 @@ problema de transporte do proxy, não prova de veto TJBA. Não corrigimos nem re
   os dois graus/IDs são preservados ali. Banco operacional tem uma linha por usuário+CNJ.
 - Registry/resolver, config, catálogo, preço por plano, marca TJBA e presenter ligados. Escada
   padrão das fontes processuais próprias; custo interno eproc estimado R$ 0,04/tentativa, origem
-  SAJ R$ 0. Roteamento sem heurística de primeiro dígito; cobertura publicada somente 1º grau
-  eproc. Não substituir PJe/Projudi.
+  SAJ R$ 0. Não substituir PJe/Projudi. **Roteamento pelo número (20/10/2026):** o eproc só
+  reconhece o sequencial `5…` (`prefixosDoSequencial`); `80…` e demais vão ao PJe 1º grau, depois
+  PJe 2º/Projudi, com o eproc por último entre as alternativas. A regra antiga ("sem heurística de
+  primeiro dígito") valia quando o eproc era a única fonte vendável e mandou ao eproc sete
+  processos PJe monitorados em 19/10 — ver [smokes](smokes.md#2026-10-19--roteamento-por-número-u583).
 - `tjba:processos` consulta cada sistema por número, CPF, CNPJ, nome ou OAB, sem cobrança ou
   persistência de cliente; `--json` inclui raw/normalizado, `--somente-relacao` evita abrir fichas.
   O comando eproc consome OCR pago; ele não é um agendamento de monitoramento.

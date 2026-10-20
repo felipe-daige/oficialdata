@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-20 — Monitoramento: PJe TJBA roteado ao PJe (não ao eproc), origem `0000` lê 2º grau e "não localizado" separado de "sem resposta". [Registro](produtos/monitoramento-processos/README.md#sistema-e-grau-pelo-número--20102026).
+
 - [x] 2026-10-19 — Admin: saldo destacado na lista mobile de Contas/Pessoas e valor canônico do responsável para membros. [Registro](produtos/admin/README.md#saldo-na-lista-mobile--19102026).
 
 - [x] 19/10/2026 — Admin: SPA Comunicação/Sistema, sidebar da Trilha e agrupamento móvel canônico corrigidos; ferramenta temporária TJGO retirada. [Contrato](produtos/admin/README.md#navegação-e-trilha-canônicas--19102026).

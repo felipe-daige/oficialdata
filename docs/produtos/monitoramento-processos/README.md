@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -1552,8 +1552,19 @@ F1 + F2 já entregam produto vendável para cliente de 1 página, que é a maior
 - [x] Varredura por número lê o outro grau do mesmo tribunal e sistema (`TribunalRouter::outroGrau`) e troca a capa quando ele tem ato mais recente — recurso e volta (`VarreduraProcessos::acompanharOutroGrau`). Origem gratuita: toda varredura; com custo ou grupo por documento: só com sinal de remessa/recurso nos 5 últimos atos. Primeira leitura do outro grau num processo já monitorado: atos com mais de 15 dias viram histórico e vai um aviso "agora tramita no Nº grau"; recém-monitorado faz linha de base nos dois graus. Prova ao vivo: TRT23 `0000985-02.2024.5.23.0021` (`docs/provedores/trt23/smokes.md`).
 - [x] 1ª varredura de processo com várias instâncias na mesma resposta (TJMT) não alerta atos antigos (`36d84c7d`).
 
+## Sistema e grau pelo número — 20/10/2026
+
+Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não respondeu".
+
+- [x] TJBA: eproc reconhece só `5…`; `80…` vai ao PJe. Alternativas que não reconhecem o número ficam por último em `TribunalRouter::outrosSistemas` — o `retry` do eproc encerrava a cadeia. Prova: [smokes TJBA](../../provedores/tjba/smokes.md#2026-10-19--roteamento-por-número-u583).
+- [x] Origem `0000` sem grau informado lê o 2º grau (`Processo::grauDoNumero`).
+- [x] Tribunal que responde sem o número encerra a espera como `nao_localizado` ("O tribunal não localizou este processo"), não como sem resposta; estorno igual.
+- [ ] Revisão visual do banner `nao_localizado` nos dois temas, desktop e celular.
+- [ ] TJMT 17039 (`1009473-81.2023.8.11.0041`) sem causa individual confirmada.
+
 ## Log de progresso
 
+- 2026-10-20 — Roteamento por número no TJBA, grau pela origem `0000` e desfecho "não localizado" na varredura; testes em `NumeroForaDoSistemaTest`.
 - 2026-10-19 — Radar de distribuição (processo novo por tema e região, eproc TJSP) no ar só para admin ([doc](../radar-distribuicao/README.md)).
 - 2026-10-16 — Monitoramento acompanha o processo entre os graus (recurso e volta) e não alerta atos antigos de instâncias múltiplas na 1ª varredura; testes de varredura/persistência e prova ao vivo no TRT23.
 - 2026-10-08 — Consulta administrativa TJGO autenticada entregue; controller real sem débito/persistência judicial, 34 testes/474 asserções e revisão visual desktop/celular nos dois temas.

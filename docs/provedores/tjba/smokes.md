@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-05
+atualizado: 2026-10-20
 owner: OficialData
 tags: [provedor, tjba, smokes]
 ---
@@ -525,3 +525,20 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 - `assets-privados/smokes/tjba-20261003` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-20261003`.
 - `assets-privados/smokes/tjba-completude-20261004` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-completude-20261004`.
 - `assets-privados/smokes/tjba-pje-20261004` → `storage/app/arquivo-assets-20261015/historico-referencia/smokes/tjba-pje-20261004`.
+
+## 2026-10-19 — roteamento por número (u583)
+
+Origem: teste de monitoramento da conta Brasil Salomão (u583), 21:03–21:38 SP. Sete processos PJe
+`80…` sem grau foram roteados ao eproc (`tjba_eproc_primeiro_grau`): por processo, uma busca pelo
+CNPJ do cliente (`nao_encontrado`) e uma por número (`retry`, captcha R$ 0,04 pago), seguidas de
+estorno da varredura. `provedor_custos` #2439–#2452; `fonte_saude_eventos` #2675–#2681.
+
+Smokes autorizados pelo usuário em 19/10, sem cobrança/persistência de cliente:
+
+| Chamada | Desfecho | Tempo | Custo |
+|---|---|---|---|
+| PJe 1º grau, `8023050-32.2022.8.05.0001` | `sucesso`, 1 processo (Mandado de Segurança Cível) | 30,2 s | R$ 0,04 |
+| eproc 1º grau, mesmo número (app e worker) | `retry` antes do POST: 2Captcha `520` | 1,4 s | R$ 0 |
+
+O 2Captcha respondeu `520` a todas as tarefas de imagem a partir de 21:59 SP; o desfecho do eproc
+para número alheio fica medido só pelas chamadas do próprio job (`retry`), sem HTML preservado.

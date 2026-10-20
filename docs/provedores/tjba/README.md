@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-20
 owner: OficialData
 tags: [judicial, tribunal, tjba]
 ---
@@ -37,4 +37,5 @@ Há eproc, PJe, Projudi, SAJ histórico e listas derivadas de certidões; não t
 
 ## Log
 
+- 2026-10-20 — Monitoramento por número: `80…` passa ao PJe (eproc só `5…`); sete processos PJe da conta u583 tinham ido ao eproc em 19/10 e terminado "sem resposta". PJe achou o primeiro no smoke pago; contrato em [sistemas](sistemas.md), prova em [smokes](smokes.md#2026-10-19--roteamento-por-número-u583).
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.

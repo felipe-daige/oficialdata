@@ -42,10 +42,21 @@ class TjbaEprocPrimeiroGrauFonte extends EprocProcessosFonteBase implements Font
         return true;
     }
 
-    // Nenhuma heurística de sequencial: consultar o acervo atual por número, ou sistema explícito.
-    public function reconheceNumero(string $numeroCnj, ?string $sistema = null): bool
+    /**
+     * Só o sequencial que NASCE aqui (`5…`), mais o sistema explícito (base).
+     *
+     * Reconhecer qualquer número valia enquanto o eproc era a única fonte vendável do TJBA. Com PJe
+     * e Projudi no ar, ele ficava com todo número por ser o primeiro registrado — e a busca por
+     * número no eproc só sabe dizer `sucesso` ou `retry`, então a cadeia de outros sistemas nunca
+     * chegava ao PJe. Medido em 19/10/2026 (u583): sete processos PJe `80…` monitorados acabaram em
+     * "o tribunal não respondeu"; o PJe 1º grau achou o primeiro no smoke pago do mesmo dia.
+     *
+     * Base do dígito: o Decreto Judiciário 835/2025 restringe o eproc à competência delegada (piloto
+     * INSS), todo número eproc TJBA medido é `5…` (vara 0229, ver smokes) e o PJe numera `8…`.
+     */
+    protected function prefixosDoSequencial(): array
     {
-        return $sistema === null || $sistema === 'eproc';
+        return ['5'];
     }
 
     public function params(array $alvo): array

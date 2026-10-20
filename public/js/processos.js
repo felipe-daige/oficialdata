@@ -1722,11 +1722,14 @@
                                 ? 'Consulta ao tribunal concluída.'
                                 : (p.estado === 'indisponivel'
                                     ? 'O tribunal está fora do ar no momento.'
-                                    : 'A consulta ao tribunal foi interrompida.'),
+                                    // O tribunal respondeu sem o número: não é "sem resposta".
+                                    : (p.estado === 'nao_localizado'
+                                        ? 'O tribunal não localizou este processo.'
+                                        : 'A consulta ao tribunal foi interrompida.')),
                             p.mensagem || '',
                             ok
                                 ? {}
-                                : { tom: 'atencao', rotulo: 'Sem resposta', atual: p.etapa, pct: p.pct },
+                                : { tom: 'atencao', rotulo: p.estado === 'nao_localizado' ? 'Não localizado' : 'Sem resposta', atual: p.etapa, pct: p.pct },
                         );
                         return;
                     }
