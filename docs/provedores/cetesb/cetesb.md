@@ -1,11 +1,17 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-20
 owner: OficialData
 tags: [plataforma, rpa, cetesb, ambiental, utam]
 ---
 
 # CETESB — licenciamento ambiental de São Paulo
+
+> 🔴 **20/10/2026, 18:30 BRT:** o POST `processo_resultado.asp` usado pelo provider também responde
+> `404` ("File or directory not found", IIS), com corpo vazio e sem documento; o GET de
+> `processo_resultado.asp`/`processo_resultado2.asp` idem, e a raiz `/cetesb/` dá `403`. A aplicação
+> ASP sumiu desse caminho: a consulta não funciona hoje, embora `cetesb_licenciamento` siga `pronta()` e
+> "operacional" (nenhuma chamada real em `fonte_chamadas`). Sem teste de porta até achar a entrada nova.
 
 > **Revisão16/10/2026:** o GET de sondagem à entrada histórica `processo_consulta.asp` devolveu404. Não foi executado o POST `processo_resultado.asp` usado pelo provider, então isto não comprova queda da consulta nem nova homologação. A medição200 de agosto abaixo é histórica. Não entrou no canário periódico uma página que a implementação atual não abre; revalidar a porta realmente usada continua pendente. DataGEO é outra origem, com schema aprovado e vigilância própria no [contrato irmão](cetesb-areas-contaminadas.md#vigilância-periódica-sem-sessão--16102026).
 

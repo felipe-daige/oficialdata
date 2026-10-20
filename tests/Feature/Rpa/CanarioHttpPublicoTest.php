@@ -99,8 +99,9 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
         }
     }
     // 21 até 20/10/2026; +28 com as portas das certidões (e-SAJ TJSP/TJMS/TJAL, STJ, CNJ, Bombeiros, CADIN, TJRS);
-    // +1 com o SICAR (`car_imovel`); +20 com as APIs JSON (TCU 5, BCB 1, TJMT 6, TJDFT 4, PJe TJDFT 2, TJBA SAJ 2).
-    expect(count($fontes))->toBe(70);
+    // +1 com o SICAR (`car_imovel`); +20 com as APIs JSON (TCU 5, BCB 1, TJMT 6, TJDFT 4, PJe TJDFT 2, TJBA SAJ 2);
+    // +8 com os formulários da leva 2 (TJRJ 4, TRF4 2, MPT 1, WebCidadão 1).
+    expect(count($fontes))->toBe(78);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -602,4 +603,64 @@ it('APIs JSON: cada alvo conhece as fontes do seu portal e a consolidada do TCU 
     config(['consultas.providers.tjba_saj.habilitado' => false, 'consultas.providers.tjmt_sec.habilitado' => false]);
     $desligados = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
     expect($desligados['http_tjba_saj'])->toBe([])->and($desligados['http_tjmt_sec'])->toBe([])->and($desligados['http_tjmt_sec2'])->toBe([]);
+});
+
+it('formulários da leva 2 aprovam a página real e acusam o que o robô usa sumir', function (string $alvo, string $html, string $sem) {
+    $spec = CanariosHttpPublicos::catalogo()[$alvo];
+
+    expect(CanariosHttpPublicos::interpretar($spec, 200, $html)['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace($sem, 'outro', $html))['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and($spec['derruba_venda'])->toBeTrue();
+})->with([
+    'TJRJ' => ['http_tjrj_certidao', '<form id="myForm1">'.implode('', array_map(fn ($m) => '<input type="hidden" name="TipoModelo" value="'.$m.'Capital">',
+        ['CV', 'CR', 'AF', 'FC'])).'</form>', 'CRCapital'],
+    'TRF4' => ['http_trf4_consulta', formularioDePorta('frmValidaPesquisa', ['selForma', 'selOrigem', 'txtValor', 'hdnInfraCaptcha', 'sbmContinuar'],
+        '<div class="cf-turnstile" data-sitekey="0x4AAA"></div>'), 'cf-turnstile'],
+    'MPT' => ['http_mpt_certidao', formularioDePorta('extratoCertidaonegForm', ['codin_criterio_certidao', 'cnpj', 'cpf', 'codigo_autenticidade_consulta'],
+        '<input id="tokenProcedimento" name="92e39d4ded170e73980f2bf57b344cd8"><div data-sitekey="6Lcr4rUUAAAAALkZBmt-0hVS4rsMbwiZLtJ51--R"></div>'), 'tokenProcedimento'],
+    'WebCidadão' => ['http_webcidadao', '<form id="formularioDefault"><input name="formularioDefault:j_idt72:cpfCnpj" class="ui-inputfield cpfOuCnpj">'
+        .'<input name="javax.faces.ViewState" value="x"><a onclick="PrimeFaces.addSubmitParam(\'formularioDefault\',{})">Pesquisar</a></form>'
+        .'<script>grecaptcha.render("c",{sitekey:"6LffSNUS"})</script>', 'cpfOuCnpj'],
+]);
+
+it('WebCidadão abre a sessão do município pelo 302, no mesmo jar e com o navegador do provider', function () {
+    config(['consultas.providers.webcidadao.base_url' => 'https://wc.example/web-cidadao-web']);
+    $pedidos = [];
+    Http::fake(function ($request, $options) use (&$pedidos) {
+        $pedidos[] = ['jar' => $options['cookies'] ?? null, 'url' => $request->url(), 'ua' => $request->header('User-Agent')[0] ?? ''];
+        if (str_contains($request->url(), '/login?')) {
+            return Http::response('', 302, ['Location' => 'http://wc.example/web-cidadao-web/pages/certidaodebitos/certidaodebitos.xhtml']);
+        }
+
+        return Http::response('<input class="cpfOuCnpj" name="f:cpf"><input name="javax.faces.ViewState" value="1">'
+            .'<a onclick="PrimeFaces.addSubmitParam(1)"></a><script>{sitekey:"k"}</script>');
+    });
+
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_webcidadao'])['estado'])->toBe('VIVO')
+        ->and($pedidos)->toHaveCount(2)
+        ->and($pedidos[0]['url'])->toContain('codAux=9CHJUT')->toContain('pagina=CERTIDAO_DEBITO')
+        ->and($pedidos[1]['url'])->toBe('https://wc.example/web-cidadao-web/pages/certidaodebitos/certidaodebitos.xhtml')
+        ->and($pedidos[1]['jar'])->toBe($pedidos[0]['jar'])->toBeInstanceOf(\GuzzleHttp\Cookie\CookieJar::class)
+        ->and($pedidos[1]['ua'])->toContain('Chrome/');
+});
+
+it('MPT mede a página da PRT2 que o provider abre, sem chave de config', function () {
+    Http::fake(['www.prt2.mpt.mp.br/*' => Http::response(formularioDePorta('extratoCertidaonegForm',
+        ['codin_criterio_certidao', 'cnpj', 'cpf', 'codigo_autenticidade_consulta'],
+        '<input id="tokenProcedimento" name="0123456789abcdef0123456789abcdef"><b data-sitekey="'.App\Services\Consultas\Providers\MptCertidoesProvider::SITEKEY.'"></b>'))]);
+
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_mpt_certidao'])['estado'])->toBe('VIVO');
+    Http::assertSent(fn ($r) => $r->method() === 'GET'
+        && $r->url() === App\Services\Consultas\Providers\MptCertidoesProvider::paginaDaPrt(2));
+    Http::assertSentCount(1);
+});
+
+it('formulários da leva 2: cada alvo conhece as fontes do seu portal', function () {
+    config(['consultas.providers.trf4_consulta.habilitado' => true]);
+    $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
+
+    expect($mapa['http_tjrj_certidao'])->toEqualCanonicalizing(['certidao_tjrj_civel', 'certidao_tjrj_criminal', 'certidao_tjrj_falencia', 'certidao_tjrj_fazendaria'])
+        ->and($mapa['http_trf4_consulta'])->toEqualCanonicalizing(['trf4_processos_primeiro_grau', 'trf4_processos_segundo_grau'])
+        ->and($mapa['http_mpt_certidao'])->toBe(['certidao_mpt_direta'])
+        ->and($mapa['http_webcidadao'])->toBe(['cnd_municipal_direta']);
 });

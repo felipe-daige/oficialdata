@@ -5,6 +5,7 @@ namespace App\Services\Rpa;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\PortalTransparencia\EndpointCgu;
 use App\Services\Consultas\Providers\GeoSampaProvider;
+use App\Services\Consultas\Providers\MptCertidoesProvider;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Support\Facades\Http;
 
@@ -124,6 +125,37 @@ class CanariosHttpPublicos
                 'campos_tipados' => ['result' => 'array', 'pageInfo.count' => 'int'],
                 'valores' => ['status' => 'ok', 'result' => [], 'pageInfo.count' => 0]];
         }
+        // Formulários da leva 2 (20/10/2026), medidos antes de entrar. O captcha só é conferido.
+        $alvos += [
+            // A Capital mostra os quatro modelos; o interior é a mesma aplicação do CJE.
+            'http_tjrj_certidao' => ['rotulo' => 'TJRJ · CJE, porta da Capital', 'provider' => 'tjrj_certidoes',
+                'config' => 'consultas.providers.tjrj_certidoes.url', 'caminho' => '/certidao/judicial/solicitarCapital',
+                'query' => ['comarca' => 'Capital'], 'form_id' => 'myForm1', 'tipo' => 'formulario', 'campos' => ['TipoModelo'],
+                'regex' => '/^(?=.*value="CVCapital")(?=.*value="CRCapital")(?=.*value="AFCapital")(?=.*value="FCCapital")/s'],
+            // Número zerado, nunca documento: a origem devolve o formulário do Turnstile, que não é resolvido.
+            'http_trf4_consulta' => ['rotulo' => 'TRF4 · consulta processual (Turnstile)', 'provider' => 'trf4_consulta',
+                'config' => 'consultas.providers.trf4_consulta.url', 'caminho' => '/controlador.php',
+                'habilitado_config' => 'consultas.providers.trf4_consulta.habilitado',
+                'query' => ['acao' => 'consulta_processual_valida_pesquisa', 'txtOrigemPesquisa' => 1, 'selOrigem' => 'TRF',
+                    'selForma' => 'NU', 'txtValor' => '00000000000000000000', 'chkMostrarBaixados' => 'S', 'txtDataFase' => '01/01/1970'],
+                'form_id' => 'frmValidaPesquisa', 'tipo' => 'formulario',
+                'campos' => ['selForma', 'selOrigem', 'txtValor', 'hdnInfraCaptcha', 'sbmContinuar'],
+                'regex' => '/class="cf-turnstile"[^>]*data-sitekey="/'],
+            // As 24 PRTs são o mesmo Joomla no mesmo servidor (200.142.3.236, 20/10): a PRT2 representa todas.
+            'http_mpt_certidao' => ['rotulo' => 'MPT · certidão da PRT2', 'provider' => 'mpt_certidoes',
+                'url' => MptCertidoesProvider::paginaDaPrt(2), 'form_id' => 'extratoCertidaonegForm', 'tipo' => 'formulario',
+                'campos' => ['codin_criterio_certidao', 'cnpj', 'cpf', 'codigo_autenticidade_consulta'],
+                'regex' => '/^(?=.*id="tokenProcedimento" name="[0-9a-f]{32}")(?=.*data-sitekey="'.MptCertidoesProvider::SITEKEY.'")/s'],
+            // O município entra na sessão pelo `codAux` (302) e a tela vem depois. Ids do JSF mudam a cada
+            // deploy: o contrato é o que o provider lê (classe `cpfOuCnpj`, ViewState, botão, sitekey).
+            'http_webcidadao' => ['rotulo' => 'WebCidadão · certidão de débitos (Piumhi)', 'provider' => 'webcidadao',
+                'config' => 'consultas.providers.webcidadao.base_url', 'preparar_http' => [302],
+                'preparar_caminho' => '/login?'.http_build_query(['pagina' => 'CERTIDAO_DEBITO',
+                    'codAux' => config('consultas.cnd_municipal_direta.municipios.mg:piumhi.cod_aux', '9CHJUT')]),
+                'caminho' => '/pages/certidaodebitos/certidaodebitos.xhtml', 'tipo' => 'formulario',
+                'user_agent' => (string) config('consultas.providers.webcidadao.user_agent'), 'campos' => ['javax.faces.ViewState'],
+                'regex' => '/^(?=.*class="[^"]*cpfOuCnpj)(?=.*sitekey:")(?=.*addSubmitParam)/s'],
+        ];
         $geo = GeoSampaProvider::camadasParaCanario();
         $camadas = [$geo['lote'] => ['rotulo' => 'GeoSampa · lote compartilhado', 'slugs' => array_keys($geo['fontes']),
             'campos' => ['ge_poligono', 'cd_setor_fiscal', 'cd_quadra_fiscal', 'cd_lote']]];
@@ -198,7 +230,8 @@ class CanariosHttpPublicos
 
     public function medir(array $spec): array
     {
-        $base = rtrim((string) config($spec['config']), '/');
+        // `url` fixa só onde o provider não lê host de config (MPT): a porta é a mesma página dele.
+        $base = rtrim((string) ($spec['url'] ?? config($spec['config'])), '/');
         if (! in_array(parse_url($base, PHP_URL_SCHEME), ['http', 'https'], true) || ! parse_url($base, PHP_URL_HOST)) {
             return ['estado' => 'CONFIGURACAO_INVALIDA', 'http' => 0];
         }
@@ -215,7 +248,9 @@ class CanariosHttpPublicos
             $timeout = $spec['tipo'] === 'datajud'
                 ? min(45, max(5, (int) config('consultas.providers.datajud.timeout', 30))) : 15;
             $fim = microtime(true) + $timeout;
-            $http = Http::connectTimeout(5)->timeout($timeout)->withUserAgent('Mozilla/5.0')
+            $http = Http::connectTimeout(5)->timeout($timeout)
+                // `user_agent`, nunca `cabecalhos`: `withHeaders` soma ao UA e manda os dois (Cloudflare 403).
+                ->withUserAgent($spec['user_agent'] ?? 'Mozilla/5.0')
                 ->withOptions(['allow_redirects' => false, 'stream' => true, 'read_timeout' => 5]);
             if ($spec['ipv4'] ?? false) {
                 $http = $http->withOptions(['force_ip_resolve' => 'v4']);
@@ -225,15 +260,16 @@ class CanariosHttpPublicos
                     ? ['Authorization' => 'APIKey '.$chave] : ['chave-api-dados' => $chave]);
             }
             if ($spec['tipo'] === 'json') {
-                $http = $http->acceptJson()->withHeaders($spec['cabecalhos'] ?? []);
+                $http = $http->acceptJson();
             }
+            $http = $http->withHeaders($spec['cabecalhos'] ?? []);
             $url = $base.($spec['caminho'] ?? '');
             if (isset($spec['preparar_caminho'])) {
                 // Jar efêmero do próprio canário. Não lê/regrava a sessão de consultas ou navegador.
                 $http = $http->withOptions(['cookies' => new \GuzzleHttp\Cookie\CookieJar])
                     ->withHeaders(['Referer' => $url]);
                 $entrada = $http->get($base.$spec['preparar_caminho']);
-                if ($entrada->status() !== 200) {
+                if (! in_array($entrada->status(), $spec['preparar_http'] ?? [200], true)) {
                     return self::interpretar($spec, $entrada->status(), '');
                 }
                 $entrada->toPsrResponse()->getBody()->close();

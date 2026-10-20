@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-20
 owner: OficialData
 tags: [tjto, certidoes, contrato]
 ---
 
 # TJTO — contrato medido de certidões
+
+> 🔴 **20/10/2026, 18:30 BRT: a entrada deixou de ser anônima.** O GET de `cj_online` responde `302`
+> para `externo_controlador.php?acao=tjto@md_tjto_logar_com_govbr/paginaLogin` nos dois graus, também
+> com o cookie da primeira visita (medido do `app-1`, sem documento). A página de login ainda linka o
+> mesmo `cj_online`. O provider devolve `retry` ("não entregou o formulário"); as 9 fontes seguem
+> `pronta()` e "operacional" até alguém decidir. Último uso real: sucesso em 08/10. O "GET anônimo"
+> da Fase 1 abaixo é histórico. Sem teste de porta: um alvo que nunca passou não pode ser validado.
 
 [Catálogo](certidoes-catalogo.md) · [Provas](certidoes-smokes.md) · [Spec](certidoes-spec.md)
 

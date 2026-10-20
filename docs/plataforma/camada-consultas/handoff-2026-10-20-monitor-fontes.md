@@ -65,12 +65,14 @@ Testes: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest -c tests/ph
    `valueslists` + sec2gestao `pedido/consulta-publica?busca=0`, TJDFT
    `certidoes_codigo_validacao?codigo=0`, PJe TJDFT `numeroProcesso=0…0`, TJBA SAJ `numProcessoCnj/0…0`
    (204). 20 fontes, todas `VIVO`. Fica de fora `certidao_tcu`: o host APF recusa GET sem CNPJ.
-2. **Formulários que faltam**: TJTO certidões (9), TJRJ (4, conferir proxy), TRF4 (2), MPT (1, por PRT),
-   WebCidadão (por município), CETESB licenciamento (só POST — achar a página de entrada).
+2. ✅ **(20/10, 18:30) Formulários**: TJRJ (4, saída direta conferida), TRF4 (2), MPT (1, PRT2) e
+   WebCidadão (1) `VIVO`. 🔴 Sem porta e quebrados, aguardando o Felipe: **TJTO certidões (9)**,
+   `cj_online` redireciona para login gov.br; **CETESB licenciamento (1)**, o POST dá 404. As 10
+   seguem `pronta()` e "operacional" (detalhe em `tjto/certidoes.md` e `cetesb/cetesb.md`).
 3. **PJe (44 fontes)**: proxy residencial pago. Se o Felipe quiser, botão **só manual** (flag nova no
    alvo, fora do agendado). Nunca automático.
 4. Depois: atualizar o contador fixo de cobertura em `CanarioHttpPublicoTest` ("todo alvo tem fonte
-   real", hoje `70`: o SICAR somou 1 sem atualizar) a cada leva, de propósito. E marcar HP em
+   real", hoje `78`; o SICAR tinha somado 1 sem atualizar) a cada leva, de propósito. E marcar HP em
    `docs/provedores/origens.md` nas fontes novas (`car_imovel` nem tem linha lá).
 
 ## Regras que custaram caro hoje

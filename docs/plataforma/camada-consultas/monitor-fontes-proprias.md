@@ -163,6 +163,13 @@ Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; autom�
 
 ## Log
 
+- 2026-10-20 — Etapa 2b, leva 2 (formulários): TJRJ CJE (porta da Capital, 4), TRF4 (formulário do
+  Turnstile com número zerado, 2), MPT (PRT2: as 24 PRTs são o mesmo servidor, 1) e WebCidadão
+  (Piumhi, sessão do município pelo 302, 1): **8 fontes**, `VIVO` às 18:30 BRT. O canário ganhou
+  `url` fixa (MPT), `user_agent`, `cabecalhos` e `preparar_http`. 🔴 `withUserAgent` + `withHeaders`
+  com `User-Agent` manda os DOIS valores e o Cloudflare do WebCidadão responde 403. Achados sem
+  porta, à venda e quebrados: **TJTO certidões** (9; `cj_online` exige login gov.br) e **CETESB
+  licenciamento** (POST `processo_resultado.asp` dá 404). Ficam para decisão do Felipe.
 - 2026-10-20 — Etapa 2b, leva 2: tipo `json` no canário (API sem documento: desafio de captcha nunca
   resolvido, lista de opções ou filtro inexistente que devolve vazio; `lista_vazia` cheia = filtro
   ignorado; `http_esperado` para o 204 do TJBA SAJ). 8 alvos, **20 fontes**: TCU (desafio Altcha, 5),
