@@ -46,14 +46,64 @@ class TrilhaMonitoramentoService
     /**
      * Quando o processo parou. `monitorado_ate` só vale se for posterior à última ativação
      * (`monitorado_desde` renasce a cada ativação, `monitorado_ate` não é limpo); arquivar não o
-     * carimba, então a data cai no arquivamento. A OAB apagada e a vigilância cancelada não
-     * guardam a hora: sem data, em vez de chutar.
+     * carimba, então a data cai no arquivamento.
      */
-    private const ENCERRADO_EM_SQL = "CASE WHEN e.tipo = 'processo' THEN (SELECT CASE
+    private const FIM_PROCESSO_SQL = 'CASE
             WHEN p.monitorado AND p.arquivado_em IS NULL AND p.excluido_em IS NULL THEN NULL
             WHEN p.monitorado_ate >= coalesce(p.monitorado_desde, p.monitorado_ate) THEN p.monitorado_ate
-            ELSE coalesce(p.excluido_em, p.arquivado_em) END FROM processos p WHERE p.id = e.alvo_id)
-    END";
+            ELSE coalesce(p.excluido_em, p.arquivado_em) END';
+
+    /** OAB e vigilância: a linha não guarda a hora; `monitoramento_encerramentos` guarda (desde 20/10/2026). */
+    private const ENCERRADO_EM_SQL = "CASE WHEN e.tipo = 'processo'
+            THEN (SELECT ".self::FIM_PROCESSO_SQL.' FROM processos p WHERE p.id = e.alvo_id)
+        ELSE (SELECT max(x.encerrado_em) FROM monitoramento_encerramentos x WHERE x.tipo = e.tipo AND x.alvo_id = e.alvo_id)
+    END';
+
+    public const PAGINA_MONITORAMENTOS = 'pagina_monitorados';
+
+    /**
+     * Um monitoramento por linha — o alvo, não a verificação —, com início e fim. Lê as tabelas de
+     * origem, não `monitoramento_execucoes`: o processo monitorado desde agosto começou em agosto,
+     * não no dia em que o registro de verificações nasceu.
+     *
+     * - processo: só o que já foi ativado (`monitorado_desde`); consulta única e achado do DJEN não
+     *   são monitoramento. Início é a ÚLTIMA ativação.
+     * - parte: a vigilância. Cancelada antes de 20/10/2026 não tem encerramento gravado: o fim cai
+     *   na última alteração da linha e sai marcado como aproximado.
+     * - OAB: a viva vem da tabela; a removida só existe no encerramento (a linha foi apagada).
+     */
+    private const MONITORAMENTOS_SQL = "
+        SELECT 'processo' AS tipo, p.id AS alvo_id, p.user_id, coalesce(p.numero_formatado, p.numero_cnj) AS rotulo,
+            p.fonte_chave, p.monitorado_desde AS inicio, ".self::FIM_PROCESSO_SQL." AS fim, false AS fim_aproximado,
+            CASE WHEN p.arquivado_em IS NOT NULL OR p.excluido_em IS NOT NULL OR NOT p.monitorado THEN 'encerrado'
+                WHEN p.monitoramento_pausado_motivo = 'saldo' THEN 'pausado' ELSE 'ativo' END AS situacao,
+            NULL AS parte_tribunal, NULL::integer AS parte_grau
+        FROM processos p WHERE p.monitorado_desde IS NOT NULL
+        UNION ALL
+        SELECT 'parte', v.id, v.user_id,
+            -- Espelho de `VigilanciaParte::nomeDaParte()`.
+            CASE WHEN pa.id IS NOT NULL THEN coalesce(nullif(trim(pa.razao_social), ''), pa.documento, '—')
+                ELSE coalesce(nullif(trim(c.razao_social), ''), nullif(trim(c.nome), ''), c.documento, '—') END,
+            NULL, v.created_at,
+            CASE WHEN v.status = 'cancelada' THEN coalesce(x.encerrado_em, v.updated_at) END,
+            v.status = 'cancelada' AND x.encerrado_em IS NULL,
+            CASE v.status WHEN 'ativa' THEN 'ativo' WHEN 'pausada' THEN 'pausado' ELSE 'encerrado' END,
+            -- A mesma parte vigiada em dois graus são duas vigilâncias: sem isto pareciam duplicadas.
+            v.tribunal, v.grau
+        FROM vigilancias_parte v
+        LEFT JOIN participantes pa ON pa.id = v.participante_id
+        LEFT JOIN clientes c ON c.id = v.cliente_id
+        LEFT JOIN (SELECT alvo_id, max(encerrado_em) AS encerrado_em FROM monitoramento_encerramentos
+            WHERE tipo = 'parte' GROUP BY alvo_id) x ON x.alvo_id = v.id
+        UNION ALL
+        SELECT 'oab', o.id, o.user_id, trim('OAB ' || o.numero || o.complemento || '/' || o.uf || coalesce(' — ' || o.titular_nome, '')),
+            'djen', o.created_at, NULL, false, 'ativo', NULL, NULL
+        FROM oabs_monitoradas o
+        UNION ALL
+        SELECT 'oab', x.alvo_id, x.user_id, x.alvo_rotulo, 'djen', x.iniciado_em, x.encerrado_em, false, 'encerrado', NULL, NULL
+        FROM monitoramento_encerramentos x
+        WHERE x.tipo = 'oab' AND NOT EXISTS (SELECT 1 FROM oabs_monitoradas o WHERE o.id = x.alvo_id)
+    ";
 
     /**
      * Lote, resultado e código são vocabulário do lote de consulta. Com algum deles marcado o
@@ -95,37 +145,117 @@ class TrilhaMonitoramentoService
 
         $r->liquido = round((float) $r->cobrado - (float) $r->estornado, 2);
 
-        // Alvos distintos do recorte, pela situação de agora: a OAB removida com 12 verificações
-        // é UM alvo encerrado.
-        $alvos = DB::query()->fromSub(
-            $this->base($filtros)->selectRaw(self::SITUACAO_SQL.' AS situacao')->distinct()->addSelect('e.tipo', 'e.alvo_id'),
-            'a'
-        )->selectRaw("
-            count(*) FILTER (WHERE situacao = 'ativo') AS ativos,
-            count(*) FILTER (WHERE situacao = 'pausado') AS pausados,
-            count(*) FILTER (WHERE situacao = 'encerrado') AS encerrados
-        ")->first();
-        $r->alvos_ativos = (int) $alvos->ativos;
-        $r->alvos_pausados = (int) $alvos->pausados;
-        $r->alvos_encerrados = (int) $alvos->encerrados;
-
         return $r;
+    }
+
+    /**
+     * Os monitoramentos do recorte, um por alvo: em monitoramento primeiro, depois pausados, depois
+     * encerrados — dentro de cada grupo, o mais recente (início do ativo, fim do encerrado) no topo.
+     */
+    public function monitoramentos(array $filtros, int $porPagina = 25): LengthAwarePaginator
+    {
+        $verificacoes = DB::table('monitoramento_execucoes')
+            ->selectRaw('tipo, alvo_id, count(*) AS verificacoes, max(created_at) AS ultima_verificacao')
+            ->groupBy('tipo', 'alvo_id');
+
+        return $this->baseMonitoramentos($filtros)
+            ->leftJoinSub($verificacoes, 'ex', fn ($j) => $j->on('ex.tipo', '=', 'm.tipo')->on('ex.alvo_id', '=', 'm.alvo_id'))
+            ->select('m.*', 'u.name as user_nome', 'u.email as user_email', 'ex.ultima_verificacao')
+            ->selectRaw('coalesce(ex.verificacoes, 0) AS verificacoes')
+            ->orderByRaw("CASE m.situacao WHEN 'ativo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END")
+            ->orderByRaw('coalesce(m.fim, m.inicio) DESC NULLS LAST')
+            ->orderByDesc('m.alvo_id')
+            ->paginate($porPagina, ['*'], self::PAGINA_MONITORAMENTOS)
+            ->through(function (object $m) {
+                $m->tipo_rotulo = match ($m->tipo) {
+                    Execucao::TIPO_PROCESSO => 'Processo',
+                    Execucao::TIPO_PARTE => 'Parte',
+                    Execucao::TIPO_OAB => 'OAB',
+                    default => $m->tipo,
+                };
+                $m->fonte_nome = match (true) {
+                    (bool) $m->fonte_chave => $this->nomeFonte($m->fonte_chave),
+                    filled($m->parte_tribunal) => \App\Support\Monitoramento\TribunalCnj::sigla($m->parte_tribunal)
+                        .($m->parte_grau ? " · {$m->parte_grau}º grau" : ''),
+                    default => null,
+                };
+                $m->fim_aproximado = (bool) $m->fim_aproximado;
+
+                return $m;
+            });
+    }
+
+    /** Quantos monitoramentos o recorte tem em cada situação — o mesmo recorte da lista. */
+    public function contagemMonitoramentos(array $filtros): object
+    {
+        // A situação escolhida no filtro não pode zerar as outras duas no placar.
+        $c = $this->baseMonitoramentos(['monitoramento_situacao' => null] + $filtros)->selectRaw("
+            count(*) FILTER (WHERE m.situacao = 'ativo') AS ativos,
+            count(*) FILTER (WHERE m.situacao = 'pausado') AS pausados,
+            count(*) FILTER (WHERE m.situacao = 'encerrado') AS encerrados
+        ")->first();
+
+        return (object) ['ativos' => (int) $c->ativos, 'pausados' => (int) $c->pausados, 'encerrados' => (int) $c->encerrados];
+    }
+
+    private function baseMonitoramentos(array $filtros): \Illuminate\Database\Query\Builder
+    {
+        $q = DB::query()->fromRaw('('.self::MONITORAMENTOS_SQL.') AS m')->join('users as u', 'u.id', '=', 'm.user_id');
+
+        $this->recortarConta($q, 'm.user_id', $filtros);
+        if (filled($filtros['fonte'] ?? null)) {
+            // A vigilância não guarda fonte na linha: vale a das verificações dela.
+            $fonte = (string) $filtros['fonte'];
+            $q->where(fn ($w) => $w->where('m.fonte_chave', $fonte)->orWhereExists(fn ($e) => $e->from('monitoramento_execucoes as fe')
+                ->whereColumn('fe.tipo', 'm.tipo')->whereColumn('fe.alvo_id', 'm.alvo_id')->where('fe.fonte_chave', $fonte)));
+        }
+        if (filled($filtros['monitoramento_tipo'] ?? null)) {
+            $q->where('m.tipo', (string) $filtros['monitoramento_tipo']);
+        }
+        if (in_array($filtros['monitoramento_situacao'] ?? null, self::SITUACOES, true)) {
+            $q->where('m.situacao', $filtros['monitoramento_situacao']);
+        }
+        // Período: o monitoramento que esteve de pé em algum momento do intervalo.
+        if (filled($filtros['de'] ?? null)) {
+            $q->where(fn ($w) => $w->whereNull('m.fim')->orWhere('m.fim', '>=', $filtros['de'].' 00:00:00'));
+        }
+        if (filled($filtros['ate'] ?? null)) {
+            $q->where(fn ($w) => $w->whereNull('m.inicio')->orWhere('m.inicio', '<=', $filtros['ate'].' 23:59:59'));
+        }
+        if (filled($filtros['q'] ?? null)) {
+            $termo = (string) $filtros['q'];
+            $digitos = (string) preg_replace('/\D/', '', $termo);
+            $q->where(fn ($w) => $w->where('m.rotulo', 'ilike', '%'.$termo.'%')
+                ->orWhere('u.email', 'ilike', '%'.$termo.'%')
+                ->when(strlen($digitos) >= 5, fn ($w) => $w->orWhereRaw(
+                    "regexp_replace(coalesce(m.rotulo, ''), '[^0-9]', '', 'g') LIKE ?", ['%'.$digitos.'%'])));
+        }
+
+        return $q;
+    }
+
+    /**
+     * O monitoramento é da CONTA e roda sozinho: não há assento que tenha "apertado". Por isso o
+     * recorte é o mesmo nos dois escopos — o dono do caixa a que a pessoa pertence.
+     */
+    private function recortarConta(\Illuminate\Database\Query\Builder $q, string $coluna, array $filtros): void
+    {
+        if (! filled($filtros['user'] ?? null)) {
+            return;
+        }
+        $user = (int) $filtros['user'];
+        $q->where(fn ($w) => $w->where($coluna, $user)
+            ->orWhereIn($coluna, DB::table('accounts as conta')
+                ->join('account_members as vinculo', 'vinculo.account_id', '=', 'conta.id')
+                ->where('vinculo.user_id', $user)
+                ->select('conta.owner_user_id')));
     }
 
     private function base(array $filtros): \Illuminate\Database\Query\Builder
     {
         $q = DB::table('monitoramento_execucoes as e')->join('users as u', 'u.id', '=', 'e.user_id');
 
-        if (filled($filtros['user'] ?? null)) {
-            // O monitoramento é da CONTA e roda sozinho: não há assento que tenha "apertado". Por
-            // isso o recorte é o mesmo nos dois escopos — o dono do caixa a que a pessoa pertence.
-            $user = (int) $filtros['user'];
-            $q->where(fn ($w) => $w->where('e.user_id', $user)
-                ->orWhereIn('e.user_id', DB::table('accounts as conta')
-                    ->join('account_members as vinculo', 'vinculo.account_id', '=', 'conta.id')
-                    ->where('vinculo.user_id', $user)
-                    ->select('conta.owner_user_id')));
-        }
+        $this->recortarConta($q, 'e.user_id', $filtros);
         if (filled($filtros['fonte'] ?? null)) {
             $q->where('e.fonte_chave', (string) $filtros['fonte']);
         }

@@ -308,6 +308,11 @@ class OabController extends Controller
                     $this->monitorar->desativar($processo);
                 }
             }
+            // Antes de apagar: depois não sobra rótulo nem início para a trilha admin dizer quando acabou.
+            app(\App\Services\Monitoramento\RegistroExecucaoMonitoramento::class)->encerramento(
+                \App\Services\Monitoramento\RegistroExecucaoMonitoramento::TIPO_OAB, $oab->id, $oab->user_id,
+                \App\Services\Monitoramento\RegistroExecucaoMonitoramento::rotuloOab($oab), $oab->created_at,
+            );
             $oab->delete();
         });
 

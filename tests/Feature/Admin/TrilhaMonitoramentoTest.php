@@ -264,7 +264,7 @@ test('a trilha admin lista as verificações de processo, parte e OAB', function
         ['valor_cobrado' => 0.6, 'valor_estornado' => 0.6, 'cobranca' => 'verificacao']);
 
     $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
-        ->assertSee('Monitoramento — processos, partes e OAB')
+        ->assertSee('Verificações do monitoramento')
         ->assertSee('8023050-32.2022.8.05.0001')->assertSee('2 movimentações novas')
         ->assertSee('Parte monitorada')->assertSee('sem novidade')
         ->assertSee('OAB monitorada')->assertSee('DJEN não respondeu')
@@ -294,7 +294,7 @@ test('filtro de pessoa e busca valem para o monitoramento; filtro de lote o esco
         ->and($svc->aplicavel([]))->toBeTrue();
 
     $this->actingAs($admin)->get('/app/admin/consultas?status=fatal')->assertOk()
-        ->assertDontSee('Monitoramento — processos, partes e OAB');
+        ->assertDontSee('Verificações do monitoramento')->assertDontSee('Monitoramentos — processos, partes e OAB');
 });
 
 test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e contagem — o histórico fica', function () {
@@ -342,11 +342,9 @@ test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e
         ->and($svc->execucoes(['monitoramento_situacao' => 'ativo'])->total())->toBe(3)
         ->and($svc->execucoes(['monitoramento_situacao' => 'pausado'])->total())->toBe(1);
 
-    // Alvos distintos, não verificações: a OAB removida conta uma vez.
-    $resumo = $svc->resumo([]);
-    expect((int) $resumo->alvos_ativos)->toBe(3)
-        ->and((int) $resumo->alvos_pausados)->toBe(1)
-        ->and((int) $resumo->alvos_encerrados)->toBe(3);
+    // Placar por alvo, não por verificação. A OAB apagada direto (sem passar pela tela, como antes
+    // de 20/10/2026) não deixou encerramento e não tem como entrar: 2 encerrados, não 3.
+    expect((array) $svc->contagemMonitoramentos([]))->toBe(['ativos' => 3, 'pausados' => 1, 'encerrados' => 2]);
 
     $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
         ->assertSee('monitoramento encerrado')
@@ -368,6 +366,87 @@ test('consulta única de processo não tem situação de monitoramento', functio
 
     $e = app(TrilhaMonitoramentoService::class)->execucoes([])->items()[0];
     expect($e->tipo_rotulo)->toBe('Consulta de processo')->and($e->situacao_alvo)->toBeNull();
+});
+
+// ------------------------------------------------------------------ monitoramentos (um por alvo)
+
+test('remover OAB e cancelar vigilância guardam quando o monitoramento começou e acabou', function () {
+    $u = User::factory()->create(['is_admin' => true]);
+    $oab = OabMonitorada::create(['user_id' => $u->id, 'numero' => '11555', 'uf' => 'SP']);
+    DB::table('oabs_monitoradas')->where('id', $oab->id)->update(['created_at' => '2026-09-30 07:48:19']);
+    $v = VigilanciaParte::create(['user_id' => $u->id, 'tribunal' => '8.26', 'grau' => 1, 'frequencia_dias' => 7]);
+
+    $this->actingAs($u)->deleteJson('/app/oab/'.$oab->id)->assertOk();
+    app(VigilanciaPartes::class)->cancelar($v);
+    // Cancelar o que já está cancelado não abre um segundo encerramento.
+    app(VigilanciaPartes::class)->cancelar($v->fresh());
+
+    $enc = DB::table('monitoramento_encerramentos')->orderBy('id')->get();
+    expect($enc)->toHaveCount(2)
+        ->and($enc[0]->tipo)->toBe('oab')
+        ->and((int) $enc[0]->alvo_id)->toBe($oab->id)
+        ->and($enc[0]->alvo_rotulo)->toBe('OAB 11555/SP')
+        ->and($enc[0]->iniciado_em)->toBe('2026-09-30 07:48:19')
+        ->and($enc[0]->encerrado_em)->not->toBeNull()
+        ->and((int) $enc[0]->encerrado_por)->toBe($u->id)
+        ->and($enc[1]->tipo)->toBe('parte')
+        ->and((int) $enc[1]->alvo_id)->toBe($v->id);
+});
+
+test('🔴 a trilha lista um monitoramento por alvo, com início e encerramento, e os ativos primeiro', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $u = User::factory()->create(['email' => 'escritorio@monitora.test']);
+    $cnj = fn (string $n) => ['user_id' => $u->id, 'numero_cnj' => $n, 'tribunal' => '8.26'];
+
+    // Os encerrados são os MAIS RECENTES: ordenar só por data os poria no topo.
+    $ativo = Processo::create($cnj('00000010020258260100') + ['monitorado' => true, 'monitorado_desde' => '2026-09-01 12:00:00']);
+    $semSaldo = Processo::create($cnj('00000020020258260100') + ['monitorado' => true, 'monitorado_desde' => '2026-09-05 12:00:00',
+        'monitoramento_pausado_motivo' => 'saldo']);
+    $parado = Processo::create($cnj('00000030020258260100') + ['monitorado' => true, 'monitorado_desde' => '2026-10-10 12:00:00']);
+    app(\App\Services\Monitoramento\MonitorarProcessoService::class)->desativar($parado);
+    // Nunca foi monitorado (consulta única, DJEN): não é monitoramento.
+    Processo::create($cnj('00000040020258260100') + ['monitorado' => false]);
+    $oab = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP']);
+    // OAB removida: a linha foi apagada, só o encerramento sobrou.
+    DB::table('monitoramento_encerramentos')->insert(['user_id' => $u->id, 'tipo' => 'oab', 'alvo_id' => 999,
+        'alvo_rotulo' => 'OAB 11555/SP', 'iniciado_em' => '2026-09-30 07:48:19', 'encerrado_em' => '2026-10-20 14:23:45']);
+    $cliente = \App\Models\Cliente::create(['user_id' => $u->id, 'documento' => '02558157000162', 'razao_social' => 'Acme Comércio']);
+    $vigiada = VigilanciaParte::create(['user_id' => $u->id, 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => 1, 'frequencia_dias' => 7]);
+    $cancelada = VigilanciaParte::create(['user_id' => $u->id, 'tribunal' => '8.13', 'grau' => 1, 'frequencia_dias' => 7]);
+    app(VigilanciaPartes::class)->cancelar($cancelada);
+    tmRegistro($u->id, 'oab', 'sem_novidade', 'OAB 11555/SP', alvoId: 999);
+    tmRegistro($u->id, 'oab', 'sem_novidade', 'OAB 11555/SP', alvoId: 999);
+    tmRegistro($u->id, 'processo', 'novidade', '0000001-00.2025.8.26.0100', 1, alvoId: $ativo->id);
+
+    $svc = app(TrilhaMonitoramentoService::class);
+    $lista = collect($svc->monitoramentos([])->items());
+    $de = fn (string $tipo, int $id) => $lista->first(fn ($m) => $m->tipo === $tipo && (int) $m->alvo_id === $id);
+
+    expect($lista->pluck('situacao')->all())->toBe(['ativo', 'ativo', 'ativo', 'pausado', 'encerrado', 'encerrado', 'encerrado'])
+        ->and($de('processo', $ativo->id)->inicio)->toBe('2026-09-01 12:00:00')
+        ->and($de('processo', $ativo->id)->fim)->toBeNull()
+        ->and((int) $de('processo', $ativo->id)->verificacoes)->toBe(1)
+        ->and($de('processo', $parado->id)->fim)->not->toBeNull()
+        ->and($de('oab', 999)->inicio)->toBe('2026-09-30 07:48:19')
+        ->and($de('oab', 999)->fim)->toBe('2026-10-20 14:23:45')
+        ->and((int) $de('oab', 999)->verificacoes)->toBe(2)
+        ->and($de('oab', $oab->id)->rotulo)->toBe('OAB 117177/SP')
+        ->and($de('parte', $vigiada->id)->rotulo)->toBe('Acme Comércio')
+        ->and($de('parte', $vigiada->id)->fonte_nome)->toBe('TJSP · 1º grau')
+        ->and($de('parte', $cancelada->id)->fim)->not->toBeNull()
+        ->and($lista->where('tipo', 'processo')->count())->toBe(3)
+        ->and($svc->monitoramentos(['monitoramento_situacao' => 'encerrado'])->total())->toBe(3)
+        ->and($svc->monitoramentos(['monitoramento_tipo' => 'oab'])->total())->toBe(2)
+        ->and($svc->monitoramentos(['user' => $admin->id])->total())->toBe(0)
+        ->and($svc->monitoramentos(['q' => '11555'])->total())->toBe(1);
+
+    $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
+        ->assertSee('Monitoramentos')->assertSee('Início')->assertSee('Encerramento')->assertSee('em andamento')
+        // 30/09 07:48 e 20/10 14:23 UTC, na hora de São Paulo.
+        ->assertSee('30/09/2026 04:48')->assertSee('20/10/2026 11:23')
+        ->getContent();
+    expect(strpos($html, 'data-monitoramento-alvo="oab:'.$oab->id.'"'))
+        ->toBeLessThan(strpos($html, 'data-monitoramento-alvo="oab:999"'));
 });
 
 test('a ficha do usuário resume o monitoramento por dia, sem afogar a timeline', function () {

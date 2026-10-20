@@ -199,12 +199,36 @@ class RegistroExecucaoMonitoramento
             'user_id' => $oab->user_id,
             'tipo' => self::TIPO_OAB,
             'alvo_id' => $oab->id,
-            'alvo_rotulo' => trim("OAB {$oab->numero}{$oab->complemento}/{$oab->uf}".($oab->titular_nome ? " — {$oab->titular_nome}" : '')),
+            'alvo_rotulo' => self::rotuloOab($oab),
             'fonte_chave' => 'djen',
             'desfecho' => $desfecho,
             'novidades' => $novas,
             'detalhes' => json_encode(['janela' => [$inicio, $fim]]),
             'created_at' => now(),
+        ]));
+    }
+
+    public static function rotuloOab(OabMonitorada $oab): string
+    {
+        return trim("OAB {$oab->numero}{$oab->complemento}/{$oab->uf}".($oab->titular_nome ? " — {$oab->titular_nome}" : ''));
+    }
+
+    /**
+     * O fim de um monitoramento de OAB ou de parte (`monitoramento_encerramentos`). A OAB removida
+     * é apagada e a vigilância cancelada não guarda a hora: sem isto a trilha não sabia quando
+     * acabou. Chamar ANTES de apagar — depois não há rótulo nem início para guardar.
+     */
+    public function encerramento(string $tipo, int $alvoId, int $userId, ?string $rotulo, ?\DateTimeInterface $iniciadoEm): void
+    {
+        $this->seguro(fn () => DB::table('monitoramento_encerramentos')->insert([
+            'user_id' => $userId,
+            'tipo' => $tipo,
+            'alvo_id' => $alvoId,
+            'alvo_rotulo' => $rotulo,
+            'iniciado_em' => $iniciadoEm,
+            'encerrado_em' => now(),
+            // Quem clicou: na conta com membros, não é sempre o dono.
+            'encerrado_por' => auth()->id(),
         ]));
     }
 

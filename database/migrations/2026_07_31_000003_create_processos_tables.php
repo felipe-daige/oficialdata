@@ -416,6 +416,7 @@ return new class extends Migration
         $this->prepararRadarDistribuicao();
         $this->prepararBaseEprocDistribuicao();
         $this->prepararExecucoesMonitoramento();
+        $this->prepararEncerramentosMonitoramento();
     }
 
     /**
@@ -601,6 +602,29 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Quando um monitoramento de OAB ou de parte acabou (20/10/2026, delta aplicado em prod à mão).
+     * A OAB removida é APAGADA e a vigilância cancelada não guarda a hora: sem esta linha a trilha
+     * admin não dizia nem que acabou, nem quando. Processo não precisa — `monitorado_ate` fica na
+     * própria linha. `alvo_id` sem FK, como em `monitoramento_execucoes`: o alvo pode não existir.
+     */
+    public function prepararEncerramentosMonitoramento(): void
+    {
+        if (! Schema::hasTable('monitoramento_encerramentos')) {
+            Schema::create('monitoramento_encerramentos', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->string('tipo', 16);
+                $table->unsignedBigInteger('alvo_id');
+                $table->string('alvo_rotulo', 255)->nullable();
+                $table->timestamp('iniciado_em')->nullable();
+                $table->timestamp('encerrado_em');
+                $table->unsignedBigInteger('encerrado_por')->nullable();
+                $table->index(['tipo', 'alvo_id']);
+            });
+        }
+    }
+
     /** Delta independente: não instala nem ativa o motor TJSP. */
     public function prepararCobrancaVigilanciaPorVerificacao(): void
     {
@@ -611,6 +635,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('monitoramento_encerramentos');
         Schema::dropIfExists('monitoramento_execucoes');
         Schema::dropIfExists('radar_distribuicao_achados');
         Schema::dropIfExists('radares_distribuicao');

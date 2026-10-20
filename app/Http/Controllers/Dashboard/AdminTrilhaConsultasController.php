@@ -82,6 +82,14 @@ class AdminTrilhaConsultasController extends Controller
             'resumoMonitoramento' => $this->monitoramento->aplicavel($filtros)
                 ? $this->monitoramento->resumo($filtros)
                 : null,
+            // Um por alvo, com início e fim, os ativos primeiro — a pergunta "o que está sendo
+            // acompanhado" não se responde pelo histórico de verificações.
+            'monitoramentos' => $this->monitoramento->aplicavel($filtros)
+                ? $this->monitoramento->monitoramentos($filtros)->withQueryString()
+                : null,
+            'contagemMonitoramentos' => $this->monitoramento->aplicavel($filtros)
+                ? $this->monitoramento->contagemMonitoramentos($filtros)
+                : null,
             // Toda chamada a fornecedor, com quem pediu — inclusive a que não nasceu de lote nem
             // de monitoramento e por isso não aparece em nenhum bloco acima.
             'execucoes' => $this->execucoes->aplicavel($filtros)

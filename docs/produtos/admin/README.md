@@ -428,6 +428,17 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
   sem coluna nova. Consulta única de processo não tem situação. Prod no dia: as 3 verificações da
   OAB 11555/SP saem encerradas. Capturas 1440/390, claro/escuro, em
   `assets-privados/admin-trilha-alvo-encerrado-20261020/`.
+- [x] 20/10/2026 — **Monitoramentos, um por alvo, com início e encerramento.** Bloco novo acima
+  das verificações (que viraram "Verificações do monitoramento"): situação, conta, alvo (tipo e
+  fonte de legenda; parte com tribunal e grau), início, encerramento e verificações. **Em
+  monitoramento primeiro**, depois pausados e encerrados; dentro do grupo, o mais recente. Lê as
+  tabelas de origem (`TrilhaMonitoramentoService::monitoramentos`), não as verificações: processo
+  ativado (`monitorado_desde`, a última ativação), vigilâncias e OABs vivas, mais as OABs removidas,
+  que só existem em `monitoramento_encerramentos` (tabela nova, gravada ao remover OAB e cancelar
+  vigilância). Placar do recorte (em monitoramento/pausados/encerrados) saiu do histórico e veio
+  para cá. Período = monitoramento de pé em algum momento do intervalo. Vigilância cancelada antes
+  de 20/10/2026 sem prova no log de atividade sai com fim aproximado (`≈`, última alteração).
+  Prod no dia: 43 em monitoramento, 1 pausado, 22 encerrados; OAB 11555/SP 30/09 04:48 → 20/10 11:23.
 
 
 - [x] 18/10/2026 — **Dinheiro da trilha é só de cliente**, mesma regra do `/app/admin`:

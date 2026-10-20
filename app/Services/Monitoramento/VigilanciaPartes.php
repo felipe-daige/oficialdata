@@ -597,10 +597,16 @@ class VigilanciaPartes
 
     public function cancelar(VigilanciaParte $vigilancia): void
     {
+        $jaCancelada = $vigilancia->status === VigilanciaParte::STATUS_CANCELADA;
         $vigilancia->update([
             'status' => VigilanciaParte::STATUS_CANCELADA,
             'proxima_varredura_em' => null,
         ]);
+        // A linha não guarda a hora do cancelamento; a trilha admin lê o fim daqui.
+        if (! $jaCancelada) {
+            $this->execucoes->encerramento(RegistroExecucaoMonitoramento::TIPO_PARTE, $vigilancia->id,
+                $vigilancia->user_id, $vigilancia->nomeDaParte(), $vigilancia->created_at);
+        }
     }
 
     /**
