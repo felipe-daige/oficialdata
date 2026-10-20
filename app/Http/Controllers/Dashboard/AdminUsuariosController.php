@@ -198,6 +198,7 @@ class AdminUsuariosController extends Controller
             'alertas_operacionais' => ['nullable', 'boolean'],
             'alertas_monitoramento' => ['nullable', 'boolean'],
             'resumo_periodico' => ['nullable', 'boolean'],
+            'avisos_admin_email' => ['nullable', 'boolean'],
             'force_terms_reaccept' => ['nullable', 'boolean'],
             'motivo' => ['required', 'string', 'min:3', 'max:500'],
         ]);

@@ -23,6 +23,10 @@ use Illuminate\Support\Facades\Schema;
  * `whatsapp_avisos` (2026-10-08) mora aqui pelo mesmo eixo — canal de ENTREGA, toggle próprio. É
  * o oposto no default: `true`, porque só leva o que chega horas depois (certidão de duas etapas),
  * quando o cliente já saiu da tela. Desligar é escolha dele; o e-mail segue obrigatório.
+ *
+ * `avisos_admin_email` (2026-10-20) é o mesmo eixo do lado do OPERADOR: o e-mail dos avisos de
+ * operação (`App\Notifications\*Admin`). Default `true`; `false` mantém o admin no console sem
+ * fazê-lo plantão (sócio, apoio). Porta em `User::routeNotificationForMail`.
  */
 return new class extends Migration
 {
@@ -31,13 +35,14 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table) {
             $table->boolean('email_consulta_concluida')->default(false);
             $table->boolean('whatsapp_avisos')->default(true);
+            $table->boolean('avisos_admin_email')->default(true);
         });
     }
 
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['email_consulta_concluida', 'whatsapp_avisos']);
+            $table->dropColumn(['email_consulta_concluida', 'whatsapp_avisos', 'avisos_admin_email']);
         });
     }
 };

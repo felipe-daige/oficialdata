@@ -139,6 +139,7 @@
                     'alertas_operacionais' => ['Alertas operacionais', (bool) ($u->alertas_operacionais ?? true), false],
                     'alertas_monitoramento' => ['Alertas de monitoramento', (bool) ($u->alertas_monitoramento ?? true), false],
                     'resumo_periodico' => ['Resumo periódico', (bool) ($u->resumo_periodico ?? true), false],
+                    'avisos_admin_email' => ['E-mails de aviso do admin (plantão)', (bool) ($u->avisos_admin_email ?? true), false],
                     'force_terms_reaccept' => ['Forçar reaceite legal no próximo acesso', false, true],
                 ] as $field => [$txt, $checked, $sensivel])
                     <label class="flex items-center gap-2 text-sm rounded border px-3 py-2 cursor-pointer {{ $sensivel ? 'hover:bg-orange-50' : 'hover:bg-gray-50' }}"

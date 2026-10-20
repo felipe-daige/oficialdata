@@ -685,6 +685,8 @@ Conjunto visual definido, com verificação dos contratos reais antes de cada al
 
 ## Log de progresso
 
+- 2026-10-20 — Admin sem plantão: `users.avisos_admin_email = false` tira o e-mail dos avisos `*Admin` sem tirar o console (porta em `User::routeNotificationForMail`, chave na edição do usuário). Santiago e João ficam sem e-mail; só o Felipe recebe. Teste em `AvisosAdminEmailTest`.
+
 - 2026-10-18 — Resumo da operação no WhatsApp: conta interna pela regra canônica (`usuariosInternos()`); a demonstração no domínio próprio deixou de contar como cliente.
 
 - 2026-10-18 — Trilha de consultas: faixa de dinheiro sem contas internas (regra canônica do `AuditoriaReceitaService`); uso interno separado. Teste em `AdminTrilhaConsultasTest`.

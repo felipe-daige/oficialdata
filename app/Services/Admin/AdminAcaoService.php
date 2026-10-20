@@ -287,7 +287,7 @@ class AdminAcaoService
                 'empresa', 'cargo', 'cnpj', 'faturamento_anual', 'volume_consultas_mes',
                 'desafio_principal', 'desafio_secundario', 'marketing_opt_in', 'is_admin', 'bloqueado_em',
                 'terms_version', 'privacy_version', 'alertas_operacionais',
-                'alertas_monitoramento', 'resumo_periodico',
+                'alertas_monitoramento', 'resumo_periodico', 'avisos_admin_email',
             ];
             $antes = $alvo->only($camposAuditados);
             $marketing = (bool) ($dados['marketing_opt_in'] ?? false);
@@ -313,6 +313,8 @@ class AdminAcaoService
                 'alertas_operacionais' => (bool) ($dados['alertas_operacionais'] ?? false),
                 'alertas_monitoramento' => (bool) ($dados['alertas_monitoramento'] ?? false),
                 'resumo_periodico' => (bool) ($dados['resumo_periodico'] ?? false),
+                // Sem o campo, mantém: calar o plantão de alguém não pode ser efeito colateral.
+                'avisos_admin_email' => (bool) ($dados['avisos_admin_email'] ?? $alvo->avisos_admin_email ?? true),
             ];
 
             if (! empty($dados['password'])) {

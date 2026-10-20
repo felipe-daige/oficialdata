@@ -112,6 +112,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'alertas_monitoramento' => 'boolean',
             'email_consulta_concluida' => 'boolean',
             'whatsapp_avisos' => 'boolean',
+            'avisos_admin_email' => 'boolean',
             'resumo_periodico' => 'boolean',
             'ultimo_resumo_em' => 'datetime',
             'ultimo_resumo_monitoramento_em' => 'datetime',
@@ -510,6 +511,25 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         return $this->is_admin || $this->ehMarketing();
+    }
+
+    /**
+     * E-mail deste usuário, com uma porta: o AVISO DE OPERAÇÃO (`App\Notifications\*Admin`) não
+     * chega a quem tem `avisos_admin_email = false` — admin no console, fora do plantão.
+     *
+     * A porta é aqui, no destino, porque os avisos saem por `User::where('is_admin', true)` em
+     * cerca de vinte lugares, e filtro que cada remetente precisa lembrar um dia fica de fora.
+     * `=== false` de propósito: coluna ausente (lida antes do ALTER) não cala ninguém.
+     */
+    public function routeNotificationForMail(?\Illuminate\Notifications\Notification $notification = null): ?string
+    {
+        if ($notification !== null
+            && $this->avisos_admin_email === false
+            && str_ends_with(class_basename($notification), 'Admin')) {
+            return null;
+        }
+
+        return $this->email;
     }
 
     /**
