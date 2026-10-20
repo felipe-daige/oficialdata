@@ -163,6 +163,14 @@ Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; autom�
 
 ## Log
 
+- 2026-10-20 — Etapa 2b, leva 2: tipo `json` no canário (API sem documento: desafio de captcha nunca
+  resolvido, lista de opções ou filtro inexistente que devolve vazio; `lista_vazia` cheia = filtro
+  ignorado; `http_esperado` para o 204 do TJBA SAJ). 8 alvos, **20 fontes**: TCU (desafio Altcha, 5),
+  BCB (captcha, 1), TJMT SEC `valueslists` e sec2gestao (6), TJDFT CNC (4), PJe TJDFT 1º/2º (2) e
+  TJBA SAJ (2). Todos medidos com `medir()` antes de entrar e `VIVO` em produção às 18:10 BRT.
+  `certidao_tcu` (consolidada) fica sem porta: o firewall do host APF recusa qualquer GET sem CNPJ.
+  Painel: 94 funcionando, 4 fora, 129 sem prova; 82 com botão. `origens.md` passou a marcar HP nas
+  48 fontes das levas 1 e 2.
 - 2026-10-20 — Etapa 2b, leva 1: portas das certidões no catálogo do canário — e-SAJ TJSP/TJMS/TJAL
   (13 fontes), STJ, CNJ improbidade, Bombeiros SP, CADIN SP e TJRS (11): **28 fontes** ganham teste
   automático e botão. Campos medidos num GET de cada origem. 🔴 Lição: alterar o catálogo vale na

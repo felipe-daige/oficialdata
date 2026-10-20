@@ -80,6 +80,50 @@ class CanariosHttpPublicos
                 'form_id' => 'fPP', 'tipo' => 'formulario',
                 'regex' => '/function\s+executarReCaptcha\s*\(\)\s*\{\s*if\s*\(false\)/'];
         }
+        // APIs JSON sem documento (20/10/2026, medidas com `medir()` antes de entrar): desafio de captcha
+        // que nunca é resolvido, lista de opções, ou filtro inexistente que devolve vazio. Saída direta.
+        $alvos += [
+            // Desafio Altcha das emissões CNI/CNP/contas. A consolidada mora em outro host, cujo firewall
+            // recusa qualquer GET sem CNPJ: fica sem teste de porta.
+            'http_tcu_certidoes' => ['rotulo' => 'TCU · desafio do captcha das certidões', 'provider' => 'tcu_certidoes',
+                'config' => 'consultas.providers.tcu_certidoes.base_url_cni', 'caminho' => '/captcha', 'tipo' => 'json',
+                'slugs' => ['tcu/cni', 'tcu/cnp', 'tcu/contas-irregulares', 'tcu/contas-irregulares-eleitoral'],
+                'campos_tipados' => ['signature' => 'string', 'parameters.nonce' => 'string', 'parameters.salt' => 'string',
+                    'parameters.keyPrefix' => 'string', 'parameters.cost' => 'int'],
+                'regex' => '/"algorithm"\s*:\s*"PBKDF2\/SHA-(256|384|512)"/'], // os que o `AltchaPow` resolve
+            'http_bcb_svr' => ['rotulo' => 'BCB · captcha de valores a receber', 'provider' => 'bcb_svr',
+                'config' => 'consultas.providers.bcb_svr.base_url', 'caminho' => '/captcha', 'tipo' => 'json',
+                'cabecalhos' => ['Referer' => 'https://valoresareceber.bcb.gov.br/publico/'],
+                'campos_tipados' => ['imagemBase64' => 'string', 'hash' => 'string']],
+            'http_tjmt_sec' => ['rotulo' => 'TJMT · opções do SEC (1º grau)', 'provider' => 'tjmt_sec',
+                'config' => 'consultas.providers.tjmt_sec.api', 'caminho' => '/valueslists', 'tipo' => 'json',
+                'habilitado_config' => 'consultas.providers.tjmt_sec.habilitado',
+                'slugs' => ['tjmt-sec/1/civel', 'tjmt-sec/1/criminal', 'tjmt-sec/1/eleitoral'],
+                'cabecalhos' => ['Origin' => 'https://sec.tjmt.jus.br', 'Referer' => 'https://sec.tjmt.jus.br/'],
+                'campos_tipados' => ['tipoCertidao' => 'array', 'tipoSituacao' => 'array', 'tipoParte' => 'array',
+                    'tipoAcao' => 'array', 'estados' => 'array']],
+            'http_tjmt_sec2' => ['rotulo' => 'TJMT · pedido público do sec2gestao (2º grau)', 'provider' => 'tjmt_sec',
+                'config' => 'consultas.providers.tjmt_sec.sec2', 'caminho' => '/pedido/consulta-publica', 'tipo' => 'json',
+                'habilitado_config' => 'consultas.providers.tjmt_sec.habilitado',
+                'slugs' => ['tjmt-sec/2/civel', 'tjmt-sec/2/criminal', 'tjmt-sec/2/eleitoral'],
+                'query' => ['tipoConsulta' => 'codigoPedido', 'busca' => '0'], 'raiz' => 'lista_vazia',
+                'cabecalhos' => ['Origin' => 'https://sec.tjmt.jus.br', 'Referer' => 'https://sec.tjmt.jus.br/']],
+            'http_tjdft_certidao' => ['rotulo' => 'TJDFT · validação de certidão (CNC)', 'provider' => 'tjdft_certidoes',
+                'config' => 'consultas.providers.tjdft_certidoes.url', 'caminho' => '/api/ext/certidoes_codigo_validacao',
+                'tipo' => 'json', 'query' => ['codigo' => '0'], 'raiz' => 'lista_vazia'],
+            // Sem processo a API responde 204, e rota desconhecida 404: o 204 prova a rota, não o JSON.
+            'http_tjba_saj' => ['rotulo' => 'TJBA · API do acervo SAJ', 'provider' => 'tjba_saj',
+                'config' => 'consultas.providers.tjba_saj.url', 'caminho' => '/numProcessoCnj/00000000000000000000',
+                'habilitado_config' => 'consultas.providers.tjba_saj.habilitado', 'tipo' => 'json', 'http_esperado' => 204],
+        ];
+        foreach (['1g' => 'primeiro-grau', '2g' => 'segundo-grau'] as $grau => $nome) {
+            $alvos['http_pje_tjdft_'.$grau] = ['rotulo' => 'TJDFT · PJe consulta pública '.$grau[0].'º grau',
+                'provider' => 'pje_consulta_publica', 'slugs' => ['pje-consulta-publica/tjdft/'.$nome],
+                'config' => 'consultas.providers.pje_consulta_publica.portais.tjdft.'.$nome.'.url', 'caminho' => '/v1/processos',
+                'tipo' => 'json', 'query' => ['page' => 0, 'size' => 1, 'numeroProcesso' => '00000000000000000000'],
+                'campos_tipados' => ['result' => 'array', 'pageInfo.count' => 'int'],
+                'valores' => ['status' => 'ok', 'result' => [], 'pageInfo.count' => 0]];
+        }
         $geo = GeoSampaProvider::camadasParaCanario();
         $camadas = [$geo['lote'] => ['rotulo' => 'GeoSampa · lote compartilhado', 'slugs' => array_keys($geo['fontes']),
             'campos' => ['ge_poligono', 'cd_setor_fiscal', 'cd_quadra_fiscal', 'cd_lote']]];
@@ -180,6 +224,9 @@ class CanariosHttpPublicos
                 $http = $http->acceptJson()->withHeaders($spec['tipo'] === 'datajud'
                     ? ['Authorization' => 'APIKey '.$chave] : ['chave-api-dados' => $chave]);
             }
+            if ($spec['tipo'] === 'json') {
+                $http = $http->acceptJson()->withHeaders($spec['cabecalhos'] ?? []);
+            }
             $url = $base.($spec['caminho'] ?? '');
             if (isset($spec['preparar_caminho'])) {
                 // Jar efêmero do próprio canário. Não lê/regrava a sessão de consultas ou navegador.
@@ -239,8 +286,12 @@ class CanariosHttpPublicos
         if (in_array($http, [202, 403, 429], true)) {
             return $base + ['estado' => 'BLOQUEADO'];
         }
-        if ($http !== 200) {
+        if ($http !== ($spec['http_esperado'] ?? 200)) {
             return $base + ['estado' => $http >= 500 || $http === 0 ? 'ERRO_REDE' : 'CONTRATO_ALTERADO'];
+        }
+        if ($http === 204) {
+            // Rota que responde "nada" ao filtro sem correspondência; rota sumida seria 404.
+            return $base + ['estado' => trim($corpo) === '' ? 'VIVO' : 'CONTRATO_ALTERADO'];
         }
         if (strlen($corpo) > 262144 || trim($corpo) === '') {
             return $base + ['estado' => 'CONTRATO_ALTERADO'];
@@ -272,6 +323,32 @@ class CanariosHttpPublicos
                     if (get_debug_type(data_get($item, $campo)) !== $tipo) {
                         return $base + ['estado' => 'CONTRATO_ALTERADO'];
                     }
+                }
+            }
+
+            return $base + ['estado' => 'VIVO'];
+        }
+        if ($spec['tipo'] === 'json') {
+            // API sem documento (20/10/2026). `lista_vazia`: filtro sem correspondência devolve `[]`;
+            // lista cheia é filtro ignorado. Objeto: campos tipados, valores fixos e `regex` no corpo.
+            $dados = json_decode($corpo);
+            if (isset($spec['regex']) && preg_match($spec['regex'], $corpo) !== 1) {
+                return $base + ['estado' => 'CONTRATO_ALTERADO'];
+            }
+            if (($spec['raiz'] ?? 'objeto') === 'lista_vazia') {
+                return $base + ['estado' => $dados === [] ? 'VIVO' : 'CONTRATO_ALTERADO'];
+            }
+            if (! ($dados instanceof \stdClass)) {
+                return $base + ['estado' => 'CONTRATO_ALTERADO'];
+            }
+            foreach ($spec['campos_tipados'] ?? [] as $campo => $tipo) {
+                if (get_debug_type(data_get($dados, $campo)) !== $tipo) {
+                    return $base + ['estado' => 'CONTRATO_ALTERADO'];
+                }
+            }
+            foreach ($spec['valores'] ?? [] as $campo => $valor) {
+                if (data_get($dados, $campo) !== $valor) {
+                    return $base + ['estado' => 'CONTRATO_ALTERADO'];
                 }
             }
 

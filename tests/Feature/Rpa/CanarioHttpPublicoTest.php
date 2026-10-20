@@ -98,8 +98,9 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
             $fontes[$f->chave()] = true;
         }
     }
-    // 21 até 20/10/2026; +28 com as portas das certidões (e-SAJ TJSP/TJMS/TJAL, STJ, CNJ, Bombeiros, CADIN, TJRS).
-    expect(count($fontes))->toBe(49);
+    // 21 até 20/10/2026; +28 com as portas das certidões (e-SAJ TJSP/TJMS/TJAL, STJ, CNJ, Bombeiros, CADIN, TJRS);
+    // +1 com o SICAR (`car_imovel`); +20 com as APIs JSON (TCU 5, BCB 1, TJMT 6, TJDFT 4, PJe TJDFT 2, TJBA SAJ 2).
+    expect(count($fontes))->toBe(70);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -512,4 +513,93 @@ it('alvo novo que nunca passou não derruba a fonte, mesmo falhando duas vezes',
 
     expect(App\Models\IntegracaoStatus::where('chave', 'siam_processos')->value('status'))->toBe('operacional');
     Illuminate\Support\Facades\Queue::assertNotPushed(App\Jobs\AvisarPortaAdminJob::class);
+});
+
+/** Corpos medidos em 20/10/2026 nas origens (valores aleatórios do desafio trocados por fixos). */
+function corpoApiJson(string $alvo): string
+{
+    return match ($alvo) {
+        'http_tcu_certidoes' => '{"parameters":{"algorithm":"PBKDF2/SHA-256","nonce":"f8f2b93e","salt":"47cffe0b","cost":2000,'
+            .'"keyLength":32,"keyPrefix":"114d2ea1","keySignature":"b2bc0fcc","memoryCost":null,"parallelism":null,'
+            .'"expiresAt":1792530539,"data":{"internalKey":"5790ea56"}},"signature":"0a6e0440"}',
+        'http_bcb_svr' => '{"imagemBase64":"iVBORw0KGgo=","hash":"abc123"}',
+        'http_tjmt_sec' => '{"$id":"1","tipoSituacao":[{"$id":"2"}],"tipoParte":[],"tipoCertidao":[{"key":"1","value":"Criminal"}],'
+            .'"tipoAcao":[],"estados":[]}',
+        'http_tjmt_sec2', 'http_tjdft_certidao' => '[]',
+        'http_pje_tjdft_1g', 'http_pje_tjdft_2g' => '{"status":"ok","code":"200","messages":[],"result":[],'
+            .'"pageInfo":{"current":1,"last":0,"size":1,"count":0}}',
+    };
+}
+
+it('API JSON sem documento aprova o contrato medido e acusa mudança', function (string $alvo, string $mudado) {
+    $spec = CanariosHttpPublicos::catalogo()[$alvo];
+
+    expect($spec['tipo'])->toBe('json')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, corpoApiJson($alvo))['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, $mudado)['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, '<html>Requisição rejeitada</html>')['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and($spec['derruba_venda'])->toBeTrue();
+})->with([
+    'TCU sem assinatura' => ['http_tcu_certidoes', str_replace('"signature"', '"assinatura"', corpoApiJson('http_tcu_certidoes'))],
+    'TCU algoritmo que o AltchaPow não resolve' => ['http_tcu_certidoes', str_replace('PBKDF2/SHA-256', 'SHA-256', corpoApiJson('http_tcu_certidoes'))],
+    'BCB sem hash' => ['http_bcb_svr', '{"imagemBase64":"iVBORw0KGgo="}'],
+    'TJMT sem tipos de certidão' => ['http_tjmt_sec', str_replace('"tipoCertidao"', '"outro"', corpoApiJson('http_tjmt_sec'))],
+    'TJMT 2º grau ignora o filtro' => ['http_tjmt_sec2', '[{"codigoPedido":"123"}]'],
+    'TJDFT ignora o código' => ['http_tjdft_certidao', '[{"id":1}]'],
+    'TJDFT erro em objeto' => ['http_tjdft_certidao', '{"mensagem":"Parâmetro faltando ou vazio: codigo"}'],
+    'PJe 1º grau com processo no número zero' => ['http_pje_tjdft_1g', str_replace('"count":0', '"count":1', corpoApiJson('http_pje_tjdft_1g'))],
+    'PJe 2º grau sem status ok' => ['http_pje_tjdft_2g', str_replace('"ok"', '"erro"', corpoApiJson('http_pje_tjdft_2g'))],
+]);
+
+it('TJBA SAJ aprova só o 204 vazio do número inexistente; rota sumida ou corpo é contrato alterado', function () {
+    $spec = CanariosHttpPublicos::catalogo()['http_tjba_saj'];
+
+    expect(CanariosHttpPublicos::interpretar($spec, 204, '')['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 404, '{"status":404,"error":"Not Found"}')['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, '[{"numero":"1"}]')['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 204, 'algo')['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 502, '')['estado'])->toBe('ERRO_REDE');
+});
+
+it('API JSON vai à origem só com GET, sem CPF/CNPJ, e com os cabeçalhos do provider', function () {
+    config(['consultas.providers.bcb_svr.base_url' => 'https://bcb.example/publico/rest',
+        'consultas.providers.pje_consulta_publica.portais.tjdft.primeiro-grau.url' => 'https://pje.example',
+        'consultas.providers.tjba_saj.url' => 'https://tjba.example/api/processos']);
+    Http::fake([
+        'bcb.example/*' => Http::response(corpoApiJson('http_bcb_svr')),
+        'pje.example/*' => Http::response(corpoApiJson('http_pje_tjdft_1g')),
+        'tjba.example/*' => Http::response('', 204),
+    ]);
+    $cat = CanariosHttpPublicos::catalogo();
+
+    foreach (['http_bcb_svr', 'http_pje_tjdft_1g', 'http_tjba_saj'] as $alvo) {
+        expect(app(CanariosHttpPublicos::class)->medir($cat[$alvo])['estado'])->toBe('VIVO', $alvo);
+    }
+
+    Http::assertSentCount(3);
+    Http::assertSent(fn ($r) => $r->url() === 'https://bcb.example/publico/rest/captcha'
+        && $r->hasHeader('Referer', 'https://valoresareceber.bcb.gov.br/publico/'));
+    Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://pje.example/v1/processos?')
+        && $r['numeroProcesso'] === '00000000000000000000' && (int) $r['size'] === 1);
+    Http::assertSent(fn ($r) => $r->url() === 'https://tjba.example/api/processos/numProcessoCnj/00000000000000000000');
+    Http::assertNotSent(fn ($r) => $r->method() !== 'GET' || $r->hasHeader('Authorization')
+        || preg_match('/cpf|cnpj|documento/i', $r->url()) === 1);
+});
+
+it('APIs JSON: cada alvo conhece as fontes do seu portal e a consolidada do TCU fica de fora', function () {
+    config(['consultas.providers.tjba_saj.habilitado' => true, 'consultas.providers.tjmt_sec.habilitado' => true]);
+    $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
+
+    expect($mapa['http_tcu_certidoes'])->toHaveCount(5)->not->toContain('certidao_tcu')
+        ->and($mapa['http_bcb_svr'])->toBe(['bcb_valores_receber'])
+        ->and($mapa['http_tjmt_sec'])->toEqualCanonicalizing(['certidao_tjmt_civel', 'certidao_tjmt_criminal', 'certidao_tjmt_eleitoral_1g'])
+        ->and($mapa['http_tjmt_sec2'])->toEqualCanonicalizing(['certidao_tjmt_civel_2g', 'certidao_tjmt_criminal_2g', 'certidao_tjmt_eleitoral_2g'])
+        ->and($mapa['http_tjdft_certidao'])->toHaveCount(4)
+        ->and($mapa['http_pje_tjdft_1g'])->toBe(['tjdft_pje_primeiro_grau'])
+        ->and($mapa['http_pje_tjdft_2g'])->toBe(['tjdft_pje_segundo_grau'])
+        ->and($mapa['http_tjba_saj'])->toEqualCanonicalizing(['tjba_saj_primeiro_grau', 'tjba_saj_segundo_grau']);
+
+    config(['consultas.providers.tjba_saj.habilitado' => false, 'consultas.providers.tjmt_sec.habilitado' => false]);
+    $desligados = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
+    expect($desligados['http_tjba_saj'])->toBe([])->and($desligados['http_tjmt_sec'])->toBe([])->and($desligados['http_tjmt_sec2'])->toBe([]);
 });

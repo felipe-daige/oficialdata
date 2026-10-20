@@ -60,16 +60,18 @@ Testes: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest -c tests/ph
 
 ## Próximo passo — etapa 2b, leva 2 em diante
 
-1. **Tipo de teste novo para API JSON** (sem documento): TCU (6 fontes), TJDFT (4), TJMT `tjmt_sec`
-   (6), TJBA SAJ (2), BCB (1), PJe consulta pública TJDFT (2). Precisa de um `tipo` novo em
-   `CanariosHttpPublicos::medir()/interpretar()` (hoje: `formulario`, `wfs`, `cgu`, `datajud`).
-   Escolher para cada um um GET que **não** use CPF/CNPJ nem gaste captcha.
+1. ✅ **(20/10, 18:10) API JSON sem documento** — tipo `json` (`campos_tipados`, `valores`, `regex`,
+   `raiz: lista_vazia`, `http_esperado`, `cabecalhos`): TCU `/captcha`, BCB `/captcha`, TJMT
+   `valueslists` + sec2gestao `pedido/consulta-publica?busca=0`, TJDFT
+   `certidoes_codigo_validacao?codigo=0`, PJe TJDFT `numeroProcesso=0…0`, TJBA SAJ `numProcessoCnj/0…0`
+   (204). 20 fontes, todas `VIVO`. Fica de fora `certidao_tcu`: o host APF recusa GET sem CNPJ.
 2. **Formulários que faltam**: TJTO certidões (9), TJRJ (4, conferir proxy), TRF4 (2), MPT (1, por PRT),
    WebCidadão (por município), CETESB licenciamento (só POST — achar a página de entrada).
 3. **PJe (44 fontes)**: proxy residencial pago. Se o Felipe quiser, botão **só manual** (flag nova no
    alvo, fora do agendado). Nunca automático.
 4. Depois: atualizar o contador fixo de cobertura em `CanarioHttpPublicoTest` ("todo alvo tem fonte
-   real", hoje `49`) a cada leva, de propósito.
+   real", hoje `70`: o SICAR somou 1 sem atualizar) a cada leva, de propósito. E marcar HP em
+   `docs/provedores/origens.md` nas fontes novas (`car_imovel` nem tem linha lá).
 
 ## Regras que custaram caro hoje
 
