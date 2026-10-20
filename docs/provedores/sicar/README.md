@@ -79,7 +79,7 @@ sem navegador. Voltar à revenda = `CONSULTAS_CAR_DEMONSTRATIVO_PROVIDER=infosim
 - [x] 20/10/2026 — `car_imovel` migrada para o WFS próprio (`sicar_wfs`), prova real sem custo.
 - [x] 20/10/2026 — `car_demonstrativo` pelo `car.gov.br` + reCAPTCHA v2 (`sicar_demonstrativo`).
 - [x] 20/10/2026 — API das duas (`car-imovel`, `car-demonstrativo`), R$ 2,99 (`api.precos_por_fonte`).
-- [ ] Smoke do `car_demonstrativo` pelo motor (`consulta:smoke-fonte`) — o provider só rodou em teste; a descoberta usou o mesmo fluxo à mão.
+- [x] 20/10/2026 — Smoke do `car_demonstrativo` pelo motor (`consulta:smoke-fonte`), provider próprio contra a origem real: `sucesso`.
 - [x] 20/10/2026 — CAR na cota ordinária (`planos.ordinarias`, decisão do Felipe). `car_imovel` já conta; `car_demonstrativo` conta quando o custo cair abaixo de `planos.reserva_ordinaria`.
 
 ## Log

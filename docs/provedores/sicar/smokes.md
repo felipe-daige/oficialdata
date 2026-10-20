@@ -60,3 +60,12 @@ CAR `MG-3103405-4266D811310B4471B6F18330051D1255` (Araçuaí/MG), da VPS de SP.
   reCAPTCHA" → token é de uso único.
 
 Limitação: o `SicarDemonstrativoProvider` em si ainda não rodou contra a origem (só o fluxo à mão).
+
+## 2026-10-20 — `SicarDemonstrativoProvider` pelo motor, captcha pago (~R$ 0,02)
+
+`consulta:smoke-fonte car_demonstrativo --car=MG-3103405-4266D811310B4471B6F18330051D1255`
+(aprovado e liberado pelo Felipe; corrida 2Captcha × CapSolver, os dois tokens pagos). Sem saldo,
+sem persistir. Resultado `sucesso`, `billable: false`, `price: 0`; normalizado igual à descoberta:
+Ativo, Aguardando análise, RL mínima 135,9059, `passivo_reserva_legal` -135,9059, servidão 4,99,
+sobreposição com outros imóveis 5,5878. ⚠️ O aviso do comando diz "PAGA ao InfoSimples": texto
+genérico do `consulta:smoke-fonte`, a chamada foi ao car.gov.br.
