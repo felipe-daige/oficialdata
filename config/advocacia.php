@@ -6136,7 +6136,7 @@ return [
     // Piso de margem do desconto dos planos (2026-10-08): o preço nunca fica abaixo do custo +
     // este percentual. Fonte de custo VARIÁVEL declara o custo máximo em `custo_maximo`.
     'margem_minima_pct' => 20,
-    // Imposto + taxa (Mercado Pago) sobre a VENDA, em % (estimativa da escada 2026-10 — confirmar a
+    // Imposto + taxa do gateway (Asaas) sobre a VENDA, em % (estimativa da escada 2026-10 — confirmar a
     // alíquota real com o contador). Acordo "preço de custo" com `custo_com_impostos` cobra
     // custo ÷ (1 − este %), que é o ponto de equilíbrio: o líquido da venda paga o fornecedor e mais
     // nada. Sem a marca, o custo puro perde este percentual em cada consulta paga.

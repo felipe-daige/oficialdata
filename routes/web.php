@@ -539,7 +539,7 @@ Route::middleware([
         ->whereNumber('pagamento')->middleware('throttle:30,1')
         ->name('app.pagamento.asaas.status');
 
-    // Assinatura recorrente (preapproval Mercado Pago) — front envia o card_token do Brick.
+    // Assinatura recorrente — abre a fatura do Asaas (boleto, Pix ou cartão).
     Route::post('/app/assinatura', [\App\Http\Controllers\Dashboard\AssinaturaController::class, 'criar'])
         ->name('app.assinatura.criar');
     Route::post('/app/assinatura/trocar', [\App\Http\Controllers\Dashboard\AssinaturaController::class, 'trocar'])
