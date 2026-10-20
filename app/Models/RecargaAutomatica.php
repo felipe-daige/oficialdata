@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Recarga automática por tempo (Fase 2): recompra recorrente de uma oferta de saldo
- * via preapproval do Mercado Pago. A cada cobrança aprovada (subscription_authorized_payment),
- * o saldo da oferta é liberado (idempotente por authorized_payment).
+ * Recarga automática por saldo baixo: quando o saldo cai abaixo de `limite_creditos`, cobra `valor`
+ * no cartão salvo no Asaas (`asaas_card_token`). Linhas `gateway = mercadopago` e `gatilho = tempo`
+ * são legado de antes de 2026-10-20 (MP removido): nunca cobram. Ver
+ * docs/provedores/asaas/recarga-automatica.md.
  */
 class RecargaAutomatica extends Model
 {
@@ -24,6 +25,7 @@ class RecargaAutomatica extends Model
 
     public const GATILHO_SALDO = 'saldo';
 
+    /** Legado (até 2026-10-20): cartão no vault do Mercado Pago, que não cobra mais. */
     public const GATEWAY_MERCADOPAGO = 'mercadopago';
 
     /** Cartão vindo da 1ª recarga paga na fatura (`creditCardToken`, preso ao `asaas_customer_id`). */

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\MercadoPago;
+namespace App\Actions\Recarga;
 
 use App\Models\RecargaAutomatica;
 use App\Models\User;

@@ -3,7 +3,6 @@
 namespace App\Jobs;
 
 use App\Actions\Asaas\CobrarAutoTopUpAsaas;
-use App\Actions\MercadoPago\CobrarAutoTopUp;
 use App\Mail\RecargaAutomaticaPausada;
 use App\Models\MercadoPagoPayment;
 use App\Models\RecargaAutomatica;
@@ -21,8 +20,9 @@ use Illuminate\Support\Facades\Mail;
  * Processa um auto top-up por saldo baixo (cobrança on-demand).
  *
  * Sob lock: re-checa gatilho/status/saldo/flag/cooldown e o teto diário (defesa em
- * profundidade contra runaway). Só então marca "em voo" e dispara a cobrança via
- * CobrarAutoTopUp. O saldo entra pelo webhook `payment` (idempotente).
+ * profundidade contra runaway). Só então marca "em voo" e cobra o cartão salvo no Asaas
+ * ({@see CobrarAutoTopUpAsaas}). Linha legada do Mercado Pago (gateway removido em 2026-10-20)
+ * nunca é cobrada.
  */
 class ProcessarAutoTopUpJob implements ShouldQueue
 {
@@ -33,7 +33,7 @@ class ProcessarAutoTopUpJob implements ShouldQueue
 
     public function __construct(public int $userId) {}
 
-    public function handle(CobrarAutoTopUp $cobrar = new CobrarAutoTopUp, ?CobrarAutoTopUpAsaas $cobrarAsaas = null): void
+    public function handle(?CobrarAutoTopUpAsaas $cobrarAsaas = null): void
     {
         $emailPausado = null;
 
@@ -41,6 +41,7 @@ class ProcessarAutoTopUpJob implements ShouldQueue
             $r = RecargaAutomatica::where('user_id', $this->userId)
                 ->where('gatilho', RecargaAutomatica::GATILHO_SALDO)
                 ->where('status', RecargaAutomatica::STATUS_ATIVA)
+                ->where('gateway', RecargaAutomatica::GATEWAY_ASAAS)
                 ->lockForUpdate()
                 ->first();
 
@@ -53,13 +54,13 @@ class ProcessarAutoTopUpJob implements ShouldQueue
                 return null;
             }
 
-            $cooldown = (int) config('services.mercadopago.auto_topup.cooldown_minutos', 5);
+            $cooldown = (int) config('recarga.cooldown_minutos', 5);
             if ($r->ultima_tentativa_em && $r->ultima_tentativa_em->gt(now()->subMinutes($cooldown))) {
                 return null;
             }
 
             // Teto diário (defesa em profundidade contra runaway).
-            $max = (int) config('services.mercadopago.auto_topup.max_por_dia', 3);
+            $max = (int) config('recarga.max_por_dia', 3);
             $hoje = MercadoPagoPayment::where('user_id', $this->userId)
                 ->where('tipo', 'auto_topup')
                 ->where('created_at', '>=', now()->startOfDay())
@@ -81,12 +82,9 @@ class ProcessarAutoTopUpJob implements ShouldQueue
         }
 
         if ($recarga !== null) {
-            // Cada recarga cobra pelo gateway onde o cartão dela foi registrado.
-            $payment = $recarga->noAsaas()
-                ? ($cobrarAsaas ?? new CobrarAutoTopUpAsaas)->execute($recarga)
-                : $cobrar->execute($recarga);
+            $payment = ($cobrarAsaas ?? new CobrarAutoTopUpAsaas)->execute($recarga);
 
-            // Recusa IMEDIATA (o gateway nem criou o pagamento, ex.: "security_code_id can't be null"):
+            // Recusa IMEDIATA (o Asaas nem criou a cobrança: cartão recusado na resposta ou falha de rede):
             // não há webhook a caminho para soltar a trava, e a recarga ficava presa em
             // `cobranca_em_andamento` para sempre, sem pausar nem avisar. Faz aqui o que o webhook
             // faria numa recusa.

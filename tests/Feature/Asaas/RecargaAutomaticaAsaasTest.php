@@ -188,7 +188,7 @@ it('1ª recarga paga no cartão credita o saldo e liga a recarga com o token do 
         ->assertOk()->assertJsonPath('saldo_liberado', true)->assertJsonPath('recarga.ativada', true);
 });
 
-it('ativação no Asaas substitui a recarga do Mercado Pago e apaga o cartão do vault antigo', function () {
+it('ativação no Asaas substitui a recarga legada do Mercado Pago sem chamar o MP', function () {
     Notification::fake();
     $user = recargaAsaasUsuario();
     RecargaAutomatica::create([
@@ -199,7 +199,6 @@ it('ativação no Asaas substitui a recarga do Mercado Pago e apaga o cartão do
     $p = recargaAsaasAtivacao($user);
     Http::fake([
         '*/v3/payments/pay_at' => Http::response(recargaAsaasCobranca(['externalReference' => 'deposito:'.$p->id])),
-        'api.mercadopago.com/v1/customers/CUS-1/cards/CARD-1' => Http::response([], 200),
     ]);
 
     recargaAsaasWebhook('PAYMENT_CONFIRMED', 'pay_at')->assertOk();
@@ -209,7 +208,7 @@ it('ativação no Asaas substitui a recarga do Mercado Pago e apaga o cartão do
         ->and($r->mp_card_id)->toBeNull()->and($r->mp_customer_id)->toBeNull()
         ->and($r->cartao_final)->toBe('8829')->and($r->cartao_validade)->toBeNull()
         ->and((float) $r->limite_creditos)->toBe(20.0);
-    Http::assertSent(fn (Request $req) => $req->method() === 'DELETE' && str_contains($req->url(), '/v1/customers/CUS-1/cards/CARD-1'));
+    Http::assertNotSent(fn (Request $req) => str_contains($req->url(), 'mercadopago'));
 });
 
 it('1ª recarga paga sem cartão de crédito credita o saldo mas não liga a recarga', function () {
@@ -366,15 +365,48 @@ it('conciliação aplica a 1ª recarga paga cujo webhook se perdeu', function ()
     expect((float) $user->fresh()->credits)->toBe(100.0)->and(RecargaAutomatica::sole()->asaas_card_token)->toBe('tok-1');
 });
 
-it('com o gateway da recarga no Mercado Pago a ativação segue pedindo o cartão do Brick', function () {
-    app(ComercialParametroService::class)->definir('gateway_recarga', 'mercadopago', null);
+it('ativar sem o parâmetro gateway_recarga já abre a fatura do Asaas', function () {
+    // Só Asaas desde 2026-10-20: a chave `gateway_recarga` deixou de existir.
+    app(ComercialParametroService::class)->resetar('gateway_recarga');
     $user = recargaAsaasUsuario();
-    Http::fake();
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/payments' => Http::response(['id' => 'pay_at', 'status' => 'PENDING', 'billingType' => 'CREDIT_CARD', 'invoiceUrl' => 'https://www.asaas.com/i/at']),
+    ]);
 
     actingAs($user)->postJson(route('app.recarga.criar-saldo'), ['valor' => 100, 'limite_creditos' => 20])
-        ->assertStatus(422)->assertJsonValidationErrors('token');
+        ->assertOk()->assertJsonPath('invoice_url', 'https://www.asaas.com/i/at');
+});
+
+it('job ignora recarga legada do Mercado Pago sem chamar HTTP', function () {
+    $user = recargaAsaasUsuario(['credits' => 5]);
+    $r = recargaAsaasLigada($user, [
+        'gateway' => 'mercadopago', 'asaas_customer_id' => null, 'asaas_card_token' => null,
+        'mp_customer_id' => 'mp-cus', 'mp_card_id' => 'mp-card',
+    ]);
+    Http::fake();
+
+    (new ProcessarAutoTopUpJob($user->id))->handle();
 
     Http::assertNothingSent();
+    $r->refresh();
+    expect($r->status)->toBe('ativa')->and($r->cobranca_em_andamento)->toBeFalse()
+        ->and(MercadoPagoPayment::count())->toBe(0);
+});
+
+it('desligar a recarga legada do Mercado Pago não chama gateway nenhum', function () {
+    $user = recargaAsaasUsuario(['credits' => 500]);
+    $r = recargaAsaasLigada($user, [
+        'gateway' => 'mercadopago', 'asaas_customer_id' => null, 'asaas_card_token' => null,
+        'mp_customer_id' => 'mp-cus', 'mp_card_id' => 'mp-card',
+    ]);
+    Http::fake();
+
+    actingAs($user)->postJson(route('app.recarga.cancelar'))->assertOk();
+
+    Http::assertNothingSent();
+    $r->refresh();
+    expect($r->status)->toBe('cancelada')->and($r->mp_card_id)->toBeNull()->and($r->cartao_final)->toBeNull();
 });
 
 it('a tela de saldo no Asaas avisa que a 1ª recarga é paga agora, no cartão', function () {
@@ -382,7 +414,7 @@ it('a tela de saldo no Asaas avisa que a 1ª recarga é paga agora, no cartão',
 
     $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
 
-    expect($html)->toContain('window.__RECARGA_ASAAS = true')
+    expect($html)->toContain('id="recarga-asaas-aviso"')
         ->toContain('recarga-saldo-documento')
         ->toContain('A 1ª recarga é paga agora');
 });

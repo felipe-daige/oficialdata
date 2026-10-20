@@ -27,7 +27,6 @@ final class PortalApi
             'app.pagamento.asaas.status' => 'portal.api.pagamento.asaas.status',
             'app.pagamento.mercadopago.criar' => 'portal.api.pagamento.mercadopago.criar',
             'app.pagamento.mercadopago.status' => 'portal.api.pagamento.mercadopago.status',
-            'app.recarga.criar' => 'portal.api.recarga.criar',
             'app.recarga.criar-saldo' => 'portal.api.recarga.criar-saldo',
             'app.recarga.cancelar' => 'portal.api.recarga.cancelar',
             'app.recarga.cartao.trocar' => 'portal.api.recarga.cartao.trocar',

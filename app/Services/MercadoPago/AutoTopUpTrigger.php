@@ -30,6 +30,7 @@ class AutoTopUpTrigger
             $r = RecargaAutomatica::where('user_id', $user->id)
                 ->where('gatilho', RecargaAutomatica::GATILHO_SALDO)
                 ->where('status', RecargaAutomatica::STATUS_ATIVA)
+                ->where('gateway', RecargaAutomatica::GATEWAY_ASAAS)
                 ->first();
 
             if ($r === null || $r->cobranca_em_andamento || $r->limite_creditos === null) {
@@ -40,7 +41,7 @@ class AutoTopUpTrigger
                 return;
             }
 
-            $cooldown = (int) config('services.mercadopago.auto_topup.cooldown_minutos', 5);
+            $cooldown = (int) config('recarga.cooldown_minutos', 5);
             if ($r->ultima_tentativa_em && $r->ultima_tentativa_em->gt(now()->subMinutes($cooldown))) {
                 return;
             }

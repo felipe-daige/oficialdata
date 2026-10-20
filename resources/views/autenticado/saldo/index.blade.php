@@ -512,7 +512,7 @@
                                     <p class="text-sm text-gray-500">vence {{ $recargaAtual->cartao_validade }}</p>
                                 @endif
                             @else
-                                <p class="mt-1 text-base text-gray-900">Cartão registrado no {{ $recargaAtual->noAsaas() ? 'Asaas' : 'Mercado Pago' }}</p>
+                                <p class="mt-1 text-base text-gray-900">Cartão de crédito</p>
                             @endif
                             <button type="button" id="recarga-trocar-cartao" data-valor="{{ (float) $recargaAtual->valor }}"
                                     class="mt-3 px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Trocar cartão</button>
@@ -526,25 +526,15 @@
                     <div class="mt-4">
                         <button type="button" id="recarga-cancelar" data-remove-cartao="1" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Desligar e remover cartão</button>
                     </div>
-                @elseif($recargaLigada)
-                    {{-- Legado: recarga mensal (preapproval) ainda ativa. --}}
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <p class="text-sm text-gray-700">Recarrega <span class="font-semibold">@brl($recargaAtual->valor)</span> todo mês.</p>
-                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Desligar</button>
-                    </div>
-                @elseif(config('services.mercadopago.auto_topup.habilitado'))
-                    @include('autenticado.saldo.partials.recarga-saldo-form')
                 @else
-                    <p class="text-sm text-gray-700">A recarga automática está indisponível no momento.</p>
+                    @include('autenticado.saldo.partials.recarga-saldo-form')
                 @endif
-                {{-- Asaas: a 1ª recarga (ativar ou trocar o cartão) é paga na página do Asaas, em outra
-                     aba; `recarga.js` mostra aqui o link e acompanha o pagamento. --}}
-                @if(\App\Support\Pagamentos\GatewayRecebimento::recargaAsaas())
-                    <div id="recarga-asaas-aviso" class="hidden mt-4 rounded border border-gray-200 px-3 py-3 text-sm text-gray-700" role="status" aria-live="polite">
-                        <p id="recarga-asaas-texto"></p>
-                        <a id="recarga-asaas-link" href="#" target="_blank" rel="noopener" class="hidden mt-2 inline-block font-semibold underline" style="color: {{ $corAcao }}">Abrir a página de pagamento</a>
-                    </div>
-                @endif
+                {{-- A 1ª recarga (ativar ou trocar o cartão) é paga na página do Asaas, em outra aba;
+                     `recarga.js` mostra aqui o link e acompanha o pagamento. --}}
+                <div id="recarga-asaas-aviso" class="hidden mt-4 rounded border border-gray-200 px-3 py-3 text-sm text-gray-700" role="status" aria-live="polite">
+                    <p id="recarga-asaas-texto"></p>
+                    <a id="recarga-asaas-link" href="#" target="_blank" rel="noopener" class="hidden mt-2 inline-block font-semibold underline" style="color: {{ $corAcao }}">Abrir a página de pagamento</a>
+                </div>
             </div>
         </div>
 
@@ -606,30 +596,6 @@
         </p>
 
     </div>
-
-    {{-- Modal do cartão da recarga automática (Card Payment Brick) --}}
-    {{-- Quem abre e fecha é o `recarga.js` (ele monta o Brick do Mercado Pago dentro); daqui vem
-         só o esqueleto canônico — faixa navy, folha no celular, rodapé fixo. --}}
-    <x-modal-painel id="recarga-modal" titulo="Cartão da recarga automática" largura="28rem"
-                    fechar-id="recarga-fechar" :esc-externo="true">
-        <div id="recarga-brick"></div>
-        {{-- O Brick do MP é um cartão CLARO: número/validade/CVV vêm em iframes do MP, cujo fundo
-             o Chrome pinta opaco e não dá para escurecer. Nome, CPF e e-mail, porém, são inputs no
-             NOSSO DOM, e a regra global de `dark-theme.css` os pintava de escuro — metade do
-             formulário preta dentro de um cartão branco. No escuro, devolve a esses campos as cores
-             do tema claro do Brick (medidas nele) para o formulário inteiro ficar coerente. --}}
-        <style>
-            [data-theme="dark"] #recarga-brick { color-scheme: light; }
-            [data-theme="dark"] #recarga-brick :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
-                background-color: transparent;
-                border-color: #bfbfbf;
-                color: #1a1a1a;
-                caret-color: #1a1a1a;
-            }
-            [data-theme="dark"] #recarga-brick :is(input, textarea)::placeholder { color: #737373; }
-        </style>
-        <p id="recarga-erro" class="hidden mt-3 text-sm" style="color: var(--ui-tint-red-text)"></p>
-    </x-modal-painel>
 </div>
 
 <script>
@@ -1091,15 +1057,11 @@
 })();
 </script>
 
-<script src="https://sdk.mercadopago.com/js/v2"></script>
 <script>
-    window.__MP_PUBLIC_KEY = @json($mpPublicKey);
-    window.__RECARGA_URL = @json(PortalApi::rota('app.recarga.criar'));
     window.__RECARGA_SALDO_URL = @json(PortalApi::rota('app.recarga.criar-saldo'), JSON_UNESCAPED_SLASHES);
     window.__RECARGA_CANCELAR_URL = @json(PortalApi::rota('app.recarga.cancelar'));
     window.__RECARGA_CARTAO_URL = @json(PortalApi::rota('app.recarga.cartao.trocar'), JSON_UNESCAPED_SLASHES);
     window.__RECARGA_VALORES_URL = @json(PortalApi::rota('app.recarga.valores'), JSON_UNESCAPED_SLASHES);
-    window.__RECARGA_ASAAS = @json(\App\Support\Pagamentos\GatewayRecebimento::recargaAsaas());
     window.__CSRF = @json(csrf_token());
 </script>
 <script src="{{ asset('js/recarga.js') }}?v={{ filemtime(public_path('js/recarga.js')) }}"></script>

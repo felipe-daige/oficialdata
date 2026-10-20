@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\MercadoPago;
+namespace App\Actions\Recarga;
 
 use App\Models\User;
 use App\Services\PricingCatalogService;
@@ -53,7 +53,7 @@ class RegraRecargaSaldo
             throw new RuntimeException('A recarga precisa ser maior que o limite de saldo.');
         }
 
-        $teto = (int) config('services.mercadopago.preapproval_teto_centavos', 400000);
+        $teto = (int) config('recarga.teto_centavos', 400000);
         if (! $user->is_admin && (int) round($valor * 100) > $teto) {
             throw new RuntimeException('Valor acima do limite de cobrança automática. Fale com o atendimento.');
         }

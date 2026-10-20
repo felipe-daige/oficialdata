@@ -1,4 +1,4 @@
-{{-- Opt-in da recarga automática (gatilho por saldo, cartão no vault do MP). Admin configura o valor
+{{-- Opt-in da recarga automática (gatilho por saldo, cartão salvo no Asaas). Admin configura o valor
      que quiser (`PricingCatalogService::minimoPara`); para os demais, o piso do catálogo e a
      regra de a recarga superar o limite valem no backend. --}}
 @php
@@ -6,12 +6,10 @@
     $minimoRecarga = $ehAdminRecarga
         ? \App\Services\PricingCatalogService::MINIMO_ADMIN
         : (float) ($pricing['minimum_deposit'] ?? 100);
-    // Asaas: o cartão só fica registrado pagando a 1ª recarga na página dele, e o Asaas exige CPF/CNPJ.
-    $recargaNoAsaas = \App\Support\Pagamentos\GatewayRecebimento::recargaAsaas();
-    if ($recargaNoAsaas) {
-        $minimoRecarga = max($minimoRecarga, \App\Actions\MercadoPago\RegraRecargaSaldo::MINIMO_CARTAO_ASAAS);
-    }
-    $pedirDocumentoRecarga = $recargaNoAsaas && ! auth()->user()?->cpf && ! auth()->user()?->cnpj;
+    // O cartão só fica registrado pagando a 1ª recarga na página do Asaas, que exige CPF/CNPJ e
+    // não cobra cartão abaixo de R$ 5.
+    $minimoRecarga = max($minimoRecarga, \App\Actions\Recarga\RegraRecargaSaldo::MINIMO_CARTAO_ASAAS);
+    $pedirDocumentoRecarga = ! auth()->user()?->cpf && ! auth()->user()?->cnpj;
 @endphp
 <div class="w-full">
     <p class="text-sm text-gray-700 mb-3">
@@ -47,7 +45,5 @@
     @unless($ehAdminRecarga)
         <p class="mt-2 text-sm text-gray-500">O valor da recarga precisa ser maior que o limite.</p>
     @endunless
-    @if($recargaNoAsaas)
-        <p class="mt-2 text-sm text-gray-500">A 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica registrado para as próximas.</p>
-    @endif
+    <p class="mt-2 text-sm text-gray-500">A 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica registrado para as próximas.</p>
 </div>

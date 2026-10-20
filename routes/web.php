@@ -555,9 +555,7 @@ Route::middleware([
     Route::post('/app/assinatura/cancelar', [\App\Http\Controllers\Dashboard\AssinaturaController::class, 'cancelar'])
         ->name('app.assinatura.cancelar');
 
-    // Recarga automática por tempo (preapproval recorrente de saldo).
-    Route::post('/app/recarga-automatica', [\App\Http\Controllers\Dashboard\RecargaController::class, 'criar'])
-        ->name('app.recarga.criar');
+    // Recarga automática por saldo baixo (cartão salvo no Asaas).
     Route::post('/app/recarga-automatica/saldo', [\App\Http\Controllers\Dashboard\RecargaController::class, 'criarPorSaldo'])
         ->name('app.recarga.criar-saldo');
     Route::post('/app/recarga-automatica/cancelar', [\App\Http\Controllers\Dashboard\RecargaController::class, 'cancelar'])

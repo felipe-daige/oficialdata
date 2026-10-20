@@ -63,7 +63,6 @@ Route::domain(Marca::dominioApi())->name('portal.api.')->group(function () {
                 ->name('pagamento.mercadopago.criar');
             Route::get('/pagamento/mercado-pago/{pagamento}/status', [PagamentoMercadoPagoController::class, 'status'])
                 ->whereNumber('pagamento')->middleware('throttle:30,1')->name('pagamento.mercadopago.status');
-            Route::post('/recarga-automatica', [RecargaController::class, 'criar'])->name('recarga.criar');
             Route::post('/recarga-automatica/saldo', [RecargaController::class, 'criarPorSaldo'])->name('recarga.criar-saldo');
             Route::post('/recarga-automatica/cancelar', [RecargaController::class, 'cancelar'])->name('recarga.cancelar');
             Route::post('/recarga-automatica/cartao', [RecargaController::class, 'trocarCartao'])->name('recarga.cartao.trocar');

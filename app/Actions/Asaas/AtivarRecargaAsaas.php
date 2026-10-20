@@ -2,7 +2,7 @@
 
 namespace App\Actions\Asaas;
 
-use App\Actions\MercadoPago\RegraRecargaSaldo;
+use App\Actions\Recarga\RegraRecargaSaldo;
 use App\Models\MercadoPagoPayment;
 use App\Models\User;
 use App\Services\Asaas\AsaasClient;
