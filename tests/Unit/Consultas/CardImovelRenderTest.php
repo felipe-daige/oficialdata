@@ -58,15 +58,16 @@ test('áreas do CAR saem em hectare no formato brasileiro', function () {
 });
 
 /**
- * O SICAR manda NEGATIVO para excedente e positivo para déficit. "Passivo: -171,84" não se lê sem
- * conhecer a convenção — e é o número que trava financiamento rural.
+ * O SICAR manda POSITIVO para excedente e NEGATIVO para passivo — é como o próprio site exibe
+ * (`getAreaFormatadaPassivoExcedente`), e o demonstrativo real de Araçuaí/MG (RL mínima 135,91 ha,
+ * declarada 0) veio `-135,91`. Até 2026-10-20 este teste trancava a convenção INVERTIDA.
  */
 test('passivo de reserva legal é traduzido, com o sinal preservado', function () {
-    expect(blocoCarDemonstrativo(['passivo_reserva_legal' => -171.84])['Passivo de reserva legal'])
-        ->toBe('Excedente de 171,84 ha');
+    expect(blocoCarDemonstrativo(['passivo_reserva_legal' => -135.9059])['Passivo de reserva legal'])
+        ->toBe('Déficit de 135,91 ha');
 
     expect(blocoCarDemonstrativo(['passivo_reserva_legal' => 42.5])['Passivo de reserva legal'])
-        ->toBe('Déficit de 42,50 ha');
+        ->toBe('Excedente de 42,50 ha');
 
     expect(blocoCarDemonstrativo(['passivo_reserva_legal' => 0])['Passivo de reserva legal'])
         ->toBe('Sem passivo');

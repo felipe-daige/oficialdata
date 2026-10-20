@@ -6536,8 +6536,8 @@ class ResultadoDetalhePresenter
             $this->item('Reserva legal proposta', $this->hectares($dados['reserva_legal_proposta'] ?? null)),
             $this->item('Reserva legal averbada', $this->hectares($dados['reserva_legal_averbada'] ?? null)),
             $this->item('Reserva legal não averbada', $this->hectares($dados['reserva_legal_nao_averbada'] ?? null)),
-            // Sinal invertido de propósito no RÓTULO: a origem manda negativo para EXCEDENTE, e
-            // "passivo: -171,84" é ilegível para quem não conhece a convenção do SICAR.
+            // O sinal vira palavra no RÓTULO: a origem manda NEGATIVO para passivo (déficit), e
+            // "-135,91" é ilegível para quem não conhece a convenção do SICAR.
             $this->item('Passivo de reserva legal', $this->passivoReservaLegal($dados['passivo_reserva_legal'] ?? null)),
             $this->item('Reserva legal a recompor', $this->hectares($dados['reserva_legal_recompor'] ?? null)),
             $this->item('APP a recompor', $this->hectares($dados['app_recompor'] ?? null)),
@@ -7898,9 +7898,15 @@ class ResultadoDetalhePresenter
     }
 
     /**
-     * Passivo de reserva legal no vocabulário do usuário. O SICAR manda NEGATIVO para excedente
-     * (sobra de vegetação) e positivo para déficit — "passivo: -171,84" não se lê sem conhecer a
+     * Passivo de reserva legal no vocabulário do usuário. O SICAR manda POSITIVO para excedente
+     * (sobra de vegetação) e NEGATIVO para passivo (déficit) — "-135,91" não se lê sem conhecer a
      * convenção, e é justamente o número que trava financiamento rural.
+     *
+     * 🔴 Até 2026-10-20 isto estava INVERTIDO (premissa sem prova da era InfoSimples). Provado no
+     * próprio site do SICAR (`getAreaFormatadaPassivoExcedente`: `> 0` "(excedente)", `< 0`
+     * "(passivo)") e no demonstrativo real de Araçuaí/MG: Reserva Legal mínima 135,91 ha, declarada
+     * 0, vegetação nativa 0 → `areaRLExcedentePassivo = -135,91`. Nenhum resultado em produção
+     * tinha passado pelo card invertido.
      */
     private function passivoReservaLegal(mixed $valor): ?string
     {
@@ -7912,8 +7918,8 @@ class ResultadoDetalhePresenter
         $abs = number_format(abs($n), 2, ',', '.');
 
         return match (true) {
-            $n < 0 => "Excedente de {$abs} ha",
-            $n > 0 => "Déficit de {$abs} ha",
+            $n > 0 => "Excedente de {$abs} ha",
+            $n < 0 => "Déficit de {$abs} ha",
             default => 'Sem passivo',
         };
     }

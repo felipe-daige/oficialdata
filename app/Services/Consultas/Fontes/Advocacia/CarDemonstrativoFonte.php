@@ -121,8 +121,8 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples
                 'reserva_legal_proposta' => $reserva['area_legal_proposta'] ?? null,
                 'reserva_legal_averbada' => $reserva['area_averbada'] ?? null,
                 'reserva_legal_nao_averbada' => $reserva['area_nao_averbada'] ?? null,
-                // Negativo = EXCEDENTE (sobra de vegetação), positivo = DÉFICIT. O sinal é o
-                // veredito ambiental do imóvel, então nunca guardar o valor absoluto.
+                // Positivo = EXCEDENTE (sobra de vegetação), negativo = PASSIVO (déficit), como o
+                // site do SICAR exibe. O sinal é o veredito ambiental do imóvel: nunca o absoluto.
                 'passivo_reserva_legal' => $ambiental['passivo_excedente_reserva_legal'] ?? null,
                 'reserva_legal_recompor' => $ambiental['area_reserva_legal_recompor'] ?? null,
                 'app_recompor' => $ambiental['area_preservacao_permanente_recompor'] ?? null,
