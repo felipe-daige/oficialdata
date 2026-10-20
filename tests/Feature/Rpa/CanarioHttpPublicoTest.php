@@ -100,8 +100,9 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
     }
     // 21 até 20/10/2026; +28 com as portas das certidões (e-SAJ TJSP/TJMS/TJAL, STJ, CNJ, Bombeiros, CADIN, TJRS);
     // +1 com o SICAR (`car_imovel`); +20 com as APIs JSON (TCU 5, BCB 1, TJMT 6, TJDFT 4, PJe TJDFT 2, TJBA SAJ 2);
-    // +8 com os formulários da leva 2 (TJRJ 4, TRF4 2, MPT 1, WebCidadão 1).
-    expect(count($fontes))->toBe(78);
+    // +8 com os formulários da leva 2 (TJRJ 4, TRF4 2, MPT 1, WebCidadão 1);
+    // +15 na leva 3 (TJBA certidões 11, TJBA PJe 2, TJMT processos 1, PGE-SP 1).
+    expect(count($fontes))->toBe(93);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -663,4 +664,43 @@ it('formulários da leva 2: cada alvo conhece as fontes do seu portal', function
         ->and($mapa['http_trf4_consulta'])->toEqualCanonicalizing(['trf4_processos_primeiro_grau', 'trf4_processos_segundo_grau'])
         ->and($mapa['http_mpt_certidao'])->toBe(['certidao_mpt_direta'])
         ->and($mapa['http_webcidadao'])->toBe(['cnd_municipal_direta']);
+});
+
+it('leva 3: portas grátis aprovam o contrato medido e acusam mudança', function (string $alvo, string $corpo, string $mudado) {
+    $spec = CanariosHttpPublicos::catalogo()[$alvo];
+
+    expect(CanariosHttpPublicos::interpretar($spec, 200, $corpo)['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, $mudado)['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and($spec['derruba_venda'])->toBeTrue();
+})->with([
+    'TJBA certidões' => ['http_tjba_certidoes', '["Abaré","Salvador","Feira de Santana"]', '[]'],
+    'TJBA certidões sem a capital' => ['http_tjba_certidoes', '["Abaré","Salvador"]', '["Abaré",{"x":1}]'],
+    'TJMT processos' => ['http_tjmt_processos', '{"pagina":0,"totalPaginas":0,"totalRegistros":0,"itens":null}',
+        '{"pagina":0,"totalPaginas":3,"totalRegistros":50,"itens":[]}'],
+    'TJBA PJe 1º grau' => ['http_tjba_pje_1g', formularioDePorta('fPP', ['fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso',
+        'fPP:dpDec:documentoParte', 'javax.faces.ViewState'], '<script src="https://turing.captcha.qcloud.com/TCaptcha.js"></script><script>new TencentCaptcha(1)</script>'),
+        formularioDePorta('fPP', ['javax.faces.ViewState'])],
+    'PGE-SP' => ['http_pge_sp', formularioDePorta('consultaDebitoForm', ['javax.faces.ViewState', 'consultaDebitoForm:decLblTipoConsulta:opcoesPesquisa',
+        'consultaDebitoForm:decTxtTipoConsulta:cdaEtiqueta', 'consultaDebitoForm:modalSelecionarDebitoOpenedState'], '<div data-sitekey="6Le9"></div>'),
+        formularioDePorta('consultaDebitoForm', ['javax.faces.ViewState'], '<div data-sitekey="6Le9"></div>')],
+]);
+
+it('leva 3: cada alvo conhece as fontes do seu portal', function () {
+    config(['consultas.providers.tjba_pje.habilitado' => true, 'consultas.providers.tjmt_consulta.habilitado' => true]);
+    $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
+
+    expect($mapa['http_tjba_certidoes'])->toHaveCount(11)->toContain('tjba_carteira_cnpj', 'certidao_tjba_civel')
+        ->and($mapa['http_tjba_pje_1g'])->toBe(['tjba_pje_primeiro_grau'])
+        ->and($mapa['http_tjba_pje_2g'])->toBe(['tjba_pje_segundo_grau'])
+        ->and($mapa['http_tjmt_processos'])->toBe(['tjmt_processos'])
+        ->and($mapa['http_pge_sp'])->toBe(['pge_sp_divida_ativa']);
+});
+
+it('TJMT processos pergunta só pelo número zerado, sem documento', function () {
+    config(['consultas.providers.tjmt_consulta.url' => 'https://tjmt.example/consultaprocessual']);
+    Http::fake(['*' => Http::response(['pagina' => 0, 'totalPaginas' => 0, 'totalRegistros' => 0, 'itens' => null])]);
+
+    expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_tjmt_processos'])['estado'])->toBe('VIVO');
+    Http::assertSent(fn ($r) => $r->method() === 'GET' && str_starts_with($r->url(), 'https://tjmt.example/consultaprocessual/ProcessosJudiciais/v2?')
+        && $r['numeroUnico'] === '00000000000000000000' && (int) $r['Take'] === 1);
 });

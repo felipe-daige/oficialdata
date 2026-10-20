@@ -28,14 +28,14 @@ por fonte própria (225): estado, desde quando, última prova boa, como sabemos,
 Testes: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest -c tests/phpunit-monitor.xml tests/Feature/Saude tests/Feature/Rpa tests/Feature/Admin/AdminFontesPropriasTest.php'`
 (banco próprio `oficialdata_test_monitor`; 447 verdes no último commit desta frente).
 
-## Estado em produção (20/10, 17:41 BRT)
+## Estado em produção (20/10, 19:45 BRT)
 
-- 62 funcionando · 3 fora (CCC, TJTO 1º/2º, por sessão) · em confirmação: `http_datageo` desde 17:31.
-- **INPI** (`inpi_marcas_titular`) saiu da venda às 13:20 — primeiro uso real da regra
-  (`ERRO_REDE` desde 01:01). O WhatsApp do `AvisarPortaAdminJob` **chegou** (confirmado pelo Felipe;
-  o envio não grava em `whatsapp_mensagens`).
-- Cobertura do botão/teste: **61 com botão** · 99 "Ainda sem teste de porta" · 44 PJe por proxy pago ·
-  21 dependem de navegador.
+- Painel com quatro perguntas (venda, porta, saúde técnica, consulta funcional): **38 funcionando**
+  (consulta funcional em 24 h), 84 só porta ou sessão, 86 sem prova, 10 fora da venda, 9 desligadas.
+  A regra antiga (qualquer prova em 12 h) daria 118, e só 27 delas tinham consulta funcional.
+- Suspensas à mão (Felipe): 9 certidões TJTO (`cj_online` exige gov.br) e CETESB licenciamento
+  (POST 404). Reabrir só com emissão/consulta real conferida, pelo console.
+- Teste de porta automático: 117 alvos, 93 fontes. PJe TRT (44): botão manual, nunca agendado.
 
 ## Decisões do Felipe (não reabrir)
 
@@ -58,22 +58,20 @@ Testes: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest -c tests/ph
 - Sinal do vigia só prova "funciona" com estado atual `VIVO`; processo vivo sozinho nunca é prova.
 - Fonte `derivado` (`analise_fiscal`) não entra na lista.
 
-## Próximo passo — etapa 2b, leva 2 em diante
+## Próximo passo
 
-1. ✅ **(20/10, 18:10) API JSON sem documento** — tipo `json` (`campos_tipados`, `valores`, `regex`,
-   `raiz: lista_vazia`, `http_esperado`, `cabecalhos`): TCU `/captcha`, BCB `/captcha`, TJMT
-   `valueslists` + sec2gestao `pedido/consulta-publica?busca=0`, TJDFT
-   `certidoes_codigo_validacao?codigo=0`, PJe TJDFT `numeroProcesso=0…0`, TJBA SAJ `numProcessoCnj/0…0`
-   (204). 20 fontes, todas `VIVO`. Fica de fora `certidao_tcu`: o host APF recusa GET sem CNPJ.
-2. ✅ **(20/10, 18:30) Formulários**: TJRJ (4, saída direta conferida), TRF4 (2), MPT (1, PRT2) e
-   WebCidadão (1) `VIVO`. 🔴 Sem porta e quebrados, aguardando o Felipe: **TJTO certidões (9)**,
-   `cj_online` redireciona para login gov.br; **CETESB licenciamento (1)**, o POST dá 404. As 10
-   seguem `pronta()` e "operacional" (detalhe em `tjto/certidoes.md` e `cetesb/cetesb.md`).
-3. **PJe (44 fontes)**: proxy residencial pago. Se o Felipe quiser, botão **só manual** (flag nova no
-   alvo, fora do agendado). Nunca automático.
-4. Depois: atualizar o contador fixo de cobertura em `CanarioHttpPublicoTest` ("todo alvo tem fonte
-   real", hoje `78`; o SICAR tinha somado 1 sem atualizar) a cada leva, de propósito. E marcar HP em
-   `docs/provedores/origens.md` nas fontes novas (`car_imovel` nem tem linha lá).
+Feito em 20/10: levas 1–3 do teste de porta (APIs JSON, formulários, TJBA/TJMT/PGE), suspensão
+manual, botão PJe e o painel de quatro perguntas. Pendente:
+
+1. **86 sem prova**: o que sobra sem teste grátis é sessão gov.br/eproc (frente dos navegadores),
+   navegador (CEAT, CNDT digital, eproc TJSP), saída residencial (TJGO certidões, Projudi TJPR/TJGO,
+   eproc TJMS/TJSE/TJRJ 2º) e bases locais (`pgfn_devedores`, `participacao_societaria`), cuja prova
+   seria a idade do dump, não uma porta.
+2. **20 graus PJe de saída direta** testariam de graça no automático; ficaram só no manual pela
+   decisão de 20/10. Perguntar ao Felipe antes de agendar.
+3. `certidao_tcu` (consolidada): o host APF recusa GET sem CNPJ; sem porta.
+4. CAR demonstrativo e `car_imovel`: outra frente; `car_imovel` ainda sem linha em `origens.md`.
+5. Contador fixo de cobertura em `CanarioHttpPublicoTest` está em `93`; atualizar a cada leva.
 
 ## Regras que custaram caro hoje
 

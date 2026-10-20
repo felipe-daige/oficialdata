@@ -133,6 +133,43 @@ quantas funcionam, quantas fora, quantas sem prova.
    lá, o portal aparece como "sem teste".
 4. **Cobertura:** portal que ainda não tem teste aparece como "sem teste" na tela até ganhar o seu.
 
+## Quatro perguntas separadas (20/10/2026, noite — decisão do Felipe)
+
+Porta respondendo era contada como "funciona": às 18:30 o painel dizia 101 funcionando e só 27 delas
+tinham consulta funcional nas últimas 12 h. Desde então cada linha responde separado
+(`PainelFontesProprias`):
+
+| Pergunta | De onde vem | Não prova |
+|---|---|---|
+| **Venda** — `à venda`, `suspensa à mão`, `pausada (env)`, `fora (breaker)`, `não habilitada` | `pronta()`, `FonteRegistry::bloqueioHumano()` e `indisponivel()` | nada sobre a origem |
+| **Porta de entrada** — responde, falha, teste vencido, sem teste | alvo HP do vigia, tela do `rpa:canario` (ONR, CNDT), teste manual (`PortaManual`); vale 26 h | consulta |
+| **Saúde técnica** — sem falha registrada, sessão viva, instável, falha publicada, sessão caída | `integracao_statuses` e dependências do `mapaVenda()` | consulta |
+| **Consulta funcional** — última data e se é recente (24 h) | `fonte_chamadas` com desfecho bom e `consulta:canario-tribunal` (roda a consulta com alvo de teste) | — |
+
+Estado da linha: `fora` (não está à venda) · `em_confirmacao` · `com_falha` (à venda com falha técnica
+ou de porta) · **`funciona` só com consulta funcional nas últimas 24 h** · `acessivel` (porta ou
+sessão, consulta não comprovada) · `sem_prova` · `desligada` (`pronta()` falso, fora da visão padrão).
+
+## Suspensão manual da venda (20/10/2026, noite)
+
+Decisão do Felipe para TJTO certidões (9) e CETESB licenciamento: `IntegracaoStatusEditor::definir`
+(`fora`, `origem=manual`, autor #1) com o motivo na `mensagem`. 🔴 As TJTO são insumo gratuito e
+atravessavam o breaker: linha fechada à mão agora vale como a pausa por env (`bloqueioHumano`) e
+barra também a sonda do retry. Nenhum automático reabre. Reativação: só depois de emissão/consulta real
+conferida, pelo console. Nenhum lote, pedido, pendência ou assinatura aberta usava as 10.
+
+## Teste de porta manual das 44 PJe (20/10/2026, noite)
+
+`saude:porta-pje` (via botão "Testar porta"): um GET em `dadosbasicos` com número zerado, pela mesma
+saída, cabeçalhos e passaporte Anubis da consulta, sem captcha nem retry. `400 ARQ-033` = porta ok
+(medido no TRT6/TRT9); rota sumida `404 ARQ-013`, número aceito ou outro erro = contrato alterado.
+Só admin, **nunca agendado**, confirmação no diálogo e no servidor (`confirmado=1`) quando a saída é o
+residencial (24 graus; os 20 de saída direta são grátis), trava de 5 min por fonte e teto de
+`LIMITE_PAGOS_DIA` = 20 por dia. Registro: `fonte_saude_eventos` (`tipo=verificacao`: resultado,
+bytes, custo estimado, quem pediu), `provedor_custos` (`origem=canario`, só no residencial) e
+`PortaManual` para a tela. Custo estimado: (bytes + 8 KB de TLS) × R$ 45/GB, menos de R$ 0,01.
+Nenhuma chamada paga foi feita no desenvolvimento; validado em produção no TRT9 (direto, grátis).
+
 ## Verificação manual — botão "Verificar agora" (20/10/2026)
 
 Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; automático continua só grátis.
@@ -163,6 +200,13 @@ Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; autom�
 
 ## Log
 
+- 2026-10-20 (noite) — Decisões do Felipe aplicadas: venda suspensa à mão de TJTO certidões (9) e
+  CETESB licenciamento, com `bloqueioHumano` valendo para insumo gratuito e sonda; botão de porta
+  manual das 44 PJe TRT; painel com quatro perguntas (venda, porta, saúde técnica, consulta
+  funcional). Leva 3 grátis: TJBA certidões (11, lista de comarcas), TJBA PJe 1º/2º (2), TJMT
+  processos (1) e PGE-SP (1), todas `VIVO`. Indicadores reais às 19:45 BRT: **38 funcionando**
+  (26 consulta real, 12 canário de consulta), 84 só porta ou sessão, 86 sem prova, 10 fora da venda
+  (as suspensas), 9 desligadas; 93 fontes com teste de porta automático, 44 PJe com teste manual.
 - 2026-10-20 — Etapa 2b, leva 2 (formulários): TJRJ CJE (porta da Capital, 4), TRF4 (formulário do
   Turnstile com número zerado, 2), MPT (PRT2: as 24 PRTs são o mesmo servidor, 1) e WebCidadão
   (Piumhi, sessão do município pelo 302, 1): **8 fontes**, `VIVO` às 18:30 BRT. O canário ganhou

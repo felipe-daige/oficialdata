@@ -156,6 +156,35 @@ class CanariosHttpPublicos
                 'user_agent' => (string) config('consultas.providers.webcidadao.user_agent'), 'campos' => ['javax.faces.ViewState'],
                 'regex' => '/^(?=.*class="[^"]*cpfOuCnpj)(?=.*sitekey:")(?=.*addSubmitParam)/s'],
         ];
+        // Leva 3 (20/10/2026, noite), medida antes de entrar. Saída direta, sem documento.
+        $uaEproc = (string) config('consultas.providers.eproc.user_agent');
+        $alvos += [
+            // A emissão é POST com dados do alvo; a porta é a lista de comarcas do mesmo serviço, aberta.
+            'http_tjba_certidoes' => ['rotulo' => 'TJBA · portal de certidões (comarcas)', 'provider' => 'tjba_certidoes',
+                'config' => 'consultas.providers.tjba_certidoes.url', 'caminho' => '/api/comarca/', 'tipo' => 'json',
+                'raiz' => 'lista', 'itens' => 'string', 'regex' => '/"Salvador"/'],
+            'http_tjmt_processos' => ['rotulo' => 'TJMT · consulta processual (número zerado)', 'provider' => 'tjmt_consulta',
+                'config' => 'consultas.providers.tjmt_consulta.url', 'caminho' => '/ProcessosJudiciais/v2', 'tipo' => 'json',
+                'habilitado_config' => 'consultas.providers.tjmt_consulta.habilitado', 'user_agent' => $uaEproc,
+                'query' => ['Skip' => 0, 'Take' => 1, 'numeroUnico' => '00000000000000000000'],
+                'cabecalhos' => ['Origin' => 'https://consultaprocessual.tjmt.jus.br', 'Referer' => 'https://consultaprocessual.tjmt.jus.br/'],
+                'campos_tipados' => ['pagina' => 'int', 'totalRegistros' => 'int'], 'valores' => ['totalRegistros' => 0]],
+            'http_pge_sp' => ['rotulo' => 'PGE-SP · formulário da dívida ativa', 'provider' => 'pge_sp',
+                'config' => 'consultas.providers.pge_sp.base_url', 'caminho' => '/sc/pages/consultas/consultarDebito.jsf',
+                'form_id' => 'consultaDebitoForm', 'tipo' => 'formulario', 'user_agent' => $uaEproc,
+                'campos' => ['javax.faces.ViewState', 'consultaDebitoForm:decLblTipoConsulta:opcoesPesquisa',
+                    'consultaDebitoForm:decTxtTipoConsulta:cdaEtiqueta', 'consultaDebitoForm:modalSelecionarDebitoOpenedState'],
+                'regex' => '/data-sitekey="/'],
+        ];
+        // PJe 1.x do TJBA: host fixo no provider. O captcha Tencent só é conferido na página.
+        foreach (['1g' => 'https://consultapublicapje.tjba.jus.br', '2g' => 'https://pje2g.tjba.jus.br'] as $grau => $url) {
+            $alvos['http_tjba_pje_'.$grau] = ['rotulo' => 'TJBA · PJe consulta pública '.$grau[0].'º grau', 'provider' => 'tjba_pje',
+                'url' => $url, 'caminho' => '/pje/ConsultaPublica/listView.seam', 'tipo' => 'formulario', 'form_id' => 'fPP',
+                'slugs' => ['tjba-pje/'.($grau === '1g' ? 'primeiro' : 'segundo').'-grau'], 'user_agent' => $uaEproc,
+                'habilitado_config' => 'consultas.providers.tjba_pje.habilitado',
+                'campos' => ['fPP:numProcesso-inputNumeroProcessoDecoration:numProcesso-inputNumeroProcesso', 'fPP:dpDec:documentoParte', 'javax.faces.ViewState'],
+                'regex' => '/TencentCaptcha/'];
+        }
         $geo = GeoSampaProvider::camadasParaCanario();
         $camadas = [$geo['lote'] => ['rotulo' => 'GeoSampa · lote compartilhado', 'slugs' => array_keys($geo['fontes']),
             'campos' => ['ge_poligono', 'cd_setor_fiscal', 'cd_quadra_fiscal', 'cd_lote']]];
@@ -373,6 +402,13 @@ class CanariosHttpPublicos
             }
             if (($spec['raiz'] ?? 'objeto') === 'lista_vazia') {
                 return $base + ['estado' => $dados === [] ? 'VIVO' : 'CONTRATO_ALTERADO'];
+            }
+            if (($spec['raiz'] ?? 'objeto') === 'lista') {
+                // Lista de apoio da tela (ex.: comarcas): não vazia, e só do tipo esperado.
+                $ok = is_array($dados) && $dados !== [] && array_is_list($dados)
+                    && array_filter($dados, fn ($item) => get_debug_type($item) !== ($spec['itens'] ?? get_debug_type($item))) === [];
+
+                return $base + ['estado' => $ok ? 'VIVO' : 'CONTRATO_ALTERADO'];
             }
             if (! ($dados instanceof \stdClass)) {
                 return $base + ['estado' => 'CONTRATO_ALTERADO'];
