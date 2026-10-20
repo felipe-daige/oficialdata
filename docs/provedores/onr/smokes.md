@@ -1265,3 +1265,7 @@ registrar marco de saldo conferido.
 
 Complemento 20/10 ~10h BRT, com OK do Felipe: os 3 atos entraram no ledger `provedor_custos` (#2477–#2479,
 `origem = teste`, sem lote/conta, `created_at` do protocolo) e aparecem na trilha como SEM CLIENTE.
+
+Causa exata (conferida no transcript da sessão `2ac34c04`, a do commit `5e186a6c`): às 07:27:33 a sessão
+trocou a guarda `rpa.onr.base_url` de `tests/Pest.php` por `null` para um A/B "com e sem" e rodou 73 arquivos
+de Advocacia/Api/Consultas até 07:41. A rajada no robô é exatamente essa janela. Não foi pedido do Felipe.
