@@ -5,6 +5,14 @@ owner: felipe
 tags: [whatsapp, evolution, chat, comercial, suporte]
 ---
 
+## Djalma Garcia — resposta em 20/10/2026
+
+- [x] Lead sem conta vinculada perguntou sobre pesquisas de CAR de produtores rurais. Resposta aprovada pelo responsável, sem repetir o nome: `car_imovel` e `car_demonstrativo`, ambas exigem o número do CAR (CPF sozinho não localiza), e pedido de volume. Sem preço, porque o valor exibido não foi medido. Envio por `WhatsappController::enviar`, ator1, conversa54, mensagem800, com `delivery_ack` em 20/10 às 16:17:46 UTC, sem leitura confirmada; sem reenvio ou anexo.
+
+- [x] Depois da pergunta sobre custo (801) e da mensagem do responsável oferecendo catálogo (803), enviada a resposta de preço aprovada: R$ 2,99 por consulta CAR sem assinatura; nos planos, CAR dentro da cota mensal (15/35/100/320), sem custo adicional. Mensagem804, `delivery_ack` em 20/10 às 16:21:55 UTC. ⚠️ Promessa comercial ainda sem suporte no sistema: `EscadaPlanos::ordinaria()` exclui CAR (custo R$ 0,20/0,24 > `planos.reserva_ordinaria` R$ 0,05), então um assinante pagaria o preço com desconto. Ajustar antes de ele assinar. → 20/10: `car_imovel` migrou para o WFS próprio (R$ 0) e entrou em `planos.ordinarias` (commit 8303d71d); `car_demonstrativo` segue fora da cota até sair da revenda.
+
+Log: 2026-10-20 — Respondida a dúvida de Djalma sobre consultas do CAR e enviado o preço (avulso R$ 2,99; plano = dentro da cota).
+
 ## Atualização vigente — 09/10/2026
 
 - [x] 19/10/2026 — Retorno do incidente de falhas autorizado pelo responsável a Gabriel (conversa48), por `WhatsappController::enviar`, ator1: dois textos aprovados (MTE de 5 CNPJs e CND PI corrigidos; MG/RS restritas ao contribuinte; PE pendente pela pausa da InfoSimples; CND Federal 611 em dois CNPJs) e seis PDFs (5 MTE + CND PI). Mensagens787–794 às 23:32–23:33UTC; PDFs com `delivery_ack`, textos em `server_ack` na conferência. Complemento aprovado em seguida (histórico atualizado), mensagem795 com `delivery_ack`. Sem reenvio. [Incidente](../provedores/sefaz-estaduais/README.md#incidente-gabriel--pe-mg-e-rs--19102026).
