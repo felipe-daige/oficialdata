@@ -47,16 +47,15 @@ com `$` — no `.env`, entre aspas simples.
 ## Recebimento — assinatura e depósito (2026-10-15, NO AR)
 
 Migração do Mercado Pago (decisão do dono, 2026-10-15): assinatura e depósito avulso pelo Asaas, com
-o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-15** pela linha
-`comercial_parametros.gateway_recebimento = asaas` (`GatewayRecebimento`; voltar = gravar
-`mercadopago`, sem deploy). Webhooks dos dois gateways seguem vivos.
+o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-15**; desde 2026-10-20 o
+Asaas é o **único** gateway (o Mercado Pago saiu do código, e com ele a chave
+`comercial_parametros.gateway_recebimento`). O webhook do MP fica só para estorno/contestação das
+compras antigas, até ~2027-04-13.
 
 - **Ambiente próprio:** `services.asaas.recebimento_ambiente` (`ASAAS_RECEBIMENTO_AMBIENTE`, padrão
   `producao`) via `AsaasClient::recebimento()`. O `ambiente` das guias segue `sandbox`.
-- **Chave do gateway:** `comercial_parametros.gateway_recebimento` (grupo `externo`, fora da tela do
-  admin) ou `ASAAS_ASSINATURA=true`. Com Asaas, `/app/planos` troca o Brick pela fatura e some o teto
-  de R$ 4.000 (anual do Comercial vira self-service), e `/app/checkout/custom` troca o Brick pelo
-  depósito abaixo.
+- **Sem chave de gateway** (2026-10-20): `/app/planos` abre a fatura do Asaas sem teto de valor
+  (anual do Comercial é self-service) e `/app/checkout/custom` usa o depósito abaixo.
 - **Depósito avulso** (`CriarDepositoAsaas`, `POST /app/pagamento/asaas`): linha pendente em
   `mercado_pago_payments` (`gateway = asaas`, `tipo = avulso`) gravada ANTES; `dueDate` = amanhã (SP)
   e `externalReference` = `deposito:{id}`. Desde 2026-10-16 o cliente escolhe a forma em `/app/saldo`
@@ -105,11 +104,11 @@ o cliente escolhendo boleto, Pix ou cartão. **Virado em produção em 2026-10-1
 - [x] Revisão visual dos dois checkouts (claro/escuro, desktop/celular) por render interno + Chrome
   headless, cliques simulados; sem erro de JS.
 - [ ] Prova paga ponta a ponta: um depósito Pix real (pago pelo dono) e a 1ª assinatura nova.
-- [ ] Recarga automática no Asaas — **implementada e desligada** (`comercial_parametros.gateway_recarga`,
-  16/10): 1ª recarga paga no cartão na fatura dá o `creditCardToken`, as seguintes cobram pelo token sem
-  CVV (provado no sandbox pela API). Para ligar: liberação da tokenização pelo gerente → parâmetro →
-  prova paga do dono. Ver [`recarga-automatica.md`](recarga-automatica.md). Até lá a recarga segue no
-  Mercado Pago (José e o dono no vault), que recusa cobrar sem CVV.
+- [x] Recarga automática no Asaas — **ligada em 2026-10-20** (tokenização liberada pelo gerente): a 1ª
+  recarga paga no cartão na fatura dá o `creditCardToken`, as seguintes cobram pelo token sem CVV.
+  José ativou e pagou R$ 200 no mesmo dia. Ver [`recarga-automatica.md`](recarga-automatica.md).
+- [x] Mercado Pago fora do código (2026-10-20): checkout, Brick, vault, preapproval e a chave de gateway;
+  os 15 `preapproval_plan` ativos no MP cancelados pela API.
 - [x] Oferta exclusiva no Asaas: `php artisan asaas:oferta-exclusiva {user} {oferta} [--dias=7]
   [--aplicar]` abre a assinatura no valor do perfil (`config/ofertas.php`) com `externalReference`
   `user:{id}|oferta:{chave}|ciclo:mensal`; a 1ª fatura paga assina o `personalizado` com as condições

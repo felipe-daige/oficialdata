@@ -51,14 +51,13 @@ O token "substitui `creditCard` + `creditCardHolderInfo` nas operações que sup
 
 ## Implementado (2026-10-16) — LIGADO em 2026-10-20
 
-> 2026-10-20: o Asaas liberou a tokenização em produção (sondado sem custo, ver `smokes.md`) e
-> `gateway_recarga = asaas` foi gravado. Toda ativação/troca de cartão nova nasce no Asaas. A linha do
-> José (user 628) segue `gateway = mercadopago` até ele pagar a 1ª recarga na fatura — cartão não
-> migra entre gateways.
+> 2026-10-20: o Asaas liberou a tokenização em produção (sondado sem custo, ver `smokes.md`) e, no
+> mesmo dia, o Mercado Pago saiu do código: não há mais chave `gateway_recarga` — toda recarga é do
+> Asaas. Linha legada `gateway = mercadopago` nunca cobra (job e gatilho filtram `gateway = asaas`).
+> José (user 628) ativou e pagou a 1ª recarga (R$ 200, Mastercard 9686, limite R$ 100) às 21:22.
 
-Chave: `comercial_parametros.gateway_recarga` (`mercadopago` padrão | `asaas`), grupo externo,
-`GatewayRecebimento::recargaAsaas()`. Decide só a ATIVAÇÃO nova; cada linha cobra pelo próprio
-`recarga_automaticas.gateway`.
+Regra, edição e desligar: `App\Actions\Recarga\{RegraRecargaSaldo,EditarRecargaSaldo,CancelarRecarga}`;
+cooldown, teto diário e teto de valor em `config/recarga.php`.
 
 - **Ativar** (`POST /app/recarga-automatica/saldo`, sem `token`; `documento` se faltar CPF/CNPJ) →
   `AtivarRecargaAsaas`: valida em `RegraRecargaSaldo`, cria o depósito `tipo = recarga_ativacao`
@@ -83,16 +82,14 @@ Chave: `comercial_parametros.gateway_recarga` (`mercadopago` padrão | `asaas`),
 - **Tela**: aviso "A 1ª recarga é paga agora…", campo de CPF/CNPJ quando falta, link "Abrir a página
   de pagamento" (clicado pelo usuário, sem pop-up) e polling; paga sem crédito, avisa que não ligou.
   Conferida claro/escuro, 1280/390, por render interno com o parâmetro sobreposto no processo.
-- Testes: `tests/Feature/Asaas/RecargaAutomaticaAsaasTest.php` (15, `pest -c tests/phpunit-asaas.xml`).
+- Testes: `tests/Feature/Asaas/RecargaAutomaticaAsaasTest.php` e `tests/Feature/Recarga/`
+  (`pest -c tests/phpunit-asaas.xml`).
 
-### Para ligar (nesta ordem)
+### Prova que falta
 
-1. Dono: liberação da tokenização em produção com o gerente (pedido de 16/10).
-2. Gravar `gateway_recarga = asaas` (sem deploy; workers já carregam o job novo desde 16/10).
-3. Prova paga: o dono ativa com o próprio cartão e valor mínimo (R$ 5 — piso do cartão no Asaas) e paga a fatura.
-   Conferir no banco `asaas_card_token` preenchido; depois forçar uma recarga (saldo abaixo do
-   limite) e ver a cobrança pelo token `CONFIRMED`. Se o token não vier, voltar o parâmetro.
-4. Só então o José (user 628): a recarga dele no MP segue como está até ele ativar no Asaas.
+A ativação pela página da fatura já foi provada em produção (José, 2026-10-20: token gravado). Falta a
+**cobrança pelo token** em produção: o dono ativa com o próprio cartão (mínimo R$ 5), põe o limite
+acima do saldo e confere a recarga `CONFIRMED` — antes que o saldo do José cruze R$ 100.
 
 ## Desenho proposto (sem tocar em número de cartão)
 
@@ -112,8 +109,8 @@ PCI). Em vez disso:
 4. **Tela** = a de hoje não muda para o cliente (estado, regra editável, cartão registrado, Trocar,
    Desligar). Trocar cartão = nova 1ª recarga pela fatura. Desligar = apagar o token (ver se o Asaas tem
    endpoint para isso; senão só esquecer o token do nosso lado).
-5. **Gateway por chave**: seguir `comercial_parametros.gateway_recebimento` como o depósito faz. Cliente
-   com cartão no MP recadastra no Asaas (não há migração de cartão entre gateways).
+5. **Gateway**: só Asaas (a chave de gateway existiu de 16 a 20/10/2026). Cliente que tinha cartão no
+   MP recadastra no Asaas (não há migração de cartão entre gateways).
 
 ## Onde mexer
 
@@ -140,13 +137,12 @@ PCI). Em vez disso:
 
 - [x] Sandbox: avulsa paga no cartão devolve `creditCardToken`; cobrança pelo token sem CVV
   `CONFIRMED` (pela API — a PÁGINA da fatura não paga por robô, ver § Medido).
-- [x] Ativação, cobrança e recusa no Asaas, desligadas em `gateway_recarga`; 15 testes.
-- [ ] Prova pela página da fatura (vai junto da prova paga real).
+- [x] Ativação, cobrança e recusa no Asaas; testes em `tests/Feature/Asaas` e `tests/Feature/Recarga`.
+- [x] Prova pela página da fatura: José pagou a 1ª recarga e o token veio (2026-10-20).
 - [x] Dono: liberação da tokenização em produção (Asaas, 2026-10-20).
-- [x] `gateway_recarga = asaas` gravado (2026-10-20).
-- [ ] Prova paga real (cartão do dono, valor mínimo) antes de liberar para o José.
+- [ ] Prova paga da cobrança pelo token em produção (cartão do dono, mínimo R$ 5).
 - [x] Recarga MP do José desligada (cartão apagado do vault) em 2026-10-20 — dono decidiu "só Asaas".
   Fatura da 1ª recarga Asaas (R$ 200, limite R$ 199, depósito #28, `pay_30bizvlcczw36uql`, vence 21/10)
   enviada a ele no WhatsApp (conversa 42). Pago → a recarga liga sozinha; vencida → gerar outra.
-- [ ] Remover o Mercado Pago do código (57 arquivos), mantendo só o webhook/estorno dos 7 pagamentos
-  aprovados até ~abril/2027 (180 dias).
+- [x] Mercado Pago removido do código (2026-10-20), mantendo só o webhook/estorno dos 7 pagamentos
+  aprovados até ~2027-04-13.

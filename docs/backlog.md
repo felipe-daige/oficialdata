@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-20 — Pagamentos só no Asaas: recarga automática ligada (mínimo R$ 5 no cartão) e Mercado Pago removido do código; webhook do MP só para estorno antigo. [Registro](produtos/payments.md)
+
 - [x] 2026-10-20 — API: comprovantes sem envio por e-mail/WhatsApp também na entrega posterior de certidões e retestes; arquivo e acompanhamento preservados. [Registro](plataforma/api/README.md#comprovantes-sem-envio-por-e-mail-ou-whatsapp--20102026).
 
 - [x] 2026-10-20 — Monitoramento: PJe TJBA roteado ao PJe (não ao eproc), origem `0000` lê 2º grau e "não localizado" separado de "sem resposta". [Registro](produtos/monitoramento-processos/README.md#sistema-e-grau-pelo-número--20102026).
@@ -287,7 +289,7 @@ tags: [backlog]
 
 - [x] 2026-10-15 — [Processos: redesign híbrido 1+4](produtos/monitoramento-processos/README.md#redesign-da-busca--entregue-em-15102026): entrada inline, histórico real, drawers CPF/CNPJ/CNJ, progresso por fonte e resultados parciais; regressões e Chromium claro/escuro registrados, sem chamadas pagas.
 
-- [ ] 2026-10-15 — [Migração Mercado Pago → Asaas](produtos/payments.md#migração-para-o-asaas-decidida-em-2026-10-15): assinatura e depósito (Pix/boleto/cartão) NO AR, checkout do MP desligado, webhook e José vinculados; 1º depósito real ok, Brasil Salomão com fatura no Asaas; faltam recarga automática (tokenização do gerente) e nome/contato da conta Asaas.
+- [ ] 2026-10-15 — [Migração Mercado Pago → Asaas](produtos/payments.md#migração-para-o-asaas-decidida-em-2026-10-15): assinatura, depósito e recarga automática (20/10) no Asaas; MP fora do código em 20/10. Faltam prova paga da cobrança pelo token, nome/contato da conta Asaas, desligar o webhook do MP em ~2027-04-13 e renomear `mercado_pago_payments`/`mp_*`.
 
 - [ ] 2026-10-15 — [WhatsApp: ligações no painel](plataforma/whatsapp.md#ligações-dentro-do-painel--15102026): manter mesmo número no aplicativo oficial do telefone; Wavoip por QR Code é candidata, conector embutido na Evolution 2.3.7 sem token, faltam conta/condições comerciais e teste de áudio bidirecional.
 
@@ -1114,7 +1116,7 @@ tags: [backlog]
 | Tour guiado da plataforma | Motor no ar em 2026-09-30 com o 1º tour (consulta pelo alvo); `?` segue **em breve** nas telas sem tour — falta roteiro das demais | [plataforma/topbar](plataforma/topbar.md) · [tour guiado](plataforma/tour-guiado.md) |
 | Escada de planos 2026-08-17 (6 tiers + `desconto_pct`) | ✅ aplicado em produção 2026-08-17 (seed + config/route cache + preapproval de `corporativo`, `enterprise` e `escritorio` mensal). Falta e2e com cartão real nos tiers novos | [comercial/precos-planos](comercial/precos-planos/README.md) |
 | Nomes da escada rebatizados (2026-08-18) | ✅ aplicado em produção: `nome` só, `codigo` intacto (Gratuito · Essencial · Pro · Equipe · Escritório · Corporativo) + `assinatura:sincronizar-planos --force` (7 preapproval novos no MP) | [comercial/precos-planos](comercial/precos-planos/README.md) |
-| Monetização Mercado Pago — checkout, webhook, reconciliação | 2026-10-08: comprovante e retorno à origem entregues; falta e2e com cartão real | [produtos/payments](produtos/payments.md) |
+| ~~Monetização Mercado Pago — checkout, webhook, reconciliação~~ | ❌ morto em 2026-10-20: recebimento só no Asaas | [produtos/payments](produtos/payments.md) |
 | Recarga automática por saldo baixo (auto top-up) | Depende do checkout real | [produtos/payments](produtos/payments.md) |
 | Assinatura — upgrade/downgrade de plano | Código completo · falta e2e com cartão real | [comercial/precos-planos](comercial/precos-planos/troca-plano.md) |
 | Importação XML — lote multi-cliente consistente | — | [produtos/importacao-xml](produtos/importacao-xml/README.md) |

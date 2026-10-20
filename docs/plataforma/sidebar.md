@@ -285,9 +285,8 @@ menu numa aba de três. Para isso o `layout.js` passou a medir o link do rodapé
   Os verbos de escrita **não se mudaram**: continuam em `/app/perfil`, `/app/equipe/*`,
   `/app/privacidade/*`, `/app/configuracoes/notificacoes`. Endereço de ação não é endereço de
   tela.
-- **`/app/planos` e `/app/faixa-comercial` mantiveram a URI.** `/app/planos` é `back_url` de
-  preapproval no Mercado Pago (`CriarAssinaturaMercadoPago`, `SincronizarPreapprovalPlans`) e
-  destino da landing: mudar o endereço quebraria o retorno de assinaturas **já criadas**. A
+- **`/app/planos` e `/app/faixa-comercial` mantiveram a URI.** `/app/planos` é destino da landing
+  e de links já enviados (até 2026-10-20 era também o `back_url` do preapproval do Mercado Pago). A
   unificação ali é de navegação, não de rota.
 - **`border-bottom-width` da aba é inline.** `border-b-0` nunca tinha sido usada no projeto e não
   existe no CSS compilado — a aba nasceria com a borda de baixo cortando a faixa até alguém

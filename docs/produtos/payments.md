@@ -1,39 +1,46 @@
 ---
 status: em-andamento
-atualizado: 2026-10-17
+atualizado: 2026-10-20
 owner: OficialData
 tags: [produtos, payments]
 ---
 
-# Mercado Pago — saldo em reais
+# Pagamentos — saldo em reais (Asaas)
 
-> **Status:** em produção; validação e2e residual de assinatura/recarga com cartão real
-> **Backlog:** `docs/backlog.md` → Monetização Mercado Pago
+> **Status:** em produção, **só Asaas desde 2026-10-20** (o Mercado Pago saiu do código; sobra o
+> webhook que aplica estorno/contestação das compras antigas até ~2027-04-13).
+> **Contrato do gateway:** [`../provedores/asaas/README.md`](../provedores/asaas/README.md)
 
 ## Contexto
 
-O Mercado Pago processa compras avulsas, assinaturas e recargas automáticas. O produto vende e
-movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternativa.
+O Asaas processa compras avulsas, assinaturas e a recarga automática. O produto vende e movimenta
+**saldo em reais**; nenhum fluxo apresenta unidade comercial alternativa. Até 2026-10-15 tudo isso
+passava pelo Mercado Pago; a troca foi gradual (assinatura e depósito em 15/10, recarga em 20/10) e
+o código do MP saiu em 2026-10-20.
 
 ## Fluxos
 
-- Compra avulsa: `/app/checkout/custom?amount=` → pagamento → webhook aprovado → saldo liberado.
-- Compra avulsa pelo Asaas (2026-10-16): as três etapas acontecem em `/app/saldo` — valor →
+- Compra avulsa (2026-10-16): as três etapas acontecem em `/app/saldo` — valor →
   **Pix** (QR na tela) ou **cartão** (página do Asaas em outra aba) → comprovante quando o webhook
   libera o saldo. Boleto também (linha digitável + PDF na tela; saldo em até 3 dias úteis). As formas
   ficam em lista; a coluna da etapa e o resumo têm a MESMA altura, fixa nas três etapas (painéis
   empilhados na mesma célula, o inativo com `visibility: hidden`). `POST /app/pagamento/asaas` com
   `forma` (`pix`|`cartao`|`boleto`); `?pagamento={id}` retoma após F5. A tela
-  abre direto na escolha do valor (sem título; franquia e avisos de trial abaixo). Com o Mercado Pago,
-  "Avançar" continua indo ao Brick em `/app/checkout/custom`.
-- Assinatura: preapproval mensal/anual → webhook → concessão mensal do saldo incluso.
-- Recarga por tempo: recompra periódica do valor configurado pelo usuário.
-- Recarga por saldo baixo: cobrança MIT quando o saldo cruza o limite configurado.
-- Oferta exclusiva (preço negociado): `preapproval_plan` próprio no MP, link `init_point` enviado ao cliente; `services.mercadopago.ofertas_exclusivas` mapeia o plano MP → conta + plano da escada, e o webhook `authorized` assina a conta (qualquer e-mail pagador). A oferta usa tier existente ou Personalizado com perfil de `config/ofertas.php`; este preserva cotas negociadas e preço de custo. O perfil exige valor em centavos, moeda BRL e ciclo mensal iguais aos configurados. Não troca conta com outra cobrança recorrente viva.
+  abre direto na escolha do valor (sem título; franquia e avisos de trial abaixo). O checkout antigo
+  `/app/checkout/custom?amount=` continua de pé, também só Asaas (QR Pix na tela, boleto e cartão na
+  página do Asaas).
+- Assinatura: fatura do Asaas (boleto, Pix ou cartão; no cartão as próximas saem sozinhas) → webhook
+  → concessão mensal. Sem teto de valor.
+- Recarga automática por saldo baixo: a 1ª recarga é paga no cartão na página do Asaas e deixa o
+  cartão salvo (`creditCardToken`); as seguintes saem pelo token quando o saldo cruza o limite.
+  Mínimo R$ 5 no cartão. Detalhe: [`../provedores/asaas/recarga-automatica.md`](../provedores/asaas/recarga-automatica.md).
+  A recarga "por tempo" (preapproval mensal do MP) não existe mais.
+- Oferta exclusiva (preço negociado): `asaas:oferta-exclusiva {user} {oferta} --aplicar` abre a
+  assinatura no Asaas e devolve a fatura para mandar ao cliente; perfil em `config/ofertas.php`.
 
 ## Confirmação e retorno à consulta (2026-10-08)
 
-- O checkout acompanha `GET /app/pagamento/mercado-pago/{pagamento}/status` da própria conta, sem chamar o provedor. Pix e cartão pendente aguardam o webhook: somente `approved` com `credited_at` mostra o comprovante.
+- O checkout acompanha `GET /app/pagamento/asaas/{pagamento}/status` da própria conta, sem chamar o provedor (até 2026-10-20 também havia a rota do Mercado Pago). Pix e cartão pendente aguardam o webhook: somente `approved` com `credited_at` mostra o comprovante.
 - O comprovante exibe valor, forma, data em São Paulo, referência Mercado Pago, saldo adicionado e saldo atual. O recibo por e-mail continua vigente; a tela não redireciona automaticamente.
 - O botão volta à tela local que iniciou a recarga (`return_to`, propagado de `/app/saldo` ao checkout), com dashboard como fallback. Não aceita site externo nem checkout como destino.
 - Na mesma aba e navegação SPA, a consulta conserva alvos, fontes, dados complementares, finalidade e frequência em memória por 30 minutos, isolados por dono/ator; fontes que ficaram indisponíveis não são remarcadas. Dados pessoais não são adicionados ao storage.
@@ -59,10 +66,10 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
 - `GET /app/faixa-comercial` — extrato de **consumo** (para onde o saldo foi) + faixas de desconto.
   Aceita `?periodo=mes|6m|tudo|YYYY-MM`
 - `GET /app/checkout/custom?amount=` — slug antigo (`business`, `enterprise`) volta pro saldo com erro
-- `POST /app/pagamento/mercado-pago`
-- `POST /app/assinatura`
-- `POST /app/recarga-automatica`
-- `POST /app/recarga-automatica/saldo`
+- `POST /app/pagamento/asaas` · `GET /app/pagamento/asaas/{pagamento}/status`
+- `POST /app/assinatura` · `/app/assinatura/trocar` · `/app/assinatura/cancelar`
+- `POST /app/recarga-automatica/saldo` · `/cartao` · `/valores` · `/cancelar`
+- `POST /api/asaas/webhook` · `POST /api/mercado-pago/webhook` (só estorno/contestação de compra antiga)
 
 ## Testes
 
@@ -71,7 +78,8 @@ movimenta **saldo em reais**; nenhum fluxo apresenta unidade comercial alternati
 - Pagamento rejeitado ou repetido não altera saldo.
 - Assinatura concede o valor mensal configurado.
 - Recarga automática respeita limite, cooldown e idempotência.
-- Checkout, recarga por tempo e auto top-up recusam valor abaixo do mínimo — e recusam o pacote fixo morto.
+- Checkout e recarga automática recusam valor abaixo do mínimo (e o cartão abaixo de R$ 5) — e recusam o pacote fixo morto.
+- Suítes: `pest -c tests/phpunit-asaas.xml tests/Feature/Asaas tests/Feature/Recarga tests/Feature/Subscription tests/Feature/MercadoPago`.
 - E-mails sempre exibem valores em R$.
 
 ## Persistência
@@ -81,8 +89,8 @@ Mapa completo do schema: [`../plataforma/schema.md`](../plataforma/schema.md).
 | Tabela | Papel |
 |---|---|
 | `credit_transactions` | **O ledger de saldo.** ⚠️ Nome legado — guarda **R$**, não créditos; a re-base converteu 1:1 e o peg de 0,20 foi removido. Model `SaldoTransacao` |
-| `mercado_pago_payments` | Um registro por pagamento do MP: `mp_payment_id`, `mp_preference_id`, `status`, `payment_method`, `valor`, `payload` cru e `account_subscription_id` quando vem de assinatura |
-| `recarga_automaticas` | Configuração de auto top-up por usuário |
+| `mercado_pago_payments` | ⚠️ Nome legado — um registro por pagamento de **qualquer** gateway (`gateway` = `asaas` ou `mercadopago`); `mp_payment_id` guarda o id da cobrança do Asaas (`pay_…`) também. `status`, `payment_method`, `valor`, `payload` cru e `account_subscription_id` quando vem de assinatura |
+| `recarga_automaticas` | Recarga automática por usuário; `asaas_card_token` + `asaas_customer_id` é o cartão salvo. Colunas `mp_*` e `gatilho = tempo` são legado |
 
 ### Quem lê o ledger — e o que NÃO ler
 
@@ -129,8 +137,8 @@ seguido de total completa.
 
 | `gatilho` | Dispara quando | Cuidado |
 |---|---|---|
-| `tempo` | Chega a data (`frequencia_meses`, `ultima_cobranca_em`) | Preapproval do MP |
-| `saldo` | O saldo cruza `limite_creditos` para baixo | **A recarga precisa ser maior que o próprio limite**, senão o saldo recarregado continua abaixo do gatilho e a cobrança entra em loop. Cobrança MIT com cartão no vault (`mp_customer_id` + `mp_card_id`) |
+| `tempo` | — | Legado do preapproval do MP (removido em 2026-10-20): nunca cobra |
+| `saldo` | O saldo cruza `limite_creditos` para baixo | **A recarga precisa ser maior que o próprio limite**, senão o saldo recarregado continua abaixo do gatilho e a cobrança entra em loop. Cobra pelo `asaas_card_token`; só linha `gateway = asaas` dispara |
 
 `cobranca_em_andamento` e `ultima_tentativa_em` são a trava de concorrência: sem elas, dois ciclos
 do scheduler cobram o mesmo usuário. Status: `pendente` · `ativa` · `inadimplente` · `cancelada`.
@@ -152,9 +160,13 @@ seriam R$ 42,33 (padrão) ou R$ 26,33 (promoção dos 3 primeiros meses). Depós
 
 1. ✅ **Assinatura** — fatura do Asaas com boleto, Pix ou cartão (no cartão, recorrência automática).
 2. ✅ **Depósito avulso** — QR Pix na tela, boleto e cartão na página do Asaas.
-3. ✅ **Checkout do MP desligado em 2026-10-15** (`comercial_parametros.gateway_recebimento = asaas`).
+3. ✅ **Checkout do MP desligado em 2026-10-15** (a chave `gateway_recebimento` existiu até 2026-10-20).
    O webhook do MP segue vivo por 180 dias (contestação do cartão de R$ 1.000 da conta 620).
-4. ⏳ Recarga automática segue no MP: cartão tokenizado no Asaas exige liberação do gerente; ninguém usa.
+4. ✅ **Recarga automática no Asaas em 2026-10-20**, depois da liberação da tokenização (José já
+   recarrega por lá).
+5. ✅ **Mercado Pago fora do código em 2026-10-20**: checkout, Brick, vault, preapproval, recarga e a
+   chave de gateway saíram; os 15 `preapproval_plan` ainda ativos foram cancelados pela API. Sobra o
+   webhook de estorno/contestação (`payment` e `chargebacks`) até ~2027-04-13.
 
 Contrato, fluxo e pendências: [`../provedores/asaas/README.md`](../provedores/asaas/README.md) § Recebimento.
 
@@ -196,6 +208,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-20 — **Só Asaas.** Recarga automática ligada no Asaas (tokenização liberada; mínimo R$ 5 no cartão) e o Mercado Pago removido do código: recarga, depósito, assinatura, vault, preapproval e `GatewayRecebimento`. Webhook do MP fica só para estorno de compra antiga; 15 `preapproval_plan` cancelados no MP.
 - 2026-10-17 — Redesign da view canônica de saldo: verde do portal e navy da plataforma, claro/escuro, resumo e ações com maior hierarquia, cartões e extrato com contraste ajustado. Chromium com Blade real e dados fictícios em 1440/390/320 px nos dois espaços: seleção, valor livre inválido/válido, formas, confirmação simulada, foco/hover e troca de tema; sem overflow ou erro JS. Evidências em `/tmp/saldo-design-20261017/`. `SaldoViewTest` + `PortalApiTest`: 30 aprovados/1 falha anterior (texto legado `expira em 60 dias`, já registrado em 16/10); nenhuma cobrança real.
 - 2026-10-16 — **Boleto na etapa de pagamento de `/app/saldo`** (pedido do dono): cobrança `BOLETO` com linha digitável (`identificationField`, medido no sandbox) e PDF na tela; consulta de status mais espaçada. No celular a tela sobe até o QR/boleto depois de gerar. Depois, a pedido do dono: formas de volta em lista, e coluna da etapa e resumo com a mesma altura, fixa nas três etapas (medido 487 px a 1280/1440 e 467 px a 1920 em todos os estados); o resumo mantém a linha da forma ("A escolher") e o botão vira "Aguardando o pagamento"/"Pagamento confirmado" em vez de sumir. `DepositoAsaasTest` +2.
 - 2026-10-16 — **Recarga em três etapas na própria `/app/saldo`** (pedido do dono: o depósito ia direto para o QR Pix, sem escolha, e saía da trilha): valor → Pix (cobrança `PIX`, QR na tela) ou cartão (`CREDIT_CARD`, página do Asaas em outra aba) → comprovante pelo polling do status; retoma por `?pagamento=` após F5. Tela abre na escolha do valor, sem título nem descrição. MP segue no checkout. `DepositoAsaasTest` +3, `SaldoViewTest` +4; conferida em claro/escuro × desktop/celular com respostas simuladas, sem cobrança real.

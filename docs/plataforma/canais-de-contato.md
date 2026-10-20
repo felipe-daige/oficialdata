@@ -31,7 +31,7 @@ pessoal. Era esse o sintoma que originou a separação.
 | Termos e Privacidade (público) | `legal/conteudo/{termos,privacidade}.blade.php` |
 | `llms.txt` e o `contactPoint` do JSON-LD | `landing_page/llms.blade.php` · `landing_page/paginas/inicio.blade.php` |
 | `/agendar` (contato comercial) | `landing_page/auth/agendar.blade.php` + `AuthController::showAgendar`/`agendar` |
-| Fechamento de plano anual acima do teto do MP | `landing_page/paginas/precos.blade.php` · `autenticado/planos/index.blade.php` · `CriarAssinaturaMercadoPago` · `DashboardController` (`__WHATSAPP_URL`) |
+| ~~Fechamento de plano anual acima do teto do MP~~ | Removido em 2026-10-20: sem teto no Asaas, o anual se assina pela fatura. Sobra o "Fale conosco" de plano sem preço em `autenticado/planos/_cta.blade.php` |
 | Conta suspensa no login | `landing_page/auth/login.blade.php` · `AuthController::login` (`support_url`) · `public/js/login.js` |
 | Erro inline das telas públicas | `systemSupportConfig` em `landing_page/layouts/{public,auth}.blade.php` |
 | Telas de erro 401 · 402 · 404 · 503 | `errors/*.blade.php` — ver [`telas-de-erro.md`](telas-de-erro.md) |
