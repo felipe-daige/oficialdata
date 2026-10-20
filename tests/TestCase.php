@@ -18,5 +18,11 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
 
         FonteSaudeService::esquecerMemo();
+
+        // 🔴 O app-test monta o `.env` de PRODUÇÃO na rede dos robôs: com o `RPA_TOKEN` real, toda
+        // chamada que escapa do `Http::fake` é ato de verdade. Em 20/10/2026 um teste protocolou e
+        // pagou R$ 177,04 no ONR. Token falso, mas não vazio: a fonte segue "configurada" e o robô
+        // de produção responde `401`. Quem testa o token o redefine no próprio corpo.
+        config()->set('rpa.token', 'token-da-suite-de-testes');
     }
 }

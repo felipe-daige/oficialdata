@@ -1234,3 +1234,31 @@ liberação_manual_api=true, conta86/token existente permitidos e direta selecio
 emissão nova, leitura da credencial ou chamada externa; custo incremental R$0. Prova real
 permanece pedido107/lote989, e os84 testes/887 asserções pertencem à rodada de liberação anterior.
 
+
+## 2026-10-20 — 3 atos pagos disparados pela SUÍTE DE TESTES (sem lote em produção)
+
+Felipe recebeu e-mails do ONR e não achou nada na trilha (`/app/admin/consultas`), nem API nem tela.
+A trilha estava certa: os pedidos nunca existiram no banco de produção. Saíram do `app-test`, que
+monta o `.env` de produção (mesmo `RPA_TOKEN`, `RPA_ONR_BASE_URL=http://rpa-onr:3000`) na rede do
+`rpa-onr`. Um teste que só falseava a InfoSimples (fixture Taquaritinga/SP 1º RI, emolumento
+mockado R$ 76,98, `SemSaldoMudoTest` e afins) seguiu o caminho próprio, ligado desde 19/10, e o robô
+de produção aceitou o token real. Rajada das 07:28–07:41 BRT, antes do `5e186a6c` (07:45); o "401"
+citado naquele commit não vale para essas chamadas: o token do app-test ERA o de produção.
+
+Prova no estado durável do robô (`/estado/onr/{certidao,vm}/pedidos/*.json`), sem par em
+`cartorio_documentos_pedidos`, `consulta_lotes` ou `provedor_custos`:
+
+| Hora BRT | Ato | Alvo | Protocolo | Emolumento | Saldo ONR depois |
+|---|---|---|---|---|---|
+| 07:34:29 | inteiro teor | Taquaritinga/SP 1º RI, mat. 21916 | P26100582834D | R$ 76,98 | R$ 139,29 |
+| 07:35:12 | visualização | mesma matrícula | VM031395802 | R$ 23,08 | R$ 116,21 |
+| 07:40:24 | inteiro teor | Taquaritinga/SP 1º RI, mat. 30000 | P26100582897D | R$ 76,98 | R$ 39,23 |
+
+Total **R$ 177,04** fora do ledger: o saldo derivado `ridigital` não sabe deles. Outros 9 `vm-pedido`
+e 7 `certidao/preparar` da mesma rajada pararam na reserva por imóvel ou em `LAYOUT_DESCONHECIDO`,
+sem ato. Os atos anteriores com `PROTOCOLADO` no disco do robô (14–18/10) têm par no banco.
+
+Correção: `tests/TestCase.php` troca `rpa.token` por um falso não vazio em todo teste (o robô de
+produção responde `401` antes de qualquer rota), com `tests/Feature/SuiteNaoFalaComProducaoTest.php`.
+Pendente de decisão do Felipe: pedir cancelamento/estorno ao ONR ou baixar os documentos, e
+registrar marco de saldo conferido.
