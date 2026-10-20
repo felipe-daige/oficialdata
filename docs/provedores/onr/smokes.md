@@ -1260,8 +1260,8 @@ sem ato. Os atos anteriores com `PROTOCOLADO` no disco do robô (14–18/10) tê
 
 Correção: `tests/TestCase.php` troca `rpa.token` por um falso não vazio em todo teste (o robô de
 produção responde `401` antes de qualquer rota), com `tests/Feature/SuiteNaoFalaComProducaoTest.php`.
-Pendente de decisão do Felipe: pedir cancelamento/estorno ao ONR ou baixar os documentos, e
-registrar marco de saldo conferido.
+~~Pendente de decisão do Felipe: pedir cancelamento/estorno ao ONR ou baixar os documentos.~~
+Decidido em 20/10: sem estorno (ver abaixo).
 
 Causa identificada 20/10 ~12h20 BRT (sessão do monitor de fontes): a rajada é a corrida "B" do A/B
 que validou o baseline `rpa.onr.base_url = ''` do `5e186a6c`. Para medir o efeito, o baseline do
@@ -1269,6 +1269,13 @@ que validou o baseline `rpa.onr.base_url = ''` do `5e186a6c`. Para medir o efeit
 (`SemSaldoMudoTest`, `RiDigital*` e outros), com o `.env` de produção. Erro de método: o A/B não
 deveria ter religado o caminho de produção. Conferido só por leitura: no `rpa-1` houve apenas 4
 chamadas `/onr/` com token inválido (`401`) às 07:19, sem ato; no `rpa-onr`, nenhum ato fora destes 3.
+
+Decisão do Felipe, 20/10 ~17h50 BRT: **sem pedido de estorno** — não há o que pedir. Os termos do RI
+Digital (`ridigital.org.br/Auth/frmTermosAcesso.aspx`, lidos nesse dia) dizem que a Visualização de
+Matrícula "é definitiva e irreversível, não havendo devolução de créditos em caso de erro na
+solicitação" (Seção VIII) e que, emitida a certidão, não é possível "cancelar o pedido" nem "solicitar
+reembolso dos valores pagos" (Seção VI). Reembolso só existe para Pesquisa Prévia com divergência do
+cartório (Seção X) e para crédito comprado e não usado (Seção V.3). Pendência encerrada.
 
 Complemento 20/10 ~10h BRT, com OK do Felipe: os 3 atos entraram no ledger `provedor_custos` (#2477–#2479,
 `origem = teste`, sem lote/conta, `created_at` do protocolo) e aparecem na trilha como SEM CLIENTE.

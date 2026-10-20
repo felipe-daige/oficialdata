@@ -32,8 +32,8 @@ Testes: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest -c tests/ph
 
 - 62 funcionando · 3 fora (CCC, TJTO 1º/2º, por sessão) · em confirmação: `http_datageo` desde 17:31.
 - **INPI** (`inpi_marcas_titular`) saiu da venda às 13:20 — primeiro uso real da regra
-  (`ERRO_REDE` desde 01:01). O `AvisarPortaAdminJob` rodou sem falha; **confirmar com o Felipe que o
-  WhatsApp chegou** (o envio não grava em `whatsapp_mensagens`).
+  (`ERRO_REDE` desde 01:01). O WhatsApp do `AvisarPortaAdminJob` **chegou** (confirmado pelo Felipe;
+  o envio não grava em `whatsapp_mensagens`).
 - Cobertura do botão/teste: **61 com botão** · 99 "Ainda sem teste de porta" · 44 PJe por proxy pago ·
   21 dependem de navegador.
 
@@ -81,7 +81,7 @@ Testes: `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest -c tests/ph
 - 🔴 **Nunca desligar o baseline do `tests/Pest.php`** (`rpa.onr.base_url = ''`) para comparar: o A/B
   das 07:27–07:41 rodou testes contra o `rpa-onr` de produção com token real e protocolou 3 atos
   pagos (R$ 177,04, `docs/provedores/onr/smokes.md`). Hoje o `TestCase` também troca o `rpa.token`
-  por um falso. **Pendente do Felipe:** cancelamento/estorno no ONR ou baixar os documentos.
+  por um falso. Estorno: não existe nos termos do RI Digital; Felipe encerrou (ver `smokes.md`).
 - `consulta:canario-tribunal` faz `config()->set` e marca o ledger como `canario`: nunca rodar com
   `Artisan::call` dentro do worker (vazaria para as consultas de cliente). Por isso o job do botão abre
   processo próprio.
