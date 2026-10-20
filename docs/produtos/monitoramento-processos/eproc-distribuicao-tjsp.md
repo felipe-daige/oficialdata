@@ -45,7 +45,10 @@ em que a base EF distribuiu 1.362.
 - Volume medido: 15/07 1 · 17/08 0 · 15/09 84 · 01/10 134 · 16/10 1.053 · 19/10 **1.362**
   (Jefaz 587, RPV 332, procedimento comum 281, precatório 32, mandado de segurança 18, acidente do
   trabalho). **Execução fiscal ainda não aparece** — segue no e-SAJ por enquanto.
-- Retroativo da EF de 01/07 a 18/10 disparado em 20/10. Radar e vigilância não precisaram de mudança.
+- Retroativo da EF de 01/07 a 18/10 **concluído em 20/10**: 104 dias sem falha. A EF começou de fato
+  em **24/08/2026** (31 processos; antes, 0–1 esporádico). Índice EF: 13.671 processos, 29.632 partes;
+  “Vara da Fazenda” no índice passou de 3 para 1.628. Radar e vigilância não precisaram de mudança
+  (opções do radar renovadas).
 - Ficha desses processos pela consulta pública: instância `SP` acha processo da Fazenda (RPV medida
   em 20/10, ver ficha do TJSP).
 

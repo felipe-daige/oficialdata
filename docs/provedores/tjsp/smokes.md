@@ -7,6 +7,26 @@ tags: [provedor, evidencias, tjsp]
 
 # TJSP — provas e smokes
 
+## 2026-10-20 — Lista de Distribuição da base EF (pago, autorizado)
+
+Mesma autorização de captcha/proxy. Host `eproc-consulta.tjsp.jus.br/consulta_1gef` (o
+`eproc1g-ef` redireciona para lá), Turnstile `0x4AAAAAABC6galUOytMs1K-` pela residencial.
+
+| Dia | Linhas | Total declarado | Tentativas | s |
+|---|---|---|---|---|
+| 19/10 | 1.362 | 1.362 | 1 | 17,1 |
+| 16/10 | 1.053 | 1.053 | 1 | 13,6 |
+| 01/10 | 134 | 134 | 1 | 9,6 |
+| 15/09 | 84 | 84 | 1 | 8,4 |
+| 15/08 (sábado) · 17/08 · 15/06 | 0 | 0 | 1 | ~12 |
+| 15/07 | 1 | 1 | 1 | — |
+| Retroativo 01/07–18/10 (104 dias restantes) | 11.037 | fechou em todos | sem falha | ~15 min |
+
+~112 Turnstiles ≈ R$1,12 + banda residencial (listas gzip, pequenas; não medida por chamada).
+19/10: Jefaz 587, RPV 332, procedimento comum 281, precatório 32, MS 18; nenhuma execução fiscal.
+Gravado com `base = 'EF'` (commit `1b5871d8`, delta `prepararBaseEprocDistribuicao` aplicado em
+prod: ADD COLUMN em 1,2 s sobre 3,19 mi linhas).
+
 ## 2026-10-20 — Consulta pública eproc por CNJ, todas as instâncias (pago, autorizado)
 
 Usuário autorizou captcha e proxy. Script avulso no `oficialdata-app-1` chamando
