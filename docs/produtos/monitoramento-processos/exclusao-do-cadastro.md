@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-07
+atualizado: 2026-10-20
 owner: Felipe
 tags: [monitoramento-processos, cadastros, exclusao, schema]
 ---
@@ -55,6 +55,27 @@ E o peso está do lado do cliente: **1.262 dos 1.268 processos** apontam para `c
 linha dormente, então sem ele o `firstOrNew` não a encontra, tenta INSERT e estoura a unique
 `(user_id, numero_cnj)` — a varredura quebrando num processo que o usuário nem vê.
 
+## Excluir o processo pelo usuário (2026-10-20)
+
+O usuário exclui um ou mais processos na barra de seleção do acervo (`#barra-lote-excluir`) ou um
+processo na ficha (`data-excluir-processo`); os dois confirmam no `_modal-excluir-processos` e chamam
+`POST /app/processos/excluir` (`ids[]`, até 200), que roda `ExcluirProcessos`. Cliente continua sendo
+excluído só pelo perfil dele.
+
+- **Mesma dormência, não `delete`:** `arquivado_em` (preservado se já existia) + `excluido_em`,
+  `monitorado = false`, `proxima_varredura_em = null`; se estava monitorado, `monitorado_ate` e
+  `monitoramento_pausado_motivo = manual`, como o `desativar`. Movimentações ficam.
+- **Busca passiva não ressuscita:** `PersistenciaProcessos::gravarUm` só zera `arquivado_em` quando
+  `excluido_em` é nulo. Busca por documento, OAB ou vigilância segue gravando o dado pago, mas o
+  homônimo excluído não volta ao acervo.
+- **Volta só pelo número:** `MonitorarProcessoService::ativar` zera `arquivado_em` e `excluido_em`.
+- **Seleção do acervo marca só não monitorado** (a barra nasceu para "Monitorar selecionados");
+  processo monitorado se exclui pela ficha, cujo modal avisa que o monitoramento para.
+- **Agenda e painel do advogado** fazem join cru em `processos`, fora do scope global: ganharam
+  `whereNull('processos.arquivado_em')`, o que também tira de lá o prazo de processo arquivado pela
+  exclusão do cadastro (antes vazava).
+- Testes: `tests/Feature/Monitoramento/ExcluirProcessosTest.php`.
+
 ## Consulta paga: órfã, mas legível
 
 `consulta_resultados` era `cascadeOnDelete` — o **único** artefato pago que morria com o cadastro,
@@ -93,3 +114,6 @@ ninguém declarando o que não existe. A divergência de filosofia entre EFD (se
   `ClienteController::destroy`, `ParticipanteController::destroy` e `bulkExcluir`.
   `consulta_resultados` vira `nullOnDelete` com identidade do alvo por valor (253 backfilladas).
   6 testes em `tests/Feature/Cadastro/ExclusaoPreservaEntregaTest.php`.
+- 2026-10-20 — Exclusão de processo pelo usuário (acervo em lote + ficha): `processos.excluido_em`,
+  `ExcluirProcessos`, busca passiva não ressuscita, agenda/painel filtram arquivados. 8 testes em
+  `ExcluirProcessosTest.php`. Delta em prod: `ALTER TABLE processos ADD COLUMN excluido_em`.

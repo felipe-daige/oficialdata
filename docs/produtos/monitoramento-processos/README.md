@@ -5,6 +5,19 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Excluir processo do acervo — 20/10/2026
+
+- [x] Excluir um ou vários processos pela barra de seleção do acervo e um pela ficha, com modal de
+  confirmação. Dormência com `excluido_em` (linha do tempo paga fica), busca passiva não devolve,
+  monitorar pelo número traz de volta. Cliente segue excluído só pelo perfil. Contrato em
+  [exclusao-do-cadastro.md](exclusao-do-cadastro.md#excluir-o-processo-pelo-usuário-2026-10-20).
+- [x] Chrome headless 1440/390, claro/escuro, ficha e acervo reais renderizados como admin em
+  transação revertida, XHR abortados: modal abre, Esc fecha, sem overflow; barra do acervo ganhou
+  `flex-wrap` (a 390 px o quarto controle saía da tela). Prints descartados (dados reais).
+
+Log 20/10/2026 — Exclusão de processo pelo usuário; 8 testes/34 asserções, Pint; delta
+`processos.excluido_em` aplicado em prod.
+
 ## Radar de distribuição — 19/10/2026
 
 - [x] Processo novo do eproc do TJSP por tema (classe/assunto) e região (localidade/órgão), só admin

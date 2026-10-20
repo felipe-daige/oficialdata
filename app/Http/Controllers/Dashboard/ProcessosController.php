@@ -2703,4 +2703,25 @@ class ProcessosController extends Controller
 
         return response()->json(['ok' => true]);
     }
+
+    /**
+     * Exclui um ou mais processos do acervo — lote do acervo e ficha do processo.
+     *
+     * Dormência, não `delete`: a linha do tempo paga fica, e a busca passiva não o devolve. Ver
+     * `ExcluirProcessos`.
+     */
+    public function excluir(Request $request, \App\Actions\Monitoramento\ExcluirProcessos $excluir)
+    {
+        $validado = $request->validate([
+            // Mesmo teto do `monitorarLote`: guarda contra request forjado, não limite de produto.
+            'ids' => ['required', 'array', 'min:1', 'max:200'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $excluidos = DB::transaction(fn () => $excluir->execute((int) Auth::id(), array_values(array_unique($validado['ids']))));
+
+        abort_if($excluidos === 0, 404);
+
+        return response()->json(['ok' => true, 'excluidos' => $excluidos]);
+    }
 }

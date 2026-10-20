@@ -286,7 +286,13 @@ class PersistenciaProcessos
         // lápide: se a origem devolve o processo para um alvo que o usuário consultou agora, ele
         // volta ao acervo com a linha do tempo que já tinha — que é o motivo inteiro de não
         // apagá-lo quando o cadastro dono foi excluído.
-        $processo->arquivado_em = null;
+        //
+        // 🔴 Exceto o que o USUÁRIO excluiu (`excluido_em`): a busca por documento, OAB ou
+        // vigilância devolveria o homônimo que ele acabou de tirar. A gravação segue — o dado foi
+        // pago —, mas o processo continua fora do acervo até monitorarem pelo número.
+        if ($processo->excluido_em === null) {
+            $processo->arquivado_em = null;
+        }
 
         // Movimentações conhecidas ANTES de gravar as novas — é a âncora do diff e da lacuna.
         //

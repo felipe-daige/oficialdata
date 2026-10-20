@@ -227,6 +227,9 @@ class AgendaPrazos
         return ProcessoMovimentacao::query()
             ->join('processos', 'processos.id', '=', 'processo_movimentacoes.processo_id')
             ->where('processos.user_id', $userId)
+            // Join cru não passa pelo scope global de `Processo`: sem isto o prazo do processo
+            // arquivado (cadastro excluído ou o próprio processo excluído) seguia na agenda.
+            ->whereNull('processos.arquivado_em')
             ->whereNotNull('processo_movimentacoes.prazo_inicio_em')
             ->whereBetween('processo_movimentacoes.prazo_inicio_em', [$de->toDateString(), $ate->toDateString()])
             ->orderBy('processo_movimentacoes.prazo_inicio_em')

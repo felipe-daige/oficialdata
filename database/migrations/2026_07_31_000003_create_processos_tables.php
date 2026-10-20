@@ -124,6 +124,11 @@ return new class extends Migration
             // vínculo com a parte é `??=` (quem achou primeiro), então o mesmo CNJ pode interessar
             // a DOIS cadastros e apagar pelo dono nominal levaria junto o do outro.
             $table->timestamp('arquivado_em')->nullable();
+            // O USUÁRIO tirou o processo do acervo (2026-10-20). Vem sempre junto de
+            // `arquivado_em` — é a mesma dormência —, mas a busca passiva (documento, OAB,
+            // vigilância) não o ressuscita: só o ato explícito pelo número. Sem esta marca o
+            // homônimo excluído voltaria na próxima varredura da parte.
+            $table->timestamp('excluido_em')->nullable();
 
             $table->boolean('ativo')->default(true);
             $table->timestamps();

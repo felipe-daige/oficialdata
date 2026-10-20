@@ -931,6 +931,10 @@ Route::middleware([
         ->name('app.processos.desmonitorar');
     Route::post('app/processos/{id}/periodo', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'alterarPeriodo'])
         ->whereNumber('id')->name('app.processos.periodo');
+    // Excluir do acervo (um ou vários): dormência com `excluido_em`, nunca `delete` — a linha do
+    // tempo paga fica e a busca passiva não o devolve. Ver `ExcluirProcessos`.
+    Route::post('app/processos/excluir', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'excluir'])
+        ->name('app.processos.excluir');
 
     // Pasta de um processo que ficou SEM parte (legado do tempo em que "Sem vínculo" era opção).
     // Órfão custa uma chamada paga por processo em vez de por parte e some das telas que agrupam

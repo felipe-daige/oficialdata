@@ -140,6 +140,8 @@ class PainelAdvogadoService
         return ProcessoMovimentacao::query()
             ->join('processos', 'processos.id', '=', 'processo_movimentacoes.processo_id')
             ->where('processos.user_id', $userId)
+            // Join cru não passa pelo scope global de `Processo`: processo arquivado/excluído sai.
+            ->whereNull('processos.arquivado_em')
             ->whereIn('processo_movimentacoes.tier', [
                 ProcessoMovimentacao::TIER_CRITICO,
                 ProcessoMovimentacao::TIER_RELEVANTE,

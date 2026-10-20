@@ -294,7 +294,7 @@
                 if (e.__coberturaFechou || e.__painelFechou) return;
                 if (document.querySelector('[data-cobertura-modal]:not(.hidden)')) return;
 
-                var abertos = ['modal-novo-processo', 'modal-busca-documento', 'modal-parar-monitoramento', 'modal-chave-eproc']
+                var abertos = ['modal-novo-processo', 'modal-busca-documento', 'modal-parar-monitoramento', 'modal-chave-eproc', 'modal-excluir-processos']
                     .map(function (id) { return document.getElementById(id); })
                     .filter(function (m) { return m && !m.classList.contains('hidden'); });
 
@@ -438,6 +438,7 @@
 
         var iniciarMonitoramento = ligarConfirmacaoMonitoramento(page);
         var pararMonitoramento = ligarPararMonitoramento();
+        ligarExcluirProcessos(page);
         var vincularParte = ligarVincularParte();
         ligarChaveEproc(page);
 
@@ -521,6 +522,104 @@
                 });
                 irPara(window.location.pathname + window.location.search);
             });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+    // Excluir do acervo — barra de seleção do acervo e ficha do processo (2026-10-20).
+    //
+    // Mesmo modal para as duas portas. Na ficha a identidade vem do botão (`data-excluir-*`); no
+    // acervo, da seleção — que só marca processo NÃO monitorado, então o aviso de monitoramento
+    // aparece apenas na ficha. Quem decide o que some é o servidor (`ExcluirProcessos`).
+    // ─────────────────────────────────────────────────────────────────────────────────────────
+
+    function ligarExcluirProcessos(page) {
+        var modal = document.getElementById('modal-excluir-processos');
+        if (!modal) return;
+
+        var confirmar = document.getElementById('btn-confirmar-excluir');
+        var erro = document.getElementById('excluir-erro');
+        var alvo = null;
+
+        function texto(id, valor) {
+            var el = document.getElementById(id);
+            if (el) el.textContent = valor;
+        }
+
+        function fechar() {
+            painel('modal-excluir-processos', false);
+        }
+
+        function abrir(pedido) {
+            alvo = pedido;
+            texto('excluir-identidade', pedido.identidade);
+            texto('excluir-detalhe', pedido.detalhe);
+            document.getElementById('excluir-monitorado')?.classList.toggle('hidden', !pedido.monitorado);
+            if (erro) erro.textContent = '';
+            confirmar.disabled = false;
+            confirmar.textContent = 'Excluir';
+            painel('modal-excluir-processos', true);
+            // Foco no botão SEGURO: Enter logo depois de abrir não pode excluir sem leitura.
+            document.getElementById('btn-cancelar-excluir')?.focus();
+        }
+
+        document.getElementById('btn-fechar-excluir')?.addEventListener('click', fechar);
+        document.getElementById('btn-cancelar-excluir')?.addEventListener('click', fechar);
+
+        confirmar?.addEventListener('click', function () {
+            if (!alvo) return;
+
+            confirmar.disabled = true;
+            confirmar.textContent = 'Excluindo…';
+
+            post('/app/processos/excluir', { ids: alvo.ids })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (res) {
+                    if (!res.ok) throw new Error();
+
+                    var n = res.d.excluidos;
+                    guardarAviso({
+                        titulo: n === 1 ? 'Processo excluído do acervo.' : n + ' processos excluídos do acervo.',
+                        detalhe: 'O histórico já coletado fica guardado. Para recuperar, monitore pelo número do processo.',
+                    });
+                    fechar();
+                    irPara(alvo.destino);
+                })
+                .catch(function () {
+                    if (erro) erro.textContent = 'Não foi possível excluir agora. Tente de novo.';
+                    confirmar.disabled = false;
+                    confirmar.textContent = 'Excluir';
+                });
+        });
+
+        page.addEventListener('click', function (e) {
+            var botao = e.target.closest('[data-excluir-processo]');
+            if (!botao) return;
+
+            abrir({
+                ids: [parseInt(botao.dataset.excluirProcesso, 10)],
+                identidade: botao.dataset.excluirNumero || '',
+                detalhe: botao.dataset.excluirClasse || '',
+                monitorado: botao.dataset.excluirMonitorado === '1',
+                // Da ficha, a página do processo deixa de existir no acervo: volta para ele.
+                destino: '/app/processos/acervo',
+            });
+        });
+
+        document.getElementById('barra-lote-excluir')?.addEventListener('click', function () {
+            var ids = Array.prototype.slice
+                .call(page.querySelectorAll('[data-selecionar-processo]:checked'))
+                .map(function (cb) { return parseInt(cb.dataset.processoId, 10); })
+                .filter(function (id) { return id > 0; });
+            if (!ids.length) return;
+
+            abrir({
+                ids: ids,
+                identidade: ids.length === 1 ? '1 processo selecionado' : ids.length + ' processos selecionados',
+                detalhe: 'Saem do acervo com o histórico guardado.',
+                monitorado: false,
+                destino: window.location.pathname + window.location.search,
+            });
+        });
     }
 
     /** A prévia lê preço e acervo locais; só a confirmação ativa a consulta paga. */

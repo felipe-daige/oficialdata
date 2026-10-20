@@ -744,6 +744,20 @@
                 Serviço auxiliar de acompanhamento. Não substitui a consulta ao Diário de Justiça nem
                 ao sistema do tribunal, e não constitui aviso oficial de prazo.
             </p>
+
+            {{-- Ação de saída no pé da coluna, longe dos botões do dia a dia. Confirma no
+                 `_modal-excluir-processos`; processo já excluído não mostra o botão. --}}
+            @if(! $processo->excluido_em)
+                <button type="button"
+                        data-excluir-processo="{{ $processo->id }}"
+                        data-excluir-numero="{{ $processo->numero_formatado ?: $processo->numero_cnj }}"
+                        data-excluir-classe="{{ collect([$processo->classe ?: 'Classe não informada', $processo->tribunal])->filter()->implode(' · ') }}"
+                        data-excluir-monitorado="{{ $processo->monitorado ? '1' : '' }}"
+                        class="w-full inline-flex items-center justify-center rounded text-sm font-semibold px-4"
+                        style="min-height: 2.75rem; background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
+                    Excluir processo
+                </button>
+            @endif
         </aside>
     </div>
 </div>
@@ -756,6 +770,7 @@
 
 {{-- Também sem dependência de variável: carrega as pastas por fetch. --}}
 @include('autenticado.processos._modal-vincular-parte')
+@include('autenticado.processos._modal-excluir-processos')
 
 {{-- Chave de acesso do eproc — só existe nesta tela: é ajuste POR PROCESSO, não do acervo. --}}
 @include('autenticado.processos._modal-chave-eproc')

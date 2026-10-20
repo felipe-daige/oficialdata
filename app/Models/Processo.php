@@ -29,7 +29,7 @@ class Processo extends Model
         'possivel_lacuna', 'lacuna_de', 'lacuna_ate', 'ativo', 'eproc_chave',
         'monitorado', 'monitorado_desde', 'monitorado_ate', 'frequencia_dias', 'frequencia_escolhida',
         'proxima_varredura_em', 'cobrado_ate', 'monitoramento_pausado_motivo',
-        'arquivado_em',
+        'arquivado_em', 'excluido_em',
     ];
 
     protected $casts = [
@@ -60,6 +60,7 @@ class Processo extends Model
         'proxima_varredura_em' => 'datetime',
         'cobrado_ate' => 'datetime',
         'arquivado_em' => 'datetime',
+        'excluido_em' => 'datetime',
     ];
 
     /**

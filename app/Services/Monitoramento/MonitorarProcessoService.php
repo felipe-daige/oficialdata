@@ -79,12 +79,14 @@ class MonitorarProcessoService
 
         // `comArquivados()`: o dormente existe para a unique `(user_id, numero_cnj)` mesmo
         // escondido do acervo. Sem isto, mandar monitorar um processo arquivado tentaria criar
-        // um segundo e estouraria. Monitorar é justamente o ato que o traz de volta.
+        // um segundo e estouraria. Monitorar é justamente o ato que o traz de volta — inclusive o
+        // que o usuário excluiu: é pelo número, então ele quer ESTE processo (ver `ExcluirProcessos`).
         $processo = Processo::comArquivados()->firstOrNew([
             'user_id' => $user->id,
             'numero_cnj' => $numeroCnj,
         ]);
         $processo->arquivado_em = null;
+        $processo->excluido_em = null;
 
         if ($processo->monitorado) {
             // Nada de novo foi assumido — e o abatimento paga a CONVERSÃO, não o clique.

@@ -468,7 +468,8 @@
             <p class="text-sm text-gray-500 mt-0.5" id="barra-lote-detalhe"></p>
         </div>
 
-        <div class="flex items-center gap-2">
+        {{-- `flex-wrap`: com o Excluir são quatro controles, e a 390px o último saía da tela. --}}
+        <div class="flex items-center gap-2 flex-wrap">
             <select id="barra-lote-periodo"
                     class="text-sm border border-gray-300 rounded py-2 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
                 <option value="">Automático</option>
@@ -486,6 +487,12 @@
             <button type="button" id="barra-lote-limpar"
                     class="filtro-acao bg-white border border-gray-300 text-gray-600 hover:bg-gray-50 rounded text-sm font-medium px-4 py-2">
                 Limpar
+            </button>
+            {{-- Abre `_modal-excluir-processos`; a seleção é a mesma do monitorar em lote. --}}
+            <button type="button" id="barra-lote-excluir"
+                    class="filtro-acao rounded text-sm font-medium px-4 py-2"
+                    style="background-color: var(--ui-tint-red-bg); border: 1px solid var(--ui-tint-red-border); color: var(--ui-tint-red-text)">
+                Excluir
             </button>
             <button type="button" id="barra-lote-confirmar"
                     class="filtro-acao text-white hover:opacity-90 rounded text-sm font-medium px-4 py-2 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -506,6 +513,7 @@
 @include('autenticado.processos._modal-parar-monitoramento')
 @include('autenticado.processos._modal-confirmar-monitoramento')
 @include('autenticado.processos._modal-vincular-parte')
+@include('autenticado.processos._modal-excluir-processos')
 
 {{-- Motor da compra de páginas restantes (modal de confirmação + funções globais). O acervo por
      cliente oferece a mesma compra do detalhe da consulta, e usa exatamente o mesmo caminho. --}}
