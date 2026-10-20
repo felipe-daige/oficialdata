@@ -52,6 +52,7 @@ import { espiar as espiarRiDigital } from './onr/ridigital/espiar.js';
 import { medirPedidoCertidao, validarPassos as validarPassosMedicao } from './onr/ridigital/certidao-medir.js';
 import { prepararFormularioCertidao } from './onr/ridigital/certidao-formulario.js';
 import { pedirCertidao, pedidoCertidaoPermitido } from './onr/ridigital/certidao-pedido.js';
+import { atoAutorizado } from './onr/ridigital/ato-autorizado.js';
 import { estadoCertidao } from './onr/ridigital/certidao-estado.js';
 import { diaDeHoje, lerProtocolosDoDia } from './onr/ridigital/certidao-dia.js';
 import { caiuNoLogin as caiuNoLoginRi, urlDaPagina as urlDaPaginaRi } from './onr/ridigital/paginas.js';
@@ -352,6 +353,11 @@ const rotas = {
   // que o cliente HTTP desconecta: intenção e protocolo seguem duráveis em disco.
   'POST /onr/certidao/pedido': async (corpo) => {
     if (!pedidoCertidaoPermitido()) return { estado: 'PROTOCOLO_DESLIGADO' };
+    const aut = await atoAutorizado({ rota: 'certidao', chave: corpo.chave_idempotencia, valor: corpo.emolumento ?? null });
+    if (!aut.ok) {
+      log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'certidao', motivo: aut.motivo });
+      return { estado: 'NAO_AUTORIZADO', motivo: aut.motivo };
+    }
     return emFila(contaOnr(), 'ri-certidao-pedido', () => comPagina(async (page) => {
       await restaurarSessao(page);
       return pedirCertidao(page, corpo);
@@ -379,6 +385,11 @@ const rotas = {
     }))),
   'POST /onr/vm/pedido': async corpo => {
     if (!pedidoVmPermitido()) return { estado: 'PROTOCOLO_DESLIGADO' };
+    const aut = await atoAutorizado({ rota: 'vm', chave: corpo.chave_idempotencia, valor: corpo.emolumento ?? null });
+    if (!aut.ok) {
+      log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'vm', motivo: aut.motivo });
+      return { estado: 'NAO_AUTORIZADO', motivo: aut.motivo };
+    }
     // Ato não é abandonado após cliente HTTP desconectar: intenção/protocolo continuam duráveis.
     return emFila(contaOnr(), 'vm-pedido', () => comPagina(async page => {
       await restaurarSessaoVm(page);
@@ -515,6 +526,11 @@ const rotas = {
   // Roda só com `RPA_ONR_PERMITIR_PROTOCOLO=true` (conferido de novo dentro de `pesquisa`), e o
   // Laravel confere a trava dele antes de chegar aqui.
   'POST /onr/pnb/pesquisa': async (corpo) => {
+    const aut = await atoAutorizado({ rota: 'pnb-pesquisa', chave: corpo.chave_autorizacao });
+    if (!aut.ok) {
+      log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'pnb-pesquisa', motivo: aut.motivo });
+      throw new FalhaRpa(CODIGO.CREDENCIAL_RECUSADA, `NAO_AUTORIZADO: ${aut.motivo}`);
+    }
     const conta = contaOnr();
     return emFila(conta, 'pnb-pesquisa', () =>
       comPagina(async (page) => ({
@@ -600,6 +616,11 @@ const rotas = {
   // 🔴 Paga um pedido JÁ criado (pendente). Mesma trava do `/pesquisa`. É o que a reconciliação
   // da F3 chama para resolver o "criar-sem-pagar" sem protocolar de novo.
   'POST /onr/pnb/pagar': async (corpo) => {
+    const aut = await atoAutorizado({ rota: 'pnb-pagar', chave: corpo.cobrancaId ?? corpo.cobranca_uuid });
+    if (!aut.ok) {
+      log.aviso('ato pago RECUSADO: sem autorização da produção', { rota: 'pnb-pagar', motivo: aut.motivo });
+      throw new FalhaRpa(CODIGO.CREDENCIAL_RECUSADA, `NAO_AUTORIZADO: ${aut.motivo}`);
+    }
     const conta = contaOnr();
     return emFila(conta, 'pnb-pagar', () =>
       comPagina(async (page) => ({
