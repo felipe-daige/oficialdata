@@ -82,6 +82,18 @@ entrada da aba já logada. Aba própria fechada pelo `/json/close`; demais abas 
 Mesmo com acesso, o e-CNPJ de empresa de tecnologia não é perfil de advogado/sociedade/assistente
 do Provimento Conjunto 326/2025 — ver a [ficha do TJSP](../../provedores/tjsp/README.md).
 
+**Medição de 19/10/2026 (~21:40), R$ 0 — RESPONDIDA:** o Felipe, pelo VNC, na sessão **Jus Postulandi**
+autenticada (Chrome do display :93, eproc SP/1º grau), abriu três processos de terceiros: o pedido de
+RJ `4203570-25.2026.8.26.0100`, o pedido de RJ `4196120-31.2026.8.26.0100` (24 eventos) e o
+procedimento comum `4192923-68.2026.8.26.0100` (21ª–25ª Varas Cíveis). Nos três, os eventos das
+partes aparecem como **"evento não gerou documento"** — inclusive a distribuição, que traz a inicial;
+**só os atos do juiz (despacho/decisão) abrem**. Logo, **o perfil Jus Postulandi não entrega a inicial
+nem os anexos** de processo de terceiro, e não é sigilo do processo (o comum se comportou igual).
+Para entregar inicial e anexos, o caminho segue sendo a credencial eproc de **advogado** do escritório
+cliente (caminho (a)); peças sob sigilo continuam fora em qualquer perfil. O que dá para entregar já:
+número, classe, vara, partes, eventos e os despachos/decisões. Acesso VNC temporário (porta 5913 só
+para o IP do Felipe) aberto e fechado na mesma hora; nada baixado.
+
 ## 3. Ética (OAB)
 
 Se o escritório usar o radar para abordar devedores ou credores, vale o limite do Provimento
