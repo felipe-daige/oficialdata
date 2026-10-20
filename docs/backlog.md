@@ -1648,3 +1648,5 @@ tags: [backlog]
 - [x] 2026-10-19 — [Radar de distribuição — quantidades](produtos/radar-distribuicao/README.md#quantidades-no-formulário--19102026): total da UF e "(n)" por filtro no recorte de 30 dias, com carregamento.
 
 - [x] 2026-10-19 — [Radar de distribuição — transições e carregamento sob demanda](produtos/radar-distribuicao/README.md#transições-e-carregamento-sob-demanda--19102026): View Transitions, pré-carga no hover, esqueletos, mapa e opções aos poucos.
+
+- [ ] 2026-10-19 — [Sessões logadas e keep-alive](plataforma/rpa/sessoes-logadas.md): juntar logins, keep-alives e vigias espalhados num catálogo único com painel admin, alertas e runbook de restart do `rpa-1`.
