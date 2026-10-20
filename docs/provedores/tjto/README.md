@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: OficialData
 tags: [judicial, tribunal, tjto]
 ---
@@ -71,3 +71,11 @@ Preservar Chrome `tjsp-eproc-processos` e rpa-1; não usar OAB pessoal do Felipe
 - [x] Cada chave eproc liberada bloqueia por processo parado ou falha do grau correspondente; recuperação de um grau não libera o outro. Certidões/SPROC preservados.
 
 Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.
+
+## Sessão gov.br caída no Chrome do eproc — 20/10/2026
+
+- [ ] Eproc 1º/2º **fora de venda**: atendente religado pelo religador do host (00:08), batimento fresco com os dois graus `false`; a sessão gov.br do Chrome `:92` caiu (o reboot do host de 17/10 parou o atendente, e a sessão expirou depois).
+- [ ] Login humano por VNC no `:92` recusado pelo gov.br com `ERL0039300` mesmo com captcha correto e sem atendente conectado — mesmo padrão de 19/10 em [rpa](../../plataforma/rpa/README.md#login-humano-govbr-em-diagnóstico--19102026), em que só o Chrome sem porta de automação aceitou o login.
+- [ ] Próximo passo: atendente TJTO no modo de conexão consentida (Chrome sem porta de automação, como o MTE); hoje `tjto-atendente.mjs`, `TjtoTransporte` e o religador assumem o perfil do `:92`. Certidões/SPROC não dependem desta sessão.
+
+Log: 20/10/2026 — Tentativa de relogin sem sucesso; Chrome `:92`, atendentes e religador preservados, VNC e firewall fechados. Sem consulta paga.

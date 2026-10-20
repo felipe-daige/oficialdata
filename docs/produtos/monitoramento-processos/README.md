@@ -1560,7 +1560,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 - [x] Origem `0000` sem grau informado lê o 2º grau (`Processo::grauDoNumero`).
 - [x] Tribunal que responde sem o número encerra a espera como `nao_localizado` ("O tribunal não localizou este processo"), não como sem resposta; estorno igual.
 - [ ] Revisão visual do banner `nao_localizado` nos dois temas, desktop e celular.
-- [ ] TJMT 17039 (`1009473-81.2023.8.11.0041`) sem causa individual confirmada.
+- [x] TJMT 17039 (`1009473-81.2023.8.11.0041`): DV válido, `nao_encontrado` na consulta pública do TJMT e ausente do DataJud (processo de 2023) — não é falha nossa; passa a aparecer como "não localizado".
 
 ## Log de progresso
 
