@@ -409,7 +409,31 @@ return new class extends Migration
 
         $this->prepararDescobertaTjsp();
         $this->prepararRadarDistribuicao();
+        $this->prepararBaseEprocDistribuicao();
         $this->prepararExecucoesMonitoramento();
+    }
+
+    /**
+     * Base EF do eproc do TJSP (execução fiscal e Fazenda Pública), que publica a Lista de
+     * Distribuição em host próprio (`consulta_1gef`) — 2026-10-20. `base` = '' na lista principal de
+     * cada grau, 'EF' na de execução fiscal; a contagem do dia é por base. Default constante: no
+     * PostgreSQL o ADD COLUMN não reescreve a tabela. Delta aditivo, aplicado em prod à mão.
+     * Ledger instalado depois deste delta precisa rodá-lo de novo; sem a coluna, o coletor grava
+     * ledger só da lista principal.
+     */
+    public function prepararBaseEprocDistribuicao(): void
+    {
+        if (! Schema::hasColumn('eproc_distribuicoes', 'base')) {
+            Schema::table('eproc_distribuicoes', fn (Blueprint $table) => $table->string('base', 4)->default(''));
+        }
+
+        if (Schema::hasTable('eproc_distribuicao_coletas') && ! Schema::hasColumn('eproc_distribuicao_coletas', 'base')) {
+            Schema::table('eproc_distribuicao_coletas', function (Blueprint $table) {
+                $table->string('base', 4)->default('');
+                $table->dropUnique(['tribunal', 'grau', 'dia']);
+                $table->unique(['tribunal', 'grau', 'base', 'dia']);
+            });
+        }
     }
 
     /**

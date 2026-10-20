@@ -208,11 +208,13 @@ volta, "reduzir movimento" sem transição. 26 testes Pest.
   "Recuperação Judicial" ~1/3 são habilitações e classificações de crédito.
 - [ ] Fase 4 — decidir preço/plano e liberar para cliente (`liberadoPara()` é o único gate).
 - [ ] WhatsApp como canal do aviso (padrão `WhatsappChannel` das outras notificações).
+- [x] Base EF do eproc (Fazenda Pública, Jefaz, RPV, precatório, acidente do trabalho): entra no índice desde 20/10/2026, retroativo desde 01/07 — ver [índice](../monitoramento-processos/eproc-distribuicao-tjsp.md#base-ef--fazenda-pública-e-execução-fiscal-20102026).
 - [ ] Ampliar cobertura: e-SAJ do TJSP e outros tribunais — ver [viabilidade.md](viabilidade.md).
 - [ ] Inicial e anexos — depende de acesso documental ao eproc; ver [viabilidade.md](viabilidade.md).
 
 ## Testes
 
+- 2026-10-20 — Índice passou a coletar a base EF (Fazenda Pública/execução fiscal) do eproc; o radar enxerga as varas da Fazenda e Jefaz sem mudança própria.
 `docker exec oficialdata-app-test-1 sh -c './vendor/bin/pest tests/Feature/Monitoramento/RadarDistribuicaoTest.php'`
 — 26 testes. Desde a tela nova (19/10/2026), além dos abaixo: cobertura obrigatória e UF indisponível
 recusada (inclusive manual); edição vale para a próxima varredura, sem achado retroativo e sem

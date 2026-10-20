@@ -18,7 +18,9 @@ class CalendarioDistribuicaoTjsp
             throw new \InvalidArgumentException('Informe intervalo válido de até 731 dias e graus 1/2.');
         }
         $instalado = Schema::hasTable('eproc_distribuicao_coletas');
+        // Calendário da lista PRINCIPAL de cada grau; a base EF tem ledger próprio (`base = 'EF'`).
         $coletas = $instalado ? EprocDistribuicaoColeta::where('tribunal', '8.26')->whereIn('grau', $graus)
+            ->when(Schema::hasColumn('eproc_distribuicao_coletas', 'base'), fn ($q) => $q->where('base', ''))
             ->whereBetween('dia', [$desde, $ate])->get()->keyBy(fn ($c) => $c->dia->format('Y-m-d').':'.$c->grau) : collect();
         $dias = [];
         $faltam = 0;

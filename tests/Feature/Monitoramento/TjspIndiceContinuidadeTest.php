@@ -89,6 +89,66 @@ it('falha após primeiro bloco de500 reverte todo o dia e registra necessidade d
         ->and(EprocDistribuicaoColeta::whereDate('dia', '2026-10-14')->where('grau', 2)->firstOrFail()->status)->toBe('falha');
 });
 
+/**
+ * 🔴 A base EF do eproc (execução fiscal e Fazenda Pública) publica a lista em host próprio,
+ * `consulta_1gef`. Medido em 2026-10-20: a lista do `consulta_1g` não a traz — o índice tinha 3
+ * processos de Vara da Fazenda e nenhuma execução fiscal. A contagem do dia é por base: misturar
+ * com a lista SP do mesmo grau faria o total nunca fechar.
+ */
+it('coleta a lista da base EF no host próprio sem misturar com a lista SP do 1º grau', function () {
+    config()->set('rpa.proxy', ['ativo' => false]);
+    config()->set('rpa.proxy_residencial', [
+        'ativo' => true, 'host' => 'residencial.test', 'porta' => 12321, 'usuario' => 'u', 'senha' => 's',
+        'tipo' => 'http', 'pais' => 'country-br', 'sessao_ttl' => 'lifetime-30m',
+    ]);
+    $sp = EprocDistribuicao::create(['tribunal' => '8.26', 'grau' => 1, 'numero_cnj' => '40000010020268260100',
+        'dia_lista' => '2026-10-19', 'distribuido_em' => '2026-10-19 10:00:00']);
+    Http::fake(fn ($req) => Http::response($req->method() === 'GET' ? '<div data-sitekey="controle"></div>' : '<html>lista EF</html>'));
+    $parser = Mockery::mock(ListaDistribuicaoParser::class);
+    $parser->shouldReceive('totalDeclarado')->once()->andReturn(2);
+    $parser->shouldReceive('linhas')->once()->andReturn(array_map(fn ($n) => [
+        'numero_cnj' => $n, 'classe' => 'EXECUÇÃO FISCAL', 'assunto' => 'IPTU', 'localidade' => 'São Paulo',
+        'orgao' => 'Vara das Execuções Fiscais Municipais', 'distribuido_em' => '2026-10-19 11:00:00',
+        'partes' => [['nome' => 'MUNICIPIO DE SAO PAULO', 'polo' => 'ativo', 'papel' => 'EXEQUENTE']],
+    ], ['40000020020268260090', '40000030020268260090']));
+    $solver = Mockery::mock(CapSolver::class);
+    $solver->shouldReceive('resolverTurnstile')->once()->andReturn('simulado');
+
+    $r = (new ColetorDistribuicaoEproc($parser, $solver))->coletar(\Carbon\Carbon::parse('2026-10-19'), 1, 'EF');
+
+    expect($r['status'])->toBe('sucesso')->and($r['linhas'])->toBe(2)
+        ->and(EprocDistribuicao::where('base', 'EF')->whereDate('dia_lista', '2026-10-19')->count())->toBe(2)
+        ->and($sp->fresh()->base)->toBe('')
+        ->and(EprocDistribuicaoColeta::where('grau', 1)->where('base', 'EF')->whereDate('dia', '2026-10-19')->firstOrFail()->status)->toBe('completa')
+        ->and(EprocDistribuicaoColeta::where('grau', 1)->where('base', '')->whereDate('dia', '2026-10-19')->exists())->toBeFalse();
+    Http::assertSent(fn ($req) => str_starts_with($req->url(), 'https://eproc-consulta.tjsp.jus.br/consulta_1gef/'));
+    Http::assertNotSent(fn ($req) => str_starts_with($req->url(), 'https://eproc-consulta.tjsp.jus.br/consulta_1g/'));
+});
+
+it('o comando coleta por padrão as listas SP e EF do 1º grau e a do 2º grau', function () {
+    config()->set('consultas.providers.eproc_distribuicao.habilitado', true);
+    $coletor = Mockery::mock(ColetorDistribuicaoEproc::class);
+    foreach ([[1, ''], [1, 'EF'], [2, '']] as [$g, $b]) {
+        $coletor->shouldReceive('coletar')->once()
+            ->withArgs(fn ($dia, $grau, $base = '') => $grau === $g && $base === $b)
+            ->andReturn(['status' => 'sucesso', 'grau' => $g, 'base' => $b, 'dia' => '2026-10-19', 'linhas' => 0,
+                'partes' => 0, 'total_declarado' => 0, 'mensagem' => null]);
+    }
+    app()->instance(ColetorDistribuicaoEproc::class, $coletor);
+    $vigilancias = Mockery::mock(\App\Services\Monitoramento\VigilanciaPartes::class);
+    $vigilancias->shouldReceive('varrerIndiceDistribuicao')->andReturn(0);
+    app()->instance(\App\Services\Monitoramento\VigilanciaPartes::class, $vigilancias);
+
+    $this->artisan('eproc:distribuicao-coletar', ['--dia' => '2026-10-19'])
+        ->expectsOutputToContain('1º grau (EF)')
+        ->assertExitCode(0);
+});
+
+it('recusa base EF fora do 1º grau', function () {
+    expect(fn () => (new ColetorDistribuicaoEproc)->coletar(\Carbon\Carbon::parse('2026-10-19'), 2, 'EF'))
+        ->toThrow(\InvalidArgumentException::class);
+});
+
 it('coleta bem sucedida do dia corrente fica aberta e não declara dia completo', function () {
     Http::fake(fn ($req) => Http::response($req->method() === 'GET' ? '<div data-sitekey="controle"></div>' : 'Nenhum registro encontrado'));
     $solver = Mockery::mock(CapSolver::class);

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * Coleta a Lista de Distribuição do eproc do TJSP (índice por nome de parte).
  *
- *   php artisan eproc:distribuicao-coletar                 # ontem, 1º e 2º grau
+ *   php artisan eproc:distribuicao-coletar                 # ontem: 1º grau (SP e EF) e 2º grau
  *   php artisan eproc:distribuicao-coletar --dia=2026-09-30 --grau=1
  *   php artisan eproc:distribuicao-coletar --dias=7        # retroativo: os últimos 7 dias
  *   php artisan eproc:distribuicao-coletar --hoje          # o dia corrente, ainda aberto
@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Log;
  */
 class EprocDistribuicaoColetarCommand extends Command
 {
-    protected $signature = 'eproc:distribuicao-coletar {--dia= : AAAA-MM-DD (padrão: ontem)} {--dias=1 : quantos dias para trás, terminando no --dia} {--grau=* : 1 e/ou 2 (padrão: ambos)} {--hoje : a lista do dia corrente, ainda aberta (coletas ao longo do dia)}';
+    protected $signature = 'eproc:distribuicao-coletar {--dia= : AAAA-MM-DD (padrão: ontem)} {--dias=1 : quantos dias para trás, terminando no --dia} {--grau=* : 1 e/ou 2 (padrão: ambos; o 1º inclui a base EF)} {--hoje : a lista do dia corrente, ainda aberta (coletas ao longo do dia)}';
 
     protected $description = 'Coleta a lista de distribuição pública do eproc do TJSP para o índice por nome de parte';
 
@@ -36,14 +36,16 @@ class EprocDistribuicaoColetarCommand extends Command
         $fim = $this->option('hoje') ? Carbon::today('America/Sao_Paulo') : ($this->option('dia') ? Carbon::parse((string) $this->option('dia'), 'America/Sao_Paulo') : Carbon::yesterday('America/Sao_Paulo'));
         $dias = max(1, (int) $this->option('dias'));
         $graus = array_values(array_intersect(array_map('intval', (array) $this->option('grau')) ?: [1, 2], [1, 2]));
+        // A base EF (execução fiscal e Fazenda Pública) tem lista própria no 1º grau desde 2026-10-20.
+        $listas = array_values(array_filter([[1, ''], [1, 'EF'], [2, '']], fn (array $l) => in_array($l[0], $graus, true)));
         $falhas = 0;
 
         for ($i = $dias - 1; $i >= 0; $i--) {
             $dia = $fim->copy()->subDays($i);
 
-            foreach ($graus as $grau) {
-                $r = $coletor->coletar($dia, $grau);
-                $this->line(sprintf('%s · %dº grau · %s · %d linhas · %d partes%s', $r['dia'], $grau, $r['status'], $r['linhas'], $r['partes'], $r['mensagem'] ? ' · '.$r['mensagem'] : ''));
+            foreach ($listas as [$grau, $base]) {
+                $r = $coletor->coletar($dia, $grau, $base);
+                $this->line(sprintf('%s · %dº grau%s · %s · %d linhas · %d partes%s', $r['dia'], $grau, $base !== '' ? " ({$base})" : '', $r['status'], $r['linhas'], $r['partes'], $r['mensagem'] ? ' · '.$r['mensagem'] : ''));
 
                 if ($r['status'] !== 'sucesso') {
                     $falhas++;

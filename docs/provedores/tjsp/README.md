@@ -32,15 +32,16 @@ captcha mais banda residencial. **Em produção desde 20/10.**
   Processo do 2º grau do e-SAJ continua saindo pelo e-SAJ, R$0, sem captcha.
 - [ ] Execução fiscal nativa do eproc: nenhum número encontrado no DJEN de outubro (expansão
   Fazenda/Jefaz começou 19/10). Testar quando aparecer. Sigilo continua sem controle.
-- ⚠️ Índice de distribuições (`eproc_distribuicoes`, 2,87 mi no 1º grau) tem só 3 processos de
-  Vara da Fazenda (29/09) e **nenhuma** execução fiscal/Jefaz: a base EF não entra no índice nem
-  no radar. Descoberta de ação nova da Fazenda no eproc fica sem cobertura.
+- [x] Índice de distribuições não via a base EF (3 processos de Vara da Fazenda, nenhum Jefaz).
+  **Resolvido em 20/10:** a EF publica lista própria em `consulta_1gef`; o coletor passou a lê-la
+  (`base = 'EF'`), com retroativo desde 01/07. Radar e vigilância nominal enxergam Fazenda/Jefaz.
+  [Detalhe](../../produtos/monitoramento-processos/eproc-distribuicao-tjsp.md#base-ef--fazenda-pública-e-execução-fiscal-20102026).
 
 Isso cobre **acompanhar** processo cujo número já é conhecido, em qualquer instância. Não
 resolve **descobrir** processo novo por CPF/CNPJ no 2º grau/EF (só a base SP faz, logada).
 
 Log20/10/2026 — Consulta pública por CNJ provada em 1º grau, Fazenda, turmas e 2º grau; 2º grau
-ligado em produção com host próprio. Execução fiscal eproc e sigilo pendentes; base EF fora do índice.
+ligado em produção com host próprio. Base EF entrou no índice/radar. Execução fiscal eproc e sigilo pendentes.
 
 ## Consultas autenticadas Jus Postulandi — 19/10/2026
 

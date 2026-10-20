@@ -37,6 +37,18 @@ class ColetorDistribuicaoEproc
         2 => 'https://eproc2g-consulta.tjsp.jus.br/eproc',
     ];
 
+    /**
+     * Bases com lista PRÓPRIA além da principal de cada grau.
+     *
+     * 🔴 A base EF (execução fiscal e Fazenda Pública, `eproc1g-ef`) publica a lista em
+     * `consulta_1gef` — medido em 2026-10-20: o `eproc1g-ef` redireciona para lá, mesmo formulário e
+     * mesmo Turnstile. A lista do `consulta_1g` NÃO traz esses processos: o índice tinha 3 de Vara da
+     * Fazenda e nenhuma execução fiscal, e a expansão do eproc para a Fazenda começou em 19/10.
+     */
+    private const BASES = [
+        'EF' => ['grau' => 1, 'host' => 'https://eproc-consulta.tjsp.jus.br/consulta_1gef'],
+    ];
+
     public function __construct(
         private ListaDistribuicaoParser $parser = new ListaDistribuicaoParser,
         private ?CapSolver $capsolver = null,
@@ -45,23 +57,29 @@ class ColetorDistribuicaoEproc
     /**
      * @return array{status: string, grau: int, dia: string, linhas: int, partes: int, total_declarado: ?int, mensagem: ?string}
      */
-    public function coletar(CarbonInterface $dia, int $grau): array
+    public function coletar(CarbonInterface $dia, int $grau, string $base = ''): array
     {
-        if (! in_array($grau, [1, 2], true)) {
-            throw new \InvalidArgumentException('Grau inválido para coleta TJSP.');
+        if (! in_array($grau, [1, 2], true) || ($base !== '' && (self::BASES[$base]['grau'] ?? null) !== $grau)) {
+            throw new \InvalidArgumentException('Grau ou base inválidos para coleta TJSP.');
         }
-        $resumo = ['status' => 'falha', 'grau' => $grau, 'dia' => $dia->toDateString(),
+        $resumo = ['status' => 'falha', 'grau' => $grau, 'base' => $base, 'dia' => $dia->toDateString(),
             'linhas' => 0, 'partes' => 0, 'total_declarado' => null, 'mensagem' => null];
+        if ($base !== '' && ! Schema::hasColumn('eproc_distribuicoes', 'base')) {
+            return ['mensagem' => 'Delta da base de distribuição não instalado (prepararBaseEprocDistribuicao).'] + $resumo;
+        }
         // O collector existente pode operar antes do delta: nesse caso não afirma calendário
         // completo. Após instalação, uma falha jamais deixa o dia com status de coleta completa.
-        $ledger = Schema::hasTable('eproc_distribuicao_coletas');
-        $trava = Cache::lock('eproc:lista:8.26:'.$grau.':'.$dia->toDateString(), 1200);
+        // Ledger sem a coluna `base` só registra a lista principal — a EF colidiria no mesmo dia/grau.
+        $ledgerPorBase = Schema::hasTable('eproc_distribuicao_coletas') && Schema::hasColumn('eproc_distribuicao_coletas', 'base');
+        $ledger = Schema::hasTable('eproc_distribuicao_coletas') && ($base === '' || $ledgerPorBase);
+        $trava = Cache::lock('eproc:lista:8.26:'.$grau.($base !== '' ? ':'.$base : '').':'.$dia->toDateString(), 1200);
         if (! $trava->get()) {
             return ['mensagem' => 'Coleta deste dia/grau já está em execução.'] + $resumo;
         }
         try {
             if ($ledger) {
-                $coleta = EprocDistribuicaoColeta::firstOrCreate(['tribunal' => '8.26', 'grau' => $grau, 'dia' => $dia->toDateString()]);
+                $coleta = EprocDistribuicaoColeta::firstOrCreate(['tribunal' => '8.26', 'grau' => $grau, 'dia' => $dia->toDateString()]
+                    + ($ledgerPorBase ? ['base' => $base] : []));
                 $coleta->update(['status' => 'coletando', 'iniciada_em' => now(), 'finalizada_em' => null, 'motivo' => null]);
             }
             // Medido em 2026-10-02: a 1ª tentativa do 1º grau voltou sem lista e a 2ª fechou 11.273 de
@@ -72,7 +90,7 @@ class ColetorDistribuicaoEproc
             for ($tentativa = 1; $tentativa <= 3; $tentativa++) {
                 // 1º grau: o Turnstile do `consulta_1g` amarra ao IP ("Falha no processamento da
                 // solicitação" com token sem proxy, medido 2026-10-02) — residencial sempre.
-                $r = $this->tentar($dia, $grau, residencial: $grau === 1 || $tentativa === 3);
+                $r = $this->tentar($dia, $grau, $base, residencial: $grau === 1 || $tentativa === 3);
                 if ($ledger) {
                     $coleta->increment('tentativas');
                 }
@@ -110,9 +128,12 @@ class ColetorDistribuicaoEproc
     }
 
     /** @return array{status: string, grau: int, dia: string, linhas: int, partes: int, total_declarado: ?int, mensagem: ?string} */
-    private function tentar(CarbonInterface $dia, int $grau, bool $residencial = false): array
+    private function tentar(CarbonInterface $dia, int $grau, string $base, bool $residencial = false): array
     {
-        $resumo = ['status' => 'falha', 'grau' => $grau, 'dia' => $dia->toDateString(), 'linhas' => 0, 'partes' => 0, 'total_declarado' => null, 'mensagem' => null];
+        $resumo = ['status' => 'falha', 'grau' => $grau, 'base' => $base, 'dia' => $dia->toDateString(), 'linhas' => 0, 'partes' => 0, 'total_declarado' => null, 'mensagem' => null];
+        // A lista de UMA base num dia: a contagem e a divergência nunca somam outra base do mesmo grau.
+        $doDia = fn () => EprocDistribuicao::where('tribunal', '8.26')->where('grau', $grau)->whereDate('dia_lista', $dia->toDateString())
+            ->when(Schema::hasColumn('eproc_distribuicoes', 'base'), fn ($q) => $q->where('base', $base));
 
         $saida = $residencial ? Egresso::para('tjsp_esaj_porta_eproc', Str::random(10)) : null;
 
@@ -121,7 +142,7 @@ class ColetorDistribuicaoEproc
         }
 
         $jar = new CookieJar;
-        $url = self::HOSTS[$grau].'/externo_controlador.php?acao=processo_distribuicao_listar';
+        $url = ($base !== '' ? self::BASES[$base]['host'] : self::HOSTS[$grau]).'/externo_controlador.php?acao=processo_distribuicao_listar';
         $cliente = function (int $timeout) use ($jar, $saida) {
             $http = Http::withOptions(['cookies' => $jar, 'allow_redirects' => true])
                 ->timeout($timeout)
@@ -172,7 +193,7 @@ class ColetorDistribuicaoEproc
         if ($linhas === [] && $this->parser->vazia($html)) {
             // Uma negativa posterior não apaga silenciosamente distribuições que já estavam
             // persistidas para o dia. Divergência precisa de reconciliação explícita.
-            if (EprocDistribuicao::where('tribunal', '8.26')->where('grau', $grau)->whereDate('dia_lista', $dia->toDateString())->exists()) {
+            if ($doDia()->exists()) {
                 return ['mensagem' => 'Origem vazia diverge dos registros já coletados; exige reconciliação.'] + $resumo;
             }
 
@@ -191,9 +212,9 @@ class ColetorDistribuicaoEproc
         if (count(array_unique($numeros)) !== $total) {
             return ['mensagem' => 'Lista contém CNJs repetidos; não comprova o total do dia.', 'total_declarado' => $total] + $resumo;
         }
-        $partes = DB::transaction(function () use ($linhas, $dia, $grau, $total) {
-            $partes = $this->gravar($linhas, $dia, $grau);
-            $gravado = EprocDistribuicao::where('tribunal', '8.26')->where('grau', $grau)->whereDate('dia_lista', $dia->toDateString())->count();
+        $partes = DB::transaction(function () use ($linhas, $dia, $grau, $base, $total, $doDia) {
+            $partes = $this->gravar($linhas, $dia, $grau, $base);
+            $gravado = $doDia()->count();
             if ($gravado !== $total) {
                 throw new \RuntimeException('Contagem persistida diverge do total publicado; gravação revertida.');
             }
@@ -205,12 +226,13 @@ class ColetorDistribuicaoEproc
     }
 
     /** @param  list<array<string, mixed>>  $linhas */
-    private function gravar(array $linhas, CarbonInterface $dia, int $grau): int
+    private function gravar(array $linhas, CarbonInterface $dia, int $grau, string $base): int
     {
         $partes = 0;
+        $comBase = Schema::hasColumn('eproc_distribuicoes', 'base');
 
         foreach (array_chunk($linhas, 500) as $lote) {
-            DB::transaction(function () use ($lote, $dia, $grau, &$partes) {
+            DB::transaction(function () use ($lote, $dia, $grau, $base, $comBase, &$partes) {
                 foreach ($lote as $l) {
                     $dist = EprocDistribuicao::updateOrCreate(
                         ['tribunal' => '8.26', 'grau' => $grau, 'numero_cnj' => $l['numero_cnj']],
@@ -219,7 +241,7 @@ class ColetorDistribuicaoEproc
                             'orgao' => $l['orgao'], 'distribuido_em' => $l['distribuido_em'] !== null
                                 ? \Carbon\CarbonImmutable::createFromFormat('!Y-m-d H:i:s', $l['distribuido_em'], 'America/Sao_Paulo')->utc()
                                 : null, 'dia_lista' => $dia->toDateString(),
-                        ],
+                        ] + ($comBase ? ['base' => $base] : []),
                     );
 
                     // Recoleta do mesmo dia substitui as partes — a lista é a fonte da verdade do dia.

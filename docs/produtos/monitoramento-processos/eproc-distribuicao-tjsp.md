@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: Felipe
 tags: [produtos, monitoramento-processos, eproc, tjsp, distribuicao, indice]
 ---
@@ -30,14 +30,33 @@ permanecem na ficha do tribunal, sem implementação ou chamada paga nesta revis
   partes **por nome** (sem CPF/CNPJ), localidade, órgão e data. 30/09/2026: **11.273** processos no
   1º grau (27.409 partes) e **2.690** no 2º grau (6.854 partes).
 
+## Base EF — Fazenda Pública e execução fiscal (20/10/2026)
+
+🔴 **O índice não via a base EF.** O eproc do TJSP tem três bases (Infoeproc146): SP (1º grau e
+turmas), **EF** (execução fiscal, Fazenda Pública e suas turmas, `eproc1g-ef`) e TJSP (2º grau). Cada
+uma publica a PRÓPRIA Lista de Distribuição; o coletor só lia `consulta_1g` e `eproc2g`. Medido em
+20/10: o índice tinha 3 processos de Vara da Fazenda (29/09) e nenhuma execução fiscal/Jefaz, num dia
+em que a base EF distribuiu 1.362.
+
+- A lista da EF mora em `eproc-consulta.tjsp.jus.br/consulta_1gef` (o `eproc1g-ef` redireciona
+  para lá): mesmo formulário, mesmo Turnstile, saída residencial como o 1º grau.
+- Gravada no mesmo índice com `base = 'EF'` (grau 1); a contagem e a trava do dia são por base.
+  O comando coleta por padrão SP, EF e 2º grau.
+- Volume medido: 15/07 1 · 17/08 0 · 15/09 84 · 01/10 134 · 16/10 1.053 · 19/10 **1.362**
+  (Jefaz 587, RPV 332, procedimento comum 281, precatório 32, mandado de segurança 18, acidente do
+  trabalho). **Execução fiscal ainda não aparece** — segue no e-SAJ por enquanto.
+- Retroativo da EF de 01/07 a 18/10 disparado em 20/10. Radar e vigilância não precisaram de mudança.
+- Ficha desses processos pela consulta pública: instância `SP` acha processo da Fazenda (RPV medida
+  em 20/10, ver ficha do TJSP).
+
 ## O que existe
 
 | peça | onde |
 |---|---|
 | tabelas | `eproc_distribuicoes`, `eproc_distribuicao_partes` (migration `2026_07_31_000003_create_processos_tables.php`; criadas em prod à mão) |
 | parser | `App\Services\Consultas\Eproc\ListaDistribuicaoParser` |
-| coletor | `App\Services\Consultas\Eproc\ColetorDistribuicaoEproc` — saída residencial (ponto `tjsp_esaj_porta_eproc`), Turnstile `0x4AAAAAABC6galUOytMs1K-` resolvido PELO MESMO proxy (amarra ao IP), 3 tentativas. Hosts: `eproc-consulta.tjsp.jus.br/consulta_1g` (1º) e `eproc2g-consulta.tjsp.jus.br/eproc` (2º) |
-| comando | `php artisan eproc:distribuicao-coletar [--dia=] [--dias=] [--grau=]` · agendado **06:30 SP**, ontem + anteontem (o 2º dia pega lançamentos tardios) |
+| coletor | `App\Services\Consultas\Eproc\ColetorDistribuicaoEproc` — saída residencial (ponto `tjsp_esaj_porta_eproc`), Turnstile `0x4AAAAAABC6galUOytMs1K-` resolvido PELO MESMO proxy (amarra ao IP), 3 tentativas. Hosts: `eproc-consulta.tjsp.jus.br/consulta_1g` (1º), `…/consulta_1gef` (base EF) e `eproc2g-consulta.tjsp.jus.br/eproc` (2º) |
+| comando | `php artisan eproc:distribuicao-coletar [--dia=] [--dias=] [--grau=]` · agendado **06:30 SP**, ontem + anteontem (o 2º dia pega lançamentos tardios); listas SP + EF no 1º grau e 2º grau |
 | busca | `IndiceDistribuicaoProvider` (provider `eproc_distribuicao`, R$ 0, não sai para a rede) + fonte `tjsp_eproc_distribuicao` |
 | gate | `EPROC_DISTRIBUICAO_TJSP_HABILITADO=true` (2026-10-02) |
 
@@ -116,7 +135,7 @@ processo de 2º grau nascia como 1º (40 registros corrigidos); gravar a ficha a
 
 ## Custo
 
-Um Turnstile por grau por coleta (4 coletas em dia útil) + ~10 MB de banda residencial no 1º grau (o 2º sai direto) ≈ R$ 0,35/dia.
+Um Turnstile por lista por coleta (3 listas, 4 coletas em dia útil) + ~10 MB de banda residencial no 1º grau (o 2º sai direto) + ~1 MB da EF ≈ R$ 0,40/dia.
 Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Pendente
@@ -135,6 +154,7 @@ Retroativo de 30 dias disparado em 2026-10-02 (setembro inteiro).
 
 ## Log
 
+- 2026-10-20 — Base EF (Fazenda Pública/Jefaz/execução fiscal) entra no índice: lista própria `consulta_1gef`, coluna `base`, retroativo desde 01/07.
 - 2026-10-19 — O índice passou a alimentar também o [radar de distribuição](../radar-distribuicao/README.md) (tema + região, sem parte), lido no fim de cada coleta.
 - 2026-10-07 — QA no lote 856: conferência validada (11/13 homônimos descartados no nome comum); corrigidos grau do 2º grau, marca de origem perdida e ficha fechada sem decisão.
 - 2026-10-05 — Empresa confere pela razão social (sem ficha); alerta só de processo distribuído após o início da vigilância.
