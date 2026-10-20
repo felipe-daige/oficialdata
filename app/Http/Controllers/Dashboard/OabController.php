@@ -45,8 +45,10 @@ class OabController extends Controller
             DjenComunicacao::whereIn('id', fn ($q) => $q->selectRaw('min(id)')->from('djen_comunicacoes')
                 ->whereIn('oab_monitorada_id', $ids)->groupBy('djen_id'))
                 ->with('processo')->orderByDesc('data_disponibilizacao')->orderByDesc('id'));
+        // Com o scope de arquivado, igual ao `withCount` do cabeçalho: processo excluído pelo usuário
+        // (ou cujo cadastro foi excluído) não volta pela carteira da OAB.
         $carteira = $this->paginar($request, 'pc', self::POR_PAGINA_CARTEIRA,
-            \App\Models\Processo::withoutGlobalScopes()->where('user_id', Auth::id())
+            \App\Models\Processo::where('user_id', Auth::id())
                 ->whereIn('id', fn ($q) => $q->select('processo_id')->from('oab_processos')->whereIn('oab_monitorada_id', $ids))
                 ->orderByDesc('ultima_vez_visto_em')->orderByDesc('id'));
 
@@ -167,6 +169,8 @@ class OabController extends Controller
         \Illuminate\Support\Facades\DB::table('oab_processos')
             ->join('processos', 'processos.id', '=', 'oab_processos.processo_id')
             ->whereIn('oab_processos.oab_monitorada_id', $oabIds)
+            // Join cru não passa pelo scope global de `Processo`: processo arquivado/excluído sai.
+            ->whereNull('processos.arquivado_em')
             ->selectRaw('oab_processos.oab_monitorada_id as oab, processos.tribunal, count(*) as n')
             ->groupBy('oab_processos.oab_monitorada_id', 'processos.tribunal')
             ->get()

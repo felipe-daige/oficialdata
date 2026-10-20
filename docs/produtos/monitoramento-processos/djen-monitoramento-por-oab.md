@@ -409,6 +409,8 @@ confere raro, pelo tribunal. Onde o tribunal não busca por OAB, o card diz "só
 - [x] Cobertura da tela/modal calculada por inscrição. Limite total 40 páginas, sigilosos e acervos externos mantêm GO parcial; limite/falha não carimbam `carteira_buscada_em`. Limite aparece como Parcial e encerra polling, sem declarar acervo completo.
 - [ ] Nova homologação ao vivo da carteira completa pela fila/origem ainda pendente; detalhes judiciais e limites ficam na [ficha TJGO](../../provedores/tjgo/README.md#cadastro-e-carteira-oab--08102026).
 
+Log: 2026-10-20 — Carteira da OAB, "Processos encontrados" e contagem por estado deixam de mostrar processo excluído/arquivado (a lista usava `withoutGlobalScopes()` e a contagem por UF um join cru); agora batem com o "N processos" do cabeçalho. +1 teste em `OabTelaTest`.
+
 Log: 2026-10-20 — Processo novo do DJEN/carteira herda a pasta do processo principal (`ParteDoProcesso::herdarNaCarteiraOab`), sem cair na empresa própria; o resto fica em "Sem cliente vinculado" no acervo. O DJEN não traz CPF/CNPJ das partes, então não há casamento por documento. Detalhe em [acervo por cliente](acervo-por-cliente.md#sem-vínculo-virou-balde-de-conserto-2026-09-16).
 
 Log: 2026-10-08 — Cadastro com complemento, DJEN exato e carteira GO retomável implementados/testados; revisão visual desktop/celular claro/escuro, sem cadastro de cliente nem consultas pagas nesta rodada.

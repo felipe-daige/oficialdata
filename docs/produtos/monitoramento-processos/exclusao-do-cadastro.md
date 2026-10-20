@@ -120,3 +120,5 @@ ninguém declarando o que não existe. A divergência de filosofia entre EFD (se
 - 2026-10-20 — Carteira por cliente do acervo contava processo excluído/arquivado (`AcervoAgrupado`
   agregava por `getQuery()`, que larga o scope global; trocado por `toBase()`). Cliente com tudo
   excluído seguia na carteira com "5 processos". +1 teste em `ExcluirProcessosTest.php`.
+- 2026-10-20 — Tela de OAB: carteira, total e contagem por estado também passam a esconder
+  processo excluído/arquivado (`OabController`). +1 teste em `OabTelaTest.php`.

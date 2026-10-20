@@ -95,6 +95,30 @@ it('cada OAB abre o modal de estados com os 27 TJs, logos, cobertura e processos
         ->not->toContain('class="oab-estado-');
 });
 
+it('processo excluido do acervo sai da carteira da OAB, do total e da contagem por estado', function () {
+    // O cabeçalho da OAB (`withCount`) já respeitava o scope de arquivado; a lista da carteira
+    // (`withoutGlobalScopes`) e a contagem por estado (join cru) não — a mesma tela dava três números.
+    $u = tap(usuarioNoPlano('essencial'), fn ($u) => $u->forceFill(['is_admin' => true])->save());
+    $o = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP', 'estados' => ['SP']]);
+    $fica = \App\Models\Processo::create(['user_id' => $u->id, 'numero_cnj' => '10000000020258130024', 'numero_formatado' => 'MARCA-FICA',
+        'tribunal' => '8.13', 'monitorado' => false]);
+    $sai = \App\Models\Processo::create(['user_id' => $u->id, 'numero_cnj' => '10000010020258260100', 'numero_formatado' => 'MARCA-SAI',
+        'tribunal' => '8.26', 'monitorado' => false]);
+    $o->vincular($fica->id, 'djen');
+    $o->vincular($sai->id, 'djen');
+
+    $this->actingAs($u)->postJson('/app/processos/excluir', ['ids' => [$sai->id]])->assertOk();
+
+    $html = $this->actingAs($u)->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->assertOk()->getContent();
+
+    expect($html)->toContain('MARCA-FICA')
+        ->not->toContain('MARCA-SAI')
+        ->toContain('data-total-carteira="1"')
+        ->toContain('data-processos="1"')
+        ->toMatch('/data-processos-por-uf="[^"]*MG[^"]*1/')
+        ->not->toMatch('/data-processos-por-uf="[^"]*SP/');
+});
+
 it('o campo de adicionar carrega a máscara e o script da tela', function () {
     $html = $this->actingAs(User::factory()->create(['is_admin' => true]))->get('/app/oab', ['X-Requested-With' => 'XMLHttpRequest'])->getContent();
 
