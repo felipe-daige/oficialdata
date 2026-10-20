@@ -7,6 +7,7 @@ use App\Models\ConsultaResultado;
 use App\Models\PesquisaPreviaPedido;
 use App\Models\User;
 use App\Notifications\PesquisaPreviaProntaNotification;
+use App\Services\Api\WebhookApiService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -143,14 +144,21 @@ it('pedido da API avisa o webhook no estorno e na entrega tardia', function () {
     Account::where('owner_user_id', $user->id)->first()?->update(['webhook_url' => 'https://cliente.test/hook', 'webhook_segredo' => 's3gredo'])
         ?? Account::create(['owner_user_id' => $user->id, 'nome' => 'Conta', 'webhook_url' => 'https://cliente.test/hook', 'webhook_segredo' => 's3gredo']);
 
+    // O webhook está desligado desde 16/10/2026 (docs/plataforma/api/README.md § Webhook) e
+    // `WebhookApiService::ativo()` é falso em teste: o job nunca sai. O que se prende aqui é o
+    // ponto de disparo — estorno e entrega tardia chamam o serviço —, que volta a valer quando o
+    // webhook for religado.
+    $webhook = $this->spy(WebhookApiService::class);
+
     origemAindaProcessando();
     test()->artisan('rpa:pesquisa-previa-entregar')->assertSuccessful();
-    Queue::assertPushed(EnviarWebhookApiJob::class, 1);
+    $webhook->shouldHaveReceived('notificarConclusao')->once()->with(Mockery::on(fn ($lote) => $lote?->id === $loteId));
 
     test()->travel(31)->minutes();
     origemRespondeu();
     test()->artisan('rpa:pesquisa-previa-entregar')->assertSuccessful();
-    Queue::assertPushed(EnviarWebhookApiJob::class, 2);
+    $webhook->shouldHaveReceived('notificarConclusao')->twice();
+    Queue::assertNotPushed(EnviarWebhookApiJob::class);
 });
 
 it('o histórico de pedidos entregues não esconde o pedido novo da varredura', function () {

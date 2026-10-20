@@ -37,6 +37,14 @@ pest()->beforeEach(fn () => config()->set('advocacia.fontes_publicas_liberadas',
     ['registradores_certidao_direta'],
 ))))->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
 
+// `rpa.onr.base_url` nasce vazio na config (rotas `/onr/*` no nó principal), mas o `.env` de produção
+// montado no app-test traz `RPA_ONR_BASE_URL=http://rpa-onr:3000`. Herdado, todo teste que falseia só
+// `rpa:3000/*` mandava as chamadas do ONR ao nó de PRODUÇÃO — 43 falhas em `tests/Feature/Rpa` em
+// 20/10/2026, salvas de virar chamada real só porque o token de teste toma `401` lá. Baseline = nó
+// principal; quem testa o nó próprio liga `rpa.onr.base_url` no próprio corpo.
+pest()->beforeEach(fn () => config()->set('rpa.onr.base_url', ''))
+    ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
+
 pest()->extend(Tests\TestCase::class)
     ->in('Unit/Admin');
 
