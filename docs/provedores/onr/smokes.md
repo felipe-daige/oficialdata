@@ -1263,6 +1263,13 @@ produção responde `401` antes de qualquer rota), com `tests/Feature/SuiteNaoFa
 Pendente de decisão do Felipe: pedir cancelamento/estorno ao ONR ou baixar os documentos, e
 registrar marco de saldo conferido.
 
+Causa identificada 20/10 ~12h20 BRT (sessão do monitor de fontes): a rajada é a corrida "B" do A/B
+que validou o baseline `rpa.onr.base_url = ''` do `5e186a6c`. Para medir o efeito, o baseline do
+`tests/Pest.php` foi desligado de propósito das 07:27 às 07:41 e 73 arquivos rodaram
+(`SemSaldoMudoTest`, `RiDigital*` e outros), com o `.env` de produção. Erro de método: o A/B não
+deveria ter religado o caminho de produção. Conferido só por leitura: no `rpa-1` houve apenas 4
+chamadas `/onr/` com token inválido (`401`) às 07:19, sem ato; no `rpa-onr`, nenhum ato fora destes 3.
+
 Complemento 20/10 ~10h BRT, com OK do Felipe: os 3 atos entraram no ledger `provedor_custos` (#2477–#2479,
 `origem = teste`, sem lote/conta, `created_at` do protocolo) e aparecem na trilha como SEM CLIENTE.
 
