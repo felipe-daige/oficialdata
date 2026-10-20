@@ -27,6 +27,11 @@ class CanariosHttpPublicos
                 'config' => 'consultas.providers.datageo.base_url', 'tipo' => 'wfs',
                 'camada' => 'datageo:VWM_AREAS_CONTAMINADAS_GEODADOS_CETESB_PTO',
                 'campos' => ['Razao_Social', 'Municipio', 'Classificacao_Atual', 'MGEOM']],
+            // CAR: a camada de MG representa as 27 (mesmo GeoServer, mesmo esquema). 20/10/2026.
+            'http_sicar' => ['rotulo' => 'SICAR · WFS de imóveis do CAR', 'provider' => 'sicar_wfs',
+                'config' => 'consultas.providers.sicar_wfs.base_url', 'tipo' => 'wfs',
+                'camada' => 'sicar:sicar_imoveis_mg',
+                'campos' => ['cod_imovel', 'status_imovel', 'area', 'condicao', 'municipio', 'm_fiscal', 'tipo_imovel', 'geo_area_imovel']],
             'http_siare' => ['rotulo' => 'SIARE MG · formulário de protesto', 'provider' => 'siare_mg',
                 'config' => 'consultas.providers.siare_mg.base_url', 'query' => ['ACAO' => 'VISUALIZAR'],
                 'campos' => ['ACAO', 'identificacao', 'numeroIdentificacao'], 'tipo' => 'formulario',

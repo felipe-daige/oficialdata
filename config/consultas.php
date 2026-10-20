@@ -120,7 +120,7 @@ return [
     // lado. Faltando aqui, `consulta:smoke-fonte` anunciava "1 consulta PAGA ao InfoSimples"
     // antes de auditar um TJMG ou um TRF1 — e ainda exigia o documento na allowlist de teste
     // do InfoSimples para deixar rodar o que não custa nada.
-    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email'],
+    'providers_gratuitos' => ['minhareceita', 'cetesb', 'siam', 'esaj', 'pje', 'tjrs_certidoes', 'tjdft_certidoes', 'stj_certidoes', 'rpa_mpf', 'rpa_trf3', 'rpa_trf6', 'mte_sit', 'datageo', 'geosampa', 'rfb_dump', 'sefaz_mg_cdt', 'sefaz_rs_csf', 'assistido', 'datajud', 'portal_transparencia', 'tcu_certidoes', 'tjrj_certidoes', 'tjba_certidoes', 'tjba_saj', 'tjto_sproc', 'tjto_certidoes', 'tjgo_certidoes', 'seeu_publico', 'requerimento_email', 'sicar_wfs'],
 
     // Caminho público medido por CNJ; documento continua no contrato da revenda.
     'cnj_seeu_provider' => env('CONSULTAS_CNJ_SEEU_PROVIDER', 'infosimples'),
@@ -1843,6 +1843,14 @@ return [
             'base_url' => env('SIARE_MG_PROTESTO_URL', 'https://www2.fazenda.mg.gov.br/sol/ctrl/SOL/DIVATIV/CONSULTA_001'),
             'timeout' => (int) env('SIARE_MG_TIMEOUT', 30),
         ],
+        // SICAR — WFS público do GeoServer, caminho próprio da `car_imovel` (`SicarWfsProvider`).
+        // Sem login, sem captcha; responde direto da VPS de SP (medido 2026-10-20).
+        // `max_vertices`: acima disso a geometria não é guardada no resultado, só a contagem.
+        'sicar_wfs' => [
+            'base_url' => env('SICAR_WFS_BASE_URL', 'https://geoserver.car.gov.br/geoserver/sicar/wfs'),
+            'timeout' => (int) env('SICAR_WFS_TIMEOUT', 30),
+            'max_vertices' => (int) env('SICAR_WFS_MAX_VERTICES', 5000),
+        ],
         'spu_cadastro' => [
             'base_url' => env('SPU_CADASTRO_BASE_URL', 'https://atendimentovirtual2.spu.planejamento.gov.br'),
             'timeout' => (int) env('SPU_CADASTRO_TIMEOUT', 30),
@@ -2326,6 +2334,12 @@ return [
     // ASP público do SPUnet, R$ 0). Sem fallback pago: a origem fora do ar vira `retry` sem cobrar.
     // Ver docs/provedores/spu/spu-dados-imoveis.md. ENV: CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER.
     'spu_dados_imoveis_provider' => env('CONSULTAS_SPU_DADOS_IMOVEIS_PROVIDER', 'infosimples'),
+
+    // Troca da fonte `car_imovel`: `sicar_wfs` (default desde 2026-10-20, o WFS público do GeoServer
+    // do SICAR, R$ 0, sem captcha) ou `infosimples` (a revenda, R$ 0,20). Medido antes de ligar: o
+    // mesmo imóvel do smoke pago de 31/08 sai com os mesmos dados. Sem fallback pago: origem fora do
+    // ar vira `retry` sem cobrar. Ver docs/provedores/sicar/README.md. ENV: CONSULTAS_CAR_IMOVEL_PROVIDER.
+    'car_imovel_provider' => env('CONSULTAS_CAR_IMOVEL_PROVIDER', 'sicar_wfs'),
 
     // Troca da fonte `sefaz_mg_protesto`: `siare_mg` (default desde 2026-10-01, a consulta pública
     // de protesto do SIARE/SEF-MG, R$ 0, sem captcha) ou `infosimples` (a revenda). Medido ao vivo

@@ -6548,6 +6548,9 @@ class ResultadoDetalhePresenter
             $this->item('Registro do CAR', $dados['registro_data'] ?? null),
             $this->item('Retificação', $dados['retificacao_data'] ?? null),
             $this->item('Análise', $dados['analise_data'] ?? null),
+            // CAR pelo WFS do SICAR: as duas datas que a camada publica, com o nome que ela dá.
+            $this->item('Criação no SICAR', $dados['criacao_data'] ?? null),
+            $this->item('Atualização no SICAR', $dados['atualizacao_data'] ?? null),
             // SNCR/CCIR — o cadastro do IMÓVEL rural no INCRA. Nada aqui fala do titular: o CCIR
             // certifica o imóvel, e quem responde por regularidade de quem o detém é outra fonte.
             $this->item('Imóvel rural', $dados['denominacao_imovel'] ?? null),

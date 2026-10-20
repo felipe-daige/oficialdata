@@ -79,6 +79,10 @@ class ProviderResolver
             // gratuito, HTTP direto). Caminho próprio da `spu_dados_imoveis`, trocado por
             // `consultas.spu_dados_imoveis_provider`; sem fallback pago.
             'spu_cadastro' => app(\App\Services\Consultas\Providers\SpuCadastroProvider::class),
+            // CAR pelo WFS público do GeoServer do SICAR — mesma família (público, gratuito, HTTP
+            // direto, sem captcha). Caminho próprio da `car_imovel`, trocado por
+            // `consultas.car_imovel_provider`; sem fallback pago.
+            'sicar_wfs' => app(\App\Services\Consultas\Providers\SicarWfsProvider::class),
             // Protesto de PTA da SEF/MG na consulta pública do SIARE — mesma família (público, gratuito,
             // HTTP direto, sem captcha). Caminho próprio da `sefaz_mg_protesto`, trocado por
             // `consultas.sefaz_mg_protesto_provider`; sem fallback pago.
