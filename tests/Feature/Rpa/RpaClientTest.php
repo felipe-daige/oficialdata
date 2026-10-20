@@ -95,7 +95,10 @@ describe('rpa:canario', function () {
         Http::fake(['rpa:3000/*' => Http::response($canarioOk, 200)]);
         User::factory()->create(['is_admin' => true]);
 
-        $this->artisan('rpa:canario')->assertExitCode(0);
+        // Só o ONR: sem alvo o comando também roda o canário da CNDT, que sai para o TST de verdade
+        // pelo proxy pago. O teste só passava porque o app-test tinha a credencial do proxy de
+        // produção; perdeu em 20/10/2026, quando credencial paga saiu do container de testes.
+        $this->artisan('rpa:canario', ['--alvo' => 'onr'])->assertExitCode(0);
 
         Notification::assertNothingSent();
     });

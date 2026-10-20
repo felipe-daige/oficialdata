@@ -457,6 +457,60 @@ services:
       # Mesma razão, sinal trocado: o PDF oficial do TCU é gratuito, mas são duas chamadas a mais
       # à origem por consulta. Teste não bate em portal de tribunal para provar tradução de JSON.
       TCU_CERTIDOES_EMITIR_PDF: "false"
+      # 🔴🔴 CREDENCIAL QUE GASTA DINHEIRO NUNCA ENTRA AQUI (20/10/2026). O `.env` de produção
+      # montado acima trazia todas, e em 20/10 os testes protocolaram 2 inteiros teores e 1
+      # visualização REAIS no ONR (R$ 177,04) com o RPA_TOKEN verdadeiro. Valor falso e não vazio:
+      # a fonte continua "configurada" para o teste, e qualquer chamada que escape do fake é
+      # recusada pela origem. Credencial nova de serviço pago entra NESTA lista no mesmo commit.
+      RPA_TOKEN: teste-sem-acesso
+      INFOSIMPLES_TOKEN: teste-sem-acesso
+      DIRECTDATA_TOKEN: teste-sem-acesso
+      SOLLOS_TOKEN: teste-sem-acesso
+      CAPSOLVER_KEY: teste-sem-acesso
+      TWOCAPTCHA_KEY: teste-sem-acesso
+      OPENAI_API_KEY: teste-sem-acesso
+      GEMINI_API_KEY: teste-sem-acesso
+      JURIS_API_TOKEN: teste-sem-acesso
+      PORTAL_TRANSPARENCIA_API_KEY: teste-sem-acesso
+      MAPAS_GOOGLE_KEY_WEB: teste-sem-acesso
+      MAPAS_GOOGLE_KEY_SERVIDOR: teste-sem-acesso
+      MAPAS_GOOGLE_SIGNING_SECRET: teste-sem-acesso
+      MERCADO_PAGO_ACCESS_TOKEN: teste-sem-acesso
+      ASAAS_API_KEY: teste-sem-acesso
+      ASAAS_API_KEY_SANDBOX: teste-sem-acesso
+      EVOLUTION_API_KEY: teste-sem-acesso
+      TELEGRAM_BOT_TOKEN: teste-sem-acesso
+      TELEGRAM_API_HASH: teste-sem-acesso
+      TELEGRAM_SENHA_2FA: teste-sem-acesso
+      PONTE_TELEGRAM_TOKEN: teste-sem-acesso
+      MAIL_PASSWORD: teste-sem-acesso
+      CONSULTAS_REGISTRADORES_LOGIN: teste-sem-acesso
+      CONSULTAS_REGISTRADORES_SENHA: teste-sem-acesso
+      CONSULTAS_REGISTRADORES_LOGIN_RIGONATI: teste-sem-acesso
+      CONSULTAS_REGISTRADORES_SENHA_RIGONATI: teste-sem-acesso
+      CONSULTAS_REGISTRADORES_PJ_LOGIN: teste-sem-acesso
+      CONSULTAS_REGISTRADORES_PJ_SENHA: teste-sem-acesso
+      CONSULTAS_REGISTRADORES_PJ_CERT_SENHA: teste-sem-acesso
+      CONSULTAS_GOVBR_LOGIN_CPF: teste-sem-acesso
+      CONSULTAS_GOVBR_LOGIN_SENHA: teste-sem-acesso
+      CONSULTAS_A1_SENHA: teste-sem-acesso
+      RPA_PROXY_USUARIO: teste-sem-acesso
+      RPA_PROXY_SENHA: teste-sem-acesso
+      RPA_PROXY_RESIDENCIAL_SENHA: teste-sem-acesso
+      RPA_PROXY_MOBILE_SENHA: teste-sem-acesso
+      RPA_PROXY_ISP_SENHA: teste-sem-acesso
+    # 🔴 Os robôs de produção estão na mesma rede (`postgres-internal`). Aqui os nomes deles
+    # apontam para o próprio container, onde nada escuta: chamada que escapa do fake toma
+    # "connection refused" em vez de chegar a um robô que paga emolumento.
+    extra_hosts:
+      - "rpa:127.0.0.1"
+      - "rpa-onr:127.0.0.1"
+      - "rpa-sigef:127.0.0.1"
+      - "rpa-cjf:127.0.0.1"
+      - "rpa-crf:127.0.0.1"
+      - "rpa-cadastro-pf:127.0.0.1"
+      - "rpa-ceat:127.0.0.1"
+      - "telegram:127.0.0.1"
     profiles:
       - test
 
