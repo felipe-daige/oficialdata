@@ -95,6 +95,24 @@ sem rebuild. Comandos Laravel: `RpaSessaoManterCommand`, `TjspEprocSessaoManterC
 6. **Runbook único "o `rpa-1` reiniciou"** (e "a VPS reiniciou"): ordem de religar, Permitir do MTE,
    relogin, encadear, conferência no painel. Substitui o conhecimento disperso.
 
+## Chrome operável por qualquer sessão, sem humano (pedido do Felipe, 19/10)
+
+Por que hoje não dá no Chrome `:93`: ele foi aberto à mão **sem** `--remote-debugging-port`; a
+depuração foi ligada depois por `chrome://inspect/#remote-debugging`, modo em que o Chrome pede
+**"Permitir" a cada conexão nova** e `/json/*` responde 404 (`docs/provedores/mte/README.md`). O
+`mte-atendente` segura a única conexão aprovada; qualquer outra sessão dispara outro "Permitir". O
+Chrome `:91` nasceu com a porta em `127.0.0.1` e é operável sem humano.
+
+- [ ] **Todo Chrome logado nasce com CDP em `127.0.0.1` e porta fixa por rótulo**, com perfil
+  próprio (`--user-data-dir`; o bloqueio do Chrome é só para o perfil padrão). Corrigir o `:93`
+  num **reinício planejado, mesmo perfil** (confiança do 2FA fica no disco), com o MTE parado e
+  alguém disponível caso a sessão do eproc, se for só de memória, peça relogin.
+- [ ] **Relogin sem humano onde possível:** política `AutoSelectCertificateForUrls` para o e-CNPJ
+  (Certisign / `sso.tjsp.jus.br`) e o dispositivo confiável do 2FA; medir se dispensa clique.
+- [ ] **Porteiro por Chrome:** um processo segura a conexão e expõe comandos locais (abrir aba,
+  navegar, ler, baixar, fechar) só em abas próprias, com fila, limite de abas e log. Robôs (MTE,
+  CCC, TJTO…) e sessões de agente passam por ele em vez de conectar direto.
+
 ## Regras duras desta frente
 
 - **Nunca** reiniciar/recriar o `rpa-1` nem fechar os Chromes logados sem OK explícito do Felipe;
