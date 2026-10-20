@@ -2,6 +2,7 @@
 
 namespace App\Services\Consultas\Saude;
 
+use App\Console\Commands\RpaCanarioCommand;
 use App\Models\FonteChamada;
 use App\Models\IntegracaoStatus;
 use App\Services\Consultas\FonteRegistry;
@@ -10,13 +11,21 @@ use App\Services\Rpa\JuntasSessaoVigia;
 use Illuminate\Support\Carbon;
 
 /**
- * Monta a aba "Todas as fontes" do painel de sessões: uma linha por fonte PRÓPRIA com a melhor prova
- * de vida grátis que já existe — consulta real, canário (verde de `ProvaDeVida` ou alvo HP do vigia)
- * ou sessão mantida —, sem testar nada.
+ * Monta a aba "Todas as fontes" do painel de sessões: uma linha por fonte PRÓPRIA, com quatro
+ * perguntas separadas (decisão de 20/10/2026, depois que porta respondendo foi contada como
+ * "funciona"):
  *
- * Só LÊ. Processo vivo não é prova: sinal do vigia só vale para "agora" com o estado atual `VIVO`, e
- * fonte de sessão só com TODAS as dependências do `mapaVenda()` vivas. Sem prova aparece como
- * `sem_prova`, nunca como ok. Docs: docs/plataforma/camada-consultas/monitor-fontes-proprias.md.
+ * - **venda**: a fonte está à venda agora (`pronta()` e nenhum bloqueio de pausa, suspensão manual
+ *   ou breaker)?
+ * - **porta**: o endereço de entrada responde com a forma esperada (teste de porta automático, tela
+ *   conferida pelo `rpa:canario` ou teste manual)? Não prova consulta.
+ * - **saúde técnica**: o breaker e as sessões de que ela depende acusam falha?
+ * - **consulta funcional**: houve consulta real (ou canário que roda a consulta inteira, com alvo de
+ *   teste) com desfecho bom?
+ *
+ * "Funciona" exige consulta funcional nas últimas {@see self::JANELA_CONSULTA_HORAS} horas, à venda e
+ * sem falha técnica. Porta ou sessão viva sozinhas dão no máximo "acessível". Só LÊ.
+ * Docs: docs/plataforma/camada-consultas/monitor-fontes-proprias.md.
  */
 class PainelFontesProprias
 {
@@ -26,9 +35,13 @@ class PainelFontesProprias
     /** Desfechos que provam que a origem atendeu — os mesmos do breaker. */
     public const STATUS_BONS = ['sucesso', 'nao_encontrado', 'indeterminado'];
 
-    public const JANELA_HORAS = 12;
+    /** Consulta funcional que ainda vale para "agora". */
+    public const JANELA_CONSULTA_HORAS = 24;
 
-    private const ORDEM = ['fora' => 0, 'em_confirmacao' => 1, 'sem_prova' => 2, 'funciona' => 3];
+    /** Porta que ainda vale para "agora": cobre o teste de 6 em 6 h e o `rpa:canario` diário. */
+    public const JANELA_PORTA_HORAS = 26;
+
+    public const ESTADOS = ['fora', 'em_confirmacao', 'com_falha', 'sem_prova', 'acessivel', 'funciona', 'desligada'];
 
     public function __construct(
         private readonly FonteRegistry $registry,
@@ -36,7 +49,7 @@ class PainelFontesProprias
         private readonly PortaDeVenda $porta,
     ) {}
 
-    /** @return array{linhas: list<array<string, mixed>>, contadores: array{funciona: int, fora: int, em_confirmacao: int, sem_prova: int, total: int}} */
+    /** @return array{linhas: list<array<string, mixed>>, contadores: array<string, int>} */
     public function montar(): array
     {
         $fontes = array_filter($this->registry->todas(), fn ($f) => ! in_array($f->provider(), self::EXTERNOS, true));
@@ -51,37 +64,38 @@ class PainelFontesProprias
                 $alvosHp[$chave][] = $alvo;
             }
         }
-        $limite = now()->subHours(self::JANELA_HORAS);
+        // O `rpa:canario` (ONR, CNDT) só confere a TELA: é porta. O de tribunal roda a consulta.
+        $soTela = array_merge(...array_column(RpaCanarioCommand::ALVOS, 'fontes'));
+        $limiteConsulta = now()->subHours(self::JANELA_CONSULTA_HORAS);
+        $limitePorta = now()->subHours(self::JANELA_PORTA_HORAS);
 
         $linhas = [];
         foreach ($fontes as $fonte) {
             $chave = $fonte->chave();
-            // Cada prova: [instante, tipo, vale para "agora"].
-            $provas = [
-                [self::iso($consultas[$chave] ?? null), 'consulta', true],
-                [ProvaDeVida::canario($chave), 'canario', true],
-            ];
-            foreach ($alvosHp[$chave] ?? [] as $alvo) {
-                $provas[] = [self::iso($estados[$alvo]['vivo_em'] ?? null), 'canario', ($estados[$alvo]['estado'] ?? null) === 'VIVO'];
-            }
-            if (isset($mapaVenda[$chave])) {
-                $provas[] = $this->provaDeSessao($mapaVenda[$chave], $estados);
-            }
-            $provas = array_filter($provas, fn ($p) => $p[0] !== null);
-            usort($provas, fn ($a, $b) => strcmp($b[0], $a[0]));
-            $melhor = $provas[0] ?? null;
-            $vale = array_filter($provas, fn ($p) => $p[2] && Carbon::parse($p[0])->gte($limite));
-            // 1ª falha do teste de porta ainda sem a 2ª: a venda segue, mas a linha avisa.
-            $falhas = array_filter(array_map(fn ($alvo) => $this->porta->emConfirmacao($alvo), $alvosHp[$chave] ?? []));
-            sort($falhas);
-
             $linha = $status[$chave] ?? null;
             $publicado = $linha?->status;
+            $canario = ProvaDeVida::canario($chave);
+
+            $venda = $this->venda($fonte, $chave);
+            $porta = $this->porta($chave, $alvosHp[$chave] ?? [], $estados, in_array($chave, $soTela, true) ? $canario : null, $limitePorta);
+            $saude = $this->saude($publicado, $mapaVenda[$chave] ?? null, $estados);
+
+            $provas = array_filter([
+                [self::iso($consultas[$chave] ?? null), 'consulta'],
+                [in_array($chave, $soTela, true) ? null : $canario, 'canario'],
+            ], fn ($p) => $p[0] !== null);
+            usort($provas, fn ($a, $b) => strcmp($b[0], $a[0]));
+            $consulta = $provas[0] ?? [null, null];
+            $recente = $consulta[0] !== null && Carbon::parse($consulta[0])->gte($limiteConsulta);
+
             [$estado, $desde] = match (true) {
-                in_array($publicado, [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true) => ['fora', self::iso($linha->detectado_em ?? $linha->updated_at)],
-                $falhas !== [] => ['em_confirmacao', self::iso($falhas[0])],
-                $vale !== [] => ['funciona', null],
-                default => ['sem_prova', $melhor[0] ?? null],
+                $venda === 'desligada' => ['desligada', null],
+                $venda !== 'a_venda' => ['fora', self::iso($linha?->detectado_em ?? $linha?->updated_at)],
+                $porta['confirmando'] !== null => ['em_confirmacao', $porta['confirmando']],
+                $saude['estado'] === 'falha' || $porta['estado'] === 'falha' => ['com_falha', $saude['desde'] ?? $porta['desde']],
+                $recente => ['funciona', null],
+                $porta['estado'] === 'ok' || $saude['como'] === 'sessao' => ['acessivel', $consulta[0]],
+                default => ['sem_prova', $consulta[0]],
             };
 
             $linhas[] = [
@@ -91,40 +105,111 @@ class PainelFontesProprias
                 'estado' => $estado,
                 'publicado' => $publicado,
                 'desde' => $desde,
-                'ultima_prova' => $melhor[0] ?? null,
-                'como' => $melhor[1] ?? null,
+                'venda' => $venda,
+                'mensagem' => $linha?->mensagem,
+                'porta' => ['estado' => $porta['estado'], 'em' => $porta['em'], 'como' => $porta['como']],
+                'saude' => ['estado' => $saude['estado'], 'como' => $saude['como']],
+                'consulta' => ['em' => $consulta[0], 'como' => $consulta[1], 'recente' => $recente],
             ];
         }
 
-        usort($linhas, fn ($a, $b) => [self::ORDEM[$a['estado']], $a['chave']] <=> [self::ORDEM[$b['estado']], $b['chave']]);
+        $ordem = array_flip(self::ESTADOS);
+        usort($linhas, fn ($a, $b) => [$ordem[$a['estado']], $a['chave']] <=> [$ordem[$b['estado']], $b['chave']]);
         $contagem = array_count_values(array_column($linhas, 'estado'));
 
         return [
             'linhas' => $linhas,
-            'contadores' => [
-                'funciona' => $contagem['funciona'] ?? 0,
-                'fora' => $contagem['fora'] ?? 0,
-                'em_confirmacao' => $contagem['em_confirmacao'] ?? 0,
-                'sem_prova' => $contagem['sem_prova'] ?? 0,
-                'total' => count($linhas),
-            ],
+            'contadores' => array_map(fn ($e) => $contagem[$e] ?? 0, array_combine(self::ESTADOS, self::ESTADOS))
+                + ['total' => count($linhas)],
+        ];
+    }
+
+    /** `a_venda`, `suspensa` (fechada à mão), `pausada` (env), `fora` (breaker) ou `desligada` (`pronta()` falso). */
+    private function venda(object $fonte, string $chave): string
+    {
+        return match (true) {
+            ! $fonte->pronta() => 'desligada',
+            $this->registry->pausada($chave) => 'pausada',
+            $this->registry->bloqueioHumano($chave) => 'suspensa',
+            $this->registry->indisponivel($chave) => 'fora',
+            default => 'a_venda',
+        };
+    }
+
+    /**
+     * Porta: o melhor teste de entrada que existe. `ok` só com o último resultado bom e dentro da
+     * janela; `falha` quando o resultado mais novo de algum teste é ruim.
+     *
+     * @param  list<string>  $alvos
+     * @return array{estado: ?string, em: ?string, como: ?string, desde: ?string, confirmando: ?string}
+     */
+    private function porta(string $chave, array $alvos, array $estados, ?string $tela, Carbon $limite): array
+    {
+        $oks = [];
+        $falhas = [];
+        $confirmando = [];
+        foreach ($alvos as $alvo) {
+            $relato = $estados[$alvo] ?? null;
+            if (($vivo = self::iso($relato['vivo_em'] ?? null)) !== null) {
+                $oks[] = [$vivo, 'automatico'];
+            }
+            if ($relato !== null && ! in_array($relato['estado'] ?? null, ['VIVO', 'INICIANDO'], true)) {
+                $falhas[] = self::iso($relato['falha_desde'] ?? null) ?? self::iso($relato['em'] ?? null) ?? '';
+            }
+            if (($primeira = $this->porta->emConfirmacao($alvo)) !== null) {
+                $confirmando[] = $primeira;
+            }
+        }
+        if ($tela !== null) {
+            $oks[] = [$tela, 'tela'];
+        }
+        $manual = PortaManual::ultimo($chave);
+        if ($manual !== null) {
+            if ($manual['ok']) {
+                $oks[] = [$manual['em'], 'manual'];
+            } elseif (($ultimoOk = PortaManual::ultimoOk($chave)) === null || strcmp($manual['em'], $ultimoOk) > 0) {
+                $falhas[] = $manual['em'];
+            }
+        }
+        usort($oks, fn ($a, $b) => strcmp($b[0], $a[0]));
+        sort($falhas);
+        sort($confirmando);
+        $melhor = $oks[0] ?? [null, null];
+
+        return [
+            'estado' => $falhas !== [] ? 'falha' : ($melhor[0] !== null && Carbon::parse($melhor[0])->gte($limite) ? 'ok' : null),
+            'em' => $melhor[0],
+            'como' => $melhor[1],
+            'desde' => ($falhas[0] ?? '') ?: null,
+            'confirmando' => $confirmando[0] ?? null,
         ];
     }
 
     /**
-     * Sessão só prova com TODAS as dependências relatando: o instante é o da mais antiga (é quando a
-     * sessão inteira esteve de pé por último), e vale para agora só se todas estão `VIVO`.
+     * Saúde técnica: o que o breaker publicou e, para fonte de sessão, se TODAS as dependências do
+     * `mapaVenda()` estão vivas. Sem falha registrada não é prova de que a consulta funciona.
+     *
+     * @param  list<string>|null  $dependencias
+     * @return array{estado: string, como: string, desde: ?string}
      */
-    private function provaDeSessao(array $dependencias, array $estados): array
+    private function saude(?string $publicado, ?array $dependencias, array $estados): array
     {
-        $instantes = array_map(fn ($alvo) => self::iso($estados[$alvo]['vivo_em'] ?? null), $dependencias);
-        if (in_array(null, $instantes, true)) {
-            return [null, 'sessao', false];
+        if (in_array($publicado, [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true)) {
+            return ['estado' => 'falha', 'como' => 'breaker', 'desde' => null];
         }
-        sort($instantes);
-        $vivas = array_filter($dependencias, fn ($alvo) => ($estados[$alvo]['estado'] ?? null) === 'VIVO');
+        if ($dependencias !== null) {
+            $caidas = array_filter($dependencias, fn ($alvo) => ($estados[$alvo]['estado'] ?? null) !== 'VIVO');
+            if ($caidas !== []) {
+                $desde = array_filter(array_map(fn ($alvo) => self::iso($estados[$alvo]['falha_desde'] ?? null), $caidas));
+                sort($desde);
 
-        return [$instantes[0], 'sessao', count($vivas) === count($dependencias)];
+                return ['estado' => 'falha', 'como' => 'sessao', 'desde' => $desde[0] ?? null];
+            }
+
+            return ['estado' => $publicado === IntegracaoStatus::STATUS_DEGRADADO ? 'instavel' : 'ok', 'como' => 'sessao', 'desde' => null];
+        }
+
+        return ['estado' => $publicado === IntegracaoStatus::STATUS_DEGRADADO ? 'instavel' : 'ok', 'como' => 'breaker', 'desde' => null];
     }
 
     /** ISO 8601 em UTC; vazio ou ilegível vira `null` (nunca prova). */

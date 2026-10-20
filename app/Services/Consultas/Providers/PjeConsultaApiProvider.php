@@ -9,6 +9,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\PjeConsultaApi\FichaParser;
 use App\Support\Egresso\Egresso;
+use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -109,6 +110,53 @@ class PjeConsultaApiProvider implements ConsultaProvider
     public function nome(): string
     {
         return 'pje_consulta_api';
+    }
+
+    /**
+     * Teste de PORTA do botão manual (20/10/2026), nunca automático: UM GET em `dadosbasicos` com o
+     * número zerado, pela mesma saída, cabeçalhos e passaporte da consulta. A origem valida o número
+     * antes de procurar — `400 ARQ-033`, medido no TRT6 e no TRT9; rota inexistente é `404 ARQ-013`.
+     * Prova que a API atende; não prova consulta. Sem retry nem captcha: no residencial cada volta é
+     * banda paga. `bytes` = o que o curl viu (sem o TLS).
+     *
+     * @return array{estado: string, http: int, bytes: int, via: string}
+     */
+    public function porta(string $slug): array
+    {
+        $portal = $this->portalDe($slug);
+        if ($portal === null) {
+            return ['estado' => 'CONFIGURACAO_INVALIDA', 'http' => 0, 'bytes' => 0, 'via' => 'nenhuma'];
+        }
+        $via = Egresso::para($portal['ponto'])->url() === null ? 'direto' : 'residencial';
+        $numero = '0000000-00.0000.5.'.str_pad(preg_replace('/\D/', '', $portal['chave']), 2, '0', STR_PAD_LEFT).'.0000';
+        $bytes = 0;
+        $this->sessao = Str::random(12);
+
+        try {
+            $resposta = $this->cliente($portal, 0)
+                ->withOptions(['on_stats' => function (TransferStats $stats) use (&$bytes) {
+                    foreach (['size_download', 'size_upload', 'header_size', 'request_size'] as $medida) {
+                        $bytes += (int) ($stats->getHandlerStat($medida) ?? 0);
+                    }
+                }])
+                ->get($this->url($portal, 'processos/dadosbasicos/'.$numero));
+        } catch (\Throwable $e) {
+            // `402` do IPRoyal = saldo nosso acabou, não a origem.
+            return ['estado' => str_contains($e->getMessage(), '402') ? 'SEM_SALDO_PROXY' : 'ERRO_REDE', 'http' => 0, 'bytes' => $bytes, 'via' => $via];
+        } finally {
+            $this->sessao = null;
+        }
+
+        $http = $resposta->status();
+        $estado = match (true) {
+            $http === 400 && $resposta->json('codigoErro') === 'ARQ-033' => 'PORTA_OK',
+            $http === 200 && DesafioAnubis::ehDesafio($resposta->body()) => 'BLOQUEADO',
+            in_array($http, [401, 403, 429], true) => 'BLOQUEADO',
+            $http >= 500 => 'ERRO_REDE',
+            default => 'CONTRATO_ALTERADO',
+        };
+
+        return ['estado' => $estado, 'http' => $http, 'bytes' => $bytes, 'via' => $via];
     }
 
     /**

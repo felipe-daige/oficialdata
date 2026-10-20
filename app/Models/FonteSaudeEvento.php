@@ -15,6 +15,9 @@ class FonteSaudeEvento extends Model
 
     public const TIPO_TRANSICAO = 'transicao';
 
+    /** Teste de porta pedido à mão (resultado, consumo e quem pediu no `motivo`). Não vota no breaker. */
+    public const TIPO_VERIFICACAO = 'verificacao';
+
     protected $table = 'fonte_saude_eventos';
 
     /** A tabela só tem `created_at` — evento não é atualizado. */

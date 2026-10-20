@@ -47,24 +47,25 @@ it('lista só fontes próprias', function () {
         ->and(linhaDoPainel('ceis')['portal'])->toBe('portal_transparencia');
 });
 
-it('consulta real boa nas últimas 12 h é funciona', function () {
-    chamadaDe('ceis', 'sucesso', '-11 hours');
+it('consulta real boa nas últimas 24 h é funciona', function () {
+    chamadaDe('ceis', 'sucesso', '-23 hours');
 
-    expect(linhaDoPainel('ceis'))->toMatchArray(['estado' => 'funciona', 'como' => 'consulta', 'desde' => null]);
+    expect(linhaDoPainel('ceis'))->toMatchArray(['estado' => 'funciona', 'desde' => null, 'venda' => 'a_venda'])
+        ->and(linhaDoPainel('ceis')['consulta'])->toBe(['em' => '2026-10-19T13:00:00+00:00', 'como' => 'consulta', 'recente' => true]);
 });
 
 it('só falha não prova nada', function () {
     chamadaDe('ceis', 'retry', '-1 hour');
 
-    expect(linhaDoPainel('ceis'))->toMatchArray(['estado' => 'sem_prova', 'ultima_prova' => null, 'como' => null]);
+    expect(linhaDoPainel('ceis'))->toMatchArray(['estado' => 'sem_prova', 'desde' => null])
+        ->and(linhaDoPainel('ceis')['consulta']['em'])->toBeNull();
 });
 
-it('prova vencida vira sem prova desde a última', function () {
-    chamadaDe('ceis', 'nao_encontrado', '-13 hours');
+it('consulta vencida vira sem prova desde a última', function () {
+    chamadaDe('ceis', 'nao_encontrado', '-25 hours');
 
-    expect(linhaDoPainel('ceis'))->toMatchArray([
-        'estado' => 'sem_prova', 'desde' => '2026-10-19T23:00:00+00:00', 'ultima_prova' => '2026-10-19T23:00:00+00:00',
-    ]);
+    expect(linhaDoPainel('ceis'))->toMatchArray(['estado' => 'sem_prova', 'desde' => '2026-10-19T11:00:00+00:00'])
+        ->and(linhaDoPainel('ceis')['consulta']['recente'])->toBeFalse();
 });
 
 it('fora da venda vence a prova recente', function () {
@@ -73,46 +74,77 @@ it('fora da venda vence a prova recente', function () {
     chamadaDe('ceis', 'sucesso', '-1 hour');
 
     expect(linhaDoPainel('ceis'))->toMatchArray([
-        'estado' => 'fora', 'publicado' => 'fora', 'nome' => 'CEIS', 'desde' => '2026-10-20T10:00:00+00:00',
-    ]);
+        'estado' => 'fora', 'venda' => 'fora', 'publicado' => 'fora', 'nome' => 'CEIS', 'desde' => '2026-10-20T10:00:00+00:00',
+    ])->and(linhaDoPainel('ceis')['saude']['estado'])->toBe('falha');
+});
+
+it('suspensão à mão aparece como suspensa, com o motivo', function () {
+    $linha = IntegracaoStatus::create(['chave' => 'certidao_tjto_civel_1g', 'nome' => 'TJTO', 'grupo' => 'consultas',
+        'status' => 'operacional', 'origem' => 'auto']);
+    app(App\Services\Admin\IntegracaoStatusEditor::class)->definir($linha, 'fora', 'Exige login gov.br.', 0,
+        App\Models\User::factory()->create(['is_admin' => true])->id);
+
+    expect(linhaDoPainel('certidao_tjto_civel_1g'))->toMatchArray(['estado' => 'fora', 'venda' => 'suspensa', 'mensagem' => 'Exige login gov.br.']);
 });
 
 it('fonte sem linha de status aparece como sem prova', function () {
-    expect(linhaDoPainel('ceis'))->toMatchArray(['estado' => 'sem_prova', 'publicado' => null, 'nome' => 'ceis']);
+    expect(linhaDoPainel('ceis'))->toMatchArray(['estado' => 'sem_prova', 'publicado' => null, 'nome' => 'ceis'])
+        ->and(linhaDoPainel('ceis')['saude'])->toBe(['estado' => 'ok', 'como' => 'breaker']);
 });
 
-it('canário mais novo que a consulta vence', function () {
-    chamadaDe('ceis', 'sucesso', '-5 hours');
-    ProvaDeVida::registrarCanario('ceis');
+it('canário de consulta mais novo que a consulta real vence e prova a consulta', function () {
+    chamadaDe('tjsp_esaj_segundo_grau', 'sucesso', '-5 hours');
+    ProvaDeVida::registrarCanario('tjsp_esaj_segundo_grau');
 
-    expect(linhaDoPainel('ceis'))->toMatchArray(['como' => 'canario', 'ultima_prova' => '2026-10-20T12:00:00+00:00']);
+    expect(linhaDoPainel('tjsp_esaj_segundo_grau')['consulta'])->toBe(['em' => '2026-10-20T12:00:00+00:00', 'como' => 'canario', 'recente' => true]);
 });
 
-it('alvo HP vivo prova a fonte que ele cobre', function () {
-    sinalDoVigia('http_spu', 'VIVO', now()->toIso8601String());
+it('canário que só confere a tela (rpa:canario) é porta, nunca consulta', function () {
+    ProvaDeVida::registrarCanario('cndt');
 
-    expect(linhaDoPainel('spu_dados_imoveis'))->toMatchArray(['estado' => 'funciona', 'como' => 'canario']);
+    expect(linhaDoPainel('cndt'))->toMatchArray(['estado' => 'acessivel'])
+        ->and(linhaDoPainel('cndt')['porta'])->toBe(['estado' => 'ok', 'em' => '2026-10-20T12:00:00+00:00', 'como' => 'tela'])
+        ->and(linhaDoPainel('cndt')['consulta']['em'])->toBeNull();
 });
 
-it('sinal do vigia que falha agora não prova o presente, mas guarda a última vez', function () {
-    sinalDoVigia('http_spu', 'ERRO_REDE', now()->subHour()->toIso8601String());
+it('porta HP respondendo é só acessível — HTTP 200 não prova consulta', function () {
+    sinalDoVigia('http_cnj_improbidade', 'VIVO', now()->toIso8601String());
 
-    expect(linhaDoPainel('spu_dados_imoveis'))->toMatchArray([
-        'estado' => 'sem_prova', 'ultima_prova' => '2026-10-20T11:00:00+00:00',
-    ]);
+    expect(linhaDoPainel('improbidade'))->toMatchArray(['estado' => 'acessivel'])
+        ->and(linhaDoPainel('improbidade')['porta'])->toBe(['estado' => 'ok', 'em' => '2026-10-20T12:00:00+00:00', 'como' => 'automatico']);
+
+    chamadaDe('improbidade', 'sucesso', '-2 hours');
+    expect(linhaDoPainel('improbidade')['estado'])->toBe('funciona');
 });
 
-it('sessão só prova com todas as dependências vivas', function () {
-    sinalDoVigia('ccc', 'VIVO', now()->toIso8601String());
+it('porta que falha agora é falha técnica e guarda a última vez que respondeu', function () {
+    sinalDoVigia('http_cnj_improbidade', 'ERRO_REDE', now()->subHour()->toIso8601String());
+    chamadaDe('improbidade', 'sucesso', '-2 hours');
 
-    expect(linhaDoPainel('ccc_ie')['como'])->not->toBe('sessao');
+    expect(linhaDoPainel('improbidade'))->toMatchArray(['estado' => 'com_falha'])
+        ->and(linhaDoPainel('improbidade')['porta'])->toMatchArray(['estado' => 'falha', 'em' => '2026-10-20T11:00:00+00:00']);
+});
 
+it('sessão viva é saúde técnica, não consulta', function () {
     Storage::disk('local')->put('rpa/ccc/status.json', json_encode(['ts' => now()->subSeconds(30)->toIso8601String()]));
     sinalDoVigia('ccc', 'VIVO', now()->subHours(3)->toIso8601String());
+    sinalDoVigia('ccc_atendente', 'VIVO', now()->toIso8601String());
 
-    expect(linhaDoPainel('ccc_ie'))->toMatchArray([
-        'estado' => 'funciona', 'como' => 'sessao', 'ultima_prova' => '2026-10-20T09:00:00+00:00',
-    ]);
+    expect(linhaDoPainel('ccc_ie')['saude'])->toBe(['estado' => 'ok', 'como' => 'sessao'])
+        ->and(linhaDoPainel('ccc_ie')['consulta']['em'])->toBeNull();
+});
+
+it('sessão caída é falha técnica', function () {
+    sinalDoVigia('ccc', 'ERRO_REDE', now()->subHours(3)->toIso8601String());
+
+    expect(linhaDoPainel('ccc_ie')['saude'])->toBe(['estado' => 'falha', 'como' => 'sessao']);
+});
+
+it('fonte não habilitada é desligada, fora da contagem de atenção', function () {
+    $desligadas = array_filter(app(PainelFontesProprias::class)->montar()['linhas'], fn ($l) => $l['venda'] === 'desligada');
+
+    expect($desligadas)->not->toBeEmpty()
+        ->and(array_unique(array_column($desligadas, 'estado')))->toBe(['desligada']);
 });
 
 it('contadores somam as linhas', function () {
@@ -120,33 +152,46 @@ it('contadores somam as linhas', function () {
     $painel = app(PainelFontesProprias::class)->montar();
     $c = $painel['contadores'];
 
-    expect($c['funciona'] + $c['fora'] + $c['sem_prova'] + $c['em_confirmacao'])->toBe($c['total'])
+    expect(array_sum(array_intersect_key($c, array_flip(PainelFontesProprias::ESTADOS))))->toBe($c['total'])
         ->and($c['total'])->toBe(count($painel['linhas']))
         ->and($c['funciona'])->toBeGreaterThanOrEqual(1);
 });
 
 it('ordena fora, depois sem prova, depois funciona', function () {
-    chamadaDe('ceis', 'sucesso', '-1 hour');
-    IntegracaoStatus::create(['chave' => 'cepim', 'nome' => 'CEPIM', 'grupo' => 'consultas', 'status' => 'fora', 'origem' => 'auto']);
+    chamadaDe('improbidade', 'sucesso', '-1 hour');
+    IntegracaoStatus::create(['chave' => 'ceis', 'nome' => 'CEIS', 'grupo' => 'consultas', 'status' => 'fora', 'origem' => 'auto']);
     $estados = array_column(app(PainelFontesProprias::class)->montar()['linhas'], 'estado');
 
     expect($estados[0])->toBe('fora')
-        ->and(end($estados))->toBe('funciona')
         ->and(array_search('sem_prova', $estados, true))->toBeLessThan(array_search('funciona', $estados, true));
 });
 
 it('timestamp ilegível do vigia não quebra', function () {
-    sinalDoVigia('http_spu', 'VIVO', 'lixo');
+    sinalDoVigia('http_cnj_improbidade', 'VIVO', 'lixo');
 
-    expect(linhaDoPainel('spu_dados_imoveis'))->toMatchArray(['estado' => 'sem_prova']);
+    expect(linhaDoPainel('improbidade'))->toMatchArray(['estado' => 'sem_prova']);
 });
 
 it('primeira falha do teste de porta aparece como em confirmação, desde a falha', function () {
-    sinalDoVigia('http_spu', 'VIVO', now()->toIso8601String());
-    Cache::forever(App\Services\Consultas\Saude\PortaDeVenda::PREFIXO.'http_spu', now()->subMinutes(5)->toIso8601String());
+    sinalDoVigia('http_cnj_improbidade', 'VIVO', now()->toIso8601String());
+    Cache::forever(App\Services\Consultas\Saude\PortaDeVenda::PREFIXO.'http_cnj_improbidade', now()->subMinutes(5)->toIso8601String());
 
-    expect(linhaDoPainel('spu_dados_imoveis'))->toMatchArray(['estado' => 'em_confirmacao', 'desde' => '2026-10-20T11:55:00+00:00']);
+    expect(linhaDoPainel('improbidade'))->toMatchArray(['estado' => 'em_confirmacao', 'desde' => '2026-10-20T11:55:00+00:00']);
 
-    IntegracaoStatus::create(['chave' => 'spu_dados_imoveis', 'nome' => 'SPU', 'grupo' => 'consultas', 'status' => 'fora', 'origem' => 'auto']);
-    expect(linhaDoPainel('spu_dados_imoveis')['estado'])->toBe('fora');
+    IntegracaoStatus::create(['chave' => 'improbidade', 'nome' => 'CNJ', 'grupo' => 'consultas', 'status' => 'fora', 'origem' => 'auto']);
+    expect(linhaDoPainel('improbidade')['estado'])->toBe('fora');
+});
+
+it('teste de porta manual conta como porta e falha mais nova que o último ok é falha', function () {
+    App\Services\Consultas\Saude\PortaManual::registrar('trt2_pje_consulta_api_primeiro_grau',
+        ['estado' => 'PORTA_OK', 'http' => 400, 'bytes' => 6000, 'via' => 'residencial', 'custo' => 0.0003, 'por' => 1]);
+
+    expect(linhaDoPainel('trt2_pje_consulta_api_primeiro_grau'))->toMatchArray(['estado' => 'acessivel'])
+        ->and(linhaDoPainel('trt2_pje_consulta_api_primeiro_grau')['porta']['como'])->toBe('manual');
+
+    $this->travel(1)->hour();
+    App\Services\Consultas\Saude\PortaManual::registrar('trt2_pje_consulta_api_primeiro_grau',
+        ['estado' => 'BLOQUEADO', 'http' => 403, 'bytes' => 900, 'via' => 'residencial', 'custo' => 0.0, 'por' => 1]);
+
+    expect(linhaDoPainel('trt2_pje_consulta_api_primeiro_grau'))->toMatchArray(['estado' => 'com_falha']);
 });

@@ -34,9 +34,9 @@ class AdminSessoesController extends Controller
     }
 
     /** Botão "Verificar agora": enfileira o teste da fonte; o resultado aparece ao recarregar. */
-    public function verificar(string $fonte, VerificacaoManual $verificacao)
+    public function verificar(Request $request, string $fonte, VerificacaoManual $verificacao)
     {
-        $recusa = $verificacao->pedir($fonte);
+        $recusa = $verificacao->pedir($fonte, $request->user()?->id, $request->input('confirmado') === '1');
 
         return $recusa !== null
             ? back()->with('erro', $recusa)

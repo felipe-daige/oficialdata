@@ -48,7 +48,7 @@ tags: [plataforma, schema, banco, referencia]
 | Tabela | Linhas | Model | Nota |
 |---|---:|---|---|
 | `integracao_statuses` | 93 | `IntegracaoStatus` | Estado por fonte. **Fonte de verdade do runtime** — não ler status de doc. `previsao_disponibilidade_em` é editorial/opcional e não libera execução |
-| `fonte_saude_eventos` | 19 | `FonteSaudeEvento` | Trilha de falhas que alimenta o breaker |
+| `fonte_saude_eventos` | 19 | `FonteSaudeEvento` | Trilha de falhas que alimenta o breaker. `tipo` = `falha`, `transicao` ou `verificacao` (2026-10-20: teste de porta manual da PJe, com resultado, bytes, custo estimado e quem pediu no `motivo`; não vota no breaker) |
 | `admin_pendencias` | 23 | `AdminPendencia` | Kanban compartilhado de tarefas administrativas; status aberta/em_desenvolvimento/em_revisao/resolvida. [Admin](../produtos/admin/README.md) ⚠️ **É também a FILA do pagamento assistido**: `PagamentoAssistido` grava ali a guia a pagar, com `chave` UNIQUE como trava anti-duplicata e o payload em `dados` (jsonb). As duas colunas faltaram em produção até 2026-09-18 — [pagamento-de-custas §4.2](pagamento-de-custas.md) |
 | `provedor_pedidos_represados` | 0 | `ProvedorPedidoRepresado` | Pedido segurado quando a origem está fora |
 

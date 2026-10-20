@@ -28,7 +28,7 @@ class VerificarFonteManualJob implements ShouldQueue
     public int $timeout = 550;
 
     /** @param  list<string>  $argumentos */
-    public function __construct(public string $comando, public array $argumentos) {}
+    public function __construct(public string $comando, public array $argumentos, public ?int $por = null) {}
 
     public function handle(): void
     {
@@ -38,6 +38,7 @@ class VerificarFonteManualJob implements ShouldQueue
         Log::info('Verificação manual de fonte', [
             'comando' => $this->comando,
             'argumentos' => $this->argumentos,
+            'por' => $this->por,
             'saida' => $resultado->exitCode(),
         ]);
     }

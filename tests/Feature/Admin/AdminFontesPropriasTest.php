@@ -32,25 +32,26 @@ it('só admin abre a aba', function () {
 it('padrão mostra só o que precisa de atenção', function () {
     FonteChamada::create(['provedor' => 'portal_transparencia', 'slug' => 'x', 'fonte_chave' => 'ceis',
         'status' => 'sucesso', 'duracao_ms' => 10, 'created_at' => now()]);
-    IntegracaoStatus::create(['chave' => 'cetesb_licenciamento', 'nome' => 'CETESB licenciamento', 'grupo' => 'consultas',
+    IntegracaoStatus::create(['chave' => 'cnep', 'nome' => 'CNEP', 'grupo' => 'consultas',
         'status' => IntegracaoStatus::STATUS_FORA, 'origem' => 'auto', 'detectado_em' => now()->subHour()]);
 
     $this->actingAs($this->admin)->get('/app/admin/sessoes/fontes')->assertOk()
-        ->assertSee('data-fonte="cetesb_licenciamento"', false)
+        ->assertSee('data-fonte="cnep"', false)
         ->assertDontSee('data-fonte="ceis"', false);
 
     $this->actingAs($this->admin)->get('/app/admin/sessoes/fontes?todas=1')->assertOk()
-        ->assertSee('data-fonte="cetesb_licenciamento"', false)
+        ->assertSee('data-fonte="cnep"', false)
         ->assertSee('data-fonte="ceis"', false);
 });
 
 it('mostra os contadores e os estados por extenso', function () {
-    IntegracaoStatus::create(['chave' => 'cetesb_licenciamento', 'nome' => 'CETESB licenciamento', 'grupo' => 'consultas',
+    IntegracaoStatus::create(['chave' => 'cnep', 'nome' => 'CNEP', 'grupo' => 'consultas',
         'status' => IntegracaoStatus::STATUS_FORA, 'origem' => 'auto']);
 
     $this->actingAs($this->admin)->get('/app/admin/sessoes/fontes')->assertOk()
-        ->assertSee('Funcionando')->assertSee('Fora da venda')->assertSee('Sem prova')
-        ->assertSee('fora da venda')->assertSee('nenhuma');
+        ->assertSee('Funcionando')->assertSee('Só porta ou sessão')->assertSee('Fora da venda')->assertSee('Sem prova')
+        ->assertSee('fora da venda')->assertSee('fora (breaker)')->assertSee('Porta de entrada')->assertSee('Consulta funcional')
+        ->assertSee('Saúde técnica')->assertSee('falha publicada');
 });
 
 it('as duas telas do grupo aparecem como abas', function () {
@@ -93,5 +94,5 @@ it('corrida pedida aparece na linha durante a trava', function () {
     Illuminate\Support\Facades\Queue::fake();
     app(App\Services\Consultas\Saude\VerificacaoManual::class)->pedir('spu_dados_imoveis');
 
-    $this->actingAs($this->admin)->get('/app/admin/sessoes/fontes')->assertOk()->assertSee('pedida às');
+    $this->actingAs($this->admin)->get('/app/admin/sessoes/fontes?todas=1')->assertOk()->assertSee('pedida às');
 });

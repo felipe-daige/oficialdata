@@ -51,11 +51,11 @@ it('fonte sem teste diz que ainda não tem', function () {
     expect($opcao['comando'])->toBeNull()->and($opcao['motivo'])->toBe('Ainda sem teste de porta.');
 });
 
-it('sem botão, o motivo diz a razão: navegador ou proxy pago', function () {
+it('sem botão, o motivo diz a razão; a PJe ganhou o teste de porta manual', function () {
     $verificacao = app(VerificacaoManual::class);
 
     expect($verificacao->opcao('certidao_trf_direta')['motivo'])->toContain('navegador')
-        ->and($verificacao->opcao('trt1_pje_consulta_api_primeiro_grau')['motivo'])->toContain('proxy pago');
+        ->and($verificacao->opcao('trt1_pje_consulta_api_primeiro_grau'))->toMatchArray(['comando' => 'saude:porta-pje', 'tipo' => 'porta']);
 });
 
 it('pedir enfileira uma vez e trava a mesma corrida por 5 minutos', function () {
