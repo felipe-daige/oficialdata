@@ -127,6 +127,22 @@ quantas funcionam, quantas fora, quantas sem prova.
    lá, o portal aparece como "sem teste".
 4. **Cobertura:** portal que ainda não tem teste aparece como "sem teste" na tela até ganhar o seu.
 
+## Verificação manual — botão "Verificar agora" (20/10/2026)
+
+Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; automático continua só grátis.
+
+- [x] Botão por linha onde já existe teste **sem navegador**: canário de site simples (`rpa:canario-publico
+  --alvo=… --forcar`, grátis) e canário de tribunal e-SAJ (`consulta:canario-tribunal --tribunal=…`).
+- [x] Custo máximo mostrado antes e confirmado no clique (pior caso: todos os alvos das duas
+  instâncias × `custo_captcha` do portal; TJMS = até R$ 0,06). **Teto de R$ 0,10** por clique.
+  O gasto entra em `provedor_custos` pelo próprio canário (`origem = canario`).
+- [x] Trava de 5 min **por corrida** (as duas instâncias de um tribunal dividem a mesma).
+- [x] Roda num job (`VerificarFonteManualJob`) que abre **processo próprio** (`php artisan …`): o
+  canário de tribunal faz `config()->set` e marca o ledger como `canario` contando que o processo
+  morre no fim; dentro do worker isso vazaria para as consultas de cliente.
+- [x] Sem teste: o botão não aparece e a linha diz o motivo. ONR e CNDT: "abre navegador, aguarda
+  a infraestrutura comum".
+
 ## Para quem for construir
 
 - Onde guardar o resultado da porta: preferir o mesmo registro de sinais do vigia (o espelho que o HP
@@ -141,6 +157,8 @@ quantas funcionam, quantas fora, quantas sem prova.
 
 ## Log
 
+- 2026-10-20 — Botão "Verificar agora" (seção acima): 11 botões na visão de atenção, validado
+  claro/escuro em 1440 e 390 px.
 - 2026-10-20 — Etapa 1 no ar: aba `/app/admin/sessoes/fontes` (`PainelFontesProprias`), canários
   `rpa:canario` e `consulta:canario-tribunal` gravando o último verde (`ProvaDeVida`). Produção,
   só leitura: **225 próprias — 36 funcionando, 3 fora da venda, 186 sem prova** (112 nunca tiveram

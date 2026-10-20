@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
 use App\Services\Consultas\Saude\PainelFontesProprias;
+use App\Services\Consultas\Saude\VerificacaoManual;
 use App\Services\Rpa\PainelSessoes;
 use Illuminate\Http\Request;
 
@@ -26,8 +27,19 @@ class AdminSessoesController extends Controller
     }
 
     /** Aba "Todas as fontes": prova de vida de cada fonte própria. Padrão = só o que precisa de atenção. */
-    public function fontes(Request $request, PainelFontesProprias $fontes)
+    public function fontes(Request $request, PainelFontesProprias $fontes, VerificacaoManual $verificacao)
     {
-        return $this->adminView('autenticado.admin.sessoes.fontes', $fontes->montar() + ['todas' => $request->boolean('todas')]);
+        return $this->adminView('autenticado.admin.sessoes.fontes', $fontes->montar()
+            + ['todas' => $request->boolean('todas'), 'verificacao' => $verificacao]);
+    }
+
+    /** Botão "Verificar agora": enfileira o teste da fonte; o resultado aparece ao recarregar. */
+    public function verificar(string $fonte, VerificacaoManual $verificacao)
+    {
+        $recusa = $verificacao->pedir($fonte);
+
+        return $recusa !== null
+            ? back()->with('erro', $recusa)
+            : back()->with('sucesso', "Verificação de {$fonte} pedida. Recarregue esta tela em cerca de 1 minuto para ver o resultado.");
     }
 }

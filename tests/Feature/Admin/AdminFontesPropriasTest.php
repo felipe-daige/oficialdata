@@ -63,3 +63,35 @@ it('as duas telas do grupo aparecem como abas', function () {
     expect(AdminNav::grupoDoCaminho('app/admin/sessoes/fontes'))->toBe('sessoes')
         ->and(AdminNav::grupoAtivo('todas-fontes'))->toBe('sessoes');
 });
+
+it('o botão aparece onde há teste e o motivo onde não há', function () {
+    config(['consultas.providers.esaj.portais.tjms.custo_captcha' => 0.01]);
+
+    $this->actingAs($this->admin)->get('/app/admin/sessoes/fontes?todas=1')->assertOk()
+        ->assertSee('/app/admin/sessoes/fontes/spu_dados_imoveis/verificar', false)
+        ->assertDontSee('/app/admin/sessoes/fontes/cndt/verificar', false)
+        ->assertSee('aguarda a infraestrutura comum dos navegadores')
+        ->assertSee('até R$ 0,06');
+});
+
+it('verificar enfileira e avisa; só admin', function () {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $this->actingAs(User::factory()->create(['is_admin' => false]))
+        ->post('/app/admin/sessoes/fontes/spu_dados_imoveis/verificar')->assertForbidden();
+
+    $this->actingAs($this->admin)->post('/app/admin/sessoes/fontes/spu_dados_imoveis/verificar')
+        ->assertRedirect()->assertSessionHas('sucesso');
+    Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\VerificarFonteManualJob::class, 1);
+
+    $this->actingAs($this->admin)->post('/app/admin/sessoes/fontes/cndt/verificar')
+        ->assertRedirect()->assertSessionHas('erro');
+    Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\VerificarFonteManualJob::class, 1);
+});
+
+it('corrida pedida aparece na linha durante a trava', function () {
+    Illuminate\Support\Facades\Queue::fake();
+    app(App\Services\Consultas\Saude\VerificacaoManual::class)->pedir('spu_dados_imoveis');
+
+    $this->actingAs($this->admin)->get('/app/admin/sessoes/fontes')->assertOk()->assertSee('pedida às');
+});

@@ -59,7 +59,7 @@ class RpaCanarioCommand extends Command
      * `registradores_certidao` são do RI Digital mas vão pela InfoSimples, não pelo contêiner —
      * derrubá-las por causa da tela de login do ONR seria tirar da venda o que não depende dela.
      */
-    private const ALVOS = [
+    public const ALVOS = [
         'onr' => ['rotulo' => 'ONR / RI Digital', 'fontes' => ['pesquisa_previa_bens']],
         'cndt' => ['rotulo' => 'CNDT / TST', 'fontes' => ['cndt']],
     ];

@@ -1515,6 +1515,10 @@ Route::middleware([
     // docs/plataforma/camada-consultas/monitor-fontes-proprias.md
     Route::get('app/admin/sessoes/fontes', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'fontes'])
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.fontes');
+    // Botão "Verificar agora": enfileira um teste que já existe, sem navegador, até R$ 0,10.
+    Route::post('app/admin/sessoes/fontes/{fonte}/verificar', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'verificar'])
+        ->where('fonte', '[a-z0-9_]+')
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.fontes.verificar');
 
     // Painel admin — pedidos represados por falta de crédito NOSSO em provedor pré-pago (RI Digital
     // hoje, InfoSimples depois). Botão manual: a etapa que falta é depositar, e isso não é código.

@@ -18,6 +18,13 @@ Toda fonte própria, com ou sem login, e a melhor prova grátis de que ela funci
 
         @include('autenticado.admin.partials.nav', ['tab' => 'todas-fontes'])
 
+        @foreach(['sucesso' => '#047857', 'erro' => '#b91c1c'] as $chave => $cor)
+            @if(session($chave))
+                <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-700"
+                     style="border-left-color:{{ $cor }}">{{ session($chave) }}</div>
+            @endif
+        @endforeach
+
         <section class="mb-6 grid gap-3 grid-cols-1 sm:grid-cols-3">
             @foreach(['funciona' => 'Funcionando', 'fora' => 'Fora da venda', 'sem_prova' => 'Sem prova'] as $estado => $titulo)
                 <div class="bg-white border border-gray-300 border-l-4 rounded p-4" style="border-left-color:{{ $cores[$estado] }}">
@@ -50,7 +57,8 @@ Toda fonte própria, com ou sem login, e a melhor prova grátis de que ela funci
                                 <th class="py-1 pr-3 font-normal">Estado</th>
                                 <th class="py-1 pr-3 font-normal whitespace-nowrap">Desde quando</th>
                                 <th class="py-1 pr-3 font-normal whitespace-nowrap">Última vez que deu certo</th>
-                                <th class="py-1 font-normal whitespace-nowrap">Como sabemos</th>
+                                <th class="py-1 pr-3 font-normal whitespace-nowrap">Como sabemos</th>
+                                <th class="py-1 font-normal">Verificar</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -70,7 +78,24 @@ Toda fonte própria, com ou sem login, e a melhor prova grátis de que ela funci
                                         {{ $l['estado'] === 'funciona' ? '—' : ($l['desde'] ? $P::hora($l['desde']) : 'nunca') }}
                                     </td>
                                     <td class="py-2 pr-3 text-gray-700 whitespace-nowrap">{{ $l['ultima_prova'] ? $P::hora($l['ultima_prova']) : 'nunca' }}</td>
-                                    <td class="py-2 text-gray-700 whitespace-nowrap">{{ $como[$l['como']] ?? 'nenhuma' }}</td>
+                                    <td class="py-2 pr-3 text-gray-700 whitespace-nowrap">{{ $como[$l['como']] ?? 'nenhuma' }}</td>
+                                    <td class="py-2 text-sm">
+                                        @php($opcao = $verificacao->opcao($l['chave']))
+                                        @php($pedida = $verificacao->emAndamento($l['chave']))
+                                        @if($opcao['comando'] === null)
+                                            <span class="text-gray-500">{{ $opcao['motivo'] }}</span>
+                                        @elseif($pedida)
+                                            <span class="text-gray-700 whitespace-nowrap">pedida às {{ $P::hora($pedida) }}</span>
+                                        @else
+                                            @php($custo = $opcao['custo'] > 0 ? 'até R$ '.number_format($opcao['custo'], 2, ',', '.') : 'grátis')
+                                            <form method="POST" action="{{ route('app.admin.sessoes.fontes.verificar', $l['chave']) }}"
+                                                  @if($opcao['custo'] > 0) onsubmit="return confirm('Este teste gasta {{ $custo }} de captcha. Rodar agora?')" @endif>
+                                                @csrf
+                                                <button data-admin-button="secondary" type="submit" class="min-h-9 text-sm whitespace-nowrap">Verificar agora</button>
+                                                <span class="block text-gray-500 mt-1 whitespace-nowrap">{{ $custo }}</span>
+                                            </form>
+                                        @endif
+                                    </td>
                                 </tr>
                             @endforeach
                         </tbody>
