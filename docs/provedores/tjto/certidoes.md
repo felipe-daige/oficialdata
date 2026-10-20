@@ -7,6 +7,12 @@ tags: [tjto, certidoes, contrato]
 
 # TJTO — contrato medido de certidões
 
+> 🔴 **Venda SUSPENSA à mão em 20/10/2026, 19:31 BRT** (decisão do Felipe; `fora` + `origem=manual`,
+> nenhum automático reabre). Nenhum lote, pedido, pendência ou assinatura aberta usava as 9 fontes; as 6
+> certidões já emitidas (do Felipe, válidas até 06/12) foram preservadas. **Reativar** só depois de
+> uma emissão real conferida (documento válido entregue), pelo console (`automatizar`); a porta voltar a
+> responder não basta. A recuperação das sessões TJTO é de outra frente.
+>
 > 🔴 **20/10/2026, 18:30 BRT: a entrada deixou de ser anônima.** O GET de `cj_online` responde `302`
 > para `externo_controlador.php?acao=tjto@md_tjto_logar_com_govbr/paginaLogin` nos dois graus, também
 > com o cookie da primeira visita (medido do `app-1`, sem documento). A página de login ainda linka o

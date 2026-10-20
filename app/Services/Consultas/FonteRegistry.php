@@ -186,6 +186,15 @@ class FonteRegistry
     }
 
     /**
+     * Um humano mandou não chamar: pausa por env OU linha fechada à mão no console. Nem o insumo
+     * gratuito nem a sonda do retry atravessam isto — o breaker é suspeita automática, isto não.
+     */
+    public function bloqueioHumano(string $chave): bool
+    {
+        return $this->pausada($chave) || app(Saude\FonteSaudeService::class)->fechadaAMao($chave);
+    }
+
+    /**
      * Fonte fora de operação AGORA: pausada por env OU derrubada pelo breaker automático
      * (docs/plataforma/camada-consultas/saude-fontes.md). Mesmo efeito nos dois casos — não entra no plano, não roda,
      * não cobra; o alvo recebe INDISPONÍVEL.
@@ -200,7 +209,7 @@ class FonteRegistry
      */
     public function indisponivel(string $chave): bool
     {
-        if ($this->pausada($chave)) {
+        if ($this->bloqueioHumano($chave)) {
             return true;
         }
 

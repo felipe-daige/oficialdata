@@ -569,6 +569,11 @@ entregues em qualquer ordem. Disponibilidade vem primeiro porque não toca dinhe
   `participacao_societaria` sai do nosso dump da RFB e mesmo assim custa R$ 1,00, então continua
   sujeita. **A PAUSA por env segue valendo para todas**: breaker é suspeita automática feita para ser
   desmentida por uma chamada, pausa é um humano mandando não chamar.
+- 🔴 **Linha fechada À MÃO vale como pausa (2026-10-20).** `fora`/`manutencao` com `origem=manual`
+  (`FonteSaudeService::fechadaAMao`) entra em `FonteRegistry::bloqueioHumano()` junto da pausa por
+  env: bloqueia também o insumo gratuito e a sonda do retry (`ProcessarConsultaJob`). Antes disso,
+  suspender à mão uma fonte gratuita não tirava nada da venda. Primeiro uso: TJTO certidões (9) e
+  CETESB licenciamento, suspensas pelo Felipe.
 - Console admin reusa `/app/admin/integracoes` (já existe, `EnsureAdmin`); fila ganha tela nova.
 - Toda UI nova segue DANFE Modernizado — badge com hex inline, âmbar `#b45309`, colapsado com
   affordance, `npm run build` para classe inédita, render conferido em headless antes de entregar.

@@ -7,6 +7,10 @@ tags: [plataforma, rpa, cetesb, ambiental, utam]
 
 # CETESB — licenciamento ambiental de São Paulo
 
+> 🔴 **Venda SUSPENSA à mão em 20/10/2026, 19:31 BRT** (decisão do Felipe; `fora` + `origem=manual`).
+> Reativar só depois de uma consulta real conferida, pela entrada nova, nunca porque uma página voltou a
+> responder.
+>
 > 🔴 **20/10/2026, 18:30 BRT:** o POST `processo_resultado.asp` usado pelo provider também responde
 > `404` ("File or directory not found", IIS), com corpo vazio e sem documento; o GET de
 > `processo_resultado.asp`/`processo_resultado2.asp` idem, e a raiz `/cetesb/` dá `403`. A aplicação

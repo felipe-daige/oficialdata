@@ -954,6 +954,19 @@ class FonteSaudeService
         return ! in_array($status, [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true);
     }
 
+    /**
+     * Fechada À MÃO (`fora`/`manutencao` com `origem = manual`): decisão humana, como a pausa por env.
+     * Vale mesmo com o breaker desligado e para o insumo gratuito; só um admin reabre
+     * (`IntegracaoStatusEditor::automatizar`). Suspensão de 20/10/2026: TJTO certidões e CETESB.
+     */
+    public function fechadaAMao(string $fonte): bool
+    {
+        $linha = $this->linhasMemo()[$fonte] ?? null;
+
+        return $linha !== null && $linha['origem'] === IntegracaoStatus::ORIGEM_MANUAL
+            && in_array($linha['status'], [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true);
+    }
+
     /** Estado publicado da fonte (default `operacional` quando não há linha cadastrada). */
     public function estado(string $fonte): string
     {

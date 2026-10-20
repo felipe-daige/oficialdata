@@ -351,11 +351,12 @@ class ProcessarConsultaJob implements ShouldQueue
                 // 🔴 Atravessa o BREAKER, nunca a PAUSA POR ENV. `indisponivel()` soma as duas, mas
                 // elas não são a mesma coisa: o breaker é uma suspeita automática que existe para
                 // ser desmentida por uma chamada, e a pausa é um humano dizendo "não chame esta
-                // origem". Sondar uma fonte pausada faria o kill-switch parar de desligar.
+                // origem". Sondar uma fonte pausada faria o kill-switch parar de desligar. A linha
+                // fechada à mão no console é o mesmo humano (`bloqueioHumano`).
                 $sondaveis = array_values(array_filter(
                     $forasDoAr,
                     fn ($fora) => in_array($fora->chave(), $this->somenteFontes, true)
-                        && ! $registry->pausada($fora->chave()),
+                        && ! $registry->bloqueioHumano($fora->chave()),
                 ));
 
                 $fontes = array_merge($fontes, $sondaveis);
