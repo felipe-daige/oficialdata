@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-20
 owner: Felipe
 tags: [provedores, asaas, pagamentos, recarga, cartao]
 ---
@@ -49,7 +49,12 @@ O token "substitui `creditCard` + `creditCardHolderInfo` nas operações que sup
 - Em produção a tokenização depende de liberação do gerente — inclusive, provavelmente, o token
   devolvido na cobrança. Sem ela a ativação falha fechada do mesmo jeito.
 
-## Implementado (2026-10-16) — desligado até a liberação
+## Implementado (2026-10-16) — LIGADO em 2026-10-20
+
+> 2026-10-20: o Asaas liberou a tokenização em produção (sondado sem custo, ver `smokes.md`) e
+> `gateway_recarga = asaas` foi gravado. Toda ativação/troca de cartão nova nasce no Asaas. A linha do
+> José (user 628) segue `gateway = mercadopago` até ele pagar a 1ª recarga na fatura — cartão não
+> migra entre gateways.
 
 Chave: `comercial_parametros.gateway_recarga` (`mercadopago` padrão | `asaas`), grupo externo,
 `GatewayRecebimento::recargaAsaas()`. Decide só a ATIVAÇÃO nova; cada linha cobra pelo próprio
@@ -134,6 +139,7 @@ PCI). Em vez disso:
   `CONFIRMED` (pela API — a PÁGINA da fatura não paga por robô, ver § Medido).
 - [x] Ativação, cobrança e recusa no Asaas, desligadas em `gateway_recarga`; 15 testes.
 - [ ] Prova pela página da fatura (vai junto da prova paga real).
-- [ ] Dono: cadastro aprovado/documentos no painel; pedir a liberação em produção.
+- [x] Dono: liberação da tokenização em produção (Asaas, 2026-10-20).
+- [x] `gateway_recarga = asaas` gravado (2026-10-20).
 - [ ] Prova paga real (cartão do dono, valor mínimo) antes de liberar para o José.
 - [ ] Decidir o que fazer com a recarga MP do José até lá (pausar sem apagar, ou deixar).
