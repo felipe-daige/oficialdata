@@ -201,9 +201,6 @@ return [
         // token deriva da APP_KEY (`App\Services\Asaas\TokenWebhook`): secreto e estável sem editar
         // o `.env`. Trocar a APP_KEY exige `asaas:webhook-recebimento --aplicar` de novo.
         'webhook_token' => env('ASAAS_WEBHOOK_TOKEN'),
-        // Assinatura pelo Asaas (fatura com boleto, Pix ou cartão) no lugar do preapproval do
-        // Mercado Pago, que só aceita cartão e trava acima de R$ 4.000.
-        'assinatura' => (bool) env('ASAAS_ASSINATURA', false),
     ],
 
 ];

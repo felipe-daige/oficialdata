@@ -29,7 +29,6 @@ beforeEach(function () {
         'services.asaas.recebimento_ambiente' => 'producao',
         'services.asaas.api_key' => 'chave-prod',
         'services.asaas.webhook_token' => TOKEN_WEBHOOK_ASAAS,
-        'services.asaas.assinatura' => true,
     ]);
     (new Database\Seeders\SubscriptionPlanSeeder)->run();
     SubscriptionPlan::where('codigo', 'essencial')->update(['creditos_inclusos' => 35.00]);
@@ -91,7 +90,6 @@ it('cria cliente e assinatura UNDEFINED com valor do catálogo e devolve a fatur
 
 it('assinar pela tela sem chave de gateway nenhuma abre a fatura do Asaas', function () {
     // Só Asaas desde 2026-10-20: nem o config legado nem o parâmetro do painel decidem mais.
-    config(['services.asaas.assinatura' => false]);
     $user = User::factory()->create(['cpf' => '24971563792']);
     Http::fake([
         '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
@@ -104,7 +102,6 @@ it('assinar pela tela sem chave de gateway nenhuma abre a fatura do Asaas', func
 });
 
 it('planos não carregam o SDK nem o Brick do Mercado Pago, e o anual caro sai pelo site', function () {
-    config(['services.asaas.assinatura' => false]);
     $user = User::factory()->create(['cpf' => '24971563792']);
 
     $html = actingAs($user)->get('/app/planos')->assertOk()->getContent();

@@ -30,7 +30,6 @@ beforeEach(function () {
         'services.asaas.api_key' => 'chave-prod',
         'services.asaas.webhook_token' => TOKEN_WEBHOOK_DEPOSITO,
     ]);
-    app(ComercialParametroService::class)->definir('gateway_recebimento', 'asaas', null);
     app(ComercialParametroService::class)->definir('minimum_deposit', 50, null);
 });
 
@@ -245,7 +244,6 @@ it('o status do depósito Asaas mostra o comprovante depois do crédito', functi
 
 it('o checkout de saldo é só Asaas, mesmo sem o parâmetro de gateway', function () {
     // Mercado Pago removido em 2026-10-20: não existe mais chave para voltar a ele.
-    app(ComercialParametroService::class)->resetar('gateway_recebimento');
     $user = User::factory()->create(['cpf' => null, 'cnpj' => null]);
 
     $html = actingAs($user)->get('/app/checkout/custom?amount=100')->assertOk()->getContent();

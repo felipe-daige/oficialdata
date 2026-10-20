@@ -42,7 +42,6 @@ it('usa a validade do trial do config (não hardcoda 30 dias)', function () {
  * avanço continua indo ao Brick em /app/checkout/custom.
  */
 it('com o Asaas, a forma de pagamento é escolhida na própria tela de saldo', function () {
-    app(\App\Services\Admin\ComercialParametroService::class)->definir('gateway_recebimento', 'asaas', null);
     $user = User::factory()->create(['cpf' => '24971563792']);
 
     $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
@@ -62,7 +61,6 @@ it('com o Asaas, a forma de pagamento é escolhida na própria tela de saldo', f
 });
 
 it('pede o CPF ou CNPJ na etapa de pagamento quando o cadastro não tem', function () {
-    app(\App\Services\Admin\ComercialParametroService::class)->definir('gateway_recebimento', 'asaas', null);
     $user = User::factory()->create(['cpf' => null, 'cnpj' => null]);
 
     actingAs($user)->get('/app/saldo')->assertOk()->assertSee('id="saldo-documento"', false);
@@ -70,7 +68,6 @@ it('pede o CPF ou CNPJ na etapa de pagamento quando o cadastro não tem', functi
 
 it('sem o parâmetro de gateway a tela de saldo já é do Asaas, sem nada do Mercado Pago', function () {
     // Mercado Pago removido em 2026-10-20.
-    app(\App\Services\Admin\ComercialParametroService::class)->resetar('gateway_recebimento');
     $user = User::factory()->create(['cpf' => '24971563792']);
 
     $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();

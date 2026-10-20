@@ -38,7 +38,6 @@ beforeEach(function () {
         'services.mercadopago.base_url' => 'https://api.mercadopago.com',
         'services.mercadopago.auto_topup.habilitado' => true,
     ]);
-    app(ComercialParametroService::class)->definir('gateway_recarga', 'asaas', null);
     app(ComercialParametroService::class)->definir('minimum_deposit', 50, null);
 });
 
@@ -367,7 +366,6 @@ it('conciliação aplica a 1ª recarga paga cujo webhook se perdeu', function ()
 
 it('ativar sem o parâmetro gateway_recarga já abre a fatura do Asaas', function () {
     // Só Asaas desde 2026-10-20: a chave `gateway_recarga` deixou de existir.
-    app(ComercialParametroService::class)->resetar('gateway_recarga');
     $user = recargaAsaasUsuario();
     Http::fake([
         '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
@@ -424,4 +422,11 @@ it('o e-mail da recarga automática não diz Mercado Pago', function () {
     $html = (string) (new RecargaAutomaticaConfirmadaNotification('custom', 200.0, 'pay_x'))->toMail($user)->render();
 
     expect($html)->not->toContain('Mercado Pago')->toContain('Cartão de crédito');
+});
+
+it('não existe mais chave para escolher gateway de recebimento ou de recarga', function () {
+    // Só Asaas desde 2026-10-20: voltar ao Mercado Pago não é mais uma linha no banco.
+    expect(fn () => app(ComercialParametroService::class)->definir('gateway_recebimento', 'mercadopago', null))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => app(ComercialParametroService::class)->definir('gateway_recarga', 'mercadopago', null))->toThrow(InvalidArgumentException::class)
+        ->and(class_exists(\App\Support\Pagamentos\GatewayRecebimento::class))->toBeFalse();
 });
