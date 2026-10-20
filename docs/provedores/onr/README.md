@@ -13,6 +13,18 @@ sistema e na API para todos os usuários elegíveis. Emissão, acompanhamento au
 a habilitação manual da conta; depois o titular emite tokens. Saldo e demais regras comerciais
 continuam aplicáveis. A emissão pelo cartório segue seu prazo em horas úteis.
 
+## Ato pago só com autorização da produção — 20/10/2026
+
+- [x] Regra do Felipe: robô nenhum gasta emolumento sem pedido de usuário (tela, API, suporte) ou
+  aprovação dele. Causa raiz do incidente: o `app-test` tinha as credenciais de produção e alcançava
+  os robôs. Removida no compose (credenciais pagas falsas + `extra_hosts` dos robôs para 127.0.0.1).
+- [x] `AutorizacaoAtoPago` grava `storage/app/private/rpa/atos-autorizados/<chave>.json` (30 min,
+  rota, lote, usuário, valor máximo) antes de certidão, visualização, pagamento e pesquisa prévia.
+  Recusa sem lote, lote inexistente ou origem interna sem `onr:aprovar-ato`.
+- [x] Robô `rpa-20261020-onr-zd-amd64`: sem o arquivo, outra rota, vencido ou acima do valor →
+  `NAO_AUTORIZADO` antes de qualquer passo. Provado em produção: token real sem autorização é
+  recusado nas 4 rotas; autorização do lote 989 passa o portão e para em `PEDIDO_INVALIDO` (R$ 0).
+
 ## Gasto no caixa sem cliente — vigia de 20/10/2026
 
 - [x] `onr:vigiar-caixa` a cada 10 min (`VigiaCaixaOnr`): saldo lido no portal (`SaldoOnr::noPortal`,
