@@ -116,6 +116,40 @@ it('ativar recusa recarga menor que o limite antes de chamar o Asaas', function 
     expect(MercadoPagoPayment::count())->toBe(0);
 });
 
+it('ativar no Asaas recusa recarga abaixo do mínimo do cartão, inclusive para admin', function () {
+    // Medido em produção (2026-10-20): `400 invalid_value` "O valor mínimo para cobranças via
+    // Cartão de Crédito é R$ 5,00." — o piso de R$ 1 do admin não vale no cartão do Asaas.
+    $admin = recargaAsaasUsuario(['is_admin' => true]);
+
+    actingAs($admin)->postJson(route('app.recarga.criar-saldo'), ['valor' => 1, 'limite_creditos' => 43])
+        ->assertStatus(422)->assertJsonPath('error', 'No cartão, a recarga mínima é '.\App\Support\Dinheiro::brl(5).'.');
+
+    expect(MercadoPagoPayment::count())->toBe(0);
+});
+
+it('editar recarga do Asaas para baixo do mínimo do cartão é recusado', function () {
+    $admin = recargaAsaasUsuario(['is_admin' => true]);
+    recargaAsaasLigada($admin);
+
+    actingAs($admin)->postJson(route('app.recarga.valores'), ['valor' => 2, 'limite_creditos' => 1])
+        ->assertStatus(422)->assertJsonPath('error', 'No cartão, a recarga mínima é '.\App\Support\Dinheiro::brl(5).'.');
+
+    expect((float) RecargaAutomatica::sole()->valor)->toBe(100.0);
+});
+
+it('recusa do Asaas ao abrir a 1ª recarga vira mensagem na tela e não deixa pagamento pendente', function () {
+    $user = recargaAsaasUsuario();
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/payments' => Http::response(['errors' => [['code' => 'invalid_value', 'description' => 'Recusado pelo Asaas.']]], 400),
+    ]);
+
+    actingAs($user)->postJson(route('app.recarga.criar-saldo'), ['valor' => 100, 'limite_creditos' => 20])
+        ->assertStatus(422)->assertJsonPath('error', 'Recusado pelo Asaas.');
+
+    expect(MercadoPagoPayment::sole()->status)->toBe('rejected');
+});
+
 it('ativar sem CPF/CNPJ no cadastro usa o informado e grava no usuário', function () {
     $user = recargaAsaasUsuario(['cpf' => null, 'cnpj' => null]);
     Http::fake([

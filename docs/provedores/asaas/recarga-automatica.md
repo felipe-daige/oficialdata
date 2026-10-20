@@ -75,6 +75,9 @@ Chave: `comercial_parametros.gateway_recarga` (`mercadopago` padrão | `asaas`),
   o job pausa (`inadimplente`), solta a trava e avisa. Se a falha foi só de rede e a cobrança passou,
   o webhook acha pelo `externalReference` e credita (e reativa). Em análise (`AWAITING_RISK_ANALYSIS`)
   a trava fica até o webhook; vencida/removida = pausa + e-mail.
+- **Mínimo R$ 5,00 no cartão** (Asaas, medido em produção 2026-10-20: `400 invalid_value`), para
+  todos, admin inclusive: `RegraRecargaSaldo::MINIMO_CARTAO_ASAAS` na ativação e na edição de linha
+  Asaas. Recusa do Asaas ao abrir a fatura vira 422 com a mensagem dele e o depósito fica `rejected`.
 - **Trocar cartão** = nova 1ª recarga com a regra atual (cobra o valor da recarga). **Desligar** =
   esquece o token (o Asaas não tem endpoint para apagá-lo).
 - **Tela**: aviso "A 1ª recarga é paga agora…", campo de CPF/CNPJ quando falta, link "Abrir a página
@@ -86,7 +89,7 @@ Chave: `comercial_parametros.gateway_recarga` (`mercadopago` padrão | `asaas`),
 
 1. Dono: liberação da tokenização em produção com o gerente (pedido de 16/10).
 2. Gravar `gateway_recarga = asaas` (sem deploy; workers já carregam o job novo desde 16/10).
-3. Prova paga: o dono ativa com o próprio cartão e valor mínimo (admin: piso R$ 1) e paga a fatura.
+3. Prova paga: o dono ativa com o próprio cartão e valor mínimo (R$ 5 — piso do cartão no Asaas) e paga a fatura.
    Conferir no banco `asaas_card_token` preenchido; depois forçar uma recarga (saldo abaixo do
    limite) e ver a cobrança pelo token `CONFIRMED`. Se o token não vier, voltar o parâmetro.
 4. Só então o José (user 628): a recarga dele no MP segue como está até ele ativar no Asaas.

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ClienteAsaas;
 use App\Support\Dinheiro;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -35,7 +36,7 @@ class AtivarRecargaAsaas
 
     public function execute(User $user, float $valorRecarga, float $limiteCreditos, ?string $documento = null): MercadoPagoPayment
     {
-        $regra = $this->regra->validar($user, $valorRecarga, $limiteCreditos);
+        $regra = $this->regra->validar($user, $valorRecarga, $limiteCreditos, cartaoAsaas: true);
         $cliente = $this->clientes->garantir($user, $documento);
 
         $payment = MercadoPagoPayment::create([
@@ -50,16 +51,23 @@ class AtivarRecargaAsaas
             'payload' => ['recarga' => $regra],
         ]);
 
-        $cobranca = $this->client->criarCobranca([
-            'customer' => $cliente,
-            // Só cartão: é dele que sai o token. Débito ainda aparece na página e credita o saldo,
-            // mas não liga a recarga (não há token reutilizável).
-            'billingType' => 'CREDIT_CARD',
-            'value' => $regra['valor'],
-            'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
-            'description' => 'OficialData — 1ª recarga automática '.Dinheiro::brl($regra['valor']),
-            'externalReference' => 'deposito:'.$payment->id,
-        ]);
+        try {
+            $cobranca = $this->client->criarCobranca([
+                'customer' => $cliente,
+                // Só cartão: é dele que sai o token. Débito ainda aparece na página e credita o saldo,
+                // mas não liga a recarga (não há token reutilizável).
+                'billingType' => 'CREDIT_CARD',
+                'value' => $regra['valor'],
+                'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
+                'description' => 'OficialData — 1ª recarga automática '.Dinheiro::brl($regra['valor']),
+                'externalReference' => 'deposito:'.$payment->id,
+            ]);
+        } catch (RequestException $e) {
+            // Recusa do Asaas (400) vira a mensagem dele na tela, e não 500 com pagamento pendente órfão.
+            $motivo = (string) ($e->response->json('errors.0.description') ?? 'O Asaas recusou a cobrança.');
+            $payment->update(['status' => MercadoPagoPayment::STATUS_REJECTED, 'status_detail' => mb_substr($motivo, 0, 250)]);
+            throw new RuntimeException($motivo);
+        }
 
         $id = (string) ($cobranca['id'] ?? '');
         if ($id === '') {

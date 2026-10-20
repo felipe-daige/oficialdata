@@ -26,7 +26,7 @@ class EditarRecargaSaldo
             throw new RuntimeException('Nenhuma recarga automática ligada para editar.');
         }
 
-        $valores = $this->regra->validar($user, $valorRecarga, $limiteCreditos);
+        $valores = $this->regra->validar($user, $valorRecarga, $limiteCreditos, $recarga->gateway === RecargaAutomatica::GATEWAY_ASAAS);
 
         $recarga->update([
             'limite_creditos' => $valores['limite'],
