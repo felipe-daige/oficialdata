@@ -1,0 +1,118 @@
+<?php
+
+use App\Jobs\AvisarPortaAdminJob;
+use App\Models\IntegracaoStatus;
+use App\Services\Consultas\Saude\FonteSaudeService;
+use App\Services\Consultas\Saude\PortaDeVenda;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Queue;
+
+uses(RefreshDatabase::class);
+
+/**
+ * Teste de porta que falha duas vezes seguidas tira a fonte da venda; o primeiro VIVO a devolve.
+ * Decisão do Felipe em 20/10/2026 (docs/plataforma/camada-consultas/monitor-fontes-proprias.md).
+ */
+beforeEach(function () {
+    Cache::flush();
+    Queue::fake();
+    $this->travelTo('2026-10-20 12:00:00');
+    IntegracaoStatus::create(['chave' => 'spu_dados_imoveis', 'nome' => 'SPU', 'grupo' => 'consultas',
+        'status' => IntegracaoStatus::STATUS_OPERACIONAL, 'origem' => IntegracaoStatus::ORIGEM_AUTO]);
+});
+
+function statusDaPorta(string $fonte = 'spu_dados_imoveis'): IntegracaoStatus
+{
+    return IntegracaoStatus::where('chave', $fonte)->sole();
+}
+
+function rodadaDaPorta(string $estado, ?Closure $antes = null): PortaDeVenda
+{
+    $porta = app(PortaDeVenda::class);
+    $porta->registrar('http_spu', 'SPU · entrada pública', ['spu_dados_imoveis'], $estado);
+    $porta->avisar();
+
+    return $porta;
+}
+
+it('a primeira falha só põe em confirmação', function () {
+    rodadaDaPorta('ERRO_REDE');
+
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL)
+        ->and(app(PortaDeVenda::class)->emConfirmacao('http_spu'))->toBe('2026-10-20T12:00:00+00:00');
+    Queue::assertNotPushed(AvisarPortaAdminJob::class);
+});
+
+it('a segunda falha 10 minutos depois tira da venda e avisa uma vez', function () {
+    rodadaDaPorta('ERRO_REDE');
+    $this->travel(11)->minutes();
+    rodadaDaPorta('CONTRATO_ALTERADO');
+
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_FORA)
+        ->and(statusDaPorta()->motivo_auto)->toStartWith(FonteSaudeService::MOTIVO_CANARIO)
+        ->and(statusDaPorta()->motivo_auto)->toContain('SPU · entrada pública');
+    Queue::assertPushed(AvisarPortaAdminJob::class, fn ($job) => str_contains($job->texto, 'spu_dados_imoveis')
+        && str_contains($job->texto, 'saiu da venda'));
+    Queue::assertPushed(AvisarPortaAdminJob::class, 1);
+});
+
+it('duas falhas em menos de 10 minutos não confirmam', function () {
+    rodadaDaPorta('ERRO_REDE');
+    $this->travel(2)->minutes();
+    rodadaDaPorta('ERRO_REDE');
+
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+    Queue::assertNotPushed(AvisarPortaAdminJob::class);
+});
+
+it('falha isolada seguida de VIVO não derruba nem avisa', function () {
+    rodadaDaPorta('ERRO_REDE');
+    $this->travel(11)->minutes();
+    rodadaDaPorta('VIVO');
+
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL)
+        ->and(app(PortaDeVenda::class)->emConfirmacao('http_spu'))->toBeNull();
+    Queue::assertNotPushed(AvisarPortaAdminJob::class);
+});
+
+it('VIVO depois da queda devolve à venda e avisa o retorno', function () {
+    rodadaDaPorta('ERRO_REDE');
+    $this->travel(11)->minutes();
+    rodadaDaPorta('ERRO_REDE');
+    $this->travel(30)->minutes();
+    rodadaDaPorta('VIVO');
+
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL);
+    Queue::assertPushed(AvisarPortaAdminJob::class, fn ($job) => str_contains($job->texto, 'voltou à venda'));
+    Queue::assertPushed(AvisarPortaAdminJob::class, 2);
+});
+
+it('VIVO não devolve fonte que saiu por falha paga real', function () {
+    statusDaPorta()->update(['status' => IntegracaoStatus::STATUS_FORA,
+        'motivo_auto' => '3 alvos distintos sem resposta em 10 min.']);
+
+    rodadaDaPorta('VIVO');
+
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_FORA);
+    Queue::assertNotPushed(AvisarPortaAdminJob::class);
+});
+
+it('várias quedas da mesma rodada saem numa mensagem só', function () {
+    IntegracaoStatus::create(['chave' => 'siam_processos', 'nome' => 'SIAM', 'grupo' => 'consultas',
+        'status' => IntegracaoStatus::STATUS_OPERACIONAL, 'origem' => IntegracaoStatus::ORIGEM_AUTO]);
+    $rodada = function (string $estado) {
+        $porta = app(PortaDeVenda::class);
+        $porta->registrar('http_spu', 'SPU', ['spu_dados_imoveis'], $estado);
+        $porta->registrar('http_siam', 'SIAM', ['siam_processos'], $estado);
+        $porta->avisar();
+    };
+
+    $rodada('ERRO_REDE');
+    $this->travel(11)->minutes();
+    $rodada('ERRO_REDE');
+
+    Queue::assertPushed(AvisarPortaAdminJob::class, 1);
+    Queue::assertPushed(AvisarPortaAdminJob::class, fn ($job) => str_contains($job->texto, 'spu_dados_imoveis')
+        && str_contains($job->texto, 'siam_processos'));
+});
