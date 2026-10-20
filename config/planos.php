@@ -125,6 +125,10 @@ return [
         'geosampa_vegetacao_significativa',
         'sigef_parcelas',
         'sigef_detalhes_parcela',
+        // CAR (20/10/2026): o imóvel saiu da revenda (R$ 0, WFS do SICAR). O demonstrativo fica na
+        // lista e só passa a contar quando o custo dele cair abaixo da reserva (`ordinaria()`).
+        'car_imovel',
+        'car_demonstrativo',
         'tjsp_esaj_primeiro_grau',
         'tjsp_esaj_segundo_grau',
         'tjal_esaj_primeiro_grau',

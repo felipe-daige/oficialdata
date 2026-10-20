@@ -60,7 +60,7 @@ só com aprovação.
 - [x] 20/10/2026 — `car_imovel` migrada para o WFS próprio (`sicar_wfs`), prova real sem custo.
 - [ ] `car_demonstrativo` pelo `car.gov.br` + reCAPTCHA v2 (aguarda aprovação do custo do token).
 - [ ] API pública das duas fontes (`EspecificacaoApi` + `CatalogoApisProprias`), depois do caminho próprio.
-- [ ] Decidir se o CAR entra na cota dos planos (`planos.ordinarias`); prometido ao lead Djalma em 20/10.
+- [x] 20/10/2026 — CAR na cota ordinária (`planos.ordinarias`, decisão do Felipe). `car_imovel` já conta; `car_demonstrativo` conta quando o custo cair abaixo de `planos.reserva_ordinaria`.
 
 ## Log
 
