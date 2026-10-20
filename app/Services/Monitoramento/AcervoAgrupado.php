@@ -53,13 +53,16 @@ class AcervoAgrupado
         // cada avulso é uma parte própria.
         $chaveSql = self::chaveParteSql('coalesce('.self::chaveOabSql().", '')");
 
-        // `getQuery()` derruba os eager loads do Eloquent e mantém os WHERE: isto é agregação, não
+        // `toBase()` derruba os eager loads do Eloquent e mantém os WHERE: isto é agregação, não
         // hidratação de modelo, e um `with()` aqui carregaria relação de linha que não existe.
+        // 🔴 Nunca `getQuery()`: ele devolve a query SEM os scopes globais, e o de arquivado
+        // (`Processo::booted`) caía — o grupo contava processo excluído/arquivado que a lista do
+        // próprio grupo já não mostrava (2026-10-20: "5 processos" num cliente com os 5 excluídos).
         //
         // O tier de ruído entra interpolado, e não como binding: a subquery mora dentro de um
         // `sum()` que também vai para o GROUP BY, e binding posicional repetido em SELECT + GROUP BY
         // troca de ordem na montagem do SQL. A constante é de código, nunca de request.
-        $agregado = (clone $base)->getQuery()
+        $agregado = (clone $base)->toBase()
             ->reorder()
             ->selectRaw("{$chaveSql} as grupo_chave")
             ->selectRaw('count(*) as total')
@@ -113,7 +116,7 @@ class AcervoAgrupado
 
         // Contar grupos não exige calcular suas movimentações/alterações. Reusar o SELECT
         // completo fazia o PostgreSQL repetir todas as subconsultas apenas para a paginação.
-        $contagem = (clone $base)->getQuery()->reorder()
+        $contagem = (clone $base)->toBase()->reorder()
             ->selectRaw("{$chaveSql} as grupo_chave")
             ->groupByRaw($chaveSql);
         $total = DB::query()->fromSub($contagem, 'g')->count();

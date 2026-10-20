@@ -117,3 +117,6 @@ ninguém declarando o que não existe. A divergência de filosofia entre EFD (se
 - 2026-10-20 — Exclusão de processo pelo usuário (acervo em lote + ficha): `processos.excluido_em`,
   `ExcluirProcessos`, busca passiva não ressuscita, agenda/painel filtram arquivados. 8 testes em
   `ExcluirProcessosTest.php`. Delta em prod: `ALTER TABLE processos ADD COLUMN excluido_em`.
+- 2026-10-20 — Carteira por cliente do acervo contava processo excluído/arquivado (`AcervoAgrupado`
+  agregava por `getQuery()`, que larga o scope global; trocado por `toBase()`). Cliente com tudo
+  excluído seguia na carteira com "5 processos". +1 teste em `ExcluirProcessosTest.php`.

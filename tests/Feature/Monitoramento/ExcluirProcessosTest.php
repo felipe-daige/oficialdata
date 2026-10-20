@@ -131,6 +131,32 @@ it('prazo de processo excluido sai da agenda e do painel', function () {
         ->and(app(PainelAdvogadoService::class)->montar($this->user->id, $this->user)['movimentacoes'])->toBe([]);
 });
 
+it('acervo por cliente nao conta processo excluido', function () {
+    // O agrupamento agrega pela query base (sem hidratar modelo), e o scope de arquivado tem de
+    // valer ali também: o grupo contava "5 processos" de um cliente cujos 5 tinham sido excluídos.
+    $todosFora = App\Models\Cliente::create([
+        'user_id' => $this->user->id, 'documento' => '63112970000107', 'razao_social' => 'Empresa Própria', 'ativo' => true,
+    ]);
+    $parcial = App\Models\Cliente::create([
+        'user_id' => $this->user->id, 'documento' => '02558157000162', 'razao_social' => 'Acme Comércio', 'ativo' => true,
+    ]);
+    $saiInteiro = processoExcluivel($this->user->id, '00112610720248050001', ['cliente_id' => $todosFora->id]);
+    processoExcluivel($this->user->id, '00112610720248050002', ['cliente_id' => $parcial->id, 'monitorado' => true]);
+    processoExcluivel($this->user->id, '00112610720248050003', ['cliente_id' => $parcial->id, 'monitorado' => true]);
+    $saiUm = processoExcluivel($this->user->id, '00112610720248050004', ['cliente_id' => $parcial->id]);
+
+    $this->actingAs($this->user)->postJson('/app/processos/excluir', ['ids' => [$saiInteiro->id, $saiUm->id]])->assertOk();
+
+    $carteira = app(App\Services\Monitoramento\AcervoAgrupado::class)
+        ->paginar(Processo::query()->where('user_id', $this->user->id), $this->user->id);
+    $grupos = collect($carteira['grupos'])->keyBy('chave');
+
+    expect($carteira['total'])->toBe(1)
+        ->and($grupos->keys()->all())->toBe(["cliente:{$parcial->id}"])
+        ->and($grupos["cliente:{$parcial->id}"]['total'])->toBe(2)
+        ->and($grupos["cliente:{$parcial->id}"]['monitorados'])->toBe(2);
+});
+
 it('monitorar pelo numero traz de volta o processo excluido', function () {
     gratuitoPorVerificacao();
     config()->set('consultas.infosimples_ativo', true);

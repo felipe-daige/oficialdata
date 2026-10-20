@@ -1577,6 +1577,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-20 — Carteira por cliente do acervo deixa de contar processo excluído/arquivado (`AcervoAgrupado` usava `getQuery()` e perdia o scope global); +1 teste em `ExcluirProcessosTest`.
 - 2026-10-20 — Roteamento por número no TJBA, grau pela origem `0000` e desfecho "não localizado" na varredura; testes em `NumeroForaDoSistemaTest`.
 - 2026-10-19 — Radar de distribuição (processo novo por tema e região, eproc TJSP) no ar só para admin ([doc](../radar-distribuicao/README.md)).
 - 2026-10-16 — Monitoramento acompanha o processo entre os graus (recurso e volta) e não alerta atos antigos de instâncias múltiplas na 1ª varredura; testes de varredura/persistência e prova ao vivo no TRT23.
