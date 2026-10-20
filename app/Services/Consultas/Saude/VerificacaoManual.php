@@ -61,13 +61,17 @@ class VerificacaoManual
                 : self::rodar('consulta:canario-tribunal', ["--tribunal={$tribunal}"], $custo);
         }
 
-        foreach (RpaCanarioCommand::ALVOS as $alvo) {
-            if (in_array($fonte, $alvo['fontes'], true)) {
-                return self::sem('O teste abre navegador: aguarda a infraestrutura comum dos navegadores.');
-            }
+        $provider = (string) $this->registry->get($fonte)?->provider();
+        $doRpaCanario = in_array($fonte, array_merge(...array_column(RpaCanarioCommand::ALVOS, 'fontes')), true);
+        if ($doRpaCanario || str_starts_with($provider, 'rpa_')) {
+            return self::sem('O teste abre navegador: aguarda a infraestrutura comum dos navegadores.');
+        }
+        // Os portais PJe saem por proxy residencial cobrado por tráfego (`via_proxy_residencial`).
+        if ($provider === 'pje_consulta_api') {
+            return self::sem('Sai por proxy pago: nunca no teste automático; botão manual ainda não existe.');
         }
 
-        return self::sem('Ainda sem teste para rodar à mão.');
+        return self::sem('Ainda sem teste de porta.');
     }
 
     /** Enfileira o teste. Devolve o motivo da recusa, ou `null` quando foi pedido. */

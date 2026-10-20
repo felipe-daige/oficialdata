@@ -48,7 +48,14 @@ it('canário que abre navegador aguarda a infraestrutura comum', function () {
 it('fonte sem teste diz que ainda não tem', function () {
     $opcao = app(VerificacaoManual::class)->opcao('cetesb_licenciamento');
 
-    expect($opcao['comando'])->toBeNull()->and($opcao['motivo'])->toBe('Ainda sem teste para rodar à mão.');
+    expect($opcao['comando'])->toBeNull()->and($opcao['motivo'])->toBe('Ainda sem teste de porta.');
+});
+
+it('sem botão, o motivo diz a razão: navegador ou proxy pago', function () {
+    $verificacao = app(VerificacaoManual::class);
+
+    expect($verificacao->opcao('certidao_trf_direta')['motivo'])->toContain('navegador')
+        ->and($verificacao->opcao('trt1_pje_consulta_api_primeiro_grau')['motivo'])->toContain('proxy pago');
 });
 
 it('pedir enfileira uma vez e trava a mesma corrida por 5 minutos', function () {
