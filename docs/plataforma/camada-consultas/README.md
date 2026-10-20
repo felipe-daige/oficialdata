@@ -128,7 +128,7 @@ Registro/configuração não comprovam saúde externa ou homologação.
 | Assunto | Doc |
 |---|---|
 | **Saúde da origem** — breaker, pendura, entrega diferida, retenção de dinheiro | [`saude-fontes.md`](saude-fontes.md) |
-| **Monitor de todas as fontes próprias** — tela única, prova de vida grátis, teste de porta 2×/dia (desenho, 20/10) | [`monitor-fontes-proprias.md`](monitor-fontes-proprias.md) |
+| **Monitor de todas as fontes próprias** — tela única, prova de vida grátis, teste de porta, falha tira da venda (20/10) | [`monitor-fontes-proprias.md`](monitor-fontes-proprias.md) · [handoff](handoff-2026-10-20-monitor-fontes.md) |
 | **A pausa entre consultas** — throttle global × `pausa_ms`, o precipício do lock e o e-SAJ sem teto | [`pausa-entre-consultas.md`](pausa-entre-consultas.md) |
 | **Diagnóstico por (código, FONTE)** — mesma taxonomia, mensagem por origem | [`diagnostico-por-fonte.md`](diagnostico-por-fonte.md) |
 | **Tempo por fonte** — duração de cada chamada, entrega de duas etapas, tela admin e trilha | [`tempo-por-fonte.md`](tempo-por-fonte.md) |

@@ -7,7 +7,7 @@ tags: [plataforma, camada-consultas, saude-fontes, monitoramento, rpa]
 
 # Monitor de todas as fontes próprias — desenho (20/10/2026)
 
-> Desenho aprovado em conversa com o Felipe em 20/10/2026, ainda sem plano nem código.
+> Desenho aprovado em conversa com o Felipe em 20/10/2026. **Retomada:** [`handoff-2026-10-20-monitor-fontes.md`](handoff-2026-10-20-monitor-fontes.md).
 > Contexto: [`saude-fontes.md`](saude-fontes.md) (breaker), [`../rpa/sessoes-logadas.md`](../rpa/sessoes-logadas.md)
 > (painel de sessões) e a matriz por fonte de [`../../provedores/origens.md`](../../provedores/origens.md).
 
