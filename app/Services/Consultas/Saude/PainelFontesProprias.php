@@ -28,14 +28,15 @@ class PainelFontesProprias
 
     public const JANELA_HORAS = 12;
 
-    private const ORDEM = ['fora' => 0, 'sem_prova' => 1, 'funciona' => 2];
+    private const ORDEM = ['fora' => 0, 'em_confirmacao' => 1, 'sem_prova' => 2, 'funciona' => 3];
 
     public function __construct(
         private readonly FonteRegistry $registry,
         private readonly JuntasSessaoVigia $vigia,
+        private readonly PortaDeVenda $porta,
     ) {}
 
-    /** @return array{linhas: list<array<string, mixed>>, contadores: array{funciona: int, fora: int, sem_prova: int, total: int}} */
+    /** @return array{linhas: list<array<string, mixed>>, contadores: array{funciona: int, fora: int, em_confirmacao: int, sem_prova: int, total: int}} */
     public function montar(): array
     {
         $fontes = array_filter($this->registry->todas(), fn ($f) => ! in_array($f->provider(), self::EXTERNOS, true));
@@ -70,11 +71,15 @@ class PainelFontesProprias
             usort($provas, fn ($a, $b) => strcmp($b[0], $a[0]));
             $melhor = $provas[0] ?? null;
             $vale = array_filter($provas, fn ($p) => $p[2] && Carbon::parse($p[0])->gte($limite));
+            // 1ª falha do teste de porta ainda sem a 2ª: a venda segue, mas a linha avisa.
+            $falhas = array_filter(array_map(fn ($alvo) => $this->porta->emConfirmacao($alvo), $alvosHp[$chave] ?? []));
+            sort($falhas);
 
             $linha = $status[$chave] ?? null;
             $publicado = $linha?->status;
             [$estado, $desde] = match (true) {
                 in_array($publicado, [IntegracaoStatus::STATUS_FORA, IntegracaoStatus::STATUS_MANUTENCAO], true) => ['fora', self::iso($linha->detectado_em ?? $linha->updated_at)],
+                $falhas !== [] => ['em_confirmacao', self::iso($falhas[0])],
                 $vale !== [] => ['funciona', null],
                 default => ['sem_prova', $melhor[0] ?? null],
             };
@@ -99,6 +104,7 @@ class PainelFontesProprias
             'contadores' => [
                 'funciona' => $contagem['funciona'] ?? 0,
                 'fora' => $contagem['fora'] ?? 0,
+                'em_confirmacao' => $contagem['em_confirmacao'] ?? 0,
                 'sem_prova' => $contagem['sem_prova'] ?? 0,
                 'total' => count($linhas),
             ],

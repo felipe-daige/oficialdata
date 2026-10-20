@@ -120,8 +120,14 @@ quantas funcionam, quantas fora, quantas sem prova.
 1. ✅ **(20/10) Tela com o que já existe.** Junta `fonte_chamadas`, `integracao_statuses`, o vigia
    (`JuntasSessaoVigia`: HP, G, F, ON, EC), canário da CNDT e dos tribunais. Nenhum teste novo.
    Já mostra as ~110 fontes sem prova.
-2. **Motor do teste de porta**, agenda das 07:00/14:00, confirmação, saída da venda e WhatsApp.
-   Começa pelos portais HTTP (N0, C1), que rodam no Laravel como os alvos `http_*`.
+2. 🟡 **(20/10, motor feito) Motor do teste de porta**, confirmação, saída da venda e WhatsApp.
+   O teste de porta É o `rpa:canario-publico` (GET da entrada + conferência de campos, sem enviar):
+   cada portal novo é uma entrada no catálogo `CanariosHttpPublicos`. A cadência ficou a dele
+   (reteste em 10 min, saudável a cada 6 h), grátis e sem mexer em `routes/console.php`, em vez das
+   07:00/14:00 previstas. `PortaDeVenda`: 2 falhas com ≥ 10 min → fontes fora (`MOTIVO_CANARIO`);
+   1º `VIVO` → de volta; WhatsApp agrupado por rodada (`config('resumo.whatsapp')`). Vale para
+   formulário/WFS/CGU; DataJud fica de fora (58 índices, mesmas fontes). Falta: os portais
+   (próximo item). Os 22 portais PJe saem por proxy residencial pago e não entram no automático.
 3. **Portais de navegador** (C1/B2 e T1 sem resolver captcha), espalhados no tempo, **só com rotas e
    nós que já existem**. O que exigir mudar navegador ou nó fica com a frente dos navegadores; até
    lá, o portal aparece como "sem teste".
@@ -157,6 +163,10 @@ Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; autom�
 
 ## Log
 
+- 2026-10-20 — Etapa 2a: falha confirmada do teste de porta tira da venda e avisa no WhatsApp;
+  estado "em confirmação" na tela. 33 alvos com a regra; no commit só `http_inpi` falhava
+  (`ERRO_REDE` desde 01:01 BRT) e sai da venda após a confirmação. Levantamento: 192 fontes em 54
+  portais sem teste; PJe (44 fontes) é proxy pago.
 - 2026-10-20 — Botão "Verificar agora" (seção acima): 11 botões na visão de atenção, validado
   claro/escuro em 1440 e 390 px.
 - 2026-10-20 — Etapa 1 no ar: aba `/app/admin/sessoes/fontes` (`PainelFontesProprias`), canários

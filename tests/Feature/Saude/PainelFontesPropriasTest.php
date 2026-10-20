@@ -120,7 +120,7 @@ it('contadores somam as linhas', function () {
     $painel = app(PainelFontesProprias::class)->montar();
     $c = $painel['contadores'];
 
-    expect($c['funciona'] + $c['fora'] + $c['sem_prova'])->toBe($c['total'])
+    expect($c['funciona'] + $c['fora'] + $c['sem_prova'] + $c['em_confirmacao'])->toBe($c['total'])
         ->and($c['total'])->toBe(count($painel['linhas']))
         ->and($c['funciona'])->toBeGreaterThanOrEqual(1);
 });
@@ -139,4 +139,14 @@ it('timestamp ilegível do vigia não quebra', function () {
     sinalDoVigia('http_spu', 'VIVO', 'lixo');
 
     expect(linhaDoPainel('spu_dados_imoveis'))->toMatchArray(['estado' => 'sem_prova']);
+});
+
+it('primeira falha do teste de porta aparece como em confirmação, desde a falha', function () {
+    sinalDoVigia('http_spu', 'VIVO', now()->toIso8601String());
+    Cache::forever(App\Services\Consultas\Saude\PortaDeVenda::PREFIXO.'http_spu', now()->subMinutes(5)->toIso8601String());
+
+    expect(linhaDoPainel('spu_dados_imoveis'))->toMatchArray(['estado' => 'em_confirmacao', 'desde' => '2026-10-20T11:55:00+00:00']);
+
+    IntegracaoStatus::create(['chave' => 'spu_dados_imoveis', 'nome' => 'SPU', 'grupo' => 'consultas', 'status' => 'fora', 'origem' => 'auto']);
+    expect(linhaDoPainel('spu_dados_imoveis')['estado'])->toBe('fora');
 });

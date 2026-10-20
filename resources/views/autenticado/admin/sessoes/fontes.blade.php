@@ -1,7 +1,7 @@
 @php
     $P = \App\Services\Rpa\PainelSessoes::class;
-    $cores = ['funciona' => '#047857', 'fora' => '#b91c1c', 'sem_prova' => '#4b5563'];
-    $rotulos = ['funciona' => 'funciona', 'fora' => 'fora da venda', 'sem_prova' => 'sem prova'];
+    $cores = ['funciona' => '#047857', 'fora' => '#b91c1c', 'em_confirmacao' => '#b45309', 'sem_prova' => '#4b5563'];
+    $rotulos = ['funciona' => 'funciona', 'fora' => 'fora da venda', 'em_confirmacao' => 'em confirmação', 'sem_prova' => 'sem prova'];
     $como = ['consulta' => 'consulta real', 'canario' => 'canário', 'sessao' => 'sessão'];
     $visiveis = $todas ? $linhas : array_values(array_filter($linhas, fn ($l) => $l['estado'] !== 'funciona'));
 @endphp
@@ -25,8 +25,8 @@ Toda fonte própria, com ou sem login, e a melhor prova grátis de que ela funci
             @endif
         @endforeach
 
-        <section class="mb-6 grid gap-3 grid-cols-1 sm:grid-cols-3">
-            @foreach(['funciona' => 'Funcionando', 'fora' => 'Fora da venda', 'sem_prova' => 'Sem prova'] as $estado => $titulo)
+        <section class="mb-6 grid gap-3 grid-cols-2 lg:grid-cols-4">
+            @foreach(['funciona' => 'Funcionando', 'fora' => 'Fora da venda', 'em_confirmacao' => 'Em confirmação', 'sem_prova' => 'Sem prova'] as $estado => $titulo)
                 <div class="bg-white border border-gray-300 border-l-4 rounded p-4" style="border-left-color:{{ $cores[$estado] }}">
                     <p class="text-sm text-gray-500">{{ $titulo }}</p>
                     <p class="text-2xl font-bold text-gray-900">{{ $contadores[$estado] }}</p>
