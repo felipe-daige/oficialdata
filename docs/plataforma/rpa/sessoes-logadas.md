@@ -247,3 +247,5 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
   `ultima_queda` (início, fim, motivo, minutos) por alvo; `estados()` e `mapaVenda()` públicos para o painel.
 - 2026-10-19 — F2 (parte 2): `App\Support\Rpa\CatalogoSessoes` com Chromes, sessões, tetos e passo de
   recuperação por causa; teste trava coerência com o vigia e o mapa de venda. Próximo: F3 (MTE `SEM_CONEXAO`).
+- 2026-10-20 — F3 (parte 1): `mte-atendente` publica `SEM_CONEXAO` e o vigia lê como `SEM_CHROME`;
+  ativação em produção pendente (reinício do atendente pede Permitir humano).

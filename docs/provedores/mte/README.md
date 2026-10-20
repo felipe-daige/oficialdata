@@ -153,3 +153,11 @@ Log19/10/2026 — Renovação real do prazo observada sem SSO, emissão, solver 
 - [x] Relogin humano pelo VNC (display :93, porta 5902 só para o IP do operador) às ~19:40; atendente detectou `VIVA` às 19:41.
 
 Log: 19/10/2026 — atendente religado no Chrome logado, keep-alive e sinal de sessão do vigia; testes Node 10/10 e vigia 42/42. Sem emissão de teste antes da reabertura.
+
+## Conexão caída deixa de parecer sessão viva — 20/10/2026
+
+- [x] `mte-atendente.mjs` publica `sessao: SEM_CONEXAO` quando não alcança o Chrome (morto ou "Permitir" pendente) e volta a tentar a cada 60 s; antes o `status.json` seguia `VIVA` e a nova tentativa só saía em 600 s. O vigia lê `SEM_CONEXAO` como `SEM_CHROME` (motivo `sem_chrome`), tira a venda e o alerta pede o Permitir no VNC. Frente: [sessões logadas](../../plataforma/rpa/sessoes-logadas.md).
+- [ ] **Ativar em produção:** a cópia em execução (`/estado/mte-atendente/atendente.mjs`) é a anterior. Trocar exige reiniciar o atendente, o que pede um Permitir humano no Chrome do e-CNPJ — só com o Felipe presente.
+
+Log: 20/10/2026 — `SEM_CONEXAO` no atendente e no vigia; testes Node 8/8 e vigia 48/48. Atendente em produção não reiniciado.
+

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-const { validarPedido, interpretar, deveSondar } = await import('../ferramentas/mte-atendente.mjs');
+const { validarPedido, interpretar, deveSondar, sessaoAposFalhaDeConexao } = await import('../ferramentas/mte-atendente.mjs');
 
 test('pedido: CNPJ vira tipo 0, CPF vira tipo 1; o resto e recusado antes da origem', () => {
   assert.deepEqual(validarPedido({ id: 'abcd-1234', documento: '02.558.157/0001-62' }), { id: 'abcd-1234', documento: '02558157000162', tipo: '0' });
@@ -46,4 +46,12 @@ test('sessao viva tambem e sondada periodicamente: sem isto ela expira ociosa (1
   // VIVA: renova no intervalo de keep-alive, e não antes.
   assert.equal(deveSondar({ sessao: 'VIVA', agora, ultimaSonda: agora - 599_000, renovarMs: 600_000 }), false);
   assert.equal(deveSondar({ sessao: 'VIVA', agora, ultimaSonda: agora - 600_001, renovarMs: 600_000 }), true);
+});
+
+test('falha de conexao ao Chrome vira SEM_CONEXAO, nunca segue VIVA, e volta a tentar em 60 s', () => {
+  // 19/10: com a conexão caída o status seguia VIVA e a próxima tentativa só saía em 600 s,
+  // enquanto cada tentativa deixava um "Permitir" na tela do Chrome do e-CNPJ.
+  assert.equal(sessaoAposFalhaDeConexao(), 'SEM_CONEXAO');
+  assert.equal(deveSondar({ sessao: sessaoAposFalhaDeConexao(), agora: 61000, ultimaSonda: 0, renovarMs: 600000 }), true);
+  assert.equal(deveSondar({ sessao: 'VIVA', agora: 61000, ultimaSonda: 0, renovarMs: 600000 }), false);
 });

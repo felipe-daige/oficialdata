@@ -510,3 +510,13 @@ it('estados nao inscreve alvo que nunca relatou', function () use ($relatar) {
 
     expect($estados)->toHaveKey('jucees')->not->toHaveKey('jucetins');
 });
+
+it('MTE sem conexao ao Chrome e sem_chrome, nao sessao viva', function () {
+    Storage::disk('local')->put('rpa/mte/status.json', json_encode(['ts' => now()->toIso8601String(), 'sessao' => 'SEM_CONEXAO', 'atendidos' => 0]));
+    Cache::forever('rpa:juntas:estado:mte', ['estado' => 'VIVO', 'em' => now()->toIso8601String()]);
+    Cache::forever('rpa:juntas:estado:mte_atendente', ['estado' => 'VIVO', 'em' => now()->toIso8601String()]);
+
+    $problemas = app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar(false);
+    expect($problemas['mte'] ?? null)->toBe('sem_chrome')
+        ->and($problemas)->not->toHaveKey('mte_atendente');
+});

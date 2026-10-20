@@ -446,6 +446,8 @@ class JuntasSessaoVigia
             $estado = match ($dados['sessao'] ?? null) {
                 'VIVA' => 'VIVO',
                 'EXPIRADA' => 'CAIU',
+                // Atendente vivo que não alcança o Chrome: morto ou "Permitir" pendente.
+                'SEM_CONEXAO' => 'SEM_CHROME',
                 default => 'INDEFINIDO',
             };
         }

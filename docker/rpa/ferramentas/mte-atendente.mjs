@@ -83,6 +83,13 @@ export const interpretar = ({ caminho, resposta = null, erroTela = '' }) => {
 export const deveSondar = ({ sessao, agora, ultimaSonda, renovarMs }) =>
   agora - ultimaSonda > (sessao === 'VIVA' ? renovarMs : 60000);
 
+/**
+ * Conexão ao Chrome falhou: Chrome morto ou "Permitir" pendente na tela (o websocket consentido pede
+ * a cada conexão nova). Não é sessão VIVA nem EXPIRADA — até 19/10 o estado ficava VIVA e o vigia e
+ * a venda seguiam verdes. Fora de VIVA, `deveSondar` volta a tentar a cada 60 s.
+ */
+export const sessaoAposFalhaDeConexao = () => 'SEM_CONEXAO';
+
 const argumento = (argv, nome, padrao = null) => {
   const i = argv.indexOf(`--${nome}`);
   return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : padrao;
@@ -213,6 +220,8 @@ export const executar = async (argv) => {
         } catch {
           browser = null;
           page = null;
+          sessao = sessaoAposFalhaDeConexao();
+          ultimoBatimento = 0;
         }
       }
       await dormir(500);
@@ -237,6 +246,7 @@ export const executar = async (argv) => {
       } else if (idade > 120000) {
         resultado = { status: 'erro', mensagem: 'pedido expirado antes do atendimento' };
       } else {
+        let semConexao = false;
         try {
           if (!browser) browser = await conectar({ porta, tetoMs: 20000, browserWsPerfil });
           if (!page) page = await browser.newPage();
@@ -251,8 +261,11 @@ export const executar = async (argv) => {
           await page?.close().catch(() => undefined);
           browser = null;
           page = null;
+          semConexao = true;
         }
-        sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');
+        sessao = semConexao ? sessaoAposFalhaDeConexao()
+          : (resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA'));
+        if (semConexao) ultimoBatimento = 0;
         atendidos += 1;
       }
 
