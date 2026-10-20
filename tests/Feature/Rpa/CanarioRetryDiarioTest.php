@@ -166,3 +166,19 @@ it('a CNDT não ganhou repescagem — ela já roda de dez em dez minutos', funct
     expect($cndt)->toHaveCount(1)
         ->and($cndt->first()->expression)->toBe('*/10 * * * *');
 });
+
+it('corrida verde deixa a prova de vida da fonte do alvo', function () {
+    canarioQueLeu('SUCESSO', null);
+
+    $this->artisan('rpa:canario --alvo=onr')->assertExitCode(0);
+
+    expect(App\Services\Consultas\Saude\ProvaDeVida::canario('pesquisa_previa_bens'))->not->toBeNull();
+});
+
+it('forma quebrada não deixa prova de vida', function () {
+    canarioQueLeu('FALHA', 'FORMA_INESPERADA', ['x']);
+
+    $this->artisan('rpa:canario --alvo=onr');
+
+    expect(App\Services\Consultas\Saude\ProvaDeVida::canario('pesquisa_previa_bens'))->toBeNull();
+});

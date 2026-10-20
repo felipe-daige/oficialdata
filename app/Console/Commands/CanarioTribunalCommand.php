@@ -11,6 +11,7 @@ use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\EsajProcessosFonteBase;
 use App\Services\Consultas\Providers\EsajProvider;
 use App\Services\Consultas\Saude\FonteSaudeService;
+use App\Services\Consultas\Saude\ProvaDeVida;
 use App\Services\Provedores\RegistroCustoProvedor;
 use App\Support\HoraBr;
 use Illuminate\Console\Command;
@@ -145,6 +146,7 @@ class CanarioTribunalCommand extends Command
             if ($codigo === null) {
                 Cache::forget(self::CACHE_SEM_RESPOSTA.$chave);
                 $saude->reabrirSeDerrubadaPeloCanario($chave);
+                ProvaDeVida::registrarCanario($chave);
 
                 continue;
             }

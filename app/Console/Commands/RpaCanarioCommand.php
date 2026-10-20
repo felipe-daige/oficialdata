@@ -7,6 +7,7 @@ use App\Notifications\RpaCanarioQuebrouAdmin;
 use App\Services\Consultas\Cndt\CndtOrigem;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Saude\FonteSaudeService;
+use App\Services\Consultas\Saude\ProvaDeVida;
 use App\Services\Rpa\CndtDisponibilidade;
 use App\Services\Rpa\EstadoLeitura;
 use App\Services\Rpa\RpaClient;
@@ -219,6 +220,7 @@ class RpaCanarioCommand extends Command
                 // corrida verde: o canário mede forma, não entrega.
                 foreach (self::ALVOS[$alvo]['fontes'] as $chave) {
                     app(FonteSaudeService::class)->reabrirSeDerrubadaPeloCanario($chave);
+                    ProvaDeVida::registrarCanario($chave);
                 }
 
                 // A corrida passou, então a SAÍDA respondeu — e ela é compartilhada, não é por

@@ -448,3 +448,19 @@ it('fonte em manutenção comercial não acumula streak de rede — nada a derru
     expect(statusTjspSegundoGrau()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL)
         ->and(AdminPendencia::count())->toBe(0);
 });
+
+it('corrida verde deixa a prova de vida do tribunal', function () {
+    portalTjspCanario([CANARIO_ITAU => 'acervo', CANARIO_INSS => 'acervo']);
+
+    $this->artisan('consulta:canario-tribunal')->assertExitCode(0);
+
+    expect(App\Services\Consultas\Saude\ProvaDeVida::canario('tjsp_esaj_segundo_grau'))->not->toBeNull();
+});
+
+it('relação vazia não deixa prova de vida do tribunal', function () {
+    portalTjspCanario([CANARIO_ITAU => 'vazio', CANARIO_INSS => 'vazio']);
+
+    $this->artisan('consulta:canario-tribunal')->assertExitCode(1);
+
+    expect(App\Services\Consultas\Saude\ProvaDeVida::canario('tjsp_esaj_segundo_grau'))->toBeNull();
+});
