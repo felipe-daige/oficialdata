@@ -381,6 +381,13 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 
 ### Trilha de consultas por usuário
 
+- [x] 20/10/2026 — **Todas as execuções, com quem pediu.** Bloco no topo da trilha lê o ledger
+  `provedor_custos` (`TrilhaExecucoesService`): uma linha por chamada a fornecedor — tela, API,
+  investigação, monitoramento, canário, smoke, agente na linha de comando —, com dono pelo lote ou
+  pela conta. Sem lote nem conta e fora das origens conhecidas sai **SEM CLIENTE** em vermelho;
+  filtro **Execuções → Só sem cliente**. Motivo: e-mails do ONR sem nada na trilha — os 3 pedidos
+  pagos tinham saído da suíte de testes ([ledger ONR](../../provedores/onr/smokes.md)). Em prod, no
+  dia: 689 chamadas sem cliente desde o início do ledger (R$ 115,26), quase todas agente/CLI.
 - [x] 20/10/2026 — **Monitoramento entra na trilha.** Varredura de processo, vigilância de parte e
   janela do DJEN por OAB nunca viram `consulta_lotes`, então a trilha e a timeline da ficha não os
   mostravam (u583: 38 processos monitorados, 4 lotes na trilha). Agora cada verificação grava uma

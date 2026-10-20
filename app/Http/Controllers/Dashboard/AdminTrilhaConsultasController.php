@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\TrilhaConsultasService;
+use App\Services\Admin\TrilhaExecucoesService;
 use App\Services\Admin\TrilhaMonitoramentoService;
 use Illuminate\Http\Request;
 
@@ -22,7 +23,11 @@ class AdminTrilhaConsultasController extends Controller
 
     private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
 
-    public function __construct(private TrilhaConsultasService $trilha, private TrilhaMonitoramentoService $monitoramento) {}
+    public function __construct(
+        private TrilhaConsultasService $trilha,
+        private TrilhaMonitoramentoService $monitoramento,
+        private TrilhaExecucoesService $execucoes,
+    ) {}
 
     public function index(Request $request)
     {
@@ -45,6 +50,9 @@ class AdminTrilhaConsultasController extends Controller
             // Só o bloco de monitoramento lê: processo, parte ou OAB.
             'monitoramento_tipo' => in_array($request->input('monitoramento_tipo'), ['processo', 'parte', 'oab'], true)
                 ? $request->input('monitoramento_tipo') : null,
+            // Só o bloco "Todas as execuções" lê: chamadas sem lote nem conta.
+            'execucao' => $request->input('execucao') === TrilhaExecucoesService::SEM_CLIENTE
+                ? TrilhaExecucoesService::SEM_CLIENTE : null,
         ];
 
         $lotes = $this->trilha->lotes($filtros)->withQueryString();
@@ -70,6 +78,14 @@ class AdminTrilhaConsultasController extends Controller
                 : null,
             'resumoMonitoramento' => $this->monitoramento->aplicavel($filtros)
                 ? $this->monitoramento->resumo($filtros)
+                : null,
+            // Toda chamada a fornecedor, com quem pediu — inclusive a que não nasceu de lote nem
+            // de monitoramento e por isso não aparece em nenhum bloco acima.
+            'execucoes' => $this->execucoes->aplicavel($filtros)
+                ? $this->execucoes->execucoes($filtros)->withQueryString()
+                : null,
+            'resumoExecucoes' => $this->execucoes->aplicavel($filtros)
+                ? $this->execucoes->resumo($filtros)
                 : null,
             'tab' => 'trilha-consultas',
         ];
