@@ -32,6 +32,7 @@ final class AdminNav
                 'fontes' => ['Catálogo e saúde', '/app/admin/fontes'],
                 'provedores' => ['Caixa e mensalidades', '/app/admin/provedores'],
                 'tempos-fontes' => ['Tempo por fonte', '/app/admin/fontes/tempos'],
+                'sessoes' => ['Sessões e logins', '/app/admin/sessoes'],
             ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],

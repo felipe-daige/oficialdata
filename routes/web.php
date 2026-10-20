@@ -1498,6 +1498,11 @@ Route::middleware([
                 ->where('base', implode('|', array_keys(\App\Services\BasesLocais\PainelBasesLocais::BASES)))->name('atualizar');
         });
 
+    // Painel admin — sessões logadas, keep-alives, atendentes e Chromes do RPA (só leitura).
+    // docs/plataforma/rpa/sessoes-logadas.md
+    Route::get('app/admin/sessoes', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'index'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.index');
+
     // Painel admin — pedidos represados por falta de crédito NOSSO em provedor pré-pago (RI Digital
     // hoje, InfoSimples depois). Botão manual: a etapa que falta é depositar, e isso não é código.
     Route::prefix('app/admin/fila-credito')->name('app.admin.fila-credito.')

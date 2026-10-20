@@ -223,11 +223,11 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 ## Plano de fases
 
 - [x] F1 — Inventário VERIFICADO (19/10, só leitura). Doc corrigido acima.
-- [ ] F2 — Catálogo (`CatalogoSessoes`) + `mapaVenda()` + `vivo_em`/`ultima_queda` no estado do vigia.
-- [ ] F3 — Batimentos: `SEM_CONEXAO` no `mte-atendente` (ativação com o Felipe presente) e
+- [x] F2 — Catálogo (`CatalogoSessoes`) + `mapaVenda()` + `vivo_em`/`ultima_queda` no estado do vigia.
+- [x] F3 — Batimentos: `SEM_CONEXAO` no `mte-atendente` (ativação com o Felipe presente: pendente) e
   inventário dos Chromes (`inventario-chromes.mjs`).
-- [ ] F3b — Religador de atendentes no host (TJTO, SIGEF, eproc-transporte).
-- [ ] F4 — Painel `/app/admin/sessoes`.
+- [x] F3b — Religador de atendentes no host (TJTO, SIGEF, eproc-transporte). No ar desde 20/10 00:06.
+- [x] F4 — Painel `/app/admin/sessoes`.
 - [ ] F5 — Alertas com hora exata e passo do catálogo; lembrete de 24 h; recuperação com duração.
 - [ ] F6 — Ensaio planejado do runbook (só com OK e janela combinada).
 
@@ -254,3 +254,9 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 - 2026-10-20 — F3 (parte 2) e F3b: `inventario-chromes.mjs` (display, perfil, memória PSS, CPU, CDP,
   VNC; nunca conecta no Chrome consentido) e religador no host (`scripts/rpa/rpa-religador.{sh,service,timer}`),
   provados em modo simulado em produção: TJTO, SIGEF e eproc-transporte com batimento de ~62 h → `religar`.
+- 2026-10-20 — F3b no ar: `rpa-religador.timer` instalado no host; no 1º ciclo (00:08) religou TJTO, SIGEF e
+  eproc-transporte. SIGEF e TRF6 voltaram à venda sozinhos (fora de 17/10 09:32 a 20/10 00:10); TJTO segue fora
+  porque o gov.br está caído no Chrome do eproc (atendente vivo, graus em `falha_tecnica`).
+- 2026-10-20 — F4: painel `/app/admin/sessoes` (Fontes e provedores → Sessões e logins), só leitura: "Precisa de
+  você agora" com hora da queda, detecção, fontes fora e passo do catálogo; sessões; Chromes; religador.
+  Validado em claro/escuro, 1280 e 390 px (o transbordo de 10 px no celular é da topbar global).

@@ -341,7 +341,15 @@ class JuntasSessaoVigia
             ];
         }
 
-        return is_array($relato) ? $relato : null;
+        if (! is_array($relato)) {
+            return null;
+        }
+        // Relato VIVO gravado antes de existir `vivo_em`: o próprio relato é o último sinal bom.
+        if (($relato['estado'] ?? null) === 'VIVO' && empty($relato['vivo_em'])) {
+            $relato['vivo_em'] = $relato['em'] ?? null;
+        }
+
+        return $relato;
     }
 
     /**

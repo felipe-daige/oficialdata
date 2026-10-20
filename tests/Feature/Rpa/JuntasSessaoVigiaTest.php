@@ -520,3 +520,10 @@ it('MTE sem conexao ao Chrome e sem_chrome, nao sessao viva', function () {
     expect($problemas['mte'] ?? null)->toBe('sem_chrome')
         ->and($problemas)->not->toHaveKey('mte_atendente');
 });
+
+it('estado VIVO gravado antes do vivo_em usa o proprio relato como ultimo sinal bom', function () {
+    // CCC parou em 17/10 com o último relato VIVO, anterior ao campo: o painel mostrava "caiu —".
+    Cache::forever('rpa:juntas:estado:ccc', ['estado' => 'VIVO', 'em' => '2026-10-17T12:29:30+00:00', 'falha_desde' => null]);
+
+    expect(app(\App\Services\Rpa\JuntasSessaoVigia::class)->estados()['ccc']['vivo_em'])->toBe('2026-10-17T12:29:30+00:00');
+});
