@@ -8,6 +8,9 @@
         : (float) ($pricing['minimum_deposit'] ?? 100);
     // Asaas: o cartão só fica registrado pagando a 1ª recarga na página dele, e o Asaas exige CPF/CNPJ.
     $recargaNoAsaas = \App\Support\Pagamentos\GatewayRecebimento::recargaAsaas();
+    if ($recargaNoAsaas) {
+        $minimoRecarga = max($minimoRecarga, \App\Actions\MercadoPago\RegraRecargaSaldo::MINIMO_CARTAO_ASAAS);
+    }
     $pedirDocumentoRecarga = $recargaNoAsaas && ! auth()->user()?->cpf && ! auth()->user()?->cnpj;
 @endphp
 <div class="w-full">
