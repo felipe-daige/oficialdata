@@ -4,12 +4,15 @@ namespace App\Notifications;
 
 use App\Notifications\Channels\TelegramChannel;
 use App\Services\Rpa\JuntasSessaoVigia;
+use App\Services\Rpa\PainelSessoes;
 use App\Support\Mail\Blocos;
+use App\Support\Rpa\CatalogoSessoes;
 use App\Support\Telegram\Mensagem;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Mesmo canal de plantão para sessões, silêncio, processo e certificado. Cada motivo informa
@@ -56,6 +59,39 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
         };
     }
 
+    /**
+     * Uma linha por alvo do catálogo de sessões: último sinal bom (a hora real da queda) e o passo
+     * exato de recuperação; na recuperação, quanto tempo ficou fora. Lido na hora do envio, do mesmo
+     * cache que o vigia grava. Vazio quando nenhum alvo é de sessão (canários públicos).
+     *
+     * @return list<string>
+     */
+    private function porAlvo(): array
+    {
+        $linhas = [];
+        foreach ($this->juntas as $alvo) {
+            $sessao = CatalogoSessoes::sessaoDoSinal($alvo);
+            if ($sessao === null) {
+                continue;
+            }
+            $nome = JuntasSessaoVigia::catalogo()[$alvo] ?? $alvo;
+            if ($this->motivo === 'recuperou') {
+                $queda = (array) Cache::get("rpa:juntas:ultima_queda:{$alvo}", []);
+                $linhas[] = $nome.': '.(isset($queda['minutos'])
+                    ? 'ficou fora '.$queda['minutos'].' min (desde '.PainelSessoes::hora($queda['desde'] ?? null).').'
+                    : 'voltou.');
+
+                continue;
+            }
+            $estado = (array) Cache::get("rpa:juntas:estado:{$alvo}", []);
+            $incidente = (array) Cache::get("rpa:juntas:incidente:{$alvo}", []);
+            $linhas[] = $nome.' — último sinal bom: '.PainelSessoes::hora($estado['vivo_em'] ?? $incidente['desde'] ?? null)
+                .' (horário de São Paulo). O que fazer: '.CatalogoSessoes::passo($sessao, $this->motivo);
+        }
+
+        return $linhas;
+    }
+
     private function passos(): string
     {
         $alvos = implode(',', $this->juntas) ?: 'jucees,jucemg';
@@ -88,12 +124,22 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
         $recuperou = $this->motivo === 'recuperou';
         $assunto = ($recuperou ? '[RECUPEROU] ' : '[AÇÃO] ').$this->motivo.': '.$this->nomes();
 
-        return Blocos::comEtiqueta(new MailMessage, $recuperou ? 'Recuperação' : 'Ação necessária', $recuperou ? '#16a34a' : '#dc2626')
+        $mensagem = Blocos::comEtiqueta(new MailMessage, $recuperou ? 'Recuperação' : 'Ação necessária', $recuperou ? '#16a34a' : '#dc2626')
             ->subject($assunto)
             ->greeting($recuperou ? 'Sinal positivo recuperado.' : 'Integração precisa de atenção.')
             ->line($this->abertura())
-            ->line(Blocos::ficha(['Alvos' => $this->nomes(), 'Motivo' => $this->motivo], 'Ocorrência'))
-            ->line($this->passos());
+            ->line(Blocos::ficha(['Alvos' => $this->nomes(), 'Motivo' => $this->motivo], 'Ocorrência'));
+
+        $porAlvo = $this->porAlvo();
+        foreach ($porAlvo as $linha) {
+            $mensagem->line($linha);
+        }
+        // Passo genérico só onde o catálogo não cobre (canários públicos) ou na recuperação.
+        if ($porAlvo === [] || $recuperou) {
+            $mensagem->line($this->passos());
+        }
+
+        return $mensagem->action('Abrir painel de sessões', url('/app/admin/sessoes'));
     }
 
     public function toTelegram(object $notifiable): Mensagem
@@ -103,6 +149,7 @@ class JuntaSessaoCaiuAdmin extends Notification implements ShouldQueue
             $this->motivo === 'recuperou' ? '🟢 Recuperação' : '🔴 Ação necessária',
         )
             ->linha($this->abertura())
-            ->linha($this->motivo === 'recuperou' ? 'Incidente encerrado. Detalhe no e-mail.' : 'Preserve o Chrome e confira o motivo antes de agir. Detalhe no e-mail.');
+            ->linha(implode("\n", $this->porAlvo()) ?: ($this->motivo === 'recuperou' ? 'Incidente encerrado.' : 'Preserve o Chrome e confira o motivo antes de agir.'))
+            ->linha('Painel: '.url('/app/admin/sessoes'));
     }
 }

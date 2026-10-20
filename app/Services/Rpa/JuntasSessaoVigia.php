@@ -74,7 +74,14 @@ class JuntasSessaoVigia
     /** Falha técnica persistente pede intervenção, sem afirmar que a sessão expirou. */
     public const FALHA_MINUTOS = 20;
 
+    /** Lembrete dos canários públicos (`http_*`). */
     public const LEMBRETE_MINUTOS = 360;
+
+    /**
+     * Lembrete de sessões, atendentes e certificado: 1× por dia. A cada 6 h eram 12 avisos iguais por
+     * ciclo desde o reboot de 17/10, e o do TJTO se perdeu no meio (docs/plataforma/rpa/sessoes-logadas.md).
+     */
+    public const LEMBRETE_SESSAO_MINUTOS = 1440;
 
     /** Batimentos existentes: inscrever só componentes observados, sem criar sessões. */
     private const PROCESSOS = [
@@ -253,7 +260,7 @@ class JuntasSessaoVigia
                 $problemas[$junta] = $motivo;
                 $incidente = Cache::get("rpa:juntas:incidente:{$junta}", []);
                 if ($avisar && (($incidente['motivo'] ?? null) !== $motivo
-                    || now()->timestamp - ($incidente['em'] ?? 0) >= ($junta === 'certificado_a1' ? 1440 : self::LEMBRETE_MINUTOS) * 60)) {
+                    || now()->timestamp - ($incidente['em'] ?? 0) >= (str_starts_with($junta, 'http_') ? self::LEMBRETE_MINUTOS : self::LEMBRETE_SESSAO_MINUTOS) * 60)) {
                     $avisos[$motivo][] = $junta;
                 }
             }

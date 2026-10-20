@@ -119,7 +119,7 @@ it('o CCC entra na mesma vigilância: queda avisa o admin com o passo do atenden
 
     expect($caidas)->toBe(['ccc']);
     \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\JuntaSessaoCaiuAdmin::class,
-        fn ($n) => str_contains($n->toMail($admin)->render(), 'atendente --rotulo govbr'));
+        fn ($n) => str_contains($n->toMail($admin)->render(), 'encadear --rotulo tjsp-eproc-processos --alvos ccc'));
 });
 
 it('inclui os dois servicos PDPJ sem criar resultado comercial', function () use ($relatar) {
@@ -160,12 +160,13 @@ it('falha tecnica persistente avisa sem chamar WAF ou contrato desconhecido de s
         ->toContain('resposta não reconhecida')->not->toContain('Precisa de login humano');
 });
 
-it('falhas prolongadas recebem lembrete a cada seis horas e nao somem em sete dias', function () use ($relatar) {
+it('falhas prolongadas recebem lembrete uma vez por dia e nao somem em sete dias', function () use ($relatar) {
+    // Era a cada 6 h até 2026-10-20: 12 sessões paradas viravam 12 avisos por ciclo e o do TJTO se perdeu.
     $admin = User::factory()->create(['is_admin' => true]);
     $relatar(['jucees' => ['estado' => 'VIVO']]);
     $this->travel(21)->minutes();
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
-    $this->travel(359)->minutes();
+    $this->travel(1439)->minutes();
     $this->artisan('rpa:juntas-vigiar')->assertExitCode(1);
     Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
     $this->travel(1)->minutes();
@@ -526,4 +527,38 @@ it('estado VIVO gravado antes do vivo_em usa o proprio relato como ultimo sinal 
     Cache::forever('rpa:juntas:estado:ccc', ['estado' => 'VIVO', 'em' => '2026-10-17T12:29:30+00:00', 'falha_desde' => null]);
 
     expect(app(\App\Services\Rpa\JuntasSessaoVigia::class)->estados()['ccc']['vivo_em'])->toBe('2026-10-17T12:29:30+00:00');
+});
+
+/*
+ * Alerta acionável (2026-10-20): o aviso do TJTO saiu desde 17/10 e ninguém agiu — vinha junto com
+ * outros 11 iguais, a cada 6 h, sem hora da queda nem comando. Agora diz o último sinal bom e o passo
+ * do catálogo, e sessões relembram 1× por dia.
+ */
+it('aviso de queda diz o ultimo sinal bom em horario de Sao Paulo e o passo do catalogo', function () {
+    Cache::forever('rpa:juntas:estado:tjto_atendente', ['estado' => 'PROCESSO_PARADO', 'em' => '2026-10-17T12:32:35+00:00', 'vivo_em' => '2026-10-17T12:32:35+00:00']);
+    $html = (new JuntaSessaoCaiuAdmin(['tjto_atendente'], 'processo_parado'))->toMail(new User)->render();
+
+    expect((string) $html)->toContain('17/10 09:32')->toContain('tjto-atendente.sh')->toContain('/app/admin/sessoes');
+});
+
+it('aviso de recuperacao diz quanto tempo ficou fora', function () {
+    Cache::forever('rpa:juntas:ultima_queda:jucees', ['desde' => '2026-10-17T12:00:00+00:00', 'ate' => '2026-10-17T12:42:00+00:00', 'motivo' => 'caiu', 'minutos' => 42]);
+    $html = (new JuntaSessaoCaiuAdmin(['jucees'], 'recuperou'))->toMail(new User)->render();
+
+    expect((string) $html)->toContain('42 min');
+});
+
+it('sessao caida relembra uma vez por dia, nao a cada 6 h', function () use ($relatar) {
+    User::factory()->create(['is_admin' => true]);
+    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+
+    $this->travel(361)->minutes();
+    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 1);
+
+    $this->travel(1080)->minutes();
+    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    Notification::assertSentTimes(JuntaSessaoCaiuAdmin::class, 2);
 });

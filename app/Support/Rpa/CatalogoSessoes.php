@@ -15,7 +15,7 @@ namespace App\Support\Rpa;
  */
 final class CatalogoSessoes
 {
-    private const VNC_EPROC = 'Abrir VNC no display atual do Chrome do eproc (ver bloco Chromes) e entrar pelo gov.br; depois `docker/rpa/ferramentas/login-humano-vnc.sh encadear --rotulo tjsp-eproc-processos --alvos ';
+    private const VNC_EPROC = 'Abrir VNC no display atual do Chrome do eproc (painel de sessões, bloco Chromes) e entrar pelo gov.br; depois `docker/rpa/ferramentas/login-humano-vnc.sh encadear --rotulo tjsp-eproc-processos --alvos ';
 
     private const RELANCAR_EPROC = 'Se o Chrome do eproc morreu: `docker/rpa/ferramentas/login-humano-vnc.sh abrir --rotulo tjsp-eproc-processos --url https://eproc1g.tjsp.jus.br/` (mesmo perfil; o dispositivo confiável fica no disco).';
 

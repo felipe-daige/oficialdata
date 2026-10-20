@@ -228,7 +228,7 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
   inventário dos Chromes (`inventario-chromes.mjs`).
 - [x] F3b — Religador de atendentes no host (TJTO, SIGEF, eproc-transporte). No ar desde 20/10 00:06.
 - [x] F4 — Painel `/app/admin/sessoes`.
-- [ ] F5 — Alertas com hora exata e passo do catálogo; lembrete de 24 h; recuperação com duração.
+- [x] F5 — Alertas com hora exata e passo do catálogo; lembrete de 24 h; recuperação com duração.
 - [ ] F6 — Ensaio planejado do runbook (só com OK e janela combinada).
 
 ## Decisões
@@ -260,3 +260,6 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 - 2026-10-20 — F4: painel `/app/admin/sessoes` (Fontes e provedores → Sessões e logins), só leitura: "Precisa de
   você agora" com hora da queda, detecção, fontes fora e passo do catálogo; sessões; Chromes; religador.
   Validado em claro/escuro, 1280 e 390 px (o transbordo de 10 px no celular é da topbar global).
+- 2026-10-20 — F5: `JuntaSessaoCaiuAdmin` diz, por alvo, o último sinal bom (horário de SP) e o passo do
+  catálogo, com botão para o painel; recuperação diz quanto tempo ficou fora; sessões relembram 1× por dia
+  (canários públicos seguem 6 h). Próximo: F6 (ensaio do runbook, com janela combinada) e ativar `SEM_CONEXAO` do MTE.
