@@ -11,8 +11,9 @@ use App\Models\User;
  * vivia dentro de `admin/partials/nav.blade.php` e uma segunda cópia na sidebar divergiria na
  * primeira tela acrescentada — que é exatamente como as 13 abas antigas viraram duas listas.
  *
- * Oito grupos; autorização aplicada por folha antes de renderizar qualquer destino. A trilha de
- * consultas virou grupo próprio em 2026-10-20 (saiu de Contas e pessoas), a pedido do Felipe.
+ * Nove grupos; autorização aplicada por folha antes de renderizar qualquer destino. A trilha de
+ * consultas virou grupo próprio em 2026-10-20  (saiu de Contas e pessoas) e as
+ * sessões logadas também, a pedido do Felipe.
  * O mesmo array serve o console admin e a Comunicação do ator de marketing.
  */
 final class AdminNav
@@ -33,8 +34,9 @@ final class AdminNav
                 'fontes' => ['Catálogo e saúde', '/app/admin/fontes'],
                 'provedores' => ['Caixa e mensalidades', '/app/admin/provedores'],
                 'tempos-fontes' => ['Tempo por fonte', '/app/admin/fontes/tempos'],
-                'sessoes' => ['Sessões e logins', '/app/admin/sessoes'],
             ]],
+            // Item próprio desde 20/10: as sessões logadas do RPA são o que mais pede ação humana.
+            'sessoes' => ['rotulo' => 'Sessões e logins', 'href' => '/app/admin/sessoes', 'filhos' => []],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],
@@ -70,7 +72,7 @@ final class AdminNav
             ]],
         ];
 
-        return array_replace(array_fill_keys(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'mensageria', 'sistema'], []), $grupos);
+        return array_replace(array_fill_keys(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'sessoes', 'mensageria', 'sistema'], []), $grupos);
     }
 
     /** Mesmas permissões dos middlewares; sempre recebe o ator, nunca o dono da conta. */

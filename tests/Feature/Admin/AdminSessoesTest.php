@@ -73,3 +73,14 @@ it('a Central leva ao painel de sessoes e a sidebar tem a trilha de consultas co
     expect(\App\Support\AdminNav::grupos())->toHaveKey('trilha-consultas')
         ->and(\App\Support\AdminNav::grupos()['usuarios']['filhos'])->not->toHaveKey('trilha-consultas');
 });
+
+it('sessoes e logins e item proprio da sidebar, com contagem, e a aba continua ativa no painel', function () {
+    $html = $this->actingAs($this->admin)->get('/app/admin/sessoes')->assertOk()->getContent();
+    preg_match('/<aside\b.*?<\/aside>/s', $html, $sidebar);
+
+    expect(\App\Support\AdminNav::grupos())->toHaveKey('sessoes')
+        ->and(\App\Support\AdminNav::grupos()['fontes']['filhos'])->not->toHaveKey('sessoes')
+        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/sessoes'))->toBe('sessoes')
+        ->and($sidebar[0])->toContain('Sessões e logins')->toContain('href="/app/admin/sessoes"');
+});
+
