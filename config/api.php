@@ -111,6 +111,17 @@ return [
     'preco_consulta' => (float) env('API_PRECO_CONSULTA', 0.30),
 
     /*
+    | Preço PRÓPRIO de canal, por chave de fonte, acima do `preco_consulta` (Felipe, 2026-10-20).
+    | Mesmo papel do preço único: vale para todo plano e vence inclusão/desconto de tier; a cota
+    | ordinária continua sendo gasta antes, quando a fonte é ordinária. Nunca abaixo do piso.
+    | CAR: revendido pela API ao mesmo R$ 2,99 da tela, por enquanto.
+    */
+    'precos_por_fonte' => [
+        'car_imovel' => 2.99,
+        'car_demonstrativo' => 2.99,
+    ],
+
+    /*
     | Rate limit por TOKEN (§ Fase 5). Nomeado `api` e registrado no
     | AppServiceProvider — a chave é o id do token, nunca o IP: dez clientes
     | atrás do mesmo NAT dividiriam um balde só.

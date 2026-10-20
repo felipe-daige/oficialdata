@@ -194,3 +194,25 @@ it('o envelope da revenda continua normalizando como antes', function () {
         ->and($bloco)->not->toHaveKey('geometria')
         ->and($bloco['comprovante'])->toBe('https://infosimples.test/recibo.html');
 });
+
+it('API: CAR imóvel abre com o caminho próprio e fecha se voltar à revenda; demonstrativo ainda fora', function () {
+    $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
+
+    expect($catalogo->porSlug('car-imovel')->integravel())->toBeTrue()
+        ->and($catalogo->porSlug('car-demonstrativo'))->toBeNull();
+
+    config()->set('consultas.car_imovel_provider', 'infosimples');
+    expect($catalogo->porSlug('car-imovel')->integravel())->toBeFalse();
+});
+
+it('API: CAR sai a R$ 2,99 pelo canal, acima do piso de R$ 0,30', function () {
+    $catalogo = app(\App\Services\Advocacia\CatalogoFontesAvulsas::class);
+    $canal = ['canal' => \App\Support\Consultas\MargemOnrResolver::CANAL_API];
+
+    expect($catalogo->precoDe('car_imovel', $canal))->toBe(2.99)
+        ->and(app(\App\Services\Api\CatalogoApisProprias::class)->porSlug('car-imovel')->precos())->toBe(['BR' => 2.99]);
+
+    // Preço próprio nunca derruba o piso do canal.
+    config()->set('api.precos_por_fonte.car_imovel', 0.05);
+    expect($catalogo->precoDe('car_imovel', $canal))->toBe(0.30);
+});

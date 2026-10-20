@@ -1057,7 +1057,10 @@ class CatalogoFontesAvulsas
         // emolumento com a margem de canal (`api.margem_onr_pct`).
         if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
             && $this->publicadaNaApi($chave)) {
-            return max(0.0, (float) config('api.preco_consulta', 0.40));
+            // Preço próprio do canal (`api.precos_por_fonte`, 2026-10-20) só sobe acima do piso.
+            $piso = max(0.0, (float) config('api.preco_consulta', 0.40));
+
+            return max($piso, (float) config("api.precos_por_fonte.{$chave}", $piso));
         }
 
         // Inclusa no plano (2026-08-23): R$ 0 e ponto final — vence o preço fixo, o `fonte_precos`

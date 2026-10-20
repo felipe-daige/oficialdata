@@ -57,9 +57,10 @@ it('publica specs coerentes: slug estável, fonte real e estado válido', functi
  * um efeito colateral de publicar um card. Quem acrescentar uma API e vier corrigir este teste
  * está fazendo exatamente o gesto que ele existe para tornar visível.
  *
- * As três do registro de imóveis abriram em 2026-08-31; as demais seguem card.
+ * As três do registro de imóveis abriram em 2026-08-31; o CAR imóvel, em 2026-10-20, quando saiu da
+ * revenda; as demais seguem card.
  */
-it('pesquisa prévia, visualização, inteiro teor e TJGO estão abertas; CNDT, só admin', function () {
+it('pesquisa prévia, visualização, inteiro teor, CAR imóvel e TJGO estão abertas; CNDT, só admin', function () {
     $integraveis = array_keys(array_filter(
         app(CatalogoApisProprias::class)->todas(),
         fn (EspecificacaoApi $s) => $s->integravel(),
@@ -69,6 +70,7 @@ it('pesquisa prévia, visualização, inteiro teor e TJGO estão abertas; CNDT, 
         'pesquisa-previa-bens',
         'visualizacao-matricula',
         'certidao-inteiro-teor',
+        'car-imovel',
         'processos-tjgo',
     ]);
     // Teste interno (2026-10-16): rota existe, cliente toma 404 (`CatalogoApisProprias::abertaPara`).

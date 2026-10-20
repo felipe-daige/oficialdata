@@ -58,7 +58,8 @@ test('API respeita custo do Corporativo e tabela de canal dos demais planos', fu
             expect($catalogo->precificar([$chave], $user->id, $canal)['total'])
                 // 🔴 Piso de R$ 0,30 por consulta na API (2026-10-16), inclusive para quem tem a fonte
                 // de graça ou ao custo na tela: toda chamada custa saldo.
-                ->toBe($codigo === 'enterprise' ? max($esperado, round(App\Support\Consultas\CustoFonte::de($chave), 2)) : (App\Support\Consultas\AcordoComercial::permiteGratuidade($chave) ? $esperado : max(1.0, $esperado)), "{$chave} no plano {$codigo}");
+                // Preço próprio de canal (`api.precos_por_fonte`, CAR a R$ 2,99 em 2026-10-20) fora da cortesia.
+                ->toBe($codigo === 'enterprise' ? max($esperado, round(App\Support\Consultas\CustoFonte::de($chave), 2)) : (config("api.precos_por_fonte.{$chave}") !== null ? max($esperado, (float) config("api.precos_por_fonte.{$chave}")) : (App\Support\Consultas\AcordoComercial::permiteGratuidade($chave) ? $esperado : max(1.0, $esperado))), "{$chave} no plano {$codigo}");
         }
     }
 });

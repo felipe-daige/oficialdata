@@ -58,6 +58,10 @@ class CatalogoApisProprias
         EspecificacaoCetesbAreasContaminadas::class,
         EspecificacaoSiamProcessos::class,
 
+        // Rural: base pública do SICAR lida por nós (2026-10-20). `integravel()` segue o provider da
+        // fonte. O demonstrativo (`EspecificacaoCarDemonstrativo`) entra aqui quando sair da revenda.
+        EspecificacaoCarImovel::class,
+
         // Processual: leitura direta do e-SAJ público, sem provedor. Uma por tribunal E por grau —
         // acervos distintos, com smoke próprio (ver `EspecificacaoEsajProcessos`).
         EspecificacaoProcessosTjgo::class,
