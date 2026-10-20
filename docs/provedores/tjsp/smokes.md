@@ -7,6 +7,13 @@ tags: [provedor, evidencias, tjsp]
 
 # TJSP — provas e smokes
 
+## 2026-10-20 11h33 — Sessão Jus Postulandi expirada, relogin por certificado falha
+
+Aba SP parada desde ~00h15: “Consultar Processos” levou a “Sua sessão foi encerrada”. Três
+cliques em Certificado Digital (SSO → `certificado-sso`): “Unable to extract user identity from
+specified certificate” nas três. Parado. Capturas `sessao-20out-*` em
+`assets-privados/tjsp-vigilancia-20261017/eproc-ampliacao-20261019/`. Custo R$0.
+
 ## 2026-10-20 — Lista de Distribuição da base EF (pago, autorizado)
 
 Mesma autorização de captcha/proxy. Host `eproc-consulta.tjsp.jus.br/consulta_1gef` (o

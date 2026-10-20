@@ -77,8 +77,14 @@ via formulário oficial. Pesquisa documental funciona neste recorte:
 - [x] **2º grau, nova tentativa (20/10 00h08):** login por certificado falhou 3× com o erro de
   extração de identidade; não insisti para não arriscar bloqueio. Vale a prova anterior (painel
   2G sem menu de consulta).
-- [x] **Sessão:** SP e EF continuavam logadas ao recarregar às 00h10–00h15, após ~2h20 sem uso.
-  Duração máxima e renovação ainda não medidas.
+- [x] **Sessão:** SP e EF continuavam logadas às 00h10–00h15 (~2h20 sem uso); às **11h33 de 20/10
+  a SP estava encerrada** (“Sua sessão foi encerrada”). Expira entre ~2h20 e ~11h parada.
+- [ ] 🔴 **Relogin sem humano falha:** certificado deu “Unable to extract user identity” 3× às 11h35.
+  A EF só entrou ontem porque havia sessão SSO aberta do login humano. Robô depende de manter a
+  sessão viva (keep-alive) ou de outro meio de login; parado para não arriscar bloqueio.
+- Site do TJSP (`/eproc`, “Acesso ao sistema”): 1º Grau e Colégio Recursal apontam para Cível
+  (`eproc1g`, base SP) e Fazenda Pública (`eproc1g-ef`, base EF: Fazenda, Jefaz, acidentes do
+  trabalho, execução **contra** a Fazenda, previdenciário); 2º Grau para `eproc2g`. Não há quarta base.
 - [ ] Integração recorrente e autorização de automação continuam pendentes. Pelo perfil Jus
   Postulandi, **só a base SP (1º grau) tem busca por CPF/CNPJ de terceiros**.
 
