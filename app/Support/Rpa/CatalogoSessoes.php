@@ -1,0 +1,185 @@
+<?php
+
+namespace App\Support\Rpa;
+
+/**
+ * Catálogo único das sessões logadas e dos Chromes que as seguram — o que o painel
+ * `/app/admin/sessoes`, os alertas e o runbook leem (docs/plataforma/rpa/sessoes-logadas.md).
+ *
+ * Não guarda estado: o estado vem do `JuntasSessaoVigia` (sinais por alvo) e as fontes à venda de
+ * cada sinal vêm do `JuntasSessaoVigia::mapaVenda()`. Aqui fica o que não muda a cada minuto: o que
+ * a sessão é, quem a mantém, qual o teto conhecido e o passo exato de recuperação por causa.
+ *
+ * Classe e não `config/`: o display do Chrome muda a cada relançamento (era `:91`, virou `:92` no
+ * reboot de 17/10), então os passos citam o RÓTULO e o painel mostra o display atual do inventário.
+ */
+final class CatalogoSessoes
+{
+    private const VNC_EPROC = 'Abrir VNC no display atual do Chrome do eproc (ver bloco Chromes) e entrar pelo gov.br; depois `docker/rpa/ferramentas/login-humano-vnc.sh encadear --rotulo tjsp-eproc-processos --alvos ';
+
+    private const RELANCAR_EPROC = 'Se o Chrome do eproc morreu: `docker/rpa/ferramentas/login-humano-vnc.sh abrir --rotulo tjsp-eproc-processos --url https://eproc1g.tjsp.jus.br/` (mesmo perfil; o dispositivo confiável fica no disco).';
+
+    /**
+     * @return array<string, array{rotulo: string, container: string, perfil: string, cdp: 'porta_dinamica'|'websocket_consentido', conta: string, abrir: string}>
+     */
+    public static function chromes(): array
+    {
+        return [
+            'eproc_processos' => [
+                'rotulo' => 'tjsp-eproc-processos',
+                'container' => 'oficialdata-rpa-1',
+                'perfil' => '/tmp/login-humano-tjsp-eproc-processos/perfil',
+                'cdp' => 'porta_dinamica',
+                'conta' => 'gov.br PF, dispositivo confiável',
+                'abrir' => self::RELANCAR_EPROC,
+            ],
+            'ecnpj' => [
+                'rotulo' => 'govbr-diagnostico-20261019',
+                'container' => 'oficialdata-rpa-1',
+                'perfil' => '/tmp/govbr-diagnostico-20261019/perfil',
+                'cdp' => 'websocket_consentido',
+                'conta' => 'e-CNPJ F D D SERVICOS (Jus Postulandi e MTE)',
+                'abrir' => 'Só com o Felipe: relançar no MESMO perfil, subir o `mte-atendente` (`login-humano-vnc.sh atendente --qual mte --browser-ws-perfil /tmp/govbr-diagnostico-20261019/perfil`) e clicar Permitir no VNC.',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, array{nome: string, conta: string, chrome: ?string, modo: string, sinais: list<string>, mantem: string, teto: ?string, religa_sozinho: bool, experimental: bool, recuperar: array<string, string>}>
+     */
+    public static function sessoes(): array
+    {
+        return [
+            'eproc_certidoes' => [
+                'nome' => 'eproc certidões TJSP/TJSC', 'conta' => 'gov.br PF', 'chrome' => null, 'modo' => 'cookie_http',
+                'sinais' => ['eproc_tjsp', 'eproc_tjsc'],
+                'mantem' => '`tjsp-eproc:sessao-manter` */20 + boot do scheduler + laço interno do rpa-1 (20 min)',
+                'teto' => 'janela de 1 h, rolante', 'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => [
+                    'silencio' => 'Conferir scheduler e rpa-1 (`docker logs --since 1h oficialdata-rpa-1 | grep eproc`); o jar fica preservado em /estado/tjsp-eproc.',
+                    '*' => 'Login humano no Chrome do eproc e `php artisan tjsp-eproc:sessao-importar --tribunal=tjsp` (e `--tribunal=tjsc`).',
+                ],
+            ],
+            'onr' => [
+                'nome' => 'ONR / RI Digital', 'conta' => 'conta pj-a1 (nó rpa-onr)', 'chrome' => null, 'modo' => 'cookie_http',
+                'sinais' => ['onr'],
+                'mantem' => '`rpa:sessao-manter` de hora em hora', 'teto' => 'janela de 4 h, rolante',
+                'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => [
+                    'silencio' => 'Conferir o scheduler e o nó `oficialdata-rpa-onr-1`; a manutenção é horária.',
+                    '*' => 'Importar sessão nova: `php artisan rpa:sessao-importar` (login humano no portal).',
+                ],
+            ],
+            'mte' => [
+                'nome' => 'MTE · certidão de débitos (eProcesso SIT)', 'conta' => 'e-CNPJ', 'chrome' => 'ecnpj', 'modo' => 'aba_fixa',
+                'sinais' => ['mte', 'mte_atendente'],
+                'mantem' => '`mte-atendente` (renova a cada 600 s, batimento 30 s)', 'teto' => 'sessão deslizante de ~1 h',
+                'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => [
+                    'sem_chrome' => 'Abrir o VNC do Chrome do e-CNPJ e clicar Permitir (o atendente pede de novo a cada minuto); se o gov.br caiu, login pelo e-CNPJ.',
+                    'processo_parado' => 'Atendente parado: subir com `login-humano-vnc.sh atendente --qual mte --browser-ws-perfil /tmp/govbr-diagnostico-20261019/perfil` e clicar Permitir no VNC.',
+                    'caiu' => 'Sessão do eProcesso expirou: login gov.br pelo e-CNPJ no VNC do Chrome do e-CNPJ; o atendente percebe em até 60 s.',
+                    '*' => 'Conferir `/estado/mte-atendente/status.json` e o log do atendente; não reiniciar o Chrome do e-CNPJ.',
+                ],
+            ],
+            'jus_postulandi' => [
+                'nome' => 'Jus Postulandi · eproc SP 1º grau', 'conta' => 'e-CNPJ', 'chrome' => 'ecnpj', 'modo' => 'aba_fixa',
+                'sinais' => [], 'mantem' => 'ninguém (uso do radar de distribuição)', 'teto' => null,
+                'religa_sozinho' => false, 'experimental' => true,
+                'recuperar' => ['*' => 'Experimental, sem fonte à venda: combinar com a sessão do radar antes de mexer.'],
+            ],
+            'juntas' => [
+                'nome' => 'Juntas comerciais (JUCEES, JUCESE, JUCEMG)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'encadeado_govbr',
+                'sinais' => ['jucees', 'jucese', 'jucemg'],
+                'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => 'fixo: JUCEMG 10 h, Sigfácil (JUCEES/JUCESE) 16h41',
+                'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => [
+                    'silencio' => 'Keep-alive parado: `login-humano-vnc.sh manter --rotulo tjsp-eproc-processos --alvos jucees,jucese,jucemg --intervalo 5` (sem `--relogar`, que usa 2Captcha pago).',
+                    '*' => self::VNC_EPROC.'jucees,jucese,jucemg`. Relogin automático (`--relogar`) só com OK do Felipe.',
+                ],
+            ],
+            'pdpj' => [
+                'nome' => 'PDPJ (processos e SEEU)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'encadeado_govbr',
+                'sinais' => ['pdpjprocessos', 'pdpjseeu'],
+                'mantem' => '`govbr-manter.mjs` a cada 5 min', 'teto' => null,
+                'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => [
+                    'silencio' => 'Keep-alive parado: `login-humano-vnc.sh manter --rotulo tjsp-eproc-processos --alvos pdpjprocessos,pdpjseeu --intervalo 5`.',
+                    '*' => self::VNC_EPROC.'pdpjprocessos,pdpjseeu`.',
+                ],
+            ],
+            'ccc' => [
+                'nome' => 'CCC · inscrição estadual (SVRS)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'encadeado_govbr',
+                'sinais' => ['ccc', 'ccc_atendente'],
+                'mantem' => '`govbr-manter.mjs` + `ccc-atendente`', 'teto' => null,
+                'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => [
+                    'processo_parado' => 'Subir o atendente no Chrome do eproc: `login-humano-vnc.sh atendente --rotulo tjsp-eproc-processos --qual ccc` (o Chrome `govbr` antigo foi fechado em 19/10).',
+                    '*' => self::VNC_EPROC.'ccc`, depois o atendente do CCC.',
+                ],
+            ],
+            'tjto' => [
+                'nome' => 'TJTO eproc (1º e 2º grau)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'atendente',
+                'sinais' => ['tjto_atendente', 'tjto_1g', 'tjto_2g'],
+                'mantem' => '`tjto-atendente.mjs` (batimento até 360 s)', 'teto' => null,
+                'religa_sozinho' => true, 'experimental' => false,
+                'recuperar' => [
+                    'processo_parado' => 'O religador do host sobe sozinho em até 2 min se o Chrome do eproc estiver vivo. À mão: `docker/rpa/ferramentas/tjto-atendente.sh`. '.self::RELANCAR_EPROC,
+                    '*' => 'Grau sem acesso: gov.br caído no Chrome do eproc. '.self::VNC_EPROC.'tjto`.',
+                ],
+            ],
+            'sigef' => [
+                'nome' => 'SIGEF (parcelas e detalhes)', 'conta' => 'gov.br', 'chrome' => 'eproc_processos', 'modo' => 'atendente',
+                'sinais' => ['sigef_atendente'],
+                'mantem' => '`sigef-atendente.sh` (batimento até 45 s)', 'teto' => null,
+                'religa_sozinho' => true, 'experimental' => false,
+                'recuperar' => [
+                    'processo_parado' => 'O religador do host sobe sozinho em até 2 min se o Chrome do eproc estiver vivo. À mão: `docker/rpa/ferramentas/sigef-atendente.sh iniciar`. '.self::RELANCAR_EPROC,
+                    '*' => 'Conferir `docker/rpa/ferramentas/sigef-atendente.sh status` e o gov.br no Chrome do eproc.',
+                ],
+            ],
+            'eproc_transporte' => [
+                'nome' => 'eproc TRF6 2º grau (navegador honesto)', 'conta' => 'sem login', 'chrome' => null, 'modo' => 'atendente',
+                'sinais' => ['eproc_transporte'],
+                'mantem' => '`eproc-transporte-atendente.mjs` (batimento até 180 s)', 'teto' => null,
+                'religa_sozinho' => true, 'experimental' => false,
+                'recuperar' => [
+                    'processo_parado' => 'O religador do host sobe sozinho em até 2 min. À mão: `docker/rpa/ferramentas/eproc-transporte.sh`.',
+                    '*' => 'Conferir `rpa/eproc-transporte/status.json` e o log `/tmp/eproc-transporte.log` no rpa-1.',
+                ],
+            ],
+            'sefaz_mg_cdt' => [
+                'nome' => 'CDT da SEFAZ-MG (mTLS com o A1)', 'conta' => 'certificado A1 de sistema', 'chrome' => null, 'modo' => 'sem_navegador',
+                'sinais' => [], 'mantem' => 'login por consulta (token de 300 s em cache)', 'teto' => 'token de 300 s',
+                'religa_sozinho' => true, 'experimental' => false,
+                'recuperar' => ['*' => 'Sem sessão para manter: falha aparece na consulta e na validade do A1.'],
+            ],
+            'certificado_a1' => [
+                'nome' => 'Certificado A1 de sistema', 'conta' => 'F D D SERVICOS', 'chrome' => null, 'modo' => 'sem_navegador',
+                'sinais' => ['certificado_a1'], 'mantem' => '`rpa:juntas-vigiar` lê a validade a cada 10 min', 'teto' => null,
+                'religa_sozinho' => false, 'experimental' => false,
+                'recuperar' => ['*' => 'Renovar o PFX de sistema e atualizar as cópias (NSS do rpa-1, rpa-onr); nunca enviar PFX ou senha por mensagem.'],
+            ],
+        ];
+    }
+
+    /** Sessão do catálogo que contém o sinal do vigia, ou nula. */
+    public static function sessaoDoSinal(string $sinal): ?string
+    {
+        foreach (self::sessoes() as $chave => $sessao) {
+            if (in_array($sinal, $sessao['sinais'], true)) {
+                return $chave;
+            }
+        }
+
+        return null;
+    }
+
+    /** Passo de recuperação da sessão para o motivo do vigia; cai no padrão `*`. */
+    public static function passo(string $sessao, string $motivo): string
+    {
+        $recuperar = self::sessoes()[$sessao]['recuperar'] ?? ['*' => 'Sessão fora do catálogo.'];
+
+        return $recuperar[$motivo] ?? $recuperar['*'];
+    }
+}

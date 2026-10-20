@@ -1,0 +1,51 @@
+<?php
+
+use App\Services\Rpa\JuntasSessaoVigia;
+use App\Support\Rpa\CatalogoSessoes;
+
+/**
+ * O catálogo de sessões é a fonte única que o painel, os alertas e o runbook leem
+ * (docs/plataforma/rpa/sessoes-logadas.md). Estes testes travam a coerência com o vigia: sinal que o
+ * vigia não conhece seria uma linha eternamente "sem sinal"; sinal que tira fonte da venda sem
+ * sessão no catálogo seria uma queda sem passo de recuperação.
+ */
+it('todo sinal do catalogo existe no vigia', function () {
+    $sinais = collect(CatalogoSessoes::sessoes())->pluck('sinais')->flatten();
+
+    expect($sinais->diff(array_keys(JuntasSessaoVigia::catalogo()))->values()->all())->toBe([]);
+});
+
+it('todo sinal que tira fonte da venda pertence a uma sessao', function () {
+    config([
+        'advocacia.fontes_publicas_liberadas' => ['mte_certidao_debitos_direta', 'tjto_eproc_primeiro_grau', 'tjto_eproc_segundo_grau', 'trf6_eproc_segundo_grau'],
+        'consultas.providers.eproc.portais.trf6.segundo-grau.habilitado' => true,
+        'sigef.provider' => 'rpa_sigef_parcelas', 'sigef.habilitado' => true,
+        'sigef.detalhes.provider' => 'rpa_sigef_detalhes', 'sigef.detalhes.habilitado' => true,
+    ]);
+
+    foreach (app(JuntasSessaoVigia::class)->mapaVenda() as $fonte => $sinais) {
+        foreach ($sinais as $sinal) {
+            expect(CatalogoSessoes::sessaoDoSinal($sinal))->not->toBeNull("{$fonte} depende de {$sinal}");
+        }
+    }
+});
+
+it('toda sessao tem passo padrao e aponta para Chrome conhecido', function () {
+    foreach (CatalogoSessoes::sessoes() as $chave => $sessao) {
+        expect($sessao['recuperar'])->toHaveKey('*');
+        if ($sessao['chrome'] !== null) {
+            expect(CatalogoSessoes::chromes())->toHaveKey($sessao['chrome']);
+        }
+    }
+});
+
+it('passo especifico vence o padrao', function () {
+    expect(CatalogoSessoes::passo('mte', 'sem_chrome'))->toContain('Permitir')
+        ->and(CatalogoSessoes::passo('mte', 'motivo_inexistente'))->toBe(CatalogoSessoes::sessoes()['mte']['recuperar']['*'])
+        ->and(CatalogoSessoes::passo('tjto', 'processo_parado'))->toContain('tjto-atendente.sh');
+});
+
+it('sinal fora do catalogo nao tem sessao', function () {
+    expect(CatalogoSessoes::sessaoDoSinal('tjto_1g'))->toBe('tjto')
+        ->and(CatalogoSessoes::sessaoDoSinal('http_siam'))->toBeNull();
+});
