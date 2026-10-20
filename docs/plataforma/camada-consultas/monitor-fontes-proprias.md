@@ -56,6 +56,8 @@ O Felipe quer abrir uma tela e saber, de **toda** fonte própria: se funciona, d
 - **Derrubar sessão logada.** Fonte que depende de login humano (B1) é vigiada pela sessão (G, EC,
   ON), nunca por um teste que abra o Chrome logado.
 - **Recriar `rpa-1` ou `rpa-onr`** para caber teste novo: recriar mata os logins gov.br.
+- **Alterar a infraestrutura dos navegadores** (Chrome, perfis, displays, nós RPA): decisão do
+  Felipe em 20/10. Esta frente cuida só do monitoramento e da tela.
 - **Teste chamando produção por engano** (o caso dos 43 testes de 20/10): todo teste automatizado
   do monitor falseia os nós.
 
@@ -120,7 +122,9 @@ quantas funcionam, quantas fora, quantas sem prova.
    Já mostra as ~110 fontes sem prova.
 2. **Motor do teste de porta**, agenda das 07:00/14:00, confirmação, saída da venda e WhatsApp.
    Começa pelos portais HTTP (N0, C1), que rodam no Laravel como os alvos `http_*`.
-3. **Portais de navegador** (C1/B2 e T1 sem resolver captcha), num nó recriável, espalhados no tempo.
+3. **Portais de navegador** (C1/B2 e T1 sem resolver captcha), espalhados no tempo, **só com rotas e
+   nós que já existem**. O que exigir mudar navegador ou nó fica com a frente dos navegadores; até
+   lá, o portal aparece como "sem teste".
 4. **Cobertura:** portal que ainda não tem teste aparece como "sem teste" na tela até ganhar o seu.
 
 ## Para quem for construir
