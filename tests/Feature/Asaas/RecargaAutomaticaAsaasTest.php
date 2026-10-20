@@ -418,3 +418,10 @@ it('a tela de saldo no Asaas avisa que a 1ª recarga é paga agora, no cartão',
         ->toContain('recarga-saldo-documento')
         ->toContain('A 1ª recarga é paga agora');
 });
+
+it('o e-mail da recarga automática não diz Mercado Pago', function () {
+    $user = recargaAsaasUsuario();
+    $html = (string) (new RecargaAutomaticaConfirmadaNotification('custom', 200.0, 'pay_x'))->toMail($user)->render();
+
+    expect($html)->not->toContain('Mercado Pago')->toContain('Cartão de crédito');
+});

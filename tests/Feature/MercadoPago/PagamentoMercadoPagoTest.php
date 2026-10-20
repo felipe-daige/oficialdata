@@ -148,3 +148,61 @@ it('webhook rejected não credita', function () {
     expect($payment->fresh()->status)->toBe('rejected');
     expect($payment->fresh()->credited_at)->toBeNull();
 });
+
+it('webhook de preapproval e de cobrança recorrente responde 200 ignorado, sem chamar o MP', function () {
+    // Mercado Pago removido em 2026-10-20: só estorno/contestação de pagamento antigo é aplicado.
+    Http::fake();
+    foreach (['preapproval', 'subscription_preapproval', 'subscription_authorized_payment'] as $tipo) {
+        $sig = assinaturaValida('PRE-1', 'req-pre', 'webhook-secret-xyz');
+        $this->withHeaders(['x-signature' => $sig, 'x-request-id' => 'req-pre'])
+            ->postJson('/api/mercado-pago/webhook?type='.$tipo.'&data_id=PRE-1', ['type' => $tipo, 'data' => ['id' => 'PRE-1']])
+            ->assertOk()->assertJsonPath('status', 'ignorado');
+    }
+    Http::assertNothingSent();
+});
+
+it('webhook tardio de auto_topup antigo do MP não mexe na recarga do Asaas', function () {
+    Illuminate\Support\Facades\Mail::fake();
+    $user = User::factory()->create(['credits' => 10]);
+    App\Models\RecargaAutomatica::create([
+        'user_id' => $user->id, 'gatilho' => 'saldo', 'gateway' => 'asaas', 'status' => 'ativa',
+        'limite_creditos' => 100, 'pacote' => 'custom', 'creditos' => 200, 'valor' => 200,
+        'asaas_customer_id' => 'cus_1', 'asaas_card_token' => 'tok-1',
+    ]);
+    $antigo = MercadoPagoPayment::create([
+        'user_id' => $user->id, 'tipo' => 'auto_topup', 'pacote' => 'custom', 'mp_payment_id' => '7777',
+        'status' => 'pending', 'valor' => 2.00, 'creditos' => 2.00, 'idempotency_key' => 'idem-auto',
+    ]);
+    Http::fake(['api.mercadopago.com/v1/payments/7777' => Http::response([
+        'id' => 7777, 'status' => 'rejected', 'external_reference' => (string) $antigo->id,
+    ], 200)]);
+
+    $sig = assinaturaValida('7777', 'req-auto', 'webhook-secret-xyz');
+    $this->withHeaders(['x-signature' => $sig, 'x-request-id' => 'req-auto'])
+        ->postJson('/api/mercado-pago/webhook?type=payment&data_id=7777', ['type' => 'payment', 'data' => ['id' => '7777']])
+        ->assertOk();
+
+    expect(App\Models\RecargaAutomatica::sole()->status)->toBe('ativa')
+        ->and($antigo->fresh()->status)->toBe('rejected');
+    Illuminate\Support\Facades\Mail::assertNothingQueued();
+});
+
+it('webhook do MP não acha pagamento do Asaas pela external_reference', function () {
+    $user = User::factory()->create(['credits' => 0]);
+    $asaas = MercadoPagoPayment::create([
+        'user_id' => $user->id, 'gateway' => 'asaas', 'tipo' => 'avulso', 'pacote' => 'custom', 'mp_payment_id' => 'pay_x',
+        'status' => 'pending', 'valor' => 50, 'creditos' => 50, 'idempotency_key' => 'idem-asaas',
+    ]);
+    Http::fake(['api.mercadopago.com/v1/payments/8888' => Http::response([
+        'id' => 8888, 'status' => 'approved', 'external_reference' => (string) $asaas->id,
+    ], 200)]);
+
+    $sig = assinaturaValida('8888', 'req-x', 'webhook-secret-xyz');
+    $this->withHeaders(['x-signature' => $sig, 'x-request-id' => 'req-x'])
+        ->postJson('/api/mercado-pago/webhook?type=payment&data_id=8888', ['type' => 'payment', 'data' => ['id' => '8888']])
+        ->assertOk();
+
+    expect($user->fresh()->credits)->toBe(0.0)
+        ->and($asaas->fresh()->mp_payment_id)->toBe('pay_x')
+        ->and($asaas->fresh()->status)->toBe('pending');
+});

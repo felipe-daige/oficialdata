@@ -9,9 +9,9 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Dunning: cobrança recorrente de assinatura recusada/cancelada (preapproval MP).
+ * Dunning: cobrança recorrente de assinatura do Asaas vencida.
  * A assinatura entra em inadimplência — usuário precisa atualizar o cartão.
- * Disparada de RegistrarCobrancaAssinatura após o commit.
+ * Disparada de ProcessarCobrancaAsaas após o commit.
  */
 class AssinaturaPagamentoFalhouNotification extends Notification implements ShouldQueue
 {

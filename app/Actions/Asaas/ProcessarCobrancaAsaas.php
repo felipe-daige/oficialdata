@@ -10,7 +10,6 @@ use App\Notifications\AssinaturaPagamentoFalhouNotification;
 use App\Notifications\AssinaturaRenovadaNotification;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ReferenciaAssinatura;
-use App\Services\MercadoPago\MercadoPagoClient;
 use App\Services\Subscription\ConcederSaldoService;
 use App\Support\Consultas\AcordoComercial;
 use Illuminate\Support\Carbon;
@@ -56,9 +55,8 @@ class ProcessarCobrancaAsaas
         $status = self::status($cobranca);
         $recibo = null;
         $remover = [];
-        $preapprovalAntigo = null;
 
-        $pagamento = DB::transaction(function () use ($cobrancaId, $cobranca, $assinaturaId, $status, &$recibo, &$remover, &$preapprovalAntigo) {
+        $pagamento = DB::transaction(function () use ($cobrancaId, $cobranca, $assinaturaId, $status, &$recibo, &$remover) {
             $sub = AccountSubscription::lockForUpdate()->where('asaas_subscription_id', $assinaturaId)->first();
             $primeira = false;
 
@@ -73,7 +71,7 @@ class ProcessarCobrancaAsaas
                     return null;
                 }
 
-                [$sub, $asaasAntiga, $preapprovalAntigo] = $this->vincular($assinaturaId, $pedido, $cobranca) ?? [null, null, null];
+                [$sub, $asaasAntiga] = $this->vincular($assinaturaId, $pedido, $cobranca) ?? [null, null];
                 if ($sub === null) {
                     return null;
                 }
@@ -134,19 +132,19 @@ class ProcessarCobrancaAsaas
             return $pagamento;
         });
 
-        $this->depoisDoCommit($remover, $preapprovalAntigo, $avisar ? $recibo : null);
+        $this->depoisDoCommit($remover, $avisar ? $recibo : null);
 
         return $pagamento;
     }
 
     /**
      * Assina a conta do pedido no plano pago. A troca de plano mora aqui também: a linha é a mesma
-     * (UNIQUE user_id), a proration do ciclo em curso fica marcada para a concessão, e a cobrança
-     * antiga (Asaas ou Mercado Pago) sai depois do commit.
+     * (UNIQUE user_id), a proration do ciclo em curso fica marcada para a concessão, e a assinatura
+     * antiga do Asaas sai depois do commit.
      *
      * @param  array{user_id: int, plano: string, ciclo: string, oferta?: ?string}  $pedido
      * @param  array<string, mixed>  $cobranca
-     * @return array{0: AccountSubscription, 1: ?string, 2: ?string}|null
+     * @return array{0: AccountSubscription, 1: ?string}|null
      */
     private function vincular(string $assinaturaId, array $pedido, array $cobranca): ?array
     {
@@ -191,7 +189,6 @@ class ProcessarCobrancaAsaas
                 'cobranca' => 'asaas',
             ])];
         }
-        $preapprovalAntigo = $atual?->mp_preapproval_id;
 
         $sub = AccountSubscription::updateOrCreate(['user_id' => $user->id], $acordo + [
             'subscription_plan_id' => $plan->id,
@@ -207,26 +204,18 @@ class ProcessarCobrancaAsaas
             ] : null,
         ]);
 
-        return [$sub, $asaasAntiga, $preapprovalAntigo];
+        return [$sub, $asaasAntiga];
     }
 
     /**
      * @param  list<string>  $remover
      * @param  array<string, mixed>|null  $recibo
      */
-    private function depoisDoCommit(array $remover, ?string $preapprovalAntigo, ?array $recibo): void
+    private function depoisDoCommit(array $remover, ?array $recibo): void
     {
         foreach ($remover as $id) {
             try {
                 $this->client->removerAssinatura($id);
-            } catch (Throwable $e) {
-                report($e);
-            }
-        }
-
-        if ($preapprovalAntigo !== null) {
-            try {
-                (new MercadoPagoClient)->cancelarPreapproval($preapprovalAntigo);
             } catch (Throwable $e) {
                 report($e);
             }

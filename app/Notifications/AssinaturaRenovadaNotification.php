@@ -10,8 +10,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Recibo de cobrança recorrente aprovada de uma assinatura (preapproval MP).
- * Disparada de RegistrarCobrancaAssinatura após o commit. Valor sempre em R$.
+ * Recibo de cobrança recorrente aprovada de uma assinatura do Asaas.
+ * Disparada de ProcessarCobrancaAsaas após o commit. Valor sempre em R$.
  */
 class AssinaturaRenovadaNotification extends Notification implements ShouldQueue
 {

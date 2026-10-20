@@ -10,8 +10,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Recibo de recarga automática por saldo baixo aprovada (Mercado Pago, tipo=auto_topup).
- * Disparada de ProcessarPagamentoMercadoPago após o commit. Valor sempre em R$.
+ * Recibo de recarga automática por saldo baixo aprovada (cartão salvo no Asaas, tipo=auto_topup).
+ * Disparada de ProcessarDepositoAsaas após o commit. Valor sempre em R$.
  */
 class RecargaAutomaticaConfirmadaNotification extends Notification implements ShouldQueue
 {
@@ -45,7 +45,7 @@ class RecargaAutomaticaConfirmadaNotification extends Notification implements Sh
             ->line(Blocos::ficha([
                 'Pacote' => $this->pacote,
                 'Valor cobrado' => Blocos::brl($this->valor),
-                'Forma' => 'Mercado Pago',
+                'Forma' => 'Cartão de crédito',
                 'Data' => HoraBr::agora('d/m/Y \à\s H:i'),
                 'Referência' => $this->mpPaymentId,
             ], 'Comprovante'))

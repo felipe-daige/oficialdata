@@ -2,19 +2,16 @@
 
 namespace App\Actions\MercadoPago;
 
-use App\Mail\RecargaAutomaticaPausada;
 use App\Models\MercadoPagoPayment;
-use App\Models\RecargaAutomatica;
 use App\Notifications\CompraConfirmadaNotification;
-use App\Notifications\RecargaAutomaticaConfirmadaNotification;
 use App\Services\MercadoPago\MercadoPagoClient;
 use App\Services\Pagamentos\EstornoCompra;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 
 /**
- * Processa uma notificação de pagamento do Mercado Pago.
+ * Processa uma notificação de pagamento do Mercado Pago — só de compras ANTIGAS: o MP saiu do sistema
+ * em 2026-10-20 e nada novo é cobrado lá. Fica para aplicar estorno/contestação até ~2027-04-13.
  *
  * Fonte de verdade: consulta o pagamento na API do MP (nunca confia no corpo do
  * webhook). Se `approved` e ainda não processado, libera o saldo da oferta
@@ -41,13 +38,14 @@ class ProcessarPagamentoMercadoPago
         $status = $dadosMp['status'] ?? null;
         $externalReference = $dadosMp['external_reference'] ?? null;
 
-        $emailPausado = null;
         $reciboCreditado = null;
         $estorno = null;
 
-        $payment = DB::transaction(function () use ($mpPaymentId, $dadosMp, $status, $externalReference, &$emailPausado, &$reciboCreditado, &$estorno) {
-            // Localiza nossa linha pelo id do MP ou pela external_reference (nosso id).
-            $query = MercadoPagoPayment::query()->lockForUpdate();
+        $payment = DB::transaction(function () use ($mpPaymentId, $dadosMp, $status, $externalReference, &$reciboCreditado, &$estorno) {
+            // Localiza nossa linha pelo id do MP ou pela external_reference (nosso id) — só entre os
+            // pagamentos do Mercado Pago: a mesma tabela guarda os do Asaas, e um id numérico de
+            // external_reference casaria com um depósito do Asaas.
+            $query = MercadoPagoPayment::query()->where('gateway', MercadoPagoPayment::GATEWAY_MERCADOPAGO)->lockForUpdate();
 
             $payment = (clone $query)->where('mp_payment_id', $mpPaymentId)->first()
                 ?? ($externalReference ? (clone $query)->whereKey($externalReference)->first() : null);
@@ -80,37 +78,12 @@ class ProcessarPagamentoMercadoPago
                 // execução — idempotente: re-entrega do webhook não reenvia e-mail).
                 $reciboCreditado = [
                     'user' => $payment->user,
-                    'tipo' => $payment->tipo,
                     'pacote' => (string) $payment->pacote,
                     'valor' => (float) $payment->valor,
                 ];
             }
 
             $estorno = $this->estornarDevolvido($payment, $dadosMp, $status);
-
-            // Auto top-up por saldo: reflete o resultado na config de recarga (exclusiva).
-            if ($payment->tipo === 'auto_topup') {
-                $recarga = RecargaAutomatica::where('user_id', $payment->user_id)
-                    ->where('gatilho', RecargaAutomatica::GATILHO_SALDO)
-                    ->lockForUpdate()
-                    ->first();
-
-                if ($recarga !== null) {
-                    if ($status === MercadoPagoPayment::STATUS_APPROVED) {
-                        $recarga->update([
-                            'status' => RecargaAutomatica::STATUS_ATIVA,
-                            'cobranca_em_andamento' => false,
-                            'ultima_cobranca_em' => now(),
-                        ]);
-                    } elseif (in_array($status, [MercadoPagoPayment::STATUS_REJECTED, MercadoPagoPayment::STATUS_CANCELLED], true)) {
-                        $recarga->update([
-                            'status' => RecargaAutomatica::STATUS_INADIMPLENTE,
-                            'cobranca_em_andamento' => false,
-                        ]);
-                        $emailPausado = $payment->user;
-                    }
-                }
-            }
 
             $payment->save();
 
@@ -121,16 +94,10 @@ class ProcessarPagamentoMercadoPago
             $this->estornos->avisarAdmins($payment, $estorno);
         }
 
-        if ($emailPausado !== null) {
-            Mail::to($emailPausado->email)->queue(new RecargaAutomaticaPausada($emailPausado, 'cartão recusado'));
-        }
-
         if ($reciboCreditado !== null && $reciboCreditado['user'] !== null) {
-            $notificacao = $reciboCreditado['tipo'] === 'auto_topup'
-                ? new RecargaAutomaticaConfirmadaNotification($reciboCreditado['pacote'], $reciboCreditado['valor'], $mpPaymentId)
-                : new CompraConfirmadaNotification($reciboCreditado['pacote'], $reciboCreditado['valor'], $mpPaymentId);
-
-            $reciboCreditado['user']->notify($notificacao);
+            $reciboCreditado['user']->notify(
+                new CompraConfirmadaNotification($reciboCreditado['pacote'], $reciboCreditado['valor'], $mpPaymentId, 'Mercado Pago')
+            );
         }
 
         return $payment;
