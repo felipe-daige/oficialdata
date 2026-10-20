@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes]
 ---
@@ -166,6 +166,17 @@ uma fonte morta — e quem descobriria seria o cliente pagante.
 ⚠️ `504` do proxy, timeout e HTTP de erro do servidor **não** são resposta: quem os marcar como
 `true` cega o breaker exatamente onde ele precisa enxergar. Por isso o default é `null`, nunca
 `false` — o provider só se pronuncia sobre o que prova.
+
+### 🔴 Pedido ACEITO (`retry`/`202`) é neutro (2026-10-20)
+
+Fonte assíncrona que só ENFILEIRA no `consultar()` — a Pesquisa Prévia (`RpaOnrProvider`) — devolve
+`retry`/`202`: "pedido aceito, o desfecho chega depois". Quem fala com o ONR é outro job, e o
+resultado volta pela entrega (`rpa:pesquisa-previa-entregar`), que não passa pelo `ProviderObservado`.
+Esse `202` votava como queda: toda corrida de 3 pedidos em 60 min publicava `degradado`, e nenhum
+sucesso vinha reabrir. `pesquisa_previa_bens` ficou degradada de **09/10 a 20/10** com o pedido #29
+respondido em 2 min no meio — e as 27 falhas da fonte desde 20/08 eram todas esse `202`. Hoje `retry` + `202` não vota nem reabre (`FonteSaudeService::registrar`),
+pelo mesmo motivo do `erro_participante`: aceitar na nossa fila não mede a origem. A queda real
+do ONR segue no disjuntor próprio (`RpaDisponibilidade`) e no canário de forma.
 
 ### 🔴 Falha nunca MELHORA o status publicado (2026-09-14)
 
@@ -808,6 +819,7 @@ de 2026-09-15, sozinho, na primeira janela após o deploy. O `tse_processos` (`6
 
 ## Log de progresso
 
+- 2026-10-20 — **Pedido aceito (`retry`/`202`) não vota.** A Pesquisa Prévia estava `degradado` desde 09/10 só por pedidos enfileirados. Testes: `FonteSaudeServiceTest` (2 novos). Estado publicado em produção ainda pede reabertura manual.
 - 2026-09-28 — **Avisos agrupados por incidente.** Queda/retorno simultâneos saem num e-mail (e um Telegram) só, com a lista por motivo. Teste: `AvisosFonteAgrupadosTest`.
 - 2026-09-24 — **Linha de saúde nasce sozinha.** `integracoes:sincronizar` roda o
   `IntegracaoStatusSeeder` a cada 5 min (`routes/console.php`): não há passo de deploy aqui, salvar

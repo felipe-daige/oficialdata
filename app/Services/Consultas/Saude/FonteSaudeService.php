@@ -79,6 +79,15 @@ class FonteSaudeService
             return;
         }
 
+        // 🔴 NEUTRO: `202` é pedido ACEITO, sem desfecho. A Pesquisa Prévia só enfileira no
+        // `consultar()` — quem fala com o ONR é outro job, e o resultado chega pela entrega. Como
+        // voto, cada corrida de 3 pedidos publicava `degradado`, e nada vinha reabrir: a fonte
+        // ficou degradada de 09/10 a 20/10/2026 com pedido respondido no meio. Também não é
+        // sucesso — aceitar na nossa fila não prova que a origem entrega.
+        if ($resp->status === 'retry' && $resp->httpCode === 202) {
+            return;
+        }
+
         // 🔴 NEUTRO, e de propósito nem voto nem sucesso: o provider PROVOU que a origem atendeu,
         // mas recusando o ALVO — e isso não diz nada sobre a nossa capacidade de ENTREGAR.
         //

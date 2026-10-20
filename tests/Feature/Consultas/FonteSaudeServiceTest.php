@@ -737,3 +737,38 @@ it('não toca em linha sob decisão do admin', function () {
     expect(app(FonteSaudeService::class)->expirarEvidencia())->toBe(0);
     expect(statusDa())->toBe(IntegracaoStatus::STATUS_FORA);
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Pedido ACEITO não é desfecho (2026-10-20)
+//
+// A Pesquisa Prévia só enfileira no `consultar()` e devolve `retry`/`202` ("pedido aceito, o
+// resultado chega depois"). Esse 202 entrava como voto de queda: cada corrida de 3 pedidos em
+// 60 min publicava `degradado`, e como a entrega chega por outro caminho, nenhum sucesso vinha
+// reabrir — `pesquisa_previa_bens` ficou degradada de 09/10 a 20/10 com o pedido #29 respondido.
+// ─────────────────────────────────────────────────────────────────────────────
+
+it('NÃO derruba a fonte com pedidos ACEITOS (202) — o desfecho ainda não existe', function () {
+    $saude = app(FonteSaudeService::class);
+
+    foreach (['11111111000191', '22222222000191', '33333333000191', '11111111000191'] as $cnpj) {
+        $saude->registrar('cnd_federal', new RespostaProvider(
+            'retry', 202, ['pedido_id' => 1], 'Pedido aceito e na fila do ONR.', billable: false,
+        ), $cnpj);
+    }
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_OPERACIONAL)
+        ->and(Cache::get('fonte_saude:votos:cnd_federal', []))->toBe([]);
+});
+
+it('pedido ACEITO também não REABRE fonte degradada — não é prova de entrega', function () {
+    $saude = app(FonteSaudeService::class);
+    IntegracaoStatus::where('chave', 'cnd_federal')->update(['status' => IntegracaoStatus::STATUS_DEGRADADO]);
+    Cache::forget(IntegracaoStatus::CACHE_KEY_ESTADOS);
+    FonteSaudeService::esquecerMemo();
+
+    $saude->registrar('cnd_federal', new RespostaProvider(
+        'retry', 202, ['pedido_id' => 1], 'Pedido aceito e na fila do ONR.', billable: false,
+    ), '11111111000191');
+
+    expect(statusDa())->toBe(IntegracaoStatus::STATUS_DEGRADADO);
+});

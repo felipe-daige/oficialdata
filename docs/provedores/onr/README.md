@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: OficialData
 tags: [provedor, origem, onr]
 ---
@@ -404,6 +404,8 @@ têm a mesma proteção.
 - [ ] Consolidar eventuais parâmetros ainda dispersos na implementação, somente após medição.
 
 ## Log
+
+- 2026-10-20 — [x] `pesquisa_previa_bens` `degradado` desde 09/10 02:37 UTC era voto falso: o `retry`/`202` do pedido enfileirado contava como queda e a entrega nunca reabria (pedido #29, 16/10, respondido). `202` agora é neutro no breaker ([saúde](../../plataforma/camada-consultas/saude-fontes.md)); a linha publicada ainda precisa voltar ao controle automático. Mapas `onr_mapa_*` em `manutencao` por `ONR_MAPA_ATIVO` ausente (default `false`): é o gate fechado do I1/I2 de 17/10 (`57d13f6c`), não queda; `onr_mapa_registro` não depende dele. Os 43 testes do RPA que chamavam o `rpa-onr` de produção pelo `.env` ganharam baseline `rpa.onr.base_url = ''` em `tests/Pest.php`.
 
 - 2026-10-19 — [x] Recarga de R$ 75 informada por Felipe e saldo de R$ 216,27 conferido no portal ONR (conta pj-a1); marco administrativo #18 registrado sem chamada paga.
 
