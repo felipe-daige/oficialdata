@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-09-24
+atualizado: 2026-10-20
 owner: Felipe / Claude
 tags: [plataforma, camada-consultas, enriquecimento-ficha-cadastral]
 ---
@@ -53,6 +53,11 @@ usuário já pagou para saber.
   `origem_ref.nome_substituido` e a ficha mostra `x-aviso-nome-oficial` — no CPF isso costuma ser
   documento digitado errado. Salvar a ficha tira o aviso. Base sem fé pública (investigativa, bot)
   nunca troca o nome.
+- **Aspas em volta da razão social não entram na ficha (2026-10-20).** A Receita publica alguns
+  nomes entre aspas (`'' SISTAL - ALIMENTACAO DE COLETIVIDADE LTDA.''`, CNPJ 01785999000194).
+  `TextoOficial::semAspasDeBorda()` tira só o par que envolve o nome inteiro, em
+  `NomeOficialNaFicha` e no `razao_social` do `AtualizarFichaCadastralService`; apóstrofo interno
+  (`D'AVILA`) e aspas de trecho (`"ABC" COMERCIO`) ficam. O `resultado_dados` segue com o texto cru.
 - `InscricaoMunicipalResolver` (`resolver()` + `persistir()`) é o precedente pronto do que esta spec
   generaliza: resolve por cadeia de fontes grátis, grava uma vez, nunca reconsulta.
 - Colunas relevantes já existentes em `participantes` e `clientes`: `inscricao_estadual`,
@@ -153,6 +158,9 @@ early-return atual é o primeiro bug a corrigir na F1.
 
 ## Log de progresso
 
+- 2026-10-20 — Aspas em volta da razão social da Receita deixam de ir para a ficha
+  (`TextoOficial::semAspasDeBorda`). Único caso na base (cliente 643, conta 1) corrigido à mão.
+  Testes: `TextoOficialAspasTest` + 1 caso novo em `NomeOficialNaFichaTest`.
 - 2026-09-24 — **Nome oficial passa a sobrescrever a ficha** (`NomeOficialNaFicha`): razão social da
   RFB e nome civil do `cadastro_pf`, com aviso quando o nome digitado era muito diferente. Testes em
   `tests/Feature/Consultas/NomeOficialNaFichaTest.php` (25) + `AtualizarFichaCadastralTest` ajustado.

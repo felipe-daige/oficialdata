@@ -4,6 +4,7 @@ namespace App\Services\Consultas;
 
 use App\Support\Crt;
 use App\Support\DataBr;
+use App\Support\TextoOficial;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -46,7 +47,7 @@ class AtualizarFichaCadastralService
         $logradouro = trim(implode(' ', array_filter([$end['tipo_logradouro'] ?? null, $end['logradouro'] ?? null])));
 
         $map = [
-            'razao_social' => $dados['razao_social'] ?? null,
+            'razao_social' => TextoOficial::semAspasDeBorda($dados['razao_social'] ?? null),
             'nome_fantasia' => $dados['nome_fantasia'] ?? null,
             'situacao_cadastral' => $dados['situacao_cadastral'] ?? null,
             'uf' => $end['uf'] ?? null,

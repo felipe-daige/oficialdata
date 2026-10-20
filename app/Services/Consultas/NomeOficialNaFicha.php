@@ -7,6 +7,7 @@ use App\Models\Participante;
 use App\Services\PrivCpfDataService;
 use App\Services\Rfb\NomeCanonico;
 use App\Support\Documento;
+use App\Support\TextoOficial;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 
@@ -185,9 +186,7 @@ class NomeOficialNaFicha
     private function nomeOficial(string $documento, array $dados): ?string
     {
         if (strlen($documento) === 14) {
-            $nome = trim((string) ($dados['razao_social'] ?? ''));
-
-            return $nome !== '' ? $nome : null;
+            return TextoOficial::semAspasDeBorda((string) ($dados['razao_social'] ?? ''));
         }
 
         if (strlen($documento) !== 11 || ! is_array($dados['cadastro_pf'] ?? null)) {

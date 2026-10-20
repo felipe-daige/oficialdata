@@ -33,6 +33,23 @@ it('CNPJ: a razão social da Receita sobrescreve a digitada na ficha', function 
     expect($p->fresh()->razao_social)->toBe('ACME COMERCIO DE PECAS LTDA');
 });
 
+it('CNPJ: aspas que a Receita põe em volta da razão social não entram na ficha', function () {
+    $user = User::factory()->create();
+    $cliente = Cliente::create([
+        'user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'documento' => '01785999000194',
+        'razao_social' => null, 'nome' => null,
+    ]);
+
+    // Grafia medida na base pública da Receita em 2026-10-19 para este CNPJ.
+    app(AtualizarFichaCadastralService::class)->aplicar($cliente, [
+        'razao_social' => "'' SISTAL - ALIMENTACAO DE COLETIVIDADE LTDA.''",
+        'situacao_cadastral' => 'INAPTA',
+    ]);
+
+    expect($cliente->fresh()->razao_social)->toBe('SISTAL - ALIMENTACAO DE COLETIVIDADE LTDA.')
+        ->and($cliente->fresh()->nome)->toBe('SISTAL - ALIMENTACAO DE COLETIVIDADE LTDA.');
+});
+
 it('CNPJ: propaga para toda ficha da conta com o mesmo documento, e nunca para outra conta', function () {
     $user = User::factory()->create();
     $outro = User::factory()->create();

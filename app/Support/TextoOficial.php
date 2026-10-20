@@ -173,6 +173,25 @@ final class TextoOficial
     }
 
     /**
+     * Nome sem as aspas que a origem pôs EM VOLTA dele. A Receita publica algumas razões sociais
+     * assim (`'' SISTAL - ALIMENTACAO DE COLETIVIDADE LTDA.''`, medido em 2026-10-19), e a ficha
+     * copiava o texto cru. Devolve `null` para vazio.
+     */
+    public static function semAspasDeBorda(?string $bruto): ?string
+    {
+        $texto = trim(preg_replace('/\s+/u', ' ', (string) $bruto) ?? '');
+
+        // Só o par que ENVOLVE o nome inteiro sai. Apóstrofo interno (D'AVILA) é grafia, e aspa
+        // no miolo (`"ABC" COMERCIO`) marca uma parte do nome — tirar só a da ponta a quebraria.
+        if (preg_match('/^[\'"“”‘’`]+\s*(.*?)\s*[\'"“”‘’`]+$/u', $texto, $m)
+            && ! preg_match('/["“”]|\'\'/u', $m[1])) {
+            $texto = $m[1];
+        }
+
+        return trim($texto, " '\"“”‘’`") === '' ? null : $texto;
+    }
+
+    /**
      * Frase corrida (motivo, situação, descrição curta): primeira letra maiúscula, resto minúsculo,
      * siglas preservadas. `NAO APRESENTACAO DE DOCUMENTACAO COMPLEMENTAR` sem dicionário sairia
      * "Nao apresentacao..." — por isso o dicionário de acentos vale aqui também.
