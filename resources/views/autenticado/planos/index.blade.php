@@ -154,8 +154,8 @@
                             </th>
                             @foreach($colunasJuridicas as $codigo => $col)
                                 {{-- Cada fatia do cabeçalho tem altura fixa (selo, nome, preço, nota) para as
-                                     colunas alinharem. Planos simples 2026-10: o CTA e o aviso de teto do
-                                     Mercado Pago moraram para os cards — aqui é só comparação. --}}
+                                     colunas alinharem. Planos simples 2026-10: o CTA morou para os
+                                     cards — aqui é só comparação. --}}
                                 <th scope="col" data-plano-col="{{ $codigo }}"
                                     class="w-[210px] min-w-[210px] sm:w-[128px] sm:min-w-[128px] px-2.5 pt-3 pb-3 border-b border-gray-200 border-l border-gray-200 align-top"
                                     @if($col['is_recomendado'] || $col['is_melhor_custo']) style="background-color: {{ $corDestaque }}" @endif>
@@ -262,13 +262,10 @@
 
     </div>
 
-    {{-- Modal de pagamento da assinatura. Quem abre/fecha é o `assinatura.js`: no Mercado Pago ele
-         monta o Brick do cartão dentro; no Asaas gera a fatura e mostra o link dela. Daqui vem só
-         o esqueleto canônico. --}}
-    @php $viaAsaas = ($gatewayAssinatura ?? 'mercadopago') === 'asaas'; @endphp
-    <x-modal-painel id="assinatura-modal" :titulo="$viaAsaas ? 'Pagamento da assinatura' : 'Dados do cartão'" largura="28rem"
+    {{-- Modal de pagamento da assinatura. Quem abre/fecha é o `assinatura.js`: gera a fatura do
+         Asaas e mostra o link dela. Daqui vem só o esqueleto canônico. --}}
+    <x-modal-painel id="assinatura-modal" titulo="Pagamento da assinatura" largura="28rem"
                     fechar-id="assinatura-fechar" :esc-externo="true">
-        @if($viaAsaas)
             <div id="assinatura-asaas" class="space-y-3">
                 <p class="text-sm text-gray-700">Você escolhe <strong>Pix, boleto ou cartão</strong> na página de pagamento do Asaas. No cartão, as próximas mensalidades são cobradas automaticamente.</p>
                 @if($pedirDocumento ?? false)
@@ -293,9 +290,6 @@
                     </div>
                 </div>
             </div>
-        @else
-            <div id="assinatura-brick"></div>
-        @endif
         <p id="assinatura-erro" class="hidden mt-3 text-sm" style="color: var(--ui-tint-red-text)"></p>
     </x-modal-painel>
 
@@ -341,17 +335,10 @@
     @endif
 </div>
 
-@unless($viaAsaas)
-<script src="https://sdk.mercadopago.com/js/v2"></script>
-@endunless
 <script>
-    window.__GATEWAY_ASSINATURA = @json($viaAsaas ? 'asaas' : 'mercadopago');
-    window.__MP_PUBLIC_KEY = @json($mpPublicKey);
     window.__ASSINAR_URL = @json(route('app.assinatura.criar'));
     window.__TROCAR_URL = @json(route('app.assinatura.trocar'));
     window.__CANCELAR_URL = @json(route('app.assinatura.cancelar'));
     window.__CSRF = @json(csrf_token());
-    window.__MP_TETO_CENTAVOS = @json($mpTetoCentavos);
-    window.__WHATSAPP_URL = @json($whatsappUrl);
 </script>
-<script src="{{ asset('js/assinatura.js') }}"></script>
+<script src="{{ asset('js/assinatura.js') }}?v={{ filemtime(public_path('js/assinatura.js')) }}"></script>

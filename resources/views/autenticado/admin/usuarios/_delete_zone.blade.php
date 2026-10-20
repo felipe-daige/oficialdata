@@ -125,7 +125,7 @@
                             <ul class="mt-2 space-y-1 text-gray-600">
                                 <li>Documentos e dados fiscais seguem retidos.</li>
                                 <li>A trilha administrativa registra o motivo.</li>
-                                <li>Não há sincronização automática com Mercado Pago.</li>
+                                <li>Não há sincronização automática com o Asaas.</li>
                             </ul>
                         </div>
                     </div>

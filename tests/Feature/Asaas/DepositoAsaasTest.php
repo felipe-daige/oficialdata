@@ -267,16 +267,6 @@ it('rota de pagamento do Mercado Pago não existe mais', function () {
     Http::assertNothingSent();
 });
 
-it('a assinatura também segue o gateway do painel, sem depender do config', function () {
-    config(['services.asaas.assinatura' => false]);
-    $user = User::factory()->create(['cpf' => '24971563792']);
-
-    expect(actingAs($user)->get('/app/planos')->getContent())->toContain('id="assinatura-asaas-gerar"');
-
-    app(ComercialParametroService::class)->definir('gateway_recebimento', 'mercadopago', null);
-    expect(actingAs($user)->get('/app/planos')->getContent())->toContain('id="assinatura-brick"');
-});
-
 it('a conciliação diária também credita depósito pago cujo webhook se perdeu', function () {
     $user = User::factory()->create();
     $p = depositoPendente($user);

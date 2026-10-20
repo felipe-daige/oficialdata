@@ -36,8 +36,8 @@
         @if($assinatura && ! $ehPersonalizado)
             <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-600" style="border-left-color: var(--ui-tint-amber-text)">
                 Esta conta tem hoje a assinatura <strong>{{ $assinatura->plan?->nome ?? '—' }}</strong>. Salvar aqui a <strong>substitui</strong> pelo acordo personalizado; ao fim do prazo a conta cai no Gratuito, não volta ao plano anterior.
-                @if($assinatura->mp_preapproval_id)
-                    <br><strong>Há cobrança recorrente ativa no Mercado Pago</strong> — encerre a assinatura antes, ou a concessão será recusada.
+                @if($assinatura->asaas_subscription_id)
+                    <br><strong>Há cobrança recorrente no Asaas</strong> — ela segue gerando faturas até ser cancelada.
                 @endif
             </div>
         @endif

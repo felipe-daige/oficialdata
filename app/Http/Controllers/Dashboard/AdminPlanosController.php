@@ -14,9 +14,8 @@ use Illuminate\Support\Facades\Auth;
  * OficialData (middleware EnsureAdmin na rota). Edita limites, capabilities e preço direto no
  * catálogo do backend, que é a fonte de verdade dos entitlements (EntitlementService lê daqui).
  *
- * Preço é editável, mas o `mp_preapproval_plan_id_*` (id do plano de cobrança no Mercado Pago)
- * NÃO é sincronizado automaticamente — mudar o valor aqui só afeta telas/gating; a cobrança
- * recorrente continua pelo valor do preapproval_plan do MP. A UI avisa isso.
+ * Preço é editável e vale para as assinaturas NOVAS (a fatura do Asaas nasce do catálogo); uma
+ * assinatura já aberta no Asaas segue cobrando o valor com que foi criada. A UI avisa isso.
  */
 class AdminPlanosController extends Controller
 {
@@ -85,8 +84,6 @@ class AdminPlanosController extends Controller
             'rollover_cap_multiplicador' => ['required', 'numeric', 'min:0'],
             'ordem' => ['required', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
-            'mp_preapproval_plan_id_mensal' => ['nullable', 'string', 'max:120'],
-            'mp_preapproval_plan_id_anual' => ['nullable', 'string', 'max:120'],
             // Capabilities
             'cap_bi' => ['required', 'in:basico,completo'],
             'cap_export' => ['nullable', 'array'],
@@ -134,7 +131,7 @@ class AdminPlanosController extends Controller
             'nome', 'preco_mensal_centavos', 'preco_anual_centavos', 'creditos_inclusos',
             'faixa_slug', 'limite_clientes', 'limite_cnpjs_monitorados', 'frequencia_padrao_dias',
             'profundidade_auto_monitor', 'assentos_inclusos', 'preco_assento_extra_centavos', 'rollover_cap_multiplicador',
-            'ordem', 'is_active', 'capabilities', 'mp_preapproval_plan_id_mensal', 'mp_preapproval_plan_id_anual',
+            'ordem', 'is_active', 'capabilities',
         ]);
 
         // Export: lista sem duplicatas, na ordem canônica.
@@ -207,8 +204,6 @@ class AdminPlanosController extends Controller
             'ordem' => (int) $dados['ordem'],
             'is_active' => $plano->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO ? false : (bool) ($dados['is_active'] ?? false),
             'capabilities' => $capabilities,
-            'mp_preapproval_plan_id_mensal' => $dados['mp_preapproval_plan_id_mensal'] ?? null,
-            'mp_preapproval_plan_id_anual' => $dados['mp_preapproval_plan_id_anual'] ?? null,
         ]);
 
         AdminActionLog::create([

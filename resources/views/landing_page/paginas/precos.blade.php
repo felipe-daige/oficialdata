@@ -896,7 +896,7 @@
                     <p>Escolha o valor no checkout. Saldo comprado sem prazo de expiração.</p>
                 </div>
                 <ul class="pricing-wallet-meta">
-                    <li><span>Como se paga</span><strong>Cartão ou Pix, pelo Mercado Pago</strong></li>
+                    <li><span>Como se paga</span><strong>Cartão, Pix ou boleto, pelo Asaas</strong></li>
                     <li><span>Quando entra</span><strong>Assim que o pagamento é confirmado</strong></li>
                     <li><span>Recompra automática</span><strong>Opcional, no valor que você definir</strong></li>
                 </ul>

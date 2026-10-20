@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Admin\AdminAcaoService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rule;
 
 class AdminUsuarioAcaoController extends Controller
 {
@@ -151,12 +150,6 @@ class AdminUsuarioAcaoController extends Controller
             'creditos_inclusos_saldo' => ['nullable', 'numeric', 'min:0'],
             'limite_consumo_automatico' => ['nullable', 'numeric', 'min:0'],
             'assentos_extras' => ['nullable', 'numeric', 'min:0', 'multiple_of:1'],
-            'mp_preapproval_id' => [
-                'nullable',
-                'string',
-                'max:120',
-                Rule::unique('account_subscriptions', 'mp_preapproval_id')->ignore($alvo->subscription?->id),
-            ],
             'motivo' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 

@@ -292,7 +292,6 @@ class MatrizPlanos
     {
         $exportMap = ['csv' => 'CSV', 'excel' => 'Excel', 'api' => 'API'];
         $biMap = ['basico' => 'Básico', 'completo' => 'Completo'];
-        $tetoMp = (int) config('services.mercadopago.preapproval_teto_centavos', 400000);
 
         $colunas = [];
 
@@ -334,9 +333,6 @@ class MatrizPlanos
                 'is_ao_custo' => false,
                 'preco_mes' => $plano->preco_mensal_centavos / 100,
                 'preco_ano' => $plano->preco_anual_centavos / 100,
-                // Anual acima do teto do Mercado Pago não passa no cartão: o fechamento é assistido.
-                // No Asaas não há teto (boleto/Pix/cartão na fatura), e o anual sai pelo site.
-                'acima_teto' => ! \App\Support\Pagamentos\GatewayRecebimento::asaas() && $plano->preco_anual_centavos > $tetoMp,
                 'valores' => [
                     'partes' => (int) ($caps['partes_inclusas'] ?? 0) > 0 ? $caps['partes_inclusas'].' combinações' : false,
                     'relatorios_inclusos' => implode(' + ', array_filter([($caps['relatorios_essencial_inclusos_mes'] ?? 0) > 0 ? $caps['relatorios_essencial_inclusos_mes'].' Essencial' : null, ($caps['relatorios_completo_inclusos_mes'] ?? 0) > 0 ? $caps['relatorios_completo_inclusos_mes'].' Completo' : null])) ?: false,

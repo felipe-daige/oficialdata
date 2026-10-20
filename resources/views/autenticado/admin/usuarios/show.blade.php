@@ -388,10 +388,9 @@
                                     </div>
                                 </div>
                                 @include('autenticado.admin.usuarios._acordo-personalizado', ['acordoPersonalizado' => $assinaturaAtual->acordo_personalizado ?? null])
-                                <input type="text" name="mp_preapproval_id" value="{{ old('mp_preapproval_id', $assinaturaAtual->mp_preapproval_id ?? '') }}" placeholder="mp_preapproval_id (opcional)" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded">
                                 <input type="text" name="motivo" placeholder="Motivo obrigatório" class="w-full text-sm py-2.5 px-3 border border-gray-300 rounded" required>
                                 <button data-admin-button="primary" type="submit" class="w-full text-sm" >Salvar assinatura/plano</button>
-                                <p class="text-sm text-gray-500">Status diferente de <strong>ativa</strong> não libera entitlements pagos. Esta ação não sincroniza cobrança no Mercado Pago.</p>
+                                <p class="text-sm text-gray-500">Status diferente de <strong>ativa</strong> não libera entitlements pagos. Esta ação não sincroniza cobrança no Asaas.</p>
                             </form>
                         </div>
 

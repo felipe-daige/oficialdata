@@ -89,6 +89,33 @@ it('cria cliente e assinatura UNDEFINED com valor do catálogo e devolve a fatur
     expect(AccountSubscription::where('user_id', $user->id)->exists())->toBeFalse();
 });
 
+it('assinar pela tela sem chave de gateway nenhuma abre a fatura do Asaas', function () {
+    // Só Asaas desde 2026-10-20: nem o config legado nem o parâmetro do painel decidem mais.
+    config(['services.asaas.assinatura' => false]);
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_1']]]),
+        '*/v3/subscriptions' => Http::response(['id' => 'sub_novo', 'status' => 'ACTIVE']),
+        '*/v3/subscriptions/sub_novo/payments*' => Http::response(['data' => [cobrancaAsaas(['id' => 'pay_novo', 'status' => 'PENDING', 'invoiceUrl' => 'https://www.asaas.com/i/novo'])]]),
+    ]);
+
+    actingAs($user)->postJson(route('app.assinatura.criar'), ['plano' => 'essencial', 'ciclo' => 'mensal'])
+        ->assertOk()->assertJsonPath('invoice_url', 'https://www.asaas.com/i/novo');
+});
+
+it('planos não carregam o SDK nem o Brick do Mercado Pago, e o anual caro sai pelo site', function () {
+    config(['services.asaas.assinatura' => false]);
+    $user = User::factory()->create(['cpf' => '24971563792']);
+
+    $html = actingAs($user)->get('/app/planos')->assertOk()->getContent();
+
+    expect($html)->toContain('id="assinatura-asaas-gerar"')
+        ->not->toContain('sdk.mercadopago.com')
+        ->not->toContain('assinatura-brick')
+        ->not->toContain('__MP_TETO_CENTAVOS')
+        ->not->toContain('Anual pelo');
+});
+
 it('reusa o cliente do Asaas achado pelo documento e cobra o anual como YEARLY sem teto', function () {
     $user = User::factory()->create(['cnpj' => '27363709000108']);
     Http::fake([
@@ -317,7 +344,7 @@ it('conciliação processa as cobranças das assinaturas vinculadas', function (
 
 // ── Tela ─────────────────────────────────────────────────────────────────────────────────────
 
-it('a tela de planos troca o cartão do Mercado Pago pela fatura do Asaas e pede o documento que falta', function () {
+it('a tela de planos abre a fatura do Asaas e pede o documento que falta', function () {
     $semDoc = User::factory()->create(['cpf' => null, 'cnpj' => null]);
 
     $html = actingAs($semDoc)->get('/app/planos')->assertOk()->getContent();
@@ -329,11 +356,6 @@ it('a tela de planos troca o cartão do Mercado Pago pela fatura do Asaas e pede
 
     $comDoc = User::factory()->create(['cpf' => '24971563792']);
     expect(actingAs($comDoc)->get('/app/planos')->getContent())->not->toContain('id="assinatura-documento"');
-
-    config(['services.asaas.assinatura' => false]);
-    expect(actingAs($comDoc)->get('/app/planos')->getContent())
-        ->toContain('id="assinatura-brick"')
-        ->not->toContain('id="assinatura-asaas-gerar"');
 });
 
 it('sem token no .env, o webhook aceita o token derivado da APP_KEY', function () {

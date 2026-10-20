@@ -64,30 +64,12 @@ return [
     ],
 
     'mercadopago' => [
-        // Conta própria (sem OAuth): Access Token + Public Key da OficialData (test → prod).
+        // Só o webhook de estorno/contestação dos pagamentos antigos (Mercado Pago removido em
+        // 2026-10-20; nada novo é cobrado lá). Desligar com o webhook em ~2027-04-13.
         'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN'),
-        'public_key' => env('MERCADO_PAGO_PUBLIC_KEY'),
         // Secret da assinatura do webhook (gerado no painel MP ao cadastrar a notificação).
         'webhook_secret' => env('MERCADO_PAGO_WEBHOOK_SECRET'),
         'base_url' => env('MERCADO_PAGO_BASE_URL', 'https://api.mercadopago.com'),
-        // Teto de cobrança por transação do preapproval MP (BRL). Acima disso, o MP recusa
-        // ("Cannot pay an amount greater than R$ 4000.00") → roteamos pra checkout assistido (WhatsApp).
-        'preapproval_teto_centavos' => (int) env('MERCADO_PAGO_PREAPPROVAL_TETO_CENTAVOS', 400000),
-        // Ofertas exclusivas: preapproval_plan próprio no MP (preço negociado) → conta + plano da
-        // escada. O link (init_point) vai direto ao cliente e o webhook assina a conta ao autorizar,
-        // seja qual for o e-mail pagador. Ver AtivarAssinaturaMercadoPago::vincularOfertaExclusiva.
-        'ofertas_exclusivas' => [
-            // Brasil Salomão (Fabiana, conta 37): Parceiro por R$ 699/mês, cotas próprias e custo — venda de 2026-10-09.
-            'e448c1bea9104434bde15e34d464e3a1' => ['user_id' => 553, 'plano' => 'personalizado', 'oferta' => 'parceiro_brasil_salomao'],
-        ],
-        // Auto top-up por saldo baixo: cooldown entre cobranças (min) + teto diário de recompras.
-        'auto_topup' => [
-            // Chave de go-live: só expõe o opt-in e aceita o setup quando ligado (default off).
-            // Ligar em prod APÓS aplicar o ALTER do schema e validar a tokenização MIT em sandbox.
-            'habilitado' => filter_var(env('MERCADO_PAGO_AUTOTOPUP_HABILITADO', false), FILTER_VALIDATE_BOOL),
-            'cooldown_minutos' => (int) env('MERCADO_PAGO_AUTOTOPUP_COOLDOWN_MIN', 5),
-            'max_por_dia' => (int) env('MERCADO_PAGO_AUTOTOPUP_MAX_DIA', 3),
-        ],
     ],
 
     /*

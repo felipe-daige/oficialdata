@@ -107,9 +107,4 @@ class SubscriptionPlan extends Model
     {
         return $ciclo === 'anual' ? (int) $this->preco_anual_centavos : (int) $this->preco_mensal_centavos;
     }
-
-    public function mpPlanId(string $ciclo): ?string
-    {
-        return $ciclo === 'anual' ? $this->mp_preapproval_plan_id_anual : $this->mp_preapproval_plan_id_mensal;
-    }
 }

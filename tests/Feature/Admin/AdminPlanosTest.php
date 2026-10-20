@@ -88,7 +88,6 @@ it('admin edita limites e capabilities e persiste no catálogo', function () {
         'cap_frequencia_minima_dias' => 15,
         'cap_armazenamento_mb' => 4096,
         'cap_certidoes_inclusas_mes' => 30,
-        'mp_preapproval_plan_id_mensal' => 'PLAN-X',
     ])->assertRedirect(route('app.admin.planos.index'));
 
     $ess->refresh();
@@ -126,7 +125,7 @@ it('renderiza a tela de edição com os valores atuais', function () {
         ->assertSee($prof->nome)          // cabeçalho mostra o nome do plano
         ->assertSee('Comercial')
         ->assertSee('Capabilities')
-        ->assertSee('preapproval_plan_id');
+        ->assertDontSee('preapproval_plan_id');
 });
 
 it('valida profundidade e bi inválidos', function () {

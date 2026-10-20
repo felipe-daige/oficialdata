@@ -87,9 +87,6 @@ test('assinante jurídico vê "Trocar de plano" nos investigativos', function ()
     (new SubscriptionPlanSeeder)->run();
     $u = usuarioNoPlano('essencial');
     App\Models\Account::firstOrCreate(['owner_user_id' => $u->id], ['nome' => 'x']);
-    foreach (['mensal', 'anual'] as $ciclo) {
-        SubscriptionPlan::query()->update(["mp_preapproval_plan_id_{$ciclo}" => 'mp-teste']);
-    }
 
     $html = $this->actingAs($u)->get(route('app.planos'))->assertOk()->getContent();
     $investigativo = substr($html, strpos($html, 'data-vitrine-painel="investigativo"'));

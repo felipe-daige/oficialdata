@@ -370,7 +370,6 @@ class AdminAcaoService
                 'creditos_inclusos_saldo' => round((float) ($dados['creditos_inclusos_saldo'] ?? 0), 2),
                 'limite_consumo_automatico' => $this->valorOuNull($dados['limite_consumo_automatico'] ?? null),
                 'assentos_extras' => (int) ($dados['assentos_extras'] ?? 0),
-                'mp_preapproval_id' => $this->nullSeVazio($dados['mp_preapproval_id'] ?? null),
                 'proximo_grant_em' => $this->nullSeVazio($dados['proximo_grant_em'] ?? null),
                 'ultimo_grant_em' => $this->nullSeVazio($dados['ultimo_grant_em'] ?? null),
                 'proration_pendente' => null,
@@ -388,10 +387,6 @@ class AdminAcaoService
             }
 
             if ($plano->codigo === SubscriptionPlan::CODIGO_PERSONALIZADO) {
-                if ($assinatura?->mp_preapproval_id || ! empty($dados['mp_preapproval_id'])) {
-                    throw new \InvalidArgumentException('Encerre a cobrança recorrente existente antes de conceder o plano personalizado.');
-                }
-
                 $inicio = \Illuminate\Support\Carbon::parse($dados['iniciada_em'] ?? $assinatura?->iniciada_em ?? now());
                 // Os formulários enviam os dois campos; chamadas antigas preservam o acordo.
                 $acordo = $assinatura?->acordo_personalizado ?? [];
@@ -436,7 +431,6 @@ class AdminAcaoService
                 $payload['proximo_grant_em'] = null;
                 $payload['ultimo_grant_em'] = null;
                 $payload['creditos_inclusos_saldo'] = 0;
-                $payload['mp_preapproval_id'] = null;
             } else {
                 $payload['acordo_personalizado'] = null;
             }

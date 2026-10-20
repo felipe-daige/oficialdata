@@ -262,7 +262,7 @@
                             @csrf
                             <div>
                                 <p class="text-lg font-bold text-gray-900">Plano e assinatura</p>
-                                <p class="text-sm text-gray-500 mt-0.5">Altera o plano local usado pelos entitlements. <strong>Não</strong> sincroniza cobrança no Mercado Pago.</p>
+                                <p class="text-sm text-gray-500 mt-0.5">Altera o plano local usado pelos entitlements. <strong>Não</strong> sincroniza cobrança no Asaas.</p>
                             </div>
                             <div>
                                 <label class="block text-sm font-medium text-gray-500 mb-1">Plano</label>

@@ -26,7 +26,7 @@
         @endif
 
         <div class="bg-white rounded border border-gray-300 border-l-4 mb-4 p-3 text-sm text-gray-600" style="border-left-color: var(--ui-tint-amber-text)">
-            <strong>Atenção:</strong> mudar o preço aqui afeta telas e gating, mas <strong>não</strong> sincroniza a cobrança recorrente no Mercado Pago — o valor cobrado segue o <code>preapproval_plan</code> do MP. Ajuste o plano no painel do MP e atualize o <code>mp_preapproval_plan_id</code> na edição.
+            <strong>Atenção:</strong> mudar o preço aqui vale para as assinaturas <strong>novas</strong>. Assinatura já aberta no Asaas segue cobrando o valor com que foi criada.
         </div>
 
         <div class="bg-white rounded border border-gray-300 overflow-hidden">

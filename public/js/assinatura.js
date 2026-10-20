@@ -4,56 +4,24 @@ window.initPlanos = function () {
     if (root.__init) return;
     root.__init = true;
 
-    // Asaas (2026-10-15): o modal gera a fatura (boleto, Pix ou cartão) e mostra o link dela; o
-    // plano só muda quando o webhook confirma o pagamento. Mercado Pago: Brick do cartão.
-    var viaAsaas = window.__GATEWAY_ASSINATURA === 'asaas';
+    // O modal gera a fatura do Asaas (boleto, Pix ou cartão) e mostra o link dela; o plano só muda
+    // quando o webhook confirma o pagamento.
     var pedido = null;
-
-    var mp = (!viaAsaas && window.MercadoPago && window.__MP_PUBLIC_KEY)
-        ? new MercadoPago(window.__MP_PUBLIC_KEY, { locale: 'pt-BR' })
-        : null;
-    var bricks = mp ? mp.bricks() : null;
-    var controller = null;
     var cancelModal = document.getElementById('assinatura-cancel-modal');
     var cancelConfirmBtn = document.getElementById('assinatura-cancel-confirmar');
     var cancelDefaultText = cancelConfirmBtn ? cancelConfirmBtn.textContent : '';
-
-    var teto = parseInt(window.__MP_TETO_CENTAVOS, 10) || 400000;
 
     function cicloAtual() {
         var r = document.querySelector('input[name="ciclo"]:checked');
         return r ? r.value : 'mensal';
     }
 
-    function centavosDoBotao(btn, ciclo) {
-        var c = ciclo === 'anual'
-            ? btn.getAttribute('data-ciclo-anual-centavos')
-            : btn.getAttribute('data-ciclo-mensal-centavos');
-        return parseInt(c, 10) || 0;
-    }
-
     // Cor de AÇÃO do design system (navy da marca). #1f2937 virou só superfície escura
     // estrutural — ver docs/plataforma/design-system/README.md.
     var COR_ACAO = 'var(--ui-action)';
-    var COR_ASSISTIDO = '#0f766e';
-
-    // Cobrança acima do teto do MP não é self-service: o botão vira "Falar com atendente".
-    // Abaixo do teto usa o label base do botão (Assinar / Fazer upgrade / Fazer downgrade).
-    function atualizarBotoes() {
-        var ciclo = cicloAtual();
-        document.querySelectorAll('[data-assinar]').forEach(function (btn) {
-            var acimaDoTeto = centavosDoBotao(btn, ciclo) > teto;
-            var labelBase = btn.getAttribute('data-label-base') || 'Assinar';
-            btn.textContent = acimaDoTeto ? 'Falar com atendente' : labelBase;
-            btn.style.backgroundColor = '';
-            btn.style.color = '';
-            btn.style.borderColor = '';
-            btn.setAttribute('data-assistido', acimaDoTeto ? '1' : '0');
-        });
-    }
 
     // O seletor de ciclo mudava só o botão: quem escolhia "Anual" continuava lendo o preço
-    // mensal na tabela e só descobria o valor cheio dentro do brick do cartão.
+    // mensal na tabela e só descobria o valor cheio na hora de pagar.
     function atualizarPrecos() {
         var anual = cicloAtual() === 'anual';
         document.querySelectorAll('[data-preco]').forEach(function (el) {
@@ -79,7 +47,6 @@ window.initPlanos = function () {
     }
 
     function atualizarCiclo() {
-        atualizarBotoes();
         atualizarPrecos();
         atualizarSeletorCiclo();
     }
@@ -95,15 +62,6 @@ window.initPlanos = function () {
         compararBtn.textContent = abrir ? 'Ocultar comparativo' : 'Comparar todos os recursos';
     }
     if (compararBtn) compararBtn.addEventListener('click', alternarComparativo);
-
-    function abrirWhatsapp(btn, ciclo) {
-        var base = window.__WHATSAPP_URL || '';
-        if (!base) { mostrarErro('Atendimento indisponível no momento.'); return; }
-        var nome = btn.getAttribute('data-nome') || btn.getAttribute('data-plano');
-        var msg = 'Olá! Quero assinar o plano ' + nome + ' (' + ciclo + '). Pode me ajudar?';
-        var sep = base.indexOf('?') === -1 ? '?' : '&';
-        window.open(base + sep + 'text=' + encodeURIComponent(msg), '_blank');
-    }
 
     function mostrarErro(msg) {
         var el = document.getElementById('assinatura-erro');
@@ -129,9 +87,8 @@ window.initPlanos = function () {
 
     function fechar() {
         // `modalPainel` (de `x-modal-painel`) devolve o scroll do corpo e cuida da pilha; sem ele
-        // a página ficava travada quando o modal do cartão fechava sobre o de cancelamento.
+        // a página ficava travada quando o modal de pagamento fechava sobre o de cancelamento.
         window.modalPainel('assinatura-modal', false);
-        if (controller && controller.unmount) { try { controller.unmount(); } catch (e) {} controller = null; }
     }
 
     function abrirCancelamento() {
@@ -210,45 +167,9 @@ window.initPlanos = function () {
     var gerarAsaasBtn = document.getElementById('assinatura-asaas-gerar');
     if (gerarAsaasBtn) gerarAsaasBtn.addEventListener('click', gerarFaturaAsaas);
 
-    function abrir(plano, valorReais, modo) {
-        if (viaAsaas) { abrirAsaas(plano, modo); return; }
-        if (!bricks) { mostrarErro('Pagamento indisponível no momento.'); return; }
-        window.modalPainel('assinatura-modal', true);
-        document.getElementById('assinatura-erro').classList.add('hidden');
-        document.getElementById('assinatura-brick').innerHTML = '';
-        if (controller && controller.unmount) { try { controller.unmount(); } catch (e) {} }
-
-        bricks.create('cardPayment', 'assinatura-brick', {
-            initialization: { amount: valorReais },
-            callbacks: {
-                onReady: function () {},
-                onError: function () { mostrarErro('Erro ao carregar o cartão.'); },
-                onSubmit: function (formData) {
-                    return enviar(plano, cicloAtual(), formData.token, modo);
-                },
-            },
-        }).then(function (c) { controller = c; });
-    }
-
-    function enviar(plano, ciclo, token, modo) {
-        var url = modo === 'trocar' ? window.__TROCAR_URL : window.__ASSINAR_URL;
-        return fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
-            body: JSON.stringify({ plano: plano, ciclo: ciclo, token: token }),
-        }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-            .then(function (res) {
-                if (!res.ok) { mostrarErro(res.j.error || 'Falha ao assinar.'); return; }
-                window.location.reload();
-            }).catch(function () { mostrarErro('Falha de rede.'); });
-    }
-
     document.querySelectorAll('[data-assinar]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-            var ciclo = cicloAtual();
-            var centavos = centavosDoBotao(btn, ciclo);
-            if (centavos > teto) { abrirWhatsapp(btn, ciclo); return; } // checkout assistido
-            abrir(btn.getAttribute('data-plano'), centavos / 100, btn.getAttribute('data-modo') || 'assinar');
+            abrirAsaas(btn.getAttribute('data-plano'), btn.getAttribute('data-modo') || 'assinar');
         });
     });
 
@@ -313,8 +234,6 @@ window.initPlanos = function () {
 
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.planos = function () {
-        if (controller && controller.unmount) { try { controller.unmount(); } catch (e) {} }
-        controller = null;
         if (compararBtn) compararBtn.removeEventListener('click', alternarComparativo);
         if (root) { root.__init = false; }
     };

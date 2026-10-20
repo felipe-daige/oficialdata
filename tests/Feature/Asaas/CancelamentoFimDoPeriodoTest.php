@@ -123,19 +123,6 @@ it('sem período pago pela frente (sem renova_em, ou pagamento pendente) o cance
     'inadimplente' => [['status' => 'inadimplente']],
 ]);
 
-it('cancelar no Mercado Pago também vale até o fim do período, mesmo com o webhook de cancelado', function () {
-    $user = User::factory()->create();
-    $sub = cfpAssinatura($user, ['asaas_subscription_id' => null, 'mp_preapproval_id' => 'PRE-CFP']);
-    Http::fake(['api.mercadopago.com/preapproval/PRE-CFP' => Http::response(['id' => 'PRE-CFP', 'status' => 'cancelled', 'external_reference' => (string) $sub->id])]);
-
-    actingAs($user)->postJson('/app/assinatura/cancelar')->assertOk();
-    expect($sub->fresh()->status)->toBe('ativa')->and($sub->fresh()->cancela_em?->toDateString())->toBe('2026-11-15');
-
-    (new App\Actions\MercadoPago\AtivarAssinaturaMercadoPago)->execute('PRE-CFP');
-
-    expect($sub->fresh()->status)->toBe('ativa');
-});
-
 it('assinar de novo (outra assinatura no gateway ou outro plano) desfaz o cancelamento agendado', function () {
     $user = User::factory()->create();
     $sub = cfpAssinatura($user, ['cancela_em' => Carbon::parse('2026-11-15 00:00:00')]);

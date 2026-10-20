@@ -143,8 +143,8 @@
                 ['Motivo', fieldValue(form, 'motivo', '-')],
             ],
             warning: status !== 'ativa'
-                ? 'Status diferente de ativa não libera recursos pagos. Esta ação não sincroniza cobrança no Mercado Pago.'
-                : 'Esta ação altera apenas a assinatura local. Mercado Pago não é sincronizado automaticamente.',
+                ? 'Status diferente de ativa não libera recursos pagos. Esta ação não sincroniza cobrança no Asaas.'
+                : 'Esta ação altera apenas a assinatura local. O Asaas não é sincronizado automaticamente.',
         };
     }
 

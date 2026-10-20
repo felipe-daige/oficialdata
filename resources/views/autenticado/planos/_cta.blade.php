@@ -9,10 +9,9 @@
     @else
         <button type="button" disabled class="od-plan-card__cta">Sem assinatura</button>
     @endif
-@elseif(! $col['plano']->mpPlanId('mensal') && ! $col['plano']->mpPlanId('anual'))
-    {{-- Task 2b (2026-09-30): os 4 preapproval_plan foram ZERADOS em produção de
-         propósito (preço da escada antiga) — renderizar o CTA ativo aqui levaria o
-         cliente a um erro no Brick do MP. Fica fechado até a Task 5 ressincronizar. --}}
+@elseif($col['plano']->precoCentavos('mensal') <= 0 && $col['plano']->precoCentavos('anual') <= 0)
+    {{-- Plano pago sem preço em nenhum ciclo: o Asaas não abre fatura de R$ 0 ({@see CriarAssinaturaAsaas}).
+         Até 2026-10-20 o gate era o id do `preapproval_plan` do Mercado Pago. --}}
     <button type="button" disabled class="od-plan-card__cta">Assinatura em breve</button>
     <a href="{{ $whatsappUrl }}?text={{ rawurlencode('Olá! Tenho interesse no plano '.$col['nome'].' e não encontrei o botão de assinar. Pode me ajudar?') }}"
        target="_blank" rel="noopener"
@@ -39,12 +38,3 @@
         >{{ $labelBase }}</button>
 @endif
 
-{{-- O ciclo anual deste tier passa do teto de cobrança automática do Mercado
-     Pago: o cartão recusa, então o aviso vem antes de digitar o cartão. --}}
-@if($col['acima_teto'])
-    <p class="od-plan-card__note">
-        Anual pelo
-        <a href="{{ config('support.comercial_whatsapp_url') }}?text={{ rawurlencode('Olá! Quero assinar o plano '.$col['nome'].' no ciclo anual (R$ '.number_format($col['preco_ano'], 2, ',', '.').').') }}"
-           target="_blank" rel="noopener" class="underline">atendimento</a>.
-    </p>
-@endif

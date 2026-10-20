@@ -314,29 +314,6 @@
                     </div>
                 </div>
             </div>
-
-            {{-- 4. Mercado Pago --}}
-            <div class="bg-white rounded border border-gray-300 border-l-2 overflow-hidden" style="border-left-color: var(--ui-text-muted)">
-                <div class="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-                    <h2 class="text-sm font-bold text-gray-900"><span class="text-gray-500">4.</span> Mercado Pago</h2>
-                    <p class="text-sm text-gray-500">IDs do <code>preapproval_plan</code> por ciclo.</p>
-                </div>
-                <div class="p-4">
-                    <div class="bg-white border border-gray-200 border-l-4 rounded p-2.5 mb-3 text-sm text-gray-600" style="border-left-color: var(--ui-tint-amber-text)">
-                        Trocar o preço acima <strong>não</strong> altera o valor cobrado — a cobrança segue o <code>preapproval_plan</code> do MP. Atualize o plano no painel do Mercado Pago e cole o novo ID aqui.
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label class="{{ $lblInput }}">preapproval_plan_id (mensal)</label>
-                            <input type="text" name="mp_preapproval_plan_id_mensal" value="{{ old('mp_preapproval_plan_id_mensal', $plano->mp_preapproval_plan_id_mensal) }}" class="{{ $inputCls }}">
-                        </div>
-                        <div>
-                            <label class="{{ $lblInput }}">preapproval_plan_id (anual)</label>
-                            <input type="text" name="mp_preapproval_plan_id_anual" value="{{ old('mp_preapproval_plan_id_anual', $plano->mp_preapproval_plan_id_anual) }}" class="{{ $inputCls }}">
-                        </div>
-                    </div>
-                </div>
-            </div>
         </form>
     </div>
 

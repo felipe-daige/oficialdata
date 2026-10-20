@@ -56,12 +56,7 @@ it('renderiza os 4 tiers pagos ativos com preços e assentos aprovados', functio
     expect($html)->toContain('Acessos individuais inclusos');
 });
 
-it('quem está no Gratuito lê o status no topo e vê o CTA de assinar nos 4 cards pagos com preapproval sincronizado', function () {
-    // Task 2b (2026-09-30): sem preapproval_plan sincronizado o botão nasce desabilitado (ver
-    // teste abaixo) — este cenário cobre o pós-Task 5, com os 4 pagos já sincronizados.
-    \App\Models\SubscriptionPlan::whereIn('codigo', ['essencial', 'profissional', 'escritorio', 'corporativo'])
-        ->update(['mp_preapproval_plan_id_mensal' => 'PLAN-MES-X', 'mp_preapproval_plan_id_anual' => 'PLAN-ANO-X']);
-
+it('quem está no Gratuito lê o status no topo e vê o CTA de assinar nos cards pagos', function () {
     $user = User::factory()->create();
     actingAs($user);
 
@@ -74,34 +69,30 @@ it('quem está no Gratuito lê o status no topo e vê o CTA de assinar nos 4 car
     expect($html)->not->toContain('Assinar — em breve'); // placeholder antigo removido
 });
 
-it('sem preapproval sincronizado, os 4 pagos mostram "Assinatura em breve" em vez de botão ativo', function () {
-    // Task 2b (2026-09-30): os IDs de preapproval dos 4 pagos foram ZERADOS em produção de
-    // propósito (eram da escada antiga de preços) — o checkout self-service fica fechado até a
-    // Task 5 ressincronizar. `data-assinar` ativo levaria o cliente a um erro no Brick do MP.
+it('plano pago sem preço em nenhum ciclo mostra "Assinatura em breve" em vez de botão ativo', function () {
+    // O Asaas não abre fatura de R$ 0: sem preço não há o que assinar (até 2026-10-20 o gate era o
+    // id do `preapproval_plan` do Mercado Pago).
+    \App\Models\SubscriptionPlan::where('codigo', 'essencial')->update(['preco_mensal_centavos' => 0, 'preco_anual_centavos' => 0]);
     $user = User::factory()->create();
     actingAs($user);
 
     $html = get('/app/planos')->assertOk()->getContent();
 
-    expect($html)->not->toContain('data-assinar')
-        // 4 jurídicos + 3 investigativos (2026-10-14), todos sem preapproval no teste.
-        ->and(substr_count($html, 'Assinatura em breve'))->toBe(7)
+    expect(substr_count($html, 'Assinatura em breve'))->toBe(1)
+        ->and($html)->toContain('data-assinar')
         ->and($html)->toContain('Fale conosco');
 });
 
-it('avisa que o ciclo anual acima do teto do MP é fechado pelo atendimento', function () {
+it('o anual mais caro sai pelo site, sem desvio para o atendimento', function () {
+    // Sem teto de cobrança no Asaas (o do Mercado Pago era R$ 4.000): o anual do `corporativo`
+    // (R$ 10.788) também se assina pela fatura.
     $user = User::factory()->create();
     actingAs($user);
 
-    // Escada 2026-10: só o anual do `corporativo` (R$ 10.788) passa do teto de cobrança automática
-    // do Mercado Pago (R$ 4.000) — os três tiers de baixo baixaram de preço e `enterprise` (que
-    // também passava do teto) saiu da vitrine.
     $html = get('/app/planos')->assertOk()->getContent();
 
-    expect(substr_count($html, 'Anual pelo'))->toBe(1)
-        // O caminho é o WhatsApp do atendimento — canal COMERCIAL, com o plano já escrito na
-        // mensagem. Fechar assinatura não é suporte técnico.
-        ->and(substr_count($html, config('support.comercial_whatsapp_url').'?text='.rawurlencode('Olá! Quero assinar o plano ')))->toBe(1);
+    expect($html)->not->toContain('Anual pelo')
+        ->not->toContain('__MP_TETO_CENTAVOS');
 });
 
 it('renderiza os tiers mesmo se a tabela estiver vazia (fallback resiliente)', function () {
@@ -297,10 +288,8 @@ it('deriva os valores da matriz das capabilities do plano', function () {
         ->and($colunas['profissional']['is_recomendado'])->toBeTrue()
         ->and($colunas['escritorio']['is_melhor_custo'])->toBeTrue();
 
-    // Anual acima do teto do Mercado Pago não passa no cartão: só o `corporativo` agora — os três
-    // tiers de baixo baixaram de preço e o `enterprise` (que também passava do teto) saiu da vitrine.
-    expect(collect($colunas)->where('acima_teto', true)->keys()->all())
-        ->toBe(['corporativo']);
+    // Sem teto de cobrança: o Asaas fatura qualquer valor, então nenhum anual vai ao atendimento.
+    expect(collect($colunas)->every(fn ($c) => ! array_key_exists('acima_teto', $c)))->toBeTrue();
 });
 
 /**

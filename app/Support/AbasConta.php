@@ -70,10 +70,8 @@ class AbasConta
     }
 
     /**
-     * URI preservada de propósito: `/app/planos` é `back_url` de preapproval no Mercado Pago
-     * (`CriarAssinaturaMercadoPago`, `SincronizarPreapprovalPlans`) e destino da landing. Mudar
-     * o endereço quebraria o retorno de assinaturas JÁ criadas — a unificação aqui é de
-     * navegação, não de rota.
+     * URI preservada de propósito: `/app/planos` é destino da landing e de links já enviados.
+     * A unificação aqui é de navegação, não de rota.
      *
      * @return list<array{id: string, label: string, href: string}>
      */

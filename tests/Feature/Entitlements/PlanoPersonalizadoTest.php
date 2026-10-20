@@ -170,7 +170,7 @@ test('outros usuários preservam o preço e personalizado não entra no checkout
         ->and(ValidacaoContabilService::custoUnitarioPorTier('basico', $outro))->toBe(1.0);
     $this->planoPrivado->update(['is_active' => true]);
     expect(SubscriptionPlan::allActive()->contains('codigo', 'personalizado'))->toBeFalse();
-    expect(fn () => app(\App\Actions\MercadoPago\CriarAssinaturaMercadoPago::class)->execute($outro, 'personalizado', 'mensal', 'token-falso'))
+    expect(fn () => app(\App\Actions\Asaas\CriarAssinaturaAsaas::class)->execute($outro, 'personalizado', 'mensal', '24971563792'))
         ->toThrow(\RuntimeException::class, 'Plano não assinável.');
 });
 
@@ -184,9 +184,11 @@ test('admin salva acordo pela tela e usuário comum não consegue concedê-lo', 
         ->assertSessionHasErrors(['duracao_meses', 'mensalidade_reais']);
 });
 
-test('assinatura externa existente não é desligada silenciosamente', function () {
+test('conceder o personalizado não apaga em silêncio o vínculo com a assinatura do Asaas', function () {
+    // A oferta Parceiro é personalizado COM assinatura Asaas (conta 553): o admin edita o acordo
+    // sem perder o vínculo que renova pelo webhook. Até 2026-10-20 a guarda era do Mercado Pago.
     $sub = ($this->conceder)();
-    $sub->update(['mp_preapproval_id' => 'vinculo-externo']);
-    expect(fn () => ($this->conceder)(['mensalidade_reais' => 0]))->toThrow(\InvalidArgumentException::class);
-    expect($sub->fresh()->mp_preapproval_id)->toBe('vinculo-externo');
+    $sub->update(['asaas_subscription_id' => 'sub_externa']);
+    ($this->conceder)(['mensalidade_reais' => 0]);
+    expect($sub->fresh()->asaas_subscription_id)->toBe('sub_externa');
 });
