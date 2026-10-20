@@ -43,6 +43,7 @@ function sinalDoVigia(string $alvo, string $estado, ?string $vivoEm): void
 it('lista só fontes próprias', function () {
     expect(linhaDoPainel('cnd_federal'))->toBeNull()
         ->and(linhaDoPainel('obito_registro'))->toBeNull()
+        ->and(linhaDoPainel('analise_fiscal'))->toBeNull()
         ->and(linhaDoPainel('ceis')['portal'])->toBe('portal_transparencia');
 });
 

@@ -36,7 +36,11 @@ final class AdminNav
                 'tempos-fontes' => ['Tempo por fonte', '/app/admin/fontes/tempos'],
             ]],
             // Item próprio desde 20/10: as sessões logadas do RPA são o que mais pede ação humana.
-            'sessoes' => ['rotulo' => 'Sessões e logins', 'href' => '/app/admin/sessoes', 'filhos' => []],
+            'sessoes' => ['rotulo' => 'Sessões e logins', 'href' => '/app/admin/sessoes', 'filhos' => [
+                'sessoes' => ['Sessões e logins', '/app/admin/sessoes'],
+                // Prova de vida de TODAS as fontes próprias, com ou sem login (20/10).
+                'todas-fontes' => ['Todas as fontes', '/app/admin/sessoes/fontes'],
+            ]],
             'comercial' => ['rotulo' => 'Comercial', 'href' => '/app/admin/qualificacoes', 'filhos' => [
                 'planos' => ['Planos', '/app/admin/planos'],
                 'acordos' => ['Acordos personalizados', '/app/admin/acordos'],

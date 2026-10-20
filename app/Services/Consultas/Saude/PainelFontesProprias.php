@@ -20,8 +20,8 @@ use Illuminate\Support\Carbon;
  */
 class PainelFontesProprias
 {
-    /** Revenda e passo humano: não são executor nosso. */
-    public const EXTERNOS = ['infosimples', 'directdata', 'sollos', 'skynet', 'minhareceita', 'assistido', 'requerimento_email'];
+    /** Revenda, passo humano e fonte derivada de outras: não são executor nosso. */
+    public const EXTERNOS = ['infosimples', 'directdata', 'sollos', 'skynet', 'minhareceita', 'assistido', 'requerimento_email', 'derivado'];
 
     /** Desfechos que provam que a origem atendeu — os mesmos do breaker. */
     public const STATUS_BONS = ['sucesso', 'nao_encontrado', 'indeterminado'];

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Dashboard;
 
 use App\Http\Controllers\Controller;
+use App\Services\Consultas\Saude\PainelFontesProprias;
 use App\Services\Rpa\PainelSessoes;
+use Illuminate\Http\Request;
 
 /**
  * Console admin — sessões logadas, keep-alives, atendentes e Chromes do RPA, num lugar só.
@@ -21,5 +23,11 @@ class AdminSessoesController extends Controller
     public function index()
     {
         return $this->adminView('autenticado.admin.sessoes.index', $this->painel->montar());
+    }
+
+    /** Aba "Todas as fontes": prova de vida de cada fonte própria. Padrão = só o que precisa de atenção. */
+    public function fontes(Request $request, PainelFontesProprias $fontes)
+    {
+        return $this->adminView('autenticado.admin.sessoes.fontes', $fontes->montar() + ['todas' => $request->boolean('todas')]);
     }
 }

@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-20
 owner: Felipe
 tags: [plataforma, camada-consultas, saude-fontes, monitoramento, rpa]
@@ -117,7 +117,7 @@ quantas funcionam, quantas fora, quantas sem prova.
 
 ## Fases
 
-1. **Tela com o que já existe.** Junta `fonte_chamadas`, `integracao_statuses`, o vigia
+1. ✅ **(20/10) Tela com o que já existe.** Junta `fonte_chamadas`, `integracao_statuses`, o vigia
    (`JuntasSessaoVigia`: HP, G, F, ON, EC), canário da CNDT e dos tribunais. Nenhum teste novo.
    Já mostra as ~110 fontes sem prova.
 2. **Motor do teste de porta**, agenda das 07:00/14:00, confirmação, saída da venda e WhatsApp.
@@ -141,5 +141,12 @@ quantas funcionam, quantas fora, quantas sem prova.
 
 ## Log
 
+- 2026-10-20 — Etapa 1 no ar: aba `/app/admin/sessoes/fontes` (`PainelFontesProprias`), canários
+  `rpa:canario` e `consulta:canario-tribunal` gravando o último verde (`ProvaDeVida`). Produção,
+  só leitura: **225 próprias — 36 funcionando, 3 fora da venda, 186 sem prova** (112 nunca tiveram
+  prova). Sinal do vigia só prova o presente com estado atual `VIVO`; processo vivo sozinho não
+  conta. A coluna "Próximo teste" e o estado "em confirmação" ficam para a etapa 2. Validação
+  visual claro/escuro em 1440 e 390 px; no celular a barra do topo (comum a todas as telas) passa
+  10 px da largura, também na página de sessões antiga.
 - 2026-10-20 — Desenho registrado depois do levantamento (217 próprias, 151 só com P, 110+ sem prova
   em 30 dias). Sem código.

@@ -1511,6 +1511,10 @@ Route::middleware([
     // docs/plataforma/rpa/sessoes-logadas.md
     Route::get('app/admin/sessoes', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'index'])
         ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.index');
+    // Aba "Todas as fontes": prova de vida de cada fonte própria (só leitura).
+    // docs/plataforma/camada-consultas/monitor-fontes-proprias.md
+    Route::get('app/admin/sessoes/fontes', [\App\Http\Controllers\Dashboard\AdminSessoesController::class, 'fontes'])
+        ->middleware(\App\Http\Middleware\EnsureAdmin::class)->name('app.admin.sessoes.fontes');
 
     // Painel admin — pedidos represados por falta de crédito NOSSO em provedor pré-pago (RI Digital
     // hoje, InfoSimples depois). Botão manual: a etapa que falta é depositar, e isso não é código.
