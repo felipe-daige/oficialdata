@@ -391,7 +391,16 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
   `pagina_monitoramento`), com filtros de pessoa, fonte, período e busca por CNJ só com dígitos;
   some com filtro de lote, resultado ou código. A ficha agrega por tipo e dia de São Paulo.
   Monitoramento de CNPJ já aparecia como lote ("Monitoramento automático"/"Renovação de
-  certidão"). Sem histórico anterior a 20/10/2026; valor cobrado por verificação ainda não entra.
+  certidão"). Sem histórico anterior a 20/10/2026.
+- [x] 20/10/2026 — **Valor cobrado na linha.** Coluna **Cobrado** com valor, motivo e estorno:
+  `CobrancaMonitoramento` (processo e vigilância) e `ConsultaUnicaProcesso` anotam valor + motivo
+  no cache e o registro consome; estorno vem do ledger desde o início da varredura. Motivo existe
+  porque R$ 0 (franquia, mês pago, cota do plano) não deixa linha no extrato. Anotação de R$ 0 de
+  mês vigente não sobrescreve a mensalidade cobrada minutos antes pelo mesmo comando. OAB sai
+  "incluso no plano". Bloco ganhou resumo do recorte (verificações, novidades, sem resposta,
+  cobrado, estornado, líquido), filtro **Monitoramento** (processos/partes/OAB) e alvo clicável
+  que filtra o histórico daquele alvo; a ficha soma o líquido do dia.
+
 
 - [x] 18/10/2026 — **Dinheiro da trilha é só de cliente**, mesma regra do `/app/admin`:
   `AuditoriaReceitaService::usuariosInternos()` (`is_admin` ou e-mail no domínio próprio) mais

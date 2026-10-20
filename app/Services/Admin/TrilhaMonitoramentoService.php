@@ -29,12 +29,39 @@ class TrilhaMonitoramentoService
             && ! filled($filtros['codigo'] ?? null);
     }
 
-    /** @param  array<string, mixed>  $filtros  user, fonte, de, ate, q — os mesmos da trilha */
+    /** @param  array<string, mixed>  $filtros  user, fonte, de, ate, q (os da trilha) e monitoramento_tipo */
     public function execucoes(array $filtros, int $porPagina = 25): LengthAwarePaginator
     {
-        $q = DB::table('monitoramento_execucoes as e')
-            ->join('users as u', 'u.id', '=', 'e.user_id')
-            ->select('e.*', 'u.name as user_nome', 'u.email as user_email');
+        return $this->base($filtros)
+            ->select('e.*', 'u.name as user_nome', 'u.email as user_email')
+            ->orderByDesc('e.created_at')->orderByDesc('e.id')
+            ->paginate($porPagina, ['*'], self::PAGINA)
+            ->through(fn (object $r) => $this->montar($r));
+    }
+
+    /**
+     * Os números do período, sobre o MESMO recorte da lista — um total que ignorasse o filtro de
+     * pessoa contaria o escritório errado.
+     */
+    public function resumo(array $filtros): object
+    {
+        $r = $this->base($filtros)->selectRaw("
+            count(*) AS verificacoes,
+            count(*) FILTER (WHERE e.desfecho = 'novidade') AS com_novidade,
+            count(*) FILTER (WHERE e.desfecho IN ('sem_resposta', 'indisponivel', 'nao_executada')) AS sem_resposta,
+            coalesce(sum(e.valor_cobrado), 0) AS cobrado,
+            coalesce(sum(e.valor_estornado), 0) AS estornado,
+            count(*) FILTER (WHERE e.valor_cobrado IS NULL) AS sem_valor
+        ")->first();
+
+        $r->liquido = round((float) $r->cobrado - (float) $r->estornado, 2);
+
+        return $r;
+    }
+
+    private function base(array $filtros): \Illuminate\Database\Query\Builder
+    {
+        $q = DB::table('monitoramento_execucoes as e')->join('users as u', 'u.id', '=', 'e.user_id');
 
         if (filled($filtros['user'] ?? null)) {
             // O monitoramento é da CONTA e roda sozinho: não há assento que tenha "apertado". Por
@@ -48,6 +75,9 @@ class TrilhaMonitoramentoService
         }
         if (filled($filtros['fonte'] ?? null)) {
             $q->where('e.fonte_chave', (string) $filtros['fonte']);
+        }
+        if (filled($filtros['monitoramento_tipo'] ?? null)) {
+            $q->where('e.tipo', (string) $filtros['monitoramento_tipo']);
         }
         if (filled($filtros['de'] ?? null)) {
             $q->where('e.created_at', '>=', $filtros['de'].' 00:00:00');
@@ -65,9 +95,7 @@ class TrilhaMonitoramentoService
                     "regexp_replace(coalesce(e.alvo_rotulo, ''), '[^0-9]', '', 'g') LIKE ?", ['%'.$digitos.'%'])));
         }
 
-        return $q->orderByDesc('e.created_at')->orderByDesc('e.id')
-            ->paginate($porPagina, ['*'], self::PAGINA)
-            ->through(fn (object $r) => $this->montar($r));
+        return $q;
     }
 
     /** @return \Illuminate\Support\Collection<string, string> chave → nome, para o filtro de fonte */
@@ -89,6 +117,20 @@ class TrilhaMonitoramentoService
         };
         $r->fonte_nome = $r->fonte_chave ? $this->nomeFonte($r->fonte_chave) : '—';
         $r->desfecho_rotulo = $this->rotuloDesfecho($r->tipo, $r->desfecho, (int) $r->novidades, $detalhes);
+        $r->valor_cobrado = $r->valor_cobrado !== null ? (float) $r->valor_cobrado : null;
+        $r->valor_estornado = (float) $r->valor_estornado;
+        $r->cobranca_rotulo = match ($r->cobranca) {
+            Execucao::COBRANCA_VERIFICACAO => 'por verificação',
+            Execucao::COBRANCA_FRANQUIA => 'franquia do plano',
+            Execucao::COBRANCA_MENSALIDADE => 'mensalidade de 30 dias',
+            Execucao::COBRANCA_MENSALIDADE_VIGENTE => 'mês já pago',
+            Execucao::COBRANCA_SEM_CUSTO => 'preço zero',
+            Execucao::COBRANCA_CONSULTA_UNICA => 'consulta única',
+            Execucao::COBRANCA_COTA_PLANO => 'incluso no plano',
+            Execucao::COBRANCA_CONTINUACAO => 'continuação já paga',
+            // Linha anterior à anotação, ou débito que expirou antes de a varredura terminar.
+            default => 'valor não registrado',
+        };
 
         return $r;
     }

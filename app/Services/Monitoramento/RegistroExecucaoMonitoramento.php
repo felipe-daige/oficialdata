@@ -7,6 +7,7 @@ use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
 use App\Models\VigilanciaParte;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -50,6 +51,73 @@ class RegistroExecucaoMonitoramento
     /** Vigilância que consultou e não trouxe processo — a origem não distingue "nada" de "falhou". */
     public const SEM_PROCESSOS = 'sem_processos';
 
+    // Por que a verificação custou o que custou (`cobranca`). R$ 0 não deixa linha no ledger
+    // (`SaldoService::debitar`), então sem isto a trilha não distinguiria franquia de falha.
+
+    /** Preço por verificação, debitado. */
+    public const COBRANCA_VERIFICACAO = 'verificacao';
+
+    /** Dentro dos processos inclusos no plano: R$ 0. */
+    public const COBRANCA_FRANQUIA = 'franquia';
+
+    /** Plano de mensalidade: esta verificação abriu (e pagou) o mês. */
+    public const COBRANCA_MENSALIDADE = 'mensalidade';
+
+    /** Mês já pago: R$ 0 até `cobrado_ate`. */
+    public const COBRANCA_MENSALIDADE_VIGENTE = 'mensalidade_vigente';
+
+    /** Preço zero (fonte de robô próprio no plano ao custo, por exemplo). */
+    public const COBRANCA_SEM_CUSTO = 'sem_custo';
+
+    /** Consulta única de processo, paga no clique. */
+    public const COBRANCA_CONSULTA_UNICA = 'consulta_unica';
+
+    /** Cota do plano: vigilância inclusa e OAB. R$ 0. */
+    public const COBRANCA_COTA_PLANO = 'cota_plano';
+
+    /** Continuação de uma execução TJSP paginada já paga. R$ 0. */
+    public const COBRANCA_CONTINUACAO = 'continuacao';
+
+    /**
+     * Quanto a anotação espera a varredura. A consulta única é paga no clique e lida pelo worker; o
+     * monitoramento cobra e consulta no mesmo job, com reserva de 15 min. Uma hora cobre a fila.
+     */
+    private const ANOTACAO_TTL_MINUTOS = 60;
+
+    /**
+     * Anota o que a cobrança decidiu, para a próxima execução daquele alvo gravar na linha.
+     *
+     * Estático porque quem cobra (`CobrancaMonitoramento`, `ConsultaUnicaProcesso`) e quem registra
+     * (`VarreduraProcessos`, `VigilanciaPartes`) são objetos diferentes, às vezes em processos
+     * diferentes (web cobra, worker consulta). O cache `database` é o que os dois enxergam.
+     */
+    public static function anotarCobranca(string $tipo, int $alvoId, float $valor, string $base, bool $sobrescrever = true): void
+    {
+        try {
+            $chave = self::chaveCobranca($tipo, $alvoId);
+            $anotacao = ['valor' => round($valor, 2), 'base' => $base];
+            $ttl = now()->addMinutes(self::ANOTACAO_TTL_MINUTOS);
+            // `false` = só se não houver outra à espera: o comando da vigilância cobra o ciclo e,
+            // logo depois, a mesma vigilância volta como VIGENTE — o R$ 0 apagaria a mensalidade.
+            $sobrescrever ? Cache::put($chave, $anotacao, $ttl) : Cache::add($chave, $anotacao, $ttl);
+        } catch (\Throwable $e) {
+            Log::warning('monitoramento.execucao.cobranca_nao_anotada', ['tipo' => $tipo, 'alvo' => $alvoId, 'erro' => $e->getMessage()]);
+        }
+    }
+
+    /** @return array{valor: float, base: string}|null */
+    private function cobrancaAnotada(string $tipo, int $alvoId): ?array
+    {
+        $anotada = Cache::pull(self::chaveCobranca($tipo, $alvoId));
+
+        return is_array($anotada) ? $anotada : null;
+    }
+
+    private static function chaveCobranca(string $tipo, int $alvoId): string
+    {
+        return "monitoramento:cobranca:{$tipo}:{$alvoId}";
+    }
+
     /**
      * Uma linha por processo do grupo varrido. A varredura é por GRUPO (uma chamada cobre até 25
      * processos da mesma parte), mas a pergunta do suporte é sobre UM processo — então o desfecho do
@@ -70,8 +138,19 @@ class RegistroExecucaoMonitoramento
                     ->pluck('n', 'processo_id')
                 : collect();
 
+            // O estorno sai DENTRO da varredura (`VarreduraProcessos::estornar`), depois de `$desde`.
+            $estornos = DB::table('credit_transactions')
+                ->where('source_type', Processo::class)
+                ->whereIn('source_id', $grupo->pluck('id'))
+                ->where('type', 'monitoramento_processo_refund')
+                ->where('created_at', '>=', $desde)
+                ->selectRaw('source_id, sum(amount) AS v')
+                ->groupBy('source_id')
+                ->pluck('v', 'source_id');
+
             $agora = now();
             DB::table('monitoramento_execucoes')->insert($grupo->map(fn (Processo $p) => [
+                ...$this->colunasCobranca($this->cobrancaAnotada(self::TIPO_PROCESSO, $p->id), (float) ($estornos[$p->id] ?? 0)),
                 'user_id' => $p->user_id,
                 'tipo' => self::TIPO_PROCESSO,
                 'alvo_id' => $p->id,
@@ -92,6 +171,7 @@ class RegistroExecucaoMonitoramento
     public function parte(VigilanciaParte $vigilancia, array $resultado, ?string $fonteChave): void
     {
         $this->seguro(fn () => DB::table('monitoramento_execucoes')->insert([
+            ...$this->colunasCobranca($this->cobrancaAnotada(self::TIPO_PARTE, (int) $vigilancia->id)),
             'user_id' => $vigilancia->user_id,
             'tipo' => self::TIPO_PARTE,
             'alvo_id' => $vigilancia->id,
@@ -114,6 +194,8 @@ class RegistroExecucaoMonitoramento
     public function oab(OabMonitorada $oab, string $desfecho, int $novas, string $inicio, string $fim): void
     {
         $this->seguro(fn () => DB::table('monitoramento_execucoes')->insert([
+            // OAB não tem débito por varredura: a quantidade de OABs é cota do plano.
+            ...$this->colunasCobranca(['valor' => 0.0, 'base' => self::COBRANCA_COTA_PLANO]),
             'user_id' => $oab->user_id,
             'tipo' => self::TIPO_OAB,
             'alvo_id' => $oab->id,
@@ -140,6 +222,19 @@ class RegistroExecucaoMonitoramento
             (int) ($resultado['processos'] ?? 0) > 0 => self::SEM_NOVIDADE,
             default => self::SEM_PROCESSOS,
         };
+    }
+
+    /**
+     * @param  array{valor: float, base: string}|null  $anotada
+     * @return array{valor_cobrado: ?float, valor_estornado: float, cobranca: ?string}
+     */
+    private function colunasCobranca(?array $anotada, float $estornado = 0.0): array
+    {
+        return [
+            'valor_cobrado' => $anotada !== null ? (float) $anotada['valor'] : null,
+            'valor_estornado' => round($estornado, 2),
+            'cobranca' => $anotada['base'] ?? null,
+        ];
     }
 
     private function seguro(callable $gravar): void

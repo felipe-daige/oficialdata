@@ -58,6 +58,8 @@ class ConsultaUnicaProcesso
             return ['ok' => false, 'erro' => 'Saldo insuficiente para consultar este processo.'];
         }
 
+        RegistroExecucaoMonitoramento::anotarCobranca(RegistroExecucaoMonitoramento::TIPO_PROCESSO, $processo->id, $preco,
+            RegistroExecucaoMonitoramento::COBRANCA_CONSULTA_UNICA);
         $this->reservarVarredura($processo);
         $this->progresso->fila([$processo]);
         ConsultarProcessoUmaVezJob::dispatch($processo->id);

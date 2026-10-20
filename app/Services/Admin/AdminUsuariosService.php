@@ -320,7 +320,10 @@ class AdminUsuariosService
                     CASE WHEN count(*) FILTER (WHERE desfecho = 'novidade') > 0
                          THEN count(*) FILTER (WHERE desfecho = 'novidade')||' com novidade' END,
                     CASE WHEN count(*) FILTER (WHERE desfecho IN ('sem_resposta', 'indisponivel', 'nao_executada')) > 0
-                         THEN count(*) FILTER (WHERE desfecho IN ('sem_resposta', 'indisponivel', 'nao_executada'))||' sem resposta ou adiada(s)' END)
+                         THEN count(*) FILTER (WHERE desfecho IN ('sem_resposta', 'indisponivel', 'nao_executada'))||' sem resposta ou adiada(s)' END,
+                    -- Líquido do dia (cobrado − estornado), no formato do resto da ficha.
+                    CASE WHEN coalesce(sum(valor_cobrado), 0) - coalesce(sum(valor_estornado), 0) > 0
+                         THEN 'R$ '||replace(to_char(coalesce(sum(valor_cobrado), 0) - coalesce(sum(valor_estornado), 0), 'FM999999990.00'), '.', ',')||' cobrados' END)
             FROM monitoramento_execucoes WHERE user_id = :u
             GROUP BY tipo, ((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo')::date
             ORDER BY data DESC NULLS LAST

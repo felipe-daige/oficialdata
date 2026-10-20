@@ -103,6 +103,16 @@
                 <input type="text" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="CNPJ, razão social ou e-mail"
                        style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
+            {{-- Recorta só o bloco de monitoramento, lá embaixo; os pedidos não têm tipo. --}}
+            <label class="block" style="flex:0 0 11rem">
+                <span class="text-sm font-semibold text-gray-600">Monitoramento</span>
+                <select name="monitoramento_tipo" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
+                    <option value="">Todos</option>
+                    @foreach(['processo' => 'Processos', 'parte' => 'Partes', 'oab' => 'OAB'] as $_valor => $_nome)
+                        <option value="{{ $_valor }}" @selected(($filtros['monitoramento_tipo'] ?? '') === $_valor)>{{ $_nome }}</option>
+                    @endforeach
+                </select>
+            </label>
             <button data-admin-button="primary" type="submit" class="auth-control text-sm hover:opacity-90" >Filtrar</button>
             <a data-admin-button="secondary" href="{{ route('app.admin.consultas') }}" class="auth-control inline-flex items-center text-sm">Limpar</a>
         </form>
@@ -499,6 +509,18 @@
                     <div class="text-sm text-gray-500 mt-0.5">
                         Verificações automáticas do agendador, uma linha por alvo. Não viram pedido, então não aparecem na lista acima. Registro desde 20/10/2026.
                     </div>
+                    {{-- O mesmo recorte da lista: pessoa, fonte, período, busca e tipo. --}}
+                    <div class="text-sm text-gray-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5" data-monitoramento-resumo>
+                        <span><strong class="text-gray-900">{{ number_format((int) $resumoMonitoramento->verificacoes, 0, ',', '.') }}</strong> verificações</span>
+                        <span>·</span><span><strong class="text-gray-900">{{ (int) $resumoMonitoramento->com_novidade }}</strong> com novidade</span>
+                        <span>·</span><span><strong style="color:{{ (int) $resumoMonitoramento->sem_resposta > 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }}">{{ (int) $resumoMonitoramento->sem_resposta }}</strong> sem resposta ou adiadas</span>
+                        <span>·</span><span>cobrado <strong class="text-gray-900">{{ Dinheiro::brl((float) $resumoMonitoramento->cobrado) }}</strong></span>
+                        <span>·</span><span>estornado <strong class="text-gray-900">{{ Dinheiro::brl((float) $resumoMonitoramento->estornado) }}</strong></span>
+                        <span>·</span><span>líquido <strong class="text-gray-900">{{ Dinheiro::brl($resumoMonitoramento->liquido) }}</strong></span>
+                        @if((int) $resumoMonitoramento->sem_valor > 0)
+                            <span>·</span><span title="Verificações sem cobrança anotada: anteriores à anotação, ou cujo débito expirou antes de a varredura terminar.">{{ (int) $resumoMonitoramento->sem_valor }} sem valor registrado</span>
+                        @endif
+                    </div>
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm tabela-cards">
@@ -510,6 +532,7 @@
                             <th class="px-3 py-2.5 text-left">Alvo</th>
                             <th class="px-3 py-2.5 text-left">Fonte</th>
                             <th class="px-3 py-2.5 text-left">Resultado</th>
+                            <th class="px-3 py-2.5 text-right" title="Débito da verificação e o motivo. R$ 0 por franquia, mês pago ou cota do plano não deixa linha no extrato, por isso o motivo aparece aqui.">Cobrado</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-gray-100">
@@ -522,14 +545,33 @@
                                 <div class="text-sm text-gray-500">{{ $exec->user_email }}</div>
                             </td>
                             <td class="px-3 py-2 align-top text-gray-700" data-label="Tipo">{{ $exec->tipo_rotulo }}</td>
-                            <td class="px-3 py-2 align-top text-gray-900" data-label="Alvo"><span class="{{ $exec->tipo === 'processo' ? 'font-mono' : '' }}">{{ $exec->alvo_rotulo ?: '—' }}</span></td>
+                            {{-- O alvo filtra a trilha por ele: o histórico de verificações de UM processo é a pergunta do suporte. --}}
+                            <td class="px-3 py-2 align-top text-gray-900" data-label="Alvo">
+                                @if(filled($exec->alvo_rotulo))
+                                    <a href="{{ route('app.admin.consultas', array_filter(['user' => $filtros['user'] ?? null, 'monitoramento_tipo' => $exec->tipo, 'q' => $exec->alvo_rotulo])) }}"
+                                       class="hover:underline {{ $exec->tipo === 'processo' ? 'font-mono' : '' }}" title="Ver todas as verificações deste alvo">{{ $exec->alvo_rotulo }}</a>
+                                @else
+                                    —
+                                @endif
+                            </td>
                             <td class="px-3 py-2 align-top text-gray-700" data-label="Fonte">{{ $exec->fonte_nome }}</td>
                             <td class="px-3 py-2 align-top" data-label="Resultado">
                                 <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $exec->desfecho_rotulo }}</span>
                             </td>
+                            <td class="px-3 py-2 align-top text-right whitespace-nowrap" data-label="Cobrado">
+                                @if($exec->valor_cobrado !== null)
+                                    <div class="font-semibold tabular-nums text-gray-900">{{ Dinheiro::brl($exec->valor_cobrado) }}</div>
+                                @else
+                                    <div class="text-gray-500">—</div>
+                                @endif
+                                <div class="text-sm text-gray-500">{{ $exec->cobranca_rotulo }}</div>
+                                @if($exec->valor_estornado > 0)
+                                    <div class="text-sm font-semibold" style="color:var(--ui-tint-green-text)">estornado {{ Dinheiro::brl($exec->valor_estornado) }}</div>
+                                @endif
+                            </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma verificação de monitoramento com estes filtros.</td></tr>
+                        <tr><td colspan="7" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma verificação de monitoramento com estes filtros.</td></tr>
                     @endforelse
                     </tbody>
                 </table>

@@ -42,6 +42,9 @@ class AdminTrilhaConsultasController extends Controller
             'de' => $request->input('de'),
             'ate' => $request->input('ate'),
             'q' => trim((string) $request->input('q')),
+            // Só o bloco de monitoramento lê: processo, parte ou OAB.
+            'monitoramento_tipo' => in_array($request->input('monitoramento_tipo'), ['processo', 'parte', 'oab'], true)
+                ? $request->input('monitoramento_tipo') : null,
         ];
 
         $lotes = $this->trilha->lotes($filtros)->withQueryString();
@@ -64,6 +67,9 @@ class AdminTrilhaConsultasController extends Controller
             // dizia que uma conta com 38 processos varridos todo dia tinha feito 4 consultas.
             'monitoramento' => $this->monitoramento->aplicavel($filtros)
                 ? $this->monitoramento->execucoes($filtros)->withQueryString()
+                : null,
+            'resumoMonitoramento' => $this->monitoramento->aplicavel($filtros)
+                ? $this->monitoramento->resumo($filtros)
                 : null,
             'tab' => 'trilha-consultas',
         ];

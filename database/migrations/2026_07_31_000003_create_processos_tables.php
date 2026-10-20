@@ -566,25 +566,34 @@ return new class extends Migration
      */
     public function prepararExecucoesMonitoramento(): void
     {
-        if (Schema::hasTable('monitoramento_execucoes')) {
-            return;
+        if (! Schema::hasTable('monitoramento_execucoes')) {
+            Schema::create('monitoramento_execucoes', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->string('tipo', 16);
+                $table->unsignedBigInteger('alvo_id');
+                $table->string('alvo_rotulo', 255)->nullable();
+                $table->string('fonte_chave', 100)->nullable();
+                $table->string('desfecho', 32);
+                $table->unsignedInteger('novidades')->default(0);
+                $table->jsonb('detalhes')->nullable();
+                $table->timestamp('created_at');
+                $table->index(['user_id', 'created_at']);
+                $table->index(['tipo', 'alvo_id']);
+                $table->index('created_at');
+            });
         }
 
-        Schema::create('monitoramento_execucoes', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->string('tipo', 16);
-            $table->unsignedBigInteger('alvo_id');
-            $table->string('alvo_rotulo', 255)->nullable();
-            $table->string('fonte_chave', 100)->nullable();
-            $table->string('desfecho', 32);
-            $table->unsignedInteger('novidades')->default(0);
-            $table->jsonb('detalhes')->nullable();
-            $table->timestamp('created_at');
-            $table->index(['user_id', 'created_at']);
-            $table->index(['tipo', 'alvo_id']);
-            $table->index('created_at');
-        });
+        // Dinheiro da verificação (20/10/2026, delta aditivo aplicado em prod à mão). `valor_cobrado`
+        // nulo = nenhuma cobrança anotada (registro anterior, ou o débito expirou antes da leitura);
+        // zero é cobrança real de R$ 0 e `cobranca` diz por quê (franquia, mensalidade, plano...).
+        if (! Schema::hasColumn('monitoramento_execucoes', 'valor_cobrado')) {
+            Schema::table('monitoramento_execucoes', function (Blueprint $table) {
+                $table->decimal('valor_cobrado', 10, 2)->nullable();
+                $table->decimal('valor_estornado', 10, 2)->default(0);
+                $table->string('cobranca', 24)->nullable();
+            });
+        }
     }
 
     /** Delta independente: não instala nem ativa o motor TJSP. */

@@ -11,10 +11,12 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Djen\DjenIndisponivel;
 use App\Services\Djen\VarreduraOab;
+use App\Services\Monitoramento\CobrancaMonitoramento;
 use App\Services\Monitoramento\RegistroExecucaoMonitoramento as Execucao;
 use App\Services\Monitoramento\VarreduraProcessos;
 use App\Services\Monitoramento\VigilanciaPartes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
@@ -152,6 +154,67 @@ test('varredura de OAB registra novidades e a queda do DJEN', function () {
         ->and($e[0]->alvo_rotulo)->toContain('OAB 117177/SP');
 });
 
+// ------------------------------------------------------------------ dinheiro
+
+test('a cobrança do processo é anotada com valor e motivo, e o ledger confere', function () {
+    $user = User::factory()->create();
+    app(\App\Services\SaldoService::class)->add($user, 50.0, 'manual_add', 'saldo de teste');
+    $processo = tmMonitorado($user->id);
+
+    expect(app(CobrancaMonitoramento::class)->cobrarProcesso($processo))->toBe(CobrancaMonitoramento::COBRADO);
+
+    $anotada = Cache::get("monitoramento:cobranca:processo:{$processo->id}");
+    $debitado = -1 * (float) DB::table('credit_transactions')->where('type', 'monitoramento_processo')->sum('amount');
+    // Sem plano = Gratuito, que paga o processo por MENSALIDADE (2026-10-08): esta abre o mês.
+    $mensal = app(\App\Services\Monitoramento\PrecoMonitoramento::class)->mensalidadeProcessoDe($user);
+    expect($anotada)->not->toBeNull()
+        ->and($debitado)->toBeGreaterThan(0)
+        ->and($anotada['valor'])->toBe(round($debitado, 2))
+        ->and($anotada['base'])->toBe($mensal !== null ? Execucao::COBRANCA_MENSALIDADE : Execucao::COBRANCA_VERIFICACAO);
+
+    // A verificação seguinte, dentro do mês pago, é R$ 0 e diz por quê.
+    if ($mensal !== null) {
+        $processo->fresh()->update(['proxima_varredura_em' => now()->subMinute()]);
+        app(CobrancaMonitoramento::class)->cobrarProcesso($processo->fresh());
+        expect(Cache::get("monitoramento:cobranca:processo:{$processo->id}"))
+            ->toBe(['valor' => 0.0, 'base' => Execucao::COBRANCA_MENSALIDADE_VIGENTE]);
+    }
+});
+
+test('a linha guarda o cobrado anotado e o estorno feito na própria varredura', function () {
+    $processo = tmMonitorado();
+    Execucao::anotarCobranca(Execucao::TIPO_PROCESSO, $processo->id, 0.6, Execucao::COBRANCA_VERIFICACAO);
+    tmProvider([]); // tribunal mudo: a varredura estorna
+
+    app(VarreduraProcessos::class)->executar(collect([$processo]));
+
+    $e = tmExecucoes()->first();
+    $estorno = (float) DB::table('credit_transactions')->where('type', 'monitoramento_processo_refund')->sum('amount');
+    expect($e->desfecho)->toBe(Execucao::SEM_RESPOSTA)
+        ->and((float) $e->valor_cobrado)->toBe(0.6)
+        ->and($e->cobranca)->toBe(Execucao::COBRANCA_VERIFICACAO)
+        ->and((float) $e->valor_estornado)->toBe(round($estorno, 2))
+        // A anotação é consumida: a próxima verificação não herda o débito desta.
+        ->and(Cache::has("monitoramento:cobranca:processo:{$processo->id}"))->toBeFalse();
+});
+
+test('R$ 0 do mês já pago não apaga a mensalidade cobrada minutos antes', function () {
+    Execucao::anotarCobranca(Execucao::TIPO_PARTE, 7, 7.0, Execucao::COBRANCA_MENSALIDADE);
+    Execucao::anotarCobranca(Execucao::TIPO_PARTE, 7, 0.0, Execucao::COBRANCA_MENSALIDADE_VIGENTE, sobrescrever: false);
+
+    expect(Cache::get('monitoramento:cobranca:parte:7'))->toBe(['valor' => 7.0, 'base' => Execucao::COBRANCA_MENSALIDADE]);
+});
+
+test('OAB sai como incluso no plano, a R$ 0', function () {
+    $oab = OabMonitorada::create(['user_id' => User::factory()->create()->id, 'numero' => '117177', 'uf' => 'SP']);
+    Http::fake(['comunicaapi.pje.jus.br/*' => Http::response(['count' => 0, 'items' => []])]);
+
+    app(VarreduraOab::class)->janela($oab, '2026-09-28', '2026-09-29');
+
+    $e = tmExecucoes()->first();
+    expect((float) $e->valor_cobrado)->toBe(0.0)->and($e->cobranca)->toBe(Execucao::COBRANCA_COTA_PLANO);
+});
+
 test('falha ao registrar nunca derruba a varredura', function () {
     // Vigilância sem id: o insert viola NOT NULL e o registro engole o erro.
     app(Execucao::class)->parte(new VigilanciaParte(['tribunal' => '8.26']), ['chamadas' => 1], null);
@@ -161,9 +224,9 @@ test('falha ao registrar nunca derruba a varredura', function () {
 
 // ------------------------------------------------------------------ leitura
 
-function tmRegistro(int $userId, string $tipo, string $desfecho, string $rotulo, int $novidades = 0, ?string $quando = null): void
+function tmRegistro(int $userId, string $tipo, string $desfecho, string $rotulo, int $novidades = 0, ?string $quando = null, array $dinheiro = []): void
 {
-    DB::table('monitoramento_execucoes')->insert([
+    DB::table('monitoramento_execucoes')->insert($dinheiro + [
         'user_id' => $userId, 'tipo' => $tipo, 'alvo_id' => 1, 'alvo_rotulo' => $rotulo,
         'fonte_chave' => $tipo === 'oab' ? 'djen' : 'tjba_pje_primeiro_grau', 'desfecho' => $desfecho,
         'novidades' => $novidades, 'detalhes' => json_encode(['monitorado' => true]), 'created_at' => $quando ?? now(),
@@ -173,16 +236,28 @@ function tmRegistro(int $userId, string $tipo, string $desfecho, string $rotulo,
 test('a trilha admin lista as verificações de processo, parte e OAB', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $cliente = User::factory()->create(['email' => 'escritorio@monitora.test']);
-    tmRegistro($cliente->id, 'processo', 'novidade', '8023050-32.2022.8.05.0001', 2);
-    tmRegistro($cliente->id, 'parte', 'sem_novidade', 'Acme Comércio');
+    tmRegistro($cliente->id, 'processo', 'novidade', '8023050-32.2022.8.05.0001', 2, null,
+        ['valor_cobrado' => 0.6, 'valor_estornado' => 0, 'cobranca' => 'verificacao']);
+    tmRegistro($cliente->id, 'parte', 'sem_novidade', 'Acme Comércio', 0, null,
+        ['valor_cobrado' => 0, 'valor_estornado' => 0, 'cobranca' => 'cota_plano']);
     tmRegistro($cliente->id, 'oab', 'sem_resposta', 'OAB 117177/SP');
+    tmRegistro($cliente->id, 'processo', 'sem_resposta', '0000001-00.2025.8.26.0100', 0, null,
+        ['valor_cobrado' => 0.6, 'valor_estornado' => 0.6, 'cobranca' => 'verificacao']);
 
     $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
         ->assertSee('Monitoramento — processos, partes e OAB')
         ->assertSee('8023050-32.2022.8.05.0001')->assertSee('2 movimentações novas')
         ->assertSee('Parte monitorada')->assertSee('sem novidade')
         ->assertSee('OAB monitorada')->assertSee('DJEN não respondeu')
-        ->assertSee('escritorio@monitora.test');
+        ->assertSee('escritorio@monitora.test')
+        ->assertSee('por verificação')->assertSee('incluso no plano')->assertSee('valor não registrado')
+        // `Dinheiro::brl` separa "R$" do número com NBSP.
+        ->assertSee("estornado R$\u{A0}0,60")
+        // Resumo do recorte: 4 verificações, R$ 1,20 cobrados, R$ 0,60 estornados.
+        ->assertSeeInOrder(['4</strong> verificações', "cobrado <strong class=\"text-gray-900\">R$\u{A0}1,20",
+            "estornado <strong class=\"text-gray-900\">R$\u{A0}0,60", "líquido <strong class=\"text-gray-900\">R$\u{A0}0,60"], false);
+
+    expect(app(TrilhaMonitoramentoService::class)->execucoes(['monitoramento_tipo' => 'parte'])->total())->toBe(1);
 });
 
 test('filtro de pessoa e busca valem para o monitoramento; filtro de lote o esconde', function () {
@@ -206,7 +281,8 @@ test('filtro de pessoa e busca valem para o monitoramento; filtro de lote o esco
 test('a ficha do usuário resume o monitoramento por dia, sem afogar a timeline', function () {
     $u = User::factory()->create();
     foreach (range(1, 38) as $i) {
-        tmRegistro($u->id, 'processo', $i <= 2 ? 'novidade' : 'sem_novidade', "processo {$i}", $i <= 2 ? 1 : 0, '2026-10-19 15:00:00');
+        tmRegistro($u->id, 'processo', $i <= 2 ? 'novidade' : 'sem_novidade', "processo {$i}", $i <= 2 ? 1 : 0, '2026-10-19 15:00:00',
+            ['valor_cobrado' => $i <= 3 ? 0.6 : 0, 'valor_estornado' => 0, 'cobranca' => $i <= 3 ? 'verificacao' : 'franquia']);
     }
     tmRegistro($u->id, 'processo', 'sem_resposta', 'processo x', 0, '2026-10-20 12:00:00');
 
@@ -216,5 +292,5 @@ test('a ficha do usuário resume o monitoramento por dia, sem afogar a timeline'
         ->and($tl[0]['titulo'])->toBe('Monitoramento de processos · 1 verificação')
         ->and($tl[0]['detalhe'])->toContain('1 sem resposta')
         ->and($tl[1]['titulo'])->toBe('Monitoramento de processos · 38 verificações')
-        ->and($tl[1]['detalhe'])->toBe('2 com novidade');
+        ->and($tl[1]['detalhe'])->toBe('2 com novidade · R$ 1,80 cobrados');
 });

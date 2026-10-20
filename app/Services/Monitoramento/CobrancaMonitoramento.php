@@ -191,6 +191,14 @@ class CobrancaMonitoramento
             $atual->update(['cobrado_ate' => now()->addDays(PrecoMonitoramento::DIAS_DO_MES)]);
         }
 
+        // A trilha admin mostra o valor e o MOTIVO de cada verificação; R$ 0 não deixa linha no ledger.
+        RegistroExecucaoMonitoramento::anotarCobranca(RegistroExecucaoMonitoramento::TIPO_PROCESSO, $atual->id, $valor, match (true) {
+            $mensal !== null => $valor > 0 ? RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE : RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE_VIGENTE,
+            $valor > 0 => RegistroExecucaoMonitoramento::COBRANCA_VERIFICACAO,
+            $this->precos->dentroDaFranquia($user, $atual) => RegistroExecucaoMonitoramento::COBRANCA_FRANQUIA,
+            default => RegistroExecucaoMonitoramento::COBRANCA_SEM_CUSTO,
+        });
+
         return self::COBRADO;
     }
 
@@ -244,7 +252,7 @@ class CobrancaMonitoramento
                 }
                 $this->liberarVigilancia($atual, $reservarVarredura || $atual->cobranca_por_verificacao);
 
-                return ['estado' => self::VIGENTE];
+                return ['estado' => self::VIGENTE, 'base' => RegistroExecucaoMonitoramento::COBRANCA_COTA_PLANO];
             }
 
             if ($atual->cobranca_por_verificacao) {
@@ -265,13 +273,13 @@ class CobrancaMonitoramento
                 $this->liberarVigilancia($atual, true);
 
                 return ['estado' => 'reservado', 'vigilancia' => $atual, 'user' => $atual->user,
-                    'por_verificacao' => true, 'valor' => $valor];
+                    'por_verificacao' => true, 'valor' => $valor, 'continuacao' => $continuacao];
             }
 
             if ($atual->cobrado_ate?->isFuture()) {
                 $this->liberarVigilancia($atual, $reservarVarredura);
 
-                return ['estado' => self::VIGENTE];
+                return ['estado' => self::VIGENTE, 'base' => RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE_VIGENTE];
             }
 
             $user = $atual->user;
@@ -287,12 +295,17 @@ class CobrancaMonitoramento
             return ['estado' => 'reservado', 'vigilancia' => $atual, 'user' => $user, 'anterior' => $anterior];
         });
 
+        if ($decisao['estado'] === self::VIGENTE) {
+            RegistroExecucaoMonitoramento::anotarCobranca(RegistroExecucaoMonitoramento::TIPO_PARTE, $vigilancia->id, 0.0, $decisao['base'], sobrescrever: false);
+        }
+
         if ($decisao['estado'] !== 'reservado') {
             return $decisao['estado'];
         }
 
         /** @var VigilanciaParte $atual */
         $atual = $decisao['vigilancia'];
+        $valor = $decisao['valor'] ?? \App\Support\Consultas\ConsumoPlano::valor($decisao['user'], (float) $atual->preco_mensal);
 
         // `preco_mensal` é cravado na compra (`VigilanciaPartes::assinarUma`) e debitado LIMPO:
         // sem desconto de plano, porque a margem aqui é de ~R$ 1,00 e o desconto do tier de topo a
@@ -300,7 +313,7 @@ class CobrancaMonitoramento
         // ciclo já pago não é refeito.
         if (! $this->saldo->deduct(
             $decisao['user'],
-            $decisao['valor'] ?? \App\Support\Consultas\ConsumoPlano::valor($decisao['user'], (float) $atual->preco_mensal),
+            $valor,
             'vigilancia_parte',
             ($decisao['por_verificacao'] ?? false)
                 ? 'Verificação de '.$atual->nomeDaParte().' · '.$atual->tribunal.' · '.$atual->grau.'º grau'
@@ -315,6 +328,12 @@ class CobrancaMonitoramento
 
             return self::SEM_SALDO;
         }
+
+        RegistroExecucaoMonitoramento::anotarCobranca(RegistroExecucaoMonitoramento::TIPO_PARTE, $atual->id, $valor, match (true) {
+            ! ($decisao['por_verificacao'] ?? false) => RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE,
+            $decisao['continuacao'] ?? false => RegistroExecucaoMonitoramento::COBRANCA_CONTINUACAO,
+            default => RegistroExecucaoMonitoramento::COBRANCA_VERIFICACAO,
+        });
 
         return self::COBRADO;
     }
