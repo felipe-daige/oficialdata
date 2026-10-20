@@ -41,6 +41,20 @@ decidir() {
   echo religar
 }
 
+# Pausa de quem está trabalhando no atendente de propósito (parou para atualizar, testar…): sem ela o
+# religador o subiria de volta em 2 min. Arquivo com o epoch de FIM, nunca pausa eterna:
+#   echo $(( $(date +%s) + 3600 )) > /var/lib/rpa-religador/pausa-tjto   # só o TJTO, 1 h
+#   echo $(( $(date +%s) + 3600 )) > /var/lib/rpa-religador/pausa        # todos, 1 h
+# pausado <nome> <agora> → status 0 se pausado.
+pausado() {
+  local fim
+  for arquivo in "$ESTADO_DIR/pausa-$1" "$ESTADO_DIR/pausa"; do
+    fim=$(cat "$arquivo" 2>/dev/null) || continue
+    [[ "$fim" =~ ^[0-9]+$ ]] && [ "$fim" -gt "$2" ] && return 0
+  done
+  return 1
+}
+
 if [ -n "${RELIGADOR_SO_FUNCOES:-}" ]; then return 0 2>/dev/null || exit 0; fi
 
 registrar() { echo "$(date '+%F %T') $*" >> "$LOG"; }
@@ -86,6 +100,7 @@ for linha in "${ATENDENTES[@]}"; do
   idade=${idade:-ausente}
   ultima=$(cat "$ESTADO_DIR/$nome" 2>/dev/null || echo 0)
   decisao=$(decidir "$idade" "$max" "$(chrome_vivo "$perfil")" $((AGORA - ultima)))
+  if [ "$decisao" != ok ] && pausado "$nome" "$AGORA"; then decisao=pausado; fi
   DECISOES+=("$nome|$decisao|$idade|$ultima")
 
   if [ -n "$SIMULADO" ]; then echo "$nome: idade=$idade decisão=$decisao"; continue; fi

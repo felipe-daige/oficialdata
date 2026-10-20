@@ -163,6 +163,9 @@ na fila (`storage/app/private/rpa/*/pedidos`). Nada de restart com pedido em voo
 5. TJTO, SIGEF e eproc-transporte: o religador do host (`rpa-religador.timer`, `scripts/rpa/`) os sobe em
    até 2 min depois do Chrome `:92` voltar. Log: `/var/log/rpa-religador.log`; simular:
    `RELIGADOR_SIMULADO=1 bash scripts/rpa/rpa-religador.sh`.
+   **Parou um atendente de propósito?** Pause o religador, senão ele o sobe de volta em até 2 min:
+   `echo $(( $(date +%s) + 3600 )) > /var/lib/rpa-religador/pausa-tjto` (só o TJTO, 1 h; `pausa` = todos).
+   O arquivo guarda o fim da pausa: nunca pausa eterna.
 6. Chrome `:93` (e-CNPJ): relançar no mesmo perfil; subir o `mte-atendente` e clicar **Permitir** no
    VNC; se o gov.br caiu, login pelo e-CNPJ.
 7. Conferir o painel `/app/admin/sessoes` até tudo verde.
@@ -263,3 +266,5 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 - 2026-10-20 — F5: `JuntaSessaoCaiuAdmin` diz, por alvo, o último sinal bom (horário de SP) e o passo do
   catálogo, com botão para o painel; recuperação diz quanto tempo ficou fora; sessões relembram 1× por dia
   (canários públicos seguem 6 h). Próximo: F6 (ensaio do runbook, com janela combinada) e ativar `SEM_CONEXAO` do MTE.
+- 2026-10-20 — Religador ganhou pausa por arquivo com prazo: às 01:10 alguém parou TJTO e eproc-transporte
+  de propósito (SIGTERM apaga o `status.json`) e o religador os subiu de novo às 01:12, como desenhado.
