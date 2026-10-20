@@ -98,10 +98,12 @@ class RpaClient
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
             'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE',
             // Recusa SEM ato provada pelo nó (2026-10-15): o serviço tenta de novo ou dá o motivo.
-            'CAPTCHA_RECUSADO', 'NAO_PROTOCOLADO', 'RECUSADO_ORIGEM'],
+            'CAPTCHA_RECUSADO', 'NAO_PROTOCOLADO', 'RECUSADO_ORIGEM',
+            // Sem autorização da produção (AutorizacaoAtoPago, 2026-10-20): recusa antes do ato.
+            'NAO_AUTORIZADO'],
         '/onr/certidao/pedido' => ['PROTOCOLADO', 'JA_EXISTE', 'JA_EXISTE_NA_ORIGEM', 'AMBIGUO', 'NAO_ENVIADO',
             'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CREDITO_INDISPONIVEL',
-            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'],
+            'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'NAO_AUTORIZADO'],
         '/onr/certidao/estado' => ['AUSENTE', 'AMBIGUO', 'PROTOCOLADO', 'JA_EXISTE'],
     ];
 
@@ -940,9 +942,10 @@ class RpaClient
      *
      * @return array<string, mixed>
      */
-    public function protocolarPesquisaPrevia(\App\Services\Rpa\Dto\PesquisaPreviaConsulta $consulta): array
+    public function protocolarPesquisaPrevia(\App\Services\Rpa\Dto\PesquisaPreviaConsulta $consulta, ?string $chaveAutorizacao = null): array
     {
-        return $this->chamar('post', '/onr/pnb/pesquisa', $consulta->paraContratoOficial());
+        return $this->chamar('post', '/onr/pnb/pesquisa', $consulta->paraContratoOficial()
+            + array_filter(['chave_autorizacao' => $chaveAutorizacao]));
     }
 
     /**

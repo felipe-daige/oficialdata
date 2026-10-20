@@ -39,11 +39,24 @@ pest()->beforeEach(fn () => config()->set('advocacia.fontes_publicas_liberadas',
 
 // `rpa.onr.base_url` nasce vazio na config (rotas `/onr/*` no nó principal), mas o `.env` de produção
 // montado no app-test traz `RPA_ONR_BASE_URL=http://rpa-onr:3000`. Herdado, todo teste que falseia só
-// `rpa:3000/*` mandava as chamadas do ONR ao nó de PRODUÇÃO — 43 falhas em `tests/Feature/Rpa` em
-// 20/10/2026, salvas de virar chamada real só porque o token de teste toma `401` lá. Baseline = nó
-// principal; quem testa o nó próprio liga `rpa.onr.base_url` no próprio corpo.
+// `rpa:3000/*` mandava as chamadas do ONR ao nó de PRODUÇÃO. ⚠️ Corrigido em 20/10/2026: o "toma 401"
+// que se supunha era falso — o app-test tinha o RPA_TOKEN real, e um A/B sem esta linha pagou R$ 177,04
+// no ONR. Hoje o app-test nem alcança os robôs (extra_hosts) nem tem credencial paga (docker-compose).
+// Baseline = nó principal; quem testa o nó próprio liga `rpa.onr.base_url` no próprio corpo.
 pest()->beforeEach(fn () => config()->set('rpa.onr.base_url', ''))
     ->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
+
+// A autorização de ato pago (`AutorizacaoAtoPago`) é provada nos testes DELA e no robô; nos fluxos,
+// os testes montam pedido sem lote real e não devem tropeçar nela. Liberar aqui não gasta nada: o
+// app-test não alcança robô nem tem credencial. Quem testa a regra usa a classe real
+// (`app()->forgetInstance(...)` no próprio arquivo).
+pest()->beforeEach(fn () => app()->instance(\App\Services\Rpa\AutorizacaoAtoPago::class, new class extends \App\Services\Rpa\AutorizacaoAtoPago
+{
+    public function autorizar(string $rota, string $chave, ?int $loteId, ?float $valorMaximo): bool
+    {
+        return true;
+    }
+}))->in('Feature', 'Unit/Advocacia', 'Unit/Consultas');
 
 pest()->extend(Tests\TestCase::class)
     ->in('Unit/Admin');

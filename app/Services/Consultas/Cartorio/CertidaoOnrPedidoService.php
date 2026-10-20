@@ -11,6 +11,7 @@ use App\Notifications\PedidoProprioCertidaoAdmin;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Consultas\Providers\RpaRiDigitalCertidaoProvider;
 use App\Services\Provedores\RegistroCustoProvedor;
+use App\Services\Rpa\AutorizacaoAtoPago;
 use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,7 @@ class CertidaoOnrPedidoService
 
     /** Recusas do robô ANTES do ato: nada foi enviado ao cartório, o estorno não arrisca ato duplicado. */
     private const ANTES_DO_ATO = ['NAO_ENVIADO', 'SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CREDITO_INDISPONIVEL',
-        'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'JA_EXISTE_NA_ORIGEM'];
+        'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'JA_EXISTE_NA_ORIGEM', 'NAO_AUTORIZADO'];
 
     public function __construct(private RpaClient $rpa, private CaixaOnr $caixa) {}
 
@@ -141,6 +142,10 @@ class CertidaoOnrPedidoService
             || ! preg_match('/^\d{6}$/D', (string) ($preparo['cns'] ?? ''))) {
             return $this->recusarAntesDoAto($pedido, 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.',
                 $this->resumoPreparo($preparo, $emolumento));
+        }
+        // Sem autorização da produção o robô recusa o ato — ver AutorizacaoAtoPago (20/10/2026).
+        if (! app(AutorizacaoAtoPago::class)->autorizar('certidao', (string) $pedido->correlacao['chave_idempotencia'], $pedido->consulta_lote_id, $emolumento)) {
+            return $this->recusarAntesDoAto($pedido, 'O pedido não tem autorização de um usuário. Nenhum pedido foi enviado.', 'NAO_AUTORIZADO');
         }
         $c = $pedido->correlacao;
         $c['certidao_fase'] = 'envio';

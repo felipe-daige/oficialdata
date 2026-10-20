@@ -9,6 +9,7 @@ use App\Models\ProvedorCusto;
 use App\Models\User;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Services\Provedores\RegistroCustoProvedor;
+use App\Services\Rpa\AutorizacaoAtoPago;
 use App\Services\Rpa\RpaClient;
 use App\Support\Documento;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,12 @@ class MatriculaOnrPedidoService
             || (float) ($preparo['saldo'] ?? -1) < $emolumento) {
             return $this->recusarAntesDoAto($pedido, 'A preparação ou a cotação do ONR não foi confirmada. Nenhum pedido foi enviado.');
         }
+        // Sem autorização da produção o robô recusa o ato — ver AutorizacaoAtoPago (20/10/2026). Antes
+        // do captcha, que também custa.
+        $autorizacao = app(AutorizacaoAtoPago::class);
+        if (! $autorizacao->autorizar('vm', (string) $pedido->correlacao['chave_idempotencia'], $pedido->consulta_lote_id, $emolumento)) {
+            return $this->recusarAntesDoAto($pedido, 'O pedido não tem autorização de um usuário. Nenhum pedido foi enviado.');
+        }
         // Recusa SEM ato provada pelo nó (formulário de volta + lista vazia + saldo intacto, 2026-10-15):
         // captcha recusado ganha UMA nova tentativa, com outro token e outra chave — a anterior ficou
         // gravada no nó como desfecho sem ato e nunca é reusada.
@@ -92,6 +99,9 @@ class MatriculaOnrPedidoService
             if ($tentativa > 1) {
                 $c['chave_idempotencia'] = (string) Str::uuid();
                 $c['vm_tentativas_sem_ato'] = $tentativa - 1;
+                if (! $autorizacao->autorizar('vm', $c['chave_idempotencia'], $pedido->consulta_lote_id, $emolumento)) {
+                    return $this->recusarAntesDoAto($pedido, 'O pedido não tem autorização de um usuário. Nenhum pedido foi enviado.');
+                }
             }
             $pedido->update(['correlacao' => $c]); // durável ANTES do único HTTP que pode debitar
             if ($tentativa === 1) {
@@ -120,7 +130,7 @@ class MatriculaOnrPedidoService
                 return $this->recusarAntesDoAto($pedido, 'O portal do registro de imóveis não aceitou o pedido e nada foi cobrado. Pode pedir de novo.');
             }
             if (in_array($r['estado'] ?? '', ['SEM_SALDO', 'COTACAO_DIVERGENTE', 'TETO_EXCEDIDO', 'CAPTCHA_NECESSARIO',
-                'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE'], true)) {
+                'PROTOCOLO_DESLIGADO', 'PEDIDO_INVALIDO', 'CHAVE_DIVERGENTE', 'NAO_AUTORIZADO'], true)) {
                 return $this->recusarAntesDoAto($pedido, 'O ONR recusou o pedido antes do ato: '.$r['estado']);
             }
 

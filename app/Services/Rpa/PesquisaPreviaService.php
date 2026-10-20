@@ -278,6 +278,11 @@ class PesquisaPreviaService
             throw new \RuntimeException('Pagamento bloqueado: `rpa.onr.permitir_protocolo` está desligado.');
         }
 
+        // Sem autorização da produção o robô recusa o pagamento — ver AutorizacaoAtoPago (20/10/2026).
+        if (! app(AutorizacaoAtoPago::class)->autorizar('pnb-pagar', (string) $pedido->cobranca_uuid, $pedido->consulta_lote_id, (float) $pedido->valor_orcado)) {
+            throw new \RuntimeException('Pagamento bloqueado: o pedido não tem autorização de um usuário.');
+        }
+
         $r = $this->rpa->paraContaOnr($pedido->conta)->pagarPendente((string) $pedido->pesquisa_slug, (string) $pedido->cobranca_uuid);
 
         // Toda tentativa de pagamento pode ter mexido no saldo — inclusive as que falharam (medido).

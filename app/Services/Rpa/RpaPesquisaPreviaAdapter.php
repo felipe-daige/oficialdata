@@ -68,7 +68,15 @@ class RpaPesquisaPreviaAdapter implements PesquisaPreviaProvider
             return PesquisaPreviaResultado::falha('UF_SEM_COBERTURA', "A Pesquisa Prévia não alcança {$consulta->uf}.");
         }
 
-        return $this->mapearResultado((array) $this->rpa->protocolarPesquisaPrevia($consulta));
+        // Sem autorização da produção o robô recusa — ver AutorizacaoAtoPago (20/10/2026). O lote é o
+        // que o job marcou no ledger: quem chama aqui sem lote não é pedido de usuário.
+        $chave = (string) \Illuminate\Support\Str::uuid();
+        $lote = app(\App\Services\Provedores\RegistroCustoProvedor::class)->loteAtual();
+        if (! app(AutorizacaoAtoPago::class)->autorizar('pnb-pesquisa', $chave, $lote, null)) {
+            return PesquisaPreviaResultado::falha('NAO_AUTORIZADO', 'A pesquisa não tem autorização de um usuário. Nada foi protocolado.');
+        }
+
+        return $this->mapearResultado((array) $this->rpa->protocolarPesquisaPrevia($consulta, $chave));
     }
 
     /**
