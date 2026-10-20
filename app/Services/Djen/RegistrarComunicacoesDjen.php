@@ -6,6 +6,7 @@ use App\Models\DjenComunicacao;
 use App\Models\OabMonitorada;
 use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
+use App\Services\Monitoramento\ParteDoProcesso;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,6 +19,8 @@ use Illuminate\Support\Facades\DB;
  */
 class RegistrarComunicacoesDjen
 {
+    public function __construct(private ParteDoProcesso $partes) {}
+
     /**
      * @return array{novas: list<DjenComunicacao>, titular: ?string} `novas` fica vazia no backfill
      *                                                               (`$historica`): numa OAB saturada seriam dezenas de milhares de modelos na memória para nada
@@ -143,6 +146,7 @@ class RegistrarComunicacoesDjen
                 'primeira_vez_em' => now(), 'ultima_vez_visto_em' => now()],
         );
 
+        $this->partes->herdarNaCarteiraOab($processo);
         $oab->vincular($processo->id, 'djen');
 
         return $processo;

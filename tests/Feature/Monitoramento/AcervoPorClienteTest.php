@@ -228,7 +228,7 @@ test('processo sem vinculo vira o grupo Sem vinculo, com sentinela propria', fun
 
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=clientes')
         ->assertOk()
-        ->assertSee('Sem vínculo')
+        ->assertSee('Sem cliente vinculado')
         // Sentinela explícito: alvo em branco no endpoint devolveria o acervo INTEIRO achando que
         // o recorte não se aplicava.
         ->assertSee('data-abrir-grupo="sem-vinculo"', false);

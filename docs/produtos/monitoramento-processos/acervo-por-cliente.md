@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-16
+atualizado: 2026-10-20
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -16,6 +16,8 @@ O painel (`/app/processos`) continua sendo a visão da carteira monitorada.
 - [x] `?alvo=tipo:ID` mantém a carteira e seleciona a parte pedida; somente `?modo=lista` força a lista plana. Busca/filtros locais, paginação, seleção, vínculo, relatórios, prévia de movimentos e expansão paga preservados. Selecionar parte não marca atos como lidos.
 - [x] “Monitorar parte” abre três etapas na área principal. A revisão é do domínio de vigilância, com confirmação explícita e token revalidado no servidor. Não ativa o acompanhamento das movimentações dos CNJs encontrados.
 - [x] 35 testes/319 asserções da rodada principal; Chromium desktop/celular claro/escuro. Contratos, evidências e expectativas legadas de texto/preço estão na spec. As seções datadas abaixo descrevem o histórico do layout substituído.
+
+Log 20/10/2026 — Processo novo da carteira da OAB herda a pasta do principal (nunca a empresa própria); grupo renomeado para "Sem cliente vinculado". Ver [balde de conserto](#sem-vínculo-virou-balde-de-conserto-2026-09-16).
 
 Log 16/10/2026 — Carteira persistente e cadastro inline entregues; leia a seção vigente acima para a navegação atual.
 
@@ -115,6 +117,15 @@ O grupo continua existindo porque o legado existe e porque vínculo apontando pa
 cai nele. O que mudou é o papel: ele agora **oferece a saída**. Cada linha órfã tem
 `data-vincular-parte`, e o modal `_modal-vincular-parte.blade.php` abre com a **sugestão pronta**
 (a pasta do processo principal) antes da lista de clientes.
+
+**Carteira da OAB (2026-10-20).** DJEN (`RegistrarComunicacoesDjen`) e relação do tribunal
+(`CarteiraTribunalOab`) criavam o processo por `firstOrCreate` direto, sem passar pelo resolver: na
+conta 1 eram 760 processos no balde, 702 da OAB MS 9117 e 58 de OAB já removida. Agora o processo
+NOVO da carteira roda `ParteDoProcesso::herdarNaCarteiraOab()` — só o degrau da herança do
+principal, **nunca a empresa própria** (processo da OAB é de cliente do advogado). Medido no mesmo
+dia: a herança resolve 0 dos 760, e nem DJEN nem relação do tribunal trazem CPF/CNPJ das partes,
+então casar por documento não é possível com esses dados. O grupo passou a se chamar
+**"Sem cliente vinculado"** (frase do card do processo); a sentinela `grupo=sem-vinculo` não mudou.
 
 🔴 **Não existe backfill automático, e é de propósito.** Um script que adotasse órfão pela empresa
 própria arquivaria processo de terceiro na pasta do escritório. Por isso `vincularParte()` recusa

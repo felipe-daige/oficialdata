@@ -129,6 +129,40 @@ class ParteDoProcesso
     }
 
     /**
+     * Versão para a CARTEIRA DA OAB (DJEN e relação do tribunal): só o degrau 3.
+     *
+     * 🔴 Sem empresa própria, de propósito: processo achado pela OAB é de cliente do advogado, e
+     * arquivá-lo na pasta do escritório misturaria processo de terceiro com o da empresa — a mesma
+     * razão de não existir backfill automático do balde "Sem vínculo". Sem principal com pasta,
+     * fica `[null, null]` e o usuário vincula pela tela.
+     *
+     * @return array{0: ?int, 1: ?int} `[participante_id, cliente_id]`
+     */
+    public function paraCarteiraOab(int $userId, string $numeroCnj): array
+    {
+        $herdado = $this->doProcessoPrincipal($userId, $numeroCnj);
+
+        return [$herdado['participante_id'] ?? null, $herdado['cliente_id'] ?? null];
+    }
+
+    /**
+     * Pasta herdada pelo processo que a carteira da OAB acabou de criar. Processo que já existia
+     * fica como está: a pasta dele foi decidida antes, às vezes pelo próprio usuário.
+     */
+    public function herdarNaCarteiraOab(Processo $processo): void
+    {
+        if (! $processo->wasRecentlyCreated || $processo->participante_id !== null || $processo->cliente_id !== null) {
+            return;
+        }
+
+        [$participanteId, $clienteId] = $this->paraCarteiraOab((int) $processo->user_id, (string) $processo->numero_cnj);
+
+        if ($participanteId !== null || $clienteId !== null) {
+            $processo->update(['participante_id' => $participanteId, 'cliente_id' => $clienteId]);
+        }
+    }
+
+    /**
      * Parte do processo ao qual ESTE número está apensado (ou que está apensado a ele).
      *
      * Os dois sentidos de `processo_vinculos` servem: apenso e principal são o mesmo litígio para

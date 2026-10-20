@@ -135,3 +135,26 @@ it('não consulta carteira TJGO sem complemento explícito', function () {
         ->and($carteira->buscar($oab)['fontes'])->toBe(0);
     Http::assertNothingSent();
 });
+
+it('processo novo da carteira herda a pasta do principal e, sem principal, não cai na empresa própria', function () {
+    config(['monitoramento_oab.tjba_militancia' => true]);
+    $user = User::factory()->create();
+    $oab = OabMonitorada::create(['user_id' => $user->id, 'numero' => '60205', 'uf' => 'BA', 'estados' => ['BA']]);
+    App\Models\Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'nome' => 'ESCRITORIO', 'razao_social' => 'ESCRITORIO',
+        'documento' => '11444777000161', 'is_empresa_propria' => true]);
+    $cliente = App\Models\Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'nome' => 'ACME', 'razao_social' => 'ACME', 'documento' => '11222333000181']);
+    $principal = App\Models\Processo::withoutGlobalScopes()->create(['user_id' => $user->id, 'numero_cnj' => '00000010120248050001', 'cliente_id' => $cliente->id]);
+    App\Models\ProcessoVinculo::create(['processo_id' => $principal->id, 'numero_cnj' => '00112610720248050001', 'tipo' => App\Models\ProcessoVinculo::TIPO_APENSO]);
+    $this->mock(App\Services\Djen\TjbaMilitanciaCarteira::class)->shouldReceive('consultar')->once()
+        ->andReturn(['inicio' => '01/01/1900', 'fim' => '04/10/2026', 'processos' => [
+            ['processo' => '00112610720248050001', 'atuacoes' => []],
+            ['processo' => '00338777320248050001', 'atuacoes' => []],
+        ]]);
+
+    app(CarteiraTribunalOab::class)->buscar($oab);
+
+    $apenso = App\Models\Processo::withoutGlobalScopes()->where('numero_cnj', '00112610720248050001')->firstOrFail();
+    $solto = App\Models\Processo::withoutGlobalScopes()->where('numero_cnj', '00338777320248050001')->firstOrFail();
+    expect($apenso->cliente_id)->toBe($cliente->id)
+        ->and($solto->cliente_id)->toBeNull()->and($solto->participante_id)->toBeNull();
+});

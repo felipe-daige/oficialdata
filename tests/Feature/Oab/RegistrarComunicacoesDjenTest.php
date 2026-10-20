@@ -136,3 +136,38 @@ it('inscrição com complemento só recebe publicações do destinatário exato 
     $this->svc->registrar($this->oab, [itemDjen(['id' => 801, 'status' => 'C', 'destinatarioadvogados' => null])], historica: false);
     expect(DjenComunicacao::first()->status)->toBe('C');
 });
+
+it('processo novo apensado a um processo com pasta herda a pasta do principal', function () {
+    $cliente = App\Models\Cliente::create(['user_id' => $this->u->id, 'tipo_pessoa' => 'PJ', 'nome' => 'ACME', 'razao_social' => 'ACME', 'documento' => '11222333000181']);
+    $principal = Processo::create(['user_id' => $this->u->id, 'numero_cnj' => '00000010120268260022', 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => 1]);
+    App\Models\ProcessoVinculo::create(['processo_id' => $principal->id, 'numero_cnj' => '10007440420268260022', 'tipo' => App\Models\ProcessoVinculo::TIPO_APENSO]);
+
+    $this->svc->registrar($this->oab, [itemDjen()], historica: false);
+
+    $novo = Processo::where('numero_cnj', '10007440420268260022')->firstOrFail();
+    expect($novo->cliente_id)->toBe($cliente->id)->and($novo->participante_id)->toBeNull();
+});
+
+it('processo novo sem principal fica sem pasta — nunca cai na empresa própria', function () {
+    // Processo da carteira da OAB é de cliente do advogado: arquivá-lo na pasta do escritório
+    // misturaria processo de terceiro com o da empresa (docs/produtos/monitoramento-processos/acervo-por-cliente.md).
+    App\Models\Cliente::create(['user_id' => $this->u->id, 'tipo_pessoa' => 'PJ', 'nome' => 'ESCRITORIO', 'razao_social' => 'ESCRITORIO',
+        'documento' => '11222333000181', 'is_empresa_propria' => true]);
+
+    $this->svc->registrar($this->oab, [itemDjen()], historica: false);
+
+    $novo = Processo::where('numero_cnj', '10007440420268260022')->firstOrFail();
+    expect($novo->cliente_id)->toBeNull()->and($novo->participante_id)->toBeNull();
+});
+
+it('processo que já existia não tem a pasta trocada pela herança', function () {
+    $outro = App\Models\Cliente::create(['user_id' => $this->u->id, 'tipo_pessoa' => 'PJ', 'nome' => 'OUTRO', 'razao_social' => 'OUTRO', 'documento' => '11444777000161']);
+    $cliente = App\Models\Cliente::create(['user_id' => $this->u->id, 'tipo_pessoa' => 'PJ', 'nome' => 'ACME', 'razao_social' => 'ACME', 'documento' => '11222333000181']);
+    $principal = Processo::create(['user_id' => $this->u->id, 'numero_cnj' => '00000010120268260022', 'cliente_id' => $cliente->id, 'tribunal' => '8.26', 'grau' => 1]);
+    App\Models\ProcessoVinculo::create(['processo_id' => $principal->id, 'numero_cnj' => '10007440420268260022', 'tipo' => App\Models\ProcessoVinculo::TIPO_APENSO]);
+    $existente = Processo::create(['user_id' => $this->u->id, 'numero_cnj' => '10007440420268260022', 'cliente_id' => $outro->id, 'tribunal' => '8.26', 'grau' => 1]);
+
+    $this->svc->registrar($this->oab, [itemDjen()], historica: false);
+
+    expect($existente->fresh()->cliente_id)->toBe($outro->id);
+});

@@ -204,9 +204,10 @@ class AcervoAgrupado
                 'tipo' => $tipo,
                 'id' => $id,
                 'chave' => $tipo === null ? '' : "{$tipo}:{$id}",
-                // Vínculo apontando para cadastro que não existe mais cai em "Sem vínculo" em vez
-                // de sumir: o processo continua no acervo e precisa aparecer em algum lugar.
-                'nome' => $nome !== '' ? $nome : 'Sem vínculo',
+                // Vínculo apontando para cadastro que não existe mais cai em "Sem cliente vinculado"
+                // em vez de sumir: o processo continua no acervo e precisa aparecer em algum lugar.
+                // Mesma frase do card do processo; a sentinela da URL segue `sem-vinculo`.
+                'nome' => $nome !== '' ? $nome : 'Sem cliente vinculado',
                 'documento' => $parte->documento ?? null,
                 'total' => (int) $linha->total,
                 'monitorados' => (int) $linha->monitorados,

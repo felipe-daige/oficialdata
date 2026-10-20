@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-20
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
@@ -408,6 +408,8 @@ confere raro, pelo tribunal. Onde o tribunal não busca por OAB, o card diz "só
 - [x] Carteira TJGO integrada por inscrição completa, com checkpoint `carteira_tjgo` transacional junto aos vínculos. Quatro páginas por job; continuidade agendada cinco segundos depois, proteção de sobreposição por OAB e reinício ao editar estados. Não sobrescreve fichas/monitoramento; grau só quando declarado pela ficha.
 - [x] Cobertura da tela/modal calculada por inscrição. Limite total 40 páginas, sigilosos e acervos externos mantêm GO parcial; limite/falha não carimbam `carteira_buscada_em`. Limite aparece como Parcial e encerra polling, sem declarar acervo completo.
 - [ ] Nova homologação ao vivo da carteira completa pela fila/origem ainda pendente; detalhes judiciais e limites ficam na [ficha TJGO](../../provedores/tjgo/README.md#cadastro-e-carteira-oab--08102026).
+
+Log: 2026-10-20 — Processo novo do DJEN/carteira herda a pasta do processo principal (`ParteDoProcesso::herdarNaCarteiraOab`), sem cair na empresa própria; o resto fica em "Sem cliente vinculado" no acervo. O DJEN não traz CPF/CNPJ das partes, então não há casamento por documento. Detalhe em [acervo por cliente](acervo-por-cliente.md#sem-vínculo-virou-balde-de-conserto-2026-09-16).
 
 Log: 2026-10-08 — Cadastro com complemento, DJEN exato e carteira GO retomável implementados/testados; revisão visual desktop/celular claro/escuro, sem cadastro de cliente nem consultas pagas nesta rodada.
 

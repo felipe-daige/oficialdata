@@ -7,13 +7,14 @@ use App\Models\Processo;
 use App\Services\Consultas\FonteRegistry;
 use App\Services\Consultas\Fontes\Advocacia\EsajProcessosFonteBase;
 use App\Services\Consultas\ProviderResolver;
+use App\Services\Monitoramento\ParteDoProcesso;
 
 /** Carteira da OAB pela busca do PRÓPRIO tribunal, nos estados marcados — só onde foi medida. */
 class CarteiraTribunalOab
 {
     private const MAX_PAGINAS = 40; // 25 × 40 = teto de 1.000 do portal
 
-    public function __construct(private FonteRegistry $registry, private ProviderResolver $providers, private ProgressoOab $progresso, private TjbaMilitanciaCarteira $militancia) {}
+    public function __construct(private FonteRegistry $registry, private ProviderResolver $providers, private ProgressoOab $progresso, private TjbaMilitanciaCarteira $militancia, private ParteDoProcesso $partes) {}
 
     /** @return list<EsajProcessosFonteBase> */
     private function fontesDe(array $ufs, ?OabMonitorada $oab = null): array
@@ -57,6 +58,7 @@ class CarteiraTribunalOab
                         ['user_id' => $oab->user_id, 'numero_cnj' => $item['processo']],
                         ['tribunal' => '8.05', 'monitorado' => false, 'primeira_vez_em' => now(), 'ultima_vez_visto_em' => now()],
                     );
+                    $this->partes->herdarNaCarteiraOab($p);
                     $extras = $p->extras ?? [];
                     $extras['tjba_militancia'][$oab->uf.$oab->numero] = ['inicio' => $relacao['inicio'], 'fim' => $relacao['fim'], 'atuacoes' => $item['atuacoes']];
                     $p->update(['extras' => $extras]);
@@ -299,6 +301,7 @@ class CarteiraTribunalOab
                 'primeira_vez_em' => now(), 'ultima_vez_visto_em' => now()] + $dadosTjgo,
         );
 
+        $this->partes->herdarNaCarteiraOab($p);
         $novo = ! \Illuminate\Support\Facades\DB::table('oab_processos')->where('oab_monitorada_id', $oab->id)->where('processo_id', $p->id)->exists();
         $oab->vincular($p->id, 'tribunal');
 
