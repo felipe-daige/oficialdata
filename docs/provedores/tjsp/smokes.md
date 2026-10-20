@@ -1,11 +1,127 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-20
 owner: OficialData
 tags: [provedor, evidencias, tjsp]
 ---
 
 # TJSP — provas e smokes
+
+## 2026-10-20 — Consulta pública eproc por CNJ, todas as instâncias (pago, autorizado)
+
+Usuário autorizou captcha e proxy. Script avulso no `oficialdata-app-1` chamando
+`EsajProvider::consultar` com override de config só no processo; depois ponta a ponta já com a
+config de produção. CapSolver Turnstile + IPRoyal residencial (sessão nova por chamada).
+
+| # | Instância/host | CNJ | Status | s | R$ captcha |
+|---|---|---|---|---|---|
+| 1–2 | SP / 1g | 0035894-28.2023.8.26.0100 (migrado) | sucesso (1ª leitura com campo errado no script) | 11,2 / 9,0 | 0,02 |
+| 3 | TJSP / 1g | 4011380-78.2025.8.26.0000 | nao_encontrado (host errado) | 13,2 | 0,01 |
+| 4 | TJSP / 2g | 4011380-78.2025.8.26.0000 | sucesso, 14ª Câm. Dir. Privado | 9,5 | 0,01 |
+| 5 | TJSP / 2g | 4014334-97.2025.8.26.0000 | sucesso, 35ª Câm., baixado | 11,5 | 0,01 |
+| 6–7 | TUR / 1g | 4000935-07.2025.8.26.0483, 4019044-26.2026.8.26.0001 | sucesso, 7ª Turma Recursal | 11,0 / 8,4 | 0,02 |
+| 8 | SP / 1g | 4043909-65.2026.8.26.0114 (RPV Fazenda Campinas) | sucesso | 13,3 | 0,01 |
+| 9 | SP / 1g | 4000935-07.2025.8.26.0483 (turma) | sucesso: SP acha turma | 8,9 | 0,01 |
+| 10–11 | TJSP / 2g, teor | 4011380… (sem doc nos 10 eventos), 4014334… (acórdão 9.584 caracteres) | sucesso | 9,4 / 13,2 | 0,02 |
+| 12 | produção, e-SAJ → eproc 2G | 4014334-97.2025.8.26.0000 | sucesso com teor | 15,7 | 0,01 |
+| 13 | produção, e-SAJ 2G | 2210819-07.2025.8.26.0000 | sucesso pelo e-SAJ, sem captcha | 1,6 | 0 |
+
+Total ~R$0,12 de captcha + banda residencial (não medida por chamada). Formulário público lido
+de graça: opções `SP`/`TUR` → `eproc-consulta…/consulta_1g/`, `TJSP` → `eproc2g-consulta…/eproc/`.
+DJEN 01–19/10 (grátis): nenhuma execução fiscal nativa do eproc. Mudança: `config/consultas.php`
+(`instancias.segundo-grau`, `urls.segundo-grau`) e `EsajProvider` (host por instância);
+`config:cache` em app/scheduler/workers e workers com PID novo conferido.
+
+## 2026-10-19 (noite) — Ampliação eproc Jus Postulandi: baixados, volume, 2º grau
+
+Mesma sessão do display93, inspeção VNC loopback (5913), só formulário oficial de consulta; nada
+peticionado, nenhum cookie exportado, custo R$0. Executado pelo Codex até o limite de uso dele;
+provas conferidas e registradas por outra sessão.
+
+| Recorte | Resultado | Evidência |
+|---|---|---|
+| SP/1º, CNPJ USP, Exibir Baixados | 25 registros, 3 páginas, inclui baixados e CNJ de 19/10 10h11 | `sp-usp-*` |
+| SP/1º, CNPJ INSS | 2.119 registros; p.212 (2.111–2.119) aberta; carregamento lento | `sp-inss-*` |
+| Base TJSP (2º) | SSO recusou extração do certificado; painel 2G sem menu de consulta; “Link sem assinatura” | `tjsp-2g-*` |
+| Base EF (20/10 00h) | Login por certificado no 2º clique; menu sem “Consultar Processos”, só relatório dos processos do próprio usuário | `ef-*` |
+| Base TJSP, nova tentativa (20/10 00h08) | Login por certificado falhou 3×, mesmo erro de extração; parado para não arriscar bloqueio | `2g-login-*` |
+| Turmas | Não listadas como base; classe “Recurso Inominado” só a militar desativada | — |
+| Sessão | SP e EF logadas ao recarregar após ~2h20 sem uso | `sp-reload-sessao`, `ef-reload-sessao` |
+
+Interrompido às 21h50 quando o classificador do auto mode passou a recusar comandos VNC na sessão
+autenticada; retomado após autorização expressa do usuário e saída do auto mode, cada comando
+aprovado por ele. Conclusão: pelo perfil Jus Postulandi só a base SP (1º grau) busca CPF/CNPJ de
+terceiros. Entre 21h22 e 21h47 a aba 1G foi navegada para outro CNJ e um documento de evento
+foi aberto (DESPADEC1) por agente não identificado; as três sessões Claude vivas negaram autoria; provável sessão do Radar já encerrada (commit
+375da655, 21h39, mediu abertura de atos/anexos no Jus Postulandi, VNC próprio 5914).
+Evidências em `assets-privados/tjsp-vigilancia-20261017/eproc-ampliacao-20261019/`.
+
+## 2026-10-19 — Continuação autorizada: CPF terceiro positivo
+
+Após o bloqueio inicial registrado abaixo, usuário autorizou expressamente testar o CPF da
+autora de `4001290-61.2026.8.26.0457` (“sim autorizo pode rodar”). Uma pesquisa documental
+no formulário autenticado Jus Postulandi/baseSP retornou2 registros: o CNJ de controle e
+`4001258-56.2026.8.26.0457`. Mesma autora publicada nos dois; contra USP e outra PJ,
+respectivamente. Rodapé exibiu1até2de2. Baixados desmarcado, sem filtro de classe. CPF integral
+restrito às capturas privadas, não reproduzir em documentação. CPF/CNPJ terceiros positivos
+agora comprovados nessa base; outros graus, volume, completude e integração não homologados.
+
+Capturas: `jus-postulandi-20261019/cpf-terceiro-autorizado-dois-resultados.png` e
+`jus-postulandi-20261019/cpf-terceiro-autorizado-lista.png`, sob o diretório privado indicado
+abaixo. Chrome/perfil/2FA preservados, conexão VNC só loopback, sem login novo, cookie/chave
+exportados, solver, peças, protocolo, DDL, gate ou monitoramento. Custo tarifadoR$0.
+
+## 2026-10-19 — Consulta autenticada por documento e ficha CNJ
+
+Usuário autorizou testar o login existente. Chrome preservado, Jus Postulandi/baseSP/1ºgrau.
+VNC temporário ligado somente em127.0.0.1:5913 dentro do container, sem acesso externo;
+interação no formulário oficial, sem exportar cookies/chaves ou reiniciar navegador/RPA.
+
+| Operação | Resultado real | Limite |
+|---|---|---|
+| CNPJ próprio da empresa | “Nenhum processo (em movimento) encontrado” | Baixados desmarcado; não negativa integral |
+| CPF próprio do titular | Mesmo resultado vazio | Aceitação do filtro, não controle PF positivo |
+| CNPJ USP `63025530000104` | Lista de6 registros; contém `4001290-61.2026.8.26.0457` com USP ré | Uma PJ e uma base; volume/completude não provados |
+| CNJ `4001290-61.2026.8.26.0457` | Ficha abriu; partes/documentos/polos e eventos publicados acessíveis | Sem peças/documentos, sigilo ou graus adicionais testados |
+
+Ficha exibiu autora PF e USP com CNPJ exato, juízo/classe/autuação/situação; eventos lidos
+incluíram despacho, intimação, redistribuição e distribuição. Não publicar CPF integral em docs.
+Tipos oferecidos: CNJ/chave, nome, CPF/CNPJ, OAB, originário/relacionado, CDA e IPL; mera presença
+de opção não homologa seu uso. Aviso: entidades com muitos processos não podem ser consultadas.
+Nenhuma medição de teto, baixados, paginação, outras bases/graus ou completude universal.
+
+Controle PF terceiro positivo **não executado**: revisão automática rejeitou consulta pelo CPF
+publicado na ficha por ausência de autorização específica para esse titular/payload; nenhuma
+tentativa alternativa. Custos tarifadosR$0; sem solver/proxy pago, protocolo, DDL ou gates.
+Capturas privadas em `assets-privados/tjsp-vigilancia-20261017/jus-postulandi-20261019/`:
+`cnpj-proprio-sem-resultados.png`, `cpf-proprio-sem-resultados.png`,
+`usp-cnpj-seis-resultados.png`, `usp-lista-capa.png`, `cnj-capa-partes-polos.png`,
+`cnj-eventos-publicados.png`. Reiteração de sessão/2FA e integração recorrente pendentes.
+
+## 2026-10-19 — Inspeção pública do certificado instalado e acesso alternativo
+
+**Continuação posterior, após interação humana:** usuário relatou identificação do CPF pelo
+certificado, erro de usuário inexistente, criação de cadastro Jus Postulandi (responsável da PJ,
+sem OAB) e login concluído. Informou opção **não pedir novamente2FA neste dispositivo** marcada;
+isso é relato humano, não ensaio de persistência/expiração. VNC local autenticado no display93
+mostrou aba “eproc - Painel Jus Postulan…”, com outro serviço na aba ativa inicial. Chrome atual
+usa `/tmp/govbr-diagnostico-20261019/perfil`; DevToolsActivePort desse perfil é histórico, sem
+CDP funcional. Preservados Chrome/cookies/perfil, sem exportação de sessão. Leitor VNC local
+temporário usa senha existente sem imprimi-la. Captura transitória em `/tmp` sem cópia para
+docs. Captura posterior confirmou Painel Jus Postulandi autenticado, baseSP/1ºgrau, com menu
+Consulta Processual disponível; ainda sem abrir formulário ou medir busca CPF/CNPJ de terceiros.
+Nenhuma consulta processual, solver, envio, DDL ou gate; custo tarifado novoR$0.
+
+Diagnóstico autorizado pelo usuário após erro relatado `Unable to extract user identity from
+specified certificate`. `certutil -L` no NSS `/home/rpa/.pki/nssdb`, sem exportação da chave
+privada: fingerprint SHA256 `6f2557997b1f486ea30207bce2efabbe93bd9b4c6925e07ad7eb59cf462474a7`,
+e-CNPJ A1 da empresa, válido24/08/2026–24/08/2027 e `TLS Web Client Authentication` presente.
+Não transcrever identidade pessoal/SAN do responsável. clientAuth ausente descartado;
+incompatibilidade com extrator SSO ainda hipótese, sem recomendação de compra de certificado.
+Leitura CDP da aba pública confirmou link oficial `index.php?sso=N` e alternativa Certisign.
+Alternativa aberta em aba nova preservando as anteriores: timeout de navegação20s, sem
+autenticação comprovada. Nenhum reinício, modificação NSS, exportação de cookie/chave, consulta
+por documento/CNJ, contratação, solver/proxy pago, gate ou DDL. Custo tarifado novo R$0.
 
 [Visão geral](README.md) · [Catálogo](catalogo-operacional.md)
 

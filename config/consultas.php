@@ -323,9 +323,10 @@ return [
                      * `TJSP` (2º) e `TUR` (turma recursal). Valor errado devolve o formulário com
                      * `200` e o erro escondido num `<textarea id="txaInfraValidacao">`.
                      *
-                     * Só `primeiro-grau` está aqui porque só ele foi MEDIDO. O caminho do 2º grau
-                     * (`consulta_2g`) não passou por smoke, e declarar host sem medição é como se
-                     * vende cobertura falsa.
+                     * ✅ MEDIDOS em 2026-10-20 (docs/provedores/tjsp/smokes.md): `SP` traz 1º grau,
+                     * Fazenda Pública E turma recursal (número de turma termina no código da
+                     * comarca, igual ao 1º grau, e a instância `SP` o acha); `TJSP` traz o 2º grau,
+                     * mas SÓ no host próprio (`urls`) — no host do 1º grau responde "não localizado".
                      */
                     'consulta_unificada' => [
                         'url' => env(
@@ -333,7 +334,13 @@ return [
                             'https://eproc-consulta.tjsp.jus.br/consulta_1g/externo_controlador.php?acao=tjsp@consulta_unificada_publica/consultar',
                         ),
                         'sitekey' => env('ESAJ_TJSP_UNIFICADA_SITEKEY', '0x4AAAAAABC6galUOytMs1K-'),
-                        'instancias' => ['primeiro-grau' => 'SP'],
+                        'instancias' => ['primeiro-grau' => 'SP', 'segundo-grau' => 'TJSP'],
+                        'urls' => [
+                            'segundo-grau' => env(
+                                'ESAJ_TJSP_UNIFICADA_2G_URL',
+                                'https://eproc2g-consulta.tjsp.jus.br/eproc/externo_controlador.php?acao=tjsp@consulta_unificada_publica/consultar',
+                            ),
+                        ],
                         // O que o CapSolver cobra por Turnstile resolvido, em R$. Declarado para o
                         // `RespostaProvider` não afirmar `price: 0.0` numa chamada que custou.
                         'custo_captcha' => (float) env('ESAJ_TJSP_UNIFICADA_CUSTO', 0.01),

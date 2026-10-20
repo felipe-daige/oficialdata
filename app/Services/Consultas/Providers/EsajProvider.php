@@ -464,7 +464,9 @@ class EsajProvider implements ConsultaProvider
         }
 
         $instancia = (string) ($config['instancias'][$portal['grau_slug']] ?? '');
-        $url = (string) ($config['url'] ?? '');
+        // 🔴 Cada instância tem o PRÓPRIO host (o `data-url` da opção no formulário público). Postar
+        // `TJSP` no host do 1º grau gasta o captcha e devolve "não localizado" — medido em 2026-10-20.
+        $url = (string) ($config['urls'][$portal['grau_slug']] ?? $config['url'] ?? '');
         $sitekey = (string) ($config['sitekey'] ?? '');
 
         // ⚠️ Caderno sem instância medida NÃO tenta adivinhar o código. `instancia` errada devolve

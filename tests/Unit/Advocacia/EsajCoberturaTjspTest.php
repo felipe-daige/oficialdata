@@ -499,6 +499,47 @@ it('não abre a porta do eproc para caderno sem instância medida', function () 
 });
 
 /**
+ * 🔴 O 2º grau do eproc mora em OUTRO host (`eproc2g-consulta`). Medido em 2026-10-20: postar
+ * `instancia=TJSP` no host do 1º grau gasta o captcha e devolve "não localizado" para agravo que
+ * existe; no host próprio a mesma consulta traz a ficha. O formulário público declara o host de
+ * cada instância no `data-url` da opção.
+ */
+it('consulta o 2º grau do eproc no host próprio dele', function () {
+    config()->set('consultas.providers.esaj.portais.tjsp', [
+        'url' => 'https://esaj.test',
+        'consulta_unificada' => [
+            'url' => 'https://eproc.test/consultar',
+            'urls' => ['segundo-grau' => 'https://eproc2g.test/consultar'],
+            'sitekey' => '0xTESTE',
+            'instancias' => ['primeiro-grau' => 'SP', 'segundo-grau' => 'TJSP'],
+            'custo_captcha' => 0.01,
+        ],
+    ]);
+    config()->set('rpa.proxy', ['ativo' => true, 'host' => '10.0.0.1', 'porta' => 3128, 'tipo' => 'http']);
+
+    Http::fake([
+        'esaj.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado')),
+        'eproc2g.test/*' => Http::response(eprocFicha('tjsp_unificada_ficha')),
+        'eproc.test/*' => Http::response(esajFicha('tjsp_cpopg_sem_resultado')),
+    ]);
+
+    $capsolver = Mockery::mock(CapSolver::class);
+    $capsolver->shouldReceive('resolverTurnstile')->once()
+        ->withArgs(fn ($sitekey, $url) => $url === 'https://eproc2g.test/consultar')
+        ->andReturn('token-de-teste');
+
+    $resposta = (new EsajProvider(capsolver: $capsolver))
+        ->consultar('esaj/tjsp/segundo-grau', ['processo' => '40113807820258260000']);
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->price)->toBe(0.01);
+    Http::assertSent(fn ($r) => $r->method() === 'POST'
+        && str_starts_with($r->url(), 'https://eproc2g.test/')
+        && ($r->data()['instancia'] ?? null) === 'TJSP');
+    Http::assertNotSent(fn ($r) => str_starts_with($r->url(), 'https://eproc.test/'));
+});
+
+/**
  * 🔴 A unificada roteia de volta para o e-SAJ quando o processo é do SAJ. Só então "não existe" é
  * afirmável — e a frase precisa dizer que as DUAS portas foram consultadas.
  */

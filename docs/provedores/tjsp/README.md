@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
@@ -8,6 +8,121 @@ tags: [judicial, tribunal, tjsp]
 > **Catálogo e execução (07/10/2026):** [inventário operacional](catalogo-operacional.md), com chaves comerciais e caminhos próprios/revenda. [Todas as origens](../origens.md).
 
 # TJSP — memória de cobertura
+
+## Consulta pública por número em todas as instâncias — 20/10/2026
+
+Usuário autorizou captcha e proxy (“o que importa é dar certo”). Executor existente
+(`EsajProvider::porNumeroNoEproc`, CapSolver Turnstile + residencial), 12 consultas, ~R$0,12 de
+captcha mais banda residencial. **Em produção desde 20/10.**
+
+| Instância | Controles | Resultado |
+|---|---|---|
+| `SP` 1º grau | migrado `0035894-28.2023.8.26.0100` (2×) | ficha, partes, 10 eventos, ~9s |
+| `SP` Fazenda Pública | RPV `4043909-65.2026.8.26.0114` (3ª Vara Faz. Campinas) | ficha, baixado, 13s |
+| `TUR` turmas recursais | `4000935-07.2025.8.26.0483`, `4019044-26.2026.8.26.0001` | 7ª Turma Recursal Cível, 10 eventos |
+| `SP` com número de turma | `4000935-07.2025.8.26.0483` | **também acha**: turmas já cobertas pela config do 1º grau |
+| `TJSP` 2º grau, host do 1º grau | `4011380-78.2025.8.26.0000` | “não localizado” (gasta captcha) |
+| `TJSP` 2º grau, host `eproc2g-consulta` | `4011380-78…`, `4014334-97…` | agravos, câmara, partes, 10 eventos; teor do acórdão (9.584 caracteres) |
+
+- [x] Causa do 2º grau: o formulário público declara em `data-url` o host de cada instância;
+  `TJSP` mora em `eproc2g-consulta.tjsp.jus.br/eproc/`. Config ganhou `urls.segundo-grau` e
+  `instancias.segundo-grau => TJSP`; `porNumeroNoEproc` usa o host da instância. Teste
+  `EsajCoberturaTjspTest` (“consulta o 2º grau do eproc no host próprio dele”).
+- [x] Ponta a ponta pelo caminho real (e-SAJ `cposg` vazio → eproc 2G): 15,7s, R$0,01, com teor.
+  Processo do 2º grau do e-SAJ continua saindo pelo e-SAJ, R$0, sem captcha.
+- [ ] Execução fiscal nativa do eproc: nenhum número encontrado no DJEN de outubro (expansão
+  Fazenda/Jefaz começou 19/10). Testar quando aparecer. Sigilo continua sem controle.
+- ⚠️ Índice de distribuições (`eproc_distribuicoes`, 2,87 mi no 1º grau) tem só 3 processos de
+  Vara da Fazenda (29/09) e **nenhuma** execução fiscal/Jefaz: a base EF não entra no índice nem
+  no radar. Descoberta de ação nova da Fazenda no eproc fica sem cobertura.
+
+Isso cobre **acompanhar** processo cujo número já é conhecido, em qualquer instância. Não
+resolve **descobrir** processo novo por CPF/CNPJ no 2º grau/EF (só a base SP faz, logada).
+
+Log20/10/2026 — Consulta pública por CNJ provada em 1º grau, Fazenda, turmas e 2º grau; 2º grau
+ligado em produção com host próprio. Execução fiscal eproc e sigilo pendentes; base EF fora do índice.
+
+## Consultas autenticadas Jus Postulandi — 19/10/2026
+
+**Teste real autorizado pelo usuário na sessão já aberta:** baseSP/1ºgrau, Jus Postulandi,
+via formulário oficial. Pesquisa documental funciona neste recorte:
+
+- [x] CNPJ da própria empresa e CPF do titular aceitos; ambos retornaram “Nenhum processo
+  (em movimento) encontrado”, com Exibir Baixados desmarcado. Não são negativas integrais.
+- [x] CNPJ público USP retornou **6 registros**, comprovando pesquisa de PJ terceira.
+  A lista apresenta número, autuação, juízo, autor/réu, classe, último evento e situação.
+- [x] Consulta por CNJ `4001290-61.2026.8.26.0457`, retornado na relação USP, abriu detalhes
+  com documentos das partes, polos e eventos; USP como ré. Movimentações lidas na tela,
+  incluindo despacho/intimação e redistribuição; sem abrir peças ou peticionar.
+- [x] Controle positivo CPF terceiro, após autorização expressa: CPF da autora do CNJ acima
+  retornou **2 registros**, incluindo o processo de controle e `4001258-56.2026.8.26.0457`.
+  Lista publicou de1até2de2, mesma autora nos dois; sem divulgar CPF integral neste documento.
+- [x] Baixados e paginação (ampliação, 19/10 noite): USP com “Exibir Baixados” passou de6 para
+  **25 registros** em3 páginas de10 (inclui baixa definitiva e um CNJ distribuído no próprio
+  dia19/10 às10h11). Volume: INSS **2.119 registros**, página212 (2.111–2.119) aberta, sem recusa
+  “entidade com muitos processos”; consulta lenta. Teto numérico continua desconhecido.
+- [ ] **Base TJSP (2º grau):** troca de base caiu primeiro no SSO com `Unable to extract user
+  identity from specified certificate`; depois abriu Painel Jus Postulandi 2G **sem menu de
+  consulta** (busca “consulta” no menu vazia) e um link posterior deu “Link sem assinatura”.
+  Descoberta CPF/CNPJ no 2º grau por este perfil: **não disponível no observado**.
+- [x] **Base EF (Execução Fiscal e Fazenda Pública, `eproc1g-ef`)**, 20/10 madrugada, com
+  autorização expressa do usuário: login por certificado deu o mesmo erro de extração no 1º
+  clique e entrou no 2º. Painel Jus Postulandi **sem “Consultar Processos”**: o menu Consulta
+  Processual só traz “Processos por Ordem de Julgamento/Recebimento”; Relatórios › Relação de
+  Processos é `relatorio_processo_procurador_listar` (só processos do próprio usuário, sem filtro
+  por parte). Na base SP o mesmo menu traz “Consultar Processos”. **EF: sem busca de terceiros.**
+- [x] **Turmas recursais:** não aparecem como base deste perfil (só SP/EF/TJSP); na classe da
+  base SP só existe “Recurso Inominado Militar (desativado)”. Sem acesso por este perfil.
+- [x] **2º grau, nova tentativa (20/10 00h08):** login por certificado falhou 3× com o erro de
+  extração de identidade; não insisti para não arriscar bloqueio. Vale a prova anterior (painel
+  2G sem menu de consulta).
+- [x] **Sessão:** SP e EF continuavam logadas ao recarregar às 00h10–00h15, após ~2h20 sem uso.
+  Duração máxima e renovação ainda não medidas.
+- [ ] Integração recorrente e autorização de automação continuam pendentes. Pelo perfil Jus
+  Postulandi, **só a base SP (1º grau) tem busca por CPF/CNPJ de terceiros**.
+
+Evidências privadas: `assets-privados/tjsp-vigilancia-20261017/jus-postulandi-20261019/`.
+Inspeção VNC só em loopback do container, sem reabrir acesso externo; Chrome/perfil confiável
+preservados. Nenhum cookie/chave exportado, gasto tarifado, solver, DDL, gate ou monitoramento
+ativado. Este teste supera a dúvida sobre pesquisa CPF/CNPJ de terceiros no perfil, mas não prova
+cobertura integral ou autorização de integração SaaS. [Ledger](smokes.md).
+
+Log19/10/2026 — Consulta documental CNPJ positiva USP6, CPF terceiro positivo2 e ficha CNJ com
+partes/polos/eventos provados na sessão Jus Postulandi; limites de integração preservados.
+Log19/10/2026 (noite) — Baixados (USP25), paginação e volume (INSS2119/p.212) provados na base
+SP; 2º grau sem consulta no perfil Jus Postulandi. 20/10 00h: EF sem busca de terceiros,
+turmas fora do perfil, sessões SP/EF vivas após ~2h20. Piloto e-SAJ 19/10 09h35:
+10 leituras, R$0, relação USP/Colégio conferida, **nenhum CNJ novo** frente à baseline de18/10.
+Evidências: `assets-privados/tjsp-vigilancia-20261017/eproc-ampliacao-20261019/`.
+
+## Diagnóstico do e-CNPJ no VNC — 19/10/2026
+
+**Atualização posterior:** certificado passou a identificar o CPF do responsável e o eproc
+informou usuário inexistente. Responsável sem OAB criou cadastro pelo fluxo Jus Postulandi e
+relatou login concluído por certificado. Em seguida informou ter marcado **não solicitar
+novamente o 2FA neste dispositivo**. Preservar navegador/perfil atual
+`/tmp/govbr-diagnostico-20261019/perfil`, display93; não limpar cookies/dados, recriar perfil ou
+reiniciar RPA para testar login. A opção é confiança no dispositivo, não eliminação global de
+2FA: duração, renovação e efeito em outros graus/perfis ainda não medidos. Inspeção visual VNC
+confirmou o **Painel Jus Postulandi autenticado**, baseSP/1ºgrau, e menu “Consulta Processual”;
+testes posteriores acima provaram CPF/CNPJ positivos de terceiros nessa base. Não confundir
+esse perfil com advogado, sessão de certidões ou permissão de
+automação SaaS. [x] Login informado/aba identificada e preferência2FA registrados; [ ] validar
+permissões e persistência real da confiança. Log19/10/2026: acesso humano destravado segundo
+usuário; preservar dispositivo confiável, sem promessa de cobertura integral.
+
+Usuário informou erro `Unable to extract user identity from specified certificate` no login
+por certificado da empresa. Inspeção somente dos atributos públicos no NSS do RPA confirmou
+o mesmo fingerprint exibido no Chrome, e-CNPJ A1 vigente até24/08/2027 e extensão
+`TLS Web Client Authentication` (`clientAuth`). Logo não atribuir a falha à falta dessa extensão
+nem recomendar compra de e-CPF com base nesse erro. A causa da extração de identidade pelo SSO
+continua não confirmada; existência de certificado válido não comprova cadastro/permissão.
+O portal oferece `index.php?sso=N` e acesso alternativo Certisign: aberto em aba nova, sem
+conclusão de navegação em20s. Não houve exportação de chave, alteração do NSS, reinício do Chrome,
+consulta processual, solver, DDL ou ativação. [Ledger](smokes.md).
+
+Log19/10/2026 — Certificado instalado conferido diretamente; clientAuth presente, erro SSO
+pendente de diagnóstico e caminho alternativo sem autenticação comprovada.
 
 [Estados](../tribunais/estados.md) · [Convenções e índice](../tribunais/README.md) · [Fontes nacionais](../tribunais/fontes-nacionais.md)
 
@@ -107,8 +222,8 @@ sem mensagem ao contato, emissão, contratação dos seis alvos ou gasto de solv
   cadência; conserva cursor se houver mais candidatos. Não confirma cobertura documental.
 - [x]37 testes/195 asserções do lote2 aprovados em banco de teste/rede bloqueada, incluindo
   corte2000, atraso, buraco intermediário e rollback entre blocos. [Ledger](smokes.md).
-- [ ] Consulta eproc CNJ em2º/turmas, migrado, documentos e sigilo com controles próprios:
-  solver/proxy exigem autorização específica pendente; configuração continua só1º=>SP.
+- [x] Consulta eproc CNJ em2º/turmas, migrado e documentos: **feito em20/10/2026** (seção
+  “Consulta pública por número” no topo). Sigilo ainda sem controle próprio.
 - [ ] Pesquisa documental eproc por grau: GETs anônimos medidos redirecionam para unificada
   por CNJ; entradas principais redirecionam a SSO. Nenhuma sessão processual legitimamente
   habilitada foi disponibilizada/autorizada. Não usar jar de certidões ou OAB pessoal.
@@ -191,7 +306,7 @@ Checklist derivado dos prompts; aprovação isolada não equivale a homologaçã
 | L1.2 — enumeração independente | Cursores, duas passagens, orçamento, retomada, clamp e instabilidade testados | Comparação integral externa; Câmaras/INSS, Colégio/Itaú e BB continuam parciais |
 | L1.3 — desfechos/cobertura | Falhas independentes e timestamps cobertos nos testes | Delta e liberação operacional condicionados à auditoria |
 | L1.4 — identidade/evento/alerta | Vínculo por documento/execução, baseline, polos, histórico/migração/recurso e dedup testados | Cadeia externa completa, sem envio real autorizado |
-| L2.1 — eproc público por CNJ | Formulário anônimo SP/TJSP/TUR, código existente só1º=>SP; navegador direto parou no Turnstile sem POST | Orçamento específico do executor solver/proxy e controles positivos 2º/turmas, migrado/sigilo; não depende de conta processual |
+| L2.1 — eproc público por CNJ | **Concluído 20/10:** SP (1º, Fazenda, turmas) e TJSP (2º, host próprio) em produção; ver topo | Orçamento específico do executor solver/proxy e controles positivos 2º/turmas, migrado/sigilo; não depende de conta processual |
 | L2.2–3 — descoberta documental eproc | Manual oficial distingue filtros documentais do CNJ público; GETs anônimos preservados | Conta processual legitimamente habilitada indisponível; medir permissões, páginas e vínculo CPF/CNPJ–CNJ antes de integrar |
 | L2.4 — índice/calendário | Corte2000, atraso, dia×grau, rollback e retomada após falha testados | Ledger/delta em produção, reconciliação histórica sob orçamento autorizado |
 | L2.5 — conferência/alertas | Elegibilidade antes/depois da rede, decisão humana e destinatários interceptados testados | Conferência externa habilitada e aviso ao vivo interceptado |
@@ -614,8 +729,8 @@ banco não prova identidade nem distribuição posterior à contratação.
 - [x] Código, configuração em execução, rotas da vigilância e artefatos de testes localizados.
   Inspeção somente de leitura, sem nova consulta processual/solver, contratação ou mensagem.
 - [x] `EsajProvider::porNumeroNoEproc()` já implementa consulta por CNJ pela unificada. A
-  configuração `consulta_unificada.instancias` contém somente `primeiro-grau => SP`;
-  códigos documentados `TJSP` e `TUR` não são homologação do caminho de 2º grau/turmas.
+  configuração `consulta_unificada.instancias` continha só `primeiro-grau => SP` (atualizado
+  em20/10: `segundo-grau => TJSP` com host próprio em `urls`; turmas saem pela instância `SP`).
 - [x] `tetoDaRelacao()` em produção: e-SAJ 1º grau **1.000**; 2º grau **null** (= não medido,
   não significa ilimitado). A vigilância lê uma página por rodada; a relação tem 25 itens/página.
 - [x] `comColegioRecursal()` mistura `cposgcr` somente à página 1 de `cposg`; não percorre as

@@ -1652,3 +1652,5 @@ tags: [backlog]
 - [x] 2026-10-19 — [Radar de distribuição — transições e carregamento sob demanda](produtos/radar-distribuicao/README.md#transições-e-carregamento-sob-demanda--19102026): View Transitions, pré-carga no hover, esqueletos, mapa e opções aos poucos.
 
 - [ ] 2026-10-19 — [Sessões logadas e keep-alive](plataforma/rpa/sessoes-logadas.md): juntar logins, keep-alives e vigias espalhados num catálogo único com painel admin, alertas e runbook de restart do `rpa-1`.
+- [x] 2026-10-19 — [TJSP/eproc Jus Postulandi](provedores/tjsp/README.md#consultas-autenticadas-jus-postulandi--19102026): CNPJ USP6 (25 com baixados), CPF terceiro autorizado2, ficha CNJ e volume INSS2119/p.212 comprovados na base SP; 2º grau, EF e turmas sem busca de terceiros no perfil; integração pendente.
+- [x] 2026-10-20 — [TJSP/eproc consulta pública por CNJ](provedores/tjsp/README.md#consulta-pública-por-número-em-todas-as-instâncias--20102026): 1º grau, Fazenda, turmas e 2º grau (host próprio) em produção; execução fiscal eproc e sigilo pendentes; base EF fora do índice de distribuições.

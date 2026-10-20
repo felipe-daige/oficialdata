@@ -1,11 +1,30 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-19
 owner: OficialData
 tags: [judicial, tribunal, tjsp]
 ---
 
 # TJSP — inventário de fontes
+
+**Teste real19/10/2026, posterior ao diagnóstico abaixo:** na sessão Jus Postulandi/baseSP,
+`pesquisa_processo_doc_parte` aceitou CNPJ/CPF próprios (vazios em movimento), CNPJ USP retornou6
+registros e consulta CNJ abriu `processo_selecionar` com identidade documental, polos e eventos.
+Sem peças, baixados, paginação ou outras bases medidas. Controle positivo CPF terceiro autorizado
+expressamente depois do bloqueio inicial retornou2 processos, incluindo o CNJ de controle.
+Não instalar conector/ativar gate
+com base apenas nessa prova manual. [Provas e limites](README.md#consultas-autenticadas-jus-postulandi--19102026).
+
+Atualização posterior19/10: responsável sem OAB informou criação de Jus Postulandi e login
+por certificado concluído; aba “Painel Jus Postulan…” identificada visualmente no VNC/display93,
+perfil `/tmp/govbr-diagnostico-20261019/perfil`. Usuário marcou não pedir2FA novamente neste
+dispositivo: preservar perfil/dados; duração e permissões documentais de terceiros não medidas.
+Essa atualização supera o bloqueio de login histórico abaixo, sem homologar integração.
+
+19/10/2026: e-CNPJ instalado no Chrome VNC tem `clientAuth` e validade vigente. Usuário relatou
+erro de extração de identidade no SSO; causa não confirmada. Acesso alternativo oficial
+Certisign abriu sem conclusão em20s; isso não comprova incompatibilidade do certificado nem
+permissões processuais. Ver [diagnóstico e limites](README.md#diagnóstico-do-e-cnpj-no-vnc--19102026).
 
 [Visão geral](README.md)
 
@@ -196,6 +215,7 @@ INSS/Câmaras:42 leituras totais, duas passagens20 páginas com493/495 distintos
 variação/repetições e resposta além do fim não vazia. Estado terminal parcial; não reabrir mesma
 execução para tentar conferir por repetição. Há32 leituras novas desta etapa, sem custo externo.
 Controles oficiais de2º/TUR para propostaCNJ registrados na ficha e no manifesto privado;
-consulta unificada ainda não ensaiada. Acesso documental precisa medir SP/EF/TJSP conforme
+consulta unificada ensaiada em20/10: `SP` cobre 1º grau, Fazenda e turmas; `TJSP` exige o host
+`eproc2g-consulta` (`consulta_unificada.urls.segundo-grau`), em produção. Acesso documental precisa medir SP/EF/TJSP conforme
 Infoeproc146, perfil real/2FA e autorização de automação; sociedade exige documentação da
 sociedade de advogados/SGS, não cadastro genérico do CNPJ da empresa de tecnologia.
