@@ -31,8 +31,14 @@ class PortaDeVenda
 
     public function __construct(private readonly FonteSaudeService $saude) {}
 
-    /** @param  list<string>  $fontes */
-    public function registrar(string $alvo, string $rotulo, array $fontes, string $estado): void
+    /**
+     * @param  list<string>  $fontes
+     * @param  bool  $jaPassou  o alvo já teve um `VIVO` alguma vez. Porta que nunca passou é, até prova em
+     *                          contrário, configuração NOSSA (alvo novo, campo errado): fica em confirmação
+     *                          e não derruba nada — foi o caso do e-SAJ e do STJ em 20/10, com o form
+     *                          identificado por `name` e o canário comparando `id`.
+     */
+    public function registrar(string $alvo, string $rotulo, array $fontes, string $estado, bool $jaPassou = true): void
     {
         if ($estado === 'VIVO') {
             Cache::forget(self::PREFIXO.$alvo);
@@ -53,7 +59,7 @@ class PortaDeVenda
 
             return;
         }
-        if (Carbon::parse($primeira)->diffInMinutes(now(), true) < self::CONFIRMAR_MINUTOS) {
+        if (! $jaPassou || Carbon::parse($primeira)->diffInMinutes(now(), true) < self::CONFIRMAR_MINUTOS) {
             return;
         }
 

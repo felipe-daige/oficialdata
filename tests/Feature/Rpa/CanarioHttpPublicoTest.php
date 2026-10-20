@@ -98,7 +98,8 @@ it('todo alvo tem fonte real e cada camada geosampa tem identidade independente'
             $fontes[$f->chave()] = true;
         }
     }
-    expect(count($fontes))->toBe(21);
+    // 21 até 20/10/2026; +28 com as portas das certidões (e-SAJ TJSP/TJMS/TJAL, STJ, CNJ, Bombeiros, CADIN, TJRS).
+    expect(count($fontes))->toBe(49);
 });
 
 it('aprovação de outra camada não mascara falha ou silêncio do alvo', function () {
@@ -426,6 +427,9 @@ it('conexão cortada antes do contrato completo é rede, não contrato alterado 
 
 it('porta quebrada em duas rodadas tira a fonte do formulário da venda e avisa no WhatsApp', function () {
     Illuminate\Support\Facades\Queue::fake([App\Jobs\AvisarPortaAdminJob::class]);
+    // Já passou antes (há 7 h): só porta que um dia funcionou derruba a venda.
+    Cache::forever('rpa:juntas:estado:http_siam', ['estado' => 'VIVO', 'em' => now()->subHours(7)->toIso8601String(),
+        'vivo_em' => now()->subHours(7)->toIso8601String()]);
     App\Models\IntegracaoStatus::create(['chave' => 'siam_processos', 'nome' => 'SIAM', 'grupo' => 'consultas',
         'status' => 'operacional', 'origem' => 'auto']);
     $origemVoltou = false;
@@ -453,4 +457,59 @@ it('só o DataJud fica fora da regra de tirar da venda — 58 índices alimentam
     foreach (CanariosHttpPublicos::catalogo() as $id => $spec) {
         expect($spec['derruba_venda'])->toBe($spec['tipo'] !== 'datajud', $id);
     }
+});
+
+/** Formulário mínimo com o id e os campos dados: o que a página de entrada precisa provar. */
+function formularioDePorta(string $formId, array $campos, string $extra = ''): string
+{
+    return '<form id="'.$formId.'">'.implode('', array_map(fn ($c) => '<input name="'.$c.'">', $campos)).'</form>'.$extra;
+}
+
+it('portas de certidão: cada alvo conhece as fontes do seu portal', function () {
+    $mapa = CanariosHttpPublicos::fontesPorAlvo(app(FonteRegistry::class));
+
+    expect($mapa['http_saj_tjsp'])->toHaveCount(5)->toContain('certidao_tjsp_civel_direta')
+        ->and($mapa['http_saj_tjms'])->toHaveCount(5)->toContain('certidao_tjms_direta')
+        ->and($mapa['http_saj_tjal'])->toHaveCount(3)->not->toContain('certidao_tjsp_civel_direta')
+        ->and($mapa['http_stj_certidao'])->toBe(['certidao_stj_direta'])
+        ->and($mapa['http_cnj_improbidade'])->toBe(['improbidade'])
+        ->and($mapa['http_bombeiros_sp'])->toBe(['pm_sp_licenca_bombeiros'])
+        ->and($mapa['http_cadin_sp'])->toBe(['pref_sp_cadin'])
+        ->and($mapa['http_tjrs_certidao'])->toHaveCount(11);
+});
+
+it('porta de certidão aprova só o formulário real e acusa campo sumido', function (string $alvo, string $html, string $semCampo) {
+    $spec = CanariosHttpPublicos::catalogo()[$alvo];
+
+    expect(CanariosHttpPublicos::interpretar($spec, 200, $html)['estado'])->toBe('VIVO')
+        ->and(CanariosHttpPublicos::interpretar($spec, 200, str_replace('name="'.$semCampo.'"', 'name="outro"', $html))['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and($spec['derruba_venda'])->toBeTrue();
+})->with([
+    'TJSP' => ['http_saj_tjsp', formularioDePorta('cadastroForm', ['entity.cdModelo', 'entity.tpPessoa', 'entity.nmPesquisa', 'entity.nuCpfFormatado', 'entity.nuCnpjFormatado']), 'entity.nuCpfFormatado'],
+    'Bombeiros' => ['http_bombeiros_sp', formularioDePorta('form1', ['__VIEWSTATE', 'MunicipioPesquisa', 'txtLogradouroPesquisa', 'txtNumero', 'Captcha$txtCaptcha']), 'txtLogradouroPesquisa'],
+    'CADIN' => ['http_cadin_sp', formularioDePorta('Form1', ['__VIEWSTATE', 'txt_CNPJ', 'cmd_Pesq'], '<img src="CaptchaImage.aspx?guid=abc">'), 'txt_CNPJ'],
+    'CNJ' => ['http_cnj_improbidade', formularioDePorta('frmConsulta', ['tipoPessoa', 'num_cpf_cnpj', 'nom_requerido']), 'num_cpf_cnpj'],
+    'STJ' => ['http_stj_certidao', formularioDePorta('frmCertidao', ['certidaoTipo', 'parteNome', 'parteCPF', 'parteCNPJ']), 'parteCPF'],
+    'TJRS' => ['http_tjrs_certidao', formularioDePorta('alvara', ['tipoDocumento', 'tipoPessoa', 'nome', 'cpf', 'cnpj'], '<a href="gera_alvara.php">'), 'cpf'],
+]);
+
+it('CADIN sem a imagem de captcha e TJRS sem o envio não aprovam', function () {
+    $cat = CanariosHttpPublicos::catalogo();
+
+    expect(CanariosHttpPublicos::interpretar($cat['http_cadin_sp'], 200, formularioDePorta('Form1', ['__VIEWSTATE', 'txt_CNPJ', 'cmd_Pesq']))['estado'])->toBe('CONTRATO_ALTERADO')
+        ->and(CanariosHttpPublicos::interpretar($cat['http_tjrs_certidao'], 200, formularioDePorta('alvara', ['tipoDocumento', 'tipoPessoa', 'nome', 'cpf', 'cnpj']))['estado'])->toBe('CONTRATO_ALTERADO');
+});
+
+it('alvo novo que nunca passou não derruba a fonte, mesmo falhando duas vezes', function () {
+    Illuminate\Support\Facades\Queue::fake([App\Jobs\AvisarPortaAdminJob::class]);
+    App\Models\IntegracaoStatus::create(['chave' => 'siam_processos', 'nome' => 'SIAM', 'grupo' => 'consultas',
+        'status' => 'operacional', 'origem' => 'auto']);
+    Http::fake(['*' => Http::response('<html>outra página</html>')]);
+
+    $this->artisan('rpa:canario-publico --alvo=http_siam');
+    $this->travel(11)->minutes();
+    $this->artisan('rpa:canario-publico --alvo=http_siam');
+
+    expect(App\Models\IntegracaoStatus::where('chave', 'siam_processos')->value('status'))->toBe('operacional');
+    Illuminate\Support\Facades\Queue::assertNotPushed(App\Jobs\AvisarPortaAdminJob::class);
 });

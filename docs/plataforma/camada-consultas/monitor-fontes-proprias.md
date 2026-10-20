@@ -163,6 +163,13 @@ Decisão do Felipe: teste que custa centavos pode rodar, **só à mão**; autom�
 
 ## Log
 
+- 2026-10-20 — Etapa 2b, leva 1: portas das certidões no catálogo do canário — e-SAJ TJSP/TJMS/TJAL
+  (13 fontes), STJ, CNJ improbidade, Bombeiros SP, CADIN SP e TJRS (11): **28 fontes** ganham teste
+  automático e botão. Campos medidos num GET de cada origem. 🔴 Lição: alterar o catálogo vale na
+  hora em produção; e-SAJ e STJ entraram com `form_id` errado (o canário compara `id`, o form usa
+  `name`) e registraram 1ª falha às 13:10. Corrigido em 1 min, sem queda, e criada a trava "porta que
+  nunca passou não derruba" (`PortaDeVenda::registrar(..., jaPassou)`). Medir com `medir()` ANTES de
+  salvar alvo novo.
 - 2026-10-20 — Etapa 2a: falha confirmada do teste de porta tira da venda e avisa no WhatsApp;
   estado "em confirmação" na tela. 33 alvos com a regra; no commit só `http_inpi` falhava
   (`ERRO_REDE` desde 01:01 BRT) e sai da venda após a confirmação. Levantamento: 192 fontes em 54

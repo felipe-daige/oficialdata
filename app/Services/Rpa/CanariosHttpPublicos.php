@@ -37,6 +37,35 @@ class CanariosHttpPublicos
                 'campos' => ['cpf_cgc_numINPI', 'nomeTitular', 'registerPerPage', 'Action', 'precisao', 'tipoPesquisa'],
                 'tipo' => 'formulario'],
         ];
+        // Portas das certidões próprias (20/10/2026): a página de entrada que o próprio robô abre antes
+        // de enviar. Campos medidos num GET de cada origem nesse dia; o captcha nunca é resolvido.
+        foreach (['tjsp' => 'TJSP', 'tjms' => 'TJMS', 'tjal' => 'TJAL'] as $tribunal => $sigla) {
+            $alvos['http_saj_'.$tribunal] = ['rotulo' => $sigla.' · formulário de certidão (e-SAJ)', 'provider' => 'saj_certidoes',
+                'config' => 'consultas.providers.saj_certidoes.portais.'.$tribunal, 'caminho' => '/sco/abrirCadastro.do',
+                // Sem `form_id`: o form do e-SAJ se identifica por `name`, e o canário compara `id`.
+                'slugs' => ['saj-certidoes/'.$tribunal.'/pedido'], 'tipo' => 'formulario',
+                'campos' => ['entity.cdModelo', 'entity.tpPessoa', 'entity.nmPesquisa', 'entity.nuCpfFormatado', 'entity.nuCnpjFormatado']];
+        }
+        $alvos += [
+            'http_bombeiros_sp' => ['rotulo' => 'Bombeiros SP · pesquisa de AVCB', 'provider' => 'bombeiros_sp',
+                'config' => 'consultas.providers.bombeiros_sp.base_url', 'caminho' => '/Publico/PesquisarAVCBLogradouro.aspx',
+                'form_id' => 'form1', 'tipo' => 'formulario',
+                'campos' => ['__VIEWSTATE', 'MunicipioPesquisa', 'txtLogradouroPesquisa', 'txtNumero', 'Captcha$txtCaptcha']],
+            'http_cadin_sp' => ['rotulo' => 'CADIN SP · pesquisa de débito', 'provider' => 'cadin_sp',
+                'config' => 'consultas.providers.cadin_sp.base_url', 'caminho' => '/Pesq_Deb.aspx',
+                'form_id' => 'Form1', 'tipo' => 'formulario', 'campos' => ['__VIEWSTATE', 'txt_CNPJ', 'cmd_Pesq'],
+                'regex' => '/CaptchaImage\.aspx\?guid=/i'],
+            'http_cnj_improbidade' => ['rotulo' => 'CNJ · consulta de improbidade', 'provider' => 'cnj_improbidade',
+                'config' => 'consultas.providers.cnj_improbidade.base_url', 'caminho' => '/consultar_requerido.php',
+                'form_id' => 'frmConsulta', 'tipo' => 'formulario', 'campos' => ['tipoPessoa', 'num_cpf_cnpj', 'nom_requerido']],
+            'http_stj_certidao' => ['rotulo' => 'STJ · emissão de certidão', 'provider' => 'stj_certidoes',
+                'config' => 'consultas.providers.stj_certidoes.url', 'caminho' => '/processo/certidao/emitir',
+                'tipo' => 'formulario', 'campos' => ['certidaoTipo', 'parteNome', 'parteCPF', 'parteCNPJ']],
+            'http_tjrs_certidao' => ['rotulo' => 'TJRS · alvará de folha corrida', 'provider' => 'tjrs_certidoes',
+                'config' => 'consultas.providers.tjrs_certidoes.url', 'caminho' => '/proc/alvara/',
+                'form_id' => 'alvara', 'tipo' => 'formulario', 'campos' => ['tipoDocumento', 'tipoPessoa', 'nome', 'cpf', 'cnpj'],
+                'regex' => '/gera_alvara\.php/'],
+        ];
         foreach ([1 => 'primeiro', 2 => 'segundo'] as $grau => $nome) {
             $alvos['http_trf1_'.$grau.'g'] = ['rotulo' => 'TRF1 · formulário '.$grau.'º grau',
                 'provider' => 'trf1_pje', 'config' => 'consultas.providers.trf1_pje.url_'.$nome.'_grau',

@@ -116,3 +116,19 @@ it('várias quedas da mesma rodada saem numa mensagem só', function () {
     Queue::assertPushed(AvisarPortaAdminJob::class, fn ($job) => str_contains($job->texto, 'spu_dados_imoveis')
         && str_contains($job->texto, 'siam_processos'));
 });
+
+it('porta que nunca passou não tira da venda — é configuração nossa até prova em contrário', function () {
+    $rodada = function (string $estado) {
+        $porta = app(PortaDeVenda::class);
+        $porta->registrar('http_spu', 'SPU', ['spu_dados_imoveis'], $estado, jaPassou: false);
+        $porta->avisar();
+    };
+
+    $rodada('CONTRATO_ALTERADO');
+    $this->travel(11)->minutes();
+    $rodada('CONTRATO_ALTERADO');
+
+    expect(statusDaPorta()->status)->toBe(IntegracaoStatus::STATUS_OPERACIONAL)
+        ->and(app(PortaDeVenda::class)->emConfirmacao('http_spu'))->not->toBeNull();
+    Queue::assertNotPushed(AvisarPortaAdminJob::class);
+});
