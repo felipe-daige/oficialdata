@@ -1,0 +1,12 @@
+[Unit]
+Description=Religa atendentes parados do rpa-1 e grava o inventario dos Chromes
+Documentation=file:///var/www/html/docs/plataforma/rpa/sessoes-logadas.md
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/rpa-religador.sh
+# O script so religa processos soltos dentro do rpa-1; nunca reinicia container nem Chrome.
+TimeoutStartSec=600
+Nice=5

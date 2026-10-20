@@ -160,7 +160,9 @@ na fila (`storage/app/private/rpa/*/pedidos`). Nada de restart com pedido em voo
 3. ONR: nada a fazer (nó `rpa-onr`, manutenção horária). Conferir no painel na hora seguinte.
 4. Chrome `:92`: relançar no MESMO perfil com `login-humano-vnc.sh abrir --rotulo tjsp-eproc-processos`.
    O gov.br provavelmente pede login (dispositivo confiável fica no disco).
-5. TJTO, SIGEF e eproc-transporte: o religador do host os sobe em até 2 min depois do Chrome `:92` voltar.
+5. TJTO, SIGEF e eproc-transporte: o religador do host (`rpa-religador.timer`, `scripts/rpa/`) os sobe em
+   até 2 min depois do Chrome `:92` voltar. Log: `/var/log/rpa-religador.log`; simular:
+   `RELIGADOR_SIMULADO=1 bash scripts/rpa/rpa-religador.sh`.
 6. Chrome `:93` (e-CNPJ): relançar no mesmo perfil; subir o `mte-atendente` e clicar **Permitir** no
    VNC; se o gov.br caiu, login pelo e-CNPJ.
 7. Conferir o painel `/app/admin/sessoes` até tudo verde.
@@ -249,3 +251,6 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
   recuperação por causa; teste trava coerência com o vigia e o mapa de venda. Próximo: F3 (MTE `SEM_CONEXAO`).
 - 2026-10-20 — F3 (parte 1): `mte-atendente` publica `SEM_CONEXAO` e o vigia lê como `SEM_CHROME`;
   ativação em produção pendente (reinício do atendente pede Permitir humano).
+- 2026-10-20 — F3 (parte 2) e F3b: `inventario-chromes.mjs` (display, perfil, memória PSS, CPU, CDP,
+  VNC; nunca conecta no Chrome consentido) e religador no host (`scripts/rpa/rpa-religador.{sh,service,timer}`),
+  provados em modo simulado em produção: TJTO, SIGEF e eproc-transporte com batimento de ~62 h → `religar`.
