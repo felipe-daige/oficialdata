@@ -191,6 +191,58 @@ O vigia volta no próximo */10. Conferir o painel.
 | `silencio` | Conferir se o mantenedor está de pé (`manter-status`, `atendente-status`) |
 
 
+## Incidente 17–20/10/2026 — atendentes parados depois do reboot do host
+
+**Impacto:** 6 fontes fora da venda por até 64 h (`ccc_ie`, `sigef_parcelas`,
+`sigef_detalhes_parcela`, `tjto_eproc_primeiro_grau`, `tjto_eproc_segundo_grau`,
+`trf6_eproc_segundo_grau`); keep-alive das juntas e do PDPJ parado. MTE seguiu à venda.
+
+| Quando (SP) | O que aconteceu |
+|---|---|
+| 16/10 15:19–18:18 | JUCEES, JUCESE e JUCEMG caem por teto fixo da aplicação; ninguém reloga |
+| 17/10 09:29–09:33 | Keep-alive das juntas e os atendentes (CCC, TJTO, SIGEF, eproc-transporte) recebem SIGTERM |
+| 17/10 10:01 | Host reinicia; todos os containers sobem juntos. Processos soltos do `rpa-1` não voltam |
+| 17/10 → 19/10 | Vigia avisa silêncio e processo parado a cada 6 h — 12 avisos iguais por ciclo, sem hora da queda nem comando. Ninguém age |
+| 18/10 10:09 | Chrome do eproc relançado à mão, agora no display `:92` (era `:91`) |
+| 19/10 09:20 | Vigia ligado ao breaker de venda (`5feafee6`): as 6 fontes saem da venda de uma vez |
+| 19/10 ~21:30 | F1 desta frente acha os 6 atendentes parados desde o reboot |
+| 20/10 00:06–00:08 | Religador do host instalado; 1º ciclo sobe TJTO, SIGEF e eproc-transporte. SIGEF e TRF6 voltam à venda às 00:10 |
+| 20/10 ~00:30–01:10 | Outra sessão tenta o login humano do TJTO no `:92`; o gov.br recusa (`ERL0039300`). Causa não isolada |
+| 20/10 01:10–01:12 | TJTO e eproc-transporte parados de propósito pela outra sessão; o religador os sobe de volta em 2 min (sem pausa ainda). TRF6 sai e volta à venda (01:20) |
+| 20/10 01:30 | Religador ganha pausa com prazo (`04c6fec6`) |
+
+**Causas:**
+1. Atendentes rodam como processo solto dentro do `rpa-1` (`docker exec -d`): todo restart os mata e
+   nada os religava.
+2. Alerta existia, mas afogado: 12 avisos iguais a cada 6 h, sem hora da queda nem passo de recuperação.
+3. Ninguém olhava um lugar único: não havia painel; o estado vivia em cache, arquivos e logs.
+4. Sessões com teto fixo (juntas) caíram antes do reboot e não tinham dono para relogar.
+5. Na retomada, duas ferramentas navegaram as mesmas abas (`encadear` e atendente TJTO) → redirect infinito.
+
+**O que mudou:** religador no host com freio e pausa; painel `/app/admin/sessoes`; alertas com último
+sinal bom, causa e passo exato, 1× por dia por sessão; catálogo de sessões; MTE passa a publicar
+`SEM_CONEXAO` (ativação pendente).
+
+**Pendente:** login humano do gov.br para TJTO, CCC, juntas e PDPJ (recusa `ERL0039300` no `:92` sem
+causa isolada — decisão com o Felipe); ativar o `SEM_CONEXAO` do MTE (Permitir humano); ensaio do runbook.
+
+### Regras para não repetir
+
+1. **Depois de qualquer restart** (host, `rpa-1`, scheduler, app): abrir `/app/admin/sessoes` e só
+   encerrar quando "Precisa de você agora" estiver vazio ou com dono. O religador cuida dos atendentes
+   que voltam sozinhos; o resto o painel lista com o passo.
+2. **Parou um atendente de propósito?** Antes, pausa com prazo do religador
+   (`/var/lib/rpa-religador/pausa-<nome>`); ao terminar, apagar a pausa.
+3. **Um mantenedor por sessão e por aba.** Nunca rodar `encadear` com o atendente da mesma sessão
+   navegando; nunca dois keep-alives no mesmo alvo.
+4. **Chrome compartilhado entre sessões de agente** (ex.: `:93` com o radar): avisar a outra sessão
+   antes de abrir VNC, parar atendente ou abrir aba.
+5. **PIDs:** `docker top` mostra PID do host; para matar dentro do container, usar o PID de
+   `docker exec <c> ps`.
+6. **Recreate/rebuild do `rpa-1` só com janela** e alguém no VNC: apaga perfis e confiança do 2FA.
+7. **Alerta sem ação em 24 h é incidente:** quem recebe o lembrete diário abre o painel e registra
+   dono e prazo no Log desta spec.
+
 ## Chrome operável por qualquer sessão, sem humano (pedido do Felipe, 19/10)
 
 Por que hoje não dá no Chrome `:93`: ele foi aberto à mão **sem** `--remote-debugging-port`; a
@@ -268,3 +320,4 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
   (canários públicos seguem 6 h). Próximo: F6 (ensaio do runbook, com janela combinada) e ativar `SEM_CONEXAO` do MTE.
 - 2026-10-20 — Religador ganhou pausa por arquivo com prazo: às 01:10 alguém parou TJTO e eproc-transporte
   de propósito (SIGTERM apaga o `status.json`) e o religador os subiu de novo às 01:12, como desenhado.
+- 2026-10-20 — Incidente 17–20/10 registrado (linha do tempo, causas, regras para não repetir).
