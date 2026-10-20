@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Consultas\FonteRegistry;
+use App\Services\Consultas\Saude\PortaDeVenda;
 use App\Services\Rpa\CanariosHttpPublicos;
 use App\Services\Rpa\JuntasSessaoVigia;
 use Illuminate\Console\Command;
@@ -59,6 +60,7 @@ class RpaCanarioPublicoCommand extends Command
             return self::SUCCESS;
         }
         $avisar = ! $this->option('sem-aviso');
+        $porta = app(PortaDeVenda::class);
         if ($inscrever !== []) {
             $vigia->registrar($inscrever, false);
         }
@@ -79,6 +81,9 @@ class RpaCanarioPublicoCommand extends Command
                 $resultado = ['estado' => 'INDEFINIDO', 'http' => 0];
             }
             $vigia->registrar([$id => ['estado' => $resultado['estado']]], false);
+            if ($spec['derruba_venda'] ?? false) {
+                $porta->registrar($id, $spec['rotulo'], $fontes, $resultado['estado']);
+            }
             $medidos++;
             $linha = ['alvo' => $id, 'fontes' => $fontes, 'estado' => $resultado['estado'], 'http' => $resultado['http'],
                 'segundos' => round(microtime(true) - $inicio, 2), 'em' => now()->toIso8601String()];
@@ -94,6 +99,7 @@ class RpaCanarioPublicoCommand extends Command
         // periódico continua lendo os sinais se este processo for interrompido no meio.
         if ($avisar) {
             $vigia->verificar();
+            $porta->avisar();
         }
 
         Log::info('Canários HTTP públicos: ciclo concluído', ['medidos' => $medidos, 'adiados' => count($medir) - $medidos,

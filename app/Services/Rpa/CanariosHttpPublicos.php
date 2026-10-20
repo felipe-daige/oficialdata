@@ -90,6 +90,13 @@ class CanariosHttpPublicos
                 'caminho' => '/api_publica_'.$alias.'/_search', 'tipo' => 'datajud', 'metodo' => 'POST'];
         }
 
+        // Falha confirmada tira as fontes do alvo da venda (`PortaDeVenda`, decisão de 20/10/2026).
+        // DataJud fica de fora: os 58 índices alimentam as mesmas fontes, e um índice ruim
+        // derrubaria a consulta de todos os tribunais.
+        foreach ($alvos as $id => $spec) {
+            $alvos[$id]['derruba_venda'] = $spec['tipo'] !== 'datajud';
+        }
+
         return $alvos;
     }
 

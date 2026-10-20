@@ -423,3 +423,34 @@ it('conexão cortada antes do contrato completo é rede, não contrato alterado 
     Http::fake(fn () => canarioCorpoSemFimDeConexao(substr($html, 0, 200)));
     expect(app(CanariosHttpPublicos::class)->medir(CanariosHttpPublicos::catalogo()['http_trf1_1g'])['estado'])->toBe('ERRO_REDE');
 });
+
+it('porta quebrada em duas rodadas tira a fonte do formulário da venda e avisa no WhatsApp', function () {
+    Illuminate\Support\Facades\Queue::fake([App\Jobs\AvisarPortaAdminJob::class]);
+    App\Models\IntegracaoStatus::create(['chave' => 'siam_processos', 'nome' => 'SIAM', 'grupo' => 'consultas',
+        'status' => 'operacional', 'origem' => 'auto']);
+    $origemVoltou = false;
+    Http::fake(function () use (&$origemVoltou) {
+        return $origemVoltou ? Http::response('<form><input name="cpf_cnpj"><input name="cpf_cnpj_emp"></form>') : Http::response('erro', 500);
+    });
+
+    $this->artisan('rpa:canario-publico --alvo=http_siam');
+    expect(App\Models\IntegracaoStatus::where('chave', 'siam_processos')->value('status'))->toBe('operacional');
+
+    $this->travel(11)->minutes();
+    $this->artisan('rpa:canario-publico --alvo=http_siam');
+
+    expect(App\Models\IntegracaoStatus::where('chave', 'siam_processos')->value('status'))->toBe('fora');
+    Illuminate\Support\Facades\Queue::assertPushed(App\Jobs\AvisarPortaAdminJob::class, 1);
+
+    $origemVoltou = true;
+    $this->travel(11)->minutes();
+    $this->artisan('rpa:canario-publico --alvo=http_siam')->assertSuccessful();
+
+    expect(App\Models\IntegracaoStatus::where('chave', 'siam_processos')->value('status'))->toBe('operacional');
+});
+
+it('só o DataJud fica fora da regra de tirar da venda — 58 índices alimentam as mesmas fontes', function () {
+    foreach (CanariosHttpPublicos::catalogo() as $id => $spec) {
+        expect($spec['derruba_venda'])->toBe($spec['tipo'] !== 'datajud', $id);
+    }
+});
