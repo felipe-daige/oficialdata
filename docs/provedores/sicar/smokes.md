@@ -44,3 +44,19 @@ InfoSimples. CAR de teste é o do ledger da InfoSimples de 31/08 (Araçuaí/MG).
   antes da migração de 06/09; a partir da VPS de SP as duas origens respondem direto.
 
 Limitação: nenhum demonstrativo real foi obtido; termos de uso do SICAR não lidos.
+
+## 2026-10-20 — demonstrativo real com reCAPTCHA pago (~R$ 0,01)
+
+Escopo: 1 token reCAPTCHA v2 do 2Captcha (aprovado pelo Felipe; executado por ele no terminal),
+CAR `MG-3103405-4266D811310B4471B6F18330051D1255` (Araçuaí/MG), da VPS de SP.
+
+- Sessão `GET /` 200 (cookies `SICARCOOKIE_FLASH/SESSION/ERRORS`); sitekey `GET /recaptcha`.
+- Token em **94,9 s**. `GET /imovel/demonstrativo/{car}/gerarComRecaptcha` → 200, JSON 1.654 bytes,
+  `status: "s"`. Fixture: `tests/Fixtures/Sicar/demonstrativo-mg-aracuai.json`.
+- Conteúdo: Ativo, Aguardando análise, 684,5179 ha, 10,531 MF, registro 26/03/2021, retificação
+  27/12/2022; RL mínima 135,9059 ha, declarada 0, `areaRLExcedentePassivo` **-135,9059** (passivo),
+  `situacaoRL` "Não Analisada"; servidão 4,99 ha; sobreposição com outros imóveis 5,59 ha.
+- PDF `/pdf/demonstrativo/...` com o MESMO token: 200 JSON `status: "e"` "erro ao validar o
+  reCAPTCHA" → token é de uso único.
+
+Limitação: o `SicarDemonstrativoProvider` em si ainda não rodou contra a origem (só o fluxo à mão).

@@ -195,11 +195,10 @@ it('o envelope da revenda continua normalizando como antes', function () {
         ->and($bloco['comprovante'])->toBe('https://infosimples.test/recibo.html');
 });
 
-it('API: CAR imóvel abre com o caminho próprio e fecha se voltar à revenda; demonstrativo ainda fora', function () {
+it('API: CAR imóvel abre com o caminho próprio e fecha se voltar à revenda', function () {
     $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
 
-    expect($catalogo->porSlug('car-imovel')->integravel())->toBeTrue()
-        ->and($catalogo->porSlug('car-demonstrativo'))->toBeNull();
+    expect($catalogo->porSlug('car-imovel')->integravel())->toBeTrue();
 
     config()->set('consultas.car_imovel_provider', 'infosimples');
     expect($catalogo->porSlug('car-imovel')->integravel())->toBeFalse();

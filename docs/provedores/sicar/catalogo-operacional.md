@@ -17,7 +17,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | Chave / implementação | Provider declarado | Natureza do caminho | `pronta()` | Selecionável PF / PJ | Caminho direto relacionado |
 |---|---|---|---|---|---|
 | [car_imovel](../../../app/Services/Consultas/Fontes/Advocacia/CarImovelFonte.php) | `sicar_wfs` (desde 20/10/2026; `infosimples` por env) | Próprio, HTTP público | sim | sim / sim | — |
-| [car_demonstrativo](../../../app/Services/Consultas/Fontes/Advocacia/CarDemonstrativoFonte.php) | `infosimples` | Terceiro | sim | sim / sim | — |
+| [car_demonstrativo](../../../app/Services/Consultas/Fontes/Advocacia/CarDemonstrativoFonte.php) | `sicar_demonstrativo` (desde 20/10/2026; `infosimples` por env) | Próprio, HTTP + reCAPTCHA v2 | sim | sim / sim | — |
 
 ## Evidência e regras compartilhadas
 

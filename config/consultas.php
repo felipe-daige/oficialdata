@@ -1851,6 +1851,13 @@ return [
             'timeout' => (int) env('SICAR_WFS_TIMEOUT', 30),
             'max_vertices' => (int) env('SICAR_WFS_MAX_VERTICES', 5000),
         ],
+        // SICAR — demonstrativo pela consulta pública do car.gov.br (`SicarDemonstrativoProvider`).
+        // reCAPTCHA v2: o token do 2Captcha levou 95 s na medição de 2026-10-20, daí o teto folgado.
+        'sicar_demonstrativo' => [
+            'base_url' => env('SICAR_DEMONSTRATIVO_BASE_URL', 'https://car.gov.br'),
+            'timeout' => (int) env('SICAR_DEMONSTRATIVO_TIMEOUT', 30),
+            'teto_captcha_segundos' => (int) env('SICAR_DEMONSTRATIVO_TETO_CAPTCHA', 150),
+        ],
         'spu_cadastro' => [
             'base_url' => env('SPU_CADASTRO_BASE_URL', 'https://atendimentovirtual2.spu.planejamento.gov.br'),
             'timeout' => (int) env('SPU_CADASTRO_TIMEOUT', 30),
@@ -2340,6 +2347,12 @@ return [
     // mesmo imóvel do smoke pago de 31/08 sai com os mesmos dados. Sem fallback pago: origem fora do
     // ar vira `retry` sem cobrar. Ver docs/provedores/sicar/README.md. ENV: CONSULTAS_CAR_IMOVEL_PROVIDER.
     'car_imovel_provider' => env('CONSULTAS_CAR_IMOVEL_PROVIDER', 'sicar_wfs'),
+
+    // Troca da fonte `car_demonstrativo`: `sicar_demonstrativo` (default desde 2026-10-20, a
+    // consulta pública do car.gov.br + reCAPTCHA v2 comprado, ~R$ 0,02 de captcha) ou
+    // `infosimples` (a revenda, R$ 0,24). Medido antes de ligar: demonstrativo real de Araçuaí/MG.
+    // Sem fallback pago. ENV: CONSULTAS_CAR_DEMONSTRATIVO_PROVIDER.
+    'car_demonstrativo_provider' => env('CONSULTAS_CAR_DEMONSTRATIVO_PROVIDER', 'sicar_demonstrativo'),
 
     // Troca da fonte `sefaz_mg_protesto`: `siare_mg` (default desde 2026-10-01, a consulta pública
     // de protesto do SIARE/SEF-MG, R$ 0, sem captcha) ou `infosimples` (a revenda). Medido ao vivo

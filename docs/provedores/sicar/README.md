@@ -21,8 +21,8 @@ não substitui parâmetros, autenticação, escopo ou desfechos medidos. O provi
 ser revenda, caminho próprio ou serviço assistido. Confira as substituições por alvo antes de
 concluir quem executa a consulta.
 
-Providers declarados no registry: `sicar_wfs` (próprio, `car_imovel`) e `infosimples`
-(`car_demonstrativo`, e `car_imovel` quando `CONSULTAS_CAR_IMOVEL_PROVIDER=infosimples`).
+Providers declarados no registry: `sicar_wfs` (próprio, `car_imovel`), `sicar_demonstrativo`
+(próprio, `car_demonstrativo`) e `infosimples` (a revenda, quando o env de cada fonte volta para ela).
 
 ## Caminho próprio — `car_imovel` pelo WFS do SICAR (20/10/2026)
 
@@ -45,24 +45,45 @@ sem captcha, sem navegador, sem proxy: a VPS de SP fala direto com a origem. Vol
 
 ⚠️ A camada **não tem titular, CPF nem CNPJ**: a busca é sempre pelo número do CAR.
 
-## Demonstrativo — ainda na revenda
+## Caminho próprio — `car_demonstrativo` pelo car.gov.br (20/10/2026)
 
-`car_demonstrativo` segue na InfoSimples (R$ 0,24). Caminho próprio identificado: API do
-`car.gov.br`, `GET /imovel/demonstrativo/{car}/gerarComRecaptcha?recaptchaResponse=` (JSON) e
-`/pdf/demonstrativo/{car}/gerarComRecaptcha` (PDF), atrás de **reCAPTCHA v2** (sitekey público em
-`GET /recaptcha`; `/recaptcha/habilitado` = `true`). Resolver com `RecaptchaV2Cascata`, sem
-navegador. Formato do JSON **não medido**: exige token pago do solver (~R$ 0,01–0,02 por chamada),
-só com aprovação.
+No ar desde 20/10/2026 (`SicarDemonstrativoProvider`, default de
+`consultas.car_demonstrativo_provider`). HTTP puro + reCAPTCHA v2 comprado (`RecaptchaV2Cascata`),
+sem navegador. Voltar à revenda = `CONSULTAS_CAR_DEMONSTRATIVO_PROVIDER=infosimples`. Sem fallback pago.
+
+| Passo | Requisição |
+|---|---|
+| 0. Existência | WFS acima (de graça). `features: []` → `nao_encontrado` **sem comprar captcha** |
+| 1. Sessão | `GET https://car.gov.br/` (cookies `SICARCOOKIE_*`) |
+| 2. Sitekey | `GET /recaptcha` → `{"recaptcha": "<sitekey>"}`, lido a cada consulta |
+| 3. Token | reCAPTCHA v2 para `https://car.gov.br/#/consultar` (2Captcha levou 95 s na medição) |
+| 4. Demonstrativo | `GET /imovel/demonstrativo/{car}/gerarComRecaptcha?recaptchaResponse=` |
+
+- Resposta: `{status: "s", mensagem, dados: {cabecalho{codigo, statusImovel, condicaoAnalise, area,
+  modulosFiscais, municipio, estado, dataRegistro, dataRetificacao, dataAnalise, centroide…},
+  areas{situacaoRL, areaRLMinimaExigidaLei, areaRLDeclarada, areaRLP, areaRLA, areaRLANA,
+  areaRLExcedentePassivo, areaAPP, areaUsoRestrito, areaRVN, areaServidaoAdministrativa,
+  areaSobreposicao{OutrosImoveis,TI,UC,Assentamento}…}, restricoes[], temTI, temTQ}}`.
+- 🔴 **Sinal do passivo: positivo = excedente, negativo = passivo** (é como o site exibe). O card
+  dizia o contrário até 20/10/2026.
+- 🔴 **Token vale UMA chamada**: o PDF com o mesmo token voltou erro de reCAPTCHA. Não pedimos o PDF
+  (custaria outro token); o comprovante é a ficha nossa.
+- 🔴 O site trata todo `status != "s"` como "CAR não encontrado", inclusive captcha recusado. Aqui
+  isso é `retry`; o "não encontrado" só sai do WFS.
+- Custo: captcha nosso (~R$ 0,01–0,02 por consulta; corrida 2Captcha × CapSolver paga os dois).
+  `CustoFonte` dá R$ 0 (provider fora de `provedores_pagos`), como SIGEF/BCB.
 
 ## Próximos passos e manutenção
 
 - [x] Origem, chaves e referências localizadas no inventário de 07/10/2026.
 - [x] 20/10/2026 — `car_imovel` migrada para o WFS próprio (`sicar_wfs`), prova real sem custo.
-- [ ] `car_demonstrativo` pelo `car.gov.br` + reCAPTCHA v2 (aguarda aprovação do custo do token).
-- [ ] API pública das duas fontes (`EspecificacaoApi` + `CatalogoApisProprias`), depois do caminho próprio.
+- [x] 20/10/2026 — `car_demonstrativo` pelo `car.gov.br` + reCAPTCHA v2 (`sicar_demonstrativo`).
+- [x] 20/10/2026 — API das duas (`car-imovel`, `car-demonstrativo`), R$ 2,99 (`api.precos_por_fonte`).
+- [ ] Smoke do `car_demonstrativo` pelo motor (`consulta:smoke-fonte`) — o provider só rodou em teste; a descoberta usou o mesmo fluxo à mão.
 - [x] 20/10/2026 — CAR na cota ordinária (`planos.ordinarias`, decisão do Felipe). `car_imovel` já conta; `car_demonstrativo` conta quando o custo cair abaixo de `planos.reserva_ordinaria`.
 
 ## Log
 
 - 2026-10-07 — Organização institucional baseada no registry e catálogo reais; sem consulta externa ou mudança de gates.
 - 2026-10-20 — `car_imovel` sai da InfoSimples para o WFS público do SICAR (R$ 0); demonstrativo mapeado, ainda na revenda.
+- 2026-10-20 — `car_demonstrativo` sai da InfoSimples (car.gov.br + reCAPTCHA v2); sinal do passivo corrigido; as duas na cota e na API a R$ 2,99.

@@ -2,6 +2,8 @@
 
 namespace App\Services\Consultas\Fontes\Advocacia;
 
+use App\Services\Consultas\Contracts\FonteComprovanteFicha;
+use App\Services\Consultas\Contracts\FonteSemComprovanteDaOrigem;
 use App\Services\Consultas\Fontes\FonteDadosInfoSimples;
 
 /**
@@ -32,8 +34,14 @@ use App\Services\Consultas\Fontes\FonteDadosInfoSimples;
  * mesma resposta, mais o documento. Não vira fonte separada no catálogo — seria cobrar duas vezes
  * pela mesma pergunta. Fica em `advocacia.car.demonstrativo_pdf` (env), para trocar sem deploy
  * quando/se o comprovante em PDF virar requisito.
+ *
+ * **Dois caminhos, trocados por env sem deploy** (`CONSULTAS_CAR_DEMONSTRATIVO_PROVIDER`):
+ * - `sicar_demonstrativo` (default desde 2026-10-20): a consulta pública do car.gov.br com
+ *   reCAPTCHA v2 comprado (`SicarDemonstrativoProvider`), mesmo envelope, mais Reserva Legal
+ *   mínima e sobreposições. A origem só daria PDF com um segundo token: o comprovante é o NOSSO.
+ * - `infosimples`: a revenda, R$ 0,24 por chamada, com `site_receipt`.
  */
-class CarDemonstrativoFonte extends FonteDadosInfoSimples
+class CarDemonstrativoFonte extends FonteDadosInfoSimples implements FonteComprovanteFicha, FonteSemComprovanteDaOrigem
 {
     public function chave(): string
     {
@@ -57,8 +65,18 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples
         return (float) config('consultas.fontes.car_demonstrativo', 1.00);
     }
 
+    public function provider(): string
+    {
+        return (string) config('consultas.car_demonstrativo_provider', 'infosimples');
+    }
+
+    /** No caminho próprio não há token de revenda a exigir — só a liberação ao público. */
     public function pronta(): bool
     {
+        if ($this->provider() === 'sicar_demonstrativo') {
+            return $this->validadaParaPublico();
+        }
+
         return parent::pronta() && $this->validadaParaPublico();
     }
 
@@ -89,6 +107,7 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples
         $reserva = is_array($data['reserva'] ?? null) ? $data['reserva'] : [];
         $ambiental = is_array($data['regularidade_ambiental'] ?? null) ? $data['regularidade_ambiental'] : [];
         $solo = is_array($data['solo'] ?? null) ? $data['solo'] : [];
+        $sobreposicoes = is_array($data['sobreposicoes'] ?? null) ? $data['sobreposicoes'] : [];
 
         return [
             'identificadores' => array_filter([
@@ -117,6 +136,8 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples
                 // acento, underscore virando espaço) justamente na linha mais cara. Mesma lição do
                 // quadro societário da JUCESP.
                 'reserva_legal_situacao' => $reserva['situacao'] ?? null,
+                // Só o caminho próprio traz: o mínimo que a lei exige é a régua do passivo.
+                'reserva_legal_minima' => $reserva['area_minima_lei'] ?? null,
                 'reserva_legal_declarada' => $reserva['area_legal_declarada'] ?? null,
                 'reserva_legal_proposta' => $reserva['area_legal_proposta'] ?? null,
                 'reserva_legal_averbada' => $reserva['area_averbada'] ?? null,
@@ -129,6 +150,12 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples
                 'solo_area_nativa' => $solo['area_nativa'] ?? null,
                 'solo_area_uso' => $solo['area_uso'] ?? null,
                 'solo_servidao_administrativa' => $solo['area_servidao_administrativa'] ?? null,
+                // Sobreposições (caminho próprio): terra indígena e unidade de conservação são o que
+                // deixa o cadastro "Pendente"; com outro imóvel, é sinal de disputa de divisa.
+                'sobreposicao_outros_imoveis' => $sobreposicoes['outros_imoveis'] ?? null,
+                'sobreposicao_terra_indigena' => $sobreposicoes['terra_indigena'] ?? null,
+                'sobreposicao_unidade_conservacao' => $sobreposicoes['unidade_conservacao'] ?? null,
+                'sobreposicao_assentamento' => $sobreposicoes['assentamento'] ?? null,
                 // `restricoes` não apareceu preenchido em nenhum smoke: shape desconhecido, então
                 // segue guardado inteiro em vez de virar campo com rótulo inventado.
                 'restricoes' => $this->objeto($data['restricoes'] ?? null),
@@ -172,5 +199,64 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples
         return $partes === []
             ? 'Demonstrativo emitido pelo SICAR.'
             : implode(' ', $partes);
+    }
+
+    /** A ficha é o comprovante; não há relação de registros. */
+    public function colunasComprovante(): array
+    {
+        return [];
+    }
+
+    public function fichasComprovante(array $bloco): array
+    {
+        $d = (array) ($bloco['dados'] ?? []);
+        $ids = (array) ($bloco['identificadores'] ?? []);
+        $ha = fn ($v) => is_numeric($v) ? number_format((float) $v, 2, ',', '.').' ha' : '';
+        $passivo = $d['passivo_reserva_legal'] ?? null;
+
+        $item = fn (string $rotulo, mixed $valor, array $extra = []) => ['rotulo' => $rotulo, 'valor' => is_scalar($valor) ? (string) $valor : ''] + $extra;
+
+        return [
+            [
+                'titulo' => 'Cadastro no SICAR',
+                'meta' => $bloco['mensagem'] ?? null,
+                'itens' => [
+                    $item('Número do CAR', $ids['car'] ?? '', ['mono' => true]),
+                    $item('Situação do cadastro', $d['situacao'] ?? ''),
+                    $item('Condição do cadastro', $d['condicao_cadastro'] ?? ''),
+                    $item('Município', trim(implode('/', array_filter([(string) ($d['municipio'] ?? ''), (string) ($d['uf'] ?? '')])))),
+                    $item('Área do imóvel', $ha($d['area'] ?? null)),
+                    $item('Módulos fiscais', $d['modulos_fiscais'] ?? ''),
+                    $item('Registro', $d['registro_data'] ?? ''),
+                    $item('Retificação', $d['retificacao_data'] ?? ''),
+                    $item('Análise', $d['analise_data'] ?? ''),
+                ],
+                'listas' => [],
+            ],
+            [
+                'titulo' => 'Reserva Legal e áreas ambientais (declaradas)',
+                'meta' => 'Números publicados pelo SICAR, sem soma ou derivação nossa.',
+                'itens' => [
+                    $item('Situação da Reserva Legal', $d['reserva_legal_situacao'] ?? ''),
+                    $item('Reserva Legal mínima exigida', $ha($d['reserva_legal_minima'] ?? null)),
+                    $item('Reserva Legal declarada', $ha($d['reserva_legal_declarada'] ?? null)),
+                    $item('Passivo ou excedente de Reserva Legal', is_numeric($passivo)
+                        ? match (true) {
+                            (float) $passivo > 0 => 'Excedente de '.$ha(abs((float) $passivo)),
+                            (float) $passivo < 0 => 'Passivo de '.$ha(abs((float) $passivo)),
+                            default => 'Sem passivo',
+                        }
+                        : ''),
+                    $item('APP', $ha($d['area_preservacao_permanente'] ?? null)),
+                    $item('Área de uso restrito', $ha($d['area_uso_restrito'] ?? null)),
+                    $item('Vegetação nativa', $ha($d['solo_area_nativa'] ?? null)),
+                    $item('Servidão administrativa', $ha($d['solo_servidao_administrativa'] ?? null)),
+                    $item('Sobreposição com outros imóveis', $ha($d['sobreposicao_outros_imoveis'] ?? null)),
+                    $item('Sobreposição com terra indígena', $ha($d['sobreposicao_terra_indigena'] ?? null)),
+                    $item('Sobreposição com unidade de conservação', $ha($d['sobreposicao_unidade_conservacao'] ?? null)),
+                ],
+                'listas' => [],
+            ],
+        ];
     }
 }

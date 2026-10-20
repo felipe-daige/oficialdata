@@ -83,6 +83,10 @@ class ProviderResolver
             // direto, sem captcha). Caminho próprio da `car_imovel`, trocado por
             // `consultas.car_imovel_provider`; sem fallback pago.
             'sicar_wfs' => app(\App\Services\Consultas\Providers\SicarWfsProvider::class),
+            // Demonstrativo do CAR pela consulta pública do car.gov.br — HTTP + reCAPTCHA v2 comprado
+            // (custo nosso). Caminho próprio da `car_demonstrativo`, trocado por
+            // `consultas.car_demonstrativo_provider`; sem fallback pago.
+            'sicar_demonstrativo' => app(\App\Services\Consultas\Providers\SicarDemonstrativoProvider::class),
             // Protesto de PTA da SEF/MG na consulta pública do SIARE — mesma família (público, gratuito,
             // HTTP direto, sem captcha). Caminho próprio da `sefaz_mg_protesto`, trocado por
             // `consultas.sefaz_mg_protesto_provider`; sem fallback pago.
