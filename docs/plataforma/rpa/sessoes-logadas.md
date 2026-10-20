@@ -321,3 +321,5 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 - 2026-10-20 — Religador ganhou pausa por arquivo com prazo: às 01:10 alguém parou TJTO e eproc-transporte
   de propósito (SIGTERM apaga o `status.json`) e o religador os subiu de novo às 01:12, como desenhado.
 - 2026-10-20 — Incidente 17–20/10 registrado (linha do tempo, causas, regras para não repetir).
+- 2026-10-20 — Acesso: atalho "Sessões e logins" na Central do admin (com a contagem do que precisa de ação),
+  contagem somada ao grupo Fontes e provedores na sidebar; Trilha de consultas virou grupo próprio da sidebar.

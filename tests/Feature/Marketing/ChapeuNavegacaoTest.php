@@ -86,11 +86,11 @@ it('o console não repete os 6 grupos dentro da página', function () {
 
 it('os grupos do console vêm da mesma fonte das abas da página', function () {
     expect(array_keys(\App\Support\AdminNav::grupos()))
-        ->toBe(['visao', 'usuarios', 'operacao', 'comercial', 'fontes', 'mensageria', 'sistema'])
+        ->toBe(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'mensageria', 'sistema'])
         ->and(\App\Support\AdminNav::grupoAtivo('kits'))->toBe('comercial')
         ->and(\App\Support\AdminNav::grupoAtivo('integracoes'))->toBe('fontes')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/usuarios/571'))->toBe('usuarios')
-        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/consultas'))->toBe('usuarios')
+        ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin/consultas'))->toBe('trilha-consultas')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/admin'))->toBe('visao')
         ->and(\App\Support\AdminNav::grupoDoCaminho('app/dashboard'))->toBeNull();
 });

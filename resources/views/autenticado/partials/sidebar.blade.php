@@ -40,12 +40,16 @@
         $__adminFilas = collect($__visaoUser?->is_admin ? app(\App\Services\Admin\FilaOperacionalService::class)->filas() : [])->keyBy('chave');
         $__adminContagens = $__adminFilas->map(fn ($f) => $f['quantidade'])->all();
         $__adminContagens['mensageria'] = isset($__consoleGrupos['mensageria']) ? \App\Models\WhatsappConversa::where('nao_lidas', '>', 0)->count() : 0;
+        // Sessões do RPA que precisam de ação (painel /app/admin/sessoes). Cache curto: o painel lê arquivos e o vigia.
+        $__adminContagens['sessoes'] = $__visaoUser?->is_admin ? \Illuminate\Support\Facades\Cache::remember('admin:sessoes:acoes', 60, fn () => count(app(\App\Services\Rpa\PainelSessoes::class)->montar()['acoes'])) : 0;
         $__adminGrupoAtivo = \App\Support\AdminNav::grupoDoCaminho(request()->path());
         $__adminIcones = [
             'marketing' => 'M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z',
             'funil' => 'M3 4h18l-7 8v6l-4 2v-8L3 4z',
             // Painel.
             'visao' => 'M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z',
+            // Prancheta — a trilha de consultas.
+            'trilha-consultas' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9h6m-6-4h6',
             // Pessoas.
             'usuarios' => 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
             // Banco de dados — as origens.

@@ -65,3 +65,11 @@ it('inventario recente mostra o display e a memoria de cada Chrome', function ()
         ->assertSee(':92')->assertSee('461 MB')->assertSee('tjsp-eproc-processos')
         ->assertDontSee('Inventário atrasado');
 });
+
+it('a Central leva ao painel de sessoes e a sidebar tem a trilha de consultas como item proprio', function () {
+    $resposta = $this->actingAs($this->admin)->get('/app/admin')->assertOk();
+
+    $resposta->assertSee('href="/app/admin/sessoes"', false)->assertSee('Sessões e logins');
+    expect(\App\Support\AdminNav::grupos())->toHaveKey('trilha-consultas')
+        ->and(\App\Support\AdminNav::grupos()['usuarios']['filhos'])->not->toHaveKey('trilha-consultas');
+});

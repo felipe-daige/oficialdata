@@ -17,10 +17,10 @@ beforeEach(function () {
     Http::preventStrayRequests();
 });
 
-it('oferece sete grupos em ordem e mantém cada folha com gate próprio', function () {
+it('oferece oito grupos em ordem e mantém cada folha com gate próprio', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $marketing = User::factory()->create(['perfil' => 'marketing']);
-    expect(array_keys(AdminNav::gruposPara($admin)))->toBe(['visao', 'usuarios', 'operacao', 'comercial', 'fontes', 'mensageria', 'sistema']);
+    expect(array_keys(AdminNav::gruposPara($admin)))->toBe(['visao', 'usuarios', 'trilha-consultas', 'operacao', 'comercial', 'fontes', 'mensageria', 'sistema']);
     expect(array_keys(AdminNav::gruposPara($marketing)))->toBe(['mensageria']);
     expect(array_keys(AdminNav::gruposPara($marketing)['mensageria']['filhos']))->toBe(['mensageria', 'marketing', 'funil']);
     App\Models\WhatsappAgente::create(['user_id' => $marketing->id, 'ativo' => false]);

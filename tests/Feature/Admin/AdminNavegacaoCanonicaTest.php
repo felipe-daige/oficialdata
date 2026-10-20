@@ -13,11 +13,11 @@ it('exporta para o SPA os mesmos destinos usados pelo servidor', function () {
             expect(AdminNav::grupoDoCaminho($caminho))->toBe($chave);
         }
     }
-    expect(AdminNav::caminhosDoGrupo('usuarios'))->toContain('/app/admin/consultas');
+    expect(AdminNav::caminhosDoGrupo('trilha-consultas'))->toContain('/app/admin/consultas');
     expect(AdminNav::caminhosDoGrupo('inexistente'))->toBe([]);
 });
 
-it('inclui a trilha nos caminhos ativos de contas e pessoas na sidebar', function () {
+it('a trilha de consultas tem item proprio e caminho ativo na sidebar', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()->getContent();
     preg_match('/<aside\b.*?<\/aside>/s', $html, $sidebar);
