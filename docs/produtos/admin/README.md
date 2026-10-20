@@ -425,7 +425,17 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
   esses lotes; o custo deles aparece à parte como **uso interno**, e a linha interna mostra
   "conta interna" no lugar da margem. Contagens seguem com tudo. Medido em prod: margem R$ 43,04
   → R$ 237,51; 438 lotes internos com R$ 194,47 de provedor saíram da conta.
-
+- [x] 20/10/2026 — **Alvo que parou de ser monitorado.** Felipe removeu as duas OABs e a trilha
+  seguia listando "OAB monitorada" sem dizer que acabou. A linha é história e fica (a verificação
+  aconteceu e pode ter cobrado); o que mudou é o selo da situação de HOJE no alvo:
+  **monitoramento encerrado** (OAB apagada, processo com `monitorado = false`/arquivado/excluído,
+  vigilância `cancelada`, alvo sumido) ou **pausado** (processo sem saldo, vigilância `pausada`).
+  Processo traz a data (`monitorado_ate` posterior à última ativação, senão o arquivamento); OAB e
+  vigilância não guardam a hora, então sem data. Filtro **Situação do alvo** e linha "Alvos hoje"
+  no resumo, contando alvos distintos. Derivado na leitura (`TrilhaMonitoramentoService::SITUACAO_SQL`),
+  sem coluna nova. Consulta única de processo não tem situação. Prod no dia: as 3 verificações da
+  OAB 11555/SP saem encerradas. Capturas 1440/390, claro/escuro, em
+  `assets-privados/admin-trilha-alvo-encerrado-20261020/`.
 - [x] 18/10/2026 — Pedido de documento ainda aberto aparece como **Aguardando emissão** no
   cabeçalho, fonte, contagem e filtro da trilha. Lote fecha no protocolo; isso não prova entrega.
   Estado do pedido é lido por lote/alvo/fonte, incluindo chave comercial/direta, sem alterar

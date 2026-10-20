@@ -113,6 +113,16 @@
                     @endforeach
                 </select>
             </label>
+            {{-- Também só do monitoramento: a situação do alvo HOJE, não a da verificação. --}}
+            <label class="block" style="flex:0 0 12rem">
+                <span class="text-sm font-semibold text-gray-600">Situação do alvo</span>
+                <select name="monitoramento_situacao" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
+                    <option value="">Todas</option>
+                    @foreach(['ativo' => 'Em monitoramento', 'pausado' => 'Pausados', 'encerrado' => 'Encerrados'] as $_valor => $_nome)
+                        <option value="{{ $_valor }}" @selected(($filtros['monitoramento_situacao'] ?? '') === $_valor)>{{ $_nome }}</option>
+                    @endforeach
+                </select>
+            </label>
             {{-- Recorta só o bloco "Todas as execuções": chamada sem lote nem conta. --}}
             <label class="block" style="flex:0 0 11rem">
                 <span class="text-sm font-semibold text-gray-600">Execuções</span>
@@ -606,6 +616,15 @@
                             <span>·</span><span title="Verificações sem cobrança anotada: anteriores à anotação, ou cujo débito expirou antes de a varredura terminar.">{{ (int) $resumoMonitoramento->sem_valor }} sem valor registrado</span>
                         @endif
                     </div>
+                    {{-- Alvos distintos pela situação de hoje: a OAB removida segue no histórico, mas conta aqui como encerrada. --}}
+                    <div class="text-sm text-gray-600 mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5" data-monitoramento-alvos>
+                        <span>Alvos hoje:</span>
+                        <span><strong class="text-gray-900">{{ $resumoMonitoramento->alvos_ativos }}</strong> em monitoramento</span>
+                        @if($resumoMonitoramento->alvos_pausados > 0)
+                            <span>·</span><span><strong style="color:var(--ui-tint-amber-text)">{{ $resumoMonitoramento->alvos_pausados }}</strong> {{ $resumoMonitoramento->alvos_pausados === 1 ? 'pausado' : 'pausados' }}</span>
+                        @endif
+                        <span>·</span><span><strong class="text-gray-900">{{ $resumoMonitoramento->alvos_encerrados }}</strong> {{ $resumoMonitoramento->alvos_encerrados === 1 ? 'encerrado' : 'encerrados' }}</span>
+                    </div>
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm tabela-cards">
@@ -632,12 +651,21 @@
                             <td class="px-3 py-2 align-top text-gray-700" data-label="Tipo">{{ $exec->tipo_rotulo }}</td>
                             {{-- O alvo filtra a trilha por ele: o histórico de verificações de UM processo é a pergunta do suporte. --}}
                             <td class="px-3 py-2 align-top text-gray-900" data-label="Alvo">
-                                @if(filled($exec->alvo_rotulo))
-                                    <a href="{{ route('app.admin.consultas', array_filter(['user' => $filtros['user'] ?? null, 'monitoramento_tipo' => $exec->tipo, 'q' => $exec->alvo_rotulo])) }}"
-                                       class="hover:underline {{ $exec->tipo === 'processo' ? 'font-mono' : '' }}" title="Ver todas as verificações deste alvo">{{ $exec->alvo_rotulo }}</a>
-                                @else
-                                    —
-                                @endif
+                                {{-- Um item só: no celular o `td` vira flex, e o selo solto espremia o alvo. --}}
+                                <div>
+                                    @if(filled($exec->alvo_rotulo))
+                                        <a href="{{ route('app.admin.consultas', array_filter(['user' => $filtros['user'] ?? null, 'monitoramento_tipo' => $exec->tipo, 'q' => $exec->alvo_rotulo])) }}"
+                                           class="hover:underline {{ $exec->tipo === 'processo' ? 'font-mono' : '' }}" title="Ver todas as verificações deste alvo">{{ $exec->alvo_rotulo }}</a>
+                                    @else
+                                        —
+                                    @endif
+                                    {{-- Situação de HOJE: a linha é história, o selo diz que o acompanhamento acabou. --}}
+                                    @if($exec->situacao_alvo === 'encerrado')
+                                        <div class="mt-0.5"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-text-muted);background-color:var(--ui-surface-muted);border:1px solid var(--ui-border)" data-situacao-alvo="encerrado">monitoramento encerrado{{ $exec->encerrado_em ? ' em '.\Illuminate\Support\Carbon::parse($exec->encerrado_em, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') : '' }}</span></div>
+                                    @elseif($exec->situacao_alvo === 'pausado')
+                                        <div class="mt-0.5"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-tint-amber-text);background-color:var(--ui-tint-amber-bg)" data-situacao-alvo="pausado">monitoramento pausado</span></div>
+                                    @endif
+                                </div>
                             </td>
                             <td class="px-3 py-2 align-top text-gray-700" data-label="Fonte">{{ $exec->fonte_nome }}</td>
                             <td class="px-3 py-2 align-top" data-label="Resultado">

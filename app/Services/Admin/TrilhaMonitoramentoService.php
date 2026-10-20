@@ -18,6 +18,43 @@ class TrilhaMonitoramentoService
 {
     public const PAGINA = 'pagina_monitoramento';
 
+    /** Situação do alvo AGORA, não na hora da verificação (`monitoramento_situacao`). */
+    public const SITUACOES = ['ativo', 'pausado', 'encerrado'];
+
+    /**
+     * Se o alvo daquela linha ainda é acompanhado. A linha é história e fica (a verificação
+     * aconteceu, e pode ter cobrado); sem isto a trilha seguia dizendo "OAB monitorada" para a OAB
+     * que o cliente já tinha removido (20/10/2026).
+     *
+     * Cada tipo para de um jeito: a OAB é APAGADA, o processo desliga `monitorado` (ou é arquivado
+     * ou excluído), a vigilância vira `cancelada`. Alvo que sumiu da tabela também é encerrado.
+     * Pausa é o que volta sozinho: processo sem saldo (segue `monitorado`) e vigilância `pausada`.
+     * Consulta única de processo (`detalhes.monitorado = false`) nunca foi monitoramento: NULL.
+     */
+    private const SITUACAO_SQL = "CASE
+        WHEN e.tipo = 'oab' THEN CASE WHEN EXISTS (SELECT 1 FROM oabs_monitoradas o WHERE o.id = e.alvo_id)
+            THEN 'ativo' ELSE 'encerrado' END
+        WHEN e.tipo = 'parte' THEN coalesce((SELECT CASE v.status WHEN 'ativa' THEN 'ativo' WHEN 'pausada' THEN 'pausado'
+            ELSE 'encerrado' END FROM vigilancias_parte v WHERE v.id = e.alvo_id), 'encerrado')
+        WHEN e.tipo = 'processo' AND e.detalhes->>'monitorado' = 'false' THEN NULL
+        WHEN e.tipo = 'processo' THEN coalesce((SELECT CASE
+            WHEN p.arquivado_em IS NOT NULL OR p.excluido_em IS NOT NULL OR NOT p.monitorado THEN 'encerrado'
+            WHEN p.monitoramento_pausado_motivo = 'saldo' THEN 'pausado'
+            ELSE 'ativo' END FROM processos p WHERE p.id = e.alvo_id), 'encerrado')
+    END";
+
+    /**
+     * Quando o processo parou. `monitorado_ate` só vale se for posterior à última ativação
+     * (`monitorado_desde` renasce a cada ativação, `monitorado_ate` não é limpo); arquivar não o
+     * carimba, então a data cai no arquivamento. A OAB apagada e a vigilância cancelada não
+     * guardam a hora: sem data, em vez de chutar.
+     */
+    private const ENCERRADO_EM_SQL = "CASE WHEN e.tipo = 'processo' THEN (SELECT CASE
+            WHEN p.monitorado AND p.arquivado_em IS NULL AND p.excluido_em IS NULL THEN NULL
+            WHEN p.monitorado_ate >= coalesce(p.monitorado_desde, p.monitorado_ate) THEN p.monitorado_ate
+            ELSE coalesce(p.excluido_em, p.arquivado_em) END FROM processos p WHERE p.id = e.alvo_id)
+    END";
+
     /**
      * Lote, resultado e código são vocabulário do lote de consulta. Com algum deles marcado o
      * operador está atrás de um pedido, e misturar varreduras na resposta só atrapalharia.
@@ -29,11 +66,13 @@ class TrilhaMonitoramentoService
             && ! filled($filtros['codigo'] ?? null);
     }
 
-    /** @param  array<string, mixed>  $filtros  user, fonte, de, ate, q (os da trilha) e monitoramento_tipo */
+    /** @param  array<string, mixed>  $filtros  user, fonte, de, ate, q (os da trilha), monitoramento_tipo e monitoramento_situacao */
     public function execucoes(array $filtros, int $porPagina = 25): LengthAwarePaginator
     {
         return $this->base($filtros)
             ->select('e.*', 'u.name as user_nome', 'u.email as user_email')
+            ->selectRaw(self::SITUACAO_SQL.' AS situacao_alvo')
+            ->selectRaw(self::ENCERRADO_EM_SQL.' AS encerrado_em')
             ->orderByDesc('e.created_at')->orderByDesc('e.id')
             ->paginate($porPagina, ['*'], self::PAGINA)
             ->through(fn (object $r) => $this->montar($r));
@@ -55,6 +94,20 @@ class TrilhaMonitoramentoService
         ")->first();
 
         $r->liquido = round((float) $r->cobrado - (float) $r->estornado, 2);
+
+        // Alvos distintos do recorte, pela situação de agora: a OAB removida com 12 verificações
+        // é UM alvo encerrado.
+        $alvos = DB::query()->fromSub(
+            $this->base($filtros)->selectRaw(self::SITUACAO_SQL.' AS situacao')->distinct()->addSelect('e.tipo', 'e.alvo_id'),
+            'a'
+        )->selectRaw("
+            count(*) FILTER (WHERE situacao = 'ativo') AS ativos,
+            count(*) FILTER (WHERE situacao = 'pausado') AS pausados,
+            count(*) FILTER (WHERE situacao = 'encerrado') AS encerrados
+        ")->first();
+        $r->alvos_ativos = (int) $alvos->ativos;
+        $r->alvos_pausados = (int) $alvos->pausados;
+        $r->alvos_encerrados = (int) $alvos->encerrados;
 
         return $r;
     }
@@ -78,6 +131,9 @@ class TrilhaMonitoramentoService
         }
         if (filled($filtros['monitoramento_tipo'] ?? null)) {
             $q->where('e.tipo', (string) $filtros['monitoramento_tipo']);
+        }
+        if (in_array($filtros['monitoramento_situacao'] ?? null, self::SITUACOES, true)) {
+            $q->whereRaw(self::SITUACAO_SQL.' = ?', [$filtros['monitoramento_situacao']]);
         }
         if (filled($filtros['de'] ?? null)) {
             $q->where('e.created_at', '>=', $filtros['de'].' 00:00:00');

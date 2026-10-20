@@ -243,10 +243,10 @@ test('falha ao registrar nunca derruba a varredura', function () {
 
 // ------------------------------------------------------------------ leitura
 
-function tmRegistro(int $userId, string $tipo, string $desfecho, string $rotulo, int $novidades = 0, ?string $quando = null, array $dinheiro = []): void
+function tmRegistro(int $userId, string $tipo, string $desfecho, string $rotulo, int $novidades = 0, ?string $quando = null, array $dinheiro = [], int $alvoId = 1): void
 {
     DB::table('monitoramento_execucoes')->insert($dinheiro + [
-        'user_id' => $userId, 'tipo' => $tipo, 'alvo_id' => 1, 'alvo_rotulo' => $rotulo,
+        'user_id' => $userId, 'tipo' => $tipo, 'alvo_id' => $alvoId, 'alvo_rotulo' => $rotulo,
         'fonte_chave' => $tipo === 'oab' ? 'djen' : 'tjba_pje_primeiro_grau', 'desfecho' => $desfecho,
         'novidades' => $novidades, 'detalhes' => json_encode(['monitorado' => true]), 'created_at' => $quando ?? now(),
     ]);
@@ -295,6 +295,79 @@ test('filtro de pessoa e busca valem para o monitoramento; filtro de lote o esco
 
     $this->actingAs($admin)->get('/app/admin/consultas?status=fatal')->assertOk()
         ->assertDontSee('Monitoramento — processos, partes e OAB');
+});
+
+test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e contagem — o histórico fica', function () {
+    // Felipe, 20/10/2026: parou de monitorar as duas OABs e a trilha seguia dizendo "OAB monitorada"
+    // sem nada que contasse que o acompanhamento acabou. A OAB é APAGADA ao parar; o processo
+    // desliga `monitorado`; a vigilância vira `cancelada`.
+    $admin = User::factory()->create(['is_admin' => true]);
+    $u = User::factory()->create();
+    $oabAtiva = OabMonitorada::create(['user_id' => $u->id, 'numero' => '117177', 'uf' => 'SP']);
+    $oabRemovida = OabMonitorada::create(['user_id' => $u->id, 'numero' => '11555', 'uf' => 'SP']);
+    $ativo = tmMonitorado($u->id);
+    $parado = Processo::create(['user_id' => $u->id, 'numero_cnj' => '00000010020258260100', 'tribunal' => '8.26',
+        'monitorado' => true, 'monitorado_desde' => now()->subDays(3)]);
+    $semSaldo = Processo::create(['user_id' => $u->id, 'numero_cnj' => '00000020020258260100', 'tribunal' => '8.26',
+        'monitorado' => true, 'monitorado_desde' => now()->subDays(3), 'monitoramento_pausado_motivo' => 'saldo']);
+    $vigiada = VigilanciaParte::create(['user_id' => $u->id, 'tribunal' => '8.26', 'grau' => 1, 'frequencia_dias' => 7]);
+    $cancelada = VigilanciaParte::create(['user_id' => $u->id, 'tribunal' => '8.13', 'grau' => 1, 'frequencia_dias' => 7]);
+
+    tmRegistro($u->id, 'oab', 'sem_novidade', 'OAB 117177/SP', alvoId: $oabAtiva->id);
+    tmRegistro($u->id, 'oab', 'sem_novidade', 'OAB 11555/SP', alvoId: $oabRemovida->id);
+    tmRegistro($u->id, 'oab', 'sem_novidade', 'OAB 11555/SP', alvoId: $oabRemovida->id);
+    tmRegistro($u->id, 'processo', 'sem_novidade', '8023050-32.2022.8.05.0001', alvoId: $ativo->id);
+    tmRegistro($u->id, 'processo', 'sem_novidade', '0000001-00.2025.8.26.0100', alvoId: $parado->id);
+    tmRegistro($u->id, 'processo', 'sem_novidade', '0000002-00.2025.8.26.0100', alvoId: $semSaldo->id);
+    tmRegistro($u->id, 'parte', 'sem_novidade', 'Acme Comércio', alvoId: $vigiada->id);
+    tmRegistro($u->id, 'parte', 'sem_novidade', 'Beta Ltda', alvoId: $cancelada->id);
+
+    $oabRemovida->delete();
+    app(\App\Services\Monitoramento\MonitorarProcessoService::class)->desativar($parado);
+    app(VigilanciaPartes::class)->cancelar($cancelada);
+
+    $svc = app(TrilhaMonitoramentoService::class);
+    $situacao = collect($svc->execucoes([])->items())->mapWithKeys(fn ($e) => [$e->alvo_rotulo => $e->situacao_alvo])->sortKeys();
+
+    expect($situacao->all())->toBe(collect([
+        'OAB 117177/SP' => 'ativo', 'OAB 11555/SP' => 'encerrado',
+        '8023050-32.2022.8.05.0001' => 'ativo', '0000001-00.2025.8.26.0100' => 'encerrado',
+        '0000002-00.2025.8.26.0100' => 'pausado',
+        'Acme Comércio' => 'ativo', 'Beta Ltda' => 'encerrado',
+    ])->sortKeys()->all())
+        // O histórico não some: as verificações aconteceram (e podem ter cobrado).
+        ->and($svc->execucoes([])->total())->toBe(8)
+        // 2 da OAB removida + o processo desligado + a vigilância cancelada.
+        ->and($svc->execucoes(['monitoramento_situacao' => 'encerrado'])->total())->toBe(4)
+        ->and($svc->execucoes(['monitoramento_situacao' => 'ativo'])->total())->toBe(3)
+        ->and($svc->execucoes(['monitoramento_situacao' => 'pausado'])->total())->toBe(1);
+
+    // Alvos distintos, não verificações: a OAB removida conta uma vez.
+    $resumo = $svc->resumo([]);
+    expect((int) $resumo->alvos_ativos)->toBe(3)
+        ->and((int) $resumo->alvos_pausados)->toBe(1)
+        ->and((int) $resumo->alvos_encerrados)->toBe(3);
+
+    $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
+        ->assertSee('monitoramento encerrado')
+        ->assertSee('monitoramento pausado')
+        ->assertSee('encerrado em '.now()->setTimezone('America/Sao_Paulo')->format('d/m/Y'));
+
+    $this->actingAs($admin)->get('/app/admin/consultas?monitoramento_situacao=encerrado')->assertOk()
+        ->assertSee('OAB 11555/SP')->assertDontSee('OAB 117177/SP');
+});
+
+test('consulta única de processo não tem situação de monitoramento', function () {
+    $u = User::factory()->create();
+    $p = Processo::create(['user_id' => $u->id, 'numero_cnj' => TM_PJE, 'tribunal' => '8.05', 'monitorado' => false]);
+    DB::table('monitoramento_execucoes')->insert([
+        'user_id' => $u->id, 'tipo' => 'processo', 'alvo_id' => $p->id, 'alvo_rotulo' => '8023050-32.2022.8.05.0001',
+        'fonte_chave' => 'tjba_pje_primeiro_grau', 'desfecho' => 'sem_novidade', 'novidades' => 0,
+        'detalhes' => json_encode(['monitorado' => false]), 'created_at' => now(),
+    ]);
+
+    $e = app(TrilhaMonitoramentoService::class)->execucoes([])->items()[0];
+    expect($e->tipo_rotulo)->toBe('Consulta de processo')->and($e->situacao_alvo)->toBeNull();
 });
 
 test('a ficha do usuário resume o monitoramento por dia, sem afogar a timeline', function () {

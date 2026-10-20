@@ -50,6 +50,9 @@ class AdminTrilhaConsultasController extends Controller
             // Só o bloco de monitoramento lê: processo, parte ou OAB.
             'monitoramento_tipo' => in_array($request->input('monitoramento_tipo'), ['processo', 'parte', 'oab'], true)
                 ? $request->input('monitoramento_tipo') : null,
+            // Idem: se o alvo segue acompanhado hoje (a OAB removida, o processo desligado).
+            'monitoramento_situacao' => in_array($request->input('monitoramento_situacao'), TrilhaMonitoramentoService::SITUACOES, true)
+                ? $request->input('monitoramento_situacao') : null,
             // Só o bloco "Todas as execuções" lê: chamadas sem lote nem conta.
             'execucao' => $request->input('execucao') === TrilhaExecucoesService::SEM_CLIENTE
                 ? TrilhaExecucoesService::SEM_CLIENTE : null,
