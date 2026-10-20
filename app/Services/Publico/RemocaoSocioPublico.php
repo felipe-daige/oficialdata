@@ -67,21 +67,43 @@ class RemocaoSocioPublico
         return $dados;
     }
 
-    /** @param  array<string,mixed>  $dados  validados pelo controller */
+    /**
+     * Reenvio do mesmo e-mail para o mesmo sócio enquanto o pedido está pendente é CORREÇÃO, não
+     * pedido novo: atualiza o existente e preserva o `created_at`, que conta o prazo de 15 dias da
+     * resposta. Pedido já decidido não reabre — reenvio depois dele é pedido novo.
+     *
+     * @param  array<string,mixed>  $dados  validados pelo controller
+     */
     public function solicitar(string $cnpj, array $dados, ?string $ip, ?string $userAgent): ConsultaPublicaRemocao
     {
-        return ConsultaPublicaRemocao::create([
-            'cnpj' => $cnpj,
+        $nomeCanonico = NomeCanonico::normalizar($dados['socio']);
+        $email = mb_strtolower(trim($dados['solicitante_email']));
+
+        $pedido = ConsultaPublicaRemocao::query()
+            ->where('cnpj', $cnpj)
+            ->where('nome_canonico', $nomeCanonico)
+            ->where('solicitante_email', $email)
+            ->where('status', ConsultaPublicaRemocao::PENDENTE)
+            ->oldest('id')
+            ->first()
+            ?? new ConsultaPublicaRemocao([
+                'cnpj' => $cnpj,
+                'nome_canonico' => $nomeCanonico,
+                'solicitante_email' => $email,
+                'status' => ConsultaPublicaRemocao::PENDENTE,
+            ]);
+
+        $pedido->fill([
             'nome_socio' => $dados['socio'],
-            'nome_canonico' => NomeCanonico::normalizar($dados['socio']),
             'solicitante_nome' => $dados['solicitante_nome'],
-            'solicitante_email' => mb_strtolower(trim($dados['solicitante_email'])),
             'relacao' => $dados['relacao'],
-            'mensagem' => $dados['mensagem'] ?? null,
-            'status' => ConsultaPublicaRemocao::PENDENTE,
+            // Reenvio sem mensagem não apaga a que veio antes.
+            'mensagem' => filled($dados['mensagem'] ?? null) ? $dados['mensagem'] : $pedido->mensagem,
             'ip' => $ip,
             'user_agent' => $userAgent === null ? null : mb_substr($userAgent, 0, 500),
-        ]);
+        ])->save();
+
+        return $pedido;
     }
 
     public function decidir(ConsultaPublicaRemocao $pedido, bool $aceitar, User $operador, ?string $resposta = null): void

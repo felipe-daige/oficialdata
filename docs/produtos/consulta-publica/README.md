@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-08
+atualizado: 2026-10-19
 owner: OficialData
 tags: [produtos, consulta-publica, landing, seo, aquisicao]
 ---
@@ -251,6 +251,8 @@ duas frentes, nenhuma delas nesta view:
 
 ## Log de progresso
 
+- 2026-10-19 — Pedido LGPD deixa de duplicar: reenvio do mesmo e-mail para o mesmo sócio, com pedido pendente, atualiza o existente e preserva a data do primeiro (prazo). Os dois pendentes do caso real de 15/10 foram fundidos no mais antigo.
+
 - 2026-10-08 — PDF de consulta pública usa ficha canônica de empresa e QSA compartilhado, preservando a minimização de documentos e os campos já disponíveis; testes de consulta pública aprovados.
 
 - **2026-10-05** — Formulário público de CNPJ adicionado à home e à página de Consultas, reutilizando a rota canônica sem chamada adicional.
@@ -306,6 +308,9 @@ operador. O pedido só aceita um sócio PF que está na página daquele CNPJ. Ac
 página e dos exports, e a página diz "N sócio(s) oculto(s) a pedido do titular" em vez de fingir
 quadro completo. O corte casa por nome canônico dentro do CNPJ — a página não tem CPF para casar.
 Prazo legal de resposta: 15 dias (a tela do admin marca o vencido); a resposta sai por e-mail.
+Reenvio do mesmo e-mail para o mesmo sócio enquanto há pedido pendente **atualiza** esse pedido
+(relação, nome, mensagem não vazia), sem abrir outro; pedido decidido não reabre. Caso real de
+15/10/2026: o titular mandou o mesmo sócio como "titular" e, 30 s depois, como "representante".
 
 Testes: `tests/Unit/Rfb/ImportadorCnpjIndexavelTest.php`, `tests/Feature/Landing/SitemapEmpresasTest.php`,
 `ConsultaPublicaRastreamentoTest.php`, `RemocaoSocioPublicoTest.php`, `tests/Feature/Cache/LimparCacheVencidoTest.php`.

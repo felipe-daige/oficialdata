@@ -140,3 +140,43 @@ it('lista os pedidos pendentes para o admin', function () {
         ->assertSee('MARIA DA SILVA SOUZA')
         ->assertSee('maria@exemplo.com.br');
 });
+
+it('reenvio do mesmo solicitante para o mesmo socio atualiza o pedido pendente em vez de duplicar', function () {
+    // Caso real de 15/10/2026: o mesmo e-mail mandou o pedido de um sócio como "titular" e, 30 s
+    // depois, de novo como "representante". Viravam dois pendentes para o mesmo nome.
+    $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido(['mensagem' => 'Por favor, removam.']));
+    $primeiro = ConsultaPublicaRemocao::sole();
+    $this->travel(30)->seconds();
+
+    $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido([
+        'solicitante_email' => ' Maria@Exemplo.com.br ',
+        'relacao' => 'representante',
+        'mensagem' => null,
+    ]))->assertRedirect()->assertSessionHas('remocao_enviada');
+
+    $pedido = ConsultaPublicaRemocao::sole();
+    expect($pedido->id)->toBe($primeiro->id)
+        ->and($pedido->relacao)->toBe('representante')
+        ->and($pedido->mensagem)->toBe('Por favor, removam.')
+        ->and($pedido->created_at->equalTo($primeiro->created_at))->toBeTrue();
+});
+
+it('pedidos de solicitantes diferentes ou para socios diferentes continuam separados', function () {
+    $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
+    $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido(['solicitante_email' => 'outra@exemplo.com.br']));
+    $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido(['socio' => 'JOÃO PEREIRA LIMA']));
+
+    expect(ConsultaPublicaRemocao::count())->toBe(3);
+});
+
+it('reenvio depois de recusado abre pedido novo e nao reabre o decidido', function () {
+    $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
+    $admin = User::factory()->create(['is_admin' => true]);
+    $this->actingAs($admin)->post('/app/admin/remocoes-lgpd/'.ConsultaPublicaRemocao::sole()->id.'/recusar');
+    auth()->logout();
+
+    $this->post('/consulta/'.CNPJ_REMOCAO.'/remocao', pedidoValido());
+
+    expect(ConsultaPublicaRemocao::where('status', 'recusada')->count())->toBe(1)
+        ->and(ConsultaPublicaRemocao::where('status', 'pendente')->count())->toBe(1);
+});
