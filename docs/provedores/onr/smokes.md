@@ -1262,3 +1262,6 @@ Correção: `tests/TestCase.php` troca `rpa.token` por um falso não vazio em to
 produção responde `401` antes de qualquer rota), com `tests/Feature/SuiteNaoFalaComProducaoTest.php`.
 Pendente de decisão do Felipe: pedir cancelamento/estorno ao ONR ou baixar os documentos, e
 registrar marco de saldo conferido.
+
+Complemento 20/10 ~10h BRT, com OK do Felipe: os 3 atos entraram no ledger `provedor_custos` (#2477–#2479,
+`origem = teste`, sem lote/conta, `created_at` do protocolo) e aparecem na trilha como SEM CLIENTE.
