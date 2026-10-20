@@ -54,7 +54,8 @@ do ONR, e o observador/disjuntor de cada fonte (`FonteSaudeService`). Elas apare
 "Catálogo e saúde" (`/app/admin/fontes`), não no painel de sessões.
 
 - [x] **Decidido em 20/10: bloco "canários e fontes sem sessão" no painel de sessões**
-  (`/app/admin/sessoes`), não quadro novo. Implementação pendente. Opções que estavam na mesa: um quadro único de saúde de TODAS as fontes próprias (sessão, canário,
+  (`/app/admin/sessoes`), não quadro novo. Ampliado no mesmo dia para TODAS as fontes próprias:
+  desenho em [`monitor-fontes-proprias.md`](../camada-consultas/monitor-fontes-proprias.md). Opções que estavam na mesa: um quadro único de saúde de TODAS as fontes próprias (sessão, canário,
   disjuntor e última chamada boa, por fonte), ou um bloco "canários e fontes sem sessão" no painel
   de sessões. Ponto de partida: `origens.md` § "Sessão, manutenção, monitor e alerta" já classifica
   cada fonte (N0, C1, T1, T2, A1/O, A1/B, B1, B2) e cada monitor (H, HP, P, G, F, ON, EC, A, CN, ES, D).
