@@ -149,3 +149,30 @@ it('reagenda job atrasado fora do expediente sem pagar nem consumir tentativas',
     'após fechar' => ['2026-10-19 16:00', '20/10 09:00'],
     'feriado seguido de fim de semana' => ['2026-11-20 10:00', '23/11 09:00'],
 ]);
+
+it('usa faixa compacta só quando a espera divide a tela com outro resultado', function () {
+    [, $lote, $pedido] = pedidoEspera();
+    $presenter = app(EsperaDocumentoPresenter::class);
+    expect($presenter->snapshot($lote)['compacta'])->toBeFalse();
+
+    // Caminho próprio e chave comercial são a MESMA célula: continua sendo só o documento.
+    $resultado = ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => $pedido->alvo_documento, 'status' => 'sucesso', 'resultado_dados' => ['_fontes_meta' => ['registradores_certidao_direta' => [], 'registradores_certidao' => []]]]);
+    expect($presenter->snapshot($lote)['compacta'])->toBeFalse();
+
+    $resultado->update(['resultado_dados' => ['_fontes_meta' => ['registradores_certidao_direta' => [], 'cadastro' => []]]]);
+    expect($presenter->snapshot($lote)['compacta'])->toBeTrue();
+
+    $resultado->update(['resultado_dados' => []]);
+    $outroAlvo = ConsultaResultado::create(['consulta_lote_id' => $lote->id, 'alvo_documento' => '00000000000191', 'status' => 'sucesso', 'resultado_dados' => []]);
+    expect($presenter->snapshot($lote)['compacta'])->toBeTrue();
+
+    $outroAlvo->delete();
+    $outro = $pedido->replicate();
+    $outro->alvo_documento = '00000000000191';
+    $outro->save();
+    $snapshot = $presenter->snapshot($lote);
+    expect($snapshot['total'])->toBe(2)->and($snapshot['compacta'])->toBeTrue();
+    $html = view('autenticado.consulta.partials._espera-documentos', ['esperaDocumentos' => $snapshot])->render();
+    expect($html)->toContain('2 documentos em emissão')->toContain('19/10/2026 às 13h00')
+        ->toContain('P26100527194D')->not->toContain('class="espera-foco"');
+});

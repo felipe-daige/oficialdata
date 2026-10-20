@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-20
 owner: OficialData
 tags: [produtos, consulta-cnpj]
 ---
@@ -80,6 +80,13 @@ desktop/celular claro/escuro com Blade real, dados sintéticos e transporte inte
 Log: 18/10/2026 — CND Estadual multi-UF implementada para consulta avulsa pelo alvo, sem alterar sede ou escopo das demais fontes. Backend: 14 casos novos/60 asserções e 30 regressões relacionadas; banco exclusivo. Chromium nos dois temas e desktop/celular; sem consulta paga. Três falhas de `PrecoPreviewIgualCobradoTest` (preço antigo de cartório e redirecionamento da rota sem alvo) reproduzidas com o controller do HEAD carregado somente no teste; não causadas por esta entrega.
 
 Log: 18/10/2026 — Desenhos solicitados para CND Estadual multi-UF, conferidos no Chromium em desktop/celular claro/escuro com dados demonstrativos; sem consulta paga ou alteração do produto em produção.
+
+## Espera compacta com outros resultados na tela — 20/10/2026
+
+- [x] Pedido do usuário: com várias consultas e uma assíncrona, a "Espera com foco" ocupava a tela (um painel por documento) e a mesa ficava atrás de "Ver resultados e detalhes da consulta". `EsperaDocumentoPresenter::snapshot()` passa a devolver `compacta`: verdadeiro com mais de um documento em espera, mais de um alvo ou outra célula no lote (`_fontes_meta`, chave própria e comercial contam uma vez). Sozinho na tela, o documento mantém a espera com foco aprovada em 18/10.
+- [x] Modo compacto: faixa com título ("1 documento em emissão"), uma linha por pedido (estado, documento, alvo, previsão) e "Detalhes" recolhível com prazo, nota, abertura, atraso, última conferência e protocolo/expediente/próxima conferência. Mesa aberta, "Nova consulta" visível; relatório, barra de ações e acompanhamento duplicado no bloco seguem ocultos durante a espera. Polling preserva detalhes abertos; se o modo mudar, recarrega uma vez.
+
+Log: 20/10/2026 — 85 testes PHP de espera + 38 da tela de resultado (banco próprio `oficialdata_test_espera`); `tests/Frontend/espera-documentos.test.mjs` com 19 cenários Chromium, 6 novos da faixa em 1440/390/320 px claro/escuro (altura, mesa aberta, teclado, foco, contraste ≥4,5:1, 14 px, polling, sem overflow/POST) e SPA 5/5. Capturas em `assets-privados/espera-compacta-20261020/`. Dados sintéticos, sem chamada paga.
 
 ## Espera canônica para documentos assíncronos — propostas em 18/10/2026
 

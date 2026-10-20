@@ -1,3 +1,60 @@
+{{-- Faixa compacta: há mais resultado na tela além do documento em espera (EsperaDocumentoPresenter
+     decide). Uma linha por pedido, detalhes sob demanda; a mesa segue aberta logo abaixo. --}}
+@if($esperaDocumentos['compacta'] ?? false)
+    @php($qtdEspera = count($esperaDocumentos['itens'] ?? []))
+    <section class="espera-faixa" aria-labelledby="espera-faixa-titulo">
+        <div class="espera-faixa__cabecalho">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <div>
+                <h2 id="espera-faixa-titulo">{{ $qtdEspera === 1 ? '1 documento em emissão' : $qtdEspera.' documentos em emissão' }}</h2>
+                <p>Avisaremos quando ficar pronto; pode sair da página sem pedir de novo.</p>
+            </div>
+        </div>
+        <ul class="espera-faixa__lista">
+            @foreach(($esperaDocumentos['itens'] ?? []) as $espera)
+                <li data-espera-id="{{ $espera['id'] }}">
+                    <details class="espera-faixa__item">
+                        <summary>
+                            <span class="espera-foco__status"><span aria-hidden="true"></span>{{ $espera['estado'] }}</span>
+                            <span class="espera-faixa__doc">
+                                <strong>{{ $espera['nome'] }}</strong>
+                                @if($espera['alvo'] || $espera['local'])
+                                    <span>{{ $espera['alvo'] }}{{ $espera['alvo'] && $espera['local'] ? ' · ' : '' }}{{ $espera['local'] }}</span>
+                                @endif
+                            </span>
+                            <span class="espera-faixa__prazo" @if($espera['previsao_iso']) data-espera-limite="{{ $espera['previsao_iso'] }}" @endif>
+                                @if($espera['previsao'])
+                                    {{ $espera['atrasado'] ? 'Previsão encerrada em' : 'Previsão:' }} <strong>{{ $espera['previsao'] }}</strong>
+                                @else
+                                    {{ $espera['prazo'] }}
+                                @endif
+                            </span>
+                            <span class="espera-faixa__mais">Detalhes</span>
+                        </summary>
+                        <div class="espera-faixa__corpo">
+                            <p><strong>{{ $espera['prazo'] }}</strong></p>
+                            <p class="espera-faixa__nota">{{ $espera['finalizando'] ? 'A emissão foi recebida. Estamos concluindo a disponibilização do arquivo.' : 'O pedido foi recebido. Estamos aguardando a emissão pela origem.' }} {{ $espera['nota'] }}</p>
+                            @if($espera['abertura'])
+                                <p>Fora do expediente considerado na previsão. Próxima abertura: <strong>{{ $espera['abertura'] }}</strong>.</p>
+                            @endif
+                            @if($espera['atrasado'])
+                                <p class="espera-foco__atraso" role="status">A origem ultrapassou a previsão. Continuamos acompanhando; você não precisa fazer outro pedido.</p>
+                            @endif
+                            <p class="espera-faixa__nota">{{ $espera['ultima'] ? 'Última conferência: '.$espera['ultima'].'.' : 'Aguardando confirmação de emissão pela origem.' }} Horários de Brasília, com atualização automática.</p>
+                            <dl>
+                                @if($espera['protocolo'])<div><dt>Protocolo</dt><dd>{{ $espera['protocolo'] }}</dd></div>@endif
+                                @if($espera['inicio'])<div><dt>Pedido recebido</dt><dd>{{ $espera['inicio'] }}</dd></div>@endif
+                                @if($espera['expediente'])<div><dt>Expediente usado na previsão</dt><dd>{{ $espera['expediente'] }}</dd></div>@endif
+                                @if($espera['proxima'])<div><dt>Próxima conferência automática</dt><dd>{{ $espera['proxima'] }} · não é o prazo de entrega</dd></div>@endif
+                                @if($espera['email'])<div><dt>Recebimento</dt><dd>Aguardando o documento da origem por e-mail à plataforma.</dd></div>@endif
+                            </dl>
+                        </div>
+                    </details>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@else
 @foreach(($esperaDocumentos['itens'] ?? []) as $espera)
     <section class="espera-foco" data-espera-id="{{ $espera['id'] }}" aria-labelledby="titulo-{{ $espera['id'] }}">
         <span class="espera-foco__status"><span aria-hidden="true"></span>{{ $espera['estado'] }}</span>
@@ -58,3 +115,4 @@
         <p class="espera-foco__rodape">Horários de Brasília · Atualização automática</p>
     </section>
 @endforeach
+@endif

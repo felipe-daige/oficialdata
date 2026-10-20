@@ -41,9 +41,12 @@
                 if (closed || !root.isConnected) return;
                 failures = 0; status.textContent = '';
                 const snapshot = data.espera_documentos;
-                if (snapshot.total === 0) {
+                // Foco × faixa compacta também decide se a mesa nasce recolhida: mudou, recarrega.
+                const mudouLayout = snapshot.total > 0 && 'compacta' in snapshot && root.dataset.compacta !== undefined
+                    && (snapshot.compacta ? '1' : '0') !== root.dataset.compacta;
+                if (snapshot.total === 0 || mudouLayout) {
                     finished = true;
-                    status.textContent = 'A espera terminou. Atualizando os resultados…';
+                    status.textContent = mudouLayout ? 'Atualizando os resultados…' : 'A espera terminou. Atualizando os resultados…';
                     // Uma única navegação, inclusive para falha terminal: o resultado informa o desfecho.
                     const url = root.dataset.detailUrl;
                     // A entrega mudou no servidor. Não restaurar HTML de espera guardado antes dela.

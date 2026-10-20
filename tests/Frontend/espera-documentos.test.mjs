@@ -38,7 +38,7 @@ async function open(width,theme,key='unico',options={}) {
   if(path===new URL(fixture.url).pathname)return route.fulfill({body:fixture[key],contentType:'text/html'});
   return route.fulfill({body:'{}',contentType:'application/json'});
  });
- await page.goto(fixture.url);await page.locator('.espera-foco').waitFor();await page.evaluate(()=>document.fonts.ready);
+ await page.goto(fixture.url);await page.locator(key==='compacta'?'.espera-faixa':'.espera-foco').waitFor();await page.evaluate(()=>document.fonts.ready);
  await page.waitForTimeout(100);return {page,errors,calls,polls:()=>polls,deliver:()=>{delivered=true;}};
 }
 try {
@@ -79,6 +79,44 @@ try {
   const color=await wait.evaluate(e=>getComputedStyle(e).backgroundColor);await page.locator('[data-theme-toggle]:visible').first().click();await page.waitForFunction(old=>getComputedStyle(document.querySelector('.espera-foco')).backgroundColor!==old,color);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);assert.deepEqual(errors,[]);assert.ok(calls.every(([method])=>method==='GET'));
   reports.push({width,theme,checks:'prazo útil, abertura correta, detalhes/teclado, foco/hover, alternância, 14px, sem overflow/erros/POST'});await page.close();
+ }
+ for(const width of [1440,390,320])for(const theme of ['light','dark']){
+  const {page,errors,calls,polls}=await open(width,theme,'compacta');
+  const faixa=page.locator('.espera-faixa');
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.espera-faixa')).borderLeftWidth==='3px');
+  assert.equal(await page.locator('.espera-foco').count(),0);assert.equal(await page.locator('.espera-foco__resultados').count(),0);
+  assert.ok((await faixa.innerText()).includes('1 documento em emissão'));assert.ok((await faixa.innerText()).includes('19/10/2026 às 13h00'));
+  assert.ok(await page.locator('#consulta-lote-resultados').isVisible(),'mesa precisa nascer aberta');
+  assert.ok((await page.locator('.consulta-mesa__index').innerText()).includes('CNDT'),'outras fontes visíveis na mesa');
+  const altura=(await faixa.boundingBox()).height;assert.ok(altura<=(width>640?160:300),`faixa alta demais em ${width}px: ${altura}px`);
+  const summary=faixa.locator('summary');assert.ok((await summary.boundingBox()).height>=44);
+  await summary.focus();assert.notEqual(await summary.evaluate(e=>getComputedStyle(e).outlineStyle),'none');
+  await page.keyboard.press('Enter');assert.equal(await faixa.locator('details').getAttribute('open'),'');
+  assert.ok((await faixa.locator('dl').innerText()).includes('não é o prazo de entrega'));assert.ok((await faixa.locator('dl').innerText()).includes('P26100527194D'));
+  const contrast=await faixa.evaluate(root=>{
+   const rgb=s=>s.match(/[\d.]+/g).slice(0,3).map(Number);
+   const lum=c=>c.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0);
+   const ratio=(a,b)=>{a=lum(rgb(a));b=lum(rgb(b));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);};
+   const result=[];
+   for(const el of root.querySelectorAll('h2,p,strong,span,dt,dd')){
+    if(!el.getClientRects().length||!el.textContent.trim())continue;
+    const fg=getComputedStyle(el).color;let node=el,bg='';
+    while(node){const color=getComputedStyle(node).backgroundColor;if(color!=='rgba(0, 0, 0, 0)'&&color!=='transparent'){bg=color;break;}node=node.parentElement;}
+    if(bg)result.push({text:el.textContent.trim().slice(0,50),ratio:ratio(fg,bg)});
+   }
+   return result;
+  });
+  assert.ok(contrast.every(c=>c.ratio>=4.5),JSON.stringify(contrast.filter(c=>c.ratio<4.5)));
+  const sizes=await faixa.locator('h2,p,summary,dd,dt').evaluateAll(els=>els.filter(e=>e.getClientRects().length).map(e=>parseFloat(getComputedStyle(e).fontSize)));assert.ok(sizes.every(s=>s>=14));
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.mouse.move(width-2,990);await page.screenshot({path:`${out}/compacta-${width}-${theme}-aberta.png`,fullPage:true});
+  await useClock(page);await nextPoll(page,31000);assert.ok(polls()>=1);
+  assert.equal(await faixa.locator('details').getAttribute('open'),'','polling não pode fechar os detalhes');
+  assert.equal(await page.evaluate(()=>window.__entregaNavegacao||0),0);
+  await page.keyboard.press('Enter');await page.evaluate(()=>scrollTo(0,0));
+  await page.mouse.move(width-2,990);await page.screenshot({path:`${out}/compacta-${width}-${theme}.png`,fullPage:true});
+  assert.deepEqual(errors,[]);assert.ok(calls.every(([method])=>method==='GET'));
+  reports.push({width,theme,checks:'faixa compacta, mesa aberta, altura, detalhes/teclado, foco, contraste, 14px, polling preserva aberto, sem overflow/erros/POST'});await page.close();
  }
  for(const key of ['tjms','email','atrasado','finalizando']){
   const {page,errors}=await open(390,'dark',key);const text=await page.locator('.espera-foco').innerText();

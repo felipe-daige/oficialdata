@@ -13,6 +13,9 @@
     $resultados = $resultados ?? new \Illuminate\Pagination\LengthAwarePaginator(collect(), 0, 20, 1);
     $esperaDocumentos = $esperaDocumentos ?? ['itens' => [], 'total' => 0, 'assinatura' => ''];
     $temEsperaDocumental = $esperaDocumentos['total'] > 0;
+    // Foco = o documento em espera é tudo o que há na tela. Com mais resultado, a espera vira faixa
+    // compacta e a mesa fica aberta (EsperaDocumentoPresenter::snapshot decide `compacta`).
+    $esperaFoco = $temEsperaDocumental && ! ($esperaDocumentos['compacta'] ?? false);
     $redeMultiufPendente = ($redeOficial['multiuf'] ?? false) && in_array($redeOficial['status'] ?? '', ['pendente', 'processando'], true);
     $temResultadosNoLote = $temResultadosNoLote ?? false;
     $tipoAlvosConsultados = $temResultadosNoLote ? $lote->tipoAlvosConsultados() : 'participante';
@@ -50,7 +53,7 @@
     <div class="consulta-resultado__pagina w-full px-4 sm:px-6 lg:px-8 py-4">
         <div class="consulta-resultado__cabecalho">
             <div class="consulta-resultado__acoes-topo">
-                @unless($temEsperaDocumental)
+                @unless($esperaFoco)
                     <a href="/app/consultas" data-link class="auth-control consulta-resultado__nova"><span aria-hidden="true">＋</span> Nova consulta</a>
                 @endunless
                 @if($statusLote === 'finalizado' && ! $aguardaPersistencia && ! $temEsperaDocumental)
@@ -68,7 +71,8 @@
             <div id="espera-documentos" class="espera-documentos"
                  data-url="{{ route('app.consulta.lote.status', ['id' => $lote->id]) }}"
                  data-detail-url="{{ request()->fullUrl() }}"
-                 data-assinatura="{{ $esperaDocumentos['assinatura'] }}">
+                 data-assinatura="{{ $esperaDocumentos['assinatura'] }}"
+                 data-compacta="{{ $esperaFoco ? '0' : '1' }}">
                 <p class="espera-documentos__conexao" data-espera-conexao role="status" aria-live="polite"></p>
                 <div data-espera-conteudo>
                     @include('autenticado.consulta.partials._espera-documentos')
@@ -181,7 +185,7 @@
                  único wrapper: durante a reconsulta o JS esconde isto por completo e mostra só o
                  card de progresso acima — a tela de carregamento fica só o carregamento mesmo. --}}
             <div id="consulta-lote-resultado-anterior">
-            @if($temEsperaDocumental)
+            @if($esperaFoco)
                 <details class="espera-foco__resultados">
                     <summary>Ver resultados e detalhes da consulta</summary>
                     <div>
@@ -594,7 +598,7 @@
                 @include('autenticado.consulta.partials._rede-oficial')
             </details>
             @endunless
-            @if($temEsperaDocumental)
+            @if($esperaFoco)
                     </div>
                 </details>
             @endif

@@ -324,3 +324,24 @@ it('o card do documento em emissão abre com o painel à vista', function () {
         ->toContain('Emissão pela origem')
         ->not->toContain('class="espera-foco" hidden');
 });
+
+it('com outras fontes no lote, a espera vira faixa compacta e a mesa nasce aberta', function () {
+    $user = User::factory()->create();
+    [$lote, , $resultado] = pedidoEmFila($user);
+    $dados = $resultado->resultado_dados;
+    $dados['consultas_realizadas'][] = 'cndt';
+    $dados['cndt'] = ['status_consulta' => 'SUCESSO', 'status' => 'NEGATIVA', 'mensagem' => 'Nada consta.'];
+    $dados['_fontes_meta'] = ['registradores_certidao' => ['status' => 'sucesso'], 'cndt' => ['status' => 'sucesso']];
+    $resultado->update(['resultado_dados' => $dados]);
+
+    $html = actingAs($user)->get("/app/consulta/lote/{$lote->id}")->assertOk()->getContent();
+
+    expect($html)->toContain('class="espera-faixa"')
+        ->toContain('1 documento em emissão')
+        ->toContain('13/08/2026 às 13h00')
+        ->toContain('data-compacta="1"')
+        ->toContain('id="consulta-lote-resultados"')
+        ->toContain('consulta-resultado__nova')
+        ->not->toContain('class="espera-foco"')
+        ->not->toContain('espera-foco__resultados');
+});

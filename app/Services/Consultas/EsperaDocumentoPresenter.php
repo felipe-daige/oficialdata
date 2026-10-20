@@ -65,7 +65,14 @@ class EsperaDocumentoPresenter
             }
         }
 
-        return ['itens' => $itens, 'assinatura' => hash('sha256', json_encode($itens)), 'total' => count($itens)];
+        // A espera com foco só cabe quando o documento é tudo o que a tela tem a mostrar. Com outro
+        // documento, outro alvo ou outra fonte no lote, um painel de página inteira por pedido
+        // empurrava o resultado para trás de um clique: vira faixa compacta e a mesa fica aberta.
+        $celulas = $resultados->sum(fn ($r) => collect(array_keys((array) (((array) $r->resultado_dados)['_fontes_meta'] ?? [])))
+            ->map(fn ($k) => $this->comercial((string) $k))->unique()->count());
+        $compacta = count($itens) > 1 || $resultados->count() > 1 || $celulas > count($itens);
+
+        return ['itens' => $itens, 'compacta' => $compacta, 'assinatura' => hash('sha256', json_encode([$itens, $compacta])), 'total' => count($itens)];
     }
 
     private function item(ConsultaLote $lote, string $chave, array $bloco, ?ConsultaResultado $resultado, ?CertidaoPedido $pedido = null, ?PesquisaPreviaPedido $pesquisa = null): array

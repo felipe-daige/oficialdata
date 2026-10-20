@@ -30,6 +30,11 @@ try {
     $render = fn () => $controller->showLote($app['request'], $lote->id)->render();
     $poll = fn () => $controller->statusLote(Illuminate\Http\Request::create($url.'/status?espera_documentos=1'), $lote->id)->getData(true);
     $result = ['url' => $url, 'unico' => $render(), 'status' => $poll()];
+    // Outra fonte no lote: a espera vira faixa compacta e a mesa fica aberta.
+    // Como no lote 989, o motor grava a chave comercial ao lado da do caminho próprio.
+    $row->update(['resultado_dados' => $row->resultado_dados + ['registradores_certidao' => $row->resultado_dados['registradores_certidao_direta'], 'cndt' => ['status_consulta' => 'SUCESSO', 'status' => 'NEGATIVA', 'mensagem' => 'Nada consta.'], '_fontes_meta' => ['registradores_certidao_direta' => [], 'cndt' => []]]]);
+    $result['compacta'] = $render();
+    $result['compactaStatus'] = $poll();
     $pedido->update(['tipo' => 'certidao_tjms_direta', 'alvo_contexto' => null]);
     $row->update(['resultado_dados' => ['certidao_tjms_direta' => ['status_consulta' => 'EM_EMISSAO']]]);
     $result['tjms'] = $render();
