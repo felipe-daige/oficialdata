@@ -13,6 +13,15 @@ sistema e na API para todos os usuários elegíveis. Emissão, acompanhamento au
 a habilitação manual da conta; depois o titular emite tokens. Saldo e demais regras comerciais
 continuam aplicáveis. A emissão pelo cartório segue seu prazo em horas úteis.
 
+## Gasto no caixa sem cliente — vigia de 20/10/2026
+
+- [x] `onr:vigiar-caixa` a cada 10 min (`VigiaCaixaOnr`): saldo lido no portal (`SaldoOnr::noPortal`,
+  grátis, ~6 s de robô) × leitura anterior − ledger `provedor_custos` do intervalo. Queda sem registro
+  em duas leituras seguidas vira linha `origem = sem_cliente` no ledger (trilha → **Execuções → Só sem
+  cliente**) e aviso aos admins por e-mail e Telegram. Depósito avança a base calado. Limite: depósito e
+  gasto sem dono no mesmo intervalo se anulam. Motivo: 3 pedidos pagos pela suíte de testes em 20/10,
+  invisíveis na trilha ([ledger](smokes.md)). Base gravada em 20/10 às 09:5x BRT: R$ 189,23.
+
 ## Inteiro teor próprio: E2E real entregue — 19/10/2026
 
 - [x] Pedido107/lote API989 do Felipe: PDF arquivado em19/10 às09:20:58 BRT, estado baixada,

@@ -38,6 +38,9 @@ Schedule::command('indices:atualizar')->twiceDaily(7, 13)->withoutOverlapping(30
 // aviso engolido pela trava. Quem precisa de reação imediata é o saldo ESGOTADO, e esse já avisa
 // no ato pelo `FilaCreditoService`.
 Schedule::command('provedores:verificar-saldo')->twiceDaily(9, 16);
+// Gasto no ONR que não passou pelo sistema (20/10/2026: a suíte de testes pagou 3 pedidos que
+// nenhuma tela mostrava). Lê o saldo no portal — grátis, ~6 s de robô — e compara com o ledger.
+Schedule::command('onr:vigiar-caixa')->everyTenMinutes()->withoutOverlapping();
 // Assinatura de provedor (bot do Telegram): UMA vez por dia, de manhã. O corte é por DATA e
 // alcança todas as fontes do provedor de uma vez — mas o aviso começa dias antes, e repetir de
 // hora em hora só produziria o mesmo lembrete engolido pela trava diária. Quem trava a venda é a
