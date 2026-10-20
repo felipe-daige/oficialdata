@@ -48,7 +48,6 @@
         'cartao' => ['Cartão de crédito', 'À vista, na página segura do Asaas, em outra aba.', 'M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z', 'Saldo em segundos'],
         'boleto' => ['Boleto', 'Linha digitável e PDF nesta tela.', 'M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14', 'Saldo em até 3 dias úteis'],
     ];
-    $viaAsaas = (bool) ($viaAsaas ?? false);
 @endphp
 
 <link rel="stylesheet" href="{{ asset('css/saldo.css') }}?v={{ filemtime(public_path('css/saldo.css')) }}">
@@ -101,7 +100,7 @@
              altura natural constante (a linha da forma e o botão nunca somem). `visibility` também
              tira o painel oculto da ordem de tabulação e do leitor de tela. --}}
         <div id="saldo-fluxo" class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)] gap-6"
-             data-gateway="{{ $viaAsaas ? 'asaas' : 'mercadopago' }}"
+             data-gateway="asaas"
              data-endpoint="{{ PortalApi::rota('app.pagamento.asaas.criar') }}">
 
             <div class="min-w-0 grid">
@@ -168,7 +167,6 @@
                 </div>
             </div>
 
-            @if($viaAsaas)
                 {{-- Etapa 2 — forma de pagamento. A escolha é obrigatória (nada pré-marcado): o depósito
                      ia direto para o QR Pix sem perguntar, e quem queria cartão não achava onde. Lista
                      (um embaixo do outro); o painel estica até a altura do resumo (pedido do Felipe,
@@ -306,7 +304,6 @@
                            class="flex-1 inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Fazer outra recarga</a>
                     </div>
                 </div>
-            @endif
             </div>
 
             {{-- Resumo do pedido — acompanha as três etapas; o botão muda de papel a cada uma. Ocupa a
@@ -327,30 +324,22 @@
                     <span class="text-sm font-semibold text-gray-600">Recarga selecionada</span>
                     <span id="saldo-resumo-valor" class="text-sm font-semibold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
                 </div>
-                @if($viaAsaas)
                     {{-- Sempre presente (com "A escolher" na etapa 1): o resumo não muda de altura. --}}
                     <div id="saldo-resumo-forma-linha" class="border-t border-gray-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
                         <span class="text-sm font-semibold text-gray-600">Forma de pagamento</span>
                         <span id="saldo-resumo-forma" class="text-sm font-semibold text-gray-500">A escolher</span>
                     </div>
-                @endif
                 <div class="border-t border-gray-200 px-4 sm:px-6 py-4 flex items-end justify-between gap-3">
                     <span class="text-sm font-semibold text-gray-600">Total a pagar</span>
                     <span id="saldo-resumo-total" class="text-xl font-bold text-gray-900">@brl(($opcoes[$indicePadrao]['preco'] ?? 0))</span>
                 </div>
                 <div class="px-4 sm:px-6 pb-5 space-y-2">
-                    @if($viaAsaas)
                         <button type="button" id="saldo-avancar"
                                 class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity cursor-pointer disabled:cursor-not-allowed"
                                 style="background-color: {{ $corAcao }}">Avançar para o pagamento</button>
-                    @else
-                        <a id="saldo-avancar" href="{{ $opcoes[$indicePadrao]['href'] ?? $checkoutUrl }}" @unless($saldoNoPortal) data-link @endunless
-                           class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-white rounded hover:opacity-90 transition-opacity"
-                           style="background-color: {{ $corAcao }}">Avançar para o pagamento</a>
-                    @endif
                     <a href="#saldo-historico"
                        class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Ver extrato</a>
-                    <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo {{ $viaAsaas ? 'Asaas' : 'Mercado Pago' }} · saldo liberado após a confirmação.</p>
+                    <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo Asaas · saldo liberado após a confirmação.</p>
                 </div>
             </div>
             </div>
@@ -603,10 +592,9 @@
 // inline a cada navegação, então não depende do cache de 1h dos /js/*.js. Estilo de seleção aplicado
 // por style inline (regra do DS para cor de destaque), nunca por classe Tailwind de cor.
 //
-// Etapa 1 escolhe o valor. Com o Asaas, "Avançar" abre a etapa 2 aqui (Pix com QR nesta tela, cartão
-// na página do Asaas ou boleto com linha digitável e PDF) e o polling do status leva à etapa 3
-// (comprovante) quando o webhook
-// libera o saldo. Com o Mercado Pago, "Avançar" segue para o Brick em /app/checkout/custom.
+// Etapa 1 escolhe o valor. "Avançar" abre a etapa 2 aqui (Pix com QR nesta tela, cartão na página
+// do Asaas ou boleto com linha digitável e PDF) e o polling do status leva à etapa 3 (comprovante)
+// quando o webhook libera o saldo.
 // `?pagamento={id}` na URL retoma a cobrança depois de um F5, sem criar outra.
 (function () {
     var COR_ACAO = @json($corAcao);
@@ -661,7 +649,6 @@
         if (!fluxo || !raiz || fluxo.__saldoInit) return;
         fluxo.__saldoInit = true;
 
-        var VIA_ASAAS = fluxo.getAttribute('data-gateway') === 'asaas';
         var ENDPOINT = fluxo.getAttribute('data-endpoint');
         var csrfMeta = document.querySelector('meta[name="csrf-token"]');
         var CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
@@ -715,7 +702,6 @@
                 href = checkoutUrl.pathname + checkoutUrl.search;
             }
             estado.href = href;
-            if (!VIA_ASAAS) btn.setAttribute('href', href || '#');
             if (elAviso) elAviso.classList.toggle('hidden', !livre || !!href);
 
             pintar(itens);
@@ -765,13 +751,6 @@
         // O botão do resumo muda de papel e NUNCA some (o resumo não muda de altura): avançar (1),
         // gerar a cobrança (2), "Aguardando o pagamento" na espera e "Pagamento confirmado" em 3.
         function atualizarBotao() {
-            if (!VIA_ASAAS) {
-                var ok = !!estado.href;
-                btn.setAttribute('aria-disabled', ok ? 'false' : 'true');
-                btn.style.opacity = ok ? '' : '0.45';
-                btn.style.pointerEvents = ok ? '' : 'none';
-                return;
-            }
             var rotulo = 'Avançar para o pagamento';
             var pode = !!estado.href;
             btn.style.backgroundColor = estado.etapa === 3 ? COR_FEITO : COR_ACAO;
@@ -812,7 +791,6 @@
         }
 
         atualizarValor();
-        if (!VIA_ASAAS) return;
 
         // ── Etapa 2: forma de pagamento ───────────────────────────────────────────────────────
         var formas = $('saldo-formas');

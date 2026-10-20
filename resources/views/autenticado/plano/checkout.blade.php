@@ -1,22 +1,14 @@
 @php
     $checkoutNoPortal = request()->routeIs('portal.api.*');
     $isCustomCheckout = (bool) ($pacote['is_custom'] ?? false);
-    $publicKey = config('services.mercadopago.public_key');
-    // Asaas (2026-10-15): o mesmo checkout, com QR Pix na tela e a página do Asaas para boleto e
-    // cartão no lugar do Brick do Mercado Pago. Quem escolhe é `GatewayRecebimento`.
-    $viaAsaas = (bool) ($viaAsaas ?? false);
-    $gatewayNome = $viaAsaas ? 'Asaas' : 'Mercado Pago';
+    // Asaas (só ele desde 2026-10-20): QR Pix na tela e a página do Asaas para boleto e cartão.
+    $gatewayNome = 'Asaas';
 @endphp
 
-{{-- Checkout — Mercado Pago Checkout Bricks ou Asaas (coluna única, minimalista) --}}
+{{-- Checkout de saldo — Asaas (coluna única, minimalista) --}}
 <div class="min-h-screen bg-gray-100" id="checkout-container"
-     data-gateway="{{ $viaAsaas ? 'asaas' : 'mercadopago' }}"
-     data-mp-public-key="{{ $viaAsaas ? '' : $publicKey }}"
-     @unless($viaAsaas) data-mp-sdk-url="https://sdk.mercadopago.com/js/v2" @endunless
-     data-mp-endpoint="{{ \App\Support\Api\PortalApi::rota($viaAsaas ? 'app.pagamento.asaas.criar' : 'app.pagamento.mercadopago.criar') }}"
-     data-mp-pacote="{{ $pacote['slug'] }}"
-     data-mp-amount="{{ number_format($pacote['preco'], 2, '.', '') }}"
-     data-mp-saldo="{{ number_format((float) $pacote['preco'], 2, '.', '') }}">
+     data-endpoint="{{ \App\Support\Api\PortalApi::rota('app.pagamento.asaas.criar') }}"
+     data-amount="{{ number_format($pacote['preco'], 2, '.', '') }}">
     <div class="max-w-lg mx-auto px-3 sm:px-6 py-5 sm:py-10">
 
         <style>
@@ -48,14 +40,6 @@
             <div class="border-t border-gray-100 my-6"></div>
 
             {{-- Formulário de pagamento --}}
-            @if(! $viaAsaas && empty($publicKey))
-                {{-- Gateway não configurado — fallback honesto, sem simulação --}}
-                <div class="p-4 rounded border border-gray-300 border-l-4 border-l-amber-500 bg-amber-50">
-                    <p class="text-sm text-gray-800 font-semibold mb-1">Pagamento on-line indisponível</p>
-                    <p class="text-sm text-gray-600">O gateway de pagamento ainda não está configurado nesta conta. Tente novamente em instantes.</p>
-                </div>
-            @else
-                @if($viaAsaas)
                     {{-- Asaas: uma cobrança só. O QR Pix aparece aqui; boleto e cartão, na página do Asaas. --}}
                     <div id="ck-asaas-form" class="hidden space-y-4">
                         <p class="text-sm text-gray-700">Pague com <strong>Pix</strong> nesta tela, ou com <strong>boleto ou cartão</strong> na página do Asaas.</p>
@@ -72,18 +56,14 @@
                                 class="w-full inline-flex items-center justify-center rounded text-sm px-4 text-white font-semibold transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                                 style="background-color: #1e4679; min-height: 2.75rem">Gerar cobrança</button>
                     </div>
-                @endif
 
-                {{-- Estado de carregamento do Brick --}}
-                <div id="ck-brick-loading" class="py-10 text-center">
+                {{-- Carregando (retomada de um pagamento já gerado, via ?pagamento=) --}}
+                <div id="ck-carregando" class="py-10 text-center">
                     <svg class="w-6 h-6 ck-spinner text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <circle cx="12" cy="12" r="10" stroke-width="2" stroke-dasharray="31.4 31.4" stroke-linecap="round"/>
                     </svg>
                     <span class="text-sm text-gray-500">Carregando pagamento seguro…</span>
                 </div>
-
-                {{-- Container do Payment Brick (cartão + Pix renderizados pelo MP) --}}
-                <div id="paymentBrick_container"></div>
 
                 {{-- Resultado Pix --}}
                 <div id="ck-pix-result" class="hidden text-center py-6">
@@ -105,11 +85,9 @@
                         </div>
                     </div>
                     <p class="text-sm text-gray-500 mt-3">Após pagar, aguarde nesta tela: o comprovante aparecerá quando o saldo for liberado.</p>
-                    @if($viaAsaas)
-                        <p class="text-sm text-gray-600 mt-3">Prefere boleto ou cartão?
-                            <a id="ck-asaas-pagina" href="#" target="_blank" rel="noopener" class="font-semibold underline" style="color: var(--ui-action)">Abrir a página de pagamento</a>
-                        </p>
-                    @endif
+                    <p class="text-sm text-gray-600 mt-3">Prefere boleto ou cartão?
+                        <a id="ck-asaas-pagina" href="#" target="_blank" rel="noopener" class="font-semibold underline" style="color: var(--ui-action)">Abrir a página de pagamento</a>
+                    </p>
                 </div>
 
                 <div id="ck-payment-waiting" class="hidden mt-4 p-3 rounded border border-gray-200 bg-gray-50" role="status">
@@ -120,7 +98,6 @@
                 <div id="ck-error" class="hidden mt-4 p-3 rounded border border-gray-300 border-l-4 border-l-red-500 bg-red-50">
                     <p class="text-sm text-gray-800" id="ck-error-msg">Não foi possível processar o pagamento.</p>
                 </div>
-            @endif
 
             <div class="border-t border-gray-100 mt-6 pt-4">
                 <div class="flex items-center gap-2 text-sm text-gray-500">
@@ -176,13 +153,11 @@ window.initCheckout = function() {
     // Guard de mount por nó de DOM: o spa.js re-injeta o script inline E ainda chama
     // window.initCheckout() (nome derivado da URL /app/checkout/...), então initCheckout
     // roda 2× por navegação. Como o app.innerHTML troca o nó a cada navegação, a flag é
-    // fresca por visita; a 2ª chamada na mesma visita vira no-op → 1 único Brick.
+    // fresca por visita; a 2ª chamada na mesma visita vira no-op.
     if (root.__ckInit) return;
     root.__ckInit = true;
 
-    var GATEWAY = root.getAttribute('data-gateway');
-    var PUBLIC_KEY = root.getAttribute('data-mp-public-key');
-    var ENDPOINT = root.getAttribute('data-mp-endpoint');
+    var ENDPOINT = root.getAttribute('data-endpoint');
     var ESPACO_API = @json($checkoutNoPortal);
     var INICIO = ESPACO_API ? '/' : '/app/dashboard';
     var returnTo = new URL(window.location.href).searchParams.get('return_to');
@@ -203,9 +178,7 @@ window.initCheckout = function() {
     successLink.href = returnTo;
     successLink.textContent = returnTo.indexOf('/consultas') === 0 || returnTo.indexOf('/app/consultas') === 0 || returnTo.indexOf('/app/consulta/') === 0
         ? 'Voltar à consulta' : (returnTo === INICIO ? (ESPACO_API ? 'Ir para a visão geral' : 'Ir para o dashboard') : 'Voltar e continuar');
-    var PACOTE = root.getAttribute('data-mp-pacote');
-    var AMOUNT = parseFloat(root.getAttribute('data-mp-amount'));
-    if (GATEWAY !== 'asaas' && !PUBLIC_KEY) return; // gateway não configurado — view já mostra o fallback
+    var AMOUNT = parseFloat(root.getAttribute('data-amount'));
 
     var csrfMeta = document.querySelector('meta[name="csrf-token"]');
     var CSRF = csrfMeta ? csrfMeta.getAttribute('content') : '';
@@ -272,8 +245,7 @@ window.initCheckout = function() {
         hide('ck-pix-result');
         hide('ck-error');
         hide('ck-payment-waiting');
-        hide('ck-brick-loading');
-        hide('paymentBrick_container');
+        hide('ck-carregando');
         show('ck-success-overlay');
         root.querySelector('#ck-success-overlay').focus();
     }
@@ -294,7 +266,6 @@ window.initCheckout = function() {
                 if (['rejected', 'cancelled', 'refunded', 'charged_back', 'overdue'].indexOf(d.status) !== -1) {
                     clearPending();
                     hide('ck-pix-result');
-                    show('paymentBrick_container');
                     showError('Pagamento não confirmado. Tente outro meio de pagamento.');
                     boot();
                 }
@@ -320,16 +291,14 @@ window.initCheckout = function() {
         var poi = d.point_of_interaction;
         var pix = poi && poi.transaction_data;
         if (pix && (pix.qr_code || pix.qr_code_base64)) {
-            hide('ck-brick-loading');
-            hide('paymentBrick_container');
+            hide('ck-carregando');
             if (pix.qr_code_base64) document.getElementById('ck-pix-qr').src = 'data:image/png;base64,' + pix.qr_code_base64;
             if (pix.qr_code) document.getElementById('ck-pix-code').value = pix.qr_code;
             show('ck-pix-result');
             return;
         }
         if (['approved', 'in_process', 'pending', 'authorized'].indexOf(d.status) !== -1) {
-            hide('ck-brick-loading');
-            hide('paymentBrick_container');
+            hide('ck-carregando');
             hide('ck-error');
             show('ck-payment-waiting');
             return;
@@ -338,9 +307,10 @@ window.initCheckout = function() {
         boot();
     }
 
-    // Asaas: sem Brick. O botão cria a cobrança e a resposta segue o mesmo `handleResult` (QR + polling).
-    function bootAsaas() {
-        hide('ck-brick-loading');
+    // O botão cria a cobrança e a resposta segue o `handleResult` (QR + polling).
+    function boot() {
+        if (!active) return;
+        hide('ck-carregando');
         hide('ck-pix-result');
         show('ck-asaas-form');
         var gerar = root.querySelector('#ck-asaas-gerar');
@@ -375,78 +345,7 @@ window.initCheckout = function() {
         });
     }
 
-    function boot() {
-        if (!active) return;
-        if (GATEWAY === 'asaas') { bootAsaas(); return; }
-        if (!window.MercadoPago) { showError('Falha ao carregar o pagamento seguro.'); return; }
-
-        // Idempotência (defense-in-depth): mesmo que boot seja chamado mais de uma vez
-        // (listeners de load acumulados), monta um único Brick por nó.
-        if (root.__ckBooted) return;
-        root.__ckBooted = true;
-
-        // Desmonta brick anterior (re-navegação SPA) e limpa o container antes de recriar.
-        if (window._ckBrickController && window._ckBrickController.unmount) {
-            try { window._ckBrickController.unmount(); } catch (e) {}
-            window._ckBrickController = null;
-        }
-        var container = document.getElementById('paymentBrick_container');
-        if (container) container.innerHTML = '';
-
-        var mp = new window.MercadoPago(PUBLIC_KEY, { locale: 'pt-BR' });
-        var bricks = mp.bricks();
-
-        bricks.create('payment', 'paymentBrick_container', {
-            initialization: { amount: AMOUNT },
-            customization: {
-                paymentMethods: {
-                    creditCard: 'all',
-                    debitCard: 'all',
-                    bankTransfer: 'all', // Pix
-                    maxInstallments: 1,
-                },
-            },
-            callbacks: {
-                onReady: function () { hide('ck-brick-loading'); },
-                onSubmit: function (params) {
-                    var formData = (params && params.formData) ? params.formData : params;
-                    hide('ck-error');
-                    return new Promise(function (resolve, reject) {
-                        fetch(ENDPOINT, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': CSRF,
-                                'X-Requested-With': 'XMLHttpRequest',
-                            },
-                            body: JSON.stringify({ pacote: PACOTE, amount: AMOUNT, payment_data: formData }),
-                        }).then(function (r) {
-                            return r.json().then(function (d) { return { ok: r.ok, d: d }; });
-                        }).then(function (res) {
-                            if (!res.ok) { showError((res.d && res.d.error) || 'Não foi possível processar o pagamento.'); reject(); return; }
-                            handleResult(res.d);
-                            resolve();
-                        }).catch(function () { showError('Falha de conexão. Tente novamente.'); reject(); });
-                    });
-                },
-                onError: function (error) {
-                    console.error('Brick error:', error);
-                    showError('Erro no formulário de pagamento.');
-                },
-            },
-        }).then(function (controller) {
-            window._ckBrickController = controller;
-        }).catch(function (e) {
-            console.error('Falha ao montar o Brick:', e);
-            root.__ckBooted = false; // permite re-tentar numa próxima visita
-            hide('ck-brick-loading');
-            showError('Não foi possível carregar o pagamento.');
-        });
-    }
-
-    // Carrega o SDK do Mercado Pago dinamicamente (scripts inline do SPA rodam antes
-    // de externos — então não confiamos numa <script src> na view).
+    // `?pagamento={id}` retoma a cobrança já gerada (F5) em vez de criar outra.
     var pendingId = new URL(window.location.href).searchParams.get('pagamento');
     function resumeOrBoot() {
         if (!active) return;
@@ -456,39 +355,20 @@ window.initCheckout = function() {
             .then(handleResult)
             .catch(function () {
                 if (!active) return;
-                hide('ck-brick-loading');
+                hide('ck-carregando');
                 showError('Não foi possível recuperar o pagamento. Recarregue a página para tentar novamente.');
             });
     }
-    if (GATEWAY === 'asaas' || window.MercadoPago) {
-        resumeOrBoot();
-    } else {
-        var existing = document.querySelector('script[data-mp-sdk]');
-        if (existing) {
-            existing.addEventListener('load', resumeOrBoot);
-        } else {
-            var s = document.createElement('script');
-            s.src = root.getAttribute('data-mp-sdk-url');
-            s.setAttribute('data-mp-sdk', '1');
-            s.onload = resumeOrBoot;
-            s.onerror = function () { hide('ck-brick-loading'); showError('Falha ao carregar o pagamento seguro.'); };
-            document.head.appendChild(s);
-        }
-    }
+    resumeOrBoot();
 
     // Cleanup SPA — contrato de OBJETO (o spa.js itera Object.values e reseta {}).
-    // Usar array aqui quebrava ({}.push lança) e o unmount nunca registrava → bricks empilhados.
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.checkout = function () {
         active = false;
         clearTimeout(pollTimer);
-        if (window._ckBrickController && window._ckBrickController.unmount) {
-            try { window._ckBrickController.unmount(); } catch (e) {}
-        }
-        window._ckBrickController = null;
         window._ckCopyPix = null;
         if (window._ckCopiedTimer) { clearTimeout(window._ckCopiedTimer); window._ckCopiedTimer = null; }
-        if (root) { root.__ckInit = false; root.__ckBooted = false; }
+        if (root) { root.__ckInit = false; }
     };
 };
 

@@ -1583,11 +1583,8 @@ class DashboardController extends Controller
             'historicoSaldo' => $historicoSaldo,
             'pricing' => $pricing,
             'trialResumo' => $this->buildTrialResumo($user),
-            'mpPublicKey' => (string) config('services.mercadopago.public_key'),
             'recargaAtual' => \App\Models\RecargaAutomatica::where('user_id', $user->id)->first(),
-            // Asaas: as três etapas (valor → Pix ou cartão → comprovante) acontecem nesta tela. Com o
-            // Mercado Pago o avanço segue para o Brick em `/app/checkout/custom`.
-            'viaAsaas' => \App\Support\Pagamentos\GatewayRecebimento::asaas(),
+            // As três etapas (valor → Pix, cartão ou boleto → comprovante) acontecem nesta tela, no Asaas.
             'pedirDocumento' => ! $user->cpf && ! $user->cnpj,
         ];
 
@@ -1659,8 +1656,7 @@ class DashboardController extends Controller
         $data = [
             'pacote' => $dados,
             'pricing' => $this->pricingCatalogService->getCommercialSummaryForUser(Auth::user()),
-            // Asaas: QR Pix na tela + página com boleto e cartão, no lugar do Brick do Mercado Pago.
-            'viaAsaas' => \App\Support\Pagamentos\GatewayRecebimento::asaas(),
+            // Asaas: QR Pix na tela + página com boleto e cartão.
             'pedirDocumento' => ! Auth::user()->cpf && ! Auth::user()->cnpj,
         ];
 

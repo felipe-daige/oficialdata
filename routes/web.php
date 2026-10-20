@@ -531,14 +531,6 @@ Route::middleware([
         Route::post('/assentos', [AccountTeamController::class, 'assentos'])->name('assentos');
     });
 
-    // Mercado Pago — cria o pagamento do pacote (front Bricks envia o meio de pagamento).
-    Route::post('/app/pagamento/mercado-pago', [\App\Http\Controllers\Dashboard\PagamentoMercadoPagoController::class, 'criar'])
-        ->name('app.pagamento.mercadopago.criar');
-
-    Route::get('/app/pagamento/mercado-pago/{pagamento}/status', [\App\Http\Controllers\Dashboard\PagamentoMercadoPagoController::class, 'status'])
-        ->whereNumber('pagamento')->middleware('throttle:30,1')
-        ->name('app.pagamento.mercadopago.status');
-
     // Asaas — depósito avulso de saldo (QR Pix na tela + página com boleto e cartão).
     Route::post('/app/pagamento/asaas', [\App\Http\Controllers\Dashboard\PagamentoAsaasController::class, 'criar'])
         ->middleware('throttle:20,1')

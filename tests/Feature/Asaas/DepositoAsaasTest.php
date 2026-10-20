@@ -243,7 +243,9 @@ it('o status do depósito Asaas mostra o comprovante depois do crédito', functi
     actingAs(User::factory()->create())->getJson(route('app.pagamento.asaas.status', ['pagamento' => $p->id]))->assertNotFound();
 });
 
-it('o checkout de saldo troca o Brick pelo Asaas quando o gateway do painel é Asaas', function () {
+it('o checkout de saldo é só Asaas, mesmo sem o parâmetro de gateway', function () {
+    // Mercado Pago removido em 2026-10-20: não existe mais chave para voltar a ele.
+    app(ComercialParametroService::class)->resetar('gateway_recebimento');
     $user = User::factory()->create(['cpf' => null, 'cnpj' => null]);
 
     $html = actingAs($user)->get('/app/checkout/custom?amount=100')->assertOk()->getContent();
@@ -251,12 +253,18 @@ it('o checkout de saldo troca o Brick pelo Asaas quando o gateway do painel é A
         ->toContain('id="ck-asaas-documento"')
         ->toContain('Asaas')
         ->not->toContain('sdk.mercadopago.com')
-        ->not->toContain('Pagamento processado pelo Mercado Pago');
+        ->not->toContain('Mercado Pago')
+        ->not->toContain('paymentBrick_container');
+});
 
-    app(ComercialParametroService::class)->definir('gateway_recebimento', 'mercadopago', null);
-    expect(actingAs($user)->get('/app/checkout/custom?amount=100')->getContent())
-        ->toContain('paymentBrick_container')
-        ->not->toContain('id="ck-asaas-gerar"');
+it('rota de pagamento do Mercado Pago não existe mais', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    Http::fake();
+
+    $status = actingAs($user)->postJson('/app/pagamento/mercado-pago', ['pacote' => 'custom', 'amount' => 100])->status();
+
+    expect($status)->toBeIn([404, 405]);
+    Http::assertNothingSent();
 });
 
 it('a assinatura também segue o gateway do painel, sem depender do config', function () {

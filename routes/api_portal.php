@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\Dashboard\ApiTokenController;
 use App\Http\Controllers\Dashboard\PagamentoAsaasController;
-use App\Http\Controllers\Dashboard\PagamentoMercadoPagoController;
 use App\Http\Controllers\Dashboard\PortalApiController;
 use App\Http\Controllers\Dashboard\RecargaController;
 use App\Http\Middleware\EnforceAccountAccess;
@@ -59,10 +58,6 @@ Route::domain(Marca::dominioApi())->name('portal.api.')->group(function () {
                 ->middleware('throttle:20,1')->name('pagamento.asaas.criar');
             Route::get('/pagamento/asaas/{pagamento}/status', [PagamentoAsaasController::class, 'status'])
                 ->whereNumber('pagamento')->middleware('throttle:30,1')->name('pagamento.asaas.status');
-            Route::post('/pagamento/mercado-pago', [PagamentoMercadoPagoController::class, 'criar'])
-                ->name('pagamento.mercadopago.criar');
-            Route::get('/pagamento/mercado-pago/{pagamento}/status', [PagamentoMercadoPagoController::class, 'status'])
-                ->whereNumber('pagamento')->middleware('throttle:30,1')->name('pagamento.mercadopago.status');
             Route::post('/recarga-automatica/saldo', [RecargaController::class, 'criarPorSaldo'])->name('recarga.criar-saldo');
             Route::post('/recarga-automatica/cancelar', [RecargaController::class, 'cancelar'])->name('recarga.cancelar');
             Route::post('/recarga-automatica/cartao', [RecargaController::class, 'trocarCartao'])->name('recarga.cartao.trocar');

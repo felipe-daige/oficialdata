@@ -68,16 +68,18 @@ it('pede o CPF ou CNPJ na etapa de pagamento quando o cadastro não tem', functi
     actingAs($user)->get('/app/saldo')->assertOk()->assertSee('id="saldo-documento"', false);
 });
 
-it('com o Mercado Pago, avançar segue para o checkout e não há etapa de pagamento na tela', function () {
-    app(\App\Services\Admin\ComercialParametroService::class)->definir('gateway_recebimento', 'mercadopago', null);
-    $user = User::factory()->create();
+it('sem o parâmetro de gateway a tela de saldo já é do Asaas, sem nada do Mercado Pago', function () {
+    // Mercado Pago removido em 2026-10-20.
+    app(\App\Services\Admin\ComercialParametroService::class)->resetar('gateway_recebimento');
+    $user = User::factory()->create(['cpf' => '24971563792']);
 
     $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
 
-    expect($html)->toContain('data-gateway="mercadopago"')
-        ->toContain('<a id="saldo-avancar" href="/app/checkout/custom?amount=')
-        ->not->toContain('<div data-etapa-painel="2"')
-        ->not->toContain('Como você quer pagar?');
+    expect($html)->toContain('<div data-etapa-painel="2"')
+        ->toContain('Pagamento processado pelo Asaas')
+        ->not->toContain('<a id="saldo-avancar"')
+        ->not->toContain('Mercado Pago')
+        ->not->toContain('sdk.mercadopago.com');
 });
 
 it('abre direto na escolha do valor, sem o título da família e acima dos avisos', function () {
