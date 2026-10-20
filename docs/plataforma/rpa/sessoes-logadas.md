@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-19
 owner: Felipe
 tags: [plataforma, rpa, sessoes, login, keep-alive, govbr, admin, monitoramento]
@@ -42,58 +42,149 @@ Fonte: [`playbook-rpa-novo.md`](playbook-rpa-novo.md) §1.1.1–1.1.4.
   fecha (3–4 abas por Chrome no máximo). **Um Chrome por CONTA/identidade, cada um com CDP desde o
   início.** Isolamento por nó (ONR, CJF) foi aprovado pelo Felipe — manter.
 
-## Inventário conhecido em 19/10/2026 (VERIFICAR na Fase 1 — é afirmação datada)
+## Inventário VERIFICADO — 19/10/2026 ~21:30 SP (F1)
+
+Medido só por leitura: `ps`, `/proc`, `DevToolsActivePort`, `status.json`, cache do vigia,
+`rpa:juntas-vigiar --sem-aviso` e `integracao_statuses`. Nenhuma conexão CDP no Chrome `:93`.
+
+**Contexto da medição:** o **host** reiniciou em 17/10 às 10:01 (todos os containers subiram juntos).
+Os processos soltos do `rpa-1` (keep-alive das juntas e atendentes, que entram por `docker exec -d`)
+pararam entre 09:29 e 09:33 e **ninguém os religou**. O Chrome do eproc foi relançado à mão em 18/10
+10:09, já no display `:92`.
 
 ### Chromes com login (todos no `oficialdata-rpa-1`)
 
-| Rótulo / perfil | Display | Conta | CDP | Observação |
+| Display | Perfil | CDP | No ar desde | Conta e uso |
 |---|---|---|---|---|
-| `tjsp-eproc-processos` · `/tmp/login-humano-tjsp-eproc-processos/perfil` | :91 (VNC 5902) | gov.br PF, **dispositivo confiável** (02/10) | porta dinâmica em `DevToolsActivePort`, `/json` responde | Base do encadeamento SSO. **Nunca fechar** (memória `project_chrome_login_govbr_confiavel`). Processo de GPU (swiftshader) ~27% de CPU contínuo há ~35 h (medido 19/10 ~20:50) |
-| `govbr-diagnostico-20261019` · `/tmp/govbr-diagnostico-20261019/perfil` | :93 | e-CNPJ → **Jus Postulandi** eproc SP/1º grau (19/10), 2FA "não pedir neste dispositivo" | sem `/json` HTTP; `DevToolsActivePort` antigo; o MTE conecta por **websocket consentido** (exige clique em "Permitir" após restart) | Também roda o `mte-atendente`. **Não reiniciar nem recriar o perfil.** Ver `docs/provedores/tjsp/README.md` (topo) e `docs/provedores/mte/README.md` |
+| **`:92`** (não mais `:91`; o socket `X91` é órfão) | `/tmp/login-humano-tjsp-eproc-processos/perfil` | `127.0.0.1`, porta dinâmica em `DevToolsActivePort`; `/json` responde | 18/10 10:09 | gov.br PF com dispositivo confiável. Atendentes TJTO e SIGEF dependem dele. Abas medidas: eproc 1º grau TJSP, login do gov.br (gov.br caído), Certisign, em branco. Processo de GPU 67% de CPU no instante (29% de média) |
+| `:93` | `/tmp/govbr-diagnostico-20261019/perfil` | só websocket consentido na 9222 (`127.0.0.1`); `/json` = 404 | 19/10 10:34 | e-CNPJ: MTE (`mte-atendente`, a única conexão aprovada) + Jus Postulandi (sessão do radar). GPU 35% |
+| `:90` (rótulo `govbr`) | `/tmp/login-humano-govbr/perfil` | — | **fechado em 19/10** | Perfil continua no disco. O keep-alive das juntas e o atendente do CCC ficaram sem Chrome |
 
-Perfis vivem em `/tmp` do container: **recriar/rebuild do `rpa-1` apaga login e confiança**.
+`rpa-1`: 1,44 de 2 GB de RAM e 158% de CPU no instante. Perfis vivem em `/tmp`: **restart preserva,
+recreate/rebuild apaga** login e confiança do 2FA. O volume `/estado` sobrevive aos dois.
 
 ### Nós isolados
 
-`rpa-onr` (Chrome próprio do RI Digital/ONR; contas em memória `project_onr_duas_contas`),
-`rpa-cjf` (certidões CJF/MPF/TRF3/TRF6, sem login), `rpa-crf` (CRF FGTS, proxy ISP), `rpa-ceat`,
-`rpa-sigef`. Confirmar quais guardam sessão.
+`rpa-onr` guarda o jar da conta `pj-a1` (`/estado/onr`, volume próprio). `rpa-cjf`, `rpa-crf` e
+`rpa-ceat` abrem contexto por operação, sem login humano. `rpa-sigef` serve só o `servidor.mjs`: o
+**atendente do SIGEF roda no `rpa-1`**, no Chrome `:92`.
 
-### Keep-alives e vigias existentes
+### Sessões, quem mantém e o que vende
 
-| Sessão | Quem mantém | Intervalo | Alerta hoje |
-|---|---|---|---|
-| RI Digital / ONR | `rpa:sessao-manter` (scheduler) | horário (janela 4 h rolante) | verificar |
-| eproc TJSP/TJSC certidões (gov.br) | `tjsp-eproc:sessao-manter` + boot do scheduler + `manterSessaoEprocPropria()` dentro do `rpa-1` | 20 min (janela 1 h rolante) | verificar |
-| Juntas JUCEES/JUCEMG | `govbr-manter.mjs` no `rpa-1` relata em `POST /api/rpa/juntas/sessao` | 5 min | `rpa:juntas-vigiar` (10 min) avisa o SILÊNCIO, 1× por episódio |
-| MTE (certidão de débitos) | `mte-atendente.mjs` no Chrome :93 (`status.json` a cada 30 s) | — | verificar |
-| Outros atendentes em Chrome compartilhado | `ccc-atendente.mjs`, `tjto-atendente.mjs`, `eproc-transporte-atendente.mjs`, `sigef-atendente.sh` | — | verificar quais dependem de sessão logada |
-| Jus Postulandi (eproc SP 1º, e-CNPJ) | **ninguém** | — | **nenhum** |
+| Sessão | Onde vive / modo | Quem mantém | Sinal no vigia (19/10 21:30) | Reabrir | Fontes à venda |
+|---|---|---|---|---|---|
+| eproc certidões TJSP/TJSC | jar HTTP em `/estado/tjsp-eproc` · `cookie_http` | 3 camadas: `tjsp-eproc:sessao-manter` */20, corrida no boot do scheduler, laço interno do `rpa-1` (20 min) | `eproc_tjsp`/`eproc_tjsc` VIVO | login humano + importar | certidões eproc |
+| ONR / RI Digital | jar no `rpa-onr`, conta `pj-a1` · `cookie_http` | `rpa:sessao-manter` horário (janela de 4 h rolante) | `onr` VIVO | `rpa:sessao-importar` (humano) | as 3 de imóveis |
+| MTE eProcesso | aba no `:93` · `aba_fixa` + atendente | `mte-atendente` (renova a cada 600 s, batimento 30 s) | `mte` e `mte_atendente` VIVO | Permitir no VNC; gov.br caído → login pelo e-CNPJ | `mte_certidao_debitos` operacional |
+| Jus Postulandi (eproc SP 1º grau) | `:93` · `aba_fixa` | ninguém | sem sinal | — | radar (experimental) |
+| JUCEES/JUCESE/JUCEMG, PDPJ processos/SEEU | Chrome + `govbr-manter` · `encadeado_govbr` | **parado desde 17/10 09:29** | silêncio (já `CAIU` desde 16/10 e 17/10 00:48) | relogin automático + encadear | nenhuma ligada ao breaker |
+| CCC (SVRS) | Chrome `:90` (fechado) + `ccc-atendente` parado | — | silêncio + `processo_parado` | encadear + atendente | `ccc_ie` FORA |
+| TJTO 1º/2º grau | atendente no `:92` | — | `processo_parado` desde 17/10 09:32 | religar + gov.br no `:92` | `tjto_eproc_primeiro_grau`/`segundo_grau` FORA |
+| SIGEF parcelas/detalhes | atendente no `rpa-1`, Chrome `:92` | — | `processo_parado` | religar (`sigef-atendente.sh iniciar`) | `sigef_parcelas`/`sigef_detalhes_parcela` FORA |
+| eproc-transporte (TRF6 2º) | atendente, Chrome descartável sem login | — | `processo_parado` | religar (`eproc-transporte.sh`) | `trf6_eproc_segundo_grau` FORA |
+| CDT da SEFAZ-MG | sem navegador: mTLS com o A1, token de 300 s (`SefazMgSessao`) | sob demanda | só a validade do A1 | automático | CND estadual MG |
+| Certificado A1 de sistema | PFX lido pelo vigia | `rpa:juntas-vigiar` | `certificado_a1` VIVO (até 24/08/2027) | renovar o PFX | CDT, JUCESP, NSS |
 
-Ferramentas: `docker/rpa/ferramentas/{login-humano-vnc.sh, govbr-encadear.mjs, govbr-manter.mjs,
-govbr-relogar.mjs, govbr-sonda.mjs, mte-atendente.mjs, cdp-cru.mjs}` — entram por STDIN no `rpa-1`,
-sem rebuild. Comandos Laravel: `RpaSessaoManterCommand`, `TjspEprocSessaoManterCommand`,
-`RpaSessaoImportarCommand`, `RpaJuntasSessaoController`.
+As 6 fontes FORA saíram da venda em 19/10 às 09:20, quando o vigia foi ligado ao breaker (commit
+`5feafee6`). O conserto das fontes é de outra sessão; esta frente cuida de elas não caírem de novo
+sem aviso.
 
-## O que construir (spec)
+### Monitor que já existe (é o catálogo parcial)
 
-1. **Catálogo único de sessões** (uma fonte só; a tela, os alertas e o runbook leem dele). Por
-   destino: chave, nome, conta/identidade, container, perfil/display do Chrome, **modo**
-   (`cookie_http` · `aba_fixa` · `encadeado_govbr` · `atendente`), quem mantém (comando/ferramenta e
-   intervalo), teto conhecido (rolante × fixo, valor medido), como reabrir (encadear · relogin
-   automático · humano no VNC) e quais fontes comerciais dependem dela.
-2. **Batimento padronizado.** Todo keep-alive/atendente relata `{destino, estado (viva · vence_em ·
-   caiu · erro), checado_em, vence_em?, detalhe}` num ponto só (generalizar o padrão do
-   `POST /api/rpa/juntas/sessao`). **Silêncio além do esperado = morto.**
-3. **Painel no admin** (grupo Fontes e provedores do `AdminNav`, só admin): tabela por sessão com
-   estado, última checagem, vence em, última queda, ação sugerida; bloco por Chrome/container com
-   memória, CPU e se tem CDP. Claro/escuro, desktop/celular (regra do projeto).
-4. **Alertas** (WhatsApp administrativo e/ou e-mail, 1× por episódio): antes de vencer teto fixo e ao
-   cair, dizendo **exatamente** qual site, qual conta e onde agir (display/VNC, "clicar Permitir").
-5. **Relogin orquestrado:** quando o modo permitir, tentar o relogin automático do gov.br e reabrir
-   só o que caiu; humano só quando falhar — e o alerta diz isso.
-6. **Runbook único "o `rpa-1` reiniciou"** (e "a VPS reiniciou"): ordem de religar, Permitir do MTE,
-   relogin, encadear, conferência no painel. Substitui o conhecimento disperso.
+- `App\Services\Rpa\JuntasSessaoVigia`: 31 chaves de sessão (`JUNTAS`) mais os canários `http_*`;
+  batimentos de atendentes por `status.json` (`PROCESSOS`); validade do A1; incidente por episódio
+  (`rpa:juntas:incidente:*`) com lembrete de 6 h; `sincronizarVenda` tira e devolve a venda.
+- Relatam a ele: `govbr-manter.mjs` (`POST /api/rpa/juntas/sessao`), `rpa:sessao-manter` (`onr`),
+  `tjsp-eproc:sessao-manter` (`eproc_*`), `rpa:canario-publico`; os atendentes por arquivo.
+- A telemetria do host (`telemetria-*.timer`, `scripts/telemetria/`) vigia o tick do scheduler e os
+  containers RPA, independente do Laravel. Tabela de monitores: [`origens.md`](../../provedores/origens.md).
+- **Nenhuma tela do admin lê o vigia.**
+
+### Divergências encontradas na F1
+
+- O Chrome confiável está no `:92`, não no `:91`.
+- "Restart do scheduler/app derruba o eproc" é afirmação antiga: as 3 camadas de keep-alive cobrem, e
+  a sessão sobreviveu ao reboot de 17/10. Sobra o risco de `rpa-1` e scheduler fora juntos por mais de 1 h.
+- **O status do MTE mente quando a conexão cai:** se a conexão ao `:93` falha com a sessão VIVA, o
+  `catch` não muda o estado; o `status.json` segue VIVA e a próxima tentativa só sai em 600 s (os 60 s
+  valem só fora de VIVA). Cada tentativa deixa um "Permitir" na tela, e vigia e venda seguem verdes.
+- **O alerta do TJTO/SIGEF/TRF6 existiu** (e-mail + Telegram desde 17/10, repetido a cada 6 h). Ninguém
+  agiu porque o aviso vinha junto com outros 11 iguais e não dizia o comando de recuperação.
+- No momento da medição a sessão do radar mantinha VNC no `:93` (x11vnc 5914 + proxy na 5913 do IP do
+  container) com regra DNAT/ACCEPT para um IP diferente do do Felipe. Registrado, não alterado.
+
+## Desenho aprovado (19/10/2026, Felipe)
+
+Objetivo, nas palavras do Felipe: *"garantir que após arrumar não caiam ou, se caírem, saibamos a hora
+exata e como recuperar."* Princípio: **evoluir o vigia que já existe**, nada paralelo.
+
+1. **Catálogo** `App\Support\Rpa\CatalogoSessoes` — classe, não `config/`, porque o mapa de venda tem
+   condições e o `config:cache` não serializa closures. Duas listas: Chromes (rótulo, container,
+   display, perfil, modo CDP, conta) e sessões (nome, conta, Chrome, modo `cookie_http` · `aba_fixa` ·
+   `encadeado_govbr` · `atendente` · `sem_navegador`, sinais do vigia, quem mantém e intervalo, teto,
+   religa sozinho?, passos de recuperação por causa). As fontes dependentes saem de
+   `JuntasSessaoVigia::mapaVenda()`, extraído do `sincronizarVenda` — fonte única.
+2. **Estado:** cache permanente + espelho atuais, mais `vivo_em` (último sinal bom) e `ultima_queda`
+   (`desde`, `ate`, `motivo`, `minutos`) por alvo. Sem tabela nova.
+3. **Hora exata:** a queda é o último sinal bom, não a hora em que o vigia percebeu; alerta e painel
+   mostram as duas.
+4. **MTE:** o atendente passa a publicar `SEM_CONEXAO` quando não alcança o Chrome e volta a tentar a
+   cada 60 s; o vigia lê como `SEM_CHROME`, com o passo "clicar Permitir no VNC do `:93`". Ativar exige
+   reiniciar o atendente, o que pede um Permitir humano: **só com o Felipe presente**.
+5. **Religador no host** (timer systemd, molde de `scripts/telemetria/`), aprovado pelo Felipe: a cada
+   2 min, para TJTO, SIGEF e eproc-transporte, batimento vencido + Chrome do qual dependem vivo → roda
+   o script de instalação existente (idempotente). Freio: 1 tentativa a cada 10 min por atendente.
+   **Nunca** reinicia container, abre ou fecha Chrome, faz login ou chama solver pago. MTE (Permitir),
+   CCC (sem Chrome) e o keep-alive das juntas (`--relogar` usa 2Captcha) ficam fora.
+6. **Inventário dos Chromes:** o mesmo timer roda `docker/rpa/ferramentas/inventario-chromes.mjs` por
+   STDIN no `rpa-1` e grava `storage/app/private/rpa/inventario/chromes.json` (display, perfil, desde,
+   memória, CPU, porta CDP e VNC escutando). Contagem de abas só onde `/json` responde — nunca no `:93`.
+7. **Painel** `/app/admin/sessoes` (Fontes e provedores → "Sessões e logins"), só leitura: "Precisa de
+   você agora" com a ação exata, tabela de sessões, Chromes, fontes fora por sessão e o runbook.
+   Claro/escuro, desktop/celular.
+8. **Alertas:** mesmo canal (e-mail + Telegram, `JuntaSessaoCaiuAdmin`). Texto com último sinal bom,
+   causa e passo exato do catálogo; lembrete passa de 6 h para 24 h; a recuperação diz quanto tempo
+   ficou fora.
+9. **Runbook** na seção abaixo, mostrado também no painel.
+
+## Runbook — restart e recuperação
+
+**Antes de qualquer restart planejado:** conferir atendentes e sondas em execução
+(`docker exec oficialdata-rpa-1 ps -eo pid,etimes,args | grep -E 'atendente|manter|sonda'`) e pedidos
+na fila (`storage/app/private/rpa/*/pedidos`). Nada de restart com pedido em voo.
+
+### `docker restart oficialdata-rpa-1` ou reboot do host
+
+1. Morrem Xvfb, Chromes de login e todos os processos soltos. Ficam os perfis em `/tmp` e o volume `/estado`.
+2. eproc certidões: **nada a fazer** — o laço interno do `rpa-1` renova no boot e o scheduler também.
+3. ONR: nada a fazer (nó `rpa-onr`, manutenção horária). Conferir no painel na hora seguinte.
+4. Chrome `:92`: relançar no MESMO perfil com `login-humano-vnc.sh abrir --rotulo tjsp-eproc-processos`.
+   O gov.br provavelmente pede login (dispositivo confiável fica no disco).
+5. TJTO, SIGEF e eproc-transporte: o religador do host os sobe em até 2 min depois do Chrome `:92` voltar.
+6. Chrome `:93` (e-CNPJ): relançar no mesmo perfil; subir o `mte-atendente` e clicar **Permitir** no
+   VNC; se o gov.br caiu, login pelo e-CNPJ.
+7. Conferir o painel `/app/admin/sessoes` até tudo verde.
+
+### Recreate ou rebuild do `rpa-1`
+
+Apaga os perfis: login humano completo e nova confiança do 2FA em todos os Chromes. Só com janela
+combinada e alguém no VNC. Os jars de `/estado` (eproc) sobrevivem.
+
+### Restart do `scheduler-1` ou do `app-1`
+
+Nada a fazer: o scheduler roda `tjsp-eproc:sessao-manter` no boot e o `rpa-1` mantém o eproc sozinho.
+O vigia volta no próximo */10. Conferir o painel.
+
+### Sessão caiu, por causa
+
+| Causa | O que fazer |
+|---|---|
+| `processo_parado` | Religador sobe sozinho (TJTO/SIGEF/transporte); demais: script do atendente |
+| `SEM_CONEXAO` do MTE | Abrir VNC do `:93` e clicar **Permitir** |
+| `caiu` (gov.br ou aplicação) | Login humano + `encadear`; relogin automático (2Captcha) só com OK do Felipe |
+| teto fixo vencido (JUCEMG 10 h, Sigfácil 16h41) | Relogin |
+| `silencio` | Conferir se o mantenedor está de pé (`manter-status`, `atendente-status`) |
+
 
 ## Chrome operável por qualquer sessão, sem humano (pedido do Felipe, 19/10)
 
@@ -101,7 +192,7 @@ Por que hoje não dá no Chrome `:93`: ele foi aberto à mão **sem** `--remote-
 depuração foi ligada depois por `chrome://inspect/#remote-debugging`, modo em que o Chrome pede
 **"Permitir" a cada conexão nova** e `/json/*` responde 404 (`docs/provedores/mte/README.md`). O
 `mte-atendente` segura a única conexão aprovada; qualquer outra sessão dispara outro "Permitir". O
-Chrome `:91` nasceu com a porta em `127.0.0.1` e é operável sem humano.
+Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é operável sem humano.
 
 - [ ] **Todo Chrome logado nasce com CDP em `127.0.0.1` e porta fixa por rótulo**, com perfil
   próprio (`--user-data-dir`; o bloqueio do Chrome é só para o perfil padrão). Corrigir o `:93`
@@ -129,22 +220,26 @@ Chrome `:91` nasceu com a porta em `127.0.0.1` e é operável sem humano.
 
 ## Plano de fases
 
-- [ ] F1 — Inventário VERIFICADO (só leitura): processos/Chromes/perfis por container, CDP de cada
-  um, keep-alives agendados e em execução, alertas existentes, fontes que dependem de cada sessão.
-  Corrigir este doc onde divergir.
-- [ ] F2 — Catálogo + estado persistido (tabela ou cache; registrar em `plataforma/schema.md`).
-- [ ] F3 — Batimentos: adaptar keep-alives/atendentes existentes para relatar no ponto único.
-- [ ] F4 — Painel admin.
-- [ ] F5 — Alertas + relogin orquestrado.
-- [ ] F6 — Runbook de restart e ensaio planejado (só com OK e janela combinada).
+- [x] F1 — Inventário VERIFICADO (19/10, só leitura). Doc corrigido acima.
+- [ ] F2 — Catálogo (`CatalogoSessoes`) + `mapaVenda()` + `vivo_em`/`ultima_queda` no estado do vigia.
+- [ ] F3 — Batimentos: `SEM_CONEXAO` no `mte-atendente` (ativação com o Felipe presente) e
+  inventário dos Chromes (`inventario-chromes.mjs`).
+- [ ] F3b — Religador de atendentes no host (TJTO, SIGEF, eproc-transporte).
+- [ ] F4 — Painel `/app/admin/sessoes`.
+- [ ] F5 — Alertas com hora exata e passo do catálogo; lembrete de 24 h; recuperação com duração.
+- [ ] F6 — Ensaio planejado do runbook (só com OK e janela combinada).
 
-## Decisões em aberto (perguntar ao Felipe)
+## Decisões
 
-- Canal e destinatário dos alertas (WhatsApp administrativo 67 99984-4366? e-mail?).
-- Jus Postulandi entra no catálogo como sessão de produção ou segue experimental?
-- Quando fazer o restart planejado que liga CDP no Chrome :93 e `--disable-gpu` no :91.
+- 19/10 — Canal dos alertas: o mesmo de hoje (e-mail + Telegram do `JuntaSessaoCaiuAdmin`).
+- 19/10 — Jus Postulandi entra no catálogo como sessão experimental, sem fonte à venda.
+- 19/10 — Religador automático dos atendentes aprovado pelo Felipe; nunca reinicia container ou Chrome.
+- Em aberto: quando fazer o restart planejado que liga CDP com porta fixa no `:93` e `--disable-gpu` no `:92`.
 
 ## Log
 
 - 2026-10-19 — Frente aberta a partir da conversa do radar de distribuição; spec e inventário
   inicial (não verificado). Próximo: F1.
+- 2026-10-19 — F1 concluída: inventário verificado (Chrome confiável no `:92`, keep-alive das juntas e
+  6 atendentes parados desde o reboot de 17/10, 6 fontes fora da venda, status do MTE que mente na
+  queda de conexão); desenho aprovado pelo Felipe. Próximo: F2.
