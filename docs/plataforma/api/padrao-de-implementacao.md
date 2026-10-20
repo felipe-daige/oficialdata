@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-18
+atualizado: 2026-10-20
 owner: OficialData
 tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 ---
@@ -49,7 +49,8 @@ tags: [api, padrao, implementacao, invariantes, contrato, checklist]
 > 🟢 **Preço padrão do canal desde 2026-10-16: R$ 0,30** (`api.preco_consulta`), e a CNDT é a
 > primeira API de preço de tabela aberta. É PISO: toda chamada paga a operação uma vez — ou gasta 1
 > da cota (cartório na cota sai só pelo emolumento), ou paga ao menos R$ 0,30 de parte nossa.
-> Fonte com captcha/operação cara pode ganhar preço próprio acima. O parágrafo abaixo é de antes.
+> Fonte com captcha/operação cara pode ganhar preço próprio acima (`api.precos_por_fonte`; a primeira
+> foi o CAR, R$ 2,99, em 2026-10-20). O parágrafo abaixo é de antes.
 >
 > ⚠️ **Falta exercer a escada de R$ 1,00 → R$ 0,40 por API.** As três publicadas são repasse de
 > emolumento de cartório (preço dinâmico, cotado na origem). O caminho de preço de tabela está

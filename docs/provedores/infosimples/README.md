@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: Claude
 tags: [provedor, infosimples, contrato, pago]
 ---
@@ -1083,12 +1083,13 @@ depende dessa aprovação, não de código.
 
 | Fonte | Slug | Params (o que o código envia) | Estado |
 |---|---|---|---|
-| `car_imovel` | `car/imovel` | `car` | classe no ar; contrato **não registrado** aqui — params vieram da doc pública |
+| `car_imovel` | `car/imovel` | `car` | ↩️ **fora da InfoSimples desde 2026-10-20**: default é o WFS do SICAR (`sicar_wfs`, R$ 0). Revenda só por env (`CONSULTAS_CAR_IMOVEL_PROVIDER=infosimples`). Contrato da revenda nunca colado |
+| `car_demonstrativo` | `car/demonstrativo` | `car` | ↩️ **fora da InfoSimples desde 2026-10-20**: default é o car.gov.br + reCAPTCHA (`sicar_demonstrativo`). Revenda só por env. [SICAR](../sicar/README.md) |
 | `cafir_imovel` | `receita-federal/cafir` | `cib` | idem |
 | `nirf_imovel` | `receita-federal/nirf` | `nirf` **ou** `cib` | idem |
 | `sncr_ccir` | `sncr/ccir` | `codigo_imovel` + `uf_sede` + `municipio_sede` + `cpf_titular`\|`cnpj_titular` + **`natureza_juridica`** | ✅ **PROVADO e VENDENDO desde 2026-08-31** — contrato colado abaixo |
 
-⚠️ **Dívida documental conhecida:** `car_imovel`, `cafir_imovel` e `nirf_imovel` estão
+⚠️ **Dívida documental conhecida:** `cafir_imovel` e `nirf_imovel` (e a revenda do CAR, hoje fora do caminho padrão) estão
 implementadas e registradas, mas o contrato completo (shape de `data[0]`, semântica de 611/612,
 `header.price`) **nunca foi colado**. São o primeiro alvo quando houver rodada de painel para o
 vertical imóvel/rural. A `sncr_ccir` saiu dessa lista em 2026-08-31.

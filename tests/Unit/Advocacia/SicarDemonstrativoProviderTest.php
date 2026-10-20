@@ -159,3 +159,14 @@ it('API: demonstrativo aberto a R$ 2,99 com o caminho próprio', function () {
     expect($spec->integravel())->toBeTrue()
         ->and($spec->precos())->toBe(['BR' => 2.99]);
 });
+
+it('doc: preço único não vira "por UF" nem grade de cartório; preço por UF continua com a grade', function () {
+    $catalogo = app(\App\Services\Api\CatalogoApisProprias::class);
+
+    $unico = view('autenticado.apis.doc', ['spec' => $catalogo->porSlug('car-demonstrativo'), 'precos' => ['BR' => 2.99]])->render();
+    expect($unico)->toContain('Preço único por consulta pelo canal API', '2,99')
+        ->not->toContain('varia por UF', 'Preço por UF', 'Mais barata', 'Emolumento de cartório');
+
+    $porUf = view('autenticado.apis.doc', ['spec' => $catalogo->porSlug('pesquisa-previa-bens'), 'precos' => ['SP' => 20.0, 'MG' => 40.0]])->render();
+    expect($porUf)->toContain('Preço por UF', 'Mais barata', 'varia por UF');
+});

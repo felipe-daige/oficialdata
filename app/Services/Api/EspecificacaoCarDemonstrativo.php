@@ -155,6 +155,14 @@ class EspecificacaoCarDemonstrativo extends EspecificacaoApiBase
                 ],
             ],
             [
+                'titulo' => 'Tempo: a origem exige reCAPTCHA',
+                'nivel' => 'atencao',
+                'paragrafos' => [
+                    'Cada consulta resolve um reCAPTCHA no site do SICAR antes de ler o demonstrativo. Na medição '
+                        .'de 20/10/2026 o desafio levou 95 s. A chamada é assíncrona: acompanhe pelo protocolo ou pelo webhook.',
+                ],
+            ],
+            [
                 'titulo' => 'Números declarados, não laudo',
                 'nivel' => 'atencao',
                 'paragrafos' => [

@@ -24,6 +24,10 @@
     $precos = $precos ?? $spec->precos();
     $precosValidos = array_filter($precos, fn ($p) => $p !== null);
     $semPreco = array_keys(array_diff_key($precos, $precosValidos));
+    // Um preço só (jurisdição `BR`, ou uma UF): nada a comparar entre estados. A grade de dispersão
+    // e o texto de emolumento são do repasse de cartório (2026-10-20, CAR a R$ 2,99 publicava
+    // "varia por UF" e "Mais barata BR / Mais cara BR, 1,0×").
+    $precoUnico = count($precosValidos) === 1;
     $cobertura = $cobertura ?? null;
 
     /*
@@ -200,7 +204,7 @@
         ['id' => 'requisicao', 'rotulo' => 'Requisição'],
         ['id' => 'resposta', 'rotulo' => 'Resposta'],
         ['id' => 'erros', 'rotulo' => 'Códigos de erro'],
-        $precosValidos !== [] ? ['id' => 'precos', 'rotulo' => 'Preço por UF'] : null,
+        $precosValidos !== [] ? ['id' => 'precos', 'rotulo' => $precoUnico ? 'Preço' : 'Preço por UF'] : null,
         ['id' => 'limites', 'rotulo' => 'Limites e desempenho'],
         ['id' => 'versionamento', 'rotulo' => 'Versionamento'],
     ]));
@@ -322,12 +326,12 @@
                         <p class="text-lg font-bold text-gray-900 mt-0.5">{{ $limites['latencia_p50_s'] ? $limites['latencia_p50_s'].'s' : 'não medido' }}</p>
                     </div>
                     <div class="p-3 sm:p-4">
-                        <p class="text-base font-semibold text-gray-900">{{ $precosValidos !== [] ? 'A partir de' : 'Preço a definir' }}</p>
+                        <p class="text-base font-semibold text-gray-900">{{ $precosValidos === [] ? 'Preço a definir' : ($precoUnico ? 'Preço' : 'A partir de') }}</p>
                         <p class="text-lg font-bold text-gray-900 mt-0.5">
                             {{ $precosValidos !== [] ? 'R$ '.number_format(min($precosValidos), 2, ',', '.') : '—' }}
                         </p>
                         @if ($precosValidos !== [])
-                            <p class="text-sm text-gray-500">por consulta, varia por UF</p>
+                            <p class="text-sm text-gray-500">{{ $precoUnico ? 'por consulta' : 'por consulta, varia por UF' }}</p>
                         @endif
                     </div>
                 </div>
@@ -662,7 +666,25 @@
                     </section>
 
                     {{-- ============ PREÇOS ============ --}}
-                    @if ($precosValidos !== [])
+                    @if ($precoUnico)
+                        <section id="precos" class="border border-gray-300 rounded bg-white scroll-mt-[72px] overflow-hidden">
+                            <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
+                                <h2 class="{{ $tituloSecao }}">Preço</h2>
+                                <p class="{{ $legendaSecao }} max-w-3xl">
+                                    {{ $tjgo ? 'Preço por página consultada. Confira o orçamento em' : 'Preço único por consulta pelo canal API. Confira o orçamento em' }}
+                                    <code class="font-mono bg-white border border-gray-200 px-1 rounded">POST /{{ $spec->versao() }}/orcamento/{{ $spec->slug() }}</code>
+                                    antes de disparar em lote.
+                                </p>
+                            </div>
+                            <div class="p-4 sm:p-5">
+                                <p class="text-2xl font-bold text-gray-900 font-mono">R$ {{ number_format(reset($precosValidos), 2, ',', '.') }}</p>
+                                <p class="text-sm text-gray-500 mt-0.5">{{ $tjgo ? 'por página' : 'por consulta' }}</p>
+                                <p class="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded p-2.5 mt-3 leading-relaxed max-w-3xl">
+                                    Este é <span class="font-semibold">o preço da sua conta</span> pelo canal API. Acordos vigentes prevalecem.
+                                </p>
+                            </div>
+                        </section>
+                    @elseif ($precosValidos !== [])
                         @php
                             $menorPreco = min($precosValidos);
                             $maiorPreco = max($precosValidos);

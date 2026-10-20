@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-20
 owner: OficialData
 tags: [api, marketplace, documentacao, area-logada, onr, pesquisa-previa, rpa, catalogo]
 ---
@@ -77,7 +77,8 @@ todas as specs compartilham o mesmo `estado()`.
 
 ### Acesso ao token e preços — atualizado em 16/10/2026
 
-- [x] APIs abertas: Pesquisa Prévia, Visualização de Matrícula e Processos TJGO. Inteiro Teor e CNDT são restritos a admin e aparecem Em breve para clientes. Disponibilidade vem de `integravel()` e `CatalogoApisProprias::abertaPara()`; rota existente não comprova liberação pública. Preço publicado deriva da spec e da conta.
+- [x] APIs abertas: Pesquisa Prévia, Visualização de Matrícula, Processos TJGO e as duas do CAR (`car-imovel`, `car-demonstrativo`, 2026-10-20, R$ 2,99). Inteiro Teor e CNDT são restritos a admin e aparecem Em breve para clientes. Disponibilidade vem de `integravel()` e `CatalogoApisProprias::abertaPara()`; rota existente não comprova liberação pública. Preço publicado deriva da spec e da conta.
+- [x] Doc de API com **um preço só** (jurisdição `BR`: CAR, CNDT, TJGO) mostra "Preço · por consulta", sem "a partir de… varia por UF" nem a grade de dispersão e o texto de emolumento, que são do repasse de cartório (2026-10-20). Conferido em claro/escuro × desktop/celular na doc pública.
 
 - [x] Cabeçalho destaca **Criar token** para responsável liberado sem credencial ativa e **Gerenciar tokens** quando já existe. `/app/apis/tokens` usa `data-link`, sem emissão automática; membros são orientados a pedir ao responsável, e liberação pendente leva ao suporte.
 - [x] Acesso exige somente liberação manual (`AcessoApi`), sem plano ou depósito mínimo; piloto conserva apenas sua taxa ONR. Cota ordinária vale também na API; dentro dela cartório cobra só emolumento. Parte nossa, quando cobrada, tem piso de R$ 0,30, preservando sensíveis/acordos. Limites vêm de `api.rate_limit` e `api.em_voo`; orçamento/acompanhamento não cobram. Token novo chama todas as APIs abertas (`consultas:todas`), preservando tokens antigos por fonte.

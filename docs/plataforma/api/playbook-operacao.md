@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-16
+atualizado: 2026-10-20
 owner: OficialData
 tags: [api, operacao, playbook, triagem, onr]
 ---
@@ -68,6 +68,12 @@ CNDT só para admin** (teste interno: `somenteAdmin()`; para o cliente "em breve
 `CatalogoApisProprias::abertaPara`). Todo token vale para todas as abertas (`consultas:todas`); os 4
 tokens de produção foram migrados (trilha `api_token_escopos_alterados`).
 
+**CAR (2026-10-20):** `car-imovel` e `car-demonstrativo` abertas, beta, **R$ 2,99**
+(`api.precos_por_fonte`), entrada `cpf_cnpj` + `car`. O imóvel responde em menos de 1 s (WFS do SICAR);
+o demonstrativo resolve um reCAPTCHA antes (95 s na medição). As duas **fecham sozinhas** se a fonte
+voltar para a InfoSimples por env (`integravel()` lê o provider). Assinante gasta 1 da cota ordinária.
+Contrato e triagem: [`../../provedores/sicar/README.md`](../../provedores/sicar/README.md).
+
 ## 3. Triagem — "o cliente disse que deu erro"
 
 Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
@@ -113,6 +119,8 @@ Peça o **protocolo** (ou o `Request-Id` do cabeçalho). Depois, nesta ordem:
   `api.preco_consulta` = **R$ 0,30**, inclusive o Gratuito (o piso de R$ 1,00 de quem não assina não vale
   na API; fonte sensível mantém o dele). Cartório fora da cota: emolumento + taxa 10/15/20. Ver `PrecoOnr::condicao` e
   `CatalogoFontesAvulsas::comPisoDaApi`.
+- **Preço próprio de canal** (`api.precos_por_fonte`, 2026-10-20): sobe o preço de uma fonte acima do
+  piso, para todo plano, depois da cota. Primeira: CAR a R$ 2,99. Nunca derruba o piso de R$ 0,30.
 - **Pedido de cartório não se repete sozinho** (`FonteNaoIdempotente`): ambíguo nunca vira segundo ato.
 - **Órfão = emolumento sem pedido nosso.** Varredura: listagem COMPLETA do ONR (leitura grátis)
   contra `certidao_pedidos.correlacao.numero_pedido`. Em 16/10: 6 VMs, todas com pedido.
