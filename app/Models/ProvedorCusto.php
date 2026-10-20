@@ -20,6 +20,9 @@ class ProvedorCusto extends Model
 
     public const ORIGEM_MONITORAMENTO = 'monitoramento';
 
+    /** Vigilância de parte (processo novo de uma pessoa ou empresa vigiada). */
+    public const ORIGEM_VIGILANCIA = 'vigilancia_parte';
+
     public const ORIGEM_CLEARANCE = 'clearance';
 
     public const ORIGEM_CERTIDAO = 'certidao';

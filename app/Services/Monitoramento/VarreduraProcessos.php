@@ -4,10 +4,12 @@ namespace App\Services\Monitoramento;
 
 use App\Models\Processo;
 use App\Models\ProcessoMovimentacao;
+use App\Models\ProvedorCusto;
 use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Persistencia\PersistenciaProcessos;
+use App\Services\Provedores\RegistroCustoProvedor;
 use App\Support\Documento;
 use Illuminate\Support\Collection;
 
@@ -73,7 +75,13 @@ class VarreduraProcessos
         $total = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
 
         foreach ($processos->groupBy('user_id') as $userId => $doUsuario) {
-            $r = $this->alertas->agruparEnvios((int) $userId, fn () => $this->varrerDoUsuario($doUsuario));
+            // Roda no worker, sem conta no contexto: o titular de cada chamada ao tribunal é o caixa
+            // do dono do processo, senão o ledger a grava sem dono.
+            $r = app(RegistroCustoProvedor::class)->comTitular(
+                ProvedorCusto::ORIGEM_MONITORAMENTO,
+                RegistroCustoProvedor::contaDoUsuario((int) $userId),
+                fn () => $this->alertas->agruparEnvios((int) $userId, fn () => $this->varrerDoUsuario($doUsuario)),
+            );
 
             foreach (array_keys($total) as $k) {
                 $total[$k] += $r[$k];

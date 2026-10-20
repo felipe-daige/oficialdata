@@ -3,6 +3,7 @@
 namespace App\Services\Mapas;
 
 use App\Models\ProvedorCusto;
+use App\Support\AccountContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -87,6 +88,9 @@ class ConsumoMapasService
             // `false` = a franquia absorveu. `true` = passou dela e isto vai para a fatura.
             'billable' => $custo > 0,
             'origem' => 'investigacao',
+            // A prévia roda no request da investigação: o titular é a conta da sessão. Sem isto a
+            // trilha mostrava a chamada como "conta não registrada".
+            'account_id' => app()->bound(AccountContext::class) ? rescue(fn () => app(AccountContext::class)->account()->id, null, false) : null,
             'status' => $quantidade > 1 ? 'lote:'.$quantidade : null,
         ]);
 

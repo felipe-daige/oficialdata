@@ -388,6 +388,16 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
   filtro **Execuções → Só sem cliente**. Motivo: e-mails do ONR sem nada na trilha — os 3 pedidos
   pagos tinham saído da suíte de testes ([ledger ONR](../../provedores/onr/smokes.md)). Em prod, no
   dia: 689 chamadas sem cliente desde o início do ledger (R$ 115,26), quase todas agente/CLI.
+- [x] 20/10/2026 — **Nenhuma chamada sem titular.** As 689 "sem cliente" eram, em boa parte, de
+  CLIENTE: a varredura de processo e a vigilância de parte rodam no worker, sem `AccountContext`, e o
+  ledger gravava sem conta (19/10: Marcello/conta 61 pôs 24 processos em monitoramento, 26 chamadas
+  "sem cliente"). `RegistroCustoProvedor::comTitular()` marca a conta do dono em
+  `VarreduraProcessos::executar` e `VigilanciaPartes::executar` (origem `monitoramento` /
+  `vigilancia_parte`); mapas da investigação gravam a conta da sessão; artisan sem contexto grava
+  `cli:<comando>` (titular OficialData). Histórico reconstituído só onde a prova é única: 171 pelo
+  único lote rodando a fonte, 40 pelo processo tocado no minuto, 10 pela única conta que monitorava o
+  tribunal, 207 internas (`interno_legado`: sem lote, processo nem cliente ativo). **261 seguem sem
+  titular**: mais de uma conta possível, não se chuta. Lista para desfazer: ids salvos na sessão.
 - [x] 20/10/2026 — **Monitoramento entra na trilha.** Varredura de processo, vigilância de parte e
   janela do DJEN por OAB nunca viram `consulta_lotes`, então a trilha e a timeline da ficha não os
   mostravam (u583: 38 processos monitorados, 4 lotes na trilha). Agora cada verificação grava uma

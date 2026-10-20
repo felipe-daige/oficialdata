@@ -6,6 +6,7 @@ use App\Jobs\VarrerVigilanciasParteJob;
 use App\Models\Cliente;
 use App\Models\Participante;
 use App\Models\Processo;
+use App\Models\ProvedorCusto;
 use App\Models\User;
 use App\Models\VigilanciaParte;
 use App\Services\AlertaCentralService;
@@ -13,6 +14,7 @@ use App\Services\Consultas\Contracts\ConsultaProvider;
 use App\Services\Consultas\Contracts\Fonte;
 use App\Services\Consultas\Contracts\FonteProcessual;
 use App\Services\Consultas\Persistencia\PersistenciaProcessos;
+use App\Services\Provedores\RegistroCustoProvedor;
 use App\Support\Documento;
 use Illuminate\Support\Collection;
 
@@ -621,7 +623,7 @@ class VigilanciaPartes
         // Agrupa por usuário pelo mesmo motivo da varredura de processos: N partes vigiadas do
         // mesmo usuário num dia não podem virar N e-mails.
         foreach ($vigilancias->groupBy('user_id') as $userId => $doUsuario) {
-            $r = $this->alertas->agruparEnvios((int) $userId, function () use ($doUsuario, $aoVarrer, &$feitos) {
+            $varrer = function () use ($doUsuario, $aoVarrer, &$feitos) {
                 $parcial = ['chamadas' => 0, 'processos' => 0, 'novos' => 0, 'alertas' => 0];
 
                 foreach ($doUsuario as $vigilancia) {
@@ -641,7 +643,14 @@ class VigilanciaPartes
                 }
 
                 return $parcial;
-            });
+            };
+
+            // Mesmo motivo da varredura de processos: no worker não há conta no contexto.
+            $r = app(RegistroCustoProvedor::class)->comTitular(
+                ProvedorCusto::ORIGEM_VIGILANCIA,
+                RegistroCustoProvedor::contaDoUsuario((int) $userId),
+                fn () => $this->alertas->agruparEnvios((int) $userId, $varrer),
+            );
 
             foreach ($r as $k => $v) {
                 $total[$k] = ($total[$k] ?? 0) + $v;

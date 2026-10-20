@@ -27,11 +27,14 @@ class TrilhaExecucoesService
 
     public const SEM_CLIENTE = 'sem_cliente';
 
-    /** Rodam sozinhos e são nossos: não há cliente a achar. */
-    private const ORIGENS_INTERNAS = ['smoke', 'canario', 'manual'];
+    /**
+     * Rodam sozinhos e são nossos: o titular é a própria OficialData. `cli:<comando>` é a chamada
+     * feita por artisan (smoke, probe, tinker de agente) — ver `RegistroCustoProvedor`.
+     */
+    private const ORIGENS_INTERNAS = ['smoke', 'canario', 'manual', 'backfill', 'teste', 'interno_legado'];
 
     /** Canal de cliente cuja chamada, sem lote, não guardou a conta. Não é órfã — só não diz de quem. */
-    private const ORIGENS_DE_CLIENTE = ['consulta', 'monitoramento', 'investigacao', 'clearance', 'certidao'];
+    private const ORIGENS_DE_CLIENTE = ['consulta', 'monitoramento', 'vigilancia_parte', 'investigacao', 'mapa_imoveis', 'clearance', 'certidao'];
 
     /** Lote, resultado e código são do pedido; aqui só o lote recorta (as chamadas dele). */
     public function aplicavel(array $filtros): bool
@@ -105,7 +108,7 @@ class TrilhaExecucoesService
         $conhecidas = collect([...self::ORIGENS_INTERNAS, ...self::ORIGENS_DE_CLIENTE])
             ->map(fn (string $o) => "'{$o}'")->implode(', ');
 
-        return "(u.id IS NULL AND coalesce(pc.origem, '') NOT IN ({$conhecidas}))";
+        return "(u.id IS NULL AND coalesce(pc.origem, '') NOT IN ({$conhecidas}) AND coalesce(pc.origem, '') NOT LIKE 'cli:%')";
     }
 
     private function categoria(object $r): string
@@ -113,7 +116,7 @@ class TrilhaExecucoesService
         if ($r->quem_id !== null) {
             return $r->quem_admin ? self::INTERNO : self::CLIENTE;
         }
-        if (in_array($r->origem, self::ORIGENS_INTERNAS, true)) {
+        if (in_array($r->origem, self::ORIGENS_INTERNAS, true) || str_starts_with((string) $r->origem, 'cli:')) {
             return self::INTERNO;
         }
 
@@ -147,10 +150,19 @@ class TrilhaExecucoesService
 
     private function canalDaOrigem(?string $origem): string
     {
+        if (str_starts_with((string) $origem, 'cli:')) {
+            return 'Linha de comando: '.substr((string) $origem, 4);
+        }
+
         return match ($origem) {
             'consulta' => 'Consulta',
-            'monitoramento' => 'Monitoramento (processo/parte)',
+            'monitoramento' => 'Monitoramento de processo',
+            'vigilancia_parte' => 'Monitoramento de partes',
             'investigacao' => 'Investigação',
+            'mapa_imoveis' => 'Mapa de imóveis',
+            'backfill' => 'Reexecução interna',
+            // Reconstituído em 20/10/2026: sem lote, sem processo e sem cliente ativo no momento.
+            'interno_legado' => 'Interno (antes do registro de origem)',
             'clearance' => 'Clearance',
             'certidao' => 'Certidão',
             'canario' => 'Canário (saúde da fonte)',

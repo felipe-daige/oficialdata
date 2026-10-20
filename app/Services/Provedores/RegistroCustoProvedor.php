@@ -5,6 +5,7 @@ namespace App\Services\Provedores;
 use App\Models\ProvedorCusto;
 use App\Services\Consultas\Dto\RespostaProvider;
 use App\Support\AccountContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -99,6 +100,36 @@ class RegistroCustoProvedor
         return $this->fonteChave;
     }
 
+    /**
+     * Roda `$fn` com o TITULAR marcado e devolve o contexto anterior ao sair.
+     *
+     * 🔴 Existe porque a varredura de processo e a vigilância de parte rodam no worker, onde não há
+     * `AccountContext`: em 19/10/2026 o Marcello pôs 24 processos em monitoramento e as 26 chamadas
+     * aos tribunais entraram no ledger sem conta nem origem — a trilha as mostrava "sem cliente".
+     * Quem já marcou origem ou lote (o job do lote monitorado) mantém os seus; aqui só se completa.
+     */
+    public function comTitular(?string $origem, ?int $accountId, callable $fn): mixed
+    {
+        $antes = [$this->origem, $this->loteId, $this->accountId];
+        $this->origem ??= $origem;
+        $this->accountId ??= $accountId;
+
+        try {
+            return $fn();
+        } finally {
+            [$this->origem, $this->loteId, $this->accountId] = $antes;
+        }
+    }
+
+    /** A conta (caixa) a que o usuário pertence: vínculo de membro, ou a conta de que é dono. */
+    public static function contaDoUsuario(int $userId): ?int
+    {
+        $id = DB::table('account_members')->where('user_id', $userId)->value('account_id')
+            ?? DB::table('accounts')->where('owner_user_id', $userId)->value('id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
     public function esquecerContexto(): void
     {
         $this->origem = null;
@@ -154,7 +185,7 @@ class RegistroCustoProvedor
                 'status' => $resposta->status,
                 'account_id' => $this->accountId ?? $this->contaAtual(),
                 'consulta_lote_id' => $this->loteId,
-                'origem' => $this->origem,
+                'origem' => $this->origem ?? $this->origemDaLinhaDeComando(),
                 'created_at' => now(),
             ]);
         } catch (\Throwable $e) {
@@ -209,7 +240,7 @@ class RegistroCustoProvedor
                 'status' => 'sucesso',
                 'account_id' => $accountId ?? $this->contaAtual(),
                 'consulta_lote_id' => $loteId ?? $this->loteId,
-                'origem' => $this->origem,
+                'origem' => $this->origem ?? $this->origemDaLinhaDeComando(),
                 'created_at' => now(),
             ]);
         } catch (\Throwable $e) {
@@ -219,6 +250,25 @@ class RegistroCustoProvedor
                 'provedor' => $provedor, 'fonte' => $fonteChave, 'erro' => $e->getMessage(),
             ]);
         }
+    }
+
+    /**
+     * Chamada sem origem feita por um comando artisan (smoke, probe, tinker de agente) leva o nome
+     * do comando: `cli:tinker`. Sem isto ela entrava no ledger sem dono e a trilha não tinha como
+     * dizer se era cliente ou nós. Dentro do worker não se adivinha: o job é que marca o contexto.
+     */
+    private function origemDaLinhaDeComando(): ?string
+    {
+        if (! app()->runningInConsole() || app()->runningUnitTests()) {
+            return null;
+        }
+
+        $comando = (string) ($_SERVER['argv'][1] ?? '');
+        if ($comando === '' || str_starts_with($comando, 'queue:') || str_starts_with($comando, 'horizon')) {
+            return null;
+        }
+
+        return mb_substr('cli:'.$comando, 0, 30);
     }
 
     /**

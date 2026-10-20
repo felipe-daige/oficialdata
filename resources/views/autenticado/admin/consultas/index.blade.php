@@ -231,7 +231,9 @@
                                 @elseif($ex->categoria === 'sem_conta')
                                     <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-tint-amber-text);background-color:var(--ui-tint-amber-bg)">conta não registrada</span>
                                 @else
-                                    <span class="text-gray-500">interno</span>
+                                    {{-- Titular é a própria OficialData: canário, smoke, linha de comando, suíte de testes. --}}
+                                    <span class="text-gray-900">OficialData</span>
+                                    <div class="text-sm text-gray-500">interno</div>
                                 @endif
                             </td>
                             <td class="px-3 py-2 align-top text-gray-700" data-label="Canal">

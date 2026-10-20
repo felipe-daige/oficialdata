@@ -98,6 +98,25 @@ test('varredura de processo com movimentação nova registra novidade com a cont
         ->and((int) $e[0]->novidades)->toBe($movs);
 });
 
+test('🔴 chamada ao tribunal feita na varredura leva a conta do dono do processo para o ledger', function () {
+    tmProvider(['tjba-pje/primeiro-grau' => function () {
+        // O que a chamada real gravaria: lê o contexto de quem está varrendo.
+        app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+            new RespostaProvider('sucesso', 200, [], null, billable: true, price: 0.04));
+
+        return new RespostaProvider('nao_encontrado', 200, ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1]]]);
+    }]);
+    $dono = User::factory()->create();
+    $contaId = DB::table('accounts')->insertGetId(['owner_user_id' => $dono->id, 'nome' => 'Conta', 'created_at' => now(), 'updated_at' => now()]);
+
+    app(VarreduraProcessos::class)->executar(collect([tmMonitorado($dono->id)]));
+
+    $linha = DB::table('provedor_custos')->where('fonte_chave', 'tjba_pje_primeiro_grau')->first();
+    expect($linha)->not->toBeNull()
+        ->and((int) $linha->account_id)->toBe($contaId)
+        ->and($linha->origem)->toBe('monitoramento');
+});
+
 test('tribunal que não tem o número e tribunal mudo ficam distintos na trilha', function () {
     $vazio = fn () => new RespostaProvider('nao_encontrado', 200, ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1]]], 'Processo não localizado.');
     tmProvider(['tjba-pje/primeiro-grau' => $vazio, 'tjba-pje/segundo-grau' => $vazio,
