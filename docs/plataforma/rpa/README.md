@@ -54,6 +54,7 @@ Log19/10/2026 — Confirmação visual independente por captura X11 do display93
 | — | [§ Perfil do navegador — a escada anti-detecção](#-perfil-do-navegador--a-escada-anti-detecção) | 🔴 **Leia ANTES de declarar um alvo inviável por captcha.** Destilado de 19 arranjos medidos: as 5 marcas que denunciam o navegador (WebGL ausente é a maior), a receita que passou, as 8 hipóteses que se provaram FALSAS, e quando o desenho certo é retentativa |
 | `vigente` | [`playbook-rpa-novo.md`](playbook-rpa-novo.md) | **Comece por aqui num alvo novo.** Método e armadilhas destilados da Pesquisa Prévia: recon grátis pelo bundle, sessão, browser, dinheiro, latência, integração no motor, e a **Fase 9 — nascer vendável** |
 | `em-andamento` | [`contrato-fonte-comercial.md`](contrato-fonte-comercial.md) | **O que todo RPA declara para virar API.** Manifesto, DTO tipado versionado, envelope, catálogo de códigos com estorno, marcadores de borda, teto de capacidade. **1º piloto no ar: a fonte `cndt` (F4, 2026-09-01)** — `FonteComercial` + `ManifestoFonte` + `CndtResultadoV1` |
+| `pendente` | [`sessoes-logadas.md`](sessoes-logadas.md) | **Sessões logadas e keep-alive — mapa único, monitorado (frente aberta em 2026-10-19).** Inventário dos Chromes logados, keep-alives e vigias espalhados; spec do catálogo único, batimento padronizado, painel admin, alertas e runbook de restart do `rpa-1` |
 | `vigente` | [`pesquisa-previa-arquitetura.md`](../../provedores/onr/pesquisa-previa-arquitetura.md) | Desenho de um alvo pronto, ponta a ponta |
 
 **Alvo 1 — ONR / RI Digital:**
