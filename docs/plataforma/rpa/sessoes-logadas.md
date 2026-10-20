@@ -243,3 +243,5 @@ Chrome do eproc (`:92` desde 18/10) nasceu com a porta em `127.0.0.1` e é oper�
 - 2026-10-19 — F1 concluída: inventário verificado (Chrome confiável no `:92`, keep-alive das juntas e
   6 atendentes parados desde o reboot de 17/10, 6 fontes fora da venda, status do MTE que mente na
   queda de conexão); desenho aprovado pelo Felipe. Próximo: F2.
+- 2026-10-19 — F2 (parte 1): vigia guarda `vivo_em` (último sinal bom), `desde` no incidente e
+  `ultima_queda` (início, fim, motivo, minutos) por alvo; `estados()` e `mapaVenda()` públicos para o painel.

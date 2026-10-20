@@ -134,6 +134,8 @@ class JuntasSessaoVigia
                 'reentrou' => (bool) ($relato['reentrou'] ?? false),
                 'em' => now()->toIso8601String(),
                 'falha_desde' => $estado === 'VIVO' ? null : $inicioFalha,
+                // Último sinal bom: é a hora real da queda, não a hora em que o vigia percebeu.
+                'vivo_em' => $estado === 'VIVO' ? now()->toIso8601String() : ($anterior['vivo_em'] ?? null),
             ]);
             if (str_starts_with($junta, 'http_')) {
                 $salvo = Cache::get("rpa:juntas:estado:{$junta}");
@@ -189,9 +191,8 @@ class JuntasSessaoVigia
         $problemas = [];
         $avisos = [];
         $sinaisVenda = [];
-        // Espelho do status já produzido pelo keep-alive, no volume compartilhado. Permite
-        // reconstruir a expectativa de sinal mesmo depois de cache:clear ou de semanas parado.
-        $persistidos = array_replace($this->lerEspelho('rpa/govbr-manter/status.json'), $this->lerEspelho('rpa/canarios-publicos/status.json'));
+        $desdes = [];
+        $persistidos = $this->persistidos();
         // O mesmo lock serializa a reserva de avisos entre o endpoint e o scheduler.
         $lock = $avisar ? Cache::lock('rpa:juntas:vigia-lock', 30) : null;
         if ($lock !== null && ! $lock->get()) {
@@ -204,25 +205,11 @@ class JuntasSessaoVigia
                 if (str_starts_with($junta, 'http_') && (! config('rpa.canario.ativo', true) || ($fontesPublicas[$junta] ?? []) === [])) {
                     continue; // provider próprio deixou de ser selecionado; isto não é recuperação.
                 }
-                $relato = Cache::get("rpa:juntas:estado:{$junta}");
-                if (isset(self::PROCESSOS[$junta])) {
-                    $relato = $this->lerBatimento(self::PROCESSOS[$junta], $relato);
-                }
-                if ($junta === 'certificado_a1') {
-                    $relato = $this->lerCertificado($relato);
-                }
-                $persistido = $persistidos[$junta] ?? null;
-                if (is_array($persistido) && (! is_array($relato)
-                    || (strtotime($persistido['ultimaLeitura'] ?? '') ?: 0) > (strtotime($relato['em'] ?? '') ?: 0))) {
-                    $relato = [
-                        'estado' => in_array($persistido['estado'] ?? null, self::ESTADOS, true) ? $persistido['estado'] : 'INDEFINIDO',
-                        'em' => $persistido['ultimaLeitura'] ?? null,
-                        'falha_desde' => $persistido['falhaDesde'] ?? $persistido['ultimaLeitura'] ?? null,
-                    ];
-                }
-                if (! is_array($relato)) {
+                $relato = $this->relatoAtual($junta, $persistidos);
+                if ($relato === null) {
                     continue; // ainda não inscrito neste monitor
                 }
+                $desdes[$junta] = $relato['vivo_em'] ?? $relato['falha_desde'] ?? null;
                 if ($avisar) {
                     Cache::forever("rpa:juntas:estado:{$junta}", $relato); // migra o TTL legado
                 }
@@ -276,10 +263,20 @@ class JuntasSessaoVigia
             foreach ($avisos as $motivo => $juntas) {
                 if ($this->avisar($juntas, $motivo)) {
                     foreach ($juntas as $junta) {
+                        $incidente = (array) Cache::get("rpa:juntas:incidente:{$junta}", []);
                         if ($motivo === 'recuperou') {
+                            $desde = $incidente['desde'] ?? null;
+                            Cache::forever("rpa:juntas:ultima_queda:{$junta}", [
+                                'desde' => $desde,
+                                'ate' => now()->toIso8601String(),
+                                'motivo' => $incidente['motivo'] ?? 'desconhecido',
+                                'minutos' => $desde !== null ? (int) round((now()->timestamp - (strtotime($desde) ?: now()->timestamp)) / 60) : null,
+                            ]);
                             Cache::forget("rpa:juntas:incidente:{$junta}");
                         } else {
-                            Cache::forever("rpa:juntas:incidente:{$junta}", ['motivo' => $motivo, 'em' => now()->timestamp]);
+                            // Troca de motivo no mesmo episódio (silêncio → processo parado) conserva o início.
+                            Cache::forever("rpa:juntas:incidente:{$junta}", ['motivo' => $motivo, 'em' => now()->timestamp,
+                                'desde' => $incidente['desde'] ?? $desdes[$junta] ?? null]);
                         }
                     }
                 }
@@ -291,8 +288,69 @@ class JuntasSessaoVigia
         return $problemas;
     }
 
-    /** Chaves comerciais e dependências reais, sem usar pronta() como prova de saúde. */
-    private function sincronizarVenda(array $sinais): void
+    /**
+     * Estado atual de cada alvo inscrito, com último sinal bom, incidente aberto e última queda.
+     * Só lê: é o que o painel de sessões mostra. Alvo que nunca relatou não aparece.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function estados(): array
+    {
+        $persistidos = $this->persistidos();
+        $saida = [];
+        foreach (array_keys(self::catalogo()) as $alvo) {
+            $relato = $this->relatoAtual($alvo, $persistidos);
+            if ($relato === null) {
+                continue;
+            }
+            $saida[$alvo] = $relato + ['em' => null, 'vivo_em' => null, 'falha_desde' => null] + [
+                'incidente' => Cache::get("rpa:juntas:incidente:{$alvo}"),
+                'ultima_queda' => Cache::get("rpa:juntas:ultima_queda:{$alvo}"),
+            ];
+        }
+
+        return $saida;
+    }
+
+    /** Espelho do status já produzido pelo keep-alive: reconstrói a expectativa depois de cache:clear. */
+    private function persistidos(): array
+    {
+        return array_replace($this->lerEspelho('rpa/govbr-manter/status.json'), $this->lerEspelho('rpa/canarios-publicos/status.json'));
+    }
+
+    /** Relato vigente de um alvo: cache, batimento de processo, certificado ou espelho mais novo. */
+    private function relatoAtual(string $junta, array $persistidos): ?array
+    {
+        $relato = Cache::get("rpa:juntas:estado:{$junta}");
+        if (isset(self::PROCESSOS[$junta])) {
+            $relato = $this->lerBatimento(self::PROCESSOS[$junta], $relato);
+        }
+        if ($junta === 'certificado_a1') {
+            $relato = $this->lerCertificado($relato);
+        }
+        $persistido = $persistidos[$junta] ?? null;
+        if (is_array($persistido) && (! is_array($relato)
+            || (strtotime($persistido['ultimaLeitura'] ?? '') ?: 0) > (strtotime($relato['em'] ?? '') ?: 0))) {
+            $estado = in_array($persistido['estado'] ?? null, self::ESTADOS, true) ? $persistido['estado'] : 'INDEFINIDO';
+            $relato = [
+                'estado' => $estado,
+                'em' => $persistido['ultimaLeitura'] ?? null,
+                'falha_desde' => $persistido['falhaDesde'] ?? $persistido['ultimaLeitura'] ?? null,
+                'vivo_em' => $estado === 'VIVO' ? ($persistido['ultimaLeitura'] ?? null)
+                    : (is_array($relato) ? ($relato['vivo_em'] ?? null) : null),
+            ];
+        }
+
+        return is_array($relato) ? $relato : null;
+    }
+
+    /**
+     * Fonte comercial → sinais do vigia de que ela depende. Uma fonte só: a venda, o painel e o
+     * catálogo de sessões leem daqui.
+     *
+     * @return array<string, list<string>>
+     */
+    public function mapaVenda(): array
     {
         $liberadas = (array) config('advocacia.fontes_publicas_liberadas', []);
         $mapa = [];
@@ -323,8 +381,14 @@ class JuntasSessaoVigia
             }
         }
 
+        return $mapa;
+    }
+
+    /** Chaves comerciais e dependências reais, sem usar pronta() como prova de saúde. */
+    private function sincronizarVenda(array $sinais): void
+    {
         $saude = app(FonteSaudeService::class);
-        foreach ($mapa as $fonte => $dependencias) {
+        foreach ($this->mapaVenda() as $fonte => $dependencias) {
             $falhas = [];
             $completo = true;
             foreach ($dependencias as $alvo) {
@@ -386,11 +450,20 @@ class JuntasSessaoVigia
             };
         }
 
+        $vivoAntes = is_array($anterior) ? ($anterior['vivo_em'] ?? null) : null;
+
         return [
             'estado' => $estado,
             'em' => $ts > 0 ? date(DATE_ATOM, $ts) : ($anterior['em'] ?? now()->toIso8601String()),
             'sessao' => $dados['sessao'] ?? null,
             'falha_desde' => $estado === 'VIVO' ? null : ($anterior['falha_desde'] ?? now()->toIso8601String()),
+            // Processo que parou: o último batimento é o último sinal bom que existe. Sinal de SESSÃO
+            // não: o processo pode ter batido com a sessão já expirada.
+            'vivo_em' => match (true) {
+                $estado === 'VIVO' => date(DATE_ATOM, $ts),
+                $estado === 'PROCESSO_PARADO' && ! ($spec['sessao'] ?? false) && $ts > 0 => date(DATE_ATOM, $ts),
+                default => $vivoAntes,
+            },
         ];
     }
 
@@ -418,7 +491,8 @@ class JuntasSessaoVigia
             // Mensagem de OpenSSL/config pode conter caminhos/segredos: não a propagar.
         }
 
-        return ['estado' => $estado, 'em' => now()->toIso8601String()];
+        return ['estado' => $estado, 'em' => now()->toIso8601String(),
+            'vivo_em' => $estado === 'VIVO' ? now()->toIso8601String() : (is_array($anterior) ? ($anterior['vivo_em'] ?? null) : null)];
     }
 
     /** @param list<string> $juntas */

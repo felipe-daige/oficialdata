@@ -454,3 +454,59 @@ it('vigia nao bloqueia SIGEF quando o provider selecionado e a revenda', functio
     app(\App\Services\Rpa\JuntasSessaoVigia::class)->verificar();
     expect($linha->fresh()->status)->toBe('operacional');
 });
+
+/*
+ * Hora exata da queda (frente de sessões logadas, 2026-10-19): o atendente TJTO parou às 09:32 de
+ * 17/10 e o vigia só sabia a hora em que PERCEBEU. O estado guarda o último sinal bom, o incidente
+ * guarda desde quando, e a recuperação guarda quanto tempo ficou fora.
+ */
+it('guarda o ultimo sinal bom e nao o move enquanto o alvo esta caido', function () use ($relatar) {
+    User::factory()->create(['is_admin' => true]);
+    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $vivo = Cache::get('rpa:juntas:estado:jucees')['vivo_em'];
+    $this->travel(7)->minutes();
+    $relatar(['jucees' => ['estado' => 'CAIU']]);
+
+    expect($vivo)->not->toBeNull()
+        ->and(Cache::get('rpa:juntas:estado:jucees')['vivo_em'])->toBe($vivo)
+        ->and(Cache::get('rpa:juntas:incidente:jucees')['desde'])->toBe($vivo);
+});
+
+it('recuperacao grava a ultima queda com a duracao', function () use ($relatar) {
+    User::factory()->create(['is_admin' => true]);
+    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $relatar(['jucees' => ['estado' => 'CAIU']]);
+    $this->travel(42)->minutes();
+    $relatar(['jucees' => ['estado' => 'VIVO']]);
+
+    $queda = Cache::get('rpa:juntas:ultima_queda:jucees');
+    expect($queda['motivo'])->toBe('caiu')
+        ->and($queda['minutos'])->toBe(42)
+        ->and($queda['ate'])->not->toBeNull();
+});
+
+it('batimento de processo parado usa o ultimo ts como sinal bom', function () {
+    $antes = now()->subMinutes(30)->startOfSecond();
+    Storage::disk('local')->put('rpa/eproc-transporte/status.json', json_encode(['ts' => $antes->toIso8601String()]));
+    Cache::forever('rpa:juntas:estado:eproc_transporte', ['estado' => 'VIVO', 'em' => $antes->toIso8601String(), 'vivo_em' => $antes->toIso8601String()]);
+
+    $estado = app(\App\Services\Rpa\JuntasSessaoVigia::class)->estados()['eproc_transporte'];
+    expect($estado['estado'])->toBe('PROCESSO_PARADO')
+        ->and(strtotime($estado['vivo_em']))->toBe($antes->getTimestamp());
+});
+
+it('mapaVenda liga TJTO aos sinais do atendente e do grau', function () {
+    config(['advocacia.fontes_publicas_liberadas' => ['tjto_eproc_primeiro_grau']]);
+    $mapa = app(\App\Services\Rpa\JuntasSessaoVigia::class)->mapaVenda();
+
+    expect($mapa['tjto_eproc_primeiro_grau'])->toBe(['tjto_atendente', 'tjto_1g'])
+        ->and($mapa['ccc_ie'])->toBe(['ccc', 'ccc_atendente'])
+        ->and($mapa)->not->toHaveKey('tjto_eproc_segundo_grau');
+});
+
+it('estados nao inscreve alvo que nunca relatou', function () use ($relatar) {
+    $relatar(['jucees' => ['estado' => 'VIVO']]);
+    $estados = app(\App\Services\Rpa\JuntasSessaoVigia::class)->estados();
+
+    expect($estados)->toHaveKey('jucees')->not->toHaveKey('jucetins');
+});
