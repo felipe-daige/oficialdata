@@ -1,11 +1,18 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
 
 # API pública — vender as consultas por integração
+
+## Comprovantes sem envio por e-mail ou WhatsApp — 20/10/2026
+
+- [x] Lotes com `origem=api` não disparam comprovantes por e-mail nem WhatsApp, inclusive certidão individual, lote de certidões emitidas posteriormente e consulta entregue após reteste. Preferências pessoais de envio não sobrepõem o canal da chamada.
+- [x] Documento continua arquivado e disponível pelo acompanhamento/download da API; a conclusão conserva a chamada ao serviço de webhook, que segue sujeito ao gate vigente. Consultas da plataforma conservam seus avisos.
+
+Log 20/10/2026 — Corrigida a entrega diferida que ignorava a origem API, relatada após chamada do José; regressões de notificação individual/agrupada, arquivamento e reteste com provedores simulados, sem envio real.
 
 ## Inteiro teor: E2E real entregue e emissão liberada — 19/10/2026
 

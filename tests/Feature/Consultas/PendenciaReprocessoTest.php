@@ -152,7 +152,10 @@ it('o alvo do reteste leva matriz_filial e município (senão consulta o CNPJ er
     expect($fake->chamadas[0]['params'])->toHaveKey('cnpj');
 });
 
-it('reteste bem-sucedido entrega, mantém a cobrança e encerra a pendência', function () {
+it('reteste bem-sucedido entrega, mantém a cobrança e respeita o canal do aviso', function (?string $origem) {
+    Illuminate\Support\Facades\Notification::fake();
+    $this->lote->update(['origem' => $origem]);
+
     providerFake(new RespostaProvider('sucesso', 200, [
         'code' => 200,
         'data' => [['certidao_codigo' => 'ABC123', 'situacao' => 'Regular', 'normalizado_situacao' => 'Regular']],
@@ -168,7 +171,18 @@ it('reteste bem-sucedido entrega, mantém a cobrança e encerra a pendência', f
     expect($p->fresh()->status)->toBe(ConsultaPendencia::STATUS_ENTREGUE);
     // Entregou: o valor retido NÃO volta (a cobrança original vira definitiva).
     expect(app(SaldoService::class)->getBalance($this->user->fresh()))->toBe($saldoAntes);
-});
+
+    if ($origem === ConsultaLote::ORIGEM_API) {
+        Illuminate\Support\Facades\Notification::assertNothingSent();
+        expect($p->fresh()->notificada_em)->toBeNull();
+    } else {
+        Illuminate\Support\Facades\Notification::assertSentTo(
+            $this->user,
+            \App\Notifications\ConsultaPendenteResolvida::class,
+        );
+        expect($p->fresh()->notificada_em)->not->toBeNull();
+    }
+})->with(['plataforma' => null, 'API' => ConsultaLote::ORIGEM_API]);
 
 it('re-falha só reagenda, sem estornar nem entregar', function () {
     providerFake(new RespostaProvider('retry', 615, [], 'ainda fora', billable: false));

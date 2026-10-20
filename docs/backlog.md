@@ -1,9 +1,11 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-10-20 — API: comprovantes sem envio por e-mail/WhatsApp também na entrega posterior de certidões e retestes; arquivo e acompanhamento preservados. [Registro](plataforma/api/README.md#comprovantes-sem-envio-por-e-mail-ou-whatsapp--20102026).
 
 - [x] 2026-10-20 — Monitoramento: PJe TJBA roteado ao PJe (não ao eproc), origem `0000` lê 2º grau e "não localizado" separado de "sem resposta". [Registro](produtos/monitoramento-processos/README.md#sistema-e-grau-pelo-número--20102026).
 

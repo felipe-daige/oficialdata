@@ -5,6 +5,7 @@ namespace App\Services\Consultas;
 use App\Jobs\VerificarCertidaoPedidoJob;
 use App\Models\CartorioDocumentoPedido;
 use App\Models\CertidaoPedido;
+use App\Models\ConsultaLote;
 use App\Models\ConsultaResultado;
 use App\Models\FranquiaConsumoRegistro;
 use App\Services\Consultas\Cartorio\ConferenciaOnr;
@@ -1630,6 +1631,13 @@ class CertidaoPedidoService
      */
     private function notificarLoteSeCompleto(CertidaoPedido $pedido): void
     {
+        // API entrega pelo acompanhamento/download, inclusive quando a certidão fica pronta
+        // depois do fechamento. Não enfileirar e-mail nem WhatsApp, individual ou agrupado.
+        if ($pedido->consulta_lote_id !== null && ConsultaLote::whereKey($pedido->consulta_lote_id)
+            ->where('origem', ConsultaLote::ORIGEM_API)->exists()) {
+            return;
+        }
+
         // Renovação automática não avisa certidão a certidão: a conclusão vira `certidao_renovada`
         // (pelo CertidaoRegistro) e sai no resumo do dia, num e-mail só.
         if (\App\Support\Monitoramento\RenovacaoCertidao::loteEhRenovacao($pedido->consulta_lote_id)) {

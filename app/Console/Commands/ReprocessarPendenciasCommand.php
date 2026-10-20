@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\ConsultaLote;
 use App\Models\ConsultaPendencia;
 use App\Models\ConsultaResultado;
 use App\Notifications\ConsultaPendenteResolvida;
@@ -203,6 +204,11 @@ class ReprocessarPendenciasCommand extends Command
 
         foreach ($grupos as $grupo) {
             $primeira = $grupo->first();
+            // Entrega recuperada conserva o canal original: API não envia e-mail nem WhatsApp.
+            if ($primeira->lote?->origem === ConsultaLote::ORIGEM_API) {
+                continue;
+            }
+
             // Quem consultou, não o dono da conta: num assento os dois são pessoas diferentes.
             $user = \App\Support\Mail\DestinatarioConsulta::doLote((int) $primeira->referencia_id, $primeira->user);
 

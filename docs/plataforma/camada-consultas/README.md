@@ -1,9 +1,15 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
+
+## Entrega por API sem mensagens ao cliente — 20/10/2026
+
+- [x] `CertidaoPedidoService::notificarLoteSeCompleto()` e `ReprocessarPendenciasCommand::notificar()` excluem lotes `origem=api` antes de criar notificações de e-mail/WhatsApp. O fechamento síncrono já tinha essa exclusão. Arquivamento, resultado e chamada ao webhook permanecem no fluxo de conclusão.
+
+Log 20/10/2026 — Regra do canal aplicada às entregas diferidas individuais, agrupadas e recuperadas por reteste; [contrato e regressões](../api/README.md#comprovantes-sem-envio-por-e-mail-ou-whatsapp--20102026).
 
 ## Atualização vigente — 09/10/2026
 
