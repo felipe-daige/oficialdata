@@ -53,7 +53,8 @@ SIARE, bases RFB/PGFN e as demais de `provedores/origens.md`) são vigiadas por 
 do ONR, e o observador/disjuntor de cada fonte (`FonteSaudeService`). Elas aparecem em
 "Catálogo e saúde" (`/app/admin/fontes`), não no painel de sessões.
 
-- [ ] **Decidir com o Felipe:** um quadro único de saúde de TODAS as fontes próprias (sessão, canário,
+- [x] **Decidido em 20/10: bloco "canários e fontes sem sessão" no painel de sessões**
+  (`/app/admin/sessoes`), não quadro novo. Implementação pendente. Opções que estavam na mesa: um quadro único de saúde de TODAS as fontes próprias (sessão, canário,
   disjuntor e última chamada boa, por fonte), ou um bloco "canários e fontes sem sessão" no painel
   de sessões. Ponto de partida: `origens.md` § "Sessão, manutenção, monitor e alerta" já classifica
   cada fonte (N0, C1, T1, T2, A1/O, A1/B, B1, B2) e cada monitor (H, HP, P, G, F, ON, EC, A, CN, ES, D).
@@ -77,8 +78,9 @@ do ONR, e o observador/disjuntor de cada fonte (`FonteSaudeService`). Elas apare
   dá erro FATAL de compilação (classe anônima com a assinatura antiga de
   `ProviderResolver::resolver`, que ganhou `$contextoTecnico` em `57d13f6c`) e aborta qualquer
   corrida que inclua `tests/Unit/Advocacia`.
-- [ ] **Reabrir `pesquisa_previa_bens`** em produção (escrita no banco, pede OK do Felipe): a
-  correção impede novos votos falsos, mas não desfaz o `degradado` já publicado.
+- [x] **Reabrir `pesquisa_previa_bens`** em produção: OK do Felipe em 20/10; reaberta às 09:21 SP
+  por `IntegracaoStatusEditor::automatizar()` em nome dele (evento 2693, votos zerados). Workers
+  reciclados com o código novo (PIDs conferidos).
 - [x] **CNDT:** conferir as últimas corridas do canário (log do scheduler e marcador
   `rpa:canario:forma-hora:`), e se o `CndtDisponibilidade` reflete o canário. Decidir com o Felipe se
   o painel de sessões ganha um bloco "canários sem sessão" (CNDT, ONR, tribunais) para ficar tudo
