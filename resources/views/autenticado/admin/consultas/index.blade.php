@@ -36,6 +36,15 @@
     // A listagem mantém um grupo fechado por consulta em qualquer tamanho de tela.
     // Só o acesso direto a um lote abre seus detalhes automaticamente.
     $_expandir = filled($filtros['lote'] ?? null);
+
+    // Selo do bloco de monitoramento. Tokens de tema, não hex: precisa ler no claro e no escuro.
+    // Fica neste bloco do topo: um bloco PHP aberto depois das diretivas inline compila errado.
+    $_tomMonitor = fn (string $desfecho): array => match ($desfecho) {
+        'novidade' => ['var(--ui-tint-green-text)', 'var(--ui-tint-green-bg)'],
+        'indisponivel', 'nao_executada' => ['var(--ui-tint-amber-text)', 'var(--ui-tint-amber-bg)'],
+        'sem_resposta' => ['var(--ui-tint-red-text)', 'var(--ui-tint-red-bg)'],
+        default => ['var(--ui-tint-action-text)', 'var(--ui-tint-action-bg)'],
+    };
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page trilha-pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -479,6 +488,55 @@
         </div>
 
         <div class="mt-4">{{ $lotes->links() }}</div>
+
+        {{-- Monitoramento de processo, parte e OAB: rodam sozinhos e não viram lote, então a lista
+             acima nunca os mostrou (20/10/2026). Uma linha por verificação, sem expansão — não há
+             fontes dentro. Some quando o filtro é de lote, resultado ou código, que são do pedido. --}}
+        @if($monitoramento !== null)
+            <section class="bg-white rounded border border-gray-300 overflow-hidden mt-6" aria-labelledby="trilha-monitoramento-titulo">
+                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                    <h2 id="trilha-monitoramento-titulo" class="text-lg font-semibold text-gray-900">Monitoramento — processos, partes e OAB</h2>
+                    <div class="text-sm text-gray-500 mt-0.5">
+                        Verificações automáticas do agendador, uma linha por alvo. Não viram pedido, então não aparecem na lista acima. Registro desde 20/10/2026.
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                <table class="w-full text-sm tabela-cards">
+                    <thead class="bg-gray-50 text-sm text-gray-500">
+                        <tr>
+                            <th class="px-3 py-2.5 text-left">Quando</th>
+                            <th class="px-3 py-2.5 text-left">Conta</th>
+                            <th class="px-3 py-2.5 text-left">Tipo</th>
+                            <th class="px-3 py-2.5 text-left">Alvo</th>
+                            <th class="px-3 py-2.5 text-left">Fonte</th>
+                            <th class="px-3 py-2.5 text-left">Resultado</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                    @forelse($monitoramento as $exec)
+                        @php([$_cor, $_fundo] = $_tomMonitor($exec->desfecho))
+                        <tr data-monitoramento-execucao="{{ $exec->id }}">
+                            <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Quando">{{ \Illuminate\Support\Carbon::parse($exec->created_at, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') }}</td>
+                            <td class="px-3 py-2 align-top" data-label="Conta">
+                                <a href="{{ route('app.admin.consultas', ['user' => $exec->user_id]) }}" class="text-gray-900 hover:underline">{{ $exec->user_nome }}</a>
+                                <div class="text-sm text-gray-500">{{ $exec->user_email }}</div>
+                            </td>
+                            <td class="px-3 py-2 align-top text-gray-700" data-label="Tipo">{{ $exec->tipo_rotulo }}</td>
+                            <td class="px-3 py-2 align-top text-gray-900" data-label="Alvo"><span class="{{ $exec->tipo === 'processo' ? 'font-mono' : '' }}">{{ $exec->alvo_rotulo ?: '—' }}</span></td>
+                            <td class="px-3 py-2 align-top text-gray-700" data-label="Fonte">{{ $exec->fonte_nome }}</td>
+                            <td class="px-3 py-2 align-top" data-label="Resultado">
+                                <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $exec->desfecho_rotulo }}</span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma verificação de monitoramento com estes filtros.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+                </div>
+            </section>
+            <div class="mt-4">{{ $monitoramento->links() }}</div>
+        @endif
     </div>
 </div>
 

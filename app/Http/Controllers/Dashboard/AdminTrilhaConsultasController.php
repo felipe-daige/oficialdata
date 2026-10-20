@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Dashboard;
 use App\Http\Controllers\Concerns\RespondeAjax;
 use App\Http\Controllers\Controller;
 use App\Services\Admin\TrilhaConsultasService;
+use App\Services\Admin\TrilhaMonitoramentoService;
 use Illuminate\Http\Request;
 
 /**
@@ -21,7 +22,7 @@ class AdminTrilhaConsultasController extends Controller
 
     private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
 
-    public function __construct(private TrilhaConsultasService $trilha) {}
+    public function __construct(private TrilhaConsultasService $trilha, private TrilhaMonitoramentoService $monitoramento) {}
 
     public function index(Request $request)
     {
@@ -58,7 +59,12 @@ class AdminTrilhaConsultasController extends Controller
             'emAndamento' => $this->trilha->emAndamento($filtros),
             'filtros' => $filtros,
             'usuarios' => $this->trilha->usuariosDaTrilha(),
-            'fontes' => $this->trilha->fontesComConsulta(),
+            'fontes' => $this->trilha->fontesComConsulta()->union($this->monitoramento->fontes())->sort(),
+            // Monitoramento de processo, parte e OAB não nasce como lote: sem este bloco a trilha
+            // dizia que uma conta com 38 processos varridos todo dia tinha feito 4 consultas.
+            'monitoramento' => $this->monitoramento->aplicavel($filtros)
+                ? $this->monitoramento->execucoes($filtros)->withQueryString()
+                : null,
             'tab' => 'trilha-consultas',
         ];
 

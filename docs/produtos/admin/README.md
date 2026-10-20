@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-19
+atualizado: 2026-10-20
 owner: Codex
 tags: [produtos, admin]
 ---
@@ -380,6 +380,18 @@ liberação, o painel acompanha sem deploy. O cliente não vê isto: a vitrine m
 atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 
 ### Trilha de consultas por usuário
+
+- [x] 20/10/2026 — **Monitoramento entra na trilha.** Varredura de processo, vigilância de parte e
+  janela do DJEN por OAB nunca viram `consulta_lotes`, então a trilha e a timeline da ficha não os
+  mostravam (u583: 38 processos monitorados, 4 lotes na trilha). Agora cada verificação grava uma
+  linha em `monitoramento_execucoes` (`RegistroExecucaoMonitoramento`, chamado em
+  `VarreduraProcessos::varrerGrupo`, `VigilanciaPartes::executar` e `VarreduraOab::janela`; falha
+  de registro nunca derruba a varredura, inclusive dentro de transação). A trilha ganhou o bloco
+  **Monitoramento — processos, partes e OAB** (`TrilhaMonitoramentoService`, paginação própria
+  `pagina_monitoramento`), com filtros de pessoa, fonte, período e busca por CNJ só com dígitos;
+  some com filtro de lote, resultado ou código. A ficha agrega por tipo e dia de São Paulo.
+  Monitoramento de CNPJ já aparecia como lote ("Monitoramento automático"/"Renovação de
+  certidão"). Sem histórico anterior a 20/10/2026; valor cobrado por verificação ainda não entra.
 
 - [x] 18/10/2026 — **Dinheiro da trilha é só de cliente**, mesma regra do `/app/admin`:
   `AuditoriaReceitaService::usuariosInternos()` (`is_admin` ou e-mail no domínio próprio) mais

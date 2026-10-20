@@ -37,6 +37,7 @@
         'importacao_xml' => 'Importação XML',
         'credito' => 'Saldo adicionado',
         'pagamento' => 'Pagamento',
+        'monitoramento' => 'Monitoramento',
     ];
     $tipoCor = [
         'consulta' => '#1d4ed8',
@@ -44,6 +45,7 @@
         'importacao_xml' => '#0f766e',
         'credito' => '#047857',
         'pagamento' => '#b45309',
+        'monitoramento' => '#7c3aed',
     ];
     $detalheAdmin = $detalheAdmin ?? ['conta' => [], 'financeiro' => [], 'uso' => []];
     $conta = $detalheAdmin['conta'] ?? [];

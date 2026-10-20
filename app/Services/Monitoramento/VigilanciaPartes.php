@@ -51,6 +51,8 @@ class VigilanciaPartes
         // Mesmo motivo de `VarreduraProcessos`: o provider injetado é fixo no InfoSimples, e a
         // vigilância varre as MESMAS fontes. Ver `providerDe()`.
         private \App\Services\Consultas\ProviderResolver $providers = new \App\Services\Consultas\ProviderResolver,
+        // O que a trilha admin lê — vigilância não nasce como lote. Ver `RegistroExecucaoMonitoramento`.
+        private RegistroExecucaoMonitoramento $execucoes = new RegistroExecucaoMonitoramento,
     ) {}
 
     /** A feature está vendável? Nasce desligada até o preço ser validado. */
@@ -624,6 +626,10 @@ class VigilanciaPartes
 
                 foreach ($doUsuario as $vigilancia) {
                     $desta = $this->varrerUma($vigilancia);
+                    $fonte = (int) ($desta['chamadas'] ?? 0) > 0
+                        ? $this->fonteDe($vigilancia->tribunal, (int) $vigilancia->grau, $vigilancia->documento())
+                        : null;
+                    $this->execucoes->parte($vigilancia, $desta, $fonte instanceof Fonte ? $fonte->chave() : null);
                     foreach ($desta as $k => $v) {
                         $parcial[$k] = ($parcial[$k] ?? 0) + $v;
                     }

@@ -309,6 +309,20 @@ class AdminUsuariosService
             SELECT 'credito', created_at, (type||' '||amount::text), coalesce(description,'') FROM credit_transactions WHERE user_id = :u
             UNION ALL
             SELECT 'pagamento', created_at, ('Pagamento '||status||' R$ '||valor::text), coalesce(tipo,'') FROM mercado_pago_payments WHERE user_id = :u
+            UNION ALL
+            -- Monitoramento não vira lote (`RegistroExecucaoMonitoramento`). Uma linha por TIPO e DIA
+            -- de São Paulo, não por verificação: 38 processos varridos por dia empurrariam o resto
+            -- da timeline para fora das 50 linhas em pouco mais de um dia.
+            SELECT 'monitoramento', max(created_at),
+                (CASE tipo WHEN 'processo' THEN 'Monitoramento de processos' WHEN 'parte' THEN 'Monitoramento de partes' ELSE 'Monitoramento de OAB' END)
+                    ||' · '||count(*)||(CASE WHEN count(*) = 1 THEN ' verificação' ELSE ' verificações' END),
+                concat_ws(' · ',
+                    CASE WHEN count(*) FILTER (WHERE desfecho = 'novidade') > 0
+                         THEN count(*) FILTER (WHERE desfecho = 'novidade')||' com novidade' END,
+                    CASE WHEN count(*) FILTER (WHERE desfecho IN ('sem_resposta', 'indisponivel', 'nao_executada')) > 0
+                         THEN count(*) FILTER (WHERE desfecho IN ('sem_resposta', 'indisponivel', 'nao_executada'))||' sem resposta ou adiada(s)' END)
+            FROM monitoramento_execucoes WHERE user_id = :u
+            GROUP BY tipo, ((created_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Sao_Paulo')::date
             ORDER BY data DESC NULLS LAST
             LIMIT {$lim}";
 

@@ -53,6 +53,8 @@ class VarreduraProcessos
         // Resolve o provider POR FONTE. Ver `providerDe()`: sem isto a varredura chama o
         // InfoSimples para toda fonte, inclusive as gratuitas que o roteador escolheu.
         private \App\Services\Consultas\ProviderResolver $providers = new \App\Services\Consultas\ProviderResolver,
+        // O que a trilha admin lê — varredura não nasce como lote. Ver `RegistroExecucaoMonitoramento`.
+        private RegistroExecucaoMonitoramento $execucoes = new RegistroExecucaoMonitoramento,
     ) {}
 
     /**
@@ -127,6 +129,7 @@ class VarreduraProcessos
     private function varrerGrupo(Collection $grupo): array
     {
         $resultado = ['chamadas' => 0, 'processos' => 0, 'movimentacoes_novas' => 0, 'notificadas' => 0];
+        $inicio = now();
         $primeiro = $grupo->first();
         $fonte = $this->router->resolver(
             $primeiro->numero_cnj,
@@ -148,6 +151,7 @@ class VarreduraProcessos
             ]));
 
             $this->estornar($grupo, 'o tribunal estava fora do ar');
+            $this->execucoes->processos($grupo, $fonte instanceof Fonte ? $fonte->chave() : null, RegistroExecucaoMonitoramento::INDISPONIVEL, $inicio);
 
             // Terminal para a ESPERA, não para a assinatura: sem isto o banner do detalhe ficaria
             // girando à toa até o teto do poll, porque a próxima tentativa é só amanhã.
@@ -276,12 +280,20 @@ class VarreduraProcessos
         if ($respostas === 0 && $naoLocalizado) {
             $this->estornar($grupo, 'o tribunal não localizou o processo');
             $this->progresso->naoLocalizado($grupo);
+            $desfecho = RegistroExecucaoMonitoramento::NAO_LOCALIZADO;
         } elseif ($respostas === 0) {
             $this->estornar($grupo, 'o tribunal não respondeu');
             $this->progresso->falhar($grupo);
+            $desfecho = RegistroExecucaoMonitoramento::SEM_RESPOSTA;
         } else {
             $this->progresso->concluir($grupo, $resultado['movimentacoes_novas']);
+            $desfecho = RegistroExecucaoMonitoramento::SEM_NOVIDADE;
         }
+
+        $this->execucoes->processos($grupo, $fonte instanceof Fonte ? $fonte->chave() : null, $desfecho, $inicio, [
+            'chamadas' => $resultado['chamadas'],
+            'por_documento' => $porDocumento !== null,
+        ]);
 
         return $resultado;
     }

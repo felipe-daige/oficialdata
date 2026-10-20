@@ -409,6 +409,7 @@ return new class extends Migration
 
         $this->prepararDescobertaTjsp();
         $this->prepararRadarDistribuicao();
+        $this->prepararExecucoesMonitoramento();
     }
 
     /**
@@ -530,6 +531,38 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Uma linha por execução do monitoramento de processo, da vigilância de parte e da varredura de
+     * OAB — `RegistroExecucaoMonitoramento`. Nenhum dos três nasce como `consulta_lotes`, então a
+     * trilha admin e a ficha do usuário não os enxergavam (20/10/2026).
+     *
+     * `alvo_id` sem chave estrangeira: aponta `processos`, `vigilancias_parte` ou `oabs_monitoradas`
+     * conforme o `tipo`, e o registro sobrevive à exclusão do alvo (`alvo_rotulo` guarda o nome).
+     * `created_at` sem default do banco: o banco carimba em São Paulo, a convenção é UTC.
+     */
+    public function prepararExecucoesMonitoramento(): void
+    {
+        if (Schema::hasTable('monitoramento_execucoes')) {
+            return;
+        }
+
+        Schema::create('monitoramento_execucoes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+            $table->string('tipo', 16);
+            $table->unsignedBigInteger('alvo_id');
+            $table->string('alvo_rotulo', 255)->nullable();
+            $table->string('fonte_chave', 100)->nullable();
+            $table->string('desfecho', 32);
+            $table->unsignedInteger('novidades')->default(0);
+            $table->jsonb('detalhes')->nullable();
+            $table->timestamp('created_at');
+            $table->index(['user_id', 'created_at']);
+            $table->index(['tipo', 'alvo_id']);
+            $table->index('created_at');
+        });
+    }
+
     /** Delta independente: não instala nem ativa o motor TJSP. */
     public function prepararCobrancaVigilanciaPorVerificacao(): void
     {
@@ -540,6 +573,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('monitoramento_execucoes');
         Schema::dropIfExists('radar_distribuicao_achados');
         Schema::dropIfExists('radares_distribuicao');
         Schema::dropIfExists('eproc_distribuicao_coletas');

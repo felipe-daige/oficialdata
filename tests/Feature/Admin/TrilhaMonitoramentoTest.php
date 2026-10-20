@@ -1,0 +1,220 @@
+<?php
+
+use App\Models\OabMonitorada;
+use App\Models\Participante;
+use App\Models\Processo;
+use App\Models\User;
+use App\Models\VigilanciaParte;
+use App\Services\Admin\AdminUsuariosService;
+use App\Services\Admin\TrilhaMonitoramentoService;
+use App\Services\Consultas\Contracts\ConsultaProvider;
+use App\Services\Consultas\Dto\RespostaProvider;
+use App\Services\Djen\DjenIndisponivel;
+use App\Services\Djen\VarreduraOab;
+use App\Services\Monitoramento\RegistroExecucaoMonitoramento as Execucao;
+use App\Services\Monitoramento\VarreduraProcessos;
+use App\Services\Monitoramento\VigilanciaPartes;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+
+uses(RefreshDatabase::class);
+
+/**
+ * A trilha admin (`/app/admin/consultas`) e a ficha do usuário só liam `consulta_lotes`. Varredura
+ * de processo, vigilância de parte e OAB nunca nascem como lote, então nunca apareciam: a conta
+ * u583 tinha 38 processos monitorados e a trilha mostrava 4 lotes (20/10/2026).
+ */
+const TM_PJE = '80230503220228050001'; // PJe TJBA
+
+beforeEach(function () {
+    config([
+        'consultas.providers.tjba_pje.habilitado' => true,
+        'consultas.providers.tjba_pje.busca_partes_habilitada' => false,
+        'consultas.providers.tjba_projudi.habilitado' => true,
+        'services.twocaptcha.key' => 'teste',
+        'consultas.providers.eproc.portais.tjba.primeiro-grau' => ['habilitado' => true, 'url' => 'https://eproc1g.tjba.test', 'app' => 'eproc'],
+        'consultas.providers.eproc.pausa_ms' => 0,
+        'advocacia.fontes_publicas_liberadas' => ['tjba_eproc_primeiro_grau', 'tjba_pje_primeiro_grau', 'tjba_pje_segundo_grau', 'tjba_projudi_primeiro_grau'],
+        'advocacia.fontes_em_manutencao' => [],
+        'djen.pausa_ms' => 0,
+    ]);
+});
+
+function tmProvider(array $porSlug): void
+{
+    app()->instance(ConsultaProvider::class, new class($porSlug) implements ConsultaProvider
+    {
+        public function __construct(private array $porSlug) {}
+
+        public function nome(): string
+        {
+            return 'fake';
+        }
+
+        public function consultar(string $slug, array $params): RespostaProvider
+        {
+            return ($this->porSlug[$slug] ?? fn () => new RespostaProvider('retry', 200, [], 'sem resposta'))();
+        }
+    });
+}
+
+function tmMonitorado(?int $userId = null): Processo
+{
+    return Processo::create([
+        'user_id' => $userId ?? User::factory()->create()->id, 'numero_cnj' => TM_PJE,
+        'tribunal' => Processo::tribunalDoNumero(TM_PJE), 'monitorado' => true, 'monitorado_desde' => now(),
+    ]);
+}
+
+function tmExecucoes(): \Illuminate\Support\Collection
+{
+    return DB::table('monitoramento_execucoes')->orderBy('id')->get();
+}
+
+// ------------------------------------------------------------------ escrita
+
+test('varredura de processo com movimentação nova registra novidade com a contagem', function () {
+    tmProvider(['tjba-pje/primeiro-grau' => fn () => new RespostaProvider('sucesso', 200, ['data' => [['processos' => [[
+        'processo' => Processo::formatarNumero(TM_PJE),
+        'classe' => 'Mandado de Segurança Cível',
+        'ultimas_movimentacoes' => [['data' => '15/10/2026', 'movimento' => 'Conclusos para decisão']],
+    ]], 'pagina_atual' => 1, 'paginas' => 1]]])]);
+    $processo = tmMonitorado();
+
+    app(VarreduraProcessos::class)->executar(collect([$processo]));
+
+    $e = tmExecucoes();
+    expect($e)->toHaveCount(1)
+        ->and($e[0]->tipo)->toBe(Execucao::TIPO_PROCESSO)
+        ->and((int) $e[0]->alvo_id)->toBe($processo->id)
+        ->and((int) $e[0]->user_id)->toBe($processo->user_id)
+        ->and($e[0]->fonte_chave)->toBe('tjba_pje_primeiro_grau');
+    // A primeira leitura é linha de base (`historica`): sem novidade, mas registrada.
+    $movs = $processo->fresh()->movimentacoes()->where('historica', false)->count();
+    expect($e[0]->desfecho)->toBe($movs > 0 ? Execucao::NOVIDADE : Execucao::SEM_NOVIDADE)
+        ->and((int) $e[0]->novidades)->toBe($movs);
+});
+
+test('tribunal que não tem o número e tribunal mudo ficam distintos na trilha', function () {
+    $vazio = fn () => new RespostaProvider('nao_encontrado', 200, ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1]]], 'Processo não localizado.');
+    tmProvider(['tjba-pje/primeiro-grau' => $vazio, 'tjba-pje/segundo-grau' => $vazio,
+        'tjba-projudi/primeiro-grau' => $vazio, 'eproc/tjba/primeiro-grau' => $vazio]);
+    app(VarreduraProcessos::class)->executar(collect([tmMonitorado()]));
+
+    tmProvider([]);
+    app(VarreduraProcessos::class)->executar(collect([tmMonitorado()]));
+
+    expect(tmExecucoes()->pluck('desfecho')->all())->toBe([Execucao::NAO_LOCALIZADO, Execucao::SEM_RESPOSTA]);
+});
+
+test('vigilância que não chegou a consultar registra por quê', function () {
+    $user = User::factory()->create();
+    $parte = Participante::create(['cliente_id' => donoTeste($user->id), 'user_id' => $user->id,
+        'documento' => '02558157000162', 'razao_social' => 'Acme Comércio']);
+    // Tribunal sem fonte: a vigilância adia sem consultar.
+    $v = VigilanciaParte::create(['user_id' => $user->id, 'participante_id' => $parte->id,
+        'tribunal' => '8.99', 'grau' => 1, 'status' => 'ativa', 'frequencia_dias' => 7]);
+
+    app(VigilanciaPartes::class)->executar(collect([$v]));
+
+    $e = tmExecucoes();
+    expect($e)->toHaveCount(1)
+        ->and($e[0]->tipo)->toBe(Execucao::TIPO_PARTE)
+        ->and($e[0]->desfecho)->toBe(Execucao::NAO_EXECUTADA)
+        ->and($e[0]->alvo_rotulo)->toBe('Acme Comércio')
+        ->and(json_decode($e[0]->detalhes, true)['motivo'])->toBe('cobertura');
+});
+
+test('desfecho da vigilância sai do que a varredura devolveu', function (array $r, string $esperado) {
+    expect(Execucao::desfechoDaParte($r))->toBe($esperado);
+})->with([
+    'não consultou' => [['chamadas' => 0, 'processos' => 0, 'novos' => 0], Execucao::NAO_EXECUTADA],
+    'processo novo' => [['chamadas' => 1, 'processos' => 3, 'novos' => 1], Execucao::NOVIDADE],
+    'nada novo' => [['chamadas' => 1, 'processos' => 3, 'novos' => 0], Execucao::SEM_NOVIDADE],
+    'nada voltou' => [['chamadas' => 2, 'processos' => 0, 'novos' => 0], Execucao::SEM_PROCESSOS],
+]);
+
+test('varredura de OAB registra novidades e a queda do DJEN', function () {
+    $oab = OabMonitorada::create(['user_id' => User::factory()->create()->id, 'numero' => '117177', 'uf' => 'SP']);
+    Http::fakeSequence('comunicaapi.pje.jus.br/*')
+        ->push(['count' => 1, 'items' => [['id' => 1, 'data_disponibilizacao' => '2026-09-01', 'siglaTribunal' => 'TJSP',
+            'tipoComunicacao' => 'Intimação', 'nomeOrgao' => 'Vara', 'texto' => 't', 'numero_processo' => '10007440420268260022',
+            'numeroprocessocommascara' => '1000744-04.2026.8.26.0022', 'status' => 'P', 'destinatarioadvogados' => []]]])
+        ->push('erro', 500);
+
+    app(VarreduraOab::class)->janela($oab, '2026-09-28', '2026-09-29');
+    expect(fn () => app(VarreduraOab::class)->janela($oab, '2026-09-29', '2026-09-30'))->toThrow(DjenIndisponivel::class);
+
+    $e = tmExecucoes();
+    expect($e->pluck('desfecho')->all())->toBe([Execucao::NOVIDADE, Execucao::SEM_RESPOSTA])
+        ->and((int) $e[0]->novidades)->toBe(1)
+        ->and($e[0]->alvo_rotulo)->toContain('OAB 117177/SP');
+});
+
+test('falha ao registrar nunca derruba a varredura', function () {
+    // Vigilância sem id: o insert viola NOT NULL e o registro engole o erro.
+    app(Execucao::class)->parte(new VigilanciaParte(['tribunal' => '8.26']), ['chamadas' => 1], null);
+
+    expect(tmExecucoes())->toHaveCount(0);
+});
+
+// ------------------------------------------------------------------ leitura
+
+function tmRegistro(int $userId, string $tipo, string $desfecho, string $rotulo, int $novidades = 0, ?string $quando = null): void
+{
+    DB::table('monitoramento_execucoes')->insert([
+        'user_id' => $userId, 'tipo' => $tipo, 'alvo_id' => 1, 'alvo_rotulo' => $rotulo,
+        'fonte_chave' => $tipo === 'oab' ? 'djen' : 'tjba_pje_primeiro_grau', 'desfecho' => $desfecho,
+        'novidades' => $novidades, 'detalhes' => json_encode(['monitorado' => true]), 'created_at' => $quando ?? now(),
+    ]);
+}
+
+test('a trilha admin lista as verificações de processo, parte e OAB', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $cliente = User::factory()->create(['email' => 'escritorio@monitora.test']);
+    tmRegistro($cliente->id, 'processo', 'novidade', '8023050-32.2022.8.05.0001', 2);
+    tmRegistro($cliente->id, 'parte', 'sem_novidade', 'Acme Comércio');
+    tmRegistro($cliente->id, 'oab', 'sem_resposta', 'OAB 117177/SP');
+
+    $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
+        ->assertSee('Monitoramento — processos, partes e OAB')
+        ->assertSee('8023050-32.2022.8.05.0001')->assertSee('2 movimentações novas')
+        ->assertSee('Parte monitorada')->assertSee('sem novidade')
+        ->assertSee('OAB monitorada')->assertSee('DJEN não respondeu')
+        ->assertSee('escritorio@monitora.test');
+});
+
+test('filtro de pessoa e busca valem para o monitoramento; filtro de lote o esconde', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $um = User::factory()->create();
+    $outro = User::factory()->create();
+    tmRegistro($um->id, 'processo', 'sem_novidade', '8023050-32.2022.8.05.0001');
+    tmRegistro($outro->id, 'processo', 'sem_novidade', '0000001-00.2025.8.26.0100');
+    $svc = app(TrilhaMonitoramentoService::class);
+
+    expect($svc->execucoes(['user' => $um->id])->total())->toBe(1)
+        // O operador cola o CNJ só com dígitos; o rótulo está formatado.
+        ->and($svc->execucoes(['q' => '80230503220228050001'])->total())->toBe(1)
+        ->and($svc->aplicavel(['status' => 'fatal']))->toBeFalse()
+        ->and($svc->aplicavel([]))->toBeTrue();
+
+    $this->actingAs($admin)->get('/app/admin/consultas?status=fatal')->assertOk()
+        ->assertDontSee('Monitoramento — processos, partes e OAB');
+});
+
+test('a ficha do usuário resume o monitoramento por dia, sem afogar a timeline', function () {
+    $u = User::factory()->create();
+    foreach (range(1, 38) as $i) {
+        tmRegistro($u->id, 'processo', $i <= 2 ? 'novidade' : 'sem_novidade', "processo {$i}", $i <= 2 ? 1 : 0, '2026-10-19 15:00:00');
+    }
+    tmRegistro($u->id, 'processo', 'sem_resposta', 'processo x', 0, '2026-10-20 12:00:00');
+
+    $tl = app(AdminUsuariosService::class)->timeline($u->id)->where('tipo', 'monitoramento')->values();
+
+    expect($tl)->toHaveCount(2)
+        ->and($tl[0]['titulo'])->toBe('Monitoramento de processos · 1 verificação')
+        ->and($tl[0]['detalhe'])->toContain('1 sem resposta')
+        ->and($tl[1]['titulo'])->toBe('Monitoramento de processos · 38 verificações')
+        ->and($tl[1]['detalhe'])->toBe('2 com novidade');
+});

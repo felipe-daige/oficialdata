@@ -4,6 +4,7 @@ namespace App\Services\Djen;
 
 use App\Models\DjenComunicacao;
 use App\Models\OabMonitorada;
+use App\Services\Monitoramento\RegistroExecucaoMonitoramento;
 use Carbon\CarbonImmutable;
 
 /**
@@ -28,7 +29,13 @@ class VarreduraOab
     /** O DJEN tem dado desde 2021 (medido 2026-09-29). */
     private const PRIMEIRO_ANO = 2021;
 
-    public function __construct(private DjenClient $djen, private RegistrarComunicacoesDjen $registrar, private ProgressoOab $progresso) {}
+    public function __construct(
+        private DjenClient $djen,
+        private RegistrarComunicacoesDjen $registrar,
+        private ProgressoOab $progresso,
+        // O que a trilha admin lê — varredura de OAB não nasce como lote.
+        private RegistroExecucaoMonitoramento $execucoes = new RegistroExecucaoMonitoramento,
+    ) {}
 
     /** O histórico inteiro, de uma vez (comando manual e testes). O job usa `passo()`. */
     public function backfill(OabMonitorada $oab): void
@@ -113,6 +120,9 @@ class VarreduraOab
         for ($p = 1; ; $p++) {
             $r = $this->djen->pagina($oab->oab(), $p, $inicio, $fim);
             if ($r === null) {
+                // `novidades` = o que as páginas anteriores trouxeram, já gravado e avisado.
+                $this->execucoes->oab($oab, RegistroExecucaoMonitoramento::SEM_RESPOSTA, count($novas), $inicio, $fim);
+
                 throw new DjenIndisponivel("DJEN não respondeu (OAB {$oab->uf}{$oab->numero}, janela {$inicio}..{$fim}).");
             }
 
@@ -128,6 +138,7 @@ class VarreduraOab
         }
 
         $oab->update(['ultima_varredura_em' => now()]);
+        $this->execucoes->oab($oab, $novas !== [] ? RegistroExecucaoMonitoramento::NOVIDADE : RegistroExecucaoMonitoramento::SEM_NOVIDADE, count($novas), $inicio, $fim);
 
         return $novas;
     }
