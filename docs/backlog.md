@@ -1669,3 +1669,5 @@ tags: [backlog]
 - [ ] 2026-10-20 — Keep-alive das seis fontes integrado ao comLease; proteção de aba após crash validada; autenticação humana e rede TJTO pendentes. [Registro](plataforma/rpa/contrato-sessoes.md).
 
 - [ ] 2026-10-21 — RPA: VNC90 privado preparado; diagnóstico CDP preserva causa; TJTO falha também no nó próprio independente. Login e validação funcional pendentes. [Contrato](plataforma/rpa/contrato-sessoes.md).
+
+- 2026-10-21 — CCC central ativado e validado pela fila Laravel (1 IE/3,03s); retomada pós-reboot pendente. Evidência: provedores/sefaz-rs/smokes.md.

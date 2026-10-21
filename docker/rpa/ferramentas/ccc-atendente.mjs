@@ -146,7 +146,7 @@ export const executar = async (argv) => {
   const central = process.env.CCC_SESSAO_CENTRAL === '1';
   const puppeteer = central ? null : await carregarPuppeteer();
   const servico = central ? await (await import('../infra-sessoes/infra/sessoes.mjs')).criarServicoSessoes({
-    catalogo: process.env.RPA_INFRA_CATALOGO, consumidor: 'ccc-consulta', consentimentoMs: 60000,
+    catalogo: process.env.RPA_INFRA_CATALOGO, consumidor: 'ccc-consulta', consentimentoMs: 180000,
   }) : null;
   const instancia = process.env.RPA_INFRA_INSTANCIA || 'govbr-recuperacao';
   const consultaCentral = central ? (await import('./ccc-consulta-central.mjs')).consultarCccCentral : null;

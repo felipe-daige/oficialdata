@@ -338,3 +338,12 @@ AGUARDANDO_INTERVENCAO_HUMANA/PAUSA_OPERACIONAL confirmados. Nenhum Chrome93 alt
 JUCESE exigiu copiar também govbr-encadear atualizado (export hostDoAlvo) após erro de import
 no primeiro relançamento do keep-alive; corrigido e processo confirmado. Supervisão pós-reboot
 e implantação comercial continuam pendentes; browser aberto não é prova funcional.
+
+
+### CCC: fila produtiva adotada — 21/10/2026 14:47 BRT
+
+Log 21/10/2026 14:47 BRT — CCC central ativado na fila produtiva em rpa-ccc-atendente-central, compartilhando namespaces PID/rede e volume de perfil com rpa-humano-ccc; somente a fila CCC montada do storage da aplicação. Consulta gratuita pelo CccConsultaService::consultar (SP, CNPJ empresarial já homologado): sucesso, 1 registro, IE105506330112, 3,03s. Heartbeat17:47:34Z VIVA/atendidos1, keep-alive VIVO17:46:45Z e leases{}; legado ausente e launcher confirmou preservação do central.55 testes Node aprovados, sintaxe Bash válida. CustoR$0, sem emissão, alteração comercial ou reinício do Chrome. Retomada após reinício ainda depende de consentimento; sem restart automático.
+
+O marcador /estado/infra-sessoes/ccc-central-adotado no rpa-principal impede o launcher scripts/rpa/ccc-atendente-seguro.sh de criar consumidor legado. Se o central estiver parado, retorna erro e exige retomada coordenada; processo aberto não prova consulta. Consentimento inicial ampliado para180s, sem ampliar timeout de operações CDP. Não reiniciar Chrome para renovar conexão.
+
+Rollback controlado: drenar fila e confirmar ausência de leases, parar somente rpa-ccc-atendente-central, remover explicitamente o marcador e executar o launcher legado. O perfil legado estava expirado: esse rollback restaura infraestrutura anterior, não disponibilidade. Preservar os dois perfis; nunca executar consumidores concorrentes na mesma fila. Recuperação pós-reboot deste piloto ainda não homologada.
