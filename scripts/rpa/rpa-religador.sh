@@ -10,8 +10,8 @@
 # instalação que já existe (idempotente: recusa subir um segundo processo).
 #
 # 🔴 NUNCA: reiniciar ou recriar container, abrir ou fechar Chrome, fazer login, chamar solver pago.
-# MTE fica de fora (reiniciar pede "Permitir" humano), CCC também (sem Chrome próprio), e o
-# keep-alive das juntas (`--relogar` usa 2Captcha).
+# MTE fica de fora (reiniciar pede "Permitir" humano); CCC exige perfil adotado vivo.
+# Keep-alive das juntas é supervisionado em modo seguro, sem relogin nem chamadas pagas.
 #
 # RELIGADOR_SIMULADO=1 só imprime as decisões; RELIGADOR_SO_FUNCOES=1 só define as funções (teste).
 
@@ -30,14 +30,22 @@ ATENDENTES=(
   "tjto|/dados/app/private/rpa/tjto/status.json|360|$PERFIL_EPROC|docker/rpa/ferramentas/tjto-atendente.sh"
   "sigef|/dados/app/rpa/sigef/fila/status.json|120|$PERFIL_EPROC|docker/rpa/ferramentas/sigef-atendente.sh iniciar"
   "eproc_transporte|/dados/app/private/rpa/eproc-transporte/status.json|180|-|docker/rpa/ferramentas/eproc-transporte.sh"
+  "govbr_manter|/estado/govbr-manter/batimento.json|1200|-|scripts/rpa/govbr-manter-seguro.sh"
+  "ccc|/dados/app/private/rpa/ccc/status.json|120|/estado/chromes/govbr-recuperacao/perfil|scripts/rpa/ccc-atendente-seguro.sh"
 )
 
 # decidir <idade_s|ausente> <max_s> <chrome_vivo: 1|0|-> <segundos_desde_ultima_tentativa>
 decidir() {
-  local idade=$1 max=$2 chrome=$3 desde=$4
+  local idade=$1 max=$2 chrome=$3 desde=$4 falhas=${5:-0} espera=$FREIO_S
   if [ "$idade" != ausente ] && [ "$idade" -le "$max" ]; then echo ok; return; fi
   if [ "$chrome" = 0 ]; then echo sem_chrome; return; fi
-  if [ "$desde" -lt "$FREIO_S" ]; then echo freio; return; fi
+  # Seis tentativas sem batimento bom: circuito aberto por 6h; sucesso zera o contador.
+  if [ "$falhas" -ge 6 ] && [ "$desde" -lt 21600 ]; then echo circuito_aberto; return; fi
+  if [ "$falhas" -gt 1 ]; then
+    espera=$((FREIO_S * (2 ** (falhas > 4 ? 3 : falhas - 1))))
+    [ "$espera" -gt 3600 ] && espera=3600
+  fi
+  if [ "$desde" -lt "$espera" ]; then echo freio; return; fi
   echo religar
 }
 
@@ -57,17 +65,23 @@ pausado() {
 
 if [ -n "${RELIGADOR_SO_FUNCOES:-}" ]; then return 0 2>/dev/null || exit 0; fi
 
-registrar() { echo "$(date '+%F %T') $*" >> "$LOG"; }
+registrar() {
+  if [ -n "$SIMULADO" ]; then echo "$*" >&2; else echo "$(date '+%F %T') $*" >> "$LOG"; fi
+}
 
-exec 9>/run/rpa-religador.lock
-flock -n 9 || exit 0
-mkdir -p "$ESTADO_DIR" "$(dirname "$LOG")"
+if [ -z "$SIMULADO" ]; then
+  exec 9>/run/rpa-religador.lock
+  flock -n 9 || exit 0
+  mkdir -p "$ESTADO_DIR" "$(dirname "$LOG")"
+fi
 
 # 1) Inventário: grava chromes.json para o painel e devolve o mesmo JSON aqui.
-INVENTARIO=$(docker exec -i -u www-data "$CONTAINER" node --input-type=module - --gravar \
+INVENTARIO_MODO=--gravar
+[ -n "$SIMULADO" ] && INVENTARIO_MODO=--ler
+INVENTARIO=$(timeout 30 docker exec -i -u www-data "$CONTAINER" node --input-type=module - "$INVENTARIO_MODO" \
   < "$REPO/docker/rpa/ferramentas/inventario-chromes.mjs" 2>/dev/null) || {
   registrar "inventário falhou (container fora?); nenhum atendente religado neste ciclo"
-  exit 0
+  exit 1
 }
 
 chrome_vivo() { # perfil → 1|0|-
@@ -79,7 +93,7 @@ chrome_vivo() { # perfil → 1|0|-
 # 2) Idade dos batimentos, numa chamada só.
 PARES=()
 for linha in "${ATENDENTES[@]}"; do IFS='|' read -r nome status _ _ _ <<< "$linha"; PARES+=("$nome=$status"); done
-IDADES=$(docker exec -u www-data "$CONTAINER" node -e '
+IDADES=$(timeout 30 docker exec -u www-data "$CONTAINER" node -e '
   const fs = require("fs");
   for (const par of process.argv.slice(1)) {
     const [nome, arquivo] = par.split("=");
@@ -87,10 +101,10 @@ IDADES=$(docker exec -u www-data "$CONTAINER" node -e '
     try {
       const s = JSON.parse(fs.readFileSync(arquivo, "utf8"));
       const ts = typeof s.ts === "number" ? s.ts : Date.parse(s.ts);
-      if (ts > 0) idade = String(Math.max(0, Math.round((Date.now() - ts) / 1000)));
+      if (ts > 0 && ts <= Date.now()) idade = String(Math.round((Date.now() - ts) / 1000));
     } catch {}
     console.log(nome + " " + idade);
-  }' "${PARES[@]}" 2>/dev/null)
+  }' "${PARES[@]}" 2>/dev/null) || { registrar "leitura de batimentos falhou; nada reiniciado"; exit 1; }
 
 AGORA=$(date +%s)
 DECISOES=()
@@ -99,20 +113,45 @@ for linha in "${ATENDENTES[@]}"; do
   idade=$(awk -v n="$nome" '$1 == n { print $2 }' <<< "$IDADES")
   idade=${idade:-ausente}
   ultima=$(cat "$ESTADO_DIR/$nome" 2>/dev/null || echo 0)
-  decisao=$(decidir "$idade" "$max" "$(chrome_vivo "$perfil")" $((AGORA - ultima)))
+  [[ "$ultima" =~ ^[0-9]+$ ]] || ultima=0
+  falhas=$(cat "$ESTADO_DIR/$nome.falhas" 2>/dev/null || echo 0)
+  [[ "$falhas" =~ ^[0-9]{1,6}$ ]] || falhas=0
+  decisao=$(decidir "$idade" "$max" "$(chrome_vivo "$perfil")" $((AGORA - ultima)) "$falhas")
   if [ "$decisao" != ok ] && pausado "$nome" "$AGORA"; then decisao=pausado; fi
-  DECISOES+=("$nome|$decisao|$idade|$ultima")
 
   if [ -n "$SIMULADO" ]; then echo "$nome: idade=$idade decisão=$decisao"; continue; fi
   case "$decisao" in
     religar)
       echo "$AGORA" > "$ESTADO_DIR/$nome"
+      echo "$((falhas + 1))" > "$ESTADO_DIR/$nome.falhas"
+      # O lançador idempotente sozinho não recupera processo vivo travado. Revalida fila/identidade,
+      # solicita SIGTERM e só relança depois de sair. Nunca SIGKILL nem navegador compartilhado.
+      if [ "$nome" = govbr_manter ]; then
+        # Supervisor sem restart: o lançador recusa duplicata; sessão humana não é interrompida.
+        recuperacao=ausente
+      else
+        recuperacao=$(timeout 30 docker exec -i "$CONTAINER" node --input-type=module - --recuperar "$nome" \
+          < "$REPO/docker/rpa/ferramentas/religador-processo.mjs") || recuperacao=erro_inspecao
+      fi
+      case "$recuperacao" in
+        ausente|parado) ;;
+        *) decisao="$recuperacao"; registrar "$nome: recuperação adiada: $recuperacao";
+           DECISOES+=("$nome|$decisao|$idade|$AGORA"); continue ;;
+      esac
       registrar "$nome: batimento $idade s (máx $max) → religando: $comando"
       # shellcheck disable=SC2086
-      (cd "$REPO" && timeout 180 bash $comando) >> "$LOG" 2>&1 || registrar "$nome: script saiu com erro $?"
+      if (cd "$REPO" && timeout 180 bash $comando) >> "$LOG" 2>&1; then
+        registrar "$nome: lançador terminou; aguardando batimento e prova funcional do vigia"
+      else
+        registrar "$nome: script saiu com erro $?"
+        decisao=erro_lancador
+      fi
+      ultima=$AGORA
       ;;
+    ok) echo 0 > "$ESTADO_DIR/$nome.falhas" ;;
     sem_chrome) registrar "$nome: batimento $idade s, mas o Chrome de $perfil está morto; não religado" ;;
   esac
+  DECISOES+=("$nome|$decisao|$idade|$ultima")
 done
 [ -n "$SIMULADO" ] && exit 0
 

@@ -1,0 +1,10 @@
+[Unit]
+Description=Recuperacao dos perfis Chrome adotados apos boot
+
+[Timer]
+OnBootSec=120
+OnUnitActiveSec=120
+Unit=rpa-sessoes-supervisionar.service
+
+[Install]
+WantedBy=timers.target

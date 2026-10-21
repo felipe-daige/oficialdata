@@ -66,3 +66,9 @@ Log 16/10/2026 00:16 BRT: smoke real autorizado confirmou consulta CCC após log
 - [x] `ccc_ie` bloqueia por sessão CCC/atendente parado ou expirado; recuperação exige ambas as dependências positivas e preserva decisão manual/outra causa.
 
 Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/205 asserções aprovados (vigia+breaker), Pint aprovado. Sem consulta externa, solver, cobrança ou estorno.
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Atendente CCC recuperado no perfil persistente do display90; heartbeat atual EXPIRADA. Página de entrada chegou ao gov.br, portanto autenticação humana continua necessária. Porta CDP relida do perfil após desconexão; religador supervisiona processo sem fechar Chrome.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

@@ -41,3 +41,9 @@ JUCEES, JUCESE e JUCEMG com sinal autenticado atual; JUCEMG reentrou por SSO. As
 Ver [matriz de sessões e intervenção](../origens.md#auditoria-de-sessões-e-intervenção--15102026).
 
 Log 15/10/2026: vigilância das juntas revisado com implementação e produção; evidências e limites no ledger do órgão.
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Vigilância compartilhada das juntas: JUCEES/JUCESE chegaram ao gov.br e JUCEMG ao broker do Portal de Serviços. Perfil legado recuperado em volume persistente/display90, original preservado. Login humano pendente; demais juntas não consultadas.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

@@ -1,7 +1,7 @@
 /** CDP por uma conexão browserWS consentida, para Chrome iniciado sem porta de automação.
  * Nenhum cookie sai do navegador. Só fecha abas criadas por esta conexão.
  */
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoMs = 180000, WebSocketImpl = globalThis.WebSocket }) => {
@@ -19,6 +19,12 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     for (const p of pendentes.values()) { clearTimeout(p.timer); p.reject(new Error('Conexão CDP encerrada.')); }
     pendentes.clear();
   };
+  const fecharSocket = () => {
+    // Undici pode emitir error sincronamente em close durante o handshake.
+    // Desarmar primeiro evita recursão error -> close -> error.
+    ws.onerror = () => { falhar(); };
+    try { ws.close(); } catch { falhar(); }
+  };
   ws.onclose = falhar;
   ws.onmessage = (evento) => {
     let m;
@@ -29,9 +35,9 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);
   };
   await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { ws.close(); reject(new Error('Tempo de consentimento CDP esgotado.')); }, consentimentoMs);
+    const timer = setTimeout(() => { fecharSocket(); reject(new Error('Tempo de consentimento CDP esgotado.')); }, consentimentoMs);
     ws.onopen = () => { clearTimeout(timer); resolve(); };
-    ws.onerror = () => { clearTimeout(timer); falhar(); reject(new Error('Conexão CDP indisponível.')); };
+    ws.onerror = () => { clearTimeout(timer); falhar(); fecharSocket(); reject(new Error('Conexão CDP indisponível.')); };
   });
   const cmd = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
     if (fechada) return reject(new Error('Conexão CDP encerrada.'));
@@ -41,13 +47,18 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     try { ws.send(JSON.stringify({ id: numero, method, params, ...(sessionId ? { sessionId } : {}) })); }
     catch { clearTimeout(timer); pendentes.delete(numero); reject(new Error('Conexão CDP indisponível.')); }
   });
-  try { await cmd('Browser.getVersion'); } catch (e) { ws.close(); throw e; }
+  try { await cmd('Browser.getVersion'); } catch (e) { fecharSocket(); throw e; }
   const paginas = new Set();
   const anexar = async (alvo, propria) => {
     const { sessionId } = await cmd('Target.attachToTarget', { targetId: alvo.targetId, flatten: true });
     let ultimaUrl = alvo.url ?? 'about:blank';
     let solta = false;
     const page = {
+      targetId: alvo.targetId,
+      async existe() {
+        const { targetInfos } = await cmd('Target.getTargets');
+        return targetInfos.some(t => t.targetId === alvo.targetId);
+      },
       async avaliar(expression) {
         const r = await cmd('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }, sessionId);
         if (r.exceptionDetails) throw new Error('Expressão CDP falhou.');
@@ -81,18 +92,51 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
     paginas.add(page);
     return page;
   };
-  return {
+  const browser = {
+    isConnected() { return !fechada && ws.readyState === 1; },
     async pages() {
       const { targetInfos } = await cmd('Target.getTargets');
       return Promise.all(targetInfos.filter(t => t.type === 'page').map(t => anexar(t, false)));
     },
     async newPage() {
       const { targetId } = await cmd('Target.createTarget', { url: 'about:blank' });
-      return anexar({ targetId, url: 'about:blank' }, true);
+      try { return await anexar({ targetId, url: 'about:blank' }, true); }
+      catch (e) {
+        await cmd('Target.closeTarget', { targetId }).catch(() => undefined);
+        throw e;
+      }
+    },
+    async ownedPage(arquivo) {
+      // Registro privado do atendente: nunca adotar uma aba só por URL/título.
+      let targetId = null;
+      try { targetId = JSON.parse(await readFile(arquivo, 'utf8')).targetId; }
+      catch (e) { if (e.code !== 'ENOENT') throw e; }
+      if (typeof targetId === 'string') {
+        const { targetInfos } = await cmd('Target.getTargets');
+        const alvo = targetInfos.find(t => t.type === 'page' && t.targetId === targetId);
+        if (alvo) return anexar(alvo, true);
+      }
+      const page = await browser.newPage();
+      try {
+        await writeFile(`${arquivo}.tmp`, JSON.stringify({ targetId: page.targetId }), { mode: 0o600 });
+        await rename(`${arquivo}.tmp`, arquivo);
+      } catch (e) { await page.close().catch(() => undefined); throw e; }
+      return page;
+    },
+    async resumoAbas() {
+      const { targetInfos } = await cmd('Target.getTargets');
+      const origens = {};
+      for (const alvo of targetInfos.filter(t => t.type === 'page')) {
+        let origem = 'interna';
+        try { origem = new URL(alvo.url).origin; } catch {}
+        origens[origem] = (origens[origem] ?? 0) + 1;
+      }
+      return { total: Object.values(origens).reduce((a, b) => a + b, 0), origens };
     },
     async disconnect() {
       await Promise.all([...paginas].map(p => p.soltar()));
-      ws.close();
+      fecharSocket();
     },
   };
+  return browser;
 };

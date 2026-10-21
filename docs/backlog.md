@@ -1659,3 +1659,5 @@ tags: [backlog]
 - [x] 2026-10-19 — [TJSP/eproc Jus Postulandi](provedores/tjsp/README.md#consultas-autenticadas-jus-postulandi--19102026): CNPJ USP6 (25 com baixados), CPF terceiro autorizado2, ficha CNJ e volume INSS2119/p.212 comprovados na base SP; 2º grau, EF e turmas sem busca de terceiros no perfil; integração pendente.
 - [x] 2026-10-20 — [TJSP/eproc consulta pública por CNJ](provedores/tjsp/README.md#consulta-pública-por-número-em-todas-as-instâncias--20102026): 1º grau, Fazenda, turmas e 2º grau (host próprio) em produção; execução fiscal eproc e sigilo pendentes; base EF fora do índice de distribuições.
 - [x] 2026-10-20 — [Índice eproc lê a base EF](produtos/monitoramento-processos/eproc-distribuicao-tjsp.md#base-ef--fazenda-pública-e-execução-fiscal-20102026): Fazenda/Jefaz/RPV no índice e no radar, retroativo desde 01/07 (13.671 processos); execução fiscal ainda no e-SAJ.
+
+- [ ] 2026-10-20 — Infra RPA: comLease validado em Chrome isolado; perfil legado/CCC/supervisão recuperados, login de juntas/PDPJ/CCC e conectividade TJTO pendentes. [Contrato](plataforma/rpa/contrato-sessoes.md).

@@ -86,3 +86,9 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 ## 2026-10-19 — gate local de sessões/processos
 
 Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueiam-a-venda--19102026). Testes isolados de vigia/breaker: 90 aprovados, 205 asserções, notificações simuladas. Preserva decisão manual, queda por voto e revenda. Sem consulta externa, emissão, solver, cobrança ou estorno; custo novo R$ 0. Valida bloqueio local, não homologação integral da origem.
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Duas abordagens sem consulta: navegação Chrome a entrada oficial (erro de rede1G, timeout2G) e fetch Node às raízes HTTPS (TimeoutError em10005/10001ms). Não prova queda global do tribunal. Sem alteração de sessão, credenciais, suspensão ou regras comerciais.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

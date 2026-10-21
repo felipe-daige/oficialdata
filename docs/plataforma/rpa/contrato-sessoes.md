@@ -1,0 +1,104 @@
+---
+status: em-andamento
+atualizado: 2026-10-20
+owner: Codex-infra
+tags: [rpa, sessoes, chrome, contrato]
+---
+
+# Serviço central de abas com lease
+
+Complementa [infraestrutura e divisão de responsabilidade](infraestrutura-chromes.md).
+Não altera o adaptador eproc, o painel ou regras comerciais. Implementação:
+`docker/rpa/infra/sessoes.mjs`; consumidor local confiável, sem endpoint remoto.
+
+## Contrato disponível ao eproc e demais consumidores
+
+```js
+import { criarServicoSessoes } from './infra/sessoes.mjs';
+const infraestrutura = await criarServicoSessoes({
+  catalogo: '/estado/infra-sessoes/catalogo.json',
+  consumidor: 'eproc-tjsp-jus',
+  tetoMs: 20000,
+});
+await infraestrutura.comLease('instancia-previamente-adotada', async page => {
+  await page.goto(urlOficial, { timeout: 15000 });
+  return { url: await page.lerUrl(), html: await page.content() };
+});
+await infraestrutura.encerrar();
+```
+
+A integração específica continua a cargo do Claude do eproc. Não existe instância dedicada
+TJSP implantada: `:93` permanece externo e **é recusado por este serviço**. Não conectar
+novamente a ele para tentar satisfazer o contrato. Seu adaptador pode receber a interface acima
+quando uma instância for adotada e autenticada sob coordenação humana.
+
+- Aba por consumidor, registrada por targetId e geração do navegador; não adota abas por URL.
+- Exclusão entre processos via flock por instância, além do limite de leases do gestor.
+  Concorrência é recusada (`ABA_EM_USO`/`CAPACIDADE_ESGOTADA`), não enfileirada indefinidamente.
+- Lease usa PID e início do processo; tarefa viva não perde proteção por TTL. Callback lento
+  impede encerramento do serviço e parada do Chrome. Consumidor deve sempre aguardar operações.
+- Métodos: `goto`, `content`, `lerUrl`, `avaliar`, `existe`, `bringToFront`, `url`.
+  Não entrega `close`, cookies ou objeto browser. Handle revogado ao terminar callback.
+- CDP limitado por timeout; desconexão invalida conexão. Próxima chamada pode reconectar
+  apenas às instâncias adotadas com CDP loopback. Nenhuma repetição automática de consulta.
+- Operações pendentes são drenadas antes de liberar lease. Em falha técnica, encerra somente
+  a aba própria para não reutilizar operação de resultado desconhecido; storage do perfil fica.
+- No sucesso, solta attachment e preserva aba e conexão. `encerrar()` solta conexões,
+  nunca encerra o Chrome. Crash libera flock; leases mortos são limpos pelo gestor.
+- Perfis de sessão humana não podem ser parados pelo gestor; sem migração automática.
+
+## Evidências e implantação de 20/10
+
+- 7 testes do núcleo, 7 do serviço de sessões e 2 do observador aprovados.
+- Piloto real Chrome em container sem rede/credenciais: duas abas exclusivas, cookie compartilhado
+  legitimamente no perfil, lease bloqueando parada, reconexão, storage e cookie após restart.
+- Primeiro piloto falhou: SIGTERM não preservou cookie. Corrigido encerramento gerenciado com
+  `Browser.close`; segunda execução passou. Perfil humano/externo continua recusando parada.
+- Sandbox encerrou subprocessos flock; testes repetidos no host com sucesso. Não era disputa de aba.
+- Código implantado separadamente em `/estado/infra-sessoes/{infra,ferramentas}`. Não substitui
+  o conector já carregado pelo MTE ou módulos dos demais agentes.
+- Perfil antigo gov.br estava fechado, display90 ausente. Cópia privada para
+  `/estado/chromes/govbr-recuperacao/perfil`; original `/tmp/login-humano-govbr/perfil` preservado.
+  Primeira cópia não concluiu antes da inicialização: Chrome novo encerrado graciosamente e cópia
+  parcial isolada em `perfil-parcial-20261020`. Segunda cópia concluiu antes da nova partida.
+- Instância `govbr-recuperacao`, display90; seis abas próprias de diagnóstico. CCC/JUCEES/JUCESE
+  em GOVBR; JUCEMG/PDPJ processos/PDPJ SEEU em BROKER. **Nenhuma fonte recuperada para venda**
+  por essa inspeção. Login humano pendente; aba CCC colocada à frente, VNC fechado.
+- Keep-alive existente reapontado ao perfil persistente com marcador privado `govbr-adotado`.
+  Continua usando conector legado; adoção de lease pelo loop ainda pendente. Não chamar isso de
+  migração integral. Nenhum solver ou preenchimento automático de autenticação.
+- `rpa-sessoes-supervisionar.timer` habilitado: boot120s e intervalo120s, serviço validado.
+  Só recupera instância adotada ausente; nenhum encerramento de Chrome, cooldown no núcleo.
+  Religador e observador anteriores continuam habilitados. Sem reboot real.
+- MTE PID210719/Chrome79561 preservados; heartbeat VIVA às23:58UTC, venda operacional/auto,
+  motivo “Sessão e processos dependentes recuperados”. Nenhuma emissão realizada nesta retomada.
+- TJTO 1º: Chrome mostrou erro de conexão; 2º: timeout CDP Page.navigate. Heartbeat falso nos
+  dois graus. Suspensão das nove certidões e regras comerciais não alteradas.
+- VNC sem processo e sem regras5902/5903. Senha exposta substituída em arquivo privado600,
+  sem imprimir valor ou abrir porta. Segredo do operador permanece exclusivamente no container.
+
+## Validação e rollback
+
+```bash
+node docker/rpa/testes/infra-chromes.test.mjs
+node docker/rpa/testes/infra-sessoes.test.mjs
+node docker/rpa/testes/infra-observador.test.mjs
+systemctl show rpa-sessoes-supervisionar.service -p Result -p ExecMainStatus
+systemctl is-enabled rpa-sessoes-supervisionar.timer
+docker exec -u www-data oficialdata-rpa-1 node /estado/infra-sessoes/infra/cli.mjs /estado/infra-sessoes/catalogo.json govbr-recuperacao observar
+```
+
+Rollback de supervisão: desabilitar somente `rpa-sessoes-supervisionar.timer`; manter Chrome
+e perfis. Para devolver keep-alive ao perfil antigo, retirar marcador `govbr-adotado` e reiniciar
+somente o processo keep-alive após conferir identidade. O perfil antigo continua fechado:
+isso recupera configuração, **não** autenticação. Não executar dois Chromes no mesmo perfil.
+
+## Pendências reais
+
+Autenticação humana CCC/juntas/PDPJ; depois medir todos os formulários e consultas permitidas.
+TJTO exige investigação de conectividade/SSO, sem reabrir comercialmente. Migração dos demais
+consumidores continua individual; nós ONR, CRF, CJF e Receita não foram alterados. Integração do
+eproc depende de instância adotada/autenticada, não da construção da interface de aba.
+
+Log20/10 — Serviço comLease testado e implantado isoladamente; perfil legado recuperado em volume,
+supervisão instalada, sessões MTE/eproc preservadas; fontes que pedem login continuam pendentes.

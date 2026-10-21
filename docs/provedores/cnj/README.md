@@ -179,3 +179,9 @@ Resposta DataJud que declara `timed_out=true` ou shards falhos é ERRO_REDE (fal
 Falha reproduzida por2 testes antes da correção.73 testes/423 asserções aprovados depois (canário/vigia), com fila/HTTP/notificações simulados, mais cenário de cache limpo; Pint em2 arquivos aprovado. Produção: antes34 INICIANDO classificados falha_publica,18 VIVO e6 ERRO_REDE. Após correção e avanço normal da rodada:28 INICIANDO sem falha,24 VIVO,6 ERRO_REDE com falha preservada. Contagens são fotografias de16/10, sem promover alvos aguardando a saudáveis ou afirmar consulta integral. Nenhuma mensagem externa de teste, consulta paga ou reinício de browser/container. Evidências sanitizadas: `assets-privados/saude-canarios-inicializacao-20261016/`.
 
 Log16/10/2026: corrigida classificação de espera como falha após expansão DataJud; silêncio e falhas reais permanecem independentes.
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+PDPJ processos e SEEU: navegador recuperado em perfil persistente separado de :93, páginas oficiais chegaram ao broker sso.cloud.pje.jus.br. AGUARDANDO_INTERVENCAO_HUMANA; não confundir recuperação do navegador com consulta disponível.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

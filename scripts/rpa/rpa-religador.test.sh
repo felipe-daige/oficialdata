@@ -14,6 +14,11 @@ confere sem_chrome 900     360 0 9999   # vencido, mas o Chrome de que depende e
 confere freio      900     360 1 120    # tentou há 2 min: espera os 10 min
 confere religar    ausente 180 - 9999   # nunca bateu e não depende de Chrome
 confere sem_chrome ausente 360 0 9999
+confere freio      ausente 360 1 700 2
+confere religar    ausente 360 1 1300 2
+confere circuito_aberto ausente 360 1 10000 6
+confere religar    ausente 360 1 21601 6
+confere ok         30      360 1 100 6
 # Pausa: arquivo com o epoch de fim. Vencida ou ausente não pausa; nome específico ou geral pausa.
 tmp=$(mktemp -d); ESTADO_DIR=$tmp
 agora=$(date +%s)

@@ -2,6 +2,7 @@
 Description=Religador de atendentes do rpa-1 a cada 2 minutos
 
 [Timer]
+OnBootSec=90s
 OnCalendar=*:0/2
 AccuracySec=10s
 Persistent=false

@@ -73,3 +73,9 @@ GETs16:12:02.154/03.235UTC para `/Certidao/Emitir`:200/formulário ambas, redire
 ## 2026-10-19 (noite) — retomada e reprocessamento do incidente Gabriel
 
 Atendente no Chrome logado (`--browser-ws-perfil`), sessão VIVA às 19:41. `consultas:backfill-fonte mte_certidao_debitos_direta --status=INDISPONIVEL --lote=997 --lote=1030`: 5 emissões reais na origem, R$ 0, sem cobrança ao cliente. Res 1941 (`04648053000174`) Negativa · 1977 (`38182546000183`) Negativa · 1976 (`60968178000152`) Negativa · 1974 (`47487193000110`) Positiva · 1975 (`45571956000181`) Positiva na 2ª tentativa (a 1ª voltou `erro` do atendente após ~60 s, transitório). Fonte reaberta (`automatizar`) depois do vigia sem pendência.
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Revalidação somente leitura: Chrome79561 e atendente210719 preservados, status VIVA atual; motivo comercial antigo resolvido no banco. VNC sem processo/regras5902/5903. Não houve nova conexão CDP ao :93, emissão nem cópia de seu perfil.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

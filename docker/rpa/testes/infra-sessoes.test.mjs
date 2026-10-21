@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { criarServicoSessoes, travarAba } from '../infra/sessoes.mjs';
+
+async function ambiente(t, extra = {}) {
+  const raiz = await mkdtemp(join(tmpdir(), 'sessoes-'));
+  t.after(() => rm(raiz, { recursive: true, force: true }));
+  const perfil = join(raiz, 'perfis/piloto'); await mkdir(perfil, { recursive: true });
+  await writeFile(join(perfil, 'DevToolsActivePort'), '12345\n/devtools/browser/piloto');
+  const m = { versao: 1, id: 'piloto', no: 'teste', identidade: 'teste', modo: 'persistente',
+    sessao: 'sem_login', perfil, raiz_perfis: join(raiz, 'perfis'), executavel: '/bin/true', display: ':98',
+    cdp: 'loopback', limite_tarefas: 2, reinicio_automatico: false, sandbox: 'container', ...extra };
+  const catalogo = join(raiz, 'catalogo.json');
+  await writeFile(catalogo, JSON.stringify({ no: 'teste', estado: join(raiz, 'estado'), instancias: [m] }));
+  let leases = 0, conexoes = 0, disconnects = 0, soltas = 0;
+  const registros = [], page = { url: () => 'about:blank', content: async () => 'ok',
+    soltar: async () => { soltas++; } };
+  const opts = { catalogo, consumidor: 'teste', tetoMs: 30,
+    comandar: async ([,, acao]) => { leases += acao === 'adquirir' ? 1 : -1; return { lease: 'um' }; },
+    conectar: async () => { conexoes++; return { isConnected: () => true,
+      ownedPage: async path => { registros.push(path); return page; },
+      disconnect: async () => { disconnects++; } }; } };
+  return { opts, page, registros, raiz, stats: () => ({ leases, conexoes, disconnects, soltas }) };
+}
+test('reutiliza conexão/aba, revoga handle e libera lease sem fechar Chrome', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts); let salva;
+  await s.comLease('piloto', async p => { salva = p; assert.equal(await p.content(), 'ok'); assert.equal(p.close, undefined); });
+  await assert.rejects(salva.content(), /LEASE_INATIVA/);
+  await s.comLease('piloto', p => p.content());
+  assert.equal(a.registros[0], a.registros[1]);
+  assert.deepEqual(a.stats(), { leases: 0, conexoes: 1, disconnects: 0, soltas: 2 });
+  await s.encerrar();
+});
+test('exclusão entre serviços e proteção contra encerramento em tarefa', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts), outro = await criarServicoSessoes(a.opts);
+  await s.comLease('piloto', async () => {
+    await assert.rejects(s.comLease('piloto', () => {}), /ABA_EM_USO/);
+    await assert.rejects(outro.comLease('piloto', () => {}), /ABA_EM_USO/);
+    await assert.rejects(s.encerrar(), /TAREFAS_EM_ANDAMENTO/);
+  });
+  assert.equal(a.stats().leases, 0); await s.encerrar(); await outro.encerrar();
+});
+test('falha do callback libera lock e preserva sessão para próxima tarefa', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  await assert.rejects(s.comLease('piloto', () => { throw Error('negocio'); }), /negocio/);
+  assert.equal(await s.comLease('piloto', p => p.content()), 'ok');
+  assert.equal(a.stats().leases, 0); await s.encerrar();
+});
+test('timeout invalida conexão, libera lease e recupera na próxima chamada', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  a.page.content = () => new Promise(() => {});
+  await assert.rejects(s.comLease('piloto', p => p.content()), /CDP_TIMEOUT/);
+  assert.equal(a.stats().leases, 0); assert.equal(a.stats().disconnects, 1);
+  a.page.content = async () => 'recuperada';
+  assert.equal(await s.comLease('piloto', p => p.content()), 'recuperada'); await s.encerrar();
+});
+test('drena operação não aguardada antes de liberar proteção', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  a.page.content = async () => { await new Promise(r => setTimeout(r, 10)); assert.equal(a.stats().leases, 1); };
+  await s.comLease('piloto', p => { p.content(); });
+  assert.equal(a.stats().leases, 0); await s.encerrar();
+});
+test('Chrome externo não recebe conexão ou lease', async t => {
+  const a = await ambiente(t, { modo: 'externo', sessao: 'humana', cdp: 'consentido' });
+  const s = await criarServicoSessoes(a.opts);
+  await assert.rejects(s.comLease('piloto', () => {}), /INSTANCIA_NAO_ADOTADA/);
+  assert.equal(a.stats().conexoes, 0); assert.equal(a.stats().leases, 0);
+});
+test('consumidores possuem registros separados e flock libera após uso', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  const outro = await criarServicoSessoes({ ...a.opts, consumidor: 'outro' });
+  await s.comLease('piloto', p => p.content()); await outro.comLease('piloto', p => p.content());
+  assert.notEqual(a.registros[0], a.registros[1]);
+  const liberar = await travarAba(join(a.raiz, 'lock')); await liberar();
+  await (await travarAba(join(a.raiz, 'lock')))(); await s.encerrar(); await outro.encerrar();
+});

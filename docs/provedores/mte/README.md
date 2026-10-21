@@ -161,3 +161,9 @@ Log: 19/10/2026 — atendente religado no Chrome logado, keep-alive e sinal de s
 
 Log: 20/10/2026 — `SEM_CONEXAO` no atendente e no vigia; testes Node 8/8 e vigia 48/48. Atendente em produção não reiniciado.
 
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Sessão e processos preservados em :93; heartbeat VIVA em23:58UTC. Leitura de integracao_statuses: operacional/auto, motivo Sessão e processos dependentes recuperados. Nenhuma emissão ou mudança comercial nesta retomada. VNC fechado e senha exposta substituída privadamente.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

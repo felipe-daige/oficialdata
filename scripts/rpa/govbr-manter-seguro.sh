@@ -1,0 +1,22 @@
+#!/bin/bash
+# Retoma apenas a manutenção dos alvos anteriormente inscritos no perfil govbr.
+# Chrome ausente produz SEM_CHROME; nunca abre navegador, loga ou usa solver.
+set -euo pipefail
+repo="$(cd "$(dirname "$0")/../.." && pwd)"
+container=oficialdata-rpa-1
+perfil=/tmp/login-humano-govbr/perfil
+# Adoção explícita: somente arquivo privado instalado depois de validar a cópia fechada.
+if docker exec "$container" test -f /estado/infra-sessoes/govbr-adotado; then
+  perfil=/estado/chromes/govbr-recuperacao/perfil
+fi
+if docker exec "$container" pgrep -f '^node /estado/govbr-manter/manter.mjs --manter ' >/dev/null; then
+  echo 'Keep-alive já ativo; preservado.'
+  exit 0
+fi
+for arquivo in govbr-manter.mjs govbr-encadear.mjs govbr-relogar.mjs cdp-cru.mjs; do
+  destino="$arquivo"
+  [ "$arquivo" != govbr-manter.mjs ] || destino=manter.mjs
+  docker exec -i -u www-data "$container" sh -c "cat > /estado/govbr-manter/$destino" < "$repo/docker/rpa/ferramentas/$arquivo"
+done
+docker exec -d -u www-data -e TWOCAPTCHA_KEY= -e GOVBR_PERFIL="$perfil" "$container" sh -c \
+  'exec node /estado/govbr-manter/manter.mjs --manter --porta 9222 --perfil "$GOVBR_PERFIL" --alvos jucees,jucese,jucemg,ccc,pdpjprocessos,pdpjseeu --intervalo 5 >> /estado/govbr-manter/manter.log 2>&1'

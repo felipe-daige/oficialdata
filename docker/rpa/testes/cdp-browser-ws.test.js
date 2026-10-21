@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { conectarPorPerfil } from '../ferramentas/cdp-browser-ws.mjs';
@@ -23,6 +23,22 @@ class SocketSimulado {
   }
   close() { this.readyState = 3; this.onclose?.(); }
 }
+
+test('timeout ou erro no handshake não recursa quando close emite error', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-handshake-test-'));
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    for (const dispararErro of [false, true]) {
+      let fechamentos = 0;
+      class SocketErro {
+        constructor() { if (dispararErro) queueMicrotask(() => this.onerror?.()); }
+        close() { fechamentos++; this.onerror?.(); }
+      }
+      await assert.rejects(conectarPorPerfil({ perfil, consentimentoMs: 10, WebSocketImpl: SocketErro }), /consentimento|indisponível/);
+      assert.equal(fechamentos, 1);
+    }
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
 
 test('uma conexão consentida multiplexa abas, preserva aba humana e nunca fecha Chrome', async () => {
   SocketSimulado.conexoes = [];
@@ -51,6 +67,40 @@ test('arquivo de endpoint inválido é recusado antes de abrir socket', async ()
     await writeFile(join(perfil, 'DevToolsActivePort'), '0\nhttps://externo.test/\n');
     await assert.rejects(conectarPorPerfil({ perfil, WebSocketImpl: SocketSimulado }), /endpoint/i);
     assert.equal(SocketSimulado.conexoes.length, antes);
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
+
+test('aba registrada é reutilizada após reconexão sem adotar ou fechar abas humanas', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-owned-test-'));
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    const arquivo = join(perfil, 'aba.json');
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketSimulado });
+    const page = await browser.ownedPage(arquivo);
+    assert.equal(JSON.parse(await readFile(arquivo, 'utf8')).targetId, 'nova');
+    assert.equal(page.targetId, 'nova');
+    await browser.disconnect();
+    class SocketComAba extends SocketSimulado {
+      send(json) {
+        const m = JSON.parse(json);
+        if (m.method !== 'Target.getTargets') return super.send(json);
+        this.enviados.push(m);
+        queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result: {
+          targetInfos: [
+            { type: 'page', targetId: 'humana', url: 'https://sso.test/?token=privado' },
+            { type: 'page', targetId: 'nova', url: 'https://mte.test/emitir?privado' },
+          ],
+        } }) }));
+      }
+    }
+    const reaberto = await conectarPorPerfil({ perfil, WebSocketImpl: SocketComAba });
+    assert.equal((await reaberto.ownedPage(arquivo)).targetId, 'nova');
+    const resumo = await reaberto.resumoAbas();
+    assert.equal(resumo.total, 2);
+    assert.ok(!JSON.stringify(resumo).includes('privado'));
+    const comandos = SocketSimulado.conexoes.at(-1).enviados;
+    assert.ok(!comandos.some(m => ['Target.createTarget', 'Target.closeTarget'].includes(m.method)));
+    await reaberto.disconnect();
   } finally { await rm(perfil, { recursive: true, force: true }); }
 });
 

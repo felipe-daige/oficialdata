@@ -1,0 +1,10 @@
+[Unit]
+Description=Sinais da infraestrutura Chrome sem controle das sessoes
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker exec -u www-data oficialdata-rpa-1 node /estado/infra-v1/observador.mjs /estado/infra-v1/catalogo-observacao.json /dados/app/private/rpa/infra/sinais.json
+TimeoutStartSec=30
+Nice=10

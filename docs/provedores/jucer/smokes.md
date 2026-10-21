@@ -35,3 +35,9 @@ Infraestrutura e testes simulados na [matriz de sessões e intervenção](../ori
 Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativos. Os registros de execução anteriores permanecem intactos. Caminhos atuais:
 
 - `assets-privados/auditoria-fontes-proprias-20261015` → `storage/app/arquivo-assets-20261015/historico-referencia/auditoria-fontes-proprias-20261015`.
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Em23:56–23:57UTC, entradas JUCEES e JUCESE classificadas GOVBR e JUCEMG BROKER; nenhum pedido de certidão ou custo. Keep-alive retomado apontando ao perfil persistente, sem solver ou relogin automatizado.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

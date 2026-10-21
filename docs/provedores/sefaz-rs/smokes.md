@@ -61,3 +61,9 @@ Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueia
 ## 2026-10-19 — CSF (CND estadual) no portal público
 
 Quatro pedidos à mão em `CertidaoSitFiscalSolic_result.aspx` (ALTCHA resolvido localmente), autorizados pelo operador, para os CNPJs do incidente Gabriel: matriz `04648053000174` e filial `04648053000689`. Primeira rodada: "CERTIDÃO EM PROCESSAMENTO" nos dois; segunda, minutos depois: "Certidões positivas ou positivas com efeito de negativa disponíveis apenas para o sujeito da certidão". Contrato e desfechos em [certidao-situacao-fiscal.md](certidao-situacao-fiscal.md). Custo R$ 0 (sem InfoSimples, sem solver pago); sem cobrança, estorno ou alteração de gate. Depois, com autorização do operador, 2 pedidos com o CNPJ da própria OficialData (`63112970000107`): a resposta veio direto como `application/pdf`, CERTIDAO NEGATIVA nº 42461051, válida até 17/12/2026 (os dois pedidos devolveram o mesmo arquivo).
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Leitura real CCC em23:56UTC: redirecionamento para sso.acesso.gov.br. Atendente retomado, heartbeat EXPIRADA em21/10 00:01UTC (20/10 BRT); nenhuma consulta cadastral executada. Perfil original fechado preservado; cópia em volume persistente.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

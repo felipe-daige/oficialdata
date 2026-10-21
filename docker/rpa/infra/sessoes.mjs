@@ -1,0 +1,111 @@
+/** Serviço local de abas. Não inicia Chrome, não autentica e não encerra navegador. */
+import { readFile, mkdir, realpath } from 'node:fs/promises';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { executar } from './cli.mjs';
+import { validarCatalogo } from './contrato.mjs';
+import { conectarPorPerfil } from '../ferramentas/cdp-browser-ws.mjs';
+
+// Trava de tarefa mantida pelo kernel até EOF/crash; não expira uma consulta lenta.
+export async function travarAba(path) {
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const filho = spawn('flock', ['-n', path, process.execPath, '-e',
+    'process.stdout.write("OK\\n");process.stdin.resume();process.stdin.on("end",()=>process.exit(0))'],
+  { stdio: ['pipe', 'pipe', 'pipe'], env });
+  let diagnostico = '';
+  filho.stderr.on('data', d => { diagnostico = (diagnostico + d).slice(0, 500); });
+  const terminou = new Promise(resolve => filho.once('exit', resolve));
+  await new Promise((resolve, reject) => {
+    filho.once('error', reject);
+    filho.once('exit', code => reject(Error(code === 1 ? 'ABA_EM_USO' : `TRAVA_FALHOU: ${diagnostico}`)));
+    filho.stdout.once('data', () => resolve());
+  });
+  return async () => { filho.stdin.end(); await terminou; };
+}
+
+export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000,
+  conectar = conectarPorPerfil, comandar = executar, travar = travarAba }) {
+  if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(consumidor ?? '')) throw Error('Consumidor inválido');
+  if (!Number.isInteger(tetoMs) || tetoMs < 10 || tetoMs > 120000) throw Error('Teto inválido');
+  const config = JSON.parse(await readFile(catalogo, 'utf8'));
+  const manifestos = validarCatalogo(config.instancias);
+  const conexoes = new Map(), ocupadas = new Set();
+  let encerrado = false;
+  const comando = (id, acao, lease = '') => comandar([catalogo, id, acao, lease, '', String(process.pid)]);
+  async function invalidar(id) {
+    const b = conexoes.get(id); conexoes.delete(id);
+    if (b) await b.disconnect().catch(() => undefined);
+  }
+  return {
+    async comLease(instancia, callback) {
+      if (encerrado) throw Error('SERVICO_ENCERRADO');
+      const m = manifestos.find(x => x.id === instancia && x.no === config.no);
+      // Adoção de Chrome externo/consentido exige integração coordenada; nunca reconectar :93.
+      if (!m || m.modo === 'externo' || m.cdp !== 'loopback') throw Error('INSTANCIA_NAO_ADOTADA');
+      if (ocupadas.has(instancia)) throw Error('ABA_EM_USO');
+      ocupadas.add(instancia);
+      let destravar, lease, page, ativa = true, falha = null;
+      const operacoes = new Set();
+      try {
+        // CLI valida diretórios e serializa leases com o mesmo lock do ciclo de vida.
+        lease = (await comando(instancia, 'adquirir')).lease;
+        const estado = join(config.estado, instancia);
+        await mkdir(estado, { recursive: true, mode: 0o700 });
+        if (await realpath(estado) !== estado) throw Error('Estado inválido');
+        destravar = await travar(join(estado, 'aba.lock'));
+        let browser = conexoes.get(instancia);
+        if (!browser?.isConnected()) {
+          await invalidar(instancia);
+          browser = await conectar({ perfil: m.perfil, tetoMs, consentimentoMs: tetoMs });
+          conexoes.set(instancia, browser);
+        }
+        // Um targetId antigo nunca adota uma aba de outra geração do Chrome.
+        const geracao = createHash('sha256').update(await readFile(join(m.perfil, 'DevToolsActivePort'))).digest('hex').slice(0, 24);
+        page = await browser.ownedPage(join(estado, `aba-${consumidor}-${geracao}.json`));
+        const protegida = {};
+        for (const metodo of ['goto', 'content', 'lerUrl', 'avaliar', 'existe', 'bringToFront']) {
+          protegida[metodo] = (...args) => {
+            if (!ativa || falha) return Promise.reject(Error('LEASE_INATIVA'));
+            let timer;
+            const op = Promise.race([
+              Promise.resolve().then(() => page[metodo](...args)),
+              new Promise((_, reject) => { timer = setTimeout(() => reject(Error('CDP_TIMEOUT')), tetoMs); }),
+            ]).catch(e => { falha = e; throw e; }).finally(() => { clearTimeout(timer); operacoes.delete(op); });
+            operacoes.add(op);
+            // Operação esquecida pelo consumidor ainda é drenada e reportada no finally.
+            op.catch(() => undefined);
+            return op;
+          };
+        }
+        protegida.url = () => { if (!ativa) throw Error('LEASE_INATIVA'); return page.url(); };
+        const resultado = await callback(Object.freeze(protegida));
+        await Promise.allSettled([...operacoes]);
+        if (falha) throw falha;
+        return resultado;
+      } finally {
+        ativa = false;
+        await Promise.allSettled([...operacoes]);
+        try {
+          // Mantém a aba e storage no navegador; só solta o attachment CDP.
+          if (falha) {
+            // Um comando que excedeu o teto pode continuar no renderer. Encerrar apenas
+            // nossa aba evita reutilizar uma operação de resultado desconhecido.
+            if (page?.close) await page.close().catch(() => undefined);
+            await invalidar(instancia);
+          }
+          else if (page) await page.soltar().catch(() => invalidar(instancia));
+        } finally {
+          try { if (lease) await comando(instancia, 'liberar', lease); }
+          finally { if (destravar) await destravar(); ocupadas.delete(instancia); }
+        }
+      }
+    },
+    async encerrar() {
+      if (ocupadas.size) throw Error('TAREFAS_EM_ANDAMENTO');
+      encerrado = true;
+      await Promise.all([...conexoes.keys()].map(invalidar));
+    },
+  };
+}

@@ -79,3 +79,9 @@ Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/20
 - [ ] Próximo passo: atendente TJTO no modo de conexão consentida (Chrome sem porta de automação, como o MTE); hoje `tjto-atendente.mjs`, `TjtoTransporte` e o religador assumem o perfil do `:92`. Certidões/SPROC não dependem desta sessão.
 
 Log: 20/10/2026 — Tentativa de relogin sem sucesso; Chrome `:92`, atendentes e religador preservados, VNC e firewall fechados. Sem consulta paga.
+
+
+## Infraestrutura central — 20/10/2026, retomada noturna
+
+Operação técnica dos dois graus ainda falha: aba própria de diagnóstico no Chrome legado :92 mostrou erro de rede no1º grau e timeout CDP no2º. GET HTTP independente nas duas raízes também excedeu10s; DNS resolveu177.0.107.33. Causa externa versus caminho de rede ainda não isolada. Suspensão das nove certidões preservada.
+Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.

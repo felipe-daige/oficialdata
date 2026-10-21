@@ -997,3 +997,12 @@ Catálogo91 alvos/21 fontes possíveis; runtime89 alvos/20 fontes configurados,2
 - [ ] ClienteCDP/keep-alive atuais precisam adaptação para browserWS com conexão persistente consentida; desconectar/reconectar a cada ciclo pede novo diálogo. Observação transitória única do MTE iniciada, duasGETs15:41UTC autenticadas; [contador, medições e limites](../../provedores/mte/README.md#relogin-e-início-da-medição-contínua--19102026-1541utc). Não é recuperação do atendente nem liberação de venda.
 
 Log19/10/2026 — Conexão runtime sem restart comprovada e observação de renovação iniciada; sem emissão, solver ou cobrança. Fotografia antiga “semCDP” não descreve mais o Chrome atual.
+
+
+## Serviço central de abas — 20/10/2026
+
+- [x] Contrato `comLease(instancia, callback)` implementado e testado com Chrome isolado, incluindo cookie persistente após restart.
+- [x] Perfil gov.br legado recuperado em volume, CCC/keep-alive retomados e supervisão após boot habilitada; autenticação humana ainda pendente.
+- [ ] Adoção integral dos consumidores e migração dos demais nós, individualmente.
+
+Log20/10 — [Contrato, provas e rollback](contrato-sessoes.md); MTE/eproc :93 preservados, monitor e implementação eproc não modificados.

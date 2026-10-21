@@ -134,7 +134,8 @@ const consultar = async (page, pedido) => {
 };
 
 export const executar = async (argv) => {
-  const porta = Number(argumento(argv, 'porta'));
+  let porta = Number(argumento(argv, 'porta'));
+  const perfil = argumento(argv, 'perfil');
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
   const fila = argumento(argv, 'fila', '/dados/app/private/rpa/ccc');
   const dirEstado = argumento(argv, 'saida', '/estado/ccc-atendente');
@@ -191,6 +192,11 @@ export const executar = async (argv) => {
         for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
           try {
             if (!browser || !browser.connected) {
+              // Porta efêmera muda após reboot; reler somente perfil configurado pelo operador.
+              if (perfil) {
+                porta = Number((await readFile(join(perfil, 'DevToolsActivePort'), 'utf8')).split('\n')[0]);
+                if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw Error('Porta do perfil inválida');
+              }
               browser = await comTeto(puppeteer.connect({ browserURL: `http://127.0.0.1:${porta}`, defaultViewport: null, protocolTimeout: 60000 }), 30000, null);
               page = null;
             }

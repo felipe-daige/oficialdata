@@ -1,0 +1,10 @@
+[Unit]
+Description=Supervisao gradual de perfis Chrome adotados
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/rpa-sessoes-supervisionar.sh
+TimeoutStartSec=45
+Nice=10
