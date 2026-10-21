@@ -12,7 +12,7 @@ import { observarLocal } from './saude.mjs';
 const arquivo = fileURLToPath(import.meta.url);
 export async function executar(argv) {
   const [catalogo, instancia, acao, lease = '', bloqueado = '', solicitante = String(process.ppid)] = argv;
-  if (!['observar', 'supervisionar', 'iniciar', 'parar', 'adquirir', 'liberar'].includes(acao)) throw Error('Ação inválida');
+  if (!['observar', 'supervisionar', 'iniciar', 'parar', 'adquirir', 'liberar', 'pausar-humano', 'retomar-humano'].includes(acao)) throw Error('Ação inválida');
   const config = JSON.parse(await readFile(catalogo, 'utf8'));
   const todos = validarCatalogo(config.instancias);
   const limiteNo = config.limite_instancias ?? 1;
@@ -43,6 +43,11 @@ export async function executar(argv) {
     });
   }
   const gestor = new GestorChrome(m, estado);
+  if (acao === 'pausar-humano') return gestor.pausarHumano();
+  if (acao === 'retomar-humano') return gestor.retomarHumano();
+  if (acao === 'supervisionar' && await gestor.pausaHumana()) {
+    return { decisao: 'AGUARDANDO_INTERVENCAO_HUMANA', ...(await gestor.pausarHumano()) };
+  }
   const iniciarComLimite = async () => {
     if (!(await processosDoPerfil(m.perfil)).length) {
       let ativos = 0;

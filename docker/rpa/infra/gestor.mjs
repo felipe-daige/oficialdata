@@ -54,6 +54,7 @@ export class GestorChrome {
     return leases;
   }
   async adquirir(pid) {
+    if (await this.pausaHumana()) throw Error('INTERVENCAO_HUMANA');
     const p = await identidadeProcesso(pid);
     if (!p) throw Error('Dono da tarefa ausente');
     const leases = await this.leases();
@@ -69,7 +70,25 @@ export class GestorChrome {
     delete leases[id]; await atomico(join(this.estado, 'leases.json'), leases);
     return { liberada: true };
   }
+  async pausaHumana() {
+    return await ler(join(this.estado, 'intervencao-humana.json'));
+  }
+  async pausarHumano() {
+    // Persistência antes da drenagem: novas tarefas não podem entrar enquanto
+    // as antigas terminam. Sem TTL: expiração não autoriza interromper o humano.
+    if (!(await this.pausaHumana())) {
+      await atomico(join(this.estado, 'intervencao-humana.json'), { inicio: new Date().toISOString() });
+    }
+    const tarefas = Object.keys(await this.leases()).length;
+    return { estado: tarefas ? 'DRENANDO' : 'PRONTO_PARA_HUMANO', tarefas };
+  }
+  async retomarHumano() {
+    if (Object.keys(await this.leases()).length) throw Error('TAREFAS_EM_ANDAMENTO');
+    await unlink(join(this.estado, 'intervencao-humana.json')).catch(e => { if (e.code !== 'ENOENT') throw e; });
+    return { retomado: true };
+  }
   async iniciar() {
+    if (await this.pausaHumana()) throw Error('INTERVENCAO_HUMANA');
     if (this.m.modo === 'externo') throw Error('Instância externa: somente observação');
     await this.preparar();
     const existentes = await processosDoPerfil(this.m.perfil);
@@ -93,6 +112,7 @@ export class GestorChrome {
     return { iniciado: true, pid: p.pid, funcional: 'desconhecido' };
   }
   async parar() {
+    if (await this.pausaHumana()) throw Error('INTERVENCAO_HUMANA');
     if (this.m.modo === 'externo' || this.m.sessao === 'humana') throw Error('Parada requer intervenção coordenada');
     if (Object.keys(await this.leases()).length) throw Error('Instância em uso');
     const salvo = await ler(join(this.estado, 'processo.json'));

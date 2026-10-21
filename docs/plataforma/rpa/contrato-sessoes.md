@@ -179,3 +179,49 @@ reutilizada sem transcrição. Container persistirá para preservar eventual ses
 fechar VNC não encerra Chrome. Autenticação e retorno ao portal aguardam o humano;
 nenhuma recuperação funcional declarada. Teste altera perfil e isolamento de
 processo conjuntamente, não prova individualmente causa de ERL0000900.
+
+
+### Depuração e pausa central de operação humana — 21/10/2026
+
+Usuário confirmou login bem-sucedido no piloto94. Evidência humana, sem consulta
+funcional automatizada. Mesma VPS, rede e versão do Chrome; variáveis alteradas:
+perfil novo, container próprio, ausência de CDP e de consumidores. Não atribuir
+ERL0000900 a Linux, IP, CDP ou perfil isoladamente. Não requer Windows/proxy neste
+momento. Piloto preservado sem CDP; iniciar integração exige consentimento e
+validação gradual, sem relançar/copiar o perfil autenticado.
+
+**Invariantes:** aba exclusiva não isola cookies; perfis diferentes isolam storage,
+mas o mesmo SSO não prova compatibilidade entre fontes. Perfil não pode ter dois
+Chromes escritores. Login humano não comprova consulta nem disponibilidade comercial.
+Resultados antigos (ex.: MTE VIVO de17/10 no status agregado govbr) não são evidência
+atual; consultar o atendente responsável e a idade da leitura. Isolar por aplicação
+quando necessário, mantendo supervisão/contrato comuns; não criar gerenciadores paralelos.
+
+**Correção implantada:** gestor/CLI oferecem `pausar-humano` e `retomar-humano`,
+serializados pelo flock já existente. Pausa persistida antes da drenagem, bloqueia
+novos leases, iniciar/parar e supervisão automática. Tarefas vivas podem concluir
+normalmente e liberar leases. Retomar recusa tarefas ainda ativas. Não há TTL: passagem
+do tempo não autoriza a automação a interferir no humano.
+
+```sh
+node /estado/infra-sessoes/infra/cli.mjs /estado/infra-sessoes/catalogo.json govbr-recuperacao pausar-humano
+# Só entregar o navegador ao humano após PRONTO_PARA_HUMANO (DRENANDO exige aguardar).
+# Ao concluir a intervenção:
+node /estado/infra-sessoes/infra/cli.mjs /estado/infra-sessoes/catalogo.json govbr-recuperacao retomar-humano
+```
+
+Limites: pausa bloqueia novas operações pelos consumidores do núcleo, não desconecta
+WebSockets previamente abertos nem impede consumidores legados externos ao lease.
+CCC ainda exige coordenação separada; não anunciar exclusão universal antes de migrá-lo.
+O navegador piloto94 está fora do catálogo e não recebe CDP/automação por esta mudança.
+
+Validação:19 testes passaram (gestor7, sessões10, ponte2), incluindo pausa com lease
+ativo, drenagem, recusa de retomada antecipada, persistência entre processos CLI,
+bloqueio de início/parada/supervisão e retomada. Runtime anterior conferido por SHA256,
+backup em `/estado/infra-sessoes/rollback-pausa-humana/`. Ensaio no90 sem tarefas:
+PRONTO_PARA_HUMANO, supervisão aguardando, adquirir recusado INTERVENCAO_HUMANA e
+retomada concluída. Primeira tentativa de adquirir com PID implícito retornou PID
+inválido (docker exec tem ppid0); repetida com PID explícito para validar a pausa.
+Nenhuma navegação ou emissão no ensaio. Rollback: restaurar somente gestor/cli do
+backup após encerrar intervenções e conferir leases. Não remover marcador de pausa
+para forçar operação enquanto houver humano utilizando o navegador.
