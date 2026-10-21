@@ -18,6 +18,7 @@ beforeEach(function () {
     config()->set('advocacia.custo_maximo.cadastro', 0);
     $api = Mockery::mock(CatalogoApisProprias::class);
     $api->shouldReceive('porSlug')->with('pesquisa-previa-bens')->andReturnNull();
+    $api->shouldReceive('publicas')->andReturn([]);
     $this->app->instance(CatalogoApisProprias::class, $api);
     $catalogo = Mockery::mock(CatalogoFontesAvulsas::class);
     $catalogo->shouldReceive('grupos')->with('PF')->andReturn([]);
@@ -153,6 +154,31 @@ it('mostra economia e descontos da parceria na abertura sem deixar nota em pági
             ->and($paginas[3])->toContain('Uma plataforma.');
         $cards = preg_replace('/\s+/u', ' ', collect($paginas)->first(fn ($pagina) => str_contains($pagina, 'Uma parceria.')));
         expect($cards)->toContain('R$ 600,00/mês a menos', 'de desconto em extras e', 'excedentes elegíveis', 'de desconto nos demais relatórios elegíveis');
+    } finally {
+        @unlink($arquivo);
+    }
+});
+
+/*
+ * 2026-10-21: a seção de integração vendia só as 3 APIs de cartório, exigia plano Profissional ou
+ * R$ 500 de depósito, dizia que a API não consome a franquia web e citava idempotência — tudo
+ * superado em 16/10 (acesso só por liberação; cota vale pela API). A lista agora vem do catálogo.
+ */
+it('integração: APIs abertas do catálogo, acesso só por liberação e cota valendo pela API', function () {
+    $servico = app(PortfolioComercialPdf::class);
+    $dados = $servico->dados();
+    $dados['apisAbertas'] = [
+        ['nome' => 'CAR — dados e polígono do imóvel', 'slug' => 'car-imovel', 'minimo' => 2.99, 'maximo' => 2.99, 'repasse' => false],
+        ['nome' => 'Visualização de Matrícula', 'slug' => 'visualizacao-matricula', 'minimo' => 24.93, 'maximo' => 24.93, 'repasse' => true],
+    ];
+    $arquivo = tempnam(sys_get_temp_dir(), 'portfolio-api-');
+    try {
+        file_put_contents($arquivo, $servico->render($dados, false, false, true));
+        $processo = new Process(['pdftotext', '-layout', $arquivo, '-']);
+        $processo->mustRun();
+        $texto = preg_replace('/\s+/u', ' ', $processo->getOutput());
+        expect($texto)->toContain('car-imovel', 'R$ 2,99', 'A partir de R$ 24,93', 'com ou sem plano', 'mesma cota')
+            ->not->toContain('franquia web não é consumida', 'idempotência', 'Profissional ou superior', 'escopos dos serviços');
     } finally {
         @unlink($arquivo);
     }

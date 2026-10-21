@@ -95,7 +95,7 @@
 @elseif($familia==='empresarial')
     <p class="port-note">Relatórios incluídos por ciclo: uma UF, sem adicionais. Descontos sujeitos aos pisos e às regras da fonte; cartórios e API têm condições próprias.</p>
 @elseif($familia==='investigativo')
-    <p class="port-note">Cotas compartilhadas pela conta. Crédito significa consultas de crédito incluídas, sem saldo em reais. A assinatura investigativa não inclui cota jurídica nem acesso à API. Consulte as condições na próxima página.</p>
+    <p class="port-note">Cotas compartilhadas pela conta. Crédito significa consultas de crédito incluídas, sem saldo em reais. A assinatura investigativa não inclui cota jurídica. Consulte as condições na próxima página.</p>
 @else
     <p class="port-note">Condições exclusivas. Relatórios incluídos: uma UF, sem adicionais. Descontos sujeitos aos pisos; emolumentos à parte. Comparativo detalhado na próxima página.</p>
 @endif

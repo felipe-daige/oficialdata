@@ -57,6 +57,8 @@ final class PortfolioComercialPdf
             'mensalidade' => 297, 'consultas' => 150, 'oabs' => 5, 'partes' => 3,
             'desconto_extras' => 60, 'desconto_relatorios' => 80,
         ];
+        $dados['apisAbertas'] = $this->apisAbertas();
+        $dados['precoApiPadrao'] = (float) config('api.preco_consulta', 0.30);
         $dados['secoesFontes'] = $this->fontes();
         $dados['totalFontes'] = array_sum(array_column($dados['secoesFontes'], 'total'));
         $dados['relatorios'] = [
@@ -73,7 +75,7 @@ final class PortfolioComercialPdf
             'cnpj' => Marca::cnpj(), 'email' => Marca::emailContato(),
             'telefone' => (string) config('support.comercial_telefone'),
             'whatsapp' => (string) config('support.comercial_whatsapp_url'),
-            'site' => Marca::url(), 'api' => Marca::urlApi('/guia'),
+            'site' => Marca::url(), 'api' => Marca::urlApi('/docs'),
         ];
 
         return $dados;
@@ -221,6 +223,34 @@ final class PortfolioComercialPdf
         });
 
         return $pdf->output();
+    }
+
+    /**
+     * APIs com endpoint aberto ao cliente, na ordem do catálogo, com o preço de TABELA do canal
+     * (sem conta: a cota do assinante e os acordos ficam no texto). Lido do mesmo catálogo que
+     * roteia `/v1/consultas/{slug}` — a lista do papel não envelhece à mão (2026-10-21: o PDF
+     * ainda vendia só as 3 de cartório e exigia plano Profissional ou R$ 500 de depósito).
+     *
+     * @return list<array{nome: string, slug: string, minimo: ?float, maximo: ?float, repasse: bool}>
+     */
+    private function apisAbertas(): array
+    {
+        $out = [];
+        foreach (app(\App\Services\Api\CatalogoApisProprias::class)->publicas() as $slug => $spec) {
+            if (! $spec->integravel()) {
+                continue;
+            }
+            $precos = array_filter($spec->precos(), fn ($v) => is_numeric($v) && $v > 0);
+            $out[] = [
+                'nome' => $spec->nome(), 'slug' => $slug,
+                'minimo' => $precos === [] ? null : (float) min($precos),
+                'maximo' => $precos === [] ? null : (float) max($precos),
+                // Cartório: emolumento varia por UF/cartório, o número é piso ("a partir de").
+                'repasse' => $this->registry->get((string) $spec->chaveFonte()) instanceof \App\Services\Consultas\Contracts\FontePrecoDinamico,
+            ];
+        }
+
+        return $out;
     }
 
     private function fontes(): array

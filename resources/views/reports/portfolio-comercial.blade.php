@@ -70,7 +70,8 @@
     .port-index td { padding:6px 0; border-bottom:.5pt solid #e2e6ec; font-size:10pt; }
     .port-index a { color:#0f1a29; text-decoration:none; }
     .port-index .page { width:10%; text-align:right; font-family:'InterSemi'; color:#8b691b; }
-    .port-index-pages td { padding:0; font-size:10pt; line-height:1.15; }
+    /* 9pt (piso de apoio em PDF): com 32+ páginas o sumário de 10pt transbordava e a trava de paginação parava a geração (2026-10-21). */
+    .port-index-pages td { padding:0; font-size:9pt; line-height:1.12; }
     .port-index-pages .page { width:8%; }
     .port-group { font-family:'InterXB'; font-size:12pt; padding:13px 0 5px; border-bottom:1pt solid #061122; margin-bottom:5px; page-break-after:avoid; }
     .port-sources td { padding:5px 5px; vertical-align:middle; }
@@ -156,7 +157,7 @@
     <div class="port-box"><h3>Imobiliárias</h3><p>Pesquise as partes de uma negociação, localize registros de imóveis, consulte matrículas e solicite certidões conforme a cobertura de cada cartório.</p></div>
     <h2 class="port-h">Você escolhe como acessar</h2>
     <p class="port-p"><b>Plataforma web:</b> operação pela tela, com saldo em reais, consultas avulsas e benefícios de assinatura.</p>
-    <p class="port-p"><b>API:</b> integração com o seu sistema, com orçamento e cobrança próprios. A franquia web não é consumida pelas chamadas da API.</p>
+    <p class="port-p"><b>API:</b> integração com o seu sistema, com o mesmo saldo e a mesma cota da assinatura. Uma consulta ordinária pela API gasta a cota como na tela; fora dela, é cobrada no saldo.</p>
 
     <div class="port-page"></div>
     <div class="port-kicker">02 · ASSINATURAS</div>
@@ -216,7 +217,7 @@
         @foreach($investigativos as $p)<p style="margin-bottom:5px;"><b>{{ $p['nome'] }}:</b> {{ $p['assentos'] }} {{ (string)$p['assentos']==='1' ? 'usuário' : 'usuários' }} · {{ $reais($p['anual']) }}/ano.</p>@endforeach
     </div>
     <p class="port-p">O percentual de cada plano vale para extras elegíveis e relatórios adicionais, com os pisos e repasses aplicáveis. As consultas de crédito incluídas são uma cota de consultas; não representam saldo em reais.</p>
-    <p class="port-note">Base do Gratuito: sem cota jurídica de ordinárias, sem saldo mensal incluído e sem acesso à API por esta assinatura. @if($comFontesPrivadas)Bases privadas são identificadas no inventário.@endif A pesquisa e o uso dos dados devem respeitar a finalidade declarada.</p>
+    <p class="port-note">Base do Gratuito: sem cota jurídica de ordinárias e sem saldo mensal incluído. @if($comFontesPrivadas)Bases privadas são identificadas no inventário.@endif A pesquisa e o uso dos dados devem respeitar a finalidade declarada.</p>
 
     <div class="port-page"></div>
     <div class="port-kicker">04 · ENTREGAS E EQUIPE</div>
@@ -234,22 +235,30 @@
         @foreach($limitesArquivos as $p)<tr><td>{{ $p['nome'] }}</td><td>{{ $p['usuarios'] }}</td><td>{{ $p['arquivos'] }}</td></tr>@endforeach
     </tbody></table>
     <div class="port-box"><h3>Empresarial · {{ $reais($empresarial['mensalidade']) }}/mês</h3><p>Usuários e armazenamento de arquivos ilimitados.@if($comBrasilSalomao) O Plano Parceiro mantém esses mesmos benefícios, na condição exclusiva do Brasil Salomão.@endif</p></div>
-    <p class="port-note">Cálculos judiciais ilimitados nos planos jurídicos pagos; cálculos tributários e elegibilidade de API a partir do Profissional. O acesso efetivo à API depende também da liberação da conta.</p>
+    <p class="port-note">Cálculos judiciais ilimitados nos planos jurídicos pagos; cálculos tributários a partir do Profissional. O acesso à API depende só da liberação da conta pela nossa equipe, com ou sem plano.</p>
 
     <div class="port-page"></div>
     <div class="port-kicker">05 · INTEGRAÇÃO</div>
     <h1 class="port-title" id="api">Sua operação.<br>Dentro do seu sistema.</h1>
-    <p class="port-lead">Pesquisa Prévia de Bens, Visualização de Matrícula e Certidão de Inteiro Teor por API. Integração com liberação assistida.</p>
-    <div class="port-box port-gold"><h3>Duas portas de acesso</h3><p>Assinatura Profissional ou superior, ou {{ $reais($depositoMinimo) }} acumulados em depósitos pagos. Em ambos os casos, a equipe precisa liberar a conta.</p></div>
-    <p class="port-note">Depósitos são saldo para consumo nas consultas. Bônus e adições manuais não contam para a condição de acesso. Pilotos autorizados seguem o prazo e a condição da conta; este material não concede nem prorroga testes.</p>
+    <p class="port-lead">As consultas que já respondem por API, com o mesmo saldo e a mesma cota da plataforma.</p>
+    <div class="port-box port-gold"><h3>Acesso</h3><p>A nossa equipe libera a API conta a conta, com ou sem plano. Depois disso, um token chama todas as APIs abertas.</p></div>
+    <table class="table port-table port-compact"><thead><tr><th style="width:46%;">API aberta</th><th style="width:30%;">Identificador</th><th class="right" style="width:24%;">Por consulta</th></tr></thead><tbody>
+        @foreach($apisAbertas as $a)<tr><td>{{ $a['nome'] }}</td><td><span class="port-code">{{ $a['slug'] }}</span></td><td class="port-money right">
+            @if ($a['minimo'] === null) Sob orçamento
+            @elseif ($a['repasse'] || $a['minimo'] !== $a['maximo']) A partir de {{ $reais($a['minimo']) }}
+            @else {{ $reais($a['minimo']) }}
+            @endif
+        </td></tr>@endforeach
+    </tbody></table>
+    <p class="port-note">Preços de tabela do canal API. Assinantes: consulta ordinária gasta 1 da cota, também pela API. Cartórios somam emolumento, que varia por UF e cartório. Preço padrão de {{ $reais($precoApiPadrao) }} por consulta, com valor próprio onde a operação é maior. Acordos da conta prevalecem.</p>
     <div class="port-steps">
-        <p><b>1 · Emita seu token</b> na conta liberada, com os escopos dos serviços que vai usar.</p>
+        <p><b>1 · Emita seu token</b> na conta liberada. Ele vale para todas as APIs abertas.</p>
         <p><b>2 · Consulte o orçamento</b><br><span class="port-code">POST /v1/orcamento/{serviço}</span><br>Preço e disponibilidade para os dados do pedido, sem executar nem cobrar a consulta.</p>
         <p><b>3 · Faça o pedido</b><br><span class="port-code">POST /v1/consultas/{serviço}</span><br>Envie token e dados; cada POST inicia uma nova consulta. Guarde o protocolo e acompanhe por GET.</p>
         <p><b>4 · Acompanhe a entrega</b><br><span class="port-code">GET /v1/consultas/{protocolo}</span><br>O acompanhamento não gera uma nova cobrança. Inteiro teor depende da emissão pelo cartório.</p>
     </div>
-    <p class="port-note">Limites atuais: {{ $limites['por_token'] }} requisições/min por token, {{ $limites['por_conta'] }} por conta e {{ $limites['em_voo_conta'] }} consultas em andamento por conta. São limites de uso; a vazão e o prazo dependem da origem. Janela de idempotência: {{ $limites['idempotencia_h'] }} horas.</p>
-    <p class="port-p"><b>Documentação:</b> <a href="{{ $base }}/guia">{{ $base }}/guia</a></p>
+    <p class="port-note">Limites atuais: {{ $limites['por_token'] }} requisições/min por token, {{ $limites['por_conta'] }} por conta e {{ $limites['em_voo_conta'] }} consultas em andamento por conta. São limites de uso; a vazão e o prazo dependem da origem. </p>
+    <p class="port-p"><b>Documentação:</b> <a href="{{ $base }}/docs">{{ $base }}/docs</a></p>
     <p class="port-note">Outras integrações em preparação, inclusive fontes judiciais, seguem contratação e validação específicas. A presença de uma fonte no catálogo web não garante um endpoint de execução por API.</p>
 
     <div class="port-page"></div>
