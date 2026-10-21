@@ -102,10 +102,8 @@ class AdminTrilhaConsultasController extends Controller
             'tab' => 'trilha-consultas',
         ];
 
-        if ($aba === self::ABA_PEDIDOS || $aba === self::ABA_CERTIDOES) {
-            $doLote = ['tipo_lote' => $aba === self::ABA_CERTIDOES
-                ? TrilhaConsultasService::LOTE_MONITORAMENTO
-                : TrilhaConsultasService::LOTE_PEDIDO] + $filtros;
+        if ($aba === self::ABA_PEDIDOS) {
+            $doLote = ['tipo_lote' => TrilhaConsultasService::LOTE_PEDIDO] + $filtros;
             $lotes = $this->trilha->lotes($doLote)->withQueryString();
             $data['lotes'] = $lotes;
             // As fontes de todos os lotes da página, de uma vez: abrir um lote não vale uma
@@ -116,9 +114,27 @@ class AdminTrilhaConsultasController extends Controller
             $data['resumo'] = $this->trilha->resumo($doLote);
         }
 
+        // Certidões monitoradas — UMA lista (redesenho de 21/10/2026): a assinatura, com os disparos
+        // dela no expandir. O link direto de um disparo abre a assinatura dele; resultado e código
+        // (que só existem no disparo) recortam as assinaturas.
         if ($aba === self::ABA_CERTIDOES) {
-            $data['certidoes'] = $this->monitoramento->certidoes($filtros)->withQueryString();
+            $data['resumo'] = $this->trilha->resumo(['tipo_lote' => TrilhaConsultasService::LOTE_MONITORAMENTO] + $filtros);
+            $abrir = filled($filtros['lote']) ? $this->trilha->assinaturaDoLote((int) $filtros['lote']) : null;
+            $recorte = $abrir !== null ? [$abrir] : $this->trilha->assinaturasComDisparo($filtros);
+            $data['certidoes'] = $this->monitoramento->certidoes($filtros + ['assinaturas' => $recorte])->withQueryString();
             $data['contagemCertidoes'] = $this->monitoramento->contagemCertidoes($filtros);
+            $disparos = $this->trilha->disparosDasAssinaturas($filtros, collect($data['certidoes']->items())->pluck('id')->all());
+            $data['disparosPorAssinatura'] = $disparos['por_assinatura'];
+            $data['disparosSemAssinatura'] = $abrir !== null ? collect() : $disparos['sem_assinatura'];
+            $data['assinaturaAberta'] = $abrir;
+            // "Ver fontes" de um disparo: o lote dele aberto, com as fontes, abaixo da assinatura.
+            if (filled($filtros['lote'])) {
+                $doLote = ['tipo_lote' => TrilhaConsultasService::LOTE_MONITORAMENTO] + $filtros;
+                $data['lotes'] = $this->trilha->lotes($doLote)->withQueryString();
+                $linhas = $this->trilha->linhasDosLotes($doLote, collect($data['lotes']->items())->pluck('id')->all());
+                $data['linhasPorLote'] = $linhas->groupBy('lote_id');
+                $data['temposPorLote'] = $this->trilha->temposAssincronos(collect($data['lotes']->items())->pluck('id')->all(), $filtros['fonte'], $linhas);
+            }
         }
 
         if ($aba === self::ABA_PROCESSOS) {

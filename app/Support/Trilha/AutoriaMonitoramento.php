@@ -62,10 +62,10 @@ final class AutoriaMonitoramento
      */
     public static function atorDaChamadaSql(string $contaSql, string $quandoSql): string
     {
-        return "(SELECT CASE WHEN count(DISTINCT a.actor_user_id) = 1 THEN min(a.actor_user_id) END
-                   FROM account_activity_logs a
-                  WHERE {$contaSql} IS NOT NULL AND a.account_id = {$contaSql}
-                    AND a.created_at BETWEEN {$quandoSql} - interval '5 seconds' AND {$quandoSql} + interval '60 seconds')";
+        return "(SELECT CASE WHEN count(DISTINCT atv_log.actor_user_id) = 1 THEN min(atv_log.actor_user_id) END
+                   FROM account_activity_logs atv_log
+                  WHERE {$contaSql} IS NOT NULL AND atv_log.account_id = {$contaSql}
+                    AND atv_log.created_at BETWEEN {$quandoSql} - interval '5 seconds' AND {$quandoSql} + interval '60 seconds')";
     }
 
     /**
@@ -93,14 +93,14 @@ final class AutoriaMonitoramento
         $janela = self::JANELA_SEGUNDOS;
 
         return "coalesce(
-            (SELECT a.actor_user_id FROM account_activity_logs a
-              WHERE a.acao = '{$acao}' AND a.subject_type = {$tipoSql} AND a.subject_id = {$alvoSql}
-              ORDER BY a.created_at DESC LIMIT 1),
-            (SELECT CASE WHEN count(DISTINCT a.actor_user_id) = 1 THEN min(a.actor_user_id) END
-               FROM account_activity_logs a JOIN accounts conta_ator ON conta_ator.id = a.account_id
-              WHERE conta_ator.owner_user_id = {$donoSql} AND a.acao = 'acao_executada'
+            (SELECT atv_log.actor_user_id FROM account_activity_logs atv_log
+              WHERE atv_log.acao = '{$acao}' AND atv_log.subject_type = {$tipoSql} AND atv_log.subject_id = {$alvoSql}
+              ORDER BY atv_log.created_at DESC LIMIT 1),
+            (SELECT CASE WHEN count(DISTINCT atv_log.actor_user_id) = 1 THEN min(atv_log.actor_user_id) END
+               FROM account_activity_logs atv_log JOIN accounts conta_ator ON conta_ator.id = atv_log.account_id
+              WHERE conta_ator.owner_user_id = {$donoSql} AND atv_log.acao = 'acao_executada'
                 AND {$quandoSql} IS NOT NULL
-                AND a.created_at BETWEEN {$quandoSql} - interval '{$janela} seconds' AND {$quandoSql} + interval '{$janela} seconds')
+                AND atv_log.created_at BETWEEN {$quandoSql} - interval '{$janela} seconds' AND {$quandoSql} + interval '{$janela} seconds')
         )";
     }
 }

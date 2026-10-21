@@ -315,3 +315,20 @@
     .trilha-monitorados .trilha-detalhe[hidden] { display: none !important; }
     .trilha-monitorados .trilha-detalhe > td { display: block; padding: 0 8px 8px !important; }
 }
+
+/* Certidões monitoradas: o mesmo cartão dos monitorados, com "o que acompanha" e o período no lugar
+   de início/fim/última. */
+@media (max-width: 640px) {
+    .trilha-certidoes .trilha-monitorado-cab {
+        grid-template-areas:
+            "situacao  situacao  situacao  seta"
+            "alvo      alvo      alvo      alvo"
+            "conta     conta     conta     conta"
+            "acompanha acompanha acompanha acompanha"
+            "periodo   periodo   cobrado   cobrado";
+    }
+    .trilha-certidoes .trilha-mcel--acompanha { grid-area: acompanha; padding-top: 6px !important; }
+    .trilha-certidoes .trilha-mcel--periodo { grid-area: periodo; padding-top: 8px !important; border-top: 1px solid var(--ui-border); font-size: 13px; }
+    .trilha-certidoes .trilha-mcel--periodo::before { content: "Período"; display: block; font-size: 12px; color: var(--ui-text-muted); }
+    .trilha-certidoes .trilha-mcel--cobrado::before { content: "Disparos"; }
+}

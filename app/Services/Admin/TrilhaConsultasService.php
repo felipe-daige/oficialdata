@@ -802,6 +802,65 @@ class TrilhaConsultasService
     }
 
     /** Se o lote é disparo de monitoramento — decide a aba de um link direto para ele. */
+    /**
+     * Os disparos (lotes de monitoramento) de uma página de assinaturas, já com o cabeçalho completo
+     * de `lotes()` — o miolo que abre dentro de cada assinatura (redesenho de 21/10/2026). E os
+     * disparos que não ligam a assinatura nenhuma, que sem linha própria sumiriam da tela.
+     *
+     * @param  list<int>  $assinaturaIds
+     * @return array{por_assinatura: \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, object>>, sem_assinatura: \Illuminate\Support\Collection<int, object>}
+     */
+    public function disparosDasAssinaturas(array $filtros, array $assinaturaIds): array
+    {
+        // O que é do DISPARO recorta os disparos; a busca por alvo já recortou as assinaturas.
+        $doDisparo = array_intersect_key($filtros, array_flip(['user', 'escopo', 'fonte', 'status', 'codigo', 'de', 'ate', 'lote']))
+            + ['tipo_lote' => self::LOTE_MONITORAMENTO];
+
+        $mapa = $assinaturaIds === [] ? collect() : DB::table('monitoramento_consultas')
+            ->whereIn('assinatura_id', $assinaturaIds)->whereNotNull('consulta_lote_id')
+            ->get(['consulta_lote_id', 'assinatura_id']);
+        $porAssinatura = collect();
+        if ($mapa->isNotEmpty()) {
+            $lotes = collect($this->lotes($doDisparo + ['lote_ids' => $mapa->pluck('consulta_lote_id')->all()], 500, 1)->items())->keyBy('id');
+            $porAssinatura = $mapa->groupBy('assinatura_id')->map(fn ($linhas) => $linhas->pluck('consulta_lote_id')->unique()
+                ->map(fn ($id) => $lotes->get((int) $id))->filter()->sortByDesc(fn ($l) => $l->criado_em)->values());
+        }
+
+        $orfaos = DB::table('consulta_lotes as l')->whereRaw(self::LOTE_DE_MONITORAMENTO_SQL)
+            ->whereNotExists(fn ($q) => $q->from('monitoramento_consultas as mc')->whereColumn('mc.consulta_lote_id', 'l.id')->whereNotNull('mc.assinatura_id'))
+            ->pluck('l.id')->all();
+        $semAssinatura = $orfaos === [] ? collect() : collect($this->lotes($doDisparo + ['lote_ids' => $orfaos], 25, 1)->items());
+
+        return ['por_assinatura' => $porAssinatura, 'sem_assinatura' => $semAssinatura];
+    }
+
+    /**
+     * As assinaturas com algum disparo que passa no filtro de resultado ou código — `null` quando
+     * nenhum dos dois está marcado (aí a lista não se recorta pelos disparos).
+     *
+     * @return list<int>|null
+     */
+    public function assinaturasComDisparo(array $filtros): ?array
+    {
+        if (! filled($filtros['status'] ?? null) && ! filled($filtros['codigo'] ?? null)) {
+            return null;
+        }
+        [$base, $bind] = $this->montarBase(['tipo_lote' => self::LOTE_MONITORAMENTO] + $filtros);
+        $lotes = array_map(fn ($r) => (int) $r->id, DB::select("SELECT DISTINCT l.id {$base}", $bind));
+
+        return $lotes === [] ? [] : DB::table('monitoramento_consultas')->whereIn('consulta_lote_id', $lotes)
+            ->whereNotNull('assinatura_id')->distinct()->orderBy('assinatura_id')->pluck('assinatura_id')
+            ->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /** A assinatura de um disparo — o link direto `?lote=` abre ela. */
+    public function assinaturaDoLote(int $loteId): ?int
+    {
+        $id = DB::table('monitoramento_consultas')->where('consulta_lote_id', $loteId)->whereNotNull('assinatura_id')->value('assinatura_id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
     public function loteDeMonitoramento(int $loteId): bool
     {
         return DB::table('consulta_lotes as l')->where('l.id', $loteId)
@@ -985,6 +1044,11 @@ class TrilhaConsultasService
         if (filled($filtros['lote'] ?? null)) {
             $where[] = 'l.id = :lote';
             $bind['lote'] = (int) $filtros['lote'];
+        }
+        // Os disparos de uma página de assinaturas (aba de certidões): ids já resolvidos, só inteiros.
+        if (is_array($filtros['lote_ids'] ?? null)) {
+            $ids = array_values(array_unique(array_map('intval', $filtros['lote_ids'])));
+            $where[] = $ids === [] ? '1 = 0' : 'l.id IN ('.implode(',', $ids).')';
         }
         if (filled($filtros['fonte'] ?? null)) {
             $where[] = 'f.chave = :fonte';

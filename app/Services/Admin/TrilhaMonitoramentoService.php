@@ -305,7 +305,7 @@ class TrilhaMonitoramentoService
             ->selectRaw('assinatura_id, count(*) AS disparos, coalesce(sum(creditos_cobrados), 0) AS cobrado')
             ->whereNotNull('assinatura_id')->groupBy('assinatura_id');
 
-        return $this->baseCertidoes($filtros)
+        $pagina = $this->baseCertidoes($filtros)
             ->leftJoin('monitoramento_planos as mp', 'mp.id', '=', 'a.plano_id')
             ->leftJoinSub($disparos, 'd', 'd.assinatura_id', '=', 'a.id')
             ->select('a.id', 'a.user_id', 'a.modo', 'a.fontes', 'a.frequencia_dias', 'a.pausada_motivo',
@@ -317,28 +317,32 @@ class TrilhaMonitoramentoService
             ->selectRaw('coalesce(pa.documento, c.documento) AS documento')
             ->selectRaw("CASE WHEN a.grupo_id IS NOT NULL THEN 'grupo' WHEN a.cliente_id IS NOT NULL THEN 'cliente' ELSE 'participante' END AS alvo_tipo")
             ->selectRaw('coalesce(d.disparos, 0) AS disparos, coalesce(d.cobrado, 0) AS cobrado')
+            // Quem ativou (21/10/2026): a assinatura guarda o dono; o membro que clicou vem do log da conta.
+            ->selectRaw(AutoriaMonitoramento::atorSql("'".\App\Models\MonitoramentoAssinatura::class."'", 'a.id', 'a.user_id', 'a.created_at').' AS ator_id')
             ->orderByRaw('CASE '.self::SITUACAO_CERTIDAO_SQL." WHEN 'ativo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END")
             ->orderByRaw("coalesce(CASE WHEN a.status = 'cancelado' THEN a.updated_at END, a.created_at) DESC")
             ->orderByDesc('a.id')
-            ->paginate($porPagina, ['*'], self::PAGINA_CERTIDOES)
-            ->through(function (object $a) {
-                $fontes = json_decode((string) $a->fontes, true);
-                $a->fontes_nomes = is_array($fontes) && $fontes !== []
-                    ? array_map(fn (string $chave) => NomeFonte::de($chave), array_values($fontes))
-                    : array_filter([$a->plano_nome ? 'Plano '.$a->plano_nome : null]);
-                $a->modo_rotulo = $a->modo === \App\Models\MonitoramentoAssinatura::MODO_VENCIMENTO
-                    ? 'renova antes de vencer'
-                    : 'a cada '.(int) $a->frequencia_dias.' '.((int) $a->frequencia_dias === 1 ? 'dia' : 'dias');
-                $a->alvo_tipo_rotulo = match ($a->alvo_tipo) {
-                    'grupo' => 'Grupo',
-                    'cliente' => 'Cliente',
-                    default => 'Participante',
-                };
-                $a->disparos = (int) $a->disparos;
-                $a->cobrado = (float) $a->cobrado;
+            ->paginate($porPagina, ['*'], self::PAGINA_CERTIDOES);
+        AutoriaMonitoramento::anexarNomes($pagina->items());
 
-                return $a;
-            });
+        return $pagina->through(function (object $a) {
+            $fontes = json_decode((string) $a->fontes, true);
+            $a->fontes_nomes = is_array($fontes) && $fontes !== []
+                ? array_map(fn (string $chave) => NomeFonte::de($chave), array_values($fontes))
+                : array_filter([$a->plano_nome ? 'Plano '.$a->plano_nome : null]);
+            $a->modo_rotulo = $a->modo === \App\Models\MonitoramentoAssinatura::MODO_VENCIMENTO
+                ? 'renova antes de vencer'
+                : 'a cada '.(int) $a->frequencia_dias.' '.((int) $a->frequencia_dias === 1 ? 'dia' : 'dias');
+            $a->alvo_tipo_rotulo = match ($a->alvo_tipo) {
+                'grupo' => 'Grupo',
+                'cliente' => 'Cliente',
+                default => 'Participante',
+            };
+            $a->disparos = (int) $a->disparos;
+            $a->cobrado = (float) $a->cobrado;
+
+            return $a;
+        });
     }
 
     /** Quantas assinaturas o recorte tem em cada situação, como o placar dos de processo. */
@@ -368,6 +372,10 @@ class TrilhaMonitoramentoService
             ->leftJoin('participantes_grupos as g', 'g.id', '=', 'a.grupo_id');
 
         $this->recortarConta($q, 'a.user_id', $filtros);
+        // Recorte pelos disparos (resultado/código) ou pelo link direto de um disparo.
+        if (is_array($filtros['assinaturas'] ?? null)) {
+            $q->whereIn('a.id', $filtros['assinaturas'] === [] ? [0] : array_map('intval', $filtros['assinaturas']));
+        }
         if (filled($filtros['fonte'] ?? null)) {
             $q->whereRaw('jsonb_exists(coalesce(a.fontes, \'[]\'::jsonb), ?)', [(string) $filtros['fonte']]);
         }
