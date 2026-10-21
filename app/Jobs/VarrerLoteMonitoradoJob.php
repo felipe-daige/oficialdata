@@ -29,6 +29,11 @@ use Illuminate\Support\Facades\Log;
  * duplo é a marca `monitoramento:despachado:{id}`, apagada no fim — e no `failed()`, para o
  * processo voltar no tick seguinte.
  *
+ * Exceção, o job `prepago` (lote colado, 2026-10-21): a cobrança aconteceu na confirmação, no
+ * pedido, e o job só lê. É seguro porque a marca de despacho de 3h cobre a espera na fila (o
+ * scheduler não repega o processo) e porque o estorno devolve o valor GUARDADO na marca `PREPAGO`,
+ * não um preço recalculado nem uma janela de 1h.
+ *
  * Spec: docs/produtos/monitoramento-processos/fila-varredura.md
  */
 class VarrerLoteMonitoradoJob implements ShouldQueue
@@ -40,10 +45,14 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
     /** Quanto a marca de despacho segura o processo fora da seleção. */
     public const MARCA_TTL_SEGUNDOS = 3 * 3600;
 
-    /** Esperar a vez da origem conta como tentativa; o teto real é `retryUntil()`. */
-    /** Marca por processo, gravada na confirmação do lote colado (TTL `MARCA_TTL_SEGUNDOS + 3600`): pago e ainda não lido. */
+    /**
+     * Marca por processo, gravada na confirmação do lote colado (`marcarPrepago`): pago e ainda não
+     * lido. Guarda o que foi cobrado (`user_id`, `valor`, `mensalidade`) para o estorno devolver o
+     * valor REAL, horas depois.
+     */
     public const PREPAGO = 'monitoramento:prepago:';
 
+    /** Esperar a vez da origem conta como tentativa; o teto real é `retryUntil()`. */
     public int $tries = 0;
 
     public int $timeout = 900;
@@ -53,6 +62,16 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
      * `prepago`, e propriedade tipada sem valor estoura "must not be accessed before initialization".
      */
     public bool $prepago = false;
+
+    /** Grava a marca de "pago e ainda não lido" com o que foi cobrado. */
+    public static function marcarPrepago(Processo $processo, float $valor, bool $mensalidade): void
+    {
+        Cache::put(
+            self::PREPAGO.$processo->id,
+            ['user_id' => (int) $processo->user_id, 'valor' => $valor, 'mensalidade' => $mensalidade],
+            self::MARCA_TTL_SEGUNDOS + 3600,
+        );
+    }
 
     /** @param  list<int>  $processoIds */
     public function __construct(public string $origem, public array $processoIds, bool $prepago = false)
@@ -162,6 +181,15 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
                 }
             }
 
+            // Pago e nunca lido (desligado, arquivado ou apagado antes da vez): devolve o que foi cobrado.
+            foreach ($this->processoIds as $id) {
+                $marca = Cache::pull(self::PREPAGO.$id);
+
+                if ($marca !== null) {
+                    $this->devolverPrepago((int) $id, $marca, 'o monitoramento foi desligado antes da consulta');
+                }
+            }
+
             Log::info('monitoramento.fila.lote', [
                 'origem' => $this->origem,
                 'processos' => count($this->processoIds),
@@ -178,40 +206,79 @@ class VarrerLoteMonitoradoJob implements ShouldQueue
 
     public function failed(?\Throwable $e): void
     {
-        if ($this->prepago) {
-            $this->devolverNaoLidos();
+        try {
+            if ($this->prepago) {
+                $this->devolverNaoLidos();
+            }
+        } finally {
+            $this->soltarMarcas();
         }
-
-        $this->soltarMarcas();
     }
 
     /** Quem pagou no pedido e nunca foi entregue a `executar` volta ao saldo e ao scheduler. */
     private function devolverNaoLidos(): void
     {
-        $pagos = Processo::query()
-            ->whereIn('id', $this->processoIds)
-            ->with(['participante', 'cliente', 'user'])
-            ->get()
-            ->filter(fn (Processo $p) => Cache::has(self::PREPAGO.$p->id))
-            ->values();
+        $devolvidos = [];
 
-        if ($pagos->isEmpty()) {
+        foreach ($this->processoIds as $id) {
+            $marca = Cache::pull(self::PREPAGO.$id);
+
+            if ($marca === null) {
+                continue;
+            }
+
+            $processo = $this->devolverPrepago((int) $id, $marca, 'a consulta não chegou a rodar');
+
+            // Outro executor leu no intervalo (corrida na borda das 3h): devolve, mas não repinta nem reagenda.
+            if ($processo !== null && $processo->ultima_verificacao_em === null) {
+                $devolvidos[] = $processo;
+            }
+        }
+
+        if ($devolvidos === []) {
             return;
         }
 
+        $colecao = collect($devolvidos);
+        app(ProgressoVarredura::class)->falhar(
+            $colecao,
+            'A consulta não chegou a rodar. O valor desta verificação voltou ao seu saldo e '
+                .'a próxima verificação será feita automaticamente.',
+        );
+        Processo::withoutGlobalScopes()->whereIn('id', $colecao->pluck('id'))->update(['proxima_varredura_em' => now()]);
+    }
+
+    /**
+     * Devolve o valor GUARDADO na marca (não recalcula preço, não depende de janela de 1h).
+     * Best-effort como `VarreduraProcessos::estornar`: o log deixa o rastro.
+     *
+     * @param  array{user_id:int, valor:float, mensalidade:bool}  $marca
+     */
+    private function devolverPrepago(int $processoId, array $marca, string $motivo): ?Processo
+    {
+        $processo = Processo::withoutGlobalScopes()->with('user')->find($processoId);
+
         try {
-            app(VarreduraProcessos::class)->estornar($pagos, 'a consulta não chegou a rodar');
-            app(ProgressoVarredura::class)->falhar(
-                $pagos,
-                'A consulta não chegou a rodar. O valor desta verificação voltou ao seu saldo e '
-                    .'a próxima verificação será feita automaticamente.',
-            );
-            Processo::whereIn('id', $pagos->pluck('id'))->update(['proxima_varredura_em' => now()]);
-        } finally {
-            foreach ($pagos as $p) {
-                Cache::forget(self::PREPAGO.$p->id);
+            $user = \App\Models\User::find($marca['user_id']);
+            $valor = (float) ($marca['valor'] ?? 0);
+
+            if ($user !== null && $valor > 0) {
+                $numero = $processo?->numero_formatado ?? "#{$processoId}";
+                $descricao = ! empty($marca['mensalidade'])
+                    ? "Estorno do monitoramento de {$numero} — {$motivo}"
+                    : "Estorno da verificação de {$numero} — {$motivo}";
+
+                app(\App\Services\SaldoService::class)->add($user, $valor, 'monitoramento_processo_refund', $descricao, $processo);
+
+                if (! empty($marca['mensalidade']) && $processo !== null) {
+                    $processo->update(['cobrado_ate' => null]);
+                }
             }
+        } catch (\Throwable $e) {
+            Log::warning('Falha ao estornar varredura pré-paga', ['processo_id' => $processoId, 'erro' => $e->getMessage()]);
         }
+
+        return $processo;
     }
 
     private function soltarMarcas(): void

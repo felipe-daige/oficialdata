@@ -39,7 +39,7 @@ test('job pré-pago não cobra e lê só quem tem a marca', function () {
     $saldoAntes = app(SaldoService::class)->getBalance($user->fresh());
     $p1 = prepagoProcesso($user, '10034807520248260115');
     $p2 = prepagoProcesso($user, '10034817520248260115');
-    Cache::put(VarrerLoteMonitoradoJob::PREPAGO.$p1->id, true, 3600);
+    VarrerLoteMonitoradoJob::marcarPrepago($p1, 1.0, false);
 
     $lidos = [];
     $mock = Mockery::mock(VarreduraProcessos::class);
@@ -58,25 +58,73 @@ test('job pré-pago não cobra e lê só quem tem a marca', function () {
         ->and(Cache::has(VarrerLoteMonitoradoJob::PREPAGO.$p1->id))->toBeFalse();
 });
 
-test('job pré-pago que morre estorna quem não foi lido e devolve ao scheduler', function () {
+test('job pré-pago que morre horas depois devolve o valor guardado, por verificação e por mensalidade', function () {
     $user = User::factory()->create();
     donoTeste($user->id);
     $p1 = prepagoProcesso($user, '10034807520248260115');
     $p2 = prepagoProcesso($user, '10034817520248260115');
+    $p2->update(['cobrado_ate' => now()->addDays(30)]);
+    VarrerLoteMonitoradoJob::marcarPrepago($p1, 0.75, false);
+    VarrerLoteMonitoradoJob::marcarPrepago($p2, 1.5, true);
     foreach ([$p1, $p2] as $p) {
-        // Plano de mensalidade só devolve se o pedido abriu o mês agora (`cobrado_ate` recém-gravado).
-        $p->update(['cobrado_ate' => now()->addDays(\App\Services\Monitoramento\PrecoMonitoramento::DIAS_DO_MES)]);
-        Cache::put(VarrerLoteMonitoradoJob::PREPAGO.$p->id, true, 3600);
         Cache::put(VarrerLoteMonitoradoJob::MARCA.$p->id, true, 3600);
     }
 
+    $this->travel(190)->minutes();
     (new VarrerLoteMonitoradoJob('x', [$p1->id, $p2->id], true))->failed(null);
 
-    expect(SaldoTransacao::where('type', 'monitoramento_processo_refund')->count())->toBe(2)
+    $linhas = SaldoTransacao::where('type', 'monitoramento_processo_refund')->get();
+    expect($linhas)->toHaveCount(2)
+        ->and($linhas->map(fn ($l) => round((float) $l->amount, 2))->sort()->values()->all())->toBe([0.75, 1.5])
+        ->and($p2->fresh()->cobrado_ate)->toBeNull()
         ->and($p1->fresh()->proxima_varredura_em->lte(now()))->toBeTrue()
         ->and($p2->fresh()->proxima_varredura_em->lte(now()))->toBeTrue()
         ->and(Cache::has(VarrerLoteMonitoradoJob::PREPAGO.$p1->id))->toBeFalse()
         ->and(Cache::has(VarrerLoteMonitoradoJob::MARCA.$p2->id))->toBeFalse();
+});
+
+test('lido uma vez, failed estorna só o que sobrou', function () {
+    $user = User::factory()->create();
+    donoTeste($user->id);
+    $p1 = prepagoProcesso($user, '10034807520248260115');
+    $p2 = prepagoProcesso($user, '10034817520248260115');
+    VarrerLoteMonitoradoJob::marcarPrepago($p1, 1.0, false);
+    VarrerLoteMonitoradoJob::marcarPrepago($p2, 1.0, false);
+    // Só p1 vira grupo próprio e é lido; p2 fica com a marca, como num timeout no meio do lote.
+    expect(Cache::pull(VarrerLoteMonitoradoJob::PREPAGO.$p1->id))->not->toBeNull();
+
+    (new VarrerLoteMonitoradoJob('x', [$p1->id, $p2->id], true))->failed(null);
+
+    $linhas = SaldoTransacao::where('type', 'monitoramento_processo_refund')->get();
+    expect($linhas)->toHaveCount(1)
+        ->and($linhas->first()->source_id ?? $p2->id)->toBe($p2->id);
+});
+
+test('processo desligado antes do job é devolvido com o valor guardado', function () {
+    $user = User::factory()->create();
+    donoTeste($user->id);
+    $p1 = prepagoProcesso($user, '10034807520248260115');
+    $p2 = prepagoProcesso($user, '10034817520248260115');
+    VarrerLoteMonitoradoJob::marcarPrepago($p1, 1.0, false);
+    VarrerLoteMonitoradoJob::marcarPrepago($p2, 0.6, false);
+    $p2->update(['monitorado' => false]);
+
+    $lidos = [];
+    $mock = Mockery::mock(VarreduraProcessos::class);
+    $mock->shouldReceive('executar')->once()->andReturnUsing(function ($grupo) use (&$lidos) {
+        $lidos = $grupo->pluck('id')->all();
+
+        return ['chamadas' => 1, 'movimentacoes_novas' => 0];
+    });
+    app()->instance(VarreduraProcessos::class, $mock);
+
+    app()->call([new VarrerLoteMonitoradoJob('x', [$p1->id, $p2->id], true), 'handle']);
+
+    $linhas = SaldoTransacao::where('type', 'monitoramento_processo_refund')->get();
+    expect($lidos)->toBe([$p1->id])
+        ->and($linhas)->toHaveCount(1)
+        ->and(round((float) $linhas->first()->amount, 2))->toBe(0.6)
+        ->and(Cache::has(VarrerLoteMonitoradoJob::PREPAGO.$p2->id))->toBeFalse();
 });
 
 test('job antigo desserializado nasce não pré-pago', function () {
@@ -86,18 +134,22 @@ test('job antigo desserializado nasce não pré-pago', function () {
 
 test('despachar agrupa por origem e marca os processos', function () {
     Bus::fake();
-    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau']);
+    config()->set('advocacia.fontes_publicas_liberadas', ['tjsp_esaj_primeiro_grau', 'tjal_esaj_primeiro_grau']);
+    config()->set('consultas.providers.esaj.portais.tjsp', 'https://esaj.test');
+    config()->set('consultas.providers.esaj.portais.tjal', 'https://tjal.test');
     $user = User::factory()->create();
     $cliente = Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'nome' => 'ACME LTDA', 'razao_social' => 'ACME LTDA', 'documento' => '11444777000161']);
     $a = prepagoProcesso($user, '10034807520248260115', $cliente->id);
     $b = prepagoProcesso($user, '10034817520248260115', $cliente->id);
-    $c = prepagoProcesso($user, '10034827520248260115');
+    $c = prepagoProcesso($user, '07004856320218020010');
 
     $jobs = app(DespachoVarredura::class)->despachar(collect([$a, $b, $c]), prepago: true);
 
-    expect($jobs)->toBe(1);
+    expect($jobs)->toBe(2);
     Bus::assertDispatched(VarrerLoteMonitoradoJob::class, fn ($j) => $j->prepago === true
-        && count($j->processoIds) === 3);
+        && $j->origem === 'esaj:8.26' && count($j->processoIds) === 2);
+    Bus::assertDispatched(VarrerLoteMonitoradoJob::class, fn ($j) => $j->prepago === true
+        && $j->origem === 'esaj:8.02' && $j->processoIds === [$c->id]);
     foreach ([$a, $b, $c] as $p) {
         expect(Cache::has(VarrerLoteMonitoradoJob::MARCA.$p->id))->toBeTrue();
     }
