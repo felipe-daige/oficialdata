@@ -59,3 +59,6 @@ Log 21/10/2026 — JUCEES preparada em container rpa-humano-jucees, perfil persi
 
 
 Log 21/10/2026 — JUCEES: login confirmado por inspeção visual X11 no container isolado, sem CDP. Página /s/meus-dados exibiu identificação autenticada e /certidao-online/ exibiu seleção de certidões. A página pública /page/servicos inicial não foi tomada como prova. Nenhum pedido, emissão, pagamento ou alteração de cadastro. Falta integrar conexão consentida e keep-alive; dados pessoais não transcritos no ledger.
+
+
+Log 21/10/2026 03:13 BRT — JUCEES: corrigido host oficial alternativo simplifica.es.gov.br (sem www), observado no redirecionamento real. Detector antigo recusava host e recuperação de /home; lista explícita agora aceita somente os dois hosts oficiais. 34 testes passaram, incluindo domínio semelhante recusado e ausência de marcador não autenticada. Keep-alive corrigido implantado só no container JUCEES; consentimento humano confirmou rodada06:13:23Z VIVO nas duas páginas, lease vazio. Sem emissão, pagamento ou reativação comercial. Manutenção prolongada e pós-reboot pendentes.

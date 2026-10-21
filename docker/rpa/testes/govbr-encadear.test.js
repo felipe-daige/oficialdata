@@ -3,6 +3,12 @@ import { test } from 'node:test';
 
 // Só a lógica pura: nenhum navegador, nenhuma chamada à origem.
 const { ALVOS, GRUPOS, resolverAlvos, classificar, linkBroker, caminhoSeguro } = await import('../ferramentas/govbr-encadear.mjs');
+test('JUCEES aceita redirecionamento oficial sem www sem aceitar domínio semelhante', () => {
+  const html = '<h2>Meus Dados</h2> Logradouro <button>SALVAR</button>';
+  assert.equal(classificar(ALVOS.jucees, { url: 'https://simplifica.es.gov.br/s/meus-dados', html }), 'AUTENTICADO');
+  assert.equal(classificar(ALVOS.jucees, { url: 'https://simplifica.es.gov.br.exemplo.test/s/meus-dados', html }), 'OUTRO');
+  assert.equal(classificar(ALVOS.jucees, { url: 'https://simplifica.es.gov.br/s/meus-dados', html: 'carregando' }), 'OUTRO');
+});
 
 test('PDPJ: formularios autenticados em seus hosts e GET de vigilancia sem consulta', () => {
   assert.deepEqual(resolverAlvos('pdpj'), ['pdpjprocessos', 'pdpjseeu']);

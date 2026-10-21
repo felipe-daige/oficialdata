@@ -175,7 +175,7 @@ export const ALVOS = Object.freeze({
   tjsp: eproc('tjsp'),
   tjsc: eproc('tjsc'),
   // Mapeados em 2026-09-23 (docs/provedores/jucer/junta-comercial-ro.md).
-  jucees: sigfacil('es', 'simplifica.es.gov.br'),
+  jucees: { ...sigfacil('es', 'simplifica.es.gov.br'), hostsAlternativos: ['simplifica.es.gov.br'] },
   jucetins: sigfacil('to', 'simplifica.to.gov.br'),
   jucern: sigfacil('rn', 'redesim.rn.gov.br'),
   jucep: sigfacil('pb', 'redesim.pb.gov.br'),
@@ -251,6 +251,7 @@ export const linkBroker = (html, base) => {
  * BLOQUEADO (WAF do alvo classificou como robô) ·
  * OUTRO (qualquer outra coisa, inclusive carregando).
  */
+export const hostDoAlvo = (alvo, host) => host === alvo.host || (alvo.hostsAlternativos ?? []).includes(host);
 export const classificar = (alvo, { url, html = '' }) => {
   let u;
   try {
@@ -268,7 +269,7 @@ export const classificar = (alvo, { url, html = '' }) => {
 
   const keycloak = /\/realms\//.test(u.pathname);
   if (keycloak) return linkBroker(html, url) ? 'BROKER' : 'LOGIN';
-  if (u.hostname !== alvo.host) return 'OUTRO';
+  if (!hostDoAlvo(alvo, u.hostname)) return 'OUTRO';
   if (alvo.autenticado(u.pathname, String(html))) return 'AUTENTICADO';
   if (alvo.familia === 'tjto' && linkBroker(html, url)) return 'BROKER';
   if (/\/(pre-)?login\/?$|identificarSolicitante/i.test(u.pathname) || /identificarSolicitante/.test(html)
@@ -353,7 +354,7 @@ const percorrer = async (page, chave, esperaMs) => {
     }
 
     // Voltou ao host do alvo fora da aplicação (ex.: `/home` 404 da Sigfácil): ir à aplicação.
-    if (estado === 'OUTRO' && alvo.depois && !depoisVisitado && hostDe(page.url()) === alvo.host) {
+    if (estado === 'OUTRO' && alvo.depois && !depoisVisitado && hostDoAlvo(alvo, hostDe(page.url()))) {
       depoisVisitado = true;
       log(`${chave}: login voltou fora da aplicação; indo para ${alvo.depois}`);
       await page.goto(alvo.depois, { waitUntil: 'domcontentloaded', timeout: 45000 }).catch(() => undefined);

@@ -23,6 +23,8 @@ test('tela de login do proprio alvo: reabre pela entrada, que dispara o SSO', ()
 });
 
 test('Sigfacil que volta para /home: vai para a aplicacao pelo depois', () => {
+  assert.deepEqual(proximoPasso(ALVOS.jucees, 'OUTRO', zero, 0, 'simplifica.es.gov.br'), { ir: 'depois' });
+  assert.deepEqual(proximoPasso(ALVOS.jucees, 'OUTRO', zero, 0, 'simplifica.es.gov.br.exemplo.test'), { esperar: true });
   assert.deepEqual(proximoPasso(ALVOS.jucees, 'OUTRO', zero, 0, 'www.simplifica.es.gov.br'), { ir: 'depois' });
   // Host de outro lugar enquanto carrega: esperar, não navegar.
   assert.deepEqual(proximoPasso(ALVOS.jucees, 'OUTRO', zero, 0, 'sso.acesso.gov.br'), { esperar: true });

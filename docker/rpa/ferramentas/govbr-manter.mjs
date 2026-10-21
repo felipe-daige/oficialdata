@@ -23,7 +23,7 @@
  */
 import { appendFile, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ALVOS, caminhoSeguro, classificar, linkBroker, resolverAlvos } from './govbr-encadear.mjs';
+import { ALVOS, caminhoSeguro, classificar, linkBroker, resolverAlvos, hostDoAlvo } from './govbr-encadear.mjs';
 
 // Quanto esperar parado no gov.br antes de concluir que o SSO não vai completar sozinho.
 const ESPERA_GOVBR_MS = 15000;
@@ -50,7 +50,7 @@ export const proximoPasso = (alvo, estado, tentativas, msNoGovbr, host = '') => 
   if (estado === 'BROKER') return tentativas.broker < 1 ? { ir: 'broker' } : { fim: 'CAIU' };
   if (estado === 'LOGIN') return tentativas.entrada < 1 ? { ir: 'entrada' } : { fim: 'CAIU' };
   if (estado === 'GOVBR') return msNoGovbr >= ESPERA_GOVBR_MS ? { fim: 'CAIU' } : { esperar: true };
-  if (estado === 'OUTRO' && alvo.depois && tentativas.depois < 1 && host === alvo.host) return { ir: 'depois' };
+  if (estado === 'OUTRO' && alvo.depois && tentativas.depois < 1 && hostDoAlvo(alvo, host)) return { ir: 'depois' };
   return { esperar: true };
 };
 
