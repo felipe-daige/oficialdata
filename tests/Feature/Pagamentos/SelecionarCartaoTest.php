@@ -91,3 +91,11 @@ it('o bloco da recarga tem Selecionar cartão e Adicionar cartão à mão', func
         ->toContain('data-meios-selecionar')
         ->and(substr_count($html, 'data-meios-selecionar='))->toBe(1);
 });
+
+it('sem cartão salvo e com a recarga desligada, os dois botões aparecem também', function () {
+    $user = User::factory()->create();
+
+    $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
+
+    expect($html)->toContain('data-meios-abrir="selecionar"')->toContain('data-meios-abrir="adicionar"');
+});

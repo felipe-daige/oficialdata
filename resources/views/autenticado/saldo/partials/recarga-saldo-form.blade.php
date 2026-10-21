@@ -49,13 +49,14 @@
     @endunless
     @if($cartaoRecarga)
         <p class="mt-2 text-sm text-gray-500">Cobra no cartão <span class="font-semibold text-gray-700">{{ $cartaoRecarga->rotulo() }}</span>. Nada é cobrado agora, a menos que o saldo já esteja abaixo do limite.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-            <button type="button" data-meios-abrir="selecionar"
-                    class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Selecionar cartão</button>
-            <button type="button" data-meios-abrir="adicionar"
-                    class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Adicionar cartão</button>
-        </div>
     @else
-        <p class="mt-2 text-sm text-gray-500">A 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica registrado para as próximas.</p>
+        <p class="mt-2 text-sm text-gray-500">Sem cartão salvo: a 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica salvo para as próximas. Ou salve um cartão antes, em "Adicionar cartão".</p>
     @endif
+    {{-- Sempre à mão (pedido do dono, 2026-10-21), com ou sem cartão salvo. --}}
+    <div class="mt-2 flex flex-wrap gap-2">
+        <button type="button" data-meios-abrir="selecionar"
+                class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Selecionar cartão</button>
+        <button type="button" data-meios-abrir="adicionar"
+                class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Adicionar cartão</button>
+    </div>
 </div>

@@ -414,7 +414,7 @@ it('a tela de saldo no Asaas avisa que a 1ª recarga é paga agora, no cartão',
 
     expect($html)->toContain('id="recarga-asaas-aviso"')
         ->toContain('recarga-saldo-documento')
-        ->toContain('A 1ª recarga é paga agora');
+        ->toContain('a 1ª recarga é paga agora');
 });
 
 it('o e-mail da recarga automática não diz Mercado Pago', function () {

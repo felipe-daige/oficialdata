@@ -79,7 +79,7 @@ it('a tela oferece ligar com o cartão salvo e o desligar não remove o cartão'
 
     $html = get('/app/saldo')->assertOk()->getContent();
     expect($html)->toContain('Mastercard •••• 9686')
-        ->not->toContain('A 1ª recarga é paga agora');
+        ->not->toContain('Sem cartão salvo');
 
     RecargaAutomatica::create([
         'user_id' => $user->id, 'gatilho' => 'saldo', 'gateway' => 'asaas', 'status' => 'ativa', 'limite_creditos' => 20,
