@@ -56,3 +56,6 @@ Log 21/10/2026 — JUCEES: login confirmado por inspeção visual X11 no contain
 
 
 Log 21/10/2026 03:13 BRT — JUCEES: corrigido host oficial alternativo simplifica.es.gov.br (sem www), observado no redirecionamento real. Detector antigo recusava host e recuperação de /home; lista explícita agora aceita somente os dois hosts oficiais. 34 testes passaram, incluindo domínio semelhante recusado e ausência de marcador não autenticada. Keep-alive corrigido implantado só no container JUCEES; consentimento humano confirmou rodada06:13:23Z VIVO nas duas páginas, lease vazio. Sem emissão, pagamento ou reativação comercial. Manutenção prolongada e pós-reboot pendentes.
+
+
+Log 21/10/2026 — Limite da correção JUCEES: rodada06:16:42Z voltou a INDEFINIDO em /home após rodada positiva06:13:23Z. Aceitar host alternativo não resolveu integralmente o retorno404; não declarar estabilidade nem atribuir toda a causa ao www. JUCESE permanece positiva em22 leituras até06:15:06Z. Sessões preservadas; investigação do fluxo de manutenção pendente.

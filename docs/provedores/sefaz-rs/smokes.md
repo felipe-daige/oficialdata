@@ -70,3 +70,6 @@ Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-s
 
 
 Log 21/10/2026 — CCC: reserva central de processo/aba ativada no atendente ocioso, fila vazia, Chrome preservado. 34 testes aprovados (11 CCC); heartbeat novo DESCONHECIDA, sem consulta externa e sem declaração de recuperação comercial. Backup e rollback em docs/plataforma/rpa/contrato-sessoes.md, seção Adoção consentida e reserva legada.
+
+
+Log 21/10/2026 — CCC preparado para login humano em rpa-humano-ccc, volume rpa-perfil-ccc, rede própria172.17.0.3 e limites1CPU/1GiB. Chrome sem CDP, entrada oficial /NFE/CCC, VNC5905 temporário restrito ao IP autorizado com expiração15min. Atendente produtivo preservado EXPIRADA, fila vazia. Login, integração e consulta real ainda pendentes; sem reativação comercial.
