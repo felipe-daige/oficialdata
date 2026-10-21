@@ -167,6 +167,38 @@ window.initPlanos = function () {
     var gerarAsaasBtn = document.getElementById('assinatura-asaas-gerar');
     if (gerarAsaasBtn) gerarAsaasBtn.addEventListener('click', gerarFaturaAsaas);
 
+    // Cartão salvo: cobra a 1ª mensalidade agora pelo token e a conta já sai assinada.
+    function pagarNoCartaoSalvo() {
+        if (!pedido) return;
+        var btn = document.getElementById('assinatura-cartao-pagar');
+        var rotulo = btn.textContent;
+        document.getElementById('assinatura-erro').classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = 'Cobrando no cartão...';
+        fetch(pedido.modo === 'trocar' ? window.__TROCAR_URL : window.__ASSINAR_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
+            body: JSON.stringify({ plano: pedido.plano, ciclo: cicloAtual(), pagamento: 'cartao_salvo' }),
+        }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+            .then(function (res) {
+                if (!res.ok) {
+                    mostrarErro((res.j && (res.j.error || res.j.message)) || 'O cartão não foi cobrado.');
+                    btn.disabled = false;
+                    btn.textContent = rotulo;
+                    return;
+                }
+                window.location.reload();
+            })
+            .catch(function () {
+                mostrarErro('Falha de rede.');
+                btn.disabled = false;
+                btn.textContent = rotulo;
+            });
+    }
+
+    var cartaoPagarBtn = document.getElementById('assinatura-cartao-pagar');
+    if (cartaoPagarBtn) cartaoPagarBtn.addEventListener('click', pagarNoCartaoSalvo);
+
     document.querySelectorAll('[data-assinar]').forEach(function (btn) {
         btn.addEventListener('click', function () {
             abrirAsaas(btn.getAttribute('data-plano'), btn.getAttribute('data-modo') || 'assinar');

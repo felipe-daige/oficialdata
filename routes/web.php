@@ -546,6 +546,9 @@ Route::middleware([
         ->name('app.assinatura.trocar');
     Route::post('/app/assinatura/cancelar', [\App\Http\Controllers\Dashboard\AssinaturaController::class, 'cancelar'])
         ->name('app.assinatura.cancelar');
+    // Cartão salvo único: passa a assinatura do boleto/Pix para o cartão da carteira.
+    Route::post('/app/assinatura/cartao', [\App\Http\Controllers\Dashboard\AssinaturaController::class, 'usarCartao'])
+        ->middleware('throttle:10,1')->name('app.assinatura.cartao');
 
     // Recarga automática por saldo baixo (cartão salvo no Asaas).
     Route::post('/app/recarga-automatica/saldo', [\App\Http\Controllers\Dashboard\RecargaController::class, 'criarPorSaldo'])

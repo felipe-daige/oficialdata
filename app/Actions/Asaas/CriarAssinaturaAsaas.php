@@ -2,11 +2,14 @@
 
 namespace App\Actions\Asaas;
 
+use App\Models\AccountSubscription;
+use App\Models\CartaoSalvo;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ClienteAsaas;
 use App\Services\Asaas\ReferenciaAssinatura;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 
@@ -37,6 +40,60 @@ class CriarAssinaturaAsaas
     /** @return array{invoice_url: string, asaas_subscription_id: string} */
     public function execute(User $user, string $codigoPlano, string $ciclo, ?string $documento): array
     {
+        return $this->abrir($user, $documento, $this->dados($user, $codigoPlano, $ciclo), self::DIAS_PRIMEIRO_VENCIMENTO);
+    }
+
+    /**
+     * Assina pelo cartão salvo (2026-10-21): assinatura `CREDIT_CARD` com o token, vencendo hoje — o
+     * Asaas cobra a 1ª na criação (sandbox) e ela é aplicada aqui mesmo, então a conta sai assinada
+     * desta chamada. As próximas mensalidades caem no mesmo cartão. Recusa = `400` com a mensagem.
+     *
+     * @return array{asaas_subscription_id: string, assinada: bool}
+     */
+    public function comCartaoSalvo(User $user, string $codigoPlano, string $ciclo, CartaoSalvo $cartao, string $ip): array
+    {
+        $dados = $this->dados($user, $codigoPlano, $ciclo);
+
+        try {
+            $assinatura = $this->client->criarAssinatura([
+                'customer' => $cartao->asaas_customer_id,
+                'billingType' => 'CREDIT_CARD',
+                'nextDueDate' => Carbon::now('America/Sao_Paulo')->toDateString(),
+                'creditCardToken' => $cartao->asaas_card_token,
+                'remoteIp' => $ip,
+            ] + $dados);
+        } catch (RequestException $e) {
+            $motivo = (string) ($e->response->json('errors.0.description') ?: 'O cartão foi recusado.');
+            $cartao->update(['ultimo_erro' => mb_substr($motivo, 0, 250), 'ultimo_erro_em' => now()]);
+            throw new RuntimeException($motivo);
+        }
+
+        $id = (string) ($assinatura['id'] ?? '');
+        if ($id === '') {
+            throw new RuntimeException('O Asaas não criou a assinatura. Tente de novo em instantes.');
+        }
+
+        // A 1ª cobrança já vem paga: aplica agora (assina a conta) em vez de esperar o webhook, que
+        // depois chega e é idempotente.
+        foreach ($this->client->cobrancasDaAssinatura($id) as $cobranca) {
+            try {
+                app(ProcessarCobrancaAsaas::class)->execute((string) $cobranca['id']);
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        $assinada = AccountSubscription::where('user_id', $user->id)
+            ->where('asaas_subscription_id', $id)
+            ->where('status', AccountSubscription::STATUS_ATIVA)
+            ->exists();
+
+        return ['asaas_subscription_id' => $id, 'assinada' => $assinada];
+    }
+
+    /** @return array{value: float, cycle: string, description: string, externalReference: string} */
+    private function dados(User $user, string $codigoPlano, string $ciclo): array
+    {
         $ciclo = $ciclo === 'anual' ? 'anual' : 'mensal';
 
         $plan = SubscriptionPlan::where('codigo', $codigoPlano)->where('is_active', true)->first();
@@ -49,12 +106,12 @@ class CriarAssinaturaAsaas
             throw new RuntimeException('Plano sem preço para este ciclo.');
         }
 
-        return $this->abrir($user, $documento, [
+        return [
             'value' => round($centavos / 100, 2),
             'cycle' => $ciclo === 'anual' ? 'YEARLY' : 'MONTHLY',
             'description' => "OficialData {$plan->nome} ({$ciclo})",
             'externalReference' => ReferenciaAssinatura::montar($user->id, $plan->codigo, $ciclo),
-        ], self::DIAS_PRIMEIRO_VENCIMENTO);
+        ];
     }
 
     /**

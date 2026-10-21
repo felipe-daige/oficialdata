@@ -266,6 +266,17 @@
          Asaas e mostra o link dela. Daqui vem só o esqueleto canônico. --}}
     <x-modal-painel id="assinatura-modal" titulo="Pagamento da assinatura" largura="28rem"
                     fechar-id="assinatura-fechar" :esc-externo="true">
+            @php $cartaoAssinatura = auth()->user() ? app(\App\Services\Pagamentos\CarteiraCartoes::class)->ativo(auth()->user()) : null; @endphp
+            @if($cartaoAssinatura)
+                {{-- Cartão salvo (2026-10-21): a 1ª mensalidade é cobrada agora e as próximas caem no mesmo cartão. --}}
+                <div id="assinatura-cartao" class="space-y-2 pb-3 mb-3 border-b border-gray-200">
+                    <p class="text-sm text-gray-700">Pague agora no cartão salvo <strong>{{ $cartaoAssinatura->rotulo() }}</strong>. As próximas mensalidades caem nele.</p>
+                    <div class="flex">
+                        <x-botao-modal id="assinatura-cartao-pagar">Pagar agora no cartão {{ $cartaoAssinatura->rotulo() }}</x-botao-modal>
+                    </div>
+                    <p class="text-sm text-gray-500">Prefere outra forma? Abaixo, Pix, boleto ou outro cartão.</p>
+                </div>
+            @endif
             <div id="assinatura-asaas" class="space-y-3">
                 <p class="text-sm text-gray-700">Você escolhe <strong>Pix, boleto ou cartão</strong> na página de pagamento do Asaas. No cartão, as próximas mensalidades são cobradas automaticamente.</p>
                 @if($pedirDocumento ?? false)
