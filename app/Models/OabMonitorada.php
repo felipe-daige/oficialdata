@@ -11,6 +11,12 @@ use Illuminate\Support\Facades\DB;
 /** OAB que a conta acompanha — docs/produtos/monitoramento-processos/djen-monitoramento-por-oab.md §F3. */
 class OabMonitorada extends Model
 {
+    protected static function booted(): void
+    {
+        // Quem ativou o monitoramento, para a trilha admin: a requisição do membro roda como dono.
+        static::created(fn (self $alvo) => \App\Support\Trilha\AutoriaMonitoramento::registrar($alvo));
+    }
+
     protected $table = 'oabs_monitoradas';
 
     protected $fillable = ['user_id', 'numero', 'uf', 'complemento', 'titular_nome', 'estados', 'estados_sugeridos', 'status',

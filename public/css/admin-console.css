@@ -210,8 +210,8 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
         grid-template-areas:
             "quando  quando  quando  seta"
-            "pedido  pedido  pedido  pedido"
             "quem    quem    quem    quem"
+            "pedido  pedido  pedido  pedido"
             "result  result  result  result"
             "tempo   custo   cobrado margem";
         gap: 4px 8px;
@@ -221,7 +221,7 @@
     .trilha-pedidos .trilha-pcel--seta { grid-area: seta; width: auto; justify-self: end; }
     .trilha-pedidos .trilha-pcel--quando { grid-area: quando; display: flex !important; gap: 8px; align-items: baseline; }
     .trilha-pedidos .trilha-pcel--pedido { grid-area: pedido; min-width: 0; }
-    .trilha-pedidos .trilha-pcel--pedido .trilha-alvo > div:first-child { font-size: 15px; }
+    .trilha-pedidos .trilha-pcel--quem .font-semibold { font-size: 15px; }
     .trilha-pedidos .trilha-pcel--quem { grid-area: quem; }
     .trilha-pedidos .trilha-pcel--resultado { grid-area: result; min-width: 0; }
     .trilha-pedidos .trilha-pcel--tempo { grid-area: tempo; }
@@ -270,7 +270,7 @@
 /* Trilha — monitorados (processos, partes e OAB; certidões): uma lista, verificações no expandir.
    No celular a linha vira cartão: situação e seta no topo, alvo, conta e uma grade de quatro números. */
 .trilha-monitorados .trilha-mcel--seta { width: 44px; }
-.trilha-monitorados .trilha-mcel--conta { min-width: 120px; }
+.trilha-monitorados .trilha-mcel--conta { min-width: 160px; }
 .trilha-monitorados .trilha-mcel--ultima { min-width: 150px; }
 .trilha-monitorados tbody[data-aberto="1"] > .trilha-monitorado-cab { background-color: var(--ui-surface-muted); }
 @media (max-width: 640px) {

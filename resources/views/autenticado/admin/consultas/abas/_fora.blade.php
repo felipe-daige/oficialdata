@@ -30,7 +30,11 @@
                             @if($ex->categoria === 'sem_cliente') style="background-color:var(--ui-tint-red-bg)" @endif>
                             <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Quando">{{ $_fmt($ex->created_at, 'd/m/Y H:i:s') }}</td>
                             <td class="px-3 py-2 align-top" data-label="Quem pediu">
-                                @if($ex->quem_id !== null)
+                                @if($ex->quem_id !== null && ($ex->ator_id ?? null) !== null)
+                                    {{-- Quem da conta estava agindo quando a chamada saiu (log de atividade, um ator só). --}}
+                                    @include('autenticado.admin.consultas._quem', ['ator' => (object) ['id' => $ex->ator_id, 'nome' => $ex->ator_nome, 'email' => $ex->ator_email, 'membro' => $ex->ator_membro],
+                                        'dono' => (object) ['id' => $ex->quem_id, 'nome' => $ex->quem_nome, 'email' => $ex->quem_email], 'semAutor' => null, 'aba' => 'fora'])
+                                @elseif($ex->quem_id !== null)
                                     <a href="{{ route('app.admin.consultas', ['user' => $ex->quem_id]) }}" class="text-gray-900 hover:underline">{{ $ex->quem_nome }}</a>
                                     <div class="text-sm text-gray-500">{{ $ex->quem_email }}@if($ex->categoria === 'interno') · interno @endif</div>
                                 @elseif($ex->categoria === 'sem_cliente')

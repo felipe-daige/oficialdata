@@ -61,7 +61,8 @@ it('exibe autoria somente quando o executor difere do titular', function () {
 
 it('a linha do pedido traz quando, quem, resultado, tempo, custo, cobrado e margem', function () {
     $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
-        ->assertSeeInOrder(['data-consulta-lote="'.$this->loteId.'"', 'data-col="quando"', 'data-col="pedido"', 'data-col="quem"',
+        // Quem pediu antes do alvo (Felipe, 21/10/2026).
+        ->assertSeeInOrder(['data-consulta-lote="'.$this->loteId.'"', 'data-col="quando"', 'data-col="quem"', 'data-col="pedido"',
             'data-col="resultado"', 'data-col="tempo"', 'data-col="custo"', 'data-col="cobrado"', 'data-col="margem"'], false)
         ->assertSee('1 sucesso')
         ->assertDontSee('Horários e tempos');

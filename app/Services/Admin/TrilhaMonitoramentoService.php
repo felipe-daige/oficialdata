@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Services\Monitoramento\RegistroExecucaoMonitoramento as Execucao;
 use App\Support\NomeFonte;
+use App\Support\Trilha\AutoriaMonitoramento;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -169,37 +170,44 @@ class TrilhaMonitoramentoService
             ->when(filled($filtros['ate'] ?? null), fn ($q) => $q->where('created_at', '<=', $filtros['ate'].' 23:59:59'))
             ->groupBy('tipo', 'alvo_id');
 
-        return $this->baseMonitoramentos($filtros)
+        $pagina = $this->baseMonitoramentos($filtros)
             ->leftJoinSub($verificacoes, 'ex', fn ($j) => $j->on('ex.tipo', '=', 'm.tipo')->on('ex.alvo_id', '=', 'm.alvo_id'))
             ->select('m.*', 'u.name as user_nome', 'u.email as user_email', 'ex.ultima_verificacao', 'ex.ultimo_desfecho',
                 'ex.ultimas_novidades', 'ex.ultima_cobranca')
             ->selectRaw('coalesce(ex.verificacoes, 0) AS verificacoes, coalesce(ex.cobrado, 0) AS cobrado')
+            // Quem ativou (21/10/2026): a linha guarda o dono; o membro que clicou vem do log da conta.
+            ->selectRaw(AutoriaMonitoramento::atorSql(
+                // Postgres com `standard_conforming_strings`: a barra invertida do FQCN é literal.
+                "CASE m.tipo WHEN 'processo' THEN '".\App\Models\Processo::class."' WHEN 'parte' THEN '".\App\Models\VigilanciaParte::class."' ELSE '".\App\Models\OabMonitorada::class."' END",
+                'm.alvo_id', 'm.user_id', 'm.inicio').' AS ator_id')
             ->orderByRaw("CASE m.situacao WHEN 'ativo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END")
             ->orderByRaw('coalesce(m.fim, m.inicio) DESC NULLS LAST')
             ->orderByDesc('m.alvo_id')
-            ->paginate($porPagina, ['*'], self::PAGINA_MONITORAMENTOS)
-            ->through(function (object $m) {
-                $m->tipo_rotulo = match ($m->tipo) {
-                    Execucao::TIPO_PROCESSO => 'Processo',
-                    Execucao::TIPO_PARTE => 'Parte',
-                    Execucao::TIPO_OAB => 'OAB',
-                    default => $m->tipo,
-                };
-                $m->fonte_nome = match (true) {
-                    (bool) $m->fonte_chave => $this->nomeFonte($m->fonte_chave),
-                    filled($m->parte_tribunal) => \App\Support\Monitoramento\TribunalCnj::sigla($m->parte_tribunal)
-                        .($m->parte_grau ? " · {$m->parte_grau}º grau" : ''),
-                    default => null,
-                };
-                $m->fim_aproximado = (bool) $m->fim_aproximado;
-                $m->cobrado = round((float) $m->cobrado, 2);
-                $m->ultimo_rotulo = $m->ultimo_desfecho !== null
-                    ? $this->rotuloDesfecho($m->tipo, $m->ultimo_desfecho, (int) $m->ultimas_novidades, [])
-                    : null;
-                $m->cobranca_rotulo = $m->ultima_cobranca !== null ? $this->rotuloCobranca($m->ultima_cobranca) : null;
+            ->paginate($porPagina, ['*'], self::PAGINA_MONITORAMENTOS);
+        AutoriaMonitoramento::anexarNomes($pagina->items());
 
-                return $m;
-            });
+        return $pagina->through(function (object $m) {
+            $m->tipo_rotulo = match ($m->tipo) {
+                Execucao::TIPO_PROCESSO => 'Processo',
+                Execucao::TIPO_PARTE => 'Parte',
+                Execucao::TIPO_OAB => 'OAB',
+                default => $m->tipo,
+            };
+            $m->fonte_nome = match (true) {
+                (bool) $m->fonte_chave => $this->nomeFonte($m->fonte_chave),
+                filled($m->parte_tribunal) => \App\Support\Monitoramento\TribunalCnj::sigla($m->parte_tribunal)
+                    .($m->parte_grau ? " · {$m->parte_grau}º grau" : ''),
+                default => null,
+            };
+            $m->fim_aproximado = (bool) $m->fim_aproximado;
+            $m->cobrado = round((float) $m->cobrado, 2);
+            $m->ultimo_rotulo = $m->ultimo_desfecho !== null
+                ? $this->rotuloDesfecho($m->tipo, $m->ultimo_desfecho, (int) $m->ultimas_novidades, [])
+                : null;
+            $m->cobranca_rotulo = $m->ultima_cobranca !== null ? $this->rotuloCobranca($m->ultima_cobranca) : null;
+
+            return $m;
+        });
     }
 
     /**

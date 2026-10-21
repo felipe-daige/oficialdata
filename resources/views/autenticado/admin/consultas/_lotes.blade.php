@@ -18,8 +18,8 @@
                     <tr>
                         <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
                         <th class="px-3 py-2.5 text-left">Quando</th>
-                        <th class="px-3 py-2.5 text-left">Pedido</th>
                         <th class="px-3 py-2.5 text-left">Quem pediu</th>
+                        <th class="px-3 py-2.5 text-left">Pedido</th>
                         <th class="px-3 py-2.5 text-left">Resultado</th>
                         <th class="px-3 py-2.5 text-left">Tempo</th>
                         <th class="px-3 py-2.5 text-right" title="O que a OficialData pagou aos provedores nas fontes deste pedido (ledger provedor_custos).">Custo</th>
@@ -48,40 +48,37 @@
                                 <div class="font-semibold text-gray-900 tabular-nums">{{ $_fmt($lote->criado_em ?? $lote->ultima, 'H:i') ?? '—' }}</div>
                                 <div class="text-sm text-gray-500 tabular-nums">{{ $_fmt($lote->criado_em ?? $lote->ultima, 'd/m/Y') }}</div>
                             </td>
-                            {{-- O alvo é o ASSUNTO do pedido: no celular vira o destaque do cartão. --}}
+                            {{-- Quem apertou, por qual tela, e de quem é a conta: o lote é cobrado do dono e
+                                 executado por qualquer assento. Vem antes do alvo (Felipe, 21/10/2026). --}}
+                            <td class="px-3 py-2 align-top trilha-pcel--quem" data-col="quem">
+                                @include('autenticado.admin.consultas._quem', [
+                                    'ator' => $_outrosExecutores->isNotEmpty()
+                                        ? (object) ['id' => $_outrosExecutores->first()->id, 'nome' => $_outrosExecutores->pluck('name')->implode(', '), 'email' => $_outrosExecutores->first()->email, 'membro' => true]
+                                        : null,
+                                    'dono' => (object) ['id' => $lote->user_id, 'nome' => $lote->user_nome, 'email' => $lote->user_email],
+                                    'semAutor' => $lote->interna ? 'conta interna' : 'dono da conta', 'aba' => $aba])
+                                <div class="text-sm text-gray-700 mt-0.5" title="Tela de onde o pedido saiu">via {{ $lote->tela }}</div>
+                            </td>
+                            {{-- O alvo sem destaque (Felipe, 21/10/2026): quem pediu e por qual tela importam mais. --}}
                             <td class="px-3 py-2 align-top trilha-pcel--pedido" data-col="pedido">
-                                <div class="trilha-alvo">
+                                <div class="trilha-pedido-alvo">
                                     @if($lote->alvos === 1)
                                         {{-- Sem razão social o documento é o que identifica: um "—" na primeira
                                              linha e o CPF embaixo parecia alvo vazio. --}}
                                         @if(filled($lote->alvo_nome) || ! $lote->alvo_documento)
-                                            <div class="font-semibold text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
+                                            <div class="text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
                                         @endif
                                         @if($lote->alvo_documento)
-                                            <div class="text-sm font-mono {{ filled($lote->alvo_nome) ? 'text-gray-500' : 'font-semibold text-gray-900' }}">{{ Documento::formatar($lote->alvo_documento) }}</div>
+                                            <div class="text-sm font-mono {{ filled($lote->alvo_nome) ? 'text-gray-500' : 'text-gray-900' }}">{{ Documento::formatar($lote->alvo_documento) }}</div>
                                         @endif
                                     @else
-                                        <div class="font-semibold text-gray-900">{{ $lote->alvos }} alvos</div>
+                                        <div class="text-gray-900">{{ $lote->alvos }} alvos</div>
                                     @endif
                                 </div>
                                 <div class="text-sm text-gray-600 mt-0.5">
                                     <span class="font-mono">#{{ $lote->id }}</span> · <span class="trilha-status">{{ $lote->status_label }}</span>
-                                    · {{ $lote->fontes }} {{ $lote->fontes === 1 ? 'fonte' : 'fontes' }} · <span title="Tela de onde o pedido saiu">via {{ $lote->tela }}</span>
+                                    · {{ $lote->fontes }} {{ $lote->fontes === 1 ? 'fonte' : 'fontes' }}
                                 </div>
-                            </td>
-                            {{-- Quem apertou, e de quem é a conta: o lote é cobrado do dono e executado por qualquer assento. --}}
-                            <td class="px-3 py-2 align-top trilha-pcel--quem" data-col="quem">
-                                @if($_outrosExecutores->isNotEmpty())
-                                    <div>
-                                        @foreach($_outrosExecutores as $executor)
-                                            <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="text-gray-900 hover:underline" title="{{ $executor->email }}">{{ $executor->name }}</a>@if(! $loop->last), @endif
-                                        @endforeach
-                                    </div>
-                                    <div class="text-sm text-gray-500">membro · conta de <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="hover:underline" title="{{ $lote->user_email }}">{{ $lote->user_nome }}</a></div>
-                                @else
-                                    <div><a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline" title="{{ $lote->user_email }}">{{ $lote->user_nome }}</a></div>
-                                    <div class="text-sm text-gray-500">{{ $lote->interna ? 'conta interna' : 'dono da conta' }}</div>
-                                @endif
                             </td>
                             {{-- A quebra por desfecho faz a linha valer sozinha: sem ela o operador abriria todos os lotes para achar a falha. --}}
                             <td class="px-3 py-2 align-top trilha-pcel--resultado" data-col="resultado">

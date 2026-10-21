@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Support\NomeFonte;
+use App\Support\Trilha\AutoriaMonitoramento;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -48,12 +49,17 @@ class TrilhaExecucoesService
     /** @param  array<string, mixed>  $filtros  user, fonte, lote, de, ate e execucao (`sem_cliente`) */
     public function execucoes(array $filtros, int $porPagina = 25): LengthAwarePaginator
     {
-        return $this->base($filtros)
+        $pagina = $this->base($filtros)
             ->select('pc.*', 'cl.origem as lote_origem', 'u.id as quem_id', 'u.name as quem_nome',
                 'u.email as quem_email', 'u.is_admin as quem_admin')
+            // Quem da conta estava agindo quando a chamada saiu (21/10/2026): a conta não diz se foi o
+            // dono ou um membro.
+            ->selectRaw(AutoriaMonitoramento::atorDaChamadaSql('pc.account_id', 'pc.created_at').' AS ator_id')
             ->orderByDesc('pc.created_at')->orderByDesc('pc.id')
-            ->paginate($porPagina, ['*'], self::PAGINA)
-            ->through(fn (object $r) => $this->montar($r));
+            ->paginate($porPagina, ['*'], self::PAGINA);
+        AutoriaMonitoramento::anexarNomes($pagina->items(), 'quem_id');
+
+        return $pagina->through(fn (object $r) => $this->montar($r));
     }
 
     /** Números do MESMO recorte da lista. */

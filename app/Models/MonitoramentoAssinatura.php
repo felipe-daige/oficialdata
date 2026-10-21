@@ -9,6 +9,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MonitoramentoAssinatura extends Model
 {
+    protected static function booted(): void
+    {
+        // Quem ativou o monitoramento, para a trilha admin: a requisição do membro roda como dono.
+        static::created(fn (self $alvo) => \App\Support\Trilha\AutoriaMonitoramento::registrar($alvo));
+    }
+
     use HasFactory;
 
     protected $table = 'monitoramento_assinaturas';

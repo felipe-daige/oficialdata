@@ -15,7 +15,7 @@
                         <tr>
                             <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
                             <th class="px-3 py-2.5 text-left">Situação</th>
-                            <th class="px-3 py-2.5 text-left">Conta</th>
+                            <th class="px-3 py-2.5 text-left">Quem ativou</th>
                             <th class="px-3 py-2.5 text-left">Alvo</th>
                             <th class="px-3 py-2.5 text-left">Início</th>
                             <th class="px-3 py-2.5 text-left">Encerramento</th>
@@ -38,8 +38,10 @@
                                 <td class="px-3 py-2 align-top whitespace-nowrap trilha-mcel--situacao" data-col="situacao">
                                     <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_corSit }};background-color:{{ $_fundoSit }}">{{ $_rotSit }}</span>
                                 </td>
-                                <td class="px-3 py-2 align-top trilha-mcel--conta" data-col="conta">
-                                    <a href="{{ route('app.admin.consultas', ['aba' => 'processos', 'user' => $mon->user_id]) }}" class="text-gray-900 hover:underline" title="{{ $mon->user_email }}">{{ $mon->user_nome }}</a>
+                                {{-- Quem ativou, não só a conta: a requisição do membro roda como dono (21/10/2026). --}}
+                                <td class="px-3 py-2 align-top trilha-mcel--conta" data-col="quem">
+                                    @include('autenticado.admin.consultas._quem', ['ator' => $mon->ator_id ? (object) ['id' => $mon->ator_id, 'nome' => $mon->ator_nome, 'email' => $mon->ator_email, 'membro' => $mon->ator_membro] : null,
+                                        'dono' => (object) ['id' => $mon->user_id, 'nome' => $mon->user_nome, 'email' => $mon->user_email], 'semAutor' => 'quem ativou não registrado', 'aba' => 'processos'])
                                 </td>
                                 <td class="px-3 py-2 align-top trilha-mcel--alvo" data-col="alvo">
                                     <div class="text-gray-900 {{ $mon->tipo === 'processo' ? 'font-mono whitespace-nowrap' : '' }}">{{ $mon->rotulo ?: '—' }}</div>

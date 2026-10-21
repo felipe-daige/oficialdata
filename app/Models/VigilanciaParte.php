@@ -29,6 +29,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class VigilanciaParte extends Model
 {
+    protected static function booted(): void
+    {
+        // Quem ativou (ou reativou) a vigilância, para a trilha admin: a requisição do membro roda como dono.
+        static::saved(function (self $vigilancia) {
+            if (($vigilancia->status ?? self::STATUS_ATIVA) === self::STATUS_ATIVA && ($vigilancia->wasRecentlyCreated || $vigilancia->wasChanged('status'))) {
+                \App\Support\Trilha\AutoriaMonitoramento::registrar($vigilancia);
+            }
+        });
+    }
+
     use HasFactory;
 
     protected $table = 'vigilancias_parte';

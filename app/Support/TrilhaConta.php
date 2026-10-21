@@ -37,6 +37,12 @@ class TrilhaConta
 
     public const CONSULTA_CRIADA = 'consulta_criada';
 
+    /**
+     * Alguém ativou um monitoramento (processo, parte, OAB, certidão). Existe para a trilha admin
+     * dizer QUEM — a requisição do membro roda como dono, então a linha guarda só o dono.
+     */
+    public const MONITORAMENTO_ATIVADO = 'monitoramento_ativado';
+
     /** Entrada no caixa: recarga, bônus, ajuste manual e ESTORNO de fonte que falhou. */
     public const CREDITO = 'saldo_creditado';
 
@@ -77,6 +83,7 @@ class TrilhaConta
         self::ACAO => ['label' => 'Executou', 'grupo' => self::GRUPO_DADOS],
         self::CONSUMO => ['label' => 'Consumiu', 'grupo' => self::GRUPO_CONSUMO],
         self::CONSULTA_CRIADA => ['label' => 'Criou consulta', 'grupo' => self::GRUPO_CONSUMO],
+        self::MONITORAMENTO_ATIVADO => ['label' => 'Ativou monitoramento', 'grupo' => self::GRUPO_CONSUMO],
         self::CREDITO => ['label' => 'Entrou no caixa', 'grupo' => self::GRUPO_CONSUMO],
         self::COTA_ESTOUROU => ['label' => 'Cota esgotada', 'grupo' => self::GRUPO_CONSUMO],
         self::COTA_DEFINIDA => ['label' => 'Cota alterada', 'grupo' => self::GRUPO_EQUIPE],

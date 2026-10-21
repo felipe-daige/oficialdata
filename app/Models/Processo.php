@@ -91,6 +91,13 @@ class Processo extends Model
                 \App\Jobs\ConferirProcessoDistribuicaoJob::dispatch($processo->id)->afterCommit();
             }
         });
+
+        // Quem ativou o monitoramento, para a trilha admin: a requisição do membro roda como dono.
+        static::saved(function (Processo $processo) {
+            if ($processo->monitorado && ($processo->wasRecentlyCreated || $processo->wasChanged('monitorado'))) {
+                \App\Support\Trilha\AutoriaMonitoramento::registrar($processo);
+            }
+        });
     }
 
     /** Inclui os dormentes (detalhe, varredura, filtro explícito do acervo). */
