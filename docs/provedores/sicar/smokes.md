@@ -88,3 +88,9 @@ Token em 27,2 s; `GET /pdf/demonstrativo/{car}/gerarComRecaptcha` → 200 `appli
 páginas: "Demonstrativo da Situação das Informações Declaradas no CAR" — inscrição 26/03/2021,
 retificação 27/12/2022, 684,52 ha, 10,53 MF, centroide, condição, cobertura do solo, Reserva Legal.
 Conclusão: o PDF oficial exige um token PRÓPRIO; integrado como 2º token no provider.
+
+## 2026-10-21 — ponta a ponta pela API com PDF oficial (lote 1039)
+
+`POST /v1/consultas/car-demonstrativo` (conta 1, token "Testes", feito pelo Felipe). Lote 1039,
+`SUCESSO`, R$ 0 (cota). Comprovante arquivado = PDF oficial do SICAR (OpenPDF, 3 páginas, 12.304
+bytes), sem `comprovante_sintetico`; `comprovante_bytes_base64` fora do bloco persistido.
