@@ -53,3 +53,6 @@ Log 21/10/2026 02:25 BRT — JUCESE: após consentimento humano durante a conex�
 
 
 Log 21/10/2026 — JUCESE: keep-alive existente implantado no piloto94 sob comLease e conexão consentida reutilizada. Rodadas05:27:56Z e05:30:14Z VIVO, duas páginas autenticadas por rodada, sem reentrada ou nova autorização entre elas; lease vazio. 34 testes aprovados. Sem emissão, custos ou publicação comercial. Duas rodadas não comprovam durabilidade longa nem recuperação pós-reboot.
+
+
+Log 21/10/2026 — JUCEES preparada em container rpa-humano-jucees, perfil persistente separado, rede própria e limites1CPU/1GiB (não reserva exclusiva). Chrome sem CDP no Simplifica ES, VNC temporário restrito ao operador. Login humano pendente; sem consulta/emissão ou reativação comercial. JUCESE separada chegou a14 leituras positivas em~29min. Procedimento e limites em contrato-sessoes.md.

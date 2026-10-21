@@ -291,3 +291,24 @@ aguardar leases vazios e parar somente PID do manter após conferir cmdline; pre
 com perfil /estado/diagnostico/perfil. Não usar fechamento do container como rollback.
 
 Segunda rodada05:30:14Z: VIVO, leituras2, reentradas0, leases{}. Nenhum novo consentimento entre rodadas. Prova de manutenção no intervalo real; duração longa permanece pendente.
+
+
+### Isolamento JUCEES e capacidade — 21/10/2026
+
+Usuário aprovou isolamento também de recursos para fontes delicadas. Novo procedimento
+`scripts/rpa/preparar-login-isolado.sh` cria perfil persistente/Chrome humano sem CDP,
+container/rede próprios e nenhum binding público. Recusa nomes/URLs inválidos e colisão
+de container/volume, sem remover perfis. Imagem fixa existente; 1GiB/1CPU/pids256/shm256MiB.
+Limites não são reserva exclusiva; dimensionamento exige medições do host e concorrentes.
+Host medido com ~6,9GiB disponíveis e ~2,8GiB swap usada; não prometer CPU/RAM dedicadas
+somente por quota. Sem restart automático nesta fase humana. Perfil persiste, mas
+recuperação de container/reboot exige procedimento ainda pendente e consentimento.
+
+Aplicado em `rpa-humano-jucees`, volume `rpa-perfil-jucees`, perfil `/estado/sessao/perfil`,
+rede bridge própria172.17.0.2; não compartilha namespace com rpa-principal. Display94 é
+local ao container (não conflita com94 da JUCESE). Chrome iniciado no Simplifica ES.
+Testes de sintaxe, rejeição de identificador/URL e segunda execução recusada; inspect
+confirmou1GiB/1CPU e ports{}, ausência de DevToolsActivePort antes do login.
+VNC5904 temporário, restrito ao IP autorizado, regra15min/processo20min; RFB validado.
+Senha existente reutilizada em arquivo privado, sem registrar valor. Login humano pendente.
+JUCESE manteve14 leituras positivas até05:57:06Z (~29min), sem reentrada; Chrome93 intacto.
