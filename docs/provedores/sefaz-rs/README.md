@@ -81,3 +81,6 @@ Log 21/10/2026 — CCC preparado para login humano em rpa-humano-ccc, volume rpa
 
 
 Log 21/10/2026 — CCC isolado: login confirmado visualmente em /NFE/CCC com identificação autenticada e formulário de consulta. Usuário habilitou depuração; núcleo compartilhado instalado no rpa-humano-ccc com catálogo ccc-humano externo/consentido, sem reinício automático. Keep-alive existente, intervalo2min, primeira rodada VIVO conferida06:21:25Z e leases{}. RPA_TOKEN/TWOCAPTCHA_KEY vazios, sinais apenas locais. Nenhuma consulta por documento, emissão ou reativação comercial. Atendente produtivo ainda no perfil antigo; migração e smoke real pendentes.
+
+
+Log 21/10/2026 — Consulta CCC pelo comLease executada no piloto: SP/CNPJ empresarial61301776000136 retornou sucesso,1registro,IE105506330112. CustoR$0, sem emissão ou alteração comercial. Implementado adaptador central com parser existente, cliqueCDP, rejeição de resultado antigo e validação de formulário. Atendente aceita CCC_SESSAO_CENTRAL=1 (opt-in), valida sessão antes da fila, sem Puppeteer nesse modo. Ainda NÃO ativado na fila produtiva. Em13:31:41Z, removida pausa humana aplicada durante diagnóstico de teclado; keep-alive voltou VIVO sem novo login, preservando sessão durante~7h.55 testes aprovados no conjunto CCC/núcleo/keep-alive.

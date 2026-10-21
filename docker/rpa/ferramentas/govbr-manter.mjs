@@ -183,8 +183,8 @@ export const manterRodada = async (browser, chaves, registrar, medir = manterAlv
   const linhas = [];
   for (const alvo of chaves) {
     const resultado = browser
-      ? await medir(browser, alvo).catch(e => ({ estado: 'INDEFINIDO', reentrou: false,
-        motivo: ['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(e.code) ? e.code : 'FALHA_TECNICA',
+      ? await medir(browser, alvo).catch(e => ({ estado: e.message === 'INTERVENCAO_HUMANA' ? 'AGUARDANDO_INTERVENCAO_HUMANA' : 'INDEFINIDO', reentrou: false,
+        motivo: e.message === 'INTERVENCAO_HUMANA' ? 'PAUSA_OPERACIONAL' : (['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(e.code) ? e.code : 'FALHA_TECNICA'),
         operacao: ['goto', 'content', 'lerUrl', 'avaliar', 'Page.navigate', 'Runtime.evaluate'].includes(e.operacao) ? e.operacao : null }))
       : { estado: 'SEM_CHROME', reentrou: false };
     const linha = { ts: new Date().toISOString(), alvo, ...resultado };

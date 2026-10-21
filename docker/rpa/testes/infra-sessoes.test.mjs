@@ -113,6 +113,17 @@ test('adoção de abas recusa manifesto que atribui reinício ao Chrome externo'
   await assert.rejects(criarServicoSessoes(a.opts), /não pode ser reiniciado/);
   assert.equal(a.stats().conexoes, 0);
 });
+test('falha na conexão consentida solicita pausa persistente antes de liberar lease', async t => {
+  const a = await ambiente(t, { modo: 'externo', sessao: 'humana', cdp: 'consentido', adocao_abas: true });
+  const acoes = [];
+  const s = await criarServicoSessoes({ ...a.opts,
+    comandar: async args => { acoes.push(args[2]); return { lease: 'teste' }; },
+    conectar: async () => { throw Error('consentimento expirou'); },
+  });
+  await assert.rejects(s.comLease('piloto', () => assert.fail()), /consentimento expirou/);
+  assert.deepEqual(acoes, ['adquirir', 'pausar-humano', 'liberar']);
+  await s.encerrar();
+});
 test('consumidores possuem registros separados e flock libera após uso', async t => {
   const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
   const outro = await criarServicoSessoes({ ...a.opts, consumidor: 'outro' });

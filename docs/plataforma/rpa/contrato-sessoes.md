@@ -312,3 +312,29 @@ confirmou1GiB/1CPU e ports{}, ausência de DevToolsActivePort antes do login.
 VNC5904 temporário, restrito ao IP autorizado, regra15min/processo20min; RFB validado.
 Senha existente reutilizada em arquivo privado, sem registrar valor. Login humano pendente.
 JUCESE manteve14 leituras positivas até05:57:06Z (~29min), sem reentrada; Chrome93 intacto.
+
+
+### Consulta central CCC e reconexões humanas — 21/10/2026 10:35BRT
+
+Adaptador ccc-consulta-central.mjs usa comLease, valida pedido e origem, preenche apenas
+formulário CCC e utiliza clicar (Input.dispatchMouseEvent). Requer documento novo após
+clique antes de interpretar resultado, preserva parser existente. Teste real gratuito
+SP/CNPJ61301776000136: sucesso,1registro,IE105506330112. Não implica migração comercial.
+Atendente CCC possui modo opt-in CCC_SESSAO_CENTRAL=1 e RPA_INFRA_INSTANCIA; valida
+formulário antes de aceitar pedidos. Instalado no piloto /estado/ccc-atendente, fila
+isolada /estado/ccc-piloto preparada; NÃO ligado à fila produtiva.55 testes aprovados.
+
+Após intervalo de horas, CCC manteve sessão durante pausa, voltou VIVO ao retomar.
+JUCEES perdeu conexão e mostrou consentimento pendente; JUCESE perdeu processo Chrome.
+Cgroups das juntas: oom_kill0, max>0 (limite de memória atingido não prova causa).
+JUCESE perfil fechado187MiB copiado em backup privado antes de relançar o processo ausente;
+Chrome informou encerramento incorreto e redirecionou ao gov.br. Não apagar perfil/locks.
+Backup: /estado/diagnostico/perfil-antes-recuperacao-20261021.tar.gz; não exportar.
+
+comLease pausa instância externa adotada após falha em conectar, antes de liberar lease.
+Retomada explicitamente coordenada; não repetir consentimento em loop. Keep-alive distingue
+pausa humana de falha técnica. Correção instalada nos dois pilotos das juntas: sinais
+AGUARDANDO_INTERVENCAO_HUMANA/PAUSA_OPERACIONAL confirmados. Nenhum Chrome93 alterado.
+JUCESE exigiu copiar também govbr-encadear atualizado (export hostDoAlvo) após erro de import
+no primeiro relançamento do keep-alive; corrigido e processo confirmado. Supervisão pós-reboot
+e implantação comercial continuam pendentes; browser aberto não é prova funcional.

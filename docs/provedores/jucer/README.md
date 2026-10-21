@@ -65,3 +65,6 @@ Log 21/10/2026 03:13 BRT — JUCEES: corrigido host oficial alternativo simplifi
 
 
 Log 21/10/2026 — Limite da correção JUCEES: rodada06:16:42Z voltou a INDEFINIDO em /home após rodada positiva06:13:23Z. Aceitar host alternativo não resolveu integralmente o retorno404; não declarar estabilidade nem atribuir toda a causa ao www. JUCESE permanece positiva em22 leituras até06:15:06Z. Sessões preservadas; investigação do fluxo de manutenção pendente.
+
+
+Log 21/10/2026 10:35BRT — Revalidação após horas: JUCEES Chrome vivo com modal de consentimento, conexão perdida; JUCESE Chrome ausente, oom_kill0, causa de encerramento não comprovada. JUCESE recuperado do mesmo perfil após backup privado do perfil fechado; tela indicou encerramento incorreto e redirecionou ao gov.br. Não comprova recuperação de autenticação. Ambas pausadas: AGUARDANDO_INTERVENCAO_HUMANA/PAUSA_OPERACIONAL. Núcleo agora pausa persistente após falha de conexão consentida para impedir novas modais por rodada. Proteção implantada nos keep-alives das juntas; nenhum restart de93.

@@ -61,7 +61,13 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         let browser = conexoes.get(instancia);
         if (!browser?.isConnected()) {
           await invalidar(instancia);
-          browser = await conectar({ perfil: m.perfil, tetoMs, consentimentoMs });
+          try {
+            browser = await conectar({ perfil: m.perfil, tetoMs, consentimentoMs });
+          } catch (e) {
+            // Falha de consentimento não autoriza novas janelas a cada rodada.
+            if (externoAdotado) await comando(instancia, 'pausar-humano');
+            throw e;
+          }
           conexoes.set(instancia, browser);
         }
         // Um targetId antigo nunca adota uma aba de outra geração do Chrome.
@@ -82,7 +88,7 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         await writeFile(marcador, JSON.stringify({ pid: process.pid, inicio: new Date().toISOString() }), { mode: 0o600 });
         preparada = true;
         const protegida = {};
-        for (const metodo of ['goto', 'content', 'lerUrl', 'avaliar', 'existe', 'bringToFront']) {
+        for (const metodo of ['goto', 'content', 'lerUrl', 'avaliar', 'existe', 'bringToFront', 'clicar']) {
           protegida[metodo] = (...args) => {
             if (!ativa) return Promise.reject(Error('LEASE_INATIVA'));
             if (falha) return Promise.reject(falha);

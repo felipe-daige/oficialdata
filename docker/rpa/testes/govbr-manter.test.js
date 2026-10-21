@@ -102,6 +102,12 @@ test('falha técnica registra código e operação sem vazar mensagem ou tokens'
   assert.equal(sinais[0].operacao, 'goto');
   assert.equal(JSON.stringify(sinais).includes('privado'), false);
 });
+test('pausa humana é distinta de falha técnica no sinal de manutenção', async () => {
+  const sinais = [];
+  await manterRodada({}, ['ccc'], async linhas => sinais.push(...linhas), async () => { throw Error('INTERVENCAO_HUMANA'); });
+  assert.equal(sinais[0].estado, 'AGUARDANDO_INTERVENCAO_HUMANA');
+  assert.equal(sinais[0].motivo, 'PAUSA_OPERACIONAL');
+});
 
 test('Chrome desconectado por varias rodadas continua relatando e pode recuperar', async () => {
   const sinais = [];

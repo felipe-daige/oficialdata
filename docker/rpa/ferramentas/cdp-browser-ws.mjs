@@ -78,6 +78,21 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
         await page.lerUrl();
       },
       async bringToFront() { await cmd('Page.bringToFront', {}, sessionId); },
+      async clicar(seletor) {
+        const ponto = await page.avaliar(`(() => {
+          const e = document.querySelector(${JSON.stringify(seletor)});
+          if (!e || e.disabled) return null;
+          e.scrollIntoView({block:'center',inline:'center'});
+          const r = e.getBoundingClientRect();
+          if (!r.width || !r.height) return null;
+          const x = r.left + r.width / 2, y = r.top + r.height / 2;
+          const acima = document.elementFromPoint(x, y);
+          return acima && (acima === e || e.contains(acima)) ? {x,y} : null;
+        })()`);
+        if (!ponto || !Number.isFinite(ponto.x) || !Number.isFinite(ponto.y)) throw Error('ELEMENTO_NAO_INTERAGIVEL');
+        await cmd('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, ...ponto }, sessionId);
+        await cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, ...ponto }, sessionId);
+      },
       async close() {
         if (solta) return;
         solta = true;

@@ -143,8 +143,14 @@ export const executar = async (argv) => {
   const pedidos = join(fila, 'pedidos');
   const respostas = join(fila, 'respostas');
   for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
-  const puppeteer = await carregarPuppeteer();
-  const comReserva = process.env.RPA_INFRA_CATALOGO
+  const central = process.env.CCC_SESSAO_CENTRAL === '1';
+  const puppeteer = central ? null : await carregarPuppeteer();
+  const servico = central ? await (await import('../infra-sessoes/infra/sessoes.mjs')).criarServicoSessoes({
+    catalogo: process.env.RPA_INFRA_CATALOGO, consumidor: 'ccc-consulta', consentimentoMs: 60000,
+  }) : null;
+  const instancia = process.env.RPA_INFRA_INSTANCIA || 'govbr-recuperacao';
+  const consultaCentral = central ? (await import('./ccc-consulta-central.mjs')).consultarCccCentral : null;
+  const comReserva = !central && process.env.RPA_INFRA_CATALOGO
     ? await (await import('../infra-sessoes/infra/reserva-legada.mjs')).criarReservaLegada({
       catalogo: process.env.RPA_INFRA_CATALOGO, instancia: 'govbr-recuperacao', perfil,
     }) : async callback => callback();
@@ -155,6 +161,17 @@ export const executar = async (argv) => {
   let atendidos = 0;
   let ultimoBatimento = 0;
   let ultimaConsulta = 0;
+
+  if (central) {
+    // Consentimento antes de aceitar pedidos: nunca deixar o primeiro cliente esperar MFA.
+    await servico.comLease(instancia, async p => {
+      await p.goto(ENTRADA);
+      const { ALVOS, classificar } = await import('./govbr-encadear.mjs');
+      const estado = classificar(ALVOS.ccc, { url: await p.lerUrl(), html: await p.content() });
+      if (estado !== 'AUTENTICADO') throw Error('CCC_SESSAO_NAO_VALIDADA');
+    });
+    sessao = 'VIVA';
+  }
 
   for (;;) {
     if (Date.now() - ultimoBatimento > 30000) {
@@ -193,7 +210,10 @@ export const executar = async (argv) => {
         // 2026-10-02 (lote 817): a exceção era engolida e TODO erro virava "Chrome do login
         // indisponível" — com o Chrome de pé há 8 dias. Agora a causa vai ao log e há UMA nova
         // tentativa com conexão e aba novas (aba fechada/navegada por outro processo é o caso comum).
-        try { await comReserva(async () => {
+        try {
+        if (central) {
+          resultado = await servico.comLease(instancia, p => consultaCentral(p, pedido));
+        } else { await comReserva(async () => {
         for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
           try {
             if (!browser || !browser.connected) {
@@ -217,7 +237,8 @@ export const executar = async (argv) => {
             page = null;
           }
         }
-        }); } catch {
+        }); }
+        } catch {
           resultado = { status: 'erro', registros: [], mensagem: 'Navegador reservado ou em intervenção humana' };
         }
         sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');

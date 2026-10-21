@@ -24,6 +24,32 @@ class SocketSimulado {
   close() { this.readyState = 3; this.onclose?.(); }
 }
 
+test('clique CDP exige alvo visível e envia mouse somente na aba própria', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-click-test-'));
+  let visivel = true;
+  class SocketClique extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method !== 'Runtime.evaluate') return super.send(json);
+      this.enviados.push(m);
+      queueMicrotask(() => this.onmessage?.({data:JSON.stringify({id:m.id,result:{result:{value:visivel?{x:40,y:50}:null}}})}));
+    }
+  }
+  try {
+    await writeFile(join(perfil,'DevToolsActivePort'),'9222\n/devtools/browser/teste\n');
+    const browser = await conectarPorPerfil({perfil,WebSocketImpl:SocketClique});
+    const page = await browser.newPage();
+    await page.clicar('#consulta');
+    const socket = SocketSimulado.conexoes.at(-1);
+    const eventos = socket.enviados.filter(m=>m.method==='Input.dispatchMouseEvent');
+    assert.deepEqual(eventos.map(m=>m.params.type),['mousePressed','mouseReleased']);
+    assert.ok(eventos.every(m=>m.sessionId==='sessao-nova'));
+    visivel=false; await assert.rejects(page.clicar('#consulta'),/NAO_INTERAGIVEL/);
+    assert.equal(socket.enviados.filter(m=>m.method==='Input.dispatchMouseEvent').length,2);
+    await browser.disconnect();
+  } finally { await rm(perfil,{recursive:true,force:true}); }
+});
+
 test('erro de navegação não é aceito como página carregada e não vaza URL', async () => {
   const perfil = await mkdtemp(join(tmpdir(), 'cdp-navigation-test-'));
   class SocketFalha extends SocketSimulado {
