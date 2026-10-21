@@ -10,7 +10,6 @@
                     <div class="text-sm text-gray-500 mt-0.5">
                         Um por alvo, com início e encerramento. Em monitoramento primeiro, depois pausados e encerrados.
                     </div>
-                    @include('autenticado.admin.consultas._situacoes', ['situacoes' => $_situacoes($contagemMonitoramentos)])
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm tabela-cards">
@@ -80,20 +79,6 @@
                     <h2 id="trilha-monitoramento-titulo" class="text-lg font-semibold text-gray-900">Verificações do monitoramento</h2>
                     <div class="text-sm text-gray-500 mt-0.5">
                         Verificações automáticas do agendador, uma linha por verificação. Não viram pedido. Registro desde 20/10/2026.
-                    </div>
-                    {{-- O mesmo recorte da lista: pessoa, fonte, período, busca e tipo. --}}
-                    <div class="text-sm text-gray-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5" data-monitoramento-resumo>
-                        <span><strong class="text-gray-900">{{ number_format((int) $resumoMonitoramento->verificacoes, 0, ',', '.') }}</strong> verificações</span>
-                        <span>·</span><span><strong class="text-gray-900">{{ (int) $resumoMonitoramento->com_novidade }}</strong> com novidade</span>
-                        <span>·</span><span><strong style="color:{{ (int) $resumoMonitoramento->sem_resposta > 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }}">{{ (int) $resumoMonitoramento->sem_resposta }}</strong> sem resposta ou adiadas</span>
-                        <span>·</span><span>cobrado <strong class="text-gray-900">{{ Dinheiro::brl((float) $resumoMonitoramento->cobrado) }}</strong></span>
-                        <span>·</span><span>estornado <strong class="text-gray-900">{{ Dinheiro::brl((float) $resumoMonitoramento->estornado) }}</strong></span>
-                        <span>·</span><span>líquido <strong class="text-gray-900">{{ Dinheiro::brl($resumoMonitoramento->liquido) }}</strong></span>
-                        {{-- O lado do fornecedor: a chamada da varredura saiu da aba "Fora de pedido". --}}
-                        <span>·</span><span title="Ledger provedor_custos, origem monitoramento e vigilância de parte, no mesmo recorte de pessoa e período.">custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($custoMonitoramento) }}</strong></span>
-                        @if((int) $resumoMonitoramento->sem_valor > 0)
-                            <span>·</span><span title="Verificações sem cobrança anotada: anteriores à anotação, ou cujo débito expirou antes de a varredura terminar.">{{ (int) $resumoMonitoramento->sem_valor }} sem valor registrado</span>
-                        @endif
                     </div>
                 </div>
                 <div class="overflow-x-auto">

@@ -10,7 +10,6 @@
                     <div class="text-sm text-gray-500 mt-0.5">
                         Um por alvo: renovação antes de vencer ou consulta periódica. Cada disparo vira um lote, listado abaixo.
                     </div>
-                    @include('autenticado.admin.consultas._situacoes', ['situacoes' => $_situacoes($contagemCertidoes)])
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm tabela-cards">

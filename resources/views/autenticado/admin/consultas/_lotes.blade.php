@@ -7,42 +7,6 @@
                     {{ number_format($lotes->total(), 0, ',', '.') }} {{ $aba === 'certidoes' ? 'disparo(s)' : 'pedido(s)' }} ·
                     {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s)
                 </span>
-                {{-- Os dois lados do dinheiro na mesma faixa: o custo vem do ledger `provedor_custos`
-                     (o que o fornecedor faturou), o cobrado é do LOTE inteiro e já LÍQUIDO de estorno. --}}
-                <span class="text-sm text-gray-500 trilha-resumo__dinheiro"
-                      title="Custo: ledger provedor_custos — o que o fornecedor faturou de nós. Lote anterior a 08/09/2026 não tem o vínculo gravado e entra como não medido. Cobrado: o débito do lote inteiro (não das linhas filtradas), menos o que foi estornado. Bônus: a parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano). Receita: o resto — só o que entrou pelo Mercado Pago. Margem = receita − custo. Só clientes: contas internas (admin, e-mail do domínio próprio, smoke) ficam fora do dinheiro, como no painel admin.">
-                    {{-- Cada par rótulo/valor num `trilha-kpi`: no celular os três viram blocos
-                         lado a lado em vez de uma frase que quebrava no meio do valor. --}}
-                    <span class="trilha-kpi">custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo) }}</strong></span>
-                    <span class="trilha-sep">·</span> <span class="trilha-kpi">cobrado nos lotes <strong class="text-gray-900">{{ Dinheiro::brl($resumo->cobrado) }}</strong></span>
-                    {{-- Cobrado não é receita: consulta paga com trial ou ajuste do admin não trouxe
-                         dinheiro. O bônus sai do cobrado antes da margem. --}}
-                    <span class="trilha-sep">·</span> <span class="trilha-kpi">bônus <strong class="text-gray-900">{{ Dinheiro::brl($resumo->bonus) }}</strong></span>
-                    <span class="trilha-sep">·</span> <span class="trilha-kpi">receita <strong class="text-gray-900">{{ Dinheiro::brl($resumo->receita) }}</strong></span>
-                    <span class="trilha-sep">·</span> <span class="trilha-kpi">margem <strong style="color:{{ $resumo->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($resumo->margem) }}</strong></span>
-                    {{-- Uso nosso fica fora da margem (regra do /app/admin), mas não some: o custo
-                         dele é dinheiro que saiu, e escondê-lo inflaria a operação. --}}
-                    @if($resumo->lotes_internos > 0)
-                        <span class="trilha-sep">·</span> <span class="trilha-kpi" title="Lotes de contas internas (admin, e-mail do domínio próprio, smoke): fora do custo, do cobrado e da margem acima.">uso interno <strong class="text-gray-900">{{ Dinheiro::brl($resumo->custo_interno) }}</strong> em {{ number_format($resumo->lotes_internos, 0, ',', '.') }} lote(s)</span>
-                    @endif
-                    {{-- Margem cheia por falta de medição é a mentira mais convincente que uma tela
-                         de dinheiro conta. Enquanto houver lote faturado sem linha no ledger, a
-                         faixa DIZ que o custo está subestimado. --}}
-                    @if(! $resumo->custo_medido)
-                        <span class="ml-1 px-1.5 py-0.5 rounded font-semibold trilha-resumo__alerta"
-                              style="color:#b45309;background-color:#fef3c7"
-                              title="Estes lotes têm chamada faturada pela origem e nenhuma linha em provedor_custos — o custo real é MAIOR que o exibido, e a margem, menor.">
-                            {{ $resumo->lotes_sem_custo }} lote(s) sem custo medido
-                        </span>
-                    @endif
-                    @if(! $resumo->receita_medida)
-                        <span class="ml-1 px-1.5 py-0.5 rounded font-semibold trilha-resumo__alerta"
-                              style="color:#b45309;background-color:#fef3c7"
-                              title="Estes lotes cobraram e não têm débito rateado no ledger — não dá para separar receita de bônus, e ficam fora da receita e da margem.">
-                            {{ $resumo->lotes_sem_receita }} lote(s) sem receita medida
-                        </span>
-                    @endif
-                </span>
             </div>
             <div class="overflow-x-auto">
             {{-- `trilha-lotes`: no celular o <tr> do lote vira card em grid próprio, como o

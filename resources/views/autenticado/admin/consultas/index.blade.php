@@ -88,22 +88,10 @@
             </div>
         @endif
 
+        @include('autenticado.admin.consultas._cartoes', ['cartoes' => $cartoes])
+
         @include('autenticado.admin.consultas._filtros')
 
-        {{-- Seletor de situação das duas abas de monitoramento: os encerrados ficam na mesma lista,
-             atrás de um clique, em vez de virar uma quarta lista. --}}
-        @php
-            $_situacoes = function (object $contagem) use ($filtros, $aba): array {
-                $base = array_filter(array_merge($filtros, ['monitoramento_situacao' => null, 'aba' => $aba, 'escopo' => ($filtros['escopo'] ?? null) === 'pessoa' ? 'pessoa' : null]));
-
-                return [
-                    [null, 'Todos', $contagem->ativos + $contagem->pausados + $contagem->encerrados, route('app.admin.consultas', $base)],
-                    ['ativo', 'Em monitoramento', $contagem->ativos, route('app.admin.consultas', $base + ['monitoramento_situacao' => 'ativo'])],
-                    ['pausado', 'Pausados', $contagem->pausados, route('app.admin.consultas', $base + ['monitoramento_situacao' => 'pausado'])],
-                    ['encerrado', 'Encerrados', $contagem->encerrados, route('app.admin.consultas', $base + ['monitoramento_situacao' => 'encerrado'])],
-                ];
-            };
-        @endphp
 
         @include('autenticado.admin.consultas.abas._'.$aba)
     </div>

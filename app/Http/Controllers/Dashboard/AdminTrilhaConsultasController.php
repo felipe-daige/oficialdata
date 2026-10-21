@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Admin\TrilhaConsultasService;
 use App\Services\Admin\TrilhaExecucoesService;
 use App\Services\Admin\TrilhaMonitoramentoService;
+use App\Support\Trilha\CartoesTrilha;
 use Illuminate\Http\Request;
 
 /**
@@ -137,6 +138,16 @@ class AdminTrilhaConsultasController extends Controller
             $data['execucoes'] = $this->execucoes->execucoes($fora)->withQueryString();
             $data['resumoExecucoes'] = $this->execucoes->resumo($fora);
         }
+
+        // Os números da aba em cartões (redesenho de 21/10/2026): os mesmos valores que o cabeçalho de
+        // cada lista mostrava em frase corrida.
+        $data['cartoes'] = match ($aba) {
+            self::ABA_PEDIDOS => CartoesTrilha::pedidos($data['resumo'], $data['lotes']->total()),
+            self::ABA_CERTIDOES => CartoesTrilha::certidoes($data['contagemCertidoes'], $data['resumo']),
+            self::ABA_PROCESSOS => CartoesTrilha::processos($data['contagemMonitoramentos'], $data['resumoMonitoramento'], $data['custoMonitoramento']),
+            self::ABA_FORA => CartoesTrilha::fora($data['resumoExecucoes'],
+                route('app.admin.consultas', array_filter(array_merge($filtros, ['execucao' => TrilhaExecucoesService::SEM_CLIENTE])))),
+        };
 
         if ($this->isAjaxRequest($request)) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');

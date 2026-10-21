@@ -140,7 +140,9 @@ it('as abas levam pessoa e período, e a de processos mostra o custo do forneced
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?aba=processos&user='.$this->dono.'&de=2026-10-01')
         ->assertOk()
         ->assertSee('Monitoramentos — processos, partes e OAB')
-        ->assertSee('custo provedor')
+        // O custo do fornecedor mora no cartão "Cobrado líquido" desde o redesenho (21/10/2026).
+        ->assertSee('data-cartao="Cobrado líquido"', false)
+        ->assertSee("custo R$\u{A0}", false)
         ->assertDontSee('data-consulta-lote', false)
         ->getContent();
 

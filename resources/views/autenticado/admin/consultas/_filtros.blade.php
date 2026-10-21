@@ -4,9 +4,6 @@
         <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
             <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}" data-filtro>
             <input type="hidden" name="aba" value="{{ $aba }}">
-            @if(filled($filtros['monitoramento_situacao'] ?? null))
-                <input type="hidden" name="monitoramento_situacao" value="{{ $filtros['monitoramento_situacao'] }}">
-            @endif
             @include('autenticado.admin.consultas._seletor-pessoa')
 
             <label class="block" style="flex:1 1 14rem">
@@ -28,11 +25,6 @@
                         <option value="{{ $valor }}" @selected(($filtros['status'] ?? '') === $valor)>{{ $rotulo }}</option>
                     @endforeach
                 </select>
-            </label>
-            <label class="block" style="flex:0 0 6rem">
-                <span class="text-sm font-semibold text-gray-600">Código</span>
-                <input type="text" name="codigo" value="{{ $filtros['codigo'] ?? '' }}" placeholder="620"
-                       style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
             @endif
             <label class="block" style="flex:0 0 9rem">
@@ -62,6 +54,18 @@
                 </select>
             </label>
             @endif
+            {{-- Situação de hoje do alvo: filtro da faixa, no lugar do seletor solto acima da lista. --}}
+            @if(in_array($aba, ['certidoes', 'processos'], true))
+            <label class="block" style="flex:0 0 11rem">
+                <span class="text-sm font-semibold text-gray-600">Situação</span>
+                <select name="monitoramento_situacao" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
+                    <option value="">Todas</option>
+                    @foreach(['ativo' => 'Em monitoramento', 'pausado' => $aba === 'certidoes' ? 'Pausadas' : 'Pausados', 'encerrado' => $aba === 'certidoes' ? 'Encerradas' : 'Encerrados'] as $_valor => $_nome)
+                        <option value="{{ $_valor }}" @selected(($filtros['monitoramento_situacao'] ?? '') === $_valor)>{{ $_nome }}</option>
+                    @endforeach
+                </select>
+            </label>
+            @endif
             @if($aba === 'fora')
             <label class="block" style="flex:0 0 11rem">
                 <span class="text-sm font-semibold text-gray-600">Quem pediu</span>
@@ -70,6 +74,17 @@
                     <option value="sem_cliente" @selected(($filtros['execucao'] ?? '') === 'sem_cliente')>Só sem cliente</option>
                 </select>
             </label>
+            @endif
+            {{-- O raro fica guardado: código do provedor é pergunta de suporte, não de todo dia. --}}
+            @if(in_array($aba, ['pedidos', 'certidoes'], true))
+            <details class="trilha-mais-filtros"{{ filled($filtros['codigo'] ?? null) ? ' open' : '' }}>
+                <summary class="auth-control text-sm">Mais filtros</summary>
+                <label class="block trilha-mais-filtros__campo">
+                    <span class="text-sm font-semibold text-gray-600">Código</span>
+                    <input type="text" name="codigo" value="{{ $filtros['codigo'] ?? '' }}" placeholder="620"
+                           style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
+                </label>
+            </details>
             @endif
             <button data-admin-button="primary" type="submit" class="auth-control text-sm hover:opacity-90" >Filtrar</button>
             <a data-admin-button="secondary" href="{{ route('app.admin.consultas', $aba === 'pedidos' ? [] : ['aba' => $aba]) }}" class="auth-control inline-flex items-center text-sm">Limpar</a>

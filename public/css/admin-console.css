@@ -102,3 +102,53 @@
 @media(min-width:1200px){.admin-page:has([data-af-context]:not([hidden]))>.ac-grid>.ac-list{margin-right:550px}}.admin-page.af .af-fonte>summary{min-height:72px}.admin-page.af .af-context h2{font-size:20px;font-weight:600;margin:16px 0}.admin-page.af .af-context .af-bloco{margin-top:12px}
 .admin-console-shell .admin-page :is([class*="text-[10px]"],[class*="text-[11px]"],[class*="text-[12px]"],[class*="text-[13px]"],.text-xs){font-size:14px}.admin-console-shell .admin-page :is(.text-gray-500,.text-slate-500){color:var(--ui-text-soft)}.admin-console-shell .admin-page :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font-size:16px}
 .admin-console-shell .trilha-pagina .trilha-lotes .trilha-cel--data,.admin-console-shell .trilha-pagina :is(.trilha-quem__conta,.trilha-quem__rotulo){font-size:14px;color:var(--ui-text-soft)}
+
+/* Trilha de consultas — cartões de números e "Mais filtros" (redesenho de 21/10/2026,
+   docs/produtos/admin/trilha-redesenho.md). Os números saíram da frase corrida do cabeçalho. */
+.trilha-cartoes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+.trilha-cartao {
+    min-width: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    background-color: var(--ui-surface);
+}
+.trilha-cartao__rotulo,
+.trilha-cartao__apoio {
+    font-size: 13px;
+    color: var(--ui-text-muted);
+}
+.trilha-cartao__valor {
+    display: block;
+    margin-top: 2px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ui-text);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+.trilha-mais-filtros > summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    background-color: var(--ui-surface);
+    color: var(--ui-text);
+    cursor: pointer;
+    list-style: none;
+}
+.trilha-mais-filtros > summary::-webkit-details-marker { display: none; }
+.trilha-mais-filtros[open] > summary { margin-bottom: 8px; }
+.trilha-mais-filtros__campo { width: 8rem; }
+@media (max-width: 640px) {
+    .trilha-cartoes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .trilha-cartao { padding: 10px 12px; }
+    .trilha-cartao__valor { font-size: 18px; }
+}

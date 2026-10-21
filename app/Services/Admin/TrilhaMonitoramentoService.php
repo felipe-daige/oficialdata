@@ -195,10 +195,15 @@ class TrilhaMonitoramentoService
         $c = $this->baseMonitoramentos(['monitoramento_situacao' => null] + $filtros)->selectRaw("
             count(*) FILTER (WHERE m.situacao = 'ativo') AS ativos,
             count(*) FILTER (WHERE m.situacao = 'pausado') AS pausados,
-            count(*) FILTER (WHERE m.situacao = 'encerrado') AS encerrados
+            count(*) FILTER (WHERE m.situacao = 'encerrado') AS encerrados,
+            count(*) FILTER (WHERE m.situacao = 'ativo' AND m.tipo = 'processo') AS ativos_processo,
+            count(*) FILTER (WHERE m.situacao = 'ativo' AND m.tipo = 'parte') AS ativos_parte,
+            count(*) FILTER (WHERE m.situacao = 'ativo' AND m.tipo = 'oab') AS ativos_oab
         ")->first();
 
-        return (object) ['ativos' => (int) $c->ativos, 'pausados' => (int) $c->pausados, 'encerrados' => (int) $c->encerrados];
+        return (object) ['ativos' => (int) $c->ativos, 'pausados' => (int) $c->pausados, 'encerrados' => (int) $c->encerrados,
+            // O cartão "em monitoramento" diz de quê: processo, parte e OAB são preços e robôs diferentes.
+            'por_tipo' => ['processo' => (int) $c->ativos_processo, 'parte' => (int) $c->ativos_parte, 'oab' => (int) $c->ativos_oab]];
     }
 
     public const PAGINA_CERTIDOES = 'pagina_certidoes';

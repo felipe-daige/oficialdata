@@ -10,16 +10,6 @@
                     <div class="text-sm text-gray-500 mt-0.5">
                         Investigação, canário, smoke, testes e linha de comando: o que nenhuma outra aba mostra. Chamada sem lote nem conta aparece como <strong style="color:var(--ui-tint-red-text)">sem cliente</strong>.
                     </div>
-                    <div class="text-sm text-gray-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5" data-execucoes-resumo>
-                        <span><strong class="text-gray-900">{{ number_format((int) $resumoExecucoes->chamadas, 0, ',', '.') }}</strong> chamadas</span>
-                        <span>·</span><span>custo <strong class="text-gray-900">{{ Dinheiro::brl((float) $resumoExecucoes->custo) }}</strong></span>
-                        <span>·</span>
-                        <a href="{{ route('app.admin.consultas', array_filter(array_merge($filtros, ['execucao' => 'sem_cliente']))) }}" class="hover:underline"
-                           style="color:{{ (int) $resumoExecucoes->sem_cliente > 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-text)' }}">
-                            <strong>{{ number_format((int) $resumoExecucoes->sem_cliente, 0, ',', '.') }}</strong> sem cliente
-                            ({{ Dinheiro::brl((float) $resumoExecucoes->custo_sem_cliente) }})
-                        </a>
-                    </div>
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm tabela-cards">

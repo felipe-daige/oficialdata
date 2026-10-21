@@ -667,7 +667,7 @@ it('tira lote de conta interna do custo, do cobrado e da margem, separando o uso
         ->and($linhaInterna->margem)->toBeNull();
 
     $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
-        ->assertSee('uso interno');
+        ->assertSee('data-cartao="Uso interno"', false);
 })->with(['admin', 'dominio', 'smoke']);
 
 it('filtra por lote', function () {

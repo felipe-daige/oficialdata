@@ -273,8 +273,9 @@ test('a trilha admin lista as verificações de processo, parte e OAB', function
         // `Dinheiro::brl` separa "R$" do número com NBSP.
         ->assertSee("estornado R$\u{A0}0,60")
         // Resumo do recorte: 4 verificações, R$ 1,20 cobrados, R$ 0,60 estornados.
-        ->assertSeeInOrder(['4</strong> verificações', "cobrado <strong class=\"text-gray-900\">R$\u{A0}1,20",
-            "estornado <strong class=\"text-gray-900\">R$\u{A0}0,60", "líquido <strong class=\"text-gray-900\">R$\u{A0}0,60"], false);
+        // Resumo do recorte, nos cartões: 4 verificações, R$ 1,20 cobrados − R$ 0,60 estornados.
+        ->assertSeeInOrder(['data-cartao="Verificações"', '>4<', 'data-cartao="Cobrado líquido"',
+            "Cobrado R$\u{A0}1,20 − estornado R$\u{A0}0,60", "R$\u{A0}0,60"], false);
 
     expect(app(TrilhaMonitoramentoService::class)->execucoes(['monitoramento_tipo' => 'parte'])->total())->toBe(1);
 });
@@ -344,7 +345,8 @@ test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e
 
     // Placar por alvo, não por verificação. A OAB apagada direto (sem passar pela tela, como antes
     // de 20/10/2026) não deixou encerramento e não tem como entrar: 2 encerrados, não 3.
-    expect((array) $svc->contagemMonitoramentos([]))->toBe(['ativos' => 3, 'pausados' => 1, 'encerrados' => 2]);
+    $contagem = $svc->contagemMonitoramentos([]);
+    expect([$contagem->ativos, $contagem->pausados, $contagem->encerrados])->toBe([3, 1, 2]);
 
     $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
         ->assertSee('monitoramento encerrado')
