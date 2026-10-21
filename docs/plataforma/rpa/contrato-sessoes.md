@@ -126,3 +126,8 @@ Rollback apenas da ponte: retirar `RPA_INFRA_CATALOGO` do lançamento do keep-al
 exclusivamente seu processo após conferir identidade. Manter perfil persistente e Chrome :93.
 Log20/10 — Keep-alive integrado ao contrato central; recuperação de aba após crash validada;
 login humano das seis fontes e conectividade TJTO continuam pendentes.
+
+Log20/10 22:12BRT — Supervisor passou a conferir processo Xvfb, não apenas socket X11 que
+pode sobreviver ao reboot. Unidade executada com sucesso, PIDs dos Chromes93/90 e MTE
+preservados. Primeira rodada central: JUCEES INDEFINIDO (falha técnica); JUCESE/JUCEMG/CCC
+e PDPJ processos CAIU (login pendente); SEEU ainda em verificação no momento deste registro.
