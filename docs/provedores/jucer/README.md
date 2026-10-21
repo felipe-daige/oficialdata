@@ -56,3 +56,6 @@ Log 21/10/2026 — JUCESE: keep-alive existente implantado no piloto94 sob comLe
 
 
 Log 21/10/2026 — JUCEES preparada em container rpa-humano-jucees, perfil persistente separado, rede própria e limites1CPU/1GiB (não reserva exclusiva). Chrome sem CDP no Simplifica ES, VNC temporário restrito ao operador. Login humano pendente; sem consulta/emissão ou reativação comercial. JUCESE separada chegou a14 leituras positivas em~29min. Procedimento e limites em contrato-sessoes.md.
+
+
+Log 21/10/2026 — JUCEES: login confirmado por inspeção visual X11 no container isolado, sem CDP. Página /s/meus-dados exibiu identificação autenticada e /certidao-online/ exibiu seleção de certidões. A página pública /page/servicos inicial não foi tomada como prova. Nenhum pedido, emissão, pagamento ou alteração de cadastro. Falta integrar conexão consentida e keep-alive; dados pessoais não transcritos no ledger.
