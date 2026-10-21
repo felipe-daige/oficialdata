@@ -185,6 +185,14 @@ class ProcessosController extends Controller
         $alvo = $this->alvoDaRequest($request);
         $query = $this->listagemFiltrada($request, $userId, $alvo);
 
+        // Gavetas da conta (faixa e filtro). A ativa vem da MESMA consulta escopada por dono:
+        // id alheio não casa e, sem gaveta, a listagem também não filtra (ver listagemFiltrada).
+        $gavetas = \App\Models\ProcessoGaveta::where('user_id', $userId)
+            ->withCount('processos')->orderBy('nome')->get();
+        $gaveta = ctype_digit((string) $request->get('gaveta'))
+            ? $gavetas->firstWhere('id', (int) $request->get('gaveta'))
+            : null;
+
         $perPage = 25;
         $page = max(1, (int) $request->get('page', 1));
         $modo = $request->get('modo') !== 'lista' ? 'clientes' : 'lista';
@@ -198,6 +206,8 @@ class ProcessosController extends Controller
             'area' => $request->get('area'),
             'grau' => $request->get('grau'),
             'tribunal' => $request->get('tribunal'),
+            'gavetas' => $gavetas,
+            'gaveta' => $gaveta,
             'tribunaisDisponiveis' => Processo::where('user_id', $userId)
                 ->whereNotNull('tribunal')->distinct()->pluck('tribunal')
                 ->mapWithKeys(fn ($codigo) => [$codigo => TribunalCnj::sigla($codigo)])
@@ -520,7 +530,7 @@ class ProcessosController extends Controller
                 'total' => $total, 'page' => $page, 'per_page' => $perPage,
                 'total_pages' => $totalPages,
             ],
-            'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'ordem', 'densidade']),
+            'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta', 'ordem', 'densidade']),
             // Grupo sem cliente oferece vincular o recorte inteiro: é como 700 processos de uma
             // OAB viram trabalho de minutos (busca "Azul" no grupo → vincular os 12 à Azul).
             'grupoSemCliente' => $semCliente !== null ? (string) $request->get('grupo') : null,
@@ -656,6 +666,12 @@ class ProcessosController extends Controller
 
         if (preg_match('/^\d\.\d{2}$/', (string) $request->get('tribunal'))) {
             $query->where('tribunal', (string) $request->get('tribunal'));
+        }
+
+        // Gaveta: só vale se for DESTA conta — id alheio é ignorado, sem filtrar nem vazar.
+        if (ctype_digit((string) $request->get('gaveta'))
+            && \App\Models\ProcessoGaveta::where('user_id', $userId)->whereKey((int) $request->get('gaveta'))->exists()) {
+            $query->whereHas('gavetas', fn ($q) => $q->whereKey((int) $request->get('gaveta')));
         }
 
         if ($alvo !== null) {

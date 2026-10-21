@@ -28,6 +28,8 @@
     $fontesBusca = $fontesBusca ?? [];
     $loteBusca = $loteBusca ?? null;
     $areasDisponiveis = $areasDisponiveis ?? [];
+    $gavetas = $gavetas ?? collect();
+    $gaveta = $gaveta ?? null;
     $queryFiltros = [
         'busca' => $busca ?? '',
         'filtro' => $filtro ?? '',
@@ -36,9 +38,10 @@
         'tribunal' => $tribunal ?? '',
         'ordem' => $ordem ?? '',
         'alvo' => $alvoSelecionado['chave'] ?? '',
+        'gaveta' => ($gaveta ?? null)?->id ?? '',
         'modo' => $modo === 'clientes' ? '' : 'lista',
     ];
-    $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '' || ($grau ?? '') !== '' || ($tribunal ?? '') !== '';
+    $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '' || ($grau ?? '') !== '' || ($tribunal ?? '') !== '' || ($gaveta ?? null) !== null;
     // O que a paginação está contando muda com o modo: em `clientes` a linha é uma PARTE, e dizer
     // "132 processos" ao lado de 14 linhas faria o usuário achar que a tela perdeu 118.
     $unidade = $modo === 'clientes' ? 'parte' : 'processo';
@@ -156,6 +159,36 @@
         </div>
     @endif
 
+    {{-- ═══ Gavetas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma gaveta. --}}
+    @if($gavetas->isNotEmpty())
+        <div class="border border-gray-300 rounded bg-white px-4 py-3 mb-4" data-faixa-gavetas>
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-semibold text-gray-500">Gavetas</span>
+                @foreach($gavetas as $opcaoGaveta)
+                    @php $gavetaAtiva = $gaveta?->id === $opcaoGaveta->id; @endphp
+                    <a href="{{ route('app.processos.acervo', ['gaveta' => $opcaoGaveta->id, 'modo' => 'lista']) }}" data-link
+                       class="inline-flex items-center gap-1 rounded border text-sm px-3 py-1.5"
+                       style="border-color: {{ $gavetaAtiva ? 'var(--ui-action)' : 'var(--ui-border, #d1d5db)' }}; color: {{ $gavetaAtiva ? 'var(--ui-action)' : 'inherit' }}; font-weight: {{ $gavetaAtiva ? 600 : 400 }}"
+                       aria-current="{{ $gavetaAtiva ? 'true' : 'false' }}">
+                        {{ $opcaoGaveta->nome }} <span style="opacity: .7">{{ $opcaoGaveta->processos_count }}</span>
+                    </a>
+                @endforeach
+            </div>
+            @if($gaveta)
+                <div class="flex items-center gap-3 flex-wrap mt-3 pt-3 border-t border-gray-200"
+                     data-gaveta-cabecalho data-gaveta-id="{{ $gaveta->id }}" data-gaveta-nome="{{ $gaveta->nome }}"
+                     data-url-gaveta="{{ route('app.processos.gavetas.update', $gaveta->id) }}"
+                     data-url-acervo="{{ route('app.processos.acervo') }}">
+                    <span class="text-base font-semibold text-gray-900" data-gaveta-titulo>Gaveta: {{ $gaveta->nome }} · {{ $gaveta->processos_count }} {{ $gaveta->processos_count === 1 ? 'processo' : 'processos' }}</span>
+                    <button type="button" id="btn-renomear-gaveta"
+                            class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Renomear</button>
+                    <button type="button" id="btn-excluir-gaveta"
+                            class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Excluir</button>
+                </div>
+            @endif
+        </div>
+    @endif
+
     {{-- ═══ Filtros ═══ --}}
     @if($modo === 'clientes')
     <details class="border border-gray-300 rounded overflow-hidden mb-4" @if($temFiltro) open @endif>
@@ -202,6 +235,19 @@
                             @endforeach
                         </select>
                     </div>
+
+                    {{-- Só aparece quando a conta TEM gaveta: filtro sem opção é moldura. --}}
+                    @if($gavetas->isNotEmpty())
+                        <div>
+                            <label for="acervo-gaveta" class="block text-sm font-semibold text-gray-500 mb-1">Gaveta</label>
+                            <select id="acervo-gaveta" name="gaveta" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
+                                <option value="">Todas as gavetas</option>
+                                @foreach($gavetas as $opcaoGaveta)
+                                    <option value="{{ $opcaoGaveta->id }}" @selected($gaveta?->id === $opcaoGaveta->id)>{{ $opcaoGaveta->nome }} ({{ $opcaoGaveta->processos_count }})</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
 
                     {{-- Só aparece quando o acervo TEM área: filtro de uma opção só é moldura. --}}
                     @if($areasDisponiveis)
@@ -305,6 +351,7 @@
                                    'grau' => $queryFiltros['grau'],
                                    'tribunal' => $queryFiltros['tribunal'],
                                    'alvo' => $queryFiltros['alvo'],
+                                   'gaveta' => $queryFiltros['gaveta'],
                                    'ordem' => $queryFiltros['ordem'],
                                ])) }}"
                                data-link aria-current="{{ $opcao['ativo'] ? 'true' : 'false' }}"
@@ -345,6 +392,7 @@
                                    'tribunal' => $queryFiltros['tribunal'],
                                    'area' => $queryFiltros['area'],
                                    'alvo' => $queryFiltros['alvo'],
+                                   'gaveta' => $queryFiltros['gaveta'],
                                    'ordem' => ($ordem ?? '') === \App\Http\Controllers\Dashboard\ProcessosController::ORDEM_PADRAO ? '' : ($ordem ?? ''),
                                    'densidade' => $opcao['v'],
                                ])) }}"
@@ -528,4 +576,5 @@
 @if($modo !== 'clientes')
     @include('autenticado.processos._acervo-cadastro')
 @endif
+<script src="{{ asset('js/processos-gavetas.js') }}?v={{ filemtime(public_path('js/processos-gavetas.js')) }}" data-spa-init="iniciarProcessosGavetas"></script>
 <script src="{{ asset('js/acervo-hibrido.js') }}?v={{ filemtime(public_path('js/acervo-hibrido.js')) }}"></script>
