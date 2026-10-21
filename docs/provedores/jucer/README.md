@@ -47,3 +47,6 @@ Log 15/10/2026: vigilância das juntas revisado com implementação e produção
 
 Vigilância compartilhada das juntas: JUCEES/JUCESE chegaram ao gov.br e JUCEMG ao broker do Portal de Serviços. Perfil legado recuperado em volume persistente/display90, original preservado. Login humano pendente; demais juntas não consultadas.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+
+Log 21/10/2026 02:25 BRT — JUCESE: após consentimento humano durante a conexão ativa, núcleo comLease validou /certidao-online/ e /s/meus-dados em www.agiliza.se.gov.br como AUTENTICADO. Perfil novo preservado no piloto94; aba própria, sem emissão, pagamento ou modificação comercial. Prova de formulário/reutilização após CDP, não de emissão nem durabilidade. Tentativas anteriores expiraram aguardando consentimento.

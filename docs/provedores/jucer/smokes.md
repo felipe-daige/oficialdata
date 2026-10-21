@@ -41,3 +41,6 @@ Material preservado integralmente, com SHA-256 conferido, fora da pasta de ativo
 
 Em23:56–23:57UTC, entradas JUCEES e JUCESE classificadas GOVBR e JUCEMG BROKER; nenhum pedido de certidão ou custo. Keep-alive retomado apontando ao perfil persistente, sem solver ou relogin automatizado.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+
+Log 21/10/2026 02:25 BRT — JUCESE: após consentimento humano durante a conexão ativa, núcleo comLease validou /certidao-online/ e /s/meus-dados em www.agiliza.se.gov.br como AUTENTICADO. Perfil novo preservado no piloto94; aba própria, sem emissão, pagamento ou modificação comercial. Prova de formulário/reutilização após CDP, não de emissão nem durabilidade. Tentativas anteriores expiraram aguardando consentimento.

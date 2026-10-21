@@ -252,3 +252,15 @@ heartbeat05:18:25Z DESCONHECIDA, sem consulta externa. Backup do script anterior
 `/estado/ccc-atendente/atendente.antes-reserva.mjs`. Rollback exige fila vazia, parar
 somente atendente e restaurar script/env anterior; jamais fechar o Chrome. Núcleo
 consentido instalado somente no piloto; reserva legada instalada no rpa-principal.
+
+
+### Validação consentida concluída — 21/10/2026 02:25 BRT
+
+Conexão única mantida aguardando usuário: CONEXAO_SOLICITADA → confirmação humana
+→ CONEXAO_AUTORIZADA. comLease em jucese-humano validou /certidao-online/ e
+/s/meus-dados no host www.agiliza.se.gov.br como AUTENTICADO, em aba própria.
+Serviço desconectou ao final sem fechar Chrome nem aba humana. Nenhuma emissão.
+Tentativas anteriores expiraram aguardando autorização; não eram prova de falha
+na sessão. Habilitar depuração e consentir uma conexão ativa são etapas distintas.
+Não iniciar novas conexões repetidas durante espera humana. Autenticação sobreviveu
+a esta integração; duração, keep-alive contínuo e consulta comercial não comprovados.
