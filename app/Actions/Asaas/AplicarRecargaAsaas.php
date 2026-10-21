@@ -6,6 +6,7 @@ use App\Mail\RecargaAutomaticaPausada;
 use App\Models\MercadoPagoPayment;
 use App\Models\RecargaAutomatica;
 use App\Models\User;
+use App\Services\Pagamentos\CarteiraCartoes;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
@@ -69,7 +70,19 @@ class AplicarRecargaAsaas
         // Trava a linha (se houver) antes de sobrescrever: dois webhooks da mesma fatura não ligam duas vezes.
         RecargaAutomatica::where('user_id', $payment->user_id)->lockForUpdate()->first();
 
-        RecargaAutomatica::updateOrCreate(['user_id' => $payment->user_id], [
+        // O cartão já entrou na carteira (ProcessarDepositoAsaas registra antes de chamar aqui): a recarga
+        // aponta para ele e espelha o token, que é o que a cobrança lê.
+        $carteira = app(CarteiraCartoes::class);
+        $cartao = $carteira->ativo((int) $payment->user_id);
+        $espelho = $cartao !== null && $cartao->asaas_card_token === $token ? $carteira->espelho($cartao) : [
+            'asaas_customer_id' => $customer,
+            'asaas_card_token' => $token,
+            'cartao_bandeira' => ($b = (string) data_get($cobranca, 'creditCard.creditCardBrand', '')) !== '' ? ucfirst(strtolower($b)) : null,
+            'cartao_final' => ($f = (string) data_get($cobranca, 'creditCard.creditCardNumber', '')) !== '' ? substr($f, -4) : null,
+            'cartao_validade' => null,
+        ];
+
+        RecargaAutomatica::updateOrCreate(['user_id' => $payment->user_id], $espelho + [
             'gatilho' => RecargaAutomatica::GATILHO_SALDO,
             'gateway' => RecargaAutomatica::GATEWAY_ASAAS,
             'limite_creditos' => (float) $regra['limite'],
@@ -80,11 +93,6 @@ class AplicarRecargaAsaas
             'mp_preapproval_id' => null,
             'mp_customer_id' => null,
             'mp_card_id' => null,
-            'asaas_customer_id' => $customer,
-            'asaas_card_token' => $token,
-            'cartao_bandeira' => ($b = (string) data_get($cobranca, 'creditCard.creditCardBrand', '')) !== '' ? ucfirst(strtolower($b)) : null,
-            'cartao_final' => ($f = (string) data_get($cobranca, 'creditCard.creditCardNumber', '')) !== '' ? substr($f, -4) : null,
-            'cartao_validade' => null, // o Asaas não devolve a validade
             'cobranca_em_andamento' => false,
             'ultima_tentativa_em' => null,
             'status' => RecargaAutomatica::STATUS_ATIVA,

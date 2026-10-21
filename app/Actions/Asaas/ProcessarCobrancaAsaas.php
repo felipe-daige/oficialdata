@@ -3,6 +3,7 @@
 namespace App\Actions\Asaas;
 
 use App\Models\AccountSubscription;
+use App\Models\CartaoSalvo;
 use App\Models\MercadoPagoPayment;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Notifications\AssinaturaPagamentoFalhouNotification;
 use App\Notifications\AssinaturaRenovadaNotification;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ReferenciaAssinatura;
+use App\Services\Pagamentos\CarteiraCartoes;
 use App\Services\Subscription\ConcederSaldoService;
 use App\Support\Consultas\AcordoComercial;
 use Illuminate\Support\Carbon;
@@ -37,8 +39,10 @@ class ProcessarCobrancaAsaas
     public function __construct(
         private ?AsaasClient $client = null,
         private ConcederSaldoService $conceder = new ConcederSaldoService,
+        private ?CarteiraCartoes $carteira = null,
     ) {
         $this->client ??= AsaasClient::recebimento();
+        $this->carteira ??= app(CarteiraCartoes::class);
     }
 
     /** @param  bool  $avisar  falso na carga inicial da conciliação: cobrança antiga não vira e-mail novo. */
@@ -114,6 +118,12 @@ class ProcessarCobrancaAsaas
                     $this->conceder->conceder($sub, primeiraComoCompra: true);
                 }
 
+                // Mensalidade paga no cartão: o cartão entra na carteira e a assinatura fica marcada nele.
+                $cartao = $this->carteira->registrarDaCobranca((int) $sub->user_id, $cobranca, CartaoSalvo::ORIGEM_ASSINATURA);
+                if ($cartao !== null && $sub->cartao_salvo_id !== $cartao->id) {
+                    $sub->update(['cartao_salvo_id' => $cartao->id]);
+                }
+
                 if ($statusAnterior !== MercadoPagoPayment::STATUS_APPROVED) {
                     $recibo = ['tipo' => 'paga', 'sub' => $sub->fresh(['plan', 'user']), 'valor' => (float) $pagamento->valor];
                 }
@@ -133,6 +143,7 @@ class ProcessarCobrancaAsaas
         });
 
         $this->depoisDoCommit($remover, $avisar ? $recibo : null);
+        $this->carteira->depoisDoCommit();
 
         return $pagamento;
     }

@@ -36,7 +36,10 @@ class CobrarAutoTopUpAsaas
 
     public function execute(RecargaAutomatica $recarga): MercadoPagoPayment
     {
-        if (! $recarga->asaas_card_token || ! $recarga->asaas_customer_id) {
+        // O cartão da carteira manda; as colunas da própria linha são o espelho (e o legado de antes dela).
+        $token = $recarga->cartaoSalvo?->estaAtivo() ? $recarga->cartaoSalvo->asaas_card_token : $recarga->asaas_card_token;
+        $customer = $recarga->cartaoSalvo?->estaAtivo() ? $recarga->cartaoSalvo->asaas_customer_id : $recarga->asaas_customer_id;
+        if (! $token || ! $customer) {
             throw new RuntimeException('Recarga por saldo sem cartão registrado no Asaas.');
         }
 
@@ -55,13 +58,13 @@ class CobrarAutoTopUpAsaas
 
         try {
             $cobranca = $this->client->criarCobranca([
-                'customer' => $recarga->asaas_customer_id,
+                'customer' => $customer,
                 'billingType' => 'CREDIT_CARD',
                 'value' => $valor,
                 'dueDate' => Carbon::now('America/Sao_Paulo')->toDateString(),
                 'description' => 'OficialData — recarga automática de '.Dinheiro::brl($valor),
                 'externalReference' => 'deposito:'.$payment->id,
-                'creditCardToken' => $recarga->asaas_card_token,
+                'creditCardToken' => $token,
             ]);
         } catch (Throwable $e) {
             $motivo = $e instanceof RequestException
@@ -71,6 +74,7 @@ class CobrarAutoTopUpAsaas
                 report($e);
             }
             $payment->update(['status' => MercadoPagoPayment::STATUS_REJECTED, 'status_detail' => mb_substr($motivo, 0, 255)]);
+            $recarga->cartaoSalvo?->update(['ultimo_erro' => mb_substr($motivo, 0, 250), 'ultimo_erro_em' => now()]);
 
             return $payment->refresh();
         }

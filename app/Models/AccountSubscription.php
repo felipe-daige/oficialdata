@@ -22,7 +22,7 @@ class AccountSubscription extends Model
         'user_id', 'subscription_plan_id', 'status', 'ciclo', 'iniciada_em', 'saldo_mensal_contratado',
         'renova_em', 'cancela_em', 'creditos_inclusos_saldo', 'limite_consumo_automatico', 'assentos_extras',
         'espaco_extra_pacotes', 'oabs_extras', 'mp_preapproval_id', 'asaas_subscription_id', 'proximo_grant_em', 'ultimo_grant_em',
-        'proration_pendente', 'acordo_personalizado',
+        'proration_pendente', 'acordo_personalizado', 'cartao_salvo_id',
     ];
 
     protected $casts = [
@@ -149,6 +149,12 @@ class AccountSubscription extends Model
     public function plan(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
+    }
+
+    /** Cartão salvo que paga esta assinatura no Asaas; nulo = boleto/Pix/fatura. */
+    public function cartaoSalvo(): BelongsTo
+    {
+        return $this->belongsTo(CartaoSalvo::class);
     }
 
     public function pagamentos(): HasMany

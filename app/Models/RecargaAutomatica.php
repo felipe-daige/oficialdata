@@ -39,7 +39,7 @@ class RecargaAutomatica extends Model
         'gatilho', 'limite_creditos', 'mp_customer_id', 'mp_card_id',
         'gateway', 'asaas_customer_id', 'asaas_card_token',
         'cartao_bandeira', 'cartao_final', 'cartao_validade',
-        'cobranca_em_andamento', 'ultima_tentativa_em',
+        'cobranca_em_andamento', 'ultima_tentativa_em', 'cartao_salvo_id',
     ];
 
     /** O token cobra o cartão sem CVV: nunca vai para JSON nem para log de modelo. */
@@ -58,6 +58,12 @@ class RecargaAutomatica extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** O cartão da carteira que esta recarga cobra (as colunas `asaas_*` da linha espelham ele). */
+    public function cartaoSalvo(): BelongsTo
+    {
+        return $this->belongsTo(CartaoSalvo::class);
     }
 
     public function ehSaldo(): bool

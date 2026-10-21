@@ -30,6 +30,8 @@ class CancelarRecarga
             'mp_customer_id' => null,
             'mp_preapproval_id' => null,
             'asaas_card_token' => null,
+            // O cartão continua na carteira: desligar a recarga não remove o meio de pagamento.
+            'cartao_salvo_id' => null,
             'cartao_bandeira' => null,
             'cartao_final' => null,
             'cartao_validade' => null,

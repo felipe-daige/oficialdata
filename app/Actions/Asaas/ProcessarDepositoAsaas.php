@@ -2,9 +2,11 @@
 
 namespace App\Actions\Asaas;
 
+use App\Models\CartaoSalvo;
 use App\Models\MercadoPagoPayment;
 use App\Notifications\CompraConfirmadaNotification;
 use App\Notifications\RecargaAutomaticaConfirmadaNotification;
+use App\Services\Pagamentos\CarteiraCartoes;
 use App\Services\Pagamentos\EstornoCompra;
 use App\Services\SaldoService;
 use Illuminate\Support\Facades\DB;
@@ -27,8 +29,10 @@ class ProcessarDepositoAsaas
         private SaldoService $saldo = new SaldoService,
         private ?EstornoCompra $estornos = null,
         private AplicarRecargaAsaas $recarga = new AplicarRecargaAsaas,
+        private ?CarteiraCartoes $carteira = null,
     ) {
         $this->estornos ??= new EstornoCompra($this->saldo);
+        $this->carteira ??= app(CarteiraCartoes::class);
     }
 
     /** @param  array<string, mixed>  $cobranca */
@@ -72,6 +76,16 @@ class ProcessarDepositoAsaas
 
             $estorno = $this->estornos->ate($payment, $this->alvoEstorno($payment, $cobranca, $status), $status);
 
+            // Cartão salvo único: o depósito e a 1ª recarga pagos no cartão deixam o cartão na carteira
+            // (a recarga, logo abaixo, passa a apontar para ele). A cobrança pelo token não muda nada.
+            if ($recibo && in_array($payment->tipo, ['avulso', AplicarRecargaAsaas::TIPO_ATIVACAO], true)) {
+                $this->carteira->registrarDaCobranca(
+                    (int) $payment->user_id,
+                    $cobranca,
+                    $payment->tipo === 'avulso' ? CartaoSalvo::ORIGEM_DEPOSITO : CartaoSalvo::ORIGEM_RECARGA,
+                );
+            }
+
             // Recarga automática: liga com o token da 1ª recarga, ou solta/pausa a cobrança pelo token.
             $acoesRecarga = $this->recarga->aplicar($payment, $cobranca, $status, $statusAnterior, $recibo);
 
@@ -89,6 +103,7 @@ class ProcessarDepositoAsaas
         }
 
         $this->recarga->depoisDoCommit($acoesRecarga);
+        $this->carteira->depoisDoCommit();
 
         if ($recibo && $avisar && $payment->user !== null) {
             $forma = ['pix' => 'Pix', 'boleto' => 'Boleto', 'credit_card' => 'Cartão', 'debit_card' => 'Cartão de débito'][$payment->payment_method] ?? 'Asaas';

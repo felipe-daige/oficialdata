@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -116,10 +117,59 @@ return new class extends Migration
                 $table->string('asaas_card_token')->nullable();
             });
         }
+
+        // Cartão salvo único (2026-10-21): UM cartão ativo por usuário, registrado em qualquer
+        // pagamento no cartão do Asaas e usado por recarga, depósito e assinatura. Nunca o número:
+        // token cifrado (cast `encrypted`), bandeira e 4 finais. Ver docs/provedores/asaas/cartao-salvo.md.
+        if (! Schema::hasTable('cartoes_salvos')) {
+            Schema::create('cartoes_salvos', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->cascadeOnDelete();
+                $table->string('gateway', 20)->default('asaas');
+                $table->string('asaas_customer_id');
+                $table->text('asaas_card_token');                 // cifrado pela APP_KEY
+                $table->string('bandeira', 40)->nullable();
+                $table->string('final', 4)->nullable();
+                $table->string('status', 20)->default('ativo');   // ativo | inativo
+                $table->string('origem', 20);                     // deposito | recarga | assinatura
+                $table->string('motivo_inativacao', 40)->nullable(); // trocado | removido
+                $table->timestamp('ativado_em')->nullable();
+                $table->timestamp('inativado_em')->nullable();
+                $table->string('ultimo_erro')->nullable();        // última recusa ao cobrar por ele
+                $table->timestamp('ultimo_erro_em')->nullable();
+                $table->timestamps();
+                $table->index(['user_id', 'status']);
+            });
+            // Um ativo por usuário: a troca inativa o anterior na mesma transação.
+            DB::statement("CREATE UNIQUE INDEX cartoes_salvos_um_ativo_por_usuario ON cartoes_salvos (user_id) WHERE status = 'ativo'");
+        }
+
+        if (Schema::hasTable('recarga_automaticas')
+            && ! Schema::hasColumn('recarga_automaticas', 'cartao_salvo_id')) {
+            Schema::table('recarga_automaticas', function (Blueprint $table) {
+                $table->foreignId('cartao_salvo_id')->nullable()->constrained('cartoes_salvos')->nullOnDelete();
+            });
+        }
+
+        // A assinatura nasce numa migration anterior; a coluna mora aqui porque depende de `cartoes_salvos`.
+        if (Schema::hasTable('account_subscriptions')
+            && ! Schema::hasColumn('account_subscriptions', 'cartao_salvo_id')) {
+            Schema::table('account_subscriptions', function (Blueprint $table) {
+                $table->foreignId('cartao_salvo_id')->nullable()->constrained('cartoes_salvos')->nullOnDelete();
+            });
+        }
     }
 
     public function down(): void
     {
+        foreach (['account_subscriptions', 'recarga_automaticas'] as $tabela) {
+            if (Schema::hasTable($tabela) && Schema::hasColumn($tabela, 'cartao_salvo_id')) {
+                Schema::table($tabela, function (Blueprint $table) {
+                    $table->dropConstrainedForeignId('cartao_salvo_id');
+                });
+            }
+        }
+        Schema::dropIfExists('cartoes_salvos');
         Schema::dropIfExists('recarga_automaticas');
         Schema::dropIfExists('mercado_pago_payments');
         Schema::dropIfExists('credit_transactions');

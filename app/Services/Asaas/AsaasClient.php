@@ -133,6 +133,45 @@ class AsaasClient
     }
 
     /**
+     * Altera a assinatura (ex.: `billingType`). Para pôr o cartão salvo, o `billingType` precisa virar
+     * `CREDIT_CARD` ANTES de {@see cartaoNaAssinatura()} — senão `400 invalid_object` (sandbox, 2026-10-21).
+     *
+     * @param  array<string, mixed>  $dados
+     * @return array<string, mixed>
+     */
+    public function atualizarAssinatura(string $id, array $dados): array
+    {
+        return $this->http()->put('/v3/subscriptions/'.rawurlencode($id), $dados)->throw()->json();
+    }
+
+    /**
+     * Põe o cartão salvo na assinatura, sem cobrar na hora: vale para as próximas mensalidades. A já
+     * gerada continua na forma dela (cobrar agora = {@see pagarComToken()}).
+     *
+     * @return array<string, mixed>
+     */
+    public function cartaoNaAssinatura(string $id, string $creditCardToken, string $remoteIp): array
+    {
+        return $this->http()->put('/v3/subscriptions/'.rawurlencode($id).'/creditCard', [
+            'creditCardToken' => $creditCardToken,
+            'remoteIp' => $remoteIp,
+        ])->throw()->json();
+    }
+
+    /**
+     * Paga AGORA uma cobrança já existente (ex.: a mensalidade em aberto no boleto) pelo cartão salvo.
+     * `CONFIRMED` na resposta (sandbox, 2026-10-21); recusa = `400`.
+     *
+     * @return array<string, mixed>
+     */
+    public function pagarComToken(string $cobrancaId, string $creditCardToken): array
+    {
+        return $this->http()->post('/v3/payments/'.rawurlencode($cobrancaId).'/payWithCreditCard', [
+            'creditCardToken' => $creditCardToken,
+        ])->throw()->json();
+    }
+
+    /**
      * Cobranças geradas pela assinatura (a 1ª nasce com ela; as seguintes, 40 dias antes do vencimento).
      *
      * @return list<array<string, mixed>>
