@@ -199,5 +199,10 @@
         <code class="font-mono bg-gray-200 rounded px-1">POST /{{ $versao }}/orcamento/{fonte}</code>,
         calculado sobre o alvo real.
     </p>
+    <p class="text-sm text-gray-600 mt-3 max-w-3xl leading-relaxed">
+        O orçamento explica o valor em <code>preco.motivo</code> e <code>preco.justificativa</code>,
+        indica o piso mínimo e informa a situação da cota sem reservar unidades.
+        <a class="underline" href="{{ ($urlGuia ?? \App\Support\Marca::urlApi('/guia')).'#orcamento' }}">Veja como interpretar preço e cota</a>.
+    </p>
 
 </div>

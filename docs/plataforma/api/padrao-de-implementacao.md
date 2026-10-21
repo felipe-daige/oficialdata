@@ -304,6 +304,11 @@ revalidados no POST que executa. Sem disponibilidade, `total`, motivo/justificat
 [contrato vigente](README.md#justificativa-do-orçamento-e-situação-da-cota--20102026) e no schema
 OpenAPI `Orcamento`. `header.price` continua zero porque esta requisição não cobra.
 
+Documentação para integradores: `/guia#orcamento` e seção **Como interpretar o orçamento** de
+`/docs/{slug}`; o portal autenticado usa o mesmo conteúdo em `/documentacao/*`.
+O texto vem do partial `api_docs/partials/orcamento.blade.php`. Os exemplos do guia usam o preço
+vigente da UF para a conta ilustrativa sem cota, sem executar consulta para renderizar a página.
+
 ⚠️ `Modo::EXECUCAO` **sai para a rede** em fonte de repasse (cotação de emolumento). É grátis, e é o
 motivo do endpoint existir; quem segura rajada é o `throttle:api`.
 

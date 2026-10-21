@@ -776,6 +776,18 @@
                     @endif
 
                     {{-- ============ LIMITES ============ --}}
+                    @if ($spec->integravel())
+                        <section id="orcamento" class="border border-gray-300 rounded bg-white scroll-mt-[72px] overflow-hidden">
+                            <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
+                                <h2 class="{{ $tituloSecao }}">Como interpretar o orçamento</h2>
+                                <p class="{{ $legendaSecao }}">Motivo do preço, piso mínimo e situação da cota.</p>
+                            </div>
+                            <div class="p-4 sm:p-5">
+                                @include('api_docs.partials.orcamento')
+                            </div>
+                        </section>
+                    @endif
+
                     <section id="limites" class="border border-gray-300 rounded bg-white scroll-mt-[72px] overflow-hidden">
                         <div class="bg-gray-50 border-b border-gray-200 px-4 sm:px-5 py-3">
                             <h2 class="{{ $tituloSecao }}">Limites e desempenho</h2>

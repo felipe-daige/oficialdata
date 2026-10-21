@@ -49,3 +49,35 @@ it('publica R$ 0,30 do TJGO na documentação pública', function () {
         expect($response->getContent())->toContain('R$ 0,30', $slug)->not->toContain('Preço a definir', 'R$ 0,40');
     }
 });
+
+it('o guia e os contratos públicos explicam todos os motivos e estados do orçamento', function () {
+    $paths = ['/guia', '/docs/car-imovel', '/docs/car-demonstrativo', '/docs/pesquisa-previa-bens'];
+    foreach ($paths as $path) {
+        $response = $this->get('https://api.oficialdata.com.br'.$path)->assertOk();
+        foreach ([...\App\Services\Api\JustificativaOrcamento::MOTIVOS,
+            ...\App\Services\Api\JustificativaOrcamento::STATUS_COTA] as $slug) {
+            $response->assertSee($slug);
+        }
+        $response->assertSee('preco.piso_minimo_aplicado')->assertSee('unidades_previstas')
+            ->assertSee('não reserva')->assertSee('motivo_codigo');
+    }
+
+    $html = $this->get('https://api.oficialdata.com.br/guia')->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $xpath = new DOMXPath($dom);
+    $exemplo = null;
+    foreach ($xpath->query('//pre/code') as $bloco) {
+        $json = json_decode($bloco->textContent, true);
+        if (isset($json['data'][0]['preco'])) {
+            $exemplo = $json['data'][0];
+            break;
+        }
+    }
+    $previa = app(\App\Services\Consultas\FonteRegistry::class)->get('pesquisa_previa_bens');
+    expect($exemplo)->not->toBeNull()
+        ->and($exemplo['preco']['total'])->toBe($previa->precoPara(['uf' => 'SP', 'canal' => 'api']))
+        ->and($exemplo['preco']['motivo'])->toBe('emolumentos_e_servico')
+        ->and($exemplo['cota']['reservada'])->toBeFalse();
+    Http::assertNothingSent();
+});

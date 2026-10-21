@@ -213,8 +213,9 @@ curl {{ $base }}/v1/token \
       <div class="step">
         <div class="step-head"><span class="step-num">01</span><h3>Orçar — quanto custa, e sai mesmo?</h3></div>
         <p>
-          Não é conveniência: o emolumento varia <strong>16×</strong> entre estados. Orçar responde o
-          preço exato daquele alvo e se a consulta se aplica. <strong>Não executa e não cobra.</strong>
+          Envie os mesmos dados que pretende consultar. O orçamento informa o preço previsto
+          para a conta e o alvo, explica a cobrança e mostra a situação da cota.
+          <strong>Não executa, não cobra e não reserva cota.</strong>
         </p>
 <pre><code>curl -X POST {{ $base }}/v1/orcamento/pesquisa-previa-bens \
   -H <span class="c-str">"Authorization: Bearer od_SEU_TOKEN"</span> \
@@ -227,7 +228,25 @@ curl {{ $base }}/v1/token \
     <span class="c-key">"disponivel"</span>: true,
     <span class="c-key">"motivo"</span>: null,
     <span class="c-key">"campos_faltando"</span>: [],
-    <span class="c-key">"preco"</span>: { <span class="c-key">"total"</span>: 8.38, <span class="c-key">"moeda"</span>: <span class="c-str">"BRL"</span>, <span class="c-key">"estimado"</span>: true },
+    <span class="c-key">"preco"</span>: {
+      <span class="c-key">"total"</span>: {{ number_format($ufs['SP'], 2, '.', '') }},
+      <span class="c-key">"moeda"</span>: <span class="c-str">"BRL"</span>,
+      <span class="c-key">"estimado"</span>: true,
+      <span class="c-key">"desconto_plano_percentual"</span>: 0,
+      <span class="c-key">"motivo"</span>: <span class="c-str">"emolumentos_e_servico"</span>,
+      <span class="c-key">"justificativa"</span>: <span class="c-str">"O valor inclui os emolumentos do cartório e a cobrança pelo serviço. O plano não possui cota para esta consulta. O orçamento não reserva cota; preço e disponibilidade serão revalidados na execução."</span>,
+      <span class="c-key">"piso_minimo_aplicado"</span>: false
+    },
+    <span class="c-key">"cota"</span>: {
+      <span class="c-key">"status"</span>: <span class="c-str">"plano_sem_cota"</span>,
+      <span class="c-key">"eixo"</span>: <span class="c-str">"consultas"</span>,
+      <span class="c-key">"limite"</span>: 0,
+      <span class="c-key">"restante"</span>: 0,
+      <span class="c-key">"unidades_necessarias"</span>: 1,
+      <span class="c-key">"unidades_previstas"</span>: 0,
+      <span class="c-key">"origem"</span>: <span class="c-str">"plano"</span>,
+      <span class="c-key">"reservada"</span>: false
+    },
     <span class="c-key">"limites"</span>: { <span class="c-key">"latencia_p50_s"</span>: 72, <span class="c-key">"teto_hora"</span>: 50 }
   }]
 }</code></pre>
@@ -235,8 +254,14 @@ curl {{ $base }}/v1/token \
           Quando não dá para vender, a resposta continua <code>200</code> —
           <code>disponivel: false</code>, com <code>motivo</code> em português e
           <code>campos_faltando</code> nomeando o que faltou. O status HTTP fala de transporte;
-          o desfecho do negócio vive no corpo.
+          o desfecho do negócio vive no corpo. O exemplo acima ilustra uma conta sem cota
+          e mostra um recorte da resposta.
         </p>
+      </div>
+
+      <div class="step" id="orcamento">
+        <h3>Como interpretar o preço e a cota</h3>
+        @include('api_docs.partials.orcamento')
       </div>
 
       <div class="step">
@@ -251,7 +276,7 @@ curl {{ $base }}/v1/token \
           protocolo recebido e acompanhe por GET.</p>
 <pre><code>{
   <span class="c-key">"code"</span>: 202,
-  <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: true, <span class="c-key">"price"</span>: 8.38 },
+  <span class="c-key">"header"</span>: { <span class="c-key">"billable"</span>: true, <span class="c-key">"price"</span>: {{ number_format($ufs['SP'], 2, '.', '') }} },
   <span class="c-key">"data"</span>: [{
     <span class="c-key">"protocolo"</span>: <span class="c-str">"4713"</span>,
     <span class="c-key">"estado"</span>: <span class="c-str">"processando"</span>,

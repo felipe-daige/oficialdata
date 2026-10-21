@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-21
 owner: OficialData
 tags: [api, integracao, catalogo, produto, indice]
 ---
@@ -27,6 +27,11 @@ tags: [api, integracao, catalogo, produto, indice]
   justificativa de preço zero nem promessa de autorização para executar.
 - [x] OpenAPI descreve o schema `Orcamento` em todas as operações de orçamento, com enums e
   tipos nulos explícitos. Integradores usam os slugs; o texto de justificativa pode evoluir.
+- [x] Guia público `/guia#orcamento` e contratos `/docs/{slug}` explicam os oito motivos,
+  cinco estados de cota, piso, trial e valores nulos. Conteúdo compartilhado em
+  `api_docs/partials/orcamento.blade.php`, também nas rotas `/documentacao/*` do portal.
+  Referência `/docs` aponta para a explicação; exemplo de preço da Pesquisa Prévia no guia
+  deriva da configuração vigente de SP, substituindo o valor antigo fixo de R$8,38.
 
 Exemplo ilustrativo de `data[0]` para uma consulta coberta pela cota:
 
@@ -61,6 +66,15 @@ Validação:97 testes/464 asserções e Pint em8 arquivos; FGTS fixado como reve
 processo da regressão histórica que exige custo positivo. Leitura local da conta administrativa
 confirmou as duas CAR a R$0 por cota, com1 unidade prevista, rede bloqueada e sem criar reserva.
 Contrato detalhado em [§3.1](padrao-de-implementacao.md#31-endpoint-de-orçamento-é-obrigatório--implementado-em-2026-08-22).
+
+Complemento20/10/2026 — Documentação pública e autenticada alinhada.5 testes/232 asserções
+(conteúdo/preços e navegação do portal), Pint em5 arquivos e HTTP200 nas páginas/OpenAPI.
+Chromium em1440/390/320px, claro/escuro:42 cenários, alternância de tema, textos e link revisados;
+contraste do bloco novo≥6,19:1 e sem transbordamento nele. Em320px, overflow do restante da
+referência pública:29px no índice,3px no demonstrativo e46px na Prévia; guia e bloco novo cabem.
+Portal renderizado com ator sintético/banco de testes e rede bloqueada; sem login real ou consulta.
+Evidências em`assets-privados/api-orcamento-docs-20261020/`; limite:Chromium headless.
+Fechamento21/10/2026 — Evidências privadas arquivadas e atualização da documentação consolidada.
 
 ## Comprovantes sem envio por e-mail ou WhatsApp — 20/10/2026
 
