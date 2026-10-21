@@ -102,3 +102,27 @@ eproc depende de instância adotada/autenticada, não da construção da interfa
 
 Log20/10 — Serviço comLease testado e implantado isoladamente; perfil legado recuperado em volume,
 supervisão instalada, sessões MTE/eproc preservadas; fontes que pedem login continuam pendentes.
+
+
+## Continuação — 20/10, 22:10 BRT
+
+- Keep-alive JUCEES/JUCESE/JUCEMG/CCC/PDPJ adotou `infra/manutencao.mjs`: cada página
+  usa comLease, aba persistente própria e exclusão por instância. Regras de classificação/SSO
+  permanecem as existentes; nenhuma automação de senha, CAPTCHA ou MFA. Atendente CCC
+  ainda usa Puppeteer, portanto a migração dos consumidores não está integralmente concluída.
+- Observado lease real do PID231166 no catálogo implantado. Sem reboot ou reinício de Chrome.
+- Recuperação de crash fortalecida: marcador privado `.em-uso` identifica tarefa interrompida;
+  próxima execução descarta somente a aba própria anterior antes de executar novo callback.
+  Se não consegue fechar essa aba, recusa callback e preserva marcador para próxima tentativa.
+- 9 testes de sessões, 2 da ponte, 16 de manutenção e 16 de encadeamento aprovados. Piloto
+  real sem rede confirmou descarte da aba interrompida e preservação de cookie/storage.
+- TJTO: ambos eproc resolvem177.0.107.33, TCP443 excedeu6s; portal institucional respondeu
+  TCP em7ms. Host também excedeu5s em HTTPS eproc1. Evidência restringe problema ao caminho
+  de rede/endereço dos eproc, mas não distingue firewall remoto, rota ou indisponibilidade.
+  Não alterado DNS/proxy/firewall nem suspensões comerciais.
+- MTE continua VIVA em21/10 01:10UTC, mais de uma hora após a última entrega.
+
+Rollback apenas da ponte: retirar `RPA_INFRA_CATALOGO` do lançamento do keep-alive e reiniciar
+exclusivamente seu processo após conferir identidade. Manter perfil persistente e Chrome :93.
+Log20/10 — Keep-alive integrado ao contrato central; recuperação de aba após crash validada;
+login humano das seis fontes e conectividade TJTO continuam pendentes.

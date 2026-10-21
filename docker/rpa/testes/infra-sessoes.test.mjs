@@ -17,7 +17,7 @@ async function ambiente(t, extra = {}) {
   await writeFile(catalogo, JSON.stringify({ no: 'teste', estado: join(raiz, 'estado'), instancias: [m] }));
   let leases = 0, conexoes = 0, disconnects = 0, soltas = 0;
   const registros = [], page = { url: () => 'about:blank', content: async () => 'ok',
-    soltar: async () => { soltas++; } };
+    soltar: async () => { soltas++; }, close: async () => {} };
   const opts = { catalogo, consumidor: 'teste', tetoMs: 30,
     comandar: async ([,, acao]) => { leases += acao === 'adquirir' ? 1 : -1; return { lease: 'um' }; },
     conectar: async () => { conexoes++; return { isConnected: () => true,
@@ -76,4 +76,25 @@ test('consumidores possuem registros separados e flock libera após uso', async 
   assert.notEqual(a.registros[0], a.registros[1]);
   const liberar = await travarAba(join(a.raiz, 'lock')); await liberar();
   await (await travarAba(join(a.raiz, 'lock')))(); await s.encerrar(); await outro.encerrar();
+});
+
+test('resquício de tarefa interrompida descarta só a aba própria antes de reutilizar perfil', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  await s.comLease('piloto', p => p.content());
+  await writeFile(a.registros[0] + '.em-uso', '{"pid":999999}');
+  let fechadas = 0; a.page.close = async () => { fechadas++; };
+  await s.comLease('piloto', p => p.content());
+  assert.equal(fechadas, 1); assert.equal(a.stats().leases, 0);
+  await s.comLease('piloto', p => p.content());
+  assert.equal(fechadas, 1); await s.encerrar();
+});
+
+test('não executa callback se não consegue descartar aba interrompida', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  await s.comLease('piloto', p => p.content());
+  await writeFile(a.registros[0] + '.em-uso', '{}');
+  a.page.close = async () => { throw Error('aba não fechou'); };
+  await assert.rejects(s.comLease('piloto', () => assert.fail('não executar')), /aba não fechou/);
+  await assert.rejects(s.comLease('piloto', () => assert.fail('não executar')), /aba não fechou/);
+  assert.equal(a.stats().leases, 0); await s.encerrar();
 });

@@ -1,5 +1,5 @@
 /** Serviço local de abas. Não inicia Chrome, não autentica e não encerra navegador. */
-import { readFile, mkdir, realpath } from 'node:fs/promises';
+import { readFile, mkdir, realpath, writeFile, unlink, access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -46,7 +46,7 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
       if (!m || m.modo === 'externo' || m.cdp !== 'loopback') throw Error('INSTANCIA_NAO_ADOTADA');
       if (ocupadas.has(instancia)) throw Error('ABA_EM_USO');
       ocupadas.add(instancia);
-      let destravar, lease, page, ativa = true, falha = null;
+      let destravar, lease, page, marcador, preparada = false, ativa = true, falha = null;
       const operacoes = new Set();
       try {
         // CLI valida diretórios e serializa leases com o mesmo lock do ciclo de vida.
@@ -63,7 +63,21 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         }
         // Um targetId antigo nunca adota uma aba de outra geração do Chrome.
         const geracao = createHash('sha256').update(await readFile(join(m.perfil, 'DevToolsActivePort'))).digest('hex').slice(0, 24);
-        page = await browser.ownedPage(join(estado, `aba-${consumidor}-${geracao}.json`));
+        const registro = join(estado, `aba-${consumidor}-${geracao}.json`);
+        marcador = `${registro}.em-uso`;
+        const interrompida = await access(marcador).then(() => true, e => {
+          if (e.code === 'ENOENT') return false;
+          throw e;
+        });
+        page = await browser.ownedPage(registro);
+        if (interrompida) {
+          // Crash do consumidor não cancela JavaScript no renderer. A aba própria antiga
+          // pode continuar executando; nunca repetir a tarefa ou adotá-la como ociosa.
+          await page.close();
+          page = await browser.ownedPage(registro);
+        }
+        await writeFile(marcador, JSON.stringify({ pid: process.pid, inicio: new Date().toISOString() }), { mode: 0o600 });
+        preparada = true;
         const protegida = {};
         for (const metodo of ['goto', 'content', 'lerUrl', 'avaliar', 'existe', 'bringToFront']) {
           protegida[metodo] = (...args) => {
@@ -96,6 +110,8 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
             await invalidar(instancia);
           }
           else if (page) await page.soltar().catch(() => invalidar(instancia));
+          // Se cleanup técnico falhou, mantém evidência para descartar a aba no próximo lease.
+          if (preparada && !falha) await unlink(marcador).catch(e => { if (e.code !== 'ENOENT') throw e; });
         } finally {
           try { if (lease) await comando(instancia, 'liberar', lease); }
           finally { if (destravar) await destravar(); ocupadas.delete(instancia); }

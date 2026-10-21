@@ -1,6 +1,6 @@
 /** Ensaio apenas em container descartável sem rede externa. */
 import assert from 'node:assert/strict';
-import { mkdir, writeFile, readFile } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { criarServicoSessoes } from '../infra/sessoes.mjs';
 import { executar } from '../infra/cli.mjs';
@@ -37,6 +37,15 @@ try {
     await assert.rejects(outro.comLease('piloto', () => {}), /CAPACIDADE_ESGOTADA|ABA_EM_USO/);
   });
   await s.comLease('piloto', async p => assert.equal(await p.avaliar('window.marcador'), 'primeiro'));
+  const estado = `${raiz}/estado/piloto`;
+  const registro = (await readdir(estado)).find(n => n.startsWith('aba-primeiro-') && n.endsWith('.json'));
+  await writeFile(`${estado}/${registro}.em-uso`, '{}');
+  await s.comLease('piloto', async p => {
+    assert.equal(await p.lerUrl(), 'about:blank');
+    await p.goto(url);
+    assert.equal(await p.avaliar('window.marcador ?? null'), null);
+    assert.match(await p.avaliar('document.cookie'), /piloto=legitimo/);
+  });
   await outro.comLease('piloto', async p => { await p.goto(url);
     assert.equal(await p.avaliar('window.marcador ?? null'), null);
     assert.match(await p.avaliar('document.cookie'), /piloto=legitimo/);

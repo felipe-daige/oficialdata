@@ -1663,3 +1663,5 @@ tags: [backlog]
 - [x] 2026-10-20 — [Índice eproc lê a base EF](produtos/monitoramento-processos/eproc-distribuicao-tjsp.md#base-ef--fazenda-pública-e-execução-fiscal-20102026): Fazenda/Jefaz/RPV no índice e no radar, retroativo desde 01/07 (13.671 processos); execução fiscal ainda no e-SAJ.
 
 - [ ] 2026-10-20 — Infra RPA: comLease validado em Chrome isolado; perfil legado/CCC/supervisão recuperados, login de juntas/PDPJ/CCC e conectividade TJTO pendentes. [Contrato](plataforma/rpa/contrato-sessoes.md).
+
+- [ ] 2026-10-20 — Keep-alive das seis fontes integrado ao comLease; proteção de aba após crash validada; autenticação humana e rede TJTO pendentes. [Registro](plataforma/rpa/contrato-sessoes.md).

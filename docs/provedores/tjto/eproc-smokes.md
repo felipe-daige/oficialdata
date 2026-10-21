@@ -92,3 +92,8 @@ Vigia ligado ao breaker conforme [ficha](README.md#sessões-e-processos-bloqueia
 
 Duas abordagens sem consulta: navegação Chrome a entrada oficial (erro de rede1G, timeout2G) e fetch Node às raízes HTTPS (TimeoutError em10005/10001ms). Não prova queda global do tribunal. Sem alteração de sessão, credenciais, suspensão ou regras comerciais.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+
+## 20/10 — Continuação de conectividade, sem consulta
+
+TCP do container: eproc1/eproc2 em177.0.107.33 excederam6009/6006ms; www.tjto respondeu em7ms. HTTPS eproc1 direto do host excedeu5001ms. Sem inferir queda global ou contornar bloqueio. Suspensões preservadas.

@@ -21,7 +21,7 @@
  *   node /estado/govbr-manter/manter.mjs --manter --porta PORTA_CDP --alvos jucees,jucemg [--intervalo 5]
  *   node /estado/govbr-manter/manter.mjs --resumo
  */
-import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ALVOS, caminhoSeguro, classificar, linkBroker, resolverAlvos } from './govbr-encadear.mjs';
 
@@ -125,9 +125,22 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const comTeto = (promessa, ms, reserva) => Promise.race([promessa, new Promise((r) => { setTimeout(() => r(reserva), ms).unref?.(); })]);
 const hostDe = (url) => { try { return new URL(url).hostname; } catch { return ''; } };
 
+/** DevToolsActivePort pode sobreviver ao Chrome. Nunca conectar numa porta reciclada de outra conta. */
+export const perfilTemChrome = async (perfil, proc = '/proc') => {
+  for (const pid of await readdir(proc)) {
+    if (!/^\d+$/.test(pid)) continue;
+    const argv = (await readFile(join(proc, pid, 'cmdline'), 'utf8').catch(() => '')).split('\0');
+    if (/(google-chrome|\/chrome)$/.test(argv[0] ?? '')
+      && argv.includes(`--user-data-dir=${perfil}`)
+      && !argv.some(a => a.startsWith('--type='))) return true;
+  }
+  return false;
+};
 
 /** Visita UMA página de manutenção de um alvo e devolve o desfecho. */
 const visitar = async (browser, alvo, url) => {
+  if (browser.comPagina) return browser.comPagina(alvo, url,
+    page => visitar({ newPage: async () => page }, alvo, url));
   const page = await browser.newPage();
   const tentativas = { broker: 0, entrada: 0, depois: 0 };
   let noGovbrDesde = null;
@@ -180,6 +193,7 @@ export const manterRodada = async (browser, chaves, registrar, medir = manterAlv
 };
 
 export const executar = async (argv) => {
+  if (argumento(argv, 'relogar')) throw new Error('Relogin gov.br por solver desativado; use autenticação humana.');
   let porta = Number(argumento(argv, 'porta'));
   if (!Number.isInteger(porta) || porta < 1024 || porta > 65535) throw new Error('--porta CDP inválida');
   const chaves = alvosManteveis(argumento(argv, 'alvos'));
@@ -190,6 +204,10 @@ export const executar = async (argv) => {
   await mkdir(join(statusCompartilhado, '..'), { recursive: true });
   // CDP cru, não Puppeteer: `puppeteer.connect` trava no Chrome 153 (ver `cdp-cru.mjs`).
   const { conectar } = await import('./cdp-cru.mjs');
+  const ponte = process.env.RPA_INFRA_CATALOGO
+    ? (await import('../infra-sessoes/infra/manutencao.mjs')).criarPonteManutencao({
+      catalogo: process.env.RPA_INFRA_CATALOGO, instancia: 'govbr-recuperacao',
+    }) : null;
   const relogaveis = String(argumento(argv, 'relogar', '') || '').split(',').filter(Boolean);
   const tentativasRelogin = [];
 
@@ -203,6 +221,9 @@ export const executar = async (argv) => {
     // Não expõe URL, cookie, token ou HTML. O Laravel pode reconstruir o monitor sem cache.
     await writeFile(statusCompartilhado + '.tmp', json, { mode: 0o640 });
     await rename(statusCompartilhado + '.tmp', statusCompartilhado);
+    const heartbeat = join(dir, 'batimento.json');
+    await writeFile(heartbeat + '.tmp', JSON.stringify({ ts: new Date().toISOString(), pid: process.pid }), { mode: 0o640 });
+    await rename(heartbeat + '.tmp', heartbeat);
   };
   await persistir();
   const registrar = async (linhas) => {
@@ -230,7 +251,8 @@ export const executar = async (argv) => {
         const ativa = Number((await readFile(join(perfil, 'DevToolsActivePort'), 'utf8').catch(() => '')).split('\n')[0]);
         if (Number.isInteger(ativa) && ativa >= 1024 && ativa <= 65535) porta = ativa;
       }
-      browser = await comTeto(conectar({ porta }).catch(() => null), 30000, null);
+      browser = perfil && !await perfilTemChrome(perfil)
+        ? null : (ponte ?? await comTeto(conectar({ porta }).catch(() => null), 30000, null));
       linhas.push(...await manterRodada(browser, chaves, registrar));
 
       if (deveRelogar(linhas, relogaveis, tentativasRelogin, Date.now())) {

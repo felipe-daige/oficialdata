@@ -85,3 +85,5 @@ Log: 20/10/2026 — Tentativa de relogin sem sucesso; Chrome `:92`, atendentes e
 
 Operação técnica dos dois graus ainda falha: aba própria de diagnóstico no Chrome legado :92 mostrou erro de rede no1º grau e timeout CDP no2º. GET HTTP independente nas duas raízes também excedeu10s; DNS resolveu177.0.107.33. Causa externa versus caminho de rede ainda não isolada. Suspensão das nove certidões preservada.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+Log20/10 22:10BRT — DNS dos dois eproc resolveu177.0.107.33; TCP443 expirou em6s, enquanto www.tjto respondeu em7ms. Host também falhou. Sem mudança de suspensão; causa exata ainda não isolada.
