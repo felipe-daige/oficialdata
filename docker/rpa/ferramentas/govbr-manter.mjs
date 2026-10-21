@@ -210,7 +210,7 @@ export const executar = async (argv) => {
     ? (await import('../infra-sessoes/infra/manutencao.mjs')).criarPonteManutencao({
       catalogo: process.env.RPA_INFRA_CATALOGO, instancia: process.env.RPA_INFRA_INSTANCIA || 'govbr-recuperacao',
       agruparPorOrigem: process.env.RPA_INFRA_CONSENTIDO === '1',
-      consentimentoMs: process.env.RPA_INFRA_CONSENTIDO === '1' ? 60000 : 20000,
+      consentimentoMs: process.env.RPA_INFRA_CONSENTIDO === '1' ? 180000 : 20000,
     }) : null;
   const relogaveis = String(argumento(argv, 'relogar', '') || '').split(',').filter(Boolean);
   const tentativasRelogin = [];

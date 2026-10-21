@@ -59,9 +59,15 @@ test('outra fonte, sinal velho, futuro, ilegível ou técnico não comprova recu
   for (const monitor of [null, {}, { pdpjprocessos: { estado: 'VIVO', ultimaLeitura: '2026-10-16T02:08:00Z' } },
     { ccc: { estado: 'VIVO', ultimaLeitura: '2026-10-16T01:57:59Z' } },
     { ccc: { estado: 'VIVO', ultimaLeitura: '2026-10-16T02:08:01Z' } },
-    { ccc: { estado: 'VIVO', ultimaLeitura: 'invalida' } },
-    { ccc: { estado: 'INDEFINIDO', ultimaLeitura: '2026-10-16T02:08:00Z' } }]) {
+    { ccc: { estado: 'VIVO', ultimaLeitura: 'invalida' } }]) {
     assert.equal(sessaoDoMonitor(monitor, agora), null);
+  }
+});
+
+test('falha técnica recente revoga VIVA sem declarar cookie expirado', () => {
+  const agora = Date.parse('2026-10-16T02:08:00Z');
+  for (const estado of ['INDEFINIDO', 'SEM_CHROME', 'AGUARDANDO_INTERVENCAO_HUMANA']) {
+    assert.equal(sessaoDoMonitor({ ccc: { estado, ultimaLeitura: '2026-10-16T02:08:00Z' } }, agora), 'SEM_CONEXAO');
   }
 });
 

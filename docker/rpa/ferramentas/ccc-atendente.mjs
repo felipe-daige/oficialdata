@@ -110,6 +110,7 @@ export const sessaoDoMonitor = (monitor, agora = Date.now(), ultimaConsulta = 0)
   if (!Number.isFinite(leitura) || leitura > agora || agora - leitura > 10 * 60000 || leitura <= ultimaConsulta) return null;
   if (ccc.estado === 'VIVO') return 'VIVA';
   if (['CAIU', 'ACESSO_RECUSADO'].includes(ccc.estado)) return 'EXPIRADA';
+  if (['INDEFINIDO', 'SEM_CHROME', 'AGUARDANDO_INTERVENCAO_HUMANA'].includes(ccc.estado)) return 'SEM_CONEXAO';
   return null;
 };
 
@@ -171,6 +172,7 @@ export const executar = async (argv) => {
       if (estado !== 'AUTENTICADO') throw Error('CCC_SESSAO_NAO_VALIDADA');
     });
     sessao = 'VIVA';
+    ultimaConsulta = Date.now(); // A sonda inicial é mais recente que o monitor persistido.
   }
 
   for (;;) {
@@ -238,7 +240,12 @@ export const executar = async (argv) => {
           }
         }
         }); }
-        } catch {
+        } catch (e) {
+          // Código fechado: nunca registrar URL, conteúdo, documento ou token da exceção.
+          const codigo = ['INTERVENCAO_HUMANA', 'ABA_EM_USO', 'CAPACIDADE_ESGOTADA'].includes(e.message)
+            ? e.message : (['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(e.code) ? e.code : 'FALHA_TECNICA');
+          console.log(`[ccc] infraestrutura: ${codigo}`);
+          sessao = 'SEM_CONEXAO';
           resultado = { status: 'erro', registros: [], mensagem: 'Navegador reservado ou em intervenção humana' };
         }
         sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');

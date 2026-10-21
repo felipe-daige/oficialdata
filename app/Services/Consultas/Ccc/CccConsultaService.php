@@ -79,7 +79,7 @@ class CccConsultaService
 
         $status = json_decode((string) $disco->get($arquivo), true);
         $ts = $status['ts'] ?? null;
-        if (! is_string($ts) || ($status['sessao'] ?? null) === 'EXPIRADA') {
+        if (! is_string($ts) || ($status['sessao'] ?? null) !== 'VIVA') {
             return false;
         }
 

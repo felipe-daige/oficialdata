@@ -1671,3 +1671,5 @@ tags: [backlog]
 - [ ] 2026-10-21 — RPA: VNC90 privado preparado; diagnóstico CDP preserva causa; TJTO falha também no nó próprio independente. Login e validação funcional pendentes. [Contrato](plataforma/rpa/contrato-sessoes.md).
 
 - 2026-10-21 — CCC central ativado e validado pela fila Laravel (1 IE/3,03s); retomada pós-reboot pendente. Evidência: provedores/sefaz-rs/smokes.md.
+
+- 2026-10-21 — Auditoria após horas encontrou falso VIVA no CCC: corrigidos gate técnico e pausa CDP; prova e retomada em provedores/sefaz-rs/smokes.md.

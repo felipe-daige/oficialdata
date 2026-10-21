@@ -114,6 +114,8 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         try {
           // Mantém a aba e storage no navegador; só solta o attachment CDP.
           if (falha) {
+            // Invalidar CDP consentido exige intervenção antes de qualquer reconexão.
+            if (externoAdotado) await comando(instancia, 'pausar-humano');
             // Um comando que excedeu o teto pode continuar no renderer. Encerrar apenas
             // nossa aba evita reutilizar uma operação de resultado desconhecido.
             if (page?.close) await page.close().catch(() => undefined);

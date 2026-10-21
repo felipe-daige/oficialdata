@@ -347,3 +347,8 @@ Log 21/10/2026 14:47 BRT — CCC central ativado na fila produtiva em rpa-ccc-at
 O marcador /estado/infra-sessoes/ccc-central-adotado no rpa-principal impede o launcher scripts/rpa/ccc-atendente-seguro.sh de criar consumidor legado. Se o central estiver parado, retorna erro e exige retomada coordenada; processo aberto não prova consulta. Consentimento inicial ampliado para180s, sem ampliar timeout de operações CDP. Não reiniciar Chrome para renovar conexão.
 
 Rollback controlado: drenar fila e confirmar ausência de leases, parar somente rpa-ccc-atendente-central, remover explicitamente o marcador e executar o launcher legado. O perfil legado estava expirado: esse rollback restaura infraestrutura anterior, não disponibilidade. Preservar os dois perfis; nunca executar consumidores concorrentes na mesma fila. Recuperação pós-reboot deste piloto ainda não homologada.
+
+
+### Falha durante operação consentida — 21/10/2026
+
+O núcleo agora persiste pausa humana antes de invalidar conexão por falha de operação CDP em instância externa adotada. O próximo consumidor não reconecta automaticamente, evitando novos modais em sequência. Timeout de consentimento do keep-alive:180s; operações mantêm seus tetos. Teste cobre ordem adquirir → pausar-humano → liberar. CCC diferencia SEM_CONEXAO de EXPIRADA; Laravel só admite heartbeat VIVA recente. Monitor técnico recente revoga o VIVA anterior. Sonda inicial prevalece sobre sinal persistido anterior (arquivo implantado, ativação dessa linha no próximo início do atendente). Chrome/perfis não reiniciados.

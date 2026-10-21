@@ -153,3 +153,16 @@ test('não executa callback se não consegue descartar aba interrompida', async 
   await assert.rejects(s.comLease('piloto', () => assert.fail('não executar')), /aba não fechou/);
   assert.equal(a.stats().leases, 0); await s.encerrar();
 });
+
+test('falha de operação consentida pausa antes de liberar para evitar novo pedido automático', async t => {
+  const a = await ambiente(t, { modo: 'externo', sessao: 'humana', cdp: 'consentido', adocao_abas: true });
+  const acoes = [];
+  const s = await criarServicoSessoes({ ...a.opts, comandar: async ([,, acao]) => {
+    acoes.push(acao); return { lease: 'um' };
+  } });
+  a.page.content = async () => { throw Object.assign(Error('timeout'), { code: 'CDP_TIMEOUT' }); };
+  await assert.rejects(s.comLease('piloto', p => p.content()), /timeout/);
+  assert.deepEqual(acoes, ['adquirir', 'pausar-humano', 'liberar']);
+  assert.equal(a.stats().disconnects, 1);
+  await s.encerrar();
+});
