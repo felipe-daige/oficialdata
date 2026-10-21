@@ -31,7 +31,16 @@ window.initMeiosPagamento = function () {
         return (res.j && (res.j.error || res.j.message || (res.j.errors && Object.values(res.j.errors)[0][0]))) || padrao;
     }
 
-    abrirBtn.addEventListener('click', function () { aviso(''); window.modalPainel('meios-pagamento-modal', true); });
+    function abrir(modo) {
+        aviso('');
+        window.modalPainel('meios-pagamento-modal', true);
+        if (modo === 'adicionar') mostrarNovo();
+    }
+    abrirBtn.addEventListener('click', function () { abrir(); });
+    // Atalhos do bloco da recarga automática: "Selecionar cartão" e "Adicionar cartão".
+    document.querySelectorAll('[data-meios-abrir]').forEach(function (b) {
+        b.addEventListener('click', function () { abrir(b.getAttribute('data-meios-abrir')); });
+    });
     var fecharBtn = document.getElementById('meios-pagamento-fechar');
     if (fecharBtn) fecharBtn.addEventListener('click', function () { window.modalPainel('meios-pagamento-modal', false); });
 
@@ -94,6 +103,18 @@ window.initMeiosPagamento = function () {
             enviar(window.__MEIOS_ASSINATURA_URL, { cobrar_aberta: cobrar }).then(function (res) {
                 b.disabled = false;
                 if (!res.ok) { aviso(msgErro(res, 'Não foi possível usar o cartão na assinatura.'), true); return; }
+                window.location.reload();
+            }).catch(function () { b.disabled = false; aviso('Falha de rede.', true); });
+        });
+    });
+
+    // Volta a usar um cartão já salvo (trocado): vira o ativo, sem pagar de novo.
+    document.querySelectorAll('[data-meios-selecionar]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            b.disabled = true;
+            enviar(b.getAttribute('data-url'), {}).then(function (res) {
+                b.disabled = false;
+                if (!res.ok) { aviso(msgErro(res, 'Não foi possível usar este cartão.'), true); return; }
                 window.location.reload();
             }).catch(function () { b.disabled = false; aviso('Falha de rede.', true); });
         });

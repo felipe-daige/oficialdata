@@ -60,6 +60,8 @@ Route::domain(Marca::dominioApi())->name('portal.api.')->group(function () {
                 ->whereNumber('pagamento')->middleware('throttle:30,1')->name('pagamento.asaas.status');
             Route::post('/pagamento/meios/remover', [\App\Http\Controllers\Dashboard\MeiosPagamentoController::class, 'remover'])
                 ->middleware('throttle:10,1')->name('pagamento.meios.remover');
+            Route::post('/pagamento/meios/{cartao}/selecionar', [\App\Http\Controllers\Dashboard\MeiosPagamentoController::class, 'selecionar'])
+                ->whereNumber('cartao')->middleware('throttle:10,1')->name('pagamento.meios.selecionar');
             Route::post('/recarga-automatica/saldo', [RecargaController::class, 'criarPorSaldo'])->name('recarga.criar-saldo');
             Route::post('/recarga-automatica/cancelar', [RecargaController::class, 'cancelar'])->name('recarga.cancelar');
             Route::post('/recarga-automatica/cartao', [RecargaController::class, 'trocarCartao'])->name('recarga.cartao.trocar');

@@ -60,7 +60,7 @@ it('a tela mostra o cartão registrado ao lado da recarga ativa', function () {
 
     $html = get('/app/saldo')->assertOk()->getContent();
 
-    expect($html)->toContain('Mastercard •••• 9686')->toContain('recarga-trocar-cartao')->toContain('recarga-editar');
+    expect($html)->toContain('Mastercard •••• 9686')->toContain('data-meios-abrir="selecionar"')->toContain('data-meios-abrir="adicionar"')->toContain('recarga-editar');
 });
 
 it('mostra banner de pausada quando a recarga está inadimplente', function () {

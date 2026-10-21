@@ -48,7 +48,13 @@
         <p class="mt-2 text-sm text-gray-500">O valor da recarga precisa ser maior que o limite.</p>
     @endunless
     @if($cartaoRecarga)
-        <p class="mt-2 text-sm text-gray-500">Cobra no cartão <span class="font-semibold text-gray-700">{{ $cartaoRecarga->rotulo() }}</span>, salvo em Meios de pagamento. Nada é cobrado agora, a menos que o saldo já esteja abaixo do limite.</p>
+        <p class="mt-2 text-sm text-gray-500">Cobra no cartão <span class="font-semibold text-gray-700">{{ $cartaoRecarga->rotulo() }}</span>. Nada é cobrado agora, a menos que o saldo já esteja abaixo do limite.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" data-meios-abrir="selecionar"
+                    class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Selecionar cartão</button>
+            <button type="button" data-meios-abrir="adicionar"
+                    class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Adicionar cartão</button>
+        </div>
     @else
         <p class="mt-2 text-sm text-gray-500">A 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica registrado para as próximas.</p>
     @endif

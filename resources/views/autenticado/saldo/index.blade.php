@@ -514,8 +514,13 @@
                             @else
                                 <p class="mt-1 text-base text-gray-900">Cartão de crédito</p>
                             @endif
-                            <button type="button" id="recarga-trocar-cartao" data-valor="{{ (float) $recargaAtual->valor }}"
-                                    class="mt-3 px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Trocar cartão</button>
+                            {{-- Cartão salvo único: escolher entre os já salvos ou salvar um novo, na janela Meios de pagamento. --}}
+                            <div class="mt-3 flex flex-wrap gap-2">
+                                <button type="button" data-meios-abrir="selecionar"
+                                        class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Selecionar cartão</button>
+                                <button type="button" data-meios-abrir="adicionar"
+                                        class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Adicionar cartão</button>
+                            </div>
                         </div>
                     </div>
                     @if($recargaAtual->status === 'inadimplente')

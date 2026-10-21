@@ -57,13 +57,7 @@ class CarteiraCartoes
             return $atual;
         }
 
-        if ($atual !== null) {
-            $atual->update([
-                'status' => CartaoSalvo::STATUS_INATIVO,
-                'motivo_inativacao' => CartaoSalvo::MOTIVO_TROCADO,
-                'inativado_em' => now(),
-            ]);
-        }
+        $this->inativarTrocado($atual);
 
         $bandeira = (string) data_get($cobranca, 'creditCard.creditCardBrand', '');
         $numero = (string) data_get($cobranca, 'creditCard.creditCardNumber', '');
@@ -79,8 +73,60 @@ class CarteiraCartoes
             'ativado_em' => now(),
         ]);
 
-        // Recarga ligada no Asaas passa a cobrar o cartão novo (a linha espelha o token, que é o que
-        // o job lê). Legada do Mercado Pago e desligada ficam como estão.
+        $this->levarUsos($userId, $atual, $novo);
+
+        return $novo;
+    }
+
+    /**
+     * "Selecionar cartão": volta a usar um cartão já salvo e depois TROCADO, sem pagar de novo — o
+     * token dele continua válido no Asaas. Removido não volta (o cliente pediu para esquecê-lo).
+     * Recarga e assinatura passam para ele; chamar {@see depoisDoCommit()} depois.
+     *
+     * @throws RuntimeException cartão removido
+     */
+    public function selecionar(User $user, CartaoSalvo $cartao): CartaoSalvo
+    {
+        if ($cartao->estaAtivo()) {
+            return $cartao;
+        }
+        if ($cartao->motivo_inativacao === CartaoSalvo::MOTIVO_REMOVIDO) {
+            throw new RuntimeException('Este cartão foi removido. Adicione-o de novo para usar.');
+        }
+
+        return DB::transaction(function () use ($user, $cartao) {
+            $atual = CartaoSalvo::ativo()->where('user_id', $user->id)->lockForUpdate()->first();
+            $this->inativarTrocado($atual);
+
+            $cartao->update([
+                'status' => CartaoSalvo::STATUS_ATIVO,
+                'motivo_inativacao' => null,
+                'inativado_em' => null,
+                'ativado_em' => now(),
+            ]);
+
+            $this->levarUsos($user->id, $atual, $cartao);
+
+            return $cartao->fresh();
+        });
+    }
+
+    private function inativarTrocado(?CartaoSalvo $atual): void
+    {
+        $atual?->update([
+            'status' => CartaoSalvo::STATUS_INATIVO,
+            'motivo_inativacao' => CartaoSalvo::MOTIVO_TROCADO,
+            'inativado_em' => now(),
+        ]);
+    }
+
+    /**
+     * Recarga ligada no Asaas passa a cobrar o cartão novo (a linha espelha o token, que é o que o job
+     * lê); legada do Mercado Pago e desligada ficam como estão. Assinatura que estava no anterior vai
+     * para a fila de {@see depoisDoCommit()}.
+     */
+    private function levarUsos(int $userId, ?CartaoSalvo $atual, CartaoSalvo $novo): void
+    {
         RecargaAutomatica::where('user_id', $userId)
             ->where('gateway', RecargaAutomatica::GATEWAY_ASAAS)
             ->whereIn('status', [RecargaAutomatica::STATUS_ATIVA, RecargaAutomatica::STATUS_INADIMPLENTE])
@@ -93,8 +139,6 @@ class CarteiraCartoes
                 ->pluck('id')
                 ->each(fn ($id) => $this->assinaturasATrocar[] = ['sub' => (int) $id, 'cartao' => $novo->id]);
         }
-
-        return $novo;
     }
 
     /**

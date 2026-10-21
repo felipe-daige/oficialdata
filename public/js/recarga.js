@@ -127,11 +127,6 @@ window.initRecarga = function () {
         });
     }
 
-    var trocarBtn = document.getElementById('recarga-trocar-cartao');
-    if (trocarBtn) {
-        trocarBtn.addEventListener('click', function () { primeiraRecargaAsaas(window.__RECARGA_CARTAO_URL, {}, trocarBtn); });
-    }
-
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.recarga = function () {
         if (pollAsaas) { clearInterval(pollAsaas); pollAsaas = null; }

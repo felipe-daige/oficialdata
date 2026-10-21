@@ -534,6 +534,8 @@ Route::middleware([
     // Cartão salvo único — janela "Meios de pagamento" de /app/saldo (só o dono: prefixo `app.pagamento.`).
     Route::post('/app/pagamento/meios/remover', [\App\Http\Controllers\Dashboard\MeiosPagamentoController::class, 'remover'])
         ->middleware('throttle:10,1')->name('app.pagamento.meios.remover');
+    Route::post('/app/pagamento/meios/{cartao}/selecionar', [\App\Http\Controllers\Dashboard\MeiosPagamentoController::class, 'selecionar'])
+        ->whereNumber('cartao')->middleware('throttle:10,1')->name('app.pagamento.meios.selecionar');
 
     // Asaas — depósito avulso de saldo (QR Pix na tela + página com boleto e cartão).
     Route::post('/app/pagamento/asaas', [\App\Http\Controllers\Dashboard\PagamentoAsaasController::class, 'criar'])

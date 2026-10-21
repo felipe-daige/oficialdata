@@ -71,7 +71,7 @@
 
                 <div class="mt-4 flex flex-wrap gap-2">
                     <button type="button" id="meios-pagamento-trocar"
-                            class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Trocar cartão</button>
+                            class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Adicionar cartão</button>
                     <button type="button" id="meios-pagamento-remover"
                             class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 hover:bg-gray-50" style="color: var(--ui-tint-red-text)">Remover</button>
                 </div>
@@ -123,7 +123,15 @@
                                     {{ $inativo->ativado_em?->timezone('America/Sao_Paulo')->format('d/m/Y') }} a {{ $inativo->inativado_em?->timezone('America/Sao_Paulo')->format('d/m/Y') }}
                                 </span>
                             </span>
-                            <span class="shrink-0 inline-flex items-center rounded px-2 py-0.5 text-sm font-semibold" style="background-color: var(--ui-canvas); color: var(--ui-text-muted)">{{ $motivosMeios[$inativo->motivo_inativacao] ?? 'Inativo' }}</span>
+                            <span class="shrink-0 flex items-center gap-2">
+                                <span class="inline-flex items-center rounded px-2 py-0.5 text-sm font-semibold" style="background-color: var(--ui-canvas); color: var(--ui-text-muted)">{{ $motivosMeios[$inativo->motivo_inativacao] ?? 'Inativo' }}</span>
+                                {{-- Trocado ainda vale no Asaas: volta a ser o cartão em uso sem pagar de novo. Removido não volta. --}}
+                                @if($inativo->motivo_inativacao === \App\Models\CartaoSalvo::MOTIVO_TROCADO)
+                                    <button type="button" data-meios-selecionar="{{ $inativo->id }}"
+                                            data-url="{{ \App\Support\Api\PortalApi::rota('app.pagamento.meios.selecionar', ['cartao' => $inativo->id]) }}"
+                                            class="px-2 py-1 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Usar este cartão</button>
+                                @endif
+                            </span>
                         </li>
                     @endforeach
                 </ul>

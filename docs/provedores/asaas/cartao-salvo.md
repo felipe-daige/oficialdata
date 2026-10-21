@@ -125,6 +125,7 @@ Migração: o token do José (recarga, 2026-10-20) vira o primeiro cartão ativo
 | Assinatura nova no cartão | `CriarAssinaturaAsaas::comCartaoSalvo` (`POST /app/assinatura` com `pagamento=cartao_salvo`) |
 | Assinatura boleto/Pix → cartão | `UsarCartaoNaAssinatura` (`POST /app/assinatura/cartao`, `cobrar_aberta`) |
 | Janela "Meios de pagamento" | `saldo/partials/meios-pagamento.blade.php` + `public/js/meios-pagamento.js`; remover = `POST /app/pagamento/meios/remover` (também no portal) |
+| Selecionar / adicionar na recarga | Bloco da recarga automática com "Selecionar cartão" (volta a usar um cartão trocado, sem pagar: `CarteiraCartoes::selecionar`, `POST /app/pagamento/meios/{cartao}/selecionar`) e "Adicionar cartão" (abre a janela no depósito no cartão). Removido não volta |
 | Testes | `tests/Feature/Pagamentos/`, `tests/Feature/Recarga/RecargaCartaoSalvoTest.php`, `tests/Feature/Asaas/{Deposito,Assinatura}CartaoSalvoTest.php` (`pest -c tests/phpunit-asaas.xml`) |
 
 - Schema em produção por SQL manual (tabela + índice único parcial + 2 colunas `cartao_salvo_id`).
@@ -143,3 +144,4 @@ Migração: o token do José (recarga, 2026-10-20) vira o primeiro cartão ativo
 
 - 2026-10-20 — Desenho escrito a pedido do dono, depois de o MP sair do código.
 - 2026-10-21 — Decisões do dono registradas; desenho aprovado e construído no mesmo dia (carteira, recarga, depósito, assinatura e janela), validado claro/escuro, desktop/celular.
+- 2026-10-21 — Pedido do dono: "Selecionar cartão" e "Adicionar cartão" à mão no bloco da recarga automática.
