@@ -144,7 +144,83 @@ test('vigilância que não chegou a consultar registra por quê', function () {
         ->and($e[0]->tipo)->toBe(Execucao::TIPO_PARTE)
         ->and($e[0]->desfecho)->toBe(Execucao::NAO_EXECUTADA)
         ->and($e[0]->alvo_rotulo)->toBe('Acme Comércio')
-        ->and(json_decode($e[0]->detalhes, true)['motivo'])->toBe('cobertura');
+        ->and(json_decode($e[0]->detalhes, true)['motivo'])->toBe('cobertura')
+        // Não chamou a origem: nem tempo nem custo para medir.
+        ->and($e[0]->duracao_ms)->toBeNull()
+        ->and($e[0]->custo_provedor)->toBeNull();
+});
+
+// ------------------------------------------------------------------ tempo e custo da verificação
+
+test('medir soma o que o ledger gravou dentro dela, inclusive aninhada', function () {
+    $ledger = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+    $registrar = fn (float $preco) => $ledger->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+        new RespostaProvider('sucesso', 200, [], null, billable: true, price: $preco));
+
+    [$retorno, $fora] = $ledger->medir(function () use ($ledger, $registrar) {
+        $registrar(0.30);
+        [, $dentro] = $ledger->medir(fn () => $registrar(0.04));
+        expect($dentro)->toBe(0.04);
+
+        return 'ok';
+    });
+
+    expect($retorno)->toBe('ok')->and($fora)->toBe(0.34);
+    // Fora de qualquer medição o gasto continua indo ao ledger, sem somar em lugar nenhum.
+    $registrar(1.0);
+    expect((float) DB::table('provedor_custos')->sum('custo_reais'))->toBe(1.34);
+});
+
+test('a verificação de processo grava o tempo e o custo da chamada ao tribunal', function () {
+    tmProvider(['tjba-pje/primeiro-grau' => function () {
+        app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+            new RespostaProvider('sucesso', 200, [], null, billable: true, price: 0.04));
+
+        return new RespostaProvider('nao_encontrado', 200, ['data' => [['processos' => [], 'pagina_atual' => 1, 'paginas' => 1]]]);
+    }]);
+
+    app(VarreduraProcessos::class)->executar(collect([tmMonitorado()]));
+
+    $e = tmExecucoes()->first();
+    $ledger = (float) DB::table('provedor_custos')->sum('custo_reais');
+    expect($ledger)->toBeGreaterThan(0)
+        ->and((float) $e->custo_provedor)->toBe(round($ledger, 4))
+        ->and($e->duracao_ms)->not->toBeNull();
+});
+
+test('o custo de uma consulta que cobre o grupo é rateado entre os processos', function () {
+    $user = User::factory()->create();
+    $grupo = collect([tmMonitorado($user->id), Processo::create(['user_id' => $user->id, 'numero_cnj' => '80230513220228050001',
+        'tribunal' => '8.05', 'monitorado' => true, 'monitorado_desde' => now()])]);
+
+    app(Execucao::class)->processos($grupo, 'tjba_pje_primeiro_grau', Execucao::SEM_NOVIDADE, now(), [], ['duracao_ms' => 1500, 'custo' => 0.48]);
+
+    $e = tmExecucoes();
+    expect($e->pluck('custo_provedor')->map(fn ($v) => (float) $v)->all())->toBe([0.24, 0.24])
+        ->and($e->pluck('duracao_ms')->map(fn ($v) => (int) $v)->all())->toBe([1500, 1500])
+        ->and(json_decode($e[0]->detalhes, true)['custo_grupo'])->toBe(0.48);
+});
+
+test('OAB grava o tempo da janela e custo zero', function () {
+    $oab = OabMonitorada::create(['user_id' => User::factory()->create()->id, 'numero' => '117177', 'uf' => 'SP']);
+    Http::fake(['comunicaapi.pje.jus.br/*' => Http::response(['count' => 0, 'items' => []])]);
+
+    app(VarreduraOab::class)->janela($oab, '2026-09-28', '2026-09-29');
+
+    $e = tmExecucoes()->first();
+    expect($e->duracao_ms)->not->toBeNull()->and((float) $e->custo_provedor)->toBe(0.0);
+});
+
+test('tribunal fora do ar: a verificação não chamou a origem e fica sem tempo nem custo', function () {
+    config(['consultas.providers.tjba_pje.habilitado' => false, 'advocacia.fontes_publicas_liberadas' => []]);
+    tmProvider([]);
+
+    app(VarreduraProcessos::class)->executar(collect([tmMonitorado()]));
+
+    $e = tmExecucoes()->first();
+    expect($e->desfecho)->toBe(Execucao::INDISPONIVEL)
+        ->and($e->duracao_ms)->toBeNull()
+        ->and($e->custo_provedor)->toBeNull();
 });
 
 test('desfecho da vigilância sai do que a varredura devolveu', function (array $r, string $esperado) {

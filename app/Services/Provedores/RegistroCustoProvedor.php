@@ -48,6 +48,22 @@ class RegistroCustoProvedor
     private ?string $fonteChave = null;
 
     /**
+     * Medições abertas: id → soma do que o ledger gravou desde que ela abriu. Pilha, não valor
+     * único: a varredura de um processo pode medir dentro de outra medição, e as duas somam.
+     *
+     * Existe para a trilha admin dizer quanto cada verificação de monitoramento custou (21/10/2026):
+     * o ledger não guarda o alvo, e a varredura roda sem lote.
+     *
+     * @var array<int, float>
+     */
+    private array $medicoes = [];
+
+    private int $ultimaMedicao = 0;
+
+    /** Teto de medições abertas: uma esquecida por exceção não pode crescer sem fim no worker. */
+    private const MEDICOES_MAX = 50;
+
+    /**
      * Marca a origem das próximas gravações neste processo. Ver {@see esquecerContexto()}.
      *
      * 🔴 `$accountId` é explícito de propósito. {@see contaAtual()} lê o `AccountContext`, que só
@@ -130,6 +146,49 @@ class RegistroCustoProvedor
         return $id !== null ? (int) $id : null;
     }
 
+    /**
+     * Roda `$fn` e devolve o que ela retornou e quanto o ledger gravou enquanto ela rodava.
+     *
+     * @return array{0: mixed, 1: float}
+     */
+    public function medir(callable $fn): array
+    {
+        $id = $this->abrirMedicao();
+        try {
+            $retorno = $fn();
+        } finally {
+            $custo = $this->fecharMedicao($id);
+        }
+
+        return [$retorno, $custo];
+    }
+
+    /** Para quem não consegue embrulhar a chamada numa função: abre aqui, fecha com {@see fecharMedicao()}. */
+    public function abrirMedicao(): int
+    {
+        if (count($this->medicoes) >= self::MEDICOES_MAX) {
+            array_shift($this->medicoes);
+        }
+        $this->medicoes[++$this->ultimaMedicao] = 0.0;
+
+        return $this->ultimaMedicao;
+    }
+
+    public function fecharMedicao(int $id): float
+    {
+        $custo = round($this->medicoes[$id] ?? 0.0, 4);
+        unset($this->medicoes[$id]);
+
+        return $custo;
+    }
+
+    private function somarNasMedicoes(float $custo): void
+    {
+        foreach (array_keys($this->medicoes) as $id) {
+            $this->medicoes[$id] += $custo;
+        }
+    }
+
     public function esquecerContexto(): void
     {
         $this->origem = null;
@@ -188,6 +247,7 @@ class RegistroCustoProvedor
                 'origem' => $this->origem ?? $this->origemDaLinhaDeComando(),
                 'created_at' => now(),
             ]);
+            $this->somarNasMedicoes((float) $resposta->price);
         } catch (\Throwable $e) {
             Log::warning('Falha ao registrar custo de provedor', [
                 'provedor' => $provedor, 'slug' => $slug, 'erro' => $e->getMessage(),
@@ -243,6 +303,7 @@ class RegistroCustoProvedor
                 'origem' => $this->origem ?? $this->origemDaLinhaDeComando(),
                 'created_at' => now(),
             ]);
+            $this->somarNasMedicoes(round($emolumento, 2));
         } catch (\Throwable $e) {
             // Mesma regra do `registrar()`: isto roda DEPOIS de um ato pago. Falhar aqui não pode
             // custar ao cliente o documento que ele já comprou.

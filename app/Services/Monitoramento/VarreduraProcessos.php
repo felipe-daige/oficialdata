@@ -174,6 +174,11 @@ class VarreduraProcessos
             return $resultado;
         }
 
+        // Tempo e custo desta verificação, para a trilha admin: do primeiro pedido à origem até o
+        // registro. Abre aqui (e não num `medir()`) para não reindentar o bloco da varredura.
+        $custos = app(RegistroCustoProvedor::class);
+        $medicao = $custos->abrirMedicao();
+        $relogio = hrtime(true);
         $this->progresso->consultando($grupo, $this->rotuloTribunal($primeiro));
 
         $porDocumento = $this->documentoDoGrupo($grupo, $fonte);
@@ -301,7 +306,7 @@ class VarreduraProcessos
         $this->execucoes->processos($grupo, $fonte instanceof Fonte ? $fonte->chave() : null, $desfecho, $inicio, [
             'chamadas' => $resultado['chamadas'],
             'por_documento' => $porDocumento !== null,
-        ]);
+        ], ['duracao_ms' => RegistroExecucaoMonitoramento::decorridoMs($relogio), 'custo' => $custos->fecharMedicao($medicao)]);
 
         return $resultado;
     }

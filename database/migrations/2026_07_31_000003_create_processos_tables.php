@@ -600,6 +600,17 @@ return new class extends Migration
                 $table->string('cobranca', 24)->nullable();
             });
         }
+
+        // Tempo e custo da verificação (21/10/2026, delta aplicado em prod à mão). Nulo = não medido:
+        // linha anterior, ou verificação que não chegou a chamar a origem. O custo vem do ledger
+        // `provedor_custos` medido durante a chamada (`RegistroCustoProvedor::medir`); numa consulta
+        // que cobre o grupo por documento, rateado entre os processos.
+        if (! Schema::hasColumn('monitoramento_execucoes', 'duracao_ms')) {
+            Schema::table('monitoramento_execucoes', function (Blueprint $table) {
+                $table->unsignedInteger('duracao_ms')->nullable();
+                $table->decimal('custo_provedor', 10, 4)->nullable();
+            });
+        }
     }
 
     /**

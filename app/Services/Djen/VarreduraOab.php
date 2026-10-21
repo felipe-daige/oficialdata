@@ -117,11 +117,16 @@ class VarreduraOab
     public function janela(OabMonitorada $oab, string $inicio, string $fim, ?callable $aoGravar = null): array
     {
         $novas = [];
+        // Tempo e custo da janela para a trilha admin (o DJEN é público: custo zero, medido).
+        $custos = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+        $medicao = $custos->abrirMedicao();
+        $relogio = hrtime(true);
+        $medida = fn () => ['duracao_ms' => RegistroExecucaoMonitoramento::decorridoMs($relogio), 'custo' => $custos->fecharMedicao($medicao)];
         for ($p = 1; ; $p++) {
             $r = $this->djen->pagina($oab->oab(), $p, $inicio, $fim);
             if ($r === null) {
                 // `novidades` = o que as páginas anteriores trouxeram, já gravado e avisado.
-                $this->execucoes->oab($oab, RegistroExecucaoMonitoramento::SEM_RESPOSTA, count($novas), $inicio, $fim);
+                $this->execucoes->oab($oab, RegistroExecucaoMonitoramento::SEM_RESPOSTA, count($novas), $inicio, $fim, $medida());
 
                 throw new DjenIndisponivel("DJEN não respondeu (OAB {$oab->uf}{$oab->numero}, janela {$inicio}..{$fim}).");
             }
@@ -138,7 +143,7 @@ class VarreduraOab
         }
 
         $oab->update(['ultima_varredura_em' => now()]);
-        $this->execucoes->oab($oab, $novas !== [] ? RegistroExecucaoMonitoramento::NOVIDADE : RegistroExecucaoMonitoramento::SEM_NOVIDADE, count($novas), $inicio, $fim);
+        $this->execucoes->oab($oab, $novas !== [] ? RegistroExecucaoMonitoramento::NOVIDADE : RegistroExecucaoMonitoramento::SEM_NOVIDADE, count($novas), $inicio, $fim, $medida());
 
         return $novas;
     }

@@ -633,11 +633,15 @@ class VigilanciaPartes
                 $parcial = ['chamadas' => 0, 'processos' => 0, 'novos' => 0, 'alertas' => 0];
 
                 foreach ($doUsuario as $vigilancia) {
-                    $desta = $this->varrerUma($vigilancia);
-                    $fonte = (int) ($desta['chamadas'] ?? 0) > 0
+                    // Tempo e custo da verificação para a trilha admin; sem chamada à origem, nenhum dos dois.
+                    $relogio = hrtime(true);
+                    [$desta, $custo] = app(RegistroCustoProvedor::class)->medir(fn () => $this->varrerUma($vigilancia));
+                    $chamou = (int) ($desta['chamadas'] ?? 0) > 0;
+                    $fonte = $chamou
                         ? $this->fonteDe($vigilancia->tribunal, (int) $vigilancia->grau, $vigilancia->documento())
                         : null;
-                    $this->execucoes->parte($vigilancia, $desta, $fonte instanceof Fonte ? $fonte->chave() : null);
+                    $this->execucoes->parte($vigilancia, $desta, $fonte instanceof Fonte ? $fonte->chave() : null,
+                        $chamou ? ['duracao_ms' => RegistroExecucaoMonitoramento::decorridoMs($relogio), 'custo' => $custo] : null);
                     foreach ($desta as $k => $v) {
                         $parcial[$k] = ($parcial[$k] ?? 0) + $v;
                     }

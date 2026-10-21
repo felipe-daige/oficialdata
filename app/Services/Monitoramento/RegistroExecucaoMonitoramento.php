@@ -125,9 +125,13 @@ class RegistroExecucaoMonitoramento
      *
      * @param  Collection<int, Processo>  $grupo
      */
-    public function processos(Collection $grupo, ?string $fonteChave, string $desfecho, \DateTimeInterface $desde, array $detalhes = []): void
+    /**
+     * @param  array{duracao_ms: int, custo: float}|null  $medicao  tempo e custo da chamada à origem que cobriu
+     *                                                              o grupo; `null` quando não houve chamada
+     */
+    public function processos(Collection $grupo, ?string $fonteChave, string $desfecho, \DateTimeInterface $desde, array $detalhes = [], ?array $medicao = null): void
     {
-        $this->seguro(function () use ($grupo, $fonteChave, $desfecho, $desde, $detalhes) {
+        $this->seguro(function () use ($grupo, $fonteChave, $desfecho, $desde, $detalhes, $medicao) {
             $novas = $desfecho === self::SEM_NOVIDADE
                 ? ProcessoMovimentacao::query()
                     ->whereIn('processo_id', $grupo->pluck('id'))
@@ -151,6 +155,9 @@ class RegistroExecucaoMonitoramento
             $agora = now();
             DB::table('monitoramento_execucoes')->insert($grupo->map(fn (Processo $p) => [
                 ...$this->colunasCobranca($this->cobrancaAnotada(self::TIPO_PROCESSO, $p->id), (float) ($estornos[$p->id] ?? 0)),
+                // Uma consulta por documento cobre o grupo inteiro: o custo dela se divide entre os
+                // processos, para a soma das linhas bater com o ledger. O tempo é o da consulta.
+                ...$this->colunasMedicao($medicao, $grupo->count()),
                 'user_id' => $p->user_id,
                 'tipo' => self::TIPO_PROCESSO,
                 'alvo_id' => $p->id,
@@ -161,17 +168,18 @@ class RegistroExecucaoMonitoramento
                 'detalhes' => json_encode($detalhes + [
                     'monitorado' => (bool) $p->monitorado,
                     'processos_no_grupo' => $grupo->count(),
-                ]),
+                ] + ($medicao !== null ? ['custo_grupo' => round((float) $medicao['custo'], 4)] : [])),
                 'created_at' => $agora,
             ])->values()->all());
         });
     }
 
     /** @param  array{chamadas?: int, processos?: int, novos?: int}  $resultado  o retorno de `varrerUma()` */
-    public function parte(VigilanciaParte $vigilancia, array $resultado, ?string $fonteChave): void
+    public function parte(VigilanciaParte $vigilancia, array $resultado, ?string $fonteChave, ?array $medicao = null): void
     {
         $this->seguro(fn () => DB::table('monitoramento_execucoes')->insert([
             ...$this->colunasCobranca($this->cobrancaAnotada(self::TIPO_PARTE, (int) $vigilancia->id)),
+            ...$this->colunasMedicao($medicao),
             'user_id' => $vigilancia->user_id,
             'tipo' => self::TIPO_PARTE,
             'alvo_id' => $vigilancia->id,
@@ -191,11 +199,12 @@ class RegistroExecucaoMonitoramento
         ]));
     }
 
-    public function oab(OabMonitorada $oab, string $desfecho, int $novas, string $inicio, string $fim): void
+    public function oab(OabMonitorada $oab, string $desfecho, int $novas, string $inicio, string $fim, ?array $medicao = null): void
     {
         $this->seguro(fn () => DB::table('monitoramento_execucoes')->insert([
             // OAB não tem débito por varredura: a quantidade de OABs é cota do plano.
             ...$this->colunasCobranca(['valor' => 0.0, 'base' => self::COBRANCA_COTA_PLANO]),
+            ...$this->colunasMedicao($medicao),
             'user_id' => $oab->user_id,
             'tipo' => self::TIPO_OAB,
             'alvo_id' => $oab->id,
@@ -259,6 +268,26 @@ class RegistroExecucaoMonitoramento
             'valor_estornado' => round($estornado, 2),
             'cobranca' => $anotada['base'] ?? null,
         ];
+    }
+
+    /**
+     * Tempo e custo medidos da chamada à origem. Sem medição (linha anterior, ou verificação que não
+     * chamou a origem), os dois ficam nulos — "não medido", nunca zero.
+     *
+     * @param  array{duracao_ms: int, custo: float}|null  $medicao
+     * @return array{duracao_ms: ?int, custo_provedor: ?float}
+     */
+    private function colunasMedicao(?array $medicao, int $rateio = 1): array
+    {
+        return $medicao === null
+            ? ['duracao_ms' => null, 'custo_provedor' => null]
+            : ['duracao_ms' => max(0, (int) $medicao['duracao_ms']), 'custo_provedor' => round((float) $medicao['custo'] / max(1, $rateio), 4)];
+    }
+
+    /** Milissegundos desde um `hrtime(true)` — o relógio monotônico, que não pula com NTP. */
+    public static function decorridoMs(int $inicioHr): int
+    {
+        return intdiv(hrtime(true) - $inicioHr, 1_000_000);
     }
 
     private function seguro(callable $gravar): void
