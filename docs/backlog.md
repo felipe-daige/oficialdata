@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-21 — Cartão salvo único: um cartão para recarga (sem fatura), depósito (saldo na hora) e assinatura, com a janela "Meios de pagamento" em /app/saldo. [Registro](provedores/asaas/cartao-salvo.md)
+
 - [x] 2026-10-20 — API: orçamento explica preço, piso e situação da cota com slugs estáveis, OpenAPI e guia/contratos públicos e autenticados, sem reservar unidades. [Contrato](plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).
 
 - [x] 2026-10-20 — Pagamentos só no Asaas: recarga automática ligada (mínimo R$ 5 no cartão) e Mercado Pago removido do código; webhook do MP só para estorno antigo. [Registro](produtos/payments.md)

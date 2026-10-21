@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-21
 owner: OficialData
 tags: [produtos, payments]
 ---
@@ -35,6 +35,11 @@ o código do MP saiu em 2026-10-20.
   cartão salvo (`creditCardToken`); as seguintes saem pelo token quando o saldo cruza o limite.
   Mínimo R$ 5 no cartão. Detalhe: [`../provedores/asaas/recarga-automatica.md`](../provedores/asaas/recarga-automatica.md).
   A recarga "por tempo" (preapproval mensal do MP) não existe mais.
+- **Cartão salvo único** (2026-10-21): qualquer pagamento no cartão do Asaas deixa o cartão na
+  carteira do usuário (um ativo; os anteriores ficam inativos) e ele serve à recarga (liga sem
+  fatura), ao depósito (forma "cartão salvo", saldo na hora) e à assinatura (assinar no cartão, ou
+  passar do boleto para o cartão). Janela "Meios de pagamento" em `/app/saldo`. Detalhe:
+  [`../provedores/asaas/cartao-salvo.md`](../provedores/asaas/cartao-salvo.md).
 - Oferta exclusiva (preço negociado): `asaas:oferta-exclusiva {user} {oferta} --aplicar` abre a
   assinatura no Asaas e devolve a fatura para mandar ao cliente; perfil em `config/ofertas.php`.
 
@@ -208,6 +213,7 @@ API, sem cartão para checkout). Recomendação: **Asaas**. Fontes e detalhe no 
 
 ## Log de progresso
 
+- 2026-10-21 — Cartão salvo único no ar: carteira `cartoes_salvos`, recarga sem fatura com cartão salvo, depósito pelo cartão salvo, assinatura no cartão (nova ou vinda do boleto) e janela "Meios de pagamento".
 - 2026-10-20 — **Só Asaas.** Recarga automática ligada no Asaas (tokenização liberada; mínimo R$ 5 no cartão) e o Mercado Pago removido do código: recarga, depósito, assinatura, vault, preapproval e `GatewayRecebimento`. Webhook do MP fica só para estorno de compra antiga; 15 `preapproval_plan` cancelados no MP.
 - 2026-10-17 — Redesign da view canônica de saldo: verde do portal e navy da plataforma, claro/escuro, resumo e ações com maior hierarquia, cartões e extrato com contraste ajustado. Chromium com Blade real e dados fictícios em 1440/390/320 px nos dois espaços: seleção, valor livre inválido/válido, formas, confirmação simulada, foco/hover e troca de tema; sem overflow ou erro JS. Evidências em `/tmp/saldo-design-20261017/`. `SaldoViewTest` + `PortalApiTest`: 30 aprovados/1 falha anterior (texto legado `expira em 60 dias`, já registrado em 16/10); nenhuma cobrança real.
 - 2026-10-16 — **Boleto na etapa de pagamento de `/app/saldo`** (pedido do dono): cobrança `BOLETO` com linha digitável (`identificationField`, medido no sandbox) e PDF na tela; consulta de status mais espaçada. No celular a tela sobe até o QR/boleto depois de gerar. Depois, a pedido do dono: formas de volta em lista, e coluna da etapa e resumo com a mesma altura, fixa nas três etapas (medido 487 px a 1280/1440 e 467 px a 1920 em todos os estados); o resumo mantém a linha da forma ("A escolher") e o botão vira "Aguardando o pagamento"/"Pagamento confirmado" em vez de sumir. `DepositoAsaasTest` +2.

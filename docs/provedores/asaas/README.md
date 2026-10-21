@@ -109,8 +109,9 @@ compras antigas, até ~2027-04-13.
   José ativou e pagou R$ 200 no mesmo dia. Ver [`recarga-automatica.md`](recarga-automatica.md).
 - [x] Mercado Pago fora do código (2026-10-20): checkout, Brick, vault, preapproval e a chave de gateway;
   os 15 `preapproval_plan` ativos no MP cancelados pela API.
-- [ ] Cartão salvo único (recarga, assinatura e depósito com o mesmo cartão) + janela "Meios de
-  pagamento" em "Meu saldo" — desenho aguardando aprovação em [`cartao-salvo.md`](cartao-salvo.md).
+- [x] Cartão salvo único (recarga, assinatura e depósito com o mesmo cartão) + janela "Meios de
+  pagamento" em "Meu saldo" — no ar em 2026-10-21 ([`cartao-salvo.md`](cartao-salvo.md)); falta a
+  prova paga da cobrança pelo token em produção.
 - [x] Oferta exclusiva no Asaas: `php artisan asaas:oferta-exclusiva {user} {oferta} [--dias=7]
   [--aplicar]` abre a assinatura no valor do perfil (`config/ofertas.php`) com `externalReference`
   `user:{id}|oferta:{chave}|ciclo:mensal`; a 1ª fatura paga assina o `personalizado` com as condições

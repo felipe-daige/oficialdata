@@ -5,7 +5,7 @@ owner: Felipe
 tags: [provedores, asaas, pagamentos, cartao, recarga, assinatura]
 ---
 
-# Cartão salvo único — desenho (para aprovação)
+# Cartão salvo único
 
 > Contrato do Asaas: [`README.md`](README.md). Recarga automática, que já usa o cartão salvo:
 > [`recarga-automatica.md`](recarga-automatica.md). Produto: [`../../produtos/payments.md`](../../produtos/payments.md).
@@ -114,12 +114,32 @@ Migração: o token do José (recarga, 2026-10-20) vira o primeiro cartão ativo
 - Assinatura nova `CREDIT_CARD` com token e `nextDueDate` = hoje → 1ª cobrada na criação.
 - Depósito pelo token: `POST /v3/payments` com `creditCardToken` → `CONFIRMED` (2026-10-16).
 
-## Fica para quem constrói
+## Implementado (2026-10-21) — no ar
 
-Nomes de classes, a ordem das telas na janela, mensagens de erro, e como migrar a recarga atual
-(`asaas_card_token` na própria linha) para apontar ao `cartoes_salvos` sem parar a do José.
+| Peça | Onde |
+|---|---|
+| Carteira (registrar, trocar, remover, propagar) | `App\Services\Pagamentos\CarteiraCartoes`; model `CartaoSalvo` (`cartoes_salvos`) |
+| Captura | `ProcessarDepositoAsaas` (depósito e 1ª recarga no cartão) e `ProcessarCobrancaAsaas` (mensalidade no cartão → `account_subscriptions.cartao_salvo_id`) |
+| Recarga com o cartão salvo | `LigarRecargaComCartao` (ativar sem fatura); desligar a recarga não remove o cartão |
+| Depósito com o cartão salvo | `CriarDepositoAsaas` forma `cartao_salvo` (1ª da lista na etapa 2) |
+| Assinatura nova no cartão | `CriarAssinaturaAsaas::comCartaoSalvo` (`POST /app/assinatura` com `pagamento=cartao_salvo`) |
+| Assinatura boleto/Pix → cartão | `UsarCartaoNaAssinatura` (`POST /app/assinatura/cartao`, `cobrar_aberta`) |
+| Janela "Meios de pagamento" | `saldo/partials/meios-pagamento.blade.php` + `public/js/meios-pagamento.js`; remover = `POST /app/pagamento/meios/remover` (também no portal) |
+| Testes | `tests/Feature/Pagamentos/`, `tests/Feature/Recarga/RecargaCartaoSalvoTest.php`, `tests/Feature/Asaas/{Deposito,Assinatura}CartaoSalvoTest.php` (`pest -c tests/phpunit-asaas.xml`) |
+
+- Schema em produção por SQL manual (tabela + índice único parcial + 2 colunas `cartao_salvo_id`).
+  O cartão do José (Mastercard 9686, recarga de 20/10) foi o primeiro registro (`origem = recarga`).
+- 🔴 O token é cifrado pela `APP_KEY`: trocar a chave perde os cartões (o cliente salva de novo).
+- `remoteIp`: o IP da requisição do cliente; fora dela (webhook), o da requisição corrente.
+
+### Pendente
+
+- [ ] Prova paga em produção da cobrança pelo token (recarga, depósito ou assinatura) — o sandbox
+  provou as 4 chamadas; em produção só a ativação pela fatura foi provada (José, 20/10).
+- [ ] Mensalidade da assinatura recusada no cartão: hoje o Asaas tenta de novo e marca vencida; o
+  `ultimo_erro` do cartão só é gravado nas cobranças que nós disparamos.
 
 ## Log
 
 - 2026-10-20 — Desenho escrito a pedido do dono, depois de o MP sair do código.
-- 2026-10-21 — Decisões do dono registradas; desenho aprovado, construção começa.
+- 2026-10-21 — Decisões do dono registradas; desenho aprovado e construído no mesmo dia (carteira, recarga, depósito, assinatura e janela), validado claro/escuro, desktop/celular.
