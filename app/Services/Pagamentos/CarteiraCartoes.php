@@ -2,11 +2,14 @@
 
 namespace App\Services\Pagamentos;
 
+use App\Actions\Recarga\CancelarRecarga;
 use App\Models\AccountSubscription;
 use App\Models\CartaoSalvo;
 use App\Models\RecargaAutomatica;
 use App\Models\User;
 use App\Services\Asaas\AsaasClient;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -117,6 +120,56 @@ class CarteiraCartoes
                 report($e);
             }
         }
+    }
+
+    /**
+     * Remove o cartão ativo: vira `inativo` ("removido"; o Asaas não apaga token, nós esquecemos), a
+     * recarga que cobrava nele desliga e a assinatura que estava nele volta a fatura (boleto, Pix ou
+     * cartão a cada mês). Falha ao trocar a forma no Asaas fica no log; a assinatura sai do cartão
+     * aqui mesmo, para nada cobrar um cartão que o cliente removeu sem ele ver.
+     *
+     * @throws RuntimeException sem cartão ativo
+     */
+    public function remover(User $user): CartaoSalvo
+    {
+        $cartao = $this->ativo($user);
+        if ($cartao === null) {
+            throw new RuntimeException('Nenhum cartão salvo para remover.');
+        }
+
+        $assinaturas = DB::transaction(function () use ($user, $cartao) {
+            $cartao->update([
+                'status' => CartaoSalvo::STATUS_INATIVO,
+                'motivo_inativacao' => CartaoSalvo::MOTIVO_REMOVIDO,
+                'inativado_em' => now(),
+            ]);
+
+            $recarga = RecargaAutomatica::where('user_id', $user->id)
+                ->where('cartao_salvo_id', $cartao->id)
+                ->whereIn('status', [RecargaAutomatica::STATUS_ATIVA, RecargaAutomatica::STATUS_INADIMPLENTE])
+                ->first();
+            if ($recarga !== null) {
+                app(CancelarRecarga::class)->execute($user);
+            }
+
+            $subs = AccountSubscription::where('user_id', $user->id)->where('cartao_salvo_id', $cartao->id)->get();
+            AccountSubscription::whereKey($subs->pluck('id'))->update(['cartao_salvo_id' => null]);
+
+            return $subs;
+        });
+
+        foreach ($assinaturas as $sub) {
+            if (! $sub->asaas_subscription_id) {
+                continue;
+            }
+            try {
+                $this->client->atualizarAssinatura($sub->asaas_subscription_id, ['billingType' => 'UNDEFINED']);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $cartao->fresh();
     }
 
     /** @return array<string, mixed> colunas da recarga que espelham o cartão */

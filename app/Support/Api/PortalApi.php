@@ -25,6 +25,7 @@ final class PortalApi
             'app.checkout' => 'portal.api.checkout',
             'app.pagamento.asaas.criar' => 'portal.api.pagamento.asaas.criar',
             'app.pagamento.asaas.status' => 'portal.api.pagamento.asaas.status',
+            'app.pagamento.meios.remover' => 'portal.api.pagamento.meios.remover',
             'app.recarga.criar-saldo' => 'portal.api.recarga.criar-saldo',
             'app.recarga.cancelar' => 'portal.api.recarga.cancelar',
             'app.recarga.cartao.trocar' => 'portal.api.recarga.cartao.trocar',

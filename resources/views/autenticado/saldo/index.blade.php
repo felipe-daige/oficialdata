@@ -344,6 +344,12 @@
                                 style="background-color: {{ $corAcao }}">Avançar para o pagamento</button>
                     <a href="#saldo-historico"
                        class="w-full inline-flex items-center justify-center px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50">Ver extrato</a>
+                    {{-- Cartão salvo único (2026-10-21): ativo, inativos, trocar, remover, assinatura no cartão. --}}
+                    <button type="button" id="meios-pagamento-abrir"
+                            class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                        Meios de pagamento
+                    </button>
                     <p class="text-sm text-gray-500 text-center pt-1">Pagamento processado pelo Asaas · saldo liberado após a confirmação.</p>
                 </div>
             </div>
@@ -590,6 +596,8 @@
         </p>
 
     </div>
+
+    @include('autenticado.saldo.partials.meios-pagamento')
 </div>
 
 <script>
@@ -1049,3 +1057,9 @@
     window.__CSRF = @json(csrf_token());
 </script>
 <script src="{{ asset('js/recarga.js') }}?v={{ filemtime(public_path('js/recarga.js')) }}"></script>
+<script>
+    window.__MEIOS_DEPOSITO_URL = @json(PortalApi::rota('app.pagamento.asaas.criar'), JSON_UNESCAPED_SLASHES);
+    window.__MEIOS_REMOVER_URL = @json(PortalApi::rota('app.pagamento.meios.remover'), JSON_UNESCAPED_SLASHES);
+    window.__MEIOS_ASSINATURA_URL = @json(route('app.assinatura.cartao'), JSON_UNESCAPED_SLASHES);
+</script>
+<script src="{{ asset('js/meios-pagamento.js') }}?v={{ filemtime(public_path('js/meios-pagamento.js')) }}"></script>
