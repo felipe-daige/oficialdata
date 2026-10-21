@@ -4,12 +4,16 @@ use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Cliente;
 use App\Models\Processo;
 use App\Models\ProcessoGaveta;
+use App\Models\ProcessoMovimentacao;
 use App\Models\User;
+use App\Services\Entitlements\EntitlementService;
 use App\Services\Monitoramento\LoteColadoCnj;
+use App\Services\Monitoramento\ProgressoVarredura;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
@@ -183,5 +187,125 @@ test('nome de gaveta vazio ou longo demais devolve gaveta e não cria nada', fun
         $r = $this->servico->confirmar($this->user, $this->user, $texto, $nome, null, null, null, $conf['custo_agora']);
         expect($r['codigo'])->toBe('gaveta');
     }
-    expect(Processo::count())->toBe(0);
+    expect(Processo::count())->toBe(0)->and(ProcessoGaveta::count())->toBe(0);
+});
+
+/** Franquia de $inclusos processos e $n já monitorados (mais antigos que qualquer ligado agora). */
+function loteColadoFranquia(object $teste, int $inclusos, int $n): void
+{
+    $m = Mockery::mock(app(EntitlementService::class))->makePartial();
+    $m->shouldReceive('processosMonitoradosInclusos')->andReturn($inclusos);
+    $m->shouldReceive('mensalidadeProcesso')->andReturn(null);
+    app()->instance(EntitlementService::class, $m);
+    $teste->servico = app(LoteColadoCnj::class);
+
+    for ($i = 1; $i <= $n; $i++) {
+        Processo::create([
+            'user_id' => $teste->user->id, 'numero_cnj' => loteColadoSoDigitos(900 + $i),
+            'monitorado' => true, 'monitorado_desde' => now()->subDays(10), 'frequencia_dias' => 1,
+        ]);
+    }
+}
+
+function loteColadoSoDigitos(int $seq): string
+{
+    return Processo::normalizarNumero(loteColadoCnj($seq));
+}
+
+test('religar com histórico ocupa a última vaga da franquia e o total mostrado é o debitado', function () {
+    loteColadoFranquia($this, 3, 2);
+
+    $a = Processo::create([
+        'user_id' => $this->user->id, 'numero_cnj' => loteColadoSoDigitos(10), 'monitorado' => false,
+        'ultima_verificacao_em' => now()->subDay(), 'frequencia_dias' => 1,
+    ]);
+    ProcessoMovimentacao::create([
+        'processo_id' => $a->id, 'data' => now()->subDays(2), 'texto' => 'Juntada', 'hash' => sha1('a'),
+        'tier' => 'RELEVANTE', 'detectada_em' => now()->subDay(),
+    ]);
+    // A vem DEPOIS de B no texto de propósito: a ordem de ligar põe o religar primeiro.
+    $texto = loteColadoCnj(20)."\n".loteColadoCnj(10);
+
+    $conf = $this->servico->conferir($this->user, $texto);
+    $precoB = collect($conf['itens'])->firstWhere('grupo', 'buscar')['preco'];
+    $saldoAntes = app(SaldoService::class)->getBalance($this->user->fresh());
+
+    $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', null, null, null, $conf['custo_agora']);
+    $debitado = round($saldoAntes - app(SaldoService::class)->getBalance($this->user->fresh()), 2);
+
+    expect($precoB)->toBeGreaterThan(0.0)
+        ->and($conf['custo_agora'])->toBe($precoB)
+        ->and($r['ok'])->toBeTrue()
+        ->and($debitado)->toBe($conf['custo_agora'])
+        ->and($r['cobrado'])->toBe($conf['custo_agora']);
+});
+
+test('processo com histórico não é cobrado, é agendado, e só os cobrados têm marca e progresso', function () {
+    $this->travelTo(now()->startOfSecond());
+    loteColadoFranquia($this, 1, 1);
+
+    $a = Processo::create([
+        'user_id' => $this->user->id, 'numero_cnj' => loteColadoSoDigitos(10), 'monitorado' => false,
+        'ultima_verificacao_em' => now()->subDay(), 'frequencia_dias' => 1,
+    ]);
+    ProcessoMovimentacao::create([
+        'processo_id' => $a->id, 'data' => now()->subDays(2), 'texto' => 'Juntada', 'hash' => sha1('a'),
+        'tier' => 'RELEVANTE', 'detectada_em' => now()->subDay(),
+    ]);
+    $texto = loteColadoCnj(10)."\n".loteColadoCnj(20);
+    $conf = $this->servico->conferir($this->user, $texto);
+    $precoA = collect($conf['itens'])->firstWhere('grupo', 'religar')['preco'];
+
+    $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', null, null, null, $conf['custo_agora']);
+
+    $a->refresh();
+    $b = Processo::where('numero_cnj', loteColadoSoDigitos(20))->first();
+    $marca = Cache::get(VarrerLoteMonitoradoJob::PREPAGO.$b->id);
+
+    expect($precoA)->toBe(0.0)
+        ->and($a->proxima_varredura_em->equalTo($a->momentoDaVarredura(now()->addDays(1))))->toBeTrue()
+        ->and(Cache::get(VarrerLoteMonitoradoJob::PREPAGO.$a->id))->toBeNull()
+        ->and(ProgressoVarredura::ler($this->user->id, $a->id))->toBeNull()
+        ->and($marca['valor'])->toBe($r['cobrado'])->and($r['cobrado'])->toBeGreaterThan(0.0)
+        ->and($marca['mensalidade'])->toBeFalse()->and($marca['user_id'])->toBe($this->user->id)
+        ->and(ProgressoVarredura::ler($this->user->id, $b->id))->not->toBeNull();
+});
+
+test('guarda pós-ativação: soma real acima do mostrado desfaz a chamada e não cobra', function () {
+    loteColadoFranquia($this, 2, 0);
+    $texto = loteColadoTexto(10, 20);
+    $conf = $this->servico->conferir($this->user, $texto);
+    expect($conf['custo_agora'])->toBe(0.0);   // os dois cabem na franquia
+    $saldoAntes = app(SaldoService::class)->getBalance($this->user->fresh());
+
+    // Outra requisição liga um processo mais antigo no meio desta: ocupa uma vaga.
+    $injetado = false;
+    Processo::created(function (Processo $p) use (&$injetado) {
+        if ($injetado) {
+            return;
+        }
+        $injetado = true;
+        Processo::create([
+            'user_id' => $p->user_id, 'numero_cnj' => loteColadoSoDigitos(900),
+            'monitorado' => true, 'monitorado_desde' => now()->subDays(5), 'frequencia_dias' => 1,
+        ]);
+    });
+
+    $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', null, null, null, 0.0);
+
+    expect($r['codigo'])->toBe('preco_mudou')
+        ->and(app(SaldoService::class)->getBalance($this->user->fresh()))->toBe($saldoAntes)
+        ->and(Processo::whereIn('numero_cnj', [loteColadoSoDigitos(10), loteColadoSoDigitos(20)])->where('monitorado', true)->count())->toBe(0)
+        ->and(ProcessoGaveta::first()->processos()->count())->toBe(0);
+    Bus::assertNotDispatched(VarrerLoteMonitoradoJob::class);
+});
+
+test('texto só com inválidos mostra os itens e confirmar devolve vazio sem criar gaveta', function () {
+    $texto = "0000000-00.2024.8.26.0019\n1111111-11.2024.8.26.0019";
+
+    $conf = $this->servico->conferir($this->user, $texto);
+    $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', null, null, null, 0.0);
+
+    expect($conf['ok'])->toBeTrue()->and($conf['contagem']['invalido'])->toBe(2)
+        ->and($r['codigo'])->toBe('vazio')->and(ProcessoGaveta::count())->toBe(0);
 });

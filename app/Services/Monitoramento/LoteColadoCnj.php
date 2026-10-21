@@ -17,8 +17,14 @@ use Illuminate\Database\UniqueConstraintViolationException;
  * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md. O total sai na confirmação e a
  * leitura é PRÉ-PAGA: a primeira verificação de cada processo novo é cobrada aqui, na requisição, e
  * os jobs saem com `prepago: true` — só leem, sem cobrar de novo (a marca guarda o valor para o
- * estorno). O lote não estoura o timeout da requisição porque a leitura corre em jobs por grupo
- * (`DespachoVarredura`), não aqui.
+ * estorno). A leitura corre em jobs por grupo (`DespachoVarredura`) e não num job único porque o
+ * worker tem `--timeout=600`: 100 leituras por número num só job estourariam.
+ *
+ * Ordem de ligar (determinística, e é ela que faz o total mostrado ser o debitado): primeiro os
+ * `religar` por id crescente, depois os `buscar` na ordem do texto. A franquia de processos
+ * inclusos é por posição, então `conferir` precifica nessa MESMA ordem — inclusive os que têm
+ * histórico, que ocupam vaga mas não pagam — e `confirmar` confere a soma real depois de ligar,
+ * desligando tudo e devolvendo `preco_mudou` se ela passar do que foi mostrado.
  *
  * O caso raro de saldo gasto entre a conferência do total e a cobrança, na mesma requisição, aparece
  * em `pausados_saldo`: esses processos ficam pausados por saldo como em qualquer outro caminho.
@@ -64,6 +70,7 @@ class LoteColadoCnj
                 'erro' => 'Cole até '.self::LIMITE.' números por vez. Esta lista tem '.count($numeros).'.'] + $base;
         }
 
+        // Só "nenhum número" é vazio: texto com inválidos ou tribunal não atendido mostra os itens.
         if ($numeros === [] && $extraidos['invalidos'] === []) {
             return ['ok' => false, 'codigo' => 'vazio', 'erro' => 'Nenhum número de processo encontrado no texto.'] + $base;
         }
@@ -75,7 +82,6 @@ class LoteColadoCnj
             ->keyBy('numero_cnj');
 
         $itens = [];
-        $aPrecificar = [];   // índice do item => chave da fonte, na ordem do texto
 
         foreach ($numeros as $numero) {
             $processo = $existentes->get($numero);
@@ -90,30 +96,39 @@ class LoteColadoCnj
 
             if ($processo?->monitorado) {
                 $item['grupo'] = 'monitorado';
-            } elseif (($motivo = $this->router->motivoNaoCobre($numero, $processo?->grau)) !== null) {
+            } elseif (($motivo = $this->router->motivoNaoCobre($numero)) !== null) {
                 $item['grupo'] = 'nao_atendido';
                 $item['motivo'] = $motivo;
             } else {
                 $item['grupo'] = $processo ? 'religar' : 'buscar';
-                if ($this->semHistorico($processo)) {
-                    $aPrecificar[count($itens)] = $this->precos->chaveFonteDe($numero, $processo?->grau);
-                }
             }
 
             $itens[] = $item;
         }
 
-        foreach ($extraidos['invalidos'] as $texto) {
+        foreach ($extraidos['invalidos'] as $invalido) {
             $itens[] = [
-                'numero' => $texto, 'numero_formatado' => $texto, 'tribunal' => null,
+                'numero' => $invalido, 'numero_formatado' => $invalido, 'tribunal' => null,
                 'grupo' => 'invalido', 'motivo' => 'Número fora do padrão CNJ ou com dígito verificador errado.',
                 'preco' => 0.0,
             ];
         }
 
-        $precos = $this->precos->primeirasVerificacoes($user, array_values($aPrecificar));
-        foreach (array_keys($aPrecificar) as $i => $indice) {
-            $itens[$indice]['preco'] = (float) $precos[$i];
+        // Preço na ORDEM DE LIGAR (religar por id, depois buscar), com ou sem histórico: quem tem
+        // histórico ocupa vaga da franquia mas sai a R$ 0.
+        $ordem = $this->ordemDeLigar($itens, $existentes);
+        $mensalidade = $this->precos->mensalidadeProcessoDe($user) !== null;
+        $chaves = array_map(fn (int $i) => $this->precos->chaveFonteDe($itens[$i]['numero'], $existentes->get($itens[$i]['numero'])?->grau), $ordem);
+        $precos = $this->precos->primeirasVerificacoes($user, $chaves);
+
+        foreach ($ordem as $posicao => $i) {
+            $processo = $existentes->get($itens[$i]['numero']);
+            if (! $this->semHistorico($processo)) {
+                continue;
+            }
+            $itens[$i]['preco'] = (float) (($mensalidade && $processo !== null)
+                ? $this->precos->precoMonitoramentoDe($user, $chaves[$posicao], $processo)
+                : $precos[$posicao]);
         }
 
         $contagem = ['buscar' => 0, 'no_acervo' => 0, 'nao_atendido' => 0, 'invalido' => 0];
@@ -170,6 +185,11 @@ class LoteColadoCnj
             return $saida('Saldo insuficiente para este lote.', 'sem_saldo');
         }
 
+        // Só inválidos e/ou tribunal não atendido: nada a acompanhar, e nem gaveta se cria.
+        if ($conf['contagem']['buscar'] + $conf['contagem']['no_acervo'] === 0) {
+            return $saida('Nenhum processo deste texto pode ser acompanhado.', 'vazio');
+        }
+
         if ($clienteId !== null || $participanteId !== null) {
             $parte = $this->partes->resolver($user, $participanteId, $clienteId, null, true);
             if (! $parte['ok']) {
@@ -192,18 +212,14 @@ class LoteColadoCnj
         $resultado = $saida();
         $resultado['gaveta_id'] = $gaveta->id;
 
-        $ativados = [];   // Processo, na ordem do texto
-        $monitorados = [];
+        $existentes = Processo::comArquivados()->where('user_id', $user->id)
+            ->whereIn('numero_cnj', array_column($conf['itens'], 'numero'))->get()->keyBy('numero_cnj');
 
-        foreach ($conf['itens'] as $item) {
-            if ($item['grupo'] === 'monitorado') {
-                $monitorados[] = Processo::where('user_id', $user->id)->where('numero_cnj', $item['numero'])->value('id');
+        $ativados = [];   // Processo, na ordem de ligar
+        $anexados = [];   // ids anexados à gaveta NESTA chamada
 
-                continue;
-            }
-            if (! in_array($item['grupo'], ['buscar', 'religar'], true)) {
-                continue;
-            }
+        foreach ($this->ordemDeLigar($conf['itens'], $existentes) as $i) {
+            $item = $conf['itens'][$i];
 
             $r = $this->monitorar->ativar(
                 $user, $item['numero'], $clienteId, $participanteId, $periodo,
@@ -217,14 +233,37 @@ class LoteColadoCnj
             }
 
             $ativados[] = $r['processo'];
+            // Logo após ligar: uma exceção adiante não pode deixar processo ligado fora da gaveta.
+            $anexados = [...$anexados, ...$this->anexar($gaveta, [$r['processo']->id])];
         }
 
-        $ids = array_map(fn (Processo $p) => $p->id, $ativados);
-        $gaveta->processos()->syncWithoutDetaching(
-            collect([...$ids, ...array_filter($monitorados)])
-                ->mapWithKeys(fn ($id) => [$id => ['created_at' => now()]])->all(),
-        );
-        $resultado['processo_ids'] = $ids;
+        // Os já monitorados também entram na gaveta.
+        $jaMonitorados = Processo::where('user_id', $user->id)
+            ->whereIn('numero_cnj', array_column(array_filter($conf['itens'], fn ($i) => $i['grupo'] === 'monitorado'), 'numero'))
+            ->pluck('id')->all();
+        $this->anexar($gaveta, $jaMonitorados);
+
+        $resultado['processo_ids'] = array_map(fn (Processo $p) => $p->id, $ativados);
+
+        $aCobrar = array_values(array_filter($ativados, fn (Processo $p) => $this->semHistorico($p)));
+
+        // Guarda: com todos já ligados, a soma do preço de cada um é a conta exata da franquia. Se
+        // passar do que foi mostrado, desfaz esta chamada e não cobra nada.
+        $soma = round(array_sum(array_map(
+            fn (Processo $p) => $this->precos->precoMonitoramentoDe($user, $this->precos->chaveFonteDe($p->numero_cnj, $p->grau), $p),
+            $aCobrar,
+        )), 2);
+
+        if ($soma > round($precoConfirmado, 2)) {
+            foreach ($ativados as $p) {
+                $this->monitorar->desativar($p);
+            }
+            if ($anexados !== []) {
+                $gaveta->processos()->detach($anexados);
+            }
+
+            return $saida('O preço mudou desde a conferência. Revise o total e confirme de novo.', 'preco_mudou');
+        }
 
         $mensalidade = $this->precos->mensalidadeProcessoDe($user) !== null;
         $pagos = [];
@@ -248,6 +287,9 @@ class LoteColadoCnj
                 case CobrancaMonitoramento::SEM_SALDO:
                     $resultado['pausados_saldo']++;
                     break;
+                case CobrancaMonitoramento::AGENDADA:
+                    // Outro executor já reservou esta varredura: ele lê, e ninguém é cobrado duas vezes.
+                    break;
                 default:
                     $resultado['falhas'][] = ['numero' => $p->numero_cnj, 'erro' => 'Não foi possível cobrar a primeira verificação.'];
             }
@@ -260,6 +302,47 @@ class LoteColadoCnj
         }
 
         return $resultado;
+    }
+
+    /**
+     * Índices dos itens a ligar, na ordem canônica: `religar` por id crescente, depois `buscar` na
+     * ordem do texto.
+     *
+     * @param  list<array<string, mixed>>  $itens
+     * @param  \Illuminate\Support\Collection<string, Processo>  $existentes
+     * @return list<int>
+     */
+    private function ordemDeLigar(array $itens, $existentes): array
+    {
+        $religar = [];
+        $buscar = [];
+        foreach ($itens as $i => $item) {
+            if ($item['grupo'] === 'religar') {
+                $religar[$i] = (int) $existentes->get($item['numero'])?->id;
+            } elseif ($item['grupo'] === 'buscar') {
+                $buscar[] = $i;
+            }
+        }
+        asort($religar);
+
+        return [...array_keys($religar), ...$buscar];
+    }
+
+    /**
+     * Anexa à gaveta só quem ainda não está (attach, não sync com atributos: o sync reescreveria o
+     * `created_at` de quem já estava).
+     *
+     * @param  list<int>  $ids
+     * @return list<int> os efetivamente anexados agora
+     */
+    private function anexar(ProcessoGaveta $gaveta, array $ids): array
+    {
+        $novos = array_values(array_diff($ids, $gaveta->processos()->whereIn('processos.id', $ids)->pluck('processos.id')->all()));
+        if ($novos !== []) {
+            $gaveta->processos()->attach(collect($novos)->mapWithKeys(fn ($id) => [$id => ['created_at' => now()]])->all());
+        }
+
+        return $novos;
     }
 
     /** Sem leitura do tribunal ainda: é a primeira verificação que se cobra. */
