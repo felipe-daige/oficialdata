@@ -263,7 +263,7 @@ test('a trilha admin lista as verificações de processo, parte e OAB', function
     tmRegistro($cliente->id, 'processo', 'sem_resposta', '0000001-00.2025.8.26.0100', 0, null,
         ['valor_cobrado' => 0.6, 'valor_estornado' => 0.6, 'cobranca' => 'verificacao']);
 
-    $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
         ->assertSee('Verificações do monitoramento')
         ->assertSee('8023050-32.2022.8.05.0001')->assertSee('2 movimentações novas')
         ->assertSee('Parte monitorada')->assertSee('sem novidade')
@@ -346,12 +346,12 @@ test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e
     // de 20/10/2026) não deixou encerramento e não tem como entrar: 2 encerrados, não 3.
     expect((array) $svc->contagemMonitoramentos([]))->toBe(['ativos' => 3, 'pausados' => 1, 'encerrados' => 2]);
 
-    $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
+    $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
         ->assertSee('monitoramento encerrado')
         ->assertSee('monitoramento pausado')
         ->assertSee('encerrado em '.now()->setTimezone('America/Sao_Paulo')->format('d/m/Y'));
 
-    $this->actingAs($admin)->get('/app/admin/consultas?monitoramento_situacao=encerrado')->assertOk()
+    $this->actingAs($admin)->get('/app/admin/consultas?aba=processos&monitoramento_situacao=encerrado')->assertOk()
         ->assertSee('OAB 11555/SP')->assertDontSee('OAB 117177/SP');
 });
 
@@ -440,7 +440,7 @@ test('🔴 a trilha lista um monitoramento por alvo, com início e encerramento,
         ->and($svc->monitoramentos(['user' => $admin->id])->total())->toBe(0)
         ->and($svc->monitoramentos(['q' => '11555'])->total())->toBe(1);
 
-    $html = $this->actingAs($admin)->get('/app/admin/consultas')->assertOk()
+    $html = $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
         ->assertSee('Monitoramentos')->assertSee('Início')->assertSee('Encerramento')->assertSee('em andamento')
         // 30/09 07:48 e 20/10 14:23 UTC, na hora de São Paulo.
         ->assertSee('30/09/2026 04:48')->assertSee('20/10/2026 11:23')

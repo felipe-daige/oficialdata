@@ -36,6 +36,9 @@ class TrilhaExecucoesService
     /** Canal de cliente cuja chamada, sem lote, não guardou a conta. Não é órfã — só não diz de quem. */
     private const ORIGENS_DE_CLIENTE = ['consulta', 'monitoramento', 'vigilancia_parte', 'investigacao', 'mapa_imoveis', 'clearance', 'certidao'];
 
+    /** A varredura de processo e a vigilância de parte: a aba de monitoramento já as mostra. */
+    private const ORIGENS_DE_MONITORAMENTO = ['monitoramento', 'vigilancia_parte'];
+
     /** Lote, resultado e código são do pedido; aqui só o lote recorta (as chamadas dele). */
     public function aplicavel(array $filtros): bool
     {
@@ -97,6 +100,16 @@ class TrilhaExecucoesService
         }
         if (($filtros['execucao'] ?? null) === self::SEM_CLIENTE) {
             $q->whereRaw($this->condicaoSemCliente());
+        }
+        // Aba "Fora de pedido" (20/10/2026): só a chamada que nenhuma outra aba mostra — a do lote
+        // está no pedido, a da varredura nas verificações. Repetidas, eram 77% da lista (7 dias até ali).
+        if ($filtros['fora_de_pedido'] ?? false) {
+            $q->whereNull('pc.consulta_lote_id')->where(fn ($w) => $w->whereNull('pc.origem')
+                ->orWhereNotIn('pc.origem', self::ORIGENS_DE_MONITORAMENTO));
+        }
+        // O avesso, para o custo de provedor da aba de monitoramento de processos.
+        if ($filtros['so_monitoramento'] ?? false) {
+            $q->whereNull('pc.consulta_lote_id')->whereIn('pc.origem', self::ORIGENS_DE_MONITORAMENTO);
         }
 
         return $q;

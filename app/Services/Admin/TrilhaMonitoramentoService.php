@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
  *
  * Mora fora da `TrilhaConsultasService` porque a unidade é outra — lá é o PEDIDO, com fontes dentro;
  * aqui é UMA verificação automática, sem pedido, sem autor e sem débito próprio no lote.
+ *
+ * Também lista o monitoramento de CNPJ/CPF (`monitoramento_assinaturas`, aba de certidões): um por
+ * alvo, como os de processo. Os disparos dele viram lote e ficam com a `TrilhaConsultasService`.
  */
 class TrilhaMonitoramentoService
 {
@@ -196,6 +199,108 @@ class TrilhaMonitoramentoService
         ")->first();
 
         return (object) ['ativos' => (int) $c->ativos, 'pausados' => (int) $c->pausados, 'encerrados' => (int) $c->encerrados];
+    }
+
+    public const PAGINA_CERTIDOES = 'pagina_certidoes';
+
+    /**
+     * O monitoramento de CNPJ/CPF, um por assinatura: renovação de certidão pelo vencimento ou
+     * consulta a cada N dias. Mesma ordem dos de processo — em monitoramento primeiro.
+     *
+     * 🔴 A assinatura cancelada não guarda a hora do cancelamento: o fim é a última alteração da
+     * linha e sai sempre como aproximado.
+     */
+    public function certidoes(array $filtros, int $porPagina = 25): LengthAwarePaginator
+    {
+        $disparos = DB::table('monitoramento_consultas')
+            ->selectRaw('assinatura_id, count(*) AS disparos, coalesce(sum(creditos_cobrados), 0) AS cobrado')
+            ->whereNotNull('assinatura_id')->groupBy('assinatura_id');
+
+        return $this->baseCertidoes($filtros)
+            ->leftJoin('monitoramento_planos as mp', 'mp.id', '=', 'a.plano_id')
+            ->leftJoinSub($disparos, 'd', 'd.assinatura_id', '=', 'a.id')
+            ->select('a.id', 'a.user_id', 'a.modo', 'a.fontes', 'a.frequencia_dias', 'a.pausada_motivo',
+                'a.proxima_execucao_em', 'a.ultima_execucao_em', 'a.created_at as inicio',
+                'u.name as user_nome', 'u.email as user_email', 'mp.nome as plano_nome')
+            ->selectRaw(self::SITUACAO_CERTIDAO_SQL.' AS situacao')
+            ->selectRaw("CASE WHEN a.status = 'cancelado' THEN a.updated_at END AS fim")
+            ->selectRaw(self::ALVO_CERTIDAO_SQL.' AS rotulo')
+            ->selectRaw('coalesce(pa.documento, c.documento) AS documento')
+            ->selectRaw("CASE WHEN a.grupo_id IS NOT NULL THEN 'grupo' WHEN a.cliente_id IS NOT NULL THEN 'cliente' ELSE 'participante' END AS alvo_tipo")
+            ->selectRaw('coalesce(d.disparos, 0) AS disparos, coalesce(d.cobrado, 0) AS cobrado')
+            ->orderByRaw('CASE '.self::SITUACAO_CERTIDAO_SQL." WHEN 'ativo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END")
+            ->orderByRaw("coalesce(CASE WHEN a.status = 'cancelado' THEN a.updated_at END, a.created_at) DESC")
+            ->orderByDesc('a.id')
+            ->paginate($porPagina, ['*'], self::PAGINA_CERTIDOES)
+            ->through(function (object $a) {
+                $fontes = json_decode((string) $a->fontes, true);
+                $a->fontes_nomes = is_array($fontes) && $fontes !== []
+                    ? array_map(fn (string $chave) => NomeFonte::de($chave), array_values($fontes))
+                    : array_filter([$a->plano_nome ? 'Plano '.$a->plano_nome : null]);
+                $a->modo_rotulo = $a->modo === \App\Models\MonitoramentoAssinatura::MODO_VENCIMENTO
+                    ? 'renova antes de vencer'
+                    : 'a cada '.(int) $a->frequencia_dias.' '.((int) $a->frequencia_dias === 1 ? 'dia' : 'dias');
+                $a->alvo_tipo_rotulo = match ($a->alvo_tipo) {
+                    'grupo' => 'Grupo',
+                    'cliente' => 'Cliente',
+                    default => 'Participante',
+                };
+                $a->disparos = (int) $a->disparos;
+                $a->cobrado = (float) $a->cobrado;
+
+                return $a;
+            });
+    }
+
+    /** Quantas assinaturas o recorte tem em cada situação, como o placar dos de processo. */
+    public function contagemCertidoes(array $filtros): object
+    {
+        $c = $this->baseCertidoes(['monitoramento_situacao' => null] + $filtros)->selectRaw('
+            count(*) FILTER (WHERE '.self::SITUACAO_CERTIDAO_SQL." = 'ativo') AS ativos,
+            count(*) FILTER (WHERE ".self::SITUACAO_CERTIDAO_SQL." = 'pausado') AS pausados,
+            count(*) FILTER (WHERE ".self::SITUACAO_CERTIDAO_SQL." = 'encerrado') AS encerrados
+        ")->first();
+
+        return (object) ['ativos' => (int) $c->ativos, 'pausados' => (int) $c->pausados, 'encerrados' => (int) $c->encerrados];
+    }
+
+    private const SITUACAO_CERTIDAO_SQL = "(CASE a.status WHEN 'ativo' THEN 'ativo' WHEN 'pausado' THEN 'pausado' ELSE 'encerrado' END)";
+
+    /** Grupo pelo nome; cliente e participante pela razão social, e o documento quando não há nome. */
+    private const ALVO_CERTIDAO_SQL = "coalesce(g.nome, nullif(trim(pa.razao_social), ''), nullif(trim(c.razao_social), ''),
+        nullif(trim(c.nome), ''), pa.documento, c.documento, '—')";
+
+    private function baseCertidoes(array $filtros): \Illuminate\Database\Query\Builder
+    {
+        $q = DB::table('monitoramento_assinaturas as a')
+            ->join('users as u', 'u.id', '=', 'a.user_id')
+            ->leftJoin('participantes as pa', 'pa.id', '=', 'a.participante_id')
+            ->leftJoin('clientes as c', 'c.id', '=', 'a.cliente_id')
+            ->leftJoin('participantes_grupos as g', 'g.id', '=', 'a.grupo_id');
+
+        $this->recortarConta($q, 'a.user_id', $filtros);
+        if (filled($filtros['fonte'] ?? null)) {
+            $q->whereRaw('jsonb_exists(coalesce(a.fontes, \'[]\'::jsonb), ?)', [(string) $filtros['fonte']]);
+        }
+        if (in_array($filtros['monitoramento_situacao'] ?? null, self::SITUACOES, true)) {
+            $q->whereRaw(self::SITUACAO_CERTIDAO_SQL.' = ?', [$filtros['monitoramento_situacao']]);
+        }
+        if (filled($filtros['de'] ?? null)) {
+            $q->where(fn ($w) => $w->where('a.status', '<>', 'cancelado')->orWhere('a.updated_at', '>=', $filtros['de'].' 00:00:00'));
+        }
+        if (filled($filtros['ate'] ?? null)) {
+            $q->where('a.created_at', '<=', $filtros['ate'].' 23:59:59');
+        }
+        if (filled($filtros['q'] ?? null)) {
+            $termo = (string) $filtros['q'];
+            $digitos = (string) preg_replace('/\D/', '', $termo);
+            $q->where(fn ($w) => $w->whereRaw(self::ALVO_CERTIDAO_SQL.' ILIKE ?', ['%'.$termo.'%'])
+                ->orWhere('u.email', 'ilike', '%'.$termo.'%')
+                ->when(strlen($digitos) >= 5, fn ($w) => $w->orWhere('pa.documento', 'like', '%'.$digitos.'%')
+                    ->orWhere('c.documento', 'like', '%'.$digitos.'%')));
+        }
+
+        return $q;
     }
 
     private function baseMonitoramentos(array $filtros): \Illuminate\Database\Query\Builder

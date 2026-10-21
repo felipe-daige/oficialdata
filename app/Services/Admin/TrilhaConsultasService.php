@@ -2,9 +2,15 @@
 
 namespace App\Services\Admin;
 
+use App\Models\CertidaoPedido;
+use App\Models\PesquisaPreviaPedido;
+use App\Services\Consultas\CaminhoDiretoResolver;
+use App\Services\Consultas\Contracts\FonteAtendimentoAssistido;
 use App\Services\Consultas\FonteRegistry;
+use App\Support\Api\ChavesDaFonte;
 use App\Support\Documento;
 use App\Support\NomeFonte;
+use Carbon\CarbonImmutable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -37,6 +43,19 @@ class TrilhaConsultasService
 
     /** Só o que ESTA pessoa pediu. */
     public const ESCOPO_PESSOA = 'pessoa';
+
+    /** `tipo_lote`: o pedido de alguém (tela, API, investigação, relatório). */
+    public const LOTE_PEDIDO = 'pedido';
+
+    /** `tipo_lote`: o disparo do monitoramento de CNPJ e da renovação de certidão. */
+    public const LOTE_MONITORAMENTO = 'monitoramento';
+
+    /**
+     * O lote que o agendador disparou, não uma pessoa. A amarra é `monitoramento_consultas`; a
+     * origem cobre a renovação pedida à mão, que nasce sem essa linha.
+     */
+    private const LOTE_DE_MONITORAMENTO_SQL = "(EXISTS (SELECT 1 FROM monitoramento_consultas mc WHERE mc.consulta_lote_id = l.id)
+        OR coalesce(l.origem, '') IN ('monitoramento_auto', 'renovacao_certidao'))";
 
     /** Da entrega para a falha — a ordem em que o cabeçalho do lote lê os desfechos. */
     private const ORDEM_DESFECHO = ['em_emissao', 'sucesso', 'nao_encontrado', 'parcial', 'indeterminado', 'sem_emissao', 'erro_participante', 'retry', 'fatal'];
@@ -121,6 +140,111 @@ class TrilhaConsultasService
     }
 
     /**
+     * Marcos dos pedidos assíncronos da página. O fechamento do lote mede só o protocolo;
+     * receber o documento e disponibilizá-lo ao cliente são dois marcos posteriores.
+     */
+    public function temposAssincronos(array $loteIds, ?string $fonte = null, ?\Illuminate\Support\Collection $linhas = null): \Illuminate\Support\Collection
+    {
+        if ($loteIds === []) {
+            return collect();
+        }
+
+        $agora = CarbonImmutable::now('UTC');
+
+        $pedidos = DB::table('certidao_pedidos as cp')
+            ->join('consulta_lotes as l', 'l.id', '=', 'cp.consulta_lote_id')
+            ->whereIn('cp.consulta_lote_id', $loteIds)
+            ->when($linhas !== null, fn ($q) => $q->whereIn('cp.id', $linhas->pluck('pedido_id')->filter()->unique()->all()))
+            ->orderBy('cp.id')
+            ->get(['cp.id', 'cp.consulta_lote_id', 'cp.tipo', 'cp.estado', 'cp.alvo_documento', 'cp.solicitado_em',
+                'cp.correlacao', 'cp.concluido_em', 'l.created_at as inicio', 'l.processado_em as protocolo']);
+
+        // A Pesquisa Prévia tem protocolo/pagamento e resposta posteriores, em ledger próprio.
+        // A fila Laravel ou o HTTP 202, sozinhos, não tornam uma fonte síncrona em três etapas.
+        if (! filled($fonte) || $fonte === 'pesquisa_previa_bens') {
+            $pesquisas = DB::table('pesquisa_previa_pedidos as pp')
+                ->join('consulta_lotes as l', 'l.id', '=', 'pp.consulta_lote_id')
+                ->leftJoin('consulta_resultados as r', function ($join) {
+                    $join->on('r.consulta_lote_id', '=', 'pp.consulta_lote_id')->where(function ($alvo) {
+                        $alvo->where(fn ($q) => $q->where('pp.referencia_tipo', 'cliente')->whereColumn('r.cliente_id', 'pp.referencia_id'))
+                            ->orWhere(fn ($q) => $q->where('pp.referencia_tipo', 'participante')->whereColumn('r.participante_id', 'pp.referencia_id'))
+                            ->orWhereRaw("r.resultado_dados->'pesquisa_previa_bens'->>'pedido_id' = pp.id::text");
+                    });
+                })
+                ->whereIn('pp.consulta_lote_id', $loteIds)
+                ->when($linhas !== null, fn ($q) => $q->whereIn('r.id', $linhas->where('fonte_chave', 'pesquisa_previa_bens')->pluck('resultado_id')->all()))
+                ->where(fn ($q) => $q->where('pp.estado', '!=', PesquisaPreviaPedido::FALHA)->orWhereNotNull('pp.pago_em'))
+                ->get(['pp.id', 'pp.consulta_lote_id', 'pp.estado', 'pp.documento', 'pp.pago_em', 'pp.respondido_em',
+                    'l.created_at as inicio', DB::raw("r.resultado_dados->'pesquisa_previa_bens'->>'entregue_em' as entregue_em")])
+                ->map(fn ($p) => (object) [
+                    'id' => 'pesquisa-'.$p->id, 'consulta_lote_id' => $p->consulta_lote_id,
+                    'tipo' => 'pesquisa_previa_bens', 'alvo_documento' => $p->documento, 'inicio' => $p->inicio,
+                    'protocolo' => $p->pago_em, 'solicitado_em' => $p->pago_em, 'concluido_em' => $p->entregue_em,
+                    'estado' => match ($p->estado) {
+                        PesquisaPreviaPedido::RESPONDIDO, PesquisaPreviaPedido::VAZIO => CertidaoPedido::BAIXADA,
+                        PesquisaPreviaPedido::FALHA, PesquisaPreviaPedido::DIVERGENTE => CertidaoPedido::FALHOU,
+                        default => CertidaoPedido::PROCESSANDO,
+                    },
+                    'correlacao' => json_encode(['medicao_entrega' => ['resultado_recebido_em' => $p->respondido_em]]),
+                ]);
+            $pedidos = $pedidos->concat($pesquisas);
+        }
+
+        $vendida = array_search($fonte, CaminhoDiretoResolver::CAMINHOS_DIRETOS, true) ?: $fonte;
+        $chaves = filled($vendida) ? ChavesDaFonte::de($vendida) : [];
+
+        return $pedidos->filter(function ($pedido) use ($chaves) {
+            if ($chaves !== [] && ! in_array($pedido->tipo, $chaves, true)) {
+                return false;
+            }
+            $c = json_decode((string) $pedido->correlacao, true) ?: [];
+
+            // Cotação/aceite ainda não são emissão. Recusa antes do ato não criou espera na origem.
+            return ! in_array($pedido->estado, ['orcamento', 'aguarda_aprovacao', 'cancelado'], true)
+                && ($c['certidao_fase'] ?? $c['vm_fase'] ?? null) !== 'recusado_sem_ato';
+        })
+            ->map(function ($pedido) use ($agora) {
+                $correlacao = json_decode((string) $pedido->correlacao, true) ?: [];
+                $data = fn ($valor) => filled($valor) ? CarbonImmutable::parse($valor, 'UTC') : null;
+                $inicio = $data($pedido->inicio);
+                $onr = in_array($pedido->tipo, ['registradores_certidao', 'registradores_matricula'], true);
+                $assistido = isset($correlacao['aprovado_em'])
+                    || $this->registry->get($pedido->tipo) instanceof FonteAtendimentoAssistido;
+                $protocolando = $pedido->estado === 'cert_protocolando';
+                $protocolo = $data($correlacao['certidao_protocolo_confirmado_em'] ?? $correlacao['protocolado_em']
+                    ?? ($assistido || $protocolando ? null : ($onr ? $pedido->protocolo : $pedido->solicitado_em)));
+                // Sem medição histórica do recebimento, não inventar que ele coincidiu com o repasse.
+                $recebido = $data($correlacao['medicao_entrega']['pdf_validado_em']
+                    ?? $correlacao['medicao_entrega']['resultado_recebido_em'] ?? null);
+                $disponivel = $pedido->estado === CertidaoPedido::BAIXADA ? $data($pedido->concluido_em) : null;
+                $aberto = in_array($pedido->estado, [...CertidaoPedido::ABERTOS, 'cert_preparando', 'cert_protocolando'], true);
+                $resultadoRecebido = $recebido !== null || in_array($pedido->estado, [CertidaoPedido::DISPONIVEL, CertidaoPedido::BAIXADA], true);
+                $etapa = function ($rotulo, $de, $ate, $espera, $contar = true) use ($agora, $aberto) {
+                    $correndo = $contar && $de !== null && $ate === null && $aberto;
+                    $fim = $ate ?? ($correndo ? $agora : null);
+
+                    return (object) [
+                        'rotulo' => $rotulo, 'inicio' => $de, 'fim' => $ate, 'em_andamento' => $correndo,
+                        'ms' => $de !== null && $fim !== null && $fim->greaterThanOrEqualTo($de)
+                            ? (int) $de->diffInMilliseconds($fim) : null,
+                        'espera' => ! $aberto ? 'não medido' : $espera,
+                    ];
+                };
+
+                return (object) [
+                    'id' => $pedido->id, 'lote_id' => (int) $pedido->consulta_lote_id,
+                    'fonte' => NomeFonte::de($pedido->tipo), 'documento' => $pedido->alvo_documento,
+                    'inicio' => $inicio,
+                    'etapas' => [
+                        $etapa('Pedido', $inicio, $protocolo, 'aguardando protocolo', ! $resultadoRecebido),
+                        $etapa('Resultado', $protocolo, $recebido, $resultadoRecebido ? 'recebido · tempo não medido' : 'aguardando pedido', ! $resultadoRecebido),
+                        $etapa('Repasse', $recebido, $disponivel, $resultadoRecebido ? 'disponibilizando · tempo não medido' : 'aguardando resultado'),
+                    ],
+                ];
+            })->groupBy('lote_id');
+    }
+
+    /**
      * As linhas de fonte, uma por fonte de cada alvo — o miolo que abre dentro do lote.
      *
      * 🔴 `$loteIds` não é opcional na prática: a tela SEMPRE passa os lotes da página. Sem ele a
@@ -146,6 +270,7 @@ class TrilhaConsultasService
                 r.consulta_lote_id AS lote_id,
                 r.consultado_em,
                 r.status AS linha_status,
+                pedido.id AS pedido_id,
                 r.error_message,
                 l.user_id,
                 u.name AS user_nome,
@@ -674,6 +799,13 @@ class TrilhaConsultasService
         }));
     }
 
+    /** Se o lote é disparo de monitoramento — decide a aba de um link direto para ele. */
+    public function loteDeMonitoramento(int $loteId): bool
+    {
+        return DB::table('consulta_lotes as l')->where('l.id', $loteId)
+            ->whereRaw(self::LOTE_DE_MONITORAMENTO_SQL)->exists();
+    }
+
     /**
      * De que tela (ou API/monitoramento) saiu o pedido — ver `TelaOrigemConsulta`. Lote de antes
      * do registro, sem sinal nenhum, diz isso em vez de chutar.
@@ -864,6 +996,13 @@ class TrilhaConsultasService
             $where[] = 'x.status = :status';
             $bind['status'] = (string) $filtros['status'];
         }
+        // A aba escolhe a família (20/10/2026): o disparo do monitoramento fica com as certidões
+        // monitoradas, o resto nos pedidos. Sem a chave vêm os dois.
+        if (($filtros['tipo_lote'] ?? null) === self::LOTE_PEDIDO) {
+            $where[] = 'NOT '.self::LOTE_DE_MONITORAMENTO_SQL;
+        } elseif (($filtros['tipo_lote'] ?? null) === self::LOTE_MONITORAMENTO) {
+            $where[] = self::LOTE_DE_MONITORAMENTO_SQL;
+        }
         if (filled($filtros['de'] ?? null)) {
             $where[] = 'r.consultado_em >= :de';
             $bind['de'] = $filtros['de'].' 00:00:00';
@@ -1032,6 +1171,7 @@ class TrilhaConsultasService
         return (object) [
             'resultado_id' => (int) $r->resultado_id,
             'lote_id' => (int) $r->lote_id,
+            'pedido_id' => $r->pedido_id !== null ? (int) $r->pedido_id : null,
             'consultado_em' => $em ? \Illuminate\Support\Carbon::parse($em) : null,
             'user_id' => (int) $r->user_id,
             'user_nome' => $r->user_nome,

@@ -31,7 +31,7 @@ it('inclui lotes executados em conta compartilhada sem duplicar contagens ou dep
     expect($trilha->emAndamento($filtro)->pluck('id')->all())->toContain($this->loteId)->not->toContain($outroLote);
 });
 
-it('no card do celular diz QUEM consultou, e de quem é a conta só quando é outra pessoa', function () {
+it('exibe autoria somente quando o executor difere do titular, mantendo a conta no celular', function () {
     $dono = User::findOrFail($this->clienteUserId);
     $dono->update(['name' => 'Mariana Titular']);
     $quem = function () {
@@ -42,9 +42,10 @@ it('no card do celular diz QUEM consultou, e de quem é a conta só quando é ou
         return preg_replace('/\s+/', ' ', strip_tags($bloco[1]));
     };
 
-    // Sem rastro de autoria: a tela não promove o dono a autor.
-    expect($quem())->toContain('Autor não registrado')->toContain('na conta de Mariana Titular')
-        ->not->toContain('Consultado por');
+    // API sem autoria individual registrada: só a conta responsável é necessária.
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['origem' => 'api']);
+    expect($quem())->toContain('Conta responsável')->toContain('Mariana Titular')
+        ->not->toContain('Consultado por')->not->toContain('Autor não registrado');
 
     $executor = User::factory()->create(['name' => 'Cecília Assento']);
     \App\Models\SaldoTransacao::create([
@@ -56,7 +57,9 @@ it('no card do celular diz QUEM consultou, e de quem é a conta só quando é ou
 
     // Quem executou foi o próprio dono: a conta não se repete.
     DB::table('credit_transactions')->where('actor_user_id', $executor->id)->update(['actor_user_id' => $dono->id]);
-    expect($quem())->toContain('Consultado por Mariana Titular')->not->toContain('na conta de');
+    expect($quem())->toContain('Conta responsável')->toContain('Mariana Titular')->not->toContain('Consultado por')->not->toContain('na conta de');
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertDontSee('Executor:')->assertDontSee('Autor não registrado');
 });
 
 it('registra autoria de consultas sem débito e permite encontrá-las após sair da equipe', function () {
@@ -955,6 +958,187 @@ it('mostra a hora da fonte, não a da última mexida na linha', function () {
     expect($linha->consultado_em->equalTo(\Illuminate\Support\Carbon::parse($em)))->toBeTrue();
 });
 
+it('exibe conclusão, fonte e reexecução em Brasília inclusive ao mudar de dia', function (string $em) {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update([
+        'status' => 'concluido', 'created_at' => '2026-10-20 02:25:00', 'processado_em' => '2026-10-20 02:35:00',
+    ]);
+    $resultado = \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->firstOrFail();
+    $payload = $resultado->resultado_dados;
+    $payload['_fontes_meta']['cnd_federal']['em'] = $em;
+    $payload['_fontes_meta']['cnd_federal']['backfill'] = [
+        'em' => '2026-10-20T02:31:00+00:00', 'status_anterior' => 'AUSENTE', 'motivo' => 'Reteste sintético',
+    ];
+    $resultado->update(['consultado_em' => '2026-10-20 02:35:00', 'resultado_dados' => $payload]);
+
+    $response = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertSee('Horários de Brasília.')
+        ->assertSee('19/10/2026 23:35')->assertSee('19/10/2026 23:30')->assertSee('re-executada em 19/10/2026 23:31')
+        ->assertDontSee('20/10/2026 02:35')->assertDontSee('20/10/2026 02:30')->assertDontSee('20/10/2026 02:31');
+
+    // Formatar não pode mutar os objetos do serviço nem os timestamps persistidos.
+    expect($response->viewData('lotes')->items()[0]->ultima->format('Y-m-d H:i:s P'))->toBe('2026-10-20 02:35:00 +00:00');
+    $this->assertDatabaseHas('consulta_resultados', ['id' => $resultado->id, 'consultado_em' => '2026-10-20 02:35:00']);
+})->with(['UTC explícito' => '2026-10-20T02:30:00+00:00', 'offset local explícito' => '2026-10-19T23:30:00-03:00']);
+
+it('exibe o início do pedido em andamento no mesmo fuso dos resultados', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update([
+        'status' => 'processando', 'created_at' => '2026-10-20 02:25:00', 'processado_em' => null,
+    ]);
+
+    $response = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertSee('19/10 23:25')->assertDontSee('20/10 02:25');
+
+    expect($response->viewData('emAndamento')->firstWhere('id', $this->loteId)->criado_em->format('Y-m-d H:i:s P'))
+        ->toBe('2026-10-20 02:25:00 +00:00');
+});
+
+it('separa pedido, espera pelo documento e repasse na consulta assíncrona já entregue', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update([
+        'origem' => 'api', 'status' => 'concluido',
+        'created_at' => '2026-10-20 18:33:56', 'processado_em' => '2026-10-20 18:34:09',
+    ]);
+    \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->update([
+        'resultado_dados' => ['consultas_realizadas' => ['registradores_certidao'],
+            'registradores_certidao' => ['status_consulta' => 'SUCESSO'],
+            '_fontes_meta' => ['registradores_certidao' => ['codigo' => 200, 'status' => 'sucesso']]],
+    ]);
+    $pedido = \App\Models\CertidaoPedido::create([
+        'user_id' => $this->clienteUserId, 'participante_id' => $this->participanteId,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '19131243000197',
+        'consulta_lote_id' => $this->loteId, 'tipo' => 'registradores_certidao', 'estado' => 'baixada',
+        'solicitado_em' => '2026-10-20 18:33:58', 'concluido_em' => '2026-10-20 19:27:12',
+        'correlacao' => ['certidao_protocolo_confirmado_em' => '2026-10-20T18:34:09+00:00',
+            'medicao_entrega' => ['pdf_validado_em' => '2026-10-20T19:27:10+00:00']],
+    ]);
+
+    $service = app(TrilhaConsultasService::class);
+    $tempos = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect(array_column($tempos->etapas, 'ms'))->toBe([13000, 3181000, 2000])
+        ->and(array_column($tempos->etapas, 'em_andamento'))->toBe([false, false, false]);
+    expect($service->temposAssincronos([$this->loteId], 'registradores_certidao_direta')->get($this->loteId))->toHaveCount(1);
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertSee('Pedido:')->assertSee('Resultado:')->assertSee('Repasse:')
+        ->assertSee('13,0 s')->assertSee('53 min 1 s')->assertSee('2,0 s')
+        ->assertSee('20/10/2026 15:33')->assertSee('20/10/2026 16:27')
+        ->assertDontSee('levou 13,0 s')->assertDontSee('data-trilha-decorrido-ms=', false);
+
+    // Histórico sem medição do recebimento não vira dois marcos iguais nem duração zero inventada.
+    $pedido->update(['correlacao' => []]);
+    $historico = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect(array_column($historico->etapas, 'ms'))->toBe([13000, null, null]);
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertSee('não medido');
+
+    $pedido->update(['estado' => 'disponivel', 'concluido_em' => null]);
+    $paraArquivar = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect($paraArquivar->etapas[1]->em_andamento)->toBeFalse()
+        ->and($paraArquivar->etapas[1]->espera)->toBe('recebido · tempo não medido');
+
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-20 19:04:09', 'UTC'));
+    $pedido->update(['estado' => 'processando', 'concluido_em' => null]);
+    $pendente = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect($pendente->etapas[1]->ms)->toBe(1800000)->and($pendente->etapas[1]->em_andamento)->toBeTrue()
+        ->and($pendente->etapas[2]->ms)->toBeNull();
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertSee('30 min')->assertSee('data-trilha-decorrido-ms="1800000"', false)->assertSee('aguardando resultado');
+
+    $resultado = \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->firstOrFail();
+    $payload = $resultado->resultado_dados;
+    $payload['consultas_realizadas'][] = 'cnd_federal';
+    $payload['_fontes_meta']['cnd_federal'] = ['codigo' => 200, 'status' => 'sucesso'];
+    $payload['cnd_federal'] = ['status' => 'REGULAR'];
+    $resultado->update(['resultado_dados' => $payload]);
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte=cnd_federal')
+        ->assertOk()->assertSee('Processamento:')->assertDontSee('data-tempo-etapa=', false);
+});
+
+it('consulta que entrega na mesma execução mostra só processamento, inclusive certidão e API', function (string $fonte) {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update([
+        'origem' => 'api', 'status' => 'concluido',
+        'created_at' => '2026-10-20 12:00:00', 'processado_em' => '2026-10-20 12:00:08',
+    ]);
+    \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->update([
+        'resultado_dados' => ['consultas_realizadas' => [$fonte],
+            $fonte => ['status' => 'REGULAR'], '_fontes_meta' => [$fonte => ['codigo' => 200, 'status' => 'sucesso']]],
+    ]);
+    expect(app(TrilhaConsultasService::class)->temposAssincronos([$this->loteId]))->toBeEmpty();
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertSee('Processamento: 8,0 s')
+        ->assertDontSee('data-tempo-etapa=', false)->assertDontSee('data-trilha-decorrido-ms=', false);
+})->with(['cnd_federal', 'cnd_estadual', 'certidao_trf_direta', 'tjsp_primeiro_grau', 'cadastro']);
+
+it('orçamento e recusa antes do ato não recebem três tempos de emissão', function (string $estado, array $correlacao) {
+    \App\Models\CertidaoPedido::create([
+        'user_id' => $this->clienteUserId, 'participante_id' => $this->participanteId,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '19131243000197',
+        'consulta_lote_id' => $this->loteId, 'tipo' => 'registradores_matricula',
+        'estado' => $estado, 'correlacao' => $correlacao,
+    ]);
+    expect(app(TrilhaConsultasService::class)->temposAssincronos([$this->loteId]))->toBeEmpty();
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertDontSee('data-tempo-etapa=', false);
+})->with([
+    'cotação' => ['orcamento', []], 'aguarda aceite' => ['aguarda_aprovacao', []],
+    'cotação cancelada' => ['cancelado', []], 'recusa matrícula' => ['falhou', ['vm_fase' => 'recusado_sem_ato']],
+    'recusa inteiro teor' => ['falhou', ['certidao_fase' => 'recusado_sem_ato']],
+]);
+
+it('pedido assistido só começa a contar a espera da origem quando há protocolo externo', function (string $fonte, array $correlacao) {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-10-20 12:10:00', 'UTC'));
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update([
+        'created_at' => '2026-10-20 12:00:00', 'processado_em' => '2026-10-20 12:00:01',
+    ]);
+    $pedido = \App\Models\CertidaoPedido::create([
+        'user_id' => $this->clienteUserId, 'participante_id' => $this->participanteId,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '19131243000197',
+        'consulta_lote_id' => $this->loteId, 'tipo' => $fonte, 'estado' => 'solicitada',
+        'solicitado_em' => '2026-10-20 12:00:01', 'correlacao' => $correlacao,
+    ]);
+    $svc = app(TrilhaConsultasService::class);
+    $antes = $svc->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect(array_column($antes->etapas, 'ms'))->toBe([600000, null, null])
+        ->and($antes->etapas[1]->em_andamento)->toBeFalse();
+    $pedido->update(['correlacao' => ['aprovado_em' => '2026-10-20T12:00:00Z', 'protocolado_em' => '2026-10-20T12:05:00Z']]);
+    $depois = $svc->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect(array_column($depois->etapas, 'ms'))->toBe([300000, 300000, null]);
+})->with([
+    'com aceite de orçamento' => ['certidao_tjgo_licitacao', ['aprovado_em' => '2026-10-20T12:00:00Z']],
+    'atendimento assistido sem orçamento' => ['obito_registro', []],
+]);
+
+it('Pesquisa Prévia mede protocolo, resposta e entrega diferida sem confundir outro alvo do lote', function () {
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update([
+        'status' => 'concluido', 'created_at' => '2026-10-20 12:00:00', 'processado_em' => '2026-10-20 12:00:02',
+    ]);
+    \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->update([
+        'resultado_dados' => ['consultas_realizadas' => ['pesquisa_previa_bens', 'cnd_federal'],
+            '_fontes_meta' => ['pesquisa_previa_bens' => ['codigo' => 200, 'status' => 'sucesso'], 'cnd_federal' => ['codigo' => 200]],
+            'pesquisa_previa_bens' => ['status_consulta' => 'SUCESSO', 'entregue_em' => '2026-10-20T12:03:05Z']],
+    ]);
+    $pedido = \App\Models\PesquisaPreviaPedido::create([
+        'user_id' => $this->clienteUserId, 'documento' => '19131243000197', 'uf' => 'SP',
+        'referencia_tipo' => 'participante', 'referencia_id' => $this->participanteId,
+        'consulta_lote_id' => $this->loteId, 'idempotency_key' => 'trilha-pesquisa-sintetica',
+        'estado' => 'respondido', 'protocolo' => 'PROTO-SINTETICO',
+        'pago_em' => '2026-10-20 12:00:10', 'respondido_em' => '2026-10-20 12:03:00',
+    ]);
+    $svc = app(TrilhaConsultasService::class);
+    $tempo = $svc->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect(array_column($tempo->etapas, 'ms'))->toBe([10000, 170000, 5000])
+        ->and($svc->temposAssincronos([$this->loteId], 'cnd_federal'))->toBeEmpty();
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte=cnd_federal')
+        ->assertOk()->assertDontSee('data-tempo-etapa=', false)->assertSee('Processamento:');
+    $pedido->update(['referencia_id' => $this->participanteId + 10000]);
+    $semRepasse = $svc->temposAssincronos([$this->loteId])->get($this->loteId)->first();
+    expect($semRepasse->etapas[2]->ms)->toBeNull();
+    // O vínculo explícito com o pedido continua válido mesmo após a perda do cadastro do alvo.
+    $resultado = \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->firstOrFail();
+    $dados = $resultado->resultado_dados;
+    $dados['pesquisa_previa_bens']['pedido_id'] = $pedido->id;
+    $resultado->update(['resultado_dados' => $dados]);
+    expect($svc->temposAssincronos([$this->loteId])->get($this->loteId)->first()->etapas[2]->ms)->toBe(5000);
+});
+
 it('mostra quanto o pedido levou e quanto cada fonte demorou na origem', function () {
     \App\Models\ConsultaLote::whereKey($this->loteId)->update([
         'status' => 'concluido', 'created_at' => now()->subMinutes(10), 'processado_em' => now()->subMinutes(10)->addSeconds(399),
@@ -973,7 +1157,7 @@ it('mostra quanto o pedido levou e quanto cada fonte demorou na origem', functio
 
     $this->actingAs($this->admin)->get('/app/admin/consultas')
         ->assertOk()
-        ->assertSee('levou 6 min 39 s')
+        ->assertSee('Processamento: 6 min 39 s')
         ->assertSee('2 min 5 s');
 });
 

@@ -1,6 +1,7 @@
 @php
     use App\Support\Dinheiro;
     use App\Support\Documento;
+    use App\Support\HoraBr;
 
     // Tom pelo DESFECHO, não pela família do código: sucesso verde, recusa da origem sobre o alvo
     // âmbar (não é defeito nosso), falha nossa/transitória vermelha.
@@ -52,7 +53,7 @@
         default => ['var(--ui-text-muted)', 'var(--ui-surface-muted)', 'encerrado'],
     };
     // Datas gravadas em UTC (convenção do Laravel), exibidas na hora de São Paulo.
-    $_fmt = fn ($d): ?string => $d ? \Illuminate\Support\Carbon::parse($d, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') : null;
+    $_fmt = fn ($d, string $formato = 'd/m/Y H:i'): ?string => HoraBr::de($d, $formato);
 @endphp
 <div class="min-h-screen bg-gray-100">
     <div class="admin-page trilha-pagina w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-8">
@@ -61,6 +62,24 @@
         </div>
 
         @include('autenticado.admin.partials.nav', ['tab' => 'trilha-consultas'])
+
+        {{-- Uma aba por unidade (20/10/2026): pedido, certidão monitorada, processo/parte/OAB
+             monitorado e chamada fora de pedido. Trocar de aba leva pessoa, período e busca. --}}
+        @php
+            $_comum = array_filter(array_intersect_key($filtros, array_flip(['user', 'de', 'ate', 'q'])))
+                + (($filtros['escopo'] ?? null) === \App\Services\Admin\TrilhaConsultasService::ESCOPO_PESSOA ? ['escopo' => $filtros['escopo']] : []);
+            $_abas = [
+                'trilha-pedidos' => ['Pedidos', route('app.admin.consultas', $_comum)],
+                'trilha-certidoes' => ['Certidões monitoradas', route('app.admin.consultas', ['aba' => 'certidoes'] + $_comum)],
+                'trilha-processos' => ['Processos e OAB monitorados', route('app.admin.consultas', ['aba' => 'processos'] + $_comum)],
+                'trilha-fora' => ['Fora de pedido', route('app.admin.consultas', ['aba' => 'fora'] + $_comum)],
+            ];
+        @endphp
+        <x-admin.abas :abas="$_abas" :ativa="'trilha-'.$aba" rotulo="Abas da trilha de consultas" class="mb-4"
+            :contagens="['trilha-pedidos' => $emAndamento->count(), 'trilha-fora' => $semCliente]"
+            :tons="['trilha-pedidos' => '#047857']" />
+
+        <p class="text-sm text-gray-500 mb-4">Horários de Brasília.</p>
 
         @if(filled($filtros['lote'] ?? null))
             <div class="mb-3 flex items-center gap-2">
@@ -71,6 +90,10 @@
 
         <form method="GET" action="{{ route('app.admin.consultas') }}" class="flex flex-wrap items-end gap-3 mb-4" data-mobile-filters>
             <input type="hidden" name="lote" value="{{ $filtros['lote'] ?? '' }}" data-filtro>
+            <input type="hidden" name="aba" value="{{ $aba }}">
+            @if(filled($filtros['monitoramento_situacao'] ?? null))
+                <input type="hidden" name="monitoramento_situacao" value="{{ $filtros['monitoramento_situacao'] }}">
+            @endif
             @include('autenticado.admin.consultas._seletor-pessoa')
 
             <label class="block" style="flex:1 1 14rem">
@@ -82,6 +105,8 @@
                     @endforeach
                 </select>
             </label>
+            {{-- Resultado e código são do lote: só nas abas que listam lotes. --}}
+            @if(in_array($aba, ['pedidos', 'certidoes'], true))
             <label class="block" style="flex:0 0 10rem">
                 <span class="text-sm font-semibold text-gray-600">Resultado</span>
                     <select name="status" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
@@ -96,6 +121,7 @@
                 <input type="text" name="codigo" value="{{ $filtros['codigo'] ?? '' }}" placeholder="620"
                        style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
+            @endif
             <label class="block" style="flex:0 0 9rem">
                 <span class="text-sm font-semibold text-gray-600">De</span>
                 <input type="date" name="de" value="{{ $filtros['de'] ?? '' }}"
@@ -108,12 +134,13 @@
             </label>
             <label class="block" style="flex:1 1 14rem">
                 <span class="text-sm font-semibold text-gray-600">Alvo ou e-mail</span>
-                <input type="text" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="CNPJ, razão social ou e-mail"
+                <input type="text" name="q" value="{{ $filtros['q'] ?? '' }}"
+                       placeholder="{{ $aba === 'processos' ? 'Número do processo, OAB, parte ou e-mail' : 'CNPJ, razão social ou e-mail' }}"
                        style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm px-2">
             </label>
-            {{-- Recorta só o bloco de monitoramento, lá embaixo; os pedidos não têm tipo. --}}
+            @if($aba === 'processos')
             <label class="block" style="flex:0 0 11rem">
-                <span class="text-sm font-semibold text-gray-600">Monitoramento</span>
+                <span class="text-sm font-semibold text-gray-600">Tipo</span>
                 <select name="monitoramento_tipo" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
                     <option value="">Todos</option>
                     @foreach(['processo' => 'Processos', 'parte' => 'Partes', 'oab' => 'OAB'] as $_valor => $_nome)
@@ -121,29 +148,36 @@
                     @endforeach
                 </select>
             </label>
-            {{-- Também só do monitoramento: a situação do alvo HOJE, não a da verificação. --}}
-            <label class="block" style="flex:0 0 12rem">
-                <span class="text-sm font-semibold text-gray-600">Situação do alvo</span>
-                <select name="monitoramento_situacao" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
-                    <option value="">Todas</option>
-                    @foreach(['ativo' => 'Em monitoramento', 'pausado' => 'Pausados', 'encerrado' => 'Encerrados'] as $_valor => $_nome)
-                        <option value="{{ $_valor }}" @selected(($filtros['monitoramento_situacao'] ?? '') === $_valor)>{{ $_nome }}</option>
-                    @endforeach
-                </select>
-            </label>
-            {{-- Recorta só o bloco "Todas as execuções": chamada sem lote nem conta. --}}
+            @endif
+            @if($aba === 'fora')
             <label class="block" style="flex:0 0 11rem">
-                <span class="text-sm font-semibold text-gray-600">Execuções</span>
+                <span class="text-sm font-semibold text-gray-600">Quem pediu</span>
                 <select name="execucao" style="border:1px solid var(--ui-border)" class="auth-control mt-1 w-full rounded text-sm">
-                    <option value="">Todas</option>
+                    <option value="">Todos</option>
                     <option value="sem_cliente" @selected(($filtros['execucao'] ?? '') === 'sem_cliente')>Só sem cliente</option>
                 </select>
             </label>
+            @endif
             <button data-admin-button="primary" type="submit" class="auth-control text-sm hover:opacity-90" >Filtrar</button>
-            <a data-admin-button="secondary" href="{{ route('app.admin.consultas') }}" class="auth-control inline-flex items-center text-sm">Limpar</a>
+            <a data-admin-button="secondary" href="{{ route('app.admin.consultas', $aba === 'pedidos' ? [] : ['aba' => $aba]) }}" class="auth-control inline-flex items-center text-sm">Limpar</a>
         </form>
 
-        @if($emAndamento->isNotEmpty())
+        {{-- Seletor de situação das duas abas de monitoramento: os encerrados ficam na mesma lista,
+             atrás de um clique, em vez de virar uma quarta lista. --}}
+        @php
+            $_situacoes = function (object $contagem) use ($filtros, $aba): array {
+                $base = array_filter(array_merge($filtros, ['monitoramento_situacao' => null, 'aba' => $aba, 'escopo' => ($filtros['escopo'] ?? null) === 'pessoa' ? 'pessoa' : null]));
+
+                return [
+                    [null, 'Todos', $contagem->ativos + $contagem->pausados + $contagem->encerrados, route('app.admin.consultas', $base)],
+                    ['ativo', 'Em monitoramento', $contagem->ativos, route('app.admin.consultas', $base + ['monitoramento_situacao' => 'ativo'])],
+                    ['pausado', 'Pausados', $contagem->pausados, route('app.admin.consultas', $base + ['monitoramento_situacao' => 'pausado'])],
+                    ['encerrado', 'Encerrados', $contagem->encerrados, route('app.admin.consultas', $base + ['monitoramento_situacao' => 'encerrado'])],
+                ];
+            };
+        @endphp
+
+        @if($aba === 'pedidos' && $emAndamento->isNotEmpty())
             <div class="bg-white rounded border border-gray-300 overflow-hidden mb-4">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <span class="text-lg font-semibold text-gray-900">Em andamento — crédito já debitado, linhas ainda nascendo</span>
@@ -176,7 +210,7 @@
                                 <a href="{{ route('app.admin.consultas', ['user' => $voo->user_id]) }}" class="text-gray-900 hover:underline">{{ $voo->user_nome }}</a>
                                 <div class="text-sm text-gray-500">{{ $voo->user_email }}</div>
                                 <div class="text-sm text-gray-500">Conta responsável</div>
-                                @foreach($voo->executores as $executor)
+                                @foreach($voo->executores->reject(fn ($e) => (int) $e->id === (int) $voo->user_id) as $executor)
                                     <div class="text-sm text-gray-600">Executor: <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }} — {{ $executor->email }}</a></div>
                                 @endforeach
                             </td>
@@ -191,7 +225,7 @@
                             <td class="px-3 py-2 text-sm whitespace-nowrap" data-label="Pedido há"
                                 style="color:{{ $_lento ? 'var(--ui-tint-amber-text)' : 'var(--ui-text-muted)' }}">
                                 {{ $voo->minutos }} min
-                                <div class="text-sm text-gray-500">{{ $voo->criado_em->format('d/m H:i') }}</div>
+                                <div class="text-sm text-gray-500">{{ $_fmt($voo->criado_em, 'd/m H:i') }}</div>
                             </td>
                         </tr>
                     @endforeach
@@ -204,12 +238,12 @@
         {{-- Toda chamada a fornecedor, uma linha por chamada, com quem pediu (20/10/2026). Parte do
              ledger `provedor_custos`, não do pedido: aparece também o que não virou lote nem
              verificação — canário, smoke, agente na linha de comando e o gasto no ONR sem dono. --}}
-        @if($execucoes !== null)
+        @if($aba === 'fora')
             <section class="bg-white rounded border border-gray-300 overflow-hidden mb-6" aria-labelledby="trilha-execucoes-titulo" data-trilha-execucoes>
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-                    <h2 id="trilha-execucoes-titulo" class="text-lg font-semibold text-gray-900">Todas as execuções — cada chamada a fornecedor</h2>
+                    <h2 id="trilha-execucoes-titulo" class="text-lg font-semibold text-gray-900">Fora de pedido — chamadas a fornecedor sem pedido nem monitoramento</h2>
                     <div class="text-sm text-gray-500 mt-0.5">
-                        Tela, API, investigação, monitoramento, canário, smoke e linha de comando. Chamada sem lote nem conta aparece como <strong style="color:var(--ui-tint-red-text)">sem cliente</strong>.
+                        Investigação, canário, smoke, testes e linha de comando: o que nenhuma outra aba mostra. Chamada sem lote nem conta aparece como <strong style="color:var(--ui-tint-red-text)">sem cliente</strong>.
                     </div>
                     <div class="text-sm text-gray-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5" data-execucoes-resumo>
                         <span><strong class="text-gray-900">{{ number_format((int) $resumoExecucoes->chamadas, 0, ',', '.') }}</strong> chamadas</span>
@@ -239,7 +273,7 @@
                     @forelse($execucoes as $ex)
                         <tr data-execucao="{{ $ex->id }}" data-categoria="{{ $ex->categoria }}"
                             @if($ex->categoria === 'sem_cliente') style="background-color:var(--ui-tint-red-bg)" @endif>
-                            <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Quando">{{ \Illuminate\Support\Carbon::parse($ex->created_at, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i:s') }}</td>
+                            <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Quando">{{ $_fmt($ex->created_at, 'd/m/Y H:i:s') }}</td>
                             <td class="px-3 py-2 align-top" data-label="Quem pediu">
                                 @if($ex->quem_id !== null)
                                     <a href="{{ route('app.admin.consultas', ['user' => $ex->quem_id]) }}" class="text-gray-900 hover:underline">{{ $ex->quem_nome }}</a>
@@ -278,10 +312,107 @@
             <div class="mb-6 -mt-4">{{ $execucoes->links() }}</div>
         @endif
 
+        {{-- Certidões monitoradas: uma assinatura por alvo (renovação pelo vencimento ou consulta a
+             cada N dias). Os disparos dela viram lote e aparecem logo abaixo, na mesma lista dos
+             pedidos — clicar no alvo recorta os dois pelo documento. --}}
+        @if($aba === 'certidoes')
+            <section class="bg-white rounded border border-gray-300 overflow-hidden mb-6" aria-labelledby="trilha-certidoes-titulo" data-trilha-certidoes>
+                <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
+                    <h2 id="trilha-certidoes-titulo" class="text-lg font-semibold text-gray-900">Certidões monitoradas — CNPJ e CPF</h2>
+                    <div class="text-sm text-gray-500 mt-0.5">
+                        Um por alvo: renovação antes de vencer ou consulta periódica. Cada disparo vira um lote, listado abaixo.
+                    </div>
+                    @include('autenticado.admin.consultas._situacoes', ['situacoes' => $_situacoes($contagemCertidoes)])
+                </div>
+                <div class="overflow-x-auto">
+                <table class="w-full text-sm tabela-cards">
+                    <thead class="bg-gray-50 text-sm text-gray-500">
+                        <tr>
+                            <th class="px-3 py-2.5 text-left">Situação</th>
+                            <th class="px-3 py-2.5 text-left">Conta</th>
+                            <th class="px-3 py-2.5 text-left">Alvo</th>
+                            <th class="px-3 py-2.5 text-left">O que acompanha</th>
+                            <th class="px-3 py-2.5 text-left">Período</th>
+                            <th class="px-3 py-2.5 text-right" title="Quantas vezes o monitoramento rodou e quanto cobrou no total.">Disparos</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-100">
+                    @forelse($certidoes as $cert)
+                        @php([$_corSit, $_fundoSit, $_rotSit] = $_tomSituacao($cert->situacao))
+                        <tr data-certidao-monitorada="{{ $cert->id }}">
+                            <td class="px-3 py-2 align-top whitespace-nowrap" data-label="Situação">
+                                <div>
+                                    <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:{{ $_corSit }};background-color:{{ $_fundoSit }}">{{ $_rotSit }}</span>
+                                    @if($cert->situacao === 'pausado' && $cert->pausada_motivo)
+                                        <div class="text-sm text-gray-500 mt-0.5">por {{ $cert->pausada_motivo }}</div>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 align-top" data-label="Conta">
+                                <div>
+                                    <a href="{{ route('app.admin.consultas', ['aba' => 'certidoes', 'user' => $cert->user_id]) }}" class="text-gray-900 hover:underline">{{ $cert->user_nome }}</a>
+                                    <div class="text-sm text-gray-500">{{ $cert->user_email }}</div>
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 align-top text-gray-900" data-label="Alvo">
+                                <div>
+                                    @if($cert->documento)
+                                        <a href="{{ route('app.admin.consultas', array_filter(['aba' => 'certidoes', 'user' => $filtros['user'] ?? null, 'q' => $cert->documento])) }}"
+                                           class="hover:underline" title="Ver os disparos deste alvo">{{ $cert->rotulo }}</a>
+                                        <div class="text-sm text-gray-500 font-mono whitespace-nowrap">{{ Documento::formatar($cert->documento) }}</div>
+                                    @else
+                                        {{ $cert->rotulo }}
+                                    @endif
+                                    <div class="text-sm text-gray-500">{{ $cert->alvo_tipo_rotulo }}</div>
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 align-top text-gray-700" data-label="O que acompanha">
+                                <div>
+                                    <div class="text-gray-900">{{ implode(', ', $cert->fontes_nomes) ?: '—' }}</div>
+                                    <div class="text-sm text-gray-500">{{ $cert->modo_rotulo }}</div>
+                                </div>
+                            </td>
+                            {{-- Início e fim numa coluna só: com as duas, a tabela não cabia ao lado da sidebar. --}}
+                            <td class="px-3 py-2 align-top whitespace-nowrap tabular-nums" data-label="Período">
+                                <div>
+                                    <div class="text-gray-700">desde {{ $_fmt($cert->inicio) ?? '—' }}</div>
+                                    @if($cert->fim)
+                                        <div class="text-gray-700" title="O cancelamento não grava a hora: é a última alteração da assinatura.">até ≈ {{ $_fmt($cert->fim) }}</div>
+                                    @elseif($cert->situacao === 'ativo' && $cert->proxima_execucao_em)
+                                        <div class="text-sm text-gray-500">próximo {{ $_fmt($cert->proxima_execucao_em) }}</div>
+                                    @else
+                                        <div class="text-sm text-gray-500">em andamento</div>
+                                    @endif
+                                    @if($cert->ultima_execucao_em)
+                                        <div class="text-sm text-gray-500">último {{ $_fmt($cert->ultima_execucao_em) }}</div>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="px-3 py-2 align-top text-right whitespace-nowrap" data-label="Disparos">
+                                <div>
+                                    <div class="font-semibold tabular-nums text-gray-900">{{ number_format($cert->disparos, 0, ',', '.') }}</div>
+                                    @if($cert->cobrado > 0)
+                                        <div class="text-sm text-gray-500">{{ Dinheiro::brl($cert->cobrado) }}</div>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma certidão monitorada com estes filtros.</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+                </div>
+            </section>
+            <div class="mb-6 -mt-4">{{ $certidoes->links() }}</div>
+            <h2 class="text-lg font-semibold text-gray-900 mb-2">Disparos — um lote por execução do monitoramento</h2>
+        @endif
+
+        @if(in_array($aba, ['pedidos', 'certidoes'], true))
         <div class="bg-white rounded border border-gray-300 overflow-hidden trilha-caixa">
             <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 trilha-resumo">
                 <span class="text-base font-semibold text-gray-900 trilha-resumo__titulo">
-                    {{ number_format($lotes->total(), 0, ',', '.') }} pedido(s) ·
+                    {{ number_format($lotes->total(), 0, ',', '.') }} {{ $aba === 'certidoes' ? 'disparo(s)' : 'pedido(s)' }} ·
                     {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s)
                 </span>
                 {{-- Os dois lados do dinheiro na mesma faixa: o custo vem do ledger `provedor_custos`
@@ -333,7 +464,7 @@
                         <th class="px-3 py-2.5 text-left">Alvo</th>
                         <th class="px-3 py-2.5 text-left">Fontes</th>
                         <th class="px-3 py-2.5 text-right" title="Custo: o que a OficialData pagou aos provedores nas fontes deste pedido. Cobrado: o débito do lote inteiro.">Dinheiro</th>
-                        <th class="px-3 py-2.5 text-left">Última fonte</th>
+                        <th class="px-3 py-2.5 text-left">Horários e tempos</th>
                     </tr>
                 </thead>
                 @forelse($lotes as $lote)
@@ -344,7 +475,7 @@
                              NÃO no botão — nos dois, o clique no chevron borbulharia e o lote
                              abriria e fecharia no mesmo toque. O `closest('a')` deixa os links
                              (usuário) navegarem sem abrir um lote que a navegação vai descartar. --}}
-                        <tr class="trilha-lote-cab" style="cursor:pointer"
+                        <tr class="trilha-lote-cab {{ $temposPorLote->has($lote->id) ? 'trilha-lote-cab--assincrona' : '' }}" style="cursor:pointer"
                             onclick="if(event.target.closest('a'))return;var g=this.closest('tbody'),b=this.querySelector('button[aria-expanded]'),f=g.dataset.aberto==='1';g.dataset.aberto=f?'0':'1';g.querySelector('.trilha-fontes').hidden=f;b.setAttribute('aria-expanded',f?'false':'true');b.firstElementChild.textContent=f?'▸':'▾';">
                             <td class="px-3 py-2 align-top trilha-cel--pedido" data-label="Pedido">
                                 {{-- O botão fica pelo teclado e pelo leitor de tela: Enter nele
@@ -356,34 +487,26 @@
                                 <div class="text-sm text-gray-500 trilha-status">{{ $lote->status_label }}</div>
                                 <div class="text-sm text-gray-500" title="Tela de onde o pedido saiu">via {{ $lote->tela }}</div>
                             </td>
-                            {{-- Celular: QUEM consultou vem numa frase só, logo abaixo do número e
-                                 acima do alvo. Antes o card dizia "Pedido por <dono>" em 13px cinza
-                                 e escondia o executor quando era o próprio dono — então o nome à
-                                 vista era o da CONTA, não o de quem clicou, e ficava miúdo ao lado
-                                 do alvo em 17px negrito. A conta só aparece quando é de outra
-                                 pessoa (ou quando não há autoria registrada, e aí ela é o único
-                                 dado honesto). Sem autoria, a tela diz isso em vez de promover o
-                                 dono a autor. O desktop segue com a coluna completa. --}}
-                            @php($_soDono = $lote->executores->isNotEmpty() && $lote->executores->every(fn ($e) => (int) $e->id === (int) $lote->user_id))
+                            {{-- Autoria só acrescenta informação quando alguém além do titular
+                                 executou. A conta responsável segue visível em todos os casos. --}}
+                            @php($_outrosExecutores = $lote->executores->reject(fn ($e) => (int) $e->id === (int) $lote->user_id))
                             <td class="px-3 py-2 align-top trilha-cel--usuario" data-label="Usuário">
                                 <div class="trilha-quem">
-                                    @if($lote->executores->isNotEmpty())
+                                    @if($_outrosExecutores->isNotEmpty())
                                         <span class="trilha-quem__rotulo">Consultado por</span>
-                                        @foreach($lote->executores as $executor)
+                                        @foreach($_outrosExecutores as $executor)
                                             <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="trilha-quem__nome hover:underline">{{ $executor->name }}</a>@if(! $loop->last),@endif
                                         @endforeach
                                     @else
-                                        <span class="trilha-quem__rotulo">Autor não registrado</span>
+                                        <span class="trilha-quem__rotulo">Conta responsável</span>
                                     @endif
-                                    @unless($_soDono)
-                                        <div class="trilha-quem__conta">na conta de <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="hover:underline">{{ $lote->user_nome }}</a></div>
-                                    @endunless
+                                    <div class="trilha-quem__conta">@if($_outrosExecutores->isNotEmpty())na conta de @endif<a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="hover:underline">{{ $lote->user_nome }}</a></div>
                                 </div>
                                 <div class="trilha-quem-desktop">
                                     <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
                                     <div class="text-sm text-gray-500">{{ $lote->user_email }}</div>
                                     <div class="text-sm text-gray-500">Conta responsável</div>
-                                    @foreach($lote->executores as $executor)
+                                    @foreach($_outrosExecutores as $executor)
                                         <div class="text-sm text-gray-600">Executor:
                                             <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }} — {{ $executor->email }}</a>
                                         </div>
@@ -456,10 +579,14 @@
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-3 py-2 align-top text-sm text-gray-500 whitespace-nowrap trilha-cel--data" data-label="Última fonte">
-                                {{ optional($lote->ultima)->format('d/m/Y H:i') ?: '—' }}
-                                @if($lote->duracao_ms !== null)
-                                    <div title="Do pedido ao fechamento do lote. Em fonte de duas etapas o lote fecha no protocolo; a entrega do documento está em Tempo por fonte.">{{ $lote->status_label === 'Aguardando emissão' ? 'envio levou' : 'levou' }} {{ \App\Support\Duracao::humana($lote->duracao_ms) }}</div>
+                            <td class="px-3 py-2 align-top text-sm text-gray-500 whitespace-nowrap trilha-cel--data" data-label="Horários e tempos">
+                                @if(($temposPorLote->get($lote->id) ?? collect())->isNotEmpty())
+                                    @include('autenticado.admin.consultas._tempos', ['tempos' => $temposPorLote->get($lote->id), 'identificarFonte' => $lote->fontes > 1])
+                                @else
+                                    {{ $_fmt($lote->ultima) ?? '—' }}
+                                    @if($lote->duracao_ms !== null)
+                                        <div title="Do início ao fechamento do processamento desta consulta.">Processamento: {{ \App\Support\Duracao::humana($lote->duracao_ms) }}</div>
+                                    @endif
                                 @endif
                             </td>
                         </tr>
@@ -482,9 +609,9 @@
                                         @php([$_cor, $_fundo] = $_tom($linha->status))
                                         <tr>
                                             <td class="px-2 py-1.5 text-sm text-gray-500 whitespace-nowrap trilha-fcel--data" data-label="Data">
-                                                {{ optional($linha->consultado_em)->format('d/m/Y H:i') ?: '—' }}
+                                                {{ $_fmt($linha->consultado_em) ?? '—' }}
                                                 @if(($linha->tempo_ms ?? null) !== null)
-                                                    <div title="Soma das chamadas desta fonte à origem neste pedido (medido desde 25/09/2026).">{{ \App\Support\Duracao::humana($linha->tempo_ms) }}</div>
+                                                    <div title="Soma das chamadas desta fonte à origem neste pedido (medido desde 25/09/2026).">chamadas: {{ \App\Support\Duracao::humana($linha->tempo_ms) }}</div>
                                                 @endif
                                             </td>
                                             @if($lote->alvos > 1)
@@ -520,7 +647,7 @@
                                                 @if($linha->reexecutada)
                                                     <div class="text-sm mt-0.5" style="color:#b45309"
                                                          title="Fonte re-executada por consultas:backfill-fonte @if($linha->reexecucao_motivo)— {{ $linha->reexecucao_motivo }}@endif. O cliente não foi cobrado de novo; a chamada foi paga por nós.">
-                                                        re-executada{{ $linha->reexecucao_em ? ' em '.$linha->reexecucao_em->format('d/m/Y H:i') : '' }}
+                                                        re-executada{{ $linha->reexecucao_em ? ' em '.$_fmt($linha->reexecucao_em) : '' }}
                                                         @if($linha->reexecucao_status_anterior)
                                                             <span class="text-gray-500">· antes: {{ $linha->reexecucao_status_anterior }}</span>
                                                         @endif
@@ -601,24 +728,19 @@
         </div>
 
         <div class="mt-4">{{ $lotes->links() }}</div>
+        @endif
 
         {{-- Monitoramentos: um por alvo, com início e encerramento, em monitoramento primeiro
              (20/10/2026). Responde "o que está sendo acompanhado"; o histórico abaixo responde "o que
-             rodou". Mesmos filtros e mesma regra de sumir com filtro de pedido. --}}
-        @if($monitoramentos !== null)
-            <section class="bg-white rounded border border-gray-300 overflow-hidden mt-6" aria-labelledby="trilha-monitoramentos-titulo">
+             rodou". Os dois na aba de processos e OAB. --}}
+        @if($aba === 'processos')
+            <section class="bg-white rounded border border-gray-300 overflow-hidden" aria-labelledby="trilha-monitoramentos-titulo">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <h2 id="trilha-monitoramentos-titulo" class="text-lg font-semibold text-gray-900">Monitoramentos — processos, partes e OAB</h2>
                     <div class="text-sm text-gray-500 mt-0.5">
                         Um por alvo, com início e encerramento. Em monitoramento primeiro, depois pausados e encerrados.
                     </div>
-                    <div class="text-sm text-gray-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5" data-monitoramentos-contagem>
-                        <span><strong class="text-gray-900">{{ $contagemMonitoramentos->ativos }}</strong> em monitoramento</span>
-                        @if($contagemMonitoramentos->pausados > 0)
-                            <span>·</span><span><strong style="color:var(--ui-tint-amber-text)">{{ $contagemMonitoramentos->pausados }}</strong> {{ $contagemMonitoramentos->pausados === 1 ? 'pausado' : 'pausados' }}</span>
-                        @endif
-                        <span>·</span><span><strong class="text-gray-900">{{ $contagemMonitoramentos->encerrados }}</strong> {{ $contagemMonitoramentos->encerrados === 1 ? 'encerrado' : 'encerrados' }}</span>
-                    </div>
+                    @include('autenticado.admin.consultas._situacoes', ['situacoes' => $_situacoes($contagemMonitoramentos)])
                 </div>
                 <div class="overflow-x-auto">
                 <table class="w-full text-sm tabela-cards">
@@ -684,12 +806,12 @@
         {{-- Verificações de processo, parte e OAB: rodam sozinhas e não viram lote, então a lista
              acima nunca as mostrou (20/10/2026). Uma linha por verificação, sem expansão — não há
              fontes dentro. Some quando o filtro é de lote, resultado ou código, que são do pedido. --}}
-        @if($monitoramento !== null)
+        @if($aba === 'processos')
             <section class="bg-white rounded border border-gray-300 overflow-hidden mt-6" aria-labelledby="trilha-monitoramento-titulo">
                 <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
                     <h2 id="trilha-monitoramento-titulo" class="text-lg font-semibold text-gray-900">Verificações do monitoramento</h2>
                     <div class="text-sm text-gray-500 mt-0.5">
-                        Verificações automáticas do agendador, uma linha por verificação. Não viram pedido, então não aparecem na lista acima. Registro desde 20/10/2026.
+                        Verificações automáticas do agendador, uma linha por verificação. Não viram pedido. Registro desde 20/10/2026.
                     </div>
                     {{-- O mesmo recorte da lista: pessoa, fonte, período, busca e tipo. --}}
                     <div class="text-sm text-gray-600 mt-1 flex flex-wrap gap-x-2 gap-y-0.5" data-monitoramento-resumo>
@@ -699,6 +821,8 @@
                         <span>·</span><span>cobrado <strong class="text-gray-900">{{ Dinheiro::brl((float) $resumoMonitoramento->cobrado) }}</strong></span>
                         <span>·</span><span>estornado <strong class="text-gray-900">{{ Dinheiro::brl((float) $resumoMonitoramento->estornado) }}</strong></span>
                         <span>·</span><span>líquido <strong class="text-gray-900">{{ Dinheiro::brl($resumoMonitoramento->liquido) }}</strong></span>
+                        {{-- O lado do fornecedor: a chamada da varredura saiu da aba "Fora de pedido". --}}
+                        <span>·</span><span title="Ledger provedor_custos, origem monitoramento e vigilância de parte, no mesmo recorte de pessoa e período.">custo provedor <strong class="text-gray-900">{{ Dinheiro::brl($custoMonitoramento) }}</strong></span>
                         @if((int) $resumoMonitoramento->sem_valor > 0)
                             <span>·</span><span title="Verificações sem cobrança anotada: anteriores à anotação, ou cujo débito expirou antes de a varredura terminar.">{{ (int) $resumoMonitoramento->sem_valor }} sem valor registrado</span>
                         @endif
@@ -721,7 +845,7 @@
                     @forelse($monitoramento as $exec)
                         @php([$_cor, $_fundo] = $_tomMonitor($exec->desfecho))
                         <tr data-monitoramento-execucao="{{ $exec->id }}">
-                            <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Quando">{{ \Illuminate\Support\Carbon::parse($exec->created_at, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') }}</td>
+                            <td class="px-3 py-2 align-top text-gray-700 whitespace-nowrap" data-label="Quando">{{ $_fmt($exec->created_at) }}</td>
                             <td class="px-3 py-2 align-top" data-label="Conta">
                                 <a href="{{ route('app.admin.consultas', ['user' => $exec->user_id]) }}" class="text-gray-900 hover:underline">{{ $exec->user_nome }}</a>
                                 <div class="text-sm text-gray-500">{{ $exec->user_email }}</div>
@@ -739,7 +863,7 @@
                                     @endif
                                     {{-- Situação de HOJE: a linha é história, o selo diz que o acompanhamento acabou. --}}
                                     @if($exec->situacao_alvo === 'encerrado')
-                                        <div class="mt-0.5"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-text-muted);background-color:var(--ui-surface-muted);border:1px solid var(--ui-border)" data-situacao-alvo="encerrado">monitoramento encerrado{{ $exec->encerrado_em ? ' em '.\Illuminate\Support\Carbon::parse($exec->encerrado_em, 'UTC')->setTimezone('America/Sao_Paulo')->format('d/m/Y H:i') : '' }}</span></div>
+                                        <div class="mt-0.5"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-text-muted);background-color:var(--ui-surface-muted);border:1px solid var(--ui-border)" data-situacao-alvo="encerrado">monitoramento encerrado{{ $exec->encerrado_em ? ' em '.$_fmt($exec->encerrado_em) : '' }}</span></div>
                                     @elseif($exec->situacao_alvo === 'pausado')
                                         <div class="mt-0.5"><span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-tint-amber-text);background-color:var(--ui-tint-amber-bg)" data-situacao-alvo="pausado">monitoramento pausado</span></div>
                                     @endif
@@ -838,6 +962,17 @@
             background: var(--ui-surface-strong); color: var(--ui-text-soft);
         }
         .trilha-pagina .trilha-lotes .trilha-cel--data { font-size: .8125rem; }
+        .trilha-pagina .trilha-lotes .trilha-lote-cab--assincrona {
+            grid-template-areas: "pedido pedido" "usuario usuario" "alvo alvo" "fontes fontes" "data data" "dinheiro dinheiro";
+        }
+        .trilha-pagina .trilha-lotes .trilha-lote-cab--assincrona .trilha-cel--data {
+            display: block; text-align: left; white-space: normal;
+        }
+        .trilha-pagina [data-tempos-pedido] {
+            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; font-size: .875rem;
+        }
+        .trilha-pagina [data-tempos-pedido] > div:not([data-tempo-etapa]) { grid-column: 1 / -1; }
+        .trilha-pagina [data-tempo-etapa] > .font-semibold { display: block; }
         .trilha-pagina .trilha-rotulo-mobile { display: block; font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-text-faint); }
         .trilha-pagina .trilha-lotes .trilha-cel--alvo { padding: .25rem .75rem .375rem !important; }
         .trilha-pagina .trilha-alvo {
@@ -898,6 +1033,13 @@
         .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--fonte > div > div:first-child { font-weight: 600; }
     }
 
+    @media (max-width: 359px) {
+        .trilha-pagina [data-tempos-pedido] { grid-template-columns: 1fr; }
+        .trilha-pagina [data-tempo-etapa] { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 0 .375rem; }
+        .trilha-pagina [data-tempo-etapa] > .font-semibold { white-space: nowrap; }
+        .trilha-pagina [data-tempo-etapa] > div { grid-column: 2; }
+    }
+
     .trilha-rotulo-mobile { display: none; }
     .trilha-quem { display: none; }
     .trilha-cel--alvo .text-gray-900, .trilha-alvo-fonte .text-gray-900 { font-weight: 600; }
@@ -916,6 +1058,19 @@
     if (window._cleanupFunctions && window._cleanupFunctions.trilhaPessoa) {
         window._cleanupFunctions.trilhaPessoa();
     }
+
+    // Conta a partir da duração calculada pelo servidor: o relógio/fuso do navegador não interfere.
+    var inicioContadores = performance.now();
+    var contadores = Array.from(document.querySelectorAll('[data-trilha-decorrido-ms]'));
+    function atualizarContadores() {
+        contadores.forEach(function (contador) {
+            var segundos = Math.floor((Number(contador.dataset.trilhaDecorridoMs) + performance.now() - inicioContadores) / 1000);
+            var horas = Math.floor(segundos / 3600), minutos = Math.floor((segundos % 3600) / 60);
+            contador.textContent = horas ? horas + ' h ' + minutos + ' min'
+                : minutos ? minutos + ' min ' + (segundos % 60) + ' s' : segundos + ' s';
+        });
+    }
+    var intervaloContadores = contadores.length ? setInterval(atualizarContadores, 1000) : null;
 
     function fecharPops(exceto) {
         document.querySelectorAll('[data-pop-panel]').forEach(function (p) {
@@ -991,6 +1146,7 @@
 
     window._cleanupFunctions = window._cleanupFunctions || {};
     window._cleanupFunctions.trilhaPessoa = function () {
+        if (intervaloContadores !== null) clearInterval(intervaloContadores);
         document.removeEventListener('click', onClick);
         document.removeEventListener('input', onBusca);
         document.removeEventListener('keydown', onKey);

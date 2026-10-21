@@ -16,12 +16,26 @@ use Illuminate\Http\Request;
  * Read-only de propósito. O caminho que já existia para ver a conta de alguém era a impersonação,
  * que troca a sessão e ainda assim mostra a tela DO CLIENTE — onde o código do provedor não
  * aparece. Aqui o suporte responde "a CND Estadual voltou 620 às 16h41" sem entrar na conta.
+ *
+ * Abas (`?aba=`): pedidos (com o que está em andamento), certidões monitoradas (assinaturas e os
+ * lotes que elas disparam), processos/partes/OAB monitorados (alvos e verificações) e fora de pedido
+ * (chamada a fornecedor que nenhuma outra aba mostra).
  */
 class AdminTrilhaConsultasController extends Controller
 {
     use RespondeAjax;
 
     private const AUTH_LAYOUT_VIEW = 'autenticado.layouts.app';
+
+    public const ABA_PEDIDOS = 'pedidos';
+
+    public const ABA_CERTIDOES = 'certidoes';
+
+    public const ABA_PROCESSOS = 'processos';
+
+    public const ABA_FORA = 'fora';
+
+    private const ABAS = [self::ABA_PEDIDOS, self::ABA_CERTIDOES, self::ABA_PROCESSOS, self::ABA_FORA];
 
     public function __construct(
         private TrilhaConsultasService $trilha,
@@ -47,59 +61,82 @@ class AdminTrilhaConsultasController extends Controller
             'de' => $request->input('de'),
             'ate' => $request->input('ate'),
             'q' => trim((string) $request->input('q')),
-            // Só o bloco de monitoramento lê: processo, parte ou OAB.
+            // Só a aba de processos e OAB lê: processo, parte ou OAB.
             'monitoramento_tipo' => in_array($request->input('monitoramento_tipo'), ['processo', 'parte', 'oab'], true)
                 ? $request->input('monitoramento_tipo') : null,
-            // Idem: se o alvo segue acompanhado hoje (a OAB removida, o processo desligado).
+            // As duas abas de monitoramento: se o alvo segue acompanhado hoje (a OAB removida, a assinatura cancelada).
             'monitoramento_situacao' => in_array($request->input('monitoramento_situacao'), TrilhaMonitoramentoService::SITUACOES, true)
                 ? $request->input('monitoramento_situacao') : null,
-            // Só o bloco "Todas as execuções" lê: chamadas sem lote nem conta.
+            // Só a aba "Fora de pedido" lê: chamadas sem lote nem conta.
             'execucao' => $request->input('execucao') === TrilhaExecucoesService::SEM_CLIENTE
                 ? TrilhaExecucoesService::SEM_CLIENTE : null,
         ];
 
-        $lotes = $this->trilha->lotes($filtros)->withQueryString();
+        // Quatro abas, cada uma com uma unidade (20/10/2026). Antes eram quatro listas empilhadas, e a
+        // de execuções repetia as chamadas dos pedidos e das verificações.
+        $aba = in_array($request->input('aba'), self::ABAS, true) ? $request->input('aba') : self::ABA_PEDIDOS;
+        // Link direto para um lote cai na aba da família dele, venha de onde vier.
+        if (filled($filtros['lote'])) {
+            $aba = $this->trilha->loteDeMonitoramento((int) $filtros['lote']) ? self::ABA_CERTIDOES : self::ABA_PEDIDOS;
+        }
+        $filtros['aba'] = $aba;
 
         $data = [
-            'lotes' => $lotes,
-            // As fontes de todos os lotes da página, de uma vez: abrir um lote não vale uma
-            // viagem ao servidor numa tela cujo maior pedido real tem 18 alvos.
-            'linhasPorLote' => $this->trilha->linhasDosLotes(
-                $filtros,
-                collect($lotes->items())->pluck('id')->all()
-            )->groupBy('lote_id'),
-            'resumo' => $this->trilha->resumo($filtros),
-            // O que já cobrou e ainda não fechou: sem isto a tela nega um pedido que existe.
-            'emAndamento' => $this->trilha->emAndamento($filtros),
+            'aba' => $aba,
             'filtros' => $filtros,
             'usuarios' => $this->trilha->usuariosDaTrilha(),
-            'fontes' => $this->trilha->fontesComConsulta()->union($this->monitoramento->fontes())->sort(),
-            // Monitoramento de processo, parte e OAB não nasce como lote: sem este bloco a trilha
-            // dizia que uma conta com 38 processos varridos todo dia tinha feito 4 consultas.
-            'monitoramento' => $this->monitoramento->aplicavel($filtros)
-                ? $this->monitoramento->execucoes($filtros)->withQueryString()
-                : null,
-            'resumoMonitoramento' => $this->monitoramento->aplicavel($filtros)
-                ? $this->monitoramento->resumo($filtros)
-                : null,
-            // Um por alvo, com início e fim, os ativos primeiro — a pergunta "o que está sendo
-            // acompanhado" não se responde pelo histórico de verificações.
-            'monitoramentos' => $this->monitoramento->aplicavel($filtros)
-                ? $this->monitoramento->monitoramentos($filtros)->withQueryString()
-                : null,
-            'contagemMonitoramentos' => $this->monitoramento->aplicavel($filtros)
-                ? $this->monitoramento->contagemMonitoramentos($filtros)
-                : null,
-            // Toda chamada a fornecedor, com quem pediu — inclusive a que não nasceu de lote nem
-            // de monitoramento e por isso não aparece em nenhum bloco acima.
-            'execucoes' => $this->execucoes->aplicavel($filtros)
-                ? $this->execucoes->execucoes($filtros)->withQueryString()
-                : null,
-            'resumoExecucoes' => $this->execucoes->aplicavel($filtros)
-                ? $this->execucoes->resumo($filtros)
-                : null,
+            'fontes' => $aba === self::ABA_PROCESSOS ? $this->monitoramento->fontes()->sort() : $this->trilha->fontesComConsulta(),
+            // O que já cobrou e ainda não fechou: sem isto a tela nega um pedido que existe. Vale
+            // para todas as abas pelo selo da aba de pedidos.
+            'emAndamento' => $this->trilha->emAndamento($filtros),
+            // O selo vermelho da aba "Fora de pedido" — gasto sem dono não espera alguém abrir a aba.
+            // Sem período escolhido, só os últimos 7 dias: o histórico inteiro deixava um "261"
+            // aceso para sempre, e selo que nunca apaga deixa de ser lido.
+            'semCliente' => (int) $this->execucoes->resumo(['fora_de_pedido' => true, 'execucao' => TrilhaExecucoesService::SEM_CLIENTE]
+                + array_filter(array_intersect_key($filtros, array_flip(['user', 'de', 'ate'])))
+                + (filled($filtros['de']) || filled($filtros['ate'])
+                    ? [] : ['de' => now('America/Sao_Paulo')->subDays(6)->toDateString()]))->chamadas,
             'tab' => 'trilha-consultas',
         ];
+
+        if ($aba === self::ABA_PEDIDOS || $aba === self::ABA_CERTIDOES) {
+            $doLote = ['tipo_lote' => $aba === self::ABA_CERTIDOES
+                ? TrilhaConsultasService::LOTE_MONITORAMENTO
+                : TrilhaConsultasService::LOTE_PEDIDO] + $filtros;
+            $lotes = $this->trilha->lotes($doLote)->withQueryString();
+            $data['lotes'] = $lotes;
+            // As fontes de todos os lotes da página, de uma vez: abrir um lote não vale uma
+            // viagem ao servidor numa tela cujo maior pedido real tem 18 alvos.
+            $linhas = $this->trilha->linhasDosLotes($doLote, collect($lotes->items())->pluck('id')->all());
+            $data['linhasPorLote'] = $linhas->groupBy('lote_id');
+            $data['temposPorLote'] = $this->trilha->temposAssincronos(collect($lotes->items())->pluck('id')->all(), $filtros['fonte'], $linhas);
+            $data['resumo'] = $this->trilha->resumo($doLote);
+        }
+
+        if ($aba === self::ABA_CERTIDOES) {
+            $data['certidoes'] = $this->monitoramento->certidoes($filtros)->withQueryString();
+            $data['contagemCertidoes'] = $this->monitoramento->contagemCertidoes($filtros);
+        }
+
+        if ($aba === self::ABA_PROCESSOS) {
+            // Um por alvo, com início e fim, os ativos primeiro — a pergunta "o que está sendo
+            // acompanhado" não se responde pelo histórico de verificações.
+            $data['monitoramentos'] = $this->monitoramento->monitoramentos($filtros)->withQueryString();
+            $data['contagemMonitoramentos'] = $this->monitoramento->contagemMonitoramentos($filtros);
+            // Monitoramento de processo, parte e OAB não nasce como lote: sem esta lista a trilha
+            // dizia que uma conta com 38 processos varridos todo dia tinha feito 4 consultas.
+            $data['monitoramento'] = $this->monitoramento->execucoes($filtros)->withQueryString();
+            $data['resumoMonitoramento'] = $this->monitoramento->resumo($filtros);
+            $data['custoMonitoramento'] = (float) $this->execucoes->resumo(['so_monitoramento' => true] + $filtros)->custo;
+        }
+
+        if ($aba === self::ABA_FORA) {
+            // A chamada que não nasceu de lote nem de varredura — investigação, canário, smoke,
+            // linha de comando e o gasto no ONR sem dono —, que nenhuma outra aba mostra.
+            $fora = ['fora_de_pedido' => true] + $filtros;
+            $data['execucoes'] = $this->execucoes->execucoes($fora)->withQueryString();
+            $data['resumoExecucoes'] = $this->execucoes->resumo($fora);
+        }
 
         if ($this->isAjaxRequest($request)) {
             return response(view($view, $data)->render())->header('Content-Type', 'text/html');

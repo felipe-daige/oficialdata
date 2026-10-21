@@ -65,9 +65,9 @@ it('a tela da trilha mostra o bloco com o pedido sem cliente em destaque', funct
     teCusto(['origem' => null, 'custo_reais' => 76.98, 'slug' => 'emolumento/registradores_certidao/2d0a6852']);
     teCusto(['origem' => 'cli:tinker', 'provedor' => 'eproc', 'slug' => 'x', 'fonte_chave' => 'tjba_eproc_primeiro_grau', 'custo_reais' => 0.04]);
 
-    $this->actingAs($admin)->get(route('app.admin.consultas'))
+    $this->actingAs($admin)->get(route('app.admin.consultas', ['aba' => 'fora']))
         ->assertOk()
-        ->assertSee('Todas as execuções')
+        ->assertSee('Fora de pedido — chamadas a fornecedor sem pedido nem monitoramento')
         ->assertSee('SEM CLIENTE')
         ->assertSee('Linha de comando: tinker')
         ->assertSee('emolumento/registradores_certidao/2d0a6852');
