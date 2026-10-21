@@ -79,3 +79,12 @@ unidade; sem cota retorna a tarifa de teste R$2,99. Banco de testes isolado, HTT
 bloqueado, nenhum lote, transação de saldo ou consumo de franquia criado pelo orçamento.
 Nenhuma consulta à origem, captcha ou nova homologação do SICAR.
 Contrato e testes em [API](../../plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).
+
+## 2026-10-21 — PDF oficial do demonstrativo com token novo (~R$ 0,01)
+
+1 token reCAPTCHA v2 do 2Captcha (só ele, sem corrida), aprovado pelo Felipe. CAR de Araçuaí/MG.
+Token em 27,2 s; `GET /pdf/demonstrativo/{car}/gerarComRecaptcha` → 200 `application/pdf`,
+`attachment; filename="Demonstrativo_<CAR>.pdf"`, 12.306 bytes, 21,4 s de geração. OpenPDF, 3
+páginas: "Demonstrativo da Situação das Informações Declaradas no CAR" — inscrição 26/03/2021,
+retificação 27/12/2022, 684,52 ha, 10,53 MF, centroide, condição, cobertura do solo, Reserva Legal.
+Conclusão: o PDF oficial exige um token PRÓPRIO; integrado como 2º token no provider.

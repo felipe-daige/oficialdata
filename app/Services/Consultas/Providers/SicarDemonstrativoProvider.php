@@ -22,8 +22,11 @@ use Illuminate\Support\Facades\Http;
  *     `{status, mensagem, dados{cabecalho, areas, restricoes, temTI, temTQ}}`.
  *
  * 🔴 **Token vale UMA chamada.** O PDF (`/pdf/demonstrativo/...`) com o mesmo token voltou
- * "erro ao validar o reCAPTCHA"; documento da origem custaria um segundo token. Não pedimos: o
- * comprovante é o nosso.
+ * "erro ao validar o reCAPTCHA". O PDF OFICIAL ("Demonstrativo da Situação das Informações
+ * Declaradas no CAR", 3 páginas) sai com um SEGUNDO token — provado em 2026-10-21 (token 27 s, PDF
+ * 21 s). Vai em `pdf_base64` e vira o comprovante (`comprovante_bytes_base64`); se falhar, o
+ * demonstrativo é entregue igual e o comprovante volta a ser o nosso. Liga/desliga em
+ * `consultas.providers.sicar_demonstrativo.pdf_oficial`.
  *
  * 🔴 **O site trata todo `status != "s"` como "CAR não encontrado" — inclusive o captcha recusado.**
  * Aqui não: o "não encontrado" vem ANTES, de graça, pelo WFS ({@see SicarWfsProvider}), e só quem
@@ -106,8 +109,42 @@ class SicarDemonstrativoProvider implements ConsultaProvider
             return $this->falha($resposta->status(), 'O site do CAR recusou o demonstrativo'.($mensagem !== '' ? ": {$mensagem}" : ' (HTTP '.$resposta->status().').'));
         }
 
-        return new RespostaProvider('sucesso', 200, $this->envelope([$this->dataDe((array) $json['dados'])]),
+        $data = $this->dataDe((array) $json['dados']);
+
+        if ((bool) ($cfg['pdf_oficial'] ?? true)) {
+            $pdf = $this->pdfOficial($jar, $base, $car, $sitekey, (int) ($cfg['teto_captcha_segundos'] ?? 150));
+            if ($pdf !== null) {
+                $data['pdf_base64'] = base64_encode($pdf);
+            }
+        }
+
+        return new RespostaProvider('sucesso', 200, $this->envelope([$data]),
             billable: false, price: 0.0, origemRespondeu: true);
+    }
+
+    /**
+     * O PDF oficial do demonstrativo, com um token NOVO (o da consulta já foi gasto). Qualquer
+     * falha devolve `null`: o dado já foi entregue, e um documento que não veio não desfaz a consulta.
+     */
+    private function pdfOficial(CookieJar $jar, string $base, string $car, string $sitekey, int $teto): ?string
+    {
+        $token = ($this->solver ?? app(RecaptchaV2Cascata::class))->resolver($sitekey, $base.'/#/consultar', null, $teto);
+
+        if ($token === null) {
+            return null;
+        }
+
+        try {
+            $resposta = $this->cliente($jar, $base)
+                ->timeout((int) config('consultas.providers.sicar_demonstrativo.timeout_pdf', 60))
+                ->get("{$base}/pdf/demonstrativo/{$car}/gerarComRecaptcha", ['recaptchaResponse' => $token]);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        $corpo = $resposta->body();
+
+        return $resposta->status() === 200 && str_starts_with($corpo, '%PDF') ? $corpo : null;
     }
 
     /** @return array<string, mixed> */

@@ -75,11 +75,13 @@ sem navegador. Voltar à revenda = `CONSULTAS_CAR_DEMONSTRATIVO_PROVIDER=infosim
   areaSobreposicao{OutrosImoveis,TI,UC,Assentamento}…}, restricoes[], temTI, temTQ}}`.
 - 🔴 **Sinal do passivo: positivo = excedente, negativo = passivo** (é como o site exibe). O card
   dizia o contrário até 20/10/2026.
-- 🔴 **Token vale UMA chamada**: o PDF com o mesmo token voltou erro de reCAPTCHA. Não pedimos o PDF
-  (custaria outro token); o comprovante é a ficha nossa.
+- 🔴 **Token vale UMA chamada.** O **PDF oficial** ("Demonstrativo da Situação das Informações
+  Declaradas no CAR", 3 páginas) sai com um 2º token: `GET /pdf/demonstrativo/{car}/gerarComRecaptcha`
+  (provado em 21/10: token 27 s, PDF 21 s). Vira o comprovante (`comprovante_bytes_base64`); se falhar,
+  o dado sai igual e o comprovante é a ficha nossa. Desliga em `sicar_demonstrativo.pdf_oficial`.
 - 🔴 O site trata todo `status != "s"` como "CAR não encontrado", inclusive captcha recusado. Aqui
   isso é `retry`; o "não encontrado" só sai do WFS.
-- Custo: captcha nosso (~R$ 0,01–0,02 por consulta; corrida 2Captcha × CapSolver paga os dois).
+- Custo: 2 tokens por consulta (JSON + PDF), ~R$ 0,02–0,04 com a corrida 2Captcha × CapSolver. Tempo: ~1–3 min.
   `CustoFonte` dá R$ 0 (provider fora de `provedores_pagos`), como SIGEF/BCB.
 
 ## Próximos passos e manutenção

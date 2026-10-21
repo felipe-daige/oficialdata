@@ -103,6 +103,7 @@ class EspecificacaoCarDemonstrativo extends EspecificacaoApiBase
             ['caminho' => 'dados.passivo_reserva_legal', 'tipo' => 'number', 'descricao' => 'Positivo = excedente de vegetação; negativo = passivo (déficit) de Reserva Legal, em hectares. Convenção do SICAR.'],
             ['caminho' => 'dados.sobreposicao_terra_indigena', 'tipo' => 'number', 'descricao' => 'Área sobreposta a terra indígena, em hectares. Também `sobreposicao_unidade_conservacao`, `sobreposicao_assentamento` e `sobreposicao_outros_imoveis`.'],
             ['caminho' => 'mensagem', 'tipo' => 'string', 'descricao' => 'Frase descritiva, nunca veredito de regularidade.'],
+            ['caminho' => 'documento_url', 'tipo' => 'string', 'descricao' => 'PDF oficial do SICAR ("Demonstrativo da Situação das Informações Declaradas no CAR"). Se a origem não o gerar, é o comprovante da OficialData (`comprovante_sintetico: true`).'],
             ['caminho' => 'consultado_em', 'tipo' => 'datetime', 'descricao' => 'Quando consultamos a origem, em ISO-8601.'],
         ];
     }
@@ -159,7 +160,8 @@ class EspecificacaoCarDemonstrativo extends EspecificacaoApiBase
                 'nivel' => 'atencao',
                 'paragrafos' => [
                     'Cada consulta resolve um reCAPTCHA no site do SICAR antes de ler o demonstrativo. Na medição '
-                        .'de 20/10/2026 o desafio levou 95 s. A chamada é assíncrona: acompanhe pelo protocolo ou pelo webhook.',
+                        .'de 20/10/2026 o desafio levou 95 s; o PDF oficial pede um segundo desafio e ~20 s de geração. Conte com 1 a 3 minutos. '
+                        .'A chamada é assíncrona: acompanhe pelo protocolo ou pelo webhook.',
                 ],
             ],
             [

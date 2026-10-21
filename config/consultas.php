@@ -1857,6 +1857,10 @@ return [
             'base_url' => env('SICAR_DEMONSTRATIVO_BASE_URL', 'https://car.gov.br'),
             'timeout' => (int) env('SICAR_DEMONSTRATIVO_TIMEOUT', 30),
             'teto_captcha_segundos' => (int) env('SICAR_DEMONSTRATIVO_TETO_CAPTCHA', 150),
+            // PDF oficial do demonstrativo: custa um SEGUNDO token (o primeiro serve só ao JSON) e
+            // ~20 s de geração na origem. Provado em 2026-10-21.
+            'pdf_oficial' => (bool) env('SICAR_DEMONSTRATIVO_PDF_OFICIAL', true),
+            'timeout_pdf' => (int) env('SICAR_DEMONSTRATIVO_TIMEOUT_PDF', 60),
         ],
         'spu_cadastro' => [
             'base_url' => env('SPU_CADASTRO_BASE_URL', 'https://atendimentovirtual2.spu.planejamento.gov.br'),

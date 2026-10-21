@@ -24,9 +24,12 @@ const CAR_DEMO = 'MG-3103405-4266D811310B4471B6F18330051D1255';
 function solverCar(?string $token): RecaptchaV2Cascata
 {
     $solver = Mockery::mock(RecaptchaV2Cascata::class);
-    $token === 'nunca'
-        ? $solver->shouldNotReceive('resolver')
-        : $solver->shouldReceive('resolver')->once()->andReturn($token);
+    // Sucesso pede DOIS tokens (JSON e PDF oficial); sem token, para no primeiro.
+    match ($token) {
+        'nunca' => $solver->shouldNotReceive('resolver'),
+        null => $solver->shouldReceive('resolver')->once()->andReturn(null),
+        default => $solver->shouldReceive('resolver')->andReturn($token),
+    };
 
     return $solver;
 }
@@ -169,4 +172,43 @@ it('doc: preço único não vira "por UF" nem grade de cartório; preço por UF 
 
     $porUf = view('autenticado.apis.doc', ['spec' => $catalogo->porSlug('pesquisa-previa-bens'), 'precos' => ['SP' => 20.0, 'MG' => 40.0]])->render();
     expect($porUf)->toContain('Preço por UF', 'Mais barata', 'varia por UF');
+});
+
+it('busca o PDF oficial com um segundo token e o entrega como comprovante', function () {
+    Http::fake([
+        'sicar.test/*' => Http::response(fixtureSicar('wfs-mg-aracuai.json'), 200),
+        'car.test/recaptcha' => Http::response(['recaptcha' => 'SITEKEY'], 200),
+        'car.test/imovel/demonstrativo/*' => Http::response(fixtureSicar('demonstrativo-mg-aracuai.json'), 200),
+        'car.test/pdf/demonstrativo/*' => Http::response('%PDF-1.5 demonstrativo oficial', 200, ['Content-Type' => 'application/pdf']),
+        'car.test/*' => Http::response('<html></html>', 200),
+    ]);
+    $solver = Mockery::mock(RecaptchaV2Cascata::class);
+    $solver->shouldReceive('resolver')->twice()->andReturn('TOKEN-JSON', 'TOKEN-PDF');
+
+    $raw = (new SicarDemonstrativoProvider($solver))->consultar('car/demonstrativo', ['car' => CAR_DEMO])->raw;
+    $bloco = (new CarDemonstrativoFonte)->normalizar($raw)['car_demonstrativo'];
+
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/pdf/demonstrativo/'.CAR_DEMO) && $r['recaptchaResponse'] === 'TOKEN-PDF');
+    expect(base64_decode($bloco['comprovante_bytes_base64']))->toBe('%PDF-1.5 demonstrativo oficial');
+});
+
+it('PDF oficial que falha não derruba a consulta: entrega o dado e o comprovante volta a ser o nosso', function () {
+    fakeCarGov();
+
+    $resposta = (new SicarDemonstrativoProvider(solverCar('TOKEN')))->consultar('car/demonstrativo', ['car' => CAR_DEMO]);
+    $bloco = (new CarDemonstrativoFonte)->normalizar($resposta->raw)['car_demonstrativo'];
+
+    expect($resposta->status)->toBe('sucesso')
+        ->and($resposta->raw['data'][0])->not->toHaveKey('pdf_base64')
+        ->and($bloco)->not->toHaveKey('comprovante_bytes_base64');
+});
+
+it('com o PDF oficial desligado, um token só', function () {
+    config()->set('consultas.providers.sicar_demonstrativo.pdf_oficial', false);
+    fakeCarGov();
+    $solver = Mockery::mock(RecaptchaV2Cascata::class);
+    $solver->shouldReceive('resolver')->once()->andReturn('TOKEN');
+
+    expect((new SicarDemonstrativoProvider($solver))->consultar('car/demonstrativo', ['car' => CAR_DEMO])->status)->toBe('sucesso');
+    Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/pdf/demonstrativo/'));
 });

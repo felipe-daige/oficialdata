@@ -161,6 +161,9 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples implements FonteCompro
                 'restricoes' => $this->objeto($data['restricoes'] ?? null),
             ], fn ($v) => $v !== null && $v !== '' && $v !== []),
             'mensagem' => $this->mensagemDe($data),
+            // PDF oficial do SICAR (caminho próprio). O job o arquiva como comprovante e tira a
+            // chave do bloco; sem ele, o comprovante é a ficha nossa.
+            'comprovante_bytes_base64' => $data['pdf_base64'] ?? null,
         ];
     }
 
