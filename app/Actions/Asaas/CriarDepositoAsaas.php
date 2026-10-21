@@ -6,8 +6,10 @@ use App\Models\MercadoPagoPayment;
 use App\Models\User;
 use App\Services\Asaas\AsaasClient;
 use App\Services\Asaas\ClienteAsaas;
+use App\Services\Pagamentos\CarteiraCartoes;
 use App\Services\PricingCatalogService;
 use App\Support\Dinheiro;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -29,8 +31,8 @@ use RuntimeException;
  */
 class CriarDepositoAsaas
 {
-    /** Formas aceitas da tela → `billingType` da cobrança. */
-    public const FORMAS = ['pix', 'cartao', 'boleto'];
+    /** Formas aceitas da tela → `billingType` da cobrança. `cartao_salvo` cobra pelo token da carteira. */
+    public const FORMAS = ['pix', 'cartao', 'boleto', 'cartao_salvo'];
 
     private const BILLING_TYPE = ['pix' => 'PIX', 'cartao' => 'CREDIT_CARD', 'boleto' => 'BOLETO'];
 
@@ -38,13 +40,19 @@ class CriarDepositoAsaas
         private ?AsaasClient $client = null,
         private ?ClienteAsaas $clientes = null,
         private PricingCatalogService $catalog = new PricingCatalogService,
+        private ?CarteiraCartoes $carteira = null,
     ) {
         $this->client ??= AsaasClient::recebimento();
         $this->clientes ??= new ClienteAsaas($this->client);
+        $this->carteira ??= app(CarteiraCartoes::class);
     }
 
     public function execute(User $user, ?float $amount, ?string $documento, ?string $forma = null): MercadoPagoPayment
     {
+        if ($forma === 'cartao_salvo') {
+            return $this->noCartaoSalvo($user, $amount);
+        }
+
         if ($forma !== null && ! isset(self::BILLING_TYPE[$forma])) {
             throw new RuntimeException('Escolha Pix, cartão ou boleto para pagar.');
         }
@@ -104,6 +112,69 @@ class CriarDepositoAsaas
             'status_detail' => (string) ($cobranca['status'] ?? 'PENDING'),
             'payload' => ['cobranca' => $cobranca, 'pix' => $pix, 'boleto' => $boleto],
         ]);
+
+        return $payment->refresh();
+    }
+
+    /**
+     * Depósito pelo cartão salvo (2026-10-21): cobrança `CREDIT_CARD` pelo token, `CONFIRMED` na própria
+     * resposta, e o saldo entra aqui mesmo pelo {@see ProcessarDepositoAsaas} (o webhook depois não
+     * credita de novo). Recusa vem como `400` e vira a mensagem do Asaas na tela.
+     */
+    private function noCartaoSalvo(User $user, ?float $amount): MercadoPagoPayment
+    {
+        $cartao = $this->carteira->ativo($user);
+        if ($cartao === null) {
+            throw new RuntimeException('Nenhum cartão salvo. Escolha outra forma de pagamento.');
+        }
+
+        $pacote = $this->catalog->resolveCheckoutSelection('custom', $amount, $user);
+        if ($pacote === null) {
+            throw new RuntimeException('Valor mínimo de recarga: '.Dinheiro::brl($this->catalog->minimoPara($user)).'.');
+        }
+
+        $valor = round((float) $pacote['preco'], 2);
+        $payment = MercadoPagoPayment::create([
+            'user_id' => $user->id,
+            'gateway' => MercadoPagoPayment::GATEWAY_ASAAS,
+            'tipo' => 'avulso',
+            'pacote' => $pacote['slug'],
+            'status' => MercadoPagoPayment::STATUS_PENDING,
+            'valor' => $valor,
+            'creditos' => round((float) $pacote['creditos'], 2),
+            'idempotency_key' => (string) Str::uuid(),
+        ]);
+
+        try {
+            $cobranca = $this->client->criarCobranca([
+                'customer' => $cartao->asaas_customer_id,
+                'billingType' => 'CREDIT_CARD',
+                'value' => $valor,
+                'dueDate' => Carbon::now('America/Sao_Paulo')->toDateString(),
+                'description' => 'OficialData — saldo '.Dinheiro::brl($valor),
+                'externalReference' => 'deposito:'.$payment->id,
+                'creditCardToken' => $cartao->asaas_card_token,
+            ]);
+        } catch (RequestException $e) {
+            $motivo = (string) ($e->response->json('errors.0.description') ?: 'O cartão foi recusado.');
+            $payment->update(['status' => MercadoPagoPayment::STATUS_REJECTED, 'status_detail' => mb_substr($motivo, 0, 250)]);
+            $cartao->update(['ultimo_erro' => mb_substr($motivo, 0, 250), 'ultimo_erro_em' => now()]);
+            throw new RuntimeException($motivo);
+        }
+
+        if ((string) ($cobranca['id'] ?? '') === '') {
+            $payment->update(['status' => MercadoPagoPayment::STATUS_REJECTED, 'status_detail' => 'cobrança não criada']);
+            throw new RuntimeException('O Asaas não criou a cobrança. Tente de novo em instantes.');
+        }
+
+        $payment->update(['mp_payment_id' => (string) $cobranca['id'], 'payload' => ['cobranca' => $cobranca]]);
+
+        try {
+            app(ProcessarDepositoAsaas::class)->execute($cobranca);
+        } catch (\Throwable $e) {
+            // A cobrança existe e o webhook vai aplicá-la; aqui só se perde o "na hora".
+            report($e);
+        }
 
         return $payment->refresh();
     }

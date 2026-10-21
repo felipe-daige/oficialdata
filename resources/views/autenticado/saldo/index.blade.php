@@ -48,6 +48,11 @@
         'cartao' => ['Cartão de crédito', 'À vista, na página segura do Asaas, em outra aba.', 'M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z', 'Saldo em segundos'],
         'boleto' => ['Boleto', 'Linha digitável e PDF nesta tela.', 'M3 5v14M6 5v14M10 5v14M13 5v14M17 5v14M21 5v14', 'Saldo em até 3 dias úteis'],
     ];
+    // Cartão salvo (2026-10-21): primeiro da lista, cobra na hora pelo token, sem abrir outra página.
+    $cartaoSaldo = auth()->user() ? app(\App\Services\Pagamentos\CarteiraCartoes::class)->ativo(auth()->user()) : null;
+    if ($cartaoSaldo) {
+        $formasPagamento = ['cartao_salvo' => [$cartaoSaldo->rotulo(), 'Cartão salvo. Cobrado agora, sem abrir outra página.', 'M3 10h18M7 15h4m-7 4h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z', 'Saldo na hora']] + $formasPagamento;
+    }
 @endphp
 
 <link rel="stylesheet" href="{{ asset('css/saldo.css') }}?v={{ filemtime(public_path('css/saldo.css')) }}">
@@ -605,7 +610,7 @@
     var COR_SELECIONADO_FUNDO = 'var(--ui-tint-action-bg)';
     var COR_BORDA = 'var(--ui-border)';
     var MINIMO = {{ (int) $minimoDigitado }};
-    var FORMAS = { pix: 'Pix', cartao: 'Cartão de crédito', boleto: 'Boleto' };
+    var FORMAS = { pix: 'Pix', cartao: 'Cartão de crédito', boleto: 'Boleto', cartao_salvo: @json($cartaoSaldo?->rotulo() ?? 'Cartão salvo') };
     var FALHOU = ['rejected', 'cancelled', 'refunded', 'charged_back', 'overdue'];
 
     function brl(valor) {
@@ -772,6 +777,7 @@
                 rotulo = estado.enviando ? 'Gerando a cobrança...'
                     : estado.forma === 'pix' ? 'Gerar Pix de ' + brl(estado.valor)
                     : estado.forma === 'cartao' ? 'Pagar ' + brl(estado.valor) + ' com cartão'
+                    : estado.forma === 'cartao_salvo' ? 'Pagar ' + brl(estado.valor) + ' no cartão salvo'
                     : estado.forma === 'boleto' ? 'Gerar boleto de ' + brl(estado.valor)
                     : 'Escolha a forma de pagamento';
             }
