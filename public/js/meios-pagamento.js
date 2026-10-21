@@ -31,29 +31,18 @@ window.initMeiosPagamento = function () {
         return (res.j && (res.j.error || res.j.message || (res.j.errors && Object.values(res.j.errors)[0][0]))) || padrao;
     }
 
-    function abrir(modo) {
+    var dados = document.getElementById('meios-pagamento-dados');
+    var VALOR_CARTAO = dados ? (parseFloat(dados.getAttribute('data-valor-cartao')) || 0) : 0;
+    var PEDE_DOC = !!dados && dados.getAttribute('data-pedir-documento') === '1';
+
+    function abrir() {
         aviso('');
         window.modalPainel('meios-pagamento-modal', true);
-        if (modo === 'adicionar') mostrarNovo();
     }
-    abrirBtn.addEventListener('click', function () { abrir(); });
-    // Atalhos do bloco da recarga automática: "Selecionar cartão" e "Adicionar cartão".
-    document.querySelectorAll('[data-meios-abrir]').forEach(function (b) {
-        b.addEventListener('click', function () { abrir(b.getAttribute('data-meios-abrir')); });
-    });
-    var fecharBtn = document.getElementById('meios-pagamento-fechar');
-    if (fecharBtn) fecharBtn.addEventListener('click', function () { window.modalPainel('meios-pagamento-modal', false); });
 
-    // Adicionar / trocar: abre o formulário do depósito no cartão.
-    function mostrarNovo() {
-        document.getElementById('meios-pagamento-novo').classList.remove('hidden');
-        var v = document.getElementById('meios-pagamento-valor');
-        if (v) v.focus();
+    function brl(v) {
+        return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
     }
-    ['meios-pagamento-adicionar', 'meios-pagamento-trocar'].forEach(function (id) {
-        var b = document.getElementById(id);
-        if (b) b.addEventListener('click', mostrarNovo);
-    });
 
     function acompanhar(url) {
         if (poll) clearInterval(poll);
@@ -68,27 +57,74 @@ window.initMeiosPagamento = function () {
         }, 5000);
     }
 
+    // Adicionar cartão = depósito no cartão na página do Asaas, aberta DIRETO (o número do cartão
+    // nunca passa por nós). A aba nasce no clique, antes do fetch, para o bloqueador de pop-up não
+    // barrar; o endereço da fatura entra nela quando volta. Sem CPF/CNPJ no cadastro, pede antes.
+    function adicionarCartao(valor, documento) {
+        abrir();
+        var novo = document.getElementById('meios-pagamento-novo');
+        if (PEDE_DOC && !documento) {
+            novo.classList.remove('hidden');
+            var d = document.getElementById('meios-pagamento-documento');
+            if (d) d.focus();
+            aviso('Informe o CPF ou CNPJ do titular do cartão para continuar.', true);
+            return;
+        }
+        var aba = window.open('', '_blank');
+        if (aba) aba.opener = null;
+        aviso('Abrindo a página do Asaas...', false);
+        var corpo = { amount: valor, forma: 'cartao' };
+        if (documento) corpo.documento = documento;
+        enviar(window.__MEIOS_DEPOSITO_URL, corpo).then(function (res) {
+            if (!res.ok || !res.j.invoice_url) {
+                if (aba) aba.close();
+                aviso(msgErro(res, 'Não foi possível abrir o pagamento.'), true);
+                return;
+            }
+            var link = document.getElementById('meios-pagamento-link');
+            link.href = res.j.invoice_url;
+            if (aba) {
+                aba.location.href = res.j.invoice_url;
+            } else {
+                // Aba bloqueada: o link fica para o clique do próprio usuário.
+                novo.classList.remove('hidden');
+                link.classList.remove('hidden');
+            }
+            aviso('Preencha o cartão na página do Asaas. Os ' + brl(valor) + ' entram no seu saldo e o cartão fica salvo. Esta tela atualiza sozinha quando o pagamento confirmar.', false);
+            if (res.j.status_url) acompanhar(res.j.status_url);
+        }).catch(function () {
+            if (aba) aba.close();
+            aviso('Falha de rede.', true);
+        });
+    }
+
+    abrirBtn.addEventListener('click', function () { abrir(); });
+    // Atalhos do bloco da recarga automática: "Selecionar cartão" abre a janela; "Adicionar cartão"
+    // vai direto à página do Asaas.
+    document.querySelectorAll('[data-meios-abrir]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (b.getAttribute('data-meios-abrir') === 'adicionar') adicionarCartao(VALOR_CARTAO);
+            else abrir();
+        });
+    });
+    var fecharBtn = document.getElementById('meios-pagamento-fechar');
+    if (fecharBtn) fecharBtn.addEventListener('click', function () { window.modalPainel('meios-pagamento-modal', false); });
+
+    ['meios-pagamento-adicionar', 'meios-pagamento-trocar'].forEach(function (id) {
+        var b = document.getElementById(id);
+        if (b) b.addEventListener('click', function () { adicionarCartao(VALOR_CARTAO); });
+    });
+
+    // Formulário de reserva (sem CPF/CNPJ, ou outro valor): mesmo caminho.
     var gerar = document.getElementById('meios-pagamento-gerar');
     if (gerar) {
         gerar.addEventListener('click', function () {
-            var valor = parseFloat(String(document.getElementById('meios-pagamento-valor').value || '').replace(',', '.')) || 0;
+            var campo = document.getElementById('meios-pagamento-valor');
+            var valor = campo ? (parseFloat(String(campo.value || '').replace(',', '.')) || VALOR_CARTAO) : VALOR_CARTAO;
             var doc = document.getElementById('meios-pagamento-documento');
-            var corpo = { amount: valor, forma: 'cartao' };
-            if (doc) {
-                if (!doc.value.trim()) { aviso('Informe o CPF ou CNPJ do titular.', true); doc.focus(); return; }
-                corpo.documento = doc.value.trim();
-            }
-            gerar.disabled = true;
-            enviar(window.__MEIOS_DEPOSITO_URL, corpo).then(function (res) {
-                gerar.disabled = false;
-                if (!res.ok || !res.j.invoice_url) { aviso(msgErro(res, 'Não foi possível abrir o pagamento.'), true); return; }
-                var link = document.getElementById('meios-pagamento-link');
-                // Link clicado pelo usuário (e não window.open depois do fetch): bloqueador de pop-up.
-                link.href = res.j.invoice_url;
-                link.classList.remove('hidden');
-                aviso('Pague com o cartão na página do Asaas. O cartão fica salvo e esta tela atualiza sozinha.', false);
-                if (res.j.status_url) acompanhar(res.j.status_url);
-            }).catch(function () { gerar.disabled = false; aviso('Falha de rede.', true); });
+            var documento = doc ? doc.value.trim() : '';
+            if (doc && !documento) { aviso('Informe o CPF ou CNPJ do titular.', true); doc.focus(); return; }
+            adicionarCartao(valor, documento || undefined);
         });
     }
 

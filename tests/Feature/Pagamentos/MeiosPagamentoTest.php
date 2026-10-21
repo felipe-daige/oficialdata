@@ -99,3 +99,12 @@ it('a rota de remover é de cobrança, só do dono da conta', function () {
     $rota = app('router')->getRoutes()->getByName('app.pagamento.meios.remover');
     expect($rota)->not->toBeNull()->and(str_starts_with($rota->getName(), 'app.pagamento.'))->toBeTrue();
 });
+
+it('Adicionar cartão leva à página do Asaas com o depósito mínimo, nunca abaixo de R$ 5', function () {
+    app(App\Services\Admin\ComercialParametroService::class)->definir('minimum_deposit', 50, null);
+    $user = User::factory()->create(['cpf' => '24971563792']);
+
+    $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
+
+    expect($html)->toContain('data-valor-cartao="50"')->toContain('data-meios-abrir="adicionar"');
+});

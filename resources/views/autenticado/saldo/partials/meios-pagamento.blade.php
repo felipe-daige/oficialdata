@@ -26,11 +26,15 @@
             ->first();
     }
     $minimoMeios = (int) ($pricing['minimum_deposit'] ?? 50);
+    // "Adicionar cartão" abre direto a página do Asaas cobrando este valor (vira saldo). O cartão no
+    // Asaas não aceita menos de R$ 5, então o piso do admin não vale aqui.
+    $valorCartaoMeios = (int) max($minimoMeios, \App\Actions\Recarga\RegraRecargaSaldo::MINIMO_CARTAO_ASAAS);
     $pedirDocumentoMeios = ! $usuarioMeios->cpf && ! $usuarioMeios->cnpj;
     $motivosMeios = ['trocado' => 'Trocado', 'removido' => 'Removido'];
 @endphp
 <x-modal-painel id="meios-pagamento-modal" titulo="Meios de pagamento" largura="32rem"
                 fechar-id="meios-pagamento-fechar">
+    <span id="meios-pagamento-dados" hidden data-valor-cartao="{{ $valorCartaoMeios }}" data-pedir-documento="{{ $pedirDocumentoMeios ? '1' : '0' }}"></span>
     <div class="space-y-5">
         @if($cartaoAtivoMeios)
             <div class="rounded border border-gray-200 p-4">
@@ -85,9 +89,10 @@
             </div>
         @endif
 
-        {{-- Adicionar/trocar: um depósito no cartão, pago na página do Asaas (o número não passa por nós). --}}
+        {{-- Reserva do "Adicionar cartão": aparece só quando falta CPF/CNPJ ou a aba do Asaas foi bloqueada.
+             O caminho normal abre a página do Asaas direto (`meios-pagamento.js`). --}}
         <div id="meios-pagamento-novo" class="hidden rounded border border-gray-200 p-4 space-y-3">
-            <p class="text-sm text-gray-700">Para salvar o cartão, faça um depósito com ele na página segura do Asaas. O valor entra no seu saldo.</p>
+            <p class="text-sm text-gray-700">O cartão é salvo num depósito feito com ele na página segura do Asaas. O valor entra no seu saldo.</p>
             <div class="flex flex-wrap items-end gap-3">
                 <div>
                     <label for="meios-pagamento-valor" class="block text-sm text-gray-500 mb-1">Valor (mínimo R$&nbsp;{{ $minimoMeios }})</label>
@@ -105,7 +110,7 @@
                     </div>
                 @endif
                 <button type="button" id="meios-pagamento-gerar"
-                        class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: var(--ui-action)">Pagar e salvar o cartão</button>
+                        class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: var(--ui-action)">Continuar para a página do Asaas</button>
             </div>
             {{-- Só `hidden`: com `inline-block` junto, o `hidden` perde e o link aparecia antes da fatura existir. --}}
             <a id="meios-pagamento-link" href="#" target="_blank" rel="noopener" class="hidden text-sm font-semibold underline" style="color: var(--ui-action)">Abrir a página de pagamento</a>

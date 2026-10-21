@@ -81,3 +81,16 @@ it('a etapa 2 lista o cartão salvo só quando há cartão ativo', function () {
     cartaoDoDeposito($user);
     expect($this->get('/app/saldo')->getContent())->toContain('value="cartao_salvo"')->toContain('Mastercard •••• 9686');
 });
+
+it('recusa do Asaas ao criar a cobrança no cartão vira 422 e não deixa depósito pendente', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    Http::fake([
+        '*/v3/customers?*' => Http::response(['data' => [['id' => 'cus_dep']]]),
+        '*/v3/payments' => Http::response(['errors' => [['code' => 'invalid_value', 'description' => 'O valor mínimo para cobranças via Cartão de Crédito é R$ 5,00.']]], 400),
+    ]);
+
+    actingAs($user)->postJson(route('app.pagamento.asaas.criar'), ['amount' => 100, 'forma' => 'cartao'])
+        ->assertStatus(422)->assertJsonPath('error', 'O valor mínimo para cobranças via Cartão de Crédito é R$ 5,00.');
+
+    expect(MercadoPagoPayment::sole()->status)->toBe('rejected');
+});

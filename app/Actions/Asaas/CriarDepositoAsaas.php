@@ -77,15 +77,22 @@ class CriarDepositoAsaas
             'idempotency_key' => (string) Str::uuid(),
         ]);
 
-        $cobranca = $this->client->criarCobranca([
-            'customer' => $cliente,
-            'billingType' => $billingType,
-            'value' => $valor,
-            // Vencimento curto: Pix e cartão caem na hora; o boleto ganha o dia seguinte.
-            'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
-            'description' => 'OficialData — saldo '.Dinheiro::brl($valor),
-            'externalReference' => 'deposito:'.$payment->id,
-        ]);
+        try {
+            $cobranca = $this->client->criarCobranca([
+                'customer' => $cliente,
+                'billingType' => $billingType,
+                'value' => $valor,
+                // Vencimento curto: Pix e cartão caem na hora; o boleto ganha o dia seguinte.
+                'dueDate' => Carbon::now('America/Sao_Paulo')->addDay()->toDateString(),
+                'description' => 'OficialData — saldo '.Dinheiro::brl($valor),
+                'externalReference' => 'deposito:'.$payment->id,
+            ]);
+        } catch (RequestException $e) {
+            // Recusa do Asaas (ex.: cartão abaixo de R$ 5) vira a mensagem dele na tela, não 500.
+            $motivo = (string) ($e->response->json('errors.0.description') ?: 'O Asaas recusou a cobrança.');
+            $payment->update(['status' => MercadoPagoPayment::STATUS_REJECTED, 'status_detail' => mb_substr($motivo, 0, 250)]);
+            throw new RuntimeException($motivo);
+        }
 
         $id = (string) ($cobranca['id'] ?? '');
         if ($id === '') {

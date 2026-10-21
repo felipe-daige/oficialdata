@@ -145,3 +145,4 @@ Migração: o token do José (recarga, 2026-10-20) vira o primeiro cartão ativo
 - 2026-10-20 — Desenho escrito a pedido do dono, depois de o MP sair do código.
 - 2026-10-21 — Decisões do dono registradas; desenho aprovado e construído no mesmo dia (carteira, recarga, depósito, assinatura e janela), validado claro/escuro, desktop/celular.
 - 2026-10-21 — Pedido do dono: "Selecionar cartão" e "Adicionar cartão" à mão no bloco da recarga automática.
+- 2026-10-21 — "Adicionar cartão" abre direto a página do Asaas (depósito mínimo no cartão, nunca abaixo de R$ 5), sem passo intermediário. Formulário de cartão próprio foi descartado pelo dono: o número passaria pelo nosso servidor (PCI) e atrairia teste de cartão roubado.
