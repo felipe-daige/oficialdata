@@ -171,6 +171,22 @@ test('medir soma o que o ledger gravou dentro dela, inclusive aninhada', functio
     expect((float) DB::table('provedor_custos')->sum('custo_reais'))->toBe(1.34);
 });
 
+test('medição esquecida no teto não faz a próxima perder o próprio custo', function () {
+    $ledger = app(\App\Services\Provedores\RegistroCustoProvedor::class);
+    // 49 medições esquecidas (exceção no meio da varredura) e uma legítima aberta por cima; a de
+    // dentro passa do teto e descarta a mais velha — a legítima não pode perder o próprio id.
+    foreach (range(1, 49) as $_) {
+        $ledger->abrirMedicao();
+    }
+    $fora = $ledger->abrirMedicao();
+    $dentro = $ledger->abrirMedicao();
+    $ledger->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',
+        new RespostaProvider('sucesso', 200, [], null, billable: true, price: 0.10));
+
+    expect($ledger->fecharMedicao($dentro))->toBe(0.1)
+        ->and($ledger->fecharMedicao($fora))->toBe(0.1);
+});
+
 test('a verificação de processo grava o tempo e o custo da chamada ao tribunal', function () {
     tmProvider(['tjba-pje/primeiro-grau' => function () {
         app(\App\Services\Provedores\RegistroCustoProvedor::class)->registrar('tjba_pje', 'tjba-pje/primeiro-grau', 'tjba_pje_primeiro_grau',

@@ -166,8 +166,10 @@ class RegistroCustoProvedor
     /** Para quem não consegue embrulhar a chamada numa função: abre aqui, fecha com {@see fecharMedicao()}. */
     public function abrirMedicao(): int
     {
+        // Descarta a mais velha SEM renumerar: `array_shift` renumeraria as chaves inteiras, e a
+        // medição legítima ainda aberta perderia o próprio id (e fecharia com custo zero).
         if (count($this->medicoes) >= self::MEDICOES_MAX) {
-            array_shift($this->medicoes);
+            unset($this->medicoes[array_key_first($this->medicoes)]);
         }
         $this->medicoes[++$this->ultimaMedicao] = 0.0;
 
