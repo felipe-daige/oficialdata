@@ -417,6 +417,7 @@ return new class extends Migration
         $this->prepararBaseEprocDistribuicao();
         $this->prepararExecucoesMonitoramento();
         $this->prepararEncerramentosMonitoramento();
+        $this->prepararGavetasProcessos();
     }
 
     /**
@@ -636,6 +637,38 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Gaveta de processos (21/10/2026): rótulo de ORGANIZAÇÃO do acervo, nunca posse nem cobrança.
+     * Nasce da colagem de vários CNJ de uma vez — o usuário nomeia o lote e o reencontra depois.
+     * `user_id` é o dono da conta (o mesmo de `processos`); `criado_por` é o ator, sem FK porque
+     * o membro pode sair sem levar a gaveta. Excluir a gaveta só solta os itens (cascade no
+     * pivô): o processo e o monitoramento dele ficam intactos. Um processo pode estar em várias.
+     * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
+     */
+    public function prepararGavetasProcessos(): void
+    {
+        if (! Schema::hasTable('processo_gavetas')) {
+            Schema::create('processo_gavetas', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->string('nome', 120);
+                $table->unsignedBigInteger('criado_por')->nullable();
+                $table->timestamps();
+                $table->unique(['user_id', 'nome']);
+            });
+        }
+
+        if (! Schema::hasTable('processo_gaveta_itens')) {
+            Schema::create('processo_gaveta_itens', function (Blueprint $table) {
+                $table->foreignId('gaveta_id')->constrained('processo_gavetas')->onDelete('cascade');
+                $table->foreignId('processo_id')->constrained('processos')->onDelete('cascade');
+                $table->timestamp('created_at')->nullable();
+                $table->unique(['gaveta_id', 'processo_id']);
+                $table->index('processo_id');
+            });
+        }
+    }
+
     /** Delta independente: não instala nem ativa o motor TJSP. */
     public function prepararCobrancaVigilanciaPorVerificacao(): void
     {
@@ -646,6 +679,8 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('processo_gaveta_itens');
+        Schema::dropIfExists('processo_gavetas');
         Schema::dropIfExists('monitoramento_encerramentos');
         Schema::dropIfExists('monitoramento_execucoes');
         Schema::dropIfExists('radar_distribuicao_achados');

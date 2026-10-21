@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -524,6 +525,12 @@ class Processo extends Model
     public function alteracoes(): HasMany
     {
         return $this->hasMany(ProcessoAlteracao::class)->orderByDesc('detectada_em')->orderByDesc('id');
+    }
+
+    /** Gavetas (rótulos de organização) em que o processo está; pode estar em várias. */
+    public function gavetas(): BelongsToMany
+    {
+        return $this->belongsToMany(ProcessoGaveta::class, 'processo_gaveta_itens', 'processo_id', 'gaveta_id');
     }
 
     /** Apensos declarados pela fonte, nos dois sentidos. */
