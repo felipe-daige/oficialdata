@@ -4,8 +4,7 @@ namespace App\Console\Commands;
 
 use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Processo;
-use App\Services\Consultas\Contracts\Fonte;
-use App\Services\Monitoramento\TribunalRouter;
+use App\Services\Monitoramento\DespachoVarredura;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -36,16 +35,13 @@ class VarrerProcessosMonitoradosCommand extends Command
 
     protected $description = 'Despacha a varredura dos processos monitorados vencidos, por origem';
 
-    /** Grupos de varredura (chamadas) por job — um job curto não prende worker de certidão. */
-    private const GRUPOS_POR_JOB = 20;
-
     /** Janela em que um prazo detectado ainda conta como "aberto" para furar a fila. */
     private const PRAZO_ABERTO_DIAS = 15;
 
     /** p95 do atraso que vira alerta no log. */
     private const ATRASO_ALERTA_MIN = 120;
 
-    public function handle(TribunalRouter $router): int
+    public function handle(DespachoVarredura $despacho): int
     {
         $vencidos = $this->vencidos();
 
@@ -63,21 +59,7 @@ class VarrerProcessosMonitoradosCommand extends Command
             $this->info('Nenhum processo vencido.');
         }
 
-        $jobs = 0;
-
-        foreach ($aDespachar->groupBy(fn (Processo $p) => $this->origemDe($router, $p)) as $origem => $daOrigem) {
-            foreach ($daOrigem->groupBy(fn (Processo $p) => $p->chaveDeVarredura())->chunk(self::GRUPOS_POR_JOB) as $lote) {
-                $ids = $lote->flatten(1)->map(fn (Processo $p) => $p->id)->values()->all();
-
-                Cache::putMany(
-                    array_fill_keys(array_map(fn ($id) => VarrerLoteMonitoradoJob::MARCA.$id, $ids), true),
-                    VarrerLoteMonitoradoJob::MARCA_TTL_SEGUNDOS,
-                );
-
-                VarrerLoteMonitoradoJob::dispatch((string) $origem, $ids);
-                $jobs++;
-            }
-        }
+        $jobs = $despacho->despachar($aDespachar);
 
         $this->registrarMetricas($vencidos, $aDespachar->count(), $jobs);
 
@@ -86,15 +68,6 @@ class VarrerProcessosMonitoradosCommand extends Command
         }
 
         return self::SUCCESS;
-    }
-
-    /** `provider:tribunal` — a unidade de concorrência da fila. */
-    private function origemDe(TribunalRouter $router, Processo $processo): string
-    {
-        $fonte = $router->resolver($processo->numero_cnj, $processo->grau);
-        $tribunal = $processo->tribunal ?? Processo::tribunalDoNumero($processo->numero_cnj) ?? '?';
-
-        return ($fonte instanceof Fonte ? $fonte->provider() : 'sem-fonte').':'.$tribunal;
     }
 
     /** @param  \Illuminate\Support\Collection<int, Processo>  $vencidos */
