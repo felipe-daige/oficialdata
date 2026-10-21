@@ -95,10 +95,12 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
   própria) neste fluxo: a varredura buscaria pelo documento da empresa própria, que não é parte
   daqueles processos, pagaria a chamada por documento à toa e ainda cairia no fallback por número
   processo a processo (`VarreduraProcessos`). Sem cliente é mais barato que cliente errado.
-- **Cliente escolhido no lote é pasta; a primeira leitura é sempre pelo número.** Numa lista
-  colada o cliente pode não ser parte de todos os processos, então a linha de base não passa pela
-  busca por documento dele. Das verificações seguintes em diante vale a regra da varredura de hoje
-  para qualquer processo com cliente. *(Decisão de quem desenhou, a partir da revisão.)*
+- **Cliente escolhido no lote segue o agrupamento normal da varredura**, inclusive na primeira
+  leitura: busca pelo documento do cliente e, para o processo em que ele não é parte, leitura pelo
+  número. É a regra de hoje para qualquer processo com cliente. Forçar só a primeira leitura pelo
+  número perderia a chamada única por cliente justamente no caso comum ("os processos do cliente
+  X") e economizaria pouco no caso raro. *(Decisão de quem desenhou, revista ao planejar; a primeira
+  versão forçava a leitura pelo número.)*
 - **A herança de apenso continua valendo** (degrau 3 do `ParteDoProcesso`): número que é apenso
   de processo já no acervo herda a pasta do principal, mesmo sem cliente escolhido. É o que
   resolveu o bug de 2026-09-16, e não pode voltar.
