@@ -48,6 +48,13 @@ test('o painel traz o drawer de colar varios numeros e o botao que o abre', func
         ->assertSee('/js/processos-lote-cnj.js', false);
 });
 
+test('o acervo traz o atalho de colar lista dentro do modal Buscar processos', function () {
+    $this->actingAs($this->user)->get('/app/processos/acervo')
+        ->assertOk()
+        ->assertSee('id="link-lote-cnj"', false)
+        ->assertSee('Tem vários números? Colar uma lista', false);
+});
+
 test('a listagem mostra o processo, a ultima movimentacao e o custo mensal', function () {
     $p = Processo::create([
         'user_id' => $this->user->id,

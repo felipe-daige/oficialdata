@@ -406,6 +406,8 @@
             if (typeof window.navigateTo === 'function') window.navigateTo(url); else window.location.href = url;
         });
         ligar($('btn-lote-cnj'), 'click', function () { abrir(''); });
+        // Atalho dentro do modal "Buscar processos": fecha a busca e abre o drawer vazio.
+        ligar($('link-lote-cnj'), 'click', function () { painel('modal-buscar-processos', false); abrir(''); });
 
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.loteCnj = function () {

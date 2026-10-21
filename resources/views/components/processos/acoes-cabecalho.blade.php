@@ -98,6 +98,12 @@
                    placeholder="1000744-04.2026.8.26.0022 · 123.456.789-09 · SP 117.177"
                    class="w-full text-base border border-gray-300 rounded py-3 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
             <p id="reconhecido-buscar-processos" class="text-sm text-gray-500" aria-live="polite"></p>
+            @if($monitorar)
+                <button type="button" id="link-lote-cnj" class="text-sm hover:underline"
+                        style="color: var(--ui-action); min-height: 44px">
+                    Tem vários números? Colar uma lista
+                </button>
+            @endif
             <div id="bloco-oab-buscar-processos" hidden class="text-sm rounded px-3 py-2"
                  style="background-color: var(--ui-tint-action-bg)">
                 Você passa a receber <strong>toda intimação publicada no DJEN</strong> para esta OAB, em qualquer

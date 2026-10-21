@@ -9,7 +9,7 @@ const codigo = readFileSync(new URL('../../public/js/processos-lote-cnj.js', imp
 
 const IDS = ['modal-lote-cnj', 'lote-cnj-texto', 'lote-cnj-contagem', 'lote-cnj-gaveta', 'lote-cnj-cliente',
     'lote-cnj-periodo', 'lote-cnj-resumo', 'lote-cnj-custo', 'lote-cnj-progresso', 'lote-cnj-conferir',
-    'lote-cnj-confirmar', 'lote-cnj-abrir-gaveta', 'lote-cnj-aviso', 'btn-lote-cnj'];
+    'lote-cnj-confirmar', 'lote-cnj-abrir-gaveta', 'lote-cnj-aviso', 'btn-lote-cnj', 'link-lote-cnj'];
 
 function tela(respostas = {}) {
     const els = new Map(), chamadas = [];
@@ -79,4 +79,15 @@ test('Confirmar continua desabilitado quando nada é acionável', async () => {
     t.el('lote-cnj-texto').value = `${A}\n${B}`;
     await t.el('lote-cnj-conferir').listeners.click();
     assert.equal(t.el('lote-cnj-confirmar').disabled, true);
+});
+
+test('o atalho dentro da busca fecha a busca e abre o drawer vazio', () => {
+    const t = tela();
+    const aberturas = [];
+    t.w.modalPainel = (id, abrir) => aberturas.push([id, abrir]);
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = 'sobra';
+    t.el('link-lote-cnj').listeners.click();
+    assert.deepEqual(aberturas, [['modal-buscar-processos', false], ['modal-lote-cnj', true]]);
+    assert.equal(t.el('lote-cnj-texto').value, '');
 });
