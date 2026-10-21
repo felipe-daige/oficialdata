@@ -332,3 +332,18 @@
     .trilha-certidoes .trilha-mcel--periodo::before { content: "Período"; display: block; font-size: 12px; color: var(--ui-text-muted); }
     .trilha-certidoes .trilha-mcel--cobrado::before { content: "Disparos"; }
 }
+
+/* Celular: cada pedido, monitoramento ou assinatura é um cartão (a caixa da lista some no
+   `.trilha-pagina .trilha-caixa`); o aberto ganha a borda de ação. */
+@media (max-width: 640px) {
+    .trilha-pagina .trilha-pedidos > tbody,
+    .trilha-pagina .trilha-monitorados > tbody {
+        margin-bottom: 8px;
+        overflow: hidden;
+        background-color: var(--ui-surface);
+        border: 1px solid var(--ui-border) !important;
+        border-radius: 8px;
+    }
+    .trilha-pagina .trilha-pedidos > tbody[data-aberto="1"],
+    .trilha-pagina .trilha-monitorados > tbody[data-aberto="1"] { border-color: var(--ui-tint-action-text) !important; }
+}

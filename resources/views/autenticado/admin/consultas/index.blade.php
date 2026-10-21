@@ -113,136 +113,15 @@
         }
     }
 
-    /* Em 320px "#603 concluido" não cabe ao lado da data e o navegador quebrava DENTRO da
-       palavra ("conclui/do"). Cada pedaço fica inteiro e desce junto quando falta largura. */
-    @media (max-width: 767px) {
-        .trilha-lotes .trilha-cel--pedido {
-            flex-wrap: wrap;
-        }
-        .trilha-lotes .trilha-cel--pedido > * {
-            white-space: nowrap;
-        }
-    }
-
-    /* Celular (2026-09-24): um card por pedido, sem a moldura da caixa em volta — antes era card
-       dentro de card, com borda e respiro dobrados. Escopo `.trilha-pagina` para ganhar do
-       `.tabela-cards` genérico do app.css sem mexer nele (lá o `tr` vira card branco). */
+    /* Celular: a caixa da lista some e cada linha vira cartão (grid em `admin-console.css`, redesenho
+       de 21/10/2026). O status do pedido vira um selo pequeno ao lado do número. */
     @media (max-width: 767px) {
         .trilha-pagina .trilha-caixa { background: transparent; border: 0; border-radius: 0; overflow: visible; }
-        .trilha-pagina .trilha-resumo {
-            display: block; padding: .75rem; margin-bottom: .75rem;
-            background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: .5rem;
-        }
-        .trilha-pagina .trilha-resumo__titulo { display: block; font-size: .9375rem; margin-bottom: .5rem; }
-        .trilha-pagina .trilha-resumo__dinheiro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
-        .trilha-pagina .trilha-sep { display: none; }
-        .trilha-pagina .trilha-kpi { display: flex; flex-direction: column; font-size: .75rem; line-height: 1.3; }
-        .trilha-pagina .trilha-kpi strong { font-size: .9375rem; }
-        .trilha-pagina .trilha-resumo__alerta { grid-column: 1 / -1; margin: 0 !important; justify-self: start; }
-
-        .trilha-pagina .trilha-lotes > tbody {
-            display: block; margin-bottom: .5rem; overflow: hidden;
-            background: var(--ui-surface); border: 1px solid var(--ui-border) !important; border-radius: .5rem;
-        }
-        .trilha-pagina .trilha-lotes > tbody[data-aberto="1"] { border-color: var(--ui-action) !important; }
-        .trilha-pagina .trilha-lotes .trilha-lote-cab {
-            margin: 0; border: 0; border-radius: 0; background: transparent; padding: .5rem 0;
-            grid-template-areas:
-                "pedido   data"
-                "usuario  usuario"
-                "alvo     alvo"
-                "fontes   fontes"
-                "dinheiro dinheiro";
-            gap: .125rem .5rem;
-        }
-        .trilha-pagina .trilha-lotes .trilha-lote-cab > td { padding: .125rem .75rem !important; }
-        .trilha-pagina .trilha-lotes .trilha-cel--pedido { justify-content: flex-start; align-items: center; }
         .trilha-pagina .trilha-status {
             font-size: .75rem; padding: .0625rem .375rem; border-radius: .25rem;
             background: var(--ui-surface-strong); color: var(--ui-text-soft);
         }
-        .trilha-pagina .trilha-lotes .trilha-cel--data { font-size: .8125rem; }
-        .trilha-pagina .trilha-lotes .trilha-lote-cab--assincrona {
-            grid-template-areas: "pedido pedido" "usuario usuario" "alvo alvo" "fontes fontes" "data data" "dinheiro dinheiro";
-        }
-        .trilha-pagina .trilha-lotes .trilha-lote-cab--assincrona .trilha-cel--data {
-            display: block; text-align: left; white-space: normal;
-        }
-        .trilha-pagina [data-tempos-pedido] {
-            display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .375rem; font-size: .875rem;
-        }
-        .trilha-pagina [data-tempos-pedido] > div:not([data-tempo-etapa]) { grid-column: 1 / -1; }
-        .trilha-pagina [data-tempo-etapa] > .font-semibold { display: block; }
-        .trilha-pagina .trilha-rotulo-mobile { display: block; font-size: .6875rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ui-text-faint); }
-        .trilha-pagina .trilha-lotes .trilha-cel--alvo { padding: .25rem .75rem .375rem !important; }
-        .trilha-pagina .trilha-alvo {
-            padding: .5rem .625rem; border-radius: .375rem;
-            background: var(--ui-tint-action-bg); border-left: 3px solid var(--ui-action);
-        }
-        .trilha-pagina .trilha-lotes .trilha-cel--alvo .text-gray-900 { font-size: 1.0625rem; font-weight: 700; line-height: 1.3; }
-        .trilha-pagina .trilha-lotes .trilha-cel--alvo .font-mono { font-size: .875rem; color: var(--ui-text-soft); }
-        .trilha-pagina .trilha-alvo-fonte .text-gray-900 { font-weight: 700; }
-        .trilha-pagina .trilha-lotes .trilha-cel--alvo .trilha-alvo__doc-principal { font-size: 1rem; color: var(--ui-text); }
-        .trilha-pagina .trilha-quem { display: block; font-size: .9375rem; line-height: 1.35; }
-        .trilha-pagina .trilha-quem-desktop { display: none; }
-        .trilha-pagina .trilha-quem__rotulo { font-size: .8125rem; color: var(--ui-text-muted); }
-        .trilha-pagina .trilha-quem__nome { font-weight: 700; color: var(--ui-text); }
-        .trilha-pagina .trilha-quem__conta { font-size: .8125rem; color: var(--ui-text-muted); }
-        .trilha-pagina .trilha-lotes .trilha-cel--fontes { padding-top: .375rem !important; }
-        .trilha-pagina .trilha-lotes .trilha-cel--fontes > div:first-child { display: none; }
-        .trilha-pagina .trilha-lotes .trilha-cel--dinheiro,
-        .trilha-pagina .trilha-lotes .trilha-cel--dinheiro > * { text-align: left; white-space: normal; }
-        .trilha-pagina .trilha-lotes .trilha-cel--dinheiro { margin-top: .375rem; padding-top: .5rem !important; border-top: 1px dashed var(--ui-border-soft) !important; }
-        .trilha-pagina .trilha-dinheiro { display: flex; flex-wrap: wrap; gap: .125rem .875rem; font-size: .8125rem; }
-
-        .trilha-pagina .trilha-lotes .trilha-fontes { border-top: 1px solid var(--ui-border-soft) !important; background: var(--ui-surface-muted) !important; padding-top: .5rem !important; }
-        /* Data e custo dividiam a mesma linha com rótulos em caixa-alta de 14px e se sobrepunham
-           ("16:59" por baixo de "CUSTO PROVEDOR"). Rótulo pequeno e sem caixa-alta, colado ao
-           valor, e data sozinha na linha dela. */
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela tr {
-            background: var(--ui-surface); border: 1px solid var(--ui-border-soft); border-radius: .375rem;
-            grid-template-areas:
-                "alvo       alvo"
-                "fonte      fonte"
-                "resultado  resultado"
-                "codigo     custo"
-                "codigo     cobrado"
-                "data       data";
-            gap: .125rem .75rem;
-        }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela td[data-label] {
-            display: flex; justify-content: flex-start; align-items: baseline; gap: .375rem; font-size: .8125rem;
-        }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela td[data-label]::before {
-            font-size: .75rem; font-weight: 600; text-transform: none; letter-spacing: 0; margin: 0;
-        }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--custo,
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--cobrado { justify-content: flex-end; }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--cobrado { grid-area: cobrado; }
-        /* Resultado EMPILHA: selo, motivo e tentativas. Em linha (flex da regra acima) o selo caía
-           por cima do motivo, que virava uma coluna de 200px, e "4 tentativa(s)" quebrava letra a
-           letra ao lado — foi o card do CENPROT-SP no lote 747. */
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado {
-            flex-direction: column; align-items: flex-start; gap: .25rem;
-        }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado > * { margin-top: 0 !important; max-width: 100%; }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--resultado > div { font-size: .8125rem; line-height: 1.4; }
-        /* O `min-width: 0` genérico espremia o código até "20 / 0" ao lado de "não faturada". */
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo { flex-wrap: wrap; }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--codigo > * { white-space: nowrap; flex-shrink: 0; }
-        .trilha-pagina .trilha-lotes .trilha-fontes-tabela .trilha-fcel--fonte > div > div:first-child { font-weight: 600; }
     }
-
-    @media (max-width: 359px) {
-        .trilha-pagina [data-tempos-pedido] { grid-template-columns: 1fr; }
-        .trilha-pagina [data-tempo-etapa] { display: grid; grid-template-columns: 6rem minmax(0, 1fr); gap: 0 .375rem; }
-        .trilha-pagina [data-tempo-etapa] > .font-semibold { white-space: nowrap; }
-        .trilha-pagina [data-tempo-etapa] > div { grid-column: 2; }
-    }
-
-    .trilha-rotulo-mobile { display: none; }
-    .trilha-quem { display: none; }
-    .trilha-cel--alvo .text-gray-900, .trilha-alvo-fonte .text-gray-900 { font-weight: 600; }
 
     /* Dedo não é ponteiro fino: a linha volta ao alvo de 44px que o design system pede, sem
        inflar o desktop, onde a lista precisa caber sem virar rolagem infinita. */

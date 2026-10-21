@@ -381,6 +381,20 @@ atende. Testes: `CeatRpaTest` (regras) e `PainelProvedoresTest` (tela).
 
 ### Trilha de consultas por usuário
 
+- [x] 21/10/2026 — **Trilha redesenhada: uma lista por aba.** Desenho em
+  [trilha-redesenho.md](trilha-redesenho.md). Cada aba tem cartões de números, filtros numa faixa
+  ("Mais filtros" com o código) e UMA lista de linhas de altura fixa, com o detalhe no expandir:
+  **Pedidos** (quando · quem pediu e por qual tela · pedido · resultado · tempo · custo · cobrado ·
+  margem; fontes no expandir, com o tempo em um número e as etapas no `title`), **Certidões
+  monitoradas** (assinatura com quem ativou; disparos no expandir; "Disparos sem assinatura"),
+  **Processos e OAB** (monitoramento com quem ativou; verificações no expandir, com tempo e custo;
+  "Verificações sem monitoramento") e **Fora de pedido** (quem da conta agia quando a chamada saiu).
+  Quem fez: ação `monitoramento_ativado` no log da conta + janela do log para o histórico
+  (`AutoriaMonitoramento`). Verificação grava `duracao_ms` e `custo_provedor` (`RegistroCustoProvedor::medir`).
+  Capturas 1440/390, claro/escuro, em `assets-privados/admin-trilha-redesenho-20261021/`.
+
+Log 21/10/2026 — Trilha redesenhada (uma lista por aba, quem fez em toda lista, tempo e custo da verificação).
+
 - [x] 20/10/2026 — **Todas as execuções, com quem pediu.** Bloco no topo da trilha lê o ledger
   `provedor_custos` (`TrilhaExecucoesService`): uma linha por chamada a fornecedor — tela, API,
   investigação, monitoramento, canário, smoke, agente na linha de comando —, com dono pelo lote ou

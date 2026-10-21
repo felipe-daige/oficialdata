@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-10-21
 owner: Felipe
 tags: [produtos, admin, trilha, design]
@@ -7,7 +7,7 @@ tags: [produtos, admin, trilha, design]
 
 # Trilha de consultas — redesenho da tela (`/app/admin/consultas`)
 
-Desenho aprovado pelo Felipe em 21/10/2026. Maquete clicável (dados inventados):
+Desenho aprovado pelo Felipe em 21/10/2026 e entregue no mesmo dia (plano: `docs/superpowers/plans/2026-10-21-trilha-redesenho.md`, local). Depois da aprovação, o Felipe pediu: alvo sem destaque, quem pediu e a tela primeiro, e "quem fez" em toda lista — feito (`AutoriaMonitoramento`). Maquete clicável (dados inventados):
 <https://claude.ai/artifact/UD18aEuNF87ofgKA6CE9kz> — telas "Aba Pedidos — computador",
 "Aba Processos e OAB — computador" e "Aba Pedidos — celular". Estado vivo da trilha:
 [README do admin § Trilha de consultas por usuário](README.md#trilha-de-consultas-por-usuário).
