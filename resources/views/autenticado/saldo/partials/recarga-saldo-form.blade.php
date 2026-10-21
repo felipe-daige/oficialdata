@@ -56,7 +56,8 @@
     <div class="mt-2 flex flex-wrap gap-2">
         <button type="button" data-meios-abrir="selecionar"
                 class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Selecionar cartão</button>
-        <button type="button" data-meios-abrir="adicionar"
+        {{-- Cobra no Asaas o valor digitado em "Recarregar" (vira saldo) e salva o cartão. --}}
+        <button type="button" data-meios-abrir="adicionar" data-valor-campo="recarga-saldo-valor"
                 class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Adicionar cartão</button>
     </div>
 </div>

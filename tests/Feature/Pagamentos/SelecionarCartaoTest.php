@@ -99,3 +99,11 @@ it('sem cartão salvo e com a recarga desligada, os dois botões aparecem també
 
     expect($html)->toContain('data-meios-abrir="selecionar"')->toContain('data-meios-abrir="adicionar"');
 });
+
+it('no formulário da recarga, Adicionar cartão cobra o valor digitado na recarga', function () {
+    $user = User::factory()->create();
+
+    $html = actingAs($user)->get('/app/saldo')->assertOk()->getContent();
+
+    expect($html)->toMatch('/data-meios-abrir="adicionar"[^>]*data-valor-campo="recarga-saldo-valor"/');
+});

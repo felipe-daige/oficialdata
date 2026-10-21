@@ -103,8 +103,12 @@ window.initMeiosPagamento = function () {
     // vai direto à página do Asaas.
     document.querySelectorAll('[data-meios-abrir]').forEach(function (b) {
         b.addEventListener('click', function () {
-            if (b.getAttribute('data-meios-abrir') === 'adicionar') adicionarCartao(VALOR_CARTAO);
-            else abrir();
+            if (b.getAttribute('data-meios-abrir') !== 'adicionar') { abrir(); return; }
+            // No formulário da recarga, o valor digitado em "Recarregar" é o que o Asaas cobra (vira
+            // saldo); o backend recusa abaixo do mínimo com a mensagem dele.
+            var campo = b.getAttribute('data-valor-campo') ? document.getElementById(b.getAttribute('data-valor-campo')) : null;
+            var digitado = campo ? parseFloat(String(campo.value || '').replace(',', '.')) : 0;
+            adicionarCartao(digitado > 0 ? digitado : VALOR_CARTAO);
         });
     });
     var fecharBtn = document.getElementById('meios-pagamento-fechar');
