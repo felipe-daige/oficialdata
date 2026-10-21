@@ -18,12 +18,16 @@
 
     var RE_CNJ = /\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/g;
     var TERMINAIS = ['concluido', 'indisponivel', 'nao_localizado', 'erro'];
+    var SEM_CONFIRMACAO = 'Não foi possível confirmar a resposta. Confira o acervo antes de tentar de novo: parte da lista pode ter sido criada.';
     var INTERVALO_POLL_MS = 3000;
     var LIMITE_POLL_MS = 40 * 60 * 1000;
     var LOTE_STATUS = 200;
 
-    var conferencia = null; // resposta da última conferência válida, ou null
+    var conferencia = null; // última conferência válida (com o texto/cliente/frequência que a geraram), ou null
     var ocupado = false;    // POST em voo (conferir/confirmar)
+    var geracao = 0;        // sobe a cada invalidação: resposta de outra geração é descartada
+    var finalizado = false; // lista ativada: formulário fica travado até reabrir
+    var falhasAtuais = [];  // `falhas` do último confirmar
     var timerPoll = null;
     var pollGeracao = 0;
 
@@ -119,6 +123,7 @@
     function invalidar(avisar) {
         var tinha = conferencia !== null;
         conferencia = null;
+        geracao++;
         var confirmar = $('lote-cnj-confirmar');
         if (confirmar) { confirmar.hidden = true; confirmar.disabled = true; }
         if (tinha) {
@@ -128,7 +133,11 @@
         }
     }
 
-    function bloco(titulo, itens, quantidade, comMotivo) {
+    function bloco(titulo, itens, quantidade, comMotivo, semCobrancaSePossivel) {
+        // "(sem cobrança)" só é verdade quando NENHUM item do bloco paga: o `religar` sem histórico é cobrado.
+        if (semCobrancaSePossivel && itens.some(function (i) { return Number(i.preco) > 0; })) {
+            titulo = titulo.replace(' (sem cobrança)', '');
+        }
         var caixa = no('div', null, { marginTop: '8px', border: '1px solid var(--ui-border)', borderRadius: '6px', padding: '10px 12px' });
         var detalhes = no('details');
         var sumario = no('summary', titulo + ': ' + quantidade, { cursor: 'pointer', fontWeight: '600', minHeight: '28px' });
@@ -139,6 +148,7 @@
             var extra = [];
             if (item.tribunal) extra.push(item.tribunal);
             if (comMotivo && item.motivo) extra.push(item.motivo);
+            if (Number(item.preco) > 0) extra.push(dinheiro(item.preco));
             if (extra.length) linha.appendChild(no('span', ' — ' + extra.join(' · '), { color: 'var(--ui-text-muted, #6b7280)' }));
             detalhes.appendChild(linha);
         });
@@ -156,7 +166,7 @@
         var c = r.contagem || {};
         var prontos = por('buscar'), acervo = por('religar', 'monitorado'), fora = por('nao_atendido'), ruins = por('invalido');
         resumo.appendChild(bloco('Prontos para buscar', prontos, c.buscar != null ? c.buscar : prontos.length, false));
-        resumo.appendChild(bloco('Já no seu acervo (sem cobrança)', acervo, c.no_acervo != null ? c.no_acervo : acervo.length, false));
+        resumo.appendChild(bloco('Já no seu acervo (sem cobrança)', acervo, c.no_acervo != null ? c.no_acervo : acervo.length, false, true));
         resumo.appendChild(bloco('Tribunal ainda não atendido', fora, c.nao_atendido != null ? c.nao_atendido : fora.length, true));
         resumo.appendChild(bloco('Número com erro de digitação', ruins, c.invalido != null ? c.invalido : ruins.length, true));
     }
@@ -177,16 +187,17 @@
         }
     }
 
-    function aplicarConferencia(r) {
-        conferencia = r;
+    function aplicarConferencia(r, pedido) {
+        conferencia = Object.assign({}, r, { pedido: pedido });
         desenharResumo(r);
         desenharCusto(r);
         var c = r.contagem || {};
         var acionaveis = (c.buscar || 0) + (c.no_acervo || 0);
         var confirmar = $('lote-cnj-confirmar');
         if (!confirmar) return;
-        confirmar.textContent = (c.buscar || 0) > 0
-            ? 'Buscar e monitorar ' + c.buscar + (c.buscar === 1 ? ' processo' : ' processos') + ' · ' + dinheiro(r.custo_agora)
+        var ligados = (r.itens || []).filter(function (i) { return i.grupo === 'buscar' || i.grupo === 'religar'; }).length;
+        confirmar.textContent = ligados > 0
+            ? 'Buscar e monitorar ' + ligados + (ligados === 1 ? ' processo' : ' processos') + ' · ' + dinheiro(r.custo_agora)
             : 'Criar gaveta com ' + acionaveis + (acionaveis === 1 ? ' processo' : ' processos') + ' · ' + dinheiro(r.custo_agora);
         confirmar.hidden = false;
         confirmar.disabled = acionaveis === 0 || r.saldo_suficiente === false;
@@ -197,88 +208,103 @@
         return v === '' || v == null ? null : Number(v);
     }
 
-    function conferir() {
-        if (ocupado) return Promise.resolve();
-        var texto = $('lote-cnj-texto').value;
-        if (contar(texto) === 0) {
-            invalidar(false);
-            mostrarAviso('Cole ao menos um número de processo.');
-            return Promise.resolve();
-        }
-        ocupado = true;
-        var botao = $('lote-cnj-conferir');
-        botao.disabled = true;
-        mostrarAviso('');
-        return enviar('/app/processos/lote-cnj/conferir', { texto: texto, periodo: periodoAtual() })
-            .then(function (res) {
-                if (res.status >= 200 && res.status < 300 && res.json.ok) {
-                    aplicarConferencia(res.json);
-                } else {
-                    invalidar(false);
-                    mostrarAviso(res.json.erro || 'Não foi possível conferir a lista. Tente de novo.');
-                }
-            })
-            .catch(function () { invalidar(false); mostrarAviso('Sem conexão. Tente de novo.'); })
-            .then(function () { ocupado = false; botao.disabled = false; });
-    }
-
     function travarFormulario(travar) {
         ['lote-cnj-texto', 'lote-cnj-gaveta', 'lote-cnj-cliente', 'lote-cnj-periodo', 'lote-cnj-conferir'].forEach(function (id) {
             if ($(id)) $(id).disabled = travar;
         });
     }
 
+    function conferir() {
+        if (ocupado || finalizado) return Promise.resolve();
+        var texto = $('lote-cnj-texto').value;
+        // Só o vazio é barrado aqui: lixo vai ao servidor, que mostra os números com erro de digitação.
+        if (texto.trim() === '') {
+            invalidar(false);
+            mostrarAviso('Cole ao menos um número de processo.');
+            return Promise.resolve();
+        }
+        var pedido = {
+            texto: texto,
+            cliente_id: $('lote-cnj-cliente').value ? Number($('lote-cnj-cliente').value) : null,
+            periodo: periodoAtual(),
+        };
+        var minha = ++geracao;
+        ocupado = true;
+        travarFormulario(true);
+        mostrarAviso('');
+        return enviar('/app/processos/lote-cnj/conferir', { texto: pedido.texto, periodo: pedido.periodo })
+            .then(function (res) {
+                if (minha !== geracao) return; // a lista mudou enquanto o servidor conferia
+                if (res.status >= 200 && res.status < 300 && res.json.ok) {
+                    aplicarConferencia(res.json, pedido);
+                } else {
+                    invalidar(false);
+                    mostrarAviso(res.json.erro || 'Não foi possível conferir a lista. Tente de novo.');
+                }
+            })
+            .catch(function () { if (minha === geracao) { invalidar(false); mostrarAviso('Sem conexão. Tente de novo.'); } })
+            .then(function () { ocupado = false; if (!finalizado) travarFormulario(false); });
+    }
+
     function confirmar() {
         if (ocupado || !conferencia) return Promise.resolve();
         var botao = $('lote-cnj-confirmar');
         var rotulo = botao.textContent;
-        var cliente = $('lote-cnj-cliente') ? $('lote-cnj-cliente').value : '';
+        var c = conferencia; // o que o usuário viu: texto, cliente, frequência e preço
         ocupado = true;
+        travarFormulario(true);
         botao.disabled = true;
         botao.textContent = 'Ativando…';
         mostrarAviso('');
+        function reabrir() { botao.textContent = rotulo; botao.disabled = false; }
         return enviar('/app/processos/lote-cnj', {
-            texto: $('lote-cnj-texto').value,
+            texto: c.pedido.texto,
             gaveta_nome: ($('lote-cnj-gaveta').value || '').trim() || nomePadraoDaGaveta(),
-            cliente_id: cliente ? Number(cliente) : null,
-            periodo: periodoAtual(),
-            preco_confirmado: conferencia.custo_agora,
+            cliente_id: c.pedido.cliente_id,
+            periodo: c.pedido.periodo,
+            preco_confirmado: c.custo_agora,
         }).then(function (res) {
             if (res.status === 409) {
                 ocupado = false;
                 invalidar(false);
-                return conferir().then(function () { mostrarAviso('O preço mudou. Confira o valor atualizado.'); });
+                return conferir().then(function () {
+                    // Se a reconferência falhou, o erro dela já está na tela: não o sobrescreve.
+                    if (conferencia) mostrarAviso('O preço mudou. Confira o valor atualizado.');
+                });
             }
             if (res.status >= 200 && res.status < 300 && res.json.ok) {
                 ocupado = false;
                 return depoisDeAtivar(res.json);
             }
-            botao.textContent = rotulo;
-            botao.disabled = false;
-            mostrarAviso(res.json.erro || 'Não foi possível ativar a lista. Nada foi cobrado.');
+            reabrir();
+            mostrarAviso(res.status === 422
+                ? (res.json.erro || 'Não foi possível ativar a lista.') + ' Nada foi cobrado.'
+                : SEM_CONFIRMACAO);
         }).catch(function () {
-            botao.textContent = rotulo;
-            botao.disabled = false;
-            mostrarAviso('Sem conexão. Confira se a lista foi criada antes de tentar de novo.');
-        }).then(function () { ocupado = false; });
+            reabrir();
+            mostrarAviso(SEM_CONFIRMACAO);
+        }).then(function () { ocupado = false; if (!finalizado) travarFormulario(false); });
+    }
+
+    function digitos(n) { return String(n || '').replace(/\D/g, ''); }
+
+    function falhaDe(p) {
+        var d = digitos(p.numero_formatado || p.numero_cnj);
+        for (var i = 0; i < falhasAtuais.length; i++) if (digitos(falhasAtuais[i].numero) === d && d) return falhasAtuais[i];
+        return null;
     }
 
     function depoisDeAtivar(r) {
+        finalizado = true;
         var botao = $('lote-cnj-confirmar');
         botao.hidden = true;
         travarFormulario(true);
         var resumo = [];
         if (typeof r.cobrado === 'number') resumo.push('Cobrado ' + dinheiro(r.cobrado) + '.');
         if (r.pausados_saldo) resumo.push(r.pausados_saldo + ' pausado(s) por falta de saldo.');
-        var falhas = r.falhas || [];
+        falhasAtuais = r.falhas || [];
         var progresso = $('lote-cnj-progresso');
-        limpar(progresso);
-        falhas.forEach(function (f) {
-            var linha = no('p', null, { margin: '4px 0 0', fontSize: '14px' });
-            linha.appendChild(no('span', f.numero, { fontFamily: 'monospace' }));
-            linha.appendChild(no('span', ' — não ativado: ' + (f.erro || 'erro')));
-            progresso.appendChild(linha);
-        });
+        desenharProgresso(progresso, []);
         if (resumo.length) mostrarAviso(resumo.join(' '));
         var abrirGaveta = $('lote-cnj-abrir-gaveta');
         if (abrirGaveta) abrirGaveta.dataset.url = r.gaveta_url || '';
@@ -295,38 +321,48 @@
     }
 
     function textoDoEstado(p) {
+        var f = falhaDe(p);
+        if (f) return 'não ativado: ' + (f.erro || 'erro');
         var g = p.progresso;
         if (!g) return p.pausado_motivo ? 'Pausado' : (p.coletado ? 'Concluído' : 'Na fila');
         if (g.estado === 'concluido') return 'Concluído';
         if (g.estado === 'indisponivel') return 'Tribunal indisponível';
         if (g.estado === 'nao_localizado') return 'Não localizado';
         if (g.estado === 'erro') return g.mensagem || 'Erro na busca';
-        return (g.label || 'Buscando') + (typeof g.pct === 'number' ? ' · ' + Math.round(g.pct) + '%' : '');
+        // O ProgressoVarredura emite `etapa_label` (e não `label`).
+        return (g.etapa_label || g.label || 'Buscando') + (typeof g.pct === 'number' ? ' · ' + Math.round(g.pct) + '%' : '');
     }
 
     function terminal(p) {
-        if (p.pausado_motivo) return true;
+        if (falhaDe(p) || p.pausado_motivo) return true;
         if (p.progresso) return TERMINAIS.indexOf(p.progresso.estado) !== -1;
         return !!(p.coletado || p.verificado_em);
     }
 
+    function linhaProgresso(alvo, numero, estado) {
+        var linha = no('p', null, { margin: '4px 0 0', fontSize: '14px', overflowWrap: 'anywhere' });
+        linha.appendChild(no('span', numero, { fontFamily: 'monospace' }));
+        linha.appendChild(no('span', ' — ' + estado));
+        alvo.appendChild(linha);
+    }
+
+    /** Linhas do poll + as `falhas` que não têm processo para consultar (o redesenho não as apaga). */
     function desenharProgresso(alvo, processos) {
-        var linhas = {};
         limpar(alvo);
+        var vistos = {};
         processos.forEach(function (p) {
-            var linha = no('p', null, { margin: '4px 0 0', fontSize: '14px', overflowWrap: 'anywhere' });
-            linha.appendChild(no('span', p.numero_formatado || ('#' + p.id), { fontFamily: 'monospace' }));
-            linha.appendChild(no('span', ' — ' + textoDoEstado(p)));
-            alvo.appendChild(linha);
-            linhas[p.id] = linha;
+            vistos[digitos(p.numero_formatado || p.numero_cnj)] = true;
+            linhaProgresso(alvo, p.numero_formatado || ('#' + p.id), textoDoEstado(p));
+        });
+        falhasAtuais.forEach(function (f) {
+            if (!vistos[digitos(f.numero)]) linhaProgresso(alvo, f.numero, 'não ativado: ' + (f.erro || 'erro'));
         });
     }
 
     function iniciarPoll(ids, alvo) {
         pararPoll();
-        var geracao = pollGeracao;
+        var minha = pollGeracao;
         var inicio = Date.now();
-        var ultimo = [];
 
         function lotes() {
             var grupos = [];
@@ -335,21 +371,21 @@
         }
 
         function rodar() {
-            if (geracao !== pollGeracao) return;
+            if (minha !== pollGeracao) return;
             Promise.all(lotes().map(function (g) {
                 return fetch('/app/processos/status?ids=' + g.join(','), {
                     headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
                 }).then(function (r) { return r.json(); });
             })).then(function (respostas) {
-                if (geracao !== pollGeracao) return;
-                ultimo = [];
+                if (minha !== pollGeracao) return;
+                var ultimo = [];
                 respostas.forEach(function (j) { ultimo = ultimo.concat((j && j.processos) || []); });
                 desenharProgresso(alvo, ultimo);
                 var acabou = ultimo.length > 0 && ultimo.every(terminal);
                 if (acabou || Date.now() - inicio >= LIMITE_POLL_MS) { terminar(); return; }
                 timerPoll = setTimeout(rodar, INTERVALO_POLL_MS);
             }).catch(function () {
-                if (geracao !== pollGeracao) return;
+                if (minha !== pollGeracao) return;
                 if (Date.now() - inicio >= LIMITE_POLL_MS) { terminar(); return; }
                 timerPoll = setTimeout(rodar, INTERVALO_POLL_MS);
             });
@@ -357,11 +393,24 @@
         rodar();
     }
 
+    function aberto() {
+        var modal = $('modal-lote-cnj');
+        return !!modal && !(modal.classList && modal.classList.contains('hidden'));
+    }
+
+    function fechar() {
+        pararPoll();
+        painel('modal-lote-cnj', false);
+    }
+
     function abrir(texto) {
         iniciar();
         pararPoll();
         conferencia = null;
+        geracao++;
         ocupado = false;
+        finalizado = false;
+        falhasAtuais = [];
         travarFormulario(false);
         var campo = $('lote-cnj-texto');
         if (!campo) return;
@@ -371,8 +420,8 @@
         limpar($('lote-cnj-custo'));
         limpar($('lote-cnj-progresso'));
         mostrarAviso('');
-        var confirmar = $('lote-cnj-confirmar');
-        if (confirmar) { confirmar.hidden = true; confirmar.disabled = true; }
+        var confirmarBtn = $('lote-cnj-confirmar');
+        if (confirmarBtn) { confirmarBtn.hidden = true; confirmarBtn.disabled = true; }
         var abrirGaveta = $('lote-cnj-abrir-gaveta');
         if (abrirGaveta) abrirGaveta.hidden = true;
         atualizarContagem();
@@ -385,7 +434,6 @@
         if (!modal || modal.__loteCnjBound) return;
         modal.__loteCnjBound = true;
 
-        var texto = $('lote-cnj-texto');
         var removedores = [];
         function ligar(el, tipo, fn) {
             if (!el) return;
@@ -393,11 +441,12 @@
             removedores.push(function () { if (el.removeEventListener) el.removeEventListener(tipo, fn); });
         }
 
-        ligar(texto, 'input', function () { atualizarContagem(); invalidar(); });
+        ligar($('lote-cnj-texto'), 'input', function () { atualizarContagem(); invalidar(); });
         ligar($('lote-cnj-cliente'), 'change', function () { invalidar(); });
         ligar($('lote-cnj-periodo'), 'change', function () { invalidar(); });
         ligar($('lote-cnj-conferir'), 'click', conferir);
         ligar($('lote-cnj-confirmar'), 'click', confirmar);
+        ligar($('btn-fechar-lote-cnj'), 'click', fechar);
         ligar($('lote-cnj-abrir-gaveta'), 'click', function () {
             var url = ($('lote-cnj-abrir-gaveta').dataset || {}).url;
             if (!url) return;
@@ -405,9 +454,6 @@
             try { var u = new URL(url, window.location.origin); url = u.pathname + u.search; } catch (e) { /* mantém a url */ }
             if (typeof window.navigateTo === 'function') window.navigateTo(url); else window.location.href = url;
         });
-        ligar($('btn-lote-cnj'), 'click', function () { abrir(''); });
-        // Atalho dentro do modal "Buscar processos": fecha a busca e abre o drawer vazio.
-        ligar($('link-lote-cnj'), 'click', function () { painel('modal-buscar-processos', false); abrir(''); });
 
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.loteCnj = function () {
@@ -420,10 +466,24 @@
     window.LoteCnj = { abrir: abrir, contar: contar };
     window.iniciarLoteCnj = iniciar;
 
-    // O SPA troca só o #app: o poll de uma tela que saiu não pode seguir batendo no servidor.
-    if (!window.__loteCnjNav) {
-        window.__loteCnjNav = true;
+    // Abertura por DELEGAÇÃO no document, registrada uma vez só: o <script> mora no cabeçalho e
+    // carrega ANTES do markup do drawer (que vem de `_modais`), então ligar o botão direto no
+    // elemento falhava na primeira carga (F5 / URL direta) e só funcionava depois de navegar pelo SPA.
+    // Esc idem: o modal é `:esc-externo`, o componente não o fecha.
+    if (!window.__loteCnjDelegado) {
+        window.__loteCnjDelegado = true;
+        document.addEventListener('click', function (e) {
+            var alvo = e && e.target && e.target.closest ? e.target.closest('#btn-lote-cnj, #link-lote-cnj') : null;
+            if (!alvo) return;
+            if (alvo.id === 'link-lote-cnj') painel('modal-buscar-processos', false);
+            abrir('');
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && aberto()) fechar();
+        });
+        // O SPA troca só o #app: o poll de uma tela que saiu não pode seguir batendo no servidor.
         document.addEventListener('spa:navegou', function () { pararPoll(); iniciar(); });
     }
-    iniciar();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, { once: true });
+    else iniciar();
 })();

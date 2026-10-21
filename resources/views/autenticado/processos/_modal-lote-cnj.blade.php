@@ -4,6 +4,9 @@
      Incluído por `_modais`, que painel e acervo renderizam; o JS é `public/js/processos-lote-cnj.js`
      (carregado junto da busca, em `x-processos.acoes-cabecalho`). Os ids são contrato com ele.
      Só classes que o CSS já compila e tokens `var(--ui-*)`: sem build novo.
+     Também é renderizado em `busca.blade.php` (via `_modais`), que não tem entrada para ele: lá o
+     drawer existe mas nada o abre. Entradas: `#btn-lote-cnj` (acervo), `#link-lote-cnj` (painel e
+     modal "Buscar processos") e a colagem de 2+ números no campo de busca; todas por delegação.
      Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md --}}
 @php
     $loteEmpresaPropria = $clientes->firstWhere('is_empresa_propria', true);

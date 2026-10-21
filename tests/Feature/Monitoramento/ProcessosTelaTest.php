@@ -44,7 +44,7 @@ test('o painel traz o drawer de colar varios numeros e o botao que o abre', func
     $this->actingAs($this->user)->get('/app/processos')
         ->assertOk()
         ->assertSee('id="modal-lote-cnj"', false)
-        ->assertSee('id="btn-lote-cnj"', false)
+        ->assertSee('id="link-lote-cnj"', false)
         ->assertSee('/js/processos-lote-cnj.js', false);
 });
 

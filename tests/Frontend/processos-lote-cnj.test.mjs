@@ -9,44 +9,65 @@ const codigo = readFileSync(new URL('../../public/js/processos-lote-cnj.js', imp
 
 const IDS = ['modal-lote-cnj', 'lote-cnj-texto', 'lote-cnj-contagem', 'lote-cnj-gaveta', 'lote-cnj-cliente',
     'lote-cnj-periodo', 'lote-cnj-resumo', 'lote-cnj-custo', 'lote-cnj-progresso', 'lote-cnj-conferir',
-    'lote-cnj-confirmar', 'lote-cnj-abrir-gaveta', 'lote-cnj-aviso', 'btn-lote-cnj', 'link-lote-cnj'];
+    'lote-cnj-confirmar', 'lote-cnj-abrir-gaveta', 'lote-cnj-aviso', 'btn-lote-cnj', 'link-lote-cnj',
+    'btn-fechar-lote-cnj'];
 
-function tela(respostas = {}) {
-    const els = new Map(), chamadas = [];
+const CONFERIDO = { ok: true, itens: [], contagem: { buscar: 1, no_acervo: 0, nao_atendido: 0, invalido: 0 }, custo_agora: 0.6, custo_mensal_estimado: 18, saldo_suficiente: true };
+
+// `tardio`: o script carrega ANTES do markup do modal (é o que acontece na primeira carga, porque
+// o <script> mora no cabeçalho e `_modais` vem depois); `montar()` insere o markup depois.
+function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
+    const els = new Map(), chamadas = [], aberturas = [], docListeners = {};
     function elemento(id) {
+        const aberto = { hidden: true };
         const el = {
             id, value: '', textContent: '', disabled: false, hidden: false, style: {}, dataset: {}, listeners: {}, children: [],
-            classList: { add() {}, remove() {}, toggle() {} },
+            classList: { add() {}, remove() {}, toggle() {}, contains: (c) => c === 'hidden' && aberto.hidden },
             addEventListener(t, fn) { this.listeners[t] = fn; },
             removeEventListener() {},
             appendChild(c) { this.children.push(c); return c; },
             replaceChildren(...c) { this.children = c; },
             setAttribute() {}, focus() {}, querySelectorAll: () => [],
+            __aberto: aberto,
         };
         els.set(id, el);
         return el;
     }
-    IDS.forEach(elemento);
-    els.get('lote-cnj-confirmar').hidden = true;
+    function montar() {
+        IDS.forEach(elemento);
+        els.get('lote-cnj-confirmar').hidden = true;
+    }
+    if (!tardio) montar();
     const ctx = {
-        window: { _cleanupFunctions: {}, modalPainel() {} },
+        window: {
+            _cleanupFunctions: {},
+            modalPainel(id, abrir) { aberturas.push([id, abrir]); const e = els.get(id); if (e) e.__aberto.hidden = !abrir; },
+        },
         document: {
+            readyState: tardio ? 'loading' : 'complete',
             getElementById: (id) => els.get(id) || null,
             querySelector: () => ({ getAttribute: () => 'tok', content: 'tok' }),
             createElement: () => elemento('x' + els.size),
             createTextNode: (t) => ({ textContent: t }),
-            addEventListener() {}, removeEventListener() {},
+            addEventListener(t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
+            removeEventListener() {},
         },
         Intl, Date, JSON, Math, Promise, setTimeout: () => 0, clearTimeout() {},
-        fetch: async (url, opts) => {
+        fetch: fetchProprio ? (url, opts) => { chamadas.push([url, opts]); return fetchProprio(url, opts); } : async (url, opts) => {
             chamadas.push([url, opts]);
-            const corpo = respostas[url] || { ok: true, itens: [], contagem: { buscar: 1, no_acervo: 0, nao_atendido: 0, invalido: 0 }, custo_agora: 0.6, custo_mensal_estimado: 18, saldo_suficiente: true };
-            return { ok: true, status: 200, json: async () => corpo };
+            const corpo = respostas[url] || CONFERIDO;
+            return { ok: true, status: corpo.__status || 200, json: async () => corpo };
         },
     };
     ctx.window.document = ctx.document;
     vm.runInNewContext(codigo, ctx);
-    return { w: ctx.window, el: (id) => els.get(id), chamadas };
+    const t = { w: ctx.window, el: (id) => els.get(id), chamadas, aberturas, montar };
+    t.docClick = (id) => (docListeners.click || []).forEach((fn) => fn({
+        target: { closest: (sel) => (sel.split(',').map((x) => x.trim().slice(1)).includes(id) ? els.get(id) : null) },
+    }));
+    t.docTecla = (key) => (docListeners.keydown || []).forEach((fn) => fn({ key }));
+    t.corpo = (n) => JSON.parse(chamadas[n][1].body);
+    return t;
 }
 
 const A = '1000744-04.2026.8.26.0022', B = '5001234-56.2025.4.03.6100';
@@ -74,7 +95,7 @@ test('Confirmar fica escondido até conferir e some de novo ao editar o texto', 
 });
 
 test('Confirmar continua desabilitado quando nada é acionável', async () => {
-    const t = tela({ '/app/processos/lote-cnj/conferir': { ok: true, itens: [], contagem: { buscar: 0, no_acervo: 0, nao_atendido: 1, invalido: 1 }, custo_agora: 0, custo_mensal_estimado: 0, saldo_suficiente: true } });
+    const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': { ok: true, itens: [], contagem: { buscar: 0, no_acervo: 0, nao_atendido: 1, invalido: 1 }, custo_agora: 0, custo_mensal_estimado: 0, saldo_suficiente: true } } });
     t.w.iniciarLoteCnj();
     t.el('lote-cnj-texto').value = `${A}\n${B}`;
     await t.el('lote-cnj-conferir').listeners.click();
@@ -83,11 +104,141 @@ test('Confirmar continua desabilitado quando nada é acionável', async () => {
 
 test('o atalho dentro da busca fecha a busca e abre o drawer vazio', () => {
     const t = tela();
-    const aberturas = [];
-    t.w.modalPainel = (id, abrir) => aberturas.push([id, abrir]);
     t.w.iniciarLoteCnj();
     t.el('lote-cnj-texto').value = 'sobra';
-    t.el('link-lote-cnj').listeners.click();
-    assert.deepEqual(aberturas, [['modal-buscar-processos', false], ['modal-lote-cnj', true]]);
+    t.docClick('link-lote-cnj');
+    assert.deepEqual(t.aberturas, [['modal-buscar-processos', false], ['modal-lote-cnj', true]]);
     assert.equal(t.el('lote-cnj-texto').value, '');
+});
+
+test('script carregado antes do markup: o botão e o atalho abrem o drawer assim mesmo (delegação)', () => {
+    const t = tela({ tardio: true });
+    t.montar();
+    t.docClick('btn-lote-cnj');
+    assert.deepEqual(t.aberturas.at(-1), ['modal-lote-cnj', true]);
+    t.docClick('link-lote-cnj');
+    assert.deepEqual(t.aberturas.slice(-2), [['modal-buscar-processos', false], ['modal-lote-cnj', true]]);
+});
+
+test('o X do cabeçalho e o Esc fecham o drawer; Esc com ele fechado não faz nada', () => {
+    const t = tela();
+    t.w.LoteCnj.abrir('');
+    t.el('btn-fechar-lote-cnj').listeners.click();
+    assert.deepEqual(t.aberturas.at(-1), ['modal-lote-cnj', false]);
+
+    t.w.LoteCnj.abrir('');
+    const antes = t.aberturas.length;
+    t.docTecla('Escape');
+    assert.deepEqual(t.aberturas.at(-1), ['modal-lote-cnj', false]);
+    assert.equal(t.aberturas.length, antes + 1);
+
+    const n = t.aberturas.length;
+    t.docTecla('Escape');
+    assert.equal(t.aberturas.length, n);
+});
+
+test('editar o texto com o conferir em voo descarta a resposta atrasada', async () => {
+    let soltar;
+    const t = tela({ fetchProprio: () => new Promise((r) => { soltar = () => r({ ok: true, status: 200, json: async () => CONFERIDO }); }) });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = `${A}\n${B}`;
+    const voo = t.el('lote-cnj-conferir').listeners.click();
+    assert.equal(t.el('lote-cnj-texto').disabled, true, 'formulário travado durante o conferir');
+    t.el('lote-cnj-texto').value = A;
+    t.el('lote-cnj-texto').listeners.input();
+    soltar();
+    await voo;
+    assert.equal(t.el('lote-cnj-confirmar').hidden, true);
+});
+
+test('Confirmar envia o texto, o cliente e a frequência CONFERIDOS e o preço mostrado', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj': { ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [], cobrado: 0.6, falhas: [], pausados_saldo: 0 } } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = `${A}\n${B}`;
+    t.el('lote-cnj-cliente').value = '7';
+    t.el('lote-cnj-periodo').value = '3';
+    await t.el('lote-cnj-conferir').listeners.click();
+    t.el('lote-cnj-texto').value = 'outra coisa';   // mudança sem evento
+    t.el('lote-cnj-cliente').value = '9';
+    const voo = t.el('lote-cnj-confirmar').listeners.click();
+    assert.equal(t.el('lote-cnj-confirmar').textContent, 'Ativando…');
+    assert.equal(t.el('lote-cnj-confirmar').disabled, true);
+    await voo;
+    const corpo = t.corpo(1);
+    assert.equal(corpo.texto, `${A}\n${B}`);
+    assert.equal(corpo.cliente_id, 7);
+    assert.equal(corpo.periodo, 3);
+    assert.equal(corpo.preco_confirmado, 0.6);
+});
+
+test('409 reconfere sozinho e avisa que o preço mudou', async () => {
+    const t = tela({ fetchProprio: async (url) => {
+        if (url === '/app/processos/lote-cnj') return { ok: false, status: 409, json: async () => ({ ok: false, codigo: 'preco_mudou' }) };
+        return { ok: true, status: 200, json: async () => ({ ...CONFERIDO, custo_agora: 0.9 }) };
+    } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = `${A}\n${B}`;
+    await t.el('lote-cnj-conferir').listeners.click();
+    await t.el('lote-cnj-confirmar').listeners.click();
+    assert.equal(t.chamadas.length, 3);
+    assert.equal(t.el('lote-cnj-aviso').textContent, 'O preço mudou. Confira o valor atualizado.');
+    assert.match(t.el('lote-cnj-confirmar').textContent, /R\$ 0,90/);
+});
+
+test('erro de rede no confirmar não promete que nada foi cobrado', async () => {
+    const t = tela({ fetchProprio: async (url) => {
+        if (url === '/app/processos/lote-cnj') throw new Error('rede');
+        return { ok: true, status: 200, json: async () => CONFERIDO };
+    } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    await t.el('lote-cnj-conferir').listeners.click();
+    await t.el('lote-cnj-confirmar').listeners.click();
+    assert.match(t.el('lote-cnj-aviso').textContent, /parte da lista pode ter sido criada/);
+    assert.doesNotMatch(t.el('lote-cnj-aviso').textContent, /Nada foi cobrado/);
+});
+
+test('texto só com lixo vai ao servidor (ele mostra os inválidos); vazio não', async () => {
+    const t = tela();
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = '   ';
+    await t.el('lote-cnj-conferir').listeners.click();
+    assert.equal(t.chamadas.length, 0);
+    t.el('lote-cnj-texto').value = '123-abc';
+    await t.el('lote-cnj-conferir').listeners.click();
+    assert.equal(t.chamadas.length, 1);
+});
+
+test('acervo: preço por linha, título sem "sem cobrança" quando algum item é cobrado, N = buscar + religar', async () => {
+    const itens = [
+        { numero: '1', numero_formatado: A, grupo: 'buscar', preco: 0.6 },
+        { numero: '2', numero_formatado: B, grupo: 'religar', preco: 0.6 },
+        { numero: '3', numero_formatado: 'C', grupo: 'monitorado', preco: 0 },
+    ];
+    const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': { ...CONFERIDO, itens, contagem: { buscar: 1, no_acervo: 2, nao_atendido: 0, invalido: 0 }, custo_agora: 1.2 } } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    await t.el('lote-cnj-conferir').listeners.click();
+    assert.match(t.el('lote-cnj-confirmar').textContent, /^Buscar e monitorar 2 processos · R\$ 1,20$/);
+    const textos = JSON.stringify(t.el('lote-cnj-resumo'), (k, v) => (k === 'listeners' || k === 'classList' || k === '__aberto' ? undefined : v));
+    assert.doesNotMatch(textos, /sem cobrança/);
+    assert.match(textos, /R\$ 0,60/);
+});
+
+test('número em `falhas` conta como terminal: o poll acaba e "Abrir a gaveta" aparece', async () => {
+    const t = tela({ fetchProprio: async (url) => {
+        if (url.startsWith('/app/processos/status')) {
+            return { ok: true, status: 200, json: async () => ({ processos: [{ id: 5, numero_formatado: A, progresso: { estado: 'andamento', etapa_label: 'Consultando' } }] }) };
+        }
+        if (url === '/app/processos/lote-cnj') {
+            return { ok: true, status: 200, json: async () => ({ ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [5], cobrado: 0, falhas: [{ numero: '10007440420268260022', erro: 'sem saldo' }], pausados_saldo: 0 }) };
+        }
+        return { ok: true, status: 200, json: async () => CONFERIDO };
+    } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    await t.el('lote-cnj-conferir').listeners.click();
+    await t.el('lote-cnj-confirmar').listeners.click();
+    for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
+    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, false);
 });
