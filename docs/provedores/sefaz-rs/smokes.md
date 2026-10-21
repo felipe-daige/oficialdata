@@ -73,3 +73,6 @@ Log 21/10/2026 — CCC: reserva central de processo/aba ativada no atendente oci
 
 
 Log 21/10/2026 — CCC preparado para login humano em rpa-humano-ccc, volume rpa-perfil-ccc, rede própria172.17.0.3 e limites1CPU/1GiB. Chrome sem CDP, entrada oficial /NFE/CCC, VNC5905 temporário restrito ao IP autorizado com expiração15min. Atendente produtivo preservado EXPIRADA, fila vazia. Login, integração e consulta real ainda pendentes; sem reativação comercial.
+
+
+Log 21/10/2026 — CCC isolado: login confirmado visualmente em /NFE/CCC com identificação autenticada e formulário de consulta. Usuário habilitou depuração; núcleo compartilhado instalado no rpa-humano-ccc com catálogo ccc-humano externo/consentido, sem reinício automático. Keep-alive existente, intervalo2min, primeira rodada VIVO conferida06:21:25Z e leases{}. RPA_TOKEN/TWOCAPTCHA_KEY vazios, sinais apenas locais. Nenhuma consulta por documento, emissão ou reativação comercial. Atendente produtivo ainda no perfil antigo; migração e smoke real pendentes.
