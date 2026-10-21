@@ -484,6 +484,8 @@ class TrilhaConsultasService
             'interna' => $interna,
             'margem' => ! $interna && $medido && $receita !== null ? round($receita - $custo, 2) : null,
             'ultima' => $r->ultima ? \Illuminate\Support\Carbon::parse($r->ultima) : null,
+            // Quando o pedido nasceu — a coluna "Quando" da trilha (redesenho de 21/10/2026).
+            'criado_em' => $r->lote_criado_em ? \Illuminate\Support\Carbon::parse($r->lote_criado_em) : null,
             // Do pedido ao fechamento do lote — existe para trás, porque as duas datas sempre foram
             // gravadas. Lote em andamento fica `null`: medir até "agora" seria um número que muda
             // a cada recarga. Fonte de duas etapas fecha o lote no protocolo, então isto é a espera

@@ -60,15 +60,19 @@ test('etapa correndo: em andamento, nunca traço', function () {
     CarbonImmutable::setTestNow($agora);
     $t0 = $agora->subMinutes(3);
     $protocolo = $t0->addSeconds(20);
-    $tempo = TempoResumido::daFonte(null, trAssincrono($t0, [
+    $assincrono = trAssincrono($t0, [
         trEtapa('Pedido', $t0, $protocolo),
         trEtapa('Resultado', $protocolo, null, true, $agora),
         trEtapa('Repasse', null, null),
-    ]));
-    CarbonImmutable::setTestNow();
+    ]);
+    $tempo = TempoResumido::daFonte(null, $assincrono);
 
+    // O número corre na tela: `correndo_ms` alimenta o contador ao vivo (`data-trilha-decorrido-ms`).
     expect($tempo->texto)->toBe('em andamento · 3 min')
-        ->and($tempo->legenda)->toBe('pedido 20,0 s · resultado em andamento');
+        ->and($tempo->correndo_ms)->toBe(180000)
+        ->and($tempo->legenda)->toBe('pedido 20,0 s · resultado em andamento')
+        ->and(TempoResumido::doPedido(null, [$assincrono])->correndo_ms)->toBe(180000);
+    CarbonImmutable::setTestNow();
 });
 
 test('fonte síncrona: só o número', function () {
@@ -77,6 +81,7 @@ test('fonte síncrona: só o número', function () {
     expect($tempo->texto)->toBe('18,0 s')
         ->and($tempo->legenda)->toBeNull()
         ->and($tempo->completa)->toBeNull()
+        ->and($tempo->correndo_ms)->toBeNull()
         ->and(TempoResumido::daFonte(null, null)->texto)->toBe('—');
 });
 

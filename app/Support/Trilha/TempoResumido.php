@@ -30,11 +30,16 @@ final class TempoResumido
     /** O marco que fecha cada etapa, na sequência completa. */
     private const MARCOS = ['Pedido' => 'pedido', 'Resultado' => 'resultado', 'Repasse' => 'entregue'];
 
-    /** @return object{texto: string, legenda: ?string, completa: ?string, ms: ?int} */
+    /**
+     * `correndo_ms` só existe com uma etapa em andamento: é o decorrido que o contador ao vivo da
+     * tela (`data-trilha-decorrido-ms`) faz andar a partir daqui.
+     *
+     * @return object{texto: string, legenda: ?string, completa: ?string, ms: ?int, correndo_ms: ?int}
+     */
     public static function daFonte(?int $tempoMs, ?object $assincrono): object
     {
         if ($assincrono === null) {
-            return (object) ['texto' => Duracao::humana($tempoMs), 'legenda' => null, 'completa' => null, 'ms' => $tempoMs];
+            return (object) ['texto' => Duracao::humana($tempoMs), 'legenda' => null, 'completa' => null, 'ms' => $tempoMs, 'correndo_ms' => null];
         }
 
         $etapas = collect($assincrono->etapas);
@@ -69,6 +74,7 @@ final class TempoResumido
             'legenda' => $partes === [] ? null : implode(' · ', $partes),
             'completa' => $completa,
             'ms' => $ms,
+            'correndo_ms' => $correndo ? $ms : null,
         ];
     }
 
@@ -77,7 +83,7 @@ final class TempoResumido
      * pesa); senão a duração do lote, do início ao fechamento.
      *
      * @param  iterable<object>  $assincronos
-     * @return object{texto: string, legenda: ?string}
+     * @return object{texto: string, legenda: ?string, correndo_ms: ?int}
      */
     public static function doPedido(?int $duracaoMs, iterable $assincronos): object
     {
@@ -85,9 +91,9 @@ final class TempoResumido
             ->filter(fn (object $t) => $t->ms !== null)->sortByDesc('ms')->first();
 
         if ($maisLonga === null) {
-            return (object) ['texto' => Duracao::humana($duracaoMs), 'legenda' => null];
+            return (object) ['texto' => Duracao::humana($duracaoMs), 'legenda' => null, 'correndo_ms' => null];
         }
 
-        return (object) ['texto' => $maisLonga->texto, 'legenda' => 'inclui a espera da origem'];
+        return (object) ['texto' => $maisLonga->texto, 'legenda' => 'inclui a espera da origem', 'correndo_ms' => $maisLonga->correndo_ms];
     }
 }

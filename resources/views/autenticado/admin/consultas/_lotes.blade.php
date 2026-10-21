@@ -2,173 +2,156 @@
 @use('App\Support\Documento')
 @use('App\Support\HoraBr')
         <div class="bg-white rounded border border-gray-300 overflow-hidden trilha-caixa">
-            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-center justify-between gap-2 trilha-resumo">
-                <span class="text-base font-semibold text-gray-900 trilha-resumo__titulo">
+            <div class="bg-gray-50 px-4 py-2 border-b border-gray-200 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 class="text-base font-semibold text-gray-900">{{ $aba === 'certidoes' ? 'Disparos' : 'Pedidos' }} <span class="font-normal text-gray-500">· mais recentes primeiro</span></h2>
+                <span class="text-sm text-gray-500">
                     {{ number_format($lotes->total(), 0, ',', '.') }} {{ $aba === 'certidoes' ? 'disparo(s)' : 'pedido(s)' }} ·
-                    {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s)
+                    {{ number_format($resumo->alvos, 0, ',', '.') }} alvo(s) em {{ number_format($resumo->lotes, 0, ',', '.') }} lote(s) · clique para ver cada fonte
                 </span>
             </div>
             <div class="overflow-x-auto">
-            {{-- `trilha-lotes`: no celular o <tr> do lote vira card em grid próprio, como o
-                 `.admin-users-table`. O `tabela-cards` genérico rotula célula a célula e o
-                 cabeçalho fechado media 284px — 25 lotes davam 8 telas de rolagem. --}}
-            <table class="w-full text-sm tabela-cards trilha-lotes">
+            {{-- `trilha-pedidos` (redesenho de 21/10/2026): uma linha por pedido, de altura fixa, com as
+                 cinco respostas — resultado, tempo, quem, custo, cobrado. O detalhe de cada fonte mora no
+                 expandir; no celular a linha vira cartão (`admin-console.css`). --}}
+            <table class="w-full text-sm trilha-pedidos">
                 <thead class="bg-gray-50 text-sm text-gray-500">
                     <tr>
+                        <th class="px-3 py-2.5"><span class="sr-only">Abrir</span></th>
+                        <th class="px-3 py-2.5 text-left">Quando</th>
                         <th class="px-3 py-2.5 text-left">Pedido</th>
-                        <th class="px-3 py-2.5 text-left">Usuário</th>
-                        <th class="px-3 py-2.5 text-left">Alvo</th>
-                        <th class="px-3 py-2.5 text-left">Fontes</th>
-                        <th class="px-3 py-2.5 text-right" title="Custo: o que a OficialData pagou aos provedores nas fontes deste pedido. Cobrado: o débito do lote inteiro.">Dinheiro</th>
-                        <th class="px-3 py-2.5 text-left">Horários e tempos</th>
+                        <th class="px-3 py-2.5 text-left">Quem pediu</th>
+                        <th class="px-3 py-2.5 text-left">Resultado</th>
+                        <th class="px-3 py-2.5 text-left">Tempo</th>
+                        <th class="px-3 py-2.5 text-right" title="O que a OficialData pagou aos provedores nas fontes deste pedido (ledger provedor_custos).">Custo</th>
+                        <th class="px-3 py-2.5 text-right" title="O débito do lote inteiro, menos o estornado.">Cobrado</th>
+                        <th class="px-3 py-2.5 text-right" title="Receita (cobrado sem bônus) menos custo. Contas internas ficam fora.">Margem</th>
                     </tr>
                 </thead>
                 @forelse($lotes as $lote)
                     @php($_linhas = $linhasPorLote[$lote->id] ?? collect())
+                    @php($_assinc = $temposPorLote->get($lote->id) ?? collect())
+                    @php($_tempo = \App\Support\Trilha\TempoResumido::doPedido($lote->duracao_ms, $_assinc))
+                    @php($_outrosExecutores = $lote->executores->reject(fn ($e) => (int) $e->id === (int) $lote->user_id))
                     <tbody class="border-t border-gray-200" data-consulta-lote="{{ $lote->id }}" data-aberto="{{ $_expandir ? '1' : '0' }}">
-                        {{-- O card inteiro abre: mirar num chevron de 44px com o polegar é o que
-                             faz uma tela "ter mobile" no papel e não no uso. O handler mora aqui e
-                             NÃO no botão — nos dois, o clique no chevron borbulharia e o lote
-                             abriria e fecharia no mesmo toque. O `closest('a')` deixa os links
-                             (usuário) navegarem sem abrir um lote que a navegação vai descartar. --}}
-                        <tr class="trilha-lote-cab {{ $temposPorLote->has($lote->id) ? 'trilha-lote-cab--assincrona' : '' }}" style="cursor:pointer"
+                        {{-- A linha inteira abre: mirar num chevron de 44px com o polegar é o que faz uma tela
+                             "ter mobile" no papel e não no uso. O handler mora aqui e NÃO no botão — nos dois, o
+                             clique no chevron borbulharia e o lote abriria e fecharia no mesmo toque. O
+                             `closest('a')` deixa os links (usuário) navegarem sem abrir o lote. --}}
+                        <tr class="trilha-lote-cab" style="cursor:pointer"
                             onclick="if(event.target.closest('a'))return;var g=this.closest('tbody'),b=this.querySelector('button[aria-expanded]'),f=g.dataset.aberto==='1';g.dataset.aberto=f?'0':'1';g.querySelector('.trilha-fontes').hidden=f;b.setAttribute('aria-expanded',f?'false':'true');b.firstElementChild.textContent=f?'▸':'▾';">
-                            <td class="px-3 py-2 align-top trilha-cel--pedido" data-label="Pedido">
-                                {{-- O botão fica pelo teclado e pelo leitor de tela: Enter nele
-                                     dispara o mesmo click, que sobe para a linha. --}}
-                                <button data-admin-control="selection" type="button" aria-controls="trilha-fontes-{{ $lote->id }}" aria-expanded="{{ $_expandir ? 'true' : 'false' }}"
-                                        class="flex items-center gap-1 font-mono text-sm text-gray-900 hover:underline">
-                                    <span style="width:.7rem;display:inline-block;color:#9ca3af">{{ $_expandir ? '▾' : '▸' }}</span>#{{ $lote->id }}
-                                </button>
-                                <div class="text-sm text-gray-500 trilha-status">{{ $lote->status_label }}</div>
-                                <div class="text-sm text-gray-500" title="Tela de onde o pedido saiu">via {{ $lote->tela }}</div>
+                            <td class="px-3 py-2 align-top trilha-pcel--seta">
+                                {{-- Pelo teclado e pelo leitor de tela: Enter no botão dispara o click, que sobe para a linha. --}}
+                                <button data-admin-control="selection" type="button" class="trilha-seta" aria-controls="trilha-fontes-{{ $lote->id }}"
+                                        aria-expanded="{{ $_expandir ? 'true' : 'false' }}" aria-label="Ver as fontes do pedido #{{ $lote->id }}"><span aria-hidden="true">{{ $_expandir ? '▾' : '▸' }}</span></button>
                             </td>
-                            {{-- Autoria só acrescenta informação quando alguém além do titular
-                                 executou. A conta responsável segue visível em todos os casos. --}}
-                            @php($_outrosExecutores = $lote->executores->reject(fn ($e) => (int) $e->id === (int) $lote->user_id))
-                            <td class="px-3 py-2 align-top trilha-cel--usuario" data-label="Usuário">
-                                <div class="trilha-quem">
-                                    @if($_outrosExecutores->isNotEmpty())
-                                        <span class="trilha-quem__rotulo">Consultado por</span>
-                                        @foreach($_outrosExecutores as $executor)
-                                            <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="trilha-quem__nome hover:underline">{{ $executor->name }}</a>@if(! $loop->last),@endif
-                                        @endforeach
-                                    @else
-                                        <span class="trilha-quem__rotulo">Conta responsável</span>
-                                    @endif
-                                    <div class="trilha-quem__conta">@if($_outrosExecutores->isNotEmpty())na conta de @endif<a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="hover:underline">{{ $lote->user_nome }}</a></div>
-                                </div>
-                                <div class="trilha-quem-desktop">
-                                    <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline">{{ $lote->user_nome }}</a>
-                                    <div class="text-sm text-gray-500">{{ $lote->user_email }}</div>
-                                    <div class="text-sm text-gray-500">Conta responsável</div>
-                                    @foreach($_outrosExecutores as $executor)
-                                        <div class="text-sm text-gray-600">Executor:
-                                            <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="hover:underline">{{ $executor->name }} — {{ $executor->email }}</a>
-                                        </div>
-                                    @endforeach
-                                </div>
+                            <td class="px-3 py-2 align-top whitespace-nowrap trilha-pcel--quando" data-col="quando">
+                                <div class="font-semibold text-gray-900 tabular-nums">{{ $_fmt($lote->criado_em ?? $lote->ultima, 'H:i') ?? '—' }}</div>
+                                <div class="text-sm text-gray-500 tabular-nums">{{ $_fmt($lote->criado_em ?? $lote->ultima, 'd/m/Y') }}</div>
                             </td>
-                            {{-- O alvo é o ASSUNTO do pedido: no celular vira o bloco de destaque do
-                                 card, com rótulo próprio (lá não existe cabeçalho de coluna). --}}
-                            <td class="px-3 py-2 align-top trilha-cel--alvo" data-label="Alvo">
+                            {{-- O alvo é o ASSUNTO do pedido: no celular vira o destaque do cartão. --}}
+                            <td class="px-3 py-2 align-top trilha-pcel--pedido" data-col="pedido">
                                 <div class="trilha-alvo">
-                                    <div class="trilha-rotulo-mobile">{{ $lote->alvos === 1 ? 'Alvo' : 'Alvos' }}</div>
                                     @if($lote->alvos === 1)
-                                        {{-- Sem razão social o documento é o que identifica: um "—" na
-                                             primeira linha e o CPF embaixo parecia alvo vazio. --}}
+                                        {{-- Sem razão social o documento é o que identifica: um "—" na primeira
+                                             linha e o CPF embaixo parecia alvo vazio. --}}
                                         @if(filled($lote->alvo_nome) || ! $lote->alvo_documento)
-                                            <div class="text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
+                                            <div class="font-semibold text-gray-900">{{ $lote->alvo_nome ?: '—' }}</div>
                                         @endif
                                         @if($lote->alvo_documento)
-                                            <div class="text-sm font-mono {{ filled($lote->alvo_nome) ? 'text-gray-500' : 'text-gray-900 trilha-alvo__doc-principal' }}">{{ Documento::formatar($lote->alvo_documento) }}</div>
+                                            <div class="text-sm font-mono {{ filled($lote->alvo_nome) ? 'text-gray-500' : 'font-semibold text-gray-900' }}">{{ Documento::formatar($lote->alvo_documento) }}</div>
                                         @endif
                                     @else
-                                        <div class="text-gray-900">{{ $lote->alvos }} alvos</div>
+                                        <div class="font-semibold text-gray-900">{{ $lote->alvos }} alvos</div>
                                     @endif
                                 </div>
+                                <div class="text-sm text-gray-600 mt-0.5">
+                                    <span class="font-mono">#{{ $lote->id }}</span> · <span class="trilha-status">{{ $lote->status_label }}</span>
+                                    · {{ $lote->fontes }} {{ $lote->fontes === 1 ? 'fonte' : 'fontes' }} · <span title="Tela de onde o pedido saiu">via {{ $lote->tela }}</span>
+                                </div>
                             </td>
-                            <td class="px-3 py-2 align-top trilha-cel--fontes" data-label="Fontes">
-                                <div class="text-gray-900">{{ $lote->fontes }} {{ $lote->fontes === 1 ? 'fonte' : 'fontes' }}</div>
-                                {{-- A quebra por desfecho é o que faz o cabeçalho valer sozinho: sem
-                                     ela o operador teria de abrir todos os lotes para achar a falha. --}}
-                                <div class="flex flex-wrap gap-1 mt-0.5">
+                            {{-- Quem apertou, e de quem é a conta: o lote é cobrado do dono e executado por qualquer assento. --}}
+                            <td class="px-3 py-2 align-top trilha-pcel--quem" data-col="quem">
+                                @if($_outrosExecutores->isNotEmpty())
+                                    <div>
+                                        @foreach($_outrosExecutores as $executor)
+                                            <a href="{{ route('app.admin.consultas', ['user' => $executor->id]) }}" class="text-gray-900 hover:underline" title="{{ $executor->email }}">{{ $executor->name }}</a>@if(! $loop->last), @endif
+                                        @endforeach
+                                    </div>
+                                    <div class="text-sm text-gray-500">membro · conta de <a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="hover:underline" title="{{ $lote->user_email }}">{{ $lote->user_nome }}</a></div>
+                                @else
+                                    <div><a href="{{ route('app.admin.consultas', ['user' => $lote->user_id]) }}" class="text-gray-900 hover:underline" title="{{ $lote->user_email }}">{{ $lote->user_nome }}</a></div>
+                                    <div class="text-sm text-gray-500">{{ $lote->interna ? 'conta interna' : 'dono da conta' }}</div>
+                                @endif
+                            </td>
+                            {{-- A quebra por desfecho faz a linha valer sozinha: sem ela o operador abriria todos os lotes para achar a falha. --}}
+                            <td class="px-3 py-2 align-top trilha-pcel--resultado" data-col="resultado">
+                                <div class="flex flex-wrap gap-1">
                                     @foreach($lote->desfechos as $_status => $_quantas)
                                         @php([$_cor, $_fundo] = $_tom($_status))
                                         <span class="whitespace-nowrap px-1.5 py-0.5 rounded text-sm font-semibold"
-                                              style="color:{{ $_cor }};background-color:{{ $_fundo }}">
-                                            {{ $_quantas }} {{ $_rotulo[$_status] ?? $_status }}
-                                        </span>
+                                              style="color:{{ $_cor }};background-color:{{ $_fundo }}">{{ $_quantas }} {{ $_rotulo[$_status] ?? $_status }}</span>
                                     @endforeach
                                 </div>
                             </td>
-                            <td class="px-3 py-2 align-top text-right text-sm whitespace-nowrap trilha-cel--dinheiro" data-label="Dinheiro">
-                                {{-- Wrapper único: no card do celular a célula é flex e três divs
-                                     irmãs entrariam na mesma linha, colando "cobrado" no valor. --}}
-                                <div class="trilha-dinheiro">
-                                    @if($lote->custo_medido)
-                                        <div class="text-gray-600">{{ Dinheiro::brl($lote->custo) }} <span class="text-gray-500">custo</span></div>
-                                    @else
-                                        <div class="text-gray-500" title="Este pedido queimou chamada faturada pela origem e não tem linha em provedor_custos (vínculo gravado só a partir de 08/09/2026). Zero aqui seria invenção.">— <span>custo não medido</span></div>
-                                    @endif
-                                    <div class="text-gray-900">{{ Dinheiro::brl($lote->cobrado) }}
-                                        <span class="text-gray-500">cobrado</span>
-                                        @if($lote->estornado > 0)
-                                            <span class="text-gray-500" title="Bruto de {{ Dinheiro::brl($lote->cobrado + $lote->estornado) }} menos {{ Dinheiro::brl($lote->estornado) }} estornados por fonte que não entregou.">(líq.)</span>
-                                        @endif
-                                    </div>
-                                    {{-- A margem sai da RECEITA, não do cobrado: o que foi pago com
-                                         trial/ajuste/saldo do plano não trouxe dinheiro. --}}
-                                    @if($lote->receita === null)
-                                        <div class="text-gray-500" title="Lote cobrado sem débito rateado no ledger: não dá para separar o que foi dinheiro do que foi bônus.">— <span>receita não medida</span></div>
-                                    @elseif($lote->bonus > 0)
-                                        <div class="text-gray-900">{{ Dinheiro::brl($lote->receita) }} <span class="text-gray-500">receita</span>
-                                            <span class="px-1.5 rounded font-semibold" style="color:#1d4ed8;background-color:#dbeafe" title="Parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano).">{{ Dinheiro::brl($lote->bonus) }} bônus</span>
-                                        </div>
-                                    @endif
-                                    @if($lote->interna)
-                                        <div class="text-gray-500" title="Conta interna (admin, e-mail do domínio próprio ou smoke): fora da margem.">— <span>conta interna</span></div>
-                                    @elseif($lote->custo_medido && $lote->margem !== null)
-                                        <div style="color:{{ $lote->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($lote->margem) }} <span class="text-gray-500">margem</span></div>
-                                    @else
-                                        <div class="text-gray-500">— <span>margem</span></div>
-                                    @endif
-                                </div>
+                            <td class="px-3 py-2 align-top trilha-pcel--tempo" data-col="tempo">
+                                {{-- Etapa ainda correndo: o número anda na tela a partir do decorrido do servidor. --}}
+                                <div class="font-semibold text-gray-900 tabular-nums whitespace-nowrap">@if($_tempo->correndo_ms !== null)em andamento · <span data-trilha-decorrido-ms="{{ $_tempo->correndo_ms }}">{{ \App\Support\Duracao::humana($_tempo->correndo_ms) }}</span>@else{{ $_tempo->texto }}@endif</div>
+                                @if($_tempo->legenda)
+                                    <div class="text-sm text-gray-500">{{ $_tempo->legenda }}</div>
+                                @endif
                             </td>
-                            <td class="px-3 py-2 align-top text-sm text-gray-500 whitespace-nowrap trilha-cel--data" data-label="Horários e tempos">
-                                @if(($temposPorLote->get($lote->id) ?? collect())->isNotEmpty())
-                                    @include('autenticado.admin.consultas._tempos', ['tempos' => $temposPorLote->get($lote->id), 'identificarFonte' => $lote->fontes > 1])
+                            <td class="px-3 py-2 align-top text-right whitespace-nowrap tabular-nums trilha-pcel--custo" data-col="custo">
+                                @if($lote->custo_medido)
+                                    <div class="text-gray-900">{{ Dinheiro::brl($lote->custo) }}</div>
                                 @else
-                                    {{ $_fmt($lote->ultima) ?? '—' }}
-                                    @if($lote->duracao_ms !== null)
-                                        <div title="Do início ao fechamento do processamento desta consulta.">Processamento: {{ \App\Support\Duracao::humana($lote->duracao_ms) }}</div>
-                                    @endif
+                                    <div class="text-gray-500" title="Este pedido queimou chamada faturada pela origem e não tem linha em provedor_custos (vínculo gravado só a partir de 08/09/2026). Zero aqui seria invenção.">não medido</div>
+                                @endif
+                            </td>
+                            <td class="px-3 py-2 align-top text-right whitespace-nowrap tabular-nums trilha-pcel--cobrado" data-col="cobrado">
+                                <div class="font-semibold text-gray-900">{{ Dinheiro::brl($lote->cobrado) }}@if($lote->estornado > 0)<span class="font-normal text-gray-500" title="Bruto de {{ Dinheiro::brl($lote->cobrado + $lote->estornado) }} menos {{ Dinheiro::brl($lote->estornado) }} estornados por fonte que não entregou."> líq.</span>@endif</div>
+                                {{-- Cobrado não é receita: o que saiu de saldo promocional não trouxe dinheiro. --}}
+                                @if($lote->receita === null && $lote->cobrado > 0)
+                                    <div class="text-sm text-gray-500" title="Lote cobrado sem débito rateado no ledger: não dá para separar dinheiro de bônus.">receita não medida</div>
+                                @elseif($lote->bonus > 0)
+                                    <div class="text-sm" style="color:var(--ui-tint-action-text)" title="Parte do cobrado que saiu de saldo promocional (trial, ajuste do admin, saldo do plano).">{{ Dinheiro::brl($lote->bonus) }} em bônus</div>
+                                @endif
+                            </td>
+                            <td class="px-3 py-2 align-top text-right whitespace-nowrap tabular-nums trilha-pcel--margem" data-col="margem">
+                                @if($lote->interna)
+                                    <div class="text-gray-500" title="Conta interna (admin, e-mail do domínio próprio ou smoke): fora da margem.">interno</div>
+                                @elseif($lote->custo_medido && $lote->margem !== null)
+                                    <div class="font-semibold" style="color:{{ $lote->margem < 0 ? 'var(--ui-tint-red-text)' : 'var(--ui-tint-green-text)' }}">{{ Dinheiro::brl($lote->margem) }}</div>
+                                @else
+                                    <div class="text-gray-500">—</div>
                                 @endif
                             </td>
                         </tr>
                         <tr id="trilha-fontes-{{ $lote->id }}" class="trilha-fontes" @if(! $_expandir) hidden @endif>
-                            <td colspan="6" class="px-3 pb-3 pt-0" style="background-color:#f9fafb">
-                                <table class="w-full text-sm tabela-cards trilha-fontes-tabela">
+                            <td colspan="9" class="px-3 pb-3 pt-0 trilha-fontes__celula">
+                                <table class="w-full text-sm trilha-pedidos-fontes">
                                     <thead class="text-sm text-gray-500">
                                         <tr>
-                                            <th class="px-2 py-1.5 text-left">Data</th>
-                                            @if($lote->alvos > 1)<th class="px-2 py-1.5 text-left">Alvo</th>@endif
                                             <th class="px-2 py-1.5 text-left">Fonte</th>
+                                            @if($lote->alvos > 1)<th class="px-2 py-1.5 text-left">Alvo</th>@endif
                                             <th class="px-2 py-1.5 text-left">Resultado</th>
                                             <th class="px-2 py-1.5 text-left">Código</th>
-                                            <th class="px-2 py-1.5 text-right">Custo provedor</th>
+                                            <th class="px-2 py-1.5 text-left">Tempo</th>
+                                            <th class="px-2 py-1.5 text-right">Custo</th>
                                             <th class="px-2 py-1.5 text-right" title="O que o cliente pagou por esta fonte no pedido, antes de estorno. Registrado desde 30/09/2026, só em consulta avulsa.">Cobrado</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-gray-200">
-                                    @foreach($_linhas as $linha)
+                                    @forelse($_linhas as $linha)
                                         @php([$_cor, $_fundo] = $_tom($linha->status))
+                                        {{-- O tempo da fonte é um número só; a sequência de etapas vai no title. A fonte
+                                             assíncrona liga ao pedido de documento pelo id; a pesquisa prévia, pelo documento. --}}
+                                        @php($_tempoFonte = \App\Support\Trilha\TempoResumido::daFonte($linha->tempo_ms ?? null, $_assinc->first(fn ($t) => ($linha->pedido_id !== null && (string) $t->id === (string) $linha->pedido_id) || ($linha->fonte_chave === 'pesquisa_previa_bens' && str_starts_with((string) $t->id, 'pesquisa-') && $t->documento === $linha->alvo_documento))))
                                         <tr>
-                                            <td class="px-2 py-1.5 text-sm text-gray-500 whitespace-nowrap trilha-fcel--data" data-label="Data">
-                                                {{ $_fmt($linha->consultado_em) ?? '—' }}
-                                                @if(($linha->tempo_ms ?? null) !== null)
-                                                    <div title="Soma das chamadas desta fonte à origem neste pedido (medido desde 25/09/2026).">chamadas: {{ \App\Support\Duracao::humana($linha->tempo_ms) }}</div>
-                                                @endif
+                                            <td class="px-2 py-1.5 text-gray-700 trilha-fcel--fonte" data-label="Fonte">
+                                                <div>
+                                                    <div>{{ $linha->fonte_nome }}</div>
+                                                    <div class="text-sm text-gray-500 font-mono">{{ $linha->fonte_chave }}</div>
+                                                </div>
                                             </td>
                                             @if($lote->alvos > 1)
                                                 <td class="px-2 py-1.5 text-sm trilha-fcel--alvo" data-label="Alvo">
@@ -178,12 +161,6 @@
                                                     </div>
                                                 </td>
                                             @endif
-                                            <td class="px-2 py-1.5 text-gray-700 trilha-fcel--fonte" data-label="Fonte">
-                                                <div>
-                                                    <div>{{ $linha->fonte_nome }}</div>
-                                                    <div class="text-sm text-gray-500 font-mono">{{ $linha->fonte_chave }}</div>
-                                                </div>
-                                            </td>
                                             <td class="px-2 py-1.5 trilha-fcel--resultado" data-label="Resultado">
                                                 <span class="whitespace-nowrap px-2 py-0.5 rounded text-sm font-semibold"
                                                       style="color:{{ $_cor }};background-color:{{ $_fundo }}">
@@ -248,6 +225,13 @@
                                                     <div class="text-sm text-gray-500" title="A origem não faturou esta chamada.">não faturada</div>
                                                 @endif
                                             </td>
+                                            <td class="px-2 py-1.5 align-top trilha-fcel--tempo" data-label="Tempo"
+                                                title="{{ $_tempoFonte->completa ?? ('Consultada em '.($_fmt($linha->consultado_em, 'd/m/Y H:i:s') ?? '—').(($linha->tempo_ms ?? null) !== null ? ' · soma das chamadas à origem (medido desde 25/09/2026)' : '')) }}">
+                                                <div class="font-semibold text-gray-900 tabular-nums whitespace-nowrap">@if($_tempoFonte->correndo_ms !== null)em andamento · <span data-trilha-decorrido-ms="{{ $_tempoFonte->correndo_ms }}">{{ \App\Support\Duracao::humana($_tempoFonte->correndo_ms) }}</span>@else{{ $_tempoFonte->texto }}@endif</div>
+                                                @if($_tempoFonte->legenda)
+                                                    <div class="text-sm text-gray-500">{{ $_tempoFonte->legenda }}</div>
+                                                @endif
+                                            </td>
                                             {{-- O ledger tem a chave (lote, fonte), não o alvo: num lote de
                                                  vários alvos a mesma fonte gerou N chamadas e a linha fica
                                                  em "—". O total honesto está no cabeçalho do pedido. --}}
@@ -268,7 +252,9 @@
                                                 {{ $linha->cobrado === null ? '—' : Dinheiro::brl($linha->cobrado) }}
                                             </td>
                                         </tr>
-                                    @endforeach
+                                    @empty
+                                        <tr><td colspan="7" class="px-2 py-3 text-sm text-gray-500">Nenhuma fonte concluída ainda.</td></tr>
+                                    @endforelse
                                     </tbody>
                                 </table>
                             </td>
@@ -276,7 +262,7 @@
                     </tbody>
                 @empty
                     <tbody>
-                        <tr><td colspan="6" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma consulta com esses filtros.</td></tr>
+                        <tr><td colspan="9" class="px-3 py-6 text-center text-gray-500 text-sm">Nenhuma consulta com esses filtros.</td></tr>
                     </tbody>
                 @endforelse
             </table>

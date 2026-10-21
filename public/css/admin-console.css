@@ -152,3 +152,117 @@
     .trilha-cartao { padding: 10px 12px; }
     .trilha-cartao__valor { font-size: 18px; }
 }
+
+/* Trilha — aba Pedidos (redesenho de 21/10/2026): uma linha por pedido, de altura fixa; as fontes
+   no expandir. No celular a linha vira cartão: destaque do alvo e uma grade de quatro números. */
+.trilha-em-andamento {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    margin-bottom: 16px;
+    padding: 10px 16px;
+    border: 1px solid var(--ui-border);
+    border-radius: 8px;
+    background-color: var(--ui-tint-green-bg);
+    font-size: 14px;
+    color: var(--ui-text);
+}
+.trilha-em-andamento__titulo { color: var(--ui-tint-green-text); }
+.trilha-em-andamento__lista { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; }
+.trilha-pedidos .trilha-pcel--seta { width: 44px; }
+.trilha-seta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    background-color: var(--ui-surface);
+    color: var(--ui-text-soft);
+    font-size: 13px;
+}
+.trilha-pedidos .trilha-pcel--pedido { min-width: 180px; }
+/* "membro · conta de Mariana" e "inclui a espera da origem" quebravam em quatro linhas numa coluna
+   espremida pelo auto-layout: a linha do pedido dobrava de altura. */
+.trilha-pedidos .trilha-pcel--quem { min-width: 150px; }
+.trilha-pedidos .trilha-pcel--resultado { min-width: 140px; }
+.trilha-pedidos .trilha-pcel--tempo { min-width: 120px; }
+.trilha-pedidos tbody[data-aberto="1"] > .trilha-lote-cab { background-color: var(--ui-surface-muted); }
+.trilha-fontes__celula { background-color: var(--ui-surface-muted); }
+.trilha-pedidos-fontes {
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    background-color: var(--ui-surface);
+}
+.trilha-pedidos-fontes > tbody > tr + tr > td { border-top: 1px solid var(--ui-border); }
+.trilha-pedidos-fontes td { vertical-align: top; }
+@media (max-width: 640px) {
+    .trilha-pedidos > thead,
+    .trilha-pedidos-fontes > thead { display: none; }
+    .trilha-pedidos,
+    .trilha-pedidos > tbody,
+    .trilha-pedidos-fontes,
+    .trilha-pedidos-fontes > tbody { display: block; width: 100%; }
+    .trilha-pedidos .trilha-lote-cab {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-areas:
+            "quando  quando  quando  seta"
+            "pedido  pedido  pedido  pedido"
+            "quem    quem    quem    quem"
+            "result  result  result  result"
+            "tempo   custo   cobrado margem";
+        gap: 4px 8px;
+        padding: 10px 12px;
+    }
+    .trilha-pedidos .trilha-lote-cab > td { display: block; padding: 0 !important; text-align: left !important; }
+    .trilha-pedidos .trilha-pcel--seta { grid-area: seta; width: auto; justify-self: end; }
+    .trilha-pedidos .trilha-pcel--quando { grid-area: quando; display: flex !important; gap: 8px; align-items: baseline; }
+    .trilha-pedidos .trilha-pcel--pedido { grid-area: pedido; min-width: 0; }
+    .trilha-pedidos .trilha-pcel--pedido .trilha-alvo > div:first-child { font-size: 15px; }
+    .trilha-pedidos .trilha-pcel--quem { grid-area: quem; }
+    .trilha-pedidos .trilha-pcel--resultado { grid-area: result; min-width: 0; }
+    .trilha-pedidos .trilha-pcel--tempo { grid-area: tempo; }
+    .trilha-pedidos .trilha-pcel--custo { grid-area: custo; }
+    .trilha-pedidos .trilha-pcel--cobrado { grid-area: cobrado; }
+    .trilha-pedidos .trilha-pcel--margem { grid-area: margem; }
+    .trilha-pedidos .trilha-pcel--tempo,
+    .trilha-pedidos .trilha-pcel--custo,
+    .trilha-pedidos .trilha-pcel--cobrado,
+    .trilha-pedidos .trilha-pcel--margem { padding-top: 8px !important; border-top: 1px solid var(--ui-border); white-space: normal !important; }
+    .trilha-pedidos .trilha-pcel--tempo::before,
+    .trilha-pedidos .trilha-pcel--custo::before,
+    .trilha-pedidos .trilha-pcel--cobrado::before,
+    .trilha-pedidos .trilha-pcel--margem::before {
+        display: block;
+        font-size: 12px;
+        color: var(--ui-text-muted);
+    }
+    .trilha-pedidos .trilha-pcel--tempo::before { content: "Tempo"; }
+    .trilha-pedidos .trilha-pcel--custo::before { content: "Custo"; }
+    .trilha-pedidos .trilha-pcel--cobrado::before { content: "Cobrado"; }
+    .trilha-pedidos .trilha-pcel--margem::before { content: "Margem"; }
+    .trilha-pedidos .trilha-pcel--tempo .text-sm,
+    .trilha-pedidos .trilha-pcel--cobrado .text-sm { font-size: 12px; }
+    .trilha-pedidos .trilha-fontes { display: block; }
+    .trilha-pedidos .trilha-fontes[hidden] { display: none !important; }
+    .trilha-pedidos .trilha-fontes > td { display: block; padding: 0 8px 8px !important; }
+    .trilha-pedidos-fontes > tbody > tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 2px 8px;
+        padding: 8px;
+    }
+    .trilha-pedidos-fontes > tbody > tr + tr { border-top: 1px solid var(--ui-border); }
+    .trilha-pedidos-fontes > tbody > tr > td { display: block; padding: 0 !important; border: 0 !important; }
+    .trilha-pedidos-fontes .trilha-fcel--fonte,
+    .trilha-pedidos-fontes .trilha-fcel--alvo,
+    .trilha-pedidos-fontes .trilha-fcel--resultado,
+    .trilha-pedidos-fontes .trilha-fcel--tempo { grid-column: 1 / -1; }
+    .trilha-pedidos-fontes .trilha-fcel--custo,
+    .trilha-pedidos-fontes .trilha-fcel--cobrado { text-align: left !important; }
+    .trilha-pedidos-fontes .trilha-fcel--custo::before { content: "custo "; color: var(--ui-text-muted); }
+    .trilha-pedidos-fontes .trilha-fcel--cobrado::before { content: "cobrado "; color: var(--ui-text-muted); }
+}

@@ -26,26 +26,25 @@ it('inclui lotes executados em conta compartilhada sem duplicar contagens ou dep
         ->and((int) $trilha->resumo($filtro)->lotes)->toBe(1)
         ->and($trilha->usuariosDaTrilha()->firstWhere('id', $executor->id)->lotes)->toBe(1);
     $this->actingAs($this->admin)->get('/app/admin/consultas?user='.$executor->id)
-        ->assertOk()->assertSee('executor@compartilhada.test')->assertSee('Conta responsável')->assertSee('Executor:');
+        ->assertOk()->assertSee('executor@compartilhada.test')->assertSee('membro · conta de');
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'processando']);
     expect($trilha->emAndamento($filtro)->pluck('id')->all())->toContain($this->loteId)->not->toContain($outroLote);
 });
 
-it('exibe autoria somente quando o executor difere do titular, mantendo a conta no celular', function () {
+it('exibe autoria somente quando o executor difere do titular', function () {
     $dono = User::findOrFail($this->clienteUserId);
     $dono->update(['name' => 'Mariana Titular']);
     $quem = function () {
         $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()->getContent();
-        preg_match('/<div class="trilha-quem">(.*?)<\/div>\s*<div class="trilha-quem-desktop">/s', $html, $bloco);
+        preg_match('/<td[^>]*data-col="quem"[^>]*>(.*?)<\/td>/s', $html, $bloco);
         expect($bloco)->not->toBeEmpty();
 
         return preg_replace('/\s+/', ' ', strip_tags($bloco[1]));
     };
 
-    // API sem autoria individual registrada: só a conta responsável é necessária.
+    // API sem autoria individual registrada: o dono é quem pediu.
     DB::table('consulta_lotes')->where('id', $this->loteId)->update(['origem' => 'api']);
-    expect($quem())->toContain('Conta responsável')->toContain('Mariana Titular')
-        ->not->toContain('Consultado por')->not->toContain('Autor não registrado');
+    expect($quem())->toContain('Mariana Titular')->toContain('dono da conta')->not->toContain('membro');
 
     $executor = User::factory()->create(['name' => 'Cecília Assento']);
     \App\Models\SaldoTransacao::create([
@@ -53,13 +52,40 @@ it('exibe autoria somente quando o executor difere do titular, mantendo a conta 
         'source_type' => \App\Models\ConsultaLote::class, 'source_id' => $this->loteId,
         'amount' => -3.0, 'balance_after' => 20, 'type' => 'consulta_lote',
     ]);
-    expect($quem())->toContain('Consultado por Cecília Assento')->toContain('na conta de Mariana Titular');
+    expect($quem())->toContain('Cecília Assento')->toContain('membro · conta de Mariana Titular');
 
     // Quem executou foi o próprio dono: a conta não se repete.
     DB::table('credit_transactions')->where('actor_user_id', $executor->id)->update(['actor_user_id' => $dono->id]);
-    expect($quem())->toContain('Conta responsável')->toContain('Mariana Titular')->not->toContain('Consultado por')->not->toContain('na conta de');
-    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
-        ->assertOk()->assertDontSee('Executor:')->assertDontSee('Autor não registrado');
+    expect($quem())->toContain('Mariana Titular')->toContain('dono da conta')->not->toContain('membro');
+});
+
+it('a linha do pedido traz quando, quem, resultado, tempo, custo, cobrado e margem', function () {
+    $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()
+        ->assertSeeInOrder(['data-consulta-lote="'.$this->loteId.'"', 'data-col="quando"', 'data-col="pedido"', 'data-col="quem"',
+            'data-col="resultado"', 'data-col="tempo"', 'data-col="custo"', 'data-col="cobrado"', 'data-col="margem"'], false)
+        ->assertSee('1 sucesso')
+        ->assertDontSee('Horários e tempos');
+});
+
+it('fonte de duas etapas mostra um tempo e a legenda, não o bloco de etapas', function () {
+    $t0 = now()->subHour()->startOfSecond();
+    DB::table('consulta_lotes')->where('id', $this->loteId)->update(['status' => 'concluido', 'created_at' => $t0, 'processado_em' => $t0->copy()->addSeconds(38)]);
+    (new PersistenciaCnpj)->gravar($this->loteId, 'participante', $this->participanteId, new ResultadoFonte(
+        chave: 'registradores_certidao_direta', dados: ['registradores_certidao_direta' => ['status_consulta' => 'EMITIDA']],
+        status: 'sucesso', custoCreditos: 34.37, billable: true, codigo: 200,
+    ));
+    \App\Models\CertidaoPedido::create([
+        'user_id' => $this->clienteUserId, 'participante_id' => $this->participanteId,
+        'alvo_tipo' => 'participante', 'alvo_documento' => '19131243000197',
+        'consulta_lote_id' => $this->loteId, 'tipo' => 'registradores_certidao_direta',
+        'slug_obter' => 'ri/certidao/conferir', 'estado' => \App\Models\CertidaoPedido::BAIXADA,
+        'arquivo_path' => 'teste.pdf', 'solicitado_em' => $t0->copy()->addSeconds(38), 'concluido_em' => $t0->copy()->addSeconds(340),
+    ]);
+
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)->assertOk()
+        ->assertSee('pedido 38,0 s · resultado não medido')
+        ->assertSee('5 min 40 s')
+        ->assertDontSee('Repasse:');
 });
 
 it('registra autoria de consultas sem débito e permite encontrá-las após sair da equipe', function () {
@@ -170,7 +196,7 @@ it('lote fechado no protocolo aguarda emissão na trilha, no desfecho e no filtr
     expect($service->lotes(['lote' => $this->loteId, 'fonte' => 'cnd_federal'])->items()[0]->status_label)
         ->toBe('Aguardando emissão');
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte='.$chave)->assertOk();
-    $html->assertSee('trilha-status">Aguardando emissão</div>', false);
+    $html->assertSee('trilha-status">Aguardando emissão<', false);
 
     $pedido->update(['estado' => \App\Models\CertidaoPedido::BAIXADA, 'arquivo_path' => 'teste.pdf']);
     expect($service->lotes($filtro)->items()[0]->status_label)->toBe('concluido')
@@ -895,14 +921,14 @@ it('deixa o link do usuário navegar sem expandir o lote', function () {
 
 /**
  * O `tabela-cards` genérico rotula célula a célula: no 390px o cabeçalho fechado media 284px
- * (25 lotes = 8 telas de rolagem) e cada fonte virava um card de 219px — um lote de 17 fontes
- * ocupava 4,9 telas. O card da trilha tem grid próprio, como o `.admin-users-table`.
+ * (25 lotes = 8 telas de rolagem). Desde o redesenho (21/10/2026) a linha do pedido vira um cartão
+ * com grid próprio (`admin-console.css`), e cada célula leva a classe da sua área.
  */
 it('marca as células do card com as classes do grid do celular', function () {
     $html = $this->actingAs($this->admin)->get('/app/admin/consultas')->assertOk()->getContent();
 
-    foreach (['trilha-lotes', 'trilha-cel--pedido', 'trilha-cel--usuario', 'trilha-cel--alvo',
-        'trilha-cel--fontes', 'trilha-cel--dinheiro', 'trilha-cel--data'] as $classe) {
+    foreach (['trilha-pedidos', 'trilha-pcel--seta', 'trilha-pcel--quando', 'trilha-pcel--pedido', 'trilha-pcel--quem',
+        'trilha-pcel--resultado', 'trilha-pcel--tempo', 'trilha-pcel--custo', 'trilha-pcel--cobrado', 'trilha-pcel--margem'] as $classe) {
         expect($html)->toContain($classe);
     }
 });
@@ -1017,17 +1043,18 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
         ->and(array_column($tempos->etapas, 'em_andamento'))->toBe([false, false, false]);
     expect($service->temposAssincronos([$this->loteId], 'registradores_certidao_direta')->get($this->loteId))->toHaveCount(1);
     $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
-        ->assertOk()->assertSee('Pedido:')->assertSee('Resultado:')->assertSee('Repasse:')
-        ->assertSee('13,0 s')->assertSee('53 min 1 s')->assertSee('2,0 s')
-        ->assertSee('20/10/2026 15:33')->assertSee('20/10/2026 16:27')
-        ->assertDontSee('levou 13,0 s')->assertDontSee('data-trilha-decorrido-ms=', false);
+        // Um número (do início à entrega), a legenda das etapas e a sequência inteira no title.
+        ->assertOk()->assertSee('53 min 16 s')
+        ->assertSee('pedido 13,0 s · resultado 53 min 1 s · entrega 2,0 s')
+        ->assertSee('Início 20/10 15:33:56 → pedido 15:34:09 → resultado 16:27:10 → entregue 16:27:12')
+        ->assertDontSee('Repasse:')->assertDontSee('data-trilha-decorrido-ms=', false);
 
     // Histórico sem medição do recebimento não vira dois marcos iguais nem duração zero inventada.
     $pedido->update(['correlacao' => []]);
     $historico = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
     expect(array_column($historico->etapas, 'ms'))->toBe([13000, null, null]);
     $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
-        ->assertOk()->assertSee('não medido');
+        ->assertOk()->assertSee('pedido 13,0 s · resultado não medido');
 
     $pedido->update(['estado' => 'disponivel', 'concluido_em' => null]);
     $paraArquivar = $service->temposAssincronos([$this->loteId])->get($this->loteId)->first();
@@ -1040,7 +1067,8 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
     expect($pendente->etapas[1]->ms)->toBe(1800000)->and($pendente->etapas[1]->em_andamento)->toBeTrue()
         ->and($pendente->etapas[2]->ms)->toBeNull();
     $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
-        ->assertOk()->assertSee('30 min')->assertSee('data-trilha-decorrido-ms="1800000"', false)->assertSee('aguardando resultado');
+        // Correndo: o número é do início até agora (30 min 13 s) e anda na tela.
+        ->assertOk()->assertSee('pedido 13,0 s · resultado em andamento')->assertSee('data-trilha-decorrido-ms="1813000"', false);
 
     $resultado = \App\Models\ConsultaResultado::where('consulta_lote_id', $this->loteId)->firstOrFail();
     $payload = $resultado->resultado_dados;
@@ -1049,7 +1077,7 @@ it('separa pedido, espera pelo documento e repasse na consulta assíncrona já e
     $payload['cnd_federal'] = ['status' => 'REGULAR'];
     $resultado->update(['resultado_dados' => $payload]);
     $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte=cnd_federal')
-        ->assertOk()->assertSee('Processamento:')->assertDontSee('data-tempo-etapa=', false);
+        ->assertOk()->assertSee('13,0 s')->assertDontSee('inclui a espera da origem')->assertDontSee('data-tempo-etapa=', false);
 });
 
 it('consulta que entrega na mesma execução mostra só processamento, inclusive certidão e API', function (string $fonte) {
@@ -1063,7 +1091,7 @@ it('consulta que entrega na mesma execução mostra só processamento, inclusive
     ]);
     expect(app(TrilhaConsultasService::class)->temposAssincronos([$this->loteId]))->toBeEmpty();
     $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
-        ->assertOk()->assertSee('Processamento: 8,0 s')
+        ->assertOk()->assertSee('8,0 s')->assertDontSee('inclui a espera da origem')
         ->assertDontSee('data-tempo-etapa=', false)->assertDontSee('data-trilha-decorrido-ms=', false);
 })->with(['cnd_federal', 'cnd_estadual', 'certidao_trf_direta', 'tjsp_primeiro_grau', 'cadastro']);
 
@@ -1127,7 +1155,10 @@ it('Pesquisa Prévia mede protocolo, resposta e entrega diferida sem confundir o
     expect(array_column($tempo->etapas, 'ms'))->toBe([10000, 170000, 5000])
         ->and($svc->temposAssincronos([$this->loteId], 'cnd_federal'))->toBeEmpty();
     $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId.'&fonte=cnd_federal')
-        ->assertOk()->assertDontSee('data-tempo-etapa=', false)->assertSee('Processamento:');
+        ->assertOk()->assertDontSee('data-tempo-etapa=', false)->assertDontSee('inclui a espera da origem');
+    // Sem recorte de fonte, a linha da pesquisa liga ao pedido dela pelo documento.
+    $this->actingAs($this->admin)->get('/app/admin/consultas?lote='.$this->loteId)
+        ->assertOk()->assertSee('pedido 10,0 s · resultado 2 min 50 s · entrega 5,0 s');
     $pedido->update(['referencia_id' => $this->participanteId + 10000]);
     $semRepasse = $svc->temposAssincronos([$this->loteId])->get($this->loteId)->first();
     expect($semRepasse->etapas[2]->ms)->toBeNull();
@@ -1157,7 +1188,7 @@ it('mostra quanto o pedido levou e quanto cada fonte demorou na origem', functio
 
     $this->actingAs($this->admin)->get('/app/admin/consultas')
         ->assertOk()
-        ->assertSee('Processamento: 6 min 39 s')
+        ->assertSee('6 min 39 s')
         ->assertSee('2 min 5 s');
 });
 
