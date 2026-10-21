@@ -74,6 +74,42 @@ class PrecoMonitoramento
         return $processo?->cobrado_ate?->isFuture() ? 0.0 : $mensal;
     }
 
+    /**
+     * Preço da PRIMEIRA verificação de N processos que ainda vão ser criados, posição a posição.
+     *
+     * Serve à tela de colar vários CNJ: o total mostrado antes de confirmar tem de ser exatamente o
+     * que `CobrancaMonitoramento::cobrarProcesso` debita depois, processo a processo. Por isso passa
+     * pelo MESMO `precoDaVarredura` e imita a regra de `dentroDaFranquia`: os monitorados mais
+     * antigos são os inclusos, então os novos (criados em ordem) ocupam as `vagas` que sobram na
+     * franquia do dono da conta, e só os seguintes pagam a escada da fonte.
+     *
+     * Mensalidade: processo novo não tem `cobrado_ate` futuro, então toda posição abre o mês cheio
+     * (mesmo desfecho de `precoMonitoramentoDe`).
+     *
+     * @param  list<?string>  $chavesFonte  uma por processo novo, na ordem de criação
+     * @return list<float>
+     */
+    public function primeirasVerificacoes(User $user, array $chavesFonte): array
+    {
+        $mensal = $this->mensalidadeProcessoDe($user);
+        if ($mensal !== null) {
+            return array_map(fn () => $mensal, array_values($chavesFonte));
+        }
+
+        $limite = $this->entitlements->processosMonitoradosInclusos($user);
+        $vagas = $limite === null ? 0 : max(0, $limite - Processo::query()
+            ->where('user_id', $user->accountOwner()->id)
+            ->where('monitorado', true)
+            ->count());
+
+        $precos = [];
+        foreach (array_values($chavesFonte) as $i => $chave) {
+            $precos[] = $this->precoDaVarredura($user, $chave, fn () => $i < $vagas);
+        }
+
+        return $precos;
+    }
+
     /** Unidade do preço do monitoramento na tela: "mês" (Gratuito) ou "verificação". */
     public function unidadeDe(User $user): string
     {
