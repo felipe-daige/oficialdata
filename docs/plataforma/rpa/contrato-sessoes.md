@@ -163,3 +163,19 @@ comLease coincidem com o contrato. Instância dedicada autenticada continua nece
 CCC/TJTO dependem de API Puppeteer adicional (select/type/click/$eval, navegação e reservas);
 não são substituições diretas pela interface mínima. Migração não ativada sem teste funcional
 autenticado; nenhum provider eproc ou módulo do monitor alterado.
+
+
+### Comparativo humano isolado — 21/10/2026
+
+Usuário confirmou que o login funciona no MacBook e autorizou o teste de perfil novo
+na VPS. Criado container `rpa-login-humano-diagnostico`, mesma imagem Chrome
+153.0.8010.36 e namespace de rede do RPA, volume próprio
+`rpa-login-humano-diagnostico:/estado`, memória limitada a1GiB e1CPU.
+Display94, perfil `/estado/diagnostico/perfil`, sem CDP, proxy ou atendentes;
+entrada oficial `https://www.agiliza.se.gov.br/`. Perfis90/92/93 preservados.
+VNC5903 responde RFB; acesso direto restrito ao IP do operador autorizado,
+regra com expiração25min e processo VNC com timeout30min. Senha existente
+reutilizada sem transcrição. Container persistirá para preservar eventual sessão;
+fechar VNC não encerra Chrome. Autenticação e retorno ao portal aguardam o humano;
+nenhuma recuperação funcional declarada. Teste altera perfil e isolamento de
+processo conjuntamente, não prova individualmente causa de ERL0000900.
