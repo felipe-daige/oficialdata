@@ -226,7 +226,7 @@ class CarDemonstrativoFonte extends FonteDadosInfoSimples implements FonteCompro
                     $item('Condição do cadastro', $d['condicao_cadastro'] ?? ''),
                     $item('Município', trim(implode('/', array_filter([(string) ($d['municipio'] ?? ''), (string) ($d['uf'] ?? '')])))),
                     $item('Área do imóvel', $ha($d['area'] ?? null)),
-                    $item('Módulos fiscais', $d['modulos_fiscais'] ?? ''),
+                    $item('Módulos fiscais', is_numeric($d['modulos_fiscais'] ?? null) ? number_format((float) $d['modulos_fiscais'], 4, ',', '.') : ''),
                     $item('Registro', $d['registro_data'] ?? ''),
                     $item('Retificação', $d['retificacao_data'] ?? ''),
                     $item('Análise', $d['analise_data'] ?? ''),

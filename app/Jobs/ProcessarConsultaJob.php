@@ -1158,6 +1158,9 @@ class ProcessarConsultaJob implements ShouldQueue
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                             'mensagem' => (string) ($bloco['mensagem'] ?? ''),
+                            // Sem isto o comprovante sintético imprimia "Data/hora da consulta: Não
+                            // informada no registro" com o carimbo no bloco (CAR, lotes 1036/1037).
+                            'consultado_em' => $bloco['consultado_em'] ?? null,
                             'registros' => (array) ($bloco['registros'] ?? []),
                             'colunas' => $fonte->colunasComprovante(),
                             'procedencia' => $procedencia,
@@ -1211,6 +1214,7 @@ class ProcessarConsultaJob implements ShouldQueue
                             'documento' => $documento,
                             'alvo_nome' => (string) ($alvo['nome'] ?? $alvo['razao_social'] ?? ''),
                             'mensagem' => (string) ($bloco['mensagem'] ?? ''),
+                            'consultado_em' => $bloco['consultado_em'] ?? null,
                             'codigo' => $resp->httpCode ?: null,
                         ],
                     );

@@ -204,6 +204,9 @@ class ComprovanteArquivador
         // "Spu Dados Imoveis" e "Inpi Marcas Titular" no lote 814.
         'spu_dados_imoveis' => 'SPU Imóveis da União',
         'inpi_marcas_titular' => 'INPI Marcas do Titular',
+        // Caminho próprio do SICAR (2026-10-20): o cabeçalho dizia "Car Imovel"/"Car Demonstrativo".
+        'car_imovel' => 'CAR Imóvel Rural (SICAR)',
+        'car_demonstrativo' => 'CAR Demonstrativo (SICAR)',
     ];
 
     /** Sufixo por tipo de arquivo do snapshot clearance (html/xml/site_receipt). */
