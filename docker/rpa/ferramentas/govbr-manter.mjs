@@ -208,7 +208,9 @@ export const executar = async (argv) => {
   const { conectar } = await import('./cdp-cru.mjs');
   const ponte = process.env.RPA_INFRA_CATALOGO
     ? (await import('../infra-sessoes/infra/manutencao.mjs')).criarPonteManutencao({
-      catalogo: process.env.RPA_INFRA_CATALOGO, instancia: 'govbr-recuperacao',
+      catalogo: process.env.RPA_INFRA_CATALOGO, instancia: process.env.RPA_INFRA_INSTANCIA || 'govbr-recuperacao',
+      agruparPorOrigem: process.env.RPA_INFRA_CONSENTIDO === '1',
+      consentimentoMs: process.env.RPA_INFRA_CONSENTIDO === '1' ? 60000 : 20000,
     }) : null;
   const relogaveis = String(argumento(argv, 'relogar', '') || '').split(',').filter(Boolean);
   const tentativasRelogin = [];

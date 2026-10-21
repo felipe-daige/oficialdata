@@ -25,10 +25,11 @@ export async function travarAba(path) {
   return async () => { filho.stdin.end(); await terminou; };
 }
 
-export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000,
+export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000, consentimentoMs = tetoMs,
   conectar = conectarPorPerfil, comandar = executar, travar = travarAba }) {
   if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(consumidor ?? '')) throw Error('Consumidor inválido');
   if (!Number.isInteger(tetoMs) || tetoMs < 10 || tetoMs > 120000) throw Error('Teto inválido');
+  if (!Number.isInteger(consentimentoMs) || consentimentoMs < 10 || consentimentoMs > 180000) throw Error('Teto de consentimento inválido');
   const config = JSON.parse(await readFile(catalogo, 'utf8'));
   const manifestos = validarCatalogo(config.instancias);
   const conexoes = new Map(), ocupadas = new Set();
@@ -60,7 +61,7 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         let browser = conexoes.get(instancia);
         if (!browser?.isConnected()) {
           await invalidar(instancia);
-          browser = await conectar({ perfil: m.perfil, tetoMs, consentimentoMs: tetoMs });
+          browser = await conectar({ perfil: m.perfil, tetoMs, consentimentoMs });
           conexoes.set(instancia, browser);
         }
         // Um targetId antigo nunca adota uma aba de outra geração do Chrome.

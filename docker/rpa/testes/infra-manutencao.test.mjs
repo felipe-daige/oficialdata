@@ -20,3 +20,14 @@ test('ponte recusa origem divergente antes de adquirir lease', async () => {
   const ponte = criarPonteManutencao({ criar: () => assert.fail('não criar') });
   await assert.rejects(ponte.comPagina({ host: 'origem.test' }, 'https://outro.test/', () => {}), /Origem/);
 });
+test('manutenção consentida reutiliza um serviço entre páginas da mesma origem', async () => {
+  const criados = [];
+  const ponte = criarPonteManutencao({ agruparPorOrigem: true, consentimentoMs: 180000,
+    criar: async opts => { criados.push(opts); return { comLease: async (_, fn) => fn({}), encerrar: async () => {} }; } });
+  for (const url of ['https://origem.test/form', 'https://origem.test/dados', 'https://outra.test/form']) {
+    await ponte.comPagina({ host: new URL(url).host }, url, async () => {});
+  }
+  assert.equal(criados.length, 2);
+  assert.equal(criados[0].consentimentoMs, 180000);
+  await ponte.encerrar();
+});

@@ -264,3 +264,30 @@ Tentativas anteriores expiraram aguardando autorização; não eram prova de fal
 na sessão. Habilitar depuração e consentir uma conexão ativa são etapas distintas.
 Não iniciar novas conexões repetidas durante espera humana. Autenticação sobreviveu
 a esta integração; duração, keep-alive contínuo e consulta comercial não comprovados.
+
+
+### Keep-alive consentido JUCESE — 21/10/2026
+
+Mantido motor govbr-manter existente, sem gerenciador paralelo. Ponte aceita agrupamento
+opt-in por origem: um serviço/aba/conexão para páginas sequenciais da mesma aplicação,
+com origens diferentes separadas. Default por página mantido para consumidores antigos.
+RPA_INFRA_INSTANCIA seleciona instância (default govbr-recuperacao); RPA_INFRA_CONSENTIDO=1
+habilita agrupamento e espera de consentimento60s, abaixo do teto da visita120s.
+criarServicoSessoes aceita consentimentoMs separado do teto de operações; padrão antigo
+preservado e limite180s validado. A conexão permanece aberta entre rodadas; lease e
+attachment da aba são liberados após cada visita.
+
+Implantação restrita ao piloto rpa-login-humano-diagnostico, PID1348, somente jucese,
+intervalo2min, status e logs em /estado/govbr-manter. RPA_TOKEN e TWOCAPTCHA_KEY vazios;
+não publica relato comercial nem resolve desafios. Nenhuma emissão. Primeira rodada
+05:27:56Z VIVO e lease vazio após confirmação humana. 34 testes passaram (manutenção17,
+sessões14, ponte3). Uma invocação anterior usou extensão de teste incorreta; resultado
+válido é da execução posterior com govbr-manter.test.js.
+
+Piloto ainda sem supervisão pós-reboot ou migração comercial. Chrome externo nunca é
+reiniciado pelo núcleo. Se cair conexão consentida, nova autorização pode ser necessária;
+reutilização não promete autorização permanente. Para rollback, pausar instância pelo CLI,
+aguardar leases vazios e parar somente PID do manter após conferir cmdline; preservar Chrome
+com perfil /estado/diagnostico/perfil. Não usar fechamento do container como rollback.
+
+Segunda rodada05:30:14Z: VIVO, leituras2, reentradas0, leases{}. Nenhum novo consentimento entre rodadas. Prova de manutenção no intervalo real; duração longa permanece pendente.

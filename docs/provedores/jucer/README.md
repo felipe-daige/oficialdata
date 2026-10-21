@@ -50,3 +50,6 @@ Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-s
 
 
 Log 21/10/2026 02:25 BRT — JUCESE: após consentimento humano durante a conexão ativa, núcleo comLease validou /certidao-online/ e /s/meus-dados em www.agiliza.se.gov.br como AUTENTICADO. Perfil novo preservado no piloto94; aba própria, sem emissão, pagamento ou modificação comercial. Prova de formulário/reutilização após CDP, não de emissão nem durabilidade. Tentativas anteriores expiraram aguardando consentimento.
+
+
+Log 21/10/2026 — JUCESE: keep-alive existente implantado no piloto94 sob comLease e conexão consentida reutilizada. Rodadas05:27:56Z e05:30:14Z VIVO, duas páginas autenticadas por rodada, sem reentrada ou nova autorização entre elas; lease vazio. 34 testes aprovados. Sem emissão, custos ou publicação comercial. Duas rodadas não comprovam durabilidade longa nem recuperação pós-reboot.
