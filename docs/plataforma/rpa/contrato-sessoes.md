@@ -225,3 +225,30 @@ inválido (docker exec tem ppid0); repetida com PID explícito para validar a pa
 Nenhuma navegação ou emissão no ensaio. Rollback: restaurar somente gestor/cli do
 backup após encerrar intervenções e conferir leases. Não remover marcador de pausa
 para forçar operação enquanto houver humano utilizando o navegador.
+
+
+### Adoção consentida e reserva legada — 21/10/2026
+
+`adocao_abas: true` permite comLease em instância externa humana com CDP consentido,
+sem transferir ciclo de vida; reinício automático permanece proibido. Default externo
+continua recusado. Catálogo do piloto94 instalado em `/estado/diagnostico/catalogo.json`,
+instância `jucese-humano`; nenhum manifesto93 foi alterado. Usuário habilitou depuração;
+endpoint apareceu, mas primeira conexão não concluiu e retornou FALHA_CDP. Lease
+liberado, sem prova funcional das duas páginas JUCESE e sem repetição automática.
+Login humano prévio confirmado pelo usuário não equivale à validação comLease.
+
+`reserva-legada.mjs` coordena consumidores existentes pelo mesmo lease e `aba.lock`,
+verifica correspondência exata do perfil e recusa externo. CCC usa essa reserva quando
+RPA_INFRA_CATALOGO está definido; modo legado permanece compatível sem a variável.
+Timeout global da consulta removido para não liberar reserva com consulta ainda em
+execução; operações Puppeteer continuam com seus limites. Não houve migração da API
+Puppeteer nem atribuição de sessão JUCESE ao CCC. CLI pausa impede entrada antes da
+conexão, mas não desconecta conexões legadas já ociosas: não comprova ausência de CDP.
+
+34 testes aprovados (gestor7, sessões14, ponte2, CCC11), incluindo disputa legado vs
+comLease, pausa antes de callback, liberação após erro, recusa de perfil errado e
+adoção externa explícita. Atendente CCC reiniciado com fila vazia: PID260519,
+heartbeat05:18:25Z DESCONHECIDA, sem consulta externa. Backup do script anterior:
+`/estado/ccc-atendente/atendente.antes-reserva.mjs`. Rollback exige fila vazia, parar
+somente atendente e restaurar script/env anterior; jamais fechar o Chrome. Núcleo
+consentido instalado somente no piloto; reserva legada instalada no rpa-principal.

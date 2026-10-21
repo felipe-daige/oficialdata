@@ -144,6 +144,10 @@ export const executar = async (argv) => {
   const respostas = join(fila, 'respostas');
   for (const d of [pedidos, respostas, dirEstado]) await mkdir(d, { recursive: true });
   const puppeteer = await carregarPuppeteer();
+  const comReserva = process.env.RPA_INFRA_CATALOGO
+    ? await (await import('../infra-sessoes/infra/reserva-legada.mjs')).criarReservaLegada({
+      catalogo: process.env.RPA_INFRA_CATALOGO, instancia: 'govbr-recuperacao', perfil,
+    }) : async callback => callback();
 
   let browser = null;
   let page = null;
@@ -189,6 +193,7 @@ export const executar = async (argv) => {
         // 2026-10-02 (lote 817): a exceção era engolida e TODO erro virava "Chrome do login
         // indisponível" — com o Chrome de pé há 8 dias. Agora a causa vai ao log e há UMA nova
         // tentativa com conexão e aba novas (aba fechada/navegada por outro processo é o caso comum).
+        try { await comReserva(async () => {
         for (let tentativa = 1; tentativa <= 2; tentativa += 1) {
           try {
             if (!browser || !browser.connected) {
@@ -202,7 +207,8 @@ export const executar = async (argv) => {
             }
             if (!browser) throw new Error('sem chrome');
             if (!page || page.isClosed()) page = await browser.newPage();
-            resultado = await comTeto(consultar(page, pedido), 90000, { status: 'erro', registros: [], mensagem: 'consulta travou' });
+            // Operações Puppeteer já têm teto; não soltar lease com consulta ainda viva.
+            resultado = await consultar(page, pedido);
             break;
           } catch (e) {
             console.log(`[ccc] ${new Date().toISOString()} tentativa ${tentativa} falhou: ${String(e && e.message || e).slice(0, 200)}`);
@@ -210,6 +216,9 @@ export const executar = async (argv) => {
             browser = null;
             page = null;
           }
+        }
+        }); } catch {
+          resultado = { status: 'erro', registros: [], mensagem: 'Navegador reservado ou em intervenção humana' };
         }
         sessao = resultado.status === 'sessao_expirada' ? 'EXPIRADA' : (resultado.status === 'erro' ? sessao : 'VIVA');
         ultimaConsulta = Date.now();

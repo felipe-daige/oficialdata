@@ -67,3 +67,6 @@ Quatro pedidos à mão em `CertidaoSitFiscalSolic_result.aspx` (ALTCHA resolvido
 
 Leitura real CCC em23:56UTC: redirecionamento para sso.acesso.gov.br. Atendente retomado, heartbeat EXPIRADA em21/10 00:01UTC (20/10 BRT); nenhuma consulta cadastral executada. Perfil original fechado preservado; cópia em volume persistente.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+
+Log 21/10/2026 — CCC: reserva central de processo/aba ativada no atendente ocioso, fila vazia, Chrome preservado. 34 testes aprovados (11 CCC); heartbeat novo DESCONHECIDA, sem consulta externa e sem declaração de recuperação comercial. Backup e rollback em docs/plataforma/rpa/contrato-sessoes.md, seção Adoção consentida e reserva legada.

@@ -10,5 +10,5 @@ fi
 porta=$(docker exec "$container" head -1 /estado/chromes/govbr-recuperacao/perfil/DevToolsActivePort)
 [[ "$porta" =~ ^[0-9]+$ ]] && [ "$porta" -ge 1024 ] && [ "$porta" -le 65535 ] || exit 1
 docker exec -i -u www-data "$container" sh -c 'cat > /estado/ccc-atendente/atendente.mjs' < "$repo/docker/rpa/ferramentas/ccc-atendente.mjs"
-docker exec -d -u www-data "$container" sh -c \
+docker exec -d -u www-data -e RPA_INFRA_CATALOGO=/estado/infra-sessoes/catalogo.json "$container" sh -c \
   'exec node /estado/ccc-atendente/atendente.mjs --atender --porta "$1" --perfil /estado/chromes/govbr-recuperacao/perfil >> /estado/ccc-atendente/atendente.log 2>&1' sh "$porta"

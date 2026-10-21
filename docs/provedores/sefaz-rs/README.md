@@ -72,3 +72,6 @@ Log: 19/10/2026 — TDD reproduziu duas falhas antes da correção; 90 testes/20
 
 Atendente CCC recuperado no perfil persistente do display90; heartbeat atual EXPIRADA. Página de entrada chegou ao gov.br, portanto autenticação humana continua necessária. Porta CDP relida do perfil após desconexão; religador supervisiona processo sem fechar Chrome.
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
+
+
+Log 21/10/2026 — CCC: reserva central de processo/aba ativada no atendente ocioso, fila vazia, Chrome preservado. 34 testes aprovados (11 CCC); heartbeat novo DESCONHECIDA, sem consulta externa e sem declaração de recuperação comercial. Backup e rollback em docs/plataforma/rpa/contrato-sessoes.md, seção Adoção consentida e reserva legada.

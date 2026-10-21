@@ -42,8 +42,10 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
     async comLease(instancia, callback) {
       if (encerrado) throw Error('SERVICO_ENCERRADO');
       const m = manifestos.find(x => x.id === instancia && x.no === config.no);
-      // Adoção de Chrome externo/consentido exige integração coordenada; nunca reconectar :93.
-      if (!m || m.modo === 'externo' || m.cdp !== 'loopback') throw Error('INSTANCIA_NAO_ADOTADA');
+      // Externo permanece somente observável até adoção explícita pelo operador.
+      // Adoção de abas não transfere o ciclo de vida: nunca inicia/encerra esse Chrome.
+      const externoAdotado = m?.modo === 'externo' && m.adocao_abas === true && m.cdp === 'consentido';
+      if (!m || (!externoAdotado && (m.modo === 'externo' || m.cdp !== 'loopback'))) throw Error('INSTANCIA_NAO_ADOTADA');
       if (ocupadas.has(instancia)) throw Error('ABA_EM_USO');
       ocupadas.add(instancia);
       let destravar, lease, page, marcador, preparada = false, ativa = true, falha = null;

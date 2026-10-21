@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { criarServicoSessoes, travarAba } from '../infra/sessoes.mjs';
+import { criarReservaLegada } from '../infra/reserva-legada.mjs';
 
 async function ambiente(t, extra = {}) {
   const raiz = await mkdtemp(join(tmpdir(), 'sessoes-'));
@@ -33,6 +34,26 @@ test('reutiliza conexão/aba, revoga handle e libera lease sem fechar Chrome', a
   assert.equal(a.registros[0], a.registros[1]);
   assert.deepEqual(a.stats(), { leases: 0, conexoes: 1, disconnects: 0, soltas: 2 });
   await s.encerrar();
+});
+test('reserva legada compartilha exclusão com comLease e libera após erro', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  await mkdir(join(a.raiz, 'estado/piloto'), { recursive: true });
+  const reservar = await criarReservaLegada({ ...a.opts, instancia: 'piloto', perfil: join(a.raiz, 'perfis/piloto') });
+  await reservar(async () => {
+    await assert.rejects(s.comLease('piloto', () => assert.fail()), /ABA_EM_USO/);
+    assert.equal(a.stats().leases, 1);
+  });
+  await assert.rejects(reservar(() => { throw Error('consulta'); }), /consulta/);
+  assert.equal(a.stats().leases, 0);
+  assert.equal(await s.comLease('piloto', p => p.content()), 'ok');
+  await s.encerrar();
+});
+test('reserva legada recusa outro perfil e pausa antes de executar consumidor', async t => {
+  const a = await ambiente(t);
+  await assert.rejects(criarReservaLegada({ ...a.opts, instancia: 'piloto', perfil: '/outro' }), /NAO_ADOTADO/);
+  const reservar = await criarReservaLegada({ ...a.opts, instancia: 'piloto', perfil: join(a.raiz, 'perfis/piloto'),
+    comandar: async () => { throw Error('INTERVENCAO_HUMANA'); } });
+  await assert.rejects(reservar(() => assert.fail('não navegar')), /INTERVENCAO_HUMANA/);
 });
 test('exclusão entre serviços e proteção contra encerramento em tarefa', async t => {
   const a = await ambiente(t), s = await criarServicoSessoes(a.opts), outro = await criarServicoSessoes(a.opts);
@@ -78,6 +99,19 @@ test('Chrome externo não recebe conexão ou lease', async t => {
   const s = await criarServicoSessoes(a.opts);
   await assert.rejects(s.comLease('piloto', () => {}), /INSTANCIA_NAO_ADOTADA/);
   assert.equal(a.stats().conexoes, 0); assert.equal(a.stats().leases, 0);
+});
+test('adoção explícita de abas usa sessão externa sem adquirir seu ciclo de vida', async t => {
+  const a = await ambiente(t, { modo: 'externo', sessao: 'humana', cdp: 'consentido', adocao_abas: true });
+  const s = await criarServicoSessoes(a.opts);
+  assert.equal(await s.comLease('piloto', p => p.content()), 'ok');
+  assert.equal(a.stats().leases, 0);
+  assert.equal(a.stats().conexoes, 1);
+  await s.encerrar();
+});
+test('adoção de abas recusa manifesto que atribui reinício ao Chrome externo', async t => {
+  const a = await ambiente(t, { modo: 'externo', sessao: 'humana', cdp: 'consentido', adocao_abas: true, reinicio_automatico: true });
+  await assert.rejects(criarServicoSessoes(a.opts), /não pode ser reiniciado/);
+  assert.equal(a.stats().conexoes, 0);
 });
 test('consumidores possuem registros separados e flock libera após uso', async t => {
   const a = await ambiente(t), s = await criarServicoSessoes(a.opts);

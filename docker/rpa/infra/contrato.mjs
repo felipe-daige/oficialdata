@@ -20,6 +20,8 @@ export function validarManifesto(m) {
     exigir(m.cdp === 'loopback', 'CDP deve ser loopback');
   } else exigir(['loopback', 'consentido'].includes(m.cdp), 'CDP externo inválido');
   exigir(typeof m.reinicio_automatico === 'boolean', 'Política de reinício ausente');
+  exigir(m.adocao_abas === undefined || typeof m.adocao_abas === 'boolean', 'Adoção de abas inválida');
+  exigir(!m.adocao_abas || (m.modo === 'externo' && m.cdp === 'consentido' && m.sessao === 'humana'), 'Adoção exige Chrome humano consentido');
   exigir(!(m.modo === 'externo' && m.reinicio_automatico), 'Chrome externo não pode ser reiniciado');
   return structuredClone(m);
 }
