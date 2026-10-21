@@ -42,7 +42,7 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
   const cmd = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
     if (fechada) return reject(new Error('Conexão CDP encerrada.'));
     const numero = ++id;
-    const timer = setTimeout(() => { pendentes.delete(numero); reject(new Error(`Teto CDP ${method}`)); }, tetoMs);
+    const timer = setTimeout(() => { pendentes.delete(numero); reject(Object.assign(new Error(`Teto CDP ${method}`), { code: 'CDP_TIMEOUT', operacao: method })); }, tetoMs);
     pendentes.set(numero, { resolve, reject, timer });
     try { ws.send(JSON.stringify({ id: numero, method, params, ...(sessionId ? { sessionId } : {}) })); }
     catch { clearTimeout(timer); pendentes.delete(numero); reject(new Error('Conexão CDP indisponível.')); }
@@ -68,7 +68,8 @@ export const conectarPorPerfil = async ({ perfil, tetoMs = 20000, consentimentoM
       async lerUrl() { ultimaUrl = String(await page.avaliar('location.href')); return ultimaUrl; },
       async content() { const html = await page.avaliar('document.documentElement?.outerHTML ?? ""'); await page.lerUrl(); return String(html); },
       async goto(url, { timeout = 45000 } = {}) {
-        await cmd('Page.navigate', { url }, sessionId);
+        const navegacao = await cmd('Page.navigate', { url }, sessionId);
+        if (navegacao.errorText) throw Object.assign(new Error('Falha de navegação CDP'), { code: 'CDP_NAVEGACAO' });
         const limite = Date.now() + Math.min(timeout, 15000);
         do {
           await new Promise(r => setTimeout(r, 500));

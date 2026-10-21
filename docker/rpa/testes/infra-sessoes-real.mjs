@@ -30,6 +30,7 @@ const aguardar = async () => {
 try {
   await cmd('iniciar'); await aguardar();
   const s = await criar('primeiro'), outro = await criar('segundo');
+  await assert.rejects(s.comLease('piloto', p => p.goto('http://127.0.0.1:1/')), e => e.code === 'CDP_NAVEGACAO');
   await s.comLease('piloto', async p => {
     await p.goto(url); assert.match(await p.content(), /piloto local/);
     await p.avaliar('window.marcador="primeiro";localStorage.setItem("sessao","preservada");document.cookie="piloto=legitimo;max-age=3600;path=/"');

@@ -81,11 +81,12 @@ export async function criarServicoSessoes({ catalogo, consumidor, tetoMs = 20000
         const protegida = {};
         for (const metodo of ['goto', 'content', 'lerUrl', 'avaliar', 'existe', 'bringToFront']) {
           protegida[metodo] = (...args) => {
-            if (!ativa || falha) return Promise.reject(Error('LEASE_INATIVA'));
+            if (!ativa) return Promise.reject(Error('LEASE_INATIVA'));
+            if (falha) return Promise.reject(falha);
             let timer;
             const op = Promise.race([
               Promise.resolve().then(() => page[metodo](...args)),
-              new Promise((_, reject) => { timer = setTimeout(() => reject(Error('CDP_TIMEOUT')), tetoMs); }),
+              new Promise((_, reject) => { timer = setTimeout(() => reject(Object.assign(Error('CDP_TIMEOUT'), { code: 'CDP_TIMEOUT', operacao: metodo })), tetoMs); }),
             ]).catch(e => { falha = e; throw e; }).finally(() => { clearTimeout(timer); operacoes.delete(op); });
             operacoes.add(op);
             // Operação esquecida pelo consumidor ainda é drenada e reportada no finally.

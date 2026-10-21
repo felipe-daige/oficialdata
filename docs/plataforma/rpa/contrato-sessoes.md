@@ -131,3 +131,35 @@ Log20/10 22:12BRT — Supervisor passou a conferir processo Xvfb, não apenas so
 pode sobreviver ao reboot. Unidade executada com sucesso, PIDs dos Chromes93/90 e MTE
 preservados. Primeira rodada central: JUCEES INDEFINIDO (falha técnica); JUCESE/JUCEMG/CCC
 e PDPJ processos CAIU (login pendente); SEEU ainda em verificação no momento deste registro.
+
+
+## Retomada21/10 — diagnóstico e autenticação humana
+
+JUCEES teve duas páginas de manutenção chegando ao gov.br em2448/2590ms; depois
+houve timeout intermitente na preparação de aba. Nova tentativa após liberar sete abas
+registradas de manutenção/diagnóstico chegou ao gov.br em2239ms; JUCESE em2461ms.
+Não há prova de que carga seja a causa: rpa-1 tinha1,721GiB de2GiB, CPU14,84%.
+Nenhuma aba humana nem Chrome93 foi fechada. Login humano ainda não confirmado.
+
+Corrigido diagnóstico: erro de Page.navigate não é sucesso; códigos CDP_TIMEOUT e
+CDP_NAVEGACAO/ operação são registrados sem mensagem bruta, URL ou token. Operações
+posteriores preservam a causa original mesmo se o consumidor capturar a primeira falha.
+33 testes passaram (10 sessões,17 manutenção,6 conector); piloto Chrome isolado também
+validou navegação recusada, recuperação e persistência de cookie/storage. Cópia do
+conector MTE não foi substituída. Correções instaladas somente no núcleo de90.
+
+VNC temporário privado5902, timeout3600s, senha existente rotacionada em arquivo600,
+sem regra pública. Túnel: `ssh -N -L 5902:172.18.0.6:5902 root@179.199.144.223`;
+viewer127.0.0.1:5902. Senha consultada exclusivamente pelo operador via SSH em
+`/tmp/login-humano-govbr/senha-mte-93.operador`, nunca transcrita no chat.
+Keep-alive pausado temporariamente para login sem navegação concorrente.
+
+CCC/JUCEES/JUCESE/JUCEMG usam gov.br, mas cada aplicação precisa concluir seu retorno
+SSO e comprovar formulário. PDPJ processos e SEEU usam sso.cloud.pje.jus.br; reutilização
+entre eles só será comprovada após login. Sem confirmação humana não declarar recuperação.
+
+Integração eproc conferida somente por leitura de porta-jus.mjs: goto/content/lerUrl e
+comLease coincidem com o contrato. Instância dedicada autenticada continua necessária.
+CCC/TJTO dependem de API Puppeteer adicional (select/type/click/$eval, navegação e reservas);
+não são substituições diretas pela interface mínima. Migração não ativada sem teste funcional
+autenticado; nenhum provider eproc ou módulo do monitor alterado.

@@ -87,3 +87,5 @@ Operação técnica dos dois graus ainda falha: aba própria de diagnóstico no 
 Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-sessoes.md). Sem emissão, solver, pagamento ou alteração comercial.
 
 Log20/10 22:10BRT — DNS dos dois eproc resolveu177.0.107.33; TCP443 expirou em6s, enquanto www.tjto respondeu em7ms. Host também falhou. Sem mudança de suspensão; causa exata ainda não isolada.
+
+Log21/10 — Comparação independente no nó próprio Hetzner: ambos eproc com timeout, portal institucional com TLS1.3 OK. DNS público/local concordam177.0.107.33 e ambos sem AAAA; OUTPUT ACCEPT, rota sai da VPS. Sem causa exata comprovada ou mudança comercial.

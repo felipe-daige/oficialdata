@@ -97,3 +97,14 @@ Contrato, limites e rollback: [serviço central](../../plataforma/rpa/contrato-s
 ## 20/10 — Continuação de conectividade, sem consulta
 
 TCP do container: eproc1/eproc2 em177.0.107.33 excederam6009/6006ms; www.tjto respondeu em7ms. HTTPS eproc1 direto do host excedeu5001ms. Sem inferir queda global ou contornar bloqueio. Suspensões preservadas.
+
+
+## 21/10 — Comparação de rede independente
+
+VPS: DNS local e1.1.1.1 concordam177.0.107.33; eproc1/eproc2 sem registroAAAA (ENODATA).
+OUTPUT IPv4/IPv6 ACCEPT; rota via179.199.144.254/eth0; traceroute TCP sai da rede local
+e alcança trânsito externo, sem resposta final até18saltos. Isso não identifica o responsável.
+Nó próprio juris/Hetzner: TCP/TLS eproc1 e2 expiraram6502/6506ms; www.tjto completou
+TLS1.3 em860ms. Sem HTTP de processo, login ou proxy. Falha impede avaliar certificado
+TLS dos eproc: handshake não estabelecido. Não prova indisponibilidade global nem bloqueio
+específico. Nenhuma alteração de DNS/firewall/rota/suspensão comercial.

@@ -90,6 +90,17 @@ test('erro de um alvo nao vira SEM_CHROME dos outros e o sinal chega por alvo', 
   assert.deepEqual(sinais.map((l) => [l.alvo, l.estado]), [['pdpjprocessos', 'INDEFINIDO'], ['pdpjseeu', 'VIVO']]);
 });
 
+test('falha técnica registra código e operação sem vazar mensagem ou tokens', async () => {
+  const sinais = [];
+  await manterRodada({}, ['jucees'], async linhas => sinais.push(...linhas), async () => {
+    throw Object.assign(Error('https://sso.test/?token=privado'), { code: 'CDP_TIMEOUT', operacao: 'goto' });
+  });
+  assert.equal(sinais[0].estado, 'INDEFINIDO');
+  assert.equal(sinais[0].motivo, 'CDP_TIMEOUT');
+  assert.equal(sinais[0].operacao, 'goto');
+  assert.equal(JSON.stringify(sinais).includes('privado'), false);
+});
+
 test('Chrome desconectado por varias rodadas continua relatando e pode recuperar', async () => {
   const sinais = [];
   const registrar = async (l) => sinais.push(...l);

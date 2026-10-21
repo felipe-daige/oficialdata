@@ -24,6 +24,24 @@ class SocketSimulado {
   close() { this.readyState = 3; this.onclose?.(); }
 }
 
+test('erro de navegação não é aceito como página carregada e não vaza URL', async () => {
+  const perfil = await mkdtemp(join(tmpdir(), 'cdp-navigation-test-'));
+  class SocketFalha extends SocketSimulado {
+    send(json) {
+      const m = JSON.parse(json);
+      if (m.method !== 'Page.navigate') return super.send(json);
+      queueMicrotask(() => this.onmessage?.({ data: JSON.stringify({ id: m.id, result: { errorText: 'net::ERR_CONNECTION_TIMED_OUT' } }) }));
+    }
+  }
+  try {
+    await writeFile(join(perfil, 'DevToolsActivePort'), '9222\n/devtools/browser/teste\n');
+    const browser = await conectarPorPerfil({ perfil, WebSocketImpl: SocketFalha });
+    const page = await browser.newPage();
+    await assert.rejects(page.goto('https://origem.test/?token=privado'), e => e.code === 'CDP_NAVEGACAO' && !e.message.includes('privado'));
+    await browser.disconnect();
+  } finally { await rm(perfil, { recursive: true, force: true }); }
+});
+
 test('timeout ou erro no handshake não recursa quando close emite error', async () => {
   const perfil = await mkdtemp(join(tmpdir(), 'cdp-handshake-test-'));
   try {

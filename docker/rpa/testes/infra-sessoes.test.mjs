@@ -63,6 +63,16 @@ test('drena operação não aguardada antes de liberar proteção', async t => {
   await s.comLease('piloto', p => { p.content(); });
   assert.equal(a.stats().leases, 0); await s.encerrar();
 });
+
+test('preserva causa técnica mesmo quando consumidor captura primeira falha', async t => {
+  const a = await ambiente(t), s = await criarServicoSessoes(a.opts);
+  a.page.goto = async () => { throw Object.assign(Error('navegação falhou'), { code: 'CDP_NAVEGACAO' }); };
+  await assert.rejects(s.comLease('piloto', async p => {
+    await p.goto('https://origem.test').catch(() => {});
+    await p.content();
+  }), e => e.code === 'CDP_NAVEGACAO');
+  assert.equal(a.stats().leases, 0); await s.encerrar();
+});
 test('Chrome externo não recebe conexão ou lease', async t => {
   const a = await ambiente(t, { modo: 'externo', sessao: 'humana', cdp: 'consentido' });
   const s = await criarServicoSessoes(a.opts);

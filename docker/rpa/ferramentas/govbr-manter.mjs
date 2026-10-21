@@ -183,7 +183,9 @@ export const manterRodada = async (browser, chaves, registrar, medir = manterAlv
   const linhas = [];
   for (const alvo of chaves) {
     const resultado = browser
-      ? await medir(browser, alvo).catch(() => ({ estado: 'INDEFINIDO', reentrou: false }))
+      ? await medir(browser, alvo).catch(e => ({ estado: 'INDEFINIDO', reentrou: false,
+        motivo: ['CDP_TIMEOUT', 'CDP_NAVEGACAO'].includes(e.code) ? e.code : 'FALHA_TECNICA',
+        operacao: ['goto', 'content', 'lerUrl', 'avaliar', 'Page.navigate', 'Runtime.evaluate'].includes(e.operacao) ? e.operacao : null }))
       : { estado: 'SEM_CHROME', reentrou: false };
     const linha = { ts: new Date().toISOString(), alvo, ...resultado };
     linhas.push(linha);
@@ -231,7 +233,7 @@ export const executar = async (argv) => {
     for (const l of linhas) {
       const anterior = resumo[l.alvo];
       const atual = resumirManter([l])[l.alvo];
-      resumo[l.alvo] = { ...atual, leituras: (anterior?.leituras ?? 0) + 1,
+      resumo[l.alvo] = { ...atual, motivo: l.motivo ?? null, operacao: l.operacao ?? null, leituras: (anterior?.leituras ?? 0) + 1,
         reentradas: (anterior?.reentradas ?? 0) + (l.reentrou ? 1 : 0),
         falhaDesde: l.estado === 'VIVO' ? null : (anterior?.falhaDesde ?? l.ts),
         vivoDesde: l.estado === 'VIVO' ? (anterior?.vivoDesde ?? l.ts) : null };
