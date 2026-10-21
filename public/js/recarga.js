@@ -12,7 +12,7 @@ window.initRecarga = function () {
     var cancelarBtn = document.getElementById('recarga-cancelar');
     if (cancelarBtn) {
         cancelarBtn.addEventListener('click', function () {
-            if (!confirm('Desligar a recarga automática? O cartão registrado também será removido.')) return;
+            if (!confirm('Desligar a recarga automática? O cartão continua salvo em Meios de pagamento.')) return;
             fetch(window.__RECARGA_CANCELAR_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': window.__CSRF, 'Accept': 'application/json' },
@@ -64,6 +64,8 @@ window.initRecarga = function () {
         }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
             .then(function (res) {
                 if (botao) botao.disabled = false;
+                // Cartão já salvo: a recarga liga na hora, sem página de pagamento.
+                if (res.ok && res.j.status === 'ativa' && !res.j.invoice_url) { window.location.reload(); return; }
                 if (!res.ok || !res.j.invoice_url) {
                     avisoAsaas(res.j.error || (res.j.errors && Object.values(res.j.errors)[0][0]) || 'Não foi possível abrir o pagamento.', null);
                     return;

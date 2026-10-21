@@ -9,7 +9,9 @@
     // O cartão só fica registrado pagando a 1ª recarga na página do Asaas, que exige CPF/CNPJ e
     // não cobra cartão abaixo de R$ 5.
     $minimoRecarga = max($minimoRecarga, \App\Actions\Recarga\RegraRecargaSaldo::MINIMO_CARTAO_ASAAS);
-    $pedirDocumentoRecarga = ! auth()->user()?->cpf && ! auth()->user()?->cnpj;
+    // Cartão já na carteira: liga na hora com ele, sem 1ª recarga na fatura.
+    $cartaoRecarga = auth()->user() ? app(\App\Services\Pagamentos\CarteiraCartoes::class)->ativo(auth()->user()) : null;
+    $pedirDocumentoRecarga = ! $cartaoRecarga && ! auth()->user()?->cpf && ! auth()->user()?->cnpj;
 @endphp
 <div class="w-full">
     <p class="text-sm text-gray-700 mb-3">
@@ -45,5 +47,9 @@
     @unless($ehAdminRecarga)
         <p class="mt-2 text-sm text-gray-500">O valor da recarga precisa ser maior que o limite.</p>
     @endunless
-    <p class="mt-2 text-sm text-gray-500">A 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica registrado para as próximas.</p>
+    @if($cartaoRecarga)
+        <p class="mt-2 text-sm text-gray-500">Cobra no cartão <span class="font-semibold text-gray-700">{{ $cartaoRecarga->rotulo() }}</span>, salvo em Meios de pagamento. Nada é cobrado agora, a menos que o saldo já esteja abaixo do limite.</p>
+    @else
+        <p class="mt-2 text-sm text-gray-500">A 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica registrado para as próximas.</p>
+    @endif
 </div>

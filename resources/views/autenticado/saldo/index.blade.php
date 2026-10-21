@@ -513,7 +513,7 @@
                         </div>
                     @endif
                     <div class="mt-4">
-                        <button type="button" id="recarga-cancelar" data-remove-cartao="1" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Desligar e remover cartão</button>
+                        <button type="button" id="recarga-cancelar" class="px-3 py-2 text-sm font-semibold rounded border border-gray-300 text-gray-700 hover:bg-gray-50">Desligar</button>
                     </div>
                 @else
                     @include('autenticado.saldo.partials.recarga-saldo-form')

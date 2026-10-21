@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Dashboard;
 use App\Actions\Asaas\AtivarRecargaAsaas;
 use App\Actions\Recarga\CancelarRecarga;
 use App\Actions\Recarga\EditarRecargaSaldo;
+use App\Actions\Recarga\LigarRecargaComCartao;
 use App\Http\Controllers\Controller;
 use App\Models\RecargaAutomatica;
 use App\Services\MercadoPago\AutoTopUpTrigger;
+use App\Services\Pagamentos\CarteiraCartoes;
 use App\Support\Pagamentos\RespostaPagamento;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -30,6 +32,21 @@ class RecargaController extends Controller
             'limite_creditos' => ['required', 'numeric', 'min:0.01'],
             'documento' => ['nullable', 'string', 'max:32'],
         ]);
+
+        // Cartão já na carteira: liga na hora, sem fatura. Sem cartão, a 1ª recarga paga no cartão o registra.
+        $cartao = app(CarteiraCartoes::class)->ativo($request->user());
+        if ($cartao !== null) {
+            try {
+                $recarga = app(LigarRecargaComCartao::class)->execute($request->user(), (float) $dados['valor'], (float) $dados['limite_creditos'], $cartao);
+            } catch (RuntimeException $e) {
+                return response()->json(['error' => $e->getMessage()], 422);
+            }
+
+            return response()->json([
+                'status' => $recarga->status,
+                'mensagem' => 'Recarga automática ligada no cartão '.$cartao->rotulo().'.',
+            ]);
+        }
 
         return $this->primeiraRecargaAsaas($request, (float) $dados['valor'], (float) $dados['limite_creditos'], $dados['documento'] ?? null);
     }
