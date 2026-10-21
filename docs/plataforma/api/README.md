@@ -7,6 +7,61 @@ tags: [api, integracao, catalogo, produto, indice]
 
 # API pública — vender as consultas por integração
 
+## Justificativa do orçamento e situação da cota — 20/10/2026
+
+- [x] Todas as rotas `POST /v1/orcamento/{slug}` acrescentam `preco.motivo`,
+  `preco.justificativa`, `preco.piso_minimo_aplicado` e o objeto `cota`, mantendo os campos anteriores.
+  A condição acompanha o cálculo em `CatalogoFontesAvulsas` e a aplicação efetiva da franquia;
+  o apresentador `JustificativaOrcamento` não recalcula preços nem deduz gratuidade pelo valor zero.
+- [x] Slugs de preço: `coberto_pela_cota`, `fonte_gratuita`, `cortesia`, `cobranca_avulsa`,
+  `preco_negociado`, `preco_ao_custo`, `somente_emolumentos`, `emolumentos_e_servico`.
+  A cota efetivamente aplicada prevalece; exceção fixa por fonte conserva o motivo negociado.
+  Cortesia/custo/tabela gratuita podem continuar pagando o mínimo do canal: o booleano do piso
+  e o texto informam essa condição. Custo zero da origem e administrador não significam preço zero.
+- [x] `cota.status`: `disponivel`, `esgotada`, `insuficiente`, `fonte_fora_da_cota`, `plano_sem_cota`.
+  Publica eixo, limite, restante, unidades necessárias/previstas, origem `plano`/`trial` e
+  `reservada: false`. O trial manual é identificado sem sobrepor acordo personalizado vigente.
+  Orçar não reserva nem consome unidades: preço e cota são revalidados na execução.
+- [x] Indisponibilidade conserva `motivo_codigo` e `preco.total: null`; motivo/justificativa de preço
+  e `cota` também ficam nulos. Fonte sem preço não é gratuita. Saldo insuficiente não vira
+  justificativa de preço zero nem promessa de autorização para executar.
+- [x] OpenAPI descreve o schema `Orcamento` em todas as operações de orçamento, com enums e
+  tipos nulos explícitos. Integradores usam os slugs; o texto de justificativa pode evoluir.
+
+Exemplo ilustrativo de `data[0]` para uma consulta coberta pela cota:
+
+```json
+{
+  "disponivel": true,
+  "preco": {
+    "total": 0,
+    "moeda": "BRL",
+    "estimado": false,
+    "desconto_plano_percentual": 0,
+    "motivo": "coberto_pela_cota",
+    "justificativa": "Consulta incluída na cota do seu plano, sem débito de saldo. A execução consumirá 1 unidade da cota. O orçamento não reserva cota; preço e disponibilidade serão revalidados na execução.",
+    "piso_minimo_aplicado": false
+  },
+  "cota": {
+    "status": "disponivel",
+    "eixo": "consultas",
+    "limite": 25,
+    "restante": 12,
+    "unidades_necessarias": 1,
+    "origem": "plano",
+    "unidades_previstas": 1,
+    "reservada": false
+  }
+}
+```
+
+Log 20/10/2026 — Contrato aditivo do orçamento implementado com regressões de CAR, cartório,
+acordos, piso, trial, peso de cota e indisponibilidade; sem consulta paga ou mudança de tarifa.
+Validação:97 testes/464 asserções e Pint em8 arquivos; FGTS fixado como revenda somente no
+processo da regressão histórica que exige custo positivo. Leitura local da conta administrativa
+confirmou as duas CAR a R$0 por cota, com1 unidade prevista, rede bloqueada e sem criar reserva.
+Contrato detalhado em [§3.1](padrao-de-implementacao.md#31-endpoint-de-orçamento-é-obrigatório--implementado-em-2026-08-22).
+
 ## Comprovantes sem envio por e-mail ou WhatsApp — 20/10/2026
 
 - [x] Lotes com `origem=api` não disparam comprovantes por e-mail nem WhatsApp, inclusive certidão individual, lote de certidões emitidas posteriormente e consulta entregue após reteste. Preferências pessoais de envio não sobrepõem o canal da chamada.

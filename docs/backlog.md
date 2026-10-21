@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-20 — API: orçamento explica preço, piso e situação da cota com slugs estáveis e contrato OpenAPI, sem reservar unidades. [Contrato](plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).
+
 - [x] 2026-10-20 — Pagamentos só no Asaas: recarga automática ligada (mínimo R$ 5 no cartão) e Mercado Pago removido do código; webhook do MP só para estorno antigo. [Registro](produtos/payments.md)
 
 - [x] 2026-10-20 — API: comprovantes sem envio por e-mail/WhatsApp também na entrega posterior de certidões e retestes; arquivo e acompanhamento preservados. [Registro](plataforma/api/README.md#comprovantes-sem-envio-por-e-mail-ou-whatsapp--20102026).

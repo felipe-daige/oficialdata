@@ -69,3 +69,13 @@ sem persistir. Resultado `sucesso`, `billable: false`, `price: 0`; normalizado i
 Ativo, Aguardando análise, RL mínima 135,9059, `passivo_reserva_legal` -135,9059, servidão 4,99,
 sobreposição com outros imóveis 5,5878. ⚠️ O aviso do comando diz "PAGA ao InfoSimples": texto
 genérico do `consulta:smoke-fonte`, a chamada foi ao car.gov.br.
+
+
+## 2026-10-20 — justificativa do orçamento das duas APIs, sem rede
+
+Regressões HTTP locais de `car-imovel` e `car-demonstrativo` comprovam motivo do preço,
+situação da cota, trial, acordos e piso. Orçar na cota retorna R$0 com consumo previsto de1
+unidade; sem cota retorna a tarifa de teste R$2,99. Banco de testes isolado, HTTP externo
+bloqueado, nenhum lote, transação de saldo ou consumo de franquia criado pelo orçamento.
+Nenhuma consulta à origem, captcha ou nova homologação do SICAR.
+Contrato e testes em [API](../../plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).

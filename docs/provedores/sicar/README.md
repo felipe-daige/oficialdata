@@ -7,6 +7,15 @@ tags: [provedor, origem, sicar]
 
 # SICAR — fontes e integrações
 
+## Motivo do preço no orçamento da API — 20/10/2026
+
+- [x] As duas consultas CAR publicam justificativa de preço e situação da cota. O valor zero
+  coberto pela franquia vem com `coberto_pela_cota` e consumo previsto, sem reservar unidades;
+  preço avulso, acordos e piso seguem a cobrança vigente. [Contrato compartilhado](../../plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).
+
+Log20/10/2026 — Contrato do orçamento validado com rede bloqueada, sem captcha ou consulta ao
+SICAR; registro no [ledger](smokes.md).
+
 [Índice de origens](../origens.md) · [Catálogo operacional completo](../catalogo-operacional.md)
 
 ## Documentos neste diretório

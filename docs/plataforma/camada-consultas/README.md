@@ -5,6 +5,17 @@ owner: Felipe / Claude
 tags: [consultas, motor, fonte, provider, estorno, breaker]
 ---
 
+## Explicação do preço no orçamento da API — 20/10/2026
+
+- [x] A decisão de preço acompanha o cálculo e a aplicação efetiva da cota, sem alterar tarifas.
+  `FranquiaCota::situacao()` publica a fotografia sem reserva; contrato, slugs e testes na
+  [memória da API](../api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).
+  Regra vigente desde16/10: a cota vale também na API; cartório coberto conserva emolumento,
+  substituindo as afirmações anteriores de API/cartório fora da franquia na fotografia de09/10.
+
+Log20/10/2026 — Metadados do orçamento vinculados às decisões reais de preço/cota, com OpenAPI
+e testes sem rede paga; nenhuma mudança na cobrança ou na autorização de atos.
+
 ## Entrega por API sem mensagens ao cliente — 20/10/2026
 
 - [x] `CertidaoPedidoService::notificarLoteSeCompleto()` e `ReprocessarPendenciasCommand::notificar()` excluem lotes `origem=api` antes de criar notificações de e-mail/WhatsApp. O fechamento síncrono já tinha essa exclusão. Arquivamento, resultado e chamada ao webhook permanecem no fluxo de conclusão.

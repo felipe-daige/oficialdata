@@ -545,9 +545,17 @@ class ExecutarLoteAvulsoService
         foreach (array_keys($preco['precos']) as $fonte) {
             if ($cobertas[$chaveAlvo.'|'.$fonte] ?? false) {
                 // Cartório coberto paga o emolumento (dinheiro de terceiro), nunca R$ 0.
-                $preco['precos'][$fonte] = in_array((string) $fonte, \App\Support\Consultas\PrecoOnr::FONTES, true)
-                    ? round($this->catalogo->precoDe((string) $fonte, ['_cota_onr' => [(string) $fonte]] + $alvo, (int) $user->id), 2)
+                $onr = in_array((string) $fonte, \App\Support\Consultas\PrecoOnr::FONTES, true);
+                $condicao = null;
+                $preco['precos'][$fonte] = $onr
+                    ? round($this->catalogo->precoDe((string) $fonte, ['_cota_onr' => [(string) $fonte]] + $alvo, (int) $user->id, $condicao), 2)
                     : 0.0;
+                if (isset($preco['condicoes'][$fonte])) {
+                    $preco['condicoes'][$fonte] = $onr ? $condicao : [
+                        'motivo' => 'coberto_pela_cota',
+                        'piso_minimo_aplicado' => false,
+                    ];
+                }
                 $mudou = true;
             }
         }

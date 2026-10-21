@@ -7,6 +7,15 @@ tags: [provedor, origem, onr]
 
 # ONR — fontes e integrações
 
+## Motivo do preço no orçamento da API — 20/10/2026
+
+- [x] Orçamento informa a condição efetivamente aplicada: emolumentos com serviço, somente
+  emolumentos quando cobertos pela cota, custo/piso ou preço negociado. A cota é publicada sem
+  reserva; nenhuma tarifa, emissão ou gate mudou. [Contrato compartilhado](../../plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).
+
+Log20/10/2026 — Metadados de preço/cota e OpenAPI validados com origem simulada, sem ato pago;
+registro no [ledger](smokes.md).
+
 **Memória vigente — 19/10/2026:** RPA próprio de inteiro teor funcionando e disponível no
 sistema e na API para todos os usuários elegíveis. Emissão, acompanhamento automático a cada
 30 segundos e entrega do PDF usam o mesmo motor, sem InfoSimples. Na API, continua necessária

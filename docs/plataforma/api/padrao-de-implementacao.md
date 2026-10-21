@@ -294,6 +294,16 @@ mandou, que é escopo escolhido pelo cliente. O custo é que API nova exige `rou
 | `alvo.documento` | corpo | `***0197`. A resposta vai para log de cliente também |
 | `limites` | corpo | Direto de `EspecificacaoApi::limites()` — `null` onde não foi medido (invariante 7) |
 
+**Contrato aditivo de20/10/2026:** `preco.motivo` identifica a regra efetivamente aplicada e
+`preco.justificativa` explica o valor. `preco.piso_minimo_aplicado` informa o mínimo do canal,
+inclusive quando permanece cobrado após cortesia ou condição ao custo. O objeto `cota` é uma
+fotografia da franquia, com estado, eixo, limite, restante, unidades necessárias/previstas,
+origem `plano`/`trial` e `reservada: false`. Não há reserva no orçamento; preço e cota são
+revalidados no POST que executa. Sem disponibilidade, `total`, motivo/justificativa de preço e
+`cota` são `null`; o motivo da recusa continua em `motivo_codigo`. Enums e exemplo no
+[contrato vigente](README.md#justificativa-do-orçamento-e-situação-da-cota--20102026) e no schema
+OpenAPI `Orcamento`. `header.price` continua zero porque esta requisição não cobra.
+
 ⚠️ `Modo::EXECUCAO` **sai para a rede** em fonte de repasse (cotação de emolumento). É grátis, e é o
 motivo do endpoint existir; quem segura rajada é o `throttle:api`.
 

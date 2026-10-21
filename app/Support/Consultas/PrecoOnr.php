@@ -10,8 +10,9 @@ final class PrecoOnr
 {
     public const FONTES = ['pesquisa_previa_bens', 'registradores_matricula', 'registradores_certidao'];
 
-    public static function condicao(string $fonte, array $alvo = []): array
+    public static function condicao(string $fonte, array $alvo = [], ?array &$explicacao = null): array
     {
+        $explicacao = ['motivo' => 'emolumentos_e_servico', 'piso_minimo_aplicado' => false];
         // Cartório dentro da cota do plano (Felipe, 2026-10-15): o assinante paga SÓ o emolumento
         // — sem taxa, sem execução — e a emissão gasta 1 consulta da cota. A marca é posta por
         // `ExecutarLoteAvulsoService::aplicarFranquia()` na célula que a cota cobriu, na tela e na
@@ -24,12 +25,16 @@ final class PrecoOnr
             : 0.0;
 
         if (in_array($fonte, (array) ($alvo['_cota_onr'] ?? []), true)) {
+            $explicacao['motivo'] = 'somente_emolumentos';
+
             return ['taxa' => 0.0, 'cobertura_pct' => 0.0, 'operacional' => 0.0, 'so_emolumento' => true];
         }
 
         $userId = (int) ($alvo['user_id'] ?? 0);
         $regra = AcordoComercial::regra(AcordoComercial::para($userId), $fonte);
         if ($regra['modo'] === 'custo' || AcordoComercial::corporativoAssinado($userId)) {
+            $explicacao = ['motivo' => 'preco_ao_custo', 'piso_minimo_aplicado' => $piso > 0];
+
             return ['taxa' => $piso, 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }
 
@@ -46,7 +51,12 @@ final class PrecoOnr
 
             // Piloto de API vigente segue na taxa combinada até o último dia (reajuste de
             // 2026-10-14): mudar o preço no meio do teste é mudar a regra do teste.
-            $taxas = self::taxasDoPiloto($userId) ?? (array) config('api.onr_taxas', []);
+            $piloto = self::taxasDoPiloto($userId);
+            $taxas = $piloto ?? (array) config('api.onr_taxas', []);
+            if ($piloto !== null) {
+                $explicacao['motivo'] = 'preco_negociado';
+            }
+            $explicacao['piso_minimo_aplicado'] = (float) ($taxas[$fonte] ?? 0) < $piso;
 
             return ['taxa' => max($piso, (float) ($taxas[$fonte] ?? 0)), 'cobertura_pct' => 0.0, 'operacional' => 0.0];
         }

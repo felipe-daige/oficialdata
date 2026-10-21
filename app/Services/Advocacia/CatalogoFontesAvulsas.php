@@ -227,7 +227,7 @@ class CatalogoFontesAvulsas
      * @param  array<string, float>  $precos
      * @return array<string, float>
      */
-    private function comPisoDaApi(array $precos, bool $canalApi): array
+    private function comPisoDaApi(array $precos, bool $canalApi, ?array &$condicoes = null): array
     {
         if (! $canalApi) {
             return $precos;
@@ -236,6 +236,9 @@ class CatalogoFontesAvulsas
         $piso = max(0.0, (float) config('api.preco_consulta', 0.30));
         foreach ($precos as $chave => $preco) {
             if ($this->publicadaNaApi($chave) && ! ($this->registry->get($chave) instanceof FontePrecoDinamico)) {
+                if ($condicoes !== null && (float) $preco < $piso) {
+                    $condicoes[$chave]['piso_minimo_aplicado'] = true;
+                }
                 $precos[$chave] = round(max((float) $preco, $piso), 2);
             }
         }
@@ -839,14 +842,18 @@ class CatalogoFontesAvulsas
      * Só `precificar()` — o caminho que efetivamente cobra — o passa; os outros chamadores (vitrine,
      * estimativa admin, abatimento) seguem sem contexto de comprador e caem no piso conservador.
      */
-    public function precoDe(string $chave, array $alvo = [], ?int $userId = null): float
+    public function precoDe(string $chave, array $alvo = [], ?int $userId = null, ?array &$condicao = null): float
     {
+        // A decisão acompanha o cálculo; o orçamento não deduz a regra pelo valor final.
+        $condicao = ['motivo' => 'cobranca_avulsa', 'piso_minimo_aplicado' => false];
         unset($alvo['_fonte_acordo']);
         if ($userId !== null && $alvo !== []) {
             $alvo['user_id'] = $userId;
         }
         $regra = $this->regraComercial($chave, $userId);
         if ($regra['modo'] === 'ordinarias' && $this->gratuitaNaTabela($chave)) {
+            $condicao['motivo'] = 'fonte_gratuita';
+
             return 0.0;
         }
         if ($regra['modo'] === 'ordinarias' && ($alvo['canal'] ?? null) !== \App\Support\Consultas\MargemOnrResolver::CANAL_API) {
@@ -855,29 +862,35 @@ class CatalogoFontesAvulsas
                 return \App\Support\Planos\EscadaPlanos::comImpostos((float) $custo + (int) $regra['margem_centavos'] / 100);
             }
 
-            return $this->precoBaseDe($chave, $alvo, $userId);
+            return $this->precoBaseDe($chave, $alvo, $userId, $condicao);
         }
         if ($regra['modo'] === 'cortesia') {
+            $condicao['motivo'] = 'cortesia';
+
             return 0.0;
         }
         if ($regra['modo'] === 'fixo') {
+            $condicao['motivo'] = 'preco_negociado';
+
             return (float) $regra['valor'];
         }
         if ($regra['modo'] === 'custo') {
             if ($this->registry->get($chave) instanceof FontePrecoDinamico) {
                 $alvo['_fonte_acordo'] = $chave;
 
-                return $this->precoBaseDe($chave, $alvo, $userId);
+                return $this->precoBaseDe($chave, $alvo, $userId, $condicao);
             }
             $custo = \App\Support\Consultas\CustoFonte::de($chave);
             if ($custo !== null) {
+                $condicao['motivo'] = 'preco_ao_custo';
+
                 // `fator` = imposto e taxa da venda, quando o acordo os inclui no custo.
                 return round($custo * ($regra['fator'] ?? 1.0), 2);
             }
         }
         // ONR possui taxa por produto/canal; não usa o desconto das consultas ordinárias.
         if (in_array($chave, \App\Support\Consultas\PrecoOnr::FONTES, true)) {
-            return $this->precoBaseDe($chave, $alvo, $userId);
+            return $this->precoBaseDe($chave, $alvo, $userId, $condicao);
         }
 
         // Custo + margem do plano (`margem_avulsa`). Canal API e fonte inclusa no plano seguem
@@ -920,7 +933,7 @@ class CatalogoFontesAvulsas
             }
         }
 
-        $base = $this->precoBaseDe($chave, $alvo, $userId);
+        $base = $this->precoBaseDe($chave, $alvo, $userId, $condicao);
 
         // Pela API, sem o piso de R$ 1,00 de quem não assina (2026-10-16) — ver `precificar()`.
         if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
@@ -1022,12 +1035,17 @@ class CatalogoFontesAvulsas
         return $tabela !== null && (float) $tabela <= 0.0;
     }
 
-    private function precoBaseDe(string $chave, array $alvo = [], ?int $userId = null): float
+    private function precoBaseDe(string $chave, array $alvo = [], ?int $userId = null, ?array &$condicao = null): float
     {
 
         $fonte = $this->registry->get($chave);
 
         if ($fonte instanceof FontePrecoDinamico) {
+            $condicao = ['motivo' => 'emolumentos_e_servico', 'piso_minimo_aplicado' => false];
+            if (($alvo['canal'] ?? null) === \App\Support\Consultas\MargemOnrResolver::CANAL_API
+                && in_array($chave, \App\Support\Consultas\PrecoOnr::FONTES, true)) {
+                \App\Support\Consultas\PrecoOnr::condicao($chave, $alvo, $condicao);
+            }
             if ($alvo !== []) {
                 if ($userId !== null) {
                     $alvo['user_id'] ??= $userId;
@@ -1059,6 +1077,7 @@ class CatalogoFontesAvulsas
             && $this->publicadaNaApi($chave)) {
             // Preço próprio do canal (`api.precos_por_fonte`, 2026-10-20) só sobe acima do piso.
             $piso = max(0.0, (float) config('api.preco_consulta', 0.40));
+            $condicao['piso_minimo_aplicado'] = (float) config("api.precos_por_fonte.{$chave}", $piso) < $piso;
 
             return max($piso, (float) config("api.precos_por_fonte.{$chave}", $piso));
         }
@@ -1875,18 +1894,21 @@ class CatalogoFontesAvulsas
 
         if ($this->consumoGratuitoPara($userId)) {
             $precos = [];
+            $condicoes = [];
             foreach (array_unique($chaves) as $chave) {
+                $condicoes[$chave] = ['motivo' => 'cortesia', 'piso_minimo_aplicado' => false];
                 $precos[$chave] = $this->registry->get($chave) instanceof FontePrecoDinamico
-                    ? $this->precoDe($chave, $alvo, $userId)
+                    ? $this->precoDe($chave, $alvo, $userId, $condicoes[$chave])
                     : 0.0;
             }
-            $precos = $this->comPisoDaApi($precos, $canalApi);
+            $precos = $this->comPisoDaApi($precos, $canalApi, $condicoes);
             $total = round(array_sum($precos), 2);
 
             return [
                 'precos' => $precos,
                 'bruto' => $total, 'total' => $total, 'desconto_plano_percentual' => 0.0,
                 'desconto_reais' => 0.0, 'kit' => null,
+                ...($canalApi ? ['condicoes' => $condicoes] : []),
             ];
         }
 
@@ -1895,9 +1917,10 @@ class CatalogoFontesAvulsas
         $kit = $canalApi ? null : $this->kitPara($chaves, $userId);
 
         $unitarios = [];
+        $condicoes = [];
         $bruto = 0.0;
         foreach ($chaves as $chave) {
-            $unitarios[$chave] = $this->precoDe($chave, $alvo, $userId);
+            $unitarios[$chave] = $this->precoDe($chave, $alvo, $userId, $condicoes[$chave]);
             $bruto += $unitarios[$chave];
         }
         $bruto = round($bruto, 2);
@@ -1939,7 +1962,7 @@ class CatalogoFontesAvulsas
                 default => \App\Support\Consultas\AcordoComercial::piso($chave, $preco, $userId),
             };
         }
-        $precos = $this->comPisoDaApi($precos, $canalApi);
+        $precos = $this->comPisoDaApi($precos, $canalApi, $condicoes);
         $total = round(array_sum($precos), 2);
 
         return [
@@ -1947,6 +1970,7 @@ class CatalogoFontesAvulsas
             'bruto' => $bruto,
             'total' => $total,
             'desconto_plano_percentual' => $descontoPlano,
+            ...($canalApi ? ['condicoes' => $condicoes] : []),
             // Economia do kit (positiva). Kit por preço fixo ACIMA da soma é um acréscimo válido
             // (admin precifica como quer), então isto pode ser negativo — a UI só mostra a linha
             // quando > 0 (JS: `desconto_por_alvo_reais > 0`; vitrine: `preco_total < preco_bruto`).

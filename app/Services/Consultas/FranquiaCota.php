@@ -49,6 +49,35 @@ class FranquiaCota
         return $limite === null ? 0 : max(0, $limite - $this->usado($conta->id, $eixo, self::inicioDoCiclo($user->accountOwner())));
     }
 
+    /** Fotografia para orçamento; não aloca nem reserva unidades. */
+    public function situacao(User $user, string $fonte): array
+    {
+        [$ordinarias, $investigativo] = $this->modos($user);
+        $eixo = EixoFranquia::de($fonte, $ordinarias, $investigativo);
+        $unidades = EixoFranquia::unidades($fonte, $ordinarias, $investigativo);
+        $limite = $eixo === null ? null : $this->limite($user, $eixo);
+        $restante = $eixo === null ? null : $this->restante($user, $eixo);
+        $ilimitada = $eixo === EixoFranquia::LOCALIZACAO && $this->ent->localizacaoIlimitada($user);
+        $owner = $user->accountOwner();
+        $trial = $owner->hasActiveTrial() && $owner->trial_source === 'trial_empresarial_admin'
+            && ! ($owner->subscription?->vigente() && $owner->subscription?->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO);
+
+        return [
+            'status' => match (true) {
+                $eixo === null => 'fonte_fora_da_cota',
+                ! $ilimitada && ($limite === null || $limite <= 0) => 'plano_sem_cota',
+                $restante === 0 => 'esgotada',
+                $restante < $unidades => 'insuficiente',
+                default => 'disponivel',
+            },
+            'eixo' => $eixo,
+            'limite' => $limite,
+            'restante' => $restante,
+            'unidades_necessarias' => $unidades,
+            'origem' => $trial ? 'trial' : 'plano',
+        ];
+    }
+
     /** O Ilimitado bateu o uso justo do dia? Falso para qualquer outro plano. */
     public function usoJustoEsgotado(User $user): bool
     {

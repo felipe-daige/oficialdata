@@ -1283,3 +1283,12 @@ Complemento 20/10 ~10h BRT, com OK do Felipe: os 3 atos entraram no ledger `prov
 Causa exata (conferida no transcript da sessão `2ac34c04`, a do commit `5e186a6c`): às 07:27:33 a sessão
 trocou a guarda `rpa.onr.base_url` de `tests/Pest.php` por `null` para um A/B "com e sem" e rodou 73 arquivos
 de Advocacia/Api/Consultas até 07:41. A rajada no robô é exatamente essa janela. Não foi pedido do Felipe.
+
+
+## 2026-10-20 — justificativa do orçamento, validação sem ato pago
+
+Metadados aditivos da API: motivo e texto do preço, piso do canal e fotografia da cota sem
+reserva. Regressões com origem simulada cobrem emolumento puro dentro da cota, emolumento
+com serviço, condição ao custo/piso e preço fixo negociado, conservando os valores anteriores.
+Nenhum protocolo, emissão, solver, débito ou chamada ao robô foi realizado nesta validação.
+Contrato e testes em [API](../../plataforma/api/README.md#justificativa-do-orçamento-e-situação-da-cota--20102026).

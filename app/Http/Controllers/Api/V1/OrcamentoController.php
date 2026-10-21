@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Services\Advocacia\CatalogoFontesAvulsas;
 use App\Services\Api\CatalogoApisProprias;
 use App\Services\Api\Contracts\EspecificacaoApi;
+use App\Services\Api\JustificativaOrcamento;
 use App\Services\Consultas\Aplicabilidade\AplicabilidadeMatriz;
 use App\Services\Consultas\Aplicabilidade\Modo;
 use App\Support\Api\CamposDeAlvo;
@@ -41,6 +42,7 @@ class OrcamentoController extends Controller
         private readonly CatalogoApisProprias $catalogo,
         private readonly CatalogoFontesAvulsas $fontes,
         private readonly AplicabilidadeMatriz $matriz,
+        private readonly JustificativaOrcamento $justificativa,
     ) {}
 
     public function __invoke(Request $request, string $slug): JsonResponse
@@ -102,11 +104,15 @@ class OrcamentoController extends Controller
         // aplica a cota (`ExecutarLoteAvulsoService::aplicarFranquia`), então o orçamento lê a MESMA
         // cota — sem isto anunciaria um preço que a fatura não cobra. Só lê, não reserva.
         $dono = $preco !== null ? \App\Models\User::find($userId) : null;
+        $coberta = false;
         if ($dono !== null) {
             $chaveAlvo = \App\Services\Consultas\Aplicabilidade\Matriz::chaveDe($alvo);
-            $preco = app(\App\Services\Consultas\ExecutarLoteAvulsoService::class)
-                ->aplicarFranquia($dono, [$chaveAlvo => $preco], [], [$chaveAlvo => $alvo])['precos_por_alvo'][$chaveAlvo];
+            $franquia = app(\App\Services\Consultas\ExecutarLoteAvulsoService::class)
+                ->aplicarFranquia($dono, [$chaveAlvo => $preco], [], [$chaveAlvo => $alvo]);
+            $preco = $franquia['precos_por_alvo'][$chaveAlvo];
+            $coberta = $franquia['cobertas'] !== [];
         }
+        $explicacao = $this->justificativa->apresentar($chaveFonte, $dono, $preco, $coberta);
 
         return RespostaApi::sucessoSemCobranca([[
             'consulta' => [
@@ -138,7 +144,11 @@ class OrcamentoController extends Controller
                 // Preço de repasse sem cotação vira piso; a resposta diz qual dos dois é.
                 'estimado' => $preco !== null && $this->fontes->temPrecoDinamico([$chaveFonte]),
                 'desconto_plano_percentual' => (float) ($preco['desconto_plano_percentual'] ?? 0),
+                'motivo' => $explicacao['motivo'],
+                'justificativa' => $explicacao['justificativa'],
+                'piso_minimo_aplicado' => $explicacao['piso_minimo_aplicado'],
             ],
+            'cota' => $explicacao['cota'],
             // Invariante 7: o que não foi medido é `null`, e a doc escreve "não medido".
             'limites' => $spec->limites(),
             'idempotencia' => [

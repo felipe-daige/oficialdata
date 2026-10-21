@@ -210,18 +210,33 @@ class GeradorOpenApi
             'summary' => 'Preço e disponibilidade — sem executar e sem cobrar',
             'description' => 'Recomendado antes de toda consulta paga: o emolumento de fonte de repasse varia por UF, '
                 .'e sem orçar o cliente só descobriria o custo na fatura. A consulta não exige orçamento prévio '
-                .'(as rotas são independentes) — o preço cobrado é o de `header.price` do `202`.',
+                .'(as rotas são independentes) — o preço cobrado é o de `header.price` do `202`. '
+                .'`preco.motivo` e `preco.justificativa` explicam o valor; `cota` informa a situação atual, '
+                .'sem reservar unidades. Preço e cota são revalidados na execução.',
             'operationId' => 'orcamento_'.str_replace('-', '_', $slug),
             'security' => [['bearerAuth' => []]],
             'requestBody' => $this->corpoRequisicao($spec),
             'responses' => [
-                '200' => $this->respostaEnvelope('Orçamento. `header.price` é 0,00 — orçar não cobra; o valor da consulta vem em `data[0]`.'),
+                '200' => $this->respostaOrcamento(),
                 '401' => $this->respostaEnvelope('Token ausente ou inválido.'),
                 '403' => $this->respostaEnvelope("Token sem o escopo `consultas:{$slug}`."),
                 '422' => $this->respostaEnvelope('Payload inválido. `errors` lista campo a campo.'),
                 '429' => $this->respostaEnvelope('Limite de requisições. Respeite o `Retry-After`.'),
             ],
         ];
+    }
+
+    private function respostaOrcamento(): array
+    {
+        $resposta = $this->respostaEnvelope('Orçamento. `header.price` é 0,00 — orçar não cobra; o valor da consulta vem em `data[0].preco.total`.');
+        $resposta['content']['application/json']['schema'] = [
+            'allOf' => [
+                ['$ref' => '#/components/schemas/Envelope'],
+                ['properties' => ['data' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/Orcamento']]]],
+            ],
+        ];
+
+        return $resposta;
     }
 
     /** @return array<string, mixed> */
@@ -490,6 +505,43 @@ class GeradorOpenApi
     private function schemasBase(): array
     {
         return [
+            'Orcamento' => [
+                'type' => 'object',
+                'required' => ['disponivel', 'motivo_codigo', 'preco', 'cota'],
+                'properties' => [
+                    'disponivel' => ['type' => 'boolean'],
+                    'motivo' => ['type' => ['string', 'null'], 'description' => 'Explicação de indisponibilidade.'],
+                    'motivo_codigo' => ['type' => ['string', 'null'], 'description' => 'Código existente de indisponibilidade, distinto de preco.motivo.'],
+                    'preco' => [
+                        'type' => 'object',
+                        'required' => ['total', 'moeda', 'estimado', 'motivo', 'justificativa', 'piso_minimo_aplicado'],
+                        'properties' => [
+                            'total' => ['type' => ['number', 'null'], 'description' => 'Valor previsto. null quando indisponível; zero significa ausência de débito de saldo.'],
+                            'moeda' => ['type' => 'string', 'const' => 'BRL'],
+                            'estimado' => ['type' => 'boolean'],
+                            'desconto_plano_percentual' => ['type' => 'number'],
+                            'motivo' => ['type' => ['string', 'null'], 'enum' => [...JustificativaOrcamento::MOTIVOS, null]],
+                            'justificativa' => ['type' => ['string', 'null'], 'description' => 'Texto para exibição. Integre pelo slug motivo, pois o texto pode evoluir.'],
+                            'piso_minimo_aplicado' => ['type' => 'boolean', 'description' => 'O mínimo do canal elevou o preço ou foi cobrado na parte de serviço ao custo. A cota coberta remove esse piso.'],
+                        ],
+                    ],
+                    'cota' => [
+                        'type' => ['object', 'null'],
+                        'description' => 'Fotografia sem reserva. null quando a consulta está indisponível.',
+                        'required' => ['status', 'eixo', 'limite', 'restante', 'unidades_necessarias', 'unidades_previstas', 'origem', 'reservada'],
+                        'properties' => [
+                            'status' => ['type' => 'string', 'enum' => JustificativaOrcamento::STATUS_COTA],
+                            'eixo' => ['type' => ['string', 'null']],
+                            'limite' => ['type' => ['integer', 'null'], 'description' => 'Limite do ciclo; null quando ausente ou ilimitado.'],
+                            'restante' => ['type' => ['integer', 'null'], 'description' => 'Unidades livres agora; null quando a fonte está fora da cota.'],
+                            'unidades_necessarias' => ['type' => 'integer', 'minimum' => 1],
+                            'unidades_previstas' => ['type' => 'integer', 'minimum' => 0, 'description' => 'Consumo previsto na execução. Zero se a cota não foi aplicada.'],
+                            'origem' => ['type' => 'string', 'enum' => ['plano', 'trial']],
+                            'reservada' => ['type' => 'boolean', 'const' => false],
+                        ],
+                    ],
+                ],
+            ],
             'Envelope' => [
                 'type' => 'object',
                 'description' => 'O envelope de TODA resposta, inclusive as de erro. Nada dentro de `data` '
