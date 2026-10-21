@@ -11,6 +11,8 @@ tags: [whatsapp, evolution, chat, comercial, suporte]
 
 - [x] Depois da pergunta sobre custo (801) e da mensagem do responsável oferecendo catálogo (803), enviada a resposta de preço aprovada: R$ 2,99 por consulta CAR sem assinatura; nos planos, CAR dentro da cota mensal (15/35/100/320), sem custo adicional. Mensagem804, `delivery_ack` em 20/10 às 16:21:55 UTC. ⚠️ Promessa comercial ainda sem suporte no sistema: `EscadaPlanos::ordinaria()` exclui CAR (custo R$ 0,20/0,24 > `planos.reserva_ordinaria` R$ 0,05), então um assinante pagaria o preço com desconto. Ajustar antes de ele assinar. → 20/10: `car_imovel` migrou para o WFS próprio (R$ 0) e entrou em `planos.ordinarias` (commit 8303d71d); `car_demonstrativo` segue fora da cota até sair da revenda.
 
+- [x] 21/10/2026 — Com as duas APIs do CAR provadas, enviados com aprovação do responsável: texto dos planos (cota mensal valendo na plataforma e na API, um plano por linha), portfólio `GERAL__SEM-FONTES-PRIVADAS__Portfolio-OficialData__2026-10-21.pdf` (seção de API corrigida) e o texto com os links das docs `car-imovel`/`car-demonstrativo` e o caminho cadastro → liberação → token → saldo, sem recarga mínima. Mensagens840/841/842 com `delivery_ack` às 05:10 UTC. Aguardando o e-mail do cadastro para liberar a API.
+
 Log: 2026-10-20 — Respondida a dúvida de Djalma sobre consultas do CAR e enviado o preço (avulso R$ 2,99; plano = dentro da cota).
 
 ## Atualização vigente — 09/10/2026
