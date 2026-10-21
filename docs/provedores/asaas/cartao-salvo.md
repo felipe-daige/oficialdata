@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: em-andamento
 atualizado: 2026-10-21
 owner: Felipe
 tags: [provedores, asaas, pagamentos, cartao, recarga, assinatura]
@@ -98,20 +98,21 @@ Migração: o token do José (recarga, 2026-10-20) vira o primeiro cartão ativo
 ## Decisões do dono (2026-10-21)
 
 1. **"Adicionar cartão" = depósito mínimo normal** (`comercial_parametros.minimum_deposit`), que vira saldo.
-2. **Trocar a assinatura para o cartão com mensalidade em aberto** — recomendação (aguarda o ok):
+2. **Trocar a assinatura para o cartão com mensalidade em aberto** (aprovado 2026-10-21):
    cobrar **agora** no cartão a mensalidade em aberto e cancelar o boleto dela (o dono prefere
    receber adiantado). A confirmação mostra valor e vencimento, e traz a saída "Já paguei esse
    boleto" → o cartão vale só a partir da próxima. Sem isso, um boleto pago e ainda compensando
    (até 3 dias úteis) seria cobrado duas vezes.
 3. **Assinatura nova com o cartão salvo: cobra a 1ª mensalidade na hora**, quando o cliente confirma.
 
-## Provas antes de ligar (sandbox, R$ 0)
+## Provado no sandbox (2026-10-21, R$ 0 — [`smokes.md`](smokes.md))
 
-- `PUT /v3/subscriptions/{id}/creditCard` só com `creditCardToken` + `remoteIp` (a referência
-  marca `creditCard` como obrigatório e ao mesmo tempo diz que o token dispensa — medir).
-- Trocar `billingType` de `BOLETO` para `CREDIT_CARD` numa assinatura existente.
-- Criar assinatura `CREDIT_CARD` com `creditCardToken`: quando cobra a 1ª.
-- Depósito pelo token já está provado (cobrança `CONFIRMED` na resposta).
+- Trocar a assinatura para o cartão = `PUT /v3/subscriptions/{id}` `{billingType: CREDIT_CARD}` e
+  depois `PUT /v3/subscriptions/{id}/creditCard` `{creditCardToken, remoteIp}`. Sem o primeiro, `400`.
+- A mensalidade já gerada continua boleto. "Cobrar agora" = `POST /v3/payments/{id}/payWithCreditCard`
+  só com o token → `CONFIRMED` na hora. "Já paguei o boleto" = não mexe nela.
+- Assinatura nova `CREDIT_CARD` com token e `nextDueDate` = hoje → 1ª cobrada na criação.
+- Depósito pelo token: `POST /v3/payments` com `creditCardToken` → `CONFIRMED` (2026-10-16).
 
 ## Fica para quem constrói
 
@@ -121,4 +122,4 @@ Nomes de classes, a ordem das telas na janela, mensagens de erro, e como migrar 
 ## Log
 
 - 2026-10-20 — Desenho escrito a pedido do dono, depois de o MP sair do código.
-- 2026-10-21 — Decisões 1 e 3 do dono; 2 com recomendação aguardando ok.
+- 2026-10-21 — Decisões do dono registradas; desenho aprovado, construção começa.

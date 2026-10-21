@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-21
 owner: OficialData
 tags: [provedores, asaas, smokes]
 ---
@@ -32,3 +32,6 @@ tags: [provedores, asaas, smokes]
 | 2026-10-16 | sandbox | mesmo token em OUTRO customer · token inexistente | os dois `400` `invalid_creditCard` "CreditCardToken … não encontrado." — o token é preso ao customer; é também o formato da recusa | R$ 0 |
 | 2026-10-16 | sandbox | pagar a fatura (`invoiceUrl`) com cartão de teste por robô: Chrome headless, Chrome honesto + Xvfb, customer com e sem endereço, egresso do servidor e ISP | `creditCard/pay` → `{"success":false,"text":"Ocorreu um erro desconhecido…","recaptchaV2Enabled":true}`: o reCAPTCHA Enterprise v3 dá nota baixa e o servidor passa a exigir o checkbox v2, que nem aparece. **Pela fatura não dá para provar por robô** sem solver pago; fica para a prova paga real | R$ 0 |
 | 2026-10-20 | produção | `POST /v3/creditCard/tokenizeCreditCard` vazio · só com `customer` (sem cartão) | `400 invalid_customer` · `400 invalid_creditCard` pedindo portador/número/validade/CVV — passa da permissão e cai na validação: **tokenização liberada em produção** (gerente, 20/10). `gateway_recarga = asaas` gravado em seguida | R$ 0 |
+| 2026-10-21 | sandbox | assinatura `BOLETO` → `PUT /v3/subscriptions/{id}/creditCard` só com `creditCardToken` + `remoteIp` | `400 invalid_object` "Esta assinatura não é do tipo cartão de crédito." — antes é preciso `PUT /v3/subscriptions/{id}` `{billingType: CREDIT_CARD}` (200); aí o `/creditCard` só com token responde 200 e a assinatura mostra o cartão. A cobrança já gerada **continua `BOLETO`** | R$ 0 |
+| 2026-10-21 | sandbox | `POST /v3/payments/{id}/payWithCreditCard` só com `creditCardToken` na mensalidade em aberto (boleto) da assinatura | `CONFIRMED` na hora, `billingType` vira `CREDIT_CARD` — é o "cobrar agora a mensalidade em aberto" do cartão salvo, sem cancelar nada | R$ 0 |
+| 2026-10-21 | sandbox | `POST /v3/subscriptions` `CREDIT_CARD` + `creditCardToken` + `remoteIp`, `nextDueDate` = hoje | 1ª cobrança `CONFIRMED` na criação; próxima no mês seguinte — assinatura nova pelo cartão salvo cobra na hora | R$ 0 |
