@@ -1,6 +1,6 @@
 ---
 status: pendente
-atualizado: 2026-10-20
+atualizado: 2026-10-21
 owner: Felipe
 tags: [provedores, asaas, pagamentos, cartao, recarga, assinatura]
 ---
@@ -47,7 +47,7 @@ sai o `creditCardToken` (medido em produção com o José, 2026-10-20). Então:
 
 - **Qualquer pagamento no cartão** (depósito, 1ª recarga, 1ª fatura da assinatura) registra o cartão
   como o ativo da conta. A tela avisa antes: "o cartão fica salvo para as próximas cobranças".
-- **"Adicionar cartão" na janela** = um depósito no cartão (vira saldo). Valor mínimo: ver § Decisões.
+- **"Adicionar cartão" na janela** = um depósito no cartão (vira saldo). Valor mínimo: o depósito mínimo normal.
 - Cartão novo vira o ativo; o anterior vira inativo ("trocado") e **tudo que usava o anterior passa
   para o novo** (recarga sempre; assinatura no cartão via `PUT /v3/subscriptions/{id}/creditCard`
   com o token, que não gera cobrança — doc pública do Asaas).
@@ -58,7 +58,7 @@ sai o `creditCardToken` (medido em produção com o José, 2026-10-20). Então:
 |---|---|---|
 | Recarga automática | Ligar exige pagar a 1ª recarga na fatura | Com cartão ativo, **liga sem pagar nada agora**; sem cartão, segue a 1ª recarga na fatura |
 | Depósito avulso | Cartão na página do Asaas toda vez | Nova forma na etapa 2: **"Cartão Mastercard •••• 9686"** — cobra na hora pelo token, com confirmação |
-| Assinatura (boleto/Pix → cartão) | Não existe | Botão **"Pagar a assinatura com o cartão salvo"**: troca a forma da assinatura no Asaas para cartão; vale a partir da próxima mensalidade. Cobrança pendente: ver § Decisões |
+| Assinatura (boleto/Pix → cartão) | Não existe | Botão **"Pagar a assinatura com o cartão salvo"**: troca a forma da assinatura no Asaas para cartão; a mensalidade em aberto é cobrada agora no cartão (ver § Decisões) |
 | Assinatura nova | Fatura (boleto, Pix ou cartão) | Fatura como hoje **ou** "assinar com o cartão salvo" |
 
 ### Remover o cartão
@@ -95,14 +95,15 @@ Tabela nova `cartoes_salvos` (no bloco da migration existente
 `recarga_automaticas.cartao_salvo_id` e `account_subscriptions.cartao_salvo_id` apontam para ele.
 Migração: o token do José (recarga, 2026-10-20) vira o primeiro cartão ativo dele.
 
-## Decisões que são do dono
+## Decisões do dono (2026-10-21)
 
-1. **Valor mínimo para "Adicionar cartão"**: o Asaas aceita a partir de R$ 5. Usar R$ 5 (vira saldo)
-   ou o depósito mínimo normal?
-2. **Trocar a assinatura para o cartão com uma mensalidade em aberto** (boleto já emitido, ainda não
-   pago): cobrar essa no cartão na hora, ou deixar o boleto dela e o cartão valer só a partir da
-   próxima?
-3. **Assinatura nova com cartão salvo**: cobrar a 1ª mensalidade no ato (como hoje no cartão) — sim?
+1. **"Adicionar cartão" = depósito mínimo normal** (`comercial_parametros.minimum_deposit`), que vira saldo.
+2. **Trocar a assinatura para o cartão com mensalidade em aberto** — recomendação (aguarda o ok):
+   cobrar **agora** no cartão a mensalidade em aberto e cancelar o boleto dela (o dono prefere
+   receber adiantado). A confirmação mostra valor e vencimento, e traz a saída "Já paguei esse
+   boleto" → o cartão vale só a partir da próxima. Sem isso, um boleto pago e ainda compensando
+   (até 3 dias úteis) seria cobrado duas vezes.
+3. **Assinatura nova com o cartão salvo: cobra a 1ª mensalidade na hora**, quando o cliente confirma.
 
 ## Provas antes de ligar (sandbox, R$ 0)
 
@@ -119,5 +120,5 @@ Nomes de classes, a ordem das telas na janela, mensagens de erro, e como migrar 
 
 ## Log
 
-- 2026-10-20 — Desenho escrito a pedido do dono, depois de o MP sair do código. Aguardando aprovação
-  e as 3 decisões.
+- 2026-10-20 — Desenho escrito a pedido do dono, depois de o MP sair do código.
+- 2026-10-21 — Decisões 1 e 3 do dono; 2 com recomendação aguardando ok.
