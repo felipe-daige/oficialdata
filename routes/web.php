@@ -910,6 +910,16 @@ Route::middleware([
         ->whereNumber('loteId')->name('app.processos.busca-status');
     Route::post('app/processos/monitorar-lote', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'monitorarLote'])
         ->name('app.processos.monitorar-lote');
+    // Lote colado de CNJ: conferir não cobra nem grava; confirmar cobra e enche a gaveta. Gaveta:
+    // renomear/excluir é organização, não toca o processo. Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
+    Route::post('app/processos/lote-cnj/conferir', [\App\Http\Controllers\Dashboard\ProcessosLoteCnjController::class, 'conferir'])
+        ->name('app.processos.lote-cnj.conferir');
+    Route::post('app/processos/lote-cnj', [\App\Http\Controllers\Dashboard\ProcessosLoteCnjController::class, 'confirmar'])
+        ->name('app.processos.lote-cnj');
+    Route::patch('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoGavetasController::class, 'update'])
+        ->whereNumber('id')->name('app.processos.gavetas.update');
+    Route::delete('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoGavetasController::class, 'destroy'])
+        ->whereNumber('id')->name('app.processos.gavetas.destroy');
     // Linha de base do processo recém-assinado. ANTES de `{id}`, senão `status` casaria como id —
     // e depois de `whereNumber` a rota nem existiria. Leitura pura de banco, sem custo.
     Route::get('app/processos/status', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'statusLinhaDeBase'])
