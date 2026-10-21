@@ -31,8 +31,16 @@ use Illuminate\Support\Facades\Log;
  * 2. `cliente_id` escolhido → idem.
  * 3. **Herda do processo principal** quando o número é apenso/apensado de algo que já está no
  *    acervo. É o degrau que conserta o bug, e o único que custa uma query a mais.
- * 4. Empresa própria (`GarantirEmpresaPropria`, que cria de `cnpj ?? cpf` se faltar).
- * 5. Nada → recusa, com mensagem que diz o que fazer.
+ * 4. `$semPastaPermitido` → **sem pasta** (`ORIGEM_SEM_PASTA`): `cliente_id` e `participante_id`
+ *    nulos, e a empresa própria NÃO entra.
+ * 5. Empresa própria (`GarantirEmpresaPropria`, que cria de `cnpj ?? cpf` se faltar).
+ * 6. Nada → recusa, com mensagem que diz o que fazer.
+ *
+ * 🔴 **Revisão de 2026-10-21 (decisão do Felipe):** a pasta obrigatória de 2026-09-16 foi revertida
+ * para o ato de colar vários números e para o modal de um número ("Buscar e monitorar"): o cliente
+ * passou a ser opcional. Quem chama com `$semPastaPermitido = true` aceita o processo órfão de
+ * propósito. O degrau da empresa própria é pulado porque a varredura buscaria pelo documento do
+ * escritório, que não é parte desses processos. A herança do apenso (degrau 3) continua valendo.
  *
  * 🔴 **Id de outra conta é ERRO, não `null`.** Até 2026-09-16 `ProcessosController::monitorar`
  * zerava em silêncio o `cliente_id` que não fosse do usuário — o vínculo sumia, o processo nascia
@@ -50,6 +58,8 @@ class ParteDoProcesso
 
     public const ORIGEM_EMPRESA_PROPRIA = 'empresa_propria';
 
+    public const ORIGEM_SEM_PASTA = 'sem_pasta';
+
     public function __construct(private GarantirEmpresaPropria $empresaPropria) {}
 
     /**
@@ -57,6 +67,8 @@ class ParteDoProcesso
      *
      * @param  string|null  $numeroCnj  habilita o degrau 3; null pula a herança (usado quando a
      *                                  escolha é explicitamente humana, como em "Vincular a cliente")
+     * @param  bool  $semPastaPermitido  true = cliente opcional (2026-10-21): sem escolha nem
+     *                                   herança devolve ok(null, null), sem empresa própria
      * @return array{ok: bool, erro: ?string, codigo: ?string, participante_id: ?int, cliente_id: ?int, origem: ?string}
      */
     public function resolver(
@@ -64,6 +76,7 @@ class ParteDoProcesso
         ?int $participanteId = null,
         ?int $clienteId = null,
         ?string $numeroCnj = null,
+        bool $semPastaPermitido = false,
     ): array {
         if ($participanteId !== null) {
             return Participante::where('user_id', $user->id)->whereKey($participanteId)->exists()
@@ -85,6 +98,10 @@ class ParteDoProcesso
 
         if ($numeroCnj !== null && ($herdado = $this->doProcessoPrincipal($user->id, $numeroCnj)) !== null) {
             return $this->ok($herdado['participante_id'], $herdado['cliente_id'], self::ORIGEM_HERDADA);
+        }
+
+        if ($semPastaPermitido) {
+            return $this->ok(null, null, self::ORIGEM_SEM_PASTA);
         }
 
         if ($propria = $this->empresaPropria->execute($user)) {

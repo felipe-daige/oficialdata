@@ -108,11 +108,12 @@
             </details>
         </div>
 
-        {{-- 🔴 A pasta deixou de ser opcional em 2026-09-16. Enquanto havia "Sem vínculo" aqui,
-             processo podia nascer sem dono — e processo sem dono cai em `avulso{id}` na
-             `Processo::chaveDeVarredura()`, ou seja UMA CHAMADA PAGA SÓ PARA ELE em vez de
-             entrar na chamada da parte. Em produção foram 3 de 5 processos monitorados de uma
-             conta. Quem decide a pasta agora é `ParteDoProcesso`, e o backend recusa sem ela. --}}
+        {{-- 🔴 A pasta voltou a ser opcional em 2026-10-21 (decisão do Felipe; era obrigatória
+             desde 2026-09-16). Quem cola vários números ou busca um só nem sempre tem o cliente à
+             mão. Sem cliente o processo fica órfão de propósito e NÃO cai na empresa própria: a
+             varredura buscaria pelo documento do escritório, que não é parte do processo. O custo
+             aceito é `avulso{id}` na `Processo::chaveDeVarredura()` (uma chamada paga por processo)
+             até o usuário vincular pelo acervo. `ParteDoProcesso` decide, com semPastaPermitido. --}}
         @php
             $empresaPropria = $clientes->firstWhere('is_empresa_propria', true);
             $outrosClientes = $clientes->filter(fn ($c) => ! $c->is_empresa_propria)->values();
@@ -124,28 +125,22 @@
             </label>
 
             @if($clientes->isEmpty())
-                {{-- Sem nenhum cadastro não há o que escolher, e o backend recusaria com um erro
-                     sem saída. A tela oferece a saída antes de o usuário gastar o clique. --}}
-                <div class="rounded border p-3 text-sm leading-relaxed"
-                     style="background-color: #FEF3C7; border-color: #FCD34D; color: #92400E">
-                    Cadastre um cliente antes de monitorar — é a pasta onde o processo vai ficar.
-                    <a href="{{ route('app.cliente.novo') }}" data-link
-                       class="font-semibold underline">Cadastrar cliente</a>
-                </div>
+                {{-- Sem nenhum cadastro não há o que escolher: segue sem cliente. --}}
+                <p class="text-sm text-gray-500 leading-relaxed">
+                    Sem cliente: você pode vincular depois, pelo acervo.
+                </p>
                 <input type="hidden" id="select-cliente-processo" value="">
             @else
                 <select id="select-cliente-processo"
                         class="w-full text-base border border-gray-300 rounded py-2.5 px-3 bg-white focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                    {{-- Default "Sem cliente": a empresa própria segue disponível, mas não vem pré-selecionada. --}}
+                    <option value="" selected>Sem cliente</option>
                     @if($empresaPropria)
-                        {{-- Pré-selecionada, e VISÍVEL: o usuário vê onde o processo vai antes de
-                             confirmar. Default escondido seria vínculo surpresa. --}}
                         <optgroup label="Minha empresa">
-                            <option value="{{ $empresaPropria->id }}" selected>
+                            <option value="{{ $empresaPropria->id }}">
                                 {{ $empresaPropria->nomeExibicao() ?: ($empresaPropria->documento_formatado ?: 'Minha empresa') }}
                             </option>
                         </optgroup>
-                    @else
-                        <option value="" disabled selected>Selecione o cliente</option>
                     @endif
                     @if($outrosClientes->isNotEmpty())
                         <optgroup label="Clientes">
@@ -156,8 +151,8 @@
                     @endif
                 </select>
                 <p class="text-sm text-gray-500 mt-1 leading-relaxed">
-                    A pasta define onde o processo aparece no acervo — e processos da mesma parte
-                    são consultados juntos, numa cobrança só.
+                    Opcional. O cliente define a pasta do processo no acervo, e processos do mesmo
+                    cliente são consultados juntos.
                 </p>
             @endif
         </div>

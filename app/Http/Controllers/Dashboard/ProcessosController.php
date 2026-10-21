@@ -1743,12 +1743,16 @@ class ProcessosController extends Controller
         // `MonitorarProcessoService`. Até 2026-09-16 este trecho ZERAVA em silêncio o id que não
         // fosse do usuário: o vínculo sumia, o processo nascia órfão e ninguém ficava sabendo.
         // Agora id alheio é 422 — descartar dado é pior que recusar.
+        // Desde 2026-10-21 a pasta é OPCIONAL aqui (decisão do Felipe, revertendo a obrigatoriedade
+        // de 2026-09-16): sem cliente o processo fica órfão de propósito e NÃO cai na empresa
+        // própria, cujo documento a varredura buscaria sem ser parte do processo.
         $r = $this->monitorar->ativar(
             Auth::user(),
             $validado['numero'],
             $validado['cliente_id'] ?? null,
             $validado['participante_id'] ?? null,
             $validado['periodo'] ?? null,
+            semPastaPermitido: true,
         );
 
         if (! $r['ok']) {

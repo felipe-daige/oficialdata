@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\Bus;
 uses(RefreshDatabase::class);
 
 /**
- * Processo não nasce sem pasta.
+ * Pasta do processo: opcional desde 2026-10-21 (era obrigatória desde 2026-09-16).
+ * Sem pasta o processo fica com cliente_id e participante_id nulos; nunca cai na empresa própria.
  *
  * O bug que originou estes testes (produção, 2026-09-10): três processos monitorados do user 1
  * ficaram com `participante_id` e `cliente_id` nulos. Eram apensos do MESMO processo pai, que
@@ -36,19 +37,21 @@ beforeEach(function () {
 const NUMERO_PRINCIPAL = '1008315-79.2019.8.26.0019';
 const NUMERO_APENSO = '0004942-81.2024.8.26.0019';
 
-test('monitorar sem parte e sem empresa propria devolve 422 com codigo sem_parte', function () {
-    $this->actingAs($this->user)
+test('monitorar sem pasta grava o processo sem cliente e sem participante', function () {
+    $r = $this->actingAs($this->user)
         ->postJson('/app/processos/monitorar', ['numero' => NUMERO_APENSO])
-        ->assertStatus(422)
-        ->assertJsonPath('ok', false)
-        ->assertJsonPath('codigo', 'sem_parte');
+        ->assertOk()
+        ->json();
 
-    // Recusar é o ponto: meio processo gravado seria pior que o 422.
-    expect(Processo::count())->toBe(0);
+    $p = Processo::find($r['processo_id']);
+
+    expect($p->cliente_id)->toBeNull()->and($p->participante_id)->toBeNull();
 });
 
-test('monitorar sem parte cai na empresa propria quando ela existe', function () {
-    $propria = Cliente::create([
+test('sem pasta, a empresa propria nao e usada mesmo existindo', function () {
+    // Decisão de 2026-10-21: a varredura buscaria pelo documento do escritório, que não é parte
+    // desses processos.
+    Cliente::create([
         'user_id' => $this->user->id, 'tipo_pessoa' => 'PJ',
         'documento' => '00000000000191', 'razao_social' => 'Escritório do teste',
         'is_empresa_propria' => true,
@@ -59,25 +62,7 @@ test('monitorar sem parte cai na empresa propria quando ela existe', function ()
         ->assertOk()
         ->json();
 
-    expect(Processo::find($r['processo_id'])->cliente_id)->toBe($propria->id);
-});
-
-test('monitorar sem parte cria a empresa propria a partir do cpf', function () {
-    // O ramo PF era código morto no middleware: montava `tipo_pessoa = PF` e gravava
-    // `documento = $user->cnpj`, que é nulo justamente nesse caso.
-    $this->user->update(['cnpj' => null, 'cpf' => '05904500181']);
-
-    $r = $this->actingAs($this->user)
-        ->postJson('/app/processos/monitorar', ['numero' => NUMERO_APENSO])
-        ->assertOk()
-        ->json();
-
-    $propria = $this->user->fresh()->empresaPropria();
-
-    expect($propria)->not->toBeNull()
-        ->and($propria->tipo_pessoa)->toBe('PF')
-        ->and($propria->documento)->toBe('05904500181')
-        ->and(Processo::find($r['processo_id'])->cliente_id)->toBe($propria->id);
+    expect(Processo::find($r['processo_id'])->cliente_id)->toBeNull();
 });
 
 test('monitorar o apenso herda a parte do processo principal', function () {
@@ -121,7 +106,7 @@ test('monitorar o apenso herda a parte do processo principal', function () {
         ->and($principal->chaveDeVarredura())->toStartWith("{$this->user->id}|p{$participante->id}|8.26|");
 });
 
-test('o apenso nao herda parte de processo de outra conta', function () {
+test('o apenso nao herda parte de processo de outra conta e nasce sem pasta', function () {
     $outro = User::factory()->create();
     $clienteAlheio = Cliente::create([
         'user_id' => $outro->id, 'tipo_pessoa' => 'PJ',
@@ -142,10 +127,11 @@ test('o apenso nao herda parte de processo de outra conta', function () {
 
     $this->actingAs($this->user)
         ->postJson('/app/processos/monitorar', ['numero' => NUMERO_APENSO])
-        ->assertStatus(422)
-        ->assertJsonPath('codigo', 'sem_parte');
+        ->assertOk();
 
-    expect(Processo::where('user_id', $this->user->id)->count())->toBe(0);
+    // Não herdou do processo da outra conta: nasce sem pasta.
+    $p = Processo::where('user_id', $this->user->id)->first();
+    expect($p->cliente_id)->toBeNull()->and($p->participante_id)->toBeNull();
 });
 
 test('cliente_id de outra conta devolve 422 e nao cria processo', function () {

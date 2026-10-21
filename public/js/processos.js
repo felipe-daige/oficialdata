@@ -374,15 +374,8 @@
 
         confirmar?.addEventListener('click', function () {
             if (confirmar.disabled) return;
-            // A pasta é obrigatória desde 2026-09-16: sem ela o processo nasceria órfão e cada
-            // verificação viraria uma chamada paga só dele. O backend recusa de qualquer jeito —
-            // isto é só para o usuário não gastar o clique.
-            if (selectCliente && !selectCliente.value) {
-                feedback.textContent = 'Escolha a pasta do processo.';
-                feedback.style.color = 'var(--ui-tint-amber-text)';
-                selectCliente.focus();
-                return;
-            }
+            // O cliente é opcional desde 2026-10-21 (decisão do Felipe; era obrigatório desde
+            // 2026-09-16). Sem ele o processo nasce sem pasta e o usuário vincula pelo acervo.
 
             // Rótulo de progresso no próprio botão: a requisição cobra saldo, e um botão que só
             // apaga deixa dúvida se o clique pegou — dúvida que leva a clicar de novo. O texto

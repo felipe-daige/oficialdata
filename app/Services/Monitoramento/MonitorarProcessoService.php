@@ -37,6 +37,8 @@ class MonitorarProcessoService
      *
      * @param  bool  $despacharVarredura  false quando quem chama vai despachar o lote inteiro de
      *                                    uma vez — um job por processo destruiria o agrupamento.
+     * @param  bool  $semPastaPermitido  cliente opcional (2026-10-21): sem escolha nem herança o
+     *                                   processo nasce com cliente e participante nulos.
      * @return array{ok: bool, processo: ?Processo, erro: ?string, abatido: float}
      */
     public function ativar(
@@ -47,6 +49,7 @@ class MonitorarProcessoService
         mixed $periodo = null,
         bool $despacharVarredura = true,
         bool $parteJaResolvida = false,
+        bool $semPastaPermitido = false,
     ): array {
         $numeroCnj = Processo::normalizarNumero($numero);
 
@@ -62,7 +65,7 @@ class MonitorarProcessoService
         // "este tribunal não é atendido" é a resposta mais útil e não pode perder a vez para
         // "escolha um cliente". Ver `ParteDoProcesso`.
         if (! $parteJaResolvida) {
-            $parte = $this->partes->resolver($user, $participanteId, $clienteId, $numeroCnj);
+            $parte = $this->partes->resolver($user, $participanteId, $clienteId, $numeroCnj, $semPastaPermitido);
 
             if (! $parte['ok']) {
                 return [
