@@ -40,6 +40,14 @@ test('a listagem renderiza com acervo vazio sem quebrar', function () {
         ->assertSee('Nenhum processo ainda');
 });
 
+test('o painel traz o drawer de colar varios numeros e o botao que o abre', function () {
+    $this->actingAs($this->user)->get('/app/processos')
+        ->assertOk()
+        ->assertSee('id="modal-lote-cnj"', false)
+        ->assertSee('id="btn-lote-cnj"', false)
+        ->assertSee('/js/processos-lote-cnj.js', false);
+});
+
 test('a listagem mostra o processo, a ultima movimentacao e o custo mensal', function () {
     $p = Processo::create([
         'user_id' => $this->user->id,

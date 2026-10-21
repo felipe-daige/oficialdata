@@ -179,3 +179,29 @@ test('composicao de teclado e preservada ate terminar', () => {
     assert.equal(campo.value,'00000000000191');campo.listeners.compositionend();
     assert.equal(campo.value,'00.000.000/0001-91');
 });
+
+// Colar vários números: o <input> de texto apaga as quebras de linha, então a colagem de uma lista
+// vira uma sequência de dígitos. O paste precisa ser interceptado ANTES, com o texto original.
+function colar(t, texto) {
+    const chamadas = [];
+    t.w.LoteCnj = { contar: (x) => (x.match(/\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/g) || []).length, abrir: (x) => chamadas.push(x) };
+    let preveniu = false;
+    t.w.iniciarBuscaProcessos();
+    t.el('input-buscar-processos').listeners.paste({ clipboardData: { getData: () => texto }, preventDefault() { preveniu = true; } });
+    return { chamadas, preveniu: () => preveniu };
+}
+
+test('colar dois CNJ abre o drawer do lote com o texto original e não deixa o campo receber', () => {
+    const t = tela();
+    const texto = '1000744-04.2026.8.26.0022\n5001234-56.2025.4.03.6100';
+    const r = colar(t, texto);
+    assert.equal(r.preveniu(), true);
+    assert.deepEqual(r.chamadas, [texto]);
+});
+
+test('colar um CNJ só segue o fluxo de hoje', () => {
+    const t = tela();
+    const r = colar(t, '1000744-04.2026.8.26.0022');
+    assert.equal(r.preveniu(), false);
+    assert.deepEqual(r.chamadas, []);
+});

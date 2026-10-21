@@ -59,6 +59,11 @@
             Buscar processos
         </x-botao-faixa>
     @endif
+    @if($monitorar)
+        <x-botao-faixa id="btn-lote-cnj">
+            Colar vários números
+        </x-botao-faixa>
+    @endif
     @if($temBusca)
         <x-botao-faixa id="btn-buscar-documento" class="hidden" aria-hidden="true" tabindex="-1">
             Buscar por CPF/CNPJ
@@ -77,6 +82,7 @@
     <div hidden aria-hidden="true">
         @if($temBusca)<button type="button" id="btn-buscar-documento" hidden tabindex="-1">Buscar por CPF/CNPJ</button>@endif
         @if($monitorar)<button type="button" id="btn-novo-processo" hidden tabindex="-1">Buscar por número CNJ</button>@endif
+        @if($monitorar)<button type="button" id="btn-lote-cnj" hidden tabindex="-1">Colar vários números</button>@endif
     </div>
 @endif
 
@@ -116,5 +122,6 @@
     </x-modal-painel>
 @endif
 @if($temBuscaUnica)
+    <script src="/js/processos-lote-cnj.js?v={{ filemtime(public_path('js/processos-lote-cnj.js')) }}" data-spa-init="iniciarLoteCnj"></script>
     <script src="/js/busca-processos.js?v={{ filemtime(public_path('js/busca-processos.js')) }}" data-spa-init="iniciarBuscaProcessos"></script>
 @endif

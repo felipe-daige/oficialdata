@@ -162,6 +162,16 @@
             if (campo.focus) campo.focus();
         });
         campo.addEventListener('input', atualizar);
+        // Lista colada: o <input> de texto apaga as quebras de linha e os números viravam uma
+        // sequência de dígitos. Com 2+ números, entrega o texto ORIGINAL ao drawer do lote; com
+        // um só, segue o fluxo de hoje.
+        campo.addEventListener('paste', function (e) {
+            var texto = e && e.clipboardData && e.clipboardData.getData ? e.clipboardData.getData('text') : '';
+            if (!texto || !window.LoteCnj || window.LoteCnj.contar(texto) < 2) return;
+            e.preventDefault();
+            painel('modal-buscar-processos', false);
+            window.LoteCnj.abrir(texto);
+        });
         campo.addEventListener('compositionstart', function () { compondo = true; continuar.disabled = true; });
         campo.addEventListener('compositionend', function () { compondo = false; atualizar(); });
         campo.addEventListener('keydown', function (e) {

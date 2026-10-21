@@ -202,6 +202,8 @@
     </x-slot:rodape>
 </x-modal-painel>
 
+@include('autenticado.processos._modal-lote-cnj')
+
 {{-- Busca compartilhada pelo painel e acervo: parte no topo, tribunais em lista e
      custo/ação no rodapé fixo. O corpo do modal é a área de rolagem dos tribunais.
      Os IDs e atributos data-* são contratos com processos.js. A classe hidden indica
