@@ -55,7 +55,9 @@ window.initRecarga = function () {
         }, 5000);
     }
 
-    function primeiraRecargaAsaas(url, corpo, botao) {
+    // `aba`: aberta no clique (antes do fetch) para o bloqueador de pop-up não barrar; recebe a página
+    // do Asaas assim que a fatura volta. Sem aba (bloqueada ou não pedida), fica o link para o clique.
+    function primeiraRecargaAsaas(url, corpo, botao, aba) {
         if (botao) botao.disabled = true;
         fetch(url, {
             method: 'POST',
@@ -65,28 +67,49 @@ window.initRecarga = function () {
             .then(function (res) {
                 if (botao) botao.disabled = false;
                 // Cartão já salvo: a recarga liga na hora, sem página de pagamento.
-                if (res.ok && res.j.status === 'ativa' && !res.j.invoice_url) { window.location.reload(); return; }
+                if (res.ok && res.j.status === 'ativa' && !res.j.invoice_url) { if (aba) aba.close(); window.location.reload(); return; }
                 if (!res.ok || !res.j.invoice_url) {
+                    if (aba) aba.close();
                     avisoAsaas(res.j.error || (res.j.errors && Object.values(res.j.errors)[0][0]) || 'Não foi possível abrir o pagamento.', null);
                     return;
                 }
-                avisoAsaas(res.j.mensagem || 'Pague a 1ª recarga com cartão de crédito na página do Asaas.', res.j.invoice_url);
+                if (aba) {
+                    aba.location.href = res.j.invoice_url;
+                    avisoAsaas('Pague com o cartão de crédito na página do Asaas, aberta em outra aba. Esta tela atualiza sozinha quando o pagamento confirmar.', null);
+                } else {
+                    avisoAsaas(res.j.mensagem || 'Pague a 1ª recarga com cartão de crédito na página do Asaas.', res.j.invoice_url);
+                }
                 if (res.j.status_url) acompanharAsaas(res.j.status_url);
             }).catch(function () {
                 if (botao) botao.disabled = false;
+                if (aba) aba.close();
                 avisoAsaas('Falha de rede.', null);
             });
     }
 
     var ativarSaldoBtn = document.getElementById('recarga-saldo-ativar');
     if (ativarSaldoBtn) {
+        var erroMinimo = document.getElementById('recarga-saldo-erro-minimo');
+        var campoValor = document.getElementById('recarga-saldo-valor');
+        var minimo = parseFloat(ativarSaldoBtn.getAttribute('data-minimo')) || 0;
+        if (campoValor && erroMinimo) campoValor.addEventListener('input', function () { erroMinimo.classList.add('hidden'); });
         ativarSaldoBtn.addEventListener('click', function () {
             var conf = recargaSaldoConfigurada();
             if (!conf) { avisoAsaas('Informe o valor da recarga e o limite de saldo.', null); return; }
+            // Abaixo do mínimo: o aviso fica no próprio campo, e nada é enviado.
+            if (minimo > 0 && conf.valor < minimo) {
+                if (erroMinimo) erroMinimo.classList.remove('hidden');
+                if (campoValor) campoValor.focus();
+                return;
+            }
             var docEl = document.getElementById('recarga-saldo-documento');
+            if (docEl && !docEl.value.trim()) { avisoAsaas('Informe o CPF ou CNPJ do titular do cartão.', null); docEl.focus(); return; }
+            // Sem cartão salvo: a página do Asaas abre direto (aba criada no clique).
+            var aba = ativarSaldoBtn.getAttribute('data-abre-asaas') === '1' ? window.open('', '_blank') : null;
+            if (aba) aba.opener = null;
             primeiraRecargaAsaas(window.__RECARGA_SALDO_URL, {
                 valor: conf.valor, limite_creditos: conf.limite, documento: docEl ? docEl.value : null,
-            }, ativarSaldoBtn);
+            }, ativarSaldoBtn, aba);
         });
     }
 

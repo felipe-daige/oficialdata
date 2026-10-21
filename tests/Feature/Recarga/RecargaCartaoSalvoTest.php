@@ -79,7 +79,7 @@ it('a tela oferece ligar com o cartão salvo e o desligar não remove o cartão'
 
     $html = get('/app/saldo')->assertOk()->getContent();
     expect($html)->toContain('Mastercard •••• 9686')
-        ->not->toContain('Sem cartão salvo');
+        ->not->toContain('A 1ª recarga é paga agora');
 
     RecargaAutomatica::create([
         'user_id' => $user->id, 'gatilho' => 'saldo', 'gateway' => 'asaas', 'status' => 'ativa', 'limite_creditos' => 20,
@@ -88,4 +88,18 @@ it('a tela oferece ligar com o cartão salvo e o desligar não remove o cartão'
     ]);
     $html = get('/app/saldo')->assertOk()->getContent();
     expect($html)->not->toContain('Desligar e remover cartão')->toContain('id="recarga-cancelar"');
+});
+
+it('o botão Ativar sabe se vai abrir a página do Asaas (sem cartão) ou ligar direto (com cartão)', function () {
+    $user = User::factory()->create(['cpf' => '24971563792']);
+    actingAs($user);
+
+    $html = get('/app/saldo')->getContent();
+    expect($html)->toMatch('/id="recarga-saldo-ativar"[^>]*data-abre-asaas="1"/')
+        // Abaixo do mínimo o aviso aparece no próprio campo (mínimo do cliente = depósito mínimo).
+        ->toMatch('/id="recarga-saldo-ativar"[^>]*data-minimo="50"/')
+        ->toContain('id="recarga-saldo-erro-minimo"');
+
+    cartaoDaRecarga($user);
+    expect(get('/app/saldo')->getContent())->toMatch('/id="recarga-saldo-ativar"[^>]*data-abre-asaas="0"/');
 });

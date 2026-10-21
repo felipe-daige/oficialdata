@@ -538,7 +538,7 @@
                      `recarga.js` mostra aqui o link e acompanha o pagamento. --}}
                 <div id="recarga-asaas-aviso" class="hidden mt-4 rounded border border-gray-200 px-3 py-3 text-sm text-gray-700" role="status" aria-live="polite">
                     <p id="recarga-asaas-texto"></p>
-                    <a id="recarga-asaas-link" href="#" target="_blank" rel="noopener" class="hidden mt-2 inline-block font-semibold underline" style="color: {{ $corAcao }}">Abrir a página de pagamento</a>
+                    <a id="recarga-asaas-link" href="#" target="_blank" rel="noopener" class="hidden mt-2 font-semibold underline" style="color: {{ $corAcao }}">Abrir a página de pagamento</a>
                 </div>
             </div>
         </div>

@@ -34,6 +34,7 @@
                        value="{{ (int) ($pricing['minimum_deposit'] ?? 100) }}" placeholder="{{ (int) $minimoRecarga }}"
                        class="w-full border-0 bg-transparent px-2 py-2.5 text-sm text-gray-900 focus:ring-0 focus:outline-none" />
             </span>
+            <p id="recarga-saldo-erro-minimo" class="hidden mt-1 text-sm" style="color: var(--ui-tint-red-text)">O valor mínimo é R$&nbsp;{{ number_format($minimoRecarga, 0, ',', '.') }}.</p>
         </div>
         @if($pedirDocumentoRecarga)
             <div>
@@ -42,7 +43,9 @@
                        class="w-48 rounded border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:outline-none" />
             </div>
         @endif
-        <button type="button" id="recarga-saldo-ativar" class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: {{ $corAcao }}">Ativar recarga automática</button>
+        {{-- Sem cartão salvo, "Ativar" abre a página do Asaas direto (1ª recarga no cartão); com cartão, liga na hora. --}}
+        <button type="button" id="recarga-saldo-ativar" data-abre-asaas="{{ $cartaoRecarga ? '0' : '1' }}" data-minimo="{{ (int) $minimoRecarga }}"
+                class="px-4 py-2.5 text-sm font-semibold text-white rounded" style="background-color: {{ $corAcao }}">Ativar recarga automática</button>
     </div>
     @unless($ehAdminRecarga)
         <p class="mt-2 text-sm text-gray-500">O valor da recarga precisa ser maior que o limite.</p>
@@ -50,7 +53,7 @@
     @if($cartaoRecarga)
         <p class="mt-2 text-sm text-gray-500">Cobra no cartão <span class="font-semibold text-gray-700">{{ $cartaoRecarga->rotulo() }}</span>. Nada é cobrado agora, a menos que o saldo já esteja abaixo do limite.</p>
     @else
-        <p class="mt-2 text-sm text-gray-500">Sem cartão salvo: a 1ª recarga é paga agora, com cartão de crédito, na página do Asaas. O valor entra no seu saldo e o cartão fica salvo para as próximas. Ou salve um cartão antes, em "Adicionar cartão".</p>
+        <p class="mt-2 text-sm text-gray-500">A 1ª recarga é paga agora no cartão, na página do Asaas. Vira saldo e o cartão fica salvo.</p>
     @endif
     {{-- Sempre à mão (pedido do dono, 2026-10-21), com ou sem cartão salvo. --}}
     <div class="mt-2 flex flex-wrap gap-2">
