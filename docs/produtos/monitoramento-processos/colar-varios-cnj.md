@@ -1,5 +1,5 @@
 ---
-status: pendente
+status: concluido
 atualizado: 2026-10-21
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, gaveta]
@@ -146,6 +146,73 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
 - Se o `ativarVarios` atual serve como base ou se o lote colado ganha um método irmão. Ele hoje
   confere saldo com o preço sem fonte (`precoMonitoramentoDe($user)`), enquanto o `ativar` usa o
   preço por fonte: o total exibido e o conferido precisam bater.
+
+## Como ficou (2026-10-21)
+
+Entregue em `main` (commits `aeb80b0b`..`664a8fe6`). O código vence este texto onde divergirem.
+
+**Backend**
+- `app/Services/Monitoramento/LoteColadoCnj.php`: `conferir()` (não cobra, devolve os quatro grupos,
+  custo agora e estimativa mensal) e `confirmar()` (gaveta, liga, cobra, despacha).
+- `app/Http/Controllers/Dashboard/ProcessosLoteCnjController.php` (`conferir`, `confirmar`) e
+  `ProcessoGavetasController.php` (`update`, `destroy`). Rotas em `routes/web.php`:
+  `POST app/processos/lote-cnj/conferir`, `POST app/processos/lote-cnj`,
+  `PATCH|DELETE app/processos/gavetas/{id}` (exigem `route:cache`).
+- `NumeroCnj::extrairTodos` (extração, dedup e inválidos), `PrecoMonitoramento::primeirasVerificacoes`
+  (preço do lote na ordem de ligar) e `ativar(..., semPastaPermitido)` / `ParteDoProcesso::resolver(..., bool)`
+  (cliente opcional, também no modal de um número).
+- `app/Services/Monitoramento/DespachoVarredura.php`: despacho por `chaveDeVarredura()` extraído do
+  scheduler e reaproveitado; `VarrerLoteMonitoradoJob` ganhou o modo pré-pago (`PREPAGO`) e o helper
+  `marcarPrepago(Processo, float, bool)`, que grava `['user_id','valor','mensalidade']`.
+- Gaveta: tabelas `processo_gavetas` e `processo_gaveta_itens` (delta `prepararGavetasProcessos()` na
+  migration `2026_07_31_000003`, ver `schema.md`); models `ProcessoGaveta` / `Processo::gavetas()`.
+  Unique `(user_id, nome)`; um processo pode estar em várias gavetas; excluir gaveta só solta os itens.
+
+**Front**
+- `public/js/processos-lote-cnj.js` (drawer: conferir com descarte de resposta atrasada, confirmar,
+  409 reconfere, progresso por polling em `/app/processos/status`) e `public/js/busca-processos.js`
+  (colar 2+ CNJ no campo abre o drawer preenchido). Carregados por `data-spa-init`.
+- Partial `resources/views/autenticado/processos/_modal-lote-cnj.blade.php`, incluído por `_modais`.
+- Entradas: colar vários números no campo de busca; link "Tem vários números? Colar uma lista" no
+  painel (busca inline) e dentro do modal Buscar processos; botão "Colar vários números" no acervo.
+  Gaveta no acervo: faixa de pastas e filtro `?gaveta=`, com renomear/excluir.
+
+**Dinheiro, como implementado**
+- O total é debitado na confirmação, **por processo** via `cobrarProcesso` (único primitivo idempotente,
+  com reserva e trilha); corrida de saldo vira `pausados_saldo`, não lote pela metade.
+- Ordem de ligar determinística: religados por id crescente, depois novos na ordem do texto. O
+  `conferir` precifica todos nessa ordem; religado com histórico entra no ranking da franquia e sai
+  com preço 0.
+- Guarda pós-ativação: antes de cobrar, soma o preço real dos que serão cobrados; se passar do
+  confirmado (+R$ 0,005), desliga os recém-ligados e devolve `preco_mudou` sem cobrar. Nunca debita
+  mais que o mostrado. Preço diferente entre conferir e confirmar também dá 409.
+- Cada processo pago leva a marca `PREPAGO` com o valor cobrado; quem não foi lido (job falhou,
+  processo desmonitorado ou apagado antes) é devolvido por **esse valor guardado**
+  (`monitoramento_processo_refund`; mensalidade também zera `cobrado_ate`), não por releitura de preço.
+  Leitura que respondeu mal dentro do `executar` segue o `estornar` de sempre.
+- Vazio = nenhum número (nem válido nem inválido): `conferir` 422. Só inválidos/não atendidos é ok
+  (nada some em silêncio); `confirmar` recusa `vazio` se buscar + religar + monitorado = 0.
+- Cada `ativar` ok anexa o processo à gaveta logo em seguida, para erro no meio não deixar ligado fora dela.
+
+**Testes** (82 testes PHP e 30 node, verdes em 2026-10-21): `GavetaProcessosTest`,
+`NumeroCnjExtrairTodosTest`, `PrecoPrimeirasVerificacoesTest`, `ParteObrigatoriaTest`,
+`VarreduraPrepagaTest`, `LoteColadoCnjTest`, `LoteColadoCnjHttpTest`, `GavetaAcervoTest`,
+`FilaVarreduraTest`, `ProcessosTelaTest`; `tests/Frontend/busca-processos.test.mjs` e
+`processos-lote-cnj.test.mjs`. Validação visual headless claro/escuro, 1440 e 390 px (drawer, modal de
+um número, gaveta): 3 ajustes de celular em `664a8fe6`; capturas em `assets-privados/`. Nenhuma
+chamada a tribunal nem lote real foi feito na entrega.
+
+### Pendências
+
+- Corrida no unique de `(user_id, nome)` em `ProcessoGaveta::paraNome` e no renomear: 500 raro em vez de 422.
+- Rollback da guarda pós-ativação desativa também processo devolvido como "já monitorado" (corrida dupla)
+  e deixa religado excluído de volta no acervo, desligado; a gaveta nova fica após `preco_mudou`.
+- Pivô `processo_gaveta_itens.created_at` nulo se algum código usar `attach` sem gravar `now()`.
+- `devolverPrepago` perde o valor se `SaldoService::add` falhar (best-effort).
+- Testes HTTP sem os limites (texto > 20000, nome > 120, outra conta); `?gaveta[]=` gera "Array to string".
+- Rótulo "Pasta do processo" ficou no modal de um número, embora o apoio fale em cliente.
+- Markup de optgroups/período duplicado entre `_modais` e `_modal-lote-cnj`; link do painel sem o gate `$monitorar`.
+- Hover/foco/contraste numérico e o estado "Abrir a gaveta" não foram medidos na validação visual.
 
 ## Registro ao entregar
 

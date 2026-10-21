@@ -1,9 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-21
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Colar vários números CNJ — 21/10/2026
+
+- [x] Colar até 100 CNJ, conferir sem cobrar, confirmar uma vez e achar tudo numa gaveta do acervo;
+  cliente opcional. Contrato e dinheiro em [colar-varios-cnj.md](colar-varios-cnj.md).
+
+Log 21/10/2026 — Lote colado de CNJ entregue (gaveta, pré-pago com devolução pelo valor guardado, drawer); 82 testes PHP, 30 node, validação visual claro/escuro.
 
 ## Excluir processo do acervo — 20/10/2026
 
