@@ -68,6 +68,8 @@ class AdminTrilhaConsultasController extends Controller
             // As duas abas de monitoramento: se o alvo segue acompanhado hoje (a OAB removida, a assinatura cancelada).
             'monitoramento_situacao' => in_array($request->input('monitoramento_situacao'), TrilhaMonitoramentoService::SITUACOES, true)
                 ? $request->input('monitoramento_situacao') : null,
+            // "Ver todas as verificações deste alvo" (aba de processos): "tipo:id" de um monitoramento.
+            'alvo' => preg_match('/^(processo|parte|oab):\d+$/', (string) $request->input('alvo')) ? $request->input('alvo') : null,
             // Só a aba "Fora de pedido" lê: chamadas sem lote nem conta.
             'execucao' => $request->input('execucao') === TrilhaExecucoesService::SEM_CLIENTE
                 ? TrilhaExecucoesService::SEM_CLIENTE : null,
@@ -124,9 +126,12 @@ class AdminTrilhaConsultasController extends Controller
             // acompanhado" não se responde pelo histórico de verificações.
             $data['monitoramentos'] = $this->monitoramento->monitoramentos($filtros)->withQueryString();
             $data['contagemMonitoramentos'] = $this->monitoramento->contagemMonitoramentos($filtros);
-            // Monitoramento de processo, parte e OAB não nasce como lote: sem esta lista a trilha
-            // dizia que uma conta com 38 processos varridos todo dia tinha feito 4 consultas.
-            $data['monitoramento'] = $this->monitoramento->execucoes($filtros)->withQueryString();
+            // As verificações moram dentro de cada monitoramento (redesenho de 21/10/2026): uma lista
+            // só na aba. Com `alvo`, a lista fica com ele, aberto e com todas as verificações.
+            $chaves = collect($data['monitoramentos']->items())->map(fn ($m) => $m->tipo.':'.$m->alvo_id)->all();
+            $data['verificacoesPorAlvo'] = $this->monitoramento->verificacoesDosAlvos($chaves, $filtros, filled($filtros['alvo']) ? null : 10);
+            // O que não tem monitoramento na lista (consulta avulsa, alvo apagado) não pode sumir da trilha.
+            $data['semMonitoramento'] = filled($filtros['alvo']) ? null : $this->monitoramento->verificacoesSemMonitoramento($filtros);
             $data['resumoMonitoramento'] = $this->monitoramento->resumo($filtros);
             $data['custoMonitoramento'] = (float) $this->execucoes->resumo(['so_monitoramento' => true] + $filtros)->custo;
         }

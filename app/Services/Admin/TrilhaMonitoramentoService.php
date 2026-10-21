@@ -157,14 +157,23 @@ class TrilhaMonitoramentoService
      */
     public function monitoramentos(array $filtros, int $porPagina = 25): LengthAwarePaginator
     {
+        // O que a linha resume das verificações do alvo, no período escolhido: quantas, a última (data,
+        // desfecho e motivo da cobrança) e o líquido cobrado.
         $verificacoes = DB::table('monitoramento_execucoes')
-            ->selectRaw('tipo, alvo_id, count(*) AS verificacoes, max(created_at) AS ultima_verificacao')
+            ->selectRaw('tipo, alvo_id, count(*) AS verificacoes, max(created_at) AS ultima_verificacao,
+                (array_agg(desfecho ORDER BY created_at DESC, id DESC))[1] AS ultimo_desfecho,
+                (array_agg(novidades ORDER BY created_at DESC, id DESC))[1] AS ultimas_novidades,
+                (array_agg(cobranca ORDER BY created_at DESC, id DESC))[1] AS ultima_cobranca,
+                coalesce(sum(coalesce(valor_cobrado, 0) - valor_estornado), 0) AS cobrado')
+            ->when(filled($filtros['de'] ?? null), fn ($q) => $q->where('created_at', '>=', $filtros['de'].' 00:00:00'))
+            ->when(filled($filtros['ate'] ?? null), fn ($q) => $q->where('created_at', '<=', $filtros['ate'].' 23:59:59'))
             ->groupBy('tipo', 'alvo_id');
 
         return $this->baseMonitoramentos($filtros)
             ->leftJoinSub($verificacoes, 'ex', fn ($j) => $j->on('ex.tipo', '=', 'm.tipo')->on('ex.alvo_id', '=', 'm.alvo_id'))
-            ->select('m.*', 'u.name as user_nome', 'u.email as user_email', 'ex.ultima_verificacao')
-            ->selectRaw('coalesce(ex.verificacoes, 0) AS verificacoes')
+            ->select('m.*', 'u.name as user_nome', 'u.email as user_email', 'ex.ultima_verificacao', 'ex.ultimo_desfecho',
+                'ex.ultimas_novidades', 'ex.ultima_cobranca')
+            ->selectRaw('coalesce(ex.verificacoes, 0) AS verificacoes, coalesce(ex.cobrado, 0) AS cobrado')
             ->orderByRaw("CASE m.situacao WHEN 'ativo' THEN 0 WHEN 'pausado' THEN 1 ELSE 2 END")
             ->orderByRaw('coalesce(m.fim, m.inicio) DESC NULLS LAST')
             ->orderByDesc('m.alvo_id')
@@ -183,9 +192,76 @@ class TrilhaMonitoramentoService
                     default => null,
                 };
                 $m->fim_aproximado = (bool) $m->fim_aproximado;
+                $m->cobrado = round((float) $m->cobrado, 2);
+                $m->ultimo_rotulo = $m->ultimo_desfecho !== null
+                    ? $this->rotuloDesfecho($m->tipo, $m->ultimo_desfecho, (int) $m->ultimas_novidades, [])
+                    : null;
+                $m->cobranca_rotulo = $m->ultima_cobranca !== null ? $this->rotuloCobranca($m->ultima_cobranca) : null;
 
                 return $m;
             });
+    }
+
+    /**
+     * As verificações dos alvos da página, as mais recentes primeiro — o miolo que abre dentro de cada
+     * monitoramento (redesenho de 21/10/2026). Uma consulta só para a página inteira.
+     *
+     * @param  list<string>  $chaves  "tipo:alvo_id" dos monitoramentos da página
+     * @param  int|null  $porAlvo  corte por alvo; `null` = todas (o "ver todas" de um alvo só)
+     * @return \Illuminate\Support\Collection<string, \Illuminate\Support\Collection<int, object>>
+     */
+    public function verificacoesDosAlvos(array $chaves, array $filtros, ?int $porAlvo = 10): \Illuminate\Support\Collection
+    {
+        $pares = collect($chaves)->map(fn (string $c) => explode(':', $c, 2))
+            ->filter(fn (array $p) => count($p) === 2 && in_array($p[0], [Execucao::TIPO_PROCESSO, Execucao::TIPO_PARTE, Execucao::TIPO_OAB], true) && ctype_digit($p[1]));
+        if ($pares->isEmpty()) {
+            return collect();
+        }
+
+        $q = DB::table('monitoramento_execucoes as e')
+            ->where(fn ($w) => $pares->each(fn (array $p) => $w->orWhere(fn ($x) => $x->where('e.tipo', $p[0])->where('e.alvo_id', (int) $p[1]))))
+            ->when(filled($filtros['fonte'] ?? null), fn ($w) => $w->where('e.fonte_chave', (string) $filtros['fonte']))
+            ->when(filled($filtros['de'] ?? null), fn ($w) => $w->where('e.created_at', '>=', $filtros['de'].' 00:00:00'))
+            ->when(filled($filtros['ate'] ?? null), fn ($w) => $w->where('e.created_at', '<=', $filtros['ate'].' 23:59:59'))
+            ->select('e.*')
+            ->selectRaw('row_number() OVER (PARTITION BY e.tipo, e.alvo_id ORDER BY e.created_at DESC, e.id DESC) AS ordem');
+
+        return DB::query()->fromSub($q, 'v')
+            ->when($porAlvo !== null, fn ($w) => $w->where('v.ordem', '<=', $porAlvo))
+            ->orderBy('v.tipo')->orderBy('v.alvo_id')->orderBy('v.ordem')
+            ->get()
+            ->map(fn (object $r) => $this->comMedida($this->montar($r)))
+            ->groupBy(fn (object $r) => $r->tipo.':'.$r->alvo_id);
+    }
+
+    /**
+     * Verificação cujo alvo não está em monitoramento nenhum da lista — consulta avulsa de processo, OAB
+     * apagada antes do encerramento ser gravado, alvo removido. Sem esta linha ela sumiria da trilha
+     * quando a lista de verificações virou o miolo de cada monitoramento.
+     *
+     * @return object{itens: \Illuminate\Support\Collection<int, object>, total: int}
+     */
+    public function verificacoesSemMonitoramento(array $filtros, int $limite = 25): object
+    {
+        $base = $this->base($filtros)->whereRaw('NOT EXISTS (SELECT 1 FROM ('.self::MONITORAMENTOS_SQL.') m WHERE m.tipo = e.tipo AND m.alvo_id = e.alvo_id)');
+
+        return (object) [
+            'total' => (clone $base)->count(),
+            'itens' => $base->select('e.*', 'u.name as user_nome', 'u.email as user_email')
+                ->selectRaw(self::SITUACAO_SQL.' AS situacao_alvo')
+                ->selectRaw(self::ENCERRADO_EM_SQL.' AS encerrado_em')
+                ->orderByDesc('e.created_at')->orderByDesc('e.id')->limit($limite)->get()
+                ->map(fn (object $r) => $this->comMedida($this->montar($r))),
+        ];
+    }
+
+    /** Tempo e custo da verificação para a tela; nulo continua "—", não zero. */
+    private function comMedida(object $r): object
+    {
+        $r->tempo_texto = \App\Support\Duracao::humana($r->duracao_ms !== null ? (int) $r->duracao_ms : null);
+        $r->custo_provedor = $r->custo_provedor !== null ? (float) $r->custo_provedor : null;
+
+        return $r;
     }
 
     /** Quantos monitoramentos o recorte tem em cada situação — o mesmo recorte da lista. */
@@ -322,6 +398,10 @@ class TrilhaMonitoramentoService
         if (filled($filtros['monitoramento_tipo'] ?? null)) {
             $q->where('m.tipo', (string) $filtros['monitoramento_tipo']);
         }
+        // "Ver todas as verificações deste alvo": a lista fica com ele só.
+        if (preg_match('/^(processo|parte|oab):(\d+)$/', (string) ($filtros['alvo'] ?? ''), $alvo)) {
+            $q->where('m.tipo', $alvo[1])->where('m.alvo_id', (int) $alvo[2]);
+        }
         if (in_array($filtros['monitoramento_situacao'] ?? null, self::SITUACOES, true)) {
             $q->where('m.situacao', $filtros['monitoramento_situacao']);
         }
@@ -415,7 +495,14 @@ class TrilhaMonitoramentoService
         $r->desfecho_rotulo = $this->rotuloDesfecho($r->tipo, $r->desfecho, (int) $r->novidades, $detalhes);
         $r->valor_cobrado = $r->valor_cobrado !== null ? (float) $r->valor_cobrado : null;
         $r->valor_estornado = (float) $r->valor_estornado;
-        $r->cobranca_rotulo = match ($r->cobranca) {
+        $r->cobranca_rotulo = $this->rotuloCobranca($r->cobranca);
+
+        return $r;
+    }
+
+    private function rotuloCobranca(?string $cobranca): string
+    {
+        return match ($cobranca) {
             Execucao::COBRANCA_VERIFICACAO => 'por verificação',
             Execucao::COBRANCA_FRANQUIA => 'franquia do plano',
             Execucao::COBRANCA_MENSALIDADE => 'mensalidade de 30 dias',
@@ -427,8 +514,6 @@ class TrilhaMonitoramentoService
             // Linha anterior à anotação, ou débito que expirou antes de a varredura terminar.
             default => 'valor não registrado',
         };
-
-        return $r;
     }
 
     private function nomeFonte(string $chave): string

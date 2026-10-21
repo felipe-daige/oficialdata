@@ -339,8 +339,10 @@ test('a trilha admin lista as verificações de processo, parte e OAB', function
     tmRegistro($cliente->id, 'processo', 'sem_resposta', '0000001-00.2025.8.26.0100', 0, null,
         ['valor_cobrado' => 0.6, 'valor_estornado' => 0.6, 'cobranca' => 'verificacao']);
 
+    // Os alvos destes registros não existem (alvo_id 1): a lista de monitoramentos não os tem, e as
+    // verificações caem na linha "Verificações sem monitoramento" — nunca somem da tela.
     $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
-        ->assertSee('Verificações do monitoramento')
+        ->assertSee('Verificações sem monitoramento')
         ->assertSee('8023050-32.2022.8.05.0001')->assertSee('2 movimentações novas')
         ->assertSee('Parte monitorada')->assertSee('sem novidade')
         ->assertSee('OAB monitorada')->assertSee('DJEN não respondeu')
@@ -424,10 +426,14 @@ test('🔴 alvo que deixou de ser monitorado sai marcado na trilha, com filtro e
     $contagem = $svc->contagemMonitoramentos([]);
     expect([$contagem->ativos, $contagem->pausados, $contagem->encerrados])->toBe([3, 1, 2]);
 
+    // A OAB apagada sem encerramento gravado não está na lista de monitoramentos: as verificações dela
+    // caem em "sem monitoramento", com o selo de hoje. O processo desligado e o pausado são linhas.
     $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
+        ->assertSee('Verificações sem monitoramento')
         ->assertSee('monitoramento encerrado')
-        ->assertSee('monitoramento pausado')
-        ->assertSee('encerrado em '.now()->setTimezone('America/Sao_Paulo')->format('d/m/Y'));
+        ->assertSee('data-monitoramento-alvo="processo:'.$parado->id.'"', false)
+        ->assertSee('data-monitoramento-alvo="processo:'.$semSaldo->id.'"', false)
+        ->assertSee(now()->setTimezone('America/Sao_Paulo')->format('d/m/Y'));
 
     $this->actingAs($admin)->get('/app/admin/consultas?aba=processos&monitoramento_situacao=encerrado')->assertOk()
         ->assertSee('OAB 11555/SP')->assertDontSee('OAB 117177/SP');
@@ -542,4 +548,72 @@ test('a ficha do usuário resume o monitoramento por dia, sem afogar a timeline'
         ->and($tl[0]['detalhe'])->toContain('1 sem resposta')
         ->and($tl[1]['titulo'])->toBe('Monitoramento de processos · 38 verificações')
         ->and($tl[1]['detalhe'])->toBe('2 com novidade · R$ 1,80 cobrados');
+});
+
+// ------------------------------------------------------------------ aba de processos: uma lista
+
+function tmProcessoComVerificacoes(int $userId, int $quantas): Processo
+{
+    $p = Processo::create(['user_id' => $userId, 'numero_cnj' => '00000090020258260100', 'tribunal' => '8.26',
+        'numero_formatado' => '0000009-00.2025.8.26.0100', 'monitorado' => true, 'monitorado_desde' => now()->subDays(20)]);
+    foreach (range(1, $quantas) as $i) {
+        tmRegistro($userId, 'processo', $i === $quantas ? 'novidade' : 'sem_novidade', '0000009-00.2025.8.26.0100', $i === $quantas ? 1 : 0,
+            now()->subDays($quantas - $i)->toDateTimeString(),
+            ['valor_cobrado' => 0.6, 'valor_estornado' => 0, 'cobranca' => 'verificacao', 'duracao_ms' => 5000, 'custo_provedor' => 0.04], $p->id);
+    }
+
+    return $p;
+}
+
+test('a aba de processos tem uma lista só', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $p = tmProcessoComVerificacoes(User::factory()->create()->id, 2);
+
+    $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
+        ->assertDontSee('Verificações do monitoramento')
+        ->assertSee('data-monitoramento-alvo="processo:'.$p->id.'"', false)
+        ->assertDontSee('Verificações sem monitoramento');
+});
+
+test('o expandir traz as verificações do alvo com tempo e custo', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $p = tmProcessoComVerificacoes(User::factory()->create()->id, 12);
+    $svc = app(TrilhaMonitoramentoService::class);
+
+    $doAlvo = $svc->verificacoesDosAlvos(['processo:'.$p->id], [])['processo:'.$p->id];
+    expect($doAlvo)->toHaveCount(10)
+        ->and($doAlvo->first()->desfecho)->toBe('novidade')
+        ->and($doAlvo->first()->tempo_texto)->toBe('5,0 s')
+        ->and($doAlvo->first()->custo_provedor)->toBe(0.04);
+
+    $mon = collect($svc->monitoramentos([])->items())->firstWhere('alvo_id', $p->id);
+    expect($mon->ultimo_desfecho)->toBe('novidade')
+        ->and((float) $mon->cobrado)->toBe(7.2)
+        ->and((int) $mon->verificacoes)->toBe(12);
+
+    $this->actingAs($admin)->get('/app/admin/consultas?aba=processos')->assertOk()
+        ->assertSee('Ver todas as 12 verificações deste alvo');
+});
+
+test('ver todas abre só aquele alvo, inteiro e aberto', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $p = tmProcessoComVerificacoes(User::factory()->create()->id, 12);
+    $outro = Processo::create(['user_id' => $p->user_id, 'numero_cnj' => '00000080020258260100', 'tribunal' => '8.26',
+        'monitorado' => true, 'monitorado_desde' => now()]);
+
+    $html = $this->actingAs($admin)->get('/app/admin/consultas?aba=processos&alvo=processo:'.$p->id)->assertOk()->getContent();
+
+    expect(substr_count($html, 'data-verificacao='))->toBe(12)
+        ->and($html)->toContain('data-monitoramento-alvo="processo:'.$p->id.'" data-aberto="1"')
+        ->not->toContain('data-monitoramento-alvo="processo:'.$outro->id.'"');
+});
+
+test('trocar de aba não leva a página da outra lista', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+
+    $html = $this->actingAs($admin)->get('/app/admin/consultas?aba=processos&pagina_monitorados=2&user='.$admin->id)->assertOk()->getContent();
+
+    expect($html)->toContain('aba=certidoes&amp;user='.$admin->id)
+        ->not->toContain('pagina_monitorados=2&amp;aba=')
+        ->not->toMatch('/aba=fora[^"]*pagina_monitorados/');
 });
