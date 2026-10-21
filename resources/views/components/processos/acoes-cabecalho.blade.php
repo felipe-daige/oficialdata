@@ -60,7 +60,7 @@
         </x-botao-faixa>
     @endif
     @if($monitorar)
-        <x-botao-faixa id="btn-lote-cnj">
+        <x-botao-faixa id="btn-lote-cnj" class="col-span-2 sm:col-span-1">
             Colar vários números
         </x-botao-faixa>
     @endif

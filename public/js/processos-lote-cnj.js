@@ -201,6 +201,8 @@
             : 'Criar gaveta com ' + acionaveis + (acionaveis === 1 ? ' processo' : ' processos') + ' · ' + dinheiro(r.custo_agora);
         confirmar.hidden = false;
         confirmar.disabled = acionaveis === 0 || r.saldo_suficiente === false;
+        var resumoEl = $('lote-cnj-resumo');
+        if (resumoEl && resumoEl.scrollIntoView) resumoEl.scrollIntoView({ block: 'nearest' });
     }
 
     function periodoAtual() {
@@ -305,6 +307,7 @@
         falhasAtuais = r.falhas || [];
         var progresso = $('lote-cnj-progresso');
         desenharProgresso(progresso, []);
+        if (progresso && progresso.scrollIntoView) progresso.scrollIntoView({ block: 'nearest' });
         if (resumo.length) mostrarAviso(resumo.join(' '));
         var abrirGaveta = $('lote-cnj-abrir-gaveta');
         if (abrirGaveta) abrirGaveta.dataset.url = r.gaveta_url || '';
@@ -363,6 +366,7 @@
         pararPoll();
         var minha = pollGeracao;
         var inicio = Date.now();
+        var primeiro = true;
 
         function lotes() {
             var grupos = [];
@@ -381,6 +385,9 @@
                 var ultimo = [];
                 respostas.forEach(function (j) { ultimo = ultimo.concat((j && j.processos) || []); });
                 desenharProgresso(alvo, ultimo);
+                // Só na 1ª resposta: as linhas nascem abaixo dos blocos do resumo, fora da dobra do drawer.
+                if (primeiro && alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: 'nearest' });
+                primeiro = false;
                 var acabou = ultimo.length > 0 && ultimo.every(terminal);
                 if (acabou || Date.now() - inicio >= LIMITE_POLL_MS) { terminar(); return; }
                 timerPoll = setTimeout(rodar, INTERVALO_POLL_MS);

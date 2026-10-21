@@ -12,6 +12,17 @@
     $loteEmpresaPropria = $clientes->firstWhere('is_empresa_propria', true);
     $loteOutrosClientes = $clientes->filter(fn ($c) => ! $c->is_empresa_propria)->values();
 @endphp
+{{-- Celular: o rótulo longo do Confirmar ("Buscar e monitorar N processos · R$ X") quebrava em 4 linhas
+     numa célula de 130px; passa a ocupar a linha inteira acima de Fechar/Conferir. --}}
+<style>
+    @media (max-width: 520px) {
+        #modal-lote-cnj .lote-cnj-rodape { flex-wrap: wrap; }
+        #modal-lote-cnj #lote-cnj-confirmar,
+        #modal-lote-cnj #lote-cnj-abrir-gaveta { flex: 1 0 100%; order: -1; }
+        #modal-lote-cnj #lote-cnj-confirmar:not([hidden]),
+        #modal-lote-cnj #lote-cnj-abrir-gaveta:not([hidden]) { display: inline-flex; }
+    }
+</style>
 <x-modal-painel id="modal-lote-cnj"
                 data-processos-drawer="1"
                 titulo="Colar vários processos"
@@ -77,7 +88,7 @@
 
     <x-slot:rodape>
         <div id="lote-cnj-custo" class="text-base" aria-live="polite"></div>
-        <div class="flex items-center gap-2 mt-3">
+        <div class="lote-cnj-rodape flex items-center gap-2 mt-3">
             <button type="button" id="btn-cancelar-lote-cnj"
                     onclick="window.modalPainel && window.modalPainel('modal-lote-cnj', false)"
                     class="shrink-0 inline-flex items-center justify-center rounded border border-gray-300 bg-white text-gray-600 hover:bg-gray-50 text-sm font-medium px-4"
