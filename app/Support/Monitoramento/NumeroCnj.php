@@ -41,6 +41,41 @@ final class NumeroCnj
     }
 
     /**
+     * Todos os números CNJ de um texto colado (Bloco de Notas, Word, Excel).
+     * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md.
+     *
+     * Separa por espaço, quebra de linha, vírgula e ponto e vírgula (NBSP e tab viram espaço antes),
+     * tira a pontuação das bordas de cada pedaço (bullet, parênteses) e confere os dígitos. Pedaço com
+     * 10+ dígitos que não é um CNJ de DV válido vai para `invalidos`, como foi colado — não pode sumir
+     * em silêncio. Pedaço com menos de 10 dígitos ("nº 3", datas) é ruído e é ignorado.
+     *
+     * @return array{numeros: list<string>, invalidos: list<string>}
+     */
+    public static function extrairTodos(string $texto): array
+    {
+        $texto = str_replace(["\u{00A0}", "\t"], ' ', $texto);
+        $numeros = [];
+        $invalidos = [];
+
+        foreach (preg_split('/[\s,;]+/u', $texto, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $pedaco) {
+            $pedaco = preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $pedaco) ?? '';
+            $digitos = preg_replace('/\D/', '', $pedaco) ?? '';
+
+            if (strlen($digitos) < 10) {
+                continue;
+            }
+
+            if (strlen($digitos) === 20 && self::dvValido($digitos)) {
+                $numeros[$digitos] = $digitos;
+            } else {
+                $invalidos[$pedaco] = $pedaco;
+            }
+        }
+
+        return ['numeros' => array_values($numeros), 'invalidos' => array_values($invalidos)];
+    }
+
+    /**
      * Valor do campo `Processo:` de uma linha de card, quando não é CNJ (ex.: TCU `015.398/2002-5`).
      *
      * Só o rótulo exato — "Processo" como PRIMEIRA palavra do campo — para não pegar "Nº do
