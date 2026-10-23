@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Admin\TrilhaConsultasService;
 use App\Services\Admin\TrilhaExecucoesService;
 use App\Services\Admin\TrilhaMonitoramentoService;
+use App\Support\Planos\PlanoDaConta;
 use App\Support\Trilha\CartoesTrilha;
 use Illuminate\Http\Request;
 
@@ -159,6 +160,11 @@ class AdminTrilhaConsultasController extends Controller
             $data['execucoes'] = $this->execucoes->execucoes($fora)->withQueryString();
             $data['resumoExecucoes'] = $this->execucoes->resumo($fora);
         }
+
+        // O plano da conta de quem aparece na página (Felipe, 23/10/2026), pela regra da lista de
+        // usuários: o membro herda o do dono. Só os donos da página, carregados de uma vez.
+        $data['planos'] = PlanoDaConta::deUsuarios(collect(['lotes' => 'user_id', 'certidoes' => 'user_id', 'monitoramentos' => 'user_id', 'execucoes' => 'quem_id'])
+            ->flatMap(fn ($coluna, $lista) => isset($data[$lista]) ? collect($data[$lista]->items())->pluck($coluna) : []));
 
         // Os números da aba em cartões (redesenho de 21/10/2026): os mesmos valores que o cabeçalho de
         // cada lista mostrava em frase corrida.

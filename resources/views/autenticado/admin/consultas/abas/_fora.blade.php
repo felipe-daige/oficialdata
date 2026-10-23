@@ -37,6 +37,9 @@
                                 @elseif($ex->quem_id !== null)
                                     <a href="{{ route('app.admin.consultas', ['user' => $ex->quem_id]) }}" class="text-gray-900 hover:underline">{{ $ex->quem_nome }}</a>
                                     <div class="text-sm text-gray-500">{{ $ex->quem_email }}@if($ex->categoria === 'interno') · interno @endif</div>
+                                    @if($_planoFora = ($planos ?? [])[$ex->quem_id] ?? null)
+                                        <div class="text-sm text-gray-500">@include('autenticado.admin.consultas._plano', ['plano' => $_planoFora])</div>
+                                    @endif
                                 @elseif($ex->categoria === 'sem_cliente')
                                     <span class="inline-block px-2 py-0.5 rounded text-sm font-semibold" style="color:var(--ui-tint-red-text);background-color:var(--ui-tint-red-bg);border:1px solid var(--ui-tint-red-text)">SEM CLIENTE</span>
                                 @elseif($ex->categoria === 'sem_conta')

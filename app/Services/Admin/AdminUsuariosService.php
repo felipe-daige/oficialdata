@@ -122,14 +122,13 @@ class AdminUsuariosService
             ->findMany(collect($linhas)->map(fn ($l) => (int) ($l->conta_owner_id ?? $l->id))->unique()->all())
             ->keyBy('id');
 
-        $entitlements = app(\App\Services\Entitlements\EntitlementService::class);
         $memo = [];
 
         foreach ($linhas as $linha) {
             $donoId = (int) ($linha->conta_owner_id ?? $linha->id);
             $dono = $donos[$donoId] ?? null;
 
-            $memo[$donoId] ??= $dono === null ? null : $this->planoExibido($dono, $entitlements);
+            $memo[$donoId] ??= $dono === null ? null : \App\Support\Planos\PlanoDaConta::exibido($dono);
 
             $linha->plano_da_conta = $memo[$donoId]['nome'] ?? null;
             $linha->plano_em_trial = (bool) ($memo[$donoId]['trial'] ?? false);
@@ -137,42 +136,6 @@ class AdminUsuariosService
             $linha->plano_expira_rotulo = $memo[$donoId]['expira_rotulo'] ?? null;
             $linha->plano_herdado = $donoId !== (int) $linha->id;
         }
-    }
-
-    /**
-     * Nome, trial e a data que encerra o que a linha exibe — tudo do DONO.
-     *
-     * A data acompanha o plano mostrado: trial e acordo personalizado têm data de morte
-     * (`expira`); assinatura paga tem ciclo (`renova`). Gratuito não tem data.
-     *
-     * @return array{nome:string,trial:bool,expira_em:?\Illuminate\Support\Carbon,expira_rotulo:?string}
-     */
-    private function planoExibido(User $dono, \App\Services\Entitlements\EntitlementService $entitlements): array
-    {
-        $assinatura = $dono->subscription;
-        $acordoVigente = $assinatura?->vigente()
-            && $assinatura->plan?->codigo === \App\Models\SubscriptionPlan::CODIGO_PERSONALIZADO;
-
-        // Trial resolve o Corporativo em `planFor`, e o console precisa da diferença:
-        // benefício com data de morte não é assinatura contratada.
-        $trial = $dono->hasActiveTrial() && ! $acordoVigente;
-
-        [$expiraEm, $rotulo] = match (true) {
-            $trial => [$dono->trial_expires_at, 'expira'],
-            $acordoVigente => [
-                ($fim = $assinatura->acordo_personalizado['termina_em'] ?? null) ? \Illuminate\Support\Carbon::parse($fim) : null,
-                'expira',
-            ],
-            (bool) $assinatura?->vigente() => [$assinatura->renova_em, 'renova'],
-            default => [null, null],
-        };
-
-        return [
-            'nome' => $entitlements->planFor($dono)->nome,
-            'trial' => $trial,
-            'expira_em' => $expiraEm,
-            'expira_rotulo' => $expiraEm ? $rotulo : null,
-        ];
     }
 
     /**

@@ -5,6 +5,14 @@ owner: Codex
 tags: [produtos, admin]
 ---
 
+## Plano da conta na trilha de consultas — 23/10/2026
+
+- [x] `/app/admin/consultas` mostra o plano da conta em cada linha das quatro abas, na coluna "Quem pediu", logo após "dono da conta"/"membro · conta de X". Selo por token: pago azul, trial roxo ("· trial"), Gratuito neutro; o `title` traz "renova em"/"expira em". O membro herda o plano do dono.
+- [x] Regra única: `App\Support\Planos\PlanoDaConta` (extraída de `AdminUsuariosService::planoExibido`, que agora a usa), sobre `EntitlementService::planFor()`. O controller resolve só os donos da página, carregados de uma vez e memoizados por dono.
+- [x] `TrilhaPlanoTest` 3/13 + suítes da trilha e da lista de usuários; Pint. Render real como admin em 1440/390 px, claro e escuro, conferido por captura; o overflow de 10 px a 390 px vem do avatar da topbar e existe com ou sem o selo.
+
+Log 23/10/2026 — Plano da conta exibido na trilha de consultas; regra do plano exibido compartilhada com a lista de usuários.
+
 ## Telefone e bloqueio na lista de Pessoas — 23/10/2026
 
 - [x] `/app/admin/usuarios?aba=pessoas` mostra em cada linha o telefone (`TelefoneBr::formatar`; vazio vira "Sem telefone") e o estado da pessoa: "Ativa" ou "Bloqueada desde dd/mm/aaaa" em vermelho (`.ac-bloqueada`, token `--ui-tint-red-text`). Membro cujo responsável está bloqueado recebe "Responsável da conta bloqueado" — ele ainda entra no app, mas a API da conta recusa (`AutenticaTokenApi`). `AdminUsuariosService::lista` expõe `dono.bloqueado_em` pelo join que já existia, sem consulta por linha.
