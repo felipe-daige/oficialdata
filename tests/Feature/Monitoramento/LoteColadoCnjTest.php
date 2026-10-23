@@ -332,3 +332,24 @@ test('texto só com inválidos mostra os itens e confirmar devolve vazio sem cri
     expect($conf['ok'])->toBeTrue()->and($conf['contagem']['invalido'])->toBe(2)
         ->and($r['codigo'])->toBe('vazio')->and(ProcessoGaveta::count())->toBe(0);
 });
+
+test('conferir diz se falta saldo da conta ou cota do membro', function () {
+    $texto = loteColadoTexto(10, 20);
+
+    $pobre = User::factory()->create();
+    $semSaldo = $this->servico->conferir($pobre, $texto);
+
+    // Caixa cheio, mas o teto do membro que está agindo acabou: recarregar não resolve.
+    $cota = Mockery::mock(\App\Services\Accounts\CotaMembroService::class);
+    $cota->shouldReceive('bloqueia')->andReturn(true);
+    $cota->shouldReceive('membroAtual')->andReturn(null);
+    app()->instance(\App\Services\Accounts\CotaMembroService::class, $cota);
+    $semCota = $this->servico->conferir($this->user, $texto);
+
+    expect($semSaldo['saldo_suficiente'])->toBeFalse()
+        ->and($semSaldo['saldo_motivo'])->toBe('saldo')
+        ->and($semSaldo['saldo_mensagem'])->toBe('O saldo da conta não cobre este total.')
+        ->and($semCota['saldo_suficiente'])->toBeFalse()
+        ->and($semCota['saldo_motivo'])->toBe('cota')
+        ->and($semCota['saldo_mensagem'])->toContain('limite de gasto');
+});

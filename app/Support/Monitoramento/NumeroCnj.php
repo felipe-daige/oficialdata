@@ -22,6 +22,9 @@ final class NumeroCnj
      */
     private const PADRAO = '/(?<![\d.\-\/])(\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4})(?![\d\-\/]|\.\d)/';
 
+    /** A máscara CNJ completa, em qualquer ponto do pedaço: quem a digitou quis um processo. */
+    private const MASCARA = '/\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}/';
+
     /** Primeiro número CNJ válido do texto, só dígitos; null quando não há. */
     public static function extrair(?string $texto): ?string
     {
@@ -45,9 +48,13 @@ final class NumeroCnj
      * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md.
      *
      * Separa por espaço, quebra de linha, vírgula e ponto e vírgula (NBSP e tab viram espaço antes),
-     * tira a pontuação das bordas de cada pedaço (bullet, parênteses) e confere os dígitos. Pedaço com
-     * 10+ dígitos que não é um CNJ de DV válido vai para `invalidos`, como foi colado — não pode sumir
-     * em silêncio. Pedaço com menos de 10 dígitos ("nº 3", datas) é ruído e é ignorado.
+     * tira a pontuação das bordas de cada pedaço (bullet, parênteses) e confere os dígitos. Um pedaço
+     * que não é CNJ de DV válido só vai para `invalidos` (como foi colado, para não sumir em silêncio)
+     * quando PARECE um número de processo digitado errado: de 18 a 22 dígitos (um ou dois a mais ou a
+     * menos que os 20), ou a máscara `NNNNNNN-DD.AAAA.J.TR.OOOO` com DV errado. O resto é ignorado:
+     * a lista colada do escritório traz CPF, CNPJ e telefone ao lado dos números, e chamá-los de
+     * "número com erro de digitação" assustava sem motivo (revisão de 2026-10-21; antes, 10+ dígitos
+     * já era inválido).
      *
      * @return array{numeros: list<string>, invalidos: list<string>}
      */
@@ -61,13 +68,14 @@ final class NumeroCnj
             $pedaco = preg_replace('/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/u', '', $pedaco) ?? '';
             $digitos = preg_replace('/\D/', '', $pedaco) ?? '';
 
-            if (strlen($digitos) < 10) {
+            if (strlen($digitos) === 20 && self::dvValido($digitos)) {
+                $numeros[$digitos] = $digitos;
+
                 continue;
             }
 
-            if (strlen($digitos) === 20 && self::dvValido($digitos)) {
-                $numeros[$digitos] = $digitos;
-            } else {
+            $quaseCnj = strlen($digitos) >= 18 && strlen($digitos) <= 22;
+            if ($quaseCnj || preg_match(self::MASCARA, $pedaco) === 1) {
                 $invalidos[$pedaco] = $pedaco;
             }
         }

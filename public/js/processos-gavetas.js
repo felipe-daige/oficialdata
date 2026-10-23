@@ -119,20 +119,25 @@
         btnRenomear.addEventListener('click', abrirEdicao);
         btnExcluir.addEventListener('click', excluir);
 
-        window._cleanupFunctions = window._cleanupFunctions || [];
-        window._cleanupFunctions.push(function () {
+        // 🔴 `_cleanupFunctions` é um OBJETO: o `spa.js` roda `Object.values()` e zera para `{}` a
+        // cada navegação. Por CHAVE, como `processos-lote-cnj.js`; como array, o `push` lançava
+        // TypeError depois da primeira navegação e a gaveta parava de responder.
+        window._cleanupFunctions = window._cleanupFunctions || {};
+        window._cleanupFunctions.gavetas = function () {
             btnRenomear.removeEventListener('click', abrirEdicao);
             btnExcluir.removeEventListener('click', excluir);
             if (edicao) { edicao.remove(); edicao = null; }
             delete cab.dataset.gavetasLigado;
-        });
+        };
     }
 
     window.iniciarProcessosGavetas = iniciarProcessosGavetas;
     iniciarProcessosGavetas();
-    document.addEventListener('spa:navegou', iniciarProcessosGavetas);
-    window._cleanupFunctions = window._cleanupFunctions || [];
-    window._cleanupFunctions.push(function () {
-        document.removeEventListener('spa:navegou', iniciarProcessosGavetas);
-    });
+    // Uma vez só, e sem limpeza: o SPA roda as limpezas a CADA navegação, então tirar o ouvinte ali
+    // o perderia na primeira troca de tela. A reinicialização também vem por `data-spa-init`; a
+    // marca `gavetasLigado` impede ligar duas vezes.
+    if (!window.__gavetasNavegacao) {
+        window.__gavetasNavegacao = true;
+        document.addEventListener('spa:navegou', function () { window.iniciarProcessosGavetas(); });
+    }
 })();

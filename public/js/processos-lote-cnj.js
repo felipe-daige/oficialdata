@@ -10,6 +10,9 @@
  *  - Confirmar só existe depois de uma conferência e some a qualquer mudança no texto, no cliente ou
  *    na frequência: o valor mostrado é o da lista conferida, e o servidor recusa (409) se ele mudar.
  *  - Todo texto vindo do usuário ou do servidor entra por `textContent`, nunca por innerHTML.
+ *  - Fechar o drawer não interrompe nada: com o Confirmar em voo ou o progresso em acompanhamento,
+ *    reabrir mostra o andamento como estava. Só o botão "Conferir lista" (que vira "Colar outra
+ *    lista" depois de ativar) recomeça; navegar para outra tela também, porque o drawer é outro.
  *
  * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
  */
@@ -30,6 +33,10 @@
     var falhasAtuais = [];  // `falhas` do último confirmar
     var timerPoll = null;
     var pollGeracao = 0;
+    var acompanhando = false; // poll do progresso ativo (segue com o drawer fechado)
+    var telaGeracao = 0;      // sobe a cada navegação do SPA: resposta da tela anterior é descartada
+    var ROTULO_CONFERIR = 'Conferir lista';
+    var ROTULO_RECOMECAR = 'Colar outra lista';
 
     function $(id) { return document.getElementById(id); }
 
@@ -73,6 +80,24 @@
         });
     }
 
+    /**
+     * Mensagem que o servidor mandou: a do serviço (`erro`) ou, no 422 de validação do Laravel, a
+     * primeira de `errors` (`errors.texto[0]`, `errors.gaveta_nome[0]`). Sem nenhuma, o `padrao`.
+     */
+    function mensagemDoServidor(json, padrao) {
+        if (json && json.erro) return String(json.erro);
+        var erros = json && json.errors;
+        if (erros && typeof erros === 'object') {
+            for (var campo in erros) {
+                if (!Object.prototype.hasOwnProperty.call(erros, campo)) continue;
+                var lista = erros[campo];
+                var primeira = Array.isArray(lista) ? lista[0] : lista;
+                if (primeira) return String(primeira);
+            }
+        }
+        return padrao;
+    }
+
     function painel(id, abrir) {
         if (typeof window.modalPainel === 'function') window.modalPainel(id, abrir);
     }
@@ -100,6 +125,7 @@
 
     function pararPoll() {
         pollGeracao++;
+        acompanhando = false;
         if (timerPoll) clearTimeout(timerPoll);
         timerPoll = null;
     }
@@ -178,11 +204,19 @@
         custo.appendChild(no('strong', dinheiro(r.custo_agora) + ' agora'));
         custo.appendChild(no('span', ' · estimativa de ' + dinheiro(r.custo_mensal_estimado) + '/mês'));
         if (r.saldo_suficiente === false) {
-            var aviso = no('p', 'Saldo insuficiente para toda a lista. ', { margin: '6px 0 0', fontSize: '14px' });
-            var link = no('a', 'Recarregar saldo', { textDecoration: 'underline', color: 'var(--ui-action)' });
-            link.href = '/app/saldo';
-            link.setAttribute('data-link', '');
-            aviso.appendChild(link);
+            // O servidor diz POR QUE não cabe: o caixa da conta (`saldo`) ou o teto do membro
+            // (`cota`). Recarregar só resolve o primeiro, e só o dono recarrega
+            // (`data-pode-recarregar`, a mesma regra da sidebar).
+            var porSaldo = r.saldo_motivo !== 'cota';
+            var texto = r.saldo_mensagem || (porSaldo ? 'O saldo da conta não cobre este total.' : 'Seu limite de gasto nesta conta não cobre este total.');
+            var aviso = no('p', texto, { margin: '6px 0 0', fontSize: '14px' });
+            if (porSaldo && (custo.dataset || {}).podeRecarregar === '1') {
+                aviso.appendChild(no('span', ' '));
+                var link = no('a', 'Recarregar saldo', { textDecoration: 'underline', color: 'var(--ui-action)' });
+                link.href = '/app/saldo';
+                link.setAttribute('data-link', '');
+                aviso.appendChild(link);
+            }
             custo.appendChild(aviso);
         }
     }
@@ -217,6 +251,8 @@
     }
 
     function conferir() {
+        // Depois de ativar, o mesmo botão ("Colar outra lista") recomeça com o drawer limpo.
+        if (finalizado && !ocupado) { reiniciar(''); return Promise.resolve(); }
         if (ocupado || finalizado) return Promise.resolve();
         var texto = $('lote-cnj-texto').value;
         // Só o vazio é barrado aqui: lixo vai ao servidor, que mostra os números com erro de digitação.
@@ -241,7 +277,7 @@
                     aplicarConferencia(res.json, pedido);
                 } else {
                     invalidar(false);
-                    mostrarAviso(res.json.erro || 'Não foi possível conferir a lista. Tente de novo.');
+                    mostrarAviso(mensagemDoServidor(res.json, 'Não foi possível conferir a lista. Tente de novo.'));
                 }
             })
             .catch(function () { if (minha === geracao) { invalidar(false); mostrarAviso('Sem conexão. Tente de novo.'); } })
@@ -253,6 +289,7 @@
         var botao = $('lote-cnj-confirmar');
         var rotulo = botao.textContent;
         var c = conferencia; // o que o usuário viu: texto, cliente, frequência e preço
+        var minhaTela = telaGeracao;
         ocupado = true;
         travarFormulario(true);
         botao.disabled = true;
@@ -266,6 +303,8 @@
             periodo: c.pedido.periodo,
             preco_confirmado: c.custo_agora,
         }).then(function (res) {
+            // Navegou no meio: o drawer desta resposta não existe mais.
+            if (minhaTela !== telaGeracao) return;
             if (res.status === 409) {
                 ocupado = false;
                 invalidar(false);
@@ -280,12 +319,17 @@
             }
             reabrir();
             mostrarAviso(res.status === 422
-                ? (res.json.erro || 'Não foi possível ativar a lista.') + ' Nada foi cobrado.'
+                ? mensagemDoServidor(res.json, 'Não foi possível ativar a lista.') + ' Nada foi cobrado.'
                 : SEM_CONFIRMACAO);
         }).catch(function () {
+            if (minhaTela !== telaGeracao) return;
             reabrir();
             mostrarAviso(SEM_CONFIRMACAO);
-        }).then(function () { ocupado = false; if (!finalizado) travarFormulario(false); });
+        }).then(function () {
+            if (minhaTela !== telaGeracao) return;
+            ocupado = false;
+            if (!finalizado) travarFormulario(false);
+        });
     }
 
     function digitos(n) { return String(n || '').replace(/\D/g, ''); }
@@ -301,6 +345,7 @@
         var botao = $('lote-cnj-confirmar');
         botao.hidden = true;
         travarFormulario(true);
+        recomecarDisponivel();
         var resumo = [];
         if (typeof r.cobrado === 'number') resumo.push('Cobrado ' + dinheiro(r.cobrado) + '.');
         if (r.pausados_saldo) resumo.push(r.pausados_saldo + ' pausado(s) por falta de saldo.');
@@ -317,10 +362,18 @@
     }
 
     function terminar() {
+        acompanhando = false;
         var abrirGaveta = $('lote-cnj-abrir-gaveta');
         if (abrirGaveta) abrirGaveta.hidden = false;
+        recomecarDisponivel();
+    }
+
+    /** Lista ativada: o botão de conferir passa a recomeçar (e é o único que recomeça). */
+    function recomecarDisponivel() {
         var botao = $('lote-cnj-conferir');
-        if (botao) botao.disabled = true;
+        if (!botao) return;
+        botao.textContent = ROTULO_RECOMECAR;
+        botao.disabled = false;
     }
 
     function textoDoEstado(p) {
@@ -364,6 +417,7 @@
 
     function iniciarPoll(ids, alvo) {
         pararPoll();
+        acompanhando = true;
         var minha = pollGeracao;
         var inicio = Date.now();
         var primeiro = true;
@@ -405,13 +459,28 @@
         return !!modal && !(modal.classList && modal.classList.contains('hidden'));
     }
 
+    /** Fechar só esconde: o Confirmar em voo e o acompanhamento do progresso seguem. */
     function fechar() {
-        pararPoll();
         painel('modal-lote-cnj', false);
     }
 
     function abrir(texto) {
         iniciar();
+        var semTexto = texto == null || String(texto) === '';
+        // Lote em andamento, ou ativado e reaberto pelo botão: mostra como estava, sem apagar a
+        // lista. Uma colagem nova DEPOIS do fim abre uma lista nova.
+        if (ocupado || acompanhando || (finalizado && semTexto)) {
+            painel('modal-lote-cnj', true);
+            return;
+        }
+        reiniciar(texto);
+        painel('modal-lote-cnj', true);
+        var campo = $('lote-cnj-texto');
+        if (campo && campo.focus) campo.focus();
+    }
+
+    /** Drawer limpo, pronto para colar: o único caminho que descarta conferência, progresso e gaveta. */
+    function reiniciar(texto) {
         pararPoll();
         conferencia = null;
         geracao++;
@@ -419,6 +488,8 @@
         finalizado = false;
         falhasAtuais = [];
         travarFormulario(false);
+        var conferirBtn = $('lote-cnj-conferir');
+        if (conferirBtn) conferirBtn.textContent = ROTULO_CONFERIR;
         var campo = $('lote-cnj-texto');
         if (!campo) return;
         campo.value = texto == null ? '' : String(texto);
@@ -432,8 +503,6 @@
         var abrirGaveta = $('lote-cnj-abrir-gaveta');
         if (abrirGaveta) abrirGaveta.hidden = true;
         atualizarContagem();
-        painel('modal-lote-cnj', true);
-        if (campo.focus) campo.focus();
     }
 
     function iniciar() {
@@ -488,8 +557,18 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && aberto()) fechar();
         });
-        // O SPA troca só o #app: o poll de uma tela que saiu não pode seguir batendo no servidor.
-        document.addEventListener('spa:navegou', function () { pararPoll(); iniciar(); });
+        // O SPA troca só o #app: o poll de uma tela que saiu não pode seguir batendo no servidor, e o
+        // drawer da tela nova nasce vazio — o estado deste arquivo volta ao começo junto com ele.
+        document.addEventListener('spa:navegou', function () {
+            pararPoll();
+            telaGeracao++;
+            geracao++;
+            conferencia = null;
+            ocupado = false;
+            finalizado = false;
+            falhasAtuais = [];
+            iniciar();
+        });
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, { once: true });
     else iniciar();

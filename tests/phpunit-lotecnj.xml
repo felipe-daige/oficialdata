@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Banco PRÓPRIO (oficialdata_test_lotecnj) da rodada final do lote colado de CNJ: outra sessão usa o oficialdata_test ao mesmo tempo. Cópia do phpunit.xml. -->
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="../vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="../vendor/autoload.php"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>../app</directory>
+        </include>
+    </source>
+    <php>
+        <!--
+          force="true" é OBRIGATÓRIO: o container de produção define APP_ENV,
+          DB_CONNECTION, DB_DATABASE etc. como variáveis de ambiente REAIS, que
+          sobrescrevem <env> simples. Sem force, os testes rodam contra o banco de
+          PRODUÇÃO (oficialdata) com RefreshDatabase — risco de wipe. Ver memory
+          feedback_phpunit_server_vars. O banco de teste é oficialdata_test (pgsql).
+        -->
+        <server name="APP_ENV" value="testing" force="true"/>
+        <!-- Gates comerciais isolados de produção; cenários de lançamento abrem no próprio teste. -->
+        <server name="RELATORIOS_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_COMPLETO_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_BENS_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_INQUILINO_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="RELATORIOS_IMOVEL_LIBERADO_PARA" value="admin" force="true"/>
+        <server name="DB_CONNECTION" value="pgsql" force="true"/>
+        <server name="DB_DATABASE" value="oficialdata_test_lotecnj" force="true"/>
+        <server name="CACHE_STORE" value="array" force="true"/>
+        <server name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <server name="SESSION_DRIVER" value="array" force="true"/>
+        <server name="MAIL_MAILER" value="array" force="true"/>
+        <!-- Cota gratuita isolada da configuração operacional de produção. -->
+        <server name="TRIAL_LIMITE_GRATUITO" value="5" force="true"/>
+        <server name="BCRYPT_ROUNDS" value="4" force="true"/>
+        <!-- Isola os toggles de consultas do .env de prod (allowlist/flag) p/ testes determinísticos -->
+        <server name="CONSULTAS_INFOSIMPLES_ATIVO" value="false" force="true"/>
+        <server name="CONSULTAS_INFOSIMPLES_TESTE_CNPJS" value="" force="true"/>
+        <!--
+          Janela de atendimento dos portais (consultas.janelas_portal): a suíte roda a
+          qualquer hora, e com a janela ligada um `vendor/bin/pest` às 22h faria a CND
+          Estadual/SP virar INDISPONIVEL em teste que nada tem a ver com horário. Quem
+          testa a janela liga o toggle no próprio teste, com o tempo congelado.
+        -->
+        <server name="CONSULTAS_JANELAS_PORTAL" value="false" force="true"/>
+        <!-- Fontes pausadas na origem é toggle OPERACIONAL de prod; testes assumem nada pausado -->
+        <server name="CONSULTAS_FONTES_PAUSADAS" value="" force="true"/>
+        <!-- Auto-retry sem cooldown: teste não dorme os 30s de prod entre falha e re-tentativa -->
+        <server name="CONSULTAS_AUTO_RETRY_COOLDOWN" value="0" force="true"/>
+        <!--
+          Flip de PROVIDER por fonte (`CONSULTAS_{CEIS,CNEP,…}_PROVIDER`): toggle operacional que o
+          `.env` de prod carrega e o contêiner de teste herda. Cada flip muda a NORMALIZAÇÃO, não só
+          o transporte — com `portal_transparencia` a `relacaoNoTopo()` passa a valer e uma fixture
+          de 2 registros vira 1. Baseline da suíte = revenda; quem testa o ramo nativo declara o
+          provider no próprio teste, como já fazem os testes do provider.
+        -->
+        <server name="CONSULTAS_CEIS_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_CNEP_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_CEPIM_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_LENIENCIA_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_IMPROBIDADE_PROVIDER" value="infosimples" force="true"/>
+        <server name="CONSULTAS_CNDT_PROVIDER" value="infosimples" force="true"/>
+        <!--
+          Solucionador de captcha da CNDT: `.env` de prod aponta `2captcha`, e o `beforeEach` dos
+          testes prepara o duplo do CapSolver. Sem fixar, o OCR sai pelo provedor errado, nenhuma
+          resposta é fingida e 10 casos viram `retry` em vez de `sucesso` — vermelho por toggle.
+        -->
+        <server name="RPA_CNDT_OCR_PROVIDER" value="capsolver" force="true"/>
+        <!--
+          Dump da RFB: o teste não pode depender de a carga mensal ter rodado nesta máquina, nem
+          pode ir perguntar ao banco `rfb` de produção se a view existe. `true` fixa a fonte como
+          disponível; quem testa o caminho "base vazia" injeta o próprio duplo.
+        -->
+        <server name="RFB_SOCIOS_DISPONIVEL" value="true" force="true"/>
+        <server name="RFB_CONTATOS_DISPONIVEL" value="false" force="true"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

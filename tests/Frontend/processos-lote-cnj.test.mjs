@@ -17,7 +17,7 @@ const CONFERIDO = { ok: true, itens: [], contagem: { buscar: 1, no_acervo: 0, na
 // `tardio`: o script carrega ANTES do markup do modal (é o que acontece na primeira carga, porque
 // o <script> mora no cabeçalho e `_modais` vem depois); `montar()` insere o markup depois.
 function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
-    const els = new Map(), chamadas = [], aberturas = [], docListeners = {};
+    const els = new Map(), chamadas = [], aberturas = [], docListeners = {}, timers = [];
     function elemento(id) {
         const aberto = { hidden: true };
         const el = {
@@ -52,7 +52,8 @@ function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
             addEventListener(t, fn) { (docListeners[t] = docListeners[t] || []).push(fn); },
             removeEventListener() {},
         },
-        Intl, Date, JSON, Math, Promise, setTimeout: () => 0, clearTimeout() {},
+        // O poll agenda a próxima volta aqui; o teste roda `timers` quando quer simular o tempo.
+        Intl, Date, JSON, Math, Promise, setTimeout: (fn) => { timers.push(fn); return timers.length; }, clearTimeout() {},
         fetch: fetchProprio ? (url, opts) => { chamadas.push([url, opts]); return fetchProprio(url, opts); } : async (url, opts) => {
             chamadas.push([url, opts]);
             const corpo = respostas[url] || CONFERIDO;
@@ -61,7 +62,7 @@ function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
     };
     ctx.window.document = ctx.document;
     vm.runInNewContext(codigo, ctx);
-    const t = { w: ctx.window, el: (id) => els.get(id), chamadas, aberturas, montar };
+    const t = { w: ctx.window, el: (id) => els.get(id), chamadas, aberturas, montar, timers };
     t.docClick = (id) => (docListeners.click || []).forEach((fn) => fn({
         target: { closest: (sel) => (sel.split(',').map((x) => x.trim().slice(1)).includes(id) ? els.get(id) : null) },
     }));
@@ -241,4 +242,130 @@ test('número em `falhas` conta como terminal: o poll acaba e "Abrir a gaveta" a
     await t.el('lote-cnj-confirmar').listeners.click();
     for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
     assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, false);
+});
+
+/** Procura na árvore do elemento falso um nó que satisfaça `fn`. */
+function acharNo(el, fn) {
+    if (!el) return null;
+    if (fn(el)) return el;
+    for (const c of el.children || []) { const r = acharNo(c, fn); if (r) return r; }
+    return null;
+}
+const esperarMicrotarefas = async () => { for (let i = 0; i < 6; i++) await new Promise((r) => setImmediate(r)); };
+
+test('422 de validação do Laravel mostra a primeira mensagem de `errors`, não "Tente de novo"', async () => {
+    const t = tela({ fetchProprio: async (url) => {
+        if (url === '/app/processos/lote-cnj/conferir') {
+            return { ok: false, status: 422, json: async () => ({ message: 'The texto field must not be greater than 20000 characters.', errors: { texto: ['O texto pode ter no máximo 20000 caracteres.'] } }) };
+        }
+        return { ok: true, status: 200, json: async () => CONFERIDO };
+    } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    await t.el('lote-cnj-conferir').listeners.click();
+    assert.equal(t.el('lote-cnj-aviso').textContent, 'O texto pode ter no máximo 20000 caracteres.');
+
+    const c = tela({ fetchProprio: async (url) => {
+        if (url === '/app/processos/lote-cnj') {
+            return { ok: false, status: 422, json: async () => ({ message: 'x', errors: { gaveta_nome: ['O nome da gaveta pode ter no máximo 120 caracteres.'] } }) };
+        }
+        return { ok: true, status: 200, json: async () => CONFERIDO };
+    } });
+    c.w.iniciarLoteCnj();
+    c.el('lote-cnj-texto').value = A;
+    await c.el('lote-cnj-conferir').listeners.click();
+    await c.el('lote-cnj-confirmar').listeners.click();
+    assert.equal(c.el('lote-cnj-aviso').textContent, 'O nome da gaveta pode ter no máximo 120 caracteres. Nada foi cobrado.');
+});
+
+test('"Recarregar saldo" só quando falta saldo da conta e quem vê é o dono', async () => {
+    const caso = async (motivo, podeRecarregar) => {
+        const mensagem = motivo === 'cota' ? 'Seu limite de gasto nesta conta acabou (restam R$ 0,00). Peça ao responsável para liberar mais.' : 'O saldo da conta não cobre este total.';
+        const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': { ...CONFERIDO, saldo_suficiente: false, saldo_motivo: motivo, saldo_mensagem: mensagem } } });
+        t.el('lote-cnj-custo').dataset.podeRecarregar = podeRecarregar;
+        t.w.iniciarLoteCnj();
+        t.el('lote-cnj-texto').value = A;
+        await t.el('lote-cnj-conferir').listeners.click();
+        const custo = t.el('lote-cnj-custo');
+        return {
+            link: acharNo(custo, (n) => n.href === '/app/saldo'),
+            texto: acharNo(custo, (n) => typeof n.textContent === 'string' && n.textContent.includes(mensagem)),
+            desabilitado: t.el('lote-cnj-confirmar').disabled,
+        };
+    };
+
+    const dono = await caso('saldo', '1');
+    assert.ok(dono.link, 'dono sem saldo vê o link');
+    assert.ok(dono.texto);
+    assert.equal(dono.desabilitado, true);
+
+    const membro = await caso('saldo', '0');
+    assert.equal(membro.link, null, 'membro não recebe link que não pode usar');
+    assert.ok(membro.texto);
+
+    const cota = await caso('cota', '1');
+    assert.equal(cota.link, null, 'cota do membro não se resolve recarregando');
+    assert.ok(cota.texto, 'mostra o motivo da cota');
+});
+
+test('fechar com o Confirmar em voo não para nada: reabrir mostra o andamento e o poll segue', async () => {
+    let soltar;
+    let status = 0;
+    const t = tela({ fetchProprio: (url) => {
+        if (url === '/app/processos/lote-cnj') {
+            return new Promise((r) => { soltar = () => r({ ok: true, status: 200, json: async () => ({ ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [5], cobrado: 0.6, falhas: [], pausados_saldo: 0 }) }); });
+        }
+        if (url.startsWith('/app/processos/status')) {
+            status++;
+            return Promise.resolve({ ok: true, status: 200, json: async () => ({ processos: [{ id: 5, numero_formatado: A, progresso: { estado: 'andamento', etapa_label: 'Consultando' } }] }) });
+        }
+        return Promise.resolve({ ok: true, status: 200, json: async () => CONFERIDO });
+    } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = `${A}\n${B}`;
+    await t.el('lote-cnj-conferir').listeners.click();
+    const voo = t.el('lote-cnj-confirmar').listeners.click();
+
+    t.el('btn-fechar-lote-cnj').listeners.click();
+    soltar();
+    await voo;
+    await esperarMicrotarefas();
+    assert.equal(status, 1, 'o poll começou com o drawer fechado');
+
+    // Reabrir pelo botão do acervo não apaga nada.
+    t.w.LoteCnj.abrir('');
+    assert.deepEqual(t.aberturas.at(-1), ['modal-lote-cnj', true]);
+    assert.equal(t.el('lote-cnj-texto').value, `${A}\n${B}`);
+    assert.ok(t.el('lote-cnj-progresso').children.length > 0, 'o andamento continua na tela');
+
+    // Fechar de novo e deixar o tempo passar: o poll segue batendo.
+    t.el('btn-fechar-lote-cnj').listeners.click();
+    t.timers.splice(0).forEach((fn) => fn());
+    await esperarMicrotarefas();
+    assert.equal(status, 2, 'fechar o drawer não parou o poll');
+});
+
+test('com a lista ativada, "Conferir lista" vira "Colar outra lista" e só ele recomeça', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj': { ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [], cobrado: 0.6, falhas: [], pausados_saldo: 0 } } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    await t.el('lote-cnj-conferir').listeners.click();
+    await t.el('lote-cnj-confirmar').listeners.click();
+    await esperarMicrotarefas();
+
+    const conferir = t.el('lote-cnj-conferir');
+    assert.equal(conferir.textContent, 'Colar outra lista');
+    assert.equal(conferir.disabled, false);
+    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, false);
+
+    t.el('btn-fechar-lote-cnj').listeners.click();
+    t.w.LoteCnj.abrir('');
+    assert.equal(t.el('lote-cnj-texto').value, A, 'reabrir mostra o fim da lista, sem apagar');
+    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, false);
+
+    await conferir.listeners.click();
+    assert.equal(t.el('lote-cnj-texto').value, '');
+    assert.equal(t.el('lote-cnj-texto').disabled, false);
+    assert.equal(conferir.textContent, 'Conferir lista');
+    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, true);
 });

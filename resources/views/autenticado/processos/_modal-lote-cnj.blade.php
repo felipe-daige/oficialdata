@@ -13,8 +13,13 @@
     $loteOutrosClientes = $clientes->filter(fn ($c) => ! $c->is_empresa_propria)->values();
 @endphp
 {{-- Celular: o rótulo longo do Confirmar ("Buscar e monitorar N processos · R$ X") quebrava em 4 linhas
-     numa célula de 130px; passa a ocupar a linha inteira acima de Fechar/Conferir. --}}
+     numa célula de 130px; passa a ocupar a linha inteira acima de Fechar/Conferir.
+     Campos travados (lista em conferência ou já ativada) parecem travados: no claro, o input
+     desabilitado ficava igual ao editável (validação visual de 2026-10-23). --}}
 <style>
+    #modal-lote-cnj textarea:disabled,
+    #modal-lote-cnj input:disabled,
+    #modal-lote-cnj select:disabled { opacity: .6; cursor: not-allowed; }
     @media (max-width: 520px) {
         #modal-lote-cnj .lote-cnj-rodape { flex-wrap: wrap; }
         #modal-lote-cnj #lote-cnj-confirmar,
@@ -87,7 +92,11 @@
     </div>
 
     <x-slot:rodape>
-        <div id="lote-cnj-custo" class="text-base" aria-live="polite"></div>
+        {{-- `data-pode-recarregar`: a mesma regra da sidebar/topbar para mostrar o saldo e o
+             "Recarregar" (só o dono; sem contexto de conta, fluxo legado, conta como dono). Membro
+             sem saldo não recebe um link que não pode usar. --}}
+        <div id="lote-cnj-custo" class="text-base" aria-live="polite"
+             data-pode-recarregar="{{ (! isset($accountContext) || $accountContext->isOwner()) ? '1' : '0' }}"></div>
         <div class="lote-cnj-rodape flex items-center gap-2 mt-3">
             <button type="button" id="btn-cancelar-lote-cnj"
                     onclick="window.modalPainel && window.modalPainel('modal-lote-cnj', false)"

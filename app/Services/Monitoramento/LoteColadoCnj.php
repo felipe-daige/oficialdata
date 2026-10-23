@@ -53,7 +53,7 @@ class LoteColadoCnj
     ) {}
 
     /**
-     * @return array{ok: bool, erro: ?string, codigo: ?string, itens: list<array<string, mixed>>, contagem: array<string, int>, custo_agora: float, custo_mensal_estimado: float, saldo_suficiente: bool}
+     * @return array{ok: bool, erro: ?string, codigo: ?string, itens: list<array<string, mixed>>, contagem: array<string, int>, custo_agora: float, custo_mensal_estimado: float, saldo_suficiente: bool, saldo_motivo?: ?string, saldo_mensagem?: ?string}
      */
     public function conferir(User $user, string $texto, mixed $periodo = null): array
     {
@@ -147,14 +147,32 @@ class LoteColadoCnj
         $custo = round(array_sum(array_column($itens, 'preco')), 2);
         $aAtivar = $contagem['buscar'] + count(array_filter($itens, fn ($i) => $i['grupo'] === 'religar'));
         $mensal = round($aAtivar * $this->precos->mensalEstimadoPorProcesso($user, Processo::periodoValido($periodo) ?? 1), 2);
+        $suficiente = $this->saldo->hasEnough($user, $custo);
 
         return [
             'ok' => true, 'erro' => null, 'codigo' => null,
             'itens' => $itens, 'contagem' => $contagem,
             'custo_agora' => $custo,
             'custo_mensal_estimado' => $mensal,
-            'saldo_suficiente' => $this->saldo->hasEnough($user, $custo),
+            'saldo_suficiente' => $suficiente,
+            // POR QUE não cabe: `saldo` (o caixa da conta, que o dono recarrega) ou `cota` (o teto
+            // do membro, que recarregar não resolve). A tela só oferece "Recarregar saldo" no primeiro.
+            ...$this->motivoSemSaldo($user, $custo, $suficiente),
         ];
+    }
+
+    /** @return array{saldo_motivo: ?string, saldo_mensagem: ?string} */
+    private function motivoSemSaldo(User $user, float $custo, bool $suficiente): array
+    {
+        if ($suficiente) {
+            return ['saldo_motivo' => null, 'saldo_mensagem' => null];
+        }
+
+        if ($this->saldo->getBalance($user) < round($custo, 2)) {
+            return ['saldo_motivo' => 'saldo', 'saldo_mensagem' => 'O saldo da conta não cobre este total.'];
+        }
+
+        return ['saldo_motivo' => 'cota', 'saldo_mensagem' => $this->saldo->motivoIndisponibilidade($user, $custo)];
     }
 
     /**
@@ -185,7 +203,7 @@ class LoteColadoCnj
         }
 
         if (! $this->saldo->hasEnough($user, $conf['custo_agora'])) {
-            return $saida('Saldo insuficiente para este lote.', 'sem_saldo');
+            return $saida($this->motivoSemSaldo($user, $conf['custo_agora'], false)['saldo_mensagem'] ?? 'Saldo insuficiente para este lote.', 'sem_saldo');
         }
 
         // Só inválidos e/ou tribunal não atendido: nada a acompanhar, e nem gaveta se cria.

@@ -3,7 +3,8 @@
 require '/var/www/html/vendor/autoload.php';
 $app = require '/var/www/html/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-if (config('database.connections.pgsql.database') !== 'oficialdata_test' || ! app()->environment('testing')) {
+// Banco de teste isolado: o `oficialdata_test` ou um próprio da sessão (`oficialdata_test_*`), nunca o de produção.
+if (! str_starts_with((string) config('database.connections.pgsql.database'), 'oficialdata_test') || ! app()->environment('testing')) {
     throw new RuntimeException('Exige ambiente e banco isolados');
 }
 Illuminate\Support\Facades\Http::preventStrayRequests();

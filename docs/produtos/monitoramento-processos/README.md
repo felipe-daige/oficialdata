@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-21
+atualizado: 2026-10-23
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -11,6 +11,7 @@ tags: [produtos, monitoramento-processos]
   cliente opcional. Contrato e dinheiro em [colar-varios-cnj.md](colar-varios-cnj.md).
 
 Log 21/10/2026 — Lote colado de CNJ entregue (gaveta, pré-pago com devolução pelo valor guardado, drawer); 82 testes PHP, 30 node, validação visual claro/escuro.
+Log 23/10/2026 — Revisão final do lote colado: vincular por recorte respeita a gaveta, pré-pago no banco (`processos.prepago_valor`) consumido pela cobrança, trilha da devolução, CPF/CNPJ não viram inválido, drawer que não para ao fechar; visual de foco/hover/estado final.
 
 ## Excluir processo do acervo — 20/10/2026
 

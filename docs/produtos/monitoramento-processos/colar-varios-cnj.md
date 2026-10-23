@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-21
+atualizado: 2026-10-23
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, gaveta]
 ---
@@ -35,7 +35,9 @@ uma vez, e encontrar todos juntos no acervo sob um nome escolhido.
      monitoramento: ligam o monitoramento (sem consulta inicial se já têm histórico, como o
      `ativar()` já faz);
    - **tribunal não atendido** — com o motivo de `motivoNaoCobre`;
-   - **número com erro** — dígito verificador do CNJ inválido ou formato irreconhecível.
+   - **número com erro** — parece um CNJ digitado errado: de 18 a 22 dígitos, ou a máscara
+     `NNNNNNN-DD.AAAA.J.TR.OOOO` com dígito verificador errado. CPF, CNPJ e telefone colados junto
+     da lista são ignorados (revisão de 2026-10-21).
    Mostra o **custo total agora** (soma de `preco_inicial` por número, a mesma regra do
    `verificarCobertura`) e a **estimativa mensal**, ditos separados, como o lote por documento
    já faz.
@@ -76,7 +78,8 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
 - **Saldo: o total sai na confirmação** (decisão do Felipe, 2026-10-21). O lote leva de 10 a
   30 min, e conferir sem debitar deixaria o saldo ser gasto no meio por outro membro, pelo scheduler
   ou pela vigilância. Por isso o débito do custo imediato inteiro acontece no ato de confirmar, numa
-  transação só. Se não couber, nada começa. Cada número que falhar é **estornado individualmente**,
+  transação só. Se não couber, nada começa. *(Implementado com desvio aceito: o débito sai por
+  processo, na mesma requisição — ver "Como ficou".)* Cada número que falhar é **estornado individualmente**,
   com a mesma regra de estorno da primeira verificação de hoje. Os jobs **não cobram de novo** o que
   a confirmação já pagou: a marca de "já pago" tem de ser lida pela `CobrancaMonitoramento`. A
   cobrança e o estorno ficam anotados em `monitoramento_execucoes` (`valor_cobrado`,
@@ -147,9 +150,18 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
   confere saldo com o preço sem fonte (`precoMonitoramentoDe($user)`), enquanto o `ativar` usa o
   preço por fonte: o total exibido e o conferido precisam bater.
 
-## Como ficou (2026-10-21)
+## Como ficou (2026-10-21, revisão final em 2026-10-23)
 
-Entregue em `main` (commits `aeb80b0b`..`664a8fe6`). O código vence este texto onde divergirem.
+Entregue em `main` (commits `aeb80b0b`..`664a8fe6`; revisão final na rodada de correção de
+2026-10-23). O código vence este texto onde divergirem.
+
+**Desvio aceito da restrição "o total sai numa transação só".** O débito sai **por processo**, via
+`CobrancaMonitoramento::cobrarProcesso` (o único primitivo com reserva idempotente e trilha), depois
+de o saldo do total ter sido conferido na mesma requisição. Uma corrida rara de saldo dentro dessa
+requisição (outro membro, o scheduler ou a vigilância gastando no meio) pode deixar parte dos
+processos ligados e pausados por saldo: eles voltam em `pausados_saldo` e a tela diz quantos. É uma
+exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o caminho alternativo
+(transação própria do total) duplicaria a reserva e a trilha que a cobrança já mantém.
 
 **Backend**
 - `app/Services/Monitoramento/LoteColadoCnj.php`: `conferir()` (não cobra, devolve os quatro grupos,
@@ -158,12 +170,14 @@ Entregue em `main` (commits `aeb80b0b`..`664a8fe6`). O código vence este texto 
   `ProcessoGavetasController.php` (`update`, `destroy`). Rotas em `routes/web.php`:
   `POST app/processos/lote-cnj/conferir`, `POST app/processos/lote-cnj`,
   `PATCH|DELETE app/processos/gavetas/{id}` (exigem `route:cache`).
-- `NumeroCnj::extrairTodos` (extração, dedup e inválidos), `PrecoMonitoramento::primeirasVerificacoes`
+- `NumeroCnj::extrairTodos` (extração, dedup e inválidos: 18–22 dígitos ou máscara CNJ com DV errado;
+  pedaços de 10+ dígitos que não parecem CNJ, como CPF, CNPJ e telefone, são ignorados), `PrecoMonitoramento::primeirasVerificacoes`
   (preço do lote na ordem de ligar) e `ativar(..., semPastaPermitido)` / `ParteDoProcesso::resolver(..., bool)`
   (cliente opcional, também no modal de um número).
 - `app/Services/Monitoramento/DespachoVarredura.php`: despacho por `chaveDeVarredura()` extraído do
-  scheduler e reaproveitado; `VarrerLoteMonitoradoJob` ganhou o modo pré-pago (`PREPAGO`) e o helper
-  `marcarPrepago(Processo, float, bool)`, que grava `['user_id','valor','mensalidade']`.
+  scheduler e reaproveitado; `VarrerLoteMonitoradoJob` ganhou o modo pré-pago (`prepago: true`) e o
+  helper `marcarPrepago(Processo, float, bool)`, que grava `processos.prepago_valor` e
+  `prepago_mensalidade` (ver "Dinheiro").
 - Gaveta: tabelas `processo_gavetas` e `processo_gaveta_itens` (delta `prepararGavetasProcessos()` na
   migration `2026_07_31_000003`, ver `schema.md`); models `ProcessoGaveta` / `Processo::gavetas()`.
   Unique `(user_id, nome)`; um processo pode estar em várias gavetas; excluir gaveta só solta os itens.
@@ -172,24 +186,61 @@ Entregue em `main` (commits `aeb80b0b`..`664a8fe6`). O código vence este texto 
 - `public/js/processos-lote-cnj.js` (drawer: conferir com descarte de resposta atrasada, confirmar,
   409 reconfere, progresso por polling em `/app/processos/status`) e `public/js/busca-processos.js`
   (colar 2+ CNJ no campo abre o drawer preenchido). Carregados por `data-spa-init`.
+- Fechar o drawer não interrompe nada: com o Confirmar em voo ou o progresso em acompanhamento, o poll
+  segue e reabrir mostra o andamento sem apagar a lista. Depois de ativar, "Conferir lista" vira
+  "Colar outra lista" e é o único que recomeça (navegar pelo SPA também, porque o drawer é outro).
+  Campos travados aparecem esmaecidos. 422 de validação do Laravel (`errors.texto`,
+  `errors.gaveta_nome`) mostra a primeira mensagem de `errors`.
+- `public/js/processos-gavetas.js` registra a limpeza do SPA por chave (`_cleanupFunctions.gavetas`):
+  o objeto é zerado para `{}` a cada navegação, e o `push` de array lançava TypeError.
 - Partial `resources/views/autenticado/processos/_modal-lote-cnj.blade.php`, incluído por `_modais`.
 - Entradas: colar vários números no campo de busca; link "Tem vários números? Colar uma lista" no
   painel (busca inline) e dentro do modal Buscar processos; botão "Colar vários números" no acervo.
   Gaveta no acervo: faixa de pastas e filtro `?gaveta=`, com renomear/excluir.
+- "Vincular os N processos deste recorte" (grupo sem cliente e grupo de OAB) leva a `gaveta` ativa: o
+  botão a serializa e `vincularParteLote` a valida (`recorte.gaveta`) e a aplica pela mesma
+  `listagemFiltrada`. Antes, com a gaveta ativa no modo por cliente, a tela mostrava os processos da
+  gaveta e o vínculo levava o grupo inteiro (Crítico da revisão final).
 
 **Dinheiro, como implementado**
 - O total é debitado na confirmação, **por processo** via `cobrarProcesso` (único primitivo idempotente,
-  com reserva e trilha); corrida de saldo vira `pausados_saldo`, não lote pela metade.
+  com reserva e trilha); a corrida rara de saldo dentro da mesma requisição vira `pausados_saldo` (o
+  desvio aceito descrito no topo desta seção). O aviso de saldo do drawer diz se falta o saldo da
+  conta (`saldo_motivo = saldo`, link "Recarregar saldo" só para o dono) ou a cota do membro
+  (`saldo_motivo = cota`, sem link).
 - Ordem de ligar determinística: religados por id crescente, depois novos na ordem do texto. O
   `conferir` precifica todos nessa ordem; religado com histórico entra no ranking da franquia e sai
   com preço 0.
-- Guarda pós-ativação: antes de cobrar, soma o preço real dos que serão cobrados; se passar do
-  confirmado (+R$ 0,005), desliga os recém-ligados e devolve `preco_mudou` sem cobrar. Nunca debita
-  mais que o mostrado. Preço diferente entre conferir e confirmar também dá 409.
-- Cada processo pago leva a marca `PREPAGO` com o valor cobrado; quem não foi lido (job falhou,
-  processo desmonitorado ou apagado antes) é devolvido por **esse valor guardado**
-  (`monitoramento_processo_refund`; mensalidade também zera `cobrado_ate`), não por releitura de preço.
-  Leitura que respondeu mal dentro do `executar` segue o `estornar` de sempre.
+- Guarda pós-ativação: antes de cobrar, soma o preço real dos que serão cobrados e compara em centavos
+  arredondados (`round(soma, 2) > round(preco_confirmado, 2)`); se passar, desliga os recém-ligados e
+  devolve `preco_mudou` sem cobrar. Nunca debita mais que o mostrado. Preço diferente entre conferir e
+  confirmar também dá 409.
+- **Pré-pago no BANCO** (revisão de 2026-10-21; antes era uma marca de cache que a cobrança não lia,
+  e um `cache:clear` ou a reserva vencida fazia o scheduler cobrar de novo). Cada processo pago leva
+  `processos.prepago_valor` (o valor cobrado; zero na franquia, que ainda precisa ser lido) e
+  `prepago_mensalidade`, gravados por `marcarPrepago` (delta `prepararPrepagoProcessos()` na migration
+  `2026_07_31_000003`, aplicado em prod à mão).
+  - **Quem lê consome.** `cobrarProcesso` confere o pré-pago sob o lock que já existia, ANTES do teste
+    da reserva de 15 min (a própria confirmação a deixou gravada): zera as colunas, reserva e devolve
+    `COBRADO` sem debitar. Vale para o job do lote, o scheduler e o `VarrerProcessosJob` — quem chegar
+    primeiro lê uma vez só, e os outros recebem `AGENDADA`. Processo desligado (`INATIVO`) não consome;
+    tribunal sem cobertura (`SEM_COBERTURA`) conserva o pré-pago para quando a cobertura voltar.
+  - O job pré-pago passa pela `cobrarProcesso` como o normal: só lê quem volta `COBRADO`.
+  - **Quem nunca for lido é devolvido** pelo valor guardado (`monitoramento_processo_refund`;
+    mensalidade também zera `cobrado_ate`), não por releitura de preço: no fim do job, o desligado,
+    arquivado ou excluído antes da vez; no `failed()`, todo pré-pago que sobrou. A devolução relê a
+    linha com lock e zera as colunas na mesma transação do crédito — chamar duas vezes não devolve
+    duas, e um crédito que falha mantém o pré-pago na linha para o próximo executor consumir.
+  - A confirmação despacha num `finally` quem já pagou, e reaproveita pré-pago pendente (pago antes,
+    desligado e colado de novo antes do job) em vez de cobrar por cima.
+  - Exceção no `executar` de um grupo já consumido segue o caminho normal do produto (a nova tentativa
+    pula pela reserva; vencida, o scheduler cobra). Leitura que respondeu mal dentro do `executar`
+    segue o `estornar` de sempre.
+- **Trilha** (`monitoramento_execucoes`): o consumo do pré-pago anota a cobrança logo antes da leitura
+  (valor guardado; motivo `verificacao`, `mensalidade` ou, no R$ 0, `franquia`/`sem_custo`), e a linha
+  da leitura a grava — a anotação da confirmação expirava em 60 min. A devolução grava uma linha
+  própria `nao_executada` com `valor_cobrado` = `valor_estornado` = o valor guardado
+  (`RegistroExecucaoMonitoramento::prepagoDevolvido`).
 - Vazio = nenhum número (nem válido nem inválido): `conferir` 422. Só inválidos/não atendidos é ok
   (nada some em silêncio); `confirmar` recusa `vazio` se buscar + religar + monitorado = 0.
 - Cada `ativar` ok anexa o processo à gaveta logo em seguida, para erro no meio não deixar ligado fora dela.
@@ -202,17 +253,29 @@ Entregue em `main` (commits `aeb80b0b`..`664a8fe6`). O código vence este texto 
 um número, gaveta): 3 ajustes de celular em `664a8fe6`; capturas em `assets-privados/`. Nenhuma
 chamada a tribunal nem lote real foi feito na entrega.
 
+Revisão final (2026-10-23): regressões novas em `GavetaAcervoTest` (vincular por recorte com gaveta,
+grupo sem cliente e de OAB), `VarreduraPrepagaTest` (consumo, `Cache::flush`, já consumido, `failed()`
+duas vezes, desligado, sem cobertura, trilha), `LoteColadoCnjTest` (pré-pago pendente, motivo do
+saldo), `NumeroCnjExtrairTodosTest` (CPF/CNPJ/telefone ignorados, 18–22 dígitos) e
+`tests/Frontend/processos-gavetas.test.mjs` + `processos-lote-cnj.test.mjs` (limpeza por chave, 422,
+link de recarga, fechar/reabrir). Nas 17 suítes de monitoramento + `tests/Unit/Monitoramento`: 270
+testes, as mesmas 12 falhas da linha de base medida antes da rodada (preço/tela, alheias ao lote); 37
+testes node verdes. Visual de foco, hover, desabilitado e estado final em
+`assets-privados/colar-varios-cnj-final-20261023/`.
+
 ### Pendências
 
 - Corrida no unique de `(user_id, nome)` em `ProcessoGaveta::paraNome` e no renomear: 500 raro em vez de 422.
 - Rollback da guarda pós-ativação desativa também processo devolvido como "já monitorado" (corrida dupla)
   e deixa religado excluído de volta no acervo, desligado; a gaveta nova fica após `preco_mudou`.
 - Pivô `processo_gaveta_itens.created_at` nulo se algum código usar `attach` sem gravar `now()`.
-- `devolverPrepago` perde o valor se `SaldoService::add` falhar (best-effort).
+- Pré-pago de processo APAGADO de vez (não arquivado) antes da leitura some com a linha. Hoje só a
+  conferência de homônimo apaga, e só processo não monitorado; o pré-pago do lote nasce monitorado.
 - Testes HTTP sem os limites (texto > 20000, nome > 120, outra conta); `?gaveta[]=` gera "Array to string".
 - Rótulo "Pasta do processo" ficou no modal de um número, embora o apoio fale em cliente.
 - Markup de optgroups/período duplicado entre `_modais` e `_modal-lote-cnj`; link do painel sem o gate `$monitorar`.
-- Hover/foco/contraste numérico e o estado "Abrir a gaveta" não foram medidos na validação visual.
+- Contraste numérico (razão WCAG) não foi medido; foco, hover, desabilitado e "Abrir a gaveta" foram
+  capturados e conferidos a olho em 2026-10-23.
 
 ## Registro ao entregar
 

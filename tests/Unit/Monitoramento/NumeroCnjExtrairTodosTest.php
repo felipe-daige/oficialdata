@@ -28,5 +28,24 @@ test('número curto e texto comum são ignorados', function () {
 });
 
 test('19 dígitos é inválido, não some', function () {
-    expect(NumeroCnj::extrairTodos('1008315792019826001')['invalidos'])->toHaveCount(1);
+    expect(NumeroCnj::extrairTodos('1008315792019826001')['invalidos'])->toBe(['1008315792019826001']);
+});
+
+test('CPF, CNPJ e telefone colados junto da lista são ignorados, não viram número com erro', function () {
+    $a = loteCnjValido('1008315', '2019', '8', '26', '0019');
+    $texto = "Cliente CPF 529.982.247-25\nCNPJ 11.222.333/0001-81\n{$a}\nTel. +5567999844366";
+
+    expect(NumeroCnj::extrairTodos($texto))->toBe(['numeros' => [$a], 'invalidos' => []]);
+});
+
+test('máscara CNJ com DV errado é inválida mesmo grudada em outro texto', function () {
+    $r = NumeroCnj::extrairTodos('proc1008315-00.2019.8.26.0019/0001-123456789');
+
+    expect($r['numeros'])->toBe([])->and($r['invalidos'])->toBe(['proc1008315-00.2019.8.26.0019/0001-123456789']);
+});
+
+test('de 18 a 22 dígitos fora do padrão é inválido; 17 ou 23 é ignorado', function () {
+    $r = NumeroCnj::extrairTodos("123456789012345678\n1234567890123456789012\n12345678901234567\n12345678901234567890123");
+
+    expect($r['invalidos'])->toBe(['123456789012345678', '1234567890123456789012']);
 });
