@@ -24,6 +24,10 @@ final class MigracaoDeSistema
             // TJAC (21/09/2026, `0001014-41.2021.8.01.0014`): "passará a tramitar no sistema eproc da
             // Justiça Estadual do Acre" — sem o "eletronicamente" do TJSP, e o padrão de cima não casava.
             '/passar[áa]\s+a\s+tramitar\s+no\s+sistema\s+eproc/iu',
+            // TJMG, no PJe (2026-10-23, `5003496-19.2025.8.13.0460`, ato de 06/07/2026): a frase não
+            // nomeia o destino, e o destino do PJe do TJMG é o eproc — o tribunal migra comarca a
+            // comarca com o mesmo número. Quem lê esta trilha é `TjmgPjeProcessosFonte`.
+            '/Migrada\s+a\s+tramita[çc][ãa]o\s+do\s+processo\s+do\s+sistema\s+eletr[ôo]nico\s+origin[áa]rio\s+para\s+o\s+outro\s+sistema\s+eletr[ôo]nico/iu',
         ],
         'pje' => [
             '/Migrad[oa]\s+para\s+o\s+PJe/iu',

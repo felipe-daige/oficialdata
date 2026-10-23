@@ -1050,6 +1050,19 @@ return [
         ],
 
         /*
+         * TJMG pela consulta pública do PJe 1.x — só por NÚMERO, 1º grau, sem captcha (2026-10-23).
+         * O `5…` que ainda não migrou para o eproc. Busca < 1 s, ficha 1–2 s. Contrato:
+         * docs/provedores/tjmg/pje.md.
+         */
+        'tjmg_pje' => [
+            'habilitado' => (bool) env('TJMG_PJE_HABILITADO', true),
+            'url' => env('TJMG_PJE_URL', 'https://pje-consulta-publica.tjmg.jus.br'),
+            'user_agent' => env('TJMG_PJE_USER_AGENT', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+            'timeout' => (int) env('TJMG_PJE_TIMEOUT', 60),
+            'pausa_retentativa_ms' => (int) env('TJMG_PJE_PAUSA_MS', 3000),
+        ],
+
+        /*
          * TJMT — certidões online do SEC (seis modalidades PF, grátis), 2026-10-15. HTTP direto +
          * reCAPTCHA v3. Contrato: docs/provedores/tjmt/certidoes-sec.md.
          */

@@ -612,6 +612,10 @@ class AppServiceProvider extends ServiceProvider
             // TRF1 — consulta pública do PJe 1.x (1º e 2º grau), sem captcha, partição por data de
             // autuação contra o teto de 30 (2026-10-16). Ver docs/provedores/trf1/pje-consulta-publica.md.
             new \App\Services\Consultas\Fontes\Advocacia\Trf1PjeProcessosFonte,
+            // TJMG — PJe 1.x só por número, 1º grau (2026-10-23): o `5…` que ainda não migrou para o
+            // eproc. DEPOIS do eproc do TJMG, que segue dono do destino sem número (preço e cobertura).
+            // Ver docs/provedores/tjmg/pje.md.
+            new \App\Services\Consultas\Fontes\Advocacia\TjmgPjeProcessosFonte,
             // TJMT — certidões online do SEC (2026-10-15): cível e criminal de 1º e 2º grau e as duas
             // para fins eleitorais, PF. Ver docs/provedores/tjmt/certidoes-sec.md.
             ...array_map(

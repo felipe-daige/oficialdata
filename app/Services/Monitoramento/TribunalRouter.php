@@ -176,12 +176,20 @@ class TribunalRouter
         return $sa !== $sb;
     }
 
-    /** O tribunal tem fonte VENDÁVEL deste sistema? Ex.: o eproc do TJAC, para ler o migrado. */
+    /**
+     * O tribunal tem fonte VENDÁVEL deste sistema? Ex.: o eproc do TJAC, para ler o migrado.
+     *
+     * Vale também a fonte que não declara o contrato mas É o sistema pelo provider: o eproc do TJMG
+     * fica com todo número que o PJe não reconhece (2026-10-23) e lê o `5…` migrado do PJe.
+     */
     public function temFonteDoSistema(string $tribunal, string $sistema): bool
     {
         foreach ($this->fontesDe($tribunal) as $fonte) {
-            if ($fonte instanceof FonteReconheceNumero && $fonte->sistema() === $sistema
-                && $fonte instanceof Fonte && $this->vendavel($fonte)) {
+            $doSistema = $fonte instanceof FonteReconheceNumero
+                ? $fonte->sistema() === $sistema
+                : $fonte instanceof Fonte && $fonte->provider() === $sistema;
+
+            if ($doSistema && $fonte instanceof Fonte && $this->vendavel($fonte)) {
                 return true;
             }
         }

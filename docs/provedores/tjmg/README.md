@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-23
 owner: OficialData
 tags: [judicial, tribunal, tjmg]
 ---
@@ -17,9 +17,12 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 Eproc 1º/2º e certidões RUPE têm caminhos distintos. Documentos antigos que dizem que a fonte RUPE não existe divergem das classes de certidão registradas nesta leitura; conferir classe/config e provas antes de reabrir implementação.
 
+**Dois sistemas processuais no 1º grau (23/10/2026):** o TJMG migra o PJe para o eproc comarca a comarca, com o mesmo número `5…`. O `5…` que não migrou só existe no PJe, lido por número pela `tjmg_pje_processos`; o resto fica com o eproc. Contrato e roteamento em [pje.md](pje.md). Eproc lendo por número um `5…` migrado provado em 23/10 ([ledger](smokes.md)). Pendente: 2º grau do PJe (não medido) e atos iguais no mesmo dia, que a gravação junta.
+
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- [PJe 1.x por número](pje.md): contrato da consulta pública do PJe e o roteamento PJe × eproc.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto
@@ -38,3 +41,4 @@ Eproc 1º/2º e certidões RUPE têm caminhos distintos. Documentos antigos que 
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- 2026-10-23 — PJe do TJMG volta só por número (`tjmg_pje_processos`): três `5…` monitorados desde 21/09 nunca liam andamento pelo eproc. Frase de migração do PJe reconhecida; medição gratuita no [ledger](smokes.md).

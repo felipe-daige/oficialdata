@@ -21,6 +21,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [tjmg_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmgProcessosFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / fora da vitrine | — |
 | [tjmg_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmgEprocPrimeiroGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
 | [tjmg_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmgEprocSegundoGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
+| [tjmg_pje_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmgPjeProcessosFonte.php) | `tjmg_pje` | Próprio (23/10/2026) | sim | fora da vitrine / fora da vitrine | monitoramento por número do `5…` não migrado; ver [pje.md](pje.md) |
 
 ## Evidência e regras compartilhadas
 

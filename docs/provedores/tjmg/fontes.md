@@ -21,3 +21,4 @@ não veredito de venda, saúde externa ou homologação. Preço/seleção: `Cata
 | [tjmg_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmgProcessosFonte.php) | `infosimples` | Processos / descoberta | sim | — | — / — / — |
 | [tjmg_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmgEprocPrimeiroGrauFonte.php) | `eproc` | Processos / descoberta | sim | 1 | sim / sim / sim |
 | [tjmg_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjmgEprocSegundoGrauFonte.php) | `eproc` | Processos / descoberta | sim | 2 | sim / sim / não |
+| [tjmg_pje_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjmgPjeProcessosFonte.php) | `tjmg_pje` | Processos (só monitoramento por número, fora da vitrine) | sim (23/10/2026) | 1 | sim / não / não |

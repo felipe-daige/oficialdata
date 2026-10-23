@@ -620,13 +620,15 @@ class PersistenciaProcessos
      * o monitoramento pausa como `migrado` — o comando de varredura não repesca esse motivo, então
      * para de cobrar. TJSP → eproc segue monitorado pela porta eproc (`VarreduraProcessos`).
      *
-     * Só a família e-SAJ: é nela que a frase foi medida, e o Projudi herda a base sem herdar o sistema.
+     * Só a família e-SAJ e o PJe do TJMG: é neles que as frases foram medidas, e o Projudi herda a
+     * base sem herdar o sistema. O TJMG migra o `5…` do PJe para o eproc com o mesmo número
+     * (2026-10-23) e o PJe segue mostrando a trilha congelada.
      *
      * @param  list<array{data: string, texto: string}>  $movimentacoes
      */
     private function marcarMigracao(FonteProcessual $fonte, Processo $processo, array $movimentacoes): void
     {
-        if (! $fonte instanceof Fonte || $fonte->provider() !== 'esaj') {
+        if (! $fonte instanceof Fonte || ! in_array($fonte->provider(), ['esaj', 'tjmg_pje'], true)) {
             return;
         }
 

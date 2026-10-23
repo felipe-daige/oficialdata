@@ -560,6 +560,10 @@ $fontesPublicasValidadas = [
     // por documento, os mais ANTIGOS, sem paginar e sem avisar que cortou. Liberar chave sem classe
     // registrada publica card órfão: o cliente escolhe e a consulta não roda.
     // O TRF1 VOLTOU em 2026-10-16 por outro caminho (Trf1PjeProcessosFonte, partição por data).
+    // O TJMG VOLTOU em 2026-10-23 só por NÚMERO (TjmgPjeProcessosFonte), para o monitoramento ler o
+    // `5…` que não migrou para o eproc. Liberada para o motor, FORA da vitrine (sem busca por
+    // documento, que é a chave do card). Ver docs/provedores/tjmg/pje.md.
+    'tjmg_pje_processos',
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -911,6 +915,10 @@ $fontesPesquisaProcessual = [
      * consulta pública do PJe não passa de 30 processos por documento, entrega os mais ANTIGOS e
      * não pagina. TJMA, TJPE e TRF1 ficaram sem cobertura nenhuma; TJMG ganhou o eproc no mesmo
      * dia e o TRF6 já preferia o dele.
+     *
+     * ↩️ O TJMG voltou em 2026-10-23 só por NÚMERO e só para o motor (`TjmgPjeProcessosFonte`, fora
+     * desta vitrine): o `5…` que ainda não migrou para o eproc só existe no PJe. O teto de 30 é da
+     * busca por documento e não atinge a busca por número. Ver docs/provedores/tjmg/pje.md.
      */
     /*
      * ✅ TRF6 pelo eproc — o card VOLTOU em 2026-09-19, e o que o destravou foi uma remoção.
@@ -8270,7 +8278,6 @@ return [
         // Processual — quem procura digita "processo".
         'tjsp_esaj_primeiro_grau' => 'processo judicial esaj acao tribunal de justica sao paulo',
         'tjsp_esaj_segundo_grau' => 'processo judicial recurso apelacao esaj sao paulo segunda instancia',
-        'tjmg_pje_processos' => 'processo judicial acao tribunal de justica minas gerais',
         'tjrj_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica rio de janeiro primeira instancia',
         'tjrj_eproc_segundo_grau' => 'processo judicial recurso apelacao agravo eproc tribunal de justica rio de janeiro segunda instancia',
         'tjmg_eproc_primeiro_grau' => 'processo judicial eproc acao tribunal de justica minas gerais primeira instancia',
@@ -8310,7 +8317,6 @@ return [
         'certidao_trf3_criminal' => 'sp ms sao paulo mato grosso do sul justica federal criminal trf3',
         'certidao_trf3_eleitoral' => 'sp ms sao paulo mato grosso do sul justica federal eleitoral candidato candidatura inelegibilidade trf3',
         'certidao_trf6_eleitoral' => 'mg minas gerais justica federal eleitoral candidato candidatura inelegibilidade trf6',
-        'tjmg_pje_processos' => 'mg minas gerais processo judicial acao tribunal de justica',
         'sefaz_mg_cadin' => 'mg cadin inadimplente divida estadual minas gerais',
         'sefaz_sp_cadin' => 'sp sao paulo cadin inadimplente divida estadual',
         'sefaz_mg_protesto' => 'mg protesto divida ativa estadual minas gerais',

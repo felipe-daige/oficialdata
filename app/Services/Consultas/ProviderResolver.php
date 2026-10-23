@@ -188,6 +188,8 @@ class ProviderResolver
             'tjmt_sec' => app(\App\Services\Consultas\Providers\TjmtSecProvider::class),
             // TRF1 pela consulta pública do PJe 1.x (2026-10-16) — HTTP direto, sem captcha, partição por data.
             'trf1_pje' => app(\App\Services\Consultas\Providers\Trf1PjeProvider::class),
+            // TJMG pelo PJe 1.x (2026-10-23) — só por número, 1º grau, o `5…` que não migrou para o eproc.
+            'tjmg_pje' => app(\App\Services\Consultas\Providers\TjmgPjeProvider::class),
             'eproc_distribuicao' => app(\App\Services\Consultas\Providers\IndiceDistribuicaoProvider::class),
             // A API pública do `pjekz` da Justiça do Trabalho. Não confundir com o PJe LEGADO dos
             // TJs e TRFs, retirado do projeto em 2026-09-14: aquele só entregava a tabela a um

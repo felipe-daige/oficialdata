@@ -1585,6 +1585,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-23 — TJMG: o `5…` que não migrou para o eproc passa a ser lido no PJe por número (`tjmg_pje_processos`); migrado detectado pela frase do PJe e roteado ao eproc. Contrato em `docs/provedores/tjmg/pje.md`; testes em `TjmgPjeEprocTest` e `TjmgPjeProviderTest`.
 - 2026-10-20 — Carteira por cliente do acervo deixa de contar processo excluído/arquivado (`AcervoAgrupado` usava `getQuery()` e perdia o scope global); +1 teste em `ExcluirProcessosTest`.
 - 2026-10-20 — Roteamento por número no TJBA, grau pela origem `0000` e desfecho "não localizado" na varredura; testes em `NumeroForaDoSistemaTest`.
 - 2026-10-19 — Radar de distribuição (processo novo por tema e região, eproc TJSP) no ar só para admin ([doc](../radar-distribuicao/README.md)).

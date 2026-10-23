@@ -196,6 +196,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `tjmg_eproc_primeiro_grau` | [tjmg](tjmg/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjmg_eproc_segundo_grau` | [tjmg](tjmg/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjmg_processos` | [tjmg](tjmg/catalogo-operacional.md) | `infosimples` | fora da vitrine |
+| `tjmg_pje_processos` | [tjmg](tjmg/catalogo-operacional.md) | `tjmg_pje` | fora da vitrine (monitoramento por número) |
 | `certidao_tjms` | [tjms](tjms/catalogo-operacional.md) | `infosimples` | PF, PJ |
 | `certidao_tjms_crime_militar` | [tjms](tjms/catalogo-operacional.md) | `saj_certidoes` | PF, PJ |
 | `certidao_tjms_criminal` | [tjms](tjms/catalogo-operacional.md) | `saj_certidoes` | PF, PJ |
