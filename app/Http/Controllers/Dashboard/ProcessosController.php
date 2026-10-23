@@ -2502,6 +2502,9 @@ class ProcessosController extends Controller
             'recorte.area' => ['nullable', 'string', 'max:60'],
             'recorte.grau' => ['nullable', 'string', 'max:2'],
             'recorte.tribunal' => ['nullable', 'string', 'max:8'],
+            // A gaveta é filtro da listagem como os outros: o recorte remontado abaixo só enxerga
+            // as chaves VALIDADAS, então sem esta linha a gaveta caía e o vínculo pegava o grupo todo.
+            'recorte.gaveta' => ['nullable', 'integer'],
             'cliente_id' => ['nullable', 'integer'],
             'participante_id' => ['nullable', 'integer'],
             'criar_nome' => ['nullable', 'string', 'max:200'],

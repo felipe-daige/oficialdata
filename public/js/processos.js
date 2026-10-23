@@ -1240,10 +1240,13 @@
                 try {
                     var salva = new URL(memoria.urls[corpo.dataset.grupo]);
                     var original = new URL(url);
-                    // Estado salvo só pode ler o mesmo endpoint e a mesma parte desta tela.
+                    // Estado salvo só pode ler o mesmo endpoint, a mesma parte e a mesma gaveta desta
+                    // tela: a gaveta é escolhida fora do formulário do grupo, e uma página guardada de
+                    // outra gaveta (ou de nenhuma) mostraria — e vincularia — o recorte errado.
                     if (salva.origin === original.origin && salva.pathname === original.pathname
                         && salva.searchParams.get('alvo') === original.searchParams.get('alvo')
-                        && salva.searchParams.get('grupo') === original.searchParams.get('grupo')) {
+                        && salva.searchParams.get('grupo') === original.searchParams.get('grupo')
+                        && salva.searchParams.get('gaveta') === original.searchParams.get('gaveta')) {
                         url = salva.href;
                         ['busca', 'grau', 'filtro', 'ordem', 'tribunal'].forEach(function (nome) {
                             form.elements[nome].value = salva.searchParams.get(nome) || '';

@@ -94,3 +94,55 @@ test('a paginacao conserva a gaveta', function () {
         ->assertOk()
         ->assertSee('gaveta='.$g->id.'&amp;modo=lista&amp;page=2', false);
 });
+
+/**
+ * Vincular o RECORTE de um grupo sem cliente com uma gaveta ativa (revisão final de 2026-10-21): o
+ * botão serializava os filtros sem `gaveta`, e o servidor nem validava a chave. Com a gaveta ativa
+ * no modo por cliente, a tela mostrava 1 processo e o vínculo levava o grupo inteiro.
+ */
+function clienteDaGavetaAcervo(User $user): \App\Models\Cliente
+{
+    return \App\Models\Cliente::create(['user_id' => $user->id, 'tipo_pessoa' => 'PJ', 'nome' => 'ACME LTDA',
+        'razao_social' => 'ACME LTDA', 'documento' => '11222333000181']);
+}
+
+test('vincular por recorte o grupo sem cliente com gaveta ativa só move os processos da gaveta', function () {
+    $cliente = clienteDaGavetaAcervo($this->user);
+    $dentro = processoDaGavetaAcervo($this->user, '10083157920198260019');
+    $fora = processoDaGavetaAcervo($this->user, '50012345620208130024');
+    $gaveta = ProcessoGaveta::paraNome($this->user->id, 'Carteira out/26', null);
+    $gaveta->processos()->attach([$dentro->id => ['created_at' => now()]]);
+
+    // O botão que o grupo expandido renderiza, com a gaveta ativa no modo por cliente.
+    $html = $this->actingAs($this->user)->get('/app/processos/grupo?grupo=sem-vinculo&gaveta='.$gaveta->id)
+        ->assertOk()->getContent();
+    expect(preg_match('/data-vincular-recorte="([^"]*)"/', $html, $m))->toBe(1);
+    $recorte = json_decode(html_entity_decode($m[1], ENT_QUOTES), true);
+
+    expect((string) ($recorte['gaveta'] ?? ''))->toBe((string) $gaveta->id);
+
+    $this->actingAs($this->user)->postJson('/app/processos/vincular-parte', ['recorte' => $recorte, 'cliente_id' => $cliente->id])
+        ->assertOk()->assertJson(['ok' => true, 'vinculados' => 1]);
+
+    expect($dentro->fresh()->cliente_id)->toBe($cliente->id)
+        ->and($fora->fresh()->cliente_id)->toBeNull();
+});
+
+test('vincular por recorte o grupo de uma OAB com gaveta só move os processos da gaveta', function () {
+    $cliente = clienteDaGavetaAcervo($this->user);
+    $oab = \App\Models\OabMonitorada::create(['user_id' => $this->user->id, 'numero' => '9117', 'uf' => 'MS']);
+    $dentro = processoDaGavetaAcervo($this->user, '10083157920198260019');
+    $fora = processoDaGavetaAcervo($this->user, '50012345620208130024');
+    $oab->vincular($dentro->id, 'djen');
+    $oab->vincular($fora->id, 'djen');
+    $gaveta = ProcessoGaveta::paraNome($this->user->id, 'Carteira OAB', null);
+    $gaveta->processos()->attach([$dentro->id => ['created_at' => now()]]);
+
+    $this->actingAs($this->user)->postJson('/app/processos/vincular-parte', [
+        'recorte' => ['grupo' => 'oab:'.$oab->id, 'gaveta' => (string) $gaveta->id],
+        'cliente_id' => $cliente->id,
+    ])->assertOk()->assertJson(['ok' => true, 'vinculados' => 1]);
+
+    expect($dentro->fresh()->cliente_id)->toBe($cliente->id)
+        ->and($fora->fresh()->cliente_id)->toBeNull();
+});
