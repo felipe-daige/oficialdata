@@ -226,6 +226,7 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `tjrj_eproc_processos` | [tjrj](tjrj/catalogo-operacional.md) | `infosimples` | fora da vitrine |
 | `tjrj_eproc_segundo_grau` | [tjrj](tjrj/catalogo-operacional.md) | `eproc` | PF, PJ |
 | `tjrj_processos` | [tjrj](tjrj/catalogo-operacional.md) | `infosimples` | fora da vitrine |
+| `tjrj_dcp_processos` | [tjrj](tjrj/catalogo-operacional.md) | `tjrj_dcp` | fora da vitrine (monitoramento por número) |
 | `certidao_tjrs_civel` | [tjrs](tjrs/catalogo-operacional.md) | `tjrs_certidoes` | PF, PJ |
 | `certidao_tjrs_criminal` | [tjrs](tjrs/catalogo-operacional.md) | `tjrs_certidoes` | PF |
 | `certidao_tjrs_execucao_fiscal` | [tjrs](tjrs/catalogo-operacional.md) | `tjrs_certidoes` | PF, PJ |

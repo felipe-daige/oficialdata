@@ -640,6 +640,9 @@ class AppServiceProvider extends ServiceProvider
              */
             new \App\Services\Consultas\Fontes\Advocacia\TjrjEprocPrimeiroGrauFonte,
             new \App\Services\Consultas\Fontes\Advocacia\TjrjEprocSegundoGrauFonte,
+            // TJRJ — sistema antigo (DCP) só por número, 1º grau (2026-10-23): o acervo `0…` anterior
+            // ao eproc. DEPOIS do eproc, que segue dono do destino sem número. Ver docs/provedores/tjrj/dcp.md.
+            new \App\Services\Consultas\Fontes\Advocacia\TjrjDcpProcessosFonte,
 
             /*
              * TJDFT pela consulta pública do PJe **2.x** — 2026-09-19, e é a TERCEIRA família de

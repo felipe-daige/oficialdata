@@ -278,7 +278,11 @@ class PersistenciaProcessos
         // o usuário nem vê.
         $processo = Processo::comArquivados()->firstOrNew(['user_id' => $userId, 'numero_cnj' => $numero]);
         $novo = ! $processo->exists;
-        $sequenciador = $fonte->provider() === 'seeu_publico' ? 'seeu' : 'projudi';
+        $sequenciador = match ($fonte->provider()) {
+            'seeu_publico' => 'seeu',
+            'tjrj_dcp' => 'dcp',
+            default => 'projudi',
+        };
         $campoSequencia = $sequenciador.'_eventos_sequenciados';
         $eventosProjudiSequenciados = (bool) (((array) $processo->extras)[$campoSequencia] ?? false);
 
@@ -458,10 +462,11 @@ class PersistenciaProcessos
         $this->vinculos->sincronizar($processo);
 
         $movimentacoes = $fonte->movimentacoesDe($registro);
-        // Projudi/SEEU publicam sequência estável. Dois eventos podem ter data/texto iguais.
-        // O menor evento conserva o hash legado; os demais ganham identidade pela sequência.
+        // Projudi/SEEU publicam sequência estável, e o DCP do TJRJ a `ordem` do ato (2026-10-23).
+        // Dois eventos podem ter data/texto iguais. O menor evento conserva o hash legado; os demais
+        // ganham identidade pela sequência.
         $primeiroEvento = [];
-        if (in_array($fonte->provider(), ['tjba_projudi', 'seeu_publico'], true)) {
+        if (in_array($fonte->provider(), ['tjba_projudi', 'seeu_publico', 'tjrj_dcp'], true)) {
             foreach ($movimentacoes as $mov) {
                 if (! is_int($mov['evento'] ?? null) || $mov['evento'] < 1) {
                     continue;

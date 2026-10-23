@@ -1585,6 +1585,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-23 — TJRJ: o `0…` anterior ao eproc passa a ser lido no sistema antigo (DCP) por número (`tjrj_dcp_processos`), pela API pública da Consulta Processual; a `ordem` do ato separa atos iguais no mesmo dia. Contrato em `docs/provedores/tjrj/dcp.md`; testes em `TjrjDcpEprocTest` e `TjrjDcpProviderTest`.
 - 2026-10-23 — TJMG: o `5…` que não migrou para o eproc passa a ser lido no PJe por número (`tjmg_pje_processos`); migrado detectado pela frase do PJe e roteado ao eproc. Contrato em `docs/provedores/tjmg/pje.md`; testes em `TjmgPjeEprocTest` e `TjmgPjeProviderTest`.
 - 2026-10-20 — Carteira por cliente do acervo deixa de contar processo excluído/arquivado (`AcervoAgrupado` usava `getQuery()` e perdia o scope global); +1 teste em `ExcluirProcessosTest`.
 - 2026-10-20 — Roteamento por número no TJBA, grau pela origem `0000` e desfecho "não localizado" na varredura; testes em `NumeroForaDoSistemaTest`.

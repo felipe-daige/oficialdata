@@ -1063,6 +1063,19 @@ return [
         ],
 
         /*
+         * TJRJ pelo sistema antigo (DCP), API JSON da Consulta Processual — só por NÚMERO, 1º grau,
+         * sem captcha medido (2026-10-23). O `0…` anterior ao eproc. Duas chamadas, < 0,5 s. Contrato:
+         * docs/provedores/tjrj/dcp.md.
+         */
+        'tjrj_dcp' => [
+            'habilitado' => (bool) env('TJRJ_DCP_HABILITADO', true),
+            'url' => env('TJRJ_DCP_URL', 'https://www3.tjrj.jus.br/consultaprocessual/api'),
+            'user_agent' => env('TJRJ_DCP_USER_AGENT', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+            'timeout' => (int) env('TJRJ_DCP_TIMEOUT', 60),
+            'pausa_retentativa_ms' => (int) env('TJRJ_DCP_PAUSA_MS', 3000),
+        ],
+
+        /*
          * TJMT — certidões online do SEC (seis modalidades PF, grátis), 2026-10-15. HTTP direto +
          * reCAPTCHA v3. Contrato: docs/provedores/tjmt/certidoes-sec.md.
          */

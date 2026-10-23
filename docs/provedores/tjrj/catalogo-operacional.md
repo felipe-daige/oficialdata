@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-23
 owner: OficialData
 tags: [provedor, catalogo, tjrj]
 ---
@@ -23,6 +23,7 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 | [tjrj_eproc_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjrjEprocPrimeiroGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
 | [tjrj_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjrjEprocSegundoGrauFonte.php) | `eproc` | Próprio | sim | sim / sim | — |
 | [tjrj_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjrjProcessosFonte.php) | `infosimples` | Terceiro | não | fora da vitrine / fora da vitrine | — |
+| [tjrj_dcp_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjrjDcpProcessosFonte.php) | `tjrj_dcp` | Próprio (23/10/2026) | sim | fora da vitrine / fora da vitrine | monitoramento por número do `0…` do sistema antigo; ver [dcp.md](dcp.md) |
 | [tjrj_eproc_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjrjEprocProcessosFonte.php) | `infosimples` | Terceiro | sim | fora da vitrine / fora da vitrine | — |
 
 ## Evidência e regras compartilhadas

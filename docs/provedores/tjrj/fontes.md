@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-23
 owner: OficialData
 tags: [judicial, tribunal, tjrj]
 ---
@@ -24,3 +24,4 @@ não veredito de venda, saúde externa ou homologação. Preço/seleção: `Cata
 | [tjrj_eproc_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjrjEprocSegundoGrauFonte.php) | `eproc` | Processos / descoberta | sim | 2 | sim / sim / não |
 | [tjrj_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjrjProcessosFonte.php) | `infosimples` | Processos / descoberta | não | 1 | não / sim / — |
 | [tjrj_eproc_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjrjEprocProcessosFonte.php) | `infosimples` | Processos / descoberta | sim | 1 | sim / sim / — |
+| [tjrj_dcp_processos](../../../app/Services/Consultas/Fontes/Advocacia/TjrjDcpProcessosFonte.php) | `tjrj_dcp` | Processos (só monitoramento por número, fora da vitrine) | sim (23/10/2026) | 1 | sim / não / não |

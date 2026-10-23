@@ -564,6 +564,9 @@ $fontesPublicasValidadas = [
     // `5…` que não migrou para o eproc. Liberada para o motor, FORA da vitrine (sem busca por
     // documento, que é a chave do card). Ver docs/provedores/tjmg/pje.md.
     'tjmg_pje_processos',
+    // TJRJ pelo sistema antigo (DCP), 2026-10-23: só por NÚMERO, para o monitoramento ler o `0…`
+    // anterior ao eproc. Mesma regra: liberada para o motor, FORA da vitrine. docs/provedores/tjrj/dcp.md.
+    'tjrj_dcp_processos',
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -7214,6 +7217,15 @@ return [
             'essencial' => 0.60,
         ],
         'tjrj_eproc_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        // TJRJ pelo sistema antigo (2026-10-23): a mesma escada do eproc do Rio — o cliente não
+        // escolhe o sistema em que o processo tramita, e pagar diferente por isso seria arbitrário.
+        'tjrj_dcp_processos' => [
             'enterprise' => 0.00,
             'corporativo' => 0.20,
             'escritorio' => 0.30,

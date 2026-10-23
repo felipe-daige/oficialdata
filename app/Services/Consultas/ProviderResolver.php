@@ -190,6 +190,8 @@ class ProviderResolver
             'trf1_pje' => app(\App\Services\Consultas\Providers\Trf1PjeProvider::class),
             // TJMG pelo PJe 1.x (2026-10-23) — só por número, 1º grau, o `5…` que não migrou para o eproc.
             'tjmg_pje' => app(\App\Services\Consultas\Providers\TjmgPjeProvider::class),
+            // TJRJ pelo sistema antigo (DCP), API da Consulta Processual (2026-10-23) — só por número, o `0…`.
+            'tjrj_dcp' => app(\App\Services\Consultas\Providers\TjrjDcpProvider::class),
             'eproc_distribuicao' => app(\App\Services\Consultas\Providers\IndiceDistribuicaoProvider::class),
             // A API pública do `pjekz` da Justiça do Trabalho. Não confundir com o PJe LEGADO dos
             // TJs e TRFs, retirado do projeto em 2026-09-14: aquele só entregava a tabela a um

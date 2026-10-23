@@ -91,7 +91,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [tjms](tjms/README.md) | 10 | [Catálogo](tjms/catalogo-operacional.md) |
 | [tjmt](tjmt/README.md) | 3 | [Catálogo](tjmt/catalogo-operacional.md) |
 | [tjpr](tjpr/README.md) | 4 | [Catálogo](tjpr/catalogo-operacional.md) |
-| [tjrj](tjrj/README.md) | 8 | [Catálogo](tjrj/catalogo-operacional.md) |
+| [tjrj](tjrj/README.md) | 9 | [Catálogo](tjrj/catalogo-operacional.md) |
 | [tjrs](tjrs/README.md) | 13 | [Catálogo](tjrs/catalogo-operacional.md) |
 | [tjsc](tjsc/README.md) | 3 | [Catálogo](tjsc/catalogo-operacional.md) |
 | [tjse](tjse/README.md) | 1 | [Catálogo](tjse/catalogo-operacional.md) |
@@ -384,6 +384,7 @@ por associação. “Gate não” não foi alterado por causa desta auditoria.
 | [`certidao_tjrj_fazendaria`](tjrj/README.md) | `tjrj_certidoes` | C1 | jar/contexto por operação e desafio; sem keep-alive humano; **P/HP** | rede, CAPTCHA recusado, formulário e resposta desconhecida no uso | G=sim; V=PF/PJ; sem registro 30d | HP `http_tjrj_certidao` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; Sem ensaio externo nesta auditoria: solver/emissão proibidos; confirmar pelo ledger |
 | [`tjrj_eproc_primeiro_grau`](tjrj/README.md) | `eproc` | C1 | jar por busca; TJTO usa Chrome gov.br e atendente próprios; **P/T** | rede, CAPTCHA, ficha/contrato; no TJTO batimento e sinal por grau | G=sim; V=PF/PJ; 2026-10-13 07:02:17 sucesso | Demais tribunais sem canário periódico; TJTO depende da sessão humana compartilhada |
 | [`tjrj_eproc_segundo_grau`](tjrj/README.md) | `eproc` | C1 | jar por busca; TJTO usa Chrome gov.br e atendente próprios; **P/T** | rede, CAPTCHA, ficha/contrato; no TJTO batimento e sinal por grau | G=sim; V=PF/PJ; sem registro 30d | Demais tribunais sem canário periódico; TJTO depende da sessão humana compartilhada |
+| [`tjrj_dcp_processos`](tjrj/dcp.md) | `tjrj_dcp` | C1: API JSON pública, sem sessão nem captcha exigido (23/10) | sem estado; sem canário | rede, captcha religado (412 com outra mensagem), `content-encoding` inválido no 412 | G=não (fora da vitrine, só número); medição gratuita 2026-10-23 no [ledger](tjrj/smokes.md) | Sem canário; 2º grau (`ejud`) e processo volumoso não medidos |
 | [`certidao_tjrs_civel`](tjrs/README.md) | `tjrs_certidoes` | C1 | jar novo por operação; sem sessão humana a manter; **P/HP** | rede/HTTP, formulário/contrato e marcador de vazio | G=sim; V=PF/PJ; sem registro 30d | HP `http_tjrs_certidao` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; abertura/reuso atuais não retestados |
 | [`certidao_tjrs_criminal`](tjrs/README.md) | `tjrs_certidoes` | C1 | jar novo por operação; sem sessão humana a manter; **P/HP** | rede/HTTP, formulário/contrato e marcador de vazio | G=sim; V=PF; sem registro 30d | HP `http_tjrs_certidao` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; abertura/reuso atuais não retestados |
 | [`certidao_tjrs_execucao_fiscal`](tjrs/README.md) | `tjrs_certidoes` | C1 | jar novo por operação; sem sessão humana a manter; **P/HP** | rede/HTTP, formulário/contrato e marcador de vazio | G=sim; V=PF/PJ; sem registro 30d | HP `http_tjrs_certidao` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; abertura/reuso atuais não retestados |

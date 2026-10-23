@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-23
 owner: OficialData
 tags: [judicial, tribunal, tjrj]
 ---
@@ -17,9 +17,12 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledger por operação antes de ampliar; disponibilidade não comprova todos os acervos.
 
+**Dois sistemas processuais no 1º grau (23/10/2026):** o acervo `0…` anterior ao eproc segue no sistema antigo (DCP) e é lido por número pela `tjrj_dcp_processos`, na API pública da Consulta Processual; o `3…` fica com o eproc. Contrato e roteamento em [dcp.md](dcp.md). Pendente: 2º grau do sistema antigo (`ejud`), processo volumoso e segredo de justiça.
+
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- [Sistema antigo (DCP) por número](dcp.md): contrato da API da Consulta Processual e o roteamento DCP × eproc.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto
@@ -37,3 +40,4 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- 2026-10-23 — Sistema antigo (DCP) por número (`tjrj_dcp_processos`): dois `0…` monitorados desde 20/10 nunca liam andamento pelo eproc. Medição gratuita no [ledger](smokes.md).
