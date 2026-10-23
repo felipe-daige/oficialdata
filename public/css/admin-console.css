@@ -347,3 +347,4 @@
     .trilha-pagina .trilha-pedidos > tbody[data-aberto="1"],
     .trilha-pagina .trilha-monitorados > tbody[data-aberto="1"] { border-color: var(--ui-tint-action-text) !important; }
 }
+.ac small.ac-bloqueada{color:var(--ui-tint-red-text);font-weight:600}

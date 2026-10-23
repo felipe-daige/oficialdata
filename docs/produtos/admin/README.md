@@ -1,9 +1,17 @@
 ---
 status: concluido
-atualizado: 2026-10-20
+atualizado: 2026-10-23
 owner: Codex
 tags: [produtos, admin]
 ---
+
+## Telefone e bloqueio na lista de Pessoas — 23/10/2026
+
+- [x] `/app/admin/usuarios?aba=pessoas` mostra em cada linha o telefone (`TelefoneBr::formatar`; vazio vira "Sem telefone") e o estado da pessoa: "Ativa" ou "Bloqueada desde dd/mm/aaaa" em vermelho (`.ac-bloqueada`, token `--ui-tint-red-text`). Membro cujo responsável está bloqueado recebe "Responsável da conta bloqueado" — ele ainda entra no app, mas a API da conta recusa (`AutenticaTokenApi`). `AdminUsuariosService::lista` expõe `dono.bloqueado_em` pelo join que já existia, sem consulta por linha.
+- [x] Filtro Estado ganhou de volta a opção "Ativa" (o `<option>` estava fechado com atributos e o navegador descartava a opção).
+- [x] `AdminRedesignTest` 8/84 e Pint aprovados; render autenticado em 1440/390 px nos temas claro e escuro conferido por captura.
+
+Log 23/10/2026 — Telefone, estado de bloqueio da pessoa e do responsável na aba Pessoas; opção "Ativa" do filtro restaurada.
 
 ## Saldo na lista mobile — 19/10/2026
 

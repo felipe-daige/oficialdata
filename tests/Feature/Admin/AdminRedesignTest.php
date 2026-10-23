@@ -110,6 +110,26 @@ it('mostra na lista de pessoas o caixa do responsável em vez do saldo legado do
     }
 });
 
+it('mostra na lista de pessoas o telefone e se a pessoa ou o responsável está bloqueado', function () {
+    $admin = User::factory()->create(['is_admin' => true]);
+    $owner = User::factory()->create(['telefone' => '67981625058', 'bloqueado_em' => '2026-10-20 15:00:00']);
+    $account = app(AccountService::class)->ensureForOwner($owner)->account;
+    $member = User::factory()->create(['telefone' => '']);
+    $account->members()->create(['user_id' => $member->id, 'papel' => 'operador']);
+    $livre = User::factory()->create(['telefone' => '(11) 3333-4444']);
+
+    $html = $this->actingAs($admin)->get('/app/admin/usuarios?aba=pessoas')->assertOk()->getContent();
+    $dom = new DOMDocument;
+    @$dom->loadHTML('<?xml encoding="UTF-8">'.$html);
+    $xpath = new DOMXPath($dom);
+    $celula = fn (User $u) => trim($xpath->query('//td[a[@data-ac-select="pessoa" and @data-id="'.$u->id.'"]]')->item(0)?->textContent ?? '');
+
+    expect($celula($owner))->toContain('(67) 98162-5058')->toContain('Bloqueada desde 20/10/2026')
+        ->and($celula($member))->toContain('Sem telefone')->toContain('Ativa')->toContain('Responsável da conta bloqueado')
+        ->and($celula($livre))->toContain('(11) 3333-4444')->toContain('Ativa')->not->toContain('bloquead');
+    expect($xpath->query('//select[@name="status"]/option[@value="ativa"]')->length)->toBe(1);
+});
+
 it('busca JSON tem resultados limitados, links precisos e não chama a origem', function () {
     $admin = User::factory()->create(['is_admin' => true]);
     $owner = User::factory()->create(['name' => 'Aurora']);
