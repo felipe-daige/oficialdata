@@ -45,7 +45,10 @@ class RegistroExecucaoMonitoramento
     /** A fonte do tribunal estava desligada: adiado sem consultar. */
     public const INDISPONIVEL = 'indisponivel';
 
-    /** Vigilância que não chegou a consultar (tribunal fora, documento inválido, cota esgotada). */
+    /**
+     * Não chegou a consultar: vigilância (tribunal fora, documento inválido, cota esgotada) ou
+     * verificação pré-paga de processo devolvida sem leitura (`prepagoDevolvido`).
+     */
     public const NAO_EXECUTADA = 'nao_executada';
 
     /** Vigilância que consultou e não trouxe processo — a origem não distingue "nada" de "falhou". */
@@ -172,6 +175,29 @@ class RegistroExecucaoMonitoramento
                 'created_at' => $agora,
             ])->values()->all());
         });
+    }
+
+    /**
+     * Verificação PRÉ-PAGA devolvida sem leitura (lote colado de CNJ, 2026-10-21): o processo foi
+     * desligado ou excluído antes da vez, ou o job morreu. Linha própria porque não houve varredura,
+     * e é a varredura que grava as outras linhas: sem esta, a trilha mostraria o débito da
+     * confirmação no ledger e nenhuma linha do processo — nem a leitura, nem a devolução.
+     */
+    public function prepagoDevolvido(Processo $processo, float $valor, string $base, string $motivo): void
+    {
+        $this->seguro(fn () => DB::table('monitoramento_execucoes')->insert([
+            ...$this->colunasCobranca(['valor' => $valor, 'base' => $base], $valor),
+            ...$this->colunasMedicao(null),
+            'user_id' => $processo->user_id,
+            'tipo' => self::TIPO_PROCESSO,
+            'alvo_id' => $processo->id,
+            'alvo_rotulo' => $processo->numero_formatado ?: $processo->numero_cnj,
+            'fonte_chave' => $processo->fonte_chave,
+            'desfecho' => self::NAO_EXECUTADA,
+            'novidades' => 0,
+            'detalhes' => json_encode(['prepago' => true, 'motivo' => $motivo, 'monitorado' => (bool) $processo->monitorado]),
+            'created_at' => now(),
+        ]));
     }
 
     /** @param  array{chamadas?: int, processos?: int, novos?: int}  $resultado  o retorno de `varrerUma()` */

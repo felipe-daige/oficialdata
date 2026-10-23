@@ -60,6 +60,10 @@ class Processo extends Model
         'frequencia_escolhida' => 'integer',
         'proxima_varredura_em' => 'datetime',
         'cobrado_ate' => 'datetime',
+        // Verificação já paga e ainda não lida (lote colado de CNJ). Fora do `$fillable` de
+        // propósito: só `VarrerLoteMonitoradoJob::marcarPrepago` grava e só a cobrança consome.
+        'prepago_valor' => 'decimal:2',
+        'prepago_mensalidade' => 'boolean',
         'arquivado_em' => 'datetime',
         'excluido_em' => 'datetime',
     ];

@@ -15,19 +15,22 @@ use Illuminate\Database\UniqueConstraintViolationException;
  * Lote colado de números CNJ: o usuário cola até 100 números, vê o total e confirma uma vez.
  *
  * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md. O total sai na confirmação e a
- * leitura é PRÉ-PAGA: a primeira verificação de cada processo novo é cobrada aqui, na requisição, e
- * os jobs saem com `prepago: true` — só leem, sem cobrar de novo (a marca guarda o valor para o
- * estorno). A leitura corre em jobs por grupo (`DespachoVarredura`) e não num job único porque o
- * worker tem `--timeout=600`: 100 leituras por número num só job estourariam.
+ * leitura é PRÉ-PAGA: a primeira verificação de cada processo novo é cobrada aqui, na requisição, o
+ * valor fica gravado na linha (`processos.prepago_valor`) e os jobs saem com `prepago: true`. Quem ler
+ * primeiro passa pela `cobrarProcesso`, que consome esse valor sem debitar de novo; o que ninguém ler
+ * volta ao saldo pelo valor guardado. A leitura corre em jobs por grupo (`DespachoVarredura`) e não
+ * num job único porque o worker tem `--timeout=600`: 100 leituras por número num só job estourariam.
+ *
+ * ⚠️ O débito sai POR PROCESSO (`cobrarProcesso`, o único primitivo com reserva e trilha), não numa
+ * transação única do total: o saldo é conferido antes, mas um gasto concorrente dentro da mesma
+ * requisição ainda pode deixar parte dos processos sem cobrança — esses aparecem em
+ * `pausados_saldo`, ligados e pausados por saldo. Desvio aceito do "total numa transação só" da spec.
  *
  * Ordem de ligar (determinística, e é ela que faz o total mostrado ser o debitado): primeiro os
  * `religar` por id crescente, depois os `buscar` na ordem do texto. A franquia de processos
  * inclusos é por posição, então `conferir` precifica nessa MESMA ordem — inclusive os que têm
  * histórico, que ocupam vaga mas não pagam — e `confirmar` confere a soma real depois de ligar,
  * desligando tudo e devolvendo `preco_mudou` se ela passar do que foi mostrado.
- *
- * O caso raro de saldo gasto entre a conferência do total e a cobrança, na mesma requisição, aparece
- * em `pausados_saldo`: esses processos ficam pausados por saldo como em qualquer outro caminho.
  *
  * `conferir` não escreve nada e `confirmar` roda em ordem fixa, cada passo só depois do anterior,
  * para que recusa (limite, preço, saldo, pasta, gaveta) nunca deixe processo criado pela metade.
@@ -268,37 +271,51 @@ class LoteColadoCnj
         $mensalidade = $this->precos->mensalidadeProcessoDe($user) !== null;
         $pagos = [];
 
-        foreach ($ativados as $p) {
-            if (! $this->semHistorico($p)) {
-                // A linha de base já existe: só agenda a próxima, sem cobrar nem consultar.
-                $p->update(['proxima_varredura_em' => $p->momentoDaVarredura(now()->addDays(max(1, (int) $p->frequencia_dias)))]);
+        // `finally`: uma exceção no meio da cobrança não pode deixar sem leitura quem já pagou. Mesmo
+        // sem o despacho, o pré-pago fica na linha e o scheduler o consome sem debitar quando a
+        // reserva de 15 min vencer — o `finally` só poupa essa espera.
+        try {
+            foreach ($ativados as $p) {
+                if (! $this->semHistorico($p)) {
+                    // A linha de base já existe: só agenda a próxima, sem cobrar nem consultar.
+                    $p->update(['proxima_varredura_em' => $p->momentoDaVarredura(now()->addDays(max(1, (int) $p->frequencia_dias)))]);
 
-                continue;
-            }
+                    continue;
+                }
 
-            $valor = $this->precos->precoMonitoramentoDe($user, $this->precos->chaveFonteDe($p->numero_cnj, $p->grau), $p);
-
-            switch ($this->cobranca->cobrarProcesso($p)) {
-                case CobrancaMonitoramento::COBRADO:
-                    $resultado['cobrado'] = round($resultado['cobrado'] + $valor, 2);
-                    VarrerLoteMonitoradoJob::marcarPrepago($p, $valor, $mensalidade);
+                // Pago numa confirmação anterior e ainda não lido (desligado e colado de novo antes
+                // do job): a `cobrarProcesso` consumiria esse pré-pago sem debitar, e gravar outro
+                // por cima diria que esta chamada cobrou. Reaproveita o que já foi pago.
+                if (Processo::withoutGlobalScopes()->whereKey($p->id)->whereNotNull('prepago_valor')->exists()) {
                     $pagos[] = $p;
-                    break;
-                case CobrancaMonitoramento::SEM_SALDO:
-                    $resultado['pausados_saldo']++;
-                    break;
-                case CobrancaMonitoramento::AGENDADA:
-                    // Outro executor já reservou esta varredura: ele lê, e ninguém é cobrado duas vezes.
-                    break;
-                default:
-                    $resultado['falhas'][] = ['numero' => $p->numero_cnj, 'erro' => 'Não foi possível cobrar a primeira verificação.'];
-            }
-        }
 
-        if ($pagos !== []) {
-            $colecao = collect($pagos);
-            $this->progresso->fila($colecao);
-            $this->despacho->despachar($colecao, prepago: true);
+                    continue;
+                }
+
+                $valor = $this->precos->precoMonitoramentoDe($user, $this->precos->chaveFonteDe($p->numero_cnj, $p->grau), $p);
+
+                switch ($this->cobranca->cobrarProcesso($p)) {
+                    case CobrancaMonitoramento::COBRADO:
+                        $resultado['cobrado'] = round($resultado['cobrado'] + $valor, 2);
+                        VarrerLoteMonitoradoJob::marcarPrepago($p, $valor, $mensalidade);
+                        $pagos[] = $p;
+                        break;
+                    case CobrancaMonitoramento::SEM_SALDO:
+                        $resultado['pausados_saldo']++;
+                        break;
+                    case CobrancaMonitoramento::AGENDADA:
+                        // Outro executor já reservou esta varredura: ele lê, e ninguém é cobrado duas vezes.
+                        break;
+                    default:
+                        $resultado['falhas'][] = ['numero' => $p->numero_cnj, 'erro' => 'Não foi possível cobrar a primeira verificação.'];
+                }
+            }
+        } finally {
+            if ($pagos !== []) {
+                $colecao = collect($pagos);
+                $this->progresso->fila($colecao);
+                $this->despacho->despachar($colecao, prepago: true);
+            }
         }
 
         return $resultado;

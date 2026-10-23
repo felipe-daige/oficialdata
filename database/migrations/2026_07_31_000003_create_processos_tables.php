@@ -418,6 +418,7 @@ return new class extends Migration
         $this->prepararExecucoesMonitoramento();
         $this->prepararEncerramentosMonitoramento();
         $this->prepararGavetasProcessos();
+        $this->prepararPrepagoProcessos();
     }
 
     /**
@@ -666,6 +667,28 @@ return new class extends Migration
                 $table->unique(['gaveta_id', 'processo_id']);
                 $table->index('processo_id');
             });
+        }
+    }
+
+    /**
+     * Verificação PRÉ-PAGA do lote colado de CNJ (21/10/2026, delta aplicado em prod à mão antes do
+     * código). A confirmação do lote debita a primeira verificação de cada processo no pedido e grava
+     * aqui o que cobrou; quem lê depois (o job do lote, o scheduler ou o `VarrerProcessosJob`) passa
+     * por `CobrancaMonitoramento::cobrarProcesso`, que consome este valor sob o lock da linha em vez
+     * de debitar de novo. Mora no BANCO, não no cache, porque a marca de cache não sobrevivia a um
+     * `cache:clear` e a cobrança não a lia: o scheduler cobrava a mesma leitura duas vezes.
+     * `prepago_valor` nulo = nada pago à espera; zero é pré-pago real de R$ 0 (franquia), que ainda
+     * precisa ser lido. `prepago_mensalidade` diz se o valor abriu o mês do plano de mensalidade, para
+     * a devolução também reabrir o período. Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
+     */
+    public function prepararPrepagoProcessos(): void
+    {
+        if (! Schema::hasColumn('processos', 'prepago_valor')) {
+            Schema::table('processos', fn (Blueprint $table) => $table->decimal('prepago_valor', 10, 2)->nullable());
+        }
+
+        if (! Schema::hasColumn('processos', 'prepago_mensalidade')) {
+            Schema::table('processos', fn (Blueprint $table) => $table->boolean('prepago_mensalidade')->nullable());
         }
     }
 

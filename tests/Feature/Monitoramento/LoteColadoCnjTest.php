@@ -260,15 +260,38 @@ test('processo com histórico não é cobrado, é agendado, e só os cobrados t�
 
     $a->refresh();
     $b = Processo::where('numero_cnj', loteColadoSoDigitos(20))->first();
-    $marca = Cache::get(VarrerLoteMonitoradoJob::PREPAGO.$b->id);
+
+    expect(ProgressoVarredura::ler($this->user->id, $a->id))->toBeNull()
+        ->and(ProgressoVarredura::ler($this->user->id, $b->id))->not->toBeNull();
+
+    // O pré-pago mora no banco: um `cache:clear` não pode fazer a leitura ser cobrada de novo.
+    Cache::flush();
 
     expect($precoA)->toBe(0.0)
         ->and($a->proxima_varredura_em->equalTo($a->momentoDaVarredura(now()->addDays(1))))->toBeTrue()
-        ->and(Cache::get(VarrerLoteMonitoradoJob::PREPAGO.$a->id))->toBeNull()
-        ->and(ProgressoVarredura::ler($this->user->id, $a->id))->toBeNull()
-        ->and($marca['valor'])->toBe($r['cobrado'])->and($r['cobrado'])->toBeGreaterThan(0.0)
-        ->and($marca['mensalidade'])->toBeFalse()->and($marca['user_id'])->toBe($this->user->id)
-        ->and(ProgressoVarredura::ler($this->user->id, $b->id))->not->toBeNull();
+        ->and($a->prepago_valor)->toBeNull()
+        ->and((float) $b->fresh()->prepago_valor)->toBe($r['cobrado'])->and($r['cobrado'])->toBeGreaterThan(0.0)
+        ->and($b->fresh()->prepago_mensalidade)->toBeFalse();
+    Bus::assertDispatched(VarrerLoteMonitoradoJob::class, fn ($j) => $j->prepago && $j->processoIds === [$b->id]);
+});
+
+test('processo com pré-pago ainda não lido reaproveita o que já foi pago', function () {
+    // Pago numa confirmação anterior, desligado antes da leitura e colado de novo antes do job.
+    $p = Processo::create([
+        'user_id' => $this->user->id, 'numero_cnj' => loteColadoSoDigitos(10), 'monitorado' => false,
+        'frequencia_dias' => 1,
+    ]);
+    VarrerLoteMonitoradoJob::marcarPrepago($p, 1.25, false);
+    $texto = loteColadoCnj(10);
+    $conf = $this->servico->conferir($this->user, $texto);
+    $saldoAntes = app(SaldoService::class)->getBalance($this->user->fresh());
+
+    $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', null, null, null, $conf['custo_agora']);
+
+    expect($r['ok'])->toBeTrue()->and($r['cobrado'])->toBe(0.0)
+        ->and(app(SaldoService::class)->getBalance($this->user->fresh()))->toBe($saldoAntes)
+        ->and((float) $p->fresh()->prepago_valor)->toBe(1.25);
+    Bus::assertDispatched(VarrerLoteMonitoradoJob::class, fn ($j) => $j->prepago && $j->processoIds === [$p->id]);
 });
 
 test('guarda pós-ativação: soma real acima do mostrado desfaz a chamada e não cobra', function () {

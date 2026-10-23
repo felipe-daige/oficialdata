@@ -37,9 +37,10 @@ use Illuminate\Support\Collection;
  * Resposta parcial não estorna: o alvo que não veio na paginação teve o fallback por número, e
  * grupo que recebeu dados foi atendido.
  *
- * Quem paga nem sempre é o job do scheduler: a confirmação do lote colado cobra no pedido e
- * despacha o job `prepago` (2026-10-21), que chega aqui sem ter cobrado nada — a regra acima vale
- * igual, o estorno devolve o que o pedido debitou.
+ * Quem paga nem sempre é o job do scheduler: a confirmação do lote colado cobra no pedido e grava
+ * o pré-pago (2026-10-21), que a `cobrarProcesso` do job consome sem debitar antes de chegar aqui —
+ * a regra acima vale igual, o estorno devolve o que o pedido debitou. O pré-pago que nunca chega
+ * aqui é devolvido pelo próprio `VarrerLoteMonitoradoJob`, pelo valor guardado.
  */
 class VarreduraProcessos
 {
@@ -446,13 +447,9 @@ class VarreduraProcessos
      * e o log deixa o rastro para conferência manual. Um estorno perdido custa R$ 0,60; uma
      * exceção aqui pararia a passada inteira.
      *
-     * Público desde 2026-10-21: o `VarrerLoteMonitoradoJob` pré-pago (lote colado) chama de fora no
-     * `failed()` para devolver quem foi cobrado no pedido e nunca chegou a ser lido. O chamador
-     * precisa entregar os processos com `user` carregado.
-     *
      * @param  Collection<int, Processo>  $grupo
      */
-    public function estornar(Collection $grupo, string $motivo): void
+    private function estornar(Collection $grupo, string $motivo): void
     {
         foreach ($grupo as $processo) {
             $user = $processo->user;

@@ -91,6 +91,10 @@ class CobrancaMonitoramento
      * `SEM_SALDO`, `SEM_COBERTURA`, `INATIVO`. **Só `COBRADO` autoriza chamar o tribunal** — no
      * modelo mensal `VIGENTE` também autorizava, porque a consulta já estava paga; aqui não existe
      * consulta paga adiantada.
+     *
+     * A exceção é o PRÉ-PAGO do lote colado (`processos.prepago_valor`): a verificação já foi
+     * debitada na confirmação, e esta chamada a consome — `COBRADO` sem novo débito, uma vez só, sob
+     * o mesmo lock. Por isso qualquer executor pode ler o processo pré-pago e nenhum cobra duas vezes.
      */
     public function cobrarProcesso(Processo $processo): string
     {
@@ -112,6 +116,26 @@ class CobrancaMonitoramento
                 ]);
 
                 return ['estado' => self::SEM_COBERTURA];
+            }
+
+            // Verificação PRÉ-PAGA (lote colado de CNJ, 2026-10-21): a confirmação já debitou e
+            // gravou o valor na linha. Quem chega primeiro (o job do lote, o scheduler ou o
+            // `VarrerProcessosJob`) usa o que foi pago: zera sob este lock, reserva e lê sem debitar.
+            // Vem ANTES do teste da reserva porque a própria confirmação deixou a reserva de 15 min
+            // gravada — sem esta ordem o job do lote, que é quem deveria ler, receberia `AGENDADA`.
+            // Fica DEPOIS de INATIVO e SEM_COBERTURA: desligado é devolvido por quem guardou o
+            // pré-pago (`VarrerLoteMonitoradoJob`), e tribunal fora do ar conserva o pago para
+            // quando a cobertura voltar.
+            if ($atual->prepago_valor !== null) {
+                $valor = (float) $atual->prepago_valor;
+                $mensal = (bool) $atual->prepago_mensalidade;
+                $atual->prepago_valor = null;
+                $atual->prepago_mensalidade = null;
+                $atual->monitoramento_pausado_motivo = null;
+                $atual->proxima_varredura_em = now()->addMinutes(15);
+                $atual->save();
+
+                return ['estado' => 'prepago', 'processo' => $atual, 'valor' => $valor, 'mensal' => $mensal];
             }
 
             // Data no futuro = ou a varredura ainda não venceu, ou outro executor acabou de
@@ -139,6 +163,22 @@ class CobrancaMonitoramento
 
             return ['estado' => 'reservado', 'processo' => $atual, 'user' => $user];
         });
+
+        if ($decisao['estado'] === 'prepago') {
+            // A trilha anota AGORA, logo antes da leitura: a anotação da confirmação expira em 60
+            // min e o job do lote pode esperar mais que isso na fila.
+            $atual = $decisao['processo'];
+            RegistroExecucaoMonitoramento::anotarCobranca(
+                RegistroExecucaoMonitoramento::TIPO_PROCESSO,
+                $atual->id,
+                $decisao['valor'],
+                $atual->user instanceof User
+                    ? $this->baseDaCobranca($atual->user, $atual, $decisao['valor'], $decisao['mensal'])
+                    : RegistroExecucaoMonitoramento::COBRANCA_VERIFICACAO,
+            );
+
+            return self::COBRADO;
+        }
 
         if ($decisao['estado'] !== 'reservado') {
             return $decisao['estado'];
@@ -192,14 +232,26 @@ class CobrancaMonitoramento
         }
 
         // A trilha admin mostra o valor e o MOTIVO de cada verificação; R$ 0 não deixa linha no ledger.
-        RegistroExecucaoMonitoramento::anotarCobranca(RegistroExecucaoMonitoramento::TIPO_PROCESSO, $atual->id, $valor, match (true) {
-            $mensal !== null => $valor > 0 ? RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE : RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE_VIGENTE,
-            $valor > 0 => RegistroExecucaoMonitoramento::COBRANCA_VERIFICACAO,
-            $this->precos->dentroDaFranquia($user, $atual) => RegistroExecucaoMonitoramento::COBRANCA_FRANQUIA,
-            default => RegistroExecucaoMonitoramento::COBRANCA_SEM_CUSTO,
-        });
+        RegistroExecucaoMonitoramento::anotarCobranca(RegistroExecucaoMonitoramento::TIPO_PROCESSO, $atual->id, $valor,
+            $this->baseDaCobranca($user, $atual, $valor, $mensal !== null));
 
         return self::COBRADO;
+    }
+
+    /**
+     * O MOTIVO de uma verificação ter custado o que custou, para a trilha (`cobranca`). Um lugar só
+     * porque três caminhos anotam: a cobrança normal, o consumo do pré-pago e a devolução do
+     * pré-pago que nunca foi lido (`VarrerLoteMonitoradoJob`). A franquia só é consultada no R$ 0
+     * fora da mensalidade, como antes.
+     */
+    public function baseDaCobranca(User $user, Processo $processo, float $valor, bool $mensalidade): string
+    {
+        return match (true) {
+            $mensalidade => $valor > 0 ? RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE : RegistroExecucaoMonitoramento::COBRANCA_MENSALIDADE_VIGENTE,
+            $valor > 0 => RegistroExecucaoMonitoramento::COBRANCA_VERIFICACAO,
+            $this->precos->dentroDaFranquia($user, $processo) => RegistroExecucaoMonitoramento::COBRANCA_FRANQUIA,
+            default => RegistroExecucaoMonitoramento::COBRANCA_SEM_CUSTO,
+        };
     }
 
     /**
