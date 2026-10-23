@@ -2,7 +2,7 @@ name: oficialdata
 
 services:
   app:
-    image: felipedaige/oficialdata:app-20261007-poppler-amd64  # delta de app-20260906-19c6615: só poppler-utils (anexos do PDF, 2026-10-07)
+    image: felipedaige/oficialdata:app-20261023-php8336-amd64  # PHP 8.3.36 (PHP2Shell, CVE-2026-109618/109619), mesma receita de app-20261007-poppler (2026-10-23)
     restart: unless-stopped
     networks:
       - traefik-public
@@ -181,7 +181,7 @@ services:
       - "traefik.http.middlewares.to-oficialdata.redirectregex.permanent=true"
 
   scheduler:
-    image: felipedaige/oficialdata:app-20261007-poppler-amd64  # delta de app-20260906-19c6615: só poppler-utils (anexos do PDF, 2026-10-07)
+    image: felipedaige/oficialdata:app-20261023-php8336-amd64  # PHP 8.3.36 (PHP2Shell, CVE-2026-109618/109619), mesma receita de app-20261007-poppler (2026-10-23)
     restart: unless-stopped
     # 🔴 Corrida de recuperação ANTES do `schedule:work`, medida 2026-09-22: a janela de 1h da
     # sessão eproc (tjsp-eproc:sessao-manter, */20) não sobrevive a QUALQUER restart deste
@@ -249,7 +249,7 @@ services:
       - app
 
   worker:
-    image: felipedaige/oficialdata:app-20261007-poppler-amd64  # delta de app-20260906-19c6615: só poppler-utils (anexos do PDF, 2026-10-07)
+    image: felipedaige/oficialdata:app-20261023-php8336-amd64  # PHP 8.3.36 (PHP2Shell, CVE-2026-109618/109619), mesma receita de app-20261007-poppler (2026-10-23)
     restart: unless-stopped
     # O app serve os comprovantes como www-data; o worker precisa gravá-los com o mesmo usuário.
     # Em root, a primeira gravação do mês cria a pasta sem leitura para o app e o download vira 404.

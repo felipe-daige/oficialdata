@@ -1,0 +1,54 @@
+# PHP2Shell (CVE-2026-109618 / CVE-2026-109619), 2026-10-23.
+# Mesma receita da imagem no ar (app-20261007-poppler = app-20260906 + poppler-utils),
+# trocando só a base para PHP 8.3.36. Código, vendor e configs vêm da imagem atual,
+# então nada muda além do PHP e dos pacotes do Debian. Sem pcntl: a imagem no ar não tem.
+#
+# Build (contexto vazio basta, tudo vem de imagem):
+#   docker build -f docker/app/Dockerfile.php8336 -t felipedaige/oficialdata:app-20261023-php8336-amd64 docker/app
+# Rollback: voltar as 3 linhas image: do docker-compose.yml para app-20261007-poppler-amd64.
+ARG ANTIGA=felipedaige/oficialdata:app-20261007-poppler-amd64
+FROM ${ANTIGA} AS antiga
+
+FROM php:8.3.36-fpm@sha256:d0dea3f5d95314eac94a732469f4cf0ee658a22c2ce3f2612272b9d5b42d1a72
+
+WORKDIR /var/www/html
+
+RUN apt-get update && apt-get install -y \
+    nginx \
+    supervisor \
+    libicu-dev \
+    libzip-dev \
+    libpng-dev \
+    libjpeg-dev \
+    libfreetype6-dev \
+    libpq-dev \
+    git \
+    unzip \
+    curl \
+    && apt-get install -y --no-install-recommends poppler-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j2 pdo_pgsql zip intl opcache bcmath gd
+
+RUN pecl install redis-6.3.0 && docker-php-ext-enable redis
+
+COPY --from=antiga /var/www/html /var/www/html
+COPY --from=antiga /usr/local/etc/php/conf.d/99-laravel.ini /usr/local/etc/php/conf.d/99-opcache.ini /usr/local/etc/php/conf.d/
+COPY --from=antiga /usr/local/etc/php-fpm.d/zz-custom-pool.conf /usr/local/etc/php-fpm.d/zz-custom-pool.conf
+COPY --from=antiga /etc/nginx/sites-available/default /etc/nginx/sites-available/default
+COPY --from=antiga /etc/supervisor/conf.d/supervisord.conf /etc/supervisor/conf.d/supervisord.conf
+COPY --from=antiga /usr/local/bin/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+
+# Não anunciar a versão do PHP no X-Powered-By; upload_progress não é usado pelo app
+# e é a superfície do CVE-2026-109619.
+RUN { \
+      echo "expose_php=Off"; \
+      echo "session.upload_progress.enabled=0"; \
+    } > /usr/local/etc/php/conf.d/99-seguranca.ini \
+    && rm -f /etc/nginx/sites-enabled/default \
+    && ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/default \
+    && mkdir -p /var/log/supervisor
+
+EXPOSE 80
+CMD ["/usr/local/bin/docker-entrypoint.sh"]

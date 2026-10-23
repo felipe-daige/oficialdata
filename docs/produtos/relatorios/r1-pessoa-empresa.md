@@ -457,8 +457,8 @@ Serasa). Não usa o `reports.layout` compartilhado: view própria
   certidões e comprovantes arquivados (emissão, código, páginas). Os PDFs ORIGINAIS são juntados
   ao fim por `App\Support\Reports\AnexosPdf` (`pdfunite`), sem rasterizar; o índice sai de duas
   passadas do dompdf e o "N / total" conta os anexos. Depende do `poppler-utils`: desde 2026-10-07 a
-  produção roda a imagem delta `app-20261007-poppler-amd64` (a de 2026-09-06 + só o poppler,
-  `vendor/` idêntico). Sem a ferramenta o índice diz "em Meus Arquivos" e nada quebra. O mesmo
+  imagem de produção traz o poppler (hoje `app-20261023-php8336-amd64`, receita em
+  `docker/app/Dockerfile.php8336`, `vendor/` idêntico ao de 2026-09-06). Sem a ferramenta o índice diz "em Meus Arquivos" e nada quebra. O mesmo
   poppler destravou os comprovantes do resultado da consulta (`ComprovantesPdf`), que saíam
   "não foi possível incorporar". Ordem e recorte em `relatorios.anexos` (decisão do Felipe, 2026-10-07):
   certidões primeiro; desde 2026-10-08, comprovantes sintetizados pelo OficialData (inclusive
