@@ -1063,6 +1063,19 @@ return [
         ],
 
         /*
+         * TJCE pela consulta pública do PJe 1.x — só por NÚMERO, 1º (`/pje1grau`) e 2º grau
+         * (`/pje2grau`), sem captcha (2026-10-23). Busca < 1 s; ficha de 89 atos em 6 páginas.
+         * Contrato: docs/provedores/tjce/pje.md.
+         */
+        'tjce_pje' => [
+            'habilitado' => (bool) env('TJCE_PJE_HABILITADO', true),
+            'url' => env('TJCE_PJE_URL', 'https://pje-consulta.tjce.jus.br'),
+            'user_agent' => env('TJCE_PJE_USER_AGENT', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
+            'timeout' => (int) env('TJCE_PJE_TIMEOUT', 60),
+            'pausa_retentativa_ms' => (int) env('TJCE_PJE_PAUSA_MS', 3000),
+        ],
+
+        /*
          * TJRJ pelo sistema antigo (DCP), API JSON da Consulta Processual — só por NÚMERO, 1º grau,
          * sem captcha medido (2026-10-23). O `0…` anterior ao eproc. Duas chamadas, < 0,5 s. Contrato:
          * docs/provedores/tjrj/dcp.md.

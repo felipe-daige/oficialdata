@@ -567,6 +567,10 @@ $fontesPublicasValidadas = [
     // TJRJ pelo sistema antigo (DCP), 2026-10-23: só por NÚMERO, para o monitoramento ler o `0…`
     // anterior ao eproc. Mesma regra: liberada para o motor, FORA da vitrine. docs/provedores/tjrj/dcp.md.
     'tjrj_dcp_processos',
+    // TJCE pelo PJe (2026-10-23): só por NÚMERO, 1º e 2º grau — o `3…` e o `0…` migrado do e-SAJ.
+    // Mesma regra: liberadas para o motor, FORA da vitrine. docs/provedores/tjce/pje.md.
+    'tjce_pje_primeiro_grau',
+    'tjce_pje_segundo_grau',
     // DataJud/CNJ: LIBERADA para o motor usar, mas fora da vitrine — ver a nota em
     // `$fontesPesquisaProcessual`. É complemento de histórico por número, não card de prateleira.
     'datajud_historico',
@@ -6956,6 +6960,22 @@ return [
             'profissional' => 0.50, // Pro (R$ 299)
             'essencial' => 0.60,    // Essencial (R$ 49)
             // `free` não entra: paga o cheio (R$ 1,00), como nas demais escadas.
+        ],
+        // TJCE pelo PJe (2026-10-23): a mesma escada do e-SAJ do Ceará — o cliente não escolhe o
+        // sistema em que o processo tramita.
+        'tjce_pje_primeiro_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
+        ],
+        'tjce_pje_segundo_grau' => [
+            'enterprise' => 0.00,
+            'corporativo' => 0.20,
+            'escritorio' => 0.30,
+            'profissional' => 0.50,
+            'essencial' => 0.60,
         ],
         // TJAC
         'tjac_esaj_primeiro_grau' => [

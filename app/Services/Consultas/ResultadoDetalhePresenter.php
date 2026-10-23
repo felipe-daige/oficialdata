@@ -430,6 +430,9 @@ class ResultadoDetalhePresenter
         'tjmg_pje_processos',
         // TJRJ pelo sistema antigo (2026-10-23), só por número: o `0…` anterior ao eproc.
         'tjrj_dcp_processos',
+        // TJCE pelo PJe (2026-10-23), só por número, 1º e 2º grau.
+        'tjce_pje_primeiro_grau',
+        'tjce_pje_segundo_grau',
         'tjpr_scmpp_primeiro_grau',
         'tjpr_scmpp_segundo_grau',
         // 🔴 A consulta PÚBLICA do Projudi (2026-09-21) é outra porta do mesmo TJPR — e foi ao
@@ -837,6 +840,8 @@ class ResultadoDetalhePresenter
         'tjmg_eproc_primeiro_grau' => 'TJMG-1',
         'tjmg_pje_processos' => 'TJMG-P1',
         'tjrj_dcp_processos' => 'TJRJ-D1',
+        'tjce_pje_primeiro_grau' => 'TJCE-P1',
+        'tjce_pje_segundo_grau' => 'TJCE-P2',
         'tjpr_scmpp_primeiro_grau' => 'TJPR-1',
         'tjpr_scmpp_segundo_grau' => 'TJPR-2',
         'tjpr_projudi_primeiro_grau' => 'TJPR-PJ-1',

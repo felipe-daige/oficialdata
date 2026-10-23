@@ -616,6 +616,10 @@ class AppServiceProvider extends ServiceProvider
             // eproc. DEPOIS do eproc do TJMG, que segue dono do destino sem número (preço e cobertura).
             // Ver docs/provedores/tjmg/pje.md.
             new \App\Services\Consultas\Fontes\Advocacia\TjmgPjeProcessosFonte,
+            // TJCE — PJe 1.x só por número, 1º e 2º grau (2026-10-23): o `3…` e o `0…` migrado do
+            // e-SAJ. DEPOIS do e-SAJ do TJCE, que segue dono do destino sem número. Ver docs/provedores/tjce/pje.md.
+            new \App\Services\Consultas\Fontes\Advocacia\TjcePjePrimeiroGrauFonte,
+            new \App\Services\Consultas\Fontes\Advocacia\TjcePjeSegundoGrauFonte,
             // TJMT — certidões online do SEC (2026-10-15): cível e criminal de 1º e 2º grau e as duas
             // para fins eleitorais, PF. Ver docs/provedores/tjmt/certidoes-sec.md.
             ...array_map(
