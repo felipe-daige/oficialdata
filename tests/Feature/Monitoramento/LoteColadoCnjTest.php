@@ -8,6 +8,7 @@ use App\Models\ProcessoGaveta;
 use App\Models\ProcessoMovimentacao;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
+use App\Services\Monitoramento\AcompanhamentoColagem;
 use App\Services\Monitoramento\CobrancaMonitoramento;
 use App\Services\Monitoramento\LoteColadoCnj;
 use App\Services\Monitoramento\ProgressoVarredura;
@@ -437,4 +438,33 @@ test('confirmada_em é o início da confirmação, não o fim (leitura rápida n
     $r = $servico->confirmar($this->user, $this->user, $cnj, 'X', null, null, null, $conf['custo_agora']);
 
     expect(ProcessoColagem::find($r['colagem_id'])->confirmada_em->toDateTimeString())->toBe($inicio);
+});
+
+// ── Pendências (24/10/2026) ──────────────────────────────────────────────────────────────────────
+
+test('ponta a ponta: o retrato da colagem conta a lista confirmada e conclui com a leitura do tribunal', function () {
+    $monitorado = loteColadoCnj(50);
+    Processo::create(['user_id' => $this->user->id, 'numero_cnj' => Processo::normalizarNumero($monitorado), 'monitorado' => true]);
+    $naoAtendido = loteColadoCnj(5, '3.00', '2024', '0000');
+    $texto = implode("\n", [loteColadoCnj(51), $monitorado, $naoAtendido]);
+    $conf = $this->servico->conferir($this->user, $texto);
+
+    $r = $this->servico->confirmar($this->user, $this->user, $texto, 'Ponta', null, null, null, $conf['custo_agora']);
+    $colagem = ProcessoColagem::findOrFail($r['colagem_id']);
+    $s = app(AcompanhamentoColagem::class)->snapshot($colagem);
+
+    expect($s['estado'])->toBe('andamento')
+        ->and($s['contagem'])->toMatchArray(['acompanhados' => 1, 'na_fila' => 1, 'ja_no_acervo' => 1, 'fora' => 1, 'prontos' => 0])
+        ->and($s['gaveta']['id'])->toBe($r['gaveta_id'])
+        ->and(end($s['eventos'])['texto'])->toBe('Lista confirmada: 2 processos, R$ '.number_format($r['cobrado'], 2, ',', '.'));
+
+    $pid = $r['processo_ids'][0];
+    DB::table('monitoramento_execucoes')->insert(['user_id' => $this->user->id, 'tipo' => 'processo', 'alvo_id' => $pid,
+        'alvo_rotulo' => Processo::find($pid)->numero_formatado, 'desfecho' => 'sem_novidade', 'novidades' => 0,
+        'valor_estornado' => 0, 'created_at' => now()->addMinute()]);
+    $s = app(AcompanhamentoColagem::class)->snapshot($colagem->fresh());
+
+    expect($s['estado'])->toBe('concluida')
+        ->and($s['contagem']['prontos'])->toBe(1)
+        ->and($s['eventos'][0]['texto'])->toBe('Busca concluída: 1 pronto, 1 não entrou');
 });

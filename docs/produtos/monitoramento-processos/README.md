@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-23
+atualizado: 2026-10-24
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
@@ -14,6 +14,7 @@ tags: [produtos, monitoramento-processos]
 
 Log 21/10/2026 — Lote colado de CNJ entregue (gaveta, pré-pago com devolução pelo valor guardado, drawer); 82 testes PHP, 30 node, validação visual claro/escuro.
 Log 24/10/2026 — Acompanhamento do lote colado em tela própria (registro `processo_colagens`, mapa de tribunais, "Não entraram", link na gaveta); drawer só navega.
+Log 24/10/2026 — Pendências do acompanhamento resolvidas: cache lido de uma vez, nota do rodapé por estado, dia na linha do tempo, `down()` da migration; testes de membro e ponta a ponta.
 Log 23/10/2026 — Revisão final do lote colado: vincular por recorte respeita a gaveta, pré-pago no banco (`processos.prepago_valor`) consumido pela cobrança, trilha da devolução, CPF/CNPJ não viram inválido, drawer que não para ao fechar; visual de foco/hover/estado final.
 
 ## Excluir processo do acervo — 20/10/2026

@@ -145,8 +145,39 @@ class ProgressoVarredura
      */
     public static function ler(int $userId, int $processoId): ?array
     {
-        $p = Cache::get(self::chave($userId, $processoId));
+        return self::comIdade(Cache::get(self::chave($userId, $processoId)));
+    }
 
+    /**
+     * O mesmo que `ler()` para vários processos, numa leitura só do cache (o cache de produção é
+     * `database`: uma leitura por processo seria uma consulta por número a cada poll da tela).
+     *
+     * @param  list<int>  $processoIds
+     * @return array<int, array<string, mixed>|null> processo_id => estado (ou null)
+     */
+    public static function lerVarios(int $userId, array $processoIds): array
+    {
+        if ($processoIds === []) {
+            return [];
+        }
+
+        $chaves = [];
+        foreach ($processoIds as $id) {
+            $chaves[self::chave($userId, (int) $id)] = (int) $id;
+        }
+        $lidos = Cache::many(array_keys($chaves));
+
+        $saida = [];
+        foreach ($chaves as $chave => $id) {
+            $saida[$id] = self::comIdade($lidos[$chave] ?? null);
+        }
+
+        return $saida;
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function comIdade(mixed $p): ?array
+    {
         if (! is_array($p)) {
             return null;
         }

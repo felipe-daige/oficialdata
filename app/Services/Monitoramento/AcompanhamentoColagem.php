@@ -54,7 +54,11 @@ class AcompanhamentoColagem
             ->get(['alvo_id', 'desfecho', 'valor_estornado', 'created_at'])
             ->groupBy('alvo_id')->map(fn (Collection $g) => $g->first());
 
-        $linhas = array_map(fn (array $item) => $this->classificar($item, $processos, $execucoes, $userId), $itens);
+        // Andamento ao vivo só de quem ainda não tem desfecho, numa leitura só do cache.
+        $semDesfecho = array_values(array_filter($ids, fn ($id) => ! $execucoes->has($id)));
+        $aoVivo = ProgressoVarredura::lerVarios($userId, array_map('intval', $semDesfecho));
+
+        $linhas = array_map(fn (array $item) => $this->classificar($item, $processos, $execucoes, $aoVivo), $itens);
         $publicos = array_column($linhas, 'item');
 
         $contagem = ['acompanhados' => 0, 'concluidos' => 0, 'prontos' => 0, 'em_busca' => 0,
@@ -89,9 +93,10 @@ class AcompanhamentoColagem
 
     /**
      * @param  array<string, mixed>  $item
+     * @param  array<int, array<string, mixed>|null>  $aoVivo  `ProgressoVarredura::lerVarios()`
      * @return array{item: array<string, mixed>, execucao: ?object}
      */
-    private function classificar(array $item, Collection $processos, Collection $execucoes, int $userId): array
+    private function classificar(array $item, Collection $processos, Collection $execucoes, array $aoVivo): array
     {
         $pid = isset($item['processo_id']) ? (int) $item['processo_id'] : null;
         $processo = $pid !== null ? $processos->get($pid) : null;
@@ -141,7 +146,7 @@ class AcompanhamentoColagem
             }];
         }
 
-        $ao = ProgressoVarredura::ler($userId, $pid);
+        $ao = $aoVivo[$pid] ?? null;
         $item = match (true) {
             $ao === null => $saida('na_fila'),
             ($ao['estado'] ?? 'andamento') === 'concluido' => $saida('prontos'),

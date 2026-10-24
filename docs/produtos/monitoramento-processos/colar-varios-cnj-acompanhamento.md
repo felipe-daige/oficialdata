@@ -192,9 +192,10 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
   nome do tribunal em até duas linhas no cartão.
 - **Drawer:** confirmar navega para `acompanhamento_url` (sem ela, `gaveta_url`); o código de
   progresso do drawer saiu. Volta pela gaveta: "Ver a busca desta lista" no cabeçalho da gaveta.
-- **Testes:** `LoteColadoCnjTest` (+5), `LoteColadoCnjHttpTest` (+1), `AcompanhamentoColagemTest`
-  (13), `ColagemAcompanhamentoHttpTest` (7), `GavetaAcervoTest` (+3), `tests/Frontend/processos-colagem.test.mjs`
-  (8), `processos-lote-cnj.test.mjs` (progresso → navegação). Visual no Chromium:
+- **Testes:** `LoteColadoCnjTest` (+7, inclui confirmar → retrato → conclusão), `LoteColadoCnjHttpTest` (+1),
+  `AcompanhamentoColagemTest` (19), `ColagemAcompanhamentoHttpTest` (12, inclui membro abrindo a página),
+  `GavetaAcervoTest` (+3), `tests/Frontend/processos-colagem.test.mjs` (15), `processos-lote-cnj.test.mjs`
+  (progresso → navegação). Visual no Chromium:
   `colagem-acompanhamento-visual.test.mjs` (3 estados × 1440/390 × claro/escuro, contraste do botão,
   movimento reduzido) e `colar-varios-cnj-visual.test.mjs` (drawer navegando, link da gaveta).
 - **Decisões na entrega (revisão final):**
@@ -207,9 +208,14 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
     fora do ar"). Lista só de já monitorados: título próprio, sem mapa.
   - `confirmada_em` é tirado no início do `confirmar()`; a linha do tempo corta o meio e guarda a
     confirmação (com o valor cobrado) e a conclusão; status com erro tenta de novo, 404 para.
-- **Pendências pequenas (anotadas, não feitas):** ler o cache em lote (`Cache::many`) no status; a
-  nota de rodapé ainda cita a gaveta excluída; hora sem data na linha do tempo quando atravessa dias;
-  `down()` da migration não remove a tabela.
+- **Pendências pequenas — resolvidas em 24/10/2026:**
+  - o status lê o andamento ao vivo numa leitura só do cache (`ProgressoVarredura::lerVarios`, via
+    `Cache::many`; o cache de produção é `database`, eram N consultas por poll);
+  - a nota do rodapé só promete "a busca continua" enquanto anda e só cita a gaveta que ainda existe
+    (gêmea Blade/JS, `data-colagem-nota`);
+  - a linha do tempo mostra o dia ("22/10 14:32") quando o evento não é de hoje no fuso de São Paulo;
+  - o `down()` da migration derruba `processo_colagens` antes de `processo_gavetas` — antes ele
+    QUEBRAVA na chave estrangeira; provado em banco descartável, nunca no de teste nem no de prod.
 - **Não provado:** a ponta a ponta com uma lista real (confirmar cobra); a primeira colagem de um
   usuário é a prova. A suíte `tests/Feature/Monitoramento` tem 56 falhas que já existiam no commit
   anterior a esta entrega (mesmo conjunto, conferido em container isolado) — preço/franquia,

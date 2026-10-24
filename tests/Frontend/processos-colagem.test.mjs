@@ -194,3 +194,34 @@ test('o poll com o mesmo texto não reescreve a região de status (leitor de tel
     await rodarTimers(t);
     assert.equal(escritas, 0);
 });
+
+// ── Pendências (24/10/2026) ──────────────────────────────────────────────────────────────────────
+test('linha do tempo: só a hora no dia de hoje; dia e hora em outro dia (dia de São Paulo)', () => {
+    const { api } = tela(retrato());
+    const agora = new Date('2026-10-24T18:00:00Z'); // 15:00 em São Paulo
+    assert.equal(api.horaDoEvento('2026-10-24T17:32:05Z', agora), '14:32:05');
+    assert.equal(api.horaDoEvento('2026-10-22T17:32:05Z', agora), '22/10 14:32');
+    assert.equal(api.horaDoEvento('2026-10-24T02:10:00Z', agora), '23/10 23:10', 'o dia é o de São Paulo, não o UTC');
+});
+
+test('a linha do tempo pinta o dia nos eventos de outro dia', () => {
+    const t = tela(retrato('concluida', { eventos: [{ em: '2026-10-22T17:32:05Z', texto: 'Lista confirmada: 2 processos, R$ 2,40' }] }));
+    const li = t.root.querySelector('[data-colagem-eventos]').children[0];
+    assert.equal(li.children[0].textContent, '22/10 14:32');
+});
+
+test('nota do rodapé: em andamento promete a busca; concluída só cita a gaveta; gaveta excluída some', async () => {
+    const t = tela(retrato('andamento'), { respostas: [retrato('concluida')] });
+    const nota = t.root.querySelector('[data-colagem-nota]');
+    assert.equal(nota.textContent, 'Pode sair desta tela: a busca continua em segundo plano. A lista fica na gaveta “Carteira out/26”.');
+    await rodarTimers(t);
+    assert.equal(nota.textContent, 'A lista fica na gaveta “Carteira out/26”.');
+    assert.equal(nota.hidden, false);
+
+    const base = retrato('concluida');
+    const semGaveta = tela({ ...base, gaveta: { ...base.gaveta, id: null, url: null } });
+    assert.equal(semGaveta.root.querySelector('[data-colagem-nota]').hidden, true);
+
+    const andandoSemGaveta = tela({ ...retrato('andamento'), gaveta: { ...base.gaveta, id: null, url: null } });
+    assert.equal(andandoSemGaveta.root.querySelector('[data-colagem-nota]').textContent, 'Pode sair desta tela: a busca continua em segundo plano.');
+});

@@ -88,6 +88,21 @@
         return p.hour + ':' + p.minute + ':' + p.second;
     }
 
+    /** Hora do evento; em outro dia (de São Paulo) que não hoje, o dia e a hora — quem volta dias depois. */
+    function horaDoEvento(iso, agora) {
+        var dia = function (d) { var p = partes(d, { day: '2-digit', month: '2-digit', year: 'numeric' }); return p.year + p.month + p.day; };
+        if (dia(iso) === dia(agora || new Date())) return hora(iso);
+        var p = partes(iso, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        return p.day + '/' + p.month + ' ' + p.hour + ':' + p.minute;
+    }
+
+    /** Nota do rodapé: só promete busca enquanto anda; só cita a gaveta que ainda existe (gêmea no Blade). */
+    function notaRodape(s) {
+        var andando = s.estado !== 'concluida';
+        return ((andando ? 'Pode sair desta tela: a busca continua em segundo plano. ' : '')
+            + (s.gaveta && s.gaveta.url ? 'A lista fica na gaveta “' + s.gaveta.nome + '”.' : '')).trim();
+    }
+
     // ── Pintura ─────────────────────────────────────────────────────────────────────────────────
 
     function q(sel) { return atual && atual.root ? atual.root.querySelector(sel) : null; }
@@ -156,6 +171,9 @@
         texto('[data-colagem-rodape]', c.concluidos + ' de ' + c.acompanhados + ' ' + plural(c.acompanhados, 'processo concluído', 'processos concluídos')
             + ' · ' + s.movimentacoes + ' ' + plural(s.movimentacoes, 'movimentação registrada', 'movimentações registradas'));
         texto('[data-colagem-rodape-nota]', concluida ? 'Toque num tribunal para ver só os processos dele.' : 'Os processos prontos já podem ser abertos.');
+        var nota = notaRodape(s);
+        var elNota = texto('[data-colagem-nota]', nota);
+        if (elNota) elNota.hidden = nota === '';
     }
 
     function atualizarTempo() {
@@ -355,7 +373,9 @@
         if (eventos) {
             eventos.replaceChildren.apply(eventos, (s.eventos || []).map(function (ev) {
                 var li = no('li', 'colagem-evento');
-                li.appendChild(no('time', 'colagem-evento__hora', hora(ev.em)));
+                var quando = no('time', 'colagem-evento__hora', horaDoEvento(ev.em));
+                quando.setAttribute('datetime', ev.em);
+                li.appendChild(quando);
                 li.appendChild(no('span', null, ev.texto));
                 return li;
             }));
@@ -474,7 +494,7 @@
         window._cleanupFunctions.colagem = destruir;
     }
 
-    window.ColagemAcompanhamento = { formatarTempo: formatarTempo, restamTexto: restamTexto, filtrar: filtrar, paginaDeTribunais: paginaDeTribunais };
+    window.ColagemAcompanhamento = { formatarTempo: formatarTempo, restamTexto: restamTexto, filtrar: filtrar, paginaDeTribunais: paginaDeTribunais, horaDoEvento: horaDoEvento };
     window.iniciarColagem = iniciar;
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, { once: true });

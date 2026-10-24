@@ -113,3 +113,35 @@ test('lista só de já monitorados: título próprio e sem mapa vazio', function
         ->assertSee('1 processo já monitorado entrou na gaveta.')
         ->assertSee('class="rede-map" data-muitas="false" hidden', false);
 });
+
+// ── Pendências (24/10/2026) ──────────────────────────────────────────────────────────────────────
+
+test('membro da conta abre a página da lista do dono', function () {
+    $this->seed(SubscriptionPlanSeeder::class);
+    [$dono, $colega] = contaComColaborador(['processos' => true]);
+    $c = colagemHttp($dono);
+
+    $this->actingAs($colega)->get('/app/processos/listas/'.$c->id)
+        ->assertOk()->assertSee('id="colagem-root"', false)->assertSee('Carteira out/26');
+});
+
+test('nota do rodapé: concluída não promete busca em segundo plano; gaveta excluída não é citada', function () {
+    $dono = User::factory()->create();
+    $c = colagemHttp($dono);
+
+    $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
+        ->assertSee('A lista fica na gaveta “Carteira out/26”.')
+        ->assertDontSee('a busca continua em segundo plano');
+
+    ProcessoGaveta::query()->delete();
+    $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
+        ->assertDontSee('A lista fica na gaveta');
+});
+
+test('nota do rodapé em andamento promete a busca e cita a gaveta', function () {
+    $dono = User::factory()->create();
+    $c = colagemHttp($dono, ProcessoColagem::BUSCANDO);
+
+    $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
+        ->assertSee('Pode sair desta tela: a busca continua em segundo plano. A lista fica na gaveta “Carteira out/26”.');
+});

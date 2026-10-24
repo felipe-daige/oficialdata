@@ -731,6 +731,7 @@ return new class extends Migration
 
     public function down(): void
     {
+        Schema::dropIfExists('processo_colagens'); // aponta para processo_gavetas: sai antes dela
         Schema::dropIfExists('processo_gaveta_itens');
         Schema::dropIfExists('processo_gavetas');
         Schema::dropIfExists('monitoramento_encerramentos');

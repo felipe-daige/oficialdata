@@ -313,3 +313,27 @@ test('lista só de já monitorados: a confirmação conta os processos que entra
 
     expect($s['estado'])->toBe('concluida')->and(end($s['eventos'])['texto'])->toBe('Lista confirmada: 1 processo, R$ 2,40');
 });
+
+// ── Pendências (24/10/2026) ──────────────────────────────────────────────────────────────────────
+
+test('o andamento ao vivo vem do cache numa leitura só, não uma por número', function () {
+    config()->set('cache.default', 'database');
+    $itens = [];
+    foreach (['60', '61', '62'] as $prefixo) {
+        $numero = $prefixo.'123456720238260100';
+        $p = acProcesso($this->user, $numero);
+        app(ProgressoVarredura::class)->consultando(collect([$p]), 'TJSP');
+        $itens[] = acItem($numero, ProcessoColagem::BUSCANDO, $p->id);
+    }
+    $colagem = acColagem($this, $itens);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $s = acSnapshot($colagem);
+    $leituras = collect(DB::getQueryLog())->filter(fn (array $q) => str_contains($q['query'], '"cache"'))->count();
+    DB::disableQueryLog();
+
+    expect(array_column($s['itens'], 'grupo'))->toBe(['em_busca', 'em_busca', 'em_busca'])
+        ->and(array_column($s['itens'], 'etapa'))->toBe(['Consultando TJSP', 'Consultando TJSP', 'Consultando TJSP'])
+        ->and($leituras)->toBe(1);
+});

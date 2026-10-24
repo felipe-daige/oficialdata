@@ -20,6 +20,9 @@
     // "Não entraram" é o mesmo conjunto do painel: atenção + fora da busca.
     $naoEntraram = $c['atencao'] + $c['fora'];
     $semMapa = count($s['tribunais']) === 0;
+    // Nota do rodapé: só promete busca enquanto anda; só cita a gaveta que ainda existe (gêmea no JS).
+    $nota = trim(($concluida ? '' : 'Pode sair desta tela: a busca continua em segundo plano. ')
+        .($s['gaveta']['url'] ? 'A lista fica na gaveta “'.$s['gaveta']['nome'].'”.' : ''));
 @endphp
 <link rel="stylesheet" href="/css/rede-oficial.css?v={{ @filemtime(public_path('css/rede-oficial.css')) }}">
 <link rel="stylesheet" href="/css/processos-colagem.css?v={{ @filemtime(public_path('css/processos-colagem.css')) }}">
@@ -151,7 +154,7 @@
         </section>
     </div>
 
-    <p class="rede-nota">Pode sair desta tela: a busca continua em segundo plano. A lista fica na gaveta “{{ $s['gaveta']['nome'] }}”.</p>
+    <p class="rede-nota" data-colagem-nota{{ $nota === '' ? ' hidden' : '' }}>{{ $nota }}</p>
 </section>
 
 @include('autenticado.processos._modal-lote-cnj')

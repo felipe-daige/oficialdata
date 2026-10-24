@@ -78,6 +78,17 @@ try {
                     assert.equal(await page.locator('.rede-nodes .rede-node').count(), 6);
                 }
                 if (chave === 'semgaveta') assert.ok((await page.locator('[data-colagem-cta]').innerText()).includes('A gaveta desta lista foi excluída.'));
+                // Nota do rodapé segue o estado; linha do tempo de outro dia mostra o dia (24/10/2026).
+                const nota = page.locator('[data-colagem-nota]');
+                if (chave === 'andando') assert.ok((await nota.innerText()).includes('a busca continua em segundo plano'), 'nota em ' + tag);
+                if (chave === 'pronta') {
+                    assert.equal(await nota.isVisible(), true, 'nota em ' + tag);
+                    assert.ok(!(await nota.innerText()).includes('a busca continua'), 'nota em ' + tag);
+                }
+                if (chave === 'semgaveta') {
+                    assert.equal(await nota.isVisible(), false, 'nota em ' + tag);
+                    assert.match(await page.locator('.colagem-evento__hora').first().innerText(), /^\d{2}\/\d{2} \d{2}:\d{2}$/, 'dia no evento em ' + tag);
+                }
                 if (chave === 'andando') {
                     assert.equal(await page.locator('[data-colagem-nao-entraram]').isVisible(), true);
                     assert.ok((await page.locator('[data-colagem-lista] li').count()) >= 10);
