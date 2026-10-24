@@ -916,6 +916,12 @@ Route::middleware([
         ->name('app.processos.lote-cnj.conferir');
     Route::post('app/processos/lote-cnj', [\App\Http\Controllers\Dashboard\ProcessosLoteCnjController::class, 'confirmar'])
         ->name('app.processos.lote-cnj');
+    // Acompanhamento de uma colagem confirmada, em tela própria (estilo Rede Oficial). Leitura pura.
+    // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+    Route::get('app/processos/listas/{id}', [\App\Http\Controllers\Dashboard\ProcessoColagensController::class, 'show'])
+        ->whereNumber('id')->name('app.processos.colagens.show');
+    Route::get('app/processos/listas/{id}/status', [\App\Http\Controllers\Dashboard\ProcessoColagensController::class, 'status'])
+        ->whereNumber('id')->name('app.processos.colagens.status');
     Route::patch('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoGavetasController::class, 'update'])
         ->whereNumber('id')->name('app.processos.gavetas.update');
     Route::delete('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoGavetasController::class, 'destroy'])
