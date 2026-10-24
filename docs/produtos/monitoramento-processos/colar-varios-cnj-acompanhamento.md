@@ -197,7 +197,22 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
   (8), `processos-lote-cnj.test.mjs` (progresso → navegação). Visual no Chromium:
   `colagem-acompanhamento-visual.test.mjs` (3 estados × 1440/390 × claro/escuro, contraste do botão,
   movimento reduzido) e `colar-varios-cnj-visual.test.mjs` (drawer navegando, link da gaveta).
+- **Decisões na entrega (revisão final):**
+  - "Prontos · N (amostra + Ver todos na gaveta)" virou o filtro **Prontos** da lista e o botão grande
+    da gaveta: um painel a mais repetiria a mesma linha.
+  - A borda animada do cartão em consulta (`rede-card-flow`) é a mesma da Rede Oficial, já aprovada;
+    não é laço novo.
+  - "Não entraram" é um conjunto só (atenção + fora da busca) no cabeçalho, no painel e na conclusão.
+  - O cartão do tribunal mantém "N de M" na fila e diz o motivo da atenção ("2 não localizados, 1
+    fora do ar"). Lista só de já monitorados: título próprio, sem mapa.
+  - `confirmada_em` é tirado no início do `confirmar()`; a linha do tempo corta o meio e guarda a
+    confirmação (com o valor cobrado) e a conclusão; status com erro tenta de novo, 404 para.
+- **Pendências pequenas (anotadas, não feitas):** ler o cache em lote (`Cache::many`) no status; a
+  nota de rodapé ainda cita a gaveta excluída; hora sem data na linha do tempo quando atravessa dias;
+  `down()` da migration não remove a tabela.
 - **Não provado:** a ponta a ponta com uma lista real (confirmar cobra); a primeira colagem de um
-  usuário é a prova.
+  usuário é a prova. A suíte `tests/Feature/Monitoramento` tem 56 falhas que já existiam no commit
+  anterior a esta entrega (mesmo conjunto, conferido em container isolado) — preço/franquia,
+  renovação e textos de painel; nenhuma desta tela.
 
 Log 24/10/2026 — Desenho aprovado (opção B, botão com ondas contínuas) e entregue em 6 tarefas; sem chamada paga.
