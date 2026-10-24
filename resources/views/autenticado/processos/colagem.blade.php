@@ -17,6 +17,9 @@
     $encerrada = $s['encerrada_em'] ? \Illuminate\Support\Carbon::parse($s['encerrada_em'])->timezone($fuso) : null;
     $pct = $c['acompanhados'] > 0 ? round(100 * $c['concluidos'] / $c['acompanhados']) : 100;
     $plural = fn (int $n, string $um, string $varios) => $n === 1 ? $um : $varios;
+    // "Não entraram" é o mesmo conjunto do painel: atenção + fora da busca.
+    $naoEntraram = $c['atencao'] + $c['fora'];
+    $semMapa = count($s['tribunais']) === 0;
 @endphp
 <link rel="stylesheet" href="/css/rede-oficial.css?v={{ @filemtime(public_path('css/rede-oficial.css')) }}">
 <link rel="stylesheet" href="/css/processos-colagem.css?v={{ @filemtime(public_path('css/processos-colagem.css')) }}">
@@ -45,7 +48,9 @@
                     @endif
                 </p>
                 <h2 data-colagem-titulo>
-                    @if($concluida)
+                    @if($concluida && $c['acompanhados'] === 0)
+                        {{ $c['ja_no_acervo'] }} {{ $plural($c['ja_no_acervo'], 'processo já monitorado entrou', 'processos já monitorados entraram') }} na gaveta.
+                    @elseif($concluida)
                         {{ $c['prontos'] }} {{ $plural($c['prontos'], 'processo pronto', 'processos prontos') }} na gaveta.
                     @else
                         Tribunais conectados.<br> Sua gaveta toma forma.
@@ -54,8 +59,10 @@
                 <p data-colagem-frase>
                     @if(! $concluida)
                         Cada processo aparece abaixo assim que o tribunal responde. Pode sair desta tela: a busca continua.
-                    @elseif($c['atencao'] > 0)
-                        {{ $c['atencao'] === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.' : 'Os '.$c['atencao'].' que não entraram estão abaixo do mapa, com o motivo.' }}
+                    @elseif($naoEntraram > 0)
+                        {{ $naoEntraram === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.' : 'Os '.$naoEntraram.' que não entraram estão abaixo do mapa, com o motivo.' }}
+                    @elseif($c['acompanhados'] === 0)
+                        Nenhuma busca nova foi necessária: todos já eram monitorados.
                     @else
                         Todos estão no acervo e monitorados.
                     @endif
@@ -88,7 +95,7 @@
             <button type="button" id="link-lote-cnj" class="colagem-outra">Colar outra lista</button>
         </div>
 
-        <div class="rede-map" data-muitas="false">
+        <div class="rede-map" data-muitas="false"{{ $semMapa ? ' hidden' : '' }}>
             <span class="rede-caption">Rede OficialData</span>
             <span class="rede-caption-right" data-colagem-legenda>{{ count($s['tribunais']) }} {{ $plural(count($s['tribunais']), 'tribunal', 'tribunais') }} · {{ $c['acompanhados'] }} {{ $plural($c['acompanhados'], 'processo', 'processos') }}</span>
             <svg class="rede-conexoes" aria-hidden="true"></svg>
@@ -105,7 +112,7 @@
             </div>
             <div class="rede-nodes"></div>
         </div>
-        <footer class="rede-caption-bottom">
+        <footer class="rede-caption-bottom"{{ $semMapa ? ' hidden' : '' }}>
             <span data-colagem-rodape>{{ $c['concluidos'] }} de {{ $c['acompanhados'] }} {{ $plural($c['acompanhados'], 'processo concluído', 'processos concluídos') }} · {{ $s['movimentacoes'] }} {{ $plural($s['movimentacoes'], 'movimentação registrada', 'movimentações registradas') }}</span>
             <span data-colagem-rodape-nota>{{ $concluida ? 'Toque num tribunal para ver só os processos dele.' : 'Os processos prontos já podem ser abertos.' }}</span>
         </footer>

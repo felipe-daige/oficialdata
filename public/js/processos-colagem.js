@@ -92,7 +92,8 @@
 
     function q(sel) { return atual && atual.root ? atual.root.querySelector(sel) : null; }
 
-    function texto(sel, valor) { var e = q(sel); if (e) e.textContent = valor; return e; }
+    /** Só escreve quando muda: reescrever o mesmo texto a cada poll faz o leitor de tela repetir. */
+    function texto(sel, valor) { var e = q(sel); if (e && e.textContent !== valor) e.textContent = valor; return e; }
 
     function no(tag, classe, valor) {
         var e = document.createElement(tag);
@@ -113,16 +114,24 @@
 
     function pintarCabecalho(s) {
         var c = s.contagem, concluida = s.estado === 'concluida';
+        var naoEntraram = (c.atencao || 0) + (c.fora || 0); // o mesmo conjunto do painel "Não entraram"
+        var semMapa = !s.tribunais || s.tribunais.length === 0;
         atual.root.dataset.estado = s.estado;
         texto('[data-colagem-status]', concluida && s.encerrada_em ? 'Busca concluída em ' + dataHora(s.encerrada_em) : 'Consultando tribunais');
-        linhas(q('[data-colagem-titulo]'), concluida
-            ? [c.prontos + ' ' + plural(c.prontos, 'processo pronto', 'processos prontos') + ' na gaveta.']
-            : ['Tribunais conectados.', 'Sua gaveta toma forma.']);
+        linhas(q('[data-colagem-titulo]'), concluida && c.acompanhados === 0
+            ? [c.ja_no_acervo + ' ' + plural(c.ja_no_acervo, 'processo já monitorado entrou', 'processos já monitorados entraram') + ' na gaveta.']
+            : concluida
+                ? [c.prontos + ' ' + plural(c.prontos, 'processo pronto', 'processos prontos') + ' na gaveta.']
+                : ['Tribunais conectados.', 'Sua gaveta toma forma.']);
         texto('[data-colagem-frase]', !concluida
             ? 'Cada processo aparece abaixo assim que o tribunal responde. Pode sair desta tela: a busca continua.'
-            : c.atencao === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.'
-                : c.atencao > 1 ? 'Os ' + c.atencao + ' que não entraram estão abaixo do mapa, com o motivo.'
-                    : 'Todos estão no acervo e monitorados.');
+            : naoEntraram === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.'
+                : naoEntraram > 1 ? 'Os ' + naoEntraram + ' que não entraram estão abaixo do mapa, com o motivo.'
+                    : c.acompanhados === 0 ? 'Nenhuma busca nova foi necessária: todos já eram monitorados.'
+                        : 'Todos estão no acervo e monitorados.');
+        var mapa = q('.rede-map'), rodapeMapa = q('.rede-caption-bottom');
+        if (mapa) mapa.hidden = semMapa;
+        if (rodapeMapa) rodapeMapa.hidden = semMapa;
         texto('[data-colagem-tempo-rotulo]', concluida ? 'duração da busca' : 'tempo decorrido');
         var restam = restamTexto(concluida ? null : s.restam_segundos);
         var elRestam = texto('[data-colagem-restam]', restam || '');
@@ -372,9 +381,17 @@
         var meu = atual;
         meu.timer = null;
         fetch(meu.root.dataset.statusUrl, { headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' }, credentials: 'same-origin' })
-            .then(function (r) { return r.json(); })
+            .then(function (r) {
+                // 404: a lista não é (mais) desta conta — parar. Outro erro (500 no deploy, 429):
+                // tentar de novo no próximo tique, nunca desistir calado.
+                if (r.status === 404) return null;
+                if (!r.ok) throw new Error('status ' + r.status);
+                return r.json();
+            })
             .then(function (s) {
-                if (atual !== meu || !s || !s.id) return;
+                if (atual !== meu) return;
+                if (s === null) { parar(); return; }
+                if (!s || !s.id) { agendar(); return; }
                 pintar(s);
                 if (s.estado === 'concluida') parar(); else agendar();
             })

@@ -196,8 +196,8 @@ test('estado do tribunal segue a precedência consultando > fila > atencao > pro
     $por = collect($s['tribunais'])->keyBy('sigla');
     expect($por['TJSP']['nome'])->toBe('São Paulo')->and($por['TRT2']['nome'])->toBe('Trabalho — São Paulo (capital e Grande SP)')
         ->and($por['TJSP']['estado'])->toBe('consultando')->and($por['TJSP']['resumo'])->toBe('1 de 2 · consultando')
-        ->and($por['TJMG']['estado'])->toBe('fila')->and($por['TJMG']['resumo'])->toBe('Aguardando a vez · 2')
-        ->and($por['TRT2']['estado'])->toBe('atencao')->and($por['TRT2']['resumo'])->toBe('1 de 2 · 1 com atenção')
+        ->and($por['TJMG']['estado'])->toBe('fila')->and($por['TJMG']['resumo'])->toBe('0 de 2 · aguardando a vez')
+        ->and($por['TRT2']['estado'])->toBe('atencao')->and($por['TRT2']['resumo'])->toBe('1 de 2 · 1 não localizado')
         ->and($por['TRF3']['estado'])->toBe('pronto')->and($por['TRF3']['resumo'])->toBe('1 de 1 pronto');
 });
 
@@ -245,4 +245,71 @@ test('gaveta excluída: nome gravado e url nula; renomeada: nome atual', functio
     $s = acSnapshot($colagem);
 
     expect($s['gaveta']['id'])->toBeNull()->and($s['gaveta']['nome'])->toBe('Lista A')->and($s['gaveta']['url'])->toBeNull();
+});
+
+// ── Revisão final (24/10/2026) ───────────────────────────────────────────────────────────────────
+
+test('linha do tempo longa guarda sempre a confirmação (com o valor cobrado) e a conclusão', function () {
+    $itens = [];
+    foreach (range(1, 55) as $i) {
+        $p = acProcesso($this->user, str_pad((string) $i, 7, '0', STR_PAD_LEFT).'1220238260100');
+        acExecucao($p, 'sem_novidade', $this->confirmada->copy()->addSeconds($i));
+        $itens[] = acItem($p->numero_cnj, ProcessoColagem::BUSCANDO, $p->id);
+    }
+
+    $eventos = acSnapshot(acColagem($this, $itens))['eventos'];
+
+    expect(count($eventos))->toBeLessThanOrEqual(50)
+        ->and($eventos[0]['texto'])->toStartWith('Busca concluída')
+        ->and(end($eventos)['texto'])->toBe('Lista confirmada: 55 processos, R$ 2,40');
+});
+
+test('conclusão conta os que ficaram fora da busca entre os que não entraram', function () {
+    $p = acProcesso($this->user, '95123456720238260100');
+    acExecucao($p, 'sem_novidade', $this->confirmada->copy()->addMinute());
+
+    $s = acSnapshot(acColagem($this, [
+        acItem($p->numero_cnj, ProcessoColagem::BUSCANDO, $p->id),
+        acItem('0000000', ProcessoColagem::FORA, null, null, ['grupo' => 'invalido', 'motivo' => 'Número fora do padrão CNJ ou com dígito verificador errado.']),
+    ]));
+
+    expect($s['eventos'][0]['texto'])->toBe('Busca concluída: 1 pronto, 1 não entrou');
+});
+
+test('tribunal na fila depois de algum desfecho mantém o N de M', function () {
+    $pronto = acProcesso($this->user, '96123456720238260100');
+    $fila = acProcesso($this->user, '97123456720238260100');
+    acExecucao($pronto, 'sem_novidade', $this->confirmada->copy()->addMinute());
+
+    $s = acSnapshot(acColagem($this, [
+        acItem($pronto->numero_cnj, ProcessoColagem::BUSCANDO, $pronto->id),
+        acItem($fila->numero_cnj, ProcessoColagem::BUSCANDO, $fila->id),
+    ]));
+
+    expect($s['tribunais'][0]['resumo'])->toBe('1 de 2 · aguardando a vez');
+});
+
+test('atenção no tribunal diz o motivo: não localizado e fora do ar', function () {
+    $a = acProcesso($this->user, '98123456720238260100');
+    $b = acProcesso($this->user, '99123456720238260100');
+    $c = acProcesso($this->user, '99223456720238260100');
+    acExecucao($a, 'nao_localizado', $this->confirmada->copy()->addMinute());
+    acExecucao($b, 'nao_localizado', $this->confirmada->copy()->addMinute());
+    acExecucao($c, 'sem_resposta', $this->confirmada->copy()->addMinute());
+
+    $s = acSnapshot(acColagem($this, [
+        acItem($a->numero_cnj, ProcessoColagem::BUSCANDO, $a->id),
+        acItem($b->numero_cnj, ProcessoColagem::BUSCANDO, $b->id),
+        acItem($c->numero_cnj, ProcessoColagem::BUSCANDO, $c->id),
+    ]));
+
+    expect($s['tribunais'][0]['resumo'])->toBe('0 de 3 · 2 não localizados, 1 fora do ar');
+});
+
+test('lista só de já monitorados: a confirmação conta os processos que entraram na gaveta', function () {
+    $jaMon = acProcesso($this->user, '99323456720238260100');
+
+    $s = acSnapshot(acColagem($this, [acItem($jaMon->numero_cnj, ProcessoColagem::JA_MONITORADO, $jaMon->id, 'TJSP', ['grupo' => 'monitorado'])]));
+
+    expect($s['estado'])->toBe('concluida')->and(end($s['eventos'])['texto'])->toBe('Lista confirmada: 1 processo, R$ 2,40');
 });

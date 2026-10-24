@@ -92,3 +92,24 @@ test('a página traz o drawer para colar outra lista', function () {
     $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
         ->assertSee('id="modal-lote-cnj"', false)->assertSee('id="link-lote-cnj"', false);
 });
+
+test('concluída com número fora da busca não diz que todos entraram', function () {
+    $dono = User::factory()->create();
+    $c = colagemHttp($dono);
+    $c->update(['itens' => [...$c->itens, ['numero' => '0000000', 'numero_formatado' => '0000000-00.2024', 'tribunal' => null,
+        'grupo' => 'invalido', 'motivo' => 'Número fora do padrão CNJ ou com dígito verificador errado.', 'preco' => 0.0,
+        'situacao' => ProcessoColagem::FORA, 'processo_id' => null, 'erro' => null]]]);
+
+    $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
+        ->assertSee('O que não entrou está abaixo do mapa, com o motivo.')
+        ->assertDontSee('Todos estão no acervo e monitorados.');
+});
+
+test('lista só de já monitorados: título próprio e sem mapa vazio', function () {
+    $dono = User::factory()->create();
+    $c = colagemHttp($dono, ProcessoColagem::JA_MONITORADO);
+
+    $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
+        ->assertSee('1 processo já monitorado entrou na gaveta.')
+        ->assertSee('class="rede-map" data-muitas="false" hidden', false);
+});

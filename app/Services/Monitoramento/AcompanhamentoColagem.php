@@ -30,6 +30,9 @@ class AcompanhamentoColagem
 
     private const RELIGADO = 'já tinha histórico · monitoramento religado';
 
+    /** Teto da linha do tempo (a conclusão e a confirmação sempre cabem). */
+    private const EVENTOS_MAX = 50;
+
     public function __construct(private PolosProcesso $polos) {}
 
     /** @return array<string, mixed> o contrato está no docblock do plano/spec e nos testes */
@@ -216,9 +219,12 @@ class AcompanhamentoColagem
                 continue;
             }
             $sigla = $item['tribunal'] ?: 'Outros';
-            $grupos[$sigla] ??= ['sigla' => $sigla, 'total' => 0, 'prontos' => 0, 'atencao' => 0, 'em_busca' => 0, 'na_fila' => 0];
+            $grupos[$sigla] ??= ['sigla' => $sigla, 'total' => 0, 'prontos' => 0, 'atencao' => 0, 'em_busca' => 0, 'na_fila' => 0, 'motivos' => []];
             $grupos[$sigla]['total']++;
             $grupos[$sigla][$item['grupo']]++;
+            if ($item['grupo'] === 'atencao') {
+                $grupos[$sigla]['motivos'][] = (string) $item['motivo'];
+            }
         }
 
         return array_values(array_map(function (array $t) use ($nomes) {
@@ -238,8 +244,12 @@ class AcompanhamentoColagem
                 'estado' => $estado,
                 'resumo' => match ($estado) {
                     'consultando' => "{$t['prontos']} de {$t['total']} · consultando",
-                    'fila' => "Aguardando a vez · {$t['total']}",
-                    'atencao' => "{$t['prontos']} de {$t['total']} · {$t['atencao']} com atenção",
+                    // Depois do primeiro desfecho o cartão não pode perder o "N de M" só porque a
+                    // origem serializa os jobs e o tribunal voltou à fila entre um e outro.
+                    'fila' => $t['prontos'] + $t['atencao'] > 0
+                        ? "{$t['prontos']} de {$t['total']} · aguardando a vez"
+                        : "Aguardando a vez · {$t['total']}",
+                    'atencao' => "{$t['prontos']} de {$t['total']} · ".$this->motivosEmTexto($t['motivos']),
                     default => "{$t['total']} de {$t['total']} ".($t['total'] === 1 ? 'pronto' : 'prontos'),
                 },
             ];
@@ -247,8 +257,38 @@ class AcompanhamentoColagem
     }
 
     /**
+     * "2 não localizados, 1 fora do ar": o cartão do tribunal diz POR QUE algo não entrou.
+     *
+     * @param  list<string>  $motivos
+     */
+    private function motivosEmTexto(array $motivos): string
+    {
+        $contagem = ['nao_localizado' => 0, 'fora_do_ar' => 0, 'outros' => 0];
+        foreach ($motivos as $motivo) {
+            $contagem[match ($motivo) {
+                'Não localizado' => 'nao_localizado',
+                self::FORA_DO_AR => 'fora_do_ar',
+                default => 'outros',
+            }]++;
+        }
+        $partes = [];
+        if ($contagem['nao_localizado'] > 0) {
+            $partes[] = $contagem['nao_localizado'].($contagem['nao_localizado'] === 1 ? ' não localizado' : ' não localizados');
+        }
+        if ($contagem['fora_do_ar'] > 0) {
+            $partes[] = $contagem['fora_do_ar'].' fora do ar';
+        }
+        if ($contagem['outros'] > 0) {
+            $partes[] = $contagem['outros'].' com atenção';
+        }
+
+        return implode(', ', $partes);
+    }
+
+    /**
      * Só fatos registrados: a confirmação, o desfecho de cada leitura e a conclusão. Do mais
-     * recente ao mais antigo.
+     * recente ao mais antigo. Lista longa corta o MEIO: a conclusão e a confirmação (a única linha
+     * com o valor cobrado) ficam sempre.
      *
      * @param  list<array{item: array<string, mixed>, execucao: ?object}>  $linhas
      * @param  array<string, int>  $contagem
@@ -257,13 +297,16 @@ class AcompanhamentoColagem
     private function eventos(array $linhas, array $contagem, Carbon $desde, float $cobrado, ?Carbon $encerrada): array
     {
         $eventos = [];
+        $conclusao = null;
 
         if ($encerrada !== null && $contagem['acompanhados'] > 0) {
             $texto = 'Busca concluída: '.$contagem['prontos'].($contagem['prontos'] === 1 ? ' pronto' : ' prontos');
-            if ($contagem['atencao'] > 0) {
-                $texto .= ', '.$contagem['atencao'].($contagem['atencao'] === 1 ? ' não entrou' : ' não entraram');
+            // "Não entraram" é o mesmo conjunto do painel: atenção + fora da busca.
+            $naoEntraram = $contagem['atencao'] + $contagem['fora'];
+            if ($naoEntraram > 0) {
+                $texto .= ', '.$naoEntraram.($naoEntraram === 1 ? ' não entrou' : ' não entraram');
             }
-            $eventos[] = ['em' => $encerrada->toIso8601String(), 'texto' => $texto];
+            $conclusao = ['em' => $encerrada->toIso8601String(), 'texto' => $texto];
         }
 
         $comExecucao = array_values(array_filter($linhas, fn (array $l) => $l['execucao'] !== null));
@@ -287,10 +330,13 @@ class AcompanhamentoColagem
             $eventos[] = ['em' => Carbon::parse($linha['execucao']->created_at)->toIso8601String(), 'texto' => $texto];
         }
 
-        $eventos[] = ['em' => $desde->toIso8601String(), 'texto' => 'Lista confirmada: '.$contagem['acompanhados']
-            .($contagem['acompanhados'] === 1 ? ' processo, ' : ' processos, ').$this->reais($cobrado)];
+        $naGaveta = $contagem['acompanhados'] + $contagem['ja_no_acervo'];
+        $confirmacao = ['em' => $desde->toIso8601String(), 'texto' => 'Lista confirmada: '.$naGaveta
+            .($naGaveta === 1 ? ' processo, ' : ' processos, ').$this->reais($cobrado)];
 
-        return array_slice($eventos, 0, 50);
+        $meio = array_slice($eventos, 0, self::EVENTOS_MAX - 1 - ($conclusao ? 1 : 0));
+
+        return [...($conclusao ? [$conclusao] : []), ...$meio, $confirmacao];
     }
 
     private function reais(float $valor): string

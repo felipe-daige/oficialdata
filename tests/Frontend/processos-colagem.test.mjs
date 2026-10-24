@@ -161,3 +161,36 @@ test('erro de rede no poll tenta de novo no próximo tique, sem desistir', async
     await rodarTimers(t);
     assert.equal(t.timers.size, 1);
 });
+
+// ── Revisão final (24/10/2026) ───────────────────────────────────────────────────────────────────
+test('status 500 em JSON não mata a atualização: tenta de novo no próximo tique', async () => {
+    const t = tela(retrato('andamento'));
+    t.ctx.fetch = async () => ({ ok: false, status: 500, json: async () => ({ message: 'Server Error' }) });
+    t.ctx.window.iniciarColagem();
+    await rodarTimers(t);
+    assert.equal(t.timers.size, 1);
+});
+
+test('concluída com número fora da busca: a frase aponta para "Não entraram"', () => {
+    const base = retrato('concluida');
+    const t = tela({ ...base, contagem: { ...base.contagem, fora: 2 } });
+    assert.equal(t.root.querySelector('[data-colagem-frase]').textContent, 'Os 2 que não entraram estão abaixo do mapa, com o motivo.');
+});
+
+test('lista só de já monitorados: título próprio e mapa escondido', () => {
+    const base = retrato('concluida');
+    const t = tela({ ...base, tribunais: [], contagem: { acompanhados: 0, concluidos: 0, prontos: 0, em_busca: 0, na_fila: 0, atencao: 0, fora: 0, ja_no_acervo: 3 } });
+    const titulo = t.root.querySelector('[data-colagem-titulo]').children.map((c) => c.textContent).join('');
+    assert.equal(titulo, '3 processos já monitorados entraram na gaveta.');
+    assert.equal(t.root.querySelector('.rede-map').hidden, true);
+});
+
+test('o poll com o mesmo texto não reescreve a região de status (leitor de tela não repete)', async () => {
+    const t = tela(retrato('andamento'));
+    const status = t.root.querySelector('[data-colagem-status]');
+    let escritas = 0;
+    let valor = status.textContent;
+    Object.defineProperty(status, 'textContent', { get: () => valor, set: (v) => { escritas++; valor = v; } });
+    await rodarTimers(t);
+    assert.equal(escritas, 0);
+});

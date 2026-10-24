@@ -190,6 +190,9 @@ class LoteColadoCnj
         mixed $periodo,
         float $precoConfirmado,
     ): array {
+        // Carimbo da colagem tirado NA ENTRADA: uma leitura que termine durante a confirmação (outro
+        // executor já com a varredura reservada) tem de contar como desfecho desta lista.
+        $confirmadaEm = now();
         $saida = fn (?string $erro = null, ?string $codigo = null) => [
             'ok' => $erro === null, 'erro' => $erro, 'codigo' => $codigo, 'gaveta_id' => null,
             'processo_ids' => [], 'cobrado' => 0.0, 'falhas' => [], 'pausados_saldo' => 0, 'colagem_id' => null,
@@ -350,7 +353,7 @@ class LoteColadoCnj
             }
         }
 
-        $resultado['colagem_id'] = $this->registrarColagem($user, $ator, $gaveta, $conf['itens'], $situacoes, $resultado['cobrado']);
+        $resultado['colagem_id'] = $this->registrarColagem($user, $ator, $gaveta, $conf['itens'], $situacoes, $resultado['cobrado'], $confirmadaEm);
 
         return $resultado;
     }
@@ -363,7 +366,7 @@ class LoteColadoCnj
      * @param  list<array<string, mixed>>  $itens  os itens do `conferir`
      * @param  array<string, array{0: string, 1: ?int, 2: ?string}>  $situacoes  número → [situacao, processo_id, erro]
      */
-    private function registrarColagem(User $user, User $ator, ProcessoGaveta $gaveta, array $itens, array $situacoes, float $cobrado): ?int
+    private function registrarColagem(User $user, User $ator, ProcessoGaveta $gaveta, array $itens, array $situacoes, float $cobrado, \DateTimeInterface $confirmadaEm): ?int
     {
         try {
             return ProcessoColagem::create([
@@ -372,7 +375,7 @@ class LoteColadoCnj
                 'gaveta_id' => $gaveta->id,
                 'gaveta_nome' => $gaveta->nome,
                 'cobrado' => $cobrado,
-                'confirmada_em' => now(),
+                'confirmada_em' => $confirmadaEm,
                 'itens' => array_map(function (array $item) use ($situacoes) {
                     [$situacao, $processoId, $erro] = $situacoes[$item['numero']] ?? [ProcessoColagem::FORA, null, null];
 

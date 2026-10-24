@@ -421,3 +421,20 @@ test('falha ao gravar a colagem não derruba a confirmação', function () {
 
     expect($r['ok'])->toBeTrue()->and($r['processo_ids'])->toHaveCount(1)->and($r['colagem_id'])->toBeNull();
 });
+
+test('confirmada_em é o início da confirmação, não o fim (leitura rápida não fica antes do carimbo)', function () {
+    $this->freezeTime();
+    $inicio = now()->toDateTimeString();
+    $this->mock(CobrancaMonitoramento::class, fn ($m) => $m->shouldReceive('cobrarProcesso')->andReturnUsing(function () {
+        \Illuminate\Support\Carbon::setTestNow(now()->addMinutes(5));
+
+        return CobrancaMonitoramento::SEM_SALDO;
+    }));
+    $servico = app(LoteColadoCnj::class);
+    $cnj = loteColadoCnj(44);
+    $conf = $servico->conferir($this->user, $cnj);
+
+    $r = $servico->confirmar($this->user, $this->user, $cnj, 'X', null, null, null, $conf['custo_agora']);
+
+    expect(ProcessoColagem::find($r['colagem_id'])->confirmada_em->toDateTimeString())->toBe($inicio);
+});
