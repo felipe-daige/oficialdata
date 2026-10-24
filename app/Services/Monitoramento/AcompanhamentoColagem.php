@@ -1,0 +1,277 @@
+<?php
+
+namespace App\Services\Monitoramento;
+
+use App\Models\Processo;
+use App\Models\ProcessoColagem;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * O retrato da tela de acompanhamento de uma colagem de CNJ (`/app/processos/listas/{id}`).
+ *
+ * Junta três fontes, nesta ordem de confiança: o registro da confirmação (`processo_colagens`,
+ * o que a lista era e a situação de cada número), o desfecho persistido da primeira leitura
+ * (`monitoramento_execucoes`, só o que aconteceu DEPOIS da confirmação) e, enquanto não há
+ * desfecho, o andamento ao vivo do cache `ProgressoVarredura`. Leitura pura: não escreve nada.
+ *
+ * Honesto por construção: "concluída" só quando todo número acompanhado tem desfecho, e "restam"
+ * só com ritmo medido nesta colagem (três leituras ou mais).
+ *
+ * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+ */
+class AcompanhamentoColagem
+{
+    private const FORA_DO_AR = 'Tribunal fora do ar · tentamos de novo na próxima verificação';
+
+    private const EXCLUIDO = 'Processo excluído do acervo';
+
+    private const RELIGADO = 'já tinha histórico · monitoramento religado';
+
+    public function __construct(private PolosProcesso $polos) {}
+
+    /** @return array<string, mixed> o contrato está no docblock do plano/spec e nos testes */
+    public function snapshot(ProcessoColagem $colagem): array
+    {
+        $userId = (int) $colagem->user_id;
+        $desde = Carbon::parse($colagem->confirmada_em);
+        $itens = array_values((array) $colagem->itens);
+
+        $ids = array_values(array_unique(array_filter(array_map(fn (array $i) => $i['processo_id'] ?? null, $itens))));
+        $processos = $ids === [] ? collect() : Processo::comArquivados()
+            ->where('user_id', $userId)->whereIn('id', $ids)->withCount('movimentacoes')->get()->keyBy('id');
+        $execucoes = $ids === [] ? collect() : DB::table('monitoramento_execucoes')
+            ->where('tipo', RegistroExecucaoMonitoramento::TIPO_PROCESSO)
+            ->where('user_id', $userId)
+            ->whereIn('alvo_id', $ids)
+            ->where('created_at', '>=', $desde)
+            ->orderBy('created_at')->orderBy('id')
+            ->get(['alvo_id', 'desfecho', 'valor_estornado', 'created_at'])
+            ->groupBy('alvo_id')->map(fn (Collection $g) => $g->first());
+
+        $linhas = array_map(fn (array $item) => $this->classificar($item, $processos, $execucoes, $userId), $itens);
+        $publicos = array_column($linhas, 'item');
+
+        $contagem = ['acompanhados' => 0, 'concluidos' => 0, 'prontos' => 0, 'em_busca' => 0,
+            'na_fila' => 0, 'atencao' => 0, 'fora' => 0, 'ja_no_acervo' => 0];
+        foreach ($publicos as $p) {
+            $contagem[$p['grupo']]++;
+        }
+        $contagem['acompanhados'] = count($publicos) - $contagem['fora'] - $contagem['ja_no_acervo'];
+        $contagem['concluidos'] = $contagem['prontos'] + $contagem['atencao'];
+        $concluida = $contagem['concluidos'] === $contagem['acompanhados'];
+
+        $usadas = array_values(array_filter(array_column($linhas, 'execucao')));
+        $ultima = collect($usadas)->map(fn ($e) => Carbon::parse($e->created_at))->max();
+        $encerrada = $concluida ? ($ultima ?? $desde) : null;
+
+        return [
+            'id' => $colagem->id,
+            'estado' => $concluida ? 'concluida' : 'andamento',
+            'confirmada_em' => $desde->toIso8601String(),
+            'encerrada_em' => $encerrada?->toIso8601String(),
+            'restam_segundos' => $concluida ? null : $this->restam($contagem, count($usadas), $desde),
+            'gaveta' => $this->gaveta($colagem),
+            'contagem' => $contagem,
+            'movimentacoes' => (int) array_sum(array_map(fn (array $p) => $p['grupo'] === 'prontos' ? (int) $p['movimentacoes'] : 0, $publicos)),
+            'cobrado' => round((float) $colagem->cobrado, 2),
+            'devolvido' => round((float) array_sum(array_map(fn (array $p) => (float) $p['valor_devolvido'], $publicos)), 2),
+            'tribunais' => $this->tribunais($publicos),
+            'itens' => $publicos,
+            'eventos' => $this->eventos($linhas, $contagem, $desde, (float) $colagem->cobrado, $encerrada),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $item
+     * @return array{item: array<string, mixed>, execucao: ?object}
+     */
+    private function classificar(array $item, Collection $processos, Collection $execucoes, int $userId): array
+    {
+        $pid = isset($item['processo_id']) ? (int) $item['processo_id'] : null;
+        $processo = $pid !== null ? $processos->get($pid) : null;
+        $existe = $processo instanceof Processo && $processo->excluido_em === null;
+        $saida = fn (string $grupo, ?string $etapa = null, ?string $motivo = null, ?float $devolvido = null) => [
+            'numero_formatado' => (string) ($item['numero_formatado'] ?? $item['numero']),
+            'tribunal' => $item['tribunal'] ?? null,
+            'grupo' => $grupo,
+            'etapa' => $etapa,
+            'motivo' => $motivo,
+            'valor_devolvido' => $devolvido,
+            'classe' => $grupo === 'prontos' && $existe ? $processo->classe : null,
+            'polos' => $grupo === 'prontos' && $existe ? $this->polosEmTexto($processo) : null,
+            'movimentacoes' => $grupo === 'prontos' && $existe ? (int) $processo->movimentacoes_count : null,
+            'url' => $existe ? route('app.processos.show', $processo->id) : null,
+        ];
+
+        $situacao = $item['situacao'] ?? ProcessoColagem::FORA;
+
+        if ($situacao === ProcessoColagem::FORA) {
+            return ['item' => $saida('fora', null, $item['motivo'] ?? null), 'execucao' => null];
+        }
+        if ($situacao === ProcessoColagem::JA_MONITORADO) {
+            return ['item' => $saida('ja_no_acervo'), 'execucao' => null];
+        }
+        if ($situacao === ProcessoColagem::FALHA) {
+            return ['item' => $saida('atencao', null, (string) ($item['erro'] ?? 'Não foi possível monitorar.')), 'execucao' => null];
+        }
+        if ($situacao === ProcessoColagem::PAUSADO_SALDO) {
+            return ['item' => $saida('atencao', null, 'Pausado: saldo insuficiente'), 'execucao' => null];
+        }
+        if (! $existe) {
+            return ['item' => $saida('atencao', null, self::EXCLUIDO), 'execucao' => null];
+        }
+        if ($situacao === ProcessoColagem::RELIGADO) {
+            return ['item' => $saida('prontos', self::RELIGADO), 'execucao' => null];
+        }
+
+        if ($execucao = $execucoes->get($pid)) {
+            $devolvido = (float) $execucao->valor_estornado > 0 ? round((float) $execucao->valor_estornado, 2) : null;
+
+            return ['execucao' => $execucao, 'item' => match ($execucao->desfecho) {
+                RegistroExecucaoMonitoramento::NOVIDADE, RegistroExecucaoMonitoramento::SEM_NOVIDADE => $saida('prontos'),
+                RegistroExecucaoMonitoramento::NAO_LOCALIZADO => $saida('atencao', null, 'Não localizado', $devolvido),
+                RegistroExecucaoMonitoramento::SEM_RESPOSTA, RegistroExecucaoMonitoramento::INDISPONIVEL => $saida('atencao', null, self::FORA_DO_AR, $devolvido),
+                default => $saida('atencao', null, 'Não verificado', $devolvido),
+            }];
+        }
+
+        $ao = ProgressoVarredura::ler($userId, $pid);
+        $item = match (true) {
+            $ao === null => $saida('na_fila'),
+            ($ao['estado'] ?? 'andamento') === 'concluido' => $saida('prontos'),
+            ($ao['estado'] ?? 'andamento') === 'nao_localizado' => $saida('atencao', null, 'Não localizado'),
+            ($ao['estado'] ?? 'andamento') !== 'andamento' => $saida('atencao', null, self::FORA_DO_AR),
+            (int) ($ao['etapa'] ?? 1) >= ProgressoVarredura::ETAPA_CONSULTA => $saida('em_busca', (string) ($ao['etapa_label'] ?? 'Consultando o tribunal')),
+            default => $saida('na_fila'),
+        };
+
+        return ['item' => $item, 'execucao' => null];
+    }
+
+    private function polosEmTexto(Processo $processo): ?string
+    {
+        $lados = array_values(array_filter([$this->polos->autora($processo), $this->polos->re($processo)]));
+
+        return $lados === [] ? null : implode(' × ', $lados);
+    }
+
+    /** @param  array<string, int>  $contagem */
+    private function restam(array $contagem, int $comExecucao, Carbon $desde): ?int
+    {
+        if ($comExecucao < 3) {
+            return null;
+        }
+        // Segundos inteiros: a fração de segundo não pode inflar a estimativa.
+        $decorrido = (int) floor(abs(now()->diffInSeconds($desde, true)));
+
+        return (int) ceil(($contagem['em_busca'] + $contagem['na_fila']) * $decorrido / $comExecucao);
+    }
+
+    /** @return array{id: ?int, nome: string, url: ?string, processos: int} */
+    private function gaveta(ProcessoColagem $colagem): array
+    {
+        $gaveta = $colagem->gaveta;
+
+        return [
+            'id' => $gaveta?->id,
+            'nome' => $gaveta?->nome ?? (string) $colagem->gaveta_nome,
+            'url' => $gaveta ? route('app.processos.acervo', ['gaveta' => $gaveta->id, 'modo' => 'lista']) : null,
+            'processos' => $gaveta ? $gaveta->processos()->count() : 0,
+        ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $itens
+     * @return list<array<string, mixed>>
+     */
+    private function tribunais(array $itens): array
+    {
+        $grupos = [];
+        foreach ($itens as $item) {
+            if (in_array($item['grupo'], ['fora', 'ja_no_acervo'], true)) {
+                continue;
+            }
+            $sigla = $item['tribunal'] ?: 'Outros';
+            $grupos[$sigla] ??= ['sigla' => $sigla, 'total' => 0, 'prontos' => 0, 'atencao' => 0, 'em_busca' => 0, 'na_fila' => 0];
+            $grupos[$sigla]['total']++;
+            $grupos[$sigla][$item['grupo']]++;
+        }
+
+        return array_values(array_map(function (array $t) {
+            $estado = match (true) {
+                $t['em_busca'] > 0 => 'consultando',
+                $t['na_fila'] > 0 => 'fila',
+                $t['atencao'] > 0 => 'atencao',
+                default => 'pronto',
+            };
+
+            return [
+                'sigla' => $t['sigla'],
+                'total' => $t['total'],
+                'prontos' => $t['prontos'],
+                'atencao' => $t['atencao'],
+                'estado' => $estado,
+                'resumo' => match ($estado) {
+                    'consultando' => "{$t['prontos']} de {$t['total']} · consultando",
+                    'fila' => "Aguardando a vez · {$t['total']}",
+                    'atencao' => "{$t['prontos']} de {$t['total']} · {$t['atencao']} com atenção",
+                    default => "{$t['total']} de {$t['total']} prontos",
+                },
+            ];
+        }, $grupos));
+    }
+
+    /**
+     * Só fatos registrados: a confirmação, o desfecho de cada leitura e a conclusão. Do mais
+     * recente ao mais antigo.
+     *
+     * @param  list<array{item: array<string, mixed>, execucao: ?object}>  $linhas
+     * @param  array<string, int>  $contagem
+     * @return list<array{em: string, texto: string}>
+     */
+    private function eventos(array $linhas, array $contagem, Carbon $desde, float $cobrado, ?Carbon $encerrada): array
+    {
+        $eventos = [];
+
+        if ($encerrada !== null && $contagem['acompanhados'] > 0) {
+            $texto = 'Busca concluída: '.$contagem['prontos'].($contagem['prontos'] === 1 ? ' pronto' : ' prontos');
+            if ($contagem['atencao'] > 0) {
+                $texto .= ', '.$contagem['atencao'].($contagem['atencao'] === 1 ? ' não entrou' : ' não entraram');
+            }
+            $eventos[] = ['em' => $encerrada->toIso8601String(), 'texto' => $texto];
+        }
+
+        $comExecucao = array_values(array_filter($linhas, fn (array $l) => $l['execucao'] !== null));
+        usort($comExecucao, fn (array $a, array $b) => strcmp((string) $b['execucao']->created_at, (string) $a['execucao']->created_at));
+
+        foreach ($comExecucao as $linha) {
+            $item = $linha['item'];
+            $numero = $item['numero_formatado'];
+            $tribunal = $item['tribunal'] ?: 'tribunal';
+            $devolvido = $item['valor_devolvido'] ? '; '.$this->reais((float) $item['valor_devolvido']).' devolvido' : '';
+            $texto = match ($linha['execucao']->desfecho) {
+                RegistroExecucaoMonitoramento::NOVIDADE, RegistroExecucaoMonitoramento::SEM_NOVIDADE => "{$numero} ({$tribunal}) pronto, ".match ((int) $item['movimentacoes']) {
+                    0 => 'sem movimentações',
+                    1 => 'com 1 movimentação',
+                    default => 'com '.(int) $item['movimentacoes'].' movimentações',
+                },
+                RegistroExecucaoMonitoramento::NAO_LOCALIZADO => "{$numero} não localizado no {$tribunal}{$devolvido}",
+                RegistroExecucaoMonitoramento::SEM_RESPOSTA, RegistroExecucaoMonitoramento::INDISPONIVEL => "{$tribunal} não respondeu para {$numero}; fica para a próxima verificação",
+                default => "{$numero} não verificado{$devolvido}",
+            };
+            $eventos[] = ['em' => Carbon::parse($linha['execucao']->created_at)->toIso8601String(), 'texto' => $texto];
+        }
+
+        $eventos[] = ['em' => $desde->toIso8601String(), 'texto' => 'Lista confirmada: '.$contagem['acompanhados']
+            .($contagem['acompanhados'] === 1 ? ' processo, ' : ' processos, ').$this->reais($cobrado)];
+
+        return array_slice($eventos, 0, 50);
+    }
+
+    private function reais(float $valor): string
+    {
+        return 'R$ '.number_format($valor, 2, ',', '.');
+    }
+}
