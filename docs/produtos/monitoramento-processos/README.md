@@ -1585,6 +1585,7 @@ Teste da conta u583 (19/10): 11 de 24 processos terminaram em "o tribunal não r
 
 ## Log de progresso
 
+- 2026-10-24 — TJCE: o `3…` passa a ser lido no PJe por número, 1º e 2º grau (`tjce_pje_*`), com o recurso acompanhado na mesma passada; o `0…` migrado sai do e-SAJ pela frase "Migrado para o PJe" e deixa de pausar. Base comum com o TJMG (`PjeLegadoPorNumeroProvider`). Contrato em `docs/provedores/tjce/pje.md`; testes em `TjcePjeEsajTest` e `TjcePjeProviderTest`.
 - 2026-10-23 — TJRJ: o `0…` anterior ao eproc passa a ser lido no sistema antigo (DCP) por número (`tjrj_dcp_processos`), pela API pública da Consulta Processual; a `ordem` do ato separa atos iguais no mesmo dia. Contrato em `docs/provedores/tjrj/dcp.md`; testes em `TjrjDcpEprocTest` e `TjrjDcpProviderTest`.
 - 2026-10-23 — TJMG: o `5…` que não migrou para o eproc passa a ser lido no PJe por número (`tjmg_pje_processos`); migrado detectado pela frase do PJe e roteado ao eproc. Contrato em `docs/provedores/tjmg/pje.md`; testes em `TjmgPjeEprocTest` e `TjmgPjeProviderTest`.
 - 2026-10-20 — Carteira por cliente do acervo deixa de contar processo excluído/arquivado (`AcervoAgrupado` usava `getQuery()` e perdia o scope global); +1 teste em `ExcluirProcessosTest`.

@@ -23,6 +23,9 @@ final class RichFacesPje
      * @param  (\Closure(array<string, mixed>): void)|null  $registrar  recebe cada página da origem (evidência)
      * @param  array<string, mixed>  $opcoesHttp  opções Guzzle extras (`proxy`, `force_ip_resolve`)
      * @param  array<string, string>  $cabecalhos
+     * @param  int  $tentativasTransporte  tentativas por requisição quando a CONEXÃO cai (nunca por status
+     *                                     HTTP). O TJCE derruba o TLS no meio da paginação da ficha
+     *                                     (2026-10-23); repetir a página é mais barato que reler a ficha.
      */
     public function __construct(
         private string $base,
@@ -33,7 +36,33 @@ final class RichFacesPje
         private array $opcoesHttp = [],
         private array $cabecalhos = [],
         private int $timeout = 90,
+        private int $tentativasTransporte = 1,
+        private int $pausaTransporteMs = 0,
+        private int $pausaEntreRequisicoesMs = 0,
     ) {}
+
+    /**
+     * Espaça as requisições do portal que corta o TLS em rajada (TJCE, 2026-10-24: ~8 seguidas da
+     * ficha do 1º grau e o 2º grau já caía). Vale entre instâncias também: a ficha e o outro grau
+     * usam núcleos novos, então o relógio é compartilhado por portal.
+     */
+    private function espacar(): void
+    {
+        if ($this->pausaEntreRequisicoesMs <= 0) {
+            return;
+        }
+        $ultima = self::$ultimaPorPortal[$this->base] ?? null;
+        if ($ultima !== null) {
+            $faltam = $this->pausaEntreRequisicoesMs * 1_000_000 - (hrtime(true) - $ultima);
+            if ($faltam > 0) {
+                usleep(intdiv($faltam, 1000));
+            }
+        }
+        self::$ultimaPorPortal[$this->base] = hrtime(true);
+    }
+
+    /** @var array<string, int> */
+    private static array $ultimaPorPortal = [];
 
     public function urlConsulta(): string
     {
@@ -271,7 +300,18 @@ final class RichFacesPje
     {
         $http = Http::withOptions(['cookies' => $this->cookies] + $this->opcoesHttp)
             ->withHeaders($this->cabecalhos)->connectTimeout(10)->timeout($this->timeout);
-        $r = $params === null ? $http->get($url) : $http->asForm()->post($url, $params);
+        $this->espacar();
+        for ($tentativa = 1; ; $tentativa++) {
+            try {
+                $r = $params === null ? $http->get($url) : $http->asForm()->post($url, $params);
+                break;
+            } catch (\Illuminate\Http\Client\ConnectionException $e) {
+                if ($tentativa >= max(1, $this->tentativasTransporte)) {
+                    throw $e;
+                }
+                usleep(1000 * $tentativa * max(0, $this->pausaTransporteMs));
+            }
+        }
         if (! $r->successful() || strlen($r->body()) > 5000000) {
             throw new \RuntimeException('Origem indisponível (HTTP '.$r->status().').');
         }

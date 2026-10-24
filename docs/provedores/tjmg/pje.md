@@ -12,6 +12,9 @@ tags: [judicial, tjmg, pje, contrato]
 Medido em 2026-10-23, R$ 0 (sem captcha, sem login), do IP de produção, sem proxy.
 Implementação: `TjmgPjeProvider` sobre o núcleo `App\Services\Consultas\PjeLegado\RichFacesPje`
 (o mesmo do PJe 1.x do TJBA e do TRF1). Fonte: `tjmg_pje_processos` (`TjmgPjeProcessosFonte`).
+Desde 2026-10-24 provider e fonte herdam de `PjeLegadoPorNumeroProvider` e `PjeLegadoNumeroFonteBase`,
+a base comum com o [PJe do TJCE](../tjce/pje.md); a requisição que perde a conexão é repetida (3×) em
+vez de reler a ficha inteira.
 
 ## Por que existe
 

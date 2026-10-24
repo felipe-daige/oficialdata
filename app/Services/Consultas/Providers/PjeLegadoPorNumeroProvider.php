@@ -193,7 +193,12 @@ abstract class PjeLegadoPorNumeroProvider implements ConsultaProvider
             ['User-Agent' => (string) config("{$chave}.user_agent",
                 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
                 'Accept-Language' => 'pt-BR,pt;q=0.9'],
-            (int) config("{$chave}.timeout", 60));
+            (int) config("{$chave}.timeout", 60),
+            // Queda de conexão no meio da paginação (TJCE, 2026-10-23): repete a página, não a ficha.
+            tentativasTransporte: 3,
+            pausaTransporteMs: (int) config("{$chave}.pausa_retentativa_ms", 3000),
+            // Portal que corta o TLS em rajada (TJCE): espaçamento medido, por portal, entre requisições.
+            pausaEntreRequisicoesMs: (int) config("{$chave}.pausa_entre_requisicoes_ms", 0));
     }
 
     private function padraoCnj(): string

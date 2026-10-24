@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-24
 owner: OficialData
 tags: [judicial, tribunal, tjce]
 ---
@@ -17,9 +17,12 @@ Ramo: **Estadual / Distrito Federal**. Recorte territorial para organizar o trab
 
 Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledger por operação antes de ampliar; disponibilidade não comprova todos os acervos.
 
+**Dois sistemas processuais (24/10/2026):** o PJe numera `3…` (1º e 2º grau) e recebe do e-SAJ o `0…` migrado com o mesmo número; o e-SAJ fica com o `0…`. O PJe é lido por número pelas `tjce_pje_primeiro_grau`/`tjce_pje_segundo_grau`; o migrado sai do e-SAJ pela frase "Migrado para o PJe". Contrato, censo e a proteção contra rajada em [pje.md](pje.md).
+
 ## Documentos neste diretório
 
 - [Fontes](fontes.md): implementações, providers, capacidades e configuração verificados.
+- [PJe 1.x por número](pje.md): contrato da consulta pública do PJe e o roteamento PJe × e-SAJ.
 - Contratos e provas por sistema nos links abaixo; pendência não significa integração entregue.
 
 ## Contratos, provas e contexto
@@ -37,3 +40,4 @@ Há fontes específicas no inventário abaixo. Revisar contrato, fixture e ledge
 ## Log
 
 - 2026-10-07 — Memória separada por tribunal; inventário de código/runtime e referências consolidados, sem nova consulta externa.
+- 2026-10-24 — PJe por número, 1º e 2º grau (`tjce_pje_*`): o `3036376-49.2024`, monitorado desde 21/09 e "não localizado" no e-SAJ, passa a ser lido no PJe com a apelação no 2º grau. Medição gratuita no [ledger](smokes.md).

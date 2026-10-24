@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-24
 owner: OficialData
 tags: [provedor, evidencias, tjce]
 ---
@@ -22,3 +22,23 @@ não autoriza afirmar que o serviço nunca foi testado.
 
 Acrescentar, sem reescrever entradas anteriores: data, operação e escopo, referência de evidência
 privada, resultado, custo de origem/solver e limitações. Nunca salvar segredo ou sessão aqui.
+
+## 2026-10-23/24 — PJe 1.x por número, 1º e 2º grau (gratuito)
+
+- **Operação:** consulta pública `pje-consulta.tjce.jus.br` (`/pje1grau`, `/pje2grau`), do IP de
+  produção, sem proxy, sem captcha (`if (false)`). Custo: R$ 0.
+- **Achados:** `3036376-49.2024.8.06.0001` no 1º grau (89 atos, último 29/09/2026 "Remetidos os Autos
+  (em grau de recurso) para Instância Superior") e no 2º grau (apelação, 8 atos, último 13/10/2026
+  "Conclusos para decisão"); `0251402-28.2022.8.06.0001` (`0…` migrado do e-SAJ, 126 atos, 10 páginas);
+  `3032662-16.2026.8.06.0000` (originário do 2º grau).
+- **Vazio:** `3099991-00.2024.8.06.0001` → tabela vazia, rótulo sem número, nenhuma mensagem.
+- **Censo DJEN (20–21/10):** PJe `3…` 141 (1º) + 3 (2º), PJe `0…` 108; e-SAJ `0…` 47.
+- **Proteção contra rajada:** após dezenas de requisições seguidas, `cURL 56 unexpected eof` em 14 de 15
+  GETs (24/10 04:4x); 5 minutos parado e a leitura completa do `0251402` voltou (126 atos, 5,2 s).
+- **Evidência:** HTML real em `tests/Fixtures/TjcePje/` (nomes trocados por fictícios).
+- **Espaçamento (24/10 04:54–04:56):** com 1,5 s entre requisições, 1º grau (89 atos), 2º grau (8) e
+  `0251402` (126) passaram em sequência; sem ele, a varredura das 04:53 leu o 1º grau e o 2º caiu.
+- **Primeira leitura do `3036376` (id 11395), 24/10 04:53, sem cobrança:** 81 atos do 1º grau gravados
+  como histórico (os 89 da ficha menos atos de texto igual no mesmo dia); o 2º grau caiu na proteção e
+  fica para a varredura agendada (28/10).
+- **Limites:** busca por documento não medida; lote grande na mesma hora não medido.

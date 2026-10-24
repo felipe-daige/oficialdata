@@ -1,6 +1,6 @@
 ---
 status: em-andamento
-atualizado: 2026-10-07
+atualizado: 2026-10-24
 owner: OficialData
 tags: [provedor, catalogo, tjce]
 ---
@@ -18,6 +18,8 @@ Preços, custo de captcha e reservas não são inferidos: autoridade em catálog
 |---|---|---|---|---|---|
 | [tjce_esaj_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjceEsajPrimeiroGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | — |
 | [tjce_esaj_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjceEsajSegundoGrauFonte.php) | `esaj` | Próprio | sim | sim / sim | — |
+| [tjce_pje_primeiro_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjcePjePrimeiroGrauFonte.php) | `tjce_pje` | Próprio (24/10/2026) | sim | fora da vitrine / fora da vitrine | monitoramento por número do `3…` e do `0…` migrado; ver [pje.md](pje.md) |
+| [tjce_pje_segundo_grau](../../../app/Services/Consultas/Fontes/Advocacia/TjcePjeSegundoGrauFonte.php) | `tjce_pje` | Próprio (24/10/2026) | sim | fora da vitrine / fora da vitrine | recurso que mantém o número; ver [pje.md](pje.md) |
 
 ## Evidência e regras compartilhadas
 

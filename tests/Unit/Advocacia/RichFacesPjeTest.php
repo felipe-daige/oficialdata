@@ -155,3 +155,20 @@ it('registra a evidência de cada página, menos a do formulário', function () 
     expect($evidencias)->toHaveCount(1)
         ->and($evidencias[0])->toMatchArray(['titulo' => 'TRF1 — PJe', 'metodo' => 'POST', 'http' => 200]);
 });
+
+it('espaça as requisições quando o portal pede (TJCE corta o TLS em rajada); sem pedido, não espera', function () {
+    Http::fake(['*' => Http::response('<html><body>ok</body></html>')]);
+    $cronometro = function (int $pausaMs): float {
+        $nucleo = new RichFacesPje('https://pje.test', '/pje', new CookieJar, 'Teste', pausaEntreRequisicoesMs: $pausaMs);
+        $inicio = microtime(true);
+        foreach (range(1, 3) as $_) {
+            $nucleo->request('https://pje.test/pje/ConsultaPublica/listView.seam');
+        }
+
+        return microtime(true) - $inicio;
+    };
+
+    // Três requisições, duas esperas: a primeira sai na hora.
+    expect($cronometro(150))->toBeGreaterThanOrEqual(0.3)
+        ->and($cronometro(0))->toBeLessThan(0.15);
+});

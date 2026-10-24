@@ -1073,6 +1073,10 @@ return [
             'user_agent' => env('TJCE_PJE_USER_AGENT', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'),
             'timeout' => (int) env('TJCE_PJE_TIMEOUT', 60),
             'pausa_retentativa_ms' => (int) env('TJCE_PJE_PAUSA_MS', 3000),
+            // 🔴 O TJCE corta o TLS em rajada (~8 requisições seguidas e o 2º grau já caía). Medido em
+            // 2026-10-24: com 1,5 s entre requisições, 1º grau + 2º grau + uma ficha de 10 páginas
+            // passaram em sequência. Ver docs/provedores/tjce/pje.md § Proteção contra rajada.
+            'pausa_entre_requisicoes_ms' => (int) env('TJCE_PJE_PAUSA_ENTRE_MS', 1500),
         ],
 
         /*

@@ -184,6 +184,8 @@ comprovada; disponíveis no sistema e na API às contas elegíveis. A declaraç�
 | `tjba_saj_segundo_grau` | [tjba](tjba/catalogo-operacional.md) | `tjba_saj` | PF, PJ |
 | `tjce_esaj_primeiro_grau` | [tjce](tjce/catalogo-operacional.md) | `esaj` | PF, PJ |
 | `tjce_esaj_segundo_grau` | [tjce](tjce/catalogo-operacional.md) | `esaj` | PF, PJ |
+| `tjce_pje_primeiro_grau` | [tjce](tjce/catalogo-operacional.md) | `tjce_pje` | fora da vitrine (monitoramento por número) |
+| `tjce_pje_segundo_grau` | [tjce](tjce/catalogo-operacional.md) | `tjce_pje` | fora da vitrine (monitoramento por número) |
 | `certidao_tjdft_civel` | [tjdft](tjdft/catalogo-operacional.md) | `tjdft_certidoes` | PJ |
 | `certidao_tjdft_criminal` | [tjdft](tjdft/catalogo-operacional.md) | `tjdft_certidoes` | PJ |
 | `certidao_tjdft_especial` | [tjdft](tjdft/catalogo-operacional.md) | `tjdft_certidoes` | PJ |

@@ -84,7 +84,7 @@ e a matriz por integração/fonte de15/10, abrir [Auditoria de sessões e interv
 | [tjal](tjal/README.md) | 5 | [Catálogo](tjal/catalogo-operacional.md) |
 | [tjam](tjam/README.md) | 2 | [Catálogo](tjam/catalogo-operacional.md) |
 | [tjba](tjba/README.md) | 17 | [Catálogo](tjba/catalogo-operacional.md) |
-| [tjce](tjce/README.md) | 2 | [Catálogo](tjce/catalogo-operacional.md) |
+| [tjce](tjce/README.md) | 4 | [Catálogo](tjce/catalogo-operacional.md) |
 | [tjdft](tjdft/README.md) | 6 | [Catálogo](tjdft/catalogo-operacional.md) |
 | [tjgo](tjgo/README.md) | 20 (processos, 6 negativas automáticas e 13 modalidades sob orçamento/atendimento) | [Catálogo](tjgo/catalogo-operacional.md) |
 | [tjmg](tjmg/README.md) | 6 | [Catálogo](tjmg/catalogo-operacional.md) |
@@ -347,6 +347,7 @@ por associação. “Gate não” não foi alterado por causa desta auditoria.
 | [`tjba_saj_segundo_grau`](tjba/README.md) | `tjba_saj` | N0 | não se aplica; **P/HP** | rede/HTTP e contrato no uso | G=sim; V=PF/PJ; 2026-10-04 01:48:59 sucesso | HP `http_tjba_saj` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; consultar ledger antes de declarar saúde atual |
 | [`tjce_esaj_primeiro_grau`](tjce/README.md) | `esaj` | N0/C1 | público; jar/WAF efêmero nos caminhos condicionais; **ES/P** | rede, bloqueio, vazio suspeito e parsing; canário por tribunal | G=sim; V=PF/PJ; 2026-10-13 07:02:09 nao_encontrado | Canário limitado ao acervo/controles configurados; não cobre todos os ramos eproc |
 | [`tjce_esaj_segundo_grau`](tjce/README.md) | `esaj` | N0/C1 | público; jar/WAF efêmero nos caminhos condicionais; **ES/P** | rede, bloqueio, vazio suspeito e parsing; canário por tribunal | G=sim; V=PF/PJ; sem registro 30d | Canário limitado ao acervo/controles configurados; não cobre todos os ramos eproc |
+| [`tjce_pje_primeiro_grau`](tjce/pje.md) / [`tjce_pje_segundo_grau`](tjce/pje.md) | `tjce_pje` | C1: cookie anônimo/JSF por busca, sem login nem captcha | jar/ViewState por operação; sem canário | 🔴 proteção contra rajada (TLS cortado, `cURL 56`), reCaptcha religado, mensagem na pesquisa | G=não (fora da vitrine, só número); medição gratuita 2026-10-23/24 no [ledger](tjce/smokes.md) | Sem canário; espaçamento de 1,5 s medido (24/10), lote grande não |
 | [`certidao_tjdft_civel`](tjdft/README.md) | `tjdft_certidoes` | N0 | não se aplica; **P/HP** | rede/HTTP e contrato no uso | G=sim; V=PJ; 2026-10-07 22:48:48 retry | HP `http_tjdft_certidao` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; consultar ledger antes de declarar saúde atual |
 | [`certidao_tjdft_criminal`](tjdft/README.md) | `tjdft_certidoes` | N0 | não se aplica; **P/HP** | rede/HTTP e contrato no uso | G=sim; V=PJ; sem registro 30d | HP `http_tjdft_certidao` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; consultar ledger antes de declarar saúde atual |
 | [`certidao_tjdft_especial`](tjdft/README.md) | `tjdft_certidoes` | N0 | não se aplica; **P/HP** | rede/HTTP e contrato no uso | G=sim; V=PJ; sem registro 30d | HP `http_tjdft_certidao` (20/10): prova a entrada/contrato sem documento, não a consulta nem a emissão; consultar ledger antes de declarar saúde atual |

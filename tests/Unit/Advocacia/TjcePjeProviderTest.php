@@ -25,7 +25,8 @@ if (! function_exists('tjcePjePosts')) {
 }
 
 beforeEach(function () {
-    config(['consultas.providers.tjce_pje.habilitado' => true, 'consultas.providers.tjce_pje.pausa_retentativa_ms' => 0]);
+    config(['consultas.providers.tjce_pje.habilitado' => true, 'consultas.providers.tjce_pje.pausa_retentativa_ms' => 0,
+        'consultas.providers.tjce_pje.pausa_entre_requisicoes_ms' => 0]);
     Http::preventStrayRequests();
 });
 
@@ -70,6 +71,24 @@ it('2º grau: o recurso mantém o número e é lido no pje2grau', function () {
         ->and($p['ultimas_movimentacoes'])->toHaveCount(8)
         ->and($p['ultimas_movimentacoes'][0])->toBe(['data' => '13/10/2026 16:16:42', 'movimento' => 'Conclusos para decisão'])
         ->and(tjcePjePosts()->first()->url())->toStartWith('https://pje-consulta.tjce.jus.br/pje2grau/ConsultaPublica/listView.seam;jsessionid=');
+});
+
+it('conexão que cai no meio da paginação repete só aquela página, não a ficha inteira', function () {
+    // Medido em 2026-10-23 no `0251402-28.2022` (126 atos, 10 páginas): o TJCE derruba a conexão TLS
+    // de vez em quando ("unexpected eof"), e reler a ficha inteira a cada queda falhava as três vezes.
+    $seq = Http::fakeSequence()->push(tjcePjeFixture('formulario-1g.html'))->push(tjcePjeFixture('relacao-numero-1g.html'))
+        ->push(tjcePjeFixture('ficha-1g-p1.html'))->push(tjcePjeFixture('ficha-1g-p2.html'))
+        ->pushResponse(Http::failedConnection('OpenSSL SSL_read: unexpected eof while reading'));
+    foreach (range(3, 6) as $pagina) {
+        $seq->push(tjcePjeFixture("ficha-1g-p{$pagina}.html"));
+    }
+
+    $r = app(TjcePjeProvider::class)->consultar('tjce-pje/primeiro-grau', ['processo' => '30363764920248060001']);
+
+    expect($r->status)->toBe('sucesso')
+        ->and($r->raw['data'][0]['processos'][0]['ultimas_movimentacoes'])->toHaveCount(89)
+        // formulário, relação, 6 páginas da ficha e UMA repetição.
+        ->and(Http::recorded())->toHaveCount(9);
 });
 
 it('número que o PJe do TJCE não tem é nao_encontrado', function () {
