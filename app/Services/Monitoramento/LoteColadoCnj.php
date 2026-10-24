@@ -4,12 +4,14 @@ namespace App\Services\Monitoramento;
 
 use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Processo;
+use App\Models\ProcessoColagem;
 use App\Models\ProcessoGaveta;
 use App\Models\User;
 use App\Services\SaldoService;
 use App\Support\Monitoramento\NumeroCnj;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Lote colado de números CNJ: o usuário cola até 100 números, vê o total e confirma uma vez.
@@ -176,7 +178,7 @@ class LoteColadoCnj
     }
 
     /**
-     * @return array{ok: bool, erro: ?string, codigo: ?string, gaveta_id: ?int, processo_ids: list<int>, cobrado: float, falhas: list<array{numero: string, erro: string}>, pausados_saldo: int}
+     * @return array{ok: bool, erro: ?string, codigo: ?string, gaveta_id: ?int, processo_ids: list<int>, cobrado: float, falhas: list<array{numero: string, erro: string}>, pausados_saldo: int, colagem_id: ?int}
      */
     public function confirmar(
         User $user,
@@ -190,7 +192,7 @@ class LoteColadoCnj
     ): array {
         $saida = fn (?string $erro = null, ?string $codigo = null) => [
             'ok' => $erro === null, 'erro' => $erro, 'codigo' => $codigo, 'gaveta_id' => null,
-            'processo_ids' => [], 'cobrado' => 0.0, 'falhas' => [], 'pausados_saldo' => 0,
+            'processo_ids' => [], 'cobrado' => 0.0, 'falhas' => [], 'pausados_saldo' => 0, 'colagem_id' => null,
         ];
 
         $conf = $this->conferir($user, $texto, $periodo);
@@ -238,6 +240,7 @@ class LoteColadoCnj
 
         $ativados = [];   // Processo, na ordem de ligar
         $anexados = [];   // ids anexados à gaveta NESTA chamada
+        $situacoes = [];  // número → [situacao, processo_id, erro], para o registro da colagem
 
         foreach ($this->ordemDeLigar($conf['itens'], $existentes) as $i) {
             $item = $conf['itens'][$i];
@@ -248,7 +251,9 @@ class LoteColadoCnj
             );
 
             if (! $r['ok'] || ! $r['processo'] instanceof Processo) {
-                $resultado['falhas'][] = ['numero' => $item['numero'], 'erro' => (string) ($r['erro'] ?? 'Não foi possível monitorar.')];
+                $erro = (string) ($r['erro'] ?? 'Não foi possível monitorar.');
+                $resultado['falhas'][] = ['numero' => $item['numero'], 'erro' => $erro];
+                $situacoes[$item['numero']] = [ProcessoColagem::FALHA, null, $erro];
 
                 continue;
             }
@@ -261,8 +266,11 @@ class LoteColadoCnj
         // Os já monitorados também entram na gaveta.
         $jaMonitorados = Processo::where('user_id', $user->id)
             ->whereIn('numero_cnj', array_column(array_filter($conf['itens'], fn ($i) => $i['grupo'] === 'monitorado'), 'numero'))
-            ->pluck('id')->all();
-        $this->anexar($gaveta, $jaMonitorados);
+            ->pluck('id', 'numero_cnj')->all();
+        $this->anexar($gaveta, array_values($jaMonitorados));
+        foreach ($jaMonitorados as $numero => $id) {
+            $situacoes[$numero] = [ProcessoColagem::JA_MONITORADO, (int) $id, null];
+        }
 
         $resultado['processo_ids'] = array_map(fn (Processo $p) => $p->id, $ativados);
 
@@ -294,8 +302,12 @@ class LoteColadoCnj
         // reserva de 15 min vencer — o `finally` só poupa essa espera.
         try {
             foreach ($ativados as $p) {
+                // Padrão: a leitura sai (paga aqui, pré-paga antes ou reservada por outro executor).
+                $situacoes[$p->numero_cnj] = [ProcessoColagem::BUSCANDO, $p->id, null];
+
                 if (! $this->semHistorico($p)) {
                     // A linha de base já existe: só agenda a próxima, sem cobrar nem consultar.
+                    $situacoes[$p->numero_cnj] = [ProcessoColagem::RELIGADO, $p->id, null];
                     $p->update(['proxima_varredura_em' => $p->momentoDaVarredura(now()->addDays(max(1, (int) $p->frequencia_dias)))]);
 
                     continue;
@@ -320,12 +332,14 @@ class LoteColadoCnj
                         break;
                     case CobrancaMonitoramento::SEM_SALDO:
                         $resultado['pausados_saldo']++;
+                        $situacoes[$p->numero_cnj] = [ProcessoColagem::PAUSADO_SALDO, $p->id, null];
                         break;
                     case CobrancaMonitoramento::AGENDADA:
                         // Outro executor já reservou esta varredura: ele lê, e ninguém é cobrado duas vezes.
                         break;
                     default:
                         $resultado['falhas'][] = ['numero' => $p->numero_cnj, 'erro' => 'Não foi possível cobrar a primeira verificação.'];
+                        $situacoes[$p->numero_cnj] = [ProcessoColagem::FALHA, $p->id, 'Não foi possível cobrar a primeira verificação.'];
                 }
             }
         } finally {
@@ -336,7 +350,50 @@ class LoteColadoCnj
             }
         }
 
+        $resultado['colagem_id'] = $this->registrarColagem($user, $ator, $gaveta, $conf['itens'], $situacoes, $resultado['cobrado']);
+
         return $resultado;
+    }
+
+    /**
+     * O retrato desta confirmação para a tela de acompanhamento. Roda depois de tudo cobrado e
+     * despachado, e nunca derruba a confirmação: sem ele a lista só perde a tela própria (o
+     * drawer cai na gaveta), e o dinheiro já saiu.
+     *
+     * @param  list<array<string, mixed>>  $itens  os itens do `conferir`
+     * @param  array<string, array{0: string, 1: ?int, 2: ?string}>  $situacoes  número → [situacao, processo_id, erro]
+     */
+    private function registrarColagem(User $user, User $ator, ProcessoGaveta $gaveta, array $itens, array $situacoes, float $cobrado): ?int
+    {
+        try {
+            return ProcessoColagem::create([
+                'user_id' => $user->id,
+                'criado_por' => $ator->id,
+                'gaveta_id' => $gaveta->id,
+                'gaveta_nome' => $gaveta->nome,
+                'cobrado' => $cobrado,
+                'confirmada_em' => now(),
+                'itens' => array_map(function (array $item) use ($situacoes) {
+                    [$situacao, $processoId, $erro] = $situacoes[$item['numero']] ?? [ProcessoColagem::FORA, null, null];
+
+                    return [
+                        'numero' => $item['numero'],
+                        'numero_formatado' => $item['numero_formatado'],
+                        'tribunal' => $item['tribunal'],
+                        'grupo' => $item['grupo'],
+                        'motivo' => $item['motivo'],
+                        'preco' => $item['preco'],
+                        'situacao' => $situacao,
+                        'processo_id' => $processoId,
+                        'erro' => $erro,
+                    ];
+                }, $itens),
+            ])->id;
+        } catch (\Throwable $e) {
+            Log::warning('processos.colagem.nao_registrada', ['user_id' => $user->id, 'gaveta_id' => $gaveta->id, 'erro' => $e->getMessage()]);
+
+            return null;
+        }
     }
 
     /**

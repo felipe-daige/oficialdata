@@ -419,6 +419,7 @@ return new class extends Migration
         $this->prepararEncerramentosMonitoramento();
         $this->prepararGavetasProcessos();
         $this->prepararPrepagoProcessos();
+        $this->prepararColagensProcessos();
     }
 
     /**
@@ -634,6 +635,34 @@ return new class extends Migration
                 $table->timestamp('encerrado_em');
                 $table->unsignedBigInteger('encerrado_por')->nullable();
                 $table->index(['tipo', 'alvo_id']);
+            });
+        }
+    }
+
+    /**
+     * Colagem de CNJ confirmada (24/10/2026): o retrato de UMA confirmação do lote colado, para a
+     * tela de acompanhamento (`/app/processos/listas/{id}`) continuar contando o que houve dias
+     * depois. Existe porque a lista colada sumia com a resposta do confirmar (números com erro,
+     * tribunal não atendido e falhas ao ativar só viviam no navegador) e porque uma gaveta recebe
+     * várias colagens (mesmo nome = mesma gaveta). `itens` guarda cada número com a situação que
+     * a confirmação lhe deu; o desfecho da busca vem de `monitoramento_execucoes`. `gaveta_id`
+     * fica nulo se a gaveta for excluída (`gaveta_nome` preserva o nome); `criado_por` é o ator.
+     * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+     */
+    public function prepararColagensProcessos(): void
+    {
+        if (! Schema::hasTable('processo_colagens')) {
+            Schema::create('processo_colagens', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
+                $table->unsignedBigInteger('criado_por')->nullable();
+                $table->foreignId('gaveta_id')->nullable()->constrained('processo_gavetas')->nullOnDelete();
+                $table->string('gaveta_nome', 120);
+                $table->jsonb('itens');
+                $table->decimal('cobrado', 12, 2)->default(0);
+                $table->timestamp('confirmada_em');
+                $table->timestamps();
+                $table->index(['user_id', 'gaveta_id']);
             });
         }
     }

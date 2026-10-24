@@ -3,10 +3,12 @@
 use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Cliente;
 use App\Models\Processo;
+use App\Models\ProcessoColagem;
 use App\Models\ProcessoGaveta;
 use App\Models\ProcessoMovimentacao;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
+use App\Services\Monitoramento\CobrancaMonitoramento;
 use App\Services\Monitoramento\LoteColadoCnj;
 use App\Services\Monitoramento\ProgressoVarredura;
 use App\Services\Monitoramento\TribunalRouter;
@@ -352,4 +354,70 @@ test('conferir diz se falta saldo da conta ou cota do membro', function () {
         ->and($semCota['saldo_suficiente'])->toBeFalse()
         ->and($semCota['saldo_motivo'])->toBe('cota')
         ->and($semCota['saldo_mensagem'])->toContain('limite de gasto');
+});
+
+// ── Registro da colagem (acompanhamento em tela própria, 2026-10-24) ──────────────────────────────
+// Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+
+test('confirmar grava a colagem com a situação de cada número', function () {
+    $monitorado = loteColadoCnj(30);
+    $jaMon = Processo::create(['user_id' => $this->user->id, 'numero_cnj' => Processo::normalizarNumero($monitorado), 'monitorado' => true]);
+    $naoAtendido = loteColadoCnj(5, '3.00', '2024', '0000');
+    $texto = implode("\n", [loteColadoCnj(10), $monitorado, $naoAtendido, '0000000-00.2024.8.26.0019']);
+    $conf = $this->servico->conferir($this->user, $texto);
+
+    $r = $this->servico->confirmar($this->user, $this->user, $texto, 'Lista X', null, null, null, $conf['custo_agora']);
+
+    $c = ProcessoColagem::findOrFail($r['colagem_id']);
+    $por = collect($c->itens)->keyBy('numero');
+    $buscar = Processo::normalizarNumero(loteColadoCnj(10));
+    expect($c->user_id)->toBe($this->user->id)
+        ->and($c->gaveta_id)->toBe($r['gaveta_id'])->and($c->gaveta_nome)->toBe('Lista X')
+        ->and((float) $c->cobrado)->toBe($r['cobrado'])->and($c->confirmada_em)->not->toBeNull()
+        ->and($por[$buscar]['situacao'])->toBe(ProcessoColagem::BUSCANDO)
+        ->and($por[$buscar]['processo_id'])->toBe($r['processo_ids'][0])
+        ->and($por[$buscar]['tribunal'])->toBe('TJSP')
+        ->and($por[Processo::normalizarNumero($monitorado)]['situacao'])->toBe(ProcessoColagem::JA_MONITORADO)
+        ->and($por[Processo::normalizarNumero($monitorado)]['processo_id'])->toBe($jaMon->id)
+        ->and($por[Processo::normalizarNumero($naoAtendido)]['situacao'])->toBe(ProcessoColagem::FORA)
+        ->and(collect($c->itens)->where('grupo', 'invalido')->first()['situacao'])->toBe(ProcessoColagem::FORA);
+});
+
+test('religado que já tem histórico entra como religado, sem leitura nova', function () {
+    $cnj = loteColadoCnj(40);
+    Processo::create(['user_id' => $this->user->id, 'numero_cnj' => Processo::normalizarNumero($cnj),
+        'monitorado' => false, 'ultima_verificacao_em' => now()->subDay()]);
+    $conf = $this->servico->conferir($this->user, $cnj);
+
+    $r = $this->servico->confirmar($this->user, $this->user, $cnj, 'X', null, null, null, $conf['custo_agora']);
+
+    expect(ProcessoColagem::find($r['colagem_id'])->itens[0]['situacao'])->toBe(ProcessoColagem::RELIGADO);
+});
+
+test('sem saldo no meio da cobrança o número fica pausado_saldo', function () {
+    $this->mock(CobrancaMonitoramento::class, fn ($m) => $m->shouldReceive('cobrarProcesso')->andReturn(CobrancaMonitoramento::SEM_SALDO));
+    $servico = app(LoteColadoCnj::class);
+    $cnj = loteColadoCnj(41);
+    $conf = $servico->conferir($this->user, $cnj);
+
+    $r = $servico->confirmar($this->user, $this->user, $cnj, 'X', null, null, null, $conf['custo_agora']);
+
+    expect($r['pausados_saldo'])->toBe(1)
+        ->and(ProcessoColagem::find($r['colagem_id'])->itens[0]['situacao'])->toBe(ProcessoColagem::PAUSADO_SALDO);
+});
+
+test('recusa por preço não grava colagem', function () {
+    $r = $this->servico->confirmar($this->user, $this->user, loteColadoCnj(42), 'X', null, null, null, 0.01);
+
+    expect($r['ok'])->toBeFalse()->and($r['colagem_id'])->toBeNull()->and(ProcessoColagem::count())->toBe(0);
+});
+
+test('falha ao gravar a colagem não derruba a confirmação', function () {
+    \Illuminate\Support\Facades\Schema::drop('processo_colagens');
+    $cnj = loteColadoCnj(43);
+    $conf = $this->servico->conferir($this->user, $cnj);
+
+    $r = $this->servico->confirmar($this->user, $this->user, $cnj, 'X', null, null, null, $conf['custo_agora']);
+
+    expect($r['ok'])->toBeTrue()->and($r['processo_ids'])->toHaveCount(1)->and($r['colagem_id'])->toBeNull();
 });
