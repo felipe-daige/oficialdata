@@ -192,6 +192,10 @@ class ProcessosController extends Controller
         $gaveta = ctype_digit((string) $request->get('gaveta'))
             ? $gavetas->firstWhere('id', (int) $request->get('gaveta'))
             : null;
+        // Volta à tela do acompanhamento: a colagem mais recente da gaveta ativa, escopada pelo dono.
+        // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+        $colagemDaGaveta = $gaveta ? \App\Models\ProcessoColagem::where('user_id', $userId)
+            ->where('gaveta_id', $gaveta->id)->latest('confirmada_em')->value('id') : null;
 
         $perPage = 25;
         $page = max(1, (int) $request->get('page', 1));
@@ -208,6 +212,7 @@ class ProcessosController extends Controller
             'tribunal' => $request->get('tribunal'),
             'gavetas' => $gavetas,
             'gaveta' => $gaveta,
+            'colagemDaGaveta' => $colagemDaGaveta ? route('app.processos.colagens.show', $colagemDaGaveta) : null,
             'tribunaisDisponiveis' => Processo::where('user_id', $userId)
                 ->whereNotNull('tribunal')->distinct()->pluck('tribunal')
                 ->mapWithKeys(fn ($codigo) => [$codigo => TribunalCnj::sigla($codigo)])

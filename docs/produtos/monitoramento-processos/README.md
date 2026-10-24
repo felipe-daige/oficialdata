@@ -9,8 +9,11 @@ tags: [produtos, monitoramento-processos]
 
 - [x] Colar até 100 CNJ, conferir sem cobrar, confirmar uma vez e achar tudo numa gaveta do acervo;
   cliente opcional. Contrato e dinheiro em [colar-varios-cnj.md](colar-varios-cnj.md).
+- [x] Tela própria de acompanhamento da lista colada, estilo Rede Oficial (`/app/processos/listas/{id}`),
+  com o botão grande para a gaveta ao concluir. [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md).
 
 Log 21/10/2026 — Lote colado de CNJ entregue (gaveta, pré-pago com devolução pelo valor guardado, drawer); 82 testes PHP, 30 node, validação visual claro/escuro.
+Log 24/10/2026 — Acompanhamento do lote colado em tela própria (registro `processo_colagens`, mapa de tribunais, "Não entraram", link na gaveta); drawer só navega.
 Log 23/10/2026 — Revisão final do lote colado: vincular por recorte respeita a gaveta, pré-pago no banco (`processos.prepago_valor`) consumido pela cobrança, trilha da devolução, CPF/CNPJ não viram inválido, drawer que não para ao fechar; visual de foco/hover/estado final.
 
 ## Excluir processo do acervo — 20/10/2026
@@ -627,6 +630,7 @@ Contrato e evidências: [provedor TJBA](../../provedores/tjba/sistemas.md).
 | ✅ `concluido` | [`busca-por-documento.md`](busca-por-documento.md) | Busca de processos por CPF/CNPJ |
 | ⏳ `em-andamento` | [`eproc-direto.md`](eproc-direto.md) | TRF6, TJMG e TJRJ operacionais; RS/SC implementados, aguardando homologação |
 | ✅ `concluido` | [`espera-fora-do-modal.md`](espera-fora-do-modal.md) | A espera sai do modal |
+| ✅ `concluido` | [`colar-varios-cnj-acompanhamento.md`](colar-varios-cnj-acompanhamento.md) | Tela própria de acompanhamento do lote colado, estilo Rede Oficial (entregue em 2026-10-24) |
 | ✅ `concluido` | [`linha-do-tempo.md`](linha-do-tempo.md) | Linha do tempo do processo (`/app/processos/{id}`) |
 | 🟡 `em-andamento` | [`monitorar-a-partir-do-card.md`](monitorar-a-partir-do-card.md) | Botão "Monitorar" nos processos listados nos cards de consulta (processo e/ou vigilância, cobertura pelo `TribunalRouter`) |
 | ✅ `concluido` | [`painel-precisa-de-voce.md`](painel-precisa-de-voce.md) | Painel `/app/processos` — "o que precisa de você" |

@@ -34,6 +34,8 @@ try {
     $g2 = App\Models\ProcessoGaveta::create(['user_id' => $user->id, 'nome' => 'Carteira Aurora', 'criado_por' => $user->id]);
     $g1->processos()->attach([$p->id, $p2->id]);
     $g2->processos()->attach([$p->id]);
+    // Gaveta que veio de uma colagem: o cabeçalho ganha "Ver a busca desta lista" (24/10/2026).
+    App\Models\ProcessoColagem::create(['user_id' => $user->id, 'gaveta_id' => $g1->id, 'gaveta_nome' => $g1->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
     $controller = app(App\Http\Controllers\Dashboard\ProcessosController::class);
     $render = function ($path, $method) use ($app, $controller) {
         $req = Illuminate\Http\Request::create('https://processos.test'.$path);

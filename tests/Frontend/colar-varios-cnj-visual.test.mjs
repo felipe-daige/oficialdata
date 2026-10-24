@@ -93,7 +93,7 @@ for(const w of [1440,390])for(const theme of ['light','dark']){
  await page.keyboard.press('Escape');assert.deepEqual(errors,[]);await page.close();
  // gaveta ativa
  c=await open(w,theme,'gaveta');({page,errors}=c);
- await noOverflow(page,w,'gaveta');assert.equal(await page.locator('[data-faixa-gavetas] a').count(),2);
+ await noOverflow(page,w,'gaveta');assert.equal(await page.locator('[data-faixa-gavetas] a[aria-current]').count(),2);assert.equal(await page.locator('[data-gaveta-cabecalho] a',{hasText:'Ver a busca desta lista'}).count(),1);
  assert.match(await page.locator('[data-gaveta-titulo]').innerText(),/^Gaveta: Lista de 21\/10\/2026 09:15 · 2 processos$/);
  await shot(page,`gaveta-ativa-${w}-${theme}`,true);
  await page.locator('#btn-renomear-gaveta').click();await page.waitForTimeout(200);assert.ok(await page.locator('[data-gaveta-cabecalho] input').count()>0);

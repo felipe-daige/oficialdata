@@ -184,6 +184,12 @@
                             class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Renomear</button>
                     <button type="button" id="btn-excluir-gaveta"
                             class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Excluir</button>
+                    @if($colagemDaGaveta ?? null)
+                        {{-- A tela da busca desta lista (acompanhamento da colagem mais recente). --}}
+                        <a href="{{ $colagemDaGaveta }}" data-link
+                           class="inline-flex items-center rounded border border-gray-300 bg-white text-sm font-medium px-3 hover:bg-gray-50"
+                           style="min-height: 2.75rem">Ver a busca desta lista</a>
+                    @endif
                 </div>
             @endif
         </div>

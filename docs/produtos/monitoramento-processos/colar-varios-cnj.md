@@ -10,6 +10,9 @@ tags: [produtos, monitoramento-processos, cnj, lote, gaveta]
 > Pedido do Felipe em 2026-10-21, a partir da carteira da Brasil Salomão (38 processos monitorados
 > na conta 583, colados um a um). Desenho aprovado em conversa no mesmo dia. Parte 2 (planilha)
 > fica para depois e reaproveita tudo daqui.
+>
+> Desde 24/10/2026 o andamento depois de confirmar mora numa tela própria, não no drawer:
+> [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md).
 
 ## Por quê
 

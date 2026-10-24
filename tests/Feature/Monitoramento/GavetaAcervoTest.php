@@ -2,6 +2,7 @@
 
 use App\Jobs\VarrerProcessosJob;
 use App\Models\Processo;
+use App\Models\ProcessoColagem;
 use App\Models\ProcessoGaveta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -145,4 +146,42 @@ test('vincular por recorte o grupo de uma OAB com gaveta só move os processos d
 
     expect($dentro->fresh()->cliente_id)->toBe($cliente->id)
         ->and($fora->fresh()->cliente_id)->toBeNull();
+});
+
+// ── Volta à tela do acompanhamento pela gaveta (24/10/2026) ──────────────────────────────────────
+// Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+
+function colagemDaGavetaAcervo(User $user, ProcessoGaveta $gaveta, string $quando): ProcessoColagem
+{
+    return ProcessoColagem::create(['user_id' => $user->id, 'gaveta_id' => $gaveta->id, 'gaveta_nome' => $gaveta->nome,
+        'itens' => [], 'cobrado' => 0, 'confirmada_em' => $quando]);
+}
+
+test('gaveta com colagem mostra o link do acompanhamento mais recente', function () {
+    $gaveta = ProcessoGaveta::paraNome($this->user->id, 'Carteira out/26', null);
+    $gaveta->processos()->attach(processoDaGavetaAcervo($this->user, '10083157920198260019')->id);
+    colagemDaGavetaAcervo($this->user, $gaveta, '2026-10-20 10:00:00');
+    $nova = colagemDaGavetaAcervo($this->user, $gaveta, '2026-10-23 10:00:00');
+
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&gaveta='.$gaveta->id)
+        ->assertOk()
+        ->assertSee('Ver a busca desta lista')
+        ->assertSee('href="'.e(route('app.processos.colagens.show', $nova->id)).'"', false);
+});
+
+test('gaveta sem colagem não mostra o link', function () {
+    $gaveta = ProcessoGaveta::paraNome($this->user->id, 'Carteira out/26', null);
+    $gaveta->processos()->attach(processoDaGavetaAcervo($this->user, '10083157920198260019')->id);
+
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&gaveta='.$gaveta->id)
+        ->assertOk()->assertDontSee('Ver a busca desta lista');
+});
+
+test('colagem de outra conta com o mesmo gaveta_id não aparece', function () {
+    $gaveta = ProcessoGaveta::paraNome($this->user->id, 'Carteira out/26', null);
+    $gaveta->processos()->attach(processoDaGavetaAcervo($this->user, '10083157920198260019')->id);
+    colagemDaGavetaAcervo(User::factory()->create(), $gaveta, '2026-10-23 10:00:00');
+
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&gaveta='.$gaveta->id)
+        ->assertOk()->assertDontSee('Ver a busca desta lista');
 });
