@@ -194,10 +194,11 @@ test('estado do tribunal segue a precedência consultando > fila > atencao > pro
     ]));
 
     $por = collect($s['tribunais'])->keyBy('sigla');
-    expect($por['TJSP']['estado'])->toBe('consultando')->and($por['TJSP']['resumo'])->toBe('1 de 2 · consultando')
+    expect($por['TJSP']['nome'])->toBe('São Paulo')->and($por['TRT2']['nome'])->toBe('Trabalho — São Paulo (capital e Grande SP)')
+        ->and($por['TJSP']['estado'])->toBe('consultando')->and($por['TJSP']['resumo'])->toBe('1 de 2 · consultando')
         ->and($por['TJMG']['estado'])->toBe('fila')->and($por['TJMG']['resumo'])->toBe('Aguardando a vez · 2')
         ->and($por['TRT2']['estado'])->toBe('atencao')->and($por['TRT2']['resumo'])->toBe('1 de 2 · 1 com atenção')
-        ->and($por['TRF3']['estado'])->toBe('pronto')->and($por['TRF3']['resumo'])->toBe('1 de 1 prontos');
+        ->and($por['TRF3']['estado'])->toBe('pronto')->and($por['TRF3']['resumo'])->toBe('1 de 1 pronto');
 });
 
 test('fora da busca e falhas aparecem com o motivo', function () {

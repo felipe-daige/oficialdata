@@ -1,0 +1,159 @@
+/*
+ * Acompanhamento de uma colagem de CNJ (/app/processos/listas/{id}).
+ * O mapa e o estágio vêm de rede-oficial.css (classes .rede-*); aqui ficam só as peças desta tela:
+ * o botão grande da gaveta, a lista com filtros, "Não entraram" e a linha do tempo.
+ *
+ * O botão tem a ÚNICA exceção registrada à regra "laço que pede atenção" (movimento.md, decisão do
+ * Felipe em 24/10/2026): as ondas contínuas de .colagem-cta--ondas. Movimento reduzido desliga
+ * tudo (a guarda de rede-oficial.css já zera animação dentro de .rede-oficial; a daqui reforça).
+ *
+ * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+ */
+.colagem {
+    --colagem-cta-de: var(--ui-action-solido, #1e4679);
+    --colagem-cta-ate: #2c5f99;
+    --colagem-cta-hover-de: var(--ui-action-hover, #285990);
+    --colagem-cta-hover-ate: #3570b0;
+    --colagem-halo: rgba(30, 70, 121, .12);
+    --colagem-halo-forte: rgba(30, 70, 121, .16);
+    --colagem-sombra: rgba(30, 70, 121, .22);
+    --colagem-sombra-forte: rgba(30, 70, 121, .32);
+    --colagem-onda: 59, 130, 246;
+    --colagem-curva: cubic-bezier(0.2, 0, 0, 1);
+    --colagem-assenta: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-theme="dark"] .colagem {
+    --colagem-cta-ate: #28507c;
+    --colagem-cta-hover-ate: #34679c;
+    --colagem-halo: rgba(139, 188, 244, .16);
+    --colagem-halo-forte: rgba(139, 188, 244, .24);
+    --colagem-sombra: rgba(0, 0, 0, .42);
+    --colagem-sombra-forte: rgba(0, 0, 0, .5);
+    --colagem-onda: 139, 188, 244;
+}
+
+/* ── Botão grande da gaveta ─────────────────────────────────────────────────────────────────── */
+.colagem-acoes { display: flex; flex-wrap: wrap; gap: 12px; padding: 20px 26px; border-bottom: 1px solid var(--ui-border-soft); }
+.colagem-acoes[hidden] { display: none !important; }
+.colagem .colagem-cta {
+    position: relative; flex: 999 1 420px; min-height: 72px; display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 0 28px; border-radius: 10px; color: #ffffff; text-decoration: none;
+    background: linear-gradient(135deg, var(--colagem-cta-de) 0%, var(--colagem-cta-ate) 100%);
+    box-shadow: 0 0 0 4px var(--colagem-halo), 0 10px 24px var(--colagem-sombra);
+    transition: transform 180ms var(--colagem-curva), box-shadow 180ms var(--colagem-curva);
+}
+.colagem .colagem-cta:hover, .colagem .colagem-cta:focus-visible {
+    color: #ffffff; transform: translateY(-2px);
+    background: linear-gradient(135deg, var(--colagem-cta-hover-de) 0%, var(--colagem-cta-hover-ate) 100%);
+    box-shadow: 0 0 0 6px var(--colagem-halo-forte), 0 14px 30px var(--colagem-sombra-forte);
+}
+.colagem .colagem-cta:active { transform: translateY(0) scale(.98); box-shadow: 0 4px 10px var(--colagem-sombra); transition-duration: 90ms; }
+.colagem .colagem-cta:focus-visible { outline: 3px solid var(--ui-focus, #7fb0ff); outline-offset: 3px; }
+.colagem-cta__corpo { display: flex; align-items: center; gap: 16px; }
+.colagem-cta__corpo strong { display: block; font-size: 20px; font-weight: 700; line-height: 1.3; }
+.colagem-cta__corpo span span, .colagem-cta__corpo [data-colagem-cta-sub] { display: block; font-size: 14px; opacity: .92; }
+.colagem-cta__seta { flex-shrink: 0; transition: transform 180ms var(--colagem-curva); }
+.colagem-cta:hover .colagem-cta__seta, .colagem-cta:focus-visible .colagem-cta__seta { transform: translateX(6px); }
+.colagem-cta__halo { position: absolute; inset: 0; border-radius: 10px; pointer-events: none; }
+.colagem-cta__mascara { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; pointer-events: none; }
+.colagem-cta__brilho {
+    position: absolute; top: 0; bottom: 0; left: 0; width: 35%; transform: translateX(-120%);
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .3), rgba(255, 255, 255, 0));
+}
+.colagem-cta:hover .colagem-cta__brilho { transform: translateX(330%); transition: transform 700ms var(--colagem-assenta); }
+/* Chegada: uma vez, quando a busca termina (ou a tela abre já concluída). `backwards`, nunca
+   `both`: o estado final de um keyframe com fill-mode venceria o transform do hover. */
+.colagem-cta--chegando { animation: colagem-chega 500ms var(--colagem-assenta) 150ms backwards; }
+.colagem-cta--chegando .colagem-cta__brilho { animation: colagem-brilho 900ms var(--colagem-assenta) 800ms backwards; }
+.colagem-cta--ondas .colagem-cta__halo { animation: colagem-onda 2.4s var(--colagem-assenta) 1.2s infinite backwards; }
+@keyframes colagem-chega { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes colagem-brilho { from { transform: translateX(-120%); } to { transform: translateX(330%); } }
+@keyframes colagem-onda {
+    0% { box-shadow: 0 0 0 0 rgba(var(--colagem-onda), .55); }
+    100% { box-shadow: 0 0 0 18px rgba(var(--colagem-onda), 0); }
+}
+.colagem-outra {
+    flex: 1 1 200px; min-height: 72px; padding: 0 20px; border: 1px solid var(--ui-border); border-radius: 10px;
+    background: var(--ui-surface); color: var(--ui-text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+    transition: border-color 180ms, background-color 180ms;
+}
+.colagem-outra:hover { border-color: var(--ui-border-strong); background: var(--ui-surface-muted); }
+.colagem-outra:focus-visible { outline: 3px solid var(--ui-focus, #7fb0ff); outline-offset: 3px; }
+.colagem-sem-gaveta { flex: 999 1 420px; align-self: center; color: var(--ui-text-soft); }
+.colagem-sem-gaveta a { color: var(--ui-action); text-decoration: underline; text-underline-offset: 3px; }
+.colagem-restam { display: block; margin-top: 2px; font-weight: 600; color: var(--ui-tint-amber-text); }
+.colagem-selo svg:not(.rede-borda) { position: relative; }
+.colagem-centro span, .colagem-centro strong { display: block; }
+.colagem-centro span { color: var(--rede-blue); }
+.colagem-centro strong { margin-top: 4px; font-size: 16px; }
+.colagem .rede-node { cursor: pointer; font: inherit; color: inherit; }
+/* Jurisdição longa ("Trabalho — São Paulo (capital e Grande SP)") em no máximo duas linhas: o cartão
+   não pode crescer para fora do mapa. O nome inteiro segue no aria-label do botão. */
+.colagem .rede-node strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.colagem .rede-node[aria-pressed="true"] { outline: 3px solid var(--ui-focus, #7fb0ff); outline-offset: 2px; }
+.colagem .rede-node:focus-visible { outline: 3px solid var(--ui-focus, #7fb0ff); outline-offset: 2px; }
+
+/* ── Painéis abaixo do mapa ─────────────────────────────────────────────────────────────────── */
+.colagem-paineis { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 16px; }
+.colagem-coluna { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.colagem-painel { background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 16px; padding: 20px 22px; min-width: 0; }
+.colagem-painel[hidden] { display: none !important; }
+.colagem-painel h3 { font-size: 18px; font-weight: 650; }
+.colagem-painel__cabeca { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 8px; }
+.colagem-painel--atencao { background: var(--ui-tint-amber-bg); border-color: var(--ui-tint-amber-border); }
+.colagem-painel--atencao h3 { color: var(--ui-tint-amber-text); }
+.colagem-eventos { flex: 1 1 320px; }
+.colagem-eventos ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.colagem-evento { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ui-border-soft); }
+.colagem-evento:last-child { border-bottom: 0; }
+.colagem-evento__hora { flex-shrink: 0; color: var(--ui-text-muted); font-variant-numeric: tabular-nums; }
+.colagem-botao {
+    min-height: 44px; padding: 0 14px; border: 1px solid var(--ui-tint-amber-border); border-radius: 8px;
+    background: var(--ui-surface); color: var(--ui-tint-amber-text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.colagem-botao:focus-visible, .colagem-filtro:focus-visible, .colagem-abrir:focus-visible { outline: 3px solid var(--ui-focus, #7fb0ff); outline-offset: 2px; }
+.colagem-nota { margin-top: 8px; color: var(--ui-text-muted); }
+.colagem-nota:empty { display: none; }
+.colagem-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.colagem-filtro {
+    min-height: 44px; padding: 0 12px; border: 1px solid var(--ui-border); border-radius: 8px; background: var(--ui-surface);
+    color: var(--ui-text-soft); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.colagem-filtro[aria-pressed="true"] { background: var(--ui-action-solido, #1e4679); border-color: var(--ui-action-solido, #1e4679); color: #ffffff; }
+.colagem-filtro__n { font-variant-numeric: tabular-nums; opacity: .85; }
+.colagem-filtro--tribunal { border-style: dashed; }
+.colagem-lista { list-style: none; margin: 0; padding: 0; }
+.colagem-linha { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px solid var(--ui-border-soft); }
+.colagem-linha:last-child { border-bottom: 0; }
+.colagem-painel--atencao .colagem-linha { border-bottom-color: var(--ui-tint-amber-border); }
+.colagem-linha__corpo { flex: 1; min-width: 0; }
+.colagem-linha__topo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.colagem-numero { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; overflow-wrap: anywhere; }
+.colagem-tribunal { font-size: 14px; font-weight: 600; color: var(--ui-text-soft); border: 1px solid var(--ui-border); border-radius: 4px; padding: 0 6px; background: var(--ui-surface); }
+.colagem-linha__detalhe { margin-top: 3px; color: var(--ui-text-muted); overflow-wrap: anywhere; }
+.colagem-abrir { flex-shrink: 0; align-self: center; min-height: 44px; display: inline-flex; align-items: center; padding: 0 8px; font-weight: 600; color: var(--ui-action); }
+.colagem-vazio { padding: 16px 0; color: var(--ui-text-muted); }
+/* Marcadores estáticos (sem laço): azul = em busca, verde = pronto, âmbar = atenção, cinza = fila. */
+.colagem-marca {
+    flex-shrink: 0; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 13px; font-weight: 700; line-height: 1; border: 2px solid var(--ui-border);
+}
+.colagem-marca--em_busca { border-color: var(--rede-blue); box-shadow: inset 0 0 0 3px var(--ui-surface), inset 0 0 0 10px var(--rede-blue); }
+.colagem-marca--prontos { border-color: var(--rede-green); color: var(--rede-green); }
+.colagem-marca--atencao, .colagem-marca--fora { border-color: var(--rede-amber); color: var(--rede-amber); }
+.colagem-marca--fora::after { content: '–'; }
+.colagem-marca--na_fila { border-style: dashed; }
+
+@media (max-width: 520px) {
+    .colagem-acoes { padding: 14px 12px; }
+    .colagem .colagem-cta { padding: 0 16px; min-height: 68px; }
+    .colagem-cta__corpo { gap: 12px; }
+    .colagem-cta__corpo strong { font-size: 17px; }
+    .colagem-outra { min-height: 52px; }
+    .colagem-painel { padding: 14px; }
+    .colagem-abrir { padding: 0 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .colagem .colagem-cta, .colagem .colagem-cta__halo, .colagem .colagem-cta__brilho, .colagem .colagem-cta__seta { animation: none !important; transition: none !important; }
+    .colagem .colagem-cta:hover, .colagem .colagem-cta:focus-visible { transform: none; }
+}

@@ -4,6 +4,7 @@ namespace App\Services\Monitoramento;
 
 use App\Models\Processo;
 use App\Models\ProcessoColagem;
+use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -77,7 +78,7 @@ class AcompanhamentoColagem
             'movimentacoes' => (int) array_sum(array_map(fn (array $p) => $p['grupo'] === 'prontos' ? (int) $p['movimentacoes'] : 0, $publicos)),
             'cobrado' => round((float) $colagem->cobrado, 2),
             'devolvido' => round((float) array_sum(array_map(fn (array $p) => (float) $p['valor_devolvido'], $publicos)), 2),
-            'tribunais' => $this->tribunais($publicos),
+            'tribunais' => $this->tribunais($publicos, $this->nomesDosTribunais($itens)),
             'itens' => $publicos,
             'eventos' => $this->eventos($linhas, $contagem, $desde, (float) $colagem->cobrado, $encerrada),
         ];
@@ -183,10 +184,31 @@ class AcompanhamentoColagem
     }
 
     /**
+     * Sigla → jurisdição ("TJSP" → "São Paulo"), lida do próprio número: o retrato guarda só a
+     * sigla, e o cartão do mapa precisa dizer de onde é.
+     *
      * @param  list<array<string, mixed>>  $itens
+     * @return array<string, string>
+     */
+    private function nomesDosTribunais(array $itens): array
+    {
+        $nomes = [];
+        foreach ($itens as $item) {
+            $sigla = $item['tribunal'] ?? null;
+            if ($sigla && ! isset($nomes[$sigla]) && ($segmento = Processo::tribunalDoNumero((string) $item['numero'])) !== null) {
+                $nomes[$sigla] = TribunalCnj::descricao($segmento);
+            }
+        }
+
+        return $nomes;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $itens
+     * @param  array<string, string>  $nomes
      * @return list<array<string, mixed>>
      */
-    private function tribunais(array $itens): array
+    private function tribunais(array $itens, array $nomes): array
     {
         $grupos = [];
         foreach ($itens as $item) {
@@ -199,7 +221,7 @@ class AcompanhamentoColagem
             $grupos[$sigla][$item['grupo']]++;
         }
 
-        return array_values(array_map(function (array $t) {
+        return array_values(array_map(function (array $t) use ($nomes) {
             $estado = match (true) {
                 $t['em_busca'] > 0 => 'consultando',
                 $t['na_fila'] > 0 => 'fila',
@@ -209,6 +231,7 @@ class AcompanhamentoColagem
 
             return [
                 'sigla' => $t['sigla'],
+                'nome' => $nomes[$t['sigla']] ?? null,
                 'total' => $t['total'],
                 'prontos' => $t['prontos'],
                 'atencao' => $t['atencao'],
@@ -217,7 +240,7 @@ class AcompanhamentoColagem
                     'consultando' => "{$t['prontos']} de {$t['total']} · consultando",
                     'fila' => "Aguardando a vez · {$t['total']}",
                     'atencao' => "{$t['prontos']} de {$t['total']} · {$t['atencao']} com atenção",
-                    default => "{$t['total']} de {$t['total']} prontos",
+                    default => "{$t['total']} de {$t['total']} ".($t['total'] === 1 ? 'pronto' : 'prontos'),
                 },
             ];
         }, $grupos));

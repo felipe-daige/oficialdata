@@ -247,6 +247,10 @@ Motion.reduzido()                 a pessoa pediu menos movimento?
 - Laço que pede atenção: bolinha pulsando, anel de status brilhando, CTA respirando. Envelhecem
   mal e prejudicam acessibilidade. O único laço contínuo do sistema é a barra indeterminada, e ela
   existe porque a alternativa (nada na tela) é pior.
+  **Exceção registrada (Felipe, 2026-10-24):** as ondas contínuas do botão "Abrir a gaveta no
+  acervo", na tela concluída do lote colado (`.colagem-cta--ondas` em
+  `public/css/processos-colagem.css`). Vale só ali e some com movimento reduzido. Não estender a
+  outro botão sem nova decisão.
 - Partir de `scale(0)`. Nenhum objeto físico faz isso. Parte de 0.96–0.98.
 - Dar à saída o mesmo peso da entrada. A atenção da pessoa já está no que vem depois.
 - Uma duração para tudo. Elemento menor anima mais rápido.
