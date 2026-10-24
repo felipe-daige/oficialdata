@@ -357,6 +357,33 @@ test('conferir diz se falta saldo da conta ou cota do membro', function () {
         ->and($semCota['saldo_mensagem'])->toContain('limite de gasto');
 });
 
+// Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-conferencia.md (detalhe 2)
+test('saldo da conta curto diz quanto falta, o saldo e a recarga mínima; cota e saldo cheio não', function () {
+    $texto = loteColadoTexto(10, 20);
+
+    $pobre = User::factory()->create();
+    app(SaldoService::class)->add($pobre, 0.10, 'manual_add');
+    $curto = $this->servico->conferir($pobre, $texto);
+
+    expect($curto['saldo_motivo'])->toBe('saldo')
+        ->and($curto['custo_agora'])->toBeGreaterThan(0.10)
+        ->and($curto['saldo_atual'])->toBe(0.10)
+        ->and($curto['saldo_falta'])->toBe(round($curto['custo_agora'] - 0.10, 2))
+        ->and($curto['recarga_minima'])->toBe(app(\App\Services\PricingCatalogService::class)->getMinimumDeposit());
+
+    $cheio = $this->servico->conferir($this->user, $texto);
+    expect($cheio['saldo_suficiente'])->toBeTrue()
+        ->and($cheio)->not->toHaveKey('saldo_falta');
+
+    $cota = Mockery::mock(\App\Services\Accounts\CotaMembroService::class);
+    $cota->shouldReceive('bloqueia')->andReturn(true);
+    $cota->shouldReceive('membroAtual')->andReturn(null);
+    app()->instance(\App\Services\Accounts\CotaMembroService::class, $cota);
+    $semCota = $this->servico->conferir($this->user, $texto);
+    expect($semCota['saldo_motivo'])->toBe('cota')
+        ->and($semCota)->not->toHaveKey('saldo_falta');
+});
+
 // ── Registro da colagem (acompanhamento em tela própria, 2026-10-24) ──────────────────────────────
 // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
 

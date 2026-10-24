@@ -35,4 +35,18 @@ class ProcessoGaveta extends Model
             ['criado_por' => $criadoPor],
         );
     }
+
+    /**
+     * Gavetas da conta para a busca do drawer "Colar vários" (nome + quantos processos), que diz se
+     * o nome digitado é novo ou junta a lista a uma existente. Escopo pelo dono, como `paraNome`.
+     * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-conferencia.md
+     *
+     * @return list<array{id: int, nome: string, processos: int}>
+     */
+    public static function paraDrawer(int $userId): array
+    {
+        return static::where('user_id', $userId)->withCount('processos')->orderBy('nome')->get()
+            ->map(fn (self $g) => ['id' => $g->id, 'nome' => $g->nome, 'processos' => (int) $g->processos_count])
+            ->values()->all();
+    }
 }

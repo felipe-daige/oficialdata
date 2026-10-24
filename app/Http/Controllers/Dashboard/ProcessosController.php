@@ -1056,6 +1056,8 @@ class ProcessosController extends Controller
     private function dadosComuns(int $userId): array
     {
         return [
+            // Gavetas para a busca do drawer "Colar vários" (`_modal-lote-cnj`, que vem em `_modais`).
+            'gavetasLote' => \App\Models\ProcessoGaveta::paraDrawer($userId),
             // Oferta da busca por documento: uma linha por CHAMADA vendável, com o preço dela.
             'fontesBusca' => $this->fontesDeBusca(),
             // Cobertura do MONITORAMENTO — tudo que se vende, inclusive tribunal que só responde

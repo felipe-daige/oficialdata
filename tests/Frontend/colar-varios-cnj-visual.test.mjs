@@ -5,6 +5,9 @@
 // Confirmar desabilitado por saldo e, desde 24/10/2026, o Confirmar que fecha o drawer e navega para a
 // tela da colagem (/app/processos/listas/{id}; validada em colagem-acompanhamento-visual.test.mjs). `CNJ_DB` escolhe o banco de
 // teste do fixture (padrão `oficialdata_test`; outra sessão pode estar usando esse).
+// Conferência ao vivo (24/10/2026, colar-varios-cnj-conferencia.md): colar confere sozinho, a lista ganha
+// etiquetas, o número com erro se corrige na linha, as opções ficam recolhidas, a gaveta busca entre as
+// existentes, o saldo curto diz quanto falta e a lista fica guardada (rascunho).
 import {chromium} from '../../video/node_modules/playwright/index.mjs';
 import {readFileSync,mkdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -15,7 +18,7 @@ const browser=await chromium.launch({args:['--no-sandbox']});
 const mime=p=>p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'text/css':p.endsWith('.woff2')?'font/woff2':p.endsWith('.png')?'image/png':'image/svg+xml';
 const LISTA='1000744-04.2026.8.26.0022\n5001234-56.2026.8.13.0024\n0000001-02.2026.8.26.0100\n9999999-99.2026.8.26.0001\n1234567-89.2026.8.99.0001\nabc-lixo\n0001111-22.2026.8.13.0024';
 const it=(g,n,extra={})=>({grupo:g,numero:n.replace(/\D/g,''),numero_formatado:n,...extra});
-const conferencia=saldo=>({ok:true,itens:[it('buscar','1000744-04.2026.8.26.0022',{tribunal:'TJSP'}),it('buscar','5001234-56.2026.8.13.0024',{tribunal:'TJMG'}),it('religar','0000001-02.2026.8.26.0100',{tribunal:'TJSP',preco:0.4}),it('monitorado','0001111-22.2026.8.13.0024',{tribunal:'TJMG'}),it('nao_atendido','1234567-89.2026.8.99.0001',{motivo:'Tribunal sem consulta pública disponível'}),it('invalido','9999999-99.2026.8.26.0001',{motivo:'Dígito verificador não confere'})],contagem:{buscar:2,no_acervo:2,nao_atendido:1,invalido:1},custo_agora:saldo?1.2:48.9,custo_mensal_estimado:saldo?4.8:195.6,saldo_suficiente:saldo,saldo_motivo:saldo?null:'saldo',saldo_mensagem:saldo?null:'O saldo da conta não cobre este total.'});
+const conferencia=saldo=>({ok:true,itens:[it('buscar','1000744-04.2026.8.26.0022',{tribunal:'TJSP',preco:0.4}),it('buscar','5001234-56.2026.8.13.0024',{tribunal:'TJMG',preco:0.4}),it('religar','0000001-02.2026.8.26.0100',{tribunal:'TJSP',preco:0.4}),it('monitorado','0001111-22.2026.8.13.0024',{tribunal:'TJMG'}),it('nao_atendido','1234567-89.2026.8.99.0001',{tribunal:'TJPR',motivo:'Neste tribunal conseguimos encontrar o processo, mas ainda não lemos as movimentações.'}),{grupo:'invalido',numero:'9999999-99.2026.8.26.0001',numero_formatado:'9999999-99.2026.8.26.0001',motivo:'Número fora do padrão CNJ ou com dígito verificador errado.',preco:0}],contagem:{buscar:2,no_acervo:2,nao_atendido:1,invalido:1},custo_agora:saldo?1.2:48.9,custo_mensal_estimado:saldo?4.8:195.6,saldo_suficiente:saldo,saldo_motivo:saldo?null:'saldo',saldo_mensagem:saldo?null:'O saldo da conta não cobre este total.',...(saldo?{}:{saldo_falta:46.6,saldo_atual:2.3,recarga_minima:100})});
 const confirmacao={ok:true,cobrado:1.2,pausados_saldo:0,processo_ids:[1,2,3,4],falhas:[{numero:'5009999-11.2026.8.13.0024',erro:'Tribunal sem consulta'}],acompanhamento_url:'/app/processos/listas/42',gaveta_url:'/app/processos/acervo?gaveta=6&modo=lista'};
 async function open(width,theme,key){
  const page=await browser.newPage({viewport:{width,height:width<640?844:980},reducedMotion:'reduce'});const errors=[],calls=[];const st={saldo:true,terminal:false};
@@ -40,24 +43,41 @@ async function open(width,theme,key){
  return {page,errors,calls,st};}
 const shot=async(page,name,full=false)=>{await page.waitForTimeout(150);await page.screenshot({path:`${out}/${name}.png`,fullPage:full});};
 const noOverflow=async(page,w,tag)=>assert.equal(await page.evaluate(()=>document.scrollingElement.scrollWidth<=innerWidth),true,'overflow horizontal em '+tag+' '+w);
-const expandir=page=>page.evaluate(()=>document.querySelectorAll('#lote-cnj-resumo details').forEach(d=>d.open=true));
+// Colar de verdade: o `fill` do Playwright dispara um input de digitação; a colagem é `insertFromPaste`.
+const colar=async(page,texto)=>{await page.locator('#lote-cnj-texto').fill(texto);await page.locator('#lote-cnj-texto').evaluate(el=>el.dispatchEvent(new InputEvent('input',{inputType:'insertFromPaste',bubbles:true})));
+ await page.waitForFunction(()=>!document.getElementById('lote-cnj-linhas').hidden&&document.querySelectorAll('#lote-cnj-linhas .lc-linha').length>0);await page.waitForTimeout(100);};
 const drawer=async(page,w,tag,theme)=>{
  const d=page.locator('#modal-lote-cnj');await d.waitFor({state:'visible'});
  await shot(page,`${tag}-drawer-vazio-${w}-${theme}`);
  await page.locator('#lote-cnj-texto').fill(LISTA);assert.ok((await page.locator('#lote-cnj-contagem').innerText()).includes('6 números'));
- // foco no campo do texto (o fill deixa o foco nele)
+ // foco no campo do texto (o fill deixa o foco nele); digitando, nada é conferido antes da pausa
  assert.equal(await page.evaluate(()=>document.activeElement.id),'lote-cnj-texto');await shot(page,`${tag}-drawer-foco-texto-${w}-${theme}`);
- assert.equal(await page.locator('#lote-cnj-confirmar').isVisible(),false);
- await page.locator('#lote-cnj-conferir').click();await page.locator('#lote-cnj-confirmar').waitFor({state:'visible'});await expandir(page);
- const label=await page.locator('#lote-cnj-confirmar').innerText();assert.match(label,/Buscar e monitorar 3 processos · R\$ 1,20/);
+ assert.equal(await page.locator('#lote-cnj-confirmar').isDisabled(),true);
+ await colar(page,LISTA);
+ const label=await page.locator('#lote-cnj-confirmar').evaluate(b=>[...b.children].map(c=>c.textContent).join(' '));assert.match(label.replace(/\s+/g,' '),/Buscar e monitorar 3 processos R\$ 1,20/);
  assert.equal(await page.locator('#lote-cnj-confirmar').isEnabled(),true);
+ assert.deepEqual(await page.locator('#lote-cnj-linhas .lc-linha').evaluateAll(ls=>ls.map(l=>l.dataset.grupo)),['invalido','nao_atendido','buscar','buscar','religar','monitorado']);
+ assert.equal(await page.locator('#lote-cnj-opcoes').isVisible(),false,'opções recolhidas');
  await shot(page,`${tag}-drawer-conferido-${w}-${theme}`);
- // foco por teclado no Confirmar (Tab a partir do Conferir) e hover
- await page.locator('#lote-cnj-conferir').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'lote-cnj-confirmar');
+ // filtro "Com erro" e correção na linha
+ await page.locator('#lote-cnj-resumo .lc-chip',{hasText:'Com erro'}).click();assert.equal(await page.locator('#lote-cnj-linhas .lc-linha').count(),1);
+ await page.locator('#lote-cnj-linhas button',{hasText:'Corrigir'}).click();await page.locator('#lote-cnj-linhas input').waitFor();
+ await shot(page,`${tag}-drawer-corrigir-${w}-${theme}`);
+ await page.locator('#lote-cnj-linhas button',{hasText:'Cancelar'}).click();await page.locator('#lote-cnj-resumo .lc-chip',{hasText:'Com erro'}).click();
+ // foco por teclado no Confirmar (Tab a partir do Fechar) e hover
+ await page.locator('#btn-cancelar-lote-cnj').focus();await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.id),'lote-cnj-confirmar');
  await shot(page,`${tag}-drawer-foco-confirmar-${w}-${theme}`);
  await page.evaluate(()=>document.activeElement&&document.activeElement.blur());await page.locator('#lote-cnj-confirmar').hover();await shot(page,`${tag}-drawer-hover-confirmar-${w}-${theme}`);await page.mouse.move(2,2);
- // saldo insuficiente
- await page.locator('#lote-cnj-texto').fill(LISTA+' ');await page.locator('#lote-cnj-conferir').click();
+ // opções: gaveta como busca entre as existentes
+ await page.locator('#lote-cnj-alterar').click();await page.locator('#lote-cnj-gaveta').fill('Carteira');
+ await page.locator('#lote-cnj-gavetas .lc-op').first().waitFor();assert.equal(await page.locator('#lote-cnj-gaveta-dica').innerText(),'Gaveta nova.');
+ await shot(page,`${tag}-drawer-gaveta-${w}-${theme}`);
+ await page.locator('#lote-cnj-gavetas .lc-op').first().click();assert.match(await page.locator('#lote-cnj-gaveta-dica').innerText(),/^Já existe, com 1 processo/);
+ await shot(page,`${tag}-drawer-gaveta-existente-${w}-${theme}`);
+ // rascunho: fechar e abrir de novo oferece a lista
+ await page.waitForTimeout(500);await page.keyboard.press('Escape');await page.locator('#link-lote-cnj').first().click();
+ await page.locator('#lote-cnj-rascunho').waitFor({state:'visible'});await shot(page,`${tag}-drawer-rascunho-${w}-${theme}`);
+ await page.locator('#lote-cnj-rascunho-continuar').click();await page.waitForFunction(()=>!document.getElementById('lote-cnj-linhas').hidden);
  return d;};
 try{
 for(const w of [1440,390])for(const theme of ['light','dark']){
@@ -68,11 +88,12 @@ for(const w of [1440,390])for(const theme of ['light','dark']){
  await page.locator('#link-lote-cnj').click();
  await drawer(page,w,'painel',theme);
  c.st.saldo=false;
- await page.locator('#lote-cnj-texto').fill(LISTA);await page.locator('#lote-cnj-conferir').click();await page.locator('#lote-cnj-confirmar').waitFor({state:'visible'});await expandir(page);
+ await page.locator('#lote-cnj-editar').click();await colar(page,LISTA+' ');
  assert.equal(await page.locator('#lote-cnj-confirmar').isDisabled(),true);assert.ok(await page.locator('#lote-cnj-custo a[href="/app/saldo"]').count()>0);
+ assert.match(await page.locator('#lote-cnj-custo').innerText(),/Faltam R\$ 46,60/);
  await shot(page,`painel-drawer-saldo-insuficiente-${w}-${theme}`);
  // confirmar: o drawer fecha e navega para a tela da colagem (o acompanhamento mora lá)
- c.st.saldo=true;await page.locator('#lote-cnj-texto').fill(LISTA+'\n');await page.locator('#lote-cnj-conferir').click();await page.waitForFunction(()=>!document.getElementById('lote-cnj-confirmar').hidden&&!document.getElementById('lote-cnj-confirmar').disabled);
+ c.st.saldo=true;await page.locator('#lote-cnj-editar').click();await colar(page,LISTA+'\n');await page.waitForFunction(()=>!document.getElementById('lote-cnj-confirmar').disabled);
  await page.locator('#lote-cnj-confirmar').click();
  await page.waitForFunction(()=>document.getElementById('modal-lote-cnj')?.classList.contains('hidden')??true);await page.waitForTimeout(400);
  assert.ok(c.calls.some(([,p])=>p==='/app/processos/listas/42'),'navegou para o acompanhamento');

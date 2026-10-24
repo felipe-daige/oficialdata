@@ -8,15 +8,18 @@ import vm from 'node:vm';
 const codigo = readFileSync(new URL('../../public/js/processos-lote-cnj.js', import.meta.url), 'utf8');
 
 const IDS = ['modal-lote-cnj', 'lote-cnj-texto', 'lote-cnj-contagem', 'lote-cnj-gaveta', 'lote-cnj-cliente',
-    'lote-cnj-periodo', 'lote-cnj-resumo', 'lote-cnj-custo', 'lote-cnj-progresso', 'lote-cnj-conferir',
-    'lote-cnj-confirmar', 'lote-cnj-abrir-gaveta', 'lote-cnj-aviso', 'btn-lote-cnj', 'link-lote-cnj',
-    'btn-fechar-lote-cnj'];
+    'lote-cnj-periodo', 'lote-cnj-resumo', 'lote-cnj-custo', 'lote-cnj-conferir',
+    'lote-cnj-confirmar', 'lote-cnj-aviso', 'btn-lote-cnj', 'link-lote-cnj',
+    'btn-fechar-lote-cnj', 'lote-cnj-linhas', 'lote-cnj-editar', 'lote-cnj-dados', 'lote-cnj-rascunho',
+    'lote-cnj-rascunho-info', 'lote-cnj-rascunho-continuar', 'lote-cnj-rascunho-descartar', 'lote-cnj-opcoes',
+    'lote-cnj-opcoes-resumo', 'lote-cnj-alterar', 'lote-cnj-resumo-gaveta', 'lote-cnj-resumo-cliente',
+    'lote-cnj-resumo-periodo', 'lote-cnj-gavetas', 'lote-cnj-gaveta-dica', 'lote-cnj-prazo'];
 
 const CONFERIDO = { ok: true, itens: [], contagem: { buscar: 1, no_acervo: 0, nao_atendido: 0, invalido: 0 }, custo_agora: 0.6, custo_mensal_estimado: 18, saldo_suficiente: true };
 
 // `tardio`: o script carrega ANTES do markup do modal (é o que acontece na primeira carga, porque
 // o <script> mora no cabeçalho e `_modais` vem depois); `montar()` insere o markup depois.
-function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
+function tela({ respostas = {}, tardio = false, fetchProprio = null, armazenamento = null, dados = {} } = {}) {
     const els = new Map(), chamadas = [], aberturas = [], docListeners = {}, timers = [];
     function elemento(id) {
         const aberto = { hidden: true };
@@ -35,12 +38,13 @@ function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
     }
     function montar() {
         IDS.forEach(elemento);
-        els.get('lote-cnj-confirmar').hidden = true;
+        Object.assign(els.get('lote-cnj-dados').dataset, dados);
     }
     if (!tardio) montar();
     const ctx = {
         window: {
             _cleanupFunctions: {},
+            localStorage: armazenamento,
             modalPainel(id, abrir) { aberturas.push([id, abrir]); const e = els.get(id); if (e) e.__aberto.hidden = !abrir; },
         },
         document: {
@@ -62,7 +66,9 @@ function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
     };
     ctx.window.document = ctx.document;
     vm.runInNewContext(codigo, ctx);
-    const t = { w: ctx.window, el: (id) => els.get(id), chamadas, aberturas, montar, timers };
+    const t = { w: ctx.window, el: (id) => els.get(id), chamadas, aberturas, montar, timers, doc: ctx.document };
+    // Roda os timers pendentes (pausa da digitação, gravação do rascunho).
+    t.correrTimers = () => { while (timers.length) timers.shift()(); };
     t.docClick = (id) => (docListeners.click || []).forEach((fn) => fn({
         target: { closest: (sel) => (sel.split(',').map((x) => x.trim().slice(1)).includes(id) ? els.get(id) : null) },
     }));
@@ -80,20 +86,20 @@ test('contar: formatado, cru e repetido valem 2', () => {
     assert.equal(w.LoteCnj.contar('nada aqui'), 0);
 });
 
-test('Confirmar fica escondido até conferir e some de novo ao editar o texto', async () => {
+test('Confirmar fica desabilitado até conferir e volta a desabilitar ao editar o texto', async () => {
     const t = tela();
     t.w.iniciarLoteCnj();
     t.el('lote-cnj-texto').value = `${A}\n${B}`;
-    t.el('lote-cnj-texto').listeners.input();
-    assert.equal(t.el('lote-cnj-confirmar').hidden, true);
+    t.el('lote-cnj-texto').listeners.input({ inputType: 'insertText' });
+    assert.equal(t.el('lote-cnj-confirmar').disabled, true);
 
     await t.el('lote-cnj-conferir').listeners.click();
-    assert.equal(t.el('lote-cnj-confirmar').hidden, false);
+    assert.equal(t.el('lote-cnj-confirmar').disabled, false);
     assert.equal(t.chamadas[0][0], '/app/processos/lote-cnj/conferir');
 
     t.el('lote-cnj-texto').value += '\n3000000-00.2024.8.13.0024';
-    t.el('lote-cnj-texto').listeners.input();
-    assert.equal(t.el('lote-cnj-confirmar').hidden, true);
+    t.el('lote-cnj-texto').listeners.input({ inputType: 'insertText' });
+    assert.equal(t.el('lote-cnj-confirmar').disabled, true);
 });
 
 test('Confirmar continua desabilitado quando nada é acionável', async () => {
@@ -145,12 +151,12 @@ test('editar o texto com o conferir em voo descarta a resposta atrasada', async 
     t.w.iniciarLoteCnj();
     t.el('lote-cnj-texto').value = `${A}\n${B}`;
     const voo = t.el('lote-cnj-conferir').listeners.click();
-    assert.equal(t.el('lote-cnj-texto').disabled, true, 'formulário travado durante o conferir');
+    assert.equal(t.el('lote-cnj-texto').disabled, false, 'conferir não trava quem está digitando');
     t.el('lote-cnj-texto').value = A;
-    t.el('lote-cnj-texto').listeners.input();
+    t.el('lote-cnj-texto').listeners.input({ inputType: 'insertText' });
     soltar();
     await voo;
-    assert.equal(t.el('lote-cnj-confirmar').hidden, true);
+    assert.equal(t.el('lote-cnj-confirmar').disabled, true);
 });
 
 test('Confirmar envia o texto, o cliente e a frequência CONFERIDOS e o preço mostrado', async () => {
@@ -184,7 +190,7 @@ test('409 reconfere sozinho e avisa que o preço mudou', async () => {
     await t.el('lote-cnj-confirmar').listeners.click();
     assert.equal(t.chamadas.length, 3);
     assert.equal(t.el('lote-cnj-aviso').textContent, 'O preço mudou. Confira o valor atualizado.');
-    assert.match(t.el('lote-cnj-confirmar').textContent, /R\$ 0,90/);
+    assert.match(textoDe(t.el('lote-cnj-confirmar')), /R\$ 0,90/);
 });
 
 test('erro de rede no confirmar não promete que nada foi cobrado', async () => {
@@ -211,21 +217,31 @@ test('texto só com lixo vai ao servidor (ele mostra os inválidos); vazio não'
     assert.equal(t.chamadas.length, 1);
 });
 
-test('acervo: preço por linha, título sem "sem cobrança" quando algum item é cobrado, N = buscar + religar', async () => {
+test('acervo: religado mostra o valor na etiqueta, já monitorado entra sem custo, N = buscar + religar', async () => {
     const itens = [
-        { numero: '1', numero_formatado: A, grupo: 'buscar', preco: 0.6 },
-        { numero: '2', numero_formatado: B, grupo: 'religar', preco: 0.6 },
+        { numero: '1', numero_formatado: A, grupo: 'buscar', tribunal: 'TJSP', preco: 0.6 },
+        { numero: '2', numero_formatado: B, grupo: 'religar', tribunal: 'TRF3', preco: 0.6 },
         { numero: '3', numero_formatado: 'C', grupo: 'monitorado', preco: 0 },
     ];
     const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': { ...CONFERIDO, itens, contagem: { buscar: 1, no_acervo: 2, nao_atendido: 0, invalido: 0 }, custo_agora: 1.2 } } });
     t.w.iniciarLoteCnj();
     t.el('lote-cnj-texto').value = A;
     await t.el('lote-cnj-conferir').listeners.click();
-    assert.match(t.el('lote-cnj-confirmar').textContent, /^Buscar e monitorar 2 processos · R\$ 1,20$/);
-    const textos = JSON.stringify(t.el('lote-cnj-resumo'), (k, v) => (k === 'listeners' || k === 'classList' || k === '__aberto' ? undefined : v));
-    assert.doesNotMatch(textos, /sem cobrança/);
-    assert.match(textos, /R\$ 0,60/);
+    assert.equal(textoDe(t.el('lote-cnj-confirmar')), 'Buscar e monitorar 2 processos R$ 1,20');
+    const linhas = textoDe(t.el('lote-cnj-linhas'));
+    assert.match(linhas, /No acervo · religa · R\$ 0,60/);
+    assert.match(linhas, /Já monitorado · só gaveta/);
+    const custo = textoDe(t.el('lote-cnj-custo'));
+    assert.match(custo, /2 processos\s+\(1 novo \+ 1 religado\)/);
+    assert.match(custo, /1 já monitorado entra sem custo/);
 });
+
+/** Texto visível do elemento falso: o dos filhos quando há filhos (o falso não recalcula textContent). */
+function textoDe(el) {
+    if (!el) return '';
+    if (el.children && el.children.length) return el.children.map(textoDe).filter(Boolean).join(' ');
+    return String(el.textContent || '');
+}
 
 /** Procura na árvore do elemento falso um nó que satisfaça `fn`. */
 function acharNo(el, fn) {
@@ -263,8 +279,9 @@ test('422 de validação do Laravel mostra a primeira mensagem de `errors`, não
 
 test('"Recarregar saldo" só quando falta saldo da conta e quem vê é o dono', async () => {
     const caso = async (motivo, podeRecarregar) => {
-        const mensagem = motivo === 'cota' ? 'Seu limite de gasto nesta conta acabou (restam R$ 0,00). Peça ao responsável para liberar mais.' : 'O saldo da conta não cobre este total.';
-        const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': { ...CONFERIDO, saldo_suficiente: false, saldo_motivo: motivo, saldo_mensagem: mensagem } } });
+        const mensagem = motivo === 'cota' ? 'Seu limite de gasto nesta conta acabou (restam R$ 0,00). Peça ao responsável para liberar mais.' : 'Faltam R$ 0,50';
+        const extra = motivo === 'saldo' ? { saldo_falta: 0.5, saldo_atual: 0.1, recarga_minima: 100 } : {};
+        const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': { ...CONFERIDO, saldo_suficiente: false, saldo_motivo: motivo, saldo_mensagem: motivo === 'cota' ? mensagem : 'O saldo da conta não cobre este total.', ...extra } } });
         t.el('lote-cnj-custo').dataset.podeRecarregar = podeRecarregar;
         t.w.iniciarLoteCnj();
         t.el('lote-cnj-texto').value = A;
@@ -273,18 +290,22 @@ test('"Recarregar saldo" só quando falta saldo da conta e quem vê é o dono', 
         return {
             link: acharNo(custo, (n) => n.href === '/app/saldo'),
             texto: acharNo(custo, (n) => typeof n.textContent === 'string' && n.textContent.includes(mensagem)),
+            peca: acharNo(custo, (n) => typeof n.textContent === 'string' && n.textContent.includes('Peça ao responsável')),
+            minima: acharNo(custo, (n) => typeof n.textContent === 'string' && n.textContent.includes('a recarga mínima é R$ 100,00')),
             desabilitado: t.el('lote-cnj-confirmar').disabled,
         };
     };
 
     const dono = await caso('saldo', '1');
     assert.ok(dono.link, 'dono sem saldo vê o link');
-    assert.ok(dono.texto);
+    assert.ok(dono.texto, 'diz quanto falta');
+    assert.ok(dono.minima, 'avisa a recarga mínima quando ela passa do que falta');
     assert.equal(dono.desabilitado, true);
 
     const membro = await caso('saldo', '0');
     assert.equal(membro.link, null, 'membro não recebe link que não pode usar');
     assert.ok(membro.texto);
+    assert.ok(membro.peca, 'membro é mandado ao responsável');
 
     const cota = await caso('cota', '1');
     assert.equal(cota.link, null, 'cota do membro não se resolve recarregando');
@@ -353,4 +374,189 @@ test('navegou para outra tela antes da resposta: não navega', async () => {
     await voo;
     await esperarMicrotarefas();
     assert.deepEqual(nav, []);
+});
+
+// ── Conferência ao vivo, lista com etiquetas, correção na linha, rascunho e gaveta (24/10/2026).
+// Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-conferencia.md
+const ERRADO = '1781527-35.2024.8.26.0137';
+const conferidoCom = (itens) => ({ ...CONFERIDO, itens, contagem: {
+    buscar: itens.filter((i) => i.grupo === 'buscar').length,
+    no_acervo: itens.filter((i) => i.grupo === 'religar' || i.grupo === 'monitorado').length,
+    nao_atendido: itens.filter((i) => i.grupo === 'nao_atendido').length,
+    invalido: itens.filter((i) => i.grupo === 'invalido').length,
+} });
+const ITENS = [
+    { numero: A.replace(/\D/g, ''), numero_formatado: A, grupo: 'buscar', tribunal: 'TJSP', preco: 0.4 },
+    { numero: B.replace(/\D/g, ''), numero_formatado: B, grupo: 'nao_atendido', tribunal: 'TRF3', motivo: 'Ainda não monitoramos este tribunal.', preco: 0 },
+    { numero: ERRADO, numero_formatado: ERRADO, grupo: 'invalido', motivo: 'x', preco: 0 },
+];
+
+test('fatiar e casar: repetido aponta o primeiro, CPF solto não vira linha, item sem pedaço entra no fim', () => {
+    const { w } = tela();
+    const texto = `• ${A},\n123.456.789-09\n${B}; ${ERRADO}\n${A.replace(/\D/g, '')}`;
+    const linhas = w.LoteCnj.montarLinhas(texto, [...ITENS, { numero: '9', numero_formatado: 'sobrou', grupo: 'monitorado' }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(linhas.map((l) => [l.pos, l.item.grupo, l.repetidoDe]))), [
+        [1, 'buscar', null], [2, 'nao_atendido', null], [3, 'invalido', null], [4, 'buscar', 1], [5, 'monitorado', null],
+    ]);
+    assert.equal(linhas[0].pedaco, A, 'pontuação das bordas sai, como no servidor');
+});
+
+test('colar confere na hora; digitar espera a pausa', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': conferidoCom(ITENS) } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    t.el('lote-cnj-texto').listeners.input({ inputType: 'insertText' });
+    assert.equal(t.chamadas.length, 0, 'digitando: nada ainda');
+    t.correrTimers();
+    assert.equal(t.chamadas.length, 1, 'depois da pausa, confere');
+
+    const c = tela({ respostas: { '/app/processos/lote-cnj/conferir': conferidoCom(ITENS) } });
+    c.w.iniciarLoteCnj();
+    c.el('lote-cnj-texto').value = `${A}\n${B}\n${ERRADO}`;
+    c.el('lote-cnj-texto').listeners.input({ inputType: 'insertFromPaste' });
+    assert.equal(c.chamadas.length, 1, 'colou: confere sem esperar');
+    await esperarMicrotarefas();
+    assert.equal(c.el('lote-cnj-linhas').hidden, false, 'mostra a lista conferida');
+    assert.equal(c.el('lote-cnj-texto').hidden, true);
+    assert.equal(c.el('lote-cnj-editar').hidden, false);
+    // O que precisa de atenção sobe: erro, depois fora da cobertura, depois o resto.
+    assert.deepEqual([...c.el('lote-cnj-linhas').children.map((n) => n.dataset.grupo)], ['invalido', 'nao_atendido', 'buscar']);
+    assert.match(textoDe(c.el('lote-cnj-linhas')), /TJSP · entra/);
+    assert.match(textoDe(c.el('lote-cnj-linhas')), /Ainda não monitoramos este tribunal\. Fica de fora, sem cobrança\./);
+
+    c.el('lote-cnj-editar').listeners.click();
+    assert.equal(c.el('lote-cnj-texto').hidden, false, '"Editar a lista" volta ao texto');
+});
+
+test('digitando com o foco no campo a face não troca; ao sair do campo, troca', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': conferidoCom(ITENS) } });
+    t.w.iniciarLoteCnj();
+    t.doc.activeElement = t.el('lote-cnj-texto');
+    t.el('lote-cnj-texto').value = A;
+    t.el('lote-cnj-texto').listeners.input({ inputType: 'insertText' });
+    t.correrTimers();
+    await esperarMicrotarefas();
+    assert.equal(t.el('lote-cnj-texto').hidden, false, 'quem digita continua no texto');
+    assert.equal(t.el('lote-cnj-confirmar').disabled, false, 'mas o valor já está conferido');
+    t.doc.activeElement = null;
+    t.el('lote-cnj-texto').listeners.blur();
+    assert.equal(t.el('lote-cnj-linhas').hidden, false);
+});
+
+/** Botão (filho) de uma linha da lista pelo texto. */
+const botaoDaLinha = (t, grupo, rotulo) => acharNo(t.el('lote-cnj-linhas').children
+    .find((l) => l.dataset.grupo === grupo), (n) => n.textContent === rotulo && n.listeners && n.listeners.click);
+
+test('Corrigir troca o número no texto e confere de novo; Tirar apaga a linha', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': conferidoCom(ITENS) } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = `${A}\n${B}\n${ERRADO}`;
+    await t.el('lote-cnj-conferir').listeners.click();
+
+    botaoDaLinha(t, 'invalido', 'Corrigir').listeners.click();
+    const campo = t.el('lote-cnj-linhas').children.find((l) => l.dataset.grupo === 'invalido').children.find((n) => n.value === ERRADO);
+    assert.ok(campo, 'a linha virou um campo com o número colado');
+    campo.value = '1781527-53.2024.8.26.0137';
+    botaoDaLinha(t, 'invalido', 'Conferir').listeners.click();
+    assert.equal(t.el('lote-cnj-texto').value, `${A}\n${B}\n1781527-53.2024.8.26.0137`);
+    assert.equal(t.corpo(t.chamadas.length - 1).texto, `${A}\n${B}\n1781527-53.2024.8.26.0137`, 'conferiu o texto corrigido');
+
+    await esperarMicrotarefas();
+    t.el('lote-cnj-texto').value = `${A}\n  ${ERRADO},\n${B}`;
+    await t.el('lote-cnj-conferir').listeners.click();
+    botaoDaLinha(t, 'invalido', 'Tirar').listeners.click();
+    assert.equal(t.el('lote-cnj-texto').value, `${A}\n${B}`);
+});
+
+test('mudar a frequência confere de novo; mudar o cliente só muda o que vai na confirmação', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj': ATIVADO } });
+    t.w.navigateTo = () => {};
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    await t.el('lote-cnj-conferir').listeners.click();
+    t.el('lote-cnj-periodo').value = '7';
+    t.el('lote-cnj-periodo').listeners.change();
+    assert.equal(t.chamadas.length, 2);
+    assert.equal(t.corpo(1).periodo, 7);
+    await esperarMicrotarefas();
+    t.el('lote-cnj-cliente').value = '5';
+    t.el('lote-cnj-cliente').listeners.change();
+    assert.equal(t.chamadas.length, 2, 'cliente não reconfere');
+    await t.el('lote-cnj-confirmar').listeners.click();
+    assert.equal(t.corpo(2).cliente_id, 5);
+});
+
+/** localStorage falso, com a chave do rascunho visível ao teste. */
+function armazenamentoFalso() {
+    const m = new Map();
+    return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+test('rascunho: a lista colada fica guardada, volta ao abrir e some depois de confirmar', async () => {
+    const ls = armazenamentoFalso();
+    const t = tela({ armazenamento: ls, dados: { rascunhoChave: '7:7' }, respostas: { '/app/processos/lote-cnj': ATIVADO } });
+    t.w.navigateTo = () => {};
+    t.w.LoteCnj.abrir('');
+    t.el('lote-cnj-texto').value = `${A}\n${B}`;
+    t.el('lote-cnj-texto').listeners.input({ inputType: 'insertText' });
+    t.correrTimers();
+    await esperarMicrotarefas();
+    assert.equal(JSON.parse(ls.getItem('oficialdata:lote-cnj:7:7')).texto, `${A}\n${B}`);
+
+    t.el('btn-fechar-lote-cnj').listeners.click();
+    t.w.LoteCnj.abrir('');
+    assert.equal(t.el('lote-cnj-rascunho').hidden, false, 'abrir vazio oferece a lista guardada');
+    assert.match(t.el('lote-cnj-rascunho-info').textContent, /^2 números · colada hoje às \d\d:\d\d$/);
+
+    t.el('btn-fechar-lote-cnj').listeners.click();
+    assert.ok(ls.getItem('oficialdata:lote-cnj:7:7'), 'fechar sem mexer não apaga o rascunho');
+
+    t.w.LoteCnj.abrir('');
+    await t.el('lote-cnj-rascunho-continuar').listeners.click();
+    assert.equal(t.el('lote-cnj-texto').value, `${A}\n${B}`);
+    assert.equal(t.chamadas.at(-1)[0], '/app/processos/lote-cnj/conferir', 'continuar já confere');
+
+    await t.el('lote-cnj-confirmar').listeners.click();
+    await esperarMicrotarefas();
+    assert.equal(ls.getItem('oficialdata:lote-cnj:7:7'), null, 'confirmou: rascunho apagado');
+});
+
+test('rascunho: Descartar apaga; sem storage o drawer funciona igual', async () => {
+    const ls = armazenamentoFalso();
+    ls.setItem('oficialdata:lote-cnj:7:7', JSON.stringify({ texto: A, em: Date.now() }));
+    const t = tela({ armazenamento: ls, dados: { rascunhoChave: '7:7' } });
+    t.w.LoteCnj.abrir('');
+    t.el('lote-cnj-rascunho-descartar').listeners.click();
+    assert.equal(ls.getItem('oficialdata:lote-cnj:7:7'), null);
+    assert.equal(t.el('lote-cnj-rascunho').hidden, true);
+
+    const quebrado = { getItem() { throw new Error('bloqueado'); }, setItem() { throw new Error('bloqueado'); }, removeItem() { throw new Error('bloqueado'); } };
+    const s = tela({ armazenamento: quebrado, dados: { rascunhoChave: '7:7' } });
+    s.w.LoteCnj.abrir('');
+    s.el('lote-cnj-texto').value = A;
+    s.el('lote-cnj-texto').listeners.input({ inputType: 'insertFromPaste' });
+    s.correrTimers();
+    assert.equal(s.chamadas.length, 1);
+});
+
+test('gaveta: diz se o nome é novo ou se a lista entra numa existente (casamento exato)', () => {
+    const t = tela({ dados: { gavetas: JSON.stringify([{ id: 1, nome: 'Carteira Aurora', processos: 2 }]) } });
+    t.w.LoteCnj.abrir('');
+    t.el('lote-cnj-gaveta').value = 'Carteira Aurora';
+    t.el('lote-cnj-gaveta').listeners.input();
+    assert.equal(t.el('lote-cnj-gaveta-dica').textContent, 'Já existe, com 2 processos: os desta lista entram junto.');
+    assert.equal(t.el('lote-cnj-gavetas').hidden, false, 'a busca mostra a gaveta');
+    t.el('lote-cnj-gaveta').value = 'carteira aurora';
+    t.el('lote-cnj-gaveta').listeners.input();
+    assert.equal(t.el('lote-cnj-gaveta-dica').textContent, 'Gaveta nova.', 'maiúsculas diferentes criam outra gaveta no servidor');
+    t.el('lote-cnj-gavetas').children[0].listeners.click();
+    assert.equal(t.el('lote-cnj-gaveta').value, 'Carteira Aurora', 'escolher na lista usa o nome exato');
+    assert.equal(t.el('lote-cnj-gavetas').hidden, true);
+});
+
+test('abrir já com texto (colagem no campo de busca) confere sozinho', () => {
+    const t = tela();
+    t.w.LoteCnj.abrir(`${A}\n${B}`);
+    assert.equal(t.chamadas.length, 1);
+    assert.equal(t.corpo(0).texto, `${A}\n${B}`);
 });

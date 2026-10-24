@@ -5,6 +5,7 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-24 — Lote colado: drawer confere sozinho, etiqueta por número, corrige na linha, gaveta nova × existente, "Faltam R$ X" e rascunho. [Spec](produtos/monitoramento-processos/colar-varios-cnj-conferencia.md)
 - [ ] 2026-10-24 — Lote colado: avisar quando a busca termina e a pessoa está em outra tela (sino, WhatsApp ou e-mail); ficou fora do acompanhamento em tela própria. [Spec](produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md#fora-do-escopo)
 
 - [x] 2026-10-21 — Cartão salvo único: um cartão para recarga (sem fatura), depósito (saldo na hora) e assinatura, com a janela "Meios de pagamento" em /app/saldo. [Registro](provedores/asaas/cartao-salvo.md)

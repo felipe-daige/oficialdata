@@ -185,3 +185,21 @@ test('colagem de outra conta com o mesmo gaveta_id não aparece', function () {
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&gaveta='.$gaveta->id)
         ->assertOk()->assertDontSee('Ver a busca desta lista');
 });
+
+// O drawer "Colar vários" busca entre as gavetas da conta e diz se o nome é novo ou já existe.
+// Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-conferencia.md (detalhe 3)
+test('drawer de colar recebe as gavetas da conta com a contagem, sem as de outra conta', function () {
+    $p = processoDaGavetaAcervo($this->user, '10083157920198260019');
+    $minha = ProcessoGaveta::paraNome($this->user->id, 'Carteira Aurora', null);
+    $minha->processos()->attach($p->id);
+    $outro = User::factory()->create();
+    ProcessoGaveta::paraNome($outro->id, 'Gaveta alheia', null);
+    $colagem = ProcessoColagem::create(['user_id' => $this->user->id, 'gaveta_id' => $minha->id, 'gaveta_nome' => $minha->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
+
+    foreach (['/app/processos', '/app/processos/acervo?modo=lista', '/app/processos/listas/'.$colagem->id] as $url) {
+        $html = $this->actingAs($this->user)->get($url)->assertOk()->getContent();
+        expect(preg_match('/data-gavetas="([^"]*)"/', $html, $m))->toBe(1, $url);
+        $gavetas = json_decode(html_entity_decode($m[1]), true);
+        expect($gavetas)->toBe([['id' => $minha->id, 'nome' => 'Carteira Aurora', 'processos' => 1]], $url);
+    }
+});

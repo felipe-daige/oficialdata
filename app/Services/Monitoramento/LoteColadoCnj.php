@@ -7,6 +7,7 @@ use App\Models\Processo;
 use App\Models\ProcessoColagem;
 use App\Models\ProcessoGaveta;
 use App\Models\User;
+use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
 use App\Support\Monitoramento\NumeroCnj;
 use App\Support\Monitoramento\TribunalCnj;
@@ -163,15 +164,27 @@ class LoteColadoCnj
         ];
     }
 
-    /** @return array{saldo_motivo: ?string, saldo_mensagem: ?string} */
+    /**
+     * Quando é o saldo da CONTA que não cobre, diz também quanto falta, o saldo e a recarga mínima:
+     * o drawer mostra "Faltam R$ X" em vez de só travar o botão. A recarga mínima vai junto porque
+     * ela costuma passar do que falta (spec colar-varios-cnj-conferencia.md, detalhe 2).
+     *
+     * @return array{saldo_motivo: ?string, saldo_mensagem: ?string, saldo_falta?: float, saldo_atual?: float, recarga_minima?: float}
+     */
     private function motivoSemSaldo(User $user, float $custo, bool $suficiente): array
     {
         if ($suficiente) {
             return ['saldo_motivo' => null, 'saldo_mensagem' => null];
         }
 
-        if ($this->saldo->getBalance($user) < round($custo, 2)) {
-            return ['saldo_motivo' => 'saldo', 'saldo_mensagem' => 'O saldo da conta não cobre este total.'];
+        $saldo = round($this->saldo->getBalance($user), 2);
+        if ($saldo < round($custo, 2)) {
+            return [
+                'saldo_motivo' => 'saldo', 'saldo_mensagem' => 'O saldo da conta não cobre este total.',
+                'saldo_falta' => round($custo - $saldo, 2),
+                'saldo_atual' => $saldo,
+                'recarga_minima' => app(PricingCatalogService::class)->getMinimumDeposit(),
+            ];
         }
 
         return ['saldo_motivo' => 'cota', 'saldo_mensagem' => $this->saldo->motivoIndisponibilidade($user, $custo)];

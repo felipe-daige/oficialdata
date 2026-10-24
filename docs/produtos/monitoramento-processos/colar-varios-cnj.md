@@ -12,7 +12,9 @@ tags: [produtos, monitoramento-processos, cnj, lote, gaveta]
 > fica para depois e reaproveita tudo daqui.
 >
 > Desde 24/10/2026 o andamento depois de confirmar mora numa tela própria, não no drawer:
-> [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md).
+> [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md). No mesmo dia o drawer
+> passou a conferir sozinho, com etiqueta por número, correção na linha, gaveta existente e rascunho:
+> [colar-varios-cnj-conferencia.md](colar-varios-cnj-conferencia.md) (o "Front" abaixo descreve a versão anterior).
 
 ## Por quê
 

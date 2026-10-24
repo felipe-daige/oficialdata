@@ -39,6 +39,7 @@ class ProcessoColagensController extends Controller
                 ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento', 'is_empresa_propria'])
                 ->sortBy(fn (Cliente $cliente) => mb_strtolower($cliente->nomeExibicao() ?: ($cliente->documento_formatado ?: 'Cliente #'.$cliente->id)))
                 ->values(),
+            'gavetasLote' => \App\Models\ProcessoGaveta::paraDrawer($userId),
         ];
 
         if ($this->isAjaxRequest($request)) {
