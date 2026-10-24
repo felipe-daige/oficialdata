@@ -61,6 +61,9 @@ class ProcessosLoteCnjController extends Controller
         }
 
         $r['gaveta_url'] = route('app.processos.acervo', ['gaveta' => $r['gaveta_id'], 'modo' => 'lista']);
+        // A tela própria do acompanhamento (spec colar-varios-cnj-acompanhamento.md). Sem o registro
+        // da colagem (falha ao gravar), o drawer cai na gaveta.
+        $r['acompanhamento_url'] = $r['colagem_id'] ? route('app.processos.colagens.show', $r['colagem_id']) : null;
 
         return response()->json($r);
     }

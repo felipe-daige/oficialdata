@@ -1,12 +1,15 @@
-{{-- Drawer "Colar vários números": cola uma lista de CNJ, confere (não cobra), confirma (cobra, cria
-     a gaveta e ativa o monitoramento) e acompanha a busca número a número.
+{{-- Drawer "Colar vários números": cola uma lista de CNJ, confere (não cobra) e confirma (cobra, cria
+     a gaveta e ativa o monitoramento). Depois de confirmar ele fecha e navega para a tela própria da
+     colagem (/app/processos/listas/{id}, spec colar-varios-cnj-acompanhamento.md), que acompanha a
+     busca; o drawer não desenha mais progresso.
 
      Incluído por `_modais`, que painel e acervo renderizam; o JS é `public/js/processos-lote-cnj.js`
      (carregado junto da busca, em `x-processos.acoes-cabecalho`). Os ids são contrato com ele.
      Só classes que o CSS já compila e tokens `var(--ui-*)`: sem build novo.
      Também é renderizado em `busca.blade.php` (via `_modais`), que não tem entrada para ele: lá o
-     drawer existe mas nada o abre. Entradas: `#btn-lote-cnj` (acervo), `#link-lote-cnj` (painel e
-     modal "Buscar processos") e a colagem de 2+ números no campo de busca; todas por delegação.
+     drawer existe mas nada o abre. Entradas: `#btn-lote-cnj` (acervo), `#link-lote-cnj` (painel,
+     modal "Buscar processos" e "Colar outra lista" da tela da colagem) e a colagem de 2+ números no
+     campo de busca; todas por delegação.
      Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md --}}
 @php
     $loteEmpresaPropria = $clientes->firstWhere('is_empresa_propria', true);
@@ -14,7 +17,7 @@
 @endphp
 {{-- Celular: o rótulo longo do Confirmar ("Buscar e monitorar N processos · R$ X") quebrava em 4 linhas
      numa célula de 130px; passa a ocupar a linha inteira acima de Fechar/Conferir.
-     Campos travados (lista em conferência ou já ativada) parecem travados: no claro, o input
+     Campos travados (lista em conferência) parecem travados: no claro, o input
      desabilitado ficava igual ao editável (validação visual de 2026-10-23). --}}
 <style>
     #modal-lote-cnj textarea:disabled,
@@ -22,10 +25,8 @@
     #modal-lote-cnj select:disabled { opacity: .6; cursor: not-allowed; }
     @media (max-width: 520px) {
         #modal-lote-cnj .lote-cnj-rodape { flex-wrap: wrap; }
-        #modal-lote-cnj #lote-cnj-confirmar,
-        #modal-lote-cnj #lote-cnj-abrir-gaveta { flex: 1 0 100%; order: -1; }
-        #modal-lote-cnj #lote-cnj-confirmar:not([hidden]),
-        #modal-lote-cnj #lote-cnj-abrir-gaveta:not([hidden]) { display: inline-flex; }
+        #modal-lote-cnj #lote-cnj-confirmar { flex: 1 0 100%; order: -1; }
+        #modal-lote-cnj #lote-cnj-confirmar:not([hidden]) { display: inline-flex; }
     }
 </style>
 <x-modal-painel id="modal-lote-cnj"
@@ -88,7 +89,6 @@
            style="background-color: var(--ui-tint-action-bg)"></p>
 
         <div id="lote-cnj-resumo"></div>
-        <div id="lote-cnj-progresso" aria-live="polite"></div>
     </div>
 
     <x-slot:rodape>
@@ -113,11 +113,6 @@
                     class="flex-1 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-4 transition-opacity hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
                     style="background-color: var(--ui-action-solido); min-height: 2.75rem">
                 Buscar e monitorar
-            </button>
-            <button type="button" id="lote-cnj-abrir-gaveta" hidden
-                    class="flex-1 inline-flex items-center justify-center rounded text-white text-sm font-semibold px-4 transition-opacity hover:opacity-90"
-                    style="background-color: var(--ui-action-solido); min-height: 2.75rem">
-                Abrir a gaveta
             </button>
         </div>
     </x-slot:rodape>

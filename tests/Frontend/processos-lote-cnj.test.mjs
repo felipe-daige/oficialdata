@@ -67,6 +67,7 @@ function tela({ respostas = {}, tardio = false, fetchProprio = null } = {}) {
         target: { closest: (sel) => (sel.split(',').map((x) => x.trim().slice(1)).includes(id) ? els.get(id) : null) },
     }));
     t.docTecla = (key) => (docListeners.keydown || []).forEach((fn) => fn({ key }));
+    t.docEvento = (tipo) => (docListeners[tipo] || []).forEach((fn) => fn({}));
     t.corpo = (n) => JSON.parse(chamadas[n][1].body);
     return t;
 }
@@ -226,24 +227,6 @@ test('acervo: preço por linha, título sem "sem cobrança" quando algum item é
     assert.match(textos, /R\$ 0,60/);
 });
 
-test('número em `falhas` conta como terminal: o poll acaba e "Abrir a gaveta" aparece', async () => {
-    const t = tela({ fetchProprio: async (url) => {
-        if (url.startsWith('/app/processos/status')) {
-            return { ok: true, status: 200, json: async () => ({ processos: [{ id: 5, numero_formatado: A, progresso: { estado: 'andamento', etapa_label: 'Consultando' } }] }) };
-        }
-        if (url === '/app/processos/lote-cnj') {
-            return { ok: true, status: 200, json: async () => ({ ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [5], cobrado: 0, falhas: [{ numero: '10007440420268260022', erro: 'sem saldo' }], pausados_saldo: 0 }) };
-        }
-        return { ok: true, status: 200, json: async () => CONFERIDO };
-    } });
-    t.w.iniciarLoteCnj();
-    t.el('lote-cnj-texto').value = A;
-    await t.el('lote-cnj-conferir').listeners.click();
-    await t.el('lote-cnj-confirmar').listeners.click();
-    for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r));
-    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, false);
-});
-
 /** Procura na árvore do elemento falso um nó que satisfaça `fn`. */
 function acharNo(el, fn) {
     if (!el) return null;
@@ -308,64 +291,66 @@ test('"Recarregar saldo" só quando falta saldo da conta e quem vê é o dono', 
     assert.ok(cota.texto, 'mostra o motivo da cota');
 });
 
-test('fechar com o Confirmar em voo não para nada: reabrir mostra o andamento e o poll segue', async () => {
-    let soltar;
-    let status = 0;
-    const t = tela({ fetchProprio: (url) => {
-        if (url === '/app/processos/lote-cnj') {
-            return new Promise((r) => { soltar = () => r({ ok: true, status: 200, json: async () => ({ ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [5], cobrado: 0.6, falhas: [], pausados_saldo: 0 }) }); });
-        }
-        if (url.startsWith('/app/processos/status')) {
-            status++;
-            return Promise.resolve({ ok: true, status: 200, json: async () => ({ processos: [{ id: 5, numero_formatado: A, progresso: { estado: 'andamento', etapa_label: 'Consultando' } }] }) });
-        }
-        return Promise.resolve({ ok: true, status: 200, json: async () => CONFERIDO });
-    } });
-    t.w.iniciarLoteCnj();
-    t.el('lote-cnj-texto').value = `${A}\n${B}`;
-    await t.el('lote-cnj-conferir').listeners.click();
-    const voo = t.el('lote-cnj-confirmar').listeners.click();
+// ── Depois de confirmar o drawer não acompanha mais: navega para a tela da colagem (24/10/2026).
+// Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
+const ATIVADO = { ok: true, gaveta_id: 1, gaveta_url: '/app/processos/acervo?gaveta=1&modo=lista', acompanhamento_url: '/app/processos/listas/9', colagem_id: 9, processo_ids: [5], cobrado: 0.6, falhas: [], pausados_saldo: 0 };
 
+async function confirmarNaTela(t) {
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = A;
+    await t.el('lote-cnj-conferir').listeners.click();
+    return t.el('lote-cnj-confirmar').listeners.click();
+}
+
+test('confirmar com acompanhamento_url fecha o drawer e navega para ela', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj': ATIVADO } });
+    const nav = [];
+    t.w.navigateTo = (u) => nav.push(u);
+    await confirmarNaTela(t);
+    await esperarMicrotarefas();
+    assert.deepEqual(nav, ['/app/processos/listas/9']);
+    assert.deepEqual(t.aberturas.at(-1), ['modal-lote-cnj', false]);
+    assert.equal(t.chamadas.filter(([u]) => u.startsWith('/app/processos/status')).length, 0, 'o drawer não faz mais poll');
+    assert.equal(t.el('lote-cnj-texto').value, '', 'o drawer volta vazio');
+});
+
+test('sem acompanhamento_url navega para gaveta_url', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj': { ...ATIVADO, acompanhamento_url: null, colagem_id: null } } });
+    const nav = [];
+    t.w.navigateTo = (u) => nav.push(u);
+    await confirmarNaTela(t);
+    await esperarMicrotarefas();
+    assert.deepEqual(nav, ['/app/processos/acervo?gaveta=1&modo=lista']);
+});
+
+test('fechar com o Confirmar em voo: a resposta ainda abre o acompanhamento', async () => {
+    let soltar;
+    const t = tela({ fetchProprio: (url) => (url === '/app/processos/lote-cnj'
+        ? new Promise((r) => { soltar = () => r({ ok: true, status: 200, json: async () => ATIVADO }); })
+        : Promise.resolve({ ok: true, status: 200, json: async () => CONFERIDO })) });
+    const nav = [];
+    t.w.navigateTo = (u) => nav.push(u);
+    const voo = confirmarNaTela(t);
+    await esperarMicrotarefas();
     t.el('btn-fechar-lote-cnj').listeners.click();
     soltar();
     await voo;
     await esperarMicrotarefas();
-    assert.equal(status, 1, 'o poll começou com o drawer fechado');
-
-    // Reabrir pelo botão do acervo não apaga nada.
-    t.w.LoteCnj.abrir('');
-    assert.deepEqual(t.aberturas.at(-1), ['modal-lote-cnj', true]);
-    assert.equal(t.el('lote-cnj-texto').value, `${A}\n${B}`);
-    assert.ok(t.el('lote-cnj-progresso').children.length > 0, 'o andamento continua na tela');
-
-    // Fechar de novo e deixar o tempo passar: o poll segue batendo.
-    t.el('btn-fechar-lote-cnj').listeners.click();
-    t.timers.splice(0).forEach((fn) => fn());
-    await esperarMicrotarefas();
-    assert.equal(status, 2, 'fechar o drawer não parou o poll');
+    assert.deepEqual(nav, ['/app/processos/listas/9']);
 });
 
-test('com a lista ativada, "Conferir lista" vira "Colar outra lista" e só ele recomeça', async () => {
-    const t = tela({ respostas: { '/app/processos/lote-cnj': { ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [], cobrado: 0.6, falhas: [], pausados_saldo: 0 } } });
-    t.w.iniciarLoteCnj();
-    t.el('lote-cnj-texto').value = A;
-    await t.el('lote-cnj-conferir').listeners.click();
-    await t.el('lote-cnj-confirmar').listeners.click();
+test('navegou para outra tela antes da resposta: não navega', async () => {
+    let soltar;
+    const t = tela({ fetchProprio: (url) => (url === '/app/processos/lote-cnj'
+        ? new Promise((r) => { soltar = () => r({ ok: true, status: 200, json: async () => ATIVADO }); })
+        : Promise.resolve({ ok: true, status: 200, json: async () => CONFERIDO })) });
+    const nav = [];
+    t.w.navigateTo = (u) => nav.push(u);
+    const voo = confirmarNaTela(t);
     await esperarMicrotarefas();
-
-    const conferir = t.el('lote-cnj-conferir');
-    assert.equal(conferir.textContent, 'Colar outra lista');
-    assert.equal(conferir.disabled, false);
-    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, false);
-
-    t.el('btn-fechar-lote-cnj').listeners.click();
-    t.w.LoteCnj.abrir('');
-    assert.equal(t.el('lote-cnj-texto').value, A, 'reabrir mostra o fim da lista, sem apagar');
-    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, false);
-
-    await conferir.listeners.click();
-    assert.equal(t.el('lote-cnj-texto').value, '');
-    assert.equal(t.el('lote-cnj-texto').disabled, false);
-    assert.equal(conferir.textContent, 'Conferir lista');
-    assert.equal(t.el('lote-cnj-abrir-gaveta').hidden, true);
+    t.docEvento('spa:navegou');
+    soltar();
+    await voo;
+    await esperarMicrotarefas();
+    assert.deepEqual(nav, []);
 });

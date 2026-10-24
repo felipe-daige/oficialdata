@@ -2,41 +2,31 @@
  * Drawer "Colar vários números" — /app/processos e /app/processos/acervo.
  *
  * Fluxo: colar a lista -> conferir (leitura pura, não cobra) -> confirmar (cobra, cria a gaveta e
- * ativa o monitoramento) -> acompanhar a busca número a número pelo mesmo `/app/processos/status`
- * que a tela já usa. Quem decide o que é válido, cobrável ou já monitorado é o SERVIDOR
- * (`LoteColadoCnj`); aqui o regex só alimenta a contagem ao vivo.
+ * ativa o monitoramento) -> o drawer fecha, volta vazio e NAVEGA para a tela própria da colagem
+ * (`acompanhamento_url`, /app/processos/listas/{id}; sem ela, a gaveta). O andamento número a número
+ * mora lá (`processos-colagem.js`), não aqui. Quem decide o que é válido, cobrável ou já monitorado
+ * é o SERVIDOR (`LoteColadoCnj`); aqui o regex só alimenta a contagem ao vivo.
  *
  * Regras que este arquivo guarda:
  *  - Confirmar só existe depois de uma conferência e some a qualquer mudança no texto, no cliente ou
  *    na frequência: o valor mostrado é o da lista conferida, e o servidor recusa (409) se ele mudar.
  *  - Todo texto vindo do usuário ou do servidor entra por `textContent`, nunca por innerHTML.
- *  - Fechar o drawer não interrompe nada: com o Confirmar em voo ou o progresso em acompanhamento,
- *    reabrir mostra o andamento como estava. Só o botão "Conferir lista" (que vira "Colar outra
- *    lista" depois de ativar) recomeça; navegar para outra tela também, porque o drawer é outro.
+ *  - Fechar o drawer com o Confirmar em voo não interrompe nada: a resposta ainda leva à tela da
+ *    colagem. Navegar para outra tela antes da resposta descarta a navegação (o drawer é outro).
  *
- * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
+ * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md e colar-varios-cnj-acompanhamento.md
  */
 (function () {
     'use strict';
 
     var RE_CNJ = /\d{7}-?\d{2}\.?\d{4}\.?\d\.?\d{2}\.?\d{4}/g;
-    var TERMINAIS = ['concluido', 'indisponivel', 'nao_localizado', 'erro'];
     var SEM_CONFIRMACAO = 'Não foi possível confirmar a resposta. Confira o acervo antes de tentar de novo: parte da lista pode ter sido criada.';
-    var INTERVALO_POLL_MS = 3000;
-    var LIMITE_POLL_MS = 40 * 60 * 1000;
-    var LOTE_STATUS = 200;
 
     var conferencia = null; // última conferência válida (com o texto/cliente/frequência que a geraram), ou null
     var ocupado = false;    // POST em voo (conferir/confirmar)
     var geracao = 0;        // sobe a cada invalidação: resposta de outra geração é descartada
-    var finalizado = false; // lista ativada: formulário fica travado até reabrir
-    var falhasAtuais = [];  // `falhas` do último confirmar
-    var timerPoll = null;
-    var pollGeracao = 0;
-    var acompanhando = false; // poll do progresso ativo (segue com o drawer fechado)
     var telaGeracao = 0;      // sobe a cada navegação do SPA: resposta da tela anterior é descartada
     var ROTULO_CONFERIR = 'Conferir lista';
-    var ROTULO_RECOMECAR = 'Colar outra lista';
 
     function $(id) { return document.getElementById(id); }
 
@@ -121,13 +111,6 @@
             hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
         }).formatToParts(new Date()).forEach(function (p) { partes[p.type] = p.value; });
         return 'Lista de ' + partes.day + '/' + partes.month + '/' + partes.year + ' ' + partes.hour + ':' + partes.minute;
-    }
-
-    function pararPoll() {
-        pollGeracao++;
-        acompanhando = false;
-        if (timerPoll) clearTimeout(timerPoll);
-        timerPoll = null;
     }
 
     function mostrarAviso(texto) {
@@ -251,9 +234,7 @@
     }
 
     function conferir() {
-        // Depois de ativar, o mesmo botão ("Colar outra lista") recomeça com o drawer limpo.
-        if (finalizado && !ocupado) { reiniciar(''); return Promise.resolve(); }
-        if (ocupado || finalizado) return Promise.resolve();
+        if (ocupado) return Promise.resolve();
         var texto = $('lote-cnj-texto').value;
         // Só o vazio é barrado aqui: lixo vai ao servidor, que mostra os números com erro de digitação.
         if (texto.trim() === '') {
@@ -281,7 +262,7 @@
                 }
             })
             .catch(function () { if (minha === geracao) { invalidar(false); mostrarAviso('Sem conexão. Tente de novo.'); } })
-            .then(function () { ocupado = false; if (!finalizado) travarFormulario(false); });
+            .then(function () { ocupado = false; travarFormulario(false); });
     }
 
     function confirmar() {
@@ -315,7 +296,7 @@
             }
             if (res.status >= 200 && res.status < 300 && res.json.ok) {
                 ocupado = false;
-                return depoisDeAtivar(res.json);
+                return irParaAcompanhamento(res.json);
             }
             reabrir();
             mostrarAviso(res.status === 422
@@ -328,130 +309,18 @@
         }).then(function () {
             if (minhaTela !== telaGeracao) return;
             ocupado = false;
-            if (!finalizado) travarFormulario(false);
+            travarFormulario(false);
         });
     }
 
-    function digitos(n) { return String(n || '').replace(/\D/g, ''); }
-
-    function falhaDe(p) {
-        var d = digitos(p.numero_formatado || p.numero_cnj);
-        for (var i = 0; i < falhasAtuais.length; i++) if (digitos(falhasAtuais[i].numero) === d && d) return falhasAtuais[i];
-        return null;
-    }
-
-    function depoisDeAtivar(r) {
-        finalizado = true;
-        var botao = $('lote-cnj-confirmar');
-        botao.hidden = true;
-        travarFormulario(true);
-        recomecarDisponivel();
-        var resumo = [];
-        if (typeof r.cobrado === 'number') resumo.push('Cobrado ' + dinheiro(r.cobrado) + '.');
-        if (r.pausados_saldo) resumo.push(r.pausados_saldo + ' pausado(s) por falta de saldo.');
-        falhasAtuais = r.falhas || [];
-        var progresso = $('lote-cnj-progresso');
-        desenharProgresso(progresso, []);
-        if (progresso && progresso.scrollIntoView) progresso.scrollIntoView({ block: 'nearest' });
-        if (resumo.length) mostrarAviso(resumo.join(' '));
-        var abrirGaveta = $('lote-cnj-abrir-gaveta');
-        if (abrirGaveta) abrirGaveta.dataset.url = r.gaveta_url || '';
-        var ids = r.processo_ids || [];
-        if (!ids.length) { terminar(); return; }
-        iniciarPoll(ids, progresso);
-    }
-
-    function terminar() {
-        acompanhando = false;
-        var abrirGaveta = $('lote-cnj-abrir-gaveta');
-        if (abrirGaveta) abrirGaveta.hidden = false;
-        recomecarDisponivel();
-    }
-
-    /** Lista ativada: o botão de conferir passa a recomeçar (e é o único que recomeça). */
-    function recomecarDisponivel() {
-        var botao = $('lote-cnj-conferir');
-        if (!botao) return;
-        botao.textContent = ROTULO_RECOMECAR;
-        botao.disabled = false;
-    }
-
-    function textoDoEstado(p) {
-        var f = falhaDe(p);
-        if (f) return 'não ativado: ' + (f.erro || 'erro');
-        var g = p.progresso;
-        if (!g) return p.pausado_motivo ? 'Pausado' : (p.coletado ? 'Concluído' : 'Na fila');
-        if (g.estado === 'concluido') return 'Concluído';
-        if (g.estado === 'indisponivel') return 'Tribunal indisponível';
-        if (g.estado === 'nao_localizado') return 'Não localizado';
-        if (g.estado === 'erro') return g.mensagem || 'Erro na busca';
-        // O ProgressoVarredura emite `etapa_label` (e não `label`).
-        return (g.etapa_label || g.label || 'Buscando') + (typeof g.pct === 'number' ? ' · ' + Math.round(g.pct) + '%' : '');
-    }
-
-    function terminal(p) {
-        if (falhaDe(p) || p.pausado_motivo) return true;
-        if (p.progresso) return TERMINAIS.indexOf(p.progresso.estado) !== -1;
-        return !!(p.coletado || p.verificado_em);
-    }
-
-    function linhaProgresso(alvo, numero, estado) {
-        var linha = no('p', null, { margin: '4px 0 0', fontSize: '14px', overflowWrap: 'anywhere' });
-        linha.appendChild(no('span', numero, { fontFamily: 'monospace' }));
-        linha.appendChild(no('span', ' — ' + estado));
-        alvo.appendChild(linha);
-    }
-
-    /** Linhas do poll + as `falhas` que não têm processo para consultar (o redesenho não as apaga). */
-    function desenharProgresso(alvo, processos) {
-        limpar(alvo);
-        var vistos = {};
-        processos.forEach(function (p) {
-            vistos[digitos(p.numero_formatado || p.numero_cnj)] = true;
-            linhaProgresso(alvo, p.numero_formatado || ('#' + p.id), textoDoEstado(p));
-        });
-        falhasAtuais.forEach(function (f) {
-            if (!vistos[digitos(f.numero)]) linhaProgresso(alvo, f.numero, 'não ativado: ' + (f.erro || 'erro'));
-        });
-    }
-
-    function iniciarPoll(ids, alvo) {
-        pararPoll();
-        acompanhando = true;
-        var minha = pollGeracao;
-        var inicio = Date.now();
-        var primeiro = true;
-
-        function lotes() {
-            var grupos = [];
-            for (var i = 0; i < ids.length; i += LOTE_STATUS) grupos.push(ids.slice(i, i + LOTE_STATUS));
-            return grupos;
-        }
-
-        function rodar() {
-            if (minha !== pollGeracao) return;
-            Promise.all(lotes().map(function (g) {
-                return fetch('/app/processos/status?ids=' + g.join(','), {
-                    headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
-                }).then(function (r) { return r.json(); });
-            })).then(function (respostas) {
-                if (minha !== pollGeracao) return;
-                var ultimo = [];
-                respostas.forEach(function (j) { ultimo = ultimo.concat((j && j.processos) || []); });
-                desenharProgresso(alvo, ultimo);
-                // Só na 1ª resposta: as linhas nascem abaixo dos blocos do resumo, fora da dobra do drawer.
-                if (primeiro && alvo && alvo.scrollIntoView) alvo.scrollIntoView({ block: 'nearest' });
-                primeiro = false;
-                var acabou = ultimo.length > 0 && ultimo.every(terminal);
-                if (acabou || Date.now() - inicio >= LIMITE_POLL_MS) { terminar(); return; }
-                timerPoll = setTimeout(rodar, INTERVALO_POLL_MS);
-            }).catch(function () {
-                if (minha !== pollGeracao) return;
-                if (Date.now() - inicio >= LIMITE_POLL_MS) { terminar(); return; }
-                timerPoll = setTimeout(rodar, INTERVALO_POLL_MS);
-            });
-        }
-        rodar();
+    /** Lista ativada: o drawer fecha, volta vazio e a tela da colagem assume o acompanhamento. */
+    function irParaAcompanhamento(r) {
+        var url = r.acompanhamento_url || r.gaveta_url || '';
+        reiniciar('');
+        painel('modal-lote-cnj', false);
+        if (!url) return;
+        try { var u = new URL(url, window.location.origin); url = u.pathname + u.search; } catch (e) { /* mantém a url */ }
+        if (typeof window.navigateTo === 'function') window.navigateTo(url); else window.location.href = url;
     }
 
     function aberto() {
@@ -459,17 +328,15 @@
         return !!modal && !(modal.classList && modal.classList.contains('hidden'));
     }
 
-    /** Fechar só esconde: o Confirmar em voo e o acompanhamento do progresso seguem. */
+    /** Fechar só esconde: o Confirmar em voo segue e, ao responder, leva à tela da colagem. */
     function fechar() {
         painel('modal-lote-cnj', false);
     }
 
     function abrir(texto) {
         iniciar();
-        var semTexto = texto == null || String(texto) === '';
-        // Lote em andamento, ou ativado e reaberto pelo botão: mostra como estava, sem apagar a
-        // lista. Uma colagem nova DEPOIS do fim abre uma lista nova.
-        if (ocupado || acompanhando || (finalizado && semTexto)) {
+        // Confirmar em voo: mostra como estava, sem apagar a lista.
+        if (ocupado) {
             painel('modal-lote-cnj', true);
             return;
         }
@@ -481,12 +348,9 @@
 
     /** Drawer limpo, pronto para colar: o único caminho que descarta conferência, progresso e gaveta. */
     function reiniciar(texto) {
-        pararPoll();
         conferencia = null;
         geracao++;
         ocupado = false;
-        finalizado = false;
-        falhasAtuais = [];
         travarFormulario(false);
         var conferirBtn = $('lote-cnj-conferir');
         if (conferirBtn) conferirBtn.textContent = ROTULO_CONFERIR;
@@ -496,12 +360,9 @@
         $('lote-cnj-gaveta').value = nomePadraoDaGaveta();
         limpar($('lote-cnj-resumo'));
         limpar($('lote-cnj-custo'));
-        limpar($('lote-cnj-progresso'));
         mostrarAviso('');
         var confirmarBtn = $('lote-cnj-confirmar');
         if (confirmarBtn) { confirmarBtn.hidden = true; confirmarBtn.disabled = true; }
-        var abrirGaveta = $('lote-cnj-abrir-gaveta');
-        if (abrirGaveta) abrirGaveta.hidden = true;
         atualizarContagem();
     }
 
@@ -523,17 +384,9 @@
         ligar($('lote-cnj-conferir'), 'click', conferir);
         ligar($('lote-cnj-confirmar'), 'click', confirmar);
         ligar($('btn-fechar-lote-cnj'), 'click', fechar);
-        ligar($('lote-cnj-abrir-gaveta'), 'click', function () {
-            var url = ($('lote-cnj-abrir-gaveta').dataset || {}).url;
-            if (!url) return;
-            painel('modal-lote-cnj', false);
-            try { var u = new URL(url, window.location.origin); url = u.pathname + u.search; } catch (e) { /* mantém a url */ }
-            if (typeof window.navigateTo === 'function') window.navigateTo(url); else window.location.href = url;
-        });
 
         window._cleanupFunctions = window._cleanupFunctions || {};
         window._cleanupFunctions.loteCnj = function () {
-            pararPoll();
             removedores.forEach(function (f) { f(); });
             modal.__loteCnjBound = false;
         };
@@ -557,16 +410,13 @@
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape' && aberto()) fechar();
         });
-        // O SPA troca só o #app: o poll de uma tela que saiu não pode seguir batendo no servidor, e o
-        // drawer da tela nova nasce vazio — o estado deste arquivo volta ao começo junto com ele.
+        // O SPA troca só o #app: o drawer da tela nova nasce vazio — o estado deste arquivo volta ao
+        // começo junto com ele, e a resposta de um Confirmar da tela anterior não navega mais.
         document.addEventListener('spa:navegou', function () {
-            pararPoll();
             telaGeracao++;
             geracao++;
             conferencia = null;
             ocupado = false;
-            finalizado = false;
-            falhasAtuais = [];
             iniciar();
         });
     }

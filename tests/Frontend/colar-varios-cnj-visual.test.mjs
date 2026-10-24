@@ -2,7 +2,8 @@
 // gavetas do acervo, em claro/escuro, 1440 px e 390 px. Sem rede real: toda XHR é mockada.
 // As capturas vão para assets-privados (binário nunca entra em git/docs).
 // Revisão final (2026-10-23): também foco (texto e Confirmar), hover (Confirmar e "Colar uma lista"),
-// Confirmar desabilitado por saldo e o estado final com "Abrir a gaveta". `CNJ_DB` escolhe o banco de
+// Confirmar desabilitado por saldo e, desde 24/10/2026, o Confirmar que fecha o drawer e navega para a
+// tela da colagem (/app/processos/listas/{id}; validada em colagem-acompanhamento-visual.test.mjs). `CNJ_DB` escolhe o banco de
 // teste do fixture (padrão `oficialdata_test`; outra sessão pode estar usando esse).
 import {chromium} from '../../video/node_modules/playwright/index.mjs';
 import {readFileSync,mkdirSync} from 'node:fs';
@@ -15,12 +16,7 @@ const mime=p=>p.endsWith('.js')?'application/javascript':p.endsWith('.css')?'tex
 const LISTA='1000744-04.2026.8.26.0022\n5001234-56.2026.8.13.0024\n0000001-02.2026.8.26.0100\n9999999-99.2026.8.26.0001\n1234567-89.2026.8.99.0001\nabc-lixo\n0001111-22.2026.8.13.0024';
 const it=(g,n,extra={})=>({grupo:g,numero:n.replace(/\D/g,''),numero_formatado:n,...extra});
 const conferencia=saldo=>({ok:true,itens:[it('buscar','1000744-04.2026.8.26.0022',{tribunal:'TJSP'}),it('buscar','5001234-56.2026.8.13.0024',{tribunal:'TJMG'}),it('religar','0000001-02.2026.8.26.0100',{tribunal:'TJSP',preco:0.4}),it('monitorado','0001111-22.2026.8.13.0024',{tribunal:'TJMG'}),it('nao_atendido','1234567-89.2026.8.99.0001',{motivo:'Tribunal sem consulta pública disponível'}),it('invalido','9999999-99.2026.8.26.0001',{motivo:'Dígito verificador não confere'})],contagem:{buscar:2,no_acervo:2,nao_atendido:1,invalido:1},custo_agora:saldo?1.2:48.9,custo_mensal_estimado:saldo?4.8:195.6,saldo_suficiente:saldo,saldo_motivo:saldo?null:'saldo',saldo_mensagem:saldo?null:'O saldo da conta não cobre este total.'});
-const confirmacao={ok:true,cobrado:1.2,pausados_saldo:0,processo_ids:[1,2,3,4],falhas:[{numero:'5009999-11.2026.8.13.0024',erro:'Tribunal sem consulta'}],gaveta_url:'/app/processos/acervo?gaveta=6&modo=lista'};
-const statusDe=terminal=>({processos:[
- {id:1,numero_formatado:'1000744-04.2026.8.26.0022',progresso:terminal?{estado:'concluido'}:{etapa:2,pct:45,estado:'andamento',etapa_label:'Consultando o tribunal'}},
- {id:2,numero_formatado:'5001234-56.2026.8.13.0024',progresso:{estado:'concluido'}},
- {id:3,numero_formatado:'0000001-02.2026.8.26.0100',progresso:{estado:'nao_localizado'}},
- {id:4,numero_formatado:'0001111-22.2026.8.13.0024',progresso:{estado:'erro',mensagem:'Erro na busca'}}]});
+const confirmacao={ok:true,cobrado:1.2,pausados_saldo:0,processo_ids:[1,2,3,4],falhas:[{numero:'5009999-11.2026.8.13.0024',erro:'Tribunal sem consulta'}],acompanhamento_url:'/app/processos/listas/42',gaveta_url:'/app/processos/acervo?gaveta=6&modo=lista'};
 async function open(width,theme,key){
  const page=await browser.newPage({viewport:{width,height:width<640?844:980},reducedMotion:'reduce'});const errors=[],calls=[];const st={saldo:true,terminal:false};
  await page.addInitScript(t=>localStorage.setItem('oficialdata-theme',t),theme);
@@ -29,7 +25,7 @@ async function open(width,theme,key){
   if(/^\/(build|js|css|images|binary_files)\//.test(p)){try{return route.fulfill({body:readFileSync('/var/www/html/public'+p),contentType:mime(p)});}catch{return route.fulfill({status:404,body:''});}}
   if(p==='/app/processos/lote-cnj/conferir')return route.fulfill({json:conferencia(st.saldo)});
   if(p==='/app/processos/lote-cnj')return route.fulfill({json:confirmacao});
-  if(p==='/app/processos/status')return route.fulfill({json:statusDe(st.terminal)});
+  if(p==='/app/processos/listas/42')return route.fulfill({body:'<div id="colagem-ok">Acompanhamento</div>',contentType:'text/html'});
   if(p.startsWith('/app/processos/gavetas'))return route.fulfill({json:{ok:true,nome:'Novo nome'}});
   if(p==='/app/processos/verificar-cobertura'||p.endsWith('/verificar-cobertura'))return route.fulfill({json:{coberto:true,numero_formatado:'1000744-04.2026.8.26.0022'}});
   if(p.endsWith('/alvo/resolver'))return route.fulfill({json:{success:true,status:'existente',nome:'Aurora Comércio e Participações Ltda.',tipo:'cliente',id:1}});
@@ -75,16 +71,12 @@ for(const w of [1440,390])for(const theme of ['light','dark']){
  await page.locator('#lote-cnj-texto').fill(LISTA);await page.locator('#lote-cnj-conferir').click();await page.locator('#lote-cnj-confirmar').waitFor({state:'visible'});await expandir(page);
  assert.equal(await page.locator('#lote-cnj-confirmar').isDisabled(),true);assert.ok(await page.locator('#lote-cnj-custo a[href="/app/saldo"]').count()>0);
  await shot(page,`painel-drawer-saldo-insuficiente-${w}-${theme}`);
- // progresso
+ // confirmar: o drawer fecha e navega para a tela da colagem (o acompanhamento mora lá)
  c.st.saldo=true;await page.locator('#lote-cnj-texto').fill(LISTA+'\n');await page.locator('#lote-cnj-conferir').click();await page.waitForFunction(()=>!document.getElementById('lote-cnj-confirmar').hidden&&!document.getElementById('lote-cnj-confirmar').disabled);
- await page.locator('#lote-cnj-confirmar').click();await page.locator('#lote-cnj-progresso p').first().waitFor();await page.locator('#lote-cnj-abrir-gaveta').waitFor({state:'visible'}).catch(()=>{});
- await page.waitForTimeout(300);assert.ok(await page.locator('#lote-cnj-progresso p').count()>=5);
- await shot(page,`painel-drawer-progresso-${w}-${theme}`);
- // estado final: todos terminais no próximo poll -> "Abrir a gaveta" e "Colar outra lista"
- c.st.terminal=true;await page.locator('#lote-cnj-abrir-gaveta').waitFor({state:'visible',timeout:10000});
- assert.equal((await page.locator('#lote-cnj-conferir').innerText()).trim(),'Colar outra lista');assert.equal(await page.locator('#lote-cnj-gaveta').isDisabled(),true);assert.equal(await page.locator('#lote-cnj-conferir').isEnabled(),true);
- await page.locator('#lote-cnj-abrir-gaveta').scrollIntoViewIfNeeded();await shot(page,`painel-drawer-final-${w}-${theme}`);
- await page.locator('#lote-cnj-abrir-gaveta').hover();await shot(page,`painel-drawer-final-hover-${w}-${theme}`);await page.mouse.move(2,2);
+ await page.locator('#lote-cnj-confirmar').click();
+ await page.waitForFunction(()=>document.getElementById('modal-lote-cnj')?.classList.contains('hidden')??true);await page.waitForTimeout(400);
+ assert.ok(c.calls.some(([,p])=>p==='/app/processos/listas/42'),'navegou para o acompanhamento');
+ assert.equal(await page.locator('#lote-cnj-progresso').count(),0,'o drawer não desenha mais progresso');
  await noOverflow(page,w,'drawer');assert.deepEqual(errors,[]);await page.close();
  // modal de um número
  c=await open(w,theme,'home');await c.page.locator('#input-buscar-processos').fill('10007440420268260022');await c.page.locator('#btn-continuar-buscar-processos').click();

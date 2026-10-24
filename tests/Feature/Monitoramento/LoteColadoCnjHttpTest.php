@@ -2,6 +2,7 @@
 
 use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Processo;
+use App\Models\ProcessoColagem;
 use App\Models\ProcessoGaveta;
 use App\Models\User;
 use App\Services\SaldoService;
@@ -110,4 +111,15 @@ test('excluir a gaveta nao apaga o processo', function () {
     $this->actingAs($this->user)->deleteJson("/app/processos/gavetas/{$g->id}")->assertOk();
 
     expect(ProcessoGaveta::find($g->id))->toBeNull()->and(Processo::find($p->id))->not->toBeNull();
+});
+
+test('confirmar devolve acompanhamento_url da colagem', function () {
+    $texto = cnjHttpLote(30);
+    $conf = $this->actingAs($this->user)->postJson('/app/processos/lote-cnj/conferir', ['texto' => $texto])->json();
+
+    $r = $this->actingAs($this->user)
+        ->postJson('/app/processos/lote-cnj', ['texto' => $texto, 'gaveta_nome' => 'Lote', 'preco_confirmado' => $conf['custo_agora']])
+        ->assertOk();
+
+    expect($r->json('acompanhamento_url'))->toBe(route('app.processos.colagens.show', ProcessoColagem::firstOrFail()->id));
 });
