@@ -66,8 +66,15 @@ try {
         assert.equal(await save.isEnabled(), true);
         await name.press('Escape');
         await page.screenshot({ path: `${out}/pasta-${width}-${theme}.png`, fullPage: true });
-        await page.getByRole('link', { name: 'Todas as pastas' }).click();
+        const exit = page.getByRole('link', { name: 'Sair da pasta' });
+        assert.equal(new URL(await exit.getAttribute('href')).searchParams.has('pasta'), false);
+        assert.ok((await exit.boundingBox()).height >= 44);
+        await exit.hover();
+        await exit.focus();
+        assert.equal(await exit.evaluate(e => getComputedStyle(e).outlineStyle), 'solid');
+        await exit.click();
         await page.locator('.acervo-pastas').waitFor();
+        assert.equal(await page.locator('.acervo-pasta-atual').count(), 0);
         await page.locator('.acervo-pasta').filter({ hasText: 'Sem pasta' }).click();
         await page.locator('.acervo-pasta-atual').filter({ hasText: 'Sem pasta' }).waitFor();
         assert.ok((await page.locator('#processos-page').innerText()).includes('Processo sem pasta'));

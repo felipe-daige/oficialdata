@@ -9,6 +9,7 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 ## Pastas e visões — 25/10/2026
 
+- [x] **Sair da pasta** é um botão em destaque na faixa “Pasta aberta”, antes dos atalhos das outras pastas, nas três visões e em “Sem pasta”. No celular fica na largura inteira; remove `pasta` e mantém visão/parte/demais filtros, reiniciando a paginação. Revisão Chromium em 1440/1024/390/320 × claro/escuro: toque, hover/foco, saída por SPA e desaparecimento da faixa após sair; 15 testes/87 asserções aprovados. Evidências no mesmo diretório privado abaixo.
 - [x] Seletor com **Por pasta**, **Por cliente** e **Por processo**. O padrão continua por cliente; `?modo=pastas` lista pastas paginadas por nome e `?modo=lista` lista processos. `?modo=pastas&pasta=ID` abre os processos da pasta; `pasta=sem-pasta` reúne apenas processos sem pasta. Pastas vazias continuam acessíveis.
 - [x] Contagem das pastas respeita busca, situação, área, grau, tribunal, parte e recência, sem alcançar outra conta. Troca de visão e paginação preservam os filtros. A exclusão da pasta só solta os vínculos; processos e monitoramento permanecem.
 - [x] Rótulos, atributos DOM, JS, contratos e estrutura física usam pasta. O cliente cadastral da linha é identificado como “Cliente”/“Participante”, separado da pasta de organização. `ProcessoPasta` e relações `pastas()`/`pasta()` são canônicos.
@@ -18,6 +19,8 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 - [x] Chromium com Blade real e dados sintéticos em transação revertida no banco exclusivo `oficialdata_test_pastas_20261025`, rede interceptada: 1440/1024/390/320 × claro/escuro, três visões, pasta aberta/vazia/sem pasta, foco/hover, cancelar renomeação, SPA/histórico e alternância de tema. Revisão das capturas desktop/celular nos dois temas; evidências em `assets-privados/acervo-pastas-20261025/`. Limite: headless, sem consultas judiciais nem contratação reais.
 
 Log 25/10/2026 — Migração de nomenclatura e navegação por pasta, cliente ou processo; compatibilidade antiga mantida e estrutura física preservada.
+
+Log 25/10/2026 — Acesso de saída da pasta destacado no topo, com identificação do contexto e alvo de toque de pelo menos 44 px.
 
 O acervo (`/app/processos/acervo`) reúne processos conhecidos, monitorados ou não.
 O painel (`/app/processos`) continua sendo a visão da carteira monitorada.

@@ -34,7 +34,7 @@ test('acervo oferece três visões e por pasta abre a pasta mantendo filtros', f
         ->assertSee('Carteira Aurora')->assertSee('1 processo')->assertDontSee('Pasta confidencial')
         ->assertSee('pasta='.$pasta->id, false)->assertSee('modo=pastas', false);
     $this->get('/app/processos/acervo?modo=pastas&pasta='.$pasta->id)
-        ->assertOk()->assertSee('Todas as pastas')->assertSee($p->numero_formatado)
+        ->assertOk()->assertSee('Sair da pasta')->assertSee($p->numero_formatado)
         ->assertSee('data-pasta-cabecalho', false)->assertDontSee('Gaveta:');
 });
 

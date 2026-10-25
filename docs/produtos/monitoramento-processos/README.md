@@ -7,11 +7,14 @@ tags: [produtos, monitoramento-processos]
 
 ## Pastas e três visões do acervo — 25/10/2026
 
+- [x] Pasta aberta com faixa de identificação e botão **Sair da pasta** em destaque acima das demais pastas, inclusive no celular e nas três visões; a saída remove apenas o recorte da pasta.
 - [x] Acervo com **Por pasta**, **Por cliente** e **Por processo**. Pastas têm contagem, abertura e retorno; “Sem pasta” conserva o acesso aos processos ainda não organizados. Filtros, seleção, vínculos e isolamento por conta preservados.
 - [x] Nomenclatura migrada em telas, formulários, colagem/acompanhamento, classes, relações, rotas, scripts, testes e contratos vivos: `ProcessoPasta`, `processo_pastas`, `processo_pasta_itens`, `pasta_id`/`pasta_nome`, `?pasta=` e `/app/processos/pastas/{id}`.
 - [x] Delta na migration existente, aplicado com `processos:migrar-pastas --aplicar`: renomeia em transação sem recriar tabelas. Conferência real antes/depois: **1 pasta, 41 vínculos e 1 colagem**. Links/payloads anteriores têm aliases de compatibilidade; os nomes antigos ficam somente nessa transição e nos testes da migração.
 
 Log 25/10/2026 — “Gaveta” substituída por “pasta” no acervo, incluindo estrutura do banco; três visões entregues. Validação e limites no [contrato do acervo](acervo-por-cliente.md#pastas-e-visões--25102026).
+
+Log 25/10/2026 — Saída da pasta promovida a botão visível no topo; 15 testes/87 asserções e revisão Chromium em quatro larguras, claro/escuro, com retorno por SPA aprovados.
 
 ## Acompanhamento canônico — 25/10/2026
 

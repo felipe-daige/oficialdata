@@ -164,6 +164,20 @@
         </div>
     @endif
 
+    @if($pasta || $semPasta)
+        <div class="acervo-pasta-atual" aria-label="Pasta aberta">
+            <div class="acervo-pasta-atual__nome">
+                <span>{{ $semPasta ? 'Organização do acervo' : 'Pasta aberta' }}</span>
+                <strong>{{ $semPasta ? 'Sem pasta' : $pasta->nome }}</strong>
+            </div>
+            <a class="acervo-pasta-atual__sair" data-link
+               href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => '']))) }}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>
+                Sair da pasta
+            </a>
+        </div>
+    @endif
+
     {{-- ═══ Pastas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma pasta. --}}
     @if(! $listarPastas && $pastas->isNotEmpty())
         {{-- Uma linha só (2026-10-25): o chip ativo já diz qual pasta e quantos processos; o
@@ -203,12 +217,6 @@
     @endif
 
     {{-- ═══ Filtros ═══ --}}
-    @if($modo === 'pastas' && ! $listarPastas)
-        <div class="acervo-pasta-atual">
-            <a data-link href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => '', 'modo' => 'pastas']))) }}">← Todas as pastas</a>
-            <strong>{{ $semPasta ? 'Sem pasta' : $pasta->nome }}</strong>
-        </div>
-    @endif
     @if($modo === 'clientes')
     <details class="border border-gray-300 rounded overflow-hidden mb-4" @if($temFiltro) open @endif>
         <summary class="bg-white px-4 py-3 text-base font-semibold text-gray-900 cursor-pointer">Buscar em todo o acervo</summary>
