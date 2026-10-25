@@ -495,3 +495,24 @@ test('ponta a ponta: o retrato da colagem conta a lista confirmada e conclui com
         ->and($s['contagem']['prontos'])->toBe(1)
         ->and($s['eventos'][0]['texto'])->toBe('Busca concluída: 1 pronto, 1 não entrou');
 });
+
+// O drawer diz "volta a ser monitorado" sem prometer busca quando o processo já tem histórico: só
+// quem é lido na confirmação leva `le_agora`. Spec: colar-varios-cnj-conferencia.md (etiquetas).
+test('conferir marca le_agora: novo e religado sem histórico sim; religado com histórico e monitorado não', function () {
+    Processo::create([
+        'user_id' => $this->user->id, 'numero_cnj' => loteColadoSoDigitos(10), 'monitorado' => false,
+        'ultima_verificacao_em' => now()->subDay(), 'frequencia_dias' => 1,
+    ]);
+    Processo::create(['user_id' => $this->user->id, 'numero_cnj' => loteColadoSoDigitos(30), 'monitorado' => false]);
+    Processo::create(['user_id' => $this->user->id, 'numero_cnj' => loteColadoSoDigitos(40), 'monitorado' => true]);
+
+    $conf = $this->servico->conferir($this->user, loteColadoTexto(10, 20, 30, 40));
+    $porNumero = collect($conf['itens'])->keyBy('numero');
+
+    expect($porNumero[loteColadoSoDigitos(10)]['grupo'])->toBe('religar')
+        ->and($porNumero[loteColadoSoDigitos(10)]['le_agora'])->toBeFalse()
+        ->and($porNumero[loteColadoSoDigitos(20)]['le_agora'])->toBeTrue()
+        ->and($porNumero[loteColadoSoDigitos(30)]['grupo'])->toBe('religar')
+        ->and($porNumero[loteColadoSoDigitos(30)]['le_agora'])->toBeTrue()
+        ->and($porNumero[loteColadoSoDigitos(40)]['le_agora'])->toBeFalse();
+});

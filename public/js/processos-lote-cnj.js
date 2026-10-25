@@ -46,7 +46,7 @@
     // Filtros da lista, na ordem dos chips. `grupos` = grupos do servidor; `repetido` é daqui.
     var FILTROS = [
         { chave: 'entram', rotulo: 'Entram', cor: 'ok', grupos: ['buscar'] },
-        { chave: 'acervo', rotulo: 'No acervo', cor: 'az', grupos: ['religar', 'monitorado'] },
+        { chave: 'acervo', rotulo: 'Já no acervo', cor: 'az', grupos: ['religar', 'monitorado'] },
         { chave: 'fora', rotulo: 'Fora da cobertura', cor: 'am', grupos: ['nao_atendido'] },
         { chave: 'erro', rotulo: 'Com erro', cor: 'vm', grupos: ['invalido'] },
         { chave: 'repetido', rotulo: 'Repetidos', cor: 'cz', grupos: ['repetido'] },
@@ -244,14 +244,23 @@
         var c = r.contagem || {};
         var acionaveis = (c.buscar || 0) + (c.no_acervo || 0);
         var ligados = (r.itens || []).filter(function (i) { return i.grupo === 'buscar' || i.grupo === 'religar'; }).length;
+        var lidos = (r.itens || []).filter(leAgora).length;
         limpar(cta);
-        cta.appendChild(no('span', ligados > 0
+        // "Buscar" só quando algum número é lido agora; religado com histórico só volta a ser monitorado.
+        cta.appendChild(no('span', lidos > 0
             ? ROTULO_CTA + ' ' + plural(ligados, 'processo', 'processos')
-            : 'Criar gaveta com ' + plural(acionaveis, 'processo', 'processos')));
+            : ligados > 0 ? 'Voltar a monitorar ' + plural(ligados, 'processo', 'processos')
+                : 'Criar gaveta com ' + plural(acionaveis, 'processo', 'processos')));
         cta.appendChild(no('span', dinheiro(r.custo_agora), null, 'lc-cta-valor'));
         cta.hidden = false;
         cta.disabled = acionaveis === 0 || r.saldo_suficiente === false;
-        if ($('lote-cnj-prazo')) $('lote-cnj-prazo').hidden = ligados === 0;
+        if ($('lote-cnj-prazo')) $('lote-cnj-prazo').hidden = lidos === 0;
+    }
+
+    /** Lido na confirmação (o servidor diz em `le_agora`; sem o campo, novo sim e religado não). */
+    function leAgora(i) {
+        if (i.le_agora != null) return !!i.le_agora;
+        return i.grupo === 'buscar';
     }
 
     // ── Conferência: invalidar, agendar, pedir ──────────────────────────────────────────────────
@@ -384,6 +393,18 @@
         var resumo = $('lote-cnj-resumo');
         limpar(resumo);
         if (!resumo || !conferencia) return;
+        var tribunais = tribunaisDaLista();
+        if (tribunais.length) {
+            var tribs = no('div', null, null, 'lc-tribs');
+            tribs.appendChild(no('span', tribunais.length === 1 ? 'Tribunal:' : 'Tribunais:', null, 'lc-tribs-rotulo'));
+            tribunais.forEach(function (t) {
+                var todosFora = t.fora === t.n;
+                var b = no('span', t.sigla + ' ' + t.n + (t.fora ? (todosFora ? ' · fora' : ' · ' + t.fora + ' fora') : ''), null, 'lc-trib-b');
+                if (t.fora) { b.style.backgroundColor = CORES.am.bg; b.style.borderColor = CORES.am.borda; b.style.color = CORES.am.texto; }
+                tribs.appendChild(b);
+            });
+            resumo.appendChild(tribs);
+        }
         var presentes = FILTROS.map(function (f) { return { f: f, n: contagemDoFiltro(f.chave) }; })
             .filter(function (x) { return x.n > 0; });
         var barra = no('div', null, null, 'lc-barra');
@@ -410,17 +431,36 @@
 
     // ── Lista conferida: uma linha por número, com etiqueta ────────────────────────────────────
 
-    /** [cor, texto longo, texto curto] da etiqueta. */
+    /**
+     * [cor, texto longo, texto curto] da etiqueta. O tribunal tem coluna própria na linha, então a
+     * etiqueta diz só o que acontece com o número, em português de cliente ("religar" é do código).
+     * `religar` = já está no acervo com o monitoramento desligado: volta a ser monitorado; com
+     * histórico não é lido de novo agora (R$ 0), sem histórico paga a primeira leitura.
+     */
     function etiqueta(l) {
-        var i = l.item, tr = i.tribunal || '';
+        var i = l.item;
         if (l.repetidoDe) return ['cz', 'Repetido do #' + l.repetidoDe, 'Repetido'];
         switch (i.grupo) {
-            case 'buscar': return ['ok', (tr ? tr + ' · ' : '') + 'entra', tr || 'Entra'];
-            case 'religar': return ['az', 'No acervo · religa · ' + (Number(i.preco) > 0 ? dinheiro(i.preco) : 'sem custo'), 'Religa'];
-            case 'monitorado': return ['az', 'Já monitorado · só gaveta', 'Monitorado'];
-            case 'nao_atendido': return ['am', (tr ? tr + ' · ' : '') + 'fora da cobertura', (tr ? tr + ' ' : '') + 'fora'];
+            // Curtas para caber numa linha ao lado do número e do tribunal; o valor está no rodapé.
+            case 'buscar': return ['ok', 'Novo · vamos buscar', 'Novo'];
+            case 'religar': return ['az', 'Volta a ser monitorado', 'Volta a monitorar'];
+            case 'monitorado': return ['az', 'Já monitorado · sem custo', 'Já monitorado'];
+            case 'nao_atendido': return ['am', 'Fora da cobertura', 'Fora'];
             default: return ['vm', 'Número com erro', 'Erro'];
         }
+    }
+
+    /** Tribunais da lista (sem repetidos nem números com erro), do que tem mais para o que tem menos. */
+    function tribunaisDaLista() {
+        var porSigla = {}, ordem = [];
+        (conferencia ? conferencia.linhas : []).forEach(function (l) {
+            if (l.repetidoDe || l.item.grupo === 'invalido' || !l.item.tribunal) return;
+            var s = l.item.tribunal;
+            if (!porSigla[s]) { porSigla[s] = { sigla: s, n: 0, fora: 0 }; ordem.push(porSigla[s]); }
+            porSigla[s].n++;
+            if (l.item.grupo === 'nao_atendido') porSigla[s].fora++;
+        });
+        return ordem.sort(function (a, b) { return b.n - a.n; });
     }
 
     function ordemDeExibicao(linhas) {
@@ -472,18 +512,21 @@
 
         var classeNum = 'lc-num' + (g === 'invalido' ? ' lc-num--erro' : '') + (g === 'repetido' ? ' lc-num--repetido' : '');
         el.appendChild(no('span', l.item.numero_formatado && g !== 'invalido' ? l.item.numero_formatado : l.pedaco, null, classeNum));
+        // Tribunal em coluna própria, em toda linha que o tem (com erro o número não diz o tribunal).
+        el.appendChild(no('span', l.item.tribunal || '—', null, 'lc-trib'));
+        // Etiqueta e ações juntas à direita: se a linha quebrar, quebram juntas, alinhadas à direita.
+        var dir = no('span', null, null, 'lc-dir');
         var e = etiqueta(l), cor = CORES[e[0]];
         var p = no('span', null, { backgroundColor: cor.bg, borderColor: cor.borda, color: cor.texto }, 'lc-p');
         p.appendChild(no('span', e[1], null, 'lc-longo'));
         p.appendChild(no('span', e[2], null, 'lc-curto'));
-        el.appendChild(p);
+        dir.appendChild(p);
 
         if (g === 'invalido') {
-            var acoes = no('span', null, null, 'lc-acoes');
-            acoes.appendChild(botao('Corrigir', 'lc-mini', function () { corrigindo = l.pedaco; desenharLinhas(); }));
-            acoes.appendChild(botao('Tirar', 'lc-mini', function () { substituir(l.pedaco, ''); }));
-            el.appendChild(acoes);
+            dir.appendChild(botao('Corrigir', 'lc-mini', function () { corrigindo = l.pedaco; desenharLinhas(); }));
+            dir.appendChild(botao('Tirar', 'lc-mini', function () { substituir(l.pedaco, ''); }));
         }
+        el.appendChild(dir);
         if (g === 'nao_atendido' && l.item.motivo) {
             el.appendChild(no('span', l.item.motivo + ' Fica de fora, sem cobrança.', { color: CORES.am.texto }, 'lc-motivo'));
         }
@@ -529,7 +572,7 @@
             esq.appendChild(no('span', plural(ligados, 'processo', 'processos') + ' '));
             var partes = [];
             if (novos) partes.push(plural(novos, 'novo', 'novos'));
-            if (religados) partes.push(plural(religados, 'religado', 'religados'));
+            if (religados) partes.push(plural(religados, 'volta a ser monitorado', 'voltam a ser monitorados'));
             esq.appendChild(no('span', '(' + partes.join(' + ') + ')', { color: 'var(--ui-text-muted)' }));
         } else if (monitorados > 0) {
             esq.textContent = 'Nada a buscar: só entram na gaveta';

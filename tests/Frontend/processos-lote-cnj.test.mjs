@@ -217,7 +217,7 @@ test('texto só com lixo vai ao servidor (ele mostra os inválidos); vazio não'
     assert.equal(t.chamadas.length, 1);
 });
 
-test('acervo: religado mostra o valor na etiqueta, já monitorado entra sem custo, N = buscar + religar', async () => {
+test('acervo: religado volta a ser monitorado, já monitorado entra sem custo, N = buscar + religar', async () => {
     const itens = [
         { numero: '1', numero_formatado: A, grupo: 'buscar', tribunal: 'TJSP', preco: 0.6 },
         { numero: '2', numero_formatado: B, grupo: 'religar', tribunal: 'TRF3', preco: 0.6 },
@@ -229,10 +229,11 @@ test('acervo: religado mostra o valor na etiqueta, já monitorado entra sem cust
     await t.el('lote-cnj-conferir').listeners.click();
     assert.equal(textoDe(t.el('lote-cnj-confirmar')), 'Buscar e monitorar 2 processos R$ 1,20');
     const linhas = textoDe(t.el('lote-cnj-linhas'));
-    assert.match(linhas, /No acervo · religa · R\$ 0,60/);
-    assert.match(linhas, /Já monitorado · só gaveta/);
+    assert.match(linhas, /Volta a ser monitorado/);
+    assert.match(linhas, /Já monitorado · sem custo/);
+    assert.match(linhas, /TRF3/, 'o tribunal aparece também em quem já está no acervo');
     const custo = textoDe(t.el('lote-cnj-custo'));
-    assert.match(custo, /2 processos\s+\(1 novo \+ 1 religado\)/);
+    assert.match(custo, /2 processos\s+\(1 novo \+ 1 volta a ser monitorado\)/);
     assert.match(custo, /1 já monitorado entra sem custo/);
 });
 
@@ -421,7 +422,7 @@ test('colar confere na hora; digitar espera a pausa', async () => {
     assert.equal(c.el('lote-cnj-editar').hidden, false);
     // O que precisa de atenção sobe: erro, depois fora da cobertura, depois o resto.
     assert.deepEqual([...c.el('lote-cnj-linhas').children.map((n) => n.dataset.grupo)], ['invalido', 'nao_atendido', 'buscar']);
-    assert.match(textoDe(c.el('lote-cnj-linhas')), /TJSP · entra/);
+    assert.match(textoDe(c.el('lote-cnj-linhas')), /TJSP Novo · vamos buscar/);
     assert.match(textoDe(c.el('lote-cnj-linhas')), /Ainda não monitoramos este tribunal\. Fica de fora, sem cobrança\./);
 
     c.el('lote-cnj-editar').listeners.click();
@@ -559,4 +560,42 @@ test('abrir já com texto (colagem no campo de busca) confere sozinho', () => {
     t.w.LoteCnj.abrir(`${A}\n${B}`);
     assert.equal(t.chamadas.length, 1);
     assert.equal(t.corpo(0).texto, `${A}\n${B}`);
+});
+
+// Retorno do Felipe em 24/10/2026: "religa" não se entendia e os tribunais não apareciam (12 números
+// do TRF1/TRF4/TJBA já no acervo saíram todos "No acervo · religa · sem custo", sem tribunal).
+const RELIGADOS = [
+    { numero: '10091559520174013800', numero_formatado: '1009155-95.2017.4.01.3800', grupo: 'religar', tribunal: 'TRF1', preco: 0, le_agora: false },
+    { numero: '10185470320234010000', numero_formatado: '1018547-03.2023.4.01.0000', grupo: 'religar', tribunal: 'TRF1', preco: 0, le_agora: false },
+    { numero: '50574561520174047100', numero_formatado: '5057456-15.2017.4.04.7100', grupo: 'religar', tribunal: 'TRF4', preco: 0, le_agora: false },
+    { numero: '80005063020258050103', numero_formatado: '8000506-30.2025.8.05.0103', grupo: 'religar', tribunal: 'TJBA', preco: 0, le_agora: false },
+    { numero: '80022122420208050103', numero_formatado: '8002212-24.2020.8.05.0103', grupo: 'religar', tribunal: 'TJBA', preco: 0, le_agora: false },
+    { numero: '80022572820208050103', numero_formatado: '8002257-28.2020.8.05.0103', grupo: 'religar', tribunal: 'TJBA', preco: 0, le_agora: false },
+];
+
+test('toda linha mostra o tribunal e o resumo conta por tribunal; já no acervo com histórico só "volta a monitorar"', async () => {
+    const texto = RELIGADOS.map((i) => i.numero_formatado).join('\n');
+    const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': { ...conferidoCom(RELIGADOS), custo_agora: 0 } } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = texto;
+    t.el('lote-cnj-texto').listeners.input({ inputType: 'insertFromPaste' });
+    await esperarMicrotarefas();
+    const linhas = t.el('lote-cnj-linhas').children;
+    assert.deepEqual([...linhas.map((l) => acharNo(l, (n) => n.className === 'lc-trib').textContent)], ['TRF1', 'TRF1', 'TRF4', 'TJBA', 'TJBA', 'TJBA']);
+    assert.match(textoDe(linhas[0]), /TRF1 Volta a ser monitorado/);
+    assert.doesNotMatch(textoDe(t.el('lote-cnj-linhas')), /religa/);
+    assert.match(textoDe(t.el('lote-cnj-resumo')), /^Tribunais: TJBA 3 TRF1 2 TRF4 1 /);
+    assert.equal(textoDe(t.el('lote-cnj-confirmar')), 'Voltar a monitorar 6 processos R$ 0,00', 'nada é buscado agora: não promete busca');
+    assert.equal(t.el('lote-cnj-prazo').hidden, true, 'sem leitura agora, sem aviso de demora');
+});
+
+test('resumo por tribunal marca o que está fora da cobertura e ignora repetido e número com erro', async () => {
+    const t = tela({ respostas: { '/app/processos/lote-cnj/conferir': conferidoCom(ITENS) } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = `${A}\n${B}\n${ERRADO}\n${A}`;
+    await t.el('lote-cnj-conferir').listeners.click();
+    assert.match(textoDe(t.el('lote-cnj-resumo')), /^Tribunais: TJSP 1 TRF3 1 · fora /);
+    const comErro = t.el('lote-cnj-linhas').children.find((l) => l.dataset.grupo === 'invalido');
+    assert.equal(acharNo(comErro, (n) => n.className === 'lc-trib').textContent, '—');
+    assert.equal(textoDe(t.el('lote-cnj-confirmar')), 'Buscar e monitorar 1 processo R$ 0,60');
 });

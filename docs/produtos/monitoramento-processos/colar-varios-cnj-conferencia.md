@@ -62,9 +62,17 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
 - O JS repete o fatiamento do `NumeroCnj::extrairTodos` só para casar cada pedaço do texto com o
   item do servidor; **quem decide é o servidor**. Pedaço que o servidor ignorou (CPF, CNPJ,
   telefone) não vira linha; item do servidor que nenhum pedaço casou entra no fim (nada some).
-- Etiquetas: `TJSP · entra`, `No acervo · religa` (com o valor ou "sem custo"), `Já monitorado · só
-  gaveta`, `TJPR · fora da cobertura` + motivo, `Número com erro`, `Repetido do #N`. No celular, a
-  versão curta.
+- Toda linha mostra o **tribunal em coluna própria** (com erro, "—": o número não diz o tribunal) e,
+  acima da barra, o **resumo por tribunal** ("Tribunais: TJBA 7 · TRF1 4 · TJPR 1 · fora"), sem
+  repetidos nem números com erro.
+- Etiquetas em português de cliente (retorno do Felipe em 24/10/2026: "religa" não se entendia e os
+  tribunais não apareciam numa lista de 12 do TRF1/TRF4/TJBA): `Novo · vamos buscar`, `Volta a ser
+  monitorado` (já está no acervo com o monitoramento desligado), `Já monitorado · sem custo`, `Fora da
+  cobertura` + motivo, `Número com erro`, `Repetido do #N`. Curtas para caber numa linha; o valor fica
+  no rodapé. No celular, a versão curta (`Novo`, `Volta a monitorar`, `Já monitorado`, `Fora`, `Erro`).
+- O servidor diz em `le_agora` quem é lido na confirmação (novo e religado sem histórico). Quando
+  ninguém é lido agora (todos já no acervo com histórico), o botão diz "Voltar a monitorar N
+  processos" — nunca "Buscar" — e o aviso de demora some.
 - O que precisa de atenção (erro, fora da cobertura) sobe para o topo; o resto segue a ordem colada.
 - Barra proporcional + filtros com contagem: Entram · No acervo · Fora da cobertura · Com erro ·
   Repetidos.
@@ -135,7 +143,7 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
   `#lote-cnj-dados` (`data-gavetas`, `data-rascunho-chave` = `dono:ator`). "Conferir lista" virou
   "Conferir de novo", visível só depois de uma falha. Estilos no próprio partial, só tokens.
 - **Servidor:** `LoteColadoCnj::conferir()` devolve `saldo_falta`, `saldo_atual` e `recarga_minima`
-  quando o motivo é o saldo da conta. `ProcessoGaveta::paraDrawer()` alimenta `gavetasLote` em
+  quando o motivo é o saldo da conta, e `le_agora` em cada item. `ProcessoGaveta::paraDrawer()` alimenta `gavetasLote` em
   `ProcessosController::dadosComuns()` (painel, acervo, busca) e em `ProcessoColagensController::show()`.
 - **Testes:** `LoteColadoCnjTest` (+1, saldo curto), `GavetaAcervoTest` (+1, gavetas no drawer em três
   telas, sem as de outra conta), `tests/Frontend/processos-lote-cnj.test.mjs` (27: colar × digitar,
@@ -150,3 +158,4 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
   conferido a olho nos dois temas.
 
 Log 24/10/2026 — Opção A + detalhes 1, 2, 3 e 5 entregues; sem chamada paga.
+Log 24/10/2026 — Tribunal em toda linha + resumo por tribunal; "religa" virou "Volta a ser monitorado"; `le_agora` evita prometer busca a quem só volta a ser monitorado (29 testes node, +1 PHP).

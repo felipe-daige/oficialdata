@@ -32,8 +32,13 @@
     #modal-lote-cnj .lc-linha { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 4px; min-height: 36px; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--ui-border-soft); font-size: 14px; }
     #modal-lote-cnj .lc-linha:last-child { border-bottom: 0; }
     #modal-lote-cnj .lc-pos { width: 34px; flex: none; text-align: right; color: var(--ui-text-muted); font-size: 13px; }
-    #modal-lote-cnj .lc-num { flex: 1 1 auto; min-width: 0; color: var(--ui-text); overflow-wrap: anywhere; }
+    #modal-lote-cnj .lc-num { flex: 0 1 auto; min-width: 0; color: var(--ui-text); overflow-wrap: anywhere; }
+    #modal-lote-cnj .lc-trib { flex: none; min-width: 44px; font-size: 13px; font-weight: 700; color: var(--ui-text-soft); }
+    #modal-lote-cnj .lc-dir { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
     #modal-lote-cnj .lc-acoes { flex: none; display: flex; gap: 6px; margin-left: auto; }
+    #modal-lote-cnj .lc-tribs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+    #modal-lote-cnj .lc-tribs-rotulo { font-size: 14px; font-weight: 600; color: var(--ui-text-soft); margin-right: 2px; }
+    #modal-lote-cnj .lc-trib-b { font-size: 14px; font-weight: 600; color: var(--ui-text); background: var(--ui-surface-muted); border: 1px solid var(--ui-border); border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
     #modal-lote-cnj .lc-num--erro { text-decoration: underline wavy var(--ui-tint-red-text); text-underline-offset: 4px; }
     #modal-lote-cnj .lc-num--repetido { color: var(--ui-text-muted); text-decoration: line-through; }
     #modal-lote-cnj .lc-p { flex: none; font-size: 13px; font-weight: 600; line-height: 1.4; border-radius: 999px; padding: 2px 9px; border: 1px solid; white-space: nowrap; }
@@ -65,8 +70,9 @@
         #modal-lote-cnj .lc-longo { display: none; }
         #modal-lote-cnj .lc-curto { display: inline; }
         #modal-lote-cnj .lc-pos { display: none; }
-        #modal-lote-cnj .lc-linha { padding-left: 10px; }
+        #modal-lote-cnj .lc-linha { padding-left: 10px; column-gap: 8px; }
         #modal-lote-cnj .lc-num { font-size: 13px; }
+        #modal-lote-cnj .lc-trib { min-width: 0; font-size: 12px; }
         #modal-lote-cnj .lc-cta { justify-content: center; }
         #modal-lote-cnj .lc-cta-valor { display: none; }
         #modal-lote-cnj .lc-motivo { padding-left: 0; }

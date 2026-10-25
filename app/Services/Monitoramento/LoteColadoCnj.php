@@ -98,6 +98,9 @@ class LoteColadoCnj
                 'grupo' => 'buscar',
                 'motivo' => null,
                 'preco' => 0.0,
+                // Lido na confirmação? Novo e religado sem histórico, sim; religado com histórico só
+                // entra na próxima varredura. O drawer usa para não prometer "busca" a quem não é lido.
+                'le_agora' => false,
             ];
 
             if ($processo?->monitorado) {
@@ -116,7 +119,7 @@ class LoteColadoCnj
             $itens[] = [
                 'numero' => $invalido, 'numero_formatado' => $invalido, 'tribunal' => null,
                 'grupo' => 'invalido', 'motivo' => 'Número fora do padrão CNJ ou com dígito verificador errado.',
-                'preco' => 0.0,
+                'preco' => 0.0, 'le_agora' => false,
             ];
         }
 
@@ -132,6 +135,7 @@ class LoteColadoCnj
             if (! $this->semHistorico($processo)) {
                 continue;
             }
+            $itens[$i]['le_agora'] = true;
             $itens[$i]['preco'] = (float) (($mensalidade && $processo !== null)
                 ? $this->precos->precoMonitoramentoDe($user, $chaves[$posicao], $processo)
                 : $precos[$posicao]);
