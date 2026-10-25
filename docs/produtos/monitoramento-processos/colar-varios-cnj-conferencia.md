@@ -70,6 +70,13 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
   monitorado` (já está no acervo com o monitoramento desligado), `Já monitorado · sem custo`, `Fora da
   cobertura` + motivo, `Número com erro`, `Repetido do #N`. Curtas para caber numa linha; o valor fica
   no rodapé. No celular, a versão curta (`Novo`, `Volta a monitorar`, `Já monitorado`, `Fora`, `Erro`).
+- **Logos dos tribunais** (pedido do Felipe, 24/10/2026): placa da marca ao lado da sigla em cada linha
+  e em cada item do resumo por tribunal; também nos cartões do mapa e nas linhas da tela de
+  acompanhamento. Arquivos locais de `config/orgaos.php` (os mesmos do catálogo e da vigilância), pela
+  regra única `App\Support\LogoTribunal` (o `<x-logo-tribunal>` passou a usá-la): `orgaos.tribunais`
+  vence `orgaos.marcas`; TRT sem marca própria usa o símbolo da Justiça do Trabalho; TRF1–4, o da
+  Justiça Federal. Os 58 tribunais do mapa CNJ têm logo. Decorativa (`alt=""`): a sigla vem escrita ao
+  lado. Placa com o fundo da marca e `data-logo-tribunal` (relevo no tema escuro, `dark-theme.css`).
 - O servidor diz em `le_agora` quem é lido na confirmação (novo e religado sem histórico). Quando
   ninguém é lido agora (todos já no acervo com histórico), o botão diz "Voltar a monitorar N
   processos" — nunca "Buscar" — e o aviso de demora some.
@@ -158,4 +165,5 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
   conferido a olho nos dois temas.
 
 Log 24/10/2026 — Opção A + detalhes 1, 2, 3 e 5 entregues; sem chamada paga.
+Log 24/10/2026 — Logos dos tribunais no drawer e no acompanhamento (`LogoTribunal`, `data-logos`, retrato com `logos`); +5 PHP unit, +1 PHP feature, +1 node.
 Log 24/10/2026 — Tribunal em toda linha + resumo por tribunal; "religa" virou "Volta a ser monitorado"; `le_agora` evita prometer busca a quem só volta a ser monitorado (29 testes node, +1 PHP).

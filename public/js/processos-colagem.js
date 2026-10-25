@@ -202,7 +202,7 @@
         var layout = LAYOUTS[Math.min(pg.visiveis.length, 6)];
         var ordem = [];
         pg.visiveis.forEach(function (t, i) {
-            var e = atuais[t.sigla] || criarNo(t);
+            var e = atuais[t.sigla] || criarNo(t, (s && s.logos) || {});
             delete atuais[t.sigla];
             e.querySelector('[data-numero]').textContent = String(pg.pagina * POR_PAGINA + i + 1).padStart(2, '0');
             e.querySelector('strong').textContent = t.nome ? t.sigla + ' · ' + t.nome : t.sigla;
@@ -224,7 +224,32 @@
         desenharConexoes();
     }
 
-    function criarNo(t) {
+    /**
+     * Placa da logo do tribunal (arquivo local, `LogoTribunal`), a mesma do `<x-logo-tribunal>`:
+     * fundo da marca e `data-logo-tribunal`, que dá o relevo no tema escuro. Marca com `simbolo_largura`
+     * mostra só o símbolo do lockup, por uma janela na altura da placa. Decorativa: a sigla vem ao lado.
+     */
+    function logoTribunal(m, classe) {
+        var placa = no('span', classe);
+        placa.setAttribute('aria-hidden', 'true');
+        placa.setAttribute('data-logo-tribunal', '');
+        if (placa.style.setProperty) placa.style.setProperty('background-color', m.fundo || '#ffffff', 'important');
+        var img = document.createElement('img');
+        img.src = m.logo;
+        img.alt = '';
+        img.decoding = 'async';
+        if (m.simbolo_largura) {
+            var janela = no('span', 'colagem-logo-janela');
+            janela.style.aspectRatio = m.simbolo_largura + ' / 32';
+            janela.appendChild(img);
+            placa.appendChild(janela);
+        } else {
+            placa.appendChild(img);
+        }
+        return placa;
+    }
+
+    function criarNo(t, logos) {
         var b = no('button', 'rede-node');
         b.type = 'button';
         b.dataset.tribunal = t.sigla;
@@ -244,7 +269,8 @@
         var resultado = no('span', 'rede-outcome');
         resultado.setAttribute('aria-hidden', 'true');
         b.appendChild(resultado);
-        var marca = no('span', 'rede-mark', t.sigla);
+        var logo = logos && logos[t.sigla];
+        var marca = logo ? logoTribunal(logo, 'rede-mark rede-mark-imagem') : no('span', 'rede-mark', t.sigla);
         marca.setAttribute('aria-hidden', 'true');
         b.appendChild(marca);
         var corpo = no('span');
@@ -295,7 +321,13 @@
         var corpo = no('div', 'colagem-linha__corpo');
         var topo = no('div', 'colagem-linha__topo');
         topo.appendChild(no('span', 'colagem-numero', item.numero_formatado));
-        if (item.tribunal) topo.appendChild(no('span', 'colagem-tribunal', item.tribunal));
+        if (item.tribunal) {
+            var trib = no('span', 'colagem-tribunal');
+            var logo = atual && atual.s && atual.s.logos && atual.s.logos[item.tribunal];
+            if (logo) trib.appendChild(logoTribunal(logo, 'colagem-logo'));
+            trib.appendChild(no('span', null, item.tribunal));
+            topo.appendChild(trib);
+        }
         corpo.appendChild(topo);
         var detalhe;
         if (comMotivo) {

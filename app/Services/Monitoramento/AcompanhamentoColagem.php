@@ -4,6 +4,7 @@ namespace App\Services\Monitoramento;
 
 use App\Models\Processo;
 use App\Models\ProcessoColagem;
+use App\Support\LogoTribunal;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -86,6 +87,8 @@ class AcompanhamentoColagem
             'cobrado' => round((float) $colagem->cobrado, 2),
             'devolvido' => round((float) array_sum(array_map(fn (array $p) => (float) $p['valor_devolvido'], $publicos)), 2),
             'tribunais' => $this->tribunais($publicos, $this->nomesDosTribunais($itens)),
+            // Logo de todo tribunal da lista (cartões do mapa e linhas), inclusive dos que ficaram fora.
+            'logos' => LogoTribunal::mapaDe(array_column($itens, 'tribunal')),
             'itens' => $publicos,
             'eventos' => $this->eventos($linhas, $contagem, $desde, (float) $colagem->cobrado, $encerrada),
         ];

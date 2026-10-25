@@ -581,7 +581,7 @@ test('toda linha mostra o tribunal e o resumo conta por tribunal; já no acervo 
     t.el('lote-cnj-texto').listeners.input({ inputType: 'insertFromPaste' });
     await esperarMicrotarefas();
     const linhas = t.el('lote-cnj-linhas').children;
-    assert.deepEqual([...linhas.map((l) => acharNo(l, (n) => n.className === 'lc-trib').textContent)], ['TRF1', 'TRF1', 'TRF4', 'TJBA', 'TJBA', 'TJBA']);
+    assert.deepEqual([...linhas.map((l) => textoDe(acharNo(l, (n) => n.className === 'lc-trib')))], ['TRF1', 'TRF1', 'TRF4', 'TJBA', 'TJBA', 'TJBA']);
     assert.match(textoDe(linhas[0]), /TRF1 Volta a ser monitorado/);
     assert.doesNotMatch(textoDe(t.el('lote-cnj-linhas')), /religa/);
     assert.match(textoDe(t.el('lote-cnj-resumo')), /^Tribunais: TJBA 3 TRF1 2 TRF4 1 /);
@@ -596,6 +596,23 @@ test('resumo por tribunal marca o que está fora da cobertura e ignora repetido 
     await t.el('lote-cnj-conferir').listeners.click();
     assert.match(textoDe(t.el('lote-cnj-resumo')), /^Tribunais: TJSP 1 TRF3 1 · fora /);
     const comErro = t.el('lote-cnj-linhas').children.find((l) => l.dataset.grupo === 'invalido');
-    assert.equal(acharNo(comErro, (n) => n.className === 'lc-trib').textContent, '—');
+    assert.equal(textoDe(acharNo(comErro, (n) => n.className === 'lc-trib')), '—');
     assert.equal(textoDe(t.el('lote-cnj-confirmar')), 'Buscar e monitorar 1 processo R$ 0,60');
+});
+
+test('logos dos tribunais: placa ao lado da sigla na linha e no resumo; sem logo, só a sigla', async () => {
+    const logos = { TRF1: { logo: '/images/orgaos/justica-federal.svg', fundo: '#ffffff', simbolo_largura: null },
+        TJBA: { logo: '/images/orgaos/tjba.png', fundo: '#ffffff', simbolo_largura: null },
+        TJPR: { logo: '/images/orgaos/tjpr.png', fundo: '#193a60', simbolo_largura: 20 } };
+    const t = tela({ dados: { logos: JSON.stringify(logos) }, respostas: { '/app/processos/lote-cnj/conferir': { ...conferidoCom(RELIGADOS), custo_agora: 0 } } });
+    t.w.iniciarLoteCnj();
+    t.el('lote-cnj-texto').value = RELIGADOS.map((i) => i.numero_formatado).join('\n');
+    await t.el('lote-cnj-conferir').listeners.click();
+    const img = (raiz) => acharNo(raiz, (n) => n.src);
+    const linhas = t.el('lote-cnj-linhas').children;
+    assert.equal(img(linhas[0]).src, '/images/orgaos/justica-federal.svg');
+    assert.equal(img(linhas[0]).alt, '', 'decorativa: a sigla vem escrita ao lado');
+    assert.equal(img(linhas[3]).src, '/images/orgaos/tjba.png');
+    assert.equal(img(linhas[2]), null, 'TRF4 sem logo no mapa: só a sigla');
+    assert.equal(img(t.el('lote-cnj-resumo')).src, '/images/orgaos/tjba.png', 'o resumo começa pelo tribunal com mais processos');
 });

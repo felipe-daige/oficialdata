@@ -1,16 +1,9 @@
 @props(['sigla' => '', 'chave' => ''])
 @php
-    $codigo = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $sigla));
-    if ($codigo === '' && preg_match('/^((?:tj[a-z]{2,3}|tr[ft]\d{1,2}|stj|stf|tst))(?:_|$)/i', $chave, $match)) {
-        $codigo = strtolower($match[1]);
-    }
-    $marca = config('orgaos.tribunais.'.$codigo) ?: config('orgaos.marcas.'.$codigo);
-    if (! $marca && preg_match('/^trt\d{1,2}$/', $codigo)) {
-        $marca = config('orgaos.tribunais.justica_trabalho');
-    }
-    if (! $marca && preg_match('/^trf[1-6]$/', $codigo)) {
-        $marca = config('orgaos.marcas.cjf');
-    }
+    // A regra sigla → logo mora em `App\Support\LogoTribunal`, que também serve o JS do drawer
+    // "Colar vários" e o mapa do acompanhamento da colagem.
+    $marca = \App\Support\LogoTribunal::para($sigla, (string) $chave);
+    $codigo = $marca['codigo'] ?? '';
 @endphp
 @if(! empty($marca['logo']))
     {{-- A sigla adjacente identifica o tribunal; imagem decorativa evita leitura duplicada.

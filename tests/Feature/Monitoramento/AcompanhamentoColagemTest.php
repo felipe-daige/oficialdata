@@ -337,3 +337,19 @@ test('o andamento ao vivo vem do cache numa leitura só, não uma por número', 
         ->and(array_column($s['itens'], 'etapa'))->toBe(['Consultando TJSP', 'Consultando TJSP', 'Consultando TJSP'])
         ->and($leituras)->toBe(1);
 });
+
+// Logos dos tribunais no mapa e na lista (24/10/2026, colar-varios-cnj-conferencia.md): o retrato
+// traz o mapa sigla → logo de todo tribunal da lista, inclusive dos que ficaram fora da busca.
+test('retrato traz a logo de cada tribunal da lista, também dos que ficaram de fora', function () {
+    $p = acProcesso($this->user, '41123456720238260100');
+    $s = acSnapshot(acColagem($this, [
+        acItem('41123456720238260100', ProcessoColagem::BUSCANDO, $p->id),
+        acItem('42123456720238130024', ProcessoColagem::FORA, null, 'TJMG', ['grupo' => 'nao_atendido', 'motivo' => 'x']),
+        acItem('43123456720238990001', ProcessoColagem::FORA, null, null, ['grupo' => 'invalido', 'motivo' => 'x']),
+    ]));
+
+    expect($s['logos'])->toBe([
+        'TJSP' => ['logo' => '/images/orgaos/tjsp.png', 'fundo' => '#ffffff', 'simbolo_largura' => null],
+        'TJMG' => ['logo' => '/images/orgaos/tjmg.png', 'fundo' => '#ffffff', 'simbolo_largura' => null],
+    ]);
+});

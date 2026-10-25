@@ -399,7 +399,10 @@
             tribs.appendChild(no('span', tribunais.length === 1 ? 'Tribunal:' : 'Tribunais:', null, 'lc-tribs-rotulo'));
             tribunais.forEach(function (t) {
                 var todosFora = t.fora === t.n;
-                var b = no('span', t.sigla + ' ' + t.n + (t.fora ? (todosFora ? ' · fora' : ' · ' + t.fora + ' fora') : ''), null, 'lc-trib-b');
+                var b = no('span', null, null, 'lc-trib-b');
+                var logo = placaLogo(t.sigla, 24);
+                if (logo) b.appendChild(logo); else b.style.paddingLeft = '9px';
+                b.appendChild(no('span', t.sigla + ' ' + t.n + (t.fora ? (todosFora ? ' · fora' : ' · ' + t.fora + ' fora') : '')));
                 if (t.fora) { b.style.backgroundColor = CORES.am.bg; b.style.borderColor = CORES.am.borda; b.style.color = CORES.am.texto; }
                 tribs.appendChild(b);
             });
@@ -448,6 +451,51 @@
             case 'nao_atendido': return ['am', 'Fora da cobertura', 'Fora'];
             default: return ['vm', 'Número com erro', 'Erro'];
         }
+    }
+
+    // ── Logos dos tribunais (arquivos locais, `App\Support\LogoTribunal::mapa()` em `data-logos`) ──
+
+    var logosEl = null, logosCache = {};
+    function logosDosTribunais() {
+        var el = $('lote-cnj-dados');
+        if (!el) return {};
+        if (el !== logosEl) {
+            logosEl = el;
+            try { logosCache = JSON.parse((el.dataset || {}).logos || '{}') || {}; } catch (e) { logosCache = {}; }
+        }
+        return logosCache;
+    }
+
+    /**
+     * Placa da logo, a mesma do `<x-logo-tribunal>`: fundo da marca por `--logo-fundo` e
+     * `data-logo-tribunal` (relevo no tema escuro). Marca com `simbolo_largura` (lockup) mostra só o
+     * símbolo, por uma janela. Decorativa: a sigla vem escrita ao lado. Sem logo, nada.
+     */
+    function placaLogo(sigla, lado) {
+        var m = sigla ? logosDosTribunais()[sigla] : null;
+        if (!m || !m.logo) return null;
+        var interno = lado - 4;
+        var placa = no('span', null, { width: lado + 'px', height: lado + 'px' }, 'lc-logo');
+        placa.setAttribute('aria-hidden', 'true');
+        placa.setAttribute('data-logo-tribunal', sigla);
+        if (placa.style.setProperty) placa.style.setProperty('--logo-fundo', m.fundo || '#ffffff');
+        var img = no('img', null, null, null);
+        img.src = m.logo;
+        img.alt = '';
+        img.decoding = 'async';
+        if (m.simbolo_largura) {
+            var janela = no('span', null, { width: Math.round(m.simbolo_largura * interno / 32) + 'px', height: interno + 'px' }, 'lc-logo-janela');
+            img.style.height = interno + 'px';
+            img.style.width = 'auto';
+            img.style.maxWidth = 'none';
+            janela.appendChild(img);
+            placa.appendChild(janela);
+        } else {
+            img.style.width = interno + 'px';
+            img.style.height = interno + 'px';
+            placa.appendChild(img);
+        }
+        return placa;
     }
 
     /** Tribunais da lista (sem repetidos nem números com erro), do que tem mais para o que tem menos. */
@@ -513,7 +561,11 @@
         var classeNum = 'lc-num' + (g === 'invalido' ? ' lc-num--erro' : '') + (g === 'repetido' ? ' lc-num--repetido' : '');
         el.appendChild(no('span', l.item.numero_formatado && g !== 'invalido' ? l.item.numero_formatado : l.pedaco, null, classeNum));
         // Tribunal em coluna própria, em toda linha que o tem (com erro o número não diz o tribunal).
-        el.appendChild(no('span', l.item.tribunal || '—', null, 'lc-trib'));
+        var trib = no('span', null, null, 'lc-trib');
+        var logo = placaLogo(l.item.tribunal, 24);
+        if (logo) trib.appendChild(logo);
+        trib.appendChild(no('span', l.item.tribunal || '—'));
+        el.appendChild(trib);
         // Etiqueta e ações juntas à direita: se a linha quebrar, quebram juntas, alinhadas à direita.
         var dir = no('span', null, null, 'lc-dir');
         var e = etiqueta(l), cor = CORES[e[0]];

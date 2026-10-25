@@ -222,3 +222,4 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
   renovação e textos de painel; nenhuma desta tela.
 
 Log 24/10/2026 — Desenho aprovado (opção B, botão com ondas contínuas) e entregue em 6 tarefas; sem chamada paga.
+Log 24/10/2026 — Logo do tribunal nos cartões do mapa e nas linhas da lista: o retrato traz `logos` (sigla → arquivo local, `App\Support\LogoTribunal`). Ver [colar-varios-cnj-conferencia.md](colar-varios-cnj-conferencia.md).

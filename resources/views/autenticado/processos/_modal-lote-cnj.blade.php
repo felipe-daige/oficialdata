@@ -31,19 +31,24 @@
     #modal-lote-cnj .lc-linhas:focus-visible { box-shadow: 0 0 0 3px var(--ui-focus); }
     #modal-lote-cnj .lc-linha { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 4px; min-height: 36px; padding: 4px 10px 4px 0; border-bottom: 1px solid var(--ui-border-soft); font-size: 14px; }
     #modal-lote-cnj .lc-linha:last-child { border-bottom: 0; }
-    #modal-lote-cnj .lc-pos { width: 34px; flex: none; text-align: right; color: var(--ui-text-muted); font-size: 13px; }
-    #modal-lote-cnj .lc-num { flex: 0 1 auto; min-width: 0; color: var(--ui-text); overflow-wrap: anywhere; }
-    #modal-lote-cnj .lc-trib { flex: none; min-width: 44px; font-size: 13px; font-weight: 700; color: var(--ui-text-soft); }
+    #modal-lote-cnj .lc-pos { width: 28px; flex: none; text-align: right; color: var(--ui-text-muted); font-size: 13px; }
+    #modal-lote-cnj .lc-num { flex: 0 1 auto; min-width: 0; font-size: 13.5px; color: var(--ui-text); overflow-wrap: anywhere; }
+    #modal-lote-cnj .lc-trib { flex: none; display: inline-flex; align-items: center; gap: 6px; min-width: 76px; font-size: 13px; font-weight: 700; color: var(--ui-text-soft); }
+    {{-- Placa da logo: a mesma do `<x-logo-tribunal>` (fundo da marca por `--logo-fundo`, relevo no
+         escuro por `data-logo-tribunal`). Marca com símbolo em lockup aparece por uma janela. --}}
+    #modal-lote-cnj .lc-logo { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; overflow: hidden; background: var(--logo-fundo, #ffffff); }
+    #modal-lote-cnj .lc-logo img { display: block; object-fit: contain; }
+    #modal-lote-cnj .lc-logo-janela { display: block; flex: none; overflow: hidden; }
     #modal-lote-cnj .lc-dir { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; }
     #modal-lote-cnj .lc-acoes { flex: none; display: flex; gap: 6px; margin-left: auto; }
     #modal-lote-cnj .lc-tribs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
     #modal-lote-cnj .lc-tribs-rotulo { font-size: 14px; font-weight: 600; color: var(--ui-text-soft); margin-right: 2px; }
-    #modal-lote-cnj .lc-trib-b { font-size: 14px; font-weight: 600; color: var(--ui-text); background: var(--ui-surface-muted); border: 1px solid var(--ui-border); border-radius: 4px; padding: 2px 8px; white-space: nowrap; }
+    #modal-lote-cnj .lc-trib-b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--ui-text); background: var(--ui-surface-muted); border: 1px solid var(--ui-border); border-radius: 6px; padding: 3px 9px 3px 3px; white-space: nowrap; }
     #modal-lote-cnj .lc-num--erro { text-decoration: underline wavy var(--ui-tint-red-text); text-underline-offset: 4px; }
     #modal-lote-cnj .lc-num--repetido { color: var(--ui-text-muted); text-decoration: line-through; }
     #modal-lote-cnj .lc-p { flex: none; font-size: 13px; font-weight: 600; line-height: 1.4; border-radius: 999px; padding: 2px 9px; border: 1px solid; white-space: nowrap; }
     #modal-lote-cnj .lc-curto { display: none; }
-    #modal-lote-cnj .lc-motivo { flex: 1 0 100%; padding-left: 44px; font-size: 13px; line-height: 1.4; }
+    #modal-lote-cnj .lc-motivo { flex: 1 0 100%; padding-left: 38px; font-size: 13px; line-height: 1.4; }
     #modal-lote-cnj .lc-mini { flex: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ui-action); background: var(--ui-surface); border: 1px solid var(--ui-border); border-radius: 4px; padding: 0 10px; min-height: 32px; cursor: pointer; }
     #modal-lote-cnj .lc-mini:hover { border-color: var(--ui-border-strong); }
     #modal-lote-cnj .lc-input { flex: 1 1 220px; min-width: 0; font-size: 14px; color: var(--ui-text); background: var(--ui-surface); border: 1.5px solid var(--ui-tint-red-text); border-radius: 4px; padding: 6px 10px; }
@@ -72,7 +77,7 @@
         #modal-lote-cnj .lc-pos { display: none; }
         #modal-lote-cnj .lc-linha { padding-left: 10px; column-gap: 8px; }
         #modal-lote-cnj .lc-num { font-size: 13px; }
-        #modal-lote-cnj .lc-trib { min-width: 0; font-size: 12px; }
+        #modal-lote-cnj .lc-trib { min-width: 0; gap: 4px; font-size: 12px; }
         #modal-lote-cnj .lc-cta { justify-content: center; }
         #modal-lote-cnj .lc-cta-valor { display: none; }
         #modal-lote-cnj .lc-motivo { padding-left: 0; }
@@ -91,9 +96,11 @@
                 fechar-id="btn-fechar-lote-cnj"
                 :esc-externo="true"
                 :fundo="false">
-    {{-- Dados para o JS: gavetas da conta (busca do campo "Gaveta") e a chave do rascunho. --}}
+    {{-- Dados para o JS: gavetas da conta (busca do campo "Gaveta"), logos dos tribunais (arquivos
+         locais, `App\Support\LogoTribunal`) e a chave do rascunho. --}}
     <div id="lote-cnj-dados" hidden
          data-gavetas="{{ json_encode($gavetasLote ?? [], JSON_UNESCAPED_UNICODE) }}"
+         data-logos="{{ json_encode(\App\Support\LogoTribunal::mapa(), JSON_UNESCAPED_SLASHES) }}"
          data-rascunho-chave="{{ $loteRascunhoChave }}"></div>
 
     <div class="space-y-4">
