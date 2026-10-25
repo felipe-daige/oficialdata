@@ -112,7 +112,7 @@ final class SistemaProcessual
     }
 
     /**
-     * @return array{codigo: string, rotulo: string, nome: string, logo: ?string, fundo: string, largura: int}|null
+     * @return array{codigo: string, rotulo: string, nome: string, logo: ?string}|null
      */
     public static function info(?string $codigo): ?array
     {
@@ -126,8 +126,6 @@ final class SistemaProcessual
             'rotulo' => (string) $dados['rotulo'],
             'nome' => (string) ($dados['nome'] ?? $dados['rotulo']),
             'logo' => is_string($dados['logo'] ?? null) ? $dados['logo'] : null,
-            'fundo' => is_string($dados['fundo'] ?? null) ? $dados['fundo'] : '#ffffff',
-            'largura' => (int) ($dados['largura'] ?? 0),
         ];
     }
 

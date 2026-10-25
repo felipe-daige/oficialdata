@@ -55,37 +55,32 @@ return [
 
     // Sistemas processuais dos tribunais: a "fonte" que o cliente vê na ficha do processo e no
     // modal de cobertura (`App\Support\Monitoramento\SistemaProcessual`). Nunca o fornecedor por
-    // trás. Logos recortados dos portais oficiais em 2026-10-25; `fundo` é a placa de quem tem
-    // marca branca (PJe na cor da barra do próprio SSO). `largura`: px a 20px de altura.
+    // trás. Logos recortados dos portais oficiais em 2026-10-25, todos na mesma moldura branca:
+    // PJe e e-SAJ só existem em branco nos portais, e o branco foi trocado pela cor da própria
+    // marca (versão positiva). Sem `logo`, o selo usa o ícone neutro de tribunal.
     'sistemas' => [
         'pje' => [
             'rotulo' => 'PJe',
             'nome' => 'Processo Judicial Eletrônico',
             'logo' => 'images/orgaos/sistemas/pje.png',
-            'fundo' => '#0078aa',
-            'largura' => 35,
             'referencia_url' => 'https://sso.cloud.pje.jus.br/auth/resources/s5f0o/login/pje-v2/img/pje2-branco.png',
         ],
         'eproc' => [
             'rotulo' => 'eproc',
             'nome' => 'eproc',
             'logo' => 'images/orgaos/sistemas/eproc.png',
-            'largura' => 21,
             'referencia_url' => 'https://eproc.trf4.jus.br/eproc2trf4/css/images/logo_eproc.png',
         ],
         'esaj' => [
             'rotulo' => 'e-SAJ',
             'nome' => 'e-SAJ',
             'logo' => 'images/orgaos/sistemas/esaj.png',
-            'fundo' => '#193a60',
-            'largura' => 43,
             'referencia_url' => 'https://esaj.tjsp.jus.br/esaj-layout/img/brand/icon-saj.png',
         ],
         'projudi' => [
             'rotulo' => 'Projudi',
             'nome' => 'Projudi',
             'logo' => 'images/orgaos/sistemas/projudi.png',
-            'largura' => 46,
             'referencia_url' => 'https://projudi.tjgo.jus.br/imagens/img_logo.jpg',
         ],
         'dcp' => ['rotulo' => 'DCP', 'nome' => 'Consulta processual do sistema antigo'],

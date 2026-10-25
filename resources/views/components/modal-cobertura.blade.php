@@ -181,14 +181,12 @@
     .cobertura-busca input { width: 100%; min-width: 0; height: 46px; border: 0; outline: 0; box-shadow: none; background: transparent; color: var(--ui-text); font-size: 16px; }
     .cobertura-busca input:focus { outline: none !important; box-shadow: none !important; }
     .cobertura-cobranca { padding: 12px 14px; margin-bottom: 16px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface-muted); color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
-    /* Filtro por sistema: o mesmo logo que aparece na linha, para o olho ligar um ao outro. */
+    /* Filtro por sistema: a mesma moldura de logo dos selos da linha, para o olho ligar um ao outro. */
     .cobertura-filtros { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    .cobertura-filtro { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 12px 3px 3px; border: 1px solid var(--ui-border); border-radius: 999px; background: var(--ui-surface); color: var(--ui-text); font-size: 14px; font-weight: 600; white-space: nowrap; }
+    .cobertura-filtro { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 3px 12px 3px 4px; border: 1px solid var(--ui-border); border-radius: 6px; background: var(--ui-surface); color: var(--ui-text); font-size: 14px; font-weight: 600; white-space: nowrap; }
     .cobertura-filtro--texto { padding-left: 12px; }
     .cobertura-filtro:hover { border-color: var(--ui-action); }
     .cobertura-filtro[aria-pressed="true"] { border-color: var(--ui-action); background: var(--ui-tint-action-bg); color: var(--ui-action); }
-    .cobertura-filtro__logo { display: inline-flex; align-items: center; height: 28px; padding: 3px 7px; border-radius: 999px; background: var(--logo-fundo); }
-    .cobertura-filtro__logo img { display: block; height: 20px; width: auto; }
     .cobertura-filtro__n { color: var(--ui-text-soft); font-weight: 500; }
     .cobertura-filtro[aria-pressed="true"] .cobertura-filtro__n { color: inherit; }
     .cobertura-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 14px 0 0; color: var(--ui-text-soft); font-size: 14px; line-height: 1.5; }
@@ -208,6 +206,8 @@
     .cobertura-sigla { font-size: 16px; font-weight: 600; }
     .cobertura-descricao { font-size: 14px; color: var(--ui-text-soft); line-height: 1.45; margin-top: 2px; overflow-wrap: anywhere; }
     .cobertura-sistemas { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* Mesma largura para os selos empilhados: "1ª instância" não fica mais curto que "1ª e 2ª". */
+    .cobertura-sistemas .sistema-selo { min-width: 236px; }
     .cobertura-instancias { font-size: 14px; line-height: 1.5; color: var(--ui-text-soft); }
     .cobertura-sistemas .cobertura-instancias { flex-basis: 100%; }
     .cobertura-preco { font-size: 14px; font-weight: 600; color: var(--ui-action); display: flex; flex-direction: column; gap: 4px; text-align: right; }
@@ -329,12 +329,9 @@
                         @foreach($porSistema as $codigo => $quantos)
                             @php $sistema = \App\Support\Monitoramento\SistemaProcessual::info($codigo); @endphp
                             @continue(! $sistema)
-                            <button type="button" @class(['cobertura-filtro', 'cobertura-filtro--texto' => ! $sistema['logo']])
-                                    data-filtro-sistema="{{ $codigo }}" aria-pressed="false" onclick="filtrarCobertura(this)"
-                                    title="{{ $sistema['nome'] }}">
-                                @if($sistema['logo'])
-                                    <span class="cobertura-filtro__logo" data-logo-sistema aria-hidden="true" style="--logo-fundo: {{ $sistema['fundo'] }}"><img src="{{ asset($sistema['logo']) }}" alt="" height="20" @if($sistema['largura']) width="{{ $sistema['largura'] }}" @endif decoding="async"></span>
-                                @endif
+                            <button type="button" class="cobertura-filtro" data-filtro-sistema="{{ $codigo }}" aria-pressed="false"
+                                    onclick="filtrarCobertura(this)" title="{{ $sistema['nome'] }}">
+                                <x-sistema-processual :codigo="$codigo" somente-marca />
                                 {{ $sistema['rotulo'] }} <span class="cobertura-filtro__n">{{ $quantos }}</span>
                             </button>
                         @endforeach
