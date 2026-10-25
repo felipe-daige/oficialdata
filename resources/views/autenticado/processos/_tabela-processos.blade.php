@@ -1,0 +1,172 @@
+@once
+    <link rel="stylesheet" href="{{ asset('css/acervo-tabela.css') }}?v={{ filemtime(public_path('css/acervo-tabela.css')) }}">
+@endonce
+@php
+    /**
+     * Lista do acervo em TABELA: uma linha por processo (2026-10-25).
+     *
+     * O cartão (`_linha-processo`) media ~440 px e cabia dois por tela; os 41 de uma gaveta davam
+     * 12 mil px de rolagem, com "Sem cliente vinculado" e "Monitorado" repetidos em todos. Aqui a
+     * linha diz o que muda a decisão — que processo, entre quem, onde, o que aconteceu e quando — e
+     * a única cor é a etiqueta do tipo da movimentação. O resto (foro e vara por extenso, valor,
+     * distribuição, teor completo) continua na tela do processo.
+     *
+     * Só a lista plana do acervo usa este partial; painel, busca e o grupo por cliente seguem com
+     * o cartão. Os `data-*` de seleção, cópia, vínculo e monitorar são os mesmos do cartão, então
+     * a barra de lote e o `processos.js` funcionam sem mudança.
+     *
+     * Spec: docs/produtos/monitoramento-processos/acervo-por-cliente.md#lista-em-tabela--25102026
+     */
+    $prazos = $prazos ?? collect();
+    $verificadoRef = $verificadoRef ?? null;
+    $polos = app(\App\Services\Monitoramento\PolosProcesso::class);
+    $comSelecao = collect($processos)->contains(fn ($p) => ! $p->monitorado);
+    // Coluna de ações do tamanho do que ela carrega: o botão de monitorar traz o preço. O
+    // "Vincular" não ocupa coluna — aparece por cima do fim da linha ao passar o mouse.
+    $colunaAcoes = $comSelecao ? '196px' : '40px';
+    // Área só com o filtro de área ativo: o filtro fica conferível na linha sem virar coluna morta.
+    $mostrarArea = trim((string) ($area ?? '')) !== '';
+    $janelaPrazo = now()->subDays(\App\Services\Monitoramento\AgendaPrazos::DIAS_ATRAS)->startOfDay();
+@endphp
+
+<div class="acervo-tabela {{ $comSelecao ? '' : 'acervo-tabela--sem-selecao' }}" style="--acervo-col-acoes: {{ $colunaAcoes }}" role="table" aria-label="Processos do acervo">
+    <div class="acervo-tabela__cabecalho" role="row">
+        @if($comSelecao)<span role="columnheader"><span class="acervo-sr">Seleção</span></span>@endif
+        <span role="columnheader">Processo</span>
+        <span role="columnheader">Partes</span>
+        <span role="columnheader">Tribunal</span>
+        <span role="columnheader">Última movimentação</span>
+        <span role="columnheader"><span class="acervo-sr">Ações</span></span>
+    </div>
+
+    @foreach($processos as $p)
+        @php
+            $ultima = $ultimas[$p->id] ?? null;
+            $prazo = $prazos[$p->id] ?? null;
+            $travadas = $p->monitorado ? 0 : (int) ($p->travadas_count ?? 0);
+            $numero = $p->numero_formatado ?: $p->numero_cnj;
+            $classe = \App\Support\Monitoramento\TextoProcessual::classe($p->classe) ?: 'Classe não informada';
+            $assunto = \App\Support\Monitoramento\TextoProcessual::assunto($p->assunto);
+            $autora = $polos->autora($p);
+            $re = $polos->re($p);
+            $nomeParte = $p->nomeDaParte();
+            $cadastro = $p->cliente ?? $p->participante;
+            $nomeCadastro = $p->cliente ? $p->cliente->nomeExibicao() : ($p->participante?->razao_social ?: $p->participante?->documento);
+            $comarca = \App\Support\Monitoramento\TextoProcessual::comarca($p->foro);
+            $tipo = $ultima ? \App\Support\Monitoramento\TipoMovimentacao::de($ultima->texto) : null;
+            $dias = $ultima ? \App\Support\Monitoramento\RecenciaMovimentacao::dias($ultima->data) : null;
+            $prazoRel = ($prazo !== null && $travadas === 0 && $prazo->copy()->startOfDay()->greaterThanOrEqualTo($janelaPrazo))
+                ? \App\Support\PrazoRelativo::de($prazo) : null;
+            $verificadoDiverge = $verificadoRef !== null
+                && $p->ultima_verificacao_em?->toDateString() !== $verificadoRef->toDateString();
+        @endphp
+        <article class="acervo-linha" role="row" aria-label="Processo {{ $numero }}">
+            @if($comSelecao)
+                <div class="acervo-linha__sel" role="cell">
+                    @if(! $p->monitorado)
+                        <input type="checkbox" class="cursor-pointer"
+                               data-selecionar-processo="{{ $p->numero_cnj }}"
+                               data-processo-id="{{ $p->id }}"
+                               data-parte-tipo="{{ $p->participante_id ? 'participante' : ($p->cliente_id ? 'cliente' : '') }}"
+                               data-parte-id="{{ $p->participante_id ?: ($p->cliente_id ?: '') }}"
+                               data-travadas="{{ $travadas }}"
+                               aria-label="Selecionar {{ $numero }}">
+                    @endif
+                </div>
+            @endif
+
+            <div class="acervo-linha__proc" role="cell">
+                <a href="{{ route('app.processos.show', $p->id) }}" data-link data-no-active class="acervo-linha__classe"
+                   title="{{ trim(($p->classe ?: '').($p->assunto ? ' · '.$p->assunto : '')) }}">
+                    {{ $classe }}@if($assunto !== '' && mb_strtolower($assunto) !== mb_strtolower($classe))<span class="acervo-linha__assunto"> · {{ $assunto }}</span>@endif
+                </a>
+                <div class="acervo-linha__cnj">
+                    <span class="acervo-mono">{{ $numero }}</span>
+                    <button type="button" class="acervo-copiar" data-copiar-cnj="{{ $numero }}" aria-label="Copiar número do processo" title="Copiar número">Copiar</button>
+                    @if($p->monitoramento_pausado_motivo === 'saldo')
+                        <span class="acervo-selo" style="background-color: #b45309">Pausado — sem saldo</span>
+                    @elseif($p->monitoramento_pausado_motivo === 'cobertura')
+                        <span class="acervo-selo" style="background-color: #6b7280">Tribunal indisponível</span>
+                    @elseif($p->monitoramento_pausado_motivo === 'migrado')
+                        <span class="acervo-selo" style="background-color: #6b7280"
+                              title="O tribunal migrou este processo para outro sistema, que ainda não acompanhamos. Nada é cobrado enquanto isso.">Pausado — migrou para o {{ (($p->extras['migrado_para'] ?? '') === 'pje') ? 'PJe' : 'eproc' }}</span>
+                    @endif
+                </div>
+            </div>
+
+            <div class="acervo-linha__partes {{ ($autora || $re || $nomeParte !== '' || $cadastro) ? '' : 'acervo-linha__partes--vazio' }}" role="cell">
+                @if($autora || $re)
+                    @if($autora)<span class="acervo-trunc" title="{{ $autora }}">{{ $autora }}</span>@endif
+                    @if($re)<span class="acervo-trunc" title="{{ $re }}">@if($autora)<span class="acervo-versus" aria-label="contra">×</span> @endif{{ $re }}</span>@endif
+                @elseif($nomeParte !== '')
+                    <span class="acervo-trunc" title="{{ $nomeParte }}">{{ $nomeParte }}</span>
+                @else
+                    <span class="acervo-apagado">Partes não informadas</span>
+                @endif
+                @if($cadastro)
+                    <span class="acervo-trunc acervo-linha__pasta" title="Pasta: {{ $nomeCadastro }}">Pasta: {{ $nomeCadastro ?: 'Cadastro #'.$cadastro->id }}</span>
+                @endif
+            </div>
+
+            <div class="acervo-linha__trib" role="cell">
+                <strong>{{ $p->tribunal ? \App\Support\Monitoramento\TribunalCnj::sigla($p->tribunal) : '—' }}@if($p->grau)<span> · {{ (int) $p->grau }}º</span>@endif</strong>
+                @if($comarca !== '')<span class="acervo-trunc" title="{{ trim(collect([$p->foro, $p->vara])->filter()->implode(' · ')) }}">{{ $comarca }}</span>@endif
+                @if($mostrarArea && $p->area)<span class="acervo-trunc" title="{{ $p->area }}">{{ $p->area }}</span>@endif
+            </div>
+
+            <div class="acervo-linha__mov" role="cell">
+                <div class="acervo-linha__mov-topo">
+                    @if($travadas > 0)
+                        <span class="acervo-selo" style="background-color: #b91c1c"
+                              title="Este processo movimentou depois que o encontramos. Assine o monitoramento para ver.">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:9px;height:9px"><path d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5Zm-3 8V6a3 3 0 1 1 6 0v3H9Z"/></svg>
+                            {{ $travadas }} nova{{ $travadas > 1 ? 's' : '' }}
+                        </span>
+                    @elseif($tipo)
+                        <span class="acervo-tag acervo-tag--{{ $tipo['cor'] }}">{{ $tipo['rotulo'] }}</span>
+                    @endif
+                    @if($ultima && $travadas === 0)
+                        <time class="acervo-quando {{ $dias <= \App\Support\Monitoramento\RecenciaMovimentacao::DIAS_DESTAQUE ? 'acervo-quando--destaque' : '' }}"
+                              datetime="{{ $ultima->data->toDateString() }}" title="{{ $ultima->data->format('d/m/Y') }}">{{ \App\Support\Monitoramento\RecenciaMovimentacao::relativo($ultima->data) }}<span class="acervo-quando__data"> · {{ $ultima->data->format('d/m/y') }}</span></time>
+                    @elseif(! $ultima)
+                        <span class="acervo-apagado">Sem movimentação</span>
+                    @endif
+                    @if($travadas === 0 && ($p->nao_vistas_count ?? 0) > 0)
+                        <span class="acervo-selo" style="background-color: #b45309">{{ $p->nao_vistas_count }} nova{{ $p->nao_vistas_count > 1 ? 's' : '' }}</span>
+                    @endif
+                    @if($travadas === 0 && ($p->alteracoes_novas_count ?? 0) > 0)
+                        <span class="acervo-selo" style="background-color: #0f766e">Dados alterados</span>
+                    @endif
+                    @if($prazoRel)
+                        <span class="acervo-selo" style="background-color: {{ $prazoRel['cor'] }}"
+                              title="{{ ($prazoRel['em_curso'] ? 'Prazo em curso' : 'Prazo ainda não começou').' · '.$prazo->format('d/m/Y') }}">{{ 'Prazo '.$prazoRel['rotulo'] }}</span>
+                    @endif
+                    @if($p->possivel_lacuna && $p->lacuna_de && $p->lacuna_ate)
+                        <span class="acervo-alerta" title="Pode ter havido movimentação entre {{ $p->lacuna_de->format('d/m/Y') }} e {{ $p->lacuna_ate->format('d/m/Y') }} que não conseguimos listar — esta fonte devolve apenas as 5 últimas.">Pode faltar movimentação</span>
+                    @endif
+                    @if($verificadoDiverge)
+                        <span class="acervo-apagado" title="Ficou de fora da última varredura deste acervo">verificado {{ $p->ultima_verificacao_em?->format('d/m') ?? '—' }}</span>
+                    @endif
+                </div>
+                @if($travadas > 0)
+                    <p class="acervo-linha__mov-texto">Movimentou depois que o encontramos. Monitore para ver o que aconteceu.</p>
+                @elseif($ultima)
+                    <p class="acervo-linha__mov-texto" title="{{ $ultima->texto }}">{{ $ultima->texto }}</p>
+                @endif
+            </div>
+
+            <div class="acervo-linha__acoes" role="cell">
+                @if(! $cadastro)
+                    <button type="button" class="acervo-linha__vincular" data-vincular-parte="{{ $p->id }}"
+                            aria-label="Vincular {{ $numero }} a um cliente">Vincular</button>
+                @endif
+                @if(! $p->monitorado)
+                    <x-processos.botao-monitorar :numero="$p->numero_cnj" :grau="$p->grau" :curto="true" />
+                @endif
+                <a href="{{ route('app.processos.show', $p->id) }}" data-link data-no-active class="acervo-seta" aria-label="Abrir processo {{ $numero }}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </a>
+            </div>
+        </article>
+    @endforeach
+</div>

@@ -1,6 +1,6 @@
 ---
 status: concluido
-atualizado: 2026-10-20
+atualizado: 2026-10-25
 owner: OficialData
 tags: [produtos, monitoramento-processos, acervo-por-cliente]
 ---
@@ -23,7 +23,44 @@ Log 20/10/2026 — Processo novo da carteira da OAB herda a pasta do principal (
 
 Log 16/10/2026 — Carteira persistente e cadastro inline entregues; leia a seção vigente acima para a navegação atual.
 
+## Lista em tabela — 25/10/2026
+
+Pedido do Felipe sobre `?modo=lista` (gaveta de 41): "tem muito texto e muita coisa da mesma cor".
+O cartão media ~440 px (dois por tela, ~12 mil px para 41) e repetia "Sem cliente vinculado",
+"Monitorado" e a varredura em todo processo. Das três propostas em mockup, ele escolheu a tabela.
+
+- [x] **Uma linha por processo** (`_tabela-processos.blade.php` + `public/css/acervo-tabela.css`),
+  ~70 px no desktop: Processo (classe · folha do assunto, CNJ + Copiar), Partes (polos e pasta),
+  Tribunal (sigla · grau, comarca curta), Última movimentação (etiqueta do tipo, "há N dias" e
+  data, texto numa linha com o teor no `title`), ações. Em tela média a coluna Partes sai; no
+  celular a linha empilha (tipo e quando, classe, texto, número, partes, Monitorar).
+- [x] **Cor só onde muda a decisão:** etiqueta do tipo da movimentação
+  (`App\Support\Monitoramento\TipoMovimentacao`, palavra que vem primeiro e casa no começo da
+  palavra, calibrada com os textos mais frequentes da base) e data em negrito até 7 dias. Texto em
+  três tons; azul só em ação. Selos de novidade, trava, prazo e pausa continuam.
+- [x] **Texto limpo só na tela** (`TextoProcessual`): classe sem código CNJ, sem `[CÍVEL]` e sem caixa
+  alta; assunto vira a folha da árvore nos dois formatos (tronco → folha com " - ", folha → tronco
+  com ", "), sigla por extenso vira sigla ("ICMS"); comarca curta. Original no `title`.
+- [x] **Ditos uma vez, no topo:** faixas de recência clicáveis (`?recencia=recente|meses|parado|sem`,
+  `RecenciaMovimentacao`, data da movimentação que a linha mostra, cortes no dia de SP), contadas
+  sem a própria faixa; linha "Todos monitorados · última varredura"; "N sem cliente vinculado ·
+  Vincular em lote" com o recorte da tela (`grupo=sem-cliente`, todos os sem cliente com ou sem OAB).
+  "Vincular" por linha aparece ao passar o mouse, sem ocupar coluna.
+- [x] Filtros numa barra (rótulos só para leitor de tela, "Tribunal: todos"), gavetas numa linha,
+  densidade Detalhado/Compacto removida da lista (a preferência da sessão segue no grupo por cliente).
+  Painel, busca e grupo por cliente continuam no cartão.
+- Log: 2026-10-25 — Tabela no lugar dos cartões na lista plana. Validação: 46 testes novos
+  (`AcervoTabelaTest`, `TextoDaListaDoAcervoTest`) e 357 da bateria de processos em banco próprio;
+  9 falhas, todas anteriores à mudança (painel e grupo por cliente, abatimento e filtro por alvo
+  da busca, texto do botão de monitorar na ficha, `data-lote` do modal de vínculo, painel "Precisa
+  de você"). Chrome headless com a página real renderizada como admin em
+  transação revertida, 1440/1024/390/320, claro/escuro, hover com ponteiro emulado; sem overflow
+  da tabela (o de 1024/320 é da topbar). Mockups: https://claude.ai/artifact/PMiSJEC3LrqnSAGxim3ndZ
+
 ## Card do processo — 2026-09-25
+
+> Desde 25/10/2026 a lista plana do acervo usa a [tabela](#lista-em-tabela--25102026); o cartão
+> segue no painel, na busca e no grupo por cliente.
 
 - [x] Vínculo cadastral explícito no topo, inclusive dentro da pasta: cliente com nome de exibição em texto, sem link ao cadastro; na ausência de cliente, participante identificado como tal. Links do card levam apenas ao processo. As partes publicadas pelo tribunal continuam no título. Sem cadastro, mostra “Sem cliente vinculado” e Vincular.
 - [x] CNJ com Copiar; última movimentação antes dos dados cadastrais; foro e vara em linhas separadas; Abrir processo no rodapé. Teor original e datas preservados, sem inferir prazo da publicação.

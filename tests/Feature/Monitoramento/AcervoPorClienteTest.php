@@ -95,11 +95,12 @@ test('o acervo lista numero, classe, foro e parte na linha', function () {
         ->assertOk()
         ->assertSee('0041913-62.2006.8.26.0224')
         ->assertSee('Execução Fiscal')
-        ->assertSee('Foro de Santos')
-        ->assertSee('Acme Comércio')
-        // Contexto legível na prévia, sem contagem avulsa de movimentações.
-        ->assertDontSee('Movimentações')
-        ->assertSee('Foro / vara');
+        // Lista em tabela (2026-10-25): comarca curta na coluna do tribunal, foro inteiro no title.
+        ->assertSee('title="Foro de Santos"', false)
+        ->assertSee('>Santos</span>', false)
+        ->assertSee('Pasta: Acme Comércio')
+        // Sem contagem avulsa de movimentações.
+        ->assertDontSee('Movimentações');
 });
 
 test('coluna que nao varia nao vira dado na linha', function () {
@@ -699,11 +700,11 @@ test('a varredura de referencia e dita UMA vez, e a linha so repete quando diver
 
     $resp = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk();
 
-    $resp->assertSee('Última varredura deste acervo', false)
+    $resp->assertSee('última varredura <span class="tabular-nums">06/08, 06:00</span>', false)
         // A data do que ficou atrasado aparece na linha…
-        ->assertSee('Verificado em 20/07/2026 06:00', false)
+        ->assertSee('verificado 20/07', false)
         // …e a do que está em dia, não: seriam 25 repetições do mesmo timestamp.
-        ->assertDontSee('Verificado em 06/08/2026 06:00', false);
+        ->assertDontSee('verificado 06/08', false);
 
     expect($recente->fresh()->ultima_verificacao_em->format('d/m'))->toBe('06/08');
 });
@@ -738,8 +739,11 @@ test('ordem forjada degrada para o padrao em vez de estourar', function () {
 });
 
 test('a densidade escolhida e LEMBRADA sem sujar as URLs seguintes', function () {
+    // Desde 2026-10-25 a lista plana é tabela e não tem densidade; a preferência da sessão segue
+    // valendo no grupo por cliente, que ainda usa o cartão. Por isso o marcador é lido no grupo.
     $p = acervoProcesso($this->user, '00419136220068260224', ['foro' => 'Foro de Santos']);
     acervoMovimentacao($p, 'Documento juntado pela parte');
+    $grupo = '/app/processos/grupo?grupo=sem-vinculo';
 
     // O marcador é a linha de CONTEXTO com `title=`: em detalhado ela é um parágrafo próprio (e o
     // atributo existe para o nome truncado poder ser lido inteiro); em compacto o contexto é
@@ -748,19 +752,22 @@ test('a densidade escolhida e LEMBRADA sem sujar as URLs seguintes', function ()
     $marcador = 'title="Foro de Santos"';
 
     // Escolhe compacto uma vez…
-    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&densidade=compacto')
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&densidade=compacto')->assertOk();
+    $this->actingAs($this->user)->get($grupo)
         ->assertOk()
         ->assertDontSee($marcador, false);
 
     // …e a próxima visita, SEM o parâmetro, continua compacta. Sessão e não query string: carregar
     // `densidade=` em todo link sujaria paginação e histórico do SPA, e bastaria um link sem o
     // parâmetro para a lista voltar sozinha ao outro modo.
-    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')->assertOk();
+    $this->actingAs($this->user)->get($grupo)
         ->assertOk()
         ->assertDontSee($marcador, false);
 
     // E volta quando ele pede.
-    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&densidade=detalhado')
+    $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&densidade=detalhado')->assertOk();
+    $this->actingAs($this->user)->get($grupo)
         ->assertOk()
         ->assertSee($marcador, false);
 });
@@ -866,10 +873,12 @@ test('previa mostra partes separadas dos advogados e movimentacao extensa pode s
         'valor_acao' => 12500, 'grau' => 2,
     ]);
     acervoMovimentacao($p, str_repeat('Juntada de documento aos autos. ', 12));
+    // Lista em tabela (2026-10-25): polos em duas linhas, teor inteiro no title da movimentação;
+    // valor da causa e o teor expandido ficam na tela do processo.
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista')
-        ->assertOk()->assertSee('Maria da Silva × INSS')->assertDontSee('João Souza')
-        ->assertSee('Valor da causa')->assertSee('12.500,00')->assertSee('2º grau')
-        ->assertSee('Última movimentação')->assertSee('Ler movimentação completa');
+        ->assertOk()->assertSeeInOrder(['Maria da Silva', '×', 'INSS'], false)->assertDontSee('João Souza')
+        ->assertSee('· 2º', false)->assertSee('Última movimentação')
+        ->assertSee('title="Juntada de documento aos autos. Juntada de documento aos autos.', false);
 });
 
 // Regressão INSS: 2.701 atos da descoberta e quatro primeiras capturas atrasadas.

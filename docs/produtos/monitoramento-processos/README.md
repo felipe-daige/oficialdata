@@ -1,9 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-10-24
+atualizado: 2026-10-25
 owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
+
+## Acervo em tabela — 25/10/2026
+
+- [x] Lista plana do acervo vira tabela de uma linha por processo, com cor só na etiqueta do tipo da
+  movimentação, faixas de recência e avisos ditos uma vez. [acervo-por-cliente.md](acervo-por-cliente.md#lista-em-tabela--25102026).
+
+Log 25/10/2026 — Acervo em tabela (`?modo=lista`); 46 testes novos, visual claro/escuro 1440/1024/390/320.
 
 ## Colar vários números CNJ — 21/10/2026
 

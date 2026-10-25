@@ -16,6 +16,7 @@ use App\Services\Monitoramento\ParteDoProcesso;
 use App\Services\Monitoramento\PrecoMonitoramento;
 use App\Services\Monitoramento\TribunalRouter;
 use App\Services\SaldoService;
+use App\Support\Monitoramento\RecenciaMovimentacao;
 use App\Support\Monitoramento\TribunalCnj;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -210,6 +211,8 @@ class ProcessosController extends Controller
             'area' => $request->get('area'),
             'grau' => $request->get('grau'),
             'tribunal' => $request->get('tribunal'),
+            'recencia' => array_key_exists((string) $request->get('recencia'), RecenciaMovimentacao::FAIXAS)
+                ? (string) $request->get('recencia') : '',
             'gavetas' => $gavetas,
             'gaveta' => $gaveta,
             'colagemDaGaveta' => $colagemDaGaveta ? route('app.processos.colagens.show', $colagemDaGaveta) : null,
@@ -250,6 +253,18 @@ class ProcessosController extends Controller
             ];
         } else {
             $total = (clone $query)->count();
+            // Contagens ANTES de `pagina()`, que deixa offset/limit na própria query.
+            // As faixas contam o recorte SEM a própria faixa: clicar em "1 a 6 meses" não pode
+            // zerar as outras pílulas.
+            $semFaixa = $this->listagemFiltrada($request->duplicate($request->except('recencia')), $userId, $alvo);
+            $data += [
+                'resumoRecencia' => $this->resumoRecencia($semFaixa),
+                'totalSemFaixa' => (clone $semFaixa)->count(),
+                // Um aviso só no topo, no lugar de "Sem cliente vinculado" em toda linha.
+                'semClienteTotal' => (clone $query)->whereNull('participante_id')->whereNull('cliente_id')->count(),
+                // "Monitorado" só é notícia quando há quem não esteja.
+                'naoMonitoradosTotal' => (clone $query)->where('monitorado', false)->count(),
+            ];
             $processos = $this->pagina($query, $page, $perPage, $data['ordem']);
             $ids = $processos->pluck('id')->all();
 
@@ -543,15 +558,16 @@ class ProcessosController extends Controller
     }
 
     /**
-     * Sentinela de grupo SEM CLIENTE: `sem-vinculo` (fora de qualquer OAB) ou `oab:{id}` (carteira
-     * daquela OAB). OAB de outra conta devolve null — o chamador transforma em 404.
+     * Sentinela de grupo SEM CLIENTE: `sem-vinculo` (fora de qualquer OAB), `oab:{id}` (carteira
+     * daquela OAB) ou `sem-cliente` (todos os sem cliente do recorte, com ou sem OAB — o aviso
+     * único da lista do acervo). OAB de outra conta devolve null — o chamador transforma em 404.
      *
-     * @return array{tipo: 'sem-vinculo'}|array{tipo: 'oab', chave: string}|null
+     * @return array{tipo: 'sem-vinculo'|'sem-cliente'}|array{tipo: 'oab', chave: string}|null
      */
     private function grupoSemClienteDaRequest(string $grupo, int $userId): ?array
     {
-        if ($grupo === 'sem-vinculo') {
-            return ['tipo' => 'sem-vinculo'];
+        if ($grupo === 'sem-vinculo' || $grupo === 'sem-cliente') {
+            return ['tipo' => $grupo];
         }
 
         if (preg_match('/^oab:(\d+)$/', $grupo, $m) === 1
@@ -574,7 +590,7 @@ class ProcessosController extends Controller
 
         if ($grupo['tipo'] === 'oab') {
             $query->whereRaw(AcervoAgrupado::chaveOabSql().' = ?', [$grupo['chave']]);
-        } else {
+        } elseif ($grupo['tipo'] === 'sem-vinculo') {
             $query->whereRaw(AcervoAgrupado::chaveOabSql().' is null');
         }
     }
@@ -703,7 +719,46 @@ class ProcessosController extends Controller
             $this->somenteTravados($query);
         }
 
+        // Faixas de recência da lista ("Mexeram em 30 dias", "Parados há mais de 6 meses"…).
+        // A data é a da movimentação que a linha mostra; os cortes vêm do PHP, no dia de SP.
+        $recencia = (string) $request->get('recencia');
+        if (array_key_exists($recencia, RecenciaMovimentacao::FAIXAS)) {
+            $ultima = RecenciaMovimentacao::sqlUltimaData();
+            $cortes = RecenciaMovimentacao::cortes();
+            match ($recencia) {
+                'recente' => $query->whereRaw("{$ultima} >= ?", [$cortes['recente']]),
+                'meses' => $query->whereRaw("{$ultima} >= ? and {$ultima} < ?", [$cortes['parado'], $cortes['recente']]),
+                'parado' => $query->whereRaw("{$ultima} < ?", [$cortes['parado']]),
+                'sem' => $query->whereDoesntHave('movimentacoes'),
+            };
+        }
+
         return $query;
+    }
+
+    /**
+     * Quantos processos de cada faixa de recência o recorte tem (sem a própria faixa aplicada).
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder<Processo>  $query
+     * @return array<string, int>
+     */
+    private function resumoRecencia($query): array
+    {
+        $cortes = RecenciaMovimentacao::cortes();
+        $base = (clone $query)->reorder()->setEagerLoads([])->toBase()
+            ->select('processos.id')
+            ->selectRaw(RecenciaMovimentacao::sqlUltimaData().' as ultima_data');
+
+        $contagem = DB::query()->fromSub($base, 'p')
+            ->selectRaw("case when ultima_data is null then 'sem' when ultima_data >= ? then 'recente'"
+                ." when ultima_data >= ? then 'meses' else 'parado' end as faixa, count(*) as n",
+                [$cortes['recente'], $cortes['parado']])
+            ->groupBy('faixa')
+            ->pluck('n', 'faixa');
+
+        return collect(RecenciaMovimentacao::FAIXAS)
+            ->map(fn ($rotulo, $faixa) => (int) ($contagem[$faixa] ?? 0))
+            ->all();
     }
 
     /**
@@ -2512,6 +2567,8 @@ class ProcessosController extends Controller
             // A gaveta é filtro da listagem como os outros: o recorte remontado abaixo só enxerga
             // as chaves VALIDADAS, então sem esta linha a gaveta caía e o vínculo pegava o grupo todo.
             'recorte.gaveta' => ['nullable', 'integer'],
+            // Faixa de recência da lista (aviso "Vincular em lote" com a faixa ativa).
+            'recorte.recencia' => ['nullable', 'string', 'max:10'],
             'cliente_id' => ['nullable', 'integer'],
             'participante_id' => ['nullable', 'integer'],
             'criar_nome' => ['nullable', 'string', 'max:200'],

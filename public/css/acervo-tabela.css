@@ -1,0 +1,136 @@
+/*
+ * Lista do acervo em tabela (2026-10-25) — `_tabela-processos.blade.php` e a barra acima dela.
+ *
+ * Regra de cor: a etiqueta do tipo da movimentação é a única cor da linha. Texto em três tons
+ * (forte, médio, apagado), azul só em ação. Cores de etiqueta em hex com par escuro, nunca classe
+ * Tailwind de cor (compila para oklch() e não pinta em todos os navegadores).
+ */
+.acervo-sr { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+
+/* ── Barra de filtros numa linha ─────────────────────────────────────────── */
+.acervo-filtros-barra { margin-bottom:12px; }
+.acervo-filtros-barra__corpo { padding:10px 12px; border:1px solid var(--ui-border); border-radius:8px; background:var(--ui-surface); }
+.acervo-filtros { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+/* `#processos-page` vence `.acervo-hibrido :is(input,select) {width:100%; min-height:44px}`. */
+.acervo-filtros > div { flex:0 1 auto; min-width:0; }
+.acervo-filtros > .acervo-filtros__busca { flex:1 1 240px; }
+#processos-page .acervo-filtros select { width:auto; max-width:220px; min-height:40px; padding:8px 30px 8px 10px; }
+#processos-page .acervo-filtros input[type="text"] { min-height:40px; padding-top:8px; padding-bottom:8px; }
+#processos-page .acervo-filtros .filtro-acao { min-height:40px; height:40px; }
+
+/* ── Faixas de recência e linha de resumo ────────────────────────────────── */
+.acervo-faixas { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 16px; background:var(--ui-surface); border-bottom:1px solid var(--ui-border-soft); }
+.acervo-faixa { display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:0 12px; border:1px solid var(--ui-border); border-radius:999px; background:var(--ui-surface); color:var(--ui-text-soft); font-size:14px; font-weight:500; text-decoration:none; white-space:nowrap; }
+.acervo-faixa strong { font-weight:700; color:var(--ui-text); font-variant-numeric:tabular-nums; }
+.acervo-faixa:hover { border-color:var(--ui-border-strong); }
+.acervo-faixa[aria-current="true"] { background:var(--ui-text); border-color:var(--ui-text); color:var(--ui-surface); }
+.acervo-faixa[aria-current="true"] strong { color:var(--ui-surface); }
+.acervo-faixa--parado:not([aria-current="true"]) { color:var(--ui-text-muted); }
+.acervo-resumo { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 16px; padding:8px 16px; background:var(--ui-surface); border-bottom:1px solid var(--ui-border-soft); font-size:14px; color:var(--ui-text-muted); }
+.acervo-resumo label { display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:var(--ui-text-soft); }
+.acervo-resumo input[type="checkbox"] { width:18px; height:18px; }
+.acervo-resumo__acoes { display:inline-flex; flex-wrap:wrap; align-items:center; gap:6px 20px; }
+.acervo-resumo__vinculo { color:var(--ui-text-soft); }
+#processos-page .acervo-resumo__vinculo button { min-height:28px; font-weight:600; color:var(--ui-action); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+
+/* ── Tabela ──────────────────────────────────────────────────────────────── */
+.acervo-tabela { --acervo-colunas: 24px minmax(0,2.4fr) minmax(0,1.5fr) 116px minmax(0,2.6fr) var(--acervo-col-acoes, 40px); background:var(--ui-surface); }
+.acervo-tabela--sem-selecao { --acervo-colunas: minmax(0,2.4fr) minmax(0,1.5fr) 116px minmax(0,2.6fr) var(--acervo-col-acoes, 40px); }
+.acervo-tabela__cabecalho, .acervo-linha { display:grid; grid-template-columns:var(--acervo-colunas); column-gap:16px; padding:0 16px; }
+.acervo-tabela__cabecalho { align-items:center; min-height:38px; background:var(--ui-surface-muted); border-bottom:1px solid var(--ui-border-soft); font-size:13px; font-weight:600; color:var(--ui-text-muted); }
+.acervo-linha { align-items:center; min-height:64px; padding-top:10px; padding-bottom:10px; border-bottom:1px solid var(--ui-border-soft); }
+.acervo-linha:last-child { border-bottom:0; }
+.acervo-linha:hover { background:var(--ui-surface-muted); }
+.acervo-linha > div { min-width:0; }
+.acervo-linha__sel input { display:block; width:18px; height:18px; }
+
+.acervo-linha__classe { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; font-size:15px; font-weight:600; line-height:1.35; color:var(--ui-text); text-decoration:none; overflow-wrap:anywhere; }
+.acervo-linha__classe:hover { text-decoration:underline; }
+.acervo-linha__assunto { font-weight:400; color:var(--ui-text-muted); }
+.acervo-linha__cnj { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:3px; font-size:13px; color:var(--ui-text-muted); }
+.acervo-mono { font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric:tabular-nums; }
+#processos-page .acervo-copiar { min-height:24px; font-size:13px; color:var(--ui-text-muted); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.acervo-copiar:hover { color:var(--ui-action); }
+
+.acervo-linha__partes { display:flex; flex-direction:column; gap:1px; font-size:14px; line-height:1.4; color:var(--ui-text-soft); }
+.acervo-linha__pasta { font-size:13px; color:var(--ui-text-muted); }
+.acervo-versus { color:var(--ui-text-faint); }
+.acervo-trunc { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.acervo-linha__trib { display:flex; flex-direction:column; gap:1px; font-size:13px; line-height:1.4; color:var(--ui-text-muted); }
+.acervo-linha__trib strong { font-size:14px; font-weight:600; color:var(--ui-text); white-space:nowrap; }
+.acervo-linha__trib strong span { font-weight:400; color:var(--ui-text-muted); }
+
+.acervo-linha__mov-topo { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+.acervo-linha__mov-texto { margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; line-height:1.4; color:var(--ui-text-soft); }
+.acervo-quando { font-size:13.5px; color:var(--ui-text-muted); white-space:nowrap; }
+.acervo-quando--destaque { font-weight:600; color:var(--ui-text); }
+.acervo-quando__data { font-weight:400; color:var(--ui-text-muted); }
+.acervo-apagado { font-size:13.5px; color:var(--ui-text-muted); }
+.acervo-alerta { font-size:13px; font-weight:600; color:var(--ui-tint-amber-text); }
+.acervo-selo { display:inline-flex; align-items:center; gap:4px; padding:1px 7px; border-radius:6px; font-size:13px; font-weight:600; line-height:1.45; color:#ffffff; white-space:nowrap; }
+
+.acervo-linha__acoes { position:relative; display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+#processos-page .acervo-linha__acoes [data-monitorar] { min-height:36px; white-space:nowrap; }
+/* Ação de hover sobreposta ao fim da linha, à esquerda das ações: não gasta largura de coluna. */
+#processos-page .acervo-linha__vincular { position:absolute; right:calc(100% + 4px); top:50%; transform:translateY(-50%); min-height:32px; padding:0 10px; border-radius:6px; background:var(--ui-surface-muted); box-shadow:-16px 0 12px var(--ui-surface-muted); font-size:14px; font-weight:600; color:var(--ui-action); white-space:nowrap; opacity:0; pointer-events:none; cursor:pointer; }
+#processos-page .acervo-linha:hover .acervo-linha__vincular, #processos-page .acervo-linha:focus-within .acervo-linha__vincular { opacity:1; pointer-events:auto; }
+.acervo-seta { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:6px; color:var(--ui-text-muted); }
+.acervo-seta svg { width:18px; height:18px; }
+.acervo-seta:hover { background:var(--ui-surface-strong); color:var(--ui-text); }
+.acervo-linha :is(a, button, input):focus-visible, .acervo-faixa:focus-visible, .acervo-resumo button:focus-visible { outline:2px solid var(--ui-focus); outline-offset:2px; opacity:1; }
+
+/* Etiquetas do tipo da movimentação (`TipoMovimentacao`). */
+.acervo-tag { display:inline-flex; align-items:center; padding:1px 8px; border-radius:6px; font-size:13px; font-weight:600; line-height:1.45; white-space:nowrap; }
+.acervo-tag--verde { background-color:#dcfce7; color:#166534; }
+.acervo-tag--roxo { background-color:#ede9fe; color:#5b21b6; }
+.acervo-tag--ambar { background-color:#fef3c7; color:#92400e; }
+.acervo-tag--azul { background-color:#dbeafe; color:#1e40af; }
+.acervo-tag--laranja { background-color:#ffedd5; color:#9a3412; }
+.acervo-tag--neutro { background-color:#f1f5f9; color:#475569; }
+.acervo-tag--cinza { background-color:#eef0f3; color:#4b5563; }
+[data-theme="dark"] .acervo-tag--verde { background-color:#12352a; color:#86efac; }
+[data-theme="dark"] .acervo-tag--roxo { background-color:#2e2550; color:#c4b5fd; }
+[data-theme="dark"] .acervo-tag--ambar { background-color:#3a2c0e; color:#fcd34d; }
+[data-theme="dark"] .acervo-tag--azul { background-color:#172a4a; color:#93c5fd; }
+[data-theme="dark"] .acervo-tag--laranja { background-color:#3d2010; color:#fdba74; }
+[data-theme="dark"] .acervo-tag--neutro { background-color:#243039; color:#c7d2d9; }
+[data-theme="dark"] .acervo-tag--cinza { background-color:#243039; color:#94a5b0; }
+
+/* Tela média: a coluna de partes sai e reaparece embaixo do processo. */
+@media (max-width:1100px) and (min-width:768px) {
+ .acervo-tabela { --acervo-colunas: 24px minmax(0,2.2fr) 104px minmax(0,2.4fr) var(--acervo-col-acoes, 40px); }
+ .acervo-tabela--sem-selecao { --acervo-colunas: minmax(0,2.2fr) 104px minmax(0,2.4fr) var(--acervo-col-acoes, 40px); }
+ .acervo-tabela__cabecalho > span:nth-last-child(4) { display:none; }
+ .acervo-linha__partes { display:none; }
+}
+
+/* Celular: cada linha empilha — tipo e quando no topo, depois processo, texto e número. */
+@media (max-width:767px) {
+ .acervo-tabela__cabecalho { display:none; }
+ .acervo-linha { grid-template-columns:24px minmax(0,1fr) auto; grid-template-areas:"sel topo trib" "sel classe classe" "sel texto texto" "sel cnj cnj" "sel partes partes" "sel acoes acoes"; column-gap:10px; row-gap:4px; align-items:start; padding:12px 14px; }
+ .acervo-tabela--sem-selecao .acervo-linha { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"topo trib" "classe classe" "texto texto" "cnj cnj" "partes partes" "acoes acoes"; }
+ .acervo-linha > .acervo-linha__proc, .acervo-linha > .acervo-linha__mov { display:contents; }
+ .acervo-linha__sel { grid-area:sel; padding-top:2px; }
+ .acervo-linha__mov-topo { grid-area:topo; }
+ .acervo-linha__trib { grid-area:trib; align-items:flex-end; text-align:right; }
+ .acervo-linha__trib > span { display:none; }
+ .acervo-linha__classe { grid-area:classe; }
+ .acervo-linha__mov-texto { grid-area:texto; margin-top:0; white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+ .acervo-linha__cnj { grid-area:cnj; margin-top:0; }
+ .acervo-linha__partes { grid-area:partes; font-size:13.5px; color:var(--ui-text-muted); }
+ .acervo-linha__partes--vazio { display:none; }
+ .acervo-linha__acoes { grid-area:acoes; justify-content:flex-start; }
+ .acervo-linha__acoes:not(:has([data-monitorar])) { display:none; }
+ .acervo-linha__acoes .acervo-seta { display:none; }
+ #processos-page .acervo-linha__vincular { display:none; }
+ .acervo-quando__data { display:none; }
+ #processos-page .acervo-copiar { min-height:44px; padding:0 4px; }
+ #processos-page .acervo-linha__acoes [data-monitorar] { min-height:44px; }
+ #processos-page .acervo-resumo__vinculo button { min-height:44px; }
+ .acervo-faixas { flex-wrap:nowrap; overflow-x:auto; padding:10px 14px; scrollbar-width:none; }
+ .acervo-faixa { flex:0 0 auto; min-height:40px; }
+ .acervo-resumo { padding-left:14px; padding-right:14px; }
+}
+/* Sem mouse não há hover: o vínculo fica no aviso do topo e na tela do processo. */
+@media (hover:none) { #processos-page .acervo-linha__vincular { display:none; } }

@@ -37,10 +37,13 @@
         'grau' => $grau ?? '',
         'tribunal' => $tribunal ?? '',
         'ordem' => $ordem ?? '',
+        'recencia' => $modo === 'clientes' ? '' : ($recencia ?? ''),
         'alvo' => $alvoSelecionado['chave'] ?? '',
         'gaveta' => ($gaveta ?? null)?->id ?? '',
         'modo' => $modo === 'clientes' ? '' : 'lista',
     ];
+    // Na lista os filtros cabem numa linha: os rótulos ficam só para leitor de tela.
+    $rotuloFiltro = $modo === 'clientes' ? 'block text-sm font-semibold text-gray-500 mb-1' : 'acervo-sr';
     $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '' || ($grau ?? '') !== '' || ($tribunal ?? '') !== '' || ($gaveta ?? null) !== null;
     // O que a paginação está contando muda com o modo: em `clientes` a linha é uma PARTE, e dizer
     // "132 processos" ao lado de 14 linhas faria o usuário achar que a tela perdeu 118.
@@ -161,7 +164,9 @@
 
     {{-- ═══ Gavetas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma gaveta. --}}
     @if($gavetas->isNotEmpty())
-        <div class="border border-gray-300 rounded bg-white px-4 py-3 mb-4" data-faixa-gavetas>
+        {{-- Uma linha só (2026-10-25): o chip ativo já diz qual gaveta e quantos processos; o
+             título fica para leitor de tela e para o `processos-gavetas.js`, que o troca ao renomear. --}}
+        <div class="border border-gray-300 rounded bg-white px-4 py-2 mb-3" data-faixa-gavetas>
             <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-sm font-semibold text-gray-500">Gavetas</span>
                 @foreach($gavetas as $opcaoGaveta)
@@ -173,13 +178,12 @@
                         {{ $opcaoGaveta->nome }} <span style="opacity: .7">{{ $opcaoGaveta->processos_count }}</span>
                     </a>
                 @endforeach
-            </div>
             @if($gaveta)
-                <div class="flex items-center gap-3 flex-wrap mt-3 pt-3 border-t border-gray-200"
+                <div class="flex items-center gap-2 flex-wrap ml-auto"
                      data-gaveta-cabecalho data-gaveta-id="{{ $gaveta->id }}" data-gaveta-nome="{{ $gaveta->nome }}"
                      data-url-gaveta="{{ route('app.processos.gavetas.update', $gaveta->id) }}"
                      data-url-acervo="{{ route('app.processos.acervo') }}">
-                    <span class="text-base font-semibold text-gray-900" data-gaveta-titulo>Gaveta: {{ $gaveta->nome }} · {{ $gaveta->processos_count }} {{ $gaveta->processos_count === 1 ? 'processo' : 'processos' }}</span>
+                    <span class="sr-only" data-gaveta-titulo>Gaveta: {{ $gaveta->nome }} · {{ $gaveta->processos_count }} {{ $gaveta->processos_count === 1 ? 'processo' : 'processos' }}</span>
                     <button type="button" id="btn-renomear-gaveta"
                             class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Renomear</button>
                     <button type="button" id="btn-excluir-gaveta"
@@ -192,6 +196,7 @@
                     @endif
                 </div>
             @endif
+            </div>
         </div>
     @endif
 
@@ -200,12 +205,10 @@
     <details class="border border-gray-300 rounded overflow-hidden mb-4" @if($temFiltro) open @endif>
         <summary class="bg-white px-4 py-3 text-base font-semibold text-gray-900 cursor-pointer">Buscar em todo o acervo</summary>
     @else
-    <div class="border border-gray-300 rounded overflow-hidden mb-4">
-        <div class="bg-gray-50 px-4 py-2 border-b border-gray-200">
-            <span class="text-base font-semibold text-gray-900">Filtros</span>
-        </div>
+    <link rel="stylesheet" href="{{ asset('css/acervo-tabela.css') }}?v={{ filemtime(public_path('css/acervo-tabela.css')) }}">
+    <div class="acervo-filtros-barra">
     @endif
-        <div class="bg-white p-4">
+        <div class="{{ $modo === 'clientes' ? 'bg-white p-4' : 'acervo-filtros-barra__corpo' }}">
             {{-- `data-mobile-filters`: abaixo de 768px o mobile-filters.js transforma isto numa
                  gaveta "Filtros" fechada, e reinicializa depois de navegação SPA. --}}
             <form method="GET" action="{{ route('app.processos.acervo') }}" data-mobile-filters>
@@ -218,10 +221,13 @@
                 @endif
                 @if($modo !== 'clientes')
                     <input type="hidden" name="modo" value="lista">
+                    @if($queryFiltros['recencia'] !== '')
+                        <input type="hidden" name="recencia" value="{{ $queryFiltros['recencia'] }}" data-filtro>
+                    @endif
                 @endif
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
-                    <div class="{{ $areasDisponiveis ? '' : 'lg:col-span-2' }}">
-                        <label class="block text-sm font-semibold text-gray-500 mb-1">
+                <div class="{{ $modo === 'clientes' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end' : 'acervo-filtros' }}">
+                    <div class="acervo-filtros__busca {{ $areasDisponiveis ? '' : 'lg:col-span-2' }}">
+                        <label class="{{ $rotuloFiltro }}">
                             Busca
                         </label>
                         {{-- O placeholder cita a numeração antiga de propósito: quem tem processo
@@ -233,9 +239,9 @@
                     </div>
 
                     <div>
-                        <label for="acervo-tribunal" class="block text-sm font-semibold text-gray-500 mb-1">Tribunal</label>
+                        <label for="acervo-tribunal" class="{{ $rotuloFiltro }}">Tribunal</label>
                         <select id="acervo-tribunal" name="tribunal" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
-                            <option value="">Todos os tribunais</option>
+                            <option value="">{{ $modo === 'clientes' ? 'Todos os tribunais' : 'Tribunal: todos' }}</option>
                             @foreach(($tribunaisDisponiveis ?? []) as $codigo => $sigla)
                                 <option value="{{ $codigo }}" @selected(($tribunal ?? '') === $codigo)>{{ $sigla }}</option>
                             @endforeach
@@ -245,9 +251,9 @@
                     {{-- Só aparece quando a conta TEM gaveta: filtro sem opção é moldura. --}}
                     @if($gavetas->isNotEmpty())
                         <div>
-                            <label for="acervo-gaveta" class="block text-sm font-semibold text-gray-500 mb-1">Gaveta</label>
+                            <label for="acervo-gaveta" class="{{ $rotuloFiltro }}">Gaveta</label>
                             <select id="acervo-gaveta" name="gaveta" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
-                                <option value="">Todas as gavetas</option>
+                                <option value="">{{ $modo === 'clientes' ? 'Todas as gavetas' : 'Gaveta: todas' }}</option>
                                 @foreach($gavetas as $opcaoGaveta)
                                     <option value="{{ $opcaoGaveta->id }}" @selected($gaveta?->id === $opcaoGaveta->id)>{{ $opcaoGaveta->nome }} ({{ $opcaoGaveta->processos_count }})</option>
                                 @endforeach
@@ -258,12 +264,12 @@
                     {{-- Só aparece quando o acervo TEM área: filtro de uma opção só é moldura. --}}
                     @if($areasDisponiveis)
                         <div>
-                            <label class="block text-sm font-semibold text-gray-500 mb-1">
+                            <label for="acervo-area" class="{{ $rotuloFiltro }}">
                                 Área
                             </label>
-                            <select name="area"
+                            <select id="acervo-area" name="area"
                                     class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                                <option value="">Todas</option>
+                                <option value="">{{ $modo === 'clientes' ? 'Todas as áreas' : 'Área: todas' }}</option>
                                 @foreach($areasDisponiveis as $opcaoArea)
                                     <option value="{{ $opcaoArea }}" @selected(($area ?? '') === $opcaoArea)>
                                         {{ $opcaoArea }}
@@ -274,12 +280,12 @@
                     @endif
 
                     <div>
-                        <label class="block text-sm font-semibold text-gray-500 mb-1">
+                        <label for="acervo-situacao" class="{{ $rotuloFiltro }}">
                             Situação
                         </label>
-                        <select name="filtro"
+                        <select id="acervo-situacao" name="filtro"
                                 class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                            <option value="">Todos</option>
+                            <option value="">{{ $modo === 'clientes' ? 'Todas as situações' : 'Situação: todas' }}</option>
                             <option value="monitorados" @selected(($filtro ?? '') === 'monitorados')>Só monitorados</option>
                             <option value="movimentados" @selected(($filtro ?? '') === 'movimentados')>Com novidade</option>
                             {{-- O recorte da oferta. Rótulo pela CONSEQUÊNCIA ("sem acompanhamento")
@@ -297,22 +303,23 @@
                          por prazo ou por valor não tinha caminho. --}}
                     @if($modo !== 'clientes')
                         <div>
-                            <label class="block text-sm font-semibold text-gray-500 mb-1">
+                            <label for="acervo-ordem" class="{{ $rotuloFiltro }}">
                                 Ordenar por
                             </label>
-                            <select name="ordem"
+                            <select id="acervo-ordem" name="ordem" title="Ordenar por"
                                     class="w-full text-sm border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
+                                {{-- Rótulo curto na barra de uma linha; o valor é o mesmo de `ORDENS`. --}}
                                 @foreach(\App\Http\Controllers\Dashboard\ProcessosController::ORDENS as $valor => $rotulo)
-                                    <option value="{{ $valor }}" @selected(($ordem ?? '') === $valor)>{{ $rotulo }}</option>
+                                    <option value="{{ $valor }}" @selected(($ordem ?? '') === $valor)>{{ $modo === 'clientes' ? $rotulo : (['utilidade' => 'Novidade primeiro', 'prazo' => 'Prazo mais próximo', 'movimentacao' => 'Mais recentes', 'valor' => 'Maior valor'][$valor] ?? $rotulo) }}</option>
                                 @endforeach
                             </select>
                         </div>
                     @endif
 
                     <div>
-                        <label for="acervo-grau" class="block text-sm font-semibold text-gray-500 mb-1">Instância</label>
+                        <label for="acervo-grau" class="{{ $rotuloFiltro }}">Instância</label>
                         <select id="acervo-grau" name="grau" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
-                            <option value="">Todas as instâncias</option>
+                            <option value="">{{ $modo === 'clientes' ? 'Todas as instâncias' : 'Instância: todas' }}</option>
                             <option value="1" @selected(($grau ?? '') == '1')>1º grau</option>
                             <option value="2" @selected(($grau ?? '') == '2')>2º grau</option>
                         </select>
@@ -370,66 +377,62 @@
                         @endforeach
                     </div>
 
-                @if($modo !== 'clientes' && $processos->contains(fn ($p) => ! $p->monitorado))
-                    <label class="flex items-center gap-1.5 text-sm text-gray-500 cursor-pointer">
-                        <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
-                        Selecionar os não monitorados
-                    </label>
-                @endif
             </div>
 
+            {{-- A densidade (Detalhado/Compacto) saiu em 2026-10-25: a lista virou tabela de uma
+                 linha por processo. A preferência da sessão segue valendo no grupo por cliente. --}}
             <div class="flex items-center gap-3">
-                {{-- DENSIDADE — a escolha é LEMBRADA na sessão pelo controller, então o parâmetro
-                     não precisa viajar nos outros links (nem na paginação, nem no filtro). Só na
-                     lista plana: no modo por cliente a linha é um grupo, não um processo. --}}
-                @if($modo !== 'clientes')
-                    <div class="inline-flex rounded border border-gray-300 overflow-hidden" role="group"
-                         aria-label="Densidade da lista">
-                        @foreach([
-                            ['v' => 'detalhado', 'rotulo' => 'Detalhado'],
-                            ['v' => 'compacto', 'rotulo' => 'Compacto'],
-                        ] as $opcao)
-                            @php $ativo = ($densidade ?? 'detalhado') === $opcao['v']; @endphp
-                            <a href="{{ route('app.processos.acervo', array_filter([
-                                   'modo' => $queryFiltros['modo'],
-                                   'busca' => $queryFiltros['busca'],
-                                   'filtro' => $queryFiltros['filtro'],
-                                   'grau' => $queryFiltros['grau'],
-                                   'tribunal' => $queryFiltros['tribunal'],
-                                   'area' => $queryFiltros['area'],
-                                   'alvo' => $queryFiltros['alvo'],
-                                   'gaveta' => $queryFiltros['gaveta'],
-                                   'ordem' => ($ordem ?? '') === \App\Http\Controllers\Dashboard\ProcessosController::ORDEM_PADRAO ? '' : ($ordem ?? ''),
-                                   'densidade' => $opcao['v'],
-                               ])) }}"
-                               data-link aria-current="{{ $ativo ? 'true' : 'false' }}"
-                               {{-- Cor do ativo inline: classe Tailwind de fundo compila para
-                                    oklch() e não renderiza em todos os browsers. --}}
-                               class="px-2.5 py-1 text-sm font-semibold {{ $ativo ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
-                               style="{{ $ativo ? 'background-color:var(--ui-action)' : '' }}">
-                                {{ $opcao['rotulo'] }}
-                            </a>
-                        @endforeach
-                    </div>
-                @endif
-
                 <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
                     {{ $paginacao['total'] }} {{ $modo === 'clientes' ? 'partes' : 'processos' }}
                 </span>
             </div>
         </div>
 
-        {{-- A varredura de referência sai da LINHA e vem para cá: ela roda em lote, então o mesmo
-             timestamp aparecia 25 vezes na página ocupando uma das seis colunas da faixa. Aqui é
-             dito uma vez, e a linha só repete quando DIVERGE. --}}
-        @if($modo !== 'clientes' && ($verificadoRef ?? null))
-            <div class="bg-white px-4 py-1.5 border-b border-gray-100">
-                <p class="text-sm text-gray-500">
-                    Última varredura deste acervo:
-                    <span class="font-mono">{{ $verificadoRef->format('d/m/Y H:i') }}</span>
-                    — a data reaparece na linha só quando aquele processo ficou de fora.
-                </p>
-            </div>
+        {{-- Lista: faixas de recência clicáveis, uma linha de resumo e o aviso único de vínculo.
+             O que se repetia em toda linha (varredura, "Monitorado", "Sem cliente vinculado") é
+             dito uma vez aqui. Spec: acervo-por-cliente.md#lista-em-tabela--25102026 --}}
+        @if($modo !== 'clientes')
+            @php
+                $resumoRecencia = $resumoRecencia ?? [];
+                $faixaAtual = $queryFiltros['recencia'];
+                $linkFaixa = fn (string $faixa) => route('app.processos.acervo', array_filter(array_merge($queryFiltros, ['recencia' => $faixa])));
+                $semClienteTotal = (int) ($semClienteTotal ?? 0);
+                $naoMonitoradosTotal = (int) ($naoMonitoradosTotal ?? 0);
+            @endphp
+            @if(($totalSemFaixa ?? 0) > 0)
+                <nav class="acervo-faixas" aria-label="Filtrar pela última movimentação">
+                    <a href="{{ $linkFaixa('') }}" data-link data-no-active class="acervo-faixa" aria-current="{{ $faixaAtual === '' ? 'true' : 'false' }}">Todos <strong>{{ $totalSemFaixa }}</strong></a>
+                    @foreach(\App\Support\Monitoramento\RecenciaMovimentacao::FAIXAS as $faixa => $rotuloFaixa)
+                        @if(($resumoRecencia[$faixa] ?? 0) > 0 || $faixaAtual === $faixa)
+                            <a href="{{ $linkFaixa($faixa) }}" data-link data-no-active class="acervo-faixa acervo-faixa--{{ $faixa }}"
+                               aria-current="{{ $faixaAtual === $faixa ? 'true' : 'false' }}">{{ $rotuloFaixa }} <strong>{{ $resumoRecencia[$faixa] ?? 0 }}</strong></a>
+                        @endif
+                    @endforeach
+                </nav>
+            @endif
+            @if($paginacao['total'] > 0)
+                <div class="acervo-resumo">
+                    <span>
+                        {{ $naoMonitoradosTotal === 0 ? 'Todos monitorados' : $naoMonitoradosTotal.' sem monitoramento' }}@if($verificadoRef ?? null) · última varredura <span class="tabular-nums">{{ $verificadoRef->format('d/m, H:i') }}</span>@endif
+                    </span>
+                    <span class="acervo-resumo__acoes">
+                        @if($processos->contains(fn ($p) => ! $p->monitorado))
+                            <label>
+                                <input type="checkbox" id="check-todos-processos" class="cursor-pointer">
+                                Selecionar os não monitorados
+                            </label>
+                        @endif
+                        @if($semClienteTotal > 0)
+                            <span class="acervo-resumo__vinculo">
+                                {{ $semClienteTotal === $paginacao['total'] ? ($semClienteTotal === 1 ? 'Sem cliente vinculado' : 'Nenhum tem cliente vinculado') : $semClienteTotal.' sem cliente vinculado' }}
+                                · <button type="button"
+                                        data-vincular-recorte="{{ json_encode(['grupo' => 'sem-cliente'] + \Illuminate\Support\Arr::only(array_filter($queryFiltros), ['busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta', 'recencia'])) }}"
+                                        data-vincular-total="{{ $semClienteTotal }}">Vincular em lote</button>
+                            </span>
+                        @endif
+                    </span>
+                </div>
+            @endif
         @endif
 
         @if($modo === 'clientes')
@@ -449,10 +452,9 @@
                 </p>
             </div>
         @else
-            @include('autenticado.processos._lista-processos', [
+            @include('autenticado.processos._tabela-processos', [
                 'processos' => $processos,
                 'ultimas' => $ultimas,
-                'dentroDeGrupo' => false,
             ])
         @endif
 
