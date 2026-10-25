@@ -417,7 +417,7 @@ return new class extends Migration
         $this->prepararBaseEprocDistribuicao();
         $this->prepararExecucoesMonitoramento();
         $this->prepararEncerramentosMonitoramento();
-        $this->prepararGavetasProcessos();
+        $this->prepararPastasProcessos();
         $this->prepararPrepagoProcessos();
         $this->prepararColagensProcessos();
     }
@@ -643,10 +643,10 @@ return new class extends Migration
      * Colagem de CNJ confirmada (24/10/2026): o retrato de UMA confirmação do lote colado, para a
      * tela de acompanhamento (`/app/processos/listas/{id}`) continuar contando o que houve dias
      * depois. Existe porque a lista colada sumia com a resposta do confirmar (números com erro,
-     * tribunal não atendido e falhas ao ativar só viviam no navegador) e porque uma gaveta recebe
-     * várias colagens (mesmo nome = mesma gaveta). `itens` guarda cada número com a situação que
-     * a confirmação lhe deu; o desfecho da busca vem de `monitoramento_execucoes`. `gaveta_id`
-     * fica nulo se a gaveta for excluída (`gaveta_nome` preserva o nome); `criado_por` é o ator.
+     * tribunal não atendido e falhas ao ativar só viviam no navegador) e porque uma pasta recebe
+     * várias colagens (mesmo nome = mesma pasta). `itens` guarda cada número com a situação que
+     * a confirmação lhe deu; o desfecho da busca vem de `monitoramento_execucoes`. `pasta_id`
+     * fica nulo se a pasta for excluída (`pasta_nome` preserva o nome); `criado_por` é o ator.
      * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
      */
     public function prepararColagensProcessos(): void
@@ -656,29 +656,68 @@ return new class extends Migration
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
                 $table->unsignedBigInteger('criado_por')->nullable();
-                $table->foreignId('gaveta_id')->nullable()->constrained('processo_gavetas')->nullOnDelete();
-                $table->string('gaveta_nome', 120);
+                $table->foreignId('pasta_id')->nullable()->constrained('processo_pastas')->nullOnDelete();
+                $table->string('pasta_nome', 120);
                 $table->jsonb('itens');
                 $table->decimal('cobrado', 12, 2)->default(0);
                 $table->timestamp('confirmada_em');
                 $table->timestamps();
-                $table->index(['user_id', 'gaveta_id']);
+                $table->index(['user_id', 'pasta_id']);
             });
         }
     }
 
+    /** Renomeia a estrutura existente sem recriar tabelas, copiar ou apagar registros. */
+    public function migrarNomesPastasProcessos(): void
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () {
+            \Illuminate\Support\Facades\DB::statement("SET LOCAL lock_timeout = '5s'");
+            $tabelas = ['processo_gavetas' => 'processo_pastas', 'processo_gaveta_itens' => 'processo_pasta_itens'];
+            foreach ($tabelas as $antiga => $nova) {
+                if (Schema::hasTable($antiga) && Schema::hasTable($nova)) {
+                    throw new \RuntimeException("As tabelas {$antiga} e {$nova} coexistem; migração interrompida sem alterar dados.");
+                }
+            }
+            foreach ($tabelas as $antiga => $nova) {
+                if (Schema::hasTable($antiga)) {
+                    Schema::rename($antiga, $nova);
+                }
+            }
+            foreach (['processo_pasta_itens', 'processo_colagens'] as $tabela) {
+                foreach (['gaveta_id' => 'pasta_id', 'gaveta_nome' => 'pasta_nome'] as $antiga => $nova) {
+                    if (Schema::hasColumn($tabela, $antiga)) {
+                        if (Schema::hasColumn($tabela, $nova)) {
+                            throw new \RuntimeException("Colunas conflitantes em {$tabela}; migração revertida.");
+                        }
+                        Schema::table($tabela, fn (Blueprint $table) => $table->renameColumn($antiga, $nova));
+                    }
+                }
+            }
+            // PostgreSQL preserva FKs e índices ao renomear tabelas/colunas. Seus nomes também
+            // migram, inclusive os índices associados automaticamente às constraints.
+            $db = \Illuminate\Support\Facades\DB::getFacadeRoot();
+            $quote = fn (string $nome) => $db->getQueryGrammar()->wrap($nome);
+            foreach ($db->select("SELECT c.relname AS tabela, con.conname AS nome FROM pg_constraint con JOIN pg_class c ON c.oid = con.conrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = current_schema() AND c.relname IN ('processo_pastas', 'processo_pasta_itens', 'processo_colagens') AND con.conname LIKE '%gaveta%'") as $item) {
+                $db->statement('ALTER TABLE '.$quote($item->tabela).' RENAME CONSTRAINT '.$quote($item->nome).' TO '.$quote(str_replace('gaveta', 'pasta', $item->nome)));
+            }
+            foreach ($db->select("SELECT indexname AS nome FROM pg_indexes WHERE schemaname = current_schema() AND tablename IN ('processo_pastas', 'processo_pasta_itens', 'processo_colagens') AND indexname LIKE '%gaveta%'") as $item) {
+                $db->statement('ALTER INDEX '.$quote($item->nome).' RENAME TO '.$quote(str_replace('gaveta', 'pasta', $item->nome)));
+            }
+            foreach ($db->select("SELECT sequencename AS nome FROM pg_sequences WHERE schemaname = current_schema() AND sequencename = 'processo_gavetas_id_seq'") as $item) {
+                $db->statement('ALTER SEQUENCE '.$quote($item->nome).' RENAME TO '.$quote(str_replace('gaveta', 'pasta', $item->nome)));
+            }
+        });
+    }
+
     /**
-     * Gaveta de processos (21/10/2026): rótulo de ORGANIZAÇÃO do acervo, nunca posse nem cobrança.
-     * Nasce da colagem de vários CNJ de uma vez — o usuário nomeia o lote e o reencontra depois.
-     * `user_id` é o dono da conta (o mesmo de `processos`); `criado_por` é o ator, sem FK porque
-     * o membro pode sair sem levar a gaveta. Excluir a gaveta só solta os itens (cascade no
-     * pivô): o processo e o monitoramento dele ficam intactos. Um processo pode estar em várias.
+     * Pasta de processos: organização do acervo, nunca posse nem cobrança. Um processo pode
+     * estar em várias; excluir a pasta solta os vínculos, preservando processo e monitoramento.
      * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
      */
-    public function prepararGavetasProcessos(): void
+    public function prepararPastasProcessos(): void
     {
-        if (! Schema::hasTable('processo_gavetas')) {
-            Schema::create('processo_gavetas', function (Blueprint $table) {
+        if (! Schema::hasTable('processo_pastas')) {
+            Schema::create('processo_pastas', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
                 $table->string('nome', 120);
@@ -688,12 +727,12 @@ return new class extends Migration
             });
         }
 
-        if (! Schema::hasTable('processo_gaveta_itens')) {
-            Schema::create('processo_gaveta_itens', function (Blueprint $table) {
-                $table->foreignId('gaveta_id')->constrained('processo_gavetas')->onDelete('cascade');
+        if (! Schema::hasTable('processo_pasta_itens')) {
+            Schema::create('processo_pasta_itens', function (Blueprint $table) {
+                $table->foreignId('pasta_id')->constrained('processo_pastas')->onDelete('cascade');
                 $table->foreignId('processo_id')->constrained('processos')->onDelete('cascade');
                 $table->timestamp('created_at')->nullable();
-                $table->unique(['gaveta_id', 'processo_id']);
+                $table->unique(['pasta_id', 'processo_id']);
                 $table->index('processo_id');
             });
         }
@@ -731,9 +770,9 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('processo_colagens'); // aponta para processo_gavetas: sai antes dela
-        Schema::dropIfExists('processo_gaveta_itens');
-        Schema::dropIfExists('processo_gavetas');
+        Schema::dropIfExists('processo_colagens'); // aponta para processo_pastas: sai antes dela
+        Schema::dropIfExists('processo_pasta_itens');
+        Schema::dropIfExists('processo_pastas');
         Schema::dropIfExists('monitoramento_encerramentos');
         Schema::dropIfExists('monitoramento_execucoes');
         Schema::dropIfExists('radar_distribuicao_achados');

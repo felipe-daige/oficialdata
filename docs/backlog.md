@@ -5,12 +5,14 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-25 — Acervo por pasta, cliente ou processo; “gaveta” migrada para “pasta” em interface, código e banco, preservando dados e links antigos. [Registro](produtos/monitoramento-processos/acervo-por-cliente.md#pastas-e-visões--25102026).
+
 - [x] 2026-10-25 — Removidos a prévia antiga e os temporários do acompanhamento processual; logos, código, testes e provas finais preservados. [Registro](produtos/monitoramento-processos/README.md#acompanhamento-canônico--25102026).
 
 - [x] 2026-10-25 — Rede Oficial canônica para documento/parte, CNJ, lista colada, OAB e vigilância; componente/renderer únicos, estados reais e revisão claro/escuro desktop/celular. [Registro](produtos/monitoramento-processos/README.md#acompanhamento-canônico--25102026).
 
 
-- [x] 2026-10-24 — Lote colado: drawer confere sozinho, etiqueta por número, corrige na linha, gaveta nova × existente, "Faltam R$ X" e rascunho. [Spec](produtos/monitoramento-processos/colar-varios-cnj-conferencia.md)
+- [x] 2026-10-24 — Lote colado: drawer confere sozinho, etiqueta por número, corrige na linha, pasta nova × existente, "Faltam R$ X" e rascunho. [Spec](produtos/monitoramento-processos/colar-varios-cnj-conferencia.md)
 - [ ] 2026-10-24 — Lote colado: avisar quando a busca termina e a pessoa está em outra tela (sino, WhatsApp ou e-mail); ficou fora do acompanhamento em tela própria. [Spec](produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md#fora-do-escopo)
 
 - [x] 2026-10-21 — Cartão salvo único: um cartão para recarga (sem fatura), depósito (saldo na hora) e assinatura, com a janela "Meios de pagamento" em /app/saldo. [Registro](provedores/asaas/cartao-salvo.md)

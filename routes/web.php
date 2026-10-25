@@ -910,7 +910,7 @@ Route::middleware([
         ->whereNumber('loteId')->name('app.processos.busca-status');
     Route::post('app/processos/monitorar-lote', [\App\Http\Controllers\Dashboard\ProcessosController::class, 'monitorarLote'])
         ->name('app.processos.monitorar-lote');
-    // Lote colado de CNJ: conferir não cobra nem grava; confirmar cobra e enche a gaveta. Gaveta:
+    // Lote colado de CNJ: conferir não cobra nem grava; confirmar cobra e enche a pasta. Pasta:
     // renomear/excluir é organização, não toca o processo. Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
     Route::post('app/processos/lote-cnj/conferir', [\App\Http\Controllers\Dashboard\ProcessosLoteCnjController::class, 'conferir'])
         ->name('app.processos.lote-cnj.conferir');
@@ -922,9 +922,14 @@ Route::middleware([
         ->whereNumber('id')->name('app.processos.colagens.show');
     Route::get('app/processos/listas/{id}/status', [\App\Http\Controllers\Dashboard\ProcessoColagensController::class, 'status'])
         ->whereNumber('id')->name('app.processos.colagens.status');
-    Route::patch('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoGavetasController::class, 'update'])
+    Route::patch('app/processos/pastas/{id}', [\App\Http\Controllers\Dashboard\ProcessoPastasController::class, 'update'])
+        ->whereNumber('id')->name('app.processos.pastas.update');
+    Route::delete('app/processos/pastas/{id}', [\App\Http\Controllers\Dashboard\ProcessoPastasController::class, 'destroy'])
+        ->whereNumber('id')->name('app.processos.pastas.destroy');
+    // Abas abertas antes da renomeação continuam com o mesmo escopo e autorização.
+    Route::patch('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoPastasController::class, 'update'])
         ->whereNumber('id')->name('app.processos.gavetas.update');
-    Route::delete('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoGavetasController::class, 'destroy'])
+    Route::delete('app/processos/gavetas/{id}', [\App\Http\Controllers\Dashboard\ProcessoPastasController::class, 'destroy'])
         ->whereNumber('id')->name('app.processos.gavetas.destroy');
     // Linha de base do processo recém-assinado. ANTES de `{id}`, senão `status` casaria como id —
     // e depois de `whereNumber` a rota nem existiria. Leitura pura de banco, sem custo.

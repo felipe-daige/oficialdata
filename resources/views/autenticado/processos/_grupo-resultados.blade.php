@@ -32,11 +32,11 @@
 @if(! empty($grupoSemCliente) && $pg['total'] > 0)
     {{-- Vincular o RECORTE: a busca/filtros desta tela, todas as páginas. É o que torna viável a
          carteira de uma OAB (centenas de processos, sem CPF/CNPJ das partes para casar sozinho).
-         🔴 Toda chave que filtra a listagem viaja aqui, inclusive a `gaveta`: sem ela a tela
-         mostrava os processos da gaveta e o vínculo levava o grupo inteiro (revisão de 2026-10-21). --}}
+         🔴 Toda chave que filtra a listagem viaja aqui, inclusive a `pasta`: sem ela a tela
+         mostrava os processos da pasta e o vínculo levava o grupo inteiro (revisão de 2026-10-21). --}}
     <div class="acervo-resultados__resumo">
         <button type="button" class="acervo-botao"
-                data-vincular-recorte="{{ json_encode(\Illuminate\Support\Arr::only($grupoFiltros ?? [], ['grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta', 'recencia'])) }}"
+                data-vincular-recorte="{{ json_encode(\Illuminate\Support\Arr::only($grupoFiltros ?? [], ['grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'pasta', 'recencia'])) }}"
                 data-vincular-total="{{ $pg['total'] }}">
             Vincular {{ $pg['total'] === 1 ? 'este processo' : 'os '.number_format($pg['total'], 0, ',', '.').' processos deste recorte' }} a um cliente
         </button>

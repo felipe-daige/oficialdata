@@ -247,7 +247,7 @@ Motion.reduzido()                 a pessoa pediu menos movimento?
 - Laço que pede atenção: bolinha pulsando, anel de status brilhando, CTA respirando. Envelhecem
   mal e prejudicam acessibilidade. O único laço contínuo do sistema é a barra indeterminada, e ela
   existe porque a alternativa (nada na tela) é pior.
-  **Exceção registrada (Felipe, 2026-10-24):** as ondas contínuas do botão "Abrir a gaveta no
+  **Exceção registrada (Felipe, 2026-10-24):** as ondas contínuas do botão "Abrir a pasta no
   acervo", na tela concluída do lote colado (`.colagem-cta--ondas` em
   `public/css/processos-colagem.css`). Vale só ali e some com movimento reduzido. Não estender a
   outro botão sem nova decisão.

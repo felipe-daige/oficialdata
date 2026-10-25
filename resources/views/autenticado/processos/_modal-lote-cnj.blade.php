@@ -1,9 +1,9 @@
 {{-- Drawer "Colar vários números": cola uma lista de CNJ, confere sozinho (não cobra) e confirma
-     (cobra, cria a gaveta e ativa o monitoramento). Depois de confirmar ele fecha e navega para a
+     (cobra, cria a pasta e ativa o monitoramento). Depois de confirmar ele fecha e navega para a
      tela própria da colagem (/app/processos/listas/{id}, spec colar-varios-cnj-acompanhamento.md).
 
      Desde 24/10/2026 a conferência roda sozinha e cada número ganha uma etiqueta na própria lista;
-     gaveta/cliente/frequência ficam recolhidos; a gaveta é uma busca entre as existentes; o número
+     pasta/cliente/frequência ficam recolhidos; a pasta é uma busca entre as existentes; o número
      com erro se corrige na linha; saldo curto diz quanto falta; e a lista colada fica guardada no
      navegador. Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-conferencia.md
 
@@ -96,10 +96,10 @@
                 fechar-id="btn-fechar-lote-cnj"
                 :esc-externo="true"
                 :fundo="false">
-    {{-- Dados para o JS: gavetas da conta (busca do campo "Gaveta"), logos dos tribunais (arquivos
+    {{-- Dados para o JS: pastas da conta (busca do campo "Pasta"), logos dos tribunais (arquivos
          locais, `App\Support\LogoTribunal`) e a chave do rascunho. --}}
     <div id="lote-cnj-dados" hidden
-         data-gavetas="{{ json_encode($gavetasLote ?? [], JSON_UNESCAPED_UNICODE) }}"
+         data-pastas="{{ json_encode($pastasLote ?? [], JSON_UNESCAPED_UNICODE) }}"
          data-logos="{{ json_encode(\App\Support\LogoTribunal::mapa(), JSON_UNESCAPED_SLASHES) }}"
          data-rascunho-chave="{{ $loteRascunhoChave }}"></div>
 
@@ -134,7 +134,7 @@
         <div id="lote-cnj-resumo"></div>
 
         <div id="lote-cnj-opcoes-resumo" class="lc-opcoes">
-            <div class="lc-cfg"><small>Gaveta</small><span id="lote-cnj-resumo-gaveta"></span></div>
+            <div class="lc-cfg"><small>Pasta</small><span id="lote-cnj-resumo-pasta"></span></div>
             <div class="lc-cfg"><small>Cliente</small><span id="lote-cnj-resumo-cliente">Sem cliente</span></div>
             <div class="lc-cfg"><small>Frequência</small><span id="lote-cnj-resumo-periodo">Automática</span></div>
             <button type="button" id="lote-cnj-alterar" class="lc-botao2" aria-expanded="false" aria-controls="lote-cnj-opcoes">Alterar</button>
@@ -142,15 +142,15 @@
 
         <div id="lote-cnj-opcoes" class="space-y-4" hidden>
             <div>
-                <label for="lote-cnj-gaveta" class="block text-base font-semibold text-gray-900 mb-1.5">Gaveta</label>
+                <label for="lote-cnj-pasta" class="block text-base font-semibold text-gray-900 mb-1.5">Pasta</label>
                 <div class="lc-combo">
-                    <input type="text" id="lote-cnj-gaveta" maxlength="120" autocomplete="off"
-                           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lote-cnj-gavetas"
-                           aria-describedby="lote-cnj-gaveta-dica"
+                    <input type="text" id="lote-cnj-pasta" maxlength="120" autocomplete="off"
+                           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="lote-cnj-pastas"
+                           aria-describedby="lote-cnj-pasta-dica"
                            class="w-full text-base border border-gray-300 rounded py-2.5 px-3 focus:ring-1 focus:ring-gray-400 focus:border-gray-400">
-                    <div id="lote-cnj-gavetas" class="lc-combo-lista" role="listbox" aria-label="Gavetas da conta" hidden></div>
+                    <div id="lote-cnj-pastas" class="lc-combo-lista" role="listbox" aria-label="Pastas da conta" hidden></div>
                 </div>
-                <p id="lote-cnj-gaveta-dica" class="text-sm text-gray-500 mt-1.5" aria-live="polite"></p>
+                <p id="lote-cnj-pasta-dica" class="text-sm text-gray-500 mt-1.5" aria-live="polite"></p>
             </div>
 
             <div>

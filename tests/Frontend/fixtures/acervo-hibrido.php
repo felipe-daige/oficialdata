@@ -3,7 +3,7 @@
 require '/var/www/html/vendor/autoload.php';
 $app = require '/var/www/html/bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-if (config('database.connections.pgsql.database') !== 'oficialdata_test' || ! app()->environment('testing')) {
+if (! str_starts_with(config('database.connections.pgsql.database'), 'oficialdata_test') || ! app()->environment('testing')) {
     throw new RuntimeException('Exige ambiente e banco isolados');
 }
 Illuminate\Support\Facades\Http::preventStrayRequests();
@@ -26,6 +26,10 @@ try {
     $cliente = App\Models\Cliente::create(['user_id' => $user->id, 'nome' => 'Aurora Comércio e Participações Ltda.', 'razao_social' => 'Aurora Comércio e Participações Ltda.', 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'is_empresa_propria' => true]);
     $p = App\Models\Processo::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => '10007440420268260022', 'numero_formatado' => '1000744-04.2026.8.26.0022', 'tribunal' => 'TJSP', 'grau' => 2, 'classe' => 'Ação de cobrança', 'assunto' => 'Contrato de prestação de serviços', 'monitorado' => false, 'ultima_vez_visto_em' => now()]);
     $p->update(['polos' => ['reqte' => 'Aurora Comércio e Participações Ltda.', 'reqdo' => 'Delta Serviços Ltda.']]);
+    $pasta = App\Models\ProcessoPasta::paraNome($user->id, 'Carteira de outubro — processos da Aurora', $user->id);
+    $pasta->processos()->attach($p->id);
+    $vazia = App\Models\ProcessoPasta::paraNome($user->id, 'Pasta vazia para organizar novos processos', $user->id);
+    App\Models\Processo::create(['user_id' => $user->id, 'numero_cnj' => '50012345620208130024', 'numero_formatado' => '5001234-56.2020.8.13.0024', 'tribunal' => '8.13', 'classe' => 'Processo sem pasta', 'monitorado' => false]);
     App\Models\ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => now()->subDay(), 'texto' => 'Juntada de petição', 'hash' => sha1('acervo-fixture'), 'tier' => 'RELEVANTE', 'detectada_em' => now()->subDay(), 'historica' => true]);
     $controller = app(App\Http\Controllers\Dashboard\ProcessosController::class);
     $render = function ($path, $method) use ($app, $controller) {
@@ -45,6 +49,14 @@ try {
         'vazio' => $render('/app/processos/acervo?busca=sem-resultado-fixture', 'acervo'),
         'grupo' => $render('/app/processos/grupo?alvo=cliente:'.$cliente->id, 'grupo')];
     $out['opcoes'] = json_decode($vigilancia->opcoesAcervo(Illuminate\Http\Request::create('/app/vigilancia/opcoes-acervo'))->getContent(), true);
+    $out['pastaId'] = $pasta->id;
+    $out['vaziaId'] = $vazia->id;
+    foreach (['pastas' => '?modo=pastas', 'pasta' => '?modo=pastas&pasta='.$pasta->id,
+        'pastaVazia' => '?modo=pastas&pasta='.$vazia->id, 'semPasta' => '?modo=pastas&pasta=sem-pasta',
+        'lista' => '?modo=lista'] as $chave => $query) {
+        $out[$chave] = $render('/app/processos/acervo'.$query, 'acervo');
+        $out[$chave.'Fragment'] = $render('/app/processos/acervo'.$query.'&fragmento_spa=1', 'acervo');
+    }
     $out['previa'] = app(App\Services\Monitoramento\PreviaVigilancia::class)->emitir($user, ['alvos' => ['cliente:'.$cliente->id], 'destinos' => ['8.26|2'], 'frequencia_dias' => 7]);
     echo json_encode($out, JSON_THROW_ON_ERROR);
 } finally {

@@ -2,12 +2,12 @@
 status: concluido
 atualizado: 2026-10-25
 owner: Felipe
-tags: [produtos, monitoramento-processos, cnj, lote, gaveta, rede-oficial, progresso]
+tags: [produtos, monitoramento-processos, cnj, lote, pasta, rede-oficial, progresso]
 ---
 
 ## Componente compartilhado — 25/10/2026
 
-- [x] A casca e o mapa agora vêm de `<x-processos.acompanhamento>` e `ProcessosAcompanhamento`, também usados por documento/parte, CNJ, OAB e vigilância. `processos-colagem.js` conserva o polling, textos, filtros, botão da gaveta com ondas, devoluções, itens que não entraram e eventos persistidos; não mantém outro renderer de tribunais. [Contrato](../../plataforma/design-system/progresso-card.md#processos--rede-oficial-canônica-25102026).
+- [x] A casca e o mapa agora vêm de `<x-processos.acompanhamento>` e `ProcessosAcompanhamento`, também usados por documento/parte, CNJ, OAB e vigilância. `processos-colagem.js` conserva o polling, textos, filtros, botão da pasta com ondas, devoluções, itens que não entraram e eventos persistidos; não mantém outro renderer de tribunais. [Contrato](../../plataforma/design-system/progresso-card.md#processos--rede-oficial-canônica-25102026).
 
 Log 25/10/2026 — Colagem migrada para a casca canônica; UI dos dois temas e quatro larguras revisada, sem consultas reais.
 
@@ -18,8 +18,8 @@ Log 25/10/2026 — Colagem migrada para a casca canônica; UI dos dois temas e q
 > processos". Três caminhos desenhados em mockup (drawer com cartão de espera, tela própria estilo
 > Rede Oficial, quadro por etapa); escolhido o **estilo Rede Oficial em tela própria**.
 > Mockups (canvas privado do Felipe): https://claude.ai/artifact/9eZaUXSJKSnSV4JT9YaQVb —
-> telas "Opção B · tela própria", "Opção B · concluído" e "Botão da gaveta — padrão × contínuo".
-> Spec-mãe (contrato, dinheiro, gaveta): [colar-varios-cnj.md](colar-varios-cnj.md).
+> telas "Opção B · tela própria", "Opção B · concluído" e "Botão da pasta — padrão × contínuo".
+> Spec-mãe (contrato, dinheiro, pasta): [colar-varios-cnj.md](colar-varios-cnj.md).
 
 ## Por quê
 
@@ -42,8 +42,8 @@ O lote colado é a operação mais longa de Processos (10–30 min) e tem a pior
 
 | Decisão | Detalhe |
 |---|---|
-| **Tela própria, estilo Rede Oficial** | Gaveta no centro, um cartão por tribunal ao redor, conexões; lista de processos e linha do tempo abaixo. Rejeitados: o mesmo conteúdo dentro do drawer (opção A) e o quadro por etapa (opção C). |
-| **Ao voltar depois: o mapa como terminou + um botão bem grande para a gaveta** | A tela concluída não recolhe o mapa (diferente da Rede Oficial das Consultas): mostra o desfecho de cada tribunal e, no topo, "Abrir a gaveta no acervo" em destaque. |
+| **Tela própria, estilo Rede Oficial** | Pasta no centro, um cartão por tribunal ao redor, conexões; lista de processos e linha do tempo abaixo. Rejeitados: o mesmo conteúdo dentro do drawer (opção A) e o quadro por etapa (opção C). |
+| **Ao voltar depois: o mapa como terminou + um botão bem grande para a pasta** | A tela concluída não recolhe o mapa (diferente da Rede Oficial das Consultas): mostra o desfecho de cada tribunal e, no topo, "Abrir a pasta no acervo" em destaque. |
 | **Botão com destaque contínuo** | Halo fixo + ondas saindo do botão **sem parar** enquanto a tela concluída estiver aberta. É **exceção registrada** à regra "laço que pede atenção" de [`movimento.md`](../../plataforma/design-system/movimento.md): vale só para este botão, nesta tela. |
 
 ## A tela
@@ -54,7 +54,7 @@ O lote colado é a operação mais longa de Processos (10–30 min) e tem a pior
    contrato, exceto que a resposta do confirmar passa a trazer a URL desta tela.
 2. Confirmar com sucesso fecha o drawer e navega (SPA) para a tela da colagem.
 3. Sair da tela não interrompe nada: a busca roda nos jobs de sempre.
-4. Voltar: a faixa de gavetas do acervo (`acervo.blade.php`, `data-faixa-gavetas`) ganha, na gaveta
+4. Voltar: a faixa de pastas do acervo (`acervo.blade.php`, `data-faixa-pastas`) ganha, na pasta
    que veio de uma colagem, um link para o acompanhamento da colagem mais recente dela. O drawer
    deixa de desenhar progresso e sempre abre vazio; a tela concluída também o abre ("Colar outra
    lista").
@@ -62,9 +62,9 @@ O lote colado é a operação mais longa de Processos (10–30 min) e tem a pior
 ### Em andamento
 
 - **Cabeçalho:** estado ("Consultando tribunais"), título no tom da Rede Oficial ("Tribunais
-  conectados. Sua gaveta toma forma."), frase dizendo que pode sair da tela, **tempo decorrido**
+  conectados. Sua pasta toma forma."), frase dizendo que pode sair da tela, **tempo decorrido**
   desde a confirmação e, quando houver ritmo medido, "restam ~X min".
-- **Mapa:** centro = a gaveta, com o anel de borda proporcional a *concluídos ÷ total ativado*.
+- **Mapa:** centro = a pasta, com o anel de borda proporcional a *concluídos ÷ total ativado*.
   Um cartão por tribunal da lista, com sigla, nome, "N de M" e estado (consultando / registrando /
   aguardando a vez / com atenção / pronto). Borda e conexão por estado: azul enquanto consulta,
   verde quando todos daquele tribunal terminaram, âmbar quando algum precisa de atenção, cinza na
@@ -81,10 +81,10 @@ O lote colado é a operação mais longa de Processos (10–30 min) e tem a pior
 
 ### Concluída (inclusive ao voltar dias depois)
 
-- Cabeçalho: "Busca concluída em <data> às <hora>", "N processos prontos na gaveta", frase sobre os
+- Cabeçalho: "Busca concluída em <data> às <hora>", "N processos prontos na pasta", frase sobre os
   que não entraram, e a **duração** da busca no lugar do cronômetro.
-- **Botão grande** "Abrir a gaveta no acervo · N processos monitorados" (vai para
-  `app.processos.acervo?gaveta={id}&modo=lista`, a mesma URL que o confirmar já devolve), ao lado
+- **Botão grande** "Abrir a pasta no acervo · N processos monitorados" (vai para
+  `app.processos.acervo?pasta={id}&modo=pastas`, a mesma URL que o confirmar já devolve), ao lado
   de um botão menor "Colar outra lista".
 - Mapa parado, com o desfecho de cada tribunal (verde = todos prontos; âmbar = algum ficou de fora,
   com o motivo resumido: "1 não localizado", "1 fora do ar").
@@ -93,7 +93,7 @@ O lote colado é a operação mais longa de Processos (10–30 min) e tem a pior
   pausados por saldo **e** os que ficaram fora da busca na conferência (erro de digitação, tribunal
   não atendido) — estes marcados "nada cobrado". Os que já estavam no acervo aparecem como
   informação, não como problema.
-- **Prontos · N** (amostra + "Ver todos na gaveta") e **O que aconteceu**.
+- **Prontos · N** (amostra + "Ver todos na pasta") e **O que aconteceu**.
 
 ### O botão (efeito)
 
@@ -106,23 +106,23 @@ O lote colado é a operação mais longa de Processos (10–30 min) e tem a pior
 | Clique | Afunda (escala 0,98) |
 | Movimento reduzido | Nada se move: sobra só a troca de cor e o halo fixo |
 
-Referência exata de CSS: artboard "Botão da gaveta — padrão × contínuo" do canvas.
+Referência exata de CSS: artboard "Botão da pasta — padrão × contínuo" do canvas.
 
 ### Celular e tema
 
-Seguir o padrão celular da Rede Oficial (dossiê/gaveta primeiro, tribunais em uma coluna, conexões
+Seguir o padrão celular da Rede Oficial (dossiê/pasta primeiro, tribunais em uma coluna, conexões
 pela esquerda, eventos na vertical, sem rolagem horizontal). Mais de 6 tribunais: a mesma
 navegação "anteriores/próximos" do mapa da Rede Oficial. Claro e escuro com tokens `--ui-*`.
 
 ## Dados
 
 - **Registro da colagem (novo):** nada hoje guarda a lista colada depois da resposta do confirmar —
-  os itens fora da busca e as `falhas` só existem na memória do navegador, e uma gaveta pode
-  receber várias colagens (mesmo nome = mesma gaveta, `ProcessoGaveta::paraNome`). A tela é da
-  **colagem**, não da gaveta. Uma tabela nova, criada dentro de
+  os itens fora da busca e as `falhas` só existem na memória do navegador, e uma pasta pode
+  receber várias colagens (mesmo nome = mesma pasta, `ProcessoPasta::paraNome`). A tela é da
+  **colagem**, não da pasta. Uma tabela nova, criada dentro de
   `database/migrations/2026_07_31_000003_create_processos_tables.php` (regra: nenhuma migration
   nova), com `CREATE` manual em prod e linha em `docs/plataforma/schema.md` no mesmo commit.
-  Guarda, por confirmação bem-sucedida: conta dona, ator, gaveta, momento da confirmação, o retrato
+  Guarda, por confirmação bem-sucedida: conta dona, ator, pasta, momento da confirmação, o retrato
   dos itens da conferência (número, grupo, tribunal, motivo, preço), os processos ativados, as
   falhas, o valor cobrado e os pausados por saldo.
 - **Andamento ao vivo:** o mesmo cache `ProgressoVarredura` (30 min) que o drawer lia, mas por um
@@ -153,7 +153,7 @@ navegação "anteriores/próximos" do mapa da Rede Oficial. Claro e escuro com t
   anel, barra e "N de M" só com fração real; nada avança sozinho.
 - Nenhum outro laço pedindo atenção: sem bolinha pulsando (os mockups têm, e não valem). Exceções:
   o tracejado das conexões (aprovado na Rede Oficial) e as ondas do botão (decisão acima).
-- A colagem pertence à conta, como a gaveta: visível aos membros com acesso a Processos.
+- A colagem pertence à conta, como a pasta: visível aos membros com acesso a Processos.
   Id de outra conta responde 404.
 - SPA: rota em `/app/*`, timers e listeners em `window._cleanupFunctions`; rota nova exige
   `route:cache`. Design DANFE: cor por token inline, Inter, piso de 14 px.
@@ -197,17 +197,17 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
 - **Front:** `public/js/processos-colagem.js` + `public/css/processos-colagem.css` sobre
   `rede-oficial.css`. No celular os cartões empilham e o traço some; marcadores da lista estáticos;
   nome do tribunal em até duas linhas no cartão.
-- **Drawer:** confirmar navega para `acompanhamento_url` (sem ela, `gaveta_url`); o código de
-  progresso do drawer saiu. Volta pela gaveta: "Ver a busca desta lista" no cabeçalho da gaveta.
+- **Drawer:** confirmar navega para `acompanhamento_url` (sem ela, `pasta_url`); o código de
+  progresso do drawer saiu. Volta pela pasta: "Ver a busca desta lista" no cabeçalho da pasta.
 - **Testes:** `LoteColadoCnjTest` (+7, inclui confirmar → retrato → conclusão), `LoteColadoCnjHttpTest` (+1),
   `AcompanhamentoColagemTest` (19), `ColagemAcompanhamentoHttpTest` (12, inclui membro abrindo a página),
-  `GavetaAcervoTest` (+3), `tests/Frontend/processos-colagem.test.mjs` (15), `processos-lote-cnj.test.mjs`
+  `PastaAcervoTest` (+3), `tests/Frontend/processos-colagem.test.mjs` (15), `processos-lote-cnj.test.mjs`
   (progresso → navegação). Visual no Chromium:
   `colagem-acompanhamento-visual.test.mjs` (3 estados × 1440/390 × claro/escuro, contraste do botão,
-  movimento reduzido) e `colar-varios-cnj-visual.test.mjs` (drawer navegando, link da gaveta).
+  movimento reduzido) e `colar-varios-cnj-visual.test.mjs` (drawer navegando, link da pasta).
 - **Decisões na entrega (revisão final):**
-  - "Prontos · N (amostra + Ver todos na gaveta)" virou o filtro **Prontos** da lista e o botão grande
-    da gaveta: um painel a mais repetiria a mesma linha.
+  - "Prontos · N (amostra + Ver todos na pasta)" virou o filtro **Prontos** da lista e o botão grande
+    da pasta: um painel a mais repetiria a mesma linha.
   - A borda animada do cartão em consulta (`rede-card-flow`) é a mesma da Rede Oficial, já aprovada;
     não é laço novo.
   - "Não entraram" é um conjunto só (atenção + fora da busca) no cabeçalho, no painel e na conclusão.
@@ -218,10 +218,10 @@ Rede Oficial desenha fontes de um alvo; aqui são tribunais de uma lista), e com
 - **Pendências pequenas — resolvidas em 24/10/2026:**
   - o status lê o andamento ao vivo numa leitura só do cache (`ProgressoVarredura::lerVarios`, via
     `Cache::many`; o cache de produção é `database`, eram N consultas por poll);
-  - a nota do rodapé só promete "a busca continua" enquanto anda e só cita a gaveta que ainda existe
+  - a nota do rodapé só promete "a busca continua" enquanto anda e só cita a pasta que ainda existe
     (gêmea Blade/JS, `data-colagem-nota`);
   - a linha do tempo mostra o dia ("22/10 14:32") quando o evento não é de hoje no fuso de São Paulo;
-  - o `down()` da migration derruba `processo_colagens` antes de `processo_gavetas` — antes ele
+  - o `down()` da migration derruba `processo_colagens` antes de `processo_pastas` — antes ele
     QUEBRAVA na chave estrangeira; provado em banco descartável, nunca no de teste nem no de prod.
 - **Não provado:** a ponta a ponta com uma lista real (confirmar cobra); a primeira colagem de um
   usuário é a prova. A suíte `tests/Feature/Monitoramento` tem 56 falhas que já existiam no commit

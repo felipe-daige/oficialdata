@@ -7,13 +7,13 @@ import vm from 'node:vm';
 // ao vivo e guarda o estado "conferido" para não deixar confirmar uma lista que mudou.
 const codigo = readFileSync(new URL('../../public/js/processos-lote-cnj.js', import.meta.url), 'utf8');
 
-const IDS = ['modal-lote-cnj', 'lote-cnj-texto', 'lote-cnj-contagem', 'lote-cnj-gaveta', 'lote-cnj-cliente',
+const IDS = ['modal-lote-cnj', 'lote-cnj-texto', 'lote-cnj-contagem', 'lote-cnj-pasta', 'lote-cnj-cliente',
     'lote-cnj-periodo', 'lote-cnj-resumo', 'lote-cnj-custo', 'lote-cnj-conferir',
     'lote-cnj-confirmar', 'lote-cnj-aviso', 'btn-lote-cnj', 'link-lote-cnj',
     'btn-fechar-lote-cnj', 'lote-cnj-linhas', 'lote-cnj-editar', 'lote-cnj-dados', 'lote-cnj-rascunho',
     'lote-cnj-rascunho-info', 'lote-cnj-rascunho-continuar', 'lote-cnj-rascunho-descartar', 'lote-cnj-opcoes',
-    'lote-cnj-opcoes-resumo', 'lote-cnj-alterar', 'lote-cnj-resumo-gaveta', 'lote-cnj-resumo-cliente',
-    'lote-cnj-resumo-periodo', 'lote-cnj-gavetas', 'lote-cnj-gaveta-dica', 'lote-cnj-prazo'];
+    'lote-cnj-opcoes-resumo', 'lote-cnj-alterar', 'lote-cnj-resumo-pasta', 'lote-cnj-resumo-cliente',
+    'lote-cnj-resumo-periodo', 'lote-cnj-pastas', 'lote-cnj-pasta-dica', 'lote-cnj-prazo'];
 
 const CONFERIDO = { ok: true, itens: [], contagem: { buscar: 1, no_acervo: 0, nao_atendido: 0, invalido: 0 }, custo_agora: 0.6, custo_mensal_estimado: 18, saldo_suficiente: true };
 
@@ -160,7 +160,7 @@ test('editar o texto com o conferir em voo descarta a resposta atrasada', async 
 });
 
 test('Confirmar envia o texto, o cliente e a frequência CONFERIDOS e o preço mostrado', async () => {
-    const t = tela({ respostas: { '/app/processos/lote-cnj': { ok: true, gaveta_id: 1, gaveta_url: '/x', processo_ids: [], cobrado: 0.6, falhas: [], pausados_saldo: 0 } } });
+    const t = tela({ respostas: { '/app/processos/lote-cnj': { ok: true, pasta_id: 1, pasta_url: '/x', processo_ids: [], cobrado: 0.6, falhas: [], pausados_saldo: 0 } } });
     t.w.iniciarLoteCnj();
     t.el('lote-cnj-texto').value = `${A}\n${B}`;
     t.el('lote-cnj-cliente').value = '7';
@@ -267,7 +267,7 @@ test('422 de validação do Laravel mostra a primeira mensagem de `errors`, não
 
     const c = tela({ fetchProprio: async (url) => {
         if (url === '/app/processos/lote-cnj') {
-            return { ok: false, status: 422, json: async () => ({ message: 'x', errors: { gaveta_nome: ['O nome da gaveta pode ter no máximo 120 caracteres.'] } }) };
+            return { ok: false, status: 422, json: async () => ({ message: 'x', errors: { pasta_nome: ['O nome da pasta pode ter no máximo 120 caracteres.'] } }) };
         }
         return { ok: true, status: 200, json: async () => CONFERIDO };
     } });
@@ -275,7 +275,7 @@ test('422 de validação do Laravel mostra a primeira mensagem de `errors`, não
     c.el('lote-cnj-texto').value = A;
     await c.el('lote-cnj-conferir').listeners.click();
     await c.el('lote-cnj-confirmar').listeners.click();
-    assert.equal(c.el('lote-cnj-aviso').textContent, 'O nome da gaveta pode ter no máximo 120 caracteres. Nada foi cobrado.');
+    assert.equal(c.el('lote-cnj-aviso').textContent, 'O nome da pasta pode ter no máximo 120 caracteres. Nada foi cobrado.');
 });
 
 test('"Recarregar saldo" só quando falta saldo da conta e quem vê é o dono', async () => {
@@ -315,7 +315,7 @@ test('"Recarregar saldo" só quando falta saldo da conta e quem vê é o dono', 
 
 // ── Depois de confirmar o drawer não acompanha mais: navega para a tela da colagem (24/10/2026).
 // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
-const ATIVADO = { ok: true, gaveta_id: 1, gaveta_url: '/app/processos/acervo?gaveta=1&modo=lista', acompanhamento_url: '/app/processos/listas/9', colagem_id: 9, processo_ids: [5], cobrado: 0.6, falhas: [], pausados_saldo: 0 };
+const ATIVADO = { ok: true, pasta_id: 1, pasta_url: '/app/processos/acervo?pasta=1&modo=pastas', acompanhamento_url: '/app/processos/listas/9', colagem_id: 9, processo_ids: [5], cobrado: 0.6, falhas: [], pausados_saldo: 0 };
 
 async function confirmarNaTela(t) {
     t.w.iniciarLoteCnj();
@@ -336,13 +336,13 @@ test('confirmar com acompanhamento_url fecha o drawer e navega para ela', async 
     assert.equal(t.el('lote-cnj-texto').value, '', 'o drawer volta vazio');
 });
 
-test('sem acompanhamento_url navega para gaveta_url', async () => {
+test('sem acompanhamento_url navega para pasta_url', async () => {
     const t = tela({ respostas: { '/app/processos/lote-cnj': { ...ATIVADO, acompanhamento_url: null, colagem_id: null } } });
     const nav = [];
     t.w.navigateTo = (u) => nav.push(u);
     await confirmarNaTela(t);
     await esperarMicrotarefas();
-    assert.deepEqual(nav, ['/app/processos/acervo?gaveta=1&modo=lista']);
+    assert.deepEqual(nav, ['/app/processos/acervo?pasta=1&modo=pastas']);
 });
 
 test('fechar com o Confirmar em voo: a resposta ainda abre o acompanhamento', async () => {
@@ -377,7 +377,7 @@ test('navegou para outra tela antes da resposta: não navega', async () => {
     assert.deepEqual(nav, []);
 });
 
-// ── Conferência ao vivo, lista com etiquetas, correção na linha, rascunho e gaveta (24/10/2026).
+// ── Conferência ao vivo, lista com etiquetas, correção na linha, rascunho e pasta (24/10/2026).
 // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-conferencia.md
 const ERRADO = '1781527-35.2024.8.26.0137';
 const conferidoCom = (itens) => ({ ...CONFERIDO, itens, contagem: {
@@ -540,19 +540,19 @@ test('rascunho: Descartar apaga; sem storage o drawer funciona igual', async () 
     assert.equal(s.chamadas.length, 1);
 });
 
-test('gaveta: diz se o nome é novo ou se a lista entra numa existente (casamento exato)', () => {
-    const t = tela({ dados: { gavetas: JSON.stringify([{ id: 1, nome: 'Carteira Aurora', processos: 2 }]) } });
+test('pasta: diz se o nome é novo ou se a lista entra numa existente (casamento exato)', () => {
+    const t = tela({ dados: { pastas: JSON.stringify([{ id: 1, nome: 'Carteira Aurora', processos: 2 }]) } });
     t.w.LoteCnj.abrir('');
-    t.el('lote-cnj-gaveta').value = 'Carteira Aurora';
-    t.el('lote-cnj-gaveta').listeners.input();
-    assert.equal(t.el('lote-cnj-gaveta-dica').textContent, 'Já existe, com 2 processos: os desta lista entram junto.');
-    assert.equal(t.el('lote-cnj-gavetas').hidden, false, 'a busca mostra a gaveta');
-    t.el('lote-cnj-gaveta').value = 'carteira aurora';
-    t.el('lote-cnj-gaveta').listeners.input();
-    assert.equal(t.el('lote-cnj-gaveta-dica').textContent, 'Gaveta nova.', 'maiúsculas diferentes criam outra gaveta no servidor');
-    t.el('lote-cnj-gavetas').children[0].listeners.click();
-    assert.equal(t.el('lote-cnj-gaveta').value, 'Carteira Aurora', 'escolher na lista usa o nome exato');
-    assert.equal(t.el('lote-cnj-gavetas').hidden, true);
+    t.el('lote-cnj-pasta').value = 'Carteira Aurora';
+    t.el('lote-cnj-pasta').listeners.input();
+    assert.equal(t.el('lote-cnj-pasta-dica').textContent, 'Já existe, com 2 processos: os desta lista entram junto.');
+    assert.equal(t.el('lote-cnj-pastas').hidden, false, 'a busca mostra a pasta');
+    t.el('lote-cnj-pasta').value = 'carteira aurora';
+    t.el('lote-cnj-pasta').listeners.input();
+    assert.equal(t.el('lote-cnj-pasta-dica').textContent, 'Pasta nova.', 'maiúsculas diferentes criam outra pasta no servidor');
+    t.el('lote-cnj-pastas').children[0].listeners.click();
+    assert.equal(t.el('lote-cnj-pasta').value, 'Carteira Aurora', 'escolher na lista usa o nome exato');
+    assert.equal(t.el('lote-cnj-pastas').hidden, true);
 });
 
 test('abrir já com texto (colagem no campo de busca) confere sozinho', () => {

@@ -531,10 +531,10 @@ class Processo extends Model
         return $this->hasMany(ProcessoAlteracao::class)->orderByDesc('detectada_em')->orderByDesc('id');
     }
 
-    /** Gavetas (rótulos de organização) em que o processo está; pode estar em várias. */
-    public function gavetas(): BelongsToMany
+    /** Pastas (rótulos de organização) em que o processo está; pode estar em várias. */
+    public function pastas(): BelongsToMany
     {
-        return $this->belongsToMany(ProcessoGaveta::class, 'processo_gaveta_itens', 'processo_id', 'gaveta_id');
+        return $this->belongsToMany(ProcessoPasta::class, 'processo_pasta_itens', 'processo_id', 'pasta_id');
     }
 
     /** Apensos declarados pela fonte, nos dois sentidos. */

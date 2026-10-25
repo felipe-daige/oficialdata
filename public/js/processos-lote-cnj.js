@@ -2,14 +2,14 @@
  * Drawer "Colar vários números" — /app/processos, /app/processos/acervo e a tela da colagem.
  *
  * Fluxo: colar a lista -> conferir SOZINHO (leitura pura, não cobra) -> confirmar (cobra, cria a
- * gaveta e ativa o monitoramento) -> o drawer fecha, volta vazio e NAVEGA para a tela própria da
- * colagem (`acompanhamento_url`, /app/processos/listas/{id}; sem ela, a gaveta).
+ * pasta e ativa o monitoramento) -> o drawer fecha, volta vazio e NAVEGA para a tela própria da
+ * colagem (`acompanhamento_url`, /app/processos/listas/{id}; sem ela, a pasta).
  *
  * Desde 24/10/2026 (spec colar-varios-cnj-conferencia.md):
  *  - colar confere na hora; digitar confere depois de uma pausa, sem trocar a face no meio;
  *  - o campo tem duas faces: o TEXTO e a LISTA conferida, com uma etiqueta por número;
  *  - número com erro se corrige ou se tira na própria linha (sem palpite de número "certo");
- *  - gaveta/cliente/frequência ficam recolhidos; a gaveta é uma busca entre as existentes;
+ *  - pasta/cliente/frequência ficam recolhidos; a pasta é uma busca entre as existentes;
  *  - saldo curto diz quanto falta; a lista fica guardada no navegador (rascunho).
  *
  * Regras que este arquivo guarda:
@@ -61,7 +61,7 @@
     var face = 'texto';     // 'texto' | 'lista'
     var filtro = null;      // chave de FILTROS ou null (todos)
     var corrigindo = null;  // pedaço com erro sendo corrigido na linha
-    var opcaoAtiva = -1;    // opção destacada na busca de gavetas
+    var opcaoAtiva = -1;    // opção destacada na busca de pastas
 
     function $(id) { return document.getElementById(id); }
 
@@ -155,7 +155,7 @@
 
     /**
      * Mensagem que o servidor mandou: a do serviço (`erro`) ou, no 422 de validação do Laravel, a
-     * primeira de `errors` (`errors.texto[0]`, `errors.gaveta_nome[0]`). Sem nenhuma, o `padrao`.
+     * primeira de `errors` (`errors.texto[0]`, `errors.pasta_nome[0]`). Sem nenhuma, o `padrao`.
      */
     function mensagemDoServidor(json, padrao) {
         if (json && json.erro) return String(json.erro);
@@ -198,7 +198,7 @@
     function agendar(fn, ms) { return setTimeout(fn, ms); }
     function desagendar(t) { if (t) clearTimeout(t); return null; }
 
-    function nomePadraoDaGaveta() {
+    function nomePadraoDaPasta() {
         var partes = {};
         new Intl.DateTimeFormat('pt-BR', {
             timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric',
@@ -250,7 +250,7 @@
         cta.appendChild(no('span', lidos > 0
             ? ROTULO_CTA + ' ' + plural(ligados, 'processo', 'processos')
             : ligados > 0 ? 'Voltar a monitorar ' + plural(ligados, 'processo', 'processos')
-                : 'Criar gaveta com ' + plural(acionaveis, 'processo', 'processos')));
+                : 'Criar pasta com ' + plural(acionaveis, 'processo', 'processos')));
         cta.appendChild(no('span', dinheiro(r.custo_agora), null, 'lc-cta-valor'));
         cta.hidden = false;
         cta.disabled = acionaveis === 0 || r.saldo_suficiente === false;
@@ -627,7 +627,7 @@
             if (religados) partes.push(plural(religados, 'volta a ser monitorado', 'voltam a ser monitorados'));
             esq.appendChild(no('span', '(' + partes.join(' + ') + ')', { color: 'var(--ui-text-muted)' }));
         } else if (monitorados > 0) {
-            esq.textContent = 'Nada a buscar: só entram na gaveta';
+            esq.textContent = 'Nada a buscar: só entram na pasta';
         } else {
             esq.textContent = 'Nenhum número desta lista pode ser monitorado agora';
         }
@@ -672,7 +672,7 @@
         return caixa;
     }
 
-    // ── Opções recolhidas: gaveta, cliente, frequência ─────────────────────────────────────────
+    // ── Opções recolhidas: pasta, cliente, frequência ─────────────────────────────────────────
 
     function textoDaOpcao(sel) {
         try {
@@ -682,7 +682,7 @@
     }
 
     function atualizarResumoOpcoes() {
-        if ($('lote-cnj-resumo-gaveta')) $('lote-cnj-resumo-gaveta').textContent = (($('lote-cnj-gaveta') || {}).value || '').trim() || nomePadraoDaGaveta();
+        if ($('lote-cnj-resumo-pasta')) $('lote-cnj-resumo-pasta').textContent = (($('lote-cnj-pasta') || {}).value || '').trim() || nomePadraoDaPasta();
         if ($('lote-cnj-resumo-cliente') && $('lote-cnj-cliente')) $('lote-cnj-resumo-cliente').textContent = textoDaOpcao($('lote-cnj-cliente')) || 'Sem cliente';
         if ($('lote-cnj-resumo-periodo') && $('lote-cnj-periodo')) $('lote-cnj-resumo-periodo').textContent = textoDaOpcao($('lote-cnj-periodo')) || 'Automática';
     }
@@ -695,55 +695,55 @@
         if (resumo) resumo.hidden = mostrar;
         if (b) b.setAttribute('aria-expanded', mostrar ? 'true' : 'false');
         atualizarResumoOpcoes();
-        if (mostrar && $('lote-cnj-gaveta') && $('lote-cnj-gaveta').focus) $('lote-cnj-gaveta').focus();
+        if (mostrar && $('lote-cnj-pasta') && $('lote-cnj-pasta').focus) $('lote-cnj-pasta').focus();
     }
 
-    // ── Gaveta: busca entre as existentes (combobox) ───────────────────────────────────────────
+    // ── Pasta: busca entre as existentes (combobox) ───────────────────────────────────────────
 
-    function gavetasDaConta() {
+    function pastasDaConta() {
         try {
-            var lista = JSON.parse((($('lote-cnj-dados') || {}).dataset || {}).gavetas || '[]');
+            var lista = JSON.parse((($('lote-cnj-dados') || {}).dataset || {}).pastas || '[]');
             return Array.isArray(lista) ? lista : [];
         } catch (e) { return []; }
     }
 
     function semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 
-    function dicaGaveta() {
-        var dica = $('lote-cnj-gaveta-dica'), campo = $('lote-cnj-gaveta');
+    function dicaPasta() {
+        var dica = $('lote-cnj-pasta-dica'), campo = $('lote-cnj-pasta');
         if (!dica || !campo) return;
         var nome = String(campo.value || '').trim();
-        // Casamento EXATO (aparado), o mesmo do `ProcessoGaveta::paraNome`.
-        var existe = gavetasDaConta().filter(function (g) { return g.nome === nome; })[0];
+        // Casamento EXATO (aparado), o mesmo do `ProcessoPasta::paraNome`.
+        var existe = pastasDaConta().filter(function (g) { return g.nome === nome; })[0];
         dica.textContent = nome === ''
-            ? 'Sem nome, usamos "' + nomePadraoDaGaveta() + '".'
+            ? 'Sem nome, usamos "' + nomePadraoDaPasta() + '".'
             : existe ? 'Já existe, com ' + plural(Number(existe.processos) || 0, 'processo', 'processos') + ': os desta lista entram junto.'
-                : 'Gaveta nova.';
+                : 'Pasta nova.';
     }
 
-    function opcoesDeGaveta() {
-        var termo = semAcento(($('lote-cnj-gaveta') || {}).value || '').trim();
-        return gavetasDaConta().filter(function (g) { return !termo || semAcento(g.nome).indexOf(termo) !== -1; }).slice(0, 8);
+    function opcoesDePasta() {
+        var termo = semAcento(($('lote-cnj-pasta') || {}).value || '').trim();
+        return pastasDaConta().filter(function (g) { return !termo || semAcento(g.nome).indexOf(termo) !== -1; }).slice(0, 8);
     }
 
-    function fecharGavetas() {
-        var lista = $('lote-cnj-gavetas'), campo = $('lote-cnj-gaveta');
+    function fecharPastas() {
+        var lista = $('lote-cnj-pastas'), campo = $('lote-cnj-pasta');
         if (lista) { lista.hidden = true; limpar(lista); }
         if (campo) { campo.setAttribute('aria-expanded', 'false'); campo.setAttribute('aria-activedescendant', ''); }
         opcaoAtiva = -1;
     }
 
-    function abrirGavetas() {
-        var lista = $('lote-cnj-gavetas'), campo = $('lote-cnj-gaveta');
+    function abrirPastas() {
+        var lista = $('lote-cnj-pastas'), campo = $('lote-cnj-pasta');
         if (!lista || !campo) return;
-        var opcoes = opcoesDeGaveta();
+        var opcoes = opcoesDePasta();
         limpar(lista);
-        if (!opcoes.length) { fecharGavetas(); return; }
+        if (!opcoes.length) { fecharPastas(); return; }
         if (opcaoAtiva >= opcoes.length) opcaoAtiva = opcoes.length - 1;
         opcoes.forEach(function (g, i) {
             var op = no('button', null, null, 'lc-op');
             op.type = 'button';
-            op.id = 'lote-cnj-gaveta-op-' + i;
+            op.id = 'lote-cnj-pasta-op-' + i;
             op.tabIndex = -1;
             op.setAttribute('role', 'option');
             op.setAttribute('aria-selected', i === opcaoAtiva ? 'true' : 'false');
@@ -751,39 +751,39 @@
             op.appendChild(no('small', plural(Number(g.processos) || 0, 'processo', 'processos')));
             // mousedown sem default: o campo não perde o foco antes do clique escolher.
             op.addEventListener('mousedown', function (e) { if (e.preventDefault) e.preventDefault(); });
-            op.addEventListener('click', function () { escolherGaveta(g.nome); });
+            op.addEventListener('click', function () { escolherPasta(g.nome); });
             lista.appendChild(op);
         });
         lista.hidden = false;
         campo.setAttribute('aria-expanded', 'true');
-        campo.setAttribute('aria-activedescendant', opcaoAtiva >= 0 ? 'lote-cnj-gaveta-op-' + opcaoAtiva : '');
+        campo.setAttribute('aria-activedescendant', opcaoAtiva >= 0 ? 'lote-cnj-pasta-op-' + opcaoAtiva : '');
     }
 
-    function escolherGaveta(nome) {
-        var campo = $('lote-cnj-gaveta');
+    function escolherPasta(nome) {
+        var campo = $('lote-cnj-pasta');
         if (campo) campo.value = nome;
-        fecharGavetas();
-        dicaGaveta();
+        fecharPastas();
+        dicaPasta();
         atualizarResumoOpcoes();
         salvarRascunhoDepois();
     }
 
-    function teclaNaGaveta(e) {
-        var lista = $('lote-cnj-gavetas');
+    function teclaNaPasta(e) {
+        var lista = $('lote-cnj-pastas');
         var aberta = lista && !lista.hidden;
-        var n = opcoesDeGaveta().length;
+        var n = opcoesDePasta().length;
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             if (!n) return;
             if (e.preventDefault) e.preventDefault();
             opcaoAtiva = !aberta ? 0 : (opcaoAtiva + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
-            abrirGavetas();
+            abrirPastas();
         } else if (e.key === 'Enter' && aberta && opcaoAtiva >= 0) {
             if (e.preventDefault) e.preventDefault();
-            escolherGaveta(opcoesDeGaveta()[opcaoAtiva].nome);
+            escolherPasta(opcoesDePasta()[opcaoAtiva].nome);
         } else if (e.key === 'Escape' && aberta) {
             // Esc fecha a lista, não o drawer (o Esc do drawer escuta no document).
             if (e.stopPropagation) e.stopPropagation();
-            fecharGavetas();
+            fecharPastas();
         }
     }
 
@@ -820,7 +820,7 @@
         try {
             window.localStorage.setItem(chave, JSON.stringify({
                 texto: campo.value,
-                gaveta: ($('lote-cnj-gaveta') || {}).value || '',
+                pasta: ($('lote-cnj-pasta') || {}).value || '',
                 cliente: ($('lote-cnj-cliente') || {}).value || '',
                 periodo: ($('lote-cnj-periodo') || {}).value || '',
                 em: Date.now(),
@@ -860,10 +860,10 @@
         if ($('lote-cnj-rascunho')) $('lote-cnj-rascunho').hidden = true;
         if (!r) return;
         $('lote-cnj-texto').value = r.texto;
-        if (r.gaveta && $('lote-cnj-gaveta')) $('lote-cnj-gaveta').value = r.gaveta;
+        if ((r.pasta || r.gaveta) && $('lote-cnj-pasta')) $('lote-cnj-pasta').value = r.pasta || r.gaveta;
         if ($('lote-cnj-cliente')) $('lote-cnj-cliente').value = r.cliente || '';
         if ($('lote-cnj-periodo')) $('lote-cnj-periodo').value = r.periodo || '';
-        dicaGaveta();
+        dicaPasta();
         atualizarResumoOpcoes();
         aposMudarTexto();
         return conferir('programatico');
@@ -877,7 +877,7 @@
     // ── Confirmar ──────────────────────────────────────────────────────────────────────────────
 
     function travarFormulario(travar) {
-        ['lote-cnj-texto', 'lote-cnj-gaveta', 'lote-cnj-cliente', 'lote-cnj-periodo', 'lote-cnj-conferir', 'lote-cnj-alterar', 'lote-cnj-editar'].forEach(function (id) {
+        ['lote-cnj-texto', 'lote-cnj-pasta', 'lote-cnj-cliente', 'lote-cnj-periodo', 'lote-cnj-conferir', 'lote-cnj-alterar', 'lote-cnj-editar'].forEach(function (id) {
             if ($(id)) $(id).disabled = travar;
         });
     }
@@ -896,7 +896,7 @@
         function reabrir() { rotularCta(c.r); }
         return enviar('/app/processos/lote-cnj', {
             texto: c.pedido.texto,
-            gaveta_nome: ($('lote-cnj-gaveta').value || '').trim() || nomePadraoDaGaveta(),
+            pasta_nome: ($('lote-cnj-pasta').value || '').trim() || nomePadraoDaPasta(),
             cliente_id: c.pedido.cliente_id,
             periodo: c.pedido.periodo,
             preco_confirmado: c.r.custo_agora,
@@ -934,7 +934,7 @@
 
     /** Lista ativada: o drawer fecha, volta vazio e a tela da colagem assume o acompanhamento. */
     function irParaAcompanhamento(r) {
-        var url = r.acompanhamento_url || r.gaveta_url || '';
+        var url = r.acompanhamento_url || r.pasta_url || '';
         reiniciar('');
         painel('modal-lote-cnj', false);
         if (!url) return;
@@ -975,7 +975,7 @@
         }
     }
 
-    /** Drawer limpo, pronto para colar: o único caminho que descarta conferência e gaveta. */
+    /** Drawer limpo, pronto para colar: o único caminho que descarta conferência e pasta. */
     function reiniciar(texto) {
         timerConferir = desagendar(timerConferir);
         ocupado = false;
@@ -986,10 +986,10 @@
         var campo = $('lote-cnj-texto');
         if (!campo) return;
         campo.value = texto == null ? '' : String(texto);
-        $('lote-cnj-gaveta').value = nomePadraoDaGaveta();
+        $('lote-cnj-pasta').value = nomePadraoDaPasta();
         if ($('lote-cnj-rascunho')) $('lote-cnj-rascunho').hidden = true;
-        fecharGavetas();
-        dicaGaveta();
+        fecharPastas();
+        dicaPasta();
         alternarOpcoes(false);
         mostrarFace('texto');
         atualizarContagem();
@@ -1049,10 +1049,10 @@
             invalidar();
             if (tinha || String(($('lote-cnj-texto') || {}).value || '').trim()) agendarConferir('programatico');
         });
-        ligar($('lote-cnj-gaveta'), 'input', function () { opcaoAtiva = -1; abrirGavetas(); dicaGaveta(); atualizarResumoOpcoes(); salvarRascunhoDepois(); });
-        ligar($('lote-cnj-gaveta'), 'focus', abrirGavetas);
-        ligar($('lote-cnj-gaveta'), 'blur', fecharGavetas);
-        ligar($('lote-cnj-gaveta'), 'keydown', teclaNaGaveta);
+        ligar($('lote-cnj-pasta'), 'input', function () { opcaoAtiva = -1; abrirPastas(); dicaPasta(); atualizarResumoOpcoes(); salvarRascunhoDepois(); });
+        ligar($('lote-cnj-pasta'), 'focus', abrirPastas);
+        ligar($('lote-cnj-pasta'), 'blur', fecharPastas);
+        ligar($('lote-cnj-pasta'), 'keydown', teclaNaPasta);
         ligar($('lote-cnj-alterar'), 'click', function () { alternarOpcoes(); });
         ligar($('lote-cnj-conferir'), 'click', function () { return conferir('botao'); });
         ligar($('lote-cnj-confirmar'), 'click', confirmar);

@@ -168,6 +168,12 @@ class ProcessosController extends Controller
      */
     public function acervo(Request $request)
     {
+        // Favoritos e histórico anteriores à renomeação conservam o recorte e os filtros.
+        if ($request->has('gaveta')) {
+            return redirect()->route('app.processos.acervo', array_replace(
+                $request->except('gaveta'), ['pasta' => $request->query('pasta', $request->query('gaveta'))]
+            ));
+        }
         if (! Auth::check()) {
             return $this->isAjaxRequest($request)
                 ? response('Não autenticado', 401)
@@ -195,24 +201,32 @@ class ProcessosController extends Controller
         $alvo = $this->alvoDaRequest($request);
         $query = $this->listagemFiltrada($request, $userId, $alvo);
 
-        // Gavetas da conta (faixa e filtro). A ativa vem da MESMA consulta escopada por dono:
-        // id alheio não casa e, sem gaveta, a listagem também não filtra (ver listagemFiltrada).
-        $gavetas = \App\Models\ProcessoGaveta::where('user_id', $userId)
+        // Pastas da conta (faixa e filtro). A ativa vem da MESMA consulta escopada por dono:
+        // id alheio não casa e, sem pasta, a listagem também não filtra (ver listagemFiltrada).
+        $pastas = \App\Models\ProcessoPasta::where('user_id', $userId)
             ->withCount('processos')->orderBy('nome')->get();
-        $gaveta = ctype_digit((string) $request->get('gaveta'))
-            ? $gavetas->firstWhere('id', (int) $request->get('gaveta'))
+        $pasta = ctype_digit((string) $request->get('pasta'))
+            ? $pastas->firstWhere('id', (int) $request->get('pasta'))
             : null;
-        // Volta à tela do acompanhamento: a colagem mais recente da gaveta ativa, escopada pelo dono.
+        // Volta à tela do acompanhamento: a colagem mais recente da pasta ativa, escopada pelo dono.
         // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
-        $colagemDaGaveta = $gaveta ? \App\Models\ProcessoColagem::where('user_id', $userId)
-            ->where('gaveta_id', $gaveta->id)->latest('confirmada_em')->value('id') : null;
+        $colagemDaPasta = $pasta ? \App\Models\ProcessoColagem::where('user_id', $userId)
+            ->where('pasta_id', $pasta->id)->latest('confirmada_em')->value('id') : null;
 
         $perPage = 25;
         $page = max(1, (int) $request->get('page', 1));
-        $modo = $request->get('modo') !== 'lista' ? 'clientes' : 'lista';
+        $modo = match ($request->get('modo')) {
+            'pastas' => 'pastas',
+            'lista', 'processos' => 'lista',
+            default => 'clientes',
+        };
+        $semPasta = $request->get('pasta') === 'sem-pasta';
+        $listarPastas = $modo === 'pastas' && ! $pasta && ! $semPasta;
 
         $data = $this->dadosComuns($userId) + [
             'modo' => $modo,
+            'listarPastas' => $listarPastas,
+            'semPasta' => $semPasta,
             'ordem' => $this->ordemDaRequest($request),
             'densidade' => $this->densidadeDaRequest($request),
             'filtro' => $request->get('filtro'),
@@ -222,9 +236,9 @@ class ProcessosController extends Controller
             'tribunal' => $request->get('tribunal'),
             'recencia' => array_key_exists((string) $request->get('recencia'), RecenciaMovimentacao::FAIXAS)
                 ? (string) $request->get('recencia') : '',
-            'gavetas' => $gavetas,
-            'gaveta' => $gaveta,
-            'colagemDaGaveta' => $colagemDaGaveta ? route('app.processos.colagens.show', $colagemDaGaveta) : null,
+            'pastas' => $pastas,
+            'pasta' => $pasta,
+            'colagemDaPasta' => $colagemDaPasta ? route('app.processos.colagens.show', $colagemDaPasta) : null,
             'tribunaisDisponiveis' => Processo::where('user_id', $userId)
                 ->whereNotNull('tribunal')->distinct()->pluck('tribunal')
                 ->mapWithKeys(fn ($codigo) => [$codigo => TribunalCnj::sigla($codigo)])
@@ -243,7 +257,25 @@ class ProcessosController extends Controller
             'grupoInicial' => preg_match('/^oab:\d+$/', (string) $request->get('alvo')) === 1 ? (string) $request->get('alvo') : '',
         ];
 
-        if ($modo === 'clientes') {
+        if ($listarPastas) {
+            $pastasVisiveis = \App\Models\ProcessoPasta::where('user_id', $userId)
+                ->withCount(['processos' => fn ($q) => $q->whereIn('processos.id', (clone $query)->reorder()->select('processos.id'))])
+                ->orderBy('nome')->get();
+            // Pastas vazias permanecem acessíveis, inclusive para renomear/excluir.
+            if ($request->filled('busca') || $request->filled('filtro') || $request->filled('area') || $request->filled('grau') || $request->filled('tribunal') || $request->filled('recencia') || $alvo) {
+                $pastasVisiveis = $pastasVisiveis->filter(fn ($p) => $p->processos_count > 0)->values();
+            }
+            $semPastaTotal = (clone $query)->whereDoesntHave('pastas')->count();
+            $total = $pastasVisiveis->count() + ($semPastaTotal > 0 ? 1 : 0);
+            $data += [
+                'pastasVisiveis' => $pastasVisiveis->slice(($page - 1) * $perPage, $perPage)->values(),
+                'mostrarSemPasta' => $semPastaTotal > 0 && $page === max(1, (int) ceil($total / $perPage)),
+                'semPastaTotal' => $semPastaTotal,
+                'grupos' => [], 'processos' => collect(), 'ultimas' => collect(),
+                'paginacao' => ['total' => $total, 'page' => $page, 'per_page' => $perPage,
+                    'total_pages' => max(1, (int) ceil($total / $perPage)), 'total_processos' => (clone $query)->count()],
+            ];
+        } elseif ($modo === 'clientes') {
             // A carteira permanece disponível no link direto de uma parte; o painel lê apenas
             // o grupo escolhido. A seleção nunca marca movimentações como lidas.
             $carteiraQuery = $this->listagemFiltrada($request, $userId, null);
@@ -567,7 +599,7 @@ class ProcessosController extends Controller
                 'total' => $total, 'page' => $page, 'per_page' => $perPage,
                 'total_pages' => $totalPages,
             ],
-            'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta', 'ordem', 'densidade', 'recencia']),
+            'grupoFiltros' => $request->only(['alvo', 'grupo', 'busca', 'filtro', 'area', 'grau', 'tribunal', 'pasta', 'ordem', 'densidade', 'recencia']),
             'resumoRecencia' => $resumoRecencia,
             'totalSemFaixa' => $totalSemFaixa,
             'recencia' => array_key_exists((string) $request->get('recencia'), RecenciaMovimentacao::FAIXAS)
@@ -631,6 +663,9 @@ class ProcessosController extends Controller
      */
     private function listagemFiltrada(Request $request, int $userId, ?array $alvo)
     {
+        if (! $request->has('pasta') && $request->has('gaveta')) {
+            $request->merge(['pasta' => $request->input('gaveta')]);
+        }
         $query = Processo::query()
             ->where('user_id', $userId)
             ->with([
@@ -713,10 +748,13 @@ class ProcessosController extends Controller
             $query->where('tribunal', (string) $request->get('tribunal'));
         }
 
-        // Gaveta: só vale se for DESTA conta — id alheio é ignorado, sem filtrar nem vazar.
-        if (ctype_digit((string) $request->get('gaveta'))
-            && \App\Models\ProcessoGaveta::where('user_id', $userId)->whereKey((int) $request->get('gaveta'))->exists()) {
-            $query->whereHas('gavetas', fn ($q) => $q->whereKey((int) $request->get('gaveta')));
+        // Pasta: só vale se for DESTA conta — id alheio é ignorado, sem filtrar nem vazar.
+        if ($request->get('pasta') === 'sem-pasta') {
+            $query->whereDoesntHave('pastas');
+        }
+        if (ctype_digit((string) $request->get('pasta'))
+            && \App\Models\ProcessoPasta::where('user_id', $userId)->whereKey((int) $request->get('pasta'))->exists()) {
+            $query->whereHas('pastas', fn ($q) => $q->whereKey((int) $request->get('pasta')));
         }
 
         if ($alvo !== null) {
@@ -1133,8 +1171,8 @@ class ProcessosController extends Controller
     private function dadosComuns(int $userId): array
     {
         return [
-            // Gavetas para a busca do drawer "Colar vários" (`_modal-lote-cnj`, que vem em `_modais`).
-            'gavetasLote' => \App\Models\ProcessoGaveta::paraDrawer($userId),
+            // Pastas para a busca do drawer "Colar vários" (`_modal-lote-cnj`, que vem em `_modais`).
+            'pastasLote' => \App\Models\ProcessoPasta::paraDrawer($userId),
             // Oferta da busca por documento: uma linha por CHAMADA vendável, com o preço dela.
             'fontesBusca' => $this->fontesDeBusca(),
             // Cobertura do MONITORAMENTO — tudo que se vende, inclusive tribunal que só responde
@@ -2573,6 +2611,9 @@ class ProcessosController extends Controller
      */
     public function vincularParteLote(Request $request)
     {
+        if ($request->has('recorte.gaveta') && ! $request->has('recorte.pasta')) {
+            $request->merge(['recorte' => array_replace($request->input('recorte'), ['pasta' => $request->input('recorte.gaveta')])]);
+        }
         if (! Auth::check()) {
             return response()->json(['erro' => 'Não autenticado'], 401);
         }
@@ -2587,9 +2628,9 @@ class ProcessosController extends Controller
             'recorte.area' => ['nullable', 'string', 'max:60'],
             'recorte.grau' => ['nullable', 'string', 'max:2'],
             'recorte.tribunal' => ['nullable', 'string', 'max:8'],
-            // A gaveta é filtro da listagem como os outros: o recorte remontado abaixo só enxerga
-            // as chaves VALIDADAS, então sem esta linha a gaveta caía e o vínculo pegava o grupo todo.
-            'recorte.gaveta' => ['nullable', 'integer'],
+            // A pasta é filtro da listagem como os outros: o recorte remontado abaixo só enxerga
+            // as chaves VALIDADAS, então sem esta linha a pasta caía e o vínculo pegava o grupo todo.
+            'recorte.pasta' => ['nullable', 'regex:/^(\d+|sem-pasta)$/'],
             // Faixa de recência da lista (aviso "Vincular em lote" com a faixa ativa).
             'recorte.recencia' => ['nullable', 'string', 'max:10'],
             'cliente_id' => ['nullable', 'integer'],

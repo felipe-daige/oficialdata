@@ -5,7 +5,7 @@
     /**
      * Lista do acervo em TABELA: uma linha por processo (2026-10-25).
      *
-     * O cartão (`_linha-processo`) media ~440 px e cabia dois por tela; os 41 de uma gaveta davam
+     * O cartão (`_linha-processo`) media ~440 px e cabia dois por tela; os 41 de uma pasta davam
      * 12 mil px de rolagem, com "Sem cliente vinculado" e "Monitorado" repetidos em todos. Aqui a
      * linha diz o que muda a decisão — que processo, entre quem, onde, o que aconteceu e quando — e
      * a única cor é a etiqueta do tipo da movimentação. O resto (foro e vara por extenso, valor,
@@ -130,7 +130,7 @@
                     <span class="acervo-apagado">Partes não informadas</span>
                 @endif
                 @if($cadastro && ! $dentroDeGrupo)
-                    <span class="acervo-trunc acervo-linha__pasta" title="Pasta: {{ $nomeCadastro }}">Pasta: {{ $nomeCadastro ?: 'Cadastro #'.$cadastro->id }}</span>
+                    <span class="acervo-trunc acervo-linha__pasta" title="{{ $p->cliente ? 'Cliente' : 'Participante' }}: {{ $nomeCadastro }}">{{ $p->cliente ? 'Cliente' : 'Participante' }}: {{ $nomeCadastro ?: 'Cadastro #'.$cadastro->id }}</span>
                 @endif
             </div>
 

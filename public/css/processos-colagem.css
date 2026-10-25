@@ -1,7 +1,7 @@
 /*
  * Acompanhamento de uma colagem de CNJ (/app/processos/listas/{id}).
  * O mapa e o estágio vêm de rede-oficial.css (classes .rede-*); aqui ficam só as peças desta tela:
- * o botão grande da gaveta, a lista com filtros, "Não entraram" e a linha do tempo.
+ * o botão grande da pasta, a lista com filtros, "Não entraram" e a linha do tempo.
  *
  * O botão tem a ÚNICA exceção registrada à regra "laço que pede atenção" (movimento.md, decisão do
  * Felipe em 24/10/2026): as ondas contínuas de .colagem-cta--ondas. Movimento reduzido desliga
@@ -32,7 +32,7 @@
     --colagem-onda: 139, 188, 244;
 }
 
-/* ── Botão grande da gaveta ─────────────────────────────────────────────────────────────────── */
+/* ── Botão grande da pasta ─────────────────────────────────────────────────────────────────── */
 .colagem-acoes { display: flex; flex-wrap: wrap; gap: 12px; padding: 20px 26px; border-bottom: 1px solid var(--ui-border-soft); }
 .colagem-acoes[hidden] { display: none !important; }
 .colagem .colagem-cta {
@@ -79,8 +79,8 @@
 }
 .colagem-outra:hover { border-color: var(--ui-border-strong); background: var(--ui-surface-muted); }
 .colagem-outra:focus-visible { outline: 3px solid var(--ui-focus, #7fb0ff); outline-offset: 3px; }
-.colagem-sem-gaveta { flex: 999 1 420px; align-self: center; color: var(--ui-text-soft); }
-.colagem-sem-gaveta a { color: var(--ui-action); text-decoration: underline; text-underline-offset: 3px; }
+.colagem-sem-pasta { flex: 999 1 420px; align-self: center; color: var(--ui-text-soft); }
+.colagem-sem-pasta a { color: var(--ui-action); text-decoration: underline; text-underline-offset: 3px; }
 .colagem-restam { display: block; margin-top: 2px; font-weight: 600; color: var(--ui-tint-amber-text); }
 .colagem-selo svg:not(.rede-borda) { position: relative; }
 .colagem-centro span, .colagem-centro strong { display: block; }

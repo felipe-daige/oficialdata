@@ -4,8 +4,8 @@ use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Cliente;
 use App\Models\Processo;
 use App\Models\ProcessoColagem;
-use App\Models\ProcessoGaveta;
 use App\Models\ProcessoMovimentacao;
+use App\Models\ProcessoPasta;
 use App\Models\User;
 use App\Services\Entitlements\EntitlementService;
 use App\Services\Monitoramento\AcompanhamentoColagem;
@@ -71,7 +71,7 @@ test('conferir separa os grupos e não escreve nada', function () {
         ->and(app(SaldoService::class)->getBalance($this->user->fresh()))->toBe($saldoAntes);
 });
 
-test('confirmar debita o total, cria sem cliente, enche a gaveta e despacha pré-pago', function () {
+test('confirmar debita o total, cria sem cliente, enche a pasta e despacha pré-pago', function () {
     $monitorado = loteColadoCnj(30);
     Processo::create([
         'user_id' => $this->user->id, 'numero_cnj' => Processo::normalizarNumero($monitorado),
@@ -91,8 +91,8 @@ test('confirmar debita o total, cria sem cliente, enche a gaveta e despacha pré
         ->and($r['cobrado'])->toBe(round($conf['custo_agora'], 2))
         ->and(Processo::whereNull('cliente_id')->whereNull('participante_id')->count())->toBe(3)
         ->and(Processo::where('monitorado', true)->count())->toBe(3)
-        ->and(ProcessoGaveta::first()->processos()->count())->toBe(3)
-        ->and(DB::table('processo_gaveta_itens')->whereNull('created_at')->count())->toBe(0);
+        ->and(ProcessoPasta::first()->processos()->count())->toBe(3)
+        ->and(DB::table('processo_pasta_itens')->whereNull('created_at')->count())->toBe(0);
 
     Bus::assertDispatched(VarrerLoteMonitoradoJob::class, fn ($j) => $j->prepago);
 });
@@ -105,7 +105,7 @@ test('saldo que não cobre o total não cria nada', function () {
     $r = $this->servico->confirmar($pobre, $pobre, $texto, 'X', null, null, null, $conf['custo_agora']);
 
     expect($r['codigo'])->toBe('sem_saldo')->and($conf['saldo_suficiente'])->toBeFalse()
-        ->and(Processo::count())->toBe(0)->and(ProcessoGaveta::count())->toBe(0);
+        ->and(Processo::count())->toBe(0)->and(ProcessoPasta::count())->toBe(0);
 });
 
 test('preço diferente do conferido devolve preco_mudou e não cria nada', function () {
@@ -114,7 +114,7 @@ test('preço diferente do conferido devolve preco_mudou e não cria nada', funct
 
     $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', null, null, null, $conf['custo_agora'] + 0.01);
 
-    expect($r['codigo'])->toBe('preco_mudou')->and(Processo::count())->toBe(0)->and(ProcessoGaveta::count())->toBe(0);
+    expect($r['codigo'])->toBe('preco_mudou')->and(Processo::count())->toBe(0)->and(ProcessoPasta::count())->toBe(0);
 });
 
 test('101 números distintos devolve limite e não cria nada', function () {
@@ -143,7 +143,7 @@ test('confirmar duas vezes o mesmo texto cobra uma vez só', function () {
         ->and(app(SaldoService::class)->getBalance($this->user->fresh()))->toBe($saldo);
 });
 
-test('número excluído pelo usuário volta ao acervo e entra na gaveta', function () {
+test('número excluído pelo usuário volta ao acervo e entra na pasta', function () {
     $cnj = loteColadoCnj(10);
     Processo::create([
         'user_id' => $this->user->id, 'numero_cnj' => Processo::normalizarNumero($cnj),
@@ -156,17 +156,17 @@ test('número excluído pelo usuário volta ao acervo e entra na gaveta', functi
     $p = Processo::where('numero_cnj', Processo::normalizarNumero($cnj))->first();
     expect($conf['itens'][0]['grupo'])->toBe('religar')->and($r['ok'])->toBeTrue()
         ->and($p->excluido_em)->toBeNull()->and($p->arquivado_em)->toBeNull()->and($p->monitorado)->toBeTrue()
-        ->and(ProcessoGaveta::first()->processos()->pluck('processos.id')->all())->toBe([$p->id]);
+        ->and(ProcessoPasta::first()->processos()->pluck('processos.id')->all())->toBe([$p->id]);
 });
 
-test('mesmo nome de gaveta acrescenta à existente', function () {
+test('mesmo nome de pasta acrescenta à existente', function () {
     foreach ([[10], [20, 21]] as $seqs) {
         $texto = loteColadoTexto(...$seqs);
         $conf = $this->servico->conferir($this->user, $texto);
         $this->servico->confirmar($this->user, $this->user, $texto, '  Mesmo ', null, null, null, $conf['custo_agora']);
     }
 
-    expect(ProcessoGaveta::count())->toBe(1)->and(ProcessoGaveta::first()->processos()->count())->toBe(3);
+    expect(ProcessoPasta::count())->toBe(1)->and(ProcessoPasta::first()->processos()->count())->toBe(3);
 });
 
 test('cliente de outra conta recusa o lote inteiro', function () {
@@ -179,18 +179,18 @@ test('cliente de outra conta recusa o lote inteiro', function () {
 
     $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', $cliente->id, null, null, $conf['custo_agora']);
 
-    expect($r['codigo'])->toBe('outra_conta')->and(Processo::count())->toBe(0)->and(ProcessoGaveta::count())->toBe(0);
+    expect($r['codigo'])->toBe('outra_conta')->and(Processo::count())->toBe(0)->and(ProcessoPasta::count())->toBe(0);
 });
 
-test('nome de gaveta vazio ou longo demais devolve gaveta e não cria nada', function () {
+test('nome de pasta vazio ou longo demais devolve pasta e não cria nada', function () {
     $texto = loteColadoTexto(10);
     $conf = $this->servico->conferir($this->user, $texto);
 
     foreach (['   ', str_repeat('a', 121)] as $nome) {
         $r = $this->servico->confirmar($this->user, $this->user, $texto, $nome, null, null, null, $conf['custo_agora']);
-        expect($r['codigo'])->toBe('gaveta');
+        expect($r['codigo'])->toBe('pasta');
     }
-    expect(Processo::count())->toBe(0)->and(ProcessoGaveta::count())->toBe(0);
+    expect(Processo::count())->toBe(0)->and(ProcessoPasta::count())->toBe(0);
 });
 
 /** Franquia de $inclusos processos e $n já monitorados (mais antigos que qualquer ligado agora). */
@@ -322,18 +322,18 @@ test('guarda pós-ativação: soma real acima do mostrado desfaz a chamada e nã
     expect($r['codigo'])->toBe('preco_mudou')
         ->and(app(SaldoService::class)->getBalance($this->user->fresh()))->toBe($saldoAntes)
         ->and(Processo::whereIn('numero_cnj', [loteColadoSoDigitos(10), loteColadoSoDigitos(20)])->where('monitorado', true)->count())->toBe(0)
-        ->and(ProcessoGaveta::first()->processos()->count())->toBe(0);
+        ->and(ProcessoPasta::first()->processos()->count())->toBe(0);
     Bus::assertNotDispatched(VarrerLoteMonitoradoJob::class);
 });
 
-test('texto só com inválidos mostra os itens e confirmar devolve vazio sem criar gaveta', function () {
+test('texto só com inválidos mostra os itens e confirmar devolve vazio sem criar pasta', function () {
     $texto = "0000000-00.2024.8.26.0019\n1111111-11.2024.8.26.0019";
 
     $conf = $this->servico->conferir($this->user, $texto);
     $r = $this->servico->confirmar($this->user, $this->user, $texto, 'X', null, null, null, 0.0);
 
     expect($conf['ok'])->toBeTrue()->and($conf['contagem']['invalido'])->toBe(2)
-        ->and($r['codigo'])->toBe('vazio')->and(ProcessoGaveta::count())->toBe(0);
+        ->and($r['codigo'])->toBe('vazio')->and(ProcessoPasta::count())->toBe(0);
 });
 
 test('conferir diz se falta saldo da conta ou cota do membro', function () {
@@ -400,7 +400,7 @@ test('confirmar grava a colagem com a situação de cada número', function () {
     $por = collect($c->itens)->keyBy('numero');
     $buscar = Processo::normalizarNumero(loteColadoCnj(10));
     expect($c->user_id)->toBe($this->user->id)
-        ->and($c->gaveta_id)->toBe($r['gaveta_id'])->and($c->gaveta_nome)->toBe('Lista X')
+        ->and($c->pasta_id)->toBe($r['pasta_id'])->and($c->pasta_nome)->toBe('Lista X')
         ->and((float) $c->cobrado)->toBe($r['cobrado'])->and($c->confirmada_em)->not->toBeNull()
         ->and($por[$buscar]['situacao'])->toBe(ProcessoColagem::BUSCANDO)
         ->and($por[$buscar]['processo_id'])->toBe($r['processo_ids'][0])
@@ -482,7 +482,7 @@ test('ponta a ponta: o retrato da colagem conta a lista confirmada e conclui com
 
     expect($s['estado'])->toBe('andamento')
         ->and($s['contagem'])->toMatchArray(['acompanhados' => 1, 'na_fila' => 1, 'ja_no_acervo' => 1, 'fora' => 1, 'prontos' => 0])
-        ->and($s['gaveta']['id'])->toBe($r['gaveta_id'])
+        ->and($s['pasta']['id'])->toBe($r['pasta_id'])
         ->and(end($s['eventos'])['texto'])->toBe('Lista confirmada: 2 processos, R$ '.number_format($r['cobrado'], 2, ',', '.'));
 
     $pid = $r['processo_ids'][0];

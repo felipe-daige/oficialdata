@@ -7,6 +7,18 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 # Acervo por cliente
 
+## Pastas e visões — 25/10/2026
+
+- [x] Seletor com **Por pasta**, **Por cliente** e **Por processo**. O padrão continua por cliente; `?modo=pastas` lista pastas paginadas por nome e `?modo=lista` lista processos. `?modo=pastas&pasta=ID` abre os processos da pasta; `pasta=sem-pasta` reúne apenas processos sem pasta. Pastas vazias continuam acessíveis.
+- [x] Contagem das pastas respeita busca, situação, área, grau, tribunal, parte e recência, sem alcançar outra conta. Troca de visão e paginação preservam os filtros. A exclusão da pasta só solta os vínculos; processos e monitoramento permanecem.
+- [x] Rótulos, atributos DOM, JS, contratos e estrutura física usam pasta. O cliente cadastral da linha é identificado como “Cliente”/“Participante”, separado da pasta de organização. `ProcessoPasta` e relações `pastas()`/`pasta()` são canônicos.
+- [x] `processos:migrar-pastas` mostra a prévia; `--aplicar` executa `migrarNomesPastasProcessos()` na migration existente `2026_07_31_000003`. PostgreSQL renomeia tabelas/colunas, índices, constraints e sequência em transação, com timeout de lock de 5s; colisão de nomes aborta. Reexecução é idempotente. Aplicado em produção, preservando 1 pasta, 41 itens e 1 colagem.
+- [x] Compatibilidade: `?gaveta=` redireciona com o mesmo recorte, rotas PATCH/DELETE antigas delegam ao controller novo, payloads/rascunhos e polling anteriores continuam aceitos. Classes antigas são aliases para referências anteriores. Nenhuma tela nova publica esses nomes.
+- [x] Testes verificam preservação da migração, reexecução, colisão de nomes, paginação e compatibilidade: rodada final **98 testes/459 asserções aprovados**, Pint e build aprovados. Regressão ampliada anterior: 68 aprovados/3 falhas já registradas antes desta tarefa em `AcervoPorClienteTest` (textos do painel e preço de expansão). Três suítes Node aprovadas.
+- [x] Chromium com Blade real e dados sintéticos em transação revertida no banco exclusivo `oficialdata_test_pastas_20261025`, rede interceptada: 1440/1024/390/320 × claro/escuro, três visões, pasta aberta/vazia/sem pasta, foco/hover, cancelar renomeação, SPA/histórico e alternância de tema. Revisão das capturas desktop/celular nos dois temas; evidências em `assets-privados/acervo-pastas-20261025/`. Limite: headless, sem consultas judiciais nem contratação reais.
+
+Log 25/10/2026 — Migração de nomenclatura e navegação por pasta, cliente ou processo; compatibilidade antiga mantida e estrutura física preservada.
+
 O acervo (`/app/processos/acervo`) reúne processos conhecidos, monitorados ou não.
 O painel (`/app/processos`) continua sendo a visão da carteira monitorada.
 
@@ -52,7 +64,7 @@ Segunda etapa aprovada pelo Felipe sobre os mockups "Por cliente ideal" (mesmo c
 
 ## Lista em tabela — 25/10/2026
 
-Pedido do Felipe sobre `?modo=lista` (gaveta de 41): "tem muito texto e muita coisa da mesma cor".
+Pedido do Felipe sobre `?modo=lista` (pasta de 41): "tem muito texto e muita coisa da mesma cor".
 O cartão media ~440 px (dois por tela, ~12 mil px para 41) e repetia "Sem cliente vinculado",
 "Monitorado" e a varredura em todo processo. Das três propostas em mockup, ele escolheu a tabela.
 
@@ -73,7 +85,7 @@ O cartão media ~440 px (dois por tela, ~12 mil px para 41) e repetia "Sem clien
   sem a própria faixa; linha "Todos monitorados · última varredura"; "N sem cliente vinculado ·
   Vincular em lote" com o recorte da tela (`grupo=sem-cliente`, todos os sem cliente com ou sem OAB).
   "Vincular" por linha aparece ao passar o mouse, sem ocupar coluna.
-- [x] Filtros numa barra (rótulos só para leitor de tela, "Tribunal: todos"), gavetas numa linha,
+- [x] Filtros numa barra (rótulos só para leitor de tela, "Tribunal: todos"), pastas numa linha,
   densidade Detalhado/Compacto removida da lista (a preferência da sessão segue no grupo por cliente).
   Painel, busca e grupo por cliente continuam no cartão.
 - Log: 2026-10-25 — Tabela no lugar dos cartões na lista plana. Validação: 46 testes novos

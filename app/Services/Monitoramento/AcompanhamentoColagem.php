@@ -81,7 +81,7 @@ class AcompanhamentoColagem
             'confirmada_em' => $desde->toIso8601String(),
             'encerrada_em' => $encerrada?->toIso8601String(),
             'restam_segundos' => $concluida ? null : $this->restam($contagem, count($usadas), $desde),
-            'gaveta' => $this->gaveta($colagem),
+            'pasta' => $this->pasta($colagem),
             'contagem' => $contagem,
             'movimentacoes' => (int) array_sum(array_map(fn (array $p) => $p['grupo'] === 'prontos' ? (int) $p['movimentacoes'] : 0, $publicos)),
             'cobrado' => round((float) $colagem->cobrado, 2),
@@ -182,15 +182,15 @@ class AcompanhamentoColagem
     }
 
     /** @return array{id: ?int, nome: string, url: ?string, processos: int} */
-    private function gaveta(ProcessoColagem $colagem): array
+    private function pasta(ProcessoColagem $colagem): array
     {
-        $gaveta = $colagem->gaveta;
+        $pasta = $colagem->pasta;
 
         return [
-            'id' => $gaveta?->id,
-            'nome' => $gaveta?->nome ?? (string) $colagem->gaveta_nome,
-            'url' => $gaveta ? route('app.processos.acervo', ['gaveta' => $gaveta->id, 'modo' => 'lista']) : null,
-            'processos' => $gaveta ? $gaveta->processos()->count() : 0,
+            'id' => $pasta?->id,
+            'nome' => $pasta?->nome ?? (string) $colagem->pasta_nome,
+            'url' => $pasta ? route('app.processos.acervo', ['pasta' => $pasta->id, 'modo' => 'pastas']) : null,
+            'processos' => $pasta ? $pasta->processos()->count() : 0,
         ];
     }
 
@@ -338,9 +338,9 @@ class AcompanhamentoColagem
             $eventos[] = ['em' => Carbon::parse($linha['execucao']->created_at)->toIso8601String(), 'texto' => $texto];
         }
 
-        $naGaveta = $contagem['acompanhados'] + $contagem['ja_no_acervo'];
-        $confirmacao = ['em' => $desde->toIso8601String(), 'texto' => 'Lista confirmada: '.$naGaveta
-            .($naGaveta === 1 ? ' processo, ' : ' processos, ').$this->reais($cobrado)];
+        $naPasta = $contagem['acompanhados'] + $contagem['ja_no_acervo'];
+        $confirmacao = ['em' => $desde->toIso8601String(), 'texto' => 'Lista confirmada: '.$naPasta
+            .($naPasta === 1 ? ' processo, ' : ' processos, ').$this->reais($cobrado)];
 
         $meio = array_slice($eventos, 0, self::EVENTOS_MAX - 1 - ($conclusao ? 1 : 0));
 

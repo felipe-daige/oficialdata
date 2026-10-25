@@ -39,7 +39,7 @@ class ProcessoColagensController extends Controller
                 ->get(['id', 'tipo_pessoa', 'nome', 'razao_social', 'nome_fantasia', 'documento', 'is_empresa_propria'])
                 ->sortBy(fn (Cliente $cliente) => mb_strtolower($cliente->nomeExibicao() ?: ($cliente->documento_formatado ?: 'Cliente #'.$cliente->id)))
                 ->values(),
-            'gavetasLote' => \App\Models\ProcessoGaveta::paraDrawer($userId),
+            'pastasLote' => \App\Models\ProcessoPasta::paraDrawer($userId),
         ];
 
         if ($this->isAjaxRequest($request)) {
@@ -51,7 +51,10 @@ class ProcessoColagensController extends Controller
 
     public function status(int $id): JsonResponse
     {
-        return response()->json($this->acompanhamento->snapshot($this->daConta($id)));
+        $snapshot = $this->acompanhamento->snapshot($this->daConta($id));
+
+        // Leitores já abertos continuam recebendo a organização da lista durante o polling.
+        return response()->json($snapshot + ['gaveta' => $snapshot['pasta']]);
     }
 
     private function daConta(int $id): ProcessoColagem

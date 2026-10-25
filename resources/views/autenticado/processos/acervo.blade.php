@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="{{ asset('css/acervo-hibrido.css') }}?v={{ filemtime(public_path('css/acervo-hibrido.css')) }}">
 @php
     /**
-     * O acervo de processos, em duas leituras da mesma massa.
+     * O acervo de processos, por pasta, por cliente ou por processo.
      *
      * `Lista` serve a quem chegou com um número na mão. `Por cliente` serve a quem chegou com um
      * nome — que é como o advogado pensa o próprio trabalho ("o que está acontecendo com o cliente
@@ -28,8 +28,10 @@
     $fontesBusca = $fontesBusca ?? [];
     $loteBusca = $loteBusca ?? null;
     $areasDisponiveis = $areasDisponiveis ?? [];
-    $gavetas = $gavetas ?? collect();
-    $gaveta = $gaveta ?? null;
+    $pastas = $pastas ?? collect();
+    $pasta = $pasta ?? null;
+    $listarPastas = $listarPastas ?? false;
+    $semPasta = $semPasta ?? false;
     $queryFiltros = [
         'busca' => $busca ?? '',
         'filtro' => $filtro ?? '',
@@ -39,15 +41,15 @@
         'ordem' => $ordem ?? '',
         'recencia' => $modo === 'clientes' ? '' : ($recencia ?? ''),
         'alvo' => $alvoSelecionado['chave'] ?? '',
-        'gaveta' => ($gaveta ?? null)?->id ?? '',
-        'modo' => $modo === 'clientes' ? '' : 'lista',
+        'pasta' => $semPasta ? 'sem-pasta' : (($pasta ?? null)?->id ?? ''),
+        'modo' => $modo === 'clientes' ? '' : $modo,
     ];
     // Na lista os filtros cabem numa linha: os rótulos ficam só para leitor de tela.
     $rotuloFiltro = $modo === 'clientes' ? 'block text-sm font-semibold text-gray-500 mb-1' : 'acervo-sr';
-    $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '' || ($grau ?? '') !== '' || ($tribunal ?? '') !== '' || ($gaveta ?? null) !== null;
+    $temFiltro = ($busca ?? '') !== '' || ($filtro ?? '') !== '' || ($area ?? '') !== '' || ($grau ?? '') !== '' || ($tribunal ?? '') !== '' || ($pasta ?? null) !== null || $semPasta;
     // O que a paginação está contando muda com o modo: em `clientes` a linha é uma PARTE, e dizer
     // "132 processos" ao lado de 14 linhas faria o usuário achar que a tela perdeu 118.
-    $unidade = $modo === 'clientes' ? 'parte' : 'processo';
+    $unidade = $listarPastas ? 'pasta' : ($modo === 'clientes' ? 'parte' : 'processo');
 @endphp
 
 <div class="min-h-screen bg-gray-100">
@@ -162,35 +164,35 @@
         </div>
     @endif
 
-    {{-- ═══ Gavetas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma gaveta. --}}
-    @if($gavetas->isNotEmpty())
-        {{-- Uma linha só (2026-10-25): o chip ativo já diz qual gaveta e quantos processos; o
-             título fica para leitor de tela e para o `processos-gavetas.js`, que o troca ao renomear. --}}
-        <div class="border border-gray-300 rounded bg-white px-4 py-2 mb-3" data-faixa-gavetas>
+    {{-- ═══ Pastas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma pasta. --}}
+    @if(! $listarPastas && $pastas->isNotEmpty())
+        {{-- Uma linha só (2026-10-25): o chip ativo já diz qual pasta e quantos processos; o
+             título fica para leitor de tela e para o `processos-pastas.js`, que o troca ao renomear. --}}
+        <div class="border border-gray-300 rounded bg-white px-4 py-2 mb-3" data-faixa-pastas>
             <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-sm font-semibold text-gray-500">Gavetas</span>
-                @foreach($gavetas as $opcaoGaveta)
-                    @php $gavetaAtiva = $gaveta?->id === $opcaoGaveta->id; @endphp
-                    <a href="{{ route('app.processos.acervo', ['gaveta' => $opcaoGaveta->id, 'modo' => 'lista']) }}" data-link
+                <span class="text-sm font-semibold text-gray-500">Pastas</span>
+                @foreach($pastas as $opcaoPasta)
+                    @php $pastaAtiva = $pasta?->id === $opcaoPasta->id; @endphp
+                    <a href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => $opcaoPasta->id]))) }}" data-link
                        class="inline-flex items-center gap-1 rounded border text-sm px-3 py-1.5"
-                       style="border-color: {{ $gavetaAtiva ? 'var(--ui-action)' : 'var(--ui-border, #d1d5db)' }}; color: {{ $gavetaAtiva ? 'var(--ui-action)' : 'inherit' }}; font-weight: {{ $gavetaAtiva ? 600 : 400 }}"
-                       aria-current="{{ $gavetaAtiva ? 'true' : 'false' }}">
-                        {{ $opcaoGaveta->nome }} <span style="opacity: .7">{{ $opcaoGaveta->processos_count }}</span>
+                       style="border-color: {{ $pastaAtiva ? 'var(--ui-action)' : 'var(--ui-border, #d1d5db)' }}; color: {{ $pastaAtiva ? 'var(--ui-action)' : 'inherit' }}; font-weight: {{ $pastaAtiva ? 600 : 400 }}"
+                       aria-current="{{ $pastaAtiva ? 'true' : 'false' }}">
+                        {{ $opcaoPasta->nome }} <span style="opacity: .7">{{ $opcaoPasta->processos_count }}</span>
                     </a>
                 @endforeach
-            @if($gaveta)
+            @if($pasta)
                 <div class="flex items-center gap-2 flex-wrap ml-auto"
-                     data-gaveta-cabecalho data-gaveta-id="{{ $gaveta->id }}" data-gaveta-nome="{{ $gaveta->nome }}"
-                     data-url-gaveta="{{ route('app.processos.gavetas.update', $gaveta->id) }}"
+                     data-pasta-cabecalho data-pasta-id="{{ $pasta->id }}" data-pasta-nome="{{ $pasta->nome }}"
+                     data-url-pasta="{{ route('app.processos.pastas.update', $pasta->id) }}"
                      data-url-acervo="{{ route('app.processos.acervo') }}">
-                    <span class="sr-only" data-gaveta-titulo>Gaveta: {{ $gaveta->nome }} · {{ $gaveta->processos_count }} {{ $gaveta->processos_count === 1 ? 'processo' : 'processos' }}</span>
-                    <button type="button" id="btn-renomear-gaveta"
+                    <span class="sr-only" data-pasta-titulo>Pasta: {{ $pasta->nome }} · {{ $pasta->processos_count }} {{ $pasta->processos_count === 1 ? 'processo' : 'processos' }}</span>
+                    <button type="button" id="btn-renomear-pasta"
                             class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Renomear</button>
-                    <button type="button" id="btn-excluir-gaveta"
+                    <button type="button" id="btn-excluir-pasta"
                             class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Excluir</button>
-                    @if($colagemDaGaveta ?? null)
+                    @if($colagemDaPasta ?? null)
                         {{-- A tela da busca desta lista (acompanhamento da colagem mais recente). --}}
-                        <a href="{{ $colagemDaGaveta }}" data-link
+                        <a href="{{ $colagemDaPasta }}" data-link
                            class="inline-flex items-center rounded border border-gray-300 bg-white text-sm font-medium px-3 hover:bg-gray-50"
                            style="min-height: 2.75rem">Ver a busca desta lista</a>
                     @endif
@@ -201,6 +203,12 @@
     @endif
 
     {{-- ═══ Filtros ═══ --}}
+    @if($modo === 'pastas' && ! $listarPastas)
+        <div class="acervo-pasta-atual">
+            <a data-link href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => '', 'modo' => 'pastas']))) }}">← Todas as pastas</a>
+            <strong>{{ $semPasta ? 'Sem pasta' : $pasta->nome }}</strong>
+        </div>
+    @endif
     @if($modo === 'clientes')
     <details class="border border-gray-300 rounded overflow-hidden mb-4" @if($temFiltro) open @endif>
         <summary class="bg-white px-4 py-3 text-base font-semibold text-gray-900 cursor-pointer">Buscar em todo o acervo</summary>
@@ -210,7 +218,7 @@
     @endif
         <div class="{{ $modo === 'clientes' ? 'bg-white p-4' : 'acervo-filtros-barra__corpo' }}">
             {{-- `data-mobile-filters`: abaixo de 768px o mobile-filters.js transforma isto numa
-                 gaveta "Filtros" fechada, e reinicializa depois de navegação SPA. --}}
+                 pasta "Filtros" fechada, e reinicializa depois de navegação SPA. --}}
             <form method="GET" action="{{ route('app.processos.acervo') }}" data-mobile-filters>
                 {{-- Recorte por parte e modo de visualização sobrevivem ao Filtrar. Sem estes
                      hidden, buscar dentro dos processos de um cliente devolvia o acervo INTEIRO
@@ -219,8 +227,11 @@
                 @if($alvoSelecionado)
                     <input type="hidden" name="alvo" value="{{ $alvoSelecionado['chave'] }}">
                 @endif
+                @if($semPasta && $pastas->isEmpty())
+                    <input type="hidden" name="pasta" value="sem-pasta">
+                @endif
                 @if($modo !== 'clientes')
-                    <input type="hidden" name="modo" value="lista">
+                    <input type="hidden" name="modo" value="{{ $modo }}">
                     @if($queryFiltros['recencia'] !== '')
                         <input type="hidden" name="recencia" value="{{ $queryFiltros['recencia'] }}" data-filtro>
                     @endif
@@ -248,14 +259,15 @@
                         </select>
                     </div>
 
-                    {{-- Só aparece quando a conta TEM gaveta: filtro sem opção é moldura. --}}
-                    @if($gavetas->isNotEmpty())
+                    {{-- Só aparece quando a conta TEM pasta: filtro sem opção é moldura. --}}
+                    @if($pastas->isNotEmpty())
                         <div>
-                            <label for="acervo-gaveta" class="{{ $rotuloFiltro }}">Gaveta</label>
-                            <select id="acervo-gaveta" name="gaveta" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
-                                <option value="">{{ $modo === 'clientes' ? 'Todas as gavetas' : 'Gaveta: todas' }}</option>
-                                @foreach($gavetas as $opcaoGaveta)
-                                    <option value="{{ $opcaoGaveta->id }}" @selected($gaveta?->id === $opcaoGaveta->id)>{{ $opcaoGaveta->nome }} ({{ $opcaoGaveta->processos_count }})</option>
+                            <label for="acervo-pasta" class="{{ $rotuloFiltro }}">Pasta</label>
+                            <select id="acervo-pasta" name="pasta" class="w-full text-sm border border-gray-300 rounded py-2.5 px-3">
+                                <option value="">{{ $modo === 'clientes' ? 'Todas as pastas' : 'Pasta: todas' }}</option>
+                                <option value="sem-pasta" @selected($semPasta)>Sem pasta</option>
+                                @foreach($pastas as $opcaoPasta)
+                                    <option value="{{ $opcaoPasta->id }}" @selected($pasta?->id === $opcaoPasta->id)>{{ $opcaoPasta->nome }} ({{ $opcaoPasta->processos_count }})</option>
                                 @endforeach
                             </select>
                         </div>
@@ -301,7 +313,7 @@
                          Existe porque a ordem por utilidade era invisível E inegociável: a lista já
                          vinha com novidade primeiro, mas nada dizia isso, e quem precisava varrer
                          por prazo ou por valor não tinha caminho. --}}
-                    @if($modo !== 'clientes')
+                    @if($modo !== 'clientes' && ! $listarPastas)
                         <div>
                             <label for="acervo-ordem" class="{{ $rotuloFiltro }}">
                                 Ordenar por
@@ -349,12 +361,13 @@
             <div class="flex items-center gap-3 flex-wrap">
                 <span class="text-base font-semibold text-gray-900">Acervo</span>
 
-                {{-- As duas leituras preservam o alvo e o recorte global. --}}
-                    <div class="inline-flex rounded border border-gray-300 overflow-hidden" role="group"
+                {{-- As três leituras preservam o alvo e o recorte global. --}}
+                    <div class="acervo-visoes inline-flex rounded border border-gray-300 overflow-hidden" role="group"
                          aria-label="Como listar o acervo">
                         @foreach([
+                            ['modo' => 'pastas', 'rotulo' => 'Por pasta', 'ativo' => $modo === 'pastas'],
                             ['modo' => '', 'rotulo' => 'Por cliente', 'ativo' => $modo === 'clientes'],
-                            ['modo' => 'lista', 'rotulo' => 'Por processo', 'ativo' => $modo !== 'clientes'],
+                            ['modo' => 'lista', 'rotulo' => 'Por processo', 'ativo' => $modo === 'lista'],
                         ] as $opcao)
                             <a href="{{ route('app.processos.acervo', array_filter([
                                    'modo' => $opcao['modo'],
@@ -364,13 +377,14 @@
                                    'grau' => $queryFiltros['grau'],
                                    'tribunal' => $queryFiltros['tribunal'],
                                    'alvo' => $queryFiltros['alvo'],
-                                   'gaveta' => $queryFiltros['gaveta'],
+                                   'pasta' => $queryFiltros['pasta'],
                                    'ordem' => $queryFiltros['ordem'],
+                                   'recencia' => $queryFiltros['recencia'],
                                ])) }}"
                                data-link aria-current="{{ $opcao['ativo'] ? 'true' : 'false' }}"
                                {{-- Cor do estado ativo inline: badge com classe Tailwind de fundo
                                     compila para oklch() e não renderiza em todos os browsers. --}}
-                               class="px-2.5 py-1 text-sm font-semibold {{ $opcao['ativo'] ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
+                               class="acervo-visao text-sm font-semibold {{ $opcao['ativo'] ? 'text-white' : 'text-gray-600 hover:bg-gray-100' }}"
                                style="{{ $opcao['ativo'] ? 'background-color:var(--ui-action)' : '' }}">
                                 {{ $opcao['rotulo'] }}
                             </a>
@@ -383,7 +397,7 @@
                  linha por processo. A preferência da sessão segue valendo no grupo por cliente. --}}
             <div class="flex items-center gap-3">
                 <span class="text-sm font-semibold text-gray-500 bg-gray-200 px-2 py-0.5 rounded">
-                    {{ $paginacao['total'] }} {{ $modo === 'clientes' ? 'partes' : 'processos' }}
+                    {{ $paginacao['total'] }} {{ $listarPastas ? 'pastas' : ($modo === 'clientes' ? 'partes' : 'processos') }}
                 </span>
             </div>
         </div>
@@ -391,7 +405,7 @@
         {{-- Lista: faixas de recência clicáveis, uma linha de resumo e o aviso único de vínculo.
              O que se repetia em toda linha (varredura, "Monitorado", "Sem cliente vinculado") é
              dito uma vez aqui. Spec: acervo-por-cliente.md#lista-em-tabela--25102026 --}}
-        @if($modo !== 'clientes')
+        @if($modo !== 'clientes' && ! $listarPastas)
             @php
                 $resumoRecencia = $resumoRecencia ?? [];
                 $faixaAtual = $queryFiltros['recencia'];
@@ -426,7 +440,7 @@
                             <span class="acervo-resumo__vinculo">
                                 {{ $semClienteTotal === $paginacao['total'] ? ($semClienteTotal === 1 ? 'Sem cliente vinculado' : 'Nenhum tem cliente vinculado') : $semClienteTotal.' sem cliente vinculado' }}
                                 · <button type="button"
-                                        data-vincular-recorte="{{ json_encode(['grupo' => 'sem-cliente'] + \Illuminate\Support\Arr::only(array_filter($queryFiltros), ['busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta', 'recencia'])) }}"
+                                        data-vincular-recorte="{{ json_encode(['grupo' => 'sem-cliente'] + \Illuminate\Support\Arr::only(array_filter($queryFiltros), ['busca', 'filtro', 'area', 'grau', 'tribunal', 'pasta', 'recencia'])) }}"
                                         data-vincular-total="{{ $semClienteTotal }}">Vincular em lote</button>
                             </span>
                         @endif
@@ -435,7 +449,9 @@
             @endif
         @endif
 
-        @if($modo === 'clientes')
+        @if($listarPastas)
+            @include('autenticado.processos._pastas')
+        @elseif($modo === 'clientes')
             @include('autenticado.processos._grupos-clientes', ['grupos' => $grupos])
         @elseif($paginacao['total'] === 0)
             <div class="bg-white px-4 py-10 text-center">
@@ -584,5 +600,5 @@
 @if($modo !== 'clientes')
     @include('autenticado.processos._acervo-cadastro')
 @endif
-<script src="{{ asset('js/processos-gavetas.js') }}?v={{ filemtime(public_path('js/processos-gavetas.js')) }}" data-spa-init="iniciarProcessosGavetas"></script>
+<script src="{{ asset('js/processos-pastas.js') }}?v={{ filemtime(public_path('js/processos-pastas.js')) }}" data-spa-init="iniciarProcessosPastas"></script>
 <script src="{{ asset('js/acervo-hibrido.js') }}?v={{ filemtime(public_path('js/acervo-hibrido.js')) }}"></script>

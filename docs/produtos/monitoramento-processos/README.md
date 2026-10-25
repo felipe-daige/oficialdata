@@ -5,10 +5,18 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Pastas e três visões do acervo — 25/10/2026
+
+- [x] Acervo com **Por pasta**, **Por cliente** e **Por processo**. Pastas têm contagem, abertura e retorno; “Sem pasta” conserva o acesso aos processos ainda não organizados. Filtros, seleção, vínculos e isolamento por conta preservados.
+- [x] Nomenclatura migrada em telas, formulários, colagem/acompanhamento, classes, relações, rotas, scripts, testes e contratos vivos: `ProcessoPasta`, `processo_pastas`, `processo_pasta_itens`, `pasta_id`/`pasta_nome`, `?pasta=` e `/app/processos/pastas/{id}`.
+- [x] Delta na migration existente, aplicado com `processos:migrar-pastas --aplicar`: renomeia em transação sem recriar tabelas. Conferência real antes/depois: **1 pasta, 41 vínculos e 1 colagem**. Links/payloads anteriores têm aliases de compatibilidade; os nomes antigos ficam somente nessa transição e nos testes da migração.
+
+Log 25/10/2026 — “Gaveta” substituída por “pasta” no acervo, incluindo estrutura do banco; três visões entregues. Validação e limites no [contrato do acervo](acervo-por-cliente.md#pastas-e-visões--25102026).
+
 ## Acompanhamento canônico — 25/10/2026
 
 - [x] Rede Oficial aprovada aplicada a documento/parte, CNJ, lista colada, OAB e primeira busca da vigilância: um `<x-processos.acompanhamento>`, um renderer `ProcessosAcompanhamento` e um molde para criação após a confirmação. Transportes, cobrança e listas específicas preservados.
-- [x] Centro identifica documento/processo/gaveta/OAB/partes; fontes por chave (incluindo graus), logos institucionais, seis cartões por página, inspeção por teclado, progresso medido e desfechos distinguem resposta, vazio, parcial e ausência de resposta. Quando o contrato só informa contagem agregada (OAB/vigilância), a etapa permanece neutra: término não prova resposta de cada tribunal.
+- [x] Centro identifica documento/processo/pasta/OAB/partes; fontes por chave (incluindo graus), logos institucionais, seis cartões por página, inspeção por teclado, progresso medido e desfechos distinguem resposta, vazio, parcial e ausência de resposta. Quando o contrato só informa contagem agregada (OAB/vigilância), a etapa permanece neutra: término não prova resposta de cada tribunal.
 - [x] Polling para no desfecho; retorno pelo histórico religa a busca e descarta o renderer antigo. Falhas de sessão/conexão na OAB têm saída explícita; interrupção da vigilância não anuncia conclusão.
 - [x] 39 testes PHP/143 asserções, seis suítes Node, Pint e 40 cenários Chromium (cinco fluxos × 1440/1024/390/320 × claro/escuro), além de quatro retornos SPA. HTML real, banco exclusivo, rede interceptada; sem consultas ou contratação reais. Evidências: `assets-privados/processos-canonico-20261025/`. Protocolo/contrato compartilhado no [design system](../../plataforma/design-system/progresso-card.md#processos--rede-oficial-canônica-25102026).
 
@@ -48,18 +56,18 @@ Log 25/10/2026 — Por cliente em tabela: carteira por quem mexeu, cliente abert
 
 ## Colar vários números CNJ — 21/10/2026
 
-- [x] Colar até 100 CNJ, conferir sem cobrar, confirmar uma vez e achar tudo numa gaveta do acervo;
+- [x] Colar até 100 CNJ, conferir sem cobrar, confirmar uma vez e achar tudo numa pasta do acervo;
   cliente opcional. Contrato e dinheiro em [colar-varios-cnj.md](colar-varios-cnj.md).
 - [x] Tela própria de acompanhamento da lista colada, estilo Rede Oficial (`/app/processos/listas/{id}`),
-  com o botão grande para a gaveta ao concluir. [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md).
-- [x] Drawer com conferência ao vivo: etiqueta por número, corrigir na linha, gaveta nova × existente,
+  com o botão grande para a pasta ao concluir. [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md).
+- [x] Drawer com conferência ao vivo: etiqueta por número, corrigir na linha, pasta nova × existente,
   "Faltam R$ X" e rascunho no navegador. [colar-varios-cnj-conferencia.md](colar-varios-cnj-conferencia.md).
 
-Log 21/10/2026 — Lote colado de CNJ entregue (gaveta, pré-pago com devolução pelo valor guardado, drawer); 82 testes PHP, 30 node, validação visual claro/escuro.
-Log 24/10/2026 — Acompanhamento do lote colado em tela própria (registro `processo_colagens`, mapa de tribunais, "Não entraram", link na gaveta); drawer só navega.
+Log 21/10/2026 — Lote colado de CNJ entregue (pasta, pré-pago com devolução pelo valor guardado, drawer); 82 testes PHP, 30 node, validação visual claro/escuro.
+Log 24/10/2026 — Acompanhamento do lote colado em tela própria (registro `processo_colagens`, mapa de tribunais, "Não entraram", link na pasta); drawer só navega.
 Log 24/10/2026 — Drawer do lote colado com conferência ao vivo (opção A + detalhes 1, 2, 3 e 5); 27 testes node, +2 PHP, visual claro/escuro 1440/390.
 Log 24/10/2026 — Pendências do acompanhamento resolvidas: cache lido de uma vez, nota do rodapé por estado, dia na linha do tempo, `down()` da migration; testes de membro e ponta a ponta.
-Log 23/10/2026 — Revisão final do lote colado: vincular por recorte respeita a gaveta, pré-pago no banco (`processos.prepago_valor`) consumido pela cobrança, trilha da devolução, CPF/CNPJ não viram inválido, drawer que não para ao fechar; visual de foco/hover/estado final.
+Log 23/10/2026 — Revisão final do lote colado: vincular por recorte respeita a pasta, pré-pago no banco (`processos.prepago_valor`) consumido pela cobrança, trilha da devolução, CPF/CNPJ não viram inválido, drawer que não para ao fechar; visual de foco/hover/estado final.
 
 ## Excluir processo do acervo — 20/10/2026
 
@@ -680,7 +688,7 @@ Contrato e evidências: [provedor TJBA](../../provedores/tjba/sistemas.md).
 | ⏳ `em-andamento` | [`eproc-direto.md`](eproc-direto.md) | TRF6, TJMG e TJRJ operacionais; RS/SC implementados, aguardando homologação |
 | ✅ `concluido` | [`espera-fora-do-modal.md`](espera-fora-do-modal.md) | A espera sai do modal |
 | ✅ `concluido` | [`colar-varios-cnj-acompanhamento.md`](colar-varios-cnj-acompanhamento.md) | Tela própria de acompanhamento do lote colado, estilo Rede Oficial (entregue em 2026-10-24) |
-| ✅ `concluido` | [`colar-varios-cnj-conferencia.md`](colar-varios-cnj-conferencia.md) | Drawer do lote colado com conferência ao vivo, correção na linha, gaveta existente e rascunho (entregue em 2026-10-24) |
+| ✅ `concluido` | [`colar-varios-cnj-conferencia.md`](colar-varios-cnj-conferencia.md) | Drawer do lote colado com conferência ao vivo, correção na linha, pasta existente e rascunho (entregue em 2026-10-24) |
 | ✅ `concluido` | [`linha-do-tempo.md`](linha-do-tempo.md) | Linha do tempo do processo (`/app/processos/{id}`) |
 | 🟡 `em-andamento` | [`monitorar-a-partir-do-card.md`](monitorar-a-partir-do-card.md) | Botão "Monitorar" nos processos listados nos cards de consulta (processo e/ou vigilância, cobertura pelo `TribunalRouter`) |
 | ✅ `concluido` | [`painel-precisa-de-voce.md`](painel-precisa-de-voce.md) | Painel `/app/processos` — "o que precisa de você" |

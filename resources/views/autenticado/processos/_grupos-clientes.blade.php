@@ -117,7 +117,7 @@
                     <p class="acervo-carteira__vincular">
                         {{ number_format($semVinculo['total'], 0, ',', '.') }} {{ $semVinculo['total'] === 1 ? 'processo' : 'processos' }} sem cliente vinculado ·
                         <button type="button"
-                                data-vincular-recorte="{{ json_encode(['grupo' => 'sem-vinculo'] + \Illuminate\Support\Arr::only(array_filter($queryFiltros ?? []), ['busca', 'filtro', 'area', 'grau', 'tribunal', 'gaveta'])) }}"
+                                data-vincular-recorte="{{ json_encode(['grupo' => 'sem-vinculo'] + \Illuminate\Support\Arr::only(array_filter($queryFiltros ?? []), ['busca', 'filtro', 'area', 'grau', 'tribunal', 'pasta'])) }}"
                                 data-vincular-total="{{ $semVinculo['total'] }}">Vincular em lote</button>
                     </p>
                 @endif

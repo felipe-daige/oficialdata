@@ -1,8 +1,8 @@
 ---
 status: concluido
-atualizado: 2026-10-24
+atualizado: 2026-10-25
 owner: Felipe
-tags: [produtos, monitoramento-processos, cnj, lote, gaveta, drawer]
+tags: [produtos, monitoramento-processos, cnj, lote, pasta, drawer]
 ---
 
 # Colar vários números CNJ — conferência ao vivo no drawer
@@ -12,7 +12,7 @@ tags: [produtos, monitoramento-processos, cnj, lote, gaveta, drawer]
 > escolhida a **opção A** com os detalhes **1, 2, 3 e 5**.
 > Mockups (canvas privado do Felipe): https://claude.ai/artifact/CmY7pokeTk8Pza8g5AcVRd —
 > quadros "0 · Hoje", "A · Drawer com conferência ao vivo", "A · celular" e "Detalhes".
-> Spec-mãe (contrato, dinheiro, gaveta): [colar-varios-cnj.md](colar-varios-cnj.md). Depois de
+> Spec-mãe (contrato, dinheiro, pasta): [colar-varios-cnj.md](colar-varios-cnj.md). Depois de
 > confirmar: [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md).
 
 ## Por quê
@@ -20,13 +20,13 @@ tags: [produtos, monitoramento-processos, cnj, lote, gaveta, drawer]
 O drawer funcionava, mas fazia o advogado trabalhar pela tela:
 
 - conferir era um clique a mais, e qualquer letra mudada apagava o resultado;
-- o resultado ficava abaixo de gaveta, cliente e frequência ("Role para revisar");
+- o resultado ficava abaixo de pasta, cliente e frequência ("Role para revisar");
 - quatro caixas `<details>` iguais em texto corrido; "Já no acervo" misturava o que só entra na
-  gaveta (R$ 0) com o que religa e cobra;
+  pasta (R$ 0) com o que religa e cobra;
 - o número com erro só aparecia no fim e não se corrigia ali; repetidos sumiam calados;
 - o total vinha sem a conta, o botão principal quebrava em duas linhas, e sem saldo ele só ficava
   cinza;
-- digitar o nome de uma gaveta existente juntava as listas sem avisar;
+- digitar o nome de uma pasta existente juntava as listas sem avisar;
 - fechar o drawer ou ir recarregar o saldo perdia a lista colada.
 
 ## Decisões
@@ -36,7 +36,7 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
 | Opção A: o drawer fica, a conferência roda sozinha e cada número ganha uma etiqueta | Felipe |
 | Detalhe 1: corrigir ou tirar o número com erro na própria linha | Felipe |
 | Detalhe 2: saldo curto diz quanto falta; a lista fica guardada enquanto recarrega | Felipe |
-| Detalhe 3: gaveta como busca entre as existentes, dizendo se é nova ou se junta | Felipe |
+| Detalhe 3: pasta como busca entre as existentes, dizendo se é nova ou se junta | Felipe |
 | Detalhe 5: fechar sem querer não perde a lista (rascunho no navegador) | Felipe |
 | "Escolher quais buscar agora" (no saldo curto) **não entra**: a regra "nunca ligar pela metade" da spec-mãe segue | Quem desenhou, conservador |
 | Arrastar planilha (4) e avisar quando terminar (6) ficam no backlog | Felipe escolheu 1, 2, 3 e 5 |
@@ -93,15 +93,15 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
 
 ### Opções recolhidas
 
-- Gaveta, cliente e frequência viram uma linha-resumo com "Alterar"; os campos são os mesmos (ids
+- Pasta, cliente e frequência viram uma linha-resumo com "Alterar"; os campos são os mesmos (ids
   inalterados).
 
-### Gaveta nova ou existente (detalhe 3)
+### Pasta nova ou existente (detalhe 3)
 
-- O campo da gaveta é uma busca (combobox ARIA) entre as gavetas da conta, com a contagem de
-  processos. Embaixo, a verdade sobre o nome digitado: "Gaveta nova" ou "Já existe, com N processos:
-  os da lista entram junto". O casamento é **exato** (aparado), o mesmo do `ProcessoGaveta::paraNome`.
-- As gavetas chegam pela view (`gavetasLote`, escopadas pelo dono), em painel, acervo, busca e tela
+- O campo da pasta é uma busca (combobox ARIA) entre as pastas da conta, com a contagem de
+  processos. Embaixo, a verdade sobre o nome digitado: "Pasta nova" ou "Já existe, com N processos:
+  os da lista entram junto". O casamento é **exato** (aparado), o mesmo do `ProcessoPasta::paraNome`.
+- As pastas chegam pela view (`pastasLote`, escopadas pelo dono), em painel, acervo, busca e tela
   da colagem.
 
 ### Rodapé e saldo (detalhe 2)
@@ -117,7 +117,7 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
 
 ### Rascunho (detalhe 5)
 
-- Texto, gaveta, cliente e frequência ficam no `localStorage` do navegador, por conta e por pessoa
+- Texto, pasta, cliente e frequência ficam no `localStorage` do navegador, por conta e por pessoa
   (`data-rascunho-chave`), enquanto há texto. Abrir o drawer vazio com rascunho mostra "Você tem uma
   lista não confirmada · N números · colada <quando>" com Continuar e Descartar. Confirmar com
   sucesso apaga o rascunho. Rascunho com mais de 7 dias é descartado. Toda leitura e escrita em
@@ -146,20 +146,20 @@ O drawer funcionava, mas fazia o advogado trabalhar pela tela:
   sozinho. Colar com a lista à mostra acrescenta ao texto.
 - **Markup:** `resources/views/autenticado/processos/_modal-lote-cnj.blade.php` — `#lote-cnj-linhas`
   (lista), `#lote-cnj-editar`, `#lote-cnj-rascunho*`, `#lote-cnj-opcoes-resumo` + `#lote-cnj-alterar`,
-  combobox `#lote-cnj-gaveta` / `#lote-cnj-gavetas` / `#lote-cnj-gaveta-dica`, `#lote-cnj-prazo` e
-  `#lote-cnj-dados` (`data-gavetas`, `data-rascunho-chave` = `dono:ator`). "Conferir lista" virou
+  combobox `#lote-cnj-pasta` / `#lote-cnj-pastas` / `#lote-cnj-pasta-dica`, `#lote-cnj-prazo` e
+  `#lote-cnj-dados` (`data-pastas`, `data-rascunho-chave` = `dono:ator`). "Conferir lista" virou
   "Conferir de novo", visível só depois de uma falha. Estilos no próprio partial, só tokens.
 - **Servidor:** `LoteColadoCnj::conferir()` devolve `saldo_falta`, `saldo_atual` e `recarga_minima`
-  quando o motivo é o saldo da conta, e `le_agora` em cada item. `ProcessoGaveta::paraDrawer()` alimenta `gavetasLote` em
+  quando o motivo é o saldo da conta, e `le_agora` em cada item. `ProcessoPasta::paraDrawer()` alimenta `pastasLote` em
   `ProcessosController::dadosComuns()` (painel, acervo, busca) e em `ProcessoColagensController::show()`.
-- **Testes:** `LoteColadoCnjTest` (+1, saldo curto), `GavetaAcervoTest` (+1, gavetas no drawer em três
+- **Testes:** `LoteColadoCnjTest` (+1, saldo curto), `PastaAcervoTest` (+1, pastas no drawer em três
   telas, sem as de outra conta), `tests/Frontend/processos-lote-cnj.test.mjs` (27: colar × digitar,
   faces, repetidos, CPF ignorado, corrigir/tirar, frequência × cliente, rascunho com e sem storage,
-  gaveta exata) e `colar-varios-cnj-visual.test.mjs` refeito para o fluxo novo (colar, filtro "Com
-  erro", correção, foco/hover, gaveta nova × existente, rascunho, saldo curto). Visual claro/escuro,
+  pasta exata) e `colar-varios-cnj-visual.test.mjs` refeito para o fluxo novo (colar, filtro "Com
+  erro", correção, foco/hover, pasta nova × existente, rascunho, saldo curto). Visual claro/escuro,
   1440 e 390 px, sem overflow: `assets-privados/colar-varios-cnj-conferencia-20261024/`.
 - **Ajustes da validação visual:** só o número em fonte mono (o resto em Inter); "Corrigir/Tirar"
-  agrupados à direita; a gaveta ocupa mais espaço no resumo; no celular o botão principal perde a
+  agrupados à direita; a pasta ocupa mais espaço no resumo; no celular o botão principal perde a
   etiqueta de preço (o valor está logo acima) para caber numa linha.
 - **Não provado:** uma colagem real de usuário em produção; contraste numérico (WCAG) não medido,
   conferido a olho nos dois temas.

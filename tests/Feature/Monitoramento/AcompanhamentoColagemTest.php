@@ -2,8 +2,8 @@
 
 use App\Models\Processo;
 use App\Models\ProcessoColagem;
-use App\Models\ProcessoGaveta;
 use App\Models\ProcessoMovimentacao;
+use App\Models\ProcessoPasta;
 use App\Models\User;
 use App\Services\Monitoramento\AcompanhamentoColagem;
 use App\Services\Monitoramento\ProgressoVarredura;
@@ -18,7 +18,7 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     $this->freezeTime();
     $this->user = User::factory()->create();
-    $this->gaveta = ProcessoGaveta::create(['user_id' => $this->user->id, 'nome' => 'Lista A']);
+    $this->pasta = ProcessoPasta::create(['user_id' => $this->user->id, 'nome' => 'Lista A']);
     $this->confirmada = now()->subMinutes(10)->startOfSecond();
 });
 
@@ -36,7 +36,7 @@ function acItem(string $numero, string $situacao, ?int $processoId, ?string $tri
 
 function acColagem(object $t, array $itens): ProcessoColagem
 {
-    return ProcessoColagem::create(['user_id' => $t->user->id, 'gaveta_id' => $t->gaveta->id, 'gaveta_nome' => $t->gaveta->nome,
+    return ProcessoColagem::create(['user_id' => $t->user->id, 'pasta_id' => $t->pasta->id, 'pasta_nome' => $t->pasta->nome,
         'itens' => $itens, 'cobrado' => 2.4, 'confirmada_em' => $t->confirmada]);
 }
 
@@ -235,16 +235,16 @@ test('eventos contam a confirmação, cada desfecho e a conclusão, do mais rece
     ])->and($s['eventos'][3]['em'])->toBe($this->confirmada->toIso8601String());
 });
 
-test('gaveta excluída: nome gravado e url nula; renomeada: nome atual', function () {
+test('pasta excluída: nome gravado e url nula; renomeada: nome atual', function () {
     $colagem = acColagem($this, []);
-    $this->gaveta->update(['nome' => 'Lista renomeada']);
-    expect(acSnapshot($colagem)['gaveta']['nome'])->toBe('Lista renomeada')
-        ->and(acSnapshot($colagem)['gaveta']['url'])->toBe(route('app.processos.acervo', ['gaveta' => $this->gaveta->id, 'modo' => 'lista']));
+    $this->pasta->update(['nome' => 'Lista renomeada']);
+    expect(acSnapshot($colagem)['pasta']['nome'])->toBe('Lista renomeada')
+        ->and(acSnapshot($colagem)['pasta']['url'])->toBe(route('app.processos.acervo', ['pasta' => $this->pasta->id, 'modo' => 'pastas']));
 
-    $this->gaveta->delete();
+    $this->pasta->delete();
     $s = acSnapshot($colagem);
 
-    expect($s['gaveta']['id'])->toBeNull()->and($s['gaveta']['nome'])->toBe('Lista A')->and($s['gaveta']['url'])->toBeNull();
+    expect($s['pasta']['id'])->toBeNull()->and($s['pasta']['nome'])->toBe('Lista A')->and($s['pasta']['url'])->toBeNull();
 });
 
 // ── Revisão final (24/10/2026) ───────────────────────────────────────────────────────────────────
@@ -306,7 +306,7 @@ test('atenção no tribunal diz o motivo: não localizado e fora do ar', functio
     expect($s['tribunais'][0]['resumo'])->toBe('0 de 3 · 2 não localizados, 1 fora do ar');
 });
 
-test('lista só de já monitorados: a confirmação conta os processos que entraram na gaveta', function () {
+test('lista só de já monitorados: a confirmação conta os processos que entraram na pasta', function () {
     $jaMon = acProcesso($this->user, '99323456720238260100');
 
     $s = acSnapshot(acColagem($this, [acItem($jaMon->numero_cnj, ProcessoColagem::JA_MONITORADO, $jaMon->id, 'TJSP', ['grupo' => 'monitorado'])]));

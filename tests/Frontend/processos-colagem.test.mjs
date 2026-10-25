@@ -13,7 +13,7 @@ function retrato(estado = 'andamento', extra = {}) {
         id: 7, estado, confirmada_em: '2026-10-24T17:32:00+00:00',
         encerrada_em: estado === 'concluida' ? '2026-10-24T17:39:13+00:00' : null,
         restam_segundos: null,
-        gaveta: { id: 3, nome: 'Carteira out/26', url: '/app/processos/acervo?gaveta=3&modo=lista', processos: 2 },
+        pasta: { id: 3, nome: 'Carteira out/26', url: '/app/processos/acervo?pasta=3&modo=lista', processos: 2 },
         contagem: { acompanhados: 2, concluidos: estado === 'concluida' ? 2 : 1, prontos: estado === 'concluida' ? 2 : 1,
             em_busca: estado === 'concluida' ? 0 : 1, na_fila: 0, atencao: 0, fora: 0, ja_no_acervo: 0 },
         movimentacoes: 3, cobrado: 2.4, devolvido: 0,
@@ -131,7 +131,7 @@ test('em andamento: iniciar duas vezes deixa UM poll agendado; o cleanup cancela
     assert.equal(t.timers.size, 0);
 });
 
-test('concluída: sem poll, e o botão da gaveta chega com as ondas', () => {
+test('concluída: sem poll, e o botão da pasta chega com as ondas', () => {
     const t = tela(retrato('concluida'));
     t.ctx.window.iniciarColagem();
     assert.equal(t.timers.size, 0);
@@ -181,7 +181,7 @@ test('lista só de já monitorados: título próprio e mapa escondido', () => {
     const base = retrato('concluida');
     const t = tela({ ...base, tribunais: [], contagem: { acompanhados: 0, concluidos: 0, prontos: 0, em_busca: 0, na_fila: 0, atencao: 0, fora: 0, ja_no_acervo: 3 } });
     const titulo = t.root.querySelector('[data-colagem-titulo]').children.map((c) => c.textContent).join('');
-    assert.equal(titulo, '3 processos já monitorados entraram na gaveta.');
+    assert.equal(titulo, '3 processos já monitorados entraram na pasta.');
     assert.equal(t.root.querySelector('.rede-map').hidden, true);
 });
 
@@ -210,18 +210,18 @@ test('a linha do tempo pinta o dia nos eventos de outro dia', () => {
     assert.equal(li.children[0].textContent, '22/10 14:32');
 });
 
-test('nota do rodapé: em andamento promete a busca; concluída só cita a gaveta; gaveta excluída some', async () => {
+test('nota do rodapé: em andamento promete a busca; concluída só cita a pasta; pasta excluída some', async () => {
     const t = tela(retrato('andamento'), { respostas: [retrato('concluida')] });
     const nota = t.root.querySelector('[data-colagem-nota]');
-    assert.equal(nota.textContent, 'Pode sair desta tela: a busca continua em segundo plano. A lista fica na gaveta “Carteira out/26”.');
+    assert.equal(nota.textContent, 'Pode sair desta tela: a busca continua em segundo plano. A lista fica na pasta “Carteira out/26”.');
     await rodarTimers(t);
-    assert.equal(nota.textContent, 'A lista fica na gaveta “Carteira out/26”.');
+    assert.equal(nota.textContent, 'A lista fica na pasta “Carteira out/26”.');
     assert.equal(nota.hidden, false);
 
     const base = retrato('concluida');
-    const semGaveta = tela({ ...base, gaveta: { ...base.gaveta, id: null, url: null } });
-    assert.equal(semGaveta.root.querySelector('[data-colagem-nota]').hidden, true);
+    const semPasta = tela({ ...base, pasta: { ...base.pasta, id: null, url: null } });
+    assert.equal(semPasta.root.querySelector('[data-colagem-nota]').hidden, true);
 
-    const andandoSemGaveta = tela({ ...retrato('andamento'), gaveta: { ...base.gaveta, id: null, url: null } });
-    assert.equal(andandoSemGaveta.root.querySelector('[data-colagem-nota]').textContent, 'Pode sair desta tela: a busca continua em segundo plano.');
+    const andandoSemPasta = tela({ ...retrato('andamento'), pasta: { ...base.pasta, id: null, url: null } });
+    assert.equal(andandoSemPasta.root.querySelector('[data-colagem-nota]').textContent, 'Pode sair desta tela: a busca continua em segundo plano.');
 });

@@ -52,7 +52,7 @@ try {
     // Monta uma colagem: $plano = lista de [índice do tribunal, desfecho] — desfecho: pronto, nao_localizado,
     // fora_do_ar, consultando, registrando, fila, religado, ja, invalido, nao_atendido.
     $colagem = function (string $nome, array $plano, $confirmada) use ($user, $tribunais, $cnj, $progresso, $exec, $polos, $classes) {
-        $gaveta = App\Models\ProcessoGaveta::create(['user_id' => $user->id, 'nome' => $nome, 'criado_por' => $user->id]);
+        $pasta = App\Models\ProcessoPasta::create(['user_id' => $user->id, 'nome' => $nome, 'criado_por' => $user->id]);
         $itens = [];
         foreach ($plano as $k => [$ti, $desfecho]) {
             $t = $tribunais[$ti];
@@ -68,7 +68,7 @@ try {
             }
             $p = App\Models\Processo::create(['user_id' => $user->id, 'numero_cnj' => $numero, 'numero_formatado' => $item['numero_formatado'],
                 'monitorado' => true, 'classe' => $classes[$k % 4], 'polos' => $polos[$k % 2]]);
-            $gaveta->processos()->attach($p->id, ['created_at' => now()]);
+            $pasta->processos()->attach($p->id, ['created_at' => now()]);
             foreach (range(1, ($k % 5) * 7 + 3) as $m) {
                 App\Models\ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => '2026-09-'.str_pad((string) (($m % 28) + 1), 2, '0', STR_PAD_LEFT),
                     'texto' => 'Movimento '.$m, 'hash' => App\Models\ProcessoMovimentacao::hashDe('2026-09-01', 'Movimento '.$m.$p->id), 'tier' => App\Models\ProcessoMovimentacao::TIER_RELEVANTE]);
@@ -95,8 +95,8 @@ try {
             $itens[] = $item;
         }
 
-        return [$gaveta, App\Models\ProcessoColagem::create(['user_id' => $user->id, 'criado_por' => $user->id, 'gaveta_id' => $gaveta->id,
-            'gaveta_nome' => $gaveta->nome, 'itens' => $itens, 'cobrado' => 30.0, 'confirmada_em' => $confirmada])];
+        return [$pasta, App\Models\ProcessoColagem::create(['user_id' => $user->id, 'criado_por' => $user->id, 'pasta_id' => $pasta->id,
+            'pasta_nome' => $pasta->nome, 'itens' => $itens, 'cobrado' => 30.0, 'confirmada_em' => $confirmada])];
     };
 
     // Em andamento: 5 tribunais, de tudo um pouco.
@@ -117,13 +117,13 @@ try {
     $plano[] = [0, 'invalido'];
     [, $pronta] = $colagem('Carteira escritório out/26', $plano, $agora->copy()->subMinutes(30));
 
-    // Concluída, gaveta excluída depois.
-    [$gavetaApagada, $semGaveta] = $colagem('Lista antiga', [[0, 'pronto'], [1, 'pronto']], $agora->copy()->subDays(3));
-    $gavetaApagada->delete();
+    // Concluída, pasta excluída depois.
+    [$pastaApagada, $semPasta] = $colagem('Lista antiga', [[0, 'pronto'], [1, 'pronto']], $agora->copy()->subDays(3));
+    $pastaApagada->delete();
 
     $controller = app(App\Http\Controllers\Dashboard\ProcessoColagensController::class);
     $out = [];
-    foreach (['andando' => $andando, 'pronta' => $pronta, 'semgaveta' => $semGaveta] as $chave => $c) {
+    foreach (['andando' => $andando, 'pronta' => $pronta, 'sempasta' => $semPasta] as $chave => $c) {
         $req = Illuminate\Http\Request::create('https://processos.test/app/processos/listas/'.$c->id);
         $req->setLaravelSession(app('session')->driver());
         $app->instance('request', $req);

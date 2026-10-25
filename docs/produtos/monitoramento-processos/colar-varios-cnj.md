@@ -1,11 +1,11 @@
 ---
 status: concluido
-atualizado: 2026-10-23
+atualizado: 2026-10-25
 owner: Felipe
-tags: [produtos, monitoramento-processos, cnj, lote, gaveta]
+tags: [produtos, monitoramento-processos, cnj, lote, pasta]
 ---
 
-# Colar vários números CNJ — buscar e monitorar em lote, organizado em gaveta
+# Colar vários números CNJ — buscar e monitorar em lote, organizado em pasta
 
 > Pedido do Felipe em 2026-10-21, a partir da carteira da Brasil Salomão (38 processos monitorados
 > na conta 583, colados um a um). Desenho aprovado em conversa no mesmo dia. Parte 2 (planilha)
@@ -13,7 +13,7 @@ tags: [produtos, monitoramento-processos, cnj, lote, gaveta]
 >
 > Desde 24/10/2026 o andamento depois de confirmar mora numa tela própria, não no drawer:
 > [colar-varios-cnj-acompanhamento.md](colar-varios-cnj-acompanhamento.md). No mesmo dia o drawer
-> passou a conferir sozinho, com etiqueta por número, correção na linha, gaveta existente e rascunho:
+> passou a conferir sozinho, com etiqueta por número, correção na linha, pasta existente e rascunho:
 > [colar-varios-cnj-conferencia.md](colar-varios-cnj-conferencia.md) (o "Front" abaixo descreve a versão anterior).
 
 ## Por quê
@@ -36,7 +36,7 @@ uma vez, e encontrar todos juntos no acervo sob um nome escolhido.
 2. **Conferência, sem cobrar nada.** O sistema extrai os números, identifica o tribunal de cada um
    pelo próprio CNJ (`Processo::tribunalDoNumero`) e separa em quatro grupos:
    - **prontos para buscar** — tribunal atendido (`TribunalRouter::motivoNaoCobre` nulo);
-   - **já no acervo** — já monitorados: não cobram, só entram na gaveta; no acervo mas sem
+   - **já no acervo** — já monitorados: não cobram, só entram na pasta; no acervo mas sem
      monitoramento: ligam o monitoramento (sem consulta inicial se já têm histórico, como o
      `ativar()` já faz);
    - **tribunal não atendido** — com o motivo de `motivoNaoCobre`;
@@ -47,22 +47,22 @@ uma vez, e encontrar todos juntos no acervo sob um nome escolhido.
    `verificarCobertura`) e a **estimativa mensal**, ditos separados, como o lote por documento
    já faz.
 3. **Escolhas do lote, uma vez só:**
-   - **nome da gaveta** (novo conceito, abaixo);
+   - **nome da pasta** (novo conceito, abaixo);
    - **cliente — opcional** (decisão desta conversa);
    - **frequência** — uma para o lote inteiro, padrão "Automático".
 4. **Confirmar** dispara a busca e o monitoramento de todos numa execução só, com progresso por
-   número na tela. No fim, todos estão no acervo e na gaveta.
+   número na tela. No fim, todos estão no acervo e na pasta.
 
-### Gaveta (conceito novo)
+### Pasta de organização
 
 Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritório out/26".
 É organização, não posse:
 
 - **Cliente** continua dizendo *de quem* é o processo (e é o que permite a varredura agrupada por
-  parte). **Gaveta** diz *como o usuário quer ver*.
-- No acervo, a gaveta aparece como uma pasta: clicar mostra só os processos dela, com os filtros e
+  parte). **Pasta** diz *como o usuário quer ver*.
+- No acervo, **Por pasta** lista os grupos; clicar mostra só os processos da pasta, com os filtros e
   a barra de seleção de sempre.
-- Renomear e excluir. **Excluir a gaveta não exclui processo nem desliga monitoramento.**
+- Renomear e excluir. **Excluir a pasta não exclui processo nem desliga monitoramento.**
 - Pertence à conta (mesmo `user_id` dono que `processos`), visível a todos os membros.
 
 ## Decisões tomadas
@@ -72,7 +72,7 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
 | Colar até 100 números de uma vez; o sistema identifica o tribunal sozinho | Felipe |
 | O que acontece com cada número é o mesmo "Buscar e monitorar" de hoje | Felipe |
 | Resumo em quatro grupos + custo total antes de cobrar | Felipe aprovou |
-| Gaveta com nome livre para organizar o lote | Felipe |
+| Pasta com nome livre para organizar o lote | Felipe |
 | Cliente **opcional** na lista colada **e no modal de um número só** ("Buscar e monitorar") | Felipe |
 | Total debitado na confirmação, estorno por número que falhar | Felipe |
 | Planilha = mesmo fluxo, muda só a entrada — fase 2 | Felipe |
@@ -130,7 +130,7 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
 - Consultas salvarem o consultado direto como cliente (ou mantê-lo como participante, se já for),
   sem perguntar: pedido do Felipe no mesmo dia, mas é **projeto separado**, com desenho próprio.
 - API pública.
-- Exportar o acervo ou a gaveta.
+- Exportar o acervo ou a pasta.
 
 ## Seria fracasso mesmo funcionando
 
@@ -145,10 +145,10 @@ Um **nome livre** que agrupa processos no acervo, por exemplo "Carteira escritó
 - Onde fica a entrada. Sugestão: a busca inline de Processos reconhece **dois ou mais** CNJs no
   texto colado e abre o drawer de lote já preenchido, e um atalho "Colar vários números" abre o
   mesmo drawer vazio.
-- Nome padrão da gaveta. Sugestão: pré-preenchido com "Lista de 21/10/2026 14:30", editável. Pode
-  escolher uma gaveta existente para acrescentar processos.
-- Um processo em várias gavetas ou em uma só. Sugestão: várias (colar o mesmo número em outra
-  lista o acrescenta àquela gaveta também).
+- Nome padrão da pasta. Sugestão: pré-preenchido com "Lista de 21/10/2026 14:30", editável. Pode
+  escolher uma pasta existente para acrescentar processos.
+- Um processo em várias pastas ou em uma só. Sugestão: várias (colar o mesmo número em outra
+  lista o acrescenta àquela pasta também).
 - Modelo das tabelas, endpoints, nomes de classes e a forma do progresso por número (reaproveitar
   `ProgressoVarredura::fila` e o polling que a tela já usa).
 - Se o `ativarVarios` atual serve como base ou se o lote colado ganha um método irmão. Ele hoje
@@ -170,11 +170,11 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
 
 **Backend**
 - `app/Services/Monitoramento/LoteColadoCnj.php`: `conferir()` (não cobra, devolve os quatro grupos,
-  custo agora e estimativa mensal) e `confirmar()` (gaveta, liga, cobra, despacha).
+  custo agora e estimativa mensal) e `confirmar()` (pasta, liga, cobra, despacha).
 - `app/Http/Controllers/Dashboard/ProcessosLoteCnjController.php` (`conferir`, `confirmar`) e
-  `ProcessoGavetasController.php` (`update`, `destroy`). Rotas em `routes/web.php`:
+  `ProcessoPastasController.php` (`update`, `destroy`). Rotas em `routes/web.php`:
   `POST app/processos/lote-cnj/conferir`, `POST app/processos/lote-cnj`,
-  `PATCH|DELETE app/processos/gavetas/{id}` (exigem `route:cache`).
+  `PATCH|DELETE app/processos/pastas/{id}` (exigem `route:cache`).
 - `NumeroCnj::extrairTodos` (extração, dedup e inválidos: 18–22 dígitos ou máscara CNJ com DV errado;
   pedaços de 10+ dígitos que não parecem CNJ, como CPF, CNPJ e telefone, são ignorados), `PrecoMonitoramento::primeirasVerificacoes`
   (preço do lote na ordem de ligar) e `ativar(..., semPastaPermitido)` / `ParteDoProcesso::resolver(..., bool)`
@@ -183,9 +183,9 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
   scheduler e reaproveitado; `VarrerLoteMonitoradoJob` ganhou o modo pré-pago (`prepago: true`) e o
   helper `marcarPrepago(Processo, float, bool)`, que grava `processos.prepago_valor` e
   `prepago_mensalidade` (ver "Dinheiro").
-- Gaveta: tabelas `processo_gavetas` e `processo_gaveta_itens` (delta `prepararGavetasProcessos()` na
-  migration `2026_07_31_000003`, ver `schema.md`); models `ProcessoGaveta` / `Processo::gavetas()`.
-  Unique `(user_id, nome)`; um processo pode estar em várias gavetas; excluir gaveta só solta os itens.
+- Pasta: tabelas `processo_pastas` e `processo_pasta_itens` (delta `prepararPastasProcessos()` na
+  migration `2026_07_31_000003`, ver `schema.md`); models `ProcessoPasta` / `Processo::pastas()`.
+  Unique `(user_id, nome)`; um processo pode estar em várias pastas; excluir pasta só solta os itens.
 
 **Front**
 - `public/js/processos-lote-cnj.js` (drawer: conferir com descarte de resposta atrasada, confirmar,
@@ -195,17 +195,17 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
   segue e reabrir mostra o andamento sem apagar a lista. Depois de ativar, "Conferir lista" vira
   "Colar outra lista" e é o único que recomeça (navegar pelo SPA também, porque o drawer é outro).
   Campos travados aparecem esmaecidos. 422 de validação do Laravel (`errors.texto`,
-  `errors.gaveta_nome`) mostra a primeira mensagem de `errors`.
-- `public/js/processos-gavetas.js` registra a limpeza do SPA por chave (`_cleanupFunctions.gavetas`):
+  `errors.pasta_nome`) mostra a primeira mensagem de `errors`.
+- `public/js/processos-pastas.js` registra a limpeza do SPA por chave (`_cleanupFunctions.pastas`):
   o objeto é zerado para `{}` a cada navegação, e o `push` de array lançava TypeError.
 - Partial `resources/views/autenticado/processos/_modal-lote-cnj.blade.php`, incluído por `_modais`.
 - Entradas: colar vários números no campo de busca; link "Tem vários números? Colar uma lista" no
   painel (busca inline) e dentro do modal Buscar processos; botão "Colar vários números" no acervo.
-  Gaveta no acervo: faixa de pastas e filtro `?gaveta=`, com renomear/excluir.
-- "Vincular os N processos deste recorte" (grupo sem cliente e grupo de OAB) leva a `gaveta` ativa: o
-  botão a serializa e `vincularParteLote` a valida (`recorte.gaveta`) e a aplica pela mesma
-  `listagemFiltrada`. Antes, com a gaveta ativa no modo por cliente, a tela mostrava os processos da
-  gaveta e o vínculo levava o grupo inteiro (Crítico da revisão final).
+  Pasta no acervo: faixa de pastas e filtro `?pasta=`, com renomear/excluir.
+- "Vincular os N processos deste recorte" (grupo sem cliente e grupo de OAB) leva a `pasta` ativa: o
+  botão a serializa e `vincularParteLote` a valida (`recorte.pasta`) e a aplica pela mesma
+  `listagemFiltrada`. Antes, com a pasta ativa no modo por cliente, a tela mostrava os processos da
+  pasta e o vínculo levava o grupo inteiro (Crítico da revisão final).
 
 **Dinheiro, como implementado**
 - O total é debitado na confirmação, **por processo** via `cobrarProcesso` (único primitivo idempotente,
@@ -248,21 +248,21 @@ exceção ao "nunca ligar pela metade" desta spec, aceita na revisão porque o c
   (`RegistroExecucaoMonitoramento::prepagoDevolvido`).
 - Vazio = nenhum número (nem válido nem inválido): `conferir` 422. Só inválidos/não atendidos é ok
   (nada some em silêncio); `confirmar` recusa `vazio` se buscar + religar + monitorado = 0.
-- Cada `ativar` ok anexa o processo à gaveta logo em seguida, para erro no meio não deixar ligado fora dela.
+- Cada `ativar` ok anexa o processo à pasta logo em seguida, para erro no meio não deixar ligado fora dela.
 
-**Testes** (82 testes PHP e 30 node, verdes em 2026-10-21): `GavetaProcessosTest`,
+**Testes** (82 testes PHP e 30 node, verdes em 2026-10-21): `PastaProcessosTest`,
 `NumeroCnjExtrairTodosTest`, `PrecoPrimeirasVerificacoesTest`, `ParteObrigatoriaTest`,
-`VarreduraPrepagaTest`, `LoteColadoCnjTest`, `LoteColadoCnjHttpTest`, `GavetaAcervoTest`,
+`VarreduraPrepagaTest`, `LoteColadoCnjTest`, `LoteColadoCnjHttpTest`, `PastaAcervoTest`,
 `FilaVarreduraTest`, `ProcessosTelaTest`; `tests/Frontend/busca-processos.test.mjs` e
 `processos-lote-cnj.test.mjs`. Validação visual headless claro/escuro, 1440 e 390 px (drawer, modal de
-um número, gaveta): 3 ajustes de celular em `664a8fe6`; capturas em `assets-privados/`. Nenhuma
+um número, pasta): 3 ajustes de celular em `664a8fe6`; capturas em `assets-privados/`. Nenhuma
 chamada a tribunal nem lote real foi feito na entrega.
 
-Revisão final (2026-10-23): regressões novas em `GavetaAcervoTest` (vincular por recorte com gaveta,
+Revisão final (2026-10-23): regressões novas em `PastaAcervoTest` (vincular por recorte com pasta,
 grupo sem cliente e de OAB), `VarreduraPrepagaTest` (consumo, `Cache::flush`, já consumido, `failed()`
 duas vezes, desligado, sem cobertura, trilha), `LoteColadoCnjTest` (pré-pago pendente, motivo do
 saldo), `NumeroCnjExtrairTodosTest` (CPF/CNPJ/telefone ignorados, 18–22 dígitos) e
-`tests/Frontend/processos-gavetas.test.mjs` + `processos-lote-cnj.test.mjs` (limpeza por chave, 422,
+`tests/Frontend/processos-pastas.test.mjs` + `processos-lote-cnj.test.mjs` (limpeza por chave, 422,
 link de recarga, fechar/reabrir). Nas 17 suítes de monitoramento + `tests/Unit/Monitoramento`: 270
 testes, as mesmas 12 falhas da linha de base medida antes da rodada (preço/tela, alheias ao lote); 37
 testes node verdes. Visual de foco, hover, desabilitado e estado final em
@@ -270,21 +270,21 @@ testes node verdes. Visual de foco, hover, desabilitado e estado final em
 
 ### Pendências
 
-- Corrida no unique de `(user_id, nome)` em `ProcessoGaveta::paraNome` e no renomear: 500 raro em vez de 422.
+- Corrida no unique de `(user_id, nome)` em `ProcessoPasta::paraNome` e no renomear: 500 raro em vez de 422.
 - Rollback da guarda pós-ativação desativa também processo devolvido como "já monitorado" (corrida dupla)
-  e deixa religado excluído de volta no acervo, desligado; a gaveta nova fica após `preco_mudou`.
-- Pivô `processo_gaveta_itens.created_at` nulo se algum código usar `attach` sem gravar `now()`.
+  e deixa religado excluído de volta no acervo, desligado; a pasta nova fica após `preco_mudou`.
+- Pivô `processo_pasta_itens.created_at` nulo se algum código usar `attach` sem gravar `now()`.
 - Pré-pago de processo APAGADO de vez (não arquivado) antes da leitura some com a linha. Hoje só a
   conferência de homônimo apaga, e só processo não monitorado; o pré-pago do lote nasce monitorado.
-- Testes HTTP sem os limites (texto > 20000, nome > 120, outra conta); `?gaveta[]=` gera "Array to string".
+- Testes HTTP sem os limites (texto > 20000, nome > 120, outra conta); `?pasta[]=` gera "Array to string".
 - Rótulo "Pasta do processo" ficou no modal de um número, embora o apoio fale em cliente.
 - Markup de optgroups/período duplicado entre `_modais` e `_modal-lote-cnj`; link do painel sem o gate `$monitorar`.
-- Contraste numérico (razão WCAG) não foi medido; foco, hover, desabilitado e "Abrir a gaveta" foram
+- Contraste numérico (razão WCAG) não foi medido; foco, hover, desabilitado e "Abrir a pasta" foram
   capturados e conferidos a olho em 2026-10-23.
 
 ## Registro ao entregar
 
 - Este arquivo: `status`, `atualizado`, seção "Como ficou".
 - `README.md` desta pasta: 1 linha no log e o link para cá.
-- `docs/plataforma/schema.md`: as tabelas da gaveta, no commit da migration.
+- `docs/plataforma/schema.md`: as tabelas da pasta, no commit da migration.
 - `docs/backlog.md`: 1 linha para a fase 2 (planilha) e 1 para sugestão/criação de cliente.

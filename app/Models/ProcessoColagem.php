@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Uma confirmação do lote colado de CNJ: o retrato dos números e da situação que cada um recebeu.
  *
- * É o que a tela de acompanhamento lê para contar a história da lista dias depois — a gaveta
+ * É o que a tela de acompanhamento lê para contar a história da lista dias depois — a pasta
  * sozinha não basta, porque recebe várias colagens e não guarda o que ficou de fora. Cada entrada
  * de `itens` é o item do `conferir` (`numero`, `numero_formatado`, `tribunal`, `grupo`, `motivo`,
  * `preco`) mais `situacao` (uma das constantes abaixo), `processo_id` e `erro`.
@@ -23,7 +23,7 @@ class ProcessoColagem extends Model
     /** Ligado de novo, mas já tinha linha de base: não há leitura nova a esperar. */
     public const RELIGADO = 'religado';
 
-    /** Já estava monitorado: só entrou na gaveta. */
+    /** Já estava monitorado: só entrou na pasta. */
     public const JA_MONITORADO = 'ja_monitorado';
 
     /** Ficou fora da busca na conferência (erro de digitação ou tribunal não atendido). */
@@ -37,7 +37,7 @@ class ProcessoColagem extends Model
 
     protected $table = 'processo_colagens';
 
-    protected $fillable = ['user_id', 'criado_por', 'gaveta_id', 'gaveta_nome', 'itens', 'cobrado', 'confirmada_em'];
+    protected $fillable = ['user_id', 'criado_por', 'pasta_id', 'pasta_nome', 'itens', 'cobrado', 'confirmada_em'];
 
     protected $casts = [
         'itens' => 'array',
@@ -45,8 +45,8 @@ class ProcessoColagem extends Model
         'cobrado' => 'decimal:2',
     ];
 
-    public function gaveta(): BelongsTo
+    public function pasta(): BelongsTo
     {
-        return $this->belongsTo(ProcessoGaveta::class, 'gaveta_id');
+        return $this->belongsTo(ProcessoPasta::class, 'pasta_id');
     }
 }

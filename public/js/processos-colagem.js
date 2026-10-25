@@ -4,7 +4,7 @@
  * O servidor classifica tudo (`AcompanhamentoColagem::snapshot`); aqui só se pinta o retrato:
  * cabeçalho, mapa de tribunais no molde da Rede Oficial (classes `.rede-*` de rede-oficial.css),
  * "Não entraram", a lista com filtro e a linha do tempo. Enquanto `estado = andamento`, consulta
- * `data-status-url` a cada 3 s; ao concluir, para, congela o relógio e mostra o botão da gaveta,
+ * `data-status-url` a cada 3 s; ao concluir, para, congela o relógio e mostra o botão da pasta,
  * que chega uma vez e fica com as ondas (exceção registrada em movimento.md, 24/10/2026).
  *
  * Regras que este arquivo guarda:
@@ -91,11 +91,11 @@
         return p.day + '/' + p.month + ' ' + p.hour + ':' + p.minute;
     }
 
-    /** Nota do rodapé: só promete busca enquanto anda; só cita a gaveta que ainda existe (gêmea no Blade). */
+    /** Nota do rodapé: só promete busca enquanto anda; só cita a pasta que ainda existe (gêmea no Blade). */
     function notaRodape(s) {
         var andando = s.estado !== 'concluida';
         return ((andando ? 'Pode sair desta tela: a busca continua em segundo plano. ' : '')
-            + (s.gaveta && s.gaveta.url ? 'A lista fica na gaveta “' + s.gaveta.nome + '”.' : '')).trim();
+            + (s.pasta && s.pasta.url ? 'A lista fica na pasta “' + s.pasta.nome + '”.' : '')).trim();
     }
 
     // ── Pintura ─────────────────────────────────────────────────────────────────────────────────
@@ -132,10 +132,10 @@
         atual.root.dataset.estado = s.estado;
         texto('[data-colagem-status]', concluida && s.encerrada_em ? 'Busca concluída em ' + dataHora(s.encerrada_em) : 'Consultando tribunais');
         linhas(q('[data-colagem-titulo]'), concluida && c.acompanhados === 0
-            ? [c.ja_no_acervo + ' ' + plural(c.ja_no_acervo, 'processo já monitorado entrou', 'processos já monitorados entraram') + ' na gaveta.']
+            ? [c.ja_no_acervo + ' ' + plural(c.ja_no_acervo, 'processo já monitorado entrou', 'processos já monitorados entraram') + ' na pasta.']
             : concluida
-                ? [c.prontos + ' ' + plural(c.prontos, 'processo pronto', 'processos prontos') + ' na gaveta.']
-                : ['Tribunais conectados.', 'Sua gaveta toma forma.']);
+                ? [c.prontos + ' ' + plural(c.prontos, 'processo pronto', 'processos prontos') + ' na pasta.']
+                : ['Tribunais conectados.', 'Sua pasta toma forma.']);
         texto('[data-colagem-frase]', !concluida
             ? 'Cada processo aparece abaixo assim que o tribunal responde. Pode sair desta tela: a busca continua.'
             : naoEntraram === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.'
@@ -158,7 +158,7 @@
             var link = q('.colagem-cta');
             if (link) link.classList.add('colagem-cta--chegando', 'colagem-cta--ondas');
         }
-        texto('[data-colagem-cta-sub]', s.gaveta.processos + ' ' + plural(s.gaveta.processos, 'processo monitorado', 'processos monitorados'));
+        texto('[data-colagem-cta-sub]', s.pasta.processos + ' ' + plural(s.pasta.processos, 'processo monitorado', 'processos monitorados'));
 
         var pct = c.acompanhados > 0 ? Math.round(100 * c.concluidos / c.acompanhados) : 100;
         var anel = q('[data-colagem-anel]');
@@ -306,8 +306,8 @@
         if (info) {
             info.hidden = c.ja_no_acervo === 0;
             info.textContent = c.ja_no_acervo === 1
-                ? '1 número já estava no acervo e entrou na gaveta, sem cobrança.'
-                : c.ja_no_acervo + ' números já estavam no acervo e entraram na gaveta, sem cobrança.';
+                ? '1 número já estava no acervo e entrou na pasta, sem cobrança.'
+                : c.ja_no_acervo + ' números já estavam no acervo e entraram na pasta, sem cobrança.';
         }
 
         var eventos = q('[data-colagem-eventos]');

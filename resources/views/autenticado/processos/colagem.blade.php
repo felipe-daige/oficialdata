@@ -21,17 +21,17 @@
     $naoEntraram = $c['atencao'] + $c['fora'];
     $semMapa = count($s['tribunais']) === 0;
     $tituloAcompanhamento = $concluida && $c['acompanhados'] === 0
-        ? $c['ja_no_acervo'].' '.$plural($c['ja_no_acervo'], 'processo já monitorado entrou', 'processos já monitorados entraram').' na gaveta.'
-        : ($concluida ? $c['prontos'].' '.$plural($c['prontos'], 'processo pronto', 'processos prontos').' na gaveta.'
-            : 'Tribunais conectados. Sua gaveta toma forma.');
+        ? $c['ja_no_acervo'].' '.$plural($c['ja_no_acervo'], 'processo já monitorado entrou', 'processos já monitorados entraram').' na pasta.'
+        : ($concluida ? $c['prontos'].' '.$plural($c['prontos'], 'processo pronto', 'processos prontos').' na pasta.'
+            : 'Tribunais conectados. Sua pasta toma forma.');
     $detalheAcompanhamento = ! $concluida
         ? 'Cada processo aparece abaixo assim que o tribunal responde. Pode sair desta tela: a busca continua.'
         : ($naoEntraram === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.'
             : ($naoEntraram > 1 ? 'Os '.$naoEntraram.' que não entraram estão abaixo do mapa, com o motivo.'
                 : ($c['acompanhados'] === 0 ? 'Nenhuma busca nova foi necessária: todos já eram monitorados.' : 'Todos estão no acervo e monitorados.')));
-    // Nota do rodapé: só promete busca enquanto anda; só cita a gaveta que ainda existe (gêmea no JS).
+    // Nota do rodapé: só promete busca enquanto anda; só cita a pasta que ainda existe (gêmea no JS).
     $nota = trim(($concluida ? '' : 'Pode sair desta tela: a busca continua em segundo plano. ')
-        .($s['gaveta']['url'] ? 'A lista fica na gaveta “'.$s['gaveta']['nome'].'”.' : ''));
+        .($s['pasta']['url'] ? 'A lista fica na pasta “'.$s['pasta']['nome'].'”.' : ''));
 @endphp
 <link rel="stylesheet" href="/css/rede-oficial.css?v={{ @filemtime(public_path('css/rede-oficial.css')) }}">
 <link rel="stylesheet" href="/css/processos-colagem.css?v={{ @filemtime(public_path('css/processos-colagem.css')) }}">
@@ -43,7 +43,7 @@
 
     <div class="rede-identidade">
         <div>
-            <strong>{{ $s['gaveta']['nome'] }}</strong>
+            <strong>{{ $s['pasta']['nome'] }}</strong>
             <p>Lista confirmada em {{ $confirmada->format('d/m/Y') }} às {{ $confirmada->format('H:i') }}</p>
         </div>
         <a href="{{ route('app.processos.acervo') }}" data-link class="rede-btn">Continuar trabalhando · Processos</a>
@@ -53,25 +53,25 @@
         :titulo="$tituloAcompanhamento"
         :estado="$concluida ? 'Busca encerrada' : 'Consultando tribunais'"
         :detalhe="$detalheAcompanhamento"
-        :centro="['rotulo' => 'Gaveta da lista', 'nome' => $s['gaveta']['nome']]"
+        :centro="['rotulo' => 'Pasta da lista', 'nome' => $s['pasta']['nome']]"
         :fracao="$pct / 100" :final="$concluida" :atencao="$naoEntraram > 0" :mapa-visivel="! $semMapa" nota="">
         <x-slot:acoes>
         <div class="colagem-acoes" data-colagem-cta{{ $concluida ? '' : ' hidden' }}>
-            @if($s['gaveta']['url'])
-                <a class="colagem-cta" href="{{ $s['gaveta']['url'] }}" data-link>
+            @if($s['pasta']['url'])
+                <a class="colagem-cta" href="{{ $s['pasta']['url'] }}" data-link>
                     <span class="colagem-cta__halo" aria-hidden="true"></span>
                     <span class="colagem-cta__mascara" aria-hidden="true"><span class="colagem-cta__brilho"></span></span>
                     <span class="colagem-cta__corpo">
                         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/></svg>
                         <span>
-                            <strong>Abrir a gaveta no acervo</strong>
-                            <span data-colagem-cta-sub>{{ $s['gaveta']['processos'] }} {{ $plural($s['gaveta']['processos'], 'processo monitorado', 'processos monitorados') }}</span>
+                            <strong>Abrir a pasta no acervo</strong>
+                            <span data-colagem-cta-sub>{{ $s['pasta']['processos'] }} {{ $plural($s['pasta']['processos'], 'processo monitorado', 'processos monitorados') }}</span>
                         </span>
                     </span>
                     <svg class="colagem-cta__seta" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                 </a>
             @else
-                <p class="colagem-sem-gaveta">A gaveta desta lista foi excluída. <a href="{{ route('app.processos.acervo') }}" data-link>Abrir o acervo</a></p>
+                <p class="colagem-sem-pasta">A pasta desta lista foi excluída. <a href="{{ route('app.processos.acervo') }}" data-link>Abrir o acervo</a></p>
             @endif
             <button type="button" id="link-lote-cnj" class="colagem-outra">Colar outra lista</button>
         </div>

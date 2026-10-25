@@ -3,8 +3,8 @@
 use App\Jobs\VarrerProcessosJob;
 use App\Models\Cliente;
 use App\Models\Processo;
-use App\Models\ProcessoGaveta;
 use App\Models\ProcessoMovimentacao;
+use App\Models\ProcessoPasta;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
@@ -112,13 +112,13 @@ test('faixas de recência contam o recorte e filtram pela data da linha', functi
 });
 
 test('sem cliente vira um aviso só, com vínculo em lote do recorte', function () {
-    $gaveta = ProcessoGaveta::paraNome($this->user->id, 'Lista colada', null);
+    $pasta = ProcessoPasta::paraNome($this->user->id, 'Lista colada', null);
     $a = tabelaAcervoProcesso($this->user, '10083157920198260019');
     $b = tabelaAcervoProcesso($this->user, '50012345620208130024');
     $fora = tabelaAcervoProcesso($this->user, '00012345620208260100');
-    $gaveta->processos()->attach([$a->id, $b->id]);
+    $pasta->processos()->attach([$a->id, $b->id]);
 
-    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&gaveta='.$gaveta->id)
+    $html = $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&pasta='.$pasta->id)
         ->assertOk()
         ->assertSee('Nenhum tem cliente vinculado')
         ->assertDontSee('Sem cliente vinculado</span>', false)
@@ -126,7 +126,7 @@ test('sem cliente vira um aviso só, com vínculo em lote do recorte', function 
 
     preg_match('/data-vincular-recorte="([^"]+)"/', $html, $m);
     $recorte = json_decode(html_entity_decode($m[1]), true);
-    expect($recorte)->toMatchArray(['grupo' => 'sem-cliente', 'gaveta' => $gaveta->id])
+    expect($recorte)->toMatchArray(['grupo' => 'sem-cliente', 'pasta' => $pasta->id])
         ->and(substr_count($html, 'data-vincular-parte='))->toBe(2);
 
     $cliente = Cliente::create([

@@ -1,7 +1,7 @@
 // Validação visual headless do acompanhamento da colagem (/app/processos/listas/{id}): página real
 // (controller + layout) com dados sintéticos do fixture, sem rede real — toda requisição é servida
-// aqui. Três estados (em andamento, concluída com 8 tribunais, concluída sem gaveta) × 1440/390 px
-// × claro/escuro, e o botão da gaveta com e sem movimento reduzido.
+// aqui. Três estados (em andamento, concluída com 8 tribunais, concluída sem pasta) × 1440/390 px
+// × claro/escuro, e o botão da pasta com e sem movimento reduzido.
 // Capturas em assets-privados (binário nunca entra em git/docs). `CNJ_DB` escolhe o banco de teste.
 // Spec: docs/produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md
 import { chromium } from '../../video/node_modules/playwright/index.mjs';
@@ -52,7 +52,7 @@ const contrasteComBranco = (hex) => 1.05 / (luminancia(hex) + 0.05);
 try {
     for (const width of [1440, 390]) {
         for (const theme of ['light', 'dark']) {
-            for (const chave of ['andando', 'pronta', 'semgaveta']) {
+            for (const chave of ['andando', 'pronta', 'sempasta']) {
                 const { page, errors } = await abrir(chave, width, theme);
                 const tag = `${chave}-${width}-${theme}`;
                 assert.deepEqual(errors, [], 'erro de página em ' + tag);
@@ -77,7 +77,7 @@ try {
                     assert.equal(await page.locator('.rede-map-nav').isVisible(), true);
                     assert.equal(await page.locator('.rede-nodes .rede-node').count(), 6);
                 }
-                if (chave === 'semgaveta') assert.ok((await page.locator('[data-colagem-cta]').innerText()).includes('A gaveta desta lista foi excluída.'));
+                if (chave === 'sempasta') assert.ok((await page.locator('[data-colagem-cta]').innerText()).includes('A pasta desta lista foi excluída.'));
                 // Nota do rodapé segue o estado; linha do tempo de outro dia mostra o dia (24/10/2026).
                 const nota = page.locator('[data-colagem-nota]');
                 if (chave === 'andando') assert.ok((await nota.innerText()).includes('a busca continua em segundo plano'), 'nota em ' + tag);
@@ -85,7 +85,7 @@ try {
                     assert.equal(await nota.isVisible(), true, 'nota em ' + tag);
                     assert.ok(!(await nota.innerText()).includes('a busca continua'), 'nota em ' + tag);
                 }
-                if (chave === 'semgaveta') {
+                if (chave === 'sempasta') {
                     assert.equal(await nota.isVisible(), false, 'nota em ' + tag);
                     assert.match(await page.locator('.colagem-evento__hora').first().innerText(), /^\d{2}\/\d{2} \d{2}:\d{2}$/, 'dia no evento em ' + tag);
                 }

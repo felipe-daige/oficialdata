@@ -5,7 +5,7 @@ namespace App\Services\Monitoramento;
 use App\Jobs\VarrerLoteMonitoradoJob;
 use App\Models\Processo;
 use App\Models\ProcessoColagem;
-use App\Models\ProcessoGaveta;
+use App\Models\ProcessoPasta;
 use App\Models\User;
 use App\Services\PricingCatalogService;
 use App\Services\SaldoService;
@@ -36,13 +36,13 @@ use Illuminate\Support\Facades\Log;
  * desligando tudo e devolvendo `preco_mudou` se ela passar do que foi mostrado.
  *
  * `conferir` não escreve nada e `confirmar` roda em ordem fixa, cada passo só depois do anterior,
- * para que recusa (limite, preço, saldo, pasta, gaveta) nunca deixe processo criado pela metade.
+ * para que recusa (limite, preço, saldo, pasta, pasta) nunca deixe processo criado pela metade.
  */
 class LoteColadoCnj
 {
     public const LIMITE = 100;
 
-    public const GAVETA_MAX = 120;
+    public const PASTA_MAX = 120;
 
     public function __construct(
         private PrecoMonitoramento $precos,
@@ -195,13 +195,13 @@ class LoteColadoCnj
     }
 
     /**
-     * @return array{ok: bool, erro: ?string, codigo: ?string, gaveta_id: ?int, processo_ids: list<int>, cobrado: float, falhas: list<array{numero: string, erro: string}>, pausados_saldo: int, colagem_id: ?int}
+     * @return array{ok: bool, erro: ?string, codigo: ?string, pasta_id: ?int, processo_ids: list<int>, cobrado: float, falhas: list<array{numero: string, erro: string}>, pausados_saldo: int, colagem_id: ?int}
      */
     public function confirmar(
         User $user,
         User $ator,
         string $texto,
-        string $gavetaNome,
+        string $pastaNome,
         ?int $clienteId,
         ?int $participanteId,
         mixed $periodo,
@@ -211,7 +211,7 @@ class LoteColadoCnj
         // executor já com a varredura reservada) tem de contar como desfecho desta lista.
         $confirmadaEm = now();
         $saida = fn (?string $erro = null, ?string $codigo = null) => [
-            'ok' => $erro === null, 'erro' => $erro, 'codigo' => $codigo, 'gaveta_id' => null,
+            'ok' => $erro === null, 'erro' => $erro, 'codigo' => $codigo, 'pasta_id' => null,
             'processo_ids' => [], 'cobrado' => 0.0, 'falhas' => [], 'pausados_saldo' => 0, 'colagem_id' => null,
         ];
 
@@ -228,7 +228,7 @@ class LoteColadoCnj
             return $saida($this->motivoSemSaldo($user, $conf['custo_agora'], false)['saldo_mensagem'] ?? 'Saldo insuficiente para este lote.', 'sem_saldo');
         }
 
-        // Só inválidos e/ou tribunal não atendido: nada a acompanhar, e nem gaveta se cria.
+        // Só inválidos e/ou tribunal não atendido: nada a acompanhar, e nem pasta se cria.
         if ($conf['contagem']['buscar'] + $conf['contagem']['no_acervo'] === 0) {
             return $saida('Nenhum processo deste texto pode ser acompanhado.', 'vazio');
         }
@@ -240,26 +240,26 @@ class LoteColadoCnj
             }
         }
 
-        $nome = trim($gavetaNome);
-        if ($nome === '' || mb_strlen($nome) > self::GAVETA_MAX) {
-            return $saida('Dê à gaveta um nome de 1 a '.self::GAVETA_MAX.' caracteres.', 'gaveta');
+        $nome = trim($pastaNome);
+        if ($nome === '' || mb_strlen($nome) > self::PASTA_MAX) {
+            return $saida('Dê à pasta um nome de 1 a '.self::PASTA_MAX.' caracteres.', 'pasta');
         }
 
         try {
-            $gaveta = ProcessoGaveta::paraNome($user->id, $nome, $ator->id);
+            $pasta = ProcessoPasta::paraNome($user->id, $nome, $ator->id);
         } catch (UniqueConstraintViolationException) {
             // Duas requisições com o mesmo nome ao mesmo tempo: a outra criou primeiro.
-            $gaveta = ProcessoGaveta::where('user_id', $user->id)->where('nome', $nome)->firstOrFail();
+            $pasta = ProcessoPasta::where('user_id', $user->id)->where('nome', $nome)->firstOrFail();
         }
 
         $resultado = $saida();
-        $resultado['gaveta_id'] = $gaveta->id;
+        $resultado['pasta_id'] = $pasta->id;
 
         $existentes = Processo::comArquivados()->where('user_id', $user->id)
             ->whereIn('numero_cnj', array_column($conf['itens'], 'numero'))->get()->keyBy('numero_cnj');
 
         $ativados = [];   // Processo, na ordem de ligar
-        $anexados = [];   // ids anexados à gaveta NESTA chamada
+        $anexados = [];   // ids anexados à pasta NESTA chamada
         $situacoes = [];  // número → [situacao, processo_id, erro], para o registro da colagem
 
         foreach ($this->ordemDeLigar($conf['itens'], $existentes) as $i) {
@@ -279,15 +279,15 @@ class LoteColadoCnj
             }
 
             $ativados[] = $r['processo'];
-            // Logo após ligar: uma exceção adiante não pode deixar processo ligado fora da gaveta.
-            $anexados = [...$anexados, ...$this->anexar($gaveta, [$r['processo']->id])];
+            // Logo após ligar: uma exceção adiante não pode deixar processo ligado fora da pasta.
+            $anexados = [...$anexados, ...$this->anexar($pasta, [$r['processo']->id])];
         }
 
-        // Os já monitorados também entram na gaveta.
+        // Os já monitorados também entram na pasta.
         $jaMonitorados = Processo::where('user_id', $user->id)
             ->whereIn('numero_cnj', array_column(array_filter($conf['itens'], fn ($i) => $i['grupo'] === 'monitorado'), 'numero'))
             ->pluck('id', 'numero_cnj')->all();
-        $this->anexar($gaveta, array_values($jaMonitorados));
+        $this->anexar($pasta, array_values($jaMonitorados));
         foreach ($jaMonitorados as $numero => $id) {
             $situacoes[$numero] = [ProcessoColagem::JA_MONITORADO, (int) $id, null];
         }
@@ -308,7 +308,7 @@ class LoteColadoCnj
                 $this->monitorar->desativar($p);
             }
             if ($anexados !== []) {
-                $gaveta->processos()->detach($anexados);
+                $pasta->processos()->detach($anexados);
             }
 
             return $saida('O preço mudou desde a conferência. Revise o total e confirme de novo.', 'preco_mudou');
@@ -370,7 +370,7 @@ class LoteColadoCnj
             }
         }
 
-        $resultado['colagem_id'] = $this->registrarColagem($user, $ator, $gaveta, $conf['itens'], $situacoes, $resultado['cobrado'], $confirmadaEm);
+        $resultado['colagem_id'] = $this->registrarColagem($user, $ator, $pasta, $conf['itens'], $situacoes, $resultado['cobrado'], $confirmadaEm);
 
         return $resultado;
     }
@@ -378,19 +378,19 @@ class LoteColadoCnj
     /**
      * O retrato desta confirmação para a tela de acompanhamento. Roda depois de tudo cobrado e
      * despachado, e nunca derruba a confirmação: sem ele a lista só perde a tela própria (o
-     * drawer cai na gaveta), e o dinheiro já saiu.
+     * drawer cai na pasta), e o dinheiro já saiu.
      *
      * @param  list<array<string, mixed>>  $itens  os itens do `conferir`
      * @param  array<string, array{0: string, 1: ?int, 2: ?string}>  $situacoes  número → [situacao, processo_id, erro]
      */
-    private function registrarColagem(User $user, User $ator, ProcessoGaveta $gaveta, array $itens, array $situacoes, float $cobrado, \DateTimeInterface $confirmadaEm): ?int
+    private function registrarColagem(User $user, User $ator, ProcessoPasta $pasta, array $itens, array $situacoes, float $cobrado, \DateTimeInterface $confirmadaEm): ?int
     {
         try {
             return ProcessoColagem::create([
                 'user_id' => $user->id,
                 'criado_por' => $ator->id,
-                'gaveta_id' => $gaveta->id,
-                'gaveta_nome' => $gaveta->nome,
+                'pasta_id' => $pasta->id,
+                'pasta_nome' => $pasta->nome,
                 'cobrado' => $cobrado,
                 'confirmada_em' => $confirmadaEm,
                 'itens' => array_map(function (array $item) use ($situacoes) {
@@ -410,7 +410,7 @@ class LoteColadoCnj
                 }, $itens),
             ])->id;
         } catch (\Throwable $e) {
-            Log::warning('processos.colagem.nao_registrada', ['user_id' => $user->id, 'gaveta_id' => $gaveta->id, 'erro' => $e->getMessage()]);
+            Log::warning('processos.colagem.nao_registrada', ['user_id' => $user->id, 'pasta_id' => $pasta->id, 'erro' => $e->getMessage()]);
 
             return null;
         }
@@ -441,17 +441,17 @@ class LoteColadoCnj
     }
 
     /**
-     * Anexa à gaveta só quem ainda não está (attach, não sync com atributos: o sync reescreveria o
+     * Anexa à pasta só quem ainda não está (attach, não sync com atributos: o sync reescreveria o
      * `created_at` de quem já estava).
      *
      * @param  list<int>  $ids
      * @return list<int> os efetivamente anexados agora
      */
-    private function anexar(ProcessoGaveta $gaveta, array $ids): array
+    private function anexar(ProcessoPasta $pasta, array $ids): array
     {
-        $novos = array_values(array_diff($ids, $gaveta->processos()->whereIn('processos.id', $ids)->pluck('processos.id')->all()));
+        $novos = array_values(array_diff($ids, $pasta->processos()->whereIn('processos.id', $ids)->pluck('processos.id')->all()));
         if ($novos !== []) {
-            $gaveta->processos()->attach(collect($novos)->mapWithKeys(fn ($id) => [$id => ['created_at' => now()]])->all());
+            $pasta->processos()->attach(collect($novos)->mapWithKeys(fn ($id) => [$id => ['created_at' => now()]])->all());
         }
 
         return $novos;

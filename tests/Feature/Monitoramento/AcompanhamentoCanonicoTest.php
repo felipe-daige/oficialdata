@@ -26,7 +26,7 @@ it('sem total registrado a barra permanece indeterminada', function () {
 });
 
 it('a colagem fornece slots de ação sem criar outro mapa', function () {
-    $html = Blade::render('<x-processos.acompanhamento prefixo="lista" contexto="colagem"><x-slot:acoes><a href="/app/processos/acervo">Abrir a gaveta</a></x-slot:acoes></x-processos.acompanhamento>');
+    $html = Blade::render('<x-processos.acompanhamento prefixo="lista" contexto="colagem"><x-slot:acoes><a href="/app/processos/acervo">Abrir a pasta</a></x-slot:acoes></x-processos.acompanhamento>');
     expect(substr_count($html, 'class="rede-map"'))->toBe(1)
-        ->and($html)->toContain('Abrir a gaveta', 'data-colagem-titulo', 'data-colagem-centro-total');
+        ->and($html)->toContain('Abrir a pasta', 'data-colagem-titulo', 'data-colagem-centro-total');
 });

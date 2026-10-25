@@ -1,5 +1,5 @@
 /**
- * Gaveta ativa no acervo: renomear (input inline) e excluir. Organização apenas: excluir a gaveta
+ * Pasta ativa no acervo: renomear (input inline) e excluir. Organização apenas: excluir a pasta
  * não toca processo nem monitoramento. Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
  */
 (function () {
@@ -27,16 +27,16 @@
         window.location.href = url;
     }
 
-    function iniciarProcessosGavetas() {
-        var cab = document.querySelector('[data-gaveta-cabecalho]');
-        if (!cab || cab.dataset.gavetasLigado === '1') return;
-        cab.dataset.gavetasLigado = '1';
+    function iniciarProcessosPastas() {
+        var cab = document.querySelector('[data-pasta-cabecalho]');
+        if (!cab || cab.dataset.pastasLigado === '1') return;
+        cab.dataset.pastasLigado = '1';
 
-        var nome = cab.dataset.gavetaNome;
-        var url = cab.dataset.urlGaveta;
-        var titulo = cab.querySelector('[data-gaveta-titulo]');
-        var btnRenomear = cab.querySelector('#btn-renomear-gaveta');
-        var btnExcluir = cab.querySelector('#btn-excluir-gaveta');
+        var nome = cab.dataset.pastaNome;
+        var url = cab.dataset.urlPasta;
+        var titulo = cab.querySelector('[data-pasta-titulo]');
+        var btnRenomear = cab.querySelector('#btn-renomear-pasta');
+        var btnExcluir = cab.querySelector('#btn-excluir-pasta');
         var edicao = null;
 
         function fecharEdicao() {
@@ -54,7 +54,7 @@
             input.type = 'text';
             input.maxLength = 120;
             input.value = nome;
-            input.setAttribute('aria-label', 'Novo nome da gaveta');
+            input.setAttribute('aria-label', 'Novo nome da pasta');
             input.className = 'text-base border border-gray-300 rounded py-2 px-3';
             var salvar = document.createElement('button');
             salvar.type = 'button';
@@ -104,15 +104,15 @@
         }
 
         function excluir() {
-            if (!window.confirm('Excluir a gaveta ' + nome + '? Os processos continuam no acervo e seguem monitorados.')) return;
+            if (!window.confirm('Excluir a pasta ' + nome + '? Os processos continuam no acervo e seguem monitorados.')) return;
             btnExcluir.disabled = true;
             enviar(url, 'DELETE').then(function (r) {
                 if (r.ok) { irPara(cab.dataset.urlAcervo); return; }
                 btnExcluir.disabled = false;
-                window.alert('Não foi possível excluir a gaveta.');
+                window.alert('Não foi possível excluir a pasta.');
             }).catch(function () {
                 btnExcluir.disabled = false;
-                window.alert('Não foi possível excluir a gaveta.');
+                window.alert('Não foi possível excluir a pasta.');
             });
         }
 
@@ -121,23 +121,23 @@
 
         // 🔴 `_cleanupFunctions` é um OBJETO: o `spa.js` roda `Object.values()` e zera para `{}` a
         // cada navegação. Por CHAVE, como `processos-lote-cnj.js`; como array, o `push` lançava
-        // TypeError depois da primeira navegação e a gaveta parava de responder.
+        // TypeError depois da primeira navegação e a pasta parava de responder.
         window._cleanupFunctions = window._cleanupFunctions || {};
-        window._cleanupFunctions.gavetas = function () {
+        window._cleanupFunctions.pastas = function () {
             btnRenomear.removeEventListener('click', abrirEdicao);
             btnExcluir.removeEventListener('click', excluir);
             if (edicao) { edicao.remove(); edicao = null; }
-            delete cab.dataset.gavetasLigado;
+            delete cab.dataset.pastasLigado;
         };
     }
 
-    window.iniciarProcessosGavetas = iniciarProcessosGavetas;
-    iniciarProcessosGavetas();
+    window.iniciarProcessosPastas = iniciarProcessosPastas;
+    iniciarProcessosPastas();
     // Uma vez só, e sem limpeza: o SPA roda as limpezas a CADA navegação, então tirar o ouvinte ali
     // o perderia na primeira troca de tela. A reinicialização também vem por `data-spa-init`; a
-    // marca `gavetasLigado` impede ligar duas vezes.
-    if (!window.__gavetasNavegacao) {
-        window.__gavetasNavegacao = true;
-        document.addEventListener('spa:navegou', function () { window.iniciarProcessosGavetas(); });
+    // marca `pastasLigado` impede ligar duas vezes.
+    if (!window.__pastasNavegacao) {
+        window.__pastasNavegacao = true;
+        document.addEventListener('spa:navegou', function () { window.iniciarProcessosPastas(); });
     }
 })();

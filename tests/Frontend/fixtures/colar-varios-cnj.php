@@ -30,12 +30,12 @@ try {
     $cliente = App\Models\Cliente::create(['user_id' => $user->id, 'nome' => 'Aurora Comércio e Participações Ltda.', 'razao_social' => 'Aurora Comércio e Participações Ltda.', 'documento' => '00000000000191', 'tipo_pessoa' => 'PJ', 'is_empresa_propria' => true]);
     $p = App\Models\Processo::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => '10007440420268260022', 'numero_formatado' => App\Models\Processo::formatarNumero('10007440420268260022'), 'tribunal' => 'TJSP', 'grau' => 2, 'classe' => 'Ação de cobrança', 'assunto' => 'Contrato de prestação de serviços', 'monitorado' => true, 'ultima_vez_visto_em' => now()]);
     $p2 = App\Models\Processo::create(['user_id' => $user->id, 'cliente_id' => $cliente->id, 'numero_cnj' => '50012345620268130024', 'numero_formatado' => App\Models\Processo::formatarNumero('50012345620268130024'), 'tribunal' => 'TJMG', 'grau' => 1, 'classe' => 'Procedimento comum', 'assunto' => 'Indenização', 'monitorado' => true, 'ultima_vez_visto_em' => now()]);
-    $g1 = App\Models\ProcessoGaveta::create(['user_id' => $user->id, 'nome' => 'Lista de 21/10/2026 09:15', 'criado_por' => $user->id]);
-    $g2 = App\Models\ProcessoGaveta::create(['user_id' => $user->id, 'nome' => 'Carteira Aurora', 'criado_por' => $user->id]);
+    $g1 = App\Models\ProcessoPasta::create(['user_id' => $user->id, 'nome' => 'Lista de 21/10/2026 09:15', 'criado_por' => $user->id]);
+    $g2 = App\Models\ProcessoPasta::create(['user_id' => $user->id, 'nome' => 'Carteira Aurora', 'criado_por' => $user->id]);
     $g1->processos()->attach([$p->id, $p2->id]);
     $g2->processos()->attach([$p->id]);
-    // Gaveta que veio de uma colagem: o cabeçalho ganha "Ver a busca desta lista" (24/10/2026).
-    App\Models\ProcessoColagem::create(['user_id' => $user->id, 'gaveta_id' => $g1->id, 'gaveta_nome' => $g1->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
+    // Pasta que veio de uma colagem: o cabeçalho ganha "Ver a busca desta lista" (24/10/2026).
+    App\Models\ProcessoColagem::create(['user_id' => $user->id, 'pasta_id' => $g1->id, 'pasta_nome' => $g1->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
     $controller = app(App\Http\Controllers\Dashboard\ProcessosController::class);
     $render = function ($path, $method) use ($app, $controller) {
         $req = Illuminate\Http\Request::create('https://processos.test'.$path);
@@ -48,7 +48,7 @@ try {
     $out = ['g1' => $g1->id, 'g2' => $g2->id, 'p1' => $p->id, 'p2' => $p2->id];
     $out['home'] = $render('/app/processos', 'index');
     $out['acervo'] = $render('/app/processos/acervo', 'acervo');
-    $out['gaveta'] = $render('/app/processos/acervo?gaveta='.$g1->id.'&modo=lista', 'acervo');
+    $out['pasta'] = $render('/app/processos/acervo?pasta='.$g1->id.'&modo=lista', 'acervo');
     echo json_encode($out, JSON_THROW_ON_ERROR);
 } finally {
     Illuminate\Support\Facades\DB::rollBack();

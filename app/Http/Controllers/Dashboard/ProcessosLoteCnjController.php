@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
  * Lote colado de números CNJ: conferir (leitura pura, não cobra) e confirmar (cobra e cria).
  *
  * O dono é sempre `Auth::id()` (a conta), o ator vem do contexto de conta: é quem fica gravado
- * como criador da gaveta. Regra de negócio mora em `LoteColadoCnj`; aqui só HTTP.
+ * como criador da pasta. Regra de negócio mora em `LoteColadoCnj`; aqui só HTTP.
  *
  * Spec: docs/produtos/monitoramento-processos/colar-varios-cnj.md
  */
@@ -35,9 +35,13 @@ class ProcessosLoteCnjController extends Controller
 
     public function confirmar(Request $request): JsonResponse
     {
+        // Abas abertas antes da migração ainda enviam o campo anterior.
+        if (! $request->has('pasta_nome') && $request->has('gaveta_nome')) {
+            $request->merge(['pasta_nome' => $request->input('gaveta_nome')]);
+        }
         $dados = $request->validate([
             'texto' => ['required', 'string', 'max:20000'],
-            'gaveta_nome' => ['required', 'string', 'max:120'],
+            'pasta_nome' => ['required', 'string', 'max:120'],
             'cliente_id' => ['nullable', 'integer'],
             'participante_id' => ['nullable', 'integer'],
             'periodo' => ['nullable', 'integer'],
@@ -48,7 +52,7 @@ class ProcessosLoteCnjController extends Controller
             Auth::user(),
             $this->ator(),
             $dados['texto'],
-            $dados['gaveta_nome'],
+            $dados['pasta_nome'],
             isset($dados['cliente_id']) ? (int) $dados['cliente_id'] : null,
             isset($dados['participante_id']) ? (int) $dados['participante_id'] : null,
             $dados['periodo'] ?? null,
@@ -60,9 +64,11 @@ class ProcessosLoteCnjController extends Controller
             return response()->json($r, ($r['codigo'] ?? null) === 'preco_mudou' ? 409 : 422);
         }
 
-        $r['gaveta_url'] = route('app.processos.acervo', ['gaveta' => $r['gaveta_id'], 'modo' => 'lista']);
+        $r['pasta_url'] = route('app.processos.acervo', ['pasta' => $r['pasta_id'], 'modo' => 'pastas']);
+        $r['gaveta_id'] = $r['pasta_id'];
+        $r['gaveta_url'] = $r['pasta_url'];
         // A tela própria do acompanhamento (spec colar-varios-cnj-acompanhamento.md). Sem o registro
-        // da colagem (falha ao gravar), o drawer cai na gaveta.
+        // da colagem (falha ao gravar), o drawer cai na pasta.
         $r['acompanhamento_url'] = $r['colagem_id'] ? route('app.processos.colagens.show', $r['colagem_id']) : null;
 
         return response()->json($r);

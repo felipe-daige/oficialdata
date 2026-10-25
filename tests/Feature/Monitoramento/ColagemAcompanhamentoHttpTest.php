@@ -2,7 +2,7 @@
 
 use App\Models\Processo;
 use App\Models\ProcessoColagem;
-use App\Models\ProcessoGaveta;
+use App\Models\ProcessoPasta;
 use App\Models\User;
 use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -12,14 +12,14 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-function colagemHttp(User $dono, string $situacao = ProcessoColagem::RELIGADO, ?ProcessoGaveta $gaveta = null): ProcessoColagem
+function colagemHttp(User $dono, string $situacao = ProcessoColagem::RELIGADO, ?ProcessoPasta $pasta = null): ProcessoColagem
 {
-    $gaveta ??= ProcessoGaveta::create(['user_id' => $dono->id, 'nome' => 'Carteira out/26']);
+    $pasta ??= ProcessoPasta::create(['user_id' => $dono->id, 'nome' => 'Carteira out/26']);
     $p = Processo::create(['user_id' => $dono->id, 'numero_cnj' => '10123456720238260100',
         'numero_formatado' => '1012345-67.2023.8.26.0100', 'monitorado' => true]);
-    $gaveta->processos()->attach($p->id, ['created_at' => now()]);
+    $pasta->processos()->attach($p->id, ['created_at' => now()]);
 
-    return ProcessoColagem::create(['user_id' => $dono->id, 'gaveta_id' => $gaveta->id, 'gaveta_nome' => $gaveta->nome,
+    return ProcessoColagem::create(['user_id' => $dono->id, 'pasta_id' => $pasta->id, 'pasta_nome' => $pasta->nome,
         'cobrado' => 1.2, 'confirmada_em' => now()->subMinute(), 'itens' => [[
             'numero' => $p->numero_cnj, 'numero_formatado' => $p->numero_formatado, 'tribunal' => 'TJSP',
             'grupo' => 'buscar', 'motivo' => null, 'preco' => 1.2, 'situacao' => $situacao, 'processo_id' => $p->id, 'erro' => null,
@@ -62,27 +62,27 @@ test('requisição AJAX devolve só o fragmento, sem layout', function () {
     expect($html)->toContain('id="colagem-root"')->not->toContain('<html');
 });
 
-test('concluída renderiza o botão da gaveta; em andamento não', function () {
+test('concluída renderiza o botão da pasta; em andamento não', function () {
     $dono = User::factory()->create();
     $pronta = colagemHttp($dono);
-    $url = route('app.processos.acervo', ['gaveta' => $pronta->gaveta_id, 'modo' => 'lista']);
+    $url = route('app.processos.acervo', ['pasta' => $pronta->pasta_id, 'modo' => 'pastas']);
 
     $this->actingAs($dono)->get('/app/processos/listas/'.$pronta->id)
-        ->assertSee('data-colagem-cta>', false)->assertSee('href="'.e($url).'"', false)->assertSee('Abrir a gaveta no acervo');
+        ->assertSee('data-colagem-cta>', false)->assertSee('href="'.e($url).'"', false)->assertSee('Abrir a pasta no acervo');
 
-    $outraGaveta = ProcessoGaveta::create(['user_id' => $dono->id, 'nome' => 'Outra']);
+    $outraPasta = ProcessoPasta::create(['user_id' => $dono->id, 'nome' => 'Outra']);
     Processo::query()->delete();
-    $andando = colagemHttp($dono, ProcessoColagem::BUSCANDO, $outraGaveta);
+    $andando = colagemHttp($dono, ProcessoColagem::BUSCANDO, $outraPasta);
     $this->actingAs($dono)->get('/app/processos/listas/'.$andando->id)->assertSee('data-colagem-cta hidden', false);
 });
 
-test('gaveta excluída: sem link da gaveta, com aviso', function () {
+test('pasta excluída: sem link da pasta, com aviso', function () {
     $dono = User::factory()->create();
     $c = colagemHttp($dono);
-    ProcessoGaveta::query()->delete();
+    ProcessoPasta::query()->delete();
 
     $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
-        ->assertOk()->assertSee('A gaveta desta lista foi excluída.')->assertDontSee('Abrir a gaveta no acervo');
+        ->assertOk()->assertSee('A pasta desta lista foi excluída.')->assertDontSee('Abrir a pasta no acervo');
 });
 
 test('a página traz o drawer para colar outra lista', function () {
@@ -110,7 +110,7 @@ test('lista só de já monitorados: título próprio e sem mapa vazio', function
     $c = colagemHttp($dono, ProcessoColagem::JA_MONITORADO);
 
     $html = $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
-        ->assertSee('1 processo já monitorado entrou na gaveta.')->getContent();
+        ->assertSee('1 processo já monitorado entrou na pasta.')->getContent();
     expect(preg_match('/class="rede-map"[^>]*\bhidden\b/', $html))->toBe(1);
 });
 
@@ -125,23 +125,23 @@ test('membro da conta abre a página da lista do dono', function () {
         ->assertOk()->assertSee('id="colagem-root"', false)->assertSee('Carteira out/26');
 });
 
-test('nota do rodapé: concluída não promete busca em segundo plano; gaveta excluída não é citada', function () {
+test('nota do rodapé: concluída não promete busca em segundo plano; pasta excluída não é citada', function () {
     $dono = User::factory()->create();
     $c = colagemHttp($dono);
 
     $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
-        ->assertSee('A lista fica na gaveta “Carteira out/26”.')
+        ->assertSee('A lista fica na pasta “Carteira out/26”.')
         ->assertDontSee('a busca continua em segundo plano');
 
-    ProcessoGaveta::query()->delete();
+    ProcessoPasta::query()->delete();
     $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
-        ->assertDontSee('A lista fica na gaveta');
+        ->assertDontSee('A lista fica na pasta');
 });
 
-test('nota do rodapé em andamento promete a busca e cita a gaveta', function () {
+test('nota do rodapé em andamento promete a busca e cita a pasta', function () {
     $dono = User::factory()->create();
     $c = colagemHttp($dono, ProcessoColagem::BUSCANDO);
 
     $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
-        ->assertSee('Pode sair desta tela: a busca continua em segundo plano. A lista fica na gaveta “Carteira out/26”.');
+        ->assertSee('Pode sair desta tela: a busca continua em segundo plano. A lista fica na pasta “Carteira out/26”.');
 });
