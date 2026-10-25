@@ -56,6 +56,10 @@
          Mora aqui porque no SPA o script inline da view roda antes de um <script src> da própria
          view carregar — a mesma razão do `progresso-card.js` logo abaixo. --}}
     <script src="{{ asset('js/status-carregando.js') }}?v={{ filemtime(public_path('js/status-carregando.js')) }}"></script>
+    {{-- Rede Oficial canônica de Processos: dependência síncrona também para entradas via SPA. --}}
+    <link rel="stylesheet" href="{{ asset('css/rede-oficial.css') }}?v={{ filemtime(public_path('css/rede-oficial.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/processos-acompanhamento.css') }}?v={{ filemtime(public_path('css/processos-acompanhamento.css')) }}">
+    <script src="{{ asset('js/processos-acompanhamento.js') }}?v={{ filemtime(public_path('js/processos-acompanhamento.js')) }}"></script>
     {{-- Cartão de espera único (`<x-progresso-card>`): o comportamento dos 10 destinos assíncronos.
          No LAYOUT pelo mesmo motivo do `status-carregando.js` acima — é dependência de script de
          view, e a navegação SPA anexa `<script src>` como tag async.

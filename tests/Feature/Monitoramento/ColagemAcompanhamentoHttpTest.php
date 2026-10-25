@@ -109,9 +109,9 @@ test('lista só de já monitorados: título próprio e sem mapa vazio', function
     $dono = User::factory()->create();
     $c = colagemHttp($dono, ProcessoColagem::JA_MONITORADO);
 
-    $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
-        ->assertSee('1 processo já monitorado entrou na gaveta.')
-        ->assertSee('class="rede-map" data-muitas="false" hidden', false);
+    $html = $this->actingAs($dono)->get('/app/processos/listas/'.$c->id)
+        ->assertSee('1 processo já monitorado entrou na gaveta.')->getContent();
+    expect(preg_match('/class="rede-map"[^>]*\bhidden\b/', $html))->toBe(1);
 });
 
 // ── Pendências (24/10/2026) ──────────────────────────────────────────────────────────────────────

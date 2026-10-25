@@ -1,9 +1,12 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-25
 owner: OficialData
 tags: [backlog]
 ---
+
+- [x] 2026-10-25 — Rede Oficial canônica para documento/parte, CNJ, lista colada, OAB e vigilância; componente/renderer únicos, estados reais e revisão claro/escuro desktop/celular. [Registro](produtos/monitoramento-processos/README.md#acompanhamento-canônico--25102026).
+
 
 - [x] 2026-10-24 — Lote colado: drawer confere sozinho, etiqueta por número, corrige na linha, gaveta nova × existente, "Faltam R$ X" e rascunho. [Spec](produtos/monitoramento-processos/colar-varios-cnj-conferencia.md)
 - [ ] 2026-10-24 — Lote colado: avisar quando a busca termina e a pessoa está em outra tela (sino, WhatsApp ou e-mail); ficou fora do acompanhamento em tela própria. [Spec](produtos/monitoramento-processos/colar-varios-cnj-acompanhamento.md#fora-do-escopo)

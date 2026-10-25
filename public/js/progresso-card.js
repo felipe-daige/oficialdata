@@ -86,6 +86,11 @@
         var card = resolver(ref);
         if (!card) return null;
 
+        // O domínio processual usa a Rede Oficial; os adaptadores antigos conservam a mesma API.
+        if (card.hasAttribute('data-processos-acompanhamento') && window.ProcessosAcompanhamento) {
+            return window.ProcessosAcompanhamento.ligar(card);
+        }
+
         return criarHandle(nos(card));
     }
 

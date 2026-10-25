@@ -20,6 +20,15 @@
     // "Não entraram" é o mesmo conjunto do painel: atenção + fora da busca.
     $naoEntraram = $c['atencao'] + $c['fora'];
     $semMapa = count($s['tribunais']) === 0;
+    $tituloAcompanhamento = $concluida && $c['acompanhados'] === 0
+        ? $c['ja_no_acervo'].' '.$plural($c['ja_no_acervo'], 'processo já monitorado entrou', 'processos já monitorados entraram').' na gaveta.'
+        : ($concluida ? $c['prontos'].' '.$plural($c['prontos'], 'processo pronto', 'processos prontos').' na gaveta.'
+            : 'Tribunais conectados. Sua gaveta toma forma.');
+    $detalheAcompanhamento = ! $concluida
+        ? 'Cada processo aparece abaixo assim que o tribunal responde. Pode sair desta tela: a busca continua.'
+        : ($naoEntraram === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.'
+            : ($naoEntraram > 1 ? 'Os '.$naoEntraram.' que não entraram estão abaixo do mapa, com o motivo.'
+                : ($c['acompanhados'] === 0 ? 'Nenhuma busca nova foi necessária: todos já eram monitorados.' : 'Todos estão no acervo e monitorados.')));
     // Nota do rodapé: só promete busca enquanto anda; só cita a gaveta que ainda existe (gêmea no JS).
     $nota = trim(($concluida ? '' : 'Pode sair desta tela: a busca continua em segundo plano. ')
         .($s['gaveta']['url'] ? 'A lista fica na gaveta “'.$s['gaveta']['nome'].'”.' : ''));
@@ -40,44 +49,13 @@
         <a href="{{ route('app.processos.acervo') }}" data-link class="rede-btn">Continuar trabalhando · Processos</a>
     </div>
 
-    <div class="rede-stage">
-        <header class="rede-head">
-            <div>
-                <p class="rede-status" data-colagem-status role="status">
-                    @if($concluida)
-                        Busca concluída em {{ $encerrada->format('d/m/Y') }} às {{ $encerrada->format('H:i') }}
-                    @else
-                        Consultando tribunais
-                    @endif
-                </p>
-                <h2 data-colagem-titulo>
-                    @if($concluida && $c['acompanhados'] === 0)
-                        {{ $c['ja_no_acervo'] }} {{ $plural($c['ja_no_acervo'], 'processo já monitorado entrou', 'processos já monitorados entraram') }} na gaveta.
-                    @elseif($concluida)
-                        {{ $c['prontos'] }} {{ $plural($c['prontos'], 'processo pronto', 'processos prontos') }} na gaveta.
-                    @else
-                        Tribunais conectados.<br> Sua gaveta toma forma.
-                    @endif
-                </h2>
-                <p data-colagem-frase>
-                    @if(! $concluida)
-                        Cada processo aparece abaixo assim que o tribunal responde. Pode sair desta tela: a busca continua.
-                    @elseif($naoEntraram > 0)
-                        {{ $naoEntraram === 1 ? 'O que não entrou está abaixo do mapa, com o motivo.' : 'Os '.$naoEntraram.' que não entraram estão abaixo do mapa, com o motivo.' }}
-                    @elseif($c['acompanhados'] === 0)
-                        Nenhuma busca nova foi necessária: todos já eram monitorados.
-                    @else
-                        Todos estão no acervo e monitorados.
-                    @endif
-                </p>
-            </div>
-            <div class="rede-tempo">
-                <strong data-colagem-tempo>00:00</strong>
-                <span data-colagem-tempo-rotulo>{{ $concluida ? 'duração da busca' : 'tempo decorrido' }}</span>
-                <span class="colagem-restam" data-colagem-restam hidden></span>
-            </div>
-        </header>
-
+    <x-processos.acompanhamento prefixo="colagem-progresso" contexto="colagem"
+        :titulo="$tituloAcompanhamento"
+        :estado="$concluida ? 'Busca encerrada' : 'Consultando tribunais'"
+        :detalhe="$detalheAcompanhamento"
+        :centro="['rotulo' => 'Gaveta da lista', 'nome' => $s['gaveta']['nome']]"
+        :fracao="$pct / 100" :final="$concluida" :atencao="$naoEntraram > 0" :mapa-visivel="! $semMapa" nota="">
+        <x-slot:acoes>
         <div class="colagem-acoes" data-colagem-cta{{ $concluida ? '' : ' hidden' }}>
             @if($s['gaveta']['url'])
                 <a class="colagem-cta" href="{{ $s['gaveta']['url'] }}" data-link>
@@ -98,34 +76,8 @@
             <button type="button" id="link-lote-cnj" class="colagem-outra">Colar outra lista</button>
         </div>
 
-        <div class="rede-map" data-muitas="false"{{ $semMapa ? ' hidden' : '' }}>
-            <span class="rede-caption">Rede OficialData</span>
-            <span class="rede-caption-right" data-colagem-legenda>{{ count($s['tribunais']) }} {{ $plural(count($s['tribunais']), 'tribunal', 'tribunais') }} · {{ $c['acompanhados'] }} {{ $plural($c['acompanhados'], 'processo', 'processos') }}</span>
-            <svg class="rede-conexoes" aria-hidden="true"></svg>
-            <div class="rede-centro">
-                <div class="rede-selo colagem-selo" aria-hidden="true">
-                    <svg class="rede-borda" viewBox="0 0 86 86"><rect x="3" y="3" width="80" height="80" rx="24" pathLength="100" data-colagem-anel stroke-dasharray="{{ $pct }} 100"/></svg>
-                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 11h18"/></svg>
-                </div>
-                <h3>Gaveta da lista</h3>
-                <div class="rede-alvo colagem-centro">
-                    <span>{{ $s['gaveta']['nome'] }}</span>
-                    <strong data-colagem-centro-total>{{ $c['concluidos'] }} de {{ $c['acompanhados'] }} {{ $plural($c['acompanhados'], 'concluído', 'concluídos') }}</strong>
-                </div>
-            </div>
-            <div class="rede-nodes"></div>
-        </div>
-        <footer class="rede-caption-bottom"{{ $semMapa ? ' hidden' : '' }}>
-            <span data-colagem-rodape>{{ $c['concluidos'] }} de {{ $c['acompanhados'] }} {{ $plural($c['acompanhados'], 'processo concluído', 'processos concluídos') }} · {{ $s['movimentacoes'] }} {{ $plural($s['movimentacoes'], 'movimentação registrada', 'movimentações registradas') }}</span>
-            <span data-colagem-rodape-nota>{{ $concluida ? 'Toque num tribunal para ver só os processos dele.' : 'Os processos prontos já podem ser abertos.' }}</span>
-        </footer>
-    </div>
-
-    <div class="rede-map-nav" hidden>
-        <button type="button" class="rede-btn" data-rede-anterior>Tribunais anteriores</button>
-        <span data-rede-pagina></span>
-        <button type="button" class="rede-btn" data-rede-proxima>Próximos tribunais</button>
-    </div>
+        </x-slot:acoes>
+    </x-processos.acompanhamento>
 
     <div class="colagem-paineis">
         <div class="colagem-coluna">

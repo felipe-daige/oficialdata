@@ -1,0 +1,77 @@
+/* Rede Oficial canônica do domínio processual. O CSS base continua compartilhado com Consultas. */
+.processos-acompanhamento{margin:0 0 20px;min-width:0}
+.processos-acompanhamento .rede-head{padding:22px 26px}
+.processos-acompanhamento .rede-head h2{font-size:26px;letter-spacing:-.5px}
+.processos-acompanhamento .rede-head>div:first-child>p:last-child{font-size:16px;color:var(--ui-text-soft)}
+.processos-acompanhamento .rede-map{height:460px}
+.processos-acompanhamento .rede-centro{top:24%;width:260px}
+.processos-acompanhamento .rede-alvo>span:empty{display:none}
+.processos-acompanhamento [data-acomp-contador]{margin-top:8px;font-weight:600}
+.processos-acompanhamento .rede-node{width:232px;font:inherit;color:inherit;cursor:pointer}
+.processos-acompanhamento .rede-node strong{font-size:16px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.processos-acompanhamento .rede-node small{font-size:14px}
+.processos-acompanhamento :is(.rede-node small,.rede-caption,.rede-caption-right,.rede-tempo span,.rede-alvo span){color:var(--ui-text-soft)}
+.processos-acompanhamento [data-acomp-contador]{color:var(--rede-blue)}
+.processos-acompanhamento .rede-node[data-estado=encerrada]{border-color:var(--ui-border-strong,var(--ui-border))}
+.processos-acompanhamento .rede-node[data-desfecho=sucesso] .rede-mark{color:var(--rede-green)}
+.processos-acompanhamento .rede-node[data-desfecho=indeterminado] .rede-mark{color:var(--rede-amber)}
+.processos-acompanhamento .rede-node[aria-pressed=true]{outline:3px solid var(--ui-focus,var(--rede-blue));outline-offset:2px}
+.processos-acompanhamento .rede-mark-imagem{width:44px;height:36px;padding:0;overflow:hidden}
+.processos-acompanhamento__logo-janela{display:block;height:100%;overflow:hidden;margin:auto}
+.processos-acompanhamento__logo-janela img{height:100%!important;width:auto!important;max-width:none;padding:3px 0!important}
+.processos-acompanhamento progress{display:block;appearance:none;width:100%;height:4px;border:0;background:var(--ui-border-soft);color:var(--rede-blue)}
+.processos-acompanhamento progress::-webkit-progress-bar{background:var(--ui-border-soft)}
+.processos-acompanhamento progress::-webkit-progress-value{background:var(--rede-blue)}
+.processos-acompanhamento progress::-moz-progress-bar{background:var(--rede-blue)}
+.processos-acompanhamento[data-acomp-final=true] progress{color:var(--rede-green)}
+.processos-acompanhamento[data-acomp-final=true] progress::-webkit-progress-value{background:var(--rede-green)}
+.processos-acompanhamento[data-acomp-atencao=true] progress{color:var(--rede-amber)}
+.processos-acompanhamento[data-acomp-atencao=true] progress::-webkit-progress-value{background:var(--rede-amber)}
+.processos-acompanhamento[data-acomp-atencao=true] .rede-status{color:var(--rede-amber)}
+.processos-acompanhamento[data-acomp-final=true]:not([data-acomp-atencao=true]) .rede-status{color:var(--rede-green)}
+.processos-acompanhamento[data-acomp-atencao=true] .rede-borda rect{stroke:var(--rede-amber)}
+.processos-acompanhamento .rede-caption-bottom span:first-child{color:var(--ui-text-soft)}
+.processos-acompanhamento__restam{display:block;color:var(--rede-blue)}
+.processos-acompanhamento__fonte{padding:14px 18px;margin-top:12px;border:1px solid var(--ui-border);border-radius:10px;background:var(--ui-surface);font-size:14px}
+.processos-acompanhamento__fonte p{margin-top:4px;color:var(--ui-text-soft)}
+.processos-acompanhamento__avisos{padding:16px 24px;margin:12px 0 0;border:1px solid var(--ui-tint-amber-border);border-radius:10px;background:var(--ui-tint-amber-bg);color:var(--ui-tint-amber-text);font-size:14px}
+.processos-acompanhamento__acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.processos-acompanhamento .processos-acompanhamento__acao{background:var(--ui-action-solido,#1e4679);border-color:var(--ui-action-solido,#1e4679);color:#fff}
+.processos-acompanhamento .processos-acompanhamento__acao:hover{background:var(--ui-action-hover,#285990);color:#fff}
+.processos-acompanhamento__nota{font-size:14px;color:var(--ui-text-soft);margin-top:12px!important;text-align:center}
+@media(min-width:761px) and (max-width:1100px){.processos-acompanhamento .rede-node{width:180px}.processos-acompanhamento .rede-centro{width:230px}}
+@media(max-width:760px){
+ .processos-acompanhamento .rede-head{padding:17px 15px}
+ .processos-acompanhamento .rede-head h2{font-size:21px}
+ .processos-acompanhamento .rede-head>div:first-child>p:last-child{font-size:14px}
+ .processos-acompanhamento .rede-map{height:auto;min-height:0;display:flex;flex-direction:column;padding:65px 14px 18px}
+ .processos-acompanhamento .rede-centro{position:relative;left:auto;top:auto;transform:none;display:block;width:min(280px,100%);text-align:center;margin:0 auto 28px}
+ .processos-acompanhamento .rede-selo{width:60px;height:60px;margin:0 auto 16px}
+ .processos-acompanhamento .rede-centro h3{margin:0;font-size:16px}
+ .processos-acompanhamento .rede-alvo{margin-top:10px;padding:13px 16px}
+ .processos-acompanhamento .rede-alvo>span:first-child{display:block}
+ .processos-acompanhamento .rede-nodes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+ .processos-acompanhamento .rede-node{position:relative!important;left:auto!important;top:auto!important;transform:none;width:100%;min-height:108px;display:block;padding:12px 10px}
+ .processos-acompanhamento .rede-node .rede-mark{display:inline-grid;float:none;width:auto;height:28px;padding:0 5px;margin:0 0 6px;max-width:none}
+ .processos-acompanhamento .rede-node .rede-mark-imagem{width:44px;height:36px;max-width:44px;padding:0}
+ .processos-acompanhamento .rede-node strong{font-size:14px}
+ .processos-acompanhamento .rede-node small{padding:0;margin-top:4px}
+ .processos-acompanhamento .rede-outcome{right:8px;top:10px;transform:none}
+ .processos-acompanhamento .rede-number{display:none}
+ .processos-acompanhamento .rede-conexoes{display:none}
+ .processos-acompanhamento .rede-caption{left:14px}
+ .processos-acompanhamento .rede-caption-right{right:14px;max-width:50%;text-align:right}
+ .processos-acompanhamento .rede-caption-bottom{flex-direction:column;align-items:start;gap:5px;padding:13px 15px}
+ .processos-acompanhamento .rede-map-nav{display:grid;grid-template-columns:1fr 1fr}
+ .processos-acompanhamento .rede-map-nav>span{grid-row:1;grid-column:1/-1}
+ .processos-acompanhamento__nota{text-align:left}
+ .processos-acompanhamento[data-acomp-fontes="1"] .rede-nodes{grid-template-columns:1fr}
+ .processos-acompanhamento[data-acomp-fontes="1"] .rede-node{min-height:78px}
+}
+@media(prefers-reduced-motion:reduce){.processos-acompanhamento *{animation:none!important;transition:none!important}}
+/* Mesmo encaixe de 320 px já usado pela Rede Oficial de Consultas, restrito a este acompanhamento. */
+@media(max-width:340px){
+ body:has([data-processos-acompanhamento]) .mobile-auth-topbar__inner{gap:2px;padding-inline:4px}
+ body:has([data-processos-acompanhamento]) .mobile-auth-topbar__brand{flex:0 0 44px}
+ body:has([data-processos-acompanhamento]) .topbar__acoes--compacto{gap:0}
+}

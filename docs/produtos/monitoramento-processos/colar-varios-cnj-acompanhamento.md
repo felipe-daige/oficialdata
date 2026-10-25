@@ -1,9 +1,16 @@
 ---
 status: concluido
-atualizado: 2026-10-24
+atualizado: 2026-10-25
 owner: Felipe
 tags: [produtos, monitoramento-processos, cnj, lote, gaveta, rede-oficial, progresso]
 ---
+
+## Componente compartilhado — 25/10/2026
+
+- [x] A casca e o mapa agora vêm de `<x-processos.acompanhamento>` e `ProcessosAcompanhamento`, também usados por documento/parte, CNJ, OAB e vigilância. `processos-colagem.js` conserva o polling, textos, filtros, botão da gaveta com ondas, devoluções, itens que não entraram e eventos persistidos; não mantém outro renderer de tribunais. [Contrato](../../plataforma/design-system/progresso-card.md#processos--rede-oficial-canônica-25102026).
+
+Log 25/10/2026 — Colagem migrada para a casca canônica; UI dos dois temas e quatro larguras revisada, sem consultas reais.
+
 
 # Colar vários números CNJ — tela própria de acompanhamento (estilo Rede Oficial)
 

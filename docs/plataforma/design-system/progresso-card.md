@@ -1,13 +1,26 @@
 ---
 status: concluido
-atualizado: 2026-10-07
+atualizado: 2026-10-25
 owner: Felipe
 tags: [plataforma, design-system, progresso, espera, componente-compartilhado]
 ---
 
+## Processos — Rede Oficial canônica (25/10/2026)
+
+Pedido explícito do usuário após aprovação da prévia: toda espera processual segue o mesmo modelo da colagem de CNJs. Documento/parte, CNJ, colagem, OAB e vigilância usam `resources/views/components/processos/acompanhamento.blade.php`, o molde irmão e `public/js/processos-acompanhamento.js`; estilos em `public/css/processos-acompanhamento.css`, sobre a base `rede-oficial.css`.
+
+- `ProcessosAcompanhamento.ligar(elemento|id)` retorna o handle idempotente; `montar(alvo, {prefixo})` clona o único molde. `atualizar`, `concluir`, `falhar`, `semMedida` e `desligar` preservam a API do cartão; `ProgressoCard.ligar` delega apenas raízes `data-processos-acompanhamento`.
+- O retrato recebe `centro`, `fontes`, `contador`, `fracao`, `estado`, `final`, `atencao`, `resumo`, avisos e ações. `mapa(fontes, {pagina, selecionada, logos})` adapta o retrato da colagem, conservando seus filtros, recibos, lista e eventos persistidos. Nenhum transporte ou chamada externa mora no renderer.
+- Estados por chave, inclusive fonte/grau: resposta e vazio são sucesso; parcial/falha/indisponível pedem atenção. Unidade sem desfecho explícito permanece neutra mesmo quando a contagem avançou. Na vigilância, o contrato agregado não permite pintar resposta por tribunal: mostrar a seleção da revisão com essa ressalva e o contador real da rodada. Na OAB, `feitos` indica etapa encerrada, sem inferir resposta.
+- Contagem/fração/tempo só vêm do servidor; sem total a barra é indeterminada e é ocultada quando não há medida num desfecho de atenção. Seis fontes por página, inspeção por teclado, logos locais e texto via `textContent`. Ações aceitam apenas `/app` da mesma origem; logos apenas caminhos locais de imagens. Renderer e observadores são descartados quando a raiz sai do DOM e religados no histórico.
+- Os cinco consumidores foram revistos em claro/escuro, desktop/celular (320–1440 px), inclusive foco, troca de tema, ausência de overflow, seleção durante polling e falhas. Evidências e limitações no [produto](../../produtos/monitoramento-processos/README.md#acompanhamento-canônico--25102026).
+
+Os demais destinos continuam com `<x-progresso-card>`; o inventário de setembro abaixo é histórico e não deve ser usado para reintroduzir o cartão anterior em Processos.
+
+
 # Cartão de espera único
 
-> **Status:** ENTREGUE nas 5 fases (2026-09-07). A adoção original cobriu 10 destinos. Desde 2026-10-07 o lote de consultas usa a exceção aprovada Rede Oficial; os demais preservam este cartão.
+> **Status:** ENTREGUE nas 5 fases (2026-09-07). A adoção original cobriu 10 destinos. Desde 2026-10-07 o lote de consultas usa a exceção aprovada Rede Oficial; os destinos fora de Processos preservam este cartão (ver padrão processual de 25/10/2026).
 > **Pedido:** "quero O MESMO design nas outras telas […] que todas fiquem igual […] gostaria de tudo
 > (se não der tudo, tudo que for possível) derivar-se do mesmo código" — Felipe, 2026-09-07.
 > **Referência visual:** `resources/views/autenticado/processos/_banner-progresso.blade.php`

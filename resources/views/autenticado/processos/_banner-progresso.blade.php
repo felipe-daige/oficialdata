@@ -1,10 +1,8 @@
 {{--
-    A espera de processos — hoje uma casca fina sobre `<x-progresso-card>`.
+    A espera de processos adapta os dados do polling à Rede Oficial canônica.
 
-    O desenho e o comportamento saíram daqui em 2026-09-07 para o componente do design system, que
-    serve os 10 destinos assíncronos do produto. Este arquivo continua existindo porque as três
-    telas de processos (`index`, `show`, `busca`) o incluem com os mesmos parâmetros de sempre, e
-    porque ele é quem sabe traduzir os `data-attributes` do poll do `processos.js`.
+    O mesmo componente atende busca por parte/documento, CNJ, colagem, OAB e vigilância.
+    O ProgressoCard delega a API existente ao ProcessosAcompanhamento neste domínio.
 
     Spec do componente: docs/plataforma/design-system/progresso-card.md
     Spec da feature:    docs/produtos/monitoramento-processos/espera-fora-do-modal.md
@@ -21,15 +19,13 @@
         'tab' => $bannerTab ?? null,
     ]) : [];
 @endphp
-@if(($bannerVisivel ?? false) && ! empty($bannerIds))
-    <nav class="processos-trilha" aria-label="Etapas da busca do processo">
-        <span><b aria-hidden="true">✓</b> Busca</span><span><b aria-hidden="true">✓</b> Revisão</span><span aria-current="step"><b>3</b> Resultados</span>
-    </nav>
-@endif
-<x-progresso-card
+<x-processos.acompanhamento
     prefixo="banner-progresso"
     :titulo="$bannerTitulo ?? 'Consultando o tribunal…'"
     :detalhe="$bannerDetalhe ?? 'Pode deixar esta página aberta — ela se atualiza sozinha.'"
     :class="($bannerVisivel ?? false) ? '' : 'hidden'"
     :dados="$bannerDados"
+    :centro="['rotulo' => 'Consulta por número', 'tipo' => 'Processo judicial',
+        'nome' => isset($processo) ? ($processo->classe ?: 'Processo judicial') : 'Consulta de processos',
+        'documento' => isset($processo) ? $processo->numero_formatado : '']"
 />

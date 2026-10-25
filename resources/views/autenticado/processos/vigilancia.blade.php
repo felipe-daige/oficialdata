@@ -181,7 +181,7 @@
     <script type="application/json" id="vigilancia-dados">{!! json_encode($dadosJs, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
     {{-- Molde do cartão de espera (varredura de linha de base). Nasce no resultado da contratação.
          Spec: docs/plataforma/design-system/progresso-card.md --}}
-    <x-progresso-card-molde />
+    <x-processos.acompanhamento-molde />
 
     <header class="vig-cabecalho">
         <div class="vig-cabecalho__texto">

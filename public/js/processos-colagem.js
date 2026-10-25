@@ -20,13 +20,8 @@
 
     var INTERVALO_MS = 3000;
     var POR_PAGINA = 6;
-    // Posições (% do mapa) por quantidade de cartões — a mesma tabela `LAYOUTS` de
-    // public/js/consulta-lote-detalhe.js (Rede Oficial), para os dois mapas se comportarem igual.
-    var LAYOUTS = [[], [[50, 15]], [[17, 50], [83, 50]], [[50, 15], [84, 54], [16, 54]], [[22, 20], [78, 20], [78, 84], [22, 84]],
-        [[50, 15], [86, 47], [73, 85], [27, 85], [14, 47]], [[22, 20], [76, 21], [87, 50], [73, 84], [24, 87], [11, 49]]];
     var ORDEM = { em_busca: 0, atencao: 1, prontos: 2, na_fila: 3 };
     var FILTROS = [['todos', 'Todos'], ['em_busca', 'Em busca'], ['prontos', 'Prontos'], ['atencao', 'Atenção'], ['na_fila', 'Na fila']];
-    var SVG_NS = 'http://www.w3.org/2000/svg';
     var FUSO = 'America/Sao_Paulo';
 
     var atual = null; // { root, s, timer, relogio, filtro, tribunal, pagina, chegou, removedores }
@@ -130,6 +125,9 @@
     function pintarCabecalho(s) {
         var c = s.contagem, concluida = s.estado === 'concluida';
         var naoEntraram = (c.atencao || 0) + (c.fora || 0); // o mesmo conjunto do painel "Não entraram"
+        var rede = window.ProcessosAcompanhamento && window.ProcessosAcompanhamento.ligar(q('[data-processos-acompanhamento]'));
+        if (rede) rede.atualizar({ final: concluida, atencao: naoEntraram > 0,
+            fracao: c.acompanhados > 0 ? c.concluidos / c.acompanhados : 1 });
         var semMapa = !s.tribunais || s.tribunais.length === 0;
         atual.root.dataset.estado = s.estado;
         texto('[data-colagem-status]', concluida && s.encerrada_em ? 'Busca concluída em ' + dataHora(s.encerrada_em) : 'Consultando tribunais');
@@ -186,42 +184,12 @@
     }
 
     function pintarMapa(s) {
-        var mapa = q('.rede-map'), nos = q('.rede-nodes');
-        if (!mapa || !nos) return;
-        var pg = paginaDeTribunais(s.tribunais, atual.pagina);
-        atual.pagina = pg.pagina;
-        var nav = q('.rede-map-nav');
-        if (nav) nav.hidden = pg.paginas <= 1;
-        var ant = q('[data-rede-anterior]'), prox = q('[data-rede-proxima]');
-        if (ant) ant.disabled = pg.pagina === 0;
-        if (prox) prox.disabled = pg.pagina >= pg.paginas - 1;
-        texto('[data-rede-pagina]', (pg.pagina * POR_PAGINA + 1) + '–' + Math.min(pg.total, (pg.pagina + 1) * POR_PAGINA) + ' de ' + pg.total + ' tribunais');
-
-        var atuais = {};
-        Array.prototype.forEach.call(nos.children, function (e) { if (e.dataset) atuais[e.dataset.tribunal] = e; });
-        var layout = LAYOUTS[Math.min(pg.visiveis.length, 6)];
-        var ordem = [];
-        pg.visiveis.forEach(function (t, i) {
-            var e = atuais[t.sigla] || criarNo(t, (s && s.logos) || {});
-            delete atuais[t.sigla];
-            e.querySelector('[data-numero]').textContent = String(pg.pagina * POR_PAGINA + i + 1).padStart(2, '0');
-            e.querySelector('strong').textContent = t.nome ? t.sigla + ' · ' + t.nome : t.sigla;
-            e.querySelector('small').textContent = t.resumo;
-            e.classList.toggle('processando', t.estado === 'consultando');
-            if (t.estado === 'pronto') e.setAttribute('data-desfecho', 'sucesso');
-            else if (t.estado === 'atencao') e.setAttribute('data-desfecho', 'indeterminado');
-            else e.removeAttribute('data-desfecho');
-            e.querySelector('.rede-outcome').textContent = t.estado === 'pronto' ? '✓' : t.estado === 'atencao' ? '!' : '';
-            e.setAttribute('aria-pressed', atual.tribunal === t.sigla ? 'true' : 'false');
-            e.setAttribute('aria-label', (t.nome ? t.sigla + ', ' + t.nome : t.sigla) + ': ' + t.resumo + '. Filtrar a lista por este tribunal.');
-            e.dataset.estado = t.estado;
-            e.style.left = layout[i] ? layout[i][0] + '%' : '';
-            e.style.top = layout[i] ? layout[i][1] + '%' : '';
-            ordem.push(e);
-        });
-        Object.keys(atuais).forEach(function (k) { atuais[k].remove(); });
-        ordem.forEach(function (e) { if (e.parentNode !== nos) nos.appendChild(e); });
-        desenharConexoes();
+        var rede = window.ProcessosAcompanhamento && window.ProcessosAcompanhamento.ligar(q('[data-processos-acompanhamento]'));
+        if (!rede) return;
+        rede.mapa((s.tribunais || []).map(function (t) {
+            return { chave: t.sigla, sigla: t.sigla, nome: t.nome ? t.sigla + ' · ' + t.nome : t.sigla,
+                estado: { pronto: 'concluida', atencao: 'parcial', consultando: 'consultando' }[t.estado] || 'aguardando', rotulo: t.resumo };
+        }), { pagina: atual.pagina, selecionada: atual.tribunal, logos: s.logos || {} });
     }
 
     /**
@@ -247,65 +215,6 @@
             placa.appendChild(img);
         }
         return placa;
-    }
-
-    function criarNo(t, logos) {
-        var b = no('button', 'rede-node');
-        b.type = 'button';
-        b.dataset.tribunal = t.sigla;
-        b.setAttribute('data-motion-sem-pressao', '');
-        var numero = no('span', 'rede-number');
-        numero.setAttribute('data-numero', '');
-        b.appendChild(numero);
-        var borda = document.createElementNS(SVG_NS, 'svg');
-        borda.setAttribute('class', 'rede-source-border');
-        borda.setAttribute('aria-hidden', 'true');
-        var rect = document.createElementNS(SVG_NS, 'rect');
-        ['x', 'y'].forEach(function (k) { rect.setAttribute(k, '1'); });
-        rect.setAttribute('rx', '12');
-        rect.setAttribute('pathLength', '100');
-        borda.appendChild(rect);
-        b.appendChild(borda);
-        var resultado = no('span', 'rede-outcome');
-        resultado.setAttribute('aria-hidden', 'true');
-        b.appendChild(resultado);
-        var logo = logos && logos[t.sigla];
-        var marca = logo ? logoTribunal(logo, 'rede-mark rede-mark-imagem') : no('span', 'rede-mark', t.sigla);
-        marca.setAttribute('aria-hidden', 'true');
-        b.appendChild(marca);
-        var corpo = no('span');
-        corpo.appendChild(no('strong'));
-        corpo.appendChild(no('small'));
-        b.appendChild(corpo);
-        return b;
-    }
-
-    /** Um traço por cartão, do selo ao cartão. No celular os cartões empilham e o traço some. */
-    function desenharConexoes() {
-        var mapa = q('.rede-map'), svg = q('.rede-conexoes'), selo = q('.rede-selo'), nos = q('.rede-nodes');
-        if (!mapa || !svg || !selo || !nos) return;
-        var compacto = !!(window.matchMedia && window.matchMedia('(max-width: 520px)').matches);
-        var r = mapa.getBoundingClientRect(), hub = selo.getBoundingClientRect();
-        if (compacto || !r.width || !r.height) { svg.replaceChildren(); return; }
-        svg.setAttribute('viewBox', '0 0 ' + r.width + ' ' + r.height);
-        var cx = hub.left - r.left + hub.width / 2, cy = hub.top - r.top + hub.height / 2;
-        var tracos = [];
-        Array.prototype.forEach.call(nos.children, function (n) {
-            var b = n.getBoundingClientRect();
-            var x = b.left - r.left + b.width / 2, y = b.top - r.top + b.height / 2;
-            var borda = n.querySelector('.rede-source-border');
-            if (borda && borda.firstElementChild) {
-                borda.setAttribute('viewBox', '0 0 ' + n.offsetWidth + ' ' + n.offsetHeight);
-                borda.firstElementChild.setAttribute('width', Math.max(0, n.offsetWidth - 2));
-                borda.firstElementChild.setAttribute('height', Math.max(0, n.offsetHeight - 2));
-            }
-            var classe = { consultando: 'processando', pronto: 'recebida', atencao: 'falha' }[n.dataset.estado] || '';
-            var arco = document.createElementNS(SVG_NS, 'path');
-            if (classe) arco.setAttribute('class', classe);
-            arco.setAttribute('d', 'M' + x + ' ' + y + ' C' + ((x + cx) / 2) + ' ' + y + ' ' + ((x + cx) / 2) + ' ' + cy + ' ' + cx + ' ' + cy);
-            tracos.push(arco);
-        });
-        svg.replaceChildren.apply(svg, tracos);
     }
 
     function marcador(grupo) {
@@ -513,8 +422,6 @@
         root.__colagemIniciada = true;
         atual = { root: root, s: s, timer: null, relogio: null, filtro: 'todos', tribunal: null, pagina: 0, chegou: false, removedores: [], copiaveis: [] };
         ligar(root, 'click', aoClicar);
-        var redesenhar = function () { desenharConexoes(); };
-        ligar(window, 'resize', redesenhar);
 
         pintar(s);
         if (s.estado !== 'concluida') {

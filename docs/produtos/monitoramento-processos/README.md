@@ -5,6 +5,16 @@ owner: Felipe
 tags: [produtos, monitoramento-processos]
 ---
 
+## Acompanhamento canônico — 25/10/2026
+
+- [x] Rede Oficial aprovada aplicada a documento/parte, CNJ, lista colada, OAB e primeira busca da vigilância: um `<x-processos.acompanhamento>`, um renderer `ProcessosAcompanhamento` e um molde para criação após a confirmação. Transportes, cobrança e listas específicas preservados.
+- [x] Centro identifica documento/processo/gaveta/OAB/partes; fontes por chave (incluindo graus), logos institucionais, seis cartões por página, inspeção por teclado, progresso medido e desfechos distinguem resposta, vazio, parcial e ausência de resposta. Quando o contrato só informa contagem agregada (OAB/vigilância), a etapa permanece neutra: término não prova resposta de cada tribunal.
+- [x] Polling para no desfecho; retorno pelo histórico religa a busca e descarta o renderer antigo. Falhas de sessão/conexão na OAB têm saída explícita; interrupção da vigilância não anuncia conclusão.
+- [x] 39 testes PHP/143 asserções, seis suítes Node, Pint e 40 cenários Chromium (cinco fluxos × 1440/1024/390/320 × claro/escuro), além de quatro retornos SPA. HTML real, banco exclusivo, rede interceptada; sem consultas ou contratação reais. Evidências: `assets-privados/processos-canonico-20261025/`. Protocolo/contrato compartilhado no [design system](../../plataforma/design-system/progresso-card.md#processos--rede-oficial-canônica-25102026).
+
+Log 25/10/2026 — Acompanhamento processual unificado após aprovação da prévia; fontes e motores preservados. A regressão ampliada também encontrou três expectativas anteriores incompatíveis com a tabela atual/atributos `data-lote` do modal de vinculação (`RedesignProcessosTest` e `EsperaForaDoModalTest`); não são usadas para afirmar aprovação integral dessas duas suítes.
+
+
 ## Painel em tabela — 25/10/2026
 
 Mockup "Painel ideal" aprovado pelo Felipe (canvas https://claude.ai/artifact/PMiSJEC3LrqnSAGxim3ndZ).

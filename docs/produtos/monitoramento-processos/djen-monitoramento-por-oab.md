@@ -1,9 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-10-20
+atualizado: 2026-10-25
 owner: OficialData
 tags: [produtos, monitoramento-processos, djen, oab, prazos, alerta]
 ---
+
+## Acompanhamento visual — 25/10/2026
+
+- [x] OAB usa a Rede Oficial canônica de Processos, com titular/inscrição no centro e fontes/etapas ao redor; o endpoint e os dados de `ProgressoOab` são os mesmos. Contagem encerrada sem resultado por origem fica neutra, parcial não vira sucesso e sessão/conexão interrompem a espera com aviso. [Contrato compartilhado](../../plataforma/design-system/progresso-card.md#processos--rede-oficial-canônica-25102026).
+
+Log 25/10/2026 — OAB integrada ao acompanhamento compartilhado; validação de navegador nos dois temas em 320–1440 px, sem varredura real.
+
 
 # DJEN — monitoramento por OAB e detecção de prazo
 

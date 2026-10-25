@@ -2032,7 +2032,7 @@ class ProcessosController extends Controller
             ->where('user_id', Auth::id())
             ->whereIn('id', $ids)
             ->withCount('movimentacoes')
-            ->get(['id', 'numero_formatado', 'ultima_verificacao_em', 'monitoramento_pausado_motivo']);
+            ->get(['id', 'numero_formatado', 'tribunal', 'grau', 'ultima_verificacao_em', 'monitoramento_pausado_motivo']);
 
         // Id de outra conta simplesmente não volta na lista. Rota de leitura de estado, consultada
         // em loop: 404 por item transformaria o poll da listagem em falha inteira.
@@ -2048,6 +2048,7 @@ class ProcessosController extends Controller
             'processos' => $processos->map(fn (Processo $p) => [
                 'id' => $p->id,
                 'numero_formatado' => $p->numero_formatado,
+                'tribunal_rotulo' => \App\Support\Monitoramento\TribunalCnj::sigla((string) $p->tribunal).($p->grau ? ' · '.$p->grau.'º grau' : ''),
                 // "Coletado" é ter movimentação, não ter sido verificado: a varredura pode voltar
                 // com a fonte fora do ar, e dizer "pronto" com a tela vazia é o defeito original.
                 'coletado' => $p->movimentacoes_count > 0,

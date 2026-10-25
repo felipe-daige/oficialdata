@@ -1,9 +1,16 @@
 ---
 status: em-andamento
-atualizado: 2026-10-19
+atualizado: 2026-10-25
 owner: OficialData
 tags: [plataforma, design-system]
 ---
+
+## Acompanhamento processual canônico — 25/10/2026
+
+- [x] Busca por documento/parte, CNJ, colagem, OAB e vigilância usam `<x-processos.acompanhamento>` + `public/js/processos-acompanhamento.js` + `public/css/processos-acompanhamento.css`. O componente é a única casca; listas, dinheiro e transporte pertencem aos consumidores. Contrato e limites em [progresso-card.md](progresso-card.md#processos--rede-oficial-canônica-25102026).
+
+Log 25/10/2026 — Rede Oficial promovida a padrão processual por solicitação do usuário; validação nos dois temas, desktop/celular, estados parciais e histórico SPA registrada no [produto](../../produtos/monitoramento-processos/README.md#acompanhamento-canônico--25102026).
+
 
 # Design System — DANFE Modernizado
 

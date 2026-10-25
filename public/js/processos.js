@@ -1521,7 +1521,7 @@
         var emCurso = atual >= 1 && atual <= itens.length;
 
         c.atualizar({
-            unidades: unidades,
+            ...(c.nos.card.dataset.ids && c.nos.card.dataset.processosAcompanhamento !== undefined ? {} : { unidades: unidades }),
             fracao: fracao,
             contador: emCurso
                 ? { feitos: Math.max(0, atual - 1), total: itens.length,
@@ -1578,28 +1578,21 @@
             var fontes = d.fontes || [];
             var encerradas = fontes.filter(function (f) { return ['concluida', 'vazio', 'parcial', 'erro', 'indisponivel', 'sem_atualizacao'].includes(f.estado); }).length;
             var sucessos = fontes.filter(function (f) { return ['concluida', 'vazio', 'parcial'].includes(f.estado); }).length;
-            card.querySelector('[data-processos-contagem]').textContent = encerradas + ' de ' + fontes.length + ' fontes/graus encerrados · ' + sucessos + ' com resposta';
-            var barra = card.querySelector('progress');
-            barra.max = Math.max(1, fontes.length); barra.value = encerradas;
-            var esperasVisiveis = 0;
-            fontes.forEach(function (f) {
-                var linha = Array.from(card.querySelectorAll('[data-processos-fonte]')).find(function (l) { return l.dataset.processosFonte === f.chave; });
-                if (!linha) return;
-                linha.dataset.fonteRecolhida = ['concluida', 'vazio'].includes(f.estado) || (f.estado === 'aguardando' && ++esperasVisiveis > 1) ? '1' : '0';
-                var estado = linha.querySelector('.processos-timeline__estado');
-                estado.textContent = f.rotulo + (f.quantidade === null || f.quantidade === undefined ? '' : ' · ' + f.quantidade + (f.quantidade === 1 ? ' processo' : ' processos'));
-                var cor = ['concluida', 'vazio'].includes(f.estado) ? 'green' : ['erro', 'indisponivel', 'parcial', 'sem_atualizacao'].includes(f.estado) ? 'amber' : 'action';
-                estado.style.backgroundColor = 'var(--ui-tint-' + cor + '-bg)';
-                estado.style.color = 'var(--ui-tint-' + cor + '-text)';
-            });
-            card.querySelector('h2').textContent = d.concluido ? 'Consulta encerrada' : 'Consultando fontes judiciais';
-            card.querySelector('[data-processos-desfecho]').textContent = d.concluido
-                ? (d.erro ? 'A busca foi interrompida. Confira o comprovante e as opções de nova tentativa.' : 'Busca encerrada. Confira os estados de cada fonte; uma falha não comprova ausência de processos.')
-                : (d.progresso?.aviso_lento || (d.decorrido_segundos > 240 ? 'A busca continua em segundo plano. Você pode retomar esta página nas buscas recentes.' : 'Você pode abrir os processos disponíveis enquanto a busca continua.'));
-            var detalhe = card.querySelector('#banner-progresso-detalhe');
             var semResposta = fontes.filter(function (f) { return ['erro', 'indisponivel', 'sem_atualizacao'].includes(f.estado); }).length;
-            detalhe.textContent = d.encontrados + (d.encontrados === 1 ? ' processo disponível' : ' processos disponíveis') + ' · ' + sucessos + (sucessos === 1 ? ' fonte respondeu' : ' fontes responderam')
-                + (semResposta ? ' · ' + semResposta + ' sem resposta' : '') + (d.vinculo_exato ? '' : ' · recorte pela janela da consulta');
+            var rede = window.ProcessosAcompanhamento.ligar(card);
+            rede.atualizar({
+                titulo: d.concluido ? 'Resultados prontos para sua revisão.' : 'A busca avança. Os processos aparecem.',
+                estado: d.concluido ? 'Busca encerrada' : 'Consultando tribunais',
+                final: !!d.concluido, atencao: !!d.erro || semResposta > 0 || fontes.some(function (f) { return f.estado === 'parcial'; }),
+                detalhe: d.concluido
+                    ? (d.erro ? 'A busca foi interrompida. Confira o comprovante e as opções de nova tentativa.' : 'Busca encerrada. Confira os estados de cada fonte; uma falha não comprova ausência de processos.')
+                    : (d.progresso?.aviso_lento || (d.decorrido_segundos > 240 ? 'A busca continua em segundo plano. Você pode retomar esta página nas buscas recentes.' : 'Você pode abrir os processos disponíveis enquanto a busca continua.')),
+                fontes: fontes,
+                contador: { feitos: encerradas, total: fontes.length, unidade: 'fontes/graus encerrados', decorrido: d.decorrido_segundos },
+                fracao: fontes.length ? encerradas / fontes.length : null,
+                resumo: d.encontrados + (d.encontrados === 1 ? ' processo disponível' : ' processos disponíveis') + ' · ' + sucessos + (sucessos === 1 ? ' fonte respondeu' : ' fontes responderam')
+                    + (semResposta ? ' · ' + semResposta + ' sem resposta' : '') + (d.vinculo_exato ? '' : ' · recorte pela janela da consulta'),
+            });
         }
 
         async function atualizarLista(d) {
@@ -1644,7 +1637,7 @@
                 var mensagem = e.status === 401 ? 'Sua sessão expirou. Entre novamente para retomar esta busca.'
                     : [403, 404].includes(e.status) ? 'Esta busca não está disponível para sua conta.'
                         : 'Sem conexão com o andamento. Seus resultados permanecem salvos. Recarregue a página para retomar.';
-                card.querySelector('[data-processos-desfecho]').textContent = mensagem;
+                window.ProcessosAcompanhamento.ligar(card).falhar({ estado: 'Sem atualização', detalhe: mensagem });
                 if ([401, 403, 404].includes(e.status) || falhas >= 5) return;
             }
             agendarLeitura(tick, BUSCA_INTERVALO_MS);
@@ -1838,6 +1831,16 @@
                     var etapas = etapasDe(d);
                     var p = progressoDaVez(lista);
                     var faltam = lista.filter(function (x) { return !x.coletado; });
+                    var rede = bannerCartao();
+                    if (rede && rede.mapa) rede.atualizar({ fontes: lista.map(function (x) {
+                        var progresso = x.progresso || {};
+                        return { chave: String(x.id || x.numero_formatado), curto: x.tribunal_rotulo || 'CNJ',
+                            nome: x.tribunal_rotulo || x.numero_formatado || 'Tribunal do processo',
+                            estado: x.pausado_motivo === 'cobertura' ? 'indisponivel'
+                                : progresso.estado === 'concluido' ? 'concluida'
+                                    : progresso.concluido ? 'erro' : progresso.etapa ? 'consultando' : 'aguardando',
+                            rotulo: progresso.etapa_label || 'Aguardando a primeira leitura' };
+                    }) });
 
                     if (p) {
                         semSinal = 0;

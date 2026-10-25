@@ -66,13 +66,19 @@
             var id = alvo.dataset.oabProgresso;
             var card = window.ProgressoCard.ligar('oab-' + id + '-card');
             if (!card) return;
+            var falhas = 0;
 
             function tick() {
                 if (!vivo) return;
                 return fetch('/app/oab/' + id + '/progresso', { headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } })
-                    .then(function (r) { return r.json(); })
+                    .then(function (r) {
+                        if (r.ok === false) { var erro = new Error('HTTP ' + r.status); erro.status = r.status; throw erro; }
+                        return r.json();
+                    })
                     .then(function (p) {
                         if (!vivo || !p) return;
+                        falhas = 0;
+                        if (card.mapa) card.atualizar({ centro: { fonte: p.fase === 'historico' ? 'DJEN' : 'Tribunais' } });
                         if (p.parcial) {
                             card.falhar(p.cartao);
                             return;
@@ -85,7 +91,16 @@
                         card.atualizar(p.cartao);
                         timers.push(setTimeout(tick, 3000));
                     })
-                    .catch(function () { if (vivo) timers.push(setTimeout(tick, 3000)); });
+                    .catch(function (erro) {
+                        if (!vivo) return;
+                        if ([401, 403, 404, 419].indexOf(erro.status) !== -1 || ++falhas >= 5) {
+                            card.falhar({ estado: 'Sem atualização', frase: 'Não foi possível acompanhar a busca agora.',
+                                detalhe: [401, 419].indexOf(erro.status) !== -1 ? 'Sua sessão expirou. Entre novamente para retomar.'
+                                    : 'Os dados recebidos permanecem salvos. Recarregue a página para retomar o andamento.' });
+                            return;
+                        }
+                        timers.push(setTimeout(tick, 3000));
+                    });
             }
 
             timers.push(setTimeout(tick, 0));

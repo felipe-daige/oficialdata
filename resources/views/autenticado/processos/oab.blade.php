@@ -120,10 +120,14 @@
                      repassa o `cartao` do servidor ao `ProgressoCard.atualizar()` — os números vêm prontos de lá. --}}
                 @if(isset($progressos[$o->id]) && ! $progressos[$o->id]['concluido'])
                     <div class="mt-3">
-                        <x-progresso-card :prefixo="'oab-'.$o->id"
+                        <x-processos.acompanhamento :prefixo="'oab-'.$o->id"
                                           :titulo="$progressos[$o->id]['cartao']['frase']"
                                           :detalhe="$progressos[$o->id]['cartao']['detalhe']"
-                                          :dados="['oab-progresso' => $o->id]" />
+                                          :dados="['oab-progresso' => $o->id]"
+                                          :centro="['rotulo' => 'Busca por OAB', 'tipo' => 'Inscrição profissional', 'nome' => $o->titular_nome ?: $formatarOab($o), 'documento' => $formatarOab($o), 'fonte' => $progressos[$o->id]['fase'] === 'historico' ? 'DJEN' : 'Tribunais']"
+                                          :fontes="$progressos[$o->id]['cartao']['unidades'] ?? []"
+                                          :contador="$progressos[$o->id]['cartao']['contador'] ?? null"
+                                          :fracao="$progressos[$o->id]['cartao']['fracao'] ?? null" />
                     </div>
                 @endif
                 {{-- Estados em RESUMO; a escolha mora no modal "Estados e tribunais" (um só para a tela,

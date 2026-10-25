@@ -80,7 +80,7 @@
 .processos-resultado .processo-previa__rodape a{min-height:44px;display:inline-flex;align-items:center}
 #processos-page>[data-progresso-card]:not([data-processos-timeline]){border-radius:12px;background:var(--ui-surface)}
 #processos-page>[data-progresso-card]:not([data-processos-timeline])>.bg-white{padding:22px 24px}
-#processos-page #banner-progresso-titulo{font-size:18px;line-height:1.4}
+#processos-page [data-progresso-card]:not([data-processos-acompanhamento]) #banner-progresso-titulo{font-size:18px;line-height:1.4}
 
 /* Refinamento aprovado: a rotina ocupa a primeira dobra e as respostas ficam mais diretas. */
 .processos-painel .processos-entrada{padding:16px 0 18px}

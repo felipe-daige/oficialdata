@@ -643,20 +643,32 @@
 
         function esperar(tab, total) {
             const lugar = document.getElementById('vigilancia-espera');
-            if (!lugar || !window.ProgressoCard) return;
-            const cartao = window.ProgressoCard.montar(lugar, { prefixo: 'vig-progresso' });
+            if (!lugar || !window.ProcessosAcompanhamento) return;
+            const cartao = window.ProcessosAcompanhamento.montar(lugar, { prefixo: 'vig-progresso' });
+            if (!cartao) return;
             cartao.atualizar({
+                centro: { rotulo: 'Busca de partes', tipo: 'Primeira verificação', nome: estado.partes.size === 1
+                    ? nomeDaParte(Array.from(estado.partes)[0]) : estado.partes.size + ' partes selecionadas', fonte: 'Tribunais' },
                 frase: 'Buscando os processos que já existem…',
                 detalhe: 'Esta primeira busca monta o acervo; depois, só processo novo gera aviso.',
+                fontes: Array.from(new Map((estado.ultimaPrevia?.linhas || []).map((l) => [l.destino,
+                    { chave: l.destino, sigla: l.rotulo, nome: l.rotulo, estado: 'sem_detalhe', rotulo: 'Andamento informado no resumo da rodada' }])).values()),
                 fracao: null,
                 contador: { feitos: 0, total, unidade: 'partes', decorrido: 0 },
             });
-            let tentativas = 0;
+            let tentativas = 0, falhasStatus = 0;
             const tique = async () => {
                 tentativas++;
                 try {
                     const d = await api(rotas.status + '?tab=' + encodeURIComponent(tab));
+                    falhasStatus = 0;
                     const achados = d.achados > 0 ? '+' + plural(d.achados, 'processo encontrado', 'processos encontrados') : '';
+                    if (d.estado === 'erro') {
+                        cartao.falhar({ estado: 'Busca interrompida', frase: 'A primeira busca não foi concluída.',
+                            detalhe: d.mensagem || 'Confira o estado das combinações na carteira.', achados,
+                            acoes: [{ rotulo: 'Ver a carteira', href: rotas.base }] });
+                        return;
+                    }
                     if (d.estado === 'concluido' && Number(d.total) === 0) {
                         // Rodada sem parte apta (cobrança recusada por saldo, por exemplo) também
                         // termina como "concluído": nada foi buscado, e a tela não diz o contrário.
@@ -671,7 +683,8 @@
                     if (d.estado === 'concluido' || (d.estado === 'ausente' && tentativas > 4) || tentativas > 96) {
                         // Fim da rodada não prova resposta das origens: a carteira mostra a última
                         // tentativa e as pausas de cada combinação.
-                        cartao.concluir({
+                        const encerrar = d.estado === 'concluido' ? cartao.concluir : cartao.falhar;
+                        encerrar({
                             estado: d.estado === 'concluido' ? 'Encerrada' : 'Em andamento',
                             frase: d.estado === 'concluido' ? 'Primeira busca encerrada.' : 'A primeira busca segue na fila.',
                             detalhe: d.estado === 'concluido'
@@ -691,7 +704,13 @@
                         });
                     }
                 } catch (erro) {
-                    if (erro.name === 'AbortError') return;
+                    if (vida.signal.aborted) return;
+                    if ([401, 403, 404, 419].includes(erro.status) || ++falhasStatus >= 5) {
+                        cartao.falhar({ estado: 'Sem atualização', frase: 'Não foi possível acompanhar a primeira busca agora.',
+                            detalhe: [401, 419].includes(erro.status) ? 'Sua sessão expirou. Entre novamente para retomar.'
+                                : 'A busca segue no servidor. Recarregue a página para retomar o acompanhamento.' });
+                        return;
+                    }
                 }
                 timerStatus = setTimeout(tique, 2500);
             };
