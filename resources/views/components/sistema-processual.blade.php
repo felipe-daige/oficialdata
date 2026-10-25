@@ -35,7 +35,10 @@
         // Decorativa: o nome ao lado identifica o sistema.
         $marca = '<span class="sistema-marca" data-logo-sistema aria-hidden="true">'
             .($sistema['logo']
-                ? '<img src="'.e(asset($sistema['logo'])).'" alt="" decoding="async">'
+                // `?v=` pela data do arquivo: o servidor manda imagem com cache de 1 ano
+                // `immutable`, e a troca do PJe/e-SAJ branco pela versão colorida ficou presa no
+                // navegador (só o "e" laranja aparecia na moldura branca).
+                ? '<img src="'.e(asset($sistema['logo']).'?v='.@filemtime(public_path($sistema['logo']))).'" alt="" decoding="async">'
                 : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M12 3l9 5H3l9-5ZM5 10v8m4.67-8v8m4.66-8v8M19 10v8M3 21h18"/></svg>')
             .'</span>';
     @endphp
