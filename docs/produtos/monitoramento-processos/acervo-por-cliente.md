@@ -9,6 +9,7 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 
 ## Pastas e visões — 25/10/2026
 
+- [x] Ações transferidas dos atalhos para a faixa da pasta aberta: **Ver última busca** leva à colagem mais recente, **Renomear** edita o nome visível, **Mais ações** abriga **Excluir pasta** e explica que processos/monitoramento permanecem. Menu nativo com Esc/clique externo, foco devolvido e controles de pelo menos 44 px; edição bloqueia reenvio durante o salvamento e permite corrigir erro 422. Chromium em 1440/1024/390/320 px, claro/escuro, com revisão visual desktop/celular, tema e SPA; 20 testes PHP/106 asserções, suíte Node e Pint aprovados. Evidências em `assets-privados/acervo-acoes-20261025/`; dados sintéticos/rede interceptada, sem consulta ou exclusão real; limite: headless.
 - [x] **Sair da pasta** é um botão em destaque na faixa “Pasta aberta”, antes dos atalhos das outras pastas, nas três visões e em “Sem pasta”. No celular fica na largura inteira; remove `pasta` e mantém visão/parte/demais filtros, reiniciando a paginação. Revisão Chromium em 1440/1024/390/320 × claro/escuro: toque, hover/foco, saída por SPA e desaparecimento da faixa após sair; 15 testes/87 asserções aprovados. Evidências no mesmo diretório privado abaixo.
 - [x] Seletor com **Por pasta**, **Por cliente** e **Por processo**. O padrão continua por cliente; `?modo=pastas` lista pastas paginadas por nome e `?modo=lista` lista processos. `?modo=pastas&pasta=ID` abre os processos da pasta; `pasta=sem-pasta` reúne apenas processos sem pasta. Pastas vazias continuam acessíveis.
 - [x] Contagem das pastas respeita busca, situação, área, grau, tribunal, parte e recência, sem alcançar outra conta. Troca de visão e paginação preservam os filtros. A exclusão da pasta só solta os vínculos; processos e monitoramento permanecem.
@@ -21,6 +22,8 @@ tags: [produtos, monitoramento-processos, acervo-por-cliente]
 Log 25/10/2026 — Migração de nomenclatura e navegação por pasta, cliente ou processo; compatibilidade antiga mantida e estrutura física preservada.
 
 Log 25/10/2026 — Acesso de saída da pasta destacado no topo, com identificação do contexto e alvo de toque de pelo menos 44 px.
+
+Log 25/10/2026 — Ações contextualizadas junto ao nome; rótulo da busca encurtado e exclusão recolhida com explicação do efeito.
 
 O acervo (`/app/processos/acervo`) reúne processos conhecidos, monitorados ou não.
 O painel (`/app/processos`) continua sendo a visão da carteira monitorada.

@@ -28,6 +28,8 @@ try {
     $p->update(['polos' => ['reqte' => 'Aurora Comércio e Participações Ltda.', 'reqdo' => 'Delta Serviços Ltda.']]);
     $pasta = App\Models\ProcessoPasta::paraNome($user->id, 'Carteira de outubro — processos da Aurora', $user->id);
     $pasta->processos()->attach($p->id);
+    App\Models\ProcessoColagem::create(['user_id' => $user->id, 'pasta_id' => $pasta->id,
+        'pasta_nome' => $pasta->nome, 'itens' => [], 'cobrado' => 0, 'confirmada_em' => now()]);
     $vazia = App\Models\ProcessoPasta::paraNome($user->id, 'Pasta vazia para organizar novos processos', $user->id);
     App\Models\Processo::create(['user_id' => $user->id, 'numero_cnj' => '50012345620208130024', 'numero_formatado' => '5001234-56.2020.8.13.0024', 'tribunal' => '8.13', 'classe' => 'Processo sem pasta', 'monitorado' => false]);
     App\Models\ProcessoMovimentacao::create(['processo_id' => $p->id, 'data' => now()->subDay(), 'texto' => 'Juntada de petição', 'hash' => sha1('acervo-fixture'), 'tier' => 'RELEVANTE', 'detectada_em' => now()->subDay(), 'historica' => true]);

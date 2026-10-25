@@ -5,6 +5,8 @@ owner: OficialData
 tags: [backlog]
 ---
 
+- [x] 2026-10-25 — Ações da pasta junto ao nome, renomeação no lugar e exclusão em “Mais ações”; revisão desktop/celular claro/escuro. [Registro](produtos/monitoramento-processos/acervo-por-cliente.md#pastas-e-visões--25102026).
+
 - [x] 2026-10-25 — Saída da pasta em botão destacado junto ao nome, nas três visões e no celular; revisão claro/escuro e retorno por SPA aprovados. [Registro](produtos/monitoramento-processos/acervo-por-cliente.md#pastas-e-visões--25102026).
 
 - [x] 2026-10-25 — Acervo por pasta, cliente ou processo; “gaveta” migrada para “pasta” em interface, código e banco, preservando dados e links antigos. [Registro](produtos/monitoramento-processos/acervo-por-cliente.md#pastas-e-visões--25102026).

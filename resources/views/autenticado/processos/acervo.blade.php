@@ -166,23 +166,52 @@
     @endif
 
     @if($pasta || $semPasta)
-        <div class="acervo-pasta-atual" aria-label="Pasta aberta">
-            <div class="acervo-pasta-atual__nome">
+        <div class="acervo-pasta-atual" aria-label="Pasta aberta"
+             @if($pasta)
+                 data-pasta-cabecalho data-pasta-id="{{ $pasta->id }}" data-pasta-nome="{{ $pasta->nome }}"
+                 data-url-pasta="{{ route('app.processos.pastas.update', $pasta->id) }}"
+                 data-url-acervo="{{ route('app.processos.acervo') }}"
+             @endif>
+            <div class="acervo-pasta-atual__nome" data-pasta-edicao-alvo>
                 <span>{{ $semPasta ? 'Organização do acervo' : 'Pasta aberta' }}</span>
-                <strong>{{ $semPasta ? 'Sem pasta' : $pasta->nome }}</strong>
+                <strong data-pasta-titulo>{{ $semPasta ? 'Sem pasta' : $pasta->nome }}</strong>
             </div>
+            <div class="acervo-pasta-atual__acoes">
+            @if($pasta)
+                @if($colagemDaPasta ?? null)
+                    <a href="{{ $colagemDaPasta }}" data-link class="acervo-pasta-acao"
+                       title="Ver o andamento e o resultado da última busca adicionada à pasta">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+                        Ver última busca
+                    </a>
+                @endif
+                <button type="button" id="btn-renomear-pasta" class="acervo-pasta-acao">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>
+                    Renomear
+                </button>
+                <details class="acervo-pasta-menu" data-pasta-menu>
+                    <summary class="acervo-pasta-acao" aria-label="Mais ações da pasta">
+                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                        Mais ações
+                    </summary>
+                    <div class="acervo-pasta-menu__conteudo">
+                        <button type="button" id="btn-excluir-pasta" class="acervo-pasta-acao acervo-pasta-acao--excluir">Excluir pasta</button>
+                        <p>Os processos permanecem no acervo e o monitoramento continua.</p>
+                    </div>
+                </details>
+            @endif
             <a class="acervo-pasta-atual__sair" data-link
                href="{{ route('app.processos.acervo', array_filter(array_replace($queryFiltros, ['pasta' => '']))) }}">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h16"/></svg>
                 Sair da pasta
             </a>
+            </div>
         </div>
     @endif
 
     {{-- ═══ Pastas ═══ Organização do usuário (ex.: o lote colado). Some sem nenhuma pasta. --}}
     @if(! $listarPastas && $pastas->isNotEmpty())
-        {{-- Uma linha só (2026-10-25): o chip ativo já diz qual pasta e quantos processos; o
-             título fica para leitor de tela e para o `processos-pastas.js`, que o troca ao renomear. --}}
+        {{-- Os atalhos trocam de pasta; as ações pertencem ao cabeçalho da pasta aberta. --}}
         <div class="border border-gray-300 rounded bg-white px-4 py-2 mb-3" data-faixa-pastas>
             <div class="flex items-center gap-2 flex-wrap">
                 <span class="text-sm font-semibold text-gray-500">Pastas</span>
@@ -195,24 +224,6 @@
                         {{ $opcaoPasta->nome }} <span style="opacity: .7">{{ $opcaoPasta->processos_count }}</span>
                     </a>
                 @endforeach
-            @if($pasta)
-                <div class="flex items-center gap-2 flex-wrap ml-auto"
-                     data-pasta-cabecalho data-pasta-id="{{ $pasta->id }}" data-pasta-nome="{{ $pasta->nome }}"
-                     data-url-pasta="{{ route('app.processos.pastas.update', $pasta->id) }}"
-                     data-url-acervo="{{ route('app.processos.acervo') }}">
-                    <span class="sr-only" data-pasta-titulo>Pasta: {{ $pasta->nome }} · {{ $pasta->processos_count }} {{ $pasta->processos_count === 1 ? 'processo' : 'processos' }}</span>
-                    <button type="button" id="btn-renomear-pasta"
-                            class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Renomear</button>
-                    <button type="button" id="btn-excluir-pasta"
-                            class="rounded border border-gray-300 bg-white text-sm font-medium px-3 py-1.5 hover:bg-gray-50">Excluir</button>
-                    @if($colagemDaPasta ?? null)
-                        {{-- A tela da busca desta lista (acompanhamento da colagem mais recente). --}}
-                        <a href="{{ $colagemDaPasta }}" data-link
-                           class="inline-flex items-center rounded border border-gray-300 bg-white text-sm font-medium px-3 hover:bg-gray-50"
-                           style="min-height: 2.75rem">Ver a busca desta lista</a>
-                    @endif
-                </div>
-            @endif
             </div>
         </div>
     @endif

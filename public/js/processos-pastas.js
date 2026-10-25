@@ -37,19 +37,23 @@
         var titulo = cab.querySelector('[data-pasta-titulo]');
         var btnRenomear = cab.querySelector('#btn-renomear-pasta');
         var btnExcluir = cab.querySelector('#btn-excluir-pasta');
+        var menu = cab.querySelector('[data-pasta-menu]');
         var edicao = null;
 
         function fecharEdicao() {
+            if (edicao?.querySelector('button:disabled')) return;
             if (edicao) { edicao.remove(); edicao = null; }
             titulo.hidden = false;
             btnRenomear.hidden = false;
             btnExcluir.hidden = false;
+            if (menu) menu.hidden = false;
+            btnRenomear.focus();
         }
 
         function abrirEdicao() {
             if (edicao) return;
             edicao = document.createElement('span');
-            edicao.className = 'inline-flex items-center gap-2 flex-wrap';
+            edicao.className = 'acervo-pasta-edicao';
             var input = document.createElement('input');
             input.type = 'text';
             input.maxLength = 120;
@@ -59,21 +63,20 @@
             var salvar = document.createElement('button');
             salvar.type = 'button';
             salvar.textContent = 'Salvar';
-            salvar.className = 'rounded text-white text-sm font-semibold px-3 py-2';
-            salvar.style.backgroundColor = 'var(--ui-action)';
+            salvar.className = 'acervo-pasta-acao acervo-pasta-acao--salvar';
             var cancelar = document.createElement('button');
             cancelar.type = 'button';
             cancelar.textContent = 'Cancelar';
-            cancelar.className = 'rounded border border-gray-300 bg-white text-sm font-medium px-3 py-2';
+            cancelar.className = 'acervo-pasta-acao';
             var erro = document.createElement('span');
             erro.className = 'text-sm';
-            erro.style.color = 'var(--ui-danger, #b91c1c)';
             erro.setAttribute('role', 'alert');
             edicao.append(input, salvar, cancelar, erro);
             titulo.hidden = true;
             btnRenomear.hidden = true;
             btnExcluir.hidden = true;
-            cab.appendChild(edicao);
+            if (menu) { menu.open = false; menu.hidden = true; }
+            (cab.querySelector('[data-pasta-edicao-alvo]') || cab).appendChild(edicao);
             input.focus();
             input.select();
 
@@ -86,6 +89,8 @@
                 var novo = input.value.trim();
                 if (!novo) { erro.textContent = 'Informe um nome.'; return; }
                 salvar.disabled = true;
+                cancelar.disabled = true;
+                input.disabled = true;
                 erro.textContent = '';
                 enviar(url, 'PATCH', { nome: novo }).then(function (r) {
                     return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; });
@@ -95,15 +100,20 @@
                         return;
                     }
                     salvar.disabled = false;
+                    cancelar.disabled = false;
+                    input.disabled = false;
                     erro.textContent = res.j.errors?.nome?.[0] || res.j.message || 'Não foi possível renomear.';
                 }).catch(function () {
                     salvar.disabled = false;
+                    cancelar.disabled = false;
+                    input.disabled = false;
                     erro.textContent = 'Não foi possível renomear.';
                 });
             });
         }
 
         function excluir() {
+            if (menu) { menu.open = false; menu.querySelector('summary').focus(); }
             if (!window.confirm('Excluir a pasta ' + nome + '? Os processos continuam no acervo e seguem monitorados.')) return;
             btnExcluir.disabled = true;
             enviar(url, 'DELETE').then(function (r) {
@@ -119,6 +129,18 @@
         btnRenomear.addEventListener('click', abrirEdicao);
         btnExcluir.addEventListener('click', excluir);
 
+        function fecharMenu(e) {
+            if (!menu?.open) return;
+            if (e.type === 'keydown' && e.key === 'Escape') {
+                menu.open = false;
+                menu.querySelector('summary').focus();
+            } else if (e.type === 'click' && !menu.contains(e.target)) {
+                menu.open = false;
+            }
+        }
+        document.addEventListener('click', fecharMenu);
+        document.addEventListener('keydown', fecharMenu);
+
         // 🔴 `_cleanupFunctions` é um OBJETO: o `spa.js` roda `Object.values()` e zera para `{}` a
         // cada navegação. Por CHAVE, como `processos-lote-cnj.js`; como array, o `push` lançava
         // TypeError depois da primeira navegação e a pasta parava de responder.
@@ -126,6 +148,8 @@
         window._cleanupFunctions.pastas = function () {
             btnRenomear.removeEventListener('click', abrirEdicao);
             btnExcluir.removeEventListener('click', excluir);
+            document.removeEventListener('click', fecharMenu);
+            document.removeEventListener('keydown', fecharMenu);
             if (edicao) { edicao.remove(); edicao = null; }
             delete cab.dataset.pastasLigado;
         };

@@ -102,7 +102,7 @@ test('pasta restringe a listagem aos processos dela', function () {
         ->assertOk()
         ->assertSee($dentro->numero_formatado)
         ->assertDontSee($fora->numero_formatado)
-        ->assertSee('Pasta: Carteira out/26', false)
+        ->assertSee('data-pasta-nome="Carteira out/26"', false)
         ->assertSee('btn-renomear-pasta', false)
         ->assertSee('btn-excluir-pasta', false);
 });
@@ -225,7 +225,7 @@ test('pasta com colagem mostra o link do acompanhamento mais recente', function 
 
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&pasta='.$pasta->id)
         ->assertOk()
-        ->assertSee('Ver a busca desta lista')
+        ->assertSee('Ver última busca')
         ->assertSee('href="'.e(route('app.processos.colagens.show', $nova->id)).'"', false);
 });
 
@@ -234,7 +234,7 @@ test('pasta sem colagem não mostra o link', function () {
     $pasta->processos()->attach(processoDaPastaAcervo($this->user, '10083157920198260019')->id);
 
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&pasta='.$pasta->id)
-        ->assertOk()->assertDontSee('Ver a busca desta lista');
+        ->assertOk()->assertDontSee('Ver última busca');
 });
 
 test('colagem de outra conta com o mesmo pasta_id não aparece', function () {
@@ -243,7 +243,7 @@ test('colagem de outra conta com o mesmo pasta_id não aparece', function () {
     colagemDaPastaAcervo(User::factory()->create(), $pasta, '2026-10-23 10:00:00');
 
     $this->actingAs($this->user)->get('/app/processos/acervo?modo=lista&pasta='.$pasta->id)
-        ->assertOk()->assertDontSee('Ver a busca desta lista');
+        ->assertOk()->assertDontSee('Ver última busca');
 });
 
 // O drawer "Colar vários" busca entre as pastas da conta e diz se o nome é novo ou já existe.

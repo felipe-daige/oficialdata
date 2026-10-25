@@ -7,6 +7,7 @@ tags: [produtos, monitoramento-processos]
 
 ## Pastas e três visões do acervo — 25/10/2026
 
+- [x] Ações junto ao nome da pasta: **Ver última busca**, renomeação no lugar do nome e **Excluir pasta** em **Mais ações**, com aviso de preservação dos processos. Menu fecha por Esc/clique externo e devolve foco; controles adaptados aos dois temas e ao celular.
 - [x] Pasta aberta com faixa de identificação e botão **Sair da pasta** em destaque acima das demais pastas, inclusive no celular e nas três visões; a saída remove apenas o recorte da pasta.
 - [x] Acervo com **Por pasta**, **Por cliente** e **Por processo**. Pastas têm contagem, abertura e retorno; “Sem pasta” conserva o acesso aos processos ainda não organizados. Filtros, seleção, vínculos e isolamento por conta preservados.
 - [x] Nomenclatura migrada em telas, formulários, colagem/acompanhamento, classes, relações, rotas, scripts, testes e contratos vivos: `ProcessoPasta`, `processo_pastas`, `processo_pasta_itens`, `pasta_id`/`pasta_nome`, `?pasta=` e `/app/processos/pastas/{id}`.
@@ -15,6 +16,8 @@ tags: [produtos, monitoramento-processos]
 Log 25/10/2026 — “Gaveta” substituída por “pasta” no acervo, incluindo estrutura do banco; três visões entregues. Validação e limites no [contrato do acervo](acervo-por-cliente.md#pastas-e-visões--25102026).
 
 Log 25/10/2026 — Saída da pasta promovida a botão visível no topo; 15 testes/87 asserções e revisão Chromium em quatro larguras, claro/escuro, com retorno por SPA aprovados.
+
+Log 25/10/2026 — Ações da pasta separadas dos atalhos; 20 testes/106 asserções, suíte Node de ciclo SPA e Pint aprovados. Chromium em 1440/1024/390/320 px, claro/escuro, com cancelamento de exclusão, edição/erro recuperável, foco, menu, tema e retorno SPA; capturas em `assets-privados/acervo-acoes-20261025/`. Dados sintéticos e rede interceptada, sem exclusão ou consulta real; limite: navegador headless.
 
 ## Acompanhamento canônico — 25/10/2026
 
